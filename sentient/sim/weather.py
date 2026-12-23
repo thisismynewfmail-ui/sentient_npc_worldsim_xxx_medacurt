@@ -34,6 +34,7 @@ import time
 from array import array
 from collections import deque
 
+from ..core.noise import Perlin
 from ..core.rng import hash64, clamp
 from ..persist import writer
 from ..world import blocks as B
@@ -71,7 +72,9 @@ _BID = {b: i for i, b in enumerate(BIOMES)}
 # snow the world generators lay that never melts: the snowy lands, and high ground in some others (version 1 laid a
 # hairline on the tundra and up high, version 2 a full layer)
 PERM_ALWAYS = {2: {"snowy_taiga": 1, "tundra": 1, "snowy_peaks": 2}, 1: {"tundra": 0, "snowy_peaks": 1}}
-PERM_HIGH = {2: (96, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1), 1: (86, ("taiga", "mountains"), 0)}
+# (generation 4, whose land is higher: from 110 up, along the ragged line its generator draws - Weather._line)
+PERM_HIGH = {4: (109, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1), 2: (96, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1),
+             1: (86, ("taiga", "mountains"), 0)}
 
 # -- what snow can lie on (the top block of a column).  1: a full flat top (ground, roofs, rock), 2: leaves (a thin
 # layer only), 3: still water (freezes), 4: ice the weather made (thaws).  Stairs, slabs, fences, plants on them and
@@ -94,6 +97,10 @@ _COVER = set()
 for _n in ("tall_grass", "fern", "grass_tip", "dead_bush", "flower", "leaf_litter", "moss_carpet", "pebbles"):
     if _n in B.BY_NAME:
         _COVER.add(B.bid(_n))
+# ... and the small things that grow or lie about in the newer worlds (world/wild4.py)
+for _n in ("thistle", "toadstools", "broadleaf", "agave", "barrel_cactus", "vein_mat", "tooth_lily", "watchweed", "rib_fern", "starfish", "beach_shells"):
+    if "k_" + _n in B.BY_NAME:
+        _COVER.add(B.bid("k_" + _n))
 GRASS_TIP = B.BY_NAME["grass_tip"]["id"] if "grass_tip" in B.BY_NAME else -1
 # a roof keeps the rain off: anything opaque, and solid flat blocks that let light through (glass, slabs, stairs)
 ROOF = [bool(b["opaque"] or (b["solid"] and b["shape"] in ("cube", "slab", "stairs", "station"))) and not B.IS_LEAVES[b["id"]]
@@ -183,7 +190,7 @@ class Weather:
         self.s = session
         wm = session.wm
         self.size = wm.size
-        self.gen = int(getattr(wm, "version", 1) or 1)
+        self.gen = 4 if int(getattr(wm, "worldgen", 0) or 0) >= 4 else int(getattr(wm, "version", 1) or 1)
         # (the largest worlds: coarser weather cells, so the whole grid stays 64 x 64 and an update stays cheap)
         self.cell = CELL if self.size <= 8192 else CELL * (self.size // 8192)
         self.G = max(8, self.size // self.cell)
@@ -233,6 +240,8 @@ class Weather:
         self._queue_t = -1e9
         self._pcc = (0, 0)
         self._synced = {}             # chunk key -> (signature, when)
+        self._lines = {}              # chunk key -> where lasting snow begins, per column (generation 4)
+        self._drift = None
         self._thr = {}                # chunk key -> (snow thresholds, ice thresholds) per column
         self._prepared = {}           # chunk key -> signature it was laid at as it arrived (None: water left to freeze)
         self._covered = set()         # columns (x, z) something that keeps the sky off went up in: snow under it goes
@@ -635,6 +644,19 @@ class Weather:
         t = self._thr[key] = (out[0], out[1])
         return t
 
+    def _line(self, x, z):
+        """Where the lasting snow of a high column begins in a generation-4 world: as terrain4.snow() lays it."""
+        key = (x >> 4, z >> 4)
+        ln = self._lines.get(key)
+        if ln is None:
+            if self._drift is None:
+                self._drift = Perlin(hash64(self.s.seed, "snowdrift"))
+            x0, z0, nz = key[0] * 16, key[1] * 16, self._drift
+            if len(self._lines) > 1500:
+                self._lines = {}
+            ln = self._lines[key] = [116 + int(6 * nz.noise2((x0 + i) / 19.0, (z0 + j) / 19.0)) for i in range(16) for j in range(16)]
+        return ln[((x & 15) << 4) | (z & 15)]
+
     def _signature(self, cx, cz, snow_f=None, frost_f=None):
         x, z = cx * 16 + 8, cz * 16 + 8
         return (int(self._field(self.snow if snow_f is None else snow_f, x, z) * 25),
@@ -743,12 +765,12 @@ class Weather:
             t = snow_threshold(x, z)
             if d >= t:
                 m = min(SNOW_MAX[biome], 1 + int(d - t))
-        m = max(m, self._perm(biome, y))
+        m = max(m, self._perm(biome, y, x, z))
         if kind == 2 and m > 1:
             m = 1                       # a thin layer on leaves
         return m
 
-    def _perm(self, biome, y):
+    def _perm(self, biome, y, x=None, z=None):
         """Snow the world generator laid here that never melts (-1: none)."""
         if biome >= len(BIOMES):
             return -1
@@ -757,7 +779,7 @@ class Weather:
         if name in pa:
             return pa[name]
         hy, names, m = PERM_HIGH.get(self.gen, PERM_HIGH[2])
-        if name in names and y > hy:
+        if name in names and y > hy and (self.gen < 4 or x is None or y >= self._line(x, z)):
             return m
         return -1
 
@@ -822,7 +844,7 @@ class Weather:
             if biome < len(BIOMES):
                 name = BIOMES[biome]
                 pm = pa.get(name, -1)
-                if pm < 0 and name in hnames and sup_y > hy:
+                if pm < 0 and name in hnames and sup_y > hy and (gen < 4 or sup_y >= self._line(x0 + lx, z0 + lz)):
                     pm = hm_meta
                 if pm > m:
                     m = pm
@@ -910,7 +932,7 @@ class Weather:
                 if biome < len(BIOMES):
                     name = BIOMES[biome]
                     pm = pa.get(name, -1)
-                    if pm < 0 and name in hnames and sup_y > hy:
+                    if pm < 0 and name in hnames and sup_y > hy and (gen < 4 or sup_y >= self._line(x, z)):
                         pm = hm_meta
                     if pm > m:
                         m = pm

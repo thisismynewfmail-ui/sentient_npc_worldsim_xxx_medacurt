@@ -29,7 +29,7 @@ export function setup(blocks) {
   T.name = blocks.map((b) => b.name);
   T.furniture = blocks.map((b) => b.furniture);
   T.solid = new Uint8Array(n); T.opaque = new Uint8Array(n); T.light = new Uint8Array(n); T.pass = new Uint8Array(n);
-  T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
+  T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.wet = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
   T.kit = blocks.map((b) => b.kit || null);
   T.model = blocks.map((b) => (b.station ? 'st_' + b.name : b.shape === 'bed' ? 'bed' : null));      // older blocks drawn by a model (kit/old.js)
   T.bedCol = blocks.map((b) => (b.shape === 'bed' ? b.color : null));
@@ -46,7 +46,8 @@ export function setup(blocks) {
     T.light[i] = b.light || 0;
     T.pass[i] = b.pass === 'opaque' ? 1 : b.pass === 'cutout' ? 2 : b.pass === 'blend' ? 3 : 0;
     T.fenceLike[i] = ['fence', 'wall', 'pane', 'gate'].includes(b.shape) ? 1 : 0;
-    T.liquid[i] = b.shape === 'liquid' ? 1 : 0;
+    T.liquid[i] = b.shape === 'liquid' || b.wet ? 1 : 0;        // (what grows under water stands in it: its cell is water)
+    T.wet[i] = b.wet ? 1 : 0;
     T.replaceable[i] = b.replaceable ? 1 : 0;
     T.climb[i] = b.climb ? 1 : 0;
     T.leaves[i] = (b.tags || []).includes('leaves') ? 1 : 0;

@@ -2276,7 +2276,7 @@ class NPCManager:
         return best[1] if best else None
 
     # -- a dangerous animal in town: the alarm, shelter, the fight (see ai/brain.py, ai/actions.py Shelter) ----------
-    ALARM_NAMES = {"rad_hound": "Rad hounds", "wolf": "Wolves", "night_stalker": "Night stalkers", "cave_crawler": "Crawlers",
+    ALARM_NAMES = {"seam_tick": "Ticks - the big ones", "shark": "A shark", "rad_hound": "Rad hounds", "wolf": "Wolves", "night_stalker": "Night stalkers", "cave_crawler": "Crawlers",
                    "risen_dead": "The dead", "skeleton": "The dead", "ghoul": "Ghouls"}
 
     def raise_alarm(self, n, pc, now):
@@ -3226,7 +3226,7 @@ class NPCManager:
 
     def _sched_of(self, n):
         life = getattr(self.s, "life", None)               # (a session made for one thing only has no town life)
-        return life.sched_of(n) if life is not None else n.sched
+        return life.sched_of(n) if life is not None else dict({"wake": 6.5, "bed": 22.0}, **(n.d.get("sched") or {}))
 
     def get_dressed(self, n, sch=None):
         """Up for the day and still in their nightwear (Sleep ends with this): into the day's clothes, right there by the

@@ -6,6 +6,7 @@ import { World } from '/web/js/world.js';
 import { Environment } from '/web/js/env.js';
 import { setup, T } from '/web/js/shapes.js';
 import { buildBlockTextures } from '/web/js/textures.js';
+import { CreatureModel } from '/web/js/models.js';
 
 const canvas = document.getElementById('c');
 let renderer = null, scene, camera, world, env, game;
@@ -45,6 +46,22 @@ async function settle() {
     await new Promise((r) => setTimeout(r, 25));
   }
 }
+// animals in a picture: s.beasts [{sp, at: [x, y, z], yaw, anim, speed, air, sex, size, id, t (seconds it has been at it), light}]
+let herd = [];
+function animals(list) {
+  for (const m of herd) { scene.remove(m.group); m.dispose(); }
+  herd = (list || []).flatMap((b, i) => {
+    try { return [animal(b, i)]; } catch (e) { console.error(b.sp, String(e.stack || e).split('\n').slice(0, 5).join(' | ')); return []; }
+  });
+}
+function animal(b, i) {
+    const d = game.reg.species[b.sp]; if (!d) throw new Error('no such animal: ' + b.sp);
+    const q = { sp: b.sp, model: d.model, w: d.w, h: d.h, coat: b.coat || d.color, size: b.size || 1, sex: b.sex || (i % 2 ? 'f' : 'm'), id: b.id || 'c' + (i * 7 + 3), anim: b.anim || 'idle', speed: b.speed || 0, air: b.air, hostile: b.hostile, dead: b.dead, kn: b.kn };
+    const m = new CreatureModel(q); m.t = i * 1.7;
+    for (let k = 0; k < (b.t || 1.2) * 20; k++) m.update(0.05, q, {});
+    if (m.setLight) m.setLight(b.light ?? 1);
+    m.group.position.set(...b.at); m.group.rotation.y = b.yaw || 0; scene.add(m.group); return m;
+}
 // s: { eye, look, fov, tod (0..1: 0.5 noon), w, h, season, cloud, rain, snow (depth 0..), wet, night lamps..., cut }
 async function shot(s) {
   const w = s.w || 1280, h = s.h || 720;
@@ -62,7 +79,8 @@ async function shot(s) {
   env.setWeather({ cloud: s.cloud ?? 0.35, kind: s.falling || 'none', precip: s.falling ? 0.8 : 0, speed: 3, wind: [1, 0.3], fog: s.fog || 0, storm: s.storm || 0, temp: 14, snow: s.snow || 0, wet: s.wet || 0,
     snowf: { x0: 0, z0: 0, G: 16, cell: 4096, v, gen: 3 } });
   for (const c of world.chunks.values()) if (c.nearMeshes) for (const m of c.nearMeshes) m.visible = (s.far ? false : true) !== m.userData.lod;
-  env.time = s.time ?? 3.3;
+  animals(s.beasts);
+  env.time = s.time ?? 3.3; if (env.air) env.air.fresh = true, env.air.t = 0; if (s.live) for (let i = 0; i < s.live * 20; i++) env.update(0.05, camera.position);
   env.update(0.016, camera.position); env.shadows.t = 0; env.update(0.016, camera.position);
   world.materials.shared.uCut.value = s.cut ?? 9999;
   for (let i = 0; i < 2; i++) { env.sun.lookAt(camera.position); renderer.render(scene, camera); }

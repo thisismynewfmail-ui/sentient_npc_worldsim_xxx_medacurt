@@ -27,6 +27,8 @@ let KFAR = null;        // Uint8Array(n): kit pieces drawn however far off (the 
 const FAR_TAGS = ['build', 'trim', 'street', 'awning', 'civic', 'modern', 'road'];
 const BIO = packBiomes();
 const BS = BIOME_STRIDE;
+const UNDER_LEAVES = 7;       // the daylight that reaches the floor of the deepest wood
+const UNDER_WATER = 5;        // ... and the bed of the sea
 const LEAF_EMITTERS = 40, GLOW_EMITTERS = 64;     // at most per chunk
 const EVERGREEN_LEAVES = ['leaves_pine', 'leaves_spruce', 'leaves_redwood', 'leaves_palm', 'leaves_jungle'];
 
@@ -186,8 +188,8 @@ function meshChunk(m) {
       if (id) {
         if (y > maxY) maxY = y;
         if (opq[id]) { lvl = 0; }
-        else if (leaves[id]) lvl = Math.max(0, lvl - 1);
-        else if (liquid[id]) lvl = Math.max(0, lvl - 2);
+        else if (leaves[id]) lvl = Math.max(Math.min(lvl, UNDER_LEAVES), lvl - 1);      // (some day always comes down through leaves)
+        else if (liquid[id]) lvl = T.tint[id] === 3 || T.wet[id] ? Math.max(Math.min(lvl, UNDER_WATER), lvl - 1) : Math.max(0, lvl - 2);
       }
       if (lvl === 0) break;
       sky[base + y] = lvl;
@@ -705,7 +707,7 @@ function meshChunk(m) {
     const b = bBlend;
     const lvl = mt & 7;
     const above = getId(x, y + 1, z);
-    const full = above === id;
+    const full = above === id || T.wet[above] === 1 && T.tint[id] === 3;
     const h = full ? 1 : (lvl === 0 ? 14 / 16 : Math.max(2 / 16, (14 - lvl * 1.6) / 16));
     const colO = (lx * 16 + lz) * BS;
     let tint = [255, 255, 255, 6];
@@ -715,7 +717,7 @@ function meshChunk(m) {
       const d = FD[f];
       const nid = getId(x + d.n[0], y + d.n[1], z + d.n[2]);
       if (f === 1) { if (full) continue; }
-      else if (nid === id || opq[nid]) continue;
+      else if (nid === id || opq[nid] || T.wet[nid] === 1 && T.tint[id] === 3) continue;
       const L = lightAt(x + d.n[0], y + d.n[1], z + d.n[2]);
       const own = lightAt(x, y, z);
       const li = [Math.max(L[0], own[0]) * 16, Math.max(L[1], own[1]) * 16, 3 | ((f === 1 && cov[x * W + z] <= y + 1 ? 63 : 0) << 2), sb];

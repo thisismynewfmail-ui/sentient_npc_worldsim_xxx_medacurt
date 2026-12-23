@@ -60,6 +60,17 @@ LOOK = {
     "pump_heart": ("It keeps the whole building going. You can feel it through your shoes.", "On the dial: BEATS SINCE LAST STOPPED. It runs to eleven figures."),
     "floor_drain": ("It goes down a long way, and something at the bottom is moving it along.", "A small brass screw, a tooth of some kind of plastic, a button."),
     "eye_tray": ("Sorted by colour. They settle on you one after another.", "You pick one up. It looks past you, at the door."),
+    # what grows in the blight
+    "wire_reed": ("They lean toward you, all of them, about a finger's breadth.", "There is a hum in it. When you let go it takes a moment to stop.", "Somebody's telephone line, once. It has put down roots."),
+    "rib_fern": ("The fronds are bone. New bone: it is still soft at the tips.", "Seven pairs to a frond. You count them again, on yourself."),
+    "lamp_bulb": ("Warm as a hand. There is something asleep in the light, curled up small.", "It gets brighter when you hold your breath."),
+    "lung_sac": ("In. Out. You find you are keeping time with it.", "It coughs. Then it seems to be waiting for you to say something."),
+    "watchweed": ("Every one of them has found your face.", "You step to the left. They step to the left.", "One of them blinks first. It isn't you."),
+    "tooth_lily": ("Milk teeth, most of them.", "It smells of the kitchen you grew up in.", "It opens a little wider, politely."),
+    "vein_mat": ("Sixty to the minute, warm through your soles.", "It goes a long way down, and it has somewhere to be."),
+    "hanging_gut": ("Something is on its way up it.", "A drip, and a wait, and a drip."),
+    "spore_stack": ("A chimney. Nobody built it, and nobody is at home, and it is lit.", "The soot comes off on your hand. It has fingerprints in it already."),
+    "sea_anemone": ("It takes hold of your finger, thinks about it, and lets go.",),
 }
 GAUGES = ("PRESSURE 11.2  FEED 0.4  LOAD 86%", "SHAFT 3 SEIZED - 214 DAYS", "INTAKE: 41 UNITS  RECLAIMED: 38  REMAINDER: 3", "TEMP NORMAL. TEMP NORMAL. TEMP", "CYCLE 88 206  NEXT SERVICE: OVERDUE",
           "YIELD THIS SHIFT: 0.71 PER UNIT")
@@ -558,6 +569,41 @@ class KitUse:
     def v_watch_bird(self, c):
         self.noise(c, 0.2, "bird")
         self.say(c, self.pick(c, BIRD, int(self.s.clock.t // 60)))
+
+    # what a wild thing gives whoever takes the trouble: (item, how many, how likely); what one says; how long until it has any again (s)
+    CAPS = ("mushroom_red_item", "mushroom_brown_item", "mushroom_brown_item", "glowcap", "mushroom_brown_item", "mushroom_red_item")
+    GEMS = ("gem_sapphire", "gem_amethyst", "gem_emerald", "gem_ruby", "gem_topaz", "gem_quartz")
+    WILD = {"agave": ((("agave_heart", 1, 1.0),), "You cut the heart out of it. It has drawn blood by the time you are done.", DAY * 3), "barrel_cactus": ((("cactus_fruit", 1, 1.0), ("cactus_fruit", 1, 0.4)), "You take the fruit, and most of the needles.", DAY * 1.5),
+            "broadleaf": ((("flax_fiber", 1, 1.0), ("stick", 1, 0.4)), "You strip a leaf as long as your arm.", DAY * 0.8), "thistle": ((("flax_fiber", 1, 1.0),), "Down, and a good many prickles.", DAY), "toadstools": ((), "You take the one that looks least likely to.", DAY),
+            "kelp": ((("kelp_frond", 1, 1.0),), "You cut a length of it.", DAY * 0.5), "giant_clam": ((("clam_meat", 1, 1.0), ("pearl", 1, 0.3)), "You get a blade in and lean on it until it gives.", DAY * 6), "crystal_cluster": ((), "It rings as it breaks.", DAY * 40),
+            "starfish": ((), "It holds on for a moment, with all five.", 0.0), "beach_shells": ((("shell_grit", 2, 1.0),), "You fill a pocket.", DAY)}
+
+    def v_forage(self, c):
+        """Gather what a wild thing has to give; crouched, only look at it."""
+        what, line, again = self.WILD.get(c.kind, ((), "There is nothing on it you would want.", 0.0))
+        now = self.s.clock.t
+        if c.here:
+            return self.say(c, "%s." % K.label_of(c.kind, c.v))
+        if c.kind == "starfish":
+            self.s.break_block(c.x, c.y, c.z, cause=("player", c.p.id))
+            return self.say(c, line)
+        if now < float(self.tile(c).get("picked", -1e18)):
+            return self.say(c, "It has nothing on it just now." if c.kind != "crystal_cluster" else "What is left of it will not come away.")
+        got = [(k, n) for k, n, p in what if self.rng.random() < p]
+        if c.kind == "toadstools":
+            got = [(self.CAPS[c.v % len(self.CAPS)], 1 + (self.rng.random() < 0.35))]
+        elif c.kind == "crystal_cluster":
+            held = c.p.held()
+            if not held or "pickaxe" not in held["k"]:
+                return self.say(c, "It hums under your hand. You would need a pickaxe to have any of it.")
+            got = [(self.GEMS[hash64("cryst", c.v) % len(self.GEMS)], 1), ("gem_quartz", 1)]
+        if not all(self.give(c, k, n) for k, n in got):
+            return
+        self.keep(c, picked=round(now + again, 1))
+        if c.kind == "agave":
+            c.p.body.pain = min(1.0, getattr(c.p.body, "pain", 0.0) + 0.04)
+        self.noise(c, 0.25, "work")
+        self.say(c, line, "item")
 
     def v_smell(self, c):
         self.calm(c, 0.12, 120.0)

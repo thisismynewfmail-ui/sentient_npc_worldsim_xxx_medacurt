@@ -16,9 +16,10 @@ from . import terrain as T1
 from . import terrain2 as T2
 from .chunk import Chunk, CS, H
 from .lie import lie_of
+from . import wild4
 from .terrain2 import (AIR, ASH, BASALT, BEDROCK, BI, BIOMES, CLAY, COARSE, CRACKED, DEEPSLATE, DIRT, DRY_GRASS, FERN, FLOWER, FREEZING, GRANITE, GRASS, GRASS_TIP, GRAVEL, ICE,
                        LAVA, LEAF_IDS, LIMESTONE, LITTER, MOSS, MUD, OBSIDIAN, OPEN3_PAD, PACKED_ICE, PODZOL, RED_SAND, SAND, SANDSTONE, SCRAP, SEA, SNOW_BLOCK, SNOW_LAYER, SNOWY,
-                       STONE, STONE_BRICKS, SURF, TALL_GRASS, TERRA_BANDS, WATER, WATER_B, _cave_life3, _caves, _formations, _open_points3, _ores, _pois, _spawns3, _vegetation3,
+                       STONE, STONE_BRICKS, SURF, TALL_GRASS, TERRA_BANDS, WATER, WATER_B, _cave_life3, _caves, _formations, _open_points3, _ores, _pois, _vegetation3,
                        _wild, patch_thr)
 
 b = B.bid
@@ -263,13 +264,15 @@ def generate(ctx, cx, cz):
     _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens)
     _cave_life3(ctx, ch, x0, z0, cols, surf_y, opens)
     blighted(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
+    wild4.titans(ctx, ch, x0, z0, surf_y)
+    wild4.grow(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
     towns(ctx, ch, x0, z0, cols, surf_y, biome_n)
     _pois(ctx, ch, x0, z0)
     _wild(ctx, ch, x0, z0)
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         _formations(ctx, ch, x0, z0)
     snow(ctx, ch, x0, z0, biome_n, water_lv)
-    _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
+    wild4.spawns(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
     ch.recompute_heightmap()
     ch.generated = True
     ch.dirty = False

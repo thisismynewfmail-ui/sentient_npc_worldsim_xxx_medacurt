@@ -805,7 +805,7 @@ class Session:
         if not self._reach_ok(x, y, z):
             return self.resync_cells(conn, [(x, y, z)])
         bid = self.world.get(x, y, z)
-        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid]:
+        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid] and not B.WET[bid]:
             return self.resync_cells(conn, [(x, y, z)])
         meta = self.world.get_meta(x, y, z)
         held = self.player.held()
@@ -842,9 +842,11 @@ class Session:
             for it in tile["inv"]:
                 if it:
                     drops.append(it)
-        self.world.set(x, y, z, 0, 0, cause)
+        self.world.set(x, y, z, b("water") if B.WET[bid] else 0, 0, cause)     # (what grew under water: the water is still there)
         # things standing on top fall off (flowers, torches, crops, snow)
         above = self.world.get(x, y + 1, z)
+        if above and B.WET[bid] and above == bid:
+            self.break_block(x, y + 1, z, cause, None, actor_pos)              # (a frond cut through at the foot)
         if above and (B.SHAPE[above] in ("cross", "crop", "torch", "candle", "layer", "carpet", "lantern") or above == b("sugarcane")):
             self.break_block(x, y + 1, z, cause, None, actor_pos)
         owner = tile.get("owner") if tile else None

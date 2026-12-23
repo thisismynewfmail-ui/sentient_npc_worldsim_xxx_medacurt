@@ -598,7 +598,7 @@ export class World {
     }
     const blocks = reg.blocks.map((b) => ({ shape: b.shape, name: b.name, solid: b.solid, opaque: b.opaque, light: b.light, pass: b.pass,
       replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture,
-      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, fin: b.fin, station: b.station, color: b.shape === 'bed' ? b.color : undefined }));
+      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, fin: b.fin, wet: b.wet, station: b.station, color: b.shape === 'bed' ? b.color : undefined }));
     if (reg.kit) setTables(reg.kit);
     const kitTex = [...kitTextures(), ...finishNames()].map((k) => [k, tex.index.get(k) || 0]);
     for (let i = 0; i < n; i++) {
@@ -989,7 +989,7 @@ export class World {
     let t = 0;
     for (let i = 0; i < 256 && t <= maxDist; i++) {
       const id = this.get(x, y, z);
-      if (id > 0 && !(opts.ignoreLiquid !== false && T.liquid[id]) && !(opts.skip && opts.skip(id))) {
+      if (id > 0 && !(opts.ignoreLiquid !== false && T.liquid[id] && !T.wet[id]) && !(opts.skip && opts.skip(id))) {
         const hit = this._hitCell(x, y, z, id, origin, dir, maxDist);
         if (hit) return hit;
       }

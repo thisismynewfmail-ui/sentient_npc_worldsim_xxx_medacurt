@@ -85,7 +85,7 @@ THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/
 def copy_modules(tmp, stub_models=None):
     """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow, the arsenal's web/js/weapons in tmp/weapons),
     their imports pointed at each other and three."""
-    for sub in ("", "hollow", "weapons", "kit"):
+    for sub in ("", "hollow", "weapons", "kit", "fauna"):
         src = os.path.join(ROOT, "web", "js", sub)
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
         for fn in sorted(os.listdir(src)):

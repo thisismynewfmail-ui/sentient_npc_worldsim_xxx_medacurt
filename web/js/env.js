@@ -9,6 +9,7 @@ import { Particles } from './particles.js';
 import { Glow } from './glow.js';
 import { SunShadows } from './shadows.js';
 import { SKY_GLSL, skyUniforms } from './skyshade.js';
+import { BIOME_ID } from './biomes.js';
 
 const SEASON_GRASS = { spring: [0.96, 1.04, 0.88], summer: [1.0, 1.0, 0.86], autumn: [1.2, 0.97, 0.62], winter: [0.92, 0.9, 0.84] };
 const SEASON_LEAF = { spring: [0.95, 1.1, 0.9], summer: [0.92, 1.0, 0.88], autumn: [1.55, 0.92, 0.42], winter: [0.82, 0.8, 0.74] };
@@ -20,6 +21,14 @@ const DAY_TOP = C(0.2, 0.42, 0.84), DAY_HOR = C(0.62, 0.78, 0.95);
 const DUSK_TOP = C(0.26, 0.3, 0.58), DUSK_HOR = C(1.0, 0.56, 0.3), DUSK_BAND = C(1.0, 0.5, 0.24);
 const NIGHT_TOP = C(0.012, 0.02, 0.06), NIGHT_HOR = C(0.04, 0.055, 0.11);
 const GREY = C(0.56, 0.59, 0.64), STORM_GREY = C(0.3, 0.32, 0.36);
+// the air of a country: [the colour it gives the horizon by day, the zenith, how strongly; how thick it is; ash in it (particles.js); what it does to the light]
+const AIR = {
+  wasteland: [[0.5, 0.34, 0.25], [0.3, 0.25, 0.27], 0.82, 0.0085, 1, [1.0, 0.8, 0.66]], volcanic: [[0.46, 0.33, 0.3], [0.3, 0.28, 0.33], 0.6, 0.0055, 0.6, [1.0, 0.86, 0.76]],
+  desert: [[0.93, 0.8, 0.6], [0.32, 0.5, 0.8], 0.34, 0.0014, 0, [1.0, 0.97, 0.9]], badlands: [[0.92, 0.72, 0.55], [0.32, 0.46, 0.78], 0.32, 0.001, 0, [1.0, 0.95, 0.88]], savanna: [[0.9, 0.82, 0.66], [0.3, 0.5, 0.82], 0.24, 0.0006, 0, [1.0, 0.98, 0.93]],
+  jungle: [[0.64, 0.82, 0.74], [0.22, 0.46, 0.72], 0.36, 0.0032, 0, [0.95, 1.0, 0.93]], swamp: [[0.56, 0.63, 0.5], [0.34, 0.45, 0.52], 0.5, 0.0062, 0, [0.93, 0.97, 0.86]], bamboo_forest: [[0.7, 0.84, 0.74], [0.24, 0.48, 0.74], 0.28, 0.0024, 0, [0.96, 1.0, 0.94]],
+  dark_forest: [[0.5, 0.58, 0.6], [0.24, 0.36, 0.56], 0.34, 0.0028, 0, [0.92, 0.96, 0.98]], giant_taiga: [[0.6, 0.7, 0.72], [0.24, 0.42, 0.68], 0.26, 0.0022, 0, [0.95, 0.98, 1.0]], cherry_grove: [[0.92, 0.8, 0.88], [0.34, 0.48, 0.84], 0.26, 0.0008, 0, [1.0, 0.97, 0.98]],
+  autumn_forest: [[0.88, 0.8, 0.7], [0.28, 0.46, 0.8], 0.22, 0.0012, 0, [1.0, 0.97, 0.92]], tundra: [[0.8, 0.88, 0.96], [0.36, 0.56, 0.86], 0.3, 0.0012, 0, [0.96, 0.98, 1.0]], snowy_taiga: [[0.78, 0.86, 0.94], [0.34, 0.54, 0.84], 0.28, 0.0014, 0, [0.96, 0.98, 1.0]], snowy_peaks: [[0.78, 0.88, 0.98], [0.18, 0.4, 0.84], 0.3, 0.0004, 0, [0.98, 0.99, 1.0]],
+};
 
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
 const SKY_FRAG = `${SKY_GLSL}
@@ -68,7 +77,7 @@ export class Environment {
     // reused every frame (no allocation in update)
     this._v = { sun: new THREE.Vector3(), top: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), tmp: new THREE.Color(),
       sunTint: new THREE.Color(), skyTint: new THREE.Color(), moon: new THREE.Vector3(), lightDir: new THREE.Vector3(),
-      cAmb: new THREE.Color(), cSun: new THREE.Color(), cAlb: new THREE.Color(), haze: new THREE.Color(), at: new THREE.Vector3() };
+      cAmb: new THREE.Color(), cSun: new THREE.Color(), cAlb: new THREE.Color(), haze: new THREE.Color(), air: new THREE.Color(), at: new THREE.Vector3() };
     this.skyLift = 0;
     this._cw = { cover: 0.4, thick: 16, base: 156, scale: 4.5, lift: 10, albedo: null, amb: null, sun: null, sunDir: null, rim: 0, rimCol: C(1.0, 0.56, 0.3),
       wind: [1, 0], speed: 2, flash: 0, flashPos: [0, 0], high: 0 };
@@ -258,6 +267,24 @@ export class Environment {
     this.game.audio && this.game.audio.thunder(dist);
   }
 
+  // the air of the country round the eye: looked at now and then, eased over as one walks from one into the next
+  _air(dt, cam) {
+    const a = this.air || (this.air = { hor: new THREE.Color(), top: new THREE.Color(), lit: new THREE.Color(1, 1, 1), k: 0, haze: 0, ash: 0, t: 0, want: null, fresh: true }); a.t -= dt;
+    if (a.t <= 0) {
+      a.t = 0.5; const w = this.game.world, W = { hor: [0, 0, 0], top: [0, 0, 0], lit: [0, 0, 0], k: 0, haze: 0, ash: 0 }; let n = 0, sk = 0;
+      for (let i = 0; i < 17; i++) {
+        const r = i ? 14 + (i % 4) * 13 : 0, q = i * 2.39996, x = Math.floor(cam.x + Math.cos(q) * r), z = Math.floor(cam.z + Math.sin(q) * r), c = w.chunk && w.chunk(x >> 4, z >> 4); if (!c || !c.biomes) continue;
+        n++; const A = this._airOf(c.biomes[((x & 15) << 4) | (z & 15)]); if (!A) { for (let j = 0; j < 3; j++) W.lit[j] += 1; continue; } sk += A[2]; for (let j = 0; j < 3; j++) { W.hor[j] += A[0][j] * A[2]; W.top[j] += A[1][j] * A[2]; W.lit[j] += A[5][j]; } W.k += A[2]; W.haze += A[3]; W.ash += A[4];
+      }
+      if (n) { if (sk > 0) for (let j = 0; j < 3; j++) { W.hor[j] /= sk; W.top[j] /= sk; } else { W.hor = a.hor.toArray(); W.top = a.top.toArray(); } for (let j = 0; j < 3; j++) W.lit[j] /= n; W.k /= n; W.haze /= n; W.ash /= n; a.want = W; }
+    }
+    if (!a.want) return a;
+    const f = a.fresh ? 1 : 1 - Math.exp(-dt * 0.45), W = a.want; a.fresh = false;
+    if (a.k < 0.02) { a.hor.fromArray(W.hor); a.top.fromArray(W.top); } else { a.hor.lerp(this._v.tmp.fromArray(W.hor), f); a.top.lerp(this._v.tmp.fromArray(W.top), f); }
+    a.lit.lerp(this._v.tmp.fromArray(W.lit), f); a.k = lerp(a.k, W.k, f); a.haze = lerp(a.haze, W.haze, f); a.ash = lerp(a.ash, W.ash, f); return a;
+  }
+  _airOf(id) { if (!this._airT) { this._airT = []; for (const k in AIR) if (BIOME_ID[k] !== undefined) this._airT[BIOME_ID[k]] = AIR[k]; } return this._airT[id]; }
+
   // ------------------------------------------------------------------ per frame
   update(dt, camPos) {
     this.time += dt;
@@ -299,6 +326,9 @@ export class Environment {
     const top = v.top.copy(NIGHT_TOP).lerp(DAY_TOP, day).lerp(DUSK_TOP, dusk * 0.45 * (1 - greyK)).lerp(grey, greyK);
     const hor = v.hor.copy(NIGHT_HOR).lerp(DAY_HOR, day).lerp(DUSK_HOR, dusk * 0.7 * (1 - greyK));
     hor.lerp(grey.multiplyScalar(1.12), greyK);
+    // ... and what the country does to it (at night it is only a darker dark - but the blight glows a little, from below)
+    const air = this._air(dt, camPos), ak = air.k * (gs.fog === false ? 0.6 : 1) * (1 - greyK * 0.45), dim = day * 0.92 + 0.05;
+    top.lerp(v.tmp.copy(air.top).multiplyScalar(dim), ak * 0.8); hor.lerp(v.tmp.copy(air.hor).multiplyScalar(dim).add(v.air.setRGB(0.05, 0.016, 0.006).multiplyScalar(air.ash * (1 - day))), ak);
     // the haze is the colour of the horizon, paler in fog (darker in a storm); the sky's horizon is the same colour, so
     // the faded edge of the world, the sky and far clouds meet without a seam
     const fogCol = v.fog.copy(hor).lerp(v.tmp.setRGB(0.76, 0.79, 0.83).multiplyScalar((day * 0.9 + 0.1) * (1 - c.storm * 0.5) * (1 - clamp(precip) * 0.15)), c.fog * 0.6);
@@ -340,7 +370,7 @@ export class Environment {
     const vd = this.game.world.viewDist * 16;
     let far = vd * (1 - c.fog * 0.45) * (1 - c.snow * 0.3) * (1 - c.rain * 0.12);
     let near = far * 0.74;
-    let haze = 0.0016 + c.fog * 0.022 + c.rain * 0.004 + c.snow * 0.009 + overcast * 0.0012;
+    let haze = 0.0016 + c.fog * 0.022 + c.rain * 0.004 + c.snow * 0.009 + overcast * 0.0012 + air.haze;
     if (!fogOn) { haze = 0; far = vd * 1.02; near = vd * 0.9; }
     if (this.game.underwater) { near = 2; far = 22; haze = 0.08; }
     sh.uFogNear.value = near;
@@ -359,6 +389,7 @@ export class Environment {
     const sunTint = up ? v.sunTint.setRGB(1.0, 0.95, 0.86).lerp(v.tmp.setRGB(1.0, 0.6, 0.32), dusk * 0.9) : v.sunTint.setRGB(0.68, 0.76, 1.0);
     const skyTint = v.skyTint.setRGB(0.58, 0.66, 1.0).lerp(v.tmp.setRGB(0.86, 0.91, 1.0), day).lerp(v.tmp.setRGB(0.95, 0.82, 0.86), dusk * 0.45)
       .lerp(v.tmp.setRGB(0.9, 0.92, 0.95), overcast * 0.8);
+    sunTint.multiply(air.lit); skyTint.multiply(air.lit);
     const ambI = 0.5 + overcast * 0.28 + (bright ? 0.2 : 0) - dusk * 0.06 * (1 - overcast), sunI = 0.6 * direct * (1 + 0.3 * dusk);
     sh.uAmbColor.value.copy(skyTint).multiplyScalar(ambI);
     sh.uSunColor.value.copy(sunTint).multiplyScalar(sunI);
@@ -377,7 +408,7 @@ export class Environment {
     for (let i = 0; i < 16; i++) if (this.snowField[i] > smax) smax = this.snowField[i];
     sh.uSnowMax.value = smax;
     if (this.snowWin) sh.uSnowWin.value.set(this.snowWin.x0, this.snowWin.z0, this.snowWin.G, this.snowWin.cell);
-    sh.uAltSnowY.value = this.gen === 1 ? 86 : 96;
+    sh.uAltSnowY.value = this.gen === 1 ? 86 : this.gen >= 4 ? 118 : 96;
     sh.uGroundFx.value = gs.ground_fx === false ? 0 : 1;
     sh.uTintOn.value = gs.biome_colors === false ? 0 : 1;
     sh.uFlash.value = this.flash * this.flashK;
@@ -420,7 +451,7 @@ export class Environment {
     pe.season = this.season;
     pe.temp = t.temp;
     pe.raining = precip;
-    pe.density = 1;
+    pe.density = 1; pe.blight = air.ash;
     this.particles.update(dt, camPos, pe);
     const pp = this.game.player && this.game.player.pos;
     this.shadows.update(dt, sunDir, pp && !(this.game.admin && this.game.admin.camOn) ? v.at.set(pp[0], pp[1], pp[2]) : camPos);

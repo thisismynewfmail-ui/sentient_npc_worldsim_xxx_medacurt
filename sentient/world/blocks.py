@@ -1063,7 +1063,7 @@ def _kit(defs):
                                  tex=d["tex"], hardness=d["hardness"], tool=d["tool"], mat=d["mat"], light=d["light"], color=d["color"],
                                  furniture=d["furniture"], container=d["container"], value=d["value"], climb=False,
                                  tags=list(d["tags"]) + ["kit"], kit=d["kind"], vt=d["vt"], boxes=d["boxes"], use=d["use"],
-                                 mount=d["mount"], seat=d["seat"], tall=d["tall"], top=d["top"], conn=d["conn"], walk=d["walk"])
+                                 mount=d["mount"], seat=d["seat"], tall=d["tall"], top=d["top"], conn=d["conn"], walk=d["walk"], **({"wet": True} if d["wet"] else {}))
 
 
 _kit(KIT.DEFS[:KIT.FIRST])
@@ -1101,7 +1101,9 @@ LIGHT = [b["light"] for b in BLOCKS]
 HARDNESS = [b["hardness"] for b in BLOCKS]
 REPLACEABLE = [b["replaceable"] for b in BLOCKS]
 CLIMB = [b["climb"] for b in BLOCKS]
-IS_LIQUID = [b["shape"] == "liquid" for b in BLOCKS]
+IS_LIQUID = [b["shape"] == "liquid" or bool(b.get("wet")) for b in BLOCKS]       # (what grows under water stands in it: its cell is water)
+WET = [bool(b.get("wet")) for b in BLOCKS]
+WATERY = frozenset([BY_NAME["water"]["id"]] + [b["id"] for b in BLOCKS if b.get("wet")])
 IS_LEAVES = ["leaves" in b["tags"] for b in BLOCKS]
 IS_COVER = [("cover" in b["tags"] or "foliage" in b["tags"]) for b in BLOCKS]
 IS_DOOR = [b["shape"] == "door" for b in BLOCKS]
@@ -1350,4 +1352,6 @@ def client_registry():
                 out[-1]["pair"] = b["pair"]
             if b.get("use"):
                 out[-1]["use"] = b["use"]
+            if b.get("wet"):
+                out[-1]["wet"] = 1
     return out

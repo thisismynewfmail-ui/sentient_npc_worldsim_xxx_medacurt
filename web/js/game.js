@@ -39,7 +39,7 @@ const USE_WORDS = {
   bathe: ['wash'], dry: ['dry off'], drink_water: ['drink'], play_music: ['play'], play_game: ['play a round'], throw_darts: ['throw'], paint: ['paint'], stargaze: ['look through it'], globe: ['turn it'],
   watch_fish: ['watch'], watch_bird: ['listen'], read: ['read'], news: ['read'], phone: ['ring somebody'], time: ['what time is it?'], smell: ['smell'], bin: ['look through it (crouch: throw away what you hold)', 'throw away what you hold'],
   mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'],
-  car: ['try the door'], grave: ['read'], warm: ['warm yourself'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
+  car: ['try the door'], grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
 };
 function kitName(reg, b, meta) {
   const v = (meta || 0) >> 2, K = reg.kit || {}, L = b.vt === 'drink' ? K.drinks : b.vt === 'food' ? K.foods : null;
@@ -530,6 +530,12 @@ export class Game extends Emitter {
       // the collar snapping shut (or opening): a heavy metallic clack
       this.audio.chain(1.0, true);
       setTimeout(() => this.audio.chain(0.6, false), 90);
+    } else if (m.kind === 'steam' || m.kind === 'smoke' || m.kind === 'sparks' || m.kind === 'build' || m.kind === 'post') {
+      // small things that happen to things: a kettle boils, a belt feeds the fire or the breaker, a road is tamped down, a letter drops
+      const at = m.pos, d = at ? Math.hypot(at[0] - this.player.pos[0], at[1] - this.player.pos[1], at[2] - this.player.pos[2]) : 99, P = this.env && this.env.particles; if (d > 44) return;
+      const loud = Math.max(0.06, 1 - d / 30);
+      if (P && m.kind !== 'post') P.puff(m.kind === 'build' ? 'dust' : m.kind, at[0], at[1] + (m.kind === 'steam' ? 0.9 : 0.1), at[2], m.kind === 'build' ? 7 : 9);
+      if (m.kind === 'steam') this.audio.breath && this.audio.breath(loud); else if (m.kind === 'post') this.audio.place('wood'); else if (m.kind === 'build') this.audio.hit(m.mat || 'stone', loud * 0.8); else this.audio.breath && this.audio.breath(loud * 0.6);
     } else if (m.kind === 'music') this.audio.music(m.inst, m.skill);
     else if (m.kind === 'privacy') this.ui.notify('npc', m.text || 'They want some privacy.');
     else if (m.text) this.ui.notify('npc', m.text);

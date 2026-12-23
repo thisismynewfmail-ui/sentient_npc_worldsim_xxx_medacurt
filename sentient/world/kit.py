@@ -130,7 +130,7 @@ def K(kind, label, boxes=(), **kw):
     value, weight."""
     d = {"kind": kind, "label": label, "boxes": tuple(tuple(v / 16.0 for v in b) for b in boxes), "vt": "style", "furniture": None, "use": None,
          "mount": "floor", "light": 0, "pair": None, "seat": None, "container": 0, "tall": 0, "conn": "", "walk": False, "tags": (),
-         "mat": "wood", "tex": "planks:oak", "color": (141, 107, 66), "hardness": 1.2, "tool": "axe", "value": 6.0, "weight": 2.0, "top": None}
+         "mat": "wood", "tex": "planks:oak", "color": (141, 107, 66), "hardness": 1.2, "tool": "axe", "value": 6.0, "weight": 2.0, "top": None, "wet": False}
     d.update(kw)
     if d["top"] is None and boxes:
         d["top"] = max(b[4] for b in boxes)
@@ -475,6 +475,40 @@ K("tally_board", "Tally", mount="wall", light=3, use="tally", value=16, tags=("i
 K("hand_crate", "Crate of Hands", [(1, 0, 1, 15, 11, 15)], container=9, furniture="storage", use="rummage", value=16, tags=("horror", "industrial"), **_WOOD)
 K("eye_tray", "Tray of Eyes", mount="top", use="look", value=18, tags=("horror", "industrial", "decor"), **_MET)
 
+# ================================================================================================ what grows wild (generation 4: world/wild4.py)
+# Their variant is a form: which of several ways it grew.  `wet` ones stand under water: the cell is water all the same.
+FORMS = 16
+_W = dict(vt="form", hardness=0.2, tool=None, mat="plant", weight=0.3)
+_BL = dict(use="look", tags=("natural", "plant", "blight"), **_W)
+_LD = dict(use="forage", tags=("natural", "plant", "wild"), **_W)
+_SEA = dict(wet=True, tags=("natural", "plant", "wild", "sea"), **_W)
+K("wire_reed", "Wire Reed", value=2, tex="blight:hide", color=(74, 70, 64), **_BL)
+K("rib_fern", "Rib Fern", value=2, tex="blight:bone", color=(203, 189, 151), **_BL)
+K("lamp_bulb", "Lamp Bulb", light=8, value=5, tex="blight:vein", color=(255, 154, 60), **_BL)
+K("lung_sac", "Lung Sac", [(2, 0, 3, 14, 7, 13)], value=4, tex="blight:sinew", color=(184, 135, 122), **_BL)
+K("watchweed", "Watchweed", value=6, light=2, tex="blight:sinew", color=(126, 52, 56), **_BL)
+K("tooth_lily", "Tooth Lily", value=5, tex="blight:sinew", color=(138, 47, 58), **_BL)
+K("vein_mat", "Creeping Vein", [(0, 0, 0, 16, 1, 16)], walk=True, conn="xz", value=1, tex="blight:sinew", color=(126, 52, 56), **_BL)
+K("hanging_gut", "Hanging Gut", mount="ceiling", conn="y", value=2, tex="blight:sinew", color=(126, 52, 56), **_BL)
+K("spore_stack", "Spore Stack", [(3, 0, 3, 13, 30, 13)], tall=1, light=5, value=8, tex="blight:hide", color=(60, 56, 50), **_BL)
+K("agave", "Agave", value=2, tex="moss_block", color=(127, 157, 134), **_LD)
+K("barrel_cactus", "Barrel Cactus", [(4, 0, 4, 12, 9, 12)], value=3, tex="moss_block", color=(92, 138, 76), **_LD)
+K("broadleaf", "Broadleaf", value=1, tex="moss_block", color=(74, 154, 82), **_LD)
+K("toadstools", "Toadstools", value=2, tex="wool:#b8322a", color=(184, 50, 42), **_LD)
+K("thistle", "Thistle", value=1, tex="moss_block", color=(106, 138, 90), **_LD)
+K("kelp", "Kelp", conn="y", use="forage", value=1, tex="moss_block", color=(111, 122, 46), **_SEA)
+K("seagrass", "Seagrass", value=1, tex="moss_block", color=(74, 148, 100), **_SEA)
+K("branch_coral", "Branching Coral", value=8, tex="wool:#e8607a", color=(232, 96, 122), **_SEA)
+K("fan_coral", "Sea Fan", value=8, tex="wool:#b85ad0", color=(184, 90, 208), **_SEA)
+K("brain_coral", "Brain Coral", value=7, tex="wool:#f0903a", color=(240, 144, 58), **_SEA)
+K("sea_anemone", "Anemone", use="look", value=5, tex="wool:#f0d050", color=(240, 208, 80), **_SEA)
+K("giant_clam", "Giant Clam", use="forage", light=3, value=14, tex="blight:bone", color=(200, 189, 164), **_SEA)
+K("sea_sponge", "Sponge", value=4, tex="wool:#d8b040", color=(216, 176, 64), **_SEA)
+K("pond_weed", "Pondweed", conn="y", value=1, tex="moss_block", color=(79, 122, 58), **_SEA)
+K("starfish", "Starfish", [(3, 0, 3, 13, 1, 13)], walk=True, value=3, tex="wool:#d8683a", color=(216, 104, 58), **_LD)
+K("beach_shells", "Shells", [(2, 0, 2, 14, 1, 14)], walk=True, value=2, tex="blight:bone", color=(232, 220, 200), **_LD)
+K("crystal_cluster", "Crystals", light=7, use="forage", vt="form", hardness=1.4, tool="pickaxe", mat="stone", weight=1.0, value=24, tex="glass", color=(122, 208, 255), tags=("natural", "wild", "luxury"))
+
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
 # room is on.  A wall is three blocks high, so a finish has three parts - its foot (wainscot, dado, skirting), its middle and its
@@ -513,7 +547,7 @@ def kit_boxes(d, meta_):
 
 
 VARIANTS = {"mat": len(MATS), "color": len(DYES), "food": len(FOODS), "drink": len(DRINKS), "goods": len(GOODS), "pic": len(PICS), "trade": len(TRADES),
-            "book": len(BOOKS), "load": len(LOADS), "cargo": len(CARGO), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5}
+            "book": len(BOOKS), "load": len(LOADS), "cargo": len(CARGO), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5, "form": FORMS}
 
 
 def _t(s):

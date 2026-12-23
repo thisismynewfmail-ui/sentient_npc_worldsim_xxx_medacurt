@@ -127,7 +127,7 @@ def column_state(c, col, W):
 
 
 def main():
-    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 777
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 778             # (a start among meadows, where snow lies as it does anywhere)
     from sentient.app import App
     from sentient.persist import writer
     from sentient.sim import weather as W
@@ -215,7 +215,7 @@ def main():
                 biome = c.biomes[col]
                 if W.SNOW_F[biome] < 0.99 or W.SNOW_F[biome] > 1.01 or sup_y > 78:
                     continue                    # compare like with like: ordinary lowland columns
-                if wx._perm(biome, sup_y) >= 0:
+                if wx._perm(biome, sup_y, x, z) >= 0:
                     continue
                 total += 1
                 want = wx.target_meta(x, z, sup_y, biome, kind)
@@ -278,8 +278,10 @@ def main():
             times.append(time.perf_counter() - a)
             s.tick_n += 1
         laid = sum(1 for c, col, x, z in cols if column_state(c, col, W)[0] >= 0)
+        # (of what can hold it: not the hot lands, nor paving in half steps, furniture and carved pieces - the browser whitens those)
+        holds = sum(1 for c, col, x, z in cols if W.SNOW_F[c.biomes[col]] > 0 and column_state(c, col, W)[2] in (1, 2))
         times.sort()
-        check(laid > 0.5 * len(cols), "the game loop lays it a few chunks per tick (%d columns covered after 12 s)" % laid)
+        check(laid > 0.9 * holds and holds > 400, "the game loop lays it a few chunks per tick (%d columns covered after 12 s)" % laid)
         check(times[len(times) // 2] < 0.004 and times[-1] < 0.05, "laying snow keeps to the tick budget (median %.2f ms, worst %.1f ms)"
               % (times[len(times) // 2] * 1000, times[-1] * 1000))
 
@@ -289,10 +291,10 @@ def main():
         p = s.player
         spot = None
         for c, col, x, z in cols:
-            if abs(x - p.pos[0]) > 30 or abs(z - p.pos[2]) > 30:
+            if abs(x - p.pos[0]) > 56 or abs(z - p.pos[2]) > 56 or col >> 4 in (0, 15) and (c.cx, c.cz) not in w.chunks:
                 continue
             y = c.heightmap[col]
-            if y == 255:
+            if y == 255 or W.SNOW_F[c.biomes[col]] < 0.9:
                 continue
             ok = True
             for dx in range(-3, 4):
@@ -333,7 +335,7 @@ def main():
             wx._ground(50.0)
         check(max(wx.snow) == 0.0, "after warm hours the regional snow is gone")
         sync_all(s)
-        left = sum(1 for c, col, x, z in cols if column_state(c, col, W)[0] >= 0 and wx._perm(c.biomes[col], column_state(c, col, W)[1] or 0) < 0)
+        left = sum(1 for c, col, x, z in cols if column_state(c, col, W)[0] >= 0 and wx._perm(c.biomes[col], column_state(c, col, W)[1] or 0, x, z) < 0)
         check(left == 0, "and so is every snow layer it laid (%d left)" % left)
         back = sum(1 for (x, z), v in cover_plants.items() if w.get(x, v[0], z) == v[1] and w.get_meta(x, v[0], z) == v[2])
         flowers = [(x, z, v) for (x, z), v in cover_plants.items() if v[3] and v[3].get("type") == "flower"]
@@ -496,7 +498,10 @@ def open_spots(s, want, size, apart, avoid=()):
                     if y is None or y == 255 or y > 78 or c is None or w.get(x, y, z) != grass:
                         continue
                     bio = c.biomes[((x & 15) << 4) | (z & 15)]
-                    if abs(W.SNOW_F[bio] - 1.0) > 0.01 or W.ICE_F[bio] < 1.0 or wx._perm(bio, y) >= 0:
+                    if abs(W.SNOW_F[bio] - 1.0) > 0.01 or W.ICE_F[bio] < 1.0 or wx._perm(bio, y, x, z) >= 0:
+                        continue
+                    # (all of the patch in such a country, not over the border into a hot one)
+                    if any(W.ICE_F[s.wm.column(x + a, z + b)[1]] < 1.0 or abs(W.SNOW_F[s.wm.column(x + a, z + b)[1]] - 1.0) > 0.01 for a in (-h - 1, 0, h + 1) for b in (-h - 1, 0, h + 1)):
                         continue
                     if all(w.surface_y(x + a, z + b) == y and w.get(x + a, y, z + b) == grass and w.get(x + a, y + 1, z + b) == 0
                            and not reg.building_at(x + a, z + b) for a in range(-h - 1, h + 2) for b in range(-h - 1, h + 2)):
@@ -854,7 +859,7 @@ def fixes(app, conn, data):
     lots = []
     for t in s.towns:
         for e in reg.buildings.get(t["id"], []):
-            if e["status"] in ("lot", "ruin") and e.get("kind") not in ("mega", "plaza", "graveyard"):
+            if e["status"] in ("lot", "ruin") and e.get("kind") not in ("mega", "plaza", "graveyard") and W.SNOW_F[s.wm.column(e["x0"], e["z0"])[1]] > 0.9:
                 lots.append(((e["x0"] - start[0]) ** 2 + (e["z0"] - start[2]) ** 2, t["id"], e["key"]))
     lots.sort()
     picked, near = [], []

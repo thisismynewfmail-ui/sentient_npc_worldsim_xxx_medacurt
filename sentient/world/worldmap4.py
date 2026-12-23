@@ -128,6 +128,11 @@ class WorldMap4(WorldMap2):
             h = base_height(self, x, z, f, _squash)
             if h > SEA:
                 h = SEA + (h - SEA) / 0.4
+                # (the ordinary land of this generation is high and broken already: the country named for it is more so)
+                if self.P["plateau"]:
+                    h = SEA + (h - SEA) * (1.0 + 0.3 * self.P["plateau"]) + 7.0 * self.P["plateau"] * smoothstep(0.03, 0.2, land)
+                if self.P["canyons"]:
+                    h = SEA + (h - SEA) * (1.0 + 0.34 * self.P["canyons"])
                 if h > 78.0:
                     h = 78.0 + (h - 78.0) * 1.25                  # (and stand taller, as everywhere in this generation)
             return self._more(x, z, h, f)

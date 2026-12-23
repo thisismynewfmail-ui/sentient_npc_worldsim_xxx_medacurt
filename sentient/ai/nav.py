@@ -422,7 +422,7 @@ _WATER = B.bid("water")
 
 
 def is_water(world, x, y, z):
-    return world.get(x, y, z) == _WATER
+    return world.get(x, y, z) in B.WATERY
 
 
 _DIRS8 = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142)]
@@ -654,7 +654,7 @@ class PathSearch:
                         info[nk] = (float(ny), "ladder")
                         heapq.heappush(openh, (ng + h(x, ny, z), ng, nk))
             # swimming
-            if self.allow_swim and (here == _WATER or is_water(world, x, y - 1, z)):
+            if self.allow_swim and (here in B.WATERY or is_water(world, x, y - 1, z)):
                 for (dx, dy, dz) in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)):
                     nx, ny, nz = x + dx, y + dy, z + dz
                     if is_water(world, nx, ny, nz) or (dy == 1 and node_ok(world, nx, ny, nz)):

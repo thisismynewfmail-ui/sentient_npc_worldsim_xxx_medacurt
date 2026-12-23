@@ -50,7 +50,7 @@ SOIL = {b["id"] for b in B.BLOCKS if b["mat"] in ("grass", "dirt", "sand", "grav
 ROAD = {b["id"] for b in B.BLOCKS if "road" in b["tags"] and b["shape"] in ("cube", "farmland")}
 PANES = {b["id"] for b in B.BLOCKS if "glass" in b["name"] and b["solid"] and b["shape"] in ("cube", "pane") and b["name"] not in ("glass_furnace", "hollow_glass")}
 ORES = {b["id"]: b["label"].lower() for b in B.BLOCKS if b["name"].endswith("_ore")}
-WATER = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "water" in b["name"]}
+WATER = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "water" in b["name"]} | set(B.WATERY)
 LAVA = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "lava" in b["name"]}
 FARM = ("cow", "sheep", "pig", "goat", "chicken", "horse", "yak", "camel")
 LADDER, GRAVE, COBBLE = B.bid("ladder"), B.bid("gravestone"), B.bid("cobble_road")

@@ -77,6 +77,8 @@ def shoot(scene, shots, out, reg=None):
         s["eye"], s["look"] = scene.world(*s["eye"]), scene.world(*s["look"])
         if "cut" in s:
             s["cut"] += (G + 1) if isinstance(scene, Scene) else 0
+        if s.get("beasts"):
+            s["beasts"] = [dict(b, at=scene.world(*b["at"])) for b in s["beasts"]]
         q.append(s)
     with open(os.path.join(out, "shots.json"), "w") as f:
         json.dump(q, f)
