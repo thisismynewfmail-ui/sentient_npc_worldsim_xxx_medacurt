@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d1-stepmill/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
+
 # WP-D1.4 `stepmill` - Endless Stair: my checklist (builder)
 
 Worktree: .claude/worktrees/fp-d1-stepmill (branch fp/d1-stepmill, base factory-next f43b66c). Outputs: F/out/d1-stepmill/.

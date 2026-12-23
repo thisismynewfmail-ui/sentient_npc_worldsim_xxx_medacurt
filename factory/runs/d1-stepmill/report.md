@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d1-stepmill/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
+
 # WP-D1.4 stepmill: report
 
 The Endless Stair is built and live on fp/d1-stepmill (head 25520b9, factory-next a2bab73 merged): row, rules, panel, words, checks, model, poses, page. Its own gates pass. It is not green everywhere: four lines in shared suites go red because the kind is live or because of their fixed counts, and two gates (floor2, kind --world) do not exist yet.
