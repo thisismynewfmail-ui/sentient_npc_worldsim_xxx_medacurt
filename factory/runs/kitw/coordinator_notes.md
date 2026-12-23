@@ -29,3 +29,7 @@ Do not repeat theirs. Keep hunks small.
 Each item: its repro script no longer shows it; a test in the owning suite (test_hollow_captive_mind.py, test_hollow_minds2.py, test_hollow_registry.py, test_hollow_lines.py) that fails without the repair (prove it); v1's fourteen kinds behave as before (test_hive_v1_pin, devices, captive_mind, minds2 green; where a v1 behaviour changes on purpose, say so in
 one line). Time a tick of 40 women before and after (no slower than 3 %). `runs/kitw/READY.md`: one line per finished, committed, tested item (commit, what builders must know). Allowed files: sentient/hollow/captive_mind.py, sentient/hollow/social.py, sentient/hollow/kindspec.py (only `_mind` and its messages), the four suites, docs/hollow-captive-minds.md
 and docs/api of these modules.
+
+## Added 11:00 UTC
+13. `sentient/hollow/ambient.py:188` lists a sight only when somebody is in the machine, so a fixture (Tally Spindle, Censer, Carillon, Mimic: `slots` 0) is never one: the lines and thoughts written under `sight.<key>` can never be said (found by d3-tally). A machine without places counts as a sight while it is on, with its own memory text
+    (never "what it does to the women held in it"). ambient.py joins your allowed files.

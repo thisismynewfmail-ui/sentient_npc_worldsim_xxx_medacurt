@@ -32,3 +32,9 @@ D. **What only shows when all are there** - measure and write it down (`runs/kit
 E. **Commit and hand over in steps**: one line each in `runs/kitm/READY.md` (`<item> <sha> <what>`). Items 1-4, 8 and 9 first: they block the builders.
 
 Files: the suites named above, tests/hollowstand.py, tests/kinds/__init__.py only by arrangement with wp31r (its branch is fp/wp31r: look before you touch), tools/hollow_people_gallery.mjs; no game code (findings go to the owners).
+
+## Added 11:00 UTC
+- `test_hollow_captive_mind.py` `scen()`: `fever` (thorn: `b.temp = 38.5`), `strain` (lattice), `fear` as `panic` (ignition), `hoarse` (murmur: `med["hoarse"] = .55`): take the scene from tests/kinds/<key>.py `REACH`, do not write a table of 33.
+- `test_hollow_registry.py`: `cantor._rested's limits == rested(med, CROWNED)` supposes every crowned kind has the loom's entry gate (the Stair's is strain < .25, energy > .7); `dump()` against the tool: the test's own side masks the factory kinds, the tool does not.
+- `test_hollow_castes2.py` (fp/wp23, when merged): its generated `collect` check opens for `voices`, which no belt takes (Consoler); `cut` / `grow` need `REACH["chore:<job>"]` (Bloom).
+- `hive2/deck2.py`: the Mill Gallery's spots fill one row first, so with a cap of 2 to 4 no two Spinnerets ever face each other: interleave `((80,13),(85,14),(80,16),(85,17),(80,19),(80,22))[:cap]` (d4-spinneret; check nav and the generator suites; tell its builder that the social range is then 5.5).

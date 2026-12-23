@@ -43,3 +43,10 @@
   (run2/trunk, timed 101905_14684) fails the same two under the same load -> the machine, not the branch.
 - queue from 10:13: smoke_server (waiting since 09:59), then run2/v_batch.py one (mut_live, route, creative, npc_states), two (base probe4, merged
   town_watch via v_tw_ages, merged test_hollow); logs run2/batch/*.log.
+- smoke_server on the branch (095911_25738) rc 0, 149 s.
+- v_tw_mut_live in one world (run2/batch/mut_live.log, 869 s): control GREEN; VM2 RED x2; VM3 RED x3; VM4 RED x2; VM5 RED x2; VM6 GREEN (survives:
+  the pad half of the child's-place rule has no check); VM7 (the hold loses her pregnancy) RED x3; control again GREEN.
+  VM4's extra red (check 3) = she never left the pad: idle 89 ticks through nine walk orders, then no action for 611: every switch refused = held
+  (hooks.switch_ok) -> most likely the hive took her from the pad (1 of 8 repeats in one world; 0 of 13 real suite runs of mine, 0 of 10+ of the
+  builder's on de54ee0). checks 2 and 3 fail on `free` but do not print it. fp/nopreg ends it (she is pregnant there).
+- in the real suite she is clear after 99-399 of the 700 ticks.

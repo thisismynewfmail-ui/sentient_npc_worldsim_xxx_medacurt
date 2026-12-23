@@ -36,3 +36,11 @@ Small signed commits, most useful first, one line each in `runs/kitp/READY.md` (
 
 Files: sentient/hollow/panel.py, panel_text.py, panel_math.py, web/js/hollow/widgets.js, panel_ui.js, tests/test_hollow_panel*.py, tests/test_hollow_controls_fuzz.py, tests/test_hollow_controls_py.py and their .mjs parts; anything else goes to its owner through `runs/kitp/needs.md`.
 Every control stays what decisions.md allows: inspect, care, sabotage, release, loot, cosmetic; nothing a player does starts or deepens harm.
+
+## Added 11:00 UTC
+20. **HOT: the fuzz's woman often never ticks at all** (d4-thorn): `tests/test_hollow_controls_fuzz.py` `Walker.advance` moves `tick_n` by an even number (2.0 s = 40 ticks) while `Devices.update_held` works on every other tick by `hash(n.id) & 1`; with an odd hash (random per run) nothing happens to her: every proof of that run is empty.
+    `PYTHONHASHSEED=0..3 python3 -B tests/test_hollow_controls_fuzz.py --kinds thorn`. Fix, then run every kind again: what was green by chance may be red.
+21. A lock with `on="slot"` on an EMPTY place still sends `st: "shut"`, the browser draws a live lock whose verb is refused (yoke, stepmill, drover: 3 of 36 views of the demo): `lock_state` answers None there (a dash).
+22. `I-PREFIX`: a release step that is already done (an empty circuit's `ret`: d4-bloom 12) counts as done; a step offered only on some visits (d4-thorn) must be reached by waiting a full session, not 40 s.
+23. The finder's and the slot map's dots know no "asleep" and no "unheard / dark" tone (d3-tally 9): two more tones in widgets.js, with words beside them.
+24. The review's "no hold-to-confirm verb" is wrong for the Spark Gallery (its chains are held 1.0 s); the place chips read "1 1", "2 2" (somnarium).

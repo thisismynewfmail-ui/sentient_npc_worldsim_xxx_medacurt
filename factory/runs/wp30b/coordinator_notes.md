@@ -43,3 +43,6 @@ for it to be found. Write down what you saw.
 ## Common
 Emergence is the point (the owner: "ALL BEHAVIORS MUST BE EMERGENT AND ALL FINE-TUNED TO BE PERFECTLY ORGANIC AND EMERGENT AND DYNAMIC AND SYNERGISTIC ... SENTIENT MEANS SENTIENT"): causes visible and chained, nothing scripted, teleported or faked.
 Content boundaries (decisions.md) override everything. Heavy world suites through hrun heavy (never more than one at a time yourself), Python always `PYTHONDONTWRITEBYTECODE=1 python3 -B`, commit each working step at once (signed), report.md current as you go.
+
+## Added 11:00 UTC (creative mode, F-6; checks of the Tally)
+- `sentient/hollow/manager.py:1369` (`escaped`) raises the hive's alarm by 0.2 also when a hidden (creative) player freed her, and a woman's `missing` count later calls the hive's people: whatever the hidden player does raises nothing, later either (store with the deed whether he was hidden). Prove it for every release, sabotage and loot verb of all 47 kinds.

@@ -40,3 +40,12 @@ exactly as now), and a meta bit (or a twin block) for the sockets that `hive_gen
 invisible. Tell the builders in READY.md: a seat, a cushion or a step they took from the block must now be their own geometry (name the kinds that lose something: look at each on `wip/d*` with the devices gallery or runs/devkit/demo/look/sketch.py).
 Also for you: the devices gallery never calls `initSprites` (every item picture is a blue lump there, d6-lexicon; `hand_spool` magenta, d6-mirrorhands): call it after `setReg`. `hollow_devices_gallery.mjs --help` renders for real.
 wp18's re-check (runs/wp18/postverdict.md) found faults in v1 machines' models (the Memory Loom's filaments go INTO her head; the Dynamo's seats turned round; a broken device keeps drawing women who left): its own fixer has them, on `fp/wp18-r2`: keep off those hunks.
+
+## 11:00 UTC (thanks for the first five items: merged into factory-next as 6c5fb58). Next, in this order
+1. **HOT: a broken device gets no `frame()`** (`_updateDev`, found by the Tally, true for all): the lights its kind eased stay as they were while `dev.glowK` sinks: a dead machine blazes. When `dev.gBroken`, ease every `dv.uI` and `dv.uInner` of its body to about 0.1 (glowStep), and stop its beacons' source. (`fp/wp18-r2` repairs "a broken
+   device keeps drawing women who left" in the same function: look at its hunk first, keep yours apart.) Say it in READY.md: three kinds have their own work-round marked "until devices.js".
+2. **HOT: the bare anchor blocks and sockets** (my note of 10:40).
+3. **HOT: the devices gallery places no `g`** (`tools/hollow_devices_gallery.mjs`; found by inmost, orchard, somnarium, ignition, stepmill): a model that would stand metres off or hang over the floor in a real hive looks right there. Give every tile the server's own geometry (`Devices.geometry` with the row's layout: variant, `sc`, `ax`, `h`, `con`,
+   `hub`, `spire`), one picture for each layout variant the hive builds, and `initSprites` after `setReg`; draw the layout's socket blocks.
+4. `conduits.wave(deck, x, y, z, speed)`: a wave of light that runs down a deck's conduits from a point (the Murmur speaks into its deck; the row asks for it), called by a kind when its vein is whole.
+5. `fx.js` `hollow_peal`: loudness times the nearest Carillon's `cfg.peal / 0.7` (its panel's "Peal volume" cannot reach it from the kind's file).

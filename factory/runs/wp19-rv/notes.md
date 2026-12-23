@@ -58,3 +58,6 @@ Worktree: .claude/worktrees/rv-wp19 (detached at factory 3756b6c). Probes: runs/
   * test_hollow_standins.py on the copy with 1,2,3,4,6,7: ALL OK (log 103857_841).
   * 1 (h4), 2 in h3, 2+3 in h2: queued on the heavy lane (task b8pg0p5ez).
 - berth heights: I-6's agreement is for body_at(dev, slot) without a person (1.70 m): 4.4-4.8 cm at 1.50/1.92 m is within the contract -> a note, not a finding.
+- 10:49 WP-18's re-verifier has written its postverdict (FAIL): its findings 2 (wheel seats mirrored, patch 2) and 4 (broken device, patch 4) are my findings 1 and 3, the same fixes; its finding 1 (BOUNDARY) is in tether.js = a WP-19 file: the memory loom's threads go into her head.
+- h11_wheel (log 104917_22836; with fix 1 104945_29852): 14 dynamos, 4 facings: 28 of 42 stand-ins off by 1.900 m, nearest two figures 0.10 m with one walker live; with the fixed seats 0 of 42 off, 1.00 m apart.
+- h12_filaments (REAL_MODELS, log 105000_32291), settled: points in her head of 80: 0 at 1.50 m, 1 at 1.60, 3 at 1.67, 33 at 1.72 (2.0 cm), 69 at 1.80 (5.6 cm), 69 at 1.85 (7.4 cm), 70 at 1.92 (11.7 cm); hung ends 0.28-0.40 m off the drawn ring. CONFIRMED independently. The line (`c.y + 1.62`, r 0.3) is 44f1afe's (Dec 13), older than the package; audit D4 MUST ("filaments resting on the scalp"), and the code's own comment says "never into it".

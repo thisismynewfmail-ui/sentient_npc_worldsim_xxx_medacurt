@@ -58,3 +58,10 @@ KK. The strict row check accepts intimate or unknown touch parts (T8; dropped at
 ## 10:36 UTC: the list is split. YOU KEEP: what you have begun (A + Q in panel.py, N1, N2, W/3: finish and commit them, one READY.md line each), then your items 4, 5, 7-12 and B, F, G, H, I, J, M, N, T, V, FF, GG (economy, cantor, alloc, logistics, growth, hive2/spots).
 Taken off you (three new teams, on other machines, from `factory-next`): **kitp** = panel.py / panel_text.py / panel_math.py / widgets.js beyond A + Q + W (6, K, O, S and the panel chapter's bugs); **kitd** = devices.py, background.py, kindspec.py, captive_mind.py's shared parts (C, D, E, L/X, R, Y, BB, CC, DD, EE, HH, II,
 JJ, KK); **kitm** = the shared suites (U, Z, AA and every suite that counts on no live factory kind). Do not start those. Commit A + Q + W as soon as it is green and write the READY.md line AT ONCE: kitp builds on it.
+
+## 11:00 UTC (thanks for N1, N2: merged into factory-next as c838d9c). More, small, after your hot ones
+LL. **The launch and the black start ask nobody** (d5-ignition 1; `cantor._launch_plan`, `economy.black_start`): charge is drawn with no test for 90 s or a heart over 130, so a ship can be gone before the bolt is seen. Ask each running Spark Gallery an optional `may_arc(H, hive, dev, now)` first (its module has it or gets it: tell its builder in READY.md
+    what you call); "no" = the next beat tries again, bounded (after 3 beats it goes without). "Not shed within 6 game hours of a planned launch" (economy_minds): `eff_shed` knows only the doctrine's step.
+MM. `cantor.py:1011`: `c["call"]` is True for any non-empty `med.calls`; the strength floor (0.3) is read later by the Keeper: a wasted round. Gate: `max(calls.values()) >= 0.3`.
+NN. `economy.settle`'s flow and temper know nothing of a kind's own fear, rest and hold: dev_inmost writes the lines again after each settle (its `work`). If the settle can ask the kind (an optional `line_share(dev, line)`), do it and tell inmost; else leave it and say so.
+OO. The fine plate at 0.1 x crafting (Mirror Hands) and `study.hands.cooking` (+0.5 for the Palate's recipe) have no rule: add both.

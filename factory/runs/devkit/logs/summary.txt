@@ -54,3 +54,5 @@ devkit python3 rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fact
 devkit run rc=1 41s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103715_17936_run.log
 devkit run rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103613_5900_run.log
 devkit run rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103715_17952_run.log
+devkit run rc=1 35s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103613_5911_run.log
+devkit bash rc=0 105s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/104552_6339_bash.log

@@ -94,8 +94,9 @@ const KIND = {
   view: [1.15, 3.9, 0.1, 0.5, 2.4], detail: [0.2, 1.1, -0.3, 1.7, 0.6, 0.1], cam: [4.2, 1.7, -0.12],
   beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => k01(d.st.level) * 0.8 * d.glowK]],
   pick: [[-0.75, 0, -0.72, 0.78, 1.5, 0.95], [-0.3, 1.5, -0.8, 0.3, 2.4, 0.8]],
-  // where a chore's hands go (device frame, metres): [style, the point, prop]. `_` is every other job; no point on or behind her
-  service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], _: ['probe', [0.6, 0.8, -0.44], 'wand'] },
+  // where a chore's hands go (the model's frame, metres): [style, the point, prop]. `_` is every other job, those that lead
+  // her in and out too: 'tend' leaves each its own gesture and tool; the point is on the wheel's bracket, clear of her
+  service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], _: ['tend', [0.6, 0.8, -0.44]] },
   sound: { r: 14, fn: 'demo' },
 
   // ---- the static body. Called twice for the whole kind (never per device): q 1 near, q 0.45 far; pass q on to every
@@ -184,8 +185,11 @@ const KIND = {
   // ---- every frame near, every third frame far (f.dt is the time since the last call); not run while broken or growing.
   // Everything eased toward what the server says; nothing made: no literals of objects or arrays, no closures, no strings.
   frame(D, dev, v, f) {
-    // `on` is in the tile only once the machine has been stopped: absent means RUNNING. Never `st.on ? ...`
-    const st = dev.st, s = v.s, dt = f.dt, on = st.on !== false, run = on ? dev.pwK : 0, jam = k01(st.jam);
+    // `live`: 1 running, 0 switched off or without power; every motor and every light goes by it. `on` is in the tile only
+    // once the machine has been stopped: absent means RUNNING, never `st.on ? ...`. And pwK and glowK have a floor of .25:
+    // by themselves the wheel would turn, and the glass shine, with no power at all
+    const st = dev.st, s = v.s, dt = f.dt, live = st.on !== false ? k01(dev.pw * 5) : 0, jam = k01(st.jam);
+    const run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
     // 1. the state, eased: a level never jumps, a wheel has weight; a jam stops it at once
     s.level += (k01(st.level) - s.level) * (1 - Math.exp(-dt * 0.8));
     s.spin += (k01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));
@@ -199,12 +203,12 @@ const KIND = {
     s.pour += ((ch && ch.style === 'pour' && ch.k < 0.75 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * 3));
     v.water.uLevel = 0.04 + 0.9 * s.level;
     v.water.uFlow = 0.04 + 0.3 * s.spin + 0.5 * s.pour; v.water.uBub = 0.12 + 0.6 * s.pour;
-    v.water.uI += glowStep(0.9 * dev.glowK - v.water.uI);                                                        // THE LIGHT RULE: every light through glowStep
+    v.water.uI += glowStep(0.9 * lit - v.water.uI);                                                        // THE LIGHT RULE: every light through glowStep
     // 3. the breath of the hood: slow, shallow without power; held while jammed
     pulseStep(dev, 0.22, f);
     s.breath += ((0.004 + 0.016 * run) * (1 - 0.8 * jam) - s.breath) * (1 - Math.exp(-dt * 1.5));
     v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
-    v.hoodDv.uInner += glowStep(0.4 * dev.glowK * (on ? 1 : 0.3) - v.hoodDv.uInner);
+    v.hoodDv.uInner += glowStep(0.4 * lit - v.hoodDv.uInner);
     if (!f.full) return;                                    // (what follows is drawn near only)
     showClue(dev, v, f);
     lay(D, dev, v, f);

@@ -1,6 +1,6 @@
 # NOPREG (fp/nopreg) - doc delta (plan 4.6), for the phase closer
 
-No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next 4bf2378) and the
+No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next d6a9bea) and the
 new text. docs/hollow.md is read by the words suite like the code, so the entries for it name the rule by `takeable` and
 `preg`; the full statement goes into docs/npc-mind.md, beside the base game's own paragraph.
 
@@ -126,7 +126,7 @@ refreshes, so the entry of a woman who conceived in the world can be empty while
 ### 8. A new row after `test_hollow_safety.py`'s
 
 ```
-| `python tests/test_hollow_nopreg.py [ask ships cantor put load aliens]` | ~12 s | whom the Hollow never take (`hollow.takeable`), on stand-ins: every way of taking or choosing someone driven twice, with an adult woman who must be taken and with a pregnant one who must be left exactly as she was - the ships' launch, way, hover, beam, reckoned roll, raid picks and unseen fetch, the raids and lures out of the world, a device's put in and out of the world, the Sorting Maw's intake, the player's canister, the units' sting, grab, carry, stalk, lure, cord and crown; a woman already held is still moved; whoever an older save holds is let go at a load from each of eleven ways of being held, in a v1 hive and a factory hive - before the gate, her clock put forward once, nothing else touched. |
+| `python tests/test_hollow_nopreg.py [ask ships cantor put load aliens]` | ~12 s | whom the Hollow never take (`hollow.takeable`), on stand-ins: every way of taking or choosing someone driven twice, with an adult woman who must be taken and with a pregnant one who must be left exactly as she was - the ships' launch, way, hover, beam, reckoned roll, raid picks and unseen fetch, the raids and lures out of the world, a device's put in and out of the world, the Sorting Maw's intake, the player's canister, the units' sting, grab, carry, stalk, lure, cord and crown; a woman already held is still moved; whoever an older save holds is let go at a load from each of thirteen ways of being held, in a v1 hive and a factory hive - before the gate, her clock put forward once, nothing else touched, and the ships' and the units' next steps do not take her back. |
 ```
 
 ### 9. The row of `test_hollow_saves.py`, a last clause

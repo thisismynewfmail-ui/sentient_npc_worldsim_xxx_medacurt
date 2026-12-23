@@ -4,3 +4,6 @@
 - **Mimic Glass** (d6-mimic 9): the Mask's `seat` candidate walks him to `dev["mask_seat"]`; with it `st.mask` is 1 and that Mask gets the reel. A Mask's `integrity` / `mask_i` carry the reel's worth already.
 - **Lexicon Well** (d6-lexicon): `dev_lexicon.slip_factor(hive, town)` multiplies a Mask's slips, `dev_lexicon.noted_slip(hive, town, now)` tells the Well whose false word it was: call both where a slip is rolled (town watch); a lure's willingness + 0.1 x lexicon.
 - **Service points** exist now on most of the 33 (`KIND.service`, `service_at`): your chores section K must judge a named point as a named point (kitm mends the suite's expectation if you have not).
+- **Tally Spindle** (d3-tally 14): `dev_tally.rounds(hive)` lists the amber rounds (a bowl, warmth, a cleansing, a walk) and nobody acts on them: a Keeper with nothing better takes one (a chore row or a candidate of its own).
+- **`holds._work_devs` names loom and dynamo by hand** (d1-stepmill 3): a crowned woman walking by herself never chooses the Stair, the Galley or any factory work: `KS.crown_order` should drive it.
+- `line.temper` is read by nothing in alien_mind yet (d1-inmost): slower or quicker units are shown on the Heart's panel, not acted out.
