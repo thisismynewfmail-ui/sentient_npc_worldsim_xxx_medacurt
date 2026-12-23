@@ -124,6 +124,15 @@ TRUNK_TIE = 0.1                 # what a stranger's taps along the trunk are wor
 _GROUPS = {}                    # hive id -> (key, [pairs who can whisper], [pairs who only tap]) of places (dev id, slot) (runtime)
 
 
+def forget(hid=None):
+    """The table of places of hive hid (a hive dropped) - or of every hive (None: a world unloaded) - let go.  Runtime
+    only, and rebuilt when next asked for; a hive nothing is kept of is no error."""
+    if hid is None:
+        _GROUPS.clear()
+    else:
+        _GROUPS.pop(hid, None)
+
+
 # ====================================================================== small helpers
 def _f(v, d=0.0):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
