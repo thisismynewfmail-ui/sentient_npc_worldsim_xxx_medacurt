@@ -39,7 +39,12 @@ ROW = dict(
             {"job": "brine", "caste": ("wright",), "when": [["hive.line.brine", "<", 0.5]], "w": 0.6, "dur": 6.0,
              "anim": "work", "needs": {"salt": 1, "water": 2}, "fn": "brine", "unseen_h": 3.0, "claim": "hive:brine",
              "ttl": 60.0}],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},      # (the panel's table writes the rest)
+    # as the panel's table has them (it writes them again when the module is loaded; here for whoever reads the rows alone)
+    verbs={"cover": "care", "lay": "care", "closec": "care", "dial": "care", "lift": "release", "free": "release",
+           "override": "release", "open": "sabotage", "ov_open": "sabotage", "ov_push": "sabotage", "tap": "loot",
+           "restart": "hive", "brine": "hive", "retune": "hive"},
+    effects={"open": "stop", "override": "stop", "ov_open": "(step)", "ov_push": "break", "tap": "take:lumen_cell:1"},
+    harsh={"on": "up"},
     # ---- her mind
     mind={"modes": ("endure", "share", "slump", "open", "watch", "panic", "despair"),
           "hm": {"share": "endure", "open": "resist"},
@@ -62,7 +67,7 @@ ROW = dict(
           "will": {"share": "share", "open": "open"},
           "reads": {"share": "she takes 0.2 share of the weakest neighbour's strain onto her own arms",
                     "open": "the whole string gives nothing while a cell not bridged has open over 0.5"},
-          "readers": {"share": "load", "open": "opener"},
+          "readers": {"share": "sharer", "open": "opener"},
           "bg": {"share": 0.15, "open": 0.03},
           "context": ("strain", "tone"),
           "words": {"watch": "watching the light run the cord"},

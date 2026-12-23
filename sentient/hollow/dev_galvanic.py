@@ -6,6 +6,7 @@ One rule each, and everything else (the ledger, the panel, the tile, her mind) r
     state(dev, slot, entry)   what a seat is to the string: "cell", "bridged" (empty, or by the player), "shunt", "eased"
     quality(entry)            a cell's quality: her stamina, less what strain takes over 0.5 (panel_math.galvanic_q)
     opener(ah)                does her will hold the string open?  (it drops for all eight)
+    sharer(ah)                how much of her weakest neighbour's weight she takes on
     load(share, near, helped) how hard the string draws on her: a sharer's extra, a sharer's relief
     tire(strain, k, h)        strain after h game hours at that load, in closed form (tick, bg and exposure all use it)
     Line(H, hive, dev)        the eight of them as they are now: one reading, shared by whatever asks
@@ -92,6 +93,11 @@ def opener(ah):
     return KS.will(ah, "open", OPEN_BG) > OPEN_AT
 
 
+def sharer(ah):
+    """How much of a neighbour's weight she takes on (kindspec.will, flag share); out of the world SHARE_BG on the whole."""
+    return KS.will(ah, "share", SHARE_BG)
+
+
 def load(share, near, helped):
     """How hard the string draws on her, 1.0 a cell alone.  share: her will to share, near: has she a neighbour on the
     string, helped: the sum of the neighbours' shares that fall to her as their weakest."""
@@ -128,7 +134,7 @@ class Line:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
             if near:
                 e = seats[i]
-                self.share[i] = KS.will(e["ah"] if e["world"] else None, "share", SHARE_BG)
+                self.share[i] = sharer(e["ah"] if e["world"] else None)
                 if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals
                     near = [min(near, key=lambda j: (self.q[j], -f_(self.med[j].get("strain")), j))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
