@@ -186,8 +186,9 @@ def judge(a, heap, kind):
     if own:
         say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene (0) %s" % (kind, own["sum"], own["by"]))
     say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
-    ms = heap["frameMs"].get(kind)
-    say(ms is not None and ms <= 0.05, "frame() %s ms a device, the mean over 600 frames (0.05; a busy machine reads high: again in hrun's timed lane)" % ms)
+    ms, load = heap["frameMs"].get(kind), os.getloadavg()[0] / (os.cpu_count() or 1)
+    say(ms is not None and (ms <= 0.05 or load > 2), "frame() %s ms a device, the mean over 600 frames (0.05)%s" % (
+        ms, "" if ms is None or ms <= 0.05 else "; the machine has %.0f times the work of its cores, so this is not judged: again in hrun's timed lane" % load))
 
 
 if __name__ == "__main__":

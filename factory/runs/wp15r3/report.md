@@ -77,7 +77,17 @@ D-wave hand-offs. `runs/wp15/doc_delta.md` is untouched; mine is applied after i
 
 ## 5. Acceptance
 
-(open: the table is filled in as the queued runs finish)
+Load average 30-54 on 4 cores the whole time (some 30 agents); every process got about a fifth of a core.
+
+| suite | on | result |
+|---|---|---|
+| tests/test_hollow.py (heavy) | 1ae1e25 | rc 0, ALL OK, 105 checks, 1480 s (102235_20013) |
+| tests/test_hollow_creative.py (heavy) | 1ae1e25 | rc 0, all checks passed, 85 checks, 522 s (102235_20013) |
+| tests/test_hollow_econz.py (light) | 8087cd1 | rc 0 (093226_32429) |
+| tests/test_hollow_logistics.py (light) | 1ae1e25's files | 137 ok; its wall-clock line red, 6.27 s (095514_24381) |
+| the same, PYTHONHASHSEED 1, 77, 4242 (light) | 8087cd1 | 136 ok each; only the wall-clock line red (093938_11266, 094136_31249, 094246_7294) |
+| (open) timed: logistics, economy, background (and background on the base) | 1ae1e25 | |
+| (open) mutations, fuzzes | 1ae1e25 | |
 
 ## 6. Hand-offs
 

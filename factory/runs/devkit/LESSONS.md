@@ -188,3 +188,10 @@ Words
 ## 10:59 UTC: THE PER-KIND RUNNER IS IN factory-next (1418ad4, fp/wp31r 9c9975f)
 105. `python3 -B tests/test_hollow_kind.py --kind <key>` (also `--only U4,U6`, `--live`, `--list`, `--self-test`): every check U1-U9, U-E, U-W, U-C, U-M, G1, G4, G5, OWN; `phrase` and `tap` are heard, `body.head_pain` is seen, pins locks are answered, `st.clue`, resting machines and the framework's own record I/O no longer count against you.
      Take factory-next into your branch, run it, and take your work-rounds out. `--world` (the real session) is still to come. G4 ("a pregnant woman is refused") stays red until `kitd` lands: say so, do not work round it.
+
+## 11:01 UTC: NEW IN factory-next (from `kits`, 8f098f9): locks
+106. **One lock a place, and no lock where nobody is**: `Lock(id, type, on="slot")` = every place its own pattern, tries, open state, clue and re-key; `on="device"` = one for the machine. `dev["st"]["clue"][<lock id>]` is a LIST for a lock per place (index = place). The clue is written before the device is ever published: `ensure_clues` in `work` is no
+     longer needed. A lock is `shut` exactly where its verb is offered: an honest `when` on its verb is enough. A sigil's verb for a lock per place must be `on="slot"` too.
+107. `panel.lock_is_open(H, dev, "grille", place=3)` is the one way to ask; never read `H.devices.lockrt`. **shelfward**: your `key_open` reads `lockrt[(dev id, "grille")]`, which no longer exists for an `on="slot"` lock: declare the lock `on="device"` (one key bar for the tier) or ask `lock_is_open`.
+108. `panel.rekey(H, hive, dev, "drum")` may be called from your own `work()` when a new round begins (mimic, spinneret, drover).
+109. A verb with `arg=ArgSpec.pick(...)` and `effect="line_zero:calm@deck:0"` hits the deck the player picked. **murmur**: take your work-round out (give `cut` its `effect=`, drop the `ECO.sabotage` call and the two lines that patch the row).

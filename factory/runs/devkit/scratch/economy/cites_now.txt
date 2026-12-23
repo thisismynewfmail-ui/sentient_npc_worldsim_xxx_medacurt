@@ -1,0 +1,50 @@
+== file:line
+  89 dev_cradle.py       61 | def f_(v, d=0.0):
+  89 dev_cradle.py      266 | def shown(dev, steps):
+ 110 beat2.py            54 | def run(H, hive, dtc, now):
+ 112 background.py      100 | NEAR_PAD = 60.0                 # near: the player within the hive's bounds + this many blocks, horizontally (9.1)
+ 112 background.py      116 | CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
+ 120 logistics.py      1303 | def after_beat(self, hive):
+ 120 logistics.py      1330 | def beat(self, hive, now=None):
+ 144 economy.py         145 | LINE0 = {"torque": 0.5, "sap": 0.7, "water": 0.6, "pneuma": 0.6, "rhythm": 0.6, "flow": 0.7, "temper": 0.3,
+ 147 economy.py         147 | STOCK0 = {"haem": 8.0, "clotsilk": 6.0, "ichor": 400.0, "serum": 6.0, "towndust": 2.0, "bloom": 1.0, "salt": 6.0,
+ 147 economy.py         152 | "gems": 99.0, "geodes": 99.0, "crowns": 99.0, "tools": 99.0, "medicine": 99.0}
+ 172 logistics.py       122 | FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt, a crate of their own
+ 173 economy.py         996 | def reserve_of(hive, res):
+ 179 economy.py        1617 | dev, sp, es, comf, pwd = e
+ 179 economy.py        1629 | x = sp["draw"] * nw * (1.0 if running(dev) else 0.0) + sp["idle"]
+ 246 devices.py         590 | def row_session_s(kind, hive):
+ 273 beat2.py           121 | def drift_and_escapes(H, hive, dtc, now, since=None):
+ 293 panel.py          3689 | def apply_effect(H, hive, dev, key, by):
+ 311 devices.py         734 | def hive_hand(H, hive, by):
+ 312 economy.py         158 | LOOT = {
+ 317 alloc.py           736 | kd.key = key
+ 317 alloc.py           811 | h for h in kd.hist if h not in {nk for nk, a in kd.answers})
+ 325 alloc.py           148 | DRAW_RULE = [["med.draw_h", ">=", DRAW_GAP_H]]
+ 348 cantor.py         1307 | def _plan_hearts(D, snap, cs, now):
+ 348 cantor.py         1638 | 
+ 364 table.py            26 | BASE = {
+ 379 test_hollow_background.py   548 | EQ_KINDS = ("bx_press", "frame", "loom", "cocoon", "organ", "memory", "echo", "dynamo", "cradle", "berth")
+ 390 economy.py        2682 | def _demand(H, hive, occ, h, devs, win=None):
+ 392 economy.py        1129 | def _modelled(hive, res):
+ 392 economy.py        2438 | if up:
+== `name` NNN
+ 118 cursor                   259 ['background.py']
+ 118 turn_steps               512 ['background.py']
+ 149 _targets                2899 ['economy.py']
+ 182 power_of                1397 ['economy.py']
+ 192 workers                  722 ['economy.py']
+ 193 rate                    1187 ['economy.py']
+ 285 release_one             2119 ['economy.py']
+ 286 care_reserve            1329 ['economy.py']
+ 289 _fallbacks              3522 ['economy.py']
+ 310 ECO.tag                 3397 ['economy.py']
+ 310 care_critical           3563 ['economy.py']
+ 312 take_loot               3877 ['economy.py']
+ 339 alloc.ANSWERS            206 ['alloc.py']
+ 349 devices.lower_end        674 ['devices.py']
+== (NNN) after a name or alone
+ 181 , 629) | def eff_shed(hive, sp):
+ 188 , 122) | COMFORT_KINDS = ("shelfward", "orchard", "somnarium", "consoler", "lavage", "cradle", "vigil")
+ 243 (1397) | def power_of(H, hive, dev, occ=None):
+ 245 (2786) | def _adapt(H, hive, occ, h, devs, win=None):

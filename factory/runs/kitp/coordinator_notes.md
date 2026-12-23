@@ -44,3 +44,5 @@ Every control stays what decisions.md allows: inspect, care, sabotage, release, 
 22. `I-PREFIX`: a release step that is already done (an empty circuit's `ret`: d4-bloom 12) counts as done; a step offered only on some visits (d4-thorn) must be reached by waiting a full session, not 40 s.
 23. The finder's and the slot map's dots know no "asleep" and no "unheard / dark" tone (d3-tally 9): two more tones in widgets.js, with words beside them.
 24. The review's "no hold-to-confirm verb" is wrong for the Spark Gallery (its chains are held 1.0 s); the place chips read "1 1", "2 2" (somnarium).
+- (11:01) Item 21's server half is in factory-next (kits e99c013): the lock widget's value at an empty place, or while its verb's `when` refuses, is `{"st": "none", "why": "...", ...}` (`clue: null` too at an empty place). `widgets.js` (~1720) still reads any unknown `st` as shut: draw a dash with `why`, no live control. Do not touch
+  `lock_state` in panel.py any more.

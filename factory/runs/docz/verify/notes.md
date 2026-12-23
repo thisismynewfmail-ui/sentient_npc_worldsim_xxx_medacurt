@@ -27,3 +27,7 @@ F1 (bug) docs/hollow.md ledger "Lines": says heat (and temper) read their target
 - F2 candidate (minor): docs/hollow.md:1006-1007 "A dropped hive's table is let go with it" - econz delta [repair 2] adds "a hive beat2 has beaten is held by background's I/O queue and budget until the world's unload clears them"; economy.py:545-547, 561-565 same; left out, report says "econz: applied". Probe probe_drop.py queued (task bj8n4www0).
 - people row etc fine; words suite's scanner over client/testing/README: only statements of what is banned + old text. OK.
 - commits 13 read (messages + stats): scoped, clear.
+- F2 CONFIRMED by probe (log 103938_6577_probe_drop, rc=0): never beaten -> h1's table gone after the drop; beaten 3x by beat2 -> _TABS still ['h1','h2'], _IOQ/_BUD hold h1; economy.forget() empties _TABS, _IOQ/_BUD still hold h1. Nothing in sentient/ clears _IOQ/_BUD or calls economy.forget().
+- More sweeps, clean: code spans/bold/brackets balance (spans.py), every quoted identifier exists (idents.py), 122 module.name pairs defined there (dotted.py; the 5 others are row fields/instances/CSS), client.md credits every function to the right file (jsnames.py), no name of an unmerged package in the pages.
+- econz delta 5-gram cover: only F1/F2 sentences missing or changed in meaning; testing row lost Z9's Cocoon clause (harmless).
+- glyph "where no Maw stands": code also sets it if the Maw is busy past 400 s or errors; WP-08's own words; not a finding.

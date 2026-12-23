@@ -153,14 +153,15 @@ const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 
 }
 // ---------------------------------------------------------------- three runs of the machine as the server really shows it, nobody in it: every number it
 // draws with is read. (1) a new machine's tile has no `st.on` (it comes with the first stop): absent must look exactly like
-// `on: true`. (2) without power (pw 0), and (3) switched off, it comes to rest, and its lights go down
+// `on: true`. (2) without power (pw 0), and (3) switched off, it comes to rest, and its own lights go down (a lock's clue may stay)
 function drawn(d) {
   const a = [], names = [], put = (n, v) => { if (typeof v === 'number') { a.push(v); names.push(n); } };
   for (const root of d.vis ? [d.vis.grp, d.vis.att] : []) root.traverse((o) => {
     const w = o.name || o.type;
     for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, o.position[k]); put(w + '.scale.' + k, o.scale[k]); }
     for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, o.quaternion[k]);
-    const dv = o.userData && o.userData.dv; if (dv) for (const k in dv) put('dv.' + k, dv[k]);
+    const dv = o.userData && o.userData.dv, own = dv && (dv !== d.vis.gdv || K.ownGlow) ? 'dv.' : 'seams.';          // (seams: the glow of parts(), the manager's to drive)
+    if (dv) for (const k in dv) put(own + k, dv[k]);
     if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', x);
   });
   return { a, names };
@@ -177,8 +178,8 @@ function stand(st, pw, n, more = 0) {
 }
 const differ = (p, q, by, only) => { const o = new Set(); for (let i = 0; i < Math.max(p.a.length, q.a.length); i++) { const n = p.names[i] || q.names[i]; if ((!only || only.test(n)) && !(Math.abs(p.a[i] - q.a[i]) <= by)) o.add(n); } return [...o]; };
 out.on = G(() => {
-  const { on: _, ...bare } = st0, [A] = stand({ ...bare, on: true }, 0.9, 240), [B] = stand({ ...bare, on: true }, 0.9, 240), [C] = stand(bare, 0.9, 240);
-  const MOVE = /position|quaternion|scale|instanceMatrix/, LIT = /^dv\.(uI|uGlowI|uInner)$/;
+  const { on: _, clue: __, ...bare } = st0, [A] = stand({ ...bare, on: true }, 0.9, 240), [B] = stand({ ...bare, on: true }, 0.9, 240), [C] = stand(bare, 0.9, 240);
+  const MOVE = /position|quaternion|scale|instanceMatrix/, LIT = /^dv\.(uI|uInner)$/;
   // at rest ten seconds after the power went, or the switch: what moves in the next two; what shines as if nothing had happened
   const [F] = stand(bare, 1, 600), [N0, N1] = stand(bare, 0, 600, 120), [O0, O1] = stand({ ...bare, on: false }, 1, 600, 120);
   const lit = (q) => { const o = new Set(); q.a.forEach((v, i) => { if (LIT.test(q.names[i]) && F.a[i] > 0.12 && v > 0.6 * F.a[i]) o.add(q.names[i] + ' ' + v.toFixed(2) + ' of ' + F.a[i].toFixed(2)); }); return [...o].slice(0, 5); };
