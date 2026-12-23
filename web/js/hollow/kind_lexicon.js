@@ -124,7 +124,7 @@ function thingOf(k) {
   t = { mat: null, cube: false };
   try {
     const m = makeItemMesh({ k }, 1).children[0], map = m && m.material && m.material.map;
-    if (map) { t.cube = m.geometry.type === 'BoxGeometry'; t.mat = new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }); }
+    if (map) { t.cube = m.geometry.type === 'BoxGeometry'; t.mat = new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, forceSinglePass: true }); }
     if (m) { m.geometry.dispose(); m.material.dispose(); }
   } catch (err) { t.mat = null; }                                                     // (no picture of it: a parcel lies there)
   THINGS.set(k, t);
@@ -169,6 +169,9 @@ const KIND = {
   pick: [[-1, 0, -1.7, 0.86, 1.3, 0.95], [-0.95, 1.3, -1.3, 0.5, 3.4, 0.8]],
   // a unit's hands, always on the machine and before her knees: a load held out to the tendrils; the outer throat's lid, its neck
   service: { carry: ['carry', [HANDS.x, HANDS.y, HANDS.z], 'crate'], unjam: ['tend', [RIM.x, RIM.y, RIM.z]], restart: ['tend', [RIM.x, RIM.y, RIM.z]], repair: ['tend', [RIM.x, RIM.y, RIM.z]], service: ['tend', [NECK.x, NECK.y, NECK.z]] },
+  // the loading arms': what is named leaves over the lip of the outer throat; a load comes where the Drones hold theirs (both
+  // open from above, out before her knees)
+  out: [GUL[4][0] + 0.02, GUL[4][1] + 0.08, GUL[4][2] - 0.06], in: [HANDS.x, HANDS.y, HANDS.z],
   sound: { r: 13, fn: 'lexicon' },
 
   parts(q) {
