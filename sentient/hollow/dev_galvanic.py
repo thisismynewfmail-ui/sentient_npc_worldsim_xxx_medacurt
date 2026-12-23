@@ -202,6 +202,14 @@ def tire(strain, k, h):
     return strain, (strain - s0) / STRAIN_H
 
 
+def lasts(strain, k):
+    """Game hours until her cell lets go of her at load k (tire's time to the shunt)."""
+    r = STRAIN_H * k
+    w = (SHUNT - TAPER) / TAPER_K
+    left = 1.0 - max(0.0, strain - TAPER) / w           # (the taper's pace where she is on it; 1 - TAPER_K at the shunt)
+    return max(0.0, TAPER - strain) / r + w / r * math.log(left / (1.0 - TAPER_K))
+
+
 def salt_f(dev):
     return 0.7 + 0.3 * max(0.0, min(1.0, f_((dev.get("sat") or {}).get("salt"), 1.0)))
 
@@ -412,32 +420,34 @@ class Galvanic(Kind):
 
     # ------------------------------------------------------------------ her body
     def _draw(self, k, med, h):
-        """One woman, h game hours at load k: strain up while she is a cell, down while she is not.  Returns her worked
-        hours."""
+        """One woman, h game hours at load k: strain up while she is a cell, down while she is not - and for what is left
+        of the step once her cell has let go of her.  Returns (her worked hours, did it let go)."""
         s0 = f_(med.get("strain"))
-        if k > 0.0:
+        if k > 0.0 and s0 < SHUNT:
             med["strain"], worked = tire(s0, k, h)
-            return worked
+            spent = med["strain"] >= SHUNT - 1e-6
+            if spent:
+                med["strain"] = SHUNT - REST_H * max(0.0, h - lasts(s0, k))
+            return worked, spent
         if s0 > 0.0:
             med["strain"] = max(0.0, s0 - REST_H * h)
-        return 0.0
+        return 0.0, s0 >= SHUNT - 1e-6
 
-    def _shunt(self, H, dev, slot, nid, med):
+    def _shunt(self, H, dev, slot, nid, spent):
         """Her cell lets go of her at 0.7 and stays so until she is out of the seat.  True the once."""
-        if f_(med.get("strain")) < SHUNT - 1e-6 or place(dev, slot)["shunt"]:
+        if not spent or place(dev, slot)["shunt"]:
             return False
         seat(dev, slot)["shunt"] = True
-        med["strain"] = SHUNT
         H.devices.log(dev, "shunt", 1, name=first(H, nid))
         return True
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         ev = []
         ln, med, b = self.line(H, hive, dev), med_of(n), n.body
-        worked = self._draw(ln.load(slot), med, dtc / GH)
+        worked, spent = self._draw(ln.load(slot), med, dtc / GH)
         if worked > 0.0 and b.energy > ENERGY_FLOOR:
             b.energy = max(ENERGY_FLOOR, b.energy - ENERGY_H * worked)
-        if self._shunt(H, dev, slot, n.id, med):
+        if self._shunt(H, dev, slot, n.id, spent):
             ev.append("shunt")
         up, was = ln.on and ln.who is None and not ln.quiet(), ah.get("up")
         if was is not None and bool(was) != up:
@@ -464,11 +474,11 @@ class Galvanic(Kind):
         med, pr = sm_med(sm), dev.get("proc") or {}
         # the loads of this step, as the string stood when it began: whoever is reckoned first is not off it for the rest
         ld = pr.get("ld") if f_(pr.get("ldt"), -1.0) >= now - 0.01 else None
-        worked = self._draw(ld[slot] if ld else self.line(H, hive, dev).load(slot), med, dtc / GH)
+        worked, spent = self._draw(ld[slot] if ld else self.line(H, hive, dev).load(slot), med, dtc / GH)
         if worked > 0.0:
             p = seat(dev, slot)
             p["away_h"] = f_(p.get("away_h")) + worked
-        self._shunt(H, dev, slot, nid, med)
+        self._shunt(H, dev, slot, nid, spent)
         self._show(H, hive, dev, 0.0)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
