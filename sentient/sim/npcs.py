@@ -6250,7 +6250,8 @@ class NPCManager:
         """A birth queued for a mother in the world who stands in one of the Hollow's hives or its pad - one due on the
         road and come at a journey's end before a hive's gate (sim/travel.py), one of her background life's for a woman
         come into the world since, a step into the pad in the very tick - waits as a due pregnancy does (birth_waits):
-        her pregnancy goes back on her as it was, due, and comes once she is clear.  True when it was held."""
+        her pregnancy goes back on her as it was, due, and comes once she is clear.  A caller that keeps her clock itself
+        would ask again at every tick: asked again within the hour, it is due in an hour.  True when it was held."""
         m = self.active.get(ev.get("mother"))
         if m is None or not m.alive or not self.birth_waits(m):
             return False
@@ -6259,6 +6260,10 @@ class NPCManager:
             if not isinstance(bp, dict):
                 due = float(ev.get("t", self.s.clock.t))
                 bp = {"father": ev.get("father"), "t0": due - self.s.clock.months_to_seconds(9), "due": due}
+                now, asked = self.s.clock.t, self.__dict__.setdefault("_held_births", {})
+                if now - asked.get(m.id, -1e18) < 60.0:
+                    bp["due"] = max(due, now + 50.0)        # (a game hour)
+                asked[m.id] = now
             m.body.pregnant = dict(bp)
         sm = self.index.get(m.id)
         if sm is not None:
@@ -7062,6 +7067,15 @@ class NPCManager:
             self.s.send(conn, {"t": "npc_inspect", "data": self.detail(n.id)})
         self.s.send(conn, {"t": "npc_rel", "id": n.id, "rel": self.rel_view(n), "emotions": n.mind.dominant(4)})
 
+    def _clothes_stay(self, n):
+        """Why the overseer's panel may not undress n - what it says - or None when it may: nobody under 18, and nobody in the
+        Hollow's hands (there clothing is never taken: docs/hollow.md, the hard rules)."""
+        if n.age < 18:
+            return "Children's clothing can't be changed."
+        if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("taken") or n.d.get("beam"):
+            return "Her clothes stay on while they hold her."
+        return None
+
     def _admin(self, conn, msg):
         """Admin panel: full control over an NPC, and the NPC notices what happens to it."""
         n = self.active.get(msg.get("id"))
@@ -7129,8 +7143,8 @@ class NPCManager:
             self.pause_meters(n, bool(msg.get("on")))
         elif op == "toggle_slot":
             slot = msg.get("slot")
-            if n.age < 18:
-                self.s.send(conn, {"t": "notify", "text": "Children's clothing can't be changed.", "kind": "warn"})
+            if self._clothes_stay(n):
+                self.s.send(conn, {"t": "notify", "text": self._clothes_stay(n), "kind": "warn"})
                 self.s.send(conn, {"t": "npc_inspect", "data": self.detail(n.id)})
                 return
             if slot in n.outfit:
@@ -7150,7 +7164,8 @@ class NPCManager:
             self._perceive(n, now)
         elif op == "take_everything":
             # F6: everything they carry and everything they wear comes off and goes into the player's pack (the
-            # player's own inventory window is open below the panel; this is the fast way to empty a person)
+            # player's own inventory window is open below the panel; this is the fast way to empty a person) - but never a
+            # child's clothes, nor those of somebody the Hollow holds (_clothes_stay)
             p = self.s.player
             moved = 0
             for i, s in enumerate(n.inv.slots):
@@ -7158,7 +7173,10 @@ class NPCManager:
                     left = p.inv.add(s)               # add copies; the leftover (None: all of it fitted) stays with her
                     n.inv.slots[i] = left
                     moved += s["n"] - (left["n"] if left else 0)
-            for slot in list(n.outfit.keys()):
+            why = self._clothes_stay(n)
+            if why:
+                self.s.send(conn, {"t": "notify", "text": why, "kind": "warn"})
+            for slot in list(n.outfit.keys()) if not why else ():
                 it = n.outfit[slot]
                 if it:
                     left = p.inv.add(it)

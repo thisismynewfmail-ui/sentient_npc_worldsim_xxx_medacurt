@@ -144,7 +144,8 @@ as always) so things drag between the two: the drag system's mouseup sends `{t: 
 server's `_ref` resolves both sides (the `n:`/`p:` kinds carry the person so they notice a thing move, `_npc_notice`).
 Double-click a slot for its old click action (take off / put on / remove); shift-click is the quick move. A **Take
 everything** button above the clothing grid (`{op: 'take_everything'}`) empties every pocket and every garment into your
-pack in one go - what doesn't fit stays with them, and they notice either way. The panel's own part refreshes on every
+pack in one go - what doesn't fit stays with them, and they notice either way. The clothes of anyone under 18, and of a
+woman the Hollow holds, stay on, by every one of these ways (`npcs._clothes_stay`). The panel's own part refreshes on every
 `npc_inspect`; your part refreshes whenever the server pushes the inventory (`game.js` calls `admin.refreshPlayerInv`).
 
 **Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
