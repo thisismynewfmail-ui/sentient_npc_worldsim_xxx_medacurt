@@ -1,0 +1,40 @@
+{
+ "commits": [
+  "514c29cb docs: heat reads its target inside the beat; a beaten hive's table stays",
+  "dc0a4d6f docs: who uses the Hollow's test helpers, and two checks of its ledger suite"
+ ],
+ "summary": "Both findings of the verdict are real and both are fixed in docs/hollow.md; the verdict's small notes on docs/testing.md are fixed too. The stopped agent had already committed the two fixes. I reviewed them against the code, kept them unchanged, and ran the acceptance again because the container restart had deleted its logs. The registry suite is still red on its wall-clock limits, and so is the base; everything else passes.",
+ "acceptance": [
+  {
+   "name": "tests/test_hollow_words.py",
+   "result": "PASS: rc=0, 0 failures, 8 s (log 125411_2142)"
+  },
+  {
+   "name": "tests/test_hollow_registry.py",
+   "result": "RED on wall-clock limits only; R-9's check passes. First run 3.07 s (limit 3 s) with R-11 inside its limit; rerun 4.98 s, R-11 2.42 s (limit 1.5 s). Base and branch run in turn three times: the same two lines red on both, processor time 3.0-3.9 s on the base, 3.4-3.8 s on the branch"
+  },
+  {
+   "name": "tests/test_hollow_econz.py",
+   "result": "PASS: rc=0, 41 checks, 4.28 s (log 125406_2027)"
+  },
+  {
+   "name": "repair/page_check.py --mutate (the page's claims against the measured code)",
+   "result": "PASS: the page before the repair is red on 10 of 12 lines, the repaired page green on all 12, and all 6 mutations turn it red (log 125433_2599)"
+  },
+  {
+   "name": "R-9's two table conditions, links, tables, code spans, quoted names (the verifier's scripts)",
+   "result": "PASS (log 125419_2385)"
+  },
+  {
+   "name": "owncheck.py",
+   "result": "CLEAN, 4 files"
+  },
+  {
+   "name": "Commits signed, with both attribution lines",
+   "result": "15 of 15 on the branch; worktree clean; nothing pushed"
+  }
+ ],
+ "deviations": "No new commit from this run: the two listed are the stopped agent's repair commits, which needed no change. Commit 514c29cb goes a little beyond the two findings: measuring them showed three more inexact statements in the same bullet (heat does move where no device makes it, brine leaks once a String is built, temper follows the alarm), and it corrects them. Still 15 commits where the brief says one or a few. The generated tables are still missing, as before: tools/hollow_docs.py is WP-31's to build.",
+ "blocked": "",
+ "notes": "Finding 1 (bug, heat's target): confirmed. A woman landing 30 s into a 120 s window gives heat 0.82194 at beats of 1, 20 and 120 s; the old sentence would give 0.92642. The page now says that heat reads its target again inside the beat, and all the other instantaneous lines as the beat ends. Finding 2 (minor, a dropped hive's table): confirmed. A hive beat2 has run on stays in the background's queue and budget after it is dropped, and so does its table. The page now names the exception and what ends it, and report.md's econz row says what had been left out. Verdict notes: tests/hivewalk.py and the econz row are corrected in docs/testing.md, tests/hivetwin.py in report.md. The old sentence 'every hollow_* effect' in docs/client.md is left alone because WP-26's delta quotes it as text to replace; doc_delta.md section 3 names the six effects with no handler in the browser. For the coordinator: (1) the registry suite uses about its whole 3 s limit in processor time in this container, on the base too; it passed in 2.0-2.2 s on 19 December, but no run of this branch has been inside the limit yet. (2) When WP-30 merges, '(nothing does yet)' in the sentence on dropped hives must go; the new wording is in doc_delta.md section 2. (3) For the owner of economy.py: a line whose only maker is broken stands still, so breaking the only Heart keeps flow at 0.7 for a game day, where an idle Heart lets it fall to 0.1; details in report.md section 6. Mutation M5 of page_check only pretends that something clears the records at an unload."
+}

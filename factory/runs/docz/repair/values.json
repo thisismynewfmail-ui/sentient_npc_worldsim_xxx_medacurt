@@ -1,0 +1,10 @@
+{
+ "head": "dc0a4d6",
+ "words": "rc=0, 0 failures, 8 s",
+ "econz": "rc=0, 41 checks, 4.28 s (limit 20 s). Under load before the restart it was red twice; the timed rerun of the two on its running time alone (21.94 s)",
+ "page": "rc=0: the repaired page is green on all 12 claims, the page of 31b4939 is red on 10 of them, and each of 6 mutations of the code's behaviour turns the repaired page red",
+ "static": "all hold: 14 kinds, every pose, 32 modes; no broken link, table or code span; no quoted name missing",
+ "reg": "**time limits red**: the suite 3.07 s on the first run (limit 3 s; R-11 passed, so 359 checks), 4.98 s on the rerun (R-11's fixtures 2.42 s, limit 1.5 s). The base is red on the same lines (below)",
+ "own": "CLEAN, 4 files",
+ "proof": "The page of 31b4939 is red on 10 of its 12 lines, the repaired page is green on all 12. Six mutations, patched in the\ncheck's own process, each turn it red: heat read as the beat ends; the background letting a beaten hive go; heat left alone\nwhere nothing makes it; the background keeping the old record when another hive of its id is beaten; something clearing the\nrecords at an unload (this one only pretends that such a caller exists); temper moved by who works."
+}

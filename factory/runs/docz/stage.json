@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "docz",
+   "title": "DOCZ The docs closer of phases I-A to I-C (coordinator package)",
+   "notes": true
+  }
+ },
+ "id": "docz",
+ "run": "wf_2fc85ce8-43a",
+ "started": "2026-12-23T12:53:37.525Z",
+ "now": "finished",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "PASS"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "a2375129286042388",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a11b155ee384eb64e",
+   "done",
+   "PASS"
+  ]
+ ],
+ "post": false,
+ "branch": "fp/docz",
+ "head": "dc0a4d6f8965b1e514fc472555e42233b7c51f68",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:59Z"
+}

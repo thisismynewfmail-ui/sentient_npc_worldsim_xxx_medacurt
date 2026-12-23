@@ -1,0 +1,17 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "docz",
+   "title": "DOCZ The docs closer of phases I-A to I-C (coordinator package)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": []
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"
+}
