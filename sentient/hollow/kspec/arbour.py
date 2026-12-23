@@ -73,5 +73,5 @@ ROW = dict(
     social={"adjacent": "pair", "range": 2.5, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {}, "gate": None},
-    live=True, distressing=True,
+    live=False, distressing=True,
 )
