@@ -4,14 +4,16 @@ panels and chores the per-kind runner's generic checks (tests/test_hollow_kind.p
 A kind's file has one function, `checks(ctx) -> [(ok, what), ...]` (or records with ctx.check / ctx.near and returns
 ctx.results), and may have
     REACH = {name: fn(bed, her, t)}   how to bring on an event word, a mode, an fx or "verb:<verb>" that the generic scenes
-                                      do not reach (fn is called before every real second, t of them since she was put in)
+                                      do not reach, or "U2" / "U2:<field>", what U2's women need for the field to move
+                                      (fn is called before every real second, t of them since she was put in)
     def world(ctx, w)                 its own checks in the real session of --world
 
     ctx.bed(...)      a stand-in factory hive (tests/hollowstand.py: the real Devices, economy, panel engine, logistics and
                       captive mind, no world) with the kind's device in it, made by the real Devices.make from the layout's
                       own spec (tests/kinds/specs.json: every kind and variant as hive_gen2 places them)
-    Bed               put, fill, leave, come, let_out; run, far, wait; line, bank, band, stock, tray, made, used, rate, free;
-                      act, offers, panel, release, effect; chores, open_chores, do; twin, state, diff, snap, tile, events, fx
+    Bed               put, fill, leave, come, let_out; run, far, wait; line, bank, band, stock, tray, made, used, learned, gained,
+                      goods, carry, rate, free; act, offers, panel, sequence, release, effect, equip; chores, open_chores, do;
+                      twin, state, diff, snap, tile, events, fx
     Her               a woman in it: .n .body .med .ah .sm .mode .m .feel .said .memories .events .set .pin .unpin
     Panel             an open panel: .msg .vals .labels .offers .act .focus .live .close
 
@@ -47,6 +49,7 @@ from sentient.hollow import kindspec as KS                  # noqa: E402
 from sentient.hollow import logistics as LG                 # noqa: E402
 from sentient.hollow import panel as P                      # noqa: E402
 from sentient.hollow import captive_mind as CM              # noqa: E402
+from sentient.items import items as I                       # noqa: E402
 from sentient.life import mind as LM                        # noqa: E402
 from sentient.life.npc import NPC                           # noqa: E402
 
@@ -74,6 +77,19 @@ def _counted(was, key_of, spill):
     return stat
 
 
+def _learned(was):
+    def learn(hive, key, amount, sub=None):
+        t = _TALLY.get(id(hive.get("eco")))
+        if t is not None and isinstance(amount, (int, float)):
+            for k in ((key,) if sub is None else (key, "%s:%s" % (key, sub))):
+                t[("learned", k)] = t.get(("learned", k), 0.0) + amount
+        return was(hive, key, amount, sub)
+    learn.was = was
+    return learn
+
+
+if not hasattr(ECO.learn, "was"):
+    ECO.learn = _learned(ECO.learn)
 if not hasattr(ECO._stat, "was"):
     ECO._stat = _counted(ECO._stat, lambda eco: eco, "spill")
     LG._stat = _counted(LG._stat, lambda hive: hive["eco"], "lost")     # (what a full tray let fall: never "made")
@@ -82,6 +98,10 @@ if not hasattr(ECO._stat, "was"):
 # ====================================================================== the stand-in, completed
 class People(HS.NPCs):
     """The stand-in's people with their record reads and writes counted, and a place for everyone in the world."""
+    night = False
+
+    def is_night(self):
+        return self.night
 
     def load_record(self, nid):
         if nid not in self.active:
@@ -162,7 +182,14 @@ def _manager():
         _stow = HM._stow
         deposit = HM.deposit
         on_freed = HM.on_freed
+        town = HM.town
+        learn_town = HM.learn_town
     return KindH
+
+
+# where the hive's women are from, and whom they left there (out of the world, alive, grown)
+TOWN = {"id": "t1", "name": "Alder Fold", "x": 940, "z": -410, "y": 64, "r": 46, "style": "timber"}
+KIN = (("k0", "Maren", "mother", 24.0), ("k1", "Ilse", "sister", 2.0))
 
 
 _CLS = []
@@ -184,6 +211,8 @@ def stand_h():
     s.player.inv = Inventory(24)
     s.player.gamemode = "survival"
     s.player.id = "p"
+    s.towns = [dict(TOWN)]
+    s.town_by_id[TOWN["id"]] = s.towns[0]
     return H
 
 
@@ -249,6 +278,7 @@ PROFILES = {
     "old": dict(age=66.0, fitness=0.2, energy=0.7),
     "calm": dict(energy=0.9, fear=0.0, hush=0.3, calm=0.9, days=4.0),
     "angry": dict(energy=0.9, anger=0.9, fear=0.1, courage=0.9, willpower=0.9, days=1.0),
+    "hurt": dict(energy=0.6, hunger=0.3, thirst=0.3, fear=0.5, days=1.0, frac="l_forearm", wound="r_shin"),
 }
 _BODY = ("energy", "hunger", "thirst", "temp", "nausea", "sedation", "adrenaline", "stamina", "hygiene", "consciousness",
          "spo2", "hr", "sys_bp", "dehyd", "starve", "bladder", "immune", "wet", "stimulant", "toxin", "bac")
@@ -352,9 +382,11 @@ class Her:
 
     # -- changing her
     def set(self, **kw):
-        """Set her once: body fields, med fields, feelings, traits, or anything the kind keeps in her hold (ah)."""
+        """Set her once: body fields, med fields, feelings, traits, or anything the kind keeps in her hold (ah).  A name that is
+        one of the kind's will flags is the flag; the feeling of the same name is feel_<name>."""
         n = self.n
         b = self.body
+        flags = self.bed.flags
         for key, v in kw.items():
             if key == "blood_loss":
                 if b is not None:
@@ -367,9 +399,15 @@ class Her:
                 tk = (self.rec or {}).get("taken")
                 if isinstance(tk, dict):
                     tk["t"] = self.bed.now - float(v) * DAY
-            elif key == "hope":
+            elif key in flags and self.ah is not None:
+                self.ah[key] = v                     # (a will flag of the kind's own; the feeling of that name: feel_<name>)
+            elif key in ("hope", "feel_hope"):
                 if n is not None:
                     CM._cm(n)["hope"] = float(v)
+            elif key in ("frac", "wound", "burn"):
+                for part in ((v,) if isinstance(v, str) else v or ()):
+                    if b is not None:
+                        _hurt(b.parts[part], key)
             elif key in ("age", "mass", "fitness"):
                 if key == "age":
                     for d in (self.rec, self.sm):
@@ -391,9 +429,9 @@ class Her:
                     n.tags[key] = float(v)
             elif key in _MED or key in KS.MED_DEFAULTS:
                 self.med[key] = v
-            elif key in LM.EMOTIONS:
+            elif key in LM.EMOTIONS or (key.startswith("feel_") and key[5:] in LM.EMOTIONS):
                 if n is not None:
-                    n.mind.emotions[key] = float(v)
+                    n.mind.emotions[key[5:] if key.startswith("feel_") else key] = float(v)
             elif key in _BODY:
                 if b is not None:
                     setattr(b, key, float(v))
@@ -417,6 +455,18 @@ class Her:
         for k in names or list(d):
             d.pop(k, None)
         return self
+
+
+def _hurt(part, how):
+    """One of her limbs as she came with it: broken, cut (dressed, no longer bleeding) or burnt."""
+    part["hp"] = min(part["hp"], part["max"] * 0.6)
+    part["pain"] = max(part["pain"], 0.35)
+    if how == "frac":
+        part["frac"] = True
+    elif how == "wound":
+        part["bleed"], part["dressed"], part["infect"] = 0.0, True, max(part["infect"], 0.1)
+    else:
+        part["burn"] = max(part["burn"], 0.3)
 
 
 class Refused(AssertionError):
@@ -560,8 +610,9 @@ class Panel:
         if got is None:
             return Did(False, "not offered", "")
         place, ao = got
-        if arg is None and ao.kind != "none":
-            arg = an_arg(ao)
+        if arg is None:
+            lk = P.kind_of(self.dev, self.bed.H, self.bed.hive)[1].lock_by_verb.get(verb)
+            arg = self.answer(lk, place) if lk is not None else an_arg(ao) if ao.kind != "none" else None
         if ao.hold > 0:
             r = self.raw(verb, place, arg, "down")
             if r.code != "holding":
@@ -569,6 +620,21 @@ class Panel:
             self.bed.wait(ao.hold + 0.1)
             return self.raw(verb, place, None, "up")
         return self.raw(verb, place, arg)
+
+    def answer(self, lk, place=None):
+        """The right answer to a lock of the device (what the clue shows a patient player); a timing lock's is a moment:
+        this waits for it and gives None."""
+        from sentient.hollow import panel_math as PM
+        k, C = P.kind_of(self.dev, self.bed.H, self.bed.hive)
+        c = P.Ctx(self.bed.H, self.bed.hive, self.dev, k, C, place, self.bed.D, self.bed.H.s.player.id, self.conn)
+        pat = P.lock_answer(self.bed.hive, self.dev, lk, None, c)
+        if lk.ltype == "timing":
+            for _ in range(400):
+                if PM.timing_ok(self.bed.H.s.tick_n * 0.05, pat):
+                    break
+                self.bed._real(0.05)
+            return None
+        return copy.deepcopy(pat)
 
     def close(self):
         self._send({"t": "hdev_close", "pos": list(self.dev["a"])})
@@ -616,6 +682,7 @@ class Bed:
         self.ctx = ctx
         self.kind = kind or ctx.kind
         self.k = D.KINDS[self.kind]
+        self.flags = frozenset(will_flags(self.kind))
         self.gen = gen
         self.halted = False
         self.events = []
@@ -737,6 +804,14 @@ class Bed:
         """The player far off: the hive's work there goes unseen."""
         self.H.s.player.pos = [4000.5, 61.0, 4000.5]
 
+    def equip(self, *keys):
+        """The player's pack filled with what the panels' verbs may ask for (panel.NEEDS): a sigil, metal, a plate, food - and
+        `keys`."""
+        for key in ("hive_sigil", "iron_ingot", "iron_sword", "chitin_plate", "bread", "apple", "lumen_cell") + keys:
+            if I.get(key) is not None:
+                self.H.s.player.inv.add(I.make(key, 4 if I.stack_size(key) > 3 else 1))
+        return self
+
     # -- women
     def woman(self, who="rested", **over):
         """One of the hive's captives, in the world and in no device (seeded, an adult)."""
@@ -752,6 +827,7 @@ class Bed:
             n.d["med"].setdefault(k, KS.MED_DEFAULTS[k])
         self.H.s.npcs.active[nid] = n
         n.pos = [self.hive["x"] + 0.5, self.hive["y"] + 1.0, self.hive["z"] + 0.5]
+        self._at_home(n, age)
         self.H.mark_taken(n.d, self.hive, "a1", how="raid", stage="loose")
         her = self.women[nid] = Her(self, nid)
         her.set(**prof)
@@ -759,6 +835,26 @@ class Bed:
         b.consciousness = 1.0
         n.stats.setdefault("courage", 0.5)
         return her
+
+    def _at_home(self, n, age):
+        """Where she is from, her mother and her sister there, and a place she remembers."""
+        idx = self.H.s.npcs.index
+        n.d["town"] = idx[n.id]["town"] = TOWN["id"]
+        n.d["knows_towns"] = [TOWN["id"]]
+        fam = n.d.setdefault("family", {})
+        for key, first, what, older in KIN:
+            kid = "%s_%s" % (key, n.id)
+            last = str(n.d.get("name") or "").split(" ")[-1]
+            idx[kid] = {"id": kid, "name": "%s %s" % (first, last), "first": first, "sex": "f", "age": age + older, "alive": True,
+                        "town": TOWN["id"], "pos": [TOWN["x"], TOWN["y"], TOWN["z"]], "med": {}}
+            if what == "mother":
+                fam["mother"] = kid
+            else:
+                fam["siblings"] = [kid]
+            n.mind.adjust(kid, like=0.8, familiarity=0.9, trust=0.7)
+            n.mind.rel[kid]["kin"] = "mother" if what == "mother" else "sibling"
+        n.mind.remember(self.now - 40 * DAY, "landmark", "the old mill below the weir", None, [TOWN["x"] + 80.0, 63.0, TOWN["z"] + 30.0],
+                        0.4, 0.5, tags=["site"], place="mill")
 
     def try_put(self, who="rested", slot=None, dev=None, out=False, by="a1", how="keeper", end_t=None, **over):
         """put(), giving the refusal's word (None: she is in; .last is she)."""
@@ -1006,6 +1102,8 @@ class Bed:
                     ECO._set_lumen(self.hive, v)
                 else:
                     eco["stock"][name] = v
+        if only is None:
+            self.hive["power"] = round(sum(eco["power"]["bank"]) / 3.0, 4)      # (as power_settle leaves it for v1's readers)
 
     def free(self, *names):
         """These are no longer held: lines, "bank", stocks."""
@@ -1068,6 +1166,10 @@ class Bed:
     def used(self, res):
         return self.tally.get(("used", res), 0.0)
 
+    def learned(self, key, sub=None):
+        """What was given to economy.learn for a knowledge value since the bed was made (its level itself: bed.eco["study"])."""
+        return self.tally.get(("learned", key if sub is None else "%s:%s" % (key, sub)), 0.0)
+
     def goods(self, res):
         """Everything of a stock the hive has or ever had since the bed was made: banked, in trays, on the belts, in gullets
         and capsules, lying about as items, and used, spilled or paid on a debt."""
@@ -1125,36 +1227,57 @@ class Bed:
         p.close()
         return out
 
-    def release(self, her, wait=60.0):
-        """The whole release as the panel offers it: its sequence's steps in order, the waits it asks for (up to `wait` real
-        seconds, the hive running), or the kind's plain `free`.  True when she is out."""
-        dev, slot = her.dev, her.slot
-        if dev is None:
-            return True
+    def sequence(self, seq, slot=None, wait=60.0, until=None, did=None):
+        """A sequence of the panel (its key, or a Seq) worked through as a player would: whatever step is ready done, the
+        waits it asks for waited (up to `wait` real seconds, the hive running), until no step is left - or until() is true.
+        did: a dict that is given {verb: Did} as they come.  The verbs done, in order."""
+        with self._registry():
+            return self._sequence(self.dev, seq, slot, wait, until, did)
+
+    def _sequence(self, dev, seq, slot, wait, until, did):
         k, C = P.kind_of(dev, self.H, self.hive)
-        steps = [st.v for sq in C.seqs.values() if sq.cls == "release" and sq.on == "slot" for st in sq.steps if st.v and not st.auto]
+        seqs = [C.seqs[seq] if isinstance(seq, str) else seq] if seq is not None else \
+            [sq for sq in C.seqs.values() if sq.cls == "release" and sq.on == "slot"]
+        steps = [st.v for sq in seqs for st in sq.steps if st.v and not st.auto]
+        first = ["free"] if seq is None else []
         p = Panel(self, dev, slot)
-        waited = 0.0
+        out, waited = [], 0.0
         try:
             for _ in range(80):
-                if her.nid not in dev["occ"]:
-                    return True
+                if until is not None and until():
+                    return out
                 done = False
-                for v in ["free"] + steps:
+                for v in first + steps:
+                    if v in out and v not in first and until is None:
+                        continue
                     if p.find(v, slot) is not None:
-                        done = bool(p.act(v, slot))
-                        if done:
+                        got = p.act(v, slot)
+                        if did is not None:
+                            did[v] = got
+                        if got:
+                            done = True
+                            out.append(v)
                             break
                 if done:
                     continue
-                if waited >= wait:
-                    return False
+                if waited >= wait or (until is None and set(steps) <= set(out)):
+                    return out
                 self.run(1.0, hive="work")
                 self._real(1.0)
                 waited += 2.0
-            return her.nid not in dev["occ"]
+            return out
         finally:
             p.close()
+
+    def release(self, her, wait=60.0, did=None):
+        """The whole release as the panel offers it: its sequence's steps in order, the waits it asks for, or the kind's plain
+        `free`.  True when she is out."""
+        dev, slot = her.dev, her.slot
+        if dev is None:
+            return True
+        with self._registry():
+            self._sequence(dev, None, slot, wait, lambda: her.nid not in dev["occ"], did)
+        return her.nid not in dev["occ"]
 
     # -- effects and chores
     def effect(self, key, arg=None, by="p"):
@@ -1332,6 +1455,12 @@ class _Halted:
     def __exit__(self, *a):
         D.KINDS[self.kind] = self.was
         return False
+
+
+def will_flags(kind):
+    """The kind's will flags: what her own modes set in her hold (mind.will; for an old kind captive_mind's table)."""
+    will = (KS.field(kind, "mind", 2) or {}).get("will") or {}
+    return sorted(set(will.values()) | set(getattr(CM, "WILL_OF", {}).get(kind) or ()))
 
 
 # ====================================================================== small ledger helpers

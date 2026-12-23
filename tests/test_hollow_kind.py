@@ -324,11 +324,19 @@ def u2(r):
     if r.v1_mind:
         lax = set(re.findall(r"[a-z_]+", (sys.modules[type(r.k).__module__].__doc__ or "").lower()))
     whos = ["rested"] + (["worst"] if any("rec" in v for v in doc.values()) else [])
+    alone = {key[3:]: fn for key, fn in sorted(r.reach.items()) if key.startswith("U2:")}       # (a field with an hour of its own)
     for who in whos:
-        _u2_hour(r, doc, lax, who)
+        _u2_hour(r, doc, lax, who, r.reach.get("U2"), later=set(alone))
+    for name, fn in alone.items():
+        if name not in doc:
+            r.fail("REACH['U2:%s'] is for a field the row does not document (%s)" % (name, row_text(r)))
+            continue
+        _u2_hour(r, doc, lax, "rested", fn, only=name)
 
 
-def _u2_hour(r, doc, lax, who):
+def _u2_hour(r, doc, lax, who, fn=None, later=(), only=None):
+    """One hour of three twins.  fn: the kind's own word on what its women need for it (REACH["U2"]); later: the fields that have
+    an hour of their own (REACH["U2:<field>"]); only: such an hour."""
     ctx = r.ctx()
     A, B, C = ctx.beds(3, mind=False)
     try:
@@ -336,6 +344,11 @@ def _u2_hour(r, doc, lax, who):
     except K.Refused as e:
         return r.skip("no %s woman is let in (%s)" % (who, e.why))
     n = len(ws[0])
+    if fn is not None:                      # (all three alike, before they part)
+        for j, b in enumerate((A, B, C)):
+            for i, w in enumerate(ws[j]):
+                random.seed(r.seed * 31 + i)
+                fn(b, w, 0.0)
     B.halted = C.halted = True
     names = {doc_name(x) for x in doc}
     loose = {"body." + x for x in lax} | ({"body.blood_loss", "body.hr", "body.sys_bp"} if "blood" in lax else set())
@@ -351,6 +364,12 @@ def _u2_hour(r, doc, lax, who):
         for a, c in zip(ws[0], ws[2]):
             for name in copied:
                 give(a, c, name)
+        if fn is not None:
+            t = (A.now - A.t0) / 1.0
+            for j, b in enumerate((A, B, C)):
+                for k2, w in enumerate(ws[j]):
+                    random.seed(r.seed * 31 + 1000 * i + k2)
+                    fn(b, w, t)
         last[0] = (A.now, [[marks(w) for w in w3] for w3 in ws])
         for name in doc:
             for w in ws[0]:
@@ -368,7 +387,7 @@ def _u2_hour(r, doc, lax, who):
     moved = {name: mean(ma, name) - mean(mb, name) for name in set(ma[0]) | set(mb[0])}
     if who == "rested":
         for name, d in sorted(doc.items()):
-            if "in" not in d:
+            if "in" not in d or name in later or (only is not None and name != only):
                 continue
             want, full = float(d["in"]), doc_name(name)
             if full.startswith("ah."):
@@ -733,6 +752,709 @@ def g5(r):
             r.ok(json.dumps((her.rec or {}).get("outfit"), sort_keys=True) == outfit, "and an hour later")
 
 
+# ====================================================================== the scenes
+class Scene:
+    """What a woman is like when she comes to the machine, what keeps at her, and whom she sees: enough for her own mind to
+    find most of what it can do there."""
+
+    def __init__(self, name, once=(), keep=(), see=None, who="rested", secs=40.0, scale=1.0, night=False, held_h=0.0, bank=None):
+        self.name, self.once, self.keep, self.see, self.who = name, dict(once), dict(keep), see, who
+        self.secs, self.scale, self.night, self.held_h, self.bank = secs, scale, night, held_h, bank
+
+
+SCENES = (
+    Scene("fights", dict(courage=0.85, willpower=0.9, self_control=0.3, proud=0.7, aggressive=0.5, stubborn=0.7), dict(anger=0.8, fear=0.1)),
+    Scene("panics", dict(courage=0.1, willpower=0.2, self_control=0.1, anxious=0.9), dict(fear=0.95, anxiety=0.8)),
+    Scene("bears it", dict(willpower=0.9, self_control=0.9, disciplined=0.9, calm=0.8), dict(fear=0.05)),
+    Scene("drifts", dict(hush=0.85), dict(fear=0.0, sedation=0.85)),
+    Scene("pleads", dict(courage=0.15, kind=0.8, shy=0.6), dict(fear=0.5), "alien"),
+    Scene("calls out", dict(outgoing=0.9), dict(fear=0.3, hope=0.7), "player"),
+    Scene("despairs", dict(cheerful=0.0, willpower=0.1, courage=0.2, hush=0.4, days=9.0), dict(hope=0.05, sadness=0.85)),
+    Scene("whispers", dict(outgoing=0.9, kind=0.8), dict(fear=0.15), "fellow"),
+    Scene("counts", dict(willpower=0.6, disciplined=0.6, intellectual=0.95), dict(fear=0.05)),
+    Scene("looks about", dict(curious=0.95, intellectual=0.9), dict(curiosity=0.6, fear=0.0)),
+    Scene("is worn out", dict(), dict(energy=0.05, strain=0.95, hoarse=0.95, fear=0.2), who="spent"),
+    Scene("faints", dict(), dict(blood_loss=0.38, plasma=0.8, consciousness=0.42, temp=35.0)),
+    Scene("goes along", dict(hush=0.6, willpower=0.2), dict(fear=0.05)),
+    Scene("remembers", dict(empathetic=0.8), dict(sadness=0.5, fear=0.2)),
+    Scene("is bored", dict(curious=0.6), dict(boredom=0.6, fear=0.0), held_h=30.0),
+    Scene("sleeps", dict(hush=0.85), dict(fear=0.0, energy=0.3, sedation=0.3), night=True, held_h=3.0),
+    Scene("goes numb", dict(hush=0.85, bone=0.65), dict(fear=0.0, sedation=0.85)),
+)
+LONG = Scene("a day of it", secs=120.0, scale=10.0)
+DARK = Scene("the power gone", secs=30.0, bank=0.0)
+
+
+class Stage:
+    """What the scenes, the machine's own hours and the player's hand brought about, looked at once a real second: her modes, the
+    words that reached her and what each did to her, the fx, the snapshots.  U4, U5, U6, U7 and U-M read it."""
+
+    def __init__(self, r):
+        self.r = r
+        m = r.mind
+        kd = r.kind
+        self.modes_want = list(m.get("modes") or ()) if not r.v1_mind else list(CM._modes(kd))
+        self.rows = {w: row for (k2, w), row in CM.KEVENTS.items() if k2 == kd}
+        if r.v1_mind:
+            for w in r.words_of_module():
+                if w in CM.EVENTS and w not in self.rows:
+                    self.rows[w] = CM.EVENTS[w]
+        self.modes = {}                     # mode -> {"hm": {..}, "own": n, "where": the scene}
+        self.words = {}                     # word -> [n, the scene]
+        self.did = {}                       # word -> {"mode", "feel:fear", "memory"}
+        self.snaps = {}                     # keys of a snapshot -> (scene, mode)
+        self.odd = []
+        self.fx = {}                        # fx -> the scene
+        self.verbs = {}                     # verb -> {"in": [states], "did": Did, "what": [..]}
+        self.wrong = []                     # what an unoffered verb did after all, ...
+        self.acted = False
+        self.played = []
+        self.reached = {}                   # name -> how
+
+    # -- what is still missing
+    def no_modes(self):
+        return [m for m in self.modes_want if not (self.modes.get(m) or {}).get("own")]
+
+    def no_words(self):
+        return [w for w in self.rows if self.words_done(w)]
+
+    def words_done(self, w):
+        """What of a word's row has not been seen yet ([] when all of it has)."""
+        if w not in self.words:
+            return ["the word"]
+        mode, secs, key, feels, mem = self.rows[w]
+        mode = CM.EV_MODE.get((self.r.kind, w), mode)
+        got = self.did.get(w, set())
+        out = []
+        if w in ("faint", "collapse") and "out cold" in got:
+            return [] if "memory" in got or not mem else ["the memory"]       # (captive_mind._out_cold: nothing else reaches her)
+        if mode and CM._forceable(self.r.kind, mode) and "mode" not in got:
+            out.append("the mode %s" % mode)
+        up = [f for f in feels if f[1] > 0]
+        if up and not any(("feel:" + f[0]) in got for f in up):
+            out.append("the feeling (%s)" % ", ".join(f[0] for f in up))
+        if mem and "memory" not in got:
+            out.append("the memory")
+        return out
+
+    # -- looking
+    def watch(self, bed, hers, name, t):
+        """After a step of time: what is new with them."""
+        kd = self.r.kind
+        n0 = getattr(bed, "_seen_ev", 0)
+        new = bed.events[n0:]
+        bed._seen_ev = len(bed.events)
+        n1 = getattr(bed, "_seen_fx", 0)
+        for m in bed.sent[n1:]:
+            if isinstance(m, dict) and m.get("t") == "fx" and m.get("kind"):
+                self.fx.setdefault(m["kind"], name)
+        bed._seen_fx = len(bed.sent)
+        for her in hers:
+            n = her.n
+            if n is None:
+                continue
+            rt = getattr(n, "ahold_rt", None) or {}
+            cm = rt.get("cm") if her.held else None
+            if cm:
+                e = self.modes.setdefault(cm, {"hm": set(), "own": 0, "where": name})
+                e["hm"].add(rt.get("mode"))
+                f = rt.get("force")
+                if not (f and f[0] == cm):
+                    e["own"] += 1
+            for _t, nid, w in new:
+                if nid != her.nid:
+                    continue
+                word = w[0] if isinstance(w, (tuple, list)) and w else w
+                if not isinstance(word, str):
+                    continue
+                self.words.setdefault(word, [0, name])[0] += 1
+                row = self.rows.get(word)
+                if row is None:
+                    continue
+                got = self.did.setdefault(word, set())
+                if n.body.unconscious:
+                    got.add("out cold")
+                mode = CM.EV_MODE.get((kd, word), row[0])
+                if mode and cm == mode:
+                    got.add("mode")
+                for f in row[3]:
+                    why = f[2] if len(f) > 2 else "what %s did" % CM._noun(kd)
+                    if any(x.get("why") == why for x in n.mind.sources.get(f[0], ())):
+                        got.add("feel:" + f[0])
+                if row[4] and any(word in (x.get("tags") or ()) for x in n.mind.memories):
+                    got.add("memory")
+            if her.held and her.dev is bed.dev and (cm not in self.r.memo.setdefault("snapped", set()) or t % 10 == 0):
+                self.r.memo["snapped"].add(cm)
+                self.look(bed.snap(her), "%s, %s" % (name, cm))
+
+    def look(self, snap, where):
+        own = {k: v for k, v in snap.items() if k not in K.FRAMEWORK_SNAP}
+        self.snaps.setdefault(tuple(sorted(own)), where)
+        bad = [k for k in K.FRAMEWORK_SNAP if k not in snap]
+        if bad:
+            self.odd.append("%s: the framework's %s is gone" % (where, bad))
+        try:
+            txt = json.dumps(own, allow_nan=False)
+        except (TypeError, ValueError) as e:
+            self.odd.append("%s: not plain finite JSON (%s)" % (where, e))
+            return
+        if len(txt) > 600:
+            self.odd.append("%s: %d characters of hold fields a woman a tick" % (where, len(txt)))
+
+    def day(self):
+        """The long scene: two real minutes over a whole session of hers, a game day at most."""
+        h = [e for e in ((self.r.f("session") or {}).get("cap_h"),) if num(e)]
+        span = min(DAY, max(GH, h[0] * GH) if h else DAY)
+        return Scene(LONG.name, secs=LONG.secs, scale=max(1.0, min(LONG.scale, span / LONG.secs)))
+
+    # -- a scene
+    def play(self, batch, salt=0):
+        r = self.r
+        ctx = K.Ctx(r.kind, r.seed + 7919 * salt)
+        bed = ctx.bed()
+        name = batch[0].name if len(batch) == 1 else " + ".join(s.name for s in batch)
+        self.played.append(name)
+        cast = []
+        first = batch[0]
+        bed.H.s.npcs.night = first.night
+        for sc in batch:
+            why = bed.try_put(sc.who)
+            if why is not None:
+                continue
+            her = bed.last
+            her.set(**dict({t: 0.0 for t in K._TAGS}, **sc.once))
+            if sc.held_h:
+                her.ah["t"] = bed.now - sc.held_h * GH
+            cast.append((her, sc))
+        if not cast:
+            return
+        if first.bank is not None:
+            for d in (1, 2, 3):
+                bed.bank(first.bank, deck=d)
+        hers = [h for h, _ in cast]
+        uid = bed.unit("keeper") if any(sc.see == "alien" for _, sc in cast) else None
+        for i, _dt in enumerate(bed._walk(first.secs * first.scale, scale=first.scale, step=first.scale, every=5.0 * first.scale)):
+            self.watch(bed, hers, name, i)
+            alone = True
+            for her, sc in cast:
+                n = her.n
+                if n is None or not her.held:
+                    continue
+                alone = False
+                kp = dict(sc.keep)
+                if "hope" in kp and kp["hope"] < 0.1:
+                    her.set(hope=min(her.feel("hope"), kp.pop("hope")))
+                her.set(**kp)
+                n.percepts = self.percepts(sc.see, her, hers, uid)
+            if alone:
+                break
+
+    def percepts(self, see, her, hers, uid):
+        if see == "alien":
+            return [{"kind": "person", "id": uid, "dist": 2.5, "hollow": "keeper", "name": "a Keeper"}]
+        if see == "player":
+            return [{"kind": "person", "id": "player", "dist": 9.0, "player": True, "name": "someone"}]
+        if see == "fellow":
+            mates = [h for h in hers if h is not her and h.held]
+            if mates:
+                return [{"kind": "person", "id": h.nid, "dist": 1.8, "held": self.r.kind, "taken": "h1", "name": h.sm.get("name", h.nid)}
+                        for h in mates]
+            return [{"kind": "person", "id": "w9", "dist": 2.0, "held": self.r.kind, "taken": "h1", "name": "Ilsa"}]
+        return []
+
+    def build(self):
+        """The scenes until nothing is missing (and six at least), the day, the dark, the player's hand; other women for what
+        is left; then the kind's own REACH."""
+        r = self.r
+        if not r.k.holds and not r.k.passage:
+            return self
+        wide = max(1, min(int(D.KINDS[r.kind].slots or 1), 4)) if r.k.holds else 1
+        plain = [s for s in SCENES if not s.night and s.bank is None]
+        batches = [plain[i:i + wide] for i in range(0, len(plain), wide)] + [[s] for s in SCENES if s.night]
+        for i, b in enumerate(batches):
+            if i * wide >= 6 and not self.no_modes() and not self.no_words():
+                break
+            self.play(b)
+        self.play([self.day()])
+        if self.no_modes() or self.no_words():
+            self.play([DARK])
+        self.acts()
+        for salt in (1, 2):
+            if not self.no_modes():
+                break
+            for b in batches:
+                if self.no_modes():
+                    self.play(b, salt)
+        for name in self.no_modes() + self.no_words():
+            self.reach(name)
+        return self
+
+    # -- the kind's own way to it
+    def reach(self, name, done=None, slots=1):
+        """REACH[name] on a rested woman for up to 90 real seconds: True when it came."""
+        r = self.r
+        fn = r.reach.get(name)
+        if fn is None:
+            return False
+        if done is None:
+            def done(bed, her):
+                return name in self.modes and name in self.modes_want and self.modes[name]["own"] or (
+                    name in self.rows and not self.words_done(name)) or name in self.fx
+        ctx = K.Ctx(r.kind, r.seed + zlib.crc32(name.encode()) % 100000)
+        bed = ctx.bed().equip()
+        her = bed.put("rested") if r.k.holds or r.k.passage else None
+        hers = [her] if her is not None else []
+        for t in range(90):
+            fn(bed, her, float(t))
+            for h in list(bed.women.values()):
+                if h not in hers:
+                    hers.append(h)
+            if done(bed, her):
+                self.reached[name] = t
+                return True
+            for _dt in bed._walk(1.0, step=1.0, every=5.0):
+                self.watch(bed, hers, "REACH[%r]" % name, t)
+            if done(bed, her):
+                self.reached[name] = t + 1
+                return True
+        return False
+
+    # -- the player's hand
+    def declared(self, bed):
+        """The player's verbs of the panel: {verb: class}."""
+        k, C = P.kind_of(bed.dev, bed.H, bed.hive)
+        return {v: c for v, c in C.classes.items() if c in KS.VERB_CLASSES and c != KS.HIVE_VERB and v not in P.HIVE_LEVERS}
+
+    def acts(self):
+        """Every declared verb of the player's in every state of the machine: offered and done, or refused with nothing changed."""
+        if self.acted:
+            return
+        self.acted = True
+        r = self.r
+        for name, make, slot in states(r):
+            bed = make()
+            if bed is None:
+                continue
+            seqs = self.try_state(bed, name, slot)
+            for sq in seqs:                             # (a sequence's later steps open only after its first)
+                got = {}
+                t = bed.twin()
+                her = t.women.get(t.dev["occ"][slot]) if slot is not None else None
+                if sq.on == "slot":
+                    if her is None:
+                        continue
+                    if sq.cls == "release":
+                        t.release(her, did=got)
+                    else:
+                        t.sequence(sq.s, slot, did=got)
+                else:
+                    t.sequence(sq.s, None, did=got)
+                for v, did in got.items():
+                    e = self.verbs.setdefault(v, {"in": [], "did": None, "what": []})
+                    e["in"].append("%s, in the sequence %s" % (name, sq.s))
+                    if e["did"] is None or (did and not e["did"]):
+                        e["did"], e["what"] = did, ["a step of %s" % sq.s]
+                self.watch(t, list(t.women.values()), "%s: %s" % (name, sq.s), 0)
+        for v in self.declared(r.ctx("probe").bed(nominal=False)):
+            if v in self.verbs and self.verbs[v]["did"]:
+                continue
+            key = "verb:" + v
+            if key in r.reach:
+                hit = {}
+
+                def there(bed, her, v=v, hit=hit):
+                    s = her.slot if her is not None else None
+                    pan = bed.panel(s)
+                    ok = pan.find(v, s) is not None
+                    pan.close()
+                    if ok:
+                        a = bed.state()
+                        hit["did"] = bed.act(v, s)
+                        hit["what"] = bed.diff(a)[:4]
+                    return ok
+                if self.reach(key, there):
+                    self.verbs[v] = {"in": ["REACH"], "did": hit.get("did"), "what": hit.get("what") or []}
+
+    def try_state(self, bed, name, slot):
+        """One state: every verb of the panel there."""
+        r = self.r
+        k, C = P.kind_of(bed.dev, bed.H, bed.hive)
+        verbs = self.declared(bed)
+        off = bed.offers(slot)
+        there = {}
+        for (v, place), ao in off.items():
+            there.setdefault(v, []).append((place, ao))
+        a = bed.state()
+        pan = bed.panel(slot)
+        tabs = pan.tabs
+        for v in sorted(verbs):
+            if v in there:
+                continue
+            place = slot if v in C.verbs and C.verbs[v].on == "slot" else None
+            did = pan.raw(v, place)
+            if did:
+                self.wrong.append("%s: %s is not offered, and was done all the same" % (name, v))
+            elif len(tabs) > 1 and v == sorted(verbs)[0]:
+                pan.focus(slot, tabs[-1])
+        off_changed = bed.diff(a)
+        if off_changed:
+            self.wrong.append("%s: refused verbs changed %s" % (name, off_changed[:4]))
+        pan.close()
+        for v, places in sorted(there.items()):
+            e = self.verbs.setdefault(v, {"in": [], "did": None, "what": []})
+            e["in"].append(name)
+            if e["did"] and e["what"]:
+                continue
+            place, ao = places[0]
+            args = [None]
+            if ao.kind == "dials":
+                args = [[p, round(x[0], 4)] for p, x in sorted(ao.data.items())]
+            for arg in args:
+                t = bed.twin()
+                b, n_ev, n_fx = t.state(), len(t.events), len(t.sent)
+                m0, g0 = dict(P.MONOTONE), guarded()
+                got = t.act(v, place, arg)
+                what = t.diff(b)
+                hers = list(t.women.values())
+                for i, _dt in enumerate(t._walk(3.0, step=1.0, every=1.0)):
+                    self.watch(t, hers, "%s: %s" % (name, v), i)
+                what += ["she hears %r" % (w,) for _t, _n, w in t.events[n_ev:] if isinstance(w, tuple)]
+                what += ["fx %s" % m.get("kind") for m in t.sent[n_fx:] if isinstance(m, dict) and m.get("t") == "fx"]
+                back = new_in(dict(P.MONOTONE), m0) or new_in(guarded(), g0)
+                if back:
+                    self.wrong.append("%s: %s%s was put back by the guard (%s)" % (name, v, "" if arg is None else " " + str(arg[0]), back))
+                if arg is not None and (not got or not what):
+                    self.wrong.append("%s: the dial %s did nothing (%s)" % (name, arg[0], got))
+                if e["did"] is None or (got and what and not (e["did"] and e["what"])):
+                    e["did"], e["what"] = got, what[:4]
+        return [sq for sq in C.seqs.values() if (sq.on != "slot" or slot is not None) and
+                any(st.v and not st.auto and not (self.verbs.get(st.v) or {}).get("did") for st in sq.steps)]
+
+
+def stage(r):
+    if "stage" not in r.memo:
+        r.memo["stage"] = Stage(r)
+        r.memo["stage"].build()
+    return r.memo["stage"]
+
+
+def acts_of(r):
+    """The player's hand alone, when nothing asked for the scenes."""
+    if "stage" in r.memo:
+        return r.memo["stage"]
+    st = r.memo.setdefault("acts", Stage(r))
+    st.acts()
+    return st
+
+
+def states(r):
+    """The states a panel is opened in: (name, a maker of the bed, the place looked at)."""
+    ctx = r.ctx("U6")
+    holds = r.k.holds
+    lies_in = holds or r.k.passage
+
+    def plain():
+        return ctx.bed().equip()
+
+    def held(who="rested", n=1, out=False, secs=5.0):
+        def make():
+            b = plain()
+            for _ in range(n):
+                if b.try_put(who, out=out) is not None:
+                    return None
+            b.run(secs)
+            return b if any(b.dev["occ"]) else None
+        return make
+
+    def marked(what, into=True):
+        def make():
+            b = held()() if into and holds else plain()
+            if b is None:
+                return None
+            dev = b.dev
+            if what in ("stop", "jam"):
+                if not b.effect(what) and not (dev.get("jam") or not ECO.running(dev)):
+                    return None
+            elif what == "fault":
+                dev["fault"] = True
+                dev["fault_t"] = b.now
+            elif what == "broken":
+                dev["broken"] = True
+                dev["broken_t"] = b.now
+            elif what == "dark":
+                b.band("failed")
+            ECO.invalidate(b.hive)
+            b.run(2.0)
+            return b
+        return make
+    yield "empty", plain, None
+    if holds:
+        yield "a woman in it", held(), 0
+        yield "a worn woman in it", held("worst"), 0
+        yield "a woman out of the world", held(out=True), 0
+        if int(r.k.slots or 1) > 1:
+            yield "every place taken", held(n=int(ctx.bed(nominal=False).dev["slots"])), 0
+    yield "stopped", marked("stop"), 0 if holds else None
+    yield "jammed", marked("jam"), 0 if holds else None
+    yield "with a fault", marked("fault"), 0 if holds else None
+    yield "broken", marked("broken", into=False), None
+    yield "in the dark", marked("dark", into=False), None
+    if not lies_in:
+        return
+
+
+# ====================================================================== U4 the words
+def u4(r):
+    if not r.k.holds and not r.k.passage:
+        return r.skip("it holds nobody: no word of it reaches anyone")
+    s = stage(r)
+    if not s.rows:
+        return r.skip("no word of its own: %s" % ("its module sends none of captive_mind.EVENTS" if r.v1_mind else "mind.events is empty"))
+    for w in sorted(s.rows):
+        left = s.words_done(w)
+        got = s.words.get(w)
+        what = sorted(s.did.get(w, ()))
+        if not left:
+            r.ok(True, "%r reached her %d times (first in %s): %s" % (w, got[0], got[1], ", ".join(what) or "a line, and no more by its row"))
+            continue
+        if got:
+            r.fail("%r reached her %d times (first in %s), but not %s: its row is %r" % (w, got[0], got[1], ", ".join(left), s.rows[w][:4]))
+        elif r.old:
+            r.skip("%r never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)" % w)
+        else:
+            r.fail("%r of mind.events never reached anyone in %d scenes%s" % (
+                w, len(s.played), "" if w not in r.reach else ", nor in 90 s of REACH[%r]" % w))
+    stray = sorted(w for w in s.words if w not in s.rows and w not in CM.EVENTS and w not in ("phrase", "tap"))
+    if r.v1_mind:
+        stray = [w for w in stray if w not in r.words_of_module()]
+    r.ok(not stray, "every word it sends is in the table" if not stray else
+         "it sends %s, which mind.events does not have: her mind passes over them" % ", ".join(repr(w) for w in stray))
+
+
+# ====================================================================== U-M the modes
+def um(r):
+    if not r.k.holds and not r.k.passage:
+        return r.skip("it holds nobody")
+    s = stage(r)
+    if not s.modes_want:
+        return r.skip("no modes of its own")
+    missing = s.no_modes()
+    if r.old and missing:
+        r.skip("%s: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)" % ", ".join(missing))
+        missing = []
+    r.ok(not missing, "each of its %d modes is reached by her own scores: %s" % (len(s.modes_want), ", ".join(
+        "%s (%s)" % (m, s.modes[m]["where"]) for m in s.modes_want if m in s.modes)) if not missing else
+        "never reached by her own scores in %d scenes: %s%s" % (len(s.played), ", ".join(missing), "" if not [m for m in missing if m in s.modes]
+                                                               else " (%s only forced by an event)" % [m for m in missing if m in s.modes]))
+    undoc = sorted({"%s as %r" % (m, h) for m, e in s.modes.items() for h in e["hm"] if h not in KS.DOC_MODES})
+    r.ok(not undoc, "every mode is shown as one of the documented hold.m" if not undoc else "the snapshot shows %s" % undoc)
+    CL = __import__("sentient.hollow.captive_lines", fromlist=["LINES"]).LINES
+    mute = []
+    for m in s.modes_want:
+        words = CM.WORDS.get((r.kind, m)) or CM.PLAIN_WORDS.get(m)
+        spec = CM._spec(r.kind, m)
+        key = CM._mode_key(r.kind, m)
+        keys = key if isinstance(key, (tuple, list)) else (key,)
+        line = any(k2 in CL for k2 in keys)
+        if not words:
+            mute.append("%s has no words for the panel" % m)
+        if spec[3] and not line:
+            mute.append("%s speaks and has no lines (%s)" % (m, "/".join(str(k2) for k2 in keys)))
+    r.ok(not mute, "every mode has its words, and its lines where she speaks" if not mute else "; ".join(mute))
+
+
+# ====================================================================== U7 what the browser is told of her
+def u7(r):
+    if not r.k.holds and not r.k.passage:
+        return r.skip("it holds nobody")
+    s = stage(r)
+    own = sorted(s.snaps, key=len)
+    if not own:
+        return r.skip("nobody was held long enough to be looked at")
+    r.ok(len(own) == 1, "snap gives the same keys in every mode and state: %s" % (list(own[0]) or "none of its own") if len(own) == 1 else
+         "snap gives %s in %s, but %s in %s" % (list(own[0]), s.snaps[own[0]], list(own[-1]), s.snaps[own[-1]]))
+    clash = sorted(set(x for ks in own for x in ks) & set(K.FRAMEWORK_SNAP))
+    r.ok(not clash and not s.odd, "none of them is the framework's, all finite and small" if not clash and not s.odd else
+         "it writes over the framework's %s" % clash if clash else "; ".join(s.odd[:3]))
+    if not r.k.holds:
+        return
+    ctx = r.ctx()
+    bed = ctx.bed()
+    her = bed.put("rested")
+    bed.run(10.0)
+    slot = her.slot
+
+    def said():
+        n = her.n
+        sm = her.sm
+        out = {"vitals": r.k.vitals(bed.H, bed.dev, slot, n, sm) or {}}
+        fn = getattr(r.k, "vals", None)
+        if callable(fn):
+            out["vals"] = fn(bed.H, bed.hive, bed.dev, slot, n, sm) or {}
+            out["vals of nobody"] = fn(bed.H, bed.hive, bed.dev, None, None, None) or {}
+        return out
+    one = said()
+    bed.leave(her)
+    two = said()
+    for what in one:
+        a, b = one[what], two[what]
+        if what == "vals of nobody":
+            a, b = one["vals"], one[what]
+        diff = sorted(set(a) ^ set(b))
+        r.must(not diff, "%s: the same %d keys %s" % (what, len(a), "for an empty focus" if what == "vals of nobody" else "in the world and out of it")
+               if not diff else "%s: %s only %s" % (what, diff, "with someone in focus" if what == "vals of nobody" else "in the world or only out of it"),
+               "its v1 vitals say what they can read")
+        try:
+            json.dumps(a, allow_nan=False)
+        except (TypeError, ValueError) as e:
+            r.fail("%s: not plain finite JSON: %s" % (what, e))
+
+
+# ====================================================================== U6 the player's hand
+def u6(r):
+    s = acts_of(r) if "stage" not in r.memo else stage(r)
+    bed = r.ctx().bed(nominal=False)
+    verbs = s.declared(bed)
+    k, C = P.kind_of(bed.dev, bed.H, bed.hive)
+    for v, cls in sorted(verbs.items(), key=lambda x: (x[1], x[0])):
+        e = s.verbs.get(v)
+        if e is None:
+            text = "%s (%s) is declared and offered in no state%s" % (v, cls, "" if "verb:" + v not in r.reach else ", nor in 90 s of its REACH")
+            r.must(False, text, "its v1 actions say when")
+        elif not e["did"]:
+            r.fail("%s (%s) is offered (%s) and refused: %s" % (v, cls, e["in"][0], e["did"]))
+        else:
+            r.ok(bool(e["what"]), "%s (%s) is offered in %d states (%s) and does what it says: %s" % (v, cls, len(e["in"]), e["in"][0], "; ".join(
+                e["what"][:3])) if e["what"] else "%s (%s) is offered (%s), answered, and changes nothing" % (v, cls, e["in"][0]))
+    r.ok(not s.wrong, "a verb that is not offered is refused, and changes nothing" if not s.wrong else "; ".join(s.wrong[:4]))
+    # junk, and the hive's own levers
+    slot = None
+    for name, make, slot in states(r):
+        if name in ("a woman in it", "stopped"):
+            bed = make()
+            if bed is None:
+                continue
+            a = bed.state()
+            pan = bed.panel(slot)
+            bad = []
+            for v in JUNK_VERBS + tuple(P.HIVE_LEVERS) + ("free ", "FREE", "h" * 300, None, 7, ["free"]):
+                if isinstance(v, str) and v in verbs:
+                    continue
+                for place in (slot, None, 99, -1, "0"):
+                    if pan.raw(v, place):
+                        bad.append("%r at %r was done" % (v, place))
+            for v in sorted(verbs):
+                for arg in (float("nan"), "x" * 500, {"a": 1}, [None] * 50, -1e18, True):
+                    got = pan.raw(v, slot, arg)
+                    if got and v not in ("free",) and got.code != "holding":
+                        bad.append("%s took %r for an argument" % (v, arg if not isinstance(arg, (str, list)) else type(arg).__name__))
+                    if got:
+                        a = bed.state()
+            ch = bed.diff(a)
+            r.ok(not bad and not ch, "%s: %d junk verbs and the hive's own levers are refused, and nothing changes" % (
+                name, len(JUNK_VERBS) + len(P.HIVE_LEVERS)) if not bad and not ch else "%s: %s %s" % (name, "; ".join(bad[:4]), ch[:4]))
+            pan.close()
+    # its settings
+    bed = r.ctx().bed(nominal=False)
+    pan = bed.panel(None)
+    a = bed.state()
+    keys = list(getattr(C, "cos_keys", ()) or ())
+    for junk in (None, float("nan"), "x" * 2000, [], {}, 1e300, -1e300, True, "#zzzzzz", b"\x00"):
+        pan._send({"t": "hdev_cfg", "pos": list(bed.dev["a"]), "cfg": {x: junk for x in keys + ["nothing_like_it", "on", "st"]}})
+    pan._send({"t": "hdev_cfg", "pos": list(bed.dev["a"]), "cfg": "junk"})
+    cfg = bed.dev.get("cfg") or {}
+    ch = bed.diff(a)
+    try:
+        good = json.loads(json.dumps(cfg, allow_nan=False)) == cfg and not (set(cfg) - set(keys))
+    except (TypeError, ValueError):
+        good = False
+    r.ok(good and not ch, "its %d settings survive junk, and move nothing but the look" % len(keys) if good and not ch else
+         "after junk settings: %s, changed %s" % (str(cfg)[:200], ch[:4]))
+    pan.close()
+
+
+# ====================================================================== U5 what it makes, and what it shows
+def u5(r):
+    s = stage(r) if r.k.holds or r.k.passage else acts_of(r)
+    makes = [x for x in (r.f("makes") or {}) if x in KS.STOCKS]
+    for res in makes:
+        if not puts_out(r):
+            r.skip("%s: an old kind hands its goods on in its own way (logistics.put: WP-21)" % res)
+            continue
+        if res in ECO.HIVE_COUNTERS:
+            continue
+        bed = r.ctx().bed(mind=False)
+        bed.fill("rested")
+        for _ in range(48):                 # (until there is one whole unit, or two game days)
+            bed.run(GH, scale=5.0, every=10.0)
+            if bed.gained(res) >= 1.0:
+                break
+            for w in bed.women.values():
+                if not w.held and w.n is not None:
+                    bed.try_put(w)
+        made = bed.gained(res)
+        cap = (r.f("tray") or {}).get(res)
+        tray = bed.tray(res)
+        key = LG.ITEM_OF.get(res, (None, 1.0))[0]
+        r.ok(made > 0, "it makes %s: %.3f in %.0f game hours" % (res, made, (bed.now - bed.t0) / GH))
+        if made <= 0:
+            continue
+        r.ok(cap is None or tray <= cap + 1e-6, "its tray holds %.3f of %s (at most %s)" % (tray, res, cap))
+        if key is not None:
+            r.ok(I.get(key) is not None or key in blocks(), "%s goes out as %r, a thing of the game" % (res, key))
+        before = bed.goods(res)
+        inbank = float(ECO.stock_of(bed.hive, res))
+        bed.away()
+        bed.carry(3.0)
+        after = bed.goods(res)
+        r.ok(near(before, after, 1e-6 + 1e-6 * before), "and nothing of it is lost or made on the way home: %.4f before, %.4f after; the bank %.3f -> %.3f" % (
+            before, after, inbank, float(ECO.stock_of(bed.hive, res))))
+        whole = int(tray + 1e-9)
+        if cap and whole:
+            r.ok(float(ECO.stock_of(bed.hive, res)) >= inbank + whole - 1e-6 or bed.goods(res) - bed.tray(res) >= whole,
+                 "the %d whole units of its tray have left it" % whole)
+    fx_names = sorted(c for c in r.words_of_module() if re.fullmatch(r"hollow_[a-z0-9_]+", c) and I.get(c) is None and c not in blocks())
+    fx_names = [c for c in fx_names if c not in FRAMEWORK_FX]
+    if not fx_names:
+        return r.skip("its module names no fx of its own") if not makes else None
+    for name in fx_names:
+        if name not in s.fx and name in r.reach:
+            s.reach(name, lambda bed, her: name in s.fx)
+        if name in s.fx:
+            r.ok(True, "fx %s is sent (%s)" % (name, s.fx[name]))
+        else:
+            r.must(False, "fx %s is named in its module and never sent in %d scenes%s" % (name, len(s.played), "" if name not in r.reach
+                                                                                     else ", nor in 90 s of its REACH"), "its own suite brings it on")
+    lost = [name for name in fx_names if name not in browser_words()]
+    r.must(not lost, "the browser knows each of them" if not lost else "no file under web/js names %s: nobody will see it" % ", ".join(lost),
+           "v1's client never drew it")
+
+
+FRAMEWORK_FX = ("hollow_hold", "hollow_free", "hollow_strip", "hollow_crown", "hollow_hold_noise")
+_WEB = []
+_BLOCKS = []
+
+
+def browser_words():
+    """Every word that stands in quotes in the client's code."""
+    if not _WEB:
+        out = set()
+        for base, _dirs, names in os.walk(os.path.join(ROOT, "web", "js")):
+            for name in names:
+                if name.endswith(".js"):
+                    with open(os.path.join(base, name), encoding="utf-8") as f:
+                        out |= set(re.findall(r"\bhollow_[a-z0-9_]+\b", f.read()))
+        _WEB.append(out)
+    return _WEB[0]
+
+
+def blocks():
+    if not _BLOCKS:
+        from sentient.world import blocks as B
+        _BLOCKS.append({k for k in getattr(B, "BY_NAME", {}) or {}} or {b.get("name") for b in getattr(B, "BLOCKS", ()) if isinstance(b, dict)})
+    return _BLOCKS[0]
+
+
 # ====================================================================== the kind's own
 def own(r):
     m = r.mod
@@ -768,8 +1490,13 @@ CHECKS = {
     "U1": ("registered over its bones; st0 on the record as Devices.make has it", u1),
     "U2": ("only the documented fields of her body move, at the documented rates", u2),
     "U3": ("nobody dies of it: the weakest woman, two game days at scale 20", u3),
+    "U4": ("every word of mind.events reaches her and does what its row says", u4),
+    "U5": ("what it makes is real, counted and carried home; its fx are sent and known to the browser", u5),
+    "U6": ("the player's verbs: offered, done, or refused with nothing changed; the hive's levers never", u6),
+    "U7": ("the snapshot's and the panel's fields: the same keys always, finite", u7),
     "U8": ("bg in closed form: one 1200 s step is 1200 one-second steps", u8),
     "U9": ("no record read or written before a session's end", u9),
+    "U-M": ("every mode is reached by her own scores", um),
     "G1": ("it touches known parts, never an intimate one", g1),
     "G4": ("adult women only", g4),
     "G5": ("her things are taken, her clothes are not", g5),
