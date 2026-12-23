@@ -28,3 +28,5 @@ The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/de
 READ runs/d2-somnarium/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
 
 - 11:36 UTC: repair finished: report.md, needs.md, doc_delta.md, repair_report.json; review of the last render in review_r3.md (boxes not ticked there).
+
+READ runs/d2-somnarium/from_coordinator.md points 5-8 (11:45 UTC) before you report.
