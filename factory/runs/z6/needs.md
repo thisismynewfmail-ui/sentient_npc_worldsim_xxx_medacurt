@@ -39,4 +39,20 @@ the only ones to change) or because the file is another package's.
    shows each. A `--variant n` handed on to `build_hive2(variant=)` would be one line each.
 8. **World suites that let the world roll its hives** now meet variants (test_hollow.py's default world 4242: its first
    hive is variant 10). Nothing in them reads a hall's place; if a suite ever needs the first plan it must found its hive
-   from a pinned seed (1234, 77, 7).
+   from a pinned seed (1234, 77, 7, 3).
+9. **tests/test_hollow_ground.py --days (package KITS)** builds its hives from seed 3, which is pinned to the first plan so
+   that its tuned numbers do not move. Seen on the way (factory-next 1418ad4, the first plan, no variant involved): the two
+   medium hives fail "from the second day on no deck's bank ever falls under 0.6" (lowest 0.12 harvest, 0.27 archive; the
+   coordinator's own runs 104756 and 105810 say the same). The check "somebody at the looms at 40 % of the looks" sits
+   inside the noise: over seeds 3, 5, 6 and both doctrines the first plan gives 10-19 looks of 37 (three of six under the
+   15 it asks for), variant 1 11-25, variant 4 9-22 - the layout makes no difference (15.0, 16.3, 15.7 on average), one
+   seed is no measure (runs/z6/logs/110652_32189_ground_ab.log).
+10. **tools/hive_plans.py `deck_lines`** keeps one glyph per column (x, z) over all three decks, so a device on one deck
+   hides the glyph of one straight below it: that one is drawn as plain solid (`#`). Seen where a Mill Gallery stands over
+   the Galley or the Well Hall. A key of (x, z, deck) would do.
+11. **Whoever builds more into a hall of hive2** (the transport system's rails and lifts, the halls' own structure) writes it
+   through that hall's frame - `v = h.frame("sanguine")` (the room's name in `hive2/__init__.py`; every hall of decks 2 and 3
+   and deck 1's west wing has one) and the calls of `turn.Turned` (`v.set`, `v.dev`, `v.carve_spans`, `v.cell`, `v.run`...),
+   in the coordinates the hall has in the first plan - and it is right in all sixteen layouts, turned and never mirrored.
+   Written through `h` with the first plan's coordinates it would stand in the wrong hall in most of them.
+   `tests/test_hive_gen2.py --only-variants --variants all` shows it.

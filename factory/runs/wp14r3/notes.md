@@ -53,3 +53,6 @@
 - batch one done 11:06: test_hollow_route rc 0 (75 checks), test_hollow_creative rc 0 (85), test_npc_states rc 1: one red, "and they see to it (['work'])"
   = the base game's clothing check, nothing in the branch's diff reaches it; the builder had it green twice. Rerun on the untouched trunk and again on
   the branch is in batch two (queued 11:06:24, log 110624_27374): base probe4 U1/U2, trunk npc_states, branch npc_states, merged town_watch, merged test_hollow.
+- v_birth_geom (110928_1317, 111138_29848): 18 real v2 hives, the circle in front of the pad test holds every corner (30 blocks to spare), 0 of 60,000
+  points each disagree. Also read: the stage is clamped at 1 while she waits; beam, sling and ship return before the look.
+- verdict_build.py holds everything but the results of batch two (@@F2EV@@, @@F3EV@@, @@BP4@@, @@STATES@@, @@MTW@@, @@MTH@@).

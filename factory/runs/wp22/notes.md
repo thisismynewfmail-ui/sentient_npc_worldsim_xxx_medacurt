@@ -16,5 +16,5 @@ Exports and scratch sketches in out/wp22/rv2/ (branch pre, merged, trunk, next2,
 - [x] N (NEW) a spent woman is never led off the wheel or a loom: a37, a38, a39
 - [x] no woman is added under a tag (a35: 540 tagged decisions)
 - [x] advice tried in scratch copies (sketch*.diff); the suite stays green there but for the clock
-- [ ] reverdict.md, reverdict.json
-- [ ] worktree removed; StructuredOutput
+- [x] reverdict.md, reverdict.json
+- [x] worktree removed; result returned

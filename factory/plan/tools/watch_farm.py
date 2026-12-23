@@ -24,7 +24,7 @@ fails = 0
 while True:
     try:
         heads = {}
-        for l in git("ls-remote", "origin", f"refs/heads/{W}d[1-6]-*", f"refs/heads/{W}kitp*", f"refs/heads/{W}kitd*", f"refs/heads/{W}kitm*", f"refs/heads/{W}kitw*").splitlines():
+        for l in git("ls-remote", "origin", f"refs/heads/{W}d[1-7]-*", f"refs/heads/{W}ways*", f"refs/heads/{W}kitp*", f"refs/heads/{W}kitd*", f"refs/heads/{W}kitm*", f"refs/heads/{W}kitw*").splitlines():
             h, r = l.split(); heads[r.split(W, 1)[1]] = h
         new = [n for n, h in heads.items() if st["heads"].get(n) != h]
         if new: git("fetch", "-q", "origin", *[f"+refs/heads/{W}{n}:refs/remotes/wip/{n}" for n in new])

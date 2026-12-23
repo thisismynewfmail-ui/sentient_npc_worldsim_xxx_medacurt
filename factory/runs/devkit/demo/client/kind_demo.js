@@ -178,7 +178,7 @@ const KIND = {
     v.hand = [new THREE.Vector3(), new THREE.Vector3()]; v.grip = new THREE.Vector3(0, -5.2, -2.2);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3();
     // eased values live here, all made as fractions (a field first given a whole number is re-made when it gets a fraction)
-    v.s = { level: 0.5, spin: 0.01, turn: 0.01, kick: 0.01, pour: 0.01, clock: 0.01, breath: 0.01 };
+    v.s = { level: 0.5, spin: 0.01, turn: 0.01, kick: 0.01, pour: 0.01, tide: 0.01, clock: 0.01, breath: 0.01 };
     v.tooth = 0; v.heard = 0;
   },
 
@@ -202,7 +202,10 @@ const KIND = {
     const ch = f.tend && f.tend.model ? f.tend.model.chore : null;
     s.pour += ((ch && ch.style === 'pour' && ch.k < 0.75 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * 3));
     v.water.uLevel = 0.04 + 0.9 * s.level;
-    v.water.uFlow = 0.04 + 0.3 * s.spin + 0.5 * s.pour; v.water.uBub = 0.12 + 0.6 * s.pour;
+    // its current. The shader draws the swirl at uTime * uFlow, and uTime is the clock of the whole game: an EASED uFlow makes the whole glass boil, every
+    // frame another picture. So the speed is summed up here, and what is handed over is the sum divided by that very clock
+    s.tide += (0.04 * live + 0.3 * s.spin + 0.5 * s.pour) * dt;
+    v.water.uFlow = s.tide / Math.max(0.01, f.t % 3600); v.water.uBub = 0.12 + 0.6 * s.pour;
     v.water.uI += glowStep(0.9 * lit - v.water.uI);                                                        // THE LIGHT RULE: every light through glowStep
     // 3. the breath of the hood: slow, shallow without power; held while jammed
     pulseStep(dev, 0.22, f);

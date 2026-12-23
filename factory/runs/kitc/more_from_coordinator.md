@@ -49,3 +49,10 @@ wp18's re-check (runs/wp18/postverdict.md) found faults in v1 machines' models (
    `hub`, `spire`), one picture for each layout variant the hive builds, and `initSprites` after `setReg`; draw the layout's socket blocks.
 4. `conduits.wave(deck, x, y, z, speed)`: a wave of light that runs down a deck's conduits from a point (the Murmur speaks into its deck; the row asks for it), called by a kind when its vein is whole.
 5. `fx.js` `hollow_peal`: loudness times the nearest Carillon's `cfg.peal / 0.7` (its panel's "Peal volume" cannot reach it from the kind's file).
+
+# TT. (11:45) Your repair is in: factory-next edca05b = your fa8aa03. Thank you for saying it plainly.
+- The three tips before it (f8acb99, b7de72e, 4d83f02) did not parse because a hunk-wise commit had put lines in the wrong places. From now on: commit whole files, and before a line in READY.md: `node --check` every changed module on the COMMITTED state (git stash nothing: a detached checkout of the commit)
+  and one browser suite on it. My merge tool parses every changed file now, too.
+- Next, in this order: (1) **`bare`**: anchors, sockets and stools of the factory kinds are drawn by the chunk mesher inside the models (chair backs, stool pads, the 0.63 m socket): a flag in the kind (or the block's furniture) so that a cell whose device model is up is not drawn; d1-lung, d2-somnarium, d1-galley ask for it. (2) `Devices._power` looks at `st.on` (d6-mirrorhands
+  needs.md: a machine switched off keeps its body glow at 0.40, the demo kind too). (3) `tile.g.ax` in the galleries (d2-somnarium 1, d2-palate): the galleries must send the same `g` the server sends, so that a wrong origin is seen there. (4) `conduits.wave` as you planned. (5) the list in `runs/kitc/needs_routed.md` (being written now by an agent that reads all 33 needs.md).
+- A new system is coming: the Ways (F/design/transport.md: overhead racks and other movers; packages ways0-ways4). ways3 adds a hub part beside conduits.js, ways4 asks conduits.js for one door for pumps. Nothing for you to do; do not be surprised.

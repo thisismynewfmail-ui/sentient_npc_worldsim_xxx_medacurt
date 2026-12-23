@@ -1,7 +1,7 @@
 # NOPREG - the Hollow never takes a pregnant woman (fp/nopreg)
 
 Brief: runs/nopreg/coordinator_notes.md (no plan section) and decisions.md, "No pregnancy and no birth anywhere in the
-Hollow". Base factory-next f43b66c, merged up to 4bf2378. Line numbers below are those of the branch's head.
+Hollow". Base factory-next f43b66c, merged up to 4fbbcbe. Line numbers below are those of the branch's head.
 
 ## What it does now
 
@@ -29,24 +29,29 @@ Hollow". Base factory-next f43b66c, merged up to 4bf2378. Line numbers below are
 | ufo.py:1100 `_pick_live` | a raid's pick in the world |
 | ufo.py:1189 `_fetch` | the crew sent in, when the world is no longer round her (index and record) |
 | cantor.py:649, :666 `_pick_victim` | the raids and lures out of the world, v1 and v2: the pool asks the entry; the one drawn asks her record too, else another is drawn |
-| devices.py:2036 `_place_from_capsule` | the player's canister at a device: asked before it is opened, so she stays in it ("It won't take her.") |
-| devices.py:2069 `put` | a device's put in the world of one no device holds; so also the Sorting Maw's intake (dev_maw.py:97) |
-| devices.py:2180 `put_record` | the same out of the world (index and record); so also `intake_record` |
+| devices.py:2043 `_place_from_capsule` | the player's canister at a device: asked before it is opened, so she stays in it ("It won't take her.") |
+| devices.py:2076 `put` | a device's put in the world of one no device holds; so also the Sorting Maw's intake (dev_maw.py:97) |
+| devices.py:2189 `put_record` | the same out of the world (index and record); so also `intake_record` |
 
 `_pick_victim` with nobody refused uses the same single roll and makes the same choice as before: 200 of 200 in the test.
+
+**KITD's 5b46884, in the preview since 11:00, took this package's text of `takeable` and of the three devices.py lines as it
+stood** (its commit says so), so those lines are in the preview by its merge, and the two branches meet without a double. It
+added two questions that were not mine to add: background.py:1090 `_refuse` (a move out of the world of one no device holds)
+and alloc.py:1270 (the allocator plans nothing for her).
 
 ## 2. Call sites left, and why
 
 **Women already the hive's** (the brief: these stay `target_ok`):
 
-- alloc.py 1501, 1938, 2212, 2294, 2354, 2385, 2895, 2922; cantor.py 1300, 1422, 1604, 1713; background.py 1085;
-  gallery.py 200, 238; devices.py 2084 (`_refuse`), 2163 and 2581; holds.py 1229 and 1996.
+- alloc.py 1544, 1993, 2267, 2349, 2409, 2440, 2950, 2978; cantor.py 1298, 1420, 1602, 1711; background.py 1088;
+  gallery.py 200, 238; devices.py 2091 (`_refuse`), 2172 and 2674; holds.py 1229 and 1996.
 - `put`/`put_record` of one a device already holds: a refusal in mid-move would leave her nowhere.
 - ufo.py `_aboard_victim`, `_aboard_record`, `_unload`, `_pending_intake`, `_recover`, `_orphan`: whoever is already taken. A
   save made in mid-beam or on the pad is covered: they go on only with someone the index still calls a captive, which the
   let-go ends (both are in the test, with the ships' own next step run after the load).
 
-**background.py is unchanged**: it has no pick of anyone from outside. Its one check (1085) is for moves of the hive's own.
+**background.py: not changed by this package.** It has no pick of anyone from outside; its moves are of the hive's own.
 
 **Not a taking:**
 

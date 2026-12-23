@@ -45,6 +45,13 @@ for key in sys.argv[1:]:
         sys.modules["kinds." + key] = m2; setattr(pk, key, m2)
         try: exec(compile(own, "kinds/%s.py" % key, "exec"), m2.__dict__)
         except Exception as e: print("   its own checks do not load:", type(e).__name__, str(e)[:120])
+    if os.environ.get("CALM") and "kinds." + key in sys.modules:     # (try: the kind's file says who its woman is: calm, graded)
+        mod = sys.modules["kinds." + key]
+        def woman(bed, her, t):
+            her.pin(fear=0.0)
+            her.med["grade"] = {g: 1.0 for g in KS.GRADES}
+        mod.REACH = dict(getattr(mod, "REACH", None) or {}, woman=woman)
+        print("   with REACH['woman']: fear 0, every grade 1.0")
     t0 = time.process_time()
     try:
         r = T.run_kind(key, only=only)

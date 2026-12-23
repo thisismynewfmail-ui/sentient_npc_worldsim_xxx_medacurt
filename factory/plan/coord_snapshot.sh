@@ -18,7 +18,7 @@ cd "$F"
   [ -d runs/launch ] && find runs/launch -type f
   find runs/devkit -type f ! -path '*/scratch/*'
   find runs/devkit/scratch -mindepth 2 -maxdepth 2 -type f -size -200k      # the small proofs the handbook and LESSONS.md name (no staged trees)
-  find runs -mindepth 3 -maxdepth 7 -type f -path 'runs/d[1-6]-*/draft/*'
+  find runs -mindepth 3 -maxdepth 7 -type f -path 'runs/d[1-7]-*/draft/*'
   find plan -type f ! -path 'plan/plan_gen/*'
   find . -maxdepth 1 -type f \( -name 'architecture_brief.md' -o -name 'map_*.md' \) -printf '%P\n'
   find design -type f        # the design documents too: the build farm's machines have no other copy at this path (Dec 23)

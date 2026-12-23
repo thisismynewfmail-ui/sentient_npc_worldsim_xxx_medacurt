@@ -1,0 +1,45 @@
+--- a/tests/test_hollow_safety.py	2026-12-23 11:23:30.000000000 +0000
++++ b/tests/test_hollow_safety.py	2026-12-23 11:28:41.160672572 +0000
+@@ -600,6 +600,7 @@
+ @guarded
+ def sec_verbs():
+     from sentient.hollow import devices as D
++    from sentient.hollow import kindspec as KS
+     from sentient.hollow import panel as P
+     from sentient.core import errors
+     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
+@@ -608,6 +609,8 @@
+     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
+     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
+           "every kind declares its panel verbs with a class (%s)" % decl)
++    # wave 0's own: version one's kinds (a factory kind's verbs are its panel's: tests/test_hollow_controls_fuzz.py --kinds)
++    decl = {kd: v for kd, v in decl.items() if 1 in KS.SPECS[kd]["gen"]}
+     check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
+           and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
+           and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
+@@ -617,7 +620,7 @@
+     # the framework's free on every holding kind, nothing invented
+     H = fake_h()
+     hive = a_hive(H)
+-    kinds = sorted(D.KINDS)
++    kinds = sorted(decl)
+     devs = {}
+     for i, kd in enumerate(kinds):
+         dev = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
+@@ -1392,13 +1395,14 @@
+ 
+ def floor_fuzz(s, H, hive):
+     from sentient.hollow import devices as D
++    from sentient.hollow import kindspec as KS
+     from sentient.core import errors
+     from sentient.life.body import PARTS
+-    print("-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x")
++    print("-- the vital floor: every live holding kind, game days, extreme bodies, 40x and 200x")
+     t0 = time.time()
+     rng = random.Random(4242)
+     intimate = [p for p, v in PARTS.items() if v[5]]
+-    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
++    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and KS.live(kd)]      # (a stub does nothing to anyone)
+     deaths, breaches, touched = [], [], []
+     eased = {}
+     let_out = {}

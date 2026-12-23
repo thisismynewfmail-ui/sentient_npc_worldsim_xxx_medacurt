@@ -24,6 +24,7 @@ def say(ok, what):
     print(("ok   " if ok else "FAIL ") + what)
     if not ok:
         fails.append(what)
+    return ok
 
 
 def copy_web(tree, dst, kind):
@@ -84,6 +85,13 @@ PROF = """
   while (fr < 600) measure(true, wins);"""
 
 
+def swap(s, old, new):
+    """s with old, which must be in it once, replaced: when the suite has changed this runner stops, it never leaves a check out"""
+    if s.count(old) != 1:
+        raise SystemExit("run.py: tests/test_hollow_factory_client.py of this tree has %r %d times, not once: the runner must follow it" % (old.strip()[:60], s.count(old)))
+    return s.replace(old, new)
+
+
 def suite(tree, tmp, kind, only_heap):
     """tests/test_hollow_factory_client.py of `tree`, run from this process on the copy with the kind in it (its stand-ins for the other kinds and all)."""
     sys.dont_write_bytecode = True
@@ -96,12 +104,15 @@ def suite(tree, tmp, kind, only_heap):
         T.NEW_KINDS.append(("demo", "stool", "fold", "standard", 1))
     if not only_heap:
         return T
-    T.RUN_JS = "import * as INSP from 'node:inspector';\n" + T.RUN_JS.replace("\n  while (fr < 600) measure(true, wins);", PROF.replace("KEY", kind)).replace(
-        "gc: !!globalThis.gc, builtAll", "own: globalThis.__own, gc: !!globalThis.gc, builtAll").replace(
-        "const stA = devs.map((d) => d.st)", "const stA = devs.map((d) => (d.kind === '%s' && d.K.demo.st2 ? Object.assign({}, d.st, d.K.demo.st2) : d.st))" % kind)      # its busiest state, from the warm-up on
+    js = swap(T.RUN_JS, "\n  while (fr < 600) measure(true, wins);", PROF.replace("KEY", kind))
+    js = swap(js, "gc: !!globalThis.gc, builtAll", "own: globalThis.__own, gc: !!globalThis.gc, builtAll")
+    js = swap(js, "const stA = devs.map((d) => d.st)",                                                 # (its busiest state, from the warm-up on)
+              "const stA = devs.map((d) => (d.kind === '%s' && d.K.demo.st2 ? Object.assign({}, d.st, d.K.demo.st2) : d.st))" % kind)
+    T.RUN_JS = "import * as INSP from 'node:inspector';\n" + js
+    six = "for (let r = 0; r < 6; r++)" in js                                                          # (an older suite takes the mean, which reads high on a busy machine)
     real, got = subprocess.Popen, {}
     T.subprocess.Popen = lambda cmd, **kw: real(cmd if cmd[-1] == "heap" else ["echo", "{}"], **(kw if cmd[-1] == "heap" else {k: v for k, v in kw.items() if k != "cwd"}))
-    T.judge = lambda res: got.update(res.get("heap") or {})
+    T.judge = lambda res: got.update(res.get("heap") or {}, how="the fastest of six rounds of 100 frames" if six else "the mean over 600 frames: this tree's suite is older than 8d585cc")
     keep = sys.stdout
     sys.stdout = open(os.devnull, "w")
     try:
@@ -163,6 +174,9 @@ def judge(a, heap, kind):
     errs = sorted(set(S["errs"] + R["errs"] + T["errs"]))
     say(not errs, "every state, junk value and effect without an error (%s)" % errs[:3])
     say(not R.get("fxNull"), "onFx survives a device that is not built (v null) (%s)" % R.get("fxNull"))
+    w = a["flow"]
+    say(not w.get("err") and not w["bad"], "its currents run on evenly whatever changes: %s uFlow / uSpeed followed (%s)" % (w.get("n"), w.get("err") or (
+        "%s: the shader draws at uTime * speed, so never ease the speed: `s.tide += speed * dt; dv.uFlow = s.tide / Math.max(.01, f.t %% 3600)`" % w["bad"] if w["bad"] else "even")))
     o = a["on"]
     if o.get("err"):
         say(False, "on: %s" % o["err"])
@@ -184,12 +198,11 @@ def judge(a, heap, kind):
         say(not a["noHelper"], "every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) (%s)" % a["noHelper"])
     say(T["three"] == 0 and T["typed"] == 0, "no THREE object and no typed array in 600 frames (%s, %s %s)" % (T["three"], T["typed"], T["by"]))
     h, own = heap["alloc"], heap["alloc"].get("own") or {}
-    if own:
+    if say("sum" in own, "its own bytes were sampled"):
         say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene, in demo.st2 (0) %s" % (kind, own["sum"], own["by"]))
     say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
-    ms, load = heap["frameMs"].get(kind), os.getloadavg()[0] / (os.cpu_count() or 1)
-    say(ms is not None and (ms <= 0.05 or load > 2), "frame() %s ms a device, the mean over 600 frames (0.05)%s" % (
-        ms, "" if ms is None or ms <= 0.05 else "; the machine has %.0f times the work of its cores, so this is not judged: again in hrun's timed lane" % load))
+    ms = heap["frameMs"].get(kind)
+    say(ms is not None and ms <= 0.05, "frame() %s ms a device, %s (0.05)" % (ms, heap["how"]))
 
 
 if __name__ == "__main__":

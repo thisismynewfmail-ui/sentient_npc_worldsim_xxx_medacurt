@@ -1,0 +1,12 @@
+{
+ "base": "factory-next",
+ "session": "<your own session URL, as in farm_session.txt>",
+ "packages": [
+  {
+   "id": "ways2",
+   "title": "WAYS2 The living ways (server)",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/interface.md."
+  }
+ ]
+}

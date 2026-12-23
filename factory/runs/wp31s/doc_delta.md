@@ -32,8 +32,9 @@ not land, these three must be corrected here.
 
 **Row `test_hollow_registry.py`**: replace the row's beginning and add to it.
 
-* time: "~3 s" stands (2.6 s of the processor with the game's imports; under this machine's load 17-27 s by the clock).  Its own
-  bounds are processor time now, as multiples of a fixed piece of work measured in the same run.
+* time: "~3 s" stands (2.7 s of the processor once the game is loaded; under this machine's load 17-27 s by the clock).  Its own
+  bounds are processor time now, as multiples of a fixed piece of work measured in the same run, the loading of the game apart
+  (it grows with every kind whose class and panel are written: 0.3 s with stubs, 1.1 s with 42 of them live).
 * first sentence, after "no world made:" -> "the 47 kinds - the first hives' fourteen and the factory's 33, each a stub (`live`
   False: no hive builds one) until its package is done; nothing in the suite knows which are live - every row validates (a
   live one strictly, a stub leniently; the validator refuses ...".
@@ -54,7 +55,8 @@ kinds never in a v1 hive".
 
 **Row `test_hive_gen2.py`**: "each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and
 with every device (the new kinds by stand-ins)" -> "each proved as stamped today (the live kinds' devices, every other placement an
-empty bay listed in the plan) and with every device; every new kind on a deck and in a hall its row names".
+empty bay listed in the plan) and with every device; every new kind on a deck and in a hall its row names; a build in under 88 times a fixed piece of work done
+beside it (1.5 s on an idle machine)".
 
 **Row `test_hollow_factory_client.py`**: "on the 14 kinds, the 33 new kinds as stubs and three synthetic kinds" -> "on the
 registry's 47 kinds, the factory's as the four deck modules list them (a stub until a kind's package draws it), and three

@@ -4,6 +4,9 @@ Updated in the repair round (Dec 19) after the post-pause verification: the crad
 contract (origin, atOf, variant, sig, hx, sound.fn), the decks hook, the testing row, and the notes 1-12 below (6, 8-12
 new). Items marked **(coordinator)** need a decision or an owner.
 
+Updated again in the post-merge fix (Dec 23, branch fp/wp18-r2; what changed: the Memory Loom's numbers and `haloOf().on`,
+picking, broken devices, the dynamo's seats, the suite's row, 11.1 #3; notes 1, 6, 7 and 13 rewritten; 14-18 new).
+
 ## docs/client.md - replace the **Devices** bullet
 
 * **Devices** (`hollow/devices.js` `DeviceVisuals`, the renderer manager v2, CLIENT 3; `hollow/devpanel.js`): every
@@ -26,8 +29,11 @@ new). Items marked **(coordinator)** need a decision or an owner.
   1024 at most, every 0.25 s, coming up over 18 m inside `any`), the six nearest lamps, the nearest three sounds and two
   landmarks (a kind sounds through its own SOUNDING entry or the one `sound.fn` names), `onFx` to the kind nearest the
   effect's place, `hx(D, dev, v, s, out)` after the frame for every seat (`out = dev.hx[s]`, which `holdExtras` hands
-  on), `pickDevice(ray)` on pick boxes in the device's frame, the Looks (`lk_*`), and the fallback LOD step (hero radii
-  down to 60 % while frames take over 22 ms). A device's light is read from its chunks' light arrays by keys kept on it.
+  on), `pickDevice(ray, max)` on pick boxes in the device's frame (the ray three's `{origin, direction}` or player.js's
+  `{origin, dir}`; blocks and people do not stop it: its caller holds the `dist` it returns against its own ray's hits), the
+  Looks (`lk_*`), and the fallback LOD step (hero radii down to 60 % while frames take over 22 ms). A broken device, or one
+  growing back, gets no frame - but the crowd still looks at who is in it, and what it hung on a live woman's joints (cuffs,
+  a mask, tendrils, a lens) goes when she does. A device's light is read from its chunks' light arrays by keys kept on it.
   Nothing is made in a frame: the counting three, typed-array counters and the heap measure prove it
   (test_hollow_factory_client). The kinds of the 33 new devices come in through `kinds_fold.js`, `kinds_works.js`,
   `kinds_engine.js`, `kinds_every.js` (empty until their waves; `kinds_common.js` has `stubKind(key, meta)`, the tier
@@ -48,10 +54,13 @@ the 33 stubs and synthetic kinds; the heap; the residues against person.js's wom
   sedates. (Audit A3: no person enclosed in a sac or pod.)
 * Memory Loom: "the halo is sized and placed from her head (6.85 of her head's skin pixels round, 8.7 above its base:
   clear of the head and hair of every woman of 1.50-1.92 m, upright or tilted), eased to it over 0.4 s; nobody held, it
-  rests 2.04 m up over the empty chair, above every seated head and wider than any ring (0.42 m), so that a woman put in
-  has it come down onto her head and narrow to it. The bone stalk climbs behind her head and arches high over it to the
-  knuckle (2.27 m) its three arms hang from (before her brow and to the back on either side); the cloud of memories
-  floats over the knuckle. `DeviceVisuals.haloOf(at)` gives the halo's world centre, radius and axis."
+  rests 2.26 m up over the empty chair, wider than any ring (0.42 m) and above every head on its way in too (the browser
+  sets her down standing on the chair, up to 2.15 m, before she sits). It comes down only once she is drawn in the chair,
+  and the lens and its arm unfold before her eyes only once it is on her head; when she is let go it is up again within a
+  fifth of a second, clear of the next one. The bone stalk climbs behind her head and arches high over it to the knuckle
+  (2.5 m) its three arms hang from (before her brow and to the back on either side); the cloud of memories floats over the
+  knuckle (2.88 m). `DeviceVisuals.haloOf(at)` gives the halo's world centre, radius and axis and whether it is on her
+  (`on`: tether.js lets the contact filaments down only then)."
 * In the files table: `kinds_common.js` (tiers, LOD/budget tables, `stubKind`, `glowStep`/`glowTo`, `pulseStep`,
   seat helpers, `collect`), `kinds_fold.js` / `kinds_works.js` / `kinds_engine.js` / `kinds_every.js` (the new kinds by
   deck, merged into the 14 of today: a v1 kind is never replaced).

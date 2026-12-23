@@ -1,7 +1,7 @@
 # 03 The hive's body: economy, logistics, the Cantor, chores, growth, far hives
 
 For these fields of `kspec/<key>.py`: `draw idle needs_power shed makes eats stores heat mult tray`, `session entry exit fit med stops recovery`, `chores`, `doctrine`; and for `work`, `tick`, `bg`, `session_done` and the `eco_*` hooks in `dev_<key>.py`.
-Read on `factory-next` 46b0af4 (10:58 UTC; to carry the line numbers to a later tip: `python3 DK/scratch/economy/renumber.py <old> <new>`). Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
+Read on `factory-next` edca05b (11:15 UTC; to carry the line numbers to a later tip: `python3 DK/scratch/economy/renumber.py <old> <new>`). Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your worktree. Bare `.py` names lie in `sentient/hollow/`. `ECO` = economy, `LG` = logistics, `BG` = background, `CANTOR` = cantor.
 1 game hour (gh) = 50 clock s, 1 game day = 1200 clock s, day 0 begins at 06:00. A rate without a unit is per game hour.
 
@@ -88,7 +88,7 @@ class Demo(Kind):
 ```
 (`f_`, `med_of`, `sm_med`, `shown` come from `dev_cradle.py:61-266`.) `restart` and `unjam` need their row and no code; `repair`, `regrow`, `service` and `collect` not even a row (2.12).
 
-**What the run proves** (46b0af4):
+**What the run proves** (edca05b):
 
 | section | result |
 |---|---|
@@ -200,9 +200,9 @@ At bank .45 (DIM) rate is x .75; with a fault `mx` falls to .6; if the salt last
 
 Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows33r.py`). **Bold: the row's number is not what its page means**; the right-hand side says how to put it right.
 
-- **"0.0 + needs"** = write 0.0 in the row and pay at the event, by a chore's `needs` or by `ECO.draw`. The same for a *product* that comes at times (a pressed dose, a finished design): 0.0 in `makes`, and `LG.put` your own constant x `ECO.rate(hive, dev)` when it is done (`ECO.made` gives 0 then). The Cantor and the growth read only the keys of `makes`.
-- **A number that is not 0.0 must be ONE PLACE's share of a steady flow**: `U-E` asks row x places (`v_places.py`: a beam as `8.0` with `eco_units` 1 fails by 51 %; `4.0` with `eco_units` 0 unless both work, else None, makes the same water and passes). On the drafts of 10:20 UTC U-E is red for this in yoke, galvanic, censer, thorn (`v_ue_kinds.py <key>`).
-- A *line* cannot be 0.0, the settle multiplies it: one that comes at times (the Censer's calm, breath by breath) is red in U-E whatever you write. Reported.
+- **"0.0 + needs"** = write 0.0 in the row and pay at the event, by a chore's `needs` or by `ECO.draw`. The same for a *product* that comes at times (a pressed dose, a finished design): 0.0 in `makes`, and `LG.put` your own constant x `ECO.rate(hive, dev)` when it is done (`ECO.made` gives 0 then). Only the settle and `ECO.made` read the numbers; Cantor, growth, E10 and the validator read the keys (`v_zero_rows.py`).
+- **A number that is not 0.0 must be ONE PLACE's share of a steady flow**: `U-E` asks row x places. A beam is `4.0` with `eco_units` 0 unless both work, else None; `8.0` with `eco_units` 1 makes the same water, but the runner misses it by 2 % (`v_places.py`; reported). A *line* cannot be 0.0, the settle multiplies it: one that comes at times (the Censer's calm) is red in U-E whatever you write. Reported.
+- **U-E's women have fear .25 and no grades.** If your yield hangs on either, say so in `tests/kinds/<key>.py`: `def woman(bed, her, t): her.pin(fear=0.0); her.med["grade"] = {g: 1.0 for g in KS.GRADES}` and `REACH = {"woman": woman}`. That alone turns ignition's charge and galvanic's power green (`CALM=1 v_ue_kinds.py <key>`). Red on the drafts at 11:33 UTC: mindseye (designs, tools), bloom, orrery (haem: .58 an hour only while she is drawn, 2.9 once a day), yoke (water, weighed by bond and tone), galvanic (salt, water), inmost (lumen), censer, ganglion (nerve).
 
 | kind (places) | the engine takes, makes a game hour | yours |
 |---|---|---|
@@ -243,7 +243,7 @@ Proof of the difference over a day (`v_event_price.py`): an Arbour with two wome
 | `eco_power(hive, dev, occ)` | pu made now | nothing is applied to it: no `sat`, no `mx`, no stop (1397) |
 | `eco_reach(hive, dev)` | decks 1..3 a calm maker serves | else its own |
 | `eco_puts = True` | only vine and cradle | your `work()` puts what `_adapt` (2786) puts until then |
-| `session_s(H, hive, dev, slot, med)` | clock s, None = no end | converts a `cap_vol`; default from the row (devices.py:590) |
+| `session_s(H, hive, dev, slot, med)` | clock s, None = no end | converts a `cap_vol`; default from the row (devices.py:592) |
 | `exit_t(H, hive, dev, slot, n, sm)` | clock time a goal is reached | goal sessions: `02_panel.md` |
 | `session_done(H, hive, dev, slot, nid, n, sm, now)` | - | once a session; `n` None out of the world |
 
@@ -270,7 +270,7 @@ A hive nobody watches must live the same life: one step of a day must give what 
 3. **Cut at every limit inside the step**: the supply (`min(made, left * N)`), the goal, her session's end. The framework stops `bg` at `taken.end_t` (`_session_bg`, devices.py), not your `work()`: weigh her hours there yourself.
 4. **Whole things are events**: add to an accumulator in `dev["proc"]`, put `int(acc)`, keep the rest.
 5. **`bg` touches `sm["med"]` only.** No record is read or written before her session's end (U9); `catch_up` carries the mirror onto her record when she comes into the world.
-6. **The drift**: with `med_drift = False` the beat mends every held woman at the outside rates (plasma -.25, strain -.2, hoarse -.2, hush -.15, bone +.05 a day; `beat2.py:121`); your `in` comes on top. With `True` you must do it all yourself. `fp/wp28` moves hush -.35, calls -.35, hb -.06, plt -.25, tone and titre too: move none of them back yourself.
+6. **The drift**: with `med_drift = False` the beat mends every held woman at the outside rates (plasma -.25, strain -.2, hoarse -.2, hush -.15, bone +.05 a day; `beat2.py:121`); your `in` comes on top. With `True` you must do it all yourself. `wip/wp28-b2` moves hush -.35, calls -.35, hb -.06, plt -.25, tone and titre too: move none of them back yourself.
 
 ### 2.8 Power
 
@@ -290,7 +290,7 @@ A hive nobody watches must live the same life: one step of a day must give what 
 
 ### 2.9 Sabotage, tags, repair, loot
 
-`apply_effect` (panel.py:3689) calls `ECO.sabotage`; your `do_<verb>` runs before it and must not call it. No effect touches a body; the alarm is the panel's (one door, `raise_alarm`), a flash or a sound yours.
+`apply_effect` (panel.py:3924) calls `ECO.sabotage`; your `do_<verb>` runs before it and must not call it. No effect touches a body; the alarm is the panel's (one door, `raise_alarm`), a flash or a sound yours.
 
 | effect | does | ends |
 |---|---|---|
@@ -308,7 +308,7 @@ A hive nobody watches must live the same life: one step of a day must give what 
 | `shift_cut` | rosters stand | restart there |
 
 - **Tags** (`ECO.tag` 3397): the deck, every line and stock the row *makes*, and all three decks + `line:power` if it makes power. They stay while the effect stands and .5 gh longer (a spoilt or looted stock up to 24 gh). While a tag stands the shortage is the player's work: no gate is relaxed, no woman added (`care_critical` 3563).
-- **Who repairs**: Wrights through `chores.py`; `hive_hand` (devices.py:734) refuses the player, None and strangers.
+- **Who repairs**: Wrights through `chores.py`; `hive_hand` (devices.py:736) refuses the player, None and strangers.
 - **Loot** (`take_loot` 3877): `take:tray` whole units, `take:hoard`, `take:<item>:<n>`; never under the care reserve ("reserve"), else "empty"; items in `LOOT` (economy.py:158). The panel does it all: you write only the row's effect.
 - **Trays**: belts at torque .3 run (.4 + torque) x (.9 + .1 rhythm) blocks a second to the deck's gullet; deck 1's gullet is home; decks 2, 3 by capsule at pneuma .3 (.004 a crate of 6), else by hand (2, 3 gh a round). Goods on their way count in the needs, are not in the bank.
 
@@ -346,7 +346,7 @@ It reads LIVE rows only (compiled in `alloc.py:736-811`). A decision: exits firs
 | `med["draw_t"] = round(now, 1)` | every kind that draws, at each draw | the daily budget. **Nobody stamps it on the preview**; our WP-28 (`wip/wp28-b2`) does it for every draw kind and refuses her for 24 gh ("drawn today"): then drop yours |
 
 **Special allocations** (cantor.py:1307-1638) read these, so keep them exact: Thorn `med.dose` `{n, t, peak, press, bar}` (`t`, `peak` clock s; called at the peak +- 12 gh, once a dose: you set `press`); Bloom `med.mob` `{n, t, last, bar}` (tonic .2 gh, called back 48 gh after `t`; `med.marrow` = hours since `t`/48; the next tonic 20 days after `last`); Consoler (fear .6 in the world near a free alcove, back afterwards); Carousel (newcomers, then readings older than 3 days); Heart (next one chosen 1 gh before the cap; rested, fed, warm, nerve .5, held 2 days; never relaxed); Yoke pairs (a tie of .5 or kin, both rested).
-**The end of a session**: `ah.end_t` in the world, `taken.end_t` out of it, always a clock time. It is only ever lowered (`devices.lower_end` 674). At the end `session_done` once, then the Cantor's move; no move within .5 gh: her restraints open and she is set down ("bound"; recovery kinds are exempt). A goal reached: lower her end to now, that is all; `exit_t` tells the panel when it will be. `Devices.new_session` is only for the kind's own next round.
+**The end of a session**: `ah.end_t` in the world, `taken.end_t` out of it, always a clock time. It is only ever lowered (`devices.lower_end` 676). At the end `session_done` once, then the Cantor's move; no move within .5 gh: her restraints open and she is set down ("bound"; recovery kinds are exempt). A goal reached: lower her end to now, that is all; `exit_t` tells the panel when it will be. `Devices.new_session` is only for the kind's own next round.
 
 ### 2.12 Chores (`chores.py` on `fp/wp23`; `F/runs/wp23/interface.md`)
 
@@ -431,7 +431,7 @@ There is no `--kind` in the economy, background, growth, logistics or Cantor sui
 - [ ] `U1 U2 U3 U5 U8 U9 U-E U-C OWN`, castes `--kind`, E10, A12, twin: green on my tree
 - [ ] the stub's numbers I changed are in `doc_delta.md` and in `docs/hollow-kinds/<key>.md`
 
-## 6. What is still moving (11:00 UTC)
+## 6. What is still moving (11:35 UTC)
 
 Look at `READY.md` in `$F/runs/kits`, `kitd`, `kitp`, `kitm`, `kitc` (what has landed, item by item), merge `factory-next`, run section 3 again before your last gate.
 
@@ -441,8 +441,8 @@ Look at `READY.md` in `$F/runs/kits`, `kitd`, `kitp`, `kitm`, `kitc` (what has l
 | `fp/wp23` 143a88d | `chores.py`, the castes, the unseen hand, crowns that grip x (.7 + .3 nerve) of their deck, `test_hollow_castes2.py --kind`; the names in 2.12 are final (`F/runs/wp23/interface.md`) |
 | `wip/wp28-b2` 56c0c1d | `F/runs/wp28/interface.md`: `med.draw_t` stamped, a second draw a day refused; drift of all deficits, calls, tone, titre in closed form (`tone_r` is the framework's; a kind that names `tone` in `med`, or raises it by `recovery.rates`, moves it itself); `recovery_for(need, gen, bleeding)`; injuries at work `med["inj"]` (labour kinds refuse her: "hurt") |
 | `fp/kits` | in the preview since 10:47: `ECO.usable`, `st.jam` as a mask, `body.*` and `mind.*` in entry rules out of the world. To come: hook errors reported; `eco_signal`; knowledge decay and its readers; `may_arc` for a planned launch; hoard in `needs`; `ECO.put` of a line refused; `eco_units` asked only while it runs; `stale:hands:<skill>`, `stale:lexicon:<town>`; `growth.wear(...)` |
-| `kitd` | `lower_end` floored; a place with a role of its own (`slot_ok`); rules on keys your row does not declare refused; a crown taken off at every way out |
+| `kitd` | in: no door takes a pregnant woman; short absences and blood given back count. To come: `lower_end` floored; a place with a role of its own (`slot_ok`); rules on keys your row does not declare refused; a crown taken off at every way out |
 | `fp/integ` a239b43 | exact hours for women who change places; heat as the mean of the beat for the settle's own makes; bounds at their clock time; a kind with `med_drift=True` moves her body itself |
-| `fp/wp31r` 9c9975f | in the preview: the whole runner, `--self-test`; `--world` to come |
+| `fp/wp31r` 7adb5dd | in the preview: the whole runner, `--self-test`, `REACH["woman"]` and `["bed"]`; `--world` to come |
 | `fp/wp29` d265480 | `tools/hollow_economy.py`: scenarios, targets, `--as-live` |
 | `fp/wp21b` bd3de52 | the 14 old kinds on the v2 framework |

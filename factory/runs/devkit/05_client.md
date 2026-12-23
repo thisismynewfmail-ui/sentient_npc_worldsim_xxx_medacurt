@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` c838d9c (the 33 stubs and `kitc`'s service points, `layoutOf`, `also` are in): **an older branch merges it first**. `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` edca05b (the 33 stubs; `kitc`'s service points, `layoutOf`, `also`, dark when broken): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -114,7 +114,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `standin` | the crowd's modes: `{on, off, night, mix: [[mode, share]], crowned, sa(dev,s)}` | on endure, off watch, night doze, mix despair .15, listen .1 | standins 632 |
 | `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike | - | dev:3615, in a try |
 | `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:3124, in a try |
-| `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6, default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2492 |
+| `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6 (≤ .1 when broken or dormant), default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2495 |
 | `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3177 has no caller in `player.js`): declare it all the same | [] | |
 | `service` | where a chore's hands go (2.10). Without it every unit only stands and watches | watched | index 293 |
 | `crown` | `{at:[x,y,z], n: 1 or 2, spread, slack 1.02..1.6 (1.1), follow: null 'x' 'z', solids}`: `tether.js` draws the cable to a crowned woman; you draw the socket. **Declaring it crowns every STAND-IN here** (standins 639): leave it out where the women wear none | - | index 281 |
@@ -259,7 +259,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | your `st` keys | a new value now and then: it JUMPS | ease with `x += (want - x) * (1 - Math.exp(-dt * rate))`, rate .5-2 for levels, 8-14 for a stop |
 | power failing, gone | `dev.pw` < .3 falters, 0 = none | `live * pwK`, `lit`: dimmer and slower, at 0 dead still and all but dark |
 | a fault | `st.fault` | the manager stutters `f.dt` and shows an amber ember at `at`; you show WHERE it is (a slack cord, a dry glass) |
-| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | frozen by the manager / scaled from its root / dark and small. `frame` is not called: **on a broken machine the lights you drive stay as they were** (run: .90; the repair is with the coordinator), nothing to do in your file |
+| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | the manager's (dev:3519), nothing to do in your file: `frame` is not called (growing: until .95; run). Broken, dormant: frozen where it stood, silent, every `uI uInner uGlowI` of your meshes, the beacons and the lamp down to .1 in about half a second (run: .90 -> .10), back when mended; dormant also small. Growing: scaled from its root |
 | resting, eased, asleep | nothing of its own. Your row may ADD a key when the drawing would lie without it (`LESSONS.md`, "State keys") | slower, dimmer, a cord laid by: never the same picture as "off" |
 | sabotage | your row's keys (`jam`, a level at 0, a cut line) | the part itself: a wheel that strains, a hose that hangs |
 | somebody at work | `f.tend.model.chore` = `{style, k 0..1, n, prop, show, lean, reach, named}` or null | react to phase `k`: a lever is down for `k` < .32, a canister pours to `k` .5 and holds to .75 |
@@ -324,10 +324,10 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 
 | rule | number | suite: check | for a NEW kind |
 |---|---|---|---|
-| fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 352-374, 1314-1327 | judged |
+| fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 352-374, 1319-1332 | judged |
 | `reads` = the row's `st` keys, no live stub | equal | same | judged once `live` |
-| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1351-1375 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
-| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1365-1377 | **not judged**: `run.py` |
+| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1356-1380 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
+| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms (the fastest of six rounds of 100 frames) | | same 1370-1382 | **not judged**: `run.py` |
 | nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
 | heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
 | a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it); at `pw` 0 and switched off: at rest within 10 s, your lights down | equal; 0 | nobody but `run.py` (every number the device draws with) | `run.py` |
@@ -424,4 +424,4 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |
 | The halls' own light and architecture | `$F/runs/halls/`, `LESSONS.md` 2 |
 | `tests/test_hollow_kind.py` (on `factory-next` now) | `$F/runs/wp31r/interface.md`, `LESSONS.md` 59 |
-| The manager's faults behind traps 3, 4 and 6 (each reproduced by `node $DK/scratch/client/tree2/bugs.mjs`), the lights of a broken machine (`tree2/broken.mjs`; repair proposed: `scratch/client/manager_broken_off.diff`), the hum it cannot free (`tree2/hum.mjs`), the budgets nobody judges (section 3) | with the coordinator |
+| The manager's faults behind traps 3, 4 and 6 (each reproduced on edca05b by `node $DK/scratch/client/tree4/bugs.mjs`), the hum it cannot free (`tree4/hum.mjs`), the budgets nobody judges (section 3) | with the coordinator |

@@ -13,10 +13,10 @@
  173 economy.py         996 | def reserve_of(hive, res):
  179 economy.py        1617 | dev, sp, es, comf, pwd = e
  179 economy.py        1629 | x = sp["draw"] * nw * (1.0 if running(dev) else 0.0) + sp["idle"]
- 246 devices.py         590 | def row_session_s(kind, hive):
+ 246 devices.py         592 | def row_session_s(kind, hive):
  273 beat2.py           121 | def drift_and_escapes(H, hive, dtc, now, since=None):
- 293 panel.py          3689 | if not d:
- 311 devices.py         734 | def hive_hand(H, hive, by):
+ 293 panel.py          3835 | if not d:
+ 311 devices.py         736 | def hive_hand(H, hive, by):
  312 economy.py         158 | LOOT = {
  317 alloc.py           736 | kd.key = key
  317 alloc.py           811 | h for h in kd.hist if h not in {nk for nk, a in kd.answers})
@@ -42,7 +42,7 @@
  310 care_critical           3563 ['economy.py']
  312 take_loot               3877 ['economy.py']
  339 alloc.ANSWERS            206 ['alloc.py']
- 349 devices.lower_end        674 ['devices.py']
+ 349 devices.lower_end        676 ['devices.py']
 == (NNN) after a name or alone
  181 , 629) | def eff_shed(hive, sp):
  188 , 122) | COMFORT_KINDS = ("shelfward", "orchard", "somnarium", "consoler", "lavage", "cradle", "vigil")

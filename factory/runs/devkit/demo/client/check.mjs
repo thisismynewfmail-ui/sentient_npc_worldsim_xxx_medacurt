@@ -187,6 +187,34 @@ out.on = G(() => {
   return { watched: A.a.length, same: differ(A, B, 1e-4).length === 0, absent: differ(A, C, 1e-4).slice(0, 6), inDemo: 'on' in st0 || 'on' in (M.demo.st2 || {}),
     dark: { moves: moved(N0, N1), lit: lit(N0) }, off: { moves: moved(O0, O1), lit: lit(O0) } };
 });
+// ---------------------------------------------------------------- the currents: a liquid's swirl (uFlow) and a thread's beads (uSpeed) are drawn at uTime * speed,
+// and uTime is the clock of the whole game: ease the speed and the pattern races, every frame another picture. Followed here after 15 minutes of play,
+// through the states: the pattern's own step a frame. Allowed: 1.5 vessel heights a second, 2.5 beads a second; a jump of one frame (switched in the dark) passes
+out.flow = G(() => {
+  const g = makeGame(), D = new DeviceVisuals(g, null), p = place(g, 8, 8), cur = [], bad = new Map();
+  for (const c of g.world.chunks.values()) D.onChunk(c);
+  const d = D.devAt(...p); d.pw = 1; look(g.camera, d.mid, [2.5, 0.8, 3]); D.time = 900; steps(D, g.camera, 120);
+  for (const root of [d.vis.grp, d.vis.att]) root.traverse((o) => {
+    const dv = o.userData && o.userData.dv;
+    if (dv && !(dv.uTyped > 0.5)) for (const k of ['uFlow', 'uSpeed']) if (typeof dv[k] === 'number' && !cur.some((c) => c.dv === dv && c.k === k)) cur.push({ dv, k, last: null, run: 0 });
+  });
+  const walk = (name, st, pw) => {
+    d.st = st; d.pw = pw;
+    steps(D, g.camera, 120, () => {
+      for (const c of cur) {
+        const sp = c.k === 'uSpeed' ? Math.max(0.05, c.dv.uSpacing === undefined ? 2.5 : c.dv.uSpacing) : 0, at = (D.time % 3600) * c.dv[c.k];
+        let by = c.last === null ? 0 : at - c.last;
+        if (sp) by -= sp * Math.round(by / sp);                                          // (beads: one spacing on is the same picture)
+        c.last = at; c.run = Math.abs(by) > (sp ? sp / 24 : 0.025) ? c.run + 1 : 0;
+        if (c.run >= 3) { const n = c.k + ', ' + name; bad.set(n, Math.max(bad.get(n) || 0, Math.abs(by))); }
+      }
+    });
+  };
+  walk('demo.st2', M.demo.st2 || st0, 1); walk('demo.st', st0, 1); walk('power gone', st0, 0); walk('power back', st0, 1); walk('switched off', { ...st0, on: false }, 1); walk('on again', st0, 1);
+  for (const k of M.reads) if (typeof st0[k] === 'number') { walk(k + ' 0', { ...st0, [k]: 0 }, 1); walk(k + ' 1', { ...st0, [k]: 1 }, 1); }
+  D.dispose();
+  return { n: cur.length, bad: [...bad].map(([k, v]) => k + ': ' + v.toFixed(2) + ' a frame').slice(0, 6) };
+});
 // ---------------------------------------------------------------- nothing made while it runs: THREE objects and typed arrays counted
 out.steady = G(() => {
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;

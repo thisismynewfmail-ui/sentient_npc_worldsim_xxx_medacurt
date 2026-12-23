@@ -34,13 +34,20 @@ Red on factory-next itself (4bf2378, unchanged tree, `--unit`: log 103636, the f
 without the stubs (d05cc58, `--unit`: log 103652). Three failures, one cause: the suite walks every registered holding kind, and
 30 of the 40 are stubs that no hive builds (probe: log 104050).
 
-- `sec_verbs`, line 611 (and the v2 table's check, 635): a stub declares no verbs (`{}`), the check wants `{"free": "release"}`;
+- `sec_verbs`, lines 612 and 620 (the v2 table's check, 635): a stub declares no verbs (`{}`), the check wants `{"free": "release"}`;
 - `floor_fuzz`, line 1401: `kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]`, then `_free_device` calls `min()` on
   an empty list and the whole vital floor section is lost.
 
-`kindspec.live(kd)` in both lists would do.
+Repair: `and KS.live(kd)` in lines 612 and 1401, and `[kd for kd in sorted(D.KINDS) if KS.live(kd)]` in 620. The whole suite with
+these three (out/nopreg/probes/safety_live.py, nothing in the tree changed) on this branch: see report.md, section 5.
 
 ## 4. sentient/hollow/dev_berth.py, docstring line 6 (WP-21b)
 
 "a pregnancy waits": the one mention left in the Hollow's code (already [pending] in tests/data/words_allow.txt). Suggested:
 "no base-game timer runs".
+
+## 5. sentient/hollow/cantor.py `_cand`, line 1003 (KITS / KITD; "the pick only" for this package)
+
+KITD's new question in alloc.py:1270 reads `c["preg"]`, but the snapshot never puts it there: for a woman out of the world the
+allocator still plans a place, and the door refuses it (nobody is put anywhere; a plan is spent). One key more in `_cand` closes
+it: `"preg": sm.get("preg")`. (In the world it works: the snapshot carries her `body`.)

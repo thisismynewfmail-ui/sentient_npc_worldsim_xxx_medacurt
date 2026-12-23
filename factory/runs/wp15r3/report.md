@@ -89,7 +89,7 @@ Load average 30-54 on 4 cores the whole time (some 30 agents); every process got
 | the same (timed) | 1ae1e25 | 137 ok; only the wall-clock line red, 8.02 s (105633_11879) |
 | tests/test_hollow_economy.py (light, then timed) | 8087cd1, 1ae1e25 | 111 ok; only its wall-clock line red, 8.99 s and 14.73 s against 3 s (093210_30450, 105633_11879) |
 | tests/test_hollow_background.py (light, then timed) | 8087cd1, 1ae1e25 | **not green here**: every check that is not a timing passes; B6's CPU guards red (2, then 4 of them, 0.5-32 % over) and the suite's wall clock (093649_26602, 105633_11879) |
-| (open) mutations, fuzzes | 1ae1e25 | |
+| (open) fuzzes | 1ae1e25 | |
 
 **The reds are timings, and none comes from this package:**
 * Logistics' own line: the base tree, run in turn with this one, fails it too, 4 of 4 rounds (3.49-6.65 s; this one
@@ -101,6 +101,16 @@ Load average 30-54 on 4 cores the whole time (some 30 agents); every process got
   20,349,791 here. Of the functions this package changed it enters only `_clean`, once, on both (r3_b6_count
   110500_10707).
 * They still have to be seen green on a quiet machine: I could not show that here.
+
+**The mutations** (r3_mutate `all`, 111337_1250; the wall-clock line is ignored, or load would make every one look
+caught; the clean copy was run first and is green): 111 run, 106 red.
+* This package's own 17: 17 red. The brief's four are among them - MC10, MC14, MC4 and MC11 (chest 3's salt) -, each by
+  the check written for it; the others bend the unread vaults (4), `OWABLE` (4), the routed stone, a broken vault's
+  booking, `_settle`'s order, chest 0's marks and after_beat's eye for the hoard.
+* The checker's 14: 9 red (5 in its own run). The 5 not caught are the 5 it judged itself: MC2, MC3, MC5, MC9
+  equivalent or benign, MC6 a guard with no caller.
+* The earlier rounds: 80 of 80 applicable red. Eight old patterns no longer exist; their ports from WP-15's post-merge
+  fix (PX-M3, M4, R1, R3, RM3, RM4, RM9; RM2 is PX-M4) are red. PB7 and MC11 moved with this fix and were ported.
 
 ## 6. Hand-offs
 

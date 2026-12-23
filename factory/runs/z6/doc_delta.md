@@ -1,8 +1,8 @@
 # WP-Z6 (fp/z6) - doc delta (plan 4.6), for the phase closer
 
-No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next 46b0af4) and the new
-text. Entry 4 of layout.md's group carries the table and the sketches of the sixteen layouts; both are printed from the code
-(out/z6/doc/make_delta.py asserts every old text and every seed in the table).
+No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next edca05b) and the new
+text. Entry 5 carries the table and the sketches of the sixteen layouts; both are printed from the code (out/z6/doc/make_delta.py
+asserts every old text and every seed in the table).
 
 
 ## docs/hollow.md
@@ -106,8 +106,7 @@ Two things.
   3, which of its forms a hall takes, where a Long Throat winds. `hive_gen2.variant_of(seed)`, a salted hash; variant 0 is
   the plan of sections 4 - 6, cell for cell.
 * **Dressing**: the lining's flesh patches (v1's salted `_noise`; flesh, carapace and bone are all opaque cubes, so walking
-  and light never change), the gallery taste (v1's `gallery_cfg`), the spawn points' order, the veins' colour phase
-  (client).
+  and light never change), the gallery taste (v1's `gallery_cfg`), the spawn points, the veins' colour phase (client).
 
 With the site and the rotation (siting's own seed) that is what makes two hives of one doctrine and size different places:
 the second hive has to be learnt anew. Never varied: the skeleton (the column, the stair towers, the spokes, the Long
@@ -125,14 +124,15 @@ cell per doctrine x size, and one more seed per variant (a seed that changed a w
 **Whose choice.** `variants.TABLE` holds sixteen entries, each a composition: an arrangement of deck 2's four hall groups
 (S the Sanguine Hall with its side halls, R the Recovery Wing, W the Warm Gallery with the Root Hall, C the Choir Crown with
 the Cognition Vault), one of deck 3's (C the Coil Hall, N the Night Ward with the Deep Rock, G the Galley and the Well Hall,
-L the Loom Hall with the Atelier of Hands and the Wrights' Studio), both read east, south, west, north; and the forms. They
-were chosen so that every hall is found in every sector its deck has room for, no two entries share more than one deck, and
-the fourteen that change deck 2 or deck 3 altogether are as likely as the first plan (1 in 16).
+L the Loom Hall with the Atelier of Hands and the Wrights' Studio), both read east, south, west, north; and the forms. Each
+is as likely as any other (1 in 16). No two entries have the same pair of decks. The Recovery Wing, the Choir Crown, the
+Loom Hall and the Night Ward are found in all four sectors, the Sanguine Hall, the Warm Gallery and the Coil Hall in three
+(never south), the Galley with the Well Hall in two (west and east).
 
 **Save format.** A hive's record holds its seed and not its variant; every rebuild (a load, a growth slot built out, a plan
 message) derives it again. The table's order, its length and `SALT` therefore never change once a hive has been founded
-with them; a new layout needs a new generation. `PINNED` seeds (1234, 77, 7) are the first plan whatever the table holds: the
-suites' counts and recorded plans were made with them.
+with them; a new layout needs a new generation. `PINNED` seeds (1234, 77, 7, 3) are the first plan whatever the table holds:
+the suites' counts, recorded plans and tuned runs were made with them.
 
 **How a hall is built elsewhere** (`turn.py`). Every hall is written once, in the coordinates of sections 5 and 6. Its
 builder is handed a frame, `v = h.at(k, dx, dz)`: k quarter turns round the column's axis (30.0, 30.0), then a shift. What
@@ -147,7 +147,7 @@ routing, logistics, growth and the plan message do not know that there are varia
 * East belongs partly to the South-East Tower: a hall whose floor comes nearer the core than x 66 ends at z 42, so the
   tower's corridor (z 44..48) stays behind its seal-door.
 * The Crown keeps its own seal-door as the only way in: it stands off the Long Throat or, where the plan has no room for
-  that, behind a choir screen of bone.
+  that, behind a choir screen - bars three high under a beam of bone, the dais seen through it - with the seal-door in it.
 * The Sanguine Hall lies so that its spoke opens past the last orrery, the Recovery Wing so that it opens on a tree: the
   designed sightlines (10.3) hold in every sector.
 * A form a place has no room for gives way to the next that fits (the plan's edge, the West Tower, the South-East Tower).

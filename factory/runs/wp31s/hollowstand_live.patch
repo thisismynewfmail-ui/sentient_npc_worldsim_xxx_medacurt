@@ -1,6 +1,14 @@
---- a/tests/hollowstand.py	2026-12-23 11:06:39.000000000 +0000
-+++ b/tests/hollowstand.py	2026-12-23 11:07:18.496248360 +0000
-@@ -284,10 +284,12 @@
+--- a/tests/hollowstand.py	2026-12-23 11:23:30.000000000 +0000
++++ b/tests/hollowstand.py	2026-12-23 11:27:11.077449186 +0000
+@@ -27,6 +27,7 @@
+ 
+ Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing here writes into the repository.
+ """
++import contextlib
+ import copy
+ import json
+ import os
+@@ -284,10 +285,12 @@
  
  
  def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
@@ -15,7 +23,7 @@
      plan = plan if plan is not None else load_plan()
      ox, oy, oz = at
  
-@@ -297,7 +299,7 @@
+@@ -297,7 +300,7 @@
      want = set(kinds) if kinds is not None else None
      for spec in plan.get("devices") or ():
          k = spec.get("kind")
@@ -24,3 +32,61 @@
              continue
          dev = H.devices.make(hive, spec, to_world, 0)
          dev["deck"] = int(spec.get("deck", 1))
+@@ -466,6 +469,21 @@
+     return spec
+ 
+ 
++@contextlib.contextmanager
++def lives(on=()):
++    """The registry with v1's 14 kinds and the factory kinds `on` live, whatever their rows say today: a section whose
++    words are about version one's kinds holds before and after a kind's package sets its row live."""
++    from sentient.hollow import kindspec as KS
++    was = {k: KS.SPECS[k]["live"] for k in KS.BLOCK_ORDER if 1 not in KS.SPECS[k]["gen"]}
++    try:
++        for k in was:
++            KS.SPECS[k]["live"] = k in on
++        yield
++    finally:
++        for k, v in was.items():
++            KS.SPECS[k]["live"] = v
++
++
+ def forget_kind(key):
+     """A stand-in kind removed - and whatever row or Kind it replaced put back."""
+     from sentient.hollow import kindspec as KS
+--- a/tests/test_hollow_growth.py	2026-12-23 11:23:30.000000000 +0000
++++ b/tests/test_hollow_growth.py	2026-12-23 11:27:11.028830912 +0000
+@@ -144,7 +144,7 @@
+             return None
+         spec = G2.grown_spec(al, kind)
+     from sentient.hollow.devices import KINDS
+-    if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
++    if kind not in KINDS or not K.live(kind) or B.HOLLOW_DEVICE.get(kind) is None:
+         return None
+     hive.setdefault("grown", []).append({"slot": slot, "kind": kind, "t": round(H.now(), 1)})
+     pm["alcoves"] = [a for a in pm["alcoves"] if a is not al]
+@@ -467,6 +467,12 @@
+ 
+ # ====================================================================== U6-U7 the plan and the growth queue
+ def u6_plan():
++    """Over v1's kinds alone: its bottlenecks, caps and shells are theirs, whichever factory kinds are live."""
++    with HS.lives():
++        _u6_plan()
++
++
++def _u6_plan():
+     plan = small_plan()
+     H, hive, ids = stand(plan=plan, women=4)
+     g = G._g(hive)
+@@ -1098,9 +1104,8 @@
+     s, H, h, w = X.s, X.H, X.h, X.s.world
+     plan = H.plans[h["id"]]
+     to_world, rot = ST.transform(h, plan)
+-    from sentient.hollow.devices import KINDS
+-    slots = [a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") in KINDS]
+-    if not check(len(slots) >= 2, "W1 %s has growth slots of v1 kinds (%d)" % (h["id"], len(slots))):
++    slots = [a for a in plan["alcoves"] if K.live((a.get("spec") or {}).get("kind"))]
++    if not check(len(slots) >= 2, "W1 %s has growth slots of live kinds (%d)" % (h["id"], len(slots))):
+         return
+     seen_keys, pick = set(), []
+     for al in slots:
