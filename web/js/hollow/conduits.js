@@ -11,8 +11,9 @@
 //     The trachea two blocks wide (r 1.0) wherever its run has the room in the plan's rooms, never under 0.7 (each 6 m
 //     stretch its own radius, eased into the next).
 //   * The breath and the beat (the device manager's signals: the Lung's phase, the Heart's beat): every vein's strength
-//     x (0.9 + 0.1 breath); a beat sends a front out along the veins from the column (2.5 m/s) - and the world's living
-//     hall uniforms (world.js: uHiveBox, uHiveY, uHiveLive, uHivePw, uLive), each moved at most 0.02 a frame.
+//     x (0.9 + 0.1 breath); a beat sends a front out along the veins from the column (2.5 m/s), a machine that speaks into
+//     its deck a wave from where it stands (wave(): a kind calls it, devices.js D.wave) - and the world's living hall
+//     uniforms (world.js: uHiveBox, uHiveY, uHiveLive, uHivePw, uLive), each moved at most 0.02 a frame.
 //   * Capsules in transit (hollow_capsule, integration 3.5): a capsule on the path between its two stations along the
 //     trachea runs, moving with an ease-in-out velocity over its trip (4..25 s): the Throatway's car at its one size (as
 //     docked) inside the opaque tube, and round it the tube's own ribbed, matte cartilage swelling as it passes - out past
@@ -59,6 +60,7 @@ const CAPS = 8;                // capsules in transit at once
 const SPARKS = 32;             // sparks a deck
 const SPARK_V = 6;             // m/s
 const FRONT_V = 2.5;           // the Heart's beat out along the veins, m/s
+const WAVE_V = 4, WAVE_MAX = 5; // a machine's wave through its deck, m/s (faster, and a vein would light in a jump)
 const WALKERS = 32;            // pending moves drawn walking at once
 const TRIP_MIN = 4, TRIP_MAX = 25;
 // what each run type is drawn as: the sheath's material, whether a vein of light runs along it, the radius used when
@@ -254,6 +256,7 @@ class HiveNet {
     this.coreDv = [0, 1, 2, 3].map(() => null);    // per deck: its vein mesh's uniforms (uI, the front)
     this.litDv = [0, 1, 2, 3].map(() => null);     // per deck: its lit meshes' uniforms (uLL: the light, the power)
     this.front = [0, 1, 2, 3].map(() => ({ s: -1e3, k: 0, want: 0, next: false }));
+    this.wave = [0, 1, 2, 3].map(() => ({ at: new THREE.Vector4(0, 0, 0, -1e3), k: 0, a: 0, v: 0, far: 0, next: null }));   // (at.w: how far it has come)
     this.runs = [];                                // {id, type, k, D (dense), root (0/1: which end is at the column), r, pieces}
     this.byRun = new Map();
     this.shafts = [];                              // {mesh, a: [x, y, z], axis: Vector3, ang}
@@ -550,7 +553,7 @@ class HiveNet {
       yield;
     }
     if (A.core.length) {
-      const dv = this.coreDv[d] = { uColor: rawCol(0.4, 1, 0.6), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 1 };
+      const dv = this.coreDv[d] = { uColor: rawCol(0.4, 1, 0.6), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 1, uWave: this.wave[d].at, uWaveI: 0 };
       yield* this._merge(A.core, o);
       this.meshes[d].push(C.mesh(o.g, S.vein, dv, G, 'core'));
       yield;
@@ -580,6 +583,7 @@ class HiveNet {
       tk.mesh = C.mesh(tk.geo, S.fluid, tk.dv, this.deckG[tk.deck], 'fluid');
       tk.mesh.renderOrder = 2;
     }
+    if (this.tanks.length && C.hub && C.hub.devices && C.hub.devices.socketsStand) C.hub.devices.socketsStand();     // (its plinth stands on the sockets of its bay)
     this._budsMake();
     yield;
     this._plaquesMake();
@@ -1323,7 +1327,33 @@ export class Conduits {
       if (F.next) { F.k = toward(F.k, 0, 0.2); if (F.k === 0) { F.next = false; F.s = 0; F.want = 1; } }
       else if (F.s > -1e2) { F.s += FRONT_V * dt; F.k = toward(F.k, F.want, 0.2); if (F.s > 120) { F.want = 0; if (F.k === 0) F.s = -1e3; } }
       dv.uFront = F.s; dv.uInner = F.k;
+      // a machine's wave: out from its place to the deck's farthest corner, then gone; a new one lets the last fade
+      const W = net.wave[d], N = W.next;
+      if (N) {
+        W.k = toward(W.k, 0, 0.2);
+        if (W.k === 0) { W.next = null; W.at.set(N.x, N.y, N.z, 0); W.v = N.v; W.a = N.k; W.far = N.far; }
+      } else if (W.at.w >= 0) {
+        W.at.w += W.v * dt;
+        W.k = toward(W.k, W.at.w < W.far ? W.a : 0, 0.2);
+        if (W.k === 0 && W.at.w >= W.far) W.at.w = -1e3;
+      }
+      dv.uWaveI = W.k;
     }
+  }
+  // a wave of light through a deck's conduits from a point of the world: every vein of the deck lights where the wave is
+  // as it passes, `speed` m/s out from there, k its strength (0..1). For a kind whose machine sends something into its deck
+  // - a phrase, a stutter, a beat: once, when it comes to the wall. deck: 1..3 (0 the surface's; null: the one the point is
+  // on). One runs a deck; a new one waits the few frames the last takes to fade. Whether a network is there to carry it
+  wave(deck, x, y, z, speed = WAVE_V, k = 1) {
+    if (!fin(x) || !fin(y) || !fin(z)) return false;
+    let net = null;
+    for (const n of this.nets.values()) if (n.built && extDist(n.P.ext, x, z) <= 2) net = n;
+    if (!net) return false;
+    const d = fin(deck) ? Math.max(0, Math.min(3, deck | 0)) : Math.max(0, Math.min(3, deckAtY(net.P, y) | 0)), e = net.P.ext;
+    if (!net.coreDv[d]) return false;
+    const far = Math.hypot(Math.max(x - e[0], e[2] + 1 - x), Math.max(z - e[1], e[3] + 1 - z), 12);
+    net.wave[d].next = { x, y, z, v: Math.max(0.5, Math.min(WAVE_MAX, fin(speed) ? speed : WAVE_V)), k: c01(fin(k) ? k : 1), far };
+    return true;
   }
   // the lumen veins' beads come with their lines: each type's bead contrast (the shared table's) x how much its line runs,
   // moved at most 0.02 a frame (the vein shader keeps the light rule over any of these)

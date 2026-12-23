@@ -211,7 +211,7 @@ BANDS = {
     "thirst": ((0.3, 0, "fine"), (0.6, 1, "thirsty"), (0.85, 2, "parched"), (None, 3, "desperate")),
     "hunger": ((0.3, 0, "fine"), (0.6, 1, "hungry"), (0.85, 2, "starving"), (None, 3, "desperate")),
     "blood": ((0.6, 3, "critical"), (0.7, 2, "heavy loss"), (0.85, 1, "pale"), (None, 0, "full")),
-    "load": ((0.05, 0, "Idle"), (0.35, 0, "Light"), (0.6, 1, "Steady"), (0.85, 2, "Heavy"), (None, 3, "At the limit")),
+    "load": ((0.05, 0, "Idle"), (0.35, 0, "Light"), (0.6, 0, "Steady"), (0.85, 1, "Heavy"), (None, 2, "At the limit")),
 }
 BAND_ALIAS = {"bp": "sys"}       # the vitals block's bp row is [sys, dia]: banded on the systolic
 LOAD_WORDS = BANDS["load"]       # the toll's words (CONTROLS 6.2)
@@ -684,6 +684,32 @@ def load(kind, x=None):
     if not isinstance(kind, str) or kind not in _LOAD:
         return None
     return clamp(_LOAD[kind](_getter(kind, x)), 0.0, 1.0)
+
+
+# the parts of a load that are her own state (a fever, an ache, the drug in her) read as they are; the machine's own pace
+# beside them reads half: its ordinary pace is the middle of the gauge
+_PACE = {
+    "thorn": lambda g: _mx(_mx(g("temp") - 37.5, 0.5 * g("flow") * power_f(g("power")) if g("pressing") else 0.0),
+                           0.5 if g("dose_due") else 0.0),
+    "bloom": lambda g: _mx(0.5 * g("clamp") * power_f(g("power")) if g("collecting") else 0.0, g("ache")),
+    "arbour": lambda g: 0.0 if g("healer") else _mx(0.5 * g("cage"), g("sed") / 0.3),
+    "palate": lambda g: _mx(g("nausea") / 0.4, 0.5 * g("hush")),
+}
+
+
+def pace(kind, x=None):
+    """How hard the machine works her, on the gauge's scale (0..1): 0.5 is the kind's ordinary pace - its load at the
+    values of IN's defaults, the hive's own dials - and 1 twice that.  A load that is all her own state (the cold in her,
+    how long she is held) has no ordinary pace and reads as it is.  load() stays the kinds' formula; this is what the
+    player reads.  None for a kind it does not know."""
+    if not isinstance(kind, str) or kind not in _LOAD:
+        return None
+    g = _getter(kind, x)
+    if kind in _PACE:
+        return clamp(_PACE[kind](g), 0.0, 1.0)
+    usual = _LOAD[kind](_getter(kind, None))
+    v = _LOAD[kind](g)
+    return clamp(0.5 * v / usual if usual > 0.0 else v, 0.0, 1.0)
 
 
 # ----------------------------------------------------------------------------------------------------- projections
@@ -1351,6 +1377,6 @@ FUNCS = {
     "plt_count": plt_count, "power_f": power_f, "orrery_rate": orrery_rate, "orrery_proj": orrery_proj,
     "thorn_titre": thorn_titre, "titre_curve": titre_curve, "bloom_mob": bloom_mob, "bloom_curve": bloom_curve,
     "galvanic_q": galvanic_q, "galvanic_power": galvanic_power, "throughput": throughput, "lung_rhythm": lung_rhythm,
-    "lavage_air_c": lavage_air_c, "load": load, "proj": proj, "glyph_word": glyph_word, "glyph_num": glyph_num,
+    "lavage_air_c": lavage_air_c, "load": load, "pace": pace, "proj": proj, "glyph_word": glyph_word, "glyph_num": glyph_num,
     "glyph_line": glyph_line,
 }
