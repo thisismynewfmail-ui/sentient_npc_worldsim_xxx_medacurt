@@ -1440,11 +1440,13 @@ def _text(*path):
 @guarded
 def factory_shared():
     """Each of the 33, stub or live: its row, its class in its own module, its words, its test module, its client entry
-    and pose, its page - all there, saying the same as the generator's table and the allocator's model."""
+    and pose, its anchor's painting, its page - all there, saying the same as the generator's table and the allocator's
+    model."""
     from sentient.hollow import devices as D
     from sentient.hollow import dev_basic as DB
     from sentient.hollow import klines as KL
     from sentient.hollow.hive2 import table as T
+    from sentient.world import blocks as B
     model = json.loads(_text("tests", "data", "registry47_model.json"))["kinds"]
     tiers = {k: t for t, ks in (("A", T.TIER_A), ("B", T.TIER_B), ("C", T.TIER_C)) for k in ks}
     # (which aggregator lists a kind: plan.md Appendix B's table, in the selection's order)
@@ -1452,6 +1454,13 @@ def factory_shared():
     listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$", _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
               for g in ("fold", "works", "engine", "every")}
     poses = re.findall(r"^import './pose_(\w+)\.js';$", _text("web", "js", "hollow", "poses_all.js"), re.M)
+    # (the anchors' paintings: each kind's sigil, and what the sigil is let into when the anchor is no carpet)
+    paint = _text("web", "js", "textures.js")
+    paint = paint[paint.index("\nconst HDEV_SIGIL = {"):paint.index("\nP.hdev_top = ")]
+    sigils = set(re.findall(r"^  (\w+)\(sh\) \{", paint, re.M))
+    painted = dict(re.findall(r"\b(\w+): \['(\w+)', '\w+'\]", paint))
+    check(len(sigils) > 40 and "socket" in sigils and painted.get("socket") == B.BY_NAME["hollow_socket"]["shape"],
+          "the anchors' paintings read (%d sigils), the socket's among them" % len(sigils))
     check(set(KL.KINDS) == set(FACTORY) and len(KL.KINDS) == 33, "klines.KINDS lists the 33 word modules, once each")
     check({g: len(v) for g, v in listed.items()} == {"fold": 12, "works": 10, "engine": 8, "every": 3} and
           all(a == b for v in listed.values() for a, b in v), "the four client aggregators import their kinds: %s"
@@ -1492,7 +1501,7 @@ def factory_shared():
         want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
         fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body if isinstance(f, ast.FunctionDef)}
         want(fns.get("checks") == 1, "tests/kinds/%s.py has no checks(ctx)" % k)
-        # its client entry and pose, its page
+        # its client entry and pose, its anchor's painting, its page
         want((k, k) in listed[group[k]], "kinds_%s.js does not list it" % group[k])
         want("export default" in _text("web", "js", "hollow", "kind_%s.js" % k), "kind_%s.js exports no entry" % k)
         pose = os.path.join("web", "js", "hollow", "pose_%s.js" % k)
@@ -1502,6 +1511,8 @@ def factory_shared():
             want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names), "pose_%s.js does not register %s" % (k, sorted(names)))
         else:
             want(not os.path.exists(os.path.join(ROOT, pose)), "a fixture with a pose module")
+        want(k in sigils, "no sigil of its own on its anchor (textures.js)")
+        want(painted.get(k, "carpet") == r["block"]["shape"], "its anchor is painted as a %s" % painted.get(k, "carpet"))
         page = _text("docs", "hollow-kinds", k + ".md")
         want(page.startswith("# %s (`%s`)\n" % (r["name"], k)), "its page's title is not '%s (`%s`)'" % (r["name"], k))
         # a stub is empty and says so; a live kind is written
