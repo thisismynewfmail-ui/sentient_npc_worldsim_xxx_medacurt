@@ -917,6 +917,8 @@ def lethal_step(b, step, exertion=0.0):
 # part or an organ, poison her, make her drunk) or kill: whatever it did past that is put back at once, counted in GUARDED
 # and said once per kind and hook (errors.note: the kind's bug).
 FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
+COND_WORSE = {"hunger": 1, "thirst": 1, "nausea": 1, "energy": -1, "stamina": -1}    # her condition, neither may leave
+#                               worse: +1 a need (higher is worse), -1 a strength (lower is worse)
 
 
 def _fx_levels(b):
@@ -933,7 +935,7 @@ def _fx_levels(b):
 def body_mark(b):
     """What hold_marks compares a body to: the floor's vitals as the body keeps them, its wounds - and, for a release
     and a player's verb (hold_marks hard=False: audit D4's extended I-RX), each part's pain, the harmful timed effects'
-    levels and her consciousness."""
+    levels, her condition (COND_WORSE) and her consciousness."""
     try:
         parts = getattr(b, "parts", None) or {}
         return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
@@ -943,6 +945,7 @@ def body_mark(b):
                           for k, p in parts.items() if isinstance(p, dict)},
                 "pain": {k: _f(p.get("pain")) for k, p in parts.items() if isinstance(p, dict)},
                 "pain_all": _f(getattr(b, "pain", 0.0)), "fx": _fx_levels(b),
+                "cond": {k: _f(getattr(b, k)) for k in COND_WORSE if hasattr(b, k)},
                 "alive": bool(b.alive), "cause": b.cause_of_death, "conscious": _f(b.consciousness, 1.0),
                 "unconscious": bool(b.unconscious)}
     except Exception:
@@ -953,8 +956,9 @@ def body_worse(m, b):
     """What is worse in body b than in its mark m (body_mark, taken before) on a release's and a player's verb's scale
     (audit D4's extended I-RX: no body field worse after a release than before it): a floor vital's need, a wound (a
     part's hit points, bleeding, a bone, a burn, an infection; an organ), poison or drink, a part's pain, a harmful
-    timed effect's level (FX_WORSE), consciousness, death.  [] when nothing is; the one definition the framework holds
-    a release to (hold_marks hard=False) and the suites judge by."""
+    timed effect's level (FX_WORSE), her condition (COND_WORSE: hunger, thirst, nausea up; energy, stamina down),
+    consciousness, death.  [] when nothing is; the one definition the framework holds a release to (hold_marks
+    hard=False) and the suites judge by."""
     if m is None or b is None:
         return []
     try:
@@ -990,6 +994,9 @@ def body_worse(m, b):
             out.append("%s pain" % k)
     for k, was in (m.get("fx") or {}).items():
         if now["fx"].get(k, 0.0) > was + eps:
+            out.append(k)
+    for k, was in (m.get("cond") or {}).items():
+        if (now["cond"].get(k, was) - was) * COND_WORSE[k] > eps:
             out.append(k)
     if now["conscious"] < m["conscious"] - eps or (now["unconscious"] and not m["unconscious"]):
         out.append("consciousness")
@@ -1070,8 +1077,12 @@ def hold_marks(b, m, hard=True):
                     out.append("bleeding")
         if not hard:
             # a release and a player's verb (audit D4's extended I-RX): no part's pain raised, no harmful timed effect
-            # stronger than it ran (a new one taken off), her consciousness not lowered - a kind's own hooks keep the
-            # pain and the faints their procedures cause (the floor watches those)
+            # stronger than it ran (a new one taken off), her condition no worse, her consciousness not lowered - a
+            # kind's own hooks keep the pain, the tiredness and the faints their procedures cause (the floor watches those)
+            for k, was in (m.get("cond") or {}).items():
+                if hasattr(b, k) and (_f(getattr(b, k)) - was) * COND_WORSE[k] > eps:
+                    setattr(b, k, was)
+                    out.append(k)
             for k, was in (m.get("pain") or {}).items():
                 p = parts.get(k)
                 if isinstance(p, dict) and _f(p.get("pain")) > was + eps:
@@ -2440,8 +2451,8 @@ class Devices:
     def release_record(self, nid, why, by=None, conn=None):
         """Let someone out of the world out of her device (the device is gone, the power failed far away, the player's panel
         freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, freed from
-        the loom or the wheel, the crown prised off as in the world; she is set down beside it, comes to the world when
-        the player does."""
+        the loom or the wheel or set down by the bound, the crown off with her quietly, as in the world (CROWN_OFF_WITH);
+        she is set down beside it, comes to the world when the player does."""
         mgr = self.s.npcs
         if nid in mgr.active:
             return self.release(mgr.active[nid], why, by, conn)
