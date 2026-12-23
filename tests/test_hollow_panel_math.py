@@ -510,16 +510,20 @@ def build_cases(stand):
                 base = kind_inputs(rnd, kind, junk=0.0)
                 xs += [dict(base, **{k: v}) for v in input_grid(k, sp)]
         xs += [kind_inputs(rnd, kind) for _ in range(80)] if spec else []
-        for x in xs:
+        for i, x in enumerate(xs):
             add(cases, "load", kind, x)
+            if i % 4 == 0:
+                add(cases, "pace", kind, x)
             add(cases, "proj", kind, x)
             if kind in P.PROJ_KINDS:
                 add(cases, "proj_" + kind, x)
         add(cases, "load", kind)
+        add(cases, "pace", kind)
         if kind in P.PROJ_KINDS:
             add(cases, "proj_" + kind)
     for kind in (None, 5, ["orrery"], {"k": 1}):
         add(cases, "load", kind, {})
+        add(cases, "pace", kind, {})
         add(cases, "proj", kind, {})
     # the known values' inputs: the parity check carries the values worked by hand to the browser
     rows = [(k, x) for k, (_line, rs) in KNOWN_LOAD.items() for x, _w in rs] + [(k, x) for k, x, _w in KNOWN_PROJ]
@@ -936,9 +940,23 @@ def coverage():
           "fixture with a dial, in both; uncovered %s, a projection for a fixture without a dial %s)" % (missed, stray))
     no_dial_in = [(k, i) for k in nobody if k not in dialed for i in P.IN[k]]
     check(not no_dial_in, "a kind of NO_EXPOSURE without a dial reads no input at all (%s)" % no_dial_in)
-    wrong = [(k, d) for k, d, hive, lim, _s, _d in DIALS if P.IN[k].get(d) != (hive, min(hive, lim), max(hive, lim))]
+    # an input a kind feeds with what it measures, under a dial's name: from nothing at all (the Arbour's cage pressure:
+    # an open board presses nobody, whatever its dial would let it press)
+    measured = {("arbour", "cage"): 0.0}
+    wrong = [(k, d) for k, d, hive, lim, _s, _d in DIALS
+             if P.IN[k].get(d) != (hive, measured.get((k, d), min(hive, lim)), max(hive, lim))]
     check(not wrong, "every dial is an input of its kind, its default the hive's setting and its range the safe sweep "
           "(%d dials; wrong: %s)" % (len(DIALS), wrong))
+    check(P.load("arbour", {"cage": 0.0, "sed": 0.0, "healer": 0}) == 0.0 == P.load("arbour", {"cage": 0.0, "sed": 0.0, "healer": 1})
+          and P.load("arbour", {"cage": 0.5, "sed": 0.0}) == 0.5 and P.load("arbour", {}) == 1.0,
+          "the Arbour's open board is no load, its lightest cage a half, a pressure it cannot read the hive's own")
+    # every other input is a measured value: its range must hold every value it can have (from 0, or a body's or a
+    # room's coldest), or a full or an empty reading shows as something else
+    BODY = {("shelfward", "temp"): 25.0, ("thorn", "temp"): 30.0, ("cocoon", "bone"): P.COCOON_FLOOR}
+    dials = {(k, d) for k, d, *_ in DIALS}
+    short = [(k, i, sp) for k in KINDS47 for i, sp in P.IN[k].items()
+             if sp != P.FLAG and (k, i) not in dials and sp[1] != BODY.get((k, i), 0.0) and sp[1] > 0.0]
+    check(not short, "no measured input is cut short above nothing: a reading of 0 is a reading of 0 (%s)" % short)
     mem = P.IN["memory"]
     check("filaments" in mem and not any("needle" in k for k in mem),
           "D-6: the Memory Loom's dial is `filaments`, nothing of it named for needles (inputs %s)" % sorted(mem))

@@ -93,6 +93,9 @@ WHY = {
     "nothing_left": "There is nothing to take.",
     "no_rows": "Search first.",
     "cap": "Not again so soon.",
+    "no_choice": "There is nothing to choose now.",
+    "choice_gone": "That is no longer there to choose.",
+    "no_ledger": "This hive keeps nothing it would reach.",
 }
 NEED = {
     "sigil": "You need a hive sigil.",
@@ -284,6 +287,7 @@ LOG = {
     ("*", "freed"): "{name} was let out",
     ("*", "override"): "The restraints were tripped",
     ("*", "fuse"): "The governor is past its stop",
+    ("*", "fuse_dropped"): TEXT["fuse_dropped"],
     ("*", "broken"): "The machine broke",
     ("*", "lock_out"): "A lock refused three tries",
     ("*", "lock_open"): "A lock was opened",

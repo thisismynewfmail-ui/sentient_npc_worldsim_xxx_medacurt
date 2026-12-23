@@ -554,6 +554,19 @@ export class HollowFx {
     }
     return null;
   }
+  // how loud a player has set the carillon that rings (its cosmetic `peal`, 0..1; 0.7 is as made): the nearest one within
+  // 12 m of the strike
+  _pealVol(p) {
+    const D = this.hub && this.hub.devices;
+    if (!Array.isArray(p) || !D || !D.devs || typeof D.devs.values !== 'function') return 1;
+    let bd = 12, v = 1;
+    for (const dv of D.devs.values()) {
+      if (!dv || dv.kind !== 'carillon' || !Array.isArray(dv.pos)) continue;
+      const d = Math.hypot(dv.pos[0] + 0.5 - p[0], dv.pos[1] - p[1], dv.pos[2] + 0.5 - p[2]), c = dv.cfg ? dv.cfg.peal : null;
+      if (d < bd) { bd = d; v = typeof c === 'number' && c - c === 0 ? clamp(c) / 0.7 : 1; }
+    }
+    return v;
+  }
   // a factory effect near enough to be seen: what fx.js draws of it, and its sound
   _factory(k, m, at, loud, snd, au) {
     if (k === 'hollow_vent' && at) {
@@ -593,9 +606,9 @@ export class HollowFx {
       case 'hollow_arc': call('hollowArc'); break;
       case 'hollow_peal': {
         // the striker's sequence: a strike every 0.45 s (at most 12)
-        const seq = Array.isArray(m.seq) ? m.seq : [0];
+        const seq = Array.isArray(m.seq) ? m.seq : [0], v = loud * this._pealVol(m.pos);
         let n = 0;
-        for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(loud, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
+        for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(v, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
         break;
       }
       case 'hollow_haze': if (m.on !== 0 && m.on !== false) call('hollowExhale'); break;     // (on: 0, the haze gone: no breath)
