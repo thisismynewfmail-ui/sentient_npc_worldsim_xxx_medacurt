@@ -5,7 +5,9 @@
    "id": "wp31s",
    "title": "WP-31 The per-kind runner and the registry stubs for the 33 kinds (REG, I-E): half one, the stubs",
    "notes": true,
-   "have": {},
+   "have": {
+    "build": true
+   },
    "resume": true
   }
  ],
