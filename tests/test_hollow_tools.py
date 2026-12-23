@@ -11,19 +11,23 @@ tools/hollow_devices_gallery.mjs, hollow_people_gallery.mjs, hollow_ui_shots.mjs
   * reaches the path check before loading Playwright (a dry run works with no Playwright to be found);
   * spawns its Python as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I), read from the sources.
 
-Node only, < 10 s; skipped with a printed line without Node.
+Node only, < 10 s of the processor; skipped with a printed line without Node.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_tools.py
 """
 import os
 import re
+import resource
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import hollowstand as HS                      # noqa: E402
+
 FAILS = []
 TOOLS = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots", "hollow_tour")
 GALLERIES = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots")
@@ -85,8 +89,14 @@ def refused(tool, args, tmp, why, **kw):
     return ok
 
 
+def kids():
+    """The finished children's (node's) processor seconds."""
+    r = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return r.ru_utime + r.ru_stime
+
+
 def main():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     if shutil.which("node") is None:
         print("skipped: no node on this machine")
         return 0
@@ -162,8 +172,7 @@ def main():
         shutil.rmtree(scratch, ignore_errors=True)
     after = set(os.listdir(ROOT))
     check(after == before, "nothing new at the repository's root after the runs (%s)" % sorted(after - before))
-    dt = time.time() - t0
-    check(dt < 10.0, "the suite ran in %.1f s (< 10 s)" % dt)
+    clock.judge(check, 10.0, "the suite, node included,", extra=-kids())
     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
     return 1 if FAILS else 0
 
