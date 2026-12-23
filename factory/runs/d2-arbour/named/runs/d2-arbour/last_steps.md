@@ -1,98 +1,72 @@
-# d2-arbour: the last steps of the agent that had not finished (stage: repair 1; run wf_5ae91610-dae; written 2026-12-23T13:19Z)
+# d2-arbour: the last steps of the agent that had not finished (stage: repair 1; run wf_32604c38-91a; written 2026-12-23T23:58Z)
 
-## agent a8866ccbd43fda0ca
+## agent ae5c6ba7aa1451011
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; grep -n "ownGlow\|look\.hue\|look = \|u\.uGlowC\|u\.uGlowI\|uLL.value\|K\.hue\|\.palette" web/js/hollow/devices.js | cut -c1-220 | head -30; grep -n "ownGlow" web/js/hollow/kind_*.js | head -5 | cut -c1-200; grep -n "const pixels" -A22 tools/hollow_devices_gallery.mjs | cut -c1-240; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/bkl0wqv5p.output
-- GOT   266:  ownGlow: true, / 284:    v.under = D._mesh(S.g.quad, S.m.glowSoft, v.underDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp); / 390:    v.seams = D._inst(S.g.ring, S.m.glow, { uColor: dev.u.uGlowC, uI: 0 }, 8, v.att); / 899:  tier: 'standard', batch: true, far: true
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 3085,3112p web/js/hollow/devices.js | cut -c1-260; sed -n 3550,3568p web/js/hollow/devices.js | cut -c1-240; grep -n "uLL" web/js/hollow/devices.js | head | cut -c1-200; tail -c 600 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/bkl0wqv5p.output; ps aux | grep "hrun d2-arbour" | grep -v grep | cut -c 60-200
-- GOT   dev = dev || this._track(pos, kind); /     if (dev.v >= 0 && vOf(t) < dev.v) return;                              // (an older state, late) /     this._fromTile(dev, Object.assign({ type: 'hdev' }, t)); /     dev.miss = dev.gone = 0; /     // the client's copy of the 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; grep -n "HIVE_GLOW" web/js/hollow/*.js | head -5 | cut -c1-160; python3 - <<'E'
-P="web/js/hollow/kind_arbour.js"; s=open(P).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub("""v.amberDv.uVeinC = hexCol(look); } }   // (the Looks' resin glow)
-""","""v.amberDv.uVeinC = hexCol(look); } v.hue = ''; }   // (the Looks' resin glow)
-    // (one light in all of it: its seams burn the resin's colour too, until the player's Looks give them another)
-    if (v.hue !== dev.look.hue) { v.hue = dev.look.hue; if (v.hue === HIVE_GLOW) { const c = v.sapDv.uColor, g = dev.u.uGlowC; g.r = c.r; g.g =
-- GOT   web/js/hollow/anchors.js:10:export const HIVE_GLOW = '#5dff8a'; / web/js/hollow/biomech.js:9:import { TAU, HIVE_GLOW } from './anchors.js'; / web/js/hollow/biomech.js:22:export function setHex(col, hex, fb = HIVE_GLOW) { / web/js/hollow/bmat.js:22:import { TAU, HIVE
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -i "s/^import { TAU } from '.\/anchors.js';/import { TAU, HIVE_GLOW } from '.\/anchors.js';/" web/js/hollow/kind_arbour.js
-O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1/e2; mkdir -p $O; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-arbour browser 100 node tools/hollow_devices_gallery.mjs --kinds arbour --sheets device --port 8877 --out $O </dev/null| tail -1; grep -n "FAIL\|hue\|near" $O/review.md | cut -c1-250; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/bkl0wqv5p.output
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1/e2/arbour.png
-- GOT   d2-arbour node rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/124844_8819_node.log / 10:- [ ] adults only: nobody young at or near a device / 23:- PASS near (L0, occupied): 9 draws <= 9, 13920 tris <= 14000 (alone: 9 draws
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; python3 - <<'E'
-P="web/js/hollow/kind_arbour.js"; s=open(P).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub("[[-0.19, 0.5, -1.45], [-0.1, 0.538, -1.45], [0.1, 0.538, -1.45], [0.19, 0.5, -1.45]]","[[-0.29, 0.512, -1.41], [-0.16, 0.532, -1.44], [0.16, 0.532, -1.44], [0.29, 0.512, -1.41]]")
-sub("(0.3 + 0.8 * pour) * run","(0.6 + 0.9 * pour) * run")
-sub("(1.9 + 3.6 * s.knit","(2.4 + 4 * s.knit")
-open(P,"w").write(s)
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; S=/tmp/claude-0/s/225170488610/scratchpad/arbour; for f in acc.sh ci.sh k.sh run.sh fit.sh pose.sh mut.py mut2.py mut.txt acc2.txt fitx.py; do echo "=== $f"; cat $S/$f | cut -c1-400; done; sed -n '/^259/,$p;260,$p' /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | tail -n +1 | cut -c1-400 | tail -60
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git add docs/hollow-kinds/arbour.md sentient/hollow/kspec/arbour.py && git commit -q -F - <<'E'
+Mending Arbour: live
+
+What kept it back is merged (the refusal at the doors, recovery by generation, the dump tool), so the row says live=True and the page says so. The page also names what the resin glow colours and how the cage lies under a long skirt.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKLS71AZcAyixTCzdqK
 E
-O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1/e3; mkdir -p $O; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-arbour browser 10
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1/e3/arbour.png
-- GOT   d2-arbour node rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/124915_9410_node.log / 28:- FAIL glow hue 65 within 25 degrees of its declared palette #ffb04a (off by 31) / == arbour: 1 FAILED in 14.2 s / FAILED ['arbour']: 1 
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; grep -n "export function glowStep\|export const glowStep" -A6 web/js/hollow/kinds_common.js; grep -n "0.5 m free" -B22 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/*.{mjs,py,js} 2>/dev/null | cut -c1-330 | tail -26
-python3 - <<'E'
-P="web/js/hollow/kind_arbour.js"; s=open(P).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub(" palette: '#ffb04a',","")
-sub("in: [0.72, 1.12, -2.1],  ","in: [0.9, 1.2, -2.15],   ")
-open(P,"w").write(s)
+git merge --no-ff --no-edit factory-next 2>&1 | tail -5; git log -1 --format=%B; git cat-file -p HEAD | grep -c '^gpgsig'; git cat-file -
+- GOT   === acc.sh / A=/tmp/claude-0/s/225170488610/scratchpad/arbour / for s in 11 7741 90210; do echo "## kind seed $s"; FUZZ_SEED=$s T=1 bash $A/k.sh light 300 tests/test_hollow_kind.py --kind arbour; done / for t in registry chores panel lines words standins devices pan
+- GOT   Auto-merging docs/hollow-kinds/arbour.md / Auto-merging sentient/hollow/kspec/arbour.py / CONFLICT (content): Merge conflict in sentient/hollow/kspec/arbour.py / Automatic merge failed; fix conflicts and then commit the result. / Mending Arbour: live /  / What kept it bac
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git diff | head -60; git diff HEAD...factory-next -- '*arbour*' | head -150
+- DID   Bash:  | sed -n '262,$p' /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | cut -c1-900; ls -lat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/*.md | head -4
+- GOT   diff --cc sentient/hollow/kspec/arbour.py / index b4ccb4e1,67556bec..00000000 / --- a/sentient/hollow/kspec/arbour.py / +++ b/sentient/hollow/kspec/arbour.py / @@@ -3,83 -4,22 +3,97 @@@ Plain data.  Slot 0 is the patient's bo /    /   ROW = dict( /       key="arbour", name=
+- GOT   -rw-r--r-- 1 root root 51314 Dec 23 23:49 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md / -rw-r--r-- 1 root root  2568 Dec 23 23:49 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md / -rw-r--r-- 1 root root  4332 D
+- SAID  Only the block number moved (503 to 581): keep our row with the new number.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git checkout --ours sentient/hollow/kspec/arbour.py && sed -i 's/"id": 503,/"id": 581,/' sentient/hollow/kspec/arbour.py; grep -n "503\|581" docs/hollow-kinds/arbour.md sentient/hollow/*arbour.py sentient/hollow/k*/arbour.py web/js/hollow/*arbour.js tests/kinds/arbour.py; grep -n "live=" sentient/hollow/kspec/arbour.py; PYTHONDONTWRITEBYTECODE=1 python3 -B -c "import sentient.hollow.kspec.arbour as a;print(a.ROW['block'],a.ROW['live'])"; git status --short | grep -v "^[AMDR] " | head
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log --oneline -15 factory-next; ls .claude/worktrees/factory-next/tests | grep hollow | head -80; grep -ln "id\": 503\|, 503\|503:" -r .claude/worktrees/factory-next/sentient/hollow .claude/worktrees/factory-next/sentient/blocks* 2>/dev/null | head
+- GOT   Updated 1 path from the index / docs/hollow-kinds/arbour.md:112:| block | 581 `hdev_arbour` "Mending Arbour", carpet, light 5 | / sentient/hollow/kspec/arbour.py:11:    block={"id": 581, "label": "Mending Arbour", "shape": "carpet", "rgb": (200, 170, 110), "light"
+- GOT   be88ae38 Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / df8d91e1 Yard machines: the twenty small robots rebuilt out of other androids / 4a89bbe2 Merge pull request #87 from thisismynewfmail-ui/claude/bold-tesla-5qkxg2-wip/factory-next / 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git add sentient/hollow/kspec/arbour.py && git commit -q -F - <<'E'
+Merge factory-next (be88ae38: the owner's main with the arsenal and the androids) into fp/d2-arbour
+
+The arbour's block is 581 now; the rest of its row is this branch's.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKLS71AZcAyixTCzdqK
 E
-A=/tmp/claude-0/s/225170488610/scratchpad/arbour; bash $A/run.sh; T=2 bash $A/k.sh timed 100 tests/test_hollow_panel_kind.p
-- GOT   90:export const glowStep = (d) => (d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d); / 91-export const glowTo = (cur, want) => cur + glowStep(want - cur); / 92-// a device's phase advanced by a pulse of `hz` (scaled by the Looks' glow pulse rate dev.look.pulseK, never above 2
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client; ls; grep -n "uI\b\|glow" *.mjs run.py| cut -c1-300 | head -30; grep -n "uI" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour/web/js/hollow/bmat.js | sed -n 1,40p | cut -c1-180 | grep -i "resin\|uGrow\|4[0-9][0-9]:"; sed -n 440,475p /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour/web/js/hollow/bmat.js | cut -c1-200
-- GOT   check.mjs / kind_demo.js / run.py / check.mjs:48:const Y = M.low < -1 ? 50 : 40, tileOf = (extra) => Object.assign({ type: 'hdev', kind: KINDKEY, dev: 'h1:' + KINDKEY + ':1', v: 1, f: 0, occ: [], pw: 0.9, st: M.demo.st || {}, cfg: { glow: '#5dff8a' }, g: M.demo.g },
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client; sed -n 66,125p check.mjs | cut -c1-420; grep -n "MAXG\|LIMIT\|bright\b" check.mjs | head
-- DID   Bash:  | sed -n 538,592p /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour/web/js/hollow/bmat.js | cut -c1-200
-- GOT   ${GL_ENV} / ${GL_LAMPS} / uniform vec3 uLL, uHole, uVeinC; / uniform vec4 uFace; / uniform float uGrow, uSide, uSeed, uI; / void main() { /   if (vWorld.y > uCut) discard; /   if ((uSide < 0.5) == gl_FrontFacing) discard; /   float lip = 0.0; /   if (uFace.w > 0.5) { /     vec3 d
-- GOT   // ---------------------------------------------------------------- the glows the light rule watches (uI, uGlowI, uInner, instance colours, batch, beacons) / function watcher(D) { /   const list = []; /   for (const d of D.devs.values()) { /     if (d.vis) for (const 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -i 's/(2.4 + 4 \* s.knit/(1.6 + 1.8 * s.knit/' web/js/hollow/kind_arbour.js; grep -c "1.6 + 1.8 \* s.knit" web/js/hollow/kind_arbour.js
-A=/tmp/claude-0/s/225170488610/scratchpad/arbour; bash $A/run.sh
-O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1; ls $O/e3 | head -30
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r1/e3/panel_arbour.png
-- GOT   1 / d2-arbour run rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/125142_12357_run.log / ok   near: 9 draws (9), 13920 triangles (14000); in demo.st2, its busiest state, 9 and 13920 / ok   far: 4 draws (4; 2 of its own in a b
+git log -1 --oneline; git cat-file -p HEAD | grep -c '^gpgsig'; git status --short | head -4
+S=/tmp/claude-0/s/225170488610/scratchpad/arbour
+bash $S/run.sh; T=8 bash $S/k.sh light 300 tests/test_hollow_kind.py --kind arbour
+for i in 1 2 3; do echo "
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 1,330p sentient/hollow/dev_arbour.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 330,640p sentient/hollow/dev_arbour.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 640,921p sentient/hollow/dev_arbour.py
+- GOT   c42ba7b2 Merge factory-next (be88ae38: the owner's main with the arsenal and the androids) into fp/d2-arbour / 1 / d2-arbour run rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/235010_2628_run.log / ok   near: 9 draws (9), 139
+- GOT   # ---- the chores (chores.py checks the need, and spends it when these say True) /     def cast(self, H, hive, dev, by=None, now=None, kw=None): /         """Resin poured round a set break: geode dust and ichor.""" /         r = self.rec(dev) /         if not hive_han
+- GOT   """The Mending Arbour (docs/hollow-kinds/arbour.md): slot 0 the patient's board, slot 1 the healer's step. /  / One closed form, advance(), moves a patient's record (dev["proc"]["s"][0]) on through her mending, in the world and out of / it: open wounds dressed, a br
+- GOT   m = min(1.0, m + g * step) /                 if r["el"] < need - 1e-6: /                     break /                 if ph == "dress": /                     v[1], v[3] = BOUND * v[1], True /                     r["ph"] = "idle" /                     out.append(("dress", r
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; S=/tmp/claude-0/s/225170488610/scratchpad/arbour
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/verify/probe1.py 2>&1 | head -30 | cut -c1-300
+grep -n "def bones\|def _labour\|def _crack" sentient/hollow/devices.py
+(setsid nohup bash $S/acc.sh > $S/acc3.txt 2>&1 &)
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-arbour light 500 bash -c "for s in 0 1; do python3 -B $S/fitx.py 1.5,1.67,1.92 'long skirt,broad and long-haired,slim' \$s 1,2,3,4; done" | tail -1; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/lo
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r2; mkdir -p $O; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-arbour browser 200 node tools/hollow_devices_gallery.mjs --kinds arbour --sheets device --port 8877 --out $O </dev/null| tail -1; grep -n "FAIL\|near\|glow" $O/review.md | cut -c1-250; ls $O
+- GOT   == P1 / far record {'r_forearm': [False, 0.05827649206367999, 0.0, True, 0.0], 'l_shin': [False, 0.0, 0.0, False, 0.8]} idle med.inj {'l_shin': 0.8} / moved far to rest: it holds nobody / back in the world in the niche: frac False bleed 0.0 True None / == P1b / released
+- GOT   d2-arbour node rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/235411_9237_node.log / 10:- [ ] adults only: nobody young at or near a device / 15:- [ ] the light rule: glows soft, no lone specks, no strobing (two consecutiv
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r2/arbour.png
+- DID   Bash:  | cat /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt | grep "^##\|FAIL\|rc="|cut -c1-300; sed -n 1,60p /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r2/review.md | cut -c1-260; sed -n 45,95p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/verify/probe1.py
 - GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; A=/tmp/claude-0/s/225170488610/scratchpad/arbour
-cat > $A/m <<'E'
-Mending Arbour: a worn hide instead of a bright board, one amber light, what was copied here is counted
-
-The board's bright strands outshone the woman on it; it is matt bone hide now, and its seams burn the resin's colour, not the hive's green. The point where supplies go in stands free of the gland for the rails' arm. The arbour counts the medicine it has copied from its healers and the panel shows it, so that a healer who hides her craft can be seen to cost the hive (and the runner's U-W is green).
+- GOT   ## kind seed 11 / # The devices gallery: review /  / Made 2026-12-23T23:54:17.529Z on `c42ba7b2` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r2`. Read every picture named belo
+- DID   Bash:  | cd /tmp/claude-0/s/225170488610/scratchpad/arbour; python3 - <<'E'
+from PIL import Image
+im=Image.open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/r2/arbour.png")
+a=im.crop((600,130,960,384)).resize((1080,762)); b=im.crop((250,1290,512,1470)).resize((1080,742)); c=Image.new("RGB",(1080,1504)); c.paste(a,(0,0)); c.paste(b,(0,762)); c.save("z.png")
 E
-bash $A/ci.sh $A/m web/js/hollow/kind_arbour.
-- GOT   ac52f185 Mending Arbour: a worn hide instead of a bright board, one amber light, what was copied here is counted / 1 / sentient/hollow/kspec/berth.py / sentient/hollow/kspec/carillon.py / sentient/hollow/kspec/cocoon.py / sentient/hollow/kspec/cradle.py / sentient/hollow/
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; A=/tmp/claude-0/s/225170488610/scratchpad/arbour
-sed -i 's/    live=False, distressing=True,/    live=True, distressing=True,/' sentient/hollow/kspec/arbour.py
-python3 - <<'E'
-P="docs/hollow-kinds/arbour.md"; s=open(P).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub("Status: built (WP-D2.5), `live=False`: no hive builds one yet.","Status: built (WP-D2.5), `live=True`.")
-sub("The Looks' `Resin glow` colours the vein and\n  the amber.","The Looks' `Resin glow` colours the vein,\n  the amber and the seams of the chitin (these until the player gives the seams a colour of their own)
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/verify/; for i in 1 2 3; do echo "== $i"; PYTHONDONTWRITEBYTECODE=1 timeout 60 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/verify/probe$i.py 2>&1 | tail -14 | cut -c1-260; done; PYTHONDONTWRITEBYTECODE=1 timeout 60 python3 -B $D/demo/mind/check_mind.py --kind arbour 2>&1 | grep -v "^ok" | tail -12 | cut -c1-300
-- GOT   Command running in background with ID: bfmjg1us6. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/bfmjg1us6.output. If it exits while you are still working you will be notified,
-- GOT   base_cantor2.txt / base_capmind.txt / base_econ.txt / base_minds2.txt / base_reg.txt / base_safety.txt / cantor2.txt / capmind.txt / chores.txt / creative.txt / econ.txt / fuzz.txt / gates.sh / gates_base.sh / kA.js / kind_11.txt / kind_7741.txt / kind_90210.txt / lim24 / lines.txt / minds2.txt / mk.p
-- DID   Bash:  | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/needs.md <<'E'
-# d2-arbour: what I need from files I do not own
-
-## For everyone
-- `KIND.origin` must equal the centroid of the kind's seats: the server places the tile by it (`g.ax`). A model drawn round another origin sits beside its own places.
-- A long skirt is a wall: nothing closes round a shin under it. The arbour's cage lies flat on the cloth instead (kind_arbour.js `cloth()`: reads the skirt's last ring).
-- `uI` of a mesh above about 4 breaks the light rule when a machine breaks: the framework takes a share of it a frame.
-
-## Open (as of factory-next d219a82a)
-1. **A break mended out of the world** waits in `med.in
-- DID   Bash:  | A=/tmp/claude-0/s/225170488610/scratchpad/arbour; timeout 590 bash -c "until grep -q ALLDONE $A/acc2.txt; do sleep 5; done"; cut -c1-260 $A/acc2.txt | grep "^##\|FAIL\|Error"
-- GOT   ## kind seed 11 / ## kind seed 7741 / ## kind seed 90210
-- GOT   ## kind seed 11 / ## kind seed 7741 / ## kind seed 90210 / ## registry / ok   compile_rule refuses a malformed rule with a ValueError (every one) / ok   R-2: from_spec of a kind without a row raises KeyError (never silently the defaults) / ok   spec() of an unknown kind r
-- DID   Bash:  | A=/tmp/claude-0/s/225170488610/scratchpad/arbour; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; timeout 580 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-arbour light 400 bash -c "for s in 0 1; do python3 -B $A/fitx.py 1.5,1.67,1.92 'long skirt,broad and long-haired,slim' \$s 1,2,3,4; done"; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/*_bash.log | head -1); grep "FAULT\|moments\|ERR\|rc=" $L | cut -c1-300
-- DID   Bash:  | A=/tmp/claude-0/s/225170488610/scratchpad/arbour; timeout 590 bash -c "until grep -q ALLDONE $A/acc2.txt; do sleep 5; done"; cut -c1-330 $A/acc2.txt | sed -n '/## panel_client/,$p' | grep "^##\|FAIL\|Error"
-- GOT   d2-arbour bash rc=0 33s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/130315_29802_bash.log / moments 432 /   FAULT bone (moving) | shin+foot 2.1 cm at (0.26, 1.13, -1.30) (1.92 m, broad and long-haired, endure) /   FAULT bone (movi
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+cat /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour/web/js/hollow/kind_arbour.js | sed -n 300,483p; cat acc3.txt | grep "^##\|FAIL\|rc="|cut -c1-300
+- DID   Read:  | /tmp/claude-0/s/225170488610/scratchpad/arbour/z.png
+- GOT   T[t + 1] = 1; /   } / } / // the cage at its place (held up under the spine by 1 - hold), its two shells swung by st.cg, the prop under it, the wrap / function cage(v) { /   const F = v.F, s = v.s, T = v.T, h = s.hold * s.hold * (3 - 2 * s.hold), lift = 1 - h; /   const o
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 1,75p web/js/hollow/kind_arbour.js | cut -c1-400; grep -n -i "lamp\|stool" sentient/hollow/klines/arbour.py docs/hollow-kinds/arbour.md | cut -c1-220; grep -n "arbour" sentient/hollow/klines/arbour.py | head -5; grep "^##\|FAIL\|rc=" /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt |cut -c1-300; tail -4 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/queue* 2>/dev/null; ps aux | grep -v grep | grep "test_hollow\|hrun" | cut -c1-200 | head
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; sed -n 1,176p sentient/hollow/klines/arbour.py | cut -c1-260
+- GOT   """Her words in the Mending Arbour: on the board a woman with a broken limb, being mended well by something that means to use / her; at the step beside it a woman who knows how to mend, deciding how much of it the hive may have.  Nobody here is only afraid. / (pla
+- GOT   // kind_arbour.js - the Mending Arbour: half a ribcage grown out of an alcove's wall, bent over a board of its own breastbone. / // One spine roots beside her head, climbs the wall and arches over the length of her to a hooked end; six deep ribs come down / // fro
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; grep -n "service\|in: \[\|out: \[" web/js/hollow/kind_arbour.js | cut -c1-500; sed -n 1,125p web/js/hollow/pose_arbour.js | cut -c1-260; bash -n /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; ls /tmp/claude-0/s/700943689241/scratchpad/factory/plan/lanes* 2>/dev/null | head
+- DID   Bash:  | timeout 590 bash -c "until [ \$(grep -c 'rc=' /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt) -ge 12 ]; do sleep 8; done"; grep "^##\|FAIL\|rc=" /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt |cut -c1-300
+- GOT   112:  in: [0.9, 1.2, -2.15],                                   // (where silk, splints and resin come in: the rack at the foot rib) / 117:  service: { resin: ['pour', [0.6, 1.5, -2.2], 'canister'], carry: ['lift', [0.82, 1.16, -2.17], 'clot_silk'], splint: ['lif
