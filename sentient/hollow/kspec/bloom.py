@@ -16,8 +16,9 @@ ROW = dict(
     # (growth pays 3 bloom at once and the hive's own cap is 2: this store is what lets a hive with a Bloom grow at all)
     stores={"bloom": 3.0}, heat=0.02, mult=("perfusion", "heat", "anatomy"), tray={"bloom": 3},
     # mob: her marrow 0..1; col: how fast it collects 0..1; fl: the five flasks 0..1; sep: the separator's speed 0..1;
-    # chill: 1 frosted; wth: the withered flask (-1 none)
-    st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0},
+    # chill: 1 frosted; wth: the withered flask (-1 none); ln: the two lines (0 out, 1 in her elbows, 2 running home);
+    # tn: 1 while a tonic waits to be given (the thorn on the rim is up)
+    st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0, "ln": 0, "tn": 0},
     session={"kind": "appointment", "cap_h": 4.0},                  # (a tonic visit: 0.2 h, dev_bloom.session_s)
     exit=[([["med.mob.bar", "is", True]], ("orchard", "cradle"), "barred"),
           ([["ah.done", "is", True]], ("orchard", "cradle"), "collected")],
@@ -40,10 +41,12 @@ ROW = dict(
         {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["hive.power", ">", 0.15]], "w": 1.25,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
     ],
+    # (wither: dev_bloom.do_wither halves the flask itself; the effect only signs the deed - nothing of a flask that still grows is
+    # in the bank, and the ledger's `flask` would take three from there)
     # (dev_bloom.controls' own, as the panel writes them back here: the registry reads the row before any table is compiled)
     verbs={"ease": "care", "cancel": "care", "wither": "sabotage", "chill": "sabotage", "flask": "loot", "ret": "release", "withdraw": "release",
            "free": "release", "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage", "retune": "hive", "restart": "hive"},
-    effects={"wither": "stock_spoil:bloom:flask", "chill": "stop", "flask": "take:bloom_flask:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
+    effects={"wither": "stock_spoil:bloom:session", "chill": "stop", "flask": "take:bloom_flask:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "col": "up", "sep": "up"},
     mind={
         "modes": ("endure", "ache", "watch", "plead", "struggle", "despair"),
@@ -56,7 +59,7 @@ ROW = dict(
             "ribs": ("ache", 6.0, "%s.ribs", [("discomfort", 0.2, "an ache under my left ribs")],
                      ("An ache came up under my ribs, and the machine stopped at once, as if it were the one afraid", -0.35, 0.5)),
             "flask": ("watch", 4.0, "%s.flask", [("disgust", 0.1, "the white thing in the glass")],
-                      ("Something grows in the glass out of my blood", -0.5, 0.6)),
+                      ("They filled a glass to the neck with what they had taken out of my blood", -0.5, 0.6)),
         },
         "will": {"struggle": "tense"},
         "reads": {"tense": "the collection x (1 - 0.3 tense)"}, "readers": {"tense": "Bloom.speed"}, "bg": {"tense": 0.1},

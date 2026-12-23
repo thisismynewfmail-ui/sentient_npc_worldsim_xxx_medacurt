@@ -13,7 +13,7 @@ LINES = {
         ("Out at one arm, home at the other. Go on, then. Go round.", "Out one arm, home the other. Round you go, you damned thing."),
         ("Four hours. I've sat through longer sermons in {town}.", "Four hours. I've sat through longer bloody sermons in {town}."),
         ("Lie flat, breathe slow, owe them nothing.", "Lie flat, breathe slow, and to hell with what they want."),
-        ("My mother dug clay all her life and never lay down before dark.", "My mother dug clay all her life. She'd spit at this damned bed."),
+        ("My aunt dug clay all her life and never lay down before dark.", "My aunt dug clay all her life. She'd spit at this damned bed."),
         ("It takes what it takes. It doesn't get my temper as well.", "It takes what it takes. My temper it can bloody well leave."),
     ],
     "bloom.ache": [
@@ -60,9 +60,9 @@ LINES = {
         ("Is that me finished with this bed? Say yes.", "Is that me done with this damned bed? Say yes."),
     ],
     "bloom.flask": [
-        ("It's full. That was in me this morning.", "It's full. Gods. That was in me this morning."),
-        ("Look at it hang. It knows it's done.", "Look at it hang there. The damned thing knows it's done."),
-        ("That one's mine. I'd know it anywhere. I wish I wouldn't.", "That one's mine. I'd know it anywhere, curse it."),
+        ("Full to the neck. So that's the price of four hours of me.", "Full to the neck. Four hours of me, the thieving bastards."),
+        ("It's sunk on its hook. That's how they'll know it's heavy enough.", "It's sunk on its hook. That's how the bastards know it's ready."),
+        ("Stolen goods, that is. Hung up like hams.", "Stolen goods, that is. Hung up like bloody hams."),
         ("Somebody will come for it now. Watch who comes.", "Some bastard will come for it now. Watch who comes."),
     ],
     # said by a woman in another device of the hall when she first sees it
@@ -75,24 +75,25 @@ LINES = {
 }
 
 THOUGHTS = {
-    "bloom.enter": ["Count the jars again. Still five.", "The one before me left a dent in the pad.", "Don't look up. Look up."],
-    "bloom.endure": ["Every bend of the tube, then back again.", "It's warm where it comes home.", "Four hours is only a long wait for a cart."],
-    "bloom.ache": ["Like growing. I remember growing.", "Don't let them see it's bad.", "If I lie very still it forgets me."],
-    "bloom.watch": ["The knuckle on the left hook is cracked.", "It has my colour in it, at the root.", "Whatever it builds, I'll know how to break it."],
+    "bloom.enter": ["Count the jars again. Still five.", "The pad's still warm from the one before me.", "Don't look up. Look up."],
+    "bloom.endure": ["Every bend of the tube, then back again.", "The one arm's cold. The other's warm.", "Four hours is only a long wait for a cart."],
+    "bloom.ache": ["Like a bad tooth, only it's all of my back.", "Don't let them see it's bad.", "If I lie very still it forgets me."],
+    "bloom.watch": ["Hook, neck, glass. Which one gives first?", "One bead falls. Count six. Another.", "Whatever it builds, I'll know how to break it."],
     "bloom.plead": ["They like it better when I'm calm. So, calm.", "I hate how my voice goes.", "Ask for something small first."],
     "bloom.struggle": ["My arm. Mine. I say where it goes.", "It slows. So it can be slowed.", "Tire them out. Tire them out before me."],
     "bloom.despair": ["Someone will water the beans. Won't they?", "I'm the soil. That's all this is.", "I can't remember what I was angry about."],
     "bloom.tonic": ["Two days, that one said. Two days until what?", "It didn't even hurt. That frightens me.", "Remember which arm."],
     "bloom.ribs": ["Say it still hurts. Say it always hurts.", "It's afraid of breaking me. That's worth knowing.", "Breathe. It's going already."],
-    "bloom.flask": ["Don't be proud of it. Why am I almost proud of it?", "Who drinks that? What drinks that?", "Three makes a machine. Remember three."],
+    "bloom.flask": ["That's blood they never asked for.", "Who drinks that? What drinks that?", "Three makes a machine. Remember three."],
     "sight.bloom": ["Please not that one next.", "She lifted a finger. She saw me.", "It's quiet over there. Too quiet."],
 }
 
-PERSONA = ("You lie on your back in the Root Bloom, clothed, in a long trough of upturned bone ribs. Two thin lines run from your inner elbows down past your "
-           "feet to a turning bulb and home again: your blood goes round and comes back, a little poorer. Two days ago a needle through your sleeve woke "
-           "something in your marrow, and your back has ached since. Over you hang five flasks of living glass; in one of them something white is "
-           "branching out of what the bulb kept. When three are full the hive grows a new machine. Tense your arms and the bulb slows; lie quiet and it "
-           "hums. Your legs are free but the ribs hold you at the sides. You can watch, hold on, fight it, bargain, or talk to whoever comes.")
+PERSONA = ("You lie on your back in the Root Bloom, clothed, in a long trough of upturned bone ribs, your head in a hollow at one end and your soles against a "
+           "ridged bar at the other. Over you hang five flasks of living glass, and in some of them something white is branching. They use the bed twice "
+           "on the same woman: once for a thorn through the sleeve that wakes something in her marrow, and again two days later, when two thin lines at "
+           "the elbows take her blood round through a turning bulb at the foot of the bed and bring it back a little poorer. When three flasks are full "
+           "the hive grows a new machine. Tense your arms and the bulb slows; lie quiet and it hums. Your legs are free, but the ribs stand close at "
+           "your sides. You can watch, hold on, fight it, bargain, or talk to whoever comes.")
 
 WORDS = {
     "endure": "lying still under the flasks", "ache": "aching to the bone", "watch": "watching the white things grow",
@@ -108,10 +109,11 @@ DONE = {
     ("bloom", "flask"): "The flask comes off its hook, heavier than it looks.",
     ("bloom", "ret"): "The bulb turns the other way. Her blood comes home.",
     ("bloom", "withdraw"): "The lines slide out. A bead at each elbow, then nothing.",
-    ("bloom", "free"): "The ribs let go, and she sits up under the glass.",
+    ("bloom", "free"): "She sits up out of the ribs, under the glass, and nothing holds her.",
 }
 LOG = {
     ("bloom", "ripe"): "Flask complete. Hold for cutting.",
     ("bloom", "barred"): "Unit reports pressure at left ribs. Withdrawn from cycle. No replacement marrow noted.",
     ("bloom", "grown"): "{kind}: grown. Three flasks spent.",
+    ("bloom", "stopped"): "Unit outside its limits. Circuit returned. No further draw.",
 }

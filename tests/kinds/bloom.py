@@ -17,17 +17,38 @@ def donor(bed, never=True, **over):
     return her
 
 
+def _draw(bed, her, **kw):
+    """Whatever she came for, she is in the middle of a collection now."""
+    her.med["mob"] = ready(bed)
+    bed.dev["proc"]["s"][0].update(dict(mode="collect", end=None, drawing=True, ret=False, lines=True, h=0.0, rib=1e9), **kw)
+
+
+def _donor(bed, her, t):
+    """The runner's rested woman is the one a Bloom collects from: her tonic was 48 hours ago (REACH "woman": before she is put in)."""
+    her.med["mob"] = ready(bed)
+
+
+def _making(bed):
+    """Bloom that is set in glass and not yet cut down: a flask takes a whole cycle (REACH "making": U-E counts it with the goods)."""
+    return {"bloom": sum(bed.dev["proc"].get("fl") or ())}
+
+
+def _new(bed, her, t):
+    """A woman who has had no tonic yet, lying down now."""
+    if t == 0:
+        her.med["mob"] = {"t": None, "n": 0, "last": None, "bar": False}
+        bed.k.on_enter(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, bed.now)
+
+
 def _ribs(bed, her, t):
     if t == 0 or bed.dev["proc"]["s"][0]["mode"] != "collect":
-        her.med["mob"] = ready(bed)
-        bed.dev["proc"]["s"][0].update(mode="collect", drawing=True, ret=False, lines=True, h=0.0)
+        _draw(bed, her)
     bed.dev["proc"]["s"][0]["rib"] = bed.dev["proc"]["s"][0]["h"] + 0.001
 
 
 def _flask(bed, her, t):
     if t == 0:
-        her.med["mob"] = ready(bed)
-        bed.dev["proc"]["s"][0].update(mode="collect", drawing=True, lines=True, h=0.0, rib=1e9)
+        _draw(bed, her)
         bed.dev["proc"]["fl"][0] = 0.999
 
 
@@ -55,7 +76,7 @@ def _paid(bed, her, t):
                                         "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
 
 
-REACH = {"ribs": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask, "verb:flask": _ripe, "verb:wither": _ripe,
+REACH = {"woman": _donor, "making": _making, "tonic": _new, "chore:tonic": _new, "ribs": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask, "verb:flask": _ripe, "verb:wither": _ripe,
          "verb:chill": _ripe, "chore:cut": _ripe, "chore:grow": _paid}
 
 
@@ -164,14 +185,200 @@ def checks(ctx):
               "chilled: every flask dies, nothing grows and her blood comes home (%s)" % got.code)
     ctx.check("restart" in b.open_chores() and b.do("restart") and b.dev["st"]["chill"] == 0, "until a Wright starts it again")
 
-    # -- growth starts because a Bloom is live
+    stops(ctx, B)
+    keeps(ctx, B, ECO)
+    grows(ctx, ECO, G)
+    says(ctx, B)
+
+    # -- three ripe flasks, three cuts
     bed = ctx.bed(mind=False)
-    cap = ECO.cap_of(bed.hive, "bloom") if hasattr(ECO, "cap_of") else None
-    if cap is not None:
-        ctx.check(cap >= G.GROW_COST["bloom"], "with a Bloom the hive can hold a growth's %d bloom (cap %.0f)" % (G.GROW_COST["bloom"], cap))
     bed.dev["proc"]["fl"] = [1.0, 1.0, 1.0, 0.0, 0.0]
     bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
     cuts = sum(bool("cut" in bed.open_chores() and bed.do("cut")) for _ in range(5))
     ctx.check(cuts == 3 and bed.dev["tray"]["bloom"] == 3, "three ripe flasks, three of a Wright's cuts, three in the tray, and no fourth")
     json.dumps(bed.dev["proc"])
     return ctx.results
+
+
+def rec(bed):
+    return bed.dev["proc"]["s"][0]
+
+
+def stops(ctx, B):
+    """The row's stops, enforced while she lies in it; every ml of the circuit back in her."""
+    for what, kw in (("temperature 37.5", {"temp": 37.6}), ("a fifth of her blood gone", {"blood_loss": 0.21})):
+        bed = ctx.bed(mind=False)
+        her = donor(bed)
+        bed.run(20)
+        h, p0 = rec(bed)["h"], her.med["plasma"]
+        for _ in range(20):
+            her.set(**kw)
+            bed.run(1)
+        ctx.check(rec(bed)["h"] <= h + 0.021 and her.med["plasma"] <= p0 + 6e-4 and rec(bed)["ml"] == 0 and rec(bed)["mode"] == "over" and
+                  bed.k.eco_units(bed.hive, bed.dev, "ichor", [{"failing": False}]) == 0.0,
+                  "%s: the draw stops, the circuit is home, her visit is over (h %.2f, %s)" % (what, rec(bed)["h"], rec(bed)["end"]))
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        her.set(**kw)
+        ctx.check(not bed.do("tonic") and not her.med.get("mob", {}).get("t"), "%s: no tonic is given" % what)
+    # (her own body makes blood back all the while: she starts far below full, or what comes home would find no room in her)
+    for what, setup in (("the rib ache falls in the clock's last seconds", lambda s, b: s.update(rib=s["h"] + 0.02)),
+                        ("the glass is frosted in the clock's last seconds", lambda s, b: b.dev["st"].update(on=False))):
+        bed = ctx.bed(mind=False)
+        her = donor(bed)
+        bed.run(150)
+        her.set(blood_loss=0.15)
+        setup(rec(bed), bed)
+        a, now = her.body.blood + rec(bed)["ml"], bed.now
+        bed.k.session_done(bed.H, bed.hive, bed.dev, 0, her.nid, her.n, her.sm, now)
+        off = her.body.blood + rec(bed)["ml"] - a
+        ctx.check(abs(off) < 0.1, "%s: her body and the circuit hold what they held (off by %.1f of %.0f ml)" % (what, off, a))
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(150)
+    bed.leave(her)
+    bed.far(10, 1)
+    her.med.update(bl=0.15, bl_t=bed.now)
+    rec(bed)["rib"] = rec(bed)["h"] + 0.02
+    ml = rec(bed)["ml"]
+    bed.k.session_done(bed.H, bed.hive, bed.dev, 0, her.nid, None, her.sm, bed.now)
+    ctx.near("the same out of the world: the circuit back on her blood clock", 0.15 - her.med["bl"], ml / her.med["bmax"], tol=1e-3)
+
+
+def keeps(ctx, B, ECO):
+    """It takes nothing it cannot use, says what it did, and its sabotage spoils the flask alone."""
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.stock("ichor", 0.0)
+    bed.run(150)
+    ctx.check(her.med.get("plasma", 0.0) < 0.002 and rec(bed)["ml"] == 0 and "ichor" in vals(bed, her)["phase"],
+              "no ichor: she is not drawn from, and the panel says why (plasma %.4f, '%s')" % (her.med.get("plasma", 0.0), vals(bed, her)["phase"]))
+    bed.stock("ichor", 200.0)
+    bed.run(20)
+    ctx.check(rec(bed)["ml"] > 100 and vals(bed, her)["collecting"], "the ichor is there again: so is the draw")
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.stock("ichor", 0.0)
+    bed.run(150)
+    bed.k.session_done(bed.H, bed.hive, bed.dev, 0, her.nid, her.n, her.sm, bed.now)
+    ctx.check(her.med["mob"]["t"] is not None and her.med["mob"]["n"] == 0, "a visit without ichor costs her none of her three cycles")
+
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.dev["proc"]["fl"] = [1.0, 1.0, 1.0, 1.0, 0.75]
+    i0 = bed.used("ichor")
+    bed.run(52)
+    p0 = her.med["plasma"]
+    ctx.check(all(v >= B.RIPE for v in bed.dev["proc"]["fl"]) and rec(bed)["mode"] == "over", "the last flask ripe, her part is over (%s)" % vals(bed, her)["phase"])
+    got = bed.act("flask", None, 0)
+    bed.run(30)
+    ctx.check(got.ok and her.med["plasma"] == p0 and rec(bed)["ml"] == 0 and bed.used("ichor") - i0 < 17,
+              "and a flask taken by the player does not start it on her again (%s)" % got.code)
+
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    her.pin(tense=1.0)
+    bed.run(100)
+    bed.act("dial", None, ["clamp", 0.3])
+    ctx.near("'set in glass this time' is what was set, whatever the clamp says now", vals(bed, her)["yield"], sum(bed.dev["proc"]["fl"]), tol=2e-3)
+
+    bed = ctx.bed(mind=False)
+    donor(bed)
+    bed.free("bloom")
+    bed.eco["stock"]["bloom"] = 4.0
+    bed.dev["proc"]["fl"] = [1.0, 0.0, 0.0, 0.0, 0.0]
+    got = bed.act("wither")
+    ctx.check(got.ok and bed.dev["proc"]["fl"][0] == 0.5 and ECO.stock_of(bed.hive, "bloom") == 4.0, "withered: half a flask, and nothing from the hive's bank")
+    bed.k.set_cells(bed.H, bed.hive, bed.dev, bed.dev["proc"], 0.2)
+    grey = bed.dev["st"]["wth"]
+    bed.k.set_cells(bed.H, bed.hive, bed.dev, bed.dev["proc"], 0.11)
+    ctx.check(grey == 0 and bed.dev["st"]["wth"] == -1, "it stays grey until it has grown well past what was left")
+    bed.act("wither")
+    bed.act("chill")
+    ctx.check(bed.dev["st"]["wth"] == -1 and bed.dev["st"]["fl"] == [0.0] * 5, "frosted, no flask is called withered any more")
+
+    # a save of another version: keys missing, junk in them
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(20)
+    ml = rec(bed)["ml"]
+    for k in ("ret", "pend", "ease_t", "set", "end"):
+        rec(bed).pop(k)
+    rec(bed)["base"] = None
+    bed.dev["proc"]["fl"] = [0.5, None, "x", float("nan")]
+    bed.dev["proc"]["pend"] = None
+    bed.run(20)
+    ctx.check(rec(bed)["h"] > 0.7 and rec(bed)["ml"] >= ml and bed.dev["proc"]["fl"][0] > 0.5 and len(bed.dev["proc"]["fl"]) == 5,
+              "a record with keys missing and junk in it heals, and the draw goes on")
+
+
+def grows(ctx, ECO, G):
+    """A growth is planned, paid and started because the hive has a Bloom (plan 5.7; the coordinator's note)."""
+    import hollowstand as HS
+    for there in (False, True):
+        bed = ctx.bed(mind=False)
+        H, hive = bed.H, bed.hive
+        plan = HS.load_plan()
+        H.plans = {hive["id"]: plan}
+        for kind in ("loom", "frame", "cocoon"):
+            bed.device(kind)
+        if not there:
+            hive["devices"].pop(bed.dev["id"])
+            ECO.invalidate(hive)
+        for res in ("bloom", "plates", "silk", "gems"):
+            bed.free(res)
+        cap = ECO.cap_of(hive, "bloom")
+        g = G._g(hive)
+        g["need"] = {"gems": 0.9, "lumen": 0.8, "plates": 0.7, "silk": 0.7, "geodes": 0.2}
+        hive["eco"]["stock"].update(bloom=min(cap, 3.0), plates=30.0, silk=10.0, gems=5.0)
+        e = G.plan(H, hive, H.now())
+        if not there:
+            ctx.check(cap < G.GROW_COST["bloom"] and e is None and not g["queue"], "without a Bloom the hive holds %.0f bloom and plans no growth" % cap)
+            continue
+        ctx.check(cap >= G.GROW_COST["bloom"] and e is not None, "with one it holds %.0f and plans one (%s)" % (cap, (g.get("plan") or {}).get("text")))
+        G.step(H, hive, 1.0, H.now())
+        ctx.check(bool(e and e.get("paid")) and ECO.stock_of(hive, "bloom") == min(cap, 3.0) - 3.0, "pays three bloom for it")
+        bed.k.work(H, hive, bed.dev, 1.0, bed.now)
+        ctx.check("grow" in bed.open_chores() and bed.do("grow") and bool(e and e.get("t0") is not None), "and a Wright starts it from the Bloom")
+
+
+def vals(bed, her):
+    return bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+
+
+def says(ctx, B):
+    """What the bed tells her mind, and what the tile tells the browser of the two lines and the thorn, step by step."""
+    def look(bed, her):
+        return bed.dev["st"]["ln"], bed.dev["st"]["tn"], bed.k.body_text(her.n, bed.now)
+    seen = []
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    seen.append(("a tonic is due", look(bed, her), 0, 1, "thorn has risen"))
+    bed.do("tonic")
+    bed.run(1)
+    seen.append(("it is given", look(bed, her), 0, 0, "thorn went in"))
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(20)
+    seen.append(("collecting", look(bed, her), 1, 0, "carry your blood"))
+    bed.act("ret", 0)
+    bed.run(3)
+    seen.append(("the circuit returned", look(bed, her), 2, 0, "running home"))
+    bed.run(15)
+    seen.append(("it is empty", look(bed, her), 1, 0, "nothing moves"))
+    bed.act("withdraw", 0)
+    seen.append(("the lines withdrawn", look(bed, her), 0, 0, "out of your arms"))
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(20)
+    bed.act("cancel", 0)
+    bed.run(3)
+    seen.append(("cancelled", look(bed, her), 2, 0, "running home"))
+    bed.run(15)
+    seen.append(("and home", look(bed, her), 0, 0, "out of your arms"))
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", mob={"t": None, "n": 1, "last": bed.now - 100.0, "bar": True})
+    bed.run(2)
+    seen.append(("barred", look(bed, her), 0, 0, "does nothing to you"))
+    for what, (ln, tn, text), w_ln, w_tn, word in seen:
+        ctx.check((ln, tn) == (w_ln, w_tn) and word in text, "%s: lines %s, thorn %s, '%s'" % (what, ln, tn, text))
