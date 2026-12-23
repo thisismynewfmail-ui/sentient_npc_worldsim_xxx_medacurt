@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d2-vigil/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
+
 # d2-vigil notes (builder's checklist)
 
 Started 2026-12-23 ~09:11 UTC. Stubs not landed at the start: EARLY_START mode (read, design, draft outside the repo).
