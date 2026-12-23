@@ -3,6 +3,8 @@ own checks of every kind): the springs wound by walking, the grilles that hold o
 on purpose, the thread that goes from hand to hand, the hanging grilles, the jammed niche."""
 import math
 
+from sentient.hollow.kindspec import SPECS
+
 
 def _mode(her, m):
     her.n.ahold_rt["cm"] = m
@@ -195,7 +197,19 @@ def _place(ctx):
     ctx.check(not bad, "her place is 0.4 m behind the middle of her niche's front cell at every facing (%s)" % (bad[:2] or "40 places"))
 
 
+def _jam(ctx):
+    """One niche jammed open does not stop the tier: the others go on winding, and the hive's books say so."""
+    from sentient.hollow import economy as ECO
+    bed = ctx.bed(mind=False)
+    bed.fill("rested", 6)
+    bed.run(1)
+    ctx.check(bed.act("jam_open", None, None), "a grille is jammed open at an empty niche")
+    lst = [{"failing": False}] * 6
+    units = ECO.workers(bed.H, bed.hive, bed.dev, SPECS["shelfward"], "mainspring", {bed.dev["id"]: lst})
+    ctx.check(units == 6.0, "a jammed niche leaves the other places at work (%s of 6 units)" % units)
+
+
 def checks(ctx):
-    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place):
+    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place, _jam):
         part(ctx)
     return ctx.results

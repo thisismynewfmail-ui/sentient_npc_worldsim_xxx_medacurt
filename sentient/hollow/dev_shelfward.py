@@ -321,6 +321,12 @@ class Shelfward(Kind):
         self._unseen_hand(H, hive, dev, st, pr, now)
         return shown(dev, KS.SPECS[self.kind]["st"])
 
+    def eco_units(self, hive, dev, res, occ):
+        """st.jam is ten bits here, one a niche: the other nine go on working (economy.running reads any jam as a stop)."""
+        if not _bits((dev.get("st") or {}).get("jam")) or dev.get("broken") or dev.get("jam") or dev.get("on", True) is False:
+            return None
+        return float(sum(1 for o in occ if not o["failing"]))
+
     def _spouts(self, H, hive, dev, st, pr, now):
         v2 = ECO.is_v2(hive)
         carried = pr["carried"] = now < f_(pr.get("sp_until"), -1e12)
@@ -355,7 +361,7 @@ class Shelfward(Kind):
         pr["call"] = call
 
     def _fall_open(self, H, hive, dev, now):
-        """The springs are spent and the deck is dark: every grille drops into its slot and the tier stands open."""
+        """The springs are spent and the deck is dark: every grille lets go, slides up into its slot, and the tier stands open."""
         pr = self._pr(dev)
         D, act = H.devices, H.s.npcs.active
         D.log(dev, "open", 2)
