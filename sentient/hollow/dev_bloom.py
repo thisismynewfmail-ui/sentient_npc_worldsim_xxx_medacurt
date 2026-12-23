@@ -6,9 +6,10 @@ A cycle has two halves, days apart.
   out into her blood by themselves: med.mob.t is when it was given, her `marrow` clamp((now - t) / 48 gh).  She spends them wherever the hive had her.
 * The COLLECTION (4 game hours, once marrow >= 0.8).  Two lines at her inner elbows: blood out to the separator at the bed's foot and back.  The separator
   keeps the young cells (and a little plasma); at most CIRCUIT of her blood is in the lines, and all of it goes back into her on every way out (give_back).
-  What it keeps sets in the first unripe flask, fed with ichor: 1 bloom a cycle.  A ripe flask is cut down into the tray (cut).
-  With no ichor the bulb stands and her blood runs home until there is some (waits).  How much glass she is to fill is settled as she lies down (cap): once
-  that is set in it her part is over.  Room made later - a flask taken, withered, frosted, cut - is the next woman's: no hand on the panel can lengthen her draw.
+  What it keeps sets in the fullest unripe flask, fed with ichor: 1 bloom a cycle.  A ripe flask is cut down into the tray (cut).
+  With no ichor the bulb stands and her blood runs home until there is some (waits).  What she is to give is settled as she lies down: how much glass
+  she fills at most (cap) and in how many hours (hours).  Room made later - a flask taken, withered, cut - is the next woman's, a slower clamp gives
+  her no longer visit, frosted glass ends it, and a warmed back holds the bulb at its slowest: no hand on the panel makes the bed take more of her.
 
 It STOPS for her (at_stop, the row's `stops`): barred, 37.5 degrees, a fifth of her blood lost.  Then the circuit goes home and her visit is over.
 
@@ -17,8 +18,8 @@ stops the draw at once, gives the circuit back and bars her for good.  It is one
 
 State.  dev["proc"]: "fl" the five flasks (0..1, exact; st.fl shows tenths), "ripe", "want" (a tonic waits), "grow" (a paid growth waits to be started),
 "dry" (no ichor: it waits), "pend" (hours of a woman gone, not yet set in glass), "s": [the woman's own record: who, mode ("tonic", "collect", "wait",
-"over"), end (why it is over), given, h (hours collected), pend (hours not yet set in glass), set (flasks' worth set this visit), cap (flasks' worth she is to fill at most), ml (in the circuit), ret,
-lines, drawing, ease_t, rib (the collecting hour her rib ache is due)].  med.mob: {t, n, last, bar}; med.draw_t: every draw stamps it.
+"over"), end (why it is over), given, h (hours collected), pend (hours not yet set in glass), set (flasks' worth set this visit), cap (flasks' worth she is to fill at most), hours (that she
+collects at most), slow (her back was warmed: the bulb keeps to its slowest), ml (in the circuit), ret, lines, drawing, ease_t, rib (the collecting hour her rib ache is due)].  med.mob: {t, n, last, bar}; med.draw_t: every draw stamps it.
 All rates are a game hour's, in closed form over the step; the rib ache's hour is drawn once from her id, so a step's length changes nothing.
 """
 import math
@@ -63,7 +64,8 @@ SCARCE_H = 0.1                    # a collection that got no further than this (
 REGROWN = 0.3                     # a withered flask is white again once it has set this much more
 TELL = {"mob": 0.05, "col": 0.05, "fl": 0, "tray": 0, "dry": 0, "sep": 0.1, "chill": 0, "wth": 0, "ln": 0, "tn": 0, "on": 0}
 ENDS = {"done": "collected", "cancel": "cancelled", "ribs": "barred", "bar": "barred", "temp": "over: she is too warm",
-        "loss": "over: she is short of blood", "glass": "over: every flask is ripe", "share": "over: her share is set"}
+        "loss": "over: she is short of blood", "glass": "over: every flask is ripe", "share": "over: her share is set",
+        "chill": "over: the glass is frosted"}
 
 
 def mob_of(med):
@@ -124,7 +126,8 @@ def rib_hour(nid, med):
     return -math.log(max(1e-12, 1.0 - u)) / RIB_H
 
 
-FRESH = {"who": None, "mode": "wait", "end": None, "t": 0.0, "given": False, "h": 0.0, "pend": 0.0, "set": 0.0, "cap": 0.0, "ml": 0.0, "ml0": 0.0,
+FRESH = {"who": None, "mode": "wait", "end": None, "t": 0.0, "given": False, "h": 0.0, "pend": 0.0, "set": 0.0, "cap": 0.0, "hours": COLLECT_H,
+         "slow": False, "ml": 0.0, "ml0": 0.0,
          "ret": False, "lines": False, "drawing": False, "ease_t": None, "rib": 1e9, "ached": 0.0, "base": 0.0}
 NUMBERS = tuple(k for k, v in FRESH.items() if type(v) is float)
 
@@ -191,7 +194,7 @@ class Bloom(DV.Kind):
             p["want"] = s["mode"] == "tonic"
             if s["mode"] == "collect":
                 s["rib"] = rib_hour(nid, med)
-                s["cap"] = self.share(dev)
+                s["cap"], s["hours"] = self.share(dev), self.hours(dev)
                 med["draw_t"] = round(now, 1)
         return s
 
@@ -200,7 +203,8 @@ class Bloom(DV.Kind):
         s, nid = P._place(dev, 0), (dev.get("occ") or [None])[0]
         if med is not None and nid and (not s or s.get("who") != nid):
             s = self.fresh(nid, visit(med, now), now)
-            s["cap"] = self.share(dev) if s["mode"] == "collect" else 0.0
+            if s["mode"] == "collect":
+                s["cap"], s["hours"] = self.share(dev), self.hours(dev)
             return s
         return self.fresh() if not s else s if sound(s) else mended(s)
 
@@ -242,6 +246,11 @@ class Bloom(DV.Kind):
         have = self.glass(p) if isinstance(fl, list) and fl else float(FLASKS)
         return round(max(0.0, have - CELLS_H * ECO._rest_rate(dev) * f_(p.get("pend"))), 7)
 
+    def hours(self, dev):
+        """How many hours a woman who lies down now collects at most: what her share takes at the hive's own pace, never past COLLECT_H.  (Slowed, she
+        gives less; she does not lie there longer for it.)"""
+        return round(min(COLLECT_H, self.share(dev) / max(1e-6, CELLS_H * ECO._rest_rate(dev))), 6)
+
     def room(self, hive, dev, s):
         """How many flasks' worth of cells she can still fill, what is on its way to the glass counted: no more than there is glass, and
         no more than there was when she lay down (cap)."""
@@ -263,9 +272,10 @@ class Bloom(DV.Kind):
         left = self.glass(p) - CELLS_H * self.sets(hive, dev) * (f_(p.get("pend")) + s["pend"])
         return "glass" if left <= 1e-6 else "share"
 
-    def speed(self, hive, dev, ah):
-        """The collection's rate (1: the hive's own): x (1 - 0.3 tense)."""
-        return self.drive(hive, dev) * (1.0 - TENSE_K * clamp(KS.will(ah, "tense", TENSE_BG)))
+    def speed(self, hive, dev, ah, s=None):
+        """The collection's rate (1: the hive's own): x (1 - 0.3 tense).  Her back warmed (s: her record), it keeps to the slowest her arms could
+        hold it to, or a kindness that lets her arms go would have the bed take more."""
+        return self.drive(hive, dev) * (1.0 - TENSE_K * (1.0 if s and s["slow"] else clamp(KS.will(ah, "tense", TENSE_BG))))
 
     def ache_now(self, s, med, now):
         """How much her back aches (0..ACHE1)."""
@@ -295,7 +305,7 @@ class Bloom(DV.Kind):
             return -back, ev
         if s["mode"] != "collect" or not s["drawing"]:
             return out, ev
-        v = self.speed(hive, dev, ah)
+        v = self.speed(hive, dev, ah, s)
         if v <= 0:                                           # (stopped, frosted, dark or without ichor: what is in the lines runs home by itself)
             back = min(s["ml"], CIRCUIT * bmax * dtc / RETURN_S)
             s["ml"] = round(s["ml"] - back, 4)
@@ -305,26 +315,26 @@ class Bloom(DV.Kind):
         s["ml"] = round(s["ml"] + fill, 4)
         out += fill
         glass = self.room(hive, dev, s) / max(1e-9, CELLS_H * v * self.sets(hive, dev))      # (hours until there is no glass left)
-        h = max(0.0, min(dtc / GH, COLLECT_H - s["h"], s["rib"] - s["h"], glass))
+        h = max(0.0, min(dtc / GH, s["hours"] - s["h"], s["rib"] - s["h"], glass))
         s["h"] = round(s["h"] + h, 6)
         s["pend"] = round(s["pend"] + h * v, 7)
         # (short of ichor, the bulb takes no more out of her than the glass can feed)
         fed = v * clamp(f_((dev.get("sat") or {}).get("ichor"), 1.0))
         med["plasma"] = round(clamp(f_(med.get("plasma")) + PLASMA_H * h * fed), 6)
         med["hb"] = round(clamp(f_(med.get("hb")) + HB_H * h * fed), 6)
-        if s["h"] >= s["rib"] - 1e-6 and s["rib"] < COLLECT_H:
+        if s["h"] >= s["rib"] - 1e-6 and s["rib"] < s["hours"]:
             ev.append("ribs")
             self.over(H, hive, dev, s, med, now, "ribs", bar=True)
             out -= s["ml"]
             s["ml"], s["lines"] = 0.0, False
-        elif s["h"] >= COLLECT_H - 1e-6 or h >= glass - 1e-9:
-            self.over(H, hive, dev, s, med, now, "done" if s["h"] >= COLLECT_H - 1e-6 else self.full(hive, dev, s) or "glass")
+        elif s["h"] >= s["hours"] - 1e-6 or h >= glass - 1e-9:
+            self.over(H, hive, dev, s, med, now, self.full(hive, dev, s) or ("done" if s["h"] >= s["hours"] - 1e-6 else "glass"))
         return out, ev
 
     def over(self, H, hive, dev, s, med, now, why="done", bar=False):
         """Her part is done (why: a key of ENDS): the cycle closed - unless nothing was drawn of it: then she goes on mobilising -, the circuit
         sent home, and the bed asks nothing more of her."""
-        if s["mode"] == "collect" and s["h"] < SCARCE_H and not bar and why != "cancel":
+        if s["mode"] == "collect" and s["h"] < (1e-6 if why == "chill" else SCARCE_H) and not bar and why != "cancel":
             why = why if why != "done" else None
         else:
             close(med, now, bar)
@@ -426,7 +436,7 @@ class Bloom(DV.Kind):
         """What the tile and her own mind read of her visit."""
         st = dev["st"]
         st["mob"] = round(marrow(med, now), 3)
-        v = self.speed(hive, dev, ah) if s["mode"] == "collect" and s["drawing"] and not s["ret"] else 0.0
+        v = self.speed(hive, dev, ah, s) if s["mode"] == "collect" and s["drawing"] and not s["ret"] else 0.0
         st["col"] = round(clamp(v), 3)
         home = s["ml"] > 0 and v <= 0
         st["sep"] = round(clamp(v if v > 0 else 0.3 if home else 0.0), 3)
@@ -471,13 +481,11 @@ class Bloom(DV.Kind):
         return shown(dev, TELL)
 
     def set_cells(self, H, hive, dev, p, q):
-        """q flasks' worth of cells set in glass: the first unripe flask first, what is over in the next.  How much of it found room."""
+        """q flasks' worth of cells set in glass: the fullest unripe flask first, what is over in the next.  How much of it found room."""
         fl, q0 = p["fl"], q
-        for i in range(FLASKS):
+        for i in sorted((k for k in range(FLASKS) if fl[k] < RIPE), key=lambda k: -fl[k]):
             if q <= 0:
                 break
-            if fl[i] >= RIPE:
-                continue
             add = min(q, 1.0 - fl[i])
             q -= add
             fl[i] = round(fl[i] + add, 7)
@@ -611,7 +619,7 @@ class Bloom(DV.Kind):
             if s["drawing"] and not s["ret"]:                 # (the clock's last few seconds, short of a tick)
                 loss = n.body.blood_loss if n is not None else blood_now(med, now) or 0.0
                 bmax = max(1000.0, n.body.blood_max if n is not None else f_(med.get("bmax"), BMAX0))
-                out, ev = self.step(H, hive, dev, s, med, loss, bmax, min(5.0, max(0.0, COLLECT_H - s["h"]) * GH), now, ah,
+                out, ev = self.step(H, hive, dev, s, med, loss, bmax, min(5.0, max(0.0, s["hours"] - s["h"]) * GH), now, ah,
                                     n.body.temp if n is not None else None)
                 self.lend(H, s, n, med, out, now)
                 if ev and isinstance(ah, dict):
@@ -631,7 +639,14 @@ class Bloom(DV.Kind):
 
     # ------------------------------------------------------------------------------------------------- what the panel reads
     def session_s(self, H, hive, dev, slot, med):
-        return (COLLECT_H if visit(med or {}, H.now()) == "collect" else TONIC_H) * GH
+        """A tonic's visit; or her hours, and the moment her blood takes to run home - so whatever keeps the bulb waiting keeps her no longer.  Without
+        a med it is the woman in it who is asked about (an older save's hold)."""
+        s = self.place(dev) if med is None else None
+        if s is not None and s["mode"] == "collect":
+            return min(COLLECT_H * GH, s["hours"] * GH + RETURN_S)
+        if visit(med or {}, H.now()) != "collect":
+            return TONIC_H * GH
+        return min(COLLECT_H * GH, self.hours(dev) * GH + RETURN_S)
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """Up to her exit: the plasma it will still take, at the hive's rate with no resistance of hers, and the ache."""
@@ -641,7 +656,7 @@ class Bloom(DV.Kind):
         bmax = n.body.blood_max if n is not None else f_(med.get("bmax"), BMAX0)
         h = 0.0
         if s["mode"] == "collect" and s["drawing"] and not s["ret"]:
-            h = min(COLLECT_H - s["h"], P.horizon_s(H, hive, dev, slot, self, n, sm) / GH) * self.drive(hive, dev)
+            h = min(s["hours"] - s["h"], P.horizon_s(H, hive, dev, slot, self, n, sm) / GH) * self.drive(hive, dev) * (1.0 - TENSE_K * s["slow"])
             if (dev.get("proc") or {}).get("fl"):
                 h = min(h, self.room(hive, dev, s) / max(1e-9, CELLS_H * self.sets(hive, dev)))
         ml = PLASMA_H * 0.55 * bmax / 1.7 * max(0.0, h)
@@ -673,7 +688,7 @@ class Bloom(DV.Kind):
         elif s["mode"] == "over" and s["end"] in ENDS:
             phase = ENDS[s["end"]]
         elif coll:
-            phase = "collecting, hour %d of %d" % (min(int(COLLECT_H), int(s["h"]) + 1), int(COLLECT_H))
+            phase = "collecting, hour %d of %d" % (int(s["h"]) + 1, max(int(s["h"]) + 1, math.ceil(s["hours"] - 1e-6)))
         elif t0 is not None:
             phase = "mobilising, day %d of 2" % min(2, 1 + int((now - f_(t0)) / DAY))
         else:
@@ -699,7 +714,7 @@ class Bloom(DV.Kind):
     # ------------------------------------------------------------------------------------------------- the player's verbs
     def do_ease(self, H, hive, dev, slot, arg, by, conn):
         s, med, n, now = self.mine(H, dev, slot)
-        s["ease_t"] = round(now + EASE_H * GH, 1)
+        s["ease_t"], s["slow"] = round(now + EASE_H * GH, 1), True
         if n is not None:
             part = DV.body_part(n.body, "back") or {}
             self.back(n.body, s, min(f_(part.get("pain")), self.ache_now(s, med, now)))      # (only ever down)
@@ -709,9 +724,15 @@ class Bloom(DV.Kind):
         self.over(H, hive, dev, s, med, now, "cancel")
         self.show(hive, dev, s, med, now, n.d.get("ahold") if n is not None else None)
 
+    def known(self, H, dev):
+        """The bed's record before a hand changes its glass: what the woman in it is to give is settled first."""
+        if (dev.get("occ") or [None])[0]:
+            self.mine(H, dev, 0)
+        return self.proc(dev)
+
     def do_wither(self, H, hive, dev, slot, arg, by, conn):
         """arg: which flask."""
-        p, i = self.proc(dev), arg
+        p, i = self.known(H, dev), arg
         if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < FLASKS or p["fl"][i] <= 0:
             return "Nothing grows in that flask."
         p["fl"][i] = round(max(0.0, p["fl"][i] - 0.5), 7)
@@ -720,15 +741,17 @@ class Bloom(DV.Kind):
         self.shelf(dev, p)
 
     def do_chill(self, H, hive, dev, slot, arg, by, conn):
-        p, s = self.proc(dev), self.proc(dev)["s"][0]
-        s["cap"] = round(max(0.0, s["cap"] - CELLS_H * self.sets(hive, dev) * s["pend"]), 7)      # (what died on its way she has given all the same)
+        p = self.known(H, dev)
+        s = p["s"][0]
+        if s["drawing"]:                                     # (her part is over with the glass: nobody starts it on her again)
+            self.over(H, hive, dev, s, self.med_for(H, s["who"], H.s.npcs.active.get(s["who"])), H.now(), "chill")
         p["fl"] = [0.0] * FLASKS
         self.shelf(dev, p)
         dev["st"].update(chill=1, wth=-1, col=0.0, sep=0.0)
         s["pend"] = p["pend"] = 0.0
 
     def do_flask(self, H, hive, dev, slot, arg, by, conn):
-        p = self.proc(dev)
+        p = self.known(H, dev)
         if not isinstance(arg, int) or isinstance(arg, bool) or not 0 <= arg < FLASKS or p["fl"][arg] < RIPE:
             return "No flask is ripe."
         self.take_down(H, dev, arg)
@@ -795,7 +818,8 @@ class Bloom(DV.Kind):
                      W.meter("bank", "Bloom in the vaults", src="stock.bloom", lo=0, hi=5, dec=0, marks=[(3, "a machine's worth", 0)])]},
         dials=[Dial("clamp", "Draw clamp", unit="x", hive=1.0, lim=0.3, step=0.05, dir=-1, tip="Slower lines, less taken. She is let up at the same hour.")],
         verbs=[
-            Verb("ease", "care", on="slot", label="Warm her back", cd=EASE_H * GH, when=lambda c: None if c.v["ache"] > 0.1 else "She feels no ache."),
+            Verb("ease", "care", on="slot", label="Warm her back", tip="The warmth is taken from the bulb: it draws at its slowest for the rest of her visit.",
+                 cd=EASE_H * GH, when=lambda c: None if c.v["ache"] > 0.1 else "She feels no ache."),
             Verb("cancel", "care", on="slot", label="Cancel the cycle", when=lambda c: None if c.v["mobbing"] else "Nothing to cancel."),
             Verb("wither", "sabotage", label="Wither a flask", tip="Half a flask of what is set in it dies.",
                  arg=ArgSpec.pick(lambda c: [[i, "Flask %d" % (i + 1), c.v["wth"] == i] for i in range(FLASKS) if c.v["f%d" % i] > 0]),

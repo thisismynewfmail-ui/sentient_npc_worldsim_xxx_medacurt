@@ -20,7 +20,7 @@ def donor(bed, never=True, **over):
 def _draw(bed, her, **kw):
     """Whatever she came for, she is in the middle of a collection now."""
     her.med["mob"] = ready(bed)
-    bed.dev["proc"]["s"][0].update(dict(mode="collect", end=None, drawing=True, ret=False, lines=True, h=0.0, set=0.0, cap=5.0, rib=1e9), **kw)
+    bed.dev["proc"]["s"][0].update(dict(mode="collect", end=None, drawing=True, ret=False, lines=True, h=0.0, set=0.0, cap=5.0, hours=4.0, rib=1e9), **kw)
 
 
 def _donor(bed, her, t):
@@ -28,9 +28,18 @@ def _donor(bed, her, t):
     her.med["mob"] = ready(bed)
 
 
-def _making(bed):
-    """Bloom that is set in glass and not yet cut down: a flask takes a whole cycle (REACH "making": U-E counts it with the goods)."""
-    return {"bloom": sum(bed.dev["proc"].get("fl") or ())}
+def _row(bed, her, t):
+    """The row's rate is that of a woman who is being collected from: when one's share is given, the next one's begins (REACH "U-E")."""
+    s = bed.dev["proc"]["s"][0]
+    if s["mode"] != "collect" or not s["drawing"] or s["h"] > 3.0:
+        _draw(bed, her, ml=s["ml"])
+        for k in ("sdone", "ease", "done", "done_t"):
+            her.ah.pop(k, None)
+        (her.rec.get("taken") or {}).pop("sdone", None)
+        her.ah["end_t"] = bed.now + 200.0
+        if (her.sm.get("taken") or {}).get("end_t") is not None:
+            her.sm["taken"].pop("sdone", None)
+            her.sm["taken"]["end_t"] = her.ah["end_t"]
 
 
 def _new(bed, her, t):
@@ -76,7 +85,7 @@ def _paid(bed, her, t):
                                         "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
 
 
-REACH = {"woman": _donor, "making": _making, "tonic": _new, "chore:tonic": _new, "ribs": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask, "verb:flask": _ripe, "verb:wither": _ripe,
+REACH = {"woman": _donor, "U-E": _row, "tonic": _new, "chore:tonic": _new, "ribs": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask, "verb:flask": _ripe, "verb:wither": _ripe,
          "verb:chill": _ripe, "chore:cut": _ripe, "chore:grow": _paid}
 
 
@@ -188,6 +197,7 @@ def checks(ctx):
 
     stops(ctx, B)
     share(ctx, B)
+    never_more(ctx, B)
     keeps(ctx, B, ECO)
     grows(ctx, ECO, G)
     says(ctx, B)
@@ -286,6 +296,104 @@ def share(ctx, B):
             else:
                 ctx.check(ok and took[0] <= base[0] + 5e-4 and took[1] <= base[1] + 1e-4 and now <= was + 1e-6,
                           "%s, then %s: she gives no more for it (plasma %.4f, untouched %.4f)" % (fl, what[0], took[0], base[0]))
+
+
+# Every state a visit can be in as the player's hand comes down: (what, her, the bed's glass, what is done to it, clock seconds in)
+STATES = (
+    ("a tonic is due", "new", None, None, 1),
+    ("the tonic is given", "new", None, None, 9),
+    ("neither: she is sent on", "resting", [1.0, 0.5, 0.0, 0.0, 0.0], None, 20),
+    ("barred", "barred", [1.0, 0.5, 0.0, 0.0, 0.0], None, 20),
+    ("the lines just filling", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], None, 3),
+    ("collecting, all the glass she needs", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], None, 60),
+    ("little glass left", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], None, 30),
+    ("hardly any glass left", "donor", [1.0, 1.0, 1.0, 1.0, 0.95], None, 6),
+    ("every flask ripe", "donor", [1.0] * 5, None, 6),
+    ("little glass, and a rib that would ache after it", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], lambda bed, her: rec(bed).update(rib=2.5), 30),
+    ("her arms tense", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: her.pin(tense=1.0), 60),
+    ("the hive short of ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: (bed.free("ichor"), bed.eco["stock"].update(ichor=22.0)), 40),
+    ("no ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: bed.stock("ichor", 0.0), 40),
+    ("a dim deck", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], lambda bed, her: bed.band("dim"), 30),
+    ("short of blood, near the stop", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: her.set(blood_loss=0.17), 20),
+    ("the machine jammed", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: bed.dev["st"].update(on=False), 30),
+    ("her circuit running home", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: rec(bed).update(ret=True, drawing=False, ml=300.0, ml0=300.0), 1),
+    ("her part over", "donor", [1.0, 1.0, 1.0, 1.0, 0.9], None, 40),
+)
+
+
+def never_more(ctx, B):
+    """Every verb of the panel with every choice it offers, offered or not, in every state of a visit: a twin nobody touched is the measure.
+    No hand of the player's - loot, sabotage, a care that helps or one that is refused - may cost her more: not of her blood, not of her
+    time under the lines or in the bed, not an ache under her ribs."""
+    acts, count, said = None, 0, set()
+    for what, who, fl, setup, at in STATES:
+        def scene():
+            bed = ctx.bed(mind=False)
+            if fl:
+                bed.dev["proc"] = {"fl": list(fl)}
+                bed.k.work(bed.H, bed.hive, bed.dev, 0.1, bed.now)
+            mob = {"donor": ready(bed), "barred": dict(ready(bed), bar=True), "resting": {"t": None, "n": 1, "last": bed.now - DAY, "bar": False},
+                   "new": {"t": None, "n": 0, "last": None, "bar": False}}[who]
+            her = bed.woman("rested")
+            her.med["mob"] = mob
+            bed.put(her)
+            rec(bed)["rib"] = 1e9
+            if setup:
+                setup(bed, her)
+            bed.run(at, every=1.0)
+            return bed, her
+
+        def cost(bed, her, act):
+            t0, lines, stay, ache = bed.now, 0, 0, 0.0
+            if act and act[0] == "ease":
+                her.pin(tense=0.0)                           # (what the warmth may do to her: her arms let go)
+            for i in range(27):
+                bed.run(10, every=5.0)
+                if i == 2 and act and act[0] == "dial":
+                    bed.act("dial", None, ["clamp", 1.0])
+                for job in ("restart", "cut", "tonic"):
+                    if i % 2 and job in bed.open_chores():
+                        bed.do(job)
+                here = her.held and her.nid in bed.dev["occ"]
+                lines += bool(here and rec(bed)["lines"])
+                stay += bool(here and bed.now < her.ah.get("end_t", 1e18))
+                ache = max(ache, her.body.parts["back"]["pain"]) if i > 2 else ache
+            m = her.med["mob"] or {}
+            return {"plasma": her.med.get("plasma", 0.0), "hb": her.med.get("hb", 0.0), "lines": lines, "stay": stay, "ache": ache,
+                    "bar": bool(m.get("bar")), "tonic": m.get("t") is not None and who == "new"}
+        base = cost(*scene(), None)
+        slack = {"plasma": 5e-4, "hb": 1e-4, "lines": 1, "stay": 1, "ache": 2e-3, "bar": 0, "tonic": 0}
+        if acts is None:
+            verbs = sorted(set(KS_ROW()["verbs"]) - {"dial"})
+            acts = [(v, None) for v in verbs if v not in ("wither", "flask")]
+            acts += [(v, i) for v in ("wither", "flask") for i in range(B.FLASKS)] + [("dial", ["clamp", x]) for x in (0.3, 0.6, 1.0, 2.0)]
+        bad, refused = [], []
+        for verb, arg in acts + [("(forged)", None)]:
+            bed, her = scene()
+            if verb == "(forged)":
+                for v, a in refused:
+                    bed.window(None, 0).raw(v, 0, a)
+                got = None
+            else:
+                got = bed.act(verb, 0, arg)
+                if got.code == "not offered" or not got.ok:
+                    refused.append((verb, arg))              # (these are sent all the same, all of them on one more twin)
+                    continue
+                said.add(verb)
+            c = cost(bed, her, (verb, arg))
+            more = ["%s %.4g, untouched %.4g" % (k, c[k], base[k]) for k in slack if c[k] > base[k] + slack[k]]
+            count += 1
+            if more:
+                bad.append("%s%s (%s): %s" % (verb, "" if arg is None else " %s" % (arg,), "done" if got else refused, ", ".join(more)))
+        ctx.check(not bad, "%s: no hand on the panel costs her more (%s)" % (what, "%d acts" % len(acts) if not bad else "; ".join(bad)))
+    never = set(KS_ROW()["verbs"]) - {"retune", "restart"} - said
+    ctx.check(never == {"ov_open", "ov_push"}, "each of the player's verbs was really offered in one of them, but the overload, which needs an empty bed "
+              "(%d runs; never: %s)" % (count, sorted(never)))
+
+
+def KS_ROW():
+    from sentient.hollow import kindspec as KS
+    return KS.SPECS["bloom"]
 
 
 def keeps(ctx, B, ECO):
