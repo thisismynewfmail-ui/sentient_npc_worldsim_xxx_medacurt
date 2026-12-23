@@ -7,3 +7,9 @@
    the bed or ribs; tall and broad women; no pictures without power / off / jammed / broken; looks that do nothing; a round knob on a shaft; parts that hang on nothing; a life that differs near and far; the mode
    read from C.m. Two faults came from the demo itself: machines that run on without power (LESSON 103, two lines to copy) and the catch-all service row 'probe' with a wand (LESSON 104).
 4. The mind gate takes a second: `python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind lexicon` from the worktree. At 10:57 UTC it gave 0 failures on fp/d6-lexicon on this machine; run it again after any change of words.
+
+# From the main coordinator, Dec 23 11:45 UTC (binding; builder and repairer: do it in this or the next round; verifier: check it)
+5. The owner's new words: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS ... A FACTORY MEANS FACTORY". LESSONS 137: a machine that has a person in it, not a seat with ornaments: raw goods in, making in stages, the piece leaving
+   (or, for power and words, where it GOES) must be seen without reading a word. Movement and matter first; no new panels, no second seat.
+6. LESSONS 138: the client KIND gets `out: [x, y, z]` and `in: [x, y, z]` in the model's own frame, both reachable from above without crossing the person (0.5 m free over them); the tray shows the true number of pieces.
+7. Read LESSONS 110-138. factory-next edca05b is good: merge it (4d83f02, b7de72e and f8acb99 did not parse). LESSONS 128-136 name faults repaired there: remove the work-rounds.

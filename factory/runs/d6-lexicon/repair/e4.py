@@ -1,0 +1,23 @@
+P='/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon/web/js/hollow/kind_lexicon.js'
+s=open(P,encoding='utf-8').read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+rep("q: 0.36, pitch: 0.3,","q: 0.3, pitch: 0.33,")
+rep("bone.push(sp.bone); sinew.push(sp.discs, sp.ligament);","bone.push(sp.bone); chitin.push(sp.discs); sinew.push(sp.ligament);")
+rep("q: 0.33, pitch: 0.26, scale","q: 0.3, pitch: 0.31, scale")
+rep("sinew.push(st.discs); st.lig","chitin.push(st.discs); st.lig")
+rep("[[rr * 0.96, -0.026], [rr + 0.013, -0.008], [rr + 0.011, 0.01], [rr * 0.98, 0.024]], { seg: 7,","[[rr * 0.96, -0.026], [rr + 0.014, 0.002], [rr * 0.98, 0.024]], { seg: 6,")
+rep("0.011, { q: 1, radial: 5, nseg: 7, cap: true }","0.012, { q: 1, radial: 4, nseg: 5, cap: true }")
+rep("{ q: 0.5, turns: 4 }","{ q: 0.45, turns: 3 }")
+rep("radial: far ? 5 : 6, segs: 9 }","radial: 5, segs: 9 }")
+rep("    // two roots run round the seat to the small spine before her: one body\n    for (const s of [-1, 1]) sinew","    // two roots run round the seat to the small spine before her: one body\n    for (const s of [-1, 1]) chitin")
+rep("for (const s of [-1, 1]) sinew.push(sweep([[s * 0.05, 0.26, -0.16]","for (const s of [-1, 1]) chitin.push(sweep([[s * 0.05, 0.26, -0.16]")
+rep("w, [1, 0, 0], 0.16);","w, [1, 0, 0], 0.3);")
+rep("r = 1.07 / Math.pow","r = 1.04 / Math.pow")
+rep("v.cr[0] = c.r + 0.004;","v.cr[0] = c.r - 0.007;")
+rep("[-0.36, 0.24, -0.66], [0, 0.262, -0.69], [0.36, 0.24, -0.66]","[-0.36, 0.27, -0.66], [0, 0.297, -0.69], [0.36, 0.27, -0.66]")
+rep("v.thing.visible = false; near.add","v.thing.visible = false; v.thing.matrixAutoUpdate = false; near.add")
+rep("v.thing.position.copy(P); v.thing.quaternion.copy(Q); aim[0] = size; scaleTo(v.thing.scale);","aim[0] = size; scaleTo(SC); v.thing.matrix.compose(P, Q, SC); v.thing.matrixWorldNeedsUpdate = true;      // (its own matrix: setting a quaternion makes numbers)")
+open(P,'w',encoding='utf-8').write(s)
+P=P.replace('kind_lex','pose_lex'); t=open(P).read(); t=t.replace("{ x: 0.32, y: 0.495, z: -0.37 }","{ x: 0.335, y: 0.495, z: -0.39 }"); open(P,'w').write(t)
