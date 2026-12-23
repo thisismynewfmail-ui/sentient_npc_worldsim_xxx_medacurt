@@ -291,13 +291,13 @@ def node_check(laid=None):
     tmp = tempfile.mkdtemp(prefix="placement_js_")
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        # every client module (only those the run imports are loaded; models.js is the stub below), web/js/hollow too:
-        # world.js reads the hive's light from hollow/mood.js
-        for sub in ("", "hollow"):
+        # every client module (only those the run imports are loaded; models.js is the stub below), the arsenal's beside them,
+        # and web/js/hollow: world.js reads the hive's light from hollow/mood.js
+        for sub in ("", "weapons", "hollow"):
             os.makedirs(os.path.join(tmp, sub), exist_ok=True)
             for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
                 with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:
-                    txt = re.sub(r"from '(\.\.|\.|\./hollow)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
+                    txt = re.sub(r"from '(\.\.?)/((?:weapons/|hollow/)?[a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
                 with open(os.path.join(tmp, sub, name + ".mjs"), "w", encoding="utf-8") as f:
                     f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:

@@ -54,7 +54,7 @@ def main():
         p.body.god = True
         s.clock.t = ((s.clock.day + 11 / 24.0) - 0.25) * 1200.0           # late morning: everyone up and about
         ticks(s, 300)
-        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping]
+        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and not n.d.get("android")]
 
         def near_player(o, off=2):
             c = nav.nearest_standable(w, int(o.pos[0]) + off, int(o.pos[1]), int(o.pos[2]), 2)
@@ -93,7 +93,7 @@ def main():
             body.d["corpse"]["t"] -= 1200.0 * 8
             ticks(s, 5)
         check(did not in mgr.active and not mgr.index[did].get("corpse"), "eight days on, it's gone")
-        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and n.id != did]
+        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and n.id != did and not n.d.get("android")]
 
         # ---- God mode for an NPC
         g = next(n for n in people if n.age >= 18)
@@ -124,8 +124,8 @@ def main():
             for d in (3, 4, 5, 6, 7):
                 x, z = n.pos[0] + math.cos(math.radians(ang)) * d, n.pos[2] + math.sin(math.radians(ang)) * d
                 c = nav.nearest_standable(w, int(math.floor(x)), int(math.floor(n.pos[1])), int(math.floor(z)), 0)
-                if c and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + 1.2, c[2] + 0.5)) == 0.0 \
-                        and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + 1.6, c[2] + 0.5)) == 0.0:
+                # (hidden at the heights sight itself looks at, _perceive's: the head at 1.6, the chest at 1.1 - and between)
+                if c and all(P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + h, c[2] + 0.5)) == 0.0 for h in (1.1, 1.2, 1.6)):
                     found = c
                     break
             if found:

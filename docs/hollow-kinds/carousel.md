@@ -42,7 +42,7 @@ replaces the Maw's burned mark in every hive (never a burn; an old mark fades wi
 
 | | |
 |---|---|
-| block | 485 `hdev_carousel` "Grading Carousel", cube, light 6 |
+| block | 563 `hdev_carousel` "Grading Carousel", cube, light 6 |
 | decks, halls | 1: `hub` |
 | tier | A |
 | places | 6, pose `carousel`; not counted as room for captives |

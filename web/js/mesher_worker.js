@@ -332,6 +332,7 @@ function meshChunk(m) {
       if (sh === 'none') continue;
       if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
       if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
+      if (T.furniture[id] === 'amount') continue;          // (the androids' machines and bins: android/fixtures.js draws them)
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
       } else if (sh === 'liquid') {

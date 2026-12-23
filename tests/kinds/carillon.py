@@ -477,7 +477,7 @@ def _seen():
     tmp = tempfile.mkdtemp(prefix="carillon_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js")
-        for sub in ("", "hollow"):
+        for sub in ("", "hollow", "weapons", "android"):
             src, to = os.path.join(ROOT, "web", "js", sub), os.path.join(tmp, "js", sub)
             os.makedirs(to, exist_ok=True)
             for f in os.listdir(src):

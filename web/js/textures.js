@@ -3094,6 +3094,41 @@ P.display_emit = (t) => {
   t.border(C('#7fe8ff'), 255, 2);
   return t;
 };
+// -- the Breeder (sim/breeder.py): a dark alloy plate - the canister's footprint at its centre (a ring groove, eight
+// angular glyph ticks, circuit lines to the base light), the frame's tether marks toward its right edge, and the bright
+// emitter pattern of the base light and the front slit (drawn glowing by the mesher; web/js/breeder.js lays the
+// machine's accent colour over it)
+P.breeder_top = (t) => {
+  metal(t, '#242027', { bevel: 1, contrast: 0.6, scratches: 0 });
+  t.ring(16, 16, 12, C('#141016'), 1); t.ring(16, 16, 11, C('#3c3341'), 0.5);
+  const tick = C('#ff7fae'), wire = C('#8a3a5e');
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const cx = 16 + Math.cos(a) * 10, cy = 16 + Math.sin(a) * 10;
+    overLine(t, cx - Math.sin(a) * 1.5, cy + Math.cos(a) * 1.5, cx + Math.cos(a) * 1.2, cy + Math.sin(a) * 1.2, tick, 150 / 255);
+    overLine(t, cx + Math.cos(a) * 1.2, cy + Math.sin(a) * 1.2, cx + Math.sin(a) * 1.5, cy - Math.cos(a) * 1.5, tick, 150 / 255);
+    overLine(t, 16 + Math.cos(a) * 8, 16 + Math.sin(a) * 8, 16 + Math.cos(a) * 5, 16 + Math.sin(a) * 5, wire, 0.8);
+  }
+  t.disc(16, 16, 4, C('#100c12'));
+  t.ring(16, 16, 3, C('#ff5d8f'), 0.6);
+  for (let y = 14; y <= 17; y++) overLine(t, 27, y, 24, 16, wire, 0.7);   // the tether toward the frame cell
+  for (const [x, y] of [[2, 2], [26, 2], [2, 26], [26, 26]]) { t.rect(x, y, x + 3, y + 3, C('#171219')); t.px(x, y, C('#453a4c')); }
+  t.border(C('#171219'), 255, 1);
+  return t;
+};
+P.breeder_side = (t) => {
+  metal(t, '#1e1a22', { bevel: 0, contrast: 0.6, scratches: 0 });
+  t.hline(0, W, 26, C('#0f0b12')); t.hline(0, W, 25, C('#382f40'));
+  const slit = C('#ff77a8');
+  for (const [x0, x1] of [[5, 10], [14, 18], [22, 27]]) for (let y = 28; y <= 29; y++) for (let x = x0; x <= x1; x++) t.over(x, y, slit, 200 / 255);
+  return t;
+};
+P.breeder_emit = (t) => {
+  t.fill(C('#ffd7e8'));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.px(x, y, mixc(WHITE, C('#ff9cc4'), clamp(Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5)) / 16)));
+  t.border(C('#ff86b6'), 255, 2);
+  return t;
+};
 // -- café, construction, camp
 P.coffee_cup = (t) => { // a cup on its saucer: the coffee where the cup's top looks (rows 12-19), the cup's side below
   t.clearAll();

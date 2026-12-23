@@ -43,7 +43,7 @@ kept); the player can only send her toward a way out, never into a device.
 
 | | |
 |---|---|
-| block | 515 `hdev_throatway` "Throatway Station", carpet, light 5 |
+| block | 593 `hdev_throatway` "Throatway Station", carpet, light 5 |
 | decks, halls | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` |
 | tier | A |
 | places | 1, pose `throatway`; not counted as room for captives |
