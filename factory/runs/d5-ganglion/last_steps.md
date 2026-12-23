@@ -1,82 +1,37 @@
-# d5-ganglion: the last steps of the agent that had not finished (stage: repair 1; run wf_8683bcce-efe; written 2026-12-23T13:04Z)
+# d5-ganglion: the last steps of the agent that had not finished (stage: re-verify 1; run wf_8683bcce-efe; written 2026-12-23T13:17Z)
 
-## agent ac881120fcafb9825
+## agent a7c46a3e5020d50bd
 
-- GOT   1612:def works(r, bed, gh, want, scale=1.0, acc=None, look=None): / 1613-    """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row / 1614-    a step (look(): called at each).""" / 1615-    acc = 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; grep -n "U-E\b\|r\.reach" tests/test_hollow_kind.py | cut -c1-220; grep -n "def as_its_row_means" -A28 tests/test_hollow_kind.py | cut -c1-200; grep -n "U-E" -r /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31r/*.md | cut -c1-400 | tail -12; sed -n 20,44p tests/kinds/ganglion.py; grep -n "^def \|^OWN\|^CHECKS\|^    (" tests/kinds/ganglion.py
-- GOT   1:"""One device kind at a time (plan.md WP-31; economy_minds.md 11, U1-U9, U-E, U-W, U-C, U-M; G1 G4 G5): everything every live / 366:    alone = {key[3:]: fn for key, fn in sorted(r.reach.items()) if key.startswith("U2:")}       # (a field with an hour of its o
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; grep -n "def on_free" -A30 sentient/hollow/dev_ganglion.py; python3 -B - <<'E'
-p='tests/kinds/ganglion.py'; s=open(p).read()
-s=s.replace('''def _hush(bed, her, t):''','''def _unworn(bed, her, t):
-    """Whom the row's rate is about: a relay whose orders have not worn her yet (the runner's pins hold her body's strain at 0; what this
-    machine wears is kept with the machine).  What the hours take from it is _nerve's and _away's to prove."""
-    k = bed.k
-    k.place(bed.dev, her.ah.get("slot", 0), her.nid)["ns"] = 0.0
-    her.ah["ns"] = 0.0
-
-
-def _hush(bed, her, t):''',1)
-s=s.replace('''    "hush": _hush,\n'''
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify; ls -la; sed -n 1,60p p4.py; grep -n "argv\|^def \|^if" p1.py p2.py p3.py | head -60
-- GOT   334:    def on_free(self, H, hive, dev, slot, nid, n, by, how): / 335-        s = _pr(dev).get("s") / 336-        if isinstance(s, list) and slot < len(s): / 337-            s[slot] = dict(FRESH)                             # (the glimpses and the strain stay with t
-- GOT   total 224 / drwxr-xr-x 2 root root  4096 Dec 23 12:12 . / drwxr-xr-x 6 root root  4096 Dec 23 12:43 .. / -rw-r--r-- 1 root root  3641 Dec 23 11:58 cells.js / -rw-r--r-- 1 root root   546 Dec 23 12:00 fuzz_s4.py / -rw-r--r-- 1 root root  1291 Dec 23 11:59 junk_msgs.py / -r
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; grep -n "_body_told\|def release_record\|def body_cost\|\.on_free(" -r sentient/hollow/*.py | head -20; grep -n "def _body_told" -A45 sentient/hollow/devices.py; grep -n "def release_record" -A75 sentient/hollow/devices.py; sed -n 35,48p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/p1.py; for x in "p1.py farnear junk grip midleave reload" "p3.py screams60 broken_line text" p4.py; do set -- $x; f=$1; shift; echo "=== $f"; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/$f $@ 2>&1 | cut -c1-900 | tail -40; done
-- GOT   sentient/hollow/devices.py:2484:                    self._body_told(rec, sm.get("med"), old, self._now()) / sentient/hollow/devices.py:2661:                k.on_free(self.H, hive, dev, slot, nid, n, by, how) / sentient/hollow/devices.py:2751:    def release_record
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; cat sentient/hollow/klines/ganglion.py | cut -c1-330; sed -n 480,574p sentient/hollow/dev_ganglion.py; cat sentient/hollow/kspec/ganglion.py | cut -c1-260
+- SAID  I'll read the notes and verdicts first.
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion && ls -la . verify | head -80; cat resume_note.md; cat coordinator_notes.md; cat from_coordinator.md; cat allow.txt
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion && cat verdict_server.json; echo; echo =======; cat verdict_client.json; cat ../../plan/cloud/REMOTE.md
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/design && grep -n "WP-D5.4" plan.md | head; wc decisions.md plan.md; grep -n "^#" plan.md | head -80; cd /home/user/sentient_npc_worldsim_xxx_medacurt && git log --oneline -25 fp/d5-ganglion && git worktree list | head -20; git merge-base factory-next fp/d5-ganglion; git rev-parse factory-next
+- GOT   { /  "verdict": "FAIL", /  "findings": [ /   { /    "kind": "bug", /    "problem": "Shunting (the care verb) does not rest her mind: with the signal led round her she still 'screams into the nerve' and recites orders, while the panel says 'She rests'.", /    "evidence": "
+- GOT   .: / total 180 / drwxr-xr-x   6 root root  4096 Dec 23 13:17 . / drwxr-xr-x 125 root root  4096 Dec 23 13:09 .. / -rw-r--r--   1 root root   641 Dec 23 09:55 GATE_095349_INVALID.md / -rw-r--r--   1 root root   217 Dec 23 09:37 allow.txt / -rw-r--r--   1 root root  4444 De
+- GOT   1563:| WP-D5.4 | `ganglion` Ganglion | 517 | 1-3: `landing_d1..3` (relays); knots `sanguine`, `galley_hall`, `shelf_s`, `coil_hall` | B | 1 / `ganglion` | 3/3/5 (small: choir) (3/5/7) | M-L | / 1616:#### WP-D5.4 `ganglion` - Ganglion (block 517; size M-L (standa
+- DID   Bash:  | git worktree add --detach .claude/worktrees/rv2-d5-ganglion fp/d5-ganglion 2>&1 | tail -1
+R=/tmp/claude-0/s/700943689241/scratchpad/factory
+mkdir -p $R/out/d5-ganglion-rv2 /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion-v-rv2
+sed -n 1616,1634p $R/design/plan.md; sed -n 958,1018p $R/design/plan.md; for c in 7c7753cc 6516739f 5460b420 ed687257 1afba013 5e6758a2 bd5b4a92; do echo $c $(git cat-file -p $c | grep -c '^gpgsig') ; git log -1 --format='%B' $c | tail -3; done
+git diff --stat factory-next fp/d5-ganglion; python3 -B $R/plan/bin/owncheck.py --repo . --base factory-next --head fp/d5-ganglion --allow $R/runs/d5-ganglion/allow.txt; git status --short | head; nproc; uptime; cat $R/plan/b
+- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md; cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion; cat needs.md doc_delta.md notes.md report.md
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; wc -l sentient/hollow/kspec/ganglion.py sentient/hollow/dev_ganglion.py sentient/hollow/klines/ganglion.py tests/kinds/ganglion.py web/js/hollow/kind_ganglion.js web/js/hollow/pose_ganglion.js docs/hollow-kinds/ganglion.md; cat sentient/hollow/kspec/ganglion.py sentient/hollow/dev_ganglion.py
+- GOT   HEAD is now at bd5b4a92 Merge factory-next into fp/d5-ganglion (a held woman keeps her place in a crowd, the docs, the creative suite) / #### WP-D5.4 `ganglion` - Ganglion (block 517; size M-L (standard; ~1,400 lines)) /  / * **Implements:** selection.md section 4 `
+- GOT   # The factory: decisions (binding for every designer and implementer) /  / Source of the request (the owner, verbatim in spirit): expand the aliens' underground laboratory SUBSTANTIALLY into a / full-scale underground factory - a human factory / human farm in the H.
+- GOT   <persisted-output> / Output too large (60.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tool-results/bzh5tdco8.txt /  / Preview (first 2KB): /     76 sentient/hollow/kspec/ganglion
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; sed -n 20,76p sentient/hollow/kspec/ganglion.py; sed -n 1,230p sentient/hollow/dev_ganglion.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; sed -n 230,520p sentient/hollow/dev_ganglion.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; sed -n 520,907p sentient/hollow/dev_ganglion.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; cat sentient/hollow/klines/ganglion.py docs/hollow-kinds/ganglion.md
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; cat tests/kinds/ganglion.py
+- GOT   """Ganglion (WP-D5.4): what is the Ganglion's alone (plan.md WP-D5.4; ECONOMY 2.2 nerve[d], 7.2; CONTROLS 4.3.11). /  /     nerve[d] = the mean over the deck's staffed knots of alert x (1 - noise); 0.5 with nobody at the plates /     a scream; two on one deck within
+- GOT   session={"kind": "shift", "cap_h": 8.0, "min_h": 1.0}, /     entry=[["med.strain", "<", 0.3], ["med.plasma", "<=", 0.25], ["body.energy", ">=", 0.7]], /     exit=[({"any": [[["ah.ns", ">=", 0.6]], [["body.energy", "<", 0.2]]]}, ("shelfward", "somnarium"), "spent")
+- GOT   self._repay(H, dev, now) /         occ = [(i, o) for i, o in enumerate(dev.get("occ") or ()) if o] /         for slot, nid in occ: /             self.place(dev, slot, nid) /         self.hear(H, hive, dev, dtc, now) /         self.carry_line(H, hive, dev, dtc, now) /     
 - GOT   """Her words in the Ganglion: other people's orders go through her head before they reach the ones who must obey them.  She was a / clerk, a drover, somebody's aunt; she hears a hive think, and it turns out to be mostly counting.  (plain, strong) pairs.""" /  / LINE
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; python3 -B - <<'E'
-def ed(p,rs):
-    s=open(p).read()
-    for a,b in rs:
-        assert s.count(a)==1,(p,s.count(a),a[:80]); s=s.replace(a,b)
-    open(p,'w').write(s)
-ed('sentient/hollow/kspec/ganglion.py',[
-('"modes": ("relay", "tap", "scream", "drift", "hush", "fear", "despair"),','"modes": ("relay", "tap", "scream", "drift", "hush", "fear", "shaken", "despair"),'),
-('"hush": "listen", "fear": "panic"},','"hush": "listen", "fear": "panic", "shaken": "panic"},'),
-('                 "fear": (0.75, 0.0, 1.0, (5.0, 9.0), "dart", None)},','                 "fear": (0.75, 0.0, 1.0, (5.0, 9.0), "dart", None), "shak
-- GOT   [… earlier output omitted; full output: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/b614ec7x0.output] / 91:skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23) / LOG /tmp/cla
-- DID   Bash:  | head -c 5000 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/b614ec7x0.output; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; python3 -B /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/niches.py | cut -c1-330 | head -30; tail -2 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/b614ec7x0.output | cut -c1-300
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/review.md 2>/dev/null | head; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/*; S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; diff <(sed -n 1,1200p $S/rig.mjs) /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion/tests/hollow_gallery.mjs 2>/dev/null | head -5; head -30 $S/rig.mjs | cut -c1-200; cat $S/look.sh; ls /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion/tools | grep -i hollow
-- GOT   e0 = y.rec["body"]["energy"] /     out.far(200.0, 4) /     out.let_out(y, "record") /     out.come(y) /     out.run(2) /     e1 = y.n.body.energy /     out.run(5) /     ctx.check(0.2 < e0 - e1 < 0.26 and abs(y.n.body.energy - e1) < 0.02 and "owed" not in out.dev["proc"], /   
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/crop.png / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/hold_crop.png / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/sk.png / /tmp/claude-0/s/700943689241/scratchpa
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; bash $S/c.sh "WP-D5.4: afraid in the silence is a mode of its own; a shift ended beyond sight has tired her
-
-With the signal led round her a frightened woman no longer speaks of voices that are not there: shaken. What a shift out of the
-world took of her energy, lost when she was let go there, reaches her body once, when the world next has her (less what the hours
-since have rested). The runner's U-E asks for a relay not yet worn: the strain it cannot pin is kept with the machine."
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; (bash $S/rend.sh 1 r4; bash $S/rend.sh 2 r4) 2>&1 | cut -c1-600; ls -la $PW
-- GOT   1 / 1afba013 WP-D5.4: afraid in the silence is a mode of its own; a shift ended beyond sight has tired her / d5-ganglion node rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/logs/124950_5804_node.log / {"tool": "hollow_devices_g
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/r4/s1/ganglion.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion/r4/s2/ganglion.png
-- GOT   
-- GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; ls $S/tj $S/tj/*; cmp <(grep -v "from '" $S/tj/hollow/kind_ganglion.js) <(grep -v "from '" $W/web/js/hollow/kind_ganglion.js) && echo same; cd $S && node hang.mjs $S/tj; cd $W; sed -n '/^| seen/,/^$/p' docs/hollow-kinds/ganglion.md >/dev/null; grep -n "kick(id, name)" -A12 web/js/hollow/index.js | head -30; grep -n "kickAt" web/js/hollow/*.js | head
-- GOT   /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/tj/admin.js / /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/tj/audio.js / /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/tj/beacon.js / /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/tj/biomes.js / /t
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; python3 -B - <<'E'
-p='docs/hollow-kinds/ganglion.md'; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,a[:70]; s=s.replace(a,b)
-r("""The orders leave by four trunks, slit
-along the side: two into the roof, two into the wall.""","""The orders leave by four trunks, black
-hide in rings of cartilage, slit along the side, that arch out over its shoulders and into the roof. Under the cap on its brow
-sits the core: a cut body of black glass, tied into the tangle by threads of light.""")
-r("""| a second line of light""","""| a front of light running up the roots, over the knot, down to the plates and
-- DID   Bash:  | cat > /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/all.sh <<'E'
-S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; cd $W
-export N=8
-for t in "tests/test_hollow_kind.py --kind ganglion" "tests/test_hollow_panel_kind.py --kind ganglion" "tests/test_hollow_controls_fuzz.py --kind ganglion" tests/test_hollow_registry.py tests/test_hollow_panel.py tests/test_hollow_panel_math.py tests/test_hollow_lines.py tests/test_hollow_words.py "tests/test_hollow_minds2.py --kind ganglion" "tests/test_hollow_captive_mind.py --no-world" tests/test_hollow_devices.py tes
-- GOT   11:It is one organism. Two black roots climb out of the floor into the knot, a spine grips it from behind with three pairs of ribs, / 1 / 5e6758a2 WP-D5.4: the page says what the machine now shows / d5-ganglion bash rc=0 114s fails=21 log=/tmp/claude-0/s/70094368924
-- GOT   Command running in background with ID: bf94rujub. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bf94rujub.output. If it exits while you are still working you will be notified,
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-sed 's/rejoin: Object.freeze(\[-0.391, 2.246, -0.532\])/rejoin: Object.freeze([0.72, 2.11, -0.23])/' $W/web/js/hollow/pose_ganglion.js > $S/pose_mut.js; mkdir -p $S/pm; mv $S/pose_mut.js $S/pm/pose_ganglion.js; cd $W; python3 -B $F/runs/devkit/demo/look/check_pose.py $S/pm/pose_ganglion.js --repo $W | grep "FAIL"
-- GOT   FAIL its own: ganglion: a unit works in the open whichever side of the seat is rock
-- DID   Monitor: acceptance suites of d5-ganglion | until grep -q ALLDONE /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/all.txt; do sleep 3; done; grep -c "rc=0" /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/all.txt; echo finished
-- GOT   Monitor started (task bfa52v5sv, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
-- DID   Bash:  | timeout 580 bash -c 'until grep -q ALLDONE /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/all.txt; do sleep 3; done'; cut -c1-420 /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/all.txt | grep -v "^LOG\|raises"
-- GOT   d5-ganglion test_hollow_kind rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/logs/125305_8659_test_hollow_kind.log / 91:skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23) / d5-ganglion test_hol
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; grep -n "twin world offers" -B75 tests/test_hollow_controls_fuzz.py | cut -c1-210; sed -n 1,30p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/logs/125401_9638_test_hollow_controls_fuzz.log | cut -c1-250
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion; S=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; sed -n 110,160p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/logs/130045_16212_test_hollow_cantor2.log | grep -a "F2"; timeout 500 bash -c "until grep -q ALLDONE $S/all.txt; do sleep 3; done"; tail -45 $S/all.txt | cut -c1-260
-- GOT   1170-    gh.setdefault("eco", {})["cantor_t"] = 1e18 / 1171-    dev = next((d for d in sorted(G.devices.devices_of(gh, "dynamo"), key=lambda d: d["id"]) / 1172-                if any(o in G.s.npcs.active for o in d.get("occ") or () if o)), None) / 1173-    if dev is
+- GOT   """(scream, tap): her will against it, 0..1; out of the world their constants.""" /         if ah is None: /             return SCREAM_BG, TAP_BG /         return clamp(f_(ah.get("scream"))), clamp(f_(ah.get("tap"))) /  /     def carried(self, hive, dev, ns, n=None, ah=
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; sed -n 1,260p web/js/hollow/kind_ganglion.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; sed -n 260,530p web/js/hollow/kind_ganglion.js; cat web/js/hollow/pose_ganglion.js
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify; head -60 p1.py; echo ----; cat p2.py p3.py p4.py niches.py fuzz_s4b.py; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ganglion; ls /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion/tests | grep hollow
+- GOT   // kind_ganglion.js - the Ganglion: one organism that has grown into the corner of a landing. Two roots of nerve come up out of / // the floor on either side of a narrow seat and swell, over it, into a knot nearly two metres through: a translucent sac wound / // a
+- GOT   const k = v.brk * v.brk * (3 - 2 * v.brk), foot = 2.02; /   v.sk.scale.set(1 + 0.05 * k, 1 - 0.36 * k, 1 + 0.03 * k); v.sk.position.y = foot * 0.36 * k; /   v.inn.visible = v.core.visible = k < 0.5; /   for (let i = 0; i < 4; i++) { /     const sc = i < 2, b = v.bones
+- GOT   import sys, os, json, copy, random / sys.path[:0]=[os.getcwd()+"/tests", os.getcwd()] / sys.dont_write_bytecode=True / import kinds as K / from kinds import Ctx, GH / from sentient.hollow import economy as ECO, kindspec as KS, social as SOC, dev_ganglion as G / from senti

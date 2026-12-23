@@ -16,3 +16,6 @@
 
 ## At the finish (12:00 UTC)
 The boxes above were not kept and are left as they are. Done: server, client, words, tests, page, live, needs.md, doc_delta.md, report.md. Not done: any run in a whole world, floor2, castes2, balance, the gallery review's boxes (report.md says what was seen).
+
+## Repair 1 (13:20 UTC)
+Every finding worked through (report.md). Not done: people gallery, creative, any world run, review.md's boxes.
