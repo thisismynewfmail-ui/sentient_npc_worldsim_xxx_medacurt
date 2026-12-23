@@ -12,3 +12,8 @@
 2. LESSON 137, the owner's demand of today: the machine is a MACHINE that has a person in it, not a seat with ornaments. Raw goods in, the making in stages and the piece leaving must be seen. A sheet that does not show this is a finding.
 3. LESSON 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming; the tray shows its true number of pieces.
 4. For this package: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/from_main/coordinator_look.md, the coordinator's notes on its pictures.
+
+## Third message, 12:03 UTC (binding before the last gate)
+- Merge factory-next at ecde7dd or newer (signed). It has: session_done's last word, one lock a place, no pregnant woman is ever taken (a red G4 is now yours), the kindspec import fault repaired.
+- The blocks under the models are NO LONGER DRAWN. Whatever the block gave your model (a seat, a cushion, a back, a step) must now be the model's own; take out what you built only to hide the block. Seat height: one number for seats, body_at,
+  the pose and the drawn seat. Details: the last part of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md. Render the sheets again after the merge.
