@@ -30,7 +30,10 @@ ROW = dict(
     # alien_mind._wright: the wheel stands still with the hive's power - a jammed axle freed first
     chores=[{"job": "unjam", "caste": ("wright",), "when": [["dev.st.jam", "is", True]], "w": 1.6, "dur": 5.0,
              "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
-    verbs={"free": "release", "jam": "sabotage", "unjam": "hive"}, effects={"jam": "jam"},
+    verbs={"brake": "release", "crown": "release", "free": "release", "jam": "sabotage", "dial": "care",
+           "override": "release", "ov_open": "sabotage", "ov_push": "sabotage", "restart": "hive", "retune": "hive",
+           "unjam": "hive"},
+    effects={"brake": "stop", "jam": "jam", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "jam": "down", "spin": "up"},
     mind={"modes": ("walk", "resist", "stumble", "despair", "collapse"),
           "hm": {"stumble": "resist", "collapse": "faint"},  # (captive_mind.SPEC: the hold.m shown)
@@ -45,5 +48,12 @@ ROW = dict(
         "session": {"kind": "shift"},
         "exit": [({"any": [[["med.strain", ">=", 0.6]], [["body.energy", "<", 0.12]]]}, ("somnarium",), "spent")],
         "entry": [["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
+        # the axle freed, as in v1; and a wheel braked or sprung (its brake holds it) let go again
+        "chores": [{"job": "unjam", "caste": ("wright",), "when": [["dev.st.jam", "is", True]], "w": 1.6, "dur": 5.0,
+                    "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
+                   {"job": "restart", "caste": ("wright",),
+                    "when": [["dev.proc.stopped", "is", True], ["dev.st.jam", "is", False]],
+                    "w": 1.4, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
+                    "ttl": 60.0}],
     },
 )

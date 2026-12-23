@@ -748,10 +748,10 @@ def sec_walks(kinds):
 
 
 # ====================================================================== S2: I-PREFIX
-def step_done(W, sq, v):
+def step_done(W, sq, v, slot=0):
     """Is step v of the woman's way out done already (the state says so: a gland that has run empty by itself)?"""
     k, C = P.kind_of(W.dev, W.H, W.hive)
-    st = P.seq_states(sq, P.Ctx(W.H, W.hive, W.dev, k, C, 0, W.H.devices).v)
+    st = P.seq_states(sq, P.Ctx(W.H, W.hive, W.dev, k, C, slot, W.H.devices).v)
     return st[[s_.id for s_ in sq.steps].index(v)][0] == "done"
 
 
@@ -807,7 +807,7 @@ def sec_prefix(kinds):
 
 # ====================================================================== S3: the v1 Dynamo's jam (audit F6)
 def sec_dynamo_trap():
-    print("-- S3 I-TRAP for the v1 Lumen Dynamo (audit F6): the release stays open on a jammed drum", flush=True)
+    print("-- S3 I-TRAP for the Lumen Dynamo (audit F6): the release stays open on a jammed drum", flush=True)
     W = Walker("dynamo", run_seed("dynamo") ^ 0x77, witness=False)
     H, hive, dev = W.H, W.hive, W.dev
     check(sum(1 for o in dev["occ"] if o) == 3, "three walkers in the wheel (%s)" % dev["occ"])
@@ -829,16 +829,24 @@ def sec_dynamo_trap():
         nid = dev["occ"][slot]
         if not nid:
             continue
-        ent = view(W, conn, dev, slot, "held")
         n = H.s.npcs.active.get(nid)
         b0 = DV.body_mark(n.body) if n is not None else None
-        rr = act(W, conn, dev, "free", slot, ent.get(("free", slot)), None, 10 + slot)
+        steps, codes = release_steps(C, slot), []
+        sprung = ("override", slot) in view(W, conn, dev, slot, "held")
+        for v in steps:                                 # (her sequence as its table has it: brake, crown, free)
+            if step_done(W, C.seqs["out"], v, slot):
+                codes.append("done")                    # (the jam holds the drum: its brake is no step any more)
+                continue
+            ent = view(W, conn, dev, slot, "held")
+            rr = act(W, conn, dev, v, slot, ent.get((v, slot)), None, 10 + slot) if (v, slot) in ent else {}
+            codes.append((rr or {}).get("code") or "not offered")
         out = dev["occ"][slot] is None
         worse = DV.body_worse(b0, n.body) if n is not None else []     # (every field: the crown comes off too)
         crown = bool(n is not None and n.d.get("crown"))
-        outs.append((nid, ("free", slot) in ent, (rr or {}).get("code"), out, worse, crown))
-    check(len(outs) == 3 and all(o[1] and o[3] and not o[4] for o in outs),
-          "on the jammed drum every walker is offered her free and let out, her body no worse: %s" % outs)
+        outs.append((nid, sprung, codes, out, worse, crown))
+    check(len(outs) == 3 and all(o[1] and o[2] == ["done", "ok", "ok"] and o[3] and not o[4] for o in outs),
+          "on the jammed drum every walker is offered the override, and her way out step by step lets her out, her body "
+          "no worse: %s" % outs)
     check(all(not o[5] for o in outs if H.s.npcs.active.get(o[0]) is not None),
           "... and the crown comes off with her release, quietly - no head pain, no sedation, no faint (else it "
           "would only walk her back)")

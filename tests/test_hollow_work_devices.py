@@ -47,6 +47,14 @@ def check(ok, what):
         FAILS.append(what)
 
 
+def monitor():
+    """What the panel's monotone-safety monitor had to undo or count (CONTROLS 3.10): any entry is a kind's bug."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
+    check(not P.MONOTONE and not getattr(D, "GUARDED", None), "the panel's monitor undid nothing and the framework had to "
+          "put no body back (%s %s)" % (dict(P.MONOTONE), dict(getattr(D, "GUARDED", None) or {})))
+
+
 def section(name, t0):
     print("     [%s: %.2f s]" % (name, time.time() - t0))
 
@@ -493,6 +501,98 @@ def table_loom():
           % ECO.stock_of(hive, "crowns"))
 
 
+def table_dynamo():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_dynamo as Y
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_HOUR
+    t = Table("dynamo").long()
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    n = t.her()
+    n.body.energy = 0.9
+    t.run(60.0)
+    v = t.vals()
+    check(abs(dev["st"]["spin"] - 0.75) < 0.01 and v["crowned"] and v["afoot"] == "walking" and v["going"] == "3 of 3"
+          and v["power"] > 0.5, "dynamo's panel: three crowned walkers turn it, %s turns a minute, %s"
+          % (v["turns"], v["mine"]))
+    check(t.why("crown") == "Brake the wheel first." and t.why("free") == "Brake the wheel first."
+          and t.why("brake") is None and t.why("jam") is None, "dynamo's panel: nobody is stepped off a turning wheel")
+    # the dial: slower steps for all of them, and the ledger's power by as much
+    u = lambda: ECO.workers(H, hive, dev, ECO.row("dynamo"), "power", ECO.occ_of(H, dev))      # noqa: E731
+    u1 = u()
+    check(t.dial("pace", 0.4) == "ok", "dynamo's dial: the wheel eased to 0.4")
+    s0 = n.d["med"]["strain"]
+    t.run(GAME_HOUR)
+    check(abs(dev["st"]["spin"] - 0.3) < 0.01 and abs(u() - 0.4 * u1) < 0.02 and u1 > 2.0
+          and abs(n.d["med"]["strain"] - s0 - 0.4 * Y.STRAIN_H) < 0.004,
+          "dynamo's dial: the wheel at %.2f rad/s, %.2f walkers' power of %.2f, her strain +%.3f an hour"
+          % (dev["st"]["spin"], u(), u1, n.d["med"]["strain"] - s0))
+    check(t.dial("pace", 0.8) != "ok", "dynamo's dial: never back up by the player's hand")
+    # the brake: a smooth stop for all of them, and a wheel that waits for a Wright
+    check(t.press("brake") == "ok" and t.steps()[0] == "run" and t.vals()["braking"] and t.steps()[1] == "locked",
+          "dynamo's way out: the brake on, the wheel running down (%s)" % t.said)
+    H.s.clock.t += 1.0
+    sp = K.snap(H, dev, 0, n, n.d["ahold"])["sp"]
+    H.s.clock.t += 2.1
+    check(0.0 < sp < 0.6 and K.snap(H, dev, 0, n, n.d["ahold"])["sp"] == 0.0 and t.steps() == ["done", "ready", "locked"]
+          and t.why("brake") == "The wheel is still.", "dynamo: her steps slow with the wheel (%.2f), and it stands" % sp)
+    meds = [n.d["med"]] + [H.s.npcs.index[o]["med"] for o in dev["occ"][1:]]
+    s0 = [m["strain"] for m in meds]
+    t.run(2 * GAME_HOUR)
+    check([m["strain"] for m in meds] == s0 and u() == 0.0 and not ECO.running(dev) and dev["st"]["spin"] == 0.0,
+          "dynamo: braked, none of the three walks, nothing strains them, no power is made")
+    check(K.restart(H, hive, dev, "p") is False and K.retune(H, hive, dev, "hive") and not Y.held(dev)
+          and t.P.dial(dev, "pace") == 1.0, "dynamo: only the hive's hand lets it go again (its service)")
+    t.run(60.0)
+    check(abs(dev["st"]["spin"] - 0.75) < 0.01, "dynamo: ... and they walk again")
+    # one of them out: the crown off with the wheel still, and the wheel never turns under a bare head
+    t.press("brake")
+    t.run(4.0)
+    m0 = D.body_mark(n.body)
+    check(t.press("crown") == "ok" and not n.d.get("crown") and t.pack().get("thrall_crown") == 1
+          and not D.body_worse(m0, n.body), "dynamo's way out: her crown prised off, inert, no pain (%s)" % t.said)
+    HOLDS = __import__("sentient.hollow.holds", fromlist=["crown_on"])
+    on, HOLDS.crown_on = HOLDS.crown_on, lambda *a, **k: False
+    try:
+        check(K.restart(H, hive, dev, "hive") is False, "dynamo: no Wright lets it go under a bare head it cannot crown")
+        t.run(20.0)
+        check(Y.held(dev) and dev["st"]["spin"] == 0.0 and t.steps() == ["done", "done", "ready"],
+              "dynamo: ... it stays still under her")
+    finally:
+        HOLDS.crown_on = on
+    check(t.press("free") == "ok" and dev["occ"][0] is None and not n.d.get("ahold") and not D.body_worse(m0, n.body)
+          and Y.held(dev), "dynamo's way out: stepped off the wheel, no worse - and it waits, still, for the hive's hand (%s)"
+          % t.said)
+    check(K.restart(H, hive, dev, "hive") is True, "dynamo: ... which lets it go for the two left")
+    t.run(30.0)
+    check(abs(dev["st"]["spin"] - 0.5) < 0.01, "dynamo: ... at %.2f rad/s" % dev["st"]["spin"])
+    # out of the world, the crown off her record; the axle jammed with walkers in it: their way out stays open (F6)
+    check(t.press("jam") == "ok" and dev["st"]["jam"] is True and dev["jam"] is True and t.why("jam") == "The axle is already jammed."
+          and hive["alarm"] >= 0.1, "dynamo: the axle jammed (%s)" % t.said)
+    t.run(3.0)
+    nid = dev["occ"][1]
+    check(t.steps("out", 1) == ["done", "ready", "locked"] and t.press("crown", 1) == "ok"
+          and not (H.s.npcs.records[nid] or {}).get("crown") and t.press("free", 1) == "ok" and dev["occ"][1] is None,
+          "dynamo: on the jammed drum her way out stays open, step by step (%s)" % t.said)
+    check(K.unjam(H, hive, dev, "p") is False and Y.unjam(H, hive, dev, "hive") is True and not Y.held(dev)
+          and ECO.running(dev), "dynamo: only the hive's hand frees the axle")
+    # sprung: the brake and the crown at once
+    n2 = t.FZ.HS.woman(H, "wheel_two", seed=9, age=33.0)
+    t.FZ.hold_with_clock(H, hive, dev, n2, 0)
+    n2.d["crown"] = {"hive": hive["id"], "by": "a1", "t": H.now(), "grip": 0.85, "g0": 0.85, "will": 0.0, "pulse": 0.0, "n": 0}
+    m0 = D.body_mark(n2.body)
+    check(t.press("override") == "ok" and dev["occ"][0] is None and not n2.d.get("crown") and not D.body_worse(m0, n2.body)
+          and Y.held(dev), "dynamo: sprung off - out, bareheaded, no worse; the wheel stands (%s)" % t.said)
+    # nobody watching: the hive's Wright comes round after three game hours
+    H.s.player.pos = [dev["a"][0] + 500.0, 60.0, dev["a"][2]]
+    hive.setdefault("units", [])
+    H.units_of = lambda hv, caste=None: ["w1"] if caste in (None, "wright") else []
+    K.work(H, hive, dev, 2.0 * GAME_HOUR, H.now() + 2.0 * GAME_HOUR)
+    was = Y.held(dev)
+    K.work(H, hive, dev, 2.0 * GAME_HOUR, H.now() + 4.0 * GAME_HOUR)
+    check(was and not Y.held(dev), "dynamo: unseen, a Wright has let it go within three game hours")
+
+
 def test_memory():
     from sentient.hollow import devices as D
     from sentient.hollow import dev_memory as M
@@ -798,19 +898,21 @@ def test_dynamo():
     sm = H.s.npcs.index["wk0"]
     K.bg(H, hive, dev, 0, "wk0", sm, GAME_HOUR, H.now())
     check(abs(sm["med"]["strain"] - 0.17) < 1e-6, "dynamo (background): strain +0.07 a game hour")
-    acts = K.actions(H, hive, dev, "p1")
-    check(acts and acts[0]["a"] == "jam" and acts[0]["enabled"], "dynamo: the panel offers 'Jam the axle'")
     al0 = hive["alarm"]
-    check(K.act(H, hive, dev, "jam", 0, "p1", {"ws": None}) is True and st["jam"] is True and st["spin"] == 0.0,
-          "dynamo: jammed - the wheel stops dead")
+    H.s.player.pos = [dev["a"][0] + 1.5, dev["a"][1] + 0.0, dev["a"][2] + 0.5]
+    check(K.jam(H, hive, dev, "p1") is True and st["jam"] is True and st["spin"] == 0.0, "dynamo: jammed - the wheel stops")
+    sp = [Y.spin_now(dev, H.now() + t) for t in (0.0, 0.5, 1.0, 1.9, 2.0)]
+    check(abs(sp[0] - 0.75) < 0.01 and all(b < a for a, b in zip(sp, sp[1:])) and sp[-1] == 0.0,
+          "dynamo: ... grinding down over two seconds, never at once (%s)" % [round(x, 2) for x in sp])
     check(H.s.app.fx("hollow_crack") and hive["alarm"] > al0, "dynamo: the jam cracks (fx) and the hive is alarmed")
-    check(not K.actions(H, hive, dev, "p1")[0]["enabled"], "dynamo: ... and cannot be jammed twice")
+    check(K.jam(H, hive, dev, "p1") is False, "dynamo: ... and cannot be jammed twice")
     K.work(H, hive, dev, 5.0, H.now())
     check(st["spin"] == 0.0, "dynamo: a jammed wheel stays still")
     s1 = sm["med"]["strain"]
     K.bg(H, hive, dev, 0, "wk0", sm, GAME_HOUR, H.now())
     check(sm["med"]["strain"] == s1, "dynamo: nobody walks a jammed wheel")
-    check(K.act(H, hive, dev, "unjam", 0, "p1", None) is False and st["jam"] is True, "dynamo: the player cannot restart it")
+    check(K.unjam(H, hive, dev, "p1") is False and K.restart(H, hive, dev, "p1") is False and st["jam"] is True,
+          "dynamo: the player cannot restart it")
     check(Y.unjam(H, hive, dev, "a7") is True and st["jam"] is False, "dynamo: the hive's own Wright frees the axle")
     # a walker in the world
     for i in range(3):
@@ -821,7 +923,13 @@ def test_dynamo():
     K.on_enter(H, hive, dev, 1, n, ah, H.now())
     evs = run_ticks(H, K, hive, dev, n, ah, GAME_HOUR, slot=1)
     check("walk" in evs and abs(n.d["med"]["strain"] - 0.07) < 0.003, "dynamo: she walks; strain +0.07 a game hour (%.3f)" % n.d["med"]["strain"])
-    check(n.body.parts["l_foot"]["pain"] >= 0.1 and n.body.energy <= 0.9 - 0.059, "dynamo: aching feet, energy drained")
+    dev["p"] = {"pace": 0.4}
+    s0, e0 = n.d["med"]["strain"], n.body.energy
+    n2_ = run_ticks(H, K, hive, dev, n, ah, GAME_HOUR, slot=1)
+    check("walk" in n2_ and abs(n.d["med"]["strain"] - s0 - 0.028) < 0.002 and e0 - n.body.energy < 0.03,
+          "dynamo: the wheel eased to 0.4, her strain and her strength go at 0.4 (%.3f)" % (n.d["med"]["strain"] - s0))
+    dev["p"] = {}
+    check(n.body.parts["l_foot"]["pain"] >= 0.1 and n.body.energy <= 0.9 - 0.079, "dynamo: aching feet, energy drained")
     for _ in range(30):
         H.s.clock.t += 1.0
         K.work(H, hive, dev, 1.0, H.now())
@@ -1274,7 +1382,7 @@ def main():
     seed = int(args[0]) if args else 777
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
-                     ("loom's table", table_loom)):
+                     ("loom's table", table_loom), ("dynamo's table", table_dynamo)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()
@@ -1285,6 +1393,7 @@ def main():
             traceback.print_exc()
             check(False, "%s: ran without an exception" % name)
         section(name, t)
+    monitor()
     section("unit checks", t0)
     if "--unit" not in sys.argv and only is None:
         smoke(seed)

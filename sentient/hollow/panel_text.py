@@ -243,6 +243,12 @@ DONE = {
     ("loom", "snap"): "It goes with a dry crack; the tendrils hang loose over the bench.",
     ("loom", "tray"): "You tip out what her hands made, warm still.",
     ("loom", "override"): "The sleeves spring open, the crown drops dead in your hands, and she is out.",
+    ("dynamo", "dial"): "The great wheel leans slower; their steps shorten with it.",
+    ("dynamo", "brake"): "The pawls drop one after another, and the wheel runs down, sighing.",
+    ("dynamo", "crown"): "Its spines draw in, one after another. She sways, and stands on her own feet.",
+    ("dynamo", "free"): "She steps over the rim, on to ground that does not move.",
+    ("dynamo", "jam"): "The axle jams with a crack of bone; the great wheel shudders to a stop.",
+    ("dynamo", "override"): "The pawls slam home, the crown drops dead in your hands, and she is over the rim.",
 }
 DONE_CLASS = {
     "care": "It eases.",
