@@ -16,7 +16,7 @@ ROW = dict(
     # stroke (tone, grip, the drum's dial, what her will holds back), 0 for a shipped oar or a crank off its shaft
     makes={"sap": 0.055, "heat": 0.04}, eats={"crowns": 0.0}, stores={}, heat=0.0,
     mult=("rhythm", "tone", "grip"), tray={},
-    st={"sr": 1, "sap": 0.05, "ship": 0, "cpl": 0, "rel": 0.25},
+    st={"sr": 1, "sap": 0.05, "ship": 0, "wr": 0, "cpl": 0, "rel": 0.25},
     session={"kind": "shift"},
     exit=[({"any": [[["med.strain", ">=", 0.55]], [["body.energy", "<", 0.12]]]}, ("somnarium",), "spent")],
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],

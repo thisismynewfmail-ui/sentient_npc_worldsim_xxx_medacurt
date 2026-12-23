@@ -333,7 +333,7 @@ class Galley(Kind):
         return [a[0] + 0.5 - x * dz - z * dx, a[1] + 0.46, a[2] + 0.5 + x * dx - z * dz], yaw_of(f)
 
     def st0(self, dev):
-        return {"on": True, "sr": 0, "sap": 0.0, "ship": 0, "cpl": 1, "rel": 0.0}
+        return {"on": True, "sr": 0, "sap": 0.0, "ship": 0, "wr": 0, "cpl": 1, "rel": 0.0}
 
     def med(self, n, sm):
         return med_of(n) if n is not None else ((sm or {}).get("med") or {})
@@ -564,6 +564,7 @@ class Galley(Kind):
         crew = Crew(H, dev)
         on = crew.rowing()
         st["ship"] = sum(1 << i for i, nid in enumerate(crew.nid) if nid and crew.inboard[i])
+        st["wr"] = sum(1 << i for i, nid in enumerate(crew.nid) if nid and P._place(dev, i).get("wrap"))
         if not on:
             st["sr"] = 0
         elif hive is not None:
@@ -819,6 +820,7 @@ class Galley(Kind):
 
     def do_wrap(self, H, hive, dev, slot, arg, by, conn):
         place(dev, slot)["wrap"] = True
+        self.tile(H, dev, hive)
 
     def do_grease(self, H, hive, dev, slot, arg, by, conn):
         place(dev, slot)["grease"] = True
@@ -931,7 +933,8 @@ class Galley(Kind):
             Verb("ship", "care", on="slot", label="Ship her oar", when=lambda c: "Her oar is shipped." if c.v["shipped"] else None,
                  tip="Drawn inboard, it asks nothing of her until a Wright runs it out again."),
             Verb("shipall", "care", label="Ship every oar", hold=1.5, when=lambda c: None if c.v["anyrow"] else "Every oar is in."),
-            Verb("wrap", "care", on="slot", label="Wrap her hands", when=lambda c: "Her hands are wrapped." if c.v["wrap"] else None),
+            Verb("wrap", "care", on="slot", label="Wrap her loom", when=lambda c: "It is wrapped." if c.v["wrap"] else None,
+                 tip="Cloth where her hands go: her forearms ache less."),
             Verb("grease", "care", on="slot", label="Grease the oarlock", when=lambda c: "It runs easily." if c.v["grease"] else None,
                  tip="The same stroke for a tenth less of her."),
             Verb("pad", "care", on="slot", label="Pad her crown", when=lambda c: "There is no crown on her." if c.v["bare"]
@@ -974,7 +977,7 @@ class Galley(Kind):
         vit=("hr", "energy", "pain", "stress", "temp", "con"),
         states={"still": ("crank off", 1), "shipped": ("oars shipped", 0)},
         cos=[Cos("drum", "color", "Drum glow", "#ff9a6a"), Cos("sap", "color", "Sap hue", "#ffc040"),
-             Cos("flesh", "color", "Gasket flesh", "#7a3a34"),
+             Cos("flesh", "color", "Oarlocks and pumps", "#7a3a34"),
              Cos("breath", "range", "Breath of the hull", 0.5, lo=0, hi=1, step=0.05),
              Cos("boom", "range", "Drum (what you hear)", 0.7, lo=0, hi=1, step=0.05),
              Cos("creak", "range", "Creak of the oars (what you hear)", 0.6, lo=0, hi=1, step=0.05)],

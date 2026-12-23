@@ -186,7 +186,7 @@ PAINS = "the oar in my hands and the drum that never misses"
 DONE = {
     ("galley", "ship"): "The oar slides in and lies along the keel. Her arms come down.",
     ("galley", "shipall"): "Every oar comes home, one after another, like a hand closing.",
-    ("galley", "wrap"): "Cloth round both palms. She flexes her fingers and looks at you.",
+    ("galley", "wrap"): "Cloth wound round the loom where her hands go. She flexes her fingers and looks at you.",
     ("galley", "grease"): "Tallow, worked into the oarlock. The oar runs quieter.",
     ("galley", "pad"): "A fold of cloth under the leads. It will bite half as hard.",
     ("galley", "crack"): "The seat lifts a hair. The whole main begins to hiss.",

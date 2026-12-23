@@ -6,7 +6,7 @@ import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 // The oar in HER SEAT'S FRAME, metres (x to her right, y up from the bench, z to her back; the keel lies on the side `-bank`:
 // bank 1 for the even slots, whose benches stand at x = +2). The model draws the same oar from these numbers.
-//   px, py, pz: the gasket it pivots in, seen from the seat; hand: her two hands on it, measured out from the pivot; end: the
+//   px, py, pz: the oarlock it pivots in, seen from the seat; hand: her two hands on it, measured out from the pivot; end: the
 //   butt of the loom; amp: how far it swings each way (rad); lift: how far it rises on the way back; in: the pivot to the pin
 //   that takes it at the rack; stow: where it lies when it is shipped (rad: the loom forward, along the keel)
 export const OAR = Object.freeze({ px: 0.62, py: 0.31, pz: -0.345, hand: Object.freeze([0.43, 0.81]), end: 0.835, amp: 0.185, lift: 0.05, in: 1.08, stow: 1.25 });
@@ -83,7 +83,7 @@ registerPose('galley', {
     p.headX = (p.headX || 0) + 0.16 * (1 - e) * on - 0.05 + 0.2 * C.sa * on + 0.22 * ship;
     if (h.m === 'resist') p.headX -= 0.16;                    // (holding it back she looks up, at the drum)
     if (h.m === 'shield') { p.headX += 0.2; p.chestX -= 0.08; }     // (the crown burned: her head goes down between her shoulders, her hands stay shut on the oar)
-    if (h.m === 'whisper') p.headY = (p.headY || 0) + 0.24 * bank;       // (toward the bench across the keel)
+    if (h.m === 'talk') p.headY = (p.headY || 0) + 0.24 * bank;          // (a whisper: toward the bench across the keel)
     // 3. the hands, last: on the loom wherever it is; as it slides home they let it go and come to her knees
     HAND[3] = 0.16;
     const c = Math.cos(fi), s = Math.sin(fi);
@@ -96,7 +96,6 @@ registerPose('galley', {
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
     flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
-    if (C.md.talk) p.headY = (p.headY || 0) + 0.2 * C.side;
   },
   head: 0.6,
   gallery: [
@@ -118,6 +117,11 @@ registerPose('galley', {
       out.push([pitch < 0.01, 'galley: she sits upright on her bench, bank ' + s]);
       out.push([miss < 0.02, 'galley: her hand lies on the oar all through the stroke (off by ' + (miss * 1000).toFixed(1) + ' mm at ' + at + '), bank ' + s]);
       out.push([hi - lo > 0.5, 'galley: her elbows bend with the pull (' + lo.toFixed(2) + ' .. ' + hi.toFixed(2) + '), bank ' + s]);
+    }
+    // a whisper goes across the keel: the even slots sit at +x, so toward it is her left (headY > 0), the odd ones' their right
+    for (const s of [0, 1]) {
+      const bank = s ? -1 : 1, d = (T.pose({ k: 'galley', m: 'talk', s, u: 0.2 }).headY || 0) - (T.pose({ k: 'galley', m: 'row', s, u: 0.2 }).headY || 0);
+      out.push([d * bank > 0.15, 'galley: whispering she turns to the bench across the keel, bank ' + s + ' (' + d.toFixed(2) + ')']);
     }
     out.push([OAR.hand[1] < OAR.end && Math.abs(pull(0)) < 1e-9 && Math.abs(pull(DRIVE) - 1) < 1e-9, 'galley: her hands are on the loom; the pull runs from the catch to the finish']);
     return out;
