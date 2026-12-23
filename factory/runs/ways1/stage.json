@@ -6,19 +6,19 @@
    "id": "ways1",
    "title": "WAYS1 Where the ways run",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Step 1 is delivered and accepted; go on with steps 2 to 4. Read from_coordinator.md, from_z6_and_coordinator.md and (when it exists; look again before every step) from_z6.md in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/. Deliver step by step: a line in READY.md there for every finished, green, signed commit; names other packages call go into interface.md there. You work on a helper machine: F/out/halls-t/data is not here (build one small plan yourself and pickle it), and runs/halls/shared.md is only a copy that is overwritten every four minutes: write what is meant for it into interface.md under the heading 'For runs/halls/shared.md', the coordinator carries it over."
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Steps 1 and 2 are delivered (READY.md); finish steps 3 and 4. Read from_coordinator.md (its newest entry first), from_z6_and_coordinator.md and (look again before every step) from_z6.md in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/. Deliver step by step: a line in READY.md there for every finished, green, signed commit; names other packages call go into interface.md there. You work on a helper machine: F/out/halls-t/data is not here (build one small plan yourself and pickle it), and runs/halls/shared.md is only a copy that is overwritten every four minutes: write what is meant for it into interface.md under the heading 'For runs/halls/shared.md', the coordinator carries it over."
   }
  },
  "id": "ways1",
- "run": "wf_4494d3ea-8e1",
- "started": "2026-12-23T12:43:16.102Z",
+ "run": "wf_7f0d7902-5c1",
+ "started": "2026-12-23T23:49:26.532Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "ae8f3b7b8f7f9856a",
+   "a5fc109e72374d895",
    "open",
    null
   ]
@@ -27,5 +27,5 @@
  "branch": "fp/ways1",
  "head": "3ccfa730237007dd7c0e5e1f326a4d6140d5a83c",
  "uncommitted": 2,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:58Z"
 }

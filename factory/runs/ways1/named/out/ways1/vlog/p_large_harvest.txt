@@ -1,0 +1,33 @@
+large harvest v0  43 ways 859 racks 0.19s faults 0
+large harvest v1  43 ways 854 racks 0.19s faults 0
+large harvest v2  45 ways 859 racks 0.15s faults 0
+  large harvest v3 d3.post.gel    ('tube', 'branch_coil') x10 s12.4..13.7 [25.1, -30.7, 24.6]..[26.4, -30.7, 24.6] branch_coil
+large harvest v3  45 ways 853 racks 0.13s faults 1
+  large harvest v4 d3.ring        ('rock', '') x4 s36.9..294.6 [23.0, -30.5, 2.9]..[24.4, -30.5, 6.6] open cells in a stretch of rock
+  large harvest v4 d3.ring        ('hatch', '') x2 s293.9..293.9 [25.0, -30.3, 6.6]..[25.0, -30.3, 6.6] met aslant
+  large harvest v4 d2.post.cantor ('hatch', '') x4 s39.3..39.3 [68.0, -17.4, 27.1]..[68.0, -17.4, 27.1] not on solid wall at (68.0, -17.6, 27.5)
+large harvest v4  45 ways 850 racks 0.19s faults 3
+  large harvest v5 d2.ring        ('hatch', '') x2 s40.9..40.9 [5.0, -19.5, 33.5]..[5.0, -19.5, 33.5] not on solid wall at (5.5, -21.6, 34.0)
+large harvest v5  44 ways 849 racks 0.20s faults 1
+large harvest v6  45 ways 859 racks 0.14s faults 0
+  large harvest v7 d2.post.cantor ('hatch', '') x4 s39.3..39.3 [68.0, -17.4, 27.1]..[68.0, -17.4, 27.1] not on solid wall at (68.0, -17.6, 27.5)
+large harvest v7  45 ways 852 racks 0.14s faults 1
+  large harvest v8 d2.post.heart  ('tube', 'branch_recovery') x8 s55.1..56.9 [26.2, -19.6, 23.6]..[26.2, -21.4, 23.6] branch_recovery
+large harvest v8  44 ways 853 racks 0.20s faults 1
+large harvest v9  44 ways 852 racks 0.13s faults 0
+  large harvest v10 d2.ring        ('rock', '') x4 s57.9..251.8 [2.9, -19.5, 37.0]..[6.6, -19.5, 35.5] open cells in a stretch of rock
+  large harvest v10 d2.ring        ('hatch', '') x2 s251.3..251.3 [6.6, -19.3, 35.0]..[6.6, -19.3, 35.0] met aslant
+large harvest v10 45 ways 861 racks 0.15s faults 2
+  large harvest v11 d3.ring        ('rock', '') x4 s36.9..294.6 [23.0, -30.5, 2.9]..[24.4, -30.5, 6.6] open cells in a stretch of rock
+  large harvest v11 d3.ring        ('hatch', '') x2 s293.9..293.9 [25.0, -30.3, 6.6]..[25.0, -30.3, 6.6] met aslant
+large harvest v11 44 ways 857 racks 0.13s faults 2
+  large harvest v12 d2.ring        ('hatch', '') x5 s56.9..258.8 [26.5, -19.5, 5.0]..[23.0, -19.5, 7.0] not on solid wall at (25.7, -21.6, 5.5)
+large harvest v12 45 ways 850 racks 0.13s faults 1
+  large harvest v13 d2.ring        ('rock', '') x4 s36.4..343.6 [56.9, -19.5, 23.0]..[53.4, -19.5, 24.5] open cells in a stretch of rock
+  large harvest v13 d2.ring        ('hatch', '') x2 s343.1..343.1 [53.4, -19.3, 25.0]..[53.4, -19.3, 25.0] met aslant
+large harvest v13 45 ways 853 racks 0.14s faults 2
+large harvest v14 44 ways 853 racks 0.14s faults 0
+  large harvest v15 d2.ring        ('rock', '') x4 s112.6..218.6 [2.9, -19.5, 37.0]..[6.6, -19.5, 35.5] open cells in a stretch of rock
+  large harvest v15 d2.ring        ('hatch', '') x2 s218.0..218.0 [6.6, -19.3, 35.0]..[6.6, -19.3, 35.0] met aslant
+  large harvest v15 d2.sanguine    ('head', '') x56 s46.4..51.9 [-9.0, -19.8, 32.3]..[-9.0, -19.8, 37.7] (-10, -25, 32, 2.99)
+large harvest v15 44 ways 855 racks 0.14s faults 3

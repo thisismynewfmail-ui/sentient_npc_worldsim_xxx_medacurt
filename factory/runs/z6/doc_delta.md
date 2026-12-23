@@ -1,6 +1,6 @@
 # WP-Z6 (fp/z6) - doc delta (plan 4.6), for the phase closer
 
-No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next dd46038) and the new
+No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next be88ae38) and the new
 text. Entry 5 carries the table and the sketches of the sixteen layouts; both are printed from the code (out/z6/doc/make_delta.py
 asserts every old text and every seed in the table).
 
@@ -35,14 +35,15 @@ asserts every old text and every seed in the table).
 ```
    `zones`, `r` and `escaped_r`.
 
-   Which factory a hive is, its seed says: `hive_gen2.variant_of(seed)` picks one of the sixteen entries of
+   Which factory a hive is, its seed says: `hive_gen2.variant_of(seed)` picks one of the fifteen variants of
    `hive2/variants.TABLE` - which hall stands in which sector of decks 2 and 3, which of its proved forms a hall takes,
-   where a Long Throat winds - and the plan carries its number as `plan["variant"]` (0: the first plan, cell for cell as
-   before). The second hive a player finds is a different place, learnt anew; the column, the towers, the spokes and the
+   where a Long Throat winds - and the plan carries its number as `plan["variant"]`. (Entry 0
+   is the first plan, cell for cell as before; no hive a player can find is built as it: only the suites' own seeds,
+   `variants.PINNED`, are.) The second hive a player finds is a different place, learnt anew; the column, the towers, the spokes and the
    Long Throat, every hall's name, size, devices and place in the flow are the same in all sixteen, and nothing is ever
    mirrored. A hive's record holds the seed and **not** the variant - every rebuild derives it again - so the table's
    order, its length and its salt never change once a hive has been founded with them (tests/test_hive_gen2.py holds
-   sixteen real hives' seeds to it). `variant=` of `build_hive2` is for tests and tools. layout.md 10.5 and 10.6 have the
+   fifteen real hives' seeds to it). `variant=` of `build_hive2` is for tests and tools. layout.md 10.5 and 10.6 have the
    rules, the table and a sketch of each.
 4. Device records from the blueprint
 ```
@@ -54,13 +55,13 @@ asserts every old text and every seed in the table).
 **old**
 
 ```
-| `python tests/test_hollow_route.py [--quick]` | ~10 s | runtime routing in a v2 hive (route.py, docs/factory-design/design/layout.md 19), on one plan per size: every walked cell has its segment and seg_at agrees at every turn of the hive; no segment over 24; every door its own segment; with the key every segment reached; from the gate's outside to every stand below the surface leg by leg with the real nav.PathSearch, each leg within its budget; a walker of 17.9 gets no route into the hive (one of 18 gets every one), no plain search in its place, and one already inside only the way out (audit C1(b)); with every seal-door slack a keyless walker gets out from every deck-3 stand to the gate's inside, with them shut there is no way - and the first door on the way out is found and reached; the doors' state read from the world (no cache cleared): every seal-door broken, not slack - out from every deck-3 stand through the empty doorways, walked without the key, no door left to pound on; the ramp's door shut but unlocked - her way goes through it, locked again - none; capsule legs only for riders; a called walk never crosses a shut door; a captive's short walks stay her plain search between stands in one segment or two a portal joins, never between two decks (near_segs); the cache, the bad pairs after three failures, ECONOMY's legs() and route_time |
+| `python tests/test_hollow_route.py [--quick]` | ~10 s | runtime routing in a v2 hive (route.py, docs/factory-design/design/layout.md 19), on one plan per size: every walked cell has its segment and seg_at agrees at every turn of the hive; no segment over 24; every door its own segment; with the key every segment reached; from the gate's outside to every stand below the surface leg by leg with the real nav.PathSearch, each leg within its budget; a walker of 17.9 gets no route into the hive (one of 18 gets every one), no plain search in its place, and one already inside only the way out; a follower under 18 never follows in - with the one she follows inside (halls on every deck, the courtyard) she stops where she stands just outside, or waits at the gate spot (clear of the hive and its pad) when far off or too near; 18.0 follows; nobody waits for one outside; with every seal-door slack a keyless walker gets out from every deck-3 stand to the gate's inside, with them shut there is no way - and the first door on the way out is found and reached; the doors' state read from the world (no cache cleared): every seal-door broken, not slack - out from every deck-3 stand through the empty doorways, walked without the key, no door left to pound on; the ramp's door shut but unlocked - her way goes through it, locked again - none; capsule legs only for riders; a called walk never crosses a shut door; a captive's short walks stay her plain search between stands in one segment or two a portal joins, never between two decks (near_segs); the cache, the bad pairs after three failures, ECONOMY's legs() and route_time |
 ```
 
 **new**
 
 ```
-| `python tests/test_hollow_route.py [--quick] [--variants all\|none\|3,7] [--sizes small,medium,large] [--day N] [--only-variants]` | (…) (`--variants all`: (…)) | runtime routing in a v2 hive (route.py, docs/factory-design/design/layout.md 19), on one plan per size, and its graph, routes and escapes on a layout variant that changes by the day (`--day N` repeats a day's, `--variants all` takes every one, `--only-variants` leaves the first plan out): every walked cell has its segment and seg_at agrees at every turn of the hive; no segment over 24; every door its own segment; with the key every segment reached; from the gate's outside to every stand below the surface leg by leg with the real nav.PathSearch, each leg within its budget; a walker of 17.9 gets no route into the hive (one of 18 gets every one), no plain search in its place, and one already inside only the way out (audit C1(b)); with every seal-door slack a keyless walker gets out from every deck-3 stand to the gate's inside, with them shut there is no way - and the first door on the way out is found and reached; the doors' state read from the world (no cache cleared): every seal-door broken, not slack - out from every deck-3 stand through the empty doorways, walked without the key, no door left to pound on; the ramp's door shut but unlocked - her way goes through it, locked again - none; capsule legs only for riders; a called walk never crosses a shut door; a captive's short walks stay her plain search between stands in one segment or two a portal joins, never between two decks (near_segs); the cache, the bad pairs after three failures, ECONOMY's legs() and route_time |
+| `python tests/test_hollow_route.py [--quick] [--variants all\|none\|3,7] [--sizes small,medium,large] [--day N] [--only-variants]` | (…) (`--variants all`: (…)) | runtime routing in a v2 hive (route.py, docs/factory-design/design/layout.md 19), on one plan per size, and its graph, routes and escapes on a layout variant that changes by the day (`--day N` repeats a day's, `--variants all` takes every one, `--only-variants` leaves the first plan out): every walked cell has its segment and seg_at agrees at every turn of the hive; no segment over 24; every door its own segment; with the key every segment reached; from the gate's outside to every stand below the surface leg by leg with the real nav.PathSearch, each leg within its budget; a walker of 17.9 gets no route into the hive (one of 18 gets every one), no plain search in its place, and one already inside only the way out; a follower under 18 never follows in - with the one she follows inside (halls on every deck, the courtyard) she stops where she stands just outside, or waits at the gate spot (clear of the hive and its pad) when far off or too near; 18.0 follows; nobody waits for one outside; with every seal-door slack a keyless walker gets out from every deck-3 stand to the gate's inside, with them shut there is no way - and the first door on the way out is found and reached; the doors' state read from the world (no cache cleared): every seal-door broken, not slack - out from every deck-3 stand through the empty doorways, walked without the key, no door left to pound on; the ramp's door shut but unlocked - her way goes through it, locked again - none; capsule legs only for riders; a called walk never crosses a shut door; a captive's short walks stay her plain search between stands in one segment or two a portal joins, never between two decks (near_segs); the cache, the bad pairs after three failures, ECONOMY's legs() and route_time |
 ```
 
 ### 4. test_hive_gen2.py's row: the options, the time, the variants
@@ -68,13 +69,13 @@ asserts every old text and every seed in the table).
 **old**
 
 ```
-| `python tests/test_hive_gen2.py [--quick] [--jobs=N]` | ~70 s on two cores (`--quick` ~15 s, `--jobs=1` ~120 s) | generator v2, the three-deck factory (hive_gen2.py; docs/factory-design/design/layout.md section 21): 3 sizes x 5 doctrines x 2 seeds, each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and with every device (the new kinds by stand-ins): deterministic and built in well under 1.5 s; JSON-friendly; every cell inside its extent, nothing below -39, the land's cover over the wings; block ids, tiles, anchors, ids, capacity, every kind's count equal to the doctrine x size table, slots, footprints, panel reach, consoles, growth slots, stations, display stands; every open cell lined; with nav.py's moves and walkcheck's (they agree) every stand, walk-in anchor, walker, pen, vault, gullet, dock, stair end, post, patrol point, spawn point, growth slot, rest niche and the nexus reached from the gate and back, no trap, no hop, no duck spot, every fall of 2 or more railed, nobody on bars, every reached cell in a named room; nothing inside without the key, from deck 3 never the surface past locked seal-doors and the gate with them forced, every pen shut; no dark walked cell; belts in flow order into their gullets, tanks clear of walkers, tube vertices above heads; the stamp (compile_hive2 applied at every rotation) equal to the plan, within its budgets (compile, memory, a chunk's apply); seed 77 differs from 1234 in dressing only; integration K-1: the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 with no growth slot of its own, a large labour hive's sixth row stand reached |
+| `python tests/test_hive_gen2.py [--quick] [--jobs=N]` | ~70 s on two cores (`--quick` ~15 s, `--jobs=1` ~120 s) | generator v2, the three-deck factory (hive_gen2.py; docs/factory-design/design/layout.md section 21): 3 sizes x 5 doctrines x 2 seeds, each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and with every device (the new kinds by stand-ins): deterministic and built in well under 1.5 s; JSON-friendly; every cell inside its extent, nothing below -39, the land's cover over the wings; block ids, tiles, anchors, ids, capacity, every kind's count equal to the doctrine x size table, slots, footprints, panel reach, consoles, growth slots, stations, display stands; every open cell lined; with nav.py's moves and walkcheck's (they agree) every stand, walk-in anchor, walker, pen, vault, gullet, dock, stair end, post, patrol point, spawn point, growth slot, rest niche and the nexus reached from the gate and back, no trap, no hop, no duck spot, every fall of 2 or more railed, nobody on bars, every reached cell in a named room; nothing inside without the key, from deck 3 never the surface past locked seal-doors and the gate with them forced, every pen shut; no dark walked cell; belts in flow order into their gullets, tanks clear of walkers, tube vertices above heads; the stamp (compile_hive2 applied at every rotation) equal to the plan, within its budgets (compile, memory, a chunk's apply); seed 77 differs from 1234 in dressing only; the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 with no growth slot of its own, a large labour hive's sixth row stand reached; every plan places every one of the 33 new kinds (both seeds alike), and the table leaves none out of any size and doctrine |
 ```
 
 **new**
 
 ```
-| `python tests/test_hive_gen2.py [--quick] [--jobs=N] [--variants all\|none\|3,7] [--sizes small,medium,large] [--day N] [--only-variants]` | (…) on two cores (`--quick` (…), `--variants all --only-variants` (…), by night) | generator v2, the three-deck factory (hive_gen2.py; docs/factory-design/design/layout.md section 21): 3 sizes x 5 doctrines x 2 seeds, each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and with every device (the new kinds by stand-ins): deterministic and built in well under 1.5 s; JSON-friendly; every cell inside its extent, nothing below -39, the land's cover over the wings; block ids, tiles, anchors, ids, capacity, every kind's count equal to the doctrine x size table, slots, footprints, panel reach, consoles, growth slots, stations, display stands; every open cell lined; with nav.py's moves and walkcheck's (they agree) every stand, walk-in anchor, walker, pen, vault, gullet, dock, stair end, post, patrol point, spawn point, growth slot, rest niche and the nexus reached from the gate and back, no trap, no hop, no duck spot, every fall of 2 or more railed, nobody on bars, every reached cell in a named room; nothing inside without the key, from deck 3 never the surface past locked seal-doors and the gate with them forced, every pen shut; no dark walked cell; belts in flow order into their gullets, tanks clear of walkers, tube vertices above heads; the stamp (compile_hive2 applied at every rotation) equal to the plan, within its budgets (compile, memory, a chunk's apply); seed 77 differs from 1234 in dressing only; integration K-1: the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 with no growth slot of its own, a large labour hive's sixth row stand reached; the layout variants (layout.md 10.6), every check above for every one of the fifteen beside the first plan, in every size, for a harvest and a labour hive (`--variants all`; a plain run takes one a size and `--quick` one, others every day, `--day N` repeats a day's), and against the first plan: the same rooms, hall sizes, devices, slots, growth slots, mains, tanks, doors, stations and belts, no placement mirrored or bent (each compared as seen from its own front), no two decks open into each other, every spoke looks into its hall, the Long Throat nowhere under three wide and inside its square, the Crown closed but for its seal-door, no hall more than (…) times as far from the gate, half the extent within siting's; a real hive's seed gives the same geometry in its own dressing; the table itself, the pinned seeds, sixteen founded hives' seeds and what they were founded as |
+| `python tests/test_hive_gen2.py [--quick] [--jobs=N] [--variants all\|none\|3,7] [--sizes small,medium,large] [--day N] [--only-variants]` | (…) on two cores (`--quick` (…), `--variants all --only-variants` (…), by night) | generator v2, the three-deck factory (hive_gen2.py; docs/factory-design/design/layout.md section 21): 3 sizes x 5 doctrines x 2 seeds, each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and with every device (the new kinds by stand-ins): deterministic and built in well under 1.5 s; JSON-friendly; every cell inside its extent, nothing below -39, the land's cover over the wings; block ids, tiles, anchors, ids, capacity, every kind's count equal to the doctrine x size table, slots, footprints, panel reach, consoles, growth slots, stations, display stands; every open cell lined; with nav.py's moves and walkcheck's (they agree) every stand, walk-in anchor, walker, pen, vault, gullet, dock, stair end, post, patrol point, spawn point, growth slot, rest niche and the nexus reached from the gate and back, no trap, no hop, no duck spot, every fall of 2 or more railed, nobody on bars, every reached cell in a named room; nothing inside without the key, from deck 3 never the surface past locked seal-doors and the gate with them forced, every pen shut; no dark walked cell; belts in flow order into their gullets, tanks clear of walkers, tube vertices above heads; the stamp (compile_hive2 applied at every rotation) equal to the plan, within its budgets (compile, memory, a chunk's apply); seed 77 differs from 1234 in dressing only; the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 with no growth slot of its own, a large labour hive's sixth row stand reached; every plan places every one of the 33 new kinds (both seeds alike), and the table leaves none out of any size and doctrine; the layout variants (layout.md 10.6), every check above for every one of the fifteen beside the first plan, in every size, for a harvest and a labour hive (`--variants all`; a plain run takes one a size and `--quick` one, others every day, `--day N` repeats a day's), and against the first plan: the same rooms, hall sizes, devices, slots, growth slots, mains, tanks, doors, stations and belts, no placement mirrored or bent (each compared as seen from its own front), no two decks open into each other, every spoke looks into its hall, the Long Throat nowhere under three wide, high enough for its racks and inside its square, the Crown closed but for its seal-door, no hall more than (…) times as far from the gate, half the extent within siting's; a real hive's seed gives the same geometry in its own dressing; the table itself, the pinned seeds, that no other seed is the first plan, fifteen founded hives' seeds and what they were founded as |
 ```
 
 ## docs/factory-design/design/layout.md
@@ -102,9 +103,10 @@ seeds per doctrine x size and their walks are cell-for-cell identical (`matrix.p
 
 Two things.
 
-* **The layout variant** (10.6): which of sixteen proved plans a hive is - which hall stands in which sector of decks 2 and
-  3, which of its forms a hall takes, where a Long Throat winds. `hive_gen2.variant_of(seed)`, a salted hash; variant 0 is
-  the plan of sections 4 - 6, cell for cell.
+* **The layout variant** (10.6): which of fifteen proved plans a hive is - which hall stands in which sector of decks 2 and
+  3, which of its forms a hall takes, where a Long Throat winds. `hive_gen2.variant_of(seed)`, a salted hash over 1 to 15.
+  Variant 0 is the plan of sections 4 - 6, cell for cell: the frame of reference, and the plan of the test suites' own seeds
+  alone. No hive a player can find is built as it (10.6).
 * **Dressing**: the lining's flesh patches (v1's salted `_noise`; flesh, carapace and bone are all opaque cubes, so walking
   and light never change), the gallery taste (v1's `gallery_cfg`), the spawn points, the veins' colour phase (client).
 
@@ -121,18 +123,21 @@ cell per doctrine x size, and one more seed per variant (a seed that changed a w
 
 ### 10.6 The layout variants
 
-**Whose choice.** `variants.TABLE` holds sixteen entries, each a composition: an arrangement of deck 2's four hall groups
+**Whose choice.** `variants.TABLE` holds the first plan and fifteen variants, each a composition: an arrangement of deck 2's four hall groups
 (S the Sanguine Hall with its side halls, R the Recovery Wing, W the Warm Gallery with the Root Hall, C the Choir Crown with
 the Cognition Vault), one of deck 3's (C the Coil Hall, N the Night Ward with the Deep Rock, G the Galley and the Well Hall,
 L the Loom Hall with the Atelier of Hands and the Wrights' Studio), both read east, south, west, north; and the forms. Each
-is as likely as any other (1 in 16). No two entries have the same pair of decks. The Recovery Wing, the Choir Crown, the
+variant is as likely as any other (1 in 15). No two entries have the same pair of decks. The Recovery Wing, the Choir Crown, the
 Loom Hall and the Night Ward are found in all four sectors, the Sanguine Hall, the Warm Gallery and the Coil Hall in three
 (never south), the Galley with the Well Hall in two (west and east).
 
 **Save format.** A hive's record holds its seed and not its variant; every rebuild (a load, a growth slot built out, a plan
 message) derives it again. The table's order, its length and `SALT` therefore never change once a hive has been founded
-with them; a new layout needs a new generation. `PINNED` seeds (1234, 77, 7, 3) are the first plan whatever the table holds:
-the suites' counts, recorded plans and tuned runs were made with them.
+with them; a new layout needs a new generation. The `PINNED` seeds (1234, 77, 7, 3) and no
+others are the first plan: the suites' counts, recorded plans and tuned runs were made with them. It keeps, byte for byte, a
+few faults no variant has (inner seal-doors one can walk round: the Crown's, the West Tower's on decks 1 and 2, the South-East
+Tower's from the halls beside it; `galley_link` a cell short of the cross corridor in small and medium hives; a few bed feet
+over a vault's open air), which is why no player is given it.
 
 **How a hall is built elsewhere** (`turn.py`). Every hall is written once, in the coordinates of sections 5 and 6. Its
 builder is handed a frame, `v = h.at(k, dx, dz)`: k quarter turns round the column's axis (30.0, 30.0), then a shift. What
@@ -154,34 +159,38 @@ routing, logistics, growth and the plan message do not know that there are varia
 * Where a vault of full height on deck 3 lies under a grate, a pipe or resin on a footing of deck 2, the vault stays a cell
   lower: two decks are always parted by a solid cell.
 
+* The racks of the overhead rails (transport.md 4) go through every hall and both rings: the winding Long Throat's vault is
+  as high over them as the true ring's, the Recovery arcade's beams are broken where they pass, the ichor, sap and water
+  mains keep clear of the halls' loops. A rail is laid in its hall's own frame (`h.frame(name).point(x, z)`).
+
 **The forms.** Deck 1's west wing half round (the racks south of its corridor, the pens north); the Keepers' Hall behind the
 Paddock; a small hive's one Shelf Ward gallery north of the Bell-Well; the Sanguine Hall's side halls behind the keepers'
-lane (either way round) or at its two ends, the Mending Hall then in the inner quadrant beside the hall's spoke, between the
-relay and the Long Throat; the Recovery Wing in bays under an arcade, one a tree; the Root Hall at the
-Warm Gallery's far end or through one of its long walls; the Crown's vault and Murmur alcoves changed over; a Coil Hall five
-cells narrower; the Loom Hall's, the Galley's and the Night Ward's pairs changed over; the Mill Hall, the gut annex and the
-quarters of deck 3 in other quarters of the inner ring; and one quarter of a Long Throat that winds: past a spoke it swings
-out, never beyond the square the ring touches at its spokes, crosses its circle on the diagonal and swings in before the
-next spoke, never narrower than three cells. The quarter of the South-East Tower always runs true.
+lane (either way round) or at its two ends, the Mending Hall then in the inner quadrant beside the hall's spoke, between
+the landing and the Long Throat; the Recovery Wing in bays under an arcade, one a tree; the Root Hall at the Warm Gallery's
+far end or through one of its long walls; the Crown's vault and Murmur alcoves changed over; a Coil Hall five cells narrower;
+the Loom Hall's, the Galley's and the Night Ward's pairs changed over; the Mill Hall, the gut annex and the quarters of deck 3
+in other quarters of the inner ring; and one quarter of a Long Throat that winds: past a spoke it swings out, never beyond the
+square the ring touches at its spokes, crosses its circle on the diagonal and swings in before the next spoke, never narrower
+than three cells. The quarter of the South-East Tower always runs true.
 
 | variant | deck 2: E S W N | deck 3: E S W N | forms (a medium hive) | a seed that is it |
 |---|---|---|---|---|
 | 0 | S R W C | C N G L | the first plan | 1234 |
-| 1 | W R S C | G N C L | wing half round; north gallery (small); wards behind the lane; Root Hall at the far end; Night Ward and Deep Rock changed over; Long Throat winds NE on deck 2; inner rooms moved | 22 |
-| 2 | S C W R | C L G N | Keepers' Hall behind the Paddock; north gallery (small); wards behind the lane, changed over; Recovery arcade; Root Hall through the other long wall; Vault and Murmur changed over; narrow Coil Hall; Galley and Well changed over; Long Throat winds SW on deck 3; inner rooms moved | 4 |
-| 3 | W C S R | G L C N | wing half round; Keepers' Hall behind the Paddock; wards behind the lane, changed over; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 2; Long Throat winds NE on deck 3; inner rooms moved | 14 |
-| 4 | C R W S | L N G C | north gallery (small); wards at the ends; Recovery arcade; Root Hall through a long wall; narrow Coil Hall; Long Throat winds NW on deck 3; inner rooms moved | 1 |
-| 5 | W R C S | G N L C | wing half round; wards at the ends; Root Hall at the far end; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 2 | 2 |
-| 6 | S R C W | G L N C | Keepers' Hall behind the Paddock; wards at the ends; Recovery arcade; Root Hall through the other long wall; narrow Coil Hall; Long Throat winds NW on deck 2; inner rooms moved | 11 |
-| 7 | C R S W | N L G C | wing half round; Keepers' Hall behind the Paddock; north gallery (small); wards behind the lane; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Long Throat winds NE on deck 3; inner rooms moved | 6 |
-| 8 | W C R S | C L G N | Keepers' Hall behind the Paddock; north gallery (small); wards at the ends; Recovery arcade; Root Hall through a long wall; Vault and Murmur changed over; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NE on deck 2; Long Throat winds NW on deck 3; inner rooms moved | 18 |
-| 9 | S C R W | L N G C | wing half round; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 3; inner rooms moved | 8 |
-| 10 | R C S W | G N C L | wing half round; north gallery (small); wards behind the lane, changed over; Recovery arcade; Root Hall through the other long wall; narrow Coil Hall; Atelier and Studio changed over; Long Throat winds SW on deck 2; Long Throat winds NE on deck 3; inner rooms moved | 10 |
-| 11 | R C W S | N L G C | Keepers' Hall behind the Paddock; north gallery (small); wards at the ends; Vault and Murmur changed over; narrow Coil Hall; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 3; inner rooms moved | 30 |
-| 12 | W R S C | G L N C | wing half round; Keepers' Hall behind the Paddock; wards behind the lane, changed over; Recovery arcade; Root Hall through a long wall; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 2 | 39 |
-| 13 | S C W R | G N L C | Keepers' Hall behind the Paddock; north gallery (small); Root Hall through a long wall; narrow Coil Hall; Long Throat winds NE on deck 2; Long Throat winds SW on deck 3; inner rooms moved | 23 |
-| 14 | S R C W | G L C N | wing half round; wards behind the lane, changed over; Root Hall through a long wall; Vault and Murmur changed over; Long Throat winds NW on deck 3; inner rooms moved | 33 |
-| 15 | W C S R | C N G L | Keepers' Hall behind the Paddock; wards behind the lane; Recovery arcade; Root Hall at the far end; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 2; Long Throat winds SW on deck 3; inner rooms moved | 12 |
+| 1 | W R S C | G N C L | wing half round; north gallery (small); wards behind the lane; Root Hall at the far end; Night Ward and Deep Rock changed over; Long Throat winds NE on deck 2; inner rooms moved | 44 |
+| 2 | S C W R | C L G N | Keepers' Hall behind the Paddock; north gallery (small); wards behind the lane, changed over; Recovery arcade; Root Hall through the other long wall; Vault and Murmur changed over; narrow Coil Hall; Galley and Well changed over; Long Throat winds SW on deck 3; inner rooms moved | 11 |
+| 3 | W C S R | G L C N | wing half round; Keepers' Hall behind the Paddock; wards behind the lane, changed over; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 2; Long Throat winds NE on deck 3; inner rooms moved | 8 |
+| 4 | C R W S | L N G C | north gallery (small); wards at the ends; Recovery arcade; Root Hall through a long wall; narrow Coil Hall; Long Throat winds NW on deck 3; inner rooms moved | 22 |
+| 5 | W R C S | G N L C | wing half round; wards at the ends; Root Hall at the far end; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 2 | 4 |
+| 6 | S R C W | G L N C | Keepers' Hall behind the Paddock; wards at the ends; Recovery arcade; Root Hall through the other long wall; narrow Coil Hall; Long Throat winds NW on deck 2; inner rooms moved | 21 |
+| 7 | C R S W | N L G C | wing half round; Keepers' Hall behind the Paddock; north gallery (small); wards behind the lane; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Long Throat winds NE on deck 3; inner rooms moved | 26 |
+| 8 | W C R S | C L G N | Keepers' Hall behind the Paddock; north gallery (small); wards at the ends; Recovery arcade; Root Hall through a long wall; Vault and Murmur changed over; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NE on deck 2; Long Throat winds NW on deck 3; inner rooms moved | 12 |
+| 9 | S C R W | L N G C | wing half round; Root Hall through a long wall; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 3; inner rooms moved | 1 |
+| 10 | R C S W | G N C L | wing half round; north gallery (small); wards behind the lane, changed over; Recovery arcade; Root Hall through the other long wall; narrow Coil Hall; Atelier and Studio changed over; Long Throat winds SW on deck 2; Long Throat winds NE on deck 3; inner rooms moved | 5 |
+| 11 | R C W S | N L G C | Keepers' Hall behind the Paddock; north gallery (small); wards at the ends; Vault and Murmur changed over; narrow Coil Hall; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 3; inner rooms moved | 9 |
+| 12 | W R S C | G L N C | wing half round; Keepers' Hall behind the Paddock; wards behind the lane, changed over; Recovery arcade; Root Hall through a long wall; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Night Ward and Deep Rock changed over; Long Throat winds NW on deck 2 | 13 |
+| 13 | S C W R | G N L C | Keepers' Hall behind the Paddock; north gallery (small); Root Hall through a long wall; narrow Coil Hall; Long Throat winds NE on deck 2; Long Throat winds SW on deck 3; inner rooms moved | 18 |
+| 14 | S R C W | G L C N | wing half round; wards behind the lane, changed over; Root Hall through a long wall; Vault and Murmur changed over; Long Throat winds NW on deck 3; inner rooms moved | 15 |
+| 15 | W C S R | C N G L | Keepers' Hall behind the Paddock; wards behind the lane; Recovery arcade; Root Hall at the far end; Vault and Murmur changed over; narrow Coil Hall; Atelier and Studio changed over; Galley and Well changed over; Night Ward and Deep Rock changed over; Long Throat winds SW on deck 2; Long Throat winds SW on deck 3; inner rooms moved | 6 |
 
 `python tools/hive_plans.py medium harvest <seed> --full` prints any of them in full (Appendix A's legend).
 
@@ -359,10 +368,10 @@ variant 4   deck 2: C R W S   deck 3: L N G C
               ============                                +=========       ssss
              ===   ==   ===     vvvv        GGGGGGGG   ===== ==   ===     L--sL
             ===    ==    ===    vvvv        GGGGGGGG  ====   ==    ===    LLLLL
-           ===mmmm ==     ===   vvvv        GGGGGGGG == uuuu == MMMM===   LLLLL
-           == mmm---=      ==+   --         GGGGGGGG==  uuuu == MMMM ==+  LLLLL
-          ==  mmmm-==       =+  CCCCC       GGGGGGGG==  uuuu == MMMM  =+  LLLLL
-    WWWWWW==  mmmm+==       == CCCCCC       GGGGG-- ==  uuu--==--MMM  ==  LLLLL
+           ===mmmmm==     ===   vvvv        GGGGGGGG == uuuu == MMMM===   LLLLL
+           == mmmm--=      ==+   --         GGGGGGGG==  uuuu == MMMM ==+  LLLLL
+          ==  mmmmm==       =+  CCCCC       GGGGGGGG==  uuuu == MMMM  =+  LLLLL
+    WWWWWW==  mmmmm==       == CCCCCC       GGGGG-- ==  uuu--==--MMM  ==  LLLLL
     WWWWWW==     +OOOO      ==CCCCCCC            -- ==     --OO--MMM  ==  LLLLL
     WWWWWW-=======OOOO=======--CCCCCCC           ----=======OOOO=======---LLLLL
     WWWWWW-====t==OOOO=======--CCCCCCC           ----=======OOOO=======---LLLLL
@@ -397,10 +406,10 @@ variant 5   deck 2: W R C S   deck 3: G N L C
               ============                              ============    QQQQQQQQ
      vvv     ===   ==   ===                   sssss    ===   ==   ===----QQQQQQQ
     vvvv    ===    ==    ===                  sssss   ===    ==    ==----QQQQQQQ
-     vvv   ===mmmm ==     ===                 L-ssL  ===qqqq == MMMM=== QQQQQQQQ
-     --    == mmm---=      ==+               LLLLLL  == qqq---= MMMM ==+ --
-   CCCCC  ==  mmmm-==       =+               LLLLLL ==  qqqq-== MMMM  =+ --
-   CCCCCC ==  mmmm+==       ==WWWWWW+        LLLLLL ==  qqq  ==--MMM  == --
+     vvv   ===mmmmm==     ===                 L-ssL  ===qqqq == MMMM=== QQQQQQQQ
+     --    == mmmm--=      ==+               LLLLLL  == qqq---= MMMM ==+ --
+   CCCCC  ==  mmmmm==       =+               LLLLLL ==  qqqq-== MMMM  =+ --
+   CCCCCC ==  mmmmm==       ==WWWWWW+        LLLLLL ==  qqq  ==--MMM  == --
    CCCCCCC==     +OOOO      ==WWWWWo++       LLLLLL ==      OOO--MMM  == --
   CCCCCCC--=======OOOO=======--WWWW-+oo      LLLLLL--=======OOOO=======--GGGGGGG
   CCCCCCC--====t==OOOO=======--WWWW-+oo      LLLLLL--=======OOOO=======--GGGGGGG
@@ -438,8 +447,8 @@ variant 6   deck 2: S R C W   deck 3: G L N C
            ==      == mmmm=== SSSSSS           NNNNN ===MMMMM== uuuu=== QQQQQQQQ
      CCC  ==       == mmmm == SSSSSS           NNNNN == MMMMM== uuuu ==+ --
    CCCCC  ==       == mmmm  ==SSSSSS           NNNNN==  MMMMM== uuuu  =+ --
-   CCCCCC ==      +==  m-m  ==SSSSSS           NNNNN==  MMM--==--uuu  == --
-   CCCCCCC==     +OOOO --   ==SSSSSS           NNNNN==     --OO--     == --
+   CCCCCC ==      +== mmmm  ==SSSSSS           NNNNN==  MMM--==--uuu  == --
+   CCCCCCC==     +OOOOmm-m  ==SSSSSS           NNNNN==     --OO--     == --
   CCCCCCC--=======OOOO==-====--SSSSS           NN----=======OOOO=======--GGGGGGG
   CCCCCCC--====t==OOOO=======--SSSSS             ----=======OOOO=======--GGGGGGG
    CCCCCCC==  ttt OOOO      ==SSSSSS         DDDDDDD==   tt+OOOO      ==GGGGGGGG
@@ -511,10 +520,10 @@ variant 8   deck 2: W C R S   deck 3: C L G N
               ============                                +=========    EEEEEEEEE
     RRRRRR   ===   ==    ==                 GGGGGGGG   ===== ==   ===   EEEEEEEEE
    RRRRRRR  ===    ==     ==    oo          GGGGGGGG  ====   ==    ===  EEEEEEEEE
-    RRRRRR ===mmmm ==     ==   oooo         GGGGGGGG == qqqq == uuuu=== EEEEEEEEE
-    RRRRRR == mmm---=     ==  ++++++        GGGGGGGG==  qqq---= uuuu ==+EEEEEEEEE
-    RRRRRR==  mmmm-==      ==   --o         GGGGGGGG==  qqqq-== uuuu  =+EEEEEEEEE
-   RRRRRRR==  mmmm+==      == WWWWWW        GGGGG-- ==  qqq  ==--uuu  ==EEEEEEEEE
+    RRRRRR ===mmmmm==     ==   oooo         GGGGGGGG == qqqq == uuuu=== EEEEEEEEE
+    RRRRRR == mmmm--=     ==  ++++++        GGGGGGGG==  qqq---= uuuu ==+EEEEEEEEE
+    RRRRRR==  mmmmm==      ==   --o         GGGGGGGG==  qqqq-== uuuu  =+EEEEEEEEE
+   RRRRRRR==  mmmmm==      == WWWWWW        GGGGG-- ==  qqq  ==--uuu  ==EEEEEEEEE
     RRRRRR==     +OOOO      ==WWWWWW             -- ==      OOO--     ==EEEEEEEEE
     RRRRR--=======OOOO=======--WWWWW             ----=======OOOO=======--EEEEEEEE
     RRRRR--====t==OOOO=======--WWWWW             ----=======OOOO=======--EEEEEEEE
@@ -628,10 +637,10 @@ variant 11   deck 2: R C W S   deck 3: N L G C
               ============    RRRRRR                      +=========    NNNNN
              ===   ==   ===   RRRRRRR       GGGGGGGG   ===== ==   ===   NNNNN
             ===    ==    ===  RRRRRRR       GGGGGGGG  ====   ==    ===  NNNNN
-           ===mmmm ==     === RRRRRR        GGGGGGGG == MMMMM== uuuu=== NNNNN
-           == mmm---=      ==+RRRRRR        GGGGGGGG==  MMMMM== uuuu ==++--NN
-          ==  mmmm-==       =+RRRRRR        GGGGGGGG==  MMMMM== uuuu  =+ --
-   +WWWWWW==  mmmm+==       ==RRRRRRR       GGGGG-- ==  MMM--==--uuu  ==DDDDDDD
+           ===mmmmm==     === RRRRRR        GGGGGGGG == MMMMM== uuuu=== NNNNN
+           == mmmm--=      ==+RRRRRR        GGGGGGGG==  MMMMM== uuuu ==++--NN
+          ==  mmmmm==       =+RRRRRR        GGGGGGGG==  MMMMM== uuuu  =+ --
+   +WWWWWW==  mmmmm==       ==RRRRRRR       GGGGG-- ==  MMM--==--uuu  ==DDDDDDD
  oo+oWWWWW==     +OOOO      ==RRRRRR             -- ==     --OO--     ==DDDDDDD
  oo+-WWWWW-=======OOOO=======--RRRRR             ----=======OOOO=======--DDDDDD
  oo+-WWWWW-====t==OOOO=======--RRRRR             ----=======OOOO=======--DDDDDD
@@ -870,7 +879,7 @@ def build_hive2(seed, doctrine="harvest", size="medium", grown=(), blocks=True, 
 
 ```
 | l | the walk per deck is printed (cells per deck and level, nav and walkcheck seconds) | - |
-| m | the variants (10.6): for each of the fifteen beside the first plan, in every size, harvest and labour (`--variants all`, by night; a plain run takes one a size, `--quick` one of all, others every day), checks a - k again and, against the first plan of its size and doctrine: the same rooms with their kinds, decks and hall sizes; the same placements, each compared as seen from its own anchor with its front to the north (parts, slots, paths, footprint, stand: nothing mirrored); the same mains, tanks, doors, stations and belts; two decks parted by a solid cell everywhere but at the column, the stairs and the shafts; every spoke's view at least 20 cells or the first plan's; the Long Throat at least three wide; the Crown's dais out of reach without the key; no hall over (…) times as far from the gate; the extent within siting's; a real hive's seed building it cell for cell but for the dressing | (…) |
+| m | the variants (10.6): for each of the fifteen beside the first plan, in every size, harvest and labour (`--variants all`, by night; a plain run takes one a size, `--quick` one of all, others every day), checks a - k again and, against the first plan of its size and doctrine: the same rooms with their kinds, decks and hall sizes; the same placements, each compared as seen from its own anchor with its front to the north (parts, slots, paths, footprint, stand: nothing mirrored); the same mains, tanks, doors, stations and belts; two decks parted by a solid cell everywhere but at the column, the stairs and the shafts; every spoke's view at least 20 cells or the first plan's; the Long Throat at least three wide and high enough for the racks of its rails; the Crown's dais out of reach without the key; no hall over (…) times as far from the gate; the extent within siting's; a real hive's seed building it cell for cell but for the dressing | (…) |
 ```
 
 ### 10. 21.3 the route graph over a variant

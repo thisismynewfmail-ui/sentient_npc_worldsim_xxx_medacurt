@@ -1,0 +1,28 @@
+small harvest v0  37 ways 706 racks 0.14s faults 0
+small harvest v1  36 ways 704 racks 0.13s faults 0
+small harvest v2  37 ways 707 racks 0.14s faults 0
+small harvest v3  37 ways 704 racks 0.14s faults 0
+  small harvest v4 d3.ring        ('rock', '') x4 s36.9..294.6 [23.0, -30.5, 2.9]..[24.4, -30.5, 6.6] open cells in a stretch of rock
+  small harvest v4 d3.ring        ('hatch', '') x2 s293.9..293.9 [25.0, -30.3, 6.6]..[25.0, -30.3, 6.6] met aslant
+small harvest v4  37 ways 706 racks 0.10s faults 2
+  small harvest v5 d2.ring        ('hatch', '') x2 s40.9..40.9 [5.0, -19.5, 33.5]..[5.0, -19.5, 33.5] not on solid wall at (5.5, -21.6, 34.0)
+small harvest v5  36 ways 701 racks 0.25s faults 1
+small harvest v6  37 ways 707 racks 0.15s faults 0
+small harvest v7  37 ways 703 racks 0.09s faults 0
+small harvest v8  37 ways 708 racks 0.14s faults 0
+small harvest v9  36 ways 703 racks 0.11s faults 0
+  small harvest v10 d2.ring        ('rock', '') x4 s57.9..251.8 [2.9, -19.5, 37.0]..[6.6, -19.5, 35.5] open cells in a stretch of rock
+  small harvest v10 d2.ring        ('hatch', '') x2 s251.3..251.3 [6.6, -19.3, 35.0]..[6.6, -19.3, 35.0] met aslant
+small harvest v10 37 ways 705 racks 0.10s faults 2
+  small harvest v11 d3.ring        ('rock', '') x4 s36.9..294.6 [23.0, -30.5, 2.9]..[24.4, -30.5, 6.6] open cells in a stretch of rock
+  small harvest v11 d3.ring        ('hatch', '') x2 s293.9..293.9 [25.0, -30.3, 6.6]..[25.0, -30.3, 6.6] met aslant
+small harvest v11 37 ways 706 racks 0.15s faults 2
+  small harvest v12 d2.ring        ('hatch', '') x5 s56.9..258.8 [26.5, -19.5, 5.0]..[23.0, -19.5, 7.0] not on solid wall at (25.7, -21.6, 5.5)
+small harvest v12 37 ways 701 racks 0.10s faults 1
+  small harvest v13 d2.ring        ('rock', '') x4 s36.4..343.6 [56.9, -19.5, 23.0]..[53.4, -19.5, 24.5] open cells in a stretch of rock
+  small harvest v13 d2.ring        ('hatch', '') x2 s343.1..343.1 [53.4, -19.3, 25.0]..[53.4, -19.3, 25.0] met aslant
+small harvest v13 37 ways 708 racks 0.15s faults 2
+small harvest v14 37 ways 703 racks 0.14s faults 0
+  small harvest v15 d2.ring        ('rock', '') x4 s112.6..218.6 [2.9, -19.5, 37.0]..[6.6, -19.5, 35.5] open cells in a stretch of rock
+  small harvest v15 d2.ring        ('hatch', '') x2 s218.0..218.0 [6.6, -19.3, 35.0]..[6.6, -19.3, 35.0] met aslant
+small harvest v15 36 ways 709 racks 0.09s faults 2

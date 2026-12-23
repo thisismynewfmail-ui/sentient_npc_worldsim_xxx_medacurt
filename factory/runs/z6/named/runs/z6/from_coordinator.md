@@ -17,3 +17,13 @@ tree at `out/z6/snap/<letter>`: snap.sh makes one; the last was `snap/i` = 982cc
 * the merge order is: your branch first, then ways1 on top of it. Say in READY.md (create it) as soon as the generator itself will not change any more (that is probably now): the coordinator merges your code into factory-next at once, before your matrix is finished, so that ways1, the halls' team and the
   machines' tests stand on the final plans; what the matrix still finds comes as a second commit.
 * what a variant would have to give up for the rails (a niche at rack height, a low arcade) is yours to change: 4.1 m free under a hall's rail loop (rail 5.5, load's underside 3.35), 0.5 m to each side.
+
+## Dec 23, 23:50 UTC: GO ON (binding; the newest entry, it wins over what stands above)
+a. FIRST finish or drop the unfinished edits in the worktree (uncommitted.patch, last_steps.md), then merge the newest factory-next into fp/z6 (git merge --no-edit factory-next: signed, never rebased or forced). It is now the owner's main plus all
+   merged work (arsenal, androids). Block numbers moved: the 14 first machines 472-485, the factory's 33 kinds 563-595, the socket 596, new blocks only after it (ways0: 597-605): no number of your own anywhere.
+b. `hollow.takeable` refuses whoever is not dressed: a stand-in needs an outfit (make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files.
+c. F/design/dark.md is binding: content rules v2, the register, speed. Open findings whose ONLY ground was the old "no gore, no lasting harm, no skulls": strike them. All others stand, above all the seven rules of its section 2.
+   The 33 farm machines keep their vital floor and their safe verbs.
+d. Only findings of kind bug or boundary are repaired now; minors go into runs/z6/later.md, one line each.
+e. Test runs that the pauses cut off are no results: run them again.
+f. Read runs/z6/from_main/ too (the coordinator's newer copies: coordinator_look.md and others, where they exist).

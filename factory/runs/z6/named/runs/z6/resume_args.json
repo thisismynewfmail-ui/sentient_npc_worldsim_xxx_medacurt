@@ -5,7 +5,9 @@
    "id": "z6",
    "title": "WP-Z6 Layout variants (audit 2 #8; ships only if proved)",
    "notes": true,
-   "extra": "TAKEN OVER from the main machine at a clean point: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/from_coordinator.md first, then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/notes.md (what is done and what is left), coordinator_notes.md and needs.md. The builder's tools are in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/tools/. Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/READY.md for every finished, green, signed commit; tell the rails' builder what it needs in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_z6.md."
+   "extra": "TAKEN OVER from the main machine at a clean point: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/from_coordinator.md first, then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/notes.md (what is done and what is left), coordinator_notes.md and needs.md. The builder's tools are in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/tools/. Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/READY.md for every finished, green, signed commit; tell the rails' builder what it needs in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_z6.md.",
+   "have": {},
+   "resume": true
   }
  ],
  "session": "https://claude.ai/code/session_01LFebKLS71AZcAyixTCzdqK"
