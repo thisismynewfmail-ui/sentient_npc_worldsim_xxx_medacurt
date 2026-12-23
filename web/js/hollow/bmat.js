@@ -246,12 +246,12 @@ in vec3 vGC;
 #endif`;
 // What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs, the tendons across it and the horn
 // of a pad's own ribs, each a living tissue in whatever lit material the pad is drawn with (the vertices say which: aP,
-// biomech.js TISSUE). Matte, in dark bone, amber and ichor: its colour slack (between the ribs) and taut (over them, where
-// the rib shows through; a horn's worn ends), dark the hide's veins and the gaps between a tendon's strands; gloss and
-// rough as uGloss and uSurf.y are, relief as uBump, through the light a thin hide lets by. Never glossy, never pink or red
-// (test_hollow_biomech.py reads it)
+// biomech.js TISSUE). Matte, in dark bone, amber and ichor: its colour slack (between the ribs; the hide mottled from
+// amber to ichor) and taut (over them, where the rib shows through; a horn's worn ends), dark the hide's veins and the
+// gaps between a tendon's strands; gloss and rough as uGloss and uSurf.y are, relief as uBump, through how much of a
+// lamp's light behind it a thin hide lets by. Never glossy, never pink or red (test_hollow_biomech.py reads it)
 export const PADS = Object.freeze({
-  hide: Object.freeze({ slack: [0.235, 0.163, 0.082], taut: [0.5, 0.418, 0.272], dark: [0.028, 0.066, 0.05], gloss: 0.12, rough: 0.86, f0: 0.012, relief: 0.9, through: 0.12 }),
+  hide: Object.freeze({ slack: [0.225, 0.16, 0.08], ichor: [0.14, 0.122, 0.062], taut: [0.54, 0.47, 0.33], dark: [0.028, 0.066, 0.05], gloss: 0.12, rough: 0.86, f0: 0.012, relief: 0.9, through: 0.4 }),
   tendon: Object.freeze({ slack: [0.36, 0.3, 0.185], taut: [0.6, 0.53, 0.38], dark: [0.12, 0.096, 0.055], gloss: 0.18, rough: 0.76, f0: 0.02, relief: 0.7 }),
   horn: Object.freeze({ slack: [0.13, 0.095, 0.055], taut: [0.46, 0.38, 0.24], dark: [0.05, 0.038, 0.024], gloss: 0.2, rough: 0.72, f0: 0.02, relief: 0.8 }),
 });
@@ -285,8 +285,8 @@ void main() {
   vec3 LL = uLL, GC = uGlowC;
   float GI = uGlowI;
 #endif
-  vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 V = normalize(cameraPosition - vWorld), Ng = normalize(vN);
+  if (!gl_FrontFacing && (vP < 1.5 || dot(Ng, V) < 0.0)) Ng = -Ng;      // (a hide's ridge seen edge-on: the facet behind it is the same skin, not its underside)
   vec3 base = uBase * vCol;
   float pat = uPat, glossK = uGloss, roughK = uSurf.y, f0 = uSurf.x, creaseK = uSurf.z, thruK = uSurf.w, wrapK = uWrap, bumpK = uBump, iriK = uIri;
   // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
@@ -299,19 +299,25 @@ void main() {
   if (pad > 0.5) {
     pat = 7.0 + pad; wrapK = 0.0; iriK = 0.0;
     if (pad < 1.5) {                                                 // the hide: fibres drawn from rib to rib, veins wandering through it
-      vec2 p = vUv + (vec2(cNoise(vUv * 3.3 + 7.7), cNoise(vUv * 3.3 + 31.3)) - 0.5) * 0.24 + (textureLod(uBio, vec3(vUv * 1.3 + 0.31, 19.0), log2(max(1.0, fine * 1.3))).rg - 0.5) * 0.05;
+      vec3 cloud = textureLod(uBio, vec3(vUv * 1.3 + 0.31, 19.0), log2(max(1.0, fine * 1.3))).rgb;
+      vec2 p = vUv + (vec2(cNoise(vUv * 3.3 + 7.7), cNoise(vUv * 3.3 + 31.3)) - 0.5) * 0.24 + (cloud.rg - 0.5) * 0.05;
       float fib = textureLod(uBio, vec3(vUv * vec2(9.0, 3.0), 6.0), log2(max(1.0, fine * 9.0))).a, deep = cNoise(vUv * 5.1 + 19.0);
-      // (a great vein lies near the skin in one place and deep in the next, the small ones clearest where it is deep)
-      float great = smoothstep(0.46, 0.9, textureLod(uBio, vec3(p * vec2(4.3, 3.4), 17.0), log2(max(1.0, fine * 4.3))).a) * smoothstep(0.2, 0.55, deep);
+      // (a great vein lies near the skin in one place and deep in the next, a dark halo round it; the small ones are clearest
+      // where it is deep)
+      float lie = smoothstep(0.2, 0.55, deep), lod = log2(max(1.0, fine * 4.3));
+      vec3 at = vec3(p * vec2(4.3, 3.4), 17.0);
+      float great = smoothstep(0.46, 0.9, textureLod(uBio, at, lod).a) * lie, halo = smoothstep(0.12, 0.5, textureLod(uBio, at, lod + 2.3).a) * lie;
       vec2 p2 = mat2(0.62, 0.78, -0.78, 0.62) * p;
-      float small = smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep));
-      float press = 1.0 - 0.55 * smoothstep(0.5, 1.0, taut), vein = max(great, 0.62 * small) * press;       // (pressed flat where a rib is under it)
+      float small = 0.7 * smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep));
+      float over = smoothstep(0.42, 0.95, taut), press = 1.0 - 0.55 * over;                    // (over a rib: the skin pale and thin, its veins pressed flat)
       // (its relief as below: each part of it only where a pixel is finer than its own texels)
       float near4 = 1.0 - smoothstep(0.3, 0.9, fine * 4.3), near10 = 1.0 - smoothstep(0.3, 0.9, fine * 10.5);
-      hgt = 0.35 + 0.3 * fib * near10 + 0.4 * max(great * near4, 0.62 * small * near10) * press;
-      base = mix(${glf(PADS.hide.slack)}, ${glf(PADS.hide.taut)}, taut) * (0.72 + 0.56 * fib);
-      base = mix(base, ${glf(PADS.hide.dark)}, vein * 0.82);
-      glossK = ${glf(PADS.hide.gloss)}; roughK = ${glf(PADS.hide.rough)}; f0 = ${glf(PADS.hide.f0)}; bumpK = ${glf(PADS.hide.relief)}; thruK = ${glf(PADS.hide.through)};
+      hgt = 0.35 + 0.3 * fib * near10 + 0.4 * max(great * near4, small * near10) * press;
+      base = mix(${glf(PADS.hide.slack)}, ${glf(PADS.hide.ichor)}, smoothstep(0.3, 0.75, cNoise(vUv * 4.3 + 5.5) * 0.7 + cloud.b * 0.3));
+      base = mix(base, ${glf(PADS.hide.taut)}, 0.38 * smoothstep(0.0, 0.6, taut) + 0.62 * over) * (0.82 + 0.36 * fib);
+      base = mix(base, ${glf(PADS.hide.dark)}, max(0.84 * max(great, small), 0.34 * halo) * press);
+      glossK = ${glf(PADS.hide.gloss)}; roughK = ${glf(PADS.hide.rough)}; f0 = ${glf(PADS.hide.f0)}; bumpK = ${glf(PADS.hide.relief)};
+      thruK = ${glf(PADS.hide.through)} * (1.0 - 0.85 * over);                                  // (light behind it shows the ribs' shadows)
     } else {                                                         // a tendon, or horn: strands drawn along it
       bool horn = pad > 2.5;
       float st = textureLod(uBio, vec3(vUv * (horn ? vec2(13.0, 1.5) : vec2(26.0, 2.5)), 6.0), log2(max(1.0, fine * (horn ? 13.0 : 26.0)))).a;

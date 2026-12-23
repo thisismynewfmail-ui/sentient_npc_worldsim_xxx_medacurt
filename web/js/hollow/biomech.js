@@ -1067,6 +1067,7 @@ export function hide(ribs, o = {}) {
           const pitch = P.distanceTo(P2);
           P.lerp(P2, 0.5); N.add(N2).normalize(); P.addScaledVector(N, -sagK * 0.25 * pitch);
         }
+        if (under) P.y = Math.min(P.y, num(under(P.x, P.z), P.y) + 0.0005);
         if (i > 0) v += P.distanceTo(Q);
         Q.copy(P);
         const wd = hw * (f > 0 ? 0.5 : end ? 0.8 : 1), up = f > 0 ? 0.6 : 1;
@@ -1095,14 +1096,15 @@ export function hide(ribs, o = {}) {
 // the rigid ribs under a hide: each line of `ribs` as a rib of bone thickest where the hide lies on it, its ends drawn
 // out to claws (so they hook over the rail they lie on), its rings where the hide's own columns cross it (so the hide
 // never cuts into it). o: r (the radius under the hide, 0.012), cover and across (as hide's), tip (the share of r left at
-// their ends, 0.2), horn (true: of horn - TISSUE.horn - for a pad that gives), up (as hide's out), q
+// their ends, 0.2), radial (their sides, 5), horn (true: of horn - TISSUE.horn - for a pad that gives), up (as hide's
+// out), q
 export function ribsUnder(ribs, o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.012), tip = clamp(num(o.tip, 0.2), 0.02, 1), n = Array.isArray(ribs) ? ribs.length : 0, list = [];
   const W = isHero(q) || o.across ? columnsOf(o, isHero(q)) : [];
   for (let k = 0; k < n; k++) {
     const h = 0.5 * clamp(num(typeof o.cover === 'function' ? o.cover(n > 1 ? k / (n - 1) : 0) : o.cover, 0.78), 0.05, 0.96);
     const ts = W.length ? [0].concat(W.map((w) => 0.5 + w * h), 1) : [0, 0.5, 1];
-    const g = sweep(solidPath(ribs[k]), (t) => r * (Math.abs(t - 0.5) <= h ? 1 : 1 - (1 - tip) * (Math.abs(t - 0.5) - h) / Math.max(1e-6, 0.5 - h)), { ts, radial: 5, q, up: o.up, aK: k });
+    const g = sweep(solidPath(ribs[k]), (t) => r * (Math.abs(t - 0.5) <= h ? 1 : 1 - (1 - tip) * (Math.abs(t - 0.5) - h) / Math.max(1e-6, 0.5 - h)), { ts, radial: clampI(num(o.radial, 5), 3, 12), q, up: Array.isArray(o.up) ? fin3(o.up, [0, 1, 0]) : undefined, aK: k });
     if (o.horn) {
       const t = g.attributes.aT.array, p = new Float32Array(t.length);
       for (let i = 0; i < p.length; i++) p[i] = TISSUE.horn + 0.99 * clamp(0.2 + 0.8 * (2 * t[i] - 1) ** 4);
@@ -1153,8 +1155,9 @@ export function seatGeo(type, o = {}) {
   // before, the one behind], each {at: its axis, r} - a seat's front and back spars - or none: rolled over the end ribs)
   const jit = seeded((o.seed || 9) + 77), RIB = 0.0095, LAY = RIB + HIDE;     // (LAY: how far under the surface a rib's axis lies)
   const stretch = (ribs, ho, rails = null, bone = frame, soft = pad) => {
-    const r = ho.r || RIB, lines = rails ? [rails[0].at].concat(ribs, [rails[1].at]) : ribs;
-    for (const g of ribsUnder(ribs, { r, cover: ho.cover, up: ho.out, q })) bone.push(g);
+    const r = ho.r || RIB, lines = rails ? [rails[0].at].concat(ribs, [rails[1].at]) : ribs, n = ribs.length;
+    const cover = rails && typeof ho.cover === 'function' ? (f) => ho.cover((f * (n - 1) + 1) / (n + 1)) : ho.cover;    // (its share along the ribs alone)
+    for (const g of ribsUnder(ribs, { r, cover, up: ho.out, radial: def.low ? 4 : 5, q })) bone.push(g);
     soft.push(hide(lines, Object.assign({ wrap: [true, true], seed: (o.seed || 9) + 31, q }, ho, { r: rails ? (k) => (k === 0 ? rails[0].r : k === lines.length - 1 ? rails[1].r : r) : r })));
   };
   // how a seat's rib lies across a tray: its middle a little under the surface, its ends claws hooked over the side rails
@@ -1171,11 +1174,12 @@ export function seatGeo(type, o = {}) {
         // its own flat ribs across the cage, their ends hooked on the cage's (a firm bed: the hide is no sling)
         const ribs = [], n = 8;
         for (let i = 0; i < n; i++) { const z = -L * 0.44 + L * 0.88 * i / (n - 1) + 0.012 * (jit() - 0.5); ribs.push(ribLine([[-0.335, y - 0.035, z - 0.03], [-0.3, y - LAY - 0.002, z - 0.024], [-0.17, y - LAY, z - 0.01], [0, y - LAY - 0.001, z]])); }
-        stretch(ribs, { cover: (f) => 0.74 - 0.14 * (2 * f - 1) ** 2, sag: 0.09, straps: [-0.5, 0.5] });   // (narrower at the cage's narrow ends)
+        // (narrower at the cage's narrow ends; far off its ribs are under it, their claws less than a pixel: not drawn)
+        stretch(ribs, { cover: (f) => 0.74 - 0.14 * (2 * f - 1) ** 2, sag: 0.09, straps: [-0.5, 0.5] }, null, isHero(q) ? frame : []);
       }
     } else {
       const ry = y - (v1 ? 0.05 : 0.056);                 // (its side rails: under the ribs that hook over them)
-      for (const sx of [-1, 1]) frame.push(spar([sx * W * 0.5, ry, L / 2], [sx * W * 0.5, ry, -L / 2], Object.assign({ r: 0.035, ends: 1.4, knobs: 3, seed: 2 + sx, q }, v1 ? {} : { r: 0.03, ends: 1.6, bow: 0.002, segs: 8 })));
+      for (const sx of [-1, 1]) frame.push(spar([sx * W * 0.5, ry, L / 2], [sx * W * 0.5, ry, -L / 2], Object.assign({ r: 0.035, ends: 1.4, knobs: 3, seed: 2 + sx, q }, v1 ? {} : { r: 0.03, ends: 1.6, bow: 0.002, segs: 7 })));
       const lift = (z) => (def.raise && z > L * 0.15 ? (z - L * 0.15) * def.raise : 0);
       if (v1) {
         const nr = Math.max(4, Math.round(9 * q));
@@ -1207,7 +1211,7 @@ export function seatGeo(type, o = {}) {
     const yb = v1 ? 0.024 : 0.034;                     // (the hide rolled round them stays off the floor)
     for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, yb + 0.004, sz * D / 2], [0, yb, sz * D / 2], [W / 2 + 0.02, yb + 0.004, sz * D / 2]], v1 ? 0.019 : 0.017, Object.assign(v1 ? { knot: 0.25 } : {}, lite)));
     const tall = pos(o.tall, def.tall), bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
-    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(v1 ? 8 : 7, q, 3), knot: 0.22 }))); }
+    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(v1 ? 8 : 6, q, 3), knot: 0.22 }))); }
     if (v1) {
       cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
       const nb = Math.max(2, Math.round(3 * q));
@@ -1248,9 +1252,10 @@ export function seatGeo(type, o = {}) {
       const n = 5, ribs = [], rail = (sz) => ({ at: [[-len / 2, h - 0.05, sz * D / 2], [0, h - 0.05, sz * D / 2], [len / 2, h - 0.05, sz * D / 2]], r: 0.0235 });
       const side = (sx) => [[sx * len / 2, h - 0.045, -D / 2], [sx * len / 2, h - 0.062, 0], [sx * len / 2, h - 0.045, D / 2]];
       for (let i = 0; i < n; i++) ribs.push(seatRib(len / 2, -D / 2 + D * (i + 1.25) / (n + 1) + 0.01 * (jit() - 0.5), 0.05 - 0.004 * i));
-      stretch(ribs, { cover: 0.74, straps: [-0.52, 0.52], tie: [side(-1), side(1)] }, [rail(-1), rail(1)]);
+      // (narrower at the back, between the feet of the back's struts)
+      stretch(ribs, { cover: (f) => 0.74 - 0.09 * Math.max(0, (f - 0.7) / 0.3), straps: [-0.52, 0.52], tie: [side(-1), side(1)] }, [rail(-1), rail(1)]);
     }
-    if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], { r: 0.026, ends: 1.4, q }));
+    if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], Object.assign({ r: 0.026, ends: 1.4, q }, v1 ? {} : { segs: 7, radial: 6 })));
     if (type !== 'stool' && type !== 'bench') {
       const tall = pos(o.tall, def.tall || 0.75), bz = D / 2 - 0.02, back = [], hingeY = h - 0.04, soft = [], top = type === 'throne' ? 0.36 : 0.42;
       const cb = Math.cos(bk), sb = Math.sin(bk), by = (f) => [0, f * tall * cb, f * tall * sb];
