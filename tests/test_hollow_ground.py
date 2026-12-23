@@ -4,11 +4,16 @@ before the rule held.  Found by the first readers of the thirty-three device pac
 
   * usable     a place to work at rest is a place: the loom, the memory loom and the echo rest with their tile's `on`
                off (nobody works there yet) - only a stop, a jam of the whole machine, a break or the switch bars it;
-               a number at st.jam is the kind's own mask or count of places, never "jammed as a whole".
+               a number at st.jam is the kind's own mask or count of places, never "jammed as a whole";
+  * unseen     the same rules watched or not: a kind's entry rule reads a woman out of the world - nobody sees her body
+               or her feelings - as a body at rest (the DSL's documented defaults), a care-critical relaxation too;
+               never an exit, never a stop; nobody is taken for foul or frantic whom nobody saw;
+  * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
+               power never failing (--days, or by name; several minutes on a busy machine).
 
-    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [--unit] [section ...] [--seed n]
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [--unit | --days] [section ...] [--seed n]
 
---unit: every section too (the pure ones).  The last line is "N failure(s)".
+--unit: everything but the days.  Without arguments: every section.  The last line is "N failure(s)".
 """
 import json
 import os
@@ -219,7 +224,122 @@ def jam_mask(seed=1):
         HS.forget_kind("sx_wheel")
 
 
-UNIT = (usable, jam_mask)
+# ====================================================================== the same rules watched or not
+@guarded
+def unseen(seed=1):
+    plan = A.plan_of(MODEL)
+    body = [k for k in plan.order if plan.kinds[k].world_paths]
+    gates = {}
+    for seen in (True, False):
+        s = snap([])
+        dec = A._Decision(s)
+        c = cand("w", seen=seen, med={"tone": 0.5, "marrow": 0.0, "mob": {"n": 1, "t": NOW - 60 * GH, "last": NOW - 30 * GD}})
+        N = A._Need(dec, [c])
+        gates[seen] = {k: bool(N.gate_mask(plan.kinds[k])[0]) for k in plan.order if plan.kinds[k].wantable
+                       or plan.kinds[k].shift}
+    diff = sorted(k for k in gates[True] if gates[True][k] != gates[False][k])
+    passed = sorted(k for k in body if gates[False].get(k))
+    check(not diff and len(passed) >= 18,
+          "unseen: a woman at rest out of the world passes the same gates as the same woman seen, in all 47 kinds "
+          "(%d kinds whose rule reads her body let her in: %s; different: %r)" % (len(passed), ", ".join(passed), diff))
+    # nobody is taken for foul or frantic whom nobody saw
+    led = cand("w", seen=False)["ledger"]
+    foul = A.fit(cand("w", body={"hygiene": 0.2}), "lavage", snap([])), A.fit(cand("w", seen=False), "lavage", snap([])), \
+        A.fit(dict(cand("w", seen=False), ledger=None, st="new"), "lavage", snap([]))
+    fran = A.fit(cand("w", mind={"fear": 0.8}), "consoler", snap([])), A.fit(cand("w", seen=False), "consoler", snap([]))
+    check(led and foul[0] > 0 and foul[1] == 0 and foul[2] > 0 and fran[0] > 0 and fran[1] == 0,
+          "unseen: a complaint is never made up - the Lavage's wash for the foul (seen %.2f, unseen %.2f; a newcomer "
+          "%.2f), the Consoler for the frantic (seen %.2f, unseen %.2f)" % (foul + fran))
+    # what the hive does know of her still counts: strain, the draw clock, her tone, a stop on her med
+    tired = A.fit(cand("w", seen=False, med={"strain": 0.4}), "dynamo", snap([]))
+    drawn = A.fit(cand("w", seen=False, med={"draw_t": NOW - 5 * GH}), "orrery", snap([]))
+    walked = A.fit(cand("w", seen=False, med={"tone": 0.8}), "drover", snap([])), \
+        A.fit(cand("w", seen=False, med={"tone": 0.3}), "drover", snap([]))
+    seenlow = A.fit(cand("w", med={"tone": 0.3}, body={"energy": 0.2}), "drover", snap([]))
+    check(tired == 0 and drawn == 0 and walked[0] == 0 and walked[1] > 0 and seenlow == 0,
+          "unseen: her strain (0.4: %.2f at the wheel), her last draw (5 h ago: %.2f at the Orrery) and her tone (0.8: "
+          "%.2f, 0.3: %.2f at the Drover's Ring) still decide; seen and spent she is refused (%.2f)"
+          % (tired, drawn, walked[0], walked[1], seenlow))
+    rows = {"sx_a": {"key": "sx_a", "slots": 1, "holds": True, "session": {"kind": "session"}, "deck": [1],
+                     "entry": [["body.energy", ">", 0.7]], "stops": [[["med.strain", ">=", 0.5]], [["body.temp", ">=", 38]]],
+                     "exit": [[[["body.energy", ">", 0.5]], ["sx_b"], "body"], [[["med.strain", ">=", 0.5]], ["sx_b"], "med"]]},
+            "sx_b": {"key": "sx_b", "slots": 4, "holds": True, "capacity": True, "session": {"kind": "hold"}, "deck": [1]}}
+    s = snap([], kinds=rows)
+    stop = A.fit(cand("w", seen=False, med={"strain": 0.6}, kind="sx_b", dev="d_sx_b"), "sx_a", s), \
+        A.fit(cand("w", seen=False, kind="sx_b", dev="d_sx_b"), "sx_a", s)
+    out = {}
+    for name, c in (("seen", cand("w", kind="sx_a", dev="d_sx_a", st="sess", since=NOW - GH)),
+                    ("unseen", cand("w", seen=False, kind="sx_a", dev="d_sx_a", st="sess", since=NOW - GH)),
+                    ("unseen, strained", cand("w", seen=False, kind="sx_a", dev="d_sx_a", st="sess", since=NOW - GH,
+                                              med={"strain": 0.6}))):
+        out[name] = [e[3] for e in A.exits(snap([c], kinds=rows), random.Random(1), NOW)]
+    check(stop[0] == 0 and stop[1] > 0 and out == {"seen": ["body"], "unseen": [], "unseen, strained": ["med"]},
+          "unseen: the entry rule only - a stop on her med refuses her (%.2f, else %.2f), an exit on her body never fires "
+          "unseen, one on her med does (%r)" % (stop[0], stop[1], out))
+    # a care-critical line's relaxation (rested-lite: energy, strain, no draw within a day) reads her the same way
+    s = snap([], care_critical={"deck:3": True})
+    lite = [A.fit(cand("w", seen=x, med={"strain": z}), "dynamo", s) > 0 for x in (True, False) for z in (0.35, 0.45)]
+    dec = A._Decision(s)
+    kd = plan.kinds["dynamo"]
+    shift = [A._rested_for(dec, cand("w", seen=x, med={"strain": z}), kd) for x in (True, False) for z in (0.35, 0.45)]
+    check(lite == [True, False, True, False] and shift == lite,
+          "unseen: a care-critical line takes strain to 0.4 and no more, seen or not - the needs (%r), the shift's roster "
+          "(%r)" % (lite, shift))
+    dest = [A._work_ok(dec, plan.kinds["loom"], c, dec.ctx(c)) for c in (cand("w"), cand("w", seen=False),
+                                                                         cand("w", body={"energy": 0.5}))]
+    check(dest == [True, True, False], "unseen: a working destination of an exit, an appointment or the roster asks the "
+                                       "same gate (seen, unseen, seen and tired: %r)" % (dest,))
+
+
+# ====================================================================== four days alone
+def occ_by_kind(hive):
+    out = {}
+    for d in hive["devices"].values():
+        n = sum(1 for o in d.get("occ") or () if o)
+        if n:
+            out[d["kind"]] = out.get(d["kind"], 0) + n
+    out["pens"] = sum(len(p.get("occ") or ()) for p in hive.get("pens") or ())
+    return out
+
+
+def alone(doctrine, size, seed=3, days=4.0, fill=0.45, dt=20.0):
+    """A hive as hive_gen2 grows it, nobody near, for `days` game days: every two game hours who is where and the banks."""
+    from sentient.hollow.hive_gen2 import build_hive2
+    random.seed(seed)
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, HS.trim_plan(build_hive2(seed, doctrine, size)))
+    HS.fill(H, hive, max(8, int(H.capacity_of(hive) * fill)), seed=seed)
+    rows = []
+    for i in range(int(days * 12)):
+        HS.run(H, hive, 2 * GH, dt=dt)
+        rows.append(((i + 1) * 2, occ_by_kind(hive), [round(x, 3) for x in hive["eco"]["power"]["bank"]]))
+    return H, hive, rows
+
+
+@guarded
+def days(seed=3):
+    for doctrine, size in (("labor", "small"), ("harvest", "medium"), ("archive", "medium")):
+        n0 = sum(errors.counts().values()) if isinstance(errors.counts(), dict) else 0
+        t0 = time.time()
+        H, hive, rows = alone(doctrine, size, seed=seed)
+        late = [r for r in rows if r[0] >= 24]
+        low = min(min(r[2]) for r in late)
+        wheel = sum(1 for r in late if r[1].get("dynamo"))
+        looms = sum(1 for r in late if r[1].get("loom"))
+        for h, occ, bank in rows[5::6]:
+            print("     %s %s h%-3d %s  banks %s" % (doctrine, size, h, bank and occ, bank))
+        n1 = sum(errors.counts().values()) if isinstance(errors.counts(), dict) else 0
+        name = "days: a %s %s hive (%d devices, %d women), nobody near, 4 game days" \
+            % (size, doctrine, len(hive["devices"]), len(hive.get("captives") or ()))
+        check(low >= 0.6, "%s: from the second day on no deck's bank ever falls under 0.6 (lowest %.2f)" % (name, low))
+        check(wheel >= 0.5 * len(late), "%s: somebody at the wheel at %d of %d looks" % (name, wheel, len(late)))
+        check(looms >= 0.4 * len(late) or not H.devices.devices_of(hive, "loom"),
+              "%s: somebody at the looms at %d of %d looks" % (name, looms, len(late)))
+        check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
+
+
+UNIT = (usable, jam_mask, unseen)
+DAYS = (days,)
 
 
 def main():
@@ -230,13 +350,13 @@ def main():
         seed = int(args[i + 1])
         del args[i:i + 2]
     names = [a for a in args if not a.startswith("--")]
-    todo = UNIT
+    todo = UNIT if "--unit" in args else DAYS if "--days" in args else UNIT + DAYS
     if names:
-        todo = [f for f in UNIT if f.__name__ in names]
+        todo = [f for f in UNIT + DAYS if f.__name__ in names]
     t0 = time.time()
     for fn in todo:
         print("== %s" % fn.__name__)
-        fn(seed)
+        fn(seed) if fn is not days else fn()
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
