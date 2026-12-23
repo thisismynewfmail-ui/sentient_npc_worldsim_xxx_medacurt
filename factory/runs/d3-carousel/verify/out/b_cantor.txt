@@ -1,0 +1,1 @@
+d3-carousel-vb test_hollow_cantor2 rc=1 10s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-vb/logs/113709_19456_test_hollow_cantor2.log

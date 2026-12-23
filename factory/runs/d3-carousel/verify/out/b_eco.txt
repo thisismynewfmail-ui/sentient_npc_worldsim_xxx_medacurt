@@ -1,0 +1,1 @@
+d3-carousel-vb test_hollow_economy rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-vb/logs/113719_19530_test_hollow_economy.log

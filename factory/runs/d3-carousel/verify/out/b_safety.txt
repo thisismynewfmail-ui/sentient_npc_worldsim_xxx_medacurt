@@ -1,0 +1,1 @@
+d3-carousel-vb test_hollow_safety rc=1 18s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-vb/logs/113651_19382_test_hollow_safety.log

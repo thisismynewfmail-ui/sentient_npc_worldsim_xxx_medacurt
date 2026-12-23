@@ -9,3 +9,13 @@ fuzz3 rc 1
 fuzzall rc 1
 minds2 rc 0
 lines rc 0
+words rc 0
+mind rc 0
+cantor2 rc 1
+chores rc 0
+economy rc 1
+framework2 rc 0
+saves rc 0
+safety rc 1
+holds rc 0
+DONE

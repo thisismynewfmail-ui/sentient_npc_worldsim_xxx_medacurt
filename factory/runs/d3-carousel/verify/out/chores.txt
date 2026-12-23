@@ -1,0 +1,1 @@
+d3-carousel-v test_hollow_chores rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-v/logs/113253_16736_test_hollow_chores.log

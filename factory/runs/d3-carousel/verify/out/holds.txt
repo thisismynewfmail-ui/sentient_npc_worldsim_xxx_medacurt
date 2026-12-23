@@ -1,0 +1,1 @@
+d3-carousel-v test_hollow_holds rc=0 133s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-v/logs/113401_16981_test_hollow_holds.log
