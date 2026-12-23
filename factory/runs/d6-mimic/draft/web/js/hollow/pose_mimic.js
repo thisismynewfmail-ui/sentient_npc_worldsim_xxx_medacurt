@@ -4,7 +4,7 @@
 import { SEATS, seat, face, flinch, kickEnv, registerPose } from './poses.js';
 
 // where her hands lie, in her seat's frame, metres: over the ends of the rests (kind_mimic.js draws them from the same numbers)
-export const REST = Object.freeze({ x: 0.3, y: 0.36, z: -0.33 });
+export const REST = Object.freeze({ x: 0.3, y: 0.36, z: -0.26 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:

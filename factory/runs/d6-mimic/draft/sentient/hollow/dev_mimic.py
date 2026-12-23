@@ -25,12 +25,12 @@ from . import panel_math as PM
 from . import panel_text as T
 from .dev_basic import _c, from_spec
 from .dev_cradle import f_, has_caste, shown, unseen
-from .devices import Kind, hive_hand, register, yaw_of
+from .devices import DIRS, Kind, hive_hand, register, yaw_of
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
 GH, DAY = PM.GAME_HOUR, KS.GAME_DAY
-SEAT_Y = 0.46               # the seat's surface over the anchor's floor (kind_mimic.js seats, poses.js SEATS.chair)
+SEAT_Y, SEAT_Z = 0.66, 0.08  # her seat over the anchor's floor (its stool is 0.625 high), and back from its middle (kind_mimic.js)
 SESSION_H = 2.0             # game hours to a full reel (the row's session cap)
 BLANK_K = 0.6               # a face held blank takes this much of the gain (the row's `reads`)
 BLANK_BG, SPOIL_BG = 0.15, 0.05                    # out of the world: the flags' constants (the row's `bg`)
@@ -145,7 +145,8 @@ class Mimic(Kind):
 
     def body_at(self, dev, slot, n=None):
         cx, ay, cz = _c(dev)
-        return [cx, ay + SEAT_Y, cz], yaw_of(dev.get("f", 0))
+        dx, dz = DIRS[int(dev.get("f", 0)) & 3]
+        return [cx - dx * SEAT_Z, ay + SEAT_Y, cz - dz * SEAT_Z], yaw_of(dev.get("f", 0))
 
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
@@ -604,10 +605,10 @@ class Mimic(Kind):
         cos=[Cos("tint", "color", "Glass tint", "#203830"),
              Cos("veil", "color", "Colour of the veil", "#9fe8d0"),
              Cos("shimmer", "range", "Shimmer of the veil", 0.5, lo=0, hi=1, step=0.05),
-             Cos("grain", "color", "Colour of the frame", "#b8ad94"),
+             Cos("dark", "range", "How dark the glass is", 0.5, lo=0, hi=1, step=0.1),
              Cos("contour", "check", "Show the learnt face in the glass", True),
              Cos("tick", "range", "The ticking of the drum (what you hear)", 0.5, lo=0, hi=1, step=0.1)],
-        presets={"Hive": {"tint": "#203830"}, "Smoke": {"tint": "#303030", "veil": "#d8d8d8"}, "Sea": {"tint": "#183048", "veil": "#8fc8ff"},
+        presets={"Hive": {"tint": "#203830"}, "Smoke": {"tint": "#303030", "dark": 0.8, "veil": "#d8d8d8"}, "Sea": {"tint": "#183048", "veil": "#8fc8ff"},
                  "Lamplight": {"tint": "#382c18", "veil": "#ffd8a0", "lk_hue": "#ffb060"}},
         looks={"lk_hue": "#8fe0c8"},
         logs={"reel": "A reel for {mask}", "spoiled": "{name} spoiled the reel", "worn": "{mask} learnt {name}'s face",
