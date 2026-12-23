@@ -202,7 +202,7 @@ window.film = () => window.sheet('film', 8, 2, 640, 360, () => window.run(15, 1 
 window.loads = async () => {
   const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring.out', A = W.way(hv, id), K = A.slots, o = new Float64Array(6);
   let k = 3; W.way(hv, 'd2.ring.back') && W.way(hv, 'd2.ring.back').use.fill(-1);        // (the other line out of the way)
-  return window.sheet('loads', LOADS.length, 7, 270, 400, async (i) => {
+  return window.sheet('loads', LOADS.length, 7, 360, 440, async (i) => {
     do k = (k + 1) % K; while (A.use[k] < 0);
     W.setLoad(hv, id, k, LOADS[i] === 'empty' ? null : LOADS[i], 12);
     W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.8 / l;

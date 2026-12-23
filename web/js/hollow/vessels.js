@@ -96,7 +96,7 @@ function caseOf(w, h, d, c, band, ribs) {
 const RED = [0.62, 0.02, 0.035], GOLD = [1.0, 1.2, 0.3];
 const make = {
   haem: () => flaskOf({ r: 0.112, h: 0.33, lo: [0.2, 0.004, 0.012], hi: [1.25, 0.05, 0.06], turns: 1.2 }),
-  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.3, 0.32, 0.035], hi: [1.25, 1.12, 0.2], seg: 7, claws: 4, turns: 0.8 }),
+  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.17, 0.3, 0.035], hi: [0.98, 1.2, 0.2], seg: 7, claws: 4, turns: 0.8 }),
   serum: () => {                                                      // a comb of five pale vials between two bars
     const P = new Paint(), v = [1.5, 1.12, 0.66];
     P.block(0.1, 0.022, 0.31, 0, 0, 0, HORN).block(0.085, 0.018, 0.3, 0, 0.15, 0, BONE);
@@ -246,7 +246,7 @@ const make = {
 const V = (n, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, mid, size, col, glow, k, turn, back });
 export const VESSELS = Object.freeze({
   haem: V(9, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
-  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.72, 0.68, 0.11], [1, 0.92, 0.25], 0.6, -0.28, 1),
+  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
   serum: V(9, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
   clotsilk: V(9, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
   silk: V(6, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
@@ -315,7 +315,7 @@ export function rackGeo(low = false) {
   bo.push(tubeGrid([[0, RACK.foot + 0.06, -L], [0, RACK.foot, 0], [0, RACK.foot + 0.06, L]], (t) => 0.03 * (0.55 + 0.45 * Math.sin(Math.PI * t)), { nseg: 6, radial: 5, q: 1, cap: true, up: [0, 1, 0] }));
   for (let i = 0; i < 7; i++) {
     const u = i / 6 * 2 - 1, z = u * L, k = 1 - 0.16 * u * u, lean = u * 0.05;
-    for (const sx of [-1, 1]) bo.push(ribBand([[sx * 0.02, RACK.top - 0.01 - 0.05 * u * u, z * 0.96], [sx * W * 0.78 * k, RACK.top - 0.13, z], [sx * W * 1.12 * k, -1.18, z + lean], [sx * W * 1.02 * k, -1.7, z + lean], [sx * 0.03, RACK.foot + 0.03 + 0.05 * u * u, z * 0.94]], 0.024, { q, k: 0.42, head: 1.5, tip: 0.6, twist: 0, maxSegs: 13, radial: 6, up: [0, 0, 1] }));
+    for (const sx of [-1, 1]) bo.push(ribBand([[sx * 0.02, RACK.top - 0.01 - 0.05 * u * u, z * 0.96], [sx * W * 0.78 * k, RACK.top - 0.13, z], [sx * W * 1.12 * k, -1.18, z + lean], [sx * W * 1.02 * k, -1.7, z + lean], [sx * 0.03, RACK.foot + 0.03 + 0.05 * u * u, z * 0.94]], 0.024, { q, k: 0.42, head: 1.5, tip: 0.6, twist: 0, segs: 20, maxSegs: 19, radial: 6, up: [0, 0, 1] }));
   }
   for (const s of [-1, 1]) {
     bo.push(sweep([[0, RACK.top - 0.05, s * L], [0, -0.95, s * (L + 0.045)], [0, -1.5, s * (L + 0.05)], [0, RACK.foot + 0.06, s * L]], (t) => 0.02 + 0.01 * Math.cos(t * 9), { radial: 5, nseg: 6, q: 1 }));
