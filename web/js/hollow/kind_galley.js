@@ -138,7 +138,7 @@ const KIND = {
   view: [0.9, 11.4, 0.2, 0.62, 2.6], detail: [1.5, 0.95, -1.1, 3.2, -0.55, 0.28], cam: [10.5, 3.6, -0.16],
   beacons: [[0, 3.2, 0, 2.0, 'sap', (d) => 0.25 * d.glowK + 0.75 * c01(d.st.sap) * d.glowK], [DRUM[0], DRUM[1], DRUM[2], 0.9, 'glow', (d) => 0.5 * d.glowK]],
   pick: [[-2.6, 0, -4.2, 2.6, 1.5, 3.7], [-0.75, 0, 3.3, 0.75, 1.8, 5.9], [-0.8, 1.2, -5.5, 0.8, 2.9, -4.7]],
-  service: { crank: ['brace', [0, 0.95, 2.85], 'tool'], restart: ['brace', [0, 0.95, 2.85], 'tool'], valve: ['lever', [VALVE[0] + 0.1, VALVE[1] + 0.12, VALVE[2]]], _: ['probe', [0.3, 0.8, 2.7], 'wand'] },
+  service: { crank: ['brace', [0.52, 0.95, 2.95], 'tool'], restart: ['brace', [0.52, 0.95, 2.95], 'tool'], valve: ['lever', [VALVE[0] + 0.1, VALVE[1] + 0.12, VALVE[2]]], _: ['probe', [0.3, 0.8, 2.7], 'wand'] },
   sound: { r: 24, fn: 'galley' },
 
   parts(q) {
