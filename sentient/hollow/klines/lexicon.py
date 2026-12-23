@@ -128,11 +128,11 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit upright in a chair of bone at a kind of lectern, your wrists in two soft cuffs on its rests. Thin tendrils come down a "
-           "chute and set one stolen thing at a time on the tray before you: a knife, a loaf, a purse, somebody's spectacles. A horn of "
-           "bone waits before your mouth, a hand's breadth off, and keeps whatever you call the thing, and the streets and shops and "
-           "greetings that go with it. You have understood what it is for: so that something wearing a face can walk into your town and "
+           "chute and set one stolen thing at a time on the tray before you: a knife, a loaf, a purse, somebody's spectacles. An ear of "
+           "bone, grown on a long bent horn, stands beside your left cheek and keeps whatever you call the thing, and the streets and "
+           "shops and greetings that go with it. You have understood what it is for: so that something wearing a face can walk into your town and "
            "talk like a neighbour. Nothing here hurts you, but your throat is wearing out. You can answer; you can lie, and it cannot "
-           "tell; you can say nothing at all. When you have named a thing, or not, the tray tips and it slides away into the wall. Some "
+           "tell; you can say nothing at all. When you have named a thing, or not, the tray tips and it slides down one of five throats of black shell. Some "
            "of the things you know.")
 
 WORDS = {
@@ -152,11 +152,12 @@ DONE = {
 }
 LOG = {
     ("lexicon", "named"): "Subject {name} names the {thing}: '{word}'. Kept.",
+    ("lexicon", "unnamed"): "Subject {name} gives no name for the {thing}. The horn has waited.",
     ("lexicon", "routed"): "{item} routed to the {where}.",
     ("lexicon", "hushed"): "Horn averted for one hour. Subject {name} silent. Cause unknown.",
-    ("lexicon", "watered"): "Subject {name} took water. Voice improves by a hair.",
+    ("lexicon", "watered"): "Subject {name} took water. Entered under upkeep.",
     ("lexicon", "salted"): "Record of the last hour does not parse. Every greeting is an oath.",
     ("lexicon", "plugged"): "Bore obstructed. The horn hears nothing.",
     ("lexicon", "wedged"): "Tray will not tip. Goods accumulate.",
-    ("lexicon", "taken"): "One {item} absent from the tray. Owner of record: {who}.",
+    ("lexicon", "taken"): "Absent from the tray: {item}. Owner of record: {who}.",
 }

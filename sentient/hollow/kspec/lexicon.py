@@ -21,8 +21,8 @@ ROW = dict(
     eats={"hoard": 10.0},                                       # (things named and sent on: the kind routes them itself)
     stores={}, heat=0.0, mult=(), tray={},
     # it: the thing on the tray; rt: the gullet it is going to (-1 none, 0 food .. 4 valuables); q: things on the tray;
-    # salt: 1 while a salted record greys the horn
-    st={"on": 0, "it": 0, "rt": 0, "q": 0, "salt": 0},
+    # salt: 1 while a salted record greys the horn; swap: 1 while the plaques hang on each other's throats; jam: the tray is wedged
+    st={"on": 0, "it": 0, "rt": 0, "q": 0, "salt": 0, "swap": 0, "jam": 0},
     # ---- her time in it
     session={"kind": "session", "cap_h": 3.0},
     exit=[([["held_h", ">=", 3.0]], ("shelfward", "berth"), "answered"),

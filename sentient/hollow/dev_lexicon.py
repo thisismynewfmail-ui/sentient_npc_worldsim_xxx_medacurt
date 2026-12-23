@@ -49,19 +49,25 @@ SALT_S = 60.0                              # the horn stays grey this long after
 SWAP_N = 12                                # things sent astray by swapped plaques
 TIP_AT = 0.8                               # the tray starts to tip at this share of a thing's turn
 SAY_S, SAY_REAL = 24.0, 9.0                # clock and real seconds between two names said aloud
+BEST_SHARE, BEST_MIN = 0.5, 0.5 * LEARN_H   # her "best" kind: this share of the asking answered truly, half an hour's worth at least
 SESSION_GH = ROW["session"]["cap_h"]
 CATCH_S, CATCH_FOR = 55.0, 9.0             # a voice in use cracks: every so often, for a few seconds
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 SEAT_Y, SEAT_FWD = 0.56, 0.28              # her seat over the anchor cell's floor, and before its middle
+NO_SWALLOW = "She cannot swallow. Let her come round first."
 ROAD = "road"                              # the talk of no town: a woman who has none
 
 ROUTES = ("food", "tools", "medicine", "money", "bait")
 RT = {k: i for i, k in enumerate(ROUTES)}
+DESTS = ROUTES + ("stores", "kept")        # ... and the hive's own goods, to their stocks; and what it has no use for yet
 WHERE = {"food": "gut", "tools": "Wrights' studio", "medicine": "Mending Arbour", "money": "Masks' purse",
-         "bait": "vault, as bait"}
+         "bait": "vault, as bait", "stores": "hive's stores", "kept": "vault, to be kept"}
+# the throat one of the hive's own goods goes down on its way to its stock: the one its kind of thing takes (else the Wrights')
+STORE_RT = {"gel": 0, "salt": 0, "haem": 2, "clotsilk": 2, "ichor": 2, "serum": 2}
 
 # What a town calls things: every town keeps one word of each row for its own (town_word), so the same thing named twice in
 # two words means that one of the two was a lie - which a patient reader of the panel can see.  First tag that fits wins.
+# The words are bare; `_a` gives them their article, NO_ART says which take none (many of a thing, or none to be counted).
 WORDS = (
     ("knife", ("whittle", "snick", "gully", "chive")), ("axe", ("hewer", "chopper", "bill")),
     ("pickaxe", ("mattock", "peck", "rockbill")), ("shovel", ("spit", "scoop", "graft")),
@@ -70,20 +76,24 @@ WORDS = (
     ("shears", ("clippers", "snips", "two-knives")), ("light", ("glim", "dip", "wick")),
     ("container", ("crock", "pail", "piggin")), ("music", ("squeaker", "droner", "fair-day")),
     ("money", ("chinks", "brass", "market-silver")), ("gem", ("glass-eye", "wink", "dowry stone")),
-    ("book", ("leaves", "reader", "winter-friend")), ("text", ("scrawl", "script", "a line")),
+    ("book", ("leaves", "reader", "winter-friend")), ("text", ("scrawl", "script", "line")),
     ("textile", ("stuff", "yardage", "fent")), ("fiber", ("twine", "band", "hemp")),
 )
 CAT_WORDS = {
     "food": ("bait", "snap", "vittles", "crib", "nuncheon"), "tool": ("tackle", "gear", "irons"),
-    "medical": ("a mend", "doctor's stuff", "an ease"), "potion": ("a mend", "doctor's stuff", "an ease"),
-    "valuable": ("a pretty", "Sunday things", "a keep"), "clothing": ("duds", "Sunday things", "rig"),
-    None: ("a thing", "a what's-it", "oddment", "clutter"),
+    "medical": ("mend", "doctor's stuff", "ease"), "potion": ("mend", "doctor's stuff", "ease"),
+    "valuable": ("pretty", "Sunday things", "keep"), "clothing": ("duds", "Sunday things", "rig"),
+    None: ("thing", "what's-it", "oddment", "clutter"),
 }
-# what the horn draws out of her, aloud ({thing}, {word}): the kind says them itself, so her mind says nothing over them
+NO_ART = frozenset(("clippers", "snips", "two-knives", "chinks", "brass", "market-silver", "leaves", "stuff", "yardage", "twine",
+                    "hemp", "bait", "snap", "vittles", "crib", "tackle", "gear", "irons", "doctor's stuff", "Sunday things",
+                    "duds", "clutter"))
+# what the horn draws out of her, aloud ({thing}: the thing, always with "the"; {word}: her word bare, {a_word}: as one says
+# it): the kind says them itself, so her mind says nothing over them
 NAMING = (
-    "A {thing}. At home that's a {word}.", "{word}. We say {word}. Anyone would tell you.",
-    "That's a {thing}. You'd ask for a {word}, and mind your manners.", "{word}. You put it on the slate, you don't pay till Friday.",
-    "A {word}. The baker calls it worse.", "Everybody knows a {word} when they see one.",
+    "The {thing}. At home that's {a_word}.", "{word}. We say {word}. Anyone would tell you.",
+    "The {thing}? You'd ask for {a_word}, and mind your manners.", "{word}. You put that on the slate, you don't pay till Friday.",
+    "{a_word}, we say. The baker says worse.", "Everybody knows {a_word} by sight.",
 )
 FAREWELL = ("Morning to you, and how's the knee?", "You say good day first, and then you ask for bread.",
             "Mill Lane, then the pump, then left at the dyer's.", "Nobody says the high street. They say up top.")
@@ -111,14 +121,40 @@ def waiting(hive, n=Q_SHOW):
 
 
 def route_of(it):
-    """The gullet a thing goes down (a ROUTES key): what the router does with it; everything it keeps goes back up."""
+    """Where the hoard's router will send a thing (a DESTS key)."""
     c = LG.klass(it)
-    return c if c in RT else "bait"
+    return c if c in RT else "stores" if c == "product" else "kept"
+
+
+def sink_of(it):
+    """The very sink the router's record will name (`to`), None for what stays in the vault."""
+    c = LG.klass(it)
+    return LG.product(it)[0] if c == "product" else c if c in RT and c != "bait" else None
+
+
+def gullet_of(it, astray=False):
+    """The throat it goes down, 0..4 (st.rt); 4, back up the chute, for all the vault keeps - and for anything while the
+    plaques are swapped."""
+    if astray:
+        return RT["bait"]
+    c = route_of(it)
+    return STORE_RT.get(sink_of(it), RT["tools"]) if c == "stores" else RT.get(c, RT["bait"])
 
 
 def thing_name(key):
-    d = I.get(key) or {}
-    return str(d.get("name") or key).lower()
+    """A thing as one would say it: no remark in brackets, no shop's capitals."""
+    s = str((I.get(key) or {}).get("name") or key).split(" (")[0].lower()
+    return s[4:] if s.startswith("npc ") else s
+
+
+def _a(word):
+    """A town's word with its article, or without one where it takes none."""
+    return word if word in NO_ART else ("an " if word[:1].lower() in "aeiou" else "a ") + word
+
+
+def said_aloud(tpl, thing, word):
+    s = tpl.format(thing=thing, word=word, a_word=_a(word))
+    return s[0].upper() + s[1:]
 
 
 def _pick(seq, *of):
@@ -180,6 +216,47 @@ def pace(dev):
     return clamp(f_(P.dial(dev, "pace"), 1.0), 0.0, 1.0)
 
 
+def awake(n, ah):
+    """Can she be asked anything at all: conscious, and her body not failing (`ease`)?  A horn learns nothing from a woman
+    who does not hear it.  Out of the world (n None) the hive's books have already left the failing out."""
+    return not (isinstance(ah, dict) and ah.get("ease")) and not (n is not None and n.body.unconscious)
+
+
+def asks(dev, n, ah, hoarse, now):
+    """Does the horn ask this woman anything now?  The one answer the machine (snap), the panel (vals) and the forecast
+    (exposure) all give."""
+    return ECO.running(dev) and f_((dev.get("proc") or {}).get("rest_until"), -1e18) <= now and hoarse < HOARSE_CAP and awake(n, ah)
+
+
+def answers_of(pr):
+    """The last answers the panel lists [{n, t, who, k, w (None: she gave it no name), o}], whatever a save holds."""
+    a = pr.get("ans")
+    return [x for x in a if isinstance(x, dict) and isinstance(x.get("k"), str)] if isinstance(a, list) else []
+
+
+def _book(eco, key):
+    """A table a town of the hive's books, made anew when a save holds something else there."""
+    d = eco.get(key)
+    if not isinstance(d, dict):
+        d = eco[key] = {}
+    return d
+
+
+def _heal(pr, now):
+    """Junk a save may hold that would never end by itself: a moment that has not come yet, a count beyond what is ever set."""
+    for k, ahead in (("rest_until", REST_GH * GH), ("load_t", 0.0), ("rec_t", 0.0), ("salted_t", 0.0), ("hush_t", 0.0), ("halt_t", 0.0)):
+        if k in pr and not f_(pr[k], 1e18) <= now + ahead + 1.0:
+            del pr[k]
+    for k, most in (("load", LOAD), ("swap", SWAP_N)):
+        if k in pr and not 0 <= f_(pr[k], -1.0) <= most:
+            pr[k] = 0
+
+
+def _draw(dev, num, salt):
+    """The die of the num-th thing named, 0..1: the same near and far, in one step or in many."""
+    return (zlib.crc32(("%s|%d%s" % (dev.get("id"), num, salt)).encode()) % 1000) / 1000.0
+
+
 def on_her(hive, dev, hoarse, t0, t1):
     """Her hoarseness at t1, `hoarse` at t0: the horn costs her the same whether she answers it or holds out against it (it
     is the asking that dries a throat), less at a slower pace, nothing at rest, and it stops at HOARSE_CAP."""
@@ -202,7 +279,7 @@ class Lexicon(Kind):
         return [a[0] + 0.5 + dx * SEAT_FWD, a[1] + SEAT_Y, a[2] + 0.5 + dz * SEAT_FWD], yaw_of(f)
 
     def st0(self, dev):
-        return {"on": True, "it": "", "rt": -1, "q": 0, "salt": 0}
+        return {"on": True, "it": "", "rt": -1, "q": 0, "salt": 0, "swap": 0, "jam": False}
 
     def _pr(self, dev):
         pr = dev.get("proc")
@@ -232,7 +309,10 @@ class Lexicon(Kind):
         ev = []
         med, pr = med_of(n), self._pr(dev)
         h0 = f_(med.get("hoarse"))
-        med["hoarse"] = on_her(hive, dev, h0, now - dtc, now)
+        if awake(n, ah):
+            med["hoarse"] = on_her(hive, dev, h0, now - dtc, now)
+        else:
+            med["hoarse"] = h0
         if h0 < HOARSE_CAP <= med["hoarse"]:
             ev.append("spent")
         for k in ("hush", "salted"):                     # (what a hand from outside did: once, and she notices)
@@ -275,30 +355,36 @@ class Lexicon(Kind):
 
     def _speak(self, H, hive, dev, n, ah, pr, now):
         """The word the horn draws out of her, aloud, now and then (one voice: her mind keeps still for it)."""
-        ans = pr.get("ans")
-        if not ans or not near_player(H, n.pos, 48.0) or n.body.unconscious or f_(ah.get("silence")) > 0.5:
+        ans = answers_of(pr)
+        if not ans or ans[-1].get("w") is None or not near_player(H, n.pos, 48.0) or n.body.unconscious or f_(ah.get("silence")) > 0.5:
             return
         a = ans[-1]
         if a.get("n") == ah.get("said") or a.get("who") != n.id or now - f_(a.get("t")) > 8.0:
             return
         rt = getattr(n, "ahold_rt", None)
         real = H.s.tick_n * 0.05
-        if not isinstance(rt, dict) or real - f_(rt.get("lex_say"), -1e9) < SAY_REAL or not every(ah, "say", now, SAY_S):
+        if not isinstance(rt, dict) or rt.get("cm") in ("panic", "despair") or real - f_(rt.get("lex_say"), -1e9) < SAY_REAL or not every(ah, "say", now, SAY_S):
             return
         rt["lex_say"] = real
         ah["said"] = a.get("n")
         try:
-            k = a.get("n", 0)
+            k = int(f_(a.get("n")))
             tpl = _pick(FAREWELL, n.id, k) if k % 5 == 4 else _pick(NAMING, n.id, k)
-            s = tpl.format(thing=thing_name(a["k"]), word=str(a["w"]).replace("a ", "", 1) if str(a["w"]).startswith("a ") else a["w"])
-            H.s.npcs.say(n, s[0].upper() + s[1:])
+            H.s.npcs.say(n, said_aloud(tpl, thing_name(a["k"]), str(a["w"])))
             from . import captive_mind as CM
             CM.spoke(H, n, now)
         except Exception:
             errors.report("the Lexicon Well: a word said aloud", who=n.id)
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
-        CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
+        """The hive notes this as what she is good for only when it was: more than half of what it asked of her in her
+        time here came back, and came back true."""
+        g = self._pr(dev).pop("gave", None)
+        if not isinstance(g, list) or len(g) != 4 or g[0] != nid or f_(g[1]) <= 0:
+            return
+        asked, true = f_(g[1]), f_(g[2]) * (1.0 - clamp(f_(g[3]) / f_(g[1])))
+        if true >= BEST_SHARE * asked and true >= BEST_MIN:
+            CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
 
     def session_s(self, H, hive, dev, slot, med):
         return SESSION_GH * GH
@@ -311,13 +397,14 @@ class Lexicon(Kind):
         if not ECO.is_v2(hive):
             return False
         t0, busy = now - dtc, False
+        _heal(pr, now)
         self._mend(H, hive, dev, pr, dtc, now)
         low = f_(pr.get("load")) < Q_LOW + 2.0 + 1.4 * THINGS_H * dtc / GH           # (it can run low within this turn)
         drones = low and unseen(H, dev) and ECO.running(dev) and has_caste(H, hive, "drone")
         occ = BG.occ_of(H, dev)
         who = next((o for o in occ.get(dev["id"]) or () if o.get("nid")), None)
-        if who is None:
-            pr.pop("voice", None)
+        if who is None or not awake(H.s.npcs.active.get(who["nid"]), who.get("ah")):
+            pr.pop("voice", None)                                 # (nobody there, or nobody who hears it: the horn waits)
         else:
             full = ECO.made(H, hive, dev, "lexicon", 1.0, occ=occ) * pace(dev)       # (at this turn's power, an hour's worth)
             if full <= 0:
@@ -375,24 +462,28 @@ class Lexicon(Kind):
         it moved toward hers by as much as is new.  Talk that is being talked does not fade meanwhile (_fade)."""
         silence, lie = self._will(who.get("ah"))
         town = self._town(H, who["nid"], H.s.npcs.active.get(who["nid"]))
-        gain *= 1.0 - SILENCE_K * silence
+        full, gain = gain, gain * (1.0 - SILENCE_K * silence)
         had = ECO.study(hive, "lexicon", town)
         ECO.learn(hive, "lexicon", gain + DECAY_D * secs / DAY, sub=town)
         eco = hive["eco"]
-        ls = eco.setdefault("lexicon_lie", {})
+        ls = _book(eco, "lexicon_lie")
         ls[town] = round(clamp((f_(ls.get(town)) * had + lie * gain) / max(1e-9, had + gain)), 9)
         if lie >= 0.05:
-            eco.setdefault("lexicon_by", {})[town] = who["nid"]
+            _book(eco, "lexicon_by")[town] = who["nid"]
+        g = pr.get("gave")
+        if not isinstance(g, list) or len(g) != 4 or g[0] != who["nid"]:
+            g = [who["nid"], 0.0, 0.0, 0.0]                        # (her time here: asked of her, given, and of the asking lied to)
+        pr["gave"] = [who["nid"]] + [round(f_(g[i + 1]) + x, 9) for i, x in enumerate((full, gain, full * lie))]
         if now - f_(pr.get("rec_t"), -1e9) > GH:
             pr["rec"] = 0.0
         pr["rec"] = round(f_(pr.get("rec")) + gain, 9)
         pr["rec_t"] = round(now, 3)
-        pr["lie"], pr["town"] = round(lie, 3), town
+        pr["lie"], pr["mute"], pr["town"] = round(lie, 3), round(silence, 3), town
 
     def _turn(self, H, hive, dev, pr, who, rate, a, b, drones):
         """The things named between clock times a and b at `rate` a second: each is before her for its whole turn (pr.acc, its
         share done), gets her word, and is sent on its way.  A bare tray stops it until the next load."""
-        t, acc = a, f_(pr.get("acc"))
+        t, acc = a, clamp(f_(pr.get("acc")))
         for _ in range(1000):
             if drones:
                 self._lay(hive, pr, t, t)
@@ -412,20 +503,20 @@ class Lexicon(Kind):
         pr["acc"] = round(clamp(acc), 9)
 
     def _send(self, H, hive, dev, pr, who, s, t):
+        """One thing's turn over: her word for it (or none: her silence is the share of things she leaves unnamed, her lies
+        the share of the words that are false), and its way down."""
         key, owner = s["k"], s.get("owner")
         town = pr.get("town") or ROAD
         num = int(f_(pr.get("n"))) + 1
         pr["n"] = num
-        lied = (zlib.crc32(("%s|%d" % (dev.get("id"), num)).encode()) % 1000) / 1000.0 < f_(pr.get("lie"))
-        word = town_word(town, key, lied, num)
-        ans = pr.get("ans") if isinstance(pr.get("ans"), list) else []
-        ans.append({"n": num, "t": round(t, 3), "who": who["nid"], "k": key, "w": word, "o": owner})
-        pr["ans"] = ans[-8:]
-        to = route_of(s)
-        if int(f_(pr.get("swap"))) > 0:                  # (the plaques lie: it goes back up the chute, sorted as kept)
+        mute = _draw(dev, num, "|mute") < f_(pr.get("mute"))
+        word = None if mute else town_word(town, key, _draw(dev, num, "") < f_(pr.get("lie")), num)
+        pr["ans"] = answers_of(pr)[-7:] + [{"n": num, "t": round(t, 3), "who": who["nid"], "k": key, "w": word, "o": owner}]
+        astray = int(f_(pr.get("swap"))) > 0
+        to = "kept" if astray else route_of(s)
+        if astray:                                       # (the plaques lie: it goes back up the chute, sorted as kept)
             pr["swap"] = int(f_(pr["swap"])) - 1
             LG._st(hive)["sorted"] += 1
-            to = "bait"
         else:
             LG.hoard_route(hive, 1, by="lexicon")
         day = int(t // DAY)
@@ -435,8 +526,12 @@ class Lexicon(Kind):
         tot[to] = int(f_(tot.get(to))) + 1
         D = getattr(H, "devices", None)
         if D is not None and near_player(H, dev["a"], 48.0) and every(pr, "log", t, 5.0):
-            say_at(D, dev["id"], self._first(H, who["nid"]), "lexicon.answer", t)
-            D.log(dev, "named", name=self._first(H, who["nid"]), thing=thing_name(key), word=word)
+            name = self._first(H, who["nid"])
+            if mute:
+                D.log(dev, "unnamed", name=name, thing=thing_name(key))
+            else:
+                say_at(D, dev["id"], name, "lexicon.answer", t)
+                D.log(dev, "named", name=name, thing=thing_name(key), word=word)
             D.log(dev, "routed", item=thing_name(key), where=WHERE[to])
 
     def _first(self, H, nid):
@@ -458,7 +553,9 @@ class Lexicon(Kind):
         if ECO.running(dev) or dev.get("broken"):
             pr.pop("halt_t", None)
             return
-        t0 = pr.setdefault("halt_t", round(now - dtc, 1))
+        t0 = pr.get("halt_t")
+        if isinstance(t0, bool) or not isinstance(t0, (int, float)):
+            t0 = pr["halt_t"] = round(now - dtc, 1)
         jam = bool(dev.get("jam"))
         if now - t0 >= UNSEEN_H["unjam" if jam else "restart"] * GH and unseen(H, dev) and has_caste(H, hive, "wright"):
             (self.unjam if jam else self.restart)(H, hive, dev, "hive", push=False)
@@ -476,10 +573,11 @@ class Lexicon(Kind):
             if not isinstance(cur, dict) or cur.get("k") != s["k"] or cur.get("o") != s.get("owner") or cur.get("n") != nx:
                 pr["cur"] = {"k": s["k"], "o": s.get("owner"), "n": nx}
             st["it"] = s["k"]
-            st["rt"] = RT[route_of(s)] if busy and f_(pr.get("acc")) >= TIP_AT else -1
+            st["rt"] = gullet_of(s, int(f_(pr.get("swap"))) > 0) if busy and f_(pr.get("acc")) >= TIP_AT else -1
         else:
             pr.pop("cur", None)
             st["it"], st["rt"] = "", -1
+        st["swap"] = 1 if int(f_(pr.get("swap"))) > 0 else 0
         st["salt"] = 1 if now - f_(pr.get("salted_t"), -1e9) < SALT_S else 0
 
     # ------------------------------------------------------------------------------------------------- the hive's own hands
@@ -523,6 +621,8 @@ class Lexicon(Kind):
         now = H.now()
         med = (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}
         h0 = f_(med.get("hoarse"))
+        if not awake(n, n.d.get("ahold") if n is not None else None):
+            return {"hoarse": 0.0}
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
         return {"hoarse": max(0.0, on_her(hive, dev, h0, now, now + secs) - h0)}
 
@@ -532,7 +632,7 @@ class Lexicon(Kind):
         return None
 
     def snap(self, H, dev, slot, n, ah):
-        return {"ask": 1 if ECO.running(dev) and not self.resting(dev, H.now()) else 0}
+        return {"ask": 1 if asks(dev, n, ah, f_((n.d.get("med") or {}).get("hoarse")), H.now()) else 0}
 
     def vals(self, H, hive, dev, slot, n, sm):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
@@ -543,15 +643,17 @@ class Lexicon(Kind):
         town = self._town(H, nid, n) if nid else None
         known = f_(lex.get(town)) if town else max([f_(v) for v in lex.values()] or [0.0])
         eff, rest = effort(hive, dev), self.resting(dev, now)
-        eased = bool(((n.d.get("ahold") if n is not None else None) or {}).get("ease"))      # (her body is failing: tick is not run)
-        ask = eff * pace(dev) if nid and not rest and not eased and hoarse < HOARSE_CAP else 0.0
+        ah = (n.d.get("ahold") if n is not None else None) or {}
+        up, eased = awake(n, ah), bool(ah.get("ease"))
+        ask = eff * pace(dev) if nid and asks(dev, n, ah, hoarse, now) else 0.0
         q = waiting(hive, Q_SHOW)[:int(f_(st.get("q")))]
         tot = pr.get("tot") if isinstance(pr.get("tot"), dict) and pr["tot"].get("day") == int(now // DAY) else {}
         rt = int(f_(st.get("rt"), -1))
-        nxt = RT[route_of(q[0][1])] if q else -1
-        ans = [a for a in (pr.get("ans") or ()) if isinstance(a, dict)]
-        fresh = f_(pr.get("rec")) > 0 and now - f_(pr.get("rec_t"), -1e9) <= GH
-        end = f_(((n.d.get("ahold") if n is not None else None) or {}).get("end_t"), 0.0) if n is not None else 0.0
+        astray = int(f_(pr.get("swap"))) > 0
+        nxt = gullet_of(q[0][1], astray) if q else -1
+        # (salted: the last hour's words, once; there is no other hour to spoil until one has passed)
+        fresh = f_(pr.get("rec")) > 0 and now - f_(pr.get("rec_t"), -1e9) <= GH and now - f_(pr.get("salted_t"), -1e9) >= GH
+        end = f_(ah.get("end_t"), 0.0)
         moving = 1.0 if ask > 0 and q else 0.0
         hopes = hoarse
         row = []
@@ -559,20 +661,21 @@ class Lexicon(Kind):
             row.append([h, round(min(HOARSE_CAP, hopes + HOARSE_H * ask * h), 3)])
         return {
             "learned": known, "halted": not ECO.running(dev), "jam": bool(dev.get("jam")), "rest": rest,
-            "hoarse_rate": 0.0 if eased else HOARSE_H * pace(dev) * eff, "ask": ask, "fresh": fresh, "swap": int(f_(pr.get("swap"))) > 0,
+            "hoarse_rate": HOARSE_H * pace(dev) * eff if up else 0.0, "ask": ask, "fresh": fresh, "swap": astray, "awake": up,
             "salted": bool(st.get("salt")), "qn": len(q),
             "town": self._town_name(H, town) if town else T.TEXT["dash"],
             "asks": "%d an hour" % round(ask * THINGS_H) if ask > 0 else "nothing",
             "left": T.held_words(max(0.0, end - now)) if end > now else T.TEXT["dash"],
-            "word": self._word(nid, q, ask, rest, hoarse, dev),
+            "word": self._word(nid, q, ask, rest, hoarse, dev, up, eased),
             "breath": {"hz": round(0.22 + 0.2 * ask, 3), "amp": round(0.15 + 0.6 * ask, 2) if nid else 0.0, "ph0": 0.0},
-            "answers": [{"thing": thing_name(a.get("k")), "word": str(a.get("w")), "of": self._owner(H, a.get("o"))}
-                        for a in reversed(ans)],
+            "answers": [{"thing": thing_name(a.get("k")), "word": str(a["w"]) if a.get("w") else "nothing", "of": self._owner(H, a.get("o"))}
+                        for a in reversed(answers_of(pr)[-8:])],
             "queue": [{"i": i, "k": s["k"], "n": int(f_(s.get("n"), 1)),
                        "label": ("%s, %s: %s" % (thing_name(s["k"]), self._owner(H, s.get("owner")),
-                                                 WHERE[route_of(s)]))[:40]} for i, (_x, s) in enumerate(q)],
+                                                 WHERE["kept" if astray else route_of(s)]))[:40]} for i, (_x, s) in enumerate(q)],
             "n_food": int(f_(tot.get("food"))), "n_tools": int(f_(tot.get("tools"))), "n_medicine": int(f_(tot.get("medicine"))),
-            "n_money": int(f_(tot.get("money"))), "n_bait": int(f_(tot.get("bait"))), "all": sum(int(f_(tot.get(k))) for k in ROUTES),
+            "n_money": int(f_(tot.get("money"))), "n_bait": int(f_(tot.get("bait"))), "n_stores": int(f_(tot.get("stores"))),
+            "n_kept": int(f_(tot.get("kept"))), "all": sum(int(f_(tot.get(k))) for k in DESTS),
             "mouths": {"angle": round(max(0, nxt) / 5.0, 2), "cells": [1 if i == (rt if rt >= 0 else nxt) else 0 for i in range(5)]},
             "things": [1.0 if i < len(q) else 0.0 for i in range(Q_SHOW)],
             "way": {"e": dict({"chute": 1.0 if q else 0.0, "ask": round(ask, 2)}, **{
@@ -587,24 +690,33 @@ class Lexicon(Kind):
                     else "rest" if rest else "listening" if ask > 0 else "waiting",
         }
 
-    def _word(self, nid, q, ask, rest, hoarse, dev):
+    def _word(self, nid, q, ask, rest, hoarse, dev, up=True, eased=False):
         if not nid:
             return "Nobody sits at the lectern."
         if not ECO.running(dev):
             return "The horn asks nothing. It has been stopped."
+        if eased:
+            return "Her body is failing. The horn asks nothing of her."
+        if not up:
+            return "She hears nothing. The horn waits for her to come round."
         if rest:
             return "The horn is turned away. Her voice rests."
         if hoarse >= HOARSE_CAP:
             return "Her voice is worn through. The horn lets her be."
         if not q:
             return "The tray is bare. The horn asks her the way to the mill."
-        return "It has set %s before her and wants its name." % _article(thing_name(q[0][1]["k"])) if ask > 0 else "It waits."
+        return "It has set the %s before her and wants a word for it." % thing_name(q[0][1]["k"]) if ask > 0 else "It waits."
 
     def _owner(self, H, o):
         if not o:
             return "nobody's"
         sm = H.s.npcs.index.get(o)
         return ("%s's" % sm["first"]) if isinstance(sm, dict) and sm.get("first") else "a stranger's"
+
+    def _who(self, H, o):
+        """The same, where a name belongs and not a possession."""
+        sm = H.s.npcs.index.get(o) if o else None
+        return "nobody" if not o else str(sm["first"]) if isinstance(sm, dict) and sm.get("first") else "a stranger"
 
     def _town_name(self, H, town):
         if not town or town == ROAD:
@@ -623,6 +735,8 @@ class Lexicon(Kind):
         n = H.s.npcs.active.get(dev["occ"][0])
         if n is None:
             return T.WHY["far"]
+        if n.body.unconscious:
+            return NO_SWALLOW
         n.body.thirst = max(0.0, f_(n.body.thirst) - 0.3)
         H.devices.log(dev, "watered", name=self._first(H, n.id))
 
@@ -635,6 +749,7 @@ class Lexicon(Kind):
 
     def do_swap(self, H, hive, dev, slot, arg, by, conn):
         self._pr(dev)["swap"] = SWAP_N
+        dev.setdefault("st", self.st0(dev))["swap"] = 1
         return P.Done("The plaques change places. The next %d things go back up the chute." % SWAP_N)
 
     def do_plug(self, H, hive, dev, slot, arg, by, conn):
@@ -658,7 +773,7 @@ class Lexicon(Kind):
         r = ECO.take_loot(H, hive, dev, "take:hoard", by)
         pr["load"] = max(0, int(f_(pr.get("load"))) - 1)
         self._show(hive, dev, dev["st"], pr, False, H.now())
-        H.devices.log(dev, "taken", item=thing_name(out[0]["k"]), who=self._owner(H, out[0].get("owner")))
+        H.devices.log(dev, "taken", item=thing_name(out[0]["k"]), who=self._who(H, out[0].get("owner")))
         return P.Done(items=r["items"])
 
     # ----------------------------------------------------------------------------------------------------------- her mind
@@ -707,7 +822,7 @@ class Lexicon(Kind):
                                                      ("left", "Until she is moved on", "fn:left")], scope="device"),
                 W.list("answers", "What she named", cols=[("thing", "Thing"), ("word", "Her word"), ("of", "Whose")],
                        src="fn:answers", max=8, scope="device",
-                       tip="Two words for one thing: one of them is not her town's."),
+                       tip="Two words for one thing: one of them is not her town's. Nothing: she would not say."),
                 W.dial("pace"), W.phrases("speak"), W.phrases("tap")],
             "machine": [
                 W.flow("way", "From the vaults to the five mouths", src="fn:way",
@@ -727,6 +842,8 @@ class Lexicon(Kind):
                                                          ("medicine", "Medicine, to the Arbour", "fn:n_medicine"),
                                                          ("money", "Coins, to the purse", "fn:n_money"),
                                                          ("bait", "Valuables, back as bait", "fn:n_bait"),
+                                                         ("stores", "Its own goods, to its stores", "fn:n_stores"),
+                                                         ("kept", "Kept in the vault", "fn:n_kept"),
                                                          ("all", "In all", "fn:all")], scope="device"),
                 W.lamp("horn", "The horn", {"listening": ("Listening", 0), "waiting": ("Waiting", 0), "rest": ("Turned away", 1),
                                             "salted": ("Grey: its record is spoiled", 1), "still": ("Stopped", 2),
@@ -749,7 +866,7 @@ class Lexicon(Kind):
             Verb("rest", "care", label="Rest her voice", tip="The horn turns away for an hour. Her time here runs on.",
                  when=lambda c: T.WHY["empty_place"] if c.empty else "She is resting." if c.v["rest"] else None),
             Verb("water", "care", label="Give her water", cd=round(GH / 3.0, 1),
-                 when=lambda c: T.WHY["empty_place"] if c.empty else None),
+                 when=lambda c: T.WHY["empty_place"] if c.empty else NO_SWALLOW if c.n is not None and c.n.body.unconscious else None),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
             Verb("tap", "care", on="slot", label="Tap the lectern", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
             # her way out
@@ -783,12 +900,8 @@ class Lexicon(Kind):
              Cos("volume", "range", "The horn's breath (what you hear)", 0.5, lo=0, hi=1, step=0.1)],
         presets={"Hive": {"horn": "#ffe2ac"}, "Ash": {"horn": "#a8a8a0"}, "Tallow": {"horn": "#e8b060"},
                  "Verdigris": {"horn": "#8fb8a0"}},
-        logs={"named": "{name} named {thing}: '{word}'", "routed": "{item} routed to the {where}",
+        logs={"named": "{name} named {thing}: '{word}'", "unnamed": "{name} gave no name for {thing}", "routed": "{item} routed to the {where}",
               "hushed": "The horn turned from {name} for an hour", "watered": "{name} was given water",
               "salted": "The record of the last hour does not parse", "plugged": "The horn hears nothing. Bore obstructed",
-              "wedged": "The tray does not tip", "taken": "{who} {item} is missing from the tray"},
+              "wedged": "The tray does not tip", "taken": "Missing from the tray: {item} ({who})"},
         exposure=("hoarse",), procedure=("st.on",))
-
-
-def _article(s):
-    return ("an " if s[:1] in "aeiou" else "a ") + s
