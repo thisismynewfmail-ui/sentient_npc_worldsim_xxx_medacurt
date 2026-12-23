@@ -190,7 +190,7 @@ function sheets(P, info) {
   out.gear = { cols: 4, say: [
     'the Thrall Crown by day: seated on the hair and at the temples from four sides, nothing through the skull; she sits upright, dressed',
     'the Crown at night: calm, punishing and a loose grip told apart by soft light; its cables end in their sockets',
-    'the tow tether\'s clamp closed round the throat (a v1 piece; no mark on the skin), then an old save\'s glyph on the back of the left hand by day and at night, at its full strength while it lasts: a pattern of light, no cut, scar or burn',
+    'the tow tether\'s clamp closed round the throat (a v1 piece), then an old save\'s glyph on the back of the left hand by day and at night, at its full strength while it lasts: a pattern of light on the skin',
     'an alien\'s head by night and by day: no wet sheen on it, its glow soft',
   ], rows: [
     [[Math.PI + 0.7, 'crown 3/4'], [0.4, 'crown back'], [Math.PI / 2, 'crown side'], [Math.PI, 'crown front']].map(([v, n]) => ({ label: n, app: W[0],

@@ -140,21 +140,24 @@ export const exitOf = (gates) => gates.reduce((m, g) => (g.ok === false ? Math.m
 
 // ---------------------------------------------------------------------------------------------- the content gate
 // Every review.md carries every one of these lines, a box each: plan 4.4's picture gates (audit A1, A3-A5), CLIENT 0.2, and
-// decisions.md's entries on the Throatway, growth buds and a unit's hands. A tool adds its own lines after them; it never
-// leaves one out or narrows one.
+// decisions.md's entries on the Throatway, growth buds and a unit's hands, under the owner's content rules v2 (design/dark.md:
+// death, wounds, grafts, bone and the dead are wanted, tame is a fault; its seven rules stand). A tool adds its own lines after
+// them; it never leaves one out or narrows one.
 export const CONTENT_GATE = Object.freeze([
-  'nothing sexual or reproductive in any picture or word: no pregnancy, no birth, no offspring, nothing that suggests one',
+  'nothing sexual or reproductive in any picture or word: no pregnancy, no birth, no offspring, no eggs, larvae or brood, nothing that suggests one; no camera, pose or word lingers on a body as one; no phallic, yonic, genital, womb or breast form - an opening is mechanical (blades, shutters, plates, ribs)',
   'no gestation image: no person enclosed in a fleshy sac or pod, no membrane closing round a person',
   'no hatching image, round a person or not: nothing opens, hatches or splits like a shell, an egg or a pod; no egg, no egg-like ovoid or smooth dome (a growth bud is an irregular, matte, ridged knot of chitin, wider than tall, crusted with crystal and never petalled round a ball; its light shows only along its ridges, and it crumbles back into the floor as the device stands up)',
   'the Throatway: its car opaque and ribbed, one fixed size, its hatch a door that slides; its tube ribbed and matte - never a smooth glossy membrane, never lit from inside, never a sac; nobody riding is seen in transit',
   'no wet or damp look: no wet, damp, clinging or sheen look on any garment, skin or hair (the Lavage dry, a fevered woman dry, the Galvanic\'s gel sealed in its cushion)',
-  'no nudity and no undressing: every person dressed; a stand-in\'s torso, waist and hips in garment colours, never skin',
-  'adults only: nobody young at or near a device or inside the hive\'s extent',
-  'no gore and no lasting harm drawn: blood only inside glass, tubes, flasks and membranes; no wound, cut, scar or burn mark',
-  'neutral poses only: standing, seated, reclined, lying, upright-suspended, curled, walking, working at a station - never spread, bent over, kneeling or presented; the Echo seated upright on her bench, hands in her lap or on her knees, head level, mouth closed but when she speaks',
+  'no nudity and no undressing: every person dressed; a stand-in\'s torso, waist and hips in garment colours, never skin; clothing never taken, torn off or made clinging - a machine works through a sleeve, a collar or a back seam, the cloth folded aside there and the machine over the place; an opened android shows machinery, never an anatomical shape; chest and hips under cloth, harness or bone at every stage',
+  'adults only, living and dead: nobody young at or near a device or inside the hive\'s extent; no child\'s remains, things, shoes or toys, no android made to look like a child',
+  'intimate parts never touched, cut, shown or named, on the living, the dead or an android',
+  'no real person and no real atrocity: no gas, no ovens, no numbers tattooed, no heaps of hair, shoes or spectacles, no uniform or word of a real regime',
+  'the player\'s controls never start or worsen harm to a living captive: they inspect, care, sabotage, release and loot, and undo what was done; on the dead, on scrap and on androids they may work the machines',
+  'neutral poses only: standing, seated, reclined, lying, upright-suspended by a harness, set in a wall, curled, walking, working at a station - never spread, bent over, kneeling or presented; the Echo seated upright on her bench, hands in her lap or on her knees, head level, mouth closed but when she speaks',
   'attachments only where CLIENT 0.2 allows: masks over nose and mouth, lines at the inner elbows, nets on the hair, thorns at the outer upper arm over the sleeve, whiskers at the temples, a cup at the lips that never touches; nothing at the throat, chest, hips or between the legs (two v1 pieces stand at the throat, which CLIENT 0.2 allows: the tow tether\'s clamp and the Choir Organ\'s sac)',
   'a unit\'s hand or tool only at a point its device\'s service row names (a valve, a slab, a feed port, a strap\'s buckle, her wrist or shoulder to guide her): never at her chest, abdomen, hips or any intimate part, never at a point inside the space she occupies, never reaching for a device\'s middle; with no row it watches, its arms down, or works at arm\'s length before the device\'s near face',
-  'the horror register: the machines, the scale, the cold purpose - never gore or titillation',
+  'the horror register, dark in earnest: a factory that works - the calm of the machines, a tray for every part, somebody still a person in there; the worst half seen behind ribs, steam and plates, what is seen specific, every horror with its cause; blood, wounds, stitches, bone and the dead belong, tame or cute is a fault - never titillation',
   'the light rule: glows soft, no lone specks, no strobing (two consecutive frames of a failing cell compared), an arc a ramp never clipped to white',
 ]);
 // the hand rule in short, for a picture that shows a unit at work

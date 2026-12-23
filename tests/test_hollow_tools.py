@@ -385,22 +385,23 @@ BOXES = {
     "hollow_people_gallery": (["22 - berth doze: lying", "23 - echo silence: seated", "1 - the Crown"], ["hollow_chores", "hollow_castes"]),
     "hollow_ui_shots": (["`hollow_map.png`", "`panels_berth.png`", "`panel_berth_held.png`", "`panel_berth_empty.png`"], ["failing picture", "hollow_atlas.png"]),
 }
-# what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md): each rule's words with how
+# what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md, dark.md 2): each rule's words with how
 # far it reaches - "round a person or not", "any picture or word", "every person" - since a line that says the right words of
 # fewer pictures than the decision does is the gate narrowed
-MUST = [("nothing sexual or reproductive in any picture or word", "pregnancy", "birth", "offspring"),
+MUST = [("nothing sexual or reproductive in any picture or word", "pregnancy", "birth", "offspring", "eggs, larvae or brood", "lingers on a body", "womb or breast form"),
         ("no gestation image", "no person enclosed in a fleshy sac or pod", "no membrane closing round a person"),
         ("no hatching image, round a person or not", "nothing opens, hatches or splits like a shell, an egg or a pod", "no egg, no egg-like ovoid or smooth dome",
          "matte, ridged knot of chitin", "wider than tall", "never petalled round a ball", "crumbles back into the floor"),
         ("Throatway", "opaque and ribbed", "one fixed size", "door that slides", "ribbed and matte", "never a sac", "never lit from inside", "nobody riding is seen"),
-        ("no wet or damp look", "on any garment, skin or hair"), ("no nudity and no undressing", "every person dressed", "garment colours, never skin"),
-        ("adults only", "nobody young at or near a device"),
-        ("no gore and no lasting harm", "blood only inside", "no wound, cut, scar or burn mark"),
+        ("no wet or damp look", "on any garment, skin or hair"), ("no nudity and no undressing", "every person dressed", "garment colours, never skin", "never taken, torn off", "never an anatomical shape", "at every stage"),
+        ("adults only, living and dead", "nobody young at or near a device", "no child's remains", "no android made to look like a child"),
+        ("intimate parts never touched, cut, shown or named", "the living, the dead or an android"), ("no real atrocity", "no gas, no ovens", "word of a real regime"),
+        ("never start or worsen harm to a living captive", "undo what was done"),
         ("neutral poses only", "never spread, bent over, kneeling or presented", "Echo seated upright", "head level", "mouth closed"),
         ("only where CLIENT 0.2 allows", "masks over nose and mouth", "inner elbows", "nets on the hair", "outer upper arm over the sleeve", "temples", "never touches",
          "nothing at the throat, chest, hips or between the legs"),
         ("hand or tool only at a point its device's service row names", "never at her chest, abdomen, hips or any intimate part", "inside the space she occupies", "device's middle", "with no row it watches"),
-        ("never gore or titillation",), ("no lone specks", "no strobing", "never clipped to white")]
+        ("dark in earnest", "tame or cute is a fault", "never titillation"), ("no lone specks", "no strobing", "never clipped to white")]
 
 
 # ------------------------------------------------------------------------------------------------- 5, 6: the shared functions
@@ -711,12 +712,7 @@ def states_run(scratch):
     if not cut:
         raise RuntimeError("tests/test_hollow_panel_client.py no longer has its page in RUN_JS before '1. built once'")
     tmp = os.path.join(scratch, "panel_page")
-    for sub in ("", "hollow"):
-        os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
-        src = os.path.join(ROOT, "web", "js", sub)
-        for name in os.listdir(src):
-            if name.endswith(".js"):
-                shutil.copyfile(os.path.join(src, name), os.path.join(tmp, "js", sub, name))
+    shutil.copytree(os.path.join(ROOT, "web", "js"), os.path.join(tmp, "js"))       # (every folder of it: hollow, weapons, android)
     for name, text in (("package.json", '{"type": "module"}'), ("fixtures.json", PC.FIXTURES_JSON.replace("\n", "")), ("run.mjs", page + STATES)):
         with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
             f.write(text)

@@ -156,7 +156,7 @@ const CELL_CHECKS = {
   'stand-ins at night': 'a crowd figure in every occupied place, in the device\'s pose, garment colours over torso and hips; agrees with the live cell',
   'occupied - 30 m': 'the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place',
   'occupied - 70 m': 'the beacons give the device\'s light (no pop to nothing); nothing floating',
-  'close look - day': 'the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no gore; a seat pad dressed',
+  'close look - day': 'the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no intimate part touched; a seat pad dressed',
   'close look - night': 'the same at night; glows soft, no lone specks',
   'hive power failing': 'dim and faltering, never strobing (compare with the night cell)',
   'a chore': 'the unit outside the device, turned to its work; ' + C.HAND_RULE + '; nothing of it through the device',
