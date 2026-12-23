@@ -19,7 +19,7 @@
 17. **tests/test_hollow_work_devices.py, gallery (8 lines)**: takes a woman in a berth, else the first active one, for the stand. With a String in the hive the women sit elsewhere: nobody is in a berth, the first is at the Loom, crowned, and `gallery.place` rightly answers "crowned" (log 104409, line PICK). Fix: pick one who wears no crown.
 
 ## Read in the code
-10. **Service points** turn about the anchor cell, not the model's origin (`index.js serviceTarget`; known, `kitc`). This kind's are written in the MODEL's frame at x 0 on the middle column: right as soon as the fix lands; until then a Wright works 7 m along the row.
+10. **The String's stand is out of reach of its own switch.** `hive2/deck3.py coil()` puts it 2 cells in front of the FIFTH seat (`x + 2 dx, zs + 8`): 1.5 m before and 1 m beside the switch on the middle column, so a Wright who restarts the string only watches it (chores.js FAR_OUT). A hand's work in front of the fifth seat itself would be at a woman, which is forbidden. Fix: `(x + dx, F3, zs + 7)`: the free gap between the fourth and fifth seats, a step before the switch, brine funnel and all three service points. (Read in the code, not tried in a hive; the footprint `fp` would have to spare that cell.)
 11. **`stool` blocks are 0.625 m high**, `SEATS.stool.h` is 0.48. This kind sits her at 0.64 by its own number (LESSONS 17).
 12. **`beacons` and `pick` know no variant**: a machine with something at one end carries a beacon at both, one of them 0 (`d.kv`).
 13. **The glow shader does not read vertex colour**: `ribbonStrips`' colour `k` does nothing under `S.m.glow`; one InstancedMesh with instance colours does what one wants (this kind's lights).
@@ -30,3 +30,7 @@
 2. **U-E counts per place what the design counts per string** (`ue`, `it_drinks`: `v * units`): economy_minds.md 2.5.1 and the tables at lines 177, 206, 860 say salt 0.02 and water 0.1 *a running string*, heat 0.05 *a string*. The kind says so through `eco_units` (1.0 for the whole device; heat live/8). Reproduce: `--only U-E`: heat 0.0487 for 0.05, salt 0.0199 for 0.02, water 0.1 for 0.1 are right and called 88 % off. Fix: expect `v * eco_units(...)` where the kind has the hook and answers a number, or a word in the row for "a device".
 3. **U-E power 0.42 for 0.6**: the runner's fit women have no `med.grade`; an ungraded stamina is 0.5 and the cell's quality 0.7 (the row's 0.075 is at quality 1). Fix: `FIT` with `grade` all 1.0.
 4. **U-C "brine was done without water"**: water is the cisterns' line, not a stock; the check empties `eco.stock.water`, which nothing reads. Fix: `line["water"] = 0` there, and let the chore's need of water be taken from the line (`do_chore` and chores.do), as it is for `lumen`.
+
+## After merging c838d9c
+18. **tests/test_hollow_cantor2.py**: "A6 never below rested-lite" and "finding 4" are red on factory-next itself since kits N2 (2f68811). The A12 and 3 s lines are the loaded machine's.
+19. **tests/test_hollow_factory_client.py** "frame() at most 0.05 ms": the Nexus, 0.054 ms on the loaded machine; not this kind.

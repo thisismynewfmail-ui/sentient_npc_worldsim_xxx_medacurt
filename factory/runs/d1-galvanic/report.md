@@ -18,7 +18,7 @@ a step; a service (`retune`) takes the player's plates out; after a refuser is b
 no `phrase` verb; seats 0.64 m high over the 0.625 m block.
 
 ## Work-rounds
-* Service points are in the model's frame (needs.md 10): a Wright works along the row's anchor until `kitc` lands.
+* The hive's stand is 1.8 m from the switch: the Wright at a restart is seen watching, not pulling (needs.md 10); nothing was moved toward a woman to hide it.
 * `lines`, `st` and verbs in the row are written out so the plain dump equals the live table.
 
 ## Known remainder
