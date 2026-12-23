@@ -153,4 +153,9 @@ def checks(ctx):
     js = ctx.js("kind")
     m = re.search(r"VEIL_GAP\s*=\s*([0-9.]+)", js)
     ctx.check(m and float(m.group(1)) >= 0.08, "the veil hangs %s m off her face" % (m and m.group(1)))
+    # ---- the slates: as many in the rack as the panel counts, and a place at the machine for what goes in and what leaves
+    t = re.search(r"\bTURNS = (\d+)", js)
+    marks = b6.k.vals(b6.H, b6.hive, b6.dev, 0, None, {})["marks"]
+    ctx.check(t and int(t.group(1)) == len(marks), "eight slates to a reel, on the panel (%d) and in the rack (%s)" % (len(marks), t and t.group(1)))
+    ctx.check(re.search(r"\bout: OUT, in: \[", js), "the machine says where its reel lies and where blank slates go in")
     return ctx.results

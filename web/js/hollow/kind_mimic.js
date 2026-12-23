@@ -23,6 +23,7 @@ import { c01, rawCol, setHex, mergeX, withAttr, sweep, latheX, pathArc, rootFlar
 import { TAU } from './anchors.js';
 import { REST } from './pose_mimic.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
+import { timingGlow } from './panel_math.js';
 
 // ---- the plan of the body, metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
 export const VEIL_GAP = 0.11;                      // the veil's nearest thread to her face (never under 0.08)
@@ -323,7 +324,7 @@ function light(v) {
   s.broke += (s.wrong - s.broke) * (1 - Math.exp(-s.dt * 2));
   for (let i = 0; i < SEGS + TURNS * ETCH; i++) {
     let on = 0.001;
-    if (i < SEGS) on = i < wound ? 0.8 : 0.001;
+    if (i < SEGS) on = i < wound ? 0.9 * v.ang[2] : 0.001;
     else {
       const k = Math.floor((i - SEGS) / ETCH), l = (i - SEGS) % ETCH, b = k * 4;
       on = l > 12 ? 0.34 : sl[b + 2] > 0 ? 0.001 : (l + 0.5) / 13 < 1 - (1 - sl[b]) * 1.6 ? 0.95 : 0.001;
@@ -521,7 +522,7 @@ const KIND = {
     const M = v.M = [];
     for (let i = 0; i < 24; i++) { const m = new THREE.Matrix4(); m.elements.fill(0.5); M.push(m.identity()); }          // (a list of fractions from the start)
     M[0].setPosition(DRUM[0], DRUM[1], DRUM[2]); M[B_ROLL].setPosition(ROLL[0], ROLL[1], ROLL[2]); M[B_CRANK].setPosition(CRANK[0], CRANK[1], CRANK[2] + 0.05);
-    v.ang = new Float64Array(2);
+    v.ang = new Float64Array(3); v.ang[2] = 0.9;
     D._mesh(S.g.mimicMoves, S.m.mv('chitin', 'SKIN'), { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: dev.u.uGlowI, uFloorY: dev.u.uFloorY, uBones: M }, near).frustumCulled = false;
     // the lines of light, one draw: the spiral on the drum, and her faces on the slates
     v.lines = D._inst(S.g.mimicLine, S.m.glow, { uColor: dev.u.uGlowC, uI: 1 }, SEGS + TURNS * ETCH, v.grp, true);
@@ -556,6 +557,8 @@ const KIND = {
     pulseStep(dev, 0.35, f);
     const g = v.gdv, dimK = 1 - 0.7 * c01(st.dim);
     g.uI += glowStep((0.2 + 0.75 * run * dimK) * lit * (0.93 + 0.07 * Math.sin(dev.ph)) - g.uI);
+    // (the drum's lock shows on the drum itself, in step with the ring on the panel: the spiral is dimmest where a catch is right)
+    v.ang[2] = f.full && st.clue && typeof st.clue.drum === 'number' ? timingGlow(f.rt, st.clue.drum) : 0.9;
     press(v, f.full ? 1 : 0); light(v);
     if (!f.full) return;
     // the Looks: the glass's tint, the veil's colour, the learnt face shown or not

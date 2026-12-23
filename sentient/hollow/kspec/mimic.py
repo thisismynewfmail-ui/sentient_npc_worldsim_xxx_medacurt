@@ -7,7 +7,8 @@ nothing; a session is two game hours at the most and takes nothing of her body. 
 ROW = dict(
     key="mimic", name="Mimic Glass", label="Mimic Glass", noun="the mimic glass",
     describe="A tall oval of dark glass with a Mask seated behind it. It talks with her in her own town's words while a veil "
-             "of filaments, a hand's breadth from her face, records how a living face moves.",
+             "of filaments, a hand's breadth from her face, records how a living face moves, and a press beside it prints "
+             "her face on slates for the Mask to wear.",
     alien=("Zheisk-Esk", "the glass that learns faces"), gen=(2,), tier="C", module="dev_mimic", hooks=(),
     deck=(1,), hall=("atelier",),
     block={"id": 493, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
@@ -23,7 +24,7 @@ ROW = dict(
     st={"rec": 0.05, "cov": 0, "dim": 0.25, "spoil": 0, "mask": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 2.0},
-    exit=[([["dev.st.rec", ">=", 1.0]], ("rest", "berth"), "recorded")],
+    exit=[],            # (two game hours and she goes to rest: the clock is the exit; the Cantor sees nothing of a reel)
     entry=[["body.energy", ">=", 0.4], ["body.hunger", "<", 0.6]],
     fit={"apt": (("med.grade.mind", 0.6), ("study.lexicon", 0.2))},     # (a quick mind has a quick face; words she knows)
     med={}, stops=[],
@@ -72,5 +73,5 @@ ROW = dict(
     social={"adjacent": None, "range": 0.0, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"archive": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )

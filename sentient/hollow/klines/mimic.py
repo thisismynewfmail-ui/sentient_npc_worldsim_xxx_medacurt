@@ -36,6 +36,7 @@ LINES = {
         ("Half a second. It's always half a second behind.", "Half a second. The damned thing's always half a second behind."),
         ("It doesn't know what to do with its hands. Look.", "It doesn't know what the hell to do with its hands. Look."),
         ("The threads run up over the top. So that's where I'm going.", "The threads run up over the top. So that's where the hell I'm going."),
+        ("Clack. That's another slate. That's another of me in the rack.", "Clack. That's another damned slate. Another of me in the rack."),
         ("It smiles with the mouth and forgets the eyes.", "It smiles with the mouth and forgets the bloody eyes."),
         ("Every time I turn my head that drum up there turns too.", "Every time I turn my head that damned drum turns too."),
     ],
@@ -84,7 +85,7 @@ THOUGHTS = {
     "mimic.answer": ["It's the first person who's asked how I am. It isn't a person.", "I'll give it the weather. The weather's no use to anyone.", "Did I just tell it which door we leave open?"],
     "mimic.blank": ["Count the threads. Count them with nothing on your face.", "It's asking about the dog. Don't think about the dog.", "My cheeks ache from doing nothing."],
     "mimic.spoil": ["Somebody at a door will see that grin and shut it.", "Don't laugh. If you laugh it gets a true one.", "Let it learn this one. Let it learn this one well."],
-    "mimic.watch": ["It's late by less than it was.", "The drum, the threads, the glass. That's all there is to it.", "It never looks at the lamp. A person would."],
+    "mimic.watch": ["It's late by less than it was.", "The threads, the drum, the press, the rack. That's all there is to it.", "It never looks at the lamp. A person would."],
     "mimic.endure": ["Let it look. I've been looked at by worse.", "Think of a field. A plain field, nobody in it.", "When it stops asking, I'll know the time."],
     "mimic.reel": ["Who will it smile at first?", "I hope they've a dog. Dogs know.", "I made that face at a wedding once."],
     "mimic.greet": ["Somebody taught it that. Somebody from home sat here.", "It almost worked.", "I'd have opened the door to that voice."],
@@ -108,7 +109,7 @@ PAINS = "that thing behind the glass, wearing my face half a second late"
 
 DONE = {
     ("mimic", "cover"): "The shutter slides across the glass. The veil stops stirring.",
-    ("mimic", "wipe"): "The spiral on the drum goes dark, turn by turn.",
+    ("mimic", "wipe"): "The spiral on the drum goes dark, and the faces go out on the slates.",
     ("mimic", "veil"): "The threads draw up over the crown of the glass.",
     ("mimic", "speak"): "She turns her head to you, away from the glass.",
     ("mimic", "tap"): "She heard it. Her face tells the glass nothing.",
