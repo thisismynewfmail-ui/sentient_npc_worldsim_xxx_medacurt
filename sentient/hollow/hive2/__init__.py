@@ -13,6 +13,8 @@
     people    spawn points, patrols and posts per deck
     graph     rooms -> segments, portals, links, zones, what each room sees
     tubes     the client-drawn veins and mains (polylines)
+    ways      where the transport runs: rails, belts, ropes as rounded polylines with their stations, hatches and the proof
+              that nothing stands in them (they change no block; ../ways_path.py is the rule of their curves)
 """
 
 # The halls' display names for the browser's plan message (integration P-1 (b), O-7): a fixed table, word-scanned with every

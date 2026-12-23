@@ -27,7 +27,7 @@ from . import hive_gen as V1
 from . import kindspec as KS
 from .hive2 import table as T
 from .hive2 import build as HB
-from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk
+from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk, ways
 from .hive2.grid import UNDEF, AIR
 
 SIZES = T.SIZES
@@ -204,7 +204,7 @@ def _assemble(h, R, blocks, t0):
         "seg_extra": h.seg_extra,
         "doors": doors, "devices": h.devices, "pens": h.pens, "belts": [c for ln in h.belt_lines for c in ln["cells"]],
         "belt_lines": h.belt_lines, "gullet": h.gullet, "gullets": h.gullets, "vaults": h.vaults, "tanks": h.tanks,
-        "tubes": h.tubes, "alcoves": h.alcoves, "reserved": reserved, "stations": h.stations, "counts": dict(counts),
+        "tubes": h.tubes, "ways": h.ways, "alcoves": h.alcoves, "reserved": reserved, "stations": h.stations, "counts": dict(counts),
         "consoles": h.consoles, "pad": [28, 1, 12], "gate": {k: [list(c) for c in v] if k == "doors" else list(v)
                                                              for k, v in GATE.items()},
         "ramp": {"top": list(h.ramp_ends["top"]), "bottom": list(h.ramp_ends["bottom"])},
@@ -248,12 +248,13 @@ def build(seed, doctrine="harvest", size="medium", grown=(), strict=False):
     h.posts = people.posts(h, R, rix)
     h.zones = graph.zones(h, R)
     tubes.place(h)
+    h.reach = R
+    ways.place(h)                           # the Ways: rails, belts, ropes (transport.md); they change no block
     g = h.g
     deep = [(g.x0 + i, g.z0 + k) for i in range(g.nx) for k in range(g.nz)
             if any(g.ids[(i * g.nz + k) * g.ny + j] != UNDEF for j in range(0, Y_MIN2 - g.y0))]
     if deep:
         raise AssertionError("cells below local %d at %s" % (Y_MIN2, deep[:4]))
-    h.reach = R
     h.edges = edges
     h.world = world
     return h

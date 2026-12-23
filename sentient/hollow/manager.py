@@ -1847,14 +1847,15 @@ class HollowManager:
         light-shaft, the Bell-Well, the Spark spire), portals (the stair runs and the two ways down from the surface: the
         decks they join), halls (every room: its key, its display name from hive2.ROOM_TITLES, deck, kind and box), runs
         (the client-drawn veins and mains), stations (a Throatway's dock as metres along its run), tanks, buds (every growth
-        slot not grown yet, with the progress of a growth queued there).  None: a v1 hive (never), a dead one, or a v2 hive
+        slot not grown yet, with the progress of a growth queued there), ways (the transport's rails:
+        hive2/ways.py world_msg).  None: a v1 hive (never), a dead one, or a v2 hive
         whose meta is not here yet (a founding or a restore in the worker: it is sent once the meta comes)."""
         if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
             return None
         plan = self.plans.get(hive["id"])
         if not isinstance(plan, dict) or not plan.get("rooms"):
             return None
-        from .hive2 import room_title
+        from .hive2 import room_title, ways as W2
         hid = hive["id"]
         oy = int(hive["y"])
         to_world, rot = transform(hive, plan)
@@ -1920,10 +1921,14 @@ class HollowManager:
             X, Y, Z = to_world(*al["a"])
             buds.append({"id": al["id"], "a": [X, Y, Z], "f": (int(al.get("f", 0)) + rot) & 3, "deck": al.get("deck"),
                          "kinds": list(al.get("kinds") or ()), "gr": prog.get(al["id"], 0.0)})
+        def mpt(q):                                 # a point in metres, local -> world (unrounded)
+            X, Y, Z = to_world(q[0] - 0.5, q[1], q[2] - 0.5)
+            return (X + 0.5, Y, Z + 0.5)
+        ways = W2.world_msg(plan.get("ways"), mpt, lambda d: "%s:%s" % (hid, d), lambda c: list(to_world(*c)))
         b = hive.get("extent") or hive.get("bounds") or [hive["x"], hive["z"], hive["x"], hive["z"]]
         return {"t": "hollow", "kind": "plan", "hive": hid, "gen": 2, "rot": rot, "ext": [b[0], b[1], b[2], b[3]],
                 "surf": oy, "decks": decks, "wells": wells, "portals": portals, "halls": halls, "runs": runs,
-                "stations": stations, "tanks": tanks, "buds": buds}
+                "stations": stations, "tanks": tanks, "buds": buds, "ways": ways}
 
     @staticmethod
     def _growth_progress(hive):
