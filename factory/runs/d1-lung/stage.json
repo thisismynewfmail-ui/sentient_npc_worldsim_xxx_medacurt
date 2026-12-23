@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-lung",
+   "title": "WP-D1.2 `lung` - Choir Lung",
+   "device": "lung",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-lung",
+ "run": "wf_8f9e8008-dcf",
+ "started": "2026-12-23T09:38:58.908Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "af36e40a7a7abfcca",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a42d063e5dcc507a9",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a10ff5065f745268d",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "ae16cb3a62cc54643",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-lung",
+ "head": "66d894db719b0ab9a06b2e003c2d99ae92893665",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:37Z"
+}

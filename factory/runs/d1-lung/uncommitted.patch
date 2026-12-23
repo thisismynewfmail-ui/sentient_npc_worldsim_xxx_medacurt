@@ -1,0 +1,531 @@
+diff --git a/web/js/hollow/kind_lung.js b/web/js/hollow/kind_lung.js
+index 7e6eefcb..09c4fed2 100644
+--- a/web/js/hollow/kind_lung.js
++++ b/web/js/hollow/kind_lung.js
+@@ -27,7 +27,8 @@ const SEAT_IN = 0.19;                               // she sits this much nearer
+ const inOf = (c) => { const l = Math.hypot(c[0], c[1]), k = 1 - SEAT_IN / l; return [c[0] * k, c[1] * k]; };
+ const yawOf = (c) => Math.atan2(c[0], c[1]);       // a seat at c facing the axis (she faces -z at yaw 0)
+ const RING_Y = 4.75, BASE_Y = 5.0, H = 4.0, TOP = 9.3, CEIL = 10;     // the ring at the thorax's foot; the lungs' foot and height; their hanging point
+-const FOOT_Y = 0.515, LIFT = 0.22, WHEEL_Y = 1.18, WHEEL_R = 0.17;
++const FOOT_Y = 0.525, WHEEL_Y = 1.18, WHEEL_R = 0.17;
++const WAY_M = 6;                                   // how long each way out is to the light that runs down it
+ const VEINS = 3.6;                                 // the membrane's veins lie by its own metres: it is made this much smaller and drawn larger, so they are a lung's, not a leaf's
+ const EASED = 1.3;                                 // (dev_lung.EASED)
+ const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
+@@ -48,7 +49,7 @@ function lungAt(side, k, t, a, out, grow = 0) {
+   const x = side * ((1.13 - 0.42 * t * t) * k + (0.96 * k * r + grow) * ca * inner);
+   const z = (-0.06 + 0.1 * t) * k + (1.26 * Math.pow(k, 0.8) * r + grow) * sa;
+   const low = Math.pow(1 - t, 3);
+-  out[0] = x; out[1] = BASE_Y + H * t - low * (0.42 * lat + 0.22 * Math.max(0, -sa)) + low * 0.12 * med; out[2] = z;
++  out[0] = x; out[1] = BASE_Y + H * t - low * (0.2 * lat + 0.14 * Math.max(0, -sa)) + low * 0.12 * med; out[2] = z;
+   return out;
+ }
+ function lungGeo(side, k, q) {
+@@ -80,25 +81,27 @@ function lungGeo(side, k, q) {
+   g.setIndex(idx);
+   return g;
+ }
+-// what is inside and on them: the tree of the airways, dark against the light, and the vessels over the outside. In the
+-// lungs' own frame (hung from TOP), so they go with the breath
++// what is inside and on them: the tree of the airways, dark against the light, each branch leaving the end of the one before it
++// along its own way and bending off, and the vessels over the outside. In the lungs' own frame (hung from TOP), so they go
++// with the breath
+ function treeGeo(k) {
+-  const out = [], rnd = seeded(41);
+-  const tube = (pts, r0, r1, t0, w) => { const g = sweep(pts, (u) => r0 + (r1 - r0) * u, { radial: 3, nseg: Math.max(2, pts.length * 2 - 3) }); const T = g.attributes.aT, W = g.attributes.aW; for (let i = 0; i < T.count; i++) { T.array[i] = t0; W.array[i] = w; } out.push(g); };
++  const out = [], rnd = seeded(41), P = [0, 0, 0];
++  const tube = (pts, r0, r1, t0, n) => { const g = sweep(pts, (u) => r0 + (r1 - r0) * u, { radial: 3, nseg: n }), T = g.attributes.aT, W = g.attributes.aW; for (let i = 0; i < T.count; i++) { T.array[i] = t0; W.array[i] = 0; } out.push(g); };
++  // from p along d (a unit way) to q, bending; gives the way it ends in
++  const grow = (p, d, q, r0, r1, t, n) => {
++    const L = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), m = [0, 1, 2].map((i) => p[i] + d[i] * L * 0.42), w = (rnd() - 0.5) * 0.12 * L;
++    const m2 = [(m[0] + q[0]) / 2 + w, (m[1] + q[1]) / 2 + 0.05 * L, (m[2] + q[2]) / 2 - w]; tube([p, m, m2, q], r0, r1, t, n);
++    const e = Math.hypot(q[0] - m2[0], q[1] - m2[1], q[2] - m2[2]) || 1; return [(q[0] - m2[0]) / e, (q[1] - m2[1]) / e, (q[2] - m2[2]) / e];
++  };
++  const inside = (side, t, a, f, b) => { lungAt(side, k, clampN(t, 0.06, 0.93), a, P); return [b[0] + (P[0] - b[0]) * f, b[1] + (P[1] - TOP - b[1]) * f, b[2] + (P[2] - b[2]) * f]; };
+   for (const side of [1, -1]) {
+-    const hil = [side * 0.2 * k, 6.75 - TOP, 0], P = [0, 0, 0];
+-    tube([[0, 7.35 - TOP, 0], [side * 0.08 * k, 7.0 - TOP, 0], hil, [side * 0.55 * k, 6.6 - TOP, 0.02]], 0.15, 0.11, 0.4, 0);
+-    const n = side > 0 ? 6 : 5;
+-    for (let i = 0; i < n; i++) {
+-      const a = (i / n) * 5.2 - 2.6 + rnd() * 0.3, t = [0.16, 0.42, 0.8, 0.3, 0.62, 0.14][i];
+-      lungAt(side, k, t, a, P);
+-      const b = [side * 0.55 * k, 6.6 - TOP, 0.02], tip = [P[0] * 0.86 + b[0] * 0.14, (P[1] - TOP) * 0.86 + b[1] * 0.14, P[2] * 0.86];
+-      const mid = [b[0] + (tip[0] - b[0]) * 0.5, b[1] + (tip[1] - b[1]) * 0.42 + 0.05, b[2] + (tip[2] - b[2]) * 0.5];
+-      tube([b, mid, tip], 0.085, 0.03, t, 0);
+-      for (let j = 0; j < 2; j++) {
+-        lungAt(side, k, clampN(t + (rnd() - 0.5) * 0.34, 0.06, 0.93), a + (rnd() - 0.5) * 1.3, P);
+-        const m2 = [mid[0] + (P[0] - mid[0]) * 0.5 + (rnd() - 0.5) * 0.12, mid[1] + (P[1] - TOP - mid[1]) * 0.45, mid[2] + (P[2] - mid[2]) * 0.5];
+-        tube([mid, m2, [P[0] * 0.95 + mid[0] * 0.05, (P[1] - TOP) * 0.95 + mid[1] * 0.05, P[2] * 0.95 + mid[2] * 0.05]], 0.04, 0.012, t, 0);
++    const hil = [side * 0.55 * k, 6.6 - TOP, 0.02];
++    tube([[0, 7.35 - TOP, 0], [side * 0.05 * k, 7.0 - TOP, 0.01], [side * 0.24 * k, 6.72 - TOP, 0.02], hil], 0.15, 0.1, 0.4, 5);
++    for (const [t, a, n] of side > 0 ? [[0.82, 0.3, 2], [0.5, 1.35, 2], [0.42, -1.3, 2], [0.13, 0.2, 3]] : [[0.8, 0.2, 2], [0.4, -1.2, 3], [0.14, 0.5, 3]]) {
++      const lobe = inside(side, t, a, 0.52, hil), way = grow(hil, [side * 0.86, t > 0.5 ? 0.5 : -0.5, 0], lobe, 0.085, 0.052, t, 4);
++      for (let j = 0; j < n; j++) {
++        const da = (j - (n - 1) / 2) * 1.05 + (rnd() - 0.5) * 0.3, t2 = t + (rnd() - 0.5) * 0.24, end = inside(side, t2, a + da, 0.72, lobe), w2 = grow(lobe, way, end, 0.05, 0.026, t2, 3);
++        for (const s of [-1, 1]) grow(end, w2, inside(side, t2 + s * 0.07 + (rnd() - 0.5) * 0.05, a + da + s * 0.24, 0.9, end), 0.025, 0.009, t2, 2);
+       }
+     }
+     // the vessels: up from the foot over the front and the outer side, thinning, forking once
+@@ -106,41 +109,50 @@ function treeGeo(k) {
+       const pts = [], fork = [], a0 = -0.6 + v * 0.78 + rnd() * 0.2; let a = a0, da = (rnd() - 0.5) * 0.2;
+       for (let s = 0; s <= 7; s++) { const t = 0.03 + s * 0.115; lungAt(side, k, t, a, P, 0.006); pts.push([P[0], P[1] - TOP, P[2]]); da += (rnd() - 0.5) * 0.24; a += da * 0.6;
+         if (s >= 3) { lungAt(side, k, t + 0.02 * (s - 3), a + (s - 3) * 0.13, P, 0.006); fork.push([P[0], P[1] - TOP, P[2]]); } }
+-      for (const [pp, r] of [[pts, 0.032], [fork, 0.017]]) { const g = sweep(pp, (u) => r * (1.1 - 0.85 * u), { radial: 3, nseg: pp === pts ? 7 : 4 }), T = g.attributes.aT; for (let i = 0; i < T.count; i++) T.array[i] = 0.03 + 0.8 * T.array[i]; out.push(g); }
++      for (const [pp, r] of [[pts, 0.03], [fork, 0.016]]) { const g = sweep(pp, (u) => r * (1.1 - 0.85 * u), { radial: 3, nseg: pp === pts ? 8 : 4 }), T = g.attributes.aT; for (let i = 0; i < T.count; i++) T.array[i] = 0.03 + 0.8 * T.array[i]; out.push(g); }
+     }
+   }
+   return mergeX(out);
+ }
+ 
+-// the hollow of a throne: a ridged shell grown along the path of its spine, its edges curling forward round her
+-function shellGeo(path, q) {
+-  const C = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), nu = Math.round(15 * q), nv = Math.max(4, Math.round(8 * q)), pos = [], uv = [], idx = [];
+-  for (let i = 0; i <= nu; i++) {
+-    const t = 0.1 + 0.9 * i / nu, p = C.getPointAt(t), T = C.getTangentAt(t), w = 0.5 * Math.pow(Math.sin(Math.PI * (0.16 + 0.66 * t)), 0.55) * (1 - 0.22 * t * t), ridge = i % 2 ? 0.022 : -0.012;
+-    for (let j = 0; j <= nv; j++) {
+-      const v = j / nv * 2 - 1, f = 0.36 * v * v * (0.5 + 0.7 * t) - ridge * (1 - v * v * 0.4), serr = i % 2 ? 1 : 0.93;       // f: forward, square to the spine
+-      pos.push(p.x + v * w * serr, p.y + T.z * f * 0.9, p.z - T.y * f - 0.03); uv.push(v * 0.5, t * 2.4);
+-    }
++// what a throne's back lies along: the front of its pad at the height y above her seat's foot (she reclines by poses' deep back)
++const backZ = (y) => 0.335 + 0.483 * (y - 0.64);
++// a dressed pad in her throne: sinew quilted between cords, its rim rolled under. at(u, v) the middle surface, u across (-1..1),
++// v along (0..1); n the way it faces
++function padGeo(at, nu, nv, th) {
++  const pos = [], uv = [], idx = [], P = [0, 0, 0];
++  for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
++    const u = j / nu * 2 - 1, v = i / nv, rim = Math.min(1, Math.min(1 - Math.abs(u), Math.min(v, 1 - v) * 2) * 5), q = (i % 2 ? 1 : 0.35) * (j % 2 ? 1 : 0.55);
++    at(u, v, th * (rim * (0.45 + 0.55 * q) - 1.2 * (1 - rim)), P); pos.push(P[0], P[1], P[2]); uv.push(u * 0.22, v * 0.6);
+   }
+-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
++  for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const a = i * (nu + 1) + j, b = a + nu + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+   const g = new THREE.BufferGeometry();
+   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+   return g;
+ }
++const PAD_BACK = (u, v, h, o) => { const y = 0.74 + 0.78 * v; o[0] = u * (0.19 + 0.05 * Math.sin(Math.PI * v) - 0.05 * v); o[1] = y + h * 0.43; o[2] = backZ(y) + 0.04 * u * u * -1 + 0.03 - h; };
++const PAD_SEAT = (u, v, h, o) => { o[0] = u * 0.17; o[1] = 0.612 + h; o[2] = -0.2 + 0.46 * v; };
++// a column that reads as grown: scutes of chitin riding over each other up a path (n of them), r(t) its thickness
++function scutes(path, r, n, o = {}) {
++  const ts = [];
++  for (let i = 0; i < n; i++) ts.push(i / n + 1e-4, (i + 0.8) / n);
++  ts.push(1);
++  return sweep(path, (t) => { const f = t * n - Math.floor(Math.min(t * n, n - 1e-6)); return r(t) * (0.82 + 0.36 * Math.min(1, f / 0.8)); }, Object.assign({ radial: 6, ts, cap: true }, o));
++}
+ 
+ // ---- the ways of the air, once for the static body and once for the parts that swell
+ const dirOf = (c) => { const l = Math.hypot(c[0], c[1]); return [c[0] / l, c[1] / l, l]; };
+-function boomPath(L, i) {                                               // from the throne's hose up over the landing into the ring's middle
++function boomPath(L, i) {                                               // from the coupling beside her shoulder up over the landing into the hub
+   const [ux, uz, r] = dirOf(L.seats[i]), wx = -uz, wz = ux, s = i % 2 ? -1 : 1, at = (d, y, o = 0) => [ux * d + wx * o * s, y, uz * d + wz * o * s];
+   const lift = [0, 0.16, -0.08, 0.1, -0.05, 0.12][i];
+-  return [at(r - 0.42, 2.46, 0.7), at(r - 0.58, 3.0, 0.68), at(r - 1.2, 3.95 + lift, 0.42), at(2.55 * L.k * 0.95, 5.0 + lift, 0.06), at(1.25 * L.k, 5.12), at(0.32, 5.0)];
++  return [at(r - 0.17, 1.48, 0.62), at(r - 0.15, 1.95, 0.69), at(r - 0.36, 2.85, 0.7), at(r - 1.15, 3.95 + lift, 0.42), at(2.42 * L.k, 5.0 + lift, 0.06), at(1.25 * L.k, 5.12), at(0.32, 5.0)];
+ }
+ function pipePath(L, i) {
+   const c = L.pipes[i], [ux, uz, r] = dirOf(c), at = (d, y) => [ux * d, y, uz * d], rise = [0.0, 0.2, 0.1][i];
+-  return [at(0.3, 4.9), at(1.3 * L.k, 4.86), at(Math.min(2.5 * L.k, r - 0.35), 4.72 + rise), at(r - 0.04, 3.9 + rise), at(r + 0.03, 2.6), at(r, WHEEL_Y), at(r, 0.3), at(r, -0.12)];
++  return [at(0.16, 4.62), at(1.2 * L.k, 4.42), at(Math.min(2.3 * L.k, r - 0.4), 4.36 + rise * 0.5), at(r - 0.04, 3.9 + rise), at(r + 0.03, 2.6), at(r, WHEEL_Y), at(r, 0.3), at(r, -0.12)];
+ }
+ const TRACH = (k) => [[0.05, CEIL + 0.1, -0.12 * k], [0.03, 9.4, -0.05 * k], [-0.02, 8.4, 0.04], [0, 7.3, 0.0]];
+-const SPINE = (k) => [[0.3 * k, 4.62, -1.2 * k], [0.28 * k, 5.6, -1.62 * k], [0.24 * k, 7.0, -1.72 * k], [0.2 * k, 8.4, -1.45 * k], [0.16 * k, 9.4, -0.95 * k], [0.14 * k, CEIL + 0.08, -0.62 * k]];
++const SPINE = (k) => [[0.3 * k, 4.66, -2.3 * k], [0.29 * k, 5.5, -2.02 * k], [0.24 * k, 7.0, -1.78 * k], [0.2 * k, 8.4, -1.45 * k], [0.16 * k, 9.4, -0.95 * k], [0.14 * k, CEIL + 0.08, -0.62 * k]];
+ function setT(g, a, b) {                                                // a sheath's aT (metres along it) laid over a..b
+   const T = g.attributes.aT; let m = 1e-6;
+   for (let i = 0; i < T.count; i++) m = Math.max(m, T.array[i]);
+@@ -148,6 +160,20 @@ function setT(g, a, b) {                                                // a she
+   return g;
+ }
+ 
++// a geometry of the static body that is drawn with the airways, in sinew: it never swells
++function still(g) { const n = g.attributes.position.count, h = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index);
++  h.setAttribute('aT', new THREE.Float32BufferAttribute(new Float32Array(n).fill(-20), 1)); h.setAttribute('aW', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); h.setAttribute('aK', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); return h; }
++// the ring at the thorax's foot, dipping at the sides as a rib cage's margin does
++const ringAt = (k, a, d = 2.36, y = 0) => [Math.cos(a) * d * k, RING_Y + y + 0.16 * Math.cos(2 * a + 0.2), Math.sin(a) * d * k];
++// the diaphragm: a dark drawn sheet under the lungs' feet, folded toward the collar on the hub
++function sheetGeo(k) {
++  const N = 36, p = [], u = [], ix = [], rows = [[0.19, 0.12], [0.3, -0.02], [0.6, -0.16], [0.85, -0.14], [0.98, 0.0]];
++  for (const [f, y] of rows) for (let j = 0; j <= N; j++) { p.push(...ringAt(k, j / N * TAU, 2.36 * f, y + (j % 2 ? 0.035 : -0.035) * (1.25 - f))); u.push(j / N * 8, f * 2.4 * k); }
++  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < N; j++) { const v = i * (N + 1) + j, w = v + N + 1; ix.push(v, v + 1, w, w, v + 1, w + 1); }
++  const g = new THREE.BufferGeometry();
++  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
++  return g;
++}
+ // the shapes a shader animates, and what is drawn many times: made once for each lay of the hall, in the library's store
+ function shapes(g, key, L) {
+   if (g['lungF' + key]) return;
+@@ -159,17 +185,34 @@ function shapes(g, key, L) {
+   g['lungCore' + key] = mergeX([core(1), core(-1)]);
+   // the airways: hoses' ends to the ring (aT 0..1), the windpipe down (0..1), the pipes from the ring to the floor (2..3)
+   const air = [];
+-  L.seats.forEach((_, i) => { const c = conduit(boomPath(L, i), (t) => 0.07 + 0.075 * t, { q: 0.5, ribs: 2.7, ribAmp: 0.42, ribSharp: 3, radial: 6, minRadial: 6, collarEvery: 0, flare: [0, 0.9], seed: 11 + i }); air.push(setT(c.sheath, 0, 1)); });
+-  L.pipes.forEach((_, i) => { const c = conduit(pipePath(L, i), [0.135, 0.105, 0.12][i], { q: 0.5, ribs: 2.7, ribAmp: 0.42, ribSharp: 3, radial: 6, minRadial: 6, collarEvery: 0, flare: [0.8, 0.5], seed: 31 + i }); air.push(setT(c.sheath, 2, 3)); });
++  L.seats.forEach((_, i) => { const c = conduit(boomPath(L, i), (t) => 0.06 + 0.085 * t, { q: 0.5, ribs: 2.5 / Math.sqrt(L.k), ribAmp: 0.42, ribSharp: 3, radial: 6, minRadial: 6, collarEvery: 0, flare: [0, 0.9], seed: 11 + i }); air.push(setT(c.sheath, 0, 1)); });
++  L.pipes.forEach((_, i) => { const c = conduit(pipePath(L, i), [0.135, 0.105, 0.12][i], { q: 0.5, ribs: 2.6 / Math.sqrt(L.k), ribAmp: 0.42, ribSharp: 3, radial: 6, minRadial: 6, collarEvery: 0, flare: [0.8, 0.5], seed: 31 + i }); air.push(setT(c.sheath, 2, 3)); });
+   const w = conduit(TRACH(L.k), (t) => 0.24 * Math.sqrt(L.k) * (1.12 - 0.12 * t), { q: 0.66, ribs: 5, ribAmp: 0.3, ribSharp: 3, radial: 10, collarEvery: 0, flare: [1.3, 0.2], flareLen: 0.6, seed: 5 });
+   air.push(setT(w.sheath, 0, 1));
++  air.push(still(sheetGeo(L.k)));
++  L.seats.forEach((cell) => { const y = yawOf(cell), c = inOf(cell); for (const p of [padGeo(PAD_BACK, 6, 9, 0.03), padGeo(PAD_SEAT, 4, 5, 0.026)]) air.push(still(p.rotateY(y).translate(c[0], 0, c[1]))); });
+   g['lungAir' + key] = mergeX(air);
++  // what the lung sends out, as light in a vein along each way: pneuma down the three pipes, the rhythm up the spine (aT 0..WAY_M)
++  const way = (path, off, r) => setT(sweep(path.map((p, i) => [p[0] + off[0] * r, p[1] + (i ? 0 : 0.02), p[2] + off[1] * r]), 0.022, { radial: 3, nseg: 16 }), 0, WAY_M);
++  g['lungWay' + key] = mergeX([...L.pipes.map((c, i) => { const u = dirOf(c); return way(pipePath(L, i), [-u[1], u[0]], [0.16, 0.13, 0.145][i]); }), way(SPINE(L.k), [0.75, 0.66], 0.2 * Math.sqrt(L.k))]);
+   if (g.lungWheel) return;
+-  // the mask, in metres for a head of nominal size, its front toward -z: a small ribbed shell over nose and mouth, gristle
+-  // rings on it like a windpipe's, and the root of the hose at one side
+-  const shell = [[1, 0.03], [1.06, 0.012], [0.95, -0.015], [0.8, -0.045], [0.72, -0.05], [0.7, -0.066], [0.52, -0.07], [0.5, -0.084], [0.0, -0.088]];
+-  g.lungMask = mergeX([latheX(shell.map((p) => [p[0], -p[1]]), { seg: 8 }).applyMatrix4(new THREE.Matrix4().set(0.098, 0, 0, 0, 0, 0, 0.074, 0, 0, -1, 0, 0.012, 0, 0, 0, 1)),
+-    sweep([[-0.085, -0.03, -0.03], [0, -0.02, -0.062], [0.085, -0.03, -0.03]], 0.02, { radial: 5, nseg: 3 })]);
++  // the mask, in metres for a head of nominal size, its origin on her face over the upper lip, its front toward -z: a soft rolled
++  // rim round nose, mouth and chin; the shell over them, drawn out into a keel over each cheek; two bands round the back of her
++  // head; a socket for the hose at either side, low. On its front the valve: a small bellows that opens as she breathes out
++  const RIM = [[0, 0.088, -0.014], [0.05, 0.07, -0.01], [0.092, 0.022, -0.008], [0.12, -0.03, -0.008], [0.102, -0.076, -0.006], [0.056, -0.106, 0.0], [0, -0.114, 0.004]];
++  const rim = [...RIM, ...RIM.slice(1, 6).reverse().map((p) => [-p[0], p[1], p[2]])];
++  const pos = [], uv = [], idx = [], nr = rim.length;
++  [[1, 0], [0.9, -0.04], [0.62, -0.076], [0.36, -0.092], [0.3, -0.09]].forEach(([f, z], i) => { for (let j = 0; j <= nr; j++) {
++    const p = rim[j % nr], c = Math.abs(p[0]) > 0.11 ? 1 : 0; pos.push(p[0] * (f + (i === 1 && c ? 0.06 : 0)), -0.03 + (p[1] + 0.03) * f, p[2] + z - (i === 2 && c ? 0.016 : 0)); uv.push(j / nr * 0.5, i * 0.05); } });
++  for (let i = 0; i < 4; i++) for (let j = 0; j < nr; j++) { const a = i * (nr + 1) + j, b = a + nr + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
++  const shell = new THREE.BufferGeometry();
++  shell.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); shell.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shell.setIndex(idx); shell.computeVertexNormals();
++  const band = (h) => { const h1 = [[0.1, h[0], -0.012], [0.19, h[1], -0.014], [0.226, h[1], 0.02], [0.236, h[2], 0.2], [0.22, h[3], 0.42], [0.1, h[3], 0.468]]; return sweep([...h1, ...h1.slice().reverse().map((p) => [-p[0], p[1], p[2]])], 0.017, { radial: 4, nseg: 17, profile: [[0.35, 0], [0, 1], [-0.35, 0], [0, -1]], up: [0, 1, 0] }); };
++  g.lungMask = mergeX([shell, sweep(rim, 0.0145, { closed: true, radial: 4, nseg: 14 }), band([0.0, 0.03, 0.06, 0.085]), band([-0.06, -0.05, -0.035, -0.02]),
++    ...[-1, 1].map((x) => sweep([[x * 0.05, -0.058, -0.06], [x * 0.076, -0.082, -0.084]], (t) => 0.036 - 0.006 * t, { radial: 6, nseg: 1, cap: true }))].map((g) => still(g)));
++  g.lungValve = latheX([[0.036, 0], [0.047, 0.008], [0.034, 0.014], [0.045, 0.022], [0.032, 0.028], [0.04, 0.036], [0.02, 0.041], [0, 0.038]].map((p) => [p[0], p[1]]), { seg: 8 }).rotateX(-Math.PI / 2 - 0.35);
++  // a band at her wrist and the stem that holds it to the rest under it: y along the forearm, +z down
++  g.lungCuff = mergeX([sweep(pathArc([0, 0, 0], 1.0, 0, TAU, 12), 0.13, { closed: true, radial: 4, nseg: 12, profile: [[0.6, 0], [0, 2.1], [-0.6, 0], [0, -2.1]], up: [0, 1, 0] }), sweep([[0, 0.1, 0.95], [0, 0.0, 1.35], [0, -0.25, 1.9]], (t) => 0.3 - 0.1 * t, { radial: 4, nseg: 2 })]);
+   // a valve's wheel: a bent bone hoop on three spokes, its axle along +z (out of the pipe)
+   const hoop = sweep(pathArc([0, 0, 0], WHEEL_R, 0, TAU, 14, 'z'), 0.018, { closed: true, radial: 4, segs: 14, nseg: 14, knot: 0.18 });
+   const spokes = [0, 1, 2].map((i) => { const a = i / 3 * TAU + 0.2; return ribBand([[0, 0, 0.03], [Math.cos(a - 0.35) * 0.09, Math.sin(a - 0.35) * 0.09, 0.02], [Math.cos(a) * WHEEL_R, Math.sin(a) * WHEEL_R, 0]], 0.018, { q: 0.5, tip: 0.8 }); });
+@@ -177,11 +220,11 @@ function shapes(g, key, L) {
+ }
+ 
+ // ---- a frame's scratch (written, never made)
+-const FWD = new THREE.Vector3(0, 0, 1), HEAD_L = new THREE.Vector3(0, 1.5, -4.05), PORT_L = new THREE.Vector3(-0.085, -0.03, -0.03), PORT_R = new THREE.Vector3(0.085, -0.03, -0.03);
++const FWD = new THREE.Vector3(0, 0, 1), HEAD_L = new THREE.Vector3(0, 1.5, -4.05), PORT_L = new THREE.Vector3(-0.076, -0.082, -0.084), PORT_R = new THREE.Vector3(0.076, -0.082, -0.084), VALVE = new THREE.Vector3(0, -0.03, -0.09), UP_W = new THREE.Vector3(0, 1, 0);
+ // numbers handed to the helpers each frame come from these tables (objects already, so none is made to pass one on): the hoses'
+ // thickness and sag by 32 steps, and what she is lit by
+ const boxed = (n, f) => { const a = [null]; for (let i = 0; i <= n; i++) a.push(f(i / n)); return a; };
+-const HOSE_R = boxed(32, (x) => 0.034 * (1 + 0.15 * x)), HOSE_SAG = boxed(32, (x) => 0.13 + 0.12 * x), LIT_HER = boxed(32, (x) => 0.16 + 0.14 * x), WAY = boxed(200, (x) => x);
++const HOSE_R = boxed(32, (x) => 0.034 * (1 + 0.15 * x)), HOSE_SAG = boxed(32, (x) => 0.07 + 0.16 * x), LIT_HER = boxed(32, (x) => 0.24 + 0.16 * x), WAY = boxed(200, (x) => x);
+ 
+ // frame()'s five steps, each its own function: they hand each other nothing but objects, so no number is boxed on the way
+ function breathOf(s) {                              // the fullness s.y at the phase s.x: in by 0.4, held to 0.5, then slowly out
+@@ -190,18 +233,23 @@ function breathOf(s) {                              // the fullness s.y at the p
+ }
+ function breathe(dev, v, f) {
+   const st = dev.st, s = v.s, dt = f.dt, run = st.still ? 0 : (st.on === 0 || st.on === false ? 0 : 1);
+-  // 1. the breath: its phase runs at the server's period and is drawn gently to the server's when that is told; with a poor
+-  //    rhythm no two breaths are quite as long
+-  const per = clampN(typeof st.per === 'number' ? st.per : 10, 4, 20) * (st.ease ? EASED : 1), rh = c01(st.rh);
++  // 1. hers first: two breaths to the period the ring is told to have, whatever the lung does - stilled, eased, without power -
++  //    and the lung is drawn gently to hers; with a poor rhythm no two of its breaths are quite as long
++  const told = clampN(typeof st.per === 'number' ? st.per : 10, 4, 20), per = told * (st.ease ? EASED : 1), rh = c01(st.rh);
++  s.her += 2 * dt / told; s.her -= Math.floor(s.her);
+   s.live += (run * dev.pwK - s.live) * (1 - Math.exp(-dt * 0.9));
+   s.ph += dt / (per * (1 + 0.15 * v.jit[s.beat & 31] * clampN((0.55 - rh) * 3, 0, 1))) * (run ? 1 : 0);
+-  if (st !== v.stSeen) { v.stSeen = st; s.lag = c01(st.ph) - (s.ph - Math.floor(s.ph)); if (s.lag > 0.5) s.lag -= 1; else if (s.lag < -0.5) s.lag += 1; }
+-  if (run && (s.lag > 0.001 || s.lag < -0.001)) { const m = clampN(s.lag, -0.03 * dt, 0.03 * dt); s.ph += m; s.lag -= m; }
++  if (run && !st.ease) { let lag = s.her - s.ph * 2; lag -= Math.floor(lag); if (lag > 0.5) lag -= 1; s.ph += clampN(lag * 0.5, -0.03 * dt, 0.03 * dt); }
+   if (s.ph >= 1) { s.ph -= 1; s.beat++; } else if (s.ph < 0) s.ph += 1;
+   s.x = s.ph; breathOf(s); s.b = s.y * s.live;
+-  s.x = s.ph * 2; breathOf(s); s.bh = s.y;                                               // (hers: two of her breaths to one of its)
++  s.x = s.her; breathOf(s); s.bh = s.y;
+   s.rh += (rh - s.rh) * (1 - Math.exp(-dt * 0.8)); s.pn += (c01(st.pn) - s.pn) * (1 - Math.exp(-dt * 0.8));
+ }
++const NO_CFG = {}, HEX = /^#[0-9a-f]{6}$/i, hexOr = (h, d) => hexCol(typeof h === 'string' && HEX.test(h) ? h : d);
++function tint(v, cfg) {                             // (a look was turned: seldom, so it may make what it needs)
++  const m = hexOr(cfg.membrane, '#f6cf9a'), b = hexOr(cfg.breath, '#9fffc0');
++  v.mF.uInnerC.copy(m); v.coreDv.uColor.copy(m); v.wayDv.uColor.copy(b); v.air.uGlowC.copy(b);
++}
+ function swell(dev, v, f) {
+   const st = dev.st, s = v.s, dt = f.dt;
+   // 2. a stutter: a shudder for 0.6 s, the light unsure for two
+@@ -214,7 +262,8 @@ function swell(dev, v, f) {
+   ls.x = w; ls.y = h; ls.z = w;
+   s.amp += (0.03 * s.live - s.amp) * (1 - Math.exp(-dt));
+   v.mF.uPh = v.breathU.uPh = s.ph * TAU; v.mF.uAmp = s.amp / VEINS; v.breathU.uAmp = s.amp;
+-  // 4. their light is the ring's rhythm
++  // 4. their light is the ring's rhythm, in the colour the panel's looks give it; what they send out runs in the other
++  if (dev.cfg !== v.cfgSeen) { v.cfgSeen = dev.cfg; tint(v, dev.cfg || NO_CFG); }
+   const li = (0.2 + 0.4 * s.rh) * (0.8 + 0.2 * s.b) * dev.glowK * falter * (0.25 + 0.75 * s.live);
+   v.coreDv.uI += glowStep(li * 3.4 - v.coreDv.uI);
+   v.mF.uInner += glowStep(li * 3.4 - v.mF.uInner);
+@@ -226,6 +275,10 @@ function valves(D, dev, v, f) {
+   v.air.uBT = run && x < 0.45 ? -0.15 + x / 0.45 * 1.3 : -5;
+   v.air.uBT2 = run && x > 0.48 ? 1.9 + (x - 0.48) / 0.52 * 1.3 : -5;
+   v.air.uBA = 0.045 * s.live * (x < 0.46 ? 1 : 0.35 + 0.65 * s.pn);
++  // and what goes out, as light down the pipes and up the spine: as strong as the pneuma it gives, gone when it gives none
++  const out = run && x > 0.46 ? (x - 0.46) / 0.54 : 0;
++  v.wayDv.uFront = -0.3 + out * (WAY_M + 0.6);
++  v.wayDv.uInner += glowStep((out > 0 ? Math.min(1, out * 8) * (0.15 + 0.85 * s.pn) * s.live * dev.glowK : 0) - v.wayDv.uInner);
+   // 6. the wheels: open, or hauled shut
+   const to = st.still ? 1 : 0;
+   s.turn = Math.abs(to - s.turn) < 0.002 ? to : s.turn + (to - s.turn) * (1 - Math.exp(-dt * 1.6));
+@@ -238,7 +291,7 @@ function valves(D, dev, v, f) {
+ function masks(D, dev, v, f) {
+   const st = dev.st, s = v.s, dt = f.dt;
+   // 7. the masks: over her nose and mouth, or on the hook at the arm; the hose follows, swelling a little as they breathe in
+-  const bits = st.mask | 0, T = v.hoses, r = HOSE_R[1 + (Math.min(1, s.bh * s.live) * 32 | 0)], lit = LIT_HER[1 + (Math.min(1, s.b * s.rh) * 32 | 0)];
++  const bits = st.mask | 0, T = v.hoses, open = WAY[1 + (Math.min(1, (1 - s.bh) * (s.her > 0.25 ? 1 : 0)) * 200 | 0)], lit = LIT_HER[1 + (Math.min(1, s.b * s.rh) * 32 | 0)];
+   for (let i = 0; i < 6; i++) {
+     const e = dev.slots[i], m = D._model(e), held = e || dev.occ[i], want = held && (bits >> i & 1) ? 1 : 0;
+     v.on[i] += (want - v.on[i]) * (1 - Math.exp(-dt * 3.2));
+@@ -248,21 +301,29 @@ function masks(D, dev, v, f) {
+     else { D._toWorld(dev, v.a.copy(v.face[i])); v.q.copy(v.faceQ[i]); v.sc.copy(v.one); }
+     if (o === 1) v.b.copy(v.a); else if (o === 0) { v.b.copy(hook); v.q.copy(v.hookQ[i]); } else { v.b.copy(hook).lerp(v.a, WAY[1 + (o * 200 | 0)]); v.q.slerp(v.hookQ[i], WAY[201 - (o * 200 | 0)]); }
+     v.masks.setMatrixAt(i, D._m.compose(v.b, v.q, v.sc));
++    // the valve on its front: a small bellows, drawn out as she breathes out through it
++    v.c.copy(VALVE).multiply(v.sc).applyQuaternion(v.q).add(v.b); v.vs.copy(v.sc); v.vs.z *= o === 1 ? 0.75 + 0.75 * open : 0.8;
++    v.valves.setMatrixAt(i, D._m.compose(v.c, v.q, v.vs));
+     // the hose goes into the side of the mask the arm hangs on
+     v.c.copy(i % 2 ? PORT_R : PORT_L).multiply(v.sc).applyQuaternion(v.q).add(v.b);
+     // (a hose at rest is laid again every second frame, half the ring in turn; one on its way every frame)
+-    if (s.tic < 2 || (o > 0 && o < 1) || (s.tic + i) % 2 === 0) T.set(i, D._toWorld(dev, v.a.copy(v.tip[i])), v.c, HOSE_SAG[33 - (o * 32 | 0)], r);
++    if (s.tic < 2 || (o > 0 && o < 1) || (s.tic + i) % 2 === 0) T.set(i, D._toWorld(dev, v.a.copy(v.tip[i])), v.c, HOSE_SAG[33 - (o * 32 | 0)], o === 1 ? HOSE_R[1 + (Math.min(1, s.bh) * 32 | 0)] : HOSE_R[1]);
+     if (m) {
+       const pts = D._cuffPoints(m, v);
+-      for (let j = 0; j < 2; j++) { v.sc.set(pts[j].r * 1.04, 0.07, pts[j].r * 1.04); v.cuffs.setMatrixAt(i * 2 + j, D._m.compose(pts[j].pos, pts[j].quat, v.sc)); }
++      for (let j = 0; j < 2; j++) { const w = pts[j]; v.sc.set(w.r * 1.02, w.r * 1.02, w.r * 1.02); v.c.copy(UP_W).applyQuaternion(v.wq2.copy(w.quat).invert()); v.wq2.setFromAxisAngle(UP_W, Math.atan2(-v.c.x, -v.c.z)); v.wq2.premultiply(w.quat); v.cuffs.setMatrixAt(i * 2 + j, D._m.compose(w.pos, v.wq2, v.sc)); }
+       D._raise(m, lit);
+     } else for (let j = 0; j < 2; j++) v.cuffs.setMatrixAt(i * 2 + j, D._m.compose(hook, v.q, v.zero));
+   }
+   s.tic = s.tic < 2 ? s.tic + 1 : 5 - s.tic;                                               // (0, 1, then 2, 3, 2, 3 ...)
+   T.commit();
+-  v.masks.instanceMatrix.needsUpdate = true; v.cuffs.instanceMatrix.needsUpdate = true;
++  v.masks.instanceMatrix.needsUpdate = true; v.valves.instanceMatrix.needsUpdate = true; v.cuffs.instanceMatrix.needsUpdate = true;
+ }
+ 
++// where a hand works it and where a look meets it, for either lay of the hall
++const wheelAt = (L, i) => { const c = L.pipes[i], u = dirOf(c), r = [0.135, 0.105, 0.12][i] * 1.6; return [c[0] + u[0] * r, WHEEL_Y, c[1] + u[1] * r]; };
++const serviceOf = (L) => { const w = wheelAt(L, 0); return { restart: ['valve', w], _: ['tend', w] }; };
++const picksOf = (L) => { const w = 2.36 * L.k, z = 2.4 * L.k; return [[-w, 4.3, -z, w, 9.5, z], ...L.seats.map((c) => { const p = inOf(c); return [p[0] - 0.62, 0, p[1] - 0.62, p[0] + 0.62, 2.05, p[1] + 0.62]; })]; };
++const LAYS = { S: null, L: null }, layOf = (L) => { const k = L === PLAN.L ? 'L' : 'S'; return LAYS[k] || (LAYS[k] = { pick: picksOf(L), service: serviceOf(L) }); };
+ const KIND = {
+   tier: 'hero',
+   at: [0, 4.6, 0],
+@@ -277,14 +338,14 @@ const KIND = {
+   lod: { build: 110, full: 70, any: 130, imp: 200 },
+   view: [5.0, 12.5, -0.12, 2.75, 0.9], detail: [-1.6, 1.7, 3.6, 4.6, 0.9, 0.12], cam: [11, 2.2, 0.1],
+   beacons: [[0, 7, 0, 3.5, '#d8d0c8', (d) => (d.vis && d.vis.s ? (0.25 + 0.5 * d.vis.s.b) * (0.4 + 0.6 * c01(d.st.rh)) : 0.3) * d.glowK]],
+-  pick: [[-2.6, 4.4, -2.2, 2.6, 9.4, 2.2], ...PLAN.S.seats.map((c) => [c[0] - 0.5, 0, c[1] - 0.5, c[0] + 0.5, 1.9, c[1] + 0.5])],
+-  // (from the anchor throne: the first pipe's wheel stands a step from the panel's stand in either hall)
+-  service: { restart: ['valve', [0.17, WHEEL_Y, -1.94]], _: ['valve', [0.17, WHEEL_Y, -1.94]] },
++  pick: picksOf(PLAN.S), layoutOf: (dev) => layOf(planOf(KIND.variant(dev))),
++  // (the first pipe's wheel, a step from the panel's stand in either hall: where it is worked; layoutOf gives the other hall's)
++  service: serviceOf(PLAN.S),
+   span: 'column',
+   sound: { r: 34, fn: 'lung' },
+ 
+   parts(q, variant) {
+-    const far = q < 0.7, L = planOf(variant), k = L.k, bone = [], chitin = [], flesh = [], glow = [], P = [0, 0, 0], qb = far ? q : 0.72;
++    const far = q < 0.7, L = planOf(variant), k = L.k, bone = [], chitin = [], glow = [], P = [0, 0, 0], qb = far ? q : 0.72;
+     // the spine: off the middle, rooted in the dome, its foot fused into the ring
+     const sp = SPINE(k);
+     if (far) bone.push(sweep(sp, 0.17 * Math.sqrt(k), { radial: 5, nseg: 9 }));
+@@ -293,27 +354,18 @@ const KIND = {
+       chitin.push(sweep(sp, 0.13 * Math.sqrt(k), { radial: 6, nseg: 10 }));
+       chitin.push(rootFlare([sp[5][0], CEIL, sp[5][2]], [0, -1, 0], 0.17, { q: 0.71, seed: 6, spread: 2.6, h: 0.5, roots: 4, seg: 12, nv: 3 }), rootFlare([0.05, CEIL, -0.12 * k], [0, -1, 0], 0.27 * Math.sqrt(k), { q: 0.71, seed: 9, spread: 2.1, h: 0.45, roots: 4, seg: 12, nv: 4 }));
+     }
+-    // the ring at the thorax's foot, dipping at the sides as a rib cage's margin does: the hive's own lines climb the column
+-    // and end in it. Across it the diaphragm, a dark drawn sheet domed up under the lungs, folded toward the hub
+-    const ringAt = (a, d = 2.36, y = 0) => [Math.cos(a) * d * k, RING_Y + y + 0.16 * Math.cos(2 * a + 0.2), Math.sin(a) * d * k], ring = [];
+-    for (let i = 0; i < 24; i++) ring.push(ringAt(i / 24 * TAU));
++    // the ring at the thorax's foot: the hive's own lines climb the column and end in it
++    const ring = [], knobs = (t) => 0.16 * Math.sqrt(k) * (0.78 + 0.5 * Math.pow(Math.abs(Math.sin(t * Math.PI * 13)), 0.6));
++    for (let i = 0; i < 24; i++) ring.push(ringAt(k, i / 24 * TAU));
+     if (far) chitin.push(sweep(ring, 0.16 * Math.sqrt(k), { closed: true, radial: 4, nseg: 20 }));
+     else {
+-      chitin.push(sweep(ring, (t) => 0.16 * Math.sqrt(k) * (0.78 + 0.5 * Math.pow(Math.abs(Math.sin(t * Math.PI * 13)), 0.6)), { closed: true, radial: 6, nseg: 48 }));
+-      const N = 36, dia = { p: [], n: [], u: [], i: [] }, rows = [[0.2, 0.34], [0.42, 0.44], [0.72, 0.3], [0.97, 0.03]];
+-      for (const [f, y] of rows) for (let j = 0; j <= N; j++) {
+-        const fold = (j % 2 ? 0.05 : -0.05) * (1.3 - f), p = ringAt(j / N * TAU, 2.36 * f, y + fold);
+-        dia.p.push(...p); dia.n.push(-Math.cos(j / N * TAU) * 0.3, -0.95, -Math.sin(j / N * TAU) * 0.3); dia.u.push(j / N * 8, f * 2.4 * k);
+-      }
+-      for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < N; j++) { const v = i * (N + 1) + j, w = v + N + 1; dia.i.push(v, v + 1, w, w, v + 1, w + 1); }
+-      const g = new THREE.BufferGeometry();
+-      g.setAttribute('position', new THREE.Float32BufferAttribute(dia.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(dia.u, 2)); g.setIndex(dia.i); g.computeVertexNormals();
+-      flesh.push(g);
++      chitin.push(sweep(ring, knobs, { closed: true, radial: 6, nseg: 48 }));
+       glow.push(sweep(ring.map((p) => [p[0] * 0.97, p[1] - 0.17 * Math.sqrt(k), p[2] * 0.97]), 0.012, { closed: true, radial: 3, nseg: 30 }));
++      chitin.push(rootFlare([sp[0][0], RING_Y + 0.02, sp[0][2]], [0, 1, 0.12], 0.15 * Math.sqrt(k), { q: 0.71, seed: 14, spread: 2.0, h: 0.5, roots: 4, seg: 10, nv: 3 }));
+     }
+-    // the hub under the lungs, where the six bronchi and the three pipes meet
+-    chitin.push(latheX([[0, -0.42], [0.2, -0.24], [0.42, -0.1], [0.5, 0.06], [0.44, 0.24], [0.24, 0.38], [0.14, 0.6], [0, 0.7]], { q, seg: 11 }).translate(0, 5.0, 0));
+-    if (!far) bone.push(boneKnot([0, 4.56, 0], 0.12, { q: 0.6, seed: 3, sy: 1.5 }));
++    // the hub under the lungs, where the six bronchi come in and the three pipes go out; the sheet under the lungs closes on its collar
++    chitin.push(latheX([[0, -0.5], [0.2, -0.4], [0.3, -0.26], [0.27, -0.2], [0.46, -0.12], [0.4, -0.04], [0.52, 0.04], [0.44, 0.24], [0.24, 0.38], [0.14, 0.6], [0, 0.7]], { q, seg: 11 }).scale(k, 1, k).translate(0, 5.0, 0));
++    if (!far) { const col = []; for (let i = 0; i < 12; i++) col.push(ringAt(k, i / 12 * TAU, 0.46, 0.1)); bone.push(sweep(col, (t) => 0.045 * (1 + 0.5 * Math.abs(Math.sin(t * Math.PI * 9))), { closed: true, radial: 4, nseg: 27 })); }
+     // the cage: black ribs from the spine round each lung, their heads fused to it, their ends bound into a cord of gristle
+     // down either side of the front. One was broken and is splinted; one is short, and lashed to its neighbour
+     const nr = 7, tips = { 1: [], '-1': [] }, ribs = {};
+@@ -323,10 +375,10 @@ const KIND = {
+       const hy = BASE_Y + H * t + 0.5, seg = clampN((hy - 4.62) / (CEIL - 4.62), 0, 1);
+       { const c = new THREE.CatmullRomCurve3(sp.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPointAt(seg); head[0] = c.x + s * 0.1; head[1] = c.y; head[2] = c.z + 0.05; }
+       const at = (a, dy, gr) => { lungAt(s, k, clampN(t + dy / H, 0.015, 0.97), a, P, gr); return [P[0] + (s * 0.04), P[1] + 0.06, P[2]]; };
+-      const short = s < 0 && i === 4, path = [head, at(-1.15, 0.36, 0.2), at(-0.45, 0.1, 0.21), at(0.3, -0.3, 0.21), at(0.9, -0.62, 0.18)];
++      const short = s < 0 && i === 4, path = [head, at(-1.5, 0.42, 0.24), at(-0.95, 0.28, 0.24), at(-0.3, 0.03, 0.21), at(0.35, -0.32, 0.21), at(0.9, -0.62, 0.18)];
+       if (!short) path.push(at(1.38, -0.74, 0.15));
+       ribs[s + ':' + i] = path;
+-      chitin.push(ribBand(path, 0.13 * Math.sqrt(k) * (1 - 0.35 * u), { q: far ? q : 0.8, segs: 7, maxSegs: 15, radial: far ? 4 : 7, tip: 0.5, keelSide: s, up: [0, 1, 0], k: 0.42 }));
++      chitin.push(ribBand(path, 0.13 * Math.sqrt(k) * (1 - 0.35 * u), { q: far ? q : 0.8, segs: 8, maxSegs: 18, radial: far ? 4 : 6, tip: 0.5, keelSide: s, up: [0, 1, 0], k: 0.42 }));
+       if (!short) tips[s].push(path[path.length - 1]);
+     }
+     if (!far) {
+@@ -336,8 +388,8 @@ const KIND = {
+         chitin.push(sweep([y0, ...c, [0.12 * s, 9.35, 0.3 * k], [0.05 * s, 9.75, 0.02]], (u) => 0.05 * (1.2 - 0.5 * u), { radial: 5, nseg: 15, knot: 0.45 }));
+         for (const p of c.filter((_, i) => i % 2 === 0)) bone.push(boneKnot(p, 0.075, { q: 0.4, seed: 60 + p[1] * 10 | 0 }));
+       }
+-      bone.push(boneClamp(ribs['1:4'], 0.42, 0.1, { q: 0.6 }), boneClamp(ribs['1:4'], 0.6, 0.095, { q: 0.6 }), longBone([ribs['1:4'][2][0] + 0.1, ribs['1:4'][2][1] + 0.02, ribs['1:4'][2][2] - 0.25], [ribs['1:4'][3][0] + 0.12, ribs['1:4'][3][1] + 0.05, ribs['1:4'][3][2] + 0.2], { q: 0.3, r: 0.03, seed: 4 }));
+-      const e = ribs['-1:4'][4], n = ribs['-1:3'][4];
++      bone.push(boneClamp(ribs['1:4'], 0.42, 0.1, { q: 0.6 }), boneClamp(ribs['1:4'], 0.6, 0.095, { q: 0.6 }), longBone([ribs['1:4'][3][0] + 0.1, ribs['1:4'][3][1] + 0.02, ribs['1:4'][3][2] - 0.25], [ribs['1:4'][4][0] + 0.12, ribs['1:4'][4][1] + 0.05, ribs['1:4'][4][2] + 0.2], { q: 0.3, r: 0.03, seed: 4 }));
++      const e = ribs['-1:4'][5], n = ribs['-1:3'][5];
+       bone.push(boneKnot(e, 0.075, { q: 0.6, seed: 12 }), sweep([e, [(e[0] + n[0]) / 2 - 0.05, (e[1] + n[1]) / 2, (e[2] + n[2]) / 2 + 0.04], n], 0.02, { radial: 5, nseg: 6 }));
+       chitin.push(tendonWrap([e, n], 0.0, 0.35, 0.05, { q: 0.6, turns: 3 }), tendonWrap(ribs['1:4'], 0.46, 0.56, 0.09, { q: 0.6, turns: 3 }));
+     }
+@@ -345,52 +397,51 @@ const KIND = {
+     L.seats.forEach((c, i) => {
+       const b = boomPath(L, i);
+       if (far) { chitin.push(sweep(b, (t) => 0.08 + 0.06 * t, { radial: 4, nseg: 8 })); return; }
+-      const top = b.slice(1, 5).map((p, j) => [p[0], p[1] + [0.1, 0.17, 0.19, 0.16][j], p[2]]);
+-      bone.push(ribBand([...top].reverse(), 0.07, { q: 0.6, segs: 3, tip: 0.4, radial: 5, k: 0.6 }));
++      const top = b.slice(1, 6).map((p, j) => [p[0], p[1] + [0.02, 0.12, 0.17, 0.19, 0.16][j], p[2]]);
++      bone.push(ribBand([...top].reverse(), 0.07, { q: 0.6, segs: 3, tip: 0.15, radial: 5, k: 0.6 }));
+       chitin.push(boneClamp(b, 0.4 + 0.03 * i, 0.15, { q: 0.3 }));
+-      chitin.push(sweep([[b[0][0], b[0][1] - 0.05, b[0][2]], [b[0][0], b[0][1] + 0.1, b[0][2]]], (t) => 0.1 - 0.012 * Math.cos(t * 9), { radial: 6, nseg: 3, cap: true }));
++      chitin.push(sweep([[b[0][0], b[0][1] - 0.07, b[0][2]], [b[0][0], b[0][1] + 0.12, b[0][2]]], (t) => 0.085 - 0.016 * Math.cos(t * 14), { radial: 7, nseg: 5, cap: true }));
+     });
+     // the pipes: gripped at the rail, rooted in the grating
+     L.pipes.forEach((c, i) => {
+       const p = pipePath(L, i), r = [0.135, 0.105, 0.12][i];
+       if (far) { chitin.push(sweep(p, r, { radial: 4, nseg: 7 })); return; }
+-      chitin.push(rootFlare([c[0], 0.0, c[1]], [0, 1, 0], r * 1.05, { q: 0.71, seed: 70 + i, spread: 2.0, h: 0.3, roots: 4, seg: 12, nv: 4 }));
+-      const col = [[c[0], WHEEL_Y - 0.16, c[1]], [c[0], WHEEL_Y + 0.16, c[1]]];
+-      bone.push(sweep(col, (t) => r * (1.25 + 0.4 * Math.pow(Math.sin(Math.PI * t), 0.5)), { radial: 8, nseg: 5, cap: true }), boneClamp(p, 0.55, r * 1.2, { q: 0.3 }));
++      // its foot: scutes riding up it out of the grating, gripped by claws of bone; the valve's housing, two knuckled hoops on it
++      chitin.push(scutes([[c[0], -0.04, c[1]], [c[0], 0.42, c[1]]], (t) => r * (1.95 - 0.75 * Math.pow(t, 0.6)), 4, { radial: 9 }));
++      for (let j = 0; j < 4; j++) { const a = j * 1.571 + 0.4 + i, x = Math.cos(a), z = Math.sin(a), q3 = (d, y) => [c[0] + x * r * d, y, c[1] + z * r * d]; bone.push(ribBand([q3(1.1, 0.52), q3(1.75, 0.34), q3(2.2, 0.12), q3(3.4, 0.0)], 0.034, { q: 0.6, segs: 12, radial: 5, tip: 0.15, k: 0.6 })); }
++      chitin.push(scutes([[c[0], WHEEL_Y + 0.17, c[1]], [c[0], WHEEL_Y - 0.17, c[1]]], () => r * 1.45, 3, { radial: 9 }));
++      for (const y of [-0.17, 0.17]) bone.push(sweep(pathArc([c[0], WHEEL_Y + y, c[1]], r * 1.5, 0, TAU, 8), (t) => 0.02 * (1 + 0.6 * Math.abs(Math.sin(t * Math.PI * 5))), { closed: true, radial: 4, nseg: 15 }));
+     });
+-    // the thrones: the library's deep seat, grown up behind into a hood of vertebrae; a rail for her feet; the mask's hook
++    // the thrones: each one column of scutes that leaves the floor behind her, bears the seat, lies along her back and ends over her
++    // head in a hood of claws, open between them; ribs of pale bone off it hold her sides, her arms, the coupling of her hose
+     const add = (list, g, c, y) => list.push(g.rotateY(y).translate(c[0], 0, c[1]));
++    const back = [[0.015, -0.03, 0.4], [0.0, 0.3, 0.37], [0, 0.6, 0.47], [0, 1.05, 0.68], [0, 1.55, 0.92], [0, 1.95, 1.06], [0, 2.12, 0.96], [0, 2.17, 0.72], [0, 2.1, 0.46]];
++    const thick = (t) => 0.085 * (1.5 - 1.1 * Math.min(1, t * 5) + 0.55 * bump(t - 0.3, 0.14) + 0.6 * bump(t - 0.2, 0.1)) * (t > 0.72 ? 1 - 0.85 * (t - 0.72) / 0.28 : 1);
+     L.seats.forEach((cell, i) => {
+-      const y = yawOf(cell), c = inOf(cell);
+-      // the socket it has grown on, swallowed: a blunt mound her seat is the top of, square to the cell as the block is. Throne 0
+-      // stands on the hive's anchor, a chair block: a wider foot and a buttress behind take that in, roots drawn down over both
+-      const block = (rx, ry, rz, h, z) => chitin.push(sac({ r: [rx, ry, rz], seg: 8, ring: 8, stalk: 0, sq: [0.16, 0.16] }).translate(cell[0], h, cell[1] + z));
+-      block(0.36, 0.34, 0.36, SEAT_H - 0.332, 0);
+-      if (!i) {
+-        block(0.565, 0.55, 0.118, 0.5, 0.408); block(0.51, 0.31, 0.51, 0.22, 0);
+-        if (!far) for (const [a, b] of [[0.4, 0.47], [-0.42, -0.49]]) {
+-          bone.push(sweep([[a, 1.2, 0.72], [(a + b) / 2, 1.09, 0.5], [b * 0.97, 0.95, 0.265], [b, 0.55, 0.265], [b * 1.04, 0.02, 0.24]], (t) => 0.036 * (1 - 0.35 * t), { radial: 4, nseg: 7 }).translate(cell[0], 0, cell[1]));
+-        }
+-      }
+-      const back = [[0.03, 0, 0.62], [0.02, 0.7, 0.8], [0, 1.32, 1.06], [-0.02, 1.86, 1.14], [-0.03, 2.25, 0.9], [-0.03, 2.35, 0.54]];
+-      add(chitin, shellGeo(back, far ? 0.4 : 1), c, y);
+-      if (far) return;
+-      add(bone, sweep(back.map((p) => [p[0], p[1] + 0.01, p[2] + 0.05]), (t) => 0.06 * (1.2 - 0.6 * t), { radial: 5, nseg: 15, knot: 0.31 }), c, y);
+-      add(chitin, rootFlare([0.03, 0, 0.62], [0, 1, 0], 0.12, { q: 0.71, seed: 40 + i, spread: 2.0, h: 0.26, roots: 3, seg: 10, nv: 3 }), c, y);
+-      for (const s of [-1, 1]) for (const [h0, w, h1, z1] of [[1.0, 0.5, 0.78, 0.36], [1.62, 0.52, 1.3, 0.62]])
+-        add(bone, sweep([[0, h0 + LIFT, h0 < 1.2 ? 1.05 : 1.17], [s * w * 0.72, h0 + LIFT + 0.05, h0 < 1.2 ? 0.92 : 1.02], [s * w, (h0 + h1) / 2 + LIFT, (z1 + 0.8) / 2 + 0.06], [s * w * 0.96, h1 + LIFT, z1]], (t) => 0.036 * (1.1 - 0.75 * t * t), { radial: 4, nseg: 7 }), c, y);
+-      // the frame: each side one long bone that comes out of the shell as the arm, rises under her hand, turns over and runs down
+-      // outside her knees to the grating; a rest under her feet on one bent stem out of the mound
++      const y = yawOf(cell), c = inOf(cell), side = i % 2 ? 1 : -1;                       // (the side her hose hangs at)
++      add(chitin, far ? sweep(back, (t) => 1.5 * thick(t), { radial: 4, nseg: 7 }) : scutes(back, thick, 13), c, y);
++      const rib = (list, pts, w, o) => add(list, far ? sweep(pts, w * 0.8, { radial: 3, nseg: 3 }) : ribBand(pts, w, Object.assign({ q: 0.6, segs: 13, maxSegs: 13, radial: 5, tip: 0.15, k: 0.55, up: [0, 1, 0] }, o)), c, y);
+       for (const s of [-1, 1]) {
+-        add(bone, sweep([[s * 0.35, 1.04, 0.64], [s * 0.425, 0.86, 0.42], [s * 0.44, 0.81, 0.12], [s * 0.42, 1.0, -0.18], [s * 0.43, 0.92, -0.36], [s * 0.485, 0.62, -0.37], [s * 0.49, 0.26, -0.26], [s * 0.53, -0.02, -0.32]],
+-          (t) => 0.034 * (1 + 0.5 * bump(t - 0.48, 0.09) - 0.25 * t + 0.6 * bump(t - 1, 0.1)), { radial: 5, nseg: 15, knot: 0.31, cap: true }), c, y);
++        rib(bone, [[0, 1.36, 0.86], [s * 0.28, 1.42, 0.82], [s * 0.44, 1.36, 0.6], [s * 0.43, 1.25, 0.36]], 0.04);
++        rib(bone, [[0, 1.74, 1.0], [s * 0.26, 1.82, 0.94], [s * 0.4, 1.76, 0.7], [s * 0.36, 1.66, 0.44]], 0.036);
++        rib(bone, [[0, 2.02, 1.04], [s * 0.24, 2.13, 0.9], [s * 0.33, 2.08, 0.62], [s * 0.26, 1.96, 0.36]], 0.034);
++        if (far) continue;
++        // the arm: out of the column, round her side, under her hand, over and down outside her knees to the grating
++        add(bone, sweep([[s * 0.04, 0.92, 0.62], [s * 0.3, 0.94, 0.58], [s * 0.425, 0.95, 0.34], [s * 0.35, 0.955, 0.08], [s * 0.325, 0.975, -0.14], [s * 0.35, 0.99, -0.29], [s * 0.42, 0.9, -0.39], [s * 0.485, 0.6, -0.37], [s * 0.49, 0.26, -0.26], [s * 0.53, -0.02, -0.32]],
++          (t) => 0.034 * (1 + 0.45 * bump(t - 0.47, 0.07) - 0.2 * t + 0.6 * bump(t - 1, 0.1)), { radial: 5, nseg: 18, knot: 0.31, cap: true }), c, y);
++        add(glow, sweep([[s * 0.392, 0.965, 0.06], [s * 0.455, 0.965, 0.3]], 0.008, { radial: 3, nseg: 2 }), c, y);
+       }
++      add(chitin, sac({ r: [0.2, 0.05, 0.27], seg: 8, ring: 4, stalk: 0, sq: [0.4, 0.45] }).translate(0, 0.572, 0.05), c, y);
++      if (far) return;
++      add(chitin, rootFlare([0.015, 0, 0.4], [0, 1, 0], 0.13, { q: 0.71, seed: 40 + i, spread: 1.9, h: 0.24, roots: 3, seg: 9, nv: 3 }), c, y);
++      // her lamp, in the hood; a rest under her feet on a bent stem from the column's foot
++      add(glow, sweep([[0, 2.115, 0.86], [0, 2.115, 0.7], [0, 2.07, 0.52]], 0.014, { radial: 3, nseg: 3 }), c, y);
+       add(chitin, sac({ r: [0.23, 0.026, 0.105], seg: 8, ring: 4, stalk: 0, sq: [0.4, 0.45] }).rotateX(0.2).translate(0, FOOT_Y, -0.565), c, y);
+-      add(bone, sweep([[0, FOOT_Y, -0.565], [0.01, FOOT_Y - 0.12, -0.52], [0, 0.16, -0.22]], 0.045, { radial: 5, nseg: 5, knot: 0.3 }), c, y);
+-      add(glow, sweep([[-0.46, 0.95, -0.16], [-0.473, 0.83, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
+-      add(glow, sweep([[0.46, 0.95, -0.16], [0.473, 0.83, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
++      add(bone, sweep([[0, FOOT_Y, -0.565], [0.01, FOOT_Y - 0.14, -0.52], [0, 0.17, -0.24], [0, 0.07, 0.1], [0.01, 0.1, 0.36]], 0.04, { radial: 5, nseg: 9, knot: 0.3 }), c, y);
++      // the coupling her hose hangs from, held to the rib at her shoulder, and the hook over it for her mask's bands
++      add(bone, sweep([[side * 0.44, 1.34, 0.56], [side * 0.55, 1.46, 0.28], [side * 0.62, 1.52, 0.0], [side * 0.65, 1.64, -0.16], [side * 0.66, 1.655, -0.31], [side * 0.66, 1.73, -0.36]], (t) => 0.026 * (1.25 - 1.0 * t * t + 0.7 * bump(t - 0.52, 0.07)), { radial: 5, nseg: 11, cap: true }), c, y);
+     });
+-    return { base: far ? { bone, chitin } : { bone, chitin, sinew: flesh, glow } };
++    return { base: far ? { bone, chitin } : { bone, chitin, glow } };
+   },
+ 
+   build(D, dev, v) {
+@@ -409,33 +460,34 @@ const KIND = {
+     v.coreDv = { uColor: rawCol(1.0, 0.8, 0.5), uI: 0 };
+     D._mesh(S.g['lungCore' + key], S.m.glowSoft, v.coreDv, v.lungs).renderOrder = 8;
+     // the airways that bulge: one mesh, two places of the bulge (going in on aT 0..1, going down the pipes on 2..3)
+-    v.air = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uPh: 0, uK: 0, uAmp: 0, uBT: -5, uBT2: -5, uBA: 0.05, uBW: 0.11 };
++    v.air = { uLL: dev.u.uLL, uGlowC: rawCol(1, 1, 1), uGlowI: 0, uPh: 0, uK: 0, uAmp: 0, uBT: -5, uBT2: -5, uBA: 0.05, uBW: 0.11 };
+     D._mesh(S.g['lungAir' + key], S.m.mv('sinew', 'PERI'), v.air, near);
++    v.wayDv = { uColor: rawCol(1, 1, 1), uI: 0, uSpeed: 0, uAmp: 0, uFront: -1, uFrontW: 0.4, uInner: 0 };
++    D._mesh(S.g['lungWay' + key], S.m.vein, v.wayDv, near).renderOrder = 10;
+     v.hoses = D._flex(6, 10, 5, S.m.sinew, dev.u, v.att);
+     v.masks = D._inst(S.g.lungMask, S.m.chitin, dev.u, 6, v.att);
+-    v.cuffs = D._inst(S.g.openCyl, S.m.chitin, dev.u, 12, v.att);
++    v.valves = D._inst(S.g.lungValve, S.m.cart, dev.u, 6, v.att);
++    v.cuffs = D._inst(S.g.lungCuff, S.m.chitin, dev.u, 12, v.att);
+     v.wheels = D._inst(S.g.lungWheel, S.m.bone, dev.u, 3, near);
+     v.tip = []; v.hook = []; v.hookQ = []; v.face = []; v.faceQ = []; v.wq = []; v.wp = [];
+     const local = (c, y, x, h, z) => new THREE.Vector3(c[0] + x * Math.cos(y) + z * Math.sin(y), h, c[1] - x * Math.sin(y) + z * Math.cos(y));
+-    const E = new THREE.Euler(), gq = dev.qInv.clone().invert();
++    const E = new THREE.Euler(), M = new THREE.Matrix4(), gq = dev.qInv.clone().invert();
+     L.seats.forEach((cell, i) => {
+-      const y = yawOf(cell), c = inOf(cell), b = boomPath(L, i)[0], side = i % 2 ? -1 : 1;
+-      v.tip.push(new THREE.Vector3(b[0], b[1] - 0.05, b[2]));
+-      v.hook.push(local(c, y, -side * 0.42, 1.1, -0.2));                                  // (at the arm the hose hangs over)
+-      v.hookQ.push(gq.clone().multiply(new THREE.Quaternion().setFromEuler(E.set(-0.5, y - side * 0.9, 0, 'YXZ'))));
+-      v.face.push(local(c, y, 0, 1.39, 0.16));
+-      v.faceQ.push(gq.clone().multiply(new THREE.Quaternion().setFromEuler(E.set(0.3, y, 0, 'YXZ'))));
++      const y = yawOf(cell), c = inOf(cell), b = boomPath(L, i)[0], x = i % 2 ? 1 : -1, face = (e) => gq.clone().multiply(new THREE.Quaternion().setFromEuler(e));
++      v.tip.push(new THREE.Vector3(b[0], b[1] - 0.06, b[2]));
++      // at rest it hangs by its bands on the hook over the coupling, the shell down, its top outward
++      v.hook.push(local(c, y, x * 0.675, 1.215, -0.34));
++      M.makeBasis(new THREE.Vector3(0, 0, x), new THREE.Vector3(x, 0, 0), new THREE.Vector3(0, 1, 0));
++      v.hookQ.push(face(E.set(0, y, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromRotationMatrix(M)));
++      v.face.push(local(c, y, 0, 1.47, 0.155));
++      v.faceQ.push(face(E.set(0.3, y, 0, 'YXZ')));
+     });
+-    L.pipes.forEach((c, i) => {
+-      const u = dirOf(c), r = [0.135, 0.105, 0.12][i] * 1.6;
+-      v.wp.push(new THREE.Vector3(c[0] + u[0] * r, WHEEL_Y, c[1] + u[1] * r)); v.wq.push(new THREE.Quaternion().setFromUnitVectors(FWD, new THREE.Vector3(u[0], 0, u[1])));
+-    });
+-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1); v.zero = new THREE.Vector3(0, 0, 0); v.sc = new THREE.Vector3(1, 1, 1); v.q = new THREE.Quaternion();
++    L.pipes.forEach((c, i) => { const u = dirOf(c); v.wp.push(new THREE.Vector3(...wheelAt(L, i))); v.wq.push(new THREE.Quaternion().setFromUnitVectors(FWD, new THREE.Vector3(u[0], 0, u[1]))); });
++    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1); v.zero = new THREE.Vector3(0, 0, 0); v.sc = new THREE.Vector3(1, 1, 1); v.q = new THREE.Quaternion(); v.wq2 = new THREE.Quaternion(); v.vs = new THREE.Vector3(1, 1, 1);
+     v.on = new Float32Array(6);                                                            // each mask between its hook (0) and her face (1)
+     v.jit = new Float32Array(32); const r = seeded(dev.seed % 997 + 3); for (let i = 0; i < 32; i++) v.jit[i] = r() * 2 - 1;
+-    v.s = { x: 0.1, y: 0.1, ph: c01(dev.st.ph) + 0.0001, b: 0.01, bh: 0.01, live: 0.99, rh: 0.5, pn: 0.5, tic: 0, shud: 9.5, turn: 0.01, amp: 0.01, lag: 0.001, turned: -0.5, beat: 0, stut: -1 };
+-    
+-  },
++    v.s = { x: 0.1, y: 0.1, ph: c01(dev.st.ph) + 0.0001, her: (c01(dev.st.ph) * 2 + 0.0001) % 1, b: 0.01, bh: 0.01, live: 0.99, rh: 0.5, pn: 0.5, tic: 0, shud: 9.5, turn: 0.01, amp: 0.01, turned: -0.5, beat: 0, stut: -1 };
++    },
+ 
+   frame(D, dev, v, f) {
+     breathe(dev, v, f);
+@@ -445,8 +497,8 @@ const KIND = {
+     masks(D, dev, v, f);
+   },
+ 
+-  // her chest, as she breathes it: the Lung's one breath is two of hers
+-  hx(D, dev, v, i, out) { out.bp = v.s.bh; },
++  // her chest, as she breathes it: the Lung's one breath is two of hers (without a mask she is nobody's: the pose's own breath)
++  hx(D, dev, v, i, out) { out.bp = (dev.st.mask | 0) >> i & 1 ? v.s.bh : undefined; },
+   sig(D, dev, out) { if (dev.vis && dev.vis.s) out.breath = dev.vis.s.b; },
+   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_strike' && v.s.shud > 2.5) v.s.shud = 0.001; },
+ };
