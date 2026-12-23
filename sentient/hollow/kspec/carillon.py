@@ -26,7 +26,7 @@ ROW = dict(
            "ov_push": "sabotage", "restart": "hive", "tune": "hive", "retune": "hive", "rekey": "hive"},
     effects={"spindle": "(step)", "wedge": "stop", "muffle": "-", "pins": "lockout:24", "ov_open": "(step)",
              "ov_push": "break"},
-    amb={"sight": False, "adds": ("bell",)},
+    amb={"sight": True, "adds": ("bell",)},
     doctrine={"wants": {}, "gate": None},
     live=True, distressing=False,
 )
