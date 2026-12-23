@@ -1208,7 +1208,7 @@ export function swallowRows(net, path, was = null) {
       add(at, x, y, z, mix(4), Math.pow(mix(5), 1.6), g);
     }
   };
-  const L = path.legs && path.legs.length ? path.legs : [], first = L[0], end = L[L.length - 1];
+  const L = path.legs && path.legs.length ? path.legs : [], first = L[0];
   if (!first) return null;
   const from = (g) => { let q = first; for (const x of L) if (Math.abs(x.b - x.a) > 1e-3) { q = x; if (g > 0) return x; } return q; };   // (the first leg of any length, or the last)
   const a0 = from(1), b0 = from(-1);
