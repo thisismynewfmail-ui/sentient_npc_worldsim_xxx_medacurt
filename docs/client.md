@@ -144,7 +144,8 @@ as always) so things drag between the two: the drag system's mouseup sends `{t: 
 server's `_ref` resolves both sides (the `n:`/`p:` kinds carry the person so they notice a thing move, `_npc_notice`).
 Double-click a slot for its old click action (take off / put on / remove); shift-click is the quick move. A **Take
 everything** button above the clothing grid (`{op: 'take_everything'}`) empties every pocket and every garment into your
-pack in one go - what doesn't fit stays with them, and they notice either way. The panel's own part refreshes on every
+pack in one go - what doesn't fit stays with them, and they notice either way. The clothes of anyone under 18, and of a
+woman the Hollow holds, stay on, by every one of these ways (`npcs._clothes_stay`). The panel's own part refreshes on every
 `npc_inspect`; your part refreshes whenever the server pushes the inventory (`game.js` calls `admin.refreshPlayerInv`).
 
 **Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
@@ -333,8 +334,7 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   (`bobAt`, at most 6 cm) and the tilt about the hips are applied to the model. `person.js` calls `displayPose` after the
   emotion layer: arms held out by the cuffs (`shLZ = -(0.20 + arm*2.40)`, signs in the file's header), legs by
   `legEff * 0.5`, thighs forward by the hip bend, the torso leaning back against them; the person's own state on top -
-  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), the shock jerk
-  (`sj`: the head snaps back, the back arches, the limbs clench and throw - the panel's Shock setting), sagging limp
+  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), sagging limp
   (`sa`), the head bowed, lifted, lolling or thrashing by mode, eyes shut or half-lidded (`ey`), a tremble with fear or
   strain past half. It poses from what the field really holds (`disp.cur`, the server's ramped and room-limited values),
   not from the settings, so a late joiner or a room limit never shows a pose the person isn't in; this browser's own panel
@@ -342,14 +342,23 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   is applied to whatever arrives - junk, presets, struggles: hip -20..45 degrees, tilt within 20, legs drawn in as the hips
   bend or the body reclines. Guards in `person.js` keep a held body from crouching, sitting, planting its feet or holding
   an item.
+* **The current** (`disp.el`, and the effects `display_charge`, `display_jolt`, `display_heart`): `weapons/volt.js` moves the
+  body (`VoltBody`, laid over the pose after its smoothing), `weapons/current.js` draws and sounds it (`Current`, one per
+  occupied stand while there is anything to show: `v.cur`): arsenal.md. While it runs the column's own flare stands back
+  (`st.volt`) so that the person is to be seen. Its brightness swells and fades like everything else at a stand; only
+  thin strands and small sparks jump.
 * **The panel** (`displaymenu.js`, from `display_open`: right-click, E or X on the plate, or "Field settings" in a held
   person's menu): docked right, the world in view; who is held and for how long (in game time), their activity, a live
   Comfort meter computed with `display_pose.strain` on the values the room allows (`lim`) and the occupant's body factor
   (`pf`, sent with `display_open` and every `display_state`); every setting with its range and unit (`data-k` on each
-  control), sent at most every 160 ms while dragging and once more on release (`display_cfg` with `final`); presets
+  control), sent at most every 160 ms while dragging and once more on release (`display_cfg` with `final`); the section
+  Current: the Shock interval, its Power, and "Jolt now" (`display_jolt`); presets
   (built-in and up to 12 of your own), Face me, Reset, Release (a second click within 3 s). A control being dragged is never
   overwritten by another browser's echo. Escape closes it (from a slider or the name box too); it closes itself 9 m away,
-  when the stand goes or when you die; closing sends `display_close`.
+  when the stand goes or when you die; closing sends `display_close`. At a stand holding one of the Hollow's captives
+  `display_open` and `display_state` carry `hive: {why, keys, env}` (the keys the player may still set - the field's
+  look - and the envelope the pose is kept in); the server refuses the rest with a notice and sends the settings as
+  held, so the sliders go back to them.
 * **J at a stand** (`Game._capsule`): the crosshair's person first (catch them), then the stand under the crosshair - with
   a capsule chosen, `{t: 'capsule', op: 'display', x, y, z, id}`; with an empty canister and someone held, catch them -
   then the old paths. An empty canister at an empty stand is a notice in the browser.
@@ -579,26 +588,262 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
   `MaskTells`: long stares, then a slow blink or a triple flutter, and in the dark now and then a faint green glint in
   the eyes. A Wright, Keeper or Drone at a machine (`anim: 'work'`) works it with both hands, as a person does. The
   Thrall Crown's throb takes its phase from the wearer's appearance (`seedPhase`): never `Math.random` for a brightness.
-* **Device poses** (`hollow/poses.js`: `holdPose`, `holdGroup`, `holdLying`, `holdOf`, `holdSpeed`, `MODES`): the
-  snapshot's `hold` (docs/hollow.md, "hold.k kinds and poses") poses the body - lying in a berth, upright in a frame, a
-  cocoon, an organ alcove or the Maw, seated at a loom or reclined in the memory chair, curled in a cradle, kneeling
-  under the echo bell, walking the wheel (`sp`), floating in a beam or slung behind a Reaper - and the mode (`hold.m`)
-  drives the head, the eyes and the struggle; every `!s.disp` guard in person.js respects a hold, and a held body is
-  picked (and looked at, game.js `_nearestLooked`) lying only in a berth or a cradle. Gear: `setCrown`, `setMark`,
-  `setClamp`, `setCloak`, and the points tether.js hangs its ropes from (`crownPoint`, `collarPoint`, `gripPoint`).
-* **Devices** (`hollow/devices.js` `DeviceVisuals`, `hollow/devpanel.js`): every device kind from its anchor's `hdev`
-  tile (a newer `v` wins; `hdev_state` is written back into the chunk's tile), the belts' treads and the gullets, shared
-  shader materials, LOD like the display stand, the F6 cutaway, power dimming and faltering, quiet sounds near; the
-  panel docked on the right (`#hdev-panel`) from the server's spec, `free` asking for a second click.
+* **Device poses** (`hollow/poses.js`, import-free; `hollow/poses_all.js` is poses.js with every registered pose
+  module - none is listed yet - and is what the browser and the Node tests import): the snapshot's `hold`
+  (docs/hollow.md, "hold.k kinds and poses") poses the body - lying in a berth, upright in a frame, a cocoon, an organ
+  alcove or the Maw, seated at a loom or reclined in the memory chair, curled in a cradle, seated upright on the echo's
+  low bench, walking the wheel (`sp`), floating in a beam or slung behind a Reaper - and the mode (`hold.m`: 32 in
+  `MODES`, each giving every field) drives the head, the eyes and the struggle. `holdPose(m, p, s, hold, dt, out)`
+  writes into `out` (or an object kept on the model) and makes nothing per call; a pose that throws or gives a
+  non-finite angle is drawn standing - nothing it wrote kept, its turn off while it stays broken. A hold kind it does
+  not know goes to the pose registry: `registerPose(name, {pose, head, recline, lying, curl, speed, group, breath, shut,
+  checks})` (a lower-case name no built-in kind has; `HOLD_KINDS` is the built-in kinds, then each registered one;
+  `curl` lets the pose turn her on her side, `shut` keeps her face from ever being held open, as the echo's). The
+  helpers a pose module builds with: `gaze`, `face`, `stand`, `seat` and `seatLow` (from `SEATS`, the same table as
+  biomech.js's `SEAT_DEFS`: the transit car's seat 0.11 m, knees up), `arms`, `restArms`, `breathe`, `floorSit`,
+  `lieBack`, `recline`, `walkLegs`, `flinch`, `kickEnv`. `holdGroup` turns the whole figure (the cradle on its side, the
+  sling, a reclining seat about the seated hips - a device's `rc` wins, at most 0.65 rad) and puts it back to exact
+  zeros when the hold ends; `holdLying` says which holds lie (the berth, the cradle, a registered pose that declares
+  it); `holdSpeed` / `holdSpeedTo` give a walking hold's pace (the wheel, a registered walker). Kicks (`KICKS`: start,
+  jolt, launch, dock, stutter, sig, scream, tug, bell, beat) are short reactions the hub adds to a held woman's hold for
+  3 s (`kick`, its age `ka`); the arc's `jolt` is a flinch at the sound and the light, never a sag. Every `!s.disp`
+  guard in person.js respects a hold; a held body is picked lying (entities.js) only when `holdLying` says so (game.js
+  `_nearestLooked` keeps its own berth-or-cradle test). Gear: `setCrown`, `setMark`, `setClamp`, `setCloak`, and the
+  points tether.js hangs its ropes from (`crownPoint`, `collarPoint`, `gripPoint`).
+* **Stand-ins and the crowd** (`hollow/standins.js`): every occupied slot of a device is drawn by exactly one figure. A
+  live woman within her kind's crowd radius (`lod.crowd`, 28 m unless the kind says otherwise, 4 m of hysteresis) is her
+  own model; beyond it - and until her model has been built and drawn once - a crowd figure posed by the same hold from
+  her model's clock and stride (within 2 cm of the model), crowned only while her snapshot has a crown, her speech
+  bubble and name tag still placed every frame. The crowd takes her only where it draws her (a device it draws: never
+  slung behind an alien or lifted in a beam, never at a device the manager hides - her model draws her there, at any
+  distance), and draws her in the slot her snapshot names even before the tile lists her. A woman the device's tile
+  holds but no snapshot carries (a far captive) is a stand-in in the tile's look, on the kind's seat, in a mood from the
+  kind's `standin` table (on, off, night, a mix) chosen again every 40-90 s, staggered by her seed; a carried kind's
+  stand-ins ride its slot frames. A hidden or unbuilt device draws no stand-ins. A figure's face follows her state,
+  never her seed: eyes closed when her lids are low, afraid only in the modes of fear, uneasy in the hard ones - never
+  the open-mouthed face for the echo (nor a registered pose that says `shut`). All the figures are one `InstancedMesh`
+  of 16 boxes and a crown box each (256 figures, one draw, bmat.js's crowd program), posed every frame within 16 m,
+  every second frame to 36 m, every fourth beyond; nothing is made per frame once warm. Looks: the tile's `lk[s]`,
+  `a:SKIN:HAIR:HL:TOP:SL:BOT:BK:SHOE:H:B:SEED` (hex colours; hair length 0-3, sleeves 0-2, the bottom 0 trousers, 1 to
+  the knee, 2 long; height 140-200 cm, build -3..3, a seed), read by `parseLook` (anything malformed, or nothing at
+  all - the chunk's tile does not carry `lk` yet, docs/hollow.md "Device tiles" -: a default woman seeded by her slot)
+  and made from an appearance by `lookOfApp` (the server's derivation, the same string). The garment rule: torso, waist
+  and hips are always drawn in garment colours, and a garment is drawn in one colour wherever it is - at least 96 apart
+  from her skin (a skin-toned garment is drawn darker or lighter, away from it) on the sleeves and both parts of the
+  legs too, so it never reads as bare limbs under a band of cloth. Seats: the tile's `g.sc`, else the kind's `seats`
+  turned by its facing, else the 14 v1 kinds' own (where the server seats them: its `body_at`; the dynamo's walkers on
+  the blueprint's walker cells). The crowd is driven by the device manager's hook (`devices.standins`: `device(D, dev,
+  f)` after a device's frame, `hide(D, dev)`, `flush(D)`), or by its own update over the manager's records where a
+  manager has none; its frame makes nothing once warm. A figure's body accessor (`figureAt(devKey, s)`: `point(joint,
+  [x, y, z], out)`, `quat(joint, out)`) is the same as a live model's points.
+* **The hub's people calls** (`hollow/index.js`): `kindDef(kind)` (the kind's entry, from devices.js),
+  `crowdDraws(hold)` (whether the crowd would draw her: a device it draws), `crowdRadius(hold)`, `holdExtras(hold)` (a
+  device's per-slot extras `dev.hx[s]`, merged into her hold by entities.js; the snapshot's own fields win),
+  `carriedFrame(hold, pos, rot)` (a `carried` kind's moving slot frame from its `slotFrame`: she rides it, her name tag
+  with her; the snapshot's place when the device is not built), `crownOf(hold)` (the kind's `crown` socket for
+  tether.js; the loom and the wheel have v1 defaults), `serviceTarget(tend, e, out)` (where and how an alien works at a
+  device), `kick(id, name)` and `kickAt(pos, slot, name)` (the effects kick: the arc's jolt, a startle, a strike's
+  stutter, a scream, a shock's beat, a capsule's launch as it leaves and its dock as it arrives - the trip's `dur`
+  later, 4..25 s, a reroute moving it - the peal's bell), and each tile's `lk`/`g` kept from chunk payloads and device
+  states (`tileLooks`, `tileGeom`) for a manager that does not keep them on its records.
+* **Devices** (`hollow/devices.js` `DeviceVisuals`, the renderer manager v2): every device kind from its anchor's `hdev`
+  tile (a newer `v` wins; `hdev_state` is written back into the chunk's tile). Each kind is one entry of a table - tier
+  (hero, standard, row, fixture), LOD radii, budget, seats, pose, stand-in modes, demo state and views, beacons, pick
+  boxes, sound `{r, fn, landmark}`, `reads`, `onFx`, `lamp`, `slotFrame`, and the optional `origin`, `atOf`, `variant`,
+  `sig`, `hx` - read by others through `kindMeta(kind)` (a copy) and `kindDef(kind)` (the live entry). The tile's static
+  `g` places it when the tile carries one (else the anchor and the kind's own seats do): `sc` gives every slot's body
+  frame, `ax` the model's origin - the model is drawn at anchor + `ax` less the kind's `origin` (the point of its model
+  that `ax` names: 0 for a kind drawn about its origin; the v1 dynamo, drawn about its axle cell, names its walkers'
+  centroid [0, -3, 0]); `atOf(dev, out)` may take the device's middle (world) from `g`, `variant(dev)` a geometry
+  variant (its static body, warm-up and batch are per kind:variant; a new `g` that changes it rebuilds the device).
+* **A frame of the devices**: one record of one shape per device (what a frame reads of its kind, its visuals and its
+  generic state is kept on it). Every frame: the hub signals (`sig.breath`, `sig.beat` from the nearest kind with
+  `sig(D, dev, out)`, moved at most 0.05 a frame; `sig.shock` from `hollow_heart`); distance and tier with 2 m of
+  hysteresis (L0 near, L1 the far model at 0.45 quality, its frame every third frame, L2 beacons only, L3 nothing; freed
+  3 s beyond `free` or 20 s hidden by a deck culler); builds nearest first within 6 a frame and 3 ms (a kind not merged
+  yet only as a frame's first build; one kind merged ahead of need on a fast frame, but after a cold build's merge only
+  when that took under half the 3 ms); cross-device batches (one `InstancedMesh` per material per part per deck once two
+  devices share it; a lone device draws itself); the impostor beacons (one `Points`, 1024 at most, listed every 0.25 s,
+  coming up over 18 m inside `any`); the six nearest lamps; the nearest three sounds and two landmarks (a kind sounds
+  through its own entry or the one `sound.fn` names); `onFx` to the kind nearest the effect's place; `hx(D, dev, v, s,
+  out)` after the frame for every seat (`out = dev.hx[s]`, which `holdExtras` hands on); the Looks (`lk_*`); and the
+  fallback LOD step (hero radii down to 60 % while frames take over 22 ms). A device's light is read from its chunks'
+  light arrays by keys kept on it; low power dims it and lets it falter (display_pose.js `flickerAt`); the belts' treads
+  and the gullets are drawn beside the devices; and the F6 cutaway cuts them (a device goes whole only when its lowest
+  part is above the cut). Nothing is made in a frame (tests/test_hollow_factory_client.py: a counting three, typed-array
+  counters and the heap). Two doors wait for their callers: `pickDevice(ray, max)` (the anchor of the nearest built
+  device whose pick boxes the ray meets: a big or hanging device still opens only from its anchor block) and `decks` (a
+  deck culler's `{update, visible, deckOf, wellOf, deckSeen}`).
+* **The kinds' modules**: the fourteen kinds stand in devices.js; the 33 new ones come in through
+  `hollow/kinds_fold.js`, `kinds_works.js`, `kinds_engine.js` and `kinds_every.js` (by deck, a `kind_<key>.js` a kind,
+  through `collect`; all four empty today; a v1 kind is never replaced) with `hollow/kinds_common.js` (`TIERS`,
+  `TIER_LOD`, `TIER_BUDGET`, `stubKind(key, meta)`, the seat helpers, the frame helpers `glowStep` / `glowTo` and
+  `pulseStep`). They are built from `hollow/biomech.js` (the geometry kit: the plain shapes `xf`, `box`, `cyl`, `sph`,
+  `torus`, `lathe`, `tube`, `merge`, ... in metres, uv in metres; the part library below; `num`, `c01`, `toward`,
+  `setHex`, `rawCol`, `hexCol`, `seeded`, `hashKey`), `hollow/bmat.js` (every device shader; `makeUniforms`,
+  `makeMaterials`, `shaderMaterial`; `APPLY`, which writes a mesh's per-device values before it is drawn;
+  `deviceTextures`, the memory panes and the dais's glyphs) and `hollow/anchors.js` (import-free constants: `TAU`,
+  `HIVE_GLOW`, `DIRS`, `GEM`, `GEODE`, `PANES` and each kind's anchors and profiles - `GLAND_C`, `HALO_C`, `LOOM_BASES`,
+  `PIPES`, `WHEEL_R`, `COCOON`, `CHRYS`, `BELL`, `ARCH`, `VINE` - which tether.js, the panel and the Node tests may
+  import raw).
+* **The part library** (`hollow/biomech.js`; docs/factory-design/design/client_arch.md 1): the vocabulary the new kinds'
+  models are to be made of (the fourteen of today use the plain shapes): pure generators in metres in the kind's own
+  frame (origin the anchor cell's floor centre, `-z` its facing), uv in metres (u round a part, v along it - the way the
+  bio layers are painted), and the attributes the animated shaders read - `aT` (along the part, 0..1 or metres), `aW`
+  (how far a vertex moves: 1 free, 0 at a seam or root), `aR` (across a tube's section), `aK` (a rib's, vertebra's,
+  plate's or strand's index). Under them `sweep` (rotation-minimising frames, profiles `FLAT`/`RIBBED`, twist, knots,
+  caps, closed rings) and `tubeGrid` (a tube whose radius changes round its section as well as along it, normals from
+  the surface itself: crests, flutes, condyles, pinches, keels).
+
+  Bone that reads as bone: `vertebra` (rims, a long bladed spinous process, tubercled transverse processes, articular
+  processes with `artic`), `vertebralArch`, `spineColumn` (vertebrae, cartilage discs, a ligament binding the spinous
+  processes: pillars, masts, a piston's rod), `ribBand` (a broad, flat, keeled, twisting rib with a knobbed head; its
+  rings follow its shape - at most 24 a rib, packed toward the head near, a four-sided section far), `ribCage` built of
+  them (`vert` passes options to its spine's vertebrae; `axis: 'z'` lays it open-side-up as a trough), `ribArch`
+  (`style: 'band'`: band ribs on rooted feet), `longBone` (a bowed shaft of rounded-triangle section with a turning
+  crest, condyles at both heads), `spar` (a plain bone). The first, plainer shapes are still made exactly by `style:
+  'v1'` (`vertebra`, `vertebralArch`, `ribArch`, `seatGeo`) and `ribCage({style: 'tube'})`.
+
+  Conduits that breathe: `conduit` (cartilage rings, the soft wall swelling in segments between vertebral collars and
+  pinched under them, flutes near, ends flared where it grows into what it meets; `{sheath, collars}`, `aT` in metres,
+  `aW` for BREATHE/PERI; uneven by seed: `jitter` 0.35, 0 regular) with `collarAt`, `ribTube`, `cable` (strands with
+  gaps a core shows through, an optional sheath), `cableBundle` (cords bound by tendons and clamped in bone). Junctions
+  that grow one part into the next: `rootFlare` (a fillet widening into buttress roots on the surface), `tendonWrap`,
+  `boneClamp` (band, lugs, pin, an optional strut), `boneKnot`, `knuckles` (seeded bony tubercles grown out of an edge,
+  a crest or a rim, each its own size and spacing - `jitter` 0.45, some fused, `fuse` 0.22 - give each strip its own
+  `seed`).
+
+  Machines: `spinePiston` (a cylinder of overlapping chitin bands held by bone clamps and gripped by ribs from a back
+  spine, a rod of vertebrae, a gasket of scales, a ribbed feed hose grown from its foot - `{body, sleeve, rod, gasket,
+  feed}`), `ribBellows` (pleats quilted by sinew straps, a rib in each valley from a back spine, knuckled chitin
+  plates - `{pleats, ribs, caps, straps}`), and the plain `piston` and `bellowsGeo`. Vessels: `flask` (lobed, leaning
+  glass blown long into a tapering neck, standing in a rooted bone socket, knuckled claws closing on a bone ferrule
+  round the neck, a short banded chitin sleeve clasped by a ring of scales, one ribbed feed tube curling down along the
+  body into the socket's roots - `drop` makes it fall away instead; `dims.top` where a hanging flask hangs from; the
+  fluid's `aT` its height fraction), `vessel` (a plain bottle), `ringTube`, `lamp`. Skins and walls: `sac` (lobes,
+  pinches, a squareness, seeded veins), `gland`, `webbing` (membrane stretched between two paths, scalloped between
+  ties), `carapace` (overlapping chitin bands with lips and a keel), `plates`, `plateX` (a bevelled, seamed chitin panel
+  studded with knuckles), `iris` (`style: 'scale'`: domed keeled scales in a knuckled ring); and `tendril`,
+  `tendrilBundle`, `glyphBand`, `filaments`, `coral`, `horn`.
+
+  Where she sits: `capsule` (the Throatways' transit car: a round, opaque, ribbed chitin carrier with two sealing rings
+  and sled runners, a hatch that slides round the hull over the roof - `hatch.rotation.z` 0 to `dims.slide` about
+  `dims.axis` - and a low padded seat where she sits upright with her knees up; sized from person.js's own figures so
+  every captive of 1.50-1.85 m keeps 3 cm from the hull; `dims` gives the seat frame, the floor, the opening and
+  `passR`, the farthest any part reaches from the axis) and `seatGeo` (the seats with their surface where the pose puts
+  her - `SEAT_DEFS`; the couch's hinged back as `back`, bone, and `backPad`, cushion, on one hinge; no membrane is ever
+  a seat).
+
+  Hero detail (processes, spines, studs, roots, flutes, knuckles, straps' plates) is built only at the near quality
+  (`q` >= 0.7); the far quality (0.45) keeps the silhouette. The factory's own forms fail soft (the plain shapes do
+  not): a path of no length, one point or junk points becomes a 1 mm stub, sizes that are not positive numbers take
+  their defaults. For the factory's look a kind takes `longBone` for `spar`, `flask` for `vessel`, `spinePiston` for
+  `piston`, `ribBellows` for `bellowsGeo`, `conduit` for `ribTube`, `cableBundle` for `cable`, `carapace` / `plateX` for
+  `plates`, `ribArch({style: 'band'})` and `iris({style: 'scale'})`. Helpers: `mergeX` (keeps the attributes), `frames`,
+  `frameAt`, `pathLength`, `latheX`, paths (`pathArc`, `pathHelix`, `pathCatenary`, `ringPoints`, `around`), ready-made
+  assemblies (`armChain`, `seatRow`). Moving pieces without allocation: `flexTubes(n, seg, radial)` and `ribbonStrips(n,
+  seg)` own their buffers and rewrite them in place (`set`, `hide`, `commit`; the hub wraps each in one mesh a device),
+  `spanMatrix` lays a unit part between two points, `ik2` bends a two-bone limb toward a target.
+
+  The parts' vertex counts at full quality (`q` 1) and at the far quality (`q` 0.45), for the kinds' budgets
+  (tests/test_hollow_biomech.py prints them and fails on a drift of more than 25 %):
+
+  | part | full / far | part | full / far | part | full / far |
+  |---|---|---|---|---|---|
+  | `sweep` (5 pts, capped) | 386 / 94 | `tubeGrid` (sample) | 434 / 117 | `ribTube` | 712 / 180 |
+  | `vertebra` | 288 / 129 | `vertebra` `'v1'` | 301 / 136 | `spar` | 152 / 56 |
+  | `vertebralArch` (2.4 m) | 4608 / 2064 | `vertebralArch` `'v1'` | 4816 / 2176 | `longBone` | 220 / 105 |
+  | `ribCage` | 5442 / 2220 | `ribCage` `'tube'` | 5526 / 2336 | `ribBand` | 182 / 47 |
+  | `ribArch` | 5469 / 2032 | `ribArch` `'band'` | 6789 / 1712 | `ribArch` `'v1'` | 5599 / 2102 |
+  | `spineColumn` discs / ligament (2.4 m) | 975 / 450, 164 / 58 | `rootFlare` | 640 / 50 | `tendonWrap` | 275 / 135 |
+  | `boneClamp` | 479 / 212 | `boneKnot` | 150 / 42 | `knuckles` (3.3 m) | 3462 / 1500 |
+  | `conduit` sheath / collars (3.3 m) | 2200 / 469, 1792 / 308 | `cable` (2.2 m) / sheath | 2864 / 984, 198 / 54 | `cableBundle` strands / binds / clamps (3.3 m) | 1690 / 470, 1398 / 726, 518 / 214 |
+  | `piston` body / rod / gasket | 471 / 160, 57 / 32, 119 / 36 | `spinePiston` body / sleeve / rod | 1165 / 337, 2610 / 1310, 925 / 240 | `spinePiston` gasket / feed | 504 / 306, 484 / 105 |
+  | `bellowsGeo` | 759 / 286 | `ribBellows` pleats / ribs | 2337 / 551, 3072 / 1596 | `ribBellows` caps / straps | 1572 / 144, 1095 / 605 |
+  | `vessel` glass / fluid / cap | 147 / 70, 189 / 90, 85 / 40 | `flask` glass / fluid / cap | 693 / 150, 611 / 142, 668 / 278 | `flask` claws / tubes | 1796 / 292, 222 / 100 |
+  | `ringTube` | 539 / 138 | `lamp` bulb / core / cage | 133 / 63, 117 / 42, 476 / 264 | `glyphBand` | 130 / 60 |
+  | `sac` | 315 / 70 | `sac` veins (6) | 387 / 188 | `gland` bulb / duct | 391 / 88, 175 / 52 |
+  | `webbing` | 119 / 32 | `carapace` (10 bands) | 1200 / 360 | `plates` (36) | 2016 / 1224 |
+  | `plateX` | 200 / 72 | `iris` blade / ring | 54 / 30, 637 / 184 | `iris` `'scale'` blade / ring | 218 / 80, 2436 / 180 |
+  | `tendril` | 68 / 30 | `tendrilBundle` (3) | 354 / 134 | `filaments` (2) | 76 / 40 |
+  | `coral` | 1952 / 1144 | `horn` | 345 / 77 | `armChain` segment | 152 / 56 |
+  | `capsule` shell / hatch / pad / frame | 1092 / 296, 350 / 116, 374 / 96, 1809 / 654 | `seatGeo` capsule frame | 576 / 214 | `seatRow` stool x4 | 3064 / 1288 |
+  | `seatGeo` chair frame / pad | 2008 / 778, 374 / 96 | `seatGeo` throne frame | 9072 / 5194 | `seatGeo` seatN frame | 5248 / 2842 |
+  | `seatGeo` couch frame / back / backPad | 1472 / 576, 568 / 202, 187 / 48 | `seatGeo` deep frame | 2140 / 808 | `seatGeo` stool / bench frame | 766 / 322, 1236 / 468 |
+  | `seatGeo` bed (board) frame | 1072 / 382 | `seatGeo` trough frame | 7032 / 3083 | | |
+
+  A flask is a hero part (about 4k vertices near): a rack of them asks `q` 0.45 or `tubes: 0`; a conduit costs about 670
+  vertices a metre near and 140 far. At the full quality most kinds' named parts together are over their near budget (six
+  thrones are 75k triangles against a hero kind's 30k), so a kind builds them at a lower `q`.
+
+* **Materials v2** (`hollow/bmat.js`; client_arch.md 2): every lit material (chitin, bone, flesh, metal, sinew, throat,
+  resin, cartilage `cart`) samples one texture array (`textures.js` `bioLayers()`: 21 layers of 32 x 32 - the devices'
+  own chitin (black lacquer in fine ribs, every fourth a deep seam), bone (ivory lamellae along the part, pores, tobacco
+  staining in its pits), flesh (the wall's lobes and veins), resin, vein and conduit, membrane veins, sinew, cartilage
+  (pearly), scales, coral, the glyph script as distance fields, the stand-ins' four faces, a noise, and `bio_env`, a
+  latitude-longitude picture of a hall painted from the hive's palette for glossy surfaces to mirror); each lit detail
+  layer carries its height in alpha. The lit shader: a relief and crevices from that height, light wrapping round soft
+  tissue, the hall mirrored by what is glossy (Schlick's fresnel, one whole mip level a material from its base
+  roughness, its strength following the pixel's roughness, the sky's gradient outdoors; F0, roughness, crease depth and
+  translucency per material in `SURF`), a crisp bright core in each highlight (fading where the pixel spans more of it
+  than it can draw, and on rough surfaces), the relief fading where the painting's texels are under two pixels; bone
+  matte and porous - ivory to tobacco by its cavities, age blotches and grime runs, polished only on its worn ridges -,
+  chitin's oily thin film, flesh glossy on its lobes, cartilage pearly with lamplight through it, the hive's veins in
+  world space running on from part to part, undersides less lit, and contact darkness within half a metre of a device's
+  floor (off until `dv.uFloorY` names the floor's world height; nothing sets it yet).
+* **The materials' shared uniforms**: `uTone` (0.4 - the factory's grade toward a cold, dark, nearly monochrome steel,
+  bone graded half; glows, veins, glyphs, a device's glow on its seams and a fluid's own light are never graded, so the
+  status colours stay whole; 0 is the full colour) and `uSheen` (1; 0 is the cheap level: no reflection read, no
+  curvature, veins, bone age or pores). Both change every lit surface at once, so whoever moves them does it only
+  through `stepTone(U, want)` / `stepSheen(U, want)`: at most `SURF_STEP` (0.05) a frame, junk counting as the default
+  (nothing moves them yet: they stand at their defaults). Glass mirrors the hall and shows its thickness along the
+  silhouette, with an opt-in etched scale (`dv.uEtch`); membranes glow with lamplight from behind, their veins dark on
+  it. The six nearest Vigils' lamps (`uLamps`/`uLampC`; `stepLamp`: a lamp is a watched glow, moved at most 0.2 a frame,
+  a slot fading out before it moves; junk from a tile counts as dark) light every surface with their glints.
+* **The device programs**: `VERT2` takes defines - `BREATHE` (a membrane's breath or a wave along `aT`: `uPh`, `uAmp`,
+  `uK`), `PERI` (a bulge travelling along a tube: `uBT`, `uBT2`, `uBA`, `uBW`), `SWAY` (`uSw`), `SKIN` (`uBones[24]` by
+  `aK`), `BATCH` (instance columns `iA`, `iC`), `GROW` (only `aT < uGrow` drawn) - and `S.m.mv(name, 'BREATHE')` makes a
+  material's variant once (a new program, never a new material a device). Beside the lit one: `fluid` (a level and
+  meniscus, two bands parting as `uSep` rises, a swirl, flow and bubbles; the `FLUIDS` palette), `vein` (beads and a
+  travelling front along a core in metres - the front's strength is `uInner`, a watched name; a conduit's core takes its
+  type's colour and beads from `CONDUITS` by `aK` with `uTyped`; the light rule clamped in the shader: beads and the
+  front at most 0.4 m wide, the front's strength at most 1, beads passing a point at most twice a second), `glyph` (the
+  Hollow's script round a `glyphBand` - a device's word through `setWord(dv, tokens)`, else a seeded run - or on
+  instanced plaques, a token in each instance colour's red), `crowd` (the stand-ins); `glow` also draws soft discs (a
+  hot core in a wide skirt), coronas, filaments and haze puffs (`glowSoft`, `corona`, `filament`, `haze`). Glass,
+  membrane and resin draw both passes with one program each (`uSide`). `PROGRAM_FORMS` lists every program the device
+  materials make - 31, the budget is 32 - and `warmScene(S.m)` holds one tiny object of each, for
+  `renderer.compileAsync` at the hub's start. A conduit's sheath that should show its glowing core is a membrane
+  (`membB`/`membF` with the cartilage tint), not the opaque `cart`.
+* **The device panel** (`hollow/devpanel.js`, `hollow/widgets.js`; docs/hollow.md, "The device panel"): docked on the
+  right (`#hdev-panel`; panel v2 `#hdev-panel.hv2`) from the server's spec, `free` asking for a second click:
+  `devicePanel(game, m)` - a v2 spec through `DevicePanel` (built once per `sig`, updated in place; `refresh`, `onLive`,
+  `onResult`, `onFound`, `onPresets`, `onState`, `tick`, `dispose`, `widgets`), a v1 spec (what the server sends today)
+  through its own layout - and `widgets.js` the 30 widget types (`makeWidget(spec, ctx)` -> `{el, set, busy, tick,
+  dispose}`; its stylesheet `hdev-panel-style-v2`); `freePanel(game, win, m)` wires a held woman's menu (`free_panel`).
+* **The glyph script** (`hollow/anchors.js` `GLYPHS`, `glyphOf`, `glyphZones`): the strokes of the Hollow's 216
+  composite glyphs and its numerals, import-free - the panel's glyph lines and lock clues draw with them (the same table
+  as `panel_math.js`'s, held equal by the panel client suite).
 * **Ships, ropes, effects** (`hollow/ufo.js`, `hollow/tether.js`, `hollow/fx.js`; `chain.js` generalised with options -
   `look: 'links'|'segments'|'tube'`, solids, a waypoint, a pull - and bit-for-bit the old collar chain without them):
   the harrow-ship (legs, ramp, beam cone and motes, haze far off, three hums at most) - kept in view in the F6 cutaway;
-  tow tethers (ribbed sinew, a sling's pale field), feed tubes with blood pulsing at the frame's flow, crown cables, the
-  memory loom's needles; every `hollow_*` effect, with sounds in audio.js.
-* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_devices.py`, `tests/test_hollow_ufo_client.py` (Node, with
-  shader compiles in headless Chromium where it is there); galleries `tools/hollow_people_gallery.mjs`,
-  `tools/hollow_devices_gallery.mjs`, `tools/hollow_ufo_gallery.mjs`, `tools/hollow_ui_shots.mjs` (mock data) and
-  `tools/hollow_tour.mjs` (a live hive in the real game).
+  tow tethers (ribbed sinew, a sling's pale field), feed tubes with blood pulsing at the frame's flow, crown cables (to the
+  socket a kind declares in `crown`, following her crown along a rail or a keel; the loom and the wheel by default), the
+  Memory Loom's contact filaments resting on her hair - a woman's ropes hidden while the crowd draws her far off; every
+  `hollow_*` effect, with sounds in audio.js.
+* **The panel's shared maths** (`hollow/panel_math.js`, no imports): the twin of `sentient/hollow/panel_math.py`, bit for
+  bit (docs/hollow.md, "The device panel"): the bands and load words the vitals block and the toll gauge show, every
+  kind's `load` and `proj` (the previews while a dial is dragged), the one-way dial rule that limits a dial's slider
+  (`dialRange`, `dialTake`), the glyph locks and the timing ring's glow (`timingGlow`), the glyph script and strokes
+  (`GLYPHS`), `cleanCos` and `presetName`; `FUNCS` holds the functions a widget's `pm:<fn>(...)` source may name, by
+  their snake_case names. Only + - * / and comparisons on floats (no Math.pow, sin, exp or log on a value), so the two
+  languages never differ in the last bit.
+* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_standins.py`, `tests/test_hollow_devices.py`,
+  `tests/test_hollow_factory_client.py`, `tests/test_hollow_ufo_client.py`, `tests/test_hollow_panel_math.py`,
+  `tests/test_hollow_panel_client.py`, `tests/test_hollow_biomech.py` (Node, some with shader compiles in headless
+  Chromium where it is there) and `tests/test_hollow_shaders.py` (every device program compiled and drawn in Chromium);
+  galleries `tools/hollow_people_gallery.mjs`, `tools/hollow_devices_gallery.mjs`, `tools/hollow_ufo_gallery.mjs`,
+  `tools/hollow_ui_shots.mjs` (mock data) and `tools/hollow_tour.mjs` (a live hive in the real game).
 
 ## Placing and breaking blocks (`player.js`, `physics.js`)
 

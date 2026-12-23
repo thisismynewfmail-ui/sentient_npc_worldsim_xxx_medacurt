@@ -35,7 +35,7 @@ most 2 game hours.
 
 | | |
 |---|---|
-| block | 493 `hdev_mimic` "Mimic Glass", stool, light 4 |
+| block | 571 `hdev_mimic` "Mimic Glass", stool, light 4 |
 | decks, halls | 1: `atelier` |
 | tier | C |
 | places | 1, pose `mimic` |
