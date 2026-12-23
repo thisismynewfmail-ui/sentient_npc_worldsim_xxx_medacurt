@@ -17,3 +17,5 @@
 - The Mill Gallery's spots list one row first, so with cap 2 to 4 nobody ever faces anybody (a founded hive: x 1380, z 933, 936, 939). Interleave: `((80,13),(85,14),(80,16),(85,17),(80,19),(80,22))[:cap]`; my row's social range must then be 5.5.
 ## client
 - docs/factory-design: the pose table calls the spinneret "reclined"; she stands.
+## Pins that any live kind breaks
+- test_hollow_minds2 "no factory kind is live yet"; test_hollow_factory_client N-5b (`O["n"] == 40`: 4 more cases a live holding kind); test_hollow_growth U6 "a non-live kind is never grown" (requires that no shell alcove takes a live kind).
