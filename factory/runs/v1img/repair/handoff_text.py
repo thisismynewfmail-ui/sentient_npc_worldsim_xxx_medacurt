@@ -5,8 +5,9 @@
                                                  the lines, words, captive-mind and registry suites on the proposals)
 
 Nothing here belongs to WP-V1IMG's files: the owners (v1txt, wp21b, the docs closer) take or better them. The picture they
-must match: an upright back-shell of ribbed amber resin and chitin behind her, low at the middle and rising into a tower beyond
-each arm, a spine of bone on a chitin core arching up behind her head to a crown of spurs, rooted to the floor behind her; she
+must match: an upright back-shell of ribbed amber resin and chitin behind her, low at the middle and rising beyond each arm into
+a pointed tower with a horn, a spine of bone on a chitin core arching up behind her head to a crown of spurs, rooted to the floor
+behind her; she
 stands in the open in front of it, clothed, face and front free, held by four resin bands (round her hips, round her shins, a
 clamp round each upper arm); nothing touches her neck, her thighs or her back; a crack dims the shell's light for a moment
 (nothing shakes)."""

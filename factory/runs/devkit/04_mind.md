@@ -4,8 +4,8 @@ For the rows `mind`, `social`, `amb` of `sentient/hollow/kspec/<key>.py`, the ho
 66dabc8 (the stubs of the 33 kinds; the registry suite over 47 kinds: trap 2 changed). Everything is **read** (`file:line`; `CM` = `sentient/hollow/captive_mind.py`) or **(run)**: reproduced on the real modules, scripts in `DK/scratch/mind/`. What I could not check says "(unverified)".
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your worktree. Clock seconds: a game hour is 50, a game day 1200 (`KS.GAME_HOUR`, `KS.GAME_DAY`).
 
-**The ten-minute path**: (1) copy the three files of `DK/demo/mind/tree/sentient/hollow/` over your stubs' empty parts, rename, keep the stub's identity fields; (2) `check_mind.py` until it is green: 3 s, the only way to run the
-words, lines and mind rules on ONE kind (the suites have no option for it); (3) write the lines last, with section 3 open; (4) `--share --read` once: which mode swallows the others, how it reads; (5) section 7.
+**The ten-minute path**: (1) copy the three files of `DK/demo/mind/tree/sentient/hollow/` over your stubs' empty parts, rename, keep the stub's identity fields; (2) `check_mind.py` until it is green: 1 s of CPU, the only way to run the
+words, lines and mind rules on ONE kind (the suites have no option for it; a fixture that holds nobody gets its texts and words checked); (3) write the lines last, with section 3 open; (4) `--share --read` once: which mode swallows the others, how it reads; (5) section 7.
 
     cd $W && PYTHONDONTWRITEBYTECODE=1 python3 -B $DK/demo/mind/check_mind.py --kind <key> [--draft $F/runs/<id>/draft] [--share] [--read]     # your gate; --draft: files not in the tree yet
     cd $W && PYTHONDONTWRITEBYTECODE=1 python3 -B $DK/demo/mind/run_demo.py [seed]                                                              # the demo itself, 26 checks, 0 failures on 7 seeds
@@ -95,7 +95,7 @@ LOG = {("demo", "skew"): "Beat false at place {slot}: {v} in 100. Gears inspecte
 
 ### 1.4 `tests/kinds/<key>.py`: what the runner cannot know from the row (whole file: `DK/demo/mind/tree/tests/kinds/demo.py`)
 
-Run on `fp/wp31r` d01ac2e with `--only U1,U4,U-M,U-W,U7,U9,OWN`: 27 ok, 3 skipped, the one FAIL is "its row is not live"; 8 seeds. The 17 scenes of the runner reached six of the seven modes and four of the six words by themselves.
+Run on `fp/wp31r` d01ac2e with `--only U1,U4,U-M,U-W,U7,U9,OWN`: 27 ok, 3 skipped, the one FAIL is "its row is not live"; four seeds. The runner's own 17 scenes reached six of the seven modes and three of the six words; `REACH` brings on the rest.
 
 ```python
 REACH = {"catch": _spoils, "cramp": _worn, "whisper": _talks, "step": _in_time, "phrase": _heard}    # event word | mode | fx | "verb:<verb>": fn(bed, her, t), called before each second of 90
@@ -124,7 +124,7 @@ def checks(ctx):                                                     # each flag
 | `spec` | {mode: (sg, sa, ey, (lo, hi) \| None, gaze \| None, shout \| None)} | sg, sa, ey 0..1; the gap in clock s (`None`: a mode without routine lines). Gaze `alien human dart down up fellow player`, shout `call help`: **any other word is accepted and does nothing**. Left out: the signs of the shared mode of that name, else of the first shared mode with that `hold.m` |
 | `class` | {mode: `resisting` \| `urgent` \| `quiet`} | see 2.4. Without it the class comes from the mode's name, then from its `hold.m` (376-389): `resist struggle break silence shield haze` count as resisting, **`defiant` never does** |
 | `scores` | the hook's name | 2.5. Without it every mode has its generic score |
-| `events` | {word: (mode, secs, line key, feelings, memory)} | 2.6. The line key as `"%s.word"`. Emotion names are not checked, a wrong one is a feeling nobody reads: the 23 of `life/mind.py:19` (joy sadness anger fear disgust surprise shame affection trust boredom curiosity pride guilt loneliness contentment discomfort anxiety grief gratitude hope ...). **There is no `relief`** (two drafts use it): `contentment`, or `("fear", -0.1, why)` |
+| `events` | {word: (mode, secs, line key, feelings, memory)} | 2.6. The line key as `"%s.word"`. Emotion names are not checked, a wrong one is a feeling nobody reads. They are (`life/mind.py:19`): `joy sadness anger fear disgust surprise shame embarrassment affection trust boredom curiosity pride guilt loneliness contentment discomfort anxiety grief gratitude hope` (`jealousy` and `attraction` have no place here). **There is no `relief`, `defiance`, `amusement`** (five drafts had one): `contentment` or `("fear", -0.1, why)`, `anger` or `pride`, `joy` |
 | `will` | {mode: flag} | 2.8. Keys must be own modes |
 | `reads` | {flag: text} | write the factor as `x (1 - 0.35 falter)`, also a full one (`x (1 - silence)`): the runner's `U-W` plays the same game hour with the flag at 1 and at 0 and wants that ratio, ± .05, in what the row `makes`; if nothing it makes moved, in any number of the device, her hold, med or body. A text without the factor (`x (1 + ...)` too): it only wants something to change |
 | `readers` | {flag: "Class.method" or "function"} | the function of your module that reads the flag. **A live kind names every one** (`test_hollow_registry.py`, `factory_shared`, since 66dabc8), and that function's own source holds the literal `will(ah, "<flag>"` or `ah.get("<flag>"` (R-5): not `her.ah`, not a constant for the name, not a helper it calls (run) |
@@ -343,7 +343,7 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 | ≥ 4 pairs, ≥ 3 thoughts, tuples, no repeats, ≤ 110, names, slang, girls, strip, mark, birth, sexual | `test_hollow_lines.py` (1.3 s, all kinds) | `check_mind.py` part 3, by the suite's own lists |
 | `sight.*`, WORDS, PAINS: sexual, girls, strip, birth, wet, generation | `test_hollow_minds2.py` M7 (`--no-world`) | `check_mind.py` part 3 |
 | words of 4 | `test_hollow_words.py` (8 s of CPU; `--list` shows what is let through) | `check_mind.py` part 5 (your six files) |
-| every mode reached by her own scores, documented, with words | kinds' runner `U-M` | `tests/test_hollow_kind.py --kind <key> --only U4,U-M,OWN` (`fp/wp31r`) |
+| every mode reached by her own scores, documented, with words | kinds' runner `U-M` | `tests/test_hollow_kind.py --kind <key> --only U4,U-M,U-W,OWN` (`fp/wp31r`; 3 s of CPU) |
 | every event word once, with its mode, feelings, memory; every word you emit is in the table | `U4` | the same; a rare word or mode: `REACH` (1.4) |
 | each flag 1.0 against 0.0 changes what the device does by the factor in `reads`; out of the world the same as in it at `bg`'s constant, ± 5 % | `U-W` | the same |
 | a live kind: every key of `mind.lines` with 4 pairs and 3 thoughts, PERSONA, PAINS, WORDS written, every flag in `readers`; a kind with `live: False`: **no mind, no verbs, no words at all** | `test_hollow_registry.py` `factory_shared` | `check_mind.py`; `live: True` comes in the same commit as the words |
@@ -376,7 +376,7 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 | 18 | The generic scores make `endure` win half the time | normal (`--share`: endure 42 %, falter 34 %, skew 11 %, press 6 %). Score the modes that ARE your machine by hand |
 | 19 | Her line repeats the machine's own voice | a device that speaks for her asks `CM.may_speak(H, n)` before and calls `CM.spoke(H, n)` after its line |
 | 20 | From the verifiers: a rescue hope while an alien stood by (wp24), a line of another kind through a `"%s"` key (wp24), Maw and Echo wording (needle, throat, mark; wp03, wp08), "Mothers and daughters" (wp24), words looked up by `hold.m` instead of the mode in the browser (wp09) | send `mode` words from the server (`CM.mode_words`), never a table of your own in js |
-| 21 | The runner: "'phrase' of mind.events never reached anyone", though the player's words do reach her in the game (run; the same for `tap`) | its listener counts what `tick` returns and `rt["ev"]`, not `ah["phrase_ev"]` / `ah["tap_ev"]` (`fp/wp31r` d01ac2e; reported). Until it does: the last line of `REACH` in 1.4 |
+| 21 | The runner: "'phrase' of mind.events never reached anyone", though the player's words do reach her in the game (run for `phrase`; `tap` goes the same way) | its listener counts what `tick` returns and `rt["ev"]`, not `ah["phrase_ev"]` / `ah["tap_ev"]` (`fp/wp31r` d01ac2e; reported). Until it does: the last line of `REACH` in 1.4 |
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -384,7 +384,7 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 
 - [ ] `check_mind.py --kind <key>` 0 failures; every note read and answered in your report
 - [ ] 4-7 modes; each does something only this machine makes a person do; one refuses, one endures, one reaches for another
-- [ ] every own name has `hm` and `spec`; every `[defiant]` and every will mode has its `class`; none is called `talk`
+- [ ] every own name has `hm` and `spec`; every `[defiant]` and every will mode has its `class`; none is called `talk` or `limp`
 - [ ] flags: own names, no feeling, no framework key; read once through `KS.will`; resisting lowers the yield and never raises her harm
 - [ ] `reads` in the runner's form, `readers` with the function that holds the literal call; `bg` for each flag, and `bg()` uses the same constants
 - [ ] each event from a crossing or a clock, with a floor in real seconds; none sent to an unconscious woman and forgotten
@@ -406,8 +406,9 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 - [ ] `live: True`, the mind, the words and `tests/kinds/<key>.py` in one commit (section 5)
 - [ ] the content boundaries once more: adults, clothed, unhurt afterwards, nothing on children, birth or desire; the player only ever eases
 
-## 8. What is still moving, and still to come in this section
+## 8. What is still moving
 
 - `tests/test_hollow_kind.py` (`fp/wp31r`): the options are fixed (`$F/runs/wp31r/interface.md`); not merged at 10:35 UTC. Take it with `git show fp/wp31r:tests/test_hollow_kind.py` (and `tests/kinds/__init__.py`, `specs.json`).
-- `devices.py:1340`'s docstring, trap 1's `talk`, trap 5's `%`, trap 7's frozen flag, trap 21's listener: reported to the coordinator, some in work (`kits`); re-check the lines named before you work round them.
-- **Not your fault, red as soon as ANY factory row has a `mind`** (run with `demo` registered; reported): `test_hollow_minds2.py:307` "no factory kind is live yet", and `test_hollow_captive_mind.py:450-472`, which looks for every mode of every kind in scenes made for v1 (`demo.press`, `demo.whisper` not found) and runs past its time. The kinds' runner `U-M` is the check that counts for yours.
+- `devices.py:1340`'s docstring, trap 1's `talk`, trap 5's `%`, trap 7's frozen flag, trap 21's listener: reported to the coordinator, some in work (`fp/kits`: `kindspec` will refuse modes named `talk` and `limp`); re-check the lines named before you work round them.
+- `fp/v1txt` (the texts of v1's machines): `captive_mind.py` moves by about a dozen lines from 300 on, `PLAIN_WORDS` changes for `claustro`, `%(noun)s` in a memory becomes what she is held in (yours: the noun, as now).
+- **Not your fault, red as soon as ANY factory row has a `mind`** (run with `demo` registered; reported): `test_hollow_minds2.py:307` "no factory kind is live yet", and `test_hollow_captive_mind.py:450-472`, which looks for every mode of every kind in scenes made for v1 (`demo.press`, `demo.whisper` not found) and runs past its time. The kinds' runner `U-M` is the check that counts for yours; both suites are `kits`' to repair (its items U and Z).

@@ -15,3 +15,8 @@
 4. **`fx_names`** (U5) takes `hollow_where` (n.d) and `hollow_cm` (the mind's record) for effects "never sent": only strings passed as a kind to a broadcast, or add both to FRAMEWORK_FX.
 5. N-5b in the client suite and "live kinds" expectations: done by wp31s (3da8272, merged into factory-next 66dabc8). Merge factory-next when it suits you.
 6. The runner's second half (events, yields, chores, moods, `--world`) is waited for by all eight machines: deliver it in steps (a line in runs/wp31r/READY.md with the sha for each step that is green), I merge each into factory-next at once.
+7. (11:06, more finds) **U4 `phrase` / `tap` "never reached anyone"** for every kind with such a row (yoke, lattice, lavage, shelfward, inmost, lexicon, somnarium): `SpyMind.tick` notes only `evs` and `rt["ev"]`, the mind makes the word itself from `ah["phrase_ev"]` / `["tap_ev"]` (captive_mind `_heard`): note those too.
+8. **U5** "it makes food / tools / medicine: 0.000": a stock whose rate in the row is 0.0 (routed, not made: lexicon) is skipped. **U6** "`st.clue` is new": open the panel first, then take the first state (or leave `clue` out).
+9. `Bed.meet(["body.blood_loss", ">=", 0.1])` sets 0.9 of the maximum and reads 0.09999999999999998: a hair below the bound. `let_out("transfer")` says "hive_gen2 places no spinneret" though a founded hive has three.
+10. **U9** counts the framework's own record I/O of the release: only what the kind itself adds counts (d3-lavage). A machine that rests or stands still is legal for a while: judge a kind's making over a whole session.
+11. **G4** (nobody pregnant, `takeable`): the doors get their check from kitd (0a); keep the test as it is.

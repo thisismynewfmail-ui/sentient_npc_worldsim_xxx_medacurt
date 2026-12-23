@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` 4bf2378 (the 33 stubs are in; the shared browser files are as at f43b66c). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` 4bf2378 (the 33 stubs are in); d6a9bea since changed suites only, no browser file. `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -11,13 +11,13 @@ Metres, radians, seconds; colours linear. Her pose, the art direction, the pictu
 
 ## 1. The skeleton: the Tide Glass, a complete kind (proven)
 
-    cd $DK/demo/client && $F/plan/bin/hrun devkit light 300 run.py                                          # the demo on the preview: ALL OK, 19-37 s on a busy machine
+    cd $DK/demo/client && $F/plan/bin/hrun devkit light 300 run.py                                          # the demo on the preview: ALL OK, 19-40 s on a busy machine
     cd $W && $F/plan/bin/hrun <your id> light 300 $DK/demo/client/run.py --kind <key> --tree $W             # yours
     ... run.py --suite --kind <key> --tree $W                                                               # the whole client suite with YOUR budget in its table (45-75 s)
 
 What it proves of the demo (run): 9 draws near alone and 6 of its own in a batch, 13,854 triangles (declared 14,000); far 4 / 2 draws, 3,576 triangles (26 %); 8,879 static vertices, far 2,530; biggest light step .200; 0 THREE objects,
 0 typed arrays, **0 bytes a frame of its own** in the suite's scene; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/pictures/demo_client.jpg`.
-The runner is itself proven: five planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red.
+The runner is itself proven: five planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red; three more (`st.on ? ...`, a hum kept as its voice, a misspelt `au.hollow...`) one each.
 
 The shape of the file (shortened; the real one is the pattern):
 
@@ -334,14 +334,14 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 **No client suite and no people gallery knows `--kind` or `--kinds`** (the plan's definition of done quotes them; the flags are ignored, the whole suite runs). What works, from `$W`, with the time measured on a busy machine (load 26-38):
 
     $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 19-37 s. Everything above, for you alone, with your numbers
-    $F/plan/bin/hrun <id> light 400 tests/test_hollow_factory_client.py                   # 44-75 s. Before the commit. Two known reds, below
+    $F/plan/bin/hrun <id> light 400 tests/test_hollow_factory_client.py                   # 44-75 s. Before the commit. One known red, below
     $F/plan/bin/hrun <id> light 400 tests/test_hollow_devices.py                          # 9-17 s
     $F/plan/bin/hrun <id> light 200 tests/test_hollow_words.py                            # 43 s
     $F/plan/bin/hrun <id> browser 500 tests/test_hollow_shaders.py                        # 86-110 s (all 47 kinds in one row: green with the stubs). Once
     $F/plan/bin/hrun <id> browser 500 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets all --out $F/out/<id>/gal    # 40-80 s a kind; exit 2 = shader error or over budget; read EVERY cell and review.md
     tests/test_hollow_biomech.py                                                          # the library's own; you do not change the library
 
-Known reds of the client suite that are not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (again in the `timed` lane); `every holding kind's pose ... arbour` (4bf2378: line 348 compares two lists with `!==`, so any kind with a LIST of poses is red; `run.py` compares them rightly).
+Red but not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (again in the `timed` lane). If your branch is older than d6a9bea also `every holding kind's pose ... arbour` (two pose lists compared with `!==`; repaired there).
 The timeout counts the run only; the queue comes on top. The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `hollow_*` your module names through the browser's code, U7 checks the snapshot's keys): `$F/runs/wp31r/interface.md`.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -418,4 +418,4 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |
 | The halls' own light and architecture | `$F/runs/halls/`, `LESSONS.md` 2 |
 | `tests/test_hollow_kind.py` | `$F/runs/wp31r/interface.md`; on `factory-next` when the coordinator merges it |
-| The manager's faults behind traps 3, 4 and 6, the budgets nobody judges and the `arbour` red (section 3): reported to the coordinator, each reproduced by `node $DK/scratch/client/tree/bugs.mjs` or by the suite | `LESSONS.md` |
+| The manager's faults behind traps 3, 4 and 6 (each reproduced by `node $DK/scratch/client/tree/bugs.mjs`), the hum the manager cannot free (`tree/hum.mjs`) and the budgets nobody judges (section 3): reported to the coordinator | `LESSONS.md` |

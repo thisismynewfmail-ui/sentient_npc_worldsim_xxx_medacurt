@@ -66,9 +66,41 @@ note(not [x for x in told if x.startswith("[hollow]")], "said at import (not the
 check(CM._cl() and not [x for x in told if not x.startswith("[hollow]")], "the row and the text module load without an error", told[-3:])
 row = KS.SPECS[KEY]
 mind = row["mind"]
+import test_hollow_words as TW                                      # noqa: E402
+
+
+def panel_and_words():
+    """The panel's texts, and the words suite on this kind's files alone: a fixture that holds nobody has these too."""
+    for tab, name in ((PT.DONE, "DONE"), (PT.LOG, "LOG")):
+        mine = {k: v for k, v in tab.items() if k[0] == KEY}
+        bad = ["%s: %d characters" % (k, len(v)) for k, v in mine.items() if len(v) > PT.TEXT_MAX]
+        check(not bad, "%s: %d texts of at most %d characters" % (name, len(mine), PT.TEXT_MAX), bad)
+    rels = ["sentient/hollow/kspec/%s.py", "sentient/hollow/dev_%s.py", "sentient/hollow/klines/%s.py", "web/js/hollow/kind_%s.js", "web/js/hollow/pose_%s.js", "docs/hollow-kinds/%s.md"]
+    tmp = tempfile.mkdtemp(prefix="words_%s_" % KEY)
+    try:
+        n = []
+        for r in rels:
+            r = r % KEY
+            for base in (A.draft, TREE):
+                if base and os.path.exists(os.path.join(base, r)):
+                    os.makedirs(os.path.dirname(os.path.join(tmp, r)), exist_ok=True)
+                    shutil.copyfile(os.path.join(base, r), os.path.join(tmp, r))
+                    n.append(r)
+                    break
+        fails, allowed, _, _ = TW.judge(tmp, TW.Allow(os.path.join(TREE, TW.ALLOW_FILE)))
+        check(not fails, "the words suite over %d files of the kind (%d hits let through by the allow list)" % (len(n), len(allowed)),
+              ["%s:%d [%s] %r: %s" % (f[1], f[2], f[3], f[4], TW.excerpt(f[5], f[4])) for f in fails])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 V1 = bool(mind and mind["branch"] == "v1")
-if not mind:
-    sys.exit("%s has no mind in its row%s" % (KEY, " (a fixture holds nobody)" if not row["holds"] else " yet: a stub"))
+if not mind and row["holds"]:
+    sys.exit("%s has no mind in its row yet: a stub" % KEY)
+if not mind:                                                        # a fixture: its panel's texts and its files' words, no more
+    panel_and_words()
+    print("\n%s: holds nobody, so no mind: %d failure(s), %d note(s)" % (KEY, len(FAILS), len(NOTES)))
+    sys.exit(1 if FAILS else 0)
 LK = mind["line_kind"] or CM.LINE_KIND.get(KEY, KEY)
 MODES = tuple(mind["modes"])
 EVM = tuple(m for m in dict.fromkeys(e[0] for e in mind["events"].values() if e[0]) if m not in MODES)
@@ -80,7 +112,6 @@ import test_hollow_captive_mind as TC                               # noqa: E402
 import test_hollow_lines as TL                                      # noqa: E402
 import test_hollow_minds2 as TM                                     # noqa: E402
 import test_hollow_registry as TR                                   # noqa: E402
-import test_hollow_words as TW                                      # noqa: E402
 from sentient.life.mind import EMOTIONS                             # noqa: E402
 
 GAZES = {None, "alien", "human", "dart", "down", "up", "fellow", "player"}          # captive_mind._gaze
@@ -135,7 +166,7 @@ odd = [f for f in flags if not re.search(fac % re.escape(f), mind["reads"].get(f
 check(V1 or not [f for f in flags if not mind["reads"].get(f)], "mind.reads says of every will flag what it does", [f for f in flags if not mind["reads"].get(f)])
 note(V1 or not odd, "mind.reads without a factor 'x (1 - 0.35 flag)': the kinds' runner (U-W) then asks only that something changes; measure it in your own checks(ctx)", ["%s: %r" % (f, mind["reads"].get(f)) for f in odd])
 src = inspect.getsource(M["dev"]) if M["dev"] else ""
-bad = [f for f in flags if not re.search(r'(?:will\(ah,|will\(None,|ah\.get\()\s*"%s"' % f, src)]
+bad = [f for f in flags if not re.search(r"""(?:will|get)\([^\n]{0,90}?["']%s["']""" % re.escape(f), src)]
 (note if V1 else check)(not src or not bad, "the device module reads every will flag in her hold (kindspec.will(ah, \"<flag>\", bg))", bad)
 calls = {f: len(re.findall(r'will\(ah,\s*"%s"' % f, src)) for f in flags}
 note(all(n <= 1 for n in calls.values()), "one call site a flag is the rule (economy_minds 7.4): read it once, pass the number on", ["%s: %d" % kv for kv in calls.items() if kv[1] > 1])
@@ -210,29 +241,7 @@ if not V1 and mod is not None:
     check(all(getattr(mod, t, None) for t in ("PAINS", "WORDS")), "PAINS and WORDS are written (the registry suite asks both of a live kind, with the persona)",
           [t for t in ("PAINS", "WORDS") if not getattr(mod, t, None)])
     note(row["live"], "the row says live: False: the registry suite wants a stub EMPTY (no mind, verbs or words), so `live: True` comes in the same commit as these")
-for tab, name in ((PT.DONE, "DONE"), (PT.LOG, "LOG")):
-    mine = {k: v for k, v in tab.items() if k[0] == KEY}
-    bad = ["%s: %d characters" % (k, len(v)) for k, v in mine.items() if len(v) > PT.TEXT_MAX]
-    check(not bad, "%s: %d texts of at most %d characters" % (name, len(mine), PT.TEXT_MAX), bad)
-
-# ==================================================================== 5. the words suite, on this kind's files alone
-rels = ["sentient/hollow/kspec/%s.py", "sentient/hollow/dev_%s.py", "sentient/hollow/klines/%s.py", "web/js/hollow/kind_%s.js", "web/js/hollow/pose_%s.js", "docs/hollow-kinds/%s.md"]
-tmp = tempfile.mkdtemp(prefix="words_%s_" % KEY)
-try:
-    n = []
-    for r in rels:
-        r = r % KEY
-        for base in (A.draft, TREE):
-            if base and os.path.exists(os.path.join(base, r)):
-                os.makedirs(os.path.dirname(os.path.join(tmp, r)), exist_ok=True)
-                shutil.copyfile(os.path.join(base, r), os.path.join(tmp, r))
-                n.append(r)
-                break
-    fails, allowed, _, _ = TW.judge(tmp, TW.Allow(os.path.join(TREE, TW.ALLOW_FILE)))
-    check(not fails, "the words suite over %d files of the kind (%d hits let through by the allow list)" % (len(n), len(allowed)),
-          ["%s:%d [%s] %r: %s" % (f[1], f[2], f[3], f[4], TW.excerpt(f[5], f[4])) for f in fails])
-finally:
-    shutil.rmtree(tmp, ignore_errors=True)
+panel_and_words()
 
 
 # ==================================================================== 6. how it plays (asked for)

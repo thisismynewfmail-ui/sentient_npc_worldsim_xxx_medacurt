@@ -16,7 +16,7 @@ Read on `factory-next` 4bf2378. Every number was read (`file:line`) or run (the 
 
 ## 1. The skeleton (proven)
 
-    cd $W && PYTHONDONTWRITEBYTECODE=1 python3 -B $DK/demo/economy/run_demo.py             # everything, 5 s of CPU: ALL OK
+    cd $W && PYTHONDONTWRITEBYTECODE=1 python3 -B $DK/demo/economy/run_demo.py             # everything, 8 s of CPU: ALL OK
     ... run_demo.py runner      # one section: flows bg equal watched starve power sabotage loot chores cantor twin own runner
 
 It reads the preview; `HOLLOW_TREE=$W` reads your tree. What the preview lacks (`chores.py`, the per-kind runner) it loads out of `fp/wp23` and `fp/wp31r` in memory.
@@ -92,12 +92,12 @@ class Demo(Kind):
 
 | section | result |
 |---|---|
-| `runner` | `test_hollow_kind.py` U1 U2 U3 U5 U8 U9: 20 ok, 0 failed (1 skip: the layout places no `demo`) |
+| `runner` | `test_hollow_kind.py` U1 U2 U3 U5 U8 U9 U-E U-C: 78 ok, 0 failed (1 skip: the layout places no `demo`) |
 | `own` | `kinds_demo.py`: rates, DIM, short torque, the last reeds, the chore, the halted twin: 10 ok |
 | `equal`, a day at 1 s / 20 s / 120 s beats | fed: silk +23.109 / 23.110 / 23.115, strain .3496 / .3500 / .3500; salt runs out: silk +33.76 / 33.87 / 33.88 |
 | `watched`, 6 gh | two women in the world or out of it: silk 5.671 both, strain .1397 / .1379 |
 | `starve` | no salt: no cord, the women stay seated, strain falls .0900 to .0733; both Stairs stopped: torque .078, the bench stands and eats nothing, back within 2 gh; one of the two at her stop: half the cord, half the salt |
-| `power` | bank .80 full rate 1.018; .45 DIM .763; .22 SHED 0 (in a labour hive .373: the doctrine wants it); .10 RELEASE and .02 FAILED: both women out within 10 clock s |
+| `power` | bank .80 full rate 1.018; .45 DIM .764; .22 SHED 0 (in a labour hive .373: the doctrine wants it); .10 RELEASE and .02 FAILED: both women out within 10 clock s |
 | `sabotage`, `loot` | tags, refusals (player, None, stranger), restart, unjam, pinch and its mend; care reserve: 1 cell "reserve", 5 cells gives 3 |
 | `chores` | the castes' own check `kind_chores("demo")`: 52 checks, 0 failed; without a Wright still halted after 4.8 gh, with one restarted unseen |
 | `cantor` | two rested women seated within 4.4 gh, the strained one is not; at strain .58 she is in the cradle 1.2 gh later |
@@ -198,7 +198,7 @@ At bank .45 (DIM) rate is x .75; with a fault `mx` falls to .6; if the salt last
 
 ### 2.5 The 33 rows: what the engine does, what is yours
 
-Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows33r.py`). **Bold: the row's number is not what its page means**; the right-hand side says how to put it right. "0.0 + needs" = write 0.0 in the row and let a chore's `needs` or `ECO.draw` pay at the event.
+Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows33r.py`). **Bold: the row's number is not what its page means**; the right-hand side says how to put it right. "0.0 + needs" = write 0.0 in the row and let a chore's `needs` or `ECO.draw` pay at the event. **A number that is not 0.0 must be a PLACE's share**: `U-E` asks row x places (`v_places.py`: a beam as `8.0` with `eco_units` 1 fails by 51 %; `4.0` with `eco_units` 0 unless both work, else None, makes the same water and passes).
 
 | kind (places) | the engine takes, makes a game hour | yours |
 |---|---|---|
@@ -220,9 +220,9 @@ Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows3
 | inmost (1), ganglion (1) | flow and temper; nerve | inmost: lumen; ganglion: `ah.ns` = her noise 0..1 |
 | lattice (6), mirrorhands (1) | - | `learn("reckon", x)`; `learn("hands", x, skill)` |
 | murmur (1) | calm .4 on its own deck | `eco_reach` names the decks its veins reach |
-| galvanic (8) | **salt .16, water .8**, heat .44, power .66 | salt .02 and water .1 are a running STRING's: `eco_units` 1 for both; the string's own power curve in `eco_power`; a restart `draw_line("charge", .2)` |
+| galvanic (8) | **salt .16, water .8**, heat .44, power .66 | salt .02 and water .1 are a running STRING's: .0025 and .0125 a place, `eco_units` 0 while the ring is open; the string's own power curve in `eco_power`; a restart `draw_line("charge", .2)` |
 | stepmill (6), galley (8) | torque .931, heat .248; sap .455, heat .331 | - |
-| yoke (2) | **water 17.6, heat .176** | 8 and .08 are a BEAM's with both ends worked: `eco_units` 1 a full beam, else 0 |
+| yoke (2) | **water 17.6, heat .176** | 8 and .08 are a BEAM's with both ends worked: 4.0 and .04 a place, `eco_units` 0 unless both work |
 | palate (1) | food 4 (while she sits: right), water .05 | gel to the bank, salt to the tray, `learn("gel_q", x)`, `learn("home", x, town)` |
 | somnarium (4) | - | the shift clock (2.8) |
 | mindseye (1) | **tools 1 a gh = 24 a day** | a tool a design: 0.0 + needs; designs |
@@ -322,7 +322,7 @@ It reads LIVE rows only (compiled in `alloc.py:700-770`). A decision: exits firs
 | `stops` | any of these rules true: the Cantor never puts her in. **It stops nothing by itself**: `tick`, `bg` and `eco_units` must, by the same number. On a vital of the floor (`body.temp`, `blood_loss`, `spo2`, thirst, hunger) the stop must come before the exit |
 | `exit` | `[(rule, (kinds or "@wants", ...), why)]`, first true rule decides; its kinds are tried only when it holds. A finished session without a true exit goes to rest or a pen |
 | `fit` | score = gate x product(1 - w + w x aptitude) x (1 - .35 x min(2, n)) for each `hist` note x 1.15 (her best kind, or where she sits) x (1 - the way: .05 same deck, .12 other deck, .25 with pneuma under .3). A grade the ledger does not know well reads as the mean |
-| `recovery` | `{treats, prio, rates}`: lowest `prio` first for a failing vital; never staffed by need |
+| `recovery` | `{treats, prio, rates}`: lowest `prio` first for a failing vital; never staffed by need. The row's `rates` are a game HOUR's, `dev_cradle.drift(med, hours, rates)` wants a game DAY's: x 24. Your `tick` and `bg` apply them |
 | `doctrine.wants` | want x 1.3 in that hive, a floor of .3 while its product is under .9 of the cap, and `shed` + 1 |
 
 **What a rule can see** (`v_exit_ctx.py`): `med.*`, `notes.*`, `held_h`, `hive.*` always. Of the device only `id kind deck hall slots free on jam fault broken`: `dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.wear` read their defaults, so such an exit never fires. `ah.*` reads **0.0** out of the world (`<=` rules fire at once, `>=` never); `body.*` and `mind.*` clauses are False there; in an `entry` they read as a body at rest on `fp/kits`. So: decide by `med.*`, or count with `CANTOR.note`. **A key that is not there**: `==`, `<`, `>` are False, but `is False`, `!=` and `not in` are True (`v_when.py`).
@@ -435,7 +435,7 @@ Look at `$F/runs/kits/READY.md` and `kitc/READY.md` (they will say what has land
 |---|---|
 | `fp/wp30` 6725e32 | the v2 beat in the game: dispatch, `init_eco`, `logi.beat` and `after_beat`, `on_block_broken` |
 | `fp/wp23` f63debe | `chores.py`, the castes, the unseen hand, `test_hollow_castes2.py --kind`; the names in 2.12 are final (`F/runs/wp23/interface.md`) |
-| `fp/wp28` 56c0c1d | `F/runs/wp28/interface.md`: `med.draw_t` stamped, a second draw a day refused; drift of all deficits, calls, tone, titre in closed form (`tone_r` is the framework's; a kind that names `tone` in `med` or `recovery.rates` moves it itself); `recovery_for(need, gen, bleeding)`; injuries at work `med["inj"]` (labour kinds refuse her: "hurt") |
+| `fp/wp28` 56c0c1d | `F/runs/wp28/interface.md`: `med.draw_t` stamped, a second draw a day refused; drift of all deficits, calls, tone, titre in closed form (`tone_r` is the framework's; a kind that names `tone` in `med`, or raises it by `recovery.rates`, moves it itself); `recovery_for(need, gen, bleeding)`; injuries at work `med["inj"]` (labour kinds refuse her: "hurt") |
 | `fp/kits` 2f68811 | in: `ECO.usable(dev)` (may the hive put someone here) beside `running`; `st.jam` counts only when it is `True` (a number is your own mask); `body.*`/`mind.*` entry clauses out of the world. To come: hook errors reported; `eco_signal`; `lower_end` floored; knowledge decay; `growth.wear(...)`; `may_arc` for a planned launch; hoard in `needs`; `stale:hands:<skill>`, `stale:lexicon:<town>`; an empty place's lock |
 | `fp/integ` 97c9df0 | exact hours for women who change places; heat as the mean of the beat for the settle's own makes; bounds at their clock time; a kind with `med_drift=True` moves her body itself |
 | `fp/wp31r` d01ac2e | `test_hollow_kind.py`: U-E, U-W, U-C are in; `--world` and `--self-test` to come |

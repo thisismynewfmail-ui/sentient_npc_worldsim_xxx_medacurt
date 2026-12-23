@@ -30,6 +30,10 @@ FAULTS = [
     ("PERSONA over two lines", L, "goes wrong. You can press", "goes wrong.\\nYou can press"),
     ("a comment with a banned word", V, "# one call site a flag", "# (a naked call site)"),
     ("a flag never read", V, 'KS.will(ah, "skew", SKEW_BG)', '0.0'),
+    ("a reader left out", K, '"readers": {"falter": "Demo.tick", "skew": "Demo.tick"}', '"readers": {"falter": "Demo.tick"}'),
+    ("a reader that does not read", K, '"skew": "Demo.tick"}', '"skew": "Demo.scores"}'),
+    ("a reader that is nowhere", K, '"skew": "Demo.tick"}', '"skew": "Demo.tock"}'),
+    ("no PAINS", L, 'PAINS = "', 'PAINS = "" and "'),
     ("a syntax slip in klines", L, '"demo.enter": [\n        ("A row', '"demo.enter": [\n        ("A" 1 row'),
 ]
 only = sys.argv[1:]

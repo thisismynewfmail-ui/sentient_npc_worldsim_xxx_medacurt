@@ -3,7 +3,7 @@ tests/hollowstand.py.  Reads the tree at $HOLLOW_TREE (the integration preview b
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py [flows|bg|equal|watched|starve|power|sabotage|loot|chores|cantor|twin|own|runner]
 
-No argument: every section (about 5 s of CPU, 20-30 s on a loaded machine).  Exit code 1 when a check fails.
+No argument: every section (about 8 s of CPU, 20-30 s on a loaded machine).  Exit code 1 when a check fails.
 """
 import importlib.util
 import os

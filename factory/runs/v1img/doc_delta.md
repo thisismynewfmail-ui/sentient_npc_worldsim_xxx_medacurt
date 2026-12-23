@@ -7,10 +7,12 @@ cut through braids, long skirts, broad arms and a tall woman's head), so the sen
 ## What the picture is now (every string and drawing has to agree with this)
 
 * An **upright back-shell of ribbed amber resin standing BEHIND her**: a deep U open in front, low across the back of her legs,
-  rising into a tower beyond each arm, clasped by ribs of dark chitin, a knuckled chitin track up each lip, rooted to the floor
-  by tendrils behind her.
-* A **spine** of bone vertebrae on a dark chitin core climbs out of its low middle and arches back **behind** her head; its ribs
-  reach out to the towers; it ends above and behind her head in a fan of seven chitin spurs.
+  rising into a pointed tower beyond each arm, no higher than her shoulders, each tower ending in a dark horn that sweeps out
+  and back. Its edges are thin as blades. Ribs of dark chitin drape down round its back from the spine, clasp its lips and end
+  in claws on the resin; a knuckled chitin track runs up each lip; roots of its own resin and black tendrils grip the floor.
+* A **spine** of bone vertebrae on a dark chitin core climbs out of its low middle and arches back **behind** her head; three
+  pairs of bone ribs reach down from it over the towers' backs; it ends above and behind her head in a fan of seven chitin
+  spurs.
 * She **stands in front of it, in the open**, clothed, face and whole front free, arms crossed over her chest. She does not lean
   on it: nothing of the shell or the spine touches her.
 * **Four bands of its resin hold her**: one low round her hips, one round her shins, a clamp round each upper arm. Nothing is at
@@ -30,13 +32,14 @@ Now:
 New:
 
     * **cocoon** (Lithic Cocoon): an upright back-shell of ribbed amber resin standing behind her, a deep U open in front: low
-      across the back of her legs, rising into a tower beyond each arm, clasped by ribs of chitin and rooted to the floor by
-      tendrils. Out of its low middle climbs a spine - vertebrae of bone on a dark chitin core - that arches back behind her
-      head, sends ribs out to the towers and ends above her in a fan of chitin spurs. She stands in front of it in the open,
-      clothed, her face and front free, held by four bands of its resin grown out of the knuckled tracks on its lips: low
-      round her hips, round her shins and round each upper arm, fitted to her (height, build, skirt or dress); nothing of it
-      touches her head, neck, chest or back, however she turns to look at someone. The bands reach round her as she is put in
-      and draw back into the tracks when she is taken out - an empty cocoon is the bare back-shell, nothing standing open.
+      across the back of her legs, rising beyond each arm into a pointed tower that ends in a horn swept out and back, clasped
+      by claws of chitin and rooted to the floor by its tendrils. Out of its low middle climbs a spine - vertebrae of bone on a
+      dark chitin core - that arches back behind her head, sends ribs down over the towers' backs and ends above her in a fan
+      of chitin spurs. She stands in front of it in the open, clothed, her face and front free, held by four bands of its resin
+      grown out of the knuckled tracks on its lips: low round her hips, round her shins, and a claw round each upper arm, all
+      fitted to her (height, build, skirt or dress); nothing of it touches her head, hair, neck, chest or back, whatever she
+      wears and wherever she looks. The bands reach round her as she is put in and draw back into the tracks when she is taken
+      out - an empty cocoon is the bare back-shell, nothing standing open.
       Pale mineral veins rise over it with the growth and crystal clusters bud from its flanks, towers and crown (`grow`,
       `cr`); a crack (`hollow_crack`) dims its light for a moment.
 
@@ -52,11 +55,12 @@ empty one draws them back into its tracks".
 
 `test_hollow_people.py` row (line 39): add, after "unknown kinds and modes harmless;": "the Lithic Cocoon built round women of
 1.50, 1.67 and 1.92 m (slim, broad, a long skirt, a long dress, every long hairstyle) at every facing, in every mode, with the
-body language their snapshot carries (fear, sadness, shame, pride) and their gaze turned as far as a head turns (someone
-beside or behind them, looking up, looking down), and round the crowd's stand-ins: its bands reach round her and never through
-her (G9: her surface sampled 6 mm apart, every mesh), lie at her joints, keep off her chest; no part of her - body, clothes,
-hair, head - inside or within a voxel of its static body (voxelised at 5 mm) or a crystal; nothing of that body in front of her
-middle (no shell round her); an empty one's bands drawn back;".
+body language their snapshot carries (fear, anxiety, sadness, shame, pride) and their gaze following someone who walks round
+behind them, low, level or up on a catwalk (long hair swinging, the widest hats' brims, a hooded cloak, the fullest dress on the
+broadest build, every geode grown), and round the crowd's stand-ins: its bands reach round her and never through her (G9: her
+surface sampled 6 mm apart, every mesh) nor through her hair, lie at her joints, keep off her chest; no part of her - body,
+clothes, hat, hair, head - inside or within a centimetre of its static body (voxelised at 5 mm) or a crystal; nothing of that
+body in front of her middle (no shell round her); an empty one's bands drawn back;".
 
 ## docs/client.md
 
@@ -144,9 +148,9 @@ Line numbers: trunk / factory-next. **Bold: not in the builder's list** (finding
 ### 5. The two pictures (v1txt)
 
 * web/js/icons.js:488-491 `I.cocoon` (an egg-shaped pod with a face opening) and web/js/textures.js:4287 the sigil `cocoon(sh)` (an
-  ellipse ring with a small ellipse near its top). Draw the back-shell: a wide amber U with two towers and a low flat middle; a
-  spine up out of the middle, three pairs of short ribs, a fan of five to seven straight spikes at its top, WIDER than it is
-  tall; short tendrils at the foot; two or three crystals on the flanks. The four bands may be short dashes reaching inward from
+  ellipse ring with a small ellipse near its top). Draw the back-shell: a wide amber U with two pointed towers, a dark horn curving
+  out from each, and a low flat middle; a spine up out of the middle, three pairs of ribs drooping from it to the towers, a fan
+  of five to seven straight spikes at its top, WIDER than it is tall; short tendrils at the foot; two or three crystals on the flanks. The four bands may be short dashes reaching inward from
   the towers. No ellipse, no opening, no single upright shape between two rounded ones: keep the towers' tops pointed and the
   spikes a wide fan.
 

@@ -48,3 +48,6 @@ devkit gate rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory
 devkit run rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102246_21585_run.log
 devkit python3 rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103138_24468_python3.log
 devkit python3 rc=0 16s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103406_21644_python3.log
+devkit run rc=1 37s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102246_21587_run.log
+devkit gate_all.sh rc=0 198s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103357_20685_gate_all.sh.log
+devkit python3 rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/103841_31086_python3.log

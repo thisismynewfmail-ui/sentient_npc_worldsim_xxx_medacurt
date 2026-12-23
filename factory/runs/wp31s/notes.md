@@ -1,13 +1,9 @@
-# WP-31 half one (wp31s): checklist
-
-- [x] coordinator notes, plan sections 0-0.4, 4, 5, 9, App A/B/C, decisions, integration 2.x/3.x read
-- [ ] allow.txt, notes.md, report skeleton
-- [ ] rest of the reads (audit, selection, layout 8.x, economy R1/R8, controls alien names, client App. B, per-kind sections)
-- [ ] gen_stubs.py
-- [ ] registry commit (blocks, rows, dev, klines, tests/kinds, js, docs) + kindspec.live gates in hive_gen2/manager
-- [ ] the seven suites green
-- [ ] STUBS_READY
-- [ ] sprites + sigils drawn, pictures read
-- [ ] tools/hollow_docs.py + docs index + tables (R-9)
-- [ ] test polish (R-1..R-12 over 47, 519 pin, stub consistency, item check)
-- [ ] merge factory-next, acceptance via hrun, owncheck, report, doc_delta, builder_report.json
+# wp31s checklist
+- [x] (1) gen_stubs.py, stub_data.py, check_stubs.py
+- [x] (2) generated and reviewed: 162b2b1; the suites over 47 kinds: 3da8272, b7d4ef5; the item drawings: 343a415
+- [x] STUBS_READY written (343a415)
+- [ ] test_hive_gen2 full matrix (heavy, queued 10:11), test_hollow_factory_client timed (queued 10:43)
+- [ ] (3) the 33 sigils + socket, the chair / stool / cube anchors (textures.js)
+- [ ] tools/hollow_docs.py, docs/hollow.md (index, tables, hard rules, blocks, items), R-9 in the registry suite
+- [ ] sweep: panel, controls_fuzz, cantor2, framework2, economy (E10), growth, plan_msg, background, safety, hollow, route, creative, compat, lines, minds2, tools, shaders, chores, logistics, hud, people
+- [ ] merge factory-next, owncheck, report.md, doc_delta.md, builder_report.json

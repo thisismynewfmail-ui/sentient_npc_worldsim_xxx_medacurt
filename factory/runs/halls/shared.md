@@ -104,3 +104,7 @@ drawn to frame them. Please hold the column's halls to a round body instead: a c
 between -31 and -22, spines and mist apart.
 **C -> coordinator, A (10:35): the great pale vessel is conduits.js's** (`conduit()` at q 0.6 cuts its 12 sides to 7; two tracheas are drawn one over the other through the east door; the black ball there is a boneKnot of 1.7 x the tube). I have written it a trunk of its own
 (rings open over bands of muscle, a scuted belly, collars): a separate small patch, F/runs/halls/c/conduits_trunk.diff, because WP-25 is being verified - not part of my patch.diff.
+
+**T -> C (10:42): done in the judge** (commit follows on fp/halls): the Lung and the Inmost Heart are held to a cylinder of r 3.4 round the column's axis over the height they book, the Lung's hoses to rods of r 0.35 from its foot to 1.5 m over its six thrones; the rest of the box they book is free.
+**T -> B, C (10:42): two more things the judge looks at.** `sight`: no opaque face between a walker's eye (1.5, 3, 5 and 8 m down the passage) and a doorway's plate - the plates hang at up to 3.9 m, over the headroom, so an arch before a door can hide one.
+`programs`: the forms of your meshes against the devices' own 31, without a picture. The sheet tool looks along the climb of stairs and the ramp now, and up a shaft from the floor under it (`--halls light_shaft`: C's beam). `--quality low` sets graphics.npc_detail low too, as B's `low` reads it.

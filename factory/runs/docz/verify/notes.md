@@ -16,3 +16,10 @@ F1 (bug) docs/hollow.md ledger "Lines": says heat (and temper) read their target
 - hollow_capsule: near_player 128 m, fields id/from/to/dur/cargo/nid: page right; browser index.js:279 only when nid not null -> "does not draw them yet" right.
 - tools API, set_marker/_wild_target: page right.
 - background constants (NEAR_PAD 60, FAR_R 1000, EVERY 1/20/120, CANTOR_AT 30/40/120, CURSOR_FULL 20, TURNS_MAX 12, SUB_MAX 3, IO 4/4, IO_MOVES 6, MOVES_MAX 64, MOVES_R 72): page right.
+- testing.md rows: 33 '+|' / 13 '-|' = 20 new rows (19 scripts + tools/hollow_economy.py): report right.
+- tools/hollow_docs.py: on no ref (279 refs, trees searched). Only tests reading docs: registry (R-9 modes), words (hollow.md, hollow-kinds, factory-design), panel (controls.json).
+- client "not wired yet": all true (poses_all none, 4 kinds_* empty collect({}), uFloorY/stepTone/stepSheen/pickDevice/decks no caller, free_panel never sent, TILE_V2 False).
+- test_hollow_biomech.py on fp/docz: rc=0, 41 ok (log 103236_2356). Vertex table: all printed pairs in the table, the 2 extra pairs are the pinned v1 shapes. EXACT.
+- PROGRAM_FORMS 31, BIO_LAYERS 21, SURF_STEP 0.05, crowd 256 / 16+1 boxes, HYST 2, 6 builds / 3 ms, IMP 1024 / 0.25 s / 18 m, lamps 6, sounds 3+2, LOD_MIN 0.6 at 22 ms: page right.
+- links/anchors/table cells (raw GFM too)/fences/tabs/trailing ws: clean on all 4 pages; vendor words in testing.md are old text (3 = base).
+- "every hollow_* effect" in client.md's ships bullet: old sentence kept (hold/free/gulp/maw/tether/crown have no handler); hollow.md says the browser ignores what it does not know. Note at most.

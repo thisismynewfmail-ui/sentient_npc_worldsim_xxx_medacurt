@@ -1,3 +1,4 @@
 tests/test_hollow_kind.py
 tests/kinds/__init__.py
+tests/kinds/_broken.py
 tests/kinds/specs.json
