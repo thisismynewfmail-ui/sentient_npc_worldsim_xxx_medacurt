@@ -13,7 +13,7 @@
 // The rock of the alcove's back wall stands half a cell behind the anchor: everything lies before it, round z = -1.
 import * as THREE from 'three';
 import { hexCol, mergeX, sweep, FLAT, rootFlare, boneKnot, tendonWrap, ribBand, frameAt, latheX, carapace, webbing, tubeGrid } from './biomech.js';
-import { TAU } from './anchors.js';
+import { TAU, HIVE_GLOW } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { SLOPE, GRIP } from './pose_arbour.js';
 
@@ -109,7 +109,7 @@ const KIND = {
   standin: { on: 'endure', off: 'doze', night: 'doze', mix: [['sag', 0.2]] },
   demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2, roll: 3, spl: 1 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, roll: 3, spl: 2, clue: { set: [[0.3, 0.75], [0.5, 0.5]] } }, occ: 2 },
   reads: ['lim', 'knit', 'cg', 'fing', 'tie', 'silk', 'roll', 'spl'],
-  in: [0.72, 1.12, -2.1],                                  // (where silk, splints and resin come in: the rack at the foot rib)
+  in: [0.9, 1.2, -2.15],                                   // (where silk, splints and resin come in: the rack at the foot rib)
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.3, 5.2, 0.16, 0.12, 0.95], detail: [0.12, 1.0, -0.95, 1.7, 0.12, 0.6], cam: [4.8, 1.9, -0.15],
   beacons: [[0, 1.0, -1.1, 0.9, '#ffb04a', (d) => (0.25 + 0.75 * k01(d.st.knit)) * d.glowK], [-0.05, 2.35, -1.2, 0.4, 'glow']],
@@ -143,18 +143,18 @@ const KIND = {
     const Z = (t) => -0.3 - 1.56 * t, hull = []; for (let i = 0; i <= 8; i++) { const z = Z(i / 8); hull.push([-0.01, boardY(z) - 0.088 - 0.03 * (i / 8) ** 3, z]); }
     chitin.push(tubeGrid(hull, (t, a) => { const w = HALFW(Z(t)) * (t < 0.01 ? 0.72 : 1), d = Math.sin(a) > 0 ? 0.075 : 0.05; return 1 / (Math.abs(Math.cos(a) / w) ** 3 + Math.abs(Math.sin(a) / d) ** 3) ** (1 / 3); }, { nseg: hue(16, 7), radial: hue(18, 10), minRadial: 8, cap: true, up: [1, 0, 0] }));
     const edge = (s, k, up = 1, n = 9) => { const o = []; for (let i = 0; i <= n; i++) { const z = Z(0.02 + 0.93 * i / n); o.push([s * HALFW(z) * k, boardY(z) - 0.008 + CURL(z) * up, z]); } return o; };
-    sinew.push(webbing(edge(-1, 0.56, 0), edge(1, 0.56, 0), { q: 1, nu: hue(18, 8), nv: hue(3, 3), sag: 0.012, sagDir: [0, -1, 0], ties: 7 }));
-    for (const s of [-1, 1]) sinew.push(webbing(s < 0 ? edge(-1, 0.98) : edge(1, 0.56, 0), s < 0 ? edge(-1, 0.56, 0) : edge(1, 0.98), { q: 1, nu: hue(14, 6), nv: hue(2, 3), sag: 0.02, sagDir: [0, -1, 0], ties: 7 }));
+    bone.push(webbing(edge(-1, 0.56, 0), edge(1, 0.56, 0), { q: 1, nu: hue(18, 8), nv: hue(3, 3), sag: 0.012, sagDir: [0, -1, 0], ties: 7 }));
+    for (const s of [-1, 1]) bone.push(webbing(s < 0 ? edge(-1, 0.98) : edge(1, 0.56, 0), s < 0 ? edge(-1, 0.56, 0) : edge(1, 0.98), { q: 1, nu: hue(14, 6), nv: hue(2, 3), sag: 0.02, sagDir: [0, -1, 0], ties: 7 }));
     chitin.push(rootFlare([0.02, 0, -0.62], [0, 1, 0], 0.13, { q: hue(0.75, 0.4), seed: 14, spread: 2.3, h: 0.6, seg: 12, nv: 6, roots: 5 }));
     // its last piece runs out to a hooked foot in the floor
     chitin.push(ribBand([[0, boardY(-1.7) - 0.09, -1.7], [-0.02, 0.36, -1.98], [-0.05, 0.16, -2.18], [-0.04, -0.03, -2.2]], 0.06, { q: hue(0.7, 0.4), tip: 0.55, segs: 10, up: [1, 0, 0] }));
     if (!far) {
-      // seven pale bars of cartilage across the breastbone, proud of the hide at its two edges only
-      for (let i = 0; i < 7; i++) { const z = -0.46 - i * 0.2 + 0.02 * (i % 3), w = HALFW(z) * 1.01, y = boardY(z), u = CURL(z); cart.push(ribBand([[-w, y - 0.04 + u, z], [-w * 0.93, y - 0.004 + u, z - 0.01], [-w * 0.55, y - 0.02, z - 0.015], [0, y - 0.03, z - 0.02], [w * 0.55, y - 0.02, z - 0.015], [w * 0.93, y - 0.004 + u, z - 0.01], [w, y - 0.04 + u, z]], 0.02, { q: 0.62, segs: 12, tip: 0.8, head: 1, up: [0, 0, 1], keel: 0.1 })); }
+      // six pale bars of cartilage across the breastbone, proud of the hide at its two edges only
+      for (let i = 0; i < 6; i++) { const z = -0.46 - i * 0.2 + 0.02 * (i % 3), w = HALFW(z) * 1.01, y = boardY(z), u = CURL(z); cart.push(ribBand([[-w, y - 0.04 + u, z], [-w * 0.93, y - 0.004 + u, z - 0.01], [-w * 0.55, y - 0.02, z - 0.015], [0, y - 0.03, z - 0.02], [w * 0.55, y - 0.02, z - 0.015], [w * 0.93, y - 0.004 + u, z - 0.01], [w, y - 0.04 + u, z]], 0.02, { q: 0.62, segs: 12, tip: 0.8, head: 1, up: [0, 0, 1], keel: 0.1 })); }
       // under her head nothing solid: a net of cartilage between two horns of the board
       const h = (s) => [[s * 0.2, 0.64, -0.4], [s * 0.3, 0.585, -0.24], [s * 0.31, 0.575, 0.0], [s * 0.24, 0.59, 0.2]];
       for (const s of [-1, 1]) cart.push(sweep(h(s), (t) => 0.026 - 0.015 * t, { radial: 6, nseg: 9, cap: true }));
-      cart.push(sweep([[-0.19, 0.5, -1.45], [-0.1, 0.538, -1.45], [0.1, 0.538, -1.45], [0.19, 0.5, -1.45]], 0.026, { radial: 6, nseg: 6 }));      // (where her heels lie)
+      cart.push(sweep([[-0.29, 0.512, -1.41], [-0.16, 0.532, -1.44], [0.16, 0.532, -1.44], [0.29, 0.512, -1.41]], 0.026, { radial: 6, nseg: 6 }));      // (where her heels lie)
       cart.push(webbing(h(-1).slice(1), h(1).slice(1), { q: 1, nu: 8, nv: 6, sag: 0.03, ties: 4 }));
       // the rim on the healer's side: a rail, and the two claws her bar lies in when there is nothing to hold
       bone.push(sweep([[0.36, 0.72, -0.36], [0.55, 0.735, -0.52], [0.625, 0.74, -0.8], [0.625, 0.735, -1.1], [0.6, 0.72, -1.4], [0.42, 0.6, -1.64], [0.2, 0.46, -1.76]], (t) => 0.02 + 0.006 * Math.sin(t * 19) - 0.008 * (2 * t - 1) ** 4, { radial: 6, nseg: 20, cap: true }));
@@ -233,11 +233,13 @@ const KIND = {
     pulseStep(dev, 0.3, f);
     const T = v.T; T[9] = 0.5 + 0.5 * Math.sin(dev.ph);
     // (the vein: brighter and quicker while the resin runs to the cage.  Its way is summed up, so a change of pace never jumps)
-    const pour = 4 * s.fill * (1 - s.fill), glow = (0.3 + 0.8 * pour) * run - v.sapDv.uI;
+    const pour = 4 * s.fill * (1 - s.fill), glow = (0.6 + 0.9 * pour) * run - v.sapDv.uI;
     v.sapDv.uI += glow > 0.2 ? 0.2 : glow < -0.2 ? -0.2 : glow;
     s.bead = (s.bead + (0.02 + 0.16 * run + 0.3 * run * pour) * dt) % 0.5; v.sapDv.uSpeed = s.bead / Math.max(0.01, f.t % 3600);
     const look = dev.cfg && typeof dev.cfg.resin === 'string' ? dev.cfg.resin : '#ffb04a';
-    if (look !== v.resin) { v.resin = look; if (/^#[0-9a-f]{6}$/i.test(look)) { v.sapDv.uColor = hexCol(look); v.amberDv.uVeinC = hexCol(look); } }   // (the Looks' resin glow)
+    if (look !== v.resin) { v.resin = look; if (/^#[0-9a-f]{6}$/i.test(look)) { v.sapDv.uColor = hexCol(look); v.amberDv.uVeinC = hexCol(look); } v.hue = ''; }   // (the Looks' resin glow)
+    // (one light in all of it: its seams burn the resin's colour too, until the player's Looks give them another)
+    if (v.hue !== dev.look.hue) { v.hue = dev.look.hue; if (v.hue === HIVE_GLOW) { const c = v.sapDv.uColor, g = dev.u.uGlowC; g.r = c.r; g.g = c.g; g.b = c.b; } }
     const her = f.full ? D._model(first(f.occ, 0)) : null, h1 = first(f.occ, 1), heal = f.full ? D._model(h1) : null;
     T[0] = f.t; T[2] = 1 - Math.exp(-dt * 5); T[3] = s.fing; T[5] = TAU * (h1 ? 0.15 : 0.3); T[6] = lit; T[8] = dt;
     if (go || !v.at) place(D, dev, v, her, v.at, 0);         // (leaving a limb it stands still while she draws the limb out)
@@ -432,7 +434,7 @@ function cords(D, dev, v) {
 function lights(dev, v) {
   const s = v.s, st = dev.st, fill = s.fill * Math.min(1, Math.max(0, (s.hold - 0.95) / 0.05)), T = v.T;
   v.amber.visible = fill > 0.02; v.amber.scale.y = fill > 0.02 ? fill : 0.02;
-  v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((1.4 + 3.2 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
+  v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((1.6 + 1.8 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
   // the clue of the setting: two rings of light where the bone wants to be held
   // (st.clue.set: one answer a place, the board's first, each its two rings 0..1)
   const A = st.clue ? st.clue.set : null, C = Array.isArray(A) ? A[0] : null, on = !v.amber.visible && Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;

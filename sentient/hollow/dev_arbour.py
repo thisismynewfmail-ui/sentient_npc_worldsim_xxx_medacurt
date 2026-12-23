@@ -372,6 +372,7 @@ class Arbour(Kind):
             dev["proc"]["job"] = round(self.job(dev) + job, 4)
             if m > m0:
                 ECO.learn(hive, "medicine", m - m0)
+                dev["proc"]["learned"] = round(max(0.0, num(dev["proc"].get("learned"))) + m - m0, 7)       # (in this arbour's own life)
         return out
 
     @staticmethod
@@ -738,7 +739,7 @@ class Arbour(Kind):
             "resin": "waiting" if r["ph"] == "knit" and not r["cast"] else "curing" if r["cast"] and r["cure"] < 1.0
                      else "hard" if r["cast"] and r["ph"] == "knit" else "none",
             "cure": round(clamp(num(r["cure"])), 2),
-            "skill": round(healer, 2), "know": round(med, 3), "hands": {"her": round(healer, 2), "hive": round(med, 2)},
+            "skill": round(healer, 2), "know": round(med, 3), "learned": round(clamp(num((dev.get("proc") or {}).get("learned"))), 3), "hands": {"her": round(healer, 2), "hive": round(med, 2)},
             "word": self._word(r, works, bool(hands), n is not None and slot == 0 and self._hurt(n, False)),
             "face": {"brow": round(clamp(num(getattr(b, "pain", 0.0))), 2), "eyes": 0.5, "mouth": 0.3},
             "pain": round(num(getattr(b, "pain", 0.0)), 3), "temp": round(num(getattr(b, "temp", 37.0), 37.0), 2),
@@ -836,6 +837,8 @@ class Arbour(Kind):
                 W.strip("splints", "Splints on the rack", n=2, src="fn:splints"), W.strip("silks", "Dressings", n=4, src="fn:silks")],
             "hive": [
                 W.bars("craft", "Who knows how to mend", items=[("her", "The healer", "fn:skill"), ("hive", "The hive", "fn:know")]),
+                W.meter("learned", "Copied here from healers", src="fn:learned", lo=0, hi=1, dec=2,
+                        tip="What this arbour has taken from its healers' hands. One who hides her craft gives it little."),
                 W.meter("geodes", "Geodes for resin", src="stock.geodes", lo=0, hi=12, dec=0),
                 W.meter("silkb", "Clot-silk in the vaults", src="stock.clotsilk", lo=0, hi=12, dec=0),
                 W.meter("medb", "Stolen medicine", src="stock.medicine", lo=0, hi=8, dec=0)]},

@@ -46,7 +46,18 @@ def _ache(bed, her, t):
     bed.eco["stock"]["medicine"] = max(bed.eco["stock"].get("medicine", 0.0), 3.0)
 
 
-REACH = {"pain": _pains, "set": _breaks, "dress": _breaks, "cast": _breaks, "knit": _nearly, "tended": _healer(1.4),
+def _craft(bed, her, t):
+    """An hour with work on the board from end to end and a skilled healer beside it: what she hides is the hive's loss."""
+    if t == 0.0:
+        if her.ah["slot"] == 0:
+            hurt(her, "l_shin", "l_thigh", "r_shin", "r_thigh")
+            for q in ("l_shin", "l_thigh", "r_shin", "r_thigh"):
+                her.med.setdefault("inj", {})[q] = 0.1
+        else:
+            her.n.skills["medicine"] = 0.8
+
+
+REACH = {"U-W": _craft, "pain": _pains, "set": _breaks, "dress": _breaks, "cast": _breaks, "knit": _nearly, "tended": _healer(1.4),
          "taken_note": _healer(2.4), "verb:guide": _breaks, "verb:draught": _ache}
 
 
