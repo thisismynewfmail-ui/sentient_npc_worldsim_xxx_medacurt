@@ -69,6 +69,7 @@ the legacy adapter.
 
     python tests/test_hollow_panel.py --unit     (the stand-in sections; < 10 s)
     python tests/test_hollow_panel.py --world    (the stand-in sections, then the live hive; `world` alone: just it)
+    python tests/test_hollow_panel.py --kind frame   (one kind's panel, on its own: tests/test_hollow_panel_kind.py)
     python tests/test_hollow_panel.py --sig      (prints the stand-in kinds' signatures: the cross-process check)
 """
 import collections
@@ -88,6 +89,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 sys.dont_write_bytecode = True
+if __name__ == "__main__" and any(a.split("=")[0] in ("--kind", "--kinds", "--not-live") for a in sys.argv):
+    # (one kind judged on its own: another suite's work, and never this one's checks of everything else instead)
+    sys.exit(subprocess.call([sys.executable, "-B", os.path.join(ROOT, "tests", "test_hollow_panel_kind.py")] + [
+        a for a in sys.argv[1:] if a not in ("--unit", "--world")]))
 
 FAILS = []
 T0 = time.time()

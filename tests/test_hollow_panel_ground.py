@@ -11,6 +11,7 @@ goes through the real door (devices.Devices.on_message).
   fuse       a fuse that drops back because somebody sat down says so in the device's log
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
+  writes     the per-kind gate names a hook (vals, when, exposure, exit_t, lamp, a source) that writes
   fields     no field of a table is silently ignored: what nobody reads is refused by name or does something
 
     python tests/test_hollow_panel_ground.py [section ...]        (some seconds; no world)
@@ -37,6 +38,8 @@ from sentient.hollow import panel_math as PM                # noqa: E402
 from sentient.hollow import panel_text as T                 # noqa: E402
 from sentient.items import items as I                       # noqa: E402
 from sentient.items.inventory import Inventory              # noqa: E402
+
+import test_hollow_panel_kind as KG                         # noqa: E402
 
 sys.argv = _ARGV
 W_, Verb, Dial, Seq, Step, Lock, Cos, ArgSpec, Alarm = (P.Wd, P.Verb, P.Dial, P.Seq, P.Step, P.Lock, P.Cos, P.ArgSpec,
@@ -406,7 +409,38 @@ def sec_horizon():
     check(abs(P.exposure(W.H, W.hive, W.dev, 0)["strain"] - 1.2) < 1e-6, "  ... and the monitor sees all of her session, not an hour of it")
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields, sec_passes, sec_horizon]
+# ====================================================================== 12. the per-kind gate sees a hook that writes
+def sec_writes():
+    print("-- writes: the per-kind gate (test_hollow_panel_kind.py) names the hook that writes what it should only read", flush=True)
+
+    def mark(dev, x):
+        dev["st"]["mark"] = dev["st"].get("mark", 0) + 1
+        return x
+    hooks = {"vals": lambda self, H, hive, dev, slot, n, sm: mark(dev, {}),
+             "exposure": lambda self, H, hive, dev, slot, n, sm: mark(dev, {}),
+             "exit_t": lambda self, H, hive, dev, slot, n, sm: mark(dev, None),
+             "lamp": lambda self, H, hive, dev: mark(dev, None), "none": None, "when of a": None, "a source of tab machine": None}
+    for name, f in hooks.items():
+        key = "tk_w_" + name.split()[-1]
+        kind(key, P.Controls(verbs=[Verb("a", "care", label="A", do=lambda *x: None, when=(lambda c: mark(c.dev, None)) if name == "when of a" else None)],
+                             tabs={"machine": [W_.meter("m", "M", src=(lambda c: mark(c.dev, 0.5)) if "source" in name else (lambda c: 0.5))]}),
+             **({name: f} if f else {}))
+        k = DV.KINDS[key]
+        KG.KIND, had = key, len(KG.FAILS)
+        C = KG.table(KG.world())
+        import contextlib
+        import io
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            KG.sec_pure(k, C, P.struct(C, 1, None))
+        caught = KG.FAILS[had:]
+        del KG.FAILS[had:]
+        check((not caught) if name == "none" else (len(caught) == 1 and "'%s'" % name in caught[0] and "mark" in caught[0]),
+              "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
+
+
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields, sec_passes, sec_horizon,
+            sec_writes]
 
 
 def main():

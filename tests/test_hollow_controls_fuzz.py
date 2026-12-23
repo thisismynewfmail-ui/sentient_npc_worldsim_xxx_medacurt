@@ -41,7 +41,7 @@ included -, a goal walk with movers, a ten-place ward), so every rule is exercis
     python tests/test_hollow_controls_fuzz.py            (default: < 90 s)
     python tests/test_hollow_controls_fuzz.py --full     (the nightly matrix: FUZZ_N x 5, every verb at every place
                                                           and state in the twin, the full windows, every deck FAILED)
-    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b  --skip S4,S5
+    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b (or --kind a; not yet live ones too)  --skip S4,S5
 
 Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into the repository.
 """
@@ -86,7 +86,7 @@ def _arg(name, default=None):
 FUZZ_N = int(os.environ.get("FUZZ_N") or (300 if FULL else 60))
 STEPS = 30
 SKIP = set((_arg("--skip") or "").split(",")) - {""}
-ONLY = [k for k in (_arg("--kinds") or "").split(",") if k]
+ONLY = [k for k in (_arg("--kinds") or _arg("--kind") or "").split(",") if k]
 
 import hollowstand as HS                                    # noqa: E402
 import hivetwin as HT                                       # noqa: E402
@@ -1114,7 +1114,11 @@ def main():
     TP = stand_ins()
     live = [k for k in KS.live_kinds() if k in DV.KINDS]
     kinds = [k for k in live if DV.KINDS[k].holds or P.compiled(k) is not None] + list(STANDINS)
-    kinds = [k for k in kinds if not ONLY or k in ONLY]
+    unknown = [k for k in ONLY if k not in DV.KINDS]
+    if unknown:                                             # (never a run over nothing that says ALL OK)
+        print("FAIL --kinds: no such device kind: %s" % unknown)
+        return 2
+    kinds = [k for k in kinds if not ONLY or k in ONLY] + [k for k in ONLY if k not in kinds]
     print("fuzz: FUZZ_N=%d, %d steps a walk, kinds %s%s" % (FUZZ_N, STEPS, kinds, " (--full)" if FULL else ""),
           flush=True)
     print("seeds: %s" % {k: run_seed(k) for k in kinds + ["i-care"]}, flush=True)
