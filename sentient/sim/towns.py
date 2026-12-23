@@ -1401,7 +1401,7 @@ class TownRegistry:
             plot = proj["plot"]
             y = proj.get("y")
             if y is None:
-                y = proj["y"] = plan_town(t, self.s.seed)["y"]
+                y = proj["y"] = self.project_y(t["id"], proj)
             rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
             wx, wy, wz = plot["x0"] + rx, y + yy, plot["z0"] + rz
         w = self.s.world
@@ -1570,6 +1570,13 @@ class TownRegistry:
             c["t"] = self.s.clock.t
 
     # ------------------------------------------------------------------ what builders need to know about a site
+    def project_y(self, tid, proj):
+        """The level a project's ground floor is laid at: its lot's own (in a town of one level, the town's)."""
+        e = self.by_key.get(proj.get("key"))
+        if e is not None and e.get("y") is not None:
+            return int(e["y"])
+        return plan_town(self.town(tid), self.s.seed)["y"]
+
     def world_cell(self, tid, proj, i):
         """World cell of block i of the project's order (None past the end)."""
         order, bp = self.project_order(proj)
@@ -1581,7 +1588,7 @@ class TownRegistry:
         plot = proj["plot"]
         y = proj.get("y")
         if y is None:
-            y = proj["y"] = plan_town(self.town(tid), self.s.seed)["y"]
+            y = proj["y"] = self.project_y(tid, proj)
         rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
         return (plot["x0"] + rx, y + yy, plot["z0"] + rz)
 
@@ -1771,7 +1778,7 @@ class TownRegistry:
         plot = proj["plot"]
         _, bp = self.project_order(proj)
         door = bp.meta.get("door") or (bp.w // 2, 1, 0)
-        y = proj.get("y") or plan_town(self.town(tid), self.s.seed)["y"]
+        y = proj.get("y") or self.project_y(tid, proj)
         rot = plot["rot"]
         # two cells out from the front wall, two to the side of the door
         for (lx, lz) in ((door[0] + 2, -2), (door[0] - 2, -2), (door[0] + 3, -1), (door[0] - 3, -1)):
@@ -1835,7 +1842,7 @@ class TownRegistry:
             plot = proj["plot"]
             y0 = proj.get("y")
             if y0 is None:
-                y0 = proj["y"] = plan_town(self.town(tid), self.s.seed)["y"]
+                y0 = proj["y"] = self.project_y(tid, proj)
             rot, ox, oz = plot["rot"], plot["x0"], plot["z0"]
             wcells = []
             for (x, yy, z, bid, meta) in order:                 # (world_cell for every block, without its lookups)

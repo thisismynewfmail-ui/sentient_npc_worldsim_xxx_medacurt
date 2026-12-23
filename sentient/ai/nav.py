@@ -564,18 +564,26 @@ class PathSearch:
                         flag = "drop"
                     # going down: the neighbour column must be open from where we land up to head height at
                     # the top (never step or drop "through" a floor, a table or the upper storey)
-                    if rise < -0.1 and not column_clear(world, nx, nz, s_n, s_cur + (DUCK_H if hr < STAND_H else STAND_H) - 0.05):
-                        continue
+                    body = DUCK_H if hr < STAND_H else STAND_H
+                    if rise < -0.1 and not column_clear(world, nx, nz, s_n, s_cur + body - 0.05):
+                        # (under a low hood from the snow before a door: with the head drawn in)
+                        if body == DUCK_H or rise < -1.2 or not column_clear(world, nx, nz, s_n, s_cur + DUCK_H - 0.05):
+                            continue
+                        body = DUCK_H
                     # headroom while the body moves up from the current cell
-                    if rise > 0 and headroom(world, x, y, z, s_cur) < rise + (DUCK_H if hr < STAND_H else STAND_H) - 0.05:
-                        continue
+                    if rise > 0:
+                        room = headroom(world, x, y, z, s_cur)
+                        if room < rise + body - 0.05:
+                            if body == DUCK_H or flag == "jump" or room < rise + DUCK_H - 0.05:
+                                continue
+                            body = DUCK_H                # (and up out from under it)
                     if diag:
                         ok1 = node_ok(world, x + dx, ny, z) or node_ok(world, x + dx, y, z)
                         ok2 = node_ok(world, x, ny, z + dz) or node_ok(world, x, y, z + dz)
                         if not ok1 or not ok2 or abs(rise) > 0.1:
                             continue
                     cost = base + (0.3 if rise > 0.1 else 0) + (0.6 if flag == "drop" else 0) + (1.2 if flag == "jump" else 0)
-                    if hr < STAND_H:
+                    if body == DUCK_H:
                         cost += 0.6
                         flag = (flag + " duck").strip()
                     b_feet = world.get(nx, ny, nz)

@@ -28,7 +28,7 @@ from ..world.chunk import H
 from ..world.lie import lie_of
 from . import city3
 from .city3 import TownPlanner3, HOMES, SIZE_OF
-from .city_engine import TownPlanner, STORES, FIELD_CROPS, N_, E_, S_, W_, _street_material
+from .city_engine import TownPlanner, STORES, ERA_NO_STORES, FIELD_CROPS, N_, E_, S_, W_, _street_material
 from .structures import catalogue as CAT
 
 GEN4 = 4
@@ -107,7 +107,27 @@ class TownPlanner4(TownPlanner3):
         self._water()
         for f in self.features:
             f.setdefault("y", self._foot(f["x"], f["z"]))
+        self._of_the_age()
         return self.result()
+
+    def _of_the_age(self):
+        """In a world of one age, a great building that keeps a shop of another keeps the age's own instead."""
+        ban = ERA_NO_STORES.get(self.era) if self.era else None
+        if not ban:
+            return
+        for pl in self.plots:
+            sp = pl.get("spec")
+            if not sp or pl.get("store") not in ban and sp.get("store_id") not in ban:
+                continue
+            use = "tavern" if (pl.get("store") or sp.get("store_id")) in ("coffee_shop", "arcade") else "general_store"
+            info = STORES[use]
+            old = STORES.get(pl.get("store") or sp.get("store_id")) or {"stations": ()}
+            pl["store"] = use
+            sp["store_id"] = use
+            if sp.get("store"):
+                sp["store"] = info["label"]
+            if sp.get("stations"):
+                sp["stations"] = [s for s in sp["stations"] if s not in old["stations"]] + [s for s in info["stations"] if s not in sp["stations"]]
 
     def result(self):
         res = TownPlanner.result(self)
@@ -1336,6 +1356,41 @@ class TownPlanner4(TownPlanner3):
             for q, side in ((pl, mine), (n, his)):
                 sp = q["spec"]
                 sp["party"] = sorted(set(sp.get("party") or ()) | {side_of(q["rot"], side)})
+        # an open lot between houses keeps a pace from their walls: their cornices and sills have that much of it
+        for pl in self.plots:
+            sp = pl.get("spec")
+            a = CAT.ARCHETYPES.get((sp or {}).get("arch"))
+            if not sp or not pl.get("dense") or sp.get("kind") not in ("garden", "graveyard", "field") and not (a is not None and a.builder):
+                continue
+            least = a.min_size[0] if a is not None else 7
+            along = pl["rot"] in (N_, S_)
+            lo, hi = ("x0", "x1") if along else ("z0", "z1")
+            for o in self.plots:
+                if o is pl or not o.get("spec") or (o["z1"] < pl["z0"] or o["z0"] > pl["z1"] if along else o["x1"] < pl["x0"] or o["x0"] > pl["x1"]):
+                    continue
+                if pl[hi] - pl[lo] + 1 <= least:
+                    if o[hi] == pl[lo] - 1 or o[lo] == pl[hi] + 1:
+                        side = (W_ if along else N_) if o[hi] == pl[lo] - 1 else (E_ if along else S_)
+                        sp["clip"] = sorted(set(sp.get("clip") or ()) | {side_of(pl["rot"], side)})
+                    continue
+                if o[hi] == pl[lo] - 1:
+                    pl[lo] += 1
+                    sp["w"] -= 1
+                elif o[lo] == pl[hi] + 1:
+                    pl[hi] -= 1
+                    sp["w"] -= 1
+
+        # and whatever else stands against a house's side: that side is a wall and no front
+        for pl in ok.values():
+            along = pl["rot"] in (N_, S_)
+            lo, hi = ("x0", "x1") if along else ("z0", "z1")
+            for o in self.plots:
+                if o is pl or not o.get("spec") or (o["z1"] < pl["z0"] - 1 or o["z0"] > pl["z1"] + 1 if along else o["x1"] < pl["x0"] - 1 or o["x0"] > pl["x1"] + 1):
+                    continue
+                side = (W_ if along else N_) if o[hi] == pl[lo] - 1 else (E_ if along else S_) if o[lo] == pl[hi] + 1 else None
+                if side is not None:
+                    sp = pl["spec"]
+                    sp["party"] = sorted(set(sp.get("party") or ()) | {side_of(pl["rot"], side)})
 
     # ================================================================== how streets look
     def _dress_streets(self):

@@ -24,6 +24,15 @@ def _note(what):
 
 def build_structure(spec):
     """A blueprint for a generation-4 plot."""
+    bp = _build(spec)
+    clip = spec.get("clip")
+    if clip:                                      # (a hall squeezed into a row: its eaves stop at the next house's wall)
+        for c in [c for c in bp.blocks if c[0] < 0 and 3 in clip or c[0] >= bp.w and 1 in clip]:
+            del bp.blocks[c]
+    return bp
+
+
+def _build(spec):
     from . import dress
     kind = spec.get("kind")
     if spec.get("arch"):

@@ -4672,6 +4672,24 @@ class NPCManager:
             d["crew"] = crew[:6]
         return c
 
+    def build_site_job(self, n, tid, proj):
+        """The next thing to do to a lot before it can be built on (sim/sitework.py): a job, "wait", or None (it is ready)."""
+        from . import sitework
+        return sitework.next_job(self.s.townreg, tid, proj, n, self.now())
+
+    def build_site_failed(self, proj, job):
+        from . import sitework
+        return sitework.give_up(proj, job)
+
+    def build_site_done(self, n, tid, proj, job):
+        from . import sitework
+        c = job["c"]
+        r = sitework.do(self.s.townreg, tid, proj, job, n)
+        if r:
+            self.hear_noise((c[0] + 0.5, c[1] + 0.5, c[2] + 0.5), 0.9 if job["k"] == "tree" else 0.5, "break", n.id)
+            self.swarm.deposit(tid, n.pos, "build", 0.3)
+        return r
+
     def build_open_indices(self, tid, proj, a, b):
         return self.s.townreg.open_indices(proj, a, b)
 
