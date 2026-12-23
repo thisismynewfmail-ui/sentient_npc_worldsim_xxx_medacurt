@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 12:05: another binding section at the end of runs/d5-censer/coordinator_notes.md (merge ecde7dd; blocks are no longer drawn).
+
 > FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d5-censer/coordinator_notes.md: read it before you go on.
 
 # WP-D5.1 censer: report (after the repair)
