@@ -11,3 +11,5 @@
 - [x] live=True, owncheck, report.md, doc_delta.md, builder_report.json
 
 Another builder's folder: early on I unpacked over a shared scratchpad 'tree/' (d3-tally's); their files were compared afterwards and were identical.
+
+## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
