@@ -387,7 +387,8 @@ const sample = (geo, n) => { const p = geo.attributes.position, ix = geo.index, 
   for (let t = 0; t < ix.count; t += 3) { const a = g(ix.getX(t)), b = g(ix.getX(t + 1)), c = g(ix.getX(t + 2)); for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) out.push(a.clone().multiplyScalar(1 - (i + j) / n).addScaledVector(b, i / n).addScaledVector(c, j / n)); } return out; };
 sit(1.67, 0, 0); run('endure', 0, 5);
 const v = dev.vis, hard = [], hide = [], q = new THREE.Vector3(), inv = new THREE.Matrix4(), m4 = new THREE.Matrix4();
-for (const s of v.statics) if (s.part === 'base') (s.mat === 'bone' ? hard : hide).push(...sample(s.mesh.geometry, 4));
+for (const s of v.statics) if (s.part === 'base') hard.push(...sample(s.mesh.geometry, 4));
+hide.push(...sample(v.hide.geometry, 4));
 hard.push(...sample(v.glass.geometry, 2));
 const out = { bone: {}, sleeve: 0, hide: {}, line: 0, lineX: -1e4, flat: 0, low: 9 };
 const worst = (o, k, d, w) => { if (!(o[k] && o[k][0] >= d)) o[k] = [Math.round(d), w]; };
@@ -414,13 +415,14 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
 }
 // her line while it is in, the holed flask, the burst crown, the empty bed
 const levels = () => { const t = v.juice.attributes.aT.array, L = v.fluid.uLevel, n = [0, 0, 0, 0, 0]; const base = D.S.g.belFluid.attributes.aT.array; for (let i = 0; i < t.length; i++) if (t[i] <= L + 0.012) n[Math.min(4, Math.floor(base[i]))]++; return n; };
-const shown = (i) => { let s = 0; for (let k = 0; k < per * 3; k++) s += Math.abs(TH.array[i * per * 3 + k]); return s > 0; };
+const shown = (i) => { const o = i * per * 3, a = TH.array; return Math.hypot(a[o] - a[o + 3], a[o + 1] - a[o + 4], a[o + 2] - a[o + 5]) > 1e-4; };       // (has it any thickness)
 tile.st = { ...tile.st, fl: 0.9 }; dev.st = tile.st; run('endure', 0, 200); out.full = levels(); out.leak0 = shown(6);
 dev.st = { ...dev.st, punct: 1 }; run('endure', 0, 200); out.half = levels(); run('endure', 0, 300); out.holed = levels(); out.leak1 = shown(6); out.cracked = v.glass.geometry === D.S.g.belCrack;
 dev.st = { ...dev.st, punct: 0 }; run('endure', 0, 300); out.mended = levels(); out.leak2 = shown(6);
 D.onFx({ t: 'fx', kind: 'hollow_jam', pos: [dev.mid.x, dev.mid.y, dev.mid.z] }); out.kick = v.s.kick;
 dev.st = { ...dev.st, back: 1, wv: 0, pr: 0 }; run('endure', 0, 2); out.spill = shown(1); out.stumps = v.glass.visible && v.glass.geometry === D.S.g.belStumps; run('endure', 0, 200); out.dry = shown(1);
 game.entities.map.clear(); game.scene.remove(her.obj); dev.occ = [null]; tile.occ = [null]; run('', 0, 20);
+dev.occ = [1]; run('', 0, 2); v.memb.getMatrixAt(2, m4); { const e = m4.elements; out.doll = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]]; } dev.occ = [null]; run('', 0, 2);
 v.memb.getMatrixAt(2, m4); const e = m4.elements; out.slack = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]];
 out.top = Math.max(...hard.map((s) => s.y)); out.errs = [...D._errs.keys()];
 console.log(JSON.stringify(out));
@@ -446,6 +448,7 @@ def model(ctx):
     ctx.check(r["mended"] == r["full"] and not r["leak2"], "... and mended it fills again (%s)" % r["mended"])
     ctx.check(r["kick"] == 1 and r["spill"] and r["stumps"] and not r["dry"], "a jam shakes it; a burst crown leaves stumps, spills, and runs out")
     ctx.check(r["slack"][1] < 0.6 * r["slack"][0] and r["slack"][2] < 0.75, "nobody in it: the sleeves lie slack on the hide (%s)" % r["slack"])
+    ctx.check(r["doll"][1] > 0.9 * r["doll"][0] and r["doll"][2] > 0.72, "a stand-in in it: they are filled, and lie where her arms are (%s)" % r["doll"])
 
 
 def checks(ctx):
