@@ -1,6 +1,6 @@
---- /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel/tests/test_hollow_people.py	2026-12-23 12:43:50.137416793 +0000
-+++ tests/test_hollow_people.py	2026-12-23 12:54:36.322519422 +0000
-@@ -2090,7 +2090,7 @@
+--- /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel/tests/test_hollow_people.py	2026-12-23 23:50:57.052342731 +0000
++++ tests/test_hollow_people.py	2026-12-23 23:51:52.679088691 +0000
+@@ -2091,7 +2091,7 @@
  const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
    'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
    dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
@@ -9,12 +9,17 @@
  // a woman in seat s (the one before her there is let go); {id, model, obj, last, s}
  function sit(s, h, look) {
    const id = 'w' + s, old = game.entities.map.get(id), e = old || { id, model: null, obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, s };
-@@ -2108,6 +2108,12 @@
+@@ -2105,10 +2105,17 @@
+     for (const e of game.entities.map.values()) {
+       const y = D.seatOf(dev, e.s, W0), raw = { k: poseOf(e.s), m: mode, sg, sa, at: [X0, Y, X0], s: e.s, f: 0 };
+       e.obj.position.copy(W0); e.obj.rotation.y = Number.isFinite(y) ? y : 0; e.last.hold = raw;
++      // (a carried kind, slotFrame: she stands where her place is now, not where it was built)
++      if (dev.K.carried && D.carriedFrame(raw, CO)) { e.obj.position.copy(CO.p); e.obj.rotation.y = CO.yaw; }
+       const hold = Object.assign({}, dev.hx ? dev.hx[e.s] : null, raw, i === jolt ? { kick: 'jolt', ka: 0.1 } : { kick: null, ka: -1 });
        e.model.holdPlace(hold, DT); e.model.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: e.obj.position, dist: 4 });
      }
      D.update(DT, cam);
-+    // a carried kind (slotFrame) has taken her along in this very frame: she stands where her place is now, and what is worn
-+    // or held of the machine is put on her there
++    // ... and goes with it in this very frame: what is worn or held of the machine is put on her there
 +    if (dev.K.carried) {
 +      for (const e of game.entities.map.values()) if (D.carriedFrame(e.last.hold, CO)) { e.obj.position.copy(CO.p); e.obj.rotation.y = CO.yaw; e.obj.updateMatrixWorld(true); }
 +      D.update(1e-6, cam);
@@ -22,7 +27,7 @@
      if (each) each(i);
    }
  }
-@@ -2246,6 +2252,7 @@
+@@ -2247,6 +2254,7 @@
          if (i < 20 || i % CFG.every) return;
                game.scene.updateMatrixWorld(true);
          if (!boxes) boxes = boxesOf(m);

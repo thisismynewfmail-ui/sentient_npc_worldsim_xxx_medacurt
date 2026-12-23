@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
+<h1>The devices gallery</h1><p>2026-12-23T23:52:06.079Z - bc4cfc5b - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h2 id="carousel">carousel - Grading Carousel</h2><table>
+<tr><td class="ok">PASS</td><td>near (L0, occupied): 14 draws &lt;= 14, 29964 tris &lt;= 30000 (alone: 14 draws, 29964 tris)</td></tr>
+<tr><td class="ok">PASS</td><td>far (L1, tier 2): 0 draws &lt;= 4</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 0 &lt;= 40 % of near 29964</td></tr>
+<tr><td class="ok">PASS</td><td>static vertices 5907 &lt;= 32000, far 4514 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 10.36 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="ok">PASS</td><td>glow hue 118 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.2 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 6 crowd figures for 6 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (carousel/endure, carousel/endure, carousel/endure, carousel/endure, carousel/endure, carousel/endure)</td></tr>
+<tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 400.6 ms (with its geometry merge); merges 250.6 ms</td></tr>
+</table>
+<img src="carousel.png" loading="lazy">
+<img src="panel_carousel.png" loading="lazy" style="max-width:640px">
+<img src="panel_carousel_failing.png" loading="lazy" style="max-width:640px">
+<img src="panel_carousel_empty.png" loading="lazy" style="max-width:640px">
+<img src="panel_carousel_seq.png" loading="lazy" style="max-width:640px">
+<img src="panel_carousel_hold.png" loading="lazy" style="max-width:640px">
+<h2>effects</h2><img src="fx.png" loading="lazy">
+<h2>every kind together</h2><img src="together.png" loading="lazy">
+</body></html>

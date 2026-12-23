@@ -7,12 +7,12 @@
    "title": "WP-D3.1 `carousel` - Grading Carousel",
    "device": "carousel",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/from_coordinator.md right after the coordinator notes, its newest entry first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d3-carousel",
- "run": "wf_5f6ea140-b5b",
- "started": "2026-12-23T12:43:16.887Z",
+ "run": "wf_51bc5243-bda",
+ "started": "2026-12-23T23:49:27.192Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "ae3967c2e5e030452",
+   "ac4ac5e3749693f24",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-carousel",
- "head": "c7b9cfbfb8d1e6dafbac5d03f7e82d1abaf460f3",
- "uncommitted": 3,
- "as_of": "2026-12-23T13:04Z"
+ "head": "bc4cfc5b565495b8adbd7a3140c6ebafe7069742",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:58Z"
 }

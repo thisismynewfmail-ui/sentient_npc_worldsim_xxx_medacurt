@@ -1,0 +1,282 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:50:22.551Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "carousel": {
+   "label": "Grading Carousel",
+   "live": true,
+   "kind": "carousel",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "running day",
+     "bad": false
+    },
+    {
+     "label": "crown",
+     "bad": false
+    },
+    {
+     "label": "disc from above",
+     "bad": false
+    },
+    {
+     "label": "station 0 front",
+     "bad": false
+    },
+    {
+     "label": "station 0 side",
+     "bad": false
+    },
+    {
+     "label": "station 1 front",
+     "bad": false
+    },
+    {
+     "label": "station 1 side",
+     "bad": false
+    },
+    {
+     "label": "station 2 front",
+     "bad": false
+    },
+    {
+     "label": "station 2 side",
+     "bad": false
+    },
+    {
+     "label": "station 3 front",
+     "bad": false
+    },
+    {
+     "label": "station 3 side",
+     "bad": false
+    },
+    {
+     "label": "station 4 front",
+     "bad": false
+    },
+    {
+     "label": "station 4 side",
+     "bad": false
+    },
+    {
+     "label": "station 5 front",
+     "bad": false
+    },
+    {
+     "label": "station 5 side",
+     "bad": false
+    },
+    {
+     "label": "night",
+     "bad": false
+    },
+    {
+     "label": "night pw 0",
+     "bad": false
+    },
+    {
+     "label": "night on false",
+     "bad": false
+    },
+    {
+     "label": "night jam",
+     "bad": false
+    },
+    {
+     "label": "night lock",
+     "bad": false
+    },
+    {
+     "label": "lock at the pawl, night",
+     "bad": false
+    },
+    {
+     "label": "jam at the pawl, night",
+     "bad": false
+    },
+    {
+     "label": "mute",
+     "bad": false
+    },
+    {
+     "label": "cup close",
+     "bad": false
+    },
+    {
+     "label": "horn, bulb close",
+     "bad": false
+    },
+    {
+     "label": "band close",
+     "bad": false
+    },
+    {
+     "label": "let go",
+     "bad": false
+    },
+    {
+     "label": "rail",
+     "bad": false
+    },
+    {
+     "label": "day jam",
+     "bad": false
+    },
+    {
+     "label": "the stack and the lever",
+     "bad": false
+    },
+    {
+     "label": "folding +40",
+     "bad": false
+    },
+    {
+     "label": "folding +25",
+     "bad": false
+    },
+    {
+     "label": "folding +20",
+     "bad": false
+    },
+    {
+     "label": "folding +20",
+     "bad": false
+    },
+    {
+     "label": "folding +20",
+     "bad": false
+    },
+    {
+     "label": "folding +20",
+     "bad": false
+    },
+    {
+     "label": "mast, night",
+     "bad": false
+    },
+    {
+     "label": "cfg arms 0 pane default",
+     "bad": false
+    },
+    {
+     "label": "cfg arms 1 pane red",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.732,
+  "updateP95": 0.4,
+  "frameMs": 0.737,
+  "crowdFigures": 6,
+  "draws": 15,
+  "tris": 30840,
+  "programs": 42
+ },
+ "layouts": {
+  "carousel.png": {
+   "cols": 3,
+   "rows": 13,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "running day",
+    "crown",
+    "disc from above",
+    "station 0 front",
+    "station 0 side",
+    "station 1 front",
+    "station 1 side",
+    "station 2 front",
+    "station 2 side",
+    "station 3 front",
+    "station 3 side",
+    "station 4 front",
+    "station 4 side",
+    "station 5 front",
+    "station 5 side",
+    "night",
+    "night pw 0",
+    "night on false",
+    "night jam",
+    "night lock",
+    "lock at the pawl, night",
+    "jam at the pawl, night",
+    "mute",
+    "cup close",
+    "horn, bulb close",
+    "band close",
+    "let go",
+    "rail",
+    "day jam",
+    "the stack and the lever",
+    "folding +40",
+    "folding +25",
+    "folding +20",
+    "folding +20",
+    "folding +20",
+    "folding +20",
+    "mast, night",
+    "cfg arms 0 pane default",
+    "cfg arms 1 pane red"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 42,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 32
+ }
+}
