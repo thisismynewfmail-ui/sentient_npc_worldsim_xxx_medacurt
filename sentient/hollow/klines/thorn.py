@@ -112,7 +112,7 @@ THOUGHTS = {
     "thorn.fever": ["I'm in the loft. No. I'm in the loft and the hay is hot.", "If I sleep I'll wake up at home with a cloth on my head.",
                     "That isn't her voice. She's been dead six winters. But it's kind of her to come.", "Gold. Everything's gold. Don't look at it too long."],
     "thorn.plead": ["It can't hear. I know it can't. I can't stop asking.", "Use a soft voice, like for a horse.", "I'd have promised them anything just then. Anything but the road."],
-    "thorn.watch": ["There's a place by the trunk where a wedge would go.", "Six on the wheel, all empty. They count on six of us.",
+    "thorn.watch": ["There's a place by the trunk where a wedge would go.", "Twelve cups on the wheel, and glass in some. They keep count of us.",
                     "It never comes down when the light in the floor goes out."],
     "thorn.struggle": ["It waits for me to tire. So don't tire.", "It has one drop. Make it waste the drop.", "Turn when it's close. Not before."],
     "thorn.despair": ["They'll be safe from us. I made them safe from us.", "The air off those leaves is the kindest thing down here. That's how bad it is.", "Five days. It has me down for five days from now."],
@@ -140,18 +140,18 @@ WORDS = {
 PAINS = "the ache in both arms where the glass went in"
 
 DONE = {
-    ("thorn", "fan"): "The whole crown turns its leaves to her and beats. Dry, clean air.",
-    ("thorn", "gall"): "The gall splits with a smell of willow. Her jaw loosens.",
-    ("thorn", "skip"): "You turn the amber drop aside. The boughs go still, and wait their three days.",
+    ("thorn", "fan"): "Every leaf of the crown begins to beat. Dry, clean air.",
+    ("thorn", "gall"): "The galls sink in on themselves, with a smell of willow. Her jaw loosens.",
+    ("thorn", "skip"): "You turn the amber drop aside. The boughs hang high, and wait their three days.",
     ("thorn", "ret"): "The column in the glass sinks. It is going home.",
     ("thorn", "withdraw"): "The root lets go of her elbow. You press the sleeve down over the place.",
     ("thorn", "free"): "She gets up out of the tree's lap on her own two feet.",
     ("thorn", "latch"): "The bough's bone latch drops. It strains once, like a dog on a chain.",
     ("thorn", "pin"): "The pin goes home through black chitin. Somewhere above, leaves flinch.",
     ("thorn", "glyph"): "The glyph turns over. The boughs lock where they hang.",
-    ("thorn", "drain"): "Amber beads run down the glass and into the floor. The thorns are clear and empty.",
+    ("thorn", "drain"): "The amber goes out of the glass, and the dust in the horn sinks away. The thorns are clear and empty.",
     ("thorn", "flood"): "Sap floods the column. The gold goes off the fronds like breath off a window.",
-    ("thorn", "vials"): "The wheel ticks round, lighter. The vials are black, with a thread of amber.",
+    ("thorn", "vials"): "The wheel ticks round, lighter. Amber glass, sharp at one end, still warm from the twig.",
 }
 LOG = {
     ("thorn", "dose"): "A dose for {name}", ("thorn", "press"): "Pressed: {n} doses", ("thorn", "reaction"): "A reaction: she is barred",

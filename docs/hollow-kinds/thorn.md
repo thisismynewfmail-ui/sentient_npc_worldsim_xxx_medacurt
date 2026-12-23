@@ -36,7 +36,7 @@ One woman, one visit. Which visit it is follows from her own record (`med.dose`)
 | the press | within half a day of her peak | 3 | 2.5 h of drawing and returning |
 | nothing | neither is due | 1 | she only sits |
 
-Whatever the visit, a root first puts a line in the crook of her left arm and keeps a sip (4 ml) in the glass: the tree knows
+Whatever the visit, a root first puts a line in just under her left elbow, from outside, over a claw beside the rest, and keeps a sip (4 ml) in the glass: the tree knows
 its women by the taste. With the line withdrawn before the boughs come, no thorn comes.
 
 * **The fever.** It climbs 0.55 C a game hour for three hours. At 38.0 the leaves beat (0.2 C an hour, times the deck's power),
@@ -105,19 +105,23 @@ whole device wins over the ember's.
 |---|---|
 | the ember seams of the roots | `st.tmp`, her temperature |
 | the leaves beat | `st.fan` |
-| the boughs come down, tap, and go up again | `st.dose` |
-| the boughs hang pinned high | `st.bind` |
+| the boughs come down and wait a hand's breadth off her sleeves; tap, or stop short and spill the drop on the chair; stopped by anyone, they are drawn home | `st.bough` |
+| the left bough latched up (it strains once), the right one crossed over it by the bone pin, the glyph alight | `st.bind` 1, 2, 3 |
+| town dust in the toothed horn on the trunk's right shoulder, amber in the two glass thorns (clear when none is left) | `st.ch` |
 | leaves, embers and boughs stand still and the light sinks to a quarter; boughs on their way go home | no power, stopped or bound |
+| boughs slack, leaves down | broken |
 | the coral turns from white to gold | `st.fr` |
 | the column in the glass moves | `st.press` |
-| vials on the wheel | `st.vi` |
+| a glass thorn ripens on the twig over the wheel; when a Wright has tapped the bole the picker plucks it and sets it in the next of twelve cups; carried away, they are drawn out one by one | `st.vi` (whole vials), `st.fr` |
 | three galls on the trunk, ridged and full or shrunken | `st.gall` |
-| the line from the root to her elbow; drawn out, it runs back into the root | `st.line` |
+| the line from the root, over its claw, to her elbow; drawn out, it runs back into the root | `st.line` |
 | the rings of the glyph | `st.clue` |
+
+For the loading arms the model names `in` (the horn's mouth: town dust) and `out` (the wheel: vials).
 
 ## What it never does
 
-A prick through the sleeve only, in the upper arms, and one line in the inner elbow. The fever is mild and bounded, runs only in
+A prick through the sleeve only, in the upper arms, and one line just under the left elbow. The fever is mild and bounded, runs only in
 the tree's own session and ends on every way out. Dry air only: no mist, no water. One dose in three game days, three a course. A
 reaction ends it for good and leaves nothing on her skin. The press gives back all but the plasma, goes round at most one and a
 half times, and never runs within a day of another draw. Nothing crosses her chest, neck or face, and nothing touches her but

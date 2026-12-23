@@ -8,7 +8,7 @@ grown out of it.  A visit is one appointment, and which one it is follows from h
   press  (3 game hours)  at her titre's peak (day 5 after a first dose, day 3 after a booster) the roots draw her blood up into
                          a glass bole, coral fronds keep the gold of it and the rest goes back: 3 x titre doses of serum.
   rest   (1 game hour)   neither is due: she only sits.
-Whatever the visit, the first thing a root does is taste her: a line in the crook of her left arm, 4 ml in the bole.  It is how the
+Whatever the visit, the first thing a root does is taste her: a line under her left elbow, 4 ml in the bole.  It is how the
 tree knows her and how it watches a fever; drawn out before a thorn has come, no thorn comes.
 
 Everything that happens to her goes through one function, advance(): it moves the visit's record from break to break (a bough
@@ -649,7 +649,7 @@ class Thorn(Kind):
         return True
 
     def elute(self, H, hive, dev, by=None):
-        """A Wright taps the bole: the gold runs off the fronds, black, into the vials of the rack."""
+        """A Wright taps the bole: the gold runs off the fronds into the glass thorns that ripen for the wheel."""
         pr = dev.setdefault("proc", {})
         q = f_(pr.get("load"))
         if not self._hand(H, hive, dev, by) or q < 0.05 or (dev.get("st") or {}).get("press"):
@@ -721,7 +721,7 @@ class Thorn(Kind):
         ah = n.d.get("ahold") or {}
         c = n.body.temp
         if ah.get("tp") == "press":
-            return "A line in the crook of your left elbow carries your blood up into a window in the trunk; your lips tingle and your arm is cold."
+            return "A line just under your left elbow carries your blood up into a window in the trunk; your lips tingle and your arm is cold."
         if c >= 38.0:
             return "You are burning with fever: your skin hurts, your teeth knock, and the leaves overhead will not keep their shape."
         if c >= 37.5:
@@ -730,8 +730,8 @@ class Thorn(Kind):
             return "Two boughs like slow claws are coming down, a bead of amber at the point of each."
         if ah.get("fin") == "primed":
             return "Both your upper arms ache a little where the thorns tapped you."
-        return "The chair is warm under you, warm as something that has been asleep, and a root thin as a straw has a line in the crook " \
-               "of your left arm." if ah.get("ln") else "The chair is warm under you, warm as something that has been asleep."
+        return "The chair is warm under you, warm as something that has been asleep, and a root thin as a straw has a line in under " \
+               "your left elbow." if ah.get("ln") else "The chair is warm under you, warm as something that has been asleep."
 
     # ------------------------------------------------------------------------------------------------ the panel's numbers
     def ahead(self, hive, dev, v, med, h):
@@ -833,7 +833,7 @@ class Thorn(Kind):
         if press:
             return "Her blood climbs into the glass, leaves its gold on the fronds, and goes home."
         if v["mode"] == "press":
-            return "What stands in the glass is running back into her." if v["rt"] else "The roots feel for the crook of her elbow."
+            return "What stands in the glass is running back into her." if v["rt"] else "The roots feel for the place under her elbow."
         if v["f"] > LEAF_C:
             return "She burns. The leaves beat the hot air away from her." if v["py"] > 0 else "The heat has broken. The leaves beat on."
         if v["f"] > 0.05:
