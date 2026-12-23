@@ -88,12 +88,25 @@ event>` and `sight.bellows`. Her will: `tense`.
 
 ## The model
 
-One long-bodied thing lying on its back: a knuckled spine that creeps out of the floor at the foot, runs under the bed and
-rears up behind her head as the crest that holds the flasks; ten ribs standing open on both sides, one of them short and
-bound; a black pleated back to lie on. The four sleeves and the bladder are one ring shape drawn once, 65 instances: the
-wave is a squeeze that climbs each limb a quarter behind the last. Near: 6 draws, under 8,000 triangles. Far: the body and
-the fluid of the flasks. The thread to her elbow is drawn only while the line is in. Heard close by: two reeds that breathe
-with the wave and a low heave from the bladder; the effects are `hollow_flask` (flasks lifted or burst) and `hollow_jam`.
+One long-bodied thing lying on its back. A knuckled spine creeps out of the floor at the foot, runs under the bed and rears up
+behind her head, where it splits into claws; each claw holds one of the five flasks in a dark cup. Ribs stand open along both
+sides, no two alike: some arch up to the rails, some lie splayed and low, one pair rears, one has broken and is splinted. Skin
+hangs torn between them in two places. She lies on a dry black hide in two halves, laced to each other over a gap; it ends at
+her shoulders, and behind that her head hangs free in an open cradle of thin ribs. A mound of roots covers the place where the
+thing grows out of the floor.
+
+The four sleeves are veined skin over bone hoops, bent with her elbow; each is fed by a black hose that comes from the bladder
+under the bed and over the rail. The wave is a squeeze that climbs each limb a quarter behind the last. With nobody in them the
+sleeves lie slack on the hide. Without power the wave stands still.
+
+The knot behind her head sends a hair-fine thread up to each flask. Her own line runs from the inside of her left elbow out over the
+rail to a port on her left side, never over her; drawn out, it is let back to the port and hangs there. A holed tank shows on the
+crown: one flask is split, runs dry in twenty seconds, and a thread falls from it to the floor. A burst crown is five jagged
+stumps that spill until they have run out. A jam, or a flask lifted, shakes the whole animal for a moment.
+
+Near: 6 draws, under 8,000 triangles. Far: the body and the fluid of the flasks, which burn brighter with distance. Heard close
+by: two reeds that breathe with the wave and a low heave from the bladder; the effects are `hollow_flask` (flasks lifted or
+burst) and `hollow_jam`.
 
 ## What it never does
 

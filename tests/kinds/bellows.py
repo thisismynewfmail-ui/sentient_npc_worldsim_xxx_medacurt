@@ -9,6 +9,8 @@
     ml), the care verbs last, no act moves her end later, the Wright's hand undoes it all;
   * the hive: wounded aliens never raise its ichor target.
 """
+import math
+
 from sentient.hollow import cantor as CANTOR
 from sentient.hollow import devices as DV
 from sentient.hollow import economy as ECO
@@ -374,7 +376,7 @@ function sit(h, broad, hair) {
 function run(mode, sg, n, each) {
   for (let i = 0; i < n; i++) {
     if (her && game.entities.map.has('w0')) {
-      const y = D.seatOf(dev, 0, W0), raw = { k: 'bellows', m: mode, sg, sa: 0, at: [X0, Y, X0], s: 0, f: 0 };
+      const y = D.seatOf(dev, 0, W0), raw = { k: 'bellows', m: mode, sg, sa: 0, at: [X0, Y, X0], s: 0, f: 0, ln: W0.ln0 ? 0 : 1 };
       W0.z += -0.7425 * (her.h - 1.7);                       // (as the server's body_at lays her: the top of her head at one place)
       her.obj.position.copy(W0); her.obj.rotation.y = y; her.last.hold = raw;
       const hold = Object.assign({}, dev.hx ? dev.hx[0] : null, raw, { kick: null, ka: -1 });
@@ -421,6 +423,10 @@ dev.st = { ...dev.st, punct: 1 }; run('endure', 0, 200); out.half = levels(); ru
 dev.st = { ...dev.st, punct: 0 }; run('endure', 0, 300); out.mended = levels(); out.leak2 = shown(6);
 D.onFx({ t: 'fx', kind: 'hollow_jam', pos: [dev.mid.x, dev.mid.y, dev.mid.z] }); out.kick = v.s.kick;
 dev.st = { ...dev.st, back: 1, wv: 0, pr: 0 }; run('endure', 0, 2); out.spill = shown(1); out.stumps = v.glass.visible && v.glass.geometry === D.S.g.belStumps; run('endure', 0, 200); out.dry = shown(1);
+// the line drawn out of her arm; no power
+const tip = () => [0, 1, 2].map((k) => (TH.array[k] + TH.array[k + 3] + TH.array[k + 6]) / 3);
+run('endure', 0, 60); out.tipIn = tip(); W0.ln0 = 1; run('endure', 0, 2); out.tipOut1 = tip(); run('endure', 0, 200); out.tipOut = tip(); W0.ln0 = 0;
+dev.st = { ...dev.st, back: 0, wv: 1, pr: 1 }; tile.pw = 0; dev.pw = 0; run('endure', 0, 200); { const p = dev.ph; run('endure', 0, 40); out.unpowered = Math.abs(dev.ph - p); } dev.pw = tile.pw = 0.9; run('endure', 0, 100); { const p = dev.ph; run('endure', 0, 40); out.powered = Math.abs(dev.ph - p); }
 game.entities.map.clear(); game.scene.remove(her.obj); dev.occ = [null]; tile.occ = [null]; run('', 0, 20);
 dev.occ = [1]; run('', 0, 2); v.memb.getMatrixAt(2, m4); { const e = m4.elements; out.doll = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]]; } dev.occ = [null]; run('', 0, 2);
 v.memb.getMatrixAt(2, m4); const e = m4.elements; out.slack = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]];
@@ -447,6 +453,8 @@ def model(ctx):
               and r["cracked"], "a holed tank: one flask split, run dry in twenty seconds, a thread falling from it; the others stand (%s %s %s)" % (r["full"], r["half"], r["holed"]))
     ctx.check(r["mended"] == r["full"] and not r["leak2"], "... and mended it fills again (%s)" % r["mended"])
     ctx.check(r["kick"] == 1 and r["spill"] and r["stumps"] and not r["dry"], "a jam shakes it; a burst crown leaves stumps, spills, and runs out")
+    ctx.check(math.dist(r["tipIn"], r["tipOut1"]) < 0.2 and math.dist(r["tipIn"], r["tipOut"]) > 0.3 and r["tipOut"][0] < -0.55, "the line drawn out goes back to the port and hangs there (%s %s %s)" % (r["tipIn"], r["tipOut1"], r["tipOut"]))
+    ctx.check(r["unpowered"] == 0 and r["powered"] > 0.5, "without power the wave stands still (%.3f; with it %.2f)" % (r["unpowered"], r["powered"]))
     ctx.check(r["slack"][1] < 0.6 * r["slack"][0] and r["slack"][2] < 0.75, "nobody in it: the sleeves lie slack on the hide (%s)" % r["slack"])
     ctx.check(r["doll"][1] > 0.9 * r["doll"][0] and r["doll"][2] > 0.72, "a stand-in in it: they are filled, and lie where her arms are (%s)" % r["doll"])
 
