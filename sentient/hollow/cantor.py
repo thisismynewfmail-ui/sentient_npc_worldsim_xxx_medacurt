@@ -2299,7 +2299,9 @@ def _roster_short(H, hive, cs, now, snap):
 
 def _launch_plan(H, hive, cs, now):
     """5.9's launch: planned at noon for dusk when reach > 0.35, a Pilot is free and a town is known (the plan raises
-    the need for charge); at dusk the ship goes when the spire holds 0.6 (spent at launch) - else no launch tonight."""
+    the need for charge); at dusk the ship goes when the spire holds 0.6 (spent at launch) and may throw its bolt
+    (economy.may_arc: nobody's heart racing at the gallery) - told "not now" it asks again at the next decisions, at the
+    third there is no launch tonight, as with too little charge."""
     from . import alloc as A
     from . import economy as ECO
     eco = hive["eco"]
@@ -2320,6 +2322,11 @@ def _launch_plan(H, hive, cs, now):
     mv2["launch_plan"] = None
     if ECO.level(hive, "charge") < LAUNCH_CHARGE or H.ships is None or not _units(H, hive, "pilot"):
         return None                                     # (no launch tonight)
+    if not ECO.may_arc(H, hive, now):
+        no = int(_fnum(plan.get("no"), 0.0)) + 1
+        if no < ECO.ARC_TRIES:
+            mv2["launch_plan"] = dict(plan, no=no)      # (not now: asked again at the next decision)
+        return None
     tid = plan.get("town")
     u = H.ships.launch(hive, {"kind": "raid", "tid": tid, "by": hive.get("cantor")})
     if not u:

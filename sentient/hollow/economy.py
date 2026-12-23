@@ -38,6 +38,7 @@ the v1 code reads it (hive["power"]).
     deck_index(dev)                        0..2 (F-7)
     care_reserve(hive)                     the lumen cells kept for care: N game hours of every deck's care load (D3)
     black_start(hive, deck, now, by)       a Wright's spark at a dark deck's trunk: charge 1.0 spent, the bank at 0.2
+    may_arc(H, hive, now)                  may the spire throw its bolt now?  (the running kinds that keep it are asked)
     dark_moves(H, hive, now)               a dark deck's women moved to the other decks' wards within 1 gh (D3)
     sabotage(H, hive, dev, key, by, now, arg=None)
                                            a verb's lasting effect (3.9's grammar) and its attribution tags (F1(1));
@@ -110,6 +111,8 @@ FAIL_AT = 0.05
 UNFAIL = 0.1                        # a dark deck lights again at this bank (the wheel's climb, the trunk)
 BLACK_BANK = 0.2                    # a black start sets the bank here ...
 BLACK_CHARGE = 1.0                  # ... spending this much of the spire's charge
+ARC_TRIES = 3                       # the spire says "not now" (may_arc) this often at most: then a launch goes without, a dark deck does not
+LAUNCH_NEAR_H = 6.0                 # game hours before a planned launch the spire's pile is not shed (2.5)
 TRUNK_BACK_H = 1.0                  # decks 1 and 2 light again once deck 3 has stood lit this long (and they were dark)
 RESERVE_H = 6.0                     # N: game hours of every deck's care load kept in cells (audit D3; PD-5)
 DARK_GRACE_H = 0.25                 # a deck dark this long: its women go to the other decks' wards (all within 1 gh)
@@ -641,12 +644,23 @@ def powered(sp):
 
 def eff_shed(hive, sp):
     """The kind's shed band, one higher for the doctrine's own WANTS kinds (2.5: SHED idles shed <= 2 "plus the
-    doctrine's adjustment"); None: never shed.  RELEASE goes by the kind's own shed instead (_release_one)."""
+    doctrine's adjustment") and, within LAUNCH_NEAR_H of a planned launch, among production (3) for whoever fills the
+    spire's pile (2.5's "Spark Gallery unless a launch is planned"); None: never shed.  RELEASE goes by the kind's own
+    shed instead (_release_one)."""
     s = sp["shed"]
     if s is None:
         return None
     w = (sp["doctrine"] or {}).get("wants") or {}
-    return s + 1 if _fin(w.get(hive.get("doctrine")), 1.0) > 1.0 else s
+    s = s + 1 if _fin(w.get(hive.get("doctrine")), 1.0) > 1.0 else s
+    return max(s, 3) if "charge" in sp["makes"] and _launch_near(hive) else s
+
+
+def _launch_near(hive):
+    """Is a ship to go within LAUNCH_NEAR_H game hours (the Cantor's launch_plan)?"""
+    eco = hive.get("eco") or {}
+    plan = (eco.get("missions_v2") or {}).get("launch_plan")
+    t = _fin(plan.get("t"), None) if isinstance(plan, dict) else None
+    return t is not None and t - _fin(eco.get("t"), 0.0) <= LAUNCH_NEAR_H * GAME_HOUR
 
 
 def _comfort(sp):
@@ -2487,9 +2501,29 @@ def power_settle(H, hive, occ, h, now, devs=None, beat=None):
     return win
 
 
+def may_arc(H, hive, now):
+    """May the spire throw its bolt now?  Whoever keeps the pile is asked before it is spent on one (a launch, a black
+    start): every running machine whose kind answers `may_arc(H, hive, dev, now)` - the Spark Gallery: nobody's heart racing
+    at its places, ninety seconds since the last (integration 5.3).  One no is a no; True where nobody keeps it.  A hook
+    that breaks says no, and is said: whoever asks waits a bounded time only (ARC_TRIES)."""
+    for dev in (hive.get("devices") or {}).values():
+        fn = getattr(_kind(dev.get("kind")), "may_arc", None)
+        if not callable(fn) or not running(dev):
+            continue
+        try:
+            if not fn(H, hive, dev, now):
+                return False
+        except Exception:
+            errors.report("the Hollow (economy): %s.may_arc" % dev.get("kind"), who=dev.get("id"))
+            return False
+    return True
+
+
 def black_start(hive, deck, now, by=None, H=None):
     """A Wright's spark at a dark deck's conduit trunk (the `spark` chore; deck 1..3): the spire's charge 1.0 spent,
-    the bank set to 0.2, the deck lit.  False when the deck is not dark or the charge is short."""
+    the bank set to 0.2, the deck lit.  False when the deck is not dark or the charge is short - or the spire may not throw
+    its bolt just now (may_arc; H given): he tries again, and the third time he strikes it all the same, for the dark and
+    the cold of a whole deck weigh more than a fright (the bolt goes up the spire, through nobody)."""
     if not is_v2(hive):
         return False
     try:
@@ -2501,6 +2535,12 @@ def black_start(hive, deck, now, by=None, H=None):
         return False
     if _fin(hive["eco"]["line"].get("charge"), 0.0) < BLACK_CHARGE - 1e-9:
         return False
+    no = pw["arc_no"] if isinstance(pw.get("arc_no"), list) and len(pw["arc_no"]) == 3 else [0, 0, 0]
+    if H is not None and not may_arc(H, hive, now) and _fin(no[d], 0.0) + 1 < ARC_TRIES:
+        no[d] = int(_fin(no[d], 0.0)) + 1
+        pw["arc_no"] = no
+        return False
+    pw.pop("arc_no", None)
     draw_line(hive, "charge", BLACK_CHARGE)
     pw["bank"][d] = max(pw["bank"][d], BLACK_BANK)
     pw["failed"][d] = False
