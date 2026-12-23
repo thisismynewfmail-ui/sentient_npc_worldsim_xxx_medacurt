@@ -44,14 +44,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 FAILS = []
-T0 = time.time()
+from hollowstand import SuiteClock   # noqa: E402
+CLOCK = SuiteClock()
 
 from sentient.hollow import panel_math as P   # noqa: E402
 
@@ -1240,8 +1240,7 @@ def main():
     cases = build_cases(stand)
     properties(cases)
     node_part(cases)
-    dt = time.time() - T0
-    check(dt < 5.0, "the suite ran in %.1f s (< 5 s)" % dt)
+    CLOCK.judge(check, 5.0, children=True)
     print("%d FAILED" % len(FAILS) if FAILS else "all passed", flush=True)
     return 1 if FAILS else 0
 

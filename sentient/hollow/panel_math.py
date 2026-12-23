@@ -140,9 +140,17 @@ def _double(v):
         return math.inf if v > 0 else -math.inf
 
 
+_P10 = tuple(10 ** i for i in range(10))
+
+
 def round_d(v, d=0):
     """The one rounding rule Python and JS compute bit for bit (halves round up): floor(v * 10**d + 0.5) / 10**d, d in
     0..9 (junk 0).  Infinity and NaN come back as they are; anything that is not a number is NaN."""
+    if type(v) is float and type(d) is int and 0 <= d <= 9:      # (what a panel sends, hundreds a pass: the same sum, straight)
+        p = _P10[d]
+        t = v * p + 0.5
+        if -1e300 < t < 1e300:
+            return math.floor(t) / p + 0.0
     f = _double(v)
     if f is None:
         return math.nan

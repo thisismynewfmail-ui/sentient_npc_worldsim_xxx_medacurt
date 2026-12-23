@@ -163,6 +163,12 @@ def register(cls):
         if ses.get("cap_vol") and not ses.get("cap_h"):
             raise ValueError("%s's session is capped by volume alone and it has no session_s of its own: nothing would ever "
                              "end her session (Kind.session_s turns the volume into clock seconds)" % kind)
+    if row is not None and not husk:
+        KS.check_born(row, _newborn(cls, kind, row))    # (raises: a rule true by a tile key its st0 leaves out)
+        blind = KS.out_of_sight(row) if row["live"] else ()
+        if blind:
+            errors.note(("hollow-out-of-sight", kind), "[hollow] %s: %s - the Cantor cannot see it, so it never fires, or "
+                        "always does: ask med.*, notes.*, held_h or hive.* instead" % (kind, "; ".join(blind)))
     if C is not None:
         judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
     else:
@@ -182,6 +188,19 @@ def register(cls):
         cls.bg = _session_bg(rb)                    # (on this class only: Kind itself is never changed)
     KINDS[cls.kind] = cls()
     return cls
+
+
+def _newborn(cls, kind, row):
+    """The record of a machine of this kind just made, as far as a rule can read it: nobody in it, and the tile its st0
+    gives.  None (nothing more is known than the row says) for an st0 that cannot do without a real place."""
+    n = row["slots"]
+    dev = {"id": "?", "kind": kind, "a": [0, 0, 0], "f": 0, "deck": 1, "slots": n, "occ": [None] * n, "cfg": {}, "st": {},
+           "on": True, "proc": {}, "p": {}, "tray": {}}
+    try:
+        dev["st"] = cls().st0(dev)
+    except Exception:
+        return None
+    return dev if isinstance(dev["st"], dict) else None
 
 
 def _session_bg(fn):
