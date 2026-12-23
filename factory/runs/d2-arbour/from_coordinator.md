@@ -7,3 +7,8 @@
    89-91 (head and skirt through the machine, tall and broad women, C.hold.m), 93-95 (looks that do nothing, distinct and still without power / off / jammed / broken, the same life near and far).
 4. Mind gate: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind arbour. Result on the branch at 2cd3758f (worktree as it stood): mind_gate_coord.txt in this folder.
    The main coordinator says a line has to change (see the gate output and LESSON 79).
+
+## Dec 23, 11:45 UTC (binding; for the repairer's next round, beside the verdict's findings)
+5. LESSONS 110-138. 137: a machine that has a person in it, not a seat with ornaments: raw goods in, making in stages, the piece leaving must be SEEN. 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the
+   loading arms that are coming; the tray shows its true number of pieces.
+6. Merge factory-next edca05b or newer; NOT 4d83f02, b7de72e, f8acb99 (they did not parse). Faults you worked round may be repaired there: LESSONS 128-136.
