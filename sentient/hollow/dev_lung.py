@@ -56,9 +56,10 @@ STRIKE_S, STUTTER_S = 30.0, 60.0                   # two within this are a stutt
 NEAR_S = 60.0                                      # a neighbour's strike still draws her for this long
 WEAR_JOLT = (0.004, 0.02)                          # what a stutter's jolt wears a machine that runs on rhythm
 UNSEEN_H = 3.0
+SEAT_IN = 0.19                                     # ... and nearer the axis than her cell's middle, clear of the anchor's chair back (kind_lung.SEAT_IN)
 EASED = 1.3                                        # an eased lung breathes this much longer (the client the same: st.ease)
 VALVES = 3
-SEAT_H = 0.42                                      # the deep throne's seat over the floor (poses.SEATS.deep.h, kind_lung.SEAT_H)
+SEAT_H = 0.64                                      # a throne's seat over the floor, just over its socket block (kind_lung.SEAT_H)
 STEPS = {k: v for k, v in KS.spec("lung")["st"].items() if k != "ph"}     # (the phase is read at every push, never a reason for one)
 
 
@@ -127,6 +128,9 @@ class Lung(Kind):
             dx, dz = axis_of(dev, pos)
             if math.hypot(dx, dz) > 0.5:
                 yaw = math.atan2(-dx, -dz)
+                r = math.hypot(dx, dz)
+                pos[0] += SEAT_IN * dx / r
+                pos[2] += SEAT_IN * dz / r
         return pos, yaw
 
     # ------------------------------------------------------------------------------------------------- her mask
@@ -402,7 +406,7 @@ class Lung(Kind):
                 best = max(best, 0.35 + 0.65 * SOC.tie(H, n.id, nid))       # (a stranger's stand counts too)
         cm["lung_tie"] = round(best, 3)
         cm["lung_choke"] = now < f_((dev.get("proc") or {}).get("stut_t"), -1e9) + 15.0
-        w = n.d.get("hollow_where")
+        w = (H.hives.get(ah.get("hive")) or {}).get("name")
         if cm["lung_on"]:
             n.mind.approach("fear", 0.15 if P.dial(dev, "ease") in (None, 1.0) else 0.08, 0.004, None,
                             "the big lung only listens to me, it asks nothing", w, now)

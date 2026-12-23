@@ -8,7 +8,7 @@ const BACK = SEATS.deep.back;
 const isStrike = (m) => m === 'break' || m === 'panic' || m === 'terror';
 
 registerPose('lung', {
-  seat: 'deep', seatH: SEATS.deep.h, origin: 'seat',
+  seat: 'deep', seatH: 0.64, origin: 'seat',
   recline: BACK,
   head: 0.55,
   breath: false,
