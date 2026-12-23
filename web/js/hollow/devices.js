@@ -293,9 +293,9 @@ function uBand(prof, end = 0, shut = true, half = false) {
 // `probe` the lowest of her over single points. Numbers in and out through typed arrays: after add nothing is made
 const BOX_EDGE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
 class Outline {
-  constructor(cap) {
-    this.cap = cap; this.n = 0; this.nodes = []; this.skirts = [];
-    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array(25 * 13); this.B = new Float64Array(cap * 5);
+  constructor(cap, nodes = 24) {
+    this.cap = cap; this.max = nodes; this.n = 0; this.nodes = []; this.skirts = []; this.to = null;
+    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array((nodes + 1) * 13); this.B = new Float64Array(cap * 5);
     this.C = new Float64Array(24); this.I = new Float64Array(3);           // (a box's corners; cut's slab: its axis - 0 or 2 -, its middle, its half breadth)
     this.X = new Float64Array(1400); this.Y = new Float64Array(1400);      // (cut's corners: along the slab, up)
     this.Px = new Float64Array(32); this.Pz = new Float64Array(32); this.Py = new Float64Array(32);   // (probe's points, its answers)
@@ -305,7 +305,7 @@ class Outline {
   add(m, joint, hung = true) {
     const take = (mesh) => {
       const p = mesh.geometry && mesh.geometry.attributes.position;
-      if (!p || !p.count || this.nodes.length >= 24) return;
+      if (!p || !p.count || this.nodes.length >= this.max) return;
       const node = this.nodes.push(mesh) - 1, sets = [];
       for (let i = 0; i + 3 < p.count; i += 4) {
         const keys = [], b = [1e3, 1e3, 1e3, -1e3, -1e3, -1e3];
@@ -325,11 +325,21 @@ class Outline {
     if (m.meshes[joint]) take(m.meshes[joint]);
     if (hung) for (const c of m.j[joint].children) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) take(h);
   }
-  // a mesh's columns in the device's frame, its origin there, its scale squared: row k of M
+  // a mesh's columns in the device's frame (or, with `to` - a world-to-frame matrix -, in that of a part that moves), its
+  // origin there, its scale squared: row k of M
   frameOf(dev, e, k) {
+    if (this.to) { this.frameIn(this.to.elements, e, k); return; }
     const M = this.M, c = dev.cos, s = dev.sin, o = k * 13, x = e[12] - dev.ox, z = e[14] - dev.oz;
     for (let d = 0; d < 3; d++) { const a = d * 4; M[o + d] = e[a] * c - e[a + 2] * s; M[o + 3 + d] = e[a + 1]; M[o + 6 + d] = e[a] * s + e[a + 2] * c; }
     M[o + 9] = x * c - z * s; M[o + 10] = e[13] - dev.oy; M[o + 11] = x * s + z * c;
+    M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+  }
+  frameIn(T, e, k) {
+    const M = this.M, o = k * 13;
+    for (let r = 0; r < 3; r++) {
+      for (let d = 0; d < 3; d++) M[o + r * 3 + d] = T[r] * e[d * 4] + T[r + 4] * e[d * 4 + 1] + T[r + 8] * e[d * 4 + 2];
+      M[o + 9 + r] = T[r] * e[12] + T[r + 4] * e[13] + T[r + 8] * e[14] + T[r + 12];
+    }
     M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
   }
   pose(dev) {
@@ -366,8 +376,8 @@ class Outline {
       for (let k = 0; k < 24; k += 2) c = this.edge(BOX_EDGE[k] * 3, BOX_EDGE[k + 1] * 3, c, ax, lo, hi);
     }
     for (let i = 0; i < this.skirts.length; i++) {                         // (a skirt's rings follow her legs: its walls read as they are now)
-      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = 24 * 13;
-      this.frameOf(this.dev, g.matrixWorld.elements, 24);
+      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = this.max * 13;
+      this.frameOf(this.dev, g.matrixWorld.elements, this.max);
       for (let k = 0; k + 11 < p.length; k += 24) {                        // (each wall is written twice: its outside, its inside)
         for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
         c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi);
@@ -394,6 +404,43 @@ class Outline {
         if (t0 <= t1 && t0 < low) low = t0;
       }
       this.Py[k] = low;
+    }
+  }
+  // the lowest of her over every point of a level grid (G: {x0, z0, h, nx, nz, y: Float32Array nx x nz, row by row along x}):
+  // her boxes over the points they cover, her skirts' walls sampled as close as the grid. What nothing of her covers is 9
+  field(G) {
+    const M = this.M, b = this.box, B = this.B, C = this.C, y = G.y, h = G.h;
+    y.fill(9);
+    for (let i = 0; i < this.n; i++) {
+      const w = i * 5, o = this.of[i] * 13, q = i * 6, k2 = 1 / M[o + 12];
+      const i0 = Math.max(0, Math.ceil((B[w] - G.x0) / h - 0.5)), i1 = Math.min(G.nx - 1, Math.floor((B[w + 1] - G.x0) / h + 0.5));
+      const j0 = Math.max(0, Math.ceil((B[w + 2] - G.z0) / h - 0.5)), j1 = Math.min(G.nz - 1, Math.floor((B[w + 3] - G.z0) / h + 0.5));
+      const gx = 1 / (M[o + 3] * k2 + 1e-9), gy = 1 / (M[o + 4] * k2 + 1e-9), gz = 1 / (M[o + 5] * k2 + 1e-9), py = -M[o + 10];
+      for (let u = i0; u <= i1; u++) for (let v = j0; v <= j1; v++) {
+        const at = u * G.nz + v;
+        if (B[w + 4] >= y[at]) continue;
+        const px = G.x0 + u * h - M[o + 9], pz = G.z0 + v * h - M[o + 11];     // (a line straight up through the point, in the box's own frame)
+        const lx = (M[o] * px + M[o + 3] * py + M[o + 6] * pz) * k2, ly = (M[o + 1] * px + M[o + 4] * py + M[o + 7] * pz) * k2, lz = (M[o + 2] * px + M[o + 5] * py + M[o + 8] * pz) * k2;
+        const ax = (b[q] - lx) * gx, bx = (b[q + 3] - lx) * gx, ay = (b[q + 1] - ly) * gy, by = (b[q + 4] - ly) * gy, az = (b[q + 2] - lz) * gz, bz = (b[q + 5] - lz) * gz;
+        const t0 = Math.max(ax < bx ? ax : bx, ay < by ? ay : by, az < bz ? az : bz), t1 = Math.min(ax < bx ? bx : ax, ay < by ? by : ay, az < bz ? bz : az);
+        if (t0 <= t1 && t0 < y[at]) y[at] = t0;
+      }
+    }
+    for (let i = 0; i < this.skirts.length; i++) {
+      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = this.max * 13;
+      this.frameOf(this.dev, g.matrixWorld.elements, this.max);
+      for (let k = 0; k + 11 < p.length; k += 24) {
+        for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
+        const nu = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.abs(C[3] - C[0]), Math.abs(C[5] - C[2]), Math.abs(C[6] - C[9]), Math.abs(C[8] - C[11])) / h)));
+        const nv = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.abs(C[9] - C[0]), Math.abs(C[11] - C[2]), Math.abs(C[6] - C[3]), Math.abs(C[8] - C[5])) / h)));
+        for (let a = 0; a <= nu; a++) for (let c = 0; c <= nv; c++) {
+          const s = a / nu, t = c / nv, w0 = (1 - s) * (1 - t), w1 = s * (1 - t), w2 = s * t, w3 = (1 - s) * t;
+          const u = Math.round((w0 * C[0] + w1 * C[3] + w2 * C[6] + w3 * C[9] - G.x0) / h), v = Math.round((w0 * C[2] + w1 * C[5] + w2 * C[8] + w3 * C[11] - G.z0) / h);
+          if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue;
+          const yy = w0 * C[1] + w1 * C[4] + w2 * C[7] + w3 * C[10], at = u * G.nz + v;
+          if (yy < y[at]) y[at] = yy;
+        }
+      }
     }
   }
 }
@@ -1764,7 +1811,7 @@ KIND.memory = {
 // on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The bed is moulded to her: its top
 // follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a centimetre below her, measured
 // from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from -1.3 m, columns along z from
-// -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
+// -0.95 m, 0.1 m apart); under a broad woman, wide sleeves, a skirt, long hair it gives further (PressedBed). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
 // never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry haze under the canopy, and the
 // lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95 deep).
 const CRADLE_Y = -3.6;                         // her body_at: the anchor's floor - 3.6 (dev_basic.Cradle)
@@ -1789,11 +1836,13 @@ export function cradleBedTop(x, z) {
   const mm = R[i][j] * (1 - u) * (1 - w) + R[i + 1][j] * u * (1 - w) + R[i][j + 1] * (1 - u) * w + R[i + 1][j + 1] * u * w;
   return B.top + mm / 1000;
 }
-// the padded bed: a cushion over the table's extent, its top moulded as cradleBedTop, its edges rolled down to a flat
-// underside 0.09 m below the deepest hollow; uv in metres
-const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_LOW = -3.81, BED_ROLL = 0.07;
+// the padded bed: a cushion over the table's extent, its top moulded as cradleBedTop, its edges rolled down to BED_LOW, its
+// underside a hull that hangs deepest under her shoulders and her hair (bedHull); uv in metres. BED_N: its top's cells
+const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_LOW = -3.81, BED_ROLL = 0.07, BED_N = [34, 26];
+const ease01 = (t) => { const u = cl(t, 0, 1); return u * u * (3 - 2 * u); };
+const bedHull = (x, z) => BED_LOW - 0.19 * ease01((x + 1.24) / 0.13) * ease01((0.44 - x) / 0.6) * ease01((z + 0.9) / 0.42) * ease01((0.4 - z) / 0.17);
 function cradleBedGeo(q = 1) {
-  const nx = Math.max(6, Math.round(34 * q)), nz = Math.max(5, Math.round(26 * q)), pos = [], uv = [], idx = [];
+  const nx = Math.max(6, Math.round(BED_N[0] * q)), nz = Math.max(5, Math.round(BED_N[1] * q)), pos = [], uv = [], idx = [];
   const at = (i, j) => {
     const u = i / nx, w = j / nz;
     const x = BED_X[0] + (BED_X[1] - BED_X[0]) * u, z = BED_Z[0] + (BED_Z[1] - BED_Z[0]) * w;
@@ -1806,16 +1855,77 @@ function cradleBedGeo(q = 1) {
   };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const p = at(i, j); pos.push(p[0], p[1], p[2]); uv.push(p[0] * 1.5, p[2] * 1.5); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  // the underside: one flat sheet
-  const o = pos.length / 3;
-  for (const [x, z] of [[BED_X[0], BED_Z[0]], [BED_X[1], BED_Z[0]], [BED_X[0], BED_Z[1]], [BED_X[1], BED_Z[1]]]) { pos.push(x, BED_LOW, z); uv.push(x * 1.5, z * 1.5); }
-  idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  // the underside: the hull
+  const o = pos.length / 3, mx = Math.max(4, Math.round(14 * q)), mz = Math.max(4, Math.round(12 * q));
+  for (let j = 0; j <= mz; j++) for (let i = 0; i <= mx; i++) {
+    const x = BED_X[0] + (BED_X[1] - BED_X[0]) * i / mx, z = BED_Z[0] + (BED_Z[1] - BED_Z[0]) * j / mz;
+    pos.push(x * 0.985 - 0.006, bedHull(x, z), z * 0.985 - 0.00375); uv.push(x * 1.5, z * 1.5);
+  }
+  for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) { const a = o + j * (mx + 1) + i, b = a + 1, c = a + mx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+// The bed under a woman: the same cushion, its top pressed in wherever she lies lower than it is moulded - a broad shoulder,
+// a sleeve's pocket, the hair that hangs off her as she lies on her side and beds into it, a hem - to BED_GAP under the
+// lowest of her (Outline) within a cell of each point of it, and never through its own hull. It sinks with her at once and
+// fills again slowly. Its geometry is its device's own; its top is the first BED_N[0]+1 x BED_N[1]+1 points of it
+const BED_GAP = 0.008, BED_FILL = 0.25;                                 // (m; m/s)
+class PressedBed {
+  constructor(geo) {
+    this.geometry = geo; this.pos = geo.attributes.position.setUsage(THREE.DynamicDrawUsage); this.nor = geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    const nx = this.nx = BED_N[0] + 1, nz = this.nz = BED_N[1] + 1, P = this.pos.array;
+    this.rest = new Float32Array(nx * nz); this.least = new Float32Array(nx * nz); this.nor0 = Float32Array.from(this.nor.array.subarray(0, nx * nz * 3));
+    for (let k = 0; k < nx * nz; k++) { this.rest[k] = P[k * 3 + 1]; this.least[k] = Math.min(P[k * 3 + 1], bedHull(P[k * 3], P[k * 3 + 2]) + 0.014); }
+    const h = 0.025, gx = Math.round((BED_X[1] - BED_X[0]) / h) + 5, gz = Math.round((BED_Z[1] - BED_Z[0]) / h) + 5;
+    this.G = { x0: BED_X[0] - 2 * h, z0: BED_Z[0] - 2 * h, h, nx: gx, nz: gz, y: new Float32Array(gx * gz) };
+    this.T = new Float32Array(gx * gz);
+    this.deep = 0;                                                          // (how far the deepest of it is pressed in)
+  }
+  // press it: her outline posed in the cradle's frame, or null (nobody there: it fills); dt since the last time
+  press(low, dt) {
+    const G = this.G, y = G.y, T = this.T, P = this.pos.array, N = this.nor.array, nx = this.nx, nz = this.nz, up = BED_FILL * dt;
+    if (low) {
+      low.field(G);
+      for (let u = 0; u < G.nx; u++) for (let v = 0; v < G.nz; v++) {      // (the lowest within two steps of each point: along z, then along x)
+        let m = 9;
+        for (let k = v < 2 ? 0 : v - 2, e = v + 2 < G.nz ? v + 2 : G.nz - 1; k <= e; k++) { const q = y[u * G.nz + k]; if (q < m) m = q; }
+        T[u * G.nz + v] = m;
+      }
+    }
+    let deep = 0;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const k = j * nx + i;
+      let want = this.rest[k];
+      if (low) {
+        const u = Math.round((P[k * 3] - G.x0) / G.h), v = Math.round((P[k * 3 + 2] - G.z0) / G.h);
+        let m = 9;
+        for (let c = u < 2 ? 0 : u - 2, e = u + 2 < G.nx ? u + 2 : G.nx - 1; c <= e; c++) { const q = T[c * G.nz + v]; if (q < m) m = q; }
+        m -= BED_GAP;
+        if (m < want) want = m < this.least[k] ? this.least[k] : m;
+      }
+      const now = P[k * 3 + 1], to = want < now + up ? want : now + up, d = this.rest[k] - to;
+      P[k * 3 + 1] = to;
+      if (d > deep) deep = d;
+    }
+    this.deep = deep;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {            // (its light: from the slope between its neighbours; the rolled edge keeps its own)
+      const k = j * nx + i, o = k * 3;
+      if (i < 2 || j < 2 || i > nx - 3 || j > nz - 3) { N[o] = this.nor0[o]; N[o + 1] = this.nor0[o + 1]; N[o + 2] = this.nor0[o + 2]; continue; }
+      const a = (P[o - 2] - P[o + 4]) / (P[o + 3] - P[o - 3]), c = (P[o - nx * 3 + 1] - P[o + nx * 3 + 1]) / (P[o + nx * 3 + 2] - P[o - nx * 3 + 2]), l = 1 / Math.sqrt(a * a + 1 + c * c);
+      N[o] = a * l; N[o + 1] = l; N[o + 2] = c * l;
+    }
+    this.pos.needsUpdate = true; this.nor.needsUpdate = true;
+  }
+  // its top at (x, z) as it is now (for the tests: between its points, as it is drawn)
+  topAt(x, z) {
+    const P = this.pos.array, fi = cl((x - BED_X[0]) / (BED_X[1] - BED_X[0]), 0, 1) * (this.nx - 1), fj = cl((z - BED_Z[0]) / (BED_Z[1] - BED_Z[0]), 0, 1) * (this.nz - 1);
+    const i = Math.min(this.nx - 2, Math.floor(fi)), j = Math.min(this.nz - 2, Math.floor(fj)), u = fi - i, w = fj - j, y = (a, b) => P[((j + b) * this.nx + i + a) * 3 + 1];
+    return u + w <= 1 ? y(0, 0) + (y(1, 0) - y(0, 0)) * u + (y(0, 1) - y(0, 0)) * w : y(1, 1) + (y(0, 1) - y(1, 1)) * (1 - u) + (y(1, 0) - y(1, 1)) * (1 - w);
+  }
 }
 // the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
 // head-end half only, both sides open - its rim (-2.51 m) a little over 0.2 m above her highest point there (the shoulder
@@ -1843,13 +1953,13 @@ export function cradleCanopy() {
 }
 KIND.cradle = {
   at: [0, -3.3, 0],
-  low: -3.9,
+  low: -4.1,
   tier: 'standard', far: true,
   seats: [[0, CRADLE_Y, 0, 0]], pose: 'cradle', standin: { on: 'drift', off: 'watch', night: 'drift', mix: [['doze', 0.25]] },
   demo: { st: { on: 1, pulse: 0.55 }, occ: 1 }, reads: ['on', 'pulse'],
   view: [-3.1, 5.2, 0.12, 0.55, 2.4], detail: [-0.35, -3.25, 0, 2.4, 0.4, 0.25], cam: [4.5, 1.2, -0.1],
   beacons: [[-0.6, CAN_C[1] + 0.34, -0.2, 1.1, BEACON.lavender, (d) => (0.25 + 0.75 * d.sm.pulse) * d.glowK], [0.1, -3.45, -0.25, 0.7, BEACON.lavender, (d) => 0.6 * d.sm.pulse * d.glowK]],
-  pick: [[-1.3, -3.92, -0.98, 0.5, CAN_C[1] + CAN_R + 0.04, 0.48], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]],
+  pick: [[-1.3, -4.1, -0.98, 0.5, CAN_C[1] + CAN_R + 0.04, 0.48], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]],
   budget: { draws: 8, drawsFar: 4, tris: 12000 },
   parts(q) {
     const far = q < 1;
@@ -1863,13 +1973,14 @@ KIND.cradle = {
     // the cradle (it rocks: its own part), in the device's frame: the keel, a spine of bone under the bed, curving up at
     // both ends like a boat's
     const bone = [], pad = [];
-    bone.push(tube([[-1.3, -3.66, -0.25], [-0.9, -3.83, -0.25], [-0.3, -3.87, -0.25], [0.2, -3.85, -0.25], [0.5, -3.7, -0.25]], 0.05, 0.04, { radial: 8, knot: 0.1 }));
+    const under = (x, z) => bedHull(x, z) - 0.026;                         // (the ribs' middle line, along the hull)
+    bone.push(tube([[-1.36, -3.64, -0.25]].concat([-1.2, -1.05, -0.8, -0.45, -0.15, 0.1, 0.32].map((x) => [x, under(x, -0.25) - 0.03, -0.25]), [[0.5, -3.7, -0.25]]), 0.05, 0.04, { radial: 8, knot: 0.1 }));
     // ribs: from the keel out under the bed and up its two long sides to the rails - low, so her whole figure shows
     for (let k = 0; k < 9; k++) {
       const x = -1.15 + k * 0.2;
       for (const s of [-1, 1]) {
         const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, top = cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.07;
-        bone.push(tube([[x, -3.86, -0.25], [x, -3.86, -0.25 + (zr + 0.25) * 0.55], [x, -3.78, zr * 0.98], [x, top, zr]], 0.024, 0.014, { radial: 6 }));
+        bone.push(tube([[x, under(x, -0.25) - 0.012, -0.25]].concat([0.25, 0.5, 0.72, 0.9].map((k2) => { const z = -0.25 + (zr + 0.25) * k2; return [x, under(x, z) - 0.004, z]; }), [[x, -3.79, zr], [x, top, zr]]), 0.024, 0.014, { radial: 6 }));
       }
     }
     // the rails along both sides and round the foot, a little over the bed's edge
@@ -1907,10 +2018,15 @@ KIND.cradle = {
     v.rockIn.position.set(0, -(CRADLE_Y + 0.29), 0);
     v.rock.add(v.rockIn);
     D._static(dev, v, 'rock', v.rockIn);
-    // (the padded bed: its own mesh near - it gives under her as she is laid onto it)
+    const near = D._nearGroup(v, v.rockIn);
+    // (the padded bed: its own mesh near. While someone lies on it, and until it has filled again, the pressed one is drawn)
     v.pad = null;
     for (let i = 0; i < v.statics.length; i++) if (v.statics[i].part === 'rock' && v.statics[i].mat === 'flesh') v.pad = v.statics[i].mesh;
-    const near = D._nearGroup(v, v.rockIn);
+    v.bed = new PressedBed(cradleBedGeo(1));
+    D._own.push(v.bed.geometry);
+    v.press = D._mesh(v.bed.geometry, S.m.flesh, dev.u, near);
+    v.press.visible = false;
+    v.low = new Outline(160, 40); v.low.to = new THREE.Matrix4(); v.fitM = null; v.pressT = 0; v.pressN = 0;
     // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
     v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
       uInnerC: rawCol(0.66, 0.5, 1.0), uInner: 0, uSeed: dev.seed % 13 };
@@ -1949,20 +2065,26 @@ KIND.cradle = {
     const ea = 1 - Math.exp(-f.dt * (4 + 26 * w));
     v.rk.rx += (cl(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (cl(rz, -0.15, 0.15) - v.rk.rz) * ea;
     v.rock.rotation.x = v.rk.rx; v.rock.rotation.z = v.rk.rz;
-    // the bed gives as she is laid onto it and fills again under her: while her turn passes 45-95 % of the lie (holdGroup's
-    // tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the pad sinks 4.5 cm then
-    if (v.pad) {
-      const u = ht && Number.isFinite(ht.rz) ? ht.rz / CRADLE_RZ : 1;
-      let a = (u - 0.45) / 0.15, b = (u - 0.85) / 0.1;
-      a = a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a); b = b < 0 ? 0 : b > 1 ? 1 : b * b * (3 - 2 * b);
-      v.pad.position.y = -0.045 * a * (1 - b);
-    }
     v.rockIn.position.y = -v.rock.position.y;
     // the cords: from the root to where the rocking cradle holds them now
     v.rock.updateMatrix(); v.rockIn.updateMatrix();
     const M = D._m.multiplyMatrices(v.rock.matrix, v.rockIn.matrix);
     for (let i = 0; i < 3; i++) v.cords.set(i, v.cordTop[i], D._v[0].copy(v.cordEnd[i]).applyMatrix4(M), 0.04, i ? 0.024 : 0.03);
     v.cords.commit();
+    // the bed gives under her (in its own rocking frame): every frame while she is laid onto it, thirty times a second once
+    // she lies there - she and the bed rock as one, only her hair, her breath and what she struggles with still move
+    if (f.full && v.pad) {
+      v.pressT += f.dt; v.pressN++;
+      if (m && v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; const L = v.low; L.clear(); for (const k in m.j) L.add(m, k); for (const q of m.skirts) L.skirts.push(q); v.pressN = 0; }
+      const lies = w > 0.99 && v.pressN > 90;
+      if ((m || v.bed.deep > 0.001) && !(lies && v.pressT < 0.03)) {
+        if (m) { v.low.to.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).multiply(M).invert(); v.low.pose(dev); }
+        else v.fitM = null;
+        v.bed.press(m ? v.low : null, v.pressT);
+        v.pressT = 0;
+      }
+      v.press.visible = !!m || v.bed.deep > 0.001; v.pad.visible = !v.press.visible;
+    }
     // the light: st.pulse (the server's: 0 empty, 0.15 the vapour off, 0.55 a sleeper, 0.95 deep), a slow swell (0.22 Hz)
     const want = st.pulse !== undefined ? cl(fin(st.pulse, 0), 0, 1) : (e && on ? 0.55 : 0);
     sm.pulse += (want - sm.pulse) * (1 - Math.exp(-f.dt * 1.2));
