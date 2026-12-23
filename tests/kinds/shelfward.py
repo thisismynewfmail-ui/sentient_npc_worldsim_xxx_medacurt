@@ -14,7 +14,7 @@ REACH = {
     "dark": lambda bed, her, t: bed.bank(0.0),
     "grille": lambda bed, her, t: bed.k._lift(bed.hive, bed.dev, 9 if her.slot != 9 else 8, bed.now) if int(t) % 20 == 3 else None,
     "bowl": lambda bed, her, t: (her.set(hunger=0.5), bed.do("bowl")) if int(t) == 5 else None,
-    "call": lambda bed, her, t: bed.dev["proc"].update(call_t=bed.now) if int(t) == 5 else None,
+    "call": lambda bed, her, t: bed.k._stir(bed.dev["proc"], "call", bed.now) if int(t) == 5 else None,
     "thread": lambda bed, her, t: bed.dev["proc"].update(thread={"at": her.slot, "k": 2, "t": bed.now, "who": None, "dir": 1})
     if int(t) == 5 else None,
     "phrase": lambda bed, her, t: bed.act("speak", her.slot, "help") if int(t) == 5 else None,
@@ -209,7 +209,174 @@ def _jam(ctx):
     ctx.check(units == 6.0, "a jammed niche leaves the other places at work (%s of 6 units)" % units)
 
 
+def _spouts(ctx):
+    """The spouts open when they are needed: dry basins, a hungry and thirsty woman, lit deck or dark."""
+    for dark in (False, True):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        bed.dev["st"]["w"] = 1.0
+        if dark:
+            bed.bank(0.0)
+        bed.line("water", 0.0)
+        bed.run(3)
+        her.set(hunger=0.45, thirst=0.45)
+        dry = bed.k.exposure(bed.H, bed.hive, bed.dev, her.slot, her.n, her.sm)
+        got = bed.act("spouts")
+        ctx.check(got.ok and her.body.thirst <= 0.3 and her.body.hunger <= 0.3 and dry["thirst"] > 0.0,
+                  "%s: the spouts open for a woman at 0.45 hunger and thirst (%s, to %.2f and %.2f)"
+                  % ("dark deck" if dark else "dry line", got, her.body.hunger, her.body.thirst))
+        bed.run(ctx.GH)
+        ctx.check(bed.dev["st"]["sp"] == 3 and her.body.thirst <= 0.31, "... and an hour on the basins still stand full (sp %s)" % bed.dev["st"]["sp"])
+
+
+def _jam_full(ctx):
+    """The hive's whole beat clears old reservations: a woman set down behind a jammed grille is led on all the same."""
+    bed = ctx.bed(mind=False, others=("vine", "berth"))
+    bed.fill("rested", 2)
+    ctx.check(bed.act("jam_open").ok and not bed.k.slot_ok(bed.hive, bed.dev, 2) and bed.k.slot_ok(bed.hive, bed.dev, 3),
+              "the kind says which niche shuts nobody in")
+    bed.run(10, hive="full", every=5.0)
+    her = bed.put("rested", slot=2)
+    bed.run(30, hive="full", every=5.0)
+    ctx.check(her.held and her.slot == 3 and not bed.dev["occ"][2], "put behind the jammed grille she is led on to the next niche (%s)" % her.slot)
+    far = ctx.bed(mind=False)
+    far.fill("rested", 2)
+    far.act("jam_open")
+    out = far.put("rested", slot=2, out=True)
+    far.run(5)
+    ctx.check(out.held and out.slot == 3, "... out of the world too (%s)" % out.slot)
+    full = ctx.bed(mind=False)
+    women = full.fill("rested", 9)
+    ctx.check(full.act("jam_open").ok, "the last empty niche is jammed")
+    last = full.put("rested", slot=9)
+    full.run(5)
+    ctx.check(not last.held and all(w.held for w in women), "with no sound niche left she walks out, and nobody else does")
+
+
+def _heard(ctx):
+    """Every woman hears each grille once, whatever fraction the clock stands at."""
+    lost = twice = own = 0
+    for t0 in (1234.0, 1234.0004, 50000.0, 87583.68):
+        for scale in (1.0, 1.7, 60.0):
+            bed = ctx.bed(mind=False)
+            her = bed.put("rested", slot=0)
+            bed.run(3)
+            t = t0
+            bed.H.s.clock.t = t
+            bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, scale, t)
+            for i in range(20):
+                bed.k._lift(bed.hive, bed.dev, 7, t)
+                for _ in range(20):
+                    t += 0.05 * scale
+                bed.H.s.clock.t = t
+                n = bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, scale, t).count("grille")
+                n2 = bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, scale, t).count("grille")
+                lost += n == 0
+                twice += n + n2 > 1
+            bed.k._lift(bed.hive, bed.dev, 0, t)
+            own += "grille" in bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, scale, t)
+    ctx.check(lost == twice == own == 0, "240 grilles heard once each at twelve clocks (%d lost, %d twice, %d her own)" % (lost, twice, own))
+
+
+def _entry(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", slot=4)
+    bed.run(4)
+    ctx.check(bed.dev["st"]["g"] == 0 and ("free", 4) not in bed.offers(4),
+              "whoever brought her drops the grille behind her: down after 4 s (g %s)" % bed.dev["st"]["g"])
+    lk = bed.act("prise", her.slot)
+    bed.run(ctx.GH)
+    ctx.check(lk.ok and bed.dev["st"]["g"] == 0 and her.held, "a grille prised up stands its while and falls again (%s)" % lk)
+
+
+def _tumblers(ctx):
+    """One lock a niche: the right glyphs raise that grille and no other, and new ones stand over it once it is down."""
+    from sentient.hollow import panel as P
+    bed = ctx.bed(mind=False)
+    bed.fill("rested", 3)
+    bed.run(5)
+    lock = P.kind_of(bed.dev, bed.H, bed.hive)[1].locks["grille"]
+    bed.tile()
+    was = [list(c) for c in bed.dev["st"]["clue"]["grille"]]
+    ctx.check(all(was[i] == list(P.lock_answer(bed.hive, bed.dev, lock, place=i)) for i in range(10)), "the lintels show each niche's own glyphs from the first (%s)" % was[:3])
+    bed.panel(1, "held")
+    got = bed.act("tumble", 1, P.lock_answer(bed.hive, bed.dev, lock, place=1))
+    ctx.check(len(was) == 10 and got.ok and bed.dev["st"]["g"] == 2, "niche 2's own glyphs raise grille 2 alone (%s, g %s)" % (got, bed.dev["st"]["g"]))
+    bed.run(ctx.GH)
+    now = bed.dev["st"]["clue"]["grille"]
+    ctx.check(bed.dev["st"]["g"] == 0 and now[1] != was[1] and now[0] == was[0] and now[2] == was[2] and not P.lock_is_open(bed.H, bed.dev, "grille"),
+              "down again, its glyphs are new and its neighbours' are not")
+
+
+def _hears_dark(ctx):
+    """In the dark the ticking teaches the springs to those awake, sooner than their own pacing does."""
+    bed = ctx.bed(mind=False)
+    awake, asleep = bed.put("rested", slot=0), bed.put("rested", slot=5)
+    bed.dev["st"]["w"] = 0.9
+    bed.run(1)
+    bed.bank(0.0)
+    for _ in range(50):
+        _mode(awake, "sing")
+        _mode(asleep, "rest")
+        bed.run(1)
+    ctx.check(awake.ah.get("wise") and not asleep.ah.get("wise"), "50 s of ticking in the dark teach the one who listens, not the one who sleeps")
+
+
+def _warm(ctx):
+    bed = ctx.bed(mind=False)
+    bed.put("rested")
+    bed.dev["st"]["w"] = 1.0
+    bed.bank(0.0)
+    bed.run(ctx.GH * 8)
+    ctx.check(bed.dev["proc"]["temp"] >= 18.0, "eight game hours into the dark the floor still keeps 18 C (%.1f)" % bed.dev["proc"]["temp"])
+
+
+def _junk(ctx):
+    """A damaged save heals at the first beat."""
+    bad = []
+    for path, v in (("up", {"3": "soon", "x": 1, "44": None, "5": True}), ("up", []), ("thread", {"at": "q", "k": None, "t": None}), ("thread", "x"),
+                    ("thread", {"at": 77, "k": 1, "t": 1.0}), ("ev", {"grille": "x"}), ("ev", 4), (None, []), (None, "x")):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", slot=2)
+        bed.run(2)
+        if path is None:
+            bed.dev["proc"] = v
+        else:
+            bed.dev["proc"][path] = v
+        try:
+            for _ in range(2):
+                bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+                bed.k.tick(bed.H, bed.hive, bed.dev, 2, her.n, her.ah, 1.0, bed.now)
+                bed.k.vals(bed.H, bed.hive, bed.dev, 2, her.n, her.sm)
+                bed.k.snap(bed.H, bed.dev, 2, her.n, her.ah)
+        except Exception as e:
+            bad.append((path, v, repr(e)))
+    ctx.check(not bad, "nine damaged records of the tier heal (%s)" % (bad[:2] or "all"))
+
+
+def _together(ctx):
+    """Stillness is caught from the next niche: a tier that knows the springs and has the heart for it runs them down with
+    nobody pinned to it; a frightened one goes on winding."""
+    end = []
+    for keep in (dict(anger=0.3, hope=0.9, fear=0.05, sadness=0.0), dict(fear=0.9, hope=0.5, anger=0.0)):
+        bed = ctx.bed()
+        bed.dev["st"]["w"] = 0.6
+        row = bed.fill("rested", 10)
+        most = 0
+        for w in row:
+            w.ah["wise"] = 1
+        for _ in range(48):
+            for w in row:
+                w.set(**keep)
+            bed.run(12.5, scale=5.0, step=2.5)
+            most = max(most, sum(w.mode == "still" for w in row))
+        end.append((bed.dev["st"]["w"], most))
+    ctx.check(end[0][0] < 0.6 < end[1][0], "half a game day: the wise and resolute let the springs down %.3f (up to %d still at once), the frightened wind them to %.3f (%d)"
+              % (end[0] + end[1]))
+
+
 def checks(ctx):
-    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place, _jam):
+    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place, _jam, _spouts, _jam_full, _heard, _entry, _tumblers,
+                 _hears_dark, _warm, _junk, _together):
         part(ctx)
     return ctx.results

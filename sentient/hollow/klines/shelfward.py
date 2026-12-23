@@ -150,8 +150,8 @@ PAINS = "the bone floor and the grille that never opens for me"
 
 DONE = {
     ("shelfward", "spouts"): "Ten basins fill. Along the tier, hands reach for them.",
-    ("shelfward", "tumble"): "The key bar slides along the lintel. The grilles will rise.",
-    ("shelfward", "sigil"): "The glyphs turn over for it. The grilles will rise.",
+    ("shelfward", "tumble"): "The key slides off its foot. The grille stands, without a sound.",
+    ("shelfward", "sigil"): "The glyphs turn over for it. The grille stands.",
     ("shelfward", "prise"): "It shrieks up a rib at a time and stands. Not for long.",
     ("shelfward", "free"): "The grille hisses up. She ducks out under it.",
     ("shelfward", "open_tier"): "Ten grilles go up like a breath drawn in.",
@@ -161,5 +161,5 @@ DONE = {
 LOG = {
     ("shelfward", "knock"): "Knocking along tier {tier}", ("shelfward", "song"): "A song along the tier",
     ("shelfward", "dry"): "The spouts ran dry", ("shelfward", "grille"): "A grille raised at niche {n}",
-    ("shelfward", "open"): "The springs ran out: the tier stands open",
+    ("shelfward", "loose"): "Niche {n} will not shut: she walked out", ("shelfward", "open"): "The springs ran out: the tier stands open",
 }
