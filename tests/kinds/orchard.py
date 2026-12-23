@@ -140,6 +140,10 @@ def checks(ctx):
     cx, cz = (sum(p[0][i] for p in pts) / 6 for i in (0, 2))
     ok = all(abs(math.hypot(p[0][0] - cx, p[0][2] - cz) - O.RING) < 1e-6
              and abs(-math.sin(p[1]) * (cx - p[0][0]) - math.cos(p[1]) * (cz - p[0][2]) - O.RING) < 1e-6 for p in pts)
+    js = ctx.js("kind")
+    ctx.check("R = %s, SEAT_Y = %s," % (O.RING, O.SEAT_Y) in js and "origin: [0, SEAT_Y, 0]" in js
+              and "seatH: %s" % O.SEAT_Y in ctx.js("pose"),
+              "the browser's ring, seat height and pose are the server's, and the tree stands on the floor")
     ctx.check(ok, "six couches on a ring of %.1f m, every one facing the trunk" % O.RING)
 
     # ---- a line shut and forgotten is set again; one watched is not
