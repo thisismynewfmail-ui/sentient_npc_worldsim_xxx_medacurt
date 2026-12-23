@@ -1,0 +1,3 @@
+- At 30 m by night the slab is faint (verdicts 1-3).
+- A junk negative proc.ref in a save costs the hoard that many tools once (verdict 3, nit).
+- A slate that dropped or was taken while the player was too far for the full frame plays its small movement when he comes back.

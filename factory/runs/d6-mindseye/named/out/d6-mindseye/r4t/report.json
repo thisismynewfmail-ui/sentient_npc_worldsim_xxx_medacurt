@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T13:13:53.180Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "mindseye": {
+   "label": "Mind's-Eye Lathe",
+   "live": true,
+   "kind": "mindseye",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "mindseye occupied - day",
+     "bad": false
+    },
+    {
+     "label": "mindseye occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "mindseye occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "mindseye empty - night",
+     "bad": false
+    },
+    {
+     "label": "mindseye working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "mindseye stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "mindseye occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "mindseye occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "mindseye close look - day",
+     "bad": false
+    },
+    {
+     "label": "mindseye close look - night",
+     "bad": false
+    },
+    {
+     "label": "mindseye hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "mindseye a chore: wright, apply (tap)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "mindseye_p0",
+     "k": "mindseye",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1073,
+    "hue": 116,
+    "n": 21102,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13790,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13790
+    }
+   },
+   "staticVerts": 9463,
+   "farVerts": 1827,
+   "far": {
+    "draws": 4,
+    "tris": 3198,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 3198
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "apply",
+    "style": "tap",
+    "prop": "design_slate",
+    "chorePose": true,
+    "tendT": {
+     "style": "tap",
+     "fwd": 0.6,
+     "up": 1.5
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 691.6,
+    "withKg": true
+   },
+   "mergeMs": 638.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13790 tris <= 14000 (alone: 9 draws, 13790 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3198 <= 40 % of near 13790"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 9463 <= 20000, far 1827 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 10.73 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 116 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (mindseye/engaged)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 691.6 ms (with its geometry merge); merges 638.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.328,
+  "updateP95": 0.2,
+  "frameMs": 0.384,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 12130,
+  "programs": 45
+ },
+ "layouts": {
+  "mindseye.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "mindseye occupied - day",
+    "mindseye occupied - hive night",
+    "mindseye occupied - night, another side",
+    "mindseye empty - night",
+    "mindseye working state, close (demo.st2)",
+    "mindseye stand-ins at night (1/1 figures)",
+    "mindseye occupied - 30 m (tier 0)",
+    "mindseye occupied - 70 m (tier 1, 1 beacons)",
+    "mindseye close look - day",
+    "mindseye close look - night",
+    "mindseye hive power failing (pw 0.1)",
+    "mindseye a chore: wright, apply (tap)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 19
+ }
+}

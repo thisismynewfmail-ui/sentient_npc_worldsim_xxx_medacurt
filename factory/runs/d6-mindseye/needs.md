@@ -49,3 +49,8 @@ Still open: 1, 4, 5 (its first half), 6, 7.
 10. test_hollow_factory_client.py --kind <one kind>: 'the renderer's own at most as much a device' fails for any single kind (loom, cradle too): a fixed cost divided by one device.
 11. For everyone: the settle charges `eats` for whole beats. A kind that works for a part of a beat (a session's end, a rest) overpays, by up to 60 % at 120 s beats. Pay for what was made with ECO.draw
     and leave a tiny `dev["pend"]` so that the settle still writes `sat`.
+
+## Repair 3 (Dec 23, merged with factory-next be88ae38)
+12. devkit `demo/look/_mods.py` copy(): takes only web/js and web/js/hollow, so check_fit.py stops with "Node: no such module .../weapons/npcweapon.js" on every tree with the new factory-next.
+    Fix: the loop over ("", "hollow", "weapons", "android"), the import pattern `(?:[a-z_]+/)?[a-zA-Z_0-9]+`, and os.makedirs of each folder. Tried on my own copy: check_fit and check_pose give 0 failures.
+Settled: items 1 / 1b (U-E: the row says 0.0 now) and 10 (the client suite for one kind passes).

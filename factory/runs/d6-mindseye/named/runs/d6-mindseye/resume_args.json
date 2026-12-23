@@ -16,7 +16,8 @@
       "verdict": "FAIL"
      },
      {
-      "repair": true
+      "repair": true,
+      "verdict": "FAIL"
      }
     ]
    },

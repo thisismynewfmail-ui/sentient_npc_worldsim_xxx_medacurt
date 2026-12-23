@@ -27,3 +27,13 @@ mindseye: 0 failure(s), 1 note(s)
 
 ## Dec 23, 12:42 UTC (binding for the re-verification and any repair)
 The boundary findings must be really cured before a PASS; check each one yourself, on the pictures and in the numbers: (1) the plan figure for `ignition` cut into the slab: no shaft with a free round end; (2) the headache that `smear` and `slate` could start again: no act of the player's sets her to work or hurts her again; (3) the wet words. LESSONS 110-147 hold.
+
+## Dec 23, 23:47 UTC: the build goes on (binding, newest; overrides older entries here)
+1. Read design/dark.md in full: content rules v2. Blood, wounds, bone, skulls, faces, remains and lasting marks are allowed and wanted; findings whose only ground was the old "no gore / no lasting harm / no skulls" are void: strike them.
+   Unchanged and absolute: nothing sexual or reproductive, no nudity, nobody under 18 or of unknown age, no phallic/yonic/genital/womb/breast forms, intimate parts never touched, neutral poses, no player control that starts or worsens harm to a
+   living captive. This machine keeps its vital floor: nobody dies IN it. Do not rebuild a machine to make it darker.
+2. Only findings of kind bug or boundary cause another round. Minors go to runs/<id>/later.md, one line each.
+3. Merge the newest factory-next first (signed, never rebased or forced): it is the owner's main plus all merged work. Block numbers moved: the 14 first machines 472-485, the factory's 33 kinds 563-595, the socket 596; ways0 597-605.
+   hollow.takeable refuses whoever is not dressed: a stand-in needs an outfit (make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files.
+4. The merge conflicts in sentient/hollow/kspec/mindseye.py (and perhaps docs/hollow-kinds/mindseye.md): factory-next only changed the stub's block number there. Keep this branch's text and take the new number ("id": 591), in the page too; grep for the old one.
+5. Suites and commands: split long ones into independent parts and run them side by side (never more than the hrun lanes allow).
