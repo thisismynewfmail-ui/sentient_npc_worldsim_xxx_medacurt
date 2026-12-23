@@ -141,8 +141,15 @@ def register(cls):
     kind without one.  Its bg - its own, one it inherits from a base that was never registered, or Kind's own no-op - is
     held to her session's end (_session_bg: F-1, the session clock out of the world: her end, the ask, the bound),
     wrapped once on the registered class."""
-    if getattr(cls, "controls", None) is not None:
-        PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
+    kind = getattr(cls, "kind", "?")
+    for t in getattr(cls, "touches", None) or ():
+        if not touchable(t[0]):                         # (the hard rule, said at once: at run time it is only never done)
+            raise ValueError("%s touches %r: no device touches an intimate part, and an unknown one counts as one" % (kind, t[0]))
+    C = PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
+    lost = KS.dials_read(KS.SPECS[kind]) - set(C.dials if C is not None else ()) if kind in KS.SPECS else ()
+    if lost:
+        raise ValueError("%s's row reads dials its table has not: %s" % (kind, ", ".join(sorted(lost))))
+    if C is not None:
         judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
     else:
         judge = lambda v, c: harm_word(v)               # noqa: E731
@@ -517,6 +524,9 @@ def published(dev):
     st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
     keys = shown_keys(dev.get("kind"))
     return dict(st) if keys is None else {k: v for k, v in st.items() if k in keys}
+
+
+KS.DIAL = PANEL.dial                    # (the rules' dev.p.<dial>: the dial as it is set, else the hive's setting)
 
 
 def slot_ok(hive, dev, slot, sm=None):

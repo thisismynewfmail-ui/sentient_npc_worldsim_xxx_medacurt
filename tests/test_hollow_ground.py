@@ -9,11 +9,16 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     places      a kind's slot_ok gives a place of a role of its own to whom it is for, by every hand
     husk        a kind whose module does not load is a dead husk that says so, once (devices.Husk)
     junk        a save may hold anything: every saved field put to junk, and the load goes on (heal_device, heal_hold)
+    rules       a rule true of a bare machine by a missing key is refused; dev.p.<dial> and world can be read
+    touches     no row and no class names an intimate or unknown part (kindspec.TOUCHABLE)
+    recovery    a hive is offered recovery of its own generator (kindspec.recovery_for)
+    aptitudes   an aptitude the Cantor has not is refused at the row; a wrong row leaves a stub, and the others go on
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
 import contextlib
 import copy
+import importlib
 import io
 import json
 import math
@@ -630,6 +635,150 @@ def junk():
         if not D.heal_device(dev["id"], dev) or dev != was:
             changed.append((kind, [k for k in dev if dev.get(k) != was.get(k)]))
     check(not changed, "a sound record of every one of the %d kinds is not touched: %s" % (len(D.KINDS), changed or "ok"))
+
+
+def _refused(fn, *a, **kw):
+    """The message a check refuses with, or None."""
+    try:
+        fn(*a, **kw)
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+@section
+def rules():
+    """What a row's rules may say: nothing that a bare machine satisfies by a key it has not; the dials; the world."""
+    from sentient.hollow import panel as P
+
+    def row(when, **kw):
+        c = {"job": "tend", "caste": ("drone",), "when": when, "w": 1.0, "dur": 4.0, "needs": {}, "fn": "tend"}
+        return HS_K(chores=[c], **kw)
+
+    def HS_K(**kw):
+        try:
+            HS.standin_kind("ruled", slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
+        finally:
+            HS.forget_kind("ruled")
+    traps = ([["dev.proc.stopped", "is", False]], [["dev.proc.stopped", "!=", True]], [["dev.proc.mode", "not in", ["a", "b"]]],
+             [["dev.proc.stopped", "is", False], ["dev.broken", "is", False], ["hive.stock.plates", ">=", 1]],
+             {"any": [[["dev.occ", ">", 0]], [["dev.proc.stopped", "is", False]]]}, [["dev.proc.x", "==", None]])
+    got = [_refused(row, r) for r in traps]
+    check(all(m and "just made" in m for m in got), "a rule that is TRUE of a new machine by a missing key is refused, and told why: %s"
+          % [r for r, m in zip(traps, got) if not m])
+    good = ([["dev.proc.stopped", "is", True]], [["dev.st.on", "is", False], ["dev.broken", "is", False]],
+            [["dev.occ", ">", 0], ["dev.proc.carried", "is", False]], [["dev.tray.hands", ">=", 1], ["dev.proc.fresh", "is", False]],
+            [["dev.st.w", "!=", 0.5]], [], None)
+    got = [(r, _refused(row, r)) for r in good]
+    check(not any(m for _, m in got), "and the sound ones pass, those beside a clause a new machine fails too: %s" % [g for g in got if g[1]])
+    bad = [[["dev.proc.x", "is", False]], ("rest",), "over"]
+    check(_refused(HS_K, exit=[tuple(bad)]) and _refused(HS_K, stops=[bad[0]]), "an exit and a stop are held to it too")
+    ctx = K.context(dev={"st": {}}, hive={})
+    both = lambda r, c: (K.test(r, c), K.compile_rule(r)(c))                   # noqa: E731
+    check(both([["dev.st.on", "is", False]], ctx) == (False, False) and
+          both([["dev.st.on", "is", False]], K.context(dev={"st": {"on": False}})) == (True, True),
+          "a tile that does not say `on` is of a machine that runs")
+    # the world
+    body = {"energy": 0.5}
+    w = [["world", "==", 0]]
+    calm = {"any": [[["world", "==", 0]], [["mind.fear", "<", 0.4]]]}
+    check(both(w, K.context()) == (True, True) and both(w, K.context(body=body)) == (False, False) and
+          both([["world", ">=", 1]], K.context(body=body, mind={})) == (True, True), "world: 1 with her body there to be read, else 0")
+    check(both(calm, K.context()) == (True, True) and both(calm, K.context(body=body, mind={"fear": 0.9})) == (False, False) and
+          both(calm, K.context(body=body, mind={"fear": 0.1})) == (True, True), "an entry rule can ask her fear only where it can be known")
+    check(_refused(HS_K, entry=calm) is None, "and a row may say so")
+    # the dials
+    dial = P.Dial("rate", "Rate", 0.0, 1.0, 0.1, 0.6)
+    cls = type("Dialled", (D.Kind,), {"controls": P.Controls(dials=[dial])})
+    chore = {"job": "tend", "caste": ("drone",), "when": [["dev.p.rate", "<", 0.5]], "w": 1.0, "dur": 4.0, "needs": {}, "fn": "tend"}
+    HS.standin_kind("dialled", cls, slots=1, holds=True, pose="dialled", chores=[chore])
+    r = [["dev.p.rate", "<", 0.5]]
+    at = [both(r, K.context(dev={"kind": "dialled", "slots": 1, "p": p})) for p in ({}, {"rate": 0.3}, {"rate": 0.6}, None)]
+    check(at == [(False, False), (True, True), (False, False), (False, False)], "a rule reads the dial as it is set, else the hive's setting (%s)" % at)
+    check(both([["dev.p.rate", ">", 0.5]], K.context(dev={"kind": "dialled", "p": {}})) == (True, True), "(the hive's own 0.6 where nobody moved it)")
+    HS.forget_kind("dialled")
+    chore = dict(chore, when=[["dev.p.rats", "<", 0.5]])
+    m = _refused(HS.standin_kind, "dialled", cls, slots=1, holds=True, pose="dialled", chores=[chore])
+    HS.forget_kind("dialled")
+    check(m and "rats" in m, "a dial the table has not is refused at registration: %s" % m)
+
+
+@section
+def touches():
+    """The hard rule at the door: no row and no class names an intimate part, or one the body does not know."""
+    from sentient.life.body import PARTS
+    check(set(K.TOUCHABLE) == {p for p, v in PARTS.items() if not v[5]} == {p for p in PARTS if D.touchable(p)},
+          "the registry's list is the body's own, less the intimate parts")
+    body = {"fed": True, "warmth": 0.9, "exertion": 0.0, "stasis": False, "posture": "seated"}
+    never = ("chest", "pelvis", "buttocks", "breast", "groin", "genitals", "torso", "l_wrist", "", "Chest", 5, None)
+    for part in never:
+        m = _refused(HS.standin_kind, "touchy", slots=1, holds=True, pose="touchy", body=dict(body, touches=((part, "pressure", 0.2),)))
+        HS.forget_kind("touchy")
+        check(bool(m), "a row that touches %r is refused: %s" % (part, (m or "")[:90]))
+        m2 = _refused(HS.standin_kind, "touchy", slots=1, holds=True, pose="touchy", v2={"body": dict(body, touches=((part, "cold", 0.2),))})
+        HS.forget_kind("touchy")
+        cls = type("Touchy", (D.Kind,), {"touches": ((part, "pressure", 0.2),)})
+        m3 = _refused(HS.standin_kind, "touchy", cls, slots=1, holds=True, pose="touchy")
+        HS.forget_kind("touchy")
+        check(bool(m2) and bool(m3), "... in a factory hive's own view of the row, and on the class itself")
+    m = _refused(HS.standin_kind, "touchy", slots=1, holds=True, pose="touchy", body=dict(body, touches=(("l_forearm", "pressure", 0.2), ("back", "warmth", 0.1))))
+    HS.forget_kind("touchy")
+    check(m is None, "the others pass")
+    bad = [(k, t) for k, v in D.KINDS.items() for t in (v.touches or ()) if t[0] not in K.TOUCHABLE]
+    check(not bad, "none of the %d kinds touches one %s" % (len(D.KINDS), bad))
+
+
+@section
+def recovery():
+    """A hive is offered recovery only of its own generator."""
+    row, was = K.SPECS["arbour"], K.SPECS["arbour"]["live"]
+    try:
+        row["live"] = True
+        rec, row["recovery"] = row["recovery"], {"prio": 0, "treats": ("blood", "water"), "vitals": ()} if not row["recovery"] else row["recovery"]
+        for need in (None,) + tuple(K.VITALS):
+            v1, v2 = K.recovery_for(need, 1), K.recovery_for(need, 2)
+            check(all(1 in K.SPECS[k]["gen"] for k in v1) and v1 == ("cradle", "berth"), "gen 1, %s: %s" % (need, v1))
+            if need in (None, "blood"):
+                check("arbour" in v2, "gen 2, %s: %s" % (need, v2))
+        row["recovery"] = rec
+    finally:
+        row["live"] = was
+
+
+@section
+def aptitudes():
+    """A row naming an aptitude the Cantor has not is refused at its own door, and only it."""
+    from sentient.hollow import alloc as A
+    fit = {"apt": (("skill.crafts", 1.0), ("low.med.hush", 0.5)), "hist": ()}
+    ok = lambda t: _refused(HS.standin_kind, "apt", slots=1, holds=True, pose="apt", fit={"apt": ((t, 1.0),)})   # noqa: E731
+    for t in ("skilz.crafts", "low.skilz", "skill.", "rest", "low.low.calm", "low."):
+        m = ok(t)
+        HS.forget_kind("apt")
+        check(bool(m), "an aptitude %r is refused: %s" % (t, (m or "")[:110]))
+    for t in ("calm", "low.rested", "skill.crafts", "low.med.hush", "hands.x", "body.energy", "ledger.sap", "med.grade.apex"):
+        m = ok(t)
+        HS.forget_kind("apt")
+        try:
+            A._check_apt("t", t)
+        except ValueError as e:
+            m = m or "the allocator: %s" % e
+        check(m is None, "%s passes, here and at the allocator (%s)" % (t, m))
+    check(set(K.APT_PREFIX) == set(A._APT_PREFIX) - {"low."} and set(K.APT_NAMES) == set(A._APT_NAMES), "the two lists are one")
+    raw = dict(importlib.import_module("sentient.hollow.kspec.loom").ROW)
+    raw["fit"] = {"apt": (("skilz.crafts", 1.0),)}
+    row = K._row("loom", raw)
+    check(row["live"] is False and row["block"] == K.SPECS["loom"]["block"] and row["key"] == "loom" and not row["fit"],
+          "a wrong row leaves a stub, not live, on its own block")
+    was = K.SPECS["loom"]
+    try:
+        K.SPECS["loom"] = row
+        A._Plan({k: dict(r, **(r["v2"] or {})) for k, r in K.SPECS.items() if r["live"]})
+        check("loom" not in K.recovery_for(None, 2), "and the allocator's tables are built without it")
+    except Exception as e:
+        check(False, "the allocator's tables beside a wrong row: %r" % (e,))
+    finally:
+        K.SPECS["loom"] = was
+    check(_refused(K._row, "loom", {k: v for k, v in raw.items() if k != "block"}), "(without its block nothing can stand in: raised)")
 
 
 def main():
