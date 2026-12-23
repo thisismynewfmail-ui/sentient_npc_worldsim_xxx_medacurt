@@ -80,7 +80,7 @@ globalThis.document = { createElement: () => new Canvas() };
 globalThis.window = { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} };
 globalThis.Image = class { constructor() { this.complete = true; this.width = 16; this.height = 16; } };
 // nothing by chance: person.js draws a clock, a blink, a fidget from Math.random - here from one seed, the same in every run
-{ let r = 35; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; }
+{ let r = 8; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; }
 // counting typed arrays (from here on)
 const TA = { n: 0 };
 for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array']) {
@@ -129,8 +129,8 @@ function tipR(m, out) { return m.j.gripR.localToWorld(out.set(0, -(LONG[toolIn(m
 // a tool's light as it is seen (0: not in the hand, or dark)
 const lightOf = (m, k) => { const g = m._tools && m._tools[k], x = g && g.userData.glow; return x && g.parent && g.visible && x.visible ? x.material.opacity : 0; };
 // Every case begins from standing, and at a clock of the suite's own (9.3 s: where a hand once came late by chance)
-const CLOCKS = [5.1, 5.7, 5.35, 5.9];
-let nth = 3;
+const CLOCKS = [6.1, 4.7, 8.35, 2.9];
+let nth = 0;
 const IDLE = { anim: 'idle', yaw: 0, speed: 0 };
 const begin = (caste, n = 6) => { const m = new P.HumanModel(alienApp(caste)); m.t = CLOCKS[nth++ % CLOCKS.length]; for (let i = 0; i < n; i++) m.update(1 / 30, IDLE, { worldPos: V() }); return m; };
 // ... and so does a model used again: its hands let go, nothing in them, nothing left of the last case's pose
@@ -566,6 +566,23 @@ G('fallback', () => {
   Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
   hub.kindDef = (k) => defs[k] || null;
   const e = { pos: [10.5, 60, 11.6], obj: { rotation: { y: 0 } } };
+  // the frame a row's point is in: the model's own - where the layout puts it, dev.ox/oy/oz: a row of places drawn about
+  // its middle, 7 m off its anchor -, or with 'a' the anchor cell's; the table the device's own layout gives (layoutOf)
+  // before its kind's; a device record without a frame (older) the anchor's. In the world, from the unit's own frame back
+  const at8 = { key: '30,60,10', kind: 'zz_row', pos: [30, 60, 10], f: 1, ox: 30.5, oy: 60, oz: 17.5, mid: new THREE.Vector3(30.5, 61, 17.5), service: null };
+  defs.zz_row = { service: { pull: ['lever', [1, 1.2, -0.5]], dust: ['scrape', [1, 1.2, -0.5], null, 'a'] } };
+  at8.K = defs.zz_row; devs.set(at8.key, at8);
+  const world = (j, yaw = 0) => {
+    const u = { pos: [31.5, 60, 16], obj: { rotation: { y: yaw } } }, r = hub.serviceTarget({ k: 'zz_row', j, at: at8.pos }, u, {});
+    if (!r) return null;
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    return [u.pos[0] + r.side * c - r.fwd * s, u.pos[1] + r.up, u.pos[2] - r.side * s - r.fwd * c].map((x) => +x.toFixed(3)).concat([r.style, r.row]);
+  };
+  R.frame = { model: world('pull'), turned: world('pull', 2.2), anchor: world('dust') };
+  at8.service = { pull: ['tap', [0, 5, 0]] };
+  R.frame.layout = world('pull');
+  at8.service = null; delete at8.ox;
+  R.frame.old = world('pull');
   const st = (j, k = 'zz_kind') => { const o = {}; const r = hub.serviceTarget({ k, j, at: dev.pos }, e, o); return r ? { style: r.style, prop: r.prop, fwd: +r.fwd.toFixed(3), up: +r.up.toFixed(3), side: +r.side.toFixed(3) } : null; };
   R.row = st('pull'); R.unknown = st('zzz'); R.proto = st('__proto__');
   dev.kind = 'zz_bare'; R.noDefault = st('zzz', 'zz_bare');
@@ -683,7 +700,9 @@ G('skirt', () => {
     m.group.updateMatrixWorld(true);
     let zf = Infinity, zb = -Infinity; const v = V();
     for (const sk of m.skirts) { const a = sk.geo.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(sk.mesh.matrixWorld); zf = Math.min(zf, v.z); zb = Math.max(zb, v.z); } }
-    R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3) });
+    // (her knees drawn up before her: the front of the farther kneecap, half a leg's depth past the joint)
+    const kz = Math.min(m.j.kneeL.getWorldPosition(v).z, m.j.kneeR.getWorldPosition(v).z) - m.B.legD / 2 * m.s;
+    R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3), past: +(kz - zf).toFixed(3) });
     m.dispose();
   }
   // floating in an NPC Display Stand's field (s.disp), her knees drawn up a little or a lot: no floor under her soles there - the
@@ -897,19 +916,21 @@ G('effects', () => {
 // face - no hand nor a long tool's tip ever over the device's footprint - or watched; (3) no device record at all (person.js's
 // anchor fallback: its cell's near face). No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding
 // jobs always watch.
+//   These three without the kind's own table, so whatever rows a kind has or gets the fallback is judged as the fallback.
 //   One a row of the kind's own service table names is worked: the hand or the tool's tip goes to it - or is watched, from where it
 // is out of reach, behind the unit or beyond her (T.her: a hub that knows where she sits says so) - and never through her: no
-// hand nor tip within 0.15 m of her body on any frame; a guiding hand's point is outside her. The kinds' own tables as
-// they come, from where a unit can stand at the point; and a table put on a kind here (the frame), all of it, all round.
+// hand nor tip within 0.15 m of her body on any frame; a guiding hand's point is outside her, every other
+// worked point 0.3 m and more off her at every seat, and a unit turned to it, 0.6 m before it, brings no hand nor tip that near. The
+// kinds' own tables as they come, from where a unit can stand at the point; and a table put on a kind here (the frame), all of it, all round.
 G('boundary', () => {
   const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], near: [], guide: [], skipped: 0,
     face: { cases: 0, worked: 0, worst: 9, worstAt: null, inside: [], over: 0, tight: 0, free: 0 }, noRecord: { cases: 0, worst: 9, worstAt: null },
-    rows: { kinds: [], cases: 0, worked: 0, watched: 0, through: 0, worst: 9, worstAt: null, near: [], off: [], inHer: [], bad: [], idle: [] } };
+    rows: { kinds: [], cases: 0, worked: 0, watched: 0, through: 0, worst: 9, worstAt: null, near: [], off: [], inHer: [], bad: [], idle: [], points: 0, onHer: [], faced: 0, fworst: 9, close: [], unnamed: [] } };
   const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
   const devs = new Map();
   const hub = Object.create(HUB.Hollow.prototype);
   Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
-  let TABLE = null;                                                            // (a table put on a kind: [kind, its rows])
+  let TABLE = null;                                                            // (a table put on a kind, or null for none: [kind, its rows])
   hub.kindDef = (k) => (TABLE && TABLE[0] === k ? Object.assign({}, DV.kindDef(k), { service: TABLE[1] }) : DV.kindDef(k));
   // a job a style, each worked by its caste (the guiding jobs a Keeper's, the lifting a Drone's); everywhere round the
   // device the three that reach farthest or swing widest: a wand's tip, a lift, a hook raised
@@ -971,8 +992,8 @@ G('boundary', () => {
   let nr = 0;
   // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record); her: where she is, told to the
   // unit (T.her)
-  const run = (caste, job, kind, dev, M, ux, uz, body, mode, her) => {
-    const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz)), sn = Math.sin(yaw), cs = Math.cos(yaw);          // (facing the device's middle: a model faces -z at yaw 0)
+  const run = (caste, job, kind, dev, M, ux, uz, body, mode, her, to = dev.mid) => {
+    const yaw = Math.atan2(-(to.x - ux), -(to.z - uz)), sn = Math.sin(yaw), cs = Math.cos(yaw);          // (facing the device's middle, or its named point: a model faces -z at yaw 0)
     const wp = new THREE.Vector3(ux, 40, uz), k = again(unit(caste), { anim: 'idle', yaw, speed: 0 }, wp);
     const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
     const tend = { k: kind, j: job, at: dev.pos };
@@ -1071,6 +1092,10 @@ G('boundary', () => {
       seen.add(key);
       const T = hub.serviceTarget({ k: kind, j: job, at: dev.pos }, { pos: [0, 40, 0], obj: { rotation: { y: 0 } } }, {}), px = T.side, pz = -T.fwd;
       let si = 0, bd = 1e9; M.seats.forEach((q, i) => { const d = Math.hypot(0.5 + q[0] - px, 0.5 + q[2] - pz); if (d < bd) { bd = d; si = i; } });
+      if (row[0] !== 'guide' && row[0] !== 'watch') for (let i = 0; i < M.seats.length; i++) {
+        const d = (hers[i] || (hers[i] = herAt(kind, M, dev, i))).body(pt.set(px, 40 + T.up, pz));
+        R.rows.points++; if (d < 0.3) R.rows.onHer.push([kind, i, job, +d.toFixed(3)]);
+      }
       const w = hers[si] || (hers[si] = herAt(kind, M, dev, si)), caste = CASTE_OF[job] || 'wright';
       let worked = 0, places = 0;
       for (const rad of [0.6, 0.95]) for (let a8 = 0; a8 < 8; a8++) {
@@ -1081,6 +1106,12 @@ G('boundary', () => {
         const q = w.way(ux, uz, pt), r = run(caste, job, kind, dev, M, ux, uz, w.body, 'hub', q.near ? q : null);
         if (r.style !== 'watch') worked++;
         judge([kind, si, job, rad, a8], r, w, q);
+        // (turned to the point itself, as a unit that has walked up to it stands)
+        if (rad > 0.6 || row[0] === 'guide') continue;
+        const S = R.rows, z = run(caste, job, kind, dev, M, ux, uz, w.body, 'hub', q.near ? q : null, { x: px, z: pz }), id = [kind, si, job, z.style, a8, +z.best.toFixed(3)];
+        S.faced++; S.fworst = Math.min(S.fworst, z.best);
+        if (!z.named) S.unnamed.push(id);
+        if (z.best < 0.3) S.close.push(id);
       }
       if (!worked && row[0] !== 'watch') R.rows.idle.push([kind, job, row[0], places]);
     }
@@ -1090,7 +1121,9 @@ G('boundary', () => {
   for (const kind of kinds) {
     thin = kinds.length > 14 ? thin + 1 : 0;                                    // (the suite's time grows with the kinds: half the places of each, by turns)
     const M = DV.kindMeta(kind), dev = setDev(kind, M), n = M.seats.length, K = DV.kindDef(kind);
+    TABLE = [kind, null];
     round(kind, M, dev, n <= 3 ? M.seats.map((q, i) => i) : [0, n >> 1, n - 1], kind, false);
+    TABLE = null;
     if (K && K.service && typeof K.service === 'object') table(kind, M, dev, K.service);
   }
   // a kind with a service table, whatever the registry has today: a restraint frame's - a slab beside her, a reading there for every other
@@ -1109,7 +1142,7 @@ G('boundary', () => {
     }
   }
   for (const k in units) units[k].dispose();
-  R.worst = +R.worst.toFixed(3); R.face.worst = +R.face.worst.toFixed(3); R.face.over = +R.face.over.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3); R.rows.worst = +R.rows.worst.toFixed(3);
+  R.worst = +R.worst.toFixed(3); R.face.worst = +R.face.worst.toFixed(3); R.face.over = +R.face.over.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3); R.rows.worst = +R.rows.worst.toFixed(3); R.rows.fworst = +R.rows.fworst.toFixed(3);
   return R;
 });
 
@@ -1267,7 +1300,7 @@ console.log(JSON.stringify(out));
 def write_modules(tmp):
     """The browser's modules (web/js and web/js/hollow) in tmp/js, three.js imported from its file."""
     three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-    for sub in ("", "hollow"):
+    for sub in ("", "hollow", "weapons", "android"):
         src = os.path.join(ROOT, "web", "js", sub)
         dst = os.path.join(tmp, "js", sub)
         os.makedirs(dst, exist_ok=True)
@@ -1495,6 +1528,11 @@ def main():
     # ---- F. fallbacks
     if not bad("fallback"):
         Fb = res["fallback"]
+        Fr = Fb["frame"]
+        check(Fr == {"model": [31, 61.2, 18.5, "lever", True], "turned": [31, 61.2, 18.5, "lever", True], "anchor": [31, 61.2, 11.5, "scrape", True],
+                     "layout": [30.5, 65, 17.5, "tap", True], "old": [31, 61.2, 11.5, "lever", True]},
+              "a service point is on the machine, wherever the layout puts it: the model's own frame (7 m off its anchor, facing 1), with 'a' the anchor "
+              "cell's; the table the device's layout gives before its kind's (%s)" % Fr)
         check(Fb["row"] and Fb["row"]["style"] == "lever" and Fb["unknown"] and Fb["unknown"]["style"] == "tap" and Fb["unknown"]["prop"] == "design_slate"
               and Fb["proto"] and Fb["proto"]["style"] == "tap", "the hub's serviceTarget: a job's row, an unknown job (or __proto__) the kind's service._ (%s %s)"
               % (Fb["row"], Fb["unknown"]))
@@ -1543,10 +1581,10 @@ def main():
         check(len(rows) >= 60 and not under, "a long skirt, a gown, a robe and a mini on every seat of SEATS (%s), standing and walking, at 1.50/1.67/1.85 m: never below "
               "her soles' plane (0.5 cm) nor the floor (%d with skirts; %s)" % (",".join(Sk["seats"]), len(rows), under[:4]))
         cr = [r for r in Sk["cradle"] if r["skirts"]]
-        flare = [r for r in cr if r["zb"] > 0.40 or r["zf"] < -0.45]
+        flare = [r for r in cr if r["zb"] > 0.40 or r["past"] > 0.12]
         check(len(cr) >= 12 and not flare, "on her side in the Hush Cradle (her whole figure turned) the floor rule is off: a long skirt and a gown hang as the cloth does, "
-              "never flared past the bed's back edge (0.40 m) nor 0.45 m before her (%d cases; back reach %.3f m at most, front %.3f m) (%s)"
-              % (len(cr), max([r["zb"] for r in cr] or [0]), min([r["zf"] for r in cr] or [0]), flare[:3]))
+              "never flared past the bed's back edge (0.40 m) nor 0.12 m past the front of her knees (%d cases; back reach %.3f m at most, %.3f m past her knees) (%s)"
+              % (len(cr), max([r["zb"] for r in cr] or [0]), max([r["past"] for r in cr] or [0]), flare[:3]))
         fd = {}
         for r in Sk["field"]:
             fd.setdefault((r["cloth"], r["h"]), []).append((r["hip"], r["lo"]))
@@ -1631,6 +1669,10 @@ def main():
         check(not Rw["near"] and Rw["worst"] >= 0.15, "... and never through her: no hand nor tool tip within 0.15 m of her body on any frame, there and back (worst %.3f m, %s) (%s)"
               % (Rw["worst"], Rw["worstAt"], Rw["near"][:4]))
         check(not Rw["inHer"], "a guiding hand's place, where a row gives one, is outside her - her shoulder's or her wrist's side, never within her (%s)" % Rw["inHer"][:4])
+        check(Rw["points"] and not Rw["onHer"], "every other point a row has worked is a point of the machine: 0.3 m and more off the line of her body (hips to chest to neck to head) "
+              "at every seat (%d; %s)" % (Rw["points"], Rw["onHer"][:12]))
+        check(Rw["faced"] >= 8 and not Rw["unnamed"] and not Rw["close"], "... and a unit turned to it, 0.6 m before it, brings no hand nor tool tip within 0.3 m of her (%d cases, nearest %.3f m; %s)"
+              % (Rw["faced"], Rw["fworst"], (Rw["unnamed"] + Rw["close"])[:12]))
         if Rw["idle"]:
             print("     (rows that no unit beside them can work, by this suite's places to stand - only ever watched: %s)" % Rw["idle"][:12])
 

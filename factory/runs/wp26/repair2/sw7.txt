@@ -1,26 +1,22 @@
-worked 4916 watched 84 [n, past>.1, reach>.35, never on, worst past]
-guide 353 0 0 0 0.072
-pour 309 0 4 0 0.03
-scrape 349 0 0 0 0.055
-valve 328 0 10 0 0.011
-lift 329 2 49 0 0.125
-reach_up:wand 110 1 2 0 0.13
-low 365 0 32 0 0.061
-read 331 1 1 0 0.189
-lever 310 0 29 0 0.097
-probe 324 0 0 0 0.073
-thread 318 0 16 0 0.063
-tend 320 0 7 0 0.045
-brace 312 0 7 0 0.07
-crank 334 2 20 0 0.109
-reach_up:hook 95 0 3 0 0.093
-reach_up 82 0 12 0 0.002
-tap 347 1 10 0 0.101
-7
-0.19 read drone 30 f 0.35 u 1.55 s -0.16 t 2.83 L0.0 reach 0.00 on 0.83
-0.13 reach_up:wand mask 60 f 0.35 u 1.37 s 0.38 t 0.12 R0.0 reach 0.00 on 0.73
+worked 1477 watched 23 [n, past>.1, reach>.35, never on, worst past]
+guide 109 0 0 0 0.072
+pour 77 0 0 0 0.013
+scrape 121 0 0 0 0.055
+valve 109 0 2 0 0.003
+lift 109 1 17 0 0.125
+reach_up:wand 28 0 1 0 0.026
+low 99 0 7 0 0.056
+read 115 0 1 0 0.007
+lever 88 0 5 0 0.05
+probe 90 0 0 0 0.072
+thread 87 0 4 0 0.025
+tend 93 0 0 0 0.045
+brace 102 0 2 0 0.015
+crank 109 1 9 0 0.109
+reach_up:hook 25 0 0 0 0.038
+reach_up 21 0 6 0 0.001
+tap 95 1 4 0 0.101
+3
 0.12 lift drone 60 f 0.36 u 1.19 s 0.11 t 0.40 R0.5 reach 0.13 on 0.58
-0.12 lift drone 30 f 0.37 u 1.49 s 0.09 t 0.37 R0.5 reach 0.07 on 0.57
 0.11 crank pilot 60 f 0.49 u 1.08 s -0.37 t 0.88 R1.0 reach 0.02 on 0.92
 0.10 tap cantor 60 f 0.58 u 1.00 s -0.42 t 1.57 R1.0 reach 0.53 on 0.97
-0.10 crank pilot 30 f 0.57 u 0.78 s -0.33 t 0.63 R1.0 reach 0.12 on 0.77

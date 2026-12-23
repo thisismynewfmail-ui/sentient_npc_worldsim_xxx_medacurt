@@ -1,24 +1,21 @@
-worked 4925 watched 75 [n, past>.1, reach>.35, never on, worst past]
-crank 352 2 26 0 0.139
-low 335 0 22 0 0.052
-read 320 1 0 0 0.129
-tap 341 0 13 0 0.053
-lever 324 1 20 0 0.11
-pour 350 0 4 0 0.064
-brace 341 0 5 0 0.042
-guide 341 0 1 0 0.06
-valve 317 0 4 0 0.039
-tend 340 0 13 0 0.039
-lift 322 1 62 0 0.118
-thread 335 0 14 0 0.062
-scrape 324 0 0 0 0.02
-probe 303 0 0 0 0.07
-reach_up:wand 113 0 1 0 0.032
-reach_up 72 0 11 0 0.023
-reach_up:hook 95 0 4 0 0.036
-5
-0.14 crank reaper 30 f 0.66 u 0.94 s -0.33 t 0.73 R1.0 reach 0.02 on 0.80
+worked 1481 watched 19 [n, past>.1, reach>.35, never on, worst past]
+crank 107 1 6 0 0.127
+low 86 0 4 0 0.051
+read 91 0 0 0 -0.073
+tap 92 0 1 0 0.053
+lever 88 1 4 0 0.11
+pour 101 0 1 0 0.015
+brace 111 0 2 0 0.042
+guide 110 0 0 0 0.036
+valve 97 0 0 0 -0.001
+tend 120 0 7 0 0.039
+lift 103 0 16 0 0.094
+thread 97 0 4 0 0.02
+scrape 100 0 0 0 0.02
+probe 92 0 0 0 0.065
+reach_up:wand 34 0 1 0 0.032
+reach_up 24 0 4 0 0.003
+reach_up:hook 28 0 2 0 0.035
+2
 0.13 crank pilot 60 f 0.62 u 0.96 s -0.27 t 0.75 R1.0 reach 0.02 on 0.80
-0.13 read drone 12 f 0.37 u 1.15 s 0.20 t 2.67 R0.0 reach 0.16 on 0.83
-0.12 lift drone 30 f 0.37 u 1.12 s 0.20 t 0.40 R0.6 reach 0.15 on 0.60
 0.11 lever wright 60 f 0.56 u 0.62 s -0.35 t 0.68 R1.0 reach 0.24 on 0.75
