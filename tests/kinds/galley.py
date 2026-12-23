@@ -118,7 +118,8 @@ def _worth(ctx):
     e0 = crew[0].body.energy
     s1 = crew[1].med.get("strain", 0.0)
     bed.run(10.0)
-    ctx.check(crew[0].med.get("strain", 0.0) <= s0 and crew[1].med.get("strain", 0.0) > s1, "... and asks nothing of her, while her neighbour rows on")
+    ctx.check(crew[0].med.get("strain", 0.0) <= s0 and crew[1].med.get("strain", 0.0) > s1,
+              "... and asks nothing of her, while her neighbour rows on")
     ctx.check(crew[0].body.energy <= e0, "... (her body still lives)")
     r = bed.act("dial", None, ["stroke", 0.4])
     ctx.check(bool(r), "the drum slowed to 0.4 (%s)" % r.text)
@@ -146,7 +147,8 @@ def _will(ctx):
     bed.run(60.0)
     many = len(bed.fx("hollow_pulse")) - n0
     ctx.check(2 <= many <= 8, "the crown's pulses in a minute of it: %d (one in 8 s at most)" % many)
-    ctx.check(her.alive and not her.body.unconscious and all(not p.get("frac") for p in her.body.parts.values()), "... and no wound of it")
+    ctx.check(her.alive and not her.body.unconscious and all(not p.get("frac") for p in her.body.parts.values()),
+              "... and no wound of it")
     ctx.check(bool(bed.act("pad", her.slot)), "her crown padded")
     n1 = len(bed.fx("hollow_pulse"))
     bed.run(60.0)
@@ -282,7 +284,8 @@ def _out(ctx):
     her = bed.put("rested")
     bed.run(2.0)
     p = Pan(bed, her.slot)
-    ctx.check(p.find("crown", her.slot) is None and p.find("free", her.slot) is None, "crowned and rowing: neither the crown nor the loops can be touched first")
+    ctx.check(p.find("crown", her.slot) is None and p.find("free", her.slot) is None,
+              "crowned and rowing: neither the crown nor the loops can be touched first")
     p.close()
     n0 = _crowns(bed)
     ctx.check(bool(bed.release(her)) and not her.held, "her release sequence frees her")
@@ -337,7 +340,8 @@ def _places(ctx):
         return
     cx = sum(p[0] for p in sc) / 8.0
     cz = sum(p[2] for p in sc) / 8.0
-    ctx.check(all(abs(p[1] - 0.46) < 0.02 for p in sc), "she sits on the bench: 0.46 over the floor (%s)" % sorted({round(p[1], 2) for p in sc}))
+    ctx.check(all(abs(p[1] - 0.46) < 0.02 for p in sc), "she sits on the bench: 0.46 over the floor (%s)" % sorted({round(p[1],
+        2) for p in sc}))
     want = [[2.0 if i % 2 == 0 else -2.0, 0.46, (-3, -1, 1, 3)[i >> 1], 0.0] for i in range(8)]
     # the places round their middle, turned to face the drum: the same as the model's seats, whatever way the hall lies
     f = int(bed.dev.get("f", 0))

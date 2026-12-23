@@ -69,7 +69,7 @@ ROW = dict(
             "again": ("flinch", 3.0, "%s.again", [("sadness", 0.12, "the drum has started again")], None),
         },
         "will": {"resist": "resist"}, "reads": {"resist": "her stroke x (1 - 0.6 resist)"},
-        "readers": {"resist": "fight"}, "bg": {"resist": 0.15},
+        "readers": {"resist": "Galley.will_of"}, "bg": {"resist": 0.15},
         "context": ("strain", "tone"),
         "words": {"row": "pulling her oar to the drum", "resist": "holding her oar back", "slump": "slumped over her shipped oar",
                   "whisper": "whispering across the keel", "sing": "singing the stroke under her breath",

@@ -135,7 +135,7 @@ const KIND = {
   demo: { st: { on: 1, sr: 24, sap: 0.7, ship: 0, cpl: 1, rel: 0 }, st2: { on: 1, sr: 0, sap: 0.2, ship: 36, cpl: 0, rel: 1 }, occ: 8 },
   reads: ['on', 'sr', 'sap', 'ship', 'cpl', 'rel'],
   budget: { draws: 12, drawsFar: 4, tris: 30000 },
-  view: [0.98, 9.8, 0.22, 0.55, 2.6], detail: [0.6, 1.0, -0.4, 3.1, 0.75, 0.2], cam: [10.5, 3.6, -0.16],
+  view: [0.9, 11.4, 0.2, 0.62, 2.6], detail: [1.5, 0.95, -1.1, 3.2, -0.55, 0.28], cam: [10.5, 3.6, -0.16],
   beacons: [[0, 3.2, 0, 2.0, 'sap', (d) => 0.25 * d.glowK + 0.75 * c01(d.st.sap) * d.glowK], [DRUM[0], DRUM[1], DRUM[2], 0.9, 'glow', (d) => 0.5 * d.glowK]],
   pick: [[-2.6, 0, -4.2, 2.6, 1.5, 3.7], [-0.75, 0, 3.3, 0.75, 1.8, 5.9], [-0.8, 1.2, -5.5, 0.8, 2.9, -4.7]],
   service: { crank: ['brace', [0, 0.95, 2.85], 'tool'], restart: ['brace', [0, 0.95, 2.85], 'tool'], valve: ['lever', [VALVE[0] + 0.1, VALVE[1] + 0.12, VALVE[2]]], _: ['probe', [0.3, 0.8, 2.7], 'wand'] },
@@ -333,11 +333,11 @@ const KIND = {
     v.sap.uFlow = 0.02 + 0.05 * go * s.cp + 0.12 * s.sq + 0.2 * s.rel;
     v.sap.uI += glowStep((0.08 + 0.72 * s.sap + 0.16 * s.sq) * dev.glowK - v.sap.uI);
     v.sap.uAlpha = 0.55 + 0.4 * s.sap; v.sap.uBub = 0.3 + 0.7 * (1 - s.sap);
-      v.skin.uGlowI += glowStep(dev.u.uGlowI - v.skin.uGlowI);
+    v.skin.uGlowI += glowStep(dev.u.uGlowI - v.skin.uGlowI);
     if (!f.full) return;
     // 6. near only: the hull's breath, the valve
     pulseStep(dev, 0.22, f);
-    v.web.uPh = dev.ph; v.web.uAmp = 0.018 + 0.03 * s.sq;
+    v.web.uPh = dev.ph; v.web.uAmp = (0.018 + 0.03 * s.sq) * (typeof cfg.breath === 'number' ? 0.3 + 1.4 * c01(cfg.breath) : 1);
     v.web.uInner += glowStep(0.12 * s.sap * dev.glowK - v.web.uInner);
     s.puff = (s.puff + dt * (0.35 + 0.9 * s.rel)) % 1;
     const turn = s.rel * 5.2, cv = Math.cos(turn), sv = Math.sin(turn);
@@ -350,6 +350,7 @@ const KIND = {
     // 7. what the player painted (the panel's cosmetics)
     if (v.cc[0] !== cfg.drum) { v.cc[0] = cfg.drum; setHex(v.drum.uInnerC, cfg.drum, '#ff9a6a'); }
     if (v.cc[1] !== cfg.sap) { v.cc[1] = cfg.sap; const c = setHex(v.tint[0], cfg.sap, '#ffc040'); v.sap.uC0.copy(c).multiplyScalar(0.82); v.sap.uC1.copy(c); v.haze.uColor.copy(c); }
+    if (v.cc[2] !== cfg.flesh) { v.cc[2] = cfg.flesh; const c = setHex(v.tint[1], cfg.flesh, '#7a3a34'); v.web.uVeinC.copy(c); v.drum.uVeinC.copy(c); v.pump.uGlowC.copy(c).lerp(v.sap.uC1, 0.5); }
   },
 
   // her share of it: the oar as it stands now, for her hands (pose_galley.js)

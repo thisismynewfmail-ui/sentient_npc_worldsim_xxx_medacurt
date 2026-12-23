@@ -42,6 +42,7 @@ STRAIN_H = ROW["med"]["strain"]["in"]          # med.strain a game hour at the h
 STRAIN_CAP = ROW["med"]["strain"]["cap"]
 ENERGY_H = -ROW["med"]["body.energy"]["in"]    # ... and energy, on top of what her body spends by itself
 ENERGY_FLOOR = ROW["med"]["body.energy"]["cap"]
+SHIFT_END, SPENT = 0.55, 0.12                  # strain, energy: her Keepers take her out (the row's exit)
 RESIST_BG = ROW["mind"]["bg"]["resist"]        # out of the world: what her will holds back on average
 RESIST_K = 0.6                                 # her stroke x (1 - 0.6 resist)
 REST_H = 0.12                                  # energy a game hour an idle oar gives back (more than sitting there costs)
@@ -90,7 +91,7 @@ def tell_one(dev, slot, word):
 # ====================================================================== the stroke
 def fight(ah):
     """How much of her stroke she holds back, 0..1 (out of the world: the row's average)."""
-    return KS.will(ah, "resist", RESIST_BG)
+    return Galley.will_of(ah)
 
 
 def coupled(dev):
@@ -144,6 +145,12 @@ def lag(dev, slot, nid, med, ah):
     return clamp(late, -0.05, 0.25)
 
 
+def bite(strain, energy):
+    """How much of what she has left a full stroke takes, 0..1 ("Load on her"): half of it with fresh arms, all of it at
+    the end of her shift."""
+    return 0.5 + 0.5 * clamp(max(strain / SHIFT_END, (1.0 - energy) / (1.0 - SPENT)))
+
+
 def beside(slot):
     """The places she can feel through the hull: across the keel, and the bench before and behind."""
     return [j for j in (slot ^ 1, slot - 2, slot + 2) if 0 <= j < ROW["slots"]]
@@ -153,7 +160,7 @@ class Crew:
     """The benches as they stand now, read once: who sits where, her pull and her lag, in the world or out of it."""
 
     def __init__(self, H, dev):
-        npcs = H.s.npcs
+        npcs = self.npcs = H.s.npcs
         self.nid = list(dev.get("occ") or ())
         self.pull = [0.0] * len(self.nid)
         self.lag = [None] * len(self.nid)
@@ -168,6 +175,11 @@ class Crew:
             self.strain[i] = f_(med.get("strain"))
             if self.pull[i] > 0.0:
                 self.lag[i] = lag(dev, i, nid, med, ah)
+
+    def energy(self, slot):
+        """What strength she has, 0..1 (out of the world nobody's is known: taken as whole)."""
+        n = self.npcs.active.get(self.nid[slot])
+        return clamp(f_(n.body.energy, 1.0)) if n is not None else 1.0
 
     def rowing(self):
         return [i for i, v in enumerate(self.pull) if v > 0.0]
@@ -210,6 +222,11 @@ def _vented(hive, dev):
 class Galley(Kind):
     """Eight benches, one stroke (the module's docstring)."""
     kind = "galley"
+
+    @staticmethod
+    def will_of(ah):
+        """The one reader of her will at the oar (the row's readers)."""
+        return KS.will(ah, "resist", RESIST_BG) if not isinstance(ah, dict) else clamp(f_(ah.get("resist"), 0.0))
 
     # ------------------------------------------------------------------------------------------------ where, and what it is
     def body_at(self, dev, slot, n=None):
@@ -520,14 +537,17 @@ class Galley(Kind):
             "shipped": bool(p["ship"]), "bare": p["bare"], "wrap": p["wrap"], "grease": p["grease"], "pad": p["pad"],
             "limp": p["limp"], "cpl": coupled(dev), "cracked": rel > 0.0, "open": rel >= 1.0, "hiss": hiss,
             "allin": bool(occ) and all(look(dev, i)["ship"] for i in occ), "anyrow": any(not look(dev, i)["ship"] for i in occ),
-            "rate": share(hive, dev), "pull": round(mine, 2), "strain": strain,
+            "rate": round(share(hive, dev) * bite(strain, crew.energy(slot)), 3) if seated else 0.0, "pull": round(mine, 2),
+            "strain": strain,
             "sore": round(clamp((0.08 + 0.4 * strain) * (0.6 if p["wrap"] else 1.0)), 2) if seated else 0.0,
             "late": round(clamp(0.5 + 2.0 * (c or 0.0)), 2) if c is not None else 0.0,
             "oar": SHIPPED.get(p["ship"], "limp in her hands" if p["limp"] else "run out") if seated else "at rest",
-            "crowned": 0.0 if p["bare"] or not seated else round(f_(((n.d.get("crown") if n is not None else None) or {}).get("grip"), 0.85), 2),
+            "crowned": 0.0 if p["bare"] or not seated else round(f_(((n.d.get("crown") if n is not None else None) or {}).get("grip"),
+                                                                    0.85), 2),
             "wave": {"hz": round(sr / 60.0, 3) if mine > 0.0 else 0.0, "amp": round(0.8 * mine, 2), "ph0": round(-(c or 0.0), 3)},
             "word": self._word(p, seated, mine, c, dev),
-            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.3 if p["limp"] or p["ship"] else 0.6, "mouth": round(clamp(0.6 - strain), 2)},
+            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.3 if p["limp"] or p["ship"] else 0.6,
+                     "mouth": round(clamp(0.6 - strain), 2)},
             "arms": {"l_forearm": {"knit": 1.0}, "r_forearm": {"knit": 1.0}, "l_hand": {"knit": 1.0}, "r_hand": {"knit": 1.0}},
             "benches": [round(v, 2) for v in crew.pull],
             "times": [0.0 if v is None else round(clamp(0.5 + 2.0 * v), 2) for v in crew.lag],
@@ -538,7 +558,8 @@ class Galley(Kind):
             "gain": round(gain, 3), "leak": round(leak, 3),
             "crank": "off" if not coupled(dev) else "turning" if on else "idle",
             "main": {"e": {"oars": round(sum(crew.pull) / 8.0, 2), "lift": round(clamp(gain / 0.44), 2), "doors": round(sap, 2),
-                           "grilles": round(sap, 2), "irises": round(sap, 2), "vent": round(rel if rel >= 1.0 else 0.15 if rel else 0.0, 2)},
+                           "grilles": round(sap, 2), "irises": round(sap, 2),
+                           "vent": round(rel if rel >= 1.0 else 0.15 if rel else 0.0, 2)},
                      "n": {"main": 2 if sap < SLACK else 1 if sap < 0.5 else 0, "crank": 0 if coupled(dev) else 1}},
             "ebb": {"pts": [[i, round(max(0.0, sap - leak * i), 3)] for i in range(0, 25, 4)], "now": 0},
             "doors": "slack" if sap < SLACK else "weak" if sap < 0.5 else "held",
@@ -638,7 +659,8 @@ class Galley(Kind):
     # ================================================================================================ the table
     controls = P.Controls(
         head=[W.gauge("sap", "Sap", src="line.sap", lo=0, hi=1, dec=2, marks=[(0.5, "doors hold", 0), (0.25, "doors can be forced", 2)],
-                      bands=[(0.0, 0.25, 2), (0.25, 0.5, 1)], tip="The pressure in the walls. It holds every seal-door, grille and iris."),
+                      bands=[(0.0, 0.25, 2), (0.25, 0.5, 1)],
+                      tip="The pressure in the walls. It holds every seal-door, grille and iris."),
               W.lamp("doors", "The doors", {"held": ("Held", 0), "weak": ("Weak", 1), "slack": ("Slack", 2)}, src="fn:doors")],
         tabs={
             "held": [
@@ -654,7 +676,8 @@ class Galley(Kind):
                 W.note("word", "What she does", src="fn:word", scope="slot"),
                 W.seq("out"), W.button("wrap"), W.button("grease"), W.button("pad"), W.phrases("speak"), W.phrases("tap")],
             "machine": [
-                W.readout("stroke_r", "Stroke", rows=[("srw", "Stroke", "fn:srw"), ("rhythm", "Rhythm", "fn:rhythm"), ("rows", "Oars pulling", "fn:rows")]),
+                W.readout("stroke_r", "Stroke", rows=[("srw", "Stroke", "fn:srw"), ("rhythm", "Rhythm", "fn:rhythm"),
+                                                      ("rows", "Oars pulling", "fn:rows")]),
                 W.dial("stroke"),
                 W.wave("beat", "The drum", src="fn:beat", shape="beat"),
                 W.ring("crew", "Round the crank", n=8, src="fn:crew", tip="One mark a bench: lit while its oar is pulled."),
@@ -662,19 +685,28 @@ class Galley(Kind):
                 W.strip("times", "Late on the drum, bench by bench", n=8, src="fn:times"),
                 W.meter("intime", "Rowing together", src="fn:intime", lo=0, hi=1),
                 W.flow("main", "The sap main", src="fn:main",
-                       nodes=[{"id": "oars", "label": "Oars", "x": 0, "y": 0.5, "kind": "bone"}, {"id": "crank", "label": "Crank", "x": 0.25, "y": 0.5, "kind": "bone"},
-                              {"id": "main", "label": "Main", "x": 0.55, "y": 0.5, "kind": "gland"}, {"id": "doors", "label": "Seal-doors", "x": 1, "y": 0.1, "kind": "bone"},
-                              {"id": "grilles", "label": "Grille lifts", "x": 1, "y": 0.4, "kind": "bone"}, {"id": "irises", "label": "Irises", "x": 1, "y": 0.7, "kind": "bone"},
+                       nodes=[{"id": "oars", "label": "Oars", "x": 0, "y": 0.5, "kind": "bone"},
+                              {"id": "crank", "label": "Crank", "x": 0.25, "y": 0.5, "kind": "bone"},
+                              {"id": "main", "label": "Main", "x": 0.55, "y": 0.5, "kind": "gland"},
+                              {"id": "doors", "label": "Seal-doors", "x": 1, "y": 0.1, "kind": "bone"},
+                              {"id": "grilles", "label": "Grille lifts", "x": 1, "y": 0.4, "kind": "bone"},
+                              {"id": "irises", "label": "Irises", "x": 1, "y": 0.7, "kind": "bone"},
                               {"id": "relief", "label": "Relief valve", "x": 0.55, "y": 1, "kind": "gland"}],
-                       edges=[{"id": "oars", "a": "oars", "b": "crank", "res": "torque"}, {"id": "lift", "a": "crank", "b": "main", "res": "sap"},
-                              {"id": "doors", "a": "main", "b": "doors", "res": "sap"}, {"id": "grilles", "a": "main", "b": "grilles", "res": "sap"},
-                              {"id": "irises", "a": "main", "b": "irises", "res": "sap"}, {"id": "vent", "a": "main", "b": "relief", "res": "sap"}]),
-                W.lamp("crank", "The crank", {"turning": ("Turning", 0), "idle": ("Idle", 1), "off": ("Off its shaft", 2)}, src="fn:crank"),
+                       edges=[{"id": "oars", "a": "oars", "b": "crank", "res": "torque"},
+                              {"id": "lift", "a": "crank", "b": "main", "res": "sap"},
+                              {"id": "doors", "a": "main", "b": "doors", "res": "sap"},
+                              {"id": "grilles", "a": "main", "b": "grilles", "res": "sap"},
+                              {"id": "irises", "a": "main", "b": "irises", "res": "sap"},
+                              {"id": "vent", "a": "main", "b": "relief", "res": "sap"}]),
+                W.lamp("crank", "The crank", {"turning": ("Turning", 0), "idle": ("Idle", 1), "off": ("Off its shaft", 2)},
+                       src="fn:crank"),
                 W.button("shipall")],
             "hive": [
                 W.spark("sap_s", "Sap, the last two minutes", src="line.sap", n=60, every=2.0, marks=[(0.25, "slack", 2)]),
-                W.readout("hangs", "What hangs on it", rows=[("doorw", "Seal-doors", "fn:doorw"), ("grillew", "Grilles", "fn:grillew"), ("irisw", "Irises", "fn:irisw")]),
-                W.bars("give", "Sap an hour", items=[("gain", "Rowed in", "fn:gain"), ("leak", "Leaking out", "fn:leak")], lo=0, hi=0.45, dec=3),
+                W.readout("hangs", "What hangs on it", rows=[("doorw", "Seal-doors", "fn:doorw"), ("grillew", "Grilles", "fn:grillew"),
+                                                             ("irisw", "Irises", "fn:irisw")]),
+                W.bars("give", "Sap an hour", items=[("gain", "Rowed in", "fn:gain"), ("leak", "Leaking out", "fn:leak")], lo=0,
+                       hi=0.45, dec=3),
                 W.curve("ebb", "If they all stopped", src="fn:ebb", xhi=24, yhi=1, xunit="h", marks=[(0.25, "slack", 2)])],
             "tamper": [
                 W.section("relief_s", "The relief valve", [
@@ -696,12 +728,14 @@ class Galley(Kind):
             Verb("grease", "care", on="slot", label="Grease her gasket", when=lambda c: "It runs easily." if c.v["grease"] else None),
             Verb("pad", "care", on="slot", label="Pad her crown", when=lambda c: "There is no crown on her." if c.v["bare"]
                  else "It is padded." if c.v["pad"] else None, tip="Cloth between the leads and her head: it bites half as hard."),
-            Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
+            Verb("speak", "care", on="slot", label="Speak to her", fx="phrase",
+                 arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
             Verb("tap", "care", on="slot", label="Tap her oar", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
             # her way out ------------------------------------------------------------------------------------------------
             Verb("crown", "release", on="slot", label="Prise the crown off", hold=2.0,
                  when=lambda c: "The crown is off." if c.v["bare"] else None if c.v["shipped"] else "Ship her oar first."),
-            Verb("free", "release", on="slot", label="Slip the loops", fx="free", when=lambda c: None if c.v["bare"] else "Prise the crown off first."),
+            Verb("free", "release", on="slot", label="Slip the loops", fx="free",
+                 when=lambda c: None if c.v["bare"] else "Prise the crown off first."),
             Verb("rise", "release", label="Slip every loop", needs="sigil", hold=3.0, fx="free_all", tab="held",
                  when=lambda c: "Nobody rows here." if c.empty else None if c.v["allin"] else "Ship every oar first."),
             # sabotage ---------------------------------------------------------------------------------------------------
@@ -713,7 +747,8 @@ class Galley(Kind):
                  else None if c.v["hiss"] >= 1.0 else "Wait for the hiss to steady."),
             Verb("uncouple", "sabotage", label="Uncouple the crank", hold=1.0, effect="stop",
                  alarm=Alarm(found=0.10, why="noise", noise=("clang", 0.4)), when=lambda c: None if c.v["cpl"] else "The crank is free."),
-            Verb("roll", "sabotage", label="Turn the bench roll", effect="lockout:2", tip="The roll says the benches are full: nobody new is sat here for two hours.")],
+            Verb("roll", "sabotage", label="Turn the bench roll", effect="lockout:2",
+                 tip="The roll says the benches are full: nobody new is sat here for two hours.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
                   Step("ship", done=lambda v: v["shipped"] or v["occ"] is None),
                   Step("crown", done=lambda v: v["bare"] or v["occ"] is None, ready=lambda v: v["shipped"], why="Ship her oar first."),
@@ -727,17 +762,22 @@ class Galley(Kind):
                     bad_text="The marks slip back.")],
         override="Spring her loops", overload=True, hive_verbs=("restart", "retune", "rekey"),
         toll={"rate": "fn:rate", "shipped": "fn:shipped"},
-        slotmap={"layout": "rows2x4", "fields": [("strain", "Strain", "", "med.strain"), ("pull", "Pull", "", "fn:pull"), ("crowned", "Crown", "", "fn:crowned"),
+        slotmap={"layout": "rows2x4", "fields": [("strain", "Strain", "", "med.strain"), ("pull", "Pull", "", "fn:pull"),
+                                                 ("crowned", "Crown", "", "fn:crowned"),
                                                  ("energy", "Strength", "", "vit.energy")]},
         vit=("hr", "energy", "pain", "stress", "temp", "con"),
         states={"still": ("crank off", 1), "shipped": ("oars shipped", 0)},
-        cos=[Cos("drum", "color", "Drum glow", "#ff9a6a"), Cos("sap", "color", "Sap hue", "#ffc040"), Cos("flesh", "color", "Gasket flesh", "#7a3a34"),
-             Cos("wet", "range", "Wet on the bone", 0.5, lo=0, hi=1, step=0.05), Cos("boom", "range", "Drum (what you hear)", 0.7, lo=0, hi=1, step=0.05),
+        cos=[Cos("drum", "color", "Drum glow", "#ff9a6a"), Cos("sap", "color", "Sap hue", "#ffc040"),
+             Cos("flesh", "color", "Gasket flesh", "#7a3a34"),
+             Cos("breath", "range", "Breath of the hull", 0.5, lo=0, hi=1, step=0.05),
+             Cos("boom", "range", "Drum (what you hear)", 0.7, lo=0, hi=1, step=0.05),
              Cos("creak", "range", "Creak of the oars (what you hear)", 0.6, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"drum": "#ff9a6a", "sap": "#ffc040"}, "Dark": {"drum": "#803020", "sap": "#c08020", "lk_light": 0.3},
-                 "Cold water": {"drum": "#6ab0ff", "sap": "#40ffd0", "flesh": "#3a4a5a"}, "Ember": {"drum": "#ff5a20", "sap": "#ff8030", "lk_haze": 0.8}},
+                 "Cold water": {"drum": "#6ab0ff", "sap": "#40ffd0", "flesh": "#3a4a5a"},
+                 "Ember": {"drum": "#ff5a20", "sap": "#ff8030", "lk_haze": 0.8}},
         looks={"lk_hue": "#ffb060", "lk_hum": 0.6},
         logs={"slack": "Sap {s}: the doors go slack", "taut": "Sap {s}: the doors hold", "unship": "{name}'s oar unshipped itself",
-              "ship": "{name}'s oar shipped by hand", "shipall": "Every oar shipped", "crown": "{name}'s crown reads nothing", "vent": "Relief open: the main runs down",
+              "ship": "{name}'s oar shipped by hand", "shipall": "Every oar shipped", "crown": "{name}'s crown reads nothing",
+              "vent": "Relief open: the main runs down",
               "shut": "Relief shut", "heal": "Relief grown shut", "uncoupled": "Crank off its shaft", "coupled": "Crank coupled"},
         exposure=("strain", "energy"), procedure=("st.cpl",))
