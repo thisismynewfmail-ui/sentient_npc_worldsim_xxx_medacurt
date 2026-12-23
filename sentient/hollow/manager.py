@@ -9,13 +9,15 @@ Everything here runs on the game thread (step, messages) except http_get, which 
 * activates and releases the hive's people itself: aliens (index flag ax "unit") and captives (ax "captive") are never
   brought in by the generic activation pass nor lived by the town background - they are where the hive put them;
 * beats the hive's heart: power, reach, the devices at work (devices.py), the Cantor's decisions (stock rotation,
-  missions), drones and the vaults (logistics.py), ships (ufo.py), the human side (town_watch.py);
+  missions), drones and the vaults (logistics.py), ships (ufo.py), the human side (town_watch.py) - a v1 hive's as it
+  always was (_hive_beat_v1), a factory hive's by its ledger (beat2.run) at the cadence of its distance (_beats2);
 * takes people: strip (items, never clothes), the abduction record, the intake; frees them; learns what they knew;
 * answers the browser: hive places for the map and travel, ships, the F6 buttons, the device panels.
 
 The alien and captive minds are in alien_mind.py and captive_mind.py; every call into them is guarded, so a broken mind
 never stops the hive.
 """
+import copy
 import json
 import math
 import os
@@ -55,11 +57,21 @@ CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
 FREED_ALARM = 0.35                # the hive's alarm when one woman is freed (CONTROLS 3.9; later ones of a mass release: 0.10)
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
 NEAR_EVERY = 1.0
+BEAT_REAL = 1.0                 # (v2) real seconds at least between two beats of one hive: a fast clock makes them longer, not
+                                # more of them
+CATCH_DAYS = 30                 # (v2) a hive with more than a game day to live through lives it in steps of a day, one a
+                                # tick - this many days of it at most
 EVENTS_MAX = 60
 ROLLS = {                       # world option -> (chance of any hive at all, how many at most, hives per 60 towns)
     "off": (0.0, 0, 0.0), "rare": (0.25, 1, 0.5), "sometimes": (0.55, 2, 1.0), "often": (0.85, 4, 2.0), "always": (1.0, 6, 3.0),
 }
 PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
+PREFILL2 = (0.38, 0.45)         # ... a factory hive this (economy_minds.md 10.1: the share its ledger is balanced for)
+PREFILL_WORK = 0.5              # ... half of them at work in its machines (economy_minds.md 10.2 H11: 35-65 % are not),
+PREFILL_PEN = 0.15              # this share waiting in its pens, the rest where the allocator puts a newcomer
+PREFILL_OPEN = 3.0              # game hours at most a woman found in a machine without a session's length has been in it
+LEDGER_SIZE = {"small": 0.75, "medium": 1.0, "large": 1.5}      # a factory hive saved before it had a ledger: its founding
+LEDGER_OWN = 1.5                # stocks for its size, its doctrine's own goods this much more (_ledger_on_load)
 SIZES = ("small", "medium", "large")
 FOUND_BUDGET = 0.004            # game-thread seconds a tick for founding jobs (found.FoundJob)
 RESTORE_NEAR = 220.0            # at load, a v2 hive farther than its reach + this from the player gets its plan from a worker
@@ -100,6 +112,133 @@ def _vec(p):
     return [round(float(v), 3) for v in p]
 
 
+def _t_of(v, d=None):
+    """A clock time as saved (a finite number), or d."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return d
+    return float(v)
+
+
+def _lived_to(hive, now):
+    """The clock time a v2 hive has lived to when a session begins to beat it: its ledger's (eco["t"]: the last beat of
+    the session that saved it, its founding), so nothing between is skipped - now for a hive without one."""
+    t = _t_of((hive.get("eco") or {}).get("t")) if isinstance(hive.get("eco"), dict) else None
+    return t if t is not None and t <= now else now
+
+
+def _clock_back(hive, now):
+    """The world's clock set back (/time, the admin's dial) past a v2 hive's last beat: the hive's own clocks that stood
+    later come back with it - its ledger's, its next decision's, its devices', the times of the moves on their way (each
+    keeps the time it had left) - or it would stand still until the old hour came round again.  Returns now."""
+    eco = hive.get("eco") if isinstance(hive.get("eco"), dict) else {}
+    was = _t_of(eco.get("t"), now)
+    for rec, keys in ((eco, ("t", "cantor_t", "gal_t")), (eco.get("cantor"), ("t",))):
+        for k in keys if isinstance(rec, dict) else ():
+            if _t_of(rec.get(k), now) > now:
+                rec[k] = round(now, 1)
+    pw = eco.get("power")
+    for k in ("lit_t", "fail_t", "rel_t") if isinstance(pw, dict) else ():
+        if isinstance(pw.get(k), list):
+            pw[k] = [round(now, 1) if _t_of(v, now) > now else v for v in pw[k]]
+    for dev in (hive.get("devices") or {}).values():
+        if _t_of(dev.get("wt"), now) > now:
+            dev["wt"] = round(now, 3)
+        for e in (dev.get("ws") or {}).values() if isinstance(dev.get("ws"), dict) else ():
+            if isinstance(e, list) and len(e) == 2 and _t_of(e[1], now) > now:
+                e[1] = round(now, 3)
+    back = was - now
+    for m in hive.get("moves") or () if isinstance(hive.get("moves"), list) and back > 0 else ():
+        if not isinstance(m, dict):
+            continue
+        for rec, keys in [(m, ("eta", "t"))] + [(lg, ("t0", "t1")) for lg in m.get("legs") or () if isinstance(lg, dict)]:
+            for k in keys:
+                if _t_of(rec.get(k)) is not None:
+                    rec[k] = round(rec[k] - back, 1)
+    return now
+
+
+def _ledger_on_load(hive, now):
+    """A factory hive saved before it had a ledger gets one, once (economy.init_eco): what a hive of its size has in
+    store, more of what its doctrine's own lines make, never past what its tanks bank.  One with a ledger: its gaps
+    filled and its junk made sane (economy.ensure).  True when it was given one."""
+    if int(hive.get("gen", 1) or 1) < 2:
+        return False
+    from . import economy as ECO
+    from . import kindspec as KS
+    eco = hive.get("eco")
+    if isinstance(eco, dict) and isinstance(eco.get("stock"), dict):
+        ECO.ensure(hive)
+        return False
+    ECO.init_eco(hive, None, now)
+    own = set()
+    for k in KS.doctrine_wants(hive.get("doctrine"), 2) or ():
+        own.update(KS.field(k, "makes", 2) or ())
+    f = LEDGER_SIZE.get(hive.get("size"), 1.0)
+    for res, n in ECO.STOCK0.items():
+        hive["eco"]["stock"][res] = round(min(ECO.cap_of(hive, res), n * f * (LEDGER_OWN if res in own else 1.0)), 3)
+    return True
+
+
+def _records_on_load(hive):
+    """The device records of an older save brought up to the kinds as they are: a state key a kind has shown since
+    (Kind.st0) gets its first value; a factory hive's records the framework's own (devices.migrate_record) - a v1 hive's
+    are brought to it as each is first written, as ever."""
+    from .devices import migrate_record
+    v2 = int(hive.get("gen", 1) or 1) >= 2
+    for dev in (hive.get("devices") or {}).values():
+        k = KINDS.get(dev.get("kind"))
+        if k is None:
+            continue
+        try:
+            st = dev.get("st")
+            if not isinstance(st, dict):
+                st = dev["st"] = {}
+            for key, v in (k.st0(dev) or {}).items():
+                if key not in st:
+                    st[key] = copy.deepcopy(v)
+            if v2:
+                migrate_record(dev)
+        except Exception:
+            errors.report("the Hollow: an older device record", who=dev.get("id"))
+
+
+def _enters(kd, med, body=None):
+    """May a woman enter this kind (alloc's plan row) now: the kind's own entry gate, and none of its stops passed.  Out
+    of the world (body None) nobody sees her body or her face: their clauses give way (as alloc.heart_fit reads them)."""
+    ctx = {"med": med if isinstance(med, dict) else {}, "body": body, "waive": kd.world_paths if body is None else None}
+    if not kd.entry_fn(ctx):
+        return False
+    return kd.stops_fn is None or not kd.stops_fn(dict(ctx, waive=None))
+
+
+def _first_station2(H, hive, who, fail):
+    """first_station in a factory hive: where the Cantor's own allocator puts her (alloc.place_one over its snapshot of
+    the hive: ECONOMY 4.5) - failing, a place of recovery that treats what fails; caught again after an escape, rest;
+    a newcomer, holding.  The device, or None: a pen."""
+    from . import alloc as A
+    from . import cantor as CANTOR
+    n = None if isinstance(who, dict) else who
+    d = who if n is None else n.d
+    nid = d.get("id")
+    sm = (H.s.npcs.index.get(nid) if nid else None) or {}
+    tk = d.get("taken") or sm.get("taken") or {}
+    now = H.now()
+    # (a record without a person - the Maw's, of someone the hive holds: devices.put_record checks who she is again)
+    c = {"nid": nid, "sex": d.get("sex") or sm.get("sex") or (TARGET_SEX if nid is None else None),
+         "age": d.get("age", sm.get("age", ADULT if nid is None else None)), "alive": sm.get("alive", True),
+         "med": dict(d.get("med") or sm.get("med") or {}), "body": n.body if n is not None else None,
+         "mind": getattr(getattr(n, "mind", None), "emotions", None) or None, "world": n is not None,
+         "taken": tk, "held_h": max(0.0, (now - _t_of(tk.get("t"), now)) / GAME_HOUR)}
+    whys = ("failing:%s" % fail,) if fail else ("returned", "intake") if tk.get("stage") == "loose" else ("intake",)
+    snap = CANTOR.snapshot(H, hive, now)
+    for why in whys:
+        m = A.place_one(snap, c, why, now=now)
+        dev = (hive.get("devices") or {}).get(m.dest) if m is not None else None
+        if dev is not None and H.devices.free_slot(dev, nid) is not None:
+            return dev
+    return None
+
+
 class HollowManager:
     def __init__(self, session):
         self.s = session
@@ -134,6 +273,11 @@ class HollowManager:
             errors.report("the Hollow: writing the tools API's key")
         self._t1 = -1e9
         self._beat = {}             # hid -> clock time of its last beat
+        self._beat_tt = {}          # hid -> game-tick seconds of a v2 hive's last beat (_beats2)
+        self._moving = {}           # hid -> the last moves message's list the browsers had (moves_out): who is on her way
+        self._fills = {}            # hid -> the women a factory hive just grown already holds, still being placed (_prefill2)
+        self._looks = []            # ids of an older save's held women whose look is not cached yet (_looks_step)
+        self._power_held = {}       # hid -> the power the admin holds a hive at (the tour's dark shots); never saved
         self._cantor = {}           # hid -> clock time of its Cantor's last decision
         self._gal = {}              # hid -> clock time the gallery was last looked over
         self._roll_wait = 0.0
@@ -235,10 +379,11 @@ class HollowManager:
             return None
 
     def minor_zones(self):
-        """[(hive id, x, z, r)]: a circle round every living hive holding all that minor_hive counts (its reach, the
-        compound's corners, MINOR_PAD) - npcs._minors_out's cheap test before it asks minor_out about anyone."""
+        """[(hive id, x, z, r)]: a circle round every hive holding all that minor_hive counts (its reach, the compound's
+        corners, MINOR_PAD; one fallen silent too) - npcs._minors_out's cheap test before it asks minor_out about
+        anyone."""
         return [(hid, float(h["x"]) + 0.5, float(h["z"]) + 0.5, float(h.get("r") or 44.0) + ROUTE.MINOR_PAD + 31.0)
-                for hid, h in self.hives.items() if not h.get("dead")]
+                for hid, h in self.hives.items()]
 
     def _minors_clear(self):
         """Audit C1: a hive just founded may stand round someone under ADULT (a wanderer, a townsgirl, a follower; F6
@@ -273,7 +418,7 @@ class HollowManager:
 
     def minor_refused(self, n, goal):
         """Audit C1 (decisions: no one under 18 is ever routed into a hive - curious townsfolk too): is `n` under ADULT
-        and the cell `goal` inside a living hive (its compound, a hall on any deck) or MINOR_PAD round it?  Every walk of
+        and the cell `goal` inside a hive (its compound, a hall on any deck) or MINOR_PAD round it?  Every walk of
         the generic actions asks (ai/actions.py Action.go through npcs.NPCManager.minor_refused: a noise heard from a
         hive's courtyard, a scream for a young guard, a wander, a flight) - no walk there at all; one already inside may
         still walk out (a goal outside).  In doubt: refused."""
@@ -335,6 +480,8 @@ class HollowManager:
 
     # ================================================================== persistence
     def save(self):
+        if self._fills:
+            self._fill_step(1e9)                        # (a hive grown a moment ago: saved with everyone it holds)
         d = {"v": 1, "rolled": self.rolled, "next_id": self.next_id, "hives": self.hives, "events": self.events[-EVENTS_MAX:],
              "met": self.met, "news": self.news[-20:]}
         if self.ships is not None:
@@ -376,6 +523,11 @@ class HollowManager:
         pp = getattr(getattr(self.s, "player", None), "pos", None)
         self.restoring = {}
         for h in self.hives.values():
+            try:
+                _records_on_load(h)
+                _ledger_on_load(h, self.now())
+            except Exception:
+                errors.report("the Hollow: an older hive's record", who=h.get("id"))
             try:
                 if int(h.get("gen", 1) or 1) >= 2 and pp is not None and \
                         math.hypot(h["x"] - pp[0], h["z"] - pp[2]) > float(h.get("r", HIVE_R)) + RESTORE_NEAR:
@@ -436,6 +588,9 @@ class HollowManager:
             tk = dict(sm.get("taken") or {})
             tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
             sm["taken"] = tk
+        # their looks (sm["hl"]), where an older save has none: worked out a few a tick (_looks_step)
+        self._looks = [nid for h in self.hives.values() for nid in h.get("captives") or ()
+                       if isinstance(nid, str) and nid in mgr.index and not mgr.index[nid].get("hl")]
 
     def _plan(self, hive, grid=True):
         """The hive's blueprint, rebuilt from its seed (never saved) by the generator it grew from: v1 for a hive without
@@ -485,6 +640,9 @@ class HollowManager:
             hive["grown"] = []
         if not isinstance(hive.get("edits"), list):
             hive["edits"] = []
+        if isinstance(hive.get("eco"), dict) and not hive["eco"].get("decks"):
+            from . import economy as ECO
+            ECO.init_eco(hive, plan)                    # (a ledger made at load, before the plan was here: its decks)
 
     def _consoles_of(self, hive, plan, to_world=None):
         """hive["consoles"] (integration N-4, G-15): "x,y,z" (a world cell - a console socket LAYOUT keeps within 7 m of a
@@ -752,6 +910,8 @@ class HollowManager:
                                  "surface": bool(pen.get("surface")), "occ": []})
         if gen >= 2:
             hive["consoles"] = self._consoles_of(hive, plan, to_world)
+            from . import economy as ECO
+            ECO.init_eco(hive, plan, self.now())        # (its ledger, from its founding on: ECONOMY 1.3)
 
     def _found(self, town, rng, doctrine, size, at, why, gen=1):
         """Founding at once (the v1 generator's way: siting, plan, record, stamp, people, prefill in one call)."""
@@ -894,7 +1054,18 @@ class HollowManager:
 
     def _prefill(self, hive, rng, town):
         """A hive found already holding people (20-40% of its capacity): women taken on the roads before anyone knew it
-        was there, spread over its devices and pens in every state."""
+        was there, spread over its devices and pens in every state.  A factory hive: _prefill2, at once in a session its
+        caller ticks, else a few women a tick (_fill_step)."""
+        if int(hive.get("gen", 1) or 1) >= 2 and isinstance(hive.get("eco"), dict):
+            from . import found as FOUND
+            fill = self._prefill2(hive, rng)
+            if FOUND.driven(self.s):
+                for _ in fill:
+                    pass
+            else:
+                self._fills[hive["id"]] = fill
+            return
+        from . import kindspec as KS
         mgr = self.s.npcs
         cap = self.capacity_of(hive)
         want = int(round(cap * rng.uniform(*PREFILL)))
@@ -915,8 +1086,7 @@ class HollowManager:
             rng.shuffle(lst)
         # every kind of device has someone in it, the doctrine's twice as often (a harvest hive's frames, a choir hive's
         # alcoves...): a round over the kinds, the doctrine's kinds coming up twice in each round
-        fav = {"harvest": ("frame", "cocoon"), "labor": ("loom", "dynamo"), "archive": ("memory", "echo", "berth"),
-               "transport": ("berth",), "choir": ("organ", "cradle")}.get(hive.get("doctrine"), ())
+        fav = KS.prefill_fav(hive.get("doctrine"), 1)
         kinds = sorted(by_kind.keys(), key=lambda k_: rng.random())
         slots = []
         while any(by_kind.values()):
@@ -969,6 +1139,146 @@ class HollowManager:
                 errors.report("the Hollow: an old disappearance")
         self.log("%s already holds %d people." % (_cap(hive["name"]), made), hive["id"])
 
+    def _prefill2(self, hive, rng):
+        """A factory hive is found at work (economy_minds.md 4.5, 10.1): the women it holds already - PREFILL2 of its
+        capacity, taken on the roads before anyone knew of it - half of them in its machines (the wheels first: what
+        everything else draws on; then a round over the working kinds, the doctrine's own twice in each), each let in by
+        the kind's own gate and somewhere in the middle of her session (its end staggered, her body brought up to it by
+        the device's own first turn: her clock stands where it began), a few in the pens, the rest where the Cantor's
+        allocator puts a newcomer (first_station).  Their belongings are in the hoard, each thing hers by name.  A
+        generator, one woman a step."""
+        from . import alloc as A
+        from . import background as BG
+        from . import kindspec as KS
+        from .devices import session_s
+        mgr = self.s.npcs
+        want = int(round(self.capacity_of(hive) * rng.uniform(*PREFILL2)))
+        towns = sorted([t for t in self.s.towns if not t.get("destroyed")],
+                       key=lambda t: math.hypot(t["x"] - hive["x"], t["z"] - hive["z"]))[:12]
+        if want <= 0 or not towns:
+            return
+        rows = A.plan_of(None).kinds
+        n_work, n_pen = int(round(want * PREFILL_WORK)), int(round(want * PREFILL_PEN))
+        free = {}                                       # a working kind -> its places [(device, slot)]
+        for dev in hive["devices"].values():
+            kd = rows.get(dev["kind"])
+            if kd is not None and kd.work and kd.greedy and kd.capacity:
+                free.setdefault(dev["kind"], []).extend((dev, s_) for s_ in range(int(dev.get("slots", 1))))
+        for k_ in sorted(free):
+            rng.shuffle(free[k_])
+        seats = []
+        for k_ in KS.kinds_making("power", 2):
+            seats += free.pop(k_, [])
+        del seats[max(1, n_work // 2):]
+        fav = KS.prefill_fav(hive.get("doctrine"), 2, (self.plans.get(hive["id"]) or {}).get("counts"))
+        kinds = sorted(sorted(free), key=lambda k_: (k_ not in fav, rng.random()))
+        while len(seats) < n_work and any(free.values()):
+            for k_ in kinds:
+                for _ in range(2 if k_ in fav else 1):
+                    if free[k_]:
+                        seats.append(free[k_].pop())
+        del seats[n_work:]
+        rest = ["pen"] * n_pen + ["first"] * max(0, want - len(seats) - n_pen)
+        rng.shuffle(rest)
+        hist = getattr(self.s, "hist", None)
+        made = 0
+        for _ in range(want):
+            if self.hives.get(hive["id"]) is not hive or hive.get("dead"):
+                return
+            t = towns[min(len(towns) - 1, int(abs(rng.gauss(0, 3))))]
+            nid = mgr.new_id()
+            d = U.make_traveller(rng, nid, t, hist)
+            if not target_ok(d.get("sex"), d.get("age")):
+                continue
+            now = self.now()
+            d["state"] = "background"
+            d["pos"] = [hive["x"] + 0.5, hive["y"] + 1.01, hive["z"] + 0.5]
+            items, money = U.strip_items(d)
+            self._stow(hive, items, money, owner=nid, frm="road")
+            held_days = rng.uniform(0.5, 12.0)
+            d["taken"] = {"hive": hive["id"], "by": None, "t": round(now - held_days * GAME_DAY, 1), "how": "road",
+                          "from": None, "town": t["id"], "mark": False, "stage": "taken", "items": len(items), "known": {}}
+            d["med"] = {"plasma": 0.0, "bone": 1.0, "hush": round(clamp(held_days / 12.0 * 0.6), 4),
+                        "strain": round(rng.uniform(0.0, 0.2), 4), "hoarse": round(rng.uniform(0.0, 0.15), 4), "memgap": []}
+            band_record(hive, d, nid)                   # (through the Maw long since: the hive's band on her wrist, no glyph)
+            mgr._register(d)
+            sm = mgr.index[nid]
+            sm.update({"ax": "captive", "pos": list(d["pos"]), "pos_valid": True, "loc": {"kind": "street", "key": None},
+                       "taken": {"hive": hive["id"], "stage": "taken"}, "wallet": 0.0, "med": dict(d["med"])})
+            band_record(hive, sm, nid)                  # (the index's mirror of it: dev_maw's one door)
+            mgr._write(d)
+            hive["captives"].append(nid)
+            hive["stats"]["taken"] += 1
+            seat = next((s_ for s_ in seats if _enters(rows[s_[0]["kind"]], d["med"])), None)
+            placed = False
+            if seat is not None:
+                seats.remove(seat)
+                dev, s_ = seat
+                T = session_s(self, hive, dev, s_, d["med"])
+                gone = rng.uniform(0.0, 0.9) * (T if T is not None else PREFILL_OPEN * GAME_HOUR)
+                if self.devices.put_record(nid, dev["id"], s_, by=hive.get("cantor"), how="road",
+                                           end_t=now + T - gone if T is not None else None) is None:
+                    BG.left_world(self, nid, now - gone)
+                    placed = True
+            elif rest and rest.pop() == "first":
+                placed = self._to_first_station(hive, d, "road")
+            if not placed and hive.get("pens"):
+                self.pen_put_record(hive, self.pen_for(hive), nid)
+            made += 1
+            try:
+                if self.watch is not None:
+                    self.watch.missing_old(t["id"], nid, held_days)
+            except Exception:
+                errors.report("the Hollow: an old disappearance")
+            yield made
+        self.log("%s already holds %d people." % (_cap(hive["name"]), made), hive["id"])
+
+    def _to_first_station(self, hive, rec, how):
+        """Someone out of the world put in her first station (first_station); False when there is none for her: a pen."""
+        dev = self.first_station(hive, rec)
+        return dev is not None and \
+            self.devices.put_record(rec["id"], dev["id"], None, by=hive.get("cantor"), how=how) is None
+
+    def _fill_step(self, budget=None):
+        """The women the factory hives just grown hold already (_prefill2), one after another within FOUND_BUDGET of a
+        tick (budget: these seconds instead; a save finishes them first)."""
+        t0 = time.perf_counter()
+        budget = FOUND_BUDGET if budget is None else budget
+        for hid in list(self._fills):
+            while True:
+                try:
+                    next(self._fills[hid])
+                except StopIteration:
+                    del self._fills[hid]
+                    break
+                except Exception:
+                    errors.report("the Hollow: the women a new hive already holds", who=hid)
+                    del self._fills[hid]
+                    break
+                if time.perf_counter() - t0 >= budget:
+                    return
+
+    def _looks_step(self, n=2):
+        """An older save's held women out of the world: their looks (sm["hl"]: the figures the browser draws behind the
+        far glass) worked out from their records once, n of them a tick at most, and shown on their places."""
+        mgr = self.s.npcs
+        while self._looks and n > 0:
+            nid = self._looks.pop()
+            sm = mgr.index.get(nid)
+            if sm is None or not sm.get("alive") or nid in mgr.active or sm.get("hl") or not isinstance(sm.get("taken"), dict):
+                continue                                # (in the world: her first tick in her place writes it)
+            n -= 1
+            try:
+                rec = mgr.load_record(nid)
+                look = self.devices._look_rec(sm, rec) if rec is not None else None
+                hive, dev = self.devices.get(sm["taken"].get("dev"))
+                slot = sm["taken"].get("slot")
+                if look and dev is not None and isinstance(slot, int) and dev["occ"][slot:slot + 1] == [nid]:
+                    self.devices._look_slot(dev, slot, look)
+                    self.devices.touch(dev)
+            except Exception:
+                errors.report("the Hollow: a look for the crowd", who=nid)
+
     # ------------------------------------------------------------------ pens
     def pen_capacity(self, hive):
         """The people the hive's pens hold: PEN_ROOM each (hollow.pen_room)."""
@@ -1010,6 +1320,7 @@ class HollowManager:
         if nid not in occ:
             occ.append(nid)
         sm.update({"pos": pos, "pos_valid": True, "ax": "captive", "pinned": True})
+        self.devices._look_rec(sm, rec)                 # (her look, once: the figures drawn of her out of the world)
         sm["taken"] = {"hive": hive["id"], "stage": "pen", "pen": pen["id"]}
         mgr._note_loose(nid, pos)
         return True
@@ -1053,6 +1364,7 @@ class HollowManager:
             return 0
         a = mgr.active.get(by) if by else None
         hive = hive or self.hive_of(n) or (self.hive_of(a) if a is not None else None)
+        self._hers(hive, items, n.id, (n.d.get("taken") or {}).get("how") or why)
         if a is not None and is_hollow(a):
             h = a.d.setdefault("hollow", {})
             h.setdefault("haul", []).extend(items)
@@ -1073,14 +1385,35 @@ class HollowManager:
 
     def strip_record(self, rec):
         items, money = U.strip_items(rec)
+        self._hers(self.hive_of(rec), items, rec.get("id"), (rec.get("taken") or {}).get("how") or "contact")
         return items, money
 
-    def _stow(self, hive, items, money=0.0):
-        """Into the hive's stores: the vaults when they are loaded, else the vault queue (filled in when they are)."""
+    @staticmethod
+    def _hers(hive, items, nid, how):
+        """Things taken from someone keep whose they are and how they came (logistics' identity: "owner", "from") - in a
+        factory hive, whose hoard knows them by it: a stone of hers is never the hive's own product, and what is taken
+        back out of a vault is her very ring.  A v1 hive's stores: as ever."""
+        if hive is None or int(hive.get("gen", 1) or 1) < 2 or not nid:
+            return
+        for it in items:
+            it.setdefault("owner", nid)
+            it.setdefault("from", how)
+
+    def _stow(self, hive, items, money=0.0, owner=None, frm=None, why="strip"):
+        """Into the hive's stores: the vaults when they are loaded, else the vault queue (filled in when they are).  A
+        factory hive's: the hoard (logistics.hoard_add), each thing with whose it was (owner) and how it came (frm) -
+        already on it, or given here."""
         if money:
             hive["money"] = round(float(hive.get("money", 0.0)) + float(money), 2)
         if not items:
             return
+        if int(hive.get("gen", 1) or 1) >= 2 and isinstance(hive.get("eco"), dict):
+            try:
+                from . import logistics as LOGI
+                LOGI.hoard_add(hive, items, why, owner=owner, frm=frm)
+                return
+            except Exception:
+                errors.report("the Hollow: storing items in the hoard")
         if self.logi is not None:
             try:
                 self.logi.store(hive, items)
@@ -1090,7 +1423,10 @@ class HollowManager:
         hive.setdefault("vault_q", []).extend(items)
 
     def deposit(self, hive, items, money=0.0, why="haul"):
-        self._stow(hive, items, money)
+        if int(hive.get("gen", 1) or 1) >= 2:
+            self._stow(hive, items, money, why=why)
+        else:
+            self._stow(hive, items, money)
 
     def mark_taken(self, d, hive, by, how="grab", stage="held"):
         """The abduction record on a person (record dict): created once, its stage moved on after."""
@@ -1140,7 +1476,7 @@ class HollowManager:
         if hive is None or not target_ok(n.sex, n.age, n.alive):
             return None
         self._unparty(n.id)
-        self.strip(n, by, why="take", hive=hive)
+        self.strip(n, by, why=how or "take", hive=hive)
         tk = self.mark_taken(n.d, hive, by, how=how, stage="taken")
         X = getattr(self.s, "explorers", None)
         if X is not None:
@@ -1157,6 +1493,7 @@ class HollowManager:
             sm["taken"] = {"hive": hive["id"], "stage": "taken"}
             sm.pop("travel", None)
             sm.pop("exp", None)
+            self.devices._look_live(n)                  # (as she is dressed now: sm["hl"], drawn for her out of the world)
         n.d.pop("exp", None)
         try:
             if self.watch is not None:
@@ -1181,6 +1518,7 @@ class HollowManager:
             return False
         self._unparty(nid)
         items, money = U.strip_items(rec)
+        self._hers(hive, items, nid, how)
         self._stow(hive, items, money)
         rec["pos"] = list(sm.get("pos") or rec.get("pos") or [hive["x"], hive["y"], hive["z"]])
         self.mark_taken(rec, hive, by, how=how, stage="taken")
@@ -1285,7 +1623,8 @@ class HollowManager:
     def first_station(self, hive, rec_or_n):
         """Where the Cantor sends someone first: the frantic and the hurt to a Hush Cradle, the rest where the doctrine
         wants stock (a free slot), else a stasis berth; None: a pen.  A body failing (devices.failing: the vital floor's)
-        goes to recovery only - a free Hush Cradle, else a berth, else a pen: no working device would take her."""
+        goes to recovery only - a free Hush Cradle, else a berth, else a pen: no working device would take her.  In a
+        factory hive the allocator says (_first_station2)."""
         d = rec_or_n if isinstance(rec_or_n, dict) else rec_or_n.d
         med = d.get("med") or {}
         fail = None
@@ -1294,13 +1633,16 @@ class HollowManager:
             fail = DEV.failing(self, rec_or_n)
         except Exception:
             errors.report("the Hollow: is she failing", who=d.get("id"))
-        if fail:
-            order = list(DEV.RECOVERY)              # (her body failing: a Hush Cradle, a berth - else a pen; never a machine)
-        else:
-            order = ["cradle"] if med.get("hush", 0.0) < 0.3 else []
-            order += {"harvest": ["frame", "cocoon", "berth"], "labor": ["berth", "frame"], "archive": ["memory", "echo", "berth"],
-                      "transport": ["berth", "frame"], "choir": ["organ", "berth"]}.get(hive.get("doctrine"), ["berth"])
-        for kind in order:
+        from . import kindspec as KS
+        gen = int(hive.get("gen", 1) or 1)
+        if gen >= 2 and isinstance(hive.get("eco"), dict):
+            try:
+                return _first_station2(self, hive, rec_or_n, fail)
+            except Exception:
+                errors.report("the Hollow: her first station", who=d.get("id"))
+        for kind in KS.first_order_v1(med, hive.get("doctrine"), bool(fail)):
+            if not fail and not KS.rested(med, (kind,), gen=gen, body=getattr(rec_or_n, "body", None)):
+                continue                            # (the kind's own gate; none of v1's first stations has one)
             for dev in self.devices.devices_of(hive, kind):
                 if dev.get("on", True) and not dev.get("broken") and self.devices.free_slot(dev) is not None:
                     return dev
@@ -1344,6 +1686,7 @@ class HollowManager:
             sm.pop("ax", None)
             sm.pop("taken", None)
             sm.pop("pinned", None)
+            sm.pop("hl", None)                          # (she dresses as she likes again: a look is made anew if retaken)
             if isinstance(sm.get("med"), dict):
                 sm["med"].pop("band", None)
         n = mgr.active.get(nid)
@@ -1453,6 +1796,10 @@ class HollowManager:
         n_hives = len(self.hives)
         self._found_step()
         self._jobs_step()
+        if self._fills:
+            self._fill_step()
+        if self._looks:
+            self._looks_step()
         if len(self.hives) > n_hives:
             self._minors_clear()                        # (audit C1: a hive founded round someone under ADULT - out at once)
         if self.restoring:
@@ -1464,6 +1811,7 @@ class HollowManager:
                 self.stamper.step_queue(*((1e9,) if FOUND.driven(s) else ()))
             except Exception:
                 errors.report("the Hollow: stamping a new hive's chunks")
+        self._left_world(now)
         try:
             self.devices.step(dt)
         except Exception:
@@ -1490,10 +1838,12 @@ class HollowManager:
                 errors.report("the Hollow: the town watch")
         tt = s.tick_n * 0.05
         if tt - self._t1 < 1.0:
+            self._beats2(now)                           # (the factory hives', one at most a tick)
             return
         self._t1 = tt
         if not self.hives:
             return
+        self._beats2(now, late=0.5 * BEAT_REAL)         # (this tick has the hives' people to look over: only one overdue)
         p = s.player
         self._activation(p)
         self._visits(p)
@@ -1513,8 +1863,8 @@ class HollowManager:
                     if sm.get("ax") == "captive":          # (still theirs: free already, nobody needs telling)
                         self.s.notify("world", x["text"])
         for hive in list(self.hives.values()):
-            if hive.get("dead"):
-                continue
+            if hive.get("dead") or int(hive.get("gen", 1) or 1) >= 2:
+                continue                                # (a factory hive's beats: _beats2)
             near = math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) < 220
             last = self._beat.get(hive["id"])
             if last is None:
@@ -1530,7 +1880,91 @@ class HollowManager:
             except Exception:
                 errors.report("the Hollow: a hive's beat", who=hive.get("id"))
 
+    def _left_world(self, now):
+        """The held who left the world this tick with the hive's part of it (the player walked away): forgotten by the
+        devices at once - a factory hive's works on them from this very moment (background.left_world: the world ticked
+        her until now), no second of her session done twice or skipped."""
+        active = self.s.npcs.active
+        gone = [nid for nid in self.devices.held if nid not in active]
+        if not gone:
+            return
+        from . import background as BG
+        for nid in gone:
+            self.devices.held.discard(nid)
+            try:
+                BG.left_world(self, nid, now)
+            except Exception:
+                errors.report("the Hollow: a held person leaves the world", who=nid)
+
+    def _beats2(self, now, late=0.0):
+        """The factory hives' beats (gen 2; economy_minds.md 9.1): each hive's when its tier's cadence has run out
+        (background.due: the player in or near it every clock second, far every 20, remote every 120), at most once in
+        BEAT_REAL real seconds - and one hive's at most in a tick, the one that has waited longest first: three hives
+        standing close together never beat in the same one.  A hive with more than a game day to live through (a long
+        road, the clock set on) lives it in steps of a day, a step a tick - the background's own closed form (D6): not
+        dropped, and not played out in thousands of beats.  late: only a hive that has waited this much longer.
+        Returns the hive that beat, or None."""
+        from . import background as BG
+        tt = self.s.tick_n * 0.05
+        pick = None
+        for hive in self.hives.values():
+            if hive.get("dead") or int(hive.get("gen", 1) or 1) < 2:
+                continue
+            hid = hive["id"]
+            last = self._beat.get(hid)
+            if last is None:
+                last = self._beat[hid] = _lived_to(hive, now)
+            elif now < last:
+                last = self._beat[hid] = _clock_back(hive, now)
+            wait = tt - self._beat_tt.get(hid, -1e9)
+            if wait < BEAT_REAL + late - 1e-6 and now - last <= GAME_DAY:
+                continue
+            if (pick is None or wait > pick[0]) and BG.due(self, hive, now, last):
+                pick = (wait, hive, last)
+        if pick is None:
+            return None
+        hive, last = pick[1], max(pick[2], now - CATCH_DAYS * GAME_DAY)
+        dtc = min(GAME_DAY, now - last)
+        self._beat[hive["id"]] = last + dtc
+        self._beat_tt[hive["id"]] = tt
+        try:
+            self._hive_beat(hive, dtc, last + dtc, None)
+        except Exception:
+            errors.report("the Hollow: a hive's beat", who=hive.get("id"))
+        return hive
+
     def _hive_beat(self, hive, dtc, now, near):
+        """One beat of a hive over dtc clock seconds, by the generator it grew from: v1's as it always was, frozen
+        (_hive_beat_v1); a factory hive's by its ledger (beat2.run) - and right after it what the beat took from the
+        stocks taken out of the vault chests that offered it (logistics.after_beat: no chest ever offers what the hive
+        no longer has), the women on their way between the halls told to the browsers (moves_out).  near: v1's flag (a
+        v2 hive reads its own: beat2.near)."""
+        if hive["id"] in self._power_held:
+            self._set_power(hive, self._power_held[hive["id"]])
+        if int(hive.get("gen", 1) or 1) < 2:
+            return self._hive_beat_v1(hive, dtc, now, near)
+        from . import beat2
+        if beat2.near(self, hive):
+            self._doors_warden(hive, now)
+        out = beat2.run(self, hive, dtc, now)
+        if self.logi is not None:
+            try:
+                self.logi.after_beat(hive)
+            except Exception:
+                errors.report("the Hollow: the vaults after a beat", who=hive.get("id"))
+        self.moves_out(hive, now)
+        return out
+
+    @staticmethod
+    def _set_power(hive, v):
+        """The hive's power as the admin holds it: every deck's bank of a factory hive, a v1 hive's one bank."""
+        hive["power"] = round(v, 4)
+        pw = (hive.get("eco") or {}).get("power") if isinstance(hive.get("eco"), dict) else None
+        if isinstance(pw, dict) and isinstance(pw.get("bank"), list):
+            pw["bank"] = [round(v, 6)] * len(pw["bank"])
+
+    def _hive_beat_v1(self, hive, dtc, now, near):
+        """A v1 hive's beat, frozen: the hives of old saves go on exactly as they were (test_hollow_economy E11)."""
         # 1. power: the dynamo's walkers and burnt lumen against what the devices draw
         made = 0.0
         need = 0.02
@@ -1745,6 +2179,12 @@ class HollowManager:
         n = mgr.activate(nid, at=list(pos))
         if n is None:
             return None
+        if n.d.get("ahold"):
+            try:
+                from . import background as BG
+                BG.on_return(self, nid, self.now())     # (a factory hive's work on her up to now: her body is told next)
+            except Exception:
+                errors.report("the Hollow: a held person's time out of the world", who=nid)
         rec_ah = n.d.get("ahold")
         if rec_ah:
             hive, dev = self.devices.get(rec_ah.get("dev"))
@@ -1836,6 +2276,7 @@ class HollowManager:
             try:
                 if self._send_plan(hive, conn):
                     self._plans_out.add(hive["id"])
+                self.moves_out(hive, conn=conn)
             except Exception:
                 errors.report("the Hollow: a hive's plan for a browser joining", who=hive.get("id"))
 
@@ -2015,6 +2456,35 @@ class HollowManager:
         self._buds[key] = step
         self.s.app.broadcast({"t": "hollow", "kind": "bud", "hive": hive["id"], "id": str(alcove_id),
                               "gr": round(step * BUD_STEP, 2)})
+        return True
+
+    def moves_out(self, hive, now=None, conn=None):
+        """The women of a v2 hive on their way between its halls out of the world, near the player (audit 2 #5:
+        background.moves_msg - their legs with their clock times; the browser walks them): to the browsers when the list
+        changed since the last one, and one empty list when nobody is on her way near the player any more - they walk
+        until then.  conn: to this browser alone (joining), as things stand.  True when a message went out."""
+        hid = hive["id"]
+        had = self._moving.get(hid)
+        m = None
+        if hive.get("moves") and not hive.get("dead"):
+            try:
+                from . import background as BG
+                m = BG.moves_msg(self, hive, now)
+            except Exception:
+                errors.report("the Hollow: who is on her way", who=hid)
+        if conn is not None:
+            if m is not None:
+                self.s.send(conn, m)
+            return m is not None
+        lst = m["list"] if m is not None else []
+        if lst == (had or []):
+            return False
+        if m is not None:
+            self._moving[hid] = lst
+        else:
+            self._moving.pop(hid, None)
+            m = {"t": "hollow", "kind": "moves", "hive": hid, "list": []}
+        self.s.app.broadcast(m)
         return True
 
     # ------------------------------------------------------------------ blocks placed after the founding (G-19)
@@ -2396,6 +2866,23 @@ class HollowManager:
             u = self.ships.launch(hive, {"kind": "fly", "tx": x, "tz": z, "by": "admin"})
             self.s.send(conn, {"t": "notify", "kind": "world", "text": "A harrow-ship rises from %s." % hive["name"] if u else
                                "The hive has no ship ready."})
+            return
+        if op == "power":
+            # (integration G-14: the tour's dark shots) the nearest hive's power - or that of the hive named - held at v
+            # until it is asked for at 1 again: its halls dim, its machines rest and let go as they do at that power
+            hive = self.hives.get(str(msg.get("hive"))) if msg.get("hive") else self.nearest_hive(p.pos[0], p.pos[2])
+            v = _t_of(msg.get("v"))
+            if hive is None or hive.get("dead") or v is None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "There is no hive to set the power of."})
+                return
+            v = clamp(v)
+            if v < 1.0:
+                self._power_held[hive["id"]] = v
+            else:
+                self._power_held.pop(hive["id"], None)
+            self._set_power(hive, v)
+            self.s.send(conn, {"t": "notify", "kind": "world", "text": "%s: its power %s." % (
+                _cap(hive["name"]), "held at %d%%" % round(100 * v) if v < 1.0 else "is its own again")})
 
     def nearest_hive(self, x, z, alive=True):
         best = None
@@ -2496,6 +2983,12 @@ class HollowManager:
             # a seal-door broken: no door to anyone now (route.door_open reads the world for every keyless walker's
             # plan); the routes kept for the doors as they were go (layout.md 19.2)
             ROUTE.doors_changed(self, hive)
+        if hive is not None and bid not in B.DEVICE_KIND and int(hive.get("gen", 1) or 1) >= 2:
+            try:
+                from . import growth as G
+                G.on_block_broken(self, x, y, z, bid, meta, tile, cause, hive=hive)     # (a wall for its Wrights to mend)
+            except Exception:
+                errors.report("the Hollow: a wall to mend", who=hive.get("id"))
         if hive is not None and cause and cause[0] == "player" and not player_hidden(self.s):     # (creative: unheard)
             hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
             try:
@@ -2509,3 +3002,14 @@ class HollowManager:
         if pool is not None:
             from ..core import pools
             pools.retire(pool)                          # (in the background: never blocks quitting)
+        # what the factory's modules keep of this world's hives between two beats, by their ids: let go with the world
+        # (the next one's hives have the same ids)
+        try:
+            from . import ambient, background, economy, growth, social
+            economy.forget()
+            for m in (background, growth, ambient, social):
+                fn = getattr(m, "forget", None)         # (each that offers it: background's queue and budgets)
+                if fn is not None:
+                    fn(self.hives)
+        except Exception:
+            errors.report("the Hollow: forgetting a world's hives")

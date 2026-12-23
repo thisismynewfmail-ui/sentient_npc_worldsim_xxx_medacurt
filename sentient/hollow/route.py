@@ -18,7 +18,7 @@ v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing he
     nearest_door(H, hive, frm, who=None) -> (cell before it, door id) | None           (nowhere further to go)
     door_open(H, hive, door) -> bool                (broken, or standing unlocked: no door to anyone; read from the world)
     inside(H, hive, pos, pad) -> bool | None                   (None: no plan meta yet - the caller keeps its own rule)
-    minor_hive(H, pos, pad) -> hive | None              (the living hive whose inside - MINOR_PAD round it - holds pos)
+    minor_hive(H, pos, pad) -> hive | None              (the hive whose inside - MINOR_PAD round it - holds pos)
     gate_spot(H, hive) -> [x, y, z]             (where someone under ADULT waits for a player inside: before the gate)
     follow_hold(H, n, pos) -> [x, y, z] | None          (audit C1(c): a follower under ADULT stops short of a hive)
     near_segs(H, hive, a, b) -> bool | None                  (one segment, or two a portal joins)
@@ -469,14 +469,14 @@ def plan_route(H, hive, frm, to, who=None, near=1.2, first_nodes=None):
 
 
 def minor_refused(H, goal, who):
-    """C1(b) for a walk that would fall back to a plain search: is this walker under ADULT and its goal inside a living
-    hive (v1 or v2; MINOR_PAD round it)?  Then there is no walk at all."""
+    """C1(b) for a walk that would fall back to a plain search: is this walker under ADULT and its goal inside a hive (v1
+    or v2, one fallen silent too: its machines still stand there; MINOR_PAD round it)?  Then there is no walk at all."""
     if not minor(who) or H is None or goal is None:
         return False
     try:
         gw = (float(goal[0]), float(goal[1]), float(goal[2]))
         for h in (getattr(H, "hives", None) or {}).values():
-            if not h.get("dead") and H.inside(h, gw, MINOR_PAD):
+            if H.inside(h, gw, MINOR_PAD):
                 return True
     except Exception:
         return True                                 # (in doubt, never)
@@ -493,7 +493,8 @@ def _young(n):
 
 
 def minor_hive(H, pos, pad=MINOR_PAD):
-    """The living hive (v1 or v2) whose inside - MINOR_PAD round it - holds pos, or None.  In doubt: the first hive."""
+    """The hive (v1 or v2; one fallen silent too: nobody under ADULT ever near its machines) whose inside - MINOR_PAD
+    round it - holds pos, or None.  In doubt: the first hive."""
     if H is None or pos is None:
         return None
     try:
@@ -501,8 +502,6 @@ def minor_hive(H, pos, pad=MINOR_PAD):
     except (TypeError, ValueError, IndexError):
         return None
     for h in list((getattr(H, "hives", None) or {}).values()):
-        if h.get("dead"):
-            continue
         try:
             # (cheap first: everything inside() counts lies within the hive's reach - its farthest walked cell + 4 -
             # and the compound's corners; a walker far off never builds a hive's graph for this)
@@ -815,7 +814,8 @@ class LegWalk:
         if hive is None or int(hive.get("gen", 1) or 1) < 2:
             hive = None
             for h in H.hives.values():
-                if int(h.get("gen", 1) or 1) >= 2 and not h.get("dead") and \
+                # (one fallen silent keeps its ways: whoever walks into its halls finds the way out of them again)
+                if int(h.get("gen", 1) or 1) >= 2 and \
                         (math.hypot(npc.pos[0] - h["x"], npc.pos[2] - h["z"]) <= float(h.get("r", 44.0)) + 8.0 or
                          math.hypot(goal[0] - h["x"], goal[2] - h["z"]) <= float(h.get("r", 44.0)) + 8.0):
                     hive = h
