@@ -24,3 +24,5 @@ WIDER (d1-lung reported): every suite you ran in scratchpad/tree from about 09:4
 The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
 
 READ runs/d6-mimic/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
+
+READ runs/d6-mimic/from_coordinator.md points 5-8 (11:45 UTC) before you report.
