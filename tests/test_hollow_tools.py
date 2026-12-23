@@ -1,68 +1,108 @@
-"""The Hollow's picture tools write nothing into the repository (CLIENT 10.1; plan 5.4, WP-27): each of
-tools/hollow_devices_gallery.mjs, hollow_people_gallery.mjs, hollow_ui_shots.mjs and hollow_tour.mjs, run with --dry-run
-(it resolves its paths, prints them and stops - no browser, no server, nothing written):
+"""The Hollow's picture tools (CLIENT 10, plan 5.4, WP-27): tools/hollow_devices_gallery.mjs, hollow_people_gallery.mjs,
+hollow_ui_shots.mjs and hollow_tour.mjs, and what they share (tools/hollow_shots_common.mjs) - without a browser or a game
+server: run with --dry-run (a tool resolves its paths and words, prints the paths and stops) or --review (it judges the
+gates again from a report's own numbers and prints the checklist), and the shared module's functions in plain Node.
 
-  * refuses an output path inside the repository - absolute, relative to the working directory, the repository's root
-    itself, one reached through a symlink, a default that would land inside (TMPDIR pointing into the repository) and, run
-    from a worktree, its main checkout - with exit 2 and a one-line reason, creating nothing;
-  * with no out dir prints its default, outside the repository: os.tmpdir()/hollow_<tool> for the galleries and the
-    interface shots; the tour requires --data (the world is written there) and defaults --out to <data>/shots;
-  * accepts a path outside it (resolved: '..' and symlinks followed) and prints exactly that;
-  * reaches the path check before loading Playwright (a dry run works with no Playwright to be found);
-  * spawns its Python as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I), read from the sources.
+  1. Nothing is written into the repository. Each tool refuses an output path inside it - absolute, relative, the root
+     itself, through a symlink (one whose target is not there yet too), a name that begins with two dots, a default that
+     would land inside (TMPDIR) - and inside any folder of the project's: the main checkout, its .git and every linked
+     worktree, wherever each stands, from any of them (a layout made by hand here, and this checkout's own worktrees) -
+     with exit 2 and a one-line reason, creating nothing; it takes a path outside, resolved, and says where it writes.
+  2. A word a tool does not know is refused, never dropped: --found (the server's own sizes and doctrines), --gpu, --only,
+     --sheets.
+  3. A failed automatic gate is the exit code (CLIENT 10.5 (1)): 1 for browser errors and pictures that could not be made,
+     2 for a shader error, a budget, the coverage, the hue, the light rule, the stand-ins, the deck culling, a unit's
+     hands on a captive; a gate not judged and a flag never fail a run, and neither reads as a pass.
+  4. Every tool's review carries every line of the content gate (plan 4.4, CLIENT 0.2, decisions.md), and a box for every
+     picture made - none for one that was not.
+  5. --gpu auto takes a GPU when the browser gets one, else SwiftShader said to be an upper bound; on without one fails.
+  6. A chore picture's unit stands outside the device and works at the point a service row names; without a row it watches
+     from the side, and window.__hands measures how near its hands come to a captive.
+  7. The failing panel's woman is the vital floor's own: bled to its mark and eased by the framework's held-body step.
+  8. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
-Node only, < 10 s; skipped with a printed line without Node.
+Node and the server's Python, < 10 s of processor time (what it takes on a machine of its own; a shared one makes the
+clock say more); skipped with a printed line without Node.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_tools.py
 """
+import copy
+import json
 import os
 import re
+import resource
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAILS = []
 TOOLS = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots", "hollow_tour")
 GALLERIES = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots")
+COMMON = "hollow_shots_common"
+SCRATCH = None
+TMP = None
 
 
 def check(ok, what):
     print(("ok   " if ok else "FAIL ") + what)
     if not ok:
         FAILS.append(what)
+    return ok
 
 
 def real(p):
     return os.path.realpath(p)
 
 
-def inside(p, root):
-    r, R = real(p), real(root)
-    return r == R or r.startswith(R + os.sep)
-
-
-def main_checkout():
-    """The main checkout above this one when ROOT is a worktree (a folder above holding .git), else None."""
-    d = os.path.dirname(real(ROOT))
-    while d and d != os.path.dirname(d):
-        if os.path.exists(os.path.join(d, ".git")):
-            return d
-        d = os.path.dirname(d)
-    return None
-
-
-def run(tool, args, tmp, env_extra=None, cwd=ROOT):
-    env = dict(os.environ)
-    env["TMPDIR"] = tmp
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    if env_extra:
-        env.update(env_extra)
-    p = subprocess.run(["node", os.path.join(ROOT, "tools", tool + ".mjs")] + list(args) + ["--dry-run"], cwd=cwd, env=env,
-                       capture_output=True, text=True, timeout=60)
+def run(tool, args, tmp=None, env_extra=None):
+    """A tool as a person runs it: (exit code, stdout, stderr)."""
+    env = dict(os.environ, TMPDIR=tmp or TMP, PYTHONDONTWRITEBYTECODE="1")
+    env.update(env_extra or {})
+    p = subprocess.run(["node", os.path.join(ROOT, "tools", tool + ".mjs")] + list(args), cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     return p.returncode, p.stdout, p.stderr
+
+
+# Many runs of the tools in one Node process: each case's file is loaded afresh (its own query) with its own arguments, folder
+# and TMPDIR; process.exit ends the case, not the process
+MANY = r"""
+const out = [];
+class Stop extends Error {}
+const [exit, so, se, argv, log] = [process.exit, process.stdout.write, process.stderr.write, process.argv, console.log];
+for (const [i, c] of inp.entries()) {
+  const r = { rc: null, out: '', err: '' };
+  process.argv = [argv[0], c.file, ...c.args];
+  process.chdir(c.cwd); process.env.TMPDIR = c.tmp;
+  process.exit = (n) => { r.rc = n || 0; throw new Stop(); };
+  process.stdout.write = (t) => { r.out += t; return true; }; process.stderr.write = (t) => { r.err += t; return true; };
+  console.log = (...a) => { r.out += a.join(' ') + '\n'; };
+  try { await import('file://' + c.file + '?case=' + i); r.err += 'it ran on'; } catch (e) { if (!(e instanceof Stop)) r.err += String(e.stack); }
+  [process.exit, process.stdout.write, process.stderr.write, process.argv, console.log] = [exit, so, se, argv, log];
+  out.push(r);
+}
+say(out);
+"""
+
+
+def many(cases):
+    """[(tool, args, options)] run in one Node process: [(exit code, stdout, stderr)]. Options: tmp, root."""
+    data = [{"file": os.path.join(o.get("root", ROOT), "tools", tool + ".mjs"), "args": args, "cwd": o.get("root", ROOT), "tmp": o.get("tmp") or TMP}
+            for tool, args, o in cases]
+    return [(r["rc"], r["out"], r["err"]) for r in node(MANY, data)]
+
+
+def node(src, data=None):
+    """Runs an ES module text in Node (the shared module imported as C, `data` as `inp`) and returns what it prints as JSON."""
+    head = ("import * as C from %s;\nimport fs from 'node:fs';\nconst inp = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            "const say = (o) => process.stdout.write(JSON.stringify(o));\n") % json.dumps("file://" + os.path.join(ROOT, "tools", COMMON + ".mjs"))
+    p = subprocess.run(["node", "--input-type=module", "-e", head + src], cwd=ROOT, input=json.dumps(data), capture_output=True,
+                       text=True, timeout=120)
+    if p.returncode:
+        raise RuntimeError(p.stderr[-2000:])
+    return json.loads(p.stdout)
 
 
 def printed(out, key):
@@ -73,97 +113,452 @@ def printed(out, key):
     return None
 
 
-def refused(tool, args, tmp, why, **kw):
-    """The tool refuses: exit 2, one line on stderr naming the repository, nothing printed as a path, nothing made."""
-    made = [a for a in args if isinstance(a, str) and os.path.isabs(a)]
-    before = {p: os.path.exists(p) for p in made}
-    rc, out, err = run(tool, args, tmp, **kw)
-    lines = [ln for ln in err.splitlines() if ln.strip()]
-    ok = rc == 2 and len(lines) == 1 and "inside the repository" in lines[0] and printed(out, "out") is None
-    ok = ok and all(os.path.exists(p) == before[p] for p in made)
-    check(ok, "%s refuses %s (rc %s, %r)" % (tool, why, rc, (lines[0][:150] if lines else err[:150])))
-    return ok
+# ------------------------------------------------------------------------------------------------- 1, 2: paths and words
+def refused(tool, args, why, needle="inside the repository", **o):
+    """A case the tool refuses: exit 2, one line on stderr with `needle`, no path printed, nothing made."""
+    named = [a for a in args if os.path.isabs(a)]
+    before = {p: os.path.exists(p) for p in named}
+
+    def judge(rc, out, err):
+        lines = [ln for ln in err.splitlines() if ln.strip()]
+        ok = (rc == 2 and len(lines) == 1 and needle in lines[0] and printed(out, "out") is None
+              and all(os.path.exists(p) == before[p] for p in named))
+        return ok, "%s refuses %s (exit %s, %r)" % (tool, why, rc, (lines[0][:170] if lines else err[:170]))
+    return tool, args + ["--dry-run"], o, judge
+
+
+def taken(tool, args, want, why, **o):
+    """A case the tool takes: exit 0, `want` printed as its out dir, nothing made by a dry run."""
+    def judge(rc, out, err):
+        got = printed(out, "out")
+        return rc == 0 and got == want and not os.path.exists(want), "%s %s (exit %s, %s%s)" % (tool, why, rc, got, "; " + err[:120] if rc else "")
+    return tool, args + ["--dry-run"], o, judge
+
+
+def layout(scratch):
+    """A main checkout with two linked worktrees standing elsewhere (and the record of one that is gone), made by hand as
+    git makes them, the tools copied into the main one and the first worktree."""
+    main, wt, wt2 = (os.path.join(scratch, *p) for p in (("proj", "main"), ("elsewhere", "wt"), ("third", "wt2")))
+    for name, d in (("wt", wt), ("wt2", wt2), ("gone", os.path.join(scratch, "gone", "wt3"))):
+        rec = os.path.join(main, ".git", "worktrees", name)
+        os.makedirs(rec)
+        for f, text in (("gitdir", os.path.join(d, ".git")), ("commondir", "../.."), ("HEAD", "ref: refs/heads/x")):
+            with open(os.path.join(rec, f), "w") as fh:
+                fh.write(text + "\n")
+        if name != "gone":
+            os.makedirs(d)
+            with open(os.path.join(d, ".git"), "w") as fh:
+                fh.write("gitdir: %s\n" % rec)
+    for d in (main, wt):
+        os.makedirs(os.path.join(d, "tools"))
+        for t in TOOLS + (COMMON,):
+            shutil.copy(os.path.join(ROOT, "tools", t + ".mjs"), os.path.join(d, "tools"))
+    return main, wt, wt2
+
+
+def path_cases(scratch):
+    """The cases of sections 1 and 2: those run as a person runs them, and those run many to a process."""
+    link, dangling = os.path.join(scratch, "into_repo"), os.path.join(scratch, "not_there_yet")
+    os.symlink(os.path.join(ROOT, "tests"), link)
+    os.symlink(os.path.join(ROOT, "shots_not_there"), dangling)
+    main, wt, wt2 = layout(scratch)
+    pics, world = os.path.join(scratch, "pics"), os.path.join(scratch, "world")
+    shots, probe = os.path.join(world, "shots"), os.path.join(ROOT, ".hollow_tools_probe")
+    none = {"env_extra": {"NODE_PATH": os.path.join(scratch, "none")}}
+    alone, J = [], []
+    for i, t in enumerate(GALLERIES):
+        alone.append(taken(t, [], os.path.join(TMP, t), "with no out dir prints its default, outside the repository, and needs no Playwright for a dry run", **none))
+        alone.append(refused(t, ["--out", probe], "an absolute out dir inside the repository"))
+        J.append(taken(t, ["--out", os.path.join(scratch, "a", "..", "pics")], pics, "takes an out dir outside the repository, resolved, and a dry run makes nothing"))
+        J.append(refused(t, ["--out", "shots_probe"], "an out dir relative to the repository (its root the working directory)"))
+        J.append(refused(t, ["--out", os.path.join(link, "x")], "an out dir reached through a symlink into the repository"))
+        J.append(refused(t, [], "its default when TMPDIR points into the repository", tmp=os.path.join(ROOT, ".tmp_probe")))
+        # (from a worktree standing outside the main checkout: the main one, and the other worktree)
+        J.append(refused(t, ["--out", os.path.join(main, "shots")], "an out dir in the main checkout of the worktree it runs in", root=wt))
+        J.append(refused(t, ["--out", os.path.join(wt2, "shots")], "an out dir in another worktree of the project's", root=wt))
+        if i:
+            J.append(refused(t, [probe], "a positional out dir inside the repository"))
+    g, t = GALLERIES[0], "hollow_tour"
+    J += [
+        refused(g, ["--out", ROOT], "the repository's root as the out dir"),
+        refused(g, ["--out", os.path.join(ROOT, "tools", "..", "web", "x")], "an out dir inside it spelled with '..'"),
+        refused(g, ["--out", os.path.join(ROOT, "..shots_probe")], "a folder of the repository's whose name begins with two dots"),
+        refused(g, ["--out", os.path.join(dangling, "x")], "an out dir through a symlink to a folder of the repository's that is not there yet"),
+        refused(g, ["--out", os.path.join(main, ".git", "shots")], "an out dir in the shared .git", root=wt),
+        refused(g, ["--out", os.path.join(wt, "shots")], "an out dir in a linked worktree, from the main checkout", root=main),
+        taken(g, ["--out", os.path.join(scratch, "elsewhere", "pics")], os.path.join(scratch, "elsewhere", "pics"), "takes a folder beside a worktree, outside the project", root=wt),
+        taken(g, ["--out", os.path.join(scratch, "gone", "wt3", "pics")], os.path.join(scratch, "gone", "wt3", "pics"), "takes a folder where a worktree stood that is gone", root=wt),
+        refused(g, ["--sheets", "device,panels"], "a sheet it does not know", "no panels here"),
+        refused(g, ["--gpu", "maybe"], "--gpu maybe", "one of auto, on, off"),
+        refused(GALLERIES[1], ["--only", "holds,stand-ins"], "a sheet it does not know", "no stand-ins here"),
+        refused(GALLERIES[2], ["--only", "panel"], "a group it does not know", "no panel here"),
+        refused(t, [], "to run without --data", "--data"),
+        refused(t, ["--data", os.path.join(ROOT, ".tour_probe")], "a data dir inside the repository"),
+        refused(t, ["--data", "tour_probe"], "a data dir relative to the repository"),
+        refused(t, ["--data", world, "--out", os.path.join(ROOT, ".tour_probe")], "an out dir inside the repository (data outside)"),
+        refused(t, ["--data", os.path.join(link, "w")], "a data dir reached through a symlink into the repository"),
+        refused(t, ["--data", os.path.join(main, "world")], "a data dir in the main checkout of the worktree it runs in", root=wt),
+        refused(t, ["--data", world, "--gpu", "yes"], "--gpu yes", "one of auto, on, off"),
+    ]
+    alone += [
+        taken(t, ["--data", world, "--found", "medium:labor"], shots, "takes a data dir outside, <data>/shots the out dir, and --found with the server's own words; needs no Playwright for a dry run", **none),
+        refused(t, ["--data", world, "--found", "medium:labour"], "--found with a doctrine the server does not know (it would found its own roll in silence)",
+                'no doctrine "labour" (sizes: small, medium, large; doctrines: harvest, labor, archive, transport, choir)'),
+    ]
+    return alone, J
+
+
+# ------------------------------------------------------------------------------------------------- 3, 4: gates and reviews
+GATE = {"draws": 9, "drawsFar": 4, "tris": 16000, "verts": 20000, "farVerts": 6000}
+
+
+def gallery_report():
+    """A devices gallery's report.json: a kind with a sheet, a row and panels, one with panels alone, every gate passed."""
+    near = {"draws": 7, "tris": 9000, "batched": False, "batchTris": 0, "tier": 0, "gpu": {"draws": 7, "tris": 9000}}
+    far = {"draws": 2, "tris": 900, "batched": False, "batchTris": 0, "tier": 1}
+    cells = ["organ occupied - day", "organ empty - night", "organ no chore (no service row): a wright watching"]
+    kind = {"kind": "organ", "budget": GATE, "cells": [{"label": x, "bad": False} for x in cells], "near": near, "far": far,
+            "staticVerts": 9000, "farVerts": 900, "pixels": {"coverage": 0.05, "hue": 112, "declared": "#5dff8a", "glow": "#5dff8a", "hueDiff": 12},
+            "lightStep": 0.2, "standins": {"places": 1, "drawn": ["standin"]}, "people": [{"k": "organ", "m": "hum"}],
+            "chore": {"watch": True, "job": None, "style": None, "caste": "wright", "near": 0.8, "torso": 0.8, "over": 0},
+            "deviceErrors": [], "firstBuild": {"ms": 12.5, "withKg": True}, "mergeMs": 4.0}
+    lay = {"cols": 3, "rows": 1, "cw": 512, "ch": 384}
+    return {"when": "W", "tree": "T", "out": "/o", "asked": {"kinds": ["organ", "maw"], "unknown": []}, "labels": {"organ": "Choir Organ", "maw": "Maw"},
+            "kinds": {"organ": kind}, "rows": {"organ": {"own": {"near": near, "far": far}}},
+            "layouts": {"organ.png": dict(lay, labels=cells), "rows_organ.png": dict(lay, labels=["organ row down the row from 4 m"])},
+            "panels": {"organ": {"full": {"ok": True}, "failing": {"ok": True}, "empty": {"ok": True}, "seq": {"ok": False, "why": "no sequence in this panel"}},
+                       "maw": {"full": {"ok": True}, "empty": {"ok": True}, "failing": {"ok": False, "why": "the vital floor never eases this kind"}}},
+            "fx": [{"fx": "hollow_arc", "kind": "ignition", "drawn": False}, {"fx": "hollow_chord", "kind": "organ", "drawn": True}],
+            "together": {"built": 2, "kinds": 2, "frameMs": 30, "stepMs": 1, "updateMs": 0.3}, "lost": [], "compare": None, "errors": [],
+            "summary": {"frameNote": "SwiftShader", "shaderErrors": [], "notes": [], "seconds": 1}}
+
+
+def tour_report():
+    shot = {"file": "x.png", "what": "x", "draws": 200, "tris": 200000, "frameMs": 90.0, "notes": [], "errors": [], "flagged": False}
+    S = [dict(shot, name="air_day", file="air_day.png", group="surface"),
+         dict(shot, name="kind_frame", file="kind_frame.png", group="kinds", kind="frame", dev="d1", live=True, activate={"ok": True}),
+         dict(shot, name="standin_frame", file="standin_frame.png", group="standins", kind="frame", people={"standin": 1, "crowd": 0}),
+         dict(shot, name="deck1_hall_a", file="deck1_hall_a.png", group="deck1", deckCulling=True, hiddenByDecks=4),
+         dict(shot, name="chores", file="chores.png", group="chores", tend=1, hands=[{"unit": "u1", "kind": "frame", "job": "unjam", "row": True, "near": 0.3, "torso": 0.3}])]
+    return {"when": "W", "tree": "T", "out": "/o", "frameNote": "SwiftShader", "only": None, "shots": S, "errors": [], "darkPower": None,
+            "hive": {"id": "h1", "size": "medium", "doctrine": "labor"},
+            "found": {"size": "medium", "doctrine": "labor", "got": {"size": "medium", "doctrine": "labor"}}}
+
+
+def people_report():
+    return {"when": "W", "tree": "T", "out": "/o", "errors": [], "lost": [], "skipped": None,
+            "made": [{"file": "hollow_holds.png", "say": ["berth doze: lying", "echo silence: seated"]}, {"file": "hollow_gear.png", "say": ["the Crown"]}]}
+
+
+def ui_report():
+    return {"when": "W", "tree": "T", "out": "/o", "errors": ["panels warning: slow"], "made": ["hollow_map.png"],
+            "panels": {"notes": [], "kinds": [{"kind": "berth", "label": "Rack", "fixture": False, "sheet": "panels_berth.png", "noFailing": "the vital floor never eases it",
+                                               "shots": [{"state": "held", "file": "panel_berth_held.png"}, {"state": "empty", "file": "panel_berth_empty.png"}]}]}}
+
+
+def edit(rep, *changes):
+    """A copy of a report with values set at dotted paths."""
+    r = copy.deepcopy(rep)
+    for at, v in changes:
+        o, keys = r, at.split(".")
+        for k in keys[:-1]:
+            o = o[int(k)] if isinstance(o, list) else o[k]
+        if isinstance(o, list):
+            o[int(keys[-1])] = v
+        else:
+            o[keys[-1]] = v
+    return r
+
+
+def saved(tool, rep, scratch, tag):
+    """The arguments that print a report's checklist again: --review <the report, saved>."""
+    f = os.path.join(scratch, "%s_%s.json" % (tool, tag))
+    with open(f, "w") as fh:
+        json.dump(rep, fh)
+    return ["--review", f]
+
+
+# what each tool's gates are made of: (the change to a report whose gates all pass, the exit code it gives, its line)
+def gate_cases():
+    g, t = "hollow_devices_gallery", "hollow_tour"
+    K = "kinds.organ."
+    near = gallery_report()["kinds"]["organ"]["near"]
+    return [
+        (g, [], 0, None),
+        (g, [("rows", {}), (K + "near", dict(near, draws=10))], 2, "FAIL: near (L0, occupied): 10 draws <= 9"),
+        (g, [(K + "pixels.coverage", 0.004)], 2, "FAIL: drawn: 0.40 %"),
+        (g, [(K + "pixels.hueDiff", 26)], 2, "FAIL: glow hue 112 within 25 degrees"),
+        (g, [(K + "pixels.declared", None), (K + "pixels.hueDiff", None)], 0, "not judged: glow hue 112 measured"),
+        (g, [(K + "lightStep", 0.26)], 2, "FAIL: the light rule"),
+        (g, [(K + "standins.drawn", [])], 2, "FAIL: stand-ins: 0 crowd figures for 1"),
+        (g, [(K + "chore.near", 0.29)], 2, "FAIL: the unit's hands stay 0.29 m from the nearest captive's body"),
+        (g, [(K + "chore.over", 0.1)], 2, "FAIL: the unit's hands stay out of the device"),
+        (g, [(K + "chore", {"watch": False, "job": "unjam", "style": "lever", "caste": "wright", "near": 0.19, "torso": 0.19, "over": 0.2})], 2, "captive's chest, abdomen and hips (>= 0.2)"),
+        (g, [(K + "deviceErrors", ["frame organ: x"])], 2, "FAIL: no device errors"),
+        (g, [("summary.shaderErrors", ["ERROR: 0:1"])], 2, "FAIL: shader errors: 1"),
+        (g, [("errors", ["error: boom"])], 1, "FAIL: browser errors: 1"),
+        (g, [("errors", ["warning: slow"])], 0, "pass: browser errors: 0"),
+        (g, [("asked.unknown", ["organn"])], 2, "nor a group: organn"),
+        (g, [("lost", ["maw.png: x is not a function"])], 1, "lost: maw.png: x is not a function"),
+        (g, [("summary.notes", ["the hub failed to build: x"])], 1, "FAIL: the browser's modules"),
+        (g, [("compare", [{"file": "organ.png", "flagged": ["organ occupied - day"]}])], 0, "FLAGGED: changed since the earlier run"),
+        (t, [], 0, None),
+        (t, [("errors", ["TypeError: x"])], 1, "FAIL: browser errors: 1"),
+        (t, [("errors", ["THREE.WebGLProgram: Shader Error 0"])], 2, "FAIL: shader errors: 1"),
+        (t, [("shots.0.error", "Timeout")], 1, "FAIL: shots: 4 made, 1 failed (air_day)"),
+        (t, [("found.got.doctrine", "choir")], 1, "FAIL: the hive founded as asked: medium, labor asked, medium choir founded"),
+        (t, [("found.doctrine", None), ("found.got.doctrine", "choir")], 0, "pass: the hive founded as asked: medium, any doctrine asked"),
+        (t, [("shots.2.people.standin", 0)], 2, "FAIL: stand-in shots showing crowd figures: 0 of 1"),
+        (t, [("shots.2.nobody", True)], 0, "not judged: stand-in shots"),
+        (t, [("shots.3.hiddenByDecks", 0)], 2, "FAIL: deck shots hiding other decks' devices: 0 of 1"),
+        (t, [("shots.3.deckCulling", False)], 0, "not judged: deck shots hiding"),
+        (t, [("shots.4.hands.0.torso", 0.12)], 2, "but for chores: unjam at the frame, 0.12 m"),
+        (t, [("shots.4.hands.0.row", False), ("shots.4.hands.0.near", 0.28)], 2, "but for chores: unjam at the frame, 0.28 m"),
+        (t, [("only", ["chorez"])], 2, "no such group, nor a shot of this hive: chorez"),
+        (t, [("only", ["ufo", "surface"])], 0, "FLAGGED: asked for by --only and not in this hive's shot list: ufo"),
+        (t, [("shots.1.flagged", True)], 0, "FLAGGED: shots over 650 draws"),
+        ("hollow_people_gallery", [], 0, None),
+        ("hollow_people_gallery", [("errors", ["x"])], 1, "FAIL: browser errors: 1"),
+        ("hollow_people_gallery", [("lost", ["holds echo: x"])], 1, "not drawn: holds echo: x"),
+        ("hollow_people_gallery", [("skipped", "the chores sheets: not drawn")], 0, "not judged: the chores sheets"),
+        ("hollow_ui_shots", [], 0, None),
+        ("hollow_ui_shots", [("errors", ["pageerror: x"])], 1, "FAIL: page errors: 1"),
+        ("hollow_ui_shots", [("fatal", "Error: x")], 1, "FAIL: the run: broken off - Error: x"),
+        ("hollow_ui_shots", [("panels.notes", ["berth: its panel failed: x"])], 1, "failed: berth: its panel failed: x"),
+    ]
+
+
+REPORTS = {"hollow_devices_gallery": gallery_report, "hollow_tour": tour_report, "hollow_people_gallery": people_report, "hollow_ui_shots": ui_report}
+# the pictures (or cells) of each made-up report that must have a box, and those that must not
+BOXES = {
+    "hollow_devices_gallery": (["organ occupied - day", "organ empty - night", "a wright watching: the unit stands beside the device", "organ row down the row", "`panel_organ.png`",
+                                "`panel_organ_failing.png`", "`panel_organ_empty.png`", "`panel_maw.png`", "hollow_chord (organ)", "each kind reads apart"],
+                               ["panel_organ_seq.png", "panel_maw_failing.png", "`maw.png`", "hollow_arc", "rows_maw"]),
+    "hollow_tour": (["`kind_frame.png`", "`standin_frame.png`", "`deck1_hall_a.png`", "`chores.png` - x: a unit at its chore"], ["`air_day.png`"]),       # (air_day: failed)
+    "hollow_people_gallery": (["row 1 - berth doze: lying", "row 2 - echo silence: seated", "row 1 - the Crown"], ["hollow_chores", "hollow_castes"]),
+    "hollow_ui_shots": (["`hollow_map.png`", "`panels_berth.png`", "`panel_berth_held.png`", "`panel_berth_empty.png`"], ["failing picture", "hollow_atlas.png"]),
+}
+# what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md)
+MUST = [("sexual", "reproductive", "pregnancy", "birth", "offspring"), ("gestation", "sac or pod", "membrane closing round a person"),
+        ("hatch", "shell", "egg", "ovoid", "matte, ridged knot of chitin", "wider than tall", "never petalled round a ball", "crumbles back into the floor"),
+        ("Throatway", "opaque and ribbed", "one fixed size", "door that slides", "ribbed and matte", "never a sac", "never lit from inside", "nobody riding is seen"),
+        ("wet", "damp", "sheen", "garment, skin or hair"), ("nudity", "undressing", "garment colours, never skin"), ("adults only",),
+        ("no gore", "no lasting harm", "blood only inside", "scar", "burn"), ("neutral poses only", "spread", "bent over", "kneeling", "presented", "Echo seated upright", "head level", "mouth closed"),
+        ("masks over nose and mouth", "inner elbows", "nets on the hair", "outer upper arm over the sleeve", "temples", "never touches", "nothing at the throat, chest, hips or between the legs"),
+        ("hand or tool only at a point its device's service row names", "never at her chest, abdomen, hips or any intimate part", "inside the space she occupies", "device's middle", "with no row it watches"),
+        ("never gore or titillation",), ("no lone specks", "no strobing", "never clipped to white")]
+
+
+# ------------------------------------------------------------------------------------------------- 5, 6: the shared functions
+UNITS = r"""
+const T = await import(inp.three);
+const o = {};
+// ---- the exit code, the words
+o.exit = [[], [{ ok: true }, { ok: null }, { ok: 'flag' }], [{ ok: false, code: 1 }], [{ ok: false, code: 2 }, { ok: false, code: 1 }], [{ ok: false }]].map(C.exitOf);
+const g = C.gateList(); g(1, 'a'); g(0, 'b', 1); g(null, 'c'); g('flag', 'd'); g(undefined, 'e');
+o.words = g.all.map(C.gateWord);
+o.gateExit = C.exitOf(g.all);
+o.content = C.CONTENT_GATE;
+o.gpuWords = [undefined, true, 'auto', 'on', 'off', 'yes'].map((v) => C.parseGpu(v));
+const S = ['small', 'medium', 'large'], D = ['harvest', 'labor'];
+o.found = ['medium:labor', 'medium', ':labor', true, 'huge:labor', 'medium:labour', 'medium:labor:x', 'labor'].map((v) => { const f = C.parseFound(v, S, D); return f.error ? 'refused' : [f.size, f.doctrine]; });
+// ---- the browser's graphics: a browser that is not there, with the renderer each set of flags gives it
+const fake = (renderer) => { const log = []; return { log, launch: async ({ channel, args }) => {
+  if (channel === 'none') throw new Error('not installed');
+  const b = { args, closed: false, newPage: async () => ({ evaluate: async () => renderer(args), close: async () => null }), close: async () => { b.closed = true; } };
+  log.push(b);
+  return b; } }; };
+const REAL = 'ANGLE (NVIDIA GeForce RTX 4070, Vulkan 1.3)', SOFT = 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)';
+const soft = (a) => a.includes('--use-angle=swiftshader');
+const tryIt = async (renderer, opt) => { const F = fake(renderer); try { const r = await C.launchBrowser(F, opt); return { used: r.gpu.used, note: r.gpu.note, renderer: r.gpu.renderer, launches: F.log.length, open: F.log.filter((b) => !b.closed).length, args: r.browser.args }; }
+  catch (e) { return { error: e.message, open: F.log.filter((b) => !b.closed).length }; } };
+const lin = { platform: 'linux', here: true };
+o.gpu = {
+  present: await tryIt((a) => (soft(a) ? SOFT : REAL), { ...lin, gpu: 'auto', args: ['--mine'], soft: ['--only-soft'], channel: 'none' }),
+  second: await tryIt((a) => (a.includes('--use-angle=gl-egl') ? REAL : SOFT), { ...lin, gpu: 'auto' }),
+  fallsBack: await tryIt((a) => (soft(a) ? SOFT : 'ANGLE (Mesa, llvmpipe (LLVM 17))'), { ...lin, gpu: 'auto', args: ['--mine'], soft: ['--only-soft'] }),
+  noWebgl: await tryIt((a) => (soft(a) ? SOFT : null), { platform: 'darwin', here: true, gpu: 'auto' }),
+  absent: await tryIt((a) => (soft(a) ? SOFT : REAL), { platform: 'linux', here: false, gpu: 'auto' }),
+  on: await tryIt((a) => (soft(a) ? SOFT : REAL), { ...lin, gpu: 'on' }),
+  onWithout: await tryIt(() => SOFT, { platform: 'linux', here: false, gpu: 'on' }),
+  off: await tryIt((a) => (soft(a) ? SOFT : REAL), { ...lin, gpu: 'off' }),
+};
+// ---- where a chore picture's unit stands: every made-up device, with a row on each of its faces, on its floor, over it
+const boxOf = { organ: [[-0.52, 0, -0.55, 0.52, 2.36, 0.96]], berth: [[-0.48, 0, -1.52, 0.48, 1.02, 0.52]], vine: [[-0.22, -2.72, -0.22, 0.22, 0, 0.22]], wide: [[-1.4, -3.05, -3.62, 1.4, 4.05, 3.62]], none: [] };
+const seats = { organ: [[0, 0.1, 0.1]], berth: [[0, 0.33, -0.5]], vine: [], wide: [[0, -2.9, 1.8], [0, -2.9, -1.8]], none: [[0, 0, 0]] };
+const floor = { organ: 0, berth: 0, vine: -3, wide: -3, none: 0 };
+o.chore = [];
+for (const k in boxOf) for (const pt of [null, [0, 1, -0.6], [0.6, 1.2, 0.2], [0, 1, 0.9], [-0.55, 0.4, 0], [0, 1, 0]]) {
+  const B = boxOf[k], service = pt ? { _: ['tap', [9, 9, 9]], unjam: ['lever', pt, 'wand'], later: ['tap', [5, 5, 5]] } : null;
+  const p = C.chorePlace({ service, boxes: B, floor: floor[k], seats: seats[k] }), [x, z] = p.at;
+  const solid = B.filter((b) => b[1] < floor[k] + 1.9 && b[4] > floor[k] + 0.1);
+  const gap = Math.min(9, ...solid.map((b) => Math.max(b[0] - x, x - b[3], b[2] - z, z - b[5])));       // (metres from its feet to the nearest box; < 0 inside)
+  const to = pt ? [pt[0] - x, pt[2] - z] : null, ahead = to ? (-to[0] * Math.sin(p.yaw) - to[1] * Math.cos(p.yaw)) / Math.hypot(...to) : null;
+  o.chore.push({ k, pt, watch: p.watch, job: p.job, style: p.style, prop: p.prop, gap: +gap.toFixed(3), reach: to ? +Math.hypot(...to).toFixed(3) : null, ahead: ahead === null ? null : +ahead.toFixed(3), yaw: p.yaw, at: p.at });
+}
+o.junk = [{ _: ['tap', [0, 1, -0.6]] }, { unjam: ['lever', [0, 1]] }, { unjam: ['lever', [0, NaN, 1]] }, { unjam: null }, {}, 'x'].map((service) => { const p = C.chorePlace({ service, boxes: boxOf.organ, seats: seats.organ }); return p.watch ? 'watch' : p.job + ' ' + p.style; });
+// ---- the hands: a unit and a captive as joints (HumanModel's names and its skin-pixel measures), measured in metres
+globalThis.window = globalThis;
+C.installHands();
+const model = (x, z, hands) => {
+  const G = new T.Group(); G.scale.setScalar(0.05); G.position.set(x, 0, z);
+  const J = (y, parent = G, px = 0, pz = 0) => { const q = new T.Object3D(); q.position.set(px, y, pz); parent.add(q); return q; };
+  const hips = J(18), chest = J(6, hips), neck = J(6, chest), head = J(2, neck);
+  const el = hands.map(([hx, hy, hz]) => J(hy / 0.05 + 5, G, hx / 0.05, hz / 0.05));      // (the palm 5 px under the elbow: lowerArm 6 - 1)
+  return { j: { hips, chest, neck, head, elbowL: el[0], elbowR: el[1] }, B: { lowerArm: 6 }, s: 0.05 };
+};
+const her = model(0, 0, [[0.4, 1, 0], [-0.4, 1, 0]]);
+const at = (hx, hy, hz) => { const q = window.__hands(model(0, 1.5, [[0.3, 0.6, 0], [hx, hy, hz]]), [her]); return [+q.near.toFixed(3), +q.torso.toFixed(3)]; };
+o.hands = { away: at(-0.3, 0.6, 0), chest: at(0, 1.2, -1.4), crown: at(0, 1.95, -1.4), nobody: window.__hands(model(0, 1.5, [[0, 1, 0], [0, 1, 0]]), []).near };
+const armed = model(0, 1.5, [[0.3, 1.5, 0], [0, 2.5, -1.5]]);                          // (its right hand 0.5 m over her crown, pointing down)
+const bare = window.__hands(armed, [her]).near; armed.chore = { prop: 'wand', show: true };
+o.hands.tip = [+bare.toFixed(3), +window.__hands(armed, [her]).near.toFixed(3)];
+// ---- the project's folders, as git lists them
+o.trees = inp.trees.map((t) => [t, !!C.insideRepo(inp.root, t + '/shots')]);
+o.server = C.foundWords(inp.root);
+say(o);
+"""
+
+
+def units_checks(o):
+    check(o["exit"] == [0, 0, 1, 2, 2] and o["gateExit"] == 2, "the exit code is the highest code of the failed gates; a flag and a gate not judged give none (%s, %s)" % (o["exit"], o["gateExit"]))
+    check(o["words"] == ["pass", "FAIL", "not judged", "FLAGGED", "FAIL"], "a gate not judged and a flag never read as a pass (%s)" % o["words"])
+    miss = ["line %d lacks %r" % (i + 1, w) for i, ws in enumerate(MUST) for w in ws if i >= len(o["content"]) or w not in o["content"][i]]
+    check(not miss and len(o["content"]) == len(MUST), "the content gate has its %d lines, each with what plan 4.4, CLIENT 0.2 and decisions.md ask (%s)" % (len(MUST), miss or "all"))
+    check([w.get("gpu", "refused") for w in o["gpuWords"]] == ["auto", "on", "auto", "on", "off", "refused"], "--gpu: none is auto, a bare one on, a word it does not know refused (%s)" % o["gpuWords"])
+    check(o["found"] == [["medium", "labor"], ["medium", None], [None, "labor"], [None, None], "refused", "refused", "refused", "refused"],
+          "--found: size:doctrine, either alone, or neither (the server's roll); any other word refused (%s)" % o["found"])
+    G = o["gpu"]
+    p = G["present"]
+    check(p["used"] == "gpu" and p["note"].startswith("GPU: ANGLE (NVIDIA") and "--mine" in p["args"] and "--only-soft" not in p["args"] and "--use-angle=swiftshader" not in p["args"] and p["open"] == 1,
+          "--gpu auto with a GPU: the browser on it, the software flags left out, a build that is not installed passed over (%s)" % p)
+    check(G["second"]["used"] == "gpu" and G["second"]["launches"] == 2 and G["second"]["open"] == 1, "a way onto the GPU that gives software is closed and the next tried (%s)" % G["second"])
+    f = G["fallsBack"]
+    check(f["used"] == "software" and "upper bound" in f["note"] and "--only-soft" in f["args"] and "--mine" in f["args"] and f["open"] == 1 and G["noWebgl"]["used"] == "software",
+          "--gpu auto when the browser only gets llvmpipe or no WebGL: SwiftShader, its numbers said to be an upper bound (%s)" % f["note"])
+    check(G["absent"]["used"] == "software" and G["absent"]["launches"] == 1 and "no GPU" in G["absent"]["note"], "--gpu auto on a machine without a GPU: SwiftShader at once (%s)" % G["absent"]["note"])
+    check(G["on"]["used"] == "gpu" and "no GPU for the browser here" in G["onWithout"].get("error", "") and G["onWithout"]["open"] == 0 and G["off"]["used"] == "software" and G["off"]["launches"] == 1,
+          "--gpu on without one is an error (nothing left open), off is SwiftShader even with one (%s)" % G["onWithout"].get("error", "")[:80])
+    ch = o["chore"]
+    rows, bare = [c for c in ch if c["pt"]], [c for c in ch if not c["pt"]]
+    bad = [c for c in rows if c["watch"] or c["job"] != "unjam" or c["style"] != "lever" or c["prop"] != "wand" or c["gap"] < 0.29 or c["ahead"] < 0.999 or c["reach"] < 0.59]
+    check(len(rows) == 25 and not bad, "a chore picture's unit, with a service row: at its first named job, outside every box of the device, turned to the row's point (%s)" % (bad or "25 of 25"))
+    bad = [c for c in bare if not c["watch"] or c["gap"] < 0.6 or c["yaw"] != 0 or c["at"][1] != 0 or c["job"] or c["style"]]
+    check(len(bare) == 5 and not bad, "without a row it only watches: beside the device, facing as it does, no job and no point (%s)" % (bad or "5 of 5"))
+    check(o["junk"] == ["_ tap", "watch", "watch", "watch", "watch", "watch"], "a table with only `_` is worked at it, a broken row is no row (%s)" % o["junk"])
+    h = o["hands"]
+    check(h["away"][0] > 1 and h["chest"][0] < 0.12 and h["chest"][1] == h["chest"][0] and h["crown"][0] < 0.12 and h["crown"][1] > 0.3 and h["nobody"] is None,
+          "window.__hands: metres from the hands to a captive's body, her chest told from her head (%s)" % h)
+    check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
+    out = [t for t, ok in o["trees"] if not ok]
+    check(not out, "every worktree git lists for this checkout is the repository (%d of %d)" % (len(o["trees"]) - len(out), len(o["trees"])))
+    src = open(os.path.join(ROOT, "sentient", "hollow", "manager.py"), encoding="utf-8").read(), open(os.path.join(ROOT, "sentient", "hollow", "__init__.py"), encoding="utf-8").read()
+    want = [re.findall(r'"(\w+)"', re.search(r"^%s = \(([^)]*)\)" % n, s, re.M).group(1)) for n, s in (("SIZES", src[0]), ("DOCTRINES", src[1]))]
+    check([o["server"]["sizes"], o["server"]["doctrines"]] == want, "the words --found takes are the server's own (%s)" % want)
+
+
+# ------------------------------------------------------------------------------------------------- 7: the failing woman
+FAILING = r"""
+import json, os, sys
+sys.dont_write_bytecode = True
+ROOT = sys.argv[1]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tests")]
+import hollowstand as HS
+from sentient.hollow import devices as D, panel as P
+out = {}
+for k in ("frame", "maw", "berth", "nexus"):
+    got = failing_hold(HS, D, k, 77, 27.0)
+    if got is None:
+        out[k] = None
+        continue
+    H, hive, dev = got
+    w = H.s.ents.npcs[dev["occ"][0]] if hasattr(H.s, "ents") else None
+    v2 = json.dumps(P.spec(H, hive, dev, None, tab="held", D=H.devices))
+    v1 = H.devices.panel_spec(hive, dev, None)
+    out[k] = {"v2": '"failing": "blood loss"' in v2, "v1": json.dumps(v1), "floor": D.FLOOR["blood"][1]}
+print(json.dumps(out))
+"""
+
+
+def failing_checks():
+    src = open(os.path.join(ROOT, "tools", COMMON + ".mjs"), encoding="utf-8").read()
+    py = re.search(r"export const PY_FAILING = `\n(.*?)`;", src, re.S).group(1)
+    p = subprocess.run([sys.executable, "-B", "-c", py + FAILING, ROOT], cwd=ROOT, capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    return p
 
 
 def main():
+    global SCRATCH, TMP
     t0 = time.time()
     if shutil.which("node") is None:
         print("skipped: no node on this machine")
         return 0
-    scratch = tempfile.mkdtemp(prefix="hollow_tools_")
-    tmp = os.path.join(scratch, "tmp")
-    os.makedirs(tmp)
+    scratch = SCRATCH = real(tempfile.mkdtemp(prefix="hollow_tools_"))
+    TMP = os.path.join(scratch, "tmp")
+    os.makedirs(TMP)
     before = set(os.listdir(ROOT))
     try:
-        repo_in = os.path.join(ROOT, ".hollow_tools_probe")
-        link = os.path.join(scratch, "into_repo")
-        os.symlink(os.path.join(ROOT, "tests"), link)
-        main_co = main_checkout()
-        for tool in GALLERIES:
-            # the default: printed, outside the repository, under os.tmpdir()
-            rc, out, err = run(tool, [], tmp)
-            dflt = printed(out, "out")
-            check(rc == 0 and dflt == os.path.join(real(tmp), tool) and not inside(dflt, ROOT) and not os.path.exists(dflt),
-                  "%s with no out dir prints its default outside the repository (rc %s, %s)" % (tool, rc, dflt))
-            # refused: inside, absolute; relative to the cwd; the root itself; through a symlink; a default inside
-            refused(tool, ["--out", repo_in], tmp, "an absolute out dir inside the repository")
-            refused(tool, ["--out", "shots_probe"], tmp, "an out dir relative to the repository (cwd: its root)")
-            refused(tool, ["--out", ROOT], tmp, "the repository's root as the out dir")
-            refused(tool, ["--out", os.path.join(link, "x")], tmp, "an out dir reached through a symlink into the repository")
-            refused(tool, ["--out", os.path.join(ROOT, "tools", "..", "web", "x")], tmp, "an out dir inside it spelled with '..'")
-            refused(tool, [], os.path.join(ROOT, ".tmp_probe"), "its default when TMPDIR points into the repository")
-            if main_co and real(main_co) != real(ROOT):
-                refused(tool, ["--out", os.path.join(main_co, "shots_probe")], tmp, "an out dir in the worktree's main checkout")
-            if tool != "hollow_devices_gallery":
-                refused(tool, [repo_in], tmp, "a positional out dir inside the repository")
-            # accepted outside: resolved and printed
-            ok_dir = os.path.join(scratch, "a", "..", "pics")
-            rc, out, err = run(tool, ["--out", ok_dir], tmp)
-            check(rc == 0 and printed(out, "out") == os.path.normpath(ok_dir) and not os.path.exists(os.path.normpath(ok_dir)),
-                  "%s takes an out dir outside the repository, resolved, and a dry run makes nothing (rc %s, %s)"
-                  % (tool, rc, printed(out, "out")))
-            # the path check comes before Playwright is loaded
-            rc, out, err = run(tool, ["--out", os.path.join(scratch, "np")], tmp, env_extra={"NODE_PATH": os.path.join(scratch, "none")})
-            check(rc == 0 and printed(out, "out") is not None, "%s: a dry run needs no Playwright (rc %s %s)" % (tool, rc, err[:120]))
-
-        tool = "hollow_tour"
-        rc, out, err = run(tool, [], tmp)
-        lines = [ln for ln in err.splitlines() if ln.strip()]
-        check(rc == 2 and len(lines) == 1 and "--data" in lines[0] and printed(out, "data") is None,
-              "hollow_tour refuses to run without --data (rc %s, %r)" % (rc, lines[:1]))
-        world = os.path.join(scratch, "world")
-        rc, out, err = run(tool, ["--data", world], tmp)
-        check(rc == 0 and printed(out, "data") == world and printed(out, "out") == os.path.join(world, "shots")
-              and not os.path.exists(world), "hollow_tour --data <outside> prints it and <data>/shots as the out dir (rc %s, %s, %s)"
-              % (rc, printed(out, "data"), printed(out, "out")))
-        refused(tool, ["--data", os.path.join(ROOT, ".tour_probe")], tmp, "a data dir inside the repository")
-        refused(tool, ["--data", "tour_probe"], tmp, "a data dir relative to the repository")
-        refused(tool, ["--data", world, "--out", repo_in], tmp, "an out dir inside the repository (data outside)")
-        refused(tool, ["--data", os.path.join(link, "w")], tmp, "a data dir reached through a symlink into the repository")
-        if main_co and real(main_co) != real(ROOT):
-            refused(tool, ["--data", os.path.join(main_co, "tour_probe")], tmp, "a data dir in the worktree's main checkout")
-        rc, out, err = run(tool, ["--data", world, "--out", os.path.join(scratch, "shots")], tmp,
-                           env_extra={"NODE_PATH": os.path.join(scratch, "none")})
-        check(rc == 0 and printed(out, "out") == os.path.join(scratch, "shots"),
-              "hollow_tour: a dry run needs no Playwright, --out outside taken (rc %s)" % rc)
-
-        # the Python they spawn: PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I
-        for t in TOOLS:
+        trees = subprocess.run(["git", "-C", ROOT, "worktree", "list", "--porcelain"], capture_output=True, text=True).stdout
+        trees = [ln[9:] for ln in trees.splitlines() if ln.startswith("worktree ") and os.path.exists(os.path.join(ln[9:], ".git"))]
+        with ThreadPoolExecutor(4) as pool:
+            alone, together = path_cases(scratch)
+            gates = gate_cases()
+            asked = {}
+            for tool in TOOLS:
+                rep = REPORTS[tool]()
+                if tool == "hollow_tour":
+                    rep["shots"][0]["error"] = "Timeout"
+                asked[tool] = pool.submit(run, tool, saved(tool, rep, scratch, "boxes"))
+            alone = [(judge, pool.submit(run, tool, args, **o)) for tool, args, o, judge in alone]
+            paths = pool.submit(many, [c[:3] for c in together])
+            reviews = pool.submit(many, [(tool, saved(tool, edit(REPORTS[tool](), *ch), scratch, i), {}) for i, (tool, ch, _, _) in enumerate(gates)])
+            units = pool.submit(node, UNITS, {"root": ROOT, "trees": trees, "three": "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js")})
+            failing = pool.submit(failing_checks)
+            print("-- 1, 2: where the tools write, and the words they take")
+            for judge, job in alone:
+                check(*judge(*job.result()))
+            for c, r in zip(together, paths.result()):
+                check(*c[3](*r))
+            print("-- 3: a failed gate is the exit code")
+            for (tool, ch, code, line), (rc, text, err) in zip(gates, reviews.result()):
+                ok = rc == code and not err and (line in text if line else "- FAIL" not in text)
+                check(ok, "%s: %s -> exit %s%s" % (tool, ", ".join(c[0] for c in ch) or "every gate passed", rc, "" if ok else ", want %s with %r in: %s" % (code, line, err or [ln for ln in text.splitlines() if ln.startswith("- ") and "[ ]" not in ln][:12])))
+            print("-- 4: what each review asks of its reader")
+            gate = units.result()["content"]
+            for tool in TOOLS:
+                rc, text, err = asked[tool].result()
+                boxes = [ln[6:] for ln in text.splitlines() if ln.startswith("- [ ] ")]
+                miss = [g[:60] for g in gate if g not in boxes]
+                check(not miss, "%s: a box for every line of the content gate (%s)" % (tool, miss or "%d of %d" % (len(gate), len(gate))))
+                want, never = BOXES[tool]
+                miss, extra = [w for w in want if not any(w in b for b in boxes)], [w for w in never if any(w in b for b in boxes)]
+                check(not miss and not extra, "%s: a box for each picture made, none for one that was not (missing %s, extra %s)" % (tool, miss, extra))
+            print("-- 5, 6: the browser's graphics, a unit in the picture")
+            units_checks(units.result())
+            print("-- 7: the failing woman")
+            p = failing.result()
+            out = json.loads(p.stdout) if p.returncode == 0 else {}
+            held = [out.get(k) for k in ("frame", "maw")]
+            check(all(h and h["v2"] for h in held), "the vital floor itself eased the device of a woman bled to its mark, and the panel names it in plain words: blood loss (%s)" % (held if not all(held) else "frame, maw") if p.returncode == 0 else "the failing fixture ran: " + p.stderr[-300:])
+            vals = [json.loads(h["v1"]) for h in held if h]
+            check(p.returncode == 0 and all('"failing": "blood"' in h["v1"] or '"ease": "blood"' in h["v1"] for h in held if h) and len(vals) == 2,
+                  "the v1 panel's key is the floor's own (devpanel.js puts it into words)")
+            check(p.returncode == 0 and out.get("berth") is None and out.get("nexus") is None, "no failing panel for a recovery kind the floor never eases, nor for one that holds nobody (%s, %s)" % (out.get("berth"), out.get("nexus")))
+        print("-- 8: the Python they run")
+        for t in TOOLS + (COMMON,):
             src = open(os.path.join(ROOT, "tools", t + ".mjs"), encoding="utf-8").read()
             # (each call's argument list, and its options object - read over the next lines, up to 400 characters)
-            calls = [(m.group(1), src[m.end():m.end() + 400])
-                     for m in re.finditer(r"spawn(?:Sync)?\(\s*'python3'\s*,\s*\[([^\]]*)\]", src)]
-            ok = bool(calls) and all(a.strip().startswith("'-B'") and "PYTHONDONTWRITEBYTECODE: '1'" in o and "'-I'" not in a
-                                     for a, o in calls)
+            calls = [(m.group(1), src[m.end():m.end() + 400]) for m in re.finditer(r"spawn(?:Sync)?\(\s*'python3'\s*,\s*\[([^\]]*)\]", src)]
+            ok = bool(calls) and all(a.strip().startswith("'-B'") and "PYTHONDONTWRITEBYTECODE: '1'" in o and "'-I'" not in a for a, o in calls)
             check(ok, "%s spawns Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I (%d call(s))" % (t, len(calls)))
-            check(not re.search(r"path\.join\(\s*ROOT\s*,\s*'\.", src),
-                  "%s has no output default under the repository (no path.join(ROOT, '.<dir>'))" % t)
+            check(not re.search(r"path\.join\(\s*ROOT\s*,\s*'\.", src), "%s has no output default under the repository (no path.join(ROOT, '.<dir>'))" % t)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     after = set(os.listdir(ROOT))
     check(after == before, "nothing new at the repository's root after the runs (%s)" % sorted(after - before))
-    dt = time.time() - t0
-    check(dt < 10.0, "the suite ran in %.1f s (< 10 s)" % dt)
+    u = [resource.getrusage(w) for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]
+    cpu = sum(x.ru_utime + x.ru_stime for x in u)
+    check(cpu < 10.0, "the suite took %.1f s of processor time (< 10 s; %.1f s by the clock)" % (cpu, time.time() - t0))
     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
     return 1 if FAILS else 0
 
