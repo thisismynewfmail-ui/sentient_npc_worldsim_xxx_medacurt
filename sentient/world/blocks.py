@@ -876,8 +876,13 @@ HOLLOW_DEVICE = {}       # kind -> block id
 DEVICE_KIND = {}         # block id -> kind
 
 
-def _hdev(kind, label, shape, color, light, tag):
+# bare: the browser leaves the block undrawn once a model of its kind stands in its place (web/js/hollow/devices.js; until
+# then, or when the model fails, it draws it) - it is as solid, to be picked, outlined and broken as ever.  The factory's
+# kinds, the Works' and their sockets: their models are the whole machine; the 14 of old are drawn over their blocks
+def _hdev(kind, label, shape, color, light, tag, bare):
     kw = {"solid": False} if shape == "chain" else {}
+    if bare:
+        kw["bare"] = True
     HOLLOW_DEVICE[kind] = _hv(_add("hdev_" + kind, label, shape=shape, **{"pass": "cutout"},
                                    tex={"top": "hdev_top:" + kind, "side": "hdev_side:" + kind, "bottom": "hollow_deck"},
                                    hardness=6, tool="pickaxe", mat="metal", light=light, color=color, furniture="hdev",
@@ -885,12 +890,12 @@ def _hdev(kind, label, shape, color, light, tag):
     DEVICE_KIND[HOLLOW_DEVICE[kind]] = kind
 
 
-for _d in HOLLOW_DEVICE_DEFS:
-    _hdev(*_d, _d[0])
+for _i, _d in enumerate(HOLLOW_DEVICE_DEFS):
+    _hdev(*_d, tag=_d[0], bare=_i >= 14)
 # a device's further place or console: the browser draws the device over it, its tile {"type": "hpart", "dev": id} names it
 HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pass": "cutout"},
                          tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
-                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev",
+                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev", bare=True,
                          tags=["hollow", "alien", "hollow_socket"]))
 # the Works (docs/hollow-kinds/): the eight machines of the factory's transport and the litters' steps, in the registry's order,
 # ids 519-527 - after the socket, so their ids follow no rule: a kind's block is HOLLOW_DEVICE[kind], or bid("hdev_" + kind).
@@ -907,7 +912,7 @@ HOLLOW_WORKS_DEFS = [
     ("litter",      "Litter",                "carpet", (164, 150, 126), 5),
 ]
 for _d in HOLLOW_WORKS_DEFS:
-    _hdev(*_d, "works")
+    _hdev(*_d, tag="works", bare=True)
 
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
@@ -1108,4 +1113,6 @@ def client_registry():
             "station": b["station"], "container": b["container"], "furniture": b["furniture"],
             "damage": b["damage"], "replaceable": b["replaceable"],
         })
+        if b.get("bare"):
+            out[-1]["bare"] = 1
     return out

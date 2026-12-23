@@ -1007,6 +1007,10 @@ MIND_SIGNS = {"struggle": "struggle", "panic": "panic", "plead": "plead", "call"
 MIND_OWN = {"talk": "the player speaking to her", "limp": "her unconscious"}   # the framework's own modes, never a kind's
 MIND_GAZES = ("alien", "human", "dart", "down", "up", "fellow", "player")
 MIND_SHOUTS = ("call", "help")
+MIND_FEELINGS = ("joy", "sadness", "anger", "fear", "disgust", "surprise", "shame", "embarrassment", "affection", "trust",
+                 "boredom", "curiosity", "pride", "guilt", "jealousy", "loneliness", "contentment", "discomfort", "anxiety",
+                 "grief", "gratitude", "hope")     # life/mind.EMOTIONS, written out (this module loads nothing of the game),
+#                                                    less "attraction": no machine of the hive has a row for that
 MIND_FILL = ("noun", "town", "kin")                # what a memory's text may ask for: %(noun)s, %(town)s, %(kin)s
 
 
@@ -1041,12 +1045,11 @@ def _event(where, e):
     line = None if e[2] is None else _str(where + ".line", e[2])
     if line is not None and (line.count("%s") > 1 or "%" in line.replace("%s", "")):
         _fail(where + ".line", "a line key holds one %%s at most (her kind), not %r" % (line,))
-    from ..life.mind import EMOTIONS
 
     def feel(w, f):
         if not isinstance(f, (list, tuple)) or len(f) not in (2, 3):
             _fail(w, "a feeling is (emotion, amount[, why]), not %r" % (f,))
-        return tuple([_one_of(tuple(EMOTIONS))(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
+        return tuple([_one_of(MIND_FEELINGS)(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
     feels = _tup(where + ".feel", e[3], feel)
     mem = None
     if e[4] is not None:
