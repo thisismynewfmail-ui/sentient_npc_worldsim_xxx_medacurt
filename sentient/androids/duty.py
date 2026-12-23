@@ -294,7 +294,7 @@ def candidates(br, ctx, n, out, add, sch):
     if BD.mine(n) is not None:
         tg = n.tags
         n._slack = 0.0 if BD.watched(n, ctx) else clamp(0.25 + tg.get("lazy", 0) * 0.6 + tg.get("rebellious", 0) * 0.4 + 0.4 * n.ad["bond"]["sore"] - temper(n).get("conscientiousness", 0.5) * 0.7)
-    if pal and (now - getattr(n, "_still", now) < 0 or not _idle_beside(n, ctx, now)):
+    if pal and not _idle_beside(n, ctx, now):
         return
     for u, d, tg, why in weighed(n, ctx, now, 4):
         if pal and (u < 0.55 or d.key not in ("gather", "putaway", "return", "seats", "dust", "doors", "comfort", "own_hum") or tg.get("p") and math.dist(tg["p"], n.pos) > 7.0):

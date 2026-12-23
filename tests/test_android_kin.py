@@ -372,7 +372,7 @@ def go(h, seed):
 
 
 def folk(h, seed):
-    from sentient.androids import kin as KN, lines as X, recall as RC, people as PE, parts as P
+    from sentient.androids import kin as KN, lines as X, recall as RC, people as PE, parts as P, pronoun as PN
     f = Yard(h, seed)
     s, m, mgr, p = h.s, h.m, h.mgr, h.p
     # ---- what they notice, and how each says it
@@ -439,6 +439,8 @@ def folk(h, seed):
     f.clear(x)
     # ---- one that does not want to go; and is not given back
     owner.d.pop("asked_back", None)
+    f.stand(owner, 7, -2)                                      # (they had gone off home with the other)
+    owner.mind.emotions["fear"] = 0.0
     x = taken(owner, loves=True, hates=True)
     check(RC.its_view(x, owner) < -0.3, "another would rather not (%.2f)" % RC.its_view(x, owner))
     t = f.until(lambda: x.id in m.claims, 40, 0.5)
@@ -477,7 +479,8 @@ def folk(h, seed):
                 said.append(o.speech)
                 break
         f.stand(o, 15, 15)
-    check(len(said) == 2 and said[0] in RC.RIG["whisper"][0] and said[1] in RC.RIG["whisper"][1] and warm.mind.rel_of(p.id)["like"] < 0, "somebody sewn to your coat is remarked on: %s" % said)
+    she = lambda L: [PN.say(q, head) for q in L]
+    check(len(said) == 2 and said[0] in she(RC.RIG["whisper"][0]) and said[1] in she(RC.RIG["whisper"][1]) and warm.mind.rel_of(p.id)["like"] < 0, "somebody sewn to your coat is remarked on: %s" % said)
     # ---- after a save
     n = f.one("fembot", 14, 3, 3, "me")
     b = f.one("nandroid", 14, 4, 3, "me")

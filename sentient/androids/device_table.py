@@ -18,22 +18,22 @@ def _d(k, label, at, use, words, feel, fn, trait=None, make=None, tier=1, heat=0
 _d("head_clock", "Speaking Clock", (0.0, 1.54, 0.0), dict(tool=.5, still=1, say=.4, wit=.2, show=.3, alone=.3),
    "a longcase clock with a head where the dial should be: it says the hour",
    "You feel the pendulum in your jaw. You have never once been late, and nobody has ever once been grateful.",
-   (("time", "Ask it the time"), ("call", "Have it call you in an hour")), {"conscientiousness": 1.0}, {"b:planks_dark": 4, "brass_ingot": 2, "clockwork": 1, "wire": 1}, 1,
+   (("time", "Ask [im] the time"), ("call", "Have [im] call you in an hour")), {"conscientiousness": 1.0}, {"b:planks_dark": 4, "brass_ingot": 2, "clockwork": 1, "wire": 1}, 1,
    rooms=(("lobby", .5), ("waiting", .4), ("platform", .6), ("boardroom", .5), ("lecture", .3), ("ballroom", .35), ("office", .12)), cls={"basic": 6, "nandroid": 4, "fembot": 2}, fit=("clerk", "station", "manor", "hotel"))
 _d("head_mirror", "Honest Mirror", (0.0, 0.8, 0.0), dict(tool=.35, still=1, art=.4, wit=.3, show=.3, serve=.5),
    "a dressing table with a head where the glass was: it tells people how they look",
    "They sit down in front of you every morning and ask. You have learnt how long to wait before you answer.",
-   (("look", "How do I look?"), ("groom", "Have it talk you through your hair (2)")), {"openness": .4, "empathy": .6}, {"b:planks_dark": 2, "b:glass": 1, "silver_ingot": 1, "wire": 1}, 1,
+   (("look", "How do I look?"), ("groom", "Have [im] talk you through your hair (2)")), {"openness": .4, "empathy": .6}, {"b:planks_dark": 2, "b:glass": 1, "silver_ingot": 1, "wire": 1}, 1,
    rooms=(("salon", .8), ("showroom", .2), ("studio", .25), ("suite", .2), ("guest", .08), ("ballroom", .25)), cls={"fembot": 7, "nandroid": 4, "basic": 1}, fit=("clothier", "stage", "hotel"))
 _d("head_teller", "Fortune Cabinet", (0.0, 0.98, 0.0), dict(tool=.5, coin=.7, show=.7, art=.8, still=1, joke=.3),
    "a glass booth at a fair: it tells fortunes for a coin",
    "You know a good deal, really. You see everybody's face when they ask. You put it on a card and they laugh, and then they don't.",
-   (("fortune", "Cross its palm (2)"),), {"creativity": .5, "intellect": .3, "faith": .2}, {"b:planks_dark": 3, "b:glass": 3, "brass_ingot": 1, "wire": 1}, 1,
+   (("fortune", "Cross [its] palm (2)"),), {"creativity": .5, "intellect": .3, "faith": .2}, {"b:planks_dark": 3, "b:glass": 3, "brass_ingot": 1, "wire": 1}, 1,
    rooms=(("market", .4), ("arcade", .5), ("taproom", .18)), street=.7, cls={"fembot": 5, "nandroid": 5, "basic": 2}, light=True, fit=("stage", "arcade", "club"))
 _d("head_press", "Daily Head", (0.0, 1.0, 0.16), dict(tool=.8, wit=.9, dirt=.5, still=1, say=.35),
    "a printing press that writes what it prints",
    "It goes in at the ears all day and comes out in columns. There is ink where your collar would be.",
-   (("paper", "Buy today's paper (1)"), ("notice", "Have it print something (5)")), {"intellect": .6, "creativity": .4}, {"steel_ingot": 2, "gear": 3, "wire": 2, "ink": 1}, 2, heat=.1,
+   (("paper", "Buy today's paper (1)"), ("notice", "Have [im] print something (5)")), {"intellect": .6, "creativity": .4}, {"steel_ingot": 2, "gear": 3, "wire": 2, "ink": 1}, 2, heat=.1,
    rooms=(("studio", .5), ("archive", .45), ("cafe", .15)), cls={"basic": 6, "nandroid": 3, "fembot": 3}, fit=("clerk", "library", "weaver"))
 _d("head_vane", "Weathercock", (0.0, 0.56, 0.0), dict(tool=.7, show=.5, alone=.9, still=.7, wit=.2),
    "a weathervane: it turns into the wind and says what is in it",
@@ -42,7 +42,7 @@ _d("head_vane", "Weathercock", (0.0, 0.56, 0.0), dict(tool=.7, show=.5, alone=.9
 _d("head_siren", "Siren Post", (0.0, 0.72, 0.0), dict(tool=.6, say=1, still=1, show=.5, alone=.5, care=.45),
    "a siren: it watches the road and screams when something is coming",
    "You sleep with one eye open, and then you remember you do not sleep. When you scream, everybody runs, and it is the only time they listen.",
-   (("alarm", "Have it sound the alarm"), ("seen", "Ask what it has seen")), {"conscientiousness": .6, "risk": .4}, {"iron_ingot": 3, "copper_ingot": 2, "wire": 3}, 1, light=True,
+   (("alarm", "Have [im] sound the alarm"), ("seen", "Ask what [it] has seen")), {"conscientiousness": .6, "risk": .4}, {"iron_ingot": 3, "copper_ingot": 2, "wire": 3}, 1, light=True,
    rooms=(("briefing", .4),), street=1.2, cls={"labor": 5, "basic": 6, "fembot": 3}, fit=("guard", "soldier", "station", "fire"))
 _d("head_switch", "Switchboard", (0.0, 0.8, 0.0), dict(tool=.55, wit=.7, serve=.6, still=1, say=.25),
    "a telephone switchboard: it puts people through, and hears the rest",
@@ -52,22 +52,22 @@ _d("head_switch", "Switchboard", (0.0, 0.8, 0.0), dict(tool=.55, wit=.7, serve=.
 _d("head_examiner", "Examining Lamp", (0.0, 1.3, 0.1), dict(tool=.5, care=1, wit=.6, still=.9),
    "a surgeon's lamp with somebody in the middle of it: it looks people over and says what is wrong",
    "You see right in. You have learnt to say 'hm' in a way that does not frighten them.",
-   (("examine", "Have it look you over"), ("dress", "Have it see to your wounds (4)")), {"empathy": .5, "intellect": .5}, {"steel_ingot": 2, "b:glass": 1, "lens": 1, "wire": 3}, 2, light=True, strap="ring",
+   (("examine", "Have [im] look you over"), ("dress", "Have [im] see to your wounds (4)")), {"empathy": .5, "intellect": .5}, {"steel_ingot": 2, "b:glass": 1, "lens": 1, "wire": 3}, 2, light=True, strap="ring",
    rooms=(("ward", .9), ("lab", .4)), cls={"nandroid": 6, "basic": 4, "fembot": 2}, fit=("clinic",))
 _d("head_safe", "Strongbox", (0.0, 0.3, 0.14), dict(tool=.6, say=.7, still=1, alone=.75, wit=.3),
    "a strongbox: it is the lock",
    "Everything they are afraid of losing is behind your teeth. You open for some people and not for others, and that is the whole of what you decide.",
-   (("open", "Ask it to open"), ("who", "Ask who has been at it")), {"conscientiousness": 1.0}, {"steel_ingot": 4, "gear": 2, "wire": 1}, 2, strap="bolts",
+   (("open", "Ask [im] to open"), ("who", "Ask who has been at it")), {"conscientiousness": 1.0}, {"steel_ingot": 4, "gear": 2, "wire": 1}, 2, strap="bolts",
    rooms=(("banking", .9), ("trading", .5), ("boardroom", .25)), cls={"labor": 5, "basic": 7, "nandroid": 1}, fit=("guard", "clerk"))
 _d("head_mender", "Mending Machine", (0.2, 0.84, 0.0), dict(tool=.7, art=.55, serve=.5, still=1, coin=.4),
    "a sewing machine that knows what goes with what",
    "The needle goes up and down by your left cheek. You could do a buttonhole asleep, if.",
-   (("mend", "Have it mend what you're wearing (3)"),), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 2, "gear": 2, "b:planks_oak": 2, "wire": 1}, 1,
+   (("mend", "Have [im] mend what you're wearing (3)"),), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 2, "gear": 2, "b:planks_oak": 2, "wire": 1}, 1,
    rooms=(("showroom", .16), ("market", .35), ("salon", .2), ("workshop", .08)), cls={"nandroid": 6, "fembot": 4, "basic": 4}, fit=("clothier", "weaver", "maid", "workshop"))
 _d("head_appraiser", "Appraiser's Eye", (0.0, 0.66, 0.0), dict(tool=.4, wit=.95, coin=.45, still=1, say=.35),
    "a head under a bell jar with lenses round it: it says what things are worth",
    "They put things in front of you. You say a number, and somebody's face falls. You have started being kind about rings.",
-   (("value", "What is this worth?"), ("sell", "Sell it what's in your hand")), {"intellect": .8, "greed": .2}, {"b:glass": 2, "lens": 2, "brass_ingot": 1, "wire": 1}, 2, strap="cushion",
+   (("value", "What is this worth?"), ("sell", "Sell [im] what's in your hand")), {"intellect": .8, "greed": .2}, {"b:glass": 2, "lens": 2, "brass_ingot": 1, "wire": 1}, 2, strap="cushion",
    rooms=(("trading", .5), ("banking", .4), ("market", .35)), cls={"basic": 5, "fembot": 4, "nandroid": 4}, fit=("shop", "museum", "clerk"))
 _d("head_tutor", "Lesson Machine", (0.2, 0.9, 0.12), dict(tool=.35, wit=.9, care=.6, say=.3, still=1),
    "a blackboard with a teacher's head beside it: it gives lessons",
@@ -77,12 +77,12 @@ _d("head_tutor", "Lesson Machine", (0.2, 0.9, 0.12), dict(tool=.35, wit=.9, care
 _d("head_confessor", "Listening Niche", (0.0, 0.92, 0.1), dict(tool=.35, care=.95, wit=.3, still=1, alone=.4),
    "a niche with a grille and a candle: people tell it things",
    "They put their mouths close and tell you, and get up lighter. You stay where you are, and keep it.",
-   (("confess", "Tell it something"), ("whisper", "Ask what people tell it")), {"empathy": .6, "conscientiousness": .4}, {"b:stone_bricks": 3, "iron_ingot": 1, "candle": 2, "wire": 1}, 1, light=True,
+   (("confess", "Tell [im] something"), ("whisper", "Ask what people tell [im]")), {"empathy": .6, "conscientiousness": .4}, {"b:stone_bricks": 3, "iron_ingot": 1, "candle": 2, "wire": 1}, 1, light=True,
    rooms=(("chapel", .8), ("nave", .85)), cls={"nandroid": 6, "basic": 4, "fembot": 3}, fit=("clinic", "school", "library"))
 _d("head_organ", "Choir Stall", (0.0, 0.86, 0.08), dict(tool=.4, art=1.1, show=.5, still=1),
    "an organ with a head among its pipes: it is what sings",
    "The air comes up through your neck and it is not breath, and it comes out as a chord, and for as long as it lasts you are the size of the room.",
-   (("hymn", "Have it sing"),), {"musicality": 1.0}, {"b:planks_dark": 3, "brass_ingot": 3, "wire": 2, "gear": 1}, 2,
+   (("hymn", "Have [im] sing"),), {"musicality": 1.0}, {"b:planks_dark": 3, "brass_ingot": 3, "wire": 2, "gear": 1}, 2,
    rooms=(("nave", .9), ("chapel", .55), ("ballroom", .4), ("cinema", .3)), cls={"fembot": 5, "nandroid": 6, "basic": 2}, fit=("music", "stage"))
 _d("head_arcade", "Penny Champion", (0.0, 0.86, 0.1), dict(tool=.55, coin=.8, joke=.35, wit=.45, show=.5, still=1),
    "an arcade cabinet: it is who you play against",
@@ -107,12 +107,12 @@ _d("head_boiler", "Boiler Face", (0.0, 0.5, 0.28), dict(tool=.9, hurt=.85, dirt=
 _d("head_cradle", "Cradle Minder", (0.0, 1.12, 0.08), dict(tool=.25, care=1.1, art=.6, still=1),
    "a mobile over a cot: it sings, and watches",
    "Stars go round you on threads. When it wakes in the night you are the first thing it sees, and it isn't afraid.",
-   (("lullaby", "Have it sing something soft"), ("story", "Ask for a story")), {"empathy": .6, "musicality": .4}, {"b:planks_oak": 3, "cloth_linen": 2, "thread": 1, "wire": 1}, 1, strap="arm",
+   (("lullaby", "Have [im] sing something soft"), ("story", "Ask for a story")), {"empathy": .6, "musicality": .4}, {"b:planks_oak": 3, "cloth_linen": 2, "thread": 1, "wire": 1}, 1, strap="arm",
    rooms=(("ward", .35), ("bedroom", .05), ("suite", .1), ("guest", .06)), cls={"nandroid": 9, "fembot": 2, "basic": 1}, fit=("maid", "clinic", "school"))
 _d("head_chess", "Chess Automaton", (0.0, 0.86, -0.2), dict(tool=.25, wit=1.05, still=1, show=.4),
    "a chess machine: the pieces move by themselves, and it is who moves them",
    "You see it eleven moves off, like weather. You let the old man have his bishop.",
-   (("game", "Play it a game"),), {"intellect": 1.0}, {"b:planks_dark": 3, "b:marble": 1, "clockwork": 1, "servo_core": 1}, 2,
+   (("game", "Play [im] a game"),), {"intellect": 1.0}, {"b:planks_dark": 3, "b:marble": 1, "clockwork": 1, "servo_core": 1}, 2,
    rooms=(("library", .35), ("lounge", .45), ("gallery", .25), ("suite", .1)), cls={"basic": 6, "nandroid": 5, "fembot": 2}, fit=("museum", "manor", "library", "club"))
 _d("head_tank", "Aquarium Head", (0.0, 0.36, 0.0), dict(show=1, joke=.5, tool=.6, alone=.7, still=1, hurt=.2),
    "an aquarium: there are fish, and there is somebody",
@@ -132,7 +132,7 @@ _d("head_hatstand", "Hat Stand", (0.0, 1.34, 0.0), dict(tool=.7, joke=.7, serve=
 _d("head_beer", "Beer Engine", (0.0, 0.98, 0.06), dict(tool=.75, coin=.6, serve=.75, show=.4, still=1, joke=.3, dirt=.2),
    "the pump on a bar: it pours, and it listens",
    "They lean on you and tell you about their wives. By midnight you know the whole street, and by morning you are the only one who does.",
-   (("pint", "A pint, please (3)"), ("heard", "Ask what it's heard")), {"extraversion": .5, "agreeableness": .5}, {"b:planks_dark": 2, "brass_ingot": 2, "pipe_section": 2, "wire": 1}, 1,
+   (("pint", "A pint, please (3)"), ("heard", "Ask what [it's] heard")), {"extraversion": .5, "agreeableness": .5}, {"b:planks_dark": 2, "brass_ingot": 2, "pipe_section": 2, "wire": 1}, 1,
    rooms=(("taproom", .7), ("restaurant", .25), ("lounge", .2)), cls={"fembot": 7, "basic": 5, "nandroid": 2}, fit=("tavern", "club", "kitchen"))
 _d("head_toaster", "Breakfast Set", (0.0, 0.82, 0.0), dict(tool=1, joke=1, serve=.5, still=1, hurt=.3),
    "a toaster",
@@ -142,7 +142,7 @@ _d("head_toaster", "Breakfast Set", (0.0, 0.82, 0.0), dict(tool=1, joke=1, serve
 _d("head_range", "Range Minder", (0.0, 1.0, -0.2), dict(tool=.55, art=.45, serve=.55, dirt=.4, hurt=.3, still=1),
    "a kitchen range that does the cooking",
    "Steam, all day, and you go by the sound. Nobody has ever told you what any of it tastes like.",
-   (("cook", "Have it cook what you've got"), ("dish", "Buy something hot (5)")), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 4, "b:stone_bricks": 1, "pipe_section": 1, "wire": 1}, 1, heat=.14, light=True,
+   (("cook", "Have [im] cook what you've got"), ("dish", "Buy something hot (5)")), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 4, "b:stone_bricks": 1, "pipe_section": 1, "wire": 1}, 1, heat=.14, light=True,
    rooms=(("kitchen_pro", .8), ("restaurant", .2)), cls={"nandroid": 4, "basic": 6, "fembot": 4}, fit=("kitchen", "maid"))
 
 from .dark_table import DARK                              # noqa: E402  (... and the ones nobody advertises)

@@ -20,6 +20,7 @@ from . import errand as ER
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from . import station as ST
 from .rig_table import RIGS
 
@@ -71,7 +72,7 @@ class Folk:
     def folk(self, now):
         """One more of whoever is about is looked at."""
         for o in list(self.mgr.active.values()):
-            if o.d.get("rigged") or is_android(o) or not o.alive or o.age < 18 or o.d.get("species") or o.d.get("captive") or o.d.get("ahold") or o.id in self.s.player.party:
+            if o.d.get("rigged") or o.__dict__.get("_rig_full", -1e9) > now or is_android(o) or not o.alive or o.age < 18 or o.d.get("species") or o.d.get("captive") or o.d.get("ahold") or o.id in self.s.player.party:
                 continue
             o.d["rigged"] = 1
             t = self.s.town_by_id.get(o.town) if o.town else None
@@ -79,6 +80,10 @@ class Folk:
             if t is None or lvl <= 0.0 or t["id"] not in self.m.towns:
                 return
             k, rng = self.lot(o, lvl)
+            if k and None not in o.inv.slots:
+                o.d.pop("rigged")                       # (their hands are full: some other time)
+                o._rig_full = now + 240.0
+                return
             if k:
                 try:
                     self.equip(o, k, t, rng, now)
@@ -271,7 +276,8 @@ class Folk:
         self.m.menu.show(conn, n)
         if not n.body.unconscious and o.speech is None and random.random() < 0.6:
             from .people import regard
-            self.mgr.say(o, random.choice(["Go on, it likes to talk.", "Mind the hair.", "It doesn't get many visitors."] if regard(o) > 0.1 else ["It's a %s. Talk to me." % RIGS[n.ad["rig"]]["label"].lower().split()[-1], "Don't put ideas in it.", "Hands off."]))
+            what = RIGS[n.ad["rig"]]["label"].lower().split()[-1]
+            self.mgr.say(o, PN.say(random.choice(["Go on, [it] likes to talk.", "Mind the hair.", "[It] doesn't get many visitors."] if regard(o) > 0.1 else ["That's a %s. Talk to me." % what, "Don't put ideas in [im].", "Hands off."]), n))
         return True
 
     def snatch(self, conn, n):
