@@ -6,11 +6,11 @@
 ## docs/hollow.md, a sentence where the ward's sounds and fears are told
 The Shelf Ward's unrest has a listener. The Lull Censer hangs over each gallery, and small over the deep pens; when the ward has been loud for half a
 minute it breathes, and for some minutes everyone under it is drowsy and less afraid. It will not breathe over anyone who is faint, short of
-breath, already sedated or not an adult. A player can open the vents (care), raise the threshold it breathes at (care), brake and cap it, crack its
+breath, already sedated or not an adult. When it is over, or she walks out, her fear is her own again. A player can purge the haze (care), raise the threshold it breathes at (care), brake and cap it, crack its
 glass, or take its canister. A raid that wakes the ward makes it breathe.
 
 ## docs/testing.md
-`python3 -B tests/test_hollow_kind.py --kind censer`: the common checks and 58 of its own (`tests/kinds/censer.py`).
+`python3 -B tests/test_hollow_kind.py --kind censer`: the common checks and 70 of its own (one common line, U-E calm, is red: needs.md 1) (`tests/kinds/censer.py`).
 
 ## docs/factory-design/design (where the built thing differs from the text)
 - layout.md: the deep pens' Censer is at z 33, not 37. client_arch.md 6.4: 1.6 m of chain from `g.h` would hang it from nothing in the galleries and

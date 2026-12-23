@@ -8,3 +8,8 @@
 - [x] stubs in factory-next -> ff merge -> lay drafts
 - [x] gates, pictures read, live=True, report, doc_delta, owncheck, builder_report.json
 Scratch tree (factory-next + wp31r tests/kinds + drafts): /tmp/claude-0/s/157414047693/scratchpad/censer/tree (tools/mount in ../mount.py)
+
+## Repair (after both FAIL verdicts)
+- [x] server findings 1-7, client findings 1-11, LESSONS 60-109, damaged record, light rule by the product
+- [x] merges: factory-next 6c5fb58, 46b0af4b, edca05b; suites, gallery, real session, owncheck
+- [x] needs.md, doc_delta.md, report.md, repair_report.json

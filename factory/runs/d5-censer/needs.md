@@ -1,35 +1,19 @@
-# d5-censer: faults and gaps outside my seven files
+# d5-censer: faults and gaps outside my seven files (checked again at 689b8ed, on factory-next edca05b)
 
-## For everyone
-- Measure your real spot before you design the body: `hive2/spots.py` wins over `layout.md`, and heights differ between halls (galleries 9 m clear,
-  the deep pens 4 m). `from_main/columns.py` prints the free cells.
-- The client manager owns `v.ember` / `v.emberDv` (the dormant ember at `K.at`): a kind that uses those names loses its own part without a word.
-- A KindSpec rule on a path that is not there yet is False: `dev.st.on` does not exist until the machine is first stopped. Ask a key you publish.
-- `tests/test_hollow_controls_fuzz.py --kinds <one kind>`: "I-PREFIX ran on 0 prefixes" is red for any kind without a release sequence; it is the filter, not the kind.
+## Open
+1. **tests/test_hollow_kind.py, U-E (the only red line of the runner)**: "calm stands at 0.002; the row says 0.3 x 1". The check wants a steady instant line; the
+   Censer makes its calm only while a breath lasts (`Kind.eco_units` 1.0 then, 0.0 otherwise). Its own checks measure it (0.3 at a breath's end, none after).
+   Reproduce: `FUZZ_SEED=1834406179 python3 -B tests/test_hollow_kind.py --kind censer --only U-E`. Proposed: where `eco_units` is 0 for the bench's
+   scene, use the kind's REACH entry (`REACH["calm"]`) to bring its event on, or skip the line with a word.
+2. **sentient/hollow/economy.py `_targets`**: a resin cost paid by the event (row `eats` 0.0) is in no target. A Censer uses at most 1.5 a day, so two days are 3.0:
+   propose `"resin": use*48 + 2 + 3.0 * (number of censers)`. Now 2.0; before the repair 14.0 with a cap of 12.
+3. **tests/test_hollow_controls_fuzz.py:1006 (S4)** calls `ECO._fail`, which does not exist (it is the method `fail(self, d)`): AttributeError for every kind.
+4. **sentient/hollow/devices.py `_refused` / tests/test_hollow_safety.py "each refusal is counted"**: REFUSED holds 500 distinct words; every kind that goes live fills
+   it further, and the dynamo's `unjam` is folded into "...". Proposed: a cap per kind, or the test clears `D.REFUSED` first.
+5. **A new tile has cfg {}**: the framework's own looks (lk_vein, lk_light, lk_haze ...) are written at their defaults by the first slider moved. The Censer's own
+   three (haze, ember, lk_hue) now show the same before and after; the framework's are for the panel's owner (send the defaults with the tile, or keep only the key moved).
+6. **runs/devkit/demo/panel/gate.py**: "care purge never offered" for the Censer: its scenes never hold haze. The per-kind runner's U6 reaches and proves purge.
+7. **docs/factory-design/design/layout.md**: the deep pens' Censer stands at z 33 (`hive2/spots.py`), not 37.
 
-## 1. tests/test_hollow_controls_fuzz.py:994 (S4, FAILED decks)
-Calls `ECO._fail(Hd, hd, d - 1, Hd.now())`; `sentient/hollow/economy.py` of factory-next f43b66c has no module function `_fail` (it is a method, `fail(self, d)`,
-about line 2069). Reproduce: `python3 -B tests/test_hollow_controls_fuzz.py --kinds <kind> `; it ends S4 with AttributeError. Proposed: call the class's
-method as economy.py itself does. The two I-CARE parts before it run and pass for the Censer; the failed-deck part runs for nobody.
-
-## 2. web/js/hollow/fx.js:598 (`hollow_haze`)
-Plays the exhale for `on: 0` too: a breath is heard to begin again as it ends. Proposed: `case 'hollow_haze': if (m.on !== 0) call('hollowExhale'); break;`.
-Not worked round: the contract (integration.md, effects table) asks for both messages.
-
-## 3. web/js/hollow/devices.js: beacons and pick boxes are fixed per kind
-A body hung at `tile.g.h` is somewhere else in every hall. The Censer's beacon source writes its own `bb[0..2]` just before the manager reads them (it
-works, and is said so in the code). Proposed: `K.beaconAt(dev, i, out)`, read once when the device is made. The pick box stays at the console.
-
-## 4. sentient/hollow/devices.py `_refused`, tests/test_hollow_safety.py:739 ("each refusal is counted")
-`REFUSED` keeps 500 distinct (kind, verb, why); with 47 kinds registered the suite's junk verbs reach the cap (567 with the Censer's eight verbs live) and
-the dynamo's `unjam` is folded into "...", so the check counts 0. It passes on factory-next 4bf2378 only because the stubs offer one verb each: every kind that
-goes live brings it on. Proposed: cap 4000 (or a cap per kind), or clear `D.REFUSED` before the dynamo's part of the test.
-
-## 6. web/js/hollow/textures.js: HDEV_SIGIL has no `censer`
-Falls back to the rest sigil. Expected with the registry stubs.
-
-## 7. docs/factory-design/design/layout.md
-The deep pens' Censer stands at z 33 (`hive2/spots.py`), not z 37.
-
-## 8. tests/test_hollow_registry.py "live_kinds(): the 14"
-Red as soon as any new kind sets `live=True` (as every builder is told to). For wp31s' coming correction of the expectations.
+## Settled since the first report
+The exhale at `on: 0` (fx.js), a place per device for beacons (`layoutOf`), the registry's count of live kinds.
