@@ -1,128 +1,52 @@
-# wp13: the last steps of the agent that had not finished (stage: fix; run wf_fd1e04b9-835; written 2026-12-23T13:08Z)
+# wp13: the last steps of the agent that had not finished (stage: fix; run wf_c06ecec3-925; written 2026-12-23T13:20Z)
 
-## agent a71029b393b2f59f0
+## agent aa07c16e8b664a9c6
 
-- GOT   #!/bin/bash / # hrun - run one suite or tool the factory's way (plan.md section 5, Appendix C). v2 (Dec 23): more lanes for more agents. / #   hrun <package> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args...] / # Runs from the current directory (a pac
-- DID   Bash: Prepare the reduced fuzz for the repaired copy | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; sed -n 200,262p $P/attack/fz_records.py; cat > $P/attack/fz_fix.py <<'EOF'
-"""The record fuzz on the proposed repair (cwd = fixtry/), only the fields it touches (consoles, body, occ, a of a device and of a v2 device)."""
-import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fz_records as F
-F.DEV_KEYS = [k for k in F.DEV_KEYS if k in ("body", "occ", "a")]
-F.HIVE_KEYS = ["consoles"]
-F.AH_KEYS = []
-F.IX_KEYS = []
-if __name__ == "__main__":
-    F.main(sys.argv[1])
-EOF
-grep -n "dev2" $P/attack/fz_records.py | head
-- GOT   ("release", op_release), ("misc", op_misc)], /        "out": [("index", op_index), ("heal", op_heal), ("join", op_join), ("work", op_work), ("bg", op_bg), /                ("release_record", op_release_record), ("put_record", op_put_record)]} /  / DEV_KEYS = ["id", "k
-- DID   Bash: Queue the reduced record fuzz on the repaired copy | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp13-rv light 1200 $P/attack/fz_fix.py $P/attack/fz_fix.json > $P/chain_fzfix.out 2>&1; echo "done rc=$?" >> $P/chain_fzfix.out
-- DID   Bash: Wait for a lane | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; T=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bnn30eutc.output; n0=$(cat $P/chain_fixt.out $P/chain_ho2.out $T 2>/dev/null | wc -l); for i in $(seq 1 114); do n=$(cat $P/chain_fixt.out $P/chain_ho2.out $P/chain_fzfix.out $T 2>/dev/null | wc -l); [ $n -gt $n0 ] && break; sleep 5; done; cat $P/chain_fixt.out $P/chain_ho2.out $P/chain_fzfix.out $T | cut -c1-200; date -u; uptime
-- GOT   Command running in background with ID: bdh3dzkiz. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bdh3dzkiz.output. If it exits while you are still working you will be notified,
-- GOT   wp13-rv test_hollow_saves rc=0 112s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/113853_20601_test_hollow_saves.log / done rc=0 / Wed Dec 23 11:57:52 UTC 2026 /  11:57:52 up  3:15,  0 user,  load average: 46.11, 47.04, 46.11
-- SAID  The save suite is green on the whole hand-off. While the light lanes stay full, I'll write the final documents with the corrected findings.
-- DID   Bash: Write the final verdict text with three results open | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/postverdict_final.md <<'EOF'
-# Post-verdict: WP-13 + WP-20 (FRAME bundle, I-C/I-D) re-verified on the trunk - FAIL (2 bugs, 2 minor)
-
-Independent re-verifier (not the builder, the first verifier or the repairer), 2026-12-23. Trunk `factory` at **3756b6c**
-(still its tip at the end): the bundle merged at f5c259a (a clean automatic merge: its tree is `git merge-tree`'s), then the
-coordinator's integration commit 5ae8ec6, the mainline merges acbfebd / c17a569, econz e5e65e2 and wp15-r2 3756b6c.
-Worktree `.claude/worktrees/rv-wp13` (detached, removed at the end); scratch exports, removed at the end too. My probes and
-chains: `o
-- DID   Bash: Note the state and wait for a light lane | cat >> /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/notes.md <<'EOF'
-- 11:59 saves suite green on the whole hand-off (113853_20601).  postverdict_final.md written, open: FZFIX, MUTRV3, SEEDS (light runs still queued: mut_rv3 112702_13230, chain_fixt 113805_2884, fz_fix).  Then: json, copy both to runs/wp13/, delete base pre ho next fixtry fixred wp18r2, remove worktree rv-wp13, StructuredOutput.
-EOF
-P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; T=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bnn30eutc.output; for i in $(seq 1 114); do n=$(cat $P/chain_fixt.out $P/chain_fzfix.out $T 2>/dev/null | wc
-- GOT   Wed Dec 23 11:58:57 UTC 2026
-- GOT   [killed] / Wed Dec 23 12:07:03 UTC 2026 /  12:07:03 up  3:24,  0 user,  load average: 50.26, 49.47, 47.62
-- DID   TaskStop:  | {"task_id": "bkz4q23go"}
-- GOT   {"message":"Successfully stopped task: bkz4q23go (P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp13-rv light 1500 $P/chain_fixt.sh > $P/chain_fixt.out 2>&1; echo
-- DID   TaskStop:  | {"task_id": "bdh3dzkiz"}
-- GOT   {"message":"Successfully stopped task: bdh3dzkiz (P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp13-rv light 1200 $P/attack/fz_fix.py $P/attack/fz_fix.json > $P/
-- DID   Bash: Write the one-lane script for the three proposal runs | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cat > $P/chain_fix_all.sh <<'EOF'
-#!/bin/bash
-# the proposals, in ONE heavy lane: the mutations against the proposed tests; ten seeds; the record fuzz on the repair
-P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry; export PYTHONDONTWRITEBYTECODE=1
-echo "@@ MUTATIONS"; python3 -B $P/attack/mut_rv3.py 2>&1 | cut -c1-280
-echo "@@ SEEDS"; $P/chain_fixt.sh
-echo "@@ FUZZ"; python3 -B $P/attack/fz_fix.py $P/attack/fz_fix.json 2>&1 | tail -3
-echo "@@ ALL END"
-EOF
-chmod +x $P/chain_fix_all.sh; ps -eo pid,args | grep "wp13-rv" | grep -v grep | grep -v "postverdict" | cut -c1-160; echo "none above = nothing 
-- DID   Bash: Queue the three proposal runs as one heavy run | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp13-rv heavy 1800 $P/chain_fix_all.sh > $P/chain_fix_all.out 2>&1; echo "done rc=$?" >> $P/chain_fix_all.out
-- GOT   none above = nothing of mine left
-- GOT   Command running in background with ID: b6oa8mdjp. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b6oa8mdjp.output. If it exits while you are still working you will be notified,
-- SAID  While that waits, I'll put a safe version of both deliverables in place now, so a container restart can't lose the result. The three open lines get filled in afterwards.
-- DID   Bash: Write both deliverables in a safe first version | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/make_verdict.py <<'PYEOF'
-"""Writes the returned object (runs/wp13/postverdict.json) and fills the open lines of postverdict_final.md -> runs/wp13/postverdict.md.
-Lines: MUTRV3, SEEDS, FZFIX (three results of the proposals' runs)."""
-import json, sys
-P = "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/"
-R = "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/"
-L = json.load(open(P + "open_lines.json"))
-FIX = P + "fix/"
-D = {
- "verdict": "FAIL",
- "findings": [
-  {"kind": "bug",
-   "problem": "Junk in saved fields framework v2 now reads stops a load, a join or a rescue that v1 got through (coordinator's
-- GOT   -rw-r--r-- 1 root root 16084 Dec 23 09:28 prev_postverdict.md / written; object 12814 characters / FAIL ['bug', 'bug', 'minor', 'minor'] 11 14 / # Post-verdict: WP-13 + WP-20 (FRAME bundle, I-C/I-D) re-verified on the trunk - FAIL (2 bugs, 2 minor) /  / Independent re-v
-- DID   Bash: Go through every trunk-only group of the fuzz | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; grep -v "junk:" $P/attack/fz_diff.out | cut -c1-200; python3 - <<'EOF'
-import json
-P="/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/"
-T=json.load(open(P+"fz_trunk.json")); B=json.load(open(P+"fz_base.json"))
-for key in ("a","id","v"):
-    print("==", key)
-    labels=[]
-    for k in T:
-        t,kk,l,op=k.split("|")
-        if t=="dev" and kk==key and l not in labels: labels.append(l)
-    for l in labels:
-        ops={}
-        for k in T:
-            t,kk,ll,op=k.split("|")
-            if t=="dev" and kk==key and ll==l:
-                rt,et=T[k]; rb,eb=B.get(k,["?",[]])
-                f=lambda r,e: ("
-- DID   Bash: Look at the queued heavy run | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/chain_fix_all.out | cut -c1-200; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs | head -2; tail -3 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/*chain_fix_all.sh.log | cut -c1-200; date -u
-- GOT   cases trunk 26040, base 26040, common 26040 / dev    a          chunk          RAISES on the trunk only: TypeError in devices.py:geometry / dev    a          held           errors reported on the trunk only (none at the base): ['TypeError at devices.py in geometry
-- GOT   120716_9443_chain_fix_all.sh.log / summary.txt / # hrun wp13-rv heavy 1800 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/chain_fix_all.sh / # cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fixtry  root /tmp/claude-0/s/70094368
-- SAID  The sentence was too strong: a junk `v` also raises in one more place on the trunk, though v1's own tile already breaks on it. I'll state precisely what the fuzz shows.
-- DID   Bash: Correct the sentence in both documents and wait for the lane | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; python3 -B - <<'EOF'
-P="/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/"
-s=open(P+"make_verdict.py").read()
-o="no other field of a loadable save raises on the trunk and not at the base, apart from WP-17's cursor, which the base has not. "
-assert s.count(o)==1
-s=s.replace(o,"wherever else only the trunk raises, v1 breaks on the same junk too (a, id, a list as an occ entry: the load ends in both; v: v1's own tile raises), or it is WP-17's cursor, which the base has not. ")
-open(P+"make_verdict.py","w").write(s)
-t=open(P+"postverdict_final.md").read()
-o='''  `attack/fz_records.py`, 26,040 cases a tree (74 saved ke
-- GOT   written; object 12886 characters / # hrun wp13-rv heavy 1800 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/chain_fix_all.sh / # cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fixtry  root /tmp/claude-0/s/700943689241/scratch
-- DID   Bash: Try the proposed looks test over forty seeds | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cat > $P/attack/lp_seeds.py <<'EOF'
-"""looks_places of the proposed suite over many seeds in one process (cwd = fixtry/): no seed may give a red."""
-import contextlib, importlib.util, io, os, sys, time
-ROOT = os.getcwd(); sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
-spec = importlib.util.spec_from_file_location("tfw2", os.path.join(ROOT, "tests", "test_hollow_framework2.py"))
-FW = importlib.util.module_from_spec(spec); spec.loader.exec_module(FW)
-t0 = time.process_time(); bad = []
-for i in range(40):
-    FW.FAILS.clear()
-    with contextlib.redirect_stdout(io.StringI
-- GOT   40 seeds, red: [] 2.4 s of CPU / # hrun wp13-rv heavy 1800 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/chain_fix_all.sh / # cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fixtry  root /tmp/claude-0/s/700943689241/scratchpa
-- DID   Bash: Run the missed mutations against the proposed tests directly | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && time PYTHONDONTWRITEBYTECODE=1 nice -n 12 timeout 280 python3 -B $P/attack/mut_rv3.py 2>&1 | cut -c1-250; date -u
-- GOT   clean: ([], []) / CAUGHT MX1 _leftovers clears place 0 | the old looks section: 0 red | new: 3 red: the middle one released: her look goes with her, the others keep theirs / CAUGHT MX2 state() fills from place 0's woman | the old looks section: 0 red | new: 2 red:
-- SAID  All nine missed mutations are caught by the proposed test, and so are the five halves of the repair. Now the guard proposal: the same planted error on the scratch copy.
-- DID   Bash: Run the planted-error probe on the guard proposal | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P/fixtry && time PYTHONDONTWRITEBYTECODE=1 nice -n 12 timeout 280 python3 -B $P/attack/lost_guard.py 2>&1 | tail -6 | cut -c1-260; cat >> $P/notes.md <<'EOF'
-- 12:19 mut_rv3 run directly (2.2 s of CPU): 14 of 14 caught by the proposed tests (the nine the trunk's suites miss + five halves of the repair); the old looks section 0 red for each.  lp_seeds: looks_places green on 40 seeds.
-EOF
-cat $P/chain_fix_all.out; tail -1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/120716_9443_chain_fix_all.sh.log | cut -c1-140; date -u
-- GOT   tree /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fixtry / sections run: 16 ['gallery_rested', 'r1_r2_r10', 'r11_world', 'accessors', 'strings', 'dump_roundtrip', 'clean_import'] / FAIL lines: ["FAIL todays_values ran (KeyError: 'nexus')", "FAIL 
-- SAID  The guard proposal holds too: with the planted error all 16 sections run and it is one FAIL line. I'll put these results into the documents and give the last run a bounded wait.
-- DID   Bash: Fill in the results and wait for the last heavy run | P=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2; cd $P && python3 - <<'EOF'
-import json
-P="/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/"
-json.dump({"FZFIX":"","MUTRV3":"Tried: all nine mutations turn it red (attack/mut_rv3.py), and it is green on 40 seeds. ","SEEDS":"","PROPOSALS":"with 1 + 3 + 4: framework2, devices and saves rc 0, mut_rv3 14 of 14 caught, lost_guard 16 of 16 sections run; with 2: framework2 and saves rc 0"},open(P+"open_lines.json","w"))
-EOF
-python3 -B make_verdict.py; for i in $(seq 1 112); do grep -q "@@ ALL END" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/120716_9443_chain_fix_all.sh.log && break; sleep 5; done; 
+- GOT   def _release(self, n, why, by, conn, spot): /         mgr = self.s.npcs /         ah = self._let_go(n, why, by) /         if ah is None: /             return /         hive, dev = self.get(ah.get("dev")) /         br = mgr.brains.get(n.id) /         if br is not None: /      
+- GOT   continue /             self.s.send(conn, {"t": "hdev_state", "pos": list(a), "tile": self.tile(hive, dev)}) /             k += 1 /         return k /  /     def _on_chunk(self, ch): /         """A chunk arrived (game thread): the device tiles in it shown as their records 
+- GOT   """The fourteen device kinds' bones: what each is called, how many it holds, where it holds a body and how (docs/hollow.md, / "hold.k kinds and poses").  The procedures - what each does to the body held in it and what it makes - are in the / dev_<kind>.py modules,
+- SAID  Now the blueprint's own walker cells (finding 2's optional part), v1 and v2.
+- DID   Bash: Read the blueprint's walker cells and the direction tables | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 494,512p sentient/hollow/hive_gen.py; echo ------; sed -n 55,95p sentient/hollow/hive2/deck3.py; echo -----; sed -n 170,215p sentient/hollow/hive_gen2.py; grep -n "^DIRS\|^SOUTH\|^NORTH\|^EAST\|^WEST\|SOUTH *=" -r sentient/hollow/*.py sentient/hollow/hive2/*.py | head; sed -n 520,540p sentient/hollow/devices.py
+- DID   Bash: Find every reader of the walker cells | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "walk" sentient/hollow/*.py sentient/hollow/hive2/*.py | grep -v "walking\|walked\|walks\b\|walkers turn" | cut -c1-200 | head -60
+- DID   Bash: Read what fp/kitc has done for the tile hand-off | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md | head -150; echo; echo ======; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/from_kitc.md && cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/from_kitc.md
+- GOT   # READY (kitc): what a device builder can rely on, item by item (branch fp/kitc; each its own signed commit) /  / - **C. haze gone is silent** `cb62450` - send `hollow_haze` with `on: 0` when the haze is gone: nothing is heard; the exhale plays only for a haze tha
+- GOT   for x in range(6, 51): /             if 12 <= x <= 14 or 29 <= x <= 31 or 44 <= x <= 46: /                 continue /             self.fill(x, y, 38, x, -8, 38, CONDUIT if x % 2 == 0 else BONE, PIPE_Y if x % 2 == 0 else 0) /         for x in LOOM_X[:_count("loom", sel
+- GOT   sentient/hollow/alien_actions.py:7:Nothing here is scripted.  An action carries out one decision of the mind - walk the perimeter, lead a captive to the / sentient/hollow/alien_actions.py:801:        replaced mid-walk (a new way planned, a stretch steered, the w
+- DID   Bash: See fp/kitc's own changes to the framework files | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log --oneline fp/kitc -- sentient/hollow/devices.py | head -12; echo; git log --oneline factory-next -- sentient/hollow/devices.py | head -20; echo; git merge-base factory-next fp/kitc | cut -c1-9; B=$(git merge-base factory-next fp/kitc); git diff $B fp/kitc -- sentient/hollow/devices.py sentient/world/chunk.py tests/test_hollow_framework2.py tests/test_hollow_saves.py tests/test_hollow_registry.py
+- DID   Bash: See how factory-next differs in the package's files | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git diff --stat factory factory-next -- sentient/hollow/devices.py sentient/hollow/dev_basic.py sentient/world/chunk.py tests/test_hollow_framework2.py tests/test_hollow_saves.py tests/test_hollow_registry.py; git diff factory factory-next -- tests/test_hollow_framework2.py tests/test_hollow_saves.py sentient/hollow/dev_basic.py | head -400
+- GOT   5502a886 Hollow: every tile carries its layout and its looks, from the chunk on / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at their clock times at every distance; a junk clock stops n
+- GOT   sentient/hollow/devices.py      | 1629 ++++++++++++++++++++++++++++++++------- /  tests/test_hollow_framework2.py |   26 +- /  tests/test_hollow_registry.py   |  577 ++++++++++++-- /  tests/test_hollow_saves.py      |  179 ++++- /  4 files changed, 2029 insertions(+),
+- SAID  factory-next has a commit "a save may hold junk" (a8c7d00b). I must see whether it already settled some of finding 1, so I don't invent a second, conflicting version.
+- DID   Bash: Read the earlier junk-save commit on factory-next | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show a8c7d00b --stat | head -30; git show a8c7d00b -- sentient/hollow/devices.py
+- DID   Bash: Read factory-next's versions of the three functions | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; grep -n "def _consoles" -A 22 sentient/hollow/devices.py; grep -n "def geometry" -A 58 sentient/hollow/devices.py; grep -n "    def state(self, hive, dev)" -A 55 sentient/hollow/devices.py
+- GOT   commit a8c7d00bdac966ada263a91410af05f911b71a95 / Author: Claude <<address>> / Date:   Wed Dec 23 11:02:36 2026 +0000 /  /     Hollow devices: a dead husk for a kind that did not load; a save may hold junk /      /     A kind whose module failed to import was 
+- GOT   1887:    def _consoles(self, hive): / 1888-        """hive["consoles"] as {(x, y, z): dev id} (integration G-15: "x,y,z" -> the device's id; a plan's list of / 1889-        {"cell", "dev"} and a local id "kind:n" are read too).""" / 1890-        out = {} / 1891-      
+- DID   Bash: Find every browser reader of the seats in tile.g.sc | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; echo "== factory"; grep -n "g\.sc\|\.sc\b" -r web/js/hollow/*.js web/js/*.js | cut -c1-220 | head -60; cd ../factory-next; echo "== factory-next"; grep -n "g\.sc\|\.sc\b" -r web/js/hollow/*.js web/js/*.js | cut -c1-260 | head -90
+- DID   Bash: Find readers of the seats on fp/kitc and on the server | cd /home/user/sentient_npc_worldsim_xxx_medacurt; echo "== kitc"; git grep -n "g\.sc\|\.sc\b" fp/kitc -- web/js/hollow web/js | cut -c1-260 | head -90; echo; echo "== server readers of g / sc on factory-next"; git grep -n "\"sc\"\|'sc'\|\[\"g\"\]\|get(\"g\")" factory-next -- sentient tests tools | cut -c1-240 | head -80
+- GOT   == factory / web/js/hollow/devices.js:2446:  // a slot's body frame: its world place into `out`, its yaw returned - the tile's g.sc (the server's body_at, exact), else / web/js/hollow/devices.js:2449:    const sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc[s] : 
+- GOT   == kitc / fp/kitc:web/js/beacon.js:141:    g.scene.add(this.grp); / fp/kitc:web/js/beacon.js:215:    this.ring.scale.set(rs, 1, rs); / fp/kitc:web/js/chain.js:73:        g.scale(1, 1.75, 1); / fp/kitc:web/js/debug.js:235:      it.ring.scale.set(rr, 1, rr); / fp/kitc:web
+- DID   Bash: Read how the browser uses a seat entry, and whether it survives a null | cd /home/user/sentient_npc_worldsim_xxx_medacurt; echo "== factory devices.js slotPos"; sed -n 2436,2480p .claude/worktrees/fp-wp13-r2/web/js/hollow/devices.js; echo "== factory standins.js _seatOf"; sed -n 970,1025p .claude/worktrees/fp-wp13-r2/web/js/hollow/standins.js; echo "== kitc devices.js: origin / layout (readers of g)"; git grep -n "dev\.g\b\|\.g\.ax\|g\.ax" fp/kitc -- web/js/hollow | cut -c1-230 | head -70
+- DID   Bash: Read WP-18's wheel-seat fix and its reasoning | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/wp18-r2:web/js/hollow/devices.js | grep -n "dynamo" | head -30; echo ...; git log --oneline factory..fp/wp18-r2 | head -40; echo; git show 08f028a --stat | head -20; git show 08f028a -- web/js/hollow/devices.js web/js/hollow/standins.js | head -120
+- GOT   == factory devices.js slotPos /   } /   // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis} /   // (a reused object), or null - the device at `at` is not a built Memory Loom /   haloOf(at) { /     co
+- GOT   177:  dynamo(D, d, au, k, f) { / 1151:// --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs / 1152:KIND.dynamo = { / 1159:  // the walkers on the blueprints' cells, a metre apart along the axle, the fir
+- SAID  The browser falls back to the kind's own seat when an entry is not four finite numbers, so a null is safe there. Next, the helpers I could reuse and `Kind.body_at`, and the manager's load path.
+- DID   Bash: Read the number helpers, Kind.body_at and the manager's restore | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 232,262p sentient/hollow/devices.py; echo ...; sed -n 668,680p sentient/hollow/devices.py; echo ...; sed -n 990,1050p sentient/hollow/devices.py; echo "... manager restore"; grep -n "def restore" -A 75 sentient/hollow/manager.py | head -190
+- DID   Bash: Find every caller of the lookups, geometry and the join push | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "index_hive\|\.geometry(\|send_states\|_on_chunk\|\.tile(\|\.state(" -r sentient tests tools --include=*.py | grep -i "hollow\|devices\|session\|app" | cut -c1-200 | head -60; grep -n "send_states" -B6 -A6 sentient/sim/session.py sentient/app.py sentient/hollow/manager.py | head -80
+- GOT   _DRESSY = ("dress", "robe", "gown") / _LONG = ("floor", "ankle", "shin") / _SHORT_DRESS = ("knee", "thigh") / _SHORTS = ("short", "hot", "mini", "knee") /  /  / def _jsround(v): /     return int(math.floor(v + 0.5))         # (as the browser's Math.round) /  /  / def _num(v, d): / 
+- GOT   sentient/sim/travel.py:1630:        s.app.broadcast({"t": "hud", "hud": p.hud(), "clock": s.clock.state(), "weather": s.weather.state(p.pos)}) / sentient/sim/weather.py:251:            hooks.append(self._on_chunk) / sentient/sim/creatures.py:277:        session.ch
+- SAID  Now I confirm the findings myself on the trunk's code. First, the re-verifier's probes.
+- DID   Bash: List the re-verifier's probes and read two of them | ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/probes; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/junk_release.py; echo; echo ======; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/sc_shift.py
+- DID   Bash: Read the junk-save probe and the record fuzz | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes/pb_junk_save.py 2>/dev/null || ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes; echo; echo =====; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/fz_records.py
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/probes: / total 136 / drwxr-xr-x 2 root root 4096 Dec 19 12:25 . / drwxr-xr-x 5 root root 4096 Dec 23 13:14 .. / -rw-r--r-- 1 root root 1295 Dec 19 12:09 mut_band.py / -rw-r--r-- 1 root root 3139 Dec 19 11:51 m
+- GOT   mut_band.py / mut_fw2.py / mut_r11.py / mut_repair.py / mut_rv.py / mut_v2.py / mut_v3.py / p1_ghost_look.py / p2_v1_parity.py / p3_save_looks.py / p4_v1_records.py / p5_day.py / p6_inworld_look.py / p7_look_rng.py / pa_roundtrip.py / pb_junk_load.py / pb_junk_load_base.py / pb_junk_unit.py / pc
+- SAID  Confirming finding 1 on the trunk code with the re-verifier's two unit probes, plus my own direct check of `index_hive`, the join and a finite-number leak onto the tile.
+- DID   Bash: Confirm finding 1 on the trunk's code with my own probe | mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/confirm1.py <<'EOF'
+"""C1 (the fixer's own confirmation of finding 1, cwd = the tree under test): the three parts of the finding on hollowstand's stand-in H.
+(a) hive["consoles"] that is no map: index_hive; (b) a junk body frame: geometry, a join's send_states, a rescue; (c) a hole in the frames."""
+import contextlib, copy, io, json, os, sys
+ROOT = os.getcwd()
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
+import hollowstand as HS
+from sentient.core import errors as ERR
+from s
 - GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

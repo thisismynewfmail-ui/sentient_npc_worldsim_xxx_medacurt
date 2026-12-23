@@ -52,17 +52,17 @@ index 56fb94a4..a671afaa 100644
      # 5. the bio layers
      bio = res["bio"]
 diff --git a/tests/test_hollow_decks.py b/tests/test_hollow_decks.py
-index cd78ac84..5bf1d391 100644
+index cd78ac84..32a19100 100644
 --- a/tests/test_hollow_decks.py
 +++ b/tests/test_hollow_decks.py
 @@ -363,6 +363,20 @@ out.tanks = G(() => {
    prev = tk('cistern').level;
    frames(30 * 12, 1 / 30, () => { const l = tk('cistern').level; if (l < prev - 1e-9) mono = false; maxStep = Math.max(maxStep, Math.abs(l - prev)); prev = l; });
    r.rise = { level: +tk('cistern').level.toFixed(3), mono, maxStep: +maxStep.toFixed(7) };
-+  // their stir after an hour's half of play: where the shader draws it (its clock times uFlow) goes on at most as fast as it
++  // their stir after an hour's half of play: where the shader draws it (its clock times uFlow, plus uWay) goes on at most as fast as it
 +  // ever stirs, whatever the level does (a speed eased under a clock of 1800 s would throw it hundreds of metres about)
 +  {
-+    const U = C.U, t0 = D.time, dv = tk('cistern').dv, way = () => U.uTime.value * dv.uFlow;
++    const U = C.U, t0 = D.time, dv = tk('cistern').dv, way = () => U.uTime.value * dv.uFlow + (dv.uWay || 0);
 +    D.time += 1800; frames(2);
 +    let was = way(), fast = 0, back = 0;
 +    const from = was;
@@ -86,9 +86,182 @@ index cd78ac84..5bf1d391 100644
          check(abs(t["junk"] - 0.8) < 0.01, "junk levels change nothing (%s)" % t["junk"])
          check(t["shaftTurns"] is not None and t["shaftTurns"] != 0, "the line shafts turn with the line's torque (%s)" % t["shaftTurns"])
      b = res["buds"]
+diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
+index c74a8977..07332221 100644
+--- a/tests/test_hollow_factory_client.py
++++ b/tests/test_hollow_factory_client.py
+@@ -18,7 +18,9 @@ sound and onFx; a landmark; a carried kind):
+      THREE object and no typed array made, and the JS heap's new space growing at most HEAP_KIND bytes a frame for each kind;
+   5. the light rule: every watched glow (uI, uGlowI, uInner, additive instance colours, the batches' glow columns, the
+      six lamps, the impostor beacons) changes at most 0.25 a frame through four rounds of power, state and Looks flips -
+-     the kinds on a grid by their widths;
++     the kinds on a grid by their widths; and what the shaders move by the clock - a liquid's cells (uFlow, uWay), a vein's
++     beads (uSpeed, uWay) - half an hour into the game: never further in a frame than such a thing runs, whatever changes, and
++     not at all in a machine that is broken;
+   6. tiers at each kind's radii with 2 m of hysteresis, beacons only toward and in the beacon tier, the fallback LOD step
+      (lodScale) shrinking the hero kinds' radii while frames are slow and growing them back;
+   7. building: 47 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
+@@ -77,7 +79,7 @@ export const InstancedBufferAttribute = wrap(T.InstancedBufferAttribute, 'Instan
+ SYNTH_KINDS = r"""
+ import * as THREE from 'three';
+ import { box, cyl, tube, torus } from './biomech.js';
+-import { glowTo, pulsePhase, rowSeats, stubKind } from './kinds_common.js';
++import { glowTo, pulsePhase, pulseStep, rowSeats, stubKind } from './kinds_common.js';
+ // a batched far kind: a body of chitin, bone and a glow seam; a lamp, beacons, a sound and an effect of its own; a geometry
+ // variant from its tile's g.seg (CLIENT 3.1: the palate's segments) - the arch of a 'seg2' stands higher
+ export const batchy = {
+@@ -97,8 +99,10 @@ export const batchy = {
+     v.lamp = D._mesh(D.S.g.quad, D.S.m.glowSoft, v.lampDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp);
+     v.lamp.position.set(0, 1.25, 0);
+     v.lampOn = 1;
++    v.dark = 'its own';                                                    // (what a kind keeps on v is its own: the manager's lists lie on dev)
+   },
+   frame(D, dev, v, f) {
++    if (v.dark !== 'its own') throw new Error('the manager wrote over v.dark');
+     dev.ph = pulsePhase(dev, 0.4 + dev.sm.kick, f.dt);
+     dev.sm.kick = Math.max(0, dev.sm.kick - f.dt);
+     v.lampDv.uI = glowTo(v.lampDv.uI, (0.5 + 0.4 * dev.sm.kick) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
+@@ -111,10 +115,24 @@ export function batchySound(D, d, au, k) {
+   d.snd.gain.gain.setTargetAtTime(0.01 * k, au.ctx.currentTime, 0.2);
+ }
+ // a hero kind whose sound is a landmark (heard past the nearest three); its middle from its tile's g.h when it has one (atOf,
+-// world: the censer's swing, the carillon's ring), and the hub signals when its g asks (sig: the Lung's and the Heart's)
++// world: the censer's swing, the carillon's ring), and the hub signals when its g asks (sig: the Lung's and the Heart's); two
++// liquids and a vein - one that runs faster and slower (its way summed up in uWay), two at one speed
+ export const landmark = Object.assign(stubKind('landmark', { shape: 'cube', tier: 'hero', slots: 0 }), { stub: false, sound: { r: 60, landmark: true },
+   atOf(dev, out) { const h = dev.g && dev.g.h; if (Array.isArray(h)) out.set(dev.pos[0] + 0.5 + h[0], dev.pos[1] + h[1], dev.pos[2] + 0.5 + h[2]); },
+-  sig(D, dev, out) { const g = dev.g; if (g && g.sig) { out.breath = 0.9; out.beat = 0.3; } } });
++  sig(D, dev, out) { const g = dev.g; if (g && g.sig) { out.breath = 0.9; out.beat = 0.3; } },
++  build(D, dev, v) {
++    const LL = dev.u.uLL, q = D.S.g.quad;
++    D._mesh(q, D.S.m.fluid, v.sap = { uLL: LL, uMode: 2, uFlow: 0, uWay: 0, uBub: 0.4, uI: 0.1 }, v.grp).position.set(0, 2.2, 0);
++    D._mesh(q, D.S.m.fluid, { uLL: LL, uMode: 2, uFlow: 0.3, uI: 0.1 }, v.grp).position.set(0.6, 2.2, 0);
++    D._mesh(q, D.S.m.vein, { uColor: dev.u.uGlowC, uI: 0.1, uSpeed: 0.7, uSpacing: 0.9 }, v.grp).position.set(-0.6, 2.2, 0);
++    v.run = 1;
++  },
++  frame(D, dev, v, f) {
++    pulseStep(dev, 0.2, f);
++    v.gdv.uI = glowTo(v.gdv.uI, 0.5 * dev.glowK * (0.89 + 0.11 * Math.sin(dev.ph)));
++    v.run += ((dev.st.on === 0 ? 0 : 1) - v.run) * Math.min(1, f.dt * 2);
++    v.sap.uWay += (0.05 + 0.6 * v.run) * f.dt;
++  } });
+ // a kind whose lamp hangs where its tile's g.h says (layoutOf: its pick box, its beacons and its service point there); its own
+ // fields for a tile without one, and for a layoutOf that throws or gives another form
+ export const fitted = Object.assign(stubKind('fitted', { shape: 'cube', tier: 'standard', slots: 1, pose: 'frame' }), { stub: false,
+@@ -342,6 +360,41 @@ function watcher(D, U) {
+   };
+ }
+ 
++// where a liquid's cells and a vein's beads are drawn: the shader's clock times their speed, plus uWay (bmat.js FLUID_FRAG,
++// VEIN_FRAG). An eased speed is a jump of metres once the clock has run: the most any of them moves in a frame, in units of
++// its aT a second (a far kind's frame comes every third: three frames' way at once), a vein's measured from bead to bead
++function flowsOf(D) {
++  const list = [], seen = new Set();
++  for (const d of D.devs.values()) if (d.vis) for (const root of [d.vis.grp, d.vis.att]) root.traverse((o) => {
++    const dv = o.userData && o.userData.dv, fluid = !!dv && typeof dv.uFlow === 'number';
++    if (!dv || seen.has(dv) || dv.uTyped || typeof dv.uSwirl === 'number' || (!fluid && typeof dv.uSpeed !== 'number')) return;
++    seen.add(dv); list.push({ d, dv, fluid, was: null, moved: 0 });
++  });
++  const T = D.U.uTime, at = (q) => { const dv = q.dv, m = 2 * Math.max(0.05, dv.uSpacing ?? 2.5); return T.value * (q.fluid ? dv.uFlow : Math.max(-m, Math.min(m, dv.uSpeed))) + (dv.uWay || 0); };
++  const r = { n: list.length, fast: [], still: [], kinds: new Set(list.map((q) => q.d.kind)).size };
++  let broken = -1;
++  return {
++    // (every frame; whether the machines are broken: from the second such frame on nothing may move)
++    sample(dead) {
++      broken = dead ? broken + 1 : -1;
++      for (const q of list) {
++        if (!q.d.vis || !q.d.vis.grp.visible) { q.was = null; continue; }
++        const x = at(q), sp = Math.max(0.05, q.dv.uSpacing ?? 2.5);
++        let d = q.was === null ? 0 : x - q.was;
++        if (!q.fluid) d -= sp * Math.round(d / sp);
++        q.was = x;
++        const most = (q.fluid ? 2.5 : 2 * sp) / 60 * (q.d.tierN === 0 ? 1 : 3) + 1e-6, name = q.d.kind + (q.fluid ? '.uFlow' : '.uSpeed');
++        if (broken > 0) { if (Math.abs(d) > 1e-6 && r.still.length < 8) r.still.push([name, +d.toFixed(5)]); } else {
++          q.moved += Math.abs(d);
++          if (!(Math.abs(d) <= most) && r.fast.length < 8) r.fast.push([name, +d.toFixed(3)]);
++        }
++      }
++    },
++    moved: () => list.map((q) => { const m = q.moved; q.moved = 0; return m; }),
++    result: (before, after) => Object.assign(r, { run: before.filter((m) => m > 1e-3).length, stuck: list.filter((q, i) => before[i] > 0.02 && !(after[i] > 1e-3)).map((q) => q.d.kind) }),
++  };
++}
++
+ // (--kind: the named kinds alone, the synthetic ones with them for the harness's own checks; the sections about one fixed
+ // machine - the batches, the cradle, the halo, N-5b, the KIND contract - are then left out)
+ const ONLY = DATA.only && DATA.only.length ? DATA.only : null;
+@@ -470,9 +523,27 @@ if (MODE !== 'people') out.steady = G(() => {
+     for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+     const by = {};
+     for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== (by0[k] || 0)) by[k] = THREE.COUNT.by[k] - (by0[k] || 0);
+-    const errs = [...D._errs.keys()], batches = D._batchList.length;
++    const alloc = { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches: D._batchList.length };
++    // 5b. half an hour into the game: the flips again, a break, a mending
++    D.time += 1800;
++    frames(D, cam, 90);
++    const F = flowsOf(D), run = (k, dead) => { for (let i = 0; i < k; i++) { n++; move(n); advance(1 / 60); D.update(1 / 60, cam); F.sample(dead); } };
++    for (let r = 0; r < 3; r++) { flip(); run(90, false); }
++    const before = F.moved();
++    for (let i = 0; i < devs.length; i++) { devs[i].pw = 1; devs[i].st = Object.assign({}, stA[i], { broken: 1 }); }
++    run(90, true);
++    F.moved();
++    for (let i = 0; i < devs.length; i++) devs[i].st = stA[i];
++    run(120, false);
++    const flow = F.result(before, F.moved()), errs = [...D._errs.keys()];
++    { // (the watch's own check: a speed eased under that clock by two thousandths a frame is caught)
++      const dv = { uFlow: 0.1 }, root = { visible: true, traverse(fn) { fn({ userData: { dv } }); } }, clock = { value: 1800 };
++      const E = flowsOf({ U: { uTime: clock }, devs: new Map([['x', { kind: 'eased', tierN: 0, vis: { grp: root, att: { traverse() {} } } }]]) });
++      for (let i = 0; i < 6; i++) { clock.value += 1 / 60; if (i > 2) dv.uFlow += 0.002; E.sample(false); }
++      flow.caught = E.result([0], [0]).fast;
++    }
+     D.dispose();
+-    return { light, alloc: { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches }, errs };
++    return { light, alloc, flow, errs };
+   }
+   for (let i = 0; i < WARM; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+   globalThis.gc && globalThis.gc();
+@@ -987,6 +1058,17 @@ if (MODE === 'all' && !ONLY) out.contract = G(() => {
+     D.dispose();
+     res.layout = r;
+   }
++  {
++    // an effect at the far end of a row is the row's: the nearest of a device's places counts, not its middle and its anchor alone
++    const g = makeGame(), cam = g.camera, sc = Array.from({ length: 8 }, (_, i) => [i * 2, 0.6, 0, 0]);
++    const p = place(g, 'fitted', 8, 8, { empty: true, tile: { g: { sc, ax: [7, 0, 0] } } }), q = place(g, 'fitted', 27, 8, { empty: true });
++    const D = new DeviceVisuals(g, null);
++    for (const c of g.world.chunks.values()) D.onChunk(c);
++    const A = D.devAt(p[0], p[1], p[2]), B = D.devAt(q[0], q[1], q[2]), heard = (x) => { A.heard = B.heard = 0; D.onFx({ t: 'fx', kind: 'hollow_arc', pos: [x, 41, 8] }); return [A.heard, B.heard]; };
++    look(cam, A.mid); frames(D, cam, 10);
++    res.row = { mid: +(A.mid.x - p[0]).toFixed(1), anchor: heard(8), end: heard(22), next: heard(26), past: heard(36), errs: [...D._errs.keys()] };
++    D.dispose();
++  }
+   {
+     const g = makeGame(), cam = g.camera;
+     const p = place(g, 'landmark', 8, 8, { empty: true, tile: { g: { sig: 1 } } });
+@@ -1442,6 +1524,10 @@ def judge(res):
+                   % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
+         L = S["light"]
+         check(L["watched"] > (0 if KEYS else 300) and L["maxDelta"] <= 0.25, "no watched glow changes by more than 0.25 a frame (glows, instance colours, batch columns, lamps, beacons) (%s)" % L)
++        FL = S["flow"]
++        check(not FL["fast"] and FL["n"] >= 3 and FL["run"] >= 3 and len(FL["caught"]) == 3, "half an hour into the game no liquid and no vein's beads (%d, in %d kinds; %d of them run) jump in a frame, whatever changes: a speed "
++              "that changes is summed up in uWay, never eased under the clock (%s)" % (FL["n"], FL["kinds"], FL["run"], FL["fast"] or "none"))
++        check(not FL["still"] and not FL["stuck"], "... in a broken machine they stand still, and mended they run on from there (moved while broken: %s; stuck after: %s)" % (FL["still"] or "none", FL["stuck"] or "none"))
+         check(not S["errs"], "... without an error (%s)" % S["errs"][:4])
+ 
+     # 6. tiers
+@@ -1600,6 +1686,9 @@ def judge(res):
+               "a push with an equal g places nothing again and one without a g takes nothing away; another g (or another device) is another place (%s)" % Ly["push"])
+         check(Ly["heard"] == [1, 1, None] and Ly["places"] == [[[1, 2, 3]], 8, [], []] and len(Ly["errs"]) == 1 and Ly["errs"][0].startswith("layoutOf fitted"),
+               "an effect with further anchors (also) is heard by the device at each, once; at most 8 places (%s; %s; %s)" % (Ly["heard"], Ly["places"][1:], Ly["errs"]))
++        Rw = Cn["row"]
++        check(Rw["anchor"] == [1, 0] and Rw["end"] == [1, 0] and Rw["next"] == [0, 1] and Rw["past"] == [0, 0] and not Rw["errs"],
++              "an effect at a row's far end (14 m from its anchor, 7 m from its middle) is heard by the row: the nearest of its places counts (%s)" % Rw)
+         Sg = Cn["sig"]
+         check(abs(Sg["breath"] - 0.9) < 1e-6 and abs(Sg["beat"] - 0.3) < 1e-6 and Sg["maxStep"] <= 0.05 + 1e-9 and Sg["shock0"] == 1 and Sg["shockAfter"] == 0
+               and not Sg["errs"], "the hub signals (CLIENT 3.3): breath and beat from the nearest kind that gives them, moved at most 0.05 a frame; the "
 diff --git a/tests/test_hollow_layouts.py b/tests/test_hollow_layouts.py
 new file mode 100644
-index 00000000..24f9e0df
+index 00000000..4bf17bdc
 --- /dev/null
 +++ b/tests/test_hollow_layouts.py
 @@ -0,0 +1,228 @@
@@ -296,7 +469,7 @@ index 00000000..24f9e0df
 +        return
 +    js = os.path.join(ROOT, "tools", "hollow_layouts.mjs")
 +    r = subprocess.run([node, js, "--help"], capture_output=True, text=True, env=env)
-+    check(r.returncode == 0 and "--kinds" in r.stdout and "sheet:" not in r.stdout, "the pictures' tool: --help says how and draws nothing")
++    check(r.returncode == 0 and "--kinds" in r.stdout and "\nsheet: " not in "\n" + r.stdout, "the pictures' tool: --help says how and draws nothing")
 +    inside = os.path.join(ROOT, "tools", "nowhere")
 +    r = subprocess.run([node, js, "--kinds", "consoler", "--out", inside], capture_output=True, text=True, env=env)
 +    check(r.returncode == 2 and "refused" in r.stderr and not os.path.exists(inside), "... and it writes nothing into the repository")
@@ -1405,10 +1578,10 @@ index 00000000..7e0f64ab
 +if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
 diff --git a/tools/hollow_layouts.py b/tools/hollow_layouts.py
 new file mode 100644
-index 00000000..81be37c7
+index 00000000..c11bfcc1
 --- /dev/null
 +++ b/tools/hollow_layouts.py
-@@ -0,0 +1,463 @@
+@@ -0,0 +1,464 @@
 +"""Every layout the hive generator gives a machine, and the place it stands in.
 +
 +Where a device's places are, which cells are its own and what is round them the generator decides (sentient/hollow/
@@ -1770,6 +1943,7 @@ index 00000000..81be37c7
 +                held = [HS.woman(H, "w_%s_%d_%d" % (kind, i, s), seed=100 + 17 * seq + s, age=24.0 + (seq + s) % 18) for s in range(int(dev["slots"]))] if kind in D.KINDS else []
 +                for s, w in enumerate(held):
 +                    HS.hold_in(H, hive, dev, w, s)
++                    H.devices._look_slot(dev, s, D.look_of(w))      # (as put() leaves it: the crowd's figure of her)
 +                r["tile"] = H.devices.state(hive, dev)
 +                for s, w in enumerate(held):
 +                    p = dev["body"][s]
@@ -1991,7 +2165,7 @@ index 397d5940..716e0820 100644
    };
    return rib;
 diff --git a/web/js/hollow/bmat.js b/web/js/hollow/bmat.js
-index a4656ab6..e47da5df 100644
+index a4656ab6..217bfcd1 100644
 --- a/web/js/hollow/bmat.js
 +++ b/web/js/hollow/bmat.js
 @@ -156,6 +156,9 @@ uniform float uPh, uAmp, uK, uBT, uBT2, uBA, uBW, uSw;
@@ -2029,10 +2203,10 @@ index a4656ab6..e47da5df 100644
  }`;
 -// the Lumen Gland's fluid: blood swirling, gold plasma separating upward (faster while it draws), glowing of itself
 +// the Lumen Gland's fluid: blood swirling, gold plasma separating upward (more of it while it draws), glowing of itself.
-+// uWay: how far it has swirled, summed up by the caller (an eased speed times the clock would throw every point of it about)
++// uSwirl: how far it has turned, summed up by its kind (an eased speed times the clock would throw every point of it about)
  export const GLAND_FRAG = /* glsl */`${FRAG_IN}
 -uniform float uFlow, uI;
-+uniform float uFlow, uWay, uI;
++uniform float uFlow, uSwirl, uI;
  void main() {
    if (vWorld.y > uCut) discard;
    vec3 p = normalize(vObj);
@@ -2040,22 +2214,82 @@ index a4656ab6..e47da5df 100644
 -  float sp = 0.22 + 0.8 * uFlow;
 -  float sw = cNoise(vec2(ang * 2.5 + uTime * sp + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
 -           + cNoise(vec2(ang * 5.0 - uTime * sp * 1.3, p.y * 6.0 + 2.0)) * 0.4;
-+  float sw = cNoise(vec2(ang * 2.5 + uWay + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
-+           + cNoise(vec2(ang * 5.0 - uWay * 1.3, p.y * 6.0 + 2.0)) * 0.4;
++  float sw = cNoise(vec2(ang * 2.5 + uSwirl + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
++           + cNoise(vec2(ang * 5.0 - uSwirl * 1.3, p.y * 6.0 + 2.0)) * 0.4;
    float sep = smoothstep(-0.05, 0.45, p.y + (sw - 0.5) * 0.9);
    vec3 blood = vec3(0.4, 0.015, 0.04) * (0.5 + 1.0 * sw);
    vec3 gold = vec3(1.0, 0.8, 0.32) * (0.8 + 0.7 * sw);
-@@ -657,7 +663,8 @@ void main() {
+@@ -657,15 +663,18 @@ void main() {
  }`;
  // FLUID_FRAG (CLIENT 2.4): fluid in glass. uMode 0 a vessel (nothing above uLevel, a meniscus catching the light, the
  // lighter fraction floating up as uSep rises), 1 a tube's two bands (red outside, gold inside as uSep rises: aR across
 -// the section), 2 a cloudy swirl (sacs, fruits, the gut); flow noise and bubbles travelling with uFlow; deeper where it is
-+// the section), 2 a cloudy swirl (sacs, fruits, the gut); flow noise and bubbles travelling with uFlow - a speed the
-+// clock is multiplied by: set once, or the way so far divided by the clock (conduits.js _tanks), never eased; deeper where it is
- // seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
+-// seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
++// the section), 2 a cloudy swirl (sacs, fruits, the gut); flow noise and bubbles travelling with it; deeper where it is
++// seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw.
++// How far it has come is the clock times uFlow, plus uWay. A speed that CHANGES under the clock throws every point of it
++// metres about, so a caller sets uFlow once - or leaves it 0 and sums the way up in uWay (uWay += speed * dt: conduits.js
++// _tanks). Where a machine stands still, broken or asleep, its manager holds uWay so that nothing moves (devices.js _hold)
  export const FLUID_FRAG = /* glsl */`${FRAG_IN}
  ${FRAG_T}
-@@ -1033,7 +1040,7 @@ export function makeMaterials(U, tex) {
+ ${GL_BIO}
+ ${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uLL, uC0, uC1, uC2;
+-uniform float uLevel, uSep, uFlow, uBub, uI, uMode, uSeed, uAlpha;
++uniform float uLevel, uSep, uFlow, uWay, uBub, uI, uMode, uSeed, uAlpha;
+ void main() {
+   if (vWorld.y > uCut) discard;
+   float T = 0.0, R = 0.0;
+@@ -678,15 +687,15 @@ void main() {
+   if (uMode < 0.5 && T > uLevel + 0.012) discard;
+   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(cameraPosition - vWorld);
+   float nv = abs(dot(N, V)), fres = pow(1.0 - nv, 2.4);
+-  float a = atan(vObj.z, vObj.x);
++  float a = atan(vObj.z, vObj.x), way = uTime * uFlow + uWay;
+   float s;
+   if (uMode < 0.5) s = smoothstep(uLevel - 0.3 * uSep - 0.06, uLevel - 0.3 * uSep + 0.06, T);
+   else if (uMode < 1.5) s = 1.0 - smoothstep(-0.2, 0.2, R * (0.15 + 1.6 * uSep));
+-  else s = cNoise(vec2(a * 2.0 + uSeed, T * 5.0 - uTime * uFlow)) * uSep;
++  else s = cNoise(vec2(a * 2.0 + uSeed, T * 5.0 - way)) * uSep;
+   vec3 c = mix(uC0, uC1, s);
+-  float sw = cNoise(vec2(T * 22.0 - uTime * uFlow * 22.0, a * 3.0 + uSeed)) * 0.65 + cNoise(vec2(T * 61.0 - uTime * uFlow * 61.0, a * 7.0 - uSeed)) * 0.35;
++  float sw = cNoise(vec2((T - way) * 22.0, a * 3.0 + uSeed)) * 0.65 + cNoise(vec2((T - way) * 61.0, a * 7.0 - uSeed)) * 0.35;
+   c *= 0.76 + 0.48 * sw;
+-  vec2 q = uMode > 0.5 && uMode < 1.5 ? vec2(T * 230.0 - uTime * uFlow * 230.0, R * 2.2 + uSeed) : vec2(T * 64.0 - uTime * (uMode < 0.5 ? 0.9 : uFlow * 64.0), a * 4.0 + uSeed);
++  vec2 q = uMode > 0.5 && uMode < 1.5 ? vec2((T - way) * 230.0, R * 2.2 + uSeed) : vec2(T * 64.0 - (uMode < 0.5 ? uTime * 0.9 : way * 64.0), a * 4.0 + uSeed);
+   float bub = step(1.0 - 0.07 * uBub, cHash(floor(q))) * smoothstep(0.45, 0.1, length(fract(q) - 0.5));
+   c = mix(c, uC2, bub * 0.75);
+   float men = uMode < 0.5 ? smoothstep(uLevel - 0.012, uLevel, T) : 0.0;
+@@ -704,7 +713,8 @@ void main() {
+ // in metres) and one travelling front (the Heart's beat, a phrase, a relay's scream) at uFront metres, uFrontW wide, of
+ // strength uInner. A conduit's core (uTyped 1) takes its type's colour and beads from uTp/uTq by aK. The light rule is kept
+ // here whatever a caller asks: beads at most 0.4 m wide, passing a point at most twice a second, swelling at most 45 % of
+-// the base; the front a soft bead too - at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
++// the base (how far they have come: the clock times uSpeed, plus uWay, as a fluid's: FLUID_FRAG); the front a soft bead too -
++// at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
+ // (CLIENT 0.2 #2 watches uI, uGlowI and uInner: the front's is named uInner so the light-rule test sees it - CLIENT
+ // 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory. Besides, a wave from a
+ // point (conduits.js wave): uWave its place and how far it has come, uWaveI its strength (moved like uInner), 0.6 m wide;
+@@ -712,7 +722,7 @@ void main() {
+ export const VEIN_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
+ uniform vec3 uColor;
+-uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped, uWaveI;
++uniform float uI, uSpeed, uWay, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped, uWaveI;
+ uniform vec4 uWave;
+ uniform vec4 uTp[12];
+ uniform vec4 uTq[12];
+@@ -733,7 +743,7 @@ void main() {
+   amp = clamp(amp, 0.0, 0.45);
+   spd = clamp(spd, -2.0 * sp, 2.0 * sp);
+   fi = clamp(fi, 0.0, 1.0);
+-  float x = T - uTime * spd;
++  float x = T - uTime * spd - uWay;
+   float ph = x - sp * floor(x / sp);
+   float d = min(ph, sp - ph) / (wd * 0.5);
+   float bead = exp(-d * d);
+@@ -1033,7 +1043,7 @@ export function makeMaterials(U, tex) {
    }
    const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
    const glow = (soft) => mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 },
@@ -2064,83 +2298,108 @@ index a4656ab6..e47da5df 100644
    m.glow = glow(0); m.glowSoft = glow(1); m.corona = glow(2); m.filament = glow(3); m.haze = glow(4);
    const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0, uEtch: 0 });
    m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
-@@ -1041,7 +1048,7 @@ export function makeMaterials(U, tex) {
+@@ -1041,7 +1051,7 @@ export function makeMaterials(U, tex) {
    const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
    m.membB = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
    m.membF = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.DoubleSide });
 -  m.gland = mk(GLAND_FRAG, { uFlow: 0, uI: 1 }, { transparent: true });
-+  m.gland = mk(GLAND_FRAG, { uFlow: 0, uWay: 0, uI: 1 }, { transparent: true });
++  m.gland = mk(GLAND_FRAG, { uFlow: 0, uSwirl: 0, uI: 1 }, { transparent: true });
    const resinPer = () => ({ uLL: ll(), uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.16, 0.12), uGrow: 0, uSeed: 0, uI: 1,
      uVeinC: rawCol(0.8, 1, 0.85) });
    m.resinB = mk(RESIN_FRAG, resinPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
+@@ -1053,11 +1063,11 @@ export function makeMaterials(U, tex) {
+   m.pts = mk(PTS_FRAG, { uColor: rawCol(1, 1, 1), uI: 0, uSize: 0.05 }, Object.assign({ vert: PTS_VERT, fixed: { uMinPx: { value: 1 } } }, add));
+   m.imp = mk(PTS_FRAG, { uColor: rawCol(1, 1, 1), uI: 1, uSize: 1 }, Object.assign({ vert: PTS_VERT, fixed: { uMinPx: { value: 1.5 } } }, add));
+   const fl = FLUIDS.blood;
+-  m.fluid = mk(FLUID_FRAG, { uLL: ll(), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 1, uSep: 0, uFlow: 0.2, uBub: 0.5,
++  m.fluid = mk(FLUID_FRAG, { uLL: ll(), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 1, uSep: 0, uFlow: 0.2, uWay: 0, uBub: 0.5,
+     uI: 0, uMode: 0, uSeed: 0, uAlpha: 0.78 }, { family: 'fluid', transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { USE_T: '', USE_R: '' } });
+   const tp = [], tq = [];
+   for (const k of CONDUIT_TYPES) { const c = CONDUITS[k], col = hexCol(c[0]); tp.push(new THREE.Vector4(col.r, col.g, col.b, c[1])); tq.push(new THREE.Vector4(c[2], c[3], c[4], c[5])); }
+-  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0,
++  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uWay: 0, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0,
+     uWave: new THREE.Vector4(0, 0, 0, -1e3), uWaveI: 0 }, Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
+   const word = [];
+   for (let i = 0; i < 6; i++) word.push(new THREE.Vector4());
 diff --git a/web/js/hollow/conduits.js b/web/js/hollow/conduits.js
-index 2d27e056..0caac325 100644
+index 2d27e056..4322e4f9 100644
 --- a/web/js/hollow/conduits.js
 +++ b/web/js/hollow/conduits.js
-@@ -477,7 +477,7 @@ class HiveNet {
+@@ -476,8 +476,8 @@ class HiveNet {
+       A.chitin.push(withAttr(rootFlare([p0[0], ceil - 0.05, p0[2]], [0, -1, 0], R * 0.22, { q: 0.6, seed: hashStr(t.id) + 2, roots: 4 }), 'aR', 0));
      }
      const fl = fluidOf(t.kind), dv = { uLL: new THREE.Vector3(0, 0.7, 1), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 0, uSep: 0.35,
-       uFlow: 0.25, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
+-      uFlow: 0.25, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
 -    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false });
-+    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false, sp: 0.12, way: 0 });
++      uFlow: 0, uWay: 0, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
++    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false, sp: 0.12 });
      yield;
    }
  
-@@ -1395,16 +1395,19 @@ export class Conduits {
+@@ -1395,7 +1395,8 @@ export class Conduits {
    }
  
    // the tanks: each fluid eased toward the hive's level of its stock (0.08 a second; unknown until a levels message
 -  // names it: drawn three quarters full, still)
-+  // names it: drawn three quarters full, still); its stir livelier while it rises or falls (the speed eased, its way summed up
-+  // and handed to the shader over its own clock: a changed speed times ten minutes of play would throw it all about)
++  // names it: drawn three quarters full, still); its stir livelier while it rises or falls (the speed eased and its way summed
++  // up in uWay: a changed speed times ten minutes of play would throw it all about)
    _tanks(net) {
      const dt = this._dt;
--    const L = this.levels.get(net.P.id);
-+    const L = this.levels.get(net.P.id), clk = Math.max(0.01, this.U.uTime.value);
-     for (const tk of net.tanks) {
-       if (tk.ki >= 0 && L && L.kn[tk.ki]) { tk.want = L.st[tk.ki]; tk.known = true; } else if (!tk.known) tk.want = 0.75;
+     const L = this.levels.get(net.P.id);
+@@ -1404,7 +1405,8 @@ export class Conduits {
        const was = tk.level;
        tk.level += Math.max(-0.08 * dt, Math.min(0.08 * dt, tk.want - tk.level));
        tk.dv.uLevel = 0.04 + 0.92 * tk.level;
 -      tk.dv.uFlow = 0.12 + 0.5 * Math.min(1, Math.abs(tk.level - was) / Math.max(1e-6, dt) * 12);
 +      tk.sp += (0.12 + 0.5 * Math.min(1, Math.abs(tk.level - was) / Math.max(1e-6, dt) * 12) - tk.sp) * Math.min(1, dt * 2);
-+      tk.way = (tk.way + tk.sp * dt) % 3600;
-+      tk.dv.uFlow = tk.way / clk;
++      tk.dv.uWay = (tk.dv.uWay + tk.sp * dt) % 3600;
      }
    }
  
 diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
-index 1acb3771..0081b1c9 100644
+index 1acb3771..a4583634 100644
 --- a/web/js/hollow/devices.js
 +++ b/web/js/hollow/devices.js
-@@ -367,7 +367,7 @@ KIND.frame = {
+@@ -60,7 +60,10 @@ const HIDDEN_T = 20;           // seconds hidden by deck culling before they go
+ const BATCH_MIN = 2;           // rows of one batch before a batched kind leaves its own meshes for it
+ const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0)
+ const DARK_DV = 0.06;          // ... reached by this much a frame (instances have colours above 2, and may be moving themselves)
+-const DARK_KEYS = ['uI', 'uInner', 'uGlowI'];  // ... and what a mesh's values call them
++const DARK_KEYS = ['uI', 'uInner', 'uGlowI', 'uBub'];  // ... and what a mesh's values call them (a liquid's gas besides: none rises any more)
++// how fast a liquid's cells or a vein's beads run under the clock, as their shaders take it (bmat.js FLUID_FRAG's uFlow;
++// VEIN_FRAG's uSpeed, at most two beads a second past a point)
++const paceOf = (dv) => { if (typeof dv.uFlow === 'number') return dv.uFlow; const m = 2 * Math.max(0.05, fin(dv.uSpacing, 2.5)); return cl(dv.uSpeed, -m, m); };
+ const IMP_MAX = 1024;          // impostor beacons in their one draw (CLIENT 3.6)
+ const IMP_DT = 0.25;           // ... listed every quarter second
+ const IMP_FADE = 18;           // metres inside `any` over which a far device's beacons come up (no popping at the edge)
+@@ -367,7 +370,7 @@ KIND.frame = {
      v.gland.position.set(GLAND_C[0], GLAND_C[1], GLAND_C[2]);
      v.grp.add(v.gland);
      const near = D._nearGroup(v, v.gland);
 -    v.coreDv = { uFlow: 0, uI: 1 };
-+    v.coreDv = { uFlow: 0, uWay: 0, uI: 1 };
++    v.coreDv = { uFlow: 0, uSwirl: 0, uI: 1 };
      const core = D._mesh(S.g.sphere, S.m.gland, v.coreDv, v.gland);
      core.scale.set(GLAND_R[0] * 0.9, GLAND_R[1] * 0.9, GLAND_R[2] * 0.9);
      core.renderOrder = 7;
-@@ -400,7 +400,7 @@ KIND.frame = {
+@@ -400,7 +403,7 @@ KIND.frame = {
      dev.ph = (dev.ph + TAU * Math.min(2, Math.max(0, (0.3 + 0.35 * sm.flow) * dev.look.pulseK)) * f.dt) % (TAU * 1000);
      const pw = (0.78 + 0.22 * Math.sin(dev.ph));
      v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph) + 0.04 * sm.kick);
 -    v.coreDv.uFlow = sm.flow;
-+    v.coreDv.uFlow = sm.flow; v.coreDv.uWay = (v.coreDv.uWay + f.dt * (0.22 + 0.8 * sm.flow)) % 3600;      // (its swirl: the way summed up)
++    v.coreDv.uFlow = sm.flow; v.coreDv.uSwirl = (v.coreDv.uSwirl + f.dt * (0.22 + 0.8 * sm.flow)) % 36000;   // (the way summed up)
      v.coreDv.uI += glowStep(((0.5 + 0.6 * sm.flow + 0.15 * (e ? 1 : 0) + 0.4 * sm.kick) * pw * dev.glowK) - v.coreDv.uI);
      v.skinDv.uInner += glowStep((0.08 + 0.18 * sm.flow * dev.glowK) - v.skinDv.uInner);
      if (!f.full) return;
-@@ -2860,7 +2860,7 @@ export class DeviceVisuals {
+@@ -2860,7 +2863,7 @@ export class DeviceVisuals {
        ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
        ck: (p[0] >> 4) + ',' + (p[2] >> 4),
        lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
 -      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
-+      vg: null, va: null, vgd: null, vem: null, vemd: null, dks: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
++      vg: null, va: null, vgd: null, vem: null, vemd: null, dks: null, hw: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
        kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
        acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
      dev.valT = this.time;
-@@ -3193,22 +3193,25 @@ export class DeviceVisuals {
+@@ -3193,22 +3196,25 @@ export class DeviceVisuals {
  
    // ---------------------------------------------------------------------------------------------- effects
    // an effect at a place (game.js hands every hollow_* fx to the hub, the hub to each part): the device it happened at
@@ -2170,16 +2429,35 @@ index 1acb3771..0081b1c9 100644
          if (dd < bd) { bd = dd; best = d; }
        }
        if (!best || told.includes(best)) continue;
-@@ -3572,7 +3575,7 @@ export class DeviceVisuals {
-   // is left to that (hence the few frames of watching first: far kinds move theirs every third). now: at once (built when it
-   // was dead already). The list is made when it breaks, nothing after
+@@ -3545,7 +3551,9 @@ export class DeviceVisuals {
+   }
+ 
+   // the power a device draws on: everything dims as the hive fails and a failing hive's light falters (flickerAt);
+-  // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame
++  // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame. dev.u.uGlowI, the glow in a
++  // machine's own chitin and bone, is the manager's alone: a kind with `ownGlow` moves v.gdv.uI (parts()' glow) and nothing
++  // here - a second hand on uGlowI adds its step to this one, past the light rule
+   // (written out, no helpers: this runs for every device every frame, and a number passed to or returned from a call that
+   // is not inlined is a new heap number)
+   _power(dev) {
+@@ -3568,11 +3576,12 @@ export class DeviceVisuals {
+ 
+   // broken or dormant, a machine is dark (CLIENT 6.0) - and it gets no frame, so what its kind lit would burn on as it was
+   // left: every light its meshes carry (DARK_KEYS) is put out here, down to a tenth, well inside the light rule; one that was
+-  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that something else moves - its kind's frame, or a render hook of its own -
+-  // is left to that (hence the few frames of watching first: far kinds move theirs every third). now: at once (built when it
+-  // was dead already). The list is made when it breaks, nothing after
++  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that
++  // something else moves - its kind's frame, or a render hook of its own - is left to that (hence the few frames of watching
++  // first: far kinds move theirs every third). now: at once (built when it was dead already). The list is made when it breaks,
++  // nothing after
    _dark(dev, v, dark, now = false) {
 -    let L = v.dark;
 +    let L = dev.dks;
      if (!L) {
        const of = [], key = [], seen = new Set([dev.u]);
        if (!dev.kog && v.gdv) seen.add(v.gdv);                               // (these two follow dev.glowK: _power, _updateDev)
-@@ -3583,7 +3586,7 @@ export class DeviceVisuals {
+@@ -3583,7 +3592,7 @@ export class DeviceVisuals {
        };
        const see = (o) => add(o.userData.dv);
        add(v.gdv); v.grp.traverse(see); v.att.traverse(see);
@@ -2188,45 +2466,121 @@ index 1acb3771..0081b1c9 100644
      }
      if (L.on !== dark) { L.on = dark; L.idle.fill(0); }
      if (dark) dev.acc = 0;                                                  // (mended, it goes on from where it stood)
-@@ -3600,7 +3603,7 @@ export class DeviceVisuals {
+@@ -3591,16 +3600,31 @@ export class DeviceVisuals {
+     const of = L.of, key = L.key, was = L.was, from = L.from, idle = L.idle;
+     let left = dark;
+     for (let i = 0; i < of.length; i++) {
+-      const dv = of[i], k = key[i], x = dv[k];
+-      if (now) { if (x > DARK) dv[k] = DARK; }
++      const dv = of[i], k = key[i], x = dv[k], lo = k === 'uBub' ? 0 : DARK, step = k === 'uBub' ? 0.01 : DARK_DV;
++      if (now) { if (x > lo) dv[k] = lo; }
+       else if (x !== was[i]) { idle[i] = 0; if (!dark) from[i] = 0; }
+       else if (idle[i] < 4) idle[i]++;
+-      else if (dark) { if (x > DARK) dv[k] = x - Math.min(DARK_DV, x - DARK); }
+-      else if (x < from[i]) dv[k] = x + Math.min(DARK_DV, from[i] - x);
++      else if (dark) { if (x > lo) dv[k] = x - Math.min(step, x - lo); }
++      else if (x < from[i]) dv[k] = x + Math.min(step, from[i] - x);
        was[i] = dv[k];
        if (was[i] < from[i]) left = true;
      }
 -    if (!left) v.dark = null;
 +    if (!left) dev.dks = null;
++  }
++
++  // ... and it stands still: what the clock moves in its shaders - a liquid's cells (uFlow), a vein's beads (uSpeed) - would
++  // run on with no frame to stop it. How far each has come is held in uWay from the break to the first frame its kind runs
++  // again, and goes on from there at whatever speed that frame gives it
++  _hold(dev, v) {
++    const clk = this.U.uTime.value;
++    let H = dev.hw;
++    if (!H) {
++      const of = [], see = (o) => { const dv = o.userData.dv; if (dv && !dv.uTyped && !of.includes(dv) && (typeof dv.uFlow === 'number' || typeof dv.uSpeed === 'number')) of.push(dv); };
++      v.grp.traverse(see); v.att.traverse(see);
++      H = dev.hw = { of, at: Float64Array.from(of, (dv) => fin(dv.uWay, 0) + clk * paceOf(dv)) };
++    }
++    const of = H.of, at = H.at;
++    for (let i = 0; i < of.length; i++) of[i].uWay = at[i] - clk * paceOf(of[i]);
    }
  
    // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
-@@ -3629,7 +3632,7 @@ export class DeviceVisuals {
+@@ -3629,7 +3653,8 @@ export class DeviceVisuals {
      dev.va.visible = full;
      this._power(dev);
      if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff ? 0.2 : 0.8) * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
 -    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
 +    if (dev.gBroken || dev.gDorm || dev.dks) this._dark(dev, v, dev.gBroken || dev.gDorm);
++    if (dev.gBroken || dev.gDorm || dev.hw) this._hold(dev, v);
      if (dev.lookDirty) this._applyLooks(dev, v);
      // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
      const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
-@@ -3740,8 +3743,8 @@ export class DeviceVisuals {
+@@ -3661,6 +3686,7 @@ export class DeviceVisuals {
+     for (let s = 0; s < SLOTS_MAX; s++) slots[s] = null;
+     for (let i = 0; i < f.occ.length; i++) { const e = f.occ[i], s = Math.floor(fin(e.last.hold.s, 0)); if (s >= 0 && s < SLOTS_MAX && !slots[s]) slots[s] = e; }
+     dev.K.frame(this, dev, v, f);
++    if (dev.hw && !dev.gBroken && !dev.gDorm) { this._hold(dev, v); dev.hw = null; }      // (mended: from where they stood)
+     if (dev.khx) this._hx(dev, v, f);
+     if (dev.bat) dev.bat.set(dev);
+     if (this.standins && this.standins.device) this.standins.device(this, dev, f);
+@@ -3740,8 +3766,8 @@ export class DeviceVisuals {
      const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
      att.name = 'hdev-att ' + dev.key;
      this.group.add(att);
 -    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null, dark: null };
 -    dev.vg = g; dev.va = att; dev.vgd = v.gdv;
 +    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
-+    dev.vg = g; dev.va = att; dev.vgd = v.gdv; dev.dks = null;
++    dev.vg = g; dev.va = att; dev.vgd = v.gdv; dev.dks = null; dev.hw = null;
      if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
      dev.acc = 0; dev.shown = -1;
      this._light(dev);
+@@ -4190,7 +4216,11 @@ export class DeviceVisuals {
+     this._lampT -= f.dt0;
+     if (this._lampT <= 0) {
+       this._lampT = 0.25;
+-      for (let i = 0; i < LAMPS; i++) sel[i] = null;
++      for (let i = 0; i < LAMPS; i++) {
++        sel[i] = null;
++        const v = U.uLamps.value[i];                                       // (a slot somebody left without a number: dark)
++        if (v && !(v.x - v.x + v.y - v.y + v.z - v.z + v.w - v.w === 0)) { v.x = 0; v.y = -1e4; v.z = 0; v.w = 0; }
++      }
+       const L = this._list;
+       for (let i = 0; i < L.length; i++) {
+         const d = L[i];
+@@ -4214,11 +4244,11 @@ export class DeviceVisuals {
+     }
+   }
+   // bmat.stepLamp for a lit lamp, step for step, its place and strength read from the kind's out object (six a frame: a
+-  // number handed to a call that is not inlined would be a new heap number each)
++  // number handed to a call that is not inlined would be a new heap number each - so is one read from o here, unless this is
++  // short enough to be inlined itself: 16 bytes a lamp a frame)
+   _lampStep(i, id, o) {
+     const U = this.U, L = U.uLamps, v = L.value[i];
+     if (!v || !v.isVector4) return;
+-    if (!Number.isFinite(v.w) || !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) { v.x = 0; v.y = -1e4; v.z = 0; v.w = 0; }
+     const ok = Number.isFinite(o.x) && Number.isFinite(o.y) && Number.isFinite(o.z);
+     const key = ok ? id : null;
+     if (L.ids[i] !== key) {
 diff --git a/web/js/hollow/tether.js b/web/js/hollow/tether.js
-index d30306c7..40267d1d 100644
+index d30306c7..7ea69eb6 100644
 --- a/web/js/hollow/tether.js
 +++ b/web/js/hollow/tether.js
-@@ -352,7 +352,7 @@ export class Tethers {
-       it.flow = st ? (st.on === false || st.on === 0 ? 0 : clamp(num(st.flow, 0.6))) : 0.6;
+@@ -343,16 +343,17 @@ export class Tethers {
+       }
+       it.flowT = 0;
+     }
+-    // the flow: the frame's own (its tile, looked at now and then), stopped when it is halted
++    // the flow: the frame's own (its tile, looked at now and then), stopped when it is halted, broken or asleep; the boluses'
++    // way so far summed up (a changed flow times the clock would throw them about), 0.55 of a tube's length for each second of it
+     it.flowT -= dt;
+     if (it.flowT <= 0) {
+       it.flowT = 0.5;
+       const t = this._tile(dev.A);
+       const st = t && t.st;
+-      it.flow = st ? (st.on === false || st.on === 0 ? 0 : clamp(num(st.flow, 0.6))) : 0.6;
++      it.flow = st ? (st.on === false || st.on === 0 || st.broken || st.dorm ? 0 : clamp(num(st.flow, 0.6))) : 0.6;
      }
      it.fu.uFlow.value += ((it.flow ?? 0.6) - it.fu.uFlow.value) * Math.min(1, dt * 2);
 -    it.fu.uTime.value = this.time * (0.35 + 0.9 * it.fu.uFlow.value);
-+    it.fu.uTime.value = (it.fu.uTime.value + dt * (0.35 + 0.9 * it.fu.uFlow.value)) % (1000 / 0.55);    // (the boluses' way so far: the shader runs them 0.55 of a tube's length a second)
++    it.fu.uTime.value = (it.fu.uTime.value + dt * (0.35 + 0.9 * it.fu.uFlow.value)) % (1000 / 0.55);
      const solids = this._body(it, m, 'tubes');
      it.chains.forEach((ch, i) => {
        const [a, b, w] = ends[i];

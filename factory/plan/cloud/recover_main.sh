@@ -56,7 +56,7 @@ for n, a in json.load(open(F + "/plan/cloud/agents.json")).items():
 1. {F}/runs/agents/{n}/prompt.md : its task, word for word. It is yours now.
 2. {F}/runs/agents/{n}/messages.md : what the coordinator told it later (oldest first).
 3. {F}/runs/agents/{n}/last_steps.md : its last sixty steps; they end in the middle of something.
-4. Its notes and results in the folders its task names, and the commits of {a['tree'] or '(it has no worktree)'}; edits it had not committed: {F}/runs/halls/uncommitted.patch or {F}/runs/*/other_trees/ where they exist.
+4. Its notes and results in the folders its task names, and its branch and worktree: {a['tree'] or '(it has none)'} (on a new machine: git worktree add .claude/worktrees/<name> <branch>); edits it had not committed: {F}/runs/halls/uncommitted.patch or {F}/runs/*/other_trees/ where they exist.
 Pictures, logs and queued runs are gone with the old machine: make again only what you need. Keep what is right, finish what is missing, do nothing twice.
 """)
         print(f"{n}: a new Agent (general-purpose, in the background) with the prompt: Read {q} and do what it says.")

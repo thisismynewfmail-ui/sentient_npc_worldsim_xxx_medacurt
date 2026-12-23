@@ -43,6 +43,8 @@ const common = (it) => `
 ## Where things are
 Package: ${it.title} (plan: grep -n "^### ${it.title.split(' ')[0]}" ${PLAN}). It is MERGED into the trunk branch '${BASE}' (merge commit ${it.merge}); its own branch is ${it.branch}. Its files: ${F}/runs/${it.id}/allow.txt. Its reports: ${F}/runs/${it.id}/ - report.md, verdict.json (the first verifier's findings) and verdict.md, verify/ (the verifier's probes), repair_report.json (what the repairer did; its probes under repair/ or out/${it.id}/repair/).
 Read first: plan.md section 0-0.4, 4, 5 and the package's section; ${F}/design/decisions.md (binding: the content boundaries override everything); the design sections the package's section names.
+## Notes from others (binding)
+${F}/runs/${it.id}/from_*.md, needs_routed.md and coordinator_look.md where they exist (on a helper machine the newer copies in ${F}/runs/${it.id}/from_main/): decisions of the coordinator and what other packages found out about yours. Read them before you start and once more before your report.
 ## Running rules (binding)
 - Python ALWAYS: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I). Suites and tools through ${F}/plan/bin/hrun <tag> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> from a worktree root (heavy: world suites or anything over 30 s or 1 GB; browser: Chromium, one at a time). Long runs in the background, waited on with Monitor; foreground sleep is blocked. Never run more than one heavy suite at a time yourself.
 - Tool output outside the repository (${F}/out/${it.id}-rv/...).

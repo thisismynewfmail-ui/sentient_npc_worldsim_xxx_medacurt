@@ -1,69 +1,54 @@
-# kits: the last steps of the agent that had not finished (stage: build; run wf_1974a3c5-11c; written 2026-12-23T13:08Z)
+# kits: the last steps of the agent that had not finished (stage: build; run wf_1974a3c5-11c; written 2026-12-23T13:20Z)
 
 ## agent a14336f2a71ac8eb8
 
-- GOT   agents_state.py / clean_trees.sh / dump_spots.py / gate_state.sh / gather.py / look / look.sh / look_all.sh / look_live.sh / machine_watch.py / mdtab.py / next_merge.sh / next_parse.sh / next_suites.sh / save_edits.sh / stage.py / table22.py / tablecheck / teams.py / trial.sh / watch_all.sh / watch_fa
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; cat > $O/bin/allkinds2.sh <<'EOF'
-#!/bin/bash
-# allkinds2.sh <snap name> <base commit> [branch to merge first ...]: a scratch tree with every builder's kind (origin's wip/d1..d6
-# refs) merged onto the base, in my own scratch clone - never pushed.  A named branch that conflicts: resolve30.py if it can, else said.
-set -u
-W=/home/user/sentient_npc_worldsim_xxx_medacurt
-O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; R=$O/scratch-repo
-G="git -C $R -c user.name=scratch -c user.email=scratch@invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null"
-name=$1; base=$(git -C $W rev-parse "$2"); shift 2
-$G checkout -q -f --deta
-- GOT   merged fp/wp30 / kinds merged 0; conflicts: none / /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/snap/w30 84760412
-- SAID  WP-30's branch merges cleanly with mine. Now with all the kinds on top, plus the "days" scene on both trees.
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; F=/tmp/claude-0/s/700943689241/scratchpad/factory; $O/bin/allkinds2.sh all30 fp/kits fp/wp30; cd $O/snap/w30 && $F/plan/bin/hrun kits light 600 tests/test_hollow_ground.py days > /dev/null; grep -v "^ok \|^#" $(ls -t $F/runs/kits/logs/*ground*.log | head -1) | cut -c1-330
-- GOT   merged fp/wp30 / kinds merged 31; conflicts: none / /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/snap/all30 ea94bd5b / == days /      labor small h12  {'berth': 6, 'frame': 3, 'cradle': 2, 'organ': 3, 'dynamo': 3, 'pens': 0}  banks [1.0, 1.0, 1.0] /      lab
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; wc -l sentient/hollow/alloc.py sentient/hollow/cantor.py sentient/hollow/economy.py sentient/hollow/background.py; sed -n 1,235p sentient/hollow/alloc.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n 1555,1990p sentient/hollow/alloc.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n 2430,3110p sentient/hollow/alloc.py
-- GOT   if not c.get("world", c.get("body") is not None): /             return "bg" if budget.get("bg", 0) > 0 else None /         if c.get("call") and budget.get("calls", 0) > 0: /             return "calls" /         return "world" if budget.get("world", 0) > 0 else None /  /  
-- GOT   3068 sentient/hollow/alloc.py /   2552 sentient/hollow/cantor.py /   4237 sentient/hollow/economy.py /   1462 sentient/hollow/background.py /  11319 total / """The Cantor v2's pure parts: the need vector, the wants per kind, a woman's fit for a kind, the bounded greedy / 
-- GOT   <persisted-output> / Output too large (30.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tool-results/buk5hhqpr.txt /  / Preview (start and end): /         if n is not None and len(
-- SAID  I'll read the parts of the allocator SS has to touch: the needs phase, `shift_targets`, `rosters` and the pool fill.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; grep -n "^def \|^class \|^    def " sentient/hollow/alloc.py | awk -F: '$1>1200' | cut -c1-150
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits; grep -n "SS" more_from_coordinator.md | cut -c1-200 | head -20; ls -la; grep -n "^## \|^# " needs_routed.md | cut -c1-200 | head -60
-- GOT   1213:def _bits(m): / 1221:class _Decision(object): / 1225:    def __init__(self, snap, now=None, rng=None): / 1313:    def ctx(self, c, dev=None): / 1322:    def fresh(self, led): / 1327:    def mean(self, name): / 1351:    def known(self): / 1359:    def known_of(self, c):
-- GOT   82:SS. `alloc.rosters` staffs the labour kinds one after another in `plan.order`, each to its whole target, from one pool. With the Galvanic String, the Stair, the Galley and the Yoke live, the target / 94:## 12:18 UTC: from the handbook's economy author (all re
-- SAID  Some of these files changed since I last read them: `resume_note.md`, `last_steps.md` and `resume_args.json`. I'll read those along with the full SS text.
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits; cat resume_note.md; echo ------; cat resume_args.json; echo; cat stage.json; echo; sed -n 70,140p more_from_coordinator.md
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits; cat from_wp22.md; echo; echo -----; sed -n 1,60p needs_routed.md | cut -c1-900
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n 2493,2925p sentient/hollow/alloc.py
-- GOT   def top_candidates(D, n=CANDIDATES): /     """At most n women for the needs (5.5): the finished sessions first, then the newcomers, then those holding (the /     longest since a move first); the seeded shuffle breaks ties.""" /     pool = [] /     for c in D.women: /   
-- GOT   # kits: you go on where another agent was stopped /  / It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T13:00Z). / - Branch fp/kits: c922a40e KITS: a launch and a black start ask
-- GOT   # From WP-22 (repair round 2) to KITS - Dec 23, 11:58 UTC /  / WP-22 failed its second verification (runs/wp22/reverdict.md, R1 to R14). I repair it now on `fp/wp22`, in alloc.py and / cantor.py, while you work in the same two files. So that nothing is written twice
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; cat $O/scratch/life.py; ls $O/scratch
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; grep -n "def days" -A95 tests/test_hollow_ground.py | cut -c1-190
-- GOT   """life.py <doctrine> <size> [--hours 96] [--seed 3] [--dt 20] [--json out]: a hive as hive_gen2 grows it, nobody near, the beats as the / manager runs them (landings between the beats and turned_away where the tree has them): who works where, the banks, the mov
-- GOT   1157:def days(seed=3): / 1158-    for doctrine, size in (("labor", "small"), ("harvest", "medium"), ("archive", "medium")): / 1159-        n0 = sum(errors.counts().values()) if isinstance(errors.counts(), dict) else 0 / 1160-        t0 = time.time() / 1161-        H, 
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; F=/tmp/claude-0/s/700943689241/scratchpad/factory; nproc; uptime; cd $O/snap/all30; ls sentient/hollow/dev_*.py | wc -l; (time timeout 300 $F/plan/bin/hrun kits light 400 $O/scratch/life.py harvest medium --hours 96 --seed 3 --json $O/scratch/base.jsonl) 2>&1 | tail -4; sed -n '3,60p' $(ls -t $F/runs/kits/logs/*life*.log | head -1) | cut -c1-900
-- GOT   4 /  13:06:17 up  4:23,  0 user,  load average: 28.10, 29.58, 27.85 / 46 /  / real	0m35.220s / user	0m11.969s / sys	0m0.142s / # start 2026-12-23T13:06:18+00:00 on lightP1 / harvest medium seed 3: 88 women, 181 devices; places {'berth': 24, 'frame': 8, 'cocoon': 5, 'loom': 4,
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $O/scratch/pens.py <<'EOF'
-"""pens.py <doctrine> <size> [--hours 84] [--seed 3]: what keeps the women of the pens and the loose ones from work: the clauses that refuse them."""
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/kits; cd $O/snap/m3; $F/plan/bin/hrun kits light 900 $O/bin/many.sh "tests/test_hollow_ground.py hooks spent" "tests/test_hollow_econz.py" "tests/test_hollow_economy.py" "tests/test_hollow_kind.py --live" > /dev/null; L=$(ls -t $F/runs/kits/logs/*many.sh.log | head -1); echo $L; grep "^FAIL\|Trace\|failure\|^######## rc\|given" $L | cut -c1-330
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/kits; cat > $O/scratch/flow.py <<'EOF'
+"""flow.py <doctrine> <size> [--hours 84] [--seed 3] [--dt 20]: the moves of a hive nobody watches: what is on its way, how long it takes, how
+many land an hour, what the pens and the loose are waiting for."""
 import collections, os, random, sys
 sys.path.insert(0, os.getcwd()); sys.path.insert(0, os.path.join(os.getcwd(), "tests"))
 def opt(name, d):
     return type(d)(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else d
 doc, size = sys.argv[1], sys.argv[2]
-hours, seed = opt("--hours", 84.0), opt("--seed", 3)
+hours, seed, dt = opt("--hours", 84.0), opt("--seed", 3), opt("--dt", 20.0)
 import test_hollow_ground as T
-from sentient.core import errors
-from sentient.hollow import 
-- GOT   # start 2026-12-23T13:07:24+00:00 on light5 / == h24: bank [1.0, 0.97, 1.0]; idle women 0, fit for some work 0; states {} /    may enter: {} /    free places {'berth': 3, 'echo': 1, 'loom': 4, 'maw': 1, 'nexus': 1, 'organ': 4, 'rest': 49, 'skinvat': 1, 'vine': 5} /   
-- SAID  Interesting: here the banks stay at 0.95, while the suite's `days` scene on the very same tree falls to 0.1. The difference must be how each one runs the hive.
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/snap/w30; grep -n "^def alone" -B2 -A75 tests/test_hollow_ground.py; grep -n "land_between\|lands_between\|def next_due\|def turned_away\|def foresee\|def catch\|def to_pen" -r sentient/hollow/*.py sentient/*.py sentient/*/*.py tests/*.py | cut -c1-190 | head -60
-- GOT   1138- / 1139- / 1140:def alone(doctrine, size, seed=3, days=4.0, fill=0.45, dt=20.0): / 1141-    """A hive as hive_gen2 grows it, nobody near, for `days` game days: every two game hours who is where and the banks.""" / 1142-    from sentient.hollow.hive_gen2 import bu
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; grep -n "^def run" -A45 tests/hollowstand.py; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/snap/w30; diff <(cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; cat tests/hollowstand.py) tests/hollowstand.py | head -20; sed -n 1905,2075p sentient/hollow/manager.py
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/snap/w30; sed -n 960,1010p sentient/hollow/background.py; sed -n 1515,1600p sentient/hollow/background.py; sed -n 1670,1900p sentient/hollow/background.py
-- GOT   611:def run(H, hive, secs, dt=50.0, world_dt=1.0, beat=None): / 612-    """The clock on for secs clock seconds: beat2.run every dt (or `beat`(H, hive, dtc, now)), and between beats every / 613-    held woman in the world updated (Devices.update_held) every world_d
-- GOT   keys.discard(op["key"]) /         try: /             got = op["fn"](*op["args"]) /         except Exception: /             errors.report("the Hollow (background): a queued record operation", who=hid) /             got = None /         _charge(hive, now, (op["loads"], op["
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits; F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 - <<'EOF'
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/scratch/pens.py"
-s=open(p).read()
-s=s.replace('''                sp = [cl for cl in (K.field(k, "stops", 2) or []) if K.compile_rule([cl])(ctx)]''','''                sp = [cl for cl in (K.field(k, "stops", 2) or []) if (K.compile_rule(cl) if cl and isinstance(cl[0], (list, tuple)) else K.compile_rule([cl]))(ctx)]''')
-s=s.replace('''    if s / GH in marks:''','''    if s % 600 == 0:
-        lo = [n for n in hive["captives"] if ((H.s.npcs.index.get(n) or {}).get("taken") or {}).get("stage") == "loose"]
-    
+from sentient.core impo
+- GOT   Command running in background with ID: b5n1t0wib. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b5n1t0wib.output. If it exits while you are still working you will be notified,
+- GOT   64:                            block walked, DECK_S a deck crossed at the hive's column) / 74:MOVES_MAX, one a captive; to a pen: "to" is "pen:<id>", no slot; "loose": she is taken up where she stands, not out / 96:    a beat: IO_LOADS loads, IO_WRITES writes, eac
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/kits; cd $O/snap/all30; $F/plan/bin/hrun kits light 600 $O/scratch/flow.py harvest medium > /dev/null; grep -v "^  File\|^    [a-zA-Z^]" $(ls -t $F/runs/kits/logs/*flow*.log | head -1) | cut -c1-900
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n '/^def shift_n/,/^def /p' sentient/hollow/alloc.py | head -40; grep -n "shift_rosters\|def _shift\b\|_shift_wait\|A.rosters\|ALLOC.rosters" sentient/hollow/cantor.py; sed -n '/^def _shift(/,/^def /p' sentient/hollow/cantor.py | head -110
+- GOT   Command running in background with ID: bp7ijdbue. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bp7ijdbue.output. If it exits while you are still working you will be notified,
+- GOT   def shift_n(now): /     """The shift number at clock time now (5.6): one every 8 game hours, changing at 00:00, 08:00 and 16:00 hive time /     (A 00-08, B 08-16, C 16-24: n % 3 is the shift's letter and the roster group that works it).""" /     return int(math.floo
+- DID   Bash:  | sleep 60; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bp7ijdbue.output /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b5n1t0wib.output | cut -c1-1000; uptime
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n '/^def capacity_of/,/^def /p;/    def capacity_of/,/    def /p' sentient/hollow/manager.py | head -30; grep -n "shift" design/economy_minds.md 2>/dev/null | head -20; ls /tmp/claude-0/s/700943689241/scratchpad/factory/design* 2>/dev/null | head; ls /tmp/claude-0/s/700943689241/scratchpad/factory/ | head -60
+- GOT   13:17:17 up  4:34,  0 user,  load average: 47.13, 38.83, 33.18
+- GOT   def capacity_of(self, hive): /         """The people a hive can keep: its devices' places that count (Devices.capacity) and its pens' room.  The prefill and /         the Cantor's takings (cantor._capacity_left) both read this.""" /         return self.devices.capac
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory/design; grep -n "5\.6\|### 5\." $D/economy_minds.md | head -40; awk '/^### 5\.6/{f=1} f{print} /^### 5\.8/{exit}' $D/economy_minds.md | cut -c1-900 | head -80
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory/design; grep -n "women\|population\|captives per\|staffing" $D/economy_minds.md | cut -c1-260 | sed -n 1,60p
+- GOT   130:  "shift": {"n": 0, "t": 0.0, "cut": False, "roster": {}},   # the shift clock and the labour rosters (section 5.6) / 265:7  cantor.decide (every CANTOR_EVERY = 30 clock s; the shift change on the clock, section 5.6) / 891:`session.kind`: `session` (a stay wit
+- GOT   46:   women over at Throatway stations; out of the world an order completes after its legs' time. / 226:| `ledger[nid]`, `grade` | Grading Carousel (a 1-gh grading) | stale after 3 game days (2 in archive hives): an old entry reads as the population mean +- 0.2 
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory/design; sed -n 1800,1912p $D/economy_minds.md | cut -c1-1200
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bp7ijdbue.output /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b5n1t0wib.output | cut -c1-1000; uptime
+- GOT   | the Cantor v2 decision | <= 3 ms (60 candidates x 47 kinds) | / | a held captive's mind tick (v2 context, ambient, social) | <= 0.05 ms (v1 measured 0.006) | / | `hollow.json` a large v2 hive | <= 140 KB (devices ~110, eco 2, ledger 15, census 10, social 6, note
+- GOT   13:17:37 up  4:35,  0 user,  load average: 49.24, 39.84, 33.63
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n 2389,2435p sentient/hollow/alloc.py; grep -n "ties\|\"tie\"" sentient/hollow/cantor.py | head -20; grep -n "def tie\b\|def tie(" -A25 sentient/hollow/social.py | head -60; sed -n '/^def _keep(/,/^def place_one/p' sentient/hollow/alloc.py
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bp7ijdbue.output /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b5n1t0wib.output | cut -c1-1000; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs | head -4
+- GOT   def tie(a, b): /     """Two women's bond (ECONOMY 7.6): the stronger of her index's soc.ties naming the other, either way; kin held /     here read as PAIR_TIE_KIN.  c["ties"] = {nid: w}, c["kin"] = [nid] in the snapshot.""" /     best = 0.0 /     for x, y in ((a, b),
+- GOT   131553_18928_flow.log / 131545_18112_many.sh.log / 131331_5171_many.sh.log / summary.txt
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -3 $F/runs/kits/logs/summary.txt; for f in $(ls -t $F/runs/kits/logs/*.log | head -3); do echo "== $f"; head -c 600 $f; echo; done; cat $F/plan/bin/prio.txt | head -40; sed -n 1,80p $F/plan/bin/hrun
+- GOT   kits pens rc=0 32s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs/130820_9224_pens.log / kits test_hollow_ground rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs/131147_28738_test_hollow_ground.log / ki
+- DID   Bash:  | ps -eo pid,ppid,etimes,cmd | grep "hrun kits" | grep -v grep | cut -c1-170; free -m | head -2; uptime
+- GOT   18112 18111     148 /bin/bash /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun kits light 900 /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/bin/ma / 18145 18112     148 /bin/bash /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hr
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/farm | head -60; ls $F/farm/d2-yoke 2>/dev/null; cut -c1-900 $F/farm/d2-yoke/needs.md 2>/dev/null | head -60
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -rn "looms\|seats\|roster\|nobody works\|stand empty" $F/farm/*/needs.md $F/runs/d*/needs.md 2>/dev/null | cut -c1-420 | head -50
+- GOT   d1-galley / d1-galvanic / d1-inmost / d1-lung / d1-stepmill / d1-throatway / d2-arbour / d2-orchard / d2-palate / d2-somnarium / d2-vigil / d2-yoke / d3-carillon / d3-carousel / d3-drover / d3-lavage / d3-shelfward / d3-tally / d4-bellows / d4-bloom / d4-orrery / d4-spinneret / d4-thorn / d5-censer / d5-con
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/farm/d1-galvanic/needs.md:22:10. **The String's stand is out of reach of its own switch.** `hive2/deck3.py coil()` puts it 2 cells in front of the FIFTH seat (`x + 2 dx, zs + 8`): 1.5 m before and 1 m beside the 
+- DID   Bash:  | sleep 45; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bp7ijdbue.output | cut -c1-900; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b5n1t0wib.output | cut -c1-400; uptime
+- GOT   13:19:13 up  4:36,  0 user,  load average: 54.86, 44.38, 35.86
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; cat sentient/hollow/kspec/galley.py | cut -c1-220; echo ----; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show origin/claude/bold-tesla-5qkxg2-wip/d1-galley:sentient/hollow/kspec/galley.py | cut -c1-220 | head -30; grep -n "class KindSpec" -A75 sentient/hollow/kindspec.py | cut -c1-200
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; sed -n '/^class _Plan/,/^def plan_of/p' sentient/hollow/alloc.py; sed -n '/^class _K/,/^class _Plan/p' sentient/hollow/alloc.py | head -170
+- GOT   """KindSpec row: the Galley, a stub until WP-D1.5 (sentient/hollow/kindspec.py; identity, place and block from / integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2 / and integration.md 2.3).  Plain d
+- GOT   class _Plan(object): /     """Every kind of a registry compiled: rules into shared clauses (one id a distinct clause), the aptitude terms /     checked, the exposure profiles, the rest kinds per source.  Built once per rows object (or registry state).""" /  /     def 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits; grep -n "DEFAULTS\|_FIELDS\|\"slots\"" sentient/hollow/kindspec.py | head -40; sed -n '/^DEFAULTS/,/^}/p' sentient/hollow/kindspec.py | cut -c1-200 | head -90; grep -n "_ROW_FIELDS" -A8 sentient/hollow/alloc.py | head -30; for b in d1-galley d1-stepmill d2-yoke; do k=${b#*-}; echo "== $b"; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show origin/claude/bold-tesla-5qkxg2-wip/$b:sentient/hollow/kspec/$k.py | grep -n "deck=\|block=\|slots=" | cut -c1-160; grep -n "deck=\|block=\|slots=" sentient/hollow/kspec/$k.py | cut -c1-160; done; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-
+- GOT   109:MED_DEFAULTS = { / 115:BODY_DEFAULTS = {                   # her live body (life/body.py Body), in the world only / 121:DEV_DEFAULTS = {                    # the device record (hive["devices"][id]) / 122:    "on": True, "jam": False, "fault": False, "broken": Fa

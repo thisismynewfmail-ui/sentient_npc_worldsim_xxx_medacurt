@@ -1,6 +1,6 @@
 # halls-t: the halls team: tools and the racks between machines (runs/halls/t, shared.md)
 
-Worktree: fp-halls. The first instruction, word for word:
+Worktree: fp/halls (worktree fp-halls). The first instruction, word for word:
 
 You are agent T (tool) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; your part is Parts 4 and the data side of 5) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run things, how to commit). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md.
 

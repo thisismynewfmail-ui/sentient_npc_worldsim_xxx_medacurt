@@ -1791,3 +1791,195 @@ The messages after this summary are the most recent messages from before compact
 
 The coordinator sent a message while you were working:
 The stop at 12:25 is over: please go on exactly where you were (you were judging the racks in the Throatway's and the blood hall's light, out/halls-a/mix10 and crop.png). The base is factory-next 90af7d5a now. The team's shared notes stay F/runs/halls/shared.md; T, B and C go on at this moment too. The owner has seen pictures and finds them right, and asks above all for a FACTORY: masses of goods moving on racks on upper rails, many ways of transport, extreme complexity; so the rails, hoppers, belts and lifts must read at first sight in every hall's light. Commit early (signed), and note in F/runs/halls/a/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at.
+
+## 2026-12-23T13:06Z
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+
+Summary:
+1. **Primary Request and Intent**
+
+I am a subagent: **ART EXPLORER A (surfaces and light) of WP-33 `halls`**, launched by a coordinator agent. The task text and all coordinator messages are quoted verbatim in section 6. In short:
+- **Part 1, Surfaces:** repaint the hive's block tiles (`P.hollow_*` in `web/js/textures.js`) so bone, chitin, deck and flesh read as grown, fused, biomechanical matter at 1 m, 6 m and 25 m, tiling without a visible grid, on v1 and v2 hives.
+- **Part 3, Light and air:** a mood per hall (world shader + the shared uniforms of the Hollow's materials): blocks, devices, people, architecture in the same coloured light and air; the next hall's colour through a doorway; readable form with real blacks; shafts, mist, dust; low-power and dead-hive states; the floor lamps' straight cut fixed. Measure shader cost (instructions, branches) and luma; respect day/night, brightness, settings; nothing may change outside a hive (town before/after pixel for pixel or by hash).
+- **Coordinator's additions:** (1) Mill Hall mood and tools README (done); (2) three-scale repetition, shimmer, 40 m wall, joined flesh (done; final shimmer numbers missing); (3) racks on overhead rails lit, a `yard` mood, default for unknown halls, note to ways3 in shared.md (done at 12:08, **but tuned to the wrong heights, see section 8**); (4) **newest message:** go on after the stop; base is factory-next **90af7d5a**; "the rails, hoppers, belts and lifts must read at first sight in every hall's light"; "Commit early (signed)", note in `F/runs/halls/a/notes.md` where I stand after each step; when done "one short message with your commits and what the director's round (plan/halls_direct.js) must look at".
+- At least six picture-driven iterations (tiles 1-12 and in-game 1-9 done, 10 under way).
+- **Hand over:** signed commits on `fp/halls-a`, `patch.diff`, before/after sheets, `rationale.md`, final message (at most 40 lines, short) through `SubagentHandback` (it ends the run, so it must be last).
+
+2. **Key Technical Concepts**
+
+- WebGL2/GLSL3 three.js r170 client. Chunk shader reads a 32x32 texture-array atlas. Game camera: vertical FOV 90.
+- **Great paintings:** reliefs several blocks wide cut into 32 px layers at the END of `buildBlockTextures`; the mesher picks the cut by world position. **Corner codes** (tint r, g, b, season byte): bits 0-2 flesh neighbours, 3-4 distance to floor, 5-6 to ceiling. Hive matter: `flag == 0 && vTint.x < 127.5`. The new base has `bare` blocks (a model stands in; not drawn, hide nothing): my `grownFace` uses `isOpq`, which follows `bare`; mood.js and glow.js use `T.opaque` (harmless).
+- **Mood field:** one RGBA8 `Data3DTexture`, 1 m cells, two halves along z (lamp colour + air density; fill colour + effect code * 28), built from the plan's boxes through open cells. Effects: PULSE 1, GLINT 2, SWEEP 3, RIPPLE 4, SIDE 5, LOW 6, DUST 7, BELOW 8 (a hall two decks high).
+- **Light model:** lamps `k = blk^4 * 5.5 * mGain`; fill x1.9 * `mHigh`; `moodSky`, `moodAir`, `moodHaze`, `moodSoft`; `lit()` for people uses the same 5.5 and 1.9. **`moodUp(p, N)`** (only in bmat.js `worldLightW`, never for blocks): the lamps' light thrown up onto what hangs overhead; global `mUp = 1.0` lets a shader take less (ribs, vaults: 0.3).
+- **Budgets/rules:** at most 0.2 ms script a frame, build slices 3 ms, programs at most 32 (31 used by T's count, none new of mine), no uniform moves luma over 0.25 a frame, pulses at most 2 Hz, power loss over a second or more, target mean luma 0.10-0.20 with real blacks, WebGL2/SwiftShader must compile everything, no external assets, fail soft. T measured: largest step a frame 0.0133, 0.0048 air/fog, 0.5 Hz at most; garbage 133-160 bytes a frame (limit 256).
+- Settings: fog off gives `uHaze` 0, glow off (halos), Bright Night raises `uMinLight`, `graphics.ambient_particles === false` hides dust motes.
+- Browserless render loop in Node on Mesa llvmpipe through the hrun queue (lanes light, heavy, timed, browser). `timed` only for timings, `browser` only for Chromium.
+
+3. **Files and Code Sections**
+
+Paths:
+- F = `/tmp/claude-0/s/700943689241/scratchpad/factory`
+- REPO = `/home/user/sentient_npc_worldsim_xxx_medacurt`
+- W = REPO`/.claude/worktrees/art-h1`, now on **branch `fp/halls-a`** (created by me after B's precedent `fp/halls-b`)
+- T = F`/runs/halls/a/tools/`; O = F`/out/halls-a/`; my folder F`/runs/halls/a/`
+
+**Commits on `fp/halls-a`, base factory-next 90af7d5a4365e3ac2941d206293b02166e928072, all signed (gpgsig checked), each with the two attribution lines, rebase without a conflict, nothing uncommitted:**
+- `004548c6` surfaces (textures.js, mesher_worker.js, world.js's `uGrown`, `grown()`, `big`); compiles on its own
+- `6252dfb8` light and air (hollow/mood.js new, world.js, hollow/bmat.js, hollow/index.js, person.js, entities.js, tests/test_placement.py, tests/test_weather_v2.py)
+- `2c8789b2` the lamps' pools (glow.js)
+- `499f7cdd` index.js: the mood joins the hub's parts in a statement of its own (import above Decks; after `this._sv`: `this.mood = this._make(() => new Mood(game, this)); if (this.mood) this.parts.push(this.mood);`), so it merges with B's and ways3's change of the `this.parts = [...]` line
+
+`F/runs/halls/a/patch.diff` (2,091 lines) holds the first three commits against 90af7d5a (`patch_base.txt`): **save again**: `git -C $W diff 90af7d5a HEAD > $F/runs/halls/a/patch.diff`.
+
+**Repository files changed (none created by me except mood.js):** web/js/textures.js, mesher_worker.js, world.js, glow.js, person.js, entities.js, hollow/bmat.js, hollow/index.js, hollow/mood.js (new), tests/test_placement.py, tests/test_weather_v2.py. Outside the brief's edit list: mesher_worker.js, glow.js, person.js, entities.js, both tests and mood.js (the director needs them in allow.txt).
+
+Changed this context:
+- `textures.js` `P.hollow_deck` (1 m tile of stairs, slabs, plinths) softened: lip 0.6 + 2.0, cables 1.6, laminae 1.3, `{ gl: 0.4, p: 26, k: 0.72, amb: 0.44, dif: 0.46, ao: 0.7, floor: 0.08 }`.
+- `hollow/mood.js`: way1 `[[0.45, 1.0, 0.6], 1.25, [0.03, 0.08, 0.07], 0.42, PULSE]`, way2 `[[1.0, 0.4, 0.26], 1.45, [0.185, 0.055, 0.06], 0.44, PULSE]`, way3 `[[0.38, 0.85, 1.0], 1.3, [0.022, 0.068, 0.112], 0.44, PULSE]`, yard `[[1.0, 0.5, 0.18], 1.5, [0.085, 0.135, 0.21], 0.46, BELOW]` (the first yard mood drew an all-brown hall with no cold in it; **the new one is not yet seen in a picture**).
+- `glow.js`: the halos' gather key holds which decks and wells are seen (fault found: lamps were gathered by the culling of that moment and not again when it changed).
+- `tests/test_placement.py` `node_check`: copies web/js/hollow too.
+
+Current `moodUp` in mood.js (**its top is what must change next; the same formula stands in `T/uplight.mjs`**):
+```glsl
+vec3 moodUp(vec3 p, vec3 N) {
+  float h = p.y - mFloor, top = mFx == 8.0 ? 1.0 - smoothstep(12.0, 17.0, h) : 1.0 - smoothstep(6.2, 8.5, h);
+  return mix(mLamp.rgb, vec3(max(mLamp.r, max(mLamp.g, mLamp.b))), 0.2) * mGain * (mUp * (mFx == 1.0 ? 0.24 : 0.15) * smoothstep(2.4, 3.6, h) * top * (0.8 - 0.6 * N.y));
+}
+```
+
+**Tools in T** (all mine): `client.mjs`, `shoot.mjs`, `device.mjs`, `tiles.mjs`, `compile.mjs`, `cost.mjs`, `shimmer.mjs`, `mood_bench.mjs`, `column.mjs`, `scan.mjs`, `fcost.mjs`, `uplight.mjs`, `racks.mjs`, `onetile.mjs`, `pairs.py`, `sheet.py`, `grid.py`, `snap.sh`, `batch.sh`, `tests.sh`, `tests2.sh` (now `timeout ${TMO:-700}`), `browser_signs.sh` (TMO=1700, snapshot s10: test_hollow_shaders + test_signs; was queued, killed by the stop, never ran), `timed_fc.sh`, `dump_hive.py`, `dump_people.py`, `capture.py`, `run.sh` and others. **New this context:**
+- `full.sh <name> <commit>...`: merges commits (git merge-tree, dangling unsigned commit objects on no branch) into `O/web_<name>/web`; `join_parts.py` joins index.js's parts line; adds B's missing line `mUp = 0.3;`
+- `with_ways.py <data.json> <fixture>`: puts ways1's rails into a plan; `hives.sh`: made O/hvm (medium harvest 1234), O/hvs (small labor 4242), O/hvl (large choir 77) on the new base with 10 ways each, and O/people90.json (47 kinds); rc 0
+- `ways_shots.py <data.json> <out.json> [ways]`: standing points under each loop, made `O/s_ways.json` (d2_ring_a/b, d3_ring_a/b, d2_sanguine, d2_recovery, d2_warm, d3_loom, d3_coil, d3_well, d1_fold [atelier], d1_racks)
+- `shoot.mjs --ways [stock 0..20] [--halt]`: runs ways3's racks; `batch.sh` knows places hvm|hvs|hvl.
+- `README.md`: lines added for --racks/--least, --alias, uplight, onetile, fcost; still missing: full.sh, join_parts.py, with_ways.py, ways_shots.py, hives.sh, `--ways`.
+- `F/tmp/halls-a/run_node_check.py <W> <test name>` runs only a test's `node_check()`.
+
+**Data on disk (O):** `web_base` (old base), `web_s1..s11` (s11 = the first three commits' content on the OLD base), `web_c1`, `web_mix10`, **`web_full1`** (fp/halls-a 499f7cdd + fp/halls-b e017d807 + C 4adce052 + fp/ways3 f801bdb1; 16 programs link); `cap/` (hive2.bin+data.json, hive1.bin+data1.json v1, town.bin: captured on the old base); shot lists `s_*.json`, `racks.json`, `shots_close.json`, `shots_v1.json`, `shots_town.json`, `s_low.json`, `s_v1low.json`, `s_bright.json`, `s_rk10.json`.
+- BEFORE: `before/` (16 halls + 10 close), `before_v1/` (10), `town_base/`, `town_b2/` (particles off).
+- AFTER so far: `after/` (8 of 16: coil_hall, sanguine, shelf_n, hub, paddock, throat_d2, lavage_lane, landing_d1), `yard/`, `mix10/`, `rk7..rk9own/`, `stairs9/`, `i3..i6r/`, `dev5/`. Sheets: **`pairs_a1.jpg`, `pairs_a2.jpg`** (before | after, the 8 halls, judged good), `sheet_pool.jpg` (lamp pool proof), `sheet_tiles_ba.jpg`, `cmp_racks.jpg`, `sheet_i3a..i6b`, `crop.png`.
+- Numbers: `cost_base.txt`, `cost_s10.txt`, `uplight_s11.txt`, `fc_*.json`.
+
+**Documents in F/runs/halls/a/:** `notes.md` (now opens with "Where it stands", entry of 13:05 UTC written about 12:59; then the iteration table: row 8's verdict "(below)", rows 9 and 10 missing); `rationale.md` (sections 1-3; its header still says patch against f43b66c8; ends with the placeholder "(numbers, costs, weak points: below, filled in from the last run)"; stair tile, moodUp, Yard, plain moods, halo key, tests missing). F`/runs/halls/shared.md`: my note of 12:08 (names in bmat.js, `ll.y = Math.max(lamps, 0.45)`, `mUp = 0.3` for B, the Yard, plain moods) is written; its heights "3.5 - 6.5 m" need a correction.
+
+**Others' state:** fp/halls (T) ce1806fa; fp/halls-b (B) e017d807; C in art-h3 detached at 4adce052 (90823e00 architecture, 4adce052 optional trachea in conduits.js); fp/ways3 f801bdb1 (ways.js draws `rack`, `bridge`, `hoist`; reads lightAt 1.3 m under the rail, without a least light); fp/ways1 6e26e0ca (interface: F/runs/ways1/interface.md); ways4 (raised belts, bucket ropes, screws, small throats, arms) has no code yet. A + B + C merge without a conflict; ways3 conflicts only with B on the parts line. T's sheet tool on fp/halls: `tools/hollow_halls_gallery.mjs --native F/runs/halls/t/gl --ways --mood day|low|dead --quality high|low --views tour,corner --compare`.
+- `mUp = 0.3;` in B's BATCH branch (`if (vA.z > 1.5) { ... }`) can only go in after A and B are merged: **the director's one line**.
+- transport.md: quiet halls without rails: Night Ward, Choir Crown, Bell-Well, Mending Hall, Keepers' Hall; raised belts 2.4-3.2 m; hoist from floor to vault; bucket rope in Coil Hall and Deep Rock; screws in the Well Hall. C and design section 5 want the Yard "ember low, cold above"; the coordinator "cold from below, a few deep warm lamps" (one number: `-0.45` against `0.3` in moodLight).
+
+4. **Errors and fixes**
+- **test_placement's browser part failed** ("the browser code ran in Node") because it copies modules by name and world.js imports hollow/mood.js: fixed in the test; `node_check` then 13 ok, 0 FAIL. Same cause as the earlier test_weather_v2 failure (fixed; node_check 8 ok, 0 FAIL). Read and fine: test_hud, test_labels, test_signs, test_motion_client, test_client_state, test_hollow_people.
+- **The stop at 12:25** ended all my queued jobs; I restarted nothing of the old list.
+- First `full.sh` run: conflict in hollow/index.js between A and B: removed on my side by commit 499f7cdd.
+- `ls --time-sort=yes` is no valid option (trivial).
+- Earlier ones worth knowing: my wrong statement that test_signs passed (its browser half was cut off at 700 s, rc=124, 40 ok, 0 fail); never `await` glslang's module; `shapes.js setup(blocks)` first in benches; `onetile.mjs` and `compile.mjs` need `WEB` set; flesh patches must not become rimmed ovals; replace `batch.sh` with `mv` and rewrite `work.txt` carefully while a job reads them; B's bone arches took moodUp as strongly as goods (hence `mUp`).
+- No feedback from the user beyond the task; the coordinator's four messages are in section 6.
+
+5. **Problem Solving**
+
+**Checks and results so far:**
+- `compile.mjs`: s10, mix10, W on the new base, web_c1, web_full1: 16 programs, 0 not linked, GL error 0. Renders: err 0 everywhere.
+- **Static shader counts** (arithmetic / texture reads / branches), base to s10: blocks 551/8/58 to 1037/12/101; chitin 638/2/26 to 911/5/50; glassF 286/1/8 to 559/4/32; membF 289/2/7 to 562/5/31; resinF 254/1/9 to 527/4/33; cryst 103/0/3 to 373/3/27; tread 146/0/2 to 416/3/26; fluid 271/1/14 to 544/4/38; crowd 103/1/4 to 369/4/28; glow 112/0/5 unchanged.
+- **Processor cost a picture** (llvmpipe, median [least]), base to s7: coil_long 199 to 315 ms, +58 % [193 to 236, +22 %]; z_wall_1m 104 to 139, +34 % [+31 %]; d1_column_in 412 to 497, +21 % [+19 %]; town shots: noise. Draws unchanged.
+- **Light by height** (uplight, s11, no own light, median over halls [least..most]): 1.3 m 0.089 [0.034..0.289]; 3.5 m 0.241; 4.5 m 0.231; 5.5 m 0.223 [0.107..0.349]; 6.5 m 0.209 [0.093..0.293]; vault 0.021 [0.009..0.072]. At s7: 0.04-0.07 at 4.5-5.5 m. With own light 0.45: 0.24 (Night Ward) to 0.60 (Flight Works), Lavage lane 0.77.
+- **Rails' real heights over the floor (medium fixture):** rings 5.5; d2.sanguine **9.35**; d2.recovery **7.35**; d2.warm 6.3; d3.loom 6.5; d3.coil **7.0**; d3.well 6.6; d1.fold 6.5 (Atelier); d1.racks 5.0. Racks hang 0.62 to 2.06 m under the rail.
+- **Luma AFTER (s10):** coil_hall 0.147 (p5 0.039, p95 0.373), sanguine 0.120, shelf_n 0.164, hub 0.090, paddock 0.113, throat_d2 0.087, lavage_lane 0.133, landing_d1 0.113. **BEFORE:** landing_d1 0.100, hub 0.056, paddock 0.091, shelf_n 0.043, flight_works 0.063, vestibule 0.083, sanguine 0.064, choir_crown 0.076, warm_gallery 0.082, recovery 0.054, coil_hall 0.073, well_hall 0.075. Earlier states: i6r 21 further halls mean 0.117 (0.081 to 0.174), p5 0.012-0.031; night_ward 0.063, deep_rock 0.061, choir_crown 0.082, warm_gallery 0.092, vestibule 0.087, flight_works 0.121, recovery 0.146, well_hall 0.105; v1_factory 0.144, v1_organ 0.086, v1_cradles 0.118, v1_racks 0.100.
+- **Pictures judged this context:** the 8 halls: right, each its own colour, form readable, blacks black. `yard/assay_hall.png` (unknown hall: plain2): a good working light. `mix10/rk_throat_d2.png`: racks clear against a black vault. `mix10/rk_sang2.png`: racks read under B's and C's arches; the plinth at the left (1 m deck tile beside a lamp) still loudly striped, the floor right over the lamps near white: could be softened a little more.
+- **Town, base (`town_b2`) against s3, particles off:** town_night identical by hash; town_day 3 of 230,400 pixels differ by 1 level; town_air 1 pixel by 1 level. To be repeated with the final code against a base picture from 90af7d5a.
+- **Shimmer (5 cm steps)**, mean change / relative to contrast / share over 0.1: base 6 m side 0.0188 / 0.285 / 4.3 %, forward 0.0219 / 0.324 / 4.9 %; s3 6 m side 0.0237 / 0.314 / 6.4 %, forward 0.0250 / 0.319 / 6.6 %; s3 long wall side 0.0199 / 0.221 / 3.6 %, forward 0.0190 / 0.214 / 2.8 %. Base long wall and the final code not measured.
+- `mood_bench` (earlier): v2 volume 3.77 MB, 167-191 ms CPU over 70-78 frames; v1 0.49 MB, 78 ms, 25 frames; `update` 0.5-4 microseconds a frame. Textures: 83 layers 217-315 ms CPU (base 31 layers 91 ms CPU).
+- **Tests (all on the OLD base):** s7: test_hollow_factory_client 58 ok, 1 FAIL (its 0.05 ms a device limit; fails on the untouched base too); test_hollow_devices 57 ok; test_hollow_biomech 41 ok; test_hollow_ufo_client 61 ok; test_hollow_shaders 22 ok (browser); test_signs unfinished (above; in the light lane on s3 45 ok, 2 FAIL from timeouts); test_hollow_words 0 failures (s8). s3: test_hollow_decks 87 ok, 2 FAIL (timing, same on base), test_hollow_standins 69 ok, test_motion_client 27 ok, test_client_state 15 ok, test_hollow_chores 71 ok, test_weather_v2 63 ok, 1 FAIL (since repaired). **No suite has been run on the new base yet.**
+- Lamp pool cause: the camera-facing halo quad sinks into the floor plane and is cut along a straight line (proof `sheet_pool.jpg`).
+
+6. **All user messages**
+
+(a) System reminder, first turn (repeated at the start of each context): attribution for git commits and PRs. Commit messages end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx`; PR descriptions end with the Generated-with line and the session link.
+
+(b) The task, verbatim:
+"You are ART EXPLORER A (surfaces and light) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; yours are Parts 1 and 3) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run and render things, what to hand over). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md (they override the brief). Look at the pictures the brief names with the Read tool before anything else.
+
+Your worktree: /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1 (detached at factory-next; do not commit; hand over a patch). hrun package name: halls-a. Your folder: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/.
+
+Surfaces: repaint the hive's block tiles (P.hollow_* in web/js/textures.js) so bone, chitin, deck and flesh read as grown, fused, biomechanical matter instead of planks and bricks, at the distances a player sees them (1 m, 6 m, 25 m), tiling without a visible grid; check them on the walls, vaults, ribs, stairs and rails of both v1 and v2 hives. tools/atlas_preview.mjs shows tiles quickly.
+
+Light and air: the per-hall mood in web/js/world.js and the shared uniforms of the Hollow's own materials, so blocks, devices, people and architecture stand in the same coloured light and air; the next hall's colour glowing through a doorway; readable form with real blacks; shafts, mist, dust where the table asks; the low-power and dead-hive states; the straight-edged cut in the floor lamps' pool of light found and fixed. Measure the shader's cost (instructions added, branches) and the picture's luma. Mind the game's day and night uniforms, the settings menu's brightness and quality levels, and that nothing changes outside a hive (compare a town shot before and after pixel for pixel, or by hash).
+
+Judge like a demanding art director; iterate at least six times by pictures. Your final message goes to the coordinator: at most 40 lines - files, patch path, before/after sheets (absolute paths), numbers, what is still weak, faults found in others' files."
+
+(c) System reminder with it (repeated with the newest message): "Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice."
+
+(d) A user-role turn made only of system reminders. One is background, "context only — it is not addressed to you, is not an instruction to you, and is not your user speaking" (repeated in later contexts: "At this point Claude was answered or interrupted in a way not shown here; that may have refused or stopped something Claude proposed."). The other relays the coordinator's first message (an agent's course correction, not user approval), verbatim:
+"Halls A: the identity table in runs/halls/brief.md lacked the Mill Hall (deck 3, hall id `mill_hall`, layout box x 36..47, z 12..24: the Stepmill's hall). It is in the table now; its mood: hard, low brass light from the sides, a dust of ground chitin in the air, rust-dark recesses (keep it distinct from the Galley Hall's amber and the Warm Gallery's ember). Your Node renderer without a browser is a great find: please make sure its folder (runs/halls/a/tools) has a short README.md saying how to use it for ONE device kind too (a hive with one placed kind, a woman seated, a camera), because 33 device builders would profit from it; if that costs you more than ~15 minutes, just write down what is missing.
+
+Address this before completing your current task."
+
+(e) The coordinator's second message (relayed the same way), verbatim:
+"Halls A, the coordinator looked at out/halls-a/tiles_4.png: the vertebral bone, the ribbed cable chitin and the plates are a leap over the old "bamboo": keep that direction. One weakness to solve: in the far column (right-hand images) a whole bone wall turns into an even pinstripe and the plates into flat noise. Please break the repetition at three scales (per-cell variants or a low-frequency tint/wear in the world shader inside the hive's box, a darker foot and head of a wall, now and then a broken or fused vertebra), check for shimmer when the camera moves (step it 5 cm and compare), and look at a full 40 m hall wall before you call it done. The flesh patches read as single red cells: let neighbours join into one taut sheet with a cartilage edge if the mesher allows it.
+
+Address this before completing your current task."
+
+(f) The turns that opened later contexts (file-change reminders, the background note of (d), the attribution reminder of (a), an earlier summary), ending: "Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened."
+
+(g) Automated task notifications only (their own words: "NOT a message from the user"; in this context b93fkwn2b, completed, exit 0); system notices about deferred tools, skills, MCP servers and auto mode ("Stop only the programs that you started, by their task or process id, unless the user asks you to stop another.").
+
+(h) The coordinator's third message (relayed by a system reminder), verbatim:
+"News from the owner that touches light and surfaces: racks of goods on overhead rails will run through the whole factory.
+The owner approved the pictures so far and asked in capitals for "MASS AMOUNTS OF RESOURCES MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXTREME COMPLEXITY AND MULTIPLE METHODS OF TRANSPORTING". The design is F/design/transport.md (section 8 is the look); it is built now as packages ways0-ways4 on other machines, with bmat.js's material families (bone, metal, sinew, resin, membF, fluid, glow).
+For you: (1) hundreds of racks will pass 3.4 to 6 m over the floor, in the Long Throat two streams side by side: light them so that they read as moving goods against a dark vault (the flasks' blood, the gems, the pale spools catch light; the vault stays dark behind them). Your mood gives light by place: please check that something 4 to 6 m up in a hall and in the throat gets enough of it, not only the floor and the walls. (2) A new hall `yard` (the Marshalling Yard, two decks high) comes with the plan later: a mood of its own, industrial, cold from below, a few deep warm lamps; until then an unknown hall name must get a sensible default. (3) If you add names to bmat.js, tell ways3 in F/runs/halls/shared.md. Finish as planned; do not wait for any of this.
+
+Address this before completing your current task."
+
+(i) A user-role turn holding only an image-size note (no request).
+
+(j) **Newest instruction**, a user-role turn relaying the coordinator's fourth message (an agent's course correction, not user approval), verbatim:
+"[This turn ended before it finished.]
+The coordinator sent a message while you were working:
+The stop at 12:25 is over: please go on exactly where you were (you were judging the racks in the Throatway's and the blood hall's light, out/halls-a/mix10 and crop.png). The base is factory-next 90af7d5a now. The team's shared notes stay F/runs/halls/shared.md; T, B and C go on at this moment too. The owner has seen pictures and finds them right, and asks above all for a FACTORY: masses of goods moving on racks on upper rails, many ways of transport, extreme complexity; so the rails, hoppers, belts and lifts must read at first sight in every hall's light. Commit early (signed), and note in F/runs/halls/a/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at.
+
+Address this before completing your current task."
+
+(k) The present instruction to write this summary as text only, without tool calls.
+
+**Constraints from the files the task told me to follow, verbatim (still binding; "do not commit" is replaced by the coordinator's "Commit early (signed)"):**
+- explorers.md: "Python: PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I. Everything that costs more than a few seconds goes through F/plan/bin/hrun <pkg> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args] from the root of your worktree (browser = anything with Chromium: two slots for ~70 agents - render few, well-chosen shots; read every one with the Read tool)."
+- "The machine has 4 cores and 16 GB for all agents: small, targeted runs; never loops of long ones; no process over 1.5 GB."
+- "Outputs only under F/out/halls-<x>/ and F/runs/halls/<x>/ (tool copies, notes.md, sheets, patches). Never write into the repository except your worktree. The 148 tracked .pyc files are never committed."
+- "Save a patch after every good step (an interruption must not lose work)."
+- signed: "check git cat-file -p HEAD | grep -c '^gpgsig' = 1", messages ending with exactly the two attribution lines of (a).
+- "No model names anywhere else. Never push. Never touch another worktree or branch."
+- "Work by pictures: BEFORE first, then iterate: change, render, read, judge as a hard-nosed art director would (...); keep what is clearly better. At least six iterations. Show scale (long views), silhouettes, depth, rhythm, focal points; check from the player's eye height at a door, mid-hall, and from a corner."
+- "When done write F/runs/halls/<x>/rationale.md (each change: what, why, cost, verdict; what you rejected; what is still weak) and return a summary of at most 40 lines: the files, the patch path, the before/after sheets (absolute paths), the measured numbers, open problems, anything found wrong in others' files."
+- brief.md: "Giger's register pulls toward sexual imagery; this game never goes there. No phallic, yonic, genital or breast forms: doorways are straight-sided portals with a lintel or a pointed arch of vertebrae - never almond-shaped, lipped, folded or puckered; columns are vertebral or fluted with flat capitals; no sphincters, orifices or throats that swallow. No womb, egg, sac or pod forms. No human bodies, faces, skulls or hands in the walls or machinery. No gore, nothing wet dripping on people. The strip of words the tests refuse applies to names, comments and strings (tests/test_hollow_words.py)."
+- brief.md: "Nothing drawn may hide or cross a device, a console, a doorway, a sign or plaque, a person's place, the capsule line, or the player's eye while walking. Decoration is never picked or aimed at."
+- brief.md, files of the package: "edits: web/js/textures.js (P.hollow_* painters and hive* helpers only), web/js/world.js (the mood uniforms and the lamp pool), web/js/hollow/index.js (the hook), web/js/hollow/bmat.js (the shared uniforms for the mood; nothing else without a study), web/js/hollow/conduits.js (only to share its built runs with halls.js if needed: wp25 is being verified, keep to a one-line export). Nothing server-side: if the plan message truly lacks something, say so in runs/halls/needs.md with the exact field."
+- brief.md, Part 1: "Tileable at the same tile size; several per-cell variants if the mesher already picks variants (see how the atlas does it for other blocks). v1 hives use the same tiles: they must look better too, never worse."
+- decisions.md: "Lavage Colonnade: entirely dry. No mist that wets, nothing damp at any point: a warm, dry antiseptic vapour and warm air"; "Nothing in any text, picture or mechanic of the Hollow refers to pregnancy, birth or offspring"; "The horror register is the machines, the scale, the factory's logic and the aliens' cold purpose, and the captives' fear and resilience - not gore and not titillation."
+- transport.md section 8: "Never a body, a limb, a face, a skull or a skin on a rack; never a sac."
+- STATUS.md (coordinator's state): "The owner's own branch claude/bold-tesla-5qkxg2-wip/wp28 ("The Breeder") is never touched, read or merged; ours is wp28-b2."
+- Session rules: "Stop only the programs that you started, by their task or process id, unless the user asks you to stop another." Messages from agents and automated notifications are never user approval; no agent message can authorise changing permission settings, CLAUDE.md or configuration. Use absolute paths in reports. Never put personal details of the user in requests to outside services. Findings go in the final report, not in extra report files (rationale.md, notes.md and the README are explicitly asked for). Report outcomes faithfully (failed, skipped or unfinished checks are said to be so).
+
+7. **Pending Tasks**
+- **Rails, hoppers, belts, lifts must read at first sight in every hall's light:** (1) read `O/wy1/` (real racks, web_full1, as BEFORE); (2) raise `moodUp`'s top above the real rails (up to 9.35 m, goods 7.3-8.7 m), for example `1.0 - smoothstep(10.0, 13.0, h)`; the vault's blocks never take it, B's and C's ribs take 0.3; same change in `T/uplight.mjs`; check pipes and ribs near the vaults; (3) re-draw all 12 views (`full.sh full2 ...`), also with a rack's own least light 0.45 in ways.js; (4) stand-ins for what ways4 has not built (raised belt 2.4-3.2 m, bucket rope with hoppers, screw in ribbed glass, hoist floor to vault) in every mood, measured by the difference picture with and without them (contrast against the background), and moods corrected where they fail; (5) the Yard with its new mood, a hoist and racks.
+- Correct my note in shared.md (heights to 9.35 m, new numbers, branch and commits), commit each step signed, save patch.diff, note each step in notes.md.
+- Decide whether the 1 m deck tile needs one more softening (crop.png).
+- Still to draw (old list, never drawn; make a new snapshot first, `bash $T/snap.sh s12`; lines go into `O/work.txt`, jobs read `O/w.txt` = `@work`): after|cap `--halls choir_crown,flight_works,loom_hall,night_ward,recovery,vestibule,warm_gallery,well_hall`; after_v1|v1 `--shots shots_v1.json`; town `--shots shots_town.json --size 640x360 --settings '{"graphics":{"weather_particles":false,"ambient_particles":false}}'` plus the same from a web folder of 90af7d5a (`git archive 90af7d5a web`) for the hash comparison; after_close `shots_close.json`; low power `s_low.json`, `s_v1low.json` (v1); shimmer `--pos 1319.5,54.62,1480.2 --look 1318,55.62,1515` (base and final, long wall) and `--pos 1317,54.62,1487.5 --look 1324,55.42,1487.5` (6 m); `s_bright.json` with bright_night and with fog/glow/ambient_particles off; yard `--halls yard --alias coil_hall=yard`. All at 960x540. Look in the column views for a line at the decks' bounds.
+- Tests on the new base (`tests2.sh <snapshot> ...`): test_hollow_words, test_placement and test_weather_v2 in full, test_hollow_growth, test_hollow_registry, test_hollow_people, test_hollow_ufo_client, test_hollow_biomech, test_hollow_devices, test_hollow_decks, test_hollow_factory_client (timed), test_hud, T's test_hollow_halls judge if possible; test_hollow_shaders and test_signs in the `browser` lane with 1700 s.
+- Final numbers (cost.mjs, uplight.mjs, shimmer, luma, town hash), final before/after sheets with `pairs.py <out.jpg> <width> <dir before> <dir after> name,name` (halls, close, v1, racks).
+- Finish `notes.md` (rows 8-10, where it stands), `rationale.md` (header with branch and commits, numbers, costs, weak points, stair tile and rejected tries, moodUp, Yard, plain moods, halo key, tests), README lines; `F/runs/halls/needs.md` only if a plan field is missing (v1 hives send no plan).
+- Final `SubagentHandback`: one short message (at most 40 lines): commits on fp/halls-a (the coordinator's backup loop takes fp/* branches; I pushed nothing), what the director must look at: the `mUp = 0.3;` line after merging A and B; index.js's parts line joined (B + ways3; `T/full.sh` + `join_parts.py` do it); ways3's least light 0.45; files outside the brief's list for allow.txt; the Yard's conflicting descriptions; halls under 0.10 luma on purpose (Night Ward, Deep Rock, passages); about twice the static arithmetic in the block program, +19 to +31 % processor time a picture in a hive; slightly more crawl at 6 m; tests that fail on the base too (test_hollow_decks 2, test_hollow_factory_client 1); test_signs' browser half unless repeated; pad halos were blinding before; the visible daylight beam is C's.
+
+8. **Current Work**
+
+About 13:04 UTC. I had just discovered from ways1's fixture that the halls' rails hang at 6.3 to 9.35 m over the floor, not 3.4 to 6 m, while my `moodUp` fades out between 6.2 and 8.5 m, so the blood hall's racks would hang in the dark. Before changing it I queued the BEFORE picture: `O/work.txt` holds one line, `full1|wy1|hvm|--shots $O/s_ways.json --ways 15 --size 960x540 --frames 220`; two jobs were started at 13:02:23 (logs F`/runs/halls-a/logs/130223_21206_batch.sh.log`, finished rc=0 after 1 s, probably because the other had claimed the line, and `130223_21208_batch.sh.log`, still queued or drawing). `O/wy1/` was not there yet. If neither job drew it, look at the logs, remove `O/claims/*` and start again. Machine load 34.
+
+9. **Optional Next Step**
+
+Read the two logs and `O/wy1/*.png`, then raise `moodUp`'s upper limit in `web/js/hollow/mood.js` (and in `T/uplight.mjs`), compile, commit signed, rebuild the mix (`bash $T/full.sh full2 fp/halls-a fp/halls-b <C's newest commit> fp/ways3`), draw the same 12 views again and compare. This follows the coordinator's newest message: "so the rails, hoppers, belts and lifts must read at first sight in every hall's light. Commit early (signed), and note in F/runs/halls/a/notes.md where you stand after each step", and my last statement before the break: "ways1's rails aren't at 3.4 to 6 m in the halls: they hang at 6.3 to 9.35 m ... I'll take the picture first, before any change."
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-aa42f6c484a59bb93.jsonl
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-aa42f6c484a59bb93.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

@@ -1,6 +1,6 @@
 # halls-a: the halls team: light, signs and materials (runs/halls/a)
 
-Worktree: fp-halls. The first instruction, word for word:
+Worktree: fp/halls-a (worktree art-h1; its last unsaved edits: other_trees/art-h1.patch). The first instruction, word for word:
 
 You are ART EXPLORER A (surfaces and light) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; yours are Parts 1 and 3) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run and render things, what to hand over). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md (they override the brief). Look at the pictures the brief names with the Read tool before anything else.
 

@@ -170,6 +170,9 @@ for (let k = 1; k <= 4; k++) {
   P[`uniform${k}i`] = function (l, ...a) { if (l) B.call(pid(`uniform${k}i`), 0, l.id, ...a.map(Number)); };
   P[`uniform${k}ui`] = function (l, ...a) { if (l) B.call(pid(`uniform${k}ui`), 0, l.id, ...a); };
   P[`uniform${k}fv`] = function (l, v) { if (!l) return; const a = v instanceof Float32Array ? v : Float32Array.from(v); B.call(pid(`uniform${k}fv`), 0, l.id, a.length / k, a); };
+  // (a geometry without an attribute its shader reads: three.js gives it one value for all its vertices)
+  P[`vertexAttrib${k}fv`] = function (i, v) { B.call(pid(`vertexAttrib${k}fv`), 0, i, Float32Array.from(v)); };
+  P[`vertexAttrib${k}f`] = function (i, ...a) { B.call(pid(`vertexAttrib${k}f`), fm, i, ...a); };
   P[`uniform${k}iv`] = function (l, v) { if (!l) return; const a = v instanceof Int32Array ? v : Int32Array.from(v); B.call(pid(`uniform${k}iv`), 0, l.id, a.length / k, a); };
   P[`uniform${k}uiv`] = function (l, v) { if (!l) return; const a = v instanceof Uint32Array ? v : Uint32Array.from(v); B.call(pid(`uniform${k}uiv`), 0, l.id, a.length / k, a); };
 }

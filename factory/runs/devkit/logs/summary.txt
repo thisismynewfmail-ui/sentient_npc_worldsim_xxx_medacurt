@@ -100,3 +100,7 @@ devkit test_hollow_factory_client rc=1 21s fails=1 log=/tmp/claude-0/s/700943689
 devkit test_hollow_factory_client rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27284_test_hollow_factory_client.log
 devkit test_hollow_factory_client rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27288_test_hollow_factory_client.log
 devkit test_hollow_factory_client rc=0 36s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27291_test_hollow_factory_client.log
+devkit drafts rc=0 164s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130819_9065_drafts.log
+devkit drafts rc=0 178s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130819_9073_drafts.log
+devkit drafts rc=0 164s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130819_9083_drafts.log
+devkit drafts rc=0 80s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130819_9095_drafts.log

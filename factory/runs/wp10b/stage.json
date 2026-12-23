@@ -4,9 +4,9 @@
   "base": "factory",
   "item": {
    "id": "wp10b",
-   "title": "WP-10b Art pass on the part library (CLIENT/ART, I-B extra)",
+   "title": "WP-10b Biomech parts (CLIENT, I-B)",
    "branch": "fp/wp10b",
-   "merge": "dea7143",
+   "merge": "see git log --merges factory",
    "focus": true
   }
  },
@@ -28,7 +28,7 @@
  ],
  "post": true,
  "branch": "fp/wp10b-r2",
- "head": "2fe720d0214276eaf5dd5cfbf234d203b6e2e0a3",
- "uncommitted": 0,
- "as_of": "2026-12-23T13:08Z"
+ "head": "aa85b3240055cbfd3e3f34a658c00d147a59a570",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T13:20Z"
 }

@@ -10,6 +10,14 @@ LAB = re.compile(r"^(build|verify|repair|re-verify|fix|check fix)(\d*) (\S+)(?: 
 NO_RESULT = set()      # agents without a result in their journal: their last steps are always kept
 def git(*a):
     r = subprocess.run(["git", "-C", R, *a], capture_output=True, text=True, timeout=60); return r.stdout.strip() if r.returncode == 0 else ""
+def fp_run(d, ev):
+    """a run that has only the phase "Re-verify" may be a package's build resumed at its re-check (machine 4's find): the re-checker's own prompt says which script it was"""
+    for e in ev:
+        if e.get("type") != "started": continue
+        try:
+            if "of one work package of the Hollow factory: it was built, verified and repaired" in open(f"{d}/agent-{e['agentId']}.jsonl", errors="replace").readline(): return True
+        except OSError: pass
+    return False
 def first_time(d, ev):
     for e in ev:
         if e.get("type") == "started":
@@ -54,7 +62,7 @@ def runs():
             if not m: continue
             r = done.get(e["agentId"], {}).get("result"); v = r.get("verdict") if isinstance(r, dict) else None
             st.append([m[1], int(m[2] or 0), m[3], m[4], e["agentId"], isinstance(r, dict), v])
-        ph = {e.get("phase") for e in ev if e.get("type") == "started"}; post = bool(ph & {"Fix", "Check fix"}) or ph == {"Re-verify"}
+        ph = {e.get("phase") for e in ev if e.get("type") == "started"}; post = bool(ph & {"Fix", "Check fix"}) or (ph == {"Re-verify"} and not fp_run(d, ev))
         NO_RESULT.update(x[4] for x in st if not x[5])
         for x in st:
             if not x[5]: x[5], x[6] = written(d, x[4], x[2], x[0], x[1], x[3], post)
@@ -107,7 +115,7 @@ def have_of(evs, before):
             if s == "verify": ls[l or ""] = w if d else None
         if not any(s[0] == "build" for s in evs):                                       # (begun after a stop: the other checker's verdict is from before)
             for l, w in (before.get("lens") or {}).items(): ls.setdefault(l, w)
-        if all(ls.values()): return {"build": True, "verdict": "FAIL" if "FAIL" in ls.values() else "PASS"}, "repair"
+        if all(ls.values()): return ({"build": True, "verdict": "FAIL"}, "repair 1") if "FAIL" in ls.values() else ({"build": True, "verdict": "PASS"}, "finished")
         h = {"build": True}
         if any(ls.values()): h["lens"] = {k: w for k, w in ls.items() if w and k}
         return h, "verify"

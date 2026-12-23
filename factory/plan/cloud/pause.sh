@@ -29,7 +29,7 @@ for i in $OWN $EXTRA; do
   [ "$at" = yes ] || bad=$((bad+1))
   printf '%-16s %-10s %-9s %-26s %s\n' "$i" "${h:0:9}" "$at" "$(python3 -c "import json;print(json.load(open('$F/runs/$i/stage.json'))['now'])" 2>/dev/null || echo 'no run yet')" "$([ -f "$F/runs/$i/uncommitted.patch" ] && grep -c '^diff --git' "$F/runs/$i/uncommitted.patch") "
 done
-left=$(ps -eo pid=,args= | grep '[/]plan/bin/hrun ' | grep -v "$$" | awk '{print $1": "$4" "$5" "$7}' | sort -u -k2 | head -20)
-[ -z "$left" ] || { echo; echo "suites still running or queued (if their workflow is stopped, end them by these pids, so that they write into nobody's next run):"; echo "$left"; }
+left=$(ps -eo sess=,args= | grep '[/]plan/bin/hrun ' | awk '{print $1}' | sort -u)
+[ -z "$left" ] || { echo; echo "suites still running or queued after their agents (an agent's own batch script starts the next one when a suite is ended: end the whole session, so that nothing writes into somebody's next run):"; for q in $left; do echo "  pkill -s $q    # $(ps -o args= -p "$q" 2>/dev/null | cut -c1-90) -> $(ps -s "$q" -o args= | grep -m1 '[/]plan/bin/hrun ' | cut -d' ' -f3-6)"; done; }
 [ $bad = 0 ] && echo "SAVED: machine $N, all of it, $(date -u +%H:%M:%S) UTC" || echo "NOT SAVED: $bad package(s) differ - run it again; if it stays, say so to the coordinator"
 exit $bad

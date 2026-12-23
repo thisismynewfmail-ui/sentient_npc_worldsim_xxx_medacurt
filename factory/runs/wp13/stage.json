@@ -11,24 +11,24 @@
   }
  },
  "id": "wp13",
- "run": "wf_fd1e04b9-835",
- "started": "2026-12-23T08:46:53.964Z",
+ "run": "wf_c06ecec3-925",
+ "started": "2026-12-23T13:13:25.270Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
  },
  "agents": [
   [
-   "re-verify",
+   "fix",
    null,
-   "a71029b393b2f59f0",
-   "done",
-   "FAIL"
+   "aa07c16e8b664a9c6",
+   "open",
+   null
   ]
  ],
  "post": true,
- "branch": "fp/wp13",
- "head": "2aecf38d2092d0b1a0e0672b1f49c71be2a49fcb",
+ "branch": "fp/wp13-r2",
+ "head": "3756b6cc5858dac737025ac65e6abd433d48930f",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:36Z"
+ "as_of": "2026-12-23T13:20Z"
 }

@@ -23,12 +23,12 @@ function light(x, y, z, ny, floor, least, air) {
   const blk = Math.max(least, w.lightAt(x, y, z)[1] / 15), h = y - floor, fx = M._fx(x, y, z), top = Math.max(s[0], s[1], s[2]), near = 0.35 * ss(0.5, 0.82, blk);
   let k = blk ** 4 * 5.5; if (fx === 5) k *= (0.34 + 0.9 * Math.exp(-Math.max(0, h - 1.8) * 0.42)) * (1.25 - 0.6 * Math.abs(ny));
   const hi = 1 - 0.7 * ss(2.4, 8, h), f = 1.9 * hi * (0.7 + 0.3 * ny), o = [0, 1, 2].map((i) => (s[i] + (top - s[i]) * near) * k + s[4 + i] * f);
-  if (air && HAS_UP) { const u = (fx === 1 ? 0.24 : 0.15) * ss(2.4, 3.6, h) * (fx === 8 ? 1 - ss(12, 17, h) : 1 - ss(6.2, 8.5, h)) * (0.8 - 0.6 * ny); for (let i = 0; i < 3; i++) o[i] += (s[i] * 0.8 + top * 0.2) * u; }
+  if (air && HAS_UP) { const g = fx === 5 ? 0.34 + 0.9 * Math.exp(-Math.max(0, h - 1.8) * 0.42) : 1, u = g * (fx === 1 ? 0.48 : 0.36) * ss(1.9, 3.1, h) * (fx === 8 ? 1 - ss(13, 18, h) : 1 - ss(10, 13, h)) * (0.8 - 0.6 * ny); for (let i = 0; i < 3; i++) o[i] += (s[i] * 0.6 + top * 0.4) * u; }
   return lum(o);
 }
 const HAS_UP = (await mod('hollow/mood.js')).MOOD_GLSL.includes('vec3 moodUp(');
 const med = (a, q = 0.5) => (a.length ? a.sort((p, r) => p - r)[Math.min(a.length - 1, Math.floor(a.length * q))] : NaN), f3 = (v) => (Number.isNaN(v) ? '   - ' : v.toFixed(3));
-const HS = [1.3, 3.5, 4.5, 5.5, 6.5];
+const HS = [1.3, 2.8, 4.5, 6.5, 8.5];
 console.log('hall                 vault | ' + HS.map((h) => 'at ' + h + ' m: median, darkest tenth').join(' | ') + ' | vault: median');
 for (const h of plan.halls) {
   if (h.deck < 1 || /alcove|corridor|shaft/.test(h.kind)) continue;

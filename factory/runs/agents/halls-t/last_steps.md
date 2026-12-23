@@ -1,105 +1,5 @@
 # halls-t: its last steps
 
-- GOT   == art-h1 /  M tests/test_placement.py /  M tests/test_weather_v2.py /  M web/js/entities.js /  M web/js/glow.js /  M web/js/hollow/bmat.js /  M web/js/hollow/index.js /  A web/js/hollow/mood.js /  M web/js/mesher_worker.js /  M web/js/person.js /  M web/js/textures.js /  M web/js/world.js / == art-h2 /  M web/js/hollow/hall
-- DID   Bash: See where A, B and C are in git, and my two test runs | REPO=/home/user/sentient_npc_worldsim_xxx_medacurt; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for a in art-h1 art-h2 art-h3; do echo "== $a"; git -C $REPO/.claude/worktrees/$a log --oneline | head -4; git -C $REPO/.claude/worktrees/$a branch --show-current; done; git -C $REPO branch --list '*hall*' '*art*'; tail -40 $F/runs/halls/shared.md | cut -c1-420 | tail -22; for x in m1 m2; do L=$(ls -t $F/runs/halls-t/logs/*$x.sh.log | head -1); echo "== $(basename $L)"; grep -v "^# cwd" $L | cut -c1-420 | tail -42; done; date -u +%H:%M
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_real/sheet_deck2.jpg
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_real/sheet_deck3.jpg
-- GOT   == art-h1 / f43b66c8 Preview: merge fp/wp27 at a13da2c into factory-next / 524d795b Preview: merge fp/v1img at c2aa647 into factory-next / 05427247 Preview: merge fp/wp26 at 98707d5 into factory-next / abd7156d Preview: merge fp/wp25 at 8b7ae75 into factory-next / fp/halls-a / == art-h2 / e017d807 WP-33 halls, ar
-- GOT   
-- GOT   
-- DID   Bash: Wait for the new data and its self-test | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 50); do L=$(ls -t $F/runs/halls-t/logs/*m1.sh.log | head -1); grep -q "^# rc=" $L && break; sleep 10; done; date -u +%H:%M; for x in m1 m2; do L=$(ls -t $F/runs/halls-t/logs/*$x.sh.log | head -1); echo "== $(basename $L)"; grep -v "^# cwd" $L | cut -c1-520 | tail -70; done
-- GOT   13:01 / == 125736_13931_m1.sh.log / # hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/m1.sh / # start 2026-12-23T13:00:33+00:00 on light6 / data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/medium - node tests/hollow_halls_judge.mjs --data /
-- DID   Bash: Read how the self-test picks its place in the headroom | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -n "just under three metres" $W/tests/hollow_halls_judge.mjs | cut -c1-200; L=$(grep -n "^function selfTest" $W/tests/hollow_halls_judge.mjs | cut -d: -f1); sed -n "$L,$((L+62))p" $W/tests/hollow_halls_judge.mjs | cut -c1-260
-- GOT   860:  // ---- the headroom: from the ankles to just under three metres; not in a wall's skin, over it, on the floor or in the rock / 864:  probe('head: just under three metres', ['head'], [bit([head[0], head[1] + 1.45, head[2]])]); / function selfTest(M, D) { /   const { THREE } = M, K = new Keep(M, D), P
-- DID   Bash: Pick the head's place by all three heights, and compare the old and new data | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-t
-python3 -B - $W/tests/hollow_halls_judge.mjs <<'E'
-import sys, os
-p=sys.argv[1]; s=open(p).read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("""  const head = first((w) => { const p = [w[0] + 0.5, w[3] + 1.5, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && only(p, W.head) && p; });
-""","""  const head = first((w) => { const at = (h) => [w[0] + 0.5, w[3] + h, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && [0.15, 1.5, 2.95].every((h) => only(at(h), W.head)) && at(1.5); });
-""")
-t=p+'.new'; open(t,'w').write(s); os.replace(t,p)
-E
-node --check $W/tests/hollow_halls_judge.mjs; for s in small medium large ways_small ways_medium ways_large; do node $W/tests/hollow_halls_judge.mjs --data $O/data90/$s
-- GOT   small rot 1 48 cases, bad: [] / medium rot 0 48 cases, bad: [] / large rot 2 48 cases, bad: [] / small rot 0 48 cases, bad: [] / medium rot 0 48 cases, bad: [] / large rot 0 48 cases, bad: [] / data small live 81 of 128 kinds 15 walk 14838 consoles 81 planned only: ['arbour', 'bellows', 'bloom', 'carillon', 'ca
-- DID   Bash: Hold B's committed halls against the new hive with every machine and every rail in it | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-t; R=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees
-node $W/tests/hollow_halls_judge.mjs --data $O/data90/medium --web $R/art-h1/web --self-test --only-self 2>&1 | tail -1 | cut -c1-300
-for a in art-h2 art-h3; do echo "$a: $(git -C $R/$a log --oneline -1 | cut -c1-120)"; ls $R/$a/web/js/hollow | grep -c "kind_"; done
-time timeout 110 node $W/tests/hollow_halls_judge.mjs --data $O/data90/ways_medium --web $R/art-h2/web --do keep --report --samples 2 2>&1 | grep -v " draws .* tris .* vertices" | cut -c1-420 | head -90
-- GOT   {"plans":[],"halls":false,"self":[{"plan":"medium rot 0","cases":{"head":{"want":["head"],"got":["head"],"n":12,"told":[],"samples":[{"hall":"root_hall","why":"head","of":null,"mesh":"Mesh","how":"vertex","at":[-25.51,-23.51,29.51]},{"hall":"root_hall","why":"head","of":null,"mesh":"Mesh","how":"ver
-- DID   Bash: Read how the client cleans a plan, and how B reads the rails | R=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; grep -n "cleanPlan" -r $R/art-h2/web/js/hollow/*.js | cut -c1-200; sed -n '/export function cleanPlan/,/^}/p' $R/art-h2/web/js/hollow/decks.js | cut -c1-200; grep -n "\.ways" $R/art-h2/web/js/hollow/halls*.js | cut -c1-240; git -C $R/art-h2 log -1 --format=%B | head -30
-- GOT   /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/js/hollow/decks.js:80:export function cleanPlan(m) { / /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/js/hollow/decks.js:299:    const P = cleanPlan(m); / export function cleanPlan(m) { /   if (!m || typ
-- DID   Bash: Let the client's plan keep its ways in a scratch copy and judge B's halls again | R=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-t; W=$R/fp-halls
-sed -n 296,330p $R/art-h2/web/js/hollow/halls.js | cut -c1-260; grep -n "ways" $F/runs/halls/b/*.md $F/runs/halls/shared.md 2>/dev/null | grep -i "cleanPlan\|decks.js" | cut -c1-300
-rm -rf $O/b90; cp -r $R/art-h2/web $O/b90 && python3 -B - $O/b90/js/hollow/decks.js <<'E'
-import sys
-p=sys.argv[1]; s=open(p).read(); a="  return P;\n}\n"; i=s.index("export function cleanPlan"); j=s.index(a,i)
-s=s[:j]+"  P.ways = Array.isArray(m.ways) ? m.ways : [];\n"+s[j:]
-open(p,'w').write(s)
-E
-time timeout 110 node $W/tests/hollow_halls_judge.mjs --data $O/data90/ways_medium --web $O/b90 --do keep --report --samples 2 2>&1 | grep -v " draws .* tris .* vertices" | cut -c1-330 | head -70
-- GOT   } /     } catch (e) { this._fail('plaques', e); } /     yield; /   } /   // the plan's ways of goods in local metres: [{ m (how), r (what they sweep), P: points, rock: is the stretch after each in the rock }], once a plan. (A plan that /   // lays none: the two rails of each ring, which stand wherever a deck 
-- DID   Bash: See the floor plans of the three machines B's halls stand in, and B's own notes | python3 - <<'E'
-import json
-F='/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/'
-k=json.load(open(F+'medium/keep.json')); fr=k['frame']; o=fr['o']; p=json.load(open(F+'medium/meta.json'))['plan']
-loc=lambda b:[b[0]-o[0],b[1]-o[1],b[2]-o[2],b[3]-o[0],b[4]-o[1],b[5]-o[2]]
-for d in k['devices']:
-    if d['id'] in ('lavage:1','censer:3','consoler:1','censer:1','censer:2'): print(d['id'],d['hall'],'a',d['local'],'f',d['f'],'fp',loc(d['fp']) if d['fp'] else None,'cells',len(d['cells']), [[c[i]-o[i] for i in range(3)] for c in d['cells']][:4])
-for h in p['halls']:
-    if h['id'] in ('lavage_lane','pens_d1','hub'): print(h['id'],h['kind'],h['deck'],loc(h['box']))
-E
-cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/notes.md | cut -c1-900 | head -40
-- GOT   lavage:1 lavage_lane a [60, -14, 25] f 2 fp [59, -14, 26, 61, -9, 44] cells 1 [[60, -14, 25]] / consoler:1 hub a [55, -14, 43] f 3 fp [54, -14, 43, 55, -12, 44] cells 1 [[55, -14, 43]] / censer:1 shelf_s a [2, -14, 46] f 1 fp [3, -9, 49, 5, -7, 51] cells 1 [[2, -14, 46]] / censer:2 shelf_n a [2, -14, 22] 
-- DID   Bash: Let the known data folders point to the new base's hives | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-t; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls
-mkdir -p $O/data_f43b66c; cd $O/data && ls -la
-for s in small medium large ways_medium; do [ -d $s ] && [ ! -L $s ] && mv $s ../data_f43b66c/$s; ln -sfn ../data90/$s $s; done; for s in ways_small ways_large harvest_small harvest_large; do ln -sfn ../data90/$s $s; done
-# (the links of the old ways_medium point into data/medium: let them point to the old data again)
-for f in chunks.bin registry.json keep.json; do ln -sfn $O/data_f43b66c/medium/$f $O/data_f43b66c/ways_medium/$f; done
-ls -la $O/data; for s in small ways_large; do ls -laL $O/data/$s | head -8; done
-node $W/tests/hollow_halls_judge.mjs --data $O/data/ways_large --web $W/web --self-test --only-self 2>&1 | tail -1 | cut -c1-160
-- GOT   total 24 / drwxr-xr-x  6 root root 4096 Dec 23 12:13 . / drwxr-xr-x 39 root root 4096 Dec 23 13:03 .. / drwxr-xr-x  2 root root 4096 Dec 23 10:20 large / drwxr-xr-x  2 root root 4096 Dec 23 10:15 medium / drwxr-xr-x  2 root root 4096 Dec 23 10:19 small / drwxr-xr-x  2 root root 4096 Dec 23 12:13 ways_medium / tot
-- DID   Bash: Mix B's and C's halls, queue the whole judgement, and tell the team of the new hives | R=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-t; W=$R/fp-halls
-cat > $F/runs/halls/t/tools/mix.sh <<E
-#!/bin/bash
-# B's and C's halls of this moment in one web folder of the new base, the plan's \`ways\` let through (decks.js): mix.sh <folder>
-set -e
-R=$R; D=\$1; rm -rf "\$D"; cp -r \$R/art-h2/web "\$D"; cp \$R/art-h3/web/js/hollow/halls_great.js "\$D/js/hollow/"
-python3 -B - "\$D/js/hollow/decks.js" <<'P'
-import sys
-p = sys.argv[1]; s = open(p).read()
-if "P.ways" not in s:
-    j = s.index("  return P;\n}\n", s.index("export function cleanPlan")); s = s[:j] + "  P.ways = Array.isArray(m.ways) ? m.ways : [];\n" + s[j:]; open(p, "w").write(s)
-P
-echo "B \$(git -C \$R/art-h2 log --oneline -1 | cut -c1-9)\$(git -C \$R/art-h2 diff --quiet || echo '+'), C \$(git -C \$R/art-h3 log --oneline -1 | cut -c1-9)\$(g
-- GOT   B 50c74f48 , C 4adce052 + / 13:03 / == 125736_13936_m2.sh.log / ok   (c) junk, a string: nothing thrown, nothing said, 0 meshes / ok   (c) junk, no halls: nothing thrown, nothing said, 0 meshes / ok   (c) junk, no wells: nothing thrown, nothing said, 0 meshes / ok   (c) junk, no column: nothing thrown, nothing 
-- DID   Bash: Commit the small repair and write down where I stand | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W && git diff --stat && git add tests/hollow_halls_judge.mjs && git commit -q -F - <<'E'
-WP-33 halls: the judge's place in the headroom is one that no rack goes by
-
-A rail may run as low as 2.85 m over a floor: the self-test takes a place that is headroom alone from
-the ankles to just under three metres.
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
-E
-git log --oneline | head -2; git cat-file -p HEAD | grep -c '^gpgsig'; git status --short | head -3
-python3 -B - <<'E'
-import os
-p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/notes.md'; s=open(p).read()
-i=s.index('- 12:58 UTC')
-s=s[:i]+"""- 13:05 UTC: merged factory-next 90af7d5a (ce1806fa), then a small repair o
-- GOT   tests/hollow_halls_judge.mjs | 2 +- /  1 file changed, 1 insertion(+), 1 deletion(-) / a41e3355 WP-33 halls: the judge's place in the headroom is one that no rack goes by / ce1806fa Merge branch 'factory-next' into fp/halls / 1 / a41e3355 on fp/halls. From your own worktree's root: /tmp/cl / # start 2026-12-23T
-- DID   Bash: Check on the new base whether the faults I found are still there | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; cd $W; grep -n "compileAsync" -r web/js | cut -c1-200; grep -n '"tanks"\|\btanks\b' -r sentient/hollow/*.py sentient/hollow/hive2/*.py | cut -c1-200 | head -30; grep -n "10 s\|< 10" tests/test_hollow_tools.py | head -5
-- GOT   web/js/hollow/bmat.js:1093:// renderer.compileAsync(warmScene(S.m).scene, camera) at the hub's start: the programs compile in the background before / web/js/hollow/devices.js:2794:  // renderer's compileAsync (absent in Node: skipped); its scene is let go once compiled / web/js/hollow/devices.js:2797:  
-- DID   Bash: Wait for the judgement of B's and C's halls together | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 55); do L=$(ls -t $F/runs/halls-t/logs/*m3.sh.log | head -1); grep -q "^# rc=" $L && break; sleep 8; done; date -u +%H:%M; grep -v "^# cwd" $L | cut -c1-520
-- GOT   13:06 / # hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/m3.sh / # start 2026-12-23T13:03:56+00:00 on light6 / B 50c74f48 , C 4adce052 + / == medium harvest 1234 rot 0: kept places {"head":17956,"part":372,"device":103,"body":118,"reach":386,"door":44,"run":280,"
-- DID   Bash: See what the team wrote since, and whether ways1 brought new fixtures | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; date -u +%H:%M; tail -60 $F/runs/halls/shared.md | cut -c1-600; ls -la $F/farm/ways1 $F/runs/ways1 2>/dev/null | head -60; for a in art-h1 art-h2 art-h3; do echo "== $a"; git -C $R/$a log --oneline | head -3; git -C $R/$a status --short | head -5; done; ls -la $F/runs/halls | head -40
-- DID   Bash: Read my last job scripts and my running notes | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/halls/t/jobs/w3.sh; cat $F/runs/halls/t/jobs/m2.sh; ls -la $F/runs/halls/t $F/runs/halls/t/tools $F/runs/halls/t/jobs; head -60 $F/runs/halls/t/notes.md | cut -c1-500
-- GOT   13:06 /  /  / **T -> ways1 (and C, coordinator), 12:02 by the clock: is the band of the two rails free (r 27.45 and 28.55, feet + 5.5, 0.50 / 2.15 / 0.45)? Of BLOCKS: YES, all the way round, on decks 2 and 3 of all three hives** (small labor 4242, medium harvest 1234, large choir 77). / Every block was trie
-- GOT   #!/bin/bash / # the new base as it is, every machine in its place, the stand-in racks on ways1's rails: the ring and three halls / node /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tools/hollow_halls_gallery.mjs --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-
 - DID   Bash: See the rails' branches (ways1, ways3) and C's mixing script | F=/tmp/claude-0/s/700943689241/scratchpad/factory; REPO=/home/user/sentient_npc_worldsim_xxx_medacurt; R=$REPO/.claude/worktrees; date -u +%H:%M; git -C $REPO branch --list '*ways*' '*z6*' '*halls*' -v | cut -c1-200; for b in fp/ways1 fp/ways3 fp/ways0; do echo "== $b"; git -C $REPO log --oneline -5 $b 2>/dev/null; git -C $REPO diff --stat 90af7d5a...$b 2>/dev/null | tail -12; done; cat $F/runs/halls/c/mix.py | head -60; ls $F/runs/ways3 2>/dev/null | head -20; tail -30 $F/runs/ways3/notes.md 2>/dev/null | cut -c1-400
 - GOT   13:06 / + fp/halls   a41e3355 WP-33 halls: the judge's place in the headroom is one that no rack goes by / + fp/halls-a 499f7cdd WP-33 halls, light and air (A): the mood joins the hub's parts in a statement of its own / + fp/halls-b 50c74f48 WP-33 halls (B): thinner lofts, a module's parts sorted by the p
 - DID   Bash: Read the real racks' module, first part | REPO=/home/user/sentient_npc_worldsim_xxx_medacurt; git -C $REPO show fp/ways3:web/js/hollow/ways.js | sed -n 1,140p | cut -c1-260
@@ -168,3 +68,63 @@ node tools/hollow_halls_gallery.mjs --size medium --doctrine harvest --seed 1234
 - GOT   _glow(h, w) { /     h.w = w; /     for (let i = 0; i < h.lights.length; i++) { const a = h.lights[i][0], b = h.lights[i][1], A = a.array; for (let k = 0; k < b.length; k++) A[k * 4 + 3] = b[k] * w; a.needsUpdate = true; } /     for (let i = 0; i < h.fluids.length; i++) { const d = h.fluids[i]; d.uI = d.i0
 - GOT   54:// who makes what on the heap while f runs: ['function file:line bytes', ...], the most first (n rounds of it: bytes a round) / 535:    let bytes = Infinity, ms = Infinity; / 541:      if (b >= a) bytes = Math.min(bytes, (b - a) / 500); / 544:    return { bytes, ms }; / 548:  const stand = () => part.upd
 - DID   Bash: Wait for the pictures of the merged tree | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 40); do A=$(ls -t $F/runs/halls-t/logs/*m4.sh.log | head -1); B=$(ls -t $F/runs/halls-t/logs/*w4.sh.log | head -1); grep -q "^# rc=" $B && break; sleep 10; done; date -u +%H:%M; echo "== $(basename $B)"; grep -v "^# cwd" $B | cut -c1-330 | tail -75; echo "== $(basename $A)"; tail -5 $A | cut -c1-300
+- GOT   13:15 / == 130806_7261_w4.sh.log / # hrun halls-t browser 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/w4.sh / # start 2026-12-23T13:08:06+00:00 on browser1 / out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all / the drawn hive: medium harvest 1234 (dump 14.
+- DID   Bash: Look at the graphics bridge that lacks a call | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -la $F/runs/halls/t/gl $F/runs/halls/a $F/runs/halls/a/* 2>/dev/null | head -60; grep -rn "vertexAttrib" $F/runs/halls/t/gl --include=*.js --include=*.mjs --include=*.c --include=*.py | cut -c1-200 | head; find $F -name "*.c" -path "*gl*" -newermt "2026-12-22" 2>/dev/null | head
+- GOT   -rw-r--r-- 1 root root   4030 Dec 23 12:59 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/notes.md / -rw-r--r-- 1 root root 142291 Dec 23 12:58 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/patch.diff / -rw-r--r-- 1 root root     41 Dec 23 12:58 /tmp/claude-0/s/700943689241/
+- DID   Bash: Read the bridge's calls and which ones three.js wants | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -la $F/runs/halls/t/gl $F/runs/halls/a/tools/gl; diff $F/runs/halls/t/gl/webgl2.mjs $F/runs/halls/a/tools/gl/webgl2.mjs && echo same; sed -n 95,200p $F/runs/halls/t/gl/webgl2.mjs | cut -c1-240; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -o "vertexAttrib[0-9]fv" $W/web/lib/three.module.min.js | sort | uniq -c
+- DID   Bash: See when three.js sets an attribute's default value | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; L=$(ls $W/web/lib/); echo "$L"; python3 - <<'E'
+import re
+s=open('/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/web/lib/three.module.min.js').read()
+for m in re.finditer('vertexAttrib2fv',s): print(s[max(0,m.start()-900):m.start()+260]); break
+E
+grep -n "vertexAttrib" $W/tools/hollow_halls_gallery.mjs | head
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl: / total 84 / drwxr-xr-x 2 root root  4096 Dec 23 09:34 . / drwxr-xr-x 3 root root  4096 Dec 23 13:14 .. / -rw-r--r-- 1 root root  5505 Dec 23 09:32 bridge.cc / -rwxr-xr-x 1 root root 22272 Dec 23 09:32 bridge.node / -rw-r--r-- 1 root root 13
+- GOT   THREE_LICENSE.txt / three.module.min.js / bute){const e=o.data,l=e.stride,g=o.offset;if(e.isInstancedInterleavedBuffer){for(let t=0;t<r.locationSize;t++)d(r.location+t,e.meshPerAttribute);!0!==n.isInstancedMesh&&void 0===s._maxInstanceCount&&(s._maxInstanceCount=e.meshPerAttribute*e.count)}else for(let 
+- DID   Bash: Take over A's repaired bridge and wait for both runs | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cp $F/runs/halls/a/tools/gl/webgl2.mjs $F/runs/halls/t/gl/webgl2.mjs.new && mv $F/runs/halls/t/gl/webgl2.mjs.new $F/runs/halls/t/gl/webgl2.mjs; node --check $F/runs/halls/t/gl/webgl2.mjs && echo ok; for i in $(seq 1 50); do A=$(ls -t $F/runs/halls-t/logs/*m4.sh.log | head -1); B=$(ls -t $F/runs/halls-t/logs/*w4.sh.log | head -1); grep -q "^# rc=" $B && grep -q "^# rc=" $A && break; sleep 10; done; date -u +%H:%M; echo "== $(basename $B)"; grep -v "^# cwd" $B | cut -c1-260 | sed -n '/deck3_hall_coil_hall/,$p'; echo "== $(basename $A)"; grep -v "^# cwd\|^ok " $A | cut -c1-900
+- GOT   ok / 13:17 / == 130806_7261_w4.sh.log / deck3_hall_coil_hall  4.15s  luma 0.172 (0.04..0.44)  185 draws 636k tris  halls 12 draws 83k tris built in 468 ms  racks 7 draws 52k tris / deck3_corner_coil_hall  3.3s  luma 0.148 (0.04..0.38)  223 draws 663k tris  halls 12 draws 83k tris built in 2 ms  racks 8 draw
+- DID   Bash: See how the walked cells are worked out, and how the dump refuses the repository | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -n "walk" $W/tests/test_hollow_halls.py | cut -c1-220 | head -40; grep -n "def \|repository\|git" $W/tools/hollow_halls_dump.py | cut -c1-200
+- DID   Bash: Look at what is walked on in the bell well of the large hive | F=/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t; python3 - <<'E'
+import json
+F='/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/'
+for size, spots in (('ways_large',[('bell_well',(7,-9,31)),]),('large',[])):
+    k=json.load(open(F+size+'/keep.json')); fr=k['frame']; o=fr['o']; p=json.load(open(F+size+'/meta.json'))['plan']
+    w=k['walk']; 
+    print(size,'rot',fr.get('rot'),o, {q:fr[q] for q in fr if q!='o'})
+    if size!='ways_large': continue
+    cells=[(w[i]-o[0],w[i+1]-o[1],w[i+2]-o[2],round(w[i+3]-o[1],2)) for i in range(0,len(w),4)]
+    for h in p['halls']:
+        if h['id']=='bell_well': b=h['box']; print('bell_well',[b[0]-o[0],b[1]-o[1],b[2]-o[2],b[3]-o[0],b[4]-o[1],b[5]-o[2]])
+    near=[c for c in cells if 3<=c[0]<=12 and 28<=c[2]<=36]
+    ys={}
+    for c in near: ys.setdefault(c[1],[]).append((c[0],c[2],c[3]))
+    for y in sorted(ys): print(y,l
+- GOT   3:The data side is made here, from the generator, the stamp and the server's own walk, for a hive of each size (one of them turned): / 5:keep.json, the places nothing may stand in - every cell the server's walkers reach from the gate with the height of its surface (3 m / 13:      before a doorway's plat
+- GOT   ways_large rot None [4066, 64, 4066] {'ex': [1, 0, 0], 'ez': [0, 0, 1]} / bell_well [-1, -14, 24, 9, -6, 36] / -36 47 [(3, 28, -36.0), (3, 29, -36.0), (3, 30, -36.0), (3, 31, -36.0), (3, 32, -36.0), (3, 33, -36.0), (3, 34, -36.0), (3, 35, -36.0), (3, 36, -36.0), (4, 28, -36.0), (4, 29, -36.0), (4, 30, -
+- DID   Bash: See how large the sheets are | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t; python3 - <<'E'
+from PIL import Image
+O='/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/'
+for d in (1,2,3):
+    im=Image.open(O+'sheet_deck%d.jpg'%d); print(d, im.size)
+E
+ls -la $O/merged_all | head -20; grep -n "sheet" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tools/hollow_halls_gallery.mjs | cut -c1-200 | head -30
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck2.jpg
+- GOT   1 (1950, 3136) / 2 (1950, 2206) / 3 (1950, 2516) / total 82428 / drwxr-xr-x  2 root root    4096 Dec 23 13:15 . / drwxr-xr-x 45 root root    4096 Dec 23 13:08 .. / -rw-r--r--  1 root root  923205 Dec 23 13:12 deck1_column_down.png / -rw-r--r--  1 root root 1325662 Dec 23 13:12 deck1_column_in.png / -rw-r--r--  1 ro
+- GOT   
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck1.jpg
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck3.jpg
+- GOT   
+- GOT   
+- DID   Bash: Find how the tool picks a hall's corner view | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -n "corner" $W/tools/hollow_halls_gallery.mjs | cut -c1-240; grep -n "^function\|^async function\|^const .* = (.*=>" $W/tools/hollow_halls_gallery.mjs | cut -c1-160
+- GOT   8://        [--mood day|low|dead] [--quality high|low] [--views tour,corner] [--res 1280x720] [--compare <previous out dir>] / 23://               corner: one view a hall from the corner that sees farthest (deckN_corner_<id>), and one along the curve of the / 113:const VIEWS = new Set(String(args.views 
+- DID   Bash: Read the view choosing and the sheet drawing | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; sed -n 318,420p $W/tools/hollow_halls_gallery.mjs; sed -n 576,656p $W/tools/hollow_halls_gallery.mjs; sed -n 660,696p $W/tools/hollow_halls_gallery.mjs
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/deck1_corner_hub.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/deck1_hall_lavage_lane.png
+- GOT   } /  / // ------------------------------------------------------------------------------------------------- the camera / // what is drawn where a body could stand (the devices' own pick boxes, the tanks' flasks): no view of this / // tool's own looks out of one / function bodies() { /   const L = []; /   for (con
+- GOT   
+- GOT   
+- DID   Bash: Read the native view, the sheets and the end of the run | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; sed -n 827,918p $W/tools/hollow_halls_gallery.mjs; sed -n 919,1045p $W/tools/hollow_halls_gallery.mjs
+- GOT   async function nativeView(dumpDir, errors) { /   for (const f of ['webgl2.mjs']) if (!fs.existsSync(path.join(NATIVE, f))) fail(`--native ${NATIVE}: no ${f} there`); /   // (Mesa keeps the shaders it has compiled: the next run's first picture comes sooner. Read when its library is loaded) /   if (!process
+- DID   Bash: Read the rest of what I am about to change | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -n "SHEET_PY" $W/tools/hollow_halls_gallery.mjs | head -3; L=$(grep -n "^const SHEET_PY" $W/tools/hollow_halls_gallery.mjs | cut -d: -f1); sed -n "$L,$((L+26))p" $W/tools/hollow_halls_gallery.mjs; sed -n 1,60p $W/tools/hollow_halls_gallery.mjs; sed -n 466,475p $W/tools/hollow_halls_gallery.mjs; sed -n 696,714p $W/tools/hollow_halls_gallery.mjs; grep -n "COMPARE" $W/tools/hollow_halls_gallery.mjs | cut -c1-220
+- GOT   799:const SHEET_PY = String.raw` / 908:    const r = spawnSync('python3', ['-B', '-c', SHEET_PY], { input: JSON.stringify({ ...o, cells, file: path.join(out, o.file), TW: 480, TH: Math.round(480 * H / W) }), encoding: 'utf8' }); / const SHEET_PY = String.raw` / import json, os, sys / try: /     from PIL impor
+- DID   Bash: Read the test's own check of the refused folder | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls; grep -n "refuses" $W/tests/test_hollow_halls.py; L=$(grep -n "refuses a folder inside" $W/tests/test_hollow_halls.py | cut -d: -f1); sed -n "$((L-14)),$((L+22))p" $W/tests/test_hollow_halls.py; grep -n "__shot\|s\.view\|fixedAim" $W/tools/hollow_halls_gallery.mjs | cut -c1-160
+- GOT   236:            check(rc == 2 and "refused" in e and not os.path.exists(inside), "the sheet tool refuses %s inside the repository (rc %s %s)" % (what, rc, e.strip()[:160])) / 242:    check(rc == 2 and "refused" in e and not os.path.exists(inside), "the dump refuses a folder inside the repository (rc %

@@ -6,7 +6,7 @@
 //   node tools/hollow_halls_gallery.mjs [--halls <names|deckN|column|all>] [--size small|medium|large] [--doctrine harvest|
 //        labor|archive|transport|choir] [--seed N] [--rot 0..3] [--out <dir>] [--cache <dir>] [--worktree <path>] [--web <folder>]
 //        [--mood day|low|dead] [--quality high|low] [--views tour,corner] [--res 1280x720] [--compare <previous out dir>]
-//        [--no-halls] [--native <dir>] [--dump-only] [--dry-run]
+//        [--no-halls] [--ways [<fixture>]] [--native <dir>] [--dump-only] [--dry-run]
 //
 //   --halls     hall ids (sanguine,night_ward,throat_d2 ...; stair_* every id that begins so), a deck (deck2: all of it),
 //               column (its landings: in, up, down; column_d2 one deck's), or all. The ways between the halls (stairs, the
@@ -20,8 +20,12 @@
 //   --quality   low: the player's low detail (graphics.npc_detail) and the cheap level the hub falls back to on slow frames
 //               (hub._sheenLow), both at once; the budgets are a third
 //   --views     tour: the standing points of tools/hollow_tour.mjs (deckN_hall_<id>, deckN_throat, deckN_column_in/up/down);
-//               corner: one view a hall from the corner that sees farthest (deckN_corner_<id>). Default both
+//               corner: one view a hall from the corner that sees farthest (deckN_corner_<id>), and one along the curve of the
+//               ring, under the racks. Default both
 //   --no-halls  the hall as it is without halls.js (the picture before)
+//   --ways      with the racks on the rails overhead (js/hollow/ways.js, when the web folder has it). The rails are the plan message's
+//               `ways`; a plan without any takes the local_ways of a fixture (a file, or a folder with a fixture_<size>.json: the hive
+//               harvest 1234, no other). The racks' draws and triangles are told beside the architecture's, never in them
 //   --native    draw in Node, without a browser: <dir> holds a WebGL2 context for Node (webgl2.mjs: makeCanvas(w, h) ->
 //               {canvas, gl} over the machine's own OpenGL ES 3). The same page code, shaders and mesher; canvas text (the
 //               plaques' small lines) stays blank. Without it: Chromium (Playwright, SwiftShader)
@@ -109,6 +113,10 @@ const WANT = String(args.halls && args.halls !== true ? args.halls : 'sanguine')
 const VIEWS = new Set(String(args.views && args.views !== true ? args.views : 'tour,corner').split(','));
 const [W, H] = String(args.res || '1280x720').split('x').map((v) => Math.max(64, Math.min(3840, Math.floor(+v || 0)))).concat([720]).slice(0, 2);
 const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+if (COMPARE && realOf(COMPARE) === realOf(out)) fail(`--compare ${COMPARE} is the out dir: its pictures would be drawn over`);
+if (COMPARE && !fs.existsSync(path.join(COMPARE, 'report.json'))) fail(`--compare ${COMPARE}: no report.json there, it is no out dir of an earlier run`);
+const WAYS = args.ways === undefined ? null : typeof args.ways === 'string' ? path.resolve(args.ways) : '';     // (null: not asked for; '': no fixture given)
+if (WAYS && !fs.existsSync(WAYS)) fail(`--ways ${WAYS}: no such file or folder`);
 const NATIVE = typeof args.native === 'string' ? path.resolve(args.native) : null;
 // the budgets of the architecture in view (brief WP-33): high quality, low a third of it
 const LOWK = QUALITY === 'low' ? 1 / 3 : 1;
@@ -190,7 +198,7 @@ const EYE = 1.62, DT = 1 / 60, CH = 128;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const IO = window.__IO;
 const now = () => performance.now();
-const S = window.__S = { shaderErrors: [], laps: {}, thumbs: new Map(), parts: [] };
+const S = window.__S = { shaderErrors: [], laps: {}, thumbs: new Map(), parts: [], racks: null };
 
 window.__init = async (o) => {
   let t = now();
@@ -212,7 +220,10 @@ window.__init = async (o) => {
   renderer.setClearColor(0x000000, 1);
   renderer.setPixelRatio(1);
   renderer.setSize(o.W, o.H, false);
-  renderer.debug.onShaderError = (g, prog, vs, fs) => S.shaderErrors.push(String(g.getProgramInfoLog(prog) || '').slice(0, 300) + ' | ' + String(g.getShaderInfoLog(vs) || '').slice(0, 500) + ' | ' + String(g.getShaderInfoLog(fs) || '').slice(0, 500));
+  renderer.debug.onShaderError = (g, prog, vs, fs) => {
+    const cut = (t, n) => String(t || '').slice(0, n);
+    S.shaderErrors.push(cut(g.getProgramInfoLog(prog), 300) + ' | ' + cut(g.getShaderInfoLog(vs), 500) + ' | ' + cut(g.getShaderInfoLog(fs), 500));
+  };
   const settings = meta.settings || { graphics: { view_distance: 7 }, controls: { fov: 90 } };
   settings.gameplay = settings.gameplay || {};
   if (o.quality === 'low') settings.graphics.npc_detail = 'low';
@@ -247,16 +258,18 @@ window.__init = async (o) => {
   // ---- the architecture, when the worktree has it
   for (const m of o.modules) {
     try {
-      if (hub[m.key]) { S.parts.push({ name: m.file, part: hub[m.key], own: true }); continue; }
+      const keep = (P) => { if (m.racks) S.racks = P; else S.parts.push(P); };
+      if (hub[m.key]) { keep({ name: m.file, part: hub[m.key], own: true }); continue; }
       const mod = await import('/js/hollow/' + m.file);
       const C = m.names.map((n) => mod[n]).find((f) => typeof f === 'function') || (typeof mod.default === 'function' ? mod.default : null);
-      if (!C) { if (m.key === 'halls') console.warn(m.file + ': no class exported as ' + m.names.join(', ') + ' or default (nothing drawn from it)'); continue; }   // (halls_great.js may be a table halls.js reads)
+      if (!C) { if (m.key !== 'hallsGreat') console.warn(m.file + ': no class exported as ' + m.names.join(', ') + ' or default (nothing drawn from it)'); continue; }   // (halls_great.js may be a table halls.js reads)
       const p = new C(game, hub, { tool: true, quality: o.quality });
       hub[m.key] = p;
       hub.parts.push(p);
-      S.parts.push({ name: m.file, part: p });
+      keep({ name: m.file, part: p });
     } catch (e) { console.error(m.file + ': ' + (e && e.stack || e)); }
   }
+  if (!S.racks && hub.ways) S.racks = { name: 'ways.js', part: hub.ways, own: true };
   for (const P of S.parts) {               // (what each frame of it costs)
     P.ms = 0; P.n = 0; P.max = 0;
     if (typeof P.part.update !== 'function') continue;
@@ -278,9 +291,15 @@ window.__init = async (o) => {
   // ---- the messages a joining browser gets
   const id = meta.hive.id, on = pw > 0 ? 1 : 0, low = pw < 0.5 ? 0.4 : 1;
   hub.onMsg({ t: 'hollow', kind: 'hives', list: [{ id, name: meta.hive.name, x: meta.hive.x, z: meta.hive.z, visited: true, alive: o.mood !== 'dead' }] });
+  if (o.ways) meta.plan.ways = o.ways;
   hub.onMsg(meta.plan);
   hub.onMsg({ t: 'hollow', kind: 'levels', hive: id, pw: [pw, pw, pw], band: ['full', 'full', 'full'], tq: on * low, sap: on * 0.8 * low, water: on * 0.8 * low, pneuma: on * 0.8 * low,
     haem: 0.6 * on, gel: 0.6 * on, serum: 0.6 * on, resin: 0.6 * on, belt: on * low });
+  if (Array.isArray(meta.plan.ways)) {     // (how far each way has gone and how fast it goes, transport.md 3.5; without power it stands; the stores two thirds full)
+    const w = {}, q = {}, runs = pw >= 0.3;
+    meta.plan.ways.forEach((x, i) => { const v = runs ? (x.k || 1) * (0.35 + 0.9 * low) : 0; w[x.id] = [i * 7.31, v, v, 2.5, runs ? 'run' : 'halt']; for (const [res] of x.mix || []) q[res] = 14; });
+    hub.onMsg({ t: 'hollow', kind: 'ways', hive: id, w, q, ride: [] });
+  }
   if (hub.conduits && hub.conduits.buildNow) hub.conduits.buildNow();
   lap('conduits');
   S.build = {};
@@ -290,8 +309,13 @@ window.__init = async (o) => {
     S.build[P.name] = Math.round(now() - t0);
   }
   lap('halls');
-  return { laps: S.laps, build: S.build, parts: S.parts.map((p) => p.name) };
+  if (S.racks) { racksNow(); lap('racks'); }
+  return { laps: S.laps, build: S.build, parts: S.parts.map((p) => p.name), racks: S.racks ? S.racks.name : null };
 };
+function racksNow() {
+  const p = S.racks && S.racks.part;
+  if (p && typeof p.buildNow === 'function') try { p.buildNow(); } catch (e) { console.error(S.racks.name + ' buildNow: ' + (e && e.stack || e)); }
+}
 
 // ------------------------------------------------------------------------------------------------- the camera
 // what is drawn where a body could stand (the devices' own pick boxes, the tanks' flasks): no view of this
@@ -358,15 +382,21 @@ function corner(b, y) {
 // a way through (a stair, a ramp, a spoke, a shaft's foot): the two ends of the longest clear look between places one can
 // stand in, from one to the other and back - most of all where the look climbs with the way
 function through(b, deck) {
-  const spots = [], top = deck > 0 && Number.isFinite(S.meta.plan.surf) ? Math.min(b[4], S.meta.plan.surf) : b[4];      // (the ramp's box holds a piece of the courtyard: not that)
-  for (let y = b[1]; y <= top; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) if (solid(x + 0.5, y - 1, z + 0.5) && free(x + 0.5, y + EYE, z + 0.5) && !inBody(x + 0.5, y + EYE, z + 0.5)) spots.push([x + 0.5, y + EYE, z + 0.5]);
+  const spots = [], surf = S.meta.plan.surf, top = deck > 0 && Number.isFinite(surf) ? Math.min(b[4], surf) : b[4];     // (the ramp's box holds a piece of the courtyard: not that)
+  for (let y = b[1]; y <= top; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) {
+    const e = [x + 0.5, y + EYE, z + 0.5];
+    if (solid(e[0], y - 1, e[2]) && free(...e) && !inBody(...e)) spots.push(e);
+  }
   if (spots.length < 2) return null;
   const up = b[4] - b[1] > 7 ? 6 : 1.6;               // (a stair or a ramp: along the climb, not across its landing)
   const far = (from) => spots.map((q) => [Math.hypot(q[0] - from[0], up * (q[1] - from[1]), q[2] - from[2]), q]).sort((a, c) => c[0] - a[0]);
   const ends = [far(spots[0])[0][1]];
   ends.push(far(ends[0])[0][1], spots[0], spots[spots.length - 1], spots[spots.length >> 1]);
   let best = null, bs = -1;
-  for (const e of ends) for (const [d, q] of far(e).slice(0, 60)) { const t = [q[0], q[1] - 0.2, q[2]], see = sight(e, t), k = see >= Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) - 0.3 ? d : see * 0.6; if (k > bs) { bs = k; best = [e, q]; } }
+  for (const e of ends) for (const [d, q] of far(e).slice(0, 60)) {
+    const t = [q[0], q[1] - 0.2, q[2]], see = sight(e, t), k = see >= Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) - 0.3 ? d : see * 0.6;
+    if (k > bs) { bs = k; best = [e, q]; }
+  }
   return best;
 }
 
@@ -446,6 +476,12 @@ function frames(n, dt) {
   const { env, hub, camera } = S;
   for (let i = 0; i < n; i++) { env.update(dt, camera.position); hub.update(dt, camera); }
 }
+// the halls' light and air (the hub's mood) is laid a slice a frame and then faded in: a still waits until all of it is there
+function moodIn() {
+  const m = S.hub.mood; let n = 0;
+  if (m && typeof m.on === 'number') for (let idle = 0; m.on < 1 && idle < 60 && n < 6000; n += 10) { const was = m.on; frames(10, DT); idle = m.on !== was || m._gen ? 0 : idle + 1; }
+  return n;
+}
 
 // ------------------------------------------------------------------------------------------------- the numbers
 // the architecture's own meshes in view: draws and triangles as three would draw them (its frustum test); its vertices in
@@ -455,6 +491,8 @@ const srcId = (t) => { if (!SRC.has(t)) SRC.set(t, SRC.size); return SRC.get(t);
 // what makes three compile a program of its own: the material's sources and defines, and how it is drawn
 const formKey = (x, m) => [srcId(m.vertexShader), srcId(m.fragmentShader), JSON.stringify(m.defines || {}), !!x.isInstancedMesh, !!(x.isInstancedMesh && x.instanceColor), !!m.vertexColors, m.side,
   m.transparent === false && m.blending === THREE.NormalBlending && !m.alphaToCoverage, !!m.premultipliedAlpha, !!x.isPoints, String(m.customProgramCacheKey ? m.customProgramCacheKey() : '')].join('|');
+const formName = (x, m) => (x.name || x.type) + ' (' + [x.isInstancedMesh ? 'instanced' + (x.instanceColor ? ', a colour each' : '') : x.isPoints ? 'points' : 'a mesh', ...Object.keys(m.defines || {}),
+  m.transparent ? 'see-through' : '', m.side === THREE.DoubleSide ? 'both sides' : m.side === THREE.BackSide ? 'the far side' : ''].filter(Boolean).join(', ') + ')';
 // how a program's key (three r170: getProgramCacheKey) differs from the nearest one the devices have, in words
 const KEYS = ('precision outputColorSpace envMapMode envMapCubeUVHeight mapUv alphaMapUv lightMapUv aoMapUv bumpMapUv normalMapUv displacementMapUv emissiveMapUv metalnessMapUv roughnessMapUv anisotropyMapUv clearcoatMapUv ' +
   'clearcoatNormalMapUv clearcoatRoughnessMapUv iridescenceMapUv iridescenceThicknessMapUv sheenColorMapUv sheenRoughnessMapUv specularMapUv specularColorMapUv specularIntensityMapUv transmissionMapUv thicknessMapUv combine fogExp2 ' +
@@ -466,7 +504,10 @@ const BITS = [{ 1: 'instanced', 2: 'a colour an instance', 3: 'a morph an instan
 const LIGHTS = [KEYS.indexOf('numDirLights'), KEYS.indexOf('numLightProbes')];
 const unlit = (k) => { const t = k.split(','), n = t.length - 4 - KEYS.length; for (let i = LIGHTS[0]; i <= LIGHTS[1]; i++) if (n + i >= 0) t[n + i] = '*'; return t.join(); };
 function whyNew(key) {
-  const cut = (k) => { const t = k.split(','), n = t.length - 4 - KEYS.length; return { src: t.slice(0, 2).join(), def: t.slice(2, Math.max(2, n)).join(' '), par: t.slice(n, n + KEYS.length), bits: [+t[t.length - 4], +t[t.length - 3]], own: t[t.length - 1] }; };
+  const cut = (k) => {
+    const t = k.split(','), e = t.length, n = e - 4 - KEYS.length;
+    return { src: t.slice(0, 2).join(), def: t.slice(2, Math.max(2, n)).join(' '), par: t.slice(n, n + KEYS.length), bits: [+t[e - 4], +t[e - 3]], own: t[e - 1] };
+  };
   const a = cut(key); let best = null;
   for (const w of S.warm) {
     const b = cut(w), L = [];
@@ -496,7 +537,8 @@ function archStats() {
       for (const m of Array.isArray(x.material) ? x.material : [x.material]) {
         const q = m && S.renderer.properties.get(m).programs; if (!q) continue;
         for (const k of q.keys()) keys.add(unlit(k));
-        const f = formKey(x, m); if (!S.warmForms.has(f) && !forms.has(f)) forms.set(f, (x.name || x.type) + (x.isInstancedMesh ? (x.instanceColor ? ' (instanced, a colour each' : ' (instanced') : x.isPoints ? ' (points' : ' (a mesh') + Object.keys(m.defines || {}).map((d) => ', ' + d).join('') + (m.transparent ? ', see-through' : '') + (m.side === THREE.DoubleSide ? ', both sides' : m.side === THREE.BackSide ? ', the far side' : '') + ')');
+        const f = formKey(x, m);
+        if (!S.warmForms.has(f) && !forms.has(f)) forms.set(f, formName(x, m));
       }
       if (vis && (!x.frustumCulled || frustum.intersectsObject(x))) {
         const dr = Math.min(n, Number.isFinite(g.drawRange.count) ? g.drawRange.count : n), inst = x.isInstancedMesh ? x.count : 1;
@@ -510,6 +552,17 @@ function archStats() {
   o.programs = keys.size; for (const k of keys) if (!S.warm.has(k)) o.fresh++;
   o.all = S.warm.size + o.fresh;
   if (o.fresh) { o.forms = [...forms.values()].slice(0, 12); o.why = [...keys].filter((k) => !S.warm.has(k)).map(whyNew); }
+  return o;
+}
+// what of a group three would draw from here
+function drawnOf(group) {
+  const o = { draws: 0, tris: 0 };
+  if (group && group.isObject3D) group.traverseVisible((x) => {
+    const g = x.geometry, n = x.isInstancedMesh ? x.count : 1; if (!(x.isMesh || x.isPoints || x.isLine) || !g || !n || (x.frustumCulled && !frustum.intersectsObject(x))) return;
+    const c = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0, k = Math.min(c, Number.isFinite(g.drawRange.count) ? g.drawRange.count : c);
+    if (k > 0) { o.draws++; if (x.isMesh) o.tris += k / 3 * n; }
+  });
+  o.tris = Math.round(o.tris);
   return o;
 }
 let PX = null;
@@ -548,10 +601,12 @@ window.__shot = async (s) => {
   const t1 = now();
   // the architecture of the halls in sight, built at once (in the game: a slice a frame)
   for (const P of S.parts) if (typeof P.part.buildNow === 'function') { try { P.part.buildNow(); } catch (e) { console.error(P.name + ' buildNow: ' + (e && e.stack || e)); } }
+  racksNow();
   const tb = now();
   // the hub's cheap level is a matter of slow frames (index.js _surfaces): brought about once, by slow frames, and kept
   const low = S.o.quality === 'low';
   if (low && !S.low) { frames(170, 0.05); S.low = true; }
+  const mf = moodIn(); if (S.hub.mood && typeof S.hub.mood.on === 'number' && S.hub.mood.on < 1) rec.notes.push('the mood is ' + Math.round(S.hub.mood.on * 100) + ' % on after ' + mf + ' frames');
   for (const P of S.parts) { P.ms = 0; P.n = 0; P.max = 0; }
   frames(s.steps || 80, low ? 0.03 : DT);
   const t2 = now();
@@ -563,6 +618,7 @@ window.__shot = async (s) => {
   rec.luma = luma();
   const t3 = now();
   rec.arch = archStats();
+  if (S.racks) rec.racks = drawnOf(S.racks.part.group || S.racks.part.root);
   rec.upd = S.parts.map((P) => ({ part: P.name, ms: +(P.n ? P.ms / P.n : 0).toFixed(3), max: +P.max.toFixed(2) }));
   if (IO.thumb) S.thumbs.set(s.name, await IO.thumb(S.renderer.domElement, S.o.TW, S.o.TH));
   await IO.save(s.name, S.renderer.domElement, PX, S.o.W, S.o.H);
@@ -602,7 +658,10 @@ window.__ready = true;
 // the standing points of tools/hollow_tour.mjs (deckShots), and a corner view a hall (its spot found in the page)
 const EYE = 1.62;
 const aim = (c, t) => ({ pos: c, yaw: Math.atan2(c[0] - t[0], c[2] - t[2]), pitch: Math.atan2(t[1] - c[1], Math.hypot(t[0] - c[0], t[2] - c[2]) || 1e-6), look: t });
-const HALL_KINDS = ['hall', 'landing', 'quarters', 'mezzanine'];
+// the rooms between the halls (seen from end to end, by name only); whatever else a plan has, a kind of room made after this tool
+// included, is a hall. (The courtyard is a `yard` too: the one above ground)
+const BETWEEN = ['throat', 'spoke', 'stair', 'shaft', 'corridor', 'alcove'];
+const isHall = (h) => !BETWEEN.includes(h.kind) && !(h.kind === 'yard' && !(h.deck > 0));
 function deckShots(plan, deck) {
   const shots = [], D = (plan.decks || []).find((d) => d.id === deck);
   if (!D) return shots;
@@ -610,7 +669,7 @@ function deckShots(plan, deck) {
   const axis = col ? [(col.box[0] + col.box[3] + 1) / 2, (col.box[2] + col.box[5] + 1) / 2] : [(plan.ext[0] + plan.ext[2]) / 2, (plan.ext[1] + plan.ext[3]) / 2];
   const halls = (plan.halls || []).filter((h) => h.deck === deck);
   const center = (b) => [(b[0] + b[3] + 1) / 2, (b[2] + b[5] + 1) / 2];
-  for (const h of halls.filter((x) => HALL_KINDS.includes(x.kind))) {
+  for (const h of halls.filter(isHall)) {
     const b = h.box, c = center(b), sx = b[3] + 1 - b[0], sz = b[5] + 1 - b[2], inset = Math.max(0.8, Math.min(1.6, Math.min(sx, sz) / 4));
     const dx = axis[0] - c[0], dz = axis[1] - c[1];
     const cam = Math.abs(dx) / sx > Math.abs(dz) / sz ? [dx > 0 ? b[3] + 1 - inset : b[0] + inset, c[1]] : [c[0], dz > 0 ? b[5] + 1 - inset : b[2] + inset];
@@ -623,6 +682,8 @@ function deckShots(plan, deck) {
     const b = th.box, sx = b[3] + 1 - b[0], sz = b[5] + 1 - b[2], c = center(b), y = Math.max(b[1], feet) + EYE;
     const from = sx >= sz ? [b[0] + 1, c[1]] : [c[0], b[2] + 1], to = sx >= sz ? [b[3], c[1]] : [c[0], b[5]];
     shots.push(Object.assign({ name: `deck${deck}_throat`, view: 'tour', deck, hall: th.id, title: th.name, ground: true }, aim([from[0], y, from[1]], [to[0], y - 0.3, to[1]])));
+    const r = Math.min(sx, sz) / 2 - 2, [p, q] = [3.6, 4.2].map((a) => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]);      // (the middle of the ring, between two spokes)
+    shots.push(Object.assign({ name: `deck${deck}_corner_${th.id}`, view: 'corner', deck, hall: th.id, title: th.name + ', along its curve', ground: true }, aim([p[0], y, p[1]], [q[0], y + 1, q[1]])));
   }
   if (col) {
     const ang = deck * 1.9, r = 6.4, p = [axis[0] + Math.sin(ang) * r, eye, axis[1] + Math.cos(ang) * r], inn = aim(p, [axis[0], eye - 0.2, axis[1]]), hall = 'column_d' + deck;
@@ -646,7 +707,7 @@ function chosen(plan) {
 }
 function chosen0(plan) {
   const all = [1, 2, 3].flatMap((d) => deckShots(plan, d)), known = new Set();
-  const hit = (s, w) => w === 'all' || w === s.hall || w === s.name || w === 'deck' + s.deck || (w === 'column' && /^column_/.test(s.hall)) || (w === 'throat' && /_throat$/.test(s.name));
+  const hit = (s, w) => w === 'all' || w === s.hall || w === s.name || w === 'deck' + s.deck || (w === 'column' && /^column_/.test(s.hall)) || (w === 'throat' && /_throat/.test(s.name));
   const list = all.filter((s) => { const w = WANT.filter((x) => hit(s, x)); w.forEach((x) => known.add(x)); return w.length && (VIEWS.has(s.view) || WANT.includes(s.name)); });
   // (a name with a * at its end: every room whose id begins so. The ways between the halls: seen from end to end)
   for (const w of WANT) {
@@ -664,10 +725,25 @@ function chosen0(plan) {
   return list;
 }
 
+// where the racks run (--ways), as the plan message carries it (transport.md 3.1): its own `ways`, else a fixture's, or null
+function waysFor(meta) {
+  const P = meta.plan, file = WAYS && (fs.statSync(WAYS).isDirectory() ? path.join(WAYS, `fixture_${SIZE}.json`) : WAYS), none = (why) => { console.log(`no racks: ${why}`); return null; };
+  if (!fs.existsSync(path.join(WEB, 'js', 'hollow', 'ways.js'))) return none(`${WEB} has no js/hollow/ways.js`);
+  if (Array.isArray(P.ways) && P.ways.length) return P.ways;
+  if (!file) return none('this plan has no ways (a fixture: --ways <file or folder>)');
+  if (DOCTRINE !== 'harvest' || SEED !== 1234 || ROT) return none('a fixture is of the hive harvest 1234 alone, unturned');
+  if (!fs.existsSync(file)) return none(`there is no ${file}`);
+  const list = JSON.parse(fs.readFileSync(file, 'utf8')).local_ways, ring = P.halls.find((h) => h.kind === 'throat');
+  if (!Array.isArray(list) || !ring) return none(ring ? `${file} has no local_ways` : 'this plan has no ring');
+  // (the plan's own frame starts at the corner of the ring's box, on the ground's surface)
+  const o = [ring.box[0], P.surf, ring.box[2]], at = (p) => p && [p[0] + o[0], p[1] + o[1], p[2] + o[2], ...p.slice(3)], all = (L, f) => (L || []).map(f);
+  return list.map((w) => ({ ...w, pts: all(w.pts, at), wheels: all(w.wheels, at), hatch: all(w.hatch, (h) => ({ ...h, p: at(h.p) })), st: all(w.st, (q) => ({ ...q, p: at(q.p), stand: at(q.stand) })) }));
+}
+
 // ---------------------------------------------------------------------------------------------- where it is drawn
 // both views answer call(name, arg) (a function of the page code) and close()
 const NOISE = /GPU stall|swiftshader|Automatic fallback|GL Driver Message|WebGL: too many errors|THREE\.WebGLRenderer: KHR_parallel_shader_compile/i;
-const OPTIONAL = /^ \/js\/hollow\/halls\w*\.js$/;         // (a module of the halls' another one asks for: it may not be there yet)
+const OPTIONAL = /^ \/js\/hollow\/(halls|ways)\w*\.js$/;  // (a module of the halls' or the racks' another one asks for: it may not be there yet)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 async function browserView(dumpDir, errors, ignored) {
   const server = http.createServer((req, res) => {
@@ -790,9 +866,14 @@ async function nativeView(dumpDir, errors) {
     createRadialGradient() { return { addColorStop() {} }; }
     createLinearGradient() { return { addColorStop() {} }; }
   }
-  for (const n of ['save', 'restore', 'translate', 'rotate', 'scale', 'setTransform', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke', 'clip', 'fillText', 'strokeText', 'strokeRect', 'drawImage', 'putImageData', 'setLineDash']) Ctx.prototype[n] = function () {};
+  const DUMB = 'save restore translate rotate scale setTransform beginPath closePath moveTo lineTo arc arcTo ellipse rect quadraticCurveTo bezierCurveTo fill stroke clip fillText strokeText strokeRect drawImage putImageData setLineDash';
+  for (const n of DUMB.split(' ')) Ctx.prototype[n] = function () {};
   class El {
-    constructor(tag) { this.tagName = String(tag).toUpperCase(); this.style = {}; this.children = []; this.dataset = {}; this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false }; if (tag === 'canvas') { this.width = 300; this.height = 150; } }
+    constructor(tag) {
+      this.tagName = String(tag).toUpperCase(); this.style = {}; this.children = []; this.dataset = {};
+      this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+      if (tag === 'canvas') { this.width = 300; this.height = 150; }
+    }
     getContext(k) { return k === '2d' ? (this._c = this._c || new Ctx(this)) : null; }
     _pixels() { const n = this.width * this.height * 4; if (!this._d || this._d.length !== n) this._d = new Uint8Array(n); return this._d; }
     appendChild(c) { this.children.push(c); return c; }
@@ -807,7 +888,8 @@ async function nativeView(dumpDir, errors) {
     window: g, innerWidth: W, innerHeight: H, devicePixelRatio: 1, HTMLElement: El, Image: class {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, addEventListener() {}, removeEventListener() {},
     location: { href: 'http://local/', host: 'local', protocol: 'http:', search: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     localStorage: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) },
-    document: { createElement: (t) => new El(t), createElementNS: (n, t) => new El(t), getElementById: (k) => (k === 'g' ? canvas : null), body: new El('body'), head: new El('head'), documentElement: new El('html'), addEventListener() {}, removeEventListener() {},
+    document: { createElement: (t) => new El(t), createElementNS: (n, t) => new El(t), getElementById: (k) => (k === 'g' ? canvas : null),
+      body: new El('body'), head: new El('head'), documentElement: new El('html'), addEventListener() {}, removeEventListener() {},
       querySelector: () => null, querySelectorAll: () => [], fonts: { ready: Promise.resolve(), load: async () => [] } },
     Worker: class {
       constructor(url) {
@@ -845,6 +927,19 @@ async function nativeView(dumpDir, errors) {
 // ---------------------------------------------------------------------------------------------- the run
 const WEB = typeof args.web === 'string' ? path.resolve(args.web) : path.join(ROOT, 'web');
 if (!fs.existsSync(path.join(WEB, 'js', 'hollow', 'index.js'))) fail(`${WEB} is no web folder of the game`);
+// the numbers in words, and the page that shows them beside the pictures
+const K = (n) => Math.round(n / 1000) + 'k';
+const lumaOf = (r) => `luma ${r.luma.mean.toFixed(3)} (${r.luma.p5.toFixed(2)}..${r.luma.p95.toFixed(2)})`;
+function indexPage(report, timing) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const over = (r) => r.over || [], told = (r) => `${lumaOf(r)}, ${r.draws} draws, ${r.tris} triangles, halls ${r.arch.draws} / ${r.arch.tris}; ${over(r).join(', ')} ${r.notes.join('; ')}`;
+  const figure = (r) => `<figure><img src="${r.name}.png" loading="lazy"><figcaption${over(r).length || r.error ? ' class="bad"' : ''}>${esc(r.name)} - ${esc(r.title)}<br>${esc(r.error || told(r))}</figcaption></figure>`;
+  return `<!doctype html><meta charset="utf-8"><title>${esc(`${SIZE} ${DOCTRINE} ${SEED}`)}</title>
+<style>body{background:#16181a;color:#ddd;font:14px sans-serif}figure{display:inline-block;margin:6px;width:620px}img{width:100%}.bad{color:#ff8a7a}</style>
+<h1>${esc(`${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`)}</h1><p>mean luma ${report.meanLuma}; ${report.errors.length} browser errors; ${esc(JSON.stringify(timing))}</p>
+${report.errors.map((e) => `<pre class="bad">${esc(e)}</pre>`).join('')}${report.shots.map(figure).join('\n')}`;
+}
+
 async function main() {
   let t = Date.now();
   const dump = hiveDump();
@@ -853,9 +948,10 @@ async function main() {
   const meta = JSON.parse(fs.readFileSync(path.join(dump.dir, 'meta.json'), 'utf8'));
   const shots = chosen(meta.plan);
   if (!shots.length) fail('nothing to draw');
-  shots[0].steps = 420;     // (the mood's volume is painted a slice a frame: the first picture waits for it)
   const modules = args['no-halls'] ? [] : [{ key: 'halls', file: 'halls.js', names: ['Halls'] }, { key: 'hallsGreat', file: 'halls_great.js', names: ['GreatHalls', 'HallsGreat'] }]
     .filter((m) => fs.existsSync(path.join(WEB, 'js', 'hollow', m.file)));
+  const ways = WAYS === null ? null : waysFor(meta);
+  if (ways) modules.push({ key: 'ways', file: 'ways.js', names: ['Ways'], racks: true });
   const errors = [], ignored = [];
   t = Date.now();
   const view = NATIVE ? await nativeView(dump.dir, errors) : await browserView(dump.dir, errors, ignored);
@@ -864,9 +960,9 @@ async function main() {
   let init = null, broken = false;
   try {
     t = Date.now();
-    init = await view.call('__init', { W, H, TW: 480, TH: Math.round(480 * H / W), mood: MOOD, quality: QUALITY, modules });
+    init = await view.call('__init', { W, H, TW: 480, TH: Math.round(480 * H / W), mood: MOOD, quality: QUALITY, modules, ways });
     lap('init', t);
-    console.log(`${meta.hive.name}: ${SIZE} ${DOCTRINE} ${SEED}${dump.cached ? ' (dump cached)' : ` (dump ${timing.dump} s)`}, architecture: ${init.parts.join(', ') || 'none'}; ${shots.length} shots`);
+    console.log(`${meta.hive.name}: ${SIZE} ${DOCTRINE} ${SEED}${dump.cached ? ' (dump cached)' : ` (dump ${timing.dump} s)`}, architecture: ${init.parts.join(', ') || 'none'}${init.racks ? `, the racks: ${init.racks}` : ''}; ${shots.length} shots`);
     if (shots.length > 8) await view.call('__prefetch');
     for (const [i, s] of shots.entries()) {
       const rec = { name: s.name, deck: s.deck, hall: s.hall, title: s.title, view: s.view };
@@ -878,9 +974,13 @@ async function main() {
         if (rec.arch.draws > BUDGET.draws) rec.over.push(`${rec.arch.draws} draws of ${BUDGET.draws}`);
         if (rec.arch.tris > BUDGET.tris) rec.over.push(`${Math.round(rec.arch.tris / 1000)}k triangles of ${Math.round(BUDGET.tris / 1000)}k`);
         if (rec.arch.deckVerts > BUDGET.deckVerts) rec.over.push(`${Math.round(rec.arch.deckVerts / 1000)}k vertices a deck of ${Math.round(BUDGET.deckVerts / 1000)}k`);
-        if (rec.arch.fresh > 0 && rec.arch.all > BUDGET.programs) rec.over.push(`${rec.arch.all} programs of ${BUDGET.programs} (no device has ${rec.arch.fresh}: ${[...(rec.arch.forms || []), ...(rec.arch.why || []).map((q) => 'as a device\'s but ' + q)].join('; ')})`);
-        console.log(`${s.name}  ${rec.seconds}s  luma ${rec.luma.mean.toFixed(3)} (${rec.luma.p5.toFixed(2)}..${rec.luma.p95.toFixed(2)})  ${rec.draws} draws ${Math.round(rec.tris / 1000)}k tris` +
-          `${init.parts.length ? `  halls ${rec.arch.draws} draws ${Math.round(rec.arch.tris / 1000)}k tris${rec.ms.build > 1 ? ` built in ${rec.ms.build} ms` : ''}` : ''}${rec.over.length ? '  OVER BUDGET: ' + rec.over.join(', ') : ''}${rec.notes.length ? '  (' + rec.notes.join('; ') + ')' : ''}`);
+        if (rec.arch.fresh > 0 && rec.arch.all > BUDGET.programs) {
+          const whose = [...(rec.arch.forms || []), ...(rec.arch.why || []).map((q) => 'as a device\'s but ' + q)].join('; ');
+          rec.over.push(`${rec.arch.all} programs of ${BUDGET.programs} (no device has ${rec.arch.fresh}: ${whose})`);
+        }
+        const built = rec.ms.build > 1 ? ` built in ${rec.ms.build} ms` : '', halls = init.parts.length ? `  halls ${rec.arch.draws} draws ${K(rec.arch.tris)} tris${built}` : '';
+        console.log(`${s.name}  ${rec.seconds}s  ${lumaOf(rec)}  ${rec.draws} draws ${K(rec.tris)} tris${halls}${rec.racks ? `  racks ${rec.racks.draws} draws ${K(rec.racks.tris)} tris` : ''}` +
+          (rec.over.length ? '  OVER BUDGET: ' + rec.over.join(', ') : '') + (rec.notes.length ? '  (' + rec.notes.join('; ') + ')' : ''));
       } catch (e) {
         rec.error = String(e && e.message || e).slice(0, 600);
         console.log(`${s.name}: ${rec.error}`);
@@ -893,19 +993,26 @@ async function main() {
     report.shaderErrors = await view.call('__shaderErrors');
     // ---- the sheets
     t = Date.now();
-    const before = COMPARE && fs.existsSync(path.join(COMPARE, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : null;
-    const old = new Map(((before && before.shots) || []).map((r) => [r.name, r]));
+    const before = COMPARE ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : {}, old = new Map((before.shots || []).map((r) => [r.name, r]));
     report.sheets = [];
-    const line = (r) => (r.error ? r.error : `luma ${r.luma.mean.toFixed(3)} (${r.luma.p5.toFixed(2)}..${r.luma.p95.toFixed(2)})  ${r.draws} draws ${Math.round(r.tris / 1000)}k${init.parts.length ? `, halls ${r.arch.draws} / ${Math.round(r.arch.tris / 1000)}k${r.ms && r.ms.build > 1 ? `, built in ${r.ms.build} ms` : ''}` : ''}`);
+    const line = (r) => {
+      if (r.error) return r.error;
+      const built = r.ms && r.ms.build > 1 ? `, built in ${r.ms.build} ms` : '';
+      return `${lumaOf(r)}  ${r.draws} draws ${K(r.tris)}${init.parts.length ? `, halls ${r.arch.draws} / ${K(r.arch.tris)}${built}` : ''}${r.racks ? `, racks ${r.racks.draws} / ${K(r.racks.tris)}` : ''}`;
+    };
     const head = `${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`;
-    for (const d of [1, 2, 3]) {
+    for (const d of [0, 1, 2, 3]) {                                        // (0: the stairs and rooms above ground)
       const list = report.shots.filter((r) => r.deck === d);
       if (!list.length) continue;
       const cells = list.map((r) => ({ img: r.name, label: r.name, sub: line(r), bad: !!r.error || (r.over || []).length > 0 }));
       report.sheets.push(`sheet_deck${d}.jpg`);
       await view.sheet({ file: `sheet_deck${d}.jpg`, title: `deck ${d} - ${head}`, cells, cols: Math.min(4, cells.length) });
-      if (!COMPARE) continue;
-      const pairs = list.flatMap((r) => { const b = old.get(r.name); return [{ url: `/__cmp/${r.name}.png`, label: r.name + ' before', sub: b && b.luma ? line(Object.assign({ arch: { draws: 0, tris: 0 } }, b)) : '' }, { img: r.name, label: r.name + ' after', sub: line(r), bad: !!r.error || (r.over || []).length > 0 }]; });
+      const both = list.filter((r) => old.has(r.name));
+      if (!both.length) continue;
+      const pairs = both.flatMap((r) => {
+        const b = old.get(r.name), was = b.luma ? line({ arch: { draws: 0, tris: 0 }, ...b }) : '';
+        return [{ url: `/__cmp/${r.name}.png`, label: r.name + ' before', sub: was }, { img: r.name, label: r.name + ' after', sub: line(r), bad: !!r.error || (r.over || []).length > 0 }];
+      });
       report.sheets.push(`sheet_compare_deck${d}.jpg`);
       await view.sheet({ file: `sheet_compare_deck${d}.jpg`, title: `deck ${d}, before | after - ${head}`, cells: pairs, cols: pairs.length > 4 ? 4 : 2 });
     }
@@ -923,15 +1030,15 @@ async function main() {
   report.hubPrograms = ok.length ? Math.max(...ok.map((r) => r.arch.all)) : 0; report.newPrograms = ok.length ? Math.max(...ok.map((r) => r.arch.fresh)) : 0;
   report.meanLuma = +mean.toFixed(4);
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><meta charset="utf-8"><title>${esc(SIZE + ' ' + DOCTRINE + ' ' + SEED)}</title><style>body{background:#16181a;color:#ddd;font:14px sans-serif}figure{display:inline-block;margin:6px;width:620px}img{width:100%}.bad{color:#ff8a7a}</style>
-<h1>${esc(`${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`)}</h1><p>mean luma ${report.meanLuma}; ${report.errors.length} browser errors; ${esc(JSON.stringify(timing))}</p>
-${report.errors.map((e) => `<pre class="bad">${esc(e)}</pre>`).join('')}${report.shots.map((r) => `<figure><img src="${r.name}.png" loading="lazy"><figcaption${(r.over || []).length || r.error ? ' class="bad"' : ''}>${esc(r.name)} - ${esc(r.title)}<br>${esc(r.error || `luma ${r.luma.mean} (${r.luma.p5}..${r.luma.p95}), ${r.draws} draws, ${r.tris} triangles, halls ${r.arch.draws} / ${r.arch.tris}; ${(r.over || []).join(', ')} ${r.notes.join('; ')}`)}</figcaption></figure>`).join('\n')}`);
+  fs.writeFileSync(path.join(out, 'index.html'), indexPage(report, timing));
   const over = report.shots.some((r) => (r.over || []).length);
-  console.log(`${ok.length} of ${shots.length} shots, mean luma ${mean.toFixed(3)}, ${init && init.parts.length ? `${report.hubPrograms} hub programs of ${BUDGET.programs} (${report.newPrograms} new), ` : ''}${report.programs} in all${report.twice ? ` (${report.twice} compiled twice)` : ''}, ${report.errors.length} browser errors, ${(report.shaderErrors || []).length} shader errors; ${timing.all} s, ${timing.cpu} s of work (the first shot at ${timing.first} / ${timing.cpuFirst}): ${JSON.stringify(timing)}`);
+  const programs = (init && init.parts.length ? `${report.hubPrograms} hub programs of ${BUDGET.programs} (${report.newPrograms} new), ` : '') +
+    `${report.programs} programs in all${report.twice ? ` (${report.twice} compiled twice)` : ''}`;
+  console.log(`${ok.length} of ${shots.length} shots, mean luma ${mean.toFixed(3)}, ${programs}, ${report.errors.length} browser errors, ${(report.shaderErrors || []).length} shader errors; ` +
+    `${timing.all} s, ${timing.cpu} s of work (the first shot at ${timing.first} / ${timing.cpuFirst}): ${JSON.stringify(timing)}`);
   for (const s of report.sheets || []) console.log('sheet: ' + path.join(out, s));
   for (const e of report.errors.slice(0, 12)) console.log('FAIL browser: ' + e.split('\n')[0]);
   for (const e of (report.shaderErrors || []).slice(0, 4)) console.log('FAIL shader: ' + e.slice(0, 400));
   process.exit((report.shaderErrors || []).length || over ? 2 : report.errors.length || broken || ok.length < shots.length ? 1 : 0);
 }
-main().catch((e) => { process.stderr.write(String(e && e.stack || e) + '\n'); process.exit(1); });
+await main();                                          // (an error goes to Node itself: it names the file, and exits with 1)

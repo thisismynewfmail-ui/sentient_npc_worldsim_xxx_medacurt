@@ -1,4 +1,4 @@
-# One machine of the build farm: what a helper session does (coordinator, Dec 23; the owner approved eight helper sessions on Dec 23)
+# One machine of the build farm: what a helper session does (coordinator, Dec 23; the owner approved sixteen helper sessions on Dec 23: eight in the morning, eight more at noon)
 
 You are the coordinator of ONE helper machine of the Hollow factory build. The main coordinator's session (session_01LFebKK8VZVKJ6Rwmz7rUdx) started you because its own 4-core machine is the limit. Your machine builds, verifies and
 repairs the device packages named in your first message, exactly as the main machine would, and pushes them to their backup branches; you merge nothing and you write no device code yourself: your agents do.

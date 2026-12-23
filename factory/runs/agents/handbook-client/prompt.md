@@ -1,6 +1,6 @@
 # handbook-client: writes the handbook for the browser side of a machine (runs/devkit/)
 
-Worktree: devkit-client. The first instruction, word for word:
+Worktree: no branch: runs/devkit/ (the handbook) and the trial worktree devkit-client. The first instruction, word for word:
 
 You write ONE section of the device builders' handbook for the Hollow factory (a Python voxel NPC world-sim: server `sentient/`, three.js client `web/js/`; the "Hollow" are aliens with underground hives, biomechanical bone-and-chitin architecture in the spirit of H. R. Giger; all content is non-sexual and non-gory). Read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/COMMON.md` first and follow it exactly.
 

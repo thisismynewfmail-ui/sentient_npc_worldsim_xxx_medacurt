@@ -1,8 +1,8 @@
 {
- "router":          {"id": "ac0ef6442a923e286", "what": "reads every builder's needs.md, checks each finding against the code and writes it to its owner (runs/<package>/needs_routed.md)", "tree": ""},
- "handbook-client": {"id": "a2a29f01ff668a21b", "what": "writes the handbook for the browser side of a machine (runs/devkit/)", "tree": "devkit-client"},
- "halls-t":         {"id": "a654d21a33bf8bd8b", "what": "the halls team: tools and the racks between machines (runs/halls/t, shared.md)", "tree": "fp-halls"},
- "halls-a":         {"id": "aa42f6c484a59bb93", "what": "the halls team: light, signs and materials (runs/halls/a)", "tree": "fp-halls"},
- "halls-b":         {"id": "ac4c1e563befc21a0", "what": "the halls team: each hall's architecture (runs/halls/b)", "tree": "fp-halls"},
- "halls-c":         {"id": "ac81c4703a25dcfe7", "what": "the halls team: shafts, landings, wards (runs/halls/c)", "tree": "fp-halls"}
+ "router": {"id": "ac0ef6442a923e286", "what": "reads every builder's needs.md, checks each finding against the code and writes it to its owner (runs/<package>/needs_routed.md)", "tree": ""},
+ "handbook-client": {"id": "a2a29f01ff668a21b", "what": "writes the handbook for the browser side of a machine (runs/devkit/)", "tree": "no branch: runs/devkit/ (the handbook) and the trial worktree devkit-client"},
+ "halls-t": {"id": "a654d21a33bf8bd8b", "what": "the halls team: tools and the racks between machines (runs/halls/t, shared.md)", "tree": "fp/halls (worktree fp-halls)"},
+ "halls-a": {"id": "aa42f6c484a59bb93", "what": "the halls team: light, signs and materials (runs/halls/a)", "tree": "fp/halls-a (worktree art-h1; its last unsaved edits: other_trees/art-h1.patch)"},
+ "halls-b": {"id": "ac4c1e563befc21a0", "what": "the halls team: each hall's architecture (runs/halls/b)", "tree": "fp/halls-b (worktree art-h2; its last unsaved edits: other_trees/art-h2.patch)"},
+ "halls-c": {"id": "ac81c4703a25dcfe7", "what": "the halls team: shafts, landings, wards (runs/halls/c)", "tree": "fp/halls-c (worktree art-h3, on a detached head: fp/halls-c was set to its last commit 25e0d585 at the stop of Dec 23; its last unsaved edits: other_trees/art-h3.patch)"}
 }

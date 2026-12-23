@@ -20,8 +20,8 @@
 //                                                               wall, where no body and no eye can be
 //   sight   (a face) before a doorway's plate, seen from 1.5, 3, 5 and 8 m down the passage it names the room to
 //   way     what hangs from an overhead rail as it goes by (transport.md 3.1): a rack 0.50 m to each side of the rail's line, from
-//           2.15 m under it to 0.45 m over it. The rails are the plan message's `ways`; a plan without any is held to the two
-//           rails of the ring on decks 2 and 3, which are the same in every hive
+//           2.15 m under it to 0.45 m over it, but where the rail runs in the rock; a hatch's frame, 1 m out of the wall. The rails are
+//           the plan message's `ways`; a plan without any is held to the two rails of the ring on decks 2 and 3, all the way round
 //   bay     (told, never a fault) the place of a planned device whose kind this build does not stamp yet
 //   pipe    (told, never a fault) inside another run as conduits.js draws it: a rib may hold a pipe, a sheet through one looks wrong
 import fs from 'node:fs';
@@ -136,27 +136,30 @@ export function makePart(M, game, opts = {}) {
 }
 
 // ------------------------------------------------------------------------------------------------- the rails overhead
-// a way's line: its polygon with every corner rounded by an arc of its own radius (the fourth number of a point; at most what half the
-// shorter side beside it leaves room for), as points whose chords leave the arc by at most 5 mm; a loop comes back to its first point
+// a way's line (transport.md 3.2): its polygon with every corner rounded by an arc of its own radius (the fourth number of a point); two
+// arcs that want more of the side between them than it has share it in proportion. It comes as points [x, y, z, metres from its start]
+// whose chords leave the arcs by at most 5 mm. A loop starts on the side from its first point to the second and comes back there
 export function rail(pts, loop) {
-  const n = pts.length, out = [], len = (v) => Math.hypot(v[0], v[1], v[2]), sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], go = (p, v, t) => p.map((c, j) => c + v[j] * t);
-  const put = (p) => { if (!out.length || len(sub(p, out[out.length - 1])) > 1e-6) out.push(p); };
-  for (let i = 0; i < n; i++) {
-    const b = pts[i].slice(0, 3);
-    if (!loop && (i === 0 || i === n - 1)) { put(b); continue; }
-    // the two sides that meet here and half the angle between them; nothing to round where they run straight on or turn right back
-    const p = sub(pts[(i + n - 1) % n], b), q = sub(pts[(i + 1) % n], b), lp = len(p), lq = len(q), u = p.map((c) => c / lp), v = q.map((c) => c / lq);
-    const half = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))) / 2, turn = Math.PI - 2 * half;
-    const t = Math.min((pts[i][3] || 0) / Math.tan(half), lp / 2, lq / 2), r = t * Math.tan(half);
-    if (!(t > 1e-6) || turn < 1e-4 || half < 1e-4) { put(b); continue; }
-    // the arc round c, from t before the corner to t after it
-    const m = go(u, v, 1), c = go(b, m, r / Math.sin(half) / len(m)), e0 = sub(go(b, u, t), c), e1 = sub(go(b, v, t), c), K = Math.max(2, Math.ceil(turn / Math.sqrt(0.04 / r)));
-    for (let k = 0; k <= K; k++) { const f = turn * k / K; put(c.map((w, j) => w + (e0[j] * Math.sin(turn - f) + e1[j] * Math.sin(f)) / Math.sin(turn))); }
+  const n = pts.length, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], len = (v) => Math.hypot(v[0], v[1], v[2]), go = (p, v, t) => [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t];
+  const side = pts.map((p, i) => sub(pts[(i + 1) % n], p)), long = side.map(len), dir = side.map((v, i) => v.map((c) => c / (long[i] || 1))), prev = (i) => (i + n - 1) % n;
+  const cos = pts.map((p, i) => { const a = dir[prev(i)], b = dir[i]; return Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])); }), turn = cos.map(Math.acos);
+  const round = (i) => pts[i][3] > 0 && turn[i] > 1e-4 && turn[i] < Math.PI - 1e-4 && (loop || (i > 0 && i < n - 1));
+  const want = pts.map((p, i) => (round(i) ? p[3] * Math.tan(turn[i] / 2) : 0)), part = long.map((l, i) => { const w = want[i] + want[(i + 1) % n]; return w > l ? l / w : 1; });
+  const cut = want.map((w, i) => w * Math.min(part[prev(i)], part[i])), out = [], end = () => out[out.length - 1];
+  const straight = (p) => { const d = out.length ? len(sub(p, end())) : 0; if (!out.length || d > 1e-6) out.push([...p, (out.length ? end()[3] : 0) + d]); };
+  if (loop) straight(go(pts[0], dir[0], cut[0]));
+  for (let j = 0; j < n; j++) {
+    const i = loop ? (j + 1) % n : j, t = cut[i], d = dir[prev(i)], e = dir[i], a = go(pts[i], d, -t);
+    straight(a);
+    if (t < 1e-9) continue;
+    // from a, going along d, round to the side e: w is the way from the line to the arc's middle
+    const r = t / Math.tan(turn[i] / 2), w = go([0, 0, 0], sub(e, go([0, 0, 0], d, cos[i])), 1 / Math.sin(turn[i])), K = Math.max(2, Math.ceil(turn[i] / Math.sqrt(0.04 / r))), s0 = end()[3];
+    for (let k = 1; k <= K; k++) { const f = turn[i] * k / K; out.push([...go(go(a, d, r * Math.sin(f)), w, r * (1 - Math.cos(f))), s0 + r * f]); }
   }
-  if (loop) put(out[0]);
   return out;
 }
-export const metres = (L) => L.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - L[i][0], p[1] - L[i][1], p[2] - L[i][2]), 0);
+// the pieces of a stretch s0..s1 of a way that are not in the rock
+const bare = (rock, s0, s1) => (rock || []).reduce((L, [a, b]) => L.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]]).filter(([p, q]) => q - p > 1e-6), [[s0, s1]]);
 // the two rails of the ring on decks 2 and 3 (transport.md 4: out and back round (30, 30), 5.5 m over the feet), in the plan's own frame
 const RINGS = [2, 3].flatMap((deck) => [['out', 28.55], ['back', 27.45]].map(([k, r]) => {
   const y = { 2: -25, 3: -36 }[deck] + 5.5, S = [[-r, -r], [r, -r], [r, r], [-r, r]];
@@ -246,17 +249,22 @@ export class Keep {
       const [x, y, z] = j.at, u = j.dir[0] ? [0.09, 0.76] : [0.76, 0.09];                            // (the plate, its hangers and its line)
       this.box(W.plaque, this.name('plaque ' + j.key + ' by ' + j.by), [x - u[0], y - 0.24, z - u[1], x + u[0], y + 0.24, z + u[1]]);
     }
-    // the rails overhead, and what hangs from them all along
+    // the rails overhead: what hangs from them wherever they are not in the rock, the frames of the hatches they go into it by (a metre out
+    // of the wall) and the wheels a ring turns back on
     const rails = railsOf(D.meta.plan, (p) => this.world(p));
     this.rails = { from: rails.from, judged: {}, not: {}, metres: 0, off: [] }; this.lines = [];
     for (const r of rails.list) {
-      const s = SWEPT[r.m || 'rack'], n = this.name('way ' + r.id), m = r.m || 'rack';
-      if (!s) { this.rails.not[m] = (this.rails.not[m] || 0) + 1; continue; }
-      const L = rail(r.pts, !!r.loop), l = metres(L);
-      this.rails.judged[m] = (this.rails.judged[m] || 0) + 1; this.rails.metres += l;
-      if (fin(r.len) && Math.abs(r.len - l) > 0.02 + r.len * 0.002) this.rails.off.push(`${r.id} is ${l.toFixed(2)} m as drawn here, ${r.len} m by its own word`);
-      for (let i = 1; i < L.length; i++) this.hung(W.way, n, L[i - 1], L[i], s);
-      this.lines.push({ id: r.id, m, L });
+      const m = r.m || 'rack', room = SWEPT[m], n = this.name('way ' + r.id);
+      if (!room) { this.rails.not[m] = (this.rails.not[m] || 0) + 1; continue; }
+      const L = rail(r.pts, !!r.loop), all = L[L.length - 1][3], [side, under, over] = room;
+      this.rails.judged[m] = (this.rails.judged[m] || 0) + 1; this.rails.metres += all; this.lines.push({ id: r.id, m, L });
+      if (fin(r.len) && Math.abs(r.len - all) > 0.01) this.rails.off.push(`${r.id} is ${all.toFixed(2)} m as drawn here, ${r.len} m by its own word`);
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1], b = L[i], at = (s) => [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * (s - a[3]) / (b[3] - a[3]));
+        for (const [p, q] of bare(r.rock, a[3], b[3])) this.hung(W.way, n, at(p), at(q), room);
+      }
+      for (const { p: [x, y, z], n: [u, v] } of r.hatch || []) this.box(W.way, this.name('a hatch of way ' + r.id), [x + Math.min(u, 0) - Math.abs(v), y - 2.6, z + Math.min(v, 0) - Math.abs(u), x + Math.max(u, 0) + Math.abs(v), y + 0.85, z + Math.max(v, 0) + Math.abs(u)]);
+      for (const [x, y, z, w] of r.wheels || []) this.shape([x - w * 2, y - under, z - w * 2], [x + w * 2, y + over, z + w * 2], { w: W.way, n: this.name('a wheel of way ' + r.id), c: [x, z], r2: (w * 2) ** 2, y0: y - under, y1: y + over });
     }
     this.rails.metres = Math.round(this.rails.metres);
     // the looks at the plates: from an eye on the passage's floor, where the voxels leave the way free
@@ -850,7 +858,7 @@ function selfTest(M, D) {
   const roomy = ([x, y, z]) => !K.solid(x - 1, y + 1, z) && !K.solid(x + 1, y + 1, z) && !K.solid(x, y + 1, z - 1) && !K.solid(x, y + 1, z + 1);
 
   // ---- the headroom: from the ankles to just under three metres; not in a wall's skin, over it, on the floor or in the rock
-  const head = first((w) => { const p = [w[0] + 0.5, w[3] + 1.5, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && only(p, W.head) && p; });
+  const head = first((w) => { const at = (h) => [w[0] + 0.5, w[3] + h, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && [0.15, 1.5, 2.95].every((h) => only(at(h), W.head)) && at(1.5); });
   probe('head', ['head'], [bit(head)]);
   probe('head: at the ankles', ['head'], [bit([head[0], head[1] - 1.35, head[2]])]);
   probe('head: just under three metres', ['head'], [bit([head[0], head[1] + 1.45, head[2]])]);
@@ -914,10 +922,11 @@ function selfTest(M, D) {
     for (const k in IN) if (!seen[k]) { const p = at(IN[k]), q = at(OUT[k]); if (only(p, W.way) && only(q, 0) && open(...q.map(Math.floor))) seen[k] = [p, q]; }
   }
   for (const k in IN) if (seen[k]) { probe(`way: just inside, ${k}`, ['way'], [bit(seen[k][0])]); probe(`free: just outside a rack's room, ${k}`, [], [bit(seen[k][1])]); } else if (k !== 'over') lost(`way: just inside, ${k}`, ['way']);
-  const ring = rail([[-28, 0, -28, 28], [28, 0, -28, 28], [28, 0, 28, 28], [-28, 0, 28, 28]], true), from = ring.map((q) => Math.hypot(q[0], q[2]));
-  const bent = rail([[0, 0, 0, 0], [10, 0, 0, 2], [10, 5, 9, 0]], false);
-  out['a ring is round'] = { want: [175.9, 28, 28], got: [+metres(ring).toFixed(1), +Math.min(...from).toFixed(3), +Math.max(...from).toFixed(3)], n: 1 };
-  out['a way ends where it ends, its corner cut'] = { want: [[0, 0, 0], [10, 5, 9], true], got: [bent[0], bent[bent.length - 1], bent.every((q) => Math.hypot(q[0] - 10, q[1], q[2]) > 0.7)], n: 1 };
+  const ring = rail([[-28, 0, -28, 28], [28, 0, -28, 28], [28, 0, 28, 28], [-28, 0, 28, 28]], true), from = ring.map((q) => Math.hypot(q[0], q[2])), last = ring[ring.length - 1];
+  out['a ring is round and comes back to where it starts'] = { want: [175.93, 28, 28, true], got: [+last[3].toFixed(2), +Math.min(...from).toFixed(3), +Math.max(...from).toFixed(3), Math.hypot(last[0] - ring[0][0], last[2] - ring[0][2]) < 1e-6], n: 1 };
+  const two = rail([[0, 0, 0, 0], [10, 0, 0, 6], [10, 0, 4, 2], [20, 0, 4, 0]], false), has = (x, z) => two.some((q) => Math.hypot(q[0] - x, q[2] - z) < 1e-6);
+  out['two arcs share a side too short for both'] = { want: [22.28, true, true, true], got: [+two[two.length - 1][3].toFixed(2), has(7, 0), has(10, 3), has(11, 4)], n: 1 };
+  out['a way in the rock is let be'] = { want: [[0, 2], [5, 6], [9, 10]], got: bare([[2, 5], [6, 9]], 0, 10), n: 1 };
   // (a slant one, up to the right: under its line at the near end, not under it at the far one)
   const slant = { h: [0, 10, 0], d: [2, 1, 0], r2: 0.5 ** 2, under: 2.15, over: 0.45 };
   out['a slant way'] = { want: [true, false, true, false], got: [hangs(slant, 0.2, 8, 0), hangs(slant, 1.8, 8, 0), hangs(slant, 1.8, 11.2, 0.3), hangs(slant, 1, 10, 0.6)], n: 1 };

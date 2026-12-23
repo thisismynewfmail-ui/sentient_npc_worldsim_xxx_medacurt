@@ -1,6 +1,6 @@
 # halls-c: the halls team: shafts, landings, wards (runs/halls/c)
 
-Worktree: fp-halls. The first instruction, word for word:
+Worktree: fp/halls-c (worktree art-h3, on a detached head: fp/halls-c was set to its last commit 25e0d585 at the stop of Dec 23; its last unsaved edits: other_trees/art-h3.patch). The first instruction, word for word:
 
 You are ART EXPLORER C (the great spaces) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; yours is Part 2 for the great spaces) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run and render things, what to hand over). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md (they override the brief). Look at the pictures the brief names with the Read tool before anything else; then layout.md sections 3, 4.1, 4.5, 4.7, 4.8, 5.4 and 10.3 (the designed sightlines) in /tmp/claude-0/s/700943689241/scratchpad/factory/design/layout.md.
 

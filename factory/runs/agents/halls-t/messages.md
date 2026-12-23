@@ -1194,3 +1194,15 @@ If you need specific details from before compaction (like exact code snippets, e
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
 
 The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
+
+## 2026-12-23T13:18Z
+
+[Image: original 1950x2206, displayed at 1807x2044. Multiply coordinates by 1.08 to map to original image.]
+
+## 2026-12-23T13:18Z
+
+[Image: original 1950x3136, displayed at 1512x2432. Multiply coordinates by 1.29 to map to original image.]
+
+## 2026-12-23T13:18Z
+
+[Image: original 1950x2516, displayed at 1693x2184. Multiply coordinates by 1.15 to map to original image.]

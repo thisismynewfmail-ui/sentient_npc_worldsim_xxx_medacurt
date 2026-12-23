@@ -1,6 +1,6 @@
 # halls-b: the halls team: each hall's architecture (runs/halls/b)
 
-Worktree: fp-halls. The first instruction, word for word:
+Worktree: fp/halls-b (worktree art-h2; its last unsaved edits: other_trees/art-h2.patch). The first instruction, word for word:
 
 You are ART EXPLORER B (the halls' architecture) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; yours is Part 2 for the halls of all three decks) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run and render things, what to hand over). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md (they override the brief). Look at the pictures the brief names with the Read tool before anything else.
 

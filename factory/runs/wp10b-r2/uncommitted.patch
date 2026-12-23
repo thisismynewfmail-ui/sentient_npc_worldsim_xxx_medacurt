@@ -1,0 +1,184 @@
+diff --git a/tests/test_hollow_biomech.py b/tests/test_hollow_biomech.py
+index bbbad2a7..38c86bd0 100644
+--- a/tests/test_hollow_biomech.py
++++ b/tests/test_hollow_biomech.py
+@@ -53,7 +53,7 @@ def check(ok, what):
+ # WP-10's: 5155 -> 5280). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
+ # (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
+ # and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
+-# sinew straps, knuckled plates); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
++# sinew straps, knuckled plates - and again when its folds became hide between ribs of horn); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
+ # fused), the flask's top (a ferrule, a short banded sleeve with a ring of scales, one feed tube down its side) and the
+ # parts that carry knuckles.
+ COUNTS = {
+@@ -68,7 +68,7 @@ COUNTS = {
+     "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
+     "ribCageTube": 5526, "ribArchBand": 6789, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 668, "flaskClaws": 1796,
+     "flaskTubes": 222, "spinePistonBody": 1165, "spinePistonSleeve": 2610, "spinePistonRod": 925, "spinePistonGasket": 504,
+-    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1572, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
++    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 2726, "ribBellowsCaps": 1524, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
+     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
+     "irisScaleRing": 2436,
+ }
+@@ -356,6 +356,52 @@ out.ends = G(() => {
+   return r;
+ });
+ 
++// ---------------------------------------------------------------------------------------------- 1d. grown, not moulded
++// What told the art pass's forms from plastic (WP-10b's re-verification, finding 8), measured near and far
++out.grown = G(() => {
++  const r = {}, rad = Math.hypot;
++  // the highest a part's surface comes over a point of the ground plan
++  const over = (g, x, z) => {
++    const p = g.attributes.position, ix = g.index.array; let top = -Infinity;
++    for (let t = 0; t < ix.length; t += 3) {
++      const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], ax = p.getX(a) - x, az = p.getZ(a) - z, bx = p.getX(b) - x, bz = p.getZ(b) - z, cx = p.getX(c) - x, cz = p.getZ(c) - z;
++      const u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx, d = u + v + w;
++      if (Math.abs(d) > 1e-14 && u / d >= 0 && v / d >= 0 && w / d >= 0) top = Math.max(top, (u * p.getY(a) + v * p.getY(b) + w * p.getY(c)) / d);
++    }
++    return top;
++  };
++  // the bellows: rings of its hide from the bottom up [height, reach]; crests and valleys; each crest's ribs of horn (aK the
++  // fold), left and right: how far from the crest in folds, and how wide its tip is of its middle; how hollow the hide
++  // hangs between a crest and a valley (0.5: a straight cone; a moulded pleat bulges over it)
++  r.bellows = {};
++  for (const q of [1, 0.45]) {
++    const b = B.ribBellows({ q }), p = b.pleats.attributes.position, t = b.pleats.attributes.aT, rows = new Map();
++    for (let i = 0; i < p.count; i++) { const k = t.getX(i).toFixed(5), row = rows.get(k) || [p.getY(i), 0]; row[1] = Math.max(row[1], rad(p.getX(i), p.getZ(i))); rows.set(k, row); }
++    const R = [...rows.values()].sort((x, y) => x[0] - y[0]), crest = [], valley = [R[0]];
++    for (let i = 1; i < R.length - 1; i++) { if (R[i][1] > R[i - 1][1] && R[i][1] > R[i + 1][1]) crest.push(R[i]); else if (R[i][1] < R[i - 1][1] && R[i][1] < R[i + 1][1]) valley.push(R[i]); }
++    valley.push(R[R.length - 1]);
++    const at = (y) => { let i = 0; while (i < R.length - 2 && R[i + 1][0] < y) i++; return R[i][1] + (R[i + 1][1] - R[i][1]) * (y - R[i][0]) / (R[i + 1][0] - R[i][0]); };
++    const hs = crest.map((c, k) => valley[k + 1][0] - valley[k][0]), g = b.ribs.attributes, wide = Math.max(...R.map((x) => x[1]));
++    let off = 0, tip = 0, sag = 0, ribs = 0;
++    crest.forEach((c, k) => {
++      for (const v of [valley[k], valley[k + 1]]) sag = Math.max(sag, (at((c[0] + v[0]) / 2) - v[1]) / (c[1] - v[1]));
++      for (const sd of [-1, 1]) {
++        const ys = [], ends = [[Infinity, -Infinity], [Infinity, -Infinity]];
++        for (let i = 0; i < g.position.count; i++) {
++          if (Math.round(g.aK.getX(i)) !== k || g.position.getX(i) * sd <= 0 || rad(g.position.getX(i), g.position.getZ(i)) > wide * 1.2) continue;
++          const f = g.aT.getX(i), y = g.position.getY(i);
++          if (f > 0.35 && f < 0.65) { ys.push(y); ends[0][0] = Math.min(ends[0][0], y); ends[0][1] = Math.max(ends[0][1], y); }
++          if (f > 0.985) { ends[1][0] = Math.min(ends[1][0], y); ends[1][1] = Math.max(ends[1][1], y); }
++        }
++        if (!ys.length) continue;
++        ribs++; off = Math.max(off, Math.abs(ys.reduce((a, v) => a + v, 0) / ys.length - c[0]) / hs[k]); tip = Math.max(tip, (ends[1][1] - ends[1][0]) / (ends[0][1] - ends[0][0]));
++      }
++    });
++    r.bellows[q] = { folds: crest.length, ribs, off: +off.toFixed(2), tip: +tip.toFixed(2), sag: +sag.toFixed(2), uneven: +(Math.max(...hs) / Math.min(...hs)).toFixed(2) };
++  }
++  return r;
++});
++
+ // ---------------------------------------------------------------------------------------------- 2. frames, mergeX
+ out.frames = G(() => {
+   const ts = []; for (let i = 0; i <= 64; i++) ts.push(i / 64);
+@@ -820,6 +866,12 @@ def main():
+               "end's plane, no point farther than 1.3 from the axis, no triangle turned inward (%s)"
+               % (bent or "worst %.3f and %.2f" % (max(v["off"] for v in en.values()), max(v["wide"] for v in en.values()))))
+ 
++    # 1d. grown, not moulded (finding 8)
++    gw = res.get("grown") or {}
++    bl = gw.get("bellows") or {}
++    check(not gw.get("err") and len(bl) == 2 and all(b["folds"] == 7 and b["ribs"] == 14 and b["off"] <= 0.25 and b["tip"] <= 0.35 and b["sag"] <= 0.42 and b["uneven"] >= 1.15 for b in bl.values()),
++          "the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, the hide hollow "
++          "between crest and valley, no two folds alike (%s)" % (gw.get("err") or bl))
+     # 2. frames and mergeX
+     fr = res["frames"]
+     check(not fr.get("err") and fr["worst"] > 0.7 and fr["tilted"] > 0.7 and fr["orthogonal"], "the sweep's frames never flip along an S-curve (worst dot %s, a tilted climb %s)" % (fr.get("worst"), fr.get("tilted")))
+diff --git a/web/js/hollow/biomech.js b/web/js/hollow/biomech.js
+index d8073395..94be7d68 100644
+--- a/web/js/hollow/biomech.js
++++ b/web/js/hollow/biomech.js
+@@ -1723,47 +1723,66 @@ export function spinePiston(o = {}) {
+   const gasket = plates(pathArc([0, y1 + 0.06, 0], r * 0.5, 0, TAU, 16), { closed: true, n: 9, w: r * 0.36, len: r * 0.46, curl: 0.9, th: r * 0.05, q });
+   return { body, sleeve, rod, gasket, feed };
+ }
+-// Bellows bound by ribs and strapped: soft pleats of flesh folded like an accordion between two plates of chitin (crisp
+-// crests and valleys; aT the height fraction, aW 1 on the pleats and less under the straps - BREATHE ripples them,
+-// scaling the group squashes them), lashed by flat straps of sinew running over the pleats from plate to plate - each
+-// strap draws the crests in toward their valleys, so the folds swell between the straps like quilting - a rib in each
+-// valley growing from a spine up its back (+z) and curling round it to the front, knuckles round the plates' rims:
+-// {pleats (flesh), ribs (bone), caps (chitin), straps (sinew, or null with o.straps 0)}. o: r0 (0.3: the valleys), r1
+-// (0.42: the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front),
+-// pinch (0.4: how far a strap draws a crest toward its valley)
++// Bellows of hide on ribs: `folds` ribs of horn grow from a spine up its back (+z) and curl round it to the front, one out
++// at each fold's crest, and a hide hangs between them, drawn to an edge over each rib and sagging in between (aT the height
++// fraction, aW 1 on the hide and less under the straps - BREATHE ripples it, scaling the group squashes it), no two folds
++// alike; two plates of chitin close it, knuckled round their rims, and flat straps of sinew lash it from plate to plate,
++// each drawing the ribs in, so the hide bellies out between the straps: {pleats (flesh: the hide), ribs (bone: the ribs and
++// the spine), caps (chitin), straps (sinew, or null with o.straps 0)}. o: r0 (0.3: the hide between two ribs), r1 (0.42:
++// the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front), pinch (0.4: how
++// far a strap draws a crest toward its valley), seed (23)
+ export function ribBellows(o = {}) {
+   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r0 = pos(o.r0, 0.3), r1 = Math.max(r0 + 0.01, pos(o.r1, 0.42)), h = pos(o.h, 0.6), folds = cnt(o.folds || 7, 7, 1, 40), per = Math.max(2, qn(4, q, 2));
+-  const ns = cnt(o.straps, 5, 0, 16), pinch = clamp(num(o.pinch, 0.4)), sa = [], sw = 0.3;
++  const ns = cnt(o.straps, 5, 0, 16), pinch = clamp(num(o.pinch, 0.4)), sa = [], sw = 0.3, rnd = seeded(o.seed || 23);
+   for (let k = 0; k < ns; k++) sa.push((k + 0.5) / ns * TAU);                    // (the angle from the back (+z) toward +x)
+   const pin = (a) => { let m = 0; for (const c of sa) m = Math.max(m, bumpA(a, c, sw)); return m; };
+-  const tri = (t) => { const u = t * folds - Math.floor(t * folds); return 1 - Math.abs(2 * u - 1); };
+-  const rad = (t, a) => r0 + (r1 - r0) * tri(t) * (1 - pinch * pin(a));
+-  const ts = [];
+-  for (let k = 0; k < folds; k++) for (let i = 0; i < 2 * per; i++) ts.push((k + i / (2 * per)) / folds);
++  // each fold its own height (the valleys' places, vy), its own reach out (cr) and its crest a little off its middle (cu)
++  const vy = [0], cr = [], cu = [];
++  for (let k = 0; k < folds; k++) { vy.push(vy[k] + 1 + (rnd() - 0.5) * 0.4); cr.push(1 - 0.16 * rnd()); cu.push(0.5 + (rnd() - 0.5) * 0.16); }
++  const tall = vy[folds]; for (let k = 0; k <= folds; k++) vy[k] /= tall;
++  const fold = (t) => { let k = 0; while (k < folds - 1 && t >= vy[k + 1]) k++; return k; }, TS = (k, u) => vy[k] + (vy[k + 1] - vy[k]) * u;
++  // the hide's cut: an edge at the rib, hollow on both sides of it
++  const sag = (t) => { const k = fold(t), u = (t - vy[k]) / (vy[k + 1] - vy[k]), d = u < cu[k] ? 1 - u / cu[k] : (u - cu[k]) / (1 - cu[k]); return cr[k] * (1 - Math.min(1, d)) ** 1.8; };
++  const rad = (t, a) => r0 + (r1 - r0) * sag(t) * (1 - pinch * pin(a));
++  const ts = [];                                                                  // (its rings closer together toward the crest)
++  for (let k = 0; k < folds; k++) for (let i = 0; i < 2 * per; i++) { const w = i / per; ts.push(TS(k, w < 1 ? cu[k] * (1 - (1 - w) ** 1.35) : cu[k] + (1 - cu[k]) * (w - 1) ** 1.35)); }
+   ts.push(1);
+-  const pleats = tubeGrid([[0, 0, 0], [0, h / 2, 0], [0, h, 0]], rad, { ts, radial: qn(40, q, 16), minRadial: 12, q: 1, up: [0, 0, 1],
++  const pleats = tubeGrid([[0, 0, 0], [0, h / 2, 0], [0, h, 0]], rad, { ts, radial: qn(40, q, 14), minRadial: 12, q: 1, up: [0, 0, 1],
+     aW: (t, a) => sstep(0.03, 0.1, t) * (1 - sstep(0.9, 0.97, t)) * (1 - 0.8 * pin(a)) });
++  // (its painting runs over the folds, not up through them: v along the hide's own cut, so its fibres run from rib to rib -
++  // and finer than on a wall, 2.4 of its tiles where a wall has one: a thin hide's fibres)
++  const uv = pleats.attributes.uv, nc = uv.count / ts.length;
++  for (let i = 0, v = 0; i < ts.length; i++) { if (i) v += Math.hypot((sag(ts[i]) - sag(ts[i - 1])) * (r1 - r0) * 0.8, (ts[i] - ts[i - 1]) * h); for (let j = 0; j < nc; j++) uv.setXY(i * nc + j, uv.getX(i * nc + j) * 2.4, v * 1.6); }
+   const rb = [], th = Math.max(0.008, (r1 - r0) * 0.3), sz = r1 + th * 2.2;
+   rb.push(vertebralArch([[0, 0.02, sz], [0, h / 2, sz + 0.01], [0, h - 0.02, sz]], { pitch: h / folds / 0.55, scale: () => 0.55, back: [0, 0, 1], q: q * 0.5 }));
+-  for (let k = 1; k < folds; k++) {
+-    const y = k / folds * h;
++  // (a rib on every crest is a pair more than there are valleys between the folds: together they cost what those would)
++  const most = [qn(7, q, hero ? 6 : 4), Math.max(2, Math.round((r0 + th) * 47 * q * (hero ? 1 : 0.8)) * (folds - 1) / folds - 1)];
++  for (let k = 0; k < folds; k++) {
++    const t = TS(k, cu[k]), y = t * h, w = Math.min(th * 0.62, (vy[k + 1] - vy[k]) * h * 0.2);
+     for (const sx of [-1, 1]) {
+-      const pts = [];
+-      for (let i = 0; i <= 10; i++) { const f = i / 10, a = Math.PI / 2 + sx * (0.08 + f * (Math.PI - 0.45)), rr = (f < 0.12 ? sz - (sz - r0 - th * 0.8) * f / 0.12 : r0 + th * 0.8); pts.push([Math.cos(a) * rr, y + 0.02 * Math.sin(Math.PI * f), Math.sin(a) * rr]); }
+-      rb.push(ribBand(pts, th * 1.5, { k: 0.5, up: [0, 1, 0], head: 1.2, tip: 0.4, keel: 0.25, keelSide: sx, segs: 18, radial: 7, q, aK: k }));
++      const pts = [], end = Math.PI - 0.3 - 0.3 * rnd();
++      for (let i = 0; i <= 16; i++) { const f = i / 16, a = 0.08 + f * (end - 0.08), rr = rad(t, a) + w * (0.35 - 0.4 * f ** 6), out = f < 0.12 ? sz + (rr - sz) * f / 0.12 : rr; pts.push([sx * Math.sin(a) * out, y + 0.012 * Math.sin(Math.PI * f), Math.cos(a) * out]); }
++      rb.push(ribBand(pts, w, { k: 0.72, up: [0, 1, 0], head: 1.5, tip: 0.06, keel: 0.3, keelSide: sx, segs: 17, maxSegs: hero ? 14 : 12, most, radial: 6, twist: 0, q, aK: k }));
+     }
+   }
+   const ribs = mergeX(rb.map((g) => withAttr(nAttr(g), 'aR', 0)));
+-  const cp = [latheX([[0, h], [r1 * 1.12, h], [r1 * 1.16, h + 0.025], [r1 * 0.98, h + 0.045], [r0 * 0.6, h + 0.06], [0, h + 0.065]], { seg: 24, q }),
+-    latheX([[0, -0.065], [r0 * 0.6, -0.06], [r1 * 0.98, -0.045], [r1 * 1.16, -0.025], [r1 * 1.12, 0], [0, 0]], { seg: 24, q })];
+-  if (hero) for (const [y, up] of [[h + 0.03, 1], [-0.03, -1]]) cp.push(knuckles(pathArc([0, y, 0], r1 * 1.06, 0, TAU, 48), { closed: true, r: (r1 - r0) * 0.16, pitch: r1 * 1.06 * TAU / 12, out: [0, up, 0], q, seg: 6 }));
++  // (the plates: near in steps, scale over scale from the rim to the middle)
++  const lid = hero ? [[r1 * 1.12, 0], [r1 * 1.16, 0.025], [r1 * 0.98, 0.043], [r1 * 0.95, 0.036], [r1 * 0.66, 0.056], [r1 * 0.63, 0.048], [0, 0.065]] : [[r1 * 1.12, 0], [r1 * 1.16, 0.025], [r1 * 0.98, 0.045], [r0 * 0.6, 0.06], [0, 0.065]], cs = { seg: hero ? 20 : 24, q };
++  const cp = [latheX([[0, h], ...lid.map(([x, y]) => [x, h + y])], cs), latheX([...lid.map(([x, y]) => [x, -y]).reverse(), [0, 0]], cs)];
++  if (hero) for (const [y, up] of [[h + 0.03, 1], [-0.03, -1]]) cp.push(knuckles(pathArc([0, y, 0], r1 * 1.06, 0, TAU, 48), { closed: true, r: (r1 - r0) * 0.16, pitch: r1 * 1.06 * TAU / 10, out: [0, up, 0], q, seg: 6 }));
+   const caps = mergeX(cp.map(nAttr));
+   let straps = null;
+   if (ns > 0) {
+-    const st = Math.max(0.004, (r1 - r0) * 0.06), w = r1 * 0.085, n = folds * 4, list = [];
++    // (a strap is drawn tight over the ribs, from crest to crest, and gives a little way to the hide between two of them)
++    const st = Math.max(0.004, (r1 - r0) * 0.06), w = r1 * 0.085, n = folds * 4, list = [], ct = cu.map((u, k) => TS(k, u));
+     sa.forEach((a, k) => {
+-      const ca = Math.sin(a), cz = Math.cos(a), pts = [];                        // (round y from +z toward +x: x = sin, z = cos)
+-      for (let j = 0; j <= n; j++) { const t = j / n, rr = rad(t, a) + st; pts.push([ca * rr, -0.02 + (h + 0.04) * t, cz * rr]); }
++      const ca = Math.sin(a), cz = Math.cos(a), pts = [], over = ct.map((t) => rad(t, a) + st + th * 0.35);    // (round y from +z toward +x: x = sin, z = cos)
++      for (let j = 0; j <= n; j++) {
++        const i = Math.min(folds - 1, j >> 2), t = j === n ? 1 : TS(i, [0, 0.5 * cu[i], cu[i], 0.5 + 0.5 * cu[i]][j & 3]), lo = i - (t < ct[i] ? 1 : 0), hi = lo + 1, two = lo >= 0 && hi < folds;
++        const line = two ? over[lo] + (over[hi] - over[lo]) * (t - ct[lo]) / (ct[hi] - ct[lo]) : over[lo < 0 ? hi : lo], off = h * Math.min(lo < 0 ? 9 : t - ct[lo], hi < folds ? ct[hi] - t : 9);
++        const rr = line - Math.min((line - rad(t, a) - st) * (two ? 0.35 : 1), off);        // (never steeper than it is long: a strap, no zigzag)
++        pts.push([ca * rr, -0.02 + (h + 0.04) * t, cz * rr]);
++      }
+       list.push(sweep(pts, w, { profile: FLAT(st / w), radial: 6, nseg: qn(n, q, folds * 2), cap: true, q: 1, up: [cz, 0, -ca], aK: k }));
+     });
+     straps = mergeX(list.map(nAttr));
