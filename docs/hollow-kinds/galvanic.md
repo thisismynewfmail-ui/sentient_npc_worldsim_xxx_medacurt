@@ -37,7 +37,7 @@ under her sleeved forearms: her sleeves stay dry.
 
 | | |
 |---|---|
-| block | 507 `hdev_galvanic` "Galvanic String", stool, light 5 |
+| block | 585 `hdev_galvanic` "Galvanic String", stool, light 5 |
 | decks, halls | 3: `coil_hall` |
 | tier | A |
 | places | 8, pose `galvanic` |

@@ -84,7 +84,8 @@ sight; hearing: footsteps by how much noise someone makes - the player's `noise`
 almost none - and the loud noises in the NPC manager's noise list; crouching halves both how far a person is seen
 and how close they may come) raises `alert`, then flight for the group, a watchful stand, a territorial warning
 and charge (`_charge`), or a hunt. `on_attacked` (bites, and NPC/player attacks via `NPCManager.attack`) makes
-fighters turn on the attacker and everyone else run.
+fighters turn on the attacker and everyone else run. What a person's weapon does to an animal - stunned, lame, driven off, brought down -
+is `sentient/sim/beasts.py` (docs/arsenal.md, "Taking a blow").
 
 **Safe ground.** Every step goes through `_go` → `_safe_dir`, which checks the grid cells the next body length of
 the way crosses (`_cells`) and a little beyond with `_ground_ok`: no drop deeper than the species' `drop`, no lava,
