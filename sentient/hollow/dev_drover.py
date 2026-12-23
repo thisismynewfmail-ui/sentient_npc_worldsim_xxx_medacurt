@@ -81,7 +81,7 @@ def legs_of(body):
     k, broken = 1.0, False
     for side in "lr":
         for part in ("thigh",) + LEG:
-            q = body.parts["%s_%s" % (side, part)]
+            q = DV.body_part(body, "%s_%s" % (side, part))
             k -= (1.0 - q["hp"] / q["max"]) * 0.15
             broken = broken or bool(q["frac"])
     return round(clamp(k, 0.3, 1.0), 3), broken
@@ -865,7 +865,7 @@ def _legs(c):
     for side in "lr":
         for part in LEG:
             key = "%s_%s" % (side, part)
-            q = c.n.body.parts[key] if c.n is not None else None
+            q = DV.body_part(c.n.body, key) if c.n is not None else None
             broken = bool(q["frac"]) if q else key in inj
             out[key] = {"knit": round(inj.get(key, clamp(q["hp"] / q["max"]) if q else 1.0), 2)}
             if broken:

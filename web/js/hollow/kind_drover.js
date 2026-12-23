@@ -365,7 +365,7 @@ const KIND = {
       // (they wind the way the round goes, each out of a knuckle in the kerb's foot; where feet rest they run sunk in the floor, then
       // rise and go into the boss together, thick and thin)
       for (let i = 0; i < 21; i++) {
-        const a = i / 21 * TAU, thick = [1, 0.62, 0.8][i % 3], k = 0.075 + 0.03 * Math.sin(i * 2.4), p = [[3.22, 0.04], [3.09, 0.004], [2.42, 0.006], [1.4, k], [0.42, 0.06]].map(([r, y], n) => { const t = n / 4, w = a + (0.75 + 0.2 * (i % 2)) * t * t; return [Math.sin(w) * r, y, -Math.cos(w) * r]; });
+        const a = i / 21 * TAU, thick = [1, 0.62, 0.8][i % 3], k = 0.075 + 0.03 * Math.sin(i * 2.4), p = [[3.24, 0.03], [3.02, -0.024], [2.42, 0.002], [1.4, k], [0.42, 0.06]].map(([r, y], n) => { const t = n / 4, w = a + (0.75 + 0.2 * (i % 2)) * t * t; return [Math.sin(w) * r, y, -Math.cos(w) * r]; });
         bone.push(ribBand(p, 0.085 * thick, { q: 0.45, up: [0, 1, 0], maxSegs: 20, k: 0.26, width: (t) => 0.72 + 0.45 * Math.sin(Math.PI * Math.min(1, Math.max(0, t - 0.1) / 0.8)) }));
       }
       for (let i = 0; i < 21; i++) { const a = i / 21 * TAU, k = 0.8 + 0.3 * ((i * 5) % 7) / 6; bone.push(latheX([[0.12 * k, -0.02], [0.08 * k, 0.05], [0.03 * k, 0.09 * k]], { seg: 6, q: 1 }).translate(Math.sin(a) * (SIT_R - 0.02), 0, -Math.cos(a) * (SIT_R - 0.02))); }
