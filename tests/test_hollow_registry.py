@@ -1549,7 +1549,9 @@ def factory_shared():
         want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
         # its class: its own module's, the row's values
         want(type(kind).__module__ == "sentient.hollow.dev_" + k, "registered from %s" % type(kind).__module__)
-        off = [a for a in DB.ROW_ATTRS if getattr(kind, a) != r[a]]
+        # (its panel's table adds the framework's verbs and its own to the class; what the row does name has the class it says)
+        off = [a for a in DB.ROW_ATTRS if (any(getattr(kind, a).get(v) != c for v, c in r[a].items()) if a in ("verbs", "effects")
+                                           else getattr(kind, a) != r[a])]
         off += [a for a in DB.BODY_ATTRS if r["body"] and getattr(kind, a) != r["body"][a]]
         want(not off, "its class differs from its row: %s" % ", ".join(off))
         # its words, its tests
