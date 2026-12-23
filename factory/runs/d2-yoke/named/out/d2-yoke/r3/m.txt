@@ -4,7 +4,7 @@ ok   U1   its own class is registered: dev_yoke.Yoke (the row's module: dev_yoke
 ok   U1   made by Devices.make from the layout's own specs (1), st = ['bias', 'car', 'cell', 'cis', 'lock', 'sr', 'vlv']
 ok   U2   body.energy moved -0.0500 a gh (the mean of 2 women); the row says -0.0500 (off by -0.0000, allowed 0.0050)
 ok   U2   med.strain moved +0.0500 a gh (the mean of 2 women); the row says +0.0500 (off by +0.0000, allowed 0.0050)
-ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 36 numbers watched)
 ok   U2   no cap is passed in it
 ok   U2   nothing had to be put back after it and nothing was reported
 ok   U3   the weakest 2 women live two game days at scale 20 (47 gh in it, let out 10 times, put back 10 times)
@@ -180,5 +180,5 @@ ok   OWN  'if every beam stood still', six hours on: got 0.42, want 0.42 (off by
 ok   OWN  the light taken from a socket: st.cell says so at once, for a game day ((0, True, 1, False, 1, 0))
 ok   OWN  the bars ask who is at their own end, never who is first in the list
 ok   OWN  junk in the save of its state or its process heals at the next beat ([])
-FAIL yoke (seed 21973685): 176 ok, 2 failed, 2 skipped, 4.7 s (OWN 1.59, U-W 0.88, U-S 0.56)
+FAIL yoke (seed 21973685): 176 ok, 2 failed, 2 skipped, 8.2 s (OWN 1.95, U-W 1.71, U-S 1.39)
      again: FUZZ_SEED=21973685 python3 -B tests/test_hollow_kind.py --kind yoke --only OWN

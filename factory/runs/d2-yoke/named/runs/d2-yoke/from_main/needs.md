@@ -41,3 +41,15 @@
 23. `tests/test_hollow_safety.py`, "nothing undeclared ... reaches it": compares `dev.st` whole, but the panel engine itself writes `st.clue` when a panel with a clue lock is opened. Red for any live kind with such a lock. Fix: leave `clue` out of the comparison.
 24. Same suite, "each refusal is counted": `devices.REFUSED` holds 500 distinct words; the live kind's junk verbs fill it before the dynamo's turn. Fix: clear it before that section.
 25. `kindspec._event` imports `life.mind` for any live row with events, so registry and cantor2 are red on "a clean interpreter loads nothing of the game".
+
+## Added by repair round 2
+26. `web/js/person.js`, `Skirt.update` (every kind whose pose bends her knees while she stands, and walkers): the front ring at the knee is pushed out by `thigh * sin(fwd) + legHalf * cos(fwd) + 0.2`, which leaves out the knee's own
+    lower front corner. Seen at the Yoke, 1.67 and 1.92 m, beam end down: a strip of bare knee through narrow robes (robe, yukata, kimono, elder robes: up to 1 cm of leg before the cloth) and tall boots through any long skirt (up to 3 cm).
+    Reproduce: `out/d2-yoke/r2/legs/legs.py <tree> 0 0 all` (cm of leg before the cloth, skin/over-layer; above 0 shows); pictures `out/d2-yoke/r2/c10_new` (now) and `c10_fix` (with the fix).
+    Fix, one line, tried in a scratch copy: `legHalf * (Math.cos(fwd) + Math.sin(fwd))` in place of `legHalf * Math.cos(fwd)`. Then no garment of the 55 shows anything, even at the deeper stroke of 0.107.
+    When it is in, the Yoke may bend deeper again (pose_yoke.js DROP and LOW, kind_yoke.js THETA in step).
+27. `tests/test_hollow_factory_client.py --kind <key>`: NameError, `ONLY` (line 1439) is a name of the JavaScript part, not of the Python one. The same on factory-next. Without `--kind` the suite passes.
+28. `tests/test_hollow_ground.py`, the days without anybody near: red on factory-next (6 lines) and with the Yoke live (5 lines), but not the same lines. With the Yoke live the small labor hive passes, the medium harvest hive's lowest bank is 0.44
+    (above 0.6 without it) and the archive hive's 0.26 (0.50 without). With `live=False` in the same tree the result is factory-next's to the digit. The Yoke draws no power but takes two women; why the bank falls was NOT traced. For the balance package or the wave's closer.
+29. `tests/test_hollow_cantor2.py`, A12 "a decision at 60 candidates x 47 kinds" (bound 3.0 ms): 3.04 and 3.21 ms here, 3.29 ms on factory-next d219a82a; passed once here in the timed lane. On the edge, not this kind's.
+Answered by the newest factory-next (d219a82a): 9, 12, 17, 21, 23, 24, 25 (runner, fuzz, safety, registry and the client check are green now).

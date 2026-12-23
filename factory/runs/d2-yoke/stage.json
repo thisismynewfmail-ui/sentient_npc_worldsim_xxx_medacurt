@@ -7,12 +7,13 @@
    "title": "WP-D2.1 `yoke` - Twin Yoke",
    "device": "yoke",
    "notes": true,
-   "extra": "READ FIRST: runs/d2-yoke/from_coordinator.md, everything in runs/d2-yoke/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "rounds": 4,
+   "extra": "READ FIRST: design/dark.md, plan/cloud/continue_message.txt, runs/d2-yoke/from_coordinator.md, everything in runs/d2-yoke/from_main/ and LESSONS 110 to the end in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory). The branch owner merges the newest factory-next into fp/d2-yoke before anything else (signed; block numbers moved). Too dark is no finding any more, but the NEVER list of dark.md section 2 stands in full; this machine keeps its occupants alive and unharmed for good (vital floor). The owner's factory demand, the in and out points for the racks and the blocks that are no longer drawn are part of the brief. You work on a helper machine of the build farm: plan/cloud/REMOTE.md says how it keeps in step."
   }
  },
  "id": "d2-yoke",
- "run": "wf_7f1a7674-02c",
- "started": "2026-12-23T12:42:42.785Z",
+ "run": "wf_b3ba1a69-0f4",
+ "started": "2026-12-23T23:49:03.198Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -30,30 +31,16 @@
  },
  "agents": [
   [
-   "repair2",
-   null,
-   "a177ac0fcdcd0c5cd",
-   "done",
-   null
-  ],
-  [
-   "re-verify3",
-   null,
-   "a242f291a0d92fff6",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair3",
    null,
-   "aa439b1c7da3b34b0",
+   "a24dc1cd3df47a00b",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-yoke",
- "head": "bcf3943991f38394a9f6cc3a6f86900c5b71c7c4",
+ "head": "520173bd695e89a1e3424c2afc4c57cf59b90d4b",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:57Z"
 }
