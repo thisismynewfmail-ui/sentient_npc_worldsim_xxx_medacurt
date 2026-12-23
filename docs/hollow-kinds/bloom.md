@@ -23,11 +23,11 @@ One place; she lies on her back, clothed, head toward the facing. Every woman's 
 * **The ache under her left ribs** is a warning, at about 1 % a collecting hour. It stops the draw at once, returns the circuit and bars her for good. It happens once and never worsens.
 * **Stops**: barred; temperature 37.5 (it lets go at 37.45); blood loss 20 %. The draw ends at once, her blood runs home, her visit is over and no tonic is given. **Exits**: barred or collected, to the Orchard or the cradle.
 * **No ichor**: the bulb stands, her blood runs home and she waits; the draw goes on when there is some. **Her share**: how much glass she is to fill is settled as she lies down
-  (`cap` in her record: the glass there is then), and so are the hours that takes at the hive's own pace (`hours`, at most 4). Both only ever shrink; at either she is done.
+  (`cap` in her record: the glass there is then), and so are the hours that takes at the full pace (`hours`, at most 4). Both only ever shrink; at either she is done.
   A visit that drew less than 0.1 h costs her no cycle.
 * **No hand on the panel makes it cost her more**, whatever state she is in: a flask taken, withered or cut leaves room for the next woman, not for her; a slower clamp takes less in
   the same hours; frosted glass ends her part for good; after "Warm her back" the bulb keeps to its slowest (x 0.7) for the rest of her visit, so arms that let go cost her nothing.
-  `tests/kinds/bloom.py` (`never_more`) runs every verb, offered or forged, in eighteen states against a twin nobody touched. What it does not cover is the woman after her:
+  `tests/kinds/bloom.py` (`never_more`) runs every verb, offered or forged, in nineteen states against a twin nobody touched. What it does not cover is the woman after her:
   glass emptied by the player is filled from her, as glass emptied by a Wright's cut would be.
 * While the vital floor spares her, nothing is drawn and the panel says "sparing her".
 * Released in mid-cycle, or cancelled, the cycle is over and counted. Moved by the hive between visits, she keeps mobilising.

@@ -247,9 +247,9 @@ class Bloom(DV.Kind):
         return round(max(0.0, have - CELLS_H * ECO._rest_rate(dev) * f_(p.get("pend"))), 7)
 
     def hours(self, dev):
-        """How many hours a woman who lies down now collects at most: what her share takes at the hive's own pace, never past COLLECT_H.  (Slowed, she
-        gives less; she does not lie there longer for it.)"""
-        return round(min(COLLECT_H, self.share(dev) / max(1e-6, CELLS_H * ECO._rest_rate(dev))), 6)
+        """How many hours a woman who lies down now collects at most: what her share takes at the full pace, never past COLLECT_H.  (Slowed - by a
+        hand, by her arms, for want of ichor as she lies down - she gives less; she does not lie there longer for it.)"""
+        return round(min(COLLECT_H, self.share(dev) / (CELLS_H * max(1.0, f_(dev.get("mx"), 1.0)))), 6)
 
     def room(self, hive, dev, s):
         """How many flasks' worth of cells she can still fill, what is on its way to the glass counted: no more than there is glass, and

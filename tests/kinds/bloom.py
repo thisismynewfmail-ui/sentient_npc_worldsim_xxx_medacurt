@@ -197,6 +197,7 @@ def checks(ctx):
 
     stops(ctx, B)
     share(ctx, B)
+    _share_set(ctx)
     never_more(ctx, B)
     keeps(ctx, B, ECO)
     grows(ctx, ECO, G)
@@ -310,6 +311,7 @@ STATES = (
     ("hardly any glass left", "donor", [1.0, 1.0, 1.0, 1.0, 0.95], None, 6),
     ("every flask ripe", "donor", [1.0] * 5, None, 6),
     ("little glass, and a rib that would ache after it", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], lambda bed, her: rec(bed).update(rib=2.5), 30),
+    ("little glass, and ichor short as she lay down", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], "short", 30),
     ("her arms tense", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: her.pin(tense=1.0), 60),
     ("the hive short of ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: (bed.free("ichor"), bed.eco["stock"].update(ichor=22.0)), 40),
     ("no ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: bed.stock("ichor", 0.0), 40),
@@ -319,6 +321,19 @@ STATES = (
     ("her circuit running home", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: rec(bed).update(ret=True, drawing=False, ml=300.0, ml0=300.0), 1),
     ("her part over", "donor", [1.0, 1.0, 1.0, 1.0, 0.9], None, 40),
 )
+
+
+def _share_set(ctx):
+    """Her share set, and room in the glass all the same: she is done."""
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(20)
+    rec(bed)["set"] = rec(bed)["cap"] - 0.1
+    ctx.near("a tenth of a flask left of her share: the panel's exposure is that tenth's", bed.k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["plasma_ml"],
+             0.01 * 0.55 * her.body.blood_max / 1.7, rel=0.02)
+    rec(bed)["set"], p0 = rec(bed)["cap"], her.med["plasma"]
+    bed.run(20)
+    ctx.check(rec(bed)["end"] == "share" and rec(bed)["ml"] == 0 and her.med["plasma"] == p0, "her share is set, she is done, though there is glass (%s)" % rec(bed)["end"])
 
 
 def never_more(ctx, B):
@@ -336,9 +351,11 @@ def never_more(ctx, B):
                    "new": {"t": None, "n": 0, "last": None, "bar": False}}[who]
             her = bed.woman("rested")
             her.med["mob"] = mob
+            if setup == "short":                             # (half the rate as her hours are settled; the next beat finds the bank full)
+                bed.dev["sat"] = {"ichor": 0.5}
             bed.put(her)
             rec(bed)["rib"] = 1e9
-            if setup:
+            if callable(setup):
                 setup(bed, her)
             bed.run(at, every=1.0)
             return bed, her
