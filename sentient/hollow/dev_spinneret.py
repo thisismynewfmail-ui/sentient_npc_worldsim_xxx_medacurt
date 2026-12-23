@@ -541,6 +541,8 @@ class Spinneret(Kind):
         b = n.body if n is not None else None
         held = slot is not None and bool((dev.get("occ") or [None])[slot])
         why = self.why(hive, dev, p, med)
+        if why is None and held and ((n.d.get("ahold") or {}).get("ease") if n is not None else (sm or {}).get("failing")):
+            why = "ease"                                                    # (from the moment the floor eases her, not from the next tick)
         k = self.pull(hive, dev) if held and why is None else 0.0
         plt, seal, snarl = f_(med.get("plt")), bool(st.get("seal")), bool(st.get("snarl"))
         sat, rate = self.ichor(dev), ECO.rate(hive, dev)

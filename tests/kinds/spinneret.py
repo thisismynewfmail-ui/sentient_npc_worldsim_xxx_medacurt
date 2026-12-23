@@ -165,7 +165,7 @@ def _failing(ctx):
 
 def _load(ctx):
     """What the panel calls the load on her is what is drawn: nothing drawn, no load."""
-    for how in ("draws", "floor", "wound", "lines"):
+    for how in ("draws", "floor", "wound", "lines", "eased"):
         bed = ctx.bed(mind=False)
         her = bed.put("rested")
         bed.run(70)
@@ -177,6 +177,8 @@ def _load(ctx):
             bed.run(1)
         if how == "lines":
             ctx.check(bed.act("withdraw", 0).ok and bed.dev["st"]["ln"] == 0, "the lines withdrawn: the tile says so")
+        if how == "eased":
+            her.n.d["ahold"]["ease"] = "blood loss"             # (the floor's mark, before any tick has read it)
         load, pace = bed.panel(0).vals["toll"]["v"], bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["pace"]
         ctx.check((abs(load - 0.5) < 0.05 and pace > 0.9) if how == "draws" else (load == 0 and pace == 0), "%s: the load on her is what is drawn (%.2f, pace %.2f)" % (how, load, pace))
 
