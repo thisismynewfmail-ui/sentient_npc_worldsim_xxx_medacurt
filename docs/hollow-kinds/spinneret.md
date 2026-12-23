@@ -143,7 +143,7 @@ What she does (`hold.m`), and how she stands in it:
 | `struggle` | now one hand and now the other hauled off its point | jerking the lines so that the thread snarls |
 | `dizzy` | sinking a little forward (drawn as `sag`) | light-headed, hanging on to the spars |
 | `watch` | head up and to her left, to the comb | watching her own thread wind |
-| `despair` | head low | looking at the full bobbins and saying nothing |
+| `despair` | as `endure`; her face says it | looking at the full bobbins and saying nothing |
 
 What she notices: `bobbin` (one rolls into the rack; the effect `hollow_bobbin`), `chill` (her blood coming back cold),
 `still` (the spindles stop). Its sound: two low saws with the draw's speed, louder with it, and a plink for every drop.

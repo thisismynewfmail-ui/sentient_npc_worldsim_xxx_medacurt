@@ -119,7 +119,7 @@ export function pieces(q) {
     // a hook round its outer side and under it, open toward her - her arm may hang close to her hip -, and a short spur turned out from her
     const sq = (t) => { const c = Math.cos(t), n = Math.sin(t), m = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(n), 5), -0.2); return [c * m * 1.06, 0, n * m * 1.06]; };
     for (let s = 0; s < 2; s++) {
-      const o = s ? 1 : -1, pts = []; for (let i = 0; i <= 12; i++) { const p = sq(-1.15 + 2.95 * i / 12); p[0] *= o; pts.push(p); }
+      const o = s ? 1 : -1, pts = []; for (let i = 0; i <= 12; i++) { const p = sq(-0.9 + 2.7 * i / 12); p[0] *= o; pts.push(p); }
       bone.push(keyed(sweep(pts, 0.075, { q: 1, radial: 4, nseg: 14, cap: true, profile: (a) => [3.4 * Math.cos(a), Math.sin(a)], up: [0, 1, 0] }), B_CUFF + s),
         keyed(ribBand([[o * 0.3, 0.1, 1.02], [o * 0.62, -0.1, 1.3], [o * 0.95, -0.6, 1.42]], 0.2, { q: 0.45, k: 0.5, head: 1.2, tip: 0.15, radial: 6, segs: 4, up: [1, 0, 0] }), B_CUFF + s));
     }
@@ -338,7 +338,7 @@ function arm(D, dev, v, m, k) {
   }
   // the forearm's own frame, brought into the device's; along it to the wrist, the band a little wider than the sleeve
   // (a joint's units are her skin's pixels: written out, so that nothing is made)
-  const j = m.j[ELBOW[k]], y = 1.2 - m.B.lowerArm, wx = m.B.armW / 2 + 0.42, wz = m.B.armD / 2 + 0.42;
+  const j = m.j[ELBOW[k]], y = 1.1 - m.B.lowerArm, wx = m.B.armW / 2 + 0.42, wz = m.B.armD / 2 + 0.42;
   M.multiplyMatrices(v.inv, j.matrixWorld);
   e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
   for (let i = 0; i < 3; i++) { e[i] *= wx; e[4 + i] *= wx; e[8 + i] *= wz; }
@@ -379,13 +379,13 @@ const KIND = {
       chitin.push(sweep(SPINE, (t) => 0.056 - 0.018 * t, { radial: 6, segs: 6 }), sweep(NECK, 0.034, { radial: 5, segs: 6 }));          // the dark cord they ride on
     }
     bone.push(rootFlare([0.5, 0, 0.47], [0, 1, 0], 0.085, { q: far ? q : 0.6, seed: 14, spread: 1.7, h: 0.2, roots: 4 }), boneKnot([0.45, 2.02, 0.45], 0.12, { q: qb, seed: 9, sx: 1.2 }), boneKnot([HUB[0], HUB[1] - 0.02, HUB[2] + 0.13], 0.11, { q: qb, seed: 3 }));
-    // ---- the board at her back: a flat slab, and over it seven pairs of pointed scutes raking out and up from its keel, each riding over
+    // ---- the board at her back: a keel of lacquer, and out of it seven pairs of pointed scutes raking out and up from its keel, each riding over
     //      the pair above, so that its edges are a saw's. Their smooth faces are toward her, a hand from her hair: every ridge and thorn of it stands
     //      out behind. Five short ribs of the spine grip it
-    chitin.push(ribBand([[0.02, 0.02, 0.45], [0.02, 0.5, 0.44], [0.02, 1.1, 0.44], [0.02, 1.84, 0.5]], 0.23, { q: far ? 0.45 : 0.7, k: 0.1, keel: 0, twist: 0, segs: 5, radial: 6, up: [1, 0, 0], width: SLAB }));
+    chitin.push(ribBand([[0.02, 0.02, 0.45], [0.02, 0.5, 0.44], [0.02, 1.1, 0.44], [0.02, 1.78, 0.55]], 0.1, { q: far ? 0.45 : 0.7, k: 0.1, keel: 0, twist: 0, segs: 5, radial: 6, up: [1, 0, 0], width: SLAB }));
     for (let i = 0; i < 7; i++) {
       if (far && i % 2) continue;
-      const y = 1.66 - 0.235 * i, z = 0.49 - 0.014 * i + 0.014 * Math.max(0, i - 3), l = [1.16, 1.2, 1.06, 1, 0.92, 0.84, 0.74][i];
+      const y = 1.66 - 0.235 * i, z = 0.49 - 0.014 * i + 0.014 * Math.max(0, i - 3) + [0.055, 0.045, 0.015, 0, 0, 0, 0][i], l = [1.16, 1.2, 1.06, 1, 0.92, 0.84, 0.74][i];
       for (const sd of [-1, 1]) {
         const k = l * (sd > 0 ? 1 : 0.95 + 0.04 * (i % 3)), up = i === 0 ? 1.12 : 1;
         chitin.push(ribBand([[0, y - 0.08, z - 0.03], [sd * 0.13 * k, y + 0.05 * up, z - 0.032], [sd * 0.27 * k, y + 0.2 * up, z - 0.012], [sd * 0.36 * k, y + 0.37 * up, z + 0.015]], 0.125 * (i === 0 ? 1.2 : 1), { q: far ? 0.45 : 0.72, k: 0.13, head: 1, keel: 0.7, keelSide: -sd, twist: 0, segs: 10, radial: 8, up: [0, 1, 0],
