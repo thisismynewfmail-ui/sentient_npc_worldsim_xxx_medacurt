@@ -2606,75 +2606,28 @@ def sec_looks():
     check(dev["cfg"] == cfg0, "Looks: a message of more than 32 keys changes nothing")
 
 
-# ====================================================================== the legacy adapter (CONTROLS 2.16)
-@guarded
-def sec_legacy():
-    H = fake_h()
-    hive = a_hive(H)
-    conn = Conn("legacy")
-    devs = {}
-    x = 0
-    for kd in sorted(k for k in DV.KINDS if k in ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ",
-                                                  "dynamo", "maw", "vine", "echo", "skinvat", "rest", "nexus")):
-        k = DV.KINDS[kd]
-        dev = a_device(H, hive, kd, i=x + 1, slots=int(k.slots or 1) if k.holds else 0, a=[x * 2, 60, 0])
-        devs[kd] = dev
-        if k.holds:
-            put_in(H, hive, dev, a_woman(H, "w_v1_" + kd), 0)
-        x += 1
-    check(len(devs) == 14, "legacy: the 14 v1 kinds")
-    for kd, dev in sorted(devs.items()):
-        H.s.player.pos = [dev["a"][0] + 0.5, 61.0, 1.5]
-        m = open_panel(H, conn, dev)
-        k = DV.KINDS[kd]
-        acts = {(x_["a"]) for x_ in (k.actions(H, hive, dev, "p") or []) if x_.get("enabled", True) is not False}
-        offered = set()
-        for tab in [t["id"] for t in m["tabs"]]:
-            open_panel(H, conn, dev, tab=tab)
-            offered |= {a for a, _ in offers(H, conn).entries}
-        allowed = acts | ({"free"} if k.holds else set())
-        check(m["pv"] == 2 and m["sig"] and offered <= allowed and set(P.LOOKS_KEYS) <= set(m["cfg"]),
-              "legacy: %s opens a v2 panel from its hooks, offering only %s" % (kd, sorted(offered)))
-    dev = devs["frame"]
-    H.s.player.pos = [dev["a"][0] + 0.5, 61.0, 1.5]
-    open_panel(H, conn, dev, tab="tamper")
-    m = open_panel(H, conn, dev, tab="looks")
-    check("glow" in [f["k"] for f in m["cos"]], "legacy: the frame's own field (gland glow) is a cosmetic")
-    open_panel(H, conn, dev, tab="tamper")
-    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="halt", rid=1)
-    check(res and res["code"] == "ok" and dev["st"].get("on") is False, "legacy: the frame's halt works through the "
-          "engine (wave 0's act and guard)")
-    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="restart", rid=2)
-    check(res and res["code"] == "refused", "legacy: the hive's own lever is refused")
-    open_panel(H, conn, dev, focus=0, tab="held")
-    nid = dev["occ"][0]
-    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="free", slot=0, rid=3)
-    check(res and res["code"] == "ok" and dev["occ"][0] is None and (nid, "p") in H.freed,
-          "legacy: free her through the engine")
-    dyn = devs["dynamo"]
-    H.s.player.pos = [dyn["a"][0] + 0.5, 61.0, 1.5]
-    open_panel(H, conn, dyn, tab="tamper")
-    res = go(H, conn, t="hdev_act", pos=list(dyn["a"]), a="jam", rid=4)
-    open_panel(H, conn, dyn, tab="tamper")
-    res2 = go(H, conn, t="hdev_act", pos=list(dyn["a"]), a="jam", rid=5)
-    res3 = go(H, conn, t="hdev_act", pos=list(dyn["a"]), a="unjam", rid=6)
-    check(res["code"] == "ok" and dyn["st"].get("jam") and res2["code"] == "stale" and res3["code"] == "refused",
-          "legacy: the dynamo's jam once, then not offered; unjam the hive's own")
-
-    # wave 0's guard round a v1 kind's own act is kept (Devices._act_kept): a halt that also opened a harsh lever
+# ====================================================================== the 14 v1 kinds, and the legacy adapter
+def old_press():
+    """A kind of its own v1 hooks and no table (what every kind was before CONTROLS 4.4): the legacy adapter's."""
     class OldPress(DV.Kind):
         kind = "tk_v1press"
         label = "Old Press"
         slots = 1
         harsh = {"on": "up", "flow": "up"}
-        verbs = {"free": "release", "halt": "sabotage", "draw_more": "sabotage"}
+        verbs = {"free": "release", "halt": "sabotage", "draw_more": "sabotage", "restart": "hive"}
 
         def st0(self, dev):
             return {"on": True, "flow": 0.5}
 
+        def fields(self, H, hive, dev):
+            return [{"k": "glow", "type": "color", "label": "Press glow", "value": ((dev or {}).get("cfg") or {}).get("glow", "#5dff8a")}]
+
+        def vitals(self, H, dev, slot, n, sm):
+            return {"pressed": 0.25}
+
         def actions(self, H, hive, dev, viewer):
             return [{"a": "halt", "label": "Halt the press", "enabled": dev["st"].get("on", True)},
-                    {"a": "draw_more", "label": "Draw more"}]
+                    {"a": "draw_more", "label": "Draw more"}, {"a": "restart", "label": "Set it going"}]
 
         def act(self, H, hive, dev, a, slot, by, conn):
             if a != "halt":
@@ -2682,7 +2635,83 @@ def sec_legacy():
             dev["st"]["on"] = False
             dev["st"]["flow"] = 0.9                    # (the kind's bug: its halt opened the flow the harsh way)
             return True
-    DV.KINDS["tk_v1press"] = OldPress()
+    return OldPress()
+
+
+V1 = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat", "rest",
+      "nexus")
+
+
+@guarded
+def sec_v1_tables():
+    """The 14 v1 kinds on panel v2 (CONTROLS 4.4): each opens every tab of its panel, offers nothing its table does not
+    declare for a player, and says the reason of all it does not offer."""
+    H = fake_h()
+    hive = a_hive(H)
+    conn = Conn("v1")
+    for i, kd in enumerate(V1):
+        k = DV.KINDS[kd]
+        C = P.compiled(k)
+        if C is None:
+            print("PENDING %s: no table yet" % kd)
+            continue
+        dev = a_device(H, hive, kd, i=i + 1, slots=int(k.slots or 1) if k.holds else 0, a=[i * 2, 60, 0])
+        if k.holds:
+            put_in(H, hive, dev, a_woman(H, "w_v1_" + kd), 0)
+        H.s.player.pos = [dev["a"][0] + 0.5, 61.0, 1.5]
+        m = open_panel(H, conn, dev)
+        offered, silent = set(), []
+        for tab in [t["id"] for t in m["tabs"]]:
+            m2 = open_panel(H, conn, dev, tab=tab)
+            offered |= {a for a, _ in offers(H, conn).entries}
+            for w, v in (m2.get("vals") or {}).items():
+                if isinstance(v, dict) and v.get("en") is False and not v.get("why"):
+                    silent.append(w)
+        players = {a for a, c in (C.classes if C is not None else k.verbs).items() if c != "hive"} | {"free"}
+        check(C is not None and not C.legacy and m["pv"] == 2 and m["sig"] and offered <= players and not silent
+              and set(P.LOOKS_KEYS) <= set(m["cfg"]),
+              "v1 on v2: %s, its own table, offering %s%s" % (kd, sorted(offered), "" if not silent else " - and no reason for %s" % silent))
+
+
+# ====================================================================== the legacy adapter (CONTROLS 2.16)
+@guarded
+def sec_legacy():
+    H = fake_h()
+    hive = a_hive(H)
+    conn = Conn("legacy")
+    DV.KINDS["tk_v1press"] = old_press()
+    try:
+        dev = a_device(H, hive, "tk_v1press", i=1, slots=1, a=[0, 60, 0])
+        put_in(H, hive, dev, a_woman(H, "w_v1_old"), 0)
+        H.s.player.pos = [dev["a"][0] + 0.5, 61.0, 1.5]
+        m = open_panel(H, conn, dev, tab="looks")
+        offered = set()
+        for tab in [t["id"] for t in m["tabs"]]:
+            open_panel(H, conn, dev, tab=tab)
+            offered |= {a for a, _ in offers(H, conn).entries}
+        check(m["pv"] == 2 and m["sig"] and offered == {"free", "halt"} and "glow" in [f["k"] for f in m["cos"]]
+              and set(P.LOOKS_KEYS) <= set(m["cfg"]),
+              "legacy: a kind with no table opens a v2 panel from its hooks, offering only %s; its own field is a cosmetic"
+              % sorted(offered))
+        open_panel(H, conn, dev, tab="tamper")
+        res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="halt", rid=1)
+        check(res and res["code"] == "ok" and dev["st"].get("on") is False, "legacy: its halt works through the engine "
+              "(wave 0's act and guard)")
+        open_panel(H, conn, dev, tab="tamper")
+        res2 = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="halt", rid=2)
+        res3 = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="restart", rid=3)
+        check(res2["code"] == "stale" and res3["code"] == "refused", "legacy: once halted it is not offered again; the "
+              "hive's own lever is refused (%s, %s)" % (res2["code"], res3["code"]))
+        open_panel(H, conn, dev, focus=0, tab="held")
+        nid = dev["occ"][0]
+        res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="free", slot=0, rid=4)
+        check(res and res["code"] == "ok" and dev["occ"][0] is None and (nid, "p") in H.freed,
+              "legacy: free her through the engine")
+    finally:
+        DV.KINDS.pop("tk_v1press", None)
+
+    # wave 0's guard round a v1 kind's own act is kept (Devices._act_kept): a halt that also opened a harsh lever
+    DV.KINDS["tk_v1press"] = old_press()
     try:
         dv = a_device(H, hive, "tk_v1press", i=40, slots=1, a=[60, 60, 0])
         put_in(H, hive, dv, a_woman(H, "w_v1_press"), 0)
@@ -3990,8 +4019,11 @@ def sec_menu():
     dev = r.dev["orrery"]
     n = r.women[("orrery", 0)]
     r.near(dev)
-    check(DV.sequence_release("orrery") and not DV.sequence_release("frame") and not DV.sequence_release("nope"),
-          "sequence_release: the Orrery (a release sequence on her place) yes; a v1 kind through the adapter, junk no")
+    DV.KINDS["tk_v1press"] = old_press()
+    check(DV.sequence_release("orrery") and DV.sequence_release("frame") and not DV.sequence_release("tk_v1press")
+          and not DV.sequence_release("nope"),
+          "sequence_release: the Orrery, the Harvest Frame (a release sequence on her place) yes; a kind through the "
+          "adapter, junk no")
     entries, labels = HK.menu(H, n)
     fp = labels.get("free_panel") or {}
     check("free" in entries and fp.get("slot") == 0 and fp.get("pos") == [int(v) for v in dev["a"]],
@@ -4005,7 +4037,7 @@ def sec_menu():
     _mgr("free_person")(H, n, "n_rescuer", None)
     check(dev["occ"][0] is None, "a rescuer's pull (not the player's) still frees her (the RX rule makes it safe)")
     r2 = Rig(kinds=(), fill=False)
-    df = a_device(r2.H, r2.hive, "frame", i=1, slots=1)
+    df = a_device(r2.H, r2.hive, "tk_v1press", i=1, slots=1)
     w = a_woman(r2.H, "w_menu_frame")
     put_in(r2.H, r2.hive, df, w, 0)
     entries2, labels2 = HK.menu(r2.H, w)
@@ -4013,6 +4045,7 @@ def sec_menu():
     _mgr("free_person")(r2.H, w, r2.H.s.player.id, Conn("m2"))
     check("free_panel" not in labels2 and df["occ"][0] is None,
           "a legacy kind: no free_panel, the menu's free frees her as before")
+    DV.KINDS.pop("tk_v1press", None)
     # the alarm door: one woman 0.35, a mass release 0.35 + 0.10 (n - 1); creative mode: nothing
     r3 = Rig(kinds=("tk_ward",))
     H3 = r3.H
@@ -4428,7 +4461,8 @@ def sec_world(seed=4242):
 
 
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
-            sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
+            sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_v1_tables,
+            sec_legacy,
             sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy,
             sec_door, sec_register, sec_rx, sec_clock, sec_bg_clock, sec_goal_session, sec_menu]
 

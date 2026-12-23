@@ -211,6 +211,14 @@ DONE = {
     ("*", "phrase"): "She hears you.",
     ("*", "tap"): "She feels it through the plate.",
     ("*", "take"): "You take it.",
+    # the Harvest Frame
+    ("frame", "dial"): "The pumps slow; the pull in her arms eases.",
+    ("frame", "halt"): "The pumps stop; the lines hang still in her arms.",
+    ("frame", "rinse"): "The gland tips and lets go: her blood runs back down the lines, warm.",
+    ("frame", "free"): "The clamps open rib by rib; she steps down on her own feet.",
+    ("frame", "choke"): "Its feed is pinched shut. Nothing will set here until a Wright clears it.",
+    ("frame", "gem"): "It comes away from the gland half grown, still warm.",
+    ("frame", "override"): "The clamps spring; the gland gives back what it held and she is out.",
 }
 DONE_CLASS = {
     "care": "It eases.",

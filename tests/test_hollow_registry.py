@@ -218,13 +218,14 @@ def validator_refusals():
     refused(dict(base, eats={"plasma": 1.0}), "an unknown resource (eats)", "resource")
     refused(dict(base, tray={"pearls": 2}), "an unknown resource (tray)", "resource")
     refused(dict(base, session={"kind": "session", "cap_vol": {"blood": 1.0}}), "an unknown volume cap")
-    refused(dict(base, verbs={"free": "release", "halt": "sabotage", "pump": "harm"}), "a verb class outside the classes",
+    few = dict(base, effects={"halt": "stop"})        # (the verbs replaced: their effects with them)
+    refused(dict(few, verbs={"free": "release", "halt": "sabotage", "pump": "harm"}), "a verb class outside the classes",
             "harm")
-    refused(dict(base, verbs={"free": "release", "halt": "player"}), "the class 'player'")
-    check(K._K(**dict(base, verbs={"free": "release", "halt": "sabotage", "restart": "hive"}))["verbs"]["restart"] == "hive",
+    refused(dict(few, verbs={"free": "release", "halt": "player"}), "the class 'player'", "player")
+    check(K._K(**dict(few, verbs={"free": "release", "halt": "sabotage", "restart": "hive"}))["verbs"]["restart"] == "hive",
           "the hive's own class is accepted")
     refused(dict(base, effects={"halt": "explode"}), "an unknown effect key", "effect")
-    refused(dict(base, effects={"halt": "stop", "gem": "take:gem:1"}), "an effect for an undeclared verb", "undeclared")
+    refused(dict(base, effects={"halt": "stop", "nap": "take:gem:1"}), "an effect for an undeclared verb", "undeclared")
     refused(dict(base, effects={"halt": "line_zero:sap@moon:2"}), "a line_zero at no place")
     refused(dict(base, effects={"halt": "lockout:inf"}), "an effect amount that is not finite")
     for key in ("take:serum_vial:N", "take:serum_vial:0", "take:serum_vial:-1", "take:serum_vial:1.5", "take::n",
@@ -565,8 +566,8 @@ def todays_values():
     check(K.field("loom", "makes", 1) == {parts[i]: w for i, w in dev_loom.PARTS},
           "the loom's v1 makes are dev_loom.PARTS' shares (%s)" % (K.field("loom", "makes", 1),))
     from sentient.hollow import dev_frame as F
-    check(F.Frame.verbs == S["frame"]["verbs"] and S["frame"]["effects"] == {"halt": "stop"} and
-          S["dynamo"]["effects"] == {"jam": "jam"}, "the frame's halt stops it, the dynamo's jam jams it (3.9's keys)")
+    check(F.Frame.verbs == S["frame"]["verbs"] and S["frame"]["effects"]["halt"] == "stop" and
+          S["dynamo"]["effects"]["jam"] == "jam", "the frame's halt stops it, the dynamo's jam jams it (3.9's keys)")
     # the minds' v1 tables
     for k in HOLDING:
         m = S[k]["mind"]

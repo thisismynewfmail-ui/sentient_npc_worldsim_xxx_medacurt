@@ -560,12 +560,10 @@ def sec_static():
         if C is None:
             continue
         for d in C.dials.values():
-            if d.dir > 0:
+            if d.dir > 0 and (not ONLY or kd in ONLY):
                 ups.append((kd, d.p))
     seen = 0
     for kd, p in ups:
-        if ONLY and kd not in ONLY:
-            continue
         W = Walker(kd, 4242, witness=False)
         d = P.compiled(kd).dials[p]
         conn = Conn("f8")
@@ -750,6 +748,13 @@ def sec_walks(kinds):
 
 
 # ====================================================================== S2: I-PREFIX
+def step_done(W, sq, v):
+    """Is step v of the woman's way out done already (the state says so: a gland that has run empty by itself)?"""
+    k, C = P.kind_of(W.dev, W.H, W.hive)
+    st = P.seq_states(sq, P.Ctx(W.H, W.hive, W.dev, k, C, 0, W.H.devices).v)
+    return st[[s_.id for s_ in sq.steps].index(v)][0] == "done"
+
+
 def sec_prefix(kinds):
     print("-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step",
           flush=True)
@@ -764,11 +769,16 @@ def sec_prefix(kinds):
             verbs = [st.v for st in sq.steps if not st.auto]
             for n in range(0, len(verbs) + 1):
                 W = Walker(kd, run_seed(kd) ^ 0x5bd1, witness=True)
+                if not getattr(DV.KINDS[kd], "passage", False):
+                    W.advance(12.0)                             # (its procedure under way: a gland holds her blood)
                 conn = Conn("pre")
                 m0 = measure(W)
                 done = 0
                 for v in verbs[:n]:
                     for _ in range(20):
+                        if step_done(W, sq, v):
+                            done += 1
+                            break
                         ent = view(W, conn, W.dev, 0, "held")
                         key = (v, 0) if (v, 0) in ent else ((v, None) if (v, None) in ent else None)
                         if key is not None:

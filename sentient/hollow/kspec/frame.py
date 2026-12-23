@@ -32,7 +32,11 @@ ROW = dict(
              "when": [["dev.st.on", "==", False], ["dev.occ", ">=", 1], ["hive.power", ">", 0.15], ["med.plasma", "<", 0.5]],
              "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
              "ttl": 60.0}],
-    verbs={"free": "release", "halt": "sabotage"}, effects={"halt": "stop"}, harsh={"on": "up", "flow": "up"},
+    verbs={"halt": "sabotage", "rinse": "care", "free": "release", "choke": "sabotage", "gem": "loot", "dial": "care",
+           "override": "release", "ov_open": "sabotage", "ov_push": "sabotage", "retune": "hive", "restart": "hive"},
+    effects={"halt": "stop", "choke": "stop", "gem": "take:gem:1", "override": "stop", "ov_open": "(step)",
+             "ov_push": "break"},
+    harsh={"on": "up", "flow": "up"},
     mind={"modes": ("struggle", "endure", "count", "plead", "call", "watch_gems", "dizzy", "faint", "cold", "despair"),
           "hm": {"watch_gems": "watch", "dizzy": "sag", "cold": "endure"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "frame", "persona": "frame",
@@ -45,5 +49,13 @@ ROW = dict(
     v2={
         "exit": [([["med.plasma", ">=", 0.55]], ("orchard", "cradle", "berth"), "drained")],
         "entry": [["med.plasma", "<", 0.12], ["med.hb", "<", 0.15]],
+        # a stopped frame stands in no plan (alloc: a device that is off is not staffed), so a Wright comes to an empty
+        # one too - halted, or starved by the panel's "Starve the gland" (dev_frame.restart clears it)
+        "chores": [{"job": "restart", "caste": ("wright",),
+                    "when": {"any": [[["dev.st.on", "==", False], ["dev.occ", ">=", 1], ["hive.power", ">", 0.15],
+                                      ["med.plasma", "<", 0.5]],
+                                     [["dev.st.on", "==", False], ["dev.occ", "<", 1], ["hive.band", "<=", 1]]]},
+                    "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
+                    "ttl": 60.0}],
     },
 )

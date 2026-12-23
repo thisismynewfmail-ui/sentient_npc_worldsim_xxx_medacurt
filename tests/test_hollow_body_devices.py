@@ -113,12 +113,22 @@ class _Logi:
 
 
 class _Devs:
-    def __init__(self):
+    def __init__(self, H):
+        self.H = H
         self.touched = 0
+        self.said = []
 
     def touch(self, dev, now=False):
         dev["v"] = int(dev.get("v", 1)) + 1
         self.touched += 1
+
+    def log(self, dev, key, tone=0, **params):
+        self.said.append((dev["id"], key, tone, params))
+
+    def give_back(self, hive, dev, slot, how="freed", nid=None, n=None):
+        from sentient.hollow import devices as D
+        nid = nid or dev["occ"][slot]
+        return D.KINDS[dev["kind"]].give_back(self.H, hive, dev, slot, nid, n or self.H.s.npcs.active.get(nid)) if nid else 0.0
 
 
 class FakeH:
@@ -126,7 +136,7 @@ class FakeH:
     def __init__(self, wright=True):
         self.s = _S()
         self.logi = _Logi()
-        self.devices = _Devs()
+        self.devices = _Devs(self)
         self.logs = []
         self.wright = wright
 
@@ -177,6 +187,33 @@ def put(H, hive, dev, n, slot=0):
     H.s.npcs.index[n.id] = {"alive": True, "med": dict(n.d["med"]), "sex": "f", "age": n.age}
     k.on_enter(H, hive, dev, slot, n, ah, now)
     return k, ah
+
+
+def act(H, hive, dev, v, slot=0, arg=None, by="p", conn=None):
+    """A player's verb on the panel v2, as the engine runs it (panel._run, without its monitor and the pack): its table's
+    reason when it is not offered, else its effect - the kind's do_, then its lasting effect through the economy.  None
+    when done (a loot's Done with its items), or the reason."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
+    k = D.KINDS[dev["kind"]]
+    C = P.compiled(k)
+    vb = C.verbs[v]
+    why = P.why_not(P.Ctx(H, hive, dev, k, C, slot, None, by, conn), vb, slot)
+    if why is not None:
+        return why
+    r = getattr(k, vb.do)(H, hive, dev, slot, arg, by, conn)
+    if r is False or isinstance(r, str):
+        return r or "nothing changes"
+    if vb.cls == "sabotage":
+        P.apply_effect(H, hive, dev, vb.effect, by)
+    return r if isinstance(r, P.Done) else None
+
+
+def turn(dev, p, v, slot=None):
+    """A dial of the panel left at v (its limits are the engine's, tests/test_hollow_controls_fuzz.py)."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
+    P._dial_set(dev, P.compiled(D.KINDS[dev["kind"]]).dials[p], slot, v)
 
 
 class _Self:
@@ -363,6 +400,7 @@ def t_frame():
     b = n.body
     blood0 = b.blood
     k, ah = put(H, hive, dev, n)
+    t0_clock = H.now()
     check(type(k).__module__.endswith("dev_frame") and dev["st"].get("on") is True, "the frame kind is registered and set going")
     peak = [0.0, 1.0]
     plasma_at_done = []
@@ -392,9 +430,13 @@ def t_frame():
     check(words.count("gem") == len(gems) and "dizzy" in words, "her mind hears of it: %s" % sorted(set(words)))
     check(dev["proc"]["fill"] == 0 and b.blood_loss < peak[0] - 0.05, "the gland's blood runs back when the session ends")
     sp = k.snap(H, dev, 0, n, ah)
-    vit = k.vitals(H, dev, 0, n, H.s.npcs.index[n.id])
-    check(set(sp) == {"flow", "gem"} and set(vit) == {"plasma_ml", "deficit", "flow"} and vit["plasma_ml"] == int(round(ml)),
-          "snap %s, vitals %s" % (sp, vit))
+    v = k.vals(H, hive, dev, 0, n, H.s.npcs.index[n.id])
+    check(set(sp) == {"flow", "gem"} and v["draw"] == 0.0 and not v["halted"] and v["fill"] == 0 and v["made"] == len(gems),
+          "snap %s, the panel's values %s" % (sp, v))
+    said = [e[1] for e in H.devices.said]
+    check(said.count("gem") == len(gems) and said.count("over") == 1, "the hive's log tells of it: %s" % said)
+    check(n.d["med"].get("draw_t", 0) >= t0_clock + 60 and n.d["med"]["draw_t"] < H.now(),
+          "med.draw_t is the last second she was drawn (audit D6: the hive's daily draw budget)")
     print("     a session: %.0f ml in %.0f clock s, %.2f ms per held second" % (ml, 220, ms))
 
     # the stop: put back on the frame long before her blood has come back
@@ -417,36 +459,80 @@ def t_frame():
     w2 = [e for _, e in evs2]
     check("dizzy" in w2 and "cold" in w2, "dizzy and cold, low on blood: %s" % sorted(set(w2)))
 
-    # halting: the player's only lever stops it; the hive's Wright starts it again
+    # the panel's levers: the pumps eased, halted, the gland rinsed, starved; the hive's Wright starts it again
     H3 = FakeH()
     hive3 = a_hive("labor")
     dev3 = a_device("frame")
     n3 = woman(7, "c3")
     k3, ah3 = put(H3, hive3, dev3, n3)
+    p3 = dev3["proc"]
     held(H3, hive3, dev3, n3, ah3, 40)
-    acts = k3.actions(H3, hive3, dev3, "p")
-    check([a["a"] for a in acts] == ["halt"] and acts[0]["enabled"] and acts[0]["label"] == "Halt the draw",
-          "the panel offers only 'Halt the draw'")
-    ml0, fill0, loss0 = dev3["proc"]["ml"], dev3["proc"]["fill"], n3.body.blood_loss
-    check(k3.act(H3, hive3, dev3, "halt", 0, "p", "conn") and dev3["st"]["on"] is False, "halt: the draw stops (st.on False)")
-    held(H3, hive3, dev3, n3, ah3, 120)
-    check(dev3["proc"]["ml"] == ml0 and dev3["st"]["flow"] == 0.0, "no more is drawn while halted (%.0f ml)" % dev3["proc"]["ml"])
-    check(fill0 > 0 and dev3["proc"]["fill"] == 0 and n3.body.blood_loss < loss0 - 0.05, "the gland's blood runs back into her")
-    acts = k3.actions(H3, hive3, dev3, "p")
-    check(not acts[0]["enabled"] and acts[0]["why"], "halted, the action is off (%s)" % acts[0]["why"])
-    check(not k3.act(H3, hive3, dev3, "increase", 0, "p", None) and dev3["st"]["on"] is False,
-          "no other lever: an unknown action does nothing")
-    check(k3.restart(H3, hive3, dev3, "w1") and dev3["st"]["on"] is True, "the hive's Wright restarts it")
+    ml0 = p3["ml"]
+    e1 = k3.exposure(H3, hive3, dev3, 0, n3, {})["draw_ml"]
+    turn(dev3, "pumps", 0.3)
+    e2 = k3.exposure(H3, hive3, dev3, 0, n3, {})["draw_ml"]
     held(H3, hive3, dev3, n3, ah3, 20)
-    check(dev3["proc"]["ml"] > ml0, "and the draw goes on")
+    v = k3.vals(H3, hive3, dev3, 0, n3, {})
+    check(abs(p3["ml"] - ml0 - 0.3 * FR.RATE * 20) < 1.0 and e2 < 0.4 * e1 and v["draw"] == 75.0 and v["rate"] == 250.0,
+          "the pumps eased to 0.3: %.0f ml in 20 clock s for %.0f (75 ml a game hour of the hive's 250), and she is to lose %.0f "
+          "ml in the hour ahead, not %.0f" % (p3["ml"] - ml0, FR.RATE * 20, e2, e1))
+    check(k3.session_s(H3, hive3, dev3, 0, None) == 160.0 and abs(k.session_s(H, hive, dev, 0, None) - 800 / 6.0) < 1e-6,
+          "her session on the clock is the hive's 800 ml at the hive's rate, whatever the pumps' setting")
+    turn(dev3, "pumps", 1.0)
+    held(H3, hive3, dev3, n3, ah3, 30)
+    ml0, fill0, loss0 = p3["ml"], p3["fill"], n3.body.blood_loss
+    check(act(H3, hive3, dev3, "rinse") == "Halt the draw first." and act(H3, hive3, dev3, "free") == "Halt the draw first."
+          and act(H3, hive3, dev3, "choke") == "Halt and rinse first.", "while it draws: neither rinsed, unclamped nor starved")
+    check(act(H3, hive3, dev3, "halt") is None and dev3["st"]["on"] is False, "halt: the draw stops (st.on False)")
+    check(act(H3, hive3, dev3, "halt") == "The draw is stopped." and act(H3, hive3, dev3, "free") == "Rinse the gland back first.",
+          "halted once; the clamps wait for the gland")
+    held(H3, hive3, dev3, n3, ah3, 6)
+    slow = fill0 - p3["fill"]
+    check(act(H3, hive3, dev3, "rinse") is None and k3.vals(H3, hive3, dev3, 0, n3, {})["rinsing"] and k3.lamp(H3, hive3, dev3) == "rinsing",
+          "rinsed: the lamp says so")
+    held(H3, hive3, dev3, n3, ah3, 6)
+    fast = fill0 - slow - p3["fill"]
+    check(abs(slow - 70) < 1 and abs(fast - 140) < 1, "the gland gives back by itself (%.0f ml in 6 clock s), rinsed twice as fast "
+          "(%.0f)" % (slow, fast))
+    held(H3, hive3, dev3, n3, ah3, 12)
+    check(fill0 == 350 and p3["fill"] == 0 and n3.body.blood_loss < loss0 - 0.05 and act(H3, hive3, dev3, "rinse") == "The gland is empty.",
+          "the gland's blood runs back into her, all of it")
+    held(H3, hive3, dev3, n3, ah3, 90)
+    check(p3["ml"] == ml0 and dev3["st"]["flow"] == 0.0, "no more is drawn while halted (%.0f ml)" % p3["ml"])
+    check(not k3.restart(H3, hive3, dev3, "p") and k3.restart(H3, hive3, dev3, "w1") and dev3["st"]["on"] is True
+          and "stopped" not in p3, "the hive's Wright restarts it, never the player")
+    held(H3, hive3, dev3, n3, ah3, 20)
+    check(p3["ml"] > ml0, "and the draw goes on")
     # unseen, the hive's Wright comes round by itself
-    k3.act(H3, hive3, dev3, "halt", 0, "p", None)
+    act(H3, hive3, dev3, "halt")
     H3.s.clock.t += FR.HALT_WAIT + 1
     k3.work(H3, hive3, dev3, 1.0, H3.s.clock.t)
     check(dev3["st"]["on"] is True, "far from the player a halted frame is started again after %d game hours" % (FR.HALT_WAIT / 50))
-    flds = k3.fields(None, None, {"cfg": {}})
-    check([f["k"] for f in flds] == ["glow"] and k3.clean_cfg({"glow": "#AABBCC", "x": 1}, {}) == {"glow": "#aabbcc"},
-          "fields: glow (a colour, cleaned)")
+    # starved: no gem sets and nobody is drawn - not even a woman clamped in after - until a Wright clears it
+    H4 = FakeH()
+    hive4 = a_hive("labor")
+    dev4 = a_device("frame")
+    dev4["st"].update({"gem": 0.62, "gk": "gem_ruby"})
+    k4 = D.KINDS["frame"]
+    got = act(H4, hive4, dev4, "gem", None)
+    check([dict(i) for i in got.items] == [{"k": "gem_ruby", "n": 1}] and dev4["st"]["gem"] == 0 and dev4["st"]["gk"] is None
+          and act(H4, hive4, dev4, "gem", None) == "Nothing to prise.", "the half-grown gem prised out: the stone it was setting, "
+          "once; under half grown there is nothing to prise")
+    check(act(H4, hive4, dev4, "choke", None) is None and k4.lamp(H4, hive4, dev4) == "starved" and dev4["st"]["on"] is False
+          and act(H4, hive4, dev4, "choke", None) == "It is starved already.", "an empty frame starved")
+    n4 = woman(9, "c4")
+    put(H4, hive4, dev4, n4)
+    held(H4, hive4, dev4, n4, n4.d["ahold"], 60)
+    check(dev4["proc"]["ml"] == 0 and dev4["proc"]["fill"] == 0 and n4.body.blood_loss < 1e-9 and dev4["st"]["gem"] == 0,
+          "a woman clamped into a starved frame is not drawn")
+    check(k4.restart(H4, hive4, dev4, "w1") and not dev4["proc"].get("starved"), "a Wright clears it")
+    held(H4, hive4, dev4, n4, n4.d["ahold"], 30)
+    check(dev4["proc"]["ml"] > 100, "and it draws again (%.0f ml)" % dev4["proc"]["ml"])
+    # the RX rule: every way out gives her the gland's blood first; her body no worse
+    fill, blood = dev4["proc"]["fill"], n4.body.blood
+    k4.emergency(H4, hive4, dev4, 0)
+    check(fill > 100 and abs(n4.body.blood - blood - fill) < 0.01 and dev4["proc"]["fill"] == 0 and dev4["st"]["on"] is False
+          and k4.give_back(H4, hive4, dev4, 0, n4.id, n4) == 0.0, "the clamps sprung: stopped, the gland's %.0f ml back in her, once" % fill)
     q = [FR.pick_gem(random.Random(i), 0.5) for i in range(3000)]
     share = {g: q.count(g) / 3000.0 for g in set(q)}
     check(share.get("gem_quartz", 0) > 0.35 and 0.005 < share.get("gem_diamond", 0) < 0.05 and all(g in I.ITEMS for g in share),
@@ -686,7 +772,7 @@ def t_background():
     sm = H.s.npcs.index[n.id]
     del H.s.npcs.active[n.id]
     fill, loss_in = dev["proc"]["fill"], n.body.blood_loss
-    k.act(H, hive, dev, "halt", 0, "p", None)
+    check(act(H, hive, dev, "halt") is None, "halted while she is out of the world")
     for _ in range(2):
         H.s.clock.t += 20.0
         k.work(H, hive, dev, 20.0, H.s.clock.t)
@@ -831,12 +917,19 @@ def t_world(seed):
               % (made, gem_count() - g_before))
         check(cn.body.bone < bone0 - 0.1 and abs(cn.d["med"]["bone"] - cn.body.bone) < 0.002,
               "the cocoon takes her bone down (%.3f -> %.3f)" % (bone0, cn.body.bone))
-        # the panel, through the framework (panel v2: the v1 frame through the legacy adapter, CONTROLS 2.16) - the halt
+        # the panel, through the framework (panel v2: the frame's own table, CONTROLS 4.4.2) - the halt
         spec = H.devices.panel_spec(hive, fdev, p.id)
-        acts = sorted(w["a"] for t in spec.get("tabs") or () for w in t.get("kids") or () if w.get("a"))
-        vit = sorted(r.get("k") for r in (spec.get("vals") or {}).get("legacy.vit") or () if isinstance(r, dict))
-        check(spec.get("pv") == 2 and acts == ["free", "halt"] and {"plasma_ml", "deficit", "flow"} <= set(vit),
-              "the panel (v2): %s, vitals %s" % (acts, vit))
+
+        def walk(ws):
+            for w_ in ws or ():
+                yield w_
+                yield from walk(w_.get("kids"))
+        wids = {w_["w"]: w_ for t_ in spec.get("tabs") or () for w_ in walk(t_.get("kids"))}
+        steps = [st["id"] for st in (wids.get("seq.out") or {}).get("steps") or ()]
+        vals = spec.get("vals") or {}
+        check(spec.get("pv") == 2 and steps == ["halt", "rinse", "free"] and {"a.halt", "a.choke", "a.gem", "d.pumps", "a.override"}
+              <= set(wids) and "a.free" not in wids and {"deficit", "gland", "session", "draw"} <= set(vals),
+              "the panel (v2): the way out is a sequence %s; its levers %s" % (steps, sorted(x for x in wids if x[:2] in ("a.", "d."))))
         p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 1.5]
         fdev["st"]["on"] = True
         fp = fdev.get("proc") or {}
@@ -875,13 +968,20 @@ def t_world(seed):
 
 
 def main():
-    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 777
+    """python3 -B tests/test_hollow_body_devices.py [seed] [--unit] [--only frame,cradle]  (--unit: no world)"""
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only = next((a.split("=", 1)[1] if "=" in a else sys.argv[sys.argv.index(a) + 1] for a in sys.argv if a.startswith("--only")), "")
+    only = [o for o in only.split(",") if o]
+    seed = next((int(a) for a in args if a.isdigit()), 777)
     t0 = time.time()
     for fn in (t_load, t_bone, t_frame, t_cocoon, t_cradle, t_berth, t_background):
+        if only and fn.__name__[2:] not in only:
+            continue
         tt = time.time()
         fn()
         print("     (%.1f s)" % (time.time() - tt))
-    t_world(seed)
+    if "--unit" not in sys.argv and not only:
+        t_world(seed)
     print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 

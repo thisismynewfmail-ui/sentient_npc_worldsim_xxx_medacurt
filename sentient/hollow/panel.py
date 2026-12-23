@@ -4088,6 +4088,24 @@ def horizon_s(H, hive, dev, slot, k=None, n=None, sm=None):
     return min(max(0.0, exit_t - float(H.now())), PM.GAME_DAY)
 
 
+def span_s(H, hive, dev, slot, k=None, n=None, sm=None, most=None):
+    """The clock seconds a kind's exposure() runs its procedure ahead over: the sooner of a game hour (`most`) and her
+    projected exit - the whole hour where she has no session clock (what a hold kind does to her is per hour held).  So
+    a verb that shortens her stay or slows its procedure always lowers what it reads, and none can raise it unseen."""
+    most = float(PM.GAME_HOUR if most is None else most)
+    if k is None:
+        k = _dv().KINDS.get(dev.get("kind"))
+    if n is None and sm is None:
+        occ = dev.get("occ") or []
+        nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
+        n = H.s.npcs.active.get(nid) if nid else None
+        sm = (H.s.npcs.index.get(nid) or {}) if nid else {}
+    exit_t = exit_of(H, hive, dev, slot, k, n, sm)[1]
+    if exit_t is None:
+        return most
+    return min(most, max(0.0, exit_t - float(H.now())))
+
+
 def exposure(H, hive, dev, slot, k=None, now=None):
     """What the device will do to the woman in `slot` (CONTROLS 3.4 with audit F3 and F4): the kind's exposure
     components (known ones, >= 0) and the framework's two - held_s, the time still to hold her up to her projected exit
@@ -4480,6 +4498,19 @@ def log(D, dev, key, tone=0, **params):
          "tone": tone if tone in (0, 1, 2, 3) else 0, "n": n}
     ring.append(e)
     return e
+
+
+def logged(H, dev, key, tone=0, **params):
+    """A kind's own line in its device's log (Devices.log), from any of its hooks: her name as first_name gives it, places,
+    items and numbers only; its words are the kind's Controls(logs={key: template}).  Nothing with no device manager."""
+    f = getattr(getattr(H, "devices", None), "log", None)
+    return f(dev, key, tone, **params) if callable(f) else None
+
+
+def first_name(who):
+    """The name a log line calls her by: her given name (who: an NPC, her index mirror or record, or her id)."""
+    nm = getattr(who, "name", None) or (who.get("name") if isinstance(who, dict) else who if isinstance(who, str) else None)
+    return (str(nm or "").split() or ["someone"])[0][:40]
 
 
 def tick_fuses(D):
