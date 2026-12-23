@@ -34,7 +34,7 @@ LINES = {
         ("Both of us, now. Lock your knees and don't give it an inch.", "Both of us, now. Lock your knees and give the bastard nothing."),
         ("You can stare. A beam doesn't lift for staring.", "Stare all you like, you devil. It doesn't lift for staring."),
     ],
-    "yoke.talk": [
+    "yoke.answer": [
         ("What will you eat first, when we're out? I'll start. Pears.", "What will you eat first? I'll start. Pears. A whole damned tree of them."),
         ("Tell me the one about your uncle and the goat again.", "Tell me the one about your uncle and the bloody goat again."),
         ("Can you hear me over the pump? Nod when you go down.", "Can you hear me over this damned pump? Nod when you go down."),
@@ -115,7 +115,7 @@ THOUGHTS = {
     "yoke.carry": ["She thinks I'm not tired. Good.", "Ten more and then she can owe me.", "I can do this. I'm the big sister of somebody."],
     "yoke.rest": ["Don't sleep. If I sleep I'll fall.", "It lets us. Why does it let us?", "Her hands have stopped shaking."],
     "yoke.defy": ["If she bends I'll bend. She isn't bending.", "Somewhere a jug isn't filling.", "What can it do that it hasn't done?"],
-    "yoke.talk": ["Keep her talking. She goes grey when she's quiet.", "I've told that one twice. She laughed twice.", "Pears. I don't even like pears."],
+    "yoke.answer": ["Keep her talking. She goes grey when she's quiet.", "I've told that one twice. She laughed twice.", "Pears. I don't even like pears."],
     "yoke.wait": ["The skull is listening too.", "My heels hurt more standing still.", "One of us should be looking for the door."],
     "yoke.despair": ["She can't see me cry from there. She can.", "It's only water. I'm being killed by water. No. Not killed.", "How many jugs is a year?"],
     "yoke.lock": ["Thank you, whoever that was.", "Stand up straight while it's free.", "Look at her. She's smiling."],
@@ -136,7 +136,7 @@ PERSONA = ("You stand at one end of the Twin Yoke, a jawbone bar across your sho
            "itself. You can call along the beam to her.")
 
 WORDS = {"lift": "lifting her end of the beam", "carry": "lifting for both of them", "rest": "hanging on the level bar",
-         "defy": "refusing the beam", "talk": "calling along the beam", "wait": "standing at a level beam", "despair": "weeping at the bar"}
+         "defy": "refusing the beam", "answer": "calling along the beam", "wait": "standing at a level beam", "despair": "weeping at the bar"}
 PAINS = "the bar across my shoulders and the weight that comes back on every stroke"
 
 DONE = {

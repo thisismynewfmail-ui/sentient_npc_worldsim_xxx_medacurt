@@ -1,5 +1,165 @@
-"""Twin Yoke (WP-D2.1): what is the Yoke's alone (docs/hollow-kinds/yoke.md)."""
+"""Twin Yoke (WP-D2.1): what is the Yoke's alone (docs/hollow-kinds/yoke.md): one beam, two women, one rule."""
+
+GH = 50.0
+OFF = {"carry": 0.0, "rest": 0.0, "defy": 0.0}
+
+
+def _bond(bed, a, b, w):
+    """A tie of weight w between the two."""
+    from sentient.hollow import social
+    for _ in range(40):
+        t = social.tie(bed.H, a.nid, b.nid)
+        if t >= w - 1e-6:
+            break
+        social.bond(bed.H, a.nid, b.nid, min(0.1, w - t), bed.now)
+    return social.tie(bed.H, a.nid, b.nid)
+
+
+def _pair(ctx, flags_a=None, flags_b=None, tie=None, tone=1.0, **kw):
+    bed = ctx.bed(**dict({"mind": False}, **kw))
+    a, b = bed.fill("rested")
+    if tie:
+        _bond(bed, a, b, tie)
+    a.set(tone=tone)
+    b.set(tone=tone)
+    a.pin(**dict(OFF, **(flags_a or {})))
+    b.pin(**dict(OFF, **(flags_b or {})))
+    bed.run(2.0)                                    # (the beam finds its stroke)
+    return bed, a, b
+
+
+def _hour(bed, a, b, secs=GH):
+    s0, w0 = (a.med.get("strain", 0.0), b.med.get("strain", 0.0)), bed.made("water")
+    bed.run(secs)
+    return a.med["strain"] - s0[0], b.med["strain"] - s0[1], bed.made("water") - w0
+
+
+def _notes(bed, nid):
+    return (bed.hive.get("notes") or {}).get(nid) or {}
+
+
+def _raise_beam(bed, her, t):
+    """What makes the beam stand still, and go again: a hand's lock."""
+    if t < 1.0:
+        bed.act("level")
+
+
+def _alone(bed, her, t):
+    if t < 1.0:
+        bed.put("rested")
+    elif 4.0 <= t < 5.0:
+        o = [x for x in bed.dev["occ"] if x and x != her.nid]
+        if o:
+            bed.D.release(bed.H.s.npcs.active[o[0]], "freed")
+
+
+def _joined(bed, her, t):
+    if 2.0 <= t < 3.0 and None in bed.dev["occ"]:
+        bed.put("rested")
+
+
+def _with(**flags):
+    def go(bed, her, t):
+        if None in bed.dev["occ"]:
+            bed.put("rested").pin(**dict(OFF, **flags))
+    return go
+
+
+def _parted(bed, her, t):
+    if None in bed.dev["occ"]:
+        bed.put("rested")
+    bed.dev["proc"]["defy"] = {"pair": list(bed.dev["occ"]), "s": 60.0, "shift": 0, "parted": 1.0}
+
+
+def _tired_pair(bed, her, t):
+    if None in bed.dev["occ"]:
+        bed.put("rested").set(energy=0.3, strain=0.45)
+        her.set(energy=0.9)
+
+
+def _worn_out(bed, her, t):
+    if None in bed.dev["occ"]:
+        bed.put("rested").set(energy=0.25, strain=0.5)
+        her.set(energy=0.22, strain=0.5)
+
+
+def _sworn(bed, her, t):
+    if None in bed.dev["occ"]:
+        bed.put("rested").pin(**dict(OFF, defy=1.0))
+    her.set(anger=1.0, fear=0.2, energy=0.9)
+
+
+REACH = {
+    "lock": _raise_beam, "alone": _alone, "joined": _joined, "parted": _parted, "carried": _with(carry=1.0),
+    "dry": lambda bed, her, t: (bed.put("rested") if None in bed.dev["occ"] else bed.act("foul") if t > 2.0 else None),
+    "drink": lambda bed, her, t: bed.act("drink", slot=her.slot),
+    "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help"),
+    "carry": _tired_pair, "rest": _worn_out, "defy": _sworn, "answer": _with(), "lift": _with(),
+}
 
 
 def checks(ctx):
-    return []
+    from sentient.hollow import alloc, cantor, economy as ECO, social
+    near, check = ctx.near, ctx.check
+    # ---- the water: 8 a beam x (0.7 + 0.3 bond) x (0.7 + 0.3 tone)
+    for tie, tone in ((None, 1.0), (0.8, 1.0), (0.8, 0.4)):
+        bed, a, b = _pair(ctx, tie=tie, tone=tone)
+        bond = max(social.tie(bed.H, a.nid, b.nid), 0.0)
+        tn = (a.med["tone"] + b.med["tone"]) / 2
+        near("water of one beam in an hour, bond %.2f, tone %.2f" % (bond, tn), _hour(bed, a, b)[2], 8.0 * (0.7 + 0.3 * bond) * (0.7 + 0.3 * tn), rel=0.03)
+    # ---- the carry: hers x 1.5, the other's x 0.5, and not a drop more water
+    base = _hour(*_pair(ctx))
+    got = _hour(*_pair(ctx, {"carry": 1.0}))
+    near("lifting costs strain a game hour", base[0], 0.05, rel=0.03)
+    near("she who carries: her strain x", got[0] / base[0], 1.5, rel=0.03)
+    near("she who is carried: her strain x", got[1] / base[1], 0.5, rel=0.03)
+    near("a carry makes no more water: x", got[2] / base[2], 1.0, rel=0.02)
+    # ---- one refuses: half a stroke; both: nothing, and no strain
+    one, both = _hour(*_pair(ctx, {"defy": 1.0})), _hour(*_pair(ctx, {"defy": 1.0}, {"defy": 1.0}))
+    near("one of them refuses: the water x", one[2] / base[2], 0.5, rel=0.03)
+    check(both[2] < 0.05 and both[0] < 0.002, "both refuse: the beam stands level (water %.3f, strain %.4f)" % (both[2], both[0]))
+    # ---- both rest: level for half a game hour, then the pivot swings on
+    bed, a, b = _pair(ctx, {"rest": 1.0}, {"rest": 1.0})
+    lv = bed.dev["st"]["lock"]
+    bed.run(0.6 * GH)
+    check(lv == 1 and bed.dev["st"]["lock"] == 0, "both rest: the beam locks level, and goes on half an hour later")
+    # ---- alone, or worn: level for both
+    bed = ctx.bed(mind=False)
+    a = bed.put("rested")
+    bed.run(GH)
+    check(bed.dev["st"]["lock"] == 1 and a.med.get("strain", 0.0) < 0.01 and bed.made("water") == 0, "one woman never carries the beam alone")
+    bed, a, b = _pair(ctx)
+    a.set(energy=0.08)
+    s0 = b.med["strain"]
+    bed.run(20)
+    check(bed.dev["st"]["lock"] == 1 and abs(b.med["strain"] - s0) < 0.003, "one of them worn out: the beam locks level for both")
+    # ---- the player's care: the dial, the bars, the lock
+    bed, a, b = _pair(ctx)
+    check(bed.act("level").ok and bed.dev["st"]["lock"] == 1 and _hour(bed, a, b, 40.0)[0] < 0.001, "a hand locks it level: no strain")
+    check(bed.act("free", slot=a.slot).ok and not a.held and b.held, "at a level beam one can be let go, and the other stays unburdened")
+    s0 = b.med["strain"]
+    bed.run(60)
+    check(b.med["strain"] - s0 < 0.001, "she who stays behind lifts nothing alone")
+    # ---- the valve: dry until a Wright clears it; never the player's hand
+    bed, a, b = _pair(ctx)
+    check(bed.act("foul").ok and not ECO.running(bed.dev), "the check valve fouled: the pump stops")
+    dry = _hour(bed, a, b, 40.0)
+    check(dry[2] < 0.2 and dry[0] < 0.002 and bed.dev["st"]["vlv"] == 1, "it lifts nothing and strains nobody while fouled (%.3f)" % dry[2])
+    check(not bed.k.restart(bed.H, bed.hive, bed.dev, "p"), "the player's hand cannot clear it")
+    check(bed.do("restart") and ECO.running(bed.dev) and bed.dev["st"]["vlv"] == 0, "a Wright clears it, and it runs")
+    # ---- a pair that refuses for an hour is parted, and never yoked together again; nothing harsher
+    bed, a, b = _pair(ctx, {"defy": 1.0}, {"defy": 1.0}, tie=0.8)
+    ends = a.ah["end_t"], b.ah["end_t"]
+    bed.run(1.1 * GH)
+    d = bed.dev["proc"].get("defy") or {}
+    check(d.get("pair") == [a.nid, b.nid] and d.get("s", 0) >= GH, "their hour of refusal is reported (%.0f s)" % d.get("s", 0))
+    cantor.parted(bed.H, bed.hive, a.nid, b.nid, bed.now)            # (what cantor._plan_pairs does with the report)
+    who = [{"nid": x.nid, "notes": _notes(bed, x.nid)} for x in (a, b)]
+    check(not alloc.paired_ok(*who), "parted by the Cantor, they are never yoked together again (%s)" % who)
+    check(all(x.ah is None or x.dev is not bed.dev or x.ah["end_t"] <= e for x, e in zip((a, b), ends)), "a parting never lengthens her stay")
+    return ctx.results
+
+
+def world(ctx, w):
+    st = w.dev["st"]
+    ctx.check(set(st) >= {"sr", "lock", "car", "cis", "vlv", "bias"}, "the beam publishes its state in the real hive")

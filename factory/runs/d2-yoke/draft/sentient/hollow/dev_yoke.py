@@ -50,6 +50,9 @@ TIE_KIN = 0.8              # (alloc.PAIR_TIE_KIN)
 CHATTY_S, CHATTY_REAL = 100.0, 20.0
 UNSEEN_S = {c["job"]: c["unseen_h"] * GH for c in ROW["chores"]}
 FRESH = {"nid": None, "en": 0.8, "et": None, "c": 0.0, "r": 0.0, "d": 0.0, "w": 0.0, "ch": 0.0, "ease": False, "far": False}
+# dev id -> the last beat's step: (its start, its end, the device as it stood).  work() comes before the two bg calls of a
+# step, and the first of them may end with her let go: the second still lifted with her until then
+_STEP = {}
 WHY = {"": "rocking", "one": "an end is empty", "hand": "locked by a hand", "worn": "one of them is worn out", "rest": "both are resting",
        "defy": "both have stopped", "foul": "the check valve is fouled", "off": "the pump is stopped"}
 
@@ -98,7 +101,8 @@ class Yoke(Kind):
         return clamp(f_(P.dial(dev, "bias"), 1.0))
 
     def _stroke(self, a, b):
-        return clamp(1.0 - DRAG * (a["d"] + b["d"])) * clamp(1.0 - DRAG * (a["r"] + b["r"]))
+        # (two who rest past their shared rest still hang on a beam its own weight swings: half a stroke, never nothing)
+        return clamp(1.0 - DRAG * (a["d"] + b["d"])) * max(DRAG, 1.0 - DRAG * (a["r"] + b["r"]))
 
     def _wear_t(self, dev, p):
         """The clock time a woman out of the world is worn at (her energy as she left it, less an hour's living and lifting)."""
@@ -211,15 +215,25 @@ class Yoke(Kind):
         p.update(w=0.0, far=False, en=n.body.energy, et=now)
 
     # -------------------------------------------------------------------------------------- out of the world
+    def _far(self, H, dev, t0):
+        """Both places brought up to date for a step from t0: a woman out of the world heeds nothing but the row's own
+        constants, and is worn by the clock from the time she was first seen out."""
+        for i, nid in enumerate((dev.get("occ") or ())[:2]):
+            p = self.place(dev, i, t0)
+            if nid and nid not in H.s.npcs.active:
+                p["c"], p["r"], p["d"] = self._heed(None)
+                p["ease"] = False
+                if not p["far"]:
+                    p.update(far=True, et=t0, w=0.0)
+
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        self._far(H, dev, now - dtc)
         p = self.place(dev, slot, now - dtc)
-        p["c"], p["r"], p["d"] = self._heed(None)
-        if not p["far"]:
-            p.update(far=True, et=now - dtc, w=0.0)
-        p["ease"] = False
-        h = self._worked(dev, now - dtc, now)
+        t0, both = now - dtc, _STEP.get(dev.get("id"))
+        src = both[2] if both and both[0] <= t0 + 0.01 and now <= both[1] + 0.01 and nid in both[2]["occ"] else dev
+        h = self._worked(src, t0, now)                       # (the step as it was with both of them there)
         med = sm_med(sm)
-        med["strain"] = self._strain(dev, slot, med, h)
+        med["strain"] = self._strain(src, slot, med, h)
         p["w"] += self._bias(dev) * h
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
@@ -255,8 +269,8 @@ class Yoke(Kind):
     def work(self, H, hive, dev, dtc, now):
         pr = dev.setdefault("proc", {})
         occ = dev.get("occ") or [None, None]
-        for i in (0, 1):
-            self.place(dev, i, now)
+        self._far(H, dev, now - dtc)
+        _STEP[dev.get("id")] = (now - dtc, now, dict(dev, occ=list(occ), proc=dict(pr, s=[dict(p) for p in pr["s"]])))
         a, b = self.look(dev, 0), self.look(dev, 1)
         pair = [occ[0], occ[1]] if occ[0] and occ[1] else None
         pr["bond"] = round(_tie(H, *pair), 4) if pair else 0.0
@@ -351,13 +365,12 @@ class Yoke(Kind):
         yk = cm.get("yk") or {}
         pair, bond, pt, level = bool(yk.get("pair")), f_(yk.get("bond")), f_(yk.get("pt")), bool(yk.get("why", "one"))
         me = c["tired"]
-        near = pair and bool(c["fel"])
         return {
             "lift": -1.0 if level else 0.45 + 0.3 * c["disciplined"] + 0.15 * bond - 0.25 * c["Ag"] - 0.2 * me,
             "carry": 0.4 * c["kind"] + 0.6 * (0.4 + 0.6 * bond) * pt + 0.15 * c["courage"] - 0.45 * me if pair and not level else -1.0,
-            "rest": -1.0 if not pair else 1.1 * min(me, pt) + 0.3 * me - 0.15 + (0.35 if level else 0.0),
-            "defy": 0.5 * d["resist"] + 0.4 * f_(yk.get("pd")) + 0.1 * c["proud"] if pair and yk.get("why") in ("", "defy", "rest") else -1.0,
-            "talk": 0.2 + 0.35 * c["outgoing"] + 0.3 * bond + (0.2 if level else 0.0) - 0.3 * me - 0.3 * c["F"] if near else -1.0,
+            "rest": -1.0 if not pair else 1.1 * min(me, pt) + 0.3 * me - 0.27 + (0.35 if level else 0.0),
+            "defy": -0.06 + 0.5 * d["resist"] + 0.4 * f_(yk.get("pd")) + 0.1 * c["proud"] if pair and yk.get("why") in ("", "defy", "rest") else -1.0,
+            "answer": 0.42 + 0.35 * c["outgoing"] + 0.3 * bond + (0.2 if level else 0.0) - 0.3 * me - 0.3 * c["F"] if pair else -1.0,
             "wait": 0.4 + 0.25 * c["curious"] + 0.2 * c["F"] if level else -1.0,
         }
 
@@ -366,7 +379,7 @@ class Yoke(Kind):
         if e < 0.2:
             return "There is nothing left in your legs; the beam moves you more than you move it."
         if s > 0.35:
-            return "The bar has worn a groove across your shoulders, and your thighs shake on every rise."
+            return "The bar has worn a groove across your shoulders, and your knees shake on every rise."
         return "The bar lies across your shoulders and your knees have learned the stroke."
 
     # -------------------------------------------------------------------------------------- what the panel reads
@@ -531,7 +544,7 @@ class Yoke(Kind):
                 W.button("foul"), W.lock("latch"), W.button("sigil"), W.pins("cam", "The stroke counter's cam", rows=3, cols=6, src="fn:cam"), W.lock("counter"),
                 W.button("lamp"), W.button("scale")]},
         slotmap={"layout": "pair", "names": ["west end", "east end"],
-                 "fields": [("en", "Energy", "", "fn:slot_en"), ("strain", "Strain", "", "med.strain"), ("who", "Doing", "", "fn:who")]},
+                 "fields": [("en", "Energy", "energy", "fn:slot_en"), ("strain", "Strain", "strain", "med.strain"), ("who", "Doing", "", "fn:who")]},
         dials=[Dial("bias", "Ease the bias", unit="x", hive=1.0, lim=0.4, step=0.05, dir=-1, tip="A lighter beam for both of them, and less water. A Wright's service puts it back.")],
         verbs=[
             Verb("level", "care", label="Lock the beam level", when=lambda c: "The beam is level." if c.v["level"] else None, tip="Both rest. It holds an hour."),

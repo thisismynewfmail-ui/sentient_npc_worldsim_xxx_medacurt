@@ -1,0 +1,49 @@
+# The Twin Yoke (`yoke`)
+
+*Eshoul-Kael, "the two who lift". Engine Deck, the well hall. Two places, twelve metres apart, on one bone.*
+
+## What it is
+Something long dead lies buried to the brows in the floor of the well hall. Its skull is the pivot. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
+black bone twelve metres long. At each end a jawbone hangs from two cords and lies across a woman's shoulders. When one bends her knees the other rises. The beam works the
+skull's own lower jaw, the jaw pumps, water falls from its teeth into a trough and runs through two ribbed throats to three caged cisterns behind it. Everything in the hive that drinks, drinks this.
+
+## The procedure
+The Cantor yokes two rested women who care for each other (a tie of 0.5 or more, or kin). One rule moves the beam, and her body, the water, the panel and the model all read it:
+
+    stroke = (1 - 0.5 (defy a + defy b)) x (1 - 0.5 (rest a + rest b))
+
+| | |
+|---|---|
+| water | 8 a game hour a beam x the stroke x (0.7 + 0.3 their bond) x (0.7 + 0.3 their mean tone) x (0.5 + 0.5 bias) x the lung's rhythm |
+| strain | +0.05 a game hour x bias x (1 + 0.5 her own carry) x (1 - 0.5 the other's carry); never past 0.6 |
+| energy | -0.05 a game hour x bias, on top of what standing awake costs |
+| shift | 8 game hours, then the night ward |
+
+The beam stands level, with no water and no strain, while an end is empty, a hand has locked it, either woman is worn out (energy under 0.1), eased or past her session, both rest, both refuse, or the
+valve is fouled. Nobody ever carries it alone. A shared rest holds half a game hour; then the beam's own weight swings it on, at half a stroke.
+
+## The people on it
+| mode | when | the beam |
+|---|---|---|
+| lift | the work | goes |
+| carry | the other is spent, and she is kind or loves her | her strain x 1.5, the other's x 0.5; `st.car` says who |
+| answer | she calls down the bone to the other end | goes |
+| rest | both are tired | one: half a stroke; both: level |
+| defy | she has had enough, and more so when the other has | one: half a stroke; both: level |
+| wait, despair | the beam is level; hope is gone | - |
+
+A woman who has carried a full hour for the other deepens the tie between them, and the water comes easier for it. A pair that refuses together for a game hour of a shift is parted by the Cantor and
+never yoked together again. Nothing harsher follows. The empty beam raises the hive's want of water: vines and mist stop first, drinking never.
+
+## At the panel
+* **Care**: lock the beam level (an hour), ease the bias (x1 to x0.4), draw water for her, set the bars true (align lock: strain x 0.8), speak, tap the beam.
+* **Release**: unyoke her, once the beam is level; release both; show the latch a sigil.
+* **Sabotage**: foul the check valve (dry until a Wright clears it), turn the bar's latch (nobody yoked for two hours; the skull's pattern lock), set the counter's cam (the hive believes in water it never had), break the governor.
+* **Loot**: the light from a socket, salt scale from the trough.
+* **Looks**: cistern glow, light in the sockets, the swing you see, the creak.
+
+## What to watch for
+The jaw works but nothing falls from the teeth: the valve is foul. The beads under the beam dim: it stands level. One woman bends deeper than the other: she is carrying. A bar hanging still: somebody got away.
+
+## Files
+`kspec/yoke.py` the row - `dev_yoke.py` the rule, the panel - `klines/yoke.py` her words - `kind_yoke.js`, `pose_yoke.js` the model and her pose - `tests/kinds/yoke.py` its own checks.

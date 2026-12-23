@@ -7,7 +7,7 @@
 // how deep she bends (st.car: who carries for both); the jaw and the piston - the pump at work; the water from the mouth -
 // that it delivers (none when st.vlv); the cisterns - st.cis; the sockets' light - the deck's power and the Looks.
 import * as THREE from 'three';
-import { c01, rawCol, setHex, mergeX, sweep, latheX, tubeGrid, spineColumn, rootFlare, boneKnot, tendonWrap, ribBand, longBone, conduit,
+import { c01, rawCol, setHex, mergeX, sweep, latheX, tubeGrid, spineColumn, rootFlare, boneKnot, tendonWrap, ribBand, longBone, conduit, frameAt,
   knuckles, pathArc } from './biomech.js';
 import { FLUIDS } from './bmat.js';
 import { TAU } from './anchors.js';
@@ -17,10 +17,10 @@ import { glowStep, pulseStep } from './kinds_common.js';
 const BY = 2.36;                                   // the beam's axis at the pivot
 const END = 6.0;                                   // half the beam: the women stand right under its ends
 const HC = [0, 1.08, -0.08], HR = [0.72, 0.74, 0.82];      // the cranium
-const ORB = [0.31, 1.06, -0.68];                   // an eye socket's middle (the other mirrored)
+const ORB = [0.33, 1.13, -0.66];                   // an eye socket's middle (the other mirrored)
 const HINGE = [0, 0.74, 0.02];                     // the lower jaw's hinge
 const MOUTH = [0, 0.6, -1.08], TROUGH = [0, 0.3, -1.22];
-const WELL = [0, 0, -0.42];
+const WELL = [0, 0, -0.78];
 const CIS = [[-1.18, 0.74, 1.42, 0.27], [0.04, 1.12, 1.98, 0.3], [1.14, 0.8, 1.2, 0.25]];     // x, z, height, radius
 const THETA = 0.024;                               // the swing at the hive's bias (rad)
 const HANG = 1.3, STAND_SH = 1.2;                  // an empty bar's height; a middling woman's shoulders over the floor
@@ -30,31 +30,49 @@ const dip = (x) => -0.012 * x * x * 0.25;          // the beam droops a little t
 
 // the cranium: an egg with the face pressed into it - two sockets, a brow over them, a seam down the crown
 function cranium(q) {
-  const n = q < 0.7 ? 10 : 20, prof = [];
+  const n = q < 0.7 ? 10 : 18, prof = [];
   for (let i = 0; i <= n; i++) { const a = -1.12 + (i / n) * (Math.PI / 2 + 1.12); prof.push([Math.max(0.001, Math.cos(a)), Math.sin(a)]); }
-  const g = latheX(prof, { q: 1, seg: q < 0.7 ? 18 : 36 });
+  const g = latheX(prof, { q: 1, seg: q < 0.7 ? 18 : 32 });
   const P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i), front = Math.max(0, -z);
-    let k = 1 + 0.035 * Math.cos(x * 9) * Math.max(0, y) * (1 - Math.abs(x));                 // ridges over the crown
-    k += 0.05 * Math.exp(-(x * x) / 0.004) * Math.max(0, y);                                 // the seam
+    const plate = Math.max(0, y + 0.1) * (z > -0.75 ? 1 : 0.3);
+    let k = 1 + 0.045 * Math.pow(Math.abs(Math.sin(z * 5.2 + 0.4 * Math.abs(x))), 0.45) * plate - 0.03 * plate;      // bands over the crown, each riding the next
+    k += 0.075 * Math.exp(-(x * x) / 0.006) * Math.max(0, y);                                // a keel down the middle
     let X = x * HR[0] * k, Y = y * HR[1] * k, Z = z * HR[2] * k * (z > 0 ? 1.06 : 1);
     X *= 1 - 0.16 * front * Math.max(0, 0.3 - y);                                            // narrowing to the cheek
     for (const s of [-1, 1]) {
-      const dx = X - s * ORB[0], dy = Y + HC[1] - ORB[1], d2 = (dx * dx) / 0.028 + (dy * dy) / 0.02;
-      Z += 0.3 * front * Math.exp(-d2);                                                       // the socket pressed in
-      Z -= 0.13 * front * Math.exp(-(dx * dx) / 0.05 - ((dy - 0.22) * (dy - 0.22)) / 0.006); // the brow over it
-      X += s * 0.09 * Math.exp(-((Z + 0.3) * (Z + 0.3)) / 0.05 - ((dy + 0.2) * (dy + 0.2)) / 0.012);     // the cheekbone
+      const dx = X - s * ORB[0], dy = Y + HC[1] - ORB[1] - s * dx * 0.45, d2 = (dx * dx) / 0.03 + (dy * dy) / 0.016;
+      Z += 0.42 * front * Math.exp(-d2 * d2);                                                 // the socket, pressed deep in
+      const ex = X - s * 0.2, ey = Y + HC[1] - 1.5;
+      Z += 0.14 * front * Math.exp(-((ex * ex) / 0.006 + (ey * ey) / 0.004));                 // a second, small pair over them
+      X += s * 0.08 * Math.exp(-((Z + 0.3) * (Z + 0.3)) / 0.05 - ((dy + 0.24) * (dy + 0.24)) / 0.012);     // the cheekbone
     }
     P.setXYZ(i, X + HC[0], Y + HC[1], Z + HC[2]);
   }
   g.computeVertexNormals();
   return g;
 }
+// how far forward the bare egg stands at (x, y): what lies on the face is laid on this
+const face = (x, y, off = 0.02) => HC[2] - off - HR[2] * Math.sqrt(Math.max(0, 1 - (x / HR[0]) ** 2 - ((y - HC[1]) / HR[1]) ** 2));
 // a U of bone: the tooth row's line at height y, half width w, front at z
 const uPath = (w, y, back, front) => [[-w, y, back], [-w * 0.94, y, back + (front - back) * 0.45], [-w * 0.6, y - 0.01, front * 0.9 + back * 0.1], [0, y - 0.02, front],
   [w * 0.6, y - 0.01, front * 0.9 + back * 0.1], [w * 0.94, y, back + (front - back) * 0.45], [w, y, back]];
 
+// a cistern's back wall: bands, each flaring over the one above it
+function ridged(r, h, n) {
+  const L = [[r * 1.04, 0.18]];
+  for (let i = 0; i < n; i++) { const y = 0.2 + h * 0.97 * (i / n), d = h * 0.97 / n; L.push([r * 1.14, y + d * 0.1], [r * 1.03, y + d * 0.92]); }
+  return L;
+}
+// a row of teeth along a jaw's line: long thin prongs of uneven length, the middle ones longest, raked back
+function teeth(list, line, dir, far, n) {
+  const N = far ? Math.ceil(n / 2) : n;
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N, F = frameAt(line, t), l = (0.1 + 0.07 * Math.sin(Math.PI * t)) * (0.75 + 0.5 * ((i * 5) % 4) / 3), P = F.P;
+    list.push(ribBand([[P.x, P.y - dir * 0.03, P.z], [P.x * 1.02, P.y + dir * l * 0.55, P.z - 0.02], [P.x * 0.97, P.y + dir * l, P.z + 0.025]], 0.026, { q: 1, tip: 0.12, head: 1.1, radial: far ? 3 : 5, maxSegs: 4, k: 0.7, seed: i }));
+  }
+}
 // the bar across her shoulders: a jawbone worn from behind, its rami forward over the shoulders, a grip at each end.
 // Origin: the middle of the line between her shoulder joints; the grips at (+-HALF0, 1.0 px, -5.2 px)
 function bar(q) {
@@ -88,7 +106,8 @@ function shapes(g) {
 const TIP_Y = BY + dip(END);
 const FLATTISH = (a) => [Math.cos(a) * 1.5, 0.42 * Math.sin(a) * (1 + 0.35 * Math.cos(a * 5))];
 
-const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), S0 = new THREE.Vector3(), QY = new THREE.Quaternion(), M0 = new THREE.Matrix4(), E0 = new THREE.Euler(0, 0, 0, 'YXZ');
+const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), S0 = new THREE.Vector3(), M0 = new THREE.Matrix4();
+const UPV = new THREE.Vector3(0, 1, 0), QS = [new THREE.Quaternion().setFromAxisAngle(UPV, -Math.PI / 2), new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI / 2)];
 const SH = ['shoulderL', 'shoulderR'];
 
 const KIND = {
@@ -112,27 +131,29 @@ const KIND = {
     chitin.push(cranium(q));
     for (const s of [-1, 1]) {
       const m = (p) => (s < 0 ? mir(p) : p);
-      // the socket: a rim of bone, a dark cup behind it, a thread of light deep in the cup
-      const rim = pathArc([0, 0, 0], 1, 0, TAU, 18, 'z').map(([x, y]) => [s * ORB[0] + x * 0.185, ORB[1] + 0.005 + y * 0.145 + 0.02 * s * x, ORB[2] - 0.02 + 0.3 * x * x * 0.3 + 0.03 * Math.abs(y)]);
-      bone.push(sweep(rim, 0.026, { q, closed: true, radial: far ? 3 : 6, segs: 20 }));
-      if (!far) glow.push(sweep(pathArc([s * ORB[0], ORB[1], ORB[2] + 0.075], 0.075, 0.4, 5.6, 18, 'z'), 0.006, { q, radial: 4, segs: 26 }));
-      // the brow, the cheekbone's arch, the temple's cord
-      bone.push(ribBand([m([0.05, 1.2, -0.86]), m([0.3, 1.31, -0.86]), m([0.55, 1.2, -0.66]), m([0.68, 1.02, -0.4])], 0.05, { q: k, tip: 0.4, keelSide: s }));
-      bone.push(ribBand([m([0.24, 0.8, -0.86]), m([0.52, 0.83, -0.7]), m([0.75, 0.86, -0.36]), m([0.7, 0.92, 0.04])], 0.055, { q: k, tip: 0.6, keelSide: -s }));
-      if (!far) sinew.push(tendonWrap([m([0.62, 1.4, -0.05]), m([0.72, 1.0, -0.02]), m([0.6, 0.72, 0.02])], 0.02, 0.98, 0.035, { q: 0.6, turns: 3, a0: s }));
+      // the socket: thorns of bone round it, leaning over the dark; a thread of light far down in the cup
+      const W = (a, k2, off) => { const x = ORB[0] + Math.cos(a) * 0.19 * k2, y = ORB[1] + Math.sin(a) * 0.135 * k2 + Math.cos(a) * 0.09 * k2; return [s * x, y, face(x, y, off)]; };
+      const nT = far ? 4 : 9;
+      for (let i = 0; i < nT; i++) {
+        const a = (i / nT) * TAU + 0.35, o = 1.5 + 0.28 * ((i * 7) % 3);
+        bone.push(ribBand([W(a, o, -0.01), W(a, 1.2, 0.035), W(a, 0.92, 0.05), W(a, 0.68, 0.0)], 0.036, { q: k, tip: 0.12, head: 1.2, radial: far ? 3 : 5, maxSegs: far ? 3 : 5, keelSide: s, seed: i }));
+      }
+      if (!far) glow.push(sweep(pathArc([s * ORB[0], ORB[1] - 0.01, ORB[2] + 0.2], 0.07, 0, TAU, 16, 'z'), 0.0095, { q, closed: true, radial: 4, segs: 26 }), sweep([m([0.2, 1.47, -0.555]), m([0.2, 1.53, -0.54])], 0.007, { q, radial: 4 }));
+      // the cheekbone's arch, thrown wide of the skull
+      bone.push(ribBand([m([0.3, 0.83, -0.94]), m([0.6, 0.86, -0.72]), m([0.84, 0.87, -0.32]), m([0.72, 0.94, 0.08])], 0.05, { q: k, tip: 0.7, keelSide: -s, twist: 0.9 }));
+      if (!far) sinew.push(tendonWrap([m([0.62, 1.4, -0.05]), m([0.72, 1.0, -0.02]), m([0.6, 0.72, 0.02])], 0.02, 0.98, 0.035, { q: 0.5, turns: 2, a0: s }));
       // ribs over the crown toward the nape, sunk in the black
       for (let i = 0; i < (far ? 2 : 4); i++) {
         const z = -0.32 + 0.26 * i, y = 1.76 - 0.1 * i * i * 0.35;
         bone.push(ribBand([m([0.05, y + 0.05, z]), m([0.38, y - 0.09, z + 0.05]), m([0.67, y - 0.42, z + 0.12]), m([0.74, y - 0.75, z + 0.2])], 0.03, { q: k, tip: 0.25, keelSide: s, seed: i, radial: far ? 3 : 5, maxSegs: far ? 4 : 8 }));
       }
       // roots: the skull holds on to the floor, and two long ones run out to where the women stand
-      for (const [a, len, r] of [[0.95, 1.05, 0.075], [2.5, 0.8, 0.065]]) {
-        const c = Math.sin(a), d = -Math.cos(a), b = [s * 0.52 * c, 0.42, HC[2] + 0.52 * d];
-        const z1 = Math.max(-1.4, Math.min(1.4, b[2] + d * len));
-        bone.push(sweep([b, [b[0] + s * c * 0.3, 0.3, (b[2] * 2 + z1) / 3], [b[0] + s * c * len * 0.7, 0.07, (b[2] + z1 * 2) / 3], [b[0] + s * c * len * 1.15, 0.0, z1]], (t) => r * (1 - 0.75 * t), { q, radial: far ? 3 : 6, segs: 9, knot: 0.22 }));
+      for (const [a, len, r] of [[0.8, 0.5, 0.075], [1.75, 0.9, 0.085], [2.6, 0.6, 0.07]]) {
+        const c = s * Math.sin(a), d = -Math.cos(a), at = (q2, y) => [c * q2, y, d * q2];
+        bone.push(sweep([at(0.73, 0.78), at(0.79, 0.4), at(0.92, 0.1), at(1.0 + len * 0.3, 0.02), at(1.0 + len * 0.62, -0.01)], (t) => r * (1 - 0.72 * t), { q, radial: far ? 3 : 6, segs: 9, knot: 0.22 }));
       }
       const line = [m([0.5, 0.2, 0.05]), m([1.3, 0.05, 0.1]), m([2.6, 0.035, -0.14]), m([4.0, 0.035, 0.12]), m([5.6, 0.03, 0])];
-      throat.push(sweep(line, (t) => 0.075 - 0.035 * t, { q, radial: far ? 4 : 6, segs: far ? 1.5 : 7, knot: 0.32 }));
+      throat.push(sweep(line, (t) => 0.075 - 0.035 * t, { q, radial: far ? 4 : 6, segs: far ? 1.5 : 5, knot: 0.4 }));
       if (!far) for (const x of [1.45, 3.1, 4.6]) bone.push(boneKnot([s * x, 0.03, 0.02], 0.095, { q: 0.4, seed: 21 + x, sx: 0.7 }));
       // the footplate she stands on
       const foot = latheX([[0, 0.06], [0.36, 0.06], [0.43, 0.035], [0.47, 0], [0.47, -0.01]], { q, seg: 20 }).translate(s * END, 0, 0);
@@ -140,14 +161,20 @@ const KIND = {
       if (!far) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3, x = s * END + Math.cos(a) * 0.46, z = Math.sin(a) * 0.46; bone.push(boneKnot([x, 0.03, z], 0.045 + 0.012 * (i % 3), { q: 0.35, seed: 30 + i })); }
       if (!far) glow.push(sweep(pathArc([s * END, 0.056, 0], 0.39, 0, TAU, 24), 0.0045, { q, closed: true, radial: 3, segs: 9 }));
     }
-    // ---- the muzzle: the upper jaw's shelf, the nose's dark slit, its teeth
-    chitin.push(tubeGrid([[0, 0.98, -0.5], [0, 0.88, -0.82], [0, 0.72, -1.06]], (t, a) => (0.33 - 0.13 * t) * (1 + 0.1 * Math.cos(2 * a)), { q, radial: far ? 8 : 16, cap: true }));
-    throat.push(ribBand([[0, 1.03, -0.93], [0, 0.9, -1.045], [0, 0.8, -1.13]], 0.055, { q: k, tip: 0.5, head: 0.7 }));
-    bone.push(ribBand([[0, 1.24, -0.88], [0, 1.08, -0.94], [-0.09, 0.93, -1.0], [-0.1, 0.79, -1.13]], 0.022, { q: k, tip: 0.5 }), ribBand([[0, 1.24, -0.88], [0, 1.08, -0.94], [0.09, 0.93, -1.0], [0.1, 0.79, -1.13]], 0.022, { q: k, tip: 0.5, keelSide: -1 }));
-    const up = uPath(0.36, 0.68, -0.34, -1.14);
-    bone.push(sweep(up, 0.045, { q, radial: far ? 4 : 7, segs: 14 }), knuckles(up.map((p) => [p[0], p[1] - 0.03, p[2]]), { r: far ? 0.045 : 0.032, pitch: far ? 0.16 : 0.085, out: [0, -1, 0], q: far ? 0.3 : 0.4, jitter: 0.5, seed: 44 }));
+    // ---- the muzzle: a wedge of dark plate; struts of bone from the sockets down to the teeth; the nose an open slit
+    bone.push(tubeGrid([[0, 1.08, -0.6], [0, 0.98, -0.86], [0, 0.86, -1.05], [0, 0.78, -1.17]], (t, a) => (0.155 + 0.075 * t) * (1 - 0.34 * Math.cos(2 * a)) * (1 - 0.1 * Math.pow(Math.abs(Math.sin(t * 9 + 0.6)), 0.6)) * (t > 0.62 ? Math.sqrt(Math.max(0.03, 1 - ((t - 0.62) / 0.4) ** 2)) : 1), { q: 1, nseg: far ? 6 : 13, radial: far ? 7 : 12, cap: true }));
+    for (const s of [-1, 1]) {
+      const m = (p) => (s < 0 ? mir(p) : p);
+      bone.push(ribBand([m([0.04, 1.36, -0.87]), m([0.11, 1.2, -0.96]), m([0.12, 1.04, -1.1]), m([0.03, 0.9, -1.24])], 0.032, { q: k, tip: 0.5, keelSide: s, radial: far ? 3 : 6, maxSegs: far ? 4 : 8 }));
+      for (let i = 0; i < (far ? 1 : 3); i++) bone.push(ribBand([m([0.24 + 0.09 * i, 0.98 - 0.01 * i, -0.99 + 0.12 * i]), m([0.31 + 0.055 * i, 0.86, -1.03 + 0.17 * i]), m([0.29 + 0.045 * i, 0.73, -1.03 + 0.2 * i])], 0.026, { q: k, tip: 0.7, head: 1.4, radial: 5, maxSegs: 5, seed: i, keelSide: -s }));
+    }
+    throat.push(ribBand([[0, 1.24, -0.9], [0, 1.12, -1.03], [0, 0.97, -1.18]], 0.085, { q: k, tip: 0.35, head: 0.6, k: 0.25 }));
+    const up = uPath(0.37, 0.7, -0.34, -1.16);
+    chitin.push(sweep(up, 0.036, { q, radial: far ? 4 : 6, segs: 10 }));
+    teeth(bone, up, -1, far, 13);
     // ---- the well under the jaw, and the trough before it
-    chitin.push(latheX([[0.3, -0.9], [0.32, -0.1], [0.36, 0.05], [0.43, 0.1], [0.5, 0.05], [0.56, -0.02]], { q, seg: 26 }).translate(...WELL));
+    chitin.push(latheX([[0.93, -0.01], [0.84, 0.05], [0.79, 0.17], [0.82, 0.21], [0.765, 0.34], [0.79, 0.38], [0.75, 0.52], [0.77, 0.56], [0.735, 0.72], [0.72, 0.95]], { q, seg: far ? 14 : 26 }));
+    chitin.push(latheX([[0.1, -0.3], [0.11, 0.05], [0.14, 0.1], [0.19, 0.05], [0.24, -0.01]], { q, seg: 16 }).translate(...WELL));
     chitin.push(sweep([[-0.62, 0.3, -1.2], [-0.3, 0.22, -1.24], [0.3, 0.22, -1.24], [0.62, 0.3, -1.2]], 0.13, { q, radial: far ? 6 : 9, segs: 8, cap: true, profile: (a) => [1.05 * Math.cos(a), Math.sin(a) > 0 ? 0.25 * Math.sin(a) : 0.95 * Math.sin(a)] }));
     bone.push(ribBand([[-0.64, 0.33, -1.33], [0, 0.29, -1.39], [0.64, 0.33, -1.33]], 0.03, { q: k, tip: 0.9, head: 1 }), ribBand([[-0.64, 0.33, -1.09], [0, 0.29, -1.06], [0.64, 0.33, -1.09]], 0.024, { q: k, tip: 0.9, head: 1 }));
     for (const s of [-1, 1]) bone.push(longBone([s * 0.42, 0.24, -1.24], [s * 0.5, 0, -1.3], { q: k, r: 0.04, seed: 7 }));
@@ -155,19 +182,19 @@ const KIND = {
     CIS.forEach(([x, z, h, r], i) => {
       const s = i === 0 ? -1 : 1, w = i === 1;
       const path = w ? [[-1.18, 0.12, 0.78], [-0.6, 0.12, 1.24], [0.04, 0.16, 1.12]] : [[s * 0.6, 0.27, -1.2], [s * 0.98, 0.2, -0.82], [s * 1.12, 0.13, -0.1], [x, 0.2, z - 0.12]];
-      const c = conduit(path, w ? 0.06 : 0.085, { q: far ? 0.12 : 0.34, collarEvery: far ? 0 : 0.62, flare: [0.8, 1.2], seed: 60 + i });
+      const c = conduit(path, w ? 0.06 : 0.085, { q: far ? 0.12 : 0.22, collarEvery: far ? 0 : 0.9, flare: [0.8, 1.2], seed: 60 + i });
       throat.push(c.sheath); if (c.collars) bone.push(c.collars);
       chitin.push(latheX([[r * 1.55, -0.01], [r * 1.35, 0.06], [r * 1.12, 0.14], [r * 1.05, 0.2], [r * 0.2, 0.2]], { q, seg: 20 }).translate(x, 0, z));
       // the back of the shell, open to the front: the water shows between the ribs
-      const wall = latheX([[r * 1.04, 0.18], [r * 1.1, 0.2 + h * 0.25], [r * 1.05, 0.2 + h * 0.65], [r * 0.86, 0.2 + h * 0.98], [r * 0.5, 0.2 + h * 1.08], [0.02, 0.2 + h * 1.12]], { q, seg: 16, arc: Math.PI * 1.15, a0: -Math.PI * 0.575 });
-      chitin.push(wall.translate(x, 0, z), latheX([[r * 0.98, 0.2 + h * 0.9], [r * 0.9, 0.2 + h], [r * 0.5, 0.2 + h * 1.1], [0.01, 0.2 + h * 1.14]], { q, seg: 18 }).translate(x, 0, z));
-      const n = far ? 4 : 6;
+      const wall = latheX(ridged(r, h, far ? 3 : 6), { q, seg: 16, arc: Math.PI * 1.15, a0: -Math.PI * 0.575 });
+      chitin.push(wall.translate(x, 0, z), latheX([[r * 1.0, 0.2 + h * 0.93], [r * 1.12, 0.2 + h], [r * 0.95, 0.2 + h * 1.05], [r * 0.55, 0.2 + h * 1.02], [0.01, 0.2 + h * 1.0]], { q, seg: 16 }).translate(x, 0, z));
+      const n = far ? 4 : 5;
       for (let j = 0; j < n; j++) {
         const a = j / n * TAU + 0.2 * i, R = (f) => [x + Math.sin(a) * r * f, 0, z + Math.cos(a) * r * f];
-        const P = [[1.5, 0], [1.2, 0.2], [1.14, 0.2 + h * 0.45], [0.98, 0.2 + h * 0.85], [0.5, 0.2 + h * 1.12]].map(([f, y]) => { const v = R(f); v[1] = y; return v; });
-        bone.push(ribBand(P, 0.03, { q: k, tip: 0.5, head: 1.5, radial: far ? 3 : 6, maxSegs: far ? 5 : 8, up: [Math.sin(a), 0, Math.cos(a)], seed: j }));
+        const P = [[1.5, 0], [1.2, 0.2], [1.17, 0.2 + h * 0.45], [1.12, 0.2 + h * 0.9], [1.34, 0.2 + h * 1.06], [1.1, 0.2 + h * 1.06 + 0.16]].map(([f, y]) => { const v = R(f); v[1] = y; return v; });
+        bone.push(ribBand(P, 0.042, { q: k, tip: 0.3, head: 1.4, radial: far ? 3 : 6, maxSegs: far ? 5 : 8, up: [Math.sin(a), 0, Math.cos(a)], seed: j }));
       }
-      if (!far) bone.push(boneKnot([x, 0.2 + h * 1.13, z], 0.075, { q: 0.6, seed: 70 + i }), sweep(pathArc([x, 0.2 + h * 0.5, z], r * 1.1, 0, TAU, 20), 0.014, { q, closed: true, radial: 5, segs: 14 }));
+      if (!far) bone.push(sweep(pathArc([x, 0.2 + h * 0.5, z], r * 1.1, 0, TAU, 20), 0.014, { q, closed: true, radial: 5, segs: 14 }));
     });
     // ---- the neck: vertebrae from the nape to the beam's saddle
     const neck = [[0, 1.55, 0.36], [0, 1.95, 0.27], [0, 2.2, 0.08], [0, BY - 0.02, 0]];
@@ -180,24 +207,26 @@ const KIND = {
     bone.push(rootFlare([0, 1.62, 0.33], [0, 1, -0.15], 0.13, { q: far ? 0.4 : 0.55, h: 0.24, spread: 2.2, seed: 6 }));
 
     // ---- the beam (its own frame: the pivot at the origin)
-    const bb = [], bs = [], bc = [], line = [];
+    const bb = [], bs = [], bg = [], bc = [], line = [];
     for (let i = 0; i <= 12; i++) { const x = -END + i; line.push([x, dip(x), 0]); }
     const thick = (t) => 0.075 + 0.075 * (1 - Math.abs(2 * t - 1)) + 0.02 * Math.max(0, 1 - Math.min(t, 1 - t) * 14);
-    bc.push(sweep(line, thick, { q, radial: far ? 5 : 8, segs: far ? 2 : 4, cap: true }));
+    bc.push(sweep(line, thick, { q: 1, radial: far ? 5 : 8, segs: far ? 1.5 : 5, knot: far ? 0 : 0.55, cap: true }));
     // the vertebrae ride its top; ribs hang from it in pairs, longest by the skull, all swept back toward the pivot
     for (const s of [-1, 1]) {
       const N = far ? 6 : 10;
       for (let i = 0; i < N; i++) {
         const x = 0.42 + (END - 0.75) * (i + 0.4) / N, t = 0.5 + x / 12, r = thick(t), y = dip(x), L = 0.5 * (1 - x / 7.4);
         bb.push(ribBand([[s * x, y + r * 0.8, 0], [s * (x - 0.05), y + r + 0.12 * (1 - x / 9), 0], [s * (x - 0.17), y + r + 0.24 * (1 - x / 9), 0]], 0.032, { q: k, tip: 0.3, head: 1.7, segs: 18, radial: far ? 3 : 5, maxSegs: far ? 3 : 5, up: [0, 0, 1] }));
-        if (!far || i % 2 === 0) for (const z of [-1, 1]) bb.push(ribBand([[s * x, y + r * 0.7, z * r * 0.6], [s * (x - 0.02), y, z * (r + 0.035)], [s * (x - 0.1), y - r - L * 0.35, z * (r * 0.8 + 0.02)], [s * (x - 0.26), y - r - L * 0.62, z * 0.03]], 0.026, { q: k, tip: 0.2, segs: far ? 6 : 10, radial: far ? 3 : 5, maxSegs: far ? 4 : 6, seed: i, keelSide: z }));
+        if (!far || i % 2 === 0) for (const z of [-1, 1]) bb.push(ribBand([[s * x, y + r * 0.7, z * r * 0.6], [s * (x - 0.02), y, z * (r + 0.035)], [s * (x - 0.1), y - r - L * 0.35, z * (r * 0.8 + 0.02)], [s * (x - 0.26), y - r - L * 0.62, z * 0.03]], 0.026, { q: k, tip: 0.2, segs: far ? 6 : 10, radial: far ? 3 : 5, maxSegs: far ? 4 : 5, seed: i, keelSide: z }));
       }
+      // beads of light under the beam, one between two ribs: the line of it can be read across the hall
+      if (!far) for (let i = 0; i < 8; i++) { const x = 0.75 + i * 0.7, y = dip(x) - thick(0.5 + x / 12); bg.push(sweep([[s * (x - 0.045), y - 0.004, 0], [s * (x + 0.045), y - 0.004, 0]], 0.012, { q: 1, radial: 5, nseg: 2, cap: true })); }
       // the end: a claw of bone that holds the two cords
       const y = dip(END);
       bb.push(boneKnot([s * (END - 0.03), y, 0], 0.115, { q: k, seed: 80 + s }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y - 0.02, 0.18], [s * END, y - 0.13, 0.34]], 0.04, { q: k, tip: 0.6 }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y - 0.02, -0.18], [s * END, y - 0.13, -0.34]], 0.04, { q: k, tip: 0.6, keelSide: -1 }));
       // the stay: a cord from the mast over the pivot out along the beam
       bs.push(sweep([[0, 0.5, 0], [s * 1.7, 0.33, 0], [s * 3.9, dip(3.9) + 0.13, 0]], 0.017, { q, radial: far ? 3 : 5, segs: 5 }));
-      if (!far) for (const x of [0.34, 2.9, 5.5]) bs.push(tendonWrap(line, 0.5 + s * x / 12 - 0.012, 0.5 + s * x / 12 + 0.012, thick(0.5 + s * x / 12) + 0.006, { q: 0.4, turns: 1.8 }));
+      if (!far) for (const x of [0.34, 5.5]) bs.push(tendonWrap(line, 0.5 + s * x / 12 - 0.012, 0.5 + s * x / 12 + 0.012, thick(0.5 + s * x / 12) + 0.006, { q: 0.4, turns: 1.8 }));
       if (far) { const J = bar(0.45); J.rotateY(s < 0 ? -Math.PI / 2 : Math.PI / 2); J.translate(s * END, STAND_SH - BY + 0.02, 0); bb.push(J); }
     }
     bb.push(boneKnot([0, 0, 0], 0.21, { q: k, seed: 90, sx: 1.4 }), longBone([0, 0.1, 0], [0, 0.56, 0], { q: k, r: 0.042, seed: 91 }), boneKnot([0, 0.52, 0], 0.07, { q: k, seed: 92 }));
@@ -205,14 +234,15 @@ const KIND = {
     // ---- the lower jaw (its frame: the hinge)
     const jb = [], low = uPath(0.42, 0, 0.06, -0.98).map((p, i) => { const f = 1 - Math.abs(i - 3) / 3; return [p[0], -0.02 - 0.3 * Math.min(1, f * 1.7), p[2]]; });
     if (!far) {
-      jb.push(sweep(low, (t) => 0.06 + 0.022 * Math.sin(Math.PI * t), { q, radial: 9, segs: 15 }), knuckles(low.slice(1, 6).map((p) => [p[0], p[1] + 0.05, p[2]]), { r: 0.03, pitch: 0.08, out: [0, 1, 0], q: 0.4, jitter: 0.5, seed: 45 }));
+      jb.push(sweep(low, (t) => 0.055 + 0.02 * Math.sin(Math.PI * t), { q, radial: 8, segs: 12, knot: 0.21, profile: (a) => [0.5 * Math.cos(a), 1.15 * Math.sin(a)], up: [0, 1, 0] }));
+      teeth(jb, low.slice(1, 6).map((p) => [p[0] * 0.97, p[1] + 0.04, p[2] + 0.02]), 1, false, 10);
       for (const s of [-1, 1]) jb.push(boneKnot([s * 0.42, 0, 0.05], 0.1, { q: 0.7, seed: 46 + s }), ribBand([[s * 0.42, 0.02, 0.02], [s * 0.46, 0.2, -0.1], [s * 0.45, 0.34, -0.16]], 0.05, { q: 0.7, tip: 0.5 }));
     }
     // ---- the piston: a rod of vertebrae out of the well into the throat
-    const rod = far ? [] : [sweep([[0, -0.7, 0], [0, 0.72, 0]], 0.075, { q: 1, radial: 8, segs: 26, knot: 0.13, cap: true })];
+    const rod = far ? [] : [sweep([[0, -0.7, 0], [0, 0.72, 0]], 0.06, { q: 1, radial: 6, segs: 24, knot: 0.15, cap: true })];
     const out = { base: { bone, chitin, throat }, beam: { bone: bb, chitin: bc } };
     if (far) { delete out.base.throat; out.base.chitin = chitin.concat(throat); out.beam = { bone: bb.concat(bc, bs) }; }
-    else { out.base.sinew = sinew; out.base.glow = glow; out.beam.sinew = bs; out.jaw = { bone: jb }; out.rod = { bone: rod }; }
+    else { out.base.sinew = sinew; out.base.glow = glow; out.beam.chitin = bc.concat(bs); out.beam.glow = bg; out.jaw = { bone: jb }; out.rod = { bone: rod }; }
     return out;
   },
 
@@ -232,7 +262,8 @@ const KIND = {
     v.fall = D._mesh(S.g.yokeSpurt, S.m.fluid, v.fallDv, near); v.fall.position.set(MOUTH[0], MOUTH[1], MOUTH[2]); v.fall.visible = false;
     v.bars = D._inst(S.g.yokeBar, S.m.bone, dev.u, 2, near);
     v.cords = D._flex(4, 7, 5, S.m.sinew, dev.u, near);
-    v.s = { ph: 0.01, amp: 0.01, theta: 0.001, u0: 0.51, u1: 0.51, spurt: 0.01, cis: 0.31, h0: HANG, h1: HANG, sx0: 1.01, sx1: 1.01, sy0: 1.01, sy1: 1.01, fx0: 0.01, fx1: 0.01, fz0: 0.01, fz1: 0.01 };
+    v.s = { ph: 0.01, amp: 0.01, theta: 0.001, u0: 0.51, u1: 0.51, spurt: 0.01, cis: 0.31 };
+    v.lay = new Float64Array([HANG, 1, 1, 0, 0, HANG, 1, 1, 0, 0]);
     v.beat = 0; v.heard = 0; v.creak = 0;
   },
 
@@ -257,7 +288,7 @@ const KIND = {
     if (hex && hex !== v.hex) { v.hex = hex; setHex(v.want || (v.want = new THREE.Color()), hex); }
     if (v.want) { const k = 1 - Math.exp(-dt * 1.2); v.tint.r += (v.want.r - v.tint.r) * k; v.tint.g += (v.want.g - v.tint.g) * k; v.tint.b += (v.want.b - v.tint.b) * k; }
     pulseStep(dev, 0.16, f);
-    v.gdv.uI += glowStep((go ? 0.62 : 0.34) * dev.glowK * (0.88 + 0.12 * Math.sin(dev.ph)) - v.gdv.uI);
+    v.gdv.uI += glowStep((go ? 0.85 : 0.4) * dev.glowK * (0.88 + 0.12 * Math.sin(dev.ph)) - v.gdv.uI);
     if (!f.full) return;
     // 3. the pump: the jaw twice a cycle, the piston with it; a fouled valve lets it work and brings nothing up
     const pump = 0.5 - 0.5 * Math.cos(2 * s.ph);
@@ -280,15 +311,14 @@ const KIND = {
         sx = Math.sqrt((P0.x - P1.x) * (P0.x - P1.x) + (P0.z - P1.z) * (P0.z - P1.z)) / 2 / HALF0; sy = m.s / PX0;
       } else if (held) hy = STAND_SH - 0.76 * (1 - Math.cos(0.05 + (car > 0 ? (car === i + 1 ? 0.52 : 0.2) : 0.36) * u));      // (pose_yoke.js BEND)
       const k = m ? Math.min(1, ease * 4) : ease;
-      if (i) { s.h1 += (hy - s.h1) * k; s.sx1 += (sx - s.sx1) * ease; s.sy1 += (sy - s.sy1) * ease; s.fx1 += (fx - s.fx1) * k; s.fz1 += (fz - s.fz1) * k; hy = s.h1; sx = s.sx1; sy = s.sy1; fx = s.fx1; fz = s.fz1; }
-      else { s.h0 += (hy - s.h0) * k; s.sx0 += (sx - s.sx0) * ease; s.sy0 += (sy - s.sy0) * ease; s.fx0 += (fx - s.fx0) * k; s.fz0 += (fz - s.fz0) * k; hy = s.h0; sx = s.sx0; sy = s.sy0; fx = s.fx0; fz = s.fz0; }
-      E0.set(0, sd * Math.PI / 2, 0); QY.setFromEuler(E0);
-      M0.compose(P0.set(sd * END + fx, hy, fz), QY, S0.set(sx, sy, sy));
+      const B = v.lay, o = i * 5;                             // (eased: height, the two scales, where along and across)
+      B[o] += (hy - B[o]) * k; B[o + 1] += (sx - B[o + 1]) * ease; B[o + 2] += (sy - B[o + 2]) * ease; B[o + 3] += (fx - B[o + 3]) * k; B[o + 4] += (fz - B[o + 4]) * k;
+      M0.compose(P0.set(sd * END + B[o + 3], B[o], B[o + 4]), QS[i], S0.set(B[o + 1], B[o + 2], B[o + 2]));
       v.bars.setMatrixAt(i, M0);
       for (let j = 0; j < 2; j++) {
         const z = j ? 1 : -1;
         P0.set(sd * END, tip - 0.14, z * 0.33);
-        P1.set(sd * (END + 0.03 * sy) + fx, hy + 0.17 * sy, fz + z * HALF0 * 1.12 * sx);
+        P1.set(sd * (END + 0.03 * B[o + 2]) + B[o + 3], B[o] + 0.17 * B[o + 2], B[o + 4] + z * HALF0 * 1.12 * B[o + 1]);
         v.cords.set(i * 2 + j, P0, P1, 0.014, 0.0125);
       }
     }
