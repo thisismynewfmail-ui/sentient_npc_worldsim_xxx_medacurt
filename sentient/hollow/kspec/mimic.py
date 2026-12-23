@@ -40,8 +40,10 @@ ROW = dict(
          "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
     ],
     verbs={"cover": "care", "speak": "care", "tap": "care", "wipe": "sabotage", "veil": "release", "free": "release",
-           "catch": "loot", "restart": "hive", "retune": "hive", "rekey": "hive"},
-    effects={"wipe": "stale:reel", "catch": "take:mimic_reel:1"},
+           "catch": "loot", "restart": "hive", "retune": "hive", "rekey": "hive",
+           # (the panel's own: the booth's dial, the broken cuffs, the overload's steps)
+           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"wipe": "stale:reel", "catch": "take:mimic_reel:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "cov": "down", "dim": "down"},      # (the shutter and the dimmed booth are her relief)
     # (`answer` is what the design calls talk: the mind keeps the name "talk" for her talk with the player)
     mind={

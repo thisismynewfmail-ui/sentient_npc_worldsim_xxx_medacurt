@@ -48,10 +48,22 @@ def _reach_catch(bed, her, t):
     bed.dev.setdefault("tray", {})["mimic"] = 1
 
 
-REACH = {"reel": _reach_reel, "mirror": _reach_mirror, "verb:catch": _reach_catch}
+def _reach_phrase(bed, her, t):
+    bed.act("speak", 0, "name")
+
+
+REACH = {"phrase": _reach_phrase, "reel": _reach_reel, "mirror": _reach_mirror, "verb:catch": _reach_catch}
 
 
 def checks(ctx):
+    # ---- a voice from outside the walls (the framework hands the word straight to her mind: heard here by what it does)
+    bv = ctx.bed()
+    hv = bv.put("rested")
+    bv.run(20.0)
+    t0 = hv.feel("trust")
+    r = bv.act("speak", 0, "name")
+    bv.run(4.0)
+    ctx.check(r.ok and hv.feel("trust") > t0, "she hears you through it all, and trusts it a little (%.2f -> %.2f)" % (t0, hv.feel("trust")))
     # ---- the gain, and her face held empty
     bed, her, mid, true = _session(ctx, blank=0.0, spoil=0.0)
     ctx.near("the Masks learn in a session of two game hours", true, 0.12, rel=0.03)

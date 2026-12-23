@@ -25,7 +25,7 @@ bad news - it ruins the reel, and somewhere a Mask winks at a funeral.
 |---|---|---|
 | she sits down | a blank reel, wound for one Mask: the one at the glass, else the one sent to her town, else the one whose face passes worst | `_begin`, `chosen` |
 | the veil reads her | the hive's skill `study.mimic` grows by 0.06 a game hour, the reel (`st.rec`) by half; both x (1 - 0.6 blank) x the booth's light x the power | `work` |
-| she lies with her face | what is wound while `spoil` is up is false; over a quarter of the reel false: `st.spoil` | `work` |
+| she lies with her face | what it reads while `spoil` is up is false; over a quarter of what it has read false: `st.spoil` | `work` |
 | she leaves, by any way | a reel of 0.3 or more comes off into the tray, with her name, her town and its Mask's on it | `_finish` |
 | a unit carries it across (`collect`) | that Mask's tell falls by up to 0.1 (a truer reel where the Lexicon Well knows her town's words), or rises by 0.1 if the reel is spoiled | `_wear`, `teach` |
 

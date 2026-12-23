@@ -9,7 +9,7 @@ What she can do about it: hold her face blank (less to record: ah["blank"]), or 
 (ah["spoil"]: a frown for a joke, a smile for bad news).  A Mask that learns a spoiled reel slips in the street.
 
 The process is linear in the clock and lives in the device (work): dev["st"]["rec"] the reel of this session 0..1,
-dev["proc"] = {bad: how much of it was false, mask: whom it is wound for, who / town: whose face, reel: the finished one}.
+dev["proc"] = {ran: the share of a session it has read her, bad: how much of that was false, mask: whom it is wound for, who / town: whose face, reel: the finished one}.
 Nothing here touches her body: a session costs her two hours, and what her face gave away.
 """
 import math
@@ -171,7 +171,7 @@ class Mimic(Kind):
         if f_((dev.get("tray") or {}).get("mimic")) >= 1:
             self._wear(H, hive, dev)                      # (a finished reel nobody fetched: its Mask takes it now)
         town = _town_of(H, nid)
-        pr.update(who=nid, town=town, bad=0.0, mask=chosen(H, hive, dev, town))
+        pr.update(who=nid, town=town, bad=0.0, ran=0.0, mask=chosen(H, hive, dev, town))
         self._place(dev)["veil"] = False
         dev.setdefault("st", {}).update(rec=0.0, spoil=0)
         P.rekey(H, hive, dev, "drum")                     # (a new reel, a new turn: a drum forced once is shut again)
@@ -212,9 +212,10 @@ class Mimic(Kind):
                 r0 = f_(pr.get("rec"), f_(st.get("rec")))
                 r1 = min(1.0, r0 + h / SESSION_H * min(1.0, ECO.rate(hive, dev)) * k)
                 pr["rec"] = r1
-                pr["bad"] = f_(pr.get("bad")) + (r1 - r0) * spoil
+                x = h / SESSION_H                         # (the share of a session it has read her, and of that the lies)
+                pr["ran"], pr["bad"] = f_(pr.get("ran")) + x, f_(pr.get("bad")) + x * spoil
                 st["rec"] = round(r1, 3)
-                false = 1 if r1 > 0.02 and pr["bad"] > SPOIL_AT * r1 else 0
+                false = 1 if r1 > 0.02 and pr["bad"] > SPOIL_AT * pr["ran"] else 0
                 if false and not st.get("spoil") and pr.get("told") != nid:
                     pr["told"] = nid
                     self._log(H, dev, "spoiled", 1, name=_name1(H, nid))
@@ -283,7 +284,7 @@ class Mimic(Kind):
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         if not self._finish(H, hive, dev):
             dev.setdefault("st", {})["rec"] = 0.0
-        self._proc(dev).update(who=None, rec=0.0, bad=0.0)
+        self._proc(dev).update(who=None, rec=0.0, bad=0.0, ran=0.0)
         self._proc(dev).pop("told", None)
         self._place(dev)["veil"] = True
 
@@ -396,13 +397,12 @@ class Mimic(Kind):
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """What being copied does to her: unease that levels off, eased where the glass is covered or the booth dim."""
         st = c.get("st") or {}
-        w = n.d.get("hollow_where")
         if st.get("cov"):
-            n.mind.approach("anxiety", 0.15, 0.02, None, "the glass is shut and nothing is looking at me", w, now)
+            n.mind.approach("anxiety", 0.15, 0.02, None, "the glass is shut and nothing is looking at me", None, now)
             return
-        n.mind.approach("disgust", 0.28 - 0.1 * f_(st.get("dim")), 0.015, None, "it wears my face half a second after I do", w, now)
+        n.mind.approach("disgust", 0.28 - 0.1 * f_(st.get("dim")), 0.015, None, "it wears my face half a second after I do", None, now)
         if rt.get("cm") == "spoil" and st.get("spoil"):
-            n.mind.approach("pride", 0.35, 0.03, None, "I am teaching it wrong", w, now)
+            n.mind.approach("pride", 0.35, 0.03, None, "I am teaching it wrong", None, now)
 
     def body_text(self, n, now):
         """The persona's sentence of what is before her now."""
@@ -437,7 +437,7 @@ class Mimic(Kind):
         veil = bool(P._place(dev, 0).get("veil"))
         blank = KS.will(ah, "blank", BLANK_BG) if nid else 0.0
         spoil = KS.will(ah, "spoil", SPOIL_BG) if nid else 0.0
-        share = clamp(f_(pr.get("bad")) / max(0.02, f_(pr.get("rec")))) if nid else 0.0
+        share = clamp(f_(pr.get("bad")) / max(0.02, f_(pr.get("ran")))) if nid else 0.0
         k = (1.0 - BLANK_K * blank) * self._light(dev) if on else 0.0
         rate = min(1.0, ECO.rate(hive, dev)) if on else 0.0
         lag = LAG_0 + (LAG_1 - LAG_0) * rec
@@ -516,7 +516,7 @@ class Mimic(Kind):
     def do_wipe(self, H, hive, dev, slot, arg, by, conn):
         pr, st = self._proc(dev), dev["st"]
         self._lose(H, hive, dev, 1.0 if isinstance(pr.get("reel"), dict) else f_(st.get("rec")))
-        pr.update(rec=0.0, bad=0.0)
+        pr.update(rec=0.0, bad=0.0, ran=0.0)
         st.update(rec=0.0, spoil=0)
 
     def do_veil(self, H, hive, dev, slot, arg, by, conn):
