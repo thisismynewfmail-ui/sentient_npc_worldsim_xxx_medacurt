@@ -37,7 +37,7 @@ ROW = dict(
     chores=[
         {"job": "clear", "caste": ("wright",), "when": {"any": [[["dev.jam", "is", True], ["dev.broken", "is", False]]]},
          "w": 1.1, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
-        {"job": "attune", "caste": ("wright", "keeper"), "when": [["dev.proc.eased", "is", True], ["dev.broken", "is", False]],
+        {"job": "attune", "caste": ("wright", "keeper"), "when": [["dev.proc.eased", "is", True], ["dev.occ", "==", 0], ["dev.broken", "is", False]],
          "w": 0.6, "dur": 6.0, "anim": "work", "needs": {}, "fn": "attune", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
     ],
     # (as the panel compiles them: dev_consoler.py's Controls)
