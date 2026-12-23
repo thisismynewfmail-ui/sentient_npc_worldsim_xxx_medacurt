@@ -1436,7 +1436,7 @@ def judge(res):
                   sorted(K, key=lambda k: -(K[k] or 0))[:6])))
             per = Hp["heapBase"] / max(1, h["total"])
             # (one kind on its own - --kind - has no scene the renderer's share could be spread over: printed below, judged in the whole)
-            check(per <= HEAP_KIND or ONLY, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
+            check(per <= HEAP_KIND or KEYS, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
                   % (per, Hp["heapBase"], h["total"]))
             print("     the whole scene: %s B a frame over %d windows, worst %s; %s measured, the harness's own %s; %d devices"
                   % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
