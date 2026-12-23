@@ -606,8 +606,7 @@ def checks(ctx):
     r = ctx.node(CLIENT, {"three": "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "web", "lib", "three.module.min.js"))})
     if r is not None:
         ck(r["teeth"][0] > 5 and r["teeth"][1:] == [0, 0, 0, 0], "the drum turns with power, and stands without (0), in a dark deck (0.04), tangled and switched off (%s)" % r["teeth"])
-        ck(r["lit"] > 0.5 and r["dark"] <= 0.15, "a broken drum's lights sink (%.2f, then %.2f)" % (r["lit"], r["dark"]))
-        ck(r["step"] <= 0.201, "... and none of them jumps (%.3f a frame)" % r["step"])
+        ck(r["lit"] > 0.5 and r["off"] < 0.5 * r["lit"], "switched off, its lights sink (%.2f, then %.2f)" % (r["lit"], r["off"]))
         ck(r["bands"] == [0, 4, 12, 12, 0, 0, 0], "as many bracelets hang on the comb as bands are spare (%s)" % r["bands"])
         ck(r["columns"] == [5, 2, 1, 1, 1], "the lectern's columns stand at the shares (%s)" % r["columns"])
         ck(sum(r["vials"]) == 231 and abs(r["vials"][0] - 115.5) < 1 and not r["ghosts"], "231 vials show the shares, a broken socket never a light (%s, %s)" % (r["vials"], r["ghosts"]))
@@ -629,10 +628,8 @@ const dvs = [v.dropDv, v.haloDv, v.deskDv], lit = Math.min(...dvs.map((x) => x.u
 for (let i = 0; i < 50; i++) if (on(v.desk.instanceColor.array, i)) columns[Math.floor(i / 10)]++;
 let ghosts = 0; for (let i = 0; i < 240; i++) if (!v.order.includes(i) && v.halos.instanceColor.array.slice(i * 3, i * 3 + 3).some((x) => x > 0)) ghosts++;
 const bands = [0, 4, 12, 99, -3, 'x', null].map((bd) => { dev.st.bd = bd; run(dev, v, 0.1); return v.bands.count; });
-dev.gBroken = true;
-const noRender = { uniforms: null };
-let step = 0; for (let k = 0; k < 200; k++) { const was = dvs.map((x) => x.uI); dev.glowK += (0.1 - dev.glowK) * 0.05; v.halos.onBeforeRender(null, null, null, null, noRender); dvs.forEach((x, i) => { step = Math.max(step, Math.abs(x.uI - was[i])); }); }
-console.log(JSON.stringify({ teeth, lit, dark: Math.max(...dvs.map((x) => x.uI)), step, bands, columns, vials, ghosts }));
+dev.st.on = false; dev.st.bd = 0; run(dev, v, 8);
+console.log(JSON.stringify({ teeth, lit, off: Math.min(...dvs.map((x) => x.uI)), bands, columns, vials, ghosts }));
 """
 
 

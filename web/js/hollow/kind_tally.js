@@ -11,7 +11,6 @@
 import * as THREE from 'three';
 import { c01, rawCol, seeded, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone,
   vertebralArch, glyphBand } from './biomech.js';
-import { APPLY } from './bmat.js';
 import { TAU } from './anchors.js';
 import { glowStep, pulseStep } from './kinds_common.js';
 
@@ -280,9 +279,6 @@ const KIND = {
     v.tie = D._mesh(S.g.tallyTie, S.m.sinew, dev.u, near); v.tie.position.set(0, 0, CZ); v.tie.visible = false;
     v.s = { step: 0.01, tooth: 0.5, base: 0.01, run: 0.01, kick: 0.01, swarm: 0.01, breath: 0.01, miss: 0.01, glow: 0.6 };
     v.bands.count = hung(dev.st);
-    // until devices.js darkens what stands broken (needs.md): it calls no frame() for a broken device, so its lights sink here,
-    // where they are drawn
-    v.halos.onBeforeRender = function (re, sc, cam, geo, mat) { if (dev.gBroken) lights(dev, v); APPLY.call(this, re, sc, cam, geo, mat); };
     v.heard = v.s.tooth;
     v.q = new Int32Array(6); v.q[OUT] = -1; v.q[SORT] = count(dev.st.sort); v.q[DIMV] = count(dev.st.dimv);
     v.pal = PAL.hive;
@@ -377,13 +373,12 @@ function glass(dev, v) {
   return lit;
 }
 
-// every light of the body one frame nearer what the device's power gives it (a broken machine's sink with
-// glowK, the script's too)
+// every light of the body one frame nearer what the device's power gives it (a broken machine gets no frame: devices.js puts
+// its lights out)
 function lights(dev, v) {
   const lit = glass(dev, v);
-  v.deskDv.uI += glowStep((0.35 + (dev.gBroken ? 0 : v.s.glow)) * lit - v.deskDv.uI);
+  v.deskDv.uI += glowStep((0.35 + v.s.glow) * lit - v.deskDv.uI);
   v.hoodDv.uInner += glowStep(0.2 * lit - v.hoodDv.uInner);
-  if (dev.gBroken) v.swarmDv.uI *= 0.97;
 }
 
 // the lectern: each column lit to its share, the rest of it a trace
