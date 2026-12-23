@@ -63,6 +63,7 @@ CALL_WAIT = 120.0           # clock s an order the Carillon may answer is left t
 FRANTIC_S = 20.0            # (6.5) a held woman's terror seen going on this long: something is done for her
 UNEASY_S = 60.0             # ... a woman fighting a crowned machine this long: a Wright looks it over
 TOLD_S = 100.0              # what was done for her is given this long to help before anything else is
+SETTLE_FRESH = 100.0        # a crown that slipped this long ago has long been its own again: nobody goes to her for it now
 SEEN_FRESH = 60.0           # a Vigil's sighting is answered while it is this fresh
 GUARD_S = 100.0             # the column is watched this long after its rhythm was stopped
 FALSE_WAIT = 4.0 * GAME_HOUR    # how long a raider waits where a false sum sent it
@@ -1100,6 +1101,7 @@ def _keeper2(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     pen, hunger = _hungry_pen(H, ctx, hive, mine)
     if pen is not None and not AA.claimed(H, "feed:" + pen["id"], n.id, now, ttl=120.0):
         add(0.55 + 0.5 * tend + 2.0 * max(0.0, hunger - 0.45), AA.HollowFeed, "Gel. Hunger thins the yield.", pen=pen["id"])
+    _slipped(H, ctx, n, hive, mine, tend, now, add)
     _chores(H, ctx, n, "keeper", now, add)
     # a round among the stock
     stand = _round_spot(H, hive, mine)
@@ -1120,10 +1122,12 @@ def _round_spot(H, hive, decks):
     return None
 
 
-def _held_mode(o):
-    """What a held woman is at (captive_mind's mode), or None."""
+def _in_terror(o):
+    """Is this held woman in terror to look at (an urgent mode of her kind's: captive_mind)?"""
+    from . import captive_mind as CM
     rt = getattr(o, "ahold_rt", None)
-    return rt.get("mode") if isinstance(rt, dict) else None
+    m = (rt.get("cm") or rt.get("mode")) if isinstance(rt, dict) else None
+    return m is not None and not o.body.unconscious and CM._cls((o.d.get("ahold") or {}).get("kind"), m) == "urgent"
 
 
 def _distress(H, ctx, n, hive, see, now, add):
@@ -1132,9 +1136,8 @@ def _distress(H, ctx, n, hive, see, now, add):
     a breath of the Censer over her hall.  A move or a machine's breath; never a harder hold."""
     C = AA.CH()
     tab, told = C.table(H, hive, "frantic"), C.table(H, hive, "told")
-    from .captive_mind import URGENT
     for pc, o in see["taken"]:
-        if not o.d.get("ahold") or _held_mode(o) not in URGENT or o.body.unconscious:
+        if not o.d.get("ahold") or not _in_terror(o):
             continue
         if C.since(tab, o.id, now) < FRANTIC_S or now - float(told.get(o.id, -1e9)) < TOLD_S:
             continue
@@ -1153,7 +1156,7 @@ def _distress(H, ctx, n, hive, see, now, add):
                     cs["after"][o.id] = {"dev": dev["id"], "why": "after", "t": round(now, 1)}
                 AA.think(n, ctx, "keeper")
                 continue
-        censer = _censer(H, hive, dev, now)
+        censer = _censer(H, hive, dev)
         if censer is not None:
             for c in C.offer(H, ctx, n, "keeper", now, top=1, jobs=("breathe",), ask=(censer, "breathe", {"nid": o.id})):
                 add(max(0.8, c["score"]), AA.HollowTend, "She will not stop. Let the hall breathe out.", chore=c, occ=o.id)
@@ -1176,17 +1179,34 @@ def _calm_seat(H, hive, her, dev):
     return best[1] if best else None
 
 
-def _censer(H, hive, dev, now):
-    """The Censer of her hall - the nearest that stands, on her deck, within hearing - or None."""
+def _censer(H, hive, dev):
+    """The Censer that breathes over her hall - the nearest that stands (a kind with a breath to give: the chore
+    `breathe`), on her deck, near enough for its smoke - or None."""
     C = AA.CH()
     best = None
-    for d in C.of_kind(H, hive, "censer"):
-        if not C.usable(d) or not d.get("stand") or C.deck_of(hive, d) != C.deck_of(hive, dev):
-            continue
-        w = AA.hd(AA.centre(d["a"]), AA.centre(dev["a"]))
-        if w < 28.0 and (best is None or w < best[0]):
-            best = (w, d)
+    for k in C.kinds_doing("breathe"):
+        for d in C.of_kind(H, hive, k):
+            if not C.usable(d) or not d.get("stand") or C.deck_of(hive, d) != C.deck_of(hive, dev):
+                continue
+            w = AA.hd(AA.centre(d["a"]), AA.centre(dev["a"]))
+            if w < 28.0 and (best is None or w < best[0]):
+                best = (w, d)
     return best[1] if best else None
+
+
+def _slipped(H, ctx, n, hive, mine, tend, now, add):
+    """A woman whose crown slipped on a scream (holds._screamed): the nearest Keeper of her deck goes and settles her."""
+    C = AA.CH()
+    tab = C.table(H, hive, "slipped")
+    for nid in sorted(tab, key=tab.get):
+        o = ctx.active.get(nid)
+        if now - float(tab[nid]) > SETTLE_FRESH or (o is not None and not o.d.get("crown")):
+            del tab[nid]
+        elif o is not None and C.deck_at(hive, o.pos) in mine and not AA.claimed(H, "settle:" + nid, n.id, now, ttl=60.0) \
+                and (AA.rt_of(n).get("ch_no") or {}).get("settle:" + nid, -1.0) <= now:
+            add(0.95 + 0.3 * tend - min(0.4, AA.way(hive, o.pos, n.pos) / 200.0), AA.HollowSettle,
+                "A crown slipped. Settle her.", target=nid)
+            return
 
 
 def _wright2(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):

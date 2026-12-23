@@ -300,6 +300,102 @@ def kind_chores(key, seed=5, say=True):
     return n
 
 
+def every_kind(seed):
+    for key in [k for k in KS.BLOCK_ORDER if KS.SPECS[k]["live"] and 2 in KS.SPECS[k]["gen"]]:
+        kind_chores(key)
+
+
+# ====================================================================== the crowns: the nerve line, a scream
+def crowned(H, hive, nid, deck, seed=3, will=0.1, task=None):
+    """A crowned woman standing on a deck, in the stand-in world."""
+    n = HS.woman(H, nid, seed=seed, age=30.0)
+    now = H.now()
+    n.pos = [hive["x"] + 0.5, hive["y"] - 14.0 - 11.0 * (deck - 1), hive["z"] + 0.5]
+    n.d["taken"] = {"hive": hive["id"], "stage": "crown", "t": now - 600.0}
+    n.d["crown"] = {"hive": hive["id"], "by": "a1", "t": now - 600.0, "grip": 0.85, "g0": 0.85, "pulse": 0.0, "n": 0,
+                    "task": task or {"k": "idle"}, "will": will}
+    H.s.npcs.active[nid] = n
+    return n
+
+
+def crowns(seed):
+    """The crowns hear the hive's nerves (economy_minds.md 2.2: grip x (0.7 + 0.3 nerve) of the deck she stands on), and a
+    crowned woman who hears a scream may slip hers, once (7.5: +0.3 on her next breakthrough)."""
+    from sentient.hollow import ambient as AMB
+    from sentient.hollow import captive_mind as CM
+    from sentient.hollow import holds as HOLDS
+    H, hive = stand(kinds=())
+    hive["reach"], hive["power"] = 0.6, 1.0
+    w1, w2 = crowned(H, hive, "w1", 1), crowned(H, hive, "w2", 2, seed=4)
+    line = hive["eco"]["line"]
+
+    def grips(nv):
+        line["nerve"] = list(nv)
+        return [HOLDS._crown_grip(H, w, w.d["crown"], hive) for w in (w1, w2)]
+    full, cut, half = grips([1.0, 1.0, 1.0]), grips([1.0, 0.0, 1.0]), grips([1.0, 0.5, 1.0])
+    check(abs(full[0] - 0.85) < 1e-6 and full[0] == full[1] == cut[0] == half[0] and abs(cut[1] - 0.85 * 0.7) < 2e-3
+          and abs(half[1] - 0.85 * 0.85) < 2e-3,
+          "a crown's grip hears the nerve line of its deck: deck 2's nerve 1 / 0.5 / 0 -> grip %s / %s / %s there, %s / %s / %s "
+          "on deck 1" % (full[1], half[1], cut[1], full[0], half[0], cut[0]))
+    line["nerve"] = [1.0, 0.0, 1.0]
+    check(HOLDS._crown_grip(H, w2, w2.d["crown"], hive) == cut[1] and w2.d["crown"]["g0"] == 0.85,
+          "... not worn down by it: her crown's own hold stays %s, the grip comes back with the nerve" % w2.d["crown"]["g0"])
+    H1 = HS.stand_h()
+    v1 = HS.v1_hive(H1)
+    w = crowned(H1, v1, "w1", 1)
+    v1["reach"], v1["power"] = 0.6, 1.0
+    check(abs(HOLDS._crown_grip(H1, w, w.d["crown"], v1) - 0.85) < 1e-6, "a hive of generator 1 has no nerve line: its crowns as before")
+
+    # a scream on deck 2: heard by the crowned women walking there, once each; three in ten of them slip
+    line["nerve"] = [1.0, 1.0, 1.0]
+    rng = random.Random(seed)
+    state = random.getstate()
+    random.seed(rng.random())
+    n, slips, again, there = 400, 0, 0, 0
+    now = H.now()
+    AMB.event(hive, "scream_t", now, deck=2)
+    for i in range(n):
+        w = crowned(H, hive, "s%d" % i, 2, seed=5, will=0.0)
+        HOLDS._crown_step(H, w, 0.05, 1.0, now + 1.0, True)
+        a = bool(w.d["crown"].get("slip"))
+        w.d["crown"].pop("slip", None)
+        slips += a
+        for k in range(2, 6):
+            HOLDS._crown_step(H, w, 0.05, float(k), now + k, True)
+        again += bool(w.d["crown"].get("slip"))
+        H.s.npcs.active.pop(w.id, None)
+    for i in range(100):
+        w = crowned(H, hive, "o%d" % i, 1, seed=5, will=0.0)
+        HOLDS._crown_step(H, w, 0.05, 1.0, now + 1.0, True)
+        there += bool(w.d["crown"].get("slip"))
+        H.s.npcs.active.pop(w.id, None)
+    check(0.22 <= slips / n <= 0.38 and not again and not there,
+          "a scream through deck 2's nerves: %d of %d crowned women there slip their crowns for a moment (0.3), once each (%d "
+          "slipped again on the same scream), and none on deck 1 (%d of 100)" % (slips, n, again, there))
+    # at the loom: her mind heard it (cm["scream_heard"]): her own hands stop
+    hits = 0
+    for i in range(200):
+        loom = HS.device(H, hive, "loom", deck=2)
+        w = HS.woman(H, "l%d" % i, seed=6, age=30.0)
+        HS.hold_in(H, hive, loom, w, 0)
+        w.pos = [hive["x"] + 0.5, hive["y"] - 25.0, hive["z"] + 0.5]
+        w.d["crown"] = {"hive": hive["id"], "by": "a1", "t": now - 600.0, "grip": 0.85, "g0": 0.85, "pulse": 0.0, "n": 0,
+                        "task": {"k": "device", "dev": loom["id"]}, "will": 0.1}
+        CM._cm(w)["scream_heard"] = now
+        HOLDS._crown_step(H, w, 0.05, 1.0, now + 1.0, True)
+        fc = (H.devices._rt(w, now).get("force") or [None])[0]
+        hits += fc == "resist"
+        if "scream_heard" in CM._cm(w):
+            hits = -999
+        H.s.npcs.active.pop(w.id, None)
+        del hive["devices"][loom["id"]]
+    check(0.2 <= hits / 200.0 <= 0.4, "at the loom three in ten of those who heard it stop their own hands (%d of 200), and the "
+                                     "scream is spent on her either way" % hits)
+    told = C.table(H, hive, "slipped")
+    check(len(told) >= 1, "... and the hive knows whose crown slipped: a Keeper comes to settle her (%d of them)" % len(told))
+    random.setstate(state)
+
+
 # ====================================================================== the run
 def errors_mine():
     return [e for e in sorted(errors._seen) if "Hollow" in str(e) or "hollow" in str(e)]
@@ -328,9 +424,11 @@ def main(argv):
         section("%s: its chores on the stand-in hive" % kind)
         kind_chores(kind)
     else:
-        section("every live kind's chores")
-        for key in [k for k in KS.BLOCK_ORDER if KS.SPECS[k]["live"] and 2 in KS.SPECS[k]["gen"]]:
-            kind_chores(key)
+        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("H", "the crowns: the nerve line, a scream", crowns)]
+        for key, name, fn in parts:
+            if only is None or key in only:
+                section("%s. %s" % (key, name))
+                fn(seed)
     bad = errors_mine()
     check(not bad, "no errors: %s" % (bad[:3],))
     print("\n%d checks, %d failed, %.1f s" % (N[0], len(FAILS), time.time() - t0))

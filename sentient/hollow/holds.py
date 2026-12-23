@@ -57,6 +57,7 @@ from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.mind import appraise_touch
 from ..world import blocks as B
 from . import target_ok, takeable, is_hollow
+from . import kindspec as KS
 from . import route as ROUTE
 
 TETHER_LEN = 4.2        # the cord, clamp to claw (metres)
@@ -73,6 +74,8 @@ SCAN_S = 2.0            # real seconds between two looks through the world for t
 CROWN_PACE = 1.35       # the crown walks her at this steady pace (m/s): no hesitation, no hurry
 GRIP0 = 0.85            # a crown's grip when it clamps on
 PULSE_S = 1.5           # a pulse fades over this long (real seconds; the snapshot's crown[1])
+SCREAM_P = 0.3          # a scream through a factory hive's nerves: a crowned woman who hears it slips her crown this often
+SCREAM_S = 30.0         # ... clock seconds it is in the air
 POWER_FAIL = 0.05       # a hive's power at or below this: its crowns go slack (as devices.power_fail)
 QUIET = ("device", "intake", "pen", "crown", "capture", "admin", "death", "transfer", "stand", "ufo")
 # the crown off with a device's release ("released": freed through her loom or wheel - the player's panel, a rescuer's
@@ -1336,14 +1339,65 @@ def _pulse(H, n, why):
 
 
 def _crown_grip(H, n, cr, hive):
-    """The crown's hold right now: its own grip, weaker as the hive's chord falters (reach) and its power fails."""
+    """The crown's hold right now: its own grip, weaker as the hive's chord falters (reach) and its power fails - and in
+    a factory hive as the nerves of her deck do (x (0.7 + 0.3 nerve): economy_minds.md 2.2.  What a crowned pair of hands
+    makes hears that line too, by itself: economy._grip_f)."""
     g0 = float(cr.get("g0") or cr.get("grip", GRIP0) or GRIP0)
     cr["g0"] = g0
     reach = float(hive.get("reach", 0.6) or 0.0)
     power = float(hive.get("power", 1.0) or 0.0)
-    grip = g0 * (0.75 + 0.25 * clamp(reach / 0.6)) * (clamp(power / 0.3) if power < 0.3 else 1.0)
+    grip = g0 * (0.75 + 0.25 * clamp(reach / 0.6)) * (clamp(power / 0.3) if power < 0.3 else 1.0) * (0.7 + 0.3 * _nerve(hive, n))
     cr["grip"] = round(clamp(grip), 3)
     return cr["grip"]
+
+
+def _nerve(hive, n):
+    """The nerve line of the deck she stands on, 0..1 (1.0 in a hive that has none)."""
+    line = (hive.get("eco") or {}).get("line") if isinstance(hive.get("eco"), dict) else None
+    nv = line.get("nerve") if isinstance(line, dict) else None
+    if not isinstance(nv, list) or not nv:
+        return 1.0
+    try:
+        d = max(1, min(len(nv), int(ROUTE.deck_of(hive, n.pos) or 1))) - 1
+        v = float(nv[d])
+    except (TypeError, ValueError):
+        return 1.0
+    return clamp(v) if math.isfinite(v) else 1.0
+
+
+def _screamed(H, n, cr, hive, now):
+    """A scream through the nerves of her deck (economy_minds.md 7.5): for each, once, a crown may slip - SCREAM_P.  At
+    the loom, on a wheel, her mind heard it (captive_mind: cm["scream_heard"]) and her own hands stop for a moment; one
+    walking or standing under her crown hears it here, and her will breaks through (Crowned).  The hive hears whose crown
+    it was, and a Keeper comes to settle her (alien_mind, alien_actions.HollowSettle).  True when it slipped."""
+    ah = n.d.get("ahold")
+    if ah:
+        from . import captive_mind as CM
+        t = CM._cm(n).pop("scream_heard", None)
+        if not isinstance(t, (int, float)) or not 0.0 <= now - t <= 2.0 * SCREAM_S:
+            return False
+    else:
+        from . import ambient as AMB
+        t = AMB.record(H, hive, deck=max(1, min(3, int(ROUTE.deck_of(hive, n.pos) or 1))), now=now).get("scream_t")
+        crt = _crt(n)
+        if not isinstance(t, (int, float)) or not 0.0 <= now - t <= SCREAM_S or t <= crt.get("scream", -1e9):
+            return False
+        crt["scream"] = t
+    if n.body.unconscious or random.random() >= SCREAM_P:
+        return False
+    if ah:
+        m = next((x for x in CM._modes(ah.get("kind")) if CM._resisting(ah.get("kind"), x)), None)
+        if m is None or not CM._force(H.devices._rt(n, now), ah.get("kind"), m, random.uniform(6.0, 10.0), now):
+            return False
+    else:
+        cr["slip"] = True
+    from . import chores as CH
+    tab = CH.table(H, hive, "slipped")
+    if len(tab) > 32:
+        for k in sorted(tab, key=tab.get)[:16]:
+            del tab[k]
+    tab[n.id] = now
+    return True
 
 
 def _will(H, n, cr, now):
@@ -1375,14 +1429,40 @@ def _cantor_ok(H, hive):
     return sm is None or bool(sm.get("alive", True))
 
 
-def _work_devs(H, hive, bad=None, now=0.0):
-    """[[free loom seats], [free wheel places]] of a hive in the order the crown wants them filled: the looms first (the
-    hive's parts), the wheel first when its power runs low; bad: {dev id: until} - ones she found no way to lately."""
+def _gen(hive):
+    try:
+        return int(hive.get("gen", 1) or 1)
+    except (TypeError, ValueError):
+        return 1
+
+
+def _devs_of(H, hive, kind):
+    """The hive's devices of a kind (a factory's from its table: chores.of_kind)."""
+    if _gen(hive) >= 2:
+        from . import chores as CH
+        return CH.of_kind(H, hive, kind)
+    return H.devices.devices_of(hive, kind)
+
+
+def _rostered(hive, nid):
+    """The crowned kind the shift's roster has her at (cantor: eco["shift"]["roster"] {kind: [[women]]}), or None."""
+    sh = (hive.get("eco") or {}).get("shift") if isinstance(hive.get("eco"), dict) else None
+    ro = sh.get("roster") if isinstance(sh, dict) else None
+    for k, groups in (ro.items() if isinstance(ro, dict) else ()):
+        if k in KS.CROWNED and any(isinstance(g, (list, tuple)) and nid in g for g in groups or ()):
+            return k
+    return None
+
+
+def _work_devs(H, hive, bad=None, now=0.0, first=None):
+    """The free places of a hive's crowned work, a list a kind, in the order the crown wants them filled
+    (kindspec.crown_order: the looms first - the hive's parts -, the power makers when its power runs low; in a factory
+    hive the kind her roster names before any: first); bad: {dev id: until} - ones she found no way to lately."""
     out = []
-    low = float(hive.get("power", 1.0) or 0.0) < 0.6
-    for kind in (("dynamo", "loom") if low else ("loom", "dynamo")):
+    order = KS.crown_order(hive.get("power", 1.0))
+    for kind in ((first,) if first in order else ()) + tuple(k for k in order if k != first):
         devs = []
-        for dev in H.devices.devices_of(hive, kind):
+        for dev in _devs_of(H, hive, kind):
             if dev.get("broken") or not dev.get("on", True) or (dev.get("st") or {}).get("jam"):
                 continue
             if bad and bad.get(dev["id"], -1e9) > now:
@@ -1423,7 +1503,7 @@ def _task_ok(H, n, cr, task):
     if dev is None or dev.get("broken") or hive is None or hive.get("id") != cr.get("hive"):
         return False
     if k == "vine":
-        return dev["kind"] == "vine"
+        return dev["kind"] in KS.kinds_with_hook("serve", _gen(hive))
     if not dev.get("on", True) or float(hive.get("power", 1.0) or 0.0) <= POWER_FAIL:
         return False
     if _failing(H, n):
@@ -1453,7 +1533,7 @@ def _assign(H, n, cr, task=None):
         return cr["task"]
     b = n.body
     if (b.hunger > 0.6 or b.thirst > 0.6) and task.get("k") != "vine":
-        vines = [v for v in H.devices.devices_of(hive, "vine") if not v.get("broken")]
+        vines = [v for kind in KS.kinds_with_hook("serve", _gen(hive)) for v in _devs_of(H, hive, kind) if not v.get("broken")]
         v = _nearest(vines, n.pos)
         if v is not None:
             keep = task.get("k") == "device" or float(task.get("until", 0.0) or 0.0) > H.now()
@@ -1464,7 +1544,7 @@ def _assign(H, n, cr, task=None):
     if task.get("k") in ("vine", "device") and _task_ok(H, n, cr, task):
         return task
     if b.energy > 0.12 and not _failing(H, n):   # (failing - the vital floor let her out: she stands and waits, fed, till clear)
-        for devs in _work_devs(H, hive, _crt(n).get("bad"), H.now()):
+        for devs in _work_devs(H, hive, _crt(n).get("bad"), H.now(), first=_rostered(hive, n.id)):
             dev = _nearest(devs, n.pos)
             if dev is not None:
                 cr["task"] = {"k": "device", "dev": dev["id"]}
@@ -1481,7 +1561,7 @@ def _serve(H, n, hive, dev):
     k = None
     try:
         from .devices import KINDS
-        k = KINDS.get("vine")
+        k = KINDS.get((dev or {}).get("kind")) or KINDS.get("vine")
     except Exception:
         k = None
     fn = getattr(k, "serve", None) if k is not None else None
@@ -1575,8 +1655,8 @@ class Crowned(ROUTE.LegWalk, A.Action):
             return "run"
         if self.eat_t is not None:
             return self._eat(npc, ctx, dt, cr, now)      # (fed first: her will can wait for the last mouthful)
-        if float(cr.get("will", 0.0) or 0.0) > float(cr.get("grip", GRIP0) or GRIP0):
-            self._break(npc, ctx, cr, now)
+        if cr.pop("slip", None) or float(cr.get("will", 0.0) or 0.0) > float(cr.get("grip", GRIP0) or GRIP0):
+            self._break(npc, ctx, cr, now)       # (her will past its grip - or a scream in the nerves loosened it: _screamed)
             return "run"
         self.next_check -= dt
         task = cr.get("task") or {}
@@ -2005,6 +2085,8 @@ def _crown_step(H, n, dt, tt, now, sec):
     if not _cantor_ok(H, hive):
         return crown_off(H, n, "cantor")
     _crown_grip(H, n, cr, hive)
+    if hive.get("eco"):
+        _screamed(H, n, cr, hive, now)
     if n.d.get("ahold"):
         return                                   # (at the loom, on the wheel: the device's mind has her will)
     _will(H, n, cr, now)

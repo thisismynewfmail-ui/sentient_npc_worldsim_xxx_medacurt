@@ -538,6 +538,12 @@ def role_kinds(role):
 
 
 # ====================================================================== the Throatway (6.4): where a captive can ride
+def kinds_doing(job, gen=2):
+    """The live kinds whose chores include this job."""
+    return tuple(k for k in KS.SPECS if KS.SPECS[k].get("live") and gen in KS.SPECS[k].get("gen", ())
+                 and any(c.job == job for c in specs(k, gen)))
+
+
 def transit_kinds(gen=2):
     """The live kinds a captive rides in: a session of kind "transit" (kindspec) - none until one is."""
     return tuple(k for k in KS.SPECS if KS.SPECS[k].get("live") and gen in KS.SPECS[k].get("gen", ())

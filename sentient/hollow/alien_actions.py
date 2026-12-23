@@ -43,6 +43,9 @@ SEE_TOWN = 300.0            # a Seeker in the world makes out a town this far pa
                             # the background's reckoning of the same look, is the shorter 190)
 MASK_DAY = 0.12             # a Mask's face wears this much per game day in town
 TAKE_S = 1.6                # a chore's materials taken out of a gullet
+SETTLE_S = 6.0              # a Keeper before a woman whose crown slipped
+SETTLED = ("It only stood there and hummed. The noise in my skull went down.", "It looked at the crown, not at me. Then it was quieter.",
+           "It let the thing loosen a little. Why would it do that?")
 SEAT_S = 240.0              # a Mask's longest sitting at its glass (it looks about it then, and sits down again)
 CALL_S = 4.0                # a Keeper's hands at the Carillon before it sounds
 CALL_HUSH, CALL_KNOWS, CALL_GOES = 0.35, 0.3, 0.3     # who a call can draw, what she must know of it, what gets her up
@@ -1311,6 +1314,98 @@ class HollowStill(HollowAction):
         self.stand(npc)
         npc.anim = "idle"
         return "run" if ctx.now() < self.until and self.t < 10.0 else "done"
+
+
+@A.register
+class HollowSettle(HollowAction):
+    """A crown slipped - a scream went through the nerves, and a woman under it stopped - and a Keeper comes to her: he
+    stands at arm's length before her machine, or before her, looks her and the crown over and hums the spines down.  It
+    is the crown he eases (what its pulses had tightened, let back), never her he touches; the noise in her head goes
+    down, and she is let be."""
+    name = "hollow_settle"
+    label = "settling a thrall"
+    mask_label = "talking with someone"
+    group = "work"
+
+    def begin(self, npc, ctx):
+        self.tid = self.kw.get("target")
+        her = ctx.active.get(self.tid)
+        if her is None or not her.alive or not self._hers(her):
+            return False
+        if claimed(self.H, "settle:" + her.id, npc.id, ctx.now(), ttl=60.0):
+            return False
+        claim(self.H, "settle:" + her.id, npc.id, ctx.now())
+        self.repath = 0.0
+        self.work = 0.0
+        self.said = False
+        return self._to_her(npc, ctx, her)
+
+    def _hers(self, her):
+        return (her.d.get("crown") or {}).get("hive") == self.hive["id"]
+
+    def _at(self, her):
+        """(where he stands, what is worked at, the kind of her machine)."""
+        ah = her.d.get("ahold")
+        h2, dev = self.H.devices.get(ah.get("dev")) if ah else (None, None)
+        if dev is not None and dev.get("stand"):
+            return dev["stand"], dev["a"], dev["kind"]
+        return feet(her.pos), feet(her.pos), None
+
+    def _to_her(self, npc, ctx, her):
+        return self.route(npc, ctx, self._at(her)[0], near=1.6, max_nodes=4000)
+
+    def stop(self, npc, ctx):
+        if getattr(self, "H", None) is not None and getattr(self, "tid", None):
+            unclaim(self.H, "settle:" + self.tid, npc.id)
+            CH().tend(npc, None, None, None)
+        super().stop(npc, ctx)
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        her = ctx.active.get(self.tid)
+        if her is None or not her.alive or not self._hers(her) or her.d.get("tether"):
+            return "done"
+        cell, at, kind = self._at(her)
+        if self.phase == "go":
+            r = self.walk(npc, ctx, dt)
+            if r == "stuck" or self.over(90.0):
+                CH().leave_alone(npc, "settle:" + her.id, ctx.now())
+                return "fail"
+            if way(self.hive, npc.pos, centre(cell)) > 2.2:
+                self.repath -= dt
+                if r == "arrived" and self.repath <= 0:      # (she walks under it: after her)
+                    self.repath = 1.0
+                    self._to_her(npc, ctx, her)
+                return "run"
+            self.phase = "work"
+            self.mover = None
+        self.stand(npc)
+        self.face(npc, her.pos)
+        npc.look = ("ent", her.id)
+        npc.anim = "work"
+        CH().tend(npc, kind, "round", at)
+        self.work += dt
+        if not self.said:
+            self.said = True
+            speak(ctx, npc, "choir_soothe")
+        if self.work < SETTLE_S:
+            return "run"
+        self._ease(ctx, her)
+        return "done"
+
+    def _ease(self, ctx, her):
+        now = ctx.now()
+        cr = her.d["crown"]
+        try:
+            from . import holds as HOLDS
+            cr["g0"] = round(max(HOLDS.GRIP0, float(cr.get("g0") or HOLDS.GRIP0) - 0.04), 3)    # (two pulses' tightening)
+            CH().table(self.H, self.hive, "slipped").pop(her.id, None)
+            em = her.mind.emotions
+            em["fear"] = clamp(float(em.get("fear", 0.0) or 0.0) - 0.15)
+            if not her.body.unconscious:
+                her.mind.think(now, random.choice(SETTLED))
+        except Exception:
+            errors.report("the Hollow: a crown eased", who=her.id)
 
 
 @A.register
