@@ -73,7 +73,9 @@ the legacy adapter.
     python tests/test_hollow_panel.py --sig      (prints the stand-in kinds' signatures: the cross-process check)
 """
 import collections
+import contextlib
 import copy
+import io
 import json
 import math
 import os
@@ -1387,13 +1389,15 @@ def sec_budget():
         S = P.struct(C, dev["slots"], None)
         for tab in ("held", "machine"):
             P.values(r.H, r.hive, dev, 0, tab, r.D)
-            t0 = time.perf_counter()
+            # (its own cost, on the thread's CPU clock: the wall clock beside it is mostly a shared machine's other work)
+            w0, t0 = time.perf_counter(), time.thread_time()
             for _ in range(200):
                 P.values(r.H, r.hive, dev, 0, tab, r.D)
-            times["%s/%s" % (kd, tab)] = (time.perf_counter() - t0) / 200 * 1000.0
-    w = max(times.items(), key=lambda kv: kv[1])
-    check(w[1] <= 0.3, "values: a pass <= 0.3 ms - the slowest %s at %.3f ms (%s)" % (
-        w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
+            cpu, wall = time.thread_time() - t0, time.perf_counter() - w0
+            times["%s/%s" % (kd, tab)] = (cpu / 200 * 1000.0, wall / 200 * 1000.0)
+    name, (cpu, wall) = max(times.items(), key=lambda kv: kv[1])
+    check(cpu <= 0.3, "values: a pass <= 0.3 ms of CPU - the slowest %s at %.3f ms (%.3f ms of wall clock; %s)" % (
+        name, cpu, wall, ", ".join("%s %.3f" % (k_, v[0]) for k_, v in sorted(times.items()))))
     # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
     dev = r.dev["tk_orrery"]
     r.near(dev)
@@ -1401,12 +1405,12 @@ def sec_budget():
     ts = []
     for i in range(40):
         dev["p"] = {}
-        t0 = time.perf_counter()
+        t0 = time.thread_time()                         # (its own cost: the thread's CPU clock, as above)
         P.on_message(r.D, conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "dial", "arg": ["gov", 0.95], "rid": i})
-        ts.append((time.perf_counter() - t0) * 1000.0)
+        ts.append((time.thread_time() - t0) * 1000.0)
     ts.sort()
     check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= 1.1,
-          "act: a dial act end to end, monitor and live update included, median %.3f ms <= 1.1 ms" % ts[len(ts) // 2])
+          "act: a dial act end to end, monitor and live update included, median %.3f ms of CPU <= 1.1 ms" % ts[len(ts) // 2])
     # a live message after an act: <= 1.5 KB
     dev = r.dev["tk_ward"]
     r.near(dev)
@@ -2835,6 +2839,18 @@ def sec_klines():
             except ValueError:
                 check(True, "klines: %s is refused" % what)
         check(T.load_klines(package="tk_no_such_klines") == (), "klines: no package yet -> nothing loaded")
+        # at import every kind is loaded for itself: a bad module costs its own kind its words, never the game its start
+        for name, bad in (("tk_klines_each0", "DONE = {('other', 'hum'): 'x'}"), ("tk_klines_each1", "DONE = {"), ("tk_klines_each2", "raise RuntimeError('no')")):
+            os.makedirs(os.path.join(tmp, name))
+            for fn, body in (("__init__", "KINDS = ('tk_bad', 'tk_lab')"), ("tk_bad", bad), ("tk_lab", "DONE = {('tk_lab', 'hum'): '%s'}" % name)):
+                with open(os.path.join(tmp, name, fn + ".py"), "w") as f:
+                    f.write(body + "\n")
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                got = T.load_each(package=name)
+            check(got == ("tk_lab",) and T.DONE[("tk_lab", "hum")] == name and "'tk_bad' goes without its own panel words" in said.getvalue(),
+                  "klines: one bad module (%s) costs its own kind its words and no other" % bad)
+        check(T.load_each(package="tk_no_such_klines") == (), "klines: no package at all -> nothing, and no error")
     finally:
         sys.path.remove(tmp) if tmp in sys.path else None
         shutil.rmtree(tmp, ignore_errors=True)
@@ -3244,6 +3260,11 @@ def _rx_kinds():
                 DV.ache(n.body, "head", 0.6, add=True)
                 n.body.effects.append(["sedation", 0.5, 90.0])
                 n.body.consciousness = 0.3
+                n.body.nausea = 0.5                     # (... and it leaves her sick, parched, hungry and spent)
+                n.body.thirst = min(1.0, n.body.thirst + 0.3)
+                n.body.hunger = min(1.0, n.body.hunger + 0.3)
+                n.body.energy *= 0.5
+                n.body.stamina *= 0.5
     _rx_kinds.rogue_free = TkRxRogueFree
     return TkRx, TkRxRogue
 
@@ -3527,7 +3548,8 @@ def sec_rx():
                 of = [c for c in _RxLog.calls if c[0] == "on_free" and c[1] == n.id]
                 order = [c[0] for c in _RxLog.calls if c[1] == n.id]
                 worse = [] if how == "death" else DV.body_worse(b0, n.body)   # (every field: vitals, wounds, pain,
-                                                                               #  timed effects, consciousness)
+                                                                               #  timed effects, her condition,
+                                                                               #  consciousness)
                 rows.append((kind, how, out, len(gb), len(of), order[:2], round(n.body.blood - blood0, 1), worse,
                              DV.body_mark(n.body) is not None and b0 is not None))
         bad = []
@@ -3542,15 +3564,16 @@ def sec_rx():
             elif worse:
                 bad.append((kind, how, "worse %s (%+.1f ml)" % (worse, dblood)))
         check(not bad, "I-RX: give_back then on_free on every way out but death (%s), death gives nothing back; her body "
-              "no worse after the release in any field (devices.body_worse: vitals, wounds, pain, timed effects, "
-              "consciousness) - the drawer's 150 ml returned, the rogue's taking and the rogue latch's parting jolt "
-              "(blood, head pain, sedation, consciousness) put back (%s)"
+              "no worse after the release in any field (devices.body_worse: vitals, wounds, pain, timed effects, her "
+              "condition, consciousness) - the drawer's 150 ml returned, the rogue's taking and the rogue latch's parting "
+              "jolt (blood, head pain, sedation, consciousness, nausea, thirst, hunger, energy, stamina) put back (%s)"
               % (", ".join(hows[:-1]), bad[:4] or [(k_, h_, d_) for k_, h_, _, _, _, _, d_, _, _ in rows
                                                 if h_ in ("freed", "bound")]))
         g = [k_ for k_ in DV.GUARDED if "tk_rx_rogue" in str(k_[0])] if isinstance(DV.GUARDED, dict) else []
         gf = sorted(set(k_[2] for k_ in DV.GUARDED if str(k_[0]) == "tk_rx_rogue_free")) \
             if isinstance(DV.GUARDED, dict) else []
-        check(g and {"blood", "pain", "sedation", "consciousness"} <= set(gf),
+        check(g and {"blood", "pain", "sedation", "consciousness", "nausea", "thirst", "hunger", "energy",
+                     "stamina"} <= set(gf),
               "I-RX: the rogue's give_back and the rogue latch's on_free counted in devices.GUARDED, the kinds' bugs "
               "(%s; the latch's: %s)" % (g[:2], gf))
         # out of the world: release_record runs give_back (with her record) and on_free
@@ -4306,7 +4329,17 @@ def _w_release(app, s, H, hive):
                 path.append("%s:%s" % (first, (r_ or {}).get("code")))
                 _w_ticks(s, 20)
         freed0 = int((hive.get("stats") or {}).get("freed", 0))
-        b_before = None
+        real_rel, judged = D.release, []
+
+        def rel(n2, why2, *a2, **kw2):
+            # (her body as the release finds it and as it leaves her, every field - the rule is the release's own: the
+            #  device's work while the act is held down, and the world's ticks after it, are not)
+            m2 = DV.body_mark(n2.body) if n2.id == nid else None
+            out2 = real_rel(n2, why2, *a2, **kw2)
+            if m2 is not None:
+                judged.append(DV.body_worse(m2, n2.body))
+            return out2
+        D.release = rel
         for _ in range(40):
             if dev["occ"][slot] != nid:
                 break
@@ -4324,22 +4357,20 @@ def _w_release(app, s, H, hive):
             if pick is None:
                 _w_ticks(s, 20)
                 continue
-            n = s.npcs.active.get(nid)
-            if pick[0] == "free" or pick == ("free", slot):
-                b_before = DV.body_mark(n.body) if n is not None else None
             r_ = _w_act(s, c, ws, dev, pick[0], pick[1], ent[pick])
             path.append("%s:%s" % (pick[0], (r_ or {}).get("code")))
             if not (r_ or {}).get("ok"):
                 _w_ticks(s, 20)
+        D.__dict__.pop("release", None)
         out = dev["occ"][slot] != nid
         n = s.npcs.active.get(nid)
         sm = s.npcs.index.get(nid) or {}
         alive = bool(n.body.alive) if n is not None else bool(sm.get("alive", True))
         held = bool(n.d.get("ahold")) if n is not None else bool(((sm.get("taken") or {}).get("dev")))
         worse = []
-        if n is not None and b_before is not None:
-            worse = DV.body_worse(b_before, n.body)      # (I-RX on every field: vitals, wounds, pain, timed effects,
-                                                         #  consciousness - a crowned worker's crown off with her too)
+        if n is not None:                                # (I-RX on every field: vitals, wounds, pain, timed effects,
+            worse = judged[-1] if judged else ["no release seen"]     # her condition, consciousness - a crowned
+                                                         #  worker's crown off with her too)
         freed = int((hive.get("stats") or {}).get("freed", 0)) - freed0
         rows.append((kd, path, out, alive, held, worse, freed, "in the world" if n is not None else "out of it"))
         if not (out and alive and not held and not worse and freed >= 1):
