@@ -1,0 +1,1 @@
+wp27 node rc=0 91s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27/logs/125557_3536_node.log

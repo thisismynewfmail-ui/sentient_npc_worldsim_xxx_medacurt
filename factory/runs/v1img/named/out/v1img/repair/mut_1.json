@@ -1,0 +1,45 @@
+[
+ {
+  "mutation": "M0",
+  "what": "the file as it is",
+  "fails": [
+   "FAIL ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level or up on a catwalk (turned -1.22 to 1.22 rad, bowed 0.60, tipped back 0.50), with braids, tails and long loose hair, the widest hats' brims - on a woman grief, cold and pain have sunk back, too, looking up from under them, in a panic, calling and listening - a hooded cloak and the fullest dress on the broadest build, 1.50 to 1.92 m, every geode grown (66 cases; 1350 triangles near it, 5513491 samples; [('1.92 m top_hat bob, call grief, cold and pain', 0, 0, 0, 74, [])])"
+  ],
+  "ok": 18,
+  "seconds": 77
+ },
+ {
+  "mutation": "M1",
+  "what": "the towers' inner faces 10 cm forward",
+  "fails": [
+   "FAIL ... nor in any mode a cocoon captive shows (claustro's thrashing, calling with the head thrown back, despair's bowed head swinging a braid or a tail behind her), with fear, anxiety, sadness, shame and boredom at their strongest, nor with a ponytail, twin braids, a hime cut, long waves or buns, through two seconds of each (80 cases; 1258 triangles near it, 3075410 samples; [('1.50 m slim braid despair sadness', 530, 173, 0, 0, [['hinge_braid', 'resin0', [-0.038, 0.859, 0.398]], ['hinge_braid', 'resin0', [-0.032, 0.859, 0.399]]])])",
+   "FAIL ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level or up on a catwalk (turned -1.22 to 1.22 rad, bowed 0.60, tipped back 0.50), with braids, tails and long loose hair, the widest hats' brims - on a woman grief, cold and pain have sunk back, too, looking up from under them, in a panic, calling and listening - a hooded cloak and the fullest dress on the broadest build, 1.50 to 1.92 m, every geode grown (66 cases; 2105 triangles near it, 6949018 samples; [('1.50 m warrior_braid, despair sadness', 93, 25, 0, 0, [['hinge_braid', 'resin0', [-0.005, 0.87, 0.415]], ['hinge_braid', 'resin0', [0.001, 0.87, 0.414]]]), ('1.92 m top_hat bob, call grief, cold and pain', 0, 0, 0, 103, [])])",
+   "FAIL ... nor when what she feels changes while it holds her: from pride to grief, shivering with cold and in pain, all at once, or back - her shoulders -15/15 cm toward the shell or away from it - slim, the broadest build, a long dress, a hooded cloak, 1.50 and 1.92 m, through two seconds before and after (16 cases; 1144 triangles near it, 3450832 samples; [('1.50 m slim braid: proud, then grief, cold and pain', 253, 0, 0, 0, [['hinge_braid', 'resin0', [-0.015, 0.802, 0.399]], ['hinge_braid', 'resin0', [-0.013, 0.809, 0.398]]]), ('1.50 m slim braid: grief, cold and pain, then proud', 79, 0, 0, 0, [['hinge_braid', 'resin0', [-0.033, 0.806, 0.396]], ['hinge_braid', 'resin0', [-0.031, 0.806, 0.396]]])])"
+  ],
+  "ok": 16,
+  "seconds": 77
+ },
+ {
+  "mutation": "M2",
+  "what": "the spine not arched back (the first builder's path above the notch)",
+  "fails": [
+   "FAIL her body, clothes and hair never inside the cocoon's static body nor within a centimetre of it - its back-shell, towers, lips, tracks, spine, ribs, crest, roots and veins, and its crystals - women of 1.50, 1.67 and 1.92 m, slim, broad, a long skirt, a long dress, braided and long-haired, at every facing (her surface sampled 8 mm apart wherever it comes within 4 cm of the cocoon, four times in two seconds: 24624 of her triangles, 279 sampled, 268086 samples; [('1.92 m slim f0', 655, 94, 0, 0, [['hinge_braid', 'veins', [-0.026, 1.085, 0.395]], ['hinge_braid', 'bone39', [-0.009, 1.135, 0.38]]]), ('1.92 m skirt f2', 779, 192, 0, 0, [['hinge_braid', 'bone39', [-0.014, 1.079, 0.387]], ['hinge_braid', 'bone39', [-0.003, 1.123, 0.375]]]), ('1.92 m dress f3', 1198, 407, 0, 0, [['hinge_braid', 'veins', [-0.034, 1.08, 0.392]], ['hinge_braid', 'veins', [-0.032, 1.08, 0.392]]])])",
+   "FAIL ... nor in any mode a cocoon captive shows (claustro's thrashing, calling with the head thrown back, despair's bowed head swinging a braid or a tail behind her), with fear, anxiety, sadness, shame and boredom at their strongest, nor with a ponytail, twin braids, a hime cut, long waves or buns, through two seconds of each (80 cases; 3360 triangles near it, 5136996 samples; [('1.50 m slim braid limp ', 674, 200, 0, 0, [['hinge_braid', 'veins', [-0.03, 0.971, 0.4]], ['hinge_braid', 'veins', [-0.029, 0.977, 0.396]]]), ('1.67 m slim braid despair ', 2749, 1158, 0, 0, [['hinge_braid', 'veins', [-0.035, 1.027, 0.392]], ['hinge_braid', 'veins', [-0.033, 1.027, 0.392]]]), ('1.67 m slim braid limp ', 8100, 4410, 0, 0, [['hinge_braid', 'chitin26', [0.009, 1.071, 0.44]], ['hinge_braid', 'chitin26', [0.009, 1.077, 0.435]]])])",
+   "FAIL ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level or up on a catwalk (turned -1.22 to 1.22 rad, bowed 0.60, tipped back 0.50), with braids, tails and long loose hair, the widest hats' brims - on a woman grief, cold and pain have sunk back, too, looking up from under them, in a panic, calling and listening - a hooded cloak and the fullest dress on the broadest build, 1.50 to 1.92 m, every geode grown (66 cases; 7106 triangles near it, 24098668 samples; [('1.50 m twin_braids, despair sadness', 204, 43, 0, 0, [['hinge_braid1', 'veins', [0.03, 0.935, 0.386]], ['hinge_braid1', 'veins', [0.034, 0.951, 0.385]]]), ('1.50 m twin_braids (turned when fitted), endure ', 82, 30, 0, 0, [['hinge_braid1', 'veins', [0.018, 0.973, 0.386]], ['hinge_braid1', 'veins', [0.018, 0.974, 0.387]]]), ('1.50 m side_ponytail (turned when fitted), muffled sadness', 166, 61, 0, 0, [['hinge_tail', 'bone39', [0.013, 1.032, 0.385]], ['hinge_tail', 'bone39', [0.013, 1.04, 0.383]]])])",
+   "FAIL ... nor when what she feels changes while it holds her: from pride to grief, shivering with cold and in pain, all at once, or back - her shoulders -15/15 cm toward the shell or away from it - slim, the broadest build, a long dress, a hooded cloak, 1.50 and 1.92 m, through two seconds before and after (16 cases; 1094 triangles near it, 2407390 samples; [('1.92 m slim braid: proud, then grief, cold and pain', 19556, 12141, 0, 0, [['hinge_braid', 'veins', [0.034, 1.034, 0.389]], ['hinge_braid', 'veins', [0.029, 1.049, 0.386]]]), ('1.92 m slim braid: grief, cold and pain, then proud', 37134, 20339, 0, 0, [['hinge_braid', 'veins', [0.034, 1.032, 0.389]], ['hinge_braid', 'veins', [0.03, 1.047, 0.386]]]), ('1.92 m broadest long_straight: proud, then grief, cold and pain', 219, 53, 0, 0, [['head', 'veins', [-0.045, 1.517, 0.431]], ['head', 'veins', [-0.045, 1.512, 0.432]]])])",
+   "FAIL ... nor the crowd's figure of her (a woman held out of the world: 1.50, 1.67 and 1.92 m, the slightest and the broadest, her back hair long) in every mode the crowd shows her in - enduring, dozing, in a panic, in despair - through two seconds of each (48960 box faces, 859 near it, 4075853 samples; [(167, 0, 5328, 0, 0, [['endure box2', 'bone39', [-0.003, 1.044, 0.36]], ['endure box2', 'bone39', [0, 1.044, 0.36]]]), (192, 3, 19461, 0, 0, [['endure box2', 'veins', [-0.041, 1.186, 0.416]], ['endure box2', 'veins', [-0.037, 1.186, 0.416]]]), (192, -3, 19555, 0, 0, [['endure box2', 'veins', [-0.044, 1.185, 0.416]], ['endure box2', 'veins', [-0.04, 1.185, 0.416]]])])",
+   "FAIL her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries (fear and anxiety throwing her head back as she calls, sadness and shame bowing it), her gaze turned as far as it turns and her feelings changing (162 cases; [(1.92, 'call', 'fear', 0, 0.243), (1.92, 'call', 'fear', 0, 0.29), (1.92, 'call', 'anxiety', 0, 0.242), (1.92, 'plead', 'pride', 0, 0.005)]; at the nearest -2.83 px clear of her head's box)"
+  ],
+  "ok": 13,
+  "seconds": 87
+ },
+ {
+  "mutation": "M3",
+  "what": "the notch's walls 6 cm nearer the middle",
+  "fails": [
+   "FAIL ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level or up on a catwalk (turned -1.22 to 1.22 rad, bowed 0.60, tipped back 0.50), with braids, tails and long loose hair, the widest hats' brims - on a woman grief, cold and pain have sunk back, too, looking up from under them, in a panic, calling and listening - a hooded cloak and the fullest dress on the broadest build, 1.50 to 1.92 m, every geode grown (66 cases; 1491 triangles near it, 6000341 samples; [('1.92 m top_hat bob, call grief, cold and pain', 0, 0, 0, 27, [])])"
+  ],
+  "ok": 18,
+  "seconds": 81
+ }
+]

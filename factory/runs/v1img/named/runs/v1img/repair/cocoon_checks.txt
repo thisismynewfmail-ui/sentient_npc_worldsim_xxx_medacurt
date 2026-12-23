@@ -1,0 +1,90 @@
+def cocoon_checks(res):
+    """The Lithic Cocoon round person.js's women (COCOON_JS): the content gate (no pod, no shell round her, nothing across
+    her chest), G9 (its bands never through her at any height 1.50-1.92 m) and its static body clear of her - her body,
+    clothes and hair, with the body language her snapshot carries, and the crowd's figure of her."""
+    if not res:
+        return
+    if res.get("error"):
+        check(False, "the cocoon ran round posed women (%s)" % res["error"][:900])
+        return
+    A, B, E, HS = res["A"], res["B"], res["E"], res["HS"]
+    who = lambda c: "%.2f m %s f%d" % (c["h"], c["look"], c["f"])                  # noqa: E731
+    check(len(A) == 12 and all(c["built"] and c["reach"] == 1 for c in A) and not res["errors"],
+          "the Lithic Cocoon built round women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long dress - at every "
+          "facing, its bands reaching round each (%s; %s)" % ([(who(c), c["reach"]) for c in A if not (c["built"] and c["reach"] == 1)], res["errors"][:3]))
+    bad = [(who(c), b, x["inside"], x["deep"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["inside"]]
+    worst = max((x["deep"] for c in A for x in c.get("bands") or []), default=None)
+    few = [(who(c), b, x["n"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["n"] < 400]
+    check(not bad and not few and worst is not None and worst > -0.03, "G9: no band passes through her - her surface (every mesh: body, "
+          "clothes, hair; sampled 6 mm apart in each band's height) never inside a band's solid deeper than 1 mm, hips, shins and both upper "
+          "arms, every woman (%s; at the nearest %.1f mm %s; %s)" % (bad[:4], abs(1000 * worst) if worst is not None else -1,
+                                                                    "inside" if worst is not None and worst > 0 else "clear of her", few[:3]))
+    # (with the body language her snapshot carries - fitted as she settles, then two seconds of her mode and her feeling)
+    ewho = lambda c: "%.2f m %s %s %s" % (c["h"], c["look"], c.get("md"), c.get("em"))      # noqa: E731
+    EB = (res.get("EB") or []) + (res.get("EB2") or [])
+    ebad = [(ewho(c), b, x["inside"], x["deep"]) for c in EB for b, x in enumerate(c.get("bands") or []) if x["inside"]]
+    eworst = max((x["deep"] for c in EB for x in c.get("bands") or []), default=None)
+    check(len(EB) == 2 * len(E) >= 66 and all(c["reach"] == 1 for c in EB) and not ebad and eworst is not None and eworst < 0,
+          "... and with the body language her snapshot carries - fear, anxiety, sadness, shame and boredom at their strongest, in the modes "
+          "they come with, 1.50-1.92 m, every build and outfit - as fitted and two seconds on (%d cases; %s; at the nearest %.1f mm clear)"
+          % (len(EB), ebad[:4], abs(1000 * eworst) if eworst is not None else -1))
+    loose = [(who(c), b, x["herFront"], x["bandFront"]) for c in A for b, x in enumerate(c.get("bands") or [])
+             if not (0.004 < x["herFront"] - x["bandFront"] < 0.05)]
+    check(not loose, "... and each band holds her: its front 4-50 mm in front of hers in its height (hips, shins; a clamp in front of her "
+          "upper arm) (%s)" % loose[:4])
+    lo = []
+    for c in A:
+        j, s, sl = c["joints"], c["joints"]["s"], [x["slab"] for x in c["bands"]]
+        want = [(j["hips"] + 1.0 * s, j["hips"] + 3.0 * s), (j["knee"] - 4.2 * s, j["knee"] - 2.2 * s), (j["shoulder"] - 3.7 * s, j["shoulder"] - 1.8 * s)]
+        for b, (y0, y1) in enumerate(sl):
+            w0, w1 = want[min(b, 2)]
+            if not (w0 - 0.002 <= y0 and y1 <= w1 + 0.002):
+                lo.append((who(c), b, (y0, y1), (round(w0, 3), round(w1, 3))))
+    check(not lo, "the bands at her own joints' heights: low round her hips (under her elbows), mid-shin, round her upper arms below the "
+          "deltoid - fitted to each woman (%s)" % lo[:4])
+    check(not any(c["across"] for c in A + EB), "nothing of any band across her chest: no band in front of it between her chest and neck "
+          "joints within her chest's width, with or without her body language (%s)" % [(ewho(c), c["across"]) for c in A + EB if c["across"]][:4])
+    check(res["staticFront"] >= 0.08, "no shell round her: nothing of the cocoon's static body in front of her middle (every vertex of its back-shell, "
+          "towers, spine, ribs, crest, tracks, roots and tendrils at z >= 0.08 m in its frame; the nearest %.3f m)" % res["staticFront"])
+    # her body, clothes and hair against the cocoon's static body as drawn (finding 1 of the verifier: a braid buried in the old
+    # shell's middle, long skirts through its flanks, a broad tall woman's arms and hips through its towers and tracks)
+    G = res.get("grid") or {}
+    check(G.get("parts", 0) >= 30 and G.get("closed", 0) >= G.get("parts", 0) - 8 and all(n.startswith("cart") for n in G.get("open", [])),
+          "the cocoon's static body voxelised as drawn: every part of kindDef('cocoon').parts(1) and its veins (%s parts, %s closed - filled by "
+          "ray parity - the open ones only the crest's webbing: %s; %s voxels of 5 mm marked)" % (G.get("parts"), G.get("closed"), G.get("open"), G.get("marked")))
+    Ab = res.get("Abody") or []
+    def body_bad(rows, name):
+        return [(name(c), c["body"]["near"], c["body"]["inside"], c["body"]["cryst"], c["body"]["ex"][:2]) for c in rows
+                if c["body"]["near"] or c["body"]["cryst"] or c["body"]["n"] < 20000 or c["body"].get("err")]
+    abad = body_bad(Ab, who)
+    check(len(Ab) == 12 and not abad, "her body, clothes and hair never inside the cocoon's static body nor within a centimetre of it - its "
+          "back-shell, towers, lips, tracks, spine, ribs, crest, roots and veins, and its crystals - women of 1.50, 1.67 and 1.92 m, slim, broad, "
+          "a long skirt, a long dress, braided and long-haired, at every facing (her surface sampled 8 mm apart, four times in two seconds; "
+          "%d samples; %s)" % (sum(c["body"]["n"] for c in Ab), abad[:3]))
+    bname = lambda c: "%.2f m %s %s %s" % (c["h"], c["look"], c.get("md"), c.get("em") or "")   # noqa: E731
+    rbad = body_bad(B + E + HS, bname)
+    check(len(B) >= 27 and len(E) >= 30 and len(HS) >= 12 and not rbad,
+          "... nor in any mode a cocoon captive shows (claustro's thrashing, calling with the head thrown back, despair's bowed head swinging a "
+          "braid or a tail behind her), with fear, anxiety, sadness, shame and boredom at their strongest, nor with a ponytail, twin braids, "
+          "a hime cut, long waves or buns, through two seconds of each (%d cases; %d samples; %s)"
+          % (len(B) + len(E) + len(HS), sum(c["body"]["n"] for c in B + E + HS), rbad[:3]))
+    St = res.get("S") or []
+    sbad = [(c["h"], c["b"], c["body"]["near"], c["body"]["cryst"], c["body"]["ex"][:2]) for c in St if c["body"]["near"] or c["body"]["cryst"] or c["body"]["n"] < 20000]
+    check(len(St) == 5 and not sbad, "... nor the crowd's figure of her (a woman held out of the world: 1.50, 1.67 and 1.92 m, the slightest and "
+          "the broadest, her back hair long) in every mode the crowd shows her in - enduring, dozing, in a panic, in despair - through two seconds "
+          "of each (%d samples; %s)" % (sum(c["body"]["n"] for c in St), sbad[:3]))
+    # (not a vertex of it within her head's box at all - the towers' inner walls lean out of a head's way and the spine arches
+    # back behind it; the nearest approach is printed, in px of her head)
+    hd = [(c["h"], c["md"], c["em"], c["inside"], c["deep"]) for c in B + E + HS if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
+    check(len(B) >= 27 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
+          "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries "
+          "(fear and anxiety throwing her head back as she calls, sadness and shame bowing it) (%d cases; %s; at the nearest %.2f px clear of "
+          "her head's box)" % (len(B) + len(E) + len(HS), hd[:4], -max((c["deep"] for c in B + E + HS), default=0)))
+    check(len(St) == 5 and all(c["reach"] == 1 and c.get("inside") == 0 and c.get("deep", 0) < 0 for c in St),
+          "... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest "
+          "and the broadest build), its bands reach round the figure and never into its boxes (%s)"
+          % [(c["h"], c["b"], c["reach"], c.get("inside"), c.get("deep")) for c in St])
+    Em = res["empty"]
+    check(Em["reach"] == 0 and Em["front"] >= 0.1 and Em["crystals"] == 28, "empty, its bands lie drawn back into the tracks - no shell standing "
+          "open, nothing of it in front of the place where she would stand (the bands' nearest point z %.3f m; reach %s); its geodes as "
+          "grown (%s crystals)" % (Em["front"], Em["reach"], Em["crystals"]))

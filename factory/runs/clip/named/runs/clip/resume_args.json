@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "clip",
+   "title": "CLIP The v1 kinds' models clear of their occupants (coordinator client package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJJGAiNR9CheGs7qzL"
+}

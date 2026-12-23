@@ -1,0 +1,11 @@
+Devices gallery: the stage's blocks are drawn by the game's own terrain code
+
+The floors, walls and anchor blocks of the sheets were boxes made by hand, "roughly" the anchor's shape, so a reader judged
+each device over a stand-in for the block at its foot. They now go through world.js itself: its chunk mesher, the painted
+tiles, the terrain shader, lit by day by the mesher's own light and in the hive's night by the lumen nodes' block light 9. A
+block the registry calls bare is left out under a drawn model as in the game; a hanging kind has its ceiling, the organ the
+bone wall hive_gen.py builds behind it. A stage whose mesher stops for 120 s fails the run. The suite holds the gallery to
+it: no box, plane or plain material of its own.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKJJGAiNR9CheGs7qzL

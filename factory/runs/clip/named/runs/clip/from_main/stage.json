@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "clip",
+   "title": "CLIP The v1 kinds' models clear of their occupants (coordinator client package)",
+   "notes": true
+  }
+ },
+ "id": "clip",
+ "run": "wf_f07a00cf-231",
+ "started": "2026-12-23T08:54:55.949Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a7b94590302c0b08c",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/clip",
+ "head": "aa68ef01a99662031f9f65438189a5871fa17004",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:35Z"
+}

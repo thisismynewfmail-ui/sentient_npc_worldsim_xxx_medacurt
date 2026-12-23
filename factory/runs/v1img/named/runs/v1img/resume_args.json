@@ -1,0 +1,17 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "v1img",
+   "title": "WP-V1IMG v1 imagery under the content gate: the Lithic Cocoon opened (CLIENT, I-C closer)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": []
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJJGAiNR9CheGs7qzL"
+}

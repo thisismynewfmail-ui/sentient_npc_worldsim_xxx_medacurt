@@ -1,0 +1,5192 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:58:43.852Z",
+ "tree": "?",
+ "out": "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp27/gl",
+ "size": [
+  512,
+  384
+ ],
+ "gpu": {
+  "asked": "auto",
+  "used": "software",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "args": [
+   "--use-gl=angle",
+   "--use-angle=swiftshader",
+   "--enable-unsafe-swiftshader"
+  ],
+  "tried": [],
+  "note": "SwiftShader (software rendering: this machine has no GPU): every frame ms is an upper bound for a GPU"
+ },
+ "asked": {
+  "kinds": [
+   "berth",
+   "frame",
+   "cocoon",
+   "loom",
+   "memory",
+   "cradle",
+   "organ",
+   "dynamo",
+   "maw",
+   "echo",
+   "vine",
+   "skinvat",
+   "rest",
+   "nexus",
+   "tally",
+   "carillon"
+  ],
+  "unknown": []
+ },
+ "labels": {
+  "berth": "Transport Rack - stasis berth",
+  "frame": "Harvest Frame",
+  "cocoon": "Lithic Cocoon",
+  "loom": "Labor Loom",
+  "memory": "Memory Loom",
+  "cradle": "Hush Cradle",
+  "organ": "Choir Organ - alcove",
+  "dynamo": "Lumen Dynamo",
+  "maw": "Sorting Maw",
+  "echo": "Echo Cistern",
+  "vine": "Nutrient Vine",
+  "skinvat": "Skin Vat",
+  "rest": "Rest Niche",
+  "nexus": "The Cantor's Dais",
+  "tally": "Tally Spindle",
+  "carillon": "Calling Carillon"
+ },
+ "gates": [
+  {
+   "ok": true,
+   "what": "browser errors: 0",
+   "code": 1
+  },
+  {
+   "ok": true,
+   "what": "shader errors: 0",
+   "code": 2
+  },
+  {
+   "ok": true,
+   "what": "kinds asked for: 16 drawn",
+   "code": 2
+  },
+  {
+   "ok": true,
+   "what": "pictures: 23 sheets and 44 panels made",
+   "code": 1
+  },
+  {
+   "ok": true,
+   "what": "the browser's modules and the server's stand-ins (hive, units, panels): all there",
+   "code": 1
+  },
+  {
+   "ok": true,
+   "what": "effects: 19 sent, 10 seen on this tree",
+   "code": 2
+  },
+  {
+   "ok": "flag",
+   "what": "effects that hardly show at their brightest, by night: hollow_flask, hollow_jam, hollow_grow, hollow_chord",
+   "code": 2
+  },
+  {
+   "ok": true,
+   "what": "the light rule, effects: the light of none rises more than twice in a second",
+   "code": 2
+  },
+  {
+   "ok": true,
+   "what": "every kind together: 16 of 16 built at once, 16 inside the picture",
+   "code": 2
+  },
+  {
+   "ok": null,
+   "what": "a frame with 16 kinds built: 159.7 ms (its updates 0.54, D.update 0.498) - SwiftShader (software rendering: this machine has no GPU): every frame ms is an upper bound for a GPU",
+   "code": 2
+  }
+ ],
+ "kinds": {
+  "berth": {
+   "live": true,
+   "kind": "berth",
+   "tier": "row",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 7000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 72,
+    "free": 80,
+    "imp": 140,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "berth occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": true
+    },
+    {
+     "label": "berth stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth occupied - 70 m (tier 1, 3 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth close look - day",
+     "bad": false,
+     "cut": true
+    },
+    {
+     "label": "berth close look - night",
+     "bad": false,
+     "cut": true
+    },
+    {
+     "label": "berth hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "berth no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "berth_p0",
+     "k": "berth",
+     "m": "dream",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1286,
+    "hue": 54,
+    "n": 25293,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 11,
+    "tris": 6046,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 11,
+     "tris": 6046
+    }
+   },
+   "staticVerts": 2741,
+   "farVerts": 730,
+   "far": {
+    "draws": 4,
+    "tris": 896,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 896
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 0.953,
+    "torso": 0.953,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0.5,
+     "up": 0.35
+    }
+   },
+   "own": {
+    "near": {
+     "draws": 5,
+     "tris": 1242,
+     "batched": true,
+     "batchTris": 4168,
+     "tier": 0,
+     "gpu": {
+      "draws": 5,
+      "tris": 1242
+     }
+    },
+    "far": {
+     "draws": 2,
+     "tris": 50,
+     "batched": true,
+     "batchTris": 846,
+     "tier": 1,
+     "gpu": {
+      "draws": 2,
+      "tris": 50
+     }
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 115.7,
+    "withKg": true
+   },
+   "mergeMs": 93.5,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 5 draws <= 7, 5410 tris <= 7000 (alone: 5 draws, 1242 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 2",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 896 <= 40 % of near 5410",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 2741 <= 20000, far 730 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 12.86 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 54 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": "flag",
+     "what": "no picture shows someone by the hips with her head out of it - but: berth working state, close (demo.st: no st2), berth close look - day, berth close look - night (the kind's own `detail`: aim it at the device's work or at her face)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (berth/dream)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 0.953 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 115.7 ms (with its geometry merge), merges 93.5 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "frame": {
+   "live": true,
+   "kind": "frame",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 9000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "frame occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "frame no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "frame_p0",
+     "k": "frame",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0313,
+    "hue": 0,
+    "n": 6158,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 7950,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 7950
+    }
+   },
+   "staticVerts": 3012,
+   "farVerts": 828,
+   "far": {
+    "draws": 4,
+    "tris": 1742,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 1742
+    }
+   },
+   "lightStep": 0.18,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.143,
+    "torso": 1.143,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 1.3
+    }
+   },
+   "own": {
+    "near": {
+     "draws": 5,
+     "tris": 1066,
+     "batched": true,
+     "batchTris": 4796,
+     "tier": 0,
+     "gpu": {
+      "draws": 5,
+      "tris": 1066
+     }
+    },
+    "far": {
+     "draws": 2,
+     "tris": 704,
+     "batched": true,
+     "batchTris": 1038,
+     "tier": 1,
+     "gpu": {
+      "draws": 2,
+      "tris": 704
+     }
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 74.4,
+    "withKg": true
+   },
+   "mergeMs": 73.5,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 5 draws <= 7, 5862 tris <= 9000 (alone: 5 draws, 1066 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 2",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 1742 <= 40 % of near 5862",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 3012 <= 20000, far 828 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 3.13 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 0 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.18 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (frame/endure)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.143 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 74.4 ms (with its geometry merge), merges 73.5 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "cocoon": {
+   "live": true,
+   "kind": "cocoon",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 4,
+    "drawsFar": 2,
+    "tris": 13500,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "cocoon occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cocoon no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "cocoon_p0",
+     "k": "cocoon",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0183,
+    "hue": -1,
+    "n": 3592,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 12894,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 12894
+    }
+   },
+   "staticVerts": 6739,
+   "farVerts": 2925,
+   "far": {
+    "draws": 3,
+    "tris": 3414,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 3414
+    }
+   },
+   "lightStep": 0.149,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.123,
+    "torso": 1.123,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": -0.12,
+     "up": 1.05
+    }
+   },
+   "own": {
+    "near": {
+     "draws": 3,
+     "tris": 3494,
+     "batched": true,
+     "batchTris": 9400,
+     "tier": 0,
+     "gpu": {
+      "draws": 3,
+      "tris": 3494
+     }
+    },
+    "far": {
+     "draws": 0,
+     "tris": 0,
+     "batched": true,
+     "batchTris": 3414,
+     "tier": 1,
+     "gpu": {
+      "draws": 0,
+      "tris": 0
+     }
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 86.5,
+    "withKg": true
+   },
+   "mergeMs": 77.6,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 3 draws <= 4, 12894 tris <= 13500 (alone: 3 draws, 3494 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 0 draws <= 2",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3414 <= 40 % of near 12894",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 6739 <= 20000, far 2925 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 1.83 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.149 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (cocoon/endure)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.123 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 86.5 ms (with its geometry merge), merges 77.6 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "loom": {
+   "live": true,
+   "kind": "loom",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 3,
+    "drawsFar": 1,
+    "tris": 4000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "loom occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "loom no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "loom_p0",
+     "k": "loom",
+     "m": "work",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0157,
+    "hue": -1,
+    "n": 3080,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 7,
+    "tris": 3026,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 3026
+    }
+   },
+   "staticVerts": 1853,
+   "farVerts": 628,
+   "far": {
+    "draws": 2,
+    "tris": 608,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 2,
+     "tris": 608
+    }
+   },
+   "lightStep": 0.16,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 0.947,
+    "torso": 0.947,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0.5,
+     "up": 0.9
+    }
+   },
+   "own": {
+    "near": {
+     "draws": 2,
+     "tris": 336,
+     "batched": true,
+     "batchTris": 2562,
+     "tier": 0,
+     "gpu": {
+      "draws": 2,
+      "tris": 336
+     }
+    },
+    "far": {
+     "draws": 0,
+     "tris": 0,
+     "batched": true,
+     "batchTris": 608,
+     "tier": 1,
+     "gpu": {
+      "draws": 0,
+      "tris": 0
+     }
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 22.4,
+    "withKg": true
+   },
+   "mergeMs": 13,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 2 draws <= 3, 2898 tris <= 4000 (alone: 2 draws, 336 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 0 draws <= 1",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 608 <= 40 % of near 2898",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 1853 <= 20000, far 628 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 1.57 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.16 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (loom/work)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 0.947 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 22.4 ms (with its geometry merge), merges 13.0 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "memory": {
+   "live": true,
+   "kind": "memory",
+   "tier": "hero",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 6000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "memory occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory occupied - 70 m (tier 2, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "memory no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "memory_p0",
+     "k": "memory",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0233,
+    "hue": 198,
+    "n": 4589,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 14,
+    "tris": 3122,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 14,
+     "tris": 3122
+    }
+   },
+   "staticVerts": 847,
+   "farVerts": 223,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 0.941,
+    "torso": 0.941,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 1.25
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 3.4,
+    "withKg": true
+   },
+   "mergeMs": 2,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 14 draws <= 14, 3122 tris <= 6000 (alone: 14 draws, 3122 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 3122",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 847 <= 32000, far 223 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 2.33 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 198 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (memory/engaged)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 0.941 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 3.4 ms (with its geometry merge), merges 2.0 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "cradle": {
+   "live": true,
+   "kind": "cradle",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 8,
+    "drawsFar": 4,
+    "tris": 12000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "cradle occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "cradle no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "cradle_p0",
+     "k": "cradle",
+     "m": "drift",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0118,
+    "hue": -1,
+    "n": 2325,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 8,
+    "tris": 8350,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 8000
+    }
+   },
+   "staticVerts": 257,
+   "farVerts": 1039,
+   "far": {
+    "draws": 4,
+    "tris": 2228,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 2228
+    }
+   },
+   "lightStep": 0.08,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.17,
+    "torso": 1.198,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 0.7
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 44.1,
+    "withKg": true
+   },
+   "mergeMs": 43.1,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 8 draws <= 8, 8350 tris <= 12000 (alone: 7 draws, 8000 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2228 <= 40 % of near 8350",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 257 <= 20000, far 1039 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 1.18 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.08 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (cradle/drift)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.17 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 44.1 ms (with its geometry merge), merges 43.1 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "organ": {
+   "live": true,
+   "kind": "organ",
+   "tier": "hero",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 6,
+    "drawsFar": 3,
+    "tris": 7000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "organ occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ occupied - 70 m (tier 2, 10 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "organ no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "organ_p0",
+     "k": "organ",
+     "m": "hum",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0466,
+    "hue": -1,
+    "n": 9168,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 6,
+    "tris": 5464,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 6,
+     "tris": 5464
+    }
+   },
+   "staticVerts": 2884,
+   "farVerts": 861,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.08,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.043,
+    "torso": 1.043,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": -0.2,
+     "up": 1.6
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 16.5,
+    "withKg": true
+   },
+   "mergeMs": 16,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 6 draws <= 6, 5464 tris <= 7000 (alone: 6 draws, 5464 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 3",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 5464",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 2884 <= 32000, far 861 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.66 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.08 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (organ/hum)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.043 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 16.5 ms (with its geometry merge), merges 16.0 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "dynamo": {
+   "live": true,
+   "kind": "dynamo",
+   "tier": "hero",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 8,
+    "drawsFar": 4,
+    "tris": 24000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "dynamo occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo stand-ins at night (3/3 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo occupied - 70 m (tier 2, 3 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "dynamo no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "dynamo_p0",
+     "k": "wheel",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "dynamo_p1",
+     "k": "wheel",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "dynamo_p2",
+     "k": "wheel",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0651,
+    "hue": -1,
+    "n": 12806,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 3,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 3
+   },
+   "near": {
+    "draws": 7,
+    "tris": 21824,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 21824
+    }
+   },
+   "staticVerts": 4194,
+   "farVerts": 4158,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.16,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.375,
+    "torso": 1.375,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 3
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 41.8,
+    "withKg": true
+   },
+   "mergeMs": 40.1,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 7 draws <= 8, 21824 tris <= 24000 (alone: 7 draws, 21824 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 21824",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4194 <= 32000, far 4158 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 6.51 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.16 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 3 crowd figures for 3 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (wheel/walk, wheel/walk, wheel/walk)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.375 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 41.8 ms (with its geometry merge), merges 40.1 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "maw": {
+   "live": true,
+   "kind": "maw",
+   "tier": "hero",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 3,
+    "tris": 8000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "maw occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw occupied - 70 m (tier 2, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "maw no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "maw_p0",
+     "k": "maw",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0504,
+    "hue": 0,
+    "n": 9908,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 7,
+    "tris": 6516,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 6516
+    }
+   },
+   "staticVerts": 3871,
+   "farVerts": 1050,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 2.042,
+    "torso": 2.042,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 1.8
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 35.7,
+    "withKg": true
+   },
+   "mergeMs": 35.2,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 7 draws <= 7, 6516 tris <= 8000 (alone: 7 draws, 6516 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 3",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 6516",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 3871 <= 32000, far 1050 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 5.04 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 0 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (maw/watch)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 2.042 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 35.7 ms (with its geometry merge), merges 35.2 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "echo": {
+   "live": true,
+   "kind": "echo",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 8,
+    "drawsFar": 4,
+    "tris": 6000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "echo occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo stand-ins at night (1/1 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "echo no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "echo_p0",
+     "k": "echo",
+     "m": "silence",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0596,
+    "hue": -1,
+    "n": 11719,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 8,
+    "tris": 4736,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 8,
+     "tris": 4736
+    }
+   },
+   "staticVerts": 2198,
+   "farVerts": 742,
+   "far": {
+    "draws": 4,
+    "tris": 1484,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 1484
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": 1.157,
+    "torso": 1.157,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 1
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 51.3,
+    "withKg": true
+   },
+   "mergeMs": 50.7,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 8 draws <= 8, 4736 tris <= 6000 (alone: 8 draws, 4736 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 1484 <= 40 % of near 4736",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 2198 <= 20000, far 742 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 5.96 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no picture shows someone by the hips with her head out of it",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (echo/silence)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay 1.157 m from the nearest captive's body (>= 0.3): no service row: the wright watches",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 51.3 ms (with its geometry merge), merges 50.7 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "vine": {
+   "live": true,
+   "kind": "vine",
+   "tier": "fixture",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 4,
+    "tris": 3500,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 90,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "vine occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine occupied - 70 m (tier 1, 0 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "vine no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0145,
+    "hue": 0,
+    "n": 2843,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 7,
+    "tris": 2630,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 2630
+    }
+   },
+   "staticVerts": 0,
+   "farVerts": 99,
+   "far": {
+    "draws": 3,
+    "tris": 780,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 780
+    }
+   },
+   "lightStep": 0.08,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": null,
+    "torso": null,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 1.2
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 7.7,
+    "withKg": true
+   },
+   "mergeMs": 1.6,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 7 draws <= 7, 2630 tris <= 3500 (alone: 7 draws, 2630 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 3 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 780 <= 40 % of near 2630",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 0 <= 20000, far 99 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 1.45 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 0 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.08 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (no service row: the wright watches)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 7.7 ms (with its geometry merge), merges 1.6 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "skinvat": {
+   "live": true,
+   "kind": "skinvat",
+   "tier": "fixture",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 4,
+    "tris": 6000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 90,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "skinvat occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat occupied - 70 m (tier 1, 0 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "skinvat no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0456,
+    "hue": -1,
+    "n": 8969,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 7,
+    "tris": 4836,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 4836
+    }
+   },
+   "staticVerts": 1663,
+   "farVerts": 444,
+   "far": {
+    "draws": 4,
+    "tris": 664,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 664
+    }
+   },
+   "lightStep": 0.08,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": null,
+    "torso": null,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 2
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 9.7,
+    "withKg": true
+   },
+   "mergeMs": 9.3,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 7 draws <= 7, 4836 tris <= 6000 (alone: 7 draws, 4836 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 664 <= 40 % of near 4836",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 1663 <= 20000, far 444 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.56 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.08 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (no service row: the wright watches)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 9.7 ms (with its geometry merge), merges 9.3 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "rest": {
+   "live": true,
+   "kind": "rest",
+   "tier": "row",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 0,
+    "drawsFar": 0,
+    "tris": 4000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 72,
+    "free": 80,
+    "imp": 140,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "rest occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "rest no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.1023,
+    "hue": -1,
+    "n": 20105,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 3,
+    "tris": 3292,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 3,
+     "tris": 3292
+    }
+   },
+   "staticVerts": 2019,
+   "farVerts": 570,
+   "far": {
+    "draws": 3,
+    "tris": 786,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 786
+    }
+   },
+   "lightStep": 0.09,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": null,
+    "torso": null,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": -0.2,
+     "up": 1.1
+    }
+   },
+   "own": {
+    "near": {
+     "draws": 0,
+     "tris": 0,
+     "batched": true,
+     "batchTris": 3292,
+     "tier": 0,
+     "gpu": {
+      "draws": 0,
+      "tris": 0
+     }
+    },
+    "far": {
+     "draws": 0,
+     "tris": 0,
+     "batched": true,
+     "batchTris": 786,
+     "tier": 1,
+     "gpu": {
+      "draws": 0,
+      "tris": 0
+     }
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 10,
+    "withKg": true
+   },
+   "mergeMs": 9.8,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 0 draws <= 0, 3292 tris <= 4000 (alone: 0 draws, 0 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 0 draws <= 0",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 786 <= 40 % of near 3292",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 2019 <= 20000, far 570 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 10.23 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.09 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (no service row: the wright watches)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 10 ms (with its geometry merge), merges 9.8 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "nexus": {
+   "live": true,
+   "kind": "nexus",
+   "tier": "fixture",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 4,
+    "drawsFar": 4,
+    "tris": 3000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 90,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "nexus occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus working state, close (demo.st: no st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus occupied - 70 m (tier 1, 0 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "nexus no chore (no service row): a wright watching",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0498,
+    "hue": 146,
+    "n": 9785,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 4,
+    "tris": 2096,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 4,
+     "tris": 2096
+    }
+   },
+   "staticVerts": 1342,
+   "farVerts": 482,
+   "far": {
+    "draws": 4,
+    "tris": 736,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 736
+    }
+   },
+   "lightStep": 0.125,
+   "chore": {
+    "job": null,
+    "watch": true,
+    "style": null,
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "watch",
+    "near": null,
+    "torso": null,
+    "over": 0,
+    "tendT": {
+     "style": "tend",
+     "fwd": 0,
+     "up": 0.8
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 11.1,
+    "withKg": true
+   },
+   "mergeMs": 10.7,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 4 draws <= 4, 2096 tris <= 3000 (alone: 4 draws, 2096 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 736 <= 40 % of near 2096",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 1342 <= 20000, far 482 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.98 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 146 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.125 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (no service row: the wright watches)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the unit's hands stay out of the device (no service row: the wright watches; deepest 0 m inside its boxes)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 11.1 ms (with its geometry merge), merges 10.7 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "tally": {
+   "live": true,
+   "kind": "tally",
+   "tier": "fixture",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 10,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 90,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "tally occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally working state, close (demo.st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally occupied - 70 m (tier 1, 0 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "tally a chore: wright, read (read)",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0427,
+    "hue": 94,
+    "n": 8396,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13558,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13558
+    }
+   },
+   "staticVerts": 3757,
+   "farVerts": 1568,
+   "far": {
+    "draws": 4,
+    "tris": 2650,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 2650
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": "read",
+    "watch": false,
+    "style": "read",
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "read",
+    "near": null,
+    "torso": null,
+    "over": 0.215,
+    "tendT": {
+     "style": "read",
+     "fwd": 0.6,
+     "up": 1.26
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 99.4,
+    "withKg": true
+   },
+   "mergeMs": 67.6,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 10, 13558 tris <= 14000 (alone: 9 draws, 13558 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2650 <= 40 % of near 13558",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 3757 <= 20000, far 1568 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.27 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue 94 measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (the wright at \"read\" (read))",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 99.4 ms (with its geometry merge), merges 67.6 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  },
+  "carillon": {
+   "live": true,
+   "kind": "carillon",
+   "tier": "fixture",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 10,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 84,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "carillon occupied - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon occupied - hive night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon occupied - night, another side",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon empty - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon working state, close (demo.st2)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon stand-ins at night (0/0 figures)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon occupied - 30 m (tier 0)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon occupied - 70 m (tier 1, 3 beacons)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon close look - day",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon close look - night",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon hive power failing (pw 0.1)",
+     "bad": false,
+     "cut": false
+    },
+    {
+     "label": "carillon a chore: wright, restart (lever)",
+     "bad": false,
+     "cut": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0725,
+    "hue": -1,
+    "n": 14261,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 9,
+    "tris": 12714,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 12714
+    }
+   },
+   "staticVerts": 4922,
+   "farVerts": 1373,
+   "far": {
+    "draws": 4,
+    "tris": 3226,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 3226
+    }
+   },
+   "lightStep": 0.2,
+   "chore": {
+    "job": "restart",
+    "watch": false,
+    "style": "lever",
+    "prop": null,
+    "caste": "wright",
+    "chorePose": true,
+    "posed": "lever",
+    "near": null,
+    "torso": null,
+    "over": 0.432,
+    "tendT": {
+     "style": "lever",
+     "fwd": 0.6,
+     "up": 1.3
+    }
+   },
+   "own": null,
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 209.6,
+    "withKg": true
+   },
+   "mergeMs": 126.4,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 10, 12714 tris <= 14000 (alone: 9 draws, 12714 tris)",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3226 <= 40 % of near 12714",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4922 <= 20000, far 1373 <= 6000",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "drawn: 7.25 % of its night cell changes (> 0.5 %)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "glow hue none measured (the light it adds at night; its glow colour #5dff8a): the kind declares no palette (KIND.palette) to hold it to",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "the unit's hands against a captive: the kind holds nobody (the wright at \"restart\" (lever))",
+     "code": 2
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)",
+     "code": 2
+    },
+    {
+     "ok": null,
+     "what": "first build 209.6 ms (with its geometry merge), merges 126.4 ms: measured, no bound on this machine",
+     "code": 2
+    }
+   ]
+  }
+ },
+ "rows": {
+  "berth": {
+   "kind": "berth",
+   "near": {
+    "calls": 59,
+    "tris": 49050,
+    "batched": true
+   },
+   "far": {
+    "calls": 86,
+    "tris": 48764,
+    "batched": true
+   }
+  },
+  "frame": {
+   "kind": "frame",
+   "near": {
+    "calls": 57,
+    "tris": 52666,
+    "batched": true
+   },
+   "far": {
+    "calls": 74,
+    "tris": 56024,
+    "batched": true
+   }
+  },
+  "cocoon": {
+   "kind": "cocoon",
+   "near": {
+    "calls": 41,
+    "tris": 107818,
+    "batched": true
+   },
+   "far": {
+    "calls": 51,
+    "tris": 109380,
+    "batched": true
+   }
+  },
+  "loom": {
+   "kind": "loom",
+   "near": {
+    "calls": 28,
+    "tris": 26974,
+    "batched": true
+   },
+   "far": {
+    "calls": 26,
+    "tris": 25932,
+    "batched": true
+   }
+  },
+  "rest": {
+   "kind": "rest",
+   "near": {
+    "calls": 9,
+    "tris": 29864,
+    "batched": true
+   },
+   "far": {
+    "calls": 11,
+    "tris": 21566,
+    "batched": true
+   }
+  }
+ },
+ "panels": {
+  "berth": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": false,
+    "why": "the vital floor never eases this kind (a recovery kind, or a stasis pod whose clock stands): the game shows no failing note here"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "frame": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "cocoon": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "loom": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "memory": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "cradle": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": false,
+    "why": "the vital floor never eases this kind (a recovery kind, or a stasis pod whose clock stands): the game shows no failing note here"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "organ": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "dynamo": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "maw": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "echo": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "vine": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "skinvat": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "rest": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "nexus": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  },
+  "tally": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.overload",
+    "set": "step 2 of 3 under way"
+   },
+   "lock": {
+    "ok": false,
+    "why": "no glyph lock with tumblers to set in this panel"
+   },
+   "hold": {
+    "ok": true,
+    "pv": 2,
+    "state": "hold",
+    "widget": "a.tangle",
+    "set": "held for half of its 2 s"
+   }
+  },
+  "carillon": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.overload",
+    "set": "step 2 of 3 under way"
+   },
+   "lock": {
+    "ok": true,
+    "pv": 2,
+    "state": "lock",
+    "widget": "lk.drum",
+    "set": "2 of 3 tumblers set"
+   },
+   "hold": {
+    "ok": false,
+    "why": "no hold-to-confirm key offered in this panel"
+   }
+  }
+ },
+ "fx": [
+  {
+   "fx": "hollow_arc",
+   "kind": "ignition",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1.2,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.68,
+    19.69
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_peal",
+   "kind": "carillon",
+   "device": true,
+   "peak": 1,
+   "watched": 2,
+   "strong": 163,
+   "soft": 306,
+   "floor": {
+    "strong": 2,
+    "soft": 70
+   },
+   "light": [
+    16.36,
+    16.51
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_haze",
+   "kind": "censer",
+   "device": true,
+   "peak": 0.33,
+   "watched": 30,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.92,
+    19.93
+   ],
+   "rises": null,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_startle",
+   "kind": "carousel",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    20.16,
+    20.17
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_capsule",
+   "kind": "throatway",
+   "device": true,
+   "peak": 0.07,
+   "watched": 4,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.47,
+    19.49
+   ],
+   "rises": null,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_bobbin",
+   "kind": "spinneret",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1.5,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.1,
+    19.14
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_flask",
+   "kind": "orrery",
+   "device": true,
+   "peak": 0.13,
+   "watched": 1,
+   "strong": 24,
+   "soft": 30,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.27,
+    19.33
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_heart",
+   "kind": "inmost",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1.5,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    20.2,
+    20.21
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_strike",
+   "kind": "lung",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    20.6,
+    20.61
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_scream",
+   "kind": "ganglion",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1.5,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.61,
+    19.62
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_seen",
+   "kind": "vigil",
+   "device": true,
+   "peak": 0.03,
+   "watched": 1.2,
+   "strong": 0,
+   "soft": 0,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.3,
+    19.33
+   ],
+   "rises": 0,
+   "seen": false,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_missing",
+   "kind": "tally",
+   "device": true,
+   "peak": 0.73,
+   "watched": 1.2,
+   "strong": 4930,
+   "soft": 7006,
+   "floor": {
+    "strong": 2069,
+    "soft": 3316
+   },
+   "light": [
+    26.12,
+    29.83
+   ],
+   "rises": 1,
+   "seen": true,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_vent",
+   "kind": null,
+   "device": null,
+   "peak": 1.17,
+   "watched": 1.5,
+   "strong": 4519,
+   "soft": 7810,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.15,
+    19.91
+   ],
+   "rises": 1,
+   "seen": true,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_jam",
+   "kind": "stepmill",
+   "device": true,
+   "peak": 0.17,
+   "watched": 0.8,
+   "strong": 54,
+   "soft": 1350,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    21.44,
+    21.53
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_grow",
+   "kind": null,
+   "device": null,
+   "peak": 0.13,
+   "watched": 1.2,
+   "strong": 69,
+   "soft": 1529,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    18.94,
+    18.99
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_overload",
+   "kind": "galvanic",
+   "device": true,
+   "peak": 0.17,
+   "watched": 1.2,
+   "strong": 378,
+   "soft": 687,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.54,
+    19.98
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_gem",
+   "kind": "frame",
+   "device": true,
+   "peak": 0.27,
+   "watched": 1,
+   "strong": 1206,
+   "soft": 3071,
+   "floor": {
+    "strong": 0,
+    "soft": 8
+   },
+   "light": [
+    19.24,
+    20.05
+   ],
+   "rises": 1,
+   "seen": true,
+   "faint": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_chord",
+   "kind": "organ",
+   "device": true,
+   "peak": 1.2,
+   "watched": 1.2,
+   "strong": 6,
+   "soft": 201,
+   "floor": {
+    "strong": 0,
+    "soft": 6
+   },
+   "light": [
+    19.31,
+    19.41
+   ],
+   "rises": 0,
+   "seen": true,
+   "faint": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_crack",
+   "kind": "cocoon",
+   "device": true,
+   "peak": 0.23,
+   "watched": 0.8,
+   "strong": 1315,
+   "soft": 2336,
+   "floor": {
+    "strong": 0,
+    "soft": 0
+   },
+   "light": [
+    19.91,
+    20.51
+   ],
+   "rises": 1,
+   "seen": true,
+   "faint": false,
+   "error": null
+  }
+ ],
+ "together": {
+  "kinds": 16,
+  "built": 16,
+  "inView": 16,
+  "updateMs": 0.498,
+  "updateP95": 1.8,
+  "stepMs": 0.54,
+  "frameMs": 159.7,
+  "frameP95": 225.5,
+  "crowdFigures": 12,
+  "draws": 123,
+  "tris": 119022,
+  "programs": 61
+ },
+ "layouts": {
+  "berth.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "berth occupied - day",
+    "berth occupied - hive night",
+    "berth occupied - night, another side",
+    "berth empty - night",
+    "berth working state, close (demo.st: no st2)",
+    "berth stand-ins at night (1/1 figures)",
+    "berth occupied - 30 m (tier 0)",
+    "berth occupied - 70 m (tier 1, 3 beacons)",
+    "berth close look - day",
+    "berth close look - night",
+    "berth hive power failing (pw 0.1)",
+    "berth no chore (no service row): a wright watching"
+   ]
+  },
+  "rows_berth.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "berth row down the row from 4 m: 59 draws, 49k tris (batched)",
+    "berth row from 40 m: 86 draws, 49k tris (batched)"
+   ]
+  },
+  "frame.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "frame occupied - day",
+    "frame occupied - hive night",
+    "frame occupied - night, another side",
+    "frame empty - night",
+    "frame working state, close (demo.st: no st2)",
+    "frame stand-ins at night (1/1 figures)",
+    "frame occupied - 30 m (tier 0)",
+    "frame occupied - 70 m (tier 1, 2 beacons)",
+    "frame close look - day",
+    "frame close look - night",
+    "frame hive power failing (pw 0.1)",
+    "frame no chore (no service row): a wright watching"
+   ]
+  },
+  "rows_frame.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "frame row down the row from 4 m: 57 draws, 53k tris (batched)",
+    "frame row from 40 m: 74 draws, 56k tris (batched)"
+   ]
+  },
+  "cocoon.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "cocoon occupied - day",
+    "cocoon occupied - hive night",
+    "cocoon occupied - night, another side",
+    "cocoon empty - night",
+    "cocoon working state, close (demo.st: no st2)",
+    "cocoon stand-ins at night (1/1 figures)",
+    "cocoon occupied - 30 m (tier 0)",
+    "cocoon occupied - 70 m (tier 1, 2 beacons)",
+    "cocoon close look - day",
+    "cocoon close look - night",
+    "cocoon hive power failing (pw 0.1)",
+    "cocoon no chore (no service row): a wright watching"
+   ]
+  },
+  "rows_cocoon.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "cocoon row down the row from 4 m: 41 draws, 108k tris (batched)",
+    "cocoon row from 40 m: 51 draws, 109k tris (batched)"
+   ]
+  },
+  "loom.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "loom occupied - day",
+    "loom occupied - hive night",
+    "loom occupied - night, another side",
+    "loom empty - night",
+    "loom working state, close (demo.st: no st2)",
+    "loom stand-ins at night (1/1 figures)",
+    "loom occupied - 30 m (tier 0)",
+    "loom occupied - 70 m (tier 1, 2 beacons)",
+    "loom close look - day",
+    "loom close look - night",
+    "loom hive power failing (pw 0.1)",
+    "loom no chore (no service row): a wright watching"
+   ]
+  },
+  "rows_loom.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "loom row down the row from 4 m: 28 draws, 27k tris (batched)",
+    "loom row from 40 m: 26 draws, 26k tris (batched)"
+   ]
+  },
+  "memory.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "memory occupied - day",
+    "memory occupied - hive night",
+    "memory occupied - night, another side",
+    "memory empty - night",
+    "memory working state, close (demo.st: no st2)",
+    "memory stand-ins at night (1/1 figures)",
+    "memory occupied - 30 m (tier 0)",
+    "memory occupied - 70 m (tier 2, 2 beacons)",
+    "memory close look - day",
+    "memory close look - night",
+    "memory hive power failing (pw 0.1)",
+    "memory no chore (no service row): a wright watching"
+   ]
+  },
+  "cradle.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "cradle occupied - day",
+    "cradle occupied - hive night",
+    "cradle occupied - night, another side",
+    "cradle empty - night",
+    "cradle working state, close (demo.st: no st2)",
+    "cradle stand-ins at night (1/1 figures)",
+    "cradle occupied - 30 m (tier 0)",
+    "cradle occupied - 70 m (tier 1, 2 beacons)",
+    "cradle close look - day",
+    "cradle close look - night",
+    "cradle hive power failing (pw 0.1)",
+    "cradle no chore (no service row): a wright watching"
+   ]
+  },
+  "organ.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "organ occupied - day",
+    "organ occupied - hive night",
+    "organ occupied - night, another side",
+    "organ empty - night",
+    "organ working state, close (demo.st: no st2)",
+    "organ stand-ins at night (1/1 figures)",
+    "organ occupied - 30 m (tier 0)",
+    "organ occupied - 70 m (tier 2, 10 beacons)",
+    "organ close look - day",
+    "organ close look - night",
+    "organ hive power failing (pw 0.1)",
+    "organ no chore (no service row): a wright watching"
+   ]
+  },
+  "dynamo.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "dynamo occupied - day",
+    "dynamo occupied - hive night",
+    "dynamo occupied - night, another side",
+    "dynamo empty - night",
+    "dynamo working state, close (demo.st: no st2)",
+    "dynamo stand-ins at night (3/3 figures)",
+    "dynamo occupied - 30 m (tier 0)",
+    "dynamo occupied - 70 m (tier 2, 3 beacons)",
+    "dynamo close look - day",
+    "dynamo close look - night",
+    "dynamo hive power failing (pw 0.1)",
+    "dynamo no chore (no service row): a wright watching"
+   ]
+  },
+  "maw.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "maw occupied - day",
+    "maw occupied - hive night",
+    "maw occupied - night, another side",
+    "maw empty - night",
+    "maw working state, close (demo.st: no st2)",
+    "maw stand-ins at night (1/1 figures)",
+    "maw occupied - 30 m (tier 0)",
+    "maw occupied - 70 m (tier 2, 2 beacons)",
+    "maw close look - day",
+    "maw close look - night",
+    "maw hive power failing (pw 0.1)",
+    "maw no chore (no service row): a wright watching"
+   ]
+  },
+  "echo.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "echo occupied - day",
+    "echo occupied - hive night",
+    "echo occupied - night, another side",
+    "echo empty - night",
+    "echo working state, close (demo.st: no st2)",
+    "echo stand-ins at night (1/1 figures)",
+    "echo occupied - 30 m (tier 0)",
+    "echo occupied - 70 m (tier 1, 2 beacons)",
+    "echo close look - day",
+    "echo close look - night",
+    "echo hive power failing (pw 0.1)",
+    "echo no chore (no service row): a wright watching"
+   ]
+  },
+  "vine.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "vine occupied - day",
+    "vine occupied - hive night",
+    "vine occupied - night, another side",
+    "vine empty - night",
+    "vine working state, close (demo.st: no st2)",
+    "vine stand-ins at night (0/0 figures)",
+    "vine occupied - 30 m (tier 0)",
+    "vine occupied - 70 m (tier 1, 0 beacons)",
+    "vine close look - day",
+    "vine close look - night",
+    "vine hive power failing (pw 0.1)",
+    "vine no chore (no service row): a wright watching"
+   ]
+  },
+  "skinvat.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "skinvat occupied - day",
+    "skinvat occupied - hive night",
+    "skinvat occupied - night, another side",
+    "skinvat empty - night",
+    "skinvat working state, close (demo.st: no st2)",
+    "skinvat stand-ins at night (0/0 figures)",
+    "skinvat occupied - 30 m (tier 0)",
+    "skinvat occupied - 70 m (tier 1, 0 beacons)",
+    "skinvat close look - day",
+    "skinvat close look - night",
+    "skinvat hive power failing (pw 0.1)",
+    "skinvat no chore (no service row): a wright watching"
+   ]
+  },
+  "rest.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "rest occupied - day",
+    "rest occupied - hive night",
+    "rest occupied - night, another side",
+    "rest empty - night",
+    "rest working state, close (demo.st: no st2)",
+    "rest stand-ins at night (0/0 figures)",
+    "rest occupied - 30 m (tier 0)",
+    "rest occupied - 70 m (tier 1, 1 beacons)",
+    "rest close look - day",
+    "rest close look - night",
+    "rest hive power failing (pw 0.1)",
+    "rest no chore (no service row): a wright watching"
+   ]
+  },
+  "rows_rest.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "rest row down the row from 4 m: 9 draws, 30k tris (batched)",
+    "rest row from 40 m: 11 draws, 22k tris (batched)"
+   ]
+  },
+  "nexus.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "nexus occupied - day",
+    "nexus occupied - hive night",
+    "nexus occupied - night, another side",
+    "nexus empty - night",
+    "nexus working state, close (demo.st: no st2)",
+    "nexus stand-ins at night (0/0 figures)",
+    "nexus occupied - 30 m (tier 0)",
+    "nexus occupied - 70 m (tier 1, 0 beacons)",
+    "nexus close look - day",
+    "nexus close look - night",
+    "nexus hive power failing (pw 0.1)",
+    "nexus no chore (no service row): a wright watching"
+   ]
+  },
+  "tally.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "tally occupied - day",
+    "tally occupied - hive night",
+    "tally occupied - night, another side",
+    "tally empty - night",
+    "tally working state, close (demo.st2)",
+    "tally stand-ins at night (0/0 figures)",
+    "tally occupied - 30 m (tier 0)",
+    "tally occupied - 70 m (tier 1, 0 beacons)",
+    "tally close look - day",
+    "tally close look - night",
+    "tally hive power failing (pw 0.1)",
+    "tally a chore: wright, read (read)"
+   ]
+  },
+  "carillon.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "carillon occupied - day",
+    "carillon occupied - hive night",
+    "carillon occupied - night, another side",
+    "carillon empty - night",
+    "carillon working state, close (demo.st2)",
+    "carillon stand-ins at night (0/0 figures)",
+    "carillon occupied - 30 m (tier 0)",
+    "carillon occupied - 70 m (tier 1, 3 beacons)",
+    "carillon close look - day",
+    "carillon close look - night",
+    "carillon hive power failing (pw 0.1)",
+    "carillon a chore: wright, restart (lever)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  },
+  "fx.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "hollow_arc at ignition - nothing seen of it in 1.2 s",
+    "hollow_peal at carillon @1.00 s",
+    "hollow_haze at censer - nothing seen of it in 30 s",
+    "hollow_startle at carousel - nothing seen of it in 1 s",
+    "hollow_capsule at throatway - nothing seen of it in 4 s",
+    "hollow_bobbin at spinneret - nothing seen of it in 1.5 s",
+    "hollow_flask at orrery @0.13 s - faint",
+    "hollow_heart at inmost - nothing seen of it in 1.5 s",
+    "hollow_strike at lung - nothing seen of it in 1 s",
+    "hollow_scream at ganglion - nothing seen of it in 1.5 s",
+    "hollow_seen at vigil - nothing seen of it in 1.2 s",
+    "hollow_missing at tally @0.73 s",
+    "hollow_vent @1.17 s",
+    "hollow_jam at stepmill @0.17 s - faint",
+    "hollow_grow @0.13 s - faint",
+    "hollow_overload at galvanic @0.17 s",
+    "hollow_gem at frame @0.27 s",
+    "hollow_chord at organ @1.20 s - faint",
+    "hollow_crack at cocoon @0.23 s"
+   ]
+  }
+ },
+ "lost": [],
+ "compare": null,
+ "errors": [],
+ "summary": {
+  "programs": 63,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software rendering: this machine has no GPU): every frame ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 184
+ }
+}

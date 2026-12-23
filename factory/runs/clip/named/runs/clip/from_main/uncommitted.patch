@@ -1,0 +1,713 @@
+diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
+index 0562cc87..a52aed39 100644
+--- a/tests/test_hollow_factory_client.py
++++ b/tests/test_hollow_factory_client.py
+@@ -195,7 +195,7 @@ const THREE = await import(ROOTDIR + (MODE === 'all' ? '/three_counted.mjs' : '/
+ const JS = ROOTDIR + (MODE === 'all' ? '/js' : '/jsp');
+ const DV = await import(JS + '/hollow/devices.js');
+ const PO = await import(JS + '/hollow/poses_all.js');
+-const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, soundKinds, fxPlaces, cradleBedTop, cradleCanopy } = DV;
++const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, soundKinds, fxPlaces, cradleSlings, cradleCanopy } = DV;
+ const DATA = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/data.json'), 'utf8'));
+ const reg = { blocks: DATA.blocks };
+ const out = {};
+@@ -769,28 +769,28 @@ if (MODE === 'all' && !ONLY) out.cradle = G(() => {
+   // the membrane: the canopy only, over the head end (x <= its centre), its lowest point above her highest there
+   const mp = membs.flatMap((m) => m.pts);
+   const membInfo = { meshes: membs.length, minY: Math.min(...mp.map((p) => p[1])), maxX: Math.max(...mp.map((p) => p[0])) };
+-  // the open sides: between the rails' top (+ 4 cm) and the canopy's rim (- 3 cm), outside the bed's long edges, nothing
++  // the open sides: between the rails' top (their knots and claws: 5 cm) and the canopy's rim (- 4 cm), outside the slings, nothing
+   // solid but the two canopy posts (thin: within 6 cm of their line) and the cords
+   const CC = cradleCanopy(), rimY = CC.rimY, posts = CC.posts;
+   const dseg = (p, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+     const t = Math.max(0, Math.min(1, (ab[0] * ap[0] + ab[1] * ap[1] + ab[2] * ap[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2)));
+     return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t); };
+-  const bz = DATA.cradle.bedZ, railAt = (x) => Math.max(cradleBedTop(x, bz[0] + 0.05), cradleBedTop(x, bz[1] - 0.05)) + 0.075 + 0.026 + 0.02;
++  const SL = cradleSlings(), bz = [SL.railZ[0] + 0.05, SL.railZ[1] - 0.05], railAt = (x) => SL.rail(x) + 0.05;
+   let inSide = 0, sideN = 0;
+   for (const s of solids) for (const p of s.pts) {
+     if (p[1] < railAt(p[0]) || p[1] > rimY - 0.04 || p[0] < -1.3 || p[0] > 0.5) continue;
+-    if (p[2] > DATA.cradle.bedZ[0] + 0.02 && p[2] < DATA.cradle.bedZ[1] - 0.02) continue;        // (over the bed: her space, checked below)
++    if (p[2] > bz[0] && p[2] < bz[1]) continue;                                                  // (over the slings: her space, checked below)
+     sideN++;
+     if (posts.some(([a, b]) => dseg(p, a, b) < 0.06)) continue;
+     if (s.flex) continue;
+     inSide++;
+   }
+-  // over the bed, between the rails' top and her highest point (person.js's women, measured live in the people run, which
++  // over the slings, between the rails' top and her highest point (person.js's women, measured live in the people run, which
+   // checks they stay under DATA.cradle.herTop): no solid at all (she is in view from every side)
+   let overBed = 0;
+   for (const s of solids) for (const p of s.pts) {
+     if (s.flex) continue;
+-    if (p[2] <= DATA.cradle.bedZ[0] + 0.02 || p[2] >= DATA.cradle.bedZ[1] - 0.02 || p[0] < -1.2 || p[0] > 0.4) continue;
++    if (p[2] <= bz[0] || p[2] >= bz[1] || p[0] < -1.3 || p[0] > 0.6) continue;
+     if (p[1] > railAt(p[0]) && p[1] < DATA.cradle.herTop) { if (!posts.some(([a, b]) => dseg(p, a, b) < 0.06)) overBed++; }
+   }
+   // the rock: the cradle turns with her (holdGroup's turn, less the lie) when she is held
+@@ -1112,11 +1112,16 @@ if (MODE === 'people' && !ONLY) {
+     return { cases: res, errs };
+   });
+   // the Hush Cradle: women of 1.50-1.92 m curled in the cradle pose (drift, doze, struggle, wake), laid down by holdPlace as
+-  // entities.js lays them; measured in the cradle's own frame (its rocking part's: she rocks with it) - the bed's top under
+-  // every vertex of her (the gap: while she is laid onto it, the pad giving, and at rest), her highest point at the head
+-  // end against the canopy's rim, nothing of her through the canopy
++  // entities.js lays them; measured in the cradle's own frame (its rocking part's: she rocks with it) - the live slings' top
++  // under every vertex of her over one (the gap: while she is laid onto them, and at rest), how many bear her, her highest
++  // point at the head end against the canopy's rim, nothing of her through the canopy; then she is taken out: the slings hang
++  // slack again, and never jump on the way
+   out.cradleReal = G(() => {
+-    const g = makeGame(), cam = g.camera, cases = [], CC = cradleCanopy();
++    const g = makeGame(), cam = g.camera, cases = [], CC = cradleCanopy(), SL = cradleSlings(), nk = SL.k + 1, dz = (SL.railZ[1] - SL.railZ[0]) / SL.k;
++    const mid = (a, i, k) => { let y = 0; for (let j = 0; j < SL.sec; j++) y += a[((i * nk + k) * SL.sec + j) * 3 + 1]; return y / SL.sec; };
++    // the top of sling i at z: its middle line there and half its hem's thickness across its slope
++    const topAt = (a, i, z) => { const u = (z - SL.railZ[0]) / dz, k = Math.max(0, Math.min(SL.k - 1, Math.floor(u))), y0 = mid(a, i, k), y1 = mid(a, i, k + 1), sl = (y1 - y0) / dz;
++      return y0 + (y1 - y0) * (u - k) + SL.t * Math.sqrt(1 + sl * sl); };
+     for (const h of [1.5, 1.6, 1.67, 1.75, 1.85, 1.92]) for (const mode of ['drift', 'doze', 'struggle', 'wake']) {
+       const n = cases.length, at = place(g, 'cradle', 8 + (n % 12) * 4, 8 + Math.floor(n / 12) * 8, { empty: true });
+       cases.push({ h, mode, at });
+@@ -1126,7 +1131,7 @@ if (MODE === 'people' && !ONLY) {
+       const [x, y, z] = c.at;
+       c.e = woman(g, c.h, [x, y, z], 'cradle', c.mode, [x + 0.5, y - 3.6, z + 0.5], { sg: c.mode === 'struggle' ? 0.8 : 0.2, sa: 0.3 });
+       people.push(c.e);
+-      Object.assign(c, { gap: 9, gapAt: null, below: 0, gapL: 9, belowL: 0, top: -9, thru: 0, n: 0 });
++      Object.assign(c, { gap: 9, gapAt: null, below: 0, gapL: 9, belowL: 0, top: -9, thru: 0, n: 0, bear: 9 });
+     }
+     const D = new DeviceVisuals(g, null);
+     for (const ch of g.world.chunks.values()) D.onChunk(ch);
+@@ -1138,7 +1143,8 @@ if (MODE === 'people' && !ONLY) {
+       for (const c of cases) {
+         const dev = D.devAt(c.at[0], c.at[1], c.at[2]);
+         if (!dev.vis) continue;
+-        const give = dev.vis.pad ? dev.vis.pad.position.y : 0;
++        const sa = dev.vis.slings.geometry.attributes.position.array;
++        if (rest) { let nb = 0; for (let k = 0; k < SL.x.length; k++) if (dev.vis.slingOn[k] === 1) nb++; if (nb < c.bear) c.bear = nb; }
+         inv.copy(dev.vis.rockIn.matrixWorld).invert();
+         c.e.model.group.traverse((o) => {
+           if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+@@ -1147,22 +1153,35 @@ if (MODE === 'people' && !ONLY) {
+           for (let k = 0; k < pos.count; k++) {
+             V.fromBufferAttribute(pos, k).applyMatrix4(M);
+             c.n++;
+-            if (V.x < -1.22 || V.x > 0.42 || V.z < -0.88 || V.z > 0.38) continue;
+-            const gap = V.y - cradleBedTop(V.x, V.z) - give;
+-            if (!rest) { if (gap < c.gapL) c.gapL = gap; if (gap < 0) c.belowL++; continue; }
+-            if (gap < c.gap) { c.gap = gap; c.gapAt = [+V.x.toFixed(3), +V.y.toFixed(3), +V.z.toFixed(3)]; }
+-            if (gap < 0) c.below++;
+-            if (V.x < -0.4 && V.y > c.top) c.top = V.y;
++            if (rest && V.x < -0.4 && V.y > c.top) c.top = V.y;
++            if (V.z > SL.railZ[0] && V.z < SL.railZ[1]) for (let s = 0; s < SL.x.length; s++) {
++              if (Math.abs(V.x - SL.x[s]) > SL.w) continue;
++              const gap = V.y - topAt(sa, s, V.z);
++              if (!rest) { if (gap < c.gapL) c.gapL = gap; if (gap < 0) c.belowL++; continue; }
++              if (gap < c.gap) { c.gap = gap; c.gapAt = [+V.x.toFixed(3), +V.y.toFixed(3), +V.z.toFixed(3)]; }
++              if (gap < 0) c.below++;
++            }
++            if (!rest) continue;
+             if (V.x <= cc[0] && V.y > CC.rimY && Math.hypot(V.x - cc[0], V.y - cc[1], V.z - cc[2]) > CC.r) c.thru++;
+           }
+         });
+       }
+     }, true);
+     const res = cases.map((c) => ({ h: c.h, mode: c.mode, built: !!D.devAt(c.at[0], c.at[1], c.at[2]).vis, n: c.n, gapMm: +(c.gap * 1000).toFixed(1), gapAt: c.gapAt,
+-      below: c.below, gapLMm: +(c.gapL * 1000).toFixed(1), belowL: c.belowL, top: +c.top.toFixed(3), thru: c.thru }));
++      below: c.below, gapLMm: +(c.gapL * 1000).toFixed(1), belowL: c.belowL, top: +c.top.toFixed(3), thru: c.thru, bear: c.bear }));
++    // lifted out: every sling back to its slack in half a second, no part of one more than 6 cm in a frame, none of them up through where she lay first
++    const back = { slack: 0, jump: 0, n: 0 }, was = [];
++    for (const c of cases) { const dev = D.devAt(c.at[0], c.at[1], c.at[2]); g.entities.map.delete(c.e.id); dev.occ = [null]; was.push(Float32Array.from(dev.vis.slings.geometry.attributes.position.array)); }
++    for (let i = 0; i < 40; i++) {
++      frames(D, cam, 1);
++      cases.forEach((c, n) => { const a = D.devAt(c.at[0], c.at[1], c.at[2]).vis.slings.geometry.attributes.position.array, b = was[n];
++        for (let k = 1; k < SL.x.length * nk * SL.sec * 3; k += 3) back.jump = Math.max(back.jump, Math.abs(a[k] - b[k])); b.set(a); });
++    }
++    for (const c of cases) { const a = D.devAt(c.at[0], c.at[1], c.at[2]).vis.slings.geometry.attributes.position.array; back.n++;
++      for (let i = 0; i < SL.x.length; i++) back.slack = Math.max(back.slack, Math.abs(SL.rail(SL.x[i]) - mid(a, i, SL.k / 2) - SL.slack)); }
+     const errs = [...D._errs.keys()];
+     D.dispose();
+-    return { cases: res, rimY: +CC.rimY.toFixed(3), errs };
++    return { cases: res, rimY: +CC.rimY.toFixed(3), back, errs };
+   });
+ }
+ console.log(JSON.stringify(out));
+@@ -1233,11 +1252,11 @@ def server_geometry(specs):
+     return out
+ 
+ 
+-# the Hush Cradle's numbers (devices.js gives the canopy's: cradleCanopy): the bed's long edges, and her highest point at the
++# the Hush Cradle's number (devices.js gives the canopy's and the slings': cradleCanopy, cradleSlings): her highest point at the
+ # head end - the shoulder of person.js's tallest woman (1.92 m) curled in the cradle pose reaches -2.734 m in the cradle's
+ # frame; the people run measures every woman of 1.50-1.92 m live and fails if one rises above this, the all run's "nothing
+-# over the bed" check reaches up to it
+-CRADLE = {"bedZ": [-0.9, 0.4], "herTop": -2.72}
++# over the slings" check reaches up to it
++CRADLE = {"herTop": -2.72}
+ 
+ 
+ def main():
+@@ -1512,7 +1531,7 @@ def judge(res):
+         check(m["meshes"] <= 2 and m["minY"] >= C["rimY"] - 0.01 and m["maxX"] <= -0.72 + 1e-3,
+               "the Hush Cradle's only membrane is its canopy: over the head end only, its rim at %.2f m - above her (audit A3: no sac round her) (%s)" % (C["rimY"], m))
+         check(C["inSide"] == 0 and C["sideVerts"] > 0 and C["overBed"] == 0,
+-              "its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the bed up to her "
++              "its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the slings up to her "
+               "highest point (%.2f m) (%d of %d; %d)" % (CRADLE["herTop"], C["inSide"], C["sideVerts"], C["overBed"]))
+         check(abs(C["rock"]["rx"] - 0.03) < 0.005 and abs(C["rock"]["rz"] + 0.04) < 0.005 and not C["errs"],
+               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
+@@ -1549,11 +1568,16 @@ def judge(res):
+         check(len(cs) == 24 and not unbuilt and not R["errs"], "the Hush Cradle with person.js's women of 1.50-1.92 m curled in the cradle pose (drift, doze, "
+               "struggle, wake), laid down as entities.js lays them: 24 cradles built (%s; %s)" % (unbuilt[:2], R["errs"][:3]))
+         lo = min(cs, key=lambda c: c["gapMm"])
+-        check(lo["gapMm"] >= 9 and not any(c["below"] for c in cs), "... the bed lies under her, measured live: at rest at least 9 mm under every vertex of every "
+-              "woman over it, none below it (the least %.1f mm: %.2f m %s at %s)" % (lo["gapMm"], lo["h"], lo["mode"], lo["gapAt"]))
++        check(0.5 <= lo["gapMm"] <= 15 and not any(c["below"] for c in cs), "... the slings take her shape, measured live: at rest under every vertex of every woman "
++              "over one, none through one, and close (the least %.1f mm: %.2f m %s at %s)" % (lo["gapMm"], lo["h"], lo["mode"], lo["gapAt"]))
++        few = min(cs, key=lambda c: c["bear"])
++        check(few["bear"] >= 5, "... at least five of the nine bear every woman (the fewest %d: %.2f m %s)" % (few["bear"], few["h"], few["mode"]))
+         ll = min(cs, key=lambda c: c["gapLMm"])
+-        check(ll["gapLMm"] > 0 and not any(c["belowL"] for c in cs), "... and while she is laid onto it (holdGroup's tip onto her side; the pad giving under her) "
+-              "nothing of her goes into it (the least %.1f mm: %.2f m %s)" % (ll["gapLMm"], ll["h"], ll["mode"]))
++        check(ll["gapLMm"] > 0 and not any(c["belowL"] for c in cs), "... and while she is laid onto them (holdGroup's tip onto her side; each drawn down before "
++              "her weight reaches it) nothing of her goes through one (the least %.1f mm: %.2f m %s)" % (ll["gapLMm"], ll["h"], ll["mode"]))
++        bk = R["back"]
++        check(bk["n"] == 24 and bk["slack"] < 0.012 and bk["jump"] < 0.06, "... lifted out of them, they swing slack again, none in a jump (%.1f cm at most in a frame; "
++              "%.1f mm from their slack)" % (bk["jump"] * 100, bk["slack"] * 1000))
+         hi = max(cs, key=lambda c: c["top"])
+         check(hi["top"] <= CRADLE["herTop"] and R["rimY"] >= hi["top"] + 0.2 and not any(c["thru"] for c in cs),
+               "... the canopy's rim at least 0.2 m over her highest point at the head end (rim %.3f m, her highest %.3f m: %.2f m %s), nothing of her through "
+@@ -1624,7 +1648,7 @@ TIER = {"berth": "row", "frame": "standard", "cocoon": "standard", "loom": "stan
+         "dynamo": "hero", "maw": "hero", "echo": "standard", "vine": "fixture", "skinvat": "fixture", "rest": "row", "nexus": "fixture"}
+ BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 8000}, "frame": {"draws": 8, "drawsFar": 2, "tris": 9000},
+            "cocoon": {"draws": 4, "drawsFar": 2, "tris": 13500}, "loom": {"draws": 3, "drawsFar": 1, "tris": 4000},
+-           "memory": {"draws": 14, "drawsFar": 4, "tris": 6000}, "cradle": {"draws": 8, "drawsFar": 4, "tris": 12000},
++           "memory": {"draws": 14, "drawsFar": 4, "tris": 6000}, "cradle": {"draws": 8, "drawsFar": 4, "tris": 13500},
+            "organ": {"draws": 7, "drawsFar": 3, "tris": 9500}, "dynamo": {"draws": 8, "drawsFar": 4, "tris": 24000},
+            "maw": {"draws": 7, "drawsFar": 3, "tris": 8000}, "echo": {"draws": 8, "drawsFar": 4, "tris": 6000},
+            "vine": {"draws": 7, "drawsFar": 4, "tris": 3500}, "skinvat": {"draws": 7, "drawsFar": 4, "tris": 6000},
+diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py
+index abd89815..a3dcb325 100644
+--- a/tests/test_hollow_people.py
++++ b/tests/test_hollow_people.py
+@@ -2089,7 +2089,9 @@ const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, s
+ const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+   'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
+   dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
+-const DT = 1 / 20, W0 = new THREE.Vector3();
++const DT = 1 / 20, W0 = new THREE.Vector3(), CF = { p: new THREE.Vector3(), yaw: 0 };
++// where a woman in seat s is: her seat's place, or where a carried kind's slot frame has her now (as entities.js asks); her yaw
++const seatNow = (s, out) => { let y = D.seatOf(dev, s, out); if (D.carriedFrame({ at: [X0, Y, X0], s }, CF)) { out.copy(CF.p); y = CF.yaw; } return y; };
+ // a woman in seat s (the one before her there is let go); {id, model, obj, last, s}
+ function sit(s, h, look) {
+   const id = 'w' + s, old = game.entities.map.get(id), e = old || { id, model: null, obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, s };
+@@ -2101,7 +2103,7 @@ function sit(s, h, look) {
+ function run(mode, sg, sa, n, each, jolt = -1) {
+   for (let i = 0; i < n; i++) {
+     for (const e of game.entities.map.values()) {
+-      const y = D.seatOf(dev, e.s, W0), raw = { k: poseOf(e.s), m: mode, sg, sa, at: [X0, Y, X0], s: e.s, f: 0 };
++      const y = seatNow(e.s, W0), raw = { k: poseOf(e.s), m: mode, sg, sa, at: [X0, Y, X0], s: e.s, f: 0 };
+       e.obj.position.copy(W0); e.obj.rotation.y = Number.isFinite(y) ? y : 0; e.last.hold = raw;
+       const hold = Object.assign({}, dev.hx ? dev.hx[e.s] : null, raw, i === jolt ? { kick: 'jolt', ka: 0.1 } : { kick: null, ka: -1 });
+       e.model.holdPlace(hold, DT); e.model.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: e.obj.position, dist: 4 });
+@@ -2135,7 +2137,8 @@ function points(geo, h) {                             // [x, y, z, aK, ...]: eve
+ }
+ const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), I4 = new THREE.Matrix4(), CELL = 0.05, seatW = new THREE.Vector3();
+ const seat0 = new THREE.Vector3();
+-const inRoom = (x, y, z) => Math.abs(x - seat0.x) < 0.95 && Math.abs(z - seat0.z) < (CFG.lying ? 1.5 : 1.05) && y < 2.3;
++let lies = false;                                    // (a woman who lies reaches 1.4 m from her seat, a standing one a metre)
++const inRoom = (x, y, z) => Math.abs(x - seat0.x) < 0.95 && Math.abs(z - seat0.z) < (lies ? 1.5 : 1.05) && y < 2.3;
+ const cid = (x, y, z) => ((Math.floor(x / CELL) + 512) * 1024 + (Math.floor(y / CELL) + 512)) * 1024 + Math.floor(z / CELL) + 512;
+ function grid() { return { cells: new Map(), xyz: [], who: [] }; }
+ function put(G, x, y, z, who) { const c = cid(x, y, z), i = G.who.length; G.xyz.push(x, y, z); G.who.push(who); const a = G.cells.get(c); if (a) a.push(i); else G.cells.set(c, [i]); }
+@@ -2232,9 +2235,11 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+   for (const e of game.entities.map.values()) { game.scene.remove(e.obj); if (e.model && e.model.dispose) e.model.dispose(); }
+   game.entities.map.clear();
+   dev.occ = M.seats.map((_, s) => (s === slot ? 'w' + s : null));
+-  D.seatOf(dev, slot, seatW); D._toLocal(dev, seatW, seat0);
++  seatNow(slot, seatW); D._toLocal(dev, seatW, seat0);
++  lies = PO.holdLying({ k: poseOf(slot), m: 'endure' });
+   const MODES = CFG.modes, hits = new Map(), cloth = new Map(), deepest = [];
+   const note = (map, key, v, extra) => { const o = map.get(key); if (!o || v > o.v) map.set(key, Object.assign({ v }, extra, { n: (o ? o.n : 0) + 1 })); else o.n++; };
++  const seatL = new THREE.Vector3();
+   let G0 = null, moments = 0;
+   for (const h of CFG.heights) for (const look of CFG.looks) {
+     const m = sit(slot, h, look).model;
+@@ -2243,9 +2248,10 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+       dev.st = st;
+       run(mode, sg, sa, 41, (i) => {
+         if (i < 20 || i % CFG.every) return;
+-              game.scene.updateMatrixWorld(true);
++        game.scene.updateMatrixWorld(true);
+         if (!boxes) boxes = boxesOf(m);
+-        if (!G0) { G0 = grid(); lay(G0, dev.vis.grp, true, ''); }
++        seatNow(slot, seatW); D._toLocal(dev, seatW, seatL);
++        if (!G0 || seatL.distanceTo(seat0) > 0.15) { seat0.copy(seatL); G0 = grid(); lay(G0, dev.vis.grp, true, ''); }   // (a carried kind's seat goes about its machine)
+         const G1 = grid(); lay(G1, dev.vis.grp, false, '');
+         moments++;
+         const where = [h, look, mode], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
+@@ -2254,7 +2260,7 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+           const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
+           near(G, m, bx, 0, (k, d, w) => {
+             if (d <= 0.002) return;
+-            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
++            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seatL.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
+             const at = G.who[k] * 16 + PARTS.indexOf(bx.part) * 2 + spot;
+             if (d <= (deepest[at] || 0)) return;
+             deepest[at] = d;
+diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
+index 23740131..adee18c4 100644
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -288,15 +288,18 @@ function uBand(prof, end = 0, shut = true, half = false) {
+ }
+ // Her outline from below, for what bears her (a pod's bows, a cradle's slings): the boxes person.js builds her of, each in the
+ // frame of the joint or the hinge it hangs on, and her skirts' walls. add: once a body (its mesh is the key); pose: once a
+-// frame, their places in the device's frame. Then `cut` gives the corners of her outline in a thin slab across the device,
+-// `probe` the lowest of her over single points. Numbers in and out through typed arrays: after add nothing is made
++// frame, their places in the frame F brings the world to (the device's, or its rocking part's). Then `cut` gives the corners
++// of her outline in a thin slab across that frame, `hull` the line that bears them all from end to end, `probe` the lowest of
++// her over single points. Numbers in and out through typed arrays: after add nothing is made
++const OUT_NODES = 40, OUT_PTS = 1600;
+ const BOX_EDGE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
+ class Outline {
+   constructor(cap) {
+     this.cap = cap; this.n = 0; this.nodes = []; this.skirts = [];
+-    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array(25 * 13); this.B = new Float64Array(cap * 5);
++    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array((OUT_NODES + 1) * 13); this.B = new Float64Array(cap * 5); this.F = null;
+     this.C = new Float64Array(24); this.I = new Float64Array(3);           // (a box's corners; cut's slab: its axis - 0 or 2 -, its middle, its half breadth)
+-    this.X = new Float64Array(1400); this.Y = new Float64Array(1400);      // (cut's corners: along the slab, up)
++    this.X = new Float64Array(OUT_PTS); this.Y = new Float64Array(OUT_PTS);   // (cut's corners: along the slab, up)
++    this.E = new Float64Array(4); this.H = new Float64Array(64);           // (hull's two ends, along and up; its corners)
+     this.Px = new Float64Array(32); this.Pz = new Float64Array(32); this.Py = new Float64Array(32);   // (probe's points, its answers)
+   }
+   clear() { this.n = 0; this.nodes.length = 0; this.skirts.length = 0; }
+@@ -304,7 +307,7 @@ class Outline {
+   add(m, joint, hung = true) {
+     const take = (mesh) => {
+       const p = mesh.geometry && mesh.geometry.attributes.position;
+-      if (!p || !p.count || this.nodes.length >= 24) return;
++      if (!p || !p.count || this.nodes.length >= OUT_NODES) return;
+       const node = this.nodes.push(mesh) - 1, sets = [];
+       for (let i = 0; i + 3 < p.count; i += 4) {
+         const keys = [], b = [1e3, 1e3, 1e3, -1e3, -1e3, -1e3];
+@@ -324,16 +327,18 @@ class Outline {
+     if (m.meshes[joint]) take(m.meshes[joint]);
+     if (hung) for (const c of m.j[joint].children) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) take(h);
+   }
+-  // a mesh's columns in the device's frame, its origin there, its scale squared: row k of M
+-  frameOf(dev, e, k) {
+-    const M = this.M, c = dev.cos, s = dev.sin, o = k * 13, x = e[12] - dev.ox, z = e[14] - dev.oz;
+-    for (let d = 0; d < 3; d++) { const a = d * 4; M[o + d] = e[a] * c - e[a + 2] * s; M[o + 3 + d] = e[a + 1]; M[o + 6 + d] = e[a] * s + e[a + 2] * c; }
+-    M[o + 9] = x * c - z * s; M[o + 10] = e[13] - dev.oy; M[o + 11] = x * s + z * c;
++  // a mesh's columns in the frame, its origin there, its scale squared: row k of M
++  frameOf(e, k) {
++    const M = this.M, f = this.F, o = k * 13;
++    for (let d = 0; d < 3; d++) {
++      for (let c = 0; c < 3; c++) M[o + d * 3 + c] = f[d] * e[c * 4] + f[4 + d] * e[c * 4 + 1] + f[8 + d] * e[c * 4 + 2];
++      M[o + 9 + d] = f[d] * e[12] + f[4 + d] * e[13] + f[8 + d] * e[14] + f[12 + d];
++    }
+     M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+   }
+-  pose(dev) {
+-    for (let k = 0; k < this.nodes.length; k++) this.frameOf(dev, this.nodes[k].matrixWorld.elements, k);
+-    this.dev = dev;
++  pose(F) {
++    this.F = F.elements;
++    for (let k = 0; k < this.nodes.length; k++) this.frameOf(this.nodes[k].matrixWorld.elements, k);
+     const b = this.box, B = this.B, M = this.M;
+     for (let i = 0; i < this.n; i++) {                                     // (each box's own bounds there: most slabs and points miss most boxes)
+       const o = this.of[i] * 13, q = i * 6, w = i * 5, x = (b[q] + b[q + 3]) / 2, y = (b[q + 1] + b[q + 4]) / 2, z = (b[q + 2] + b[q + 5]) / 2, hx = b[q + 3] - x, hy = b[q + 4] - y, hz = b[q + 5] - z;
+@@ -346,7 +351,7 @@ class Outline {
+   // the edge from corner a to corner b of C, as far as it runs within the slab: its two ends there into X and Y from place c
+   edge(a, b, c, ax, lo, hi) {
+     const C = this.C, za = C[a + ax], zb = C[b + ax];
+-    if ((za < lo && zb < lo) || (za > hi && zb > hi) || c + 2 > 1400) return c;
++    if ((za < lo && zb < lo) || (za > hi && zb > hi) || c + 2 > OUT_PTS) return c;
+     const al = 2 - ax, dz = zb - za, t0 = Math.abs(dz) < 1e-9 ? 0 : cl((lo - za) / dz, 0, 1), t1 = Math.abs(dz) < 1e-9 ? 1 : cl((hi - za) / dz, 0, 1);
+     this.X[c] = C[a + al] + (C[b + al] - C[a + al]) * t0; this.Y[c] = C[a + 1] + (C[b + 1] - C[a + 1]) * t0;
+     this.X[c + 1] = C[a + al] + (C[b + al] - C[a + al]) * t1; this.Y[c + 1] = C[a + 1] + (C[b + 1] - C[a + 1]) * t1;
+@@ -365,8 +370,8 @@ class Outline {
+       for (let k = 0; k < 24; k += 2) c = this.edge(BOX_EDGE[k] * 3, BOX_EDGE[k + 1] * 3, c, ax, lo, hi);
+     }
+     for (let i = 0; i < this.skirts.length; i++) {                         // (a skirt's rings follow her legs: its walls read as they are now)
+-      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = 24 * 13;
+-      this.frameOf(this.dev, g.matrixWorld.elements, 24);
++      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = OUT_NODES * 13;
++      this.frameOf(g.matrixWorld.elements, OUT_NODES);
+       for (let k = 0; k + 11 < p.length; k += 24) {                        // (each wall is written twice: its outside, its inside)
+         for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
+         c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi);
+@@ -374,6 +379,24 @@ class Outline {
+     }
+     return c;
+   }
++  // the line that bears the first c corners of a cut from below, from one end of E to the other: its corners (along, up) into
++  // H, how many
++  hull(c) {
++    const E = this.E, H = this.H, X = this.X, Y = this.Y, end = E[2] - 1e-4;
++    let x = E[0], y = E[1], n = 1;
++    H[0] = x; H[1] = y;
++    while (x < E[2] && n < 31) {
++      let bx = E[2], by = E[3], bs = (by - y) / (bx - x);
++      for (let k = 0; k < c; k++) {
++        const dx = X[k] - x;
++        if (dx < 1e-4 || X[k] > end) continue;
++        const sl = (Y[k] - y) / dx;
++        if (sl < bs) { bs = sl; bx = X[k]; by = Y[k]; }
++      }
++      x = bx; y = by; H[n * 2] = x; H[n * 2 + 1] = y; n++;
++    }
++    return n;
++  }
+   // the lowest of her boxes over each of the first n points (Px, Pz), into Py (Infinity: nothing)
+   probe(n) {
+     const M = this.M, b = this.box, B = this.B;
+@@ -595,6 +618,7 @@ KIND.berth = {
+     v.lines = D._flex(1 + POD_BOW.length, 8, 5, S.m.sinew, dev.u, v.att);
+     v.mask.visible = v.lines.mesh.visible = false;
+     v.low = new Outline(64); v.fitM = null;
++    v.inv = new THREE.Matrix4().makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert();
+     v.lkS = undefined; v.lkH = 1.67;
+   },
+   frame(D, dev, v, f) {
+@@ -631,7 +655,7 @@ KIND.berth = {
+     // there lets them rise (her back, her hair, a braid under it)
+     const L = v.low;
+     if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; L.clear(); L.add(m, 'spine'); L.add(m, 'chest'); L.add(m, 'head'); }
+-    L.pose(dev);
++    L.pose(v.inv);
+     for (let i = 0; i < POD_BOW.length; i++) {
+       const B = POD_BOW[i], P = D._toLocal(dev, j[B[0]].localToWorld(D._v[5].set(0, B[1], 2)), D._v[6]);
+       const z = P.z < -0.6 ? -0.6 : P.z > 0.36 ? 0.36 : P.z, A = armAt(z), w = A[0], y0 = A[1] + 0.012;
+@@ -1758,64 +1782,65 @@ KIND.memory = {
+   },
+ };
+ 
+-// --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a ribbed bone frame round a
+-// padded bed, a canopy of ribs and a lavender-lit membrane over the head end, the sides open; she rests curled on her side
+-// on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The bed is moulded to her: its top
+-// follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a centimetre below her, measured
+-// from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from -1.3 m, columns along z from
+-// -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
+-// never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry haze under the canopy, and the
+-// lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95 deep).
++// --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a hull of bone ribs on a keel of
++// vertebrae, open at the top, and across it from rail to rail slings of flesh; a canopy of ribs and a lavender-lit membrane
++// over the head end, the sides open. She rests curled on her side in the slings, her whole figure in view (audit A3: no
++// person enclosed in a sac or pod). Each sling takes the outline of whatever of her lies over it - her hip, her sleeve, her
++// skirt, the fall of her hair - from below, live (Outline): it draws taut under her as she is laid onto it and swings slack
++// again when she is lifted out. Hull, slings and canopy rock with her (holdGroup's slow sway, about her middle); the vapour
++// that sedates her is a faint dry haze under the canopy, and the lavender light under it swells with st.pulse (0 empty, 0.15
++// off, 0.55 a sleeper, 0.95 deep).
+ const CRADLE_Y = -3.6;                         // her body_at: the anchor's floor - 3.6 (dev_basic.Cradle)
+ const CRADLE_RZ = 1.45;                        // the cradle pose's lie about z (holdGroup): the frame rocks by what is beyond it
+-const CRADLE_BED = { x0: -1.3, z0: -0.95, s: 0.1, top: -3.575, rows: [
+-  [104, 103, 102, 101, 100, 100, 102, 103, 103, 103, 103, 103, 104, 104, 104], [102, 101, 99, 97, 96, 96, 97, 98, 98, 98, 97, 97, 98, 99, 100],
+-  [94, 92, 90, 87, 85, 83, 82, 82, 81, 80, 77, 76, 78, 83, 86], [75, 74, 71, 68, 65, 59, 54, 50, 49, 42, 33, 27, 36, 49, 60],
+-  [43, 42, 41, 39, 37, 30, 6, 6, 6, -4, -45, -45, -45, 11, 27], [2, 2, 2, 2, 2, 2, -10, -27, -40, -56, -61, -64, -58, -20, -1],
+-  [0, 0, -2, -5, -11, -22, -37, -58, -107, -107, -107, -78, -72, -34, -17], [-1, -2, -7, -14, -27, -44, -74, -87, -107, -107, -107, -85, -72, -38, -21],
+-  [-1, -4, -11, -25, -45, -71, -94, -115, -115, -107, -101, -78, -69, -32, -18], [-2, -4, -13, -31, -62, -110, -133, -133, -124, -103, -92, -63, -38, -22, -12],
+-  [-1, -4, -12, -31, -70, -132, -133, -133, -124, -102, -61, -38, -21, -11, -6], [-1, -3, -9, -26, -60, -132, -132, -132, -124, -68, -39, -20, -10, -4, -2],
+-  [0, -2, -6, -17, -40, -69, -120, -120, -70, -43, -21, -9, -4, -1, -1], [0, -1, -2, -8, -19, -37, -51, -52, -39, -22, -12, -5, -2, 0, 0],
+-  [0, 0, -1, -3, -7, -14, -19, -20, -17, -12, -8, -4, -2, 0, 0], [0, 0, 0, -1, -2, -5, -7, -8, -8, -8, -8, -3, -1, 0, 0],
+-  [0, 0, 0, 0, -1, -2, -3, -4, -4, -4, -3, -2, -1, 0, 0], [0, 0, 0, 0, 0, -1, -1, -2, -2, -2, -1, -1, 0, 0, 0],
+-  [0, 0, 0, 0, 0, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0]] };
+-// the bed's top at (x, z) in the cradle's frame (bilinear in the table; its level outside)
+-export function cradleBedTop(x, z) {
+-  const B = CRADLE_BED, R = B.rows, nx = R.length, nz = R[0].length;
+-  const fi = (x - B.x0) / B.s, fj = (z - B.z0) / B.s;
+-  const i = Math.max(0, Math.min(nx - 2, Math.floor(fi))), j = Math.max(0, Math.min(nz - 2, Math.floor(fj)));
+-  const u = Math.max(0, Math.min(1, fi - i)), w = Math.max(0, Math.min(1, fj - j));
+-  const mm = R[i][j] * (1 - u) * (1 - w) + R[i + 1][j] * u * (1 - w) + R[i][j + 1] * (1 - u) * w + R[i + 1][j + 1] * u * w;
+-  return B.top + mm / 1000;
+-}
+-// the padded bed: a cushion over the table's extent, its top moulded as cradleBedTop, its edges rolled down to a flat
+-// underside 0.09 m below the deepest hollow; uv in metres
+-const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_LOW = -3.81, BED_ROLL = 0.07;
+-function cradleBedGeo(q = 1) {
+-  const nx = Math.max(6, Math.round(34 * q)), nz = Math.max(5, Math.round(26 * q)), pos = [], uv = [], idx = [];
+-  const at = (i, j) => {
+-    const u = i / nx, w = j / nz;
+-    const x = BED_X[0] + (BED_X[1] - BED_X[0]) * u, z = BED_Z[0] + (BED_Z[1] - BED_Z[0]) * w;
+-    // the roll: within BED_ROLL of an edge the top curves down to the underside (a pillow's edge)
+-    const e = Math.min(x - BED_X[0], BED_X[1] - x, z - BED_Z[0], BED_Z[1] - z) / BED_ROLL;
+-    const top = cradleBedTop(x, z), y = e >= 1 ? top : BED_LOW + (top - BED_LOW) * Math.sin(Math.max(0, e) * Math.PI / 2);
+-    // the edge drawn in a little as it rolls under (rounded corners seen from above)
+-    const k = e >= 1 ? 1 : 0.985 + 0.015 * Math.max(0, e);
+-    return [x * k + (1 - k) * -0.4, y, z * k + (1 - k) * -0.25];
+-  };
+-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const p = at(i, j); pos.push(p[0], p[1], p[2]); uv.push(p[0] * 1.5, p[2] * 1.5); }
+-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+-  // the underside: one flat sheet
+-  const o = pos.length / 3;
+-  for (const [x, z] of [[BED_X[0], BED_Z[0]], [BED_X[1], BED_Z[0]], [BED_X[0], BED_Z[1]], [BED_X[1], BED_Z[1]]]) { pos.push(x, BED_LOW, z); uv.push(x * 1.5, z * 1.5); }
+-  idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
++const RAIL_Z = [-0.97, 0.47], RAIL_MID = -0.25;   // the two rails (the hull's middle line between them)
++const cradleRail = (x) => -3.5 + 0.1 * cl((-0.6 - x) / 0.7, 0, 1) ** 2;   // their height: a little higher at her head
++// the keel under it, deep enough for the longest hair of the tallest woman to hang free over it (-4.02 m)
++const cradleKeel = (x) => -4.17 + 0.2 * (x + 0.55) ** 2;
++// the slings: their places along her, half their breadth, the hem's half thickness, the parts of each one's length
++// the two tusks at her feet, one on either rail, that the foot cords are bound to: they hold the cords out past a wide skirt
++// (its upper corner comes to 0.41 m to the side at the tallest woman's hem)
++const cordFoot = (s) => [0.556, -3.11, RAIL_Z[s] + (s ? 0.05 : -0.05)];
++const SLING_X = [0.31, 0.14, -0.03, -0.2, -0.37, -0.55, -0.73, -0.92, -1.11], SLING_W = 0.055, SLING_T = 0.009, SLING_K = 18;
++const SLING_SEC = [[-1, 0, -1, 0], [-0.8, 1, -0.45, 0.9], [0, 0.45, 0, 1], [0.8, 1, 0.45, 0.9], [1, 0, 1, 0], [0.8, -1, 0.45, -0.9], [0, -0.45, 0, -1], [-0.8, -1, -0.45, -0.9]];   // its section: across, up; its normal
++// (for the tests: the rails' height at x and their places, the slings' and their mesh's layout: slings x (k + 1) x sec vertices)
++export const cradleSlings = () => ({ rail: cradleRail, railZ: RAIL_Z.slice(), x: SLING_X.slice(), w: SLING_W, t: SLING_T, k: SLING_K, sec: SLING_SEC.length, slack: slingSlack(0.5) });
++const slingSlack = (t) => 0.62 * t * (1 - t);  // how far an empty one hangs under its rails, t from one to the other
++// a stand-in's outline over each (three depths of it: her legs, her shoulder and sleeve, her head and hair)
++const slingUnder = (x) => (x > -0.2 ? [-0.46, -3.58, 0.17] : x > -0.8 ? [-0.76, -3.72, 0.24] : [-0.85, -3.55, 0.3]);
++function slingGeo() {
++  const n = SLING_X.length, m = SLING_SEC.length, ns = n * (SLING_K + 1) * m, idx = [], wraps = [];
++  for (const s of [0, 1]) for (const u of [-1, 0, 1]) { const c = cordFoot(s); wraps.push(torus0(0.025, 0.0095, [c[0], c[1] - 0.012 + u * 0.018, c[2]], [Math.PI / 2 + 0.16 * u, 0.1 * u, 0], 4, 8)); }
++  const wr = merge(wraps), nv = ns + wr.attributes.position.count, uv = new Float32Array(nv * 2);
++  for (let i = 0; i < n; i++) for (let k = 0; k <= SLING_K; k++) for (let j = 0; j < m; j++) {
++    const o = (i * (SLING_K + 1) + k) * m + j, q = i * (SLING_K + 1) * m + k * m;
++    uv[o * 2] = SLING_SEC[j][0] * SLING_W * 1.5 + i * 0.37; uv[o * 2 + 1] = k / SLING_K * 2.4;
++    if (k < SLING_K) { const a = q + j, b = q + (j + 1) % m; idx.push(a, a + m, b, b, a + m, b + m); }
++  }
+   const g = new THREE.BufferGeometry();
+-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
++  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
++  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
++  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
++  // (the cords' feet, bound round the rim: after the slings, never rewritten)
++  for (let i = 0; i < wr.index.count; i++) idx.push(ns + wr.index.getX(i));
++  g.attributes.position.array.set(wr.attributes.position.array, ns * 3); g.attributes.normal.array.set(wr.attributes.normal.array, ns * 3); uv.set(wr.attributes.uv.array, ns * 2);
++  wr.dispose();
+   g.setIndex(idx);
+-  g.computeVertexNormals();
++  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(-0.35, -3.7, RAIL_MID), 1.5);
+   return g;
+ }
++// one sling's middle line (its height at SLING_K + 1 places from rail to rail, in Y) into the geometry, thin across its own way
++function slingWrite(g, i, Y) {
++  const P = g.attributes.position.array, N = g.attributes.normal.array, m = SLING_SEC.length, dz = (RAIL_Z[1] - RAIL_Z[0]) / SLING_K, x = SLING_X[i];
++  for (let k = 0; k <= SLING_K; k++) {
++    const a = k ? k - 1 : 0, b = k < SLING_K ? k + 1 : SLING_K, sl = (Y[b] - Y[a]) / ((b - a) * dz), l = 1 / Math.sqrt(1 + sl * sl), nz = -sl * l, ny = l;
++    const t = k / SLING_K, w = SLING_W * (0.5 + 0.5 * Math.min(1, 7 * t, 7 * (1 - t))), z = RAIL_Z[0] + dz * k;   // (gathered where it is tied to its rails)
++    for (let j = 0; j < m; j++) {
++      const c = SLING_SEC[j], o = ((i * (SLING_K + 1) + k) * m + j) * 3, u = c[1] * SLING_T;
++      P[o] = x + c[0] * w; P[o + 1] = Y[k] + ny * u; P[o + 2] = z + nz * u;
++      N[o] = c[2]; N[o + 1] = ny * c[3]; N[o + 2] = nz * c[3];
++    }
++  }
++}
+ // the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
+ // head-end half only, both sides open - its rim (-2.51 m) a little over 0.2 m above her highest point there (the shoulder
+ // of a 1.92 m woman curled on her side reaches -2.73 m, a 1.50 m woman's -2.92 m: person.js's women in the cradle pose,
+@@ -1835,21 +1860,21 @@ export function cradleCanopy() {
+   const P = new THREE.Vector3(), posts = [];
+   for (const s of [-1, 1]) {
+     canopyAt(s < 0 ? 0 : Math.PI, CAN_T, P);
+-    const zr = s < 0 ? BED_Z[1] + 0.06 : BED_Z[0] - 0.06;
+-    posts.push([[P.x, P.y, P.z], [P.x + 0.08, cradleBedTop(P.x, zr) + 0.075, zr]]);
++    const zr = RAIL_Z[s < 0 ? 1 : 0];
++    posts.push([[P.x, P.y, P.z], [P.x + 0.08, cradleRail(P.x), zr]]);
+   }
+   return { c: CAN_C.slice(), r: CAN_R, t: CAN_T, rimY: CAN_RIM, posts };
+ }
+ KIND.cradle = {
+   at: [0, -3.3, 0],
+-  low: -3.9,
++  low: -4.34,
+   tier: 'standard', far: true,
+   seats: [[0, CRADLE_Y, 0, 0]], pose: 'cradle', standin: { on: 'drift', off: 'watch', night: 'drift', mix: [['doze', 0.25]] },
+   demo: { st: { on: 1, pulse: 0.55 }, occ: 1 }, reads: ['on', 'pulse'],
+   view: [-3.1, 5.2, 0.12, 0.55, 2.4], detail: [-0.35, -3.25, 0, 2.4, 0.4, 0.25], cam: [4.5, 1.2, -0.1],
+   beacons: [[-0.6, CAN_C[1] + 0.34, -0.2, 1.1, BEACON.lavender, (d) => (0.25 + 0.75 * d.sm.pulse) * d.glowK], [0.1, -3.45, -0.25, 0.7, BEACON.lavender, (d) => 0.6 * d.sm.pulse * d.glowK]],
+-  pick: [[-1.3, -3.92, -0.98, 0.5, CAN_C[1] + CAN_R + 0.04, 0.48], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]],
+-  budget: { draws: 8, drawsFar: 4, tris: 12000 },
++  pick: [[-1.46, -4.3, -1.06, 0.78, CAN_C[1] + CAN_R + 0.04, 0.52], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]],
++  budget: { draws: 8, drawsFar: 4, tris: 13500 },
+   parts(q) {
+     const far = q < 1;
+     // the root in the ceiling: a boss of chitin with its roots spread on the rock (too small to matter far away); the three
+@@ -1859,25 +1884,47 @@ KIND.cradle = {
+       boss.push(sph(0.16, [0, -0.03, 0], [1, 0.45, 1], 10, 6));
+       for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3; boss.push(tube([[0, -0.02, 0], [Math.cos(a) * 0.22, 0.0, Math.sin(a) * 0.22], [Math.cos(a) * 0.4, 0.04, Math.sin(a) * 0.4]], 0.045, 0.012, { radial: 5 })); }
+     }
+-    // the cradle (it rocks: its own part), in the device's frame: the keel, a spine of bone under the bed, curving up at
+-    // both ends like a boat's
+-    const bone = [], pad = [];
+-    bone.push(tube([[-1.3, -3.66, -0.25], [-0.9, -3.83, -0.25], [-0.3, -3.87, -0.25], [0.2, -3.85, -0.25], [0.5, -3.7, -0.25]], 0.05, 0.04, { radial: 8, knot: 0.1 }));
+-    // ribs: from the keel out under the bed and up its two long sides to the rails - low, so her whole figure shows
+-    for (let k = 0; k < 9; k++) {
+-      const x = -1.15 + k * 0.2;
++    // the cradle (it rocks: its own part), in the device's frame: the keel, vertebrae on a core of bone, their processes down and
++    // out; at either end it rises to the rim and past it in a hook turned outward
++    const bone = [], keel = [];
++    for (let x = 0.47; x > -1.2; x -= 0.18) keel.push([x, cradleKeel(x), RAIL_MID]);
++    const stem = (x, u) => [[x, cradleKeel(x), RAIL_MID], [x + u * 0.16, cradleKeel(x) + 0.09, RAIL_MID], [x + u * 0.25, -3.8, RAIL_MID], [x + u * 0.262, -3.6, RAIL_MID], [x + u * 0.265, cradleRail(x + u * 0.26) + 0.04, RAIL_MID], [x + u * 0.33, cradleRail(x + u * 0.26) + 0.13, RAIL_MID]];
++    const S0 = stem(0.47, 1), S1 = stem(-1.15, -1);
++    bone.push(tube(S0.slice(1).reverse().concat(keel, S1.slice(1)), (t) => 0.029 * Math.min(1, 0.12 + 14 * Math.min(t, 1 - t)), 0, { radial: far ? 4 : 6, segs: far ? 14 : 30 }));
++    if (!far) bone.push(vertebralArch(keel, { pitch: 0.215, vert: { r: 0.056, h: 0.105, proc: 0.045, trans: 0.05 }, back: [0, -1, 0], q: 0.6 }));
++    // the ribs: from the keel out under her and up to the rails, broad flat blades, bulging a little outside them (a skirt's
++    // hem hangs out to 0.41 m)
++    const RIB = [[0.02, 0.0], [0.42, 0.012], [0.8, 0.065], [1.0, 0.2], [1.075, 0.48], [1.06, 0.8], [1, 1]], bell = (u) => Math.exp(-u * u);
++    for (let k = 0; k < 9; k += far ? 2 : 1) {
++      const x = -1.18 + k * 0.2, y0 = cradleKeel(x), h = cradleRail(x) - y0, a = (RAIL_Z[1] - RAIL_Z[0]) / 2;
+       for (const s of [-1, 1]) {
+-        const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, top = cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.07;
+-        bone.push(tube([[x, -3.86, -0.25], [x, -3.86, -0.25 + (zr + 0.25) * 0.55], [x, -3.78, zr * 0.98], [x, top, zr]], 0.024, 0.014, { radial: 6 }));
++        const P = RIB.map(([z, y]) => [x + 0.05 * y * (1 - y) * 4, y0 + h * y, RAIL_MID + s * a * z]);
++        if (far) bone.push(tube(P, 0.026, 0.02, { radial: 3, segs: 6 }));
++        else bone.push(sweep(P, (t) => 0.024 + 0.014 * bell(t / 0.07) + 0.022 * bell((t - 0.52) / 0.24) + 0.006 * bell((t - 1) / 0.05), { nseg: 12, radial: 6, profile: FLAT(0.3), up: [1, 0, 0] }));
+       }
+     }
+-    // the rails along both sides and round the foot, a little over the bed's edge
+-    for (const s of [-1, 1]) {
+-      const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, pts = [];
+-      for (let k = 0; k <= 8; k++) { const x = -1.26 + k * 0.215; pts.push([x, cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.075, zr]); }
+-      bone.push(tube(pts, 0.026, 0.026, { radial: 7, knot: 0.22 }));
++    // the tusks the foot cords hang from
++    for (const s of [0, 1]) { const c = cordFoot(s), z = RAIL_Z[s], o = c[2] - z; bone.push(sweep([[0.46, -3.51, z], [0.49, -3.43, z + o * 0.25], [0.53, -3.27, z + o * 0.8], c, [c[0] + 0.004, c[1] + 0.05, c[2] - o * 0.1]], (t) => 0.036 - 0.018 * t + 0.008 * bell((t - 0.9) / 0.05), { nseg: far ? 3 : 8, radial: far ? 4 : 6, cap: true })); }
++    // the rim: from stem to stem along either side, thick where a sling is tied, a claw outside each knot
++    for (const s of [0, 1]) {
++      const z = RAIL_Z[s], d = z - RAIL_MID, R = (x, zz, u = 0) => [x, cradleRail(x) + u, zz], pts = [R(0.735, RAIL_MID), R(0.7, RAIL_MID + d * 0.55), R(0.58, z - d * 0.05)];
++      for (let x = 0.42; x > -1.2; x -= 0.4) pts.push(R(x, z));
++      pts.push(R(-1.3, z - d * 0.07, 0.004), R(-1.4, RAIL_MID + d * 0.55, 0.01), R(-1.415, RAIL_MID, 0.01));
++      const cur = new THREE.CatmullRomCurve3(pts.map(V3), false, 'centripetal'), V = new THREE.Vector3(), at = (t) => { cur.getPointAt(t, V); return Math.abs(V.z - z) < 0.02 ? V.x : 9; };
++      const tOf = (x) => { let lo = 0.15, hi = 0.85; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; cur.getPointAt(m, V); if (V.x > x) lo = m; else hi = m; } return lo; };
++      const ta = tOf(0.4), tb = tOf(-1.17), nEnd = far ? 3 : 8, ts = [];
++      for (let i = 0; i <= nEnd; i++) ts.push(ta * i / nEnd, tb + (1 - tb) * i / nEnd);
++      if (!far) for (const x of SLING_X) { const t = tOf(x); ts.push(t - 0.012, t, t + 0.012); }
++      ts.sort((a, b) => a - b);
++      const thick = (t) => { const x = at(t); let k = 0; for (const c of SLING_X) k = Math.max(k, bell((x - c) / 0.03)); return 0.022 + 0.016 * k; };
++      bone.push(sweep(pts, far ? 0.024 : thick, { ts, radial: far ? 4 : 6, up: [0, 1, 0] }));
++      if (!far) for (const x of SLING_X) { const y = cradleRail(x), o = Math.sign(d); bone.push(sweep([[x, y + 0.012, z + o * 0.02], [x, y + 0.03, z + o * 0.062], [x + 0.006, y + 0.012, z + o * 0.098], [x + 0.012, y - 0.03, z + o * 0.108]], (t) => 0.0165 * (1 - 0.93 * t), { nseg: 3, radial: 4, up: [0, 1, 0] })); }
++    }
++    // (far, or for a stand-in: the slings as she would lie in them; near they are their own live mesh)
++    if (far) for (let i = 0; i < SLING_X.length; i += 2) {
++      const x = SLING_X[i], y = cradleRail(x), U = slingUnder(x);
++      bone.push(sweep([[x, y, RAIL_Z[0]], [x, U[1] - 0.012, U[0]], [x, U[1] - 0.012, U[2]], [x, y, RAIL_Z[1]]], SLING_W, { profile: FLAT(0.15), radial: 4, nseg: 5, up: [1, 0, 0] }));
+     }
+-    bone.push(tube([[0.46, -3.5, BED_Z[0] - 0.06], [0.54, -3.52, -0.25], [0.46, -3.5, BED_Z[1] + 0.06]], 0.026, 0.026, { radial: 7 }));
+     // the canopy's ribs: from its crown fanning down over the head end to its rim (meridians of the cap), and the rim
+     const P = new THREE.Vector3();
+     for (let k = 0; k < 6; k++) {
+@@ -1889,12 +1936,10 @@ KIND.cradle = {
+     // the canopy's two posts down to the rails: it stands on these, over the open sides
+     for (const s of [-1, 1]) {
+       canopyAt(s < 0 ? 0 : Math.PI, CAN_T, P);
+-      const zr = s < 0 ? BED_Z[1] + 0.06 : BED_Z[0] - 0.06;
+-      bone.push(tube([[P.x, P.y, P.z], [P.x + 0.04, (P.y + cradleBedTop(P.x, zr) + 0.075) / 2, (P.z + zr) / 2], [P.x + 0.08, cradleBedTop(P.x, zr) + 0.075, zr]], 0.02, 0.026, { radial: 6 }));
++      const zr = RAIL_Z[s < 0 ? 1 : 0], yr = cradleRail(P.x);
++      bone.push(tube([[P.x, P.y, P.z], [P.x + 0.04, (P.y + yr) / 2, (P.z + zr) / 2], [P.x + 0.08, yr, zr]], (t) => 0.0155 + 0.013 * bell(t / 0.07) + 0.017 * bell((t - 1) / 0.06), 0, { radial: 6, segs: far ? 5 : 12 }));
+     }
+-    // the padded bed (soft, moulded to her)
+-    pad.push(cradleBedGeo(q));
+-    return { base: { chitin: boss }, rock: far ? { bone: bone.concat(pad) } : { bone, flesh: pad } };
++    return { base: { chitin: boss }, rock: { bone } };
+   },
+   build(D, dev, v) {
+     const S = D.S;
+@@ -1906,10 +1951,13 @@ KIND.cradle = {
+     v.rockIn.position.set(0, -(CRADLE_Y + 0.29), 0);
+     v.rock.add(v.rockIn);
+     D._static(dev, v, 'rock', v.rockIn);
+-    // (the padded bed: its own mesh near - it gives under her as she is laid onto it)
+-    v.pad = null;
+-    for (let i = 0; i < v.statics.length; i++) if (v.statics[i].part === 'rock' && v.statics[i].mat === 'flesh') v.pad = v.statics[i].mesh;
+     const near = D._nearGroup(v, v.rockIn);
++    // the slings: one mesh of its own, written anew as she moves; how much each bears (0 slack, 1 drawn to her), her outline
++    const sg = slingGeo(), nS = SLING_X.length;
++    v.own.push(sg);
++    v.slings = D._mesh(sg, S.m.flesh, dev.u, near);
++    v.slingY = SLING_X.map(() => new Float64Array(SLING_K + 1)); v.slingOn = new Float64Array(nS); v.slingE = new Float64Array(SLING_K + 1); v.slingR = new Float64Array(SLING_K + 1); v.slingT = 0;
++    v.low = new Outline(200); v.fitM = null; v.inv = new THREE.Matrix4();
+     // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
+     v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
+       uInnerC: rawCol(0.66, 0.5, 1.0), uInner: 0, uSeed: dev.seed % 13 };
+@@ -1928,15 +1976,15 @@ KIND.cradle = {
+     v.rk = { rx: 0, rz: 0 };
+     // the three fleshy cords from the root in the ceiling to the canopy's crown and the foot of the rails (fast to the cradle)
+     v.cords = D._flex(3, 12, 6, S.m.flesh, dev.u, v.grp);
+-    v.cordTop = [new THREE.Vector3(-0.06, -0.04, -0.02), new THREE.Vector3(0.04, -0.04, -0.06), new THREE.Vector3(0.04, -0.04, 0.03)];
+-    v.cordEnd = [new THREE.Vector3(CAN_C[0], CAN_C[1] + CAN_R + 0.01, CAN_C[2]), new THREE.Vector3(0.46, -3.49, BED_Z[0] - 0.06), new THREE.Vector3(0.46, -3.49, BED_Z[1] + 0.06)];
++    v.cordTop = [new THREE.Vector3(-0.1, -0.05, -0.02), new THREE.Vector3(0.11, -0.04, -0.1), new THREE.Vector3(0.11, -0.04, 0.1)];
++    v.cordEnd = [new THREE.Vector3(CAN_C[0], CAN_C[1] + CAN_R + 0.01, CAN_C[2]), V3(cordFoot(0)), V3(cordFoot(1))];
+   },
+   frame(D, dev, v, f) {
+     const st = dev.st, sm = dev.sm, e = f.occ[0], on = (st.on !== false && st.on !== 0);
+     // the rock: its own slow sway (holdGroup's law) while nobody lies on it, hers once she does (holdGroup's turn, less the
+-    // lie: the bed then turns with her exactly, so the gap under her holds) - blended by how far down she is, so the bed
++    // lie: the slings then turn with her exactly) - blended by how far down she is, so the cradle
+     // never tilts under a woman still being laid onto it (her turn rises from 0 to the lie over a second), and followed
+-    // closely once she is down (a lag would let the swaying bed rise into her: 30/s then, 4/s on its own)
++    // closely once she is down (30/s then, 4/s on its own)
+     const m = D._model(e), ht = m && m.holdTurn;
+     const tt = f.t + dev.seed % 17;
+     let rx = Math.sin(tt * 0.3 + 1) * 0.04, rz = Math.sin(tt * 0.45) * 0.05, w = 0;
+@@ -1948,20 +1996,13 @@ KIND.cradle = {
+     const ea = 1 - Math.exp(-f.dt * (4 + 26 * w));
+     v.rk.rx += (cl(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (cl(rz, -0.15, 0.15) - v.rk.rz) * ea;
+     v.rock.rotation.x = v.rk.rx; v.rock.rotation.z = v.rk.rz;
+-    // the bed gives as she is laid onto it and fills again under her: while her turn passes 45-95 % of the lie (holdGroup's
+-    // tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the pad sinks 4.5 cm then
+-    if (v.pad) {
+-      const u = ht && Number.isFinite(ht.rz) ? ht.rz / CRADLE_RZ : 1;
+-      let a = (u - 0.45) / 0.15, b = (u - 0.85) / 0.1;
+-      a = a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a); b = b < 0 ? 0 : b > 1 ? 1 : b * b * (3 - 2 * b);
+-      v.pad.position.y = -0.045 * a * (1 - b);
+-    }
+     v.rockIn.position.y = -v.rock.position.y;
+     // the cords: from the root to where the rocking cradle holds them now
+     v.rock.updateMatrix(); v.rockIn.updateMatrix();
+     const M = D._m.multiplyMatrices(v.rock.matrix, v.rockIn.matrix);
+     for (let i = 0; i < 3; i++) v.cords.set(i, v.cordTop[i], D._v[0].copy(v.cordEnd[i]).applyMatrix4(M), 0.04, i ? 0.024 : 0.03);
+     v.cords.commit();
++    if (f.full) this.sling(D, dev, v, f, m, M);
+     // the light: st.pulse (the server's: 0 empty, 0.15 the vapour off, 0.55 a sleeper, 0.95 deep), a slow swell (0.22 Hz)
+     const want = st.pulse !== undefined ? cl(fin(st.pulse, 0), 0, 1) : (e && on ? 0.55 : 0);
+     sm.pulse += (want - sm.pulse) * (1 - Math.exp(-f.dt * 1.2));
+@@ -1975,6 +2016,50 @@ KIND.cradle = {
+     }
+     if (m && f.full) D._raise(m, 0.18 + 0.22 * k);
+   },
++  // the slings, in the cradle's own frame (M: from it to the device's): the line that bears all of her over each, or the slack
++  // one; from one to the other in a third of a second, never above the first
++  sling(D, dev, v, f, m, M) {
++    const L = v.low, held = !m && coHeld(dev, null), g = v.slings.geometry;
++    if (m) {
++      if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; L.clear(); for (const j in m.j) L.add(m, j); for (const k of m.skirts) if (k.mesh) L.skirts.push(k); }
++      L.pose(v.inv.multiplyMatrices(v.grp.matrixWorld, M).invert());
++    }
++    let moved = false;
++    for (let i = 0; i < SLING_X.length; i++) {
++      const x = SLING_X[i], y0 = cradleRail(x), Y = v.slingY[i], X = L.X, U = L.Y;
++      let c = 0;
++      if (m) { L.I[0] = 0; L.I[1] = x; L.I[2] = SLING_W + 0.004; c = L.cut(); } else if (held) { const a = slingUnder(x); X[0] = a[0]; U[0] = a[1]; X[1] = a[2]; U[1] = a[1]; c = 2; }
++      L.E[0] = RAIL_Z[0]; L.E[1] = y0; L.E[2] = RAIL_Z[1]; L.E[3] = y0;
++      const n = L.hull(c), H = L.H, on = n > 2 ? 1 : 0, w0 = v.slingOn[i];
++      const w = v.slingOn[i] = v.slingT ? cl(w0 + (on ? f.dt : -f.dt) * 3, 0, 1) : on;
++      if (!m && w === w0 && v.slingT) continue;                            // (settled: as it hangs)
++      moved = true;
++      const E = v.slingE, R = v.slingR, dz = (RAIL_Z[1] - RAIL_Z[0]) / SLING_K, ww = w * w * (3 - 2 * w);
++      if (on) {
++        // the line at the sling's own places, and as much lower there as its straight pieces would cut its corners
++        for (let k = 0, h = 0; k <= SLING_K; k++) {
++          const z = RAIL_Z[0] + dz * k;
++          while (h + 2 < n && H[(h + 1) * 2] < z) h++;
++          const a = h * 2, t = cl((z - H[a]) / Math.max(1e-6, H[a + 2] - H[a]), 0, 1);
++          R[k] = H[a + 1] + (H[a + 3] - H[a + 1]) * t; E[k] = 0;
++        }
++        for (let q = 1; q + 1 < n; q++) {
++          const u = (H[q * 2] - RAIL_Z[0]) / dz, k = Math.min(SLING_K - 1, u | 0), over = R[k] + (R[k + 1] - R[k]) * (u - k) - H[q * 2 + 1];
++          if (over > E[k]) E[k] = over;
++        }
++        Y[0] = R[0]; Y[SLING_K] = R[SLING_K];
++        for (let k = 1; k < SLING_K; k++) {
++          const sl = Math.max(Math.abs(R[k + 1] - R[k]), Math.abs(R[k] - R[k - 1])) / dz;
++          Y[k] = R[k] - Math.max(E[k - 1], E[k]) - (SLING_T + 0.003) * Math.sqrt(1 + sl * sl);
++        }
++      }
++      // (nobody over it any more: it lets go from the line she drew it to)
++      for (let k = 0; k <= SLING_K; k++) { const slack = y0 - slingSlack(k / SLING_K), y = slack + (Y[k] - slack) * ww; R[k] = on && Y[k] < y ? Y[k] : y; }
++      slingWrite(g, i, R);
++    }
++    v.slingT = 1;
++    if (moved) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
++  },
+ };
+ 
+ // --- organ: the Choir Organ - a lyre of black chitin behind her: two tusks rooted behind her heels, curving out past her arms

@@ -1,0 +1,1982 @@
+[
+ {
+  "file": "berth.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "berth occupied - day",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "berth occupied - hive night",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "berth occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "berth empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "berth working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.007,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "berth stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "berth occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "berth occupied - 70 m (tier 1, 3 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "berth close look - day",
+    "bits": 0,
+    "histL1": 0.019,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "berth close look - night",
+    "bits": 0,
+    "histL1": 0.016,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "berth hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "berth no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.009,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_berth.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "berth row down the row from 4 m: 59 draws, 49k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "berth row from 40 m: 75 draws, 48k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "frame.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "frame occupied - day",
+    "bits": 0,
+    "histL1": 0.012,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "frame occupied - hive night",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "frame occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "frame empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "frame working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.02,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "frame stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "frame occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "frame occupied - 70 m (tier 1, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "frame close look - day",
+    "bits": 0,
+    "histL1": 0.021,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "frame close look - night",
+    "bits": 0,
+    "histL1": 0.008,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "frame hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "frame no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.009,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_frame.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "frame row down the row from 4 m: 57 draws, 53k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "frame row from 40 m: 67 draws, 56k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "cocoon.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "cocoon occupied - day",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "cocoon occupied - hive night",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "cocoon occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "cocoon empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "cocoon working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.01,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "cocoon stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "cocoon occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "cocoon occupied - 70 m (tier 1, 1 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "cocoon close look - day",
+    "bits": 0,
+    "histL1": 0.019,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "cocoon close look - night",
+    "bits": 0,
+    "histL1": 0.021,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "cocoon hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "cocoon no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.012,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_cocoon.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "cocoon row down the row from 4 m: 37 draws, 28k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "cocoon row from 40 m: 45 draws, 30k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "loom.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "loom occupied - day",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "loom occupied - hive night",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "loom occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "loom empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "loom working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.041,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "loom stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "loom occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "loom occupied - 70 m (tier 1, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "loom close look - day",
+    "bits": 1,
+    "histL1": 0.036,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "loom close look - night",
+    "bits": 1,
+    "histL1": 0.013,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "loom hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "loom no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.014,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_loom.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "loom row down the row from 4 m: 28 draws, 27k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "loom row from 40 m: 26 draws, 26k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "memory.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "memory occupied - day",
+    "bits": 0,
+    "histL1": 0.014,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "memory occupied - hive night",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "memory occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "memory empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "memory working state, close (demo.st: no st2)",
+    "bits": 1,
+    "histL1": 0.058,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "memory stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "memory occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "memory occupied - 70 m (tier 2, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "memory close look - day",
+    "bits": 1,
+    "histL1": 0.058,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "memory close look - night",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "memory hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "memory no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.012,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "cradle.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "cradle occupied - day",
+    "bits": 0,
+    "histL1": 0.014,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "cradle occupied - hive night",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "cradle occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.016,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "cradle empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "cradle working state, close (demo.st: no st2)",
+    "bits": 2,
+    "histL1": 0.086,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "cradle stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "cradle occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "cradle occupied - 70 m (tier 1, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "cradle close look - day",
+    "bits": 2,
+    "histL1": 0.045,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "cradle close look - night",
+    "bits": 1,
+    "histL1": 0.038,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "cradle hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "cradle no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.026,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "organ.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "organ occupied - day",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "organ occupied - hive night",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "organ occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "organ empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "organ working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.018,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "organ stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "organ occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "organ occupied - 70 m (tier 2, 10 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "organ close look - day",
+    "bits": 0,
+    "histL1": 0.046,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "organ close look - night",
+    "bits": 0,
+    "histL1": 0.028,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "organ hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "organ no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.015,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "dynamo.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "dynamo occupied - day",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "dynamo occupied - hive night",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "dynamo occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "dynamo empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "dynamo working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "dynamo stand-ins at night (3/3 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "dynamo occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "dynamo occupied - 70 m (tier 2, 3 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "dynamo close look - day",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "dynamo close look - night",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "dynamo hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "dynamo no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "maw.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "maw occupied - day",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "maw occupied - hive night",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "maw occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "maw empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "maw working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "maw stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "maw occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "maw occupied - 70 m (tier 2, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "maw close look - day",
+    "bits": 0,
+    "histL1": 0.017,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "maw close look - night",
+    "bits": 0,
+    "histL1": 0.013,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "maw hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "maw no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.009,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "echo.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "echo occupied - day",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "echo occupied - hive night",
+    "bits": 1,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "echo occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "echo empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "echo working state, close (demo.st: no st2)",
+    "bits": 1,
+    "histL1": 0.015,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "echo stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "echo occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "echo occupied - 70 m (tier 1, 2 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "echo close look - day",
+    "bits": 0,
+    "histL1": 0.008,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "echo close look - night",
+    "bits": 0,
+    "histL1": 0.008,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "echo hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "echo no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.012,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "vine.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "vine occupied - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "vine occupied - hive night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "vine occupied - night, another side",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "vine empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "vine working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "vine stand-ins at night (0/0 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "vine occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "vine occupied - 70 m (tier 1, 0 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "vine close look - day",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "vine close look - night",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "vine hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "vine no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.015,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "skinvat.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "skinvat occupied - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "skinvat occupied - hive night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "skinvat occupied - night, another side",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "skinvat empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "skinvat working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "skinvat stand-ins at night (0/0 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "skinvat occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "skinvat occupied - 70 m (tier 1, 0 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "skinvat close look - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "skinvat close look - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "skinvat hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "skinvat no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.01,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rest.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "rest occupied - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "rest occupied - hive night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "rest occupied - night, another side",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "rest empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "rest working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "rest stand-ins at night (0/0 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "rest occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "rest occupied - 70 m (tier 1, 1 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "rest close look - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "rest close look - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "rest hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "rest no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_rest.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "rest row down the row from 4 m: 8 draws, 29k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "rest row from 40 m: 11 draws, 22k tris (batched)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "nexus.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "nexus occupied - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "nexus occupied - hive night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "nexus occupied - night, another side",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "nexus empty - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "nexus working state, close (demo.st: no st2)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "nexus stand-ins at night (0/0 figures)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "nexus occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "nexus occupied - 70 m (tier 1, 0 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "nexus close look - day",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "nexus close look - night",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "nexus hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "nexus no chore (no service row): a wright watching",
+    "bits": 0,
+    "histL1": 0.011,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "together.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "every kind together",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "fx.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "hollow_arc at ignition (kind not on this tree) - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "hollow_peal at carillon (kind not on this tree) - nothing seen of it in 2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "hollow_haze at censer (kind not on this tree) - nothing seen of it in 30 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "hollow_startle at carousel (kind not on this tree) - nothing seen of it in 1 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "hollow_capsule at throatway (kind not on this tree) - nothing seen of it in 4 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "hollow_bobbin at spinneret (kind not on this tree) - nothing seen of it in 1.5 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "hollow_flask at orrery (kind not on this tree) - nothing seen of it in 1 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "hollow_heart at inmost (kind not on this tree) - nothing seen of it in 1.5 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "hollow_strike at lung (kind not on this tree) - nothing seen of it in 1 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "hollow_scream at ganglion (kind not on this tree) - nothing seen of it in 1.5 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "hollow_seen at vigil (kind not on this tree) - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "hollow_missing at tally (kind not on this tree) - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 12,
+    "label": "hollow_vent - nothing seen of it in 1.5 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 13,
+    "label": "hollow_jam at stepmill (kind not on this tree) - nothing seen of it in 0.8 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 14,
+    "label": "hollow_grow - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 15,
+    "label": "hollow_overload at galvanic (kind not on this tree) - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 16,
+    "label": "hollow_gem at frame @0.30 s",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   },
+   {
+    "cell": 17,
+    "label": "hollow_chord at organ - nothing seen of it in 1.2 s",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 18,
+    "label": "hollow_crack at cocoon @0.30 s",
+    "bits": 0,
+    "histL1": 0.007,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_berth.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_berth.png",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_berth_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_berth_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_frame.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_frame.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_frame_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_frame_failing.png",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_frame_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_frame_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_cocoon.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_cocoon.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_cocoon_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_cocoon_failing.png",
+    "bits": 0,
+    "histL1": 0.002,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_cocoon_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_cocoon_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_loom.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_loom.png",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_loom_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_loom_failing.png",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_loom_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_loom_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_memory.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_memory.png",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_memory_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_memory_failing.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_memory_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_memory_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_cradle.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_cradle.png",
+    "bits": 0,
+    "histL1": 0.008,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_cradle_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_cradle_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_organ.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_organ.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_organ_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_organ_failing.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_organ_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_organ_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_dynamo.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_dynamo.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_dynamo_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_dynamo_failing.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_dynamo_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_dynamo_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_maw.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_maw.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_maw_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_maw_failing.png",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_maw_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_maw_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_echo.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_echo.png",
+    "bits": 1,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_echo_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_echo_failing.png",
+    "bits": 1,
+    "histL1": 0.002,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_echo_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_echo_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_vine.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_vine.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_vine_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_vine_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_skinvat.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_skinvat.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_skinvat_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_skinvat_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_rest.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_rest.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_rest_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_rest_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_nexus.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_nexus.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_nexus_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_nexus_empty.png",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ }
+]
