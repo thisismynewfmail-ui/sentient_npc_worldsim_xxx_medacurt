@@ -105,7 +105,7 @@ def stand(wrights=2, women=0, kinds=("frame", "berth"), plan=None, seed=1):
     """A stand-in H and a v2 hive (the fixture plan, or `plan`) with `wrights` Wrights and `women` held out of the
     world; H.plans holds its plan, H.grow_device / place_blocks / send_bud are the record-only stand-ins below."""
     H = HS.stand_h()
-    hive = HS.v2_hive(H, plan=plan)
+    hive = HS.v2_hive(H, plan=plan, kinds=HS.first_kinds())
     H.plans = {hive["id"]: plan if plan is not None else HS.load_plan()}
     for i in range(wrights):
         add_unit(H, hive, "wr%d" % i, "wright")
@@ -144,7 +144,7 @@ def grow_device(H, hive, slot, kind=None, by=None):
             return None
         spec = G2.grown_spec(al, kind)
     from sentient.hollow.devices import KINDS
-    if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
+    if kind not in KINDS or not K.live(kind) or B.HOLLOW_DEVICE.get(kind) is None:
         return None
     hive.setdefault("grown", []).append({"slot": slot, "kind": kind, "t": round(H.now(), 1)})
     pm["alcoves"] = [a for a in pm["alcoves"] if a is not al]
@@ -409,8 +409,8 @@ def u4_broken():
     H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
     a = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
     nid = next(o for o in a["occ"] if o)
-    for d in hive["devices"].values():
-        if d is not a and d["kind"] in ("frame", "berth"):
+    for d in hive["devices"].values():                 # (whichever kinds are live: a ward's shelf would take her too)
+        if d is not a:
             d["on"] = False
     a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
     run(H, hive, 50.0, 50.0)
@@ -496,6 +496,20 @@ def u6_plan():
     check(shells and all(not K.live(k) for a in shells for k in a["kinds"]) and
           all(q["slot"] not in {a["id"] for a in shells} for q in g["queue"]),
           "U6 a non-live kind is never grown (%d shells of factory kinds left alone)" % len(shells))
+    # ... and once it is live, and the hive has built one or holds a design, its shell is an alcove like any other
+    kind = next((k for a in shells for k in a["kinds"] if G._growable(k) or (K.SPECS[k].get("makes") and k in G._kinds())), None)
+    if kind is not None:
+        H, hive, ids = stand(plan=small_plan(), women=4)
+        g = G._g(hive)
+        bloom_store(H, hive)
+        hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0, "designs": 1.0})
+        g["need"] = {r: 0.9 for r in K.SPECS[kind]["makes"]}
+        row, K.SPECS[kind] = K.SPECS[kind], dict(K.SPECS[kind], live=True)
+        try:
+            e = G.plan(H, hive, H.now())
+        finally:
+            K.SPECS[kind] = row
+        check(e is not None and e["kind"] == kind and e["design"], "U6 a factory kind that is live is grown in its alcove by a design (%s: %s)" % (kind, e))
     # a live alcove kind made non-live is never planned either
     H, hive, ids = stand(plan=small_plan(), women=4)
     g = G._g(hive)
@@ -976,16 +990,16 @@ UNIT = (("U1 wear", u1_wear), ("U2 fault", u2_fault), ("U3 repair", u3_repair), 
 
 
 def unit():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     for name, fn in UNIT:
         print("-- " + name, flush=True)
         try:
-            fn()
+            with HS.lives():        # (the sums of these sections are of the fourteen's hive; U6 has a factory kind live itself)
+                fn()
         except Exception:
             traceback.print_exc()
             check(False, "%s: the checks ran to the end" % name)
-    dt = time.time() - t0
-    check(dt < 5.0, "the stand-in sections in %.2f s (< 5 s)" % dt)
+    clock.judge(check, 5.0, "the stand-in sections")
 
 
 def main():
@@ -1098,9 +1112,8 @@ def w1_loaded(X):
     s, H, h, w = X.s, X.H, X.h, X.s.world
     plan = H.plans[h["id"]]
     to_world, rot = ST.transform(h, plan)
-    from sentient.hollow.devices import KINDS
-    slots = [a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") in KINDS]
-    if not check(len(slots) >= 2, "W1 %s has growth slots of v1 kinds (%d)" % (h["id"], len(slots))):
+    slots = [a for a in plan["alcoves"] if K.live((a.get("spec") or {}).get("kind"))]
+    if not check(len(slots) >= 2, "W1 %s has growth slots of live kinds (%d)" % (h["id"], len(slots))):
         return
     seen_keys, pick = set(), []
     for al in slots:

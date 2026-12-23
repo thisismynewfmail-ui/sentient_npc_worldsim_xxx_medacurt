@@ -36,7 +36,7 @@ import { makeItemMesh } from './itemmesh.js';
 import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
-import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
+import { holdPose, holdGroup, holdOf, holdSpeed, holdLying, poseOf } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -1123,13 +1123,14 @@ export class HumanModel {
   // and, held by the Hollow: hold {k, m, sg, sa, ey, sp...} (hollow/poses.js); their gear: crown, mark, lead; cloak
   update(dt, s, ctx = {}) {
     this.t += dt;
+    poseOf(this);                                    // (whose hold is asked about below: a pose's pace may go by her own measures)
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
     const anim = s.dead || s.uncon ? 'down' : (s.anim || 'idle');
     // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a
     // beam, a sling or a belt never walks on air
     const hold = s.disp ? null : holdOf(s);
-    const speed = hold ? (holdSpeed(hold, this) ?? 0) : (s.speed || 0);
+    const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
     // a hushed woman walking a Carillon call (s.called, audit 2 #5): the dazed, obedient walk - shorter steps
