@@ -15,7 +15,7 @@ import { HIVE_GLOW, TAU } from './anchors.js';
 import { c01, rawCol, setHex, mergeX, withAttr, sweep, tubeGrid, latheX, frameAt, pathArc, tendonWrap, webbing, ribBand, longBone,
   coral, seatGeo } from './biomech.js';
 import { FLUIDS, setWord } from './bmat.js';
-import { seat, glowStep } from './kinds_common.js';
+import { seat } from './kinds_common.js';
 import { LEAN, REST } from './pose_thorn.js';
 
 // ---- the plan, metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
@@ -180,8 +180,15 @@ for (let i = 0; i < FRONDS; i++) {
 }
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M0 = new THREE.Matrix4();
+const WIDE = { r: 0.5 };                               // (a width that is worked out goes to _spanK in here, never as a number: it would be boxed)
 const TINT = new THREE.Color(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
+// the tile's fractions, bounded (junk is 0), taken over when a new state comes and looked at again four times a second: a fraction read
+// off a tile is a new number each time it is read, and a frame makes nothing
+function heed(v, st) {
+  v.st = st; v.wait = 15;
+  v.t[0] = c01(st.tmp); v.t[1] = c01(st.fan); v.t[2] = c01(st.fr); v.t[3] = c01(st.gall); v.t[4] = c01(st.ch / 4);
+}
 // ---- the frame's parts, near her: small functions that take only objects (nothing they work out is boxed on the way)
 // a bough laid from its shoulder over its elbow to v.wrist[i], and the glass thorn at its end; v.lay[i] how far it is down (0..1)
 function lay(D, v, i) {
@@ -196,7 +203,7 @@ function lay(D, v, i) {
   D._spanM(M0, V1, p, 0.034); v.gems.setMatrixAt(G_TIP + i, M0);
 }
 function boughs(D, dev, v, f) {
-  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = s.live, run = s.run;
   // 3. the boughs: high, stirring; st.bough 1 brings them down in ten seconds to the outside of each upper arm, over the sleeve, where
   // they wait for the word: 2, they tap, stay two seconds and go up in six; 3, they stop beside her arm and the drop falls on
   // the chair; 0, somebody stopped them, and their tendons draw them home the way they came
@@ -215,7 +222,9 @@ function boughs(D, dev, v, f) {
     if (s.down > 18 || s.down < 0) s.down = -1.01;
   }
   s.gap += ((s.down >= 9 && s.down < 12 && s.hit === 1 ? 0 : 0.09) - s.gap) * (1 - Math.exp(-dt * 7));   // (a hand's breadth off her sleeve until the word)
-  const k = s.down < 0 ? 0 : s.down < 10 ? smooth(s.down / 10) : s.down < 12 ? 1 : 1 - smooth((s.down - 12) / 6), wide = s.hit > 1 ? 0.15 : s.gap;
+  let k = s.down < 0 ? 0 : s.down < 10 ? s.down / 10 : s.down < 12 ? 1 : 1 - (s.down - 12) / 6;
+  k = k < 0 ? 0 : k * k * (3 - 2 * k);
+  const wide = s.hit > 1 ? 0.15 : s.gap;
   s.slack += (0 - s.slack) * (1 - Math.exp(-dt * 1.2));
   for (let i = 0; i < 2; i++) {
     const sg = i ? 1 : -1, w = v.wrist[i], h = v.high[i], c = v.cross[i], a = v.arm[i], held = i ? s.bind : s.latch, free = run * (1 - held);
@@ -245,7 +254,7 @@ function fall(D, v) {
 }
 
 function wheel(D, dev, v, f) {
-  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0;
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = s.live;
   // 4. the wheel shows as many vials as lie in the rack.  On the twig over it a glass thorn ripens with the gold on the fronds; when
   // a Wright has tapped the bole the picker takes the ripe one, sets it in the next cup, the wheel ticks on, and the next swells
   const vi = Math.min(VIALS, Math.max(0, st.vi | 0));
@@ -268,30 +277,38 @@ function wheel(D, dev, v, f) {
     e[0] = c; e[1] = q; e[4] = -q; e[5] = c; e[12] = HUB[0]; e[13] = HUB[1]; e[14] = HUB[2];
     for (let i = 0; i < VIALS; i++) {
       const a = s.turn + i / VIALS * TAU, x = Math.cos(a), y = Math.sin(a);
-      const q = i === n.vi - 1 && vi < n.vi ? smooth(s.lift) : 0, o = 0.1 + 0.16 * q, l = 0.15 * (1 - 0.9 * q);
+      const l0 = i === n.vi - 1 && vi < n.vi ? s.lift : 0, q = l0 * l0 * (3 - 2 * l0), o = 0.1 + 0.16 * q, l = 0.15 * (1 - 0.9 * q);
       V0.x = HUB[0] + x * o; V0.y = HUB[1] + y * o; V0.z = HUB[2] - 0.12 * q; V1.x = V0.x + x * l; V1.y = V0.y + y * l; V1.z = V0.z;
-      if (i < n.vi) { D._spanM(M0, V0, V1, 0.052 * (1 - 0.9 * q)); v.gems.setMatrixAt(FRONDS + i, M0); } else v.gems.setMatrixAt(FRONDS + i, NONE);
+      if (i < n.vi) { WIDE.r = 0.052 * (1 - 0.9 * q); D._spanK(M0, V0, V1, WIDE); v.gems.setMatrixAt(FRONDS + i, M0); } else v.gems.setMatrixAt(FRONDS + i, NONE);
     }
   }
+}
+// the thorn that ripens on the twig, and the picker that takes it to its cup
+function ripen(D, v, f) {
+  const s = v.s;
   // the ripening thorn: root at the twig, point down; carried over in an arc, root first into its cup
-  const u = s.pick < 1.2 ? 0 : s.pick < 2.4 ? smooth((s.pick - 1.2) / 1.2) : 1, cx = HUB[0] + Math.cos(FEED_A) * 0.1, cy = HUB[1] + Math.sin(FEED_A) * 0.1, L = 0.05 + 0.1 * s.ripe;
+  let u = s.pick < 1.2 ? 0 : s.pick < 2.4 ? (s.pick - 1.2) / 1.2 : 1; u *= u * (3 - 2 * u);
+  const cx = HUB[0] + Math.cos(FEED_A) * 0.1, cy = HUB[1] + Math.sin(FEED_A) * 0.1, L = 0.05 + 0.1 * s.ripe;
   V0.x = TWIG_AT[0] + (cx - TWIG_AT[0]) * u; V0.y = TWIG_AT[1] + (cy - TWIG_AT[1]) * u + 0.1 * Math.sin(Math.PI * u); V0.z = TWIG_AT[2] + (HUB[2] - TWIG_AT[2]) * u;
   const an = -1.5708 + (FEED_A + 1.5708) * u;
   V1.x = V0.x + Math.cos(an) * L; V1.y = V0.y + Math.sin(an) * L; V1.z = V0.z;
-  D._spanM(M0, V0, V1, 0.02 + 0.032 * s.ripe); v.gems.setMatrixAt(G_RIPE, M0);
+  WIDE.r = 0.02 + 0.032 * s.ripe; D._spanK(M0, V0, V1, WIDE); v.gems.setMatrixAt(G_RIPE, M0);
   // (its picker: at rest a hand's breadth off, closing on the thorn it is to carry)
-  s.near += ((s.pick >= 0 ? 1 : 0) - s.near) * (1 - Math.exp(-dt * 5));
+  s.near += ((s.pick >= 0 ? 1 : 0) - s.near) * (1 - Math.exp(-f.dt * 5));
   V2.x = (V0.x + V1.x) * 0.5 + 0.1 * (1 - s.near); V2.y = (V0.y + V1.y) * 0.5 - 0.12 * (1 - s.near); V2.z = V0.z + 0.03 + 0.05 * (1 - s.near);
   D._spanM(v.limbDv.uBones[11], v.pickAt, V2, 1);
+}
+function stores(D, dev, v, f) {
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt;
   // the dust in the horn: a heap that goes down with the doses
-  s.dust += (c01(st.ch / 4) - s.dust) * (1 - Math.exp(-dt * 1.5));
+  s.dust += (v.t[4] - s.dust) * (1 - Math.exp(-dt * 1.5));
   if (Math.abs(s.dust - n.dust) > 2e-3) {
     n.dust = s.dust; V0.x = V1.x = HORN[0] - 0.012; V0.z = V1.z = HORN[2] + 0.006; V0.y = HORN[1] - 0.2; V1.y = V0.y + 0.02 + 0.24 * s.dust;
-    D._spanM(M0, V0, V1, 0.08 + 0.15 * s.dust); v.gems.setMatrixAt(G_DUST, s.dust > 0.02 ? M0 : NONE);
+    WIDE.r = 0.08 + 0.15 * s.dust; D._spanK(M0, V0, V1, WIDE); v.gems.setMatrixAt(G_DUST, s.dust > 0.02 ? M0 : NONE);
   }
   v.gems.instanceMatrix.needsUpdate = true;
   // 5. the galls, slack when spent; the pin, home when bound
-  s.gall += (c01(st.gall) - s.gall) * (1 - Math.exp(-dt * 1.5));
+  s.gall += (v.t[3] - s.gall) * (1 - Math.exp(-dt * 1.5));
   if (Math.abs(s.gall - n.gall) > 2e-3) {
     n.gall = s.gall;
     for (let i = 0; i < 3; i++) {
@@ -303,16 +320,19 @@ function wheel(D, dev, v, f) {
 }
 
 function bole(D, dev, v, f) {
-  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = s.live, run = s.run;
   // 6. the press: the column climbs with what the fronds hold and stirs in strokes; the coral goes gold twig by twig
   s.press += ((st.press ? 1 : 0) * run - s.press) * (1 - Math.exp(-dt * 1.2));
-  s.fr += (c01(st.fr) - s.fr) * (1 - Math.exp(-dt * 0.9));
+  s.fr += (v.t[2] - s.fr) * (1 - Math.exp(-dt * 0.9));
   s.stroke += dt * TAU * 0.5 * s.press; if (s.stroke > 6283) s.stroke -= 6283.185307179586;
   s.tide += (0.05 * live + 0.5 * s.press) * dt; if (s.tide > 512) s.tide -= 512;
   v.col.uLevel = 0.12 + 0.72 * Math.max(s.press * (0.9 + 0.04 * Math.sin(s.stroke)), 0.75 * s.fr);
   v.col.uFlow = s.tide / Math.max(0.01, f.t % 3600); v.col.uBub = 0.1 + 0.5 * s.press;       // (the shader multiplies it by that clock: the way gone, never a speed)
-  v.col.uI += glowStep((0.08 + 0.34 * s.press + 0.22 * s.fr) * (0.25 + 0.75 * live) * dev.glowK - v.col.uI);
-  v.gem.uI += glowStep((0.25 + 0.4 * s.press + 0.25 * s.fr) * (0.25 + 0.75 * live) * dev.glowK - v.gem.uI);
+  const lit = (0.25 + 0.75 * live) * dev.glowK;
+  let g = (0.08 + 0.34 * s.press + 0.22 * s.fr) * lit - v.col.uI;                 // (the light rule written out: never over 0.2 a frame)
+  v.col.uI += g > 0.2 ? 0.2 : g < -0.2 ? -0.2 : g;
+  g = (0.25 + 0.4 * s.press + 0.25 * s.fr) * lit - v.gem.uI;
+  v.gem.uI += g > 0.2 ? 0.2 : g < -0.2 ? -0.2 : g;
   const dry = (st.ch | 0) < 1 || s.down >= 10.4 ? 1 : 0;                // (no drop in the thorns: spent, drained or never filled)
   if (Math.abs(s.fr - n.gold) > 4e-3 || n.tip !== dry) {
     n.gold = s.fr; n.tip = dry;
@@ -324,11 +344,12 @@ function bole(D, dev, v, f) {
 }
 
 function ties(D, dev, v, f) {
-  const st = dev.st, s = v.s, live = st.on !== false ? c01(dev.pw * 5) : 0, m = D._model(f.occ[0]);
+  const st = dev.st, s = v.s, live = s.live, m = D._model(f.occ[0]);
   // 7. the glyph: cut and all but dark until the boughs are bound
   const cl = st.clue ? st.clue.bind : null, tok = Array.isArray(cl) && cl.length === 3 ? (cl[0] | 0) * 36 + (cl[1] | 0) * 6 + (cl[2] | 0) : -1;
   if (tok !== v.wordN && v.mark.uI < 0.03) { v.wordN = tok; v.word[0] = tok < 0 ? 222 : tok; setWord(v.mark, v.word); }
-  v.mark.uI += glowStep((tok === v.wordN && tok >= 0 ? (st.bind | 0) > 2 ? 0.95 : 0.4 : 0) * (0.25 + 0.75 * live) * dev.glowK - v.mark.uI);
+  const g = (tok === v.wordN && tok >= 0 ? (st.bind | 0) > 2 ? 0.95 : 0.4 : 0) * (0.25 + 0.75 * live) * dev.glowK - v.mark.uI;
+  v.mark.uI += g > 0.2 ? 0.2 : g < -0.2 ? -0.2 : g;
   // 8. what lies on her: a tendon over each wrist, and the line
   const T = v.ties;
   if (m) {
@@ -357,10 +378,10 @@ function ties(D, dev, v, f) {
     a.x = LINE_AT[0]; a.y = LINE_AT[1]; a.z = LINE_AT[2]; D._toWorld(dev, a);
     g.x = GUIDE[0]; g.y = GUIDE[1]; g.z = GUIDE[2]; D._toWorld(dev, g);
     V2.x = a.x + (g.x - a.x) * up; V2.y = a.y + (g.y - a.y) * up; V2.z = a.z + (g.z - a.z) * up;
-    T.set(2, a, V2, 0.06 * up, 0.008);
+    v.hang.y = 0.06 * up; T.set(2, a, V2, 1, 0.008, v.hang);
     if (over > 0) {
       V2.x = g.x + (v.inner.x - g.x) * over; V2.y = g.y + (v.inner.y - g.y) * over; V2.z = g.z + (v.inner.z - g.z) * over;
-      T.set(3, g, V2, -0.03 * over, 0.008);
+      v.hang.y = 0.03 * over; T.set(3, g, V2, -1, 0.008, v.hang);
     } else T.hide(3);
   } else { T.hide(2); T.hide(3); }
   T.commit();
@@ -542,30 +563,34 @@ const KIND = {
     v.pole = [new THREE.Vector3(-0.8, 0.7, 0.15), new THREE.Vector3(0.8, 0.62, 0.15)];
     v.wrist = [new THREE.Vector3(...HIGH[0]), new THREE.Vector3(...HIGH[1])]; v.arm = [new THREE.Vector3(-0.42, 1.1, 0.1), new THREE.Vector3(0.42, 1.1, 0.1)];
     v.elbow = [new THREE.Vector3(), new THREE.Vector3()]; v.tip = [new THREE.Vector3(), new THREE.Vector3()];
-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0); v.inner = new THREE.Vector3(); v.guide = new THREE.Vector3(); v.pickAt = new THREE.Vector3(...PICK_AT); v.lay = new Float64Array(2); v.shed = 0;
-    v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01, line: 0.01, tide: 0.01, hit: 0, gap: 0.09, latch: 0.01, strain: 0.01, start: 0.01, slack: 0.01, pick: -1.01, lift: 0.01, ripe: 0.3, near: 0.01, dust: 0.01 };
+    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0); v.inner = new THREE.Vector3(); v.hang = new THREE.Vector3(0, 0.06, 0); v.guide = new THREE.Vector3(); v.pickAt = new THREE.Vector3(...PICK_AT); v.lay = new Float64Array(2); v.shed = 0;
+    v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01, line: 0.01, tide: 0.01, hit: 0, gap: 0.09, latch: 0.01, strain: 0.01, start: 0.01, live: 0.01, run: 0.01, slack: 0.01, pick: -1.01, lift: 0.01, ripe: 0.3, near: 0.01, dust: 0.01 };
+    v.t = new Float64Array(5); v.st = null; v.wait = 0;
     v.n = { bough: -1, bind: -1, dust: -1, vi: -1, gold: -1, gall: -1, turn: 99, pin: -1, tip: -1 };
     v.hue = null; v.ember = null; v.tick = 0; v.heard = 0; v.leaf = 0;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
-    const lit = (0.25 + 0.75 * live) * dev.glowK, cfg = dev.cfg;
+    const st = dev.st, s = v.s, n = v.n, dt = f.dt, pw = dev.pw * 5, live = st.on === false || !(pw > 0) ? 0 : pw < 1 ? pw : 1, run = live * dev.pwK;
+    s.live = live; s.run = run;
+    const lit = (0.25 + 0.75 * live) * dev.glowK, cfg = dev.cfg, leaf = cfg.leaf;     // (bounded in place: a worked-out number passed to a helper is boxed)
+    if (st !== v.st || --v.wait < 0) heed(v, st);
     // 1. her fever, in the roots: a slow swell of light, a sixth up and down
-    s.tmp += (c01(st.tmp) - s.tmp) * (1 - Math.exp(-dt * 0.6));
+    s.tmp += (v.t[0] - s.tmp) * (1 - Math.exp(-dt * 0.6));
     dev.ph += TAU * 0.4 * dt * live; if (dev.ph > 6283) dev.ph -= 6283.185307179586;
     const pulse = 1 + 0.15 * Math.sin(dev.ph), warm = (0.16 + 0.62 * s.tmp) * pulse * lit;
     // (the one tree in the hive with a fire of its own colour, its cosmetic `ember`, unless the player gave the whole device a hue)
     if (v.hue !== dev.look.hue || v.ember !== cfg.ember) { v.hue = dev.look.hue; v.ember = cfg.ember; setHex(dev.u.uGlowC, v.hue === HIVE_GLOW ? v.ember : v.hue, EMBER); }
-    if (v.gdv) v.gdv.uI += glowStep(warm - v.gdv.uI);
-    v.fanDv.uInner += glowStep((0.05 + 0.32 * s.tmp) * 2 * c01(cfg.leaf, 0.5) * lit - v.fanDv.uInner);   // (the cosmetic `leaf`)
+    if (v.gdv) { const g = warm - v.gdv.uI; v.gdv.uI += g > 0.2 ? 0.2 : g < -0.2 ? -0.2 : g; }
+    const inner = (0.05 + 0.32 * s.tmp) * 2 * (leaf >= 0 ? leaf < 1 ? leaf : 1 : 0.5) * lit - v.fanDv.uInner;
+    v.fanDv.uInner += inner > 0.2 ? 0.2 : inner < -0.2 ? -0.2 : inner;   // (the cosmetic `leaf`)
     // 2. the leaves: a sleeper's breath, or a fan
-    s.fan += (c01(st.fan) * run - s.fan) * (1 - Math.exp(-dt * 0.9));
+    s.fan += (v.t[1] * run - s.fan) * (1 - Math.exp(-dt * 0.9));
     s.beat += dt * live * TAU * (0.09 + 0.55 * s.fan); if (s.beat > 6283) s.beat -= 6283.185307179586;
     s.start = Math.max(0, s.start - dt * 0.9);                            // (the pin going home: one short shudder through all of them)
     v.fanDv.uK = 1.3; v.fanDv.uPh = s.beat + 5 * s.start * s.start; v.fanDv.uAmp = (0.03 + 0.14 * s.fan) * (0.3 + 0.7 * run) + 0.1 * s.start;
     if (!f.full) return;
-    boughs(D, dev, v, f); wheel(D, dev, v, f); bole(D, dev, v, f); ties(D, dev, v, f);
+    boughs(D, dev, v, f); wheel(D, dev, v, f); ripen(D, v, f); stores(D, dev, v, f); bole(D, dev, v, f); ties(D, dev, v, f);
   },
 };
 export default KIND;
