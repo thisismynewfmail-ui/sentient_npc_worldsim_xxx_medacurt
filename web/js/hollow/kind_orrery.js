@@ -75,7 +75,7 @@ const KIND = {
   reads: ['sp', 'bowl', 'tilt', 'cw', 'fl'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.45, 5.7, 0.1, 0.5, 2.4], detail: [0.1, 1.5, 0.1, 2.2, 0.6, 0.12], cam: [5.2, 2.1, -0.12],
-  beacons: [[C[0], C[1], C[2], 1.2, 'blood', (d) => c01(0.25 + 0.75 * d.st.sp) * (0.25 + 0.75 * c01(d.pw * 5)) * d.glowK]],
+  beacons: [[C[0], C[1], C[2], 1.2, 'blood', (d) => c01(0.25 + 0.75 * d.st.sp) * (d.pw > 0.2 ? 1 : 0.25 + 3.75 * d.pw) * d.glowK]],
   pick: [[-0.55, 0, -0.8, 0.55, 1.2, 1.0], [0.6, 0, -0.25, 1.1, 1.5, 0.35], [-0.3, 0, 1.0, 0.3, 3.1, 1.7], [-0.4, 1.9, -0.5, 0.4, 3.1, 1.0]],
   // (the machine's own points only: any other job, and whatever guides her in or out, is watched - never a hand to her)
   service: { rebalance: ['lever', [-0.42, 1.3, 1.34]], unjam: ['lever', [-0.42, 1.3, 1.34]], restart: ['tap', [-0.62, 0.95, 1.0]],
@@ -161,7 +161,7 @@ const KIND = {
     v.bowl.position.set(C[0], C[1] - 0.17, C[2]);
     D._farGeo(v, v.bowl, S.g.orrBowlFar);
     // the sealed flasks in the calyx, the newest one falling into its place
-    v.vialDv = fl('haem', 0, { uLevel: 0.97 });
+    v.vialDv = fl('haem', 0, { uLevel: 0.97, uBub: 0.001 });
     v.vials = D._inst(S.g.orrVial, S.m.fluid, v.vialDv, FL, near);
     // the spokes, the beads that ride the two outer rings, the three catches' lights: one draw, each its own brightness
     v.glowDv = { uColor: dev.u.uGlowC, uI: 1 };
@@ -171,7 +171,7 @@ const KIND = {
     // the two lines, port to elbow (closed all the way: nothing is ever seen to leave them)
     v.lines = D._flex(2, 10, 5, S.m.flesh, dev.u, v.att);
     v.b = new THREE.Vector3(); v.pa = D._toWorld(dev, PORTS[0].clone()); v.pb = D._toWorld(dev, PORTS[1].clone()); v.hang = false;
-    v.turn = new Float64Array(3); v.lit = new Float32Array(FL);
+    v.turn = new Float64Array(5); v.lit = new Float32Array(FL);
     v.s = { sp: 0.001, bowl: 0.001, rc: 0.351, crook: 0.001, band: 0.001, drop: 1.001, fl: -1, clock: 0.001, spoke: 0.001 };
     v.tint = null; v.tintC = new THREE.Color();
   },
@@ -179,7 +179,10 @@ const KIND = {
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, cw = st.cw ? 1 : 0, held = f.occ[0] ? 1 : 0;
     // (a dead deck or a stopped machine: every motor stands, every light sinks to a quarter; pwK and glowK alone never do)
-    const live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
+    // (written out: a number handed to a call is a new heap number, every frame)
+    let live = st.on !== false ? dev.pw * 5 : 0;
+    live = live > 1 ? 1 : live > 0 ? live : 0;
+    const run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
     // 1. the machine, eased: heavy rings, a slow bowl
     s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (cw ? 1.6 : 0.7)));
     s.bowl += (c01(st.bowl) - s.bowl) * (1 - Math.exp(-dt * 0.9));
@@ -188,7 +191,7 @@ const KIND = {
     s.band += (held - s.band) * (1 - Math.exp(-dt * 2.5));
     v.back.rotation.x = s.rc - BACK0 + 0.08;            // (two fingers' width behind her)
     // 2. the rings: each in its own plane, through its bearing; the counterweight off its mark, the outer one hangs crooked
-    const w = s.sp < 0.004 ? 0 : (0.3 + 0.7 * s.sp) * Math.min(1, s.sp * 6);
+    const w = s.sp < 0.01 ? 0 : (0.3 + 0.7 * s.sp) * Math.min(1, s.sp * 6 - 0.06);
     for (let i = 0; i < 3; i++) {
       const R = RINGS[i];
       v.turn[i] = (v.turn[i] + R[2] * w * dt) % TAU;
@@ -198,9 +201,14 @@ const KIND = {
     v.rings.instanceMatrix.needsUpdate = true;
     if (dev.cfg.ring !== v.tint) { v.tint = dev.cfg.ring; setHex(v.tintC, typeof v.tint === 'string' ? v.tint : '#2f7a52', '#2f7a52'); v.ringDv.uC2.copy(v.tintC); v.ringDv.uC1.setRGB(0.62, 0.44, 0.13).lerp(v.tintC, 0.4); }
     const sep = c01((s.sp - 0.2) / 0.6);
-    v.ringDv.uSep = sep * sep * (3 - 2 * sep); v.ringDv.uFlow = 0.02 + 0.5 * s.sp;
+    v.ringDv.uSep = sep * sep * (3 - 2 * sep); 
+    // (the shader multiplies uFlow by its clock: a phase is added up here and handed over as phase / clock, so the cells never
+    // jump when the rings change speed and lie still when they stand)
+    const clk = Math.max(1, f.t % 3600);
+    v.turn[3] += (0.02 * live + 0.5 * s.sp) * dt; v.turn[4] += (0.05 * live + 0.4 * s.sp) * dt;
+    v.ringDv.uFlow = v.turn[3] / clk; v.ringDv.uBub = 0.15 * live;
     v.ringDv.uI += glowStep(0.3 * lit * s.sp - v.ringDv.uI);
-    v.bowlDv.uLevel = 0.02 + 0.93 * s.bowl; v.bowlDv.uFlow = 0.05 + 0.4 * s.sp; v.bowlDv.uSep = 0.25 * v.ringDv.uSep;
+    v.bowlDv.uLevel = 0.02 + 0.93 * s.bowl; v.bowlDv.uFlow = v.turn[4] / clk; v.bowlDv.uBub = 0.15 * live; v.bowlDv.uSep = 0.25 * v.ringDv.uSep;
     v.bowlDv.uI += glowStep(0.16 * lit * s.bowl - v.bowlDv.uI);
     v.bowl.visible = s.bowl > 0.01;
     if (!f.full) return;
