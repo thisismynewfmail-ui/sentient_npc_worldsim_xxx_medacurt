@@ -1,0 +1,18 @@
+# KITP needs (files that are not mine)
+1. `tools/hollow_ui_shots.mjs` lines 25 and 152: `TP.Rig(kinds=("orrery", ...))` - the panel suite's stand-in is `tk_orrery` now (it hid the real Haem Orrery). Reproduction: `node tools/hollow_ui_shots.mjs --only panels` -> KeyError in the Rig once dev_orrery has no stand-in state. Fix: write `"tk_orrery"` in both places.
+2. `F/plan` trunk suites (light list): add `tests/test_hollow_panel_ground.py` (2 s) and `tests/test_hollow_panel_kind.py` (about 30 s, every live kind; `--kind <kind>` for one). Without them nothing runs these checks at a merge.
+3. `tests/test_hollow_controls_fuzz.py --kind <kind>` with a filter: some kinds are red on F-8 / I-PREFIX of the kind itself (kind files, package kitm). The plain run without S4 is green.
+4. DONE: the fuzz's S4 is green since fp/wp21a was merged.
+5. DONE: the safety suite is green.
+6. `tests/test_hollow_ground.py` section "days" (kits' own, announced there as next): two failures (banks under 0.6), the same on an untouched factory-next 46b0af4b.
+7. Merge note, fp/wp21b: `tests/test_hollow_panel.py`, the sequence_release line naming "orrery" is `tk_orrery` here: keep `tk_orrery`.
+8. Proposal, not built: `panel.rekey` can land on the pattern it had (an order of three has six patterns, one in six): the old answer then opens the lock shut anew. Going on to the next epoch with another pattern repairs it, but CONTROLS 3.9 says "epoch + 1" and `tests/test_hollow_ground.py` line 439 counts on it. Both would change together.
+9. Panel budget (item 25, settled in 22062267): `panel.values_budget(places)`, 0.3 ms up to four places, 0.02 more for each further one; 1536 bytes stay. Galley (0.20 ms alone, 1363 bytes), bellows and orchard are inside now. d2-yoke is the one at the edge: its own `vals()` costs 0.18 to 0.4 ms a pass (0.28 of 0.30 alone, 0.355 while other suites run): `dev_yoke.vals` works everything out on each call, and it runs once a place; `dev_galley.Vals` (a group worked out when one of its keys is read) is the pattern.
+10. d6-mimic `kind_mimic.js`: draw the drum's phase with `lockGlow(st.clue.drum)` of `widgets.js`. It is null until a panel has been open once in the session; showing the phase before that needs the server's real time in a world message (network owner).
+11. d3-tally: rows of its own `find` may send tone 4 (asleep) and 5 (unheard) now.
+12. `design/controls.md` says the load's tones are 1 / 2 / 3 for Steady / Heavy / At the limit; they are 0 / 1 / 2 now (doc_delta.md).
+13. DONE: `readers.patch` is in factory-next (5c65e614, `kindspec.acts_of`; tests/kinds asks the class).
+14. **Three device branches still have rows that say less than their tables** (read again 12:50 UTC): lavage, lung, stepmill (somnarium, ganglion and arbour have mended theirs). The exact entries to add to `sentient/hollow/kspec/<kind>.py`: `runs/kitp/patches/rows_missing.txt`. The per-kind gate (`tests/test_hollow_panel_kind.py --kind <kind>`) fails them until then (handbook 01_server.md:300: exactly the compiled table's).
+15. The handbook's demo (`runs/devkit/demo/panel`) registers its row without `verbs=` / `effects=`; the repository's copy (tests/test_hollow_panel_demo.py) writes them out now.
+16. d1-stepmill's own checks "let out by dark / by broken: she is off the stair, her crown still the hive's" are red on factory-next 5216302c with or without fp/kitp (FUZZ_SEED=468148516 tests/test_hollow_kind.py --kind stepmill --only OWN): kitd's bf6ab610 puts a crown moved out of back into the stock. Stepmill's check or kitd's rule has to follow the other.
+17. `runs/devkit/02_panel.md` (line 400 and wherever it says 0.3 ms): the budget grows with the places past four (point 9).

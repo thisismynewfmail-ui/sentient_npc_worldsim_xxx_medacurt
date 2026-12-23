@@ -1,0 +1,1 @@
+kitp-rv2 test_hollow_panel_math rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130749_31449_test_hollow_panel_math.log

@@ -1,0 +1,2 @@
+kitp-rv2 test_hollow_panel rc=0 657s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130604_28014_test_hollow_panel.log
+kitp-rv2 test_hollow_controls_fuzz rc=0 101s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131701_9876_test_hollow_controls_fuzz.log

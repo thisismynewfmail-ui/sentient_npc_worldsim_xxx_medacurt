@@ -1,0 +1,17 @@
+# hrun kitp-rv2 heavy 900 :: env FUZZ_SEED=468148516 python3 -B tests/test_hollow_kind.py --kind stepmill --only OWN
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  queued 2026-12-23T13:07:51+00:00
+# start 2026-12-23T13:07:51+00:00 on heavyX
+
+== stepmill (seed 468148516)
+FAIL OWN  the check broke: Node.js v22.24.0
+             at onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+             at TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+             at ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+             at defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31) {
+           code: 'ERR_MODULE_NOT_FOUND',
+           url: 'file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl/web/lib/three.module.min.js'
+         }
+         
+FAIL stepmill (seed 468148516): 0 ok, 1 failed, 0 skipped, 4.3 s (OWN 4.33)
+     again: FUZZ_SEED=468148516 python3 -B tests/test_hollow_kind.py --kind stepmill --only OWN
+# rc=1  10s (after 0s in the queue)

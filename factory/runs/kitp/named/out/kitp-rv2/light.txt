@@ -1,0 +1,10 @@
+kitp-rv2 test_hollow_panel rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130604_28013_test_hollow_panel.log
+kitp-rv2 test_hollow_panel_ground rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130649_28872_test_hollow_panel_ground.log
+kitp-rv2 test_hollow_panel_client rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130709_29239_test_hollow_panel_client.log
+kitp-rv2 test_hollow_panel_math rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130725_30332_test_hollow_panel_math.log
+kitp-rv2 test_hollow_panel_kind rc=0 209s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130737_31184_test_hollow_panel_kind.log
+kitp-rv2 test_hollow_panel_demo rc=0 56s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131106_3993_test_hollow_panel_demo.log
+kitp-rv2 test_hollow_registry rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131202_5688_test_hollow_registry.log
+kitp-rv2 test_hollow_words rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131223_6184_test_hollow_words.log
+kitp-rv2 test_hollow_safety rc=0 70s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131321_6825_test_hollow_safety.log
+kitp-rv2 test_hollow_economy rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131432_7566_test_hollow_economy.log

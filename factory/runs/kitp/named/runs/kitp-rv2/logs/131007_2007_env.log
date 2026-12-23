@@ -1,0 +1,87 @@
+# hrun kitp-rv2 heavy 900 :: env FUZZ_SEED=468148516 python3 -B tests/test_hollow_kind.py --kind stepmill --only OWN
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  queued 2026-12-23T13:10:07+00:00
+# start 2026-12-23T13:10:07+00:00 on heavyZ
+
+== stepmill (seed 468148516)
+ok   OWN  torque of six willing climbers: got 0.89949, want 0.9 (off by -0.00051, allowed 0.018)
+ok   OWN  the drum turns at the hive's speed: got 0.9, want 0.9 (off by -1.11e-16, allowed 0.018)
+ok   OWN  a wasted leg gives 0.7 of a climber, a hard one 1.0: got 0.855299, want 0.855 (off by +0.000299, allowed 0.0171)
+ok   OWN  six who drag their heels give 0.4 of it: got 0.36018, want 0.36 (off by +0.00018, allowed 0.0108)
+ok   OWN  stopping her stall stops hers alone (bits 4, her pace 0.0, her neighbour's 0.2)
+ok   OWN  a stopped stall takes nothing of her
+ok   OWN  the hive does not undo it at once
+ok   OWN  half a game hour later a Wright lets her stall go again
+ok   OWN  a restart lets go the stall that has stood, not the one stopped a moment ago (None, hand)
+ok   OWN  and that one half a game hour after its own stop
+ok   OWN  she who drags her heels goes slower than her neighbours (st.c 999949, [0.2, 0.08, 0.2] m/s)
+ok   OWN  salve at strain 0.30: 0.270 (ok)
+ok   OWN  salve at strain 0.54: 0.510 (ok)
+ok   OWN  salve at strain 0.58: 0.550 (ok)
+ok   OWN  salve at strain 0.60: 0.570 (ok)
+ok   OWN  salve at strain 0.30 out of the world: 0.270 (ok)
+ok   OWN  salve at strain 0.54 out of the world: 0.510 (ok)
+ok   OWN  salve at strain 0.58 out of the world: 0.550 (ok)
+ok   OWN  salve at strain 0.60 out of the world: 0.570 (ok)
+ok   OWN  the drum is wedged with six women on it (ok)
+ok   OWN  the wedge's sparks fly where ring and idler meet, at every facing ([(2.29, -2.14), (2.29, -2.14), (2.29, -2.14), (2.29, -2.14)]: m from place 6, m toward the drum)
+ok   OWN  a wedged drum is at rest within 6 s (0.0002)
+ok   OWN  the wedge lengthens nobody's session
+ok   OWN  on a wedged drum the crown can be prised off at once (['bolts', 'cams', 'cell', 'cover', 'crown', 'dial', 'guide', 'override', 'salve', 'speak', 'tap'])
+ok   OWN  crown, then down: she is out of a wedged stair
+ok   OWN  the whole release sequence works on a wedged drum
+ok   OWN  the belts stop: torque 0.09 < 0.30
+ok   OWN  the player's hand cannot start it
+ok   OWN  a Wright draws the wedge
+ok   OWN  and the four who are left turn it again (torque 0.56)
+ok   OWN  no hand starts a stall under a bare head
+ok   OWN  crown off on a wedged drum out of the world: no step and no strain once it turns again
+ok   OWN  jam: jam True, climb 0.0
+ok   OWN  broken: jam False, climb 0.0
+ok   OWN  off: jam False, climb 0.0
+ok   OWN  ease: jam False, climb 0.0
+ok   OWN  run: jam False, climb 1.0
+ok   OWN  five causes, five sentences {'jam': 'The drum is wedged. Every step stands.', 'broken': 'The drum is broken. Every step stands.', 'off': 'The drum is at rest. Every step stands.', 'ease': 'The stair is sparing her. Her step stands.', 'run': 'She climbs. The step comes down to meet her.'}
+ok   OWN  a stall record of None heals 
+ok   OWN  a stall record of 'x' heals 
+ok   OWN  a stall record of 5 heals 
+ok   OWN  a stall record of {} heals 
+ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals 
+ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals 
+ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals 
+ok   OWN  a stall record of [{'still': None, 'e': 0.882298, 'steps': heals 
+ok   OWN  cover is done (ok The cover comes up on strings of grease.)
+ok   OWN  slip is done (ok The shaft drops off its gear and spins free.)
+ok   OWN  cell is done (ok The gear lamp goes dark in your hand.)
+ok   OWN  the gear box shows it: [0, 1, 3, 7], and an empty lamp gives no second cell
+ok   OWN  hours later the shaft is in mesh, the lid down, the lamp lit (0)
+ok   OWN  the rail set true, over nobody, one and six: ['The rail settles true.', 'The rail settles true. Her shoulders come down.', 'The rail settles true. Six pairs of shoulders come down.']
+ok   OWN  spent at 0.065, her step has stopped under her
+ok   OWN  nobody restarts a spent woman's stall
+ok   OWN  rested to 0.40, the crown drives her up again
+ok   OWN  a minute of dragging her heels is punished 8 times (one in 8 s at most)
+ok   OWN  a true rail spares 15 % of the strain: got 0.85, want 0.85 (off by -1.776e-15, allowed 0.017)
+ok   OWN  let out by panel: she is off the stair, no crown on her
+ok   OWN  let out by freed: she is off the stair, no crown on her
+ok   OWN  let out by rescued: she is off the stair, no crown on her
+ok   OWN  let out by dark: she is off the stair, no crown on her
+ok   OWN  let out by broken: she is off the stair, no crown on her
+ok   OWN  let out by floor: she is off the stair, no crown on her
+ok   OWN  let out by bound: she is off the stair, no crown on her
+ok   OWN  let out by record: she is off the stair, no crown on her
+ok   OWN  without the layout's cells she stands where the layout would put her (off by 0.000)
+ok   OWN  with the shaft unshipped they climb for nothing (torque 0.03)
+ok   OWN  all of them done by a seen player (cover, slip, stopstall, crown, free, cams, bolts, cell, jam: alarm 0.50, 3 noises, on record ['bolts', 'cams', 'cover', 'jam', 'slip'])
+ok   OWN  the hive notices a seen player's (cover, slip, stopstall, crown, free, cams, bolts, cell, jam: alarm 0.50, 3 noises, on record ['bolts', 'cams', 'cover', 'jam', 'slip'])
+ok   OWN  all of them done by a hidden player (cover, slip, stopstall, crown, free, cams, bolts, cell, jam: alarm 0.00, 0 noises, on record [])
+ok   OWN  and nothing of a hidden player's, then or later (cover, slip, stopstall, crown, free, cams, bolts, cell, jam: alarm 0.00, 0 noises, on record [])
+ok   OWN  ring, idler and shaft: a tooth always over a gap, after 0 to 1000 m of climb (off by [0, 0, 0, 0, 0, 0] of a tooth)
+ok   OWN  nothing jumps where the count of teeth begins again (0.0000000 rad)
+ok   OWN  her segment and her gait at her own pace, a stopped one at none ([0.9, 0.4, 0], [0.2, 0.089] m/s)
+ok   OWN  the wedge is there when it is jammed, at the nip, and the drum stands ([0, 1], 0.60 m, 0.00000)
+ok   OWN  the cover stands up and the shaft's wheel is drawn out of mesh ([0, 1.749999998379262] rad, [0, 0.1599999963647264] m)
+ok   OWN  the gear lamp goes dark when its cell is taken ([0.7, 0])
+ok   OWN  without power it stands (0.00000)
+ok   OWN  the server's sparks fly where the wheels meet ([-1.1384782856101276, 0.7607265440136182, -0.18000000000000005])
+ok   OWN  the panel counts the steps that are drawn (0.1702 m apart, 0.20 m/s)
+ok   stepmill (seed 468148516): 80 ok, 0 failed, 0 skipped, 4.7 s (OWN 4.68)
+# rc=0  17s (after 0s in the queue)

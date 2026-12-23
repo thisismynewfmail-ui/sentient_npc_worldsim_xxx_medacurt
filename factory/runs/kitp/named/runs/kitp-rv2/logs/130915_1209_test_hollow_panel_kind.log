@@ -1,0 +1,70 @@
+# hrun kitp-rv2 light 300 :: python3 -B tests/test_hollow_panel_kind.py --kind shelfward --not-live
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  queued 2026-12-23T13:09:15+00:00
+# start 2026-12-23T13:09:15+00:00 on light5
+== shelfward (sentient.hollow.dev_shelfward), seed 1523358903
+ok   shelfward has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_shelfward)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks', 'find'], sig 48ab57eb, 40 widgets: {'bars': 1, 'button': 4, 'curve': 1, 'dial': 1, 'find': 1, 'gauge': 3, 'lamp': 3, 'list': 2, 'lock': 1, 'log': 1, 'meter': 5, 'note': 1, 'phrases': 2, 'readout': 4, 'section': 4, 'seq': 2, 'series': 1, 'slotmap': 1, 'spark': 1, 'vitals': 1}
+     verbs: {'care': ['dial', 'speak', 'spouts', 'tap'], 'hive': ['rekey', 'retune'], 'release': ['free', 'open_tier', 'prise', 'sigil', 'tumble'], 'sabotage': ['bl_open', 'bl_pawl', 'jam_open']}
+     effects: {'jam_open': '-', 'bl_open': '(step)', 'bl_pawl': 'line_zero:mainspring@dev:0'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   care     dial.lamp at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned up to 22']
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     spouts    at None in held    -> ok 'Ten basins fill. Along the tier, hands reach for them.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   release  free      at 0 in held    -> ok 'The grille hisses up. She ducks out under it.'; log ['A grille raised at niche 1']
+ok   release  open_tier at None in held    -> ok 'Ten grilles go up like a breath drawn in.'; log ['A grille raised at niche 1', 'A grille raised at niche 2', 'A grille raised at niche 3', 'A grille raised at niche 4', 'A grille raised at niche 5', 'A grille raised at niche 6', 'A grille raised at niche 7', 'A grille raised at niche 8', 'A grille raised at niche 9', 'A grille raised at niche 10']
+ok   release  prise     at 0 in held    -> ok 'It shrieks up a rib at a time and stands. Not for long.'; alarm +0.08
+ok   release  sigil     at 0 in held    -> ok 'The glyphs turn over for it. The grille stands.'; record lv 0.03 fx None; log ['A lock was opened']
+ok   release  tumble    at 1 in held    -> ok 'The key slides: the grille lifts off its sill.'; record lv 0.03 fx None; log ['A lock was opened']
+ok   sabotage bl_open   at None in tamper  -> ok 'The shell of the housing swings back. The coil ticks.'; record lv 0.0 fx (step)
+ok   sabotage bl_pawl   at None in tamper  -> ok 'The coil runs out with a long dry rattle and sags.'; record lv 0.05 fx line_zero:mainspring@dev:0
+ok   sabotage jam_open  at None in tamper  -> ok 'The grille of niche 1 leans and bites. It will not come down.'; record lv 0.03 fx None
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 10}))
+ok   a creative (unseen) player: 3 of 3 sabotages answered Counter({'ok': 3}), no alarm, no record
+     [verbs 0.9 s]
+-- words
+ok   I-WORDS: 1080 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 11675 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.42 ms of CPU (10 places); {tab: (ms, how often vals() ran)} {'held': (0.272, 10), 'machine': (0.057, 1), 'hive': (0.019, 0), 'tamper': (0.029, 1), 'looks': (0.009, 0), 'find': (0.01, 0)}
+ok   live: the message after 5 s, held tab: 511 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 390 bytes <= 1536
+     [size 0.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 1.7 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 120 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.2 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1523358903: {'work': 222, 'out_driven': 8742, 'verb': 430, 'ok': 183, 'refused': 247, 'out_offered': 215, 'quiet': 74, 'junk': 99, 'fill': 30, 'lever': 45}
+     [walks 22.4 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: shelfward out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: shelfward out after 1 of its steps (['prise']): no worse ([])
+ok   I-PREFIX: shelfward out after 2 of its steps (['prise', 'free']): no worse ([])
+ok   I-PREFIX ran on 3 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: shelfward's release sequence driven step by step frees her (driven)
+     [prefix 0.2 s]
+-- uexp
+     projected for the next game hour: {'hunger': 0.0, 'thirst': 0.0}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.1 s]
+-- care
+ok   I-CARE: 7 offered verbs against their twins over their windows: nobody worse
+     [care 2.7 s]
+-- browser
+ok   the browser draws every widget of every tab (116; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (15 acts of 10 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.9 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== shelfward: all ok in 29.8 s
+ALL OK: 1 kinds in 29.8 s (shelfward)
+# rc=0  33s (after 0s in the queue)

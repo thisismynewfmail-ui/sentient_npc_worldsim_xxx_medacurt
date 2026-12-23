@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "kitp",
+   "title": "KITP The control panels' shared ground",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/READY.md for every finished, green, signed commit."
+  }
+ },
+ "id": "kitp",
+ "run": "wf_72f23323-e00",
+ "started": "2026-12-23T12:43:14.680Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "a5965eaceca92dfee",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "aadafc104ded2af41",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/kitp",
+ "head": "1871fc026af92dcde3e39dac30efc04c041f0811",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:16Z"
+}

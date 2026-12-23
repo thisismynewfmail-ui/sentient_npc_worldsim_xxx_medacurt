@@ -1,0 +1,834 @@
+# hrun kitp-rv2 light 500 :: python3 -B tests/test_hollow_panel_kind.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp  queued 2026-12-23T13:07:37+00:00
+# start 2026-12-23T13:07:37+00:00 on light2
+== berth (sentient.hollow.dev_berth), seed 1505862270
+ok   berth has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_berth)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 1c4258a4, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on berth (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.6 s]
+-- words
+ok   I-WORDS: 105 strings of the panel pass the content scans []
+     [words 0.4 s]
+-- size
+ok   spec size: 4764 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.03, 0), 'machine': (0.013, 0), 'hive': (0.012, 0), 'looks': (0.008, 0)}
+ok   live: the message after 5 s, held tab: 392 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 187 bytes <= 1536
+     [size 0.1 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.3 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on berth (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on berth (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1505862270: {'verb': 267, 'ok': 250, 'fill': 253, 'lever': 32, 'out_offered': 499, 'work': 159, 'none': 72, 'junk': 61, 'refused': 17, 'quiet': 56}
+     [walks 10.7 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 1.9 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.4 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== berth: all ok in 16.3 s
+== frame (sentient.hollow.dev_frame), seed 1702742727
+ok   frame has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_frame)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig cd1f974c, 13 widgets: {'button': 2, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free'], 'sabotage': ['halt']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+ok   sabotage halt      at None in tamper  -> ok 'It is done.'; alarm +0.05; record lv 0.0 fx None
+[hollow] a panel verb refused on frame (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 1 of 1 sabotages answered Counter({'ok': 1}), no alarm, no record
+     [verbs 0.8 s]
+-- words
+ok   I-WORDS: 121 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4893 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.066, 1), 'machine': (0.035, 0), 'hive': (0.025, 0), 'tamper': (0.023, 0), 'looks': (0.015, 0)}
+ok   live: the message after 5 s, held tab: 404 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 290 bytes <= 1536
+     [size 0.5 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.5 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on frame (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on frame (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1702742727: {'junk': 76, 'out_offered': 567, 'quiet': 60, 'fill': 225, 'lever': 37, 'verb': 296, 'ok': 256, 'work': 163, 'none': 43, 'refused': 40}
+     [walks 6.7 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.6 s]
+-- browser
+ok   the browser draws every widget of every tab (50; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (3 acts of 2 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.7 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== frame: all ok in 10.0 s
+== cocoon (sentient.hollow.dev_cocoon), seed 450982425
+ok   cocoon has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_cocoon)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig cbc849b6, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on cocoon (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.2 s]
+-- words
+ok   I-WORDS: 106 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4694 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.047, 1), 'machine': (0.014, 0), 'hive': (0.016, 0), 'looks': (0.008, 0)}
+ok   live: the message after 5 s, held tab: 422 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 189 bytes <= 1536
+     [size 0.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.4 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on cocoon (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cocoon (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 450982425: {'verb': 263, 'ok': 236, 'fill': 243, 'lever': 32, 'out_offered': 543, 'work': 149, 'junk': 96, 'none': 63, 'refused': 27, 'quiet': 54}
+     [walks 12.7 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.7 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.1 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== cocoon: all ok in 15.6 s
+== loom (sentient.hollow.dev_loom), seed 807368473
+ok   loom has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_loom)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 8e429231, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on loom (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.4 s]
+-- words
+ok   I-WORDS: 110 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4656 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.044, 1), 'machine': (0.012, 0), 'hive': (0.02, 0), 'looks': (0.008, 0)}
+ok   live: the message after 5 s, held tab: 403 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 186 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.5 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on loom (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on loom (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 807368473: {'junk': 96, 'out_offered': 530, 'work': 136, 'verb': 260, 'ok': 232, 'fill': 246, 'lever': 25, 'none': 76, 'refused': 28, 'quiet': 61}
+     [walks 17.5 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.1 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.8 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.0 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== loom: all ok in 20.9 s
+== memory (sentient.hollow.dev_memory), seed 1236199937
+ok   memory has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_memory)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 03477e27, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on memory (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.4 s]
+-- words
+ok   I-WORDS: 108 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4599 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.064, 1), 'machine': (0.016, 0), 'hive': (0.023, 0), 'looks': (0.012, 0)}
+ok   live: the message after 5 s, held tab: 390 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 251 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 1.0 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.3 s]
+-- walks
+[hollow] a panel verb refused on memory (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on memory (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1236199937: {'work': 163, 'fill': 275, 'lever': 30, 'out_offered': 444, 'junk': 83, 'verb': 211, 'ok': 194, 'none': 89, 'refused': 17, 'quiet': 49}
+     [walks 16.1 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 1 offered verbs against their twins over their windows: nobody worse
+     [care 2.9 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.6 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== memory: all ok in 21.7 s
+== cradle (sentient.hollow.dev_cradle), seed 1584024674
+ok   cradle has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_cradle)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig e5b0b772, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+[hollow] cradle's release went past what a device may do to a body (sedation - cradle_w0): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on cradle (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.4 s]
+-- words
+ok   I-WORDS: 103 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4551 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.04, 1), 'machine': (0.015, 0), 'hive': (0.014, 0), 'looks': (0.012, 0)}
+ok   live: the message after 5 s, held tab: 312 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 180 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.5 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.2 s]
+-- walks
+[hollow] a panel verb refused on cradle (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cradle (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1584024674: {'work': 131, 'out_offered': 522, 'junk': 77, 'verb': 275, 'ok': 247, 'fill': 252, 'lever': 33, 'refused': 28, 'quiet': 51, 'none': 81}
+     [walks 17.5 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.1 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.7 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.3 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== cradle: all ok in 21.1 s
+== organ (sentient.hollow.dev_organ), seed 736924250
+ok   organ has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_organ)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 130632e2, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on organ (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.5 s]
+-- words
+ok   I-WORDS: 104 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4564 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.04, 1), 'machine': (0.016, 0), 'hive': (0.015, 0), 'looks': (0.008, 0)}
+ok   live: the message after 5 s, held tab: 355 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 256 bytes <= 1536
+     [size 0.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.6 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.2 s]
+-- walks
+[hollow] a panel verb refused on organ (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on organ (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 736924250: {'verb': 252, 'ok': 236, 'none': 62, 'work': 165, 'fill': 255, 'lever': 36, 'out_offered': 542, 'quiet': 47, 'refused': 16, 'junk': 83}
+     [walks 18.9 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.1 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 1 offered verbs against their twins over their windows: nobody worse
+     [care 2.8 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.2 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== organ: all ok in 24.6 s
+== dynamo (sentient.hollow.dev_dynamo), seed 1135183744
+ok   dynamo has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_dynamo)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig a9cbd8dc, 14 widgets: {'button': 2, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'slotmap': 1, 'vitals': 1}
+     verbs: {'hive': ['unjam'], 'release': ['free'], 'sabotage': ['jam']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+ok   sabotage jam       at None in tamper  -> ok 'It is done.'; alarm +0.10; record lv 0.0 fx None
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 1 of 1 sabotages answered Counter({'ok': 1}), no alarm, no record
+     [verbs 1.7 s]
+-- words
+ok   I-WORDS: 219 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 5143 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (3 places); {tab: (ms, how often vals() ran)} {'held': (0.081, 1), 'machine': (0.036, 0), 'hive': (0.037, 0), 'tamper': (0.033, 0), 'looks': (0.017, 0)}
+ok   live: the message after 5 s, held tab: 587 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 257 bytes <= 1536
+     [size 0.6 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 1.4 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 30 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.3 s]
+-- walks
+[hollow] a panel verb refused on dynamo (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1135183744: {'verb': 194, 'ok': 183, 'out_offered': 775, 'none': 227, 'junk': 88, 'quiet': 68, 'work': 168, 'fill': 124, 'lever': 31, 'refused': 11}
+     [walks 16.0 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.1 s]
+-- browser
+ok   the browser draws every widget of every tab (52; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (3 acts of 2 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.4 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== dynamo: all ok in 21.9 s
+== maw (sentient.hollow.dev_maw), seed 1276849342
+ok   maw has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_maw)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 906ebbb2, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on maw (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.5 s]
+-- words
+ok   I-WORDS: 99 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 4570 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.034, 1), 'machine': (0.01, 0), 'hive': (0.012, 0), 'looks': (0.008, 0)}
+ok   live: the message after 5 s, held tab: 322 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 180 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.6 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on maw (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on maw (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1276849342: {'quiet': 49, 'out_offered': 480, 'junk': 82, 'verb': 225, 'ok': 209, 'none': 94, 'fill': 261, 'lever': 32, 'work': 157, 'refused': 16}
+     [walks 12.2 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.1 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 1 offered verbs against their twins over their windows: nobody worse
+     [care 1.6 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.5 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== maw: all ok in 16.1 s
+== vine (sentient.hollow.dev_vine), seed 808087949
+ok   vine has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_vine)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['machine', 'hive', 'looks'], sig d504eea0, 6 widgets: {'lamp': 2, 'list': 2, 'log': 1, 'meter': 1, 'section': 0}
+     verbs: {}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+[hollow] a panel verb refused on vine (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.1 s]
+-- words
+ok   I-WORDS: 67 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 3497 bytes at most (hive tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.008, 0), 'hive': (0.012, 0), 'looks': (0.005, 0)}
+ok   live: the message after 5 s, machine tab: 105 bytes <= 1536
+     [size 0.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.1 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 6 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 808087949: {'none': 450, 'work': 198, 'quiet': 77, 'junk': 110, 'lever': 38, 'fill': 27}
+     [walks 2.6 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.6 s]
+-- browser
+ok   the browser draws every widget of every tab (20; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (0 acts of 0 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.0 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== vine: all ok in 4.7 s
+== echo (sentient.hollow.dev_echo), seed 2110810524
+ok   echo has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_echo)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['held', 'machine', 'hive', 'looks'], sig 9ae8a0fa, 12 widgets: {'button': 1, 'gauge': 1, 'lamp': 2, 'list': 3, 'log': 1, 'meter': 1, 'note': 1, 'readout': 1, 'section': 0, 'vitals': 1}
+     verbs: {'release': ['free']}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+[hollow] a panel verb refused on echo (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.2 s]
+-- words
+ok   I-WORDS: 102 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 4587 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places); {tab: (ms, how often vals() ran)} {'held': (0.03, 1), 'machine': (0.008, 0), 'hive': (0.01, 0), 'looks': (0.006, 0)}
+ok   live: the message after 5 s, held tab: 378 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 185 bytes <= 1536
+     [size 0.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.3 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.2 s]
+-- walks
+[hollow] a panel verb refused on echo (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on echo (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 2110810524: {'junk': 83, 'out_offered': 455, 'verb': 234, 'ok': 216, 'fill': 286, 'lever': 29, 'work': 134, 'none': 77, 'quiet': 57, 'refused': 18}
+     [walks 12.0 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 1 offered verbs against their twins over their windows: nobody worse
+     [care 0.6 s]
+-- browser
+ok   the browser draws every widget of every tab (42; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (1 acts of 1 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.5 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== echo: all ok in 14.0 s
+== skinvat (sentient.hollow.dev_fixtures), seed 173644724
+ok   skinvat has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_fixtures)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['machine', 'hive', 'looks'], sig 2ffb2cdc, 6 widgets: {'lamp': 2, 'list': 2, 'log': 1, 'meter': 1, 'section': 0}
+     verbs: {}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+[hollow] a panel verb refused on skinvat (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.1 s]
+-- words
+ok   I-WORDS: 67 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 3468 bytes at most (hive tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.01, 0), 'hive': (0.014, 0), 'looks': (0.007, 0)}
+ok   live: the message after 5 s, machine tab: 105 bytes <= 1536
+     [size 0.0 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.0 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 6 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 173644724: {'none': 464, 'junk': 103, 'lever': 42, 'work': 201, 'quiet': 74, 'fill': 16}
+     [walks 1.7 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.3 s]
+-- browser
+ok   the browser draws every widget of every tab (20; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (0 acts of 0 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.2 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== skinvat: all ok in 2.4 s
+== rest (sentient.hollow.dev_fixtures), seed 1949688564
+ok   rest has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_fixtures)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['machine', 'hive', 'looks'], sig 6ba26e03, 6 widgets: {'lamp': 2, 'list': 2, 'log': 1, 'meter': 1, 'section': 0}
+     verbs: {}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+[hollow] a panel verb refused on rest (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.0 s]
+-- words
+ok   I-WORDS: 64 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 3428 bytes at most (hive tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.007, 0), 'hive': (0.01, 0), 'looks': (0.006, 0)}
+ok   live: the message after 5 s, machine tab: 105 bytes <= 1536
+     [size 0.0 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.0 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 6 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1949688564: {'lever': 38, 'quiet': 77, 'none': 435, 'junk': 127, 'work': 195, 'fill': 28}
+     [walks 1.1 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.2 s]
+-- browser
+ok   the browser draws every widget of every tab (20; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (0 acts of 0 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.4 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== rest: all ok in 1.8 s
+== nexus (sentient.hollow.dev_fixtures), seed 214448986
+ok   nexus has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_fixtures)
+     (a live kind still on the framework's fallback panel: that is what is judged)
+     tabs ['machine', 'hive', 'looks'], sig 0fa0efee, 6 widgets: {'lamp': 2, 'list': 2, 'log': 1, 'meter': 1, 'section': 0}
+     verbs: {}
+     effects: {}
+-- verbs
+ok   its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} ({})
+[hollow] a panel verb refused on nexus (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 0 of 0 sabotages answered Counter(), no alarm, no record
+     [verbs 0.1 s]
+-- words
+ok   I-WORDS: 63 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 3399 bytes at most (machine tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.008, 0), 'hive': (0.008, 0), 'looks': (0.005, 0)}
+ok   live: the message after 5 s, machine tab: 105 bytes <= 1536
+     [size 0.1 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.1 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 6 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 214448986: {'none': 442, 'work': 208, 'quiet': 86, 'junk': 94, 'lever': 55, 'fill': 15}
+     [walks 1.2 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.2 s]
+-- browser
+ok   the browser draws every widget of every tab (20; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (0 acts of 0 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.2 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== nexus: all ok in 2.0 s
+== tally (sentient.hollow.dev_tally), seed 849030575
+ok   tally has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_tally)
+     tabs ['machine', 'hive', 'tamper', 'looks', 'find'], sig 53f096b5, 15 widgets: {'bars': 1, 'button': 2, 'find': 1, 'gauge': 1, 'lamp': 4, 'list': 2, 'log': 1, 'meter': 1, 'readout': 1, 'section': 0, 'seq': 1}
+     verbs: {'loot': ['bands'], 'sabotage': ['dim', 'ov_open', 'ov_push', 'silence', 'tangle']}
+     effects: {'tangle': 'freeze:census:1', 'bands': 'take:hive_band:1', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   loot     bands     at None in machine -> ok 'Cold black chitin, light as a wafer. No name in them yet.'
+note  sabotage dim       NOT JUDGED here (no row of a find, no place ever taken): test_hollow_kind.py --kind tally --only U6 acts it (REACH)
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+note  sabotage silence   NOT JUDGED here (no row of a find, no place ever taken): test_hollow_kind.py --kind tally --only U6 acts it (REACH)
+ok   sabotage tangle    at None in tamper  -> ok 'The tendons bind. The drum groans round once more and stands.'; record lv 0.05 fx freeze:census:1 until +50 s; log ['The spindle stopped']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 1 of 3 sabotages answered Counter({'ok': 1}), no alarm, no record
+     [verbs 0.6 s]
+-- words
+ok   I-WORDS: 160 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 6753 bytes at most (tamper tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.028, 1), 'hive': (0.023, 1), 'tamper': (0.035, 1), 'looks': (0.013, 1), 'find': (0.014, 1)}
+ok   live: the message after 5 s, machine tab: 185 bytes <= 1536
+     [size 0.1 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.1 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 849030575: {'verb': 224, 'refused': 22, 'quiet': 67, 'ok': 202, 'lever': 52, 'junk': 103, 'work': 183, 'fill': 27, 'none': 244}
+     [walks 2.3 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.1 s]
+-- browser
+ok   the browser draws every widget of every tab (62; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (4 acts of 2 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.3 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== tally: all ok in 3.6 s
+== carillon (sentient.hollow.dev_carillon), seed 583726451
+ok   carillon has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_carillon)
+     tabs ['machine', 'hive', 'tamper', 'looks'], sig 0b317adf, 47 widgets: {'bars': 1, 'button': 16, 'flow': 1, 'lamp': 3, 'list': 3, 'lock': 1, 'log': 1, 'meter': 2, 'note': 1, 'pins': 1, 'readout': 6, 'ring': 1, 'section': 6, 'seq': 2, 'spark': 1, 'strip': 1}
+     verbs: {'hive': ['rekey', 'restart', 'retune', 'tune'], 'sabotage': ['muffle', 'ov_open', 'ov_push', 'pins', 'spindle', 'wedge']}
+     effects: {'spindle': '(step)', 'wedge': 'stop', 'muffle': '-', 'pins': 'lockout:24', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   sabotage muffle    at None in tamper  -> ok 'The sinew draws tight. That chime says nothing now, and every pattern that needs it is noise.'; record lv 0.03 fx None
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage pins      at None in tamper  -> ok 'The drum turns over, wrong.'; record lv 0.03 fx lockout:24 until +1200 s; log ['A lock was opened']
+ok   sabotage spindle   at None in tamper  -> ok 'The catch drops. The drum strains against it.'; record lv 0.0 fx (step)
+ok   sabotage wedge     at None in tamper  -> ok 'The wedge bites beside the drum. Overhead the striker shuts against a chime and stays. It calls nobody until a Wright draws it out.'; record lv 0.05 fx stop; log ['The striker stopped']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 12}))
+ok   a creative (unseen) player: 4 of 4 sabotages answered Counter({'ok': 4}), no alarm, no record
+     [verbs 0.2 s]
+-- words
+ok   I-WORDS: 314 strings of the panel pass the content scans []
+     [words 0.0 s]
+-- size
+ok   spec size: 14858 bytes at most (tamper tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.1, 1), 'hive': (0.085, 1), 'tamper': (0.157, 1), 'looks': (0.069, 1)}
+ok   live: the message after 5 s, machine tab: 409 bytes <= 1536
+     [size 0.4 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.1 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 8 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 583726451: {'work': 183, 'verb': 268, 'refused': 98, 'junk': 97, 'ok': 170, 'fill': 29, 'lever': 41, 'quiet': 81, 'none': 201}
+     [walks 3.6 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 4 offered verbs against their twins over their windows: nobody worse
+     [care 3.6 s]
+-- browser
+ok   the browser draws every widget of every tab (112; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (70 acts of 4 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.5 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== carillon: all ok in 8.5 s
+ALL OK: 16 kinds in 205.2 s (berth, frame, cocoon, loom, memory, cradle, organ, dynamo, maw, vine, echo, skinvat, rest, nexus, tally, carillon)
+# rc=0  209s (after 0s in the queue)

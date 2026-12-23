@@ -1,0 +1,36 @@
+# hrun kitp-rv2 light 200 :: python3 -B tests/test_hollow_panel_kind.py --kind stepmill --not-live --only verbs
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/mut  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/mut  queued 2026-12-23T13:08:02+00:00
+# start 2026-12-23T13:08:21+00:00 on light3
+== stepmill (sentient.hollow.dev_stepmill), seed 468148516
+ok   stepmill has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_stepmill)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 49e22b55, 43 widgets: {'bars': 1, 'bones': 1, 'button': 4, 'curve': 1, 'dial': 2, 'face': 1, 'flow': 1, 'gauge': 2, 'lamp': 3, 'list': 2, 'lock': 3, 'log': 1, 'meter': 2, 'note': 2, 'phrases': 2, 'pins': 1, 'readout': 2, 'ring': 1, 'section': 2, 'seq': 3, 'series': 1, 'slotmap': 1, 'spark': 1, 'strip': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['dial', 'guide', 'salve', 'speak', 'stopstall', 'tap'], 'hive': ['restart', 'unjam'], 'loot': ['cell'], 'release': ['crown', 'free', 'override'], 'sabotage': ['bolts', 'cams', 'cover', 'jam', 'ov_open', 'ov_push', 'slip']}
+     effects: {'jam': 'jam', 'cover': '(step)', 'slip': 'line_zero:torque@dev:3', 'cams': 'stale:alloc', 'bolts': 'lockout:2', 'cell': 'take:lumen_cell:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+note  care     dial.dead NOT JUDGED here ('It is rusted fast.'): test_hollow_kind.py --kind stepmill --only U6 acts it (REACH)
+ok   care     dial.drum at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     guide     at None in machine -> ok 'The rail settles true. Five pairs of shoulders come down.'; record lv 0.03 fx None
+ok   care     salve     at 0 in held    -> ok 'Cool gel over the raw places. She lets out a breath.'
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     stopstall at 0 in held    -> ok 'Her step sinks level and stands. She leans on the rail and breathes.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   loot     cell      at None in machine -> ok 'The gear lamp goes dark in your hand.'
+ok   release  crown     at 1 in held    -> ok 'The crown goes slack. It will come away with her.'
+ok   release  free      at 1 in held    -> ok 'She steps off onto a floor that stays where it is.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   sabotage bolts     at None in tamper  -> ok 'The stall bolts drop. The stair will take nobody new for two hours.'; record lv 0.03 fx lockout:2 until +100 s; log ['A lock was opened']
+ok   sabotage cams      at None in tamper  -> ok 'The cams sit wrong now. The hive will count the wrong climbers.'; record lv 0.03 fx stale:alloc; log ['A lock was opened']
+ok   sabotage cover     at None in tamper  -> ok 'The cover comes up on strings of grease.'; record lv 0.0 fx (step)
+ok   sabotage jam       at None in tamper  -> ok 'The drum grinds, shudders and stands. Overhead the shaft runs down.'; alarm +0.10; record lv 0.05 fx jam
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage slip      at None in tamper  -> ok 'The shaft drops off its gear and spins free.'; alarm +0.05; record lv 0.05 fx line_zero:torque@dev:3 until +150 s
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 10}))
+ok   a creative (unseen) player: 5 of 5 sabotages answered Counter({'ok': 5}), no alarm, no record
+     [verbs 1.0 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== stepmill: all ok in 1.1 s
+ALL OK: 1 kinds in 1.1 s (stepmill)
+# rc=0  3s (after 19s in the queue)

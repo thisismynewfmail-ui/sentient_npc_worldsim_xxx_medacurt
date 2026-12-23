@@ -1,0 +1,1 @@
+kitp-rv2 env rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130751_31510_env.log

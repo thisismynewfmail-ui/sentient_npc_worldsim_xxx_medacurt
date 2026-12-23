@@ -1,0 +1,57 @@
+# hrun kitp-rv2 light 300 :: python3 -B tests/test_hollow_panel_kind.py --kind tally --not-live
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/ovl  queued 2026-12-23T13:09:11+00:00
+# start 2026-12-23T13:09:12+00:00 on light5
+== tally (sentient.hollow.dev_tally), seed 849030575
+ok   tally has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_tally)
+     tabs ['machine', 'hive', 'tamper', 'looks', 'find'], sig 53f096b5, 15 widgets: {'bars': 1, 'button': 2, 'find': 1, 'gauge': 1, 'lamp': 4, 'list': 2, 'log': 1, 'meter': 1, 'readout': 1, 'section': 0, 'seq': 1}
+     verbs: {'loot': ['bands'], 'sabotage': ['dim', 'ov_open', 'ov_push', 'silence', 'tangle']}
+     effects: {'tangle': 'freeze:census:1', 'bands': 'take:hive_band:1', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   loot     bands     at None in machine -> ok 'Cold black chitin, light as a wafer. No name in them yet.'
+note  sabotage dim       NOT JUDGED here (no row of a find, no place ever taken): test_hollow_kind.py --kind tally --only U6 acts it (REACH)
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+note  sabotage silence   NOT JUDGED here (no row of a find, no place ever taken): test_hollow_kind.py --kind tally --only U6 acts it (REACH)
+ok   sabotage tangle    at None in tamper  -> ok 'The tendons bind. The drum groans round once more and stands.'; record lv 0.05 fx freeze:census:1 until +50 s; log ['The spindle stopped']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 1 of 3 sabotages answered Counter({'ok': 1}), no alarm, no record
+     [verbs 0.1 s]
+-- words
+ok   I-WORDS: 160 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 6753 bytes at most (tamper tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (0 places); {tab: (ms, how often vals() ran)} {'machine': (0.021, 1), 'hive': (0.016, 1), 'tamper': (0.024, 1), 'looks': (0.01, 1), 'find': (0.01, 1)}
+ok   live: the message after 5 s, machine tab: 185 bytes <= 1536
+     [size 0.0 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.0 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 849030575: {'verb': 224, 'refused': 22, 'quiet': 67, 'ok': 202, 'lever': 52, 'junk': 103, 'work': 183, 'fill': 27, 'none': 244}
+     [walks 0.8 s]
+-- prefix
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+note  I-CARE: nothing is offered on it in the twins' hive: nothing judged
+     [care 0.1 s]
+-- browser
+ok   the browser draws every widget of every tab (62; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (4 acts of 2 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.4 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== tally: all ok in 1.8 s
+ALL OK: 1 kinds in 1.8 s (tally)
+# rc=0  3s (after 1s in the queue)

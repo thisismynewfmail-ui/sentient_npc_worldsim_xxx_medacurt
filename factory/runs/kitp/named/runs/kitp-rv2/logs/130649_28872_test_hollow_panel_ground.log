@@ -1,0 +1,199 @@
+# hrun kitp-rv2 light 300 :: python3 -B tests/test_hollow_panel_ground.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp  queued 2026-12-23T13:06:49+00:00
+# start 2026-12-23T13:06:49+00:00 on light5
+-- undone: the pack, the log and the lock after an act that did not happen
+[hollow] the player's 'worse' on tk_undone raised started st.x, strain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   an act answered 'refused' gives the pack back whole, each thing in its own place (('refused', 'Nothing happens.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   an act answered 'precondition' gives the pack back whole, each thing in its own place (('precondition', 'The hopper is shut.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   an act answered 'nothing' gives the pack back whole, each thing in its own place (('nothing', 'Nothing changes.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+[error in a Hollow device panel: the effect of raises (h1:tk_undone:901)] 2026-12-23 13:06:53
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp/sentient/hollow/panel.py", line 4160, in _run
+    code, text, extra = _effect(D, conn, c, vb, a, place, arg)
+                        ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp/sentient/hollow/panel.py", line 4265, in _effect
+    r = f(H, hive, dev, place, arg, by, conn)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp/tests/test_hollow_panel_ground.py", line 172, in <lambda>
+    do_raises=lambda self, H, hive, dev, *a: {}[spend(self, H, dev, "oops")],
+                                             ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'oops'
+[error] if this happens again it is counted, with a line every 30 s
+ok   an act answered 'refused' gives the pack back whole, each thing in its own place (('refused', 'Nothing happens.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   the right answer, and the kind says not now (('precondition', 'The bolt is still under load.'))
+ok     ... the lock is shut still, its verb offered again and no log says it opened ([])
+ok     ... the bolt free, it opens: once, and says so (('ok', 'It is done.'), ['A lock was opened'])
+ok   undone: the monitor undid nothing it was not meant to ({})
+-- refusal: what the economy refuses is not done
+ok   a hive with no ledger: a verb that is only a ledger effect is not offered, with the reason (('not offered', None), {'en': False, 'why': 'This hive keeps nothing it would reach.', 'cd': 0.0})
+ok     ... one whose kind does its own part is done as before (('ok', 'It is done.'))
+ok     ... and a stop is a stop in any hive (('ok', 'It is done.'))
+ok   a hive with a ledger: done, a plate used up, the record left (('ok', 'It is done.'))
+[hollow] panel: the economy refused 'line_zero:sap:1' of tk_refuse's 'choke': no such thing
+ok   an economy that says no: nothing done, nothing taken, no alarm, no record (('nothing', 'Nothing changes.'))
+[error in a Hollow device panel: a sabotage effect (h1:tk_refuse:901)] 2026-12-23 13:06:53
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp/sentient/hollow/panel.py", line 4019, in apply_effect
+    return eco.sabotage(H, hive, dev, key, by, arg=arg)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp/tests/test_hollow_panel_ground.py", line 239, in <lambda>
+    ("raises", lambda *a, **k: {}["oops"], "refused")):
+                               ~~^^^^^^^^
+KeyError: 'oops'
+[error] if this happens again it is counted, with a line every 30 s
+ok   an economy that raises: nothing done, nothing taken, no alarm, no record (('refused', 'Nothing happens.'))
+ok   a break the economy refuses because somebody is in it says so (('precondition', 'Only with nobody in it.'))
+ok   refusal: the monitor undid nothing it was not meant to ({})
+-- items: Done(items=...) of every class
+ok   ask hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   cut hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   take hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   open hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   none of an item is none of it, not one ([{'k': 'salt', 'n': 1}, {'k': 'salt', 'n': 1}, {'k': 'salt', 'n': 3}])
+ok   items: the monitor undid nothing it was not meant to ({})
+-- speech: a phrase or a tap reaches her mind and the kind's do_<verb>
+ok   a tap: her mind's event set first, then the kind called once, its words the answer ([(0, 'hope', 'hope')], ('ok', 'The knot answers.'))
+ok     ... one throttle for both: too soon reaches neither (('cooldown', 'Not yet.'))
+ok     ... a phrase the same, the framework's words when the kind has none (('ok', 'She hears you.'))
+ok     ... a kind that says not now: she does not feel it either (('precondition', 'It does not listen.'))
+ok     ... a woman out of the world is not reached
+ok   a kind with no do_tap: as it was (('ok', 'She feels it through the plate.'))
+ok   speech: the monitor undid nothing it was not meant to ({})
+-- chips: a verb whose argument the player chooses shows its choices, and sends the one pressed
+ok   at most twelve [value, label, on], no value twice, junk left out ([['red', 'Red', 0], ['blue', 'Blue', 1], [3, '3', 0], ['xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', 0], ['k0', 'k0', 0]])
+ok     ... a bare id is shown by her name ([['seat0', 'This seat', 0], ['tk_chi_w0', 'Hazel Haykettle', 0], [7, '7', 0]])
+ok     ... a number's own steps, twelve over a long range ([[1.0, '1', 0], [2.0, '2', 0], [3.0, '3', 0]]; ['0', '0.1', '0.2', '0.25', '0.35', '0.45', '0.55', '0.65', '0.75', '0.8', '0.9', '1'])
+ok     ... the foods she carries ([['berries', 'Wild Berries', 0], ['bread', 'Bread', 0]])
+ok     ... both rows of a pair
+ok     ... shown dim, with the why, while it is not offered
+ok   nothing to choose from: not offered, and it says so
+ok   flask 'blue' reaches do_it (('ok', 'It eases.'))
+ok   flask 3 reaches do_it (('ok', 'It eases.'))
+ok   seat 7 reaches do_it (('ok', 'It eases.'))
+ok   deck 2 reaches do_it (('ok', 'It is done.'))
+ok   feed 'bread' reaches do_it (('ok', 'It eases.'))
+ok   send [2, 'lock'] reaches do_it (('ok', 'It eases.'))
+ok     ... the food given is used up, one of it
+[hollow] a panel verb refused on tk_chips (bad arg): 'seat' - and any more like it, counted in devices.REFUSED
+ok   junk, another place's choice, one nobody was shown: refused, nothing done ({'bad': (99, "[('seat', 'seat1')]")})
+ok   a choice that is gone when the act arrives (flask): not done, and it says so (('precondition', 'That is no longer there to choose.'))
+ok   a choice that is gone when the act arrives (send): not done, and it says so (('precondition', 'That is no longer there to choose.'))
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: a latch sends no argument: Wd.chips('a'))
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: chips choose an argument: 'a' takes none that is chosen)
+ok   a table whose control could never send it is refused (panel table of tk_bad, seq s: the step 'a' takes an argument the player chooses, and a step has no chips: give the choice a verb of its own before it)
+ok   a table whose control could never send it is refused (panel table of tk_bad, verb a.arg: an answer of kind order is a lock's, and no lock has this verb)
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: a toggle is not held: 'a' needs a key (Wd.button) or no hold)
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: the hold is the verb's own: Verb('a', hold=...))
+ok   the browser draws every widget of every tab (58; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (68 acts of 7 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+ok   the browser: every chip sends its own value, a held verb's by the hold, a pair's both ({'flask': [('red', 'tap'), ('blue', 'tap'), (3, 'tap')], 'seat': [('seat0', 'down'), ('tk_chi_w0', 'down'), (7, 'down')], 'feed': [('berries', 'tap'), ('bread', 'tap'), ('berries', 'tap')], 'send': [([1, 'here'], 'tap'), ([1, 'lock'], 'tap')], 'free': [(None, 'tap'), (None, 'tap')], 'deck': [(1, 'tap'), (2, 'tap'), (3, 'tap')], 'fine': [(0, 'tap'), (0.1, 'tap'), (0.2, 'tap')]})
+ok   chips: the monitor undid nothing it was not meant to ({})
+-- locks: the browser counts a lock's own tries
+ok   the server: five tries of a lock with five (['wrong', 'wrong', 'wrong', 'wrong', 'locked_out'])
+ok   the browser: one try, five, the usual three; an align lock never seizes ({'one': ['oneShut · 1 try before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings', 'oneShut · 0 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings'], 'five': ['fiveShut · 5 tries before it seizesThe device lights them in turn: press them in that orderClearPress them in turn', 'fiveShut · 4 tries before it seizesThe device lights them in turn: press them in that orderClearPress them in turn'], 'usual': ['usualShut · 3 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings', 'usualShut · 2 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings'], 'set': ['setSet it as true as you canTurn each ring until its bead sits on its glowing mark.‹ring 1›‹ring 2›Set it trueIt sits rough (10%)', 'setSet it as true as you canTurn each ring until its bead sits on its glowing mark.‹ring 1›‹ring 2›Set it trueIt sits rough (10%)']})
+ok   the browser: a lock nobody can work now says why, and its key is dead ({'one': [True, True, 0], 'five': [True, True, 0], 'usual': [True, True, 0], 'set': [True, True, 0]})
+ok   locks: the monitor undid nothing it was not meant to ({})
+-- rekey: from a kind's own work()
+ok   twelve new rounds: epoch + 1 each time ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+ok   an open panel and the device show the new clue each time (12), the old answer is wrong (12)
+ok   ... and the new clue's answer opens it
+ok   ... until the next round, which shuts it
+ok   rekey: the monitor undid nothing it was not meant to ({})
+-- ticks: every woman of the fuzz's hive lives through every step, whatever her name hashes to
+ok   64.5 s of the clock are 64.5 s of her life, on an even tick or an odd one ([64.5, 64.5])
+ok   ticks: the monitor undid nothing it was not meant to ({})
+-- tone: the card says how she is, the gauge how hard the machine works
+ok   every kind of the registry at the hive's ordinary pace, a rested woman: steady or less ({})
+ok   ... twice the pace is the limit, a dial turned down shows
+ok   the load is never red: red is hers alone
+ok   the bath's 41 degrees are not her fever (37.0)
+ok   her card: red only near the floor ({'rested': 0, 'in pain': 2, 'cold, past the soft mark': 2, 'cold, past the hard mark': 3})
+ok   her card: a sleeper reads asleep, rested, tired or thirsty, never over a pain; the waking do not ({'doze': [4, 4, 4, 2], 'dream': [4, 4, 4, 2], 'nap': [4, 4, 4, 2], 'lie': [0, 1, 1, 2], 'endure': [0, 1, 1, 2], 'limp': [0, 1, 1, 2]})
+ok   the slot map says asleep and unheard in words ({'txt': ['Couch 1Adaasleep', 'Couch 2Adaunheard'], 'before': True, 'same': True, 'glow': 0.7434842249657064})
+ok   a place whose name has its number shows it once (Couch 1Adaasleep)
+ok   a kind's frame reads the server's time and a timing lock's glow (0.7434842249657064)
+ok   tone: the monitor undid nothing it was not meant to ({})
+-- rows: a kind's table leaves the registry's row as its file says
+ok   the row is untouched: the registry's dump is its file's
+ok   the kind itself says what it has ({'free': 'release', 'hush': 'sabotage', 'dial': 'care'})
+ok   rows: the monitor undid nothing it was not meant to ({})
+-- many: sixteen keys of one verb, each with its own argument
+ok   the sixteenth key works like the first (['ok', 'ok', 'ok', 'ok'])
+[hollow] a panel verb refused on tk_many (bad arg): 'mute' - and any more like it, counted in devices.REFUSED
+ok   ... and a seventeenth is no choice
+ok   a key whose choice is gone is dead and says why ([0, 1], {None, 'That is no longer there to choose.'})
+ok   ... the choices read once a pass for all sixteen keys (1 times)
+ok   ... and with no choice left the verb is not offered at all
+ok   many: the monitor undid nothing it was not meant to ({})
+-- fuse: what the log says when somebody sits down before it goes
+ok   the governor drops back, and the log says why (['The governor housing was opened', 'The governor is past its stop', 'Someone is in it: the governor drops back.'])
+ok   nobody there: it breaks (['The governor housing was opened', 'The governor is past its stop', 'The machine broke'])
+ok   fuse: the monitor undid nothing it was not meant to ({})
+-- fields: what a table says is used or refused
+ok   Controls(variant=) is refused by name (panel table of tk_bad, variant: nothing reads it: give tabs= a function of the variant (tabs=lambda var: {...}), and the device its dev['var'])
+ok   Verb(take=) is refused, and the words name what to write instead (panel table of tk_bad, verb a.take: nothing reads it: name what a loot verb hands over with gives=(item, n), with effect='take:<item>:<n>', 'take:tray' or 'take:hoard', or with Done(items=[...]) from its do_)
+ok   a verb of class info is refused, with what to write instead (panel table of tk_bad, verb a: looking is no act (CONTROLS 0): no info verb - show the value in a widget (Wd.readout, meter, list, note, ...))
+ok   a verb of class cosmetic is refused, with what to write instead (panel table of tk_bad, verb a: looks are no act (CONTROLS 0): no cosmetic verb - declare the setting in cos=[Cos(...)], its ready-made sets in presets=, the common ones' defaults in looks=)
+ok   a tab 'hearing' is refused, with what to write instead (panel table of tk_bad, tabs: 'hearing' is no tab of the kind's own (held, machine, hive, tamper, find): put what belongs together into a Wd.section of one of them)
+ok   a tab 'board' is refused, with what to write instead (panel table of tk_bad, tabs: 'board' is no tab of the kind's own (held, machine, hive, tamper, find): put what belongs together into a Wd.section of one of them)
+ok   Dial(effect=) is words
+ok   Dial(effect=) is what the player reads when it turns; without it the framework's line (('ok', 'The draw slows; the session ends no later.'), ('ok', 'It turns, and the machine eases.'))
+ok   Done(changed=False): nothing changed, nothing used up, no wait (('nothing', 'It was so already.'), ('nothing', 'Nothing changes.'))
+ok   fields: the monitor undid nothing it was not meant to ({})
+-- passes: a kind's vals() runs once a place in a pass over the panel
+ok   once a place for the sparklines and once for the panel in a live tick (2)
+ok   once a place in every pass ({'values held': 1, 'opening held': 1, 'values machine': 1, 'opening machine': 1, 'values hive': 0, 'opening hive': 0, 'values tamper': 1, 'opening tamper': 1, 'values looks': 0, 'opening looks': 0, 'the sparklines': 1})
+ok     ... and what an act changed is read anew after it (('ok', 'It is done.'))
+ok   passes: the monitor undid nothing it was not meant to ({})
+-- horizon: an exposure up to her projected exit (audit F4), or a game hour of it: the measured hour agrees
+ok   tk_far: what the hour did is what it said ({'strain': 0.3}, off [])
+ok   tk_hour: what the hour did is what it said ({'strain': 0.3}, off [])
+ok     ... and the monitor sees all of her session, not an hour of it
+ok   horizon: the monitor undid nothing it was not meant to ({})
+-- writes: the per-kind gate (test_hollow_panel_kind.py) names the hook that writes what it should only read
+ok   a writing hook is named: vals
+ok   a writing hook is named: exposure
+ok   a writing hook is named: exit_t
+ok   a writing hook is named: lamp
+ok   a kind that writes nowhere passes none
+ok   a writing hook is named: when of a
+ok   a writing hook is named: a source of tab machine
+ok   writes: the monitor undid nothing it was not meant to ({})
+-- gate: the per-kind gate fails a row that says less than its table, and a way out or a dial never offered
+[hollow] a panel verb refused on tk_g_row (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   a whole row and a table that works pass; the sabotage without its moment is named ([])
+ok   a row that lacks 'dial' in its verbs fails (["its KindSpec row has exactly its table's verbs and effects {name: (row, table)} ({'verbs': {'dial': (None, 'care')}})"])
+ok   a row that lacks 'hush' in its effects fails (["its KindSpec row has exactly its table's verbs and effects {name: (row, table)} ({'effects': {'hush': (None, 'stop')}})"])
+[hollow] a panel verb refused on tk_g_dead (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   a dial and a release verb that are never offered fail, each with its own reason (["care     dial.pace never offered, just put in or after hours ('It is rusted.'), and tests/kinds/tk_g_dead.py has no REACH['verb:dial.pace']", "release  lid       never offered, just put in or after hours ('It is stuck.'), and tests/kinds/tk_g_dead.py has no REACH['verb:lid']"])
+ok   ... unless the kind's own file brings the moment on and its runner acts it (["care     dial.pace never offered, just put in or after hours ('It is rusted.'), and tests/kinds/tk_g_dead.py has no REACH['verb:dial.pace']"])
+ok   a session over before the warm-up: the gate's hive has somebody in it
+[hollow] a panel verb refused on tk_g_short (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   ... and her way out is judged ([])
+ok   a pass over the panel: 0.3 ms, 0.02 more for each place past four ([0.3, 0.3, 0.3, 0.32, 0.38, 0.42])
+ok   eight places, vals() light: inside its time ([])
+ok   eight places, vals() slow: over its time (["values: a pass <= 0.38 ms of CPU (8 places); {tab: (ms, how often vals() ran)} {'held': (1.128, 8), 'machine': (0.011, 0), 'hive': (0.018, 0), 'tamper': (0.02, 0), 'looks': (0.011, 0)}"])
+ok   gate: the monitor undid nothing it was not meant to ({})
+ok   no error reported ({})
+ALL OK in 15.3 s
+# rc=0  19s (after 0s in the queue)

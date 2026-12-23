@@ -1,0 +1,28 @@
+# hrun kitp-rv2 heavy 900 :: python3 -B tests/test_hollow_kind.py --kind stepmill --only U6
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/mut  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/mut  queued 2026-12-23T13:08:24+00:00
+# start 2026-12-23T13:08:24+00:00 on heavyX
+
+== stepmill (seed 468148516)
+ok   U6   dial (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:stepmill:1.p.drum (new) 0.4
+ok   U6   guide (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:stepmill:1.proc.fit (new) 1.0
+ok   U6   salve (care) is offered in 1 states (a worn woman in it) and does what it says: hive.eco.stats.used.gel 0.0025 -> 0.2025; hive.eco.stock.gel 6 -> 5.8; women.w0.med.strain 0.8 -> 0.77
+ok   U6   speak (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "help"; she hears ('phrase', 'help')
+ok   U6   stopstall (care) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:stepmill:1.proc.go 0.73 -> 0; hive.devices.h1:stepmill:1.proc.s[0].c 0.94 -> 0; hive.devices.h1:stepmill:1.proc.s[0].still null -> "hand"
+ok   U6   tap (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   cell (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:stepmill:1.proc.cell_t (new) 5000.0; hive.devices.h1:stepmill:1.tray (new) {}; hive.eco.stats.looted.lumen (new) 1.0
+ok   U6   crown (release) is offered in 3 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:stepmill:1.occ[0] "w0" -> null; hive.devices.h1:stepmill:1.proc.s[0].c 0.94 -> 0; hive.devices.h1:stepmill:1.proc.s[0].e 0.93872 -> null
+ok   U6   bolts (sabotage) is offered in 9 states (empty) and does what it says: hive.eco.lock.h1:stepmill:1 (new) 5100.0
+ok   U6   cams (sabotage) is offered in 9 states (empty) and does what it says: hive.eco.stale_alloc (new) true
+ok   U6   cover (sabotage) is offered in 10 states (empty) and does what it says: hive.devices.h1:stepmill:1.proc.cover (new) true; hive.devices.h1:stepmill:1.proc.cover_t (new) 5000.01
+ok   U6   jam (sabotage) is offered in 7 states (empty) and does what it says: hive.devices.h1:stepmill:1.jam (new) true; hive.devices.h1:stepmill:1.proc.stopped (new) true; hive.devices.h1:stepmill:1.st.jam 0 -> true
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:stepmill:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   slip (sabotage) is offered in 1 states (empty, in the sequence unship) and does what it says: a step of unship
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 12 settings survive junk, and move nothing but the look
+ok   stepmill (seed 468148516): 21 ok, 0 failed, 0 skipped, 0.5 s (U6 0.47)
+# rc=0  3s (after 0s in the queue)

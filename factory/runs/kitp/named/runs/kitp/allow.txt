@@ -1,0 +1,10 @@
+# KITP: the control panels (coordinator_notes.md, "Files")
+sentient/hollow/panel.py
+sentient/hollow/panel_text.py
+sentient/hollow/panel_math.py
+web/js/hollow/widgets.js
+web/js/hollow/devpanel.js
+web/js/hollow/panel_math.js
+tests/test_hollow_panel*.py
+tests/test_hollow_controls_fuzz.py
+tests/test_hollow_controls_py.py
