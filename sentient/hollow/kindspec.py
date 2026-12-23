@@ -800,6 +800,9 @@ def _pose(where, v):
     return _tup(where, v, _name, empty=False)
 
 
+# how far a kind's temp_band may reach: half a degree inside the vital floor's soft marks (devices.FLOOR: under 35.0, over
+# 39.5), so that no step of a held body from its edge - worn out, sedated, soaked - passes a hard mark (34.0, 40.5)
+TEMP_LIMITS = (35.5, 39.0)
 _BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
 BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
              "conscious_floor": 0.0}
@@ -827,7 +830,7 @@ def _body(where, v, strict):
     out["fed"] = _bool(where + ".fed", out["fed"])
     out["warmth"] = _num(where + ".warmth", out["warmth"], 0.0, 3.0)
     out["exertion"] = _num(where + ".exertion", out["exertion"], 0.0, 1.0)
-    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, 34.0, 39.5))
+    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, *TEMP_LIMITS))
     if len(band) != 2 or band[0] >= band[1]:
         _fail(where + ".temp_band", "(low, high) with low < high, not %r" % (out["temp_band"],))
     out["temp_band"] = band

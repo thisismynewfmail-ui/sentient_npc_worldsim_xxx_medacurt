@@ -17,6 +17,7 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     small       lower_end never rounds up; devices.REFUSED keeps its words by kind
     last_word   no tick after session_done; a session capped by volume alone is refused
     long_step   a held body steps BODY_STEP at most, whatever time was saved up
+    core        the vital floor sees the core's heat and cold: no step, no band, no absence takes her past a hard mark
     forgotten   background.forget lets go of a hive, or of the whole world
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_kept.py [section ...]
@@ -458,6 +459,35 @@ def crown():
     H.devices.put(n, a["id"], None, "a1")
     H.devices.put(n, b["id"], None, "a1")
     check(n.d["ahold"]["dev"] == b["id"] and bool(n.d.get("crown")), "moved on to another crowned kind she wears it still")
+    leave(H, n)
+    H.devices.put_record("w", a["id"], None, by="a1")
+    rec = H.s.npcs.load_record("w")
+    check(rec["ahold"]["dev"] == a["id"] and bool(rec.get("crown")) and ECO.stock_of(hive, "crowns") == ECO.STOCK0["crowns"] and
+          not [e for e in H.events if "crown" in e["text"]], "and out of the world: nothing counted, nothing logged")
+    bad = []
+    for gen in (2, 1):
+        for kind in kinds:
+            for how in ("put", "transfer", "record"):
+                H = HS.stand_h()
+                hive = HS.v2_hive(H, kinds=()) if gen == 2 else HS.v1_hive(H)
+                a, b = HS.device(H, hive, kind), HS.device(H, hive, "frame", i=9)
+                n = person(H)
+                H.devices.put(n, a["id"], None, "a1")
+                n.d.setdefault("captive", {}).update(b=0.9, frantic=0.5)
+                stock, m = ECO.stock_of(hive, "crowns"), len(H.events)
+                if how == "record":
+                    leave(H, n)
+                    r, d = H.devices.put_record("w", b["id"], None, by="a1"), H.s.npcs.load_record("w")
+                else:
+                    r, d = getattr(H.devices, how)(n, b["id"], None, "a1"), n.d
+                log = [e["text"] for e in H.events[m:] if "crown" in e["text"]]
+                ok = r is None and d["ahold"]["dev"] == b["id"] and not d.get("crown") and d["captive"]["b"] == 0.9 and \
+                    ECO.stock_of(hive, "crowns") == stock + (gen == 2) and "crown" not in ((d.get("hollow_scar") or {}).get("kinds") or ()) and \
+                    (len(log) == 1 and D.CROWN_WHY.get("moved", "?") in log[0] if gen == 2 else not log)
+                if not ok:
+                    bad.append((gen, kind, how, r, bool(d.get("crown")), d["captive"].get("b"), ECO.stock_of(hive, "crowns") - stock, log))
+    check(not bad, "moved on to a kind that needs none, in the world and out of it, it comes off, into a factory hive's stock, "
+          "once, and its log says so (the first hives count none); that she is held she knows still: %s" % (bad[:3] or "ok"))
     H = HS.stand_h()
     hive = HS.v1_hive(H)
     n = person(H)
@@ -559,6 +589,46 @@ def husk():
     finally:
         K.SPECS["lung"], D.KINDS["lung"] = row, kind
         row["live"] = live
+    # the row may speak of what only the class has: a session its own session_s ends, a dial of its table
+    ses = {"kind": "session", "cap_vol": {"ml": 300.0}}
+    chore = {"job": "tend", "caste": ("drone",), "when": [["dev.p.rate", "<", 0.5]], "w": 1.0, "dur": 4.0, "needs": {}, "fn": "tend"}
+    whole = type("Whole", (D.Kind,), {"controls": P.Controls(dials=[P.Dial("rate", "Rate", 0.0, 1.0, 0.1, 0.6)]),
+                                      "session_s": lambda self, *a: 600.0})
+    for what, more in (("capped by volume alone", {"session": ses}), ("with a chore that reads a dial", {"chores": [chore]}),
+                       ("with both", {"session": ses, "chores": [chore]})):
+        HS.standin_kind("zzz", type("Whole", (whole,), {}), slots=1, holds=True, pose="zzz", **more)
+        K.SPECS["zzz"]["live"] = True
+        try:
+            said(lambda: D.register(type("Whole", (whole,), {"kind": "zzz"})))
+            D.KINDS.pop("zzz")
+            errors._notes.clear()
+            _, out = said(D.load_kinds)
+            check(isinstance(D.KINDS.get("zzz"), D.Husk) and out.count("HUSK") == 1 and not K.live("zzz"),
+                  "a live kind %s, its module broken: a husk, and the import goes on" % what)
+        except Exception as e:
+            check(False, "a live kind %s, its module broken, stops the import: %s" % (what, e))
+        finally:
+            HS.forget_kind("zzz")
+    # and should one not even make a husk, the others do
+    real = D._husk
+    for k_ in ("yyy", "zzz"):
+        HS.standin_kind(k_, slots=1, holds=True, pose=k_)
+        D.KINDS.pop(k_)
+
+    def breaks(k_):
+        if k_ == "yyy":
+            raise ValueError("no husk for it")
+        return real(k_)
+    D._husk = breaks
+    try:
+        said(D.load_kinds)
+        check(isinstance(D.KINDS.get("zzz"), D.Husk) and "yyy" not in D.KINDS and errors.counts(), "one that makes no husk is reported, the next one stands")
+    except Exception as e:
+        check(False, "one that makes no husk stops the rest: %s" % e)
+    finally:
+        D._husk = real
+        HS.forget_kind("yyy")
+        HS.forget_kind("zzz")
 
 
 JUNK = (None, True, 5, -3, 1e300, float("nan"), float("inf"), "x", "", [], [None], ["x", 0, 0, 0], [[1, 2]], {}, {"x": "y"}, {"0": [1]})
@@ -921,7 +991,7 @@ def long_step():
                 ran = sum(x[0] for x in seen)
                 top = max([x[0] for x in seen] or [0.0])
                 hot = max([x[1] for x in seen] or [37.0])
-                ok = seen and top <= most + 1e-6 and hot < 41.0 and all(x[2] for x in seen) and n.alive
+                ok = seen and top <= most + 1e-6 and hot <= HARD[1] and all(x[2] for x in seen) and n.alive
                 if not ok or par == 1:
                     check(ok, "%s, parity %d: %d steps, %.0f clock s, the longest %.1f s, the hottest %.2f C" % (kind, par, len(seen), ran, top, hot))
         # the worst a step can do, over every exertion and dress - and what one saved-up step of 1000 s does
@@ -941,12 +1011,196 @@ def long_step():
         b = BD.Body(sex="f", age=30.0)
         b.temp, b.adrenaline = 37.7, 1.0
         tick0(b, most, dict(D.HIVE_ENV, warmth=2.0, exertion=1.0), most / 50.0)
-        check(b.temp < 41.0, "the hottest work, one step of BODY_STEP: %.2f C" % b.temp)
+        check(b.temp <= HARD[1], "the hottest work, one step of BODY_STEP: %.2f C" % b.temp)
         b.temp = 35.9
         tick0(b, most, dict(D.HIVE_ENV, warmth=0.0, exertion=0.0, temp_c=-10.0), most / 50.0)
-        check(b.temp > 30.0, "the coldest: %.2f C" % b.temp)
+        check(b.temp >= HARD[0], "the coldest: %.2f C" % b.temp)
     finally:
         BD.Body.tick = tick0
+
+
+HARD = (37.0 - D.FLOOR["cold"][2], 37.0 + D.FLOOR["heat"][2])      # 34.0, 40.5: past these a working machine holds nobody
+
+
+@contextlib.contextmanager
+def watched(seen):
+    """Every step of a held body goes into seen: (its seconds, the core after it, alive)."""
+    from sentient.life import body as BD
+    tick0 = BD.Body.tick
+
+    def tick(self, dt, env, *a, **kw):
+        r = tick0(self, dt, env, *a, **kw)
+        seen.append((dt, self.temp, self.alive))
+        return r
+    BD.Body.tick = tick
+    try:
+        yield tick0
+    finally:
+        BD.Body.tick = tick0
+
+
+@section
+def core():
+    """The vital floor sees the core's heat and cold: the guard before a step, the band a row may ask for, an absence."""
+    from sentient.items import clothing as C
+    from sentient.life import body as BD
+    top = getattr(D, "BODY_STEP", 1e9)
+
+    def body(t, adr=0.0, **kw):
+        b = BD.Body(sex="f", age=30.0)
+        b.temp, b.adrenaline = t, adr
+        for k, v in kw.items():
+            setattr(b, k, v)
+        return b
+    got = [D.lethal_step(body(t), 10.0, 0.0) for t in (42.95, 28.05, 37.0, 35.5, 39.0)]
+    check(got == ["heat", "cold", None, None, None], "a step from the lethal line of heat or cold is seen, a sound one passes (%s)" % got)
+    got = (D.lethal_step(body(37.7, 0.17), 476.0, 0.08), D.lethal_step(body(35.9), 476.0, 0.0))
+    check(got == ("heat", "cold"), "and a step so long that its drift would reach one (%s, %s)" % got)
+    check(not [1 for e in range(11) for a in (0.0, 0.5, 1.0) for w in (0.0, 1.0) for t in (35.5, 39.0)
+               if D.lethal_step(body(t, a, wet=w), 10.0, e / 10.0)], "no step of ten seconds from any band is ever refused for it")
+    # what the guard reckons with is never less than what the body does
+    short, lo, hi = [], 99.0, 0.0
+    drift = getattr(D, "temp_drift", lambda *a: (0.0, 0.0))
+    for secs in (10.0, 60.0, 476.0):
+        for ex in (0.0, 0.08, 0.1, 0.3, 0.55, 1.0):
+            for warm in (0.0, 0.9, 1.37, 1.94, 3.0):
+                for adr in (0.0, 0.17, 0.5, 1.0):
+                    for wet in (0.0, 1.0):
+                        for t in (35.5, 37.2, 39.0):
+                            b = body(t, adr, wet=wet, energy=0.0)
+                            b.effects.append(["sedation", 1.0, 900.0])
+                            up, down = drift(b, secs, ex)
+                            b.tick(secs, dict(D.HIVE_ENV, warmth=warm, exertion=ex), secs / 50.0)
+                            if not min(t - down, 36.6) - 1e-6 <= b.temp <= max(t + up, 37.5) + 1e-6:
+                                short.append((secs, ex, warm, adr, wet, t, round(b.temp, 2), round(up, 2), round(down, 2)))
+                            if secs == 10.0:
+                                lo, hi = min(lo, b.temp), max(hi, b.temp)
+    check(not short, "the drift it reckons with is never less than the body's own (%s)" % short[:3])
+    check(HARD[0] <= lo and hi <= HARD[1], "from the edges of the widest band a row may ask for, worn out, sedated, soaked, at any work, in "
+          "any dress, one step stays inside the hard marks: %.2f to %.2f C" % (lo, hi))
+    for band in ((34.0, 37.7), (35.0, 37.7), (35.9, 39.5), (35.9, 41.0)):
+        try:
+            HS.standin_kind("oven", slots=1, holds=True, pose="oven", body={"fed": True, "temp_band": band})
+            check(False, "a row whose band reaches the floor's soft marks is refused %s" % (band,))
+        except Exception as e:
+            check("temp_band" in str(e), "a row whose band reaches the floor's soft marks is refused %s: %s" % (band, str(e)[:90]))
+        HS.forget_kind("oven") if "oven" in K.SPECS else None
+
+    def oven(ex, warm, band=None, **hooks):
+        row = {"fed": True, "warmth": warm, "exertion": ex, "stasis": False, "posture": "seated"}
+        if band:
+            row["temp_band"] = band
+        cls = type("Oven", (D.Kind,), dict(hooks, warmth=warm, exertion=ex))
+        HS.standin_kind("oven", cls, slots=1, holds=True, pose="oven", body=row)
+        H = HS.stand_h()
+        hive = HS.v2_hive(H, kinds=())
+        dev = HS.device(H, hive, "oven")
+        n = person(H)
+        H.devices.put(n, dev["id"], None, "a1")
+        return H, hive, dev, n
+
+    def run(H, n, dt, scale):
+        H.s.tick_n += 1
+        H.s.clock.scale = scale
+        H.s.clock.t += dt * scale
+        if n.d.get("ahold"):
+            H.devices.update_held(n, dt, dt * scale / 50.0, H.now())
+
+    def saved_up(H, n, secs, scale, adr=None):
+        """secs clock seconds, half of them on the tick her parity skips."""
+        if not n.d.get("ahold"):
+            return
+        n.ahold_rt["par"] = H.s.tick_n & 1
+        for _ in range(2):
+            if adr is not None:
+                n.body.adrenaline = adr
+            run(H, n, secs / 2.0 / scale, scale)
+    # the Vigil's scene: a woman standing still in a dress of 1.37, a little afraid, 476 clock s saved up at 60 x
+    worn, real = [], C.outfit_warmth
+    try:
+        C.outfit_warmth = lambda outfit: 1.37
+        for ex in (0.08, 0.1):
+            for adr in (0.0, 0.07, 0.17):
+                H, hive, dev, n = oven(ex, 0.9)
+                run(H, n, 0.05, 1.0)
+                run(H, n, 0.05, 1.0)
+                n.body.temp = 37.2
+                seen = []
+                with watched(seen):
+                    for _ in range(4):
+                        saved_up(H, n, 476.0, 60.0, adr)
+                worn.append((ex, adr, round(max([x[1] for x in seen] or [99.0]), 2), n.alive and bool(n.d.get("ahold"))))
+                HS.forget_kind("oven")
+    finally:
+        C.outfit_warmth = real
+    check(all(x[2] <= HARD[1] and x[3] for x in worn), "476 clock s saved up at 60 x, exertion 0.08 and 0.1, a dress of 1.37: held, alive, "
+          "the hottest %.2f C (%s)" % (max(x[2] for x in worn), worn))
+    # the guard by itself: with no bound on the step she is let go before it, never dead in the machine
+    was = getattr(D, "BODY_STEP", None)
+    env = D.HIVE_ENV
+    try:
+        D.BODY_STEP = 1e9
+        for what, ex, warm, adr in (("hot", 1.0, 1.37, 1.0), ("cold", 0.0, 0.0, 0.0)):
+            D.HIVE_ENV = env if what == "hot" else dict(env, temp_c=-40.0)
+            H, hive, dev, n = oven(ex, warm)
+            run(H, n, 0.05, 1.0)
+            run(H, n, 0.05, 1.0)
+            n.body.effects.append(["sedation", 1.0, 9000.0]) if what == "cold" else None
+            seen = []
+            with watched(seen):
+                for _ in range(4):
+                    saved_up(H, n, 1000.0, 60.0, adr)
+            temps = [x[1] for x in seen] or [37.0]
+            check(n.alive and not n.d.get("ahold") and (n.d.get("failing") or {}).get("v") == ("heat" if what == "hot" else what) and HARD[0] <= min(temps) and max(temps) <= HARD[1],
+                  "%s, a step of 1000 s and no BODY_STEP: the guard lets her go before it (%d steps, %.2f to %.2f C, failing: %s)"
+                  % (what, len(seen), min(temps), max(temps), n.d.get("failing")))
+            HS.forget_kind("oven")
+    finally:
+        D.HIVE_ENV = env
+        if was is None:
+            del D.BODY_STEP
+        else:
+            D.BODY_STEP = was
+    # the widest band a row may ask for, near and far, a long absence, 60 x; and a kind whose own code pushes the core too
+    lim = getattr(K, "TEMP_LIMITS", (34.0, 39.5))
+    bad, n_steps = [], 0
+    for what, ex, warm, push in (("hot", 1.0, 3.0, 0.0), ("cold", 0.0, 0.0, 0.0), ("heating", 0.55, 3.0, 9.0), ("chilling", 0.0, 0.0, -9.0)):
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now, push=push):
+            n.body.temp += push
+            return []
+
+        def catch_up(self, H, hive, dev, slot, n, ah, dtc, now, push=push):
+            n.body.temp += push
+        for par in (0, 1):
+            for far in (None, 20.0, 40 * D.GAME_HOUR):
+                H, hive, dev, n = oven(ex, warm, lim, **({"tick": tick, "catch_up": catch_up} if push else {}))
+                run(H, n, 0.05, 1.0)
+                n.body.temp = lim[1] if warm else lim[0]
+                n.body.wet = 0.0 if warm else 1.0
+                if far:
+                    leave(H, n)
+                    beat(H, hive, far, 20.0)
+                    if not H.s.npcs.load_record("w").get("ahold"):
+                        bad.append((what, far, "let go out of the world"))
+                        HS.forget_kind("oven")
+                        continue
+                    n = come(H, "w")
+                seen, held = [], []
+                with watched(seen):
+                    for i in range(30):
+                        n.body.adrenaline = 1.0 if warm else 0.0
+                        run(H, n, 476.0 / 60.0 if i % 7 == par else 0.05, 60.0)
+                        held.append(n.body.temp)
+                n_steps += len(seen)
+                temps = [x[1] for x in seen] + held
+                if not n.alive or not seen or min(temps) < HARD[0] - 1e-6 or max(temps) > HARD[1] + 1e-6 or max(x[0] for x in seen) > top + 1e-6 or \
+                        (bool(n.d.get("ahold")) == bool(push)):
+                    bad.append((what, par, far, len(seen), round(min(temps), 2), round(max(temps), 2), n.alive, bool(n.d.get("ahold")), n.d.get("failing")))
+                HS.forget_kind("oven")
+    check(not bad, "the widest band %s, hot and cold, near, 20 s and 40 game hours away, at 60 x: never past %s C in %d steps; a machine "
+          "that pushes her to a hard mark loses her to the floor: %s" % (lim, HARD, n_steps, bad[:4] or "ok"))
+    said_ = [k for k in errors._notes if isinstance(k, tuple) and k[0] == "hollow-death-in-device"]
+    check(errors.counts() == {} and not said_, "core: no error, no death said %s %s" % (errors.counts(), said_))
 
 
 @section
