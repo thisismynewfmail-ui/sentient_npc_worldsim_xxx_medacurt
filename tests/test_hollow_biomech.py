@@ -53,9 +53,9 @@ def check(ok, what):
 # WP-10's: 5155 -> 5280). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
 # (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
 # and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
-# sinew straps, knuckled plates); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
-# fused), the flask's top (a ferrule, a short banded sleeve with a ring of scales, one feed tube down its side) and the
-# parts that carry knuckles.
+# sinew straps, knuckled plates - and again when its folds became hide between ribs of horn); the repair re-pinned the
+# knuckles (seeded tubercles of their own sizes and spacing, some fused), the flask's top (a ferrule, a short banded sleeve
+# with a ring of scales, one feed tube down its side) and the parts that carry knuckles.
 COUNTS = {
     "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5280, "ribCageZ": 5280,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
@@ -68,7 +68,7 @@ COUNTS = {
     "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
     "ribCageTube": 5526, "ribArchBand": 6789, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 668, "flaskClaws": 1796,
     "flaskTubes": 222, "spinePistonBody": 1165, "spinePistonSleeve": 2610, "spinePistonRod": 925, "spinePistonGasket": 504,
-    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1572, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
+    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 2726, "ribBellowsCaps": 1524, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
     "irisScaleRing": 2436,
 }
@@ -352,6 +352,52 @@ out.ends = G(() => {
     }
     for (const x of ['least', 'off', 'wide']) c[x] = +c[x].toFixed(3);
     r[name + ' q ' + k] = c;
+  }
+  return r;
+});
+
+// ---------------------------------------------------------------------------------------------- 1d. grown, not moulded
+// What told the art pass's forms from plastic (WP-10b's re-verification, finding 8), measured near and far
+out.grown = G(() => {
+  const r = {}, rad = Math.hypot;
+  // the highest a part's surface comes over a point of the ground plan
+  const over = (g, x, z) => {
+    const p = g.attributes.position, ix = g.index.array; let top = -Infinity;
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], ax = p.getX(a) - x, az = p.getZ(a) - z, bx = p.getX(b) - x, bz = p.getZ(b) - z, cx = p.getX(c) - x, cz = p.getZ(c) - z;
+      const u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx, d = u + v + w;
+      if (Math.abs(d) > 1e-14 && u / d >= 0 && v / d >= 0 && w / d >= 0) top = Math.max(top, (u * p.getY(a) + v * p.getY(b) + w * p.getY(c)) / d);
+    }
+    return top;
+  };
+  // the bellows: rings of its hide from the bottom up [height, reach]; crests and valleys; each crest's ribs of horn (aK the
+  // fold), left and right: how far from the crest in folds, and how wide its tip is of its middle; how hollow the hide
+  // hangs between a crest and a valley (0.5: a straight cone; a moulded pleat bulges over it)
+  r.bellows = {};
+  for (const q of [1, 0.45]) {
+    const b = B.ribBellows({ q }), p = b.pleats.attributes.position, t = b.pleats.attributes.aT, rows = new Map();
+    for (let i = 0; i < p.count; i++) { const k = t.getX(i).toFixed(5), row = rows.get(k) || [p.getY(i), 0]; row[1] = Math.max(row[1], rad(p.getX(i), p.getZ(i))); rows.set(k, row); }
+    const R = [...rows.values()].sort((x, y) => x[0] - y[0]), crest = [], valley = [R[0]];
+    for (let i = 1; i < R.length - 1; i++) { if (R[i][1] > R[i - 1][1] && R[i][1] > R[i + 1][1]) crest.push(R[i]); else if (R[i][1] < R[i - 1][1] && R[i][1] < R[i + 1][1]) valley.push(R[i]); }
+    valley.push(R[R.length - 1]);
+    const at = (y) => { let i = 0; while (i < R.length - 2 && R[i + 1][0] < y) i++; return R[i][1] + (R[i + 1][1] - R[i][1]) * (y - R[i][0]) / (R[i + 1][0] - R[i][0]); };
+    const hs = crest.map((c, k) => valley[k + 1][0] - valley[k][0]), g = b.ribs.attributes, wide = Math.max(...R.map((x) => x[1]));
+    let off = 0, tip = 0, sag = 0, ribs = 0;
+    crest.forEach((c, k) => {
+      for (const v of [valley[k], valley[k + 1]]) sag = Math.max(sag, (at((c[0] + v[0]) / 2) - v[1]) / (c[1] - v[1]));
+      for (const sd of [-1, 1]) {
+        const ys = [], ends = [[Infinity, -Infinity], [Infinity, -Infinity]];
+        for (let i = 0; i < g.position.count; i++) {
+          if (Math.round(g.aK.getX(i)) !== k || g.position.getX(i) * sd <= 0 || rad(g.position.getX(i), g.position.getZ(i)) > wide * 1.2) continue;
+          const f = g.aT.getX(i), y = g.position.getY(i);
+          if (f > 0.35 && f < 0.65) { ys.push(y); ends[0][0] = Math.min(ends[0][0], y); ends[0][1] = Math.max(ends[0][1], y); }
+          if (f > 0.985) { ends[1][0] = Math.min(ends[1][0], y); ends[1][1] = Math.max(ends[1][1], y); }
+        }
+        if (!ys.length) continue;
+        ribs++; off = Math.max(off, Math.abs(ys.reduce((a, v) => a + v, 0) / ys.length - c[0]) / hs[k]); tip = Math.max(tip, (ends[1][1] - ends[1][0]) / (ends[0][1] - ends[0][0]));
+      }
+    });
+    r.bellows[q] = { folds: crest.length, ribs, off: +off.toFixed(2), tip: +tip.toFixed(2), sag: +sag.toFixed(2), uneven: +(Math.max(...hs) / Math.min(...hs)).toFixed(2) };
   }
   return r;
 });
@@ -820,6 +866,12 @@ def main():
               "end's plane, no point farther than 1.3 from the axis, no triangle turned inward (%s)"
               % (bent or "worst %.3f and %.2f" % (max(v["off"] for v in en.values()), max(v["wide"] for v in en.values()))))
 
+    # 1d. grown, not moulded (finding 8)
+    gw = res.get("grown") or {}
+    bl = gw.get("bellows") or {}
+    check(not gw.get("err") and len(bl) == 2 and all(b["folds"] == 7 and b["ribs"] == 14 and b["off"] <= 0.25 and b["tip"] <= 0.35 and b["sag"] <= 0.42 and b["uneven"] >= 1.15 for b in bl.values()),
+          "the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, the hide hollow "
+          "between crest and valley, no two folds alike (%s)" % (gw.get("err") or bl))
     # 2. frames and mergeX
     fr = res["frames"]
     check(not fr.get("err") and fr["worst"] > 0.7 and fr["tilted"] > 0.7 and fr["orthogonal"], "the sweep's frames never flip along an S-curve (worst dot %s, a tilted climb %s)" % (fr.get("worst"), fr.get("tilted")))
