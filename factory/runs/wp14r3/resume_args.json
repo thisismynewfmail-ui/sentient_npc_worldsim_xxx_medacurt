@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp14r3",
+   "title": "WP-14 post-merge fix 2: the town-watch flakes and births clear of hives",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL"
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKHiQSgpt7sxZ5hAvtf"
+}

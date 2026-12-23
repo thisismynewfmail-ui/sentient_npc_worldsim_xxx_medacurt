@@ -1,0 +1,55 @@
+{
+  "commits": [
+    "76ba54e9724253c66984096eab652b98232efd96 growth.py: a hive whose crew dies fails before it falls silent - it lets go of every woman, its seal-doors fall, each walks out",
+    "443380b39dcedc69909dde481ecabdc88dc82cf1 test_hollow_growth.py: the per-kind cap counts queued growths (U6), scarce clot-silk goes to the repair due first (U1), a late payment is stamped at the beat's end (U7)",
+    "b484f9b591c99f35fd5c2dd3452e98266e25aeff growth.py: the module docstring follows the failing hive, the event queue and the late payment; view leaves the failing hive's records out",
+    "00fec953780de1fac50be975203163cdda5fc101 growth.py: a woman standing in a failing hive's open pen runs for the gate; walked out, she stands where a body can",
+    "ec21051bb9a6a709746fadbde057432e546773e2 test_hollow_growth.py: W6, a failing hive in the world walks its women out; W2 holds on any world seed",
+    "6a29a59109a24f0c990f741d7ebed8d0354f6c87 test_hollow_growth.py W6: before the gate, where a woman walked out of the world is set down, a body can stand",
+    "34f6376ca8c791d0f89806b5a25c310f9d716105 growth.py: a failing hive drops its Keepers' orders and lets go again anyone put back in its holds out of the world",
+    "59f594c06cb0748bdf956bb156ab5d8f6c8f24a5 test_hollow_growth.py U10: the Keepers' orders dropped; one put back in a device out of the world let go again",
+    "e0358b939c3d354047ceba326f5000ff93a6a10a test_hollow_growth.py W6: the walk-out bound 420 clock s, from 06:00 so all of it is by day"
+  ],
+  "summary": "WP-16 repaired on fp/wp16 (head e0358b9, base 380301b; merge-tree with factory 1a6ce4f clean; owncheck CLEAN, 2 files; 9 new commits, all signed with both attribution lines). All 7 findings confirmed (finding 6 is economy.py's, noted, not changed). Finding 1: a hive whose crew dies no longer frees women in place and dies - holding women it FAILS (alive, crewless, dec['failing']): devices off, growth and the Keepers' orders dropped, every woman let go (device, gallery stand via s.displays, cord, crown, pen), every seal-door cell in the world removed through place_blocks with the hive's own cause (tracked, saved), door states slack, routes replanned; each beat it re-lets-go anyone the old v1 beat puts back, drops orders, unseals chunks loaded since, starts a woman standing in an open pen for the gate (the captive mind's HollowEscape), frees a woman in the world once out of its walls, walks a woman out of the world out on her legs' time and sets her down on standable ground before the gate; it falls silent only after the last; a crew back makes it stir. Because the hive stays alive, route.py and the captive mind keep serving the women with no other package's file changed. Finding 2: s.displays release, tethers/crowns through holds. Finding 3: CAP_GROW counts queued growths. Finding 4: event-bearing devices every beat in one time-ordered queue; a late payment stamped at its beat's end. Finding 5: one true 'falters' line, 'got away' only when she really leaves, no alarm. Finding 7: W2 stands the player over the slot (seed 31337 green). New world section W6 (21 women walk out of a failing medium harvest hive on their own feet, nobody dies, 0 of 88 doors standing, silent after the last) and U10/U1/U6/U7 checks; 16 mutations all red.",
+  "acceptance": [
+    {
+      "name": "hrun wp16 heavy 1800 tests/test_hollow_growth.py (unit + world, seed 4242) at e0358b9",
+      "result": "ALL OK, 114 checks, 112 s (runs/wp16/logs/113422_20682): stand-ins 1.77 s; W6 21 of 21 women free within 420 s (pen 58 s, deck 3 155 s, stand 98 s), 0 of 88 door cells standing, nobody dead, none left in a pen, silent after the last, 21 'got away' after 'falters'"
+    },
+    {
+      "name": "hrun wp16 heavy 1500 tests/test_hollow_growth.py --world 31337 (finding 7)",
+      "result": "ALL OK (runs/wp16/logs/111419_10018, at 6a29a59): W2 'the slot's chunk (70, 118) saved and not loaded' - the chunk that failed for the verifier; W6 26 of 26 women free"
+    },
+    {
+      "name": "hrun wp16 light 300 tests/test_hollow_growth.py --unit at the final growth.py",
+      "result": "ALL OK, 79 checks, 2 s (runs/wp16/logs/113248_20105)"
+    },
+    {
+      "name": "verifier probes before the fix (findings 2-4)",
+      "result": "confirmed: runs/wp16/logs/093202_22445 (P1 3 looms; P2 2 of 15 scenarios differ; P3 paid_t 5600), runs/wp16/logs/093216_22549 (still on the stand after dormancy); finding 1 from the verifier's 083011_19998 on the same e009e9d code"
+    },
+    {
+      "name": "mutations R1-R11, R15, R16 (stand-ins) and R12-R14 (world)",
+      "result": "16 of 16 red: R1 1, R2 2, R3 9, R4 4, R5 3, R6 1, R7 1, R8 1, R9 1, R10 1, R11 1, R15 1, R16 1 (113439..113502); world R12 4 (112703_16141), R13 2 (112820_17195), R14 3 (113006_18907)"
+    },
+    {
+      "name": "hrun wp16 light 600 tests/test_hollow_background.py (B6) at e0358b9",
+      "result": "ok (runs/wp16/logs/113918_22784); base vs branch alternated: base 110437_4462 / 110516_5052, branch 110457_4738 / 110536_5215 all within budget; one earlier branch red under machine load (110401_3816, 120 s remote beat 12.96 > 12 ms)"
+    },
+    {
+      "name": "hrun wp16 light test_hollow_economy / logistics / registry / words / hive_v1_pin / cantor2 / hivetwin --self-test at e0358b9",
+      "result": "ok (113904_22550, 113906_22603, 113907_22627, 113909_22695, 113914_22719, 113916_22748, 113940_22959); registry's R-11 timing was 1.50 s once under load (110321_3256), 0.95 / 1.06 s on reruns"
+    },
+    {
+      "name": "owncheck.py --repo <worktree> --base 380301b --head fp/wp16 --allow runs/wp16/allow.txt",
+      "result": "CLEAN (2 files: sentient/hollow/growth.py, tests/test_hollow_growth.py)"
+    },
+    {
+      "name": "git merge-tree --write-tree factory HEAD; signatures; worktree",
+      "result": "clean against factory 1a6ce4f; every commit 380301b..HEAD has gpgsig and both attribution lines; worktree clean, no .pyc touched"
+    }
+  ],
+  "deviations": "(1) Between the crew's death and silence the hive FAILS (alive, crewless) rather than dying at once - the verifier's second option; dying would need route.py (skips dead hives), captive_mind (returns on a dead hive) and the stamper changed, all other packages' files. (2) Seal-doors are removed (air through place_blocks, the hive's tracked cause), not unlocked: HollowEscape._door/_sealed treat any standing door block as sealed (WP-24's file); on a stir they become walls to mend. (3) In the world a woman is free once out of its walls (H.inside pad 3), not at ESCAPED_R 140 m - nobody of the hive is left to take her back. (4) Out of the world she is walked out on her legs' time and set down before the gate on standable ground (ECONOMY 9.4's way), never teleported in sight. (5) A woman standing in an open pen is started for the gate by growth (_from_pen, the captive mind's own HollowEscape, only when her pen's door is gone, at most every 30 s): the captive mind reads pen_at by position and offers no way out of a pen - three women grieved 300 s in an open pen without it. (6) The failing hive drops its Keepers' orders and re-checks its holds every beat, because the v1 beat (background orders, Cantor staffing) still runs for a hive that is not dead and put a freed woman back. (7) 'got away' (H.escaped's line) is logged when she actually leaves; a failing hive's alarm is reset each beat; stats.lost counts women lost to it. (8) W6 runs from 06:00 with the night's transient creatures sent off and the player before the gate (a night stalker frightened women and killed one in an early run - the world's danger, not the hive's); a straggler after W6_SECS 420 would be checked for a way out and then set down by the test. (9) The world sections take ~110 s (budget raised 60 -> 240 s). (10) Finding 6 not fixed: economy.py is not WP-16's file.",
+  "blocked": "Nothing blocks WP-16. Cross-package items for the coordinator: finding 6 (economy.mult applies the fault's x0.5 inside its 0.6..1.4 clamp; econz/closer); WP-24 captive_mind should treat a pen whose door fell as no pen and read a door's lock in HollowEscape._door/_sealed (growth works around both); WP-02/WP-14 route.py skips dead hives (growth never lets a hive die with a woman in it, but a later visitor meets the plain search).",
+  "notes": "Finding 1 (boundary, dormancy left women locked in, unfed, unrouted): CONFIRMED (code; the verifier's log 083011_19998 on e009e9d). FIXED: the failing hive (_fail/_failing_step/_silent/_stir, _let_go_all, _unseal through place_blocks, _walk_out, _from_pen, _out_spot, _no_orders/_held_again) - 76ba54e, 00fec95, 34f6376; proved by U10 (fails, every woman let go, pen outside, walk out, free out of the walls, silent after the last, stir, orders/re-held) and W6 (world: 21 walk out; R12/R13/R14 red). Finding 2 (boundary, gallery stand never released via H.s.display): CONFIRMED (probe_dormant_stand 093216_22549). FIXED: s.displays release/release_record before escaped, tether_off/crown_off(_record) - 76ba54e; proved by U10 stand 'gone' and crown off, W6 stand False; R1, R11 red. Finding 3 (bug, CAP_GROW ignored queued growths): CONFIRMED (probe_caps_slices P1, 093202_22445: 3 looms). FIXED: _grown_of counts the queue - 76ba54e; U6 'one loom grown and one queued: the next is no loom'; R6 red. Finding 4 (minor, slice order beat the chore order; payment backdated): CONFIRMED (P2 2 of 15 differ; P3 paid_t 5600). FIXED: event devices (g['ev']) every beat in one (time, id) heap; a payment found short is stamped at its beat's end - 76ba54e; U1 contention (9 schedules), U7 (6200); R7, R8 red. Finding 5 (minor, every release logged as an escape with alarm and lost): CONFIRMED (e009e9d _go_dormant called H.escaped for each). FIXED: one 'falters' line at the fall, 'got away' once per woman when she leaves, alarm 0 each failing beat - 76ba54e; U10 and W6 log checks; R9 red. Finding 6 (minor, cross-package economy.mult clamp): CONFIRMED in factory and fp/econz economy.py; NOT CHANGED (not WP-16's file); U2 keeps asserting the clamp as coded; noted for econz/closer in report.md and doc_delta. Finding 7 (minor, W2 seed-dependent): CONFIRMED (verifier's 083942_24935). FIXED: above(X, wa) before loading the second slot - ec21051; --world 31337 green (111419_10018). Found while proving finding 1 and fixed in growth.py: women grieving in an open pen (captive mind pen-by-position) -> _from_pen; a freed woman re-taken by a stale Keeper's order through the v1 beat's background -> orders dropped and holds re-checked each failing beat; the raw gate spot could be in the air or the ground -> _out_spot always standable. Report: runs/wp16/report.md section 8; doc_delta.md updated (decline paragraph, testing row, WP-24/WP-02 closer notes)."
+}

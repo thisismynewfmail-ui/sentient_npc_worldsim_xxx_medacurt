@@ -1,0 +1,6 @@
+sentient/hollow/kspec/shunt.py
+sentient/hollow/dev_shunt.py
+sentient/hollow/klines/shunt.py
+tests/kinds/shunt.py
+web/js/hollow/kind_shunt.js
+docs/hollow-kinds/shunt.md

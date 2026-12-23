@@ -1,0 +1,39 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp22",
+   "title": "WP-22 Cantor v2 (ECON, I-D)",
+   "notes": true
+  }
+ },
+ "id": "wp22",
+ "run": "wf_55b5ed08-4b4",
+ "started": "2026-12-23T12:54:07.699Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair2",
+   null,
+   "a6403ecbb68208f01",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp22",
+ "head": "da99dbb70a2ebad9e738597d7df938968aa9c869",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:54Z"
+}

@@ -1,0 +1,21 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp16",
+   "title": "WP-16 Growth, repair and decline (ECON, I-C)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": [
+     {
+      "repair": true
+     }
+    ]
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKHiQSgpt7sxZ5hAvtf"
+}

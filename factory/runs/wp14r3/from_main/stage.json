@@ -1,0 +1,33 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp14r3",
+   "title": "WP-14 post-merge fix 2: the town-watch flakes and births clear of hives",
+   "notes": true
+  }
+ },
+ "id": "wp14r3",
+ "run": "wf_4fb60df7-47b",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "repair",
+ "have": {
+  "build": true,
+  "verdict": "FAIL"
+ },
+ "agents": [
+  [
+   "verify",
+   null,
+   "a8cb2930f8ac0a37a",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp14r3",
+ "head": "de54ee0d12434d1ba2c1fc0ed643f8b00077f90d",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}
