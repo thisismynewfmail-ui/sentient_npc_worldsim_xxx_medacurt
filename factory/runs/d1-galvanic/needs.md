@@ -34,3 +34,14 @@
 ## After merging c838d9c
 18. **tests/test_hollow_cantor2.py**: "A6 never below rested-lite" and "finding 4" are red on factory-next itself since kits N2 (2f68811). The A12 and 3 s lines are the loaded machine's.
 19. **tests/test_hollow_factory_client.py** "frame() at most 0.05 ms": the Nexus, 0.054 ms on the loaded machine; not this kind.
+
+## After merging 46b0af4 (the runner is in)
+20. **IMPORTANT, balance: with the String live nobody sits at the looms of a medium hive.** tests/test_hollow_ground.py `days` (4 game days, seed 3), factory-next 46b0af4 without / with this kind live:
+    | hive | lowest bank | wheel staffed | looms staffed |
+    |---|---|---|---|
+    | small labor | 0.97 / 0.95 | 35 / 30 of 37 | 34 / 15 |
+    | medium harvest | 0.12 / 0.13 | 25 / 22 | 19 / **0** |
+    | medium archive | 0.27 / 0.62 | 27 / 14 | 16 / **0** |
+    Two bank lines are red without it (one of them turns green with it); three staffing lines turn red. The wanted cells come from `alloc.shift_targets` (5.6: whatever power the wheels leave over, at 0.065 a cell), and both kinds look for the same rested women (fit stamina x tone). Read in the output and that function; no fix was tried. For the allocator's owner or the balance package: a floor of one woman at the loom before the second half of a string is filled, or a check that knows the String.
+21. **The runner's U-C at `brine`** now also stops with `KeyError: 'water'` (same cause as "4" above: water is a line, not a stock).
+22. **`--world`** is not there yet in tests/test_hollow_kind.py: this kind's real session is still to be run.

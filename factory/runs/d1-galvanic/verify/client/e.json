@@ -1,0 +1,6 @@
+[{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"n":200,"l":"running"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"st":{"broken":1},"n":300,"l":"broken straight after running"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"n":200,"l":"running again"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"n":300,"st":{"on":1,"cur":0,"open":0,"cells":0,"br":255,"pile":0,"q":[0,0,0,0,0,0,0,0]},"l":"empty: cells 0, br 255, cur 0"},
+{"t":[-7,2,0.2],"d":4,"az":-0.7,"el":0.1,"night":1,"n":300,"st":{"on":0,"cur":0,"open":1,"cells":0,"br":0,"pile":0,"q":[0,0,0,0,0,0,0,0]},"l":"switch open 5 s: tail"},
+{"t":[-5,1.2,0],"d":3.2,"az":0.3,"el":0.1,"st":{"on":1,"cur":0,"open":1,"cells":253,"br":0},"n":120,"l":"2nd refuses, day"}]

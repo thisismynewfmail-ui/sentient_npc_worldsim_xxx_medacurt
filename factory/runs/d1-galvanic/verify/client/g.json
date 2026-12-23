@@ -1,0 +1,4 @@
+[{"t":[7,1.7,0],"d":7,"az":-0.3,"el":0.1,"night":1,"n":100,"cfg":{},"l":"cfg {} (default)"},
+{"t":[7,1.7,0],"d":7,"az":-0.3,"el":0.1,"night":1,"n":100,"cfg":{"cable":"#b090ff","arc":"#d0b0ff"},"l":"preset Violet: cable, arc"},
+{"t":[7,1.7,0],"d":7,"az":-0.3,"el":0.1,"night":1,"n":100,"cfg":{"cable":"#ff0000","arc":"#ff0000"},"l":"cable, arc pure red"},
+{"t":[7,1.7,0],"d":7,"az":-0.3,"el":0.1,"night":1,"n":100,"cfg":{"lk_hue":"#ff0000"},"l":"lk_hue red"}]

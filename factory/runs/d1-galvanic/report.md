@@ -22,9 +22,11 @@ no `phrase` verb; seats 0.64 m high over the 0.625 m block.
 * `lines`, `st` and verbs in the row are written out so the plain dump equals the live table.
 
 ## Known remainder
+* **Looms unstaffed in medium hives once this kind is live** (needs.md 20, with numbers): the allocator's staffing rule, a consequence of going live. Needs a decision before the wave closes.
+* The per-kind runner: 6 lines red (4 U-E, 2 U-C), explained in needs.md; they were not made to pass.
 * Fit check: 4.5 cm of a hand into chitin (1.92 m, broad, panic); skirt cloth meets the pedestal.
 * 29,920 of 30,000 triangles: no room for more without taking something away.
-* The world mode of the per-kind runner was not run (still being built), nor the floor, castes and balance suites.
+* The world mode of the per-kind runner was not run (not there yet), nor the floor, castes and balance suites.
 
 ## Slips
 * A scratch worktree in the repository, made and removed (notes.md). A tree copied to the session scratchpad, removed.

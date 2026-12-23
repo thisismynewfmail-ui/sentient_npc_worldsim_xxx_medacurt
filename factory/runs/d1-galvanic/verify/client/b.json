@@ -1,0 +1,8 @@
+[{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"n":200,"l":"running pw .85 night"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"pw":0,"n":300,"l":"pw 0, st unchanged"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"pw":0,"st":{"cur":0,"on":0,"cells":0,"br":0,"open":1,"pile":0,"q":[0,0,0,0,0,0,0,0]},"n":300,"l":"pw 0, string dead"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"st":{"broken":1},"n":300,"l":"broken night"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"st":{"on":1,"cur":0,"open":1,"cells":239,"br":0},"n":300,"l":"5th woman refuses, night"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"st":{"cur":0,"open":1,"on":0},"n":300,"l":"switch open, night"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"hide":true,"n":60,"st":{"on":1,"cur":0,"open":1,"cells":0,"br":255,"q":[0,0,0,0,0,0,0,0]},"l":"standins, all bridged"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"hide":false,"cfg":{"glow":"#ff5a3a"},"n":100,"l":"cfg glow red"}]

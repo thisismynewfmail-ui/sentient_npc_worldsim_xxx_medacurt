@@ -1,0 +1,128 @@
+{
+ "commits": [
+  "a0514a74",
+  "e549ce4b",
+  "f6e0f941",
+  "8dadb9f8",
+  "15dbd3e1",
+  "c528d487",
+  "f30e836b",
+  "feaa07dc",
+  "2cc86138",
+  "2deff630",
+  "73871576",
+  "b069a961",
+  "a6d29156",
+  "299500c1"
+ ],
+ "summary": "The Galvanic String (block 507) is built in its seven files and live on fp/d1-galvanic, merged with factory-next 46b0af4; all commits signed, worktree clean. Going live has one side effect that needs a decision: in the 4-day ground test the looms of medium hives are staffed at 0 of 37 looks (19 and 16 without this kind). Several acceptance suites still have red lines; each is listed below with its cause, and no test was changed to make it pass.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind galvanic",
+   "result": "FAIL: 133 ok, 6 failed, 2 skipped. 4 U-E lines: the runner counts salt, water and heat per seat where the design says per string, and its women have no grade. 2 U-C lines: it empties a water stock nothing reads. --world does not exist yet, not run"
+  },
+  {
+   "name": "tests/kinds/galvanic.py (inside the runner)",
+   "result": "pass"
+  },
+  {
+   "name": "test_hollow_ground",
+   "result": "FAIL: 4 lines (factory-next 2). With this kind live: looms unstaffed in both medium hives, wheel under half in archive. The harvest bank line is red on both; the archive bank line is red only without this kind"
+  },
+  {
+   "name": "test_hollow.py (heavy)",
+   "result": "pass, on factory-next c838d9c; not repeated after the last merge"
+  },
+  {
+   "name": "test_hollow_shaders (browser)",
+   "result": "pass, on c838d9c"
+  },
+  {
+   "name": "test_hollow_people --no-browser",
+   "result": "pass, on c838d9c"
+  },
+  {
+   "name": "test_hollow_holds",
+   "result": "pass, on d6a9bea or just before that merge"
+  },
+  {
+   "name": "registry, devices, panel, panel_math, panel_client, lines, saves, standins, words",
+   "result": "pass (9 suites), on 46b0af4"
+  },
+  {
+   "name": "test_hollow_factory_client",
+   "result": "pass on 46b0af4 (one earlier run: the Nexus's frame time over its limit under load)"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kind galvanic",
+   "result": "FAIL: 6. 5 because the fuzz's player carries no plate for 'lay' (they pass with one in the pack), 1 (S4) is red on factory-next too"
+  },
+  {
+   "name": "test_hollow_chores",
+   "result": "FAIL: 1. The check assumes no holding kind names a service point for its jobs; galvanic names 'restart'"
+  },
+  {
+   "name": "test_hollow_captive_mind --no-world",
+   "result": "FAIL: 1 (galvanic.share cannot be reached by one woman alone). The full version with a world was not run to an end"
+  },
+  {
+   "name": "test_hollow_minds2",
+   "result": "FAIL: 1 ('no factory kind is live yet')"
+  },
+  {
+   "name": "test_hollow_economy",
+   "result": "FAIL: 2 (the suite's own stand-in for galvanic clashes with the real one; time limit)"
+  },
+  {
+   "name": "test_hollow_cantor2",
+   "result": "FAIL: 5. 2 are red on factory-next; 3 are time limits on a loaded machine"
+  },
+  {
+   "name": "test_hollow_work_devices",
+   "result": "FAIL: 8 gallery lines, 0 on the base. The test picks the first woman, who now sits crowned at the loom, and the gallery refuses her"
+  },
+  {
+   "name": "test_hive_gen2",
+   "result": "FAIL: 1 (build time limit, loaded machine; not compared with the base)"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "FAIL: 4 in a private live tree (base 3). The extra one passes when the refusal counter's bound of 500 is raised"
+  },
+  {
+   "name": "test_hollow_background",
+   "result": "FAIL: 11 in a private live tree, base 12, same list; not repeated on the merged branch"
+  },
+  {
+   "name": "decks, econz, biomech, hive_gen",
+   "result": "pass (4 suites), before the last merge"
+  },
+  {
+   "name": "client gate",
+   "result": "pass: 11 draws, 29,920 of 30,000 triangles near, 3 draws far, 0 bytes a frame"
+  },
+  {
+   "name": "mind gate",
+   "result": "pass, 2 notes"
+  },
+  {
+   "name": "pose check",
+   "result": "pass"
+  },
+  {
+   "name": "fit check",
+   "result": "FAIL: 2 remainders (hand 4.5 cm into chitin for a 1.92 m broad woman in panic; skirt cloth meets the pedestal)"
+  },
+  {
+   "name": "pictures",
+   "result": "read by the builder, sheets/review.md"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (7 files)"
+  }
+ ],
+ "deviations": "See doc_delta.md and report.md. Main ones: the load gauge is weighed by how tired she is; events carry and shunt added; a dead string seeds itself after 6 game hours; it stays dark one hour after a refuser is bridged or freed; a service removes the player's plates; seats 2 m apart and 0.64 m high.",
+ "blocked": "Nothing stops a merge technically. Decide first about the looms (needs.md 20): the allocator's staffing rule lets the String take the rested women the looms need. No fix was tried, the file is not mine.",
+ "notes": "needs.md has 22 numbered items plus 4 from the runner, with reproductions; some are read in the code only and say so. At a restart the Wright only watches, because the hive's stand is 1.8 m from the switch (needs.md 10). Not run: the runner's world mode and the floor, castes and balance suites. Slips: one scratch worktree made in the repository and removed (unreferenced commit e7fb3d2 remains), one tree copied to the session scratchpad and removed, one merge message amended before use. Reports and pictures are in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/."
+}
