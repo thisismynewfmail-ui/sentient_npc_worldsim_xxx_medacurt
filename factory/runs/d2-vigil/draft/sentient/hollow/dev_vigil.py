@@ -39,6 +39,7 @@ from .kspec.vigil import ROW
 from .panel import Alarm, Cos, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
+FOOT = 0.08             # the floor of her glass over the cell's (kind_vigil.js FOOT)
 GH = ECO.GAME_HOUR
 EYE_H = 0.075                 # her eye strain a game hour of watching ...
 REST_S = 60.0                 # ... a blink-rest: this many clock seconds under the hood ...
@@ -256,6 +257,11 @@ class Vigil(Kind):
         fear = clamp((num(em.get("fear")) - 0.2) / 0.6)
         hope = 1.0 if m == "flare" else clamp((num(em.get("hope")) - 0.35) / 0.5)
         return clamp(CALM + 3.0 * hope - 3.0 * fear * (1.0 - hope), LO, HI), round(max(fear, hope), 2)
+
+    def body_at(self, dev, slot, n=None):
+        """She stands on the glass's own floor (kind_vigil.js FOOT, its seats' height), on the cell's centre."""
+        (x, y, z), yaw = Kind.body_at(self, dev, slot, n)
+        return [x, y - 0.0625 + FOOT, z], yaw
 
     # ------------------------------------------------------------------------------------------- what she sees
     def reach(self, dev):
