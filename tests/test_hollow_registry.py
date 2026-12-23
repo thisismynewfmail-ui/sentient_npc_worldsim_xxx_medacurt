@@ -439,6 +439,10 @@ def mind_refusals():
           % (sorted(used), sorted(calls)))
     check(all(f[0] in LM.EMOTIONS for e in list(CM.EVENTS.values()) + list(CM.KEVENTS.values()) for f in e[3]),
           "every feeling of every event is one of the mind's emotions")
+    check(set(K.MIND_FEELINGS) == set(LM.EMOTIONS) - {"attraction"} and len(K.MIND_FEELINGS) == len(set(K.MIND_FEELINGS)),
+          "the feelings a row may name are the mind's emotions less one no machine of the hive may stir (%s)"
+          % sorted(set(K.MIND_FEELINGS) ^ set(LM.EMOTIONS)))
+    refused(ev(feel=[("attraction", 0.2)]), "the feeling left out on purpose", "attraction")
 
 
 # ====================================================================== the DSL
