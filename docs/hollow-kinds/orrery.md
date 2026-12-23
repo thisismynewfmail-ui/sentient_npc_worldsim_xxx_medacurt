@@ -33,16 +33,20 @@ consciousness, or after a minute over 130 beats a minute; before that minute is 
 ends, her session's end moves up to when the bowl is home, never back. The Cantor takes her out at the same marks, but
 for blood loss: the machine stops itself at 0.12, and only a loss of 0.14 sends for her.
 
-A clamped draw keeps every one of these stops: whatever would have ended the draw then sends the bowl home. However long a
+A racing heart is counted from 130 beats and goes on being counted until it is under 122. A clamped draw keeps every one
+of these stops: whatever would have ended the draw then sends the bowl home. However long a
 beat of the clock is, no draw takes her past the 0.12.
 
 One function (`Orrery.take`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
-tick and the far step all read it, so the panel cannot promise less than the machine does.
+tick and the far step all read it, so the panel cannot promise less than the machine does. The Draw gauge and the rings
+show the draw of this moment: less while she fights the lines, nothing while it waits for her heart. What is still to come
+is reckoned at the unhindered rate, the most it can be.
 
 ## What she makes of it
 
 Seven modes: she endures, counts what drains, grows dizzy as her blood thins, shivers, bargains, strains against the
-lines, or faints. Fighting costs the rings up to a third of their rate. Turning her head she sees
+lines, or faints. Fighting costs the rings up to 30 % of their
+rate: they slow, their hum sinks, and the gauge says so. Turning her head she sees
 the bowl; the bowl filling, a flask let go, the bowl running home and the rings' stopping each reach her as events.
 
 ## Letting her up
@@ -65,19 +69,20 @@ No control starts the draw, speeds it or lengthens it.
 
 | key of `tile.st` | step | what it says | where it shows |
 |---|---|---|---|
-| `sp` | 0.05 | the rings' speed, 0..1 | their turning, the spokes' light, the hum; at speed the dark cells part from the clear |
+| `sp` | 0.05 | the rings' speed, 0..1: the draw as a share of the hive's rate, a tenth when nothing is drawn | their turning, the spokes' light, the hum; at speed the dark cells part from the clear |
 | `bowl` | 0.05 | the bowl, 0..1 | the level in the caged glass over her |
 | `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it |
 | `cw` | 0 | the counterweight shifted | the weight hangs low on the spine, its lever is down beside her, every ring sags to its own crooked angle and stands pale, drained of its blood |
-| `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: red and at her elbows, or dark and hanging beside the rests; their blood stands, runs up out of one arm and back into the other, or runs home down both |
-| `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right |
+| `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: red and at her elbows, or dark and hanging beside the rests; their blood stands, runs up out of one arm and back into the other, or runs home down both. The glass over her head does the same, up to the bowl and back; a third tube, from the hub to the chute, falls thin while the bowl goes home |
+| `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right, as many as there are: a new one slides out of the chute, a taken one is lifted off |
 
 The two lap ribs close over her as high as her own lap, and the footrest rides to her own soles, whatever her height. The
-rings pass over and beside her, never through her; the couch stands on one root under her and carries its pad in a cradle
+rings keep 12 cm and more from the tallest woman, hung crooked too, whether the couch lies back or stands upright; the couch stands on one root under her and carries its pad in a cradle
 of ribs, clear of a long skirt's cloth.
 
 Whoever tends it stands at her feet: the lever's end comes round to a Wright on her left (rebalance and restart at chest
 height, unjam where the fallen lever lies), the calyx to a Drone on her right. No work point is on her.
+A loading arm lifts flasks from the calyx (`out`, open above) and sets salt into the cup of bone behind it (`in`).
 
 ## The row
 
