@@ -5,6 +5,7 @@ import { hexToRgb, rng } from './util.js';
 import { setReg } from './reg.js';
 import { HumanModel, setPersonOptions, shadedMaterial } from './person.js';
 import { makeItemMesh } from './itemmesh.js';
+import { BeastReact, beastCry, partAt, placeOn, pelt } from './weapons/beasts.js';
 
 export { HumanModel, setPersonOptions, shadedMaterial, makeItemMesh };
 export function initModels(reg) { setReg(reg); }
@@ -78,6 +79,8 @@ export class CreatureModel {
     this.sizeKey = snap.size || 1;
     this.k = { sleep: 0, down: 0, up: 0, low: 0, fly: snap.air ? 1 : 0, rear: 0, sit: 0, swim: 0, bite: 0 };
     this.build(snap);
+    this.H = this.H || (snap.h || 1.8) * (snap.size || 1);
+    if (!this.human) this.rx = new BeastReact(this);            // (how it takes a blow: weapons/beasts.js)
   }
   dispose() {
     // the walking dead, skeletons, ghouls and night stalkers are person models: those free themselves (their heads
@@ -137,6 +140,10 @@ export class CreatureModel {
     root.add(body);
     this.body = body;
     this.bodyY = bodyY; this.bodyH = bodyH; this.bodyL = bodyL; this.legH = legH; this.H = H;
+    const hs = H * plan.head * (snap.model === 'small' ? 0.8 : 0.6);
+    // (its measures, coat and all, for whatever is done to its hide)
+    this.geo = { H, legH, y: bodyY, W: Wd * (look.wool ? 1.15 : look.skirt ? 1.12 : round ? (snap.model === 'fish' ? 0.7 : 1) : 1), Ho: bodyH * (look.wool ? 1.15 : 1), L: bodyL * (look.wool ? 1.05 : 1), hs, round,
+      legT: Wd * (plan.legs === 8 ? 0.06 : sp === 'crane' ? 0.07 : round ? 0.12 : 0.16), coat: '#' + coat.getHexString(), wool: !!look.wool };
     // ---- body extras
     if (look.wool) this._box(Wd * 1.15, bodyH * 1.15, bodyL * 1.05, this._mat('#f2f0e8'), root, 0, bodyY, 0);
     if (look.skirt) {
@@ -158,7 +165,6 @@ export class CreatureModel {
     const neck = new THREE.Object3D();
     neck.position.set(0, bodyY + bodyH * 0.25, -bodyL * 0.5);
     root.add(neck);
-    const hs = H * plan.head * (snap.model === 'small' ? 0.8 : 0.6);
     const neckLen = H * plan.neck;
     if (neckLen > H * 0.3 || sp === 'horse' || sp === 'camel') {
       // a long neck reaching up and forward (horses, camels, elk, cranes)
@@ -242,6 +248,7 @@ export class CreatureModel {
       if (look.hoof) this._box(Wd * thin * 1.15, legH * 0.14, Wd * thin * 1.15, this._mat(look.hoof), pivot, 0, -legH + legH * 0.07, 0);
       if (look.feet && n === 4 && i >= 2) this._box(Wd * 0.2, legH * 0.12, Wd * 0.5, mat, pivot, 0, -legH + legH * 0.06, -Wd * 0.15);
       if (n === 8) pivot.rotation.z = (i % 2 ? -1 : 1) * 0.9;
+      pivot.userData.y0 = pivot.position.y;
       root.add(pivot);
       this.legs.push(pivot);
     }
@@ -261,6 +268,7 @@ export class CreatureModel {
       tail.position.set(0, bodyY + bodyH * 0.2, bodyL * 0.5);
       const tl = look.tailL ? bodyL * look.tailL : H * plan.tail * (look.tailK !== undefined ? look.tailK : 1);
       const thick = Wd * 0.12 * (look.bushy || 1);
+      this.geo.tail = tl;
       const tm = look.tailC ? this._mat(look.tailC) : mat;
       if (snap.model === 'fish') {
         const fin = new THREE.Mesh(new THREE.ConeGeometry(bodyH * 0.6, tl, 4), tm);
@@ -318,13 +326,52 @@ export class CreatureModel {
     if (!this.mat) return;
     if (this._lf !== undefined && Math.abs(this._lf - f) < 0.02) return;
     this._lf = f;
+    this._applyLight();
+  }
+  _applyLight() {
+    const f = (this._lf ?? 1) + (this.flickF || 0);
     this.group.traverse((o) => { if (o.isMesh && o.material && o.material.userData.uLight) o.material.userData.uLight.value = f; });
+  }
+
+  // ------------------------------------------------------------------ the arsenal's hooks (weapons/beasts.js; as person.js's)
+  // a blow: where on its hide it landed
+  react(r, part, dir, sev, dt, ev, o) {
+    if (this.human) return this.human.react(r, part, dir, sev, dt, ev, { ...o, g: 0.95 });        // (the dead feel nothing: thrown about by it, and that is all)
+    return this.rx.hit({ ...o, r, part, dir, sev, dt, ev });
+  }
+  // such a place as a point in the world (and which way is out of the hide there)
+  skinPoint(q, out = new THREE.Vector3(), n = null) {
+    if (this.human) return this.human.skinPoint(q, out, n);
+    const at = placeOn(this, q.part, q.f, q.u, q.v);
+    at.node.updateWorldMatrix(true, false);
+    if (n) n.copy(at.n).transformDirection(at.node.matrixWorld);
+    return out.copy(at.p).applyMatrix4(at.node.matrixWorld);
+  }
+  partPoint(part) { return this.human ? this.human.partPoint(part) : this.skinPoint({ part: part || 'chest', f: /^r_/.test(part || '') ? 3 : /^l_/.test(part || '') ? 2 : 0, u: 0.5, v: 0.4 }); }
+  // the part under a ray from the eye, and where on it (a shot, a prod); how far along the ray it is
+  partAt(origin, dir) { return this.human ? this.human.partAt(origin, dir) : partAt(this, origin, dir); }
+  rayBody(origin, dir, max) { const h = this.human ? null : partAt(this, origin, dir, max); return h ? h.t : null; }
+  // lit for an instant by something on it
+  flicker(k) { if (this.human) return this.human.flicker(k); if (k !== (this.flickF || 0)) { this.flickF = k; this._applyLight(); } }
+  // what it cries out with; what flies off it, and what it bleeds
+  cry(audio, m, d) { beastCry(audio, this.sp, this.H, m, d); }
+  get pelt() { return this._pelt || (this._pelt = pelt(this)); }
+  // a mark's colour, lit as the animal is
+  _hide(c) {
+    const H = this._hides || (this._hides = {});
+    if (!H[c]) { H[c] = shadedMaterial({ color: new THREE.Color(c) }); H[c].userData.uLight.value = (this._lf ?? 1) + (this.flickF || 0); }
+    return H[c];
+  }
+  // the walking dead are drawn as people: what is happening to one, as a person's snapshot says it
+  _asPerson(s, dt) {
+    const k = s.dead ? 3 : s.kn ? 2 : s.anim === 'down' ? 1 : 0, was = this.dnK;
+    this.dnT = k && was === undefined ? 99 : k && was ? this.dnT + dt : 0; this.dnK = k;
+    return { id: s.id, anim: s.anim === 'attack' ? 'fight_stance' : s.anim === 'graze' ? 'look_down' : s.anim === 'sleep' || s.anim === 'reel' || s.anim === 'down' ? 'idle' : s.anim, speed: s.speed, dead: s.dead,
+      expr: ['angry', 0.8], yaw: s.yaw, look: null, mk: s.mk, mkv: s.mkv, dn: k ? [k, this.dnT, k === 1 ? s.dl ?? -1 : -1, null] : undefined };
   }
   update(dt, s, ctx = {}) {
     this.t += dt;
-    if (this.human) {
-      return this.human.update(dt, { anim: s.anim === 'attack' ? 'fight_stance' : s.anim === 'graze' ? 'look_down' : s.anim === 'sleep' ? 'idle' : s.anim, speed: s.speed, dead: s.dead, expr: ['angry', 0.8], yaw: s.yaw, look: null }, ctx);
-    }
+    if (this.human) return this.human.update(dt, this._asPerson(s, dt), ctx);
     const anim = s.dead ? 'dead' : (s.anim || 'idle');
     const speed = s.speed || 0;
     const K = this.k;
@@ -344,7 +391,7 @@ export class CreatureModel {
     for (const k in want) K[k] += (want[k] - K[k]) * ease;
     const t = this.t;
     // ---- the walk: legs swing with the ground speed, the head nods in time
-    const moving = speed > 0.1 && anim !== 'sleep' && anim !== 'dead';
+    const moving = speed > 0.1 && anim !== 'sleep' && anim !== 'dead' && anim !== 'down';
     this.phase += dt * (moving ? speed * this.gait : K.swim * 3);
     const amp = Math.min(0.85, 0.3 + speed * 0.1) * (1 - K.sleep) * (1 - K.fly);
     const n = this.legs.length;
@@ -390,5 +437,8 @@ export class CreatureModel {
     }
     if (this.claws) for (const [i, cl] of this.claws.entries()) cl.rotation.x = 0.7 * K.up + Math.sin(t * 12 + i) * 0.3 * K.bite;
     if (this.sp === 'fish') root.rotation.y = Math.sin(t * 5) * 0.15;
+    // ---- and what a blow does to all that; the marks on its hide
+    this.rx.step(dt, s, moving, ctx.worldPos);
+    if (s.mkv !== undefined ? !!s.mk : this.rx.mkv !== undefined) this.rx.marks(s.mk, s.mkv, (c) => this._hide(c));
   }
 }

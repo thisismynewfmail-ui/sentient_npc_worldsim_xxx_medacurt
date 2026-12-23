@@ -241,7 +241,10 @@ def derive_interests(rng, tags, culture, profession):
 def skills_for(rng, profession, age, temper):
     from ..sim.player import SKILLS
     yrs = max(0.0, age - 14.0)
-    sk = {s: round(clamp(rng.random() * 0.15 + temper["intellect"] * 0.05), 3) for s in SKILLS}
+    sk = {s: round(clamp(rng.random() * 0.15 + temper["intellect"] * 0.05), 3) for s in SKILLS if s != "energy"}
+    # (the arsenal's energy weapons: out of what else they know - no draw of its own, or everybody after them in the same
+    # stream would come out as somebody else than they did before there was an arsenal)
+    sk["energy"] = round((sk["firearm"] + sk["alchemy"]) * 0.5, 3)
     main = PROF_SKILL.get(profession)
     if main:
         sk[main] = round(clamp(0.25 + min(0.6, yrs * 0.025) + temper["conscientiousness"] * 0.15), 3)

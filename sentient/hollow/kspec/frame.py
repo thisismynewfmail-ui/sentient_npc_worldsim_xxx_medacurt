@@ -7,7 +7,7 @@ ROW = dict(
              "into gems.",
     alien=None, gen=(1, 2), tier="old", module="dev_frame", hooks=("restart", "rate"),
     deck=(2,), hall=("sanguine",),
-    block={"id": 472, "label": "Harvest Frame", "shape": "carpet", "rgb": (34, 40, 36), "light": 5},
+    block={"id": 473, "label": "Harvest Frame", "shape": "carpet", "rgb": (34, 40, 36), "light": 5},
     slots=1, holds=True, capacity=True, pose="frame", crowned=False, recovery=None,
     care=False, passage=False, free_label="Unclamp her", free_s=2.5, med_drift=True,
     draw=0.02, idle=0.0, needs_power=True, shed=3,

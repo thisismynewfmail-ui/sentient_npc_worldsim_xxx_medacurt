@@ -8,6 +8,32 @@ import { apiGet } from './net.js';
 import { makeExplorerParts, updateExplorerParts, disposeExplorerParts, explorerLabel } from './explorers_debug.js';   // explorers v2
 
 const GREEN = 0x5aff8a, AMBER = 0xffc04a, RED = 0xff4a3d, CYAN = 0x56d6e8;
+const PINK = 0xff5fae;     // an intimate zone (body.PARTS' flag): chest, pelvis, buttocks
+
+// The body's touch zones, mirroring sentient/life/body.py PARTS (19 zones, 3 intimate).  Each maps a zone to the
+// skeleton joint it rides (person.js's hierarchy) with the box's centre offset and size in skin pixels, resolved
+// against the person's own measures B so the highlight fits whatever body it is.  F1 lights them over every NPC.
+const TOUCH_ZONES = [
+  { part: 'head', joint: 'head', off: () => [0, 4, 0], size: () => [8, 8, 8], intimate: false },
+  { part: 'neck', joint: 'neck', off: () => [0, 1, 0], size: (B) => [B.chestW * 0.5, 2, B.chestD * 0.5], intimate: false },
+  { part: 'chest', joint: 'chest', off: (B) => [0, B.chestH / 2, 0], size: (B) => [B.chestW, B.chestH, B.chestD], intimate: true },
+  { part: 'abdomen', joint: 'spine', off: (B) => [0, B.waistH / 2, 0], size: (B) => [B.waistW, B.waistH, B.waistD], intimate: false },
+  { part: 'pelvis', joint: 'hips', off: (B) => [0, B.hipsH / 2, B.hipsZ], size: (B) => [B.hipsW, B.hipsH, B.hipsD], intimate: true },
+  { part: 'back', joint: 'chest', off: (B) => [0, B.chestH / 2, B.chestD / 2], size: (B) => [B.chestW * 0.7, B.chestH * 0.8, B.chestD * 0.4], intimate: false },
+  { part: 'l_upper_arm', joint: 'shoulderL', off: (B) => [0, 1.5 - B.upperArm / 2, 0], size: (B) => [B.armW, B.upperArm, B.armD], intimate: false },
+  { part: 'r_upper_arm', joint: 'shoulderR', off: (B) => [0, 1.5 - B.upperArm / 2, 0], size: (B) => [B.armW, B.upperArm, B.armD], intimate: false },
+  { part: 'l_forearm', joint: 'elbowL', off: (B) => [0, -B.lowerArm / 2, 0], size: (B) => [B.armW, B.lowerArm, B.armD], intimate: false },
+  { part: 'r_forearm', joint: 'elbowR', off: (B) => [0, -B.lowerArm / 2, 0], size: (B) => [B.armW, B.lowerArm, B.armD], intimate: false },
+  { part: 'l_hand', joint: 'wristL', off: () => [0, -1, 0], size: (B) => [B.armW, 2, B.armD], intimate: false },
+  { part: 'r_hand', joint: 'wristR', off: () => [0, -1, 0], size: (B) => [B.armW, 2, B.armD], intimate: false },
+  { part: 'l_thigh', joint: 'hipL', off: (B) => [0, -B.thighLen / 2, 0], size: (B) => [B.legW, B.thighLen, B.legD], intimate: false },
+  { part: 'r_thigh', joint: 'hipR', off: (B) => [0, -B.thighLen / 2, 0], size: (B) => [B.legW, B.thighLen, B.legD], intimate: false },
+  { part: 'l_shin', joint: 'kneeL', off: (B) => [0, -B.shinLen / 2, 0], size: (B) => [B.shinW, B.shinLen, B.shinD], intimate: false },
+  { part: 'r_shin', joint: 'kneeR', off: (B) => [0, -B.shinLen / 2, 0], size: (B) => [B.shinW, B.shinLen, B.shinD], intimate: false },
+  { part: 'l_foot', joint: 'ankleL', off: () => [0, -1, 0], size: (B) => [B.legW, 2, B.legD], intimate: false },
+  { part: 'r_foot', joint: 'ankleR', off: () => [0, -1, 0], size: (B) => [B.legW, 2, B.legD], intimate: false },
+  { part: 'buttocks', joint: 'hips', off: (B) => [0, B.hipsH / 2, B.hipsD / 2], size: (B) => [B.hipsW * 0.7, B.hipsH * 0.8, B.hipsD * 0.4], intimate: true },
+];
 
 // translucent animated fan for the field of view: a spherical sector spanning +-fov/2 in yaw
 function fanGeometry(fov, range, rows = 5, cols = 18) {
@@ -67,6 +93,64 @@ export class Debug {
     this.perf = null;
     this.nn = null;
     this.panelT = 0;
+    // F1: the body's touch zones lit over every NPC (mirrors body.PARTS); markers ride the skeleton joints
+    this.touchZones = false;
+    this.tzItems = new Map();
+    this._tzMatNon = null;
+    this._tzMatInt = null;
+  }
+
+  // F1: light the contact areas.  Independent of the F7 panel and the F10 overlay - it just needs the frame loop.
+  setTouchZones(on) {
+    this.touchZones = on;
+    if (!on) { for (const it of this.tzItems.values()) this._tzDispose(it); this.tzItems.clear(); }
+  }
+
+  _tzMat(intimate) {
+    if (!this._tzMatNon) {
+      this._tzMatNon = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      this._tzMatInt = new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    }
+    return intimate ? this._tzMatInt : this._tzMatNon;
+  }
+
+  _tzDispose(it) {
+    for (const { mesh } of it.marks) { this.group.remove(mesh); mesh.geometry.dispose(); }
+  }
+
+  _updateTouchZones() {
+    const g = this.game;
+    const seen = new Set();
+    for (const e of g.entities.map.values()) {
+      const s = e.last;
+      if (!s || s.type !== 'npc') continue;
+      const model = e.model;
+      if (!model || !model.j || !model.B || !model.s) continue;   // a person with a built skeleton
+      seen.add(e.id);
+      let it = this.tzItems.get(e.id);
+      if (!it) {
+        it = { marks: [] };
+        for (const z of TOUCH_ZONES) {
+          const sz = z.size(model.B);
+          const geo = new THREE.BoxGeometry(sz[0] * model.s, sz[1] * model.s, sz[2] * model.s);
+          const mesh = new THREE.Mesh(geo, this._tzMat(z.intimate));
+          mesh.renderOrder = 21;
+          mesh.userData.tzpart = z.part;
+          this.group.add(mesh);
+          it.marks.push({ z, mesh });
+        }
+        this.tzItems.set(e.id, it);
+      }
+      for (const { z, mesh } of it.marks) {
+        const joint = model.j[z.joint];
+        if (!joint) { mesh.visible = false; continue; }
+        mesh.visible = true;
+        joint.getWorldPosition(mesh.position);
+        const off = z.off(model.B);
+        mesh.position.x += off[0] * model.s; mesh.position.y += off[1] * model.s; mesh.position.z += off[2] * model.s;
+      }
+    }
+    for (const [id, it] of this.tzItems) if (!seen.has(id)) { this._tzDispose(it); this.tzItems.delete(id); }
   }
 
   toggle() { this.enabled ? this.disable() : this.enable(); }
@@ -114,6 +198,10 @@ export class Debug {
     this.npcDebug = false;
     for (const it of this.items.values()) this._dispose(it);
     this.items.clear();
+    this.touchZones = false;
+    for (const it of this.tzItems.values()) this._tzDispose(it);
+    this.tzItems.clear();
+    this._tzMatNon = this._tzMatInt = null;
     this._dropOverlay();
     for (const el of document.querySelectorAll('#debugscan, .ss2label')) el.remove();
   }
@@ -194,6 +282,7 @@ export class Debug {
       this.panelT += dt;
       if (this.panelT > 0.5) { this.panelT = 0; this.render(); }
     }
+    if (this.touchZones) this._updateTouchZones();
     if (!this.npcDebug || !this.labels) return;
     const g = this.game;
     const cam = g.admin.camOn ? g.admin.camera : g.camera;

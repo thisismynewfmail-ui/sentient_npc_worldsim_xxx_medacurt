@@ -6,7 +6,7 @@ ROW = dict(
     describe="A coffin pod of ribbed resin under a fogged green lid: the hive's store. Nothing in it ages, heals or wears.",
     alien=None, gen=(1, 2), tier="old", module="dev_berth", hooks=(),
     deck=(1,), hall=("racks",),
-    block={"id": 471, "label": "Transport Rack Berth", "shape": "carpet", "rgb": (40, 70, 56), "light": 4},
+    block={"id": 472, "label": "Transport Rack Berth", "shape": "carpet", "rgb": (40, 70, 56), "light": 4},
     slots=1, holds=True, capacity=True, pose="berth", crowned=False,
     # the vital floor's last resort (devices.RECOVERY's second): stasis stops her clock - any vital (v1); in a v2 hive not
     # for air (economy_minds.md 8.2: a cradle, else set down in fresh air)

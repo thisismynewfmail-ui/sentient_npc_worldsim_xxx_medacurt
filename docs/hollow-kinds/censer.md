@@ -5,7 +5,7 @@ gallery of the ward. Twelve bone tines stand up out of its shoulders and tremble
 enough for long enough, its ribs draw in and it breathes: a pale haze sinks over everyone below, and what they were afraid of seems a
 long way off. It holds nobody.
 
-A fixture of the Fold (deck 1), tier A, block 488, no slots: one in a small hive, two in a medium one, one more for the harvest and the
+A fixture of the Fold (deck 1), tier A, block 566, no slots: one in a small hive, two in a medium one, one more for the harvest and the
 transport doctrines. It hangs in the two galleries of the Shelf Ward and, small, on a short spine, in the deep pens (`hang` in the plan, `tile.g.h` in the
 browser); its console stands on the floor at its anchor: a block the hive has
 thrown a hide over and closed a cage of ribs on, a tilted slab on top with the lever, the port the resin goes in and the grate over the

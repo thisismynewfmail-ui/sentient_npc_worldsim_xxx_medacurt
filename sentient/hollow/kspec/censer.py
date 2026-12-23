@@ -7,7 +7,7 @@ ROW = dict(
              "unrest, and when they quiver hard enough it breathes a pale haze that dulls fear.",
     alien=("Vohra-Iru", "the slow breath"), gen=(2,), tier="A", module="dev_censer", hooks=("refill", "breathe"),
     deck=(1,), hall=("shelf_s", "shelf_n", "pens_d1"),
-    block={"id": 488, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
+    block={"id": 566, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     # ---- the economy: calm only while it breathes (Kind.eco_units); the resin is drawn by the Wright's refill, a unit for
     # four breaths - never by the settle (a cost by the event is 0.0 here and paid by the chore's needs)

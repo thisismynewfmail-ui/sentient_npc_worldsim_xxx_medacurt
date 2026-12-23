@@ -108,6 +108,9 @@ ANCESTRY = {
 }
 
 
+EXTRA_LOCI = {}        # species -> loci, registered by the module that knows them
+
+
 class Genome:
     __slots__ = ("species", "loci", "sex_chr")
 
@@ -140,6 +143,8 @@ class Genome:
             return FLOWER_LOCI
         if self.species == "tree":
             return TREE_LOCI
+        if self.species in EXTRA_LOCI:
+            return EXTRA_LOCI[self.species]       # (species of other modules: the androids' factory patterns, androids/genome.py)
         return ANIMAL_LOCI
 
     def cross(self, other, rng, mutation=0.02):
