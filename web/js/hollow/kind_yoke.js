@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { c01, rawCol, setHex, mergeX, sweep, latheX, tubeGrid, spineColumn, rootFlare, boneKnot, tendonWrap, ribBand, longBone, conduit, frameAt,
   knuckles, pathArc } from './biomech.js';
 import { FLUIDS } from './bmat.js';
+import { BEND } from './pose_yoke.js';                      // (how deep she bends: the bar follows her shoulders)
 import { TAU } from './anchors.js';
 import { glowStep, pulseStep } from './kinds_common.js';
 
@@ -103,6 +104,13 @@ function shapes(g) {
   // the water from the mouth: a twisted sheet falling off the front teeth
   g.yokeSpurt = sweep([[0, 0, 0.08], [0, -0.02, -0.02], [0, -0.14, -0.1], [0, -0.32, -0.13]], (t) => 0.1 - 0.035 * t, { q: 1, segs: 26, radial: 10, profile: FLATTISH, aT: 'frac' });
 }
+// the floor spine's section, [height, across] (its foot at the floor; wide and high enough to close over a socket block: 0.63 square, 0.625 high)
+// and where its rings lie: four to a vertebra, one in the pinch between
+const VERTEBRA = [[-0.02, -0.54], [0.36, -0.51], [0.65, -0.37], [0.75, -0.12], [0.75, 0.12], [0.65, 0.37], [0.36, 0.51], [-0.02, 0.54]];
+const FLOOR_TS = [0.66];
+for (let n = 1; n < 6; n++) FLOOR_TS.push(...(n > 1 ? [n - 0.34] : []), n - 0.18, n + 0.18, n + 0.34, n + 0.5);
+for (let i = 0; i < FLOOR_TS.length; i++) FLOOR_TS[i] = (FLOOR_TS[i] - 0.66) / 4.84;
+const FLOOR_FAR = [0.66, 5.34, 5.5].map((x) => (x - 0.66) / 4.84);
 const TIP_Y = BY + dip(END);
 const FLATTISH = (a) => [Math.cos(a) * 1.5, 0.42 * Math.sin(a) * (1 + 0.35 * Math.cos(a * 5))];
 
@@ -113,11 +121,13 @@ const SH = ['shoulderL', 'shoulderR'];
 const KIND = {
   tier: 'hero',
   at: [0, 1.3, 0],
+  origin: [0, 0.0625, 0],                                         // (the middle of the two places: what the tile's g.ax names)
   far: true,
   seats: [[-END, 0.0625, 0, -Math.PI / 2], [END, 0.0625, 0, Math.PI / 2]], pose: 'yoke',
   standin: { on: 'work', off: 'watch', night: 'work', mix: [['talk', 0.2], ['sag', 0.1]] },
   demo: { st: { sr: 14, lock: 0, car: 0, cis: 0.6, vlv: 0, bias: 1 }, st2: { sr: 14, lock: 0, car: 1, cis: 0.85, vlv: 0, bias: 1 }, occ: 2 },
   reads: ['sr', 'lock', 'car', 'cis', 'vlv', 'bias'],
+  ownGlow: true,
   budget: { draws: 14, drawsFar: 4, tris: 30000 },
   view: [1.3, 9.4, 0.5, 0.42, 2.5], detail: [0, 0.95, -0.5, 2.9, 0.45, 0.14], cam: [10, 3, -0.15],
   beacons: [[0, ORB[1], ORB[2], 0.9, 'glow'], [0, 1.0, 1.0, 1.4, '#80e0c0', (d) => (0.2 + 0.6 * c01(d.st.cis)) * d.glowK]],
@@ -150,15 +160,22 @@ const KIND = {
       // roots: the skull holds on to the floor, and two long ones run out to where the women stand
       for (const [a, len, r] of [[0.8, 0.5, 0.075], [1.75, 0.9, 0.085], [2.6, 0.6, 0.07]]) {
         const c = s * Math.sin(a), d = -Math.cos(a), at = (q2, y) => [c * q2, y, d * q2];
-        bone.push(sweep([at(0.73, 0.78), at(0.79, 0.4), at(0.92, 0.1), at(1.0 + len * 0.3, 0.02), at(1.0 + len * 0.62, -0.01)], (t) => r * (1 - 0.72 * t), { q, radial: far ? 3 : 6, segs: 9, knot: 0.22 }));
+        bone.push(sweep([at(0.73, 0.78), at(0.79, 0.4), at(0.92, 0.1), at(1.0 + len * 0.3, 0.02), at(1.0 + len * 0.62, -0.01)], (t) => r * (1 - 0.72 * t), { q, radial: far ? 3 : 5, segs: 8, knot: 0.22 }));
       }
-      const line = [m([0.5, 0.2, 0.05]), m([1.3, 0.05, 0.1]), m([2.6, 0.035, -0.14]), m([4.0, 0.035, 0.12]), m([5.6, 0.03, 0])];
-      throat.push(sweep(line, (t) => 0.075 - 0.035 * t, { q, radial: far ? 4 : 6, segs: far ? 1.5 : 5, knot: 0.4 }));
-      if (!far) for (const x of [1.45, 3.1, 4.6]) bone.push(boneKnot([s * x, 0.03, 0.02], 0.095, { q: 0.4, seed: 21 + x, sx: 0.7 }));
+      // the spine in the floor, out to her plate: a vertebra over each of the hall's five sockets a side, a rib clasping it
+      chitin.push(sweep([[s * 0.66, 0, 0], [s * 5.5, 0, 0]], (t) => { const x = 0.66 + 4.84 * t, e = Math.abs(x - Math.round(x)); return x > 5.4 ? 0.62 : e > 0.42 ? 0.8 : e > 0.25 ? 1 : 1.07; },
+        { q: 1, ts: far ? FLOOR_FAR : FLOOR_TS, radial: 8, profile: VERTEBRA, up: [0, 1, 0] }));
+      for (let x = 1; x < 6; x++) {
+        const a = 0.07 * Math.sin(x * 2.3 + s), b = s * x;
+        if (far && !(x % 2)) continue;
+        const rib = [[b + a, -0.02, -0.66], [b + a * 0.7, 0.2, -0.58], [b, 0.5, -0.51], [b - a, 0.76, -0.24], [b - a, 0.82, 0.02], [b - a * 0.6, 0.76, 0.24], [b, 0.5, 0.51], [b + a, -0.02, 0.62]];
+        bone.push(sweep(rib, (t) => 0.05 + 0.035 * Math.abs(2 * t - 1) + 0.014 * Math.cos(t * 26), { q: 1, radial: far ? 3 : 5, nseg: far ? 4 : 10 }));
+        if (!far) bone.push(sweep([[b - a, 0.8, 0], [b + s * 0.08, 0.99 - 0.03 * x, 0], [b + s * 0.24, 1.08 - 0.06 * x, 0]], (t) => 0.07 * (1 - 0.85 * t), { q: 1, radial: 4, nseg: 3 }));
+      }
       // the footplate she stands on
       const foot = latheX([[0, 0.06], [0.36, 0.06], [0.43, 0.035], [0.47, 0], [0.47, -0.01]], { q, seg: 20 }).translate(s * END, 0, 0);
       chitin.push(foot);
-      if (!far) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3, x = s * END + Math.cos(a) * 0.46, z = Math.sin(a) * 0.46; bone.push(boneKnot([x, 0.03, z], 0.045 + 0.012 * (i % 3), { q: 0.35, seed: 30 + i })); }
+      if (!far) for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.3, x = s * END + Math.cos(a) * 0.46, z = Math.sin(a) * 0.46; bone.push(boneKnot([x, 0.03, z], 0.045 + 0.012 * (i % 3), { q: 0.35, seed: 30 + i })); }
       if (!far) glow.push(sweep(pathArc([s * END, 0.056, 0], 0.39, 0, TAU, 24), 0.0045, { q, closed: true, radial: 3, segs: 9 }));
     }
     // ---- the muzzle: a wedge of dark plate; struts of bone from the sockets down to the teeth; the nose an open slit
@@ -182,7 +199,7 @@ const KIND = {
     CIS.forEach(([x, z, h, r], i) => {
       const s = i === 0 ? -1 : 1, w = i === 1;
       const path = w ? [[-1.18, 0.12, 0.78], [-0.6, 0.12, 1.24], [0.04, 0.16, 1.12]] : [[s * 0.6, 0.27, -1.2], [s * 0.98, 0.2, -0.82], [s * 1.12, 0.13, -0.1], [x, 0.2, z - 0.12]];
-      const c = conduit(path, w ? 0.06 : 0.085, { q: far ? 0.12 : 0.22, collarEvery: far ? 0 : 0.9, flare: [0.8, 1.2], seed: 60 + i });
+      const c = far ? { sheath: sweep(path, w ? 0.06 : 0.085, { q: 1, radial: 5, segs: 6 }) } : conduit(path, w ? 0.06 : 0.085, { q: 0.15, collarEvery: 0.9, flare: [0.8, 1.2], seed: 60 + i });
       throat.push(c.sheath); if (c.collars) bone.push(c.collars);
       chitin.push(latheX([[r * 1.55, -0.01], [r * 1.35, 0.06], [r * 1.12, 0.14], [r * 1.05, 0.2], [r * 0.2, 0.2]], { q, seg: 20 }).translate(x, 0, z));
       // the back of the shell, open to the front: the water shows between the ribs
@@ -216,7 +233,7 @@ const KIND = {
       const N = far ? 6 : 10;
       for (let i = 0; i < N; i++) {
         const x = 0.42 + (END - 0.75) * (i + 0.4) / N, t = 0.5 + x / 12, r = thick(t), y = dip(x), L = 0.5 * (1 - x / 7.4);
-        bb.push(ribBand([[s * x, y + r * 0.8, 0], [s * (x - 0.05), y + r + 0.12 * (1 - x / 9), 0], [s * (x - 0.17), y + r + 0.24 * (1 - x / 9), 0]], 0.032, { q: k, tip: 0.3, head: 1.7, segs: 18, radial: far ? 3 : 5, maxSegs: far ? 3 : 5, up: [0, 0, 1] }));
+        bb.push(sweep([[s * x, y + r * 0.8, 0], [s * (x - 0.05), y + r + 0.12 * (1 - x / 9), 0], [s * (x - 0.17), y + r + 0.24 * (1 - x / 9), 0]], (t) => 0.034 * (1 - 0.75 * t), { q: 1, radial: far ? 3 : 4, nseg: far ? 2 : 3 }));
         if (!far || i % 2 === 0) for (const z of [-1, 1]) bb.push(ribBand([[s * x, y + r * 0.7, z * r * 0.6], [s * (x - 0.02), y, z * (r + 0.035)], [s * (x - 0.1), y - r - L * 0.35, z * (r * 0.8 + 0.02)], [s * (x - 0.26), y - r - L * 0.62, z * 0.03]], 0.026, { q: k, tip: 0.2, segs: far ? 6 : 10, radial: far ? 3 : 5, maxSegs: far ? 4 : 5, seed: i, keelSide: z }));
       }
       // beads of light under the beam, one between two ribs: the line of it can be read across the hall
@@ -297,7 +314,8 @@ const KIND = {
     const want = st.vlv ? 0 : Math.max(0, Math.sin(2 * s.ph)) * s.amp;
     s.spurt += (want - s.spurt) * (1 - Math.exp(-dt * 7));
     v.fall.visible = s.spurt > 0.03;
-    v.fall.scale.set(0.35 + 0.65 * s.spurt, 0.4 + 0.6 * Math.min(1, s.spurt * 1.8), 0.5 + 0.5 * s.spurt);
+    const fs = v.fall.scale;
+    fs.x = 0.35 + 0.65 * s.spurt; fs.y = 0.4 + 0.6 * Math.min(1, s.spurt * 1.8); fs.z = 0.5 + 0.5 * s.spurt;
     v.fallDv.uI += glowStep(0.25 * s.spurt * dev.glowK - v.fallDv.uI);
     // 4. the bars: on her shoulders, or hanging from the beam's end
     const car = st.car | 0, ease = 1 - Math.exp(-dt * 6);
@@ -309,16 +327,17 @@ const KIND = {
         D._toLocal(dev, m.j[SH[0]].getWorldPosition(P0), P0); D._toLocal(dev, m.j[SH[1]].getWorldPosition(P1), P1);
         hy = (P0.y + P1.y) / 2; fx = (P0.x + P1.x) / 2 - sd * END; fz = (P0.z + P1.z) / 2;
         sx = Math.sqrt((P0.x - P1.x) * (P0.x - P1.x) + (P0.z - P1.z) * (P0.z - P1.z)) / 2 / HALF0; sy = m.s / PX0;
-      } else if (held) hy = STAND_SH - 0.76 * (1 - Math.cos(0.05 + (car > 0 ? (car === i + 1 ? 0.52 : 0.2) : 0.36) * u));      // (pose_yoke.js BEND)
+      } else if (held) hy = STAND_SH - 0.76 * (1 - Math.cos(BEND.up + (car > 0 ? (car === i + 1 ? BEND.carry : BEND.rest) : BEND.own) * u));
       const k = m ? Math.min(1, ease * 4) : ease;
       const B = v.lay, o = i * 5;                             // (eased: height, the two scales, where along and across)
       B[o] += (hy - B[o]) * k; B[o + 1] += (sx - B[o + 1]) * ease; B[o + 2] += (sy - B[o + 2]) * ease; B[o + 3] += (fx - B[o + 3]) * k; B[o + 4] += (fz - B[o + 4]) * k;
-      M0.compose(P0.set(sd * END + B[o + 3], B[o], B[o + 4]), QS[i], S0.set(B[o + 1], B[o + 2], B[o + 2]));
+      P0.x = sd * END + B[o + 3]; P0.y = B[o]; P0.z = B[o + 4]; S0.x = B[o + 1]; S0.y = B[o + 2]; S0.z = B[o + 2];
+      M0.compose(P0, QS[i], S0);
       v.bars.setMatrixAt(i, M0);
       for (let j = 0; j < 2; j++) {
         const z = j ? 1 : -1;
-        P0.set(sd * END, tip - 0.14, z * 0.33);
-        P1.set(sd * (END + 0.03 * B[o + 2]) + B[o + 3], B[o] + 0.17 * B[o + 2], B[o + 4] + z * HALF0 * 1.12 * B[o + 1]);
+        P0.x = sd * END; P0.y = tip - 0.14; P0.z = z * 0.33;
+        P1.x = sd * (END + 0.03 * B[o + 2]) + B[o + 3]; P1.y = B[o] + 0.17 * B[o + 2]; P1.z = B[o + 4] + z * HALF0 * 1.12 * B[o + 1];
         v.cords.set(i * 2 + j, P0, P1, 0.014, 0.0125);
       }
     }

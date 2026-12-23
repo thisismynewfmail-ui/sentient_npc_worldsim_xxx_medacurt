@@ -27,7 +27,7 @@ from . import panel as P
 from . import panel_text as T
 from .dev_basic import from_spec
 from .dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
-from .devices import Kind, hive_hand, register
+from .devices import DIRS, Kind, hive_hand, register, yaw_of
 from .kspec.yoke import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
@@ -38,6 +38,7 @@ STRAIN_H = ROW["med"]["strain"]["in"]
 STRAIN_CAP = ROW["med"]["strain"]["cap"]
 ENERGY_H = -ROW["med"]["body.energy"]["in"]
 LIVE_H = 0.045 * (1.0 + 0.8 * ROW["body"]["exertion"])   # Body.tick's own drain, awake at this exertion
+END = 6.0                  # metres from the skull to each woman (kind_yoke.js's seats)
 WORN = 0.1                 # energy: under it the beam locks level
 CARRY_X, CARRY_Y = 0.5, 0.5                               # her own strain up, her partner's down, at a full carry
 DRAG = 0.5                 # what one woman's rest, or refusal, takes off the stroke
@@ -75,6 +76,15 @@ def _first(H, nid):
 class Yoke(Kind):
     kind = "yoke"
 
+    def body_at(self, dev, slot, n=None):
+        """Each at her own end, facing the other: the hall's own cells, else six metres either side of the skull."""
+        if dev.get("sc"):
+            return Kind.body_at(self, dev, slot, n)
+        a, f = dev["a"], int(dev.get("f", 0)) & 3
+        turn = (f + 1) & 3 if slot == 0 else (f + 3) & 3
+        dx, dz = DIRS[turn]
+        return [a[0] + 0.5 - END * dx, a[1] + 0.0625, a[2] + 0.5 - END * dz], yaw_of(turn)
+
     def st0(self, dev):
         return {"sr": 0.0, "lock": 1, "car": 0, "cis": 0.0, "vlv": 0, "bias": 1.0}
 
@@ -95,7 +105,9 @@ class Yoke(Kind):
 
     def _heed(self, ah):
         """What she is doing with her end: (carry, rest, defy), 0..1 (the mind's flags; ah None: out of the world)."""
-        return (KS.will(ah, "carry", BG["carry"]), KS.will(ah, "rest", BG["rest"]), KS.will(ah, "defy", BG["defy"]))
+        if ah is None:
+            return BG["carry"], BG["rest"], BG["defy"]
+        return clamp(f_(ah.get("carry"))), clamp(f_(ah.get("rest"))), clamp(f_(ah.get("defy")))
 
     def _bias(self, dev):
         return clamp(f_(P.dial(dev, "bias"), 1.0))

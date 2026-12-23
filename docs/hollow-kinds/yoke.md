@@ -3,7 +3,7 @@
 *Eshoul-Kael, "the two who lift". Engine Deck, the well hall. Two places, twelve metres apart, on one bone.*
 
 ## What it is
-Something long dead lies buried to the brows in the floor of the well hall. Its skull is the pivot. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
+Something long dead lies buried to the brows in the floor of the well hall. Its skull is the pivot, and its spine lies half out of the floor to either side, five ribbed vertebrae a side, one over each of the hall's sockets. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
 black bone twelve metres long. At each end a jawbone hangs from two cords and lies across a woman's shoulders. When one bends her knees the other rises. The beam works the
 skull's own lower jaw, the jaw pumps, water falls from its teeth into a trough and runs through two ribbed throats to three caged cisterns behind it. Everything in the hive that drinks, drinks this.
 
