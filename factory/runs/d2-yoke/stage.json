@@ -11,8 +11,8 @@
   }
  },
  "id": "d2-yoke",
- "run": "wf_7a5dc3fc-418",
- "started": "2026-12-23T09:37:59.807Z",
+ "run": "wf_7f1a7674-02c",
+ "started": "2026-12-23T12:42:42.785Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,51 +26,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a14063adf098dbe08",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "aaf9cc9d3aca80919",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a07770de7948d0b85",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a1bbfa39204b89631",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "acbc8331cd36e7b12",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "ab21df56869a36bf0",
+   "a177ac0fcdcd0c5cd",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-yoke",
- "head": "a11726415e9f28c59317289dfa73fb9303cde856",
+ "head": "ddc66c88c286aa7b47de16cc485c06599659f63c",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
