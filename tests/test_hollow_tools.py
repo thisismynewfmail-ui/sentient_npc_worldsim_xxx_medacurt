@@ -17,7 +17,8 @@ gates again from a report's own numbers and prints the checklist), and the share
      picture made - none for one that was not.
   5. --gpu auto takes a GPU when the browser gets one, else SwiftShader said to be an upper bound; on without one fails.
   6. A chore picture's unit stands outside the device and works at the point a service row names; without a row it watches
-     from the side, and window.__hands measures how near its hands come to a captive.
+     from the side, and window.__hands measures how near its hands come to a captive. What a picture puts under someone
+     lying goes under her body as it is posed (window.__lying), not under her pose's origin.
   7. The failing panel's woman is the vital floor's own: bled to its mark and eased by the framework's held-body step.
   8. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
@@ -229,7 +230,7 @@ def gallery_report():
             "panels": {"organ": {"full": {"ok": True}, "failing": {"ok": True}, "empty": {"ok": True}, "seq": {"ok": False, "why": "no sequence in this panel"}},
                        "maw": {"full": {"ok": True}, "empty": {"ok": True}, "failing": {"ok": False, "why": "the vital floor never eases this kind"}}},
             "fx": [{"fx": "hollow_arc", "kind": "ignition", "drawn": False}, {"fx": "hollow_chord", "kind": "organ", "drawn": True}],
-            "together": {"built": 2, "kinds": 2, "frameMs": 30, "stepMs": 1, "updateMs": 0.3}, "lost": [], "compare": None, "errors": [],
+            "together": {"built": 2, "kinds": 2, "inView": 2, "frameMs": 30, "stepMs": 1, "updateMs": 0.3}, "lost": [], "compare": None, "errors": [],
             "summary": {"frameNote": "SwiftShader", "shaderErrors": [], "notes": [], "seconds": 1}}
 
 
@@ -303,6 +304,7 @@ def gate_cases():
         (g, [(K + "deviceErrors", ["frame organ: x"])], 2, "FAIL: no device errors"),
         (g, [("summary.shaderErrors", ["ERROR: 0:1"])], 2, "FAIL: shader errors: 1"),
         (g, [("errors", ["error: boom"])], 1, "FAIL: browser errors: 1"),
+        (g, [("together.inView", 1)], 0, "FLAGGED: every kind together: 2 of 2 built at once, 1 inside the picture"),
         (g, [("errors", ["warning: slow"])], 0, "pass: browser errors: 0"),
         (g, [("asked.unknown", ["organn"])], 2, "nor a group: organn"),
         (g, [("lost", ["maw.png: x is not a function"])], 1, "lost: maw.png: x is not a function"),
@@ -426,6 +428,17 @@ o.hands = { away: at(-0.3, 0.6, 0), chest: at(0, 1.2, -1.4), crown: at(0, 1.95, 
 const armed = model(0, 1.5, [[0.3, 1.5, 0], [0, 2.5, -1.5]]);                          // (its right hand 0.5 m over her crown, pointing down)
 const bare = window.__hands(armed, [her]).near; armed.chore = { prop: 'wand', show: true };
 o.hands.tip = [+bare.toFixed(3), +window.__hands(armed, [her]).near.toFixed(3)];
+// ---- how someone lying lies: a made-up body - trunk, head, and a hidden part that is not hers - laid each way from its feet
+C.installLying();
+const laid = (rx, rz) => {
+  const frame = new T.Group(); frame.position.set(-0.6, 0.3, 2);
+  const G = new T.Group(); G.rotation.set(rx, 0, rz); frame.add(G);
+  const part = (w, h, d, y, seen = true) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d)); q.position.y = y; q.visible = seen; G.add(q); return q; };
+  part(0.5, 1.4, 0.3, 0.7); part(1, 9, 1, 20, false);
+  const head = part(0.4, 0.4, 0.4, 1.6), q = window.__lying(T, { group: G, j: { head } }, frame);
+  return [q.x, q.z, q.w, q.d, q.head].map((v) => Math.round(v * 100) / 100 + 0);
+};
+o.lying = [laid(-Math.PI / 2, 0), laid(Math.PI / 2, 0), laid(0, Math.PI / 2), laid(0, -Math.PI / 2)];
 // ---- the project's folders, as git lists them
 o.trees = inp.trees.map((t) => [t, !!C.insideRepo(inp.root, t + '/shots')]);
 o.server = C.foundWords(inp.root);
@@ -463,6 +476,8 @@ def units_checks(o):
     check(h["away"][0] > 1 and h["chest"][0] < 0.12 and h["chest"][1] == h["chest"][0] and h["crown"][0] < 0.12 and h["crown"][1] > 0.3 and h["nobody"] is None,
           "window.__hands: metres from the hands to a captive's body, her chest told from her head (%s)" % h)
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
+    check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
+          "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
     out = [t for t, ok in o["trees"] if not ok]
     check(not out, "every worktree git lists for this checkout is the repository (%d of %d)" % (len(o["trees"]) - len(out), len(o["trees"])))
     src = open(os.path.join(ROOT, "sentient", "hollow", "manager.py"), encoding="utf-8").read(), open(os.path.join(ROOT, "sentient", "hollow", "__init__.py"), encoding="utf-8").read()

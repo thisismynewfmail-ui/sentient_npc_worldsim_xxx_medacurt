@@ -312,6 +312,26 @@ export function installHands() {
     return { near, torso, at: pts.map((p) => [p.x, p.y, p.z]) };
   };
 }
+// In the page, or on three.js alone: window.__lying(T, model, frame) - how someone held lying down lies, as she is posed (T:
+// three.js; model: her HumanModel; frame: the group she lies in, itself not turned). In that frame: the middle of her body
+// {x, z}, its breadth and length along the frame's axes {w, d}, and head: the turn about y that brings a thing's +z end to the
+// side her head is on. A pose's origin is its own device's - the berth's lies along z from her hips, the cradle's across it, on
+// her side - so whatever a picture puts under her is laid by this, never by the origin.
+export function installLying() {
+  window.__lying = (T, model, frame) => {
+    frame.updateMatrixWorld(true);
+    const body = new T.Box3(), one = new T.Box3();
+    const grow = (o) => {
+      if (!o.visible) return;
+      if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); body.union(one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
+      for (const c of o.children) grow(c);
+    };
+    grow(model.group);
+    const at = frame.getWorldPosition(new T.Vector3()), mid = body.getCenter(new T.Vector3()), size = body.getSize(new T.Vector3());
+    const crown = model.j.head.getWorldPosition(new T.Vector3()).sub(mid), across = size.x > size.z;
+    return { x: mid.x - at.x, z: mid.z - at.z, w: size.x, d: size.z, head: across ? (crown.x > 0 ? Math.PI / 2 : -Math.PI / 2) : crown.z > 0 ? 0 : Math.PI };
+  };
+}
 
 // ---------------------------------------------------------------------------------------------- the stand-in hive's failing woman (Python)
 // failing_hold(HS, D, kind, seed, age): every place of a device of this kind held, the woman in the first bled to the vital

@@ -117,7 +117,7 @@ function judge(R) {
   const bare = S.notes.filter((n) => /failed|did not load|the Hollow's units/.test(n));
   g(!bare.length, `the browser's modules and the server's stand-ins (hive, units, panels): ${bare.length ? bare.join('; ') : 'all there'}`, 1);
   const T = R.together;
-  if (T) g(T.built === T.kinds ? true : 'flag', `every kind together: ${T.built} of ${T.kinds} built at once`);
+  if (T) g(T.built === T.kinds && T.inView === T.kinds ? true : 'flag', `every kind together: ${T.built} of ${T.kinds} built at once, ${T.inView} inside the picture`);
   if (T) g(null, `a frame with ${T.built} kinds built: ${T.frameMs} ms (its updates ${T.stepMs}, D.update ${T.updateMs}) - ${S.frameNote}`);
   if (R.compare) { const n = R.compare.filter((c) => c.flagged && c.flagged.length).length; g(n ? 'flag' : true, `changed since the earlier run (--compare): ${n} of ${R.compare.length} pictures`); }
   return [...g.all, ...all];
@@ -700,7 +700,12 @@ async function pageSetup({ data, opt }) {
       const x = (i % cols) * W, y = Math.floor(i / cols) * Hh;
       g.drawImage(cc.c, x, y);
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, y, W, 18);
-      g.fillStyle = cc.bad ? '#ff8080' : '#e8f0e8'; g.font = '12px monospace'; g.fillText(cc.label.slice(0, Math.floor(W / 7.2)), x + 5, y + 13);
+      // (a long label is set smaller, down to 7 px, before it is cut at the cell's edge)
+      let text = cc.label, px = 12;
+      const wide = () => { g.font = px + 'px monospace'; return g.measureText(text).width > W - 10; };
+      while (px > 7 && wide()) px -= 0.5;
+      while (wide()) text = text.slice(0, -1);
+      g.fillStyle = cc.bad ? '#ff8080' : '#e8f0e8'; g.fillText(text, x + 5, y + 13);
     });
     return c.toDataURL('image/png');
   };
@@ -941,8 +946,19 @@ async function pageSetup({ data, opt }) {
   // ---------------------------------------------------------------------------------------------- every kind together
   G.together = async () => {
     hideAll(true);
-    const tgt = [RINGX + 0.5, FLOOR + 1.2, RINGZ + 0.5];
-    cam.position.set(RINGX + 0.5, FLOOR + RR * 0.9 + 4, RINGZ + 0.5 + RR * 1.4); cam.lookAt(...tgt); cam.updateMatrixWorld();
+    // (the camera steps back until every device's boxes are inside the picture, under its label strip: the frame timed
+    // below draws every kind, and a reader sees them all. Wider than the other cells', to stand near enough to read them)
+    const tgt = [RINGX + 0.5, FLOOR + 1.6, RINGZ + 0.5], v = new THREE.Vector3(), fov = cam.fov, topEdge = 1 - 2 * 24 / Hh;
+    const corners = ring.map(([kind, x, y, z]) => (meta[kind].pick && meta[kind].pick.length ? meta[kind].pick : [[-0.5, 0, -0.5, 0.5, 2, 0.5]])
+      .flatMap((b) => [0, 3].flatMap((i) => [1, 4].flatMap((j) => [2, 5].map((k) => [x + 0.5 + b[i], y + b[j], z + 0.5 + b[k]])))));
+    const inside = (p) => { v.set(p[0], p[1], p[2]).project(cam); return Math.abs(v.x) <= 0.97 && v.y >= -0.97 && v.y <= topEdge && v.z < 1; };
+    let inView = 0;
+    cam.fov = 60; cam.updateProjectionMatrix();
+    for (let d = RR; d < RR * 5; d += 0.5) {
+      look(tgt, d, Math.PI, 0.6);
+      inView = corners.filter((c) => c.every(inside)).length;
+      if (inView === ring.length) break;
+    }
     step(150);
     const built = ring.filter(([, x, y, z]) => { const d = D.devAt(x, y, z); return d && d.vis; }).length;
     const ms = [];
@@ -952,18 +968,19 @@ async function pageSetup({ data, opt }) {
     for (let i = 0; i < 120; i++) { const t = performance.now(); step(1); up.push(performance.now() - t); }
     D.update = upd;
     // (the whole frame, its draw finished - a pixel read back waits for that, finish() in Chromium does not; 30 of them, or
-    // as many as 6 s hold)
+    // as many as 6 s hold; one before them untimed, which compiles what no sheet before this one drew)
     const gl = renderer.getContext(), px1 = new Uint8Array(4), drawn = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
-    drawn();
+    renderer.render(scene, cam); drawn();
     for (const t0 = performance.now(); fr.length < 30 && (fr.length < 3 || performance.now() - t0 < 6000);) { const t = performance.now(); step(1); renderer.render(scene, cam); drawn(); fr.push(performance.now() - t); }
     const S = hub && hub.standins;
     const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
     const p95 = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * 0.95))] : 0; };
-    const res = { kinds: ring.length, built, updateMs: +mean(ms).toFixed(3), updateP95: +p95(ms).toFixed(3), stepMs: +mean(up).toFixed(3), frameMs: +mean(fr).toFixed(1), frameP95: +p95(fr).toFixed(1),
+    const res = { kinds: ring.length, built, inView, updateMs: +mean(ms).toFixed(3), updateP95: +p95(ms).toFixed(3), stepMs: +mean(up).toFixed(3), frameMs: +mean(fr).toFixed(1), frameP95: +p95(fr).toFixed(1),
       crowdFigures: S && S.crowd ? S.crowd.used : null, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs ? renderer.info.programs.length : null };
     const c = grab();
+    cam.fov = fov; cam.updateProjectionMatrix();
     hideAll(false);
-    return { png: sheet([{ c, label: 'every kind together (' + built + '/' + ring.length + ' built): D.update ' + res.updateMs + ' ms, a frame ' + res.frameMs + ' ms, ' + res.crowdFigures + ' crowd figures' }], 1), info: res,
+    return { png: sheet([{ c, label: 'every kind together (' + built + '/' + ring.length + ' built, ' + inView + ' in view): D.update ' + res.updateMs + ' ms, a frame ' + res.frameMs + ' ms, ' + res.crowdFigures + ' crowd figures' }], 1), info: res,
       cols: 1, rows: 1, cw: W, ch: Hh, labels: ['every kind together'] };
   };
 

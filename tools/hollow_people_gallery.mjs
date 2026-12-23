@@ -351,7 +351,7 @@ async function renderSheet(page, name, sheet, clothes) {
           const s = Object.assign({ anim: 'idle' }, cell.s);
           const hold = s.hold || null;
           // her seat: the devices' own furniture (biomech.seatGeo) under her origin, or beside her where she sits low
-          let y0 = 0;
+          let y0 = 0, bed = null;
           const pr = cell.prop;
           if (pr && pr.seat) {
             const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
@@ -360,6 +360,7 @@ async function renderSheet(page, name, sheet, clothes) {
             if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
             if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
             obj.add(st);
+            if ((BM.SEAT_DEFS[pr.seat] || {}).lying) bed = st;
             y0 = pr.origin === 'floor' ? 0 : pr.h;
           } else if (hold && (hold.k === 'beam' || hold.k === 'sling')) y0 = 0.5;
           lift.position.y = y0;
@@ -376,6 +377,14 @@ async function renderSheet(page, name, sheet, clothes) {
             if (cell.glint && model.tells && i === frames - 40) { model.tells.glintAt = null; model.tells.nextGlint = model.tells.t; }
             model.update(dt, Object.assign({ speed: s.speed || 0, yaw: cell.view }, s), { worldPos: wp, dist: 3 });
             if (hold) model.holdPlace(hold, dt);
+          }
+          // what she lies on goes under her as she is posed - along her, its middle under hers, its pillow at her head: a pose's
+          // origin is its own device's (the berth starts her at her hips; the cradle turns her over on hers, across it)
+          if (bed) {
+            obj.rotation.y = 0;
+            const lay = window.__lying(THREE, model, obj);
+            bed.position.set(lay.x, 0, lay.z); bed.rotation.y = lay.head;
+            obj.rotation.y = cell.view;
           }
           // the camera, from in front of the picture: on a joint for a close-up, or framing the whole body as posed
           const cm = cell.cam || {};
@@ -424,6 +433,7 @@ async function renderPairs(page, sheet, clothes) {
     const DV = await import('/js/hollow/devices.js');
     const BM = await import('/js/hollow/bmat.js');
     await import('/js/hollow/poses_all.js');
+    const { holdLying } = await import('/js/hollow/poses.js');
     const { setReg } = await import('/js/reg.js');
     setReg({ clothes, items: {} });
     const U = BM.makeUniforms();
@@ -452,24 +462,35 @@ async function renderPairs(page, sheet, clothes) {
         const hold = { k: S.poseOfSlot(spec.pose, 0), m: mode, sg: 0, sa: 0, ey: NaN, at: [0, 0, 0], f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
         const M = DV.kindMeta(kind);
         const seat = M.seats[0] || spec.seat([0, 0, 0], 0, 0, app.h || 1.65, [0, 0, 0, 0]);
-        const lie = hold.k === 'berth' || hold.k === 'cradle';
+        const lie = holdLying(hold);
         const y0 = Math.max(0, seat[1] + (M.low < 0 ? -M.low - 0.05 : 0));
-        if (y0 > 0.08) for (const x of [-0.6, 0.6]) { const st = new THREE.Mesh(new THREE.BoxGeometry(lie ? 0.7 : 0.5, y0, lie ? 1.9 : 0.5), new THREE.MeshBasicMaterial({ color: 0xb8b0a0 })); st.position.set(x, y0 / 2, lie ? -0.3 : 0); scene.add(st); }
         const m = new P.HumanModel(app);
-        const obj = new THREE.Group(); obj.add(m.group); obj.position.set(-0.6, y0, 0); obj.rotation.y = Math.PI + 0.5; scene.add(obj);
+        const obj = new THREE.Group(); obj.add(m.group); obj.position.set(-0.6, y0, 0); scene.add(obj);
+        m.t = 0;
+        for (let i = 0; i < 75; i++) { m.holdPlace(hold, 1 / 30); m.update(1 / 30, { anim: 'idle', pose: 'hold', hold, crown: spec.crowned ? [0.85, 0.12] : null }, { worldPos: new THREE.Vector3(-0.6, y0, 0) }); }
+        // someone lying is turned until her head is nearest, whichever way her pose lays her (the cradle's lies across its
+        // origin: two of them would lie into one another); under each of the two a block, under her body as it is posed
+        const lay = lie ? window.__lying(THREE, m, obj) : null, yaw = lie ? 0.5 - lay.head : Math.PI + 0.5;
+        obj.rotation.y = yaw;
+        if (y0 > 0.08) for (const x of [-0.6, 0.6]) {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(lie ? lay.w : 0.5, y0, lie ? lay.d : 0.5), new THREE.MeshBasicMaterial({ color: 0xb8b0a0 })), under = new THREE.Group();
+          st.position.set(lie ? lay.x : 0, y0 / 2, lie ? lay.z : 0);
+          under.add(st); under.position.x = x; under.rotation.y = lie ? yaw : 0; scene.add(under);
+        }
         const crowd = new S.Crowd(mats.crowd, 4);
         scene.add(crowd.mesh);
         const F = new S.Figure(); F.reset(S.lookOfApp(app, { clothes }), 0);
-        const o2 = new THREE.Object3D(); o2.position.set(0.6, y0, 0); o2.rotation.y = Math.PI + 0.5; o2.updateMatrixWorld(true); F.world.copy(o2.matrixWorld);
+        const o2 = new THREE.Object3D(); o2.position.set(0.6, y0, 0); o2.rotation.y = yaw; o2.updateMatrixWorld(true); F.world.copy(o2.matrixWorld);
         F.block = crowd.alloc(); F.crowned = spec.crowned; F.sky = 1; F.blk = 0.25;
         crowd.setLook(F.block, F.look, F.crowned);
-        m.t = 0; F.M.t = 0;
-        for (let i = 0; i < 75; i++) { m.holdPlace(hold, 1 / 30); m.update(1 / 30, { anim: 'idle', pose: 'hold', hold, crown: spec.crowned ? [0.85, 0.12] : null }, { worldPos: new THREE.Vector3(-0.6, y0, 0) }); F.pose(hold, 1 / 30); }
+        F.M.t = 0;
+        for (let i = 0; i < 75; i++) F.pose(hold, 1 / 30);
         crowd.setBody(F.block, F); crowd.setLight(F.block, F); crowd.flush();
         m.setLight(1, 0);
         const camera = new THREE.PerspectiveCamera(30, (CW * 2) / CH, 0.05, 60);
-        const ty = lie ? y0 + 0.3 : y0 + 0.75;
-        camera.position.set(0, ty + 0.9, 4.2); camera.lookAt(0, ty, 0);
+        // (two lying are looked down on, so the whole of each pose is seen past her head)
+        const ty = lie ? y0 + 0.15 : y0 + 0.75;
+        camera.position.set(0, ty + (lie ? 3.1 : 0.9), lie ? 2.9 : 4.2); camera.lookAt(0, ty, 0);
         renderer.render(scene, camera);
         const cx = (ci % cols) * CW * 2, cy = Math.floor(ci / cols) * (CH + 16);
         g.drawImage(canvas, cx, cy); g.fillStyle = '#cfd8d0'; g.font = '11px sans-serif';
@@ -521,6 +542,7 @@ async function main() {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(C.installLying);
   await page.goto(base + '/');
   const info = await inspect(page, HAVE_CHORES);
   console.log(`poses: ${info.registered.length} registered (${info.registered.map((r) => r.name).join(' ') || 'none on this tree'}); kinds seating someone: ${info.kinds.filter((k) => k.seats).length}`);
