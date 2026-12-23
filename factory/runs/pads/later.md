@@ -1,0 +1,3 @@
+- The stool's three legs stop short of its tray: the old cushion and tray ribs hid their blunt tops, the thin hide does not. Seen from beneath only; no live kind uses a stool yet. Fix: biomech.js seatGeo, line 1240: give the stool's leg() calls an `at` on the front/back rail or an end rib, as the four-legged seats have
+- With one seed in 90 a rib comes up to 5.5 mm through the hide of a spined back (throne, seatN), at 2 sampled points. Fix: Clear the hide at seed 2553 as well, and add that seed to test 3a
+- The trough's last hide rib hangs clear of the cage: its claws hook on nothing at that end. Fix: End the hide at the cage's last rib pair, or carry the last rib's claws down to it

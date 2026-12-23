@@ -5,7 +5,9 @@
    "id": "pads",
    "title": "PADS The seat pads as living material (coordinator art package)",
    "notes": true,
-   "have": {},
+   "have": {
+    "build": true
+   },
    "resume": true
   }
  ],

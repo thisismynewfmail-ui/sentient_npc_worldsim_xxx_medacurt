@@ -5,35 +5,30 @@
   "item": {
    "id": "pads",
    "title": "PADS The seat pads as living material (coordinator art package)",
-   "notes": true
+   "notes": true,
+   "extra": "Dec 23, 23:50: factory-next be88ae38 was merged into fp/pads (f3b66638, signed, no conflicts) after the builder's last test runs: every acceptance suite must be run on this merged head, and the new kinds and materials that came with the merge looked at for pads that still read as upholstery. The stopped verifier's tree is .claude/worktrees/old-v-pads (its probe tests/v_biomech90.py may be used); leave that tree alone."
   }
  },
  "id": "pads",
- "run": "wf_8fe4a450-30e",
- "started": "2026-12-23T12:53:35.912Z",
- "now": "verify",
+ "run": "wf_9e09399b-f25",
+ "started": "2026-12-23T23:48:45.777Z",
+ "now": "finished",
  "have": {
-  "build": true
+  "build": true,
+  "verdict": "PASS"
  },
  "agents": [
   [
-   "build",
-   null,
-   "a8472960808044317",
-   "done",
-   null
-  ],
-  [
    "verify",
    null,
-   "a9435e392042bc6a6",
-   "open",
-   null
+   "a094c9b909bb7d7ff",
+   "done",
+   "PASS"
   ]
  ],
  "post": false,
  "branch": "fp/pads",
- "head": "28491ba13fe807eeeebfab4c9e1fc83bbc346834",
+ "head": "f3b66638d75e77c6ac28b88c548cf84004cfc714",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:14Z"
+ "as_of": "2026-12-23T23:53Z"
 }
