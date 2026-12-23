@@ -857,8 +857,8 @@ async function pageSetup({ data, opt }) {
     // 12 a chore: a true-form unit at the kind's first service point, tend set (the hub's service target, person.js's pose).
     // A kind whose service table names no point has no work to draw, and none is invented (decisions.md, "Where a unit's hand
     // goes"): the unit watches beside it, its arms down - with chores.js on the tree by the game's own watching pose. Its
-    // hands are measured against everyone held here and the device's boxes, over a second and a half of the picture's own
-    // motion: a gate (report.json), not only the reader's eye
+    // hands are measured against everyone held here and the device's boxes, from the picture on through a whole turn of its
+    // work (the slowest style reads for 5 s: chores.js CHORE_CYCLE): a gate (report.json), not only the reader's eye
     {
       const caste = ['wright', 'drone', 'keeper'].find((k) => data.units[k]);
       const cx = so.x + 0.5, cz = so.z + 0.5, ux = cx + place.at[0], uz = cz + place.at[1];
@@ -877,7 +877,7 @@ async function pageSetup({ data, opt }) {
       if (wk) {
         const held = people.filter((e) => e.raw && e.raw.at[0] === so.x && e.raw.at[2] === so.z).map((e) => e.model);
         const fl = FLOOR - so.y;
-        for (let f = 0; f < 45; f++) {
+        for (let f = 0; f < (place.watch ? 45 : 160); f++) {
           step(1);
           const q = window.__hands(wk.model, held);
           for (const k of ['near', 'torso']) if (q[k] !== null && (ch[k] === null || q[k] < ch[k])) ch[k] = q[k];
