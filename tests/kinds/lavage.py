@@ -145,7 +145,7 @@ def checks(ctx):
     ctx.check(_exit(bed, o), "... and the hive sees her washed there too: the exit holds")
 
     # ---- let off out of the world: her release's own read and write, then the pass into her record by the background's queue
-    from sentient.hollow import background as BG
+    from sentient.hollow import background as BG, panel as P
     io, nid = bed.io, o.nid
     h0 = o.rec["body"]["hygiene"]
     bed.D.release_record(nid, "bound")
@@ -190,6 +190,10 @@ def checks(ctx):
     bed = ctx.bed()
     a = bed.put("rested")
     bed.run(9)
+    taken = {"on", "sp", "u", "w"} & set(bed.snap(a))          # (what the browser works out for her pose: the hold's own keys would win)
+    ctx.check(not taken, "her hold sends none of the names the browser fills for her pose (%s)" % sorted(taken))
+    c = P.clean_cfg(P.compiled("lavage"), {"lk_haze": 0.4}, {})
+    ctx.check(c["lk_hue"].lower() == "#5dff8a", "the first slider of the Looks leaves the glow the hive's green (%s)" % c["lk_hue"])
     v0, w0, t0 = k.vals(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm), k.warmer(bed.dev), bed.tile()["st"].get("vw")
     r = bed.act("dial", arg=["vap", 38.0])
     bed.run(1)
