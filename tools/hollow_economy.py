@@ -44,12 +44,20 @@ code with the same arguments: a stopped one goes on where it was.
 THE SCENARIOS of 10.4 pull their lever on its day through the game's own ways (a verb's effects from the kind's own row,
 cantor.heart_stop, a bank emptied, women gone) and are read for the cascade they must show (S.*), and against a twin: the
 same hive with the same dice and no lever - over the effect's hours neither the hive's planned held hours nor any
-woman's own may rise above the twin's (audit F1(2)).  wounds is the audit's F1(6): the hive's fighters mend for a day, and
-its ichor target must not rise for it.  One whose kind is not live is skipped, and says so.
+woman's own may rise above the twin's (audit F1(2)).  The day a lever falls on is stepped finely, so that a cut of an hour
+is seen whole.  wounds is the audit's F1(6): the hive's fighters mend for a day, and its ichor target must not rise for
+it.  One whose kind is not live is skipped, and says so.
+
+LATE (H9.late) are the hours a woman due out in a rush lost because no mover was free - not those she waited for a place
+to go to, or was past moving.  LOOSE (H12.loose) are the women set down beside their machines because their session was
+long over and nobody had come (audit F3): the page draws them, counts those taken up again, and names the first who stood a
+day in the halls.  A machine a shift's roster staffs tells what kept the women out of it at each change of the shift, one
+the wants staff at each decision.
 
 --as-live KINDS runs kinds that are not live yet on their registry rows alone (what they make and eat, their places,
-entry, power; wave2: those of the first two waves): the balance a wave will leave, before its devices are written.  It is
-not the game as it is, and says so."""
+entry, power; wave2: those of the first two waves), the gaps their builders have still to fill - her session, its gate,
+its exits, its rates - as the designs have them (tests/data/registry47_model.json): the balance a wave will leave, before
+its devices are written.  It is not the game as it is, and says so."""
 import argparse
 import contextlib
 import copy
@@ -170,6 +178,25 @@ def plan_of(size, doctrine, seed, legs="estimate"):
     return pickle.loads(_PLANS[key])
 
 
+DESIGN = os.path.join(ROOT, "tests", "data", "registry47_model.json")    # the 47 kinds' rows as designed (the allocator's suite)
+GAPS = ("session", "entry", "exit", "stops", "fit", "recovery", "med")   # what a stub's row leaves to its builder
+
+
+def _design_gaps(kind):
+    """{field: value} of what a stub's row leaves out - her session, its gate, its exits, its rates - as the designs have
+    it (integration 2.1-2.3, economy_minds R1-R8), through the registry's own checks; {} for a kind they do not name."""
+    from sentient.hollow import kindspec as KS
+    if not _MODEL:
+        with open(DESIGN, encoding="utf-8") as f:
+            _MODEL.update(json.load(f)["kinds"])
+    row, d = KS.SPECS[kind], _MODEL.get(kind) or {}
+    return {f: KS.FIELDS[f][1]("%s.%s (design)" % (kind, f), copy.deepcopy(d[f]), dict(row, **d)) for f in GAPS if d.get(f)
+            and not row[f]}
+
+
+_MODEL = {}
+
+
 def _row_work(H, hive, dev, dtc, now):
     """A stub at work by its row alone: what it makes for the bank, put there as every kind's own work() will (economy.
     made's contract; the lines, the cisterns and the power are the settle's, read from the row already)."""
@@ -183,28 +210,61 @@ def _row_work(H, hive, dev, dtc, now):
     return False
 
 
+def _row_bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+    """What a stub does to a woman out of the world, by its row's rates alone (med: a rate a game hour up to its cap; her
+    body and her hold are not read out there).  Her session's end is the framework's (devices._session_bg)."""
+    from sentient.hollow import kindspec as KS
+    med = sm.setdefault("med", {})
+    for what, r in KS.field(self.kind, "med", 2).items():
+        if "." not in what:
+            v, cap = float(med.get(what) or KS.MED_DEFAULTS.get(what) or 0.0), r.get("cap")
+            to = v + r["in"] * dtc / GH
+            if cap is not None:
+                to = min(to, max(v, cap)) if r["in"] > 0 else max(to, min(v, cap))
+            med[what] = round(min(1.0, max(0.0, to)), 4)
+
+
 @contextlib.contextmanager
 def as_live(kinds):
-    """These kinds live while it lasts.  A stub's row has the design's own numbers already - what it makes and eats, its
-    places, its entry, its power - though its class does nothing yet: so the balance a wave will leave can be read, and
-    its rows tuned, before its devices are written.  A run under it is no run of the game as it is: its result, its
-    files' names and its page say which kinds were only taken as live."""
+    """These kinds live while it lasts.  A stub's row has the design's own numbers for what it makes and eats, its places
+    and its power; what it leaves to its builder - how long a session is, who may enter, who leaves, what an hour in it
+    does to her - is read from the designs' own table (DESIGN), and its class works by its row: so the balance a wave will
+    leave can be read, and its rows tuned, before its devices are written.  Whatever a builder has written is used as it
+    is.  A run under it is no run of the game as it is: its result, its files' names and its page say so."""
+    import types
     from sentient.hollow import devices as DV, kindspec as KS
     was = {k: KS.SPECS[k]["live"] for k in kinds}
     if was:
         DV.load_kinds()
-    bare = [DV.KINDS[k] for k in was if not was[k] and k in DV.KINDS and type(DV.KINDS[k]).work is DV.Kind.work]
+    stubs = [k for k in was if not was[k]]
+    gaps = {k: _design_gaps(k) for k in stubs}
+    kept = {k: {f: KS.SPECS[k][f] for f in g} for k, g in gaps.items()}
+    own = []                                            # (kind's instance, name): what is put on it for the while
     try:
+        for k in stubs:
+            KS.SPECS[k].update(gaps[k])
+            c = DV.KINDS.get(k)
+            if c is None:
+                continue
+            if type(c).work is DV.Kind.work:
+                c.work = _row_work
+                own.append((c, "work"))
+            if getattr(type(c).bg, "__wrapped__", type(c).bg) is DV.Kind.bg:
+                c.bg = types.MethodType(DV._session_bg(_row_bg), c)
+                own.append((c, "bg"))
+            if "recovery" in gaps[k]:                   # (a class keeps a copy of its row: dev_basic.from_spec)
+                c.recovery = gaps[k]["recovery"]
+                own.append((c, "recovery"))
         for k in was:
             KS.SPECS[k]["live"] = True
-        for k in bare:
-            k.work = _row_work
         yield tuple(k for k in KS.BLOCK_ORDER if k in was and not was[k])
     finally:
-        for k in bare:
-            del k.work
+        for c, name in own:
+            delattr(c, name)
         for k, v in was.items():
             KS.SPECS[k]["live"] = v
+        for k, fs in kept.items():
+            KS.SPECS[k].update(fs)
 
 
 # ====================================================================== the hive's world
@@ -560,7 +620,7 @@ class Listening:
         from sentient.hollow import alloc as AL, background as BG, cantor as CT, economy as ECO
         p, me = self.p, self
         allocate, exit_move, settle, ask = AL.allocate, AL._exit_move, ECO.power_settle, CT.ask_v2
-        move, io_moves = BG.move, BG.io_moves
+        move, io_moves, rosters = BG.move, BG.io_moves, AL.rosters
         io = self.io = {n: getattr(BG, n) for n in ("IO_LOADS", "IO_WRITES", "IO_MOVES")}
 
         def allocate_(snap, now=None, rng=None, D=None):
@@ -589,6 +649,15 @@ class Listening:
             except Exception as e:                      # (it reads the allocator from within: the run goes on, the page says so)
                 m.blind = m.blind or "%s: %s" % (type(e).__name__, e)
             return moves
+
+        def rosters_(snap, rng=None, now=None):
+            ro = rosters(snap, rng, now)
+            if me.m is not None:
+                try:
+                    me.m.shift(ro, snap, me.m.w.now())
+                except Exception as e:
+                    me.m.blind = me.m.blind or "%s: %s" % (type(e).__name__, e)
+            return ro
 
         def exit_move_(D, budget, moves, moved, prio, nid, to, why, c):
             had = me.m is None or me.deep or D.via(c, budget) is not None
@@ -624,7 +693,8 @@ class Listening:
             if me.m is not None:
                 me.m.offer = n
             return n
-        for mod, name, fn in ((AL, "allocate", allocate_), (AL, "_exit_move", exit_move_), (ECO, "power_settle", settle_),
+        for mod, name, fn in ((AL, "allocate", allocate_), (AL, "_exit_move", exit_move_), (AL, "rosters", rosters_),
+                              (ECO, "power_settle", settle_),
                               (CT, "ask_v2", ask_), (BG, "move", move_), (BG, "io_moves", io_moves_)):
             p.set(mod, name, fn)
         for n in ("IO_LOADS", "IO_WRITES"):             # (put back at the end; pace sets them beat by beat)
@@ -664,11 +734,14 @@ class Meter:
         self.refused, self.offer, self.late, self.long = {}, 0, {}, {}
         self.wait, self.t_wait = {}, 0.0    # nid -> [gh due out, prio, why, to, what she waits for, gh lost to the movers]
         self.n = {k: 0 for k in ("decisions", "ran out", "offered", "made", "short", "landed", "dosed", "undosed", "planned",
-                                 "flown")}
+                                 "flown", "loose", "met")}
         self.most = 0                                   # the most moves under way at once
         self.trip, self.why, self.seen, self.plan = [0.0, 0, 0.0], {}, {}, None     # (plan: the launch waited for)
         self.down, self.dorm = {}, None
-        self.empty, self.gate, self.t_dec = {}, {}, None    # kind -> [gh wanted with places left, women x gh asked, {why}]
+        self.was, self.adrift, self.alone = {}, {}, 0.0     # nid -> her last place; -> [gh loose since, that place]; the longest (gh)
+        # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster]
+        self.empty, self.gate, self.t_dec = {}, {}, None
+        self.short = {}                                     # what this shift's roster could not fill: kind -> (who, {why})
         self.blind = None                                   # why the gates could not be read, if they could not
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
         self.stock0 = {k: ECO.stock_of(w.hive, k) for k in ECO.caps(w.hive)}
@@ -743,6 +816,9 @@ class Meter:
         from sentient.hollow import alloc as AL
         h = (now - self.t_dec) / GH if self.t_dec is not None else self.dt / GH
         self.t_dec, self.gate = now, {}
+        for k, (who, no) in self.short.items():
+            self.gate[k] = (who, no)
+            self.lack(k, who, no, h, True)
         for k in D.plan.hearts:
             if any(q[3] > 0 for q in D.free.get(k, ())):
                 self.heartless(D, k, now, h)
@@ -757,34 +833,50 @@ class Meter:
         if not want:
             return
         N = AL._Need(D, AL.top_candidates(D))
-        who = bin(N.elig).count("1")
         for k in want:
-            kd = D.plan.kinds[k]
-            m, _ = N.gate_mask(kd)
-            no = {}
-            if not who:
-                no[self.WORDS[0]] = 1.0
-            elif m:
-                no[self.WORDS[1 if left <= 0 else 2]] = 1.0
-            else:
-                # (each woman by the rule she is read by: as seen, or out of the world as nobody sees her)
-                for some, rule in ((N.elig & ~N.dim, kd.entry), (N.elig & N.dim, kd.unseen)):
-                    for it in rule[1] if rule and rule[0] == "all" else (rule,) if rule else ():
-                        out = some & ~(N.ev.clause(it) if type(it) is int else N.ev.mask(it))
-                        if out:
-                            t = "its other rule"
-                            if type(it) is int:
-                                path, op, v = D.plan.clauses[it][:3]
-                                t = "%s %s %s" % (path.split(".", 1)[-1], op, _g(v) if isinstance(v, float) else v)
-                            elif rule is kd.unseen and it == ("any", ()):
-                                t = "it asks for what nobody sees of her out of the world"
-                            no[t] = no.get(t, 0.0) + bin(out).count("1") / float(who)
-                if kd.stops and N.elig & N.ev.mask(kd.stops):
-                    no["past its own stops"] = bin(N.elig & N.ev.mask(kd.stops)).count("1") / float(who)
-                if not no:
-                    no[self.WORDS[3]] = 1.0
-            self.gate[k] = (who, no)
+            self.gate[k] = who, no = self.refusals(D, N, D.plan.kinds[k], left)
             self.lack(k, who, no, h)
+
+    def refusals(self, D, N, kd, left):
+        """(how many women could have gone, {what kept them: the share of them}) - alloc._Need's candidates before one kind."""
+        m, no, who = N.gate_mask(kd)[0], {}, bin(N.elig).count("1")
+        if not who:
+            no[self.WORDS[0]] = 1.0
+        elif m:
+            no[self.WORDS[1 if left <= 0 else 2]] = 1.0
+        else:
+            # (each woman by the rule she is read by: as seen, or out of the world as nobody sees her)
+            for some, rule in ((N.elig & ~N.dim, kd.entry), (N.elig & N.dim, kd.unseen)):
+                for it in rule[1] if rule and rule[0] == "all" else (rule,) if rule else ():
+                    out = some & ~(N.ev.clause(it) if type(it) is int else N.ev.mask(it))
+                    if out:
+                        t = "its other rule"
+                        if type(it) is int:
+                            path, op, v = D.plan.clauses[it][:3]
+                            t = "%s %s %s" % (path.split(".", 1)[-1], op, _g(v) if isinstance(v, float) else v)
+                        elif rule is kd.unseen and it == ("any", ()):
+                            t = "it asks for what nobody sees of her out of the world"
+                        no[t] = no.get(t, 0.0) + bin(out).count("1") / float(who)
+            if kd.stops and N.elig & N.ev.mask(kd.stops):
+                no["past its own stops"] = bin(N.elig & N.ev.mask(kd.stops)).count("1") / float(who)
+            if not no:
+                no[self.WORDS[3]] = 1.0
+        return who, no
+
+    def shift(self, ro, snap, now):
+        """A shift begins (alloc.rosters; from the first Somnarium on it staffs labour, not the wants): the lines that ask
+        for more women than the roster found, and what kept the others of the pool it looks in."""
+        from sentient.hollow import alloc as AL
+        self.short, N = {}, None
+        on = {x for gs in ro["roster"].values() for g in gs for x in g}
+        for k, want in ro["targets"].items():
+            has = len(ro["roster"][k][ro["n"] % 3]) if k in ro["roster"] else 0
+            if want > has:
+                if N is None:
+                    D = AL._Decision(snap, now, random.Random(0))
+                    N = AL._Need(D, [c for c in D.shuffled if c.get("nid") not in on and c.get("st") in ("hold", "new", "done")
+                                     and not c.get("appt")])
+                self.short[k] = self.refusals(D, N, D.plan.kinds[k], 1)
 
     def heartless(self, D, k, now, h):
         """The Heart is empty: what keeps each woman from being the next one (the game's one gate for it: alloc.heart_fit)."""
@@ -805,9 +897,9 @@ class Meter:
         self.lack(k, len(D.women), no, h)
         self.wrong("heart", now / GH, lambda: "%s empty: %s" % (_noun(k), self.why_empty(k)))
 
-    def lack(self, k, who, no, h):
-        """h game hours a kind stood wanted with places free: who was asked, and what kept them."""
-        e = self.empty.setdefault(k, [0.0, 0.0, {}])
+    def lack(self, k, who, no, h, shift=False):
+        """h game hours a kind stood wanted with places free (shift: by its shift's roster): who was asked, what kept them."""
+        e = self.empty.setdefault(k, [0.0, 0.0, {}, shift])
         e[0] += h
         e[1] += who * h
         for t, v in no.items():
@@ -883,6 +975,24 @@ class Meter:
         women["loose"] = max(0, total - women["hold"] - women["recovery"] - women["work"])
         for k, v in women.items():
             self.add("w:" + k, v, h)
+        # (let go with nobody there to lead her on - a session long over, a deck gone dark - she stands loose in the halls)
+        for nid in hive["captives"]:
+            tk = (idx.get(nid) or {}).get("taken") or {}
+            if tk.get("stage") != "loose":
+                self.count("met", int(self.adrift.pop(nid, None) is not None))
+                self.was[nid] = str(tk.get("dev") or tk.get("pen") or "?").split(":", 1)[-1]
+                continue
+            if nid not in self.adrift:
+                self.adrift[nid] = [gh, self.was.get(nid, "?")]
+                self.count("loose")
+            t, place = self.adrift[nid]
+            self.alone = max(self.alone, gh - t)
+            if gh - t > 24.0:
+                self.wrong("loose", gh, lambda: "%s, let go at %s at %.1f gh, still stands in the halls: %d of %d women do, %d "
+                                                "of the %d let go so far were taken up again" % (
+                                                    nid, place, t, len(self.adrift), total, self.n["met"], self.n["loose"]))
+        self.adrift = {nid: e for nid, e in self.adrift.items() if nid in hive["captives"]}
+        self.add("loose", len(self.adrift), h)
         self.add("women", total, h)
         if total:
             self.add("holding", women["hold"] / float(total), h)
@@ -1181,7 +1291,9 @@ class Run:
         now = s.clock.t
         c0 = time.process_time()
         if not hive.get("dead"):
-            if hasattr(H, "_hive_beat_v1"):             # (the manager's own beat of a factory hive: WP-30's loop)
+            while getattr(H, "lands_between", False) and BG.land_between(H, hive, now):
+                pass                                    # (what is due lands in the ticks between two beats: WP-30's loop)
+            if hasattr(H, "_hive_beat_v1"):             # (the manager's own beat of a factory hive: the same loop)
                 H._hive_beat(hive, dt, now, None)
             else:
                 beat2.run(H, hive, dt, now)
@@ -1300,7 +1412,7 @@ MADE = {"crowns": "a Wright's chore", "brine": "a Wright's chore", "food": "the 
         "designs": "the Cantor's own plan"}
 RULES = {                               # what decides (the rest is measured and shown): plan 2.0 and ECONOMY 11
     "wave": ("E0", "D0", "H1.debt", "H5.dark", "H5.release", "H7", "H12", "H13", "S"),
-    "short": ("E0", "D0", "H1", "H2", "H4", "H5.half", "H6", "H7", "H9", "S")}
+    "short": ("E0", "D0", "H1", "H2", "H4", "H5.half", "H6", "H7", "H9", "H12.loose", "S")}
 
 
 def rule_of(rule):
@@ -1487,6 +1599,8 @@ def report(res, run, side=None):
     c("H12", "hours of deadlock: a line down and nothing in its place, a debt past its day", round(sum(stuck.values()) + (
         max(0.0, old - 24.0)), 2), "0", not stuck and old <= 24.0 and not slept, ["down:" + k for k in stuck] + [
             "old:" + r for r in m.debt], stuck=stuck, dormant=m.dorm)
+    c("H12.loose", "the longest a woman stood loose in the halls with nobody taking her up (gh)", round(m.alone, 1), "<= 24",
+      m.alone <= 24.0, ["loose"])
     if run.sc.kind != "steady":
         signature(run, side, c)
     res["checks"] = out
@@ -1499,7 +1613,8 @@ def report(res, run, side=None):
         kinds={k: sum(1 for e in m.seen.values() if e["kind"] == k) for k in sorted({e["kind"] for e in m.seen.values()})})
     res["built"] = built
     res["blind"] = m.blind
-    res["empty"] = {k: {"gh": round(e[0], 2), "asked": round(e[1] / max(e[0], 1e-9), 2), "why": {
+    res["loose"] = {"let go": m.n["loose"], "met": m.n["met"], "now": len(m.adrift), "longest_gh": round(m.alone, 2)}
+    res["empty"] = {k: {"gh": round(e[0], 2), "asked": round(e[1] / max(e[0], 1e-9), 2), "shift": e[3], "why": {
         t: round(v / max(e[0], 1e-9), 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}} for k, e in sorted(
             m.empty.items(), key=lambda x: -x[1][0])}
     res["end"] = ECO.view(hive)
@@ -1765,7 +1880,8 @@ def page(res, width=118, plain=False):
                res["rule"], len(res["live"]) - len(res["as_live"]), res["kinds"], res["secs"]["plan"] + res["secs"]["found"],
                res["secs"]["run"], res["secs"]["beat_ms"], res["secs"]["beat_max_ms"])]
     if res["as_live"]:
-        out += _wrap("NOT THE GAME AS IT IS - taken as live by their rows alone: %s" % ", ".join(res["as_live"]), width, 2, 4)
+        out += _wrap("NOT THE GAME AS IT IS - taken as live by their rows alone, the gaps in them as designed: %s" % ", ".join(
+            res["as_live"]), width, 2, 4)
     out.append("  women %d -> %d of %d places, crew %d, %d devices; taken %d, gone %d" % (
         res["women0"], res["women"], res["capacity"], res["crew"], res["devices"], ms["taken"], ms["lost"]))
     if res.get("lever"):
@@ -1795,6 +1911,9 @@ def page(res, width=118, plain=False):
     if rows:
         cells.append("%-8s %s now %d of %d" % ("women", spark([r["women"] for r in rows], n, 0, res["capacity"], _mean, marks),
                                                rows[-1]["women"], res["capacity"]))
+        if res["loose"]["let go"]:
+            cells.append("%-8s %s now %d; %d of %d taken up" % ("loose", spark([r["loose"] for r in rows], n, 0, max(
+                r["women"] for r in rows), _mean, marks), res["loose"]["now"], res["loose"]["met"], res["loose"]["let go"]))
         group("wards", "holding")
         group("recovery", "recovery")
         group("machines", "working")
@@ -1819,8 +1938,9 @@ def page(res, width=118, plain=False):
                          mv["why"].items(), key=lambda x: -x[1])[:7]) or "-"), width, 2, 6)
     for k, e in list(res["empty"].items())[:4]:
         if e["gh"] >= 0.1 * H:
-            out += _wrap("%s wanted with places free %s gh, %s women asked: %s" % (k, _f(e["gh"]), _f(e["asked"]), ", ".join(
-                "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width, 2, 6)
+            out += _wrap("%s wanted%s with places free %s gh, %s women asked: %s" % (
+                k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join(
+                    "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width, 2, 6)
     if res["blind"]:
         out += _wrap("why a place stays empty cannot be read from alloc.py any more: %s" % res["blind"], width, 2, 6)
     out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
@@ -1921,10 +2041,10 @@ def code_hash():
     if not _CODE:
         h = hashlib.sha1()
         files = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, "sentient", "hollow")) for f in fs]
-        files += [os.path.join(ROOT, "sentient", "life", "npc.py"), os.path.join(ROOT, "tests", "hollowstand.py"),
+        files += [os.path.join(ROOT, "sentient", "life", "npc.py"), os.path.join(ROOT, "tests", "hollowstand.py"), DESIGN,
                   os.path.abspath(__file__)]
         for f in sorted(files):
-            if f.endswith(".py"):
+            if f.endswith((".py", ".json")):
                 with open(f, "rb") as fh:
                     h.update(fh.read())
         _CODE.append(h.hexdigest()[:12])
@@ -2037,8 +2157,8 @@ def matrix(cells, out, force=False, jobs=1, h13=False, say=print):
     line a cell; writes matrix.txt and matrix.json.  Returns the results."""
     out_t = [HEAD]
     if any(kw.get("live") for kw in cells):
-        out_t.insert(0, "NOT THE GAME AS IT IS - taken as live by their rows alone: %s" % ", ".join(sorted({
-            k for kw in cells for k in kw.get("live") or ()})))
+        out_t.insert(0, "NOT THE GAME AS IT IS - taken as live by their rows alone, the gaps in them as designed: %s" % ", ".join(
+            sorted({k for kw in cells for k in kw.get("live") or ()})))
     for t in out_t:
         say(t)
     done, todo = {}, []
