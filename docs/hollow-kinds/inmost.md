@@ -35,7 +35,7 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
   `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
 * Both are in closed form, and a long step out of the world is cut at whatever falls due inside it (she comes, she is set
   down, the muscle takes up her beat, the main runs full, a Keeper's visit), so it equals many short ones.
-* Its conduit gives light cells: 0.125 a game hour at full flow, one kept in the tray.
+* Its conduit gives light cells: 0.125 a game hour while flow stands at 0.8 or more, less in proportion below, one kept in the tray.
 * **It idles for her** at flow 0.25, and gives no cells, while she is worn out (energy under 0.3, until 0.35) or her body
   is failing. It goes on reading her: the beat, the temper and the panel stay true to her.
 

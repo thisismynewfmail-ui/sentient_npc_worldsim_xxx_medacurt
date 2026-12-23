@@ -56,7 +56,8 @@ KEEP_TO, KEEP_H, KEEP_GEL = 0.2, 4.0, 0.2   # hunger and thirst after a Keeper's
 TIRED_ON, TIRED_OFF = 0.3, 0.35         # her energy at the row's stop, where the heart idles for her, and where it asks again
 WARM_LO, WARM_HI = 36.6, 36.9           # the couch's dial: the hive's setting and its cap
 WARM_CALM = 0.003                       # what a fully warmed couch takes off her fear, a share a clock second (stress: half of it)
-AWAY = {"fear": 0.3, "hr": 72.0}        # out of the world nobody sees her fear: a kept woman's
+AWAY = {"fear": 0.2, "hr": 72.0}        # out of the world nobody sees her fear: a kept, rested woman's, as it stands in the world
+CELL_FLOW = 0.8                         # the conduit fills its cells at the row's rate from this flow up, slower in proportion below
 UNSEEN = {"keep": 1.0, "bleed": 1.0}    # game hours until the hive's own do it with nobody near (the row's unseen_h)
 
 
@@ -177,13 +178,13 @@ class Inmost(Kind):
                    "failing" if (sm or {}).get("failing") else "")
 
     def eco_units(self, hive, dev, res, occ):
-        """The conduit's cells come with the warmth that passes: 0.125 a game hour x flow; none while it idles for her."""
+        """The conduit's cells come with the warmth that passes: the row's rate from CELL_FLOW up, less in proportion below; none while it idles for her."""
         if res != "lumen":
             return None
         pr = dev.get("proc") or {}
         her = _reading(pr)
         idle = pr.get("halt") or (her or {}).get("easy") or all(isinstance(o, dict) and o.get("failing") for o in occ or ())
-        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW))
+        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW) / CELL_FLOW)
 
     # ------------------------------------------------------------------------------------------------------- the machine
     def wants(self, hive, dev, now):
@@ -270,12 +271,14 @@ class Inmost(Kind):
                 idle = CANTOR.heart_flow(hive, dev, b) if nid is None else None
                 want_f, want_t = STOP_FLOW if idle is None else idle, REST_TEMPER
             caps = [f_(x.get("floor"), 1.0) for x in holds] + ([ECO.SAB_FLOOR["flow"]] if st.get("bleed") == 2 else [])
+            if (flow - CELL_FLOW) * (want_f - CELL_FLOW) < 0:             # (cut where the flow crosses what the conduit can take)
+                b = min(b, t + max(1e-3, FLOW_TAU * math.log((flow - want_f) / (CELL_FLOW - want_f))))
             flow, moved = _flowed(flow, want_f, b - t, FLOW_TAU, min(caps) if caps else None)
             temper = _toward(temper, want_t, b - t, TEMPER_TAU)
             if here:
                 pr["unkept_h"] = round(pr["unkept_h"] + (b - t) / GH, 6)
                 if on and not pr.get("halt") and not (_reading(pr) or {}).get("easy"):
-                    cells += moved
+                    cells += min(moved / CELL_FLOW, b - t)
             t = b
         if v2:
             L = hive["eco"]["line"]

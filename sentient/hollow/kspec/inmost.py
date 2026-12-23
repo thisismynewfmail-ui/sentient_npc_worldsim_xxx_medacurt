@@ -69,5 +69,5 @@ ROW = dict(
     amb={"sight": True, "adds": ("bpm", "steady")},
     doctrine={"wants": {"choir": 1.3}, "gate": None},
     distressing=True,
-    live=False,
+    live=True,
 )

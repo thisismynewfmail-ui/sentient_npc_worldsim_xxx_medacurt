@@ -364,7 +364,7 @@ const KIND = {
       const A = PORTAL[i], B = PORTAL[(i + 1) % N7], z0 = CUT + 0.02;
       wall.push([P3(A, z0, 1), P3(B, z0, 1), P3(B, WALL + 0.12, 0.985), P3(A, WALL + 0.12, 0.985)], [P3(A, WALL + 0.12, 0.985), P3(B, WALL + 0.12, 0.985), P3(B, WALL + 0.05, 0.8), P3(A, WALL + 0.05, 0.8)]);
       if (far) wall.push([P3(A, WALL + 0.05, 0.8), P3(B, WALL + 0.05, 0.8), [0, WIN[1], WALL]]);
-      else wall.push([P3(A, WALL + 0.05, 0.8), P3(B, WALL + 0.05, 0.8), P3(B, WALL + 0.09, 0.74), P3(A, WALL + 0.09, 0.74)], [P3(A, WALL + 0.09, 0.74), P3(B, WALL + 0.09, 0.74), P3(B, WALL - 0.02, 0.4), P3(A, WALL - 0.02, 0.4)], [P3(A, WALL - 0.02, 0.4), P3(B, WALL - 0.02, 0.4), P3(B, WALL + 0.02, 0.36), P3(A, WALL + 0.02, 0.36)], [P3(A, WALL + 0.02, 0.36), P3(B, WALL + 0.02, 0.36), [0, WIN[1], WALL]]);
+      else wall.push([P3(A, WALL + 0.05, 0.8), P3(B, WALL + 0.05, 0.8), P3(B, WALL + 0.09, 0.787), P3(A, WALL + 0.09, 0.787)], [P3(A, WALL + 0.09, 0.787), P3(B, WALL + 0.09, 0.787), P3(B, WALL - 0.02, 0.4), P3(A, WALL - 0.02, 0.4)], [P3(A, WALL - 0.02, 0.4), P3(B, WALL - 0.02, 0.4), P3(B, WALL + 0.02, 0.388), P3(A, WALL + 0.02, 0.388)], [P3(A, WALL + 0.02, 0.388), P3(B, WALL + 0.02, 0.388), [0, WIN[1], WALL]]);
     }
     chitin.push(facets(wall, [0, WIN[1], 4]));
     if (!far) {
