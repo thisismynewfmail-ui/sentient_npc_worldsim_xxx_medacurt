@@ -3640,6 +3640,16 @@ def w_lands_at_end():
     c = next(x for x in C.snapshot(H, hive, H.now(), cs)["cands"] if x["nid"] == "lw")
     check(e is not None and e > H.now() + GH and c.get("st") == "sess",
           "WP-28: renewed at her own loom, her clock runs afresh (ends in %.1f gh)" % (((e or 0) - H.now()) / GH))
+    from sentient.hollow import dev_cradle as DC
+    med = H.s.npcs.index["lw"].setdefault("med", {})
+    got = []
+    for knit in (0.2, 1.0):                              # (a wrist broken at the loom / the same wrist knit)
+        med["inj"] = {"arm": knit}
+        c = next(x for x in C.snapshot(H, hive, H.now(), cs)["cands"] if x["nid"] == "lw")
+        got.append((bool(DC.breaks(med)), bool(c.get("injured"))))
+    med.pop("inj", None)
+    check(got == [(True, True), (False, False)],
+          "WP-28: a break that does not hold yet: the rosters are told that she is injured, until it does (%r)" % got)
 
 
 @guarded
