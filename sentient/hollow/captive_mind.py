@@ -2708,7 +2708,9 @@ def _persona(n, ctx):
         opened = False
         if H is not None and hive is not None:
             pen = _pen(H, hive, n)
-            opened = pen is None and _in_pen(H, hive, n)
+            if pen is None and tk.get("stage") == "pen":
+                was = _her_pen(hive, n)                       # (in it still, or a step out of its door)
+                opened = was is not None and _pen_open(H, was)
         if opened:
             out.append("You are in a pen of ribbed black bars in the Hollow's hive, and its seal-door does not hold you any more:"
                        " the way into their halls is open.")
@@ -3695,47 +3697,49 @@ class HollowGrieve(A.Action):
 
 
 def _pen(H, hive, n):
-    """The pen she is shut in (H.pen_at), or None: out of one - or in one that shuts nobody in, its seal-door fallen,
-    unlocked or standing open, and none of theirs about it (a Keeper in the doorway is no way out)."""
+    """The pen she is shut in (H.pen_at), or None: out of one, or in one that shuts nobody in (_pen_open)."""
     try:
         pen = H.pen_at(hive, n.pos)
     except Exception:
         return None
-    door = (pen or {}).get("door")
+    return None if pen is not None and _pen_open(H, pen) else pen
+
+
+def _pen_open(H, pen):
+    """Does a pen shut nobody in - its seal-door fallen, unlocked or standing open, and none of theirs about it (a Keeper in
+    the doorway is no way out)?"""
+    door = pen.get("door")
     if not door:
-        return pen
+        return False
     try:
         w = H.s.world
         c = tuple(int(v) for v in door)
         if w.get(*c) is None or not way_open(w, [c]):
-            return pen                                        # (shut - or its chunk not loaded: as the record has it)
-        for o in list(_mgr(H).active.values()):
-            if is_hollow(o) and o.alive and abs(o.pos[1] - c[1]) < 3.0 \
-                    and math.hypot(o.pos[0] - c[0] - 0.5, o.pos[2] - c[2] - 0.5) < PEN_KEPT:
-                return pen
-    except Exception:
-        return pen
-    return None
-
-
-def _in_pen(H, hive, n):
-    """Does she stand on a pen's floor (shut in it or not)?"""
-    try:
-        return H.pen_at(hive, n.pos) is not None
+            return False                                      # (shut - or its chunk not loaded: as the record has it)
+        return not any(is_hollow(o) and o.alive and abs(o.pos[1] - c[1]) < 3.0
+                       and math.hypot(o.pos[0] - c[0] - 0.5, o.pos[2] - c[2] - 0.5) < PEN_KEPT
+                       for o in list(_mgr(H).active.values()))
     except Exception:
         return False
+
+
+def _her_pen(hive, n):
+    """The pen on her record, or the one that has her on its list."""
+    tk = n.d.get("taken") or {}
+    return next((p for p in hive.get("pens") or () if p.get("id") == tk.get("pen") or n.id in (p.get("occ") or ())), None)
 
 
 def _left_pen(H, hive, n, cm, now):
     """She walks clear of the pen she was shut in: from here on she is loose in their halls - on record too, so that they
     look for her there, and so that she is free once she is far enough away."""
     tk = n.d["taken"]
-    pen = next((p for p in hive.get("pens") or () if p.get("id") == tk.get("pen") or n.id in (p.get("occ") or ())), None)
-    if pen is None or any(c and abs(c[1] - n.pos[1]) < 2.0 and math.hypot(c[0] + 0.5 - n.pos[0], c[2] + 0.5 - n.pos[2]) < 1.5
-                          for c in list(pen.get("cells") or ()) + [pen.get("door")]):
-        return
-    if n.id in (pen.get("occ") or ()):
-        pen["occ"].remove(n.id)
+    pen = _her_pen(hive, n)
+    if pen is not None:
+        if any(c and abs(c[1] - n.pos[1]) < 2.0 and math.hypot(c[0] + 0.5 - n.pos[0], c[2] + 0.5 - n.pos[2]) < 1.5
+               for c in list(pen.get("cells") or ()) + [pen.get("door")]):
+            return
+        if n.id in (pen.get("occ") or ()):
+            pen["occ"].remove(n.id)
     tk["stage"] = "loose"
     tk.pop("pen", None)
     sm = _mgr(H).index.get(n.id)
@@ -3923,9 +3927,10 @@ class AtDoor(ROUTE.LegWalk):
                 near = g.dcells.get(leg.pair[1][len(ROUTE.DOOR_SEG):]) or ()
             else:
                 mine = H.pen_at(hive, npc.pos) if hive is not None else None
-                pens = {(p["door"][0], p["door"][2]) for p in (hive or {}).get("pens") or () if p.get("door") and p is not mine}
-                near = [(x0 + dx, y0 + dy, z0 + dz) for dx in range(-3, 4) for dz in range(-3, 4) for dy in (0, 1)
-                        if (x0 + dx, z0 + dz) not in pens and _shut_door(w, x0 + dx, y0 + dy, z0 + dz)]
+                pens = {(p["door"][0], p["door"][1] + k, p["door"][2]) for p in (hive or {}).get("pens") or ()
+                        if p.get("door") and p is not mine for k in (0, 1)}
+                near = [c for c in ((x0 + dx, y0 + dy, z0 + dz) for dx in range(-3, 4) for dz in range(-3, 4) for dy in (0, 1))
+                        if c not in pens and _shut_door(w, *c)]
             for x, y, z in sorted(near, key=lambda c: (abs(c[0] - x0) + abs(c[2] - z0), c)):
                 leaves = door_leaves(hive, w, x, y, z)
                 if not way_open(w, leaves):

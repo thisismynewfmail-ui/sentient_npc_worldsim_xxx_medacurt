@@ -1002,10 +1002,10 @@ def _step(H, hive, dtc, now, mode):
                         passes += 1
                         if news and pa[0] == "pen":
                             _told(H, hive, x, y, rid, now)
-    if sleep:
-        sh["slept"] = sleep
-    else:
-        sh.pop("slept", None)
+        if sleep:
+            sh["slept"] = sleep
+        else:
+            sh.pop("slept", None)
     sh["bgp"] = int(sh.get("bgp", 0) or 0) + passes
     # 3. the fades: ties apart, what she knows unheard (closed form: from the beat's start or the last time together)
     idx = _idx(H)

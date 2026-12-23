@@ -2053,6 +2053,9 @@ def sec_open_pen(seed):
             offers(H, a)
             dd = math.dist((a.pos[0], a.pos[2]), (520.5, 518.5))
             track.append((round(dd, 1), H.pen_at(hive, a.pos) is not None, a.d["taken"]["stage"]))
+            told = CM.persona_clause(a, H.s.npcs)
+            if ("does not hold you" in told) != (a.d["taken"]["stage"] == "pen") or "You are shut in a pen" in told:
+                track.append(("told", told[:120], "wrong"))
             if a.d["taken"]["stage"] == "loose":
                 break
         sm = H.s.npcs.index[a.id]
@@ -2067,6 +2070,11 @@ def sec_open_pen(seed):
         offers(H, a)
         check(len([m for m in a.mind.memories if "pen" in (m.get("tags") or ())]) == 1 and a.d["taken"]["stage"] == "loose",
               "... once")
+        # (a pen the hive has no record of any more: out in the halls she is loose, whatever hers was called)
+        c = loose_in(H, "oc", 63, (505.5, 64.0, 505.5), stage="pen")
+        c.d["taken"]["pen"] = "h1:pen99"
+        offers(H, c)
+        check(c.d["taken"]["stage"] == "loose" and "pen" not in c.d["taken"], "... and nobody stays penned by a pen that is no more")
         TEXTS.extend(harvest_texts(H))
     check(got == {"shut": (False, True, False), "gone": (True, False, True), "unlocked": (True, False, True), "open": (True, False, True),
                   "kept": (False, True, False), "walled": (False, True, False)}, "shut in it she paces; its door fallen, unlocked or "
