@@ -11,7 +11,7 @@ ROW = dict(
              "and the hive draws its current from the line: it runs as strongly as the most tired of them.",
     alien=("Khaessa-Iru", "the strung"), gen=(2,), tier="A", module="dev_galvanic", hooks=(),
     deck=(3,), hall=("coil_hall",),
-    block={"id": 507, "label": "Galvanic String", "shape": "stool", "rgb": (40, 60, 50), "light": 5},
+    block={"id": 585, "label": "Galvanic String", "shape": "stool", "rgb": (40, 60, 50), "light": 5},
     slots=8, holds=True, capacity=True, pose="galvanic", crowned=False, recovery=None, care=False, passage=False,
     free_label="Unstrap her", free_s=3.0, med_drift=False,
     # ---- the economy
