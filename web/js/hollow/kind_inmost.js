@@ -27,7 +27,7 @@ const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
 // ---- the plan of the body, in metres about the column's axis: x to a visitor's right, y up from the hub, z toward the landing
 const SEAT_Y = 1.0, SEAT_Z = 1.8;                  // her seat: dev_inmost.SEAT says the same
 const WIN = [0, 1.55, 0];                          // the point everything is seen from: every wall point is a direction from here
-const CUT = 1.05;                                  // the plane the front is cut off at; all of her is before it
+export const CUT = 1.05;                                  // the plane the front is cut off at; all of her is before it
 // the portal: its corners in the cut, seven of them, straight between (from the sill's left end, sunwise seen from the landing)
 const PORTAL = [[1.02, 0.22], [1.25, 0.95], [1.2, 2.15], [0.08, 2.98], [-1.2, 2.2], [-1.27, 0.88], [-1.02, 0.22]];
 const APEX = 3, SHOULDER = [2, 4];                 // the corners that carry its three cusps
@@ -278,7 +278,7 @@ const KIND = {
   sound: { r: 90, fn: 'inmost', landmark: true },
   view: [1.25, 13.4, 0.08, Math.PI + 0.12, 0.75], detail: [0, 1.7, 1.5, 3.2, Math.PI, 0.18], cam: [9.5, 3.4, -0.18],
   beacons: [[0, 1.7, 2.2, 4.5, '#6dff9a', (d) => (d.vis ? d.vis.s.lit : k01(d.st.fl)) * d.glowK]],
-  pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.2], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9], [0, 2, 5.1, 1, 3.4, 5.9]],
+  pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.5], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9], [0, 2, 5.1, 1, 3.4, 5.9]],
   // (points in the anchor cell's own frame: all the work is done from the landing, at the console, never at her)
   service: { bleed: ['valve', [0, 1.15, 0.1], null, 'a'], restart: ['brace', [0, 1.25, 0.16], null, 'a'], keep: ['tend', [0.28, 1.1, 0.1], null, 'a'], _: ['tend', [-0.2, 1.1, 0.1], null, 'a'] },
 
