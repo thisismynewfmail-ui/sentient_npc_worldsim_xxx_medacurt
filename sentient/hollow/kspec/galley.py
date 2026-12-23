@@ -1,6 +1,6 @@
-"""KindSpec row: the Galley, a stub until WP-D1.5 (sentient/hollow/kindspec.py; identity, place and block from
-integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
-and integration.md 2.3).  Plain data."""
+"""KindSpec row: the Galley (sentient/hollow/kindspec.py; identity, place and block from integration.md 2.1 and layout.md
+8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2 and integration.md 2.3, body and mind
+from economy_minds.md R5-R8 and 7.2, the verbs from controls.md 4.3.3).  Plain data."""
 
 ROW = dict(
     key="galley", name="Galley", label="Galley", noun="the galley",
@@ -9,13 +9,77 @@ ROW = dict(
     alien=("Kaeirax-Rau", "the rowing dark"), gen=(2,), tier="A", module="dev_galley", hooks=(),
     deck=(3,), hall=("galley_hall",),
     block={"id": 509, "label": "Galley", "shape": "stool", "rgb": (60, 44, 36), "light": 4},
-    slots=8, holds=True, capacity=True, pose="galley", crowned=True, care=False, free_label="Slip the loops",
-    draw=0.005, idle=0.0, shed=4,
-    # a rower; the crown she wears is lent, not used up
+    slots=8, holds=True, capacity=True, pose="galley", crowned=True, recovery=None, care=False, passage=False,
+    free_label="Slip the loops", free_s=2.0, med_drift=False,
+    draw=0.005, idle=0.0, needs_power=True, shed=4,
+    # a rower; the crown she wears is lent, not used up.  The settle takes the sap from Galley.eco_units: every rower's own
+    # stroke (tone, grip, the drum's dial, what her will holds back), 0 for a shipped oar or a crank off its shaft
     makes={"sap": 0.055, "heat": 0.04}, eats={"crowns": 0.0}, stores={}, heat=0.0,
     mult=("rhythm", "tone", "grip"), tray={},
     st={"sr": 1, "sap": 0.05, "ship": 0, "cpl": 0, "rel": 0.25},
-    body={"posture": "working"},
+    session={"kind": "shift"},
+    exit=[({"any": [[["med.strain", ">=", 0.55]], [["body.energy", "<", 0.12]]]}, ("somnarium",), "spent")],
+    entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
+    fit={"apt": (("med.grade.stamina", 1.0), ("med.tone", 1.0)), "hist": ("spent",)},
+    med={"strain": {"in": 0.065, "cap": 0.85}, "body.energy": {"in": -0.055, "cap": 0.05},
+         "body.pain": {"in": 0.0, "cap": 0.6}},                       # (sore arms; and the crown, when she holds back)
+    stops=[[["body.energy", "<", 0.08]]],                             # (she slumps, and the oar unships itself)
+    body={"fed": True, "warmth": 0.9, "exertion": 0.45, "temp_band": (35.9, 37.7),
+          "touches": (("l_hand", "pressure", 0.2), ("r_hand", "pressure", 0.2), ("back", "pressure", 0.15)),
+          "stasis": False, "conscious_floor": 0.0, "posture": "working"},
+    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.cpl", "is", False], ["dev.broken", "is", False]],
+             "w": 1.3, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev",
+             "ttl": 60.0}],
+    verbs={"free": "release", "crown": "release", "rise": "release",
+           "ship": "care", "shipall": "care", "wrap": "care", "grease": "care", "pad": "care", "speak": "care", "tap": "care",
+           "crack": "sabotage", "openv": "sabotage", "uncouple": "sabotage", "roll": "sabotage",
+           "restart": "hive", "retune": "hive", "rekey": "hive"},
+    effects={"crack": "(step)", "openv": "line_zero:sap:1", "uncouple": "stop", "roll": "lockout:2"},
+    harsh={"on": "up", "cpl": "up", "ship": "down"},                  # (a player's verb never couples a crank or runs out an oar)
+    mind={
+        "modes": ("row", "resist", "slump", "whisper", "sing", "call", "despair"),
+        "hm": {"row": "work", "resist": "resist", "slump": "slump", "whisper": "talk", "sing": "hum"},
+        "spec": {"row": (0.08, 0.15, 0.7, (16.0, 26.0), "down", None),
+                 "resist": (0.6, 0.05, 1.0, (10.0, 17.0), "up", None),
+                 "slump": (0.0, 0.8, 0.3, (16.0, 26.0), "down", None),
+                 "whisper": (0.03, 0.1, 0.9, (10.0, 16.0), "fellow", None),
+                 "sing": (0.03, 0.1, 0.5, (11.0, 18.0), "down", None)},
+        "class": {"resist": "resisting", "slump": "quiet"},
+        "scores": "scores", "body_text": "body_text",
+        "events": {
+            "pulse": ("flinch", 3.0, "%s.pulse",
+                      [("fear", 0.12, "the crown burned white because I held the oar back"),
+                       ("anger", 0.15, "it burned me for sitting still")],
+                      ("I held my oar back and the crown lit up white inside my skull", -0.6, 0.6)),
+            "stroke": (None, 0.0, "%s.stroke", [("discomfort", 0.05, "the drum, and the drum, and the drum")], None),
+            "time": (None, 0.0, "%s.time", [("affection", 0.08, "our oars bit together, all down the bench")],
+                     ("For a while our oars bit together and I could feel the others through the wood", 0.45, 0.5)),
+            "unship": ("slump", 12.0, "%s.unship", [("shame", 0.08, "my oar slid home without me"),
+                                                    ("contentment", 0.06, "nothing pulls at my arms")],
+                       ("I had nothing left, and the oar slid out of my hands and lay down by itself", -0.35, 0.5)),
+            "ship": ("listen", 6.0, "%s.ship", [("gratitude", 0.2, "somebody lifted the oar out of my hands"),
+                                                ("trust", 0.1, "somebody lifted the oar out of my hands")],
+                     ("Someone who was not one of them lifted the oar out of my hands", 0.6, 0.7)),
+            "slack": ("listen", 7.0, "%s.slack", [("surprise", 0.2, "all the doors sighed at once"),
+                                                  ("hope", 0.25, "the doors have gone slack")],
+                      ("The sap went out of the walls and every door in the place sighed and hung loose", 0.55, 0.8)),
+            "hush": ("listen", 6.0, "%s.hush", [("surprise", 0.2, "the crank stopped dead"),
+                                                ("contentment", 0.1, "the drum has stopped")],
+                     ("The great crank stopped turning and for once it was quiet enough to hear us breathe", 0.4, 0.6)),
+            "again": ("flinch", 3.0, "%s.again", [("sadness", 0.12, "the drum has started again")], None),
+        },
+        "will": {"resist": "resist"}, "reads": {"resist": "her stroke x (1 - 0.6 resist)"},
+        "readers": {"resist": "fight"}, "bg": {"resist": 0.15},
+        "context": ("strain", "tone"),
+        "words": {"row": "pulling her oar to the drum", "resist": "holding her oar back", "slump": "slumped over her shipped oar",
+                  "whisper": "whispering across the keel", "sing": "singing the stroke under her breath",
+                  "flinch": "flinching from the crown", "listen": "listening to the hull"},
+        "pains": "galley", "persona": "galley",
+        "lines": ("enter", "row", "resist", "slump", "whisper", "sing", "call", "despair",
+                  "pulse", "stroke", "time", "unship", "ship", "slack", "hush", "again"),
+    },
+    social={"adjacent": "row", "range": 2.0, "channel": None},
+    amb={"sight": True, "adds": ()},
     doctrine={"wants": {"labor": 1.3}, "gate": None},
     live=False, distressing=True,
 )
