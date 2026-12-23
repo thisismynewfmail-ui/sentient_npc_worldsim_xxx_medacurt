@@ -19,7 +19,7 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
   - med.bone rises 0.01 an hour, on top of the body's own 0.05 a day (Body.tick).
   - energy rises 0.098 an hour, which is 0.05 net of the body's own drain.
   - Wounds mend half again as fast as the body mends them: part hp rises by 0.015 * max * (0.5 + immune) an hour,
-    and by a third of that on a broken bone.
+    and by a third of that on a broken bone; a break knits half again as fast too (med.inj).
   - Blood comes back as the body makes it, 2 % of the full volume an hour.
   - Hunger and thirst ease toward 0.25 at 0.1 an hour (she is fed through the membrane; the framework also keeps them
     below FED_MAX).
@@ -36,10 +36,12 @@ Shared: every body device of this family keeps these fields in med (n.d["med"] i
 * "bmax", her full blood volume in ml.
 * "mt", the clock time of the last write.  An index mirror newer than her record is copied in (settle).
 * "draw", the ml the frame drew while she was out of the world, applied (through the blood clock) when she comes back.
+* "inj", the broken bones of her limbs ({part: how far it has knit}: devices, "what labour breaks").
 Outside a cradle or a pod, drift(med, hours) moves med at the outside rates (OUT, per game day: economy_minds.md 8.3):
 plasma -0.25, strain -0.2, hoarse -0.2, bone +0.05, hb -0.06, plt -0.25; what the hive taught her - the hush and each
 learned call - -0.35, so that it is gone within three game days of her release (audit D7); her muscle tone falls at the
-rate of the place that holds her (tone_r, which the framework keeps there: devices._place) or -0.05 in a niche; the
+rate of the place that holds her (tone_r, which the framework keeps there: devices._place) or -0.05 in a niche; a broken
+bone knits 0.03 an hour, 27 hours to the point where it holds, and keeps her strained until then (_knit, HURT); the
 Fever Thorn's titre runs its course (_titre) - the Thorn's own to write while her dose keeps its times.  The frame and
 the cocoon call it themselves.  A kind with
 `med_drift = True` (the four here) needs nobody else to apply it.  Free again she is brought up to date in closed form
@@ -66,13 +68,15 @@ BMAX0 = 4000.0             # ml: a woman's full blood volume when her own is not
 UNSEEN_R = 80.0            # a device this far from the player is out of anyone's sight: the hive's chores happen unseen
 # a game day, outside (economy_minds.md 8.3; the hush and the learned calls at audit D7's rate)
 OUT = {"plasma": -0.25, "strain": -0.2, "hoarse": -0.2, "hush": -0.35, "bone": 0.05,
-       "hb": -0.06, "plt": -0.25, "tone": -0.05, "calls": -0.35, "titre": -0.05}
+       "hb": -0.06, "plt": -0.25, "tone": -0.05, "calls": -0.35, "titre": -0.05, "inj": 0.72}
 OUT_BODY = {k: v for k, v in OUT.items() if k != "bone"}      # (in the world Body.tick moves the bone itself)
 TONE0 = 0.8                # her muscle tone when she was taken (kindspec.MED_DEFAULTS): what it comes back to
 FREE = dict(OUT_BODY, tone=0.2)      # after her release: as outside, her tone coming back on her own feet
 TITRE = ((0.5, 5.0), (0.9, 3.0))     # the Fever Thorn's course (panel_math.thorn_titre): (top, days to it) of the first
                                      # dose and of a booster; past its peak it falls at OUT's titre rate
 MARROW_D = 5.0             # game days after a tonic a marrow nobody collected has settled again (fade)
+KNIT_OK = 0.8              # med.inj: knit so far, a broken bone holds - the break is over
+HURT = 0.3                 # while one is open her strain falls no lower: no gate that asks for a rested body lets her through
 V1_KEYS = ("plasma", "strain", "hoarse", "hush", "bone")     # the first generation's fields: kept to 6 digits
 FINE = 9                   # digits kept of the factory's slower ones (a second's drift of her tone is 1e-5)
 
@@ -122,12 +126,13 @@ def occupied(dev):
 def drift(med, hours, rates=None):
     """Move med over `hours` game hours by `rates` (per game day; OUT by default): each value straight toward its
     bound, never past it (a deficit, strain, hoarse and hush toward 0 or up to 1, bone up to 1).  A key a falling rate
-    would move that med does not have is left out.  Her tone, the learned calls and the Thorn's titre move by their own
-    rules (_tone, _calls, _titre).  Closed form: one long step lands where many short ones do."""
+    would move that med does not have is left out.  Her tone, the learned calls, the Thorn's titre and a broken bone move
+    by their own rules (_tone, _calls, _titre, _knit).  Closed form: one long step lands where many short ones do."""
     days = max(0.0, f_(hours)) / 24.0
     if days <= 0:
         return
-    for k, per_day in (OUT if rates is None else rates).items():
+    rates = OUT if rates is None else rates
+    for k, per_day in rates.items():
         own = _OWN.get(k)
         if own is not None:
             own(med, days, per_day)
@@ -137,7 +142,11 @@ def drift(med, hours, rates=None):
                 continue
             med[k] = 0.0
         v = f_(med.get(k), 1.0 if k == "bone" else 0.0)
-        v += per_day * days
+        left = days
+        if k == "strain" and per_day < 0 and med.get("inj"):
+            left = max(0.0, days - _open_days(med, rates.get("inj", 0.0)))     # (the days after her last break held)
+            v = max(min(v, HURT), v + per_day * (days - left))
+        v += per_day * left
         lo = BONE_FLOOR if k == "bone" else 0.0
         med[k] = round(clamp(v, lo, 1.0), 6 if k in V1_KEYS else FINE)
 
@@ -216,14 +225,41 @@ def _titre(med, days, per_day):
     med["titre"] = round(clamp(v), FINE)
 
 
-_OWN = {"tone": _tone, "calls": _calls, "titre": _titre}
+def breaks(med):
+    """The broken bones on her med record that do not hold yet: {limb part: how far it has knit}."""
+    inj = med.get("inj") if isinstance(med, dict) else None
+    return {p: f_(k) for p, k in inj.items() if f_(k) < KNIT_OK - 1e-9} if isinstance(inj, dict) else {}
+
+
+def _knit_rate(med, per_day):
+    """What a game day does for her breaks: the table's rate - none of it in a place that mends them itself
+    (med["inj_r"], which the framework keeps there: devices._place)."""
+    r = med.get("inj_r")
+    return max(0.0, f_(per_day if r is None else r))
+
+
+def _open_days(med, per_day):
+    """For how many days from now a break of hers stays open."""
+    left, r = max([KNIT_OK - k for k in breaks(med).values()] or [0.0]), _knit_rate(med, per_day)
+    return 0.0 if left <= 0 else left / r if r > 0 else float("inf")
+
+
+def _knit(med, days, per_day):
+    """Her broken bones, each toward KNIT_OK and no further: there it holds, and waits in the record until her body has
+    been told (devices.bones)."""
+    r = _knit_rate(med, per_day)
+    if r > 0 and breaks(med):
+        med["inj"] = {p: round(k if f_(k) >= KNIT_OK else min(KNIT_OK, f_(k) + r * days), FINE) for p, k in med["inj"].items()}
+
+
+_OWN = {"tone": _tone, "calls": _calls, "titre": _titre, "inj": _knit}
 
 
 def lingers(med):
     """Does anything the hive's machines did to her still linger in med (what fade brings back to nothing)?"""
     if any(f_(med.get(k)) > 0 for k in ("plasma", "hb", "plt", "strain", "hoarse", "hush", "titre")):
         return True
-    if med.get("calls") or (med.get("tone") is not None and abs(f_(med["tone"], TONE0) - TONE0) > 1e-9):
+    if med.get("calls") or breaks(med) or (med.get("tone") is not None and abs(f_(med["tone"], TONE0) - TONE0) > 1e-9):
         return True
     d = _dose(med)
     if d is not None and d[4] < d[3]:
@@ -255,7 +291,8 @@ def fade(med, now, back=None):
     lingers; then nothing is left to reckon and "ft" goes too."""
     if not isinstance(med, dict):
         return False
-    med.pop("tone_r", None)
+    for k in ("tone_r", "inj_r", "wear"):
+        med.pop(k, None)
     if not lingers(med):
         med.pop("ft", None)
         return False
@@ -508,7 +545,7 @@ CALL_H = 8.0               # ... while it goes on in the haze: a shift (the Cari
 IN_CRADLE = {"plasma": -0.75, "strain": -0.6, "hoarse": -0.6, "hush": HUSH_UP * 24.0, "bone": OUT["bone"] + BONE_UP * 24.0}
 IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
 # ... and the factory's (economy_minds.md 8.3); the learned calls do not fade here (_hear raises them)
-IN_CRADLE_V2 = {"hb": -0.12, "plt": -0.5, "tone": -0.1, "titre": OUT["titre"]}
+IN_CRADLE_V2 = {"hb": -0.12, "plt": -0.5, "tone": -0.1, "titre": OUT["titre"], "inj": 1.5 * OUT["inj"]}
 _VAPOUR = dict(IN_CRADLE, **IN_CRADLE_V2)
 _VAPOUR_BODY = dict(IN_CRADLE_BODY, **IN_CRADLE_V2)
 

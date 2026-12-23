@@ -1299,6 +1299,11 @@ def session_of(kind, gen=1):
     return field(kind, "session", gen)
 
 
+def labour(kind, gen=1):
+    """Is this kind forced labour: worked under the crown, or by the shift?"""
+    return kind in SPECS and (bool(field(kind, "crowned", gen)) or (field(kind, "session", gen) or {}).get("kind") == "shift")
+
+
 def resolve_to(to, doctrine, gen=1):
     """An exit's destinations as kind keys: ("@wants", default...) is the doctrine's wants, else the defaults (as v1's
     DOCTRINE_WANTS.get(doctrine, default))."""

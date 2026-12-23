@@ -15,7 +15,8 @@ clock, in the world and out of it, and after it has let her go.
     ... --list                 the sections, and what each asks of a kind's row
 
 The seed changes with the date (plan 5.6) and is printed first; every failure is one line, with what to run to see it again:
-    FAIL F-Z lung/anaemic in the world 200x: blood 0.412 past 0.400, held in the lung at 312 s  (again: --kind lung --seed 8812)
+    FAIL F-Z lung/anaemic in the world 200x: blood 0.412 past 0.400, held in the lung at 312 s
+         (again: --kind lung --only F-Z --seed 8812)
 
 What a kind's gate (--kind) asks:
   F-L  the ladder, from the row: each of its `stops` below its `exit` for the same quantity, both below the floor's soft mark;
@@ -23,12 +24,17 @@ What a kind's gate (--kind) asks:
   F-Z  thirteen bodies (from whole to nearly dead) two game days in it, at 40x and at 200x: in the world, and out of it at the
        far beat, the remote one and a game day a step, then back into it.  Nobody dies.  No vital past its hard mark
        while a working device holds her.  From a normal body neither the floor nor another kind's stop is ever reached.
-       Nothing of hers past its `cap`.  No intimate part, no wound, no bone.  Whoever is let out is in recovery at once or
-       tended beside the device with an order for a Keeper; she is put back in as soon as the hive could, again and again
+       Nothing of hers past its `cap`, no deficit raised (plasma, hb, plt, strain) that its `med` does not name.  No
+       intimate part, no wound, no bone.  Whoever is let out is in recovery at once or tended beside the device with an
+       order for a Keeper; she is put back in as soon as the hive could, again and again
   F-B  whatever it left in her (plasma, hb, plt, strain, hoarse, tone, titre, calls, hush) is gone in closed form once she
        is free
   D6   a kind that draws her blood or plasma: her last draw stamped in every tier, and no second one within a game day
 A kind that holds nobody runs its work two game days beside thirteen women in the hive's niches: they come to no harm.
+
+What the framework itself is held to (the suite without --kind): F-R where a failing body goes, D1 the let-out woman whom
+nobody fetches, D1D every Keeper busy on a dark deck, F-B every field's recovery everywhere, D6 the draw budget over days
+of a hive's own life, INJ what labour breaks and how it mends, BRUTE a kind whose code does the worst it can.
 
 CPU time is what is measured (process time): a busy machine fails nothing.
 """
@@ -2094,6 +2100,213 @@ def sec_budget():
               "past a mark" % ("" if gen == 2 else " of the first generation", sum(steps), held, len(women) - held), only="D6")
 
 
+# ====================================================================== INJ: what labour breaks, and how it mends
+class Resin(D.Kind):
+    """A stand-in Mending Arbour, by the key both sides keep (med.inj): a break knits 0.133 a game hour in its resin."""
+    holds = recovery = True
+    capacity = needs_power = False
+
+    @staticmethod
+    def mend(med, secs):
+        if med.get("inj"):
+            med["inj"] = {p: min(DCR.KNIT_OK, k + 0.133 * secs / GH) for p, k in med["inj"].items()}
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        self.mend(n.d["med"], dtc)
+        return []
+
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        self.mend(DCR.sm_med(sm), dtc)
+
+
+def with_arbour():
+    return Kinds(classes={"arbour": type("Row_arbour", (Resin,), {"slots": 2, "pose": "arbour"})}, arbour=RECOVERY["arbour"])
+
+
+def shifts(H, hive, devs, women, n_shifts, gen=2):
+    """So many shifts of eight game hours for each of these women, out of the world - her strain 0.1 as one starts - at the
+    benches in turn: (labour hours, breaks, the parts broken by kind)."""
+    hours, parts = 0, collections.Counter()
+    for s in range(n_shifts):
+        for i, nid in enumerate(women):
+            dev = devs[(i + s) % len(devs)]
+            sm = H.s.npcs.index[nid]
+            sm["med"]["strain"] = 0.1
+            now = H.s.clock.t
+            sm["taken"] = {"hive": hive["id"], "stage": "held", "dev": dev["id"], "slot": 0, "end_t": now + 8 * GH}
+            for h in range(8):
+                D.KINDS[dev["kind"]].bg(H, hive, dev, 0, nid, sm, GH, now + (h + 1) * GH)
+                hours += 1
+                if sm["med"].get("inj"):
+                    parts[(dev["kind"], next(iter(sm["med"].pop("inj")))[2:])] += 1
+                    break
+        H.s.clock.t += 8 * GH
+    return hours, sum(parts.values()), parts
+
+
+def sec_injury():
+    from sentient.hollow import beat2
+    head("INJ: what labour breaks - a bone in some 600 hours of it, in a hive that can mend it - asked for, mended, gone")
+    rng = random.Random("%d injury" % OPT.seed)
+    with with_arbour():
+        for what, gen, arb, want in (("a factory hive with its Arbour", 2, {}, True), ("one without", 2, None, False),
+                                     ("one whose Arbour is broken", 2, {"broken": True}, False), ("a first hive", 1, None, False)):
+            H, hive = scene(gen)
+            devs = [at(H, hive, k, 10 + 3 * i, 0, 1) for i, k in enumerate(("loom", "dynamo") * 3)]
+            if arb is not None:
+                at(H, hive, "arbour", 6, 0, 1).update(arb)
+            women = []
+            for i in range(60):
+                n = newcomer(H, "l%d" % i, rng)
+                gone(H, n)
+                women.append(n.id)
+            hours, broke, parts = shifts(H, hive, devs, women, 20 if want else 8)
+            if want:
+                check(450 <= hours / max(1, broke) <= 750, "%s: %d breaks in %d hours of labour, one in %d" % (
+                    what, broke, hours, hours / max(1, broke)), only="INJ")
+                check(set(parts) == {("loom", "forearm"), ("dynamo", "shin")}, "the forearm at the loom, the shin on the wheel: %s" % (
+                    dict(parts)), only="INJ")
+            else:
+                check(broke == 0 and not any("wear" in H.s.npcs.index[w]["med"] for w in women),
+                      "%s: none in %d hours" % (what, hours), only="INJ")
+
+        # near and far one wear; a spent, thin-boned, wasted woman's bones go sooner
+        got = {}
+        for key, world, med in (("near", True, {}), ("far", False, {}), ("worn", False, {"strain": 0.5, "bone": 0.7, "tone": 0.3})):
+            H, hive = scene()
+            at(H, hive, "arbour", 6, 0, 1)
+            dev = at(H, hive, "loom", 0, 0, 1)
+            n = newcomer(H, "w1", random.Random(3), at=[0.5, 49.0, 0.5])
+            n.d["med"].update(dict({"strain": 0.1, "wear": 0.2}, **med))
+            H.s.npcs.index[n.id]["med"] = dict(n.d["med"])
+            if world:
+                hold(H, hive, dev, n)
+                for _ in range(101):
+                    one_tick(H, [n])
+                got[key] = n.d["med"]["wear"] - 0.2
+            else:
+                gone(H, n)
+                H.devices.put_record(n.id, dev["id"], None, by="a1", how="keeper")
+                for _ in range(4):
+                    H.s.clock.t += GH
+                    H.devices.work(hive, GH, H.now())
+                got[key] = H.s.npcs.index[n.id]["med"]["wear"] - 0.2
+        check(abs(got["near"] / got["far"] - 1.0) < 0.05 and got["worn"] > 2.5 * got["far"],
+              "four hours at the loom wear as much near as far (%.5f, %.5f), a worn-out woman's bones more (%.5f)" % (
+                  got["near"], got["far"], got["worn"]), only="INJ")
+
+        # in the world: it cracks, she is done there, the Arbour is asked for, no labour takes her, and it mends
+        H, hive = scene()
+        arb, dev, dev2 = at(H, hive, "arbour", 8, 0, 1), at(H, hive, "loom", 0, 0, 1), at(H, hive, "dynamo", 4, 0, 1)
+        n = newcomer(H, "w2", rng, at=[0.5, 49.0, 0.5])
+        hold(H, hive, dev, n)
+        one_tick(H, [n])
+        n.d["med"].update(wear=0.999999, strain=0.1)
+        t0 = H.s.clock.t
+        while not n.d["med"].get("inj") and H.s.clock.t < t0 + 200.0:
+            one_tick(H, [n])
+        part = next(iter(n.d["med"]["inj"]))
+        p = n.body.parts[part]
+        check(p["frac"] and p["bleed"] == 0 and p["hp"] == p["max"] and 0.3 < p["pain"] <= 0.55 and part.endswith("forearm"),
+              "it cracks at the loom: her %s, closed, nothing bleeds, pain %.2f" % (part, p["pain"]), only="INJ")
+        o = orders_of(hive, n.id)
+        check(n.d["ahold"]["end_t"] <= H.now() and o and o[0]["to"] == arb["id"] and o[0]["prio"] == 3 and o[0]["why"] == "failing:injury",
+              "her work there is over, and a Keeper sent to bring her to the Arbour (%s)" % (o and o[0]["why"]), only="INJ")
+        check(any("cracked" in m["text"] for m in n.mind.mem.items), "she remembers it", only="INJ")
+        check(H.devices.put(n, dev2["id"], None, by="a1", how="keeper") == "hurt" and not KS.rested(n.d["med"], ("loom",), gen=2, body=n.body),
+              "no wheel takes her, and nobody takes her for rested (strain %.2f)" % n.d["med"]["strain"], only="INJ")
+        hold(H, hive, arb, n)
+        k0 = n.d["med"]["inj"][part]
+        for hours, want in ((3.2, "knits"), (4.0, "whole")):
+            for i in range(int(hours * GH / 2.0)):
+                one_tick(H, [n])
+                if i % 20 == 19:
+                    beat2.drift_and_escapes(H, hive, 40.0, H.now())
+            if want == "knits":
+                k = n.d["med"]["inj"][part]
+                check(abs(k - k0 - 0.133 * 3.2) < 0.01 and p["frac"], "three hours in its resin: knit %.3f - the framework's own knitting stands still there" % k, only="INJ")
+        check("inj" not in n.d["med"] and not p["frac"] and p["hp"] == p["max"], "seven: it holds, and nothing is left on her record", only="INJ")
+        n.d["med"]["strain"] = 0.1
+        n.body.energy = 0.9
+        check(H.devices.put(n, dev2["id"], None, by="a1", how="keeper") is None, "and the wheel takes her again", only="INJ")
+
+        # where nobody sees it: the same, by the hive's own mind and hands
+        H, hive = scene()
+        arb, dev = at(H, hive, "arbour", 8, 0, 1), at(H, hive, "dynamo", 0, 0, 1)
+        n = newcomer(H, "w3", rng, at=[0.5, 49.0, 0.5])
+        n.d["med"].update(wear=0.9999, strain=0.1)
+        gone(H, n)
+        H.devices.put_record(n.id, dev["id"], None, by="a1", how="keeper")
+        sm, seen = H.s.npcs.index[n.id], []
+        for _ in range(48):
+            H.s.clock.t += 0.25 * GH
+            H.s.tick_n += 20
+            rich(hive)
+            beat2.run(H, hive, 0.25 * GH, H.now())
+            H.devices.step(0.05)
+            where = (sm["taken"].get("dev") or "-").split(":")[-2:][0]
+            if not seen or seen[-1][0] != where:
+                seen.append((where, H.s.clock.t, dict(sm["med"].get("inj") or {})))
+        inj = sm["med"].get("inj") or {}
+        check([w for w, _, _ in seen][:2] == ["dynamo", "arbour"] and list(inj.values()) == [DCR.KNIT_OK] and next(iter(inj)).endswith("shin"),
+              "out of sight: her %s on the wheel, then the Arbour, and it holds (%s)" % (", ".join(inj), " then ".join(w for w, _, _ in seen)), only="INJ")
+        n = back(H, n.id)
+        one_tick(H, [n])
+        one_tick(H, [n])
+        check("inj" not in H.s.npcs.index[n.id]["med"] and not any(q["frac"] for q in n.body.parts.values()),
+              "back in the world she is whole", only="INJ")
+
+        # wherever else she lies
+        for kind, per_h in ((None, 0.03), ("cradle", 0.045), ("berth", 0.0)):
+            for world in (False, True):
+                med = stay(kind, 10.0, 50.0, {"inj": {"l_shin": 0.1}, "strain": 0.5}, world=world)
+                k = med["inj"]["l_shin"]
+                check(abs(k - 0.1 - 10 * per_h) < 0.02, "ten hours %s, %s: knit %.3f from 0.1" % (
+                    "in the %s" % kind if kind else "in a niche", "in the world" if world else "out of it", k), only="INJ")
+        one = {"inj": {"l_shin": 0.2, "r_forearm": 0.5}, "strain": 0.5}
+        many = copy.deepcopy(one)
+        DCR.drift(one, 60.0)
+        for _ in range(1200):
+            DCR.drift(many, 0.05)
+        check(abs(one["strain"] - many["strain"]) < 2e-3 and all(abs(one["inj"][q] - many["inj"][q]) < 1e-6 for q in one["inj"]),
+              "one step of sixty hours lands where 1200 do (strain %.4f, %.4f)" % (one["strain"], many["strain"]), only="INJ")
+        check(DCR.HURT - 1e-6 <= (lambda m: (DCR.drift(m, 19.0), m["strain"])[1])({"inj": {"l_shin": 0.2}, "strain": 0.5}) and
+              one["strain"] < 0.05, "while it is open her strain stays at %.1f, then falls" % DCR.HURT, only="INJ")
+
+        # free, and what was broken before
+        H, hive = scene(scale=200.0)
+        n = newcomer(H, "w4", rng)
+        n.d["med"]["inj"] = {"l_shin": 0.5}
+        n.body.parts["l_shin"].update(frac=True, pain=0.5)
+        watch(H, [n], 24.0, None)
+        check("inj" not in n.d["med"] and not n.body.parts["l_shin"]["frac"] and n.body.parts["l_shin"]["pain"] < 0.05,
+              "free, a day on: it holds, and does not ache", only="INJ")
+        H, hive = scene()
+        dev, berth = at(H, hive, "loom", 0, 0, 1), at(H, hive, "cradle", 5, 0, 1)
+        n = newcomer(H, "w5", rng, at=[0.5, 49.0, 0.5])
+        n.body.parts["r_upper_arm"].update(frac=True, pain=0.6)
+        why = H.devices.put(n, dev["id"], None, by="a1", how="keeper")
+        hold(H, hive, berth, n)
+        watch(H, [n], 1.6, None)
+        check(why == "hurt" and list(n.d["med"].get("inj") or {}) == ["r_upper_arm"], "an arm broken before she was taken: no loom (%s), and the cradle knits it" % why,
+              only="INJ")
+        n.body.parts["r_upper_arm"]["frac"] = False
+        watch(H, [n], 1.6, None)
+        check("inj" not in n.d["med"], "a splint sets it: struck off her record", only="INJ")
+        for kind in ("arbour", "loom"):
+            H, hive = scene()
+            dev = at(H, hive, kind, 0, 0, 1)
+            n = newcomer(H, "w6", rng, at=[0.5, 49.0, 0.5])
+            gone(H, n)
+            H.devices.put_record(n.id, dev["id"], None, by="a1", how="keeper")
+            H.s.npcs.index[n.id]["med"]["inj"] = {"l_shin": 0.3}
+            n = back(H, n.id)
+            one_tick(H, [n])
+            one_tick(H, [n])
+            check(n.body.parts["l_shin"]["frac"] and n.d["med"].get("inj"), "a break nobody saw is there as she comes back into the world (in the %s)" % kind,
+                  only="INJ")
+
+
 # ====================================================================== the self-test: every rule taken away, one at a time
 def red(fn, *a):
     """The failures of a section run in silence (one that breaks off halfway: those up to there)."""
@@ -2185,6 +2398,11 @@ def mutants():
         ("the place's own rate for her muscle", [(KS, "tone_day", lambda kind, gen=1: -0.02)], sec_fields, "tone"),
         ("what is left of it once she is free", [(DCR, "fade", lambda med, now, back=None: True)], sec_fields, "free"),
         ("what the deficits do to her body", [(D, "_deficits", _nothing)], sec_fields, "platelets"),
+        ("no labour on a broken bone", [(D, "broken", lambda med, n=None: {})], sec_injury, "no loom"),
+        ("only what the hive can mend", [(V, "mends", lambda self, hive, now: True)], sec_injury, "one without"),
+        ("the call for a place that mends her", [(V, "_ask_done", _nothing)], sec_injury, "a Keeper sent"),
+        ("a bone's knitting", [(DCR._OWN, "inj", _nothing)], sec_injury, "in a niche"),
+        ("her body and her record one", [(D, "bones", lambda n, med: False)], sec_injury, "comes back into the world"),
         ("the titre left to the Thorn while it keeps the dose", [(DCR, "_dose", lambda med, _r=DCR._dose: (lambda d: d and d[:5] + (None,))(_r(med)))],
          sec_fields, "titre"),
     )
@@ -2291,6 +2509,7 @@ SECTIONS = collections.OrderedDict((
     ("D1D", lambda kinds, gate: sec_shed(full=OPT.full)),
     ("F-B", lambda kinds, gate: sec_fields()),
     ("D6", lambda kinds, gate: sec_budget()),
+    ("INJ", lambda kinds, gate: sec_injury()),
     ("BRUTE", lambda kinds, gate: sec_brute()),
     ("F-Z", lambda kinds, gate: sec_fuzz(kinds, full=OPT.full, gate=gate)),
 ))

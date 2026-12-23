@@ -220,6 +220,8 @@ def _session_bg(fn):
 #   med["tone_r"]  what a game day where she is held does to her muscle tone (kindspec.tone_day) - the drift
 #                  (dev_cradle.drift) moves her tone at it wherever it runs; off again when she leaves the place.  Only
 #                  in a factory hive: her tone starts there at kindspec's default; a hive of the first generator knows none.
+#   med["inj_r"]   0 in a place that mends a broken bone itself (its row treats "injury": the Arbour's resin): the
+#                  framework's own knitting stands still there.  Off with her, as tone_r.
 def _draw_levels(med):
     return tuple(_f((med if isinstance(med, dict) else {}).get(f)) for f in KS.DRAW_MED)
 
@@ -245,11 +247,21 @@ def _place(hive, dev, med):
         return
     if med.get("tone") is None:
         med["tone"] = KS.MED_DEFAULTS["tone"]
-    r = KS.tone_day((dev or {}).get("kind"), 2)
+    kind = (dev or {}).get("kind")
+    r = KS.tone_day(kind, 2)
     if r is None:
         med.pop("tone_r", None)
     elif med.get("tone_r") != r:
         med["tone_r"] = r
+    if med.get("inj") and "injury" in _treats(kind) and not getattr(KINDS.get(kind), "med_drift", False):
+        med["inj_r"] = 0.0
+    else:
+        med.pop("inj_r", None)
+
+
+def _treats(kind):
+    """What a factory hive's kind treats (its row's `recovery`): ("blood", "injury" ...), or ()."""
+    return (KS.field(kind, "recovery", 2) or {}).get("treats", ()) if kind in KS.SPECS else ()
 
 
 def _row_levels(hive, dev, med):
@@ -290,12 +302,147 @@ def _marked_bg(k, fn, H, hive, dev, slot, nid, sm, dtc, now):
     kind = (dev or {}).get("kind")
     lv = _draw_levels(med) if KS.draws(kind) else None
     lim = _row_levels(hive, dev, med)
+    toil = _toil(hive, dev, med)
     out = fn(k, H, hive, dev, slot, nid, sm, dtc, now)
     if lim:
         _row_caps(kind, sm.get("med"), lim)
     if lv is not None:
         _drew(k, sm.get("med"), lv, now, dtc)
+    if toil is not None:
+        _labour(H, hive, dev, nid, None, sm.get("med"), toil, dtc, now)
     return out
+
+
+# ---------------------------------------------------------------------- what labour breaks, and how it mends
+# A factory hive works its captives as hard as it can mend them: while a Mending Arbour of its own stands whole, the hours
+# at a bench, a wheel, a tread, a beam (kindspec.labour) wear the bones that carry them.
+#   med["wear"]    0..1, the tally of those hours.  MISHAP_H of them on an ordinary shift fill it (economy_minds.md: about
+#                  one break in 600 labour hours); a spent woman's fill it sooner, thin bones and wasted muscle sooner still
+#                  (_labour).  No dice: where hers starts is her own (her id), and what she has left could be reckoned.
+#   med["inj"]     {part of a limb: how far it has knit}.  The tally full, the bone that does the work cracks - the forearm at
+#                  a bench, the shin of one who walks: closed, nothing bleeds, nothing is out of its place.  From that moment
+#                    * her session is over, and the hive is asked for a place that mends her ("failing:injury": _ask_done;
+#                      kindspec.recovery_for - the Arbour, then a cradle);
+#                    * no labour takes her ("hurt": _refuse, put_record), and she is nobody's idea of rested (dev_cradle.HURT),
+#                      until the bone holds (KNIT_OK);
+#                    * it knits wherever she lies, held or free (dev_cradle.drift: 27 game hours, 18 in the vapour; the
+#                      Arbour does it in 6 and writes the record itself), and aches the less the further it has come.
+#                  A bone she broke before - a fall, a fight - is taken down with the first look at her, and mends as well.
+#                  Nothing of it lasts, and no kind can do it to her: a kind's own hook that breaks a bone is undone (hold_marks).
+# Her body and her record are one (bones).  A hive of the first generator knows none of this.
+MISHAP_H = 600.0              # labour hours to a break, on an ordinary shift (0: never)
+MENDER = "arbour"
+CRACK_ACHE = 0.5              # the part's pain as it goes
+
+
+def _limb(part):
+    """A part of an arm or a leg?"""
+    return part[:2] in ("l_", "r_") and touchable(part)
+
+
+def broken(med, n=None):
+    """The bones of her limbs that do not hold: {part: how far knit} - her med record's, and in the world (n) any her body has
+    that nobody has taken down yet."""
+    from . import dev_cradle as DCR
+    out = DCR.breaks(med)
+    if n is not None:
+        inj = med.get("inj") if isinstance(med, dict) and isinstance(med.get("inj"), dict) else {}
+        out.update({name: 0.0 for name, p in body_parts(n.body) if p.get("frac") and _limb(name) and name not in inj})
+    return out
+
+
+def bones(n, med):
+    """Her broken limbs kept one between her body (a part's "frac") and her med record (inj), in the world, once a second.
+    The first look since she came into it the record is the later word: a bone that cracked where nobody saw, one that came
+    to hold there.  From then on her body is: a break from elsewhere is taken down, one a splint has set is struck out.
+    One that holds is over; one that knits aches less.  True when the record changed."""
+    from . import dev_cradle as DCR
+    was = med.get("inj") if isinstance(med.get("inj"), dict) else {}
+    parts = [(name, p) for name, p in body_parts(n.body) if _limb(name) and (p.get("frac") or name in was)]
+    knew, n.bones = getattr(n, "bones", None), ()
+    if not parts and not was:
+        return False
+    inj = {}
+    for name, p in parts:
+        k = _f(was.get(name))
+        if name in was and k >= DCR.KNIT_OK - 1e-9:
+            p["frac"] = False
+            continue
+        if name in was and not p.get("frac"):
+            if knew is not None and name in knew:
+                continue
+            p["frac"] = True
+        inj[name] = k
+        if med.get("inj_r") is None:
+            p["pain"] = min(_f(p.get("pain")), 1.0 - k / DCR.KNIT_OK)
+    n.bones = tuple(inj)
+    if inj == was:
+        return False
+    if inj:
+        med["inj"] = inj
+    else:
+        med.pop("inj", None)
+    return True
+
+
+def _toil(hive, dev, med):
+    """Her strain as a step of labour begins - None in a kind that is no labour, or a hive of the first generator."""
+    if gen_of(hive) < 2 or not KS.labour((dev or {}).get("kind"), 2):
+        return None
+    return _f(med.get("strain")) if isinstance(med, dict) else 0.0
+
+
+def _labour(H, hive, dev, nid, n, med, was, secs, now):
+    """What `secs` clock seconds of labour ending at `now` did to the bones that do it (was: her strain as they began; n: her
+    body, in the world).  With one broken there is no more of it."""
+    if not isinstance(med, dict):
+        return
+    if broken(med, n):
+        _unfit(H, hive, dev, nid, n, now)
+        return
+    from . import dev_cradle as DCR
+    from . import economy as ECO
+    D = getattr(H, "devices", None)
+    if MISHAP_H <= 0 or secs <= 0 or D is None or not D.mends(hive, now):
+        return
+    if dev.get("broken") or dev.get("on", True) is False or dev.get("jam") or ECO.power_factor(hive, dev) <= 0.0:
+        return                                      # (the machine stands: she only sits at it)
+    spent = 0.5 * (was + _f(med.get("strain")))
+    thin = max(0.0, 1.0 - _f(med.get("bone"), 1.0))
+    slack = max(0.0, DCR.TONE0 - _f(med.get("tone"), DCR.TONE0))
+    wear = _f(med.get("wear"), _frac(nid)) + secs / GAME_HOUR / MISHAP_H * (0.4 + 2.0 * spent) * (1.0 + 3.0 * thin) * (1.0 + slack)
+    if wear >= 1.0:
+        wear = 0.0
+        _crack(H, hive, dev, nid, n, med, now)
+    med["wear"] = round(wear, 9)
+
+
+def _unfit(H, hive, dev, nid, n, now):
+    """No more work with a broken bone: her session there ends now, and the hive is asked for a place that mends her."""
+    lower_end(H, nid, now)
+    rec = n.d.get("ahold") if n is not None else (H.s.npcs.index.get(nid) or {}).get("taken")
+    H.devices._ask_done(hive, dev, nid, now, rec)
+
+
+def _crack(H, hive, dev, nid, n, med, now):
+    """The tally is full: the bone that does the work cracks."""
+    from . import dev_cradle as DCR
+    kind = dev["kind"]
+    walks = (KS.field(kind, "body", 2) or {}).get("posture") == "walking"
+    part = ("l_" if _frac("%s %d" % (nid, now // GAME_DAY)) < 0.5 else "r_") + ("shin" if walks else "forearm")
+    med["inj"] = dict(med["inj"] if isinstance(med.get("inj"), dict) else {}, **{part: 0.0})
+    med["strain"] = max(_f(med.get("strain")), DCR.HURT)
+    word = ("left " if part[0] == "l" else "right ") + part[2:]
+    noun = getattr(KINDS.get(kind), "noun", "the bench")
+    if n is not None:
+        bones(n, med)
+        ache(n.body, part, CRACK_ACHE)
+        sense(n.body, part, "pain", CRACK_ACHE, None, {"hollow": kind})
+        H.devices.CM.remember(H, n, "The bone in my %s cracked at %s. It stopped for that, not for me" % (word, noun), -0.6, 0.6,
+                              tags=("hurt",))
+    H.log("%s's %s cracked at %s: no use to it until the bone holds." % (
+        (H.s.npcs.index.get(nid) or {}).get("name") or nid, word, noun), hive.get("id"))
+    _unfit(H, hive, dev, nid, n, now)
 
 
 HB_MARK, PLT_MARK = 0.25, 0.35          # the Orrery's and the Spinneret's own stops: past them a deficit does no more
@@ -1728,6 +1875,7 @@ class Devices:
         self._out = {}              # the captives out of the world at the last _round: nid -> the index's med record of one
         #                             no device holds (None: held - her kind settles it), read again as she comes back
         self._caps = set()          # every hive's captives at the last _round
+        self._mender = {}           # hive id -> (clock time, has it a Mending Arbour at work): mends()
         self._round_t = None        # the clock time of the last _round
         self.offers = {}            # id(conn) -> ((x, y, z) of the panel's anchor, {(verb, place)} it offered, enabled)
         self.by_console = {}        # (x, y, z) console cell -> dev id (hive["consoles"]: N-4, G-15)
@@ -2186,6 +2334,7 @@ class Devices:
                 "taken": "Somebody else holds that place.",
                 "held elsewhere": "She's held elsewhere.",
                 "drawn today": "She was drawn within the day: it will not take her before tomorrow.",
+                "hurt": "A bone of hers is broken: no work for her until it holds.",
                 "dead": "Nobody in that capsule any more.",
                 "it holds nobody": "It holds nobody.",
                 "no such device": "There's no device there.",
@@ -2280,6 +2429,8 @@ class Devices:
             return "failing"                        # (her body is failing: recovery or a pen, never a working device)
         if gen_of(hive) >= 2 and KS.drawn_today(dev["kind"], n.d.get("med"), self._now()):
             return "drawn today"                    # (one draw a game day, whichever machine drew last: audit D6)
+        if gen_of(hive) >= 2 and KS.labour(dev["kind"], 2) and broken(n.d.get("med"), n):
+            return "hurt"                           # (no labour on a broken bone: "what labour breaks")
         if slot is None or not (0 <= slot < len(dev["occ"])):
             return "full"
         if dev["occ"][slot] and dev["occ"][slot] != n.id:
@@ -2297,6 +2448,8 @@ class Devices:
             return why
         if n.d.get("ahold"):
             return self.transfer(n, dev_id, slot, by, end_t=end_t)
+        if gen_of(hive) >= 2 and isinstance(n.d.get("med"), dict):
+            bones(n, n.d["med"])                    # (... and her broken bones, before the kind looks at her)
         k = KINDS[dev["kind"]]
         now = self._now()
         self.H.unhook(n, keep_crown=dev["kind"] in CROWNED)      # off a tether, out of a ship's beam
@@ -2364,6 +2517,8 @@ class Devices:
                 return "failing"                    # (the floor's flag: her body frozen failing - recovery only)
             if hive is not None and gen_of(hive) >= 2 and KS.drawn_today(dev["kind"], sm.get("med"), self._now()):
                 return "drawn today"                # (one draw a game day: as _refuse)
+            if hive is not None and gen_of(hive) >= 2 and KS.labour(dev["kind"], 2) and broken(sm.get("med")):
+                return "hurt"                       # (as _refuse)
             if hive is None or dev is None or slot is None or not (0 <= slot < len(dev["occ"])):
                 return "full"
             if dev["occ"][slot] and dev["occ"][slot] != nid:
@@ -2541,7 +2696,8 @@ class Devices:
             errors.report("a Hollow device: a freed place's look", who=nid)
         for med in ((n.d.get("med") if n is not None else None), (self.s.npcs.index.get(nid) or {}).get("med")):
             if isinstance(med, dict):
-                med.pop("tone_r", None)             # (out of the place: her tone at the outside rate again - _place)
+                med.pop("tone_r", None)             # (out of the place: its rates off her - _place)
+                med.pop("inj_r", None)
         k = KINDS.get((dev or {}).get("kind"))
         if k is None:
             return
@@ -2886,6 +3042,14 @@ class Devices:
                 self._look_slot(dev, ah["slot"], look)
                 self.touch(dev)
             end = session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
+            kept = (mgr.index.get(n.id) or {}).get("med")
+            if gen_of(hive) >= 2 and isinstance(kept, dict):
+                bones(n, kept)                      # (her body told of a break nobody saw, before the kind looks at it)
+                inj, med = kept.get("inj"), n.d.setdefault("med", {})
+                if inj:
+                    med["inj"] = dict(inj)
+                else:
+                    med.pop("inj", None)
             if not self._come_back(n, k, hive, dev, ah, now - dt * self.s.clock.scale, now, end):
                 return
         # 1. the body, as the device holds it (the vital floor may let her go here: then this update is over)
@@ -2942,9 +3106,12 @@ class Devices:
                 work = 0.0 if eased else max(0.0, min(dtc, end - (now - dtc)))   # (the part of this step before it)
             if not isinstance(n.d.get("med"), dict):
                 n.d["med"] = {}
+            if gen_of(hive) >= 2:
+                bones(n, n.d["med"])
             _place(hive, dev, n.d["med"])            # (the framework's marks on her med record: _marked_bg's, in the world)
             lv = _draw_levels(n.d["med"]) if KS.draws(dev["kind"]) else None
             lim = _row_levels(hive, dev, n.d["med"])
+            toil = _toil(hive, dev, n.d["med"])
             try:
                 # (her body failing - the vital floor's soft mark - or her session over: the kind's ease instead of its
                 #  procedure; either held to the marks by run_hook - never past a hard mark in one call, never a wound)
@@ -2965,6 +3132,8 @@ class Devices:
                 _drew(k, n.d.get("med"), lv, now, dtc)
             if n.d.get("ahold") is not ah:
                 return                              # (the procedure moved her on: the Maw's intake)
+            if toil is not None:
+                _labour(self.H, hive, dev, n.id, n, n.d.get("med"), toil, 0.0 if eased else work, now)
             if not k.stasis:
                 _deficits(n.body, n.d.get("med"), dtc)
             if self._floor(n, k, hive, dev, ah, rt, 0.0, now):
@@ -3175,22 +3344,27 @@ class Devices:
         """Ask the hive to move her on, her session over (cantor.ask "done") - at most every DONE_EVERY clock s (rec: her
         hold, or the index's taken: done_t), and only while no order or pending move of the hive's already moves her
         (its own decision stands), and only where the hive's Cantor hears it as a request (_done_heard).  True when the
-        Cantor took it (an order for a Keeper; in a v1 hive out of the world she was moved at once, its own way)."""
+        Cantor took it (an order for a Keeper; in a v1 hive out of the world she was moved at once, its own way).  One whose
+        bone broke at her work is asked for as an injury instead ("failing:injury": "what labour breaks")."""
         if not nid or not isinstance(rec, dict) or now < _num(rec.get("done_t"), -1e18):
             return False
         rec["done_t"] = round(_num(now, 0.0) + DONE_EVERY, 1)
-        if any(isinstance(o, dict) and o.get("id") == nid for o in (hive or {}).get("orders") or ()):
-            return False
-        if any(isinstance(m, dict) and m.get("id") == nid for m in (hive or {}).get("moves") or ()):
-            return False
         H = getattr(self, "H", None)
         if H is None:
             return False
+        n = self.s.npcs.active.get(nid)
+        med = n.d.get("med") if n is not None else (self.s.npcs.index.get(nid) or {}).get("med")
+        hurt = gen_of(hive) >= 2 and bool(broken(med, n))
+        if not hurt:                                 # (a broken bone goes before any order but one as urgent: ask_v2)
+            if any(isinstance(o, dict) and o.get("id") == nid for o in (hive or {}).get("orders") or ()):
+                return False
+            if any(isinstance(m, dict) and m.get("id") == nid for m in (hive or {}).get("moves") or ()):
+                return False
         try:
             from . import cantor as CANTOR
             if not self._done_heard(CANTOR, hive, nid):
                 return False
-            return bool(CANTOR.ask(H, hive, dev, nid, "done"))
+            return bool(CANTOR.ask(H, hive, dev, nid, "failing:injury" if hurt else "done"))
         except Exception:
             errors.report("a Hollow device: asking the hive to move someone whose session is over", who=nid)
             return False
@@ -3382,6 +3556,16 @@ class Devices:
         except Exception:
             errors.report("a Hollow device: which deck a place lies on", who=(hive or {}).get("id"))
             return 0
+
+    def mends(self, hive, now):
+        """Has this hive a Mending Arbour that would take a broken bone now?  (Looked for once a game hour.)"""
+        hid = hive.get("id")
+        t, got = self._mender.get(hid) or (None, False)
+        if t is None or not 0.0 <= now - t < GAME_HOUR:
+            got = bool((KS.SPECS.get(MENDER) or {}).get("live")) and any(
+                d.get("kind") == MENDER and self._up(hive, d) for d in (hive.get("devices") or {}).values())
+            self._mender[hid] = (now, got)
+        return got
 
     def _up(self, hive, dev):
         """Would this place of recovery do its work now: whole, on, its deck not dark - and for a pod that stops her clock
@@ -3696,6 +3880,8 @@ class Devices:
             if v2 and med.get("tone") is None:
                 med["tone"] = KS.MED_DEFAULTS["tone"]
             if not held:
+                if v2 and bones(n, med):
+                    sm["med"] = dict(med)
                 _deficits(n.body, med, secs)
         td = n.d.get("tended")
         if not isinstance(td, dict):
@@ -3753,6 +3939,8 @@ class Devices:
         _deficits(n.body, med, secs)
         wt = n.d.get("was_taken") if isinstance(n.d.get("was_taken"), dict) else {}
         had = "ft" in med
+        if "inj" in med and bones(n, med):
+            had = True
         bone = round(n.body.bone_density(), 4)
         grown = abs(_f(med.get("bone"), 1.0) - bone) >= 0.001
         if grown:
