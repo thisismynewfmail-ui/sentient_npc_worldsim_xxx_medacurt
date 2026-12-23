@@ -173,20 +173,19 @@ class Orrery(Kind):
         """ml the bowl still takes: up to 250, and never so much that the hour's draw would bring her to the loss stop."""
         return max(0.0, min(BOWL_ML - f_(s["bowl"]), (LOSS_STOP - 0.005 - loss) * bmax - PM.ORRERY_ML))
 
-    def take(self, hive, dev, s, hb, loss, bmax, secs, tense=0.0, regen=0.0):
-        """(ml parted, ml into the bowl, did her blood end it) over the next secs clock seconds of a running draw.  However
+    def take(self, r, s, hb, loss, bmax, secs, regen=0.0):
+        """(ml parted, ml into the bowl, did her blood end it) over the next secs clock seconds of a draw at r ml an hour.  However
         long the step, the two together never bring her past the loss stop; regen: the share of her blood her body makes
         back meanwhile, where the caller reckons it (out of the world)."""
-        want, room = self.ahead(hive, dev, s, hb, secs, tense), max(0.0, LOSS_STOP - loss + regen) * bmax
+        want, room = self.ahead(r, s, hb, secs), max(0.0, LOSS_STOP - loss + regen) * bmax
         ml = min(want, room)
-        r = self.rate(hive, dev, tense)
         ran = ml / r * GH if r > 0.0 else 0.0
         fill = min(FLOW * (ran if ml < want else secs), self.bowl_room(s, loss, bmax), room - ml)
         return ml, max(0.0, fill), want - ml > 1e-6
 
-    def ahead(self, hive, dev, s, hb, secs, tense=0.0):
-        """ml it parts over the next secs clock seconds."""
-        return min(self.rate(hive, dev, tense) * max(0.0, secs) / GH, self.room(s, hb))
+    def ahead(self, r, s, hb, secs):
+        """ml it parts over the next secs clock seconds at r ml an hour."""
+        return min(r * max(0.0, secs) / GH, self.room(s, hb))
 
     @staticmethod
     def homing(s, live):
@@ -194,17 +193,16 @@ class Orrery(Kind):
         draw alone keeps it where it is."""
         return not live or not s["flow"] and bool(s["back"] or s["stop"])
 
-    def step(self, hive, dev, s, med, dtc, loss, bmax, now, tense, regen=0.0):
-        """The procedure over dtc clock seconds: (ml of her blood gone out of her, ml come back out of the bowl, the
+    def step(self, r, dev, s, med, dtc, loss, bmax, now, regen=0.0):
+        """The procedure over dtc clock seconds at r ml an hour (rate()): (ml of her blood gone out of her, ml come back out of the bowl, the
         clock seconds of the step after the draw's end).  A closed form: one step of 1200 s is 1200 steps of one."""
-        r = self.rate(hive, dev, tense)
         live, ml, fill, spare = r > 0.0, 0.0, 0.0, dtc
         if live and loss >= LOSS_STOP - 1e-6:
             self.halt(s, "loss")
         if live and s["flow"]:
             spare = 0.0
             if not s["wait"]:
-                ml, fill, bled = self.take(hive, dev, s, med.get("hb"), loss, bmax, dtc, tense, regen)
+                ml, fill, bled = self.take(r, s, med.get("hb"), loss, bmax, dtc, regen)
                 s["ml"] = f_(s["ml"]) + ml
                 s["bowl"] = f_(s["bowl"]) + fill
                 med["hb"] = min(HB_STOP, f_(med.get("hb")) + ml * HB_ML)
@@ -304,7 +302,8 @@ class Orrery(Kind):
         if b.consciousness < CON_STOP:
             self.halt(s, "con")
         bowl0, ml0, flow0 = f_(s["bowl"]), f_(s["ml"]), s["flow"]
-        out, home, _ = self.step(hive, dev, s, med, dtc, b.blood_loss, bmax, now, tense)
+        r = self.rate(hive, dev, tense)
+        out, home, _ = self.step(r, dev, s, med, dtc, b.blood_loss, bmax, now)
         b.blood = min(b.blood_max, b.blood - out + home)
         ah["drawn"], ah["hr130_s"], ah["warm"] = f_(s["ml"]) / UNIT_ML, round(f_(s["hr_s"]), 1), bool(s["warm"])
         mirror(n, med, now)
@@ -319,7 +318,7 @@ class Orrery(Kind):
                 evs.append(k)
         if s["stop"] and (flow0 or not s.get("told")):
             self.stopped(H, hive, dev, slot, n.id, s, med, now)
-        self.show(hive, dev, now, dtc)
+        self.show(hive, dev, now, dtc, r=r)
         tell(H, dev, STEPS)
         return evs
 
@@ -344,10 +343,11 @@ class Orrery(Kind):
         self.halt(s, "end")
         bowl0 = f_(s["bowl"])
         dtc = max(0.0, f_(dtc))
-        out, home, _ = self.step(hive, dev, s, med, dtc, b.blood_loss, max(1.0, b.blood_max), now, 0.0)
+        r = self.rate(hive, dev)
+        out, home, _ = self.step(r, dev, s, med, dtc, b.blood_loss, max(1.0, b.blood_max), now)
         b.blood = min(b.blood_max, b.blood - out + home)
         mirror(n, med, now)
-        self.show(hive, dev, now, dtc)
+        self.show(hive, dev, now, dtc, r=r)
         tell(H, dev, STEPS)
         return ["home"] if bowl0 > EMPTY_ML >= f_(s["bowl"]) and self.word(H, n, ah, "home", now) else []
 
@@ -363,7 +363,8 @@ class Orrery(Kind):
         s["tense"] = tense = self.tense(None)
         bmax = max(1000.0, f_(med.get("bmax"), BMAX0))
         loss = f_(blood_now(med, now - dtc))
-        out, home, spare = self.step(hive, dev, s, med, dtc, loss, bmax, now, tense, REGEN * dtc / GH)
+        r = self.rate(hive, dev, tense)
+        out, home, spare = self.step(r, dev, s, med, dtc, loss, bmax, now, REGEN * dtc / GH)
         loss = max(0.0, loss + out / bmax - REGEN * dtc / GH)     # (what her body makes back meanwhile)
         blood_mark(med, clamp(loss - home / bmax), now)
         stamp(med, now)
@@ -373,21 +374,22 @@ class Orrery(Kind):
         if s["stop"] and not s.get("told"):
             self.stopped(H, hive, dev, slot, nid, s, med, now)
         self.bank(H, hive, dev)
-        self.show(hive, dev, now, dtc, spare)
+        self.show(hive, dev, now, dtc, spare, r)
 
     # ------------------------------------------------------------------------------------------------ the machine
-    def show(self, hive, dev, now, step=0.0, spare=None):
+    def show(self, hive, dev, now, step=0.0, spare=None, r=None):
         """The tile follows the machine: the rings' speed with their lag, the bowl, the couch, her lines, up to `now`
         (from its own clock, proc.t; a machine that never showed itself: over this step's clock seconds).  spare: the
-        draw ended this many clock seconds before now."""
+        draw ended this many clock seconds before now; r: what rate() said of her in this step, where the caller has it."""
         st, pr = dev.setdefault("st", {}), self.notes(dev)
         s = self.look(dev, 0)
         held = bool((dev.get("occ") or [None])[0])
-        up = ECO.running(dev) and ECO.rate(hive, dev) > 0.0
+        r = self.rate(hive, dev, s["tense"]) if r is None else r
+        up = r > 0.0
         idle = 0.1 if up else 0.0
         # (the draw's own share of the hive's rate: her fight, the governor, short power, all are seen and heard in the rings;
         # `flow` may have ended within this step: what ran before that ran at her last rate)
-        run = max(idle, clamp(self.rate(hive, dev, s["tense"]) / PM.ORRERY_ML)) if up and held and not s["wait"] else idle
+        run = max(idle, clamp(r / PM.ORRERY_ML)) if up and held and not s["wait"] else idle
         dtc = max(0.0, now - f_(pr.get("t"), now - step))
         pr["t"] = round(now, 3)
         after = 0.0 if s["flow"] else dtc if spare is None else min(dtc, spare)
@@ -564,7 +566,7 @@ class Orrery(Kind):
             return {"draw_ml": 0.0}
         # the next game hour (or what is left): what is parted, and what the bowl takes and has not given back by then
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
-        ml, fill, _ = self.take(hive, dev, s, med.get("hb"), loss, bmax, secs)
+        ml, fill, _ = self.take(r, s, med.get("hb"), loss, bmax, secs)
         ran = ml / r * GH
         fill = min(fill, FLOW * ran)
         home = min(f_(s["bowl"]) + fill, FLOW * (secs - ran)) if ran < secs - 1e-6 else 0.0
@@ -593,7 +595,7 @@ class Orrery(Kind):
         rn = self.drawing(hive, dev, s) if nid else 0.0              # (now)
         end = f_(((n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}).get("end_t"), now) if nid else now
         left = self.left_s(hive, dev, s, hb, end, now) if nid else 0.0
-        ahead = self.ahead(hive, dev, s, hb, left) if nid else 0.0
+        ahead = self.ahead(r, s, hb, left) if nid else 0.0
         sp, sep = f_(st.get("sp")), clamp((f_(st.get("sp")) - 0.2) / 0.6)
         empty = f_(s["bowl"]) <= EMPTY_ML
         proj = ("Nobody lies here." if not nid else STOP_WORDS.get(s["stop"], "The draw is clamped.") if not s["flow"]
