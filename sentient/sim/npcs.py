@@ -141,6 +141,9 @@ def _sched_for(rng, prof, tags):
     return {"wake": round(wake, 2), "bed": round(min(bed, 24.5), 2), "work": work}
 
 
+ROADWAY = ['asphalt' in b["name"] for b in B.BLOCKS]            # (where the cars go)
+
+
 class NPCManager:
     def __init__(self, session):
         self.s = session
@@ -4375,6 +4378,9 @@ class NPCManager:
             shut = None                            # in there already (pushed, set down): any way out is a good way
         disp_cols = getattr(getattr(self.s, "displays", None), "_cols", None) or {}     # occupied Display Stand fields
 
+        # a machine on its round of the streets keeps to the road; everybody else to the pavement beside it, where there is one
+        wheels = (n.d.get("android") or {}).get("round") in ("sweep", "road", "beat", "scrap", "shop")
+
         def keys(x, y, z):
             return self.has_key(n, x, y, z)
 
@@ -4400,7 +4406,12 @@ class NPCManager:
                     # other people's rooms are avoided, not walled off (big penalties make the search explode)
                     c = {"private": 6.0, "home": 2.5, "staff": 1.5}.get(priv, 0.0)
                 cache[key] = c
-            return c
+            g = w.get(x, y - 1, z) or 0
+            if B.SHAPE[w.get(x, y, z) or 0] == "slab":
+                g = w.get(x, y, z)
+            if wheels:
+                return c + (0.0 if ROADWAY[g] or "road" in B.BLOCKS[g]["tags"] else 4.0)
+            return c + 0.45 if ROADWAY[g] else c
         cost.keys = keys                       # locked doors: only their own home's and workplace's
         return cost
 

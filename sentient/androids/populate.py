@@ -6,7 +6,8 @@ soon as its buildings are known: at world creation, or when a town of the larges
   behind the counters   libraries, clinics, museums, schools, halls: nandroids where there is money, day and night; plain units and
                         fembots in shops, bars and offices; labor robots at gates, forges, sites and docks
   in the homes          a maid or two, where the houses are large enough to need one and the people rich enough to say so
-  in the streets        a sweeper with somebody's head on it; strays nobody came back for; a head in a gutter
+  in the streets        sweepers, some with somebody's head on them; strays nobody came back for; a head in a gutter
+  on their rounds       the small machines on tracks: mowers, ploughs, couriers, barrows, carts, beat units (rounds.py)
   in the machines       the terminals, servers, plinths, songboxes and racks its rooms were built with, and what the works
                         department put up outside: lamps, signs, gate posts, a frame of straps on a wall by a bar
   at the works          units in the factory's pods and heads waiting on its rack; the recycler's racks, with a day on each tag
@@ -25,6 +26,7 @@ from . import catalog as K
 from . import machines as MC
 from . import maker as MK
 from . import parts as P
+from . import rounds as RD
 
 DAY = 1200.0
 SIZE = {"hamlet": 0, "camp": 0, "village": 1, "farm": 1, "fishing": 1, "mining": 1, "monastery": 0, "fortress": 2, "ruins": 0, "town": 2, "industrial": 3,
@@ -259,17 +261,14 @@ class Town:
             d["android"]["role"] = "errand"
             self.put(d, pos)
 
-    def sweepers(self):
+    def rounds(self):
+        """The ones on tracks: sweepers in every part of a paved town, and whatever else the place has a use for (rounds.py)."""
+        RD.town(self)
+
+    def sweeper(self, beat):
         rng = self.rng
-        if self.size < 2 or not self.es:
-            return
-        for _ in range(1 if self.size < 4 else 2):
-            if rng.random() > 0.35 + 0.65 * min(1.0, self.lvl):
-                continue
-            sp = self.street_spot()
-            if not sp:
-                continue
-            d = self.unit("tracked", "sweep", "town:%s" % self.t["id"], mdl=K.INDEX["tracked"][rng.choice(("sweeper", "sweeper", "sweeper", "washer", "scrubber"))])
+        for sp in beat[:1]:
+            d = self.unit("tracked", "sweep", "town:%s" % self.t["id"], mdl=K.INDEX["tracked"][rng.choice(("sweeper", "sweeper", "sweeper", "sweeper", "washer"))])
             if rng.random() < 0.8:
                 # the head was somebody's: a maid whose body gave out, a hostess, a clerk
                 cls = _wpick(rng, {"nandroid": 5, "fembot": 5, "basic": 5, "labor": 1})
@@ -282,6 +281,7 @@ class Town:
                 h["backstory"] = MK.story(rng, h, self.t, self.s.hist, "sweep")
                 d = h
             d["android"]["role"] = "sweep"
+            RD._give(d, "sweep", beat, rng)
             self.put(d, [sp[0] + 0.5, sp[1] + 0.02, sp[2] + 0.5])
 
     def machine_head(self, kind, pos, f, own=None, wear=1.15, cls=None, days=None, role=None):
@@ -439,7 +439,7 @@ class Town:
                 rack_one(self.m, self.t, e, c, rng, 0.0, role=role, town=self)
 
     def run(self):
-        for fn in (self.the_works, self.staff, self.maids, self.sweepers, self.errands, self.machines, self.street_machines, self.strays):
+        for fn in (self.the_works, self.staff, self.maids, self.rounds, self.errands, self.machines, self.street_machines, self.strays):
             try:
                 fn()
             except Exception:

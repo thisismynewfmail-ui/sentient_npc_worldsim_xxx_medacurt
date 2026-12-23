@@ -45,6 +45,10 @@ def summary(sm, d):
         sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
+        if ad.get("beat"):
+            sm["beat"] = ad.get("round", "sweep")                    # (it has a round of its own: rounds.py)
+        else:
+            sm.pop("beat", None)
         if t is not None and t.get("c") == "errand":
             sm["chassis"] = K.model("errand", t["m"])["key"]          # (which of the yard machines it goes about on)
         else:

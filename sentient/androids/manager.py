@@ -33,13 +33,14 @@ from . import maker as MK
 from . import parts as P
 from . import persona as AP
 from . import pronoun as PN
+from . import rounds as RD
 from . import bond as BD
 from . import lives as LV
 from .still import StillBrain
 from ..ai.brain import Brain
 
 WAKE_R = 72.0                 # as the NPC manager's own ACTIVE_RADIUS
-MAX_WHOLE, MAX_THINGS = 14, 26            # in the world at once, near the player, besides the party and what is carried
+MAX_WHOLE, MAX_THINGS = 18, 26            # in the world at once, near the player, besides the party and what is carried
 R = 0.2                       # a head as a ball, for rolling
 CAUSE = ("androids", None)    # block edits the world need not keep: a town's own machines are laid again with their chunk
 PICK_REACH = 5.0
@@ -1066,11 +1067,25 @@ class AndroidManager:
             cr = (mgr.index[aid] or {}).get("carrier")
             if cr and cr != p.id and cr != "box" and cr not in mgr.active:
                 continue                                  # (they come into view with whoever has them)
-            if self.bring(aid) is not None:
+            at = None
+            if (mgr.index[aid] or {}).get("beat"):
+                at = self._on_its_round(aid)
+            if self.bring(aid, at=at) is not None:
                 if th:
                     things += 1
                 else:
                     whole += 1
+
+    def _on_its_round(self, aid):
+        """One with a round of its own (rounds.py) is somewhere along it when it comes into view, not where it was last seen: out of
+        sight of the player, or where it was."""
+        rec = self.mgr.load_record(aid)
+        q = RD.where(rec, self.mgr.now()) if rec else None
+        p = self.s.player.pos
+        if q is None or math.hypot(q[0] - p[0], q[2] - p[2]) < 18.0 or math.hypot(q[0] - p[0], q[2] - p[2]) > WAKE_R + 24.0 or (int(q[0]) >> 4, int(q[2]) >> 4) not in self.s.world.chunks:
+            return None
+        c = RD.on_its_ground(self.s.world, q, RD.WORKS[rec["android"].get("round", "sweep")][2])
+        return [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5] if c else None
 
     def _people_towns(self):
         """A town that is to have androids and has not been given them yet (its buildings must have been planned): one a second."""
