@@ -1,20 +1,7 @@
-# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_6509ff39-e68; written 2026-12-23T13:02Z)
+# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_6509ff39-e68; written 2026-12-23T13:14Z)
 
 ## agent a7af54fb2a8cfde7e
 
-- GOT   31:  * no one born in a hive or its pad (decisions): a woman whose pregnancy is due has no birth while she stands in a hive's / 32:    courtyard, nor in its pad outside the walls - a birth queued for her there waits too, her pregnancy back on her -; / 34:    the b
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3; head -c 6000 last_steps.md; ls -la from_main/verify verify; cat verify/v_birth_probe4.py; sed -n 1,140p verify/v_birth_probe2.py; cat resume_args.json stage.json; uptime; free -g | head -2
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; git diff HEAD factory-next --stat -- sentient/sim/npcs.py tests/test_hollow_town_watch.py; git diff HEAD factory-next -- sentient/sim/npcs.py tests/test_hollow_town_watch.py | head -500; git merge-base --is-ancestor HEAD factory-next && echo contained; git log --oneline HEAD..factory-next | wc -l; grep -rn "pregnant\|\"preg\"" --include=*.py sentient | grep -v "^sentient/hollow/hive2" | head -90
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 40,160p $F; sed -n 391,500p $F; sed -n 560,580p $F; sed -n 700,1190p $F
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 1197,1440p $F; echo; echo =====; sed -n 1667,1800p $F; sed -n 206,280p $F; sed -n 360,392p $F
-- GOT   # wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_6509ff39-e68; written 2026-12-23T12:54Z) /  / ## agent a7af54fb2a8cfde7e /  / - DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3; ls -la; cat resume_note.
-- GOT   sentient/sim/npcs.py | 2 +- /  1 file changed, 1 insertion(+), 1 deletion(-) / diff --git a/sentient/sim/npcs.py b/sentient/sim/npcs.py / index ba1d4401..c9473438 100644 / --- a/sentient/sim/npcs.py / +++ b/sentient/sim/npcs.py / @@ -39,8 +39,8 @@ from ..ai import display
-- GOT   <persisted-output> / Output too large (37.2KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tool-results/blc2m43jj.txt /  / Preview (start and end): / The world data goes in a fresh te
-- GOT   def sec_minor_founded(): /     """Audit C1, a hive founded round people (F6 "Hive here", which keeps no distance from a town; a rolled or a ship's /     founding grows through the same job): a wanderer of 15 standing where its compound rises, one of 15 in its pad 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 84,160p $F; echo; echo ----; sed -n 391,520p $F
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 520,775p $F
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 775,1010p $F
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; F=tests/test_hollow_town_watch.py; sed -n 1010,1196p $F; sed -n 1795,1860p $F; sed -n 1185,1240p sentient/sim/npcs.py; sed -n 820,832p sentient/sim/npcs.py; sed -n 2050,2085p sentient/sim/travel.py; sed -n 170,190p sentient/sim/background.py; grep -n "birth_q" -r sentient; sed -n 1910,1930p sentient/hollow/devices.py; sed -n 2245,2275p sentient/hollow/devices.py
 - GOT   app = s = ws = conn = H = W = None /     minor_hive = travellers = None /  /  / def load_around(w, x, z, r=3): /     cx, cz = int(x) >> 4, int(z) >> 4 /     for dx in range(-r, r + 1): /         for dz in range(-r, r + 1): /             w.request(cx + dx, cz + dz) /     for dx 
 - GOT   check("hollow_search" in c_k and pk2 is not None and TW.minor_clear(H, pk2), /                   "... and an intent of hers naming the gate is drawn back at the candidate (%s: clear %s)" % /                   (pk2, TW.minor_clear(H, pk2) if pk2 else None)) /        
 - GOT   stand in the hive or its pad while the world runs (npcs._minors_out, before anyone acts or anything is sent): they /     wait at its gate spot; the grown one stays beside him.""" /     s, H, mgr, p = X.s, X.H, X.s.npcs, X.s.player /     from sentient.hollow import r
@@ -105,3 +92,66 @@ r('''    def town_life(nid, jobs):
             mgr._merge_bg(BG.simulate_town(mgr._bg_job(t, 600.0, s.clock.t)))
 ''','''    def town_life(nid, jobs):
         # (a quarter of a day from job to job: whoever left the world in a hive's pad is there yet - and her chil
+- GOT   Exit code 1 / 54:def _location(n, hour, rng): / 55-    sch = n.get("sched") or {"wake": 6.5, "bed": 22.0, "work": [8.0, 17.0]} / 56-    wake, bed = sch.get("wake", 6.5), sch.get("bed", 22.0) / 57-    ws, we = sch.get("work", [8.0, 17.0]) / 58-    needs = n["needs"] / 59- 
+- SAID  Base shows findings 1 and 2 reproduced by the new tests. Now the two fails on the branch.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3
+grep -A3 "^FAIL\|her town's job\|decisions: her" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/130125*.log | head -30; sed -n 150,166p sentient/sim/background.py; sed -n 670,744p sentient/sim/npcs.py; grep -n "def _spawn_pos" -A25 sentient/sim/npcs.py
+- GOT   ok   decisions: her town's job, sent before the Singing Ossuary took her, comes back with her birth (True): no child while the Hollow has her (captive) - merged 0, queued 0, npcs._birth itself 0 - and her pregnancy is hers yet (True, True) / ok   ... she is in t
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3
+python3 -B - <<'E'
+p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r('''            o.mind.emotions["fear"] = 0.0
+            ticks(1)
+            if looked(s.clock.t):
+                ticks(1)
+''','''            o.mind.emotions["fear"] = 0.0
+            o.situ = None                               # (nor a belief that she is shut in there: the index would hold
+            o.d.pop("captive", None)                    # her where she is when she leaves the world - "pinned")
+            mgr.captives.discard(o.id)
+  
+- GOT   1900-                    through_look(n, q_out) / 1901-                    through_look(n, q_out) / 1902-                check(n is not None and of(nid) == 1 and (in_world, in_town) == ((0, 1) if waits else (1, 0)) and / 1903-                      left == waits and 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3
+python3 -B - <<'E'
+p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
+a='''                      "%s), back in the world %d; in all %d" % (case, in_world, in_town, left, of(nid) - in_world - in_town,
+                                                                of(nid)))
+'''
+assert s.count(a)==1
+s=s.replace(a,'''                      "%s; pinned there %s; her record with it after: %s), back in the world (%s) %d; in all %d; on her body: "
+                      "%s; her index: %s" % (case, in_world, in_town, left, pinned, rec, n is not None,
+                                             of(nid) - 
+- GOT   wp14r3 births_only rc=0 68s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/130410_5923_births_only.log / # hrun wp14r3 heavy 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/births_only.py / # cwd /home/use
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3
+python3 -B - <<'E'
+p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r('''            n1, kept1 = of(nid), bool(sm.get("preg"))
+''','''            n1, kept1 = of(nid), bool(sm.get("preg"))
+            at_ok = sm.get("pos_valid")
+            sm["pos_valid"] = False                     # (that she is the Hollow's is enough, wherever it has her: a ship)
+''')
+r('''            n3 = of(nid)
+''','''            n3 = of(nid)
+            sm["pos_valid"] = at_ok
+''')
+r('''                pinned = bool(sm.get("pinned"))
+''','
+- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$R/out/wp14r3; until [ $(grep -c "^wp14r3" $O/mut.txt) -ge 7 ]; do sleep 5; done; cat $O/mut.txt
+- GOT   if not check(a is not None and (a.d.get("hollow") or {}).get("form") == "true", "one of the Hollow in its true form in the street"): /     afraid = [o for o in mgr.active.values() if not o.d.get("species") and ((o.d.get("hw") or {}).get("fear") or {}).get("id") 
+- GOT   == base / wp14r3 births_only rc=1 56s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/130545_6307_births_only.log / FAIL decisions: her town's job, sent before the Singing Ossuary took her, comes back with her birth (True): no child wh
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3
+grep -n "not n.body.pregnant" tests/test_hollow_town_watch.py
+python3 -B - <<'E'
+p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
+def r(a,b,c=1):
+    global s
+    assert s.count(a)==c,(s.count(a),a); s=s.replace(a,b)
+r('''left == waits and kept and not n.body.pregnant,''','''left == waits and kept and not ripe(n.body.pregnant),''')
+r('''of(nid) == 1 and not n.body.pregnant and not sm.get("preg"),''','''of(nid) == 1 and not ripe(n.body.pregnant) and
+                      not ripe(sm.get("preg")),''')
+r('''of(nid) == 1 and not n.body.pregnant,''','''of(nid) == 1 and not ripe(n.body.pregnant),''')

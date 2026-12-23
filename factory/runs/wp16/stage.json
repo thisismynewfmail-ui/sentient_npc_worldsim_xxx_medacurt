@@ -11,20 +11,36 @@
  "id": "wp16",
  "run": "wf_36b0634c-788",
  "started": "2026-12-23T12:54:06.315Z",
- "now": "re-verification of what is merged",
- "have": {},
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
  "agents": [
   [
    "re-verify",
    null,
    "afb76a00981e4cd86",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "aea10d36b6428bfe6",
    "open",
    null
   ]
  ],
- "post": true,
+ "post": false,
  "branch": "fp/wp16",
- "head": "e0358b939c3d354047ceba326f5000ff93a6a10a",
+ "head": "5ec0679187a8c0722ddb4d7c74470e5915feca04",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:54Z"
+ "as_of": "2026-12-23T13:14Z"
 }
