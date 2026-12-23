@@ -116,6 +116,7 @@ export class Portrait {
       // (the figure aims its eyes from a standing height: seated or stooped, where they look is moved to match)
       return { ty: f[1], dist, x: f[0], eyeFix: H * 0.9 - hv.y };
     }
+    if (this.model.dims.frame && !bust) { const [a, b] = this.model.dims.frame, d = (b - a) * 2.3; this.camera.position.set(0, (a + b) / 2, d); this.camera.lookAt(0, (a + b) / 2, 0); return { ty: (a + b) / 2, dist: d, x: 0 }; }     // (one of the small robots: some of them are mostly air, or legs)
     const far = this.model.dims.view || 1;                   // (an android that is only a head: room round it)
     const ty = bust ? H * 0.85 : H * 0.53;
     const dist = (bust ? H * 1.6 : H * 2.55) * far;

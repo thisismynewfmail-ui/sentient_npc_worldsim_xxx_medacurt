@@ -40,6 +40,9 @@ const TURN = { android_rack: [0.5, 0.2, 0.3], cortex_terminal: [0.6, 0.2, 0.4], 
   head_ear: [0.12, 0.06, 0.08], head_loyal: [0.1, 0.05, 0.08], head_saint: [0.3, 0.1, 0.5], head_pawn: [0.6, 0.55, 0.3], head_judge: [0.7, 0.1, 0.7], head_loom: [0.35, 0.08, 0.4], head_scraper: [0.1, 0.45, 0.05], head_trophy: [0.7, 0.15, 0.4], head_numbers: [0.2, 0.08, 0.3],
   head_litany: [0.7, 0.2, 0.4], head_herald: [0.2, 0.15, 0.15], head_threnody: [0.12, 0.08, 0.12] };
 
+// what an errand robot is doing when it is doing it (sentient/androids/errand.py)
+const WORKING = new Set(['sweep', 'wipe', 'work', 'reach_up', 'reach', 'water', 'farm', 'build', 'offer', 'play', 'shelter', 'bear', 'call', 'mop', 'pour', 'look_around']), NONE = {};
+
 // ------------------------------------------------------------------------------------------------- parts, made once
 const cache = new Map();
 const KEEP = 190;
@@ -88,6 +91,7 @@ export class AndroidModel extends HumanModel {
     this.app = app;
     const B = this.B = this._measure(app), P = this.P, s = this.s = LOOK_PX, H = this.head = P.head;
     this.alien = null; this.dims = { H: B.total * s, s, B, child: 1, legLen: Math.max(0.35, B.legLen * s), view: this.kind === 'whole' ? 1.04 : app.body ? 1.35 : 1.95 };
+    { const T = P.torso; if (T && T.errand) { const D = this.dims, F = T.frame; D.eye = (B.total - H.h * 0.45) * s; D.H = Math.max(D.H, T.high * s); if (F) D.frame = [F[0] * s, Math.max(F[1], B.total + 1) * s]; } }
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
@@ -129,6 +133,7 @@ export class AndroidModel extends HumanModel {
     for (const h of H.swing) { const up = h.on && hang[h.on], piv = up ? J('hinge_' + h.j, up.piv, h.at[0] - up.at[0], h.at[1] - up.at[1], h.at[2] - up.at[2]) : J('hinge_' + h.j, j.head, ...h.at); put(piv, H.geos[h.j]); const e = hang[h.j] = { piv, at: h.at, sway: h.sway, side: h.side || 0, on: up || null, deep: up ? up.deep + 1 : 0, back: h.at[2] > this.head.w * 0.8 || String(h.j).startsWith('hairB'), x: 0, z: 0, vx: 0, vz: 0, k: (app.seed || 1) % 6 + h.at[0] }; this.hairs.push(e); }
     if (T) {
       put(j.chest, T.geos.chest, 'chest'); put(j.spine, T.geos.spine, 'spine'); put(j.hips, T.geos.hips, 'hips');
+      this.rig = null; if (T.rig) { const G = this.rig = { hips: j.hips, spine: j.spine, chest: j.chest, neck: j.neck, root }; for (const q of T.rig) put(G[q.j] = J('r_' + q.j, G[q.on] || j.hips, ...q.at), T.geos[q.j]); }
       if (tr) { this.belt = put(j.hips, T.geos.tracks); for (const q of T.spin) { const piv = J(q.j, j.hips, ...q.at); put(piv, T.geos[q.j]); this.spins.push({ piv, v: q.v, ax: q.ax || 'y' }); } }
       for (const side of ['L', 'R']) {
         const a = this.arm[side], l = side === 'L' ? P.l_leg : P.r_leg;
@@ -189,7 +194,7 @@ export class AndroidModel extends HumanModel {
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 
-  voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
+  voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140, errand: 320 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, errand: 0.7, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
   setPregnancy() {}
 
   // what flies off when they are struck (weapons/impact.js), and what they ring like: chips of the shell in its own colour, sparks, coolant
@@ -222,7 +227,8 @@ export class AndroidModel extends HumanModel {
   _finish(dt, s, ad, ctx) {
     const j = this.j, B = this.B, M = this.andr, g = M.gait, S = this.s;
     if (this._tilted) { this.root.quaternion.identity(); this._tilted = false; }
-    if (g === 'track') {
+    if (g === 'track' && this.rig) this._errand(dt, s, ad, ctx);
+    else if (g === 'track') {
       // a chassis: it stays on its tracks whatever else happens to it, and shivers with its motor
       const v = s.speed || 0, on = this.power > 0.1, r = on ? Math.sin(this.t * 38) * 0.02 + (v > 0.2 ? Math.sin(this.t * 13) * 0.05 : 0) : 0;
       this.root.rotation.set(v > 0.2 ? Math.sin(this.t * 9) * 0.006 : 0, 0, 0); this.root.position.set(0, 0, 0); j.hips.position.set(0, r, 0); j.hips.rotation.set(0, 0, 0);
@@ -244,6 +250,19 @@ export class AndroidModel extends HumanModel {
     M.after(j, dt, s, ad);
     this._prop(M.prop);
     if (!ctx.far) this._swing(dt, s);
+  }
+
+  // ---- one of the little ones: on stilts, in a wheel, by hops ... its own joints, gone about in its own way (errands.js)
+  _errand(dt, s, ad, ctx) {
+    let v = (s.mv && s.mv[0] < 0 ? -1 : 1) * (s.speed || 0) / this.s; const j = this.j, S = this.s, G = this.go || (this.go = { gone: (this.app.seed || 1) % 40, k: 0, on: 1, work: 0, at: 0, act: '', v: 0, climb: 0 }), e = (r) => 1 - Math.exp(-dt * r), on = this.power > 0.1 ? 1 : 0;
+    // (up a wall there is no ground speed to go by: how fast it rises is how fast its feet go)
+    if ((ad.sp || {}).cl && ctx.worldPos) { const y = ctx.worldPos.y; if (this._wy !== undefined && dt > 0) v = clamp((y - this._wy) / dt / S, -60, 60); this._wy = y; } else this._wy = undefined;
+    if (G.act !== s.anim) { G.act = s.anim; G.at = 0; } else G.at += dt;
+    G.v += (v - G.v) * e(9); G.gone += v * dt; G.k += ((Math.abs(v) > 1.2 ? 1 : 0) - G.k) * e(7); G.on += (on - G.on) * e(on ? 2.2 : 3.4); if (Math.abs(on - G.on) < 0.002) G.on = on; G.work += ((on && WORKING.has(s.anim) ? 1 : 0) - G.work) * e(5); G.climb += (((ad.sp || {}).cl ? 1 : 0) - G.climb) * e(4);
+    this.root.rotation.set(0, 0, 0); this.root.position.set(0, 0, 0); j.hips.position.set(0, 0, 0); j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.chest.rotation.set(0, 0, 0);
+    this.P.torso.go(this.rig, { dt, t: this.t, v: G.v, gone: G.gone, k: G.k, on: G.on, work: G.work, act: s.anim, at: G.at, turn: this.yawV || 0, climb: G.climb, talk: s.talk || 0, sp: ad.sp || NONE, far: ctx.far }, this);
+    if (!on) j.neck.rotation.x = lerp(j.neck.rotation.x, -0.42, 0.2);
+    this._tilted = G.climb > 0.01;
   }
 
   // ---- what hangs from the head: each lock a weight on a thread.  It streams out behind her as she sets off and drops as she stops, is

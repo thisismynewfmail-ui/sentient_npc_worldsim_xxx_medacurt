@@ -45,7 +45,7 @@ const WHO = { nandroid: ['clasped', 'behind', 'offer', 'chin', 'cuffs', 'apron',
 export class Moves {
   constructor(m, cls) {
     this.m = m; this.cls = cls; this.flat = cls === 'basic' || cls === 'tracked';
-    this.servo = { basic: 9, labor: 6.5, fembot: 11, nandroid: 13, tracked: 7 }[cls] || 10;
+    this.servo = { basic: 9, labor: 6.5, fembot: 11, nandroid: 13, tracked: 7, errand: 10 }[cls] || 10;
     this.gait = null; this.t = 0; this.act = null; this.at = 0; this.hop = 0; this.hand = { L: [0, 0, 0], R: [0, 0, 0], cL: 0.3, cR: 0.3 }; this.tw = 0; this.twitch = [0, 0, 0, 0, 0, 0];
     this.rest = 3 + (m.app && m.app.seed || 1) % 7; this.att = null; this.step = {}; this.prop = null; this.o = { lean: 0, dy: 0, lie: 0, spin: 0 };
   }
@@ -199,7 +199,7 @@ export class Moves {
       return moving ? 0.1 : 0.05;
     }
     if (c === 'basic') { p.shLZ = Math.min(p.shLZ, -0.05); p.shRZ = Math.max(p.shRZ, 0.05); p.elL = Math.max(p.elL, 0.2); p.elR = Math.max(p.elR, 0.2); p.pelvisY *= 0.2; p.pelvisZ *= 0.2; return 0; }
-    if (c === 'tracked') { p.shLX = Math.max(p.shLX, 0.35); p.shRX = Math.max(p.shRX, 0.35); p.elL = Math.max(p.elL, 0.9); p.elR = Math.max(p.elR, 0.9); p.shLZ -= 0.16; p.shRZ += 0.16; return 0; }
+    if (c === 'tracked' || c === 'errand' || this.gait === 'track') { p.shLX = Math.max(p.shLX, 0.35); p.shRX = Math.max(p.shRX, 0.35); p.elL = Math.max(p.elL, 0.9); p.elR = Math.max(p.elR, 0.9); p.shLZ -= 0.16; p.shRZ += 0.16; return 0; }
     return 0;
   }
 
@@ -218,7 +218,7 @@ export class Moves {
     if (on && ch < 0.16) { const k = 1 - ch / 0.16; j.head.rotation.x -= 0.34 * k + Math.sin(t * 0.8) * 0.05 * k; j.chest.rotation.x -= 0.12 * k; }
     // the current in the lattice: joints that jump, a head that ticks to one side; a nandroid's whole body rings with it
     if (gl > 0.08 && on || gl > 0.5) {
-      const hard = { nandroid: 1.7, fembot: 1.05, basic: 0.8, labor: 0.4, tracked: 0.5 }[c] || 1;
+      const hard = { nandroid: 1.7, fembot: 1.05, basic: 0.8, labor: 0.4, tracked: 0.5, errand: 0.9 }[c] || 1;
       this.tw -= dt; if (this.tw <= 0) { this.tw = 0.05 + Math.random() * (gl > 0.45 ? 0.09 : 0.9 / Math.max(0.2, gl * 3)); for (let i = 0; i < 6; i++) this.twitch[i] = (Math.random() - 0.5) * 2 * gl * hard; }
       else for (let i = 0; i < 6; i++) this.twitch[i] *= Math.exp(-dt * (gl > 0.45 ? 4 : 11));
       const T = this.twitch, big = gl > 0.45 ? 1 : 0.6, buzz = gl > 0.35 ? Math.sin(t * 71) * 0.07 * gl * hard : 0;

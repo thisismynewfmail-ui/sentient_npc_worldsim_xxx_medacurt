@@ -19,13 +19,13 @@ from ..core.rng import clamp
 from . import SLOTS, LIMBS, SLOT_NAMES, Q_NAMES, HEAD, PART
 from . import catalog as K
 
-CLS_CODE = {"basic": "b", "fembot": "f", "nandroid": "n", "labor": "l", "tracked": "t"}
+CLS_CODE = {"basic": "b", "fembot": "f", "nandroid": "n", "labor": "l", "tracked": "t", "errand": "o"}
 SLOT_CODE = {"head": "h", "torso": "t", "l_arm": "la", "r_arm": "ra", "l_leg": "ll", "r_leg": "rl"}
 QF = {5: 1.0, 4: 0.93, 3: 0.8, 2: 0.6, 1: 0.36, 0: 0.0}           # what a part of each quality still does
 # how each slot shares a class's strength and weight
 MASS = {"head": 0.09, "torso": 0.41, "l_arm": 0.08, "r_arm": 0.08, "l_leg": 0.17, "r_leg": 0.17}
 HP = {"head": 65.0, "torso": 200.0, "l_arm": 70.0, "r_arm": 70.0, "l_leg": 85.0, "r_leg": 85.0}
-NO_LEGS = ("tracked",)
+NO_LEGS = ("tracked", "errand")
 
 
 def make(cls, mdl, slot, q=5, g=None, unit=None, year=None, hp=1.0, col=None):
@@ -51,6 +51,12 @@ def is_part(it):
 def has_legs(torso):
     """Has this torso hips to hang legs from (a tracked chassis has not)?"""
     return bool(torso) and torso.get("c") not in NO_LEGS
+
+
+def goes_on(torso):
+    """"roll on tracks", "get about on two iron stilts": how one without legs does it."""
+    ch = K.chassis(torso["c"], torso["m"]) if torso else None
+    return "get about %s, as a %s does" % (ch[4], K.model(torso["c"], torso["m"])["name"].lower()) if ch else "roll on tracks"
 
 
 def takes(torso, slot):
@@ -121,7 +127,7 @@ def dex(p):
 def mass(p):
     if not p:
         return 0.0
-    m = K.CLASS[p["c"]]["mass"] * (0.75 if p["c"] == "tracked" and p["s"] == "torso" else MASS[p["s"]])
+    m = K.CLASS[p["c"]]["mass"] * (0.75 if p["c"] in NO_LEGS and p["s"] == "torso" else MASS[p["s"]])
     return m + sum(mass(x) for x in (p.get("on") or {}).values())
 
 

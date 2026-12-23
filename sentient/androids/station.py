@@ -117,6 +117,28 @@ for _k, _d in _DEVICES.items():
     USES["m:" + _k] = use(_d["label"].lower() if _d["label"].startswith("The ") else ("an " if _d["label"][0] in "AEIOU" else "a ") + _d["label"].lower(), _d["fit"], **_d["use"])
 
 
+# the small working bodies, each its own (catalog.CHASSIS, errand.py): a tea urn is not a dustbin
+for _k, _m in {
+        "stork": dict(tool=.4, show=.4, alone=.3, care=.2), "panecrab": dict(tool=.55, dirt=.3, show=.4, joke=.3), "snail": dict(tool=.6, dirt=1, show=.4, joke=.5),
+        "samovar": dict(serve=.7, care=.55, show=.3, tool=.2), "pillar": dict(tool=.45, serve=.4, show=.4, joke=.3, care=.25), "bintoad": dict(tool=.8, dirt=1, show=.5, joke=.8),
+        "moth": dict(tool=.3, alone=.5, care=.25, wit=.2, show=.2), "gasbag": dict(show=1, say=.4, art=.35, joke=.35), "pallbearer": dict(care=.55, alone=.4, art=.2, tool=.2),
+        "ladder": dict(tool=.7, show=.3, joke=.3, serve=.2), "eel": dict(tool=.7, dirt=.8, harm=.35, joke=.4, alone=.4), "barber": dict(art=.6, care=.25, tool=.3),
+        "rocker": dict(care=1, joke=.4, show=.3, serve=.3), "gamp": dict(serve=.6, care=.5, joke=.5, tool=.3), "waiter": dict(serve=.9, tool=.5, show=.2),
+        "crowwheel": dict(tool=.5, joke=.6, alone=.7, show=.2), "flue": dict(tool=.5, dirt=1, joke=.4), "organ": dict(art=1, show=.9, coin=.5, joke=.2, tool=.2),
+        "cobbler": dict(tool=.6, dirt=.5, alone=.2, art=.15), "hound": dict(care=.5, serve=.4, joke=.4, show=.2, tool=.2)}.items():
+    _x = K.MODELS["errand"][K.INDEX["errand"][_k]]
+    USES["c:errand:" + _k] = use("%s %s, going about %s" % ("an" if _x["name"][0] in "AEIOU" else "a", _x["name"].lower(), K.CHASSIS[_k][4]), _x["roles"], **_m)
+
+
+def body_use(n):
+    """What it is to go about on what it goes about on, when that is no body: "c:errand:pillar", "c:tracked" - or None."""
+    t = n.part("torso")
+    if t is None or t["c"] not in ("tracked", "errand"):
+        return None
+    k = "c:%s:%s" % (t["c"], K.model(t["c"], t["m"])["key"])
+    return k if k in USES else "c:" + t["c"]
+
+
 def add(key, label, fit=(), **m):
     """Another way of using one (machines, chassis and rigs put theirs here as they are defined)."""
     USES[key] = use(label, fit, **m)

@@ -72,6 +72,8 @@ class AndroidManager:
         self.wits = Wits(self)                # ... and what they make of what they did not expect
         from .devices import Devices
         self.devices = Devices(self)          # what the machines do, each with the mind that is in it
+        from .errand import Errands
+        self.errands = Errands(self)          # ... and the small ones that go about: on stilts, on eight cups, under a balloon
         session.chunk_hooks.append(self.on_chunk)
 
     # ------------------------------------------------------------------ small helpers
@@ -210,7 +212,7 @@ class AndroidManager:
 
     def save(self):
         out = {"v": 1, "fix": [[list(k), v] for k, v in self.fix.items()], "plants": [v for l in self.by_chunk.values() for v in l],
-               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json()}
+               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json(), "errands": self.errands.to_json()}
         writer.write_json(self._file(), out)
 
     def restore(self):
@@ -228,6 +230,7 @@ class AndroidManager:
         self.counts.update(d.get("counts", {}))
         self.works.load(d.get("works"))
         self.places.load(d.get("places"))
+        self.errands.load(d.get("errands"))
         self.ids = {nid for nid, sm in self.mgr.index.items() if sm.get("andr") and sm.get("alive")}
         self.devices.proxy = next((c for c, f in self.fix.items() if f.get("k") == "head_proxy" and f.get("for") == self.s.player.id), None)
 
@@ -347,6 +350,7 @@ class AndroidManager:
         self._bins.pop(c, None)
         try:
             self.wits.broke(c, bid, meta, tile, cause, self.now())
+            self.errands.on_broken(c, bid, meta, self.now())
         except Exception:
             errors.report("androids: a block broken")
         if bid not in MC.KIND_OF:
@@ -633,7 +637,7 @@ class AndroidManager:
     def wake_item(self, item, pos=None):
         """The person a head item is (made on the spot for a blank one - the creative palette's, a recipe's)."""
         if not P.ok(item.get("ap")):
-            cls = self.rng.choice(("basic", "basic", "fembot", "fembot", "nandroid", "nandroid", "labor", "tracked"))
+            cls = self.rng.choice(("basic", "basic", "fembot", "fembot", "nandroid", "nandroid", "labor", "tracked", "errand"))
             aid = None
         else:
             cls, aid = item["ap"]["c"], item.get("aid")
@@ -838,7 +842,7 @@ class AndroidManager:
         if n.ad.get("at") or n.ad.get("carried") or not n.thing:
             return False
         m = 1.0 if n.form() == "head" else 0.4
-        m *= {"labor": 0.6, "tracked": 0.7, "nandroid": 1.15}.get(n.ad["cls"], 1.0)
+        m *= {"labor": 0.6, "tracked": 0.7, "nandroid": 1.15, "errand": 1.2}.get(n.ad["cls"], 1.0)
         yaw = self.s.player.yaw if yaw is None else yaw
         a = yaw + self.rng.gauss(0.0, 0.12)
         sp = (3.0 + 7.0 * power) * m
@@ -997,7 +1001,7 @@ class AndroidManager:
             except Exception:
                 errors.report("androids: the open window")
         for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
-                         ("what the machines do by themselves", lambda: self.devices.step(dt, now))):
+                         ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the small ones", lambda: self.errands.step(dt, now))):
             try:
                 fn()
             except Exception:

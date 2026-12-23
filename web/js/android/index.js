@@ -93,7 +93,7 @@ export class Androids {
       case 'tap': for (let i = 0; i < 3; i++) { au._tone(1250, 0.07, 0.16 * v, 'sine', 0.9, i * 0.16); au._burst(2600, 0.02, 0.16 * v, 5, 'bandpass', i * 0.16); } break;
       case 'pick': au._burst(1500, 0.05, 0.2 * v, 2); au._tone(660, 0.1, 0.06 * v, 'triangle', 1.4, 0.05); break;
       case 'work': this._worksound(m.k, au, v); break;
-      default: this._darksound(m, au, v); break;
+      default: if (!this._smallsound(m, au, v)) this._darksound(m, au, v); break;
     }
   }
   // A songbox's song: fourteen tunes, each its own steps and its own time; theirs is the voice (a doll's reed, a Basic's square one), how
@@ -116,6 +116,17 @@ export class Androids {
     else if (a === 'press') { if (this.fixtures) this.fixtures.work(p); setTimeout(() => { if (!this.game) return; A.debris([p[0], p[1] + 0.2, p[2]], { n: 14, color: 0x9aa1a8, size: 0.035, dir: up, push: 1.6, speed: 1.8, life: 1.2, bounce: true }); A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xffb050, 14); A.smoke([p[0], p[1] + 0.3, p[2]], { n: 4, size: 0.24, life: 1.1, grow: 1.9, color: 0xa89a8a }); }, 680); }
     else if (a === 'dust') A.smoke(p, { n: 1, size: 0.09, life: 0.7, grow: 1.9, color: 0xd8ccb0, rise: 0.05 });
     else if (a === 'vend' && this.fixtures) this.fixtures.work(p);
+    else if (a === 'glint') A.sparks([p[0] + 0.5, p[1] + 0.6, p[2] + 0.5], up, 0xffe6a0, 9);
+    else if (a === 'wet' || a === 'squeak') A.debris([p[0] + (a === 'squeak' ? 0.5 : 0), p[1] + (a === 'squeak' ? 0.5 : 0.15), p[2] + (a === 'squeak' ? 0.5 : 0)], { n: 9, color: 0xa8d8ea, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.8 });
+    else if (a === 'pour') A.smoke([p[0], p[1] + 0.9, p[2]], { n: 3, size: 0.08, life: 1.3, grow: 2.0, color: 0xf2f2f2, rise: 0.5 });
+    else if (a === 'soot') { const q = Number.isInteger(p[0]) ? 0.5 : 0; A.smoke([p[0] + q, p[1] + 0.6, p[2] + q], { n: 5, size: 0.18, life: 1.8, grow: 2.2, color: 0x2a2624, rise: 0.4 }); }
+    else if (a === 'thump') { const q = Number.isInteger(p[0]) ? 0.5 : 0; A.smoke([p[0] + q, p[1] + (q ? 1.05 : 0.05), p[2] + q], { n: 2, size: 0.16, life: 0.7, grow: 1.8, color: 0xb8ae9a, rise: 0.12 }); }
+    else if (a === 'snip') A.debris([p[0] + 0.4, p[1] + 0.5, p[2] + 0.4], { n: 6, color: 0x7aa84a, size: 0.026, dir: up, push: 0.7, speed: 0.8, life: 0.9 });
+    else if (a === 'flap') A.debris([p[0], p[1] + 1.0, p[2]], { n: 8, color: 0xd9b454, size: 0.03, dir: up, push: 1.0, speed: 1.0, life: 1.2 });
+    else if (a === 'spot') A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xfff2c0, 14);
+    else if (a === 'hammer') A.sparks([p[0] + 0.5, p[1] + 0.5, p[2] + 0.5], up, 0xffd070, 4);
+    else if (a === 'coin') A.sparks([p[0], p[1] + 1.0, p[2]], up, 0xffe08a, 4);
+    else if (a === 'bite') A.debris([p[0], p[1] + 0.2, p[2]], { n: 5, color: 0x6a1a16, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.7 });
     else if (m.k && String(m.k).startsWith('head_')) {
       if (this.fixtures) this.fixtures.work(p);
       if (a === 'strike') { const e = this.game.entities && this.game.entities.map.get(m.id); if (e && e.model) e.model.up = { t: 0, h: Math.min(2.42, (m.h || 0.5) / 0.86 * 2.42) }; if (m.bell) setTimeout(() => { if (this.game) A.sparks([p[0], p[1] + 2.9, p[2]], up, 0xffe08a, 16); }, 500); }
@@ -135,6 +146,48 @@ export class Androids {
     t.textContent = '\u201c' + w.charAt(0).toUpperCase() + w.slice(1) + '.\u201d'; s.textContent = 'It is not yours. It was ' + (m.who || 'somebody') + '\u2019s.'; t.appendChild(s); el.appendChild(t); document.body.appendChild(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); setTimeout(() => el.classList.remove('on'), 6200); setTimeout(() => el.remove(), 7900);
     const au = this.game.audio; if (au && au.ensure) (bad ? [220, 207, 196, 147] : [392, 494, 587, 784, 740]).forEach((f, i) => au._tone(f, 1.8, 0.07, 'sine', 0.998, i * 0.5));
+  }
+  // the small ones at their work (sentient/androids/errand.py).  True: it was one of theirs
+  _smallsound(m, au, v) {
+    const T = (...a) => au._tone(...a), N = (...a) => au._burst(...a), R = Math.random;
+    switch (m.a) {
+      case 'glint': T(1760, 0.5, 0.05 * v, 'sine', 1.01); T(2637, 0.4, 0.03 * v, 'sine', 1.0, 0.06); N(400, 0.12, 0.12 * v, 0.8, 'lowpass'); break;
+      case 'squeak': for (let i = 0; i < 6; i++) T(1100 + (i % 2) * 260, 0.16, 0.05 * v, 'triangle', i % 2 ? 0.8 : 1.3, i * 0.5 + R() * 0.05); break;
+      case 'wet': for (let i = 0; i < 4; i++) N(700 + R() * 500, 0.22, 0.2 * v, 1.0, 'bandpass', i * 0.24); break;
+      case 'pour': for (let i = 0; i < 9; i++) T(380 + i * 45, 0.14, 0.04 * v, 'sine', 1.15, 0.1 + i * 0.14); N(1600, 1.4, 0.1 * v, 0.8, 'bandpass', 0.1); T(2200, 0.3, 0.04 * v, 'triangle', 1, 1.7); break;
+      case 'post': N(900, 0.05, 0.4 * v, 2); T(300, 0.1, 0.08 * v, 'square', 0.7, 0.05); N(2200, 0.08, 0.2 * v, 3, 'bandpass', 0.16); break;
+      case 'lick': T(240, 0.16, 0.16 * v, 'sine', 2.6); N(1200, 0.08, 0.3 * v, 1.4, 'bandpass', 0.14); T(420, 0.12, 0.16 * v, 'sine', 0.4, 0.3); break;
+      case 'cough': N(320, 0.22, 0.5 * v, 0.9, 'lowpass'); T(130, 0.24, 0.16 * v, 'sawtooth', 0.6); for (let i = 0; i < 4; i++) N(1500 + R() * 900, 0.04, 0.3 * v, 3, 'bandpass', 0.24 + i * 0.08); break;
+      case 'spot': for (let i = 0; i < 4; i++) T(i % 2 ? 1480 : 1180, 0.15, 0.14 * v, 'square', 1, i * 0.17); break;
+      case 'cry': [392, 523, 392, 523].forEach((f, i) => { T(f, 0.24, 0.12 * v, 'sawtooth', 1.01, i * 0.2); T(f * 1.5, 0.22, 0.05 * v, 'square', 1, i * 0.2); }); break;
+      case 'lid2': N(200, 0.4, 0.5 * v, 0.8, 'lowpass'); T(82, 1.6, 0.2 * v, 'sine', 0.99, 0.3); break;
+      case 'thump': N(120, 0.16, 0.9 * v, 0.9, 'lowpass'); T(74, 0.2, 0.34 * v, 'sine', 0.6); N(900, 0.03, 0.2 * v, 2); break;
+      case 'hammer': for (let i = 0; i < 4; i++) { N(2100, 0.03, 0.5 * v, 4, 'bandpass', i * 0.42); T(620, 0.08, 0.1 * v, 'triangle', 0.8, i * 0.42); } break;
+      case 'rung': N(1300, 0.04, 0.34 * v, 3); T(440, 0.08, 0.08 * v, 'triangle', 1.1); break;
+      case 'bite': N(2600, 0.05, 0.6 * v, 4); N(500, 0.1, 0.4 * v, 1.2, 'bandpass', 0.03); break;
+      case 'snip': for (let i = 0; i < 2; i++) { N(4200, 0.03, 0.3 * v, 5, 'bandpass', i * 0.16); N(2900, 0.03, 0.2 * v, 5, 'bandpass', i * 0.16 + 0.05); } break;
+      case 'creak': T(210, 0.5, 0.06 * v, 'sawtooth', 1.4); T(250, 0.5, 0.06 * v, 'sawtooth', 0.7, 0.9); [660, 880, 990].forEach((f, i) => T(f, 0.3, 0.03 * v, 'sine', 1, 0.1 + i * 0.5)); break;
+      case 'fwump': N(260, 0.2, 0.7 * v, 0.7, 'lowpass'); N(1400, 0.1, 0.3 * v, 1, 'bandpass', 0.02); break;
+      case 'ding': T(1568, 1.1, 0.14 * v, 'sine', 0.996); T(3136, 0.6, 0.05 * v, 'sine', 0.99); break;
+      case 'flap': for (let i = 0; i < 7; i++) N(700 + (i % 2) * 300, 0.06, 0.4 * v, 1.4, 'bandpass', i * 0.13); for (let i = 0; i < 5; i++) N(1900, 0.03, 0.3 * v, 5, 'bandpass', 0.05 + i * 0.19); break;
+      case 'soot': for (let i = 0; i < 5; i++) N(1100 + R() * 700, 0.24, 0.14 * v, 0.7, 'bandpass', i * 0.34); break;
+      case 'coin': T(2093, 0.3, 0.1 * v, 'sine', 1.0); T(3136, 0.25, 0.07 * v, 'sine', 1, 0.07); N(3400, 0.03, 0.2 * v, 6); break;
+      case 'bark': for (let i = 0; i < 2; i++) { T(330, 0.1, 0.24 * v, 'sawtooth', 0.55, i * 0.26); N(700, 0.09, 0.4 * v, 1.2, 'bandpass', i * 0.26); } break;
+      case 'organ': this._organ(m, v); break;
+      default: return false;
+    }
+    return true;
+  }
+  // nine tunes on forty-one pipes: a bass that goes oom-pah-pah (or oom-pah), a tune over it that breathes a little out of true
+  _organ(m, v) {
+    const au = this.game.audio, r = seeded(4111 + (m.tune || 0) * 977), three = r() < 0.6, beat = 0.24 + r() * 0.08, root = 261.6 * 2 ** (Math.floor(r() * 5) / 12), S = r() < 0.3 ? [0, 2, 3, 5, 7, 8, 11, 12, 14, 15] : [0, 2, 4, 5, 7, 9, 11, 12, 14, 16], n = three ? 3 : 4, bars = Math.floor(20 / (beat * n)), ch = [0, 0, 5, 7, 0, 5, 7, 0], vol = 0.05 * v;
+    const phrase = (o) => { const p = []; let i = o; for (let b = 0; b < 4; b++) for (let k = 0; k < n; k++) { if (k && r() < 0.24) { p.push(null); continue; } i = Math.max(0, Math.min(S.length - 1, i + [-2, -1, -1, 1, 1, 2, 3][Math.floor(r() * 7)])); p.push(i); } p[p.length - 1] = null; return p; }, A = phrase(3), B = phrase(5), all = [A, A, B, A];
+    for (let b = 0; b < bars; b++) {
+      const t0 = 0.05 + b * n * beat, c = ch[b % 8], ph = all[Math.floor(b / 4) % 4];
+      au._tone(root / 2 * 2 ** (c / 12), beat * 0.9, vol * 1.5, 'triangle', 1, t0); for (let k = 1; k < n; k++) for (const q of [0, 4, 7]) au._tone(root * 2 ** ((c + q) / 12), beat * 0.42, vol * 0.42, 'square', 1, t0 + k * beat);
+      for (let k = 0; k < n; k++) { const q = ph[(b % 4) * n + k]; if (q === null || q === undefined) continue; const f = root * 2 * 2 ** (S[q] / 12); au._tone(f, beat * 0.95, vol, 'square', 1.002, t0 + k * beat); au._tone(f * 2.006, beat * 0.9, vol * 0.34, 'triangle', 0.998, t0 + k * beat); }
+      if (b % 2 === 0) au._burst(6000, 0.05, 0.05 * v, 3, 'bandpass', t0);
+    }
   }
   // the darker ones.  Most of them are quiet
   _darksound(m, au, v) {

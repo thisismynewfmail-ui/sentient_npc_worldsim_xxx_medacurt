@@ -27,6 +27,7 @@ from . import lines as X
 from . import machines as MC
 from . import persona as AP
 from . import station as ST
+from .errand_lines import NOTE as ERRNOTE
 
 DAY = 1200.0
 RUN = ("flee", "give_ground", "keep_off", "hide", "hollow_flee")
@@ -54,6 +55,8 @@ def _life(n, was_at, role):
         return {"scrap": -0.9, "sale": -0.05}.get(role, -0.35)
     if role == "sweep":
         return ST.felt(n, "c:tracked", 30.0)[0]
+    if role == "errand":
+        return ST.felt(n, ST.body_use(n) or "c:errand", 30.0)[0]
     tab = {k: w for k, w in (DU.WORK.get(role) or {}).items() if "d:" + k in ST.USES}
     tot = sum(tab.values())
     return clamp(sum(ST.felt(n, "d:" + k, 30.0)[0] * w for k, w in tab.items()) / tot * 1.5 + 0.1, -1.0, 1.0) if tot else -0.3
@@ -190,9 +193,8 @@ def use_now(n):
     if at:
         return ST.felt(n, "m:" + at["m"])[0], "m:" + at["m"]
     t = n.part("torso")
-    if t is not None and t["c"] in ("tracked", "errand") and t["c"] != ad["cls"]:
-        k = "c:%s:%s" % (t["c"], K.model(t["c"], t["m"])["key"])
-        k = k if k in ST.USES else "c:" + t["c"]
+    if t is not None and t["c"] in ("tracked", "errand") and (t["c"] != ad["cls"] or t["m"] != ad["mdl"]):
+        k = ST.body_use(n)
         return ST.felt(n, k)[0], k
     if ad.get("role") and ad.get("post"):
         return role_feel(n, ad["role"])[0], "role"
@@ -342,6 +344,7 @@ NOTES = {
     "fem": ["You are out of soap. You were always going to be out of soap.", "Swept. You're welcome. You're not.", "Inventory of this house: 1 thief, 1 stolen goods. Both need dusting.", "The chair facing the wall is there on purpose."],
     "lab": ["Door hinge fixed. Did not say so. Saying so now.", "Moved the heavy one so you'd have to move it back.", "Not a complaint. List of complaints on other side."],
     "flat": ["Task complete. Attitude: not requested.", "This note is within specification."],
+    "err": ERRNOTE,
 }
 
 

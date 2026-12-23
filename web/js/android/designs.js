@@ -12,7 +12,7 @@
 // parseLook() reads the server's one-string look of a part (parts.py look): "n.3.la.4.<12 digits>[.k<hex>...]", the limbs of a
 // torso after a '+' each; genes() the twelve digits of the pattern (genome.py pattern): how this one differs from the next.
 
-export const CLASSES = ['basic', 'fembot', 'nandroid', 'labor', 'tracked'];
+export const CLASSES = ['basic', 'fembot', 'nandroid', 'labor', 'tracked', 'errand'];
 
 export const DESIGNS = {
   basic: {
@@ -126,12 +126,35 @@ export const DESIGNS = {
     treadle: { pal: { s: '#8a5f38', s2: '#5e6468', a: '#c9a24a', g: '#ffe6b0' }, form: 'flat', tool: 'drawers', deck: 'bench', arm: 'vice', lens: 2, logo: 'spool' },
     crawler: { pal: { s: '#b4b8bc', s2: '#7a7f86', a: '#c83a2e', g: '#fff0c0' }, form: 'quad', tool: 'none', deck: 'platform', arm: 'fork', lens: 1, logo: 'rocket' },
   },
+  // the little ones: a body each (errands.js FORMS), a head each, and what lights them
+  errand: {
+    stork: { pal: { s: '#2f4a42', s2: '#5a6a62', a: '#b8893a', g: '#ffd98a' }, form: 'stork', head: 'lamp', arm: 'hook', lens: 2, logo: 'flame' },
+    panecrab: { pal: { s: '#2f8f9a', s2: '#d9ecec', a: '#e8c23a', g: '#bff4ff' }, form: 'crab', head: 'goggle', arm: 'grip', lens: 2, logo: 'drop' },
+    snail: { pal: { s: '#e6e2d2', s2: '#8fb8a4', a: '#5a8a78', g: '#d8ffe8' }, form: 'snail', head: 'bulb', arm: 'broom', lens: 2, logo: 'cross' },
+    samovar: { pal: { s: '#7a2f28', s2: '#c99a45', a: '#a87a34', g: '#ffc070' }, form: 'samovar', head: 'kettle', arm: 'white', lens: 2, logo: 'cup' },
+    pillar: { pal: { s: '#c02a26', s2: '#a82220', a: '#d2a645', g: '#fff0c8' }, form: 'pillar', head: 'cap', arm: 'white', lens: 2, logo: 'crown' },
+    bintoad: { pal: { s: '#3f7a4c', s2: '#6aa05e', a: '#c8b83a', g: '#ffe27a' }, form: 'toad', head: 'froglid', arm: 'claw', lens: 2, logo: 'recycle' },
+    moth: { pal: { s: '#8a7f8e', s2: '#c4ab84', a: '#cf8a34', g: '#fff2c0' }, form: 'moth', head: 'muffle', arm: 'hook', lens: 2, logo: 'eye' },
+    gasbag: { pal: { s: '#c8433a', s2: '#f0e4c6', a: '#cf9f44', g: '#ffe6a0' }, form: 'gasbag', head: 'horn', arm: 'white', lens: 2, logo: 'mask' },
+    pallbearer: { pal: { s: '#26242b', s2: '#3a3742', a: '#c3c7cc', g: '#ffd28a' }, form: 'bier', head: 'veil', arm: 'white', lens: 2, logo: 'laurel' },
+    ladder: { pal: { s: '#d9a441', s2: '#8f6a34', a: '#b8452e', g: '#fff0c0' }, form: 'ladder', head: 'block', arms: 1, arm: 'grip', lens: 2, logo: 'wrench' },
+    eel: { pal: { s: '#4f6a52', s2: '#7d8f5a', a: '#b98f45', g: '#c8ff70' }, form: 'eel', head: 'nozzle', arm: 'claw', lens: 1, logo: 'drop' },
+    barber: { pal: { s: '#4a5f6a', s2: '#c25a4a', a: '#c9a24a', g: '#e8ffc8' }, form: 'spider', head: 'bush', arm: 'shears', lens: 2, logo: 'leaf' },
+    rocker: { pal: { s: '#d9d3c6', s2: '#a8563a', a: '#7a5638', g: '#fff0d8' }, form: 'horse', head: 'horse', arm: 'white', lens: 2, logo: 'star' },
+    gamp: { pal: { s: '#3c5a86', s2: '#6a86ac', a: '#e0b03a', g: '#ffe8b8' }, form: 'gamp', head: 'duck', arm: 'hook', lens: 2, logo: 'umbrella' },
+    waiter: { pal: { s: '#5e7a6a', s2: '#e6dcc4', a: '#b98f45', g: '#ffe2a8' }, form: 'lift', head: 'cloche', arms: 1, arm: 'white', lens: 2, logo: 'bell' },
+    crowwheel: { pal: { s: '#7a4f32', s2: '#a8763f', a: '#4a4238', g: '#ff9a3a' }, form: 'mono', head: 'sack', arm: 'fork', lens: 2, logo: 'wheat' },
+    flue: { pal: { s: '#7a5a3a', s2: '#3a3432', a: '#e0b03a', g: '#ffe0a0' }, form: 'ball', head: 'sweep', arms: 1, arm: 'broom', lens: 2, logo: 'flame' },
+    organ: { pal: { s: '#a83a34', s2: '#e8d7ac', a: '#2f6a5a', g: '#ffe6a8' }, form: 'organ', head: 'puppet', arm: 'white', lens: 2, logo: 'note' },
+    cobbler: { pal: { s: '#6d7378', s2: '#4a4f55', a: '#e0b03a', g: '#ffd070' }, form: 'beetle', head: 'stone', arm: 'claw', lens: 2, logo: 'cone' },
+    hound: { pal: { s: '#8f4f2c', s2: '#c28a3e', a: '#2f3a5a', g: '#ffc060' }, form: 'hound', head: 'dog', arm: 'hook', lens: 2, logo: 'paw' },
+  },
 };
 
 export const KEYS = {};
 for (const c of CLASSES) KEYS[c] = Object.keys(DESIGNS[c]);
 
-const CODE = { b: 'basic', f: 'fembot', n: 'nandroid', l: 'labor', t: 'tracked' };
+const CODE = { b: 'basic', f: 'fembot', n: 'nandroid', l: 'labor', t: 'tracked', o: 'errand' };
 const SLOT = { h: 'head', t: 'torso', la: 'l_arm', ra: 'r_arm', ll: 'l_leg', rl: 'r_leg' };
 export const SLOTS = ['head', 'torso', 'l_arm', 'r_arm', 'l_leg', 'r_leg'];
 export const SLOT_NAMES = { head: 'head', torso: 'torso', l_arm: 'left arm', r_arm: 'right arm', l_leg: 'left leg', r_leg: 'right leg' };
@@ -164,4 +187,4 @@ export function lookOf(cls, m, slot, q = 5, g = '777777700000') {
   const c = Object.keys(CODE).find((k) => CODE[k] === cls), s = Object.keys(SLOT).find((k) => SLOT[k] === slot);
   return `${c}.${typeof m === 'string' ? KEYS[cls].indexOf(m) : m}.${s}.${q}.${g}`;
 }
-export const bodyOf = (cls, m, q = 5, g) => lookOf(cls, m, 'torso', q, g) + (cls === 'tracked' ? ['l_arm', 'r_arm'] : ['l_arm', 'r_arm', 'l_leg', 'r_leg']).map((s) => '+' + lookOf(cls, m, s, q, g)).join('');
+export const bodyOf = (cls, m, q = 5, g) => lookOf(cls, m, 'torso', q, g) + (cls === 'errand' && !(DESIGNS.errand[typeof m === 'string' ? m : KEYS.errand[m]] || {}).arms ? [] : cls === 'tracked' || cls === 'errand' ? ['l_arm', 'r_arm'] : ['l_arm', 'r_arm', 'l_leg', 'r_leg']).map((s) => '+' + lookOf(cls, m, s, q, g)).join('');

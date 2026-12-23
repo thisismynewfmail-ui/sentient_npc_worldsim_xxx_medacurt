@@ -1,6 +1,6 @@
 """What androids say without a language model.
 
-Every key has a set of lines for each voice: "flat" (a basic unit, a tracked one: reports), "fem" (a fembot), "nan" (a nandroid),
+Every key has a set of lines for each voice: "flat" (a basic unit, a tracked one: reports), "fem" (a fembot), "nan" (a nandroid), "err" (an errand robot),
 "lab" (a labor robot).  pick() chooses the voice by who is speaking - the class of the head, whatever it is standing on - and bends
 it by temperament: a unit with nothing of its class's nerves (a maid who came out fearless, a guard who came out tender) borrows
 from "bold" or "soft" where a key has them.  Fill-ins: {who} whoever it is about, {part} the part, {model} the part's model,
@@ -457,10 +457,16 @@ from .device_lines import DEVICE as _DEVICE                              # noqa:
 L.update(_DEVICE)
 from .dark_lines import DARK_LINES as _DARK                              # noqa: E402  (... the darker ones)
 L.update(_DARK)
+from . import errand_lines as _E                                        # noqa: E402  (... the small ones: a voice of their own, and their trades)
+L.update(_E.ERRAND)
+for _k, _v in _E.ERR.items():
+    L.setdefault(_k, {})["err"] = _v
+for _k, _v in _E.ERR_THOUGHTS.items():
+    globals()[_k]["err"] = _v
 
 
 def voice(n):
-    return {"basic": "flat", "tracked": "flat", "fembot": "fem", "nandroid": "nan", "labor": "lab"}.get(n.ad.get("cls"), "flat")
+    return {"basic": "flat", "tracked": "flat", "fembot": "fem", "nandroid": "nan", "labor": "lab", "errand": "err"}.get(n.ad.get("cls"), "flat")
 
 
 class _Fill(dict):
@@ -474,7 +480,7 @@ def pick(rng, n, key, /, **kw):
     if not t:
         return ""
     v = voice(n)
-    pool = list(t.get(v) or t.get("flat") or [])
+    pool = list(t.get(v) or (t.get("lab") if v == "err" else None) or t.get("flat") or [])      # (a little one says it as a lifter would, till it has its own way)
     st = n.stats
     tp = (n.phen or {}).get("temper", {})
     if v != "flat":

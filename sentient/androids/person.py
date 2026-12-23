@@ -21,7 +21,7 @@ from .body import AndroidBody
 
 
 # how much of its height each kind's parts are: a head, a body (with its neck), a leg - metres, as web/js/android draws them
-SIZE = {"basic": (0.39, 0.58, 0.715), "fembot": (0.34, 0.66, 0.75), "nandroid": (0.365, 0.63, 0.71), "labor": (0.36, 0.73, 0.88), "tracked": (0.29, 0.65, 0.0)}
+SIZE = {"basic": (0.39, 0.58, 0.715), "fembot": (0.34, 0.66, 0.75), "nandroid": (0.365, 0.63, 0.71), "labor": (0.36, 0.73, 0.88), "tracked": (0.29, 0.65, 0.0), "errand": (0.31, 0.6, 0.0)}
 
 
 class AndroidNPC(NPC):
@@ -93,7 +93,8 @@ class AndroidNPC(NPC):
         if t is None:
             self.eye_h, self.tall = 0.2, head_h
             return
-        tors = SIZE[t["c"]][1]
+        ch = K.chassis(t["c"], t["m"])
+        tors = ch[0] if ch else SIZE[t["c"]][1]
         legs = 0.0
         if P.has_legs(t):
             on = [(t.get("on") or {}).get(s) for s in ("l_leg", "r_leg")]

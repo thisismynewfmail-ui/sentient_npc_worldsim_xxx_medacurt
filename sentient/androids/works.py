@@ -29,7 +29,7 @@ from . import persona as AP
 DAY = 1200.0
 STOCK = 9                         # crated units on a factory's list
 REPAIR_SECS = (2.2, 1.1)          # a repair: so long to start with, and for each quality
-CLASS_MIX = {"factory": (("basic", 5), ("fembot", 4), ("nandroid", 3), ("labor", 3), ("tracked", 1))}
+CLASS_MIX = {"factory": (("basic", 5), ("fembot", 4), ("nandroid", 3), ("labor", 3), ("tracked", 1), ("errand", 4))}
 NEAR = 9.0                        # how far from the cradle an android can stand and be mended
 PRESS_DAYS = (2.0, 7.0)           # how long a head stays on a recycler's rack
 
@@ -146,7 +146,7 @@ class Works:
             out["k"] = k = self.markup(key)
             # what a unit to order costs, and what a new part does: by class (and slot), each model
             out["prices"] = {c: [round(K.price_of(c, i) * 1.35 * k) for i in range(K.N_MODELS)] for c in K.CLASSES}
-            out["pprices"] = {c: {s_: [round(P.value(P.make(c, i, s_, 5)) * 1.15 * k) for i in range(K.N_MODELS)] for s_ in SLOTS if s_ != "head" and not (c == "tracked" and s_.endswith("_leg"))}
+            out["pprices"] = {c: {s_: [round(P.value(P.make(c, i, s_, 5)) * 1.15 * k) for i in range(K.N_MODELS)] for s_ in SLOTS if s_ != "head" and not (c in P.NO_LEGS and s_.endswith("_leg"))}
                               for c in K.CLASSES}
         else:
             out["yours"] = self.found(sell=True)
@@ -331,7 +331,7 @@ class Works:
     def part(self, conn, msg):
         """A new limb (or body) off the shelf."""
         cls, slot = msg.get("cls"), msg.get("slot")
-        if cls not in K.CLASS or slot not in SLOTS or slot == "head" or (cls == "tracked" and slot in ("l_leg", "r_leg")):
+        if cls not in K.CLASS or slot not in SLOTS or slot == "head" or (cls in P.NO_LEGS and slot in ("l_leg", "r_leg")):
             return
         try:
             mdl = int(msg.get("mdl", 0)) % K.N_MODELS

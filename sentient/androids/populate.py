@@ -220,6 +220,45 @@ class Town:
             return (o[0] + (lat if dx == 0 else 0), o[1], o[2] + (lat if dz == 0 else 0), f)
         return None
 
+    # what kind of place has which of the small ones (errand.py): (weight, what it takes: (tag of the place, how much of it))
+    ERRANDS = {"stork": (3.0, "old"), "panecrab": (3.0, "new"), "snail": (3.0, None), "samovar": (3.0, "cold"), "pillar": (4.0, None), "bintoad": (3.5, "poor"), "moth": (2.2, "new"),
+               "gasbag": (2.0, "big"), "pallbearer": (2.0, "old"), "ladder": (2.4, None), "eel": (2.6, "poor"), "barber": (2.6, "green"), "rocker": (1.8, "rich"), "gamp": (2.0, "wet"),
+               "waiter": (2.0, "rich"), "crowwheel": (2.4, "green"), "flue": (2.4, "old"), "organ": (1.8, "rich"), "cobbler": (2.6, "poor"), "hound": (2.2, None)}
+
+    def errands(self):
+        """The small ones, each on its beat: what sort of town it is says which.  Where money is short, more of them steered by somebody
+        who used to be taller."""
+        rng, t = self.rng, self.t
+        if self.size < 1 or not self.es or self.lvl <= 0.0:
+            return
+        tech, temp = float(t.get("tech", 0.5) or 0.5), float(t.get("temp", 14) or 14)
+        is_ = {"old": tech < 0.72, "new": tech > 0.62, "poor": self.wealth < 0.5, "rich": self.wealth > 0.45, "big": self.size >= 3, "green": any(e.get("kind") in ("field", "garden", "farmhouse") for e in self.es),
+               "cold": temp < 12, "wet": str(t.get("biome", "")).startswith(("forest", "swamp", "rain", "temperate", "coast"))}
+        k = [0.5, 1.2, 2.2, 3.8, 5.6][min(4, self.size)] * (0.5 + 0.7 * self.lvl) + rng.random()
+        w = {key: v * (1.0 if tag is None else 1.8 if is_[tag] else 0.45) for key, (v, tag) in self.ERRANDS.items()}
+        for _ in range(int(k)):
+            if not w:
+                break
+            key = _wpick(rng, w)
+            del w[key]                                            # (one of a kind: people here know it by name)
+            sp = self.street_spot()
+            if not sp:
+                continue
+            pos = [sp[0] + 0.5, sp[1] + 0.02, sp[2] + 0.5]
+            d = self.unit("errand", "errand", "town:%s" % t["id"], mdl=K.INDEX["errand"][key])
+            if rng.random() < 0.34 + 0.4 * (1.0 - self.wealth):
+                cls = _wpick(rng, {"nandroid": 4, "fembot": 5, "basic": 5, "labor": 1.4})
+                h = self.unit(cls, "errand", "town:%s" % t["id"], wear=1.1)
+                when = self.year - rng.randint(0, 7)
+                nm = K.MODELS["errand"][K.INDEX["errand"][key]]["name"].lower()
+                h["android"]["parts"]["torso"] = d["android"]["parts"]["torso"]
+                h["outfit"] = {q: v for q, v in h["outfit"].items() if q in ("hat", "face")}
+                h["android"]["hist"].append([-rng.uniform(0.2, 6.0) * MK.YEAR, "the body was wanted elsewhere, in %d; head put on %s %s that had lost its own" % (when, "an" if nm[0] in "aeiou" else "a", nm)])
+                h["backstory"] = MK.story(rng, h, t, self.s.hist, "errand")
+                d = h
+            d["android"]["role"] = "errand"
+            self.put(d, pos)
+
     def sweepers(self):
         rng = self.rng
         if self.size < 2 or not self.es:
@@ -400,7 +439,7 @@ class Town:
                 rack_one(self.m, self.t, e, c, rng, 0.0, role=role, town=self)
 
     def run(self):
-        for fn in (self.the_works, self.staff, self.maids, self.sweepers, self.machines, self.street_machines, self.strays):
+        for fn in (self.the_works, self.staff, self.maids, self.sweepers, self.errands, self.machines, self.street_machines, self.strays):
             try:
                 fn()
             except Exception:

@@ -22,6 +22,7 @@ from ..world import blocks as B
 from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, is_android
 from . import catalog as K
 from . import duty as DU
+from . import errand as ER
 from . import lines as X
 from . import livery as AL
 from . import machines as MC
@@ -197,15 +198,20 @@ class Menu:
                "hist": [h[1] for h in (ad.get("hist") or [])[-6:]], "value": round(sum(P.value(x) for x in (n.part("head"), n.part("torso")) if x)),
                "livery": AL.worn_by(ad)[0], "num": AL.worn_by(ad)[1], "traits": self.traits(n), "story": n.d.get("backstory"), "acts": self.acts(n), "at": None}
         # what it is there for, how that place stands, and what pulls at it just now (duty.py)
-        pl = self.m.places.of(n) if not n.thing else None
+        small = ER.chassis(n) if not n.thing else None
+        pl = self.m.places.of(n) if not n.thing and small is None else None
         out["keeps"] = {"name": pl.name(), "state": round(pl.state(now), 2), "role": ad.get("role")} if pl is not None else None
-        out["pulls"] = DU.view(n, mgr, 5) if not n.thing and not b.unconscious else []
+        out["pulls"] = DU.view(n, mgr, 5) if not n.thing and not b.unconscious and small is None else []
         # whose it is and how it stands with that; what it could be put to, and what it would make of each (bond.py, station.py)
         out["bond"] = BD.view(n, mgr, now) if out["mine"] else None
-        give = out["mine"] and not n.thing and not b.unconscious
+        give = out["mine"] and not n.thing and not b.unconscious and small is None
         out["jobs"] = BD.jobs(n) if give else []
         out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
+        # one of the small ones: how its work stands, and what it can be asked for (errand.py)
+        note, asks = self.m.errands.view(n)
+        out["trade"] = {"k": small, "name": K.model("errand", n.part("torso")["m"])["name"], "does": ER.JOBS[small].du.label, "on": K.CHASSIS[small][4], "note": note, "asks": asks,
+                        "ask": (ad.get("ask") or {}).get("fn"), "feel": list(ST.view(n, "c:errand:" + small))} if small and not b.unconscious else None
         if DK.left(n) < 0.97:
             out["left"] = [round(DK.left(n), 2), DK.left_word(DK.left(n))]            # (how much of it there still is: dark.py)
         if at:
@@ -312,6 +318,8 @@ class Menu:
             self.post(conn, n, op[4:])
         elif op.startswith("do:"):
             self.do(conn, n, op[3:], now)
+        elif op.startswith("ask:"):
+            self.m.errands.ask(conn, n, op[4:], now)
         elif op == "free":
             if n.ad.get("own") == p.id:
                 self.m.set_owner(n, None)
@@ -465,6 +473,12 @@ class Menu:
         n.d["party"] = False
         mgr.index[n.id]["party"] = False
         mgr.engaged[n.id] = 0
+        if ER.chassis(n):
+            # (one of the small ones: it does here what it does anywhere)
+            n.ad["post"], n.ad["role"] = [round(v, 2) for v in n.pos] + [round(n.yaw, 2)], "errand"
+            n.d["job"] = None
+            AP.say(mgr, n, "posted", force=True, place=mgr.place_desc(n))
+            return self.m.notify(conn, "%s has its round here now: %s." % (n.d["first"], ER.JOBS[ER.chassis(n)].du.label))
         role = DU.assign(n, mgr, p.id, mgr.now(), role=role if role in dict(BD.JOBS) else None)
         pl = self.m.places.of(n)
         self.m.notify(conn, "%s will look after %s, as the %s." % (n.d["first"], pl.name() if pl is not None else "this place", DU.MK_LABEL(role)))

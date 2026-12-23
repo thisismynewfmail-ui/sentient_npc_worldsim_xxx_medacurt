@@ -23,6 +23,7 @@ from ..core.rng import clamp
 from . import HEAD, PART, LIMBS, is_android
 from . import catalog as K
 from . import duty as DU
+from . import errand as ER
 from . import lines as X
 from . import maker as MK
 from . import parts as P
@@ -480,6 +481,10 @@ def candidates(br, ctx, n, out, add, sch):
             c[0] *= 1.0 - 0.75 * gov if (n.d.get("job") or ad.get("post")) else 1.0 - 0.3 * gov
         if c[1].name in ("buy", "warm_up", "fetch_food", "eat", "drink", "sleep", "sleep_rough", "change", "fixture", "store"):
             c[0] *= 0.05
+        if c[1].name in ("sit", "sit_down", "read", "play_game", "dance") and n.part("torso") is not None and not P.has_legs(n.part("torso")):
+            c[0] *= 0.02                                          # (on what?)
+        if c[1].name == "aid" and ad.get("ask"):
+            c[0] *= 0.4                                           # (somebody else is seeing to them, and it has been asked for something)
         if c[1] is A.Emote and K.CLASS[ad["cls"]]["show"] < 0.3:
             c[0] *= 0.05
         if c[1].name == "investigate" and ad.get("post") and n.profession not in ("guard", "soldier") and c[3].get("pos") and math.dist(c[3]["pos"], ad["post"][:3]) > 16.0:
@@ -519,7 +524,9 @@ def candidates(br, ctx, n, out, add, sch):
                     add(0.75 + emp * 0.7, HelpKin, "Somebody left them there", target=pc["id"], to=list(dk) if dk else None)
                     break
     # --- the work it is there for
-    if role == "sweep" or (t is not None and t["c"] == "tracked" and K.model("tracked", t["m"])["key"] in ("sweeper", "washer", "scrubber", "plough")) and not n.d.get("party"):
+    if t is not None and t["c"] == "errand":
+        ER.candidates(br, ctx, n, add, now)                       # (whatever its trade is, that is what those legs are for)
+    if role == "sweep" and (t is None or t["c"] != "errand") or (t is not None and t["c"] == "tracked" and K.model("tracked", t["m"])["key"] in ("sweeper", "washer", "scrubber", "plough")) and not n.d.get("party"):
         add(1.0 + gov * 0.2, Sweep, "The street isn't going to sweep itself")
     if ad.get("post") and not n.d.get("party"):
         haul = ad.get("haul")
@@ -529,7 +536,8 @@ def candidates(br, ctx, n, out, add, sch):
             add(0.42 + 0.92 * min(1.15, k) * (0.55 if now - last < 45.0 else 1.0), AndroidHaul, "There's a load to shift", a=haul[0], b=haul[1])
         if n.profession == "guard" and random.random() < 0.3:
             add(0.86 + gov * 0.2, A.Patrol, "My round", town=n.town)
-    DU.candidates(br, ctx, n, out, add, sch)
+    if t is None or t["c"] != "errand" or not ER.chassis(n):
+        DU.candidates(br, ctx, n, out, add, sch)                  # (one of the small ones has its own trade, and no hands for anybody else's)
     M(ctx).wits.candidates(br, n, add, now)
     # --- nobody's, and not well
     if role == "stray" and not n.d.get("party"):

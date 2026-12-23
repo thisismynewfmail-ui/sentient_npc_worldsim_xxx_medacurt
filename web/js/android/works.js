@@ -9,12 +9,11 @@ import { icon } from '../icons.js';
 import { later, partLater, warm } from './icons.js';
 import { Portrait, still } from '../portrait.js';
 import { AndroidModel } from './model.js';
+import { lookOf, bodyOf } from './designs.js';
 import { pips, Q_NAME, Q_COL, SLOT_NAME } from './panel.js';
 import { uiConfirm } from '../dialog.js';
 
-const CODE = { basic: 'b', fembot: 'f', nandroid: 'n', labor: 'l', tracked: 't' }, SC = { head: 'h', torso: 't', l_arm: 'la', r_arm: 'ra', l_leg: 'll', r_leg: 'rl' };
-const lookOf = (cls, mdl, slot, q = 5) => `${CODE[cls]}.${mdl}.${SC[slot]}.${q}.777777700000`;
-const bodyOf = (cls, mdl) => ['torso', 'l_arm', 'r_arm', 'l_leg', 'r_leg'].filter((s) => cls !== 'tracked' || !s.endsWith('leg')).map((s) => lookOf(cls, mdl, s)).join('+');
+const NOLEG = ['tracked', 'errand'];                       // (what they go about on is part of the body)
 
 // a whole one, standing, as a picture
 const seen = new Map();
@@ -91,8 +90,8 @@ export class WorksWindow {
   }
 
   _parts() {
-    const C = this._classes(), c = C.find((q) => q.key === this.cls) || C[0]; if (!c) return; this.cls = c.key; if (c.key === 'tracked' && this.slot.endsWith('leg')) this.slot = 'torso';
-    const S = ['torso', 'l_arm', 'r_arm', 'l_leg', 'r_leg'].filter((s) => c.key !== 'tracked' || !s.endsWith('leg')), pr = (((this.m.pprices || {})[c.key] || {})[this.slot]) || [];
+    const C = this._classes(), c = C.find((q) => q.key === this.cls) || C[0]; if (!c) return; this.cls = c.key; if (NOLEG.includes(c.key) && this.slot.endsWith('leg')) this.slot = 'torso';
+    const S = ['torso', 'l_arm', 'r_arm', 'l_leg', 'r_leg'].filter((s) => !NOLEG.includes(c.key) || !s.endsWith('leg')), pr = (((this.m.pprices || {})[c.key] || {})[this.slot]) || [];
     this.list = h('div', { class: 'wk-cards small scroll' }, c.models.map((q, i) => { const look = lookOf(c.key, i, this.slot), P = this._price(pr[i] || 0); return h('div', { class: 'wk-card' }, part(look), h('b', {}, q.name), h('span', { class: 'muted' }, SLOT_NAME[this.slot]), h('button', { class: 'btn small primary', disabled: !P.can, onclick: () => this.send('andw_part', { cls: c.key, mdl: i, slot: this.slot }) }, P.text)); }));
     this.box.append(this._pickClass(C), h('div', { class: 'wk-cls' }, S.map((s) => h('button', { class: 'btn small' + (this.slot === s ? ' on' : ''), onclick: () => { this.slot = s; this.render(); } }, SLOT_NAME[s]))), this.list);
   }

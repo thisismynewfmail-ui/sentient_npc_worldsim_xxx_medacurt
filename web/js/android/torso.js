@@ -10,13 +10,14 @@ import { at, band } from './limbs.js';
 import * as LV from './livery.js';
 import { nanTorso } from './nandroid.js';
 import { femTorso } from './fembot.js';
+import { errandTorso } from './errands.js';
 
 const VENT = (f, n = 5, w = 0.6) => ({ ...f, pat: [PAT.vent, n, w, 0] });
 const POLY = { k: KIND.poly, gloss: 0.4 };
 
 export function buildTorso(part) {
   const S = new Shop(part), c = part.c;
-  const o = c === 'nandroid' ? nanTorso(S) : c === 'fembot' ? femTorso(S) : c === 'labor' ? labor(S) : c === 'tracked' ? tracked(S) : basic(S);
+  const o = c === 'nandroid' ? nanTorso(S) : c === 'fembot' ? femTorso(S) : c === 'labor' ? labor(S) : c === 'tracked' ? tracked(S) : c === 'errand' ? errandTorso(S) : basic(S);
   o.S = S;
   const K = S.J('chest'), y = o.chestH;
   // the collar: the socket itself, on everybody
@@ -25,7 +26,7 @@ export function buildTorso(part) {
     K.lathe([[y + o.neckH, r * 0.86], [y + o.neckH - 0.1, r], [y + o.neckH - 0.34, r], [y + o.neckH - 0.42, r * 0.8]], S.f.j, { seg: 14, top: S.f.dk });
     K.lathe([[y + o.neckH - 0.3, o.neckR || r * 0.72], [y - 0.35, (o.neckR || r * 0.72) * 1.06]], c === 'nandroid' || c === 'fembot' ? S.f.s : { ...S.f.rub, pat: [PAT.rib, 0.3, 0.6, 0] }, { seg: 14 });
   }
-  if (S.q <= 1) { K.wires(0.2, y - 0.2, -(o.chestD / 2) * 0.7, 3, 2.4); S.J('spine').wires(-0.4, o.waistH * 0.5, -(o.waistD / 2) * 0.8, 3, 2.0); }
+  if (S.q <= 1 && !o.errand) { K.wires(0.2, y - 0.2, -(o.chestD / 2) * 0.7, 3, 2.4); S.J('spine').wires(-0.4, o.waistH * 0.5, -(o.waistD / 2) * 0.8, 3, 2.0); }
   return o;
 }
 

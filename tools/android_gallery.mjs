@@ -1,6 +1,6 @@
 // Pictures of the androids, for checking how they are drawn (web/js/android/) without a running world.
 //
-//   node tools/android_gallery.mjs [--sheet nandroid,fembot,basic,labor,tracked,quality,mixed,faces,poses,heads,parts,clothes,machines,
+//   node tools/android_gallery.mjs [--sheet nandroid,fembot,basic,labor,tracked,errand,quality,mixed,faces,poses,heads,parts,clothes,machines,
 //        work,walk]
 //        [--key rosemary] [--q 5] [--view front|three|side|back|spin] [--zoom 1.6] [--bare] [--cells cells.json]
 //        [--out <dir>] [--port 8819] [--data <dir>]
@@ -48,8 +48,10 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
     const K = (c, k) => D.KEYS[c].indexOf(k); let cells = own, cols = 10, cam = 'full', cw = 150, ch = 300;
     if (!cells) {
       const cls = D.CLASSES.includes(sheet);
-      if (cls && o.key) { const m = K(sheet, o.key); cells = ['front', 'three', 'side', 'back'].map((v) => cell(sheet, m, { note: v, yaw: V[v] })); cols = 4; cw = 230; ch = 420; }
-      else if (cls) cells = D.KEYS[sheet].map((k, i) => cell(sheet, i, { yaw: V[o.view || 'three'], g: o.genes ? gene(i + 3) : g0 }));
+      const go = o.anim || o.speed ? { state: { anim: o.anim || 'walk', speed: +(o.speed || 0), mv: [+(o.speed || 0), 0], expr: ['content', 0.4], ad: { c: 1, f: 'whole', l: 'track', sp: { ld: 1, um: 1 } } } } : {};
+      if (cls && o.key && String(o.key).includes(',')) { cells = String(o.key).split(',').map((k) => cell(sheet, K(sheet, k), { yaw: V[o.view || 'three'], secs: +(o.secs || 1.2), ...go })); cols = 5; cw = 220; ch = 300; }
+      else if (cls && o.key) { const m = K(sheet, o.key); cells = ['front', 'three', 'side', 'back'].map((v) => cell(sheet, m, { note: v, yaw: V[v], secs: +(o.secs || 1.2), ...go })); cols = 4; cw = 230; ch = 420; }
+      else if (cls) cells = D.KEYS[sheet].map((k, i) => cell(sheet, i, { yaw: V[o.view || 'three'], g: o.genes ? gene(i + 3) : g0, secs: +(o.secs || 1.2), ...go }));
       else if (sheet === 'quality') { cells = []; for (const [c, k] of [['nandroid', 'marigold'], ['fembot', 'aurora'], ['basic', 'abacus'], ['labor', 'hauler']]) for (const e of [5, 4, 3, 2, 1]) cells.push(cell(c, K(c, k), { q: e, note: 'q' + e, yaw: V.three, outfit: {} })); }
       else if (sheet === 'mixed') { const L = D.lookOf, B = (c, k, q2, on) => L(c, K(c, k), 'torso', q2, g0) + on.map(([s, c2, k2, q3]) => '+' + L(c2, K(c2, k2), s, q3, g0)).join(''), full = (c, k, qq = 5) => D.bodyOf(c, K(c, k), qq, g0);
         cells = [{ label: 'a maid with a labour arm', head: L('nandroid', 0, 'head', 5), body: B('nandroid', 'clementine', 5, [['l_arm', 'nandroid', 'clementine', 5], ['r_arm', 'labor', 'hauler', 4], ['l_leg', 'nandroid', 'clementine', 5], ['r_leg', 'nandroid', 'clementine', 5]]), outfit: NB.nandroid }, { label: 'fembot head, military body', head: L('fembot', 0, 'head', 5), body: full('labor', 'sentry', 4) }, { label: 'maid on a Basic', head: L('nandroid', 2, 'head', 4), body: full('basic', 'abacus', 3) }, { label: 'maid on a sweeper', head: L('nandroid', 1, 'head', 2), body: full('tracked', 'sweeper', 3) },
@@ -68,7 +70,7 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
         for (const k of MA.KINDS.filter((e) => !o.key || String(o.key).split(',').some((q) => e.includes(q)))) for (let v = 0; v < +(o.each || 2); v++) { const h = H[n++ % H.length], P = (c, m, s2, e) => D.lookOf(c, m, s2, e, gene(n + m)); cells.push({ label: k + (at[k] ? '' : ''), machine: k, seed: 3 + v * 4, yaw: V[o.view || 'three'], head: at[k] && !(v && o.empty) ? D.lookOf(h[0], h[1], 'head', 3 + (n % 3), g0) : null, at: at[k],
           items: k === 'limb_bin' || k === 'limb_heap' ? Array.from({ length: 9 }, (_, i) => P(D.CLASSES[(i * 3 + v) % 4], (i * 7 + v * 3) % 20, v ? ['l_leg', 'r_leg'][i % 2] : ['l_arm', 'r_arm'][i % 2], 1 + (i + v) % 5)) : k === 'body_stand' && !(v && o.empty) ? [D.bodyOf(v ? 'fembot' : 'nandroid', 3 + v, 3, g0).split('+').slice(0, 4).join('+')] : [] }); }
         cols = 8; cw = 150; ch = 190; }
-      else if (sheet === 'parts') { cells = []; for (const c of D.CLASSES) for (const s of ['r_arm', 'r_leg']) { if (c === 'tracked' && s === 'r_leg') continue; D.KEYS[c].forEach((k, i) => cells.push({ label: k, part: D.lookOf(c, i, s, q, g0) })); } cols = 20; cw = 90; ch = 190; }
+      else if (sheet === 'parts') { cells = []; for (const c of D.CLASSES) for (const s of ['r_arm', 'r_leg']) { if ((c === 'tracked' || c === 'errand') && s === 'r_leg') continue; D.KEYS[c].forEach((k, i) => cells.push({ label: k, part: D.lookOf(c, i, s, q, g0) })); } cols = 20; cw = 90; ch = 190; }
     }
     if (o.cw) cw = +o.cw; if (o.ch) ch = +o.ch; if (o.cols) cols = +o.cols;
     const CW = Math.round(cw * zoom), CH = Math.round(ch * zoom), cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
@@ -89,6 +91,7 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
           const face = [Math.sin(0) * 0, H * 0.86, 4], look = c.look || (cm === 'head' ? [0, H - m.head.h * 0.5 * m.s, 4] : face);
           for (let t = 0; t < (c.secs || 1.2); t += 1 / 30) m.update(1 / 30, { ...st, ...(c.then && t >= c.at ? c.then : {}), ...(ahead && !c.look ? {} : { look }) }, { worldPos: new THREE.Vector3(0, 0, 0) });
           if (cm === 'head') { m.group.updateMatrixWorld(true); const p = m.j.head.localToWorld(new THREE.Vector3(0, m.head.h * 0.5, 0)), d = m.head.h * m.s * (c.dist || 3.9); camera.position.set(p.x, p.y + 0.03, p.z + d); camera.lookAt(p.x, p.y, p.z); }
+          else if (m.dims.frame) { const [a, b] = m.dims.frame, d = (b - a) * 2.5; camera.position.set(0, (a + b) / 2 + d * 0.06, d); camera.lookAt(0, (a + b) / 2, 0); }
           else { const W = m.P.torso && m.P.torso.tracked ? 1.5 : 1, hh = Math.max(1.3, H * 1.12) * W; camera.position.set(0, hh * 0.56, hh * 2.5); camera.lookAt(0, hh * 0.47, 0); }
         }
         camera.updateProjectionMatrix(); r.render(scene, camera); x.drawImage(cv, (i % cols) * CW, Math.floor(i / cols) * (CH + cap));
@@ -98,7 +101,7 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
     }
     r.dispose(); return S.toDataURL('image/png');
   }, { sheet, own, o: args });
-  const file = path.join(out, sheet + (args.key ? '_' + args.key : '') + (args.tag ? '_' + args.tag : '') + '.png');
+  const file = path.join(out, sheet + (args.key ? '_' + String(args.key).slice(0, 24).replace(/,/g, '-') : '') + (args.tag ? '_' + args.tag : '') + '.png');
   fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(file, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 }
 if (errors.length) console.log('console:\n' + [...new Set(errors)].slice(0, 12).map((e) => e.slice(0, 700)).join('\n'));
