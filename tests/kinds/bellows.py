@@ -42,7 +42,7 @@ REACH = {
 # the runner writes her thirst and her pressure from outside, just before the body's own second: the bed's feeding holds the one at
 # 0.45 and the body reckons the other anew, so neither ever reaches the machine.  marks() below proves the three stops at it.
 GOES_ON = {k: "a thirst or a pressure written from outside is gone before the machine's second; marks() proves the stops"
-           for k in ("ichor", "lumen")}
+           for k in ("ichor", "lumen", "med.plasma")}
 
 
 def numbers(ctx):
@@ -228,6 +228,7 @@ def senseless(ctx):
         her.set(thirst=0.4)
         her.body.consciousness, her.body.unconscious = c, flag
         t0 = her.body.thirst
+        ctx.check(("drip", 0) not in bed.offers(0), "%s the drip is not offered" % name)
         ctx.check(not bed.act("drip", 0).ok and her.body.thirst == t0, "%s she is given none" % name)
         why = bed.k.do_drip(bed.H, bed.hive, bed.dev, 0, None, bed.H.s.player, None)
         ctx.check(isinstance(why, str) and "unconscious" in why and her.body.thirst == t0, "... and the hand itself refuses, saying why (%s)" % why)
@@ -440,13 +441,14 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
     m.group.updateWorldMatrix(true, true); v.grp.updateWorldMatrix(true, true);
     for (const R of [v.rings, v.memb]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); if (!(Math.abs(m4.determinant()) > 1e-7)) out.flat++; }
     for (let n = 0; n < 24; n++) { v.memb.getMatrixAt(n, m4); const r = Math.hypot(...m4.elements.slice(0, 3)); inv.copy(m4).invert(); for (const s of hard) { if (s.y < 0.5) continue; q.copy(s).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1.02) out.sleeve = Math.max(out.sleeve, Math.round((1.02 - rr) * r * 1000)); } }
-    { const rl = []; for (let n = 51; n < v.rings.count; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) rl.push(x.applyMatrix4(m4)); } out.rollTop = Math.max(...rl.map((x) => x.y)); her.model.j.kneeL.localToWorld(q.set(0, -0.8, her.model.B.legD / 2)); D._toLocal(dev, q, q); out.knee = Math.max(out.knee || 0, Math.abs(q.y - out.rollTop)); }
+    { const rl = []; for (let n = 41; n < 46; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) rl.push(x.applyMatrix4(m4)); } out.rollTop = Math.max(...rl.map((x) => x.y)); her.model.j.kneeL.localToWorld(q.set(0, -0.8, her.model.B.legD / 2)); D._toLocal(dev, q, q); out.knee = Math.max(out.knee || 0, Math.abs(q.y - out.rollTop)); }
+    const pump = []; for (let n = 46; n < v.rings.count; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) pump.push(x.applyMatrix4(m4)); }
     for (let k = 0; k < per; k++) out.lineX = Math.max(out.lineX, Math.round(TH.array[k * 3] * 1000));
     m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let w = o; w; w = w.parent) if (!w.visible) return;
       let nm = o; while (nm && !m.j[nm.name]) nm = nm.parent; const joint = nm ? nm.name : '?'; inv.copy(o.matrixWorld).invert().multiply(v.grp.matrixWorld);
       const deep = (bx) => Math.min(bx.s[0] / 2 - Math.abs(q.x - bx.c[0]), bx.s[1] / 2 - Math.abs(q.y - bx.c[1]), bx.s[2] / 2 - Math.abs(q.z - bx.c[2])) * m.s * 1000;
       for (const bx of o.geometry.userData.boxes) { if (bx.rot || Math.min(...bx.s) < 0.35) continue;
-        for (const s of hard) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.bone, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+        for (const s of [...hard, ...pump]) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.bone, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
         for (const s of hide) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.hide, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
         if (joint === 'elbowL') continue;                     // (it begins on the inside of her elbow, where forearm and upper arm meet)
         for (let k = joint === 'shoulderL' ? 8 : 0; k < per; k++) { q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]).applyMatrix4(inv); if (deep(bx) > 0) out.line = Math.max(out.line, Math.round(deep(bx))), out.lineAt = tag + ' ' + joint; }
@@ -470,7 +472,7 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const name in DAT
     if (!m.skirts.length) throw new Error(tag + ': no cloth on her: the check would prove nothing');
     for (const sk of m.skirts) { const deep = inCloth(sk, new THREE.Matrix4().copy(v.grp.matrixWorld).invert().multiply(sk.mesh.matrixWorld));
       const put = (what, pt) => { const d = deep(pt); if (d > 3) worst(out.cloth, what, d, tag + ' at ' + pt.toArray().map((x) => x.toFixed(2)).join(' ')); };
-      for (const [nm, R, step] of [['ring', v.rings, 1], ['skin', v.memb, 1]]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); const w = nm === 'skin' ? 'sleeve ' + Math.floor(n / 6) : n < 28 ? 'hoop ' + Math.floor(n / 7) : n < 39 ? 'bladder' : n < 51 ? 'hose ' + Math.floor((n - 39) / 3) : 'roll'; for (const x of ringPts) put(w, q.copy(x).applyMatrix4(m4)); }
+      for (const [nm, R, step] of [['ring', v.rings, 1], ['skin', v.memb, 1]]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); const w = nm === 'skin' ? 'sleeve ' + Math.floor(n / 6) : n < 28 ? 'hoop ' + Math.floor(n / 7) : n < 33 ? 'bladder' : n < 41 ? 'hose ' + Math.floor((n - 33) / 2) : n < 46 ? 'roll' : 'pump'; for (const x of ringPts) put(w, q.copy(x).applyMatrix4(m4)); }
       for (let k = 0; k < TH.count; k++) put('thread ' + Math.floor(k / per), q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]));
       for (const x of hard) put('bone', x); for (const x of hide) put('hide', x); }
     v.memb.getMatrixAt(15, m4); out.limp.push([name, m4.elements[12], m4.elements[13]]);
@@ -488,6 +490,11 @@ dev.st = { ...dev.st, punct: 0 }; run('endure', 0, 300); out.mended = levels(); 
 { const A = v.thread.geometry.attributes.aT.array, ran = (k, n) => { let d = 0, was = A[k * per]; run('endure', 0, n, () => { const now = A[k * per]; if (now < was) d += was - now; was = now; }); return d; };
   const save = dev.st; run('endure', 0, 100); out.vein1 = ran(7, 40); dev.st = { ...save, wv: 0.5 }; run('endure', 0, 100); out.veinHalf = ran(7, 40); dev.st = { ...save, wv: 0, pr: 0 }; run('endure', 0, 200); out.vein0 = ran(7, 40); out.veinShown = shown(7);
   let lo = 9; for (let k = 7 * per; k < 8 * per; k++) lo = Math.min(lo, TH.array[k * 3 + 1]); out.veinLow = lo; dev.st = save; run('endure', 0, 100); }
+// the pump: both lids over some strokes; how often a large drop starts down the vein in that time; at rest
+{ const lid = (e) => { v.rings.getMatrixAt(46 + e * 8 + 5, m4); return m4.elements[13]; }, aT = v.thread.geometry.attributes.aT.array; let was = aT[7 * per], ups = 0, last = 0, lo = 9, hi = 0, sum = [9, 0]; const at = [];
+  run('endure', 0, 480, () => { const a = lid(0), b = lid(1), up = a > b ? 1 : 0; lo = Math.min(lo, a); hi = Math.max(hi, a); sum = [Math.min(sum[0], a + b), Math.max(sum[1], a + b)]; if (up && !last) ups++; last = up; if (aT[7 * per] > was + 0.5) at.push(Math.round((dev.ph % (2 * Math.PI)) * 10) / 10); was = aT[7 * per]; });
+  out.pump = [hi - lo, sum[1] - sum[0], ups, at.length, Math.max(...at) - Math.min(...at)];
+  const save = dev.st; dev.st = { ...save, wv: 0, pr: 0 }; run('endure', 0, 200); const a = lid(0); run('endure', 0, 40); out.pumpRest = [Math.abs(lid(0) - a), Math.abs(lid(0) - lid(1))]; dev.st = save; run('endure', 0, 100); }
 D.onFx({ t: 'fx', kind: 'hollow_jam', pos: [dev.mid.x, dev.mid.y, dev.mid.z] }); out.kick = v.s.kick;
 dev.st = { ...dev.st, back: 1, wv: 0, pr: 0 }; run('endure', 0, 2); out.spill = shown(1); out.stumps = v.glass.visible && v.glass.geometry === D.S.g.belStumps; run('endure', 0, 200); out.dry = shown(1);
 // the line drawn out of her arm; no power
@@ -532,9 +539,14 @@ def model(ctx):
     ctx.check(limp and all(abs(x[1]) > 0.62 and x[2] < 0.6 for x in limp) and all(abs(x[1]) < 0.3 for x in r["limp"] if x[0] == "short skirt"),
               "... where cloth hides her calves the leg sleeves hang over the rails; to the knee, they are on her")
     ctx.check(r["knee"] < 0.03, "the roll is swollen just as high as her knees, whatever her height (%.3f m off)" % r["knee"])
-    ctx.check(r["vein1"] > 0.5 and 0.35 < r["veinHalf"] / r["vein1"] < 0.65 and r["vein0"] < 0.01 and r["veinShown"] and r["veinLow"] < 0.05,
+    ctx.check(r["vein1"] > 0.5 and 0.6 < r["veinHalf"] / r["vein1"] < 0.8 and r["vein0"] < 0.01 and r["veinShown"] and r["veinLow"] < 0.05,
               "the ichor is seen to leave by the vein into the floor, at the pump's pace, and stands when it stands (%.2f, %.2f, %.3f m in 2 s)"
               % (r["vein1"], r["veinHalf"], r["vein0"]))
+    p = r["pump"]
+    ctx.check(p[0] > 0.12 and p[1] < 0.01 and p[2] >= 5 and abs(p[3] - p[2]) <= 1 and p[4] < 0.2,
+              "the two great bellows go up and down against each other on their beam, and each stroke sends one large drop on its way "
+              "(%.2f m of travel, %d strokes, %d drops in 24 s)" % (p[0], p[2], p[3]))
+    ctx.check(max(r["pumpRest"]) < 0.005, "... and with the pump stopped both hang level and still (%s)" % r["pumpRest"])
     ctx.check(r["full"][0] > 0 and not r["leak0"] and 0 < r["half"][0] < r["full"][0] and r["holed"][0] == 0 and r["holed"][1:4] == r["full"][1:4] and r["leak1"]
               and r["cracked"], "a holed tank: one flask split, run dry in twenty seconds, a thread falling from it; the others stand (%s %s %s)" % (r["full"], r["half"], r["holed"]))
     ctx.check(r["mended"] == r["full"] and not r["leak2"], "... and mended it fills again (%s)" % r["mended"])
