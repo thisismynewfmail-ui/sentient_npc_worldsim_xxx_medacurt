@@ -29,7 +29,11 @@ verb reaches a kind only if the kind declared it in a safe class - never one nam
 that browser was sent, and whatever it does that is harsher is put back), the vital floor (no device kills: eased past a
 soft mark, let go to recovery past a hard one, never a step that could kill, and every hook that touches her body held to
 the marks - never past a hard one, never a wound or a death), failing bodies kept out of working devices until clear, the
-workers fed at their places, and the one door to a body part (never an intimate one).
+workers fed at their places, and the one door to a body part (never an intimate one).  The floor does not end at the
+device: a woman it lets out - or the hive's failing power, or the end of her session with nobody to fetch her - is
+`tended` where she lies (n.d["tended"], below) until the hive has her in a place of recovery, whoever frees her first.
+And what a device leaves in her body for days (her med record) is the framework's to see back out of it: the drift in a
+niche, the fade after her release (dev_cradle), one draw a game day a woman (kindspec.DRAW_RULE).
 """
 import collections
 import copy
@@ -113,6 +117,8 @@ FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own 
 # 8.2, integration F-3): kindspec.recovery_for(vital, gen), best first; in a hive of the first generator the Hush Cradle,
 # then the Transport Rack, for every vital.  RECOVERY is that v1 list (manager.first_station still reads it: WP-30).
 RECOVERY = KS.recovery_for(None, 1)
+LET_OUT_R = 24.0              # m: how far, on her own deck, a failing woman is moved on to recovery at once in the world -
+#                               the same hall or the next (economy_minds.md 8.2); farther she is set down, a Keeper sent
 FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
 FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
 MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
@@ -168,7 +174,8 @@ def _session_bg(fn):
     her session's end (sm["taken"]["end_t"]; a kind of recovery is never held to it - its stay is the care); past it
     nothing more is done to her, the hive is asked to move her on ("done") and, half a game hour on with no move, she is
     set down at the device's stand (Devices.session_out_bg).  Whoever calls the kind's bg - Devices.work, the background
-    cursor - the rule is the same.  Nothing for a place she no longer holds."""
+    cursor - the rule is the same.  Nothing for a place she no longer holds.  Round each step of it the framework's own
+    marks on her med record (_marked_bg): the place she lies in, the hour of her last draw."""
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         try:
             if not isinstance(sm, dict):
@@ -179,14 +186,15 @@ def _session_bg(fn):
                 if (where is not None and where != (dev or {}).get("id")) or (where is None and tk.get("stage") == "loose"):
                     return None                         # (moved on or let go in this very turn: not here any more)
             if getattr(self, "recovery", False):
-                return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
+                return _marked_bg(self, fn, H, hive, dev, slot, nid, sm, dtc, now)
             end = _session_end_bg(H, hive, dev, slot, nid, tk, now)
             if end is None:
-                return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
+                return _marked_bg(self, fn, H, hive, dev, slot, nid, sm, dtc, now)
             t0 = _num(now, 0.0) - max(0.0, _num(dtc, 0.0))
             out = None
             if t0 < end:
-                out = fn(self, H, hive, dev, slot, nid, sm, min(_num(dtc, 0.0), end - t0), min(_num(now, 0.0), end))
+                out = _marked_bg(self, fn, H, hive, dev, slot, nid, sm, min(_num(dtc, 0.0), end - t0),
+                                 min(_num(now, 0.0), end))
             if _num(now, 0.0) >= end:
                 D = getattr(H, "devices", None)
                 if D is not None and hasattr(D, "session_out_bg"):
@@ -200,6 +208,79 @@ def _session_bg(fn):
     bg.__doc__ = getattr(fn, "__doc__", None)
     bg.__wrapped__ = fn
     return bg
+
+
+# ---------------------------------------------------------------------- her med record: the framework's marks
+# What a kind's procedure does to her med record is the kind's; two things about it no kind may get wrong are the
+# framework's, set round every step of every kind, in the world (_update_held) and out of it (_marked_bg):
+#   med["draw_t"]  the clock time of her last draw - of whatever machine: stamped while a kind of kindspec.draw_kinds()
+#                  raises plasma, hb or plt.  The daily draw budget stands on it (audit D6: kindspec.DRAW_RULE).
+#   med["tone_r"]  what a game day where she is held does to her muscle tone (kindspec.tone_day) - the drift
+#                  (dev_cradle.drift) moves her tone at it wherever it runs; off again when she leaves the place.  Only
+#                  in a factory hive: her tone starts there at kindspec's default; a hive of the first generator knows none.
+def _draw_levels(med):
+    return tuple(_f((med if isinstance(med, dict) else {}).get(f)) for f in KS.DRAW_MED)
+
+
+def _drew(k, med, before, now, dtc):
+    """Did the step of dtc clock seconds that ended at `now` draw her (_draw_levels before it)?  Then her last draw is
+    now.  A kind that drifts her med itself (Kind.med_drift: the frame) has let it fall in the same step: a draw is what
+    stands above that."""
+    if not isinstance(med, dict):
+        return False
+    from . import dev_cradle as DCR
+    days = max(0.0, _f(dtc)) / GAME_DAY if getattr(k, "med_drift", False) else 0.0
+    for f, was, v in zip(KS.DRAW_MED, before, _draw_levels(med)):
+        if v > max(0.0, was + DCR.OUT.get(f, 0.0) * days) + 2e-6:
+            med["draw_t"] = round(_f(now), 1)
+            return True
+    return False
+
+
+def _place(hive, dev, med):
+    """Where she is held, on her med record: the place's rate for her muscle tone (see above)."""
+    if gen_of(hive) < 2 or not isinstance(med, dict):
+        return
+    if med.get("tone") is None:
+        med["tone"] = KS.MED_DEFAULTS["tone"]
+    r = KS.tone_day((dev or {}).get("kind"), 2)
+    if r is None:
+        med.pop("tone_r", None)
+    elif med.get("tone_r") != r:
+        med["tone_r"] = r
+
+
+def _marked_bg(k, fn, H, hive, dev, slot, nid, sm, dtc, now):
+    """One step of a kind's bg on her index mirror, the framework's marks round it (her tone's rate, her last draw)."""
+    med = sm.get("med")
+    _place(hive, dev, med)
+    lv = _draw_levels(med) if KS.draws((dev or {}).get("kind")) else None
+    out = fn(k, H, hive, dev, slot, nid, sm, dtc, now)
+    if lv is not None:
+        _drew(k, sm.get("med"), lv, now, dtc)
+    return out
+
+
+HB_MARK, PLT_MARK = 0.25, 0.35          # the Orrery's and the Spinneret's own stops: past them a deficit does no more
+
+
+def _deficits(b, med, secs):
+    """What the draws' deficits do to her body in the world, wherever she is, while they last (economy_minds.md 8.1) -
+    bounded both ways: thin blood tires her (energy at most 1 - 0.6 hb, hb counted to the Orrery's stop) and few
+    platelets let a wound bleed longer (its bleeding x (1 + plt), plt counted to the Spinneret's stop) - the share that
+    adds never takes her blood loss past the vital floor's clear mark.  secs: the clock seconds this call stands for."""
+    if not isinstance(med, dict) or b is None or not b.alive:
+        return
+    hb = _f(med.get("hb"))
+    if hb > 0.0:
+        b.energy = min(b.energy, 1.0 - 0.6 * min(hb, HB_MARK))
+    plt = min(_f(med.get("plt")), PLT_MARK)
+    if plt > 0.0 and secs > 0.0 and b.total_bleed() > 0.0:
+        ml = 0.0
+        for p in b.parts.values():                  # (what each wound sheds in that time as it clots: Body.tick's rates)
+            clot = 0.06 if p.get("dressed") else 0.012
+            ml += max(0.0, _f(p.get("bleed"))) * (1.0 - math.exp(-clot * secs)) / clot
+        b.blood = max(min(b.blood, b.blood_max * (1.0 - FLOOR["blood"][0])), b.blood - ml * plt)
 
 
 def _session_end_bg(H, hive, dev, slot, nid, tk, now):
@@ -280,11 +361,12 @@ def held_flags(kind, gen=1):
     return {"sitting": False, "working": False, "lies": False}
 
 
-def recovery_kinds(vital=None, gen=1):
+def recovery_kinds(vital=None, gen=1, bleeding=False):
     """Where a failing woman goes, best first (integration F-3, economy_minds.md 8.2): the live kinds whose recovery row
-    treats the vital (None: any) in a hive of generator `gen` - v1: the Hush Cradle, then the Transport Rack."""
+    treats the vital (None: any of them) in a hive of generator `gen` - v1: the Hush Cradle, then the Transport Rack.
+    bleeding: a part of her still bleeds."""
     try:
-        return KS.recovery_for(vital if vital in KS.NEEDS else None, gen)
+        return KS.recovery_for(vital if vital in KS.NEEDS else "vital", gen, bleeding)
     except Exception:
         errors.report("a Hollow device: the recovery kinds", who=str(vital))
         return RECOVERY
@@ -1260,6 +1342,52 @@ class _SavedBody:
         return 1.0 - self.blood / max(1.0, self.blood_max)
 
 
+# ---------------------------------------------------------------------- tended: the floor past the device (audit D1(a))
+# The floor lets a woman out at a hard mark because her body is failing - and what fails it goes on: a wound, her thirst,
+# the cold of a dark deck - while the nearest place of recovery may be two decks away and every Keeper busy.  So the floor
+# stays on her where she lies.  n.d["tended"] (the index's mirror: sm["tended"]) is a light record, not a hold: no
+# procedure, nothing to open, nobody's leave to ask - she may get up and walk, and anyone may take her out of there.
+#
+#     {"v": the vital she was let out on, or None (the power gave out, her session's bound: her body was well),
+#      "why": how she came out of the device - one of TENDED_OUT, or any other way out while her body was failing,
+#      "t": clock time, "hive": id, "dev", "kind": the device she came out of,
+#      "to": the place of recovery a Keeper was last sent to take her to (a device id) or None, "ot": when (clock time)}
+#
+# While it stands (Devices._tend_body, after each step of her body in the world):
+#   * no vital goes past its hard mark - nor, past it already when she was let out, any further - and no step her body can
+#     take next reaches a lethal line.  The wounds she came out with are bound, and held shut where another drop would
+#     take her past it; a wound somebody gives her after that is theirs, and what it sheds she loses as anyone would;
+#   * within the hive's walls she is kept as the halls keep what they hold: her core eased into HALL_BAND, her hunger and
+#     thirst eased under FED_MAX (the dehydration then mends as a body mends it) - eased, TEND_WARM and TEND_FEED a game
+#     hour, never set.
+# And while her body is failing the hive is told to fetch her (_fetch): an order for a Keeper (prio 3, why "failing") to
+# the best free place of recovery, said again every TEND_EVERY; out of the world, where nobody sees it, she is there at
+# once.  It ends when she is in a place of recovery; once her body is clear, in any device, pen or stand; when she is out
+# of the hive's hands, or dead.
+TENDED_OUT = ("floor", "power", "bound")     # the ways out that are the hive's own doing: tended, whatever her body
+FETCHED_OUT = TENDED_OUT + ("gone",)         # ... the ways out after which the hive sends a Keeper for her while she fails
+TEND_EVERY = 30.0             # clock s between two orders for a let-out woman whose body is failing
+TEND_STEP = 25.0              # clock s: the longest step of her body reckoned with (200x is 10 a tick, a device's two)
+TEND_SHORT = {"blood": 0.02, "water": 0.02, "food": 0.02, "air": 2.0, "cold": 2.0, "heat": 1.5}     # short of lethal
+TEND_FEED = 1.0               # hunger and thirst past FED_MAX, a game hour
+TEND_WARM = 2.0               # degrees toward the halls' band, a game hour
+
+
+def _failing_order(o):
+    """Is this order a failing woman's, to recovery ("failing", or the Cantor's own "failing:<vital>")?"""
+    return str(o.get("why") or "").startswith("failing")
+
+
+def tended(H, who):
+    """The `tended` record (above) of a woman let out of a device and not yet in recovery, or None.  who: an NPC, an id
+    or a record dict."""
+    mgr = _npcs(H)
+    n = mgr.active.get(who) if isinstance(who, str) else who
+    d = mgr.index.get(who) if n is None else n if isinstance(n, dict) else getattr(n, "d", None)
+    td = (d or {}).get("tended")
+    return td if isinstance(td, dict) and isinstance(d.get("taken"), dict) else None
+
+
 def cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 
@@ -1544,6 +1672,11 @@ class Devices:
         self.dirty = set()          # dev ids whose state waits to be pushed
         self.pushed = {}            # dev id -> real time of the last push
         self.held = set()           # ids of the people in the world held in a device
+        self.tended = set()         # ids of the women let out of one and not yet in recovery (their records': "tended")
+        self._out = {}              # the captives out of the world at the last _round: nid -> the index's med record of one
+        #                             no device holds (None: held - her kind settles it), read again as she comes back
+        self._caps = set()          # every hive's captives at the last _round
+        self._round_t = None        # the clock time of the last _round
         self.offers = {}            # id(conn) -> ((x, y, z) of the panel's anchor, {(verb, place)} it offered, enabled)
         self.by_console = {}        # (x, y, z) console cell -> dev id (hive["consoles"]: N-4, G-15)
         # runtime only, never saved (integration F-14): the panel engine's (sent, holding, traces, logs, lockrt) and the
@@ -1994,6 +2127,7 @@ class Devices:
                 "full": "It has no free place for her.",
                 "taken": "Somebody else holds that place.",
                 "held elsewhere": "She's held elsewhere.",
+                "drawn today": "She was drawn within the day: it will not take her before tomorrow.",
                 "dead": "Nobody in that capsule any more.",
                 "it holds nobody": "It holds nobody.",
                 "no such device": "There's no device there.",
@@ -2082,6 +2216,8 @@ class Devices:
             return "held elsewhere"
         if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, n):
             return "failing"                        # (her body is failing: recovery or a pen, never a working device)
+        if gen_of(hive) >= 2 and KS.drawn_today(dev["kind"], n.d.get("med"), self._now()):
+            return "drawn today"                    # (one draw a game day, whichever machine drew last: audit D6)
         if slot is None or not (0 <= slot < len(dev["occ"])):
             return "full"
         if dev["occ"][slot] and dev["occ"][slot] != n.id:
@@ -2093,6 +2229,7 @@ class Devices:
         hive, dev = self.get(dev_id)
         if dev is not None and slot is None:
             slot = self.free_slot(dev, n.id)
+        self._back(n)                               # (just come into the world: her med record as the index kept it)
         why = self._refuse(n, hive, dev, slot)
         if why:
             return why
@@ -2161,6 +2298,8 @@ class Devices:
             if k_ is not None and not (getattr(k_, "recovery", False) or getattr(k_, "passage", False)) \
                     and _fail_v(sm.get("failing")):
                 return "failing"                    # (the floor's flag: her body frozen failing - recovery only)
+            if hive is not None and gen_of(hive) >= 2 and KS.drawn_today(dev["kind"], sm.get("med"), self._now()):
+                return "drawn today"                # (one draw a game day: as _refuse)
             if hive is None or dev is None or slot is None or not (0 <= slot < len(dev["occ"])):
                 return "full"
             if dev["occ"][slot] and dev["occ"][slot] != nid:
@@ -2332,6 +2471,9 @@ class Devices:
                 self._look_slot(dev, slot, None)
         except Exception:
             errors.report("a Hollow device: a freed place's look", who=nid)
+        for med in ((n.d.get("med") if n is not None else None), (self.s.npcs.index.get(nid) or {}).get("med")):
+            if isinstance(med, dict):
+                med.pop("tone_r", None)             # (out of the place: her tone at the outside rate again - _place)
         k = KINDS.get((dev or {}).get("kind"))
         if k is None:
             return
@@ -2427,6 +2569,10 @@ class Devices:
                 _guarded_note(ah.get("kind") or "?", "release:%s" % why, put, n.id)
         if why != "death":
             try:
+                self._tend(n, hive, ah, why)
+            except Exception:
+                errors.report("a Hollow device: the floor on a woman let out", who=n.id)
+            try:
                 self.CM.on_release(self.H, n, ah, why, by)
             except Exception:
                 errors.report("a Hollow device: the mind at release", who=n.id)
@@ -2476,6 +2622,10 @@ class Devices:
             rec["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
             if isinstance(rec.get("taken"), dict):
                 rec["taken"]["stage"] = "loose"
+            td = self._tend_record(ah, why, _fail_v(sm.get("failing") or rec.get("failing")), self._now())
+            if td is not None:
+                rec["tended"], sm["tended"] = td, dict(td)
+                self.tended.add(nid)
             if isinstance(sm.get("med"), dict):
                 rec["med"] = dict(sm["med"])
             bp = (rec.get("body") or {}).get("pregnant")
@@ -2654,6 +2804,10 @@ class Devices:
             work = dtc
             if over:
                 work = 0.0 if eased else max(0.0, min(dtc, end - (now - dtc)))   # (the part of this step before it)
+            if not isinstance(n.d.get("med"), dict):
+                n.d["med"] = {}
+            _place(hive, dev, n.d["med"])            # (the framework's marks on her med record: _marked_bg's, in the world)
+            lv = _draw_levels(n.d["med"]) if KS.draws(dev["kind"]) else None
             try:
                 # (her body failing - the vital floor's soft mark - or her session over: the kind's ease instead of its
                 #  procedure; either held to the marks by run_hook - never past a hard mark in one call, never a wound)
@@ -2668,8 +2822,12 @@ class Devices:
                                                         dtc - work, now) or [])
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
+            if lv is not None:
+                _drew(k, n.d.get("med"), lv, now, dtc)
             if n.d.get("ahold") is not ah:
                 return                              # (the procedure moved her on: the Maw's intake)
+            if not k.stasis:
+                _deficits(n.body, n.d.get("med"), dtc)
             if self._floor(n, k, hive, dev, ah, rt, 0.0, now):
                 return                              # (what the procedure did to her took her to a hard mark: let go)
             n.d["med"] = n.d.get("med") or {}
@@ -2806,6 +2964,9 @@ class Devices:
         if lvl >= 1 and _fail_v(n.d.get("failing")) != vital:
             mark_failing(self, n, vital, now)   # (failing: no working device takes her until she is clear - failing())
         if lvl >= 2 and not rec:
+            if getattr(k, "passage", False) and isinstance(n.d.get("tended"), dict):
+                return False                    # (let out before and on her way to recovery through here: the floor is on
+                                                #  her already - _tend_body - and out of it she would only wait again)
             return Devices._let_out(self, n, k, hive, dev, ah, vital, now)
         if lvl >= 1 and not rec:
             if ah.get("ease") != vital:
@@ -3021,10 +3182,11 @@ class Devices:
             return False
 
     def _let_out(self, n, k, hive, dev, ah, vital, now, lethal=False):
-        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free device of
-        the kinds whose recovery row treats the failing vital, best first (recovery_kinds; v1: a Hush Cradle, else a
-        berth - stasis stops her clock; it needs the hive's power), else (or a step from death, whatever the kind) set
-        down safely beside the device.  Returns True (she is out of this device)."""
+        """She is failing past a hard mark (or a step from a lethal line): let go to recovery (economy_minds.md 8.2) - moved
+        on at once to the best free place of recovery that treats the failing vital on her own deck within LET_OUT_R (the
+        same hall or the next); farther, on another deck, none free - or a step from death, whatever the kind - set down
+        safely beside the device, and `tended` there while the hive sends a Keeper to take her to one (_release: _tend).
+        Returns True (she is out of this device)."""
         H = getattr(self, "H", None)
         if H is None:
             return False
@@ -3032,23 +3194,407 @@ class Devices:
         # (watched a while: a death soon after the floor let her out is said aloud - hooks.on_death, FLOOR_WATCH)
         n.hollow_floor = (round(_f(now), 1), dev.get("kind"), vital, bool(lethal))
         if not lethal:
-            a = dev.get("a") or [0, 0, 0]
-            for kind in recovery_kinds(vital, gen_of(hive)):     # (the rows that treat it, best first: F-3)
-                if kind == dev.get("kind"):
-                    continue
-                if KINDS.get(kind) is not None and KINDS[kind].stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05:
-                    continue
-                cands = [d for d in self.devices_of(hive, kind) if not d.get("broken") and d.get("on", True)
-                         and self.free_slot(d, n.id) is not None]
-                cands.sort(key=lambda d: (d["a"][0] - a[0]) ** 2 + (d["a"][2] - a[2]) ** 2 + ((d["a"][1] - a[1]) * 2) ** 2)
-                for d2 in cands:
-                    if self.transfer(n, d2["id"], None, None) is None:
-                        H.log("%s was failing in %s (%s): moved on to %s." % (name, k.noun, vital, KINDS[kind].noun),
-                              hive.get("id"))
-                        return True
+            for d2 in self.recovery_places(hive, vital, n.id, dev, near=LET_OUT_R, body=n.body):
+                if self.transfer(n, d2["id"], None, None) is None:
+                    H.log("%s was failing in %s (%s): moved on to %s." % (name, k.noun, vital, KINDS[d2["kind"]].noun),
+                          hive.get("id"))
+                    return True
         self.release(n, "floor")
         H.log("%s was failing in %s (%s): let out beside it." % (name, k.noun, vital), hive.get("id"))
         return True
+
+    def recovery_places(self, hive, vital=None, nid=None, frm=None, near=None, body=None):
+        """The free places of recovery for a body failing on `vital` (None: any), best first (economy_minds.md 8.2): those
+        on her own deck, then by the kind's rank for the vital (recovery_kinds; body: her live body - whether a part of her
+        still bleeds counts), then the nearest.  Only those that would take her now: up, on a deck with power, a free place
+        for nid.  frm: the device she is in or a position; near: only those on that deck within so many metres."""
+        gen = gen_of(hive)
+        bleeding = body is not None and _f(body.total_bleed()) > 0.0
+        rank = {k: i for i, k in enumerate(recovery_kinds(vital, gen, bleeding))}
+        at, deck, here = None, None, None
+        if isinstance(frm, dict):
+            at, deck, here = frm.get("a"), KS.deck_index(frm), frm.get("id")
+        elif frm is not None:
+            at, deck = frm, self._deck_of(hive, frm)
+        out = []
+        for d in ((hive or {}).get("devices") or {}).values():
+            r = rank.get(d.get("kind"))
+            if r is None or d.get("id") == here or not self._up(hive, d) or self.free_slot(d, nid) is None:
+                continue
+            a = d["a"]
+            dist = math.dist(a, at) if at is not None else 0.0
+            same = deck is None or KS.deck_index(d) == deck
+            if near is not None and (not same or dist > near):
+                continue
+            out.append((0 if same else 1, r, dist, str(d.get("id")), d))
+        out.sort(key=lambda e: e[:4])
+        return [e[4] for e in out]
+
+    def _deck_of(self, hive, pos):
+        """The deck (kindspec.deck_index's 0..2) of a position in the hive - the surface reads as deck 1, a hive of the
+        first generator has one."""
+        if gen_of(hive) < 2:
+            return 0
+        try:
+            from . import background as BG
+            return max(1, min(3, int(BG.deck_at(hive, pos) or 1))) - 1
+        except Exception:
+            errors.report("a Hollow device: which deck a place lies on", who=(hive or {}).get("id"))
+            return 0
+
+    def _up(self, hive, dev):
+        """Would this place of recovery do its work now: whole, on, its deck not dark - and for a pod that stops her clock
+        the hive's power (without it she only lies in it)?"""
+        if dev.get("broken") or not dev.get("on", True):
+            return False
+        k = KINDS.get(dev.get("kind"))
+        if k is None or (k.stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05):
+            return False
+        if gen_of(hive) >= 2:
+            failed = ((hive.get("eco") or {}).get("power") or {}).get("failed")
+            if isinstance(failed, list) and len(failed) == 3 and failed[KS.deck_index(dev)]:
+                return False
+        return True
+
+    # ------------------------------------------------------------------ tended (the record and its rules: "tended" above)
+    def _tend_record(self, ah, why, vital, now):
+        """Her `tended` record as she comes out of a device (ah: the hold she had) - None when nothing asks for one."""
+        if why in ("death", "transfer", "admin", "capture") or not (vital or why in TENDED_OUT):
+            return None
+        return {"v": vital, "why": why, "t": round(_f(now), 1), "hive": ah.get("hive"), "dev": ah.get("dev"),
+                "kind": ah.get("kind"), "to": None, "ot": None}
+
+    def _tend(self, n, hive, ah, why):
+        """She is out of the device (in the world, set down beside it): the floor stays on her from this very moment, and -
+        her body failing, the hive's own doing - a Keeper is sent for her."""
+        now = self._now()
+        vital = failing(self.H, n)
+        td = self._tend_record(ah, why, vital, now)
+        if td is None:
+            return None
+        n.d["tended"] = td
+        n.tend_rt = None
+        self.tended.add(n.id)
+        self._tend_body(n, td, 0.0, self._within(hive, n.pos))
+        if vital and why in FETCHED_OUT:
+            self._fetch(hive, n.id, td, vital, now, n.pos, n.body)
+        sm = self.s.npcs.index.get(n.id)
+        if sm is not None:
+            sm["tended"] = dict(td)
+        return td
+
+    def _tend_end(self, nid, n=None):
+        """The record gone: from her, the index and the watch."""
+        self.tended.discard(nid)
+        if n is not None:
+            n.d.pop("tended", None)
+            n.tend_rt = None
+        sm = self.s.npcs.index.get(nid)
+        if sm is not None:
+            sm.pop("tended", None)
+
+    def _tend_over(self, n, td):
+        """Is it over for a woman in the world (the ends named above)?"""
+        tk = n.d.get("taken")
+        if not n.alive or not isinstance(tk, dict) or tk.get("hive") != td.get("hive"):
+            return True
+        ah = n.d.get("ahold")
+        if ah:
+            # (a working device takes only a body that is clear; one she only passes through is not where she stays)
+            k = KINDS.get(ah.get("kind"))
+            return not getattr(k, "passage", False)
+        if n.d.get("display") or tk.get("stage") == "pen":
+            return failing(self.H, n) is None
+        return False
+
+    def _within(self, hive, pos):
+        """Does pos lie within the hive's walls?  (A stand-in's hive, or one whose plan is not there: it does.)"""
+        fn = getattr(self.H, "inside", None)
+        if hive is None or not callable(fn):
+            return hive is not None
+        return bool(fn(hive, pos, 1.0))
+
+    def _tend_step(self, dt):
+        """Every tick, after the bodies of the world have had their step: the floor on every let-out woman in it - once a
+        clock second for one at rest, each tick while she bleeds."""
+        now = self._now()
+        step = max(0.0, _f(dt)) * _f(self.s.clock.scale, 1.0)
+        for nid in list(self.tended):
+            n = self.s.npcs.active.get(nid)
+            if n is None:
+                continue                            # (out of the world her body stands still: _round has her)
+            td = n.d.get("tended")
+            try:
+                if not isinstance(td, dict) or self._tend_over(n, td):
+                    self._tend_end(nid, n)
+                    continue
+                rt = self._tend_rt(n, td)
+                rt["acc"] += step
+                if rt["acc"] < 1.0 and not n.body.total_bleed() > 0.0:
+                    continue
+                if now >= rt["wt"]:
+                    rt["wt"] = now + 1.0
+                    rt["walls"] = self._within(self.H.hives.get(td.get("hive")), n.pos)
+                acc, rt["acc"] = rt["acc"], 0.0
+                self._tend_body(n, td, acc, rt["walls"])
+            except Exception:
+                errors.report("a Hollow device: the floor on a woman let out", who=nid)
+
+    def _tend_rt(self, n, td):
+        """The guard's own notes on her (runtime, never saved): the most each vital may come to from here on, her wounds'
+        bleeding and her core as the guard last left them.  Made when she is let out, or when she is back in the world."""
+        rt = getattr(n, "tend_rt", None)
+        if rt is None or rt.get("t") != td.get("t"):
+            b = n.body
+            need = vital_needs(b)
+            for _, p in body_parts(b):
+                if _f(p.get("bleed")) > 0.0:
+                    p["dressed"] = True              # (the wounds she came out with: bound - each clots five times as fast)
+            rt = n.tend_rt = {"t": td.get("t"), "acc": 0.0, "wt": -1e18, "walls": True, "core": _f(b.temp, 37.0),
+                              "cap": {v: min(max(FLOOR[v][2], need[v]), FLOOR[v][3] - TEND_SHORT[v]) for v in FLOOR},
+                              # part -> [its bleeding, how much of it is of the wounds she came out with]; what the
+                              # others - somebody's, after - have shed since (a share of her blood)
+                              "bled": {k: [_f(p.get("bleed"))] * 2 for k, p in b.parts.items() if _f(p.get("bleed")) > 0.0},
+                              "theirs": 0.0}
+        return rt
+
+    def _tend_body(self, n, td, step, walls):
+        """The floor on a let-out woman's body, after a step of it of `step` clock seconds (the rules: "tended" above).
+        walls: she lies within the hive."""
+        b = n.body
+        rt = self._tend_rt(n, td)
+        cap = rt["cap"]
+        gh = max(0.0, step) / GAME_HOUR
+        self._tend_blood(b, rt, max(0.0, step))
+        b.dehyd = min(b.dehyd, cap["water"])
+        b.starve = min(b.starve, cap["food"])
+        b.spo2 = max(b.spo2, 98.0 - cap["air"])
+        b.breath = max(b.breath, 0.9)                # (no step ends with water over her head: a breath lasts 25 s)
+        lo, hi = 37.0 - cap["cold"], 37.0 + cap["heat"]
+        t = _f(b.temp, 37.0)
+        if walls:
+            for f in ("hunger", "thirst"):
+                v = _f(getattr(b, f))
+                if v > FED_MAX:
+                    setattr(b, f, max(FED_MAX, v - TEND_FEED * gh))
+            if t < HALL_BAND[0]:
+                t = max(t, min(HALL_BAND[0], rt["core"] + TEND_WARM * gh))
+            elif t > HALL_BAND[1]:
+                t = min(t, max(HALL_BAND[1], rt["core"] - TEND_WARM * gh))
+        b.temp = rt["core"] = clamp(t, lo, hi)
+        need = vital_needs(b)
+        for v in cap:
+            cap[v] = max(FLOOR[v][2], min(cap[v], need[v]))       # (as she mends, so does the mark she is held to)
+
+    def _tend_blood(self, b, rt, step):
+        """Her blood, held (_tend_body): the wounds she came out of the device with never take her loss past her mark, nor
+        within the longest step of a lethal one; what somebody else's have shed since comes on top of it."""
+        bled, bmax = rt["bled"], max(1.0, _f(b.blood_max, 1.0))
+        theirs = 0.0
+        for name, p in b.parts.items():
+            now = _f(p.get("bleed"))
+            was, mine = bled.get(name) or (0.0, 0.0)
+            if now <= 0.0:
+                bled.pop(name, None)
+                continue
+            if now < was:
+                mine *= now / was                    # (it clots, the one wound as the other)
+            bled[name] = [now, min(mine, now)]
+            theirs += now - bled[name][1]
+        rt["theirs"] += theirs * step / bmax
+        door = {id(p) for _, p in body_parts(b)}     # (the parts a device may see to: a wound elsewhere is only reckoned with)
+        shut = [(name, b.parts[name]) for name in bled if id(b.parts[name]) in door and bled[name][1] > 0.0]
+        rest = sum(m for name, (_, m) in bled.items() if id(b.parts[name]) not in door)
+        most = min(rt["cap"]["blood"], FLOOR["blood"][3] - TEND_SHORT["blood"] - rest * TEND_STEP / bmax) + rt["theirs"]
+        b.blood = max(b.blood, bmax * (1.0 - most))
+        own = sum(bled[name][1] for name, _ in shut)
+        room = max(0.0, (b.blood - bmax * (1.0 - most)) / TEND_STEP - rest)
+        if own > room:
+            for name, p in shut:                     # (held shut: only what the longest step may take is let through)
+                gone = bled[name][1] * (1.0 - room / own)
+                p["bleed"] = max(0.0, p["bleed"] - gone)
+                bled[name] = [p["bleed"], bled[name][1] - gone]
+
+    def _fetch(self, hive, nid, td, vital, now, pos, body=None):
+        """The hive told to take a let-out woman to recovery: an order for a Keeper (prio 3, why "failing": above everything
+        else a Keeper does) to the best free place that treats her vital (recovery_places), not one other such orders fill
+        already.  One that stands for her is kept while its place can still take her or a Keeper is carrying it out - only
+        its time renewed: never dropped from under a Keeper on its way.  Returns the order, or None: no place is free (she
+        is asked for again in TEND_EVERY - and stays tended)."""
+        td["ot"] = round(_f(now), 1)
+        if not isinstance(hive, dict) or hive.get("dead"):
+            return None
+        orders = [o for o in hive.get("orders") or () if isinstance(o, dict)]
+        kinds = recovery_kinds(vital, gen_of(hive))
+        for o in orders:
+            if o.get("id") != nid or _f(o.get("prio"), 1.0) < 3.0:
+                continue
+            hv, d2 = self.get(o.get("to")) if isinstance(o.get("to"), str) else (None, None)
+            claimed = bool(o.get("by")) and now - _f(o.get("bt"), -1e18) < 90.0
+            if _failing_order(o) and hv is hive and d2.get("kind") in kinds and self._up(hive, d2) \
+                    and (claimed or self.free_slot(d2, nid) is not None):
+                o["t"] = round(_f(now), 1)
+                td["to"] = d2["id"]
+                return o
+            if claimed and not _failing_order(o):
+                return None                          # (being taken to the warmth of a lit pen: economy's; from there on)
+        spoken = collections.Counter(o.get("to") for o in orders if o.get("id") != nid and _failing_order(o))
+        places = self.recovery_places(hive, vital, nid, pos, body=body)
+        open_ = [d for d in places if sum(1 for o in d.get("occ") or () if not o) > spoken.get(d["id"], 0)]
+        td["to"] = None
+        for d2 in open_ or places:
+            from . import cantor as CANTOR
+            got = CANTOR.order(hive, {"id": nid, "to": d2["id"], "why": "failing", "t": round(_f(now), 1), "prio": 3})
+            if isinstance(got, dict):
+                td["to"] = d2["id"]
+                return got
+            return None                              # (an order above it stands for her)
+        return None
+
+    # ------------------------------------------------------------------ the round: women no device holds just now
+    def _round(self, now):
+        """Once a real second: what the framework keeps for the women who were in its devices and are not held now - the
+        hive's captives in its niches, loose or let out, and those who are free again.  Their med records (the drift in a
+        niche is the beat's: manager, beat2):
+        * a captive back in the world carries on from what the index kept while she was out of it (her own record is older:
+          written when she left it), never from before;
+        * one taken again: what her last stay left is reckoned up to that moment (dev_cradle.retaken), then drifts here;
+        * a free woman's is brought up to date (dev_cradle.fade) - days out of the world at once;
+        * what the deficits do to her body while they last (_deficits).
+        And the let-out: their records kept in step with the index, a Keeper sent for while they fail (_fetch) - out of the
+        world, straight to the best place of recovery."""
+        from . import dev_cradle as DCR
+        mgr = self.s.npcs
+        idx, act = mgr.index, mgr.active
+        secs = max(0.0, now - self._round_t) if self._round_t is not None else 0.0
+        self._round_t = now
+        out, caps = {}, set()
+        for hive in list(getattr(self.H, "hives", {}).values()):
+            v2 = gen_of(hive) >= 2
+            for nid in list(hive.get("captives") or ()):
+                sm = idx.get(nid)
+                if not isinstance(sm, dict) or not sm.get("alive"):
+                    continue
+                caps.add(nid)
+                n = act.get(nid)
+                try:
+                    if n is None:
+                        self._round_out(DCR, hive, nid, sm, v2, now, out)
+                    else:
+                        self._back(n)
+                        self._round_in(DCR, hive, n, sm, v2, now, secs)
+                except Exception:
+                    errors.report("a Hollow device: a captive no device holds", who=nid)
+        for nid in self._caps - caps:
+            sm = idx.get(nid)
+            if nid not in act and isinstance(sm, dict) and sm.get("alive") and isinstance(sm.get("med"), dict):
+                DCR.fade(sm["med"], now)            # (got away out of anyone's sight: free from now on)
+        self._out, self._caps = out, caps
+        for n in list(act.values()):
+            med = n.d.get("med")
+            if not isinstance(med, dict) or isinstance(n.d.get("taken"), dict) or not n.alive:
+                continue
+            try:
+                self._round_free(DCR, n, med, now, secs)
+            except Exception:
+                errors.report("a Hollow device: a woman who got away", who=n.id)
+        for nid in list(self.tended):
+            if nid not in act and not isinstance((idx.get(nid) or {}).get("taken"), dict):
+                self._tend_end(nid)                 # (away from the hive while nobody saw)
+
+    def _back(self, n):
+        """A captive the last round had out of the world, now in it: what the index kept meanwhile is the later word - her
+        med record (no device's: held, her kind settles it - dev_cradle.settle and its like) and whether she is tended."""
+        if n.id not in self._out:
+            return
+        kept = self._out.pop(n.id)
+        sm = self.s.npcs.index.get(n.id)
+        if sm is None:
+            return
+        if isinstance(kept, dict) and not n.d.get("ahold"):
+            med = n.d["med"] = dict(n.d.get("med") or {}, **kept)
+            sm["med"] = dict(med)
+        td = sm.get("tended")
+        if isinstance(td, dict):
+            n.d["tended"] = dict(td)
+        elif n.d.pop("tended", None) is not None:
+            self.tended.discard(n.id)
+
+    def _round_in(self, DCR, hive, n, sm, v2, now, secs):
+        """One captive in the world (_round)."""
+        tk = n.d.get("taken") if isinstance(n.d.get("taken"), dict) else {}
+        med = n.d.get("med")
+        if isinstance(med, dict):
+            held = bool(n.d.get("ahold"))
+            if "ft" in med:
+                DCR.retaken(med, _f(tk.get("t"), now))
+                sm["med"] = dict(med)
+            if v2 and med.get("tone") is None:
+                med["tone"] = KS.MED_DEFAULTS["tone"]
+            if not held:
+                _deficits(n.body, med, secs)
+        td = n.d.get("tended")
+        if not isinstance(td, dict):
+            sm.pop("tended", None)
+            return
+        self.tended.add(n.id)
+        if td.get("why") in FETCHED_OUT and tk.get("stage") == "loose" and not n.d.get("ahold") \
+                and now >= _f(td.get("ot"), -1e18) + TEND_EVERY:
+            vital = failing(self.H, n)
+            if vital:
+                self._fetch(hive, n.id, td, vital, now, n.pos, n.body)
+        sm["tended"] = dict(td)
+
+    def _round_out(self, DCR, hive, nid, sm, v2, now, out):
+        """One captive out of the world (_round): her body stands still in her record, her med record is the index's."""
+        tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else {}
+        med = sm.get("med")
+        if isinstance(med, dict):
+            if "ft" in med:
+                DCR.retaken(med, _f(tk.get("t"), now))
+            if v2 and med.get("tone") is None:
+                med["tone"] = KS.MED_DEFAULTS["tone"]
+        out[nid] = med if isinstance(med, dict) and tk.get("stage") != "held" else None
+        td = sm.get("tended")
+        if not isinstance(td, dict):
+            return
+        self.tended.add(nid)
+        vital = _fail_v(sm.get("failing"))
+        if tk.get("stage") != "loose":
+            hv, dev = self.get(tk.get("dev")) if tk.get("dev") else (None, None)
+            if vital is None or getattr(KINDS.get((dev or {}).get("kind")), "recovery", False):
+                self._tend_end(nid)
+            return                                  # (failing in a niche: the Cantor's to move, as anyone there)
+        if vital is None or td.get("why") not in FETCHED_OUT or now < _f(td.get("ot"), -1e18) + TEND_EVERY:
+            return
+        # (nobody is there to see it: no Keeper's walk to wait for - but only while the hive has hands to do it)
+        td["ot"] = round(now, 1)
+        if hive.get("dead"):
+            return
+        for d2 in self.recovery_places(hive, vital, nid, sm.get("pos")):
+            if self.put_record(nid, d2["id"], None, by=hive.get("cantor"), how="keeper") is None:
+                self.H.log("%s was failing: taken to %s." % (sm.get("name") or nid, KINDS[d2["kind"]].noun), hive.get("id"))
+                self._tend_end(nid)
+                return
+
+    def _round_free(self, DCR, n, med, now, secs):
+        """One who is nobody's captive now (_round): what the machines left in her fades (dev_cradle.fade), her bone as her
+        body has grown it back; the index knows it too, should a hive take her again out of anyone's sight."""
+        if n.d.get("tended") is not None:
+            self._tend_end(n.id, n)
+        sm = self.s.npcs.index.get(n.id)
+        kept = (sm or {}).get("med")
+        if isinstance(kept, dict) and _f(kept.get("ft"), -1e18) > _f(med.get("ft"), -1e18):
+            med.update(kept)                        # (reckoned out of the world, in the index: the later word)
+        _deficits(n.body, med, secs)
+        wt = n.d.get("was_taken") if isinstance(n.d.get("was_taken"), dict) else {}
+        had = "ft" in med
+        bone = round(n.body.bone_density(), 4)
+        grown = abs(_f(med.get("bone"), 1.0) - bone) >= 0.001
+        if grown:
+            med["bone"] = bone
+        if (DCR.fade(med, now, wt.get("back")) or had or grown) and sm is not None:
+            sm["med"] = dict(med)
 
     def _pin(self, n, ah):
         at = ah.get("at")
@@ -3092,10 +3638,14 @@ class Devices:
 
     # ------------------------------------------------------------------ the devices' own work
     def step(self, dt):
-        """Every tick: state pushes that waited; the panel engine's live tick (panel.tick_live paces itself to 0.5 real s:
-        the overload fuses, the sparkline rings, every open panel's changed values - and a panel whose player walked off,
-        died or whose device is gone closed, hdev_close); once a real second the held who left the world forgotten."""
+        """Every tick: the floor on the women let out of a device (_tend_step: their bodies have just had this tick's
+        step); state pushes that waited; the panel engine's live tick (panel.tick_live paces itself to 0.5 real s: the
+        overload fuses, the sparkline rings, every open panel's changed values - and a panel whose player walked off, died
+        or whose device is gone closed, hdev_close); once a real second the round (_round: the women no device holds now)
+        and the held who left the world forgotten."""
         tt = self._tt()
+        if self.tended:
+            self._tend_step(dt)
         if self.dirty:
             for did in list(self.dirty):
                 if tt - self.pushed.get(did, -1e9) >= PUSH_MIN:
@@ -3106,6 +3656,10 @@ class Devices:
             errors.report("a Hollow device panel: the live tick")
         if tt - self._t1 >= 1.0:
             self._t1 = tt
+            try:
+                self._round(self._now())
+            except Exception:
+                errors.report("a Hollow device: the round of the women no device holds")
             # held people who left the world without being let go (released past the radius): forget them here
             for nid in list(self.held):
                 if nid not in self.s.npcs.active:

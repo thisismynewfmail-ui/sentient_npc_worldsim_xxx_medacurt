@@ -19,7 +19,9 @@ proves they agree), so a test, a tool or the browser harness can load it without
                                 the v1 tables and decisions, reproduced exactly (tests/fixtures/cantor_v1.py: R-11)
     CROWNED, kinds_making, kinds_with_hook, store_kinds, mend_kinds, staff_sources, machines, flags
                                 what the other kind-naming sites read (economy_minds.md 4.5), derived from the rows
-    chores_for, chore_score, draw_kinds, flow_graph, WILL_READS, will, worst_need, fallback_for (gen 2)
+    draw_kinds, DRAW_RULE, drawn_today   the daily draw budget: one draw a game day a woman, every draw kind (audit D6)
+    tone_day(k, gen)            what a game day in this kind does to her muscle tone (economy_minds.md 8.3)
+    chores_for, chore_score, flow_graph, WILL_READS, will, worst_need, fallback_for (gen 2)
     dump()                      every row normalised to JSON (tools/dump_kindspec.py writes it)
 
 The DSL (economy_minds.md 4.3).  A rule is a list of clauses, ANDed; a clause is [path, op, value]; {"any": [rule, ...]}
@@ -1323,17 +1325,29 @@ def _derive():
     compile_rule(V1["show"])
 
 
-def recovery_for(need=None, gen=1):
+# Where the order of economy_minds.md 8.2 is not the rows' own prio, in a factory hive: a fever goes to the Hush Cradle
+# before the Orchard (sedated, she cools to the halls' band), and lost blood to the Mending Arbour first only while a part
+# of her still bleeds - closed, the Orchard gives it back.  (need, kind) -> its rank for that need
+RECOVERY_RANK = {("heat", "cradle"): 0, ("blood", "arbour"): 9}
+
+
+def recovery_for(need=None, gen=1, bleeding=False):
     """Where a failing woman (or a Cantor exit for `need`) goes: the live kinds whose recovery row treats it, best
-    first (prio, then block order).  need None: every recovery kind.  In a v1 hive this is wave 0's RECOVERY, the Hush
-    Cradle then the Transport Rack, for every vital."""
+    first (prio, then block order; RECOVERY_RANK's exceptions in a factory hive - bleeding: a part of her bleeds).  need
+    None: every recovery kind; "vital": every one that treats one of the floor's vitals (a failing body whose vital
+    nobody names: never a place that only rests the tired).  In a v1 hive this is wave 0's RECOVERY, the Hush Cradle then
+    the Transport Rack, for every vital."""
     out = []
     for k in BLOCK_ORDER:
         if not SPECS[k]["live"]:
             continue
         r = field(k, "recovery", gen)
-        if r and (need is None or need in r["treats"]):
-            out.append((r["prio"], _INDEX[k], k))
+        if not r or not (need is None or need in r["treats"] or (need == "vital" and set(r["treats"]) & set(VITALS))):
+            continue
+        rank = r["prio"]
+        if gen == 2 and not (need == "blood" and bleeding):
+            rank = RECOVERY_RANK.get((need, k), rank)
+        out.append((rank, _INDEX[k], k))
     return tuple(k for _, _, k in sorted(out))
 
 
@@ -1352,15 +1366,19 @@ def crown_order(power):
     return tuple(makers + rest) if low else tuple(rest + makers)
 
 
-def rested(med, for_kinds=(), purged=False, gen=1, body=None):
+def rested(med, for_kinds=(), purged=False, gen=1, body=None, now=None):
     """Is she fit for every one of `for_kinds` - each a kind (its entry gate for generator `gen`) or a mark of
     REST_MARKS ("staff": cantor._rested's limits, "show": gallery._rested's, "recovered": the Hush Cradle's v1 rested
     exit)?  purged: her cradle vapour was purged during this stay - the hush mark is waived (F-11).  body: her live
-    body, for gates that read it (None: out of the world)."""
-    ctx = {"med": med if isinstance(med, dict) else {}, "body": body, "waive": ("med.hush",) if purged else None}
+    body, for gates that read it (None: out of the world).  now: the clock - a factory hive's draw kinds are gated by
+    the daily draw budget too (drawn_today: a draw whose hour nobody can tell for want of a clock counts as today's)."""
+    ctx = {"med": med if isinstance(med, dict) else {}, "body": body, "waive": ("med.hush",) if purged else None,
+           "now": now}
     for k in for_kinds:
         rule = REST_MARKS[k] if k in REST_MARKS else entry_rule(k, gen)
         if rule and not compile_rule(rule)(ctx):
+            return False
+        if gen == 2 and drawn_today(k, med, now):
             return False
     return True
 
@@ -1424,15 +1442,58 @@ def kinds_making(res, gen):
 DRAW_MED = ("plasma", "hb", "plt")
 
 
+# The daily draw budget (audit D6): a woman is drawn at most once a game day, whichever machine draws - the frame, the
+# Orrery, the Spinneret, the Thorn's press, the Bellows, the Bloom: every kind of draw_kinds().  Each deficit a draw
+# leaves (plasma, her haemoglobin, her platelets) stays under its own stop, but no gate of one kind reads what another
+# has just taken; the budget is on the woman.  Her last draw is med.draw_t, a clock time: the framework stamps it while a
+# kind's procedure raises one of DRAW_MED, in the world and out of it (devices._drew) - no kind keeps it, none can
+# forget it.  A factory hive's allocator holds every draw kind's gate to DRAW_RULE (alloc.DRAW_RULE, the same clause:
+# tested), rested() above does, and a draw kind takes nobody drawn within the day (devices.Devices._refuse).
+DRAW_GAP_H = 24.0
+DRAW_RULE = [["med.draw_h", ">=", DRAW_GAP_H]]
+
+
+def draws(kind):
+    """Does this kind draw her blood or plasma: does its med row raise plasma, hb or plt, in either generator?  (A kind
+    without a row - a test's own - draws nothing the registry knows of.)"""
+    r = SPECS.get(kind)
+    if r is None:
+        return False
+    rows = [r["med"]] + ([r["v2"]["med"]] if "med" in r["v2"] else [])
+    return any((_fin((m.get(f) or {}).get("in")) or 0.0) > 0 for m in rows for f in DRAW_MED)
+
+
 def draw_kinds():
-    """The kinds that draw her blood or plasma - the per-woman daily draw budget on med.draw_t covers them all (audit
-    D6): every kind whose med row raises plasma, hb or plt, in either generator."""
-    out = []
-    for k in BLOCK_ORDER:
-        rows = [SPECS[k]["med"]] + ([SPECS[k]["v2"]["med"]] if "med" in SPECS[k]["v2"] else [])
-        if any(_fin((m.get(f) or {}).get("in")) and m[f]["in"] > 0 for m in rows for f in DRAW_MED):
-            out.append(k)
-    return tuple(out)
+    """The kinds that draw her blood or plasma, in block order - the per-woman daily draw budget covers them all."""
+    return tuple(k for k in BLOCK_ORDER if draws(k))
+
+
+def drawn_today(kind, med, now=None):
+    """Would this kind draw her a second time within a game day (the budget's one question)?  False for a kind that
+    draws nothing and for a woman never drawn; now None (nobody has a clock): any draw she remembers counts."""
+    t = _fin((med if isinstance(med, dict) else {}).get("draw_t"))
+    if t is None or not draws(kind):
+        return False
+    return _fin(now) is None or (now - t) / GAME_HOUR < DRAW_GAP_H
+
+
+TONE_STILL, TONE_WORK = -0.1, -0.02      # her muscle tone, a game day: held still in a machine; at labour
+
+
+def tone_day(kind, gen=1):
+    """What a game day in this kind does to her muscle tone by itself (economy_minds.md 8.3): a machine that holds her
+    still wastes it, labour hardly (a crowned woman's, one walking or working at a station), stasis not at all; nor does
+    the drift touch it in a kind that moves it itself (its row's med or its recovery rates name tone: the Drover trains
+    it).  None for a kind without a row: the outside rate."""
+    if kind not in SPECS:
+        return None
+    body = field(kind, "body", gen) or {}
+    if body.get("stasis") or "tone" in (field(kind, "med", gen) or {}):
+        return 0.0
+    r = _fin(((field(kind, "recovery", gen) or {}).get("rates") or {}).get("tone"))
+    if r is not None:
+        return 0.0 if r > 0 else r * 24.0       # (a recovery kind's own rate is a game hour's)
+    return TONE_WORK if field(kind, "crowned", gen) or body.get("posture") in ("walking", "working") else TONE_STILL
 
 
 # where a med need points the recovery choice (the worst first): a field's share of its v1 exit mark
@@ -1454,7 +1515,7 @@ def worst_need(med):
     return best[1] if best else None
 
 
-def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False):
+def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False, now=None):
     """Where a Keeper leading her goes when the order's device is gone or full (alien_actions.HollowLead's fallbacks,
     alien_mind._bg_orders' and _dest_for's station): the kinds in order - the caller takes the first with a free place.
     failing: her body is failing (devices.failing: True, or the vital's name).
@@ -1462,18 +1523,19 @@ def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False
     gen 1: exactly the v1 order (manager.first_station's: first_order_v1) - the hives of generator 1 behave as before.
     gen 2 (economy_minds.md 4.5, condition-aware): a failing body to the recovery kinds for that vital only; else the
     order's own fallbacks (its `fb`: her exit's destinations), else the recovery kinds treating her worst need - then
-    the doctrine's first stations whose entry gate she passes (never a draw for a drained woman)."""
+    the doctrine's first stations whose entry gate she passes (never a draw for a drained woman, nor a second one
+    within a game day: drawn_today, by the clock now)."""
     if gen != 2:
         return tuple(first_order_v1(med, doctrine, bool(failing)))
     if failing:
-        return recovery_for(failing if failing in VITALS else None, 2)
+        return recovery_for(failing if failing in VITALS else "vital", 2)
     fb = [k for k in (order.get("fb") or ()) if isinstance(k, str)] if isinstance(order, dict) else []
     if not fb:
         need = worst_need(med)
         if need is not None:
             fb = list(recovery_for(need, 2))
     for k in first_station_v1(doctrine):
-        if k not in fb and (k not in SPECS or rested(med, (k,), gen=2, body=body)):
+        if k not in fb and (k not in SPECS or rested(med, (k,), gen=2, body=body, now=now)):
             fb.append(k)
     return tuple(fb)
 
