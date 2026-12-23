@@ -368,7 +368,7 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     stepped device's turn in one: turn_steps).  Returns True when the device was worked."""
     mgr = H.s.npcs
     wt = dev.get("wt")
-    wt = wt if type(wt) is float or type(wt) is int else _num(wt, now)
+    wt = wt if type(wt) is float and -math.inf < wt < math.inf else _num(wt, now)      # (NaN compares false: junk)
     dtc = now - wt
     dtc = 0.0 if dtc < 0.0 else GAME_DAY if dtc > GAME_DAY else dtc
     start = now - dtc
@@ -422,6 +422,8 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
         except Exception:
             errors.report("a Hollow device at work", who=dev.get("id"))
         for slot, nid, sm, s0, e in out:
+            if i and not (slot < len(dev.get("occ") or ()) and dev["occ"][slot] == nid):
+                continue                            # (let go in an earlier step of this turn: no more of it for her)
             lo = s0 if i == 0 else max(t0, s0)      # (a clock behind the device's runs from its own time)
             hi = min(t1, e)
             if hi - lo > 1e-9:
@@ -563,7 +565,7 @@ def ready(H, hive, dtc, now):
     (economy_minds.md 2.4.1 in closed form within the beat; plan WP-ECONZ (a)): the orders of women who left the world
     adopted as pending moves, and the moves due by now landed at their ETAs (each place worked to its ETA: the cursor's
     own landing, done first).  Returns the record economy.settle reads: {"t0", "land": [(eta, from device id or None,
-    to device id, nid, failing)], "turns": True} - its window counts each woman in her old place until her ETA and in
+    to device id or None, nid, failing, her session's end there or None)], "turns": True} - its window counts each woman in her old place until her ETA and in
     the new one after it, and takes the turns of the power makers and the makers of cells at their times (turn_steps;
     this beat's cursor then passes over them).  A v1 hive, or a beat of no time: None."""
     if not _v2(hive):
@@ -586,10 +588,41 @@ def ready(H, hive, dtc, now):
             _land(H, hive, now)
         except Exception:
             errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
+        try:
+            _bounds(H, hive, now)
+        except Exception:
+            errors.report("the Hollow (background): the session clock's bounds", who=hive.get("id"))
         last = LAST.setdefault(hive.get("id"), {})
         rec["land"] = list(last.get("land") or ())
         last["turns"] = _t(now)                     # (this beat's window takes the stepped devices' turns: the
     return rec                                      #  cursor passes over them)
+
+
+def _bounds(H, hive, now):
+    """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
+    under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
+    bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
+    failing, her session's end) - the window counts her in her place until t, her work until its end).  So the bound falls at its clock time at every cadence, as
+    a landing does at its ETA.  Returns how many were set down."""
+    from . import devices as D
+    fn = getattr(H.devices, "bounds_due", None)
+    if not callable(fn):
+        return 0
+    rec = LAST.setdefault(hive.get("id"), {})
+    stepped = set(_turned(hive))                    # (a power maker or a maker of cells takes its turns in the
+    n = 0                                           #  ledger's window at fixed clock times at every cadence: its own
+    for t, nid, did in fn(hive, now):               #  turn sets her down there, never one taken ahead of the ledger)
+        hv, dev = H.devices.get(did)
+        if dev is None or hv is not hive or did in stepped:
+            continue
+        fl = bool(D.failing(H, nid))
+        end = _num(((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t"), None)
+        work_to(H, hive, dev, t)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        if tk.get("dev") != did:
+            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl, end))      # (end: as _complete notes it)
+            n += 1
+    return n
 
 
 def _held_at(H, nid, sm=None):

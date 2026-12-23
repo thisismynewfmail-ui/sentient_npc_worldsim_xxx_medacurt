@@ -318,8 +318,8 @@ function meshChunk(m) {
       const sh = T.shape[id];
       const mt = meta[base + y];
       if (sh === 'none') continue;
+      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
       if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
-      if (bare && bare[id]) continue;
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
       } else if (sh === 'liquid') {

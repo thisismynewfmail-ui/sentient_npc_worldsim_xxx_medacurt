@@ -74,6 +74,16 @@ def check(ok, what):
     return ok
 
 
+def first_only(fn):
+    """The section's hive has the fourteen's kinds and its stand-ins: no factory kind is live in it (a live rest kind that a
+    hive has not built is no place to go: alloc.rest_for)."""
+    def run(*a, **kw):
+        with _hs().lives():
+            return fn(*a, **kw)
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    return run
+
+
 def guarded(fn):
     """A section that fails as a whole (an exception) is one FAIL, not a crash."""
     def run(*a, **kw):
@@ -1808,10 +1818,13 @@ def r_standing():
     check([bool(m) for p, m in out] == [True, True, True, False],
           "standing: the floor's ask (prio 3) replaces a standing move of prio 1-2, never one of prio 3 (%r)" % out)
     dn = woman("wd", st="sess", kind="orrery", dev="o1", end_t=NOW - 60.0, since=NOW - 5 * GH)
-    got = [bool(run(snap([dict(dn, appt=True, appt_p=p)], [dev("o1", "orrery", free=0), dev("shelf1", "shelfward")])))
-           for p in (1, 2)]
-    check(got == [True, False], "standing: her session's 'done' (prio 2) replaces a need move (prio 1) and never a "
-                                "standing prio-2 move (%r)" % got)
+    vl = woman("wv", st="sess", kind="organ", dev="or1", end_t=NOW - 60.0, since=NOW - 5 * GH, med={"hoarse": 0.95})
+    places = [dev("o1", "orrery", free=0), dev("or1", "organ", free=0), dev("shelf1", "shelfward", free=8)]
+    got = [bool(run(snap([dict(w, appt=p is not None, appt_p=p)], places))) for w in (dn, vl) for p in (None, 1, 2)]
+    check(got == [True, False, False, True, True, False],
+          "standing: her session's end alone replaces no move - a need had taken the finished woman and she is on her way: turned "
+          "round to rest at every decision she never arrived; an exit rule of her place (prio 2: she is hoarse) replaces a need "
+          "move (prio 1), never a standing prio-2 one (%r)" % got)
     hdev, shelf = dev("heart1", "inmost", free=0), dev("shelf1", "shelfward", free=8)
     ho = woman("ho", st="sess", kind="inmost", dev="heart1", deck=2, end_t=NOW - 5.0, since=NOW - 12 * GH, appt=True,
                appt_p=3)
@@ -2438,6 +2451,7 @@ def w_orders():
 
 
 @guarded
+@first_only
 def w_capsule_f3():
     """Audit F3: a woman docked in a capsule (a transit kind) has her decision re-opened at 1 gh - asked done, her
     standing order dropped - and not before."""
@@ -2919,6 +2933,7 @@ def _heart_case(case):
 
 
 @guarded
+@first_only
 def w_heart_stops():
     """The verifier's finding 5: a departure the Cantor arranged is never a heart stop - (a) her row's exit, (b) the
     floor's soft ask, (c) her session's end while a tag lasts, (d) her session's end while the next heart is on her
@@ -2942,6 +2957,7 @@ def w_heart_stops():
 
 
 @guarded
+@first_only
 def w_heart_oow():
     """Finding 4 and 8 out of the world: a vacant Heart is refilled in an unwatched hive (heart_fit's out-of-world
     reading); a handover out of the world goes in turn - the outgoing heart's pending move (why handover: no stop),

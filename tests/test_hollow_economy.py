@@ -25,7 +25,9 @@
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_economy.py
 """
+import contextlib
 import copy
+import io
 import json
 import re
 import math
@@ -529,6 +531,9 @@ def sec_e5():
     H, hive, d = hive_with([("sx_gen", 3, 0), ("sx_stair", 3, 2), ("sx_fever", 2, 1), ("sx_heart", 2, 1),
                             ("cocoon", 3, 1), ("sx_ward", 1, 3), ("cradle", 2, 1)])
     stair, fever, heart, coc, ward, cr = (d[i] for i in range(1, 7))
+    for sm in H.s.npcs.index.values():              # (nobody's session ends within the scene's 50 game hours: past its end
+        if (sm.get("taken") or {}).get("end_t"):    #  a woman's machine does nothing more with her, and asks no heat for it)
+            sm["taken"]["end_t"] = H.now() + 1e6
     eco = hive["eco"]
     L = eco["line"]
     for i in range(40):
@@ -1652,13 +1657,20 @@ def sec_record():
     got = ECO.draw(hive, "faces", 1)
     ECO.put(hive, "mimic", 0.3)
     ECO.learn(hive, "lexicon", 0.2, sub="t9")
-    stray = ECO.put(hive, "no_such_thing", 5.0)
+    from sentient.core import errors
+    seen, buf = set(errors._seen), io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        stray = ECO.put(hive, "no_such_thing", 5.0)
+    told = [k for k in errors._seen if k not in seen]
+    for k in told:                                  # (asked for: not one of the suite's own errors)
+        del errors._seen[k]
     check(hive["faces"] == 2 and isinstance(hive["faces"], int) and got == 1 and near(ECO.study(hive, "mimic"), 0.3,
                                                                                     ab=1e-9)
-          and near(ECO.study(hive, "lexicon", "t9"), 0.2, ab=1e-9) and stray == 0.0
-          and "no_such_thing" not in hive["eco"]["stock"] and "faces" not in hive["eco"]["stock"],
+          and near(ECO.study(hive, "lexicon", "t9"), 0.2, ab=1e-9) and stray == 0.0 and len(told) == 1
+          and "no_such_thing" in buf.getvalue() and "no_such_thing" not in hive["eco"]["stock"]
+          and "faces" not in hive["eco"]["stock"],
           "the hive's own counters (faces) stay its v1 keys; knowledge goes to study (study/learn); a stray key banks "
-          "nothing")
+          "nothing, and is said (%d)" % len(told))
 
 
 def main():
