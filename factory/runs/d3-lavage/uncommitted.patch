@@ -1,253 +1,83 @@
-diff --git a/sentient/hollow/dev_lavage.py b/sentient/hollow/dev_lavage.py
-index 7b266129..e1101248 100644
---- a/sentient/hollow/dev_lavage.py
-+++ b/sentient/hollow/dev_lavage.py
-@@ -38,9 +38,10 @@ FOOT = 0.35                 # with the line shaft slack they walk it on foot, no
- TORQUE_MIN = 0.3            # below it the shaft no longer turns the floor
- GAP = 2.0                   # the least between two walkers
- FLOOR = 0.085                     # m the moving floor's upper side lies over the deck
--STEP = 0.06                       # ... and how much higher she lifts herself over its bank, stepping on
-+EDGE = 0.4, 0.25                  # ... and off its edge a stride down to the deck: this far out she stands on it, over this much
-+BED_X, BED_Z = 0.5, 0.45          # the floor's own edges: half its width, and how far behind the entry its lip lies
- OUT_X = 1.1                       # m off the lane's middle: where they stand aside
--CLEAR = 1.6                 # metres past the last pillars where the nearer row steps off (its ribs stand 0.6 past them)
-+CLEAR = 1.6                 # metres past the last pillars where the nearest place to step off is (its ribs stand 0.6 past them)
- WAIT_X = {"long": 1.1, "short": 1.5}      # how far to a side they wait: the short lane's first ribs stand by the entry
- ROUND = 0.4                 # ... and there they step round them, this far back
- ASIDE = 1.2                 # off the last scale, a step to the side: out of the next one's way
-@@ -98,10 +99,16 @@ class Lavage(Kind):
-         pillars, vap = ARCHES["short" if dev.get("var") == "short" or n < 15 else "long"]
-         return pillars, vap, n
+diff --git a/docs/hollow-kinds/lavage.md b/docs/hollow-kinds/lavage.md
+index dd8d2b14..0e65508f 100644
+--- a/docs/hollow-kinds/lavage.md
++++ b/docs/hollow-kinds/lavage.md
+@@ -99,7 +99,8 @@ the lane, ten throats with a crown of small teeth, glowing cores in the warm arc
+ entry to exit every four seconds, and runs down when the floor stands. Jammed, one scale by the entry stands up on the
+ shard wedged under it and trembles. The scales are real plates; their group slides by one pitch, over and over. `laneAt` is
+ the server's `stand_at`, checked at every metre by `tests/kinds/lavage.py`; `slotFrame` places live women and stand-ins
+-with it. Her soles are on the scales wherever a foot of hers can still be over them, and on the deck beyond (`height`). Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
++with it. Her soles are on the scales wherever a foot of hers can still be over them, and on the deck beyond (`height`). Each arch's vapour thickens while
++somebody walks under it. Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
+ sets the cores and the throats. Near 12 draws (13 jammed) and under 30,000 triangles, far 4 draws. The pillars leave a metre
+ between them: nothing of the machine stands nearer the middle than 0.47 m below shoulder height.
  
-+    @classmethod
-+    def is_short(cls, dev):
-+        return len(cls.lane(dev)[0]) < 8
-+
-     @classmethod
-     def off_at(cls, dev, slot):
--        """Metres along at which the woman of `slot` steps off: clear of the last ribs, two rows of two."""
--        return cls.lane(dev)[0][-1] + CLEAR + (1 - ((int(slot) >> 1) & 1))
-+        """Metres along at which the woman of `slot` steps off, clear of the last ribs: two rows of two past the long
-+        lane; past the short one a single file, all to the left (the Lull Censer's console is worked from the right)."""
-+        row = 3 - (int(slot) & 3) if cls.is_short(dev) else 1 - ((int(slot) >> 1) & 1)
-+        return cls.lane(dev)[0][-1] + CLEAR + row
- 
-     @classmethod
-     def through(cls, dev, p):
-@@ -124,23 +131,34 @@ class Lavage(Kind):
-     def side(slot):
-         return -1.0 if int(slot) % 2 == 0 else 1.0
- 
-+    @staticmethod
-+    def height(x, back):
-+        """How high her soles are at a place: x metres off the lane's middle, `back` behind its entry.  The moving floor's
-+        height as long as either foot of a broad woman can still be over it, and from there a stride down to the deck's."""
-+        d = max(abs(x) - BED_X, back - BED_Z)
-+        k = clamp((EDGE[0] - d) / EDGE[1])
-+        return FLOOR * k * k * (3.0 - 2.0 * k)
-+
-     @classmethod
-     def stand_at(cls, dev, slot, p):
-         """(across, along, turn, up) of the woman of `slot` at p metres, in the lane's own frame: across to her right,
-         along the way the floor runs, turn in radians to her left, up the height her soles are at (the deck's, or the
--        moving floor's).  Waiting (p < 0) she stands beside the entry; walking she
--        keeps to the lane's middle (the pillars leave a metre between them); past the last arch she steps aside.  The
--        browser's slotFrame is this same formula (kind_lavage.js laneAt)."""
-+        moving floor's: `height`, by the place she is at).  Waiting (p < 0) she stands beside the entry, and steps on over
-+        the floor's edge (the row behind comes round over its lip); walking she keeps to the lane's middle (the pillars
-+        leave a metre between them); past the last arch she steps aside.  The browser's slotFrame is this same formula
-+        (kind_lavage.js laneAt)."""
-         s, row = cls.side(slot), (int(slot) >> 1) & 1
--        off = cls.off_at(dev, slot)
-+        off, short = cls.off_at(dev, slot), cls.is_short(dev)
-         if p < 0.0:
-             k = min(1.0, -p / 1.2)
--            short = len(cls.lane(dev)[0]) < 8
--            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k) + STEP * 4.0 * k * (1.0 - k)
-+            x = WAIT_X["short" if short else "long"] * (k * k if row else k)
-+            back = k if row else ROUND * 4.0 * k * (1.0 - k) if short else 0.0
-+            return s * x, -back, 0.0, cls.height(x, back)
-         if p <= off:
-             return 0.0, p, 0.0, FLOOR
-         k = min(1.0, (p - off) / ASIDE)
--        return s * OUT_X * k, off, s * 0.5 * math.pi * k, FLOOR * (1.0 - k)
-+        s = -1.0 if short else s
-+        return s * OUT_X * k, off, s * 0.5 * math.pi * k, cls.height(OUT_X * k, -off)
- 
-     def body_at(self, dev, slot, n=None):
-         """Where she is now on the floor (a free place: beside the entry, where its next walker waits)."""
-@@ -601,6 +619,18 @@ class Lavage(Kind):
-         H.s.npcs._write(rec)
-         return 1, 1
- 
-+    def _last_steps(self, H, hive, dev, slot, nid):
-+        """The floor up to the moment she is let off: her place is empty by now, and without her in it what she walked since
-+        its last turn (a whole beat, out of the world) would be nobody's."""
-+        occ = dev.get("occ") or []
-+        if not (0 <= slot < len(occ)) or occ[slot] not in (None, nid):
-+            return
-+        was, occ[slot] = occ[slot], nid
-+        try:
-+            self.advance(H, hive, dev, H.now())
-+        finally:
-+            occ[slot] = was
-+
-     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-         """She is off the floor by whatever way: her loop slides back along the rail.  Out of the world, what she had walked
-         through is owed her (her record is in other hands just now)."""
-@@ -608,6 +638,8 @@ class Lavage(Kind):
-         ws = (dev.get("proc") or {}).get("w")
-         if not isinstance(ws, list) or not (0 <= slot < len(ws)):
-             return
-+        self._last_steps(H, hive, dev, slot, nid)
-+        ws = dev["proc"]["w"]
-         w, ws[slot] = ws[slot], None
-         if isinstance(w, dict) and w.get("id") == nid and how not in ("death", "gone") and f_(w.get("q")) > f_(w.get("a")):
-             if n is not None:
-diff --git a/sentient/hollow/kspec/lavage.py b/sentient/hollow/kspec/lavage.py
-index 3236baa1..927245a7 100644
---- a/sentient/hollow/kspec/lavage.py
-+++ b/sentient/hollow/kspec/lavage.py
-@@ -41,8 +41,11 @@ ROW = dict(
-              "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev",
-              "ttl": 60.0}],
-     verbs={"halt": "care", "vent": "sabotage", "jam": "sabotage", "catch": "release", "free": "release",
--           "restart": "hive", "unjam": "hive"},
--    effects={"vent": "stop", "jam": "jam"},
-+           "restart": "hive", "unjam": "hive",
-+           # (the framework's own, which every panel of this kind has: its words, its dials, its override, its overload)
-+           "speak": "care", "tap": "care", "dial": "care", "override": "release", "ov_open": "sabotage",
-+           "ov_push": "sabotage", "retune": "hive"},
-+    effects={"vent": "stop", "jam": "jam", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
-     harsh={"on": "up"},
-     mind={
-         "modes": ("walk", "stop", "count", "whisper", "endure", "panic"),
 diff --git a/web/js/hollow/kind_lavage.js b/web/js/hollow/kind_lavage.js
-index 9726a171..b633cf23 100644
+index 2b561586..fcb32fe4 100644
 --- a/web/js/hollow/kind_lavage.js
 +++ b/web/js/hollow/kind_lavage.js
-@@ -21,11 +21,21 @@ const laneOf = (short) => (short ? SHORT : LONG);
- const ASIDE = 1.2, FREE = -2, PITCH = 0.36;               // (a step aside past the last ribs; a place nobody has; the scales' pitch)
- const CLEAR = 1.6, ROUND = 0.4;                           // (how far past the last pillars they step off; how far round the first ribs of the short lane)
- const lastOf = (L) => L.pil[L.pil.length - 1];
-+const offOf = (short, slot) => lastOf(short ? SHORT : LONG) + CLEAR + (short ? 3 - (slot & 3) : 1 - ((slot >> 1) & 1));      // (the short lane: a file, all to the left)
-+const endOf = (L) => lastOf(L) + CLEAR + (L === SHORT ? 3 : 1) + 0.4;                                                 // (where the scales go under)
-+// how high her soles are, x off the middle and `back` behind the entry: the scales' height, and off their edge a stride down to the deck's
-+function height(x, back) {
-+  const d = Math.max(Math.abs(x) - 0.5, back - 0.45), k = c01((0.4 - d) / 0.25);
-+  return FLOOR_Y * k * k * (3 - 2 * k);
-+}
- export function laneAt(short, slot, p, out) {
--  const s = slot % 2 === 0 ? -1 : 1, row = (slot >> 1) & 1, off = lastOf(short ? SHORT : LONG) + CLEAR + (1 - row);
--  if (p < 0) { const k = Math.min(1, -p / 1.2); out[0] = s * (short ? 1.5 : 1.1) * k; out[1] = -row * k - (short ? ROUND * 4 * k * (1 - k) : 0); out[2] = 0; out[3] = FLOOR_Y * (1 - k) + 0.06 * 4 * k * (1 - k); }
--  else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
--  else { const k = Math.min(1, (p - off) / ASIDE); out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = FLOOR_Y * (1 - k); }
-+  const row = (slot >> 1) & 1, off = offOf(short, slot);
-+  let s = slot % 2 === 0 ? -1 : 1;
-+  if (p < 0) {
-+    const k = Math.min(1, -p / 1.2), x = (short ? 1.5 : 1.1) * (row ? k * k : k), back = row ? k : short ? ROUND * 4 * k * (1 - k) : 0;
-+    out[0] = s * x; out[1] = -back; out[2] = 0; out[3] = height(x, back);
-+  } else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
-+  else { const k = Math.min(1, (p - off) / ASIDE); if (short) s = -1; out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = height(1.1 * k, -off); }
-   return out;
- }
- const HAZE_MAX = 0.12;                                    // a thin, dry haze: her clothes and her face are always plain to see
-@@ -125,7 +135,7 @@ function shapes(g, short) {
-   const L = laneOf(short), K = short ? 'S' : 'L', e = ends(L);
-   if (g['lavRibs' + K]) return;
-   g['lavRibs' + K] = ribs(L, 1);
--  g['lavScales' + K] = scales(0.34, -(lastOf(L) + CLEAR + 1.35), 1);
-+  g['lavScales' + K] = scales(0.34, 0.05 - endOf(L), 1);
-   // the webs: old skin between the two ribs of a pair, high up, where the pair closes over the lane
-   const webs = [];
-   L.pil.forEach((p, i) => { for (const s of [-1, 1]) {
-@@ -169,6 +179,9 @@ const num = (v) => (typeof v === 'number' && v - v === 0 ? v : 0);
- function alongOf(dev, s) { const o = dev.st.o, z = Array.isArray(o) ? o[s] : undefined; return typeof z === 'number' && z > -90 ? floorD(dev) - z : FREE; }
- const isShort = (dev) => !!(dev.g && dev.g.var === 'short');
- 
-+const LEVER = { long: [1.03, 0.85, -0.82], short: [1.72, 0.86, -0.6] };
-+const hands = (lv) => ({ put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', lv], _: ['tend', lv] });
-+
- const KIND = {
-   tier: 'hero',
-   at: [0, 1.4, -10],
-@@ -195,12 +208,13 @@ const KIND = {
-     [0, 2.4, -7, 1.6, WARM, (d) => (isShort(d) ? 0.25 + 0.75 * c01(d.st.ht) : 0) * d.glowK]],
-   pick: [[-1.1, 0, -7.7, 1.1, 3.3, 0.6]],
-   // the hive's hands: only ever on the machine, at the entry and between the first arches
--  service: { put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', [0.66, 0.84, 0.4]], _: ['tend', [0.66, 0.84, 0.4]] },
-+  service: hands(LEVER.long),
-+  layoutOf: (dev) => (isShort(dev) ? { service: hands(LEVER.short) } : {}),
-   sound: { r: 22, fn: 'lavage' },
- 
-   parts(q, variant) {
-     const L = laneOf(variant === 'short'), far = q < 0.7, bone = [], chitin = [], glow = [], n = L.pil.length, e = ends(L), qk = far ? q : 0.6;
--    const last = lastOf(L), exit = -(last + CLEAR + 1.4);
-+    const last = lastOf(L), exit = -endOf(L);
-     // the spine: one, from the first portal to the last, thick over the vapour arches, thinning to the end
-     const line = []; for (let i = 0; i <= 10; i++) { const z = e[0] + (e[1] - e[0]) * i / 10; line.push([0, spineY(z, L) + 0.03, z]); }
-     if (far) bone.push(sweep(line, (t) => 0.12 - 0.04 * t, { radial: 5, nseg: 12, q: 1 }));
-@@ -260,23 +274,27 @@ const KIND = {
-         for (let j = 0; j < 3; j++) { const c = at(cp, 0.22 + j * 0.27); chitin.push(sweep([[c[0] + s * 0.03, c[1] - 0.02, z - 0.13], [c[0] - s * 0.05, c[1], z], [c[0] + s * 0.03, c[1] + 0.02, z + 0.13]], 0.011, { radial: 3, nseg: 4, q: 1, cap: true })); }
-       }
-     });
--    // the floor's banks: two low, plated flanks the scales run between, open past the last arch where they step aside
-+    // the floor's banks: two low, plated flanks the scales run between, open at the entry where they step on and past the last arch where
-+    // they step aside
-+    const b0 = L === SHORT ? -0.42 : -0.62;
-     for (const s of [-1, 1]) {
--      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.036, 0.5 + (-(last + 1.0) - 0.5) * i / 8]);
--      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.75), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.09, { q: 0.4, seed: 72 + s }));
--      glow.push(sweep([[s * 0.507, 0.088, 0.3], [s * 0.509, 0.088, -last / 2], [s * 0.507, 0.088, -(last + 0.85)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
-+      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.036, b0 + (-(last + 1.0) - b0) * i / 8]);
-+      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.75), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.075, { q: 0.4, seed: 72 + s }));
-+      glow.push(sweep([[s * 0.507, 0.088, b0], [s * 0.509, 0.088, -last / 2], [s * 0.507, 0.088, -(last + 0.85)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
-     }
-     // the bed under the scales, and the two lips they come out of and go under
-     chitin.push(new THREE.BoxGeometry(1.02, 0.03, 0.5 - exit).translate(0, 0.016, (0.5 + exit) / 2));
-     if (far) chitin.push(new THREE.BoxGeometry(1.0, 0.03, 0.4 - exit).translate(0, 0.04, (0.4 + exit) / 2));
--    for (const [z, r] of [[0.42, 0.055], [exit + 0.02, 0.05]]) {
--      chitin.push(carapace([[-0.6, 0.035, z], [-0.2, 0.045, z + 0.02], [0.2, 0.045, z + 0.02], [0.6, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 }));
--      bone.push(boneKnot([-0.62, 0.035, z], 0.07, { q: 0.4, seed: 81 }), boneKnot([0.62, 0.035, z], 0.07, { q: 0.4, seed: 82 }));
-+    for (const [z, r] of [[0.42, 0.05], [exit + 0.02, 0.05]]) {
-+      chitin.push(carapace([[-0.49, 0.035, z], [-0.2, 0.042, z + 0.02], [0.2, 0.042, z + 0.02], [0.49, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 }));
-+      bone.push(boneKnot([-0.5, 0.03, z], 0.05, { q: 0.4, seed: 81 }), boneKnot([0.5, 0.03, z], 0.05, { q: 0.4, seed: 82 }));
-     }
--    // the entry's lever: a short hip of bone out of the first lip, on her right (the hands that start the floor)
-+    // the entry's lever, on her right, clear of every way onto the floor (the hands that start it): out of the bank before the
-+    // first arch; on the short lane, whose pillar stands at the entry, out of the first rib's root and round the pillar's corner
-     if (!far) {
--      const lv = [[0.63, 0.04, 0.44], [0.7, 0.34, 0.5], [0.63, 0.62, 0.42], [0.66, 0.82, 0.36]];
--      bone.push(sweep(lv, (t) => 0.05 - 0.028 * t, { radial: 6, nseg: 8, q: 1, knot: 0.2 }), boneKnot(lv[3], 0.05, { q: 0.4, seed: 14 }));
-+      const lv = L === SHORT ? [[0.8, 0.05, -0.42], [1.2, 0.08, -0.45], [1.56, 0.09, -0.48], [1.74, 0.34, -0.62], [1.69, 0.62, -0.66], LEVER.short]
-+        : [[0.6, 0.05, -0.98], [0.82, 0.16, -0.95], [0.93, 0.42, -0.88], [0.96, 0.66, -0.92], LEVER.long];
-+      bone.push(sweep(lv, (t) => 0.056 - 0.03 * t, { radial: 6, nseg: 10, q: 1, knot: 0.2 }), boneKnot(lv[lv.length - 1], 0.05, { q: 0.4, seed: 14 }));
-       // two threads of the hive's light under the spine, the length of the lane
-       for (const s of [-1, 1]) glow.push(sweep(line.map((a, i) => [s * (0.07 + 0.012 * Math.sin(i * 1.9)), a[1] - 0.1, a[2]]), 0.009, { radial: 3, nseg: 14, q: 1 }));
-     } else glow.push(sweep(line.map((a) => [0, a[1] - 0.12, a[2]]), 0.014, { radial: 3, nseg: 8, q: 1 }));
-@@ -400,13 +418,13 @@ export function tint(dev, v) {
- }
- // what each walker's pose is told (v.x: on, sp, u, w a place) and how far along she is (v.p)
+@@ -200,7 +200,7 @@ const KIND = {
+     if (D && D._toWorld) D._toWorld(dev, out.p);
+     out.yaw = num(dev.yaw) + WANT[2];
+   },
+-  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 13.4], vap: 1, ht: 0.9, vw: 0, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 3.1, 6.2, -99], vap: 0, ht: 0.3, vw: 0, jam: 1, n: 3 }, occ: 4 },
++  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 16.4], vap: 1, ht: 0.9, vw: 0, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 6.2, 8.2, -99], vap: 0, ht: 0.3, vw: 0, jam: 1, n: 3 }, occ: 4 },
+   reads: ['d', 'v', 'o', 'vap', 'ht', 'vw', 'jam', 'n'],
+   budget: { draws: 13, drawsFar: 4, tris: 30000 },
+   view: [1.4, 10, 0.1, 2.75, 0.3], detail: [0, 1.75, -7.4, 2.5, 0.1, 0.02], cam: [6, 2.2, -0.12],
+@@ -330,8 +330,10 @@ const KIND = {
+     v.slid = D._inst(S.g.lavSlider, S.m.bone, dev.u, 4, v.att);
+     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.M = new THREE.Matrix4(); v.Q = new THREE.Quaternion(); v.one = new THREE.Vector3(1, 1, 1);
+     v.qY = new THREE.Quaternion().setFromAxisAngle(UP, dev.yaw);
++    v.off = Float64Array.from([0, 1, 2, 3], (i) => offOf(short, i));          // (kept: worked out each frame it would be a new number)
+     v.p = new Float64Array(4).fill(FREE); v.x = new Float64Array(16);
+     v.py = Float64Array.from(L.pil, (p) => spineY(-p, L) - 0.86); v.pz = Float64Array.from(L.pil, (p) => -p);
++    v.under = new Float64Array(L.vap).fill(1e-4);           // (how surely somebody is under each vapour arch)
+     v.haze.instanceColor.array.fill(0);
+     v.w = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+     v.wOn = new Float64Array(4);
+@@ -420,14 +422,15 @@ export function tint(dev, v) {
  function walkers(dev, v) {
--  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, z1 = L.pil[n - 1] + CLEAR, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
-+  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, short = L === SHORT, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
+   const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, short = L === SHORT, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
    for (let i = 0; i < 4; i++) {
--    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = z1 + (1 - ((i >> 1) & 1)), on = p >= 0 && p <= off;
-+    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = offOf(short, i), on = p >= 0 && p <= off;
+-    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = offOf(short, i), on = p >= 0 && p <= off;
++    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = v.off[i], on = p >= 0 && p <= off;
      P[i] = p;
      let e = (p - a) / 0.8, g = (b + 0.2 - p) / 0.8, h = (p - b) / 0.8, k = (c + 0.6 - p) / 0.8;
      e = e < 0 ? 0 : e > 1 ? 1 : e; g = g < 0 ? 0 : g > 1 ? 1 : g; h = h < 0 ? 0 : h > 1 ? 1 : h; k = k < 0 ? 0 : k > 1 ? 1 : k;
--    X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? 0.25 : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
-+    X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? s.pace * (p > 0 ? 0.9 : short ? 1.5 : 1.1) : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
+     X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? s.pace * (p > 0 ? 0.9 : short ? 1.5 : 1.1) : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
    }
  }
- // the puffs: each sinks four seconds, thick and narrow at the mouth, wide and thin over her head; thicker as the wave passes its arch
-@@ -433,7 +451,7 @@ function puffs(D, dev, v, f) {
+-// the puffs: each sinks four seconds, thick and narrow at the mouth, wide and thin over her head; thicker as the wave passes its arch
++// the puffs: each sinks four seconds, thick and narrow at the mouth, wide and thin over her head; thicker as the wave passes its arch, and
++// thickest while somebody walks under it: arch after arch breathes on her as she comes
+ const PUFFS = 14;
+ function puffs(D, dev, v, f) {
+   const M = v.M.elements, n = v.puffs, a = v.haze.instanceColor.array, im = v.haze.instanceMatrix.array, len = lastOf(v.lane) + 5, drift = v.s.pace > 0.05 ? 0.35 : 0.1, T = v.s.puff;
+@@ -436,11 +439,16 @@ function puffs(D, dev, v, f) {
+   const q = v.haze.quaternion, x = q.x, y = q.y, z = q.z, w = q.w;
+   const r0 = 1 - 2 * (y * y + z * z), r1 = 2 * (x * y + w * z), r2 = 2 * (x * z - w * y), r4 = 2 * (x * y - w * z), r5 = 1 - 2 * (x * x + z * z), r6 = 2 * (y * z + w * x);
+   v.haze.quaternion.identity();
++  for (let a = 0; a < v.lane.vap; a++) {
++    let near = 0;
++    for (let k = 0; k < 4; k++) { const e = 1.35 - Math.abs(v.p[k] + v.pz[a]); if (e > near) near = e; }
++    v.under[a] += ((near > 1 ? 1 : near) - v.under[a]) * (1 - Math.exp(-f.dt * 3));
++  }
+   for (let i = 0; i < n; i++) {
+     const j = i * 16, at = Math.floor(i / (2 * PUFFS)), u = (T + (i % PUFFS) / PUFFS + (i % 7) * 0.031) % 1, k = 0.24 + 0.5 * u, sd = i % (2 * PUFFS) < PUFFS ? -1 : 1;
+     im[j] = r0 * k; im[j + 1] = r1 * k; im[j + 2] = r2 * k; im[j + 4] = r4 * k; im[j + 5] = r5 * k; im[j + 6] = r6 * k; im[j + 10] = 1; im[j + 15] = 1;
+     im[j + 12] = sd * (0.36 - 0.2 * u); im[j + 13] = v.py[at] - 1.05 * u * (0.5 + 0.5 * u) - 0.1 * u; im[j + 14] = v.pz[at] - drift * u * u;
+-    const swell = 0.65 + 0.35 * Math.sin((v.s.wave * len + v.pz[at] - 2) * 0.9);
++    const swell = 0.45 + 0.2 * Math.sin((v.s.wave * len + v.pz[at] - 2) * 0.9) + 0.35 * v.under[at];
+     let d = (u < 0.12 ? u / 0.12 : (1 - u) / 0.88) * swell - a[i * 3];
+     d = d > 0.1 ? 0.1 : d < -0.1 ? -0.1 : d;
+     a[i * 3] += d; a[i * 3 + 1] += d; a[i * 3 + 2] += d;
+@@ -451,7 +459,7 @@ function puffs(D, dev, v, f) {
  function loops(D, dev, v, f, slack) {
    const L = v.lane, last = lastOf(L), zA = -(L.pil[0] - 1.05), zB = -(last + 0.75), T = v.cords, W = v.wOn, P = v.p, glow = 0.22 * dev.glowK * Math.max(v.s.vap, v.s.ht);
    for (let i = 0; i < 4; i++) {
--    const off = last + CLEAR + (1 - ((i >> 1) & 1)), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
-+    const off = offOf(L === SHORT, i), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
+-    const off = offOf(L === SHORT, i), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
++    const m = P[i] >= 0 && P[i] <= v.off[i] ? D._model(slotModel(f, i)) : null;
      const d = (m ? 1 : 0) - W[i], st = f.dt * 1.6;
      W[i] += d > st ? st : d < -st ? -st : d;
      const x = W[i], k = x * x * (3 - 2 * x);
