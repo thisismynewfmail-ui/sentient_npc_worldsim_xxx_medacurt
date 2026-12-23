@@ -31,8 +31,9 @@ ROW = dict(
              "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0}],
     verbs={"ease": "care", "bar": "care", "pad": "care", "louvre": "care", "salve": "care", "speak": "care", "tap": "care",
            "lock": "release", "pin": "release", "free": "release", "all": "release",
-           "jam": "sabotage", "miscount": "sabotage", "cell": "loot", "unjam": "hive", "restart": "hive"},
-    effects={"jam": "jam", "miscount": "stale:ledger"},
+           "jam": "sabotage", "miscount": "sabotage", "cell": "loot", "dial": "care", "override": "release", "ov_open": "sabotage",
+           "ov_push": "sabotage", "unjam": "hive", "restart": "hive", "retune": "hive"},
+    effects={"jam": "jam", "miscount": "stale:ledger", "cell": "take:lumen_cell:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "w": "up", "sup": "down", "sat": "down", "rest": "down"},
     mind={
         "modes": ("walk", "sit", "whisper", "look", "slump"),
@@ -58,5 +59,5 @@ ROW = dict(
     },
     social={"adjacent": "ring", "range": 6.0, "channel": None},
     amb={"sight": True, "adds": ()},
-    doctrine={"wants": {"labor": 1.3}, "gate": None}, distressing=False, live=False,
+    doctrine={"wants": {"labor": 1.3}, "gate": None}, distressing=False, live=True,
 )
