@@ -3,3 +3,10 @@
 == heavy tests/test_hollow_logistics.py: d6-lexicon-rv2 test_hollow_logistics rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131656_29131_test_hollow_logistics.log
 == heavy tests/test_hollow_framework2.py: d6-lexicon-rv2 test_hollow_framework2 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131700_29216_test_hollow_framework2.log
 == heavy tests/test_hollow_saves.py: d6-lexicon-rv2 test_hollow_saves rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131703_29295_test_hollow_saves.log
+== heavy tests/test_hollow_creative.py: 
+== heavy tests/test_hollow_decks.py: d6-lexicon-rv2 test_hollow_decks rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131958_1342_test_hollow_decks.log
+== heavy tests/test_hollow_controls_fuzz.py --kind lexicon: d6-lexicon-rv2 test_hollow_controls_fuzz rc=1 7s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/132002_1431_test_hollow_controls_fuz
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)

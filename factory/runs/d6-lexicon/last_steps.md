@@ -1,26 +1,7 @@
-# d6-lexicon: the last steps of the agent that had not finished (stage: re-verify 1; run wf_f52fe721-f21; written 2026-12-23T13:17Z)
+# d6-lexicon: the last steps of the agent that had not finished (stage: re-verify 1; run wf_f52fe721-f21; written 2026-12-23T13:20Z)
 
 ## agent a8d724043d6175210
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; sed -n 700,907p sentient/hollow/dev_lexicon.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; cat sentient/hollow/klines/lexicon.py
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon; cat needs.md; echo; echo =====REPORT; cat report.md; ls -la from_main repair
-- GOT   def _a(word): /     """A town's word with its article, or without one where it takes none.""" /     return word if word in NO_ART else ("an " if word[:1].lower() in "aeiou" else "a ") + word /  /  / def said_aloud(tpl, thing, word): /     s = tpl.format(thing=thing, word=
-- GOT   # salt: 1 while a salted record greys the horn; swap: 1 while the plaques hang on each other's throats; jam: the tray is wedged /     st={"on": 0, "it": 0, "rt": 0, "q": 0, "salt": 0, "swap": 0, "jam": 0}, /     # ---- her time in it /     session={"kind": "session"
-- GOT   # d6-lexicon: what this package needs from others /  / ## For everyone / * `logistics.take(hive, "hoard", n)` hands out the OLDEST things, which are the ones already sorted (the Masks' bait), never the front of the unsorted. `economy.stock_of(hive, "hoard")` is alwa
-- GOT   if not up: /             return "She hears nothing. The horn waits for her to come round." /         if rest: /             return "The horn is turned away. Her voice rests." /         if hoarse >= HOARSE_CAP: /             return "Her voice is worn through. The horn le
-- GOT   ls[town] = round(clamp((f_(ls.get(town)) * had + lie * gain) / max(1e-9, had + gain)), 9) /         if lie >= 0.05: /             _book(eco, "lexicon_by")[town] = who["nid"] /         g = pr.get("gave") /         if not isinstance(g, list) or len(g) != 4 or g[0] != wh
-- GOT   """Her words in the Lexicon Well: a pedlar's widow who knows every greeting in the district, a clerk who lies like a clerk, a / baker who will not give it the word for bread.  The horn wants only what everyone at home knows, which is why it is hard to see / the ha
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/plan/bin/hrun | head -60; cd $F/runs/d6-lexicon; cat repair/accept.sh repair/look.sh repair/mutate.sh repair/mutate_client.sh repair/mutations*.txt repair/timed2.txt repair/fit_after.txt fit.sh; ls $F/out/d6-lexicon $F/out/d6-lexicon-v
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; sed -n 1,250p web/js/hollow/kind_lexicon.js
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; sed -n 250,475p web/js/hollow/kind_lexicon.js; cat web/js/hollow/pose_lexicon.js
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; sed -n 1,250p tests/kinds/lexicon.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; sed -n 250,464p tests/kinds/lexicon.py; cat docs/hollow-kinds/lexicon.md
-- GOT   #!/bin/bash / # hrun - run one suite or tool the factory's way (plan.md section 5, Appendix C). v2 (Dec 23): more lanes for more agents. / #   hrun <package> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args...] / # Runs from the current directory (a pac
-- GOT   // kind_lexicon.js - the Lexicon Well: the listening hook. One spine grows out of a root behind the seat, climbs over her head / // and bends down to hold a hopper of black plates; the seat is a scuted saddle on a tail of the same root; a second, small / // spine 
-- GOT   """The Lexicon Well (WP-D6.3): what is this kind's alone (plan.md WP-D6.3): her town's lexicon +0.08 a game hour of answers; / 10 of the hoard's things named and routed a game hour, each to its sink; the horn lets her be at hoarse 0.6; the tray is the / hoard's ow
-- GOT   def _nobody_to_ask(ctx): /     """A woman who does not hear the horn answers nothing; one who cannot swallow is given nothing to drink.""" /     for what in ("unconscious", "failing"): /         bed, her = _bed(ctx) /         bed.run(5) /         lex, pr = dict(bed.eco[
-- GOT   for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, c = r * (k % 2 ? 0.93 : 1.08); rim.push([x + (u.x * Math.cos(a) + w.x * Math.sin(a)) * c, y + (u.y * Math.cos(a) + w.y * Math.sin(a)) * c, z + (u.z * Math.cos(a) + w.z * Math.sin(a)) * c]); } /       bone.pu
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; V=$F/runs/d6-lexicon/verify2; mkdir -p $V $F/out/d6-lexicon-rv2; 
 cat > $V/suites.sh <<'E'
 F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; S=$F/runs/d6-lexicon/verify2/$1.txt; : > $S; cd $W
@@ -67,3 +48,29 @@ def _():
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; T=$F/out/d6-lexicon-rv2/tree; O=$F/out/d6-lexicon-rv2/cust; V=$F/runs/d6-lexicon/verify2; mkdir -p $T; cd $W; ls; cp -r sentient web tests tools *.py $T/ 2>/dev/null; [ -d node_modules ] && ln -sfn $W/node_modules $T/node_modules; python3 -B $F/runs/d6-lexicon/verify/patch.py $T $F/runs/d6-lexicon/repair/cells.js; sed -n 305,330p $T/tools/hollow_devices_gallery.mjs | cut -c1-300
 sed -i 's/^  const anchorMesh = (kind, x, y, z) => {/&\n    if (kind === "lexicon") return;/' $T/tools/hollow_devices_gallery.mjs
 cd $T; $F/plan/bin/hrun d6-lexicon-rv2 browser 900 node
+- GOT   README.md / docs / main.py / sentient / tests / tools / userdata / web /     if (!blockMats.has(name)) { const b = reg.blocks[idOf(name)]; const c = b && b.color ? b.color : [60, 60, 60]; blockMats.set(name, new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0] / 255, c
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c0.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c1.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c2.png
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -A14 '"vnotes"' $F/out/d6-lexicon-rv2/cust/report.json | cut -c1-900; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; grep -rn "bare" web/js/hollow/kinds.js web/js/mesher*.js web/js/hollow/*.js sentient/hollow/kindspec.py sentient/blocks* 2>/dev/null | grep -i "anchor\|bare" | head; for f in A B; do tail -3 $F/runs/d6-lexicon/verify2/$f.txt | cut -c1-230; done; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bu8or923z.output
+- GOT   
+- GOT   
+- GOT   
+- GOT   "vnotes": [ /     "resting: s.ask 0.00 ear uI 0.03", /     "stopped: ear uI 0.00", /     "pw0: ear uI 0.00", /     "broken: ear, thread, plaques 0.73,0.51,1.06", /     "clue: plaque strengths over 6 s 0.14/0.14/0.14/1.00/0.14 ; 0.14/0.14/0.14/0.14/0.14 ; 1.00/0.14/0.14/
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; grep -n "broken" web/js/hollow/devices.js | cut -c1-260 | head -40; grep -n '"broken"' sentient/hollow/devices.py | head -20; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 1,60p $F/runs/d6-lexicon/verify/cells2.js | tail -25 | cut -c1-200; grep -n "_cuffPoints" -A25 web/js/hollow/devices.js | head -60 | cut -c1-220
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$F/out/d6-lexicon-rv2/tree; O=$F/out/d6-lexicon-rv2/cust2; V=$F/runs/d6-lexicon/verify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon
+cat > $V/cells.js <<'E'
+  { const orig = G.sheet; G.sheet = async (kind) => {
+    const r = await orig(kind), so = sites[kind].occ, ao = [so.x, so.y, so.z], id = kind + '_p0', cells = [], notes = [], K = DV.kindDef(kind);
+    const base = { on: true, it: 'iron_knife', rt: -1, q: 6, salt: 0, swap: 0, jam: false };
+    const cfg0 = { glow: '#5dff8a', horn: '#ffe2ac', sway: 0.4, glyphs: true };
+    const at = (x, y, z) => [so.x + 0.5 + x, so.y + y, so.z + 0.5 + z];
+    const 
+- GOT   61:const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0) / 1651:      // a broken chord: each pipe dims and recovers on its own (slowly: flickerAt at half speed) / 1672:  onFx(D, dev, v, m) { if (m.kind === 'hollow_cho
+- GOT   d6-lexicon-rv2 node rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131846_32565_node.log /    "vnotes": [ /     "run 0.73,0.51,1.06,0.36,1.00", /     "st.broken 0.10,0.10,0.10,0.36,1.00", /     "st.broken on false 0.10,0.
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust2/c0.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust2/c1.png
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bu8or923z.output; for f in A B; do echo; cut -c1-160 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/$f.txt | tail -12; done; uptime
+- GOT   
+- GOT   
+- GOT   == light tests/test_hollow_captive_mind.py --no-world: d6-lexicon-rv2 test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/facto / == light tests/test_hollow_minds2.py --kind lexicon: d6-lexicon-rv2 test_hollow_minds2 rc=0 1s fail

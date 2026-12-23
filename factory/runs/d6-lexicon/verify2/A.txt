@@ -12,3 +12,11 @@ Traceback (most recent call last):
 ValueError: could not convert string to float: 'boom'
 == light tests/test_hollow_factory_client.py: d6-lexicon-rv2 test_hollow_factory_client rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131442_27236_test_hollow_factory_c
 == light tests/test_hollow_devices.py: d6-lexicon-rv2 test_hollow_devices rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131519_27920_test_hollow_devices.log
+== light tests/test_hollow_people.py --kind lexicon --no-browser: d6-lexicon-rv2 test_hollow_people rc=0 176s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131526_28003_test_hollow_people.log
+== light tests/test_hollow_standins.py: d6-lexicon-rv2 test_hollow_standins rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131822_32201_test_hollow_standins.log
+== light tests/test_hollow_panel_client.py: d6-lexicon-rv2 test_hollow_panel_client rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131831_32358_test_hollow_panel_clien
+== light tests/test_hollow_kept.py: d6-lexicon-rv2 test_hollow_kept rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131841_32473_test_hollow_kept.log
+Traceback (most recent call last):
+Traceback (most recent call last):
+== light tests/test_hollow_seams.py: d6-lexicon-rv2 test_hollow_seams rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131919_797_test_hollow_seams.log
+== light tests/test_hollow_nopreg.py: d6-lexicon-rv2 test_hollow_nopreg rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131933_966_test_hollow_nopreg.log

@@ -7,7 +7,7 @@
    "title": "WP-D6.3 `lexicon` - Lexicon Well",
    "device": "lexicon",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/from_coordinator.md in full (binding)."
   }
  },
  "id": "d6-lexicon",
@@ -43,5 +43,5 @@
  "branch": "fp/d6-lexicon",
  "head": "9a7bc1df73e3a6f40a8c87a7c4992998326ca4b3",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T13:20Z"
 }
