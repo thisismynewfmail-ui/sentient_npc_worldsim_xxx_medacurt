@@ -137,6 +137,9 @@ ITEM_OF = {"plates": ("chitin_plate", 1.0), "silk": ("neural_silk", 1.0), "lumen
            "designs": ("design_slate", 1.0), "clotsilk": ("clot_silk", 1.0)}
 # items that are the hive's own products: arriving anywhere they are banked in their stock (gems by their key)
 PRODUCT = dict({k: (res, u) for res, (k, u) in ITEM_OF.items()}, hollow_gel=("gel", 0.2))
+# the stocks a take from a chest can owe (_debit): the hive's products and stones, and what the router banks out of the
+# hoard.  Nothing else: the hive's own counters (reach, faces, crowns, the hoard's count, town dust) are never owed
+OWABLE = frozenset([res for res, u in PRODUCT.values()] + ["gems", "geodes", "money", "food", "tools", "medicine"])
 HEAL_FX = ("heal", "heal_part", "stop_bleeding", "set_fracture", "cure_poison")
 BAIT_TAGS = ("luxury", "jewelry", "relic")
 
@@ -237,8 +240,9 @@ def _clean(lg, hive):
     lg["shown"] = [{k: int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0 and _sig_item(k) is not None}
                    if isinstance(x, dict) else {} for x in sh]
     lg["seq"] = max(0, int(_fin(lg.get("seq"))))
+    # (only what a take can owe: a junk key naming the hive's reach or faces would be "paid" out of them - _settle)
     ow = lg.get("owed") if isinstance(lg.get("owed"), dict) else {}
-    lg["owed"] = {k: round(min(UNITS_MAX, _fin(v)), 6) for k, v in ow.items() if k in K.STOCKS and _fin(v) > 1e-9}
+    lg["owed"] = {k: round(min(UNITS_MAX, _fin(v)), 6) for k, v in ow.items() if k in OWABLE and _fin(v) > 1e-9}
     return lg
 
 

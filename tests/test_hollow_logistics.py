@@ -49,6 +49,7 @@ sys.dont_write_bytecode = True
 
 import hollowstand as HS                                    # noqa: E402
 from sentient.hollow import economy as ECO                 # noqa: E402
+from sentient.hollow import kindspec as K                  # noqa: E402
 from sentient.hollow import logistics as L                 # noqa: E402
 from sentient.items import items as I                      # noqa: E402
 from sentient.world import blocks as B                     # noqa: E402
@@ -1491,6 +1492,31 @@ def sec_owed():
           "a scripted client racing every pass for 50 s: %d plates taken, every one booked; %.1f outran a draw - "
           "all paid back (%.1f), none still owed, never more than %.0f owed at once - nothing made from nothing; with "
           "after_beat: %d taken, none outran" % (a[0], a[2], a[3], a[5], b[0]))
+    # every kind of thing the router moves out of the hoard can be owed: banked, used up by the hive, then taken from
+    # the chest that still shows it - each under its own stock, and a save and a load keep every one
+    H, hive = rig()
+    eco = hive["eco"]
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    eco["stock"]["salt"] = eco["stock"]["gel"] = 0.0       # (room for them under their caps)
+    hive["money"], hive["vault_q"] = 0.0, []
+    L.hoard_add(hive, [I.make("chitin_plate", 2), I.make("neural_silk", 3), I.make("salt", 2), I.make("hollow_gel", 5),
+                       I.make("gem_ruby", 2), I.make("gem_topaz", 1, geode=1), I.make("coin_purse", 1, coins=7.5),
+                       I.make("bread", 3), I.make("wood_pickaxe", 1), I.make("bandage", 2)], "store")
+    hall(H, hive)
+    H.logi.mirror(hive)                                    # (chest 4 shows them all)
+    moved = L.hoard_route(hive, 100)
+    want = {"plates": 2.0, "silk": 3.0, "salt": 2.0, "gel": 1.0, "gems": 2.0, "geodes": 1.0, "money": 7.5, "food": 3.0,
+            "tools": 1.0, "medicine": 2.0}
+    for res in want:
+        ECO.draw(hive, res, 1000.0)                        # (the hive uses it all up)
+    take_all(tile_of(H, v[4]))
+    with Alarms():
+        H.logi.mirror(hive)
+    owed = dict(lg_of(hive)["owed"])
+    hive["eco"]["logi"] = json.loads(json.dumps(eco["logi"]))
+    check(len(moved) == 10 and hive["vault_q"] == [] and owed == want and lg_of(hive)["owed"] == want,
+          "ten things the router banked and the hive used up, taken from the chest that still showed them: each owed "
+          "under its own stock (%s), and a save and a load keep every one" % owed)
     # D3 under what is owed: lumen owed is paid only above the care reserve
     H, hive = rig()
     eco = hive["eco"]
@@ -1662,6 +1688,21 @@ def sec_junk():
                                     "resin": "x"}}
     check(lg_of(hive)["owed"] == {"gems": 2.0, "salt": L.UNITS_MAX},
           "a junk save's owed goods: only stocks, finite, positive, at most %g (%s)" % (L.UNITS_MAX, lg_of(hive)["owed"]))
+    # ... and only what a take from a chest can owe: never the hive's own counters (its reach, its faces, its crowns),
+    # which the next beat would "pay" out of them
+    H4, h4 = rig()
+    h4["reach"], h4["faces"], h4["money"] = 0.8, 5, 50.0
+    crowns = ECO.stock_of(h4, "crowns")
+    h4["eco"]["logi"] = {"owed": {k: 0.5 for k in K.STOCKS}}
+    kept = set(lg_of(h4)["owed"])
+    H4.logi.beat(h4, H4.now() + 1.0)
+    check(kept == {"plates", "silk", "lumen", "serum", "ichor", "haem", "bloom", "salt", "resin", "designs", "clotsilk",
+                   "gel", "gems", "geodes", "money", "food", "tools", "medicine"}
+          and near(h4["reach"], 0.8) and h4["faces"] == 5 and near(ECO.stock_of(h4, "crowns"), crowns) and crowns > 0
+          and near(h4["money"], 49.5),
+          "a junk save owing every stock there is keeps the hive's goods, its purse and its stores, never its reach, "
+          "faces or crowns: a beat later it has reach %.2f, %d faces, %.1f crowns (0.80, 5, %.1f before); the purse paid "
+          "its half coin (%.1f)" % (h4["reach"], h4["faces"], ECO.stock_of(h4, "crowns"), crowns, h4["money"]))
     hive["eco"]["logi"] = {"gullet": [{}, {"n": {"plates": 1e12}, "q": [{"k": "rope", "n": 1e15}]}, {}], "t": H.now()}
     t0 = time.time()
     r = H.logi.beat(hive, H.now() + 1.0)
