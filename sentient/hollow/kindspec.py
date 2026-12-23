@@ -567,20 +567,22 @@ def _fail(where, msg):
     raise _Bad("kindspec %s: %s" % (where, msg))
 
 
-def _of_bare(rule):
+def _of_bare(rule, dev=None):
     """(does the rule hold of a machine that has only just been made, does it hold there by a key nobody has written yet)
-    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change."""
+    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change.
+    dev: that machine's record as its kind makes it, tile and all; None: the row alone is known, and of the tile only
+    that the row names its keys."""
     if isinstance(rule, dict):
-        got = [_of_bare(r) for r in rule["any"]]
+        got = [_of_bare(r, dev) for r in rule["any"]]
         return any(h for h, _ in got), any(h and b for h, b in got)
     bare = False
     for c in rule or ():
         if isinstance(c, dict):
-            h, b = _of_bare(c)
+            h, b = _of_bare(c, dev)
         elif c[0].startswith("dev."):
-            x = 0 if c[0] == "dev.free" else _getter(c[0])({"dev": {}})        # (an empty record: every key missing)
+            x = 0 if c[0] == "dev.free" else _getter(c[0])({"dev": dev or {}})  # (an empty record: every key missing)
             h = c[0] == "dev.free" or _cmp(c[1], x, c[2], path_default(c[0]))
-            b = h and x is None and c[0].startswith("dev.proc.")
+            b = h and x is None and c[0].startswith(("dev.proc.",) if dev is None else ("dev.proc.", "dev.st."))
         else:
             continue
         if not h:
@@ -607,15 +609,55 @@ def dials_read(row):
     return out
 
 
-def check_open(rule, where):
+CANTOR_DEV = ("on", "jam", "fault", "broken", "slots", "deck")       # what an exit can read of a machine (cantor._devices_snap)
+
+
+def out_of_sight(row):
+    """What a row's exit and entry rules ask that the Cantor cannot see, a sentence each.  She decides by a small record
+    of each machine (alloc's snapshot: CANTOR_DEV) and lets a woman in with no machine in hand at all: a clause on its
+    process, its tile, a tray, its wear or a dial reads a default there, whatever the machine holds, so it never fires,
+    or always does.  (devices.register says it in the log.)"""
+    out = []
+
+    def walk(v, where, seen):
+        if isinstance(v, dict):
+            for x in v["any"]:
+                walk(x, where, seen)
+        elif _is_clause(v):
+            if v[0].startswith("dev.") and v[0][4:] not in seen:
+                out.append("%s asks %s" % (where, v[0]))
+        else:
+            for x in v or ():
+                walk(x, where, seen)
+    for view, b in (("", row), ("v2.", row["v2"])):
+        for i, e in enumerate(b.get("exit") or ()):
+            walk(e[0], "%sexit[%d]" % (view, i), CANTOR_DEV)
+        walk(b.get("entry"), view + "entry", ())
+    return out
+
+
+def check_born(row, dev):
+    """check_open once more, over every such rule of a row, on the machine as its kind makes it (devices.register: dev
+    carries the tile Kind.st0 gives it): a tile key the row names and st0 leaves out is as missing as any other."""
+    for view, b in (("", row), (".v2", row["v2"])):
+        where = row["key"] + view
+        for i, e in enumerate(b.get("exit") or ()):
+            check_open(e[0], "%s.exit[%d].rule" % (where, i), dev)
+        for i, r in enumerate(b.get("stops") or ()):
+            check_open(r, "%s.stops[%d]" % (where, i), dev)
+        for i, c in enumerate(b.get("chores") or ()):
+            check_open(c["when"], "%s.chores[%d].when" % (where, i), dev)
+
+
+def check_open(rule, where, dev=None):
     """Refuse the rule that a bare machine satisfies by a key its kind has not written yet: `is False`, `!=` and `not in`
     are TRUE of a missing key (nothing is not the word it is compared with), so such a chore stood open on every new
     machine, such an exit let everyone go at once.  (A dial is never missing: DIAL; one no table has is devices.register's
     to refuse.)  Beside a clause that is false of a new, empty machine (dev.occ > 0,
     a tray with something in it) the same words are sound, and pass."""
-    if rule is not None and _of_bare(rule)[1]:
-        _fail(where, "true of a machine just made: 'is False', '!=' and 'not in' hold for a dev.proc key that is not "
-              "there yet.  Write the key the other way round (['dev.proc.stopped', 'is', True]), or set beside it a "
+    if rule is not None and _of_bare(rule, dev)[1]:
+        _fail(where, "true of a machine just made: 'is False', '!=' and 'not in' hold for a dev.proc key, or a dev.st key "
+              "its st0 leaves out, that is not there yet.  Let st0 set it, write the key the other way round (['dev.proc.stopped', 'is', True]), or set beside it a "
               "clause a new machine fails: %r" % (rule,))
     return rule
 

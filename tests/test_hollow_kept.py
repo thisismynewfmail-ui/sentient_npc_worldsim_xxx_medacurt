@@ -9,7 +9,8 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     places      a kind's slot_ok gives a place of a role of its own to whom it is for, by every hand
     husk        a kind whose module does not load is a dead husk that says so, once (devices.Husk)
     junk        a save may hold anything: every saved field put to junk, and the load goes on (heal_device, heal_hold)
-    rules       a rule true of a bare machine by a missing key is refused; dev.p.<dial> and world can be read
+    rules       a rule true of a new machine by a missing key, its tile's too, is refused; dev.p.<dial> and world can be read
+    sight       an exit or an entry that asks what the Cantor cannot see of a machine is said in the log (kindspec.out_of_sight)
     touches     no row and no class names an intimate or unknown part (kindspec.TOUCHABLE)
     recovery    a hive is offered recovery of its own generator (kindspec.recovery_for)
     aptitudes   an aptitude the Cantor has not is refused at the row; a wrong row leaves a stub, and the others go on
@@ -739,7 +740,8 @@ def rules():
 
     def HS_K(**kw):
         try:
-            HS.standin_kind("ruled", slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
+            HS.standin_kind("ruled", type("Ruled", (D.Kind,), {"st0": lambda self, dev: {"w": 0.1}}),
+                            slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
         finally:
             HS.forget_kind("ruled")
     traps = ([["dev.proc.stopped", "is", False]], [["dev.proc.stopped", "!=", True]], [["dev.proc.mode", "not in", ["a", "b"]]],
@@ -783,6 +785,63 @@ def rules():
     m = _refused(HS.standin_kind, "dialled", cls, slots=1, holds=True, pose="dialled", chores=[chore])
     HS.forget_kind("dialled")
     check(m and "rats" in m, "a dial the table has not is refused at registration: %s" % m)
+    # the tile: a key the row names and the kind's st0 leaves out is missing on every new machine
+    base = {"slots": 1, "holds": True, "pose": "tiled", "st": {"reed": 0.1}}
+    kinds = {"left out": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"on": True}}),
+             "set": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"on": True, "reed": False}}),
+             "lost": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"reed": dev["sc"][0]}})}
+    got = {}
+    for how, c in kinds.items():
+        for r in ([["dev.st.reed", "is", False]], [["dev.st.reed", "!=", 1]], [["dev.st.reed", "not in", [1, 2]]],
+                  [["dev.st.reed", ">=", 1]], [["dev.st.reed", "is", False], ["dev.occ", ">", 0]]):
+            got[how, json.dumps(r)] = _refused(HS.standin_kind, "tiled", c, chores=[dict(chore, when=r)], **base)
+            HS.forget_kind("tiled")
+    bad = [r for (how, r), m in got.items() if how == "left out" and m]
+    check(len(bad) == 3 and all("just made" in m for m in got.values() if m),
+          "a rule true of a new machine by a tile key its st0 leaves out is refused at registration (%s)" % bad)
+    check(not [k for k, m in got.items() if m and k[0] != "left out"],
+          "one its st0 sets passes, and so does a kind whose st0 needs a real place: %s" % [k for k, m in got.items() if m])
+    gone = [[["dev.st.reed", "is", False]], ("rest",), "over"]
+    m = [_refused(HS.standin_kind, "tiled", kinds["left out"], **dict(base, **kw)) for kw in
+         ({"exit": [tuple(gone)]}, {"stops": [gone[0]]}) if not HS.forget_kind("tiled")]
+    HS.forget_kind("tiled")
+    check(all(m), "an exit and a stop are held to the tile too: %s" % m)
+
+
+@section
+def sight():
+    """What the Cantor can see of a machine: an exit or an entry that asks more is said in the log, by its name."""
+    from sentient.hollow import alloc as A, cantor as CA
+    H, hive, dev = place()
+    rec = CA._devices_snap(H, hive)[0]
+    full = dict(dev, on=False, jam=True, fault=True, broken=True, slots=3, deck=2, wear=0.7, out=1, tray={"haem": 4},
+                st={"rec": 2.0}, proc={"restless": 2.0}, p={"rate": 0.9}, occ=["a", "b"], svc_t=0.0, p_low=True)
+    shown = {f: full[f] for f in rec if f in full and f not in ("free", "hall")}
+    read = lambda p, d: K._getter(p)({"dev": d, "now": 9e5})                   # noqa: E731
+    paths = ["dev." + k for k in K.DEV_DEFAULTS] + ["dev.st.rec", "dev.proc.restless", "dev.tray.haem"]
+    seen = sorted(p[4:] for p in paths if read(p, full) == read(p, shown) and read(p, full) != read(p, {}))
+    check(seen == sorted(K.CANTOR_DEV), "the Cantor's record holds what kindspec says it does (%s)" % seen)
+    row = dict(slots=1, holds=True, pose="stand", st={"rec": 0.0})
+    cls = type("Blind", (D.Kind,), {"st0": lambda self, dev: {"rec": 0.0}})
+
+    def grown(name, **kw):                                 # (live, without the thirty fields a live row must give)
+        HS.standin_kind(name, cls, **kw)
+        K.SPECS[name]["live"] = True
+        D.register(cls)
+    ex = lambda *r: [(list(r), ("rest",), "over")]                             # noqa: E731
+    says = {}
+    for name, kw in (("proc", {"exit": ex(["dev.proc.restless", ">=", 1.0])}), ("tile", {"exit": ex(["dev.st.rec", ">=", 1.0])}),
+                     ("any", {"exit": ex({"any": [[["med.hoarse", ">", 0.5]], [["dev.wear", ">", 0.5]]]})}),
+                     ("entry", {"entry": [["dev.on", "is", True]]}),
+                     ("sound", {"exit": ex(["med.hoarse", ">=", 0.6], ["dev.broken", "is", True]),
+                                "entry": [["held_h", ">=", 2.0], ["hive.power", ">", 0.1], ["notes.calm", ">", 0.2]]})):
+        says[name] = said(lambda: grown("blind_" + name, **dict(row, **kw)))[1]
+        HS.forget_kind("blind_" + name)
+    want = {"proc": "exit[0] asks dev.proc.restless", "tile": "exit[0] asks dev.st.rec", "any": "exit[0] asks dev.wear",
+            "entry": "entry asks dev.on"}
+    check(all(says[k].count("cannot see it") == 1 and "blind_%s: %s" % (k, w) in says[k] for k, w in want.items()),
+          "a live kind's exit or entry on what the Cantor cannot see is said, by name: %s" % says)
+    check("cannot see it" not in says["sound"], "and one on her record, the hive or a broken machine is not: %r" % says["sound"])
 
 
 @section
