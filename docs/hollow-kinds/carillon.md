@@ -87,15 +87,19 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 
 | key | step | what it says | what the model does |
 |---|---|---|---|
-| `wedge` | 0 | the striker wedged | a splitter of bone stands in the arm's collar; the arm strains against it |
+| `wedge` | 0 | the striker wedged | a long wedge of bone stands between the drum and its right horn, the pull's light is dammed there, and overhead the arm is shut in the middle of its swing against a tube it has pushed out of line; a peal under way ends there |
 | `muf` | 0 | tubes muffled (16 bits) | those tubes are bound in dark sinew, their glyphs out |
-| `scr` | 0 | the drum scrambled | a third of the pins stand out of their rows |
+| `scr` | 0 | the drum scrambled: 1, and twice the eighteen places of its three rows as the hand left them (the first the lowest) | the loose pins are out of their sockets, some askew, some in the trough, and the three rows are the hand's |
 | `call` | 0 | calls (a counter) | read with the `hollow_peal` effect, which carries the strokes |
-| `still` | 0 | 0 free, 1 its spindle caught, 2 the alarm's stillness | 1: a catch of bone stands in the drum's teeth and the drum rocks against it; 2: the drum stands, the arm folds, the tubes hang still |
+| `still` | 0 | 0 free, 1 its spindle caught, 2 the alarm's stillness | 1: a pawl of bone on the left horn drops into the disc's teeth and the drum rocks against it; 2: once its round is struck the drum stands, the arm folds against the spine and the draught in the tubes dies down |
 | `clue` | 0 | the pins' places | the three rows a hand may shift, pinned on the drum as they stand |
 
-In a peal the arm goes from tube to tube in the order of the strokes, the drum turns a sixteenth for each, a light runs up
-the tendon from the drum to the arm, and the glyph on a struck tube burns and fades in two seconds while the tube swings.
+In a peal the arm goes from tube to tube in the order of the strokes and the drum turns a sixteenth for each. The pull runs up the
+tendons as a light that leaves the drum before the hammer falls and is at the collar as it does - one for every second stroke, so
+that it passes no point more than twice a second. The light on a struck tube climbs its shaft, burns and fades in two seconds while
+the tube swings; at rest the signs are dim. A few dim signs up the spine and on the ring keep its outline at night, near and far.
+Without power, or switched off, nothing in it moves. One tube is splinted, one was grown again in black at its middle: no two
+are alike. It stays inside its triangles (14,000) with every tube bound.
 
 Its files: `sentient/hollow/kspec/carillon.py`, `sentient/hollow/dev_carillon.py`, `sentient/hollow/klines/carillon.py`,
 `web/js/hollow/kind_carillon.js`, `tests/kinds/carillon.py`. The design: plan.md WP-D3.4, controls.md 4.1.5, client_arch.md 6.5,

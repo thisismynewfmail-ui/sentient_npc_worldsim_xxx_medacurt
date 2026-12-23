@@ -315,6 +315,14 @@ def garbled(hive, dev, pat, now):
     return bool(muf) and any(muf >> t & 1 for t in seq_of(hive, pat))
 
 
+def scr_of(dev):
+    """A scrambled drum's key (st.scr): 1, and twice the eighteen places of its three rows as the hand left them, the first the
+    lowest bit; so the drum in the world wears them.  Rows nobody set stay empty."""
+    rows = proc_of(dev).get("rows")
+    flat = [bool(x) for r in rows for x in r][:3 * GROUPS] if isinstance(rows, list) and all(isinstance(r, list) for r in rows) else []
+    return 1 | sum(2 << i for i, x in enumerate(flat) if x)
+
+
 def still_of(hive, dev, now):
     """What holds the drum (st.still; the wedge, the dark and a break have their own keys)."""
     if dev.get("broken"):
@@ -472,7 +480,7 @@ class Carillon(Kind):
             was = now - max(0.0, f_(dtc))
         # 1. the drum's own pins again when the lockout is over; the spindle out of its catch
         out = ECO.locked_out(hive, dev, now)
-        st["scr"] = 1 if out else 0
+        st["scr"] = scr_of(dev) if out else 0
         if not out:
             pr.pop("rows", None)
         if "spin_t" in pr and now >= f_(pr["spin_t"]):
@@ -588,7 +596,7 @@ class Carillon(Kind):
         flat = [bool(x) for r in arg for x in (r if isinstance(r, (list, tuple)) else (r,))] if isinstance(arg, (list, tuple)) else []
         if len(flat) == 3 * GROUPS:
             proc_of(dev)["rows"] = [flat[i * GROUPS:(i + 1) * GROUPS] for i in range(3)]
-        dev["st"]["scr"] = 1
+        dev["st"]["scr"] = scr_of(dev)
 
     # ------------------------------------------------------------------ what the panel reads
     def vals(self, H, hive, dev, slot, n, sm):
@@ -729,7 +737,7 @@ class Carillon(Kind):
             Verb("wedge", "sabotage", label="Slide a wedge under the striker", hold=2.0, effect="stop", tab="tamper",
                  noise=("scrape", 0.4), alarm=Alarm(found=0.05, why="noise"),
                  when=lambda c: "The striker is held already." if c.v["wedge"] else None if c.v["locked"] else "Lock the spindle first.",
-                 tip="Nobody is called until a Wright draws it out."),
+                 tip="In beside the drum, where the striker's pull begins. Nobody is called until a Wright draws it out."),
             Verb("muffle", "sabotage", label="Muffle a chime", arg=ArgSpec.pick(lambda c: c.v["free"]), effect="-", tab="tamper",
                  alarm=Alarm(found=0.03, why="noise"), when=lambda c: None if c.v["free"] else "Every chime is muffled.",
                  tip="Dark sinew round a tube. Every pattern that strikes it rings as noise until a Wright cuts it free."),

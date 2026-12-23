@@ -3,6 +3,11 @@
 A hushed woman who knows the pattern gets up for it and an unhushed one does not; nobody is counted who cannot get up;
 wedged, scrambled or muffled it calls nobody and the Keepers lead by hand; the peal carries its strokes; what the hush
 teaches is learned there and fades, faster once she is free; the panel promises nobody who will not come."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
 import time
 
 from sentient.hollow import alien_actions as AA
@@ -51,6 +56,7 @@ def checks(ctx):
     silences(ctx)
     teaching(ctx)
     hands(ctx)
+    seen(ctx)
     return ctx.results
 
 
@@ -288,7 +294,7 @@ def _by_pins(bed):
     got = bed.act("pins", arg=_scramble(DC.rows_of(bed.hive)))
     assert got.ok, got
     bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
-    assert bed.dev["st"]["scr"] == 1
+    assert bed.dev["st"]["scr"] & 1
 
 
 def _by_sinew(bed):
@@ -358,6 +364,112 @@ def hands(ctx):
     _by_pins(bed)
     ctx.check(DC.garbled(bed.hive, bed.dev, "sleep", bed.now) and not DC.garbled(bed.hive, bed.dev, "sleep", bed.now + 24 * ctx.GH + 1),
               "a scrambled drum rings as noise for a day, then its own pins are back")
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# the browser's half, run in node on a stand-in manager: the kind's own frames over a peal and every state a hand can bring about
+SEEN = r"""
+const M = await import(process.argv[2]), THREE = await import(process.argv[3]), K = M.default, out = {};
+const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const mat = {}, S = { g: {}, m: new Proxy({ mv: () => mat }, { get: (t, k) => t[k] || mat }) };
+const D = { S, _nearGroup: () => 0, _farGeo: () => {}, _memb: (v, u) => u,
+  _mesh: (g, m, dv) => { const o = new THREE.Object3D(); o.g = g; o.dv = dv; made.push(o); return o; },
+  _inst: (g, m, dv, n) => { const o = new THREE.InstancedMesh(g, mat, n); o.g = g; o.setColorAt(0, new THREE.Color()); made.push(o); return o; } };
+let made = [], dev, v, t = 0;
+const DT = 1 / 60;
+function fresh(st, pw = 1) { made = []; t = 0; dev = { u: {}, seed: 7, st, pw, pwK: 0.25 + 0.75 * pw, glowK: 0.25 + 0.75 * pw, ph: 0 }; v = { grp: 0 }; dev.vis = v; K.build(D, dev, v); }
+function run(n, each) { for (let i = 0; i < n; i++) { t += DT; K.frame(D, dev, v, { dt: DT, t, full: true }); if (each) each(i); } }
+const near = K.parts(1).base, far = K.parts(0.45).base, sum = (p) => Object.values(p).flat().reduce((a, g) => a + tri(g), 0);
+const drawn = () => made.reduce((a, o) => a + (o.visible ? tri(o.g) * (o.isInstancedMesh ? o.count : 1) : 0), 0);
+// 1. its triangles in the busiest state: every chime bound, every place of the three rows pinned; and struck all round with none bound
+fresh({ wedge: 1, muf: 0xFFFF, scr: 1 + 2 * (2 ** 18 - 1), still: 0 }); run(60); out.bound = sum(near) + drawn();
+fresh({ clue: { drum: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]] } }); let top = 0;
+K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }); run(420, () => { top = Math.max(top, drawn()); }); out.struck = sum(near) + top;
+out.far = sum(far) + tri(S.g.carBoneFar) + tri(S.g.carBand) * v.bands.count; out.budget = K.budget.tris;
+// 2. the pull's light over a peal: no jump while it can be seen, how often it starts, where it is as the hammer falls
+fresh({}); run(30); K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [0, 5, 10, 15, 3, 8, 1, 12] });
+let f0 = v.pull.uFront, i0 = v.pull.uInner, k0 = 0; out.jumps = 0; out.starts = []; out.falls = []; out.step = 0;
+run(300, (i) => { const f = v.pull.uFront, u = v.pull.uInner; if (Math.abs(f - f0) > 0.5 && i0 > 0.02) out.jumps++; if (u > 0.02 && i0 <= 0.02) out.starts.push(+t.toFixed(3)); out.step = Math.max(out.step, Math.abs(u - i0)); if (v.k > k0) { out.falls.push([v.k, +f.toFixed(2), +u.toFixed(2)]); k0 = v.k; } f0 = f; i0 = u; });
+// (nor when a second peal, or a wedge, comes while a light is on its way)
+fresh({}); run(30); f0 = v.pull.uFront; i0 = 0;
+const seen = () => { const f = v.pull.uFront; if (Math.abs(f - f0) > 0.5 && i0 > 0.02) out.jumps++; f0 = f; i0 = v.pull.uInner; };
+K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [0, 5, 10, 15] }); run(26, seen); K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [2, 4, 6] }); run(66, seen); dev.st = { wedge: 1 }; run(60, seen); dev.st = {}; run(60, seen);
+out.collar = Math.max(...S.g.carNerve.attributes.aT.array);
+// 3. a wedge two strokes into a peal: it stops there, the arm stays shut, the light stands dammed at the drum
+fresh({}); run(30); K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [0, 5, 10, 15, 3, 8, 1, 12] }); run(40); out.before = v.k; dev.st = { wedge: 1 }; run(120); const h = [...v.M[19].elements], d = v.s.drum; run(120);
+out.wedged = { k: v.k, n: v.n, hand: Math.max(...h.map((x, i) => Math.abs(x - v.M[19].elements[i]))), drum: v.s.drum - d, wedge: v.M[20].elements[0], front: v.pull.uFront, lit: v.pull.uInner };
+K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [2, 4] }); run(60); out.wedged.after = v.n;
+// 4. free, caught, hushed: how far the drum turns in ten seconds, how far it rocks, where the pawl is, how much the tubes sway
+out.still = [0, 1, 2].map((still) => { fresh({ still }); run(400); let lo = 9e9, hi = -9e9, sway = 0; const a = v.s.dr, m = [...v.M[4].elements]; run(600, () => { lo = Math.min(lo, v.s.dr); hi = Math.max(hi, v.s.dr); sway = Math.max(sway, Math.abs(v.M[4].elements[14] - m[14])); }); return { turn: v.s.turn, rock: hi - lo, pawl: v.M[21].elements[6], sway, reach: Math.hypot(v.M[19].elements[12], v.M[19].elements[14] + 0.5) }; });
+// (the alarm's one round is still struck to its end)
+fresh({ still: 2 }); K.onFx(D, dev, v, { kind: 'hollow_peal', seq: [0, 1, 2] }); run(120); out.round = v.k;
+// 5. scrambled: the three rows on the drum are the hand's, the loose pins out of line
+fresh({ scr: 0, clue: { drum: [[1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] } }); run(200); const p = [...v.pins.instanceMatrix.array.slice(v.rows * 16)]; out.right = v.rows; const all = v.pins.count - v.rows;
+dev.st = { ...dev.st, scr: 1 + 2 * 0b100000100001 }; run(400); const q = v.pins.instanceMatrix.array.slice(v.rows * 16), dr = v.s.dr;
+out.hand = [...Array(v.rows).keys()].map((i) => [Math.round(((v.own[i * 2] / (Math.PI * 2) * 12) - 1) / 4), Math.round(v.own[i * 2 + 1] / 1.12 / 0.86 * 6 + 2.5)]);
+out.thrown = 0; for (let i = 0; i < all; i++) { const u = Math.atan2(q[i * 16 + 14] - 0.08, q[i * 16 + 13] - 1.36), r = Math.hypot(q[i * 16 + 14] - 0.08, q[i * 16 + 13] - 1.36), up = [q[i * 16 + 4], q[i * 16 + 5], q[i * 16 + 6]], l = Math.hypot(...up), cos = (up[1] * Math.cos(u) + up[2] * Math.sin(u)) / l; if (r > 0.3 || cos < 0.95) out.thrown++; }
+out.loose = all;
+// 6. no power: nothing moves
+fresh({}, 0); run(900); const z = v.M.map((m) => [...m.elements]).flat(); run(120); out.dark = Math.max(...v.M.map((m) => [...m.elements]).flat().map((x, i) => Math.abs(x - z[i])));
+console.log(JSON.stringify(out));
+"""
+
+
+def _seen():
+    """The kind's own frames (web/js/hollow/kind_carillon.js), run in node; None where there is no node."""
+    node = shutil.which("node") or "/opt/node22/bin/node"
+    if not os.path.exists(node):
+        return None
+    tmp = tempfile.mkdtemp(prefix="carillon_")
+    try:
+        three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js")
+        for sub in ("", "hollow"):
+            src, to = os.path.join(ROOT, "web", "js", sub), os.path.join(tmp, "js", sub)
+            os.makedirs(to, exist_ok=True)
+            for f in os.listdir(src):
+                if f.endswith(".js"):
+                    with open(os.path.join(src, f), encoding="utf-8") as a, open(os.path.join(to, f), "w", encoding="utf-8") as b:
+                        b.write(a.read().replace("from 'three'", "from '%s'" % three))
+        with open(os.path.join(tmp, "package.json"), "w") as f:
+            f.write('{"type": "module"}')
+        with open(os.path.join(tmp, "seen.js"), "w", encoding="utf-8") as f:
+            f.write(SEEN)
+        p = subprocess.run([node, os.path.join(tmp, "seen.js"), "file://" + os.path.join(tmp, "js", "hollow", "kind_carillon.js"), three], capture_output=True, text=True, timeout=120)
+        assert p.returncode == 0, p.stderr[-1500:]
+        return json.loads(p.stdout.strip().splitlines()[-1])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def seen(ctx):
+    """What the browser draws is what is so: the states a hand or the hive brings about, and the light rule of the pull."""
+    o = _seen()
+    if o is None:
+        return
+    ctx.check(max(o["bound"], o["struck"]) <= o["budget"] and o["far"] <= 0.4 * o["struck"],
+              "its triangles hold with every chime bound and every row pinned (%d), and through a peal (%d; %d allowed), far %d" % (o["bound"], o["struck"], o["budget"], o["far"]))
+    gaps = [b - a for a, b in zip(o["starts"], o["starts"][1:])]
+    ctx.check(o["jumps"] == 0 and len(o["starts"]) == 4 and min(gaps) >= 0.5 and o["step"] <= 0.201,
+              "the pull's light never jumps while it burns, and passes a point no more than twice a second (%s)" % o["starts"])
+    there = [f for k, f, lit in o["falls"] if k % 2 == 0 and lit > 0.5]
+    ctx.check(len(o["falls"]) == 8 and len(there) == 4 and all(abs(f - o["collar"]) < 0.45 for f in there),
+              "it is at the collar as every second hammer falls, not after it (%s of %.2f m)" % (there, o["collar"]))
+    w = o["wedged"]
+    ctx.check(w["k"] == w["n"] == o["before"] == w["after"] and w["wedge"] > 0.95 and w["hand"] < 0.05 and abs(w["drum"]) < 0.01 and w["front"] < 0.6 < w["lit"] + 0.1,
+              "a wedge ends the peal where it is, the arm stays shut and the pull's light stands at the drum (%s)" % w)
+    free, caught, hushed = o["still"]
+    ctx.check(free["rock"] > 0.1 and 0.03 < caught["rock"] < 0.12 and caught["turn"] == hushed["turn"] and abs(caught["pawl"]) < 0.1 < abs(free["pawl"]),
+              "a caught spindle: the pawl is down in the teeth and the drum rocks against it, and gets nowhere (%s)" % caught)
+    ctx.check(hushed["rock"] < 0.002 and hushed["sway"] < 0.1 * free["sway"] and hushed["reach"] < 0.6 * free["reach"] and o["round"] == 3,
+              "the alarm's stillness: its one round is struck, then the drum stands, the arm folds, the tubes hang still (%s)" % hushed)
+    ctx.check(o["right"] == 3 and o["hand"] == [[0, 0], [0, 5], [1, 5]] and o["thrown"] >= 0.8 * o["loose"] > 0,
+              "a scrambled drum wears the rows the hand left, and its loose pins stand askew or lie in the trough (%d of %d)" % (o["thrown"], o["loose"]))
+    ctx.check(o["dark"] < 0.001, "without power nothing in it moves (%.4f)" % o["dark"])
+    bed = ctx.bed()
+    rows = _scramble(DC.rows_of(bed.hive))
+    bed.act("pins", arg=rows)
+    flat = [bool(x) for r in rows for x in r]
+    ctx.check(bed.dev["st"]["scr"] & 1 and [bool(bed.dev["st"]["scr"] >> i + 1 & 1) for i in range(len(flat))] == flat, "the browser is told the rows the hand left (st.scr)")
 
 
 def world(ctx, w):

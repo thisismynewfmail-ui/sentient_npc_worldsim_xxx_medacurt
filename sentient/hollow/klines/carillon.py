@@ -8,7 +8,7 @@ WORDS = {}
 PAINS = None
 DONE = {
     ("carillon", "spindle"): "The catch drops. The drum strains against it.",
-    ("carillon", "wedge"): "The striker's knuckles close on the wedge and stay shut. Nobody is called until a Wright draws it out.",
+    ("carillon", "wedge"): "The wedge bites beside the drum. Overhead the striker shuts against a chime and stays. It calls nobody until a Wright draws it out.",
     ("carillon", "muffle"): "The sinew draws tight. That chime says nothing now, and every pattern that needs it is noise.",
     ("carillon", "pins"): "The drum turns over, wrong. Its patterns are only noise now.",
 }
