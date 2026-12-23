@@ -240,6 +240,286 @@ def run_ticks(H, K, hive, dev, n, ah, secs, dtc=5.0, slot=0, before=None, real=N
 
 
 # ====================================================================== 1. unit checks
+def unit(t, nid, caste, seed=0):
+    """One of the Hollow in the stand-in hive, in the world, at the machine: a real unit's record (units.make_alien)."""
+    from sentient.hollow import units as U
+    from sentient.life.npc import NPC
+    H, dev = t.H, t.dev
+    d = U.make_alien(random.Random(seed or len(nid)), nid, t.hive, caste, "hearth", None, H.s.seed)
+    d["pos"] = [dev["a"][0] + 0.5, dev["a"][1] + 1.0, dev["a"][2] + 0.5]
+    n = NPC(d)
+    n.pos = list(d["pos"])
+    H.s.npcs.records[nid] = d
+    H.s.npcs.index[nid] = index_of(d, ax="unit", hcaste=caste)
+    H.s.npcs.active[nid] = n
+    t.hive.setdefault("units", []).append(nid)
+    return n
+
+
+def table_vine():
+    from sentient.hollow import dev_vine as V
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_HOUR
+    t = Table("vine")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    hive["eco"]["stock"]["gel"] = 30.0
+    v = t.vals()
+    check(v["left"] == 5 and v["full"] == "they are full" and v["way"]["e"]["e2"] == 0.0 and K.lamp(H, hive, dev) is None and t.why("bowl") is None,
+          "vine's panel: full pods, five meals hanging in them")
+    s0 = ECO.stock_of(hive, "gel")
+    check(t.press("bowl") == "ok" and t.pack() == {"hollow_gel": 1} and dev["st"]["pods"] == 0.8 and abs(s0 - ECO.stock_of(hive, "gel") - 0.2) < 1e-6,
+          "vine: a pod squeezed into a bowl - out of the hive's own gel, a fifth of the pods (%s)" % t.said)
+    # the herd first: never under the pods' own mark, never out of the hive's care reserve
+    dev["st"]["pods"] = 0.39
+    check(t.why("bowl") == "Too little left: the herd needs it.", "vine: under two meals the pods are the herd's alone")
+    dev["st"]["pods"] = 1.0
+    hive["eco"]["stock"]["gel"] = 0.1
+    r = t.press("bowl")
+    check(r != "ok" and dev["st"]["pods"] == 1.0 and t.pack() == {"hollow_gel": 1} and ECO.stock_of(hive, "gel") == 0.1,
+          "vine: the hive's last gel stays its captives' (%s)" % r)
+    # its pods fill as the ledger feeds it; the herd eats at it
+    dev["st"]["pods"] = 0.0
+    r0 = ECO.rate(hive, dev)
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    a = dev["st"]["pods"]
+    dev["sat"] = {"water": 0.25}
+    r1 = ECO.rate(hive, dev)
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    b = dev["st"]["pods"] - a
+    check(abs(a - r0 / V.REFILL_H) < 1e-3 and abs(b - r1 / V.REFILL_H) < 1e-3 and b < 0.3 * a and K.lamp(H, hive, dev) == "fills",
+          "vine, factory: its pods fill at the ledger's rate - %.2f in an hour, %.2f with its water at a quarter" % (a, b))
+    dev["sat"] = {"water": 0.0}
+    check(t.vals()["full"] == "never: nothing feeds it", "vine: with no water in its veins it says so")
+    dev["sat"] = {}
+    dev["st"]["pods"] = 0.3
+    w = t.FZ.HS.woman(H, "eats", seed=31, age=30.0)
+    w.body.hunger = 0.8
+    n0 = t.vals()["drawn"]
+    check(V.serve(H, hive, dev, w) and w.body.hunger < 0.8 and t.vals()["drawn"] == n0 + 1 and t.vals()["way"]["e"]["e3"] == 1.0
+          and V.serve(H, hive, dev, w) is False and K.lamp(H, hive, dev) == "dry" and t.vals()["left"] == 0,
+          "vine: a crowned worker eats at it, and the pods hang empty")
+    for _ in range(30):
+        K.work(H, hive, dev, GAME_HOUR / 5.0, H.now())
+    check(dev["st"]["pods"] == 1.0 and K.lamp(H, hive, dev) is None, "vine: and hang full again")
+
+
+def table_skinvat():
+    from sentient.hollow import background as BG
+    from sentient.hollow import dev_cradle as CR
+    from sentient.hollow import dev_fixtures as F
+    from sentient.life.memory import GAME_HOUR, GAME_DAY
+    t = Table("skinvat")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    H.s.towns = [town("t1", "Ashford", 300, 300, "frost"), town("t2", "Brightwater", 9000, 9000, "sun")]
+    away = [dev["a"][0] + 300.0, 60.0, dev["a"][2]]
+    here = list(H.s.player.pos)
+    m = unit(t, "mk1", "mask", 3)
+    m.d["hollow"]["mask"]["integrity"] = 0.1
+    H.s.npcs.index["mk1"]["mask_i"] = 0.1
+    unit(t, "mk2", "mask", 4)
+    H.s.npcs.index["mk2"]["mask_i"] = 0.0
+    v = t.vals()
+    check(t.why("spoil") == "Nothing grows." and K.lamp(H, hive, dev) is None and v["face"] is None and [r["face"] for r in v["wait"]] ==
+          ["all but gone", "none: it goes in its own"], "skinvat's panel: idle, and two Masks without a face to go out in")
+    hive["faces"] = 2
+    check(F.start(H, hive, dev, "mk1") and hive["faces"] == 1, "skinvat: a face begun")
+    hours = 0.0
+    while dev["st"]["grow"] < 0.6 and hours < 60.0:
+        K.work(H, hive, dev, GAME_HOUR, H.now())
+        H.s.clock.t += GAME_HOUR
+        hours += 1.0
+    v = t.vals()
+    check(v["mask"] == "Mask " + m.d["hollow"]["desig"] and v["people"].endswith("as in Ashford") and v["old"] == "all but gone" and K.lamp(H, hive, dev) == "grows"
+          and v["face"]["brow"] == 1.0 and 0.5 < v["face"]["eyes"] < 1.0 and 0.0 < v["face"]["mouth"] < 0.3 and v["left"].endswith(("h", "min"))
+          and len(v["wait"]) == 1 and v["way"]["e"]["e1"] == 1.0,
+          "skinvat's panel: for %s, in the likeness of %s, ready in %s - a brow, eyes, hardly a mouth (%s)" % (v["mask"], v["people"], v["left"], v["face"]))
+    # spoilt: the Mask waits a day beside a clouded vat; the hive notices on its round, and grows it another
+    hive["alarm"] = 0.0
+    check(t.press("spoil") == "ok" and dev["st"]["grow"] == 0.0 and dev["mask"] == "mk1" and t.why("spoil") == "The fluid is clouded already."
+          and K.lamp(H, hive, dev) == "clouded" and t.vals()["face"] is None and hive["alarm"] == 0.0 and "spoil" in dev["sab"],
+          "skinvat: the face spoiled, and nobody knows (%s)" % t.said)
+    check(F.start(H, hive, dev, "mk2") is False and hive["faces"] == 1, "skinvat: no other face is begun in a clouded vat")
+    H.s.player.pos = away
+    H.units_of = lambda hv, caste=None: ["w1"] if caste in (None, "wright") else []
+    H.s.clock.t += CR.WRIGHT_S + 1.0
+    K.work(H, hive, dev, CR.WRIGHT_S, H.now())
+    check("spoil" not in dev.get("sab", {}) and abs(hive["alarm"] - 0.05) < 0.02 and dev["st"]["grow"] == 0.0 and F.spoilt(dev) is not None,
+          "skinvat: a Wright smells it on its round (alarm %.2f); the fluid stays clouded" % hive["alarm"])
+    H.s.clock.t += GAME_DAY - CR.WRIGHT_S
+    K.work(H, hive, dev, 1.0, H.now())
+    check(F.spoilt(dev) is None and dev["mask"] == "mk1" and hive["faces"] == 0 and K.lamp(H, hive, dev) == "grows" and "stale" not in dev["proc"],
+          "skinvat: a game day later the fluid is clear and the same Mask's next face begins")
+    # out of the world: grown, it lies ready until the background has the Mask's record; then the Mask wears it
+    H.s.npcs.active.pop("mk1")
+    old = H.s.npcs.records["mk1"]["name"]
+    dev["st"]["grow"] = 0.999
+    dev["sat"] = {}
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    ready = dev["st"]["grow"], dev.get("mask"), K.lamp(H, hive, dev), t.vals()["left"], H.s.npcs.records["mk1"]["name"] == old, BG.queued(hive)
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    check(ready == (1.0, "mk1", "ready", "it lies ready", True, 1) and BG.queued(hive, ("skinvat", dev["id"])) is True and BG.queued(hive) == 1,
+          "skinvat, factory: grown for a Mask out of the world, the face lies ready - its record waits in the background's queue, once %s" % (ready,))
+    BG.io_step(H, hive, H.now())
+    rec = H.s.npcs.records["mk1"]
+    check(rec["name"] != old and rec["hollow"]["form"] == "mask" and rec["hollow"]["mask"]["integrity"] == 1.0 and not dev.get("mask")
+          and dev["st"]["grow"] == 0.0 and dev["proc"]["n"] == 1 and H.s.npcs.index["mk1"]["name"] == rec["name"] and BG.queued(hive) == 0,
+          "skinvat, factory: the queue has written it: %s wears a new face" % rec["name"])
+    # a spoiled vat never hands on a face queued before it was spoiled; a broken one has lost what grew in it
+    hive["faces"] = 2
+    check(F.start(H, hive, dev, "mk1") is True, "skinvat: another")
+    dev["st"]["grow"] = 0.999
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    H.s.player.pos = here
+    name = H.s.npcs.records["mk1"]["name"]
+    check(t.press("spoil") == "ok", "skinvat: a ready face spoiled before it was put on")
+    BG.io_step(H, hive, H.now())
+    check(H.s.npcs.records["mk1"]["name"] == name and dev["mask"] == "mk1" and F.spoilt(dev) is not None, "skinvat: nobody puts that one on")
+    dev["broken"] = True
+    K.work(H, hive, dev, 1.0, H.now())
+    check(not dev.get("mask") and F.spoilt(dev) is None and dev["st"]["grow"] == 0.0 and F.start(H, hive, dev, "mk1") is False,
+          "skinvat: broken, it holds nothing and begins nothing")
+
+
+def table_rest():
+    from sentient.hollow import cantor as CANTOR
+    from sentient.hollow import dev_cradle as CR
+    from sentient.hollow import dev_fixtures as F
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_HOUR
+    t = Table("rest")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    H.hive_of = lambda x: hive
+    H.inside = lambda hv, pos, pad=0.0: True
+
+    def hurt(n, share):
+        arm = n.body.parts["l_forearm"]
+        arm["hp"], arm["bleed"] = arm["max"] * share, 0.0
+        n.body.blood = n.body.blood_max
+        return arm
+    kp = unit(t, "kp1", "keeper", 5)
+    v = t.vals()
+    check(v["who"] == "nobody" and v["ichor"] == "nothing" and K.lamp(H, hive, dev) is None and v["hurt"] == [], "rest's panel: nobody in it")
+    arm = hurt(kp, 0.4)
+    hive["eco"]["stock"]["ichor"] = 0.0
+    a0 = arm["hp"]
+    got = F.rest(H, kp, 5.0)
+    v = t.vals()
+    check(got > 0 and abs(arm["hp"] - a0 - arm["max"] * F.MEND_H * 0.1) < 1e-6 and v["who"] == "Keeper " + kp.d["hollow"]["desig"]
+          and v["ichor"] == "nothing: the hive has no ichor to spare" and v["way"]["e"]["e1"] == 0.0 and K.lamp(H, hive, dev) == "mends"
+          and v["left"] and v["n"] == 1 and v["whole"].endswith("%"),
+          "rest's panel: %s mends in it, %s whole, whole again in %s; it drinks %s" % (v["who"], v["whole"], v["left"], v["ichor"]))
+    hive["eco"]["stock"]["ichor"] = ECO.cap_of(hive, "ichor")
+    v = t.vals()
+    check(v["ichor"] == "%d ml of ichor an hour" % CANTOR.MEND_ICHOR and v["pace"] == "fast, on the hive's ichor" and v["way"]["e"]["e1"] == 1.0,
+          "rest's panel: with ichor to spare it drinks %s and mends %s" % (v["ichor"], v["pace"]))
+    s0 = ECO.stock_of(hive, "ichor")
+    for _ in range(4):
+        F.rest(H, kp, 5.0)
+        t.vals()
+    check(ECO.stock_of(hive, "ichor") == s0 and not dev.get("who") and "who" not in dev["st"] and ECO.workers(H, hive, dev, ECO.row("rest"), "ichor", {}) == 0.0,
+          "rest: the ichor is the Cantor's to draw as it mends (cantor.mend) - the ledger never draws it a second time")
+    d2 = unit(t, "dr1", "drone", 6)
+    hurt(d2, 0.2)
+    d2.body.parts["r_thigh"]["hp"] *= 0.3
+    check([r["who"] for r in t.vals()["hurt"]] == ["Drone " + d2.d["hollow"]["desig"]], "rest's panel: the hive's other hurt, the worst first")
+    H.s.clock.t += 60.0
+    K.work(H, hive, dev, 2.0, H.now())
+    check(t.vals()["who"] == "nobody" and "who" not in dev["proc"], "rest: it has stepped out")
+    # fouled: nothing mends there; who comes to mend finds it so; a Drone cleans it and then mends
+    hive["alarm"] = 0.0
+    check(t.press("foul") == "ok" and t.why("foul") == "It is fouled." and K.lamp(H, hive, dev) == "fouled" and hive["alarm"] == 0.0
+          and "foul" in dev["sab"], "rest: the niche fouled, and nobody knows (%s)" % t.said)
+    a0 = arm["hp"]
+    check(F.rest(H, kp, 40.0) == F.FOULED and arm["hp"] == a0 and "foul" not in dev.get("sab", {}) and abs(hive["alarm"] - 0.03) < 0.02 and F.fouled(dev),
+          "rest: a Keeper comes to mend and nothing closes - and the hive knows now (alarm %.2f)" % hive["alarm"])
+    arm2 = d2.body.parts["l_forearm"]
+    b0 = arm2["hp"]
+    for _ in range(3):
+        F.rest(H, d2, 10.0)
+    cleaned = not F.fouled(dev), arm2["hp"] == b0
+    F.rest(H, d2, 10.0)
+    check(cleaned == (True, True) and arm2["hp"] > b0, "rest: a Drone that comes to mend cleans it first, then mends")
+    check(t.press("foul") == "ok" and K.restart(H, hive, dev, "p") is False and F.fouled(dev) and K.restart(H, hive, dev, "dr1") is True and not F.fouled(dev),
+          "rest: cleaned by the hive's own hand, never by the player's")
+    t.press("foul")
+    H.units_of = lambda hv, caste=None: ["dr1"] if caste in (None, "drone") else []
+    H.s.clock.t += CR.WRIGHT_S + 1.0
+    K.work(H, hive, dev, 1.0, H.now())
+    still = F.fouled(dev)
+    H.s.player.pos = [dev["a"][0] + 300.0, 60.0, dev["a"][2]]
+    K.work(H, hive, dev, 1.0, H.now())
+    check(still and not F.fouled(dev) and "stopped" not in dev["proc"], "rest: with the player beside it it waits for a Drone; nobody looking, one has been")
+
+
+def table_nexus():
+    from sentient.hollow import cantor as CANTOR
+    from sentient.hollow import dev_fixtures as F
+    from sentient.hollow import economy as ECO
+    from sentient.hollow import kindspec as KS
+    from sentient.life.memory import GAME_HOUR
+    t = Table("nexus")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    left = [r for r in KS.STOCKS + KS.LINES + ("reflex", "anatomy", "mimic", "lexicon", "reckon", "hands", "gel_q", "ledger") if r not in F.RES]
+    fam = [r for r in F.RES if r not in ("money", "hoard") and not any(r in f for _, _, f in F.FAMILIES)]
+    check(not left and not fam, "nexus: everything the hive can lack has a plain name and a place among its needs %s %s" % (left, fam))
+    # a whole factory's dais (the plan's hive): its needs, its decks, what stands short of hands
+    H2 = t.FZ.HS.stand_h()
+    h2 = t.FZ.HS.v2_hive(H2)
+    v = K.vals(H2, h2, H2.devices.devices_of(h2, "nexus")[0], None, None, None)
+    need = ECO.needs(H2, h2)
+    check(v["wants"].endswith("desperately") and len(v["lacks"]) == 6 and v["b_calm"] == round(max(need[r] for r in need if r.split(":")[0] in F.FAMILIES[5][2]), 3)
+          and len(v["decks"]) >= 2 and all(r["held"].startswith("0 of ") and r["power"] == "full" for r in v["decks"]) and v["doctrine"].startswith("labour")
+          and v["short"].startswith("Labor Loom"),
+          "nexus's panel: it wants %s; %s; minded to %s; hands wanted at %s" % (v["wants"], v["decks"], v["doctrine"], v["short"]))
+    keeper = unit(t, "kp1", "keeper", 7)
+    loom, cradle, frame = (sorted(H.devices.devices_of(hive, k), key=lambda d: d["id"]) or [t.FZ.HS.device(H, hive, k, deck=1, i=907)] for k in ("loom", "cradle", "frame"))
+    ws = [t.FZ.HS.woman(H, "o%d" % i, seed=40 + i, age=25.0 + i) for i in range(4)]
+    for w in ws:
+        H.s.npcs.active[w.id] = w
+    now = H.now()
+    hive["orders"] = [{"id": "o0", "to": loom[0]["id"], "why": "need:loom", "t": now, "prio": 1},
+                      {"id": "o1", "to": cradle[0]["id"], "why": "drained", "t": now, "prio": 1},
+                      {"id": "o2", "to": frame[0]["id"], "why": "needed", "t": now, "prio": 1, "by": "kp1", "bt": now},
+                      {"id": "o3", "to": "maw", "why": "intake", "t": now}]
+    K.work(H, hive, dev, 1.0, H.now())
+    v = t.vals()
+    check([(r["to"], r["why"]) for r in v["alloc"]] == [("Labor Loom", "a place stands empty: Labor Loom"), ("Hush Cradle", "she is drained"),
+                                                         ("Harvest Frame", "a place stands empty"), ("Sorting Maw", "newly taken in")]
+          and v["alloc"][2]["when"] == "a Keeper has her in hand" and len(v["orders"]) == 4
+          and [r["by"] for r in v["orders"]].count("Keeper " + keeper.d["hollow"]["desig"]) == 1,
+          "nexus's panel: what it plans for whom, and why (%s)" % "; ".join("%s: %s, %s" % (r["who"], r["to"], r["why"]) for r in v["alloc"]))
+    # smeared: the order to work that nobody carries is lost; to rest, in hand, to the Maw - they stand
+    hive["alarm"] = 0.0
+    check(t.press("smear") == "ok" and [o["id"] for o in hive["orders"]] == ["o1", "o2", "o3"] and hive["eco"]["stale_alloc"] is True
+          and t.why("smear") == "It is smeared." and K.lamp(H, hive, dev) == "smeared" and "smear" in dev["sab"] and t.vals()["orders"][0]["by"] in
+          ("carried out", "nobody yet", "Keeper " + keeper.d["hollow"]["desig"]),
+          "nexus: the ring smeared: only the order to work is lost (%s)" % t.said)
+    # ... and one decision goes out on blurred readings, no more
+    hive["eco"]["cantor"] = dict(hive["eco"].get("cantor") or {})
+    K.work(H, hive, dev, 1.0, H.now())
+    blurred = CANTOR.snapshot(H, hive, H.now())["stale_alloc"]
+    H.s.clock.t += 40.0
+    CANTOR.decide_v2(H, hive, H.now())
+    K.work(H, hive, dev, 40.0, H.now())
+    check(blurred is True and not hive["eco"].get("stale_alloc") and CANTOR.snapshot(H, hive, H.now())["stale_alloc"] is False and F.smeared(dev, H.now()),
+          "nexus: the next decision goes out on blurred readings, the one after it reads them true")
+    # the Cantor before its ring sees it; after a game hour it is drawn anew
+    hive["cantor"] = "kp1"
+    check(F.speak(H, hive, dev, True) and dev["st"]["glyphs"] == F.SMEARED and "smear" not in dev.get("sab", {}) and abs(hive["alarm"] - 0.05) < 0.02,
+          "nexus: the Cantor speaks before a ring that burns low, and knows (alarm %.2f)" % hive["alarm"])
+    F.speak(H, hive, dev, False)
+    H.s.clock.t += GAME_HOUR
+    K.work(H, hive, dev, GAME_HOUR, H.now())
+    check(t.why("smear") is None and K.lamp(H, hive, dev) == "listens" and "smear_t" not in dev["proc"] and F.speak(H, hive, dev, True)
+          and dev["st"]["glyphs"] == 1.0 and K.lamp(H, hive, dev) == "speaks", "nexus: a game hour later the ring is drawn anew and burns clear")
+    # a hive of the first kind: the same table, its few counters read
+    v1 = t.FZ.HS.v1_hive(H, "h9", at=(900, 60, 0), power=0.2, lumen=0)
+    d1 = t.FZ.HS.device(H, v1, "nexus", i=1)
+    a = K.vals(H, v1, d1, None, None, None)
+    check(a["wants"].endswith("desperately") and a["b_power"] == 1.0 and a["watch"] == "it keeps no watches" and a["orders"] == [] and a["sends"] == "nothing yet",
+          "nexus, a hive of the first kind: it wants %s" % a["wants"])
+
+
 def test_loom():
     from sentient.hollow import devices as D
     from sentient.hollow import dev_loom as L
@@ -352,7 +632,8 @@ class Table:
         return self
 
     def her(self, slot=0):
-        return self.H.s.npcs.active.get(self.dev["occ"][slot])
+        occ = self.dev["occ"]
+        return self.H.s.npcs.active.get(occ[slot]) if slot < len(occ) else None     # (a fixture has no place)
 
     def why(self, a, slot=0):
         """The reason the panel gives for not offering it now (None: it offers it)."""
@@ -364,7 +645,7 @@ class Table:
         """The player's press, through every tab until the verb is offered: the engine's answer ("ok", or its code), or
         the reason it is not offered."""
         for tab in self.FZ.tabs_of(self.W, self.dev):
-            ent = self.FZ.view(self.W, self.conn, self.dev, slot, tab)
+            ent = self.FZ.view(self.W, self.conn, self.dev, slot if self.dev["occ"] else None, tab)
             key = (a, slot) if (a, slot) in ent else (a, None) if (a, None) in ent else None
             if key is not None:
                 self.rid += 1
@@ -1860,7 +2141,9 @@ def main():
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
                      ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ),
-                     ("memory's table", table_memory), ("echo's table", table_echo), ("maw's table", table_maw)):
+                     ("memory's table", table_memory), ("echo's table", table_echo), ("maw's table", table_maw),
+                     ("vine's table", table_vine), ("skinvat's table", table_skinvat), ("rest's table", table_rest),
+                     ("nexus's table", table_nexus)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()

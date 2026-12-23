@@ -1347,9 +1347,18 @@ def accessors():
     check(K.recovery_for("air", 2) == ("cradle",) and K.recovery_for("plasma", 2) == ("cradle", "berth")
           and K.recovery_for("strain", 1) == ("cradle",), "recovery_for: by need and generator (a v2 berth takes no air)")
     jobs = {k: [c["job"] for c in K.chores_for(k, 2)] for k in V1_KINDS}
-    check(jobs["frame"] == ["restart", "repair", "regrow", "service"] and jobs["dynamo"] == ["unjam", "repair", "regrow", "service"]
-          and jobs["memory"] == ["repair", "regrow"] and jobs["nexus"] == ["wall", "repair", "regrow"],
-          "chores_for(k, 2): the kind's own, then repair and regrow - and service where there is a sabotage verb")
+    own = {k: [j for j in js if j not in ("repair", "regrow", "service")] for k, js in jobs.items()}
+    check(all(js == own[k] + ["repair", "regrow"] + (["service"] if "service" in js else []) for k, js in jobs.items()),
+          "chores_for(k, 2): the kind's own, then repair and regrow - then service")
+    check({k for k, js in jobs.items() if "service" not in js} == {k for k in V1_KINDS if "sabotage" not in K.SPECS[k]["verbs"].values()}
+          == {"cradle", "vine"}, "... service where there is a sabotage verb (nothing can be done to a care kind)")
+    # whatever a hand stops or jams has a chore that sets it going again: the hive always comes round (CONTROLS 3.9)
+    back = {"stop": ("restart",), "jam": ("unjam", "restart")}
+    stuck = [(k, v, e) for k in V1_KINDS for v, e in K.SPECS[k]["effects"].items() if e in back and not set(back[e]) & set(own[k])]
+    check(own == {"berth": ["restart"], "frame": ["restart"], "cocoon": ["crack", "restart"], "loom": ["collect", "crown", "unjam", "restart"],
+                  "memory": [], "cradle": ["scrape"], "organ": ["unjam"], "dynamo": ["unjam", "restart"], "maw": ["unjam", "collect"], "vine": [],
+                  "echo": [], "skinvat": ["skin"], "rest": ["restart"], "nexus": ["wall"]} and not stuck,
+          "the v1 kinds' own chores in a factory hive: a stop or a jam each has its way back %s" % stuck)
     rep = {k: next(c for c in K.chores_for(k, 2) if c["job"] == "repair")["needs"] for k in ("dynamo", "memory", "frame")}
     check(rep["dynamo"].get("gems") == 1 and rep["memory"].get("silk") == 1 and set(rep["frame"]) == {"clotsilk", "plates"},
           "repair's materials: + a gem for the dynamo, + silk for the memory loom")

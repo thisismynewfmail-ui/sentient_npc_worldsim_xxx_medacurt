@@ -158,7 +158,7 @@ class Maw(_Maw):
             P.Verb("free", "release", on="slot", label="Pull her out", fx="free", tip="Out from under the ribs, before it is done."),
             P.Verb("back", "loot", label="Take back what it took", arg=P.ArgSpec.pick(lambda c: [r["i"] for r in c.v["took"]]),
                    effect="take:hoard", when=lambda c: None if c.v["took"] else "Its crop is empty."),
-            P.Verb("jaw", "sabotage", label="Jam the jaw", effect="jam", alarm=P.Alarm(found=0.05, why="noise", noise=("clang", 0.7)),
+            P.Verb("jaw", "sabotage", label="Jam the jaw", effect="jam", alarm=P.Alarm(found=0.05, why="noise", noise=("bang", 0.7)),
                    when=lambda c: "It is jammed already." if c.v["jammed"] else "Someone is in it." if c.v["full"] else None,
                    tip="The arch takes nobody in until a Wright has freed it.")],
         overload=True,

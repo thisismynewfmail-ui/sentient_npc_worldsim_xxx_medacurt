@@ -2653,8 +2653,7 @@ def sec_v1_tables():
     for i, kd in enumerate(V1):
         k = DV.KINDS[kd]
         C = P.compiled(k)
-        if C is None:
-            print("PENDING %s: no table yet" % kd)
+        if not check(C is not None and not C.legacy, "v1 on v2: %s has a table of its own" % kd):
             continue
         dev = a_device(H, hive, kd, i=i + 1, slots=int(k.slots or 1) if k.holds else 0, a=[i * 2, 60, 0])
         if k.holds:
@@ -2668,8 +2667,8 @@ def sec_v1_tables():
             for w, v in (m2.get("vals") or {}).items():
                 if isinstance(v, dict) and v.get("en") is False and not v.get("why"):
                     silent.append(w)
-        players = {a for a, c in (C.classes if C is not None else k.verbs).items() if c != "hive"} | {"free"}
-        check(C is not None and not C.legacy and m["pv"] == 2 and m["sig"] and offered <= players and not silent
+        players = {a for a, c in C.classes.items() if c != "hive"} | {"free"}
+        check(m["pv"] == 2 and m["sig"] and offered <= players and not silent
               and set(P.LOOKS_KEYS) <= set(m["cfg"]),
               "v1 on v2: %s, its own table, offering %s%s" % (kd, sorted(offered), "" if not silent else " - and no reason for %s" % silent))
 

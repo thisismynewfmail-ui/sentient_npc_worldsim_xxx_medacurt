@@ -15,7 +15,9 @@ ROW = dict(
     # alien_mind._skin_jobs: a worn Mask at home, a face to grow and the vat idle
     chores=[{"job": "skin", "caste": ("wright",), "when": [["hive.faces", ">", 0], ["dev.mask", "is", False]], "w": 1.1,
              "dur": 10.0, "anim": "work", "needs": {}, "fn": "start", "unseen_h": None, "claim": "dev", "ttl": 60.0}],
-    verbs={}, effects={}, harsh={"on": "up"},
+    verbs={"spoil": "sabotage", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"spoil": "stale:face", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up"},
     amb={"sight": False, "adds": ()},
     doctrine={"wants": {}, "gate": None},
     live=True, distressing=False,
