@@ -963,7 +963,8 @@ export class Standins {
       if (hx) for (const key in hx) if (!BASE_HOLD.has(key) && Object.prototype.hasOwnProperty.call(hx, key)) H[key] = hx[key];
       F.hadHx = !!hx;
     }
-    H.k = poseOfSlot(spec.pose, s); H.sg = 0; H.at = dev.pos; H.f = dev.f | 0; H.s = s; H.sp = NaN;
+    H.k = poseOfSlot(spec.pose, s); H.sg = 0; H.at = dev.pos; H.f = dev.f | 0; H.s = s;
+    H.sp = hx && typeof hx.sp === 'number' ? hx.sp : NaN;                  // (the pace of the wheel, the floor under her: a live woman's extras give it her too)
     if (this.time >= F.modeUntil || F.modeOn !== on || F.modeNight !== night || F.modeT !== spec.mood) {
       H.m = standinMode(spec.mood, on, night, F.look.seed, this.time);
       const sd = F.look.seed, per = moodPeriod(sd);

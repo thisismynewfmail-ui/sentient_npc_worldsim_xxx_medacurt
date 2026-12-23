@@ -217,7 +217,8 @@ const SOUNDING = {
 // the way it faces), as a KIND v2 entry (CLIENT 3.1): today's fields
 //   at      the device's middle (distance, the light it stands in); low: its lowest part (the F6 cutaway)
 //   parts(q) its static geometry by part and material (q 1 near, 0.45 far), built once and shared by every device of the kind
-//   build   its living parts; frame: animating them (f: {dt, t, full, occ: [entities holding here], cam, tier, tend})
+//   build   its living parts; frame: animating them (f: {dt, t, rt, full, occ: [entities holding here], cam, tier, tend}; rt:
+//           the server's seconds - its panels' and locks' - by which a timing lock's clue turns: panel_math timingGlow(f.rt, t0))
 // and the v2 fields: tier and lod (radii), far (a far part: parts(0.45)), batch (its static `base` drawn by its deck's
 // batch), beacons [[x, y, z, size, colour, src]], seats [[x, y, z, yaw]] and pose (the hold.k of each slot), standin
 // (its stand-ins' modes), pick boxes, sound, demo / view / detail / cam (the shown states and the cameras of the gallery
@@ -3162,7 +3163,7 @@ export class DeviceVisuals {
     this._h = { d: new THREE.Vector3(), m: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() };
     this._hk = { d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Vector3() };
     this._col = new THREE.Color();
-    this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
+    this._f = { dt0: 0, dt: 0, t: 0, rt: 0.5, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
     this._halo = { c: null, r: 0, up: null };
     this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
@@ -3393,7 +3394,7 @@ export class DeviceVisuals {
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
       lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
-      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
+      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
       kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
       acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
@@ -3517,6 +3518,16 @@ export class DeviceVisuals {
       if (dev.vis) this._freeVis(dev);
       this._bkey(dev);
     }
+  }
+
+  // light sent out through its deck's conduits from a place of the machine (q: a point of its own frame): what it sends into
+  // its deck, seen (conduits.js wave: speed in m/s, k its strength). A kind calls it once, when that comes to the wall; false
+  // where there is no network to carry it
+  wave(dev, q, speed, k) {
+    const C = this.hub && this.hub.conduits;
+    if (!C || typeof C.wave !== 'function' || !Array.isArray(q)) return false;
+    const w = this._toWorld(dev, new THREE.Vector3(+q[0], +q[1], +q[2]));
+    return C.wave(null, w.x, w.y, w.z, speed, k);
   }
 
   // the browser's copy of the tile, as a payload would carry it
@@ -3780,7 +3791,7 @@ export class DeviceVisuals {
     const cam = camera || (g.admin && g.admin.camOn ? g.admin.camera : g.camera);
     if (!cam) return;
     const f = this._f;
-    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
+    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.rt = this._serverT(); f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
     this._frameRate(f);
     this._shared(cam);
     try { this._signals(f); } catch (err) { this._fail('signals', err); }
@@ -3812,6 +3823,13 @@ export class DeviceVisuals {
     try { this._lamps(f, cam); } catch (err) { this._fail('lamps', err); }
     try { this._sounds(f, cam); } catch (err) { this._fail('sound', err); }
     try { const w = g.ui && g.ui.find && g.ui.find(PANEL_KIND); if (w && w.obj && w.obj.tick) w.obj.tick(dt); } catch (err) { this._fail('panel', err); }
+  }
+
+  // the server's own seconds (its ticks: the clock of its panels, its locks and the snapshots) at this moment, as the
+  // snapshots' arrivals tell (entities.js serverNow); this browser's before the first
+  _serverT() {
+    const E = this.game.entities, t = E && typeof E.serverNow === 'function' ? E.serverNow(performance.now() / 1000) : this.time;
+    return Number.isFinite(t) ? t : this.time;
   }
 
   // the fallback LOD step (audit 3.4): while frames take over 22 ms (smoothed) the hero kinds' near and far radii shrink,
@@ -4076,7 +4094,7 @@ export class DeviceVisuals {
     let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
     dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const u = dev.u;
-    d = 0.4 * dev.glowK - u.uGlowI;
+    d = (dev.gOff ? 0.1 : 0.4) * dev.glowK - u.uGlowI;
     u.uGlowI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const ll = u.uLL;
     ll.x = dev.light[0]; ll.y = dev.light[1]; ll.z = pw;
@@ -4144,7 +4162,7 @@ export class DeviceVisuals {
     }
     dev.va.visible = full;
     this._power(dev);
-    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff ? 0.2 : 0.8) * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
     if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
@@ -4188,11 +4206,14 @@ export class DeviceVisuals {
     for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
   }
 
-  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent)
+  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent);
+  // stopped (a factory kind's st.on: its seams sink to a quarter, as its kind's own lights do; a v1 kind's `on` is that
+  // someone works at it)
   _stGen(dev) {
     const st = dev.st || NONE, g = st.gr;
     dev.stS = dev.st;
     dev.gBroken = !!st.broken; dev.gDorm = !!st.dorm; dev.gFault = !!st.fault;
+    dev.gOff = (st.on === false || st.on === 0) && !V1_KINDS.includes(dev.kind);
     dev.gGr = typeof g === 'number' ? (g > 1 ? 1 : g > 0 ? g : 0) : -1;
   }
 
