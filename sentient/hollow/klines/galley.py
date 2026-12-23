@@ -32,8 +32,16 @@ LINES = {
          "If I drag, the doors drag. Go on, burn me. I've worked you out."),
         ("I've been stubborn at people bigger than you.", "I've dug my heels in at bigger bastards than you."),
     ],
+    "galley.rest": [
+        ("It's in. It's really in. I keep reaching for it.", "The damned oar's in, and I keep reaching for it."),
+        ("Look at my hands. I'd forgotten what colour they are.", "Look at the state of my hands. Hell, I'd forgotten they were mine."),
+        ("I can hear the others better when I'm not pulling.", "I can hear every one of you better without that bloody oar."),
+        ("Seven rowing and one sitting. I don't like being the one sitting.",
+         "I'm sat here like a duchess while the rest of you break your damned backs."),
+        ("Somebody will come and put it back. Let me count till then.", "Some bastard'll come and put it back. Until then I'm counting."),
+    ],
     "galley.slump": [
-        ("Give me a minute. The oar's in. Let it lie.", "The oar's in. Let the damned thing lie, and let me lie with it."),
+        ("Give me a minute. Only a minute.", "Give me one damned minute. Is that so much?"),
         ("I can't feel which hand is which.", "Which bloody hand is which? I can't tell any more."),
         ("My arms are still going. They're not, but they are.", "My arms are lying in my lap and they're still bloody rowing."),
         ("Did somebody ask for me? No. Go on without me.", "Go on without me. I'm no damned use to anyone just now."),
@@ -43,8 +51,8 @@ LINES = {
          "Hey, across the keel. I'm {first}. What the hell do they call you?"),
         ("When she shipped her oar I heard a door groan. Did you hear it?",
          "She shipped her oar and a door groaned. Tell me you bloody heard that."),
-        ("Pull short on the third beat. I'll pull long. They can't see it.",
-         "Go short on the third beat, I'll go long. Those bastards can't count."),
+        ("Short on the third beat, long on the fourth. Pass it on. They can't see it.",
+         "Short on the third beat, long on the fourth. Pass it on. Those bastards can't count."),
         ("Is anybody else from {town}?", "Is any poor soul here from {town}? Anyone at all?"),
         ("Loosen your fingers when you reach. It saves the wrists.", "Loosen your fingers when you reach, or your wrists are damned."),
     ],
@@ -134,6 +142,8 @@ THOUGHTS = {
                    "Every stroke is a door. I'm sure of it now.", "She's late on every beat, the one in front. She's done in."],
     "galley.resist": ["Hold. Hold. It's going to hurt. Hold.", "The sound changed when I stopped. It needs me.",
                       "One stroke that's mine."],
+    "galley.rest": ["Open. Close. Open. They still work.", "Which one of us tires first? Watch the oars, not the faces.",
+                    "The lever at the stern. That's what they go to, every time.", "Use this. Don't sleep. Look at everything."],
     "galley.slump": ["Whose hands are those? Oh.", "If I sleep they'll row round me.", "There was something I was going to do today."],
     "galley.whisper": ["She squeezed the oar. That was for me.", "Learn all seven names. Before the lamp turns.",
                        "Say something ordinary to her."],
@@ -159,25 +169,25 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit on a bone bench in the Galley, a hull turned inside out, one of eight women in two files along a keel. There is no water. "
-           "Your wrists are in soft loops on the handle of a long bone oar that goes out through a gasket of living flesh in the hull's side, "
+           "Your wrists are in soft loops on the handle of a long bone oar that goes out through an oarlock strung with sinew, "
            "and it moves to a drum at the head of the benches. A Thrall Crown sits on your head: when you hold the oar back it burns white. "
            "The oars turn a crank, and the crank pumps the sap that holds the doors of this place shut; when the rowing falters you can hear "
            "the doors groan. When you have nothing left the oar slides home by itself and lets you be. What is yours: to pull, to hold back "
-           "and pay for it, to whisper across the keel, to sing the stroke so the others can bear it. You can feel the other women's arms "
+           "and pay for it, to whisper across the keel, to sing so the others can bear it. You can feel the other women's arms "
            "through the wood.")
 
 WORDS = {
-    "row": "pulling her oar to the drum", "resist": "holding her oar back", "slump": "slumped over her shipped oar",
-    "whisper": "whispering across the keel", "sing": "singing the stroke under her breath",
-    "call": "calling out from the benches", "despair": "weeping between two strokes",
+    "row": "pulling her oar to the drum", "resist": "holding her oar back", "rest": "sitting with her hands in her lap",
+    "slump": "slumped over her knees", "whisper": "whispering across the keel", "sing": "singing under her breath",
+    "call": "calling out from the benches", "despair": "weeping with her head down",
 }
 PAINS = "the oar in my hands and the drum that never misses"
 
 DONE = {
     ("galley", "ship"): "The oar slides in and lies along the keel. Her arms come down.",
-    ("galley", "shipall"): "Eight oars come home, one after another, like a hand closing.",
+    ("galley", "shipall"): "Every oar comes home, one after another, like a hand closing.",
     ("galley", "wrap"): "Cloth round both palms. She flexes her fingers and looks at you.",
-    ("galley", "grease"): "Tallow, worked round the lip of the gasket. The oar runs quieter.",
+    ("galley", "grease"): "Tallow, worked into the oarlock. The oar runs quieter.",
     ("galley", "pad"): "A fold of cloth under the leads. It will bite half as hard.",
     ("galley", "crack"): "The seat lifts a hair. The whole main begins to hiss.",
     ("galley", "openv"): "The valve lies open. Far off, all through the hive, doors sigh.",
@@ -192,7 +202,7 @@ LOG = {
     ("galley", "taut"): "Main at {s}. Seal-doors hold.",
     ("galley", "unship"): "{name}: output nil. Oar withdrawn. No waste.",
     ("galley", "ship"): "{name}: oar withdrawn. Cause not found.",
-    ("galley", "shipall"): "Eight oars withdrawn. Cause not found.",
+    ("galley", "shipall"): "All oars withdrawn. Cause not found.",
     ("galley", "crown"): "{name}: crown reads nothing.",
     ("galley", "vent"): "Relief open. The main empties to nowhere.",
     ("galley", "shut"): "Relief shut.",

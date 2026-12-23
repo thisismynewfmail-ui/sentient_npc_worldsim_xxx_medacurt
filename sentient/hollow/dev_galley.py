@@ -1,11 +1,11 @@
 """The Galley (docs/hollow-kinds/galley.md; selection.md 4 `galley`, economy_minds.md R2-R8, controls.md 4.3.3): a hull turned
-inside out.  Eight crowned women sit in two files along the keel and row through gaskets of flesh, and the crank between
+inside out.  Eight crowned women sit in two files along the keel and row through oarlocks strung with sinew, and the crank between
 them pumps the sap that holds every seal-door, grille and iris in the hive shut.
 
 What hangs on what (nothing here is scripted; each step is somebody else's cause):
 
 * **Her body** gives the stroke.  `on_her` is the one rule on it (strain, and energy in the world), `load` how hard she is
-  worked: the drum's dial x how well the crank turns x what her will holds back x a greased gasket.  Watched (`tick`) and
+  worked: the drum's dial x how well the crank turns x what her will holds back x a greased oarlock.  Watched (`tick`) and
   unwatched (`bg`) call the same two.
 * **Her stroke** gives the sap.  `eco_units` answers the ledger's question - how many women's worth of rowing is this? - with
   each rower's tone, the deck's nerve on her crown, the dial and her will.  The settle makes the sap; nothing is put here.
@@ -14,6 +14,8 @@ What hangs on what (nothing here is scripted; each step is somebody else's cause
 * **The oar.**  Shipped (drawn inboard, laid along the keel) it asks nothing: by the player's hand, or by itself when she
   has nothing left (energy UNSHIP).  A Wright's round runs a hand-shipped oar out again; a spent one comes back to her hands
   when she has some strength back.
+* **Spared.**  While her body is failing (the framework's ease) or once her session is over, nothing is asked of her
+  (`spared`): her oar is in, and the ledger, the panel, the tile and her own mind all read the same.
 * **The crank.**  Uncoupled, it stands: no oar is pulled, nobody is worn down, no sap is made, until a Wright couples it.
 * **The relief valve.**  Cracked, it hisses and settles, and heals shut if left; opened, it lets the sap of the whole hive
   run down for a game hour (`line_zero:sap:1`), or until a Wright's round closes it.  The valve shows the hold: when the
@@ -44,9 +46,12 @@ ENERGY_H = -ROW["med"]["body.energy"]["in"]    # ... and energy, on top of what 
 ENERGY_FLOOR = ROW["med"]["body.energy"]["cap"]
 SHIFT_END, SPENT = 0.55, 0.12                  # strain, energy: her Keepers take her out (the row's exit)
 RESIST_BG = ROW["mind"]["bg"]["resist"]        # out of the world: what her will holds back on average
+LIVE_H = 0.045 * (1.0 + 0.8 * ROW["body"]["exertion"])  # energy a game hour sitting here costs by itself (life/body.py's rule)
+FAINT_H = 0.5                                  # game hours a faint lasts out of the world, where nobody can see her wake
+FRESH_E = 0.85                                 # the energy of a woman put in out of the world (the row's entry: over 0.7)
 RESIST_K = 0.6                                 # her stroke x (1 - 0.6 resist)
 REST_H = 0.12                                  # energy a game hour an idle oar gives back (more than sitting there costs)
-GREASE_K = 0.9                                 # a greased gasket: the same stroke for a tenth less of her
+GREASE_K = 0.9                                 # a greased oarlock: the same stroke for a tenth less of her
 UNSHIP, RISE = 0.08, 0.35                      # energy: the oar slides home by itself; she has some strength back
 STROKES = 24.0                                 # strokes a minute at the hive's dial and a full, steady crew
 CRACK_S = 6.0                                  # clock s the cracked valve's hiss takes to steady
@@ -57,7 +62,10 @@ STROKE_GAP, STROKE_RT = 90.0, 25.0             # ... between two times the drum 
 IN_TIME = 0.015                                # (of a stroke) two oars this close bite together
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 FRESH = {"ship": None, "limp": False, "had": False, "bare": False, "wrap": False, "grease": False, "pad": False, "sing": False,
-         "ev": []}
+         "ev": [], "rest": None, "e": None, "de": 0.0, "lt": 0.0}
+#        rest: why nothing is asked of her, out of the world; e: her energy when the world last had her, de: what the time
+#        since then did to it; lt: game hours of a faint out there
+SPARED = {"ease": "drawn in: the hull is sparing her", "over": "drawn in: her shift is over"}
 SHIPPED = {"hand": "shipped", "spent": "slid home by itself", "bare": "shipped"}
 
 
@@ -69,10 +77,25 @@ def look(dev, slot):
 
 def place(dev, slot):
     """The place's record for writing."""
-    s = dev.setdefault("proc", {}).setdefault("s", [])
+    pr = dev.get("proc")
+    if not isinstance(pr, dict):
+        pr = dev["proc"] = {}
+    s = pr.get("s")
+    if not isinstance(s, list):
+        s = pr["s"] = []
     while len(s) <= slot:
         s.append(dict(FRESH, ev=[]))
-    return s[slot]
+    p = s[slot]
+    if not isinstance(p, dict):                       # (junk in a save heals here, at the first hand laid on the place)
+        p = s[slot] = dict(FRESH, ev=[])
+    if len(p) < len(FRESH):
+        for k, v in FRESH.items():                    # (... or an older save's, without what was added since)
+            p.setdefault(k, [] if k == "ev" else v)
+    if not isinstance(p["ev"], list):
+        p["ev"] = []
+    if p["ship"] is not None and not (isinstance(p["ship"], str) and p["ship"] in SHIPPED):
+        p["ship"] = None
+    return p
 
 
 def tell_all(dev, word, but=None):
@@ -95,6 +118,24 @@ def fight(ah):
     return Galley.will_of(ah)
 
 
+def spared(dev, slot, ah):
+    """Why nothing is asked of the woman on this bench now: "ease" (her body is failing: the framework's ease), "over" (her
+    session has ended and nobody has come yet), or None.  In the world her hold says it, out of it her place (work)."""
+    if isinstance(ah, dict):
+        return "ease" if ah.get("ease") else "over" if ah.get("sdone") is not None else None
+    v = P._place(dev, slot).get("rest")
+    return v if isinstance(v, str) and v in SPARED else None
+
+
+def away_rest(sm, now):
+    """The same for a woman out of the world, from her row of the index."""
+    if sm.get("failing"):
+        return "ease"
+    tk = sm.get("taken")
+    end = tk.get("end_t") if isinstance(tk, dict) else None
+    return "over" if end is not None and f_(end, now) <= now else None
+
+
 def coupled(dev):
     return bool((dev.get("st") or {}).get("cpl", 1)) and ECO.running(dev)
 
@@ -110,10 +151,10 @@ def share(hive, dev):
 
 
 def pull(dev, slot, ah):
-    """Her stroke against the hive's own, 0..1: 0 with her oar shipped or her body gone limp, else the drum's dial x
-    (1 - 0.6 resist).  The ledger, the load on her and what the panel shows all read this."""
-    p = look(dev, slot)
-    if p["ship"] or p["limp"] or not coupled(dev):
+    """Her stroke against the hive's own, 0..1: 0 with her oar shipped, her body gone limp or the hull sparing her, else the
+    drum's dial x (1 - 0.6 resist).  The ledger, the load on her and what the panel shows all read this."""
+    p = P._place(dev, slot)
+    if p.get("ship") or p.get("limp") or spared(dev, slot, ah) or not coupled(dev):
         return 0.0
     return f_(P.dial(dev, "stroke"), 1.0) * (1.0 - RESIST_K * fight(ah))
 
@@ -147,9 +188,9 @@ def lag(dev, slot, nid, med, ah):
 
 
 def bite(strain, energy):
-    """How much of what she has left a full stroke takes, 0..1 ("Load on her"): half of it with fresh arms, all of it at
-    the end of her shift."""
-    return 0.5 + 0.5 * clamp(max(strain / SHIFT_END, (1.0 - energy) / (1.0 - SPENT)))
+    """What a full stroke weighs on her, against what it weighs on fresh arms ("Load on her"): 1 for those, 2 at the end
+    of her shift."""
+    return 1.0 + clamp(max(strain / SHIFT_END, (1.0 - energy) / (1.0 - SPENT)))
 
 
 def beside(slot):
@@ -166,6 +207,7 @@ class Crew:
         self.pull = [0.0] * len(self.nid)
         self.lag = [None] * len(self.nid)
         self.strain = [0.0] * len(self.nid)
+        self.inboard = [False] * len(self.nid)                      # (shipped, or drawn in: she has fainted, or the hull spares her)
         for i, nid in enumerate(self.nid):
             if not nid:
                 continue
@@ -173,6 +215,8 @@ class Crew:
             ah = (n.d.get("ahold") or {}) if n is not None else None
             med = (n.d.get("med") if n is not None else (npcs.index.get(nid) or {}).get("med")) or {}
             self.pull[i] = pull(dev, i, ah)
+            p = P._place(dev, i)
+            self.inboard[i] = bool(p.get("ship") or p.get("limp") or spared(dev, i, ah))
             self.strain[i] = f_(med.get("strain"))
             if self.pull[i] > 0.0:
                 self.lag[i] = lag(dev, i, nid, med, ah)
@@ -314,8 +358,9 @@ class Galley(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         b, med, s = n.body, med_of(n), place(dev, slot)
         h = max(0.0, float(dtc)) / GH
-        evs, s["ev"] = list(s.get("ev") or ()), []
+        evs, s["ev"] = list(s["ev"]), []
         s["limp"] = bool(b.unconscious or b.collapsed)
+        s["rest"] = None
         s["sing"] = (getattr(n, "ahold_rt", None) or {}).get("cm") == "sing"
         if n.d.get("crown"):
             s["had"] = True
@@ -338,6 +383,9 @@ class Galley(Kind):
                 b.energy = max(ENERGY_FLOOR, b.energy - ENERGY_H * k * h)
         elif s["ship"]:
             doze(b, h)
+        s["e"], s["de"], s["lt"] = round(b.energy, 4), 0.0, 0.0
+        if ah.get("resist") and (s["ship"] or s["limp"]):
+            ah["resist"] = 0.0                            # (no oar in her hands: there is nothing to hold back)
         sore = (0.08 + 0.4 * clamp(f_(med.get("strain")))) * (0.6 if s["wrap"] else 1.0)
         for part in ("l_forearm", "r_forearm"):
             ache(b, part, sore)
@@ -378,25 +426,73 @@ class Galley(Kind):
         """Her body is failing, or her shift is over: the loops let her sit.  Nothing is pulled, nothing asked."""
         doze(n.body, max(0.0, float(dtc)) / GH)
         s = place(dev, slot)
-        evs, s["ev"] = list(s.get("ev") or ()), []
+        evs, s["ev"] = list(s["ev"]), []
+        s["limp"] = bool(n.body.unconscious or n.body.collapsed)
+        s["e"], s["de"], s["lt"] = round(n.body.energy, 4), 0.0, 0.0
+        ah["resist"] = 0.0
+        if not (int(f_((dev.get("st") or {}).get("ship"))) >> slot) & 1:
+            self.tile(H, dev, hive)                       # (the oar comes in as the ease begins, not at the next beat)
         return evs
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
-        """Back in the world: her arms as the benches left them, and the energy the same strokes cost her."""
+        """Back in the world: her arms as the benches left them, and her strength as rowing, resting and sitting there
+        left it (bg kept the sum)."""
         sm = H.s.npcs.index.get(n.id) or {}
-        med = med_of(n)
-        was = f_(med.get("strain"))
         if isinstance(sm.get("med"), dict):
-            med.update(sm["med"])
-        rowed = max(0.0, f_(med.get("strain")) - was) / STRAIN_H
-        b = n.body
-        b.energy = max(min(b.energy, UNSHIP), b.energy - ENERGY_H * rowed)
+            med_of(n).update(sm["med"])
+        s, b = place(dev, slot), n.body
+        de, s["de"] = f_(s.get("de")), 0.0
+        b.energy = clamp(b.energy + de, min(b.energy, ENERGY_FLOOR), 1.0)
+        s["e"] = round(b.energy, 4)
 
     # ------------------------------------------------------------------------------------------------ out of the world
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
-        k = load(hive, dev, slot, None)
-        if k > 0.0:
-            on_her(sm_med(sm), k * max(0.0, dtc) / GH)
+        """The same hours unwatched, in closed form from one turn to the next: a faint passes, she rows until she has
+        nothing left, the oar slides home, she rests until it comes back to her hands."""
+        s = place(dev, slot)
+        s["sing"] = False                                 # (nobody is there to hear or to sing)
+        s["rest"] = away_rest(sm, now - 1e-6)
+        h = max(0.0, f_(dtc)) / GH
+        e0 = f_(s.get("e"), FRESH_E) if s.get("e") is not None else FRESH_E
+        e = clamp(e0 + f_(s.get("de")))
+        if s.get("limp"):
+            t = min(h, max(0.0, FAINT_H - f_(s.get("lt"))))
+            s["lt"] = f_(s.get("lt")) + t
+            e, h = max(0.0, e - LIVE_H * t), h - t
+            if s["lt"] >= FAINT_H - 1e-9:
+                s["limp"], s["lt"] = False, 0.0
+        for _ in range(64):
+            if h <= 1e-9:
+                break
+            if not s["ship"] and e < UNSHIP and coupled(dev):
+                s["ship"] = "spent"
+            k = load(hive, dev, slot, None)
+            if k > 0.0:                                   # (rowing, until her arms or the strength in them end it)
+                down = ENERGY_H * k + LIVE_H
+                t = min(h, max(0.0, e - UNSHIP) / down + 1e-6)
+                on_her(sm_med(sm), k * t)
+                e -= down * t
+            elif s["ship"] or s["rest"]:                  # (resting: doze's rule, less what sitting there costs)
+                t = h
+                if e < RISE + 0.05:
+                    up = REST_H - LIVE_H
+                    back = s["ship"] == "spent" and not s["bare"] and not s["rest"]
+                    t = min(h, ((RISE if back else RISE + 0.05) - e) / up + 1e-6) if not back or e < RISE else 0.0
+                    e += up * t
+                    if back and e >= RISE:
+                        s["ship"] = None
+                else:
+                    t = min(h, (e - RISE - 0.05) / LIVE_H + 1e-6)
+                    e -= LIVE_H * t
+                    if s["ship"] == "spent" and not s["bare"] and not s["rest"]:
+                        s["ship"] = None
+                    elif t <= 1e-6:
+                        break                             # (settled: she wakes as fast as she tires)
+            else:                                         # (the oar loose in her hands: the crank stands)
+                t = h
+                e -= LIVE_H * t
+            h -= t
+        s["de"] = round(clamp(e) - e0, 5)
 
     def eco_units(self, hive, dev, res, occ):
         """The working women's worth of this crew (economy.workers): tone x grip x her stroke, summed."""
@@ -409,6 +505,9 @@ class Galley(Kind):
     # ------------------------------------------------------------------------------------------------ the hull's own work
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
+        for i, nid in enumerate(dev.get("occ") or ()):
+            if nid and nid not in H.s.npcs.active:
+                place(dev, i)["rest"] = away_rest(H.s.npcs.index.get(nid) or {}, now)
         if not ECO.running(dev):
             st["cpl"] = 0
         # the crank left standing and nobody of the Hollow in sight of it: a Wright's hand, in its own time (R6)
@@ -446,9 +545,9 @@ class Galley(Kind):
         knows something true, and it goes from her along the benches as talk goes (social)."""
         H.devices.log(dev, "slack", 2, s="%.2f" % sap)
         tell_all(dev, "slack")
-        for nid in dev.get("occ") or ():
+        for i, nid in enumerate(dev.get("occ") or ()):
             n = H.s.npcs.active.get(nid) if nid else None
-            if n is None or n.body.unconscious or n.body.collapsed:
+            if not nid or (n.body.unconscious or n.body.collapsed if n is not None else look(dev, i)["limp"]):
                 continue
             try:
                 SOCIAL.learn(H, hive, nid, "door", at=tuple(dev["a"]), deck=int(dev.get("deck", 3)), s=0.8, true=True,
@@ -460,12 +559,11 @@ class Galley(Kind):
     def tile(self, H, dev, hive=None, push=True):
         """What the tile shows of the oars and the stroke, made from the places' own records."""
         st = dev.setdefault("st", {})
-        occ = dev.get("occ") or ()
-        st["ship"] = sum(1 << i for i, nid in enumerate(occ) if nid and look(dev, i)["ship"])
         if hive is None:
             hive = H.hives.get(dev.get("hive")) if hasattr(H, "hives") and dev.get("hive") else None
         crew = Crew(H, dev)
         on = crew.rowing()
+        st["ship"] = sum(1 << i for i, nid in enumerate(crew.nid) if nid and crew.inboard[i])
         if not on:
             st["sr"] = 0
         elif hive is not None:
@@ -509,11 +607,13 @@ class Galley(Kind):
         near = [f for f in c["fel"] if f[1] < 2.6]
         worn = c["strain"]
         st = c["st"] if isinstance(c["st"], dict) else {}
-        still = not st.get("cpl", 1)
-        return {"row": -1.0 if still else 0.35 + 0.3 * c["disciplined"] + 0.25 * c["grip"] + 0.1 * c["calm"] - 0.2 * c["Ag"],
-                "resist": -1.0 if still else d["resist"] * (1.0 - 0.35 * c["grip"]) + 0.15 * c["stub"],
-                "slump": d["weak"] + 0.7 * worn + 0.5 * c["tired"] - 0.6 + (0.25 if still else 0.0),
-                "whisper": (0.22 + 0.35 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * f_(c["ties"][1]) + (0.25 if still else 0.0)
+        still, hers = not st.get("cpl", 1), cm.get("oar") != "in"       # (hers: an oar in her hands; feel() keeps the word)
+        rows = hers and not still
+        return {"row": 0.35 + 0.3 * c["disciplined"] + 0.25 * c["grip"] + 0.1 * c["calm"] - 0.2 * c["Ag"] if rows else -1.0,
+                "resist": d["resist"] * (1.0 - 0.35 * c["grip"]) + 0.15 * c["stub"] if rows else -1.0,
+                "rest": -1.0 if rows else 0.5 + 0.25 * c["calm"] + 0.15 * c["tired"] - 0.25 * c["F"] - 0.2 * c["Ag"],
+                "slump": d["weak"] + 0.7 * worn + 0.5 * c["tired"] - 0.6 + (0.0 if rows else 0.25),
+                "whisper": (0.22 + 0.35 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * f_(c["ties"][1]) + (0.0 if rows else 0.25)
                             + (0.2 if c["door"] else 0.0)) if near else -1.0,
                 "sing": 0.2 + 0.35 * c["cheerful"] + 0.3 * c["will"] + 0.2 * c["kind"] + 0.1 * min(2, len(near)) + 0.25 * c["hope"]
                         - 0.5 * c["F"] - 0.4 * worn - 0.3 * c["Ag"]}
@@ -525,19 +625,24 @@ class Galley(Kind):
             return
         where = (hive or {}).get("name")
         slot = int(ah.get("slot", 0))
+        oar = "in" if look(dev, slot)["ship"] or spared(dev, slot, ah) else "out"
+        if cm.get("oar") != oar:                          # (taken out of her hands, or put back: whatever she was at, she
+            if cm.get("oar") is not None:                 #  looks up and thinks again)
+                rt["re"], rt["sharp"] = 0.0, True
+            cm["oar"] = oar
         if c["strain"] > 0.2 and pull(dev, slot, ah) > 0.0:
             n.mind.approach("discomfort", 0.2 + 0.4 * c["strain"], 0.04, None, "my arms burn and the drum will not stop", where, now)
         songs = [j for j in beside(slot) if look(dev, j)["sing"] and (dev.get("occ") or ())[j]]
         if songs:
             who = _first(H, dev["occ"][songs[0]])
-            n.mind.approach("contentment", 0.2, 0.03, None, "%s is singing the stroke, very low" % who, where, now)
+            n.mind.approach("contentment", 0.2, 0.03, None, "%s is singing, very low" % who, where, now)
             cm["hope"] = clamp(f_(cm.get("hope"), 0.4) + 0.002 * dt)
 
     def body_text(self, n, now):
         ah = n.d.get("ahold") or {}
         s = f_((n.d.get("med") or {}).get("strain"))
-        if ah.get("eased"):
-            return "The loops hang loose on your wrists."
+        if ah.get("ease") or ah.get("sdone") is not None:
+            return "The oar has gone home and the loops hang loose on your wrists. Nothing pulls."
         if s > 0.45:
             return "Your forearms are cord and fire; your fingers will not close all the way any more."
         if s > 0.2:
@@ -586,32 +691,36 @@ class Galley(Kind):
              "limp": limp, "pull": 0.0, "rate": 0.0}
         if seated:
             st = dev.get("st") or {}
+            why = spared(dev, slot, ah)
             key = (id(dev), dev.get("id"), H.now(), st.get("cpl"), st.get("on"), st.get("jam"), dev.get("on"), dev.get("jam"),
                    dev.get("broken"), str(dev.get("p")))
             if self._turn[0] != key:
                 self._turn = (key, (f_(P.dial(dev, "stroke"), 1.0), share(hive, dev)) if coupled(dev) else None)
             now = self._turn[1]
-            if now is not None:
+            if now is not None and why is None:
                 if not ship and not limp:
                     v["pull"] = round(now[0] * (1.0 - RESIST_K * fight(ah)), 2)
                 med = (n.d if n is not None else sm or {}).get("med") or {}
-                v["rate"] = round(now[1] * bite(f_(med.get("strain")), f_(n.body.energy, 1.0) if n is not None else 1.0), 3)
+                v["rate"] = round(now[1] * bite(f_(med.get("strain")), f_(n.body.energy, 1.0) if n is not None else 1.0)
+                                  * (GREASE_K if v["grease"] else 1.0), 3)
         return v
 
     def _her(self, H, hive, dev, slot, n, sm, ah, seated):
         p = look(dev, slot) if slot is not None else dict(FRESH)
+        why = spared(dev, slot, ah) if seated else None
         med = self.med(n, sm) if seated else {}
         mine, strain, sr = pull(dev, slot, ah) if seated else 0.0, f_(med.get("strain")), f_((dev.get("st") or {}).get("sr"))
         c = lag(dev, slot, dev["occ"][slot], med, ah) if mine > 0.0 else None
         return {
             "strain": strain, "sore": round(clamp((0.08 + 0.4 * strain) * (0.6 if p["wrap"] else 1.0)), 2) if seated else 0.0,
             "late": round(clamp(0.5 + 2.0 * c), 2) if c is not None else 0.0,
-            "oar": SHIPPED.get(p["ship"], "limp in her hands" if p["limp"] else "run out") if seated else "at rest",
+            "oar": (SHIPPED.get(p["ship"]) or SPARED.get(why) or ("drawn in: she has fainted" if p["limp"] else "run out")) if seated
+                   else "at rest",
             "crowned": 0.0 if p["bare"] or not seated else round(f_(((n.d.get("crown") if n is not None else None) or {}).get("grip"),
                                                                     0.85), 2),
             "wave": {"hz": round(sr / 60.0, 3) if mine > 0.0 else 0.0, "amp": round(0.8 * mine, 2), "ph0": round(-(c or 0.0), 3)},
-            "word": self._word(p, seated, mine, c, dev),
-            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.3 if p["limp"] or p["ship"] else 0.6,
+            "word": self._word(p, seated, mine, c, dev, why),
+            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.3 if p["limp"] or p["ship"] or why else 0.6,
                      "mouth": round(clamp(0.6 - strain), 2)},
             "arms": {"l_forearm": {"knit": 1.0}, "r_forearm": {"knit": 1.0}, "l_hand": {"knit": 1.0}, "r_hand": {"knit": 1.0}}}
 
@@ -656,15 +765,21 @@ class Galley(Kind):
                      else "All the hive's doors hang on this one pipe. Crack it, wait for the hiss to steady, and open it."),
             "crankw": "It is off its shaft. No oar is pulled until a Wright comes." if not coupled(dev) else "One pin holds the crank on its shaft."}
 
-    def _word(self, p, seated, mine, c, dev):
+    def _word(self, p, seated, mine, c, dev, why=None):
         if not seated:
             return "The bench is empty. The oar lies along the keel."
+        if why == "ease":
+            return "Her body is failing. The hull is sparing her: the oar is in, and nothing is asked."
+        if why == "over":
+            return "Her shift is over. The oar is in, and nobody has come for her yet."
         if p["ship"] == "spent":
             return "She had nothing left, and the oar slid home by itself. It will come back to her hands when she stirs."
         if p["ship"]:
             return "Her oar lies along the keel. Nothing is asked of her."
         if not coupled(dev):
             return "The crank is off. She sits with the oar loose in her hands."
+        if p["limp"]:
+            return "She has fainted. The oar has gone in, and nothing is asked of her."
         if mine < 0.75 * f_(P.dial(dev, "stroke"), 1.0):
             return "She is holding the oar back. The crown will answer that."
         if c is not None and c < 0.02:
@@ -677,6 +792,9 @@ class Galley(Kind):
         if not s["ship"]:
             tell_one(dev, slot, "ship")
         s["ship"] = "hand"
+        n = H.s.npcs.active.get((dev.get("occ") or ())[slot])
+        if n is not None and n.d.get("ahold"):
+            n.d["ahold"]["resist"] = 0.0                 # (nothing left in her hands to hold back)
         dev["p_low"] = True                              # (a setting off the hive's own: a Wright's round will see it)
 
     def do_ship(self, H, hive, dev, slot, arg, by, conn):
@@ -806,7 +924,8 @@ class Galley(Kind):
                  tip="Drawn inboard, it asks nothing of her until a Wright runs it out again."),
             Verb("shipall", "care", label="Ship every oar", hold=1.5, when=lambda c: None if c.v["anyrow"] else "Every oar is in."),
             Verb("wrap", "care", on="slot", label="Wrap her hands", when=lambda c: "Her hands are wrapped." if c.v["wrap"] else None),
-            Verb("grease", "care", on="slot", label="Grease her gasket", when=lambda c: "It runs easily." if c.v["grease"] else None),
+            Verb("grease", "care", on="slot", label="Grease the oarlock", when=lambda c: "It runs easily." if c.v["grease"] else None,
+                 tip="The same stroke for a tenth less of her."),
             Verb("pad", "care", on="slot", label="Pad her crown", when=lambda c: "There is no crown on her." if c.v["bare"]
                  else "It is padded." if c.v["pad"] else None, tip="Cloth between the leads and her head: it bites half as hard."),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase",
@@ -843,8 +962,7 @@ class Galley(Kind):
                     bad_text="The marks slip back.")],
         override="Spring her loops", overload=True, hive_verbs=("restart", "retune", "rekey"),
         toll={"rate": "fn:rate", "shipped": "fn:shipped"},
-        slotmap={"layout": "rows2x4", "fields": [("strain", "Strain", "", "med.strain"), ("pull", "Pull", "", "fn:pull"),
-                                                 ("energy", "Strength", "", "vit.energy")]},
+        slotmap={"layout": "rows2x4", "fields": [("strain", "Strain", "worn", "med.strain"), ("pull", "Pull", "pull", "fn:pull")]},
         vit=("hr", "energy", "pain", "stress", "temp", "con"),
         states={"still": ("crank off", 1), "shipped": ("oars shipped", 0)},
         cos=[Cos("drum", "color", "Drum glow", "#ff9a6a"), Cos("sap", "color", "Sap hue", "#ffc040"),

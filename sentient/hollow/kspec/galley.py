@@ -4,7 +4,7 @@ from economy_minds.md R5-R8 and 7.2, the verbs from controls.md 4.3.3).  Plain d
 
 ROW = dict(
     key="galley", name="Galley", label="Galley", noun="the galley",
-    describe="A hull turned inside out. Crowned rowers pull eight bone oars through gaskets of flesh, and the crank "
+    describe="A hull turned inside out. Crowned rowers pull eight bone oars through oarlocks strung with sinew, and the crank "
              "between them pumps the sap that holds every door and grille in the hive shut.",
     alien=("Kaeirax-Rau", "the rowing dark"), gen=(2,), tier="A", module="dev_galley", hooks=(),
     deck=(3,), hall=("galley_hall",),
@@ -39,16 +39,17 @@ ROW = dict(
              "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "cpl": "up", "ship": "down"},                  # (a player's verb never couples a crank or runs out an oar)
     mind={
-        "modes": ("row", "resist", "slump", "whisper", "sing", "call", "despair"),
-        "hm": {"row": "work", "resist": "resist", "slump": "slump", "whisper": "talk", "sing": "hum",
+        "modes": ("row", "resist", "rest", "slump", "whisper", "sing", "call", "despair"),
+        "hm": {"row": "work", "resist": "resist", "rest": "listen", "slump": "slump", "whisper": "talk", "sing": "hum",
                "flinch": "shield"},
         "spec": {"row": (0.08, 0.15, 0.7, (16.0, 26.0), "down", None),
                  "resist": (0.6, 0.05, 1.0, (10.0, 17.0), "up", None),
+                 "rest": (0.0, 0.2, 0.7, (15.0, 24.0), None, None),              # (the oar is in, or the crank stands)
                  "slump": (0.0, 0.8, 0.3, (16.0, 26.0), "down", None),
                  "whisper": (0.03, 0.1, 0.9, (10.0, 16.0), "fellow", None),
                  "sing": (0.03, 0.1, 0.5, (11.0, 18.0), "down", None),
                  "flinch": (0.45, 0.1, 1.0, (8.0, 13.0), "down", None)},
-        "class": {"resist": "resisting", "slump": "quiet"},
+        "class": {"resist": "resisting", "rest": "quiet", "slump": "quiet"},
         "scores": "scores", "body_text": "body_text",
         "events": {
             "white": ("flinch", 3.0, "%s.white",
@@ -75,11 +76,11 @@ ROW = dict(
         "will": {"resist": "resist"}, "reads": {"resist": "her stroke x (1 - 0.6 resist)"},
         "readers": {"resist": "Galley.will_of"}, "bg": {"resist": 0.15},
         "context": ("strain", "tone"),
-        "words": {"row": "pulling her oar to the drum", "resist": "holding her oar back", "slump": "slumped over her shipped oar",
-                  "whisper": "whispering across the keel", "sing": "singing the stroke under her breath",
+        "words": {"row": "pulling her oar to the drum", "resist": "holding her oar back", "rest": "sitting with her hands in her lap",
+                  "slump": "slumped over her knees", "whisper": "whispering across the keel", "sing": "singing under her breath",
                   "flinch": "flinching from the crown", "listen": "listening to the hull"},
         "pains": "galley", "persona": "galley",
-        "lines": ("enter", "row", "resist", "slump", "whisper", "sing", "call", "despair",
+        "lines": ("enter", "row", "resist", "rest", "slump", "whisper", "sing", "call", "despair",
                   "white", "stroke", "time", "unship", "ship", "slack", "hush", "again"),
     },
     social={"adjacent": "row", "range": 2.0, "channel": None},
