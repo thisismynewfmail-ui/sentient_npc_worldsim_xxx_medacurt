@@ -11,8 +11,8 @@
   }
  },
  "id": "d1-stepmill",
- "run": "wf_59abec8e-7de",
- "started": "2026-12-23T09:38:52.368Z",
+ "run": "wf_3ac565d4-4e3",
+ "started": "2026-12-23T12:43:13.643Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "ad4c64e7fcc0ee2d5",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a23e03ce501478d57",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a98efd97d04a4506c",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a48cc159a24b49aa2",
+   "a876ea5cc9eee5148",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d1-stepmill",
- "head": "f9e5a968b99a802071214ea7cade7341bb3576e1",
- "uncommitted": 3,
- "as_of": "2026-12-23T12:37Z"
+ "head": "b069cdefee1b94a74381b813c66e5fd120e84980",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:50Z"
 }

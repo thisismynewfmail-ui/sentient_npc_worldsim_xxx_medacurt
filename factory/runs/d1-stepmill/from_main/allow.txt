@@ -1,0 +1,7 @@
+sentient/hollow/kspec/stepmill.py
+sentient/hollow/dev_stepmill.py
+sentient/hollow/klines/stepmill.py
+tests/kinds/stepmill.py
+web/js/hollow/kind_stepmill.js
+web/js/hollow/pose_stepmill.js
+docs/hollow-kinds/stepmill.md
