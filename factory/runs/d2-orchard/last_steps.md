@@ -1,14 +1,7 @@
-# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_9f6afd66-c02; written 2026-12-23T13:04Z)
+# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_9f6afd66-c02; written 2026-12-23T13:17Z)
 
 ## agent a04366e91542bfc80
 
-- SAID  The world mode of the runner now exists, so that run is owed too. The panel is better but still fails 1 in 6 at load 12, so I'll measure how much of the time is mine.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; (setsid nohup $H d2-orchard heavy 1500 tests/test_hollow_kind.py --kind orchard --world > $S/world.out 2>&1 &) ; cat $S/prof.py $S/pair.py; PYTHONDONTWRITEBYTECODE=1 python3 -B $S/pair.py 2>&1 | tail -8; grep -n "a pass <= 0.3" -B45 tests/test_hollow_panel_kind.py | head -90
-- GOT   import sys,time,cProfile,pstats,os / exec(open(os.path.dirname(os.path.abspath(__file__))+"/own.py").read().split("m=importlib")[0]) / from sentient.hollow import panel as P / c=K.Ctx(os.environ.get("KD","orchard"),3); b=c.bed(); b.fill("drained"); b.run(20) / k=b.k; 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; PYTHONDONTWRITEBYTECODE=1 python3 -B $S/prof.py x 2>&1 | sed -n '/pass/p;/vals /p;/ncalls/,$p' | cut -c1-150; for k in cradle tally memory carillon; do echo "$k $(KD=$k PYTHONDONTWRITEBYTECODE=1 python3 -B $S/prof.py 2>&1 | grep 'pass\|vals\|Err'|tr '\n' ' ')"; done; cat $S/world.out | tail -3; uptime
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; grep -n "    def vals" sentient/hollow/dev_orchard.py; a=$(grep -n "    def vals" sentient/hollow/dev_orchard.py|cut -d: -f1); sed -n "$((a-45)),$((a+110))p" sentient/hollow/dev_orchard.py; grep -n "^def spare\|^def matched\|^def lack_of" -A16 sentient/hollow/dev_orchard.py; sed -n '/controls = Controls/,/^    def /p' sentient/hollow/dev_orchard.py | sed -n 1,110p | cut -c1-260
-- GOT   held pass 0.5126 / machine pass 0.3877 / hive pass 0.3563 / vals 0.0909 /    ncalls  tottime  percall  cumtime  percall filename:lineno(function) / 69000/51000    0.333    0.000    1.268    0.000 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orch
-- GOT   603:    def vals(self, H, hive, dev, slot, n, sm): /         """Broth into the root, by whosever hand: the trunk swallows it (st.po counts the mouthfuls: the browser sees each climb).""" /         fr = self.part(dev, "proc")["fr"] = min(FRUIT, self.fruit(dev) + un
 - SAID  My `vals()` is now about a third of the pass, and the rest is the framework reading the widgets. I'll check which of my controls make that part expensive.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; cat > $S/wid.py <<'E'
 import sys,os,time,statistics as st
@@ -98,3 +91,31 @@ def r(a,b):
 r("[[0, 0.385, -0.76], [0, 0.385, -0.45], [0, 0.41, -0.15], [0, 0.42, -0.01]]","[[0, 0.35, -0.63], [0, 0.385, -0.42], [0, 0.41, -0.15], [0, 0.42, -0.01]]")
 r("nseg: far ? 3 : 5, cap: true, q: 1, profile: FLAT(0.17)","nseg: far ? 3 : 4, cap: true, q: 1, profile: FLAT(0.17)")
 r("nseg: far ? 3 : 7, cap: true, q: 1, profile: FLAT(0.17)","nseg: far ? 3 : 6, 
+- GOT   ok   near: 11 draws (14), 29906 triangles (30000), its base the batch's; in demo.st2, its busiest state, 11 and 29906 / ok   far: 2 draws (4; 2 of its own in a batch), 5608 triangles = 19 % of the near ones (40 %) / ok   frame() 0.0648 ms a device, the middle of 6
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+python3 -B - <<'E'
+p="web/js/hollow/kind_orchard.js"; t=open(p).read()
+def r(a,b):
+    global t
+    assert t.count(a)==1,(t.count(a),a[:90]); t=t.replace(a,b)
+r("[[-0.26, 0.442, -0.695], [0, 0.447, -0.715], [0.26, 0.442, -0.695]]","[[-0.26, 0.452, -0.686], [0, 0.453, -0.682], [0.26, 0.452, -0.686]]")
+r("[onBack(0.16, 0, -0.03), onBack(0.36, 0, -0.026),","[onBack(0.17, 0, -0.007), onBack(0.36, 0, -0.022),")
+open(p,"w").write(t)
+E
+(o=$($F/plan/bin/hrun d2-orchard light 500 python3 -B $F/runs/devkit/demo/look/ch
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/close1.png
+- GOT   d2-orchard node rc=0 49s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/131211_23320_node.log /  / d2-orchard node rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/131300_23849_node.log /  / [1
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d2-orchard
+python3 -B - <<'E'
+p="web/js/hollow/kind_orchard.js"; t=open(p).read()
+def r(a,b):
+    global t
+    assert t.count(a)==1,(t.count(a),a[:90]); t=t.replace(a,b)
+r("at(k, 0, 0.33, -0.2), at(k, 0, 0.42, -0.08)]","at(k, 0, 0.36, -0.2), at(k, 0, 0.51, -0.12)]")
+r("Math.min(1, t * 1.05))) * (1 - 0.3 * Math.pow(t, 6))","Math.min(1, t * 1.05))) * (1 - 0.62 * Math.pow(t, 6))")
+open(p,"w").write(t)
+E
+bash $S/gate.sh | grep -v static | cut -c1-150
+$F/plan/bin/hrun d2-orchard light 600 tests/test_holl
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/close1.png
