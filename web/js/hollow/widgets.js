@@ -25,7 +25,8 @@ import { GLYPHS, glyphOf, glyphZones, GLYPH_NUM0, HIVE_GLOW } from './anchors.js
 import { flickerAt } from '../display_pose.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-export const TONES = [['ok', '#79e07a'], ['warn', '#ffd166'], ['bad', '#ffa94d'], ['critical', '#ff5a48']];
+export const TONES = [['ok', '#79e07a'], ['warn', '#ffd166'], ['bad', '#ffa94d'], ['critical', '#ff5a48'],
+  ['asleep', '#8fb4ff'], ['unheard', '#8c93a0']];     // (4, 5: a place or a find row alone - no worse and no better, only quiet)
 export const CLASS_COL = { info: '#8fd3ff', care: '#79e07a', sabotage: '#ffb347', release: '#ff6a5a', loot: '#e8c060', cosmetic: '#b69cff' };
 export const CLASSES = Object.freeze(Object.keys(CLASS_COL));
 export const VEIN = { haem: '#c0303a', plasma: '#e8c070', silk: '#f0b8a0', ichor: '#7affb0', heat: '#ff8a3a', sap: '#ffc040',
@@ -78,7 +79,15 @@ const numOr = (v, d) => (fin(v) ? v : d);
 const c01 = (v) => (fin(v) ? (v < 0 ? 0 : v > 1 ? 1 : v) : 0);
 const str = (v, max = 160) => (typeof v === 'string' ? v.slice(0, max) : fin(v) ? String(v) : '');
 const DASH = '\u2013';
-export function toneOf(t) { return Number.isInteger(t) && t >= 0 && t <= 3 ? t : null; }
+// The server's real time (tick_n x 0.05 s), which a timing lock's phase runs on: known once a panel has been open, kept by
+// it after. serverRt() is null before. A kind's own frame draws its timing clue with lockGlow(t0) (t0: st.clue[<lock id>]):
+// 0.56 .. 1, dimmest while a press is judged right, null while the time is unknown (draw it steady, 0.78).
+let RT_OFF = null;
+const realS = () => (typeof performance !== 'undefined' && performance.now ? performance.now() / 1000 : Date.now() / 1000);
+export function setServerRt(off) { if (fin(off)) RT_OFF = off; }
+export function serverRt() { return RT_OFF === null ? null : realS() + RT_OFF; }
+export function lockGlow(t0) { const rt = serverRt(); return rt === null || !fin(t0) ? null : PM.timingGlow(rt, t0); }
+export function toneOf(t) { return Number.isInteger(t) && t >= 0 && t < TONES.length ? t : null; }
 export function toneCol(t) { const k = toneOf(t); return k === null ? BONE : TONES[k][1]; }
 export function toneWord(t) { const k = toneOf(t); return k === null ? '' : TONES[k][0]; }
 // a number on its decimals (the server's own rounding), or a dash
@@ -894,14 +903,16 @@ function mkSlotmap(spec, ctx) {
   el.appendChild(box);
   const places = [];
   for (let i = 0; i < n; i++) {
-    const num = h('span', { class: 'hv-pnum' }, glyphLine([GLYPH_NUM0 + ((i + 1) % 6)], 9, { cls: 'hv-pnumg' }), String(i + 1));
+    const label = names && typeof names[i] === 'string' ? str(names[i], 16) : '';
+    const says = new RegExp('(^|\\D)' + (i + 1) + '$').test(label);       // (its name has the number: "Couch 2" is not "2 Couch 2")
+    const num = h('span', { class: 'hv-pnum' }, glyphLine([GLYPH_NUM0 + ((i + 1) % 6)], 9, { cls: 'hv-pnumg' }), says ? '' : String(i + 1));
     const dot = h('span', { class: 'hv-pdot' });
     const tw = h('span', { class: 'hv-ptone' });          // (her tone in a word too: colour never carries it alone)
     const nm = h('span', { class: 'hv-pname' }, 'empty');
     const fs = fields.map(() => h('span', { class: 'hv-pf' }));
     const fl = h('span', { class: 'hv-pfail' });
     const b = h('button', { class: 'hv-place hv-pempty', type: 'button', 'data-slot': String(i), role: 'option', 'aria-selected': 'false' },
-      h('span', { class: 'hv-ptop' }, num, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null, dot),
+      h('span', { class: 'hv-ptop' }, num, label ? h('span', { class: 'hv-plabel' }, label) : null, dot),
       nm, h('span', { class: 'hv-pfs' }, fs, tw), fl);
     b.addEventListener('click', () => ctx.focusPlace(i));
     box.appendChild(b);
@@ -991,6 +1002,7 @@ function boneKey(spec, ctx, o) {
     if (cancel) ctx.holdCancel(o.key()); else ctx.holdUp(o.key());
   };
   if (hold > 0) {
+    btn.setAttribute('data-hold', String(hold));          // (every held key says so, a chain's too: the review finds it by this)
     btn.setAttribute('aria-label', (str(o.label, 40) || o.a) + ' (hold ' + hold + ' s)');
     btn.addEventListener('pointerdown', (e) => { if (e && e.button !== undefined && e.button !== 0) return; start(); });
     btn.addEventListener('pointerup', () => stop(false));
@@ -1066,6 +1078,94 @@ function mkButton(spec, ctx) {
     released() { k.release(); },
   };
   return self;
+}
+
+// a row of choices for a verb whose argument the player picks (ArgSpec.pick, num, keys, a food): v.c is
+// [[value, label, on?], ...], at most twelve, each a small bone key that sends the verb with its value; lit when it is so
+// now, all dim with the hive's why while the verb is not offered. A pair (spec.two) shows two rows: the first is chosen
+// (and stays chosen while it is there), the second sends [first, second].
+const CHIPS_MAX = 12;
+function mkChips(spec, ctx) {
+  if (!clsOk(spec.cls)) { logOnce('a control of an unknown class (' + str(spec.cls, 20) + ') is not drawn'); return null; }
+  const { el } = frame(spec, 'chips');
+  const two = Array.isArray(spec.two) ? spec.two : null;
+  const slot = () => slotFor(spec, ctx);
+  const idOf = (x) => (typeof x === 'string' ? 's:' : 'n:') + x;
+  const good = (x) => typeof x === 'string' || fin(x);
+  let en = false, first = null, cdLeft = 0;
+  const cd = h('span', { class: 'hv-cd' });
+  const why = whyLine();
+  const rowOf = (name, i) => h('div', { class: 'hv-chiprow', role: 'group', 'aria-label': name, 'data-part': String(i) });
+  const rows = two ? [rowOf(str(two[0], 40), 0), rowOf(str(two[1], 40), 1)] : [rowOf(str(spec.label, 40), 0)];
+  if (two) el.append(h('div', { class: 'hv-chiplab' }, str(two[0], 40)), rows[0], h('div', { class: 'hv-chiplab' }, str(two[1], 40)), rows[1]);
+  else el.append(rows[0]);
+  el.append(h('div', { class: 'hv-chipfoot' }, cd, why));
+  const chips = rows.map(() => new Map());
+  const paint = () => {
+    chips.forEach((m, part) => {
+      const chooser = two && part === 0;
+      for (const x of m.values()) {
+        x.btn.disabled = !en || (!!two && part === 1 && first === null);
+        const on = chooser ? x.v === first : x.on;
+        cls(x.btn, 'on', on);
+        x.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (x.k) { if (!en && spec.confirm === 'arm') ctx.disarm(x.key()); x.k.paintArm(); }
+      }
+    });
+  };
+  const make = (v, label, part) => {
+    if (two && part === 0) {
+      const btn = h('button', { class: 'hv-chip', type: 'button', 'data-v': String(v), 'aria-pressed': 'false' }, label);
+      btn.addEventListener('click', () => { if (btn.disabled) return; first = v; ctx.sound('click'); paint(); });
+      return { v, label, btn };
+    }
+    const key = () => keyOf(spec, spec.a, ctx) + '|' + idOf(v) + (two ? '|' + idOf(first) : '');
+    const k = boneKey(spec, ctx, { a: spec.a, cls: spec.cls, label, small: true, hold: numOr(spec.hold, 0), confirm: spec.confirm, slot, key,
+      get arg() { return two ? [first, v] : v; } });
+    k.btn.setAttribute('data-v', String(v));
+    k.btn.classList.add('hv-chipkey');
+    return { v, label, btn: k.btn, k, key };
+  };
+  const fill = (list, part) => {
+    const m = chips[part], seen = new Set();
+    for (const r of (Array.isArray(list) ? list : []).slice(0, CHIPS_MAX)) {
+      if (!Array.isArray(r) || !good(r[0]) || seen.has(idOf(r[0]))) continue;
+      const id = idOf(r[0]), label = str(r[1], 40) || String(r[0]);
+      seen.add(id);
+      let x = m.get(id);
+      if (x && x.label !== label) { x.btn.remove(); m.delete(id); x = null; }     // (the same value under another name: a new key)
+      if (!x) { x = make(r[0], label, part); m.set(id, x); }
+      x.on = !!r[2];
+      if (rows[part].children[seen.size - 1] !== x.btn) rows[part].insertBefore(x.btn, rows[part].children[seen.size - 1] || null);
+    }
+    for (const [id, x] of m) if (!seen.has(id)) { x.btn.remove(); m.delete(id); }
+  };
+  return {
+    el,
+    set(raw) {
+      const { v, hidden } = unwrap(raw);
+      show(el, !hidden);
+      en = !!(v && v.en === true);
+      fill(v && v.c, 0);
+      if (two) {
+        fill(v && v.c2, 1);
+        if (first !== null && !chips[0].has(idOf(first))) first = null;
+        if (first === null && chips[0].size === 1) first = chips[0].values().next().value.v;      // (one to choose: chosen)
+      }
+      cls(el, 'hv-off', !en);
+      text(why, !en && v && v.why ? str(v.why, 140) : !v ? DASH : '');
+      show(why, !en);
+      cdLeft = v && fin(v.cd) && v.cd > 0 ? v.cd : 0;
+      text(cd, cdLeft > 0 ? Math.ceil(cdLeft) + ' s' : '');
+      paint();
+    },
+    busy() { return chips.some((m) => [...m.values()].some((x) => x.k && x.k.isDown())); },
+    tick(dt) {
+      if (cdLeft > 0) { cdLeft = Math.max(0, cdLeft - dt); text(cd, cdLeft > 0 ? Math.ceil(cdLeft) + ' s' : ''); }
+      if (spec.confirm === 'arm') for (const m of chips) for (const x of m.values()) if (x.k) x.k.paintArm();
+    },
+    released() { for (const m of chips) for (const x of m.values()) if (x.k) x.k.release(); },
+  };
 }
 
 // a latch: a bone lever that drops into its catch; once set it stays down, dim, with the hive's why ("The hive must
@@ -1407,7 +1507,7 @@ export function orderGlyphs(lockId, n) {
   return new Set(out).size === out.length ? out : out.map((x, i) => GLYPH_NUM0 + ((i + 1) % 6));
 }
 const LOCK_KEY = { match: 'Try the rings', order: 'Press them in turn', timing: 'Catch it', pins: 'Set the pins', align: 'Set it true' };
-const LOCK_TRIES = 3;
+const LOCK_TRIES = 3;         // (of a spec that says nothing: a lock's own count is spec.tries)
 const BAND_NAMES = ['upper', 'middle', 'lower'];
 // one zone glyph alone (the strokes of a band's glyph) in a box of px, as an SVG group
 function zoneGlyph(strokes, px) {
@@ -1443,7 +1543,7 @@ function mkLock(spec, ctx) {
   const keyBtn = h('button', { class: 'hv-key hv-small hv-c-sabotage hv-lsubmit', type: 'button', 'data-a': str(spec.a, 40) }, h('span', { class: 'hv-keypic' }, pict(ltype === 'timing' ? 'warn' : 'lock', 12)), keyTxt);
   el.append(status, body, h('div', { class: 'hv-lfoot' }, keyBtn, hint));
   el.setAttribute('tabindex', '0');
-  let st = 'shut', tries = 0, until = 0, clue, t0 = null, shake = 0;
+  let st = 'shut', tries = 0, until = 0, clue, t0 = null, shake = 0, why = '';
   // the type's own parts: answer() (null: not complete), keys(e), paint(), reset() (a new clue), tick(now)
   const T = { answer: () => null, keys: () => false, paint: () => {}, reset: () => {}, tick: () => {} };
   if (ltype === 'match') {
@@ -1689,9 +1789,10 @@ function mkLock(spec, ctx) {
     };
     T.answer = () => vals.slice();
   }
+  const most = Number.isInteger(spec.tries) && spec.tries > 0 ? spec.tries : LOCK_TRIES;
   const paintStatus = () => {
-    const left = Math.max(0, LOCK_TRIES - tries);
-    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
+    const left = Math.max(0, most - tries);
+    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : st === 'none' ? why || DASH : ltype === 'align' ? 'Set it as true as you can' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
     attr(status, 'data-tone', st === 'open' ? '0' : st === 'out' ? '2' : tries ? '1' : '');
   };
   const submit = () => {
@@ -1714,9 +1815,10 @@ function mkLock(spec, ctx) {
       const { v, hidden } = unwrap(raw);
       show(el, !hidden);
       const ok = !!(v && typeof v === 'object');
-      const st2 = ok && ['shut', 'open', 'out'].includes(v.st) ? v.st : 'shut';
+      const st2 = ok && ['shut', 'open', 'out', 'none'].includes(v.st) ? v.st : 'shut';
       if (st2 === 'open' && st !== 'open' && ok) ctx.sound('thrum');
       st = st2;
+      why = ok ? str(v.why, 90) : '';
       tries = ok && Number.isInteger(v.tries) ? v.tries : 0;
       until = ok && fin(v.until) ? v.until : 0;
       const nc = ok ? v.clue : undefined;
@@ -1734,7 +1836,7 @@ function mkLock(spec, ctx) {
       T.tick(now);
     },
     onResult(m) {
-      if (m.code === 'wrong') { tries = Math.min(LOCK_TRIES, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
+      if (m.code === 'wrong') { tries = Math.min(most, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
       else if (m.code === 'locked_out') { st = 'out'; until = fin(m.need) ? m.need : 30; shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
     },
     keys: (e) => T.keys(e),
@@ -1871,7 +1973,7 @@ function mkFind(spec, ctx) {
         const el2 = h('div', { class: 'hv-frow', 'data-row': r.band, tabindex: '-1', 'data-tone': tone === null ? '0' : String(tone) },
           h('span', { class: 'hv-fdot' }),
           h('span', { class: 'hv-fmain' }, h('span', { class: 'hv-fname' }, str(r.name, 60) || 'Someone'),
-            h('span', { class: 'hv-fsub' }, [str(r.town, 40), r.place ? str(r.place, 40) + (fin(r.deck) ? ', deck ' + r.deck : '') : fin(r.deck) ? 'deck ' + r.deck : '',
+            h('span', { class: 'hv-fsub' }, [tone ? toneWord(tone) : '', str(r.town, 40), r.place ? str(r.place, 40) + (fin(r.deck) ? ', deck ' + r.deck : '') : fin(r.deck) ? 'deck ' + r.deck : '',
               str(r.ago, 40)].filter(Boolean).join(' \u00b7 ')),
             r.note ? h('span', { class: 'hv-fnote' }, str(r.note, 60)) : null),
           keys);
@@ -2214,7 +2316,7 @@ const mkRing = (s, c) => mkCells(s, c, 'ring');
 
 // ---------------------------------------------------------------------------------------------------------- the registry
 export const MAKERS = Object.freeze(Object.assign({}, READONLY, {
-  button: mkButton, toggle: mkToggle, phrases: mkPhrases, dial: mkDial, seq: mkSeq, lock: mkLock, tray: mkTray, find: mkFind,
+  button: mkButton, chips: mkChips, toggle: mkToggle, phrases: mkPhrases, dial: mkDial, seq: mkSeq, lock: mkLock, tray: mkTray, find: mkFind,
   flow: mkFlow, map: mkMap, face: mkFace, bones: mkBones, pins: mkPins, strip: mkStrip, series: mkSeries, ring: mkRing,
 }));
 export const TYPES = Object.freeze(Object.keys(MAKERS));
@@ -2501,6 +2603,16 @@ const CSS = `
 .hv-pending { filter: grayscale(.6); cursor: progress; }
 .hv-cd { font: 600 10.5px var(--mono); color: var(--hv-dim); }
 .hv-off > .hv-keyrow .hv-key { filter: grayscale(.75) brightness(.58); }
+/* chips: small keys in rows; the one that is so now is lit, the first of a pair stays pressed */
+.hv-chiprow { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.hv-chiplab { font: 600 10px var(--font); letter-spacing: .6px; text-transform: uppercase; color: var(--hv-dim); margin-top: 3px; }
+.hv-chipfoot { display: flex; align-items: center; gap: 8px; }
+.hv-chip { font: 600 11px var(--font); color: var(--hv-bone2); cursor: pointer; padding: 5px 10px; border-radius: 9px; background: linear-gradient(180deg, #0a0f0c, #16201a);
+  border: 1px solid rgba(217,207,182,.3); transition: border-color .2s, box-shadow .2s, color .2s; }
+.hv-chip:hover { border-color: rgba(217,207,182,.6); }
+.hv-chip.on { color: #f6efdc; border-color: #ffb347; box-shadow: inset 0 0 10px rgba(255,179,71,.28), 0 0 0 1px rgba(255,179,71,.4); }
+.hv-chip:disabled { color: #7d7663; border-color: rgba(217,207,182,.12); box-shadow: none; cursor: default; }
+.hv-chipkey.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(60,50,35,.5), inset 3px 0 0 var(--cc, #8f8670), 0 0 0 2px rgba(255,179,71,.75); }
 /* latch, phrases */
 .hv-latch { display: inline-flex; align-items: center; gap: 9px; background: none; border: 0; color: var(--hv-bone); cursor: pointer; padding: 2px 0; font: 700 10.5px var(--font); text-transform: uppercase; letter-spacing: 1px; transition: opacity .2s; }
 .hv-latch:disabled { cursor: default; opacity: .6; }
@@ -2626,6 +2738,7 @@ const CSS = `
 .hv-place.hv-pempty { color: #6c6555; background: rgba(0,0,0,.2); border-style: dashed; }
 .hv-place.hv-pdim { filter: brightness(.45); }
 .hv-place[data-tone="1"] { border-color: rgba(255,209,102,.55); } .hv-place[data-tone="2"] { border-color: rgba(255,169,77,.65); } .hv-place[data-tone="3"] { border-color: rgba(255,90,72,.8); }
+.hv-place[data-tone="4"] { border-color: rgba(143,180,255,.45); } .hv-place[data-tone="5"] { border-color: rgba(140,147,160,.45); }
 .hv-ptop { display: flex; gap: 4px; align-items: center; width: 100%; }
 .hv-pnum { display: inline-flex; align-items: center; gap: 2px; font: 700 9.5px var(--mono); color: var(--hv-dim); }
 .hv-pnumg { opacity: .7; }

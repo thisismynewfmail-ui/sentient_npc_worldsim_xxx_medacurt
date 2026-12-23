@@ -34,9 +34,10 @@ second (openness: the speaker's; quell: the listener's haze and drugs); the list
 the line it was passed with goes into Devices.say at the speaker's device (integration G-9: the panels' whisper logs).
 In the background (bg, each beat of a near or far hive: background.social_mode; a remote hive's social life is frozen;
 a near hive's one-second beats are gathered into one pass every STEP_S clock seconds - all of it closed form): for each
-device group with an adjacency (the kind's row, social.adjacent: a row of devices within range, a ring, a tier - knock
-codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every pair (both awake; in a near hive not
-two women both held in the world - their minds do it; a pen's women always, watched or not, for their minds there only
+kind with an adjacency (the kind's row, social.adjacent) the women held within its range of each other in one hall - by the
+real distance between their places, in one machine or in two side by side, as in the world -, those who only hear each
+other tap (knock codes along a whole tier at x0.3; the trunk, between all its kind's places in the hive: rumours, no tie)
+and each pen, every pair (both awake; in a near hive not two women who whisper both held in the world - their minds do it; a pen's women always, watched or not, for their minds there only
 comfort at the bars) grows its tie and passes each rumour with q = 1 - exp(-0.6 x tie x h), drawn from
 random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers too, and a pen whispers at the same rate
 watched or not.  A v1 hive has no v2 beat: the minds in the world step it every V1_STEP clock seconds (maybe_step), and
@@ -118,7 +119,18 @@ RATE = {"knock": 0.3, "tap": 0.5, "trunk": 0.5, "facing": 2.0}      # a channel'
 V1_SOCIAL = {"loom": {"adjacent": "row", "range": 3.6, "channel": "whisper"}}
 NONE = {"adjacent": None, "range": 0.0, "channel": None}
 
-_GROUPS = {}                    # hive id -> (key, [pairs of places (dev id, slot) or ("pen", pen id, nid)]) (runtime)
+TRUNK_TIE = 0.1                 # what a stranger's taps along the trunk are worth: rumours pass, no tie grows of them
+
+_GROUPS = {}                    # hive id -> (key, [pairs who can whisper], [pairs who only tap]) of places (dev id, slot) (runtime)
+
+
+def forget(hid=None):
+    """The table of places of hive hid (a hive dropped) - or of every hive (None: a world unloaded) - let go.  Runtime
+    only, and rebuilt when next asked for; a hive nothing is kept of is no error."""
+    if hid is None:
+        _GROUPS.clear()
+    else:
+        _GROUPS.pop(hid, None)
 
 
 # ====================================================================== small helpers
@@ -738,52 +750,63 @@ def _place_nid(hive, place):
     return occ[place[1]] if 0 <= place[1] < len(occ) else None
 
 
-def _groups(hive):
-    """The pairs of places whose women are within each other's social range (cached on the devices and pens): (place a,
-    place b, rate).  A place is (dev id, slot); a pen's women are paired as they are found each beat."""
+def _places(dev):
+    """Where each of its women is held (dev["body"], as Kind.body_at gave it): [[x, y, z], ...], or None for a record without."""
+    body = dev.get("body")
+    n = len(dev.get("occ") or ())
+    if isinstance(body, list) and len(body) >= n and all(isinstance(b, (list, tuple)) and len(b) >= 3 for b in body[:n]):
+        got = [tuple(b[:3]) for b in body[:n]]
+        if len(set(got)) == n:                             # (one spot for them all: a record without its layout)
+            return got
+    return None
+
+
+def _pairs(hive):
+    """(the pairs of places who can whisper to each other, those who only hear each other tap), each (place a, place b,
+    rate), a place (dev id, slot); cached on the devices.  Whispering is what it is in the world (_neighbours): two women
+    of a kind with an adjacency, in one hall, held within its range of each other - in one machine or in two side by
+    side.  A tap carries further: along a tier (its knock codes, x RATE["knock"]) and, on a trunk, between all its kind's
+    places in the hive.  A pen's women are paired as they are found each beat."""
     devs = hive.get("devices") or {}
     key = (id(devs), len(devs))
     got = _GROUPS.get(hive.get("id"))
     if got is not None and got[0] == key:
-        return got[1]
-    pairs = []
-    rows = {}
+        return got[1], got[2]
+    near, taps = [], []
+    kinds = {}
     for did in sorted(devs):
-        dev = devs[did]
-        s = social_of(dev.get("kind"))
-        adj = s.get("adjacent")
-        if adj is None:
-            continue
-        n = len(dev.get("occ") or ())
+        if social_of(devs[did].get("kind")).get("adjacent") is not None:
+            kinds.setdefault(devs[did].get("kind"), []).append((did, devs[did], _places(devs[did])))
+    for kind, lst in kinds.items():
+        s = social_of(kind)
+        adj, rng, trunk = s.get("adjacent"), range_of(kind), s.get("channel") == "trunk"
         base = RATE.get(s.get("channel"), 1.0)
-        if adj in ("ring", "pair"):
-            pairs += [((did, i), (did, j), base) for i in range(n) for j in range(i + 1, n)]
-        elif adj == "string":
-            pairs += [((did, i), (did, i + 1), base) for i in range(n - 1)]
-        elif adj == "tier":
-            for i in range(n):
-                for j in range(i + 1, n):
-                    pairs.append(((did, i), (did, j), base if j == i + 1 else base * RATE["knock"]))
-        if adj == "row" or s.get("channel") == "trunk":
-            grp = (dev.get("kind"),) if s.get("channel") == "trunk" else (dev.get("kind"), dev.get("hall") or dev.get("room"),
-                                                                            KS.deck_index(dev))
-            rows.setdefault(grp, []).append(dev)
-    for grp, lst in rows.items():
-        trunk = len(grp) == 1
-        for a in range(len(lst)):
-            for b in range(a + 1, len(lst)):
-                da, db = lst[a], lst[b]
-                s = social_of(da.get("kind"))
-                if not trunk:
-                    pa, pb = da.get("a") or (0, 0, 0), db.get("a") or (0, 0, 0)
-                    if math.dist(pa, pb) > _f(s.get("range"), 0.0) + 1.0:
-                        continue
-                r = RATE.get(s.get("channel"), 1.0)
-                for i in range(len(da.get("occ") or ())):
-                    for j in range(len(db.get("occ") or ())):
-                        pairs.append(((da["id"], i), (db["id"], j), r))
-    _GROUPS[hive.get("id")] = (key, pairs)
-    return pairs
+        for x, (da, a, pa) in enumerate(lst):
+            for db, b, pb in lst[x:]:
+                hall = (a.get("hall") or a.get("room"), KS.deck_index(a)) == (b.get("hall") or b.get("room"), KS.deck_index(b))
+                if not (hall or trunk):
+                    continue
+                for i in range(len(a.get("occ") or ())):
+                    for j in range(i + 1 if da == db else 0, len(b.get("occ") or ())):
+                        if pa and pb:
+                            close = math.dist(pa[i], pb[j]) <= rng
+                        elif da == db:                         # (no places on the record: by their order, or the anchors)
+                            close = adj in ("ring", "pair") or j == i + 1
+                        else:
+                            close = math.dist(a.get("a") or (0, 0, 0), b.get("a") or (0, 0, 0)) <= rng + 1.0
+                        if hall and rng > 0.0 and close:
+                            near.append(((da, i), (db, j), base))
+                        elif trunk:
+                            taps.append(((da, i), (db, j), base))
+                        elif adj == "tier" and da == db:
+                            taps.append(((da, i), (db, j), base * RATE["knock"]))
+    _GROUPS[hive.get("id")] = (key, near, taps)
+    return near, taps
+
+
+def _groups(hive):
+    """The pairs of places whose women are within each other's social range: _pairs' first."""
+    return _pairs(hive)[0]
 
 
 def _pen_pairs(hive):
@@ -834,24 +857,29 @@ def _step(H, hive, dtc, now, mode):
     together = set()
     passes = 0
     if h > 0.0:
-        for pa, pb, rate in _groups(hive) + _pen_pairs(hive):
+        near, taps = _pairs(hive)
+        for pa, pb, rate, tap in [p + (False,) for p in near + _pen_pairs(hive)] + [p + (True,) for p in taps]:
             a, b = _place_nid(hive, pa), _place_nid(hive, pb)
             if not a or not b or a == b:
                 continue
             if not (_awake_idx(H, hive, a) and _awake_idx(H, hive, b)):
                 continue
-            together.add((a, b))
-            together.add((b, a))
-            if mode == "full" and pa[0] != "pen" and _in_world(H, a) and _in_world(H, b):
+            met = not tap or pa[0] == pb[0]                # (a stranger's taps on the trunk make nobody known to her)
+            if met:
+                together.add((a, b))
+                together.add((b, a))
+            if mode == "full" and pa[0] != "pen" and not tap and _in_world(H, a) and _in_world(H, b):
                 continue                                   # (held in the world, their minds whisper and grow their ties;
                 #                                            a pen's women whisper by this pass, watched or not - their
-                #                                            minds there only comfort - so the tiers change cost only)
+                #                                            minds there only comfort - so the tiers change cost only;
+                #                                            so do the women who only hear each other tap)
             sa, sb = soc_of(H, a), soc_of(H, b)
             if sa is None or sb is None:
                 continue
-            _grow(sa, b, h, now)
-            _grow(sb, a, h, now)
-            w = tie(H, a, b)
+            if met:
+                _grow(sa, b, h, now)
+                _grow(sb, a, h, now)
+            w = tie(H, a, b) if met else max(TRUNK_TIE, tie(H, a, b))
             q = 1.0 - math.exp(-Q_BG * w * h * rate)
             for x, sx, sy in ((a, sa, sb), (b, sb, sa)):
                 for rid, v in list(sx["know"].items()):

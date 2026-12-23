@@ -63,7 +63,7 @@ used by person.js and skin.js), `poses.js` (device poses; used by person.js), `d
 tiles), `devpanel.js` (the device panel), `ufo.js` (the ship model and beam), `tether.js` (tow tethers, feed tubes,
 crown cables, memory needles on the generalised chain), `fx.js` (effects and sounds).
 
-## Blocks (`sentient/world/blocks.py`, appended; ids 452-484)
+## Blocks (`sentient/world/blocks.py`, appended; ids 452-518)
 
 Materials: `hollow_carapace` (black glossy chitin plates, ribbed), `hollow_bone` (pale ribbed bone, top shows a cross
 section), `hollow_flesh` (dark red-purple veined organic wall), `hollow_resin` (amber translucent, faint glow), `hollow_deck`
@@ -81,14 +81,41 @@ Device anchors (one block per device; its tile `hdev` carries what the browser d
 `hdev_berth` (carpet), `hdev_frame` (carpet), `hdev_cocoon` (carpet), `hdev_loom` (stool), `hdev_memory` (chair),
 `hdev_cradle` (chain, non-solid, hangs from a ceiling), `hdev_organ` (carpet), `hdev_dynamo` (cube, the axle),
 `hdev_maw` (carpet), `hdev_vine` (chain, non-solid, hangs from a ceiling), `hdev_echo` (carpet), `hdev_skinvat` (cube),
-`hdev_rest` (carpet), `hdev_nexus` (carpet). All carry the tag `hollow_device` (the browser treats them as interactive).
-`B.HOLLOW_DEVICE[kind]` and `B.DEVICE_KIND[bid]` map kinds and ids.
+`hdev_rest` (carpet), `hdev_nexus` (carpet): ids 471-484. The factory's 33 follow in the registry's order, 485-517
+("The device kinds" lists them all). All carry the tag `hollow_device` (the browser treats them as interactive).
+`B.HOLLOW_DEVICE[kind]` and `B.DEVICE_KIND[bid]` map kinds and ids. Ids are never reordered: a saved hive keeps them.
+`hollow_socket` "Hollow Socket" (518, a stool) stands at a device's further places and at its console, under the device's
+own mesh; its tile `{"type": "hpart", "dev": id}` names the device.
+
+A carpet's top is a socket plate, a ring of bone round black chitin, with the kind's sigil lit in it (`HDEV_SIGIL` in
+textures.js: a mask drawn with its `Shape`). A factory anchor that is no carpet is painted as what it is (`HDEV_BODY`): a
+column of vertebrae, a stool or a chair of bone, its sigil let into the machine's own stuff - flesh, amber resin, dark
+glass, smoke, nerve.
 
 ## Items (`sentient/items/items.py`)
 
 `hollow_tether` "Tow Tether" (tool; works like the NPC Collar), `thrall_crown` "Thrall Crown (inert)" (valuable; sprite kind
 `crown`), `hive_sigil` (key: opens its hive's seal-doors), `lumen_cell`, `chitin_plate`, `neural_silk` (materials),
 `hollow_gel` "Nutrient Gel" (food), `hollow_lash` "Neural Lash" (weapon; a blow stuns: `weapon.stun`).
+
+What the factory's machines give a hand that reaches into them (`economy.LOOT`: from which tray or stock, and what one is
+worth to the hive's ledger):
+
+| item | what it is | what it is good for |
+|---|---|---|
+| `haem_flask` "Haem Flask" | red cells the Orrery kept | sold (30) |
+| `clot_silk` "Clot-Silk Bobbin" | the Spinneret's thread | medicine: stops bleeding, helps a wound close |
+| `ichor_vial` "Ichor Vial" | the Bellows' broth | medicine: a wound heals, pain eases |
+| `serum_vial` "Serum Vial" | what the Thorn draws | medicine: clears a poison |
+| `bloom_flask` "Bloom Flask" | cells from the Root Bloom | sold dear (95) |
+| `hush_resin` "Hush Resin" | what the Cradles leave and the Censer burns | a material; of no use on a person, ever |
+| `hive_band` "Hive Band" | a band off the Carousel's or the Spindle's reel | goods |
+| `mimic_reel` "Mimic Reel" | a face's moods, as the Mimic Glass kept them | goods |
+| `design_slate` "Design Slate" | a plan drawn at the Lathe | sold (80) |
+| `hand_spool` "Hand-Pattern Spool" | a trade's motions, from the Mirror Hands | sold (70) |
+| `drip_flask` "Drip Flask" | the Orchard's drip | drink, a little food |
+| `home_gel` "Gel of Home" | gel the Palate taught the taste of somewhere | food |
+| `voice_reed` "Voice-Reed" | a kept voice, from the Consoler | goods |
 
 ## Appearance (`NPC.appearance()`)
 
@@ -141,6 +168,45 @@ The server sends the body's exact position (`p`) and `yaw`; the browser poses it
 | `beam` | floating, limp (or flailing when conscious and struggling), turning slowly | rises with the beam |
 | `sling` | floating limp, slightly reclined, behind the holder | follows the holder |
 
+The factory's poses, from the rows. Each is in its kind's own module (`web/js/hollow/pose_<key>.js`, `registerPose`), all of
+them neutral, her body where the server's position and yaw put it. A planned kind's is a plain placeholder of its posture:
+
+<!-- tools/hollow_docs.py: poses -->
+| k | kind | its place | the body |
+|---|---|---|---|
+| `carousel` | [`carousel`](hollow-kinds/carousel.md) | each of 6 | standing |
+| `shelfward` | [`shelfward`](hollow-kinds/shelfward.md) | each of 10 | free |
+| `lavage` | [`lavage`](hollow-kinds/lavage.md) | each of 4 | walking |
+| `drover` | [`drover`](hollow-kinds/drover.md) | each of 6 | walking |
+| `consoler` | [`consoler`](hollow-kinds/consoler.md) | the one | seated |
+| `mimic` | [`mimic`](hollow-kinds/mimic.md) | the one | seated |
+| `lexicon` | [`lexicon`](hollow-kinds/lexicon.md) | the one | seated |
+| `ignition` | [`ignition`](hollow-kinds/ignition.md) | each of 4 | standing |
+| `lung` | [`lung`](hollow-kinds/lung.md) | each of 6 | reclined |
+| `orrery` | [`orrery`](hollow-kinds/orrery.md) | the one | reclined |
+| `spinneret` | [`spinneret`](hollow-kinds/spinneret.md) | the one | standing |
+| `thorn` | [`thorn`](hollow-kinds/thorn.md) | the one | reclined |
+| `bellows` | [`bellows`](hollow-kinds/bellows.md) | the one | lying |
+| `bloom` | [`bloom`](hollow-kinds/bloom.md) | the one | lying |
+| `orchard` | [`orchard`](hollow-kinds/orchard.md) | each of 6 | reclined |
+| `arbour` | [`arbour`](hollow-kinds/arbour.md) | the first of 2 | lying |
+| `healer` | [`arbour`](hollow-kinds/arbour.md) | the second of 2 | its own (the page) |
+| `inmost` | [`inmost`](hollow-kinds/inmost.md) | the one | reclined |
+| `lattice` | [`lattice`](hollow-kinds/lattice.md) | each of 6 | seated |
+| `murmur` | [`murmur`](hollow-kinds/murmur.md) | the one | seated |
+| `galvanic` | [`galvanic`](hollow-kinds/galvanic.md) | each of 8 | seated |
+| `stepmill` | [`stepmill`](hollow-kinds/stepmill.md) | each of 6 | walking |
+| `galley` | [`galley`](hollow-kinds/galley.md) | each of 8 | working |
+| `yoke` | [`yoke`](hollow-kinds/yoke.md) | each of 2 | standing |
+| `palate` | [`palate`](hollow-kinds/palate.md) | the one | reclined |
+| `somnarium` | [`somnarium`](hollow-kinds/somnarium.md) | each of 4 | lying |
+| `mindseye` | [`mindseye`](hollow-kinds/mindseye.md) | the one | reclined |
+| `mirrorhands` | [`mirrorhands`](hollow-kinds/mirrorhands.md) | the one | working |
+| `throatway` | [`throatway`](hollow-kinds/throatway.md) | the one | seated |
+| `vigil` | [`vigil`](hollow-kinds/vigil.md) | the one | standing |
+| `ganglion` | [`ganglion`](hollow-kinds/ganglion.md) | the one | seated |
+<!-- /poses -->
+
 `hold.m` (mode) drives the head, eyes and struggle: struggle, panic, plead, call, defiant, endure, watch, talk, sag,
 despair, doze, limp, engaged, dream, faint, count, claustro, listen, shield, drift, relive, haze, calm, hum, break, speak,
 silence, work, resist, walk, slump, terror. Unknown modes are neutral (use a hasOwnProperty pick).
@@ -161,6 +227,61 @@ near the player whose anchor is loaded (`Devices.send_states`), so nothing it mi
 "map"|"home"...]}`, `vine {"pods" 0..1}`, `skinvat {"grow" 0..1}`, `nexus {"glyphs" 0|1}`, `rest {}`. `cfg`: `{"glow": "#hex",
 "fog": 0..1, ...}` (cosmetic only). The snapshot's `hold` adds per kind: berth `fog`, frame `flow`/`gem`, cocoon `grow`/`cr`,
 cradle `pulse`, dynamo `sp` (step speed).
+
+The published keys of every kind, from the rows (`st`; the generic `on`, `fault`, `broken`, `gr` and `clue` may go out for
+any). What a factory kind's keys say is on its page (docs/hollow-kinds/):
+
+<!-- tools/hollow_docs.py: state -->
+| kind | its keys, each with the least change worth a push (0: any) |
+|---|---|
+| `berth` | `on` 0, `fog` 0.05 |
+| `frame` | `gem` 0.05, `gk` 0, `flow` 0.1, `on` 0 |
+| `cocoon` | `grow` 0.02, `cr` 0 |
+| `loom` | `tray` 0, `on` 0 |
+| `memory` | `on` 0, `img` 0 |
+| `cradle` | `on` 0, `pulse` 0.1 |
+| `organ` | `hum` 0.05, `n` 0, `brk` 0.05 |
+| `dynamo` | `spin` 0.01, `n` 0, `jam` 0 |
+| `maw` | `busy` 0 |
+| `vine` | `pods` 0 |
+| `echo` | `on` 0 |
+| `skinvat` | `grow` 0.01 |
+| `rest` | - |
+| `nexus` | `glyphs` 0 |
+| [`carousel`](hollow-kinds/carousel.md) | `k` 0, `tq` 0.1, `act` 0, `mute` 0, `pane` 0, `jam` 0, `lock` 0 |
+| [`tally`](hollow-kinds/tally.md) | `c` 0.05, `sort` 0, `tg` 0, `dimv` 0 |
+| [`shelfward`](hollow-kinds/shelfward.md) | `g` 0, `w` 0.1, `sp` 0, `lamp` 0.25, `dq` 0.1, `bled` 0, `jam` 0, `clue` 0 |
+| [`censer`](hollow-kinds/censer.md) | `dq` 0.1, `hz` 0.25, `ch` 0.1, `cap` 0, `crack` 0, `br` 0 |
+| [`carillon`](hollow-kinds/carillon.md) | `wedge` 0, `muf` 0, `scr` 0, `call` 0, `clue` 0 |
+| [`lavage`](hollow-kinds/lavage.md) | `d` 0.1, `v` 0.02, `vap` 0.25, `ht` 0.25, `jam` 0, `n` 0 |
+| [`drover`](hollow-kinds/drover.md) | `a` 0.01, `w` 0.01, `sup` 0, `sat` 0, `jam` 0, `slip` 0 |
+| [`consoler`](hollow-kinds/consoler.md) | `hum` 0.1, `vc` 0, `hand` 0, `ph` 0 |
+| [`mimic`](hollow-kinds/mimic.md) | `rec` 0.05, `cov` 0, `dim` 0.25, `spoil` 0, `mask` 0, `clue` 0 |
+| [`lexicon`](hollow-kinds/lexicon.md) | `it` 0, `rt` 0, `q` 0, `salt` 0 |
+| [`ignition`](hollow-kinds/ignition.md) | `ch` 0.02, `bs` 0.1, `gnd` 0, `slip` 0, `bleed` 0 |
+| [`lung`](hollow-kinds/lung.md) | `ph` 0.05, `per` 0.5, `rh` 0.05, `pn` 0.05, `mask` 0, `still` 0, `ease` 0, `stut` 0 |
+| [`orrery`](hollow-kinds/orrery.md) | `sp` 0.05, `bowl` 0.05, `tilt` 0.1, `cw` 0, `fl` 1 |
+| [`spinneret`](hollow-kinds/spinneret.md) | `sp` 0.1, `bob` 0.05, `drip` 0.1, `ten` 0.1, `seal` 0, `snarl` 0, `rk` 0, `rest` 0, `clue` 0 |
+| [`thorn`](hollow-kinds/thorn.md) | `tmp` 0.05, `fan` 0.25, `dose` 0, `press` 0, `fr` 0.05, `vi` 0, `bind` 0, `gall` 0.25, `clue` 0 |
+| [`bellows`](hollow-kinds/bellows.md) | `wv` 0.1, `pr` 0.1, `fl` 0.05, `punct` 0, `back` 0 |
+| [`bloom`](hollow-kinds/bloom.md) | `mob` 0.05, `col` 0.05, `fl` 0.1, `sep` 0.1, `chill` 0, `wth` 0 |
+| [`orchard`](hollow-kinds/orchard.md) | `dr` 0.25, `fr` 0.1, `tx` 0, `warm` 0.25 |
+| [`arbour`](hollow-kinds/arbour.md) | `lim` 0, `knit` 0.05, `cg` 0.25, `fing` 0.25, `clue` 0 |
+| [`inmost`](hollow-kinds/inmost.md) | `bpm` 2, `fl` 0.05, `tp` 0.05, `ho` 0, `stop` 0, `bleed` 0 |
+| [`lattice`](hollow-kinds/lattice.md) | `sum` 0.05, `cons` 0.05, `cnt` 0, `mind` 0, `pause` 0, `fal` 0, `clue` 0 |
+| [`murmur`](hollow-kinds/murmur.md) | `ph` 0, `hope` 0.25, `cut` 0 |
+| [`galvanic`](hollow-kinds/galvanic.md) | `cur` 0.05, `cells` 0, `br` 0, `open` 0, `pile` 0.1, `q` 0.1 |
+| [`stepmill`](hollow-kinds/stepmill.md) | `w` 0.05, `jam` 0, `stall` 0, `n` 0 |
+| [`galley`](hollow-kinds/galley.md) | `sr` 1, `sap` 0.05, `ship` 0, `cpl` 0, `rel` 0.25 |
+| [`yoke`](hollow-kinds/yoke.md) | `sr` 1, `lock` 0, `car` 0, `cis` 0.05, `vlv` 0, `bias` 0.25 |
+| [`palate`](hollow-kinds/palate.md) | `bt` 0.1, `home` 0, `cup` 0, `gel` 0.1, `sour` 0, `clue` 0 |
+| [`somnarium`](hollow-kinds/somnarium.md) | `stage` 0, `dim` 0.25, `warm` 0.25, `sh` 0.05, `wake` 0 |
+| [`mindseye`](hollow-kinds/mindseye.md) | `des` 0.05, `rest` 0, `smear` 0, `tools` 0, `kind` 0 |
+| [`mirrorhands`](hollow-kinds/mirrorhands.md) | `sk` 0, `rec` 0.05, `scr` 0, `rest` 0 |
+| [`throatway`](hollow-kinds/throatway.md) | `dock` 0, `ir` 0.25, `pn` 0.1, `lock` 0, `bleed` 0, `who` 0, `clue` 0 |
+| [`vigil`](hollow-kinds/vigil.md) | `lt` 0.5, `fl` 0.1, `rel` 0, `perch` 0, `shade` 0, `hood` 0, `loop` 0, `open` 0, `gd` 0, `clue` 0 |
+| [`ganglion`](hollow-kinds/ganglion.md) | `nv` 0.05, `fe` 0, `fid` 0.1, `sh` 0, `gnd` 0, `damp` 0 |
+<!-- /state -->
 
 What the browser draws (devices.js; every device a blocky, organic, Giger-like mesh in metres, lit dimly, glowing parts
 unlit, pulses slow - at most 2 Hz and +-22%):
@@ -284,7 +405,7 @@ a roll that still falls short logs it ("The Hollow found room for only 2 of its 
    an old save's hives stay v1): `hive_gen2.build_hive2` builds the factory - v1's compound on the surface, three decks
    below (feet -14, -25, -36) round the Vital Column, two stair towers, the Maw's ramp turned and the Masks' Stair - as a
    dense grid of structure plus each device's own blocks as its spec's `parts`; `stamp.compile_hive2` writes the grid as
-   per-column runs and the parts only of the devices in the hive's record (a kind the game has no device for yet, and an
+   per-column runs and the parts only of the devices in the hive's record (a kind that is not live yet, and an
    unbuilt slot of a hall, stay empty, walkable bays: `plan["reserved"]`, `plan["alcoves"]`); the plan's grid is dropped
    once compiled; chunks already loaded go into the Stamper's queue, nearest the player first, a few milliseconds a tick
    (F6 *Hive here* stamps at once). The record keeps v1's anchors in their meaning (`a`: the gate, pad, ramp ends, nexus,
@@ -1009,6 +1130,161 @@ of the player and never learns who held it. J catches and sets down aliens as be
 them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`, `GET /api/hollow/ufos`.
 
 ### The device kinds (dev_*.py)
+
+The registry knows 47: the fourteen of the first hives and the 33 of the factory. Hives build and staff only the kinds
+whose row says `live` (`kindspec.live`). A planned kind has its row, its block, its page and empty modules; a factory
+hive's plan holds its places all the same (`plan["reserved"]`), and they stand there as empty, walkable bays. A kind's
+package touches that kind's own files and nothing shared:
+
+| file | what it holds |
+|---|---|
+| `sentient/hollow/kspec/<key>.py` | its row: what the kind is, holds, makes and uses |
+| `sentient/hollow/dev_<key>.py` | the procedure and its hooks, its panel's `controls` |
+| `sentient/hollow/klines/<key>.py` | her lines, thoughts and persona in it, the panel's words |
+| `tests/kinds/<key>.py` | its own checks (`checks(ctx)`) |
+| `web/js/hollow/kind_<key>.js` | its model, light, sound and effects |
+| `web/js/hollow/pose_<key>.js` | how a body is held in it (not the Tally Spindle, the Lull Censer and the Calling Carillon: they hold nobody) |
+| `docs/hollow-kinds/<key>.md` | its page |
+
+The tables of this page that name every kind are written from the rows, between marks like the next line's. To change one,
+change the row, run `PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hollow_docs.py --out <directory outside the repository>` and
+copy its `hollow.md` over this page; `--check` names the tables that are behind. Hives: how many a small / medium / large one
+has, a range where the doctrine decides. A passing place is not counted as room for captives; a care kind mends.
+
+<!-- tools/hollow_docs.py: kinds -->
+| kind | machine | the Hollow's word | block | deck: halls | places | in a hive (S / M / L) | wanted most by | hives |
+|---|---|---|---|---|---|---|---|---|
+| `berth` | Transport Rack Berth | - | 471 carpet | 1: `racks` | 1 (care) | by room | transport | build it |
+| `frame` | Harvest Frame | - | 472 carpet | 2: `sanguine` | 1 | 4 / 6-8 / 8-10 | harvest | build it |
+| `cocoon` | Lithic Cocoon | - | 473 carpet | 3: `deep_rock` | 1 | 2 / 3-5 / 4-6 | harvest | build it |
+| `loom` | Labor Loom | - | 474 stool | 3: `loom_hall` | 1 (crowned) | 3 / 4-6 / 6-8 | labor | build it |
+| `memory` | Memory Loom | - | 475 chair | 1: `atelier` | 1 | 1 / 1-2 / 1-2 | archive | build it |
+| `cradle` | Hush Cradle | - | 476 chain | 2: `recovery` | 1 (care) | 2 / 3 / 4 | - | build it |
+| `organ` | Choir Organ alcove | - | 477 carpet | 2: `choir_crown` | 1 | 3 / 4-6 / 5-7 | choir | build it |
+| `dynamo` | Lumen Dynamo | - | 478 cube | 3: `coil_hall` | 3 (crowned) | 1 / 1-2 / 1-2 | labor | build it |
+| `maw` | Sorting Maw | - | 479 carpet | 0: `maw` | 1 (passing) | 1 / 1 / 1 | - | build it |
+| `vine` | Nutrient Vine | - | 480 chain | 0, 1, 3: `courtyard`, `landing_d1`, `gut_annex` | none | 5 / 5 / 5 | - | build it |
+| `echo` | Echo Cistern | - | 481 carpet | 1: `atelier` | 1 | 1 / 1 / 1 | archive | build it |
+| `skinvat` | Skin Vat | - | 482 cube | 1: `atelier` | none | 1 / 1 / 1 | - | build it |
+| `rest` | Rest Niche | - | 483 carpet | 0, 1, 2, 3: `quarters`, `keepers_hall`, `mending_hall`, `quarters_d3` | none | by room | - | build it |
+| `nexus` | Cantor's Dais | - | 484 carpet | 2: `choir_crown` | none | 1 / 1 / 1 | - | build it |
+| [`carousel`](hollow-kinds/carousel.md) | Grading Carousel | Ithaerek-Varr | 485 cube | 1: `hub` | 6 (passing) | 1 / 1 / 1 | transport | planned |
+| [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 486 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | planned |
+| [`shelfward`](hollow-kinds/shelfward.md) | Shelf Ward | Azoul-Oss | 487 carpet | 1: `shelf_s`, `shelf_n` | 10 | 2 / 4-6 / 6-8 | transport | planned |
+| [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 488 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | planned |
+| [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 489 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | planned |
+| [`lavage`](hollow-kinds/lavage.md) | Lavage Colonnade | Sseithl-Rau | 490 carpet | 1: `lavage_lane`, `shelf_s` | 4 (passing) | 1 / 1 / 2 | - | planned |
+| [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 491 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | - | planned |
+| [`consoler`](hollow-kinds/consoler.md) | Consoler | Nyrehhl-Nai | 492 stool | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` | 1 (passing) | 2 / 3-5 / 4-6 | choir | planned |
+| [`mimic`](hollow-kinds/mimic.md) | Mimic Glass | Zheisk-Esk | 493 stool | 1: `atelier` | 1 | 1 / 1-2 / 2-3 | archive | planned |
+| [`lexicon`](hollow-kinds/lexicon.md) | Lexicon Well | Ithaex-Venn | 494 chair | 1: `atelier` | 1 | 1 / 1 / 1 | archive | planned |
+| [`ignition`](hollow-kinds/ignition.md) | Spark Gallery | Azaesh-Kael | 495 stool | 1: `flight_works` | 4 | 1 / 1 / 1-2 | transport | planned |
+| [`lung`](hollow-kinds/lung.md) | Choir Lung | Azuul-Ohm | 496 chair | 1: `landing_d1` | 6 | 1 / 1 / 1 | transport, choir | planned |
+| [`orrery`](hollow-kinds/orrery.md) | Haem Orrery | Morauveth-Ulm | 497 carpet | 2: `sanguine` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
+| [`spinneret`](hollow-kinds/spinneret.md) | Clot Spinneret | Thyssa-Kael | 498 carpet | 2: `mill_gallery`, `sanguine` | 1 | 1 / 2-3 / 2-3 | harvest | planned |
+| [`thorn`](hollow-kinds/thorn.md) | Fever Thorn | Iraeth-Nai | 499 chair | 2: `warm_gallery` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
+| [`bellows`](hollow-kinds/bellows.md) | Ichor Bellows | Uloura-Seth | 500 carpet | 2: `lower_ward`, `sanguine` | 1 | 2 / 3-5 / 4-6 | harvest | planned |
+| [`bloom`](hollow-kinds/bloom.md) | Root Bloom | Oruiranx-Arath | 501 carpet | 2: `root_hall`, `warm_gallery` | 1 | 1 / 1-2 / 2-3 | harvest | planned |
+| [`orchard`](hollow-kinds/orchard.md) | Replenishment Orchard | Kaeul-Nai | 502 chair | 2: `recovery` | 6 (care) | 1 / 1-2 / 2-3 | - | planned |
+| [`arbour`](hollow-kinds/arbour.md) | Mending Arbour | Thovaul-Ulm | 503 carpet | 2: `recovery` | 2 (care) | 1 / 1-2 / 2-3 | - | planned |
+| [`inmost`](hollow-kinds/inmost.md) | Inmost Heart | Ithouveth-Ohm | 504 cube | 2: `landing_d2` | 1 | 1 / 1 / 1 | choir | planned |
+| [`lattice`](hollow-kinds/lattice.md) | Reckoning Lattice | Kaeyrek-Tesh | 505 chair | 2: `cognition_vault` | 6 | 1 / 1 / 1 | archive | planned |
+| [`murmur`](hollow-kinds/murmur.md) | Murmur Conduit | Arehhl-Iru | 506 stool | 2: `choir_crown` | 1 | 1 / 1-2 / 2-3 | choir | planned |
+| [`galvanic`](hollow-kinds/galvanic.md) | Galvanic String | Khaessa-Iru | 507 stool | 3: `coil_hall` | 8 | 1 / 1-2 / 2-3 | labor | planned |
+| [`stepmill`](hollow-kinds/stepmill.md) | Endless Stair | Voira-Esk | 508 cube | 3: `mill_hall` | 6 (crowned) | 1 / 1-2 / 1-2 | labor | planned |
+| [`galley`](hollow-kinds/galley.md) | Galley | Kaeirax-Rau | 509 stool | 3: `galley_hall` | 8 (crowned) | 1 / 1 / 1-2 | labor | planned |
+| [`yoke`](hollow-kinds/yoke.md) | Twin Yoke | Eshoul-Kael | 510 cube | 3: `well_hall` | 2 | 1 / 2-3 / 2-3 | labor | planned |
+| [`palate`](hollow-kinds/palate.md) | Palate | Ulehhssa-Oss | 511 chair | 3: `landing_d3` | 1 | 1 / 2 / 3 | - | planned |
+| [`somnarium`](hollow-kinds/somnarium.md) | Somnarium | Morahnn-Ithe | 512 carpet | 3: `night_ward` | 4 (care) | 2 / 3-4 / 5-6 | - | planned |
+| [`mindseye`](hollow-kinds/mindseye.md) | Mind's-Eye Lathe | Vesisk-Ithe | 513 chair | 3: `wright_studio` | 1 | 1 / 1 / 1 | archive | planned |
+| [`mirrorhands`](hollow-kinds/mirrorhands.md) | Mirror Hands | Thaesk-Venn | 514 stool | 3: `atelier_hands` | 1 | 1 / 1 / 1 | - | planned |
+| [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 515 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
+| [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 516 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
+| [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 517 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
+<!-- /kinds -->
+
+What each draws, makes and uses in a factory hive (`kindspec.field(kind, name, 2)`; economy.py reads it), by the game hour. A
+kind's page says what its rates are counted by - a place, a device, a session. A name without a number is needed or given,
+at no rate of its own. Power: what each place at work draws, and what the device draws idle or not; heat: the warmth it
+needs. Let go: the order in which a deck that runs short lets its machines go, 1 first, 5 (care) last, a dash never.
+
+<!-- tools/hollow_docs.py: economy -->
+| kind | power | let go | heat | makes | uses | keeps | its rate moves with |
+|---|---|---|---|---|---|---|---|
+| `berth` | 0.01 | 5 | - | - | - | - | - |
+| `frame` | 0.02 | 3 | - | gems 1, lumen 1 | - | - | rhythm, perfusion, calm, anatomy |
+| `cocoon` | 0.005 | 3 | 0.02 | geodes 0.05 | - | - | perfusion, heat |
+| `loom` | 0.005 | 3 | - | plates 0.5, silk 0.3, lumen 0.2 | crowns | a tray of plates 4, silk 4, lumen 4 | rhythm, tone, hands, grip |
+| `memory` | 0.03 | 1 | - | known 1, known_places 1, lures 1, faces 1 | - | - | - |
+| `cradle` | 0.005 | 5 | 0.004 | resin 0.02 | - | a tray of resin 4 | perfusion, hands |
+| `organ` | - | 3 | - | reach 0.15 | - | - | perfusion |
+| `dynamo` | - | - | - | power 0.35, heat 0.04 | crowns | - | tone, grip |
+| `maw` | 0.01 | 2 | - | - | - | - | - |
+| `vine` | - | - | 0.01 | gel 0.35 | water 0.05 | room for gel 4 | perfusion, heat |
+| `echo` | 0.01 | 1 | - | voices 1 | - | - | - |
+| `skinvat` | 0.01 idle | 1 | 0.02 | - | faces 0.04, lumen 0.04 | - | heat |
+| `rest` | - | - | 0.01 | - | ichor 10 | - | heat |
+| `nexus` | - | - | - | - | - | - | - |
+| [`carousel`](hollow-kinds/carousel.md) | 0.01 | 2 | - | ledger 1, grade 1, census 1, towndust 0.2, reflex 0.04, anatomy 0.06 | torque 0.3 | a tray of census 12 | rhythm |
+| [`tally`](hollow-kinds/tally.md) | 0.005 idle | 2 | - | census 1 | - | a tray of census 12 | - |
+| [`shelfward`](hollow-kinds/shelfward.md) | 0.001 | 4 | 0.002 | mainspring 0.004 | sap 0.002 | - | - |
+| [`censer`](hollow-kinds/censer.md) | 0.005 idle | 2 | - | calm 0.3 | resin 0.25 | room for resin 6; a tray of resin 4 | - |
+| [`carillon`](hollow-kinds/carillon.md) | 0.005 idle | 2 | - | - | sap 0.002 | - | - |
+| [`lavage`](hollow-kinds/lavage.md) | 0.004 | 2 | 0.01 | - | torque 0.3 | - | - |
+| [`drover`](hollow-kinds/drover.md) | 0.002 | 2 | - | - | torque 0.3 | - | - |
+| [`consoler`](hollow-kinds/consoler.md) | 0.005 | 1 | 0.005 | calm 0.05 | voices | a tray of voices 1 | - |
+| [`mimic`](hollow-kinds/mimic.md) | 0.01 | 1 | - | mimic 0.06 | lexicon | a tray of mimic 1 | - |
+| [`lexicon`](hollow-kinds/lexicon.md) | 0.01 | 1 | - | lexicon 0.08, food, tools, medicine, money | hoard 10 | - | - |
+| [`ignition`](hollow-kinds/ignition.md) | 0.01 | 2 | - | charge 0.125 | torque 0.3 | - | rhythm |
+| [`lung`](hollow-kinds/lung.md) | 0.004 + 0.004 idle | 4 | - | pneuma 0.042, rhythm 0.1 | water 0.05 | - | perfusion |
+| [`orrery`](hollow-kinds/orrery.md) | 0.02 | 3 | 0.01 | haem 0.58 | salt 0.01 | room for haem 6; a tray of haem 3 | rhythm, perfusion, calm, anatomy |
+| [`spinneret`](hollow-kinds/spinneret.md) | 0.01 | 3 | - | clotsilk 0.667 | ichor 13.3 | room for clotsilk 8; a tray of clotsilk 6 | rhythm, anatomy |
+| [`thorn`](hollow-kinds/thorn.md) | 0.01 | 3 | - | serum 1, heat 0.05 | towndust 0.25 | room for serum 6; a tray of serum 12 | rhythm, anatomy |
+| [`bellows`](hollow-kinds/bellows.md) | 0.005 | 3 | 0.005 | ichor 35, lumen 0.23 | water 0.04 | room for ichor 300; a tray of ichor 6 | rhythm, perfusion, anatomy |
+| [`bloom`](hollow-kinds/bloom.md) | 0.02 | 3 | 0.02 | bloom 1 | ichor 60 | room for bloom 3; a tray of bloom 3 | perfusion, heat, anatomy |
+| [`orchard`](hollow-kinds/orchard.md) | 0.005 + 0.004 idle | 5 | 0.004 | - | gel 0.05, salt 0.005, water 0.1, haem 1 | a tray of gel 6 | - |
+| [`arbour`](hollow-kinds/arbour.md) | 0.005 | 5 | 0.01 | medicine 0.02 | geodes 1, clotsilk 1, ichor 10, medicine 1 | a tray of medicine 2, clotsilk 4 | hands |
+| [`inmost`](hollow-kinds/inmost.md) | 0.02 | 4 | - | flow 1, temper 0.5, lumen 0.125 | - | a tray of lumen 1 | perfusion, calm |
+| [`lattice`](hollow-kinds/lattice.md) | 0.005 + 0.005 idle | 1 | - | reckon 0.05 | known, known_places | - | rhythm |
+| [`murmur`](hollow-kinds/murmur.md) | 0.005 | 1 | - | calm 0.4 | - | - | - |
+| [`galvanic`](hollow-kinds/galvanic.md) | - | - | - | power 0.075, heat 0.05, lumen | salt 0.02, water 0.1, charge 0.2 | room for lumen 20 | rhythm, grip |
+| [`stepmill`](hollow-kinds/stepmill.md) | 0.005 | 4 | - | torque 0.15, heat 0.04 | crowns | - | rhythm, tone, grip |
+| [`galley`](hollow-kinds/galley.md) | 0.005 | 4 | - | sap 0.055, heat 0.04 | crowns | - | rhythm, tone, grip |
+| [`yoke`](hollow-kinds/yoke.md) | - | - | - | water 8, heat 0.08 | - | room for water 20 | rhythm |
+| [`palate`](hollow-kinds/palate.md) | 0.005 | 2 | - | gel 0.16, salt 0.03, gel_q 0.02, home 0.05 | food 4, water 0.05 | room for salt 6, gel 10; a tray of gel 4, salt 10 | heat |
+| [`somnarium`](hollow-kinds/somnarium.md) | 0.005 | 5 | 0.004 | - | - | - | - |
+| [`mindseye`](hollow-kinds/mindseye.md) | 0.02 | 1 | - | designs 0.15 | tools 1 | room for designs 3; a tray of designs 1 | rhythm |
+| [`mirrorhands`](hollow-kinds/mirrorhands.md) | 0.01 | 1 | - | hands 0.25 | - | a tray of hands 1 | - |
+| [`throatway`](hollow-kinds/throatway.md) | 0.002 idle | 4 | - | - | pneuma 0.02, sap 0.001, plates 0.025 | - | - |
+| [`vigil`](hollow-kinds/vigil.md) | - | - | 0.002 | light 1, seen 0.1, lumen 0.125 | water 0.005 | a tray of lumen 1 | - |
+| [`ganglion`](hollow-kinds/ganglion.md) | 0.01 | 3 | - | nerve 1 | - | - | - |
+<!-- /economy -->
+
+What the hive's people do at a kind, opened by the row's rule and taken by whoever of those castes is free. Where nobody is
+near to see it, it is done after the last column's hours. Repairing a fault and regrowing a broken device come to every
+kind of a factory hive by themselves, and a Wright's service to one with dials or a lever of sabotage
+(`kindspec.GENERIC_CHORES`). (factory): in a factory hive only.
+
+<!-- tools/hollow_docs.py: chores -->
+| kind | job | who | takes | opens when | with | unseen, done after |
+|---|---|---|---|---|---|---|
+| `berth` | `restart` (factory) | wright | 4 s | `dev.st.on == False and dev.proc.stopped and hive.band <= 1` | - | 3 h |
+| `frame` | `restart` | wright | 4 s | `dev.st.on == False and dev.occ >= 1 and hive.power > 0.15 and med.plasma < 0.5` | - | 3 h |
+| `cocoon` | `crack` | wright | 6 s | `dev.st.grow >= 0.95` | - | 2 h |
+| `cocoon` | `restart` (factory) | wright | 4 s | `dev.st.on == False and dev.proc.stopped and hive.band <= 1` | - | 3 h |
+| `loom` | `collect` | wright or drone | 4 s | `dev.st.tray > 0` | - | 3 h |
+| `loom` | `crown` (factory) | wright | 10 s | `hive.stock.crowns < 2` | silk 3, lumen 1 | 2 h |
+| `loom` | `unjam` (factory) | wright | 5 s | `dev.jam` | - | 2 h |
+| `cradle` | `scrape` (factory) | wright | 4 s | `dev.tray.resin >= 1` | - | 2 h |
+| `organ` | `unjam` (factory) | wright | 5 s | `dev.jam` | - | 2 h |
+| `dynamo` | `unjam` | wright | 5 s | `dev.st.jam` | - | 2 h |
+| `maw` | `unjam` (factory) | wright | 5 s | `dev.jam` | - | 2 h |
+| `skinvat` | `skin` | wright | 10 s | `hive.faces > 0 and not dev.mask` | - | never |
+| `rest` | `restart` (factory) | wright | 4 s | `dev.st.on == False and dev.proc.stopped and hive.band <= 1` | - | 3 h |
+| `nexus` | `wall` (factory) | wright | 8 s | `hive.walls > 0` | plates 1 | 2 h |
+<!-- /chores -->
+
+What the kinds of the first hives do:
 
 Rates are per game hour and applied in closed form (or sub-steps), so a day-long background step equals a day of
 one-second steps. `med_drift` kinds (berth, frame, cocoon, cradle) move `med` themselves; for everyone else the hive's

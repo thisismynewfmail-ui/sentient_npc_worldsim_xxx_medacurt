@@ -36,7 +36,7 @@ import { makeItemMesh } from './itemmesh.js';
 import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
-import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
+import { holdPose, holdGroup, holdOf, holdSpeed, holdLying, poseOf } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -1123,6 +1123,7 @@ export class HumanModel {
   // and, held by the Hollow: hold {k, m, sg, sa, ey, sp...} (hollow/poses.js); their gear: crown, mark, lead; cloak
   update(dt, s, ctx = {}) {
     this.t += dt;
+    poseOf(this);                                    // (whose hold is asked about below: a pose's pace may go by her own measures)
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
     const anim = s.dead || s.uncon ? 'down' : (s.anim || 'idle');

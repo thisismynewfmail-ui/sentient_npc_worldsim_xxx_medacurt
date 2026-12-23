@@ -836,16 +836,61 @@ HOLLOW_DEVICE_DEFS = [
     ("skinvat", "Skin Vat",                "cube",   (120, 90, 80),   7),
     ("rest",    "Rest Niche",              "carpet", (30, 36, 32),    3),
     ("nexus",   "Cantor's Dais",           "carpet", (93, 255, 138),  9),
+    # the factory's 33 (docs/hollow-kinds/), in the registry's order: ids 485-517.  A kind whose row is not live yet
+    # (sentient/hollow/kindspec.py) has its block here and no device in any hive
+    ("carousel",    "Grading Carousel",      "cube",   (40, 46, 42),    6),
+    ("tally",       "Tally Spindle",         "cube",   (70, 90, 80),    7),
+    ("shelfward",   "Shelf Ward Tier",       "carpet", (40, 34, 32),    3),
+    ("censer",      "Lull Censer",           "cube",   (60, 50, 70),    4),
+    ("carillon",    "Calling Carillon",      "cube",   (190, 180, 160), 4),
+    ("lavage",      "Lavage Colonnade",      "carpet", (36, 44, 42),    4),
+    ("drover",      "Drover's Ring",         "cube",   (180, 170, 150), 4),
+    ("consoler",    "Consoler",              "stool",  (196, 132, 64),  5),
+    ("mimic",       "Mimic Glass",           "stool",  (40, 60, 58),    4),
+    ("lexicon",     "Lexicon Well",          "chair",  (170, 160, 140), 4),
+    ("ignition",    "Spark Gallery",         "stool",  (196, 150, 70),  5),
+    ("lung",        "Choir Lung",            "chair",  (120, 110, 110), 5),
+    ("orrery",      "Haem Orrery",           "carpet", (46, 70, 56),    5),
+    ("spinneret",   "Clot Spinneret",        "carpet", (150, 110, 100), 4),
+    ("thorn",       "Fever Thorn",           "chair",  (40, 34, 30),    5),
+    ("bellows",     "Ichor Bellows",         "carpet", (60, 80, 60),    4),
+    ("bloom",       "Root Bloom",            "carpet", (120, 140, 110), 5),
+    ("orchard",     "Replenishment Orchard", "chair",  (160, 150, 130), 4),
+    ("arbour",      "Mending Arbour",        "carpet", (200, 170, 110), 5),
+    ("inmost",      "Inmost Heart",          "cube",   (110, 30, 40),   6),
+    ("lattice",     "Reckoning Lattice",     "chair",  (190, 184, 164), 6),
+    ("murmur",      "Murmur Conduit",        "stool",  (150, 120, 130), 3),
+    ("galvanic",    "Galvanic String",       "stool",  (40, 60, 50),    5),
+    ("stepmill",    "Endless Stair",         "cube",   (50, 46, 44),    4),
+    ("galley",      "Galley",                "stool",  (60, 44, 36),    4),
+    ("yoke",        "Twin Yoke",             "cube",   (190, 180, 160), 4),
+    ("palate",      "Palate",                "chair",  (110, 90, 80),   4),
+    ("somnarium",   "Somnarium",             "carpet", (50, 50, 70),    4),
+    ("mindseye",    "Mind's-Eye Lathe",      "chair",  (210, 200, 180), 5),
+    ("mirrorhands", "Mirror Hands",          "stool",  (50, 60, 70),    4),
+    ("throatway",   "Throatway Station",     "carpet", (196, 132, 44),  5),
+    ("vigil",       "Vigil Lantern",         "carpet", (46, 96, 66),    6),
+    ("ganglion",    "Ganglion",              "stool",  (200, 200, 210), 5),
 ]
 HOLLOW_DEVICE = {}       # kind -> block id
 DEVICE_KIND = {}         # block id -> kind
-for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
+# bare: the browser leaves the block undrawn once a model of its kind stands in its place (web/js/hollow/devices.js; until
+# then, or when the model fails, it draws it) - it is as solid, to be picked, outlined and broken as ever.  The factory's
+# kinds and their sockets: their models are the whole machine; the 14 of old are drawn over their blocks
+for _i, (_k, _label, _shape, _col, _light) in enumerate(HOLLOW_DEVICE_DEFS):
     _kw = {"solid": False} if _shape == "chain" else {}
+    if _i >= 14:
+        _kw["bare"] = True
     HOLLOW_DEVICE[_k] = _hv(_add("hdev_" + _k, _label, shape=_shape, **{"pass": "cutout"},
                                  tex={"top": "hdev_top:" + _k, "side": "hdev_side:" + _k, "bottom": "hollow_deck"},
                                  hardness=6, tool="pickaxe", mat="metal", light=_light, color=_col, furniture="hdev",
                                  tags=["hollow", "alien", "device", "hollow_device", _k], value=25, **_kw))
     DEVICE_KIND[HOLLOW_DEVICE[_k]] = _k
+# a device's further place or console: the browser draws the device over it, its tile {"type": "hpart", "dev": id} names it
+HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pass": "cutout"},
+                         tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
+                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev", bare=True,
+                         tags=["hollow", "alien", "hollow_socket"]))
 
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
@@ -1046,4 +1091,6 @@ def client_registry():
             "station": b["station"], "container": b["container"], "furniture": b["furniture"],
             "damage": b["damage"], "replaceable": b["replaceable"],
         })
+        if b.get("bare"):
+            out[-1]["bare"] = 1
     return out

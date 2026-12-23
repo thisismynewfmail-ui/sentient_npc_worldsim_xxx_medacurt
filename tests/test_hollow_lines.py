@@ -16,10 +16,12 @@
   * the content rules: no line or thought holds a word of the sexual vocabulary below, no captive is called a girl, no
     modern slang, no *actions*, nothing too long for a speech bubble; no childbirth in any of its phrasings (BIRTH: the
     phrases a word list misses - never "bore" or "labour" alone), no form of "strip" in anything said or thought;
-  * the v1 kinds as the boundaries left them (audit A1, A2, A6, D4): the Sorting Maw searches her pockets and bands her
+  * the v1 kinds as the boundaries left them (audit A1, A2, A3, A6, D4): the Sorting Maw searches her pockets and bands her
     wrist - no feelers, fingers, tickling, "get them off", nothing burned, branded or marked; the Echo Cistern seats her
     with a plate at her jaw - no kneeling, no probe, nothing at the throat; the Memory Loom's filaments rest on her hair -
-    no needles, no nosebleed, no blood; no captive speaks of a brand, a scar or the hive's mark on her;
+    no needles, no nosebleed, no blood; the Lithic Cocoon stands behind her and has her by its cold bands - no shell round
+    her, nothing she is inside, shut or buried in, no hole for her face, and what she says of it is the grip, the creak,
+    the spine behind her head, the stones; no captive speaks of a brand, a scar or the hive's mark on her;
   * pick() and think(): for every key and category, with Strong language on and off, with every name and with none,
     for a person and for nobody - a line, never an exception; off, only the plain variants; on, mostly the strong ones;
     the speaker's temper chooses the category of a split key; a missing or empty name reads as a plain word (a searcher
@@ -141,6 +143,10 @@ V1_FIXES = {
     "the Echo Cistern (seated, a plate at the jaw)": (("echo.",), re.compile(r"\b(?:kneel\w*|knees?|probe\w*|throat\w*)\b|"
                                                                             r"mouth open", re.I)),
     "the Memory Loom (filaments on her hair)": (("memory.",), re.compile(r"\b(?:needles?|nose\w*|bleed\w*|bled|blood)\b", re.I)),
+    "the Lithic Cocoon (in the open before its back-shell, held by bands)": (("cocoon.",), re.compile(
+        r"\b(?:inside|in here|in there|in it|out of (?:it|here|there)|let me out|get me out|shells?|pods?|husks?|lids?|walls?|sealed|shut|"
+        r"holes?|openings?|bur(?:y|ied)|entomb\w*|coffins?|moulds?|packed|clos(?:es|ed|ing)|(?:round|around|over) me|(?:only|just) my face|"
+        r"thighs?|neck|throat)\b|crack (?:it|this) open", re.I)),
 }
 NO_MARK = re.compile(r"\b(?:brand(?:s|ed|ing)?|scar(?:s|red)?|marked)\b|\b(?:the|a|its|their|same) mark\b", re.I)
 
@@ -334,6 +340,14 @@ def v1_checks():
     marked = ["%s: %r" % (k, x) for mod, k, x in every_text() if mod is CL and NO_MARK.search(x)]
     check(not marked, "no captive speaks of a brand, a scar or the hive's mark on her: the Maw bands her wrist%s"
           % ((" - %s" % marked[:4]) if marked else ""))
+    co = {k: " ".join(x for pair in CL.LINES[k] for x in pair) + " " + " ".join(CL.THOUGHTS[k]) for k in CL.LINES if k.startswith("cocoon.")}
+    told = {"its grip": ("cocoon.enter", r"round my arms|bands?"), "its hold on her": ("cocoon.claustro", r"\bbelt\b.*\bshins\b|\bshins\b.*\bbelt\b"),
+            "the resin's creak": ("cocoon.listen", r"\bcreaks?\b"), "the spine behind her head": ("cocoon.enter", r"spine behind my head"),
+            "its roots": ("cocoon.enter", r"\broots\b"), "the stones it grows": ("cocoon.despair", r"\bstones\b"),
+            "the stillness it asks of her": ("cocoon.endure", r"wants me still")}
+    lost = [w for w, (k, rx) in told.items() if not re.search(rx, co.get(k, ""), re.I)]
+    check(len(co) == 9 and not lost, "the Lithic Cocoon: she says what does hold her - its bands on her arms, her belt and her shins, the creak, the "
+          "spine behind her head, its roots, the stones%s" % ((" - not a word of %s" % lost) if lost else ""))
     band = [x for k in ("maw_band",) for pair in CL.LINES.get(k) or () for x in pair] + list(CL.THOUGHTS.get("maw_band") or ())
     check(band and all(re.search(r"\bband\b|wrist|count|tall|number|light", x, re.I) for x in band[:2]),
           "the Maw's band: what she says of it is the band at her wrist (%d lines and thoughts)" % len(band))
