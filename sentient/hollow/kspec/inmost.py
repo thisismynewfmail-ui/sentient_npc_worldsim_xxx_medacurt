@@ -35,7 +35,8 @@ ROW = dict(
          "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 0.5, "claim": "dev",
          "ttl": 60.0},
     ],
-    verbs={"speak": "care", "cock": "sabotage", "closecock": "sabotage", "cut": "release", "free": "release", "tap": "loot", "dial": "care"},
+    verbs={"speak": "care", "cock": "sabotage", "closecock": "sabotage", "cut": "release", "free": "release", "tap": "loot",
+           "dial": "care", "restart": "hive", "retune": "hive"},
     effects={"cock": "(step)", "closecock": "line_zero:flow:2", "tap": "take:lumen_cell:1"},
     harsh={"on": "up"},
     mind={
@@ -56,7 +57,7 @@ ROW = dict(
                                                   ("hope", 0.1, "a person's voice at the window")], None),
         },
         "will": {"hold": "hold"},
-        "reads": {"hold": "temper's rise x (1 - 0.7 hold)"},
+        "reads": {"hold": "what the alarm and her fear add to temper falls by 0.7 of hold"},
         "readers": {"hold": "Inmost.tick"},
         "bg": {"hold": 0.2},
         "context": ("strain",),
