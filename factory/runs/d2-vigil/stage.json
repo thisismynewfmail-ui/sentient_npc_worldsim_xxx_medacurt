@@ -13,20 +13,36 @@
  "id": "d2-vigil",
  "run": "wf_5a40d6e2-f29",
  "started": "2026-12-23T12:43:13.707Z",
- "now": "re-verification of what is merged",
- "have": {},
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
  "agents": [
   [
    "re-verify",
    null,
    "a0cbbe7ca590baf15",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a8a9d9da7c0d917ee",
    "open",
    null
   ]
  ],
- "post": true,
+ "post": false,
  "branch": "fp/d2-vigil",
- "head": "625d18953f27aeef81edff729b0f13d7760145fb",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:50Z"
+ "head": "0b852f721151711e7483e8253aeb3d0b1b943bf7",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T13:16Z"
 }
