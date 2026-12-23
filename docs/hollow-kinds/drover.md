@@ -104,7 +104,7 @@ A hero kind with its own far form: at most 13 draw calls and 30 000 triangles ne
 
 | | |
 |---|---|
-| block | 491 `hdev_drover` "Drover's Ring", cube, light 4 |
+| block | 569 `hdev_drover` "Drover's Ring", cube, light 4 |
 | decks, halls | 1: `paddock` |
 | tier | B |
 | places | 6, pose `drover`; not counted as room for captives |

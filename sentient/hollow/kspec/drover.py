@@ -7,7 +7,7 @@ ROW = dict(
              "each to a walking woman's wrist. It walks them to keep their strength, never faster than the slowest of them.",
     alien=("Zhouveth-Kael", "the round"), gen=(2,), tier="B", module="dev_drover", hooks=("unjam", "restart"),
     deck=(1,), hall=("paddock",),
-    block={"id": 491, "label": "Drover's Ring", "shape": "cube", "rgb": (180, 170, 150), "light": 4},
+    block={"id": 569, "label": "Drover's Ring", "shape": "cube", "rgb": (180, 170, 150), "light": 4},
     slots=6, holds=True, capacity=False, pose="drover", crowned=False, recovery=None,
     care=False, passage=False, free_label="Open her cuff", free_s=2.0, med_drift=False,
     # ---- the economy: it eats the turning of the line shaft and gives the hive women who last longer

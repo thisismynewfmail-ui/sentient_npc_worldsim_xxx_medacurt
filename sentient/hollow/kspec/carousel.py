@@ -8,7 +8,7 @@ ROW = dict(
              "nerve, bone, band. What it learns of a woman decides which hall she goes to.",
     alien=("Ithaerek-Varr", "the turning that weighs"), gen=(2,), tier="A", module="dev_carousel", hooks=(),
     deck=(1,), hall=("hub",),
-    block={"id": 485, "label": "Grading Carousel", "shape": "cube", "rgb": (40, 46, 42), "light": 6},
+    block={"id": 563, "label": "Grading Carousel", "shape": "cube", "rgb": (40, 46, 42), "light": 6},
     slots=6, holds=True, capacity=False, pose="carousel", crowned=False, care=False, free_label="Lower her plate",
     draw=0.01, idle=0.0, shed=2,
     # a woman graded: an entry in the ledger, a grade, a band; town-dust a newcomer, reflex and anatomy a new subject.
