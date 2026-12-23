@@ -46,6 +46,28 @@ const ribPath = (x, k) => { const b = 0.05 * Math.sin(k * 2.3); return [[x, -0.0
 const alongPath = (pts, u) => { const f = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), t = f - i; return [0, 1, 2].map((c) => pts[i][c] + (pts[i + 1][c] - pts[i][c]) * t); };
 const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.42, -0.78], [x, 1.95, -1.12], [x, 2.88, -1.15]];
 const RIB_W = [0.14, 0.085, 0.115, 0.075, 0.125, 0.09, 0.13];
+// a stall's wall, flat, between the rib's back half and the strut; at her shoulder it has a gill, and before the gill hangs a leaf of hide
+// (`stepLeaf`, one a wall) that gives way when a woman broader than her stall leans against it
+const GILL = [1.31, 0.01, 0.22, 0.215], LEAF = 0.46;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
+const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 4 + sn ** 4, -0.25); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
+function wall(x, a, b, flip) {
+  const line = (p, n) => new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(v[2], v[1], 0)), false, 'centripetal').getSpacedPoints(n).map((v) => new THREE.Vector2(v.x, v.y));
+  const sh = new THREE.Shape([...line(a, 9), ...line(b, 9).reverse()]); sh.holes.push(new THREE.Path(around(12, 1, (y, z) => new THREE.Vector2(z, y))));
+  const g = new THREE.ShapeGeometry(sh), ix = g.index.array;                     // (drawn in (z, y): turned to the row's (x, y, z))
+  const p = g.attributes.position.array, n = g.attributes.normal.array;
+  for (let i = 0; i < p.length; i += 3) { p[i + 2] = p[i]; p[i] = x; n[i] = flip ? 1 : -1; n[i + 1] = n[i + 2] = 0; }
+  const u = [ix[0], ix[1], ix[2]].map((i) => [p[i * 3 + 1], p[i * 3 + 2]]), up = (u[1][0] - u[0][0]) * (u[2][1] - u[0][1]) - (u[1][1] - u[0][1]) * (u[2][0] - u[0][0]) > 0;      // (up: its winding looks to +x)
+  if (up !== flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
+  return g;
+}
+// the leaf at x = 0: a shallow scale, both its sides
+function leaf() {
+  const pos = [], ix = [], N1 = 12, ring = (k, x) => around(N1, k, (y, z) => pos.push(x, y, z));
+  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.2, 0.004);
+    for (let i = 0; i < N1; i++) { const j = (i + 1) % N1, a = v + 1 + i, b = v + 1 + j, t = [v, a, b, a, a + N1, b, b, a + N1, b + N1]; for (let q = 0; q < 9; q += 3) ix.push(t[q], t[q + (s > 0 ? 2 : 1)], t[q + (s > 0 ? 1 : 2)]); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((q, i) => (i % 3 ? [q] : [])), 2)); g.setIndex(ix); g.computeVertexNormals();
+  return g;
+}
 // the hull over the axle's end: H(t, a, d) = the point at t along it (0: beside the last stall, 1: at the works' edge), a round it (0 on top, < 0 the
 // outer side), d over its skin. High where the spine roots in it, low where the wheels come out of it
 const HX = -1.09, HZ0 = -0.24, HZ1 = -2.86, HW = 0.6, clampU = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
@@ -136,6 +158,7 @@ function shapes(g) {
   const grease = sweep([[0, 0, 0], [-0.03, -0.12, 0.02], [-0.02, -0.3, -0.02], [-0.045, -0.52, 0.015], [-0.03, -0.8, 0.0]], (t) => 0.022 - 0.012 * t + 0.012 * Math.exp(-(((t - 0.93) / 0.05) ** 2)), { radial: 5, nseg: 12, cap: true });
   g.stepWorks = mergeX([piece([merge(ring)], 0), piece([toothed(IR, IT, 0.13, 1, 5, A_IDL)], 1), piece([merge(sh)], 2), piece([mergeX(wedge)], 3), piece([mergeX(keels)], 4)]);
   g.stepCover = mergeX([piece(lid, 0), piece([grease], 1)]);
+  g.stepLeaf = leaf();
   g.stepLamp = cyl(0.03, 0.022, 0.085, 6);
 }
 
@@ -187,10 +210,10 @@ const KIND = {
       // (the wall is flat: a broad woman's sleeves have a finger's room on either side of her; its seams are cords)
       if (!far) for (const [u, v] of [[0.2, 0.16], [0.42, 0.4], [0.62, 0.63], [0.82, 0.84]]) {
         const P = alongPath(a, u), Q = alongPath(b, v);
-        sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 5 }));
+        sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 4 }));
       }
-      for (const flip of far ? [false] : [false, true]) chitin.push(webbing(a, b, { q: far ? 0.45 : 1, nu: 9, nv: 3, sag: 0, ties: 0, flip }));
-      if (far) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip: true }));
+      if (!far) chitin.push(wall(x, a, b, false), wall(x, a, b, true));
+      else for (const flip of [false, true]) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip }));
       if (!far) glow.push(sweep(st.slice(0, 5).map((p) => [p[0], p[1] + 0.05, p[2] + 0.045]), 0.007, { radial: 3, nseg: 6 }));
     }
     // the drum's two cheeks: domed shells over its open ends, rayed with bone
@@ -228,7 +251,7 @@ const KIND = {
         (t) => 0.02 + 0.02 * Math.pow(Math.abs(2 * t - 1), 5) + 0.007 * Math.cos((t - 0.5) * 4 * TAU), { radial: 6, nseg: 14 }));
       for (const s of [-1, 1]) sinew.push(torus(0.046, 0.012, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
       // what the crown's cable comes out of: a stalk off the spine over her, ending in a bud
-      sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 6, nseg: 9 }));
+      sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 5, nseg: 8 }));
       bone.push(boneKnot([i, 2.52, -0.55], 0.055, { q: 0.5, seed: 70 + i }));
       glow.push(torus(0.05, 0.008, [i, 2.485, -0.55], [Math.PI / 2, 0, 0], 3, 8));
     }
@@ -277,6 +300,8 @@ const KIND = {
     const near = D._nearGroup(v, v.row);
     v.pads = D._inst(g.stepPad, S.m.chitin, dev.u, N, v.row); D._farGeo(v, v.pads, g.stepPadFar);
     v.lips = D._inst(g.stepLip, S.m.sinew, dev.u, N, near);
+    v.leaf = D._inst(g.stepLeaf, S.m.chitin, dev.u, N + 1, near); v.push = new Float64Array(N + 1); v.lean = new Float64Array(N + 1);
+    for (let k = 0; k <= N; k++) v.leaf.setMatrixAt(k, D._m.makeTranslation(k - 0.5, 0, 0));
     v.lightC = setHex(new THREE.Color(), '#a8ffc0'); v.lightHex = '';
     v.lightU = { uColor: v.lightC, uI: 0.99 }; v.lights = D._inst(g.stepLight, S.m.glow, v.lightU, N, near, true);
     v.railC = setHex(new THREE.Color(), '#d8c8a0'); v.railHex = '';
@@ -342,7 +367,21 @@ const KIND = {
     v.railU.uI += glowStep(0.4 * lit - v.railU.uI);
     v.lightU.uI += glowStep(0.25 + 0.75 * live - v.lightU.uI);
     v.g[6] = lit; this.gears(dev, v, f);
-    for (let i = 0; i < f.occ.length; i++) D._raise(D._model(f.occ[i]), live > 0.5 ? 0.42 : 0.14);           // (the grooves light her from below and before her)
+    const lean = v.lean, push = v.push; lean.fill(0);
+    for (let i = 0; i < f.occ.length; i++) {
+      const m = D._model(f.occ[i]), x = N - 1 - num(f.occ[i].last.hold.s);
+      D._raise(m, live > 0.5 ? 0.42 : 0.14);           // (the grooves light her from below and before her)
+      if (!m || !m.dims || !(x >= 0 && x < N)) continue;
+      const B = m.dims.B, wide = (B.chestW / 2 + B.armW) * m.dims.s - LEAF;
+      if (wide > 0) { lean[x] -= wide; lean[x + 1] += wide; }                    // (two broad neighbours: it hangs between them)
+    }
+    let moved = 0;
+    for (let k = 0; k <= N; k++) {
+      const d = (lean[k] - push[k]) * (1 - Math.exp(-dt * 6));
+      if (Math.abs(d) < 1e-5) continue;
+      push[k] += d; moved = 1; M.identity(); M.elements[12] = k - 0.5 + push[k]; v.leaf.setMatrixAt(k, M);
+    }
+    if (moved) v.leaf.instanceMatrix.needsUpdate = true;
   },
 
   // the works at the axle's end. Everything that turns goes by one count of teeth (g[0]); the unshipped shaft runs down by itself and is brought
