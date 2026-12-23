@@ -5,11 +5,15 @@
    "id": "kitd",
    "title": "KITD The holding framework's shared ground",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/READY.md for every finished, green, signed commit. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own new subfolder of it (kitd-private/ for the builder and repairers, kitd-v/ or kitd-rv<n>/ for verifiers), never at its top level or in another agent's folder; the same goes for runs/devkit/scratch: read the proofs there, copy what you must change. Four device packages (lung, somnarium, thorn, mimic) build and test on this machine at the same time. Never push: this machine's coordinator does.",
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/coordinator_notes.md is the whole brief (there is no plan section), with runs/kitd/from_coordinator.md, more_from_coordinator.md and needs_routed.md where they exist. You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/READY.md for every finished, green, signed commit. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own new subfolder of it (kitd-private/ for the builder and repairers, kitd-v/ or kitd-rv<n>/ for verifiers), never at its top level or in another agent's folder; the same goes for runs/devkit/scratch: read the proofs there, copy what you must change. Four device packages (lung, somnarium, thorn, mimic) build and test on this machine at the same time. Never push: this machine's coordinator does.",
    "have": {
     "build": true,
     "verdict": "FAIL",
-    "rounds": []
+    "rounds": [
+     {
+      "repair": true
+     }
+    ]
    },
    "resume": true
   }
