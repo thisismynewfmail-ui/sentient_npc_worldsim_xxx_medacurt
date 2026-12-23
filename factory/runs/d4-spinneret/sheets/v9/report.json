@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:32:11.951Z",
+ "size": [
+  800,
+  640
+ ],
+ "kinds": {
+  "spinneret": {
+   "label": "Clot Spinneret",
+   "live": true,
+   "kind": "spinneret",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "spinneret occupied - day",
+     "bad": false
+    },
+    {
+     "label": "spinneret occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "spinneret occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "spinneret empty - night",
+     "bad": false
+    },
+    {
+     "label": "spinneret working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "spinneret stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "spinneret occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "spinneret occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "spinneret close look - day",
+     "bad": false
+    },
+    {
+     "label": "spinneret close look - night",
+     "bad": false
+    },
+    {
+     "label": "spinneret hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "spinneret a chore: wright, unjam (probe)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "spinneret_p0",
+     "k": "spinneret",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0518,
+    "hue": 95,
+    "n": 26544,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13716,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13716
+    }
+   },
+   "staticVerts": 7247,
+   "farVerts": 2585,
+   "far": {
+    "draws": 3,
+    "tris": 5172,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 5172
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "unjam",
+    "style": "probe",
+    "prop": "wand",
+    "chorePose": true,
+    "tendT": {
+     "style": "probe",
+     "fwd": 0.6,
+     "up": 0.98
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 106.4,
+    "withKg": true
+   },
+   "mergeMs": 79.6,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13716 tris <= 14000 (alone: 9 draws, 13716 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 3 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 5172 <= 40 % of near 13716"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7247 <= 20000, far 2585 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 5.18 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 95 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (spinneret/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 106.4 ms (with its geometry merge); merges 79.6 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.054,
+  "updateP95": 0.2,
+  "frameMs": 0.062,
+  "crowdFigures": 1,
+  "draws": 6,
+  "tris": 7990,
+  "programs": 46
+ },
+ "layouts": {
+  "spinneret.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 800,
+   "ch": 640,
+   "labels": [
+    "spinneret occupied - day",
+    "spinneret occupied - hive night",
+    "spinneret occupied - night, another side",
+    "spinneret empty - night",
+    "spinneret working state, close (demo.st2)",
+    "spinneret stand-ins at night (1/1 figures)",
+    "spinneret occupied - 30 m (tier 0)",
+    "spinneret occupied - 70 m (tier 1, 2 beacons)",
+    "spinneret close look - day",
+    "spinneret close look - night",
+    "spinneret hive power failing (pw 0.1)",
+    "spinneret a chore: wright, unjam (probe)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 800,
+   "ch": 640,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 46,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}
