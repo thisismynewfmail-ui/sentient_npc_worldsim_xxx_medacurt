@@ -15,3 +15,16 @@ FAIL the hub's fallback (no row, the device's middle) with no near face given is
 == BASE decks
 FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 0.66, 'p90': 7.52, 'max': 80.9} ms)
 == safety diff
+DIFF [] [] {'clue': (None, {'plaques': [3, 1, 0, 2, 4]})} True
+== take_gate
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== lexicon: all ok in 4.8 s
+ALL OK: 1 kinds in 4.8 s (lexicon)
+== run.py
+ok   near: 5 draws (9), 13918 triangles (14000), its base the batch's; in demo.st2, its busiest state, 5 and 13726
+ok   every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) ([])
+== mind
+
+lexicon: 0 failure(s), 1 note(s)
+DONE

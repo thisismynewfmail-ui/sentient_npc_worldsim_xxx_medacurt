@@ -1,0 +1,42 @@
+== tests/test_hollow_kind.py --kind lexicon: d6-lexicon test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fa
+== tests/test_hollow_panel_kind.py --kind lexicon: d6-lexicon test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratch
+== tests/test_hollow_lines.py: d6-lexicon test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== tests/test_hollow_words.py: d6-lexicon test_hollow_words rc=1 9s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/f
+FAIL server (sentient/hollow/**/*.py: string literals and comments): no forbidden word (176 files, 41565 strings, 3311 comments) - 4 hits:
+== tests/test_hollow_captive_mind.py --no-world: d6-lexicon test_hollow_captive_mind rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+== tests/test_hollow_minds2.py --kind lexicon: d6-lexicon test_hollow_minds2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/
+== tests/test_hollow_registry.py: d6-lexicon test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_panel.py: d6-lexicon test_hollow_panel rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+Traceback (most recent call last):
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+ValueError: could not convert string to float: 'boom'
+== tests/test_hollow_factory_client.py: d6-lexicon test_hollow_factory_client rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/sc
+== tests/test_hollow_people.py --no-browser: d6-lexicon test_hollow_people rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_devices.py: d6-lexicon test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_standins.py: d6-lexicon test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_panel_client.py: d6-lexicon test_hollow_panel_client rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+== tests/test_hollow_shaders.py --kinds lexicon: d6-lexicon test_hollow_shaders rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad
+FAIL every device material and variant makes at most 32 programs (33, over lexicon)
+== tests/test_hollow_chores.py: d6-lexicon test_hollow_chores rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/
+FAIL given the device's near face, a job is worked at arm's length in front of it (244 of 513 cases) - no hand nor tool tip over the device's footprint (at most 0.052 m over an edge met slantwise; 0.05 allowed) - or watched ([['maw', 0, 'collect', 'lift', 1.3, 7, 0.052]])
+== tests/test_hollow_safety.py: d6-lexicon test_hollow_safety rc=1 60s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['free'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon': ['free'], 'consoler': ['free'], 'cradle': ['free'], 'drover': ['free'],
+FAIL lexicon: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed
+Traceback (most recent call last):
+ValueError: min() iterable argument is empty
+FAIL sec_world ran (ValueError: min() iterable argument is empty)
+== tests/test_hollow_controls_fuzz.py --kind lexicon: d6-lexicon test_hollow_controls_fuzz rc=1 10s fails=3 log=/tmp/claude-0/s/700943689241/scr
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+Traceback (most recent call last):
+AttributeError: module 'sentient.hollow.economy' has no attribute '_fail'. Did you mean: '_fin'?
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+== tests/test_hollow_economy.py: d6-lexicon test_hollow_economy rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad
+FAIL E11: manager._hive_beat on a v1 hive = the recording, field for field (8 beats: power, lumen, reach, alarm, the calls in order; the drift, the escape, the power failure and its releases)
+== tests/test_hollow_cantor2.py: d6-lexicon test_hollow_cantor2 rc=1 10s fails=1 log=/tmp/claude-0/s/700943689241/scratchpa
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 3.456 ms <= 3.0 ms of a quiet machine (the median of 7 rounds' medians: 3.456, 3.488, 3.505, 3.618, 2.264, 2.465, 2.340; wall 7.447 ms)
