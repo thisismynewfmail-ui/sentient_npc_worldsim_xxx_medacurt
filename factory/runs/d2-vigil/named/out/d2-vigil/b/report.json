@@ -1,6 +1,6 @@
 {
  "tool": "hollow_devices_gallery",
- "when": "2026-12-23T13:10:38.782Z",
+ "when": "2026-12-23T23:49:42.365Z",
  "size": [
   480,
   400
@@ -63,10 +63,6 @@
      "bad": false
     },
     {
-     "label": "undershirt only side",
-     "bad": false
-    },
-    {
      "label": "dress despair",
      "bad": false
     },
@@ -94,12 +90,12 @@
  "together": {
   "kinds": 1,
   "built": 1,
-  "updateMs": 0.158,
-  "updateP95": 0.2,
-  "frameMs": 0.163,
+  "updateMs": 0.147,
+  "updateP95": 0.1,
+  "frameMs": 0.153,
   "crowdFigures": 1,
   "draws": 5,
-  "tris": 4462,
+  "tris": 4498,
   "programs": 40
  },
  "layouts": {
@@ -123,6 +119,6 @@
   "notes": [],
   "hub": true,
   "chores": true,
-  "seconds": 10
+  "seconds": 8
  }
 }

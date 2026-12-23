@@ -1,6 +1,6 @@
 {
  "tool": "hollow_devices_gallery",
- "when": "2026-12-23T13:11:09.903Z",
+ "when": "2026-12-23T23:49:51.471Z",
  "size": [
   480,
   400
@@ -78,9 +78,9 @@
  "together": {
   "kinds": 1,
   "built": 1,
-  "updateMs": 0.128,
-  "updateP95": 0.2,
-  "frameMs": 0.139,
+  "updateMs": 0.095,
+  "updateP95": 0.4,
+  "frameMs": 0.099,
   "crowdFigures": 1,
   "draws": 5,
   "tris": 4498,
@@ -107,6 +107,6 @@
   "notes": [],
   "hub": true,
   "chores": true,
-  "seconds": 7
+  "seconds": 9
  }
 }

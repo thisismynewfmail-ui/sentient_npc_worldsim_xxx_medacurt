@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-23T13:10:38.782Z on `0b852f72` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/b`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-23T23:49:42.365Z on `750ca3f2` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/b`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -41,7 +41,6 @@ Automatic gates:
 - [ ] broad panic
 - [ ] frilly blouse side
 - [ ] tshirt side
-- [ ] undershirt only side
 - [ ] dress despair
 - [ ] as the game sends it, night
 - [ ] day full

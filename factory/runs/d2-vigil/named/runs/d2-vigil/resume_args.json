@@ -12,7 +12,8 @@
     "verdict": "FAIL",
     "rounds": [
      {
-      "repair": true
+      "repair": true,
+      "verdict": "FAIL"
      }
     ]
    },
