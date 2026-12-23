@@ -8,7 +8,7 @@ ROW = dict(
              "the rest goes back.",
     alien=("Morauveth-Ulm", "the turning red"), gen=(2,), tier="A", module="dev_orrery", hooks=(),
     deck=(2,), hall=("sanguine",),
-    block={"id": 497, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},
+    block={"id": 575, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},
     slots=1, holds=True, capacity=True, pose="orrery", crowned=False, care=False, free_label="Open the bands",
     draw=0.02, idle=0.0, shed=3,
     # 1 unit is 100 ml of packed cells

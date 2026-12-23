@@ -45,7 +45,7 @@ handover; the heart-shock is bounded (seconds of freeze, an hour of slower decis
 
 | | |
 |---|---|
-| block | 504 `hdev_inmost` "Inmost Heart", cube, light 6 |
+| block | 582 `hdev_inmost` "Inmost Heart", cube, light 6 |
 | decks, halls | 2: `landing_d2` |
 | tier | A |
 | places | 1, pose `inmost` |

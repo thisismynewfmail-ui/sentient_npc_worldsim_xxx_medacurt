@@ -8,7 +8,7 @@ ROW = dict(
              "recline round its foot, and the hive's belts and pumps keep time with their breath.",
     alien=("Azuul-Ohm", "the lung of the choir"), gen=(2,), tier="A", module="dev_lung", hooks=(),
     deck=(1,), hall=("landing_d1",),
-    block={"id": 496, "label": "Choir Lung", "shape": "chair", "rgb": (120, 110, 110), "light": 5},
+    block={"id": 574, "label": "Choir Lung", "shape": "chair", "rgb": (120, 110, 110), "light": 5},
     slots=6, holds=True, capacity=True, pose="lung", crowned=False, care=False, free_label="Open her cuffs",
     draw=0.004, idle=0.004, shed=4,
     # a pacer

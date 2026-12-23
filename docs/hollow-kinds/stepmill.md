@@ -34,7 +34,7 @@ vital floor.
 
 | | |
 |---|---|
-| block | 508 `hdev_stepmill` "Endless Stair", cube, light 4 |
+| block | 586 `hdev_stepmill` "Endless Stair", cube, light 4 |
 | decks, halls | 3: `mill_hall` |
 | tier | A |
 | places | 6, pose `stepmill` |
