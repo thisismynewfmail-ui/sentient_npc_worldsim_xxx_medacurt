@@ -31,7 +31,8 @@ ROW = dict(
     verbs={"perch": "care", "vent": "care", "water": "care", "hood": "care", "shade": "sabotage", "junction": "sabotage",
            "catch": "sabotage", "close": "sabotage", "blind": "sabotage", "latch1": "release", "latch2": "release",
            "free": "release", "cell": "loot", "ov_open": "sabotage", "ov_push": "sabotage"},
-    effects={"shade": "-", "junction": "(step)", "catch": "(step)", "close": "-", "blind": "-", "cell": "take:lumen_cell:1"},
+    effects={"shade": "-", "junction": "(step)", "catch": "(step)", "close": "-", "blind": "-", "cell": "take:lumen_cell:1",
+             "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "perch": "down", "hood": "down"},
     mind={
         "modes": ("watch", "avert", "guide", "flare", "doze", "despair"),

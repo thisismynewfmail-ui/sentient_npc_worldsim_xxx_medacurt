@@ -1,8 +1,6 @@
 # Vigil Lantern (`vigil`)
 
-Status: planned, wave D2 (WP-D2.6). Its row (`sentient/hollow/kspec/vigil.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: live (WP-D2.6). Block 516, `sentient/hollow/dev_vigil.py`.
 
 The Hollow call it Ithirn-Esk, "the lamp that sees".
 
@@ -11,31 +9,77 @@ The Hollow call it Ithirn-Esk, "the lamp that sees".
 A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves turns her
 into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.
 
-The factory's lamps and its eyes in one glass. The deep decks have no day; the Hollow see by lumen-light and cannot read
-human faces or intent. A woman stands in a man-high cylinder of dark green glass at a junction; a net of glowing
-filaments resting over her sleeves and shoulders turns her bioelectric field into light - a steady 11 when calm, 7
-asleep, 6 in despair, a flicker of 8-14 with fear or hope - and an amber lens-hood ringed with tiny wet lenses relays
-what she sees up a glossy black optic stalk along the ceiling to the Cantor's dais 3-6 s later. The light costs the grid
-nothing: when the power fails the halls are lit only by women in glass. The hive sees only what she lets it: she can
-hide an intruder by averting her eyes, guide one with a slide of her gaze, or betray one with a flare of hope she cannot
-help.
+The deep decks have no day, and the Hollow cannot read a human face. So they use one: what she feels is how bright the
+hall is, and what she looks at is what the hive knows. The light costs the grid nothing. When the power fails, the halls
+are lit by the women in the glass and by nothing else. And the hive sees only what she lets it.
+
+## How it works
+
+One chain of causes, the same whether somebody is near or not (`advance`, one closed form used by the tick, the
+background, the machine's work and the panel's forecast):
+
+1. **What she feels is her light** (`st.lt`): 11 when calm, 7 asleep, 6 in despair; fear pulls it down toward 8 and hope
+   lifts it toward 14, both with a flicker (`st.fl`). It moves at most 4 levels a clock second. Its level is also how
+   far she sees, in blocks.
+2. **Somebody from outside in her light** (a person who is neither held, nor Hollow, nor masked) makes her hope leap: the
+   event `sight`, and, the more hope she has, the mode `flare`. The glass goes gold.
+3. **The relay**: 3 to 6 s x (2 - the hive's nerve) after that, the picture arrives. The hive remembers it for 60 s
+   (`hive["eco"]["seen"]`), its units are told (`on_alarm`, "seen"), and the nearest Sentinel within 40 m is named in the
+   log. The same person is not reported again within 30 s.
+4. **Unless she will not have it.** If her will turns her eyes away (`avert`) before the picture leaves, there is no
+   picture. If she takes to the one in front of her, her eyes slide to the side away from the nearest unit, or toward the
+   way out (`guide`, `st.gd`). A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too.
+5. **What it costs her**: 0.075 eye strain and 0.05 energy a game hour. The hood gives her eyes a rest of 60 clock
+   seconds at the end of every four game hours, by day; at night (20 to 6) it gives none. At eye strain 0.6, or energy
+   0.15, her light goes dark by itself, the perch takes her weight and her shift is over. Eight game hours is the most.
+   Nobody is kept awake: dozing only dims the glass and blinds the relay.
+6. **What it makes**: her light, sightings, and a charge that fills the lumen cell in the base over a shift (1/8 a game
+   hour, less while she averts her eyes).
+
+An eye that stays blank for a whole game hour is noticed: her shift is cut short and somebody else stands there. A woman
+who has stood half a game hour in a glass at the gate or the pad knows the way out, and can whisper it later.
+
+The player hidden from the Hollow in creative mode is not seen, not reported and raises no alarm.
 
 ## Where and how
 
-* **Place:** every deck: in pairs along each Long Throat (about every 8 blocks), at stair heads, Throatway stations and
-  seal-door junctions, the gate and the pad (6/10/14 by size).
-* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
-  itself a new machine.
-* **Places and pose:** 1, standing (wrists in soft bands at her sides, a ribbed rest behind her head; a perch tilts in
-  behind her when she tires).
-* **Tended by:** Sentinels (answer her sightings, patrol the Long Throats), Keepers (shift rotation), Wrights (stalks,
-  glass), the Cantor (reads the relay).
+* **Place:** every deck: niches of one cell along the Long Throats and at the junctions, the courtyard gate, the
+  vestibule (6, 10 or 14 by size). The niche hides the stalk and the sides; at the gate it stands free.
+* **It may also grow** in an empty alcove of the lower decks.
+* **Places and pose:** one, standing, arms at her sides under the net, a rest of bone behind her head. When the perch is
+  down she half sits on it with her feet on the floor.
+* **Tended by:** Drones (water in her spout while the cisterns are below a quarter), Wrights (glass, stalk), Sentinels
+  (sent to what she saw), Keepers (the shifts). A unit's hand works at the crown's rim and the spout's gland only.
 
 ## What it never does
 
-Nothing pierces: the filaments rest over her clothes; the perch takes her weight when she tires; a blink-rest (the hood
-dims 60 s every game hour); her light goes dark at energy 0.15 or eye strain 0.6; shifts at most 8 game hours and she is
-never kept awake - dozing only blinds the relay.
+Nothing pierces her and nothing is taken off: the net rests over her sleeves. The hood, the perch and the dark are the
+machine's own stops, and a stop never lengthens a shift.
+
+## The panel
+
+| verb | class | what it does |
+|---|---|---|
+| lower the perch | care | she sits; her energy drains at 0.6 of the rate |
+| warm vent | care | warm air at her feet: 0.9 of the rate, and a comfort |
+| water | care | she drinks |
+| hood her eyes | care | a game hour of rest: no strain, and nothing is reported; then the hive draws the lids up |
+| lower the shade | sabotage | this stretch of hall is dark until a Wright's round |
+| open the junction, catch the frame, seal the junction | sabotage | the Cantor looks at an empty hall for two game hours |
+| blind the relay | sabotage | nothing is sent; noticed at once |
+| overload | sabotage | the usual two steps |
+| break the first seal, the second seal, open the glass | release | she is out |
+| take the cell | loot | a full lumen cell, if the hive's care reserve can spare it |
+| glass tint | looks | |
+
+**The clue for the frame:** the lens ring breathes. Catch it where it is dimmest. It can be watched on the machine itself
+before the panel is ever opened.
+
+## Her mind
+
+`watch`, `avert`, `guide`, `flare`, `doze`, `despair`. Averting and guiding are her own acts: anger, courage, kindness and
+somebody she knows bring them on, fear and a unit at her shoulder hold them back. Flaring is not an act: hope shows. So a
+hopeful, trusting woman can give away the very person who came for her, and a stubborn one can hide a stranger.
 
 ## The row
 
