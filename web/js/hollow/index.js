@@ -26,9 +26,9 @@ import { Tethers } from './tether.js';
 import { HollowFx } from './fx.js';
 import { Standins, standinSpec, CROWD_R } from './standins.js';
 import { KICKS, KICK_S, holdLying } from './poses_all.js';
+import { Mood } from './mood.js';
 import { Decks } from './decks.js';
 import { Conduits } from './conduits.js';
-import { Mood } from './mood.js';
 import { stepSheen, stepTone } from './bmat.js';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
@@ -55,19 +55,21 @@ export class Hollow {
     if (this.devices && this.decks && 'decks' in this.devices) this.devices.decks = this.decks;
     this.standins = this._make(() => new Standins(game, this, { uniforms: this.devices && this.devices.U }));
     this._wireStandins();
-    this.mood = this._make(() => new Mood(game, this));             // the halls' light and air (blocks, devices, people, halos)
     this.conduits = this._make(() => new Conduits(game, this));
     this.ufos = this._make(() => new UfoView(game, this));
     this.tethers = this._make(() => new Tethers(game, this));
     this.fx = this._make(() => new HollowFx(game, this));
     // (the conduits after the device manager: they read its signals and the deck culling it has just updated)
-    this.parts = [this.devices, this.mood, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+    this.parts = [this.devices, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
     this._sheenT = 0; this._sheenLow = false;
     // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
     // own records (CLIENT 3.2): it rewrites a chunk's tile without them
     this._tiles = new Map();
     this._cf = { p: new THREE.Vector3(), yaw: 0 };
     this._sv = new THREE.Vector3();
+    // the halls' light and air (blocks, devices, people, halos): after the others, whose signals and culling it reads
+    this.mood = this._make(() => new Mood(game, this));
+    if (this.mood) this.parts.push(this.mood);
     try {
       this._offChunk = game && game.on ? game.on('chunk', (c) => this._chunkTiles(c)) : null;
       if (game && game.world && game.world.chunks) for (const c of game.world.chunks.values()) this._chunkTiles(c);
