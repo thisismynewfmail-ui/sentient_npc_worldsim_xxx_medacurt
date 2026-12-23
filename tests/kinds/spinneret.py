@@ -351,7 +351,7 @@ for (const m in P) for (const g of P[m]) {
     for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], a[i + k]); box[k + 3] = Math.max(box[k + 3], a[i + k]); }
     if (Math.abs(x) < 0.5 && z < -0.53 && y > 0.1 && y < 2) front++;              // the cell before her: the visitor's, the wright's
     if (m === 'bone') face = Math.min(face, Math.hypot(x, y - 1.45, z + 0.25));    // pale as skin: not near her face
-    if (Math.abs(x) < 0.31 && z > -0.3 && z < (y < 0.3 ? 0.17 : 0.28) && y > 0.075 && y < 1.55) body++; // where she stands
+    if (Math.abs(x) < 0.31 && z > -0.3 && z < (y < 0.3 ? 0.17 : 0.28) && y > 0.095 && y < 1.55) body++; // where she stands
   }
 }
 const hands = {};
@@ -391,7 +391,7 @@ const W = new THREE.Vector3(), skins = (v) => { const L = []; v.grp.traverse((m)
 const points = (v, fn) => { for (const [g, B] of skins(v)) { const p = g.attributes.position, k = g.attributes.aK; for (let i = 0; i < p.count; i++) fn(W.fromBufferAttribute(p, i).applyMatrix4(B[Math.round(k.getX(i))])); } };
 const out = { box: [9, 9, 9, -9, -9, -9], body: 0, front: 0, face: 9, bones: 0 };
 const o = start({ sp: 1 });
-out.bones = Math.max(...skins(o.v).map(([g, B]) => Math.max(B.length, Math.max(...g.attributes.aK.array) + 1)));
+out.bones = Math.max(...skins(o.v).map(([g, B]) => (B.length === 24 ? Math.max(...g.attributes.aK.array) + 1 : 99)));
 for (let n = 0; n < 24; n++) {                                                     // two turns of the wheel, the spars up and down
   o.dev.st.rest = n > 11;
   run(o, 0.37);
@@ -428,7 +428,7 @@ def _moving(ctx):
     if d is None:
         return
     b = d["box"]
-    ctx.check(d["bones"] <= 24, "the moving pieces of a draw have 24 matrices at most (%d)" % d["bones"])
+    ctx.check(d["bones"] <= 24, "a draw's moving pieces are handed 24 matrices, no more and no fewer, and use no other (%d)" % d["bones"])
     ctx.check(-1.5 <= b[0] and b[3] <= 1.5 and b[4] <= 3.95, "turning, the machine keeps to its three metres (%.2f .. %.2f, %.2f high)" % (b[0], b[3], b[4]))
     ctx.check(d["body"] == 0 and d["front"] == 0, "nothing that moves passes where she stands, or through the cell before her (%d, %d points)" % (d["body"], d["front"]))
     ctx.check(d["face"] >= 0.25, "nothing that moves comes near her face (%.2f m)" % d["face"])

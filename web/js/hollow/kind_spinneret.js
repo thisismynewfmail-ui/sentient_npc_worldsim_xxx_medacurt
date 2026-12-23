@@ -153,6 +153,8 @@ for (let k = 0; k < CLAWS; k++) {
   const a = clawA(k), x = Math.cos(a) * 0.09, z = Math.sin(a) * 0.09;
   HINGE.push(new THREE.Matrix4().multiplyMatrices(BEAK, new THREE.Matrix4().makeTranslation(x, 0.04, z))); HINGE_INV.push(new THREE.Matrix4().makeTranslation(-x, -0.04, -z)); HINGE_AX.push(new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)));
 }
+// a tube's radius by the millimetre: a computed number handed to a function is made anew every time, one out of this list is not
+const MM = [null]; for (let i = 1; i <= 100; i++) MM.push(i * 0.001);
 // a rigid piece whose +y runs from a to b (no stretch)
 function along(D, M, a, b) {
   D._spanM(M, a, b, 1);
@@ -228,7 +230,9 @@ function racking(D, dev, v, f) {
   // 7. the gland's claws: they work a little as it drips, and clench over the core when it is sealed
   for (let k = 0; k < CLAWS; k++) {
     const a = -0.07 + 0.07 * s.drip * Math.sin(dev.ph + k * 1.26) + (0.36 + 0.03 * (k % 2)) * s.seal;
-    B[B_CLAW + k].makeRotationAxis(HINGE_AX[k], a).premultiply(HINGE[k]).multiply(HINGE_INV[k]);
+    const x = HINGE_AX[k].x, z = HINGE_AX[k].z, c = Math.cos(a), n = Math.sin(a), t = 1 - c, e = M1.identity().elements;      // (about a level axis)
+    e[0] = t * x * x + c; e[1] = n * z; e[2] = t * x * z; e[4] = -n * z; e[5] = c; e[6] = n * x; e[8] = t * x * z; e[9] = -n * x; e[10] = t * z * z + c;
+    B[B_CLAW + k].multiplyMatrices(HINGE[k], M1).multiply(HINGE_INV[k]);
   }
 }
 // near only: the palps, the thread, the drip
@@ -243,12 +247,20 @@ function spinning(D, dev, v, f) {
   // 8. the silk: the thread taut or sagging; its glints run with the draw; a tangle sits on the hook in loops
   const cs = dev.cfg.sheen;
   if (typeof cs === 'string' && cs !== v.sheenHex) { v.sheenHex = cs; setHex(v.sheen, cs, SHEEN); }
-  const T = v.thread, sag = 0.12 * (1 - s.ten) + 0.3 * s.snarl, a = v.a, b = v.b, c = v.c;
   s.runs += (0.12 + 0.5 * s.sp) * s.live * dt; if (s.runs > 1) s.runs -= 1;
+  winding(v); tangling(v); dripping(v, f);
+  v.thread.commit();
+  v.threadDv.uI += glowStep((0.1 + 0.55 * s.sp + 0.12 * gk * s.sp) * s.lit - v.threadDv.uI);
+}
+// a point on tooth F, k metres up it (written out: nothing is made)
+const up = (o, F, k) => { const p = F.p, d = F.d; o.x = p.x + d.x * k; o.y = p.y + d.y * k; o.z = p.z + d.z * k; };
+// what is wound on the teeth, and the thread that feeds it
+function winding(v) {
+  const s = v.s, T = v.thread, sag = 0.12 * (1 - s.ten) + 0.3 * s.snarl, a = v.a, b = v.b;
   for (let i = 0; i < 2; i++) {
-    const F = TOOTH[i], r = 0.028 + 0.05 * s.bob * (i ? 0.8 : 1), up = 0.215 + 0.075 * Math.sin(s.spin * 0.17 + i * 2);
-    a.copy(F.p).addScaledVector(F.d, 0.14); b.copy(F.p).addScaledVector(F.d, 0.3); T.set(T_WIND + i, a, b, 0, r);
-    v.bobAt[i].copy(F.p).addScaledVector(F.d, up); v.bobAt[i].z -= r;
+    const F = TOOTH[i], r = 0.028 + 0.05 * s.bob * (i ? 0.8 : 1), at = 0.215 + 0.075 * Math.sin(s.spin * 0.17 + i * 2);
+    up(a, F, 0.14); up(b, F, 0.3); T.set(T_WIND + i, a, b, 0, MM[Math.round(r * 1000)]);
+    up(v.bobAt[i], F, at); v.bobAt[i].z -= r;
   }
   v.up.set(0.45 * sag, 0.36 * sag, 0.12 * sag);                                 // (how far it hangs is in the vector: a number handed over is made anew)
   T.set(0, LIP_V, GUIDE_V, 1, 0.0055, v.up); glint(v, 0, LIP_V, GUIDE_V);
@@ -259,9 +271,13 @@ function spinning(D, dev, v, f) {
   for (let i = 0; i < PEGS; i++) {
     const k = v.rk[i], F = TOOTH[2 + i];
     if (k < 0.05) { T.hide(T_WIND + 2 + i); continue; }
-    a.copy(F.p).addScaledVector(F.d, 0.088); b.copy(F.p).addScaledVector(F.d, 0.088 + 0.108 * k); T.set(T_WIND + 2 + i, a, b, 0, 0.056 * k);
+    up(a, F, 0.088); up(b, F, 0.088 + 0.108 * k); T.set(T_WIND + 2 + i, a, b, 0, MM[1 + Math.round(55 * k)]);
   }
   if (s.rolling) { a.copy(v.roll).addScaledVector(v.rollD, 0.018); b.copy(v.roll).addScaledVector(v.rollD, 0.125); T.set(T_ROLL, a, b, 0, 0.056); } else T.hide(T_ROLL);
+}
+// a tangle: loops of it at the hook
+function tangling(v) {
+  const s = v.s, T = v.thread, a = v.a, b = v.b, c = v.c;
   for (let i = 0; i < KNOTS; i++) {
     if (s.snarl < 0.05) { T.hide(T_KNOT + i); continue; }
     const h = i * 1.9, l = 0.05 * s.snarl;
@@ -270,6 +286,9 @@ function spinning(D, dev, v, f) {
     c.set(l * Math.sin(h * 2.3), l * Math.cos(h * 1.1), l * Math.cos(h * 2.9));
     T.set(T_KNOT + i, a, b, 1, 0.005, c);
   }
+}
+function dripping(v, f) {
+  const s = v.s, T = v.thread, a = v.a, b = v.b, dt = f.dt;
   // the drip: a drop leaves the thorn, falls, is gone in the trough (the faster it draws, the oftener)
   const was = s.drop;
   if (s.drip > 0.02) s.drop += dt * (0.25 + 0.95 * s.drip);
@@ -277,15 +296,15 @@ function spinning(D, dev, v, f) {
   if (s.drop < was && s.drip > 0.02) v.drops++;
   const fall = s.drop > 0.72 ? (s.drop - 0.72) / 0.28 : 0, y = THORN_V.y - 0.012 - 0.17 * fall * fall, len = fall > 0 ? 0.012 + 0.03 * fall : 0.004 + 0.016 * s.drop;
   if (s.drip > 0.02) { a.set(THORN_V.x, y, THORN_V.z); b.set(THORN_V.x, y - len, THORN_V.z); T.set(T_DROP, a, b, 0, 0.0055); } else T.hide(T_DROP);
-  T.commit();
-  v.threadDv.uI += glowStep((0.1 + 0.55 * s.sp + 0.12 * gk * s.sp) * s.lit - v.threadDv.uI);
 }
 // a short thick place that runs along the thread as it is drawn (v.up: how the thread hangs there)
 function glint(v, i, from, to) {
   const s = v.s, T = v.thread;
   if (s.sp < 0.02) { T.hide(T_GLINT + i); return; }
   const g = v.ga, h = v.gb, t = (s.runs + i * 0.37) % 1, t2 = t > 0.95 ? 1 : t + 0.05;
-  g.copy(from).lerp(to, t).addScaledVector(v.up, -4 * t * (1 - t)); h.copy(from).lerp(to, t2).addScaledVector(v.up, -4 * t2 * (1 - t2));
+  const u = v.up, k = 4 * t * (1 - t), k2 = 4 * t2 * (1 - t2), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+  g.x = from.x + dx * t - u.x * k; g.y = from.y + dy * t - u.y * k; g.z = from.z + dz * t - u.z * k;
+  h.x = from.x + dx * t2 - u.x * k2; h.y = from.y + dy * t2 - u.y * k2; h.z = from.z + dz * t2 - u.z * k2;
   T.set(T_GLINT + i, g, h, 0, 0.0085);
 }
 // near only: the lock's clue
@@ -299,35 +318,35 @@ function marking(D, dev, v, f) {
   if (i < n && v.clue.uI < 0.02) { const mark = v.marks[clue[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
   v.clue.uI += glowStep((lit && v.word[0] === v.marks[clue[i]] ? 1.4 * s.lit : 0) - v.clue.uI);
 }
-// near only: what holds her
+// near only: what holds her. 10. an open band at each wrist, and the two lines from their rails to the inner elbows. Nobody there:
+// the bands lie under the spars' points, the lines are drawn back onto the rails
 function holding(D, dev, v, f) {
-  const s = v.s, B = v.bones, a = v.a, b = v.b;
-  const drop = s.at;
-  // 10. what holds her: an open band at each wrist, and the two lines from their rails to the inner elbows. Nobody there: the bands
-  //    lie under the spars' points, the lines are drawn back onto the rails
-  const m = D._model(f.occ[0]);
+  const s = v.s, m = D._model(f.occ[0]);
   if (m) D._raise(m, 0.5);                                                    // (the silk's light on her face)
-  for (let k = 0; k < 2; k++) {
-    const sd = k ? 1 : -1, M = B[B_CUFF + k], e = M.elements;
-    D._toWorld(dev, b.set(sd * RAIL[0], RAIL[1] + drop, RAIL[2]));
-    if (m) {
-      // the forearm's own frame, brought into the device's; along it to the wrist, the band a little wider than the sleeve
-      // (a joint's units are her skin's pixels: written out, so that nothing is made)
-      const j = m.j[ELBOW[k]], y = 1.2 - m.B.lowerArm, wx = m.B.armW / 2 + 0.42, wz = m.B.armD / 2 + 0.42;
-      M.multiplyMatrices(v.inv, j.matrixWorld);
-      e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
-      for (let i = 0; i < 3; i++) { e[i] *= wx; e[4 + i] *= wx; e[8 + i] *= wz; }
-      a.set(-sd * 0.4, 0.4, -m.B.armD * 0.5 - 0.25).applyMatrix4(j.matrixWorld);
-      if (s.line < 0.995) a.lerp(b, 1 - s.line);
-    } else {
-      P1.set(sd * (GRIP.x + 0.012), GRIP.y + drop - 0.13, GRIP.z - 0.005); S1.set(0.06, 0.06, 0.06); M.compose(P1, v.flat, S1);
-      a.copy(b);
-    }
-    if (m && s.line > 0.02) { v.up.set(0, 0.03 + 0.05 * s.line, 0); v.blood.set(k, a, b, 1, 0.0075, v.up); } else v.blood.hide(k);
-  }
+  arm(D, dev, v, m, 0); arm(D, dev, v, m, 1);
   v.blood.commit();
   v.bloodDv.uAmp = 0.45 * c01(s.sp * 2.5) * s.full;                            // (nothing drawn: nothing runs in them)
   v.bloodDv.uI += glowStep((m ? 0.03 + (0.27 + 0.4 * s.sp) * s.full * s.line : 0) * (0.4 + 0.6 * dev.glowK) - v.bloodDv.uI);
+}
+function arm(D, dev, v, m, k) {
+  const s = v.s, a = v.a, b = v.b, drop = s.at, sd = k ? 1 : -1, M = v.bones[B_CUFF + k], e = M.elements;
+  b.x = sd * RAIL[0]; b.y = RAIL[1] + drop; b.z = RAIL[2]; D._toWorld(dev, b);
+  if (!m) {
+    P1.x = sd * (GRIP.x + 0.012); P1.y = GRIP.y + drop - 0.13; P1.z = GRIP.z - 0.005; S1.set(0.06, 0.06, 0.06); M.compose(P1, v.flat, S1);
+    v.blood.hide(k);
+    return;
+  }
+  // the forearm's own frame, brought into the device's; along it to the wrist, the band a little wider than the sleeve
+  // (a joint's units are her skin's pixels: written out, so that nothing is made)
+  const j = m.j[ELBOW[k]], y = 1.2 - m.B.lowerArm, wx = m.B.armW / 2 + 0.42, wz = m.B.armD / 2 + 0.42;
+  M.multiplyMatrices(v.inv, j.matrixWorld);
+  e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
+  for (let i = 0; i < 3; i++) { e[i] *= wx; e[4 + i] *= wx; e[8 + i] *= wz; }
+  if (s.line < 0.02) { v.blood.hide(k); return; }
+  a.x = -sd * 0.4; a.y = 0.4; a.z = -m.B.armD * 0.5 - 0.25; a.applyMatrix4(j.matrixWorld);
+  if (s.line < 0.995) { const o = 1 - s.line; a.x += (b.x - a.x) * o; a.y += (b.y - a.y) * o; a.z += (b.z - a.z) * o; }
+  v.up.x = 0; v.up.y = 0.03 + 0.05 * s.line; v.up.z = 0;
+  v.blood.set(k, a, b, 1, 0.0075, v.up);
 }
 const RAIL = [0.53, 0.8, 0.28];                                                  // (where a line leaves its rail, over the spar's root)
 
@@ -382,11 +401,11 @@ const KIND = {
     });
     // ---- under her feet the board's scutes run on down and out over the floor, over the anchor's block: five pairs, flat, points
     //      forward and out, each over the next; roots come over their edge from behind; the rails the spars slide on
-    chitin.push(ribBand([[0, 0.022, 0.5], [0, 0.026, 0.1], [0, 0.022, -0.3], [0, 0.01, -0.56]], 0.3, { q: far ? 0.45 : 0.6, k: 0.05, keel: 0, twist: 0, segs: 6, radial: 6, up: [1, 0, 0], width: (t) => SLAB(t) * (1 - 0.7 * t * t) }));
+    chitin.push(ribBand([[0, 0.044, 0.58], [0, 0.046, 0.1], [0, 0.046, -0.3], [0, 0.042, -0.57]], 0.56, { q: far ? 0.45 : 0.6, k: 0.04, keel: 0, twist: 0, segs: 6, radial: 6, up: [1, 0, 0], width: (t) => 1 - 0.95 * Math.exp(-((t / 0.03) ** 2)) - 0.08 * t }));
     for (let i = 0; i < 5; i++) {
       if (far && i % 2) continue;
-      const z = 0.36 - 0.17 * i, k = [0.9, 1.04, 1.08, 0.98, 0.8][i], y = 0.027 - 0.001 * i;
-      for (const sd of [-1, 1]) chitin.push(ribBand([[0, y, z + 0.1], [sd * 0.18 * k, y + 0.002, z + 0.02], [sd * 0.38 * k, y - 0.003, z - 0.12], [sd * 0.52 * k, 0.012, z - 0.29]], 0.13, { q: far ? 0.45 : 0.6, k: 0.09, head: 1, keel: 0.25, keelSide: sd > 0 ? 1 : -1, twist: 0, segs: 10, radial: 7, up: [0, 0, 1],
+      const z = 0.36 - 0.17 * i, k = [0.9, 1.04, 1.08, 0.98, 0.8][i], y = 0.056 - 0.001 * i;
+      for (const sd of [-1, 1]) chitin.push(ribBand([[0, y, z + 0.1], [sd * 0.18 * k, y + 0.002, z + 0.02], [sd * 0.4 * k, y - 0.002, z - 0.1], [sd * 0.62 * k, 0.03, z - 0.25]], 0.13, { q: far ? 0.45 : 0.6, k: 0.09, head: 1, keel: 0.25, keelSide: sd > 0 ? 1 : -1, twist: 0, segs: 10, radial: 7, up: [0, 0, 1],
         width: SCUTE }));
     }
     for (const s of [-1, 1]) {
@@ -396,7 +415,7 @@ const KIND = {
     }
     // ---- the comb: a jawbone bent out of the neck, eight sockets, six pegs (the other two turn: build's)
     bone.push(ribBand([[-0.58, 2.3, 0.26], ...COMB], 0.074, { q: far ? q : 0.7, k: 0.6, head: 1.2, tip: 0.75, keel: 0.4, segs: 14, radial: 9, up: [0, 0, 1] }));
-    chitin.push(carapace([[-0.58, 2.21, 0.27], [-0.76, 2.09, 0.17], [-0.91, 1.92, 0.11], [-1.01, 1.74, 0.06], [-1.11, 1.53, -0.02]], (t) => (0.072 + 0.022 * Math.sin(t * Math.PI)) * (1 - 0.6 * t * t * t), { q: far ? 0.45 : 0.6, n: far ? 3 : 4, radial: 10, keel: 0.2, flare: 0.22 }));
+    chitin.push(carapace([[-0.58, 2.21, 0.27], [-0.76, 2.09, 0.17], [-0.91, 1.92, 0.11], [-1.01, 1.74, 0.06], [-1.11, 1.53, -0.02]], (t) => (0.072 + 0.022 * Math.sin(t * Math.PI)) * (1 - 0.6 * t * t * t), { q: far ? 0.45 : 0.6, n: far ? 3 : 4, radial: far ? 7 : 10, keel: 0.2, flare: 0.22 }));
     TOOTH.forEach((T, i) => {
       if (i > 1) { const e = T.p.clone().addScaledVector(T.d, PEG_L), m = T.p.clone().addScaledVector(T.d, 0.12); chitin.push(sweep([T.p.toArray(), m.toArray(), e.toArray()], (t) => 0.018 * (1 - 0.75 * t) + 0.034 * Math.exp(-((t / 0.11) ** 2)), { radial: far ? 3 : 6, ts: far ? [0, 0.2, 1] : [0, 0.08, 0.18, 0.5, 1] })); }
     });
@@ -415,7 +434,7 @@ const KIND = {
     const pool = TROUGH.map((p) => [p[0], p[1] - 0.012, p[2]]);
     glow.push(sweep(pool, (t) => TR * 0.6 * Math.sin(Math.PI * (0.08 + 0.84 * t)), { profile: (a) => [0.12 * Math.cos(a), Math.sin(a)], radial: 6, segs: 12, q, up: [0, 1, 0], cap: true }));
     const feed = [[0.42, 0.1, 0.54], [0.0, 0.16, 0.56], [-0.5, 0.2, 0.42], [-0.98, 0.34, 0.2], [-1.16, 0.62, -0.04], [-1.08, 0.84, -0.15]];
-    const f1 = conduit(feed, 0.055, { q: far ? 0.3 : 0.4, collarEvery: far ? 9 : 1.1, ribs: 6, flare: [0.8, 0.9], seed: 7, spines: 2 });
+    const f1 = conduit(feed, 0.055, { q: far ? 0.3 : 0.4, collarEvery: far ? 9 : 1.1, ribs: far ? 2 : 6, flare: [0.8, 0.9], seed: 7, spines: 2 });
     chitin.push(f1.sheath); bone.push(f1.collars);
     // its foot on the floor, a strut to the trough's inner end; the hook that guides the thread
     bone.push(rootFlare([-0.86, 0, 0.26], [0, 1, 0], 0.055, { q: qb, seed: 12, spread: 2.4, h: 0.22, roots: 3 }), longBone([-0.86, 0.14, 0.26], [-0.86, 0.86, -0.06], { q: far ? q : 0.5, r: 0.032, seed: 7 }), boneKnot([-0.86, 0.86, -0.08], 0.055, { q: qb, seed: 15 }));
@@ -423,13 +442,13 @@ const KIND = {
     bone.push(ribBand(hook, 0.026, { q: far ? q : 0.7, segs: 20, tip: 0.35, up: [1, 0, 0] }));
     // the two lines' housings: from each rail back into the machine - her left arm's to the trough, her right arm's round to the feed
     for (const [path, sd] of [[[[-0.54, 0.78, 0.38], [-0.66, 0.8, 0.32], [-0.78, 0.76, 0.18], [-0.86, 0.72, 0.02]], 4], [[[0.54, 0.78, 0.38], [0.68, 0.68, 0.38], [0.68, 0.44, 0.42], [0.52, 0.22, 0.5]], 9]]) {
-      const c = conduit(path, 0.03, { q: far ? 0.3 : 0.4, collarEvery: 9, ribs: 11, flare: [0.5, 0.8], seed: sd, spines: 1 });
+      const c = conduit(path, 0.03, { q: far ? 0.3 : 0.4, collarEvery: 9, ribs: far ? 3 : 11, flare: [0.5, 0.8], seed: sd, spines: 1 });
       chitin.push(c.sheath); if (!far) bone.push(c.collars); else c.collars.dispose();
     }
     // ---- what drives it: a low crouched thing on the floor at her right, all plates: a dark core, and over its ridge five pairs of
     //      pointed scutes raking down its flanks like the board's; tendon in its joints, the rocker's bearing on top
     const mass = [[0.6, 0.08, 0.38], [0.78, 0.2, 0.3], [0.94, 0.25, 0.21], [1.06, 0.25, 0.15], [1.18, 0.14, 0.11], [1.22, 0.02, 0.09]];
-    chitin.push(sweep(mass, (t) => 0.07 + 0.075 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.85)), { radial: far ? 5 : 7, segs: far ? 5 : 8 }));
+    chitin.push(sweep(mass, (t) => 0.07 + 0.075 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.85)), { radial: far ? 4 : 7, segs: far ? 4 : 8 }));
     for (let i = 0; i < 5; i++) {
       if (far && i % 2) continue;
       const x = 0.7 + 0.125 * i, z = 0.335 - 0.054 * i, y = [0.27, 0.36, 0.41, 0.4, 0.33][i], w = [0.14, 0.185, 0.21, 0.2, 0.15][i];
@@ -457,7 +476,7 @@ const KIND = {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
     const mats = (n) => { const a = []; for (let i = 0; i < n; i++) a.push(new THREE.Matrix4()); return a; };
-    v.bones = mats(24); v.dark = mats(5);
+    v.bones = mats(24); v.dark = mats(24);                                       // (a shader's matrices are 24, used or not)
     for (let i = 0; i < 3; i++) v.dark[i] = v.bones[i];                            // (the wheel, its rod, its rocker: one motion in both draws)
     v.boneDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.bones };
     v.darkDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.dark };
