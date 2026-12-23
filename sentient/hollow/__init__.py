@@ -81,10 +81,21 @@ def target_ok(sex, age, alive=True):
         return False
 
 
+BARE = 0.25                 # (npcs.py: over this somebody is "not properly dressed"; everyday, work and night clothes: 0.06 at most)
+
+
+def undressed(n_or_rec):
+    """Is she not properly dressed (an NPC or a record; an index entry, which knows no clothes: False)?"""
+    from ..items import clothing as CLOTHING
+    o = n_or_rec.get("outfit") if isinstance(n_or_rec, dict) else getattr(n_or_rec, "outfit", None)
+    return isinstance(o, dict) and CLOTHING.modesty_state(o) > BARE
+
+
 def takeable(n_or_rec):
     """May the Hollow take this person now?  target_ok, and nobody the base game's `preg` is set for: on her body in the
     world (an NPC), in the index's entry or in her record's body out of it (a dict; the entry can be behind the record, so
-    someone out of the world is asked for by takeable_id, which reads both).  Every moment of taking asks this, at that
+    someone out of the world is asked for by takeable_id, which reads both) - and nobody who is not dressed: whoever a hive
+    holds wears her clothes, and it never touches them.  Every moment of taking asks this, at that
     moment, and so does every choice of whom to set out for; what is done with a woman already held asks target_ok alone.
     Anything that cannot be read is refused."""
     try:
@@ -98,7 +109,7 @@ def takeable(n_or_rec):
             sex, age, alive, preg = n_or_rec.sex, n_or_rec.age, n_or_rec.alive, n_or_rec.body.pregnant
     except (AttributeError, KeyError, TypeError):
         return False
-    return not preg and target_ok(sex, age, alive)
+    return not preg and target_ok(sex, age, alive) and not undressed(n_or_rec)
 
 
 def takeable_id(npcs, nid):

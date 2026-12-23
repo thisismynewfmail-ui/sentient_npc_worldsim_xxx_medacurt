@@ -7,7 +7,7 @@ ROW = dict(
              "round its foot, and the hive's belts and pumps keep time with their breath.",
     alien=("Azuul-Ohm", "the lung of the choir"), gen=(2,), tier="A", module="dev_lung", hooks=(),
     deck=(1,), hall=("landing_d1",),
-    block={"id": 496, "label": "Choir Lung", "shape": "chair", "rgb": (120, 110, 110), "light": 5},
+    block={"id": 574, "label": "Choir Lung", "shape": "chair", "rgb": (120, 110, 110), "light": 5},
     slots=6, holds=True, capacity=True, pose="lung", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open her cuffs", free_s=2.5, med_drift=False,
     # what a pacer gives in a game hour: pneuma by the ledger (dev_lung.eco_units: masked pacers, less the valves shut);

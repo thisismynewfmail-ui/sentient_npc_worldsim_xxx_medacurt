@@ -36,7 +36,7 @@ at any open bleed, at blood loss 0.1 or consciousness 0.7.
 
 | | |
 |---|---|
-| block | 498 `hdev_spinneret` "Clot Spinneret", carpet, light 4 |
+| block | 576 `hdev_spinneret` "Clot Spinneret", carpet, light 4 |
 | decks, halls | 2: `mill_gallery`, `sanguine` |
 | tier | A |
 | places | 1, pose `spinneret` |

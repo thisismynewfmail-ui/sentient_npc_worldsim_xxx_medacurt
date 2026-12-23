@@ -1,6 +1,6 @@
 # Choir Lung (`lung`)
 
-The Hollow call it Azuul-Ohm, "the lung of the choir". Block 496 `hdev_lung`, tier A, six places, release "Open her cuffs".
+The Hollow call it Azuul-Ohm, "the lung of the choir". Block 574 `hdev_lung`, tier A, six places, release "Open her cuffs".
 Deck 1, the landing round the Vital Column (`landing_d1`).
 
 ## What it is
