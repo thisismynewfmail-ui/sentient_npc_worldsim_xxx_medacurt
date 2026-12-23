@@ -54,7 +54,7 @@ function wheelGeo(q) {
     const bend = 0.2 + 0.05 * Math.sin(i * 1.7), sp = [at(0.05, a + 0.1, -0.01), at(0.34, a + 0.1 + bend, 0.02), at(0.66, a + 0.08 + bend, 0.012), at(R * 0.92, a + 0.14, 0)];
     out.push(ribBand(sp, 0.03, { q: 0.45, k: 0.55, head: 1.5, tip: 0.75, segs: far ? 12 : 14, radial: 7, up: [0, 0, 1], keelSide: i % 2 ? 1 : -1 }));
     if (!far && i === 2) for (const t of [0.36, 0.66]) out.push(tendonWrap(sp, t, t + 0.12, 0.03, { q: 0.6, turns: 3 }));
-    if (!far && i === 2) out.push(longBone(at(0.26, a + 0.36, -0.03), at(0.72, a + 0.34, -0.03), { q: 0.5, r: 0.013, seed: 3 }));
+    if (!far && i === 2) out.push(ribBand([at(0.24, a + 0.33, -0.03), at(0.5, a + 0.37, -0.035), at(0.74, a + 0.31, -0.02)], 0.018, { q: 0.5, k: 0.6, head: 0.3, tip: 0.2, segs: 14, radial: 6, up: [0, 0, 1] }));
   }
   out.push(latheX([[0, -0.15], [0.035, -0.145], [0.055, -0.1], [0.11, -0.06], [0.135, 0], [0.1, 0.05], [0.06, 0.09], [0.05, 0.14], [0, 0.15]], { q, seg: 12 }).rotateX(Math.PI / 2));
   // the crank's pin, before the wheel
@@ -64,16 +64,21 @@ function wheelGeo(q) {
 // the moving bone, keyed by piece
 function bones(q) {
   const far = q < 0.7, out = [wheelGeo(q)];
-  out.push(keyed(longBone([0, 0, 0], [0, ROD, 0], { q: far ? 0.45 : 0.5, r: 0.026, ends: 1.8, seed: 14, bow: 0.012 }), B_ROD));
-  out.push(keyed(longBone([0, 0, 0], [0, ROCKER, 0], { q: far ? 0.45 : 0.55, r: 0.038, ends: 1.6, seed: 5 }), B_ROCK));
+  // the rod: a long flat splint, keeled, that hooks round the crank's pin with one claw and round the rocker's with another;
+  // the rocker: a horn on the bearing, forked where the rod's lower claw sits in it
+  const claw = (y, d, k) => ribBand([[0, y - d * 0.09, 0], [0.05 * k, y - d * 0.015, -0.012], [0.03 * k, y + d * 0.06, -0.02], [-0.03 * k, y + d * 0.05, -0.012], [-0.055 * k, y - d * 0.02, 0]], 0.022, { q: far ? 0.45 : 0.6, k: 0.6, head: 1.3, tip: 0.15, segs: 18, radial: 6, up: [0, 0, 1] });
+  out.push(keyed(ribBand([[0, 0.05, 0], [0.018, ROD * 0.3, 0.008], [-0.012, ROD * 0.7, -0.008], [0, ROD - 0.05, 0]], 0.036, { q: far ? 0.45 : 0.5, k: 0.5, head: 0.9, tip: 0.8, keel: 0.6, twist: 0.25, segs: 14, radial: 8, up: [0, 0, 1], width: (t) => 0.72 + 0.4 * Math.sin(Math.PI * t) }), B_ROD));
+  out.push(keyed(claw(ROD, 1, 1), B_ROD), keyed(claw(0, -1, -1), B_ROD));
+  out.push(keyed(ribBand([[0, -0.05, 0.03], [0.02, ROCKER * 0.45, 0.035], [0.035, ROCKER * 0.85, 0.03], [0.02, ROCKER + 0.09, 0.03]], 0.066, { q: far ? 0.45 : 0.6, k: 0.5, head: 1.15, tip: 0.18, keel: 0.5, segs: 14, radial: 8, up: [0, 0, 1] }), B_ROCK));
+  out.push(keyed(ribBand([[0, ROCKER * 0.6, 0.02], [-0.045, ROCKER * 0.9, 0.0], [-0.03, ROCKER + 0.06, -0.03]], 0.034, { q: far ? 0.45 : 0.6, head: 1.1, tip: 0.18, segs: 14, radial: 6, up: [0, 0, 1] }), B_ROCK));
   for (let i = 0; i < 2; i++) {                                                  // the two live spindles: a needle, a whorl, two flyer hooks
     const L = SPIN_L, g = [latheX([[0, -0.02], [0.02, -0.01], [0.05, 0.03], [0.052, 0.045], [0.02, 0.065], [0.012, 0.1], [0.011, 0.24], [0.005, L], [0, L + 0.01]], { q, seg: 8 })];
     if (!far) for (const s of [0, Math.PI]) g.push(ribBand([[0.02, 0.06, 0], [0.09, 0.075, 0], [0.098, 0.16, 0], [0.086, 0.25, 0.012], [0.055, 0.285, 0.02]], 0.011, { q: 0.6, segs: 24, radial: 4, tip: 0.4, up: [0, 0, 1] }).rotateY(s + i));
     out.push(...g.map((x) => keyed(x, B_SPIN + i)));
   }
-  for (const s of [-1, 1]) {                                                     // the spars: from their rails out to the knobs her hands close on
+  for (const s of [-1, 1]) {                                                     // the spars: from their rails out to where her hands close on them, a claw turned down before each
     const a = [s * 0.4, GRIP.y + 0.05, 0.3], b = [s * GRIP.x, GRIP.y, GRIP.z + 0.03];
-    const g = [longBone(a, b, { q: far ? 0.45 : 0.55, r: 0.026, ends: 1.45, seed: s > 0 ? 6 : 11, bow: 0.03 })];
+    const g = [ribBand([a, [s * 0.425, GRIP.y + 0.05, 0.08], b, [s * (GRIP.x + 0.012), GRIP.y - 0.045, GRIP.z - 0.075]], 0.04, { q: far ? 0.45 : 0.6, k: 0.6, head: 1.25, tip: 0.12, keel: 0.4, segs: 14, radial: 8, up: [0, 1, 0] })];
     out.push(...g.map((x) => keyed(x, B_SPAR + (s > 0 ? 1 : 0))));
   }
   if (!far) {
@@ -356,10 +361,21 @@ const KIND = {
       const c = conduit(path, 0.03, { q: far ? 0.3 : 0.4, collarEvery: 9, ribs: 11, flare: [0.5, 0.8], seed: sd, spines: 1 });
       chitin.push(c.sheath); if (!far) bone.push(c.collars); else c.collars.dispose();
     }
-    // ---- what drives it: a heavy armoured mass on the floor at her right, tendon in its joints, the rocker's bearing on top
-    const mass = [[0.62, 0.06, 0.36], [0.78, 0.2, 0.3], [0.98, 0.27, 0.22], [1.14, 0.32, 0.17], [1.24, 0.24, 0.12], [1.27, 0.04, 0.08]];
-    chitin.push(carapace(mass, (t) => 0.1 + 0.115 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.85)), { q: far ? 0.5 : 0.6, n: far ? 4 : 6, radial: 14, keel: 0.35, keelA: 0, flare: 0.24, up: [0, 1, 0] }));
+    // ---- what drives it: a low crouched thing on the floor at her right, all plates: a dark core, and over its ridge five pairs of
+    //      pointed scutes raking down its flanks like the board's; tendon in its joints, the rocker's bearing on top
+    const mass = [[0.6, 0.08, 0.38], [0.78, 0.2, 0.3], [0.98, 0.25, 0.21], [1.13, 0.25, 0.15], [1.2, 0.14, 0.11], [1.22, 0.02, 0.09]];
+    chitin.push(sweep(mass, (t) => 0.07 + 0.075 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.85)), { radial: far ? 5 : 7, segs: far ? 5 : 8 }));
+    for (let i = 0; i < 5; i++) {
+      if (far && i % 2) continue;
+      const x = 0.7 + 0.125 * i, z = 0.335 - 0.054 * i, y = [0.27, 0.36, 0.41, 0.4, 0.33][i], w = [0.14, 0.185, 0.21, 0.2, 0.15][i];
+      for (const sd of [-1, 1]) {
+        const at = (o, dy, b) => [x + 0.39 * sd * o * w - 0.92 * b, y + dy, z + 0.92 * sd * o * w + 0.39 * b];
+        chitin.push(ribBand([at(-0.1, 0.0, -0.03), at(0.5, -0.02, -0.01), at(1.02, -0.13, 0.02), at(1.28, -0.31, 0.075)], 0.105, { q: far ? 0.45 : 0.72, k: 0.16, head: 1, keel: 0.7, keelSide: 1, twist: 0, segs: 10, radial: 8, up: [0.92, 0.1, -0.39],
+          width: (t) => 0.8 + 0.25 * Math.sin(Math.PI * Math.min(0.5, t * 1.4)) - 0.98 * Math.pow(t, 2.2) }));
+      }
+    }
     bone.push(boneKnot([PIVOT[0], PIVOT[1], PIVOT[2] + 0.03], 0.085, { q: qb, seed: 22 }), rootFlare([1.2, 0, 0.1], [0, 1, 0], 0.09, { q: qb, seed: 31, spread: 2.0, h: 0.14 }));
+    for (const [x, y, z, l] of [[0.72, 0.29, 0.33, 0.13], [0.86, 0.37, 0.27, 0.17], [0.99, 0.41, 0.21, 0.13]]) bone.push(ribBand([[x + 0.03, y - 0.05, z], [x, y + l * 0.5, z + 0.01], [x - 0.07, y + l, z + 0.04]], 0.042, { q: far ? 0.45 : 0.5, k: 0.6, tip: 0.1, segs: 12, radial: 6, up: [0.39, 0, 0.92] }));   // (its ridge's thorns)
     for (const [a, b] of [[[0.6, 0.3, 0.42], [1.12, 0.42, 0.2]], [[0.62, 0.62, 0.45], [1.1, 0.47, 0.18]]]) sinew.push(sweep([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2], b], (t) => 0.016 + 0.018 * Math.sin(Math.PI * t), { q, radial: 6, segs: 14 }));
     // the band from the wheel's rim to the two live spindles, and a tendon stay from the neck to the hub
     if (!far) {
