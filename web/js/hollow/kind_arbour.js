@@ -26,7 +26,7 @@ const along = (K) => (z) => { let i = 0; while (i < K.length - 2 && z < K[i + 1]
 
 // the board's top along its middle (a hollow for her back, her shoulders' and her heels' own heights), and how far its edges
 // curl up beside her, to where her arms lie
-const boardY = along([[-0.3, 0.705], [-0.55, 0.702], [-0.84, 0.67], [-1.1, 0.585], [-1.4, 0.52], [-1.72, 0.46], [-1.9, 0.44]]), CURL = along([[-0.32, 0.02], [-0.5, 0.055], [-0.9, 0.06], [-1.12, 0.01], [-1.9, 0]]);
+const boardY = along([[-0.3, 0.705], [-0.55, 0.702], [-0.7, 0.678], [-0.84, 0.645], [-1.0, 0.605], [-1.1, 0.575], [-1.4, 0.511], [-1.72, 0.46], [-1.9, 0.44]]), CURL = along([[-0.32, 0.02], [-0.5, 0.055], [-0.74, 0.05], [-0.95, 0.012], [-1.12, 0], [-1.9, 0]]);
 const SPINE = [[-0.76, -0.04, 0.3], [-0.84, 0.6, 0.34], [-0.82, 1.3, 0.34], [-0.62, 1.98, 0.2], [-0.3, 2.44, -0.14], [-0.1, 2.62, -0.7], [-0.06, 2.58, -1.3], [-0.12, 2.38, -1.82], [-0.2, 2.06, -2.2], [-0.17, 1.8, -2.24], [-0.1, 1.7, -2.12]];
 const BACK = [[-0.12, 0, 0.03], [-0.12, 0, 0.03], [-0.12, 0.02, 0.03], [-0.09, 0.08, 0.05], [-0.04, 0.12, 0.05], [0, 0.13, 0], [0, 0.125, -0.02], [0, 0.1, -0.05], [-0.01, 0.03, -0.09], [0, -0.03, -0.07], [0, -0.03, 0.02]];
 const RIDGE = SPINE.map((p, i) => p.map((v, k) => v + BACK[i][k]));
@@ -242,6 +242,7 @@ const KIND = {
     T[0] = f.t; T[2] = 1 - Math.exp(-dt * 5); T[3] = s.fing; T[5] = TAU * (h1 ? 0.15 : 0.3); T[6] = lit; T[8] = dt;
     if (go || !v.at) place(D, dev, v, her, v.at, 0);         // (leaving a limb it stands still while she draws the limb out)
     place(D, dev, v, her, v.on, 16);
+    cloth(D, dev, v, her, v.at, 0, 19); cloth(D, dev, v, her, v.on, 16, 21);
     T[1] = h1 ? 1 : 0;
     cage(v); T[7] = run; stores(v, st, lim, silk); grips(D, dev, v, heal, lim);
     for (let i = 0; i < N; i++) finger(D, dev, v, i, f.full);
@@ -279,28 +280,48 @@ function place(D, dev, v, m, L, o) {
   F[o + 3] = yx; F[o + 4] = yy; F[o + 5] = yz; F[o + 6] = zx; F[o + 7] = zy; F[o + 8] = zz;
   F[o + 9] = a.x; F[o + 10] = a.y; F[o + 11] = a.z; F[o + 12] = half; F[o + 13] = len;
 }
+// a long skirt over the limb of frame o: how far its front lies above the limb's middle into v.T[t], 1 into v.T[t + 1] (else 0, 0)
+function cloth(D, dev, v, m, L, o, t) {
+  const F = v.F, T = v.T, p = v.p, S = m && L > 2 ? m.skirts : null;
+  T[t] = 0; T[t + 1] = 0;
+  if (S) for (let k = 0; k < S.length; k++) {
+    const sk = S[k], q = ((sk.segs - 1) * 8 + 2) * 12;      // (its last ring's front, from the knees to the hem)
+    let ya = 0, za = 0, yb = 0, zb = 0;
+    for (let e = 0; e < 2; e++) {
+      p.x = 0; p.y = sk.pos[q + e * 9 + 1]; p.z = sk.pos[q + e * 9 + 2]; sk.mesh.localToWorld(p); D._toLocal(dev, p, p);
+      const x = p.x - F[o + 9], y = p.y - F[o + 10], z = p.z - F[o + 11], u = F[o + 3] * x + F[o + 4] * y + F[o + 5] * z, w = F[o + 6] * x + F[o + 7] * y + F[o + 8] * z;
+      if (e) { yb = u; zb = w; } else { ya = u; za = w; }
+    }
+    if (yb < 0.02 || yb - ya < 0.05) continue;             // (its hem is above the place)
+    const g = (zb - za) / (yb - ya), z0 = za - ya * g, z1 = z0 + F[o + 13] * g, hi = z0 > z1 ? z0 : z1;
+    if (hi > T[t]) T[t] = hi;
+    T[t + 1] = 1;
+  }
+}
 // the cage at its place (held up under the spine by 1 - hold), its two shells swung by st.cg, the prop under it, the wrap
 function cage(v) {
   const F = v.F, s = v.s, T = v.T, h = s.hold * s.hold * (3 - 2 * s.hold), lift = 1 - h;
   const ox = F[9] + (REST[0][0] - F[9]) * lift * lift, oy = F[10] + (REST[0][1] - F[10]) * lift + 0.5 * h * lift, oz = F[11] + (REST[0][2] - F[11]) * lift;
   const kx = (F[12] + 0.022) / HB, ky = F[13] / LB, g = Math.min(1, Math.max(0, (s.cg - 0.2) / 0.68)), shut = g * g * (3 - 2 * g) * h, zh = HINGE, inner = v.at === 1 || v.at === 3 ? 0 : 1;
-  T[10] = ox; T[11] = oy; T[12] = oz; T[13] = kx; T[14] = ky;
+  // over a long skirt it cannot go round the limb: it closes flat upon the cloth above it, a saddle of amber and bone
+  const kz = kx * (1 - 0.68 * h * T[20]), on = h * T[20] * (T[19] + 0.12 * kz + 0.014);
+  T[10] = ox + F[6] * on; T[11] = oy + F[7] * on; T[12] = oz + F[8] * on; T[13] = kx; T[14] = ky; T[15] = kz;
   for (let i = 0; i < 2; i++) {
     const E = v.bones[SKIN.shell + i].elements, ang = (i === inner ? 0.16 : 1.3) * (1 - shut), c = Math.cos(ang), q = i ? Math.sin(ang) : -Math.sin(ang);
     for (let r = 0; r < 3; r++) {
-      E[r] = kx * (c * F[r] - q * F[6 + r]); E[4 + r] = ky * F[3 + r]; E[8 + r] = kx * (q * F[r] + c * F[6 + r]);
-      E[12 + r] = T[10 + r] + kx * zh * (-q * F[r] + (1 - c) * F[6 + r]);
+      E[r] = kx * c * F[r] - kz * q * F[6 + r]; E[4 + r] = ky * F[3 + r]; E[8 + r] = kx * q * F[r] + kz * c * F[6 + r];
+      E[12 + r] = T[10 + r] + zh * (kz * (1 - c) * F[6 + r] - kx * q * F[r]);
     }
   }
   const M = v.cage.matrix.elements;
-  for (let r = 0; r < 3; r++) { M[r] = kx * F[r]; M[4 + r] = ky * F[3 + r]; M[8 + r] = kx * F[6 + r]; M[12 + r] = T[10 + r]; }
+  for (let r = 0; r < 3; r++) { M[r] = kx * F[r]; M[4 + r] = ky * F[3 + r]; M[8 + r] = kz * F[6 + r]; M[12 + r] = T[10 + r]; }
   v.cage.matrixWorldNeedsUpdate = true;
   // the prop: from the board (sunk in it while there is nothing to carry) to the limb's underside, near the cage's far end
   const P = v.bones[SKIN.prop].elements, u = F[13] * 0.8, px = F[9] + F[3] * u - F[6] * F[12], py = F[10] + F[4] * u - F[7] * F[12], pz = F[11] + F[5] * u - F[8] * F[12];
   const by = 0.63 + (pz + 0.95) * (pz < -0.95 ? 0.24 : 0), up = Math.max(0.02, (py - by) * h * h * h - 0.012);
-  P[0] = 1; P[5] = v.at ? up : 0.02; P[10] = 1; P[12] = v.at ? px + (v.at === 3 ? -0.02 : v.at === 4 ? 0.02 : 0) : 0; P[13] = v.at ? by : 0.45; P[14] = v.at ? pz : -1.2;
+  P[0] = 1; P[5] = v.at && !T[20] ? up : 0.02; P[10] = 1; P[12] = v.at ? px + (v.at === 3 ? -0.02 : v.at === 4 ? 0.02 : 0) : 0; P[13] = v.at && !T[20] ? by : 0.45; P[14] = v.at ? pz : -1.2;
   // the wrap on the limb last bound, above the wrist or the ankle
-  const W = v.bones[SKIN.wrap].elements, w = s.wrap * s.wrap * (3 - 2 * s.wrap), kw = w > 0.01 ? (F[28] + 0.004) / HB * 1.02 : 0, y0 = F[29] * 0.32;
+  const W = v.bones[SKIN.wrap].elements, w = s.wrap * s.wrap * (3 - 2 * s.wrap), kw = w > 0.01 && !T[22] ? (F[28] + 0.004) / HB * 1.02 : 0, y0 = F[29] * 0.32;
   for (let r = 0; r < 3; r++) { W[r] = kw * F[16 + r]; W[4 + r] = (kw ? w : 0) * F[19 + r]; W[8 + r] = kw * F[22 + r]; W[12 + r] = kw ? F[25 + r] + F[19 + r] * y0 : F[25 + r] * 0.1; }
 }
 // the healer's bar: in her two hands when she is there, else where they would be; with nothing to hold it lies in its claws
@@ -332,7 +353,7 @@ function stores(v, st, lim, silk) {
   if (v.item) {
     // to the piece, up over her feet, down on the limb from her left
     s.pass = Math.min(1, s.pass + dt * T[7] / 2.6);
-    const a = Math.min(1, Math.max(0, (s.pass - 0.32) / 0.5)), g = a * a * (3 - 2 * a), g1 = 1 - g, o = v.item === 1 ? 16 : 0, u = F[o + 13] * 0.5, up = F[o + 12] + 0.05, in_ = lim === 2 ? 0.2 : 0;      // (the limb on the healer's side: held out to her from across her patient, clear of her arms)
+    const a = Math.min(1, Math.max(0, (s.pass - 0.32) / 0.5)), g = a * a * (3 - 2 * a), g1 = 1 - g, o = v.item === 1 ? 16 : 0, u = F[o + 13] * 0.5, up = F[o + 12] + 0.05 + (o ? T[22] * T[21] : T[20] * T[19]), in_ = lim === 2 ? 0.2 : 0;      // (the limb on the healer's side: held out to her from across her patient, clear of her arms)
     const x0 = v.item === 1 ? PEG[0] + PITCH * n0 : HOOK[0] + 0.045 * n1, y0 = v.item === 1 ? PEG[1] + 0.05 : HOOK[1] + 0.02, z0 = v.item === 1 ? PEG[2] : HOOK[2];
     T[16] = x0 * g1 * g1 + 2 * g * g1 * (WAY[0] - 3 * in_) + g * g * (F[o + 9] + F[o + 3] * u + F[o + 6] * up - in_);
     T[17] = y0 * g1 * g1 + 2 * g * g1 * WAY[1] + g * g * (F[o + 10] + F[o + 4] * u + F[o + 7] * up);
@@ -341,7 +362,7 @@ function stores(v, st, lim, silk) {
   // the rolls on the peg (a matrix each, turned with none), the fifth in the finger's hold
   const M = v.rolls.instanceMatrix.array, L = v.bones[11].elements, tx = L[12] + L[4] * LEN[2], ty = L[13] + L[5] * LEN[2], tz = L[14] + L[6] * LEN[2],      // (its finger's true end)
     up = v.item && s.pass > 0.3 ? 1 : 0, b0 = Math.min(1, Math.max(0, (s.pass - 0.8) / 0.2)), lay = b0 * b0 * (3 - 2 * b0), at = 1 - lay;      // (lay: from the finger's hold onto the limb)
-  const lu = F[29] * 0.5, lz = F[28], lx = F[25] + F[19] * lu + F[22] * lz, ly = F[26] + F[20] * lu + F[23] * lz, lw = F[27] + F[21] * lu + F[24] * lz;
+  const lu = F[29] * 0.5, lz = F[28] + T[22] * (T[21] - F[28] + 0.05), lx = F[25] + F[19] * lu + F[22] * lz, ly = F[26] + F[20] * lu + F[23] * lz, lw = F[27] + F[21] * lu + F[24] * lz;
   for (let i = 0; i < 5; i++) {
     const r = i < 4 ? R[i] : v.item === 1 ? 1 - Math.min(1, Math.max(0, (s.pass - 0.88) / 0.12)) : 0, k = Math.min(1, r * 4), o = i * 16, n = i < 4 ? i : n0, off = i < 4 ? (1 - r) * (0.34 - PITCH * i) : 0, hold = i === 4 && up;
     M[o] = k > 0.02 ? k : 0; M[o + 5] = M[o]; M[o + 10] = M[o]; M[o + 15] = 1;
@@ -353,7 +374,7 @@ function stores(v, st, lim, silk) {
   const E = v.bones[SKIN.held].elements, on = v.item === 2, a = Math.min(1, Math.max(0, (s.pass - 0.32) / 0.5)), h = s.hold * s.hold * (3 - 2 * s.hold), k = v.kept && v.kept === v.at ? on ? 1 : h : 0, g = on ? a : 1, l = 1 - g;
   for (let r = 0; r < 3; r++) { E[r] = k * (g * F[r] + (r === 0 ? l : 0)); E[4 + r] = k * (g * F[6 + r] + (r === 1 ? l : 0)); E[8 + r] = -k * g * F[3 + r] + (r === 2 ? k * l : 0); }
   if (k < 0.02 || (on && !up)) { E[12] = HOOK[0] + 0.045 * n1; E[13] = HOOK[1]; E[14] = HOOK[2]; } else {
-    const u = F[13] * 0.5, z = T[13] * (HB - 0.009), w = on ? lay : 1, q = 1 - w;
+    const u = F[13] * 0.5, z = T[15] * (HB - 0.009), w = on ? lay : 1, q = 1 - w;
     E[12] = (T[10] + F[3] * u + F[6] * z) * w + tx * q; E[13] = (T[11] + F[4] * u + F[7] * z) * w + (ty - 0.02) * q; E[14] = (T[12] + F[5] * u + F[8] * z) * w + tz * q;
   }
   if (v.kept && k < 0.02) v.kept = 0;
@@ -364,9 +385,9 @@ function finger(D, dev, v, i, full) {
   // at work: the pad on the cage from her left side, a small figure of eight, one finger after another; with a healer there
   // two of them only watch, over her two hands. Resting, one keeps a pad on the cage; folded, a loose hook on her left
   const a1 = T[5] * T[0] + i * 1.9 + dev.seed % 7, mx = amp * Math.sin(a1), my = amp * 0.6 * Math.sin(2 * a1), an = 0.22 + 0.5 * Math.abs(al) + 0.18 * (i % 2), ca = Math.cos(an), sa = -Math.sin(an);
-  const r = T[13] * HB * 1.2 + 0.045 + (i === 2 && e < 0.5 ? 0.012 * (1 - T[9]) : 0), u = F[13] * (0.5 + al * 0.42) + mx, wch = T[1] > 0.5 && (i === 1 || i === 3), tip = v.tip[i], k = T[2];
+  const r = T[13] * HB * 1.2 + 0.045 + (i === 2 && e < 0.5 ? 0.012 * (1 - T[9]) : 0), rz = r - (T[13] - T[15]) * HB, u = F[13] * (0.5 + al * 0.42) + mx, wch = T[1] > 0.5 && (i === 1 || i === 3), tip = v.tip[i], k = T[2];
   let hx = F[0] * sa + F[6] * ca, hy = F[1] * sa + F[7] * ca, hz = F[2] * sa + F[8] * ca;
-  let x = T[10] + F[3] * u + hx * r + F[0] * my, y = T[11] + F[4] * u + hy * r + F[1] * my, z = T[12] + F[5] * u + hz * r + F[2] * my;
+  let x = T[10] + F[3] * u + F[0] * (sa * r + my) + F[6] * ca * rz, y = T[11] + F[4] * u + F[1] * (sa * r + my) + F[7] * ca * rz, z = T[12] + F[5] * u + F[2] * (sa * r + my) + F[8] * ca * rz;
   if (wch) { const g = i === 1 ? 0 : 3; x = G[g] - 0.26 + my; y = G[g + 1] + 0.1 + mx; z = G[g + 2]; hx = -0.55; hy = 0.83; hz = 0; }
   x = x * w + (R.x - 0.52 - 0.03 * i) * W; y = y * w + (R.y - 0.66 + 0.08 * (i % 3) + 0.014 * T[9]) * W + 0.8 * w * W; z = z * w + (R.z + (i % 2 ? 0.12 : -0.12)) * W;
   if (i === 3 && v.item) { x = T[16]; y = T[17]; z = T[18]; hx = -0.35; hy = 0.93; hz = 0; }      // (it brings something from the rack)
@@ -384,7 +405,7 @@ function finger(D, dev, v, i, full) {
 }
 // the cords that say who holds what: the healer's two from her bar to the cage's ends, the three bands over it, the resin's thread
 function cords(D, dev, v) {
-  const T = v.T, F = v.F, B = v.bones[SKIN.bar].elements, s = v.s, a = v.a, b = v.b, tz = T[13] * HINGE + 0.03, h = s.hold * s.hold * (3 - 2 * s.hold);
+  const T = v.T, F = v.F, B = v.bones[SKIN.bar].elements, s = v.s, a = v.a, b = v.b, tz = T[15] * HINGE + 0.03, h = s.hold * s.hold * (3 - 2 * s.hold);
   for (let i = 0; i < 2; i++) {
     const q = i ? 1.19 : -0.19, u = i ? F[13] : 0;
     a.x = B[12] + B[4] * q - 0.03; a.y = B[13] + B[5] * q; a.z = B[14] + B[6] * q;

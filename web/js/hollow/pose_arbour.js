@@ -27,7 +27,9 @@ registerPose('arbour', {
     // the free hands lie on the board; one or the other closes and draws up when she fights it
     const w = Math.sin(C.t * 1.7 + C.ph), up = 0.3 * sg;
     p.shRZ = 0.22; p.elR = 0.1 + (w > 0 ? up * w : 0); p.shLZ = -0.22; p.elL = 0.1 - (w < 0 ? up * w : 0);
-    if (L === 1) { p.shLZ = -OUT; p.elL = 0.05; } else if (L === 2) { p.shRZ = OUT; p.elR = 0.05; }
+    // (a short woman's arm lies further out: the cage must stand clear of her hips and her skirt)
+    const out = OUT + Math.max(0, 0.0515 - C.S) * 30;
+    if (L === 1) { p.shLZ = -out; p.elL = 0.05; } else if (L === 2) { p.shRZ = out; p.elR = 0.05; }
     // the breath, slower as the bone heals and quicker when she fights (written out: a number handed to a helper is boxed)
     const b = Math.sin(C.t * (0.3 - 0.1 * u) * TAU + C.ph) * (0.025 + 0.015 * sg);
     p.chestX = (p.chestX || 0) - b; p.chestY = 0.06 * sg * Math.sin(C.t * 2.3 + C.ph);
