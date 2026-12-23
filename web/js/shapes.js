@@ -31,6 +31,8 @@ export function setup(blocks) {
   T.solid = new Uint8Array(n); T.opaque = new Uint8Array(n); T.light = new Uint8Array(n); T.pass = new Uint8Array(n);
   T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
   T.kit = blocks.map((b) => b.kit || null);
+  T.model = blocks.map((b) => (b.station ? 'st_' + b.name : b.shape === 'bed' ? 'bed' : null));      // older blocks drawn by a model (kit/old.js)
+  T.bedCol = blocks.map((b) => (b.shape === 'bed' ? b.color : null));
   T.vt = blocks.map((b) => b.vt || 'style');
   T.boxes = blocks.map((b) => b.boxes || null);
   T.mount = blocks.map((b) => b.mount || null);
@@ -56,8 +58,7 @@ export function setup(blocks) {
     T.pair[i] = b.pair || 0;
     if (b.shape === 'kit') T.top[i] = b.mount === 'floor' && b.boxes ? Math.min(16, Math.round(b.top || 16)) : 16;
     else if (b.shape === 'chest') T.top[i] = 14;
-    // walls and floors whose room side can be finished differently (blocks.py: a cube tagged "build")
-    T.wall[i] = b.shape === 'cube' && b.opaque && (b.tags || []).includes('build') && !(b.tags || []).includes('log') && !(b.tex && b.tex.front) ? 1 : 0;
+    T.wall[i] = b.fin || 0;            // a wall or floor whose room side can be finished (blocks.py FINISHABLE); 2: an inner wall, finished all round
   }
 }
 

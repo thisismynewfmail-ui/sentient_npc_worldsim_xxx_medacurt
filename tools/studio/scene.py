@@ -18,7 +18,7 @@ G = 63            # the ground's top block
 
 
 class Scene:
-    def __init__(self, w=64, d=64, ground="grass_block", biome=4):
+    def __init__(self, w=64, d=64, ground="grass", biome=4):
         self.w, self.d = w, d
         self.chunks = {}
         self.x0, self.z0 = 32, 32

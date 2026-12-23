@@ -5,5 +5,7 @@ import './rooms.js';
 import './town.js';
 import './works.js';
 import './arch.js';
+import './old.js';
 export * from './model.js';
+export { finishNames } from './finish.js';
 export { setTables, tables, paletteFor, STYLES } from './palette.js';

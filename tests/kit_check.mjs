@@ -8,7 +8,7 @@ K.setTables(tables);
 const bad = [], tex = new Set(), heavy = {}, warn = console.warn;
 console.warn = (...a) => { bad.push(['throws', a.map(String).join(' ').slice(0, 220)]); };
 const seen = new Set();
-const COUNT = { style: 61, mat: tables.mats.length, color: tables.dyes.length, food: tables.foods.length, drink: tables.drinks.length, goods: tables.goods.length, pic: tables.pics.length, trade: tables.trades.length, book: tables.books.length, load: tables.loads.length };
+const COUNT = { style: 61, mat: tables.mats.length, color: tables.dyes.length, food: tables.foods.length, drink: tables.drinks.length, goods: tables.goods.length, pic: tables.pics.length, trade: tables.trades.length, book: tables.books.length, load: tables.loads.length, letter: tables.letters.length };
 for (const d of defs) {
   if (d.kind.endsWith('_off')) continue;
   if (!K.hasKind(d.kind)) { bad.push(['no model', d.kind]); continue; }

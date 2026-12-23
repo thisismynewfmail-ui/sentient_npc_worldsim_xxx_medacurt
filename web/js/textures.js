@@ -15,6 +15,7 @@
 // (tools/atlas_preview.mjs renders the whole atlas to PNG pages for checking; TILE=2 shows each texture tiled).
 import { rng, hexToRgb, clamp, hsv } from './util.js';
 import { register as registerKit, names as kitTextures } from './kit/paint.js';
+import { registerFinishes, finishNames } from './kit/finish.js';
 
 export const S = 32;
 const N = S * S;
@@ -5109,6 +5110,7 @@ export function bioLayers(o = {}) {
 
 // ================================================================================================ build all layers
 registerKit(P, { S, N, W, C, R, norm, fbm, vnoise, worley, relief, blur, smooth, clamp, mixc, mul, shape, rng });
+registerFinishes(P, { S, N, W, C, R, fbm, vnoise, relief, clamp, mixc, mul });
 let STATIONS = {};
 export function setStations(list) { STATIONS = {}; for (const s of list) STATIONS[s.key] = s; }
 
@@ -5128,6 +5130,7 @@ export function buildBlockTextures(blocks, stations) {
   // extra textures used by entities/particles
   add('cracks_1'); add('cracks_2'); add('cracks_3'); add('cracks_4'); add('snow_cover');
   for (const n of kitTextures()) add(n);            // what the kit's models are painted with
+  for (const n of finishNames()) add(n);            // how the room sides of walls are finished
   const count = names.length;
   const data = new Uint8Array(N * 4 * count);
   const avg = [];

@@ -15,11 +15,11 @@ _NO_SUPPORT = ("door", "carpet", "layer", "fence", "wall", "pane", "gate")
 
 
 def _passable(bid):
-    return bid == 0 or not B.SOLID[bid] or B.SHAPE[bid] in _PASS_SHAPES
+    return bid == 0 or not B.SOLID[bid] or B.SHAPE[bid] in _PASS_SHAPES or B.FLAT[bid]
 
 
 def _support(bid):
-    return bid != 0 and B.SOLID[bid] and B.SHAPE[bid] not in _NO_SUPPORT
+    return bid != 0 and B.SOLID[bid] and B.SHAPE[bid] not in _NO_SUPPORT and not B.IS_KIT[bid]
 
 
 def walk(bp, ground=None):
@@ -39,7 +39,8 @@ def walk(bp, ground=None):
     X0, X1, Z0, Z1, Y0, Y1 = min(xs) - 4, max(xs) + 4, min(zs) - 4, max(zs) + 4, min(ys) - 1, max(ys) + 2
 
     def st(x, y, z):
-        return _passable(blk(x, y, z)[0]) and _passable(blk(x, y + 1, z)[0]) and _support(blk(x, y - 1, z)[0])
+        below = blk(x, y - 1, z)[0]
+        return _passable(blk(x, y, z)[0]) and _passable(blk(x, y + 1, z)[0]) and _support(below) and not B.TALL[below]
 
     errs = []
     doors = [a for a in bp.anchors if a["kind"] == "door" and a.get("main")] or [a for a in bp.anchors if a["kind"] == "door"]

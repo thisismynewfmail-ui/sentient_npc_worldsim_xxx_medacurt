@@ -7,7 +7,7 @@
 import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
 import { EK } from './emitters.js';
-import { modelOf, connOf, setTables, ANIM } from './kit/index.js';
+import { modelOf, connOf, setTables, modelled } from './kit/index.js';
 
 const H = WORLD_H;
 let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, south, west, east]
@@ -18,6 +18,10 @@ let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters
 let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
 let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
 let KLAYER = null;      // Map: a kit texture's name -> its layer
+let FINL = null;        // Uint16Array: the layer of each finish a wall's room side can have (kit.py FINISH_NAMES), CEIL0: from here on ceilings
+let CEIL0 = 255;
+let MODEL = null;       // Uint8Array(n): older blocks a model stands for (kit/old.js): beds, the trades' benches
+let OPQ = null;         // Uint8Array(n): what hides the faces behind it and stops light (a bench that is a model does not)
 let KFAR = null;        // Uint8Array(n): kit pieces drawn however far off (the carved parts of buildings, the street); the rest only near
 const FAR_TAGS = ['build', 'trim', 'street', 'awning', 'civic', 'modern', 'road'];
 const BIO = packBiomes();
@@ -48,9 +52,10 @@ self.onmessage = (ev) => {
     setup(m.blocks);
     buildTables();
     KLAYER = new Map(m.kitTex || []);
-    KFAR = new Uint8Array(T.n);
+    KFAR = new Uint8Array(T.n); MODEL = new Uint8Array(T.n); OPQ = Uint8Array.from(T.opaque);
+    for (let i = 0; i < T.n; i++) if (modelled(i)) { MODEL[i] = 1; OPQ[i] = 0; }
     m.blocks.forEach((b, i) => { if (b.kit && (b.tags || []).some((t) => FAR_TAGS.includes(t))) KFAR[i] = 1; });
-    if (m.kit) setTables(m.kit);
+    if (m.kit) { setTables(m.kit); FINL = Uint16Array.from(m.kit.finishes, (n) => KLAYER.get(n) || 0); CEIL0 = m.kit.ceil0; }
     FACES = m.faces;
     FRONT = m.front;
     COLOR = m.colors;
@@ -61,7 +66,7 @@ self.onmessage = (ev) => {
     try {
       const out = meshChunk(m);
       const transfer = [];
-      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
+      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
       transfer.push(out.light.buffer);
       if (out.emit) transfer.push(out.emit.buffer);
       self.postMessage(out, transfer);
@@ -167,7 +172,7 @@ function meshChunk(m) {
   const sky = new Uint8Array(N), blk = new Uint8Array(N);
   // (bare: the blocks a model stands in for (world.js setBare) - not drawn, and hiding nothing: the faces and the light round them)
   const bare = m.bare || null;
-  const opq = bare ? T.opaque.map((v, i) => (bare[i] ? 0 : v)) : T.opaque, leaves = T.leaves, liquid = T.liquid;
+  const opq = bare ? OPQ.map((v, i) => (bare[i] ? 0 : v)) : OPQ, leaves = T.leaves, liquid = T.liquid;
 
   // ---- sky light: straight down, then flood
   let maxY = 0;
@@ -252,7 +257,7 @@ function meshChunk(m) {
   }
 
   const bOpaque = new Builder(), bCut = new Builder(), bBlend = new Builder();
-  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder();
+  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder(), kLod = new KitBuilder();
   const pick = (id) => (T.pass[id] === 3 || T.liquid[id]) ? bBlend : T.pass[id] === 2 ? bCut : bOpaque;
   const tiles = m.tiles || {};
   const signs = m.signs || {};       // chunk index -> [lettering layer (-1: none yet), style, board layer (-1: its own)] (signs.js)
@@ -293,6 +298,11 @@ function meshChunk(m) {
   function faceLayer(id, mt, f) {
     const sh = T.shape[id];
     let L = FACES[id * 6 + f];
+    if (mt > 3 && T.wall[id] && FINL) {          // the side of a wall a room is on, the ceiling under a slab: in their finish
+      const q = mt >> 2;
+      if (q < FINL.length && (q >= CEIL0 ? f === 0 : f === [2, 5, 3, 4][mt & 3] || (f > 1 && T.wall[id] === 2))) return FINL[q];
+      return L;
+    }
     if (FRONT[id] >= 0 && f >= 2) {
       const facing = mt & 3;
       const fdir = [2, 5, 3, 4][facing]; // N->north face, E->east, S->south, W->west
@@ -353,7 +363,7 @@ function meshChunk(m) {
       if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
       if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
       if (T.furniture[id] === 'amount') continue;          // (the androids' machines and bins: android/fixtures.js draws them)
-      if (sh === 'kit') { kitPiece(id, mt, x, y, z, lx, lz); continue; }
+      if (sh === 'kit' || MODEL[id]) { kitPiece(id, mt, x, y, z, lx, lz); continue; }
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
       } else if (sh === 'liquid') {
@@ -595,7 +605,7 @@ function meshChunk(m) {
     for (let q = 0; q < M.n; q++) {
       const e = M.edge[q];
       if (e >= 0 && side[e]) { const at = M.pos[q * 12 + 1]; if (e < 2 || (at < 16.01 && M.pos[q * 12 + 7] < 16.01) || opq[getId(x + FD[e].n[0], y + 1, z + FD[e].n[2])]) continue; }
-      const b = M.blend[q] ? kBlend : near;
+      const b = M.far && M.far[q] ? kLod : M.blend[q] ? kBlend : near;
       const layer = KLAYER.get(M.tex[q]) || 0, nx = M.nor[q * 3], ny = M.nor[q * 3 + 1], nz = M.nor[q * 3 + 2], an = M.anim[q];
       const e8 = M.e[q], c0 = M.col[q * 3] * v, c1 = M.col[q * 3 + 1] * v, c2 = M.col[q * 3 + 2] * v;
       for (let back = 0; back <= (M.two[q] ? 1 : 0); back++) {
@@ -727,7 +737,7 @@ function meshChunk(m) {
   thin(leafC, LEAF_EMITTERS);
   thin(glowC, GLOW_EMITTERS);
   return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(),
-    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), light, emit: new Int16Array(emit) };
+    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), kitLod: kLod.result(), light, emit: new Int16Array(emit) };
 }
 
 // ----------------------------------------------------------------------------- biome look

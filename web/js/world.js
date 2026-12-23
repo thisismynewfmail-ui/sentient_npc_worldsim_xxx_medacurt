@@ -9,6 +9,7 @@ import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
 import { ANIM_GLSL } from './kit/anim.js';
 import { modelOf, connOf, setTables } from './kit/index.js';
 import { names as kitTextures } from './kit/paint.js';
+import { finishNames } from './kit/finish.js';
 
 export const CS = 16, H = WORLD_H, VOL = CS * CS * H;
 const PAD = 8;
@@ -61,6 +62,7 @@ uniform float uTime;
 uniform float uWind;
 uniform vec2 uWindDir;
 uniform float uAltSnowY;
+uniform float uWindowLit;
 uniform vec3 uSunDir;
 out vec3 vUv;
 out vec4 vTint;
@@ -88,6 +90,10 @@ void main() {
   vDist = length(mv.xyz);
   vUv = vec3(aUv / 4096.0, aLayer);
   vTint = aTint / 255.0;
+  if (aAnim.x > 39.5) {          // a window from afar: lit behind by night, some of them, fewer as the night goes on
+    float r = fract(sin(dot(floor(cell / vec3(2.0, 1.0, 2.0)), vec3(27.17, 91.7, 53.3))) * 9137.31);
+    if (r < uWindowLit) vTint = vec4(mix(vec3(1.0, 0.72, 0.36), vec3(0.95, 0.85, 0.66), fract(r * 37.0)) * 1.5, 0.92);
+  }
   vLight = vec3(aLight.x, aLight.y, aLight.z / 255.0);
   float sw = max(0.0, aLight.w - 1.0), open = step(0.5, aLight.w);
   float high = step(127.5, sw);
@@ -499,7 +505,7 @@ export function makeChunkMaterials(atlasTex) {
     uFogSun: { value: new THREE.Color(0, 0, 0) }, uHazeDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.002 },
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
-    uGroundFx: { value: 1 }, uTintOn: { value: 1 },
+    uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 },
     // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
     // sun shadows (shadows.js; off by default)
@@ -525,7 +531,7 @@ export function makeChunkMaterials(atlasTex) {
   });
   const kit = mk(0.5, false, THREE.FrontSide, true);
   return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide),
-    kit, kitNear: kit, kitBlend: mk(0.02, true, THREE.DoubleSide, true) };
+    kit, kitNear: kit, kitLod: kit, kitBlend: mk(0.02, true, THREE.DoubleSide, true) };
 }
 
 // a one-texel layer array standing in until there is lettering to show
@@ -592,9 +598,9 @@ export class World {
     }
     const blocks = reg.blocks.map((b) => ({ shape: b.shape, name: b.name, solid: b.solid, opaque: b.opaque, light: b.light, pass: b.pass,
       replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture,
-      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, tex: b.tex && b.tex.front ? { front: 1 } : null }));
+      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, fin: b.fin, station: b.station, color: b.shape === 'bed' ? b.color : undefined }));
     if (reg.kit) setTables(reg.kit);
-    const kitTex = kitTextures().map((k) => [k, tex.index.get(k) || 0]);
+    const kitTex = [...kitTextures(), ...finishNames()].map((k) => [k, tex.index.get(k) || 0]);
     for (let i = 0; i < n; i++) {
       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (ev) => this._onWorker(w, ev.data);
@@ -737,7 +743,7 @@ export class World {
       if (dx * dx + dz * dz > (R + 2.5) * (R + 2.5)) this._unload(k, c);
     }
     // furniture and what stands on it are drawn near only
-    for (const c of this.chunks.values()) if (c.nearMeshes) { const near = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; for (const m of c.nearMeshes) m.visible = near; }
+    for (const c of this.chunks.values()) if (c.nearMeshes) { const near = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; for (const m of c.nearMeshes) m.visible = near !== m.userData.lod; }
     if (this.signs) this.signs.update();
     this._schedule();
   }
@@ -929,7 +935,7 @@ export class World {
     let faces = 0;
     c.nearMeshes = null;
     const [ccx, ccz] = this.center;
-    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend']) {
+    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod']) {
       const d = m[pass];
       if (!d) continue;
       const g = new THREE.BufferGeometry(), kit = pass.startsWith('kit'), u = kit ? 1 : 16;      // (the kit's corners are in blocks, the rest in sixteenths)
@@ -949,7 +955,7 @@ export class World {
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' ? 11 : 0;
-      if (pass === 'kitNear' || pass === 'kitBlend') { (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; }
+      if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') { mesh.userData.lod = pass === 'kitLod'; (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = ((c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT) !== mesh.userData.lod; }
       mesh.userData.chunk = c;
       faces += d.idx.length / 6;
       this.group.add(mesh);

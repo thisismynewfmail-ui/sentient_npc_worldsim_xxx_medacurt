@@ -380,7 +380,7 @@ K("cornice", "Cornice", [(0, 8, 2, 16, 16, 16), (0, 0, 10, 16, 8, 16)], mount="w
 K("cornice_corner", "Cornice Corner", [(2, 8, 2, 16, 16, 16), (10, 0, 10, 16, 8, 16)], mount="wall", value=3, **ARCH, **_A)
 K("band", "String Course", [(0, 4, 12, 16, 12, 16)], mount="wall", value=2, **ARCH, **_A)
 K("band_corner", "String Course Corner", [(12, 4, 12, 16, 12, 16)], mount="wall", value=2, **ARCH, **_A)
-K("window_trim", "Window Surround", (), mount="wall", conn="y", value=2, **ARCH, **_A)
+K("window_trim", "Window Surround", (), mount="wall", conn="xy", value=2, **ARCH, **_A)
 K("window_hood", "Window Hood", [(0, 0, 9, 16, 8, 16)], mount="wall", conn="x", value=3, **ARCH, **_A)
 K("sill", "Window Sill", [(0, 11, 9, 16, 16, 16)], mount="wall", conn="x", value=2, **ARCH, **_A)
 K("shutter_left", "Shutter", (), mount="wall", conn="y", value=2, **ARCH, **_WOOD)
@@ -414,6 +414,60 @@ K("lantern_eave", "Eaves Lantern", mount="ceiling", light=12, vt="color", value=
 K("banner_long", "Long Banner", mount="wall", vt="color", tall=1, value=8, tags=("civic", "decor", "cloth"), **_CLOTH)
 K("stepped_plinth", "Plinth", [(1, 0, 1, 15, 12, 15)], value=4, **ARCH, **_A)
 
+# ================================================================================================ windows (vt "mat": their frames)
+# (glass one sees in through when near; from afar panes that catch the sky by day and are lit behind by night: web/js/kit/arch.js)
+WIN = dict(vt="mat", tags=("build", "trim", "glass", "window"), mat="glass", tex="glass", color=(169, 207, 220), tool=None, hardness=0.5)
+_PANE = [(0, 0, 6, 16, 16, 10)]
+K("window", "Casement Window", _PANE, conn="xy", value=4, **WIN)
+K("window_grid", "Leaded Window", _PANE, conn="xy", value=4, **WIN)
+K("window_wide", "Picture Window", _PANE, conn="xy", value=6, **WIN)
+K("window_lattice", "Lattice Window", _PANE, conn="xy", value=4, **WIN)
+K("window_shoji", "Paper Window", _PANE, conn="xy", light=2, value=4, **WIN)
+K("window_stained", "Stained Window", _PANE, conn="xy", value=9, **WIN)
+K("window_arch", "Arched Window", _PANE, conn="xy", value=6, **WIN)
+K("window_port", "Round Window", _PANE, value=6, **WIN)
+K("window_boarded", "Boarded Window", _PANE, conn="xy", value=1, **WIN)
+
+# ================================================================================================ signs that light the street
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&!?*"
+_SG = dict(mount="wall", tags=("light", "modern", "street", "shop"), mat="glass", tex="glass", color=(255, 120, 180), tool=None, hardness=0.5)
+K("blade_sign", "Blade Sign", (), conn="y", vt="color", light=10, value=16, **_SG)
+K("fascia_sign", "Lit Fascia", (), conn="x", vt="color", light=9, value=12, **_SG)
+K("letter", "Sign Letter", [(1, 0, 6, 15, 16, 10)], vt="letter", light=6, value=6, tags=("light", "street", "shop"), **_MET)
+
+FIRST = len(DEFS)               # (blocks.py registers these, then its own inner wall, then what follows: ids are for ever)
+# where a course or a cornice turns an inward corner: its wall behind it and at its left
+K("cornice_inner", "Cornice Inner Corner", [(0, 8, 2, 16, 16, 16), (0, 8, 0, 14, 16, 2)], mount="wall", value=3, **ARCH, **_A)
+K("band_inner", "String Course Inner Corner", [(0, 4, 12, 16, 12, 16), (0, 4, 0, 4, 12, 12)], mount="wall", value=2, **ARCH, **_A)
+# a low gable's stones, half a block's rise to each: left (rising to the right) and right, lower and upper half, and the peak
+for _k, _lab, _bx in (("ped_l1", "Pediment, Left Foot", [(0, 0, 0, 16, 4, 16), (8, 4, 0, 16, 8, 16)]), ("ped_l2", "Pediment, Left Shoulder", [(0, 0, 0, 16, 12, 16), (8, 12, 0, 16, 16, 16)]),
+                      ("ped_r1", "Pediment, Right Foot", [(0, 0, 0, 16, 4, 16), (0, 4, 0, 8, 8, 16)]), ("ped_r2", "Pediment, Right Shoulder", [(0, 0, 0, 16, 12, 16), (0, 12, 0, 8, 16, 16)]),
+                      ("ped_t1", "Pediment, Low Peak", [(0, 0, 0, 16, 4, 16)]), ("ped_t2", "Pediment, High Peak", [(0, 0, 0, 16, 12, 16)])):
+    K(_k, _lab, _bx, value=4, **ARCH, **_A)
+K("roof_tank", "Water Tank", [(1, 0, 1, 15, 16, 15)], tall=1, value=30, tags=("modern", "street"), **_WOOD)
+K("solar_panel", "Sun Panel", [(0, 0, 1, 16, 9, 15)], conn="x", value=40, tags=("modern", "street"), **_MET)
+K("sat_dish", "Listening Dish", [(3, 0, 3, 13, 14, 13)], value=25, tags=("modern", "street"), **_MET)
+K("rail_corner", "Railing Corner", [(0, 0, 13, 16, 16, 16), (0, 0, 0, 3, 16, 13)], value=4, **ARCH, **_MET)
+
+# ================================================================================================ how the room side of a wall is finished
+# A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
+# room is on.  A wall is three blocks high, so a finish has three parts - its foot (wainscot, dado, skirting), its middle and its
+# top (rail, frieze, cornice); from CEIL0 on they are ceilings, on the underside of the slab
+FINISH_SETS = ("oak", "damask", "crimson", "azulejo", "log", "bamboo", "fresco", "paint", "tile", "hall", "shoji", "neon", "jade", "ribs", "gilt", "scrap")
+CEILINGS = ("plaster", "coffer", "beams", "tin", "vault", "giltcoffer", "slats", "concrete", "panels", "marble", "ribs", "mosaic", "straw")
+CEIL0 = 1 + len(FINISH_SETS) * 3
+FINISH_NAMES = [""] + ["f_%s_%s" % (s_, q) for s_ in FINISH_SETS for q in ("low", "mid", "top")] + ["f_ceil_" + c for c in CEILINGS]
+
+
+def finish(face, name, part):
+    """The meta of a wall block whose side toward `face` (N E S W) is finished: part 0 the foot, 1 the middle, 2 the top."""
+    return (face & 3) | ((1 + FINISH_SETS.index(name) * 3 + part) << 2)
+
+
+def ceiling(name):
+    """The meta of a slab block whose underside is a ceiling."""
+    return (CEIL0 + CEILINGS.index(name)) << 2
+
 
 def kit_boxes(d, meta_):
     """The collision boxes of a kind (its DEFS entry, or its block: both carry "boxes") as it stands: turned to its facing."""
@@ -433,7 +487,7 @@ def kit_boxes(d, meta_):
 
 
 VARIANTS = {"mat": len(MATS), "color": len(DYES), "food": len(FOODS), "drink": len(DRINKS), "goods": len(GOODS), "pic": len(PICS), "trade": len(TRADES),
-            "book": len(BOOKS), "load": len(LOADS), "style": 1 + len(STYLES) * 5}
+            "book": len(BOOKS), "load": len(LOADS), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5}
 
 
 def _t(s):
@@ -463,6 +517,8 @@ def label_of(kind, v):
         return "%s (%s)" % (lab, _t(TRADES[v])) if v < len(TRADES) else lab
     if vt == "book":
         return _t(BOOKS[v]) if v < len(BOOKS) else lab
+    if vt == "letter":
+        return "%s %s" % (lab, LETTERS[v]) if v < len(LETTERS) else lab
     if vt == "load":
         return lab if v == 0 or v >= len(LOADS) else "%s (%s)" % (lab, _t(LOADS[v]))
     return lab
@@ -480,4 +536,4 @@ def client_tables():
     """What the browser needs beyond each block's own record (served with the registry)."""
     return {"styles": STYLES, "classes": CLASS_LABEL, "style_labels": [STYLE_LABEL[s] for s in STYLES],
             "mats": [[m[0], m[1], m[2]] for m in MATS], "dyes": [[d[0], "#%02x%02x%02x" % d[1]] for d in DYES], "foods": FOODS, "drinks": DRINKS,
-            "goods": GOODS, "pics": PICS, "trades": TRADES, "books": BOOKS, "loads": LOADS}
+            "goods": GOODS, "pics": PICS, "trades": TRADES, "books": BOOKS, "loads": LOADS, "letters": LETTERS, "finishes": FINISH_NAMES, "ceil0": CEIL0}

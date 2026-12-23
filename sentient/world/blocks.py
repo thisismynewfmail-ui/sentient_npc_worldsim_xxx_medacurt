@@ -1055,12 +1055,21 @@ HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pa
 # The kit (sentient/world/kit.py, docs/kit.md): one block a kind, whose meta carries its facing and which of its variants it
 # is.  Appended, in the order of its table: a new kind goes at the end there.
 KIT_ID = {}              # kind -> block id
-for _d in KIT.DEFS:
-    KIT_ID[_d["kind"]] = _add("k_" + _d["kind"], _d["label"], shape="kit", solid=bool(_d["boxes"]), opaque=False, **{"pass": "opaque"},
-                              tex=_d["tex"], hardness=_d["hardness"], tool=_d["tool"], mat=_d["mat"], light=_d["light"], color=_d["color"],
-                              furniture=_d["furniture"], container=_d["container"], value=_d["value"], climb=False,
-                              tags=list(_d["tags"]) + ["kit"], kit=_d["kind"], vt=_d["vt"], boxes=_d["boxes"], use=_d["use"],
-                              mount=_d["mount"], seat=_d["seat"], tall=_d["tall"], top=_d["top"], conn=_d["conn"], walk=_d["walk"])
+
+
+def _kit(defs):
+    for d in defs:
+        KIT_ID[d["kind"]] = _add("k_" + d["kind"], d["label"], shape="kit", solid=bool(d["boxes"]), opaque=False, **{"pass": "opaque"},
+                                 tex=d["tex"], hardness=d["hardness"], tool=d["tool"], mat=d["mat"], light=d["light"], color=d["color"],
+                                 furniture=d["furniture"], container=d["container"], value=d["value"], climb=False,
+                                 tags=list(d["tags"]) + ["kit"], kit=d["kind"], vt=d["vt"], boxes=d["boxes"], use=d["use"],
+                                 mount=d["mount"], seat=d["seat"], tall=d["tall"], top=d["top"], conn=d["conn"], walk=d["walk"])
+
+
+_kit(KIT.DEFS[:KIT.FIRST])
+# A wall inside a building: plastered, and finished on every side it shows (kit.py finish(): its meta's face says nothing)
+INNER_WALL = _add("inner_wall", "Inner Wall", tex="plaster:white", hardness=1.2, tool="pickaxe", mat="stone", color=(232, 228, 218), tags=["build", "plaster"])
+_kit(KIT.DEFS[KIT.FIRST:])
 for _d in KIT.DEFS:
     if _d["pair"]:
         BLOCKS[KIT_ID[_d["kind"]]]["pair"] = KIT_ID[_d["pair"]]
@@ -1089,12 +1098,39 @@ IS_KIT = [b["shape"] == "kit" for b in BLOCKS]
 TALL = [bool(b.get("tall")) for b in BLOCKS]                     # two cells high from its own: nothing goes in the cell above it
 # furniture nobody walks over, however low it is (a low table, a grate of embers): navigation goes round it (ai/nav.py)
 NO_STEP = [b["shape"] == "kit" and bool(b["boxes"]) and not b.get("walk") for b in BLOCKS]
+FLAT = [b["shape"] == "kit" and bool(b.get("walk")) for b in BLOCKS]          # ... and what one does walk over: rugs, mats, cables, cushions
 SEAT = [b.get("seat") for b in BLOCKS]                           # how high one sits on it (kit seats; the older shapes: sim/interact.py SEAT_H)
 PAIR = [b.get("pair") or 0 for b in BLOCKS]                      # what it turns into when switched, 0: nothing
 
 
+# a wall whose room side can be finished, a floor whose underside can be a ceiling (kit.py finish(), ceiling()): the browser draws that
+# side in the finish
+_FLOORS = ("parquet", "marble_tiles", "checker_tiles", "ceramic_tiles", "terrazzo", "mosaic_tiles", "ancient_tiles", "polished_granite", "porcelain", "stone_bricks", "wood_panel",
+           "concrete_gray", "metal_plate", "jade_block", "planks_oak", "planks_pine", "planks_dark", "planks_birch", "planks_acacia", "planks_jungle", "planks_redwood", "planks_cherry")
+FINISHABLE = [b["shape"] == "cube" and b["opaque"] and ("build" in b["tags"] or b["name"] in _FLOORS) and "log" not in b["tags"] and "front" not in b["tex"]
+              and not b["station"] and b["furniture"] is None and not b["container"] for b in BLOCKS]
+
+
 def bid(name):
     return BY_NAME[name]["id"]
+
+
+def stair_corner(f, up, get):
+    """How stairs facing f (their high side there; up: hung upside down) turn at a corner: 0 straight, 1 / 2 an inner corner to the left /
+    right, 3 / 4 an outer one - bits 3-5 of their meta.  get(dx, dz) -> (block id, meta) beside them."""
+    def st(d):
+        i, m = get(*DIRS[d & 3])
+        return (m & 3) if i and SHAPE[i] == "stairs" and bool(m & 4) == bool(up) else None
+
+    def other(d):
+        return st(d) != f
+    a = st(f)
+    if a is not None and (a - f) & 1 and other(a + 2):
+        return 3 if a == (f + 3) & 3 else 4
+    c = st(f + 2)
+    if c is not None and (c - f) & 1 and other(c):
+        return 1 if c == (f + 3) & 3 else 2
+    return 0
 
 
 def block_name(i):
@@ -1288,6 +1324,8 @@ def client_registry():
         })
         if b.get("bare"):
             out[-1]["bare"] = 1
+        if FINISHABLE[b["id"]]:
+            out[-1]["fin"] = 2 if b["id"] == INNER_WALL else 1
         if b["shape"] == "kit":
             out[-1].update({k: b[k] for k in ("kit", "vt", "boxes", "mount", "conn", "top") if b[k]})
             if b.get("tall"):

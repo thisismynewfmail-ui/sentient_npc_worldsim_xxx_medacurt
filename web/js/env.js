@@ -330,6 +330,9 @@ export class Environment {
     sh.uDaylight.value = 0.12 + this.daylight * 0.98;
     sh.uSkyColor.value.setRGB(1, 1, 1).lerp(v.tmp.setRGB(1.0, 0.82, 0.68), dusk * 0.5).lerp(v.tmp.setRGB(0.55, 0.6, 0.85), clamp(1 - day));
     sh.uMinLight.value = bright ? 0.32 : 0.035;
+    // how many windows are lit, seen from afar: from dusk, most of them in the evening, few after midnight, some again before dawn
+    const hour = tod * 24, late = hour > 12 ? smoothstep(21.5, 24, hour) : 1 - smoothstep(4.5, 6.5, hour) * 0.4;
+    sh.uWindowLit.value = clamp(1 - day * 1.9 + overcast * 0.3) * (0.68 - 0.5 * late);
     sh.uFogColor.value.copy(fogCol);
     // haze: gentle with distance, thick in fog, heavier in rain and snow; warm toward a low sun
     const fogOn = gs.fog !== false;

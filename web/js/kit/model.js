@@ -25,7 +25,7 @@ const TURN_ANIM = (() => {
   return t;
 })();
 
-const KINDS = new Map();            // kind -> builder function
+export const KINDS = new Map();     // kind -> builder function
 export function def(names, fn) { for (const n of Array.isArray(names) ? names : [names]) KINDS.set(n, fn); }
 export function hasKind(kind) { return KINDS.has(kind); }
 export function kinds() { return [...KINDS.keys()]; }
@@ -122,14 +122,14 @@ export class Kit {
     nn = [nn[0] / l, nn[1] / l, nn[2] / l];
     this.quads.push({ c: cs, uv, n: nn, tex: mt[0], col: hex(mt[1] || '#ffffff'), e: o.e ?? op.e ?? 0, g: o.g ?? op.g ?? 0,
       blend: (o.blend ?? op.blend) ? 1 : 0, two: o.two ?? op.two ?? 0, anim: this.anim, pivot: this.anim ? this._tf(this.pivot) : null,
-      ao: o.ao === undefined ? 1 : o.ao, flat: !!this.xf });
+      ao: o.ao === undefined ? 1 : o.ao, flat: !!this.xf, far: o.far ? 1 : 0 });
     return this;
   }
 
   // a face given in any order round its edge: turned about if it would look the wrong way
   quad(c, uv, n, m, o = {}) {
-    const u = [c[1][0] - c[0][0], c[1][1] - c[0][1], c[1][2] - c[0][2]], w = [c[2][0] - c[0][0], c[2][1] - c[0][1], c[2][2] - c[0][2]];
-    const d = (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2];
+    let d = 0;                                           // (Newell's normal: a corner may fall on another, a wedge's tip)
+    for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) & 3]; d += (p[1] - q[1]) * (p[2] + q[2]) * n[0] + (p[2] - q[2]) * (p[0] + q[0]) * n[1] + (p[0] - q[0]) * (p[1] + q[1]) * n[2]; }
     return d >= 0 ? this.face(c, uv, n, m, o) : this.face(c.slice().reverse(), uv.slice().reverse(), n, m, o);
   }
 
@@ -283,7 +283,7 @@ function occlusion(solids, p, n, u, w, wallBack, floor) {
 function bakeModel(k, facing, mount) {
   const quads = k.quads, n = quads.length;
   const out = { n, pos: new Float32Array(n * 12), nor: new Float32Array(n * 3), uv: new Float32Array(n * 8), tex: new Array(n), col: new Uint8Array(n * 3), e: new Uint8Array(n),
-    g: new Uint8Array(n), ao: new Uint8Array(n * 4), blend: new Uint8Array(n), two: new Uint8Array(n), anim: new Uint8Array(n), piv: new Float32Array(n * 3), edge: new Int8Array(n), box: null };
+    g: new Uint8Array(n), ao: new Uint8Array(n * 4), blend: new Uint8Array(n), two: new Uint8Array(n), anim: new Uint8Array(n), piv: new Float32Array(n * 3), edge: new Int8Array(n), far: null, box: null };
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   const f = facing & 3;
   const R = (p, c = 8) => (f === 0 ? [p[0], p[1], p[2]] : f === 1 ? [2 * c - p[2], p[1], p[0]] : f === 2 ? [2 * c - p[0], p[1], 2 * c - p[2]] : [p[2], p[1], 2 * c - p[0]]);
@@ -308,6 +308,7 @@ function bakeModel(k, facing, mount) {
     out.col[i * 3] = q.col[0]; out.col[i * 3 + 1] = q.col[1]; out.col[i * 3 + 2] = q.col[2];
     out.e[i] = Math.round(Math.max(0, Math.min(1, q.e)) * 255); out.g[i] = Math.round(Math.max(0, Math.min(1, q.g)) * 100);
     out.blend[i] = q.blend; out.two[i] = q.two;
+    if (q.far) (out.far || (out.far = new Uint8Array(n)))[i] = 1;           // (drawn only from afar, in place of what is seen through near)
     out.anim[i] = f & 1 ? TURN_ANIM[q.anim] : q.anim;
     if (q.pivot) { const p = R(q.pivot); out.piv[i * 3] = p[0]; out.piv[i * 3 + 1] = p[1] + dy; out.piv[i * 3 + 2] = p[2]; }
     // a face lying in a side of the cell: hidden when that neighbour is solid
@@ -334,13 +335,27 @@ export function modelOf(id, meta, conn = 0, sink = 0) {
   let m = CACHE.get(key);
   if (m) return m;
   let kind = T.kit[id], on = true;
-  if (!kind) return null;
+  if (!kind) {                         // a bed's half, a trade's bench: blocks older than the kit (old.js)
+    if (!modelled(id)) return null;
+    m = T.shape[id] === 'bed' ? bakeModel(bedOf(id, meta), meta & 3, 'floor') : bakeModel(buildKit(T.model[id], meta >> 2, 0, true, 0, 'style'), meta & 3, 'floor');
+    CACHE.set(key, m);
+    return m;
+  }
   if (kind.endsWith('_off')) { kind = kind.slice(0, -4); on = false; }
   const k = buildKit(kind, meta >> 2, conn, on, sink, T.vt ? T.vt[id] : 'style');
   m = bakeModel(k, meta & 3, T.mount[id]);
   if (CACHE.size > 6000) CACHE.clear();
   CACHE.set(key, m);
   return m;
+}
+// is this older block drawn by a model?
+export function modelled(id) { const n = T.model && T.model[id]; return !!n && KINDS.has(n === 'bed' ? 'bed_head' : n); }
+let bedCloth = null;
+export function setBed(o) { bedCloth = o; }
+function bedOf(id, meta) {             // meta: facing toward the head, +4 the head's half, above them 1 + people * 2 + rich (0: anybody's)
+  const q = meta >> 3, c = T.bedCol[id] || [138, 42, 50];
+  Object.assign(bedCloth, { blanket: '#' + c.map((v) => Math.min(255, v | 0).toString(16).padStart(2, '0')).join(''), straw: T.name[id] === 'bed_straw', roll: T.name[id] === 'bedroll' });
+  return buildKit(meta & 4 ? 'bed_head' : 'bed_foot', q ? 1 + ((q - 1) >> 1) * 5 + ((q - 1) & 1 ? 3 : 1) : 0, 0, true, 0, 'style');
 }
 export function buildKit(kind, variant, conn, on, sink, vt) {
   const k = new Kit(kind, variant, conn, on, sink, paletteOf(vt, variant, kind));

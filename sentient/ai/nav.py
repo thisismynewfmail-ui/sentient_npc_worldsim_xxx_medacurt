@@ -162,6 +162,8 @@ def surface(world, x, y, z):
         return None
     if b0 and B.IS_LIQUID[b0]:
         return None
+    if b0 and B.NO_STEP[b0]:
+        return None                              # (furniture, however low, is gone round)
     bx0 = block_boxes(world, x, y, z, b0, doors_open=True) if b0 else ()
     if bx0:
         top = max(b[4] for b in bx0)
@@ -171,7 +173,7 @@ def surface(world, x, y, z):
             return None  # stand on top of stairs from the cell above
         return None
     b1 = world.get(x, y - 1, z)
-    if b1 is None or b1 == 0:
+    if b1 is None or b1 == 0 or B.NO_STEP[b1]:
         return None
     bx1 = block_boxes(world, x, y - 1, z, b1)
     if not bx1:

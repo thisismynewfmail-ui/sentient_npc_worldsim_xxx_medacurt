@@ -1,0 +1,66 @@
+"""The architects of generation 4 (docs/generation4.md): the structure library's buildings, dressed.
+
+The bones are generation 3's - an archetype, a massing, storeys, stairs, rooms laid out by flood fill, every stand point proven
+reachable (structures/engine.py) - and stay so.  What one sees is new: walls with depth (language.py says how each people
+composes a front, facade.py builds it: bays, pilasters, string courses and cornices, framed windows with sills, hoods and
+shutters, balconies, shopfronts under awnings with the trade's emblem hung out), roofs with dormers, crestings, chimney pots
+and turrets (roofs4.py), and rooms with panelled and papered walls, ceilings, curtains, and furniture of the people's own make
+for the class of house it stands in, laid and lived in (interior.py).  Built of the kit's pieces (world/kit.py).
+
+build_structure(spec) is what plot_blueprint calls for a spec with "gen": 4; it answers like structures.build_structure.
+"""
+import traceback
+
+from ..structures import GEN2_KINDS, GEN2_TOWER_KINDS, _gen2_checked, _build_mega3, archetype_of
+from ..structures import validate as V
+
+STATS = {"built": 0, "retried": 0, "fallback": 0, "errors": []}
+
+
+def _note(what):
+    if len(STATS["errors"]) < 40:
+        STATS["errors"].append(what)
+
+
+def build_structure(spec):
+    """A blueprint for a generation-4 plot."""
+    from . import dress
+    kind = spec.get("kind")
+    if spec.get("arch"):
+        from ..structures import catalogue as C
+        a0 = C.get(spec["arch"])
+        if a0 is not None and a0.builder:
+            return dress.other(_build_mega3(dict(spec, gen=3), a0), spec)
+    if kind in GEN2_KINDS or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):
+        return dress.other(_gen2_checked(spec), spec)
+    from .engine import Engine4
+    from .language import style_for
+    arch = archetype_of(spec)
+    style = style_for(spec.get("culture", "hearth"))
+    ruined = bool(spec.get("ruined"))
+    sp = dict(spec)
+    sp.pop("ruined", None)
+    stations = list(sp.get("stations") or arch.stations or [])
+    for attempt, (massing, plain) in enumerate(((None, False), (None, True), ("rect", False), ("rect", True), ("rect1", True))):
+        s2 = dict(sp, floors=1) if massing == "rect1" else sp
+        try:
+            eng = Engine4(s2, arch, style, massing_kind="rect" if massing == "rect1" else massing)
+            eng.plain = plain                    # (a front without its relief: the last thing tried before a simpler shape)
+            bp = eng.build()
+        except Exception:
+            _note("%s %s %s\n%s" % (arch.id, spec.get("culture"), massing, traceback.format_exc()))
+            continue
+        errs = V.check(bp, stations)
+        if errs:
+            _note("%s %s %s %dx%d%s: %s" % (arch.id, spec.get("culture"), eng.massing_kind, eng.w, eng.d, " plain" if plain else "", "; ".join(errs[:3])))
+            continue
+        STATS["built"] += 1
+        if attempt:
+            STATS["retried"] += 1
+        if ruined:
+            from ..ruins import collapse
+            collapse(bp, eng.rng, max(1, bp.top))
+        return bp
+    STATS["fallback"] += 1
+    from ..structures import build_structure as build3
+    return build3(dict(spec, gen=3))

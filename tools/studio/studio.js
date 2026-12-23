@@ -61,7 +61,7 @@ async function shot(s) {
   env.weather = null;
   env.setWeather({ cloud: s.cloud ?? 0.35, kind: s.falling || 'none', precip: s.falling ? 0.8 : 0, speed: 3, wind: [1, 0.3], fog: s.fog || 0, storm: s.storm || 0, temp: 14, snow: s.snow || 0, wet: s.wet || 0,
     snowf: { x0: 0, z0: 0, G: 16, cell: 4096, v, gen: 3 } });
-  for (const c of world.chunks.values()) if (c.nearMeshes) for (const m of c.nearMeshes) m.visible = true;
+  for (const c of world.chunks.values()) if (c.nearMeshes) for (const m of c.nearMeshes) m.visible = (s.far ? false : true) !== m.userData.lod;
   env.time = s.time ?? 3.3;
   env.update(0.016, camera.position); env.shadows.t = 0; env.update(0.016, camera.position);
   world.materials.shared.uCut.value = s.cut ?? 9999;
