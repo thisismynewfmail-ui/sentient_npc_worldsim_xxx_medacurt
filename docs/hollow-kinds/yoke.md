@@ -3,7 +3,7 @@
 *Eshoul-Kael, "the two who lift". Engine Deck, the well hall. Two places, twelve metres apart, on one bone.*
 
 ## What it is
-Something long dead lies buried to the brows in the floor of the well hall. Its skull is the pivot, and its spine lies half out of the floor to either side, five ribbed vertebrae a side, one over each of the hall's sockets. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
+Something long dead lies buried to the brows in the floor of the well hall. Its skull - three pairs of sockets, a crest of blades, no beast anyone has a name for - is the pivot, and its spine lies half out of the floor to either side, five ribbed vertebrae a side, one over each of the hall's sockets. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
 black bone twelve metres long. At each end a jawbone hangs from two cords and lies across a woman's shoulders. When one bends her knees the other rises. The beam works the
 skull's own lower jaw, the jaw pumps, water falls from its teeth into a trough and runs through two ribbed throats to three caged cisterns behind it. Everything in the hive that drinks, drinks this.
 
@@ -44,6 +44,34 @@ never yoked together again. Nothing harsher follows. The empty beam raises the h
 
 ## What to watch for
 The jaw works but nothing falls from the teeth: the valve is foul. The beads under the beam dim: it stands level. One woman bends deeper than the other: she is carrying. A bar hanging still: somebody got away.
+
+## The row
+
+| | |
+|---|---|
+| block | 510 `hdev_yoke` "Twin Yoke", cube, light 4 |
+| decks, halls | 3: `well_hall` |
+| tier | A |
+| places | 2, pose `yoke` |
+| release | "Unyoke her" |
+| power | draws none |
+| makes a game hour | water 8, heat 0.08 |
+| uses a game hour | nothing |
+| holds | adds room for water 20 |
+| wanted most by | the labor doctrine |
+
+How the rates are read: a beam with both ends worked.
+
+The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+
+| key | step | what it says |
+|---|---|---|
+| `sr` | 1 | strokes a minute |
+| `lock` | 0 | the beam locked |
+| `car` | 0 | who carries for both, 0..2 |
+| `cis` | 0.05 | the cisterns, 0..1 |
+| `vlv` | 0 | the water main shut |
+| `bias` | 0.25 | the pivot's bias, 0..1 |
 
 ## Files
 `kspec/yoke.py` the row - `dev_yoke.py` the rule, the panel - `klines/yoke.py` her words - `kind_yoke.js`, `pose_yoke.js` the model and her pose - `tests/kinds/yoke.py` its own checks.

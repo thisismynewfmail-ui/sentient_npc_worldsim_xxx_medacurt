@@ -69,5 +69,5 @@ ROW = dict(
     social={"adjacent": "pair", "range": 13.0, "channel": None},      # (the beam is twelve metres: they call along it)
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"labor": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )
