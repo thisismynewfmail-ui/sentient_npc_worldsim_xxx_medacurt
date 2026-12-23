@@ -223,7 +223,7 @@ function body(far) {
     const g = latheX([[0, 0.135], [0.36, 0.12], [0.76, 0.1], [1.0, -0.02]], { seg: 14, q: 1 }), P = g.attributes.position;
     for (let n = 0; n < P.count; n++) {                    // (square enough to hide the block, its rim run out into toes)
       const x = P.getX(n), z = P.getZ(n), r = Math.hypot(x, z), a = Math.atan2(x, z), toe = Math.abs(Math.cos(a * 3.5 + 0.4));
-      P.setXYZ(n, x * (r > 0.9 ? 0.74 + 0.18 * toe : 1), P.getY(n) + (r > 0.3 && r < 0.9 ? 0.05 * toe : 0), z * (r > 0.9 ? 0.74 + 0.18 * toe : 1));
+      P.setXYZ(n, x * (r > 0.9 ? 0.62 + 0.4 * toe : 1), P.getY(n) + (r > 0.3 && r < 0.9 ? 0.05 * toe : 0), z * (r > 0.9 ? 0.62 + 0.4 * toe : 1));
     }
     g.computeVertexNormals(); dark.push(g);
   }
@@ -254,7 +254,7 @@ const KIND = {
   beacons: [[0, 1.1, 0.55, 0.9, 'ichor', (d) => (d.st.back ? 0.05 : 0.3 + 0.7 * c01(d.st.fl)) * d.glowK]],
   pick: [[-0.75, 0, -1.55, 0.75, 0.95, 0.3], [-0.5, 0, 0.3, 0.5, 1.6, 0.8]],
   // hands: on the crest from behind it, on the foot of the spine; never over her
-  service: { collect: ['lift', [0.05, 1.2, 0.72], 'ichor_vial'], restart: ['crank', [0.5, 0.42, -1.45]], _: ['probe', [0.5, 0.5, -1.42], 'wand'] },
+  service: { collect: ['lift', [0.05, 1.2, 0.72], 'ichor_vial'], restart: ['crank', [0.5, 0.42, -1.45]], _: ['tend', [0.5, 0.5, -1.42]] },
   sound: { r: 14, fn: 'bellows' },
 
   // (near, the dark parts - hide, cords, hoses, cups - are no static body: they are drawn dry and black with the sleeves' own
@@ -285,7 +285,7 @@ const KIND = {
     v.thread = D._flex(7, 5, 3, S.m.vein, v.vein, near);
     v.end = FLASK.map((f) => new THREE.Vector3(f[0] * 0.98, f[1] + f[4] * 0.1, f[2] + f[3] * 0.9));
     v.fall = FLASK.map((f) => new THREE.Vector3(f[0] * 1.05, 0.02, f[2] + 0.06));
-    v.port = new THREE.Vector3(...PORT); v.node = new THREE.Vector3(...NODE); v.elbow = new THREE.Vector3(); v.laid = -1; v.leaks = null;
+    v.port = new THREE.Vector3(...PORT); v.node = new THREE.Vector3(...NODE); v.elbow = new THREE.Vector3(); v.hang = new THREE.Vector3(PORT[0] - 0.05, PORT[1] - 0.42, PORT[2] - 0.04); v.tip = v.hang.clone(); v.hung = false; v.laid = -1; v.leaks = null;
     v.leak = new THREE.Vector3(FLASK[CRACKED][0] + 0.05, FLASK[CRACKED][1] + 0.05, FLASK[CRACKED][2] - 0.07); v.drain = new THREE.Vector3(FLASK[CRACKED][0] + 0.02, 0.02, 0.54);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.q = new THREE.Vector3(); v.w = new THREE.Vector3(1, 0.4, 0);
     v.pts = Array.from({ length: SEG + 1 }, () => new THREE.Vector3());
@@ -335,13 +335,13 @@ function read(dev, v) {
 
 const NOHOLD = { bl: null }, k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);     // (biomech's c01 makes garbage in a frame)
 function pump(dev, v, f, ho) {
-  const st = v.is, s = v.s, dt = f.dt, own = Number.isFinite(ho.bl) ? 1 : 0, e1 = 1 - Math.exp(-dt * 1.5), go = st.on * dev.pwK, any = Math.min(1, go * 100);
-  s.dt = dt; st.far = f.full ? 1 : 2;
+  const st = v.is, s = v.s, dt = f.dt, own = Number.isFinite(ho.bl) ? 1 : 0, e1 = 1 - Math.exp(-dt * 1.5), go = st.on * k01(dev.pw * 5) * dev.pwK, any = Math.min(1, go * 100);
+  s.dt = dt; st.far = 1 + 1.6 * k01((dev.dist - 10) / 18);
   s.wv += (st.wv * go - s.wv) * e1; s.pr += (st.pr * go - s.pr) * e1;
-  s.on += (st.run * dev.pwK - s.on) * e1; s.lit += (0.25 + 0.75 * any - s.lit) * e1;
+  s.on += (Math.min(1, st.run) * go - s.on) * e1; s.lit += (0.25 + 0.75 * any - s.lit) * e1;
   // the bladder: her hold says how full it stands; with nobody near it follows the pump (fills in 50 s, empties in 20)
   s.bl += Math.max(-dt * 0.05, Math.min(dt * 0.02, own * k01(ho.bl) + (1 - own) * st.pr * any - s.bl));
-  v.beat.dt = dt * (0.4 + 0.6 * s.wv); pulseStep(dev, 0.25, v.beat);       // (a slower wave is a slower clock: a rate handed over is a number boxed)
+  v.beat.dt = dt * any * (0.4 + 0.6 * s.wv); pulseStep(dev, 0.25, v.beat);       // (a slower wave is a slower clock: a rate handed over is a number boxed)
 }
 
 // the crown: five flasks one after another; a holed one runs dry in 20 s, and mended it fills with the rest; a burst crown is
@@ -464,11 +464,17 @@ function threads(D, dev, v, m, ho) {
     v.laid = state; s.wide = 0.0034 * Math.sqrt(s.spill);
     for (let i = 0; i < 5; i++) { if (state === 1) T.set(i + 1, v.node, v.end[i], 0.03, 0.0024); else if (state === 2) T.set(i + 1, v.end[i], v.fall[i], 0, s.wide); else T.hide(i + 1); }
   }
+  // (out of her arm, or with nobody there, it hangs from the port: it is drawn back to that place, not gone from one frame to the next)
   if (m && m.j.elbowL && !(ho && ho.ln === 0)) {
     v.elbow.x = -0.6; v.elbow.y = 0.3; v.elbow.z = -m.B.armD * 0.5 - 0.6; m.j.elbowL.localToWorld(v.elbow); D._toLocal(dev, v.elbow, v.elbow);
+    if (v.tip.x === v.hang.x) v.tip.copy(v.elbow); else v.tip.lerp(v.elbow, 0.12);
+    if (v.tip.distanceToSquared(v.elbow) < 0.0009) v.tip.copy(v.elbow);
     v.w.x = 2.5; v.w.y = -1;                                // (it arches up and outward, clear of her upper arm)
-    T.set(0, v.elbow, v.port, 0.075, 0.0026, v.w);
-  } else T.hide(0);
+    T.set(0, v.tip, v.port, 0.075, 0.0026, v.w);
+  } else if (v.tip.x !== v.hang.x || !v.hung) {
+    v.tip.lerp(v.hang, 0.06); v.hung = v.tip.distanceToSquared(v.hang) < 0.0004; if (v.hung) v.tip.copy(v.hang);
+    T.set(0, v.tip, v.port, 0.03, 0.0026, v.w);
+  }
   T.commit();
 }
 
