@@ -687,8 +687,10 @@ def unreserve(dev, slot=None, nid=None):
     return n
 
 
-def free_slot(dev, nid=None):
-    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+def free_slot(dev, nid=None, hive=None, sm=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first), and hers to have (the kind's
+    slot_ok, devices.slot_ok: hive and sm - her index entry - are what it is asked with)."""
+    from .devices import slot_ok
     occ = dev.get("occ") or ()
     res = dev.get("res") if isinstance(dev.get("res"), list) else ()
     mine = None
@@ -700,7 +702,7 @@ def free_slot(dev, nid=None):
         if r is not None and r == nid:
             mine = i
             break
-        if r is None and first is None:
+        if r is None and first is None and slot_ok(hive, dev, i, sm):
             first = i
     return mine if mine is not None else first
 
@@ -1153,7 +1155,7 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot = free_slot(dev, nid)
+    slot = free_slot(dev, nid, hive, sm)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1246,7 +1248,7 @@ def _landing(H, hive, m, sm, dev):
     if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
         if isinstance(slot, int) and _usable(hive, dev, slot, nid):
             return dev, slot
-        s2 = free_slot(dev, nid)
+        s2 = free_slot(dev, nid, hive, sm)
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
@@ -1254,7 +1256,7 @@ def _landing(H, hive, m, sm, dev):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
-            s3 = free_slot(d2, nid)
+            s3 = free_slot(d2, nid, hive, sm)
             if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
                 return d2, s3
     return None

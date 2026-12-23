@@ -6,6 +6,7 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     doors       no machine takes anyone hollow.takeable refuses (put, put_record, a move, alloc's plan)
     looks       a new machine carries its kind's declared colours, a save's the ones it lacks (devices.own_looks)
     crown       every way out of a crowned kind takes the crown off, to its owner, and logs why (Devices._crown_off)
+    places      a kind's slot_ok gives a place of a role of its own to whom it is for, by every hand
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
@@ -445,6 +446,52 @@ def crown():
     H.devices.put(n, b["id"], None, "a1")
     check(n.d["ahold"]["dev"] == b["id"] and bool(n.d.get("crown")), "moved on to another crowned kind she wears it still")
     check(errors.counts() == {}, "crown: no error in any of it %s" % errors.counts())
+
+
+@section
+def places():
+    """A place with a role of its own: only those its kind's slot_ok lets have it are given it, by every hand."""
+    from sentient.hollow import alloc as A
+    from sentient.hollow import background as BG
+    asked = []
+
+    def slot_ok(self, hive, dev, slot, sm):
+        """Place 0 is anybody's, place 1 a mender's."""
+        asked.append((hive is not None and hive.get("id"), slot, sm is not None))
+        return slot == 0 or bool(sm and (sm.get("skills") or {}).get("healing", 0.0) > 0.5)
+    H, hive, dev = place("ward", type("Ward", (D.Kind,), {"slot_ok": slot_ok}))
+    a, b, m = (person(H, i, seed=k, world=False) for k, i in enumerate("abm"))
+    for i in "abm":
+        sm = H.s.npcs.index[i]
+        sm.update(ax="captive", taken={"hive": hive["id"], "stage": "taken"},
+                  skills={"healing": 0.9 if i == "m" else 0.0})
+    check([H.devices.free_slot(dev, i) for i in "abm"] == [0, 0, 0] and H.devices.free_slot(dev) == 0, "all free: the first, for each of them")
+    check(H.devices.put_record("a", dev["id"], None) is None and dev["occ"] == ["a", None], "the first is taken")
+    got = [(H.devices.free_slot(dev, i), BG.free_slot(dev, i, hive, H.s.npcs.index[i])) for i in ("b", "m", None) if i] + \
+        [(H.devices.free_slot(dev), BG.free_slot(dev, None, hive))]
+    check(got == [(None, None), (1, 1), (None, None)], "the mender's place is given to a mender alone, in the world and out of it (%s)" % got)
+    check(H.devices.put_record("b", dev["id"], None) == "full" and BG.move(H, hive, "b", dev["id"], "x", 1, (), H.now()) == "full",
+          "anyone else is told it is full")
+    mv = BG.move(H, hive, "m", dev["id"], "x", 1, (), H.now())
+    check(isinstance(mv, dict) and mv["slot"] == 1, "and a move for the mender is given it")
+    BG.cancel(H, hive, "m")
+    check(all(x[0] == hive["id"] for x in asked), "the hook is always asked with its hive")
+
+    def open_places(n):
+        snap = {"now": 0.0, "hive": hive, "cands": [], "devices": [{"id": dev["id"], "kind": "ward", "deck": 1, "slots": 2, "free": n}],
+                "kinds": dict(K.SPECS)}
+        return sum(p[3] for p in A._Decision(snap, None, random.Random(1)).free.get("ward") or ())
+    check(open_places(1) == 0, "alloc counts no place its plan may not fill (%s)" % open_places(1))
+    dev["occ"][0] = None
+    check(open_places(2) == 1, "and the one it may (%s)" % open_places(2))
+    HS.forget_kind("ward")
+    H, hive, dev = place("ward")
+    check(H.devices.free_slot(dev) == 0 and BG.free_slot(dev) == 0 and open_places(2) == 2, "a kind without the hook: any place, as before")
+    HS.forget_kind("ward")
+    H, hive, dev = place("ward", type("Ward2", (D.Kind,), {"slot_ok": lambda self, *a: 1 / 0}))
+    r, _ = said(H.devices.free_slot, dev)
+    check(r is None and errors.counts(), "a hook that raises gives no place away, and is reported")
+    HS.forget_kind("ward")
 
 
 def main():

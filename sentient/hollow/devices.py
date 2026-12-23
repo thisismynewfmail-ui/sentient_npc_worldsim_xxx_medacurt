@@ -519,6 +519,32 @@ def published(dev):
     return dict(st) if keys is None else {k: v for k, v in st.items() if k in keys}
 
 
+def slot_ok(hive, dev, slot, sm=None):
+    """May this free place be given to her?  The kind's optional hook slot_ok(hive, dev, slot, sm) -> bool, for a kind whose
+    places are not all alike (the Mending Arbour's board and its healer's stool); a kind without it gives any place to
+    anyone.  sm: her index entry (she may be out of the world: there is no body to read), or None when the hive plans with
+    nobody named yet - is this one of the places its plan may count on filling?  Asked by every hand that looks for a
+    place: Devices.free_slot, background.free_slot, alloc's count (shut_slots).  A hook that raises says no."""
+    fn = getattr(KINDS.get((dev or {}).get("kind")), "slot_ok", None)
+    if fn is None:
+        return True
+    try:
+        return bool(fn(hive, dev, slot, sm))
+    except Exception:
+        errors.report("a Hollow device: whose place it is", who=(dev or {}).get("id"))
+        return False
+
+
+def shut_slots(hive, dev_id):
+    """How many of a device's free places its kind keeps from the hive's plan (slot_ok with nobody named)."""
+    dev = ((hive or {}).get("devices") or {}).get(dev_id) if isinstance(dev_id, str) else None
+    if getattr(KINDS.get((dev or {}).get("kind")), "slot_ok", None) is None:
+        return 0
+    res = dev.get("res") if isinstance(dev.get("res"), list) else ()
+    return sum(1 for i, o in enumerate(dev.get("occ") or ())
+               if not o and (i >= len(res) or res[i] is None) and not slot_ok(hive, dev, i))
+
+
 def own_looks(dev):
     """The machine's looks (dev["cfg"]) filled in from its kind's table where it has none or lacks a field: the declared
     colours, as the panel shows them and its reset sets them (panel_math.clean_cos) - so the browser never paints a machine
@@ -1702,7 +1728,8 @@ class Devices:
         its ETA) is no other hand's: not the Cantor's, a crown's walk, the vital floor's nor a put's; one reserved for
         `nid` herself is hers first.  A reservation for a woman in the world (an order a Keeper carries out) holds
         nobody back, as before - the Keeper bringing her finds the place by `nid`, a place in the world goes to whoever
-        brings someone first, and _put refuses a taken one."""
+        brings someone first, and _put refuses a taken one.  A place its kind keeps for somebody else (slot_ok) is not
+        free for her."""
         occ = dev.get("occ") or ()
         res = dev.get("res") if isinstance(dev.get("res"), list) else ()
         active = self.s.npcs.active
@@ -1715,7 +1742,7 @@ class Devices:
                 return i
             if isinstance(r, str) and r not in active:
                 continue                            # (a pending move's place out of the world)
-            if first is None:
+            if first is None and slot_ok(self.get(dev.get("id"))[0], dev, i, self.s.npcs.index.get(nid) if nid else None):
                 first = i
         return first
 

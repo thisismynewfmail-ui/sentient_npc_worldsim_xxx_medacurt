@@ -1248,6 +1248,7 @@ class _Decision(object):
         kinds, beds = self.plan.kinds, self.plan.beds
         sh = snap.get("shift")
         rosters = False
+        from .devices import shut_slots
         for d in devs:
             k = d.get("kind")
             if type(k) is not str and not _hashable(k) or k not in kinds:
@@ -1256,7 +1257,7 @@ class _Decision(object):
                 rosters = True
             if not _usable(d):
                 continue
-            n = int(_num(d.get("free"), 0.0))
+            n = int(_num(d.get("free"), 0.0)) - shut_slots(self.hive, d.get("id"))    # (places of a role of their own)
             if n > 0:
                 self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), _hall(d.get("hall")), n])
         self.rosters = rosters and not (isinstance(sh, dict) and sh.get("cut"))
