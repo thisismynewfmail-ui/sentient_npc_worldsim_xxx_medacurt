@@ -581,9 +581,9 @@ try {
   g.sent.length = 0;
   // an empty spec
   const P2 = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'cocoon', label: 'Lithic Cocoon', v: 1, occ: [null], st: {}, cfg: {}, pw: 1,
-    actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: false, why: 'Nobody is inside' }], fields: [] });
+    actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: false, why: 'Nobody is in its bands' }], fields: [] });
   const t2 = P2.el.textContent;
-  out.panelEmpty = { nobody: t2.includes('Nobody is held here.'), why: t2.includes('Nobody is inside'), disabled: P2.el.querySelector('button[data-a="free"]').disabled,
+  out.panelEmpty = { nobody: t2.includes('Nobody is held here.'), why: t2.includes('Nobody is in its bands'), disabled: P2.el.querySelector('button[data-a="free"]').disabled,
     settingsHidden: P2.el.querySelector('.hdp-section').style.display === 'none', meters: P2.el.querySelectorAll('.hdp-meter').length };
   // the block goes (broken): the panel closes
   g.player.pos = [10.5, 41, 11];
