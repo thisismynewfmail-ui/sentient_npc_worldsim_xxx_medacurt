@@ -283,25 +283,32 @@ export class Hollow {
     const K = dev ? this.kindDef(dev.kind) : null;
     return K && K.crown && typeof K.crown === 'object' ? K.crown : null;
   }
-  // where and how an alien works at a device (CLIENT 7.1): KIND[k].service[job] (else its `_`, else the tend style at the
-  // device's middle) - its point turned into the world by the device's frame, then into the alien's own (out.fwd, out.up
-  // from her feet, out.side to her right, metres), with the style and the prop; null when the device is unknown
+  // where and how an alien works at a device (CLIENT 7.1): the kind's service row for the job (else its `_`, else the tend
+  // style at the device's middle) - [style, [x, y, z], prop, frame] - its point turned into the world by the device's frame,
+  // then into the alien's own (out.fwd, out.up from her feet, out.side to her right, metres), with the style, the prop and
+  // whether a row named the point (out.row: chores.js reaches for no other); null when the device is unknown. The point is
+  // in the model's own frame, as the kind's pick boxes and beacons are - where the layout puts the model (tile.g.ax) -, or
+  // with frame 'a' in the anchor cell's (its floor's centre, -z the way the device faces: a console beside the stand). The
+  // table is the kind's `service`, or the one its layoutOf gives for this device's layout (devices.js)
   serviceTarget(tend, e, out) {
     if (!tend || typeof tend !== 'object' || !okAt(tend.at) || !e || !e.pos) return null;
     const dev = this.devOf(tend);
     if (!dev) return null;
     const K = this.kindDef(typeof tend.k === 'string' ? tend.k : dev.kind);
-    const svc = K && K.service && typeof K.service === 'object' ? K.service : null;
+    const svc = dev.service && K === dev.K ? dev.service : K && K.service && typeof K.service === 'object' ? K.service : null;
     const row = svc ? (typeof tend.j === 'string' && Object.prototype.hasOwnProperty.call(svc, tend.j) ? svc[tend.j] : svc._) : null;
     const w = this._sv, o = out || {};
     if (Array.isArray(row) && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(Number.isFinite)) {
       const yaw = -(((+dev.f | 0) % 4) + 4) % 4 * Math.PI / 2, c = Math.cos(yaw), s = Math.sin(yaw), q = row[1];
-      w.set(dev.pos[0] + 0.5 + q[0] * c + q[2] * s, dev.pos[1] + q[1], dev.pos[2] + 0.5 - q[0] * s + q[2] * c);
+      const own = row[3] !== 'a' && Number.isFinite(dev.ox) && Number.isFinite(dev.oy) && Number.isFinite(dev.oz);
+      const ox = own ? dev.ox : dev.pos[0] + 0.5, oy = own ? dev.oy : dev.pos[1], oz = own ? dev.oz : dev.pos[2] + 0.5;
+      w.set(ox + q[0] * c + q[2] * s, oy + q[1], oz - q[0] * s + q[2] * c);
       o.style = typeof row[0] === 'string' ? row[0] : 'tend';
       o.prop = typeof row[2] === 'string' ? row[2] : null;
+      o.row = true;
     } else {
       if (dev.mid && Number.isFinite(dev.mid.x)) w.copy(dev.mid); else w.set(dev.pos[0] + 0.5, dev.pos[1] + 1, dev.pos[2] + 0.5);
-      o.style = 'tend'; o.prop = null;
+      o.style = 'tend'; o.prop = null; o.row = false;
     }
     const ay = e.obj && Number.isFinite(e.obj.rotation.y) ? e.obj.rotation.y : 0;
     const dx = w.x - e.pos[0], dy = w.y - e.pos[1], dz = w.z - e.pos[2];

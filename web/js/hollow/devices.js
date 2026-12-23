@@ -79,6 +79,15 @@ const NOOP = () => {};
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 const G0 = Object.freeze({});
+// two layouts (a tile's g: plain JSON) alike, value for value
+function sameG(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!sameG(a[i], b[i])) return false; return true; }
+  for (const k in a) if (!sameG(a[k], b[k])) return false;
+  for (const k in b) if (!(k in a)) return false;
+  return true;
+}
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
@@ -2197,6 +2206,7 @@ for (const k in KIND) {
   if (!Array.isArray(K.beacons)) K.beacons = [];
   if (!Array.isArray(K.reads)) K.reads = [];
   if (!Array.isArray(K.pick)) K.pick = [];
+  if (typeof K.layoutOf !== 'function') K.layoutOf = null;
   if (!K.demo || typeof K.demo !== 'object') K.demo = { st: {}, occ: K.seats.length };
   if (!Array.isArray(K.view)) K.view = VIEW_BY[K.tier];
   if (!Array.isArray(K.detail)) K.detail = DETAIL_BY[K.tier];
@@ -2229,21 +2239,11 @@ export function kindMeta(kind) {
     carried: !!K.carried, span: K.span || null, batch: !!K.batch, far: !!K.far, beacons: K.beacons.length, reads: K.reads.slice(), pick: K.pick.map((b) => b.slice()),
     sound: K.sound ? Object.assign({}, K.sound) : (has(SOUNDING, kind) ? { r: SOUND_R } : null), standin: K.standin ? JSON.parse(JSON.stringify(K.standin)) : null,
     stub: !!K.stub, v1: V1_KINDS.includes(kind), onFx: typeof K.onFx === 'function', origin: K.origin.slice(0, 3),
-    atOf: typeof K.atOf === 'function', variant: typeof K.variant === 'function', hx: typeof K.hx === 'function', sig: typeof K.sig === 'function',
+    atOf: typeof K.atOf === 'function', layoutOf: !!K.layoutOf, variant: typeof K.variant === 'function', hx: typeof K.hx === 'function', sig: typeof K.sig === 'function',
     soundFn: K._snd ? (K.sound && typeof K.sound.fn === 'string' && has(SOUNDING, K.sound.fn) ? K.sound.fn : kind) : null,
   };
 }
 
-// ------------------------------------------------------------------------------------------------- cross-device batches
-// One batch (CLIENT 3.5): the static part `part` ('base' or 'far') of the kind `kv` on deck `deck`, drawn for every device
-// in it by one InstancedMesh per material. Each mesh's geometry shares the merged part's attributes by reference (nothing
-// copied) and adds the instance columns iA (sky light, block light, power, glow strength) and iC (glow colour) - the lit
-// materials' and the glow's own iA (a lit surface glows with uGlowI, the glow part with its own strength), one iC.
-// Rows: add appends, remove swaps the last row into the hole (O(1)), set rewrites a row's columns; capacity doubles when
-// full (the only allocation: never in steady state).
-// a set of flex tubes (biomech.flexTubes' geometry: n tubes of seg + 1 rings of radial + 1 vertices, CLIENT 1.4) laid by
-// the hub's own setter - the same tube as biomech's set: points on a line from a to b sagging `sag` metres (along -up,
-// world down by default), a frame carried along it (parallel transport), a ring of radius r round each point - in plain
 // where an effect happened: its `pos`, then its further anchors - `also: [[x, y, z], ...]`, one effect at several devices
 // (an inner and an outer gallery round one spire: the bolt and its crack play once, at pos; every device named hears it
 // and everybody held there flinches) -, each cell once and at most FX_PLACES of them; [] for a message without a place
@@ -2263,6 +2263,16 @@ export function fxPlaces(m) {
   return out;
 }
 
+// ------------------------------------------------------------------------------------------------- cross-device batches
+// One batch (CLIENT 3.5): the static part `part` ('base' or 'far') of the kind `kv` on deck `deck`, drawn for every device
+// in it by one InstancedMesh per material. Each mesh's geometry shares the merged part's attributes by reference (nothing
+// copied) and adds the instance columns iA (sky light, block light, power, glow strength) and iC (glow colour) - the lit
+// materials' and the glow's own iA (a lit surface glows with uGlowI, the glow part with its own strength), one iC.
+// Rows: add appends, remove swaps the last row into the hole (O(1)), set rewrites a row's columns; capacity doubles when
+// full (the only allocation: never in steady state).
+// a set of flex tubes (biomech.flexTubes' geometry: n tubes of seg + 1 rings of radial + 1 vertices, CLIENT 1.4) laid by
+// the hub's own setter - the same tube as biomech's set: points on a line from a to b sagging `sag` metres (along -up,
+// world down by default), a frame carried along it (parallel transport), a ring of radius r round each point - in plain
 // arithmetic on its own arrays: no vector methods, so a frame's cords and arms make no garbage (a number passed between
 // calls that are not inlined is a new heap number each time)
 class Flex {
@@ -2438,7 +2448,8 @@ class KindBatch {
 // The far lights of the factory (CLIENT 3.6): one Points draw for every beacon of every device in the beacon tier (and,
 // coming up over the last metres of the far model's range, of those about to reach it - so a device never pops: its light
 // is already there when its body goes). Re-listed every quarter second; each beacon's strength is the device's own,
-// moved at most 0.2 an update (a watched glow, kept on the device: dev.bk).
+// moved at most 0.2 an update (a watched glow, kept on the device: dev.bk). The beacons are the device's (dev.beacons: its
+// kind's, or what the kind's layoutOf gives for its layout).
 class Impostors {
   constructor(D) {
     this.D = D;
@@ -2467,7 +2478,7 @@ class Impostors {
     const D = this.D, list = D._list, P = D._v[11];
     let n = 0;
     for (let li = 0; li < list.length; li++) {
-      const dev = list[li], K = dev.K, B = K.beacons, bk = dev.bk;
+      const dev = list[li], B = dev.beacons, bk = dev.bk;
       if (!B.length) continue;
       // how far into the beacon range: 0 inside the fade band, 1 from `any` on (and nothing beyond the beacon tier)
       const L = dev.lodR, imp = L.imp, any = L.any;
@@ -2482,7 +2493,7 @@ class Impostors {
         bk[b] = (bk[b] + cl(want - bk[b], -0.2, 0.2));
         if (!(bk[b] > 0.004) || n >= IMP_MAX) continue;
         D._toWorld(dev, P.set(bb[0], bb[1], bb[2]));
-        const c = K._bcol[b] || dev.u.uGlowC, o = n * 3;
+        const c = dev.bcol[b] || dev.u.uGlowC, o = n * 3;
         this.pos[o] = P.x; this.pos[o + 1] = P.y; this.pos[o + 2] = P.z;
         this.colA[o] = c.r * bk[b]; this.colA[o + 1] = c.g * bk[b]; this.colA[o + 2] = c.b * bk[b];
         this.size[n] = bb[3];
@@ -2497,10 +2508,10 @@ class Impostors {
   dispose() { this.D.group.remove(this.points); this.points.geometry.dispose(); }
 }
 // beacon colours as the shaders take them (a kind's hex strings once, 'glow' the device's own: null here)
-for (const k in KIND) {
-  const K = KIND[k];
-  K._bcol = K.beacons.map((b) => (typeof b[4] === 'string' && /^#[0-9a-f]{6}$/i.test(b[4]) ? hexCol(b[4]) : null));
-}
+const beaconCols = (B) => B.map((b) => (typeof b[4] === 'string' && /^#[0-9a-f]{6}$/i.test(b[4]) ? hexCol(b[4]) : null));
+for (const k in KIND) KIND[k]._bcol = beaconCols(KIND[k].beacons);
+// what a kind's layoutOf may give for a device, each in the form of the kind's own field (the first n of each row numbers)
+const rowsOk = (A, n) => Array.isArray(A) && A.every((b) => Array.isArray(b) && b.length >= n && b.slice(0, n).every(Number.isFinite));
 
 // ------------------------------------------------------------------------------------------------- the manager
 const LIGHT_OFF = [0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1, 0];    // the six cells a device's light is sampled at
@@ -2733,6 +2744,7 @@ export class DeviceVisuals {
       far: 0, hid: 0, miss: 0, gone: 0, seed, ph: (seed % 1000) / 1000 * TAU, glowK: 0, pwK: 1, light: [0.5, 0.5],
       dist: 1e9, tierN: 3, deck: 0, well: null, see: true, lodR: Object.assign({}, K._lod), bat: null, brow: -1, bkey: '', bc: null,
       slots: new Array(SLOTS_MAX).fill(null), fig: new Array(SLOTS_MAX).fill(-1), hx: null, bk: new Float32Array(Math.max(1, K.beacons.length)),
+      pick: K.pick, beacons: K.beacons, bcol: K._bcol, service: null,
       look: { lightK: 1, pulseK: 1, hazeK: 1, membK: 0.5, sparksK: 1, humK: 1, hall: 0.5, hue: null, vein: null, veinC: new THREE.Color() }, lookDirty: true,
       sm: { gem: 0, flow: 0, grow: 0, hum: 0, brk: 0, spin: 0, pods: 0.5, on: 0, mist: 0, kick: 0, pulse: 0, gr: 1, sig: 0 },
       u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
@@ -2799,9 +2811,32 @@ export class DeviceVisuals {
       if (Number.isFinite(P.x) && Number.isFinite(P.y) && Number.isFinite(P.z) && Math.abs(P.x - dev.pos[0]) < 256 && Math.abs(P.y - dev.pos[1]) < 256
         && Math.abs(P.z - dev.pos[2]) < 256) dev.mid.copy(P);
     }
+    if (dev.K.layoutOf) this._fit(dev);
     this._lightKeys(dev);
     if (dev.vis) { dev.vis.grp.rotation.y = dev.yaw; dev.vis.grp.position.set(dev.ox, dev.oy, dev.oz); }
     if (dev.bat) dev.bat.setMatrix(dev);
+  }
+  // what of its kind follows the hive's layout: KIND.layoutOf(dev, at) -> any of { pick, beacons, service } for this device
+  // (its tile.g and dev.f: a bowl at g.h, a boom at its hub's height, the far end of a row, a second ring), each in the form
+  // of the kind's own field and in the model's frame, as that is - at([x, y, z]) takes a place as tile.g gives it (metres from
+  // the anchor cell's floor centre, the world's axes) into that frame. Read when the device is placed, never every frame;
+  // what it leaves out (or gives in another form) is the kind's own
+  _fit(dev) {
+    const K = dev.K;
+    const at = (q) => {
+      const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[2] - dev.oz;
+      return [x * dev.cos - z * dev.sin, dev.pos[1] + q[1] - dev.oy, x * dev.sin + z * dev.cos];
+    };
+    let L = null;
+    try { L = K.layoutOf(dev, at); } catch (err) { this._fail('layoutOf ' + dev.kind, err); }
+    if (!L || typeof L !== 'object') L = G0;
+    dev.pick = rowsOk(L.pick, 6) ? L.pick : K.pick;
+    dev.service = L.service && typeof L.service === 'object' && !Array.isArray(L.service) ? L.service : null;
+    const B = rowsOk(L.beacons, 4) ? L.beacons : K.beacons;
+    if (B === dev.beacons) return;
+    dev.beacons = B;
+    dev.bcol = B === K.beacons ? K._bcol : beaconCols(B);
+    if (dev.bk.length !== Math.max(1, B.length)) { const bk = new Float32Array(Math.max(1, B.length)); for (let i = 0; i < B.length && i < dev.bk.length; i++) bk[i] = dev.bk[i]; dev.bk = bk; }
   }
   // the six cells its light is sampled at (round its middle) and the keys of their chunks, kept on the device: the light
   // is read from the chunks' own arrays (world.lightAt makes a key string and an array every call)
@@ -2825,7 +2860,10 @@ export class DeviceVisuals {
     dev.st = t.st && typeof t.st === 'object' ? t.st : {};
     dev.cfg = t.cfg && typeof t.cfg === 'object' ? t.cfg : {};
     dev.lk = Array.isArray(t.lk) ? t.lk.slice(0, SLOTS_MAX) : NONE;
-    dev.g = t.g && typeof t.g === 'object' && !Array.isArray(t.g) ? t.g : G0;
+    // where the hive built it never changes: a push brings an equal copy (the device keeps its own, and is not placed again),
+    // and a tile that carries none (a payload saved before tiles had one) takes nothing from the same device
+    const g = t.g && typeof t.g === 'object' && !Array.isArray(t.g) ? t.g : typeof t.dev === 'string' && t.dev === dev.id ? wasG : G0;
+    if (!sameG(g, wasG)) dev.g = g;
     // the panel's preview stays over the server's states for a moment (an echo of an older setting never flashes back)
     if (dev.patch) { if (this.time - dev.patchT < 0.8) dev.cfg = Object.assign({}, dev.cfg, dev.patch); else dev.patch = null; }
     dev.id = typeof t.dev === 'string' ? t.dev : null;
@@ -3065,7 +3103,7 @@ export class DeviceVisuals {
     const o = ray.origin, d = ray.direction, L = this._list;
     let best = null, bt = max;
     for (let i = 0; i < L.length; i++) {
-      const dev = L[i], B = dev.K.pick;
+      const dev = L[i], B = dev.pick;
       if (!B.length || !dev.vis || !dev.vis.grp.visible) continue;
       if ((dev.mid.x - o.x) ** 2 + (dev.mid.y - o.y) ** 2 + (dev.mid.z - o.z) ** 2 > PICK_R * PICK_R * 4) continue;
       // the ray in the device's frame
