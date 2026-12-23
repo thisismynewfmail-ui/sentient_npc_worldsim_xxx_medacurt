@@ -29,10 +29,11 @@ ones she knows. She looks for a way out, and for you.
 ## What it never does
 
 She stands, awake, dressed as she came, and nothing holds her but a padded bar across the waist outside her clothes.
-Adults only; never a pregnant woman, nor one who is unconscious, injured, sedated or bleeding: they go by the soft car.
-One to a hanger; never lying, never slung or hooked, never head down. Never faster than 1.2 m/s, never through rock
-without its lamp and never more than 20 s of it. A way that stands lowers her at once, so nobody is left hanging, and a
-visitor can lower her at any time.
+Adults only, by the rule of every door of the Hollow (`hollow.takeable`, asked again at every step up), and only one who
+can stand the ride: who is unconscious, injured, sedated or bleeding goes by the soft car. One to a hanger; never lying,
+never slung or hooked, never head down. Never faster than 1.2 m/s, never through rock without its lamp and never more
+than 20 s of it. A way that stands lowers her at once, so nobody is left hanging, and a visitor can lower her at any
+time.
 
 ## The row
 
