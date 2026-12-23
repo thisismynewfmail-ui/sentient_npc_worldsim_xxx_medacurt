@@ -129,9 +129,16 @@ class Mindseye(Kind):
         """How much of what she draws now is wrong on purpose, 0..1."""
         n = H.s.npcs.active.get(nid)
         ah = n.d.get("ahold") if n is not None else None
-        return KS.will(ah, "flaw", 0.05)
+        if ah is not None and ah.get("flaw") is not None:
+            return clamp(f_(ah.get("flaw")))
+        return KS.will(None, "flaw", 0.05)
 
     # ------------------------------------------------------------------------------------------------ her hold
+    def body_at(self, dev, slot, n=None):
+        """On the chair's seat, 0.55 m up and a hand's breadth back of the anchor's middle (kind_mindseye.js seats)."""
+        a, (dx, dz) = dev["a"], DV.DIRS[int(dev.get("f", 0)) & 3]
+        return [a[0] + 0.5 - 0.1 * dx, a[1] + 0.55, a[2] + 0.5 - 0.1 * dz], DV.yaw_of(dev.get("f", 0))
+
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         dev.setdefault("proc", {}).pop("s", None)
         p = self.place(dev)

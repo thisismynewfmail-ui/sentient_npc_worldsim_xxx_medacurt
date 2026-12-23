@@ -22,7 +22,8 @@ ROW = dict(
     entry=[["body.energy", ">=", 0.4], ["med.strain", "<", 0.45], ["body.head_pain", "<", 0.15]],
     exit=[([["body.energy", "<", 0.25]], ("shelfward", "cradle", "berth"), "tired")],
     fit={"apt": (("med.grade.mind", 1.0), ("skill.crafting", 0.3)), "hist": ("flaw",)},
-    med={"body.head_pain": {"in": 0.12, "cap": 0.35}}, stops=[[["body.energy", "<", 0.25]]],
+    med={"body.head_pain": {"in": 0.12, "cap": 0.35}, "body.pain": {"in": 0.038, "cap": 0.12}},   # (the second is the first, felt)
+    stops=[[["body.energy", "<", 0.25]]],
     body={"fed": True, "warmth": 0.9, "exertion": 0.04, "temp_band": (35.9, 37.7),
           "touches": (("head", "pressure", 0.1), ("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "reclined"},
@@ -35,8 +36,8 @@ ROW = dict(
          "anim": "work", "needs": {"tools": 1}, "fn": "stock_shelf", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
         {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.designs", ">=", 1]], "w": 0.9, "dur": 4.0,
          "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
-    verbs={}, effects={},                                           # (written from the panel's table: panel.compile_controls)
-    harsh={"on": "up"},
+    verbs={"free": "release"}, effects={},                          # (the panel's table writes both whole: panel.compile_controls)
+    harsh={"on": "up", "rest": "down"},
     mind={
         "modes": ("design", "flaw", "strain", "watch", "endure", "panic", "despair"),
         "hm": {"design": "work", "flaw": "defiant", "strain": "sag"},
