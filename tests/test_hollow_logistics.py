@@ -1211,6 +1211,20 @@ def sec_stale():
     check(near(f1, f0 + 5) and got == 5 and near(ECO.stock_of(hive, "food"), f0),
           "the router banks the 5 bread a hoard chest shows, the player takes them in that tick: the food is debited "
           "(never twice the goods)")
+    # ... a stone too, out of the gems' mix as out of their stock: the rubies the player took are not offered in chest 0
+    H, hive = rig()
+    hive["eco"]["stock"]["gems"], hive["eco"]["stock"]["geodes"] = 4.0, 0.0
+    hive["vault_q"] = [I.make("gem_ruby", 2)]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    L.hoard_route(hive, 10)
+    got = take_all(tile_of(H, v[4]), "gem_ruby")
+    with Alarms():
+        H.logi.mirror(hive)
+    left = {s["k"]: int(s["n"]) for s in tile_of(H, v[0])["inv"] if s}
+    check(got == 2 and near(ECO.stock_of(hive, "gems"), 4.0) and left == {"gem_quartz": 4},
+          "the router banks the 2 rubies a hoard chest shows beside the hive's 4 quartz, the player takes them in that "
+          "tick: the gems are 4 again and chest 0 offers %s - never those rubies a second time" % left)
     # a product lying in the hoard (a v1 kind's delivery) taken from a hoard chest comes out of the hoard
     H, hive = rig()
     hive["vault_q"] = []

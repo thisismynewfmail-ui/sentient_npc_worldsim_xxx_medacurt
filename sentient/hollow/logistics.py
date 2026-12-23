@@ -1811,6 +1811,8 @@ class Logistics:
         if c == "product":
             res, unit = product(it)
             _debit(hive, res, n * unit)
+            if res in ("gems", "geodes"):
+                _mix_take(hive, res, it["k"], n)    # (the stones taken are gone: no chest offers their like again)
         elif c == "money":
             coins = _fin(it.get("coins"), _fin((I.get(it.get("k")) or {}).get("value"), 0.0))
             if coins > 0:
