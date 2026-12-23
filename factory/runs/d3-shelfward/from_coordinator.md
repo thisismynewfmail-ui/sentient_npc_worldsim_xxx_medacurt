@@ -18,3 +18,8 @@ note mind.reads without a factor 'x (1 - 0.35 flag)': the kinds' runner (U-W) th
 
 shelfward: 1 failure(s), 2 note(s)
 ```
+
+## Second message, 11:45 UTC (binding for the next build or repair round)
+1. Read LESSONS 110-138. Merge factory-next at edca05b or newer (NOT the tips 4d83f02, b7de72e, f8acb99: they do not parse). It repairs many faults you may have worked round: LESSONS 128-136.
+2. LESSON 137, the owner's demand of today: the machine is a MACHINE that has a person in it, not a seat with ornaments. Raw goods in, the making in stages and the piece leaving must be seen. A sheet that does not show this is a finding.
+3. LESSON 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming; the tray shows its true number of pieces.

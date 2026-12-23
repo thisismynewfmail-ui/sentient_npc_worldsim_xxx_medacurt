@@ -37,3 +37,17 @@
     Proposed: import `./hollow/poses_all.js`; expect `4 x the live holding kinds`. Proved: with just those two edits on a scratch copy the whole suite is green with shelfward live (logs/104019_12201).
 12. **tests/test_hollow_kind.py has no `--world` yet** (its own help names it; argparse refuses it): the real-session gate of shelfward has not run.
 13. **test_hollow_cantor2.py A12** reads 3.02 ms against 3.0 (2.89 on plain factory-next, same machine, minutes apart): on the line, a loaded machine. Not proven to be only load: one more live kind is one more kind to weigh.
+
+## Repair round, Dec 23 (after the merge of factory-next edca05be)
+Settled since: 3 and 4 (one lock a place: shelfward's tumblers now raise one grille), 5 (phrase), 6 (nobody pregnant is taken: G4 green), 7 (a bit field in st.jam), 11's HOLD_KINDS half if the suite says so (report.md has the last run).
+Still open: 2 (heat in one long step) - the row's exertion is .05 and its warmth .9 now, which makes it rarer; it does not close it. devices.lethal_step's own comment says the halls clamp the temperature; the clamp still comes after the step.
+
+14. **A kind cannot bar one of its places.** devices.free_slot, put, put_record, _free_places and the Cantor's snapshot know empty and reserved, not "this grille is jammed". `dev['res']` does not serve: background._sweep lifts every
+    reservation without a move behind it, each full beat. shelfward now offers `slot_ok(hive, dev, slot, sm=None) -> bool` and nobody asks it yet. Proposed: those five ask `getattr(kind, "slot_ok", None)`. Until then the kind repairs it afterwards
+    (`_move_on`: a woman set down behind a jammed grille is led to the next sound niche, or walks out).
+15. **tests/test_hollow_registry.py "a clean import" is red for every live kind whose mind has events** (d2-orchard and d6-mindseye read the same): kindspec._event imports `life.mind` for EMOTIONS, which brings in sentient.core and sentient.life. Green on plain
+    factory-next only because no such kind is live there. Proposed: allow those five modules in the test, or keep a frozen copy of the names in kindspec with a check that they agree.
+16. **tests/test_hollow_chores.py, section K, takes no kind with service rows**: "no row, the device's middle" counts any named job as a failure (10 named here: job `water`; d2-orchard: 114). Proposed: leave out the jobs `KIND.service` names.
+    Its second line measures a named job too: the arm swings up from rest through a point 7-14 cm behind the pick box's front face, still 20 cm in front of the grille; the settled hand is clear of the box. chores.js's swing, for named points without a cap (H.cap 9).
+17. **person.js, long skirts sitting on the floor** (floorSit's own pose, any kind): the skirt's forward clamp (1.6) lets the knees poke 17-29 cm through a long skirt. shelfward's lying poses keep their knees low enough for it; the seated ones share the fault with v1.
+18. **Hair and braids of a woman who lies down** hang through what she lies on (up to 31 cm), in v1's berth too.
