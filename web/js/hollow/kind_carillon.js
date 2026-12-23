@@ -30,6 +30,8 @@ const B_DRUM = 16, B_ARM = 17, B_FORE = 18, B_HAND = 19, B_WEDGE = 20, B_CATCH =
 const HINGE = [1.70, -0.02];                                     // the pawl's hinge on the left horn (y, z)
 const LOOSE = 16, OWN = 18;                                      // the pins that come out when it is scrambled; the three rows a hand may shift
 const BANDS = N + 7 + 9;                                        // a sign on each tube, the spine's lumens, what a stroke lights besides
+// a sign's upper and lower strokes (panel_math's GLYPHS): the pair of short marks is left out, over a ring on a round of bone it is two eyes
+const SIGNS = [0, 1, 2, 4, 5];
 const TRUNK = [[0, 0.5, -0.86], [0.12, 1.2, -1.02], [0.26, 2.1, -0.98], [0.14, 3.2, -0.66], [-0.12, 4.3, -0.42], [-0.05, 5.3, -0.46], [0, 6.2, -0.5], [0.02, 6.86, -0.5]];
 
 // tube i: its angle round the ring (0: the stand's side), its length, its bore
@@ -60,7 +62,7 @@ function trim(g) {
   g.setIndex(out);
   return g;
 }
-const egg = (r, h) => latheX([[r * 0.8, -h * 0.6], [r, h * 0.1], [r * 0.6, h * 0.8], [0, h]], { seg: 5, q: 1 });
+const condyle = (r, h) => latheX([[r * 0.8, -h * 0.6], [r, h * 0.1], [r * 0.6, h * 0.8], [0, h]], { seg: 5, q: 1 });
 
 // one bone tube, hung at its place: a long bone hollowed out - two condyles where the tendons grip it, a neck, a shaft that swells
 // at each of its old joints and wastes between them (no two tubes have them at the same heights), a flared mouth broken aslant,
@@ -85,7 +87,7 @@ function bell(i, q) {
   smoothSeam(g, prof.length, seg);
   const bone = [g], dark = [], at = (h, y) => { lean(y, o); return h.translate(o[0], y, o[1]); };
   if (!far) {
-    for (const s of [-1, 1]) bone.push(egg(r * (0.98 + 0.12 * s), 0.075).rotateZ(s * 0.35).translate(s * r * 0.66, 0.0 + 0.012 * s, 0).rotateY(ANG[i] + 0.5 + rnd() * 0.5));     // (the condyles, the tendon between them)
+    for (const s of [-1, 1]) bone.push(condyle(r * (0.98 + 0.12 * s), 0.075).rotateZ(s * 0.35).translate(s * r * 0.66, 0.0 + 0.012 * s, 0).rotateY(ANG[i] + 0.5 + rnd() * 0.5));     // (the condyles, the tendon between them)
     dark.push(new THREE.CircleGeometry(r * 1.02, 6).rotateX(Math.PI / 2).translate(0, -L + 0.13, 0));
     const cuff = (y, k, h) => dark.push(at(latheX([[r * k * 0.9, -h], [r * k * 1.1, -h * 0.5], [r * k * 1.12, h * 0.5], [r * k * 0.9, h]], { seg: 6, q: 1 }), y));
     if (i === SPLINT) {
@@ -257,9 +259,11 @@ function vertebra(k, h, lower) {
 // the root: a mound of black scutes over the anchor (its block, a metre cube, stands inside), steepest behind, where the spine comes out
 // of it. ROOT(angle, height 0..1): the hull's skin; every scute, root and tendon on it is written with it
 const HULL = [[1.24, 0], [1.02, 0.2], [0.92, 0.52], [0.84, 0.84], [0.66, 1.05], [0.3, 1.13]];
-function root(a, f, out = 0) {
-  const u = Math.min(HULL.length - 1.001, Math.max(0, f * (HULL.length - 1))), i = Math.floor(u), k = u - i, r = HULL[i][0] + (HULL[i + 1][0] - HULL[i][0]) * k + out, back = 0.5 - 0.5 * Math.cos(a), w = 1 + (0.05 * Math.cos(3 * a + 0.8) + 0.03 * Math.cos(5 * a)) * (1 - f);
-  return [Math.sin(a) * r * w, (HULL[i][1] + (HULL[i + 1][1] - HULL[i][1]) * k) * (1 + 0.1 * back * f) + out * 0.35, Math.cos(a) * r * w - 0.16 * f * f];
+// (from afar the hull is alone at the shoulder, without the upper scutes: there it is wide enough itself for the block's corners)
+const HULL_FAR = [[1.24, 0], [1.02, 0.2], [0.94, 0.52], [0.93, 0.84], [0.88, 1.06], [0.3, 1.14]];
+function root(a, f, out = 0, H = HULL) {
+  const u = Math.min(HULL.length - 1.001, Math.max(0, f * (HULL.length - 1))), i = Math.floor(u), k = u - i, r = H[i][0] + (H[i + 1][0] - H[i][0]) * k + out, back = 0.5 - 0.5 * Math.cos(a), w = 1 + (0.05 * Math.cos(3 * a + 0.8) + 0.03 * Math.cos(5 * a)) * (1 - f);
+  return [Math.sin(a) * r * w, (H[i][1] + (H[i + 1][1] - H[i][1]) * k) * (1 + 0.1 * back * f) + out * 0.35, Math.cos(a) * r * w - 0.16 * f * f];
 }
 // one scute: a shield over the hull from f1 (its upper edge, tucked under the row above) to f0 (its point, standing off), a keel down it
 function scute(a, half, f1, f0, lift, far) {
@@ -271,12 +275,12 @@ function scute(a, half, f1, f0, lift, far) {
   }
   // (dry and dull: a plate this broad would throw one white sheet of light up at the stand, so its light is turned to its flanks, ridge by ridge)
   g.computeVertexNormals();
-  return dull(g, (i) => ((i % (nu + 1)) % 2 ? 0.3 : -0.3), f1 > 1 ? 0.12 : 0.45, nv * (nu + 1));      // (its lip keeps the light: a line under each scute)
+  return dull(g, (i) => ((i % (nu + 1)) % 2 ? 0.3 : -0.3), f1 > 1 ? 0.12 : 0.45);
 }
-function dull(g, tilt, up = 0.45, lip = Infinity) {
+function dull(g, tilt, up = 0.45) {
   const n = g.attributes.normal, p = g.attributes.position;
   for (let i = 0; i < n.count; i++) {
-    const a = Math.atan2(p.getX(i), p.getZ(i)) + tilt(i), x = n.getX(i) + 0.25 * Math.sin(a), y = n.getY(i) * (i < lip ? up : 1), z = n.getZ(i) + 0.25 * Math.cos(a), l = Math.hypot(x, y, z) || 1;
+    const a = Math.atan2(p.getX(i), p.getZ(i)) + tilt(i), x = n.getX(i) + 0.25 * Math.sin(a), y = n.getY(i) * up, z = n.getZ(i) + 0.25 * Math.cos(a), l = Math.hypot(x, y, z) || 1;
     n.setXYZ(i, x / l, y / l, z / l);
   }
   return g;
@@ -296,7 +300,7 @@ const KIND = {
   view: [3.75, 9.8, 0.02, 2.75, 0.5], detail: [0.1, 3.4, 0, 6.4, 2.6, 0.1], cam: [7.5, 2.2, -0.5],
   beacons: [[0, 4.4, CZ, 1.8, 'glow', (d) => 0.5 * d.glowK], [0, 6.1, CZ, 2.4, 'glow', (d) => 0.35 * d.glowK], [0.2, 2.2, -0.9, 0.9, 'glow', (d) => 0.5 * d.glowK]],
   pick: [[-0.9, 0, -1.2, 0.9, 1.85, 0.9], [-1.85, 1.9, -2.0, 1.85, 7.0, 1.0]],
-  service: { restart: ['lever', [0.62, 1.3, 0.3]], unjam: ['lever', [0.42, 1.5, 0.42]], tune: ['tap', [-0.3, 1.42, 0.3]], call: ['tap', [0, 1.5, 0.3]], score: ['read', [0, 1.4, 0.32]], _: ['probe', [-0.5, 1.2, 0.36], 'wand'] },
+  service: { restart: ['lever', [0.62, 1.3, 0.3]], unjam: ['lever', [0.42, 1.5, 0.42]], tune: ['tap', [-0.3, 1.42, 0.3]], call: ['tap', [0, 1.5, 0.3]], score: ['read', [0, 1.4, 0.32]], _: ['tend', [-0.5, 1.2, 0.36]] },
   sound: { r: 26, fn: 'carillon' },
   // (its middle is the peal's, over the anchor: the server's own point when the tile carries it)
   atOf(dev, out) {
@@ -308,16 +312,16 @@ const KIND = {
     const far = q < 0.7, bone = [], chitin = [], sinew = [], rnd = seeded(4);
     // the root: the hull, three rows of scutes lapped over it from the top down, roots between them
     const seg = far ? 8 : 10, hull = latheX(HULL.concat([[0, 1.14]]), { seg, q: 1 }), hp = hull.attributes.position;
-    for (let i = 0; i < hp.count; i++) { const f = Math.floor(i / (seg + 1)) / (HULL.length - 1), a = (i % (seg + 1)) / seg * TAU; if (f <= 1) { const p = root(a, f); hp.setXYZ(i, p[0], p[1], p[2]); } else hp.setXYZ(i, 0, 1.2, -0.2); }
+    for (let i = 0; i < hp.count; i++) { const f = Math.floor(i / (seg + 1)) / (HULL.length - 1), a = (i % (seg + 1)) / seg * TAU; if (f <= 1) { const p = root(a, f, 0, far ? HULL_FAR : HULL); hp.setXYZ(i, p[0], p[1], p[2]); } else hp.setXYZ(i, 0, 1.2, -0.2); }
     chitin.push(trim(dull(smoothSeam(hull, HULL.length + 1, seg), (i) => (i % 2 ? 0.25 : -0.25), 0.15)));
     for (const [n, f1, f0, lift, a0] of far ? [[7, 0.8, 0.12, 0.12, 0.2]] : [[7, 1.02, 0.55, 0.075, 0.1], [8, 0.72, 0.26, 0.085, 0.42], [9, 0.42, 0.02, 0.1, 0.1]])
       for (let k = 0; k < n; k++) chitin.push(scute(a0 + (k + (rnd() - 0.5) * 0.22) / n * TAU, Math.PI / n * (1.18 + rnd() * 0.2), f1, f0 + (rnd() - 0.5) * 0.08, lift * (0.8 + rnd() * 0.5), far));
     // seven roots over the floor: four black, three old bones that hold the mound, each a claw at its end
     for (let k = 0; k < 7; k++) {
       const a = (k + 0.2 + rnd() * 0.6) / 7 * TAU, R = 1.52 + rnd() * 0.42, sw = (rnd() - 0.5) * 0.5, at = (r, y, d = 0) => [Math.sin(a + sw * d) * r, y, Math.cos(a + sw * d) * r];
-      const p = [root(a, 0.86, -0.12), root(a, 0.56, 0.09), root(a, 0.22, 0.09), at(1.3, 0.09, 0.5), at(R, 0.0, 1)];
+      const p = [root(a, 0.8, -0.2), root(a, 0.56, 0.09), root(a, 0.22, 0.09), at(1.3, 0.09, 0.5), at(R, 0.0, 1)];
       if (k % 2) bone.push(rib(p, 0.11 + rnd() * 0.03, far ? 5 : 8, 0.12, [0, 1, 0]));
-      else chitin.push(sweep(p, (t) => 0.1 * (1 - 0.88 * t * t) * (1 + 0.14 * Math.cos(t * 7 * TAU)), { radial: 4, nseg: far ? 5 : 9, q: 1 }));
+      else chitin.push(dull(sweep(p, (t) => 0.1 * (1 - 0.88 * t * t) * (1 + 0.14 * Math.cos(t * 7 * TAU)), { radial: 4, nseg: far ? 5 : 9, q: 1 }), () => 0, 0.4));
       if (!far && !(k % 2)) chitin.push(sweep([at(1.16, 0.14, 0.4), at(1.34, 0.08, 1.4), at(R * 0.98, 0.0, 2.5)], (t) => 0.062 * (1 - 0.9 * t), { radial: 3, nseg: 3, q: 1 }));
     }
     // the spine: a black cord, a vertebra every hand's breadth, the great ones low where one stands before them
@@ -333,7 +337,7 @@ const KIND = {
     if (!far) {
       // where it grows out of the mound: a flare gripping the scutes; three tendons from it over the top to the drum's cradle
       const foot = rootFlare([TRUNK[0][0], 0.72, -0.9], [0.1, 1, -0.12], 0.125, { q: 0.7, seg: 9, nv: 4, roots: 3, h: 0.4, spread: 2.6, seed: 9 });
-      chitin.push(foot);
+      chitin.push(dull(foot, () => 0, 0.35));
       for (const x of [-0.5, 0.02, 0.46]) sinew.push(sweep([[x * 0.2, 1.05, -0.86], [x * 0.7, 1.24, -0.5], [x * 1.05, 1.2, -0.14], [x * 1.2, 1.08, 0.2]], (t) => 0.04 * (1 - 0.3 * Math.sin(Math.PI * t)), { radial: 3, nseg: 5, q: 1 }));
     }
     bone.push(trim(boneKnot([0, 6.66, CZ], 0.19, { q: 0.45, seed: 14 })));
@@ -372,7 +376,7 @@ const KIND = {
         bone.push(sweep([[x, 1.66, -0.17], [x, 1.7, -0.02], [x, DRUM[1] + DRUM_R + 0.045, DRUM[2] - 0.01]], (t) => 0.02 * (1 - 0.7 * t), { radial: 3, nseg: 3, q: 1 }));
         if (c % 2) sinew.push(sweep([[x, 1.67, -0.18], [x * 0.7, 1.72, -0.4], [0.26 + x * 0.12, 1.84, -0.66]], 0.0085, { radial: 3, nseg: 2, q: 1 }));
       }
-      chitin.push(sweep([[-0.86, 1.12, 0.1], [-0.72, 1.06, 0.44], [-0.24, 1.01, 0.68], [0.24, 1.0, 0.69], [0.72, 1.06, 0.44], [0.86, 1.13, 0.1]], (t) => 0.04 + 0.1 * Math.sin(Math.PI * t), { radial: 5, nseg: 9, cap: true, q: 1, profile: FLAT(0.3), up: [0, 1, 0] }));
+      chitin.push(dull(sweep([[-0.86, 1.12, 0.1], [-0.72, 1.06, 0.44], [-0.24, 1.01, 0.68], [0.24, 1.0, 0.69], [0.72, 1.06, 0.44], [0.86, 1.13, 0.1]], (t) => 0.04 + 0.1 * Math.sin(Math.PI * t), { radial: 5, nseg: 9, cap: true, q: 1, profile: FLAT(0.3), up: [0, 1, 0] }), (i) => (i % 2 ? 0.5 : -0.5), 0.2));
       for (let c = 0; c < 7; c++) {                       // (claws over its lip, out of the mound)
         const x = (c - 3) * 0.2 + (rnd() - 0.5) * 0.04, z = 0.8 - 0.55 * x * x;
         bone.push(sweep([[x * 0.95, 0.72, z - 0.04], [x, 0.94, z + 0.07], [x * 1.02, 1.11, z + 0.03], [x, 1.2 + (c % 2) * 0.05, z - 0.1]], (t) => 0.034 * (1 - 0.86 * t * t), { radial: 3, nseg: 4, q: 1 }));
@@ -420,7 +424,7 @@ const KIND = {
     const r = seeded((dev.seed || 1) + 5), bm = v.bands.instanceMatrix.array, bc = v.bands.instanceColor.array;
     for (let i = 0; i < N; i++) v.lit[i] = 0.01;
     v.slot = new Int8Array(N).fill(-1); v.owner = new Int8Array(9).fill(-1);
-    for (let i = 0; i < BANDS; i++) { bc[i * 3] = Math.floor(r() * 216) / 255; bc[i * 3 + 1] = 0; bc[i * 3 + 2] = 1; }        // (each its own sign, for good)
+    for (let i = 0; i < BANDS; i++) { bc[i * 3] = (SIGNS[Math.floor(r() * 5)] * 36 + Math.floor(r() * 6) * 6 + SIGNS[Math.floor(r() * 5)]) / 255; bc[i * 3 + 1] = 0; bc[i * 3 + 2] = 1; }        // (each its own sign, for good: SIGNS)
     for (let i = 0; i < 7; i++) LUMENS[i].toArray(bm, (N + i) * 16);
     const st = dev.st || {};
     v.s = { drum: r() * 6.28, turn: 0.01, arm: 0.6 + 0.01, from: 0.61, to: 0.61, out: 0.01, hold: 0.01, clock: 99.5, wedge: st.wedge ? 0.99 : 0.01, loose: st.scr ? 0.99 : 0.01, grip: st.still === 1 ? 0.99 : 0.01, calm: st.still === 2 ? 0.99 : 0.01, dim: 0.01, air: 0.99, live: 0.01, strain: 0.001, dr: 0.01, w0: 0.61 };

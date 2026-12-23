@@ -253,6 +253,9 @@ def lean(ctx):
     at, n0 = DC.next_round(bed.hive, bed.now)[0], bed.dev["st"]["call"]
     bed.free("sap")
     bed.far(at - bed.now + 26.0)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)
+    ctx.check(v["nx_n"] == "none: a round" and v["striker"] == "dry" and "teach" in v["word"],
+              "and before a round the lamp says that it calls nobody (%s)" % v["striker"])
     ctx.check(bed.dev["st"]["call"] > n0 and bed.dev["proc"]["last"]["ok"] and bed.dev["proc"]["last"]["t"] == round(at, 1), "its rounds ring clear all the same (%s, %d)" % (bed.dev["proc"]["last"], n0))
 
 
@@ -450,6 +453,14 @@ out.thrown = 0; for (let i = 0; i < all; i++) { const u = Math.atan2(q[i * 16 + 
 out.loose = all;
 // 6. no power: nothing moves
 fresh({}, 0); run(900); const z = v.M.map((m) => [...m.elements]).flat(); run(120); out.dark = Math.max(...v.M.map((m) => [...m.elements]).flat().map((x, i) => Math.abs(x - z[i])));
+// (none of its signs has two marks side by side over it: on a round of bone that is a face)
+out.eyes = 0; for (let seed = 1; seed < 40; seed++) { made = []; dev = { u: {}, seed, st: {}, pw: 1, pwK: 1, glowK: 1, ph: 0 }; v = { grp: 0 }; K.build(D, dev, v); for (let i = 0; i < v.bands.count; i++) { const k = Math.round(v.bands.instanceColor.array[i * 3] * 255); if (k > 215 || Math.floor(k / 36) === 3 || k % 6 === 3) out.eyes++; } }
+// 7. the anchor's block (a metre cube) is inside the mound, near and far: from its middle line out through each point of its upper
+// edges the black skin comes after the point
+const hit = (gs, o, d) => { let far = -1; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3(), ray = new THREE.Ray(o, d);
+  for (const g of gs) { const P = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : P.count; for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, ix ? ix[i] : i); b.fromBufferAttribute(P, ix ? ix[i + 1] : i + 1); c.fromBufferAttribute(P, ix ? ix[i + 2] : i + 2); if (ray.intersectTriangle(a, b, c, false, p)) far = Math.max(far, p.distanceTo(o)); } } return far; };
+out.shows = [near, far].map((q) => { let worst = 9; for (const y of [0.3, 0.6, 0.8, 0.9, 0.995]) for (let e = 0; e < 4; e++) for (let k = -5; k <= 5; k++) { const w = k / 10, x = [w, 0.5, w, -0.5][e], z = [0.5, w, -0.5, w][e], l = Math.hypot(x, z); worst = Math.min(worst, hit(q.chitin, new THREE.Vector3(0, y, 0), new THREE.Vector3(x / l, 0, z / l)) - l); }
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) worst = Math.min(worst, hit(q.chitin, new THREE.Vector3(i / 8, 0.9, j / 8), new THREE.Vector3(0, 1, 0)) - 0.1); return +worst.toFixed(3); });
 console.log(JSON.stringify(out));
 """
 
@@ -503,6 +514,8 @@ def seen(ctx):
               "the alarm's stillness: its one round is struck, then the drum stands, the arm folds, the tubes hang still (%s)" % hushed)
     ctx.check(o["right"] == 3 and o["hand"] == [[0, 0], [0, 5], [1, 5]] and o["thrown"] >= 0.8 * o["loose"] > 0,
               "a scrambled drum wears the rows the hand left, and its loose pins stand askew or lie in the trough (%d of %d)" % (o["thrown"], o["loose"]))
+    ctx.check(min(o["shows"]) > 0.0, "the anchor's block is inside the mound, near and far (its nearest point %s m under the black)" % o["shows"])
+    ctx.check(o["eyes"] == 0, "no sign on its bones is a face (%d)" % o["eyes"])
     ctx.check(o["dark"] < 0.001, "without power nothing in it moves (%.4f)" % o["dark"])
     bed = ctx.bed()
     rows = _scramble(DC.rows_of(bed.hive))

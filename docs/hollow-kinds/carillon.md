@@ -107,6 +107,9 @@ the tube swings; at rest the signs are dim. A few dim signs up the spine and on 
 Without power, or switched off, nothing in it moves. One tube is splinted, one was grown again in black at its middle: no two
 are alike. It stays inside its triangles (14,000) with every tube bound.
 
+It makes nothing that a rail could carry, so its KIND names no `in` or `out`: what goes in is the score on the drum, what is made
+of it is the pull that climbs the spine, and what leaves is the peal overhead and whoever gets up for it.
+
 Its files: `sentient/hollow/kspec/carillon.py`, `sentient/hollow/dev_carillon.py`, `sentient/hollow/klines/carillon.py`,
 `web/js/hollow/kind_carillon.js`, `tests/kinds/carillon.py`. The design: plan.md WP-D3.4, controls.md 4.1.5, client_arch.md 6.5,
 integration.md 2.1-2.3 (docs/factory-design/design/).
