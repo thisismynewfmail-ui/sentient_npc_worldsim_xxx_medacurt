@@ -1,6 +1,6 @@
 """KindSpec row: the Shelf Ward Tier (sentient/hollow/kindspec.py; economy_minds.md R1-R8, integration.md 2.1-2.3,
 controls.md 4.1.3, layout.md 4.8).  Ten niches behind sprung grilles: where the hive keeps the women it is not using.
-Plain data; the panel's verbs and effects are written into it by panel.compile_controls."""
+Plain data; verbs and effects say what the panel's own table (dev_shelfward.controls) says."""
 
 ROW = dict(
     key="shelfward", name="Shelf Ward", label="Shelf Ward", noun="the shelf ward",
@@ -27,17 +27,21 @@ ROW = dict(
     stops=[],
     body={"fed": True, "warmth": 1.0, "exertion": 0.1, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
           "conscious_floor": 0.0, "posture": "free"},
+    # (the water a Drone carries is gathered off the walls: the hive's own line is what has run dry)
     chores=[
         {"job": "water", "caste": ("drone",), "when": [["hive.line.water", "<", 0.25], ["dev.occ", ">", 0],
                                                        ["dev.proc.carried", "is", False]],
-         "w": 1.2, "dur": 8.0, "anim": "work", "needs": {"water": 1.0}, "fn": "water", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0},
-        {"job": "bowl", "caste": ("keeper",), "when": [["dev.proc.hungry", "is", True]],
+         "w": 1.2, "dur": 8.0, "anim": "work", "needs": {}, "fn": "water", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0},
+        {"job": "bowl", "caste": ("keeper",), "when": [["dev.proc.hungry", "is", True], ["dev.occ", ">", 0]],
          "w": 0.55, "dur": 4.0, "anim": "work", "needs": {"gel": 0.2}, "fn": "bowl", "unseen_h": None, "claim": "dev", "ttl": 60.0,
          "score": {"keeper": (0.55, 0.5)}},
         {"job": "crank", "caste": ("wright",), "when": [["dev.proc.owe", ">", 0], ["hive.line.sap", "<", 0.25]],
          "w": 0.9, "dur": 8.0, "anim": "work", "needs": {}, "fn": "crank", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
     ],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"spouts": "care", "speak": "care", "tap": "care", "dial": "care", "tumble": "release", "prise": "release",
+           "free": "release", "sigil": "release", "open_tier": "release", "jam_open": "sabotage", "bl_open": "sabotage",
+           "bl_pawl": "sabotage", "rekey": "hive", "retune": "hive"},
+    effects={"jam_open": "-", "bl_open": "(step)", "bl_pawl": "line_zero:mainspring@dev:0"}, harsh={"on": "up"},
     mind={
         "modes": ("rest", "pace", "knock", "whisper", "sing", "comfort", "still", "despair"),
         "hm": {"rest": "doze", "pace": "walk", "knock": "call", "whisper": "talk", "sing": "hum", "comfort": "talk",
@@ -81,5 +85,5 @@ ROW = dict(
     },
     social={"adjacent": "tier", "range": 4.6, "channel": None}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"transport": 1.3}, "gate": None},
-    live=False, distressing=False,
+    live=True, distressing=False,
 )
