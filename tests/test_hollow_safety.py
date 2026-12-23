@@ -641,7 +641,7 @@ def sec_verbs():
     # (a kind whose row is not live has a stub for a class: its table is the adapter's, its verbs are its package's to declare)
     check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds if KS.SPECS.get(kd, {}).get("live", True))
           and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
-          "every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind "
+          "every v2 table (the legacy adapter's) offers only its kind's declared player's verbs, free on every holding kind "
           "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
     offered_any = {}
     for kd in kinds:
@@ -1413,6 +1413,7 @@ def _profile(b, pr):
 
 def floor_fuzz(s, H, hive):
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.core import errors
     from sentient.life.body import PARTS
     print("-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x")
