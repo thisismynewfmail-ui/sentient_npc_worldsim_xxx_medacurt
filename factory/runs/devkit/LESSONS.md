@@ -156,3 +156,8 @@ Words
 83. **One effect, several galleries**: a `hollow_*` fx may carry `also: [[x, y, z], ...]` (world, at most 7 more places): bolt and sound play once at `pos`, everybody held within reach of each place flinches (ignition).
 84. **Haze gone is silent**: `hollow_haze` with `on: 0` plays no breath.
 85. A thing leaving the floor for the belts goes through a dry iris now (bone collar, chitin blades on pins): throatway and halls use the same language; no flesh torus, no ring that squeezes.
+
+## 10:52 UTC: NEW IN factory-next (from `kits`)
+86. **A machine at rest is a place**: `economy.running(dev)` = "does it work now", `economy.usable(dev)` = "may the hive put someone here". `st.on = False` because nobody works there yet bars nobody any more; only a stop (`pr.stopped`), a jam of the WHOLE machine, a break, a dark deck or the switch does.
+87. **`st.jam`**: only `True` means "the whole machine is jammed". A NUMBER is your own mask or count of places (Shelf Ward's niches, Bellows' lines) and stops nothing; a Wright's restart clears `True`, never your mask: clear that in your own `restart`.
+88. **Entry rules out of the world**: the allocator reads `body.*` / `mind.*` / `ah.*` clauses of an ENTRY gate for a woman nobody sees as a body at rest: fitness clauses hold, complaints (`hygiene < .35`, `fear >= .6`) do not. Exits and stops are never waived. Write your gates plainly.

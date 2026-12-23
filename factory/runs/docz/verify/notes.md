@@ -23,3 +23,7 @@ F1 (bug) docs/hollow.md ledger "Lines": says heat (and temper) read their target
 - PROGRAM_FORMS 31, BIO_LAYERS 21, SURF_STEP 0.05, crowd 256 / 16+1 boxes, HYST 2, 6 builds / 3 ms, IMP 1024 / 0.25 s / 18 m, lamps 6, sounds 3+2, LOD_MIN 0.6 at 22 ms: page right.
 - links/anchors/table cells (raw GFM too)/fences/tabs/trailing ws: clean on all 4 pages; vendor words in testing.md are old text (3 = base).
 - "every hollow_* effect" in client.md's ships bullet: old sentence kept (hold/free/gulp/maw/tether/crown have no handler); hollow.md says the browser ignores what it does not know. Note at most.
+- F1 evidence: docs/hollow.md:953-955. economy.py:2389-2399 (lines_settle docstring), 2499-2505 (win branch), 1662-1697 (_hsum/_rewant re-read), 1973-1975 (_advance). tests/test_hollow_econz.py Z2 (heat_case) asserts "the heat target read at her ETA, never from the beat's start" at 1/20/120 s beats.
+- F2 candidate (minor): docs/hollow.md:1006-1007 "A dropped hive's table is let go with it" - econz delta [repair 2] adds "a hive beat2 has beaten is held by background's I/O queue and budget until the world's unload clears them"; economy.py:545-547, 561-565 same; left out, report says "econz: applied". Probe probe_drop.py queued (task bj8n4www0).
+- people row etc fine; words suite's scanner over client/testing/README: only statements of what is banned + old text. OK.
+- commits 13 read (messages + stats): scoped, clear.

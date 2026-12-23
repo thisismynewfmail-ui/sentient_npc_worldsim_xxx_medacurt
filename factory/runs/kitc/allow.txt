@@ -17,3 +17,6 @@ tests/test_hollow_people.py
 # item 1 and E: the generator's layouts and the galleries' real places
 tools/hollow_layouts.*
 tests/test_hollow_layouts.py
+# N4 (wp30): a chest's contents sent again; person.js: a held walker's pace is given her model
+web/js/game.js
+web/js/person.js

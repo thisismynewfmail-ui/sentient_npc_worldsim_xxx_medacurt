@@ -51,3 +51,10 @@ Worktree: .claude/worktrees/rv-wp19 (detached at factory 3756b6c). Probes: runs/
 - heads.png + a6_rays (ray casts at the figure, 406,604 pixels in 10 holds): the only undecided pair of any size is head/cap (7,918 px at 7.6 m; shoe/shin under 80): the fringe is there or gone by the frame, at 7.6, 15, 30 m; at 30 m patches on the crown too (cap only 1 cm over the head: a 24-bit depth step is 1.1 mm at 30 m, 9.7 mm at 90 m).
 - feet: the places stand 6.25 cm over the cell because the anchor block is a drawn 'carpet' plate (blocks.py, textures.js:4268): the shoe box (-6.1..-8.5 cm .. +0.3..2.5) is inside that plate.
 - 10:3x: trying the proposed fixes on TEMP COPIES only (runint.py TRY=1, probes/try_fix.py); nothing in the repo is changed.
+- PROPOSED FIXES TRIED (temp copies only: probes/try_fix.py; whole copy with all of them in tmp/wp19-rv/trycopy):
+  * 4 (shut on the live model: `if (def.shut) shutFace(o, o.expr || (s && s.expr));` after a pose that did not break, and no HUMMING_07 for def.shut): a2_faces zz_shut 5712 -> 0 open mouths, echo 0, others unchanged.
+  * 6 (hair cap centre z 0.3 -> 0: front -4.3): a6_rays head/cap undecided 7918 -> 8 pixels; a3 head/cap pair gone. 7 (shoes: centre y 0.5, height 1.4, width shinW + 0.3): soles -1.6..-2.6 cm instead of -6.3..-8.6, shin/shoe pair gone.
+  * 2 (`_drv` set: filled by device(), emptied by hide(); drawsAt = !managed || _drv.has(key); flush() poses at once a `_crowd` woman with no figure, or gives her back to her model): h1 fly-through (log 103636_9232): 0 NOBODY, 0 DOUBLE (trunk: 73/73 women, 30,855 woman-frames).
+  * test_hollow_standins.py on the copy with 1,2,3,4,6,7: ALL OK (log 103857_841).
+  * 1 (h4), 2 in h3, 2+3 in h2: queued on the heavy lane (task b8pg0p5ez).
+- berth heights: I-6's agreement is for body_at(dev, slot) without a person (1.70 m): 4.4-4.8 cm at 1.50/1.92 m is within the contract -> a note, not a finding.

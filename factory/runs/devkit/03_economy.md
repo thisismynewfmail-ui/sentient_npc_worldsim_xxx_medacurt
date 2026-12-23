@@ -1,7 +1,7 @@
 # 03 The hive's body: economy, logistics, the Cantor, chores, growth, far hives
 
 For these fields of `kspec/<key>.py`: `draw idle needs_power shed makes eats stores heat mult tray`, `session entry exit fit med stops recovery`, `chores`, `doctrine`; and for `work`, `tick`, `bg`, `session_done` and the `eco_*` hooks in `dev_<key>.py`.
-Read on `factory-next` 4bf2378. Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
+Read on `factory-next` 4bf2378 (a2bab73, 10:42 UTC, changed no file cited here). Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your worktree. Bare `.py` names lie in `sentient/hollow/`. `ECO` = economy, `LG` = logistics, `BG` = background, `CANTOR` = cantor.
 1 game hour (gh) = 50 clock s, 1 game day = 1200 clock s, day 0 begins at 06:00. A rate without a unit is per game hour.
 
@@ -378,7 +378,7 @@ All with `cd $W && PYTHONDONTWRITEBYTECODE=1 python3 -B`; over a few seconds thr
 | `tests/test_hollow_floor2.py --kind <key>` (`fp/wp28`) | the vital floor with your `stops exit med session recovery`: `01_server.md` |
 | `tests/test_hollow_economy.py`, `_econz`, `_background`, `_logistics`, `_growth`, `_cantor2` whole | nothing of yours by name (fixed lists: `EQ_KINDS` test_hollow_background.py:548; growth U6: only live kinds grow; the Staffing meter at 625 loops `devices.KINDS`): run them before the last gate |
 | `tests/hivetwin.py --self-test`; in your file `hivetwin.check(H, hid, lever, secs)` or `bed.twin(halted=True)` | no sabotage, care act or stop leaves anyone in the hive worse off (plasma, strain, hoarse, hb, plt, tone .005; hush .01; held hours .05). The self-test has 1 red on the preview (repaired on `fp/integ`) |
-| `tools/hollow_economy.py --size large --doctrine <one that wants you> --days 30 --seed 3 --out <outside the repo>` (`fp/wp29`) | the balance: your line or stock neither starves nor floods |
+| `tools/hollow_economy.py --size large --doctrine <one that wants you> --days 30 --seed 3 --out <outside the repo> [--as-live <key>]` (`fp/wp29`) | the balance: your line or stock neither starves nor floods. `--as-live` runs a row before its class exists; run again into the same directory and the page's last line says what your change moved |
 
 The equality tolerances to beat in your own file (EQ): over a day at 1, 20 and 120 s beats stocks 1 %, bank and lines .01 (remote .05), lumen .1 (1.0), her med .005 (.03). `test_hollow_economy` registers a stand-in under the real name `galvanic` (98): do not test that kind between `register_standins()` and `forget_standins()`.
 There is no `--kind` in the economy, background, growth, logistics or Cantor suites (the plan names `test_hollow_cantor2.py --kind`; it does not exist).
@@ -417,11 +417,11 @@ There is no `--kind` in the economy, background, growth, logistics or Cantor sui
 - [ ] `st0` gives exactly the row's `st` (no `on`), supplies full, no chore open
 - [ ] one function changes her body; `tick` and `bg` call it with the same worked hours; no rounding, no loop, no `H.now()`
 - [ ] every limit inside a step is cut: supply, goal, her end, cap
-- [ ] `stops`, SHED, DIM, stop and jam: nothing is done to her; she sits, she is never held tighter
+- [ ] `stops`, SHED, stop and jam: nothing is done to her, she sits, she is never held tighter; DIM: all of it slower by the same factor
 - [ ] `med` lists every field that moves, with `in` a gh and `cap`; `med_drift` False unless I do the healing myself
 - [ ] draws: `med.draw_t` stamped (until `fp/wp28` is in); second draw in a day impossible
 - [ ] `session` has a `cap_h`, or `session_s` gives clock s; a goal calls `lower_end`; `session_done` runs once, also with `n` None
-- [ ] `entry`, `exit`, `stops` read `med.*`, `notes.*`, `held_h`, `hive.*` only; the exit's kinds are gentler than mine
+- [ ] `entry`, `exit` read `med.*`, `notes.*`, `held_h`, `hive.*` (a `body.*` clause counts in the world only); the exit's kinds are gentler than mine
 - [ ] `fit.apt` names a grade that makes sense for the work; `hist` my own notes
 - [ ] `note` once per event; pairs, sums and hearts reported with 2.11's calls
 - [ ] chores: `restart`, `unjam`, mine; `fn` returns True or goods; needs not drawn by me
@@ -437,11 +437,11 @@ Look at `$F/runs/kits/READY.md` and `kitc/READY.md` (they will say what has land
 
 | branch | what will change for this section |
 |---|---|
-| `fp/wp30` 6725e32 | the v2 beat in the game: dispatch, `init_eco`, `logi.beat` and `after_beat`, `on_block_broken` |
-| `fp/wp23` f63debe | `chores.py`, the castes, the unseen hand, `test_hollow_castes2.py --kind`; the names in 2.12 are final (`F/runs/wp23/interface.md`) |
+| `fp/wp30` 35c970b | the v2 beat in the game: dispatch, `init_eco`, `logi.beat` and `after_beat`, `on_block_broken` |
+| `fp/wp23` 143a88d | `chores.py`, the castes, the unseen hand, crowns that grip x (.7 + .3 nerve) of their deck, `test_hollow_castes2.py --kind`; the names in 2.12 are final (`F/runs/wp23/interface.md`) |
 | `fp/wp28` 56c0c1d | `F/runs/wp28/interface.md`: `med.draw_t` stamped, a second draw a day refused; drift of all deficits, calls, tone, titre in closed form (`tone_r` is the framework's; a kind that names `tone` in `med`, or raises it by `recovery.rates`, moves it itself); `recovery_for(need, gen, bleeding)`; injuries at work `med["inj"]` (labour kinds refuse her: "hurt") |
 | `fp/kits` 2f68811 | in: `ECO.usable(dev)` (may the hive put someone here) beside `running`; `st.jam` counts only when it is `True` (a number is your own mask); `body.*`/`mind.*` entry clauses out of the world. To come: hook errors reported; `eco_signal`; `lower_end` floored; knowledge decay; `growth.wear(...)`; `may_arc` for a planned launch; hoard in `needs`; `stale:hands:<skill>`, `stale:lexicon:<town>`; an empty place's lock |
-| `fp/integ` 97c9df0 | exact hours for women who change places; heat as the mean of the beat for the settle's own makes; bounds at their clock time; a kind with `med_drift=True` moves her body itself |
-| `fp/wp31r` d01ac2e | `test_hollow_kind.py`: U-E, U-W, U-C are in; `--world` and `--self-test` to come |
-| `fp/wp29` ff4ea88 | `tools/hollow_economy.py` with scenarios and targets |
-| `fp/wp21b` 2e82ea1 | the 14 old kinds on the v2 framework |
+| `fp/integ` a239b43 | exact hours for women who change places; heat as the mean of the beat for the settle's own makes; bounds at their clock time; a kind with `med_drift=True` moves her body itself |
+| `fp/wp31r` cc91ddd | `test_hollow_kind.py`: U-E, U-W, U-C, `--self-test` are in; `--world` to come |
+| `fp/wp29` d265480 | `tools/hollow_economy.py`: scenarios, targets, `--as-live` |
+| `fp/wp21b` bd3de52 | the 14 old kinds on the v2 framework |
