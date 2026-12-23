@@ -19,7 +19,6 @@ Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into
 import argparse
 import collections
 import copy
-import itertools
 import json
 import os
 import re
@@ -112,26 +111,6 @@ def sec_table(k):
 ORDER = {"care": 0, "loot": 1, "sabotage": 2, "release": 3}
 
 
-def answer(W, C, v, pl, ao):
-    """The right answer for a lock's input verb (None: no lock, or its moment has not come)."""
-    lk = C.lock_by_verb.get(v)
-    pat = P.lock_answer(W.hive, W.dev, lk, c=P.Ctx(W.H, W.hive, W.dev, DV.KINDS[KIND], C, pl, W.H.devices))
-    if lk.ltype == "pins":                                   # (at least two pins of every row changed, two left on, no two rows alike)
-        pairs = list(itertools.combinations(range(len(pat[0])), 2))
-        for pick in itertools.product(pairs, repeat=len(pat)):
-            got = [[(not x) if j in two else x for j, x in enumerate(row)] for row, two in zip(pat, pick)]
-            if PM.pins_ok(pat, got):
-                return got
-        return None
-    if lk.ltype == "timing":
-        for _ in range(60):
-            if PM.timing_ok(P._real(W.H.devices, W.H), pat):
-                break
-            W.H.s.tick_n += 1
-        return None
-    return pat
-
-
 def before(C, want):
     """The verbs a wanted one may wait for: every step before it in a sequence, and the input verbs of the locks (a `when` may
     ask for an open one).  A new world starts from the beginning, so they are driven again with it."""
@@ -174,7 +153,7 @@ def drive(W, want, rounds=40):
                         lo, hi = ao.data[p][0], ao.data[p][1]
                         arg = [p, lo if abs(hi - cur) < abs(lo - cur) else hi]
                     else:
-                        arg = answer(W, C, v, pl, ao) if v in C.lock_by_verb else FZ.arg_for(W.rng, ao)
+                        arg = FZ.right_arg(W, dev, v, pl, ao)
                     al0, n0 = hive["alarm"], len(H.devices.logs.get(dev["id"]) or ())
                     r = FZ.act(W, conn, dev, v, pl, ao, arg, 5) or {}
                     log = [e["text"] for e in list(H.devices.logs.get(dev["id"]) or ())[n0:]]

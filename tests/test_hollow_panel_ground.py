@@ -12,6 +12,7 @@ goes through the real door (devices.Devices.on_message).
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
   locks      the browser counts down a lock's own tries, and says why nobody can work it
+  ticks      the fuzz's clock reaches every woman, not every other one
   rekey      a kind's own work() re-keys its lock: the open panel hears the new clue
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
@@ -530,6 +531,24 @@ def sec_rekey():
     check(not P.lock_is_open(W.H, W.dev, "drum"), "... until the next round, which shuts it")
 
 
+# ====================================================================== 20. the fuzz's own clock
+def sec_ticks():
+    print("-- ticks: every woman of the fuzz's hive lives through every step, whatever her name hashes to", flush=True)
+    kind("tk_ticks", P.Controls(verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")]), slots=1)
+    lived = []
+    for par in (0, 1):
+        W = FZ.Walker("tk_ticks", 5, witness=False)
+        n = W.H.s.npcs.active[W.dev["occ"][0]]
+        W.advance(2.0)
+        n.ahold_rt["par"], n.ahold_rt["dt"] = par, 0.0
+        got, real = [], W.H.devices._update_held
+        W.H.devices._update_held = lambda n2, dt, now: (got.append(dt), real(n2, dt, now))[1]
+        for secs in (2.0, 2.0, 0.5, 60.0):
+            W.advance(secs)
+        lived.append(round(sum(got), 6))
+    check(lived == [64.5, 64.5], "64.5 s of the clock are 64.5 s of her life, on an even tick or an odd one (%s)" % lived)
+
+
 # ====================================================================== 8. a kind's vals() once a pass
 def sec_passes():
     print("-- passes: a kind's vals() runs once a place in a pass over the panel", flush=True)
@@ -618,7 +637,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

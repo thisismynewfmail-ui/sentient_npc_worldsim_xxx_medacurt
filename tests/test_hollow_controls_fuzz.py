@@ -48,6 +48,7 @@ Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into
 import collections
 import copy
 import datetime
+import itertools
 import json
 import math
 import os
@@ -232,6 +233,11 @@ class Walker:
                 w = H.s.npcs.active.get(nid)
                 if w is not None and (w.d.get("ahold") or {}).get("hive") == self.hive["id"]:
                     H.devices.update_held(w, dt, dt / 50.0, H.now())
+                    if w.d.get("ahold") and (getattr(w, "ahold_rt", None) or {}).get("dt"):
+                        # (her turn is the other tick - Devices.update_held, by her name's hash: she has it now)
+                        H.s.tick_n += 1
+                        H.devices.update_held(w, 0.0, 0.0, H.now())
+                        H.s.tick_n -= 1
         P.tick_live(H.devices, force=True)
 
 
@@ -470,6 +476,35 @@ def act(W, conn, dev, verb, place, ao, arg, rid):
     return go(W, conn, **base)
 
 
+def lock_answer(W, dev, v, pl):
+    """The right answer for a lock's input verb, by the panel's own proof; a timing lock's is the moment: the clock runs
+    on to it, and its argument is None."""
+    k, C = P.kind_of(dev, W.H, W.hive)
+    lk = C.lock_by_verb[v]
+    pat = P.lock_answer(W.hive, dev, lk, c=P.Ctx(W.H, W.hive, dev, k, C, pl, W.H.devices))
+    if lk.ltype == "pins":                                   # (two pins of every row changed, two left on, no two rows alike)
+        pairs = list(itertools.combinations(range(len(pat[0])), 2))
+        for pick in itertools.product(pairs, repeat=len(pat)):
+            got = [[(not x) if j in two else x for j, x in enumerate(row)] for row, two in zip(pat, pick)]
+            if PM.pins_ok(pat, got):
+                return got
+        return None
+    if lk.ltype == "timing":
+        for _ in range(60):
+            if PM.timing_ok(P._real(W.H.devices, W.H), pat):
+                break
+            W.H.s.tick_n += 1
+        return None
+    return pat
+
+
+def right_arg(W, dev, v, pl, ao):
+    """The argument of somebody who means it: a lock's right answer, else any the offer allows."""
+    if v in P.kind_of(dev, W.H, W.hive)[1].lock_by_verb:
+        return lock_answer(W, dev, v, pl)
+    return arg_for(W.rng, ao) if ao.kind != "none" else None
+
+
 # ====================================================================== I-OUT: a way out for every occupied place
 def release_steps(C, place):
     """The verbs of the kind's release sequences on her place, in order (CONTROLS 3.7)."""
@@ -519,7 +554,7 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
                 break
         if pick is not None:
             ao = ent[pick]
-            r = act(T, conn, tdev, pick[0], pick[1], ao, arg_for(T.rng, ao) if ao.kind != "none" else None, 1)
+            r = act(T, conn, tdev, pick[0], pick[1], ao, right_arg(T, tdev, pick[0], pick[1], ao), 1)
             if r is not None and r.get("ok"):
                 continue
         if waited >= budget:
@@ -793,19 +828,19 @@ def sec_prefix(kinds):
                 done = 0
                 her = W.dev["occ"][0]
                 for vi, v in enumerate(verbs[:n]):
-                    for _ in range(20):
+                    for wait in [2.0] * 20 + [60.0] * 300:      # (a step can wait for a visit of the machine's: up to 5 h)
                         ent = view(W, conn, W.dev, 0, "held")
                         key = (v, 0) if (v, 0) in ent else ((v, None) if (v, None) in ent else None)
                         if key is not None:
                             ao = ent[key]
-                            r = act(W, conn, W.dev, key[0], key[1], ao, arg_for(W.rng, ao), 1)
+                            r = act(W, conn, W.dev, key[0], key[1], ao, right_arg(W, W.dev, key[0], key[1], ao), 1)
                             if r is not None and r.get("ok"):
                                 done += 1
                                 break
                         elif step_over(W, sq, at[vi], her):
                             done += 1                       # (nothing of it to do: the machine is past it, or she is out)
                             break
-                        W.advance(2.0)
+                        W.advance(wait)
                 m1 = measure(W)
                 br = i_ms(m0, m1, bodies=False)                 # (time passed between: bodies age; exposure is forward)
                 seen += 1
