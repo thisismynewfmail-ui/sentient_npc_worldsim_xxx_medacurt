@@ -1,11 +1,7 @@
-# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_e442eaa7-8c1; written 2026-12-23T13:17Z)
+# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_e442eaa7-8c1; written 2026-12-23T13:19Z)
 
 ## agent a20a0cf1bf4e1f855
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | head -c 29000
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | tail -c +29001
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; head -c 29000 tests/kinds/galley.py
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s3/states.png
 - GOT   # hrun d1-galley light 400 :: python3 -B tests/test_hollow_people.py --kind galley / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley  queued 202
 - GOT   """What is the Galley's alone (docs/factory-design/design/plan.md, WP-D1.5; tests/test_hollow_kind.py runs it after its own / checks of every kind): what a crew's rowing is worth to the sap, the relief valve and what hangs on it, the crank, the oar / that slides h
 - GOT   # (its effect bars the benches to new rowers) /  /     def do_crown(self, H, hive, dev, slot, arg, by, conn): /         """The crown off, gently: slack first (no oar to drive), then lifted.  It is the player's, and inert.  (Someone sat /         here without one: noth
@@ -87,3 +83,7 @@ sed -i 's/^const LOOP_R/const LEAD = 0.095;                                     
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d1-galley light 400"; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs
 sed -i 's/end: 0.975/end: 0.95/; s/lowerArm - 0.5, b/lowerArm - 0.3, b/; s/half a pixel short/a third of a pixel short/' web/js/hollow/pose_galley.js
 sed -i 's/k \* (0.026 + 0.004/k * (0.022 + 0.004/; s/\[\[-0.135, 0, 0\], \[0, 0, 0\], \[0.135, 0, 0\]\], (t) => 0.046 + 0.005/[[-0.095, 0, 0], [0, 0, 0], [0.095, 0, 0]], (t) => 0.034 + 0.004/; s/t \* 5.5 \* TAU/t * 4.5 * TAU/' web/js/hollo
+- GOT   Command did not complete within its 590s timeout and was moved to the background (ID: bb6mt8d4a). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/bb6mt8d4a.output. If it exits w
+- SAID  While the lane is busy, the minor finding (WARN on fresh arms) and the page, words and checks.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "_l_galley" -A14 sentient/hollow/panel_math.py | head -40; grep -n "galley" sentient/hollow/panel*.py web/js/hollow/panel*.js 2>/dev/null | head; grep -n "bite(" -r sentient/hollow tests/kinds/galley.py; grep -n "def tollx\|WARN\|warn" sentient/hollow/panel_math.py sentient/hollow/panel.py | head -20; grep -n "fields" sentient/hollow/panel.py | head; grep -n "load on\|Load on" -ri sentient/hollow/panel_math.py | head; git log -3 --format=%h -- docs/hollow-kinds/galley.md; grep -n "wrists\|wrist" sentient/hollow/klines/galley.py sentient/hollow/dev_galley.py docs/hollow-kinds/galley.md; ls /home/user/sent
+- GOT   608:def _l_galley(g): / 609-    return 0.0 if g("shipped") else g("stroke") * g("rate") / 610- / 611- / 612-def _l_yoke(g): / 613-    return 0.0 if g("level") else g("bias") * g("rate") / 614- / 615- / 616-def _l_palate(g): / 617-    return _mx(g("nausea") / 0.4, g("hush")) / 618
