@@ -2210,9 +2210,10 @@ def _v_state(c, e):
         return "fault"
     if dev.get("jam") or st.get("jam") is True:
         return "jammed"
-    if dev.get("on", True) is False or st.get("on") is False:
-        return "halted"
     occ = [o for o in (dev.get("occ") or ()) if o]
+    eco = _eco()                                        # (an empty loom rests with its tile off: idle, never halted)
+    if dev.get("on", True) is False or (st.get("on") is False and (occ or eco is None or not eco.usable(dev))):
+        return "halted"
     for nid in occ:
         n = c.H.s.npcs.active.get(nid)
         ah = (n.d.get("ahold") if n is not None else ((c.H.s.npcs.index.get(nid) or {}).get("taken"))) or {}

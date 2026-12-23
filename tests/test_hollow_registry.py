@@ -1404,9 +1404,10 @@ def strings():
         sexual = set(m.SEXUAL) | set(m.NOT_GIRLS)
     except Exception:
         pass
-    # (each the start of a word: "arous" is not in "carousel", nor "rape" in "drape")
-    forb = re.compile(r"\b(sex|naked|nude|breast|genital|erotic|arous|lust|seduc|undress|strip her|grope|molest|rape|breed|pregnan|"
-                      r"womb|ovar|fertil|egg|larva|lactat|caul|implant)")
+    # (each the start of a word, as test_hollow_lines.py scans: "arous" is not in "carousel", nor "rape" in "scraper")
+    heads = ("sex", "naked", "nude", "breast", "genital", "erotic", "arous", "lust", "seduc", "undress", "strip her", "grope", "molest",
+             "rape", "breed", "pregnan", "womb(?!at)", "ovar", "fertil", "egg", "larva", "lactat", "caul(?!dron|k)", "implant")
+    forb = re.compile(r"\b(?:%s)" % "|".join(heads))
     texts = []
     for k, r in K.SPECS.items():
         rows = [r] + ([dict(r, **r["v2"])] if r["v2"] else [])
@@ -1423,9 +1424,11 @@ def strings():
         if words & sexual or forb.search(low):
             bad.append(t)
     check(not bad and len(texts) > 40, "the rows' words pass the content scans (%d strings; %s)" % (len(texts), bad[:3] or "none"))
-    check(all(forb.search(t) for t in ("a sexless thing", "she is aroused", "the raped", "strip her down")) and
-          not any(forb.search(t) for t in ("the grading carousel", "a drape", "dress", "the cluster")),
-          "... whole words by their beginnings (the scan is not blind, and a carousel is no hit)")
+    caught = [w for w in (re.sub(r"\(.*\)", "", h) for h in heads) if forb.search("the %s," % w) and forb.search("%sing" % w)]
+    let = ("grading carousel", "a cluster of drapes", "the scraper", "caulked seams", "the cauldron", "a wombat", "leggings", "novary")
+    check(len(caught) == len(heads) and not [t for t in let if forb.search(t)],
+          "... words by their beginnings: every one of the %d is caught by itself and with an ending, and %s are no hits"
+          % (len(heads), ", ".join(let[:4])))
 
 
 # ====================================================================== the factory's 33 in the shared registries (WP-31)

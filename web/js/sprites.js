@@ -121,6 +121,118 @@ D.crown = (p, a, b) => {
   for (let x = 2; x <= 13; x++) p.px(x, 11 + sag(x), mix(g, a, 0.3));
   p.px(8, 12, [235, 255, 240]); p.px(7, 12, g); p.px(9, 12, g); p.px(8, 11, g); p.px(8, 13, g);
 };
+// what the factory's machines give a hand that reaches into them (docs/hollow-kinds/). Dark chitin in three tones, bone,
+// and what each vessel holds lit from inside
+const chit = (c) => ({ hi: mix(c, [205, 235, 218], 0.45), mid: mix(c, [160, 190, 175], 0.18), lo: shade(c, 0.7) });
+const BONE = [214, 204, 180], BONE_HI = [240, 233, 214], BONE_LO = [158, 146, 122];
+const dots = (p, c, ...xy) => { for (let i = 0; i < xy.length; i += 2) p.px(xy[i], xy[i + 1], c); };
+// a round flask, dark red to the shoulder, in a foot of three chitin claws (the Haem Orrery's)
+D.haem = (p, a, b) => {
+  const k = chit(b), hi = mix(a, [255, 170, 150], 0.55), lo = shade(a, 0.58);
+  p.circle(8, 9, 4.9, lo); p.circle(7.8, 8.9, 3.9, a); p.ellipse(8, 6.2, 2.9, 0.9, hi); p.rect(7, 3, 8, 4, lo); p.px(7, 3, hi);
+  dots(p, [255, 232, 224], 5, 8, 5, 9); dots(p, hi, 6, 7, 5, 10);
+  p.rect(6, 1, 9, 2, k.mid); p.rect(7, 0, 8, 0, k.hi); dots(p, k.hi, 6, 1); dots(p, k.lo, 9, 2);
+  dots(p, k.hi, 3, 8, 3, 9, 3, 10, 4, 11); dots(p, k.mid, 4, 12, 5, 13, 8, 11, 8, 12, 7, 13, 8, 13); dots(p, k.lo, 12, 8, 12, 9, 12, 10, 11, 11, 11, 12, 10, 13);
+  p.rect(5, 14, 10, 14, k.mid); dots(p, k.hi, 5, 14);
+};
+// a bobbin of bone, wound in a slant with silk that closes a wound, its end hanging loose (the Clot Spinneret's)
+D.bobbin = (p, a, b) => {
+  const th = mix(a, b, 0.42), lo = mix(shade(a, 0.75), b, 0.3);
+  for (let y = 4; y <= 11; y++) for (let x = y > 5 && y < 10 ? 3 : 4; x <= (y > 5 && y < 10 ? 11 : 10); x++) p.px(x, y, (x + y * 2) % 4 === 0 ? th : x > 9 ? lo : a);
+  for (const y of [2, 12]) { p.rect(3, y, 11, y + 1, BONE); p.rect(3, y, 9, y, BONE_HI); p.rect(9, y + 1, 11, y + 1, BONE_LO); p.px(2, y, BONE); p.px(12, y, BONE_LO); }
+  p.rect(6, 1, 8, 1, BONE_LO); p.rect(6, 14, 8, 14, BONE_LO); dots(p, th, 12, 9, 13, 10, 13, 11, 14, 12, 14, 13, 13, 14);
+};
+// a drop of glass with the light of the ichor in it, hung in a ribbed chitin collar (the Ichor Bellows')
+D.ampoule = (p, a, b) => {
+  const k = chit(b), hi = mix(a, [255, 255, 255], 0.6), lo = shade(a, 0.55), gl = mix(a, [215, 235, 228], 0.7);
+  for (let y = 5; y <= 14; y++) { const w = y < 11 ? 0.8 + (y - 5) * 0.52 : 4.1 - (y - 11) ** 1.6 * 0.72; for (let x = 0; x < 16; x++) { const d = Math.abs(x + 0.5 - 8); if (d <= w) p.px(x, y, y < 7 ? gl : d > w - 1 ? (x < 8 ? gl : lo) : d < 1.1 && y > 8 && y < 13 ? hi : a); } }
+  p.rect(6, 4, 9, 4, k.lo); p.rect(5, 3, 10, 3, k.hi); p.rect(6, 2, 9, 2, k.lo); p.rect(5, 1, 10, 1, k.mid); p.rect(7, 0, 8, 0, k.hi); p.px(5, 10, [255, 255, 255]);
+};
+// a slim tube of amber stopped with two crossed thorns (the Fever Thorn's)
+D.thornvial = (p, a, b) => {
+  const k = chit(b), hi = mix(a, [255, 246, 214], 0.6), lo = shade(a, 0.62), gl = [214, 224, 222];
+  p.rect(6, 5, 9, 13, a); p.rect(6, 5, 9, 6, gl); p.rect(6, 5, 6, 13, mix(gl, a, 0.4)); p.rect(9, 7, 9, 13, lo); p.rect(7, 14, 8, 14, lo);
+  p.rect(6, 7, 9, 7, hi); dots(p, hi, 7, 9, 7, 10, 8, 12); dots(p, [255, 255, 255], 6, 8, 6, 9);
+  p.rect(6, 4, 9, 4, k.mid); dots(p, k.hi, 6, 3, 5, 3, 4, 2, 3, 1, 2, 1, 10, 2, 11, 1, 12, 1, 13, 1); dots(p, k.mid, 9, 3, 10, 3, 11, 2, 5, 2, 7, 3); dots(p, k.lo, 8, 3);
+  dots(p, k.hi, 5, 5, 4, 6, 4, 7); dots(p, k.mid, 10, 5, 11, 6, 11, 7);
+};
+// a wide flask with one pale frond grown in it, its tips alight (the Root Bloom's)
+D.bloom = (p, a, b) => {
+  const gl = [120, 146, 136], in_ = [38, 58, 50], hi = [226, 240, 232];
+  p.ellipse(8, 9.5, 6, 5, gl); p.ellipse(8, 9.6, 5, 4.1, in_); p.rect(6, 3, 9, 5, gl); p.rect(7, 4, 8, 6, in_);
+  p.rect(5, 1, 10, 2, BONE); p.rect(5, 1, 8, 1, BONE_HI); p.px(10, 2, BONE_LO); p.rect(5, 14, 10, 14, BONE_LO);
+  dots(p, a, 8, 13, 8, 12, 8, 11, 8, 10, 7, 9, 7, 8, 6, 11, 5, 10, 10, 11, 11, 10, 9, 9, 10, 8); dots(p, mix(a, b, 0.35), 7, 12, 9, 12, 6, 8, 9, 8, 7, 7);
+  dots(p, b, 4, 9, 5, 7, 7, 6, 10, 7, 12, 9); dots(p, hi, 3, 7, 4, 6);
+};
+// a clot of violet resin broken in facets, light caught in it and a curl of its vapour over it (the Lull Censer's)
+D.resin = (p, a, b) => {
+  const hi = mix(a, [255, 246, 255], 0.55), lo = mix(a, b, 0.6), v = mix(a, [235, 228, 245], 0.6);
+  p.ellipse(8, 10.8, 5.6, 3.5, a); p.ellipse(6.6, 9.3, 3.4, 2.7, a); p.line(4, 10, 7, 13, lo); p.line(7, 13, 12, 12, lo); p.line(9, 9, 11, 12, lo); p.line(3, 12, 6, 13, lo);
+  p.line(4, 9, 6, 7, hi); p.line(6, 7, 9, 9, hi); p.line(7, 9, 8, 11, hi); dots(p, [255, 250, 255], 5, 8, 6, 9); dots(p, lo, 12, 11, 13, 11, 12, 10); dots(p, b, 10, 13, 9, 13);
+  for (const [x, y, o] of [[10, 6, 220], [11, 5, 200], [11, 4, 180], [10, 3, 160], [9, 2, 140], [10, 1, 110], [11, 1, 90]]) p.px(x, y, v, o);
+};
+// a band of chitin plates grown shut round a sleeve, one bead of it alight (the Grading Carousel's)
+D.band = (p, a, b) => {
+  const k = chit(a);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const u = (x + 0.5 - 8) / 7.2, v = (y + 0.5 - 8) / 6, iu = (x + 0.5 - 8) / 4.4, iv = (y + 0.5 - 6.8) / 2.7;
+    if (u * u + v * v > 1 || iu * iu + iv * iv <= 1) continue;
+    const an = Math.atan2(v, u), seg = Math.abs((((an / Math.PI) * 6 + 0.5) % 1 + 1) % 1 - 0.5) > 0.37, far = y < 7;
+    p.px(x, y, seg ? k.lo : far ? (u * u + v * v > 0.72 ? k.mid : k.lo) : iu * iu + iv * iv < 1.9 ? k.hi : k.mid);
+  }
+  dots(p, mix(b, a, 0.4), 7, 10, 8, 10, 6, 11, 9, 11, 6, 12, 9, 12, 7, 13, 8, 13); dots(p, b, 7, 11, 8, 11, 7, 12, 8, 12); p.px(7, 11, [235, 255, 240]);
+  dots(p, mix(b, a, 0.62), 3, 9, 12, 9);
+};
+// a reel of smoked glass, the strip coming off it with a face in every frame (the Mimic Glass's)
+D.reel = (p, a, b) => {
+  const k = chit(a), film = mix(a, [6, 10, 10], 0.7), face = mix(b, [240, 255, 246], 0.35);
+  p.circle(6, 6, 5.9, k.mid); p.circle(6, 6, 5.6, k.hi, false); p.circle(6, 6, 2.1, k.lo);
+  for (const [x, y] of [[5, 1], [1, 7], [9, 7]]) { p.rect(x, y, x + 1, y + 1, film); p.px(x + 1, y + 1, mix(b, a, 0.4)); }
+  p.rect(5, 5, 6, 6, b); p.px(5, 5, [240, 255, 248]);
+  p.rect(4, 10, 15, 15, film); for (let x = 4; x <= 15; x += 2) { p.px(x, 10, k.hi); p.px(x, 15, k.hi); }
+  for (const x of [5, 9, 13]) { p.rect(x, 11, x + 2, 14, face); p.px(x, 12, film); p.px(x + 2, 12, film); p.px(x, 14, film); p.px(x + 2, 14, film); p.px(x + 1, 13, mix(b, a, 0.45)); }
+};
+// a slab of bone slate with a hive's deck cut in it, the lines alight (the Mind's-Eye Lathe's)
+D.slate = (p, a, b) => {
+  const hi = mix(a, [255, 252, 240], 0.55), lo = shade(a, 0.68), g = mix(b, a, 0.12), d = mix(b, a, 0.5);
+  p.rect(1, 2, 14, 13, a); p.rect(1, 2, 13, 2, hi); p.rect(1, 3, 1, 12, hi); p.rect(2, 14, 14, 14, lo); p.rect(14, 3, 14, 13, lo);
+  dots(p, lo, 13, 2, 12, 2, 2, 13, 1, 13); p.d[(2 * S + 14) * 4 + 3] = 0; p.d[(13 * S + 1) * 4 + 3] = 0;
+  p.circle(8, 8, 4.4, g, false); p.rect(7, 7, 8, 8, g); p.line(7, 3, 7, 6, d); p.line(8, 9, 8, 12, d); p.line(3, 8, 6, 8, d); p.line(9, 7, 12, 7, d);
+  dots(p, g, 3, 4, 4, 4, 3, 5, 12, 11, 12, 12, 11, 12, 12, 4, 3, 11); p.px(7, 7, [240, 255, 245]);
+};
+// a bone spool of filament with the pattern of a hand in its winding (the Mirror Hands')
+D.handspool = (p, a, b) => {
+  const lit = mix(a, [255, 255, 255], 0.75), lo = mix(a, b, 0.4);
+  for (let y = 3; y <= 12; y++) for (let x = 2; x <= 12; x++) p.px(x, y, y % 2 ? mix(a, b, x > 10 ? 0.75 : 0.5) : x > 10 ? lo : mix(a, b, 0.25));
+  for (const y of [1, 13]) { p.rect(2, y, 12, y + 1, BONE); p.rect(2, y, 10, y, BONE_HI); p.rect(11, y + 1, 12, y + 1, BONE_LO); p.px(1, y, BONE); p.px(13, y, BONE_LO); }
+  p.rect(5, 0, 9, 0, BONE_LO); p.rect(5, 8, 10, 10, lit); p.rect(6, 11, 9, 11, lit);
+  for (const [x, y] of [[5, 5], [7, 4], [9, 4], [10, 6]]) p.line(x, y, x, 8, lit); p.px(4, 9, lit); p.px(3, 8, lit);
+};
+// a ribbed flask with a bent reed, water over gel behind its window (the Replenishment Orchard's)
+D.canteen = (p, a, b) => {
+  const k = chit(b), hi = mix(a, [255, 252, 238], 0.4), lo = shade(a, 0.7);
+  p.rect(3, 5, 11, 14, a); p.rect(4, 4, 10, 4, hi); p.rect(3, 5, 3, 13, hi); p.rect(11, 5, 11, 14, lo); p.rect(4, 15, 10, 15, lo);
+  for (const y of [6, 9, 12]) p.rect(3, y, 11, y, k.mid); dots(p, k.hi, 3, 6, 3, 9, 3, 12, 4, 6);
+  p.rect(5, 6, 9, 12, k.lo); p.rect(6, 7, 8, 9, [142, 190, 204]); p.rect(6, 10, 8, 12, [168, 178, 120]); p.px(6, 7, [232, 248, 252]); p.px(6, 10, [214, 220, 170]);
+  p.rect(5, 2, 9, 3, k.mid); p.rect(5, 2, 8, 2, k.hi); p.line(9, 1, 12, 1, BONE); p.line(12, 1, 13, 4, BONE_HI); p.px(8, 1, BONE_LO); p.px(14, 5, BONE);
+};
+// a bowl of golden gel with a house standing in it: what her town tastes of (the Palate's)
+D.homegel = (p, a, b) => {
+  const k = chit(b), hi = mix(a, [255, 246, 206], 0.6), lo = shade(a, 0.66);
+  p.ellipse(8, 9.4, 6.4, 2.2, a); p.rect(5, 5, 10, 9, a); p.rect(9, 5, 10, 9, lo);
+  for (let i = 0; i < 4; i++) p.rect(7 - i, 1 + i, 8 + i, 1 + i, i < 3 ? hi : a); dots(p, lo, 9, 2, 10, 3, 11, 4);
+  p.rect(7, 7, 8, 9, mix(a, [70, 40, 10], 0.6)); p.px(6, 6, hi); p.px(4, 9, hi); p.px(3, 10, hi);
+  for (let y = 10; y < 15; y++) { const i = Math.round((y - 10) * 0.9); p.rect(1 + i, y, 14 - i, y, y === 10 ? k.hi : y > 12 ? k.lo : k.mid); }
+  p.rect(4, 10, 11, 10, a); dots(p, k.hi, 3, 12, 4, 13); p.rect(5, 15, 10, 15, k.lo);
+};
+// a reed of bone bound in sinew, its slot lit, and the voice it keeps coming off the end (the Consoler's)
+D.reed = (p, a, b) => {
+  const hi = mix(a, [255, 252, 240], 0.6), lo = shade(a, 0.66), g = mix(b, a, 0.15);
+  p.line(1, 14, 9, 6, a, 2); p.line(2, 15, 10, 7, lo, 2); p.line(1, 13, 9, 5, hi); p.px(0, 15, lo);
+  p.line(3, 11, 5, 14, [122, 70, 60]); p.line(4, 10, 6, 13, [92, 50, 44]); p.line(8, 6, 10, 8, [122, 70, 60]);
+  dots(p, g, 6, 9, 7, 8, 6, 10, 7, 9); p.px(6, 9, [235, 255, 240]);
+  for (const [r, o] of [[3, 255], [5, 200]]) for (let k = 0; k <= 6; k++) { const an = -0.25 - k * 0.18; p.px(9.5 + Math.cos(an) * r, 5.5 + Math.sin(an) * r, g, o); }
+};
 D.spool = (p, a, b) => { p.rect(5, 3, 11, 4, WOOD); p.rect(5, 12, 11, 13, WOOD); p.rect(6, 5, 10, 11, a); };
 D.fiber = (p, a) => { for (let k = 0; k < 4; k++) p.line(4 + k * 2, 13, 6 + k * 2, 3, shade(a, 0.85 + k * 0.08)); };
 D.hide = (p, a) => { p.ellipse(8, 8, 6, 5, a); p.px(2, 3, a); p.px(13, 3, a); p.px(2, 13, a); p.px(13, 13, a); p.ellipse(8, 8, 3, 2, shade(a, 1.1)); };
