@@ -19,3 +19,6 @@ Base: factory-next f43b66c. Worktree: .claude/worktrees/fp-d3-carillon, branch f
 - [x] owncheck, needs.md, report.md, doc_delta.md, builder_report.json
 
 Closed at 593e81e. Not run: kind --world (no such option), floor2 (absent), panel --world. See report.md.
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).

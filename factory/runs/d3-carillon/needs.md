@@ -37,3 +37,6 @@
 - **Everyone with a `dev_<key>.py`:** a module that imports `.dev_basic` before `.devices` breaks 44 other kinds when it is the FIRST Hollow module imported (circular import; `load_kinds` reports each and goes on).
   Reproduce on factory-next 66dabc8: `python3 -B -c "import sentient.hollow.dev_tally"`. The game imports `devices` first and is not hit. Fix a kind: import from `.devices` first (dev_carillon.py). Fix it for all: the stub generator, or `dev_basic.py` itself.
 - **WP-31, still open at fp/wp31r d01ac2e:** U6 for a `pins` lock (above); the head comment of test_hollow_kind.py names `--world`, the option does not exist yet (rc 2).
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
