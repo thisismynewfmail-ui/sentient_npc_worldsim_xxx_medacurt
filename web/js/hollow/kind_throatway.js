@@ -83,8 +83,8 @@ const KIND = {
   beacons: [[0, WORD_Y, WORD_Z, 0.8, 'glow']],
   pick: [[-0.98, 0, -0.86, 0.98, 2.2, 0.5], [0.98, 0, -0.1, 1.5, 1.75, 0.5]],
   // (every point is before the ring and within reach of the station's stand, whichever side the generator put it)
-  service: { meet: ['probe', [0.42, 1.25, -0.62], 'wand'], free_capsule: ['lever', [0.3, 0.55, -0.72]], unjam: ['lever', [0.45, 0.6, -0.66]],
-    goods: ['load', [0.45, 0.75, -0.55], 'crate'], restart: ['probe', [0.4, 1.4, -0.55], 'wand'], _: ['probe', [0.42, 1.25, -0.62], 'wand'] },
+  service: { meet: ['valve', [0.42, 1.2, -0.72]], free_capsule: ['lever', [0.3, 0.9, -0.8]], unjam: ['lever', [0.42, 0.9, -0.76]],
+    goods: ['lift', [0.42, 0.8, -0.74], 'crate'], restart: ['valve', [0.38, 1.3, -0.74]] },
   sound: { r: 18, fn: 'throatway' },
   variant: (dev) => (dev.g && dev.g.var === 'hub_blood' ? 'm' : ''),
 

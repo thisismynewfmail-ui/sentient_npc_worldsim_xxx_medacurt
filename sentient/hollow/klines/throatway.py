@@ -127,6 +127,6 @@ DONE = {("throatway", "equalise"): "The lung in the car's wall fills. The hatch 
         ("throatway", "air"): "A crack of the hall's air goes in. She stops holding her breath.",
         ("throatway", "reroute"): "The tube turns over in its sleep. A car comes about.",
         ("throatway", "free"): "The hatch slides back. She puts one foot out, and holds the rim.",
-        ("throatway", "bleed"): "The valve screams, and the tubes go slack. Everything in them is rolling now.",
+        ("throatway", "vent"): "The valve screams, and the tubes go slack. Everything in them is rolling now.",
         ("throatway", "wheels"): "The three wheels bite. The iris will send nothing for two hours."}
 LOG = {}

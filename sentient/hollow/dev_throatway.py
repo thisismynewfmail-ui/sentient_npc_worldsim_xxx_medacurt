@@ -662,7 +662,7 @@ class Throatway(Kind):
         hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
         H.devices.log(dst, "turned", name=_first(H, nid))
 
-    def do_bleed(self, H, hive, dev, slot, arg, by, conn):
+    def do_vent(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["bled"] = round(H.now(), 1)
         H.devices.log(dev, "bled", 1)
 
@@ -733,9 +733,9 @@ class Throatway(Kind):
             Verb("reroute", "release", label="Turn a car aside", hold=1.0, tab="machine", alarm=Alarm(noise=("clang", 0.5)),
                  arg=ArgSpec.pair(lambda c: list(c.v["rides"]), lambda c: ["here", "lock"]),
                  when=lambda c: None if c.v["rides"] else "Nobody rides."),
-            Verb("bleed", "sabotage", label="Bleed the valve", hold=2.0, tab="tamper", effect="line_zero:pneuma:0",
+            Verb("vent", "sabotage", label="Vent the line", hold=2.0, tab="tamper", effect="line_zero:pneuma:0",
                  alarm=Alarm(now=0.10, found=0.05, noise=("hiss", 0.8)),
-                 when=lambda c: "There is no pressure to bleed." if c.v["low"] else None,
+                 when=lambda c: "There is no pressure to let out." if c.v["low"] else None,
                  tip="All the breath goes out of the tubes. Every car in them stops at the nearest station and opens."),
             Verb("wheels", "sabotage", label="Set the three wheels", effect="lockout:2",
                  when=lambda c: "They have bitten already." if c.v["lock"] else None),

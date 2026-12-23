@@ -41,9 +41,9 @@ ROW = dict(
         {"job": "restart", "caste": ("wright",), "when": [["dev.proc.due_restart", "==", 1]], "w": 1.4, "dur": 4.0, "anim": "work",
          "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
     ],
-    verbs={"free": "release", "equalise": "release", "reroute": "release", "bleed": "sabotage", "wheels": "sabotage",
+    verbs={"free": "release", "equalise": "release", "reroute": "release", "vent": "sabotage", "wheels": "sabotage",
            "goods": "loot", "air": "care", "speak": "care", "tap": "care", "unjam": "hive", "restart": "hive"},
-    effects={"bleed": "line_zero:pneuma:0", "wheels": "lockout:2", "goods": "take:hoard"},
+    effects={"vent": "line_zero:pneuma:0", "wheels": "lockout:2", "goods": "take:hoard"},
     harsh={"on": "up"},
     mind={
         "modes": ("curl", "count", "wedge", "call", "panic", "despair"),
