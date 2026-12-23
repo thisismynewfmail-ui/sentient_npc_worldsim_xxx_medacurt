@@ -5,8 +5,8 @@ orders first, and what all of it costs.
     python3 -B tests/test_hollow_castes2.py [seed]          all of it: the stand-in sections, then a small world (~60 s)
     python3 -B tests/test_hollow_castes2.py --unit          the stand-in sections alone (seconds)
     python3 -B tests/test_hollow_castes2.py --only U,C7     some of them (U the kinds' chores (C2, C3), J the hive's own,
-                                                            C1, C4..C8, D1 the vital floor's orders, S a woman slung, H the
-                                                            crowns, W a Mask's words, K the rest of what is theirs to do)
+                                                            C1, C4..C8, T and D1 the vital floor's orders, S a woman slung,
+                                                            H the crowns, W a Mask's words, K the rest of what is theirs)
     python3 -B tests/test_hollow_castes2.py --kind KEY --unit
             one kind's chores on the stand-in hive - any kind registered: each opens when its rule comes true and closes
             when it is done, is refused to the player, a stranger and nobody, takes its materials all or not at all, and
@@ -512,6 +512,153 @@ def crews(seed):
     H.s.npcs.index["w3"]["alive"] = False
     alone = {d: sorted(C.decks_of(H, hive, w[d][0], "wright")) for d in (1, 2)}
     check(3 in alone[2] and 3 not in alone[1], "... deck 3's Wright gone: the one on deck 2 works it too (%s)" % alone)
+
+
+# ====================================================================== who goes for whom
+def going(seed):
+    """The rules of who goes for whom, by themselves: the vital floor's asks (audit D1(b)), and the Throatway - who rides,
+    whom a Keeper of the far deck is promised to, and for how long (audit F3)."""
+    from types import SimpleNamespace as NS
+    from sentient.hollow import alien_actions as AA
+    H, hive = stand(kinds=(), crew=("wright",))
+    act, brains = H.s.npcs.active, H.s.npcs.brains
+
+    def at(deck, dx=0.0):
+        return [hive["x"] + 0.5 + dx, hive["y"] - 14.0 - 11.0 * (deck - 1), hive["z"] + 0.5]
+
+    def body(uid, pos, **d):
+        n = NS(id=uid, pos=list(pos), alive=True, hv_rt=None, body=NS(unconscious=False, health=lambda: 1.0), d=d)
+        act[uid], brains[uid] = n, NS(interrupt=None, current=None)
+        return n
+
+    def keeper(uid, deck, dx=0.0, lead=None):
+        unit(H, hive, uid, "keeper", deck)
+        H.s.npcs.index[uid]["pos"] = at(deck, dx)
+        h = {"caste": "keeper", "hive": hive["id"], "deck": deck, "home": [int(v) for v in at(deck)], "drives": {}}
+        if lead:
+            h["lead"] = {"id": lead, "to": "pen", "t": H.now()}
+        return body(uid, at(deck, dx), hollow=h)
+
+    def ask(nid, prio, why, to="h1:cradle:0", **kw):
+        o = dict({"id": nid, "to": to, "why": why, "t": H.now(), "prio": prio, "fb": [], "after": None}, **kw)
+        hive["orders"] = [x for x in hive.get("orders") or [] if x["id"] != nid] + [o]
+        return o
+    near1, near3 = keeper("k1", 1, 6.0), keeper("k3", 3, 2.0)
+    led = keeper("k2", 1, 1.0, lead="w9")
+    her = body("w1", at(1))
+    # the vital floor: the nearest who leads nobody, his mind told at once
+    ask("w1", 1, "need")
+    none = dict(C.floor_watch(H, hive, H.now()))
+    o = ask("w1", 3, "failing:water")
+    got = dict(C.floor_watch(H, hive, H.now()))
+    check(not none and list(got) == ["k1"] and got["k1"][0] == "w1" and brains["k1"].interrupt == "floor" and C.floor_of(H, hive, "k1") == "w1"
+          and brains["k3"].interrupt is None,
+          "D1 a failing body is told to the nearest Keeper who leads nobody, at once; a move of prio 1 to none (%s, %s)" % (none, got))
+    act.pop("k1")
+    H.s.clock.t += 1.0
+    far_ = dict(C.floor_watch(H, hive, H.now()))
+    check(list(far_) == ["k3"], "D1 nobody free on her deck: the one of deck 3 is sent, across the decks (%s)" % far_)
+    act.pop("k3")
+    H.s.clock.t = o["t"] + 2.0
+    soon = dict(C.floor_watch(H, hive, H.now()))
+    H.s.clock.t = o["t"] + C.FLOOR_LATE + 0.1
+    late = dict(C.floor_watch(H, hive, H.now()))
+    check(not soon and list(late) == ["k2"], "D1 everybody leads someone: after %.0f s one of them is to let go of his errand (%s, then %s)"
+          % (C.FLOOR_LATE, soon, late))
+    # one who is told and does not come to it is passed over; one who took it is left to it
+    act["k3"] = near3
+    H.s.clock.t += C.FLOOR_TRY + 1.0
+    after = dict(C.floor_watch(H, hive, H.now()))
+    check(list(after) == ["k3"], "D1 one who has not come to it in %.0f s is passed over (%s)" % (C.FLOOR_TRY, after))
+    o["by"], o["bt"] = "k3", H.now()
+    H.s.clock.t += C.FLOOR_TRY + 1.0
+    C.floor_watch(H, hive, H.now())
+    took = dict(C.floor_watch(H, hive, H.now()))
+    H.s.clock.t = o["bt"] + C.HOLD_R + 1.0
+    lost = dict(C.floor_watch(H, hive, H.now()))
+    check("k3" not in took and len(took) == 0 and len(lost) == 1, "D1 while one is on his way with it nobody else is sent; %.0f s without "
+          "a word from him and somebody is (%s, %s)" % (C.HOLD_R, took, lost))
+    # one who leads another whose body is failing too lets nobody go
+    ask("w9", 3, "failing:heat")
+    for u in ("k1", "k3"):
+        act.pop(u, None)
+    o.pop("by"), o.pop("bt")
+    C.table(H, hive, "floor").clear()
+    C._rt(H)["no"].clear()
+    body("w9", at(1, 1.5))
+    H.s.clock.t += 30.0
+    both = {v[0] for v in C.floor_watch(H, hive, H.now()).values()}
+    check("w1" not in both, "D1 a Keeper who leads a failing body is not called away from it (%s)" % both)
+    act["k1"], act["k3"], hive["orders"] = near1, near3, []
+    act.pop("w9")
+
+    # the Throatway: who rides
+    HS.standin_kind("tt_tube", cls=tube_kind(), **TUBE)
+    KS.SPECS["tt_tube"]["live"] = True
+    try:
+        a, b = HS.device(H, hive, "tt_tube", deck=1), HS.device(H, hive, "tt_tube", deck=3)
+        C.forget(H, hive)
+        me = NS(v2=True, on_foot=False, to="h1:cradle:0", hive=hive, H=H, tube=None, far_go=lambda *q, **k: True)
+
+        def rides(frm=1, to=3, **kw):
+            me.tube = None
+            me.__dict__.update({"to": "h1:cradle:0", "on_foot": False}, **kw)
+            near1.pos = at(frm)
+            r = AA.HollowLead._by_tube(me, near1, NS(now=H.now), her, at(to))
+            return bool(r and [d["id"] for d in me.tube] == [a["id"], b["id"]])
+        o = ask("w1", 1, "need")
+        plain = rides()
+        walks = {"to a deck without a station": rides(to=2), "on her own deck": rides(to=1), "a second ride": rides(on_foot=True)}
+        for k, name in (("maw", "the way in"), ("home", "the way out"), ("stand:1,2,3", "a stand of the gallery")):
+            walks[name] = bool(AA.HollowLead._by_tube(NS(**dict(me.__dict__, to=k, on_foot=False)), near1, NS(now=H.now), her, at(3)))
+        check(plain and not any(walks.values()), "C4 to another deck with a station on both she rides; on foot: %s" % sorted(walks))
+        hive["eco"]["fb"]["walk"] = True
+        breath = rides()
+        hive["eco"]["fb"].pop("walk")
+        b["st"]["jam"] = True
+        C.on_touch(H, b)
+        jam = rides()
+        b["st"].pop("jam")
+        b["occ"][0] = "w7"
+        full = rides()
+        b["occ"][0] = None
+        check(not breath and not jam and not full and rides(), "C4 no breath in the tube, a station jammed, or no place in it: by the stairs")
+        o = ask("w1", 3, "failing:water", t0=H.now())
+        young = rides()
+        H.s.clock.t += AA.TUBE_FLOOR_S + 0.5
+        old = rides()
+        check(not young and old, "D1 the vital floor's order goes on foot at once, and by the tube once it is %.0f s old (%s, %s)"
+              % (AA.TUBE_FLOOR_S, young, old))
+        # and who is promised to her over there
+        o = ask("w1", 1, "need")
+        nobody = C.reserve_keeper(H, hive, "w1", 2, H.now(), not_by="k1")
+        who = C.reserve_keeper(H, hive, "w1", 3, H.now(), not_by="k1")
+        check(nobody is None and who == "k3" and o["far"]["by"] == "k3" and C.launch_ok(H, hive, "w1"),
+              "F3 a Keeper of the far deck is promised to her (%s; for a deck with none: %s), and the capsule may go" % (who, nobody))
+        near3.d["hollow"]["lead"] = {"id": "w5", "to": "pen", "t": H.now()}
+        busy = (C.launch_ok(H, hive, "w1"), C.reserve_keeper(H, hive, "w1", 3, H.now(), not_by="k1"))
+        near3.d["hollow"]["lead"] = {"id": "w1", "to": "pen", "t": H.now()}
+        hers_ = C.launch_ok(H, hive, "w1")
+        near3.d["hollow"].pop("lead")
+        check(busy == (False, None) and hers_, "F3 not one who leads somebody else (%s); one who leads her is still hers" % (busy,))
+        t = H.now()
+        o["far"]["t"] = t
+        check(C.launch_ok(H, hive, "w1", t + C.HOLD_R - 1.0) and not C.launch_ok(H, hive, "w1", t + C.HOLD_R + 1.0),
+              "F3 a promise not renewed is none after %.0f s: no capsule goes on it" % C.HOLD_R)
+        near3.body.unconscious = True
+        check(not C.launch_ok(H, hive, "w1", t), "F3 ... nor one of a Keeper who lies senseless")
+        near3.body.unconscious = False
+        # a ride that does not end
+        o.update(via=b["id"], ride=t, legs=[{"kind": "capsule", "from": a["id"], "to": b["id"]}])
+        her.d["ahold"] = {"dev": a["id"], "slot": 0}
+        still = (AA.riding(o, her, t + 40.0), AA.riding(o, her, t + GH + 1.0))
+        her.d["ahold"] = {"dev": b["id"], "slot": 0}
+        flown = (AA.riding(o, her, t + GH + 1.0), AA.riding(o, her, t + AA.RIDE_S + 1.0))
+        check(still == (True, False) and flown == (True, False), "F3 a capsule that has not left within a game hour is no ride any more "
+              "%s; one that has, for %.0f s %s" % (still, AA.RIDE_S, flown))
+    finally:
+        HS.forget_kind("tt_tube")
+        C._SPECS.pop(("tt_tube", 2), None)
 
 
 # ====================================================================== a woman slung behind whoever carries her
@@ -1408,10 +1555,10 @@ def w_floor(x, seed):
                 her.body.dehyd = 0.51               # (past the hard mark: 0.5)
                 her.body.thirst = 1.0
                 DV.mark_failing(H, her, "water", H.now())
-                t0 = H.now()
-                H.devices.release(her, "floor")
-                asked = CT.ask(H, h, dev, her.id, "failing:water")
+                asked = CT.ask(H, h, dev, her.id, "failing:water")      # (as the floor does: asked while the machine has her ...)
                 o = AA.order_of(h, her.id) or {}
+                t0 = H.now()
+                H.devices.release(her, "floor")                         # (... and let out when it can wait no longer)
                 at = {"v": her.body.dehyd, "worst": her.body.dehyd, "cord": None, "by": None, "there": None}
 
                 def look(i):
@@ -1423,7 +1570,7 @@ def w_floor(x, seed):
                     if ah and at["there"] is None:
                         at["there"] = H.now() - t0
                     return bool(ah) or not her.alive
-                ticks(x, 9000, look)
+                ticks(x, 5000, look)
                 kd = (her.d.get("ahold") or {}).get("kind")
                 check(asked and o.get("prio") == 3 and str(o.get("why")).startswith("failing") and busy >= 5,
                       "D1 deck %d in SHED, %d of %d Keepers with somebody on the cord: the floor's order stands (%s to %s)"
@@ -1467,7 +1614,7 @@ def w_hands(x, seed):
         dev = free_dev(x, ("frame", "organ", "cradle"), 2) or room(x, ("frame",), 2)
         GR._fault(H, h, dev, H.now())
         C.refresh(H, h, dev, H.now())
-        need = {k: v for k, v in C.needs_of("repair", dev).items() if v}
+        need = {k: v for k, v in GR.needs_of("repair", dev).items() if v}
         had = {k: ECO.stock_of(h, k) for k in need}
         ev = {"by": None}
 
@@ -1715,7 +1862,7 @@ def main(argv):
     else:
         parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("J", "the hive's own work (C2)", own_jobs),
                  ("C1", "the index", index_), ("C7", "the crews of the decks", crews),
-                 ("S", "slung behind whoever carries her", slung), ("H", "the crowns: the nerve line, a scream", crowns),
+                 ("T", "who goes for whom: the floor's asks, the tube's promises (D1, F3)", going), ("S", "slung behind whoever carries her", slung), ("H", "the crowns: the nerve line, a scream", crowns),
                  ("W", "a Mask's words", words)]
         for key, name, fn in parts:
             if only is None or key in only:

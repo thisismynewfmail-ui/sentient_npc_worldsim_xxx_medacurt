@@ -1534,7 +1534,7 @@ def _keeper_ok(H, hive, uid, nid, now):
     u = H.s.npcs.active.get(uid)
     if u is None:
         return True
-    lead = (u.d.get("hollow") or {}).get("lead")
+    lead = ((u.d.get("hollow") or {}).get("lead") or {}).get("id")
     return bool(u.alive and not u.body.unconscious and lead in (None, nid))
 
 
