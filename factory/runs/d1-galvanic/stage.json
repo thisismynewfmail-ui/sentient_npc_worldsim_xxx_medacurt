@@ -7,12 +7,12 @@
    "title": "WP-D1.3 `galvanic` - Galvanic String",
    "device": "galvanic",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/from_coordinator.md in full (binding)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/from_coordinator.md in full (binding), its last section (A-C) first: merge the newest factory-next before anything else."
   }
  },
  "id": "d1-galvanic",
- "run": "wf_46479404-6a3",
- "started": "2026-12-23T12:43:31.363Z",
+ "run": "wf_25b6e3fb-b51",
+ "started": "2026-12-23T23:49:07.966Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,23 +26,16 @@
  },
  "agents": [
   [
-   "re-verify",
-   null,
-   "a0ee227eb984eeca2",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "a7d09efcfa9c3c63f",
+   "af7e3395a14296a18",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d1-galvanic",
- "head": "422bed67157122397914fe3b396df3f0824ff846",
- "uncommitted": 0,
- "as_of": "2026-12-23T13:20Z"
+ "head": "9ddc1cc45df4df87e82a3245cc6fdbe69b4f90d9",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T23:57Z"
 }
