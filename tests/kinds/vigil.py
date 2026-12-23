@@ -393,6 +393,22 @@ def checks(ctx):
     js = ctx.js("kind")
     if len(js) > 4000:                                  # (the model is there: the stub has none)
         ctx.check("glowStep" in js or "pulseStep" in js, "the model lights only through the light rule")
+    # ---- 18. the machine and the server mean the same side, and a unit's hand works on the machine, not in the air
+    got = ctx.node("""
+const K = (await import('./js/hollow/kind_vigil.js')).default, P = (await import('./js/hollow/poses.js')), out = {};
+await import('./js/hollow/pose_vigil.js');
+for (const gd of [1, -1]) { const o = {}; K.hx(null, { seed: 1 }, { s: { gd, perch: 0, duck: 0, hope: 0 } }, 0, o, {}); out['gz' + gd] = o.gz[0]; }
+const base = K.parts(1).base; out.near = {};
+for (const job in K.service) {
+  const p = K.service[job][1]; let d = 9;
+  for (const mat in base) for (const g of base[mat]) { const q = g.attributes.position; for (let i = 0; i < q.count; i++) d = Math.min(d, Math.hypot(q.getX(i) - p[0], q.getY(i) - p[1], q.getZ(i) - p[2])); }
+  out.near[job] = d;
+}
+console.log(JSON.stringify(out));
+""")
+    if got is not None:
+        ctx.check(got["gz1"] < -0.5 and got["gz-1"] > 0.5, "her eyes go to the side she means (her right is the picture's left: %.1f / %.1f)" % (got["gz1"], got["gz-1"]))
+        ctx.check(all(d < 0.08 for d in got["near"].values()), "a unit's hand meets the machine at each of its work points (%s)" % got["near"])
     ctx.check(V.light_at(bed.H, bed.dev["a"]) > 0.3, "the light of the hive's Vigils can be asked for at any place (%.2f here)" % V.light_at(bed.H, bed.dev["a"]))
     ctx.check(all(math.isfinite(x) for x in lit), "finite")
     return ctx.results

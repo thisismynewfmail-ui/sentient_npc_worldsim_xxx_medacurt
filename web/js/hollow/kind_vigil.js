@@ -17,7 +17,7 @@ import { timingGlow } from './panel_math.js';
 // her own light on her, in 32nds: the numbers made once, handed on whole (a number worked out for a call is a new heap number)
 const GLOW_ON = []; for (let i = 0; i <= 32; i++) GLOW_ON.push(0.35 + 0.55 * i / 32);
 GLOW_ON.push(null);
-const FOOT = 0.08, TOP = 2.17, JAMB = 2.42, LENS = 12, EYE_R = 0.55, EYE_Y = 2.2;     // JAMB: where the front ribs stand (0 behind her, PI the front)
+const FOOT = 0.08, TOP = 2.17, JAMB = 2.35, LENS = 12, EYE_R = 0.55, EYE_Y = 2.2;     // JAMB: where the front ribs stand (0 behind her, PI the front)
 const ring = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 const sm = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 // the glass's plan: nearly a square with round corners, so that no elbow and no hem of a tall broad woman reaches it; flat at
@@ -31,9 +31,9 @@ const at = (a, y, d) => ring(a, glassR(a, y) + d, y);                     // a p
 const RIBS = [0.86, -0.86, JAMB, -JAMB];                                 // two behind her, two framing the way out
 const STALK = [[0.02, 0.0, 0.62], [-0.03, 0.55, 0.63], [0.02, 1.2, 0.645], [-0.01, 1.8, 0.64], [0.0, 2.3, 0.59], [0.0, 2.64, 0.4], [0.01, 2.8, 0.13], [0.0, 2.77, -0.12], [0.0, 2.64, -0.3]];
 const CURVE = new THREE.CatmullRomCurve3(STALK.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-// the hood: a dome drawn back toward the spine, its skin uneven; u 0 at the crown .. 1 at the top, d metres over it
+// the hood: six swollen lobes drawn back toward the spine; u 0 at the crown .. 1 at the top, d metres over it
 function hood(a, u, d) {
-  const th = u * Math.PI / 2, r = 0.47 * Math.pow(Math.cos(th), 0.85) * (1 + (0.035 * Math.sin(5 * a + 0.6) + 0.025 * Math.sin(8 * a + 2)) * (1 - u)) + d * Math.cos(th);
+  const th = u * Math.PI / 2, r = 0.47 * Math.pow(Math.cos(th), 0.85) * (0.95 + (0.1 * Math.abs(Math.sin(3 * a + 0.4)) + 0.02 * Math.sin(5 * a + 2)) * (1 - u)) + d * Math.cos(th);
   return [Math.sin(a) * r, 2.28 + 0.36 * Math.sin(th) + d * Math.sin(th), Math.cos(a) * r + 0.09 * u * u];
 }
 // a sheet over fn(u, v) -> [x, y, z], nu by nv cells
@@ -94,7 +94,7 @@ const KIND = {
   // where a unit's hand works, all of it machine, over her head or at the sill: the crown's rim, its lenses, the foot of the
   // stalk's knot, the gland her spout drinks from.  A job without a row (a round, a hand to her) is only watched
   service: { glass: ['scrape', [0.2, 2.13, -0.5], 'scraper'], repair: ['scrape', [0.2, 2.13, -0.5], 'scraper'], stalk: ['thread', [0.2, 2.13, -0.5]],
-    service: ['thread', [0.2, 2.13, -0.5]], water: ['low', [0.42, 0.2, -0.5], 'canister'] },
+    service: ['thread', [0.2, 2.13, -0.5]], water: ['low', [0.27, 0.2, -0.665], 'canister'] },
   sound: { r: 10, fn: 'vigil' },
   ownGlow: true,
 
@@ -118,13 +118,13 @@ const KIND = {
     // the crest: skin stretched from the spine down to the hood, so that the hook is one body with it
     const rim = [];
     for (let i = 0; i <= 6; i++) { const t = 0.66 + 0.32 * i / 6, c = CURVE.getPointAt(t); rim.push(c); }
-    for (const x of (far ? [] : [-1, 1])) sinew.push(sheet(6, 2, (u, v) => {
+    for (const x of (far ? [] : [-1, 1])) chitin.push(sheet(6, 2, (u, v) => {
       const c = rim[Math.round(u * 6)], h = hood(x * (0.12 + 2.86 * u), u < 0.5 ? 0.35 + 0.8 * u : 0.75 - 0.45 * (u - 0.5), 0.005);
       return [c.x + (h[0] - c.x) * v + x * 0.045 * (1 - v), c.y + (h[1] - c.y) * v - 0.05 * Math.sin(Math.PI * v), c.z + (h[2] - c.z) * v];
     }));
     // ---- the foot: a gnarled mass the ribs, the roots and the glass grow out of; the floor she stands on, dark and flat
     const nu = far ? 10 : 24, gn = (a, f) => 1 + f * (0.05 * Math.sin(5 * a + 1) + 0.035 * Math.sin(11 * a));
-    sinew.push(sheet(nu, far ? 2 : 4, (u, v) => {
+    chitin.push(sheet(nu, far ? 2 : 4, (u, v) => {
       const a = u * TAU, r = glassR(a, 0.1), f = v, y = [0.075, 0.135, 0.105, 0.05, -0.02][far ? [0, 1, 4][Math.round(v * 2)] : Math.round(v * 4)];
       return ring(a, (r - 0.012 + 0.17 * f) * gn(a, f), y * (0.85 + 0.25 * Math.sin(7 * a + 2) * (f > 0 ? 1 : 0)));
     }));
@@ -139,17 +139,17 @@ const KIND = {
       bone.push(ribBand(p, i < 2 ? 0.058 : 0.047, { q: far ? 0.3 : 0.5, segs: far ? 2 : 6, radial: 6, tip: 1.2, head: 1.7, twist: 0.3, k: 0.6, keel: 0.4, keelSide: 1, up: out3(a, 0),
         width: (t) => 0.62 + 0.5 * Math.exp(-((t / 0.09) ** 2)) + 0.55 * Math.pow(Math.max(0, (t - 0.78) / 0.22), 1.5) + 0.07 * Math.sin(t * 26 + i) }));
     });
-    if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.55, 0.42], [-0.86, -JAMB, 0.45, 0.5], [JAMB, TAU - JAMB, 0.004, 0.13], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
-      const arch = (u) => Math.pow(Math.abs(2 * u - 1), 1.7);
-      if (lo) sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 0.09 + v * (0.1 + lo * arch(u)), 0.028 + 0.012 * Math.sin(u * 19))));
-      sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * arch(u)), 0.03 + 0.01 * Math.sin(u * 19))));
+    if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.4, 0.26], [-0.86, -JAMB, 0.33, 0.3], [JAMB, TAU - JAMB, 0.004, 0.07], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
+      const arch = (u) => Math.pow(Math.abs(2 * u - 1), 1.7), rag = (u) => arch(u) + 0.3 * Math.pow(Math.sin(u * 9.42), 2);
+      if (lo) chitin.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 0.09 + v * (0.1 + lo * arch(u)), 0.028 + 0.012 * Math.sin(u * 19))));
+      sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * rag(u)), 0.03 + 0.01 * Math.sin(u * 19))));
     }
     // the dark behind her: two panels of ribbed black skin against the glass's back, the spine seen between them
     for (const s of (far ? [] : [-1, 1])) sinew.push(sheet(7, 5, (u, v) => { const a = s * (0.17 + 0.62 * u), y = 0.1 + 2.0 * v; return at(a, y, 0.024 - (i7(u) ? 0.014 : 0) - 0.005 * Math.sin(v * 9 + s)); }));
     // the rest behind her head: a slim black keel standing against the glass
     chitin.push(sweep([[0, 1.2, 0.488], [0, 1.45, 0.482], [0, 1.75, 0.478], [0, 1.95, 0.462]], (t) => 0.01 + 0.012 * Math.sin(Math.PI * t), { radial: far ? 3 : 5, nseg: 4, cap: true }));
     // ---- the hood: amber under dark scutes that grip the crown like fingers; its front left open under the horn
-    resin.push(sheet(far ? 8 : 21, far ? 2 : 5, (u, v) => hood(u * TAU, v, 0)));
+    resin.push(sheet(far ? 8 : 24, far ? 2 : 5, (u, v) => hood(u * TAU, v, 0)));
     const fingers = far ? [0.8, -0.8, 2.3, -2.3] : [0.62, -0.7, 1.42, -1.36, 2.26, -2.2];
     fingers.forEach((a, i) => {
       const p = [hood(a * 0.55, 0.9, 0.03), hood(a * 0.86, 0.68, 0.045), hood(a, 0.42, 0.045), hood(a * 1.03, 0.14, 0.035), ring(a * 1.04, 0.535, 2.265)];
@@ -178,7 +178,7 @@ const KIND = {
     }
     // ---- what moves
     // the lids over the eyes: petals of horn hung from the crown's rim (the group is drawn down over them)
-    const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; lids.push(ribBand([ring(a, 0.53, 0.07), ring(a + 0.02, 0.605, 0.03), ring(a, 0.612, -0.05), ring(a, 0.57, -0.11)], 0.135, { q: far ? 0.3 : 0.45, segs: 14, tip: 0.35, head: 1, k: 0.12, keel: 0.6, keelSide: 1, up: out3(a, 0) })); }
+    const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; lids.push(ribBand([ring(a, 0.53, 0.07), ring(a + 0.02, 0.605, 0.03), ring(a, 0.612, -0.05), ring(a, 0.57, -0.11)], 0.15, { q: far ? 0.3 : 0.45, segs: 14, k: 0.12, keel: 0.6, keelSide: 1, twist: 0, up: out3(a, 0), width: (t) => 0.7 + 0.3 * sm(t * 3) - 0.6 * sm((t - 0.72) / 0.28) })); }
     // the shade: bands of scutes, each over the next, let down outside the ribs
     const nb = far ? 5 : 7, shade = sheet(far ? 10 : 22, nb * 2 - 1, (u, v) => {
       const a = u * TAU, j = Math.round(v * (nb * 2 - 1)), b = Math.floor(j / 2), low = j % 2, y = 2.13 - 1.98 * Math.min(1, (b + (low ? 1.12 : 0)) / nb);
@@ -346,7 +346,7 @@ function lights(D, dev, v, f) {
   const work = f.tend && f.tend.model && f.tend.model.chore && f.tend.model.chore.style === 'scrape' ? 1 : 0;
   s.scrub += (work - s.scrub) * (1 - Math.exp(-dt * 0.4));
   v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
-  v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
+  v.netDv.uI += glowStep((0.25 + 0.55 * k) * on1 * sh - v.netDv.uI);
   v.gdv.uI += glowStep((0.18 * s.live * dev.glowK + 0.5 * on1) - v.gdv.uI);
   v.eyesDv.uI += glowStep((shut || st.rel > 1 ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * s.live - v.eyesDv.uI);
   s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
@@ -364,7 +364,7 @@ function lights(D, dev, v, f) {
   const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
   if (typeof cl === 'number') {
     const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-    s.clue += glowStep((still ? 0.3 : 0.05 + 0.75 * timingGlow(T, cl)) * s.live - s.clue);
+    s.clue += glowStep((still ? 0.3 : 0.04 + 1.8 * (timingGlow(T, cl) - 0.56)) * s.live - s.clue);
   } else s.clue += glowStep(-s.clue);
   const col = v.soft.instanceColor.array;
   for (let i = 0; i < SHEETS; i++) {

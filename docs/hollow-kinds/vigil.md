@@ -6,8 +6,9 @@ The Hollow call it Ithirn-Esk, "the lamp that sees".
 
 ## What it is
 
-A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves turns her
-into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.
+A bell of dark green glass at a junction, and a woman standing in it. A spine grows up behind it, bends over and holds its
+hood; four ribs carry the glass. A net of fine filaments over her sleeves turns her into the hall's lamp, and twelve small
+eyes in the crown above show the Cantor what she sees.
 
 The deep decks have no day, and the Hollow cannot read a human face. So they use one: what she feels is how bright the
 hall is, and what she looks at is what the hive knows. The light costs the grid nothing. When the power fails, the halls
@@ -21,7 +22,7 @@ background, the machine's work and the panel's forecast):
 1. **What she feels is her light** (`st.lt`): 11 when calm, 7 asleep, 6 in despair; fear pulls it down toward 8 and hope
    lifts it toward 14, both with a flicker (`st.fl`). It moves at most 4 levels a clock second. Its level is also how
    far she sees, in blocks.
-2. **Somebody from outside in her light** (a person who is neither held, nor Hollow, nor masked) makes her hope leap: the
+2. **Somebody from outside in her light** (a person who is at large: neither held, nor in a pen, nor being carried off, nor put on show, nor Hollow, nor masked) makes her hope leap: the
    event `sight`, and, the more hope she has, the mode `flare`. The glass goes gold.
 3. **The relay**: 3 to 6 s x (2 - the hive's nerve) after that, the picture arrives. The hive remembers it for 60 s
    (`hive["eco"]["seen"]`), its units are told (`on_alarm`, "seen"), and the nearest Sentinel within 40 m is named in the
@@ -30,8 +31,10 @@ background, the machine's work and the panel's forecast):
 4. **Unless she will not have it.** If her will turns her eyes away (`avert`) before the picture leaves, there is no
    picture. If she takes to the one in front of her, her eyes slide to the side away from the nearest unit, or toward the
    way out (`guide`, `st.gd`); with nobody there yet they rest on the way out, for whoever comes. A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too, and so does a body the vital floor has eased.
-5. **What it costs her**: 0.075 eye strain and 0.05 energy a game hour. The hood gives her eyes a rest of 60 clock
-   seconds at the end of every four game hours, by day; at night (20 to 6) it gives none. At eye strain 0.6, or energy
+5. **What it costs her**: 0.075 eye strain and 0.05 energy a game hour. The lids give her eyes a rest of 60 clock
+   seconds at the end of every four game hours, by day; at night (20 to 6) they give none. The horn lids over the crown's
+   eyes come down for that rest too. Eyes that are shut (dozing, unconscious) are not strained. What her body spends by
+   being awake counts as well, near or far, and in the panel's forecast. At eye strain 0.6, or energy
    0.15, her light goes dark by itself, the perch takes her weight and her shift is over. Eight game hours is the most.
    Nobody is kept awake: dozing only dims the glass and blinds the relay.
 6. **What it makes**: her light, sightings, and a charge that fills the lumen cell in the base over a shift (1/8 a game
@@ -41,7 +44,8 @@ An eye that stays blank for a whole game hour is noticed: her shift is cut short
 who has stood half a game hour in a glass at the gate or the pad knows the way out, and can whisper it later.
 
 Her light, the lenses and the relay draw nothing from the grid: in a power failure they burn on, and only the veins of the
-stalk and the slits of the vent go dim. A lantern that was stopped has no light, and its lenses rest.
+spine and the slits of the vent go dim. A lantern that was stopped has no light, sees nothing, sends nothing and costs her
+eyes nothing; its irises rest.
 
 The player hidden from the Hollow in creative mode is not seen, not reported and raises no alarm.
 
@@ -66,7 +70,7 @@ machine's own stops, and a stop never lengthens a shift.
 |---|---|---|
 | lower the perch | care | she sits; her energy drains at 0.6 of the rate |
 | warm vent | care | warm air at her feet: 0.9 of the rate, and a comfort |
-| water | care | she drinks |
+| water | care | she drinks; not while she is unconscious |
 | hood her eyes | care | a game hour of rest: no strain, and nothing is reported; then the hive draws the lids up |
 | lower the shade | sabotage | this stretch of hall is dark until a Wright's round |
 | open the junction, catch the frame, seal the junction | sabotage | the Cantor looks at an empty hall for two game hours |
@@ -76,8 +80,9 @@ machine's own stops, and a stop never lengthens a shift.
 | take the cell | loot | a full lumen cell, if the hive's care reserve can spare it |
 | glass tint | looks | |
 
-**The clue for the frame:** the lens ring breathes. Catch it where it is dimmest. It can be watched on the machine itself
-before the panel is ever opened.
+**The clue for the frame:** the halos round the crown's eyes breathe together. Catch the frame where they are dimmest. They can be
+watched on the machine itself, from every side, before the panel is ever opened. Each time the junction shuts again its
+frame is hung anew, so the next loop has to be earned again.
 
 ## Her mind
 
@@ -107,14 +112,14 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 |---|---|---|
 | `lt` | 0.5 | her light, 6..14 |
 | `fl` | 0.1 | its flicker, 0..1 |
-| `rel` | 0 | the relay: 0 sending, 1 averted, 2 blind |
+| `rel` | 0 | the relay: 0 sending, 1 averted, 2 blind, 3 her eyes shut or nothing runs (dozing, unconscious, eased, stopped, dark) |
 | `perch` | 0 | the perch down |
 | `shade` | 0 | shaded |
-| `hood` | 0 | the hood lowered |
+| `hood` | 0 | the lids lowered: the player's hood, or the hive's own blink-rest |
 | `loop` | 0 | a kept picture looped |
 | `open` | 0 | the glass open |
-| `gd` | 0 | the way she guides, -1, 0, +1 |
-| `clue` | 0 | the lens rings |
+| `gd` | 0 | the way she guides: -1 her left, 0, +1 her right |
+| `clue` | 0 | the halos round the crown's eyes |
 
 Its files: `sentient/hollow/kspec/vigil.py`, `sentient/hollow/dev_vigil.py`, `sentient/hollow/klines/vigil.py`,
 `web/js/hollow/kind_vigil.js`, `web/js/hollow/pose_vigil.js`, `tests/kinds/vigil.py`. The design: plan.md WP-D2.6,
