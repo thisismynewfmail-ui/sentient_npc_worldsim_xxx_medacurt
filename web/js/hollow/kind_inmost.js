@@ -209,7 +209,7 @@ const PILLAR = [0.86, 1.32, 0.18];
 const CAP = [new THREE.Vector3(-PILLAR[0], PILLAR[1], PILLAR[2]), new THREE.Vector3(PILLAR[0], PILLAR[1], PILLAR[2])];
 const REST = [new THREE.Vector3(-0.33, 1.2, 1.5), new THREE.Vector3(0.33, 1.2, 1.5)];
 const JOINTS = VESSELS.map((v) => v[0][1]);        // the crown's joints: a bled main froths here
-const NP = 72;
+const NP = 160;
 const LAMP = new THREE.Vector3(0.1, 2.5, 1.35), LAMP_C = rawCol(2.5, 1.62, 0.92);
 
 const KIND = {
@@ -344,7 +344,7 @@ const KIND = {
     v.leads = D._flex(2, 10, 5, S.m.sinew, dev.u, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3(1, 1, 1);
     // the froth of a bled main
-    v.froth = D._points(NP, { uColor: rawCol(0.75, 1, 0.85), uI: 0.01, uSize: 0.11 }, near, dev.seed);
+    v.froth = D._points(NP, { uColor: rawCol(0.75, 1, 0.85), uI: 0.01, uSize: 0.24 }, near, dev.seed);
     v.fUp = new Float32Array(NP);
     for (let i = 0; i < NP; i++) v.fUp[i] = v.froth.userData.meta[i * 4 + 3];
     // eased values, all fractions: ph the time into this beat (s), T its length, jit this beat's raggedness, go how much it beats
@@ -399,12 +399,12 @@ const KIND = {
         let u = v.fUp[i] + dt * (0.25 + 0.2 * M[i * 4 + 1]);
         if (u >= 1) u -= 1;
         v.fUp[i] = u;
-        const J = JOINTS[i & 3], r = (0.5 + 0.12 * Math.sin(u * 9 + M[i * 4])) * (i < NP * s.bl ? 1 : 0);
-        a[i * 3] = J[0] + Math.sin(M[i * 4] + u) * r; a[i * 3 + 1] = J[1] - 0.45 + u * 1.3; a[i * 3 + 2] = J[2] + Math.cos(M[i * 4] + u) * r;
+        const J = JOINTS[i & 3], r = (0.6 + 0.14 * u + 0.05 * Math.sin(u * 9 + M[i * 4])) * (i < NP * s.bl ? 1 : 0);
+        a[i * 3] = J[0] + Math.sin(M[i * 4] + u) * r; a[i * 3 + 1] = J[1] - 0.1 + u * 0.75; a[i * 3 + 2] = J[2] + Math.cos(M[i * 4] + u) * r;
       }
       P.needsUpdate = true;
     }
-    v.froth.userData.dv.uI += glowStep(0.55 * s.bl * dev.glowK - v.froth.userData.dv.uI);
+    v.froth.userData.dv.uI += glowStep(0.85 * s.bl * dev.glowK - v.froth.userData.dv.uI);
     // 4. she lies in it: a band at each wrist, its cable to the pillar; nobody there: the cables lie over the arms of the couch
     const m = D._model(f.occ[0]), T = v.leads;
     v.cuffs.visible = !!m;
