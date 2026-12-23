@@ -1,0 +1,1124 @@
+diff --git a/docs/hollow-kinds/ways.md b/docs/hollow-kinds/ways.md
+new file mode 100644
+index 00000000..95ce1f92
+--- /dev/null
++++ b/docs/hollow-kinds/ways.md
+@@ -0,0 +1,76 @@
++# The Ways (`ways`)
++
++The factory's own transport: racks of goods on rails of bone under every ceiling, running through the rock from hall to hall.
++Not a kind of machine but what joins them. This page has two halves; the server's (where the lines are laid, what moves them,
++what a halt does to the hive) is written with `sentient/hollow/ways.py`.
++
++## In the browser
++
++A hub part of its own (`hub.ways`, beside the conduits) draws a v2 hive's `rack`, `bridge` and `hoist` ways. The other methods
++(raised belts, small throats, ropes, screws, pumps, loading arms) are `ways_movers.js`.
++
++| file | what |
++|---|---|
++| `web/js/hollow/ways_math.js` | the path, the motion, the slots: pure numbers, the same as the server's `ways_path.py` |
++| `web/js/hollow/vessels.js` | geometry: rail, trolley, rack, hatch, wheel, and the vessels of every load (`VESSELS`) |
++| `web/js/hollow/ways.js` | `Ways`: plan and messages, what the eye sees, the swing, the drawing |
++| `web/js/hollow/fx.js` | `_ways`: the rumble, the clicks, a halt's creak, a jam's grind |
++
++**Where a rack is.** Slot `k` hangs at `(k * pitch + S) mod len` metres of its way. `S` is a closed form of time since the last
++`ways` message, `S0 + v1 t + (v0 - v1) tau (1 - e^(-t / tau))`, so a frame costs the same after a second or an hour and a tab that
++slept is right at once. When a new message says something else, the difference is eased away over about a second (more than one
++and a half pitches: taken at once).
++
++**The path.** Every corner of the polygon is rounded by an arc of its radius, cut at `t = rc tan(turn / 2)` from the corner, at most half
++the shorter side. A loop's metre 0 is where the arc of its first point ends.
++
++**What hangs on it.** `mix32(way, slot)` decides for ever whether a slot is a gap (one in nine), carries empties (one in seven of the
++rest) or one of the way's resources by weight; the stock `q` decides how many vessels it shows; a `ride` puts named goods on a named slot.
++A load changes only where nobody sees it: inside the rock, behind a wall, outside the picture. An arm that loads in sight calls
++`hub.ways.setLoad(hive, way, slot, res, n)`.
++
++**What it looks like.** Twin beams of bone carried in ribs that spring from a line of vertebrae, a tendon chain running between them
++at the way's own speed, two sinews to the vault every metre and a half, a dim green seam. A trolley is a low black carapace in lapping plates, four
++hooked legs over the beams, one slit of lamplight: green running, amber slow, ember halted, red jammed. Under it, on its sinews, a
++rib cage of seven ribs a side with three slatted shelves. Where a line meets a wall: a mouth square in its shoulders, ribs hooked over its
++rim, nine leaves of baleen that every rack pushes aside. A hoist's chain runs beside its racks over toothed wheels of bone.
++
++| load | look | in a rack |
++|---|---|---|
++| haem | blood-dark flasks, two reds winding, turning slowly in their claws | 9 |
++| ichor | gold-green flasks, turning the other way | 9 |
++| serum | combs of five pale vials | 9 |
++| clotsilk, silk | bobbins of rust and ivory; violet-black reels on their axles | 9, 6 |
++| plates | stacks of seven glossy plates, tied | 6 |
++| lumen | blue-white cells in six black ribs | 12 |
++| gems, geodes | trays of cut stones; split stones in slatted crates | 6 |
++| salt, resin, gel | grooved cones; amber blocks; milky canisters in hoops | 9 |
++| bloom | black flasks with one red thread | 9 |
++| designs | slates in a row, lines of light cut in them | 6 |
++| tools, medicine, food, water | an open case of hafts; pale cases with a green band; crocks; hooped casks | 6, 6, 6, 9 |
++| crowns | bone crowns on pegs, their tips awake | 6 |
++| hoard | books, a bag, a fiddle, whole and clean, tagged, under a net | 6 |
++| empties | the same glass, dark | 9 |
++
++Only goods hang on a rack. To add a load: a shape in `make`, a row in `VESSELS` (vessels, middle shape, colour, glow).
++
++**How it moves.** A rack is a damped pendulum on its sinews, thrown back by the line's gain, out by its bends, stirred by a breath of
++its own. A new speed starts as a lurch where the line is driven and runs down it at 12 m/s, so a halt goes through a hall as a wave;
++a jam (tau 0.25 s) throws every rack hard. Vessels tremble with the swing.
++
++**Light.** Full racks glow in their load's colour and keep glowing when the power fails; the seam dies with its deck. Everything that
++glows moves at most 0.05 a frame.
++
++**What is drawn.** The decks the camera sees (decks.js), within 72 m, in the picture, and not behind a wall: each 2 m of a way is
++tested by a ray over the deck's floor plan of walls (cells solid at 2, 3 and 4 m). Near (12 m, closer when more than 18 racks are near):
++the whole rack and its true vessels. To 28 m: a plain rack, three-coloured shapes. Beyond: a dark shape, the body of its load and its
++light. When the device manager is at its cheapest, racks show half their vessels.
++
++**Budgets** (`tests/test_hollow_ways_client.py`): racks and loads 14 draws and 160,000 triangles, rails and hatches 4 draws (a hoist's wheels one
++more), 1.2 ms of script with 220 racks in view, nothing made on the heap in a frame. No shader program of its own: bone and chitin are
++the lit materials' batch form, a vessel is the cut crystals' form with its colours on the vertices.
++
++**Failing soft.** A way without a proper path, junk in a message, an unknown resource (empties hang there), no world: nothing thrown.
++
++**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,loads,film,time]`
++stands the part in a real hive without a server; a plan without ways gets the tool's own lines. `--synth` forces those.
+diff --git a/tests/hollow_ways_client.mjs b/tests/hollow_ways_client.mjs
+new file mode 100644
+index 00000000..602c257a
+--- /dev/null
++++ b/tests/hollow_ways_client.mjs
+@@ -0,0 +1,300 @@
++// The racks in the browser, judged in Node (tests/test_hollow_ways_client.py runs it): web/js/hollow/ways_math.js, vessels.js and
++// ways.js on the real deck culling (decks.js) and the real materials (bmat.js), over a small hive made here - two decks of ring, a
++// great open hall with three loops that go through its wall, a hoist - and a world of walls and light to hide them behind.
++//   node tests/hollow_ways_client.mjs [--web <web folder>] [--timing] [--only name,name]
++// Prints "ok   what" or "FAIL what" a line and exits 1 on any FAIL. --timing also holds the script time against 1.2 ms (a quiet
++// machine); without it the time is only told. Run with --expose-gc for the heap check.
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import inspector from 'node:inspector';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++
++const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, arg = (k) => { const i = A.indexOf('--' + k); return i > 0 ? A[i + 1] || true : null; };
++const WEB = path.resolve(typeof arg('web') === 'string' ? arg('web') : path.join(HERE, 'web')), TIMING = A.includes('--timing'), ONLY = typeof arg('only') === 'string' ? arg('only').split(',') : null;
++let fails = 0;
++const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; return ok; };
++const worked = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };      // (a busy machine's clock tells little of what a frame costs)
++const near = (a, b, e) => Math.abs(a - b) <= e;
++
++// the page's modules beside a plain three.js, as the other suites stage them
++const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ways-judge-'));
++process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
++for (const sub of ['', 'hollow']) {
++  fs.mkdirSync(path.join(tmp, 'js', sub), { recursive: true });
++  for (const f of fs.readdirSync(path.join(WEB, 'js', sub))) if (f.endsWith('.js')) fs.writeFileSync(path.join(tmp, 'js', sub, f), fs.readFileSync(path.join(WEB, 'js', sub, f), 'utf8').replaceAll("from 'three'", `from '${pathToFileURL(path.join(WEB, 'lib', 'three.module.min.js')).href}'`));
++}
++fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
++globalThis.window = globalThis.window || { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
++const at = (f) => import(pathToFileURL(path.join(tmp, 'js', f)).href);
++const THREE = await import(pathToFileURL(path.join(WEB, 'lib', 'three.module.min.js')).href);
++const M = await at('hollow/ways_math.js'), VS = await at('hollow/vessels.js'), WY = await at('hollow/ways.js'), DK = await at('hollow/decks.js'), FX = await at('hollow/fx.js'), BM = await at('hollow/bmat.js'), SH = await at('shapes.js');
++
++// ------------------------------------------------------------------------------------------------- the small hive
++const MX = 200, MZ = 200, Y2 = 40, Y3 = 28;                                       // (its middle; the feet of decks 2 and 3)
++const HALL = [250, 40, 150, 309, 49, 209];                                       // (a great hall of deck 2, 60 x 60)
++const ring = (id, d, r, dir, mix) => { const y = (d === 2 ? Y2 : Y3) + 5.75, c = [[MX - r, y, MZ - r, r], [MX + r, y, MZ - r, r], [MX + r, y, MZ + r, r], [MX - r, y, MZ + r, r]]; return { id, m: 'rack', deck: d, decks: [d], loop: true, pts: dir > 0 ? c : c.reverse(), pitch: 2, rock: [], mix, st: [{ id: 's', s: 10 }], k: 0.9 }; };
++const MIX = [['haem', 5], ['ichor', 2], ['serum', 3], ['clotsilk', 3], ['silk', 2], ['lumen', 3]], MIX2 = [['plates', 3], ['gems', 2], ['geodes', 2], ['salt', 3], ['resin', 3], ['designs', 2], ['tools', 2], ['medicine', 2], ['bloom', 2], ['crowns', 1], ['hoard', 1], ['gel', 1], ['food', 1], ['water', 1]];
++function loopWay(id, z0, z1, mix) {
++  const y = Y2 + 6, w = { id, m: 'rack', deck: 2, decks: [2], loop: true, pts: [[253, y, z0, 1.6], [318, y, z0, 1.6], [318, y, z1, 1.6], [253, y, z1, 1.6]], pitch: 2, rock: [], mix, st: [], k: 1 }, F = M.fillet(w.pts, true);
++  let a = null;
++  for (let s = 0; s < F.len; s += 0.01) { const inn = M.at(F, s)[0] > HALL[3] + 1; if (inn && a === null) a = s; if (!inn && a !== null) { w.rock.push([a, s]); a = null; } }
++  return w;
++}
++const plan = (ways) => ({ t: 'hollow', kind: 'plan', hive: 'h', gen: 2, rot: 0, surf: 64, ext: [160, 140, 330, 240], decks: [{ id: 2, y0: Y2, y1: Y2 + 9 }, { id: 3, y0: Y3, y1: Y3 + 9 }], wells: [], portals: [], halls: [{ id: 'great', deck: 2, kind: 'hall', box: HALL }], runs: [], ways });
++const WAYS = () => [ring('out', 2, 28.85, 1, MIX), ring('back', 2, 27.15, -1, MIX2), ring('out3', 3, 28.85, 1, MIX2), ring('back3', 3, 27.15, -1, MIX), loopWay('a', 156, 176, MIX), loopWay('b', 160, 172, MIX2), loopWay('c', 180, 204, MIX.concat(MIX2)), loopWay('d', 184, 200, MIX2),
++  { id: 'hoist', m: 'hoist', deck: 2, decks: [2, 3], loop: true, pts: [[260, 42.6, 189, 0.95], [260, 48, 189, 0.95], [260, 48, 191, 0.95], [260, 42.6, 191, 0.95]], pitch: 2.4, rock: [], mix: MIX, st: [], k: 0.6 }];
++const H = 128;
++const air = (x, y, z) => {
++  const d = Math.hypot(x + 0.5 - MX, z + 0.5 - MZ);
++  if (((y >= Y2 && y < Y2 + 7) || (y >= Y3 && y < Y3 + 7)) && d > 26 && d < 30) return true;
++  return x >= HALL[0] && x <= HALL[3] && y >= HALL[1] && y <= HALL[4] && z >= HALL[2] && z <= HALL[5];
++};
++SH.setup([{ shape: 'none', name: 'air' }, { shape: 'cube', name: 'stone', solid: true, opaque: true, pass: 'opaque' }]);
++const chunks = new Map();
++for (let cx = 9; cx < 22; cx++) for (let cz = 8; cz < 16; cz++) {
++  const ids = new Uint16Array(256 * H), light = new Uint8Array(256 * H);
++  for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) for (let y = 0; y < 64; y++) { const i = ((x << 4) | z) * H + y, a = air(cx * 16 + x, y, cz * 16 + z); ids[i] = a ? 0 : 1; light[i] = a ? 6 + (x >> 3) : 0; }
++  chunks.set(cx + ',' + cz, { cx, cz, ids, light });
++}
++const world = { chunks, get(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return y < 0 ? 1 : y >= H || !c ? 0 : c.ids[(((x & 15) << 4) | (z & 15)) * H + y]; },
++  lightAt(x, y, z) { x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); const c = chunks.get((x >> 4) + ',' + (z >> 4)), v = c ? c.light[(((x & 15) << 4) | (z & 15)) * H + y] : 0; return [v >> 4, v & 15]; } };
++const U = BM.makeUniforms(), MAT = BM.makeMaterials(U, BM.deviceTextures());
++let clock = 1000;
++function hive(ways = WAYS(), o = {}) {
++  const game = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(80, 16 / 9, 0.05, 600), world, admin: { camOn: false } };
++  const hub = { devices: null, conduits: { levels: new Map() }, decks: null }; hub.decks = new DK.Decks(game, hub);
++  const warn = console.warn; hub.said = []; console.warn = (...a) => hub.said.push(a.map(String).join(' '));
++  let W; try { W = new WY.Ways(game, hub, { uniforms: U, materials: MAT, clock: () => clock, ...o }); hub.ways = W; const p = plan(ways); hub.decks.onPlan(p); W.onMsg(p); W.buildNow(); } finally { console.warn = warn; }
++  return { game, hub, W, cam: game.camera };
++}
++const look = (S, p, t) => { const c = S.cam; c.position.set(...p); c.up.set(0, 1, 0); c.lookAt(...t); c.updateMatrixWorld(true); };
++const step = (S, n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { clock += dt * 1000; S.hub.decks.update(S.cam); S.W.update(dt, S.cam); } };
++const say = (S, v, st = 'run', o = {}) => {
++  const w = {}; for (const n of S.W.list) for (const a of n.ways) w[a.id] = [o.S !== undefined ? o.S : a.z[6], o.v0 !== undefined ? o.v0 : a.z[7], v, o.tau || 1.2, st];
++  const q = {}; for (const l of VS.LOADS) q[l] = o.q === undefined ? 16 : o.q;
++  S.W.onMsg({ t: 'hollow', kind: 'ways', hive: 'h', w, q, ride: o.ride || [] });
++};
++const onRing = (a, r, y) => [MX + Math.cos(a) * r, y, MZ + Math.sin(a) * r];
++const VIEWS = [];
++for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * Math.PI + 0.1; VIEWS.push(['the ring floor ' + i, onRing(a, 28, Y2 + 1.62), onRing(a + 0.4, 28, Y2 + 4.2)], ['the ring at rack height ' + i, onRing(a, 28, Y2 + 4.5), onRing(a - 0.4, 28, Y2 + 4.4)]); }
++for (const [x, z, tx, tz] of [[252, 152, 300, 205], [280, 168, 305, 168], [306, 206, 255, 152], [255, 190, 305, 185], [280, 178, 252, 160]]) VIEWS.push([`the great hall from ${x},${z}`, [x, Y2 + 1.62, z], [tx, Y2 + 4, tz]], [`the great hall high from ${x},${z}`, [x, Y2 + 5, z], [tx, Y2 + 4.4, tz]]);
++
++const T = {};
++// ------------------------------------------------------------------------------------------------- the numbers
++T.maths = () => {
++  const r = 28.85, F = M.fillet(ring('x', 2, r, 1, []).pts, true);
++  check(near(F.len, 2 * Math.PI * r, 1e-9), 'a ring of four corners is a circle of its radius (' + F.len.toFixed(6) + ' m)');
++  let worst = 0, tang = 0, gap = 0, step1 = 0;
++  for (const [pts, loop] of [[[[0, 0, 0, 1], [8, 0, 0, 1], [8, 3, 4, 2], [0, 3, 4, 1]], true], [[[0, 0, 0, 5], [6, 0, 0, 0.5], [6, 0, 9, 40], [2, 1, 9, 0]], false], [loopWay('q', 156, 176, MIX).pts, true]]) {
++    const G = M.fillet(pts, loop), n = Math.round(G.len * 100); let q = M.at(G, 0), l = 0;
++    for (let i = 1; i <= n; i++) {
++      const s = G.len * i / n, p = M.at(G, loop && i === n ? 0 : s), d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
++      l += d; step1 = Math.max(step1, d - G.len / n); tang = Math.max(tang, Math.abs(Math.hypot(p[3], p[4], p[5]) - 1)); q = p;
++    }
++    worst = Math.max(worst, Math.abs(l - G.len) / G.len); if (loop) { const a = M.at(G, 0), b = M.at(G, G.len - 1e-7); gap = Math.max(gap, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
++  }
++  check(worst < 1e-4 && step1 < 1e-9 && tang < 1e-9, 'metres are metres: a walk along a path is as long as it says, no step longer than its metres, every tangent a unit');
++  check(gap < 1e-6, 'a loop closes');
++  let S = 5, v = 1.1; const v1 = 0.2, tau = 1.2; for (let i = 0; i < 300000; i++) { v += (v1 - v) / tau * 1e-5; S += v * 1e-5; }
++  check(near(M.metres(5, 1.1, v1, tau, 3), S, 1e-4) && near(M.speed(1.1, v1, tau, 3), v, 1e-4), 'the closed form is the motion added up');
++  const n = {}; for (let k = 0; k < 63000; k++) { const s = M.slot(4, k, [['haem', 5], ['gel', 2]], { haem: 0.5, gel: 1 }); const w = s.gap ? 'gap' : s.empty ? 'empty' : s.res; n[w] = (n[w] || 0) + 1; }
++  check(near(n.gap / 7000, 1, 0.05) && near(n.empty / 8000, 1, 0.05) && near(n.haem / n.gel, 2.5, 0.1), 'one slot in nine a gap, one of the rest in seven empties, the others by the weights');
++  let full = 0, some = 0; for (let k = 0; k < 9000; k++) { const u = M.slotU(M.mix32(4, k)); full += M.shown(9, 1 / 3, u) === 9; some += M.shown(9, 1, u) === 9; }
++  check(full / 9000 > 0.15 && full / 9000 < 0.4 && some / 9000 > 0.9 && M.shown(9, 0, 0.5) === 0, 'about a third of the racks full at a third of the stock, nearly all at a full one, none at none');
++  check([[null], [[]], [[[0, 0, 0]]], [[[0, 0, 0], [0, 0, 0]]], [[[0, 0, NaN], [1, 0, 0]]], [[[0, 0, 0], [1, 0, 0]], true], ['junk'], [{}]].every((a) => M.fillet(...a) === null) && M.at(null, 3).length === 6, 'no path from junk');
++  // the server's own vectors, once they are there
++  const f = path.join(HERE, 'tests', 'ways_vectors.json');
++  if (!fs.existsSync(f)) { console.log('     (no tests/ways_vectors.json here: the server\'s half is not merged)'); return; }
++  vectors(JSON.parse(fs.readFileSync(f, 'utf8')));
++};
++function vectors(J) {
++  let dl = 0, dp = 0, dt = 0, nP = 0, bad = 0, n = 0;
++  for (const w of J.paths || J.ways || []) {
++    const F = M.fillet(w.pts, w.loop); nP++; if (!F) { bad++; continue; }
++    if (typeof w.len === 'number') dl = Math.max(dl, Math.abs(F.len - w.len));
++    for (const a of w.at || []) { const [s, p, t] = Array.isArray(a[1]) ? a : [a[0], a.slice(1, 4), a.slice(4, 7)], q = M.at(F, s); dp = Math.max(dp, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); if (t && t.length === 3) dt = Math.max(dt, Math.hypot(q[3] - t[0], q[4] - t[1], q[5] - t[2])); }
++  }
++  for (const m of J.mix32 || J.mix || []) if (Array.isArray(m)) { n++; if (M.mix32(m[0], m[1]) !== m[2]) bad++; }
++  for (const m of J.motion || []) { const a = Array.isArray(m) ? m : null; if (a && a.length >= 7) { n++; if (!near(M.metres(a[0], a[1], a[2], a[3], a[4]), a[5], 1e-6) || !near(M.speed(a[1], a[2], a[3], a[4]), a[6], 1e-6)) bad++; } }
++  check(nP > 0 && dl < 1e-6 && dp < 1e-3 && dt < 1e-3 && bad === 0, `the server's vectors: ${nP} paths, lengths within ${dl.toExponential(1)}, points within ${(dp * 1000).toFixed(4)} mm, ${n} numbers, ${bad} wrong`);
++}
++
++// ------------------------------------------------------------------------------------------------- the shapes
++T.shapes = () => {
++  const L = VS.LOADS, seen = new Set(); let bad = '', most = 0, wide = 0;
++  L.forEach((k, i) => {
++    const g = VS.vesselGeo(i), v = VS.VESSELS[k], P = VS.places(v.n); g.computeBoundingBox(); const b = g.boundingBox;
++    for (const a of ['position', 'instanceColor']) for (const x of g.attributes[a].array) if (!Number.isFinite(x)) bad = k;
++    if (b.max.y > 0.36 || b.min.y < -0.05) bad = k + ' does not stand on its shelf';
++    if (![6, 9, 12].includes(v.n)) bad = k + ' holds ' + v.n;
++    for (let j = 0; j < v.n; j++) wide = Math.max(wide, Math.abs(P[j * 4]) + Math.max(b.max.x, -b.min.x), Math.abs(P[j * 4 + 2]) + Math.max(b.max.z, -b.min.z) - 0.33);
++    most = Math.max(most, g.index.count / 3 * v.n); seen.add(g.index.count + ':' + b.max.y.toFixed(3));
++  });
++  check(!bad && L.length === 21, `${L.length} loads, each a shape of its own${bad ? ': ' + bad : ''}`);
++  check(seen.size === L.length, 'no two loads the same shape');
++  const R = VS.rackGeo(); let out = 0, low = 0;
++  for (const g of [R.trolley, R.rack, VS.rackMid()]) { g.computeBoundingBox(); const b = g.boundingBox; out = Math.max(out, b.max.x, -b.min.x); low = Math.min(low, b.min.y); }
++  check(out < 0.45 && low > -2.12 && wide < 0.5, `a rack keeps to its room: ${out.toFixed(2)} m to a side, ${(-low).toFixed(2)} m down (0.55 and 2.15 are kept clear)`);
++  check(most <= 4500, `the richest load of a rack: ${most} triangles`);
++  for (const i of [-1, 99]) if (VS.LOADS[i]) bad = 1;
++  check(VS.loadIndex('nothing') === -1 && VS.loadIndex('__proto__') === -1 && VS.loadIndex(null) === -1 && VS.loadIndex('constructor') === -1, 'an unknown resource is no load');
++};
++
++// ------------------------------------------------------------------------------------------------- what is drawn
++T.budget = () => {
++  const S = hive(); say(S, 0.9, 'run', { v0: 0.9 });
++  let D = 0, R = 0, tri = 0, rt = 0, w = '', wt = '', most = 0, nan = 0;
++  for (const [name, p, t] of VIEWS) {
++    look(S, p, t); step(S, 90);
++    const b = S.W.budget(), n = S.W.stat[0] + S.W.stat[1] + S.W.stat[2];
++    if (b.racks > D || (b.racks === D && !w)) { D = b.racks; w = name; }
++    if (b.tris > tri) { tri = b.tris; wt = name; }
++    R = Math.max(R, b.rails); rt = Math.max(rt, b.railTris); most = Math.max(most, n);
++    for (const Q of S.W.sets) { const M_ = Q.m.instanceMatrix.array; for (let i = 0; i < Q.n * 16; i++) if (!Number.isFinite(M_[i])) nan++; }
++  }
++  check(D <= 14, `racks and loads: at most ${D} draws of 14 (${w}), over ${VIEWS.length} views`);
++  check(tri <= 160000, `racks and loads: at most ${Math.round(tri)} triangles of 160000 (${wt})`);
++  check(R <= 5, `rails, chains and hatches: at most ${R} draws (4, and the hoist's wheels), ${Math.round(rt)} triangles`);
++  check(nan === 0, 'every number of every matrix is one');
++  console.log(`     at most ${most} racks in one view`);
++  check(S.W.errors.length === 0, 'nothing failed on the way' + (S.W.errors.length ? ': ' + S.W.errors.join('; ') : ''));
++  S.W.dispose(); check(S.game.scene.children.length === 0, 'disposed: nothing left in the scene');
++};
++// only programs the devices have already: each mesh drawn in one of bmat.js's forms
++T.programs = () => {
++  const S = hive(), have = new Set(BM.PROGRAM_FORMS.map(([n, h]) => { const m = n.includes('+') ? MAT.mv(...n.split('+')) : MAT[n]; return [m.fragmentShader === undefined ? '' : m.fragmentShader.length, JSON.stringify(m.defines), h === 'batch' ? 'inst' : h].join('|'); }));
++  let bad = [];
++  for (const Q of S.W.sets) { const m = Q.m.material, k = [m.fragmentShader.length, JSON.stringify(m.defines), Q.m.instanceColor ? 'instc' : 'inst'].join('|'); if (!have.has(k)) bad.push(Q.m.name); }
++  check(!bad.length, 'no shader program but those the devices have' + (bad.length ? ': ' + bad.join(', ') : ''));
++};
++
++// ------------------------------------------------------------------------------------------------- positions
++T.place = () => {
++  const S = hive(); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); say(S, 0.9, 'run', { S: 12.5, v0: 0.3, tau: 2.5 }); const t0 = clock; step(S, 200, 1 / 47);
++  let worst = 0, n = 0; const o = new Float64Array(6), t = (clock - t0) / 1000;
++  for (const w of WAYS()) { const F = M.fillet(w.pts, w.loop), sl = Math.floor(F.len / w.pitch + 1e-9), p = F.len / sl, S1 = 12.5 + 0.9 * t + (0.3 - 0.9) * 2.5 * (1 - Math.exp(-t / 2.5)); for (let k = 0; k < sl; k++) { S.W.slotAt('h', w.id, k, o); const q = M.at(F, (k * p + S1) % F.len); worst = Math.max(worst, Math.hypot(o[0] - q[0], o[1] - q[1], o[2] - q[2])); n++; } }
++  check(worst < 1e-3, `every slot where the server has it: ${n} slots, ${(worst * 1000).toExponential(1)} mm at most`);
++  // and drawn there: a drawn trolley stands on a slot's place
++  let d = 0; const Q = S.W.trolley, spots = []; for (const w of ['out', 'back']) for (let k = 0; k < S.W.way('h', w).slots; k++) { S.W.slotAt('h', w, k, o); spots.push([o[0], o[1], o[2]]); }
++  for (let i = 0; i < Q.n; i++) { const e = Q.M; d = Math.max(d, Math.min(...spots.map((s) => Math.hypot(s[0] - e[i * 16 + 12], s[1] - e[i * 16 + 13], s[2] - e[i * 16 + 14])))); }
++  check(Q.n > 4 && d < 1e-3, `the ${Q.n} trolleys drawn hang on their slots`);
++  // a resync that is 0.4 m off: eased away, never a jump, never backwards
++  const A = S.W.way('h', 'out'), s0 = A.z[6]; let jump = 0, back = 0, last = s0;
++  say(S, 0.9, 'run', { S: s0 - 0.4, v0: 0.9 });
++  for (let i = 0; i < 300; i++) { step(S); const v = A.z[6] - last; last = A.z[6]; jump = Math.max(jump, Math.abs(v)); if (v < 0) back++; }
++  check(jump < 0.03 && back === 0 && Math.abs(A.z[5]) < 0.01, `a correction is eased: at most ${(jump * 1000).toFixed(1)} mm a frame, never backwards`);
++  // a tab asleep for a minute: where the server has it at once
++  clock += 60000; step(S); const F = A.F, want = A.z[0] + 0.9 * A.z[4]; check(near(A.z[6], want, 0.02) && F.len > 0, 'after a minute asleep the line is where it would be');
++};
++
++// ------------------------------------------------------------------------------------------------- loads change unseen
++T.pop = () => {
++  const S = hive(); say(S, 1.0, 'run', { v0: 1, q: 20 }); let seen = 0, hidden = 0, drawnBefore = new Map();
++  const walk = (n, cam) => {
++    for (let i = 0; i < n; i++) {
++      cam(i); const was = new Map(); for (const N of S.W.list) for (const A of N.ways) was.set(A, [A.cl.slice(), A.cn.slice()]);
++      step(S); const now1 = new Set(); for (let j = 0; j < S.W._rn; j++) now1.add(S.W._flat[j].id + ':' + S.W._rk[j]);
++      for (const [A, [cl, cn]] of was) for (let k = 0; k < A.slots; k++) if (A.cl[k] !== cl[k] || A.cn[k] !== cn[k]) { if (now1.has(A.id + ':' + k) && drawnBefore.has(A.id + ':' + k)) seen++; else hidden++; }
++      drawnBefore = new Map([...now1].map((k) => [k, 1]));
++    }
++  };
++  walk(30, () => look(S, [270, Y2 + 2, 200], [306, Y2 + 4, 175]));
++  say(S, 1.0, 'run', { q: 5 }); walk(1500, () => look(S, [270, Y2 + 2, 200], [306, Y2 + 4, 175]));
++  say(S, 1.0, 'run', { q: 17, ride: [['a', 3, 'crowns', 4], ['c', 7, 'hoard', 2]] }); walk(1200, (i) => look(S, onRing(i / 500, 28, Y2 + 1.7), onRing(i / 500 + 0.4, 28, Y2 + 4)));
++  check(seen === 0 && hidden > 300, `the stock changed twice: ${hidden} racks took a new load, ${seen} of them in sight`);
++  const a = S.W.way('h', 'a'); check(a.cl[3] === VS.loadIndex('crowns') && a.cn[3] === 4, 'a ride\'s goods hang on its slot');
++  check(S.W.setLoad('h', 'a', 5, 'gems', 3) && a.cl[5] === VS.loadIndex('gems') && a.cn[5] === 3 && !S.W.setLoad('h', 'a', 5, 'junk', 3) && !S.W.setLoad('h', 'zz', 5, 'gems', 3) && !S.W.setLoad('h', 'a', 1e9, 'gems', 3), 'an arm may hang goods on a slot in sight, and only real ones');
++};
++
++// ------------------------------------------------------------------------------------------------- the living motion
++T.swing = () => {
++  const S = hive(); look(S, [252, Y2 + 2, 152], [306, Y2 + 4, 170]); say(S, 1.1, 'run', { v0: 1.1 }); step(S, 400);
++  const A = S.W.way('h', 'a'), calm = Math.max(...A.sw.map(Math.abs)); say(S, 0, 'jam', { tau: 0.25 });
++  const first = new Map(), peak = new Float32Array(A.slots); let over = 0;
++  for (let i = 0; i < 420; i++) { step(S); for (let k = 0; k < A.slots; k++) { const v = Math.abs(A.sw[k * 4]); if (v > peak[k]) peak[k] = v; if (v > calm + 0.05 && !first.has(k)) first.set(k, i); if (v > 0.36) over++; } }
++  const e = [...first].map(([k, i]) => { let s = (k * A.pitch + A.z[6]) % A.len; s = Math.min(s, A.len - s); return [s, i / 60]; }).sort((x, y) => x[0] - y[0]);
++  const n = e.length, mx = e.reduce((a, q) => a + q[0], 0) / n, my = e.reduce((a, q) => a + q[1], 0) / n, sl = e.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0) / e.reduce((a, q) => a + (q[0] - mx) ** 2, 0);
++  check(calm < 0.2 && Math.max(...peak) > 0.15 && over === 0, `running, a rack sways ${calm.toFixed(3)}; a jam throws it ${Math.max(...peak).toFixed(2)} rad and never over its stop`);
++  check(n > 10 && sl > 0.04 && sl < 0.16, `the lurch runs down the line: ${(1 / sl).toFixed(1)} m/s over ${n} racks`);
++  step(S, 1500); let still = 0; for (const v of A.sw) still = Math.max(still, Math.abs(v)); check(still < 0.06, `and dies away (${still.toFixed(3)} after 25 s)`);
++  // the curtain: open while a rack is in it, shut between two
++  const h = A.hat[0]; say(S, 0.8); let hi = 0, lo = 1; look(S, [304, Y2 + 3, 162], [310, Y2 + 4, 156]); for (let i = 0; i < 1500; i++) { step(S); hi = Math.max(hi, h.a[0]); lo = Math.min(lo, h.a[0]); }
++  check(A.hat.length === 2 && hi > 0.85 && lo < 0.15, `a hatch's curtain parts for each rack (${hi.toFixed(2)}) and falls back (${lo.toFixed(2)})`);
++};
++
++// ------------------------------------------------------------------------------------------------- light, walls, junk
++T.light = () => {
++  const S = hive(); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); S.hub.conduits.levels.set('h', { pw: [1, 1, 1] }); say(S, 0.9, 'run', { v0: 0.9 }); step(S, 120);
++  const A = S.W.way('h', 'out'); let most = 0, was = Array.from(A.z.slice(13, 18)); const v = S.W.vLL, vv = [v.x, v.y, v.z];
++  for (let i = 0; i < 600; i++) {
++    if (i === 20) { S.hub.conduits.levels.set('h', { pw: [0, 0, 0] }); say(S, 0, 'jam', { tau: 0.25 }); } if (i === 300) { S.hub.conduits.levels.set('h', { pw: [1, 1, 1] }); say(S, 0.9); }
++    step(S); const is = Array.from(A.z.slice(13, 18)); is.forEach((x, j) => { most = Math.max(most, Math.abs(x - was[j])); }); was = is; [v.x, v.y, v.z].forEach((x, j) => { most = Math.max(most, Math.abs(x - vv[j])); vv[j] = x; });
++    if (i === 290) { S.dark = S.W.light.n; let k = 0; for (let q = 0; q < S.W.light.n; q++) k = Math.max(k, S.W.light.A[q * 4 + 3]); S.glow = k; S.pw = A.z[13]; }
++  }
++  check(most <= 0.05, `the lamps, the seam and the light move at most ${most.toFixed(3)} a frame`);
++  check(S.pw < 0.01 && S.glow > 0.2, `without power the seam is dark and the racks still glow (${S.glow.toFixed(2)})`);
++};
++// what is heard: one lasting graph at most, let go when far, a jam's grind once (an audio context that only counts)
++T.sound = () => {
++  const S = hive(), got = {}, live = new Set(), P = () => ({ value: 0, v: 0, setTargetAtTime(v) { if (!Number.isFinite(v)) got.nan = 1; this.v = v; } });
++  const node = () => ({ gain: P(), frequency: P(), Q: P(), connect() {}, disconnect() { live.delete(this); }, start() { live.add(this); }, stop() { live.delete(this); } }), note = (k) => (l) => { got[k] = (got[k] || 0) + 1; got[k + 'L'] = Math.max(got[k + 'L'] || 0, l); };
++  S.game.audio = { ctx: { currentTime: 0, createBufferSource: node, createBiquadFilter: node, createOscillator: node, createGain: node }, master: {}, noise: {}, vol: { effects: 1 }, hollowGrind: note('grind'), hollowCreak: note('creak'), hollowRatchet: note('ratchet'), hollowClink: note('clink'), _tone: note('tone') };
++  S.hub.deckSteps = (x, y, z) => S.hub.decks.deckSteps(x, y, z); S.hub.devices = null; S.game.ui = {}; S.game.entities = { map: new Map() };
++  const fx = new FX.HollowFx(S.game, S.hub), run = (n) => { for (let i = 0; i < n; i++) { step(S); fx.update(1 / 60, S.cam); } };
++  say(S, 0.9, 'run', { v0: 0.9 }); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); run(600);
++  const one = live.size, vol = fx.wy.hum && fx.wy.hum.gain.gain.v, cl = got.clink; say(S, 0, 'jam', { tau: 0.25 }); run(120); const jam = got.grind; run(300); const hush = fx.wy.hum === null || fx.wy.hum.gain.gain.v < 1e-3;
++  check(one === 2 && vol > 0.01 && vol <= 0.09 && cl > 2 && cl < 30, `under a line: one rumble (${vol && vol.toFixed(3)}), ${cl} clicks in 10 s`);
++  check(jam === 1 && hush && !got.nan, 'a jam grinds once and the line falls silent');
++  say(S, 0.9); run(60); look(S, [-400, 80, -400], [0, 60, 0]); run(400); check(fx.wy.hum === null, 'far away nothing sounds'); fx.dispose();
++};
++T.sight = () => {
++  const S = hive(); say(S, 0.9, 'run', { v0: 0.9 }); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); step(S, 90);
++  const drawn = () => { const c = {}; for (let j = 0; j < S.W._rn; j++) c[S.W._flat[j].id] = (c[S.W._flat[j].id] || 0) + 1; return c; }, a = drawn();
++  let through = 0; for (let j = 0; j < S.W._rn; j++) if (S.W._rd[j] > 34) through++;
++  check(a.out > 4 && a.back > 3 && !a.out3 && !a.back3 && !a.a && through === 0, `in the ring only what the ring shows: ${JSON.stringify(a)}, none through its walls`);
++  S.W.occlude = false; step(S, 2); const open = S.W._rn; S.W.occlude = true; step(S, 90); check(S.W._rn < open, `(${S.W._rn} racks, ${open} if walls hid nothing)`);
++  look(S, onRing(0.1, 28, Y3 + 2), onRing(0.5, 28, Y3 + 4)); step(S, 90); const b = drawn(); check(b.out3 > 5 && !b.out, 'a deck down, that deck\'s: ' + JSON.stringify(b));
++  // no rack in the rock: a drawn one is at most its own length past a hatch
++  look(S, [304, Y2 + 3, 166], [310, Y2 + 4, 156]); let deep = 0; for (let i = 0; i < 400; i++) { step(S); for (let j = 0; j < S.W._rn; j++) { const A_ = S.W._flat[j], o = new Float64Array(6); if (!A_.rock.length) continue; S.W.slotAt('h', A_.id, S.W._rk[j], o); deep = Math.max(deep, o[0] - HALL[3] - 1); } }
++  check(deep < 0.8, `a rack is gone once it is inside the wall (${deep.toFixed(2)} m)`);
++  S.game.admin.camOn = true; step(S, 3); S.game.admin.camOn = false; check(S.W.errors.length === 0, 'the overseer\'s eye sees every deck without a fault');
++};
++T.junk = () => {
++  const J = [null, 0, 'x', [], {}, { id: 'a' }, { id: 'a', m: 'rack' }, { id: 'a', m: 'rack', pts: 'no' }, { id: 'a', m: 'rack', pts: [[1, 2], [3]] }, { id: 'a', m: 'rack', pts: [[200, 45, 200], [NaN, 0, 0]] }, { id: 'a', m: 'rack', pts: [[1e9, 45, 0], [1e9, 45, 9]] }, { id: 'j', m: '__proto__', pts: [[200, 45, 200], [210, 45, 200]] },
++    { id: 'b', m: 'rack', deck: 'q', decks: [9, null], pts: [[200, 45, 200], [220, 45, 200], [220, 45, 210]], pitch: -4, slots: 1e12, rock: [[5], 'x', [9, 1], [NaN, 2]], mix: [['nope', 3], ['haem', -1], 7, ['__proto__', 2]], st: 'x' }, { id: 'c', m: 'hoist', loop: true, pts: [[200, 41, 200, 1], [200, 47, 200, 1], [200, 47, 202, 1], [200, 41, 202, 1]], mix: null }];
++  const S = hive(J); look(S, [205, Y2 + 2, 196], [212, Y2 + 4, 201]); let threw = '';
++  const msgs = [null, 0, 'x', {}, { kind: 'ways' }, { kind: 'plan' }, { kind: 'plan', hive: 'zz', ways: [1] }, { kind: 'ways', hive: 'h', w: 7, q: 'x', ride: 9 }, { kind: 'ways', hive: 'h', w: { b: [NaN, 1, 2, 3], c: 'x', d: [1, 2, 3, 4, 'run'], __proto__: [1] }, q: { haem: NaN, gel: 1e9, __proto__: 3 }, ride: [null, ['b'], ['b', -1, 'haem', 2], ['b', 1e9, 'haem', 2], ['b', 1, 'junk', 2], ['b', 1, 'haem', NaN], [{}, {}, {}, {}]] },
++    { kind: 'ways', hive: 'h', w: { b: [1e18, 1e9, -1e9, 0, 'nonsense'], c: [Infinity, 0, 0, 0] } }, { kind: 'ways', hive: { toString: 1 }.x, w: {} }];
++  const warn = console.warn; console.warn = () => {};
++  try { for (const m of msgs) { S.W.onMsg(m); step(S, 3); } S.W.update(NaN, null); S.W.update(-1, { position: { x: NaN, y: 0, z: 0 } }); S.W.slotAt('q', 'b', 1, []); step(S, 5); } catch (e) { threw = String(e && e.stack); }
++  console.warn = warn;
++  let nan = 0; for (const Q of S.W.sets) for (let i = 0; i < Q.n * 16; i++) if (!Number.isFinite(Q.M[i])) nan++;
++  check(!threw && S.W.errors.length === 0 && nan === 0, 'junk ways and junk messages: nothing thrown, nothing said, no junk drawn' + (threw || S.W.errors.length ? ': ' + threw + S.W.errors.join('; ') : '') + (nan ? ' (' + nan + ' bad numbers)' : ''));
++  const E = hive(undefined); E.W.onMsg({ kind: 'plan', hive: 'h' }); step(E, 3); check(E.W.budget().racks === 0 && E.W.errors.length === 0, 'a plan without ways: nothing drawn');
++  const N = hive([]); step(N, 3); check(N.W.errors.length === 0, 'an empty list too');
++};
++
++// ------------------------------------------------------------------------------------------------- the cost
++T.cost = () => {
++  const S = hive(WAYS(), { occlude: false }); say(S, 0.9, 'run', { v0: 0.9 }); look(S, [252, Y2 + 3, 152], [300, Y2 + 4, 200]); step(S, 200);
++  const run = () => { clock += 1000 / 60; S.hub.decks.update(S.cam); S.W.update(1 / 60, S.cam); }; for (let i = 0; i < 3000; i++) run();
++  const seen = S.W._rn;
++  if (globalThis.gc) {
++    // (a forced collection makes the engine compile some of this again, a burst of up to 1 MB in a round or two: 6 rounds to settle, then the
++    // middle of 9, the worst said beside it)
++    let worst = 0; const used = (f, n) => { const l = []; for (let j = 0; j < 15; j++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < n; i++) f(); l.push((process.memoryUsage().heapUsed - a) / n); } const m = l.slice(6).sort((x, y) => x - y); worst = m[8]; return m[4]; };
++    const b = used(run, 1600); let who = '';
++    if (b > 200) { const I = new inspector.Session(); I.connect(); I.post('HeapProfiler.startSampling', { samplingInterval: 64, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); for (let i = 0; i < 2000; i++) run(); I.post('HeapProfiler.stopSampling', (e, r) => { const by = new Map(), go = (q) => { const c = q.callFrame; if (q.selfSize) by.set(c.functionName + ':' + (c.lineNumber + 1), (by.get(c.functionName + ':' + (c.lineNumber + 1)) || 0) + q.selfSize); q.children.forEach(go); }; go(r.profile.head); who = [...by].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => k + ' ' + Math.round(v / 2000)).join(', '); }); I.disconnect(); }
++    check(b >= 0 && b <= 256, `nothing made in a frame: ${b.toFixed(0)} bytes (the light read, and numbers the engine boxes; the worst round ${worst.toFixed(0)})${who ? ' - ' + who : ''}`);
++  } else console.log('     (no --expose-gc: the heap is not measured)');
++  // (wall time decides; the processor's own time stands beside it, to tell a busy machine from a dear frame. All rounds count)
++  const wall = [], cpu = [], at95 = (l) => l.sort((x, y) => x - y)[Math.floor(l.length * 0.95)].toFixed(2);
++  for (let i = 0; i < 2000; i++) { const c = worked(), a = performance.now(); run(); wall.push(performance.now() - a); cpu.push(worked() - c); }
++  const p95 = +at95(wall), say1 = `a frame's script with ${seen} racks in view: ${p95.toFixed(2)} ms at the 95th percentile, ${wall[1000].toFixed(2)} at the middle (the processor's time: ${at95(cpu)}, ${cpu[1000].toFixed(2)})`;
++  if (TIMING) check(p95 <= 1.2 && seen >= 220, say1); else console.log('     ' + say1);
++};
++
++for (const k of Object.keys(T)) if (!ONLY || ONLY.includes(k)) { console.log('-- ' + k); try { await T[k](); } catch (e) { check(false, k + ' threw: ' + (e && e.stack)); } }
++console.log(fails ? `${fails} FAILED` : 'all passed');
++process.exit(fails ? 1 : 0);
+diff --git a/tests/test_hollow_ways_client.py b/tests/test_hollow_ways_client.py
+new file mode 100644
+index 00000000..fc427428
+--- /dev/null
++++ b/tests/test_hollow_ways_client.py
+@@ -0,0 +1,53 @@
++"""The racks in the browser (WAYS3: web/js/hollow/ways_math.js, vessels.js, ways.js), judged in Node by
++tests/hollow_ways_client.mjs over a small hive and a world of walls made there:
++
++  * the path, the motion and the slots by the server's own formulas (and against tests/ways_vectors.json, once it is there);
++  * every load a shape of its own, a rack inside the room the server keeps clear for it;
++  * the budgets over 26 views: racks and loads 14 draws and 160 k triangles, rails and hatches 4 draws (a hoist's wheels one more);
++  * no shader program the devices have not got; nothing made on the heap in a frame; the script time with 220 racks in view;
++  * every slot drawn where the server has it, a correction eased, never backwards; no load changed in sight;
++  * a jam's lurch running down the line and dying away, a hatch's curtain parting for each rack;
++  * the light rule: nothing that glows moves by more than 0.05 a frame, the racks glowing on when the power is gone;
++  * nothing drawn through walls, on decks unseen or inside the rock; junk plans and messages: nothing thrown, nothing drawn;
++  * the gallery tool writes nothing into a repository.
++
++    python tests/test_hollow_ways_client.py [--timing]        (--timing holds the script time against 1.2 ms: a quiet machine)
++"""
++import os
++import shutil
++import subprocess
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++FAILS = []
++
++
++def check(ok, what):
++    print(("ok   " if ok else "FAIL ") + what)
++    if not ok:
++        FAILS.append(what)
++    return ok
++
++
++def main(argv):
++    node = shutil.which("node")
++    if not check(bool(node), "node is there"):
++        return 1
++    judge = os.path.join(ROOT, "tests", "hollow_ways_client.mjs")
++    r = subprocess.run([node, "--expose-gc", judge] + [a for a in argv if a == "--timing"], cwd=ROOT, capture_output=True, text=True, timeout=600)
++    print(r.stdout, end="")
++    n = sum(1 for line in r.stdout.splitlines() if line.startswith("ok   "))
++    check(r.returncode == 0 and n >= 40, "the judge: %d checks passed, exit %d%s" % (n, r.returncode, (": " + r.stderr[-1500:]) if r.returncode and r.stderr else ""))
++    tool = os.path.join(ROOT, "tools", "hollow_ways_gallery.mjs")
++    before = set(os.listdir(ROOT))
++    for args, want in (((os.path.join(ROOT, "out_ways")), 2), ((os.path.join(ROOT, "tools", "x", "y")), 2)):
++        q = subprocess.run([node, tool, "--dry-run", "--out", args], cwd=ROOT, capture_output=True, text=True, timeout=60)
++        check(q.returncode == want and "refused" in q.stderr, "the gallery refuses an out dir inside the repository (exit %d)" % q.returncode)
++    q = subprocess.run([node, tool, "--dry-run", "--views", "ring"], cwd=ROOT, capture_output=True, text=True, timeout=60)
++    check(q.returncode == 0 and set(os.listdir(ROOT)) == before, "and says where it writes, outside it")
++    print("%d FAILED" % len(FAILS) if FAILS else "all passed")
++    return 1 if FAILS else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/tools/hollow_ways_gallery.mjs b/tools/hollow_ways_gallery.mjs
+index b815f04f..e699d8f0 100644
+--- a/tools/hollow_ways_gallery.mjs
++++ b/tools/hollow_ways_gallery.mjs
+@@ -9,7 +9,7 @@
+ //             hoist   the hoist                                                 night    the ring with the power failing
+ //             halt    a halted line in the dark                                 jam      a jam, half a second after it
+ //             loads   every load at 2 m (one sheet)                             film     eight pictures 0.25 s apart (one sheet)
+-//   --hide    meshes left out (ways.js's names without 'ways-': light, seam, rack ...; all: none of them)
++//   --hide    meshes left out (ways.js's names without 'ways-': light, hatch, rack ...; all: none of them)
+ //             rail    the rail and a trolley close by                           time     seconds of script a frame, budgets (no picture)
+ //   --synth   lay the tool's own lines (both rings, a hall loop, a hoist) even where the plan has ways; without ways in the
+ //             plan they are laid anyway
+@@ -105,7 +105,7 @@ function hive() {
+ }
+ 
+ // ------------------------------------------------------------------------------------------------- the tool's own lines
+-// both rings on decks 2 and 3, a loop in the largest high hall of deck 2 that goes out through its wall and comes back, a hoist in it
++// both rings on decks 2 and 3, a loop in the largest high hall that goes out through its wall and comes back, a hoist in it
+ function synth(meta) {
+   const [mx, , mz] = meta.mid, P = meta.plan, ways = [], fy = (d) => P.decks.find((q) => q.id === d).y0;
+   const ring = (id, d, r, dir, mix) => {
+@@ -114,16 +114,16 @@ function synth(meta) {
+   };
+   const A = [['haem', 5], ['ichor', 2], ['serum', 3], ['clotsilk', 3], ['silk', 2], ['lumen', 3], ['gel', 2], ['food', 2]], B = [['plates', 3], ['gems', 2], ['geodes', 2], ['salt', 3], ['resin', 3], ['designs', 2], ['lumen', 2], ['crowns', 1], ['hoard', 2], ['tools', 2], ['medicine', 2], ['bloom', 2]];
+   ring('d2.ring.out', 2, 28.85, 1, A); ring('d2.ring.back', 2, 27.15, -1, B); ring('d3.ring.out', 3, 28.85, 1, B); ring('d3.ring.back', 3, 27.15, -1, A);
+-  const hall = P.halls.filter((h) => h.deck === 2 && h.box[4] - h.box[1] >= 6 && h.kind !== 'stair').sort((a, b) => (b.box[3] - b.box[0]) * (b.box[5] - b.box[2]) - (a.box[3] - a.box[0]) * (a.box[5] - a.box[2]))[0];
++  const hall = P.halls.filter((h) => h.deck >= 2 && h.kind === 'hall' && h.box[4] - h.box[1] >= 7 && !/sanguine|night|crown|recovery/.test(h.id)).sort((a, b) => (b.box[3] - b.box[0]) * (b.box[5] - b.box[2]) - (a.box[3] - a.box[0]) * (a.box[5] - a.box[2]))[0];
+   if (hall) {
+-    const b = hall.box, y = Math.min(fy(2) + 6.2, b[4] + 1 - 0.55), x0 = b[0] + 3, x1 = b[3] + 6, z0 = b[2] + 3, z1 = b[5] - 2;
+-    const w = { id: 'd2.hall.loop', m: 'rack', deck: 2, decks: [2], loop: true, pts: [[x0, y, z0, 1.7], [x1, y, z0, 1.7], [x1, y, z1, 1.7], [x0, y, z1, 1.7]], pitch: 2, rock: [], mix: A.concat(B.slice(0, 5)), st: [], k: 0.7 };
++    const b = hall.box, dk = hall.deck, y = Math.min(fy(dk) + 6.2, b[4] + 1 - 0.55), x0 = b[0] + 3, x1 = b[3] + 6, z0 = b[2] + 3, z1 = b[5] - 2;
++    const w = { id: 'hall.loop', m: 'rack', deck: dk, decks: [dk], loop: true, pts: [[x0, y, z0, 1.7], [x1, y, z0, 1.7], [x1, y, z1, 1.7], [x0, y, z1, 1.7]], pitch: 2, rock: [], mix: A.concat(B.slice(0, 5)), st: [], k: 0.7 };
+     const F = fillet(w.pts, true); let a = null;
+     for (let s = 0; s < F.len; s += 0.01) { const inn = at(F, s)[0] > b[3] + 1; if (inn && a === null) a = s; if (!inn && a !== null) { w.rock.push([a, s]); a = null; } }
+     if (a !== null) w.rock.push([a, F.len]);
+     ways.push(w);
+-    const hx = b[0] + 6, hz = (b[2] + b[5]) / 2, lo = fy(2) + 2.5, hi = b[4] - 0.4;
+-    ways.push({ id: 'marrow', m: 'hoist', deck: 2, decks: [2], loop: true, pts: [[hx, lo, hz - 1, 0.95], [hx, hi, hz - 1, 0.95], [hx, hi, hz + 1, 0.95], [hx, lo, hz + 1, 0.95]], pitch: 2.6, rock: [], mix: A, st: [], k: 0.6 });
++    const hx = b[0] + 6, hz = (b[2] + b[5]) / 2, lo = fy(dk) + 2.5, hi = b[4] - 0.4;
++    ways.push({ id: 'marrow', m: 'hoist', deck: dk, decks: [dk], loop: true, pts: [[hx, lo, hz - 1, 0.95], [hx, hi, hz - 1, 0.95], [hx, hi, hz + 1, 0.95], [hx, lo, hz + 1, 0.95]], pitch: 2.6, rock: [], mix: A, st: [], k: 0.6 });
+     meta.hall = hall;
+   }
+   return ways;
+@@ -201,11 +201,11 @@ window.film = () => window.sheet('film', 8, 2, 640, 360, () => window.run(15, 1
+ // every load, 2 m away, from the corridor's middle
+ window.loads = async () => {
+   const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring.out', A = W.way(hv, id), K = A.slots, o = new Float64Array(6);
+-  let k = 3;
+-  return window.sheet('loads', LOADS.length, 7, 270, 400, async (i) => {
++  let k = 3; W.way(hv, 'd2.ring.back') && W.way(hv, 'd2.ring.back').use.fill(-1);        // (the other line out of the way)
++  return window.sheet('loads', LOADS.length, 7, 360, 440, async (i) => {
+     do k = (k + 1) % K; while (A.use[k] < 0);
+     W.setLoad(hv, id, k, LOADS[i] === 'empty' ? null : LOADS[i], 12);
+-    W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.75 / l;
++    W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.8 / l;
+     look([m[0] + dx * q + o[3] * 0.75, o[1] - 0.95, m[2] + dz * q + o[5] * 0.75], [o[0], o[1] - 1.22, o[2]]); window.run(3, 1 / 60);
+   }, (i) => LOADS[i]);
+ };
+@@ -245,11 +245,11 @@ async function main() {
+     page.setDefaultTimeout(600000);
+     console.log(JSON.stringify(await call('init', { W, H, ways, hide: String(args.hide || '').split(',') })));
+     const [mx, , mz] = meta.mid, fy = meta.plan.decks.find((d) => d.id === 2).y0, ringP = (a, r, y) => [mx + Math.cos(a) * r, fy + y, mz + Math.sin(a) * r];
+-    const h = own.find((w) => w.id === 'd2.hall.loop'), hb = meta.hall && meta.hall.box, hy = h && h.pts[0][1];
++    const h = own.find((w) => w.id === 'hall.loop'), hb = meta.hall && meta.hall.box, hy = h && h.pts[0][1], hf = hb && hb[1];
+     const V = {
+       ring: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], gallery: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], rail: [ringP(0.62, 28.0, 4.9), ringP(0.68, 28.75, 5.55)],
+       night: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], halt: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], jam: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], film: [ringP(0.6, 27.9, 2.4), ringP(0.98, 28.15, 4.3)], time: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], loads: [ringP(0.6, 28, 4), ringP(1, 28, 4)],
+-      hall: hb && [[hb[0] + 5, fy + 1.62, hb[5] - 5], [hb[3] - 1, hy - 1.6, hb[2] + 4]], hatch: hb && [[hb[3] - 4.2, fy + 2.4, hb[2] + 6.2], [hb[3] + 1, hy - 1.1, hb[2] + 3]], hoist: hb && [[hb[0] + 11, fy + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, fy + 4.6, (hb[2] + hb[5]) / 2]],
++      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], hatch: hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
+     };
+     for (const v of VIEWS) {
+       if (!V[v]) { console.log(v + ': no place for it in this hive'); continue; }
+diff --git a/web/js/hollow/fx.js b/web/js/hollow/fx.js
+index f63d3a1d..8e930ce7 100644
+--- a/web/js/hollow/fx.js
++++ b/web/js/hollow/fx.js
+@@ -303,6 +303,7 @@ const FLASK = { haem: 0xb03040, bloom: 0xc8d870, ichor: 0x60e090, serum: 0xf0dc9
+ // a noisy hold's whine: how long it rises (the hold's seconds: CONTROLS 3.6's governor push 3 s, its housing 1 s)
+ const WHINE_S = { ov_push: 3, ov_open: 1 };
+ const LM_R = 220;               // the landmarks: heard from the nearest v2 hive within this (CLIENT 8.4)
++const WAY_R = 16;                // the racks overhead: the nearest line is heard within this
+ const LM_PICK = 0.5;            // ... the nearest Heart and Lung looked for again this often (s)
+ const HO_BPM = 40;              // a Heart in a handover idles on its own slow beat (CLIENT 6.20: ho)
+ const EASE_K = 1.3;             // a Lung eased breathes this much slower (CLIENT 6.12: ease)
+@@ -334,6 +335,7 @@ export class HollowFx {
+     this._v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+     // the landmarks (CLIENT 8.4): the nearest Heart and Lung, the beat's phase, the breath's graph and phase
+     this.lm = { heart: null, lung: null, pickT: 0, ph: 0, stopped: 0, breath: null, bph: 0, lv: -1, lk: null };
++    this.wy = { hum: null, t: 0, tick: 0, n: 0, gap: 0 };                                // (the racks overhead: _ways)
+   }
+ 
+   // the shared pieces, made with the first effect
+@@ -719,6 +721,55 @@ export class HollowFx {
+     for (let i = 0; i < n && i < A.length; i++) if (A[i] === dv) return true;
+     return false;
+   }
++  // the racks overhead (ways.js: `ear` is the nearest line - [metres, m/s, x, y, z, slots gone by, the nearest rack, its bend]): one
++  // lasting graph, a rumble and a hum that follow the line's speed; a click as each trolley passes a joint, a thin squeal in a
++  // bend; a lurch (`jolt`) heard once: a start and a halt creak, a jam grinds. Within WAY_R, -9 dB a deck boundary
++  _ways(dt) {
++    const w = this.wy, W = this.hub && this.hub.ways, au = this.game.audio, e = W && W.ear;
++    if (!e || !au || !au.ctx || !au.master) { if (W && W.jolt) W.jolt.length = 0; this._wayQuiet(); return; }
++    w.gap -= dt; w.t -= dt;
++    if (w.t > 0 && !W.jolt.length) return;
++    w.t = 0.08;
++    const d = e[0], v = Math.abs(e[1]);
++    let near = d < WAY_R ? 1 - d / WAY_R : 0;
++    if (near > 0) near = near * near * deckGain(this.hub.deckSteps ? this.hub.deckSteps(e[2], e[3], e[4]) : 0);
++    for (const j of W.jolt.splice(0, 8)) if (near > 0.02 && w.gap <= 0) {
++      w.gap = 0.6;
++      if (j.st === 'jam') { au.hollowGrind(near * 1.4); au.hollowCreak(near * 1.2); }
++      else { au.hollowCreak(near * (Math.abs(j.to) < 0.05 ? 1 : 0.7)); if (Math.abs(j.to) > Math.abs(j.from)) au.hollowRatchet(near); }
++    }
++    const loud = near * Math.min(1, v / 0.9);
++    if (loud > 0.004 && !w.hum) w.hum = this._wayHum(au);
++    if (w.hum) {
++      const g = w.hum, t = au.ctx.currentTime, k = au.vol && au.vol.effects >= 0 ? au.vol.effects : 1;
++      g.gain.gain.setTargetAtTime(Math.min(0.09, loud * 0.09) * k, t, 0.25);
++      g.osc.frequency.setTargetAtTime(38 + 16 * Math.min(1.5, v), t, 0.3);
++      g.lp.frequency.setTargetAtTime(110 + 170 * Math.min(1.5, v), t, 0.3);
++      w.idle = loud > 0.004 ? 0 : (w.idle || 0) + 0.08;
++      if (w.idle > 4) this._wayQuiet();
++    }
++    const n = Math.floor(e[5]);
++    if (n !== w.n) {
++      w.n = n;
++      if (loud > 0.05 && w.gap <= 0) { w.gap = 0.3; au.hollowClink(loud * 0.35); if (e[7] > 0.3 && (n & 1)) au._tone(1650 + 40 * (n % 5), 0.35, 0.006 * loud, 'sine', 0.92); }
++    }
++  }
++  // the rumble's graph: looped noise under a low-pass and a low triangle, both through one gain
++  _wayHum(au) {
++    const c = au.ctx, src = c.createBufferSource(), lp = c.createBiquadFilter(), osc = c.createOscillator(), og = c.createGain(), gain = c.createGain();
++    src.buffer = au.noise; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 160; lp.Q.value = 1.2;
++    osc.type = 'triangle'; osc.frequency.value = 44; og.gain.value = 0.35; gain.gain.value = 0;
++    src.connect(lp); lp.connect(gain); osc.connect(og); og.connect(gain); gain.connect(au.master);
++    src.start(); osc.start();
++    return { src, lp, osc, og, gain, c };
++  }
++  _wayQuiet() {
++    const g = this.wy && this.wy.hum;
++    if (!g) return;
++    this.wy.hum = null; this.wy.idle = 0;
++    try { g.gain.gain.setTargetAtTime(0, g.c.currentTime, 0.1); } catch (e) { /* closed */ }
++    setTimeout(() => { for (const n of [g.src, g.osc]) { try { n.stop(); } catch (e) { /* stopped */ } } for (const n of [g.src, g.lp, g.osc, g.og, g.gain]) { try { n.disconnect(); } catch (e) { /* gone */ } } }, 700);
++  }
+   _lmQuiet() { const L = this.lm; if (L.breath) { L.breath.stop(); L.breath = null; } L.heart = null; L.lung = null; L.pickT = 0; }
+   // the distance to a landmark's axis (the column through it): across, and up or down beyond 18 m
+   _axisDist(dv, cam) {
+@@ -823,6 +874,7 @@ export class HollowFx {
+   update(dt, camera) {
+     if (this.disposed) return;
+     try { this._landmarks(Math.min(0.25, Math.max(0, dt || 0)), camera || camOf(this.game)); } catch (err) { this._fail('landmarks', err); }
++    try { this._ways(Math.min(0.25, Math.max(0, dt || 0))); } catch (err) { this._fail('ways', err); }
+     if (!this.S) return;
+     this.time += dt;
+     const cam = camera || camOf(this.game);
+@@ -1142,6 +1194,7 @@ export class HollowFx {
+     if (this.disposed) return;
+     this.disposed = true;
+     this._lmQuiet();
++    this._wayQuiet();
+     for (const f of [...this.fx]) this._end(f);
+     if (this.group.parent) this.group.parent.remove(this.group);
+     this.group.clear();
+diff --git a/web/js/hollow/vessels.js b/web/js/hollow/vessels.js
+index 2910b3cf..4fbc2c85 100644
+--- a/web/js/hollow/vessels.js
++++ b/web/js/hollow/vessels.js
+@@ -96,7 +96,7 @@ function caseOf(w, h, d, c, band, ribs) {
+ const RED = [0.62, 0.02, 0.035], GOLD = [1.0, 1.2, 0.3];
+ const make = {
+   haem: () => flaskOf({ r: 0.112, h: 0.33, lo: [0.2, 0.004, 0.012], hi: [1.25, 0.05, 0.06], turns: 1.2 }),
+-  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.5, 0.72, 0.1], hi: [1.7, 1.9, 0.5], seg: 7, claws: 4, turns: 0.8 }),
++  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.17, 0.3, 0.035], hi: [0.98, 1.2, 0.2], seg: 7, claws: 4, turns: 0.8 }),
+   serum: () => {                                                      // a comb of five pale vials between two bars
+     const P = new Paint(), v = [1.5, 1.12, 0.66];
+     P.block(0.1, 0.022, 0.31, 0, 0, 0, HORN).block(0.085, 0.018, 0.3, 0, 0.15, 0, BONE);
+@@ -105,7 +105,7 @@ const make = {
+     return P;
+   },
+   clotsilk: () => {                                                   // a bobbin: ivory cheeks, thread wound rust over ivory
+-    const P = new Paint(), a = [0.62, 0.17, 0.06], b = [0.72, 0.6, 0.42], R = [[0.001, 0, BONE], [0.105, 0, b], [0.105, 0.024, b], [0.05, 0.03, BONE]];
++    const P = new Paint(), a = [0.4, 0.085, 0.025], b = [0.5, 0.39, 0.24], R = [[0.001, 0, BONE], [0.105, 0, b], [0.105, 0.024, b], [0.05, 0.03, BONE]];
+     for (let i = 0; i <= 7; i++) R.push([0.062 + 0.034 * Math.sin(Math.PI * i / 7), 0.04 + 0.19 * i / 7, i % 3 === 1 ? b : hot(a, i % 2 ? 1 : 0.65)]);
+     R.push([0.05, 0.24, BONE], [0.105, 0.246, b], [0.105, 0.27, b], [0.026, 0.274, HORN], [0.02, 0.33, HORN], [0.001, 0.33, HORN]);
+     return P.turn(R, 9, 0, 0, 0, 0.12);
+@@ -129,16 +129,16 @@ const make = {
+     return P;
+   },
+   lumen: () => {                                                      // a cell of blue-white light in six black ribs
+-    const P = new Paint(), l = [1.7, 2.35, 2.9];
+-    P.turn([[0.001, 0, BLACK], [0.082, 0, BLACK], [0.086, 0.045, HORN], [0.058, 0.055, hot(l, 0.6)], [0.064, 0.15, l], [0.058, 0.245, hot(l, 0.6)], [0.086, 0.255, HORN], [0.07, 0.3, BLACK], [0.028, 0.305, HORN], [0.026, 0.33, HORN], [0.001, 0.33, HORN]], 6);
++    const P = new Paint(), l = [0.62, 1.25, 2.1];
++    P.turn([[0.001, 0, BLACK], [0.082, 0, BLACK], [0.086, 0.045, HORN], [0.058, 0.055, hot(l, 0.6)], [0.064, 0.15, [1.3, 1.95, 2.5]], [0.058, 0.245, hot(l, 0.6)], [0.086, 0.255, HORN], [0.07, 0.3, BLACK], [0.028, 0.305, HORN], [0.026, 0.33, HORN], [0.001, 0.33, HORN]], 6);
+     for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, x = Math.cos(a), z = Math.sin(a); P.rod([[x * 0.082, 0.03, z * 0.082], [x * 0.093, 0.15, z * 0.093], [x * 0.082, 0.27, z * 0.082]], 0.011, BLACK); }
+     return P;
+   },
+   gems: () => {                                                       // a tray of cut stones in their cups
+-    const P = new Paint(), C = [[1.0, 0.1, 0.2], [0.15, 0.95, 0.5], [0.25, 0.45, 1.4], [1.3, 0.75, 0.15], [0.85, 0.3, 1.25], [0.95, 1.2, 1.3]], r = seeded(9);
++    const P = new Paint(), C = [[0.55, 0.02, 0.07], [0.03, 0.42, 0.2], [0.06, 0.15, 0.75], [0.7, 0.34, 0.03], [0.36, 0.08, 0.6], [0.4, 0.52, 0.58]], r = seeded(9);
+     P.block(0.3, 0.05, 0.42, 0, 0, 0, HORN, -0.12);
+     for (const s of [-1, 1]) P.block(0.024, 0.075, 0.44, s * 0.165, 0, 0, BONE);
+-    for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1.5) * 0.1, k = 0.8 + r() * 0.5; P.gem(x, 0.045, z, 0.04 * k, 0.09 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3); }
++    for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1.5) * 0.1, k = 0.8 + r() * 0.5; P.gem(x, 0.05, z, 0.034 * k, 0.075 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3); }
+     P.rod([[-0.16, 0.06, -0.2], [0, 0.24, -0.21], [0.16, 0.06, -0.2]], 0.013, BONE).rod([[-0.16, 0.06, 0.2], [0, 0.24, 0.21], [0.16, 0.06, 0.2]], 0.013, BONE);
+     return P;
+   },
+@@ -147,10 +147,9 @@ const make = {
+     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) P.block(0.02, 0.035, 0.42, s * 0.16, 0.02 + i * 0.062, 0, BONE);
+     for (const s of [-1, 1]) for (const x of [-0.16, 0, 0.16]) P.rod([[x, 0, s * 0.21], [x, 0.21, s * 0.21]], 0.014, BONE);
+     P.block(0.32, 0.02, 0.42, 0, 0, 0, HORN);
+-    [[-0.05, -0.1, 0.105, 0.3], [0.05, 0.09, 0.115, 1.7], [-0.07, 0.13, 0.07, 2.6]].forEach(([x, z, R, a], i) => {
++    [[-0.05, -0.1, 0.105, 0.3], [0.05, 0.09, 0.115, 1.7], [-0.07, 0.13, 0.07, 2.6]].forEach(([x, z, R, a]) => {
+       P.turn([[R * 0.5, 0.02, rock], [R, 0.02 + R * 0.6, hot(rock, 1.4)], [R * 0.93, 0.02 + R * 1.25, rock], [R * 0.8, 0.02 + R * 1.4, [0.5, 0.48, 0.5]], [R * 0.55, 0.02 + R * 1.15, hot(hrt, 0.6)], [0.001, 0.02 + R * 0.95, hrt]], 7, x, z, a);
+-      for (let k = 0; k < 4; k++) { const b = a + k * 1.6; P.gem(x + Math.cos(b) * R * 0.36, 0.02 + R * 1.0, z + Math.sin(b) * R * 0.36, R * 0.15, R * 0.55, hrt, k); }
+-      if (i === 0) return;
++      for (let k = 0; k < 3; k++) { const b = a + k * 2.1; P.gem(x + Math.cos(b) * R * 0.36, 0.02 + R * 1.0, z + Math.sin(b) * R * 0.36, R * 0.15, R * 0.55, hrt, k); }
+     });
+     return P;
+   },
+@@ -162,9 +161,9 @@ const make = {
+     return P.turn(R, 9);
+   },
+   resin: () => {                                                      // a cast block of amber with something of the forest in it
+-    const P = new Paint(), a = [1.15, 0.5, 0.08];
+-    P.block(0.19, 0.12, 0.23, 0, 0.012, 0, hot(a, 0.6), -0.05, 0.05, a).block(0.2, 0.11, 0.24, 0.004, 0.13, 0, a, 0.16, 0.05, hot(a, 1.35));
+-    P.gem(0.03, 0.17, 0.05, 0.03, 0.05, [0.2, 0.05, 0.01], 1);
++    const P = new Paint(), a = [0.8, 0.27, 0.025], lit = [1.7, 0.78, 0.12], q = 0.785;
++    P.turn([[0.001, 0.01, hot(a, 0.4)], [0.115, 0.01, hot(a, 0.4)], [0.135, 0.05, hot(a, 0.6)], [0.13, 0.13, (j) => (j % 2 ? lit : a)], [0.138, 0.2, a], [0.1, 0.25, (j) => (j % 2 ? a : lit)], [0.001, 0.235, hot(a, 1.2)]], 8, 0, 0, q / 2, 0.05, 0.85, 1);
++    P.gem(0.06, 0.1, 0.09, 0.035, 0.06, [0.1, 0.02, 0.005], 1);
+     for (const z of [-0.07, 0.07]) P.rod([[-0.112, 0, z], [-0.116, 0.2, z], [0, 0.262, z], [0.116, 0.2, z], [0.112, 0, z]], 0.01, HORN);
+     return P;
+   },
+@@ -247,16 +246,16 @@ const make = {
+ const V = (n, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, mid, size, col, glow, k, turn, back });
+ export const VESSELS = Object.freeze({
+   haem: V(9, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
+-  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.95, 1.12, 0.24], [0.8, 1, 0.25], 0.6, -0.28, 1),
++  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
+   serum: V(9, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
+   clotsilk: V(9, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
+   silk: V(6, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
+   plates: V(6, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
+-  lumen: V(12, 0, [0.078, 0.33, 0.078], [1.2, 1.7, 2.1], [0.52, 0.82, 1], 1.0),
++  lumen: V(12, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
+   gems: V(6, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
+   geodes: V(6, 1, [0.32, 0.21, 0.43], [0.27, 0.19, 0.36], [0.75, 0.4, 1], 0.32),
+   salt: V(9, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
+-  resin: V(9, 1, [0.2, 0.25, 0.24], [0.85, 0.37, 0.07], [1, 0.5, 0.1], 0.5),
++  resin: V(9, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
+   gel: V(9, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
+   bloom: V(9, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
+   designs: V(6, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
+@@ -295,24 +294,28 @@ export function midVessels() {
+ // closing round the load to a keel below, a strut at each end, three shelves
+ export function rackGeo(low = false) {
+   const L = RACK.len / 2, W = RACK.half, q = low ? 0.4 : 0.7, ch = [], bo = [];           // (ch: the trolley, bo: the rack)
+-  for (let i = 0; i < 3; i++) {
+-    const z = (i - 1) * 0.2, h = i === 1 ? 0.13 : 0.1;
+-    ch.push(tubeGrid([[0, -0.15 - h * 0.35, z - 0.17], [0, -0.13 - h * 0.2, z], [0, -0.17 - h * 0.35, z + 0.17]], (t, a) => (0.05 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))) * (1 + 0.35 * Math.abs(Math.cos(a))), { nseg: 5, radial: 8, q: 1, cap: true, up: [0, 1, 0] }));
+-  }
++  // (a low, keeled back in four lapping plates, narrowing to a wedge at each end; a brow over the lamp)
++  const shell = (z0, z1, w, h) => ch.push(tubeGrid([[0, -0.15, z0], [0, -0.15, (z0 + z1) / 2], [0, -0.15, z1]], (t, a) => {
++    const c = Math.cos(a), sn = Math.sin(a), g = w * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.25))) * (1 + 0.1 * Math.exp(-(((t - 0.93) / 0.07) ** 2)));
++    return g / Math.pow(Math.pow(Math.abs(sn > 0 ? sn * w / h : sn * w / (h * 0.55)), 1.6) + Math.pow(Math.abs(c), 1.6), 1 / 1.6);
++  }, { nseg: 6, radial: 10, q: 1, cap: true, up: [0, 1, 0] }));
++  shell(-0.4, -0.12, 0.085, 0.05); shell(-0.2, 0.04, 0.125, 0.085); shell(0.2, -0.04, 0.125, 0.085); shell(0.4, 0.12, 0.085, 0.05);
++  for (const sd of [-1, 1]) ch.push(ribBand([[-0.085, -0.135, sd * 0.36], [0, -0.112, sd * 0.43], [0.085, -0.135, sd * 0.36]], 0.022, { q: 0.6, k: 0.5, tip: 0.7, twist: 0, maxSegs: 8, radial: 5, up: [0, 1, 0] }));
+   for (const sx of [-1, 1]) for (const z of [-0.23, 0.23]) ch.push(sweep([[sx * 0.09, -0.2, z * 0.8], [sx * 0.255, -0.13, z], [sx * 0.225, 0.075, z * 1.1], [sx * 0.12, 0.085, z * 1.12], [sx * 0.1, 0.045, z * 1.12]], (t) => 0.026 * (1 - 0.72 * t), { radial: 5, nseg: 7, q: 1, cap: true }));
+   for (const s of [-1, 1]) {
+     bo.push(sweep([[0, -0.24, s * 0.16], [s * 0.02, -0.42, s * 0.25], [0, RACK.top, s * 0.36]], (t) => 0.02 + 0.016 * Math.abs(t - 0.5) * 2, { radial: 5, nseg: 5, q: 1 }));
+     bo.push(sweep([[0.02, -0.25, s * 0.13], [-s * 0.02, -0.44, s * 0.3], [-0.02, RACK.top, s * 0.4]], 0.011, { radial: 4, nseg: 4, q: 1 }));
+   }
+   for (const y of RACK.shelf) {
+-    bo.push(box(W * 1.3, 0.018, L * 1.86, [0, y, 0]));
++    for (let i = -2; i <= 2; i++) bo.push(box(0.036, 0.014, L * (1.9 - 0.05 * i * i), [i * W * 0.29, y, 0]));                 // (slats: the load's light falls through)
++    for (const z of [-0.66, 0, 0.66]) bo.push(box(W * 1.42, 0.014, 0.03, [0, y - 0.012, z * L]));
+     for (const sx of [-1, 1]) bo.push(sweep([[sx * W * 0.7, y + 0.012, -L * 0.98], [sx * W * 0.76, y + 0.02, 0], [sx * W * 0.7, y + 0.012, L * 0.98]], 0.016, { radial: 4, nseg: 4, q: 1 }));
+   }
+   bo.push(tubeGrid([[0, RACK.top - 0.05, -L - 0.03], [0, RACK.top, -L * 0.4], [0, RACK.top, L * 0.4], [0, RACK.top - 0.05, L + 0.03]], (t, a) => 0.034 * (1 + 0.45 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 6)) * (1 + 0.3 * Math.max(0, Math.sin(a))), { nseg: 28, radial: 6, q: 1, cap: true, up: [0, 1, 0] }));
+   bo.push(tubeGrid([[0, RACK.foot + 0.06, -L], [0, RACK.foot, 0], [0, RACK.foot + 0.06, L]], (t) => 0.03 * (0.55 + 0.45 * Math.sin(Math.PI * t)), { nseg: 6, radial: 5, q: 1, cap: true, up: [0, 1, 0] }));
+   for (let i = 0; i < 7; i++) {
+     const u = i / 6 * 2 - 1, z = u * L, k = 1 - 0.16 * u * u, lean = u * 0.05;
+-    for (const sx of [-1, 1]) bo.push(ribBand([[sx * 0.02, RACK.top - 0.01 - 0.05 * u * u, z * 0.96], [sx * W * 0.78 * k, RACK.top - 0.13, z], [sx * W * 1.12 * k, -1.18, z + lean], [sx * W * 1.02 * k, -1.7, z + lean], [sx * 0.03, RACK.foot + 0.03 + 0.05 * u * u, z * 0.94]], 0.024, { q, k: 0.42, head: 1.5, tip: 0.6, twist: 0, maxSegs: 13, radial: 6, up: [0, 0, 1] }));
++    for (const sx of [-1, 1]) bo.push(ribBand([[sx * 0.02, RACK.top - 0.01 - 0.05 * u * u, z * 0.96], [sx * W * 0.78 * k, RACK.top - 0.13, z], [sx * W * 1.12 * k, -1.18, z + lean], [sx * W * 1.02 * k, -1.7, z + lean], [sx * 0.03, RACK.foot + 0.03 + 0.05 * u * u, z * 0.94]], 0.024, { q, k: 0.42, head: 1.5, tip: 0.6, twist: 0, segs: 20, maxSegs: 19, radial: 6, up: [0, 0, 1] }));
+   }
+   for (const s of [-1, 1]) {
+     bo.push(sweep([[0, RACK.top - 0.05, s * L], [0, -0.95, s * (L + 0.045)], [0, -1.5, s * (L + 0.05)], [0, RACK.foot + 0.06, s * L]], (t) => 0.02 + 0.01 * Math.cos(t * 9), { radial: 5, nseg: 6, q: 1 }));
+@@ -325,14 +328,9 @@ export function rackMid() {
+   const L = RACK.len / 2, W = RACK.half, g = [box(0.24, 0.14, 0.56, [0, -0.17, 0]), box(0.05, 0.05, L * 2, [0, RACK.top, 0]), box(0.045, 0.045, L * 2, [0, RACK.foot, 0])];
+   for (const s of [-1, 1]) g.push(sweep([[0, -0.2, s * 0.16], [0, RACK.top, s * 0.38]], 0.022, { radial: 3, nseg: 1, q: 1 }));
+   for (const y of RACK.shelf) g.push(box(W * 1.5, 0.02, L * 1.9, [0, y, 0]));
+-  for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 1.06, -0.98, z], [sx * W * 1.06, -1.66, z], [0, RACK.foot, z]], 0.02, { radial: 3, nseg: 3, q: 1 })); }
++  for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 0.75, RACK.top - 0.12, z], [sx * W * 1.1, -1.18, z], [sx * W * 1.02, -1.7, z], [0, RACK.foot, z]], 0.021, { radial: 3, nseg: 6, q: 1 })); }
+   return mergeX(g);
+ }
+-// ... and far off: two crossed leaves of dark
+-export function rackGhost() {
+-  const L = RACK.len / 2, y0 = RACK.foot, h = RACK.top - y0;
+-  return mergeX([box(0.02, h, L * 1.7, [0, y0 + h / 2, 0]), box(RACK.half * 1.7, h * 0.94, 0.02, [0, y0 + h / 2, 0]), box(0.04, -RACK.top, 0.3, [0, RACK.top / 2, 0])]);
+-}
+ 
+ // ------------------------------------------------------------------------------------------------- the rail
+ export const SEG = 0.5;                   // a segment of rail, metres (laid along z about the origin, stretched to fit)
+@@ -341,8 +339,8 @@ export function railGeo() {
+   const g = [], h = SEG / 2;
+   for (const sx of [-1, 1]) {
+     g.push(tubeGrid([[sx * 0.13, 0, -h], [sx * 0.132, -0.004, 0], [sx * 0.13, 0, h]], (t, a) => 0.036 * (1 + 0.42 * Math.exp(-(((t - 0.5) / 0.11) ** 2)) + 0.13 * Math.exp(-((Math.min(t, 1 - t) / 0.06) ** 2)) + 0.2 * Math.max(0, Math.cos(a))), { ts: [0, 0.12, 0.38, 0.5, 0.62, 0.88, 1], radial: 6, q: 1, up: [0, 1, 0] }));
+-    g.push(ribBand([[sx * 0.03, 0.24, 0], [sx * 0.13, 0.27, 0.01], [sx * 0.23, 0.17, 0.02], [sx * 0.225, 0.02, 0.01], [sx * 0.15, -0.035, 0]], 0.034, { q: 0.6, k: 0.45, tip: 0.5, twist: 0, maxSegs: 11, radial: 6, up: [0, 0, 1] }));
+-    g.push(ribBand([[sx * 0.02, 0.22, h * 0.98], [sx * 0.12, 0.225, h * 0.96], [sx * 0.185, 0.13, h * 0.95], [sx * 0.15, 0.02, h * 0.95]], 0.019, { q: 0.45, k: 0.5, tip: 0.4, twist: 0, maxSegs: 8, radial: 5, up: [0, 0, 1] }));
++    g.push(ribBand([[sx * 0.03, 0.24, 0], [sx * 0.13, 0.27, 0.01], [sx * 0.23, 0.17, 0.02], [sx * 0.225, 0.02, 0.01], [sx * 0.15, -0.035, 0]], 0.034, { q: 0.8, k: 0.45, tip: 0.5, twist: 0, maxSegs: 18, radial: 6, up: [0, 0, 1] }));
++    g.push(ribBand([[sx * 0.02, 0.22, h * 0.98], [sx * 0.12, 0.225, h * 0.96], [sx * 0.185, 0.13, h * 0.95], [sx * 0.15, 0.02, h * 0.95]], 0.019, { q: 0.7, k: 0.5, tip: 0.4, twist: 0, maxSegs: 13, radial: 5, up: [0, 0, 1] }));
+   }
+   g.push(vertebra({ r: 0.062, h: 0.17, proc: 0.075, trans: 0.09, q: 0.6 }).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 0.205, 0));
+   g.push(sweep([[0, 0.2, -h], [0, 0.205, 0], [0, 0.2, h]], (t) => 0.026 + 0.018 * Math.abs(t - 0.5), { radial: 5, nseg: 4, q: 1 }));
+@@ -354,8 +352,24 @@ export function railMid() {
+   g.push(box(0.09, 0.09, SEG, [0, 0.2, 0]));
+   return mergeX(g);
+ }
+-// the seam of light along the rail's back, seen between its ribs (two leaves)
+-export function seamGeo() { return mergeX([box(0.012, 0.03, SEG, [0, 0.135, 0]), box(0.03, 0.008, SEG, [0, 0.135, 0])]); }
++// A hatch's frame about the rail's line where it meets the wall (+z out of the wall): a mouth 1.44 wide and 2.66 high, square in
++// its shoulders, its rim a rope of black horn, ribs rooted in the wall all round it that arch out and close over the rim, a row of
++// vertebrae for a lintel. What the curtain hangs from
++export const MOUTH = Object.freeze({ w: 0.72, top: 0.4, foot: -2.26 });
++export function hatchGeo() {
++  const g = [], { w, top, foot } = MOUTH, c = 0.26, rim = [], r = seeded(23);
++  for (const [x, y, a0] of [[w - c, top - c, 0], [-w + c, top - c, 0.25], [-w + c, foot + c, 0.5], [w - c, foot + c, 0.75]]) for (let i = 0; i <= 3; i++) { const a = (a0 + i / 12) * TAU; rim.push([x + Math.cos(a) * c, y + Math.sin(a) * c, 0.07]); }
++  g.push(tubeGrid(rim, (t, a, s) => 0.06 * (1 + 0.16 * Math.sin(a * 2 + s * 14)), { closed: true, nseg: 64, radial: 6, q: 1, up: [0, 0, 1] }));
++  const rib = (x, y, nx, ny, k) => {
++    const j = 0.8 + 0.4 * r(), l = 0.34 * k * j;
++    g.push(ribBand([[x + nx * l, y + ny * l, -0.02], [x + nx * l * 0.72, y + ny * l * 0.72, 0.1 * j], [x + nx * 0.06, y + ny * 0.06, 0.2 * j], [x - nx * 0.05, y - ny * 0.05, 0.16], [x - nx * 0.1, y - ny * 0.1, 0.06]], 0.05, { q: 0.6, k: 0.55, head: 1.5, tip: 0.35, twist: 0, maxSegs: 12, radial: 6, up: [ny, -nx, 0] }));
++  };
++  for (let i = 0; i < 11; i++) for (const sd of [-1, 1]) rib(sd * w, top - c - 0.02 - i * (top - foot - 2 * c) / 10.4, sd, 0, 1);
++  for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 2 * (w - c); rib(x, top, x * 0.5, 0.87, 1.15); rib(x, foot, x * 0.5, -0.87, 0.8); }
++  for (const sx of [-1, 1]) { rib(sx * (w - c * 0.35), top - c * 0.35, sx * 0.72, 0.7, 1.1); rib(sx * (w - c * 0.35), foot + c * 0.35, sx * 0.72, -0.7, 0.9); }
++  for (let i = 0; i < 5; i++) g.push(vertebra({ r: 0.07, h: 0.2, proc: 0.09, trans: 0.1, q: 0.5 }).rotateZ(Math.PI / 2).translate((i - 2) * 0.22, top + 0.36 - 0.02 * (i - 2) * (i - 2), 0.12));
++  return mergeX(g);
++}
+ // A blade of horn from (0, 0, 0) down to (0, -1, 0), one across and one deep, a ridge down each face: a link of the tendon chain,
+ // a sinew to the vault, a leaf of baleen, a tooth of a hatch - whatever its matrix stretches it to
+ export function bladeGeo() {
+diff --git a/web/js/hollow/ways.js b/web/js/hollow/ways.js
+index 5ab2d629..e7fac51d 100644
+--- a/web/js/hollow/ways.js
++++ b/web/js/hollow/ways.js
+@@ -8,20 +8,20 @@
+ // changes only where nobody sees it: inside the rock, behind a wall, outside the picture.
+ //
+ // One set of instanced meshes for every way of every hive, refilled each frame from typed arrays (nothing is made in a frame):
+-// at most 14 draws of racks and loads - trolleys, near racks, middle racks, lights, two middle vessels, eight near kinds - and four
+-// of rail (near, far, blades, seam; the hoist's wheels one more where there is a hoist). Every material is one of bmat.js's own.
++// at most 14 draws of racks and loads - trolleys, near racks, middle racks, lights (the seam's too), two middle vessels, eight near
++// kinds - and four of rail (near, far, blades, hatches; the hoist's wheels one more where there is a hoist). Every material is one of bmat.js's own.
+ // Sight: the camera's decks (decks.js), its picture, and per stretch of a way a ray over the deck's floor plan (Net.wall).
+ import * as THREE from 'three';
+ import { APPLY, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
+ import { T as BLOCKS } from '../shapes.js';
+ import { atI, fillet, metres, mix32, shown, slotRes, slotU, speed, wrap } from './ways_math.js';
+-import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, seamGeo, vesselGeo, wheelGeo } from './vessels.js';
++import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, hatchGeo, vesselGeo, wheelGeo } from './vessels.js';
+ 
+ const TAU = Math.PI * 2, H = 128;
+ export const LOD = Object.freeze({ near: 12, mid: 28, far: 72, rail: 17, chain: 15 });
+ export const DRAWN = Object.freeze({ rack: 1, bridge: 1, hoist: 2 });             // the modes this file draws (2: upright, on a chain)
+ const MAX_WAYS = 96, MAX_SLOTS = 4000, MAX_LEN = 6000, NK = LOADS.length, KINDS = 8;
+-const NEAR_CAP = 20, MID_CAP = 96, RACK_CAP = 420, VES_CAP = NEAR_CAP * 12, MIDV_CAP = 1500, SEG_NEAR = 170, SEG_FAR = 900, BLADES = 1100, WHEELS = 24, LIGHTS = 1300;
++const NEAR_CAP = 20, MID_CAP = 96, RACK_CAP = 420, VES_CAP = NEAR_CAP * 12, MIDV_CAP = 1500, SEG_NEAR = 170, SEG_FAR = 900, BLADES = 1100, WHEELS = 24, HATCHES = 32, LIGHTS = 2400;
+ const NEAR_R = 160, FREE_R = 230, BUILD_MS = 2.5, BIN = 2, INSIDE = 0.72;         // (INSIDE: a rack this far past a hatch is all in the rock)
+ const WAVE = 12;                                                                  // m/s: how fast a lurch runs down a line
+ const W0 = 2.55, DAMP = 0.34, G = 9.8;                                            // the pendulum: its rate, its damping
+@@ -157,9 +157,9 @@ class Net {
+     const N = A.sinN = bl.length, B = A.sin = new Float32Array(N * 12); A.sinBin = new Uint16Array(N);
+     bl.forEach((q, j) => {
+       const [b, x, y, z, rx, rz, fx, fz, sd, top] = q, o = 0.07 + 0.3 * top, lean = ((j * 7) % 5 - 2) * 0.05;
+-      const tx = x + rx * sd * o + fx * lean, tz = z + rz * sd * o + fz * lean, ty = y + top + 0.06, bx = x + rx * sd * 0.05, bz = z + rz * sd * 0.05, by = y + 0.22;
++      const tx = x + rx * sd * o + fx * lean, tz = z + rz * sd * o + fz * lean, ty = y + top + 0.06, bx = x + rx * sd * 0.06, bz = z + rz * sd * 0.06, by = y + 0.2;
+       const dx = tx - bx, dy = ty - by, dz = tz - bz;
+-      B.set([rx * 0.05, 0, rz * 0.05, dx, dy, dz, fx * 0.032, 0, fz * 0.032, tx, ty, tz], j * 12); A.sinBin[j] = b;
++      B.set([rx * 0.085, 0, rz * 0.085, dx, dy, dz, fx * 0.05, 0, fz * 0.05, tx, ty, tz], j * 12); A.sinBin[j] = b;
+     });
+     // an upright way's wheels: at every bend of its chain
+     A.wheels = [];
+@@ -182,17 +182,6 @@ class Net {
+       const blade = (x, y, d, dx, dy, dd, w, t, dark) => st.push(rx * w * 1, 0, rz * w * 1, -(rx * dx + fx * n * dd), -dy, -(rz * dx + fz * n * dd), fx * t, 0, fz * t, px + rx * x + fx * n * d, py + y, pz + rz * x + fz * n * d, dark);
+       // the dark behind the curtain, in three overlapping leaves
+       for (const x of [-0.36, 0, 0.36]) blade(x, 0.36, 0.03, 0, -2.62, 0, 0.56, 0.03, 0);
+-      // the frame: ribs set side by side round a mouth 1.4 wide and 2.65 high, each rooted in the wall and hooked in over the edge
+-      const ring = [];
+-      for (let i = 0; i <= 9; i++) for (const sd of [-1, 1]) ring.push([sd * 0.72, 0.28 - i * 0.262, sd, 0]);
+-      for (let i = 0; i < 6; i++) ring.push([-0.55 + i * 0.22, 0.4, 0, 1], [-0.55 + i * 0.22, -2.28, 0, -1]);
+-      ring.forEach(([x, y, ax, ay], i) => {
+-        const k = 0.34 + 0.09 * ((i * 5) % 3), out = 0.02;
+-        // (a rib: its root out on the wall, its tip over the mouth's edge and off the wall)
+-        const wx = ax ? 0.055 : 0.2, dx = -ax * k * 0.82, dy = -ay * k * 0.82;
+-        if (ax) st.push(0, 0.2, 0, -(rx * dx + fx * n * 0.15), -dy - 0.03, -(rz * dx + fz * n * 0.15), fx * 0.1, 0, fz * 0.1, px + rx * (x + ax * k * 0.6) + fx * n * out, py + y, pz + rz * (x + ax * k * 0.6) + fz * n * out, 1);
+-        else st.push(rx * wx, 0, rz * wx, -(fx * n * 0.15), -dy, -(fz * n * 0.15), fx * 0.1, 0, fz * 0.1, px + rx * x + fx * n * out, py + y + ay * k * 0.6, pz + rz * x + fz * n * out, 1);
+-      });
+       A.hat.push({ s: s1[0], n, f: [fx, fz], p: [px, py, pz], bin: Math.min(A.nb - 1, Math.floor(wrap(s1[0] - into * 0.6, A.len, A.loop) / A.bl)), st: Float32Array.from(st), a: new Float32Array(2) });
+       yield;
+     }
+@@ -234,11 +223,11 @@ export class Ways {
+     this._errs = new Set();
+     this._t = new Float64Array(4);                                       // [last clock, dt, time, light timer]
+     this.stat = new Int32Array(8);                                       // racks near, middle, far; vessels near, middle; segments; blades; lights
+-    // the nearest moving line, for the sounds (fx.js): [distance, speed, x, y, z, its state's index, the nearest rack's distance]
++    // the nearest moving line, for the sounds (fx.js): [distance, speed, x, y, z, slots gone by, the nearest rack's distance, its bend]
+     this.ear = new Float64Array(8); this.ear[0] = 1e9; this.ear[6] = 1e9; this.jolt = [];
+     // the frame's scratch
+     this._v = new Float64Array(24); this._p = new Float64Array(8); this._s1 = new Float64Array(1); this._fr = new Float64Array(16);
+-    this._M = new Float64Array(16); this._k = new Float32Array(NK); this._sel = new Int8Array(NK); this._near = new Float64Array(1); this._near[0] = LOD.near;
++    this._M = new Float64Array(16); this._g = new Float64Array(8); this._k = new Float32Array(NK); this._sel = new Int8Array(NK); this._near = new Float64Array(1); this._near[0] = LOD.near;
+     this._rw = new Int32Array(RACK_CAP); this._rk = new Int32Array(RACK_CAP); this._rd = new Float32Array(RACK_CAP); this._rn = 0; this._flat = [];
+     this._make();
+   }
+@@ -267,7 +256,7 @@ export class Ways {
+     return { m, M: m.instanceMatrix.array, A, C: B, cap: n, up, n: 0 };
+   }
+   _make() {
+-    const m = this.m, bone = m.mv('bone', 'BATCH'), chitin = m.mv('chitin', 'BATCH'), horn = m.mv('sinew', 'BATCH') || bone, glow = m.mv('glow', 'BATCH'), soft = m.mv('glowSoft', 'BATCH'), R = rackGeo();
++    const m = this.m, bone = m.mv('bone', 'BATCH'), chitin = m.mv('chitin', 'BATCH'), horn = m.mv('sinew', 'BATCH') || bone, soft = m.mv('glowSoft', 'BATCH'), R = rackGeo();
+     this.vLL = new THREE.Vector3(0.1, 0.4, 1);
+     const cr = { uLL: this.vLL, uColor: new THREE.Color(1, 1, 1), uI: 1 }, dv = {};
+     this.trolley = this._inst(R.trolley, chitin, dv, NEAR_CAP, 'batch', 'trolley');
+@@ -283,10 +272,9 @@ export class Ways {
+     this.rail = this._inst(railGeo(), bone, dv, SEG_NEAR, 'batch', 'rail');
+     this.railM = this._inst(railMid(), bone, dv, SEG_FAR, 'batch', 'rail-far');
+     this.blade = this._inst(bladeGeo(), horn, dv, BLADES, 'batch', 'blade');
+-    this.seam = this._inst(seamGeo(), glow, dv, SEG_FAR, 'batch', 'seam');
+-    this.seam.m.renderOrder = 2;
++    this.gate = this._inst(hatchGeo(), chitin, dv, HATCHES, 'batch', 'hatch');
+     this.wheel = this._inst(wheelGeo(), bone, dv, WHEELS, 'batch', 'wheel');
+-    this.sets = [this.trolley, this.rack, this.mid, this.midT, this.midB, ...this.kind, this.light, this.rail, this.railM, this.blade, this.seam, this.wheel];
++    this.sets = [this.trolley, this.rack, this.mid, this.midT, this.midB, ...this.kind, this.light, this.rail, this.railM, this.blade, this.gate, this.wheel];
+   }
+ 
+   // ---------------------------------------------------------------------------------------------- messages
+@@ -542,13 +530,13 @@ export class Ways {
+       // (what is heard: the nearest stretch of a line and how fast it runs)
+       if (A.on) for (let b = 0; b < A.nb; b += 2) {
+         const dx = A.bp[b * 3] - f[0], dy = A.bp[b * 3 + 1] - f[1], dz = A.bp[b * 3 + 2] - f[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+-        if (d < ear[0]) { ear[0] = d; ear[1] = z[V]; ear[2] = A.bp[b * 3]; ear[3] = A.bp[b * 3 + 1]; ear[4] = A.bp[b * 3 + 2]; ear[5] = z[S] / A.pitch; }
++        if (d < ear[0]) { ear[0] = d; ear[1] = z[V]; ear[2] = A.bp[b * 3]; ear[3] = A.bp[b * 3 + 1]; ear[4] = A.bp[b * 3 + 2]; ear[5] = z[S] / A.pitch; ear[7] = Math.abs(A.bk[b]); }
+       }
+     }
+   }
+   // the frame's racks drawn: near ones whole, middle ones plain, far ones a shape and its light
+   _racks() {
+-    const N = this._rn, D = this._rd, K = this._k, sel = this._sel, st = this.stat, T = this._t[2], f = this._fr, M = this._M, p = this._p, s1 = this._s1;
++    const N = this._rn, D = this._rd, K = this._k, sel = this._sel, st = this.stat, T = this._t[2], f = this._fr, M = this._M, p = this._p, s1 = this._s1, g = this._g;
+     // the near distance drawn in while more are near than NEAR_CAP allows; the eight near kinds are those whose first rack is nearest
+     let nr = 0;
+     const nd = this._near[0];
+@@ -583,8 +571,8 @@ export class Ways {
+         const Q = this.trolley, q = Q.n++, B = Q.M, u = q * 16;
+         B[u] = rx; B[u + 1] = 0; B[u + 2] = rz; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = fx; B[u + 9] = 0; B[u + 10] = fz; B[u + 11] = 0; B[u + 12] = p[0]; B[u + 13] = p[1]; B[u + 14] = p[2]; B[u + 15] = 1;
+         Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.25 * z[WK]; Q.C[q * 3] = z[WR]; Q.C[q * 3 + 1] = z[WG]; Q.C[q * 3 + 2] = z[WB];
+-        this._put(this.rack, L0, L1, pw, gk * 0.3, l);
+-      } else if (lod === 2) { mid++; this._put(this.mid, L0, L1, pw, gk * 0.3, l); } else far++;
++        g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; this._put(this.rack, l);
++      } else if (lod === 2) { mid++; g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; this._put(this.mid, l); } else far++;
+       // the vessels
+       const n = l >= 0 ? L_N[l] : 0, P = PLACES[n], back = L_BACK[l] === 1, whole = l === EMPTY, step = this.low ? 2 : 1;
+       if (lod < 3 && P) {
+@@ -609,44 +597,45 @@ export class Ways {
+         }
+       } else if (lod === 3 && this.midB.n + 1 < MIDV_CAP) {
+         // far off: the rack's dark shape, and in it the body of what it carries
+-        this._slab(0.44, 1.42, 1.1, RACK.foot, 0.055, 0.052, 0.045);
+-        if (l >= 0 && l !== EMPTY && cn > 0) this._slab(0.5, 0.95 * (0.35 + 0.65 * full), 0.94, RACK.shelf[2] + 0.02, L_COL[l * 3] * 0.75, L_COL[l * 3 + 1] * 0.75, L_COL[l * 3 + 2] * 0.75);
++        g[0] = 0.44; g[1] = 1.42; g[2] = 1.1; g[3] = RACK.foot; g[4] = 0.055; g[5] = 0.052; g[6] = 0.045; this._slab();
++        if (l >= 0 && l !== EMPTY && cn > 0) { g[0] = 0.5; g[1] = 0.95 * (0.35 + 0.65 * full); g[2] = 0.94; g[3] = RACK.shelf[2] + 0.02; g[4] = L_COL[l * 3] * 0.75; g[5] = L_COL[l * 3 + 1] * 0.75; g[6] = L_COL[l * 3 + 2] * 0.75; this._slab(); }
+       }
+       // the light it gives, drawn a little toward the eye so nothing cuts it; the trolley's lamp, fore and aft
+       const Q = this.light;
+       if (gk > 0.01 && Q.n < Q.cap) {
+         const e = d > 1 ? 0.55 / d : 0.5, gx = M[12] + M[4] * -1.35, gy = M[13] + M[5] * -1.35, gz = M[14] + M[6] * -1.35;
+         p[0] = gx + (f[0] - gx) * e; p[1] = gy + (f[1] - gy) * e; p[2] = gz + (f[2] - gz) * e;
+-        this._glow(1.9 + 0.5 * full, 2.4, gk * 0.42 * smooth(1.2, 5, d), gr, gg, gb);
++        { g[0] = 2.3 + 0.7 * full; g[1] = 2.7; g[2] = gk * 0.95 * smooth(1.2, 6, d); g[3] = gr; g[4] = gg; g[5] = gb; this._glow(); }
+       }
+       if (d < 45 && Q.n < Q.cap) {
+         const sd = (f[0] - M[12]) * fx + (f[2] - M[14]) * fz > 0 ? 1 : -1;
+         p[0] = M[12] + fx * 0.39 * sd; p[1] = M[13] - 0.165; p[2] = M[14] + fz * 0.39 * sd;
+-        this._glow(0.2, 0.06, z[WK] * 1.5, z[WR], z[WG], z[WB]);
+-        this._glow(0.55, 0.4, z[WK] * 0.32, z[WR], z[WG], z[WB]);
++        { g[0] = 0.2; g[1] = 0.06; g[2] = z[WK] * 1.5; g[3] = z[WR]; g[4] = z[WG]; g[5] = z[WB]; this._glow(); }
++        { g[0] = 0.55; g[1] = 0.4; g[2] = z[WK] * 0.32; g[3] = z[WR]; g[4] = z[WG]; g[5] = z[WB]; this._glow(); }
+       }
+     }
+     if (lw > 0) { const q = this.vLL, a = light0 / lw, b = light1 / lw; q.x += Math.max(-0.02, Math.min(0.02, a - q.x)); q.y += Math.max(-0.02, Math.min(0.02, b - q.y)); if (N) { const pz = this._flat[0].z[PW]; q.z += Math.max(-0.02, Math.min(0.02, pz - q.z)); } }
+     st[0] = near; st[1] = mid; st[2] = far; st[3] = vn; st[4] = this.midT.n + this.midB.n; st[7] = this.light.n;
+   }
+   // the scratch matrix as one more instance of a lit batch, its seams lit in load l's colour
+-  _put(Q, L0, L1, pw, g, l) {
++  // (what these take in numbers comes in the scratch _g: a number handed to a call is made on the heap)
++  _put(Q, l) {
+     if (Q.n >= Q.cap) return;
+-    const q = Q.n++, u = q * 16, B = Q.M, M = this._M;
++    const g = this._g, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
+     for (let i = 0; i < 15; i++) B[u + i] = M[i];
+     B[u + 3] = B[u + 7] = B[u + 11] = 0; B[u + 15] = 1;
+-    Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = g;
++    Q.A[q * 4] = g[0]; Q.A[q * 4 + 1] = g[1]; Q.A[q * 4 + 2] = g[2]; Q.A[q * 4 + 3] = g[3];
+     Q.C[q * 3] = L_GLOW[l * 4]; Q.C[q * 3 + 1] = L_GLOW[l * 4 + 1]; Q.C[q * 3 + 2] = L_GLOW[l * 4 + 2];
+   }
+-  _slab(w, h, d, y, r, g, b) {
+-    const Q = this.midB, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
++  _slab() {
++    const a = this._g, w = a[0], h = a[1], d = a[2], y = a[3], r = a[4], g = a[5], b = a[6], Q = this.midB, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
+     B[u] = M[0] * w; B[u + 1] = M[1] * w; B[u + 2] = M[2] * w; B[u + 3] = 0; B[u + 4] = M[4] * h; B[u + 5] = M[5] * h; B[u + 6] = M[6] * h; B[u + 7] = 0; B[u + 8] = M[8] * d; B[u + 9] = M[9] * d; B[u + 10] = M[10] * d; B[u + 11] = 0;
+     B[u + 12] = M[12] + M[4] * y; B[u + 13] = M[13] + M[5] * y; B[u + 14] = M[14] + M[6] * y; B[u + 15] = 1;
+     Q.C[q * 3] = r; Q.C[q * 3 + 1] = g; Q.C[q * 3 + 2] = b;
+   }
+   // a soft light at _p, w by h, facing the eye
+-  _glow(w, h, k, r, g, b) {
+-    const Q = this.light;
++  _glow() {
++    const a = this._g, w = a[0], h = a[1], k = a[2], r = a[3], g = a[4], b = a[5], Q = this.light;
+     if (Q.n >= Q.cap || !(k > 0.004)) return;
+     const q = Q.n++, u = q * 16, B = Q.M, f = this._fr, p = this._p;
+     B[u] = f[3] * w; B[u + 1] = f[4] * w; B[u + 2] = f[5] * w; B[u + 3] = 0; B[u + 4] = f[6] * h; B[u + 5] = f[7] * h; B[u + 6] = f[8] * h; B[u + 7] = 0; B[u + 8] = f[9]; B[u + 9] = f[10]; B[u + 10] = f[11]; B[u + 11] = 0;
+@@ -654,23 +643,32 @@ export class Ways {
+     Q.A[q * 4 + 3] = k; Q.C[q * 3] = r; Q.C[q * 3 + 1] = g; Q.C[q * 3 + 2] = b;
+   }
+ 
++  // a stretch of the seam along a rail's back: a soft streak turned about the rail to face the eye
++  _seam(X, o) {
++    const Q = this.light, q = Q.n++, u = q * 16, B = Q.M, f = this._fr, k = this._g[0], x = X[o + 9] + X[o + 3] * 0.13, y = X[o + 10] + X[o + 4] * 0.13, z = X[o + 11] + X[o + 5] * 0.13;
++    const ax = X[o + 6], ay = X[o + 7], az = X[o + 8], ex = f[0] - x, ey = f[1] - y, ez = f[2] - z, w = ex * ex + ez * ez < 400 ? 0.11 : 0.18;
++    let nx = ay * ez - az * ey, ny = az * ex - ax * ez, nz = ax * ey - ay * ex; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx *= w / l; ny *= w / l; nz *= w / l;
++    B[u] = ax * 1.15; B[u + 1] = ay * 1.15; B[u + 2] = az * 1.15; B[u + 3] = 0; B[u + 4] = nx; B[u + 5] = ny; B[u + 6] = nz; B[u + 7] = 0; B[u + 8] = 0; B[u + 9] = 1; B[u + 10] = 0; B[u + 11] = 0;
++    B[u + 12] = x; B[u + 13] = y; B[u + 14] = z; B[u + 15] = 1;
++    Q.A[q * 4 + 3] = k; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.95; Q.C[q * 3 + 2] = 0.55;
++  }
+   // a blade: three columns and a place from X at o (12 numbers), lit L0 L1 pw
+-  _blade(X, o, L0, L1, pw, tone) {
+-    const Q = this.blade;
++  _blade(X, o) {
++    const Q = this.blade, g = this._g;
+     if (Q.n >= Q.cap) return;
+     const q = Q.n++, u = q * 16, B = Q.M;
+     B[u] = X[o]; B[u + 1] = X[o + 1]; B[u + 2] = X[o + 2]; B[u + 3] = 0; B[u + 4] = X[o + 3]; B[u + 5] = X[o + 4]; B[u + 6] = X[o + 5]; B[u + 7] = 0; B[u + 8] = X[o + 6]; B[u + 9] = X[o + 7]; B[u + 10] = X[o + 8]; B[u + 11] = 0;
+     B[u + 12] = X[o + 9]; B[u + 13] = X[o + 10]; B[u + 14] = X[o + 11]; B[u + 15] = 1;
+-    Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = tone; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.8; Q.C[q * 3 + 2] = 0.5;
++    Q.A[q * 4] = g[0]; Q.A[q * 4 + 1] = g[1]; Q.A[q * 4 + 2] = g[2]; Q.A[q * 4 + 3] = 0; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.8; Q.C[q * 3 + 2] = 0.5;
+   }
+   // the rails in sight: segments near and far, their seam, the chain that runs in them, sinews, hatches, the hoist's wheels
+   _rails(net) {
+-    const f = this._fr, p = this._p, X = this._v, T = this._t[2];
++    const f = this._fr, p = this._p, X = this._v, g = this._g;
+     for (let i = 0; i < net.ways.length; i++) {
+       const A = net.ways[i], z = A.z, S_ = A.seg, n = A.segN, up = A.up, pw = z[PW];
+       if (!A.on || !S_) continue;
+       // the seam: dim, dying with the deck's power, breathing with nothing
+-      const glow = (0.1 + 0.9 * pw) * pw * 0.55, run = z[S] / A.segL, slip = (run - Math.floor(run)) * A.segL;
++      const glow = (0.1 + 0.9 * pw) * pw * 0.8, run = z[S] / A.segL, slip = (run - Math.floor(run)) * A.segL;
+       for (let j = 0; j < n; j++) {
+         const b = A.segBin[j];
+         if (b === 0xffff || A.vis[b] === 0) continue;
+@@ -686,22 +684,17 @@ export class Ways {
+             B[u + 12] = x; B[u + 13] = y; B[u + 14] = zz; B[u + 15] = 1;
+             Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.1 * pw; Q.C[q * 3] = 0.36; Q.C[q * 3 + 1] = 1; Q.C[q * 3 + 2] = 0.6;
+           }
+-          const G_ = this.seam;
+-          if (glow > 0.004 && G_.n < G_.cap) {
+-            const q = G_.n++, u = q * 16, B = G_.M;
+-            for (let c = 0; c < 3; c++) { B[u + c * 4] = S_[o + c * 3]; B[u + c * 4 + 1] = S_[o + c * 3 + 1]; B[u + c * 4 + 2] = S_[o + c * 3 + 2]; B[u + c * 4 + 3] = 0; }
+-            B[u + 12] = x; B[u + 13] = y; B[u + 14] = zz; B[u + 15] = 1;
+-            G_.A[q * 4 + 3] = glow; G_.C[q * 3] = 0.3; G_.C[q * 3 + 1] = 0.95; G_.C[q * 3 + 2] = 0.55;
+-          }
++          if (glow > 0.004 && this.light.n < LIGHTS - 700) { g[0] = glow; this._seam(S_, o); }
+         }
+         // the chain: two links a segment, one flat, one on edge, carried on by the way's own metres
+         if (dd < (up ? 2500 : LOD.chain * LOD.chain)) {
+           const kx = S_[o + 6], ky = S_[o + 7], kz = S_[o + 8], wide = up ? 0.2 : 0.075, deep = up ? 0.1 : 0.035, y0 = up ? 0 : 0.06;
++          g[0] = L0; g[1] = L1; g[2] = pw;
+           for (let c = 0; c < 2; c++) {
+             const t = (c * 0.5 + slip / A.segL - 0.5) * SEG, l = SEG * 0.6, r = c === 0 ? wide : deep, h = c === 0 ? deep : wide;
+             X[0] = S_[o] * r; X[1] = S_[o + 1] * r; X[2] = S_[o + 2] * r; X[3] = -kx * l; X[4] = -ky * l; X[5] = -kz * l; X[6] = S_[o + 3] * h; X[7] = S_[o + 4] * h; X[8] = S_[o + 5] * h;
+             X[9] = x + kx * t + S_[o + 3] * y0; X[10] = y + ky * t + S_[o + 4] * y0; X[11] = zz + kz * t + S_[o + 5] * y0;
+-            this._blade(X, 0, L0, L1, pw, 0);
++            this._blade(X, 0);
+           }
+         }
+       }
+@@ -711,9 +704,9 @@ export class Ways {
+         p[0] = A.sin[o + 9]; p[1] = A.sin[o + 10]; p[2] = A.sin[o + 11];
+         const dx = p[0] - f[0], dz = p[2] - f[2];
+         if (dx * dx + dz * dz > 900 || !this._inView()) continue;
+-        this._blade(A.sin, o, A.bL[b * 2], A.bL[b * 2 + 1], pw, 0);
++        g[0] = A.bL[b * 2]; g[1] = A.bL[b * 2 + 1]; g[2] = pw; this._blade(A.sin, o);
+       }
+-      for (let j = 0; j < A.hat.length; j++) { const h = A.hat[j]; if (A.vis[h.bin] !== 0) this._hatch(A, h, X, T); }
++      for (let j = 0; j < A.hat.length; j++) { const h = A.hat[j]; if (A.vis[h.bin] !== 0) this._hatch(A, h, X); }
+       if (up) for (let j = 0; j < A.wheels.length; j++) {
+         const w = A.wheels[j], Q = this.wheel;
+         if (Q.n >= Q.cap || A.vis[w.bin] === 0) continue;
+@@ -726,8 +719,8 @@ export class Ways {
+     this.stat[5] = this.rail.n + this.railM.n; this.stat[6] = this.blade.n;
+   }
+   // a hatch: its frame, and nine leaves of baleen that a rack pushes aside and that fall back after it
+-  _hatch(A, h, X, T) {
+-    const p = this._p, z = A.z, f = this._fr, st = h.st, b = h.bin, L0 = A.bL[b * 2], L1 = A.bL[b * 2 + 1], pw = z[PW], dt = Math.min(0.05, this._t[1]);
++  _hatch(A, h, X) {
++    const p = this._p, g = this._g, T = this._t[2], z = A.z, f = this._fr, st = h.st, b = h.bin, L0 = A.bL[b * 2], L1 = A.bL[b * 2 + 1], pw = z[PW], dt = Math.min(0.05, this._t[1]);
+     p[0] = h.p[0]; p[1] = h.p[1] - 1; p[2] = h.p[2];
+     // the nearest slot to the wall and how far it is (slots stand a pitch apart: no search)
+     let r = (h.s - z[S]) / A.pitch, k = Math.floor(r + 0.5), d = (r - k) * A.pitch;
+@@ -735,17 +728,25 @@ export class Ways {
+     const on = A.use[k] >= 0 || A.rl[k] !== RIDE_NONE ? 1 : 0, want = on * (1 - smooth(0.45, 1.05, d < 0 ? -d : d)), a = h.a, dir = z[V] < 0 ? -1 : 1;
+     a[1] += (-60 * (a[0] - want) - 7 * a[1]) * dt; a[0] += a[1] * dt;
+     if (!this._inView()) return;
+-    for (let o = 0; o < st.length; o += 13) { const lit = st[o + 12]; this._blade(st, o, L0 * lit, L1 * lit, pw * lit, 0.05 * pw * lit); }
++    const Q = this.gate;
++    if (Q.n < Q.cap) {
++      const q = Q.n++, u = q * 16, B = Q.M, nx = h.f[0] * h.n, nz = h.f[1] * h.n;
++      B[u] = nz; B[u + 1] = 0; B[u + 2] = -nx; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = nx; B[u + 9] = 0; B[u + 10] = nz; B[u + 11] = 0;
++      B[u + 12] = h.p[0]; B[u + 13] = h.p[1]; B[u + 14] = h.p[2]; B[u + 15] = 1;
++      Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.12 * pw; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.9; Q.C[q * 3 + 2] = 0.5;
++    }
++    for (let o = 0; o < st.length; o += 13) { const lit = st[o + 12]; g[0] = L0 * lit; g[1] = L1 * lit; g[2] = pw * lit; this._blade(st, o); }
+     const fx = h.f[0], fz = h.f[1], rx = fz, rz = -fx, dx = f[0] - p[0], dz = f[2] - p[2];
+     if (dx * dx + dz * dz > 1600) return;
++    g[0] = L0 * 0.55; g[1] = L1 * 0.55; g[2] = pw;
+     for (let i = 0; i < 9; i++) {
+-      const u = (i - 4) / 4, g = a[0] * (1.05 - 0.2 * Math.abs(u)) + Math.sin(T * 0.9 + i * 1.7) * 0.012, sw = g * dir, out = a[0] * u * 0.16;
++      const u = (i - 4) / 4, w = a[0] * (1.05 - 0.2 * Math.abs(u)) + Math.sin(T * 0.9 + i * 1.7) * 0.012, sw = w * dir, out = a[0] * u * 0.16;
+       const l = 2.0 - 0.12 * ((i * 5) % 3), sn = Math.sin(sw), cs = Math.cos(sw), t = 0.2 * h.n;
+-      X[0] = rx * 0.135; X[1] = 0; X[2] = rz * 0.135;
++      X[0] = rx * 0.15; X[1] = 0; X[2] = rz * 0.15;
+       X[3] = -(fx * sn + rx * out) * l; X[4] = cs * l; X[5] = -(fz * sn + rz * out) * l;
+       X[6] = fx * 0.03 * cs; X[7] = 0.03 * sn; X[8] = fz * 0.03 * cs;
+       X[9] = h.p[0] + rx * u * 0.6 + fx * t; X[10] = h.p[1] - 0.26 + 0.05 * (i & 1); X[11] = h.p[2] + rz * u * 0.6 + fz * t;
+-      this._blade(X, 0, L0 * 0.8, L1 * 0.8, pw, 0);
++      this._blade(X, 0);
+     }
+   }
+   _send() {
+@@ -764,7 +765,7 @@ export class Ways {
+   }
+   // what the frame draws: {racks, rails: draw calls, tris: of racks and loads, railTris} (tests, the gallery)
+   budget() {
+-    const R = { racks: 0, rails: 0, tris: 0, railTris: 0 }, rails = new Set([this.rail, this.railM, this.blade, this.seam, this.wheel]);
++    const R = { racks: 0, rails: 0, tris: 0, railTris: 0 }, rails = new Set([this.rail, this.railM, this.blade, this.gate, this.wheel]);
+     for (const Q of this.sets) { if (!Q.n) continue; const t = Q.n * Q.m.geometry.index.count / 3; if (rails.has(Q)) { R.rails++; R.railTris += t; } else { R.racks++; R.tris += t; } }
+     return R;
+   }
+diff --git a/web/js/hollow/ways_math.js b/web/js/hollow/ways_math.js
+index d0231152..03bb951d 100644
+--- a/web/js/hollow/ways_math.js
++++ b/web/js/hollow/ways_math.js
+@@ -78,10 +78,7 @@ export function wrap(s, len, loop) {
+ // the point and the unit tangent at sArr[k] metres: out[o .. o + 5] = x, y, z, tx, ty, tz (the frame's way: every number in
+ // an array). Returns the piece it lies on
+ export function atI(F, sArr, k, out, o) {
+-  let s = sArr[k];
+-  const len = F.len;
+-  if (!(s - s === 0)) s = 0;
+-  if (F.loop) { s %= len; if (s < 0) s += len; if (s >= len) s = 0; } else if (s < 0) s = 0; else if (s > len) s = len;
++  const len = F.len, s0 = sArr[k], s1 = s0 - s0 === 0 ? s0 : 0.0, s2 = F.loop ? s1 - Math.floor(s1 / len) * len : s1, s = s2 < 0 ? 0.0 : s2 > len ? len : s2;
+   let lo = 0, hi = F.n - 1;
+   const S = F.s0;
+   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (S[m] <= s) lo = m; else hi = m - 1; }
+@@ -96,9 +93,9 @@ export function atI(F, sArr, k, out, o) {
+   }
+   return lo;
+ }
+-const _s = new Float64Array(1);
++const _s = new Float64Array(1), _o = new Float64Array(6);          // (typed arrays only: one plain array handed to atI, and every later call boxes its numbers)
+ // the same for tools and tests: [x, y, z, tx, ty, tz]
+-export function at(F, s) { const o = [0, 0, 0, 0, 0, 0]; if (!F) return o; _s[0] = s; atI(F, _s, 0, o, 0); return o; }
++export function at(F, s) { if (!F) return [0, 0, 0, 0, 0, 0]; _s[0] = s; atI(F, _s, 0, _o, 0); return Array.from(_o); }
+ 
+ // ------------------------------------------------------------------------------------------------- the motion
+ // dt seconds after a target was set: the speed, and the metres travelled (S0 at dt = 0). A closed form: a frame or a year
