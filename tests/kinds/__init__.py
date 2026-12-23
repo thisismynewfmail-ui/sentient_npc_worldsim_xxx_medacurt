@@ -642,7 +642,25 @@ class Panel:
             for place in ((slot, None) if slot is not None else (None,) + tuple(range(len(self.dev.get("occ") or ())))):
                 if (verb, place) in ent:
                     return place, ent[(verb, place)]
+        for ent in self.found(verb):
+            if (verb, None) in ent:
+                return None, ent[(verb, None)]
         return None
+
+    def found(self, verb):
+        """The offers after a search for each woman of the census, for a verb that stands on the rows of the device's find
+        (hdev_find: at most four in a real second)."""
+        bed = self.bed
+        find = P.kind_of(self.dev, bed.H, bed.hive)[1].find
+        if not find or verb not in find["acts"]:
+            return
+        for rec in list((bed.hive.get("census") or {}).values()):
+            sm = bed.H.s.npcs.index.get(rec.get("nid")) or {}
+            name = str(sm.get("name") or rec.get("name") or "")[:32].strip()
+            if len(name) >= 2:
+                bed.wait(0.3)
+                self._send({"t": "hdev_find", "pos": list(self.dev["a"]), "q": name, "by": "name", "page": 0, "rid": self.rid})
+                yield self.offers
 
     def act(self, verb, slot=None, arg=None):
         """The player's hand on a verb: found on whatever tab offers it, held as long as it asks."""
@@ -896,6 +914,9 @@ class Bed:
         self.H.mark_taken(n.d, self.hive, "a1", how="raid", stage="loose")
         her = self.women[nid] = Her(self, nid)
         her.set(**prof)
+        if who == "rested" and "woman" in self.ctx.reach:
+            self.ctx.reach["woman"](self, her, 0.0)
+            her.set(**over)
         b = n.body
         b.consciousness = 1.0
         n.stats.setdefault("courage", 0.5)
@@ -991,7 +1012,8 @@ class Bed:
             elif way == "rescued":
                 self.D.free_slot_by(hive, dev, slot, "friend")
             elif way == "transfer":
-                to = next((d for d in hive["devices"].values() if d is not dev and self.D.free_slot(d) is not None), None)
+                to = next((d for d in hive["devices"].values() if d is not dev and D.KINDS[d["kind"]].holds and
+                           self.D.free_slot(d) is not None), None)
                 to = to or self.device("berth" if self.kind != "berth" else "cradle")
                 (self.D.transfer(n, to["id"], None, "a1") if n is not None
                  else self.D.put_record(her.nid, to["id"], None, by="a1"))
@@ -1421,6 +1443,10 @@ class Bed:
             self.holds.pop("stock:" + res, None)
             if res == "lumen":
                 ECO._set_lumen(self.hive, 30.0)
+            elif res == "water":                            # (the cisterns' line, not a stock)
+                self.holds.pop("line:water", None)
+                self.eco["water_u"] = _water_cap(self.hive)
+                self.eco["line"]["water"] = 1.0
             else:
                 self.eco["stock"][res] = max(float(self.eco["stock"].get(res, 0.0)), 12.0 + float(n))
                 self.eco["debt"].pop(res, None)
@@ -1782,14 +1808,14 @@ def do_chore(bed, spec, by, **kw):
         if ECO.stock_of(hive, res) + 1e-9 < n:
             return False
     fn = getattr(D.KINDS[bed.kind], spec["fn"], None)
-    if fn is None or getattr(type(D.KINDS[bed.kind]), spec["fn"], None) is getattr(D.Kind, spec["fn"], None):
-        got = _generic_chore(bed, spec, by)
-    else:
+    own = fn is not None and getattr(type(D.KINDS[bed.kind]), spec["fn"], None) is not getattr(D.Kind, spec["fn"], None)
+    got = _generic_chore(bed, spec, by) if not own or spec["fn"] == "service" else None
+    if own:
         takes = inspect.signature(fn).parameters
         give = dict(kw, by=by, now=bed.now, mask_nid=kw.get("mask"))
         if not any(p.kind is p.VAR_KEYWORD for p in takes.values()):
             give = {k: v for k, v in give.items() if k in takes}
-        got = fn(H, hive, dev, **give)
+        got = fn(H, hive, dev, **give) or got
     ok = got is True or (isinstance(got, (list, tuple, dict)) and bool(got))
     if ok:
         if isinstance(got, (list, tuple)):
@@ -1887,7 +1913,10 @@ class Ctx:
     """What checks(ctx) is given (the module's docstring; runs/wp31r/interface.md)."""
     GH, DAY, CARE, WAYS, PROFILES = GH, DAY, CARE, WAYS, PROFILES
 
-    def __init__(self, kind, seed=1, world=None):
+    def __init__(self, kind, seed=1, world=None, reach=None):
+        """reach: the REACH of the kind's own file, for the runner's scenes: its "bed" is done to every bed as it is made, its
+        "woman" to every rested woman before she is put in."""
+        self.reach = {k: v for k, v in (reach or {}).items() if k in ("bed", "woman")}
         self.kind = kind
         self.seed = int(seed)
         self.world = world
@@ -1924,6 +1953,8 @@ class Ctx:
         random.seed(self.rng("bed").randrange(1 << 30))
         b = Bed(self, **kw)
         self.made.append(b)
+        if "bed" in self.reach:
+            self.reach["bed"](b)
         return b
 
     def beds(self, n, **kw):

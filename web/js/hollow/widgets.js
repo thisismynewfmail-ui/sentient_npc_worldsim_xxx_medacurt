@@ -1068,6 +1068,94 @@ function mkButton(spec, ctx) {
   return self;
 }
 
+// a row of choices for a verb whose argument the player picks (ArgSpec.pick, num, keys, a food): v.c is
+// [[value, label, on?], ...], at most twelve, each a small bone key that sends the verb with its value; lit when it is so
+// now, all dim with the hive's why while the verb is not offered. A pair (spec.two) shows two rows: the first is chosen
+// (and stays chosen while it is there), the second sends [first, second].
+const CHIPS_MAX = 12;
+function mkChips(spec, ctx) {
+  if (!clsOk(spec.cls)) { logOnce('a control of an unknown class (' + str(spec.cls, 20) + ') is not drawn'); return null; }
+  const { el } = frame(spec, 'chips');
+  const two = Array.isArray(spec.two) ? spec.two : null;
+  const slot = () => slotFor(spec, ctx);
+  const idOf = (x) => (typeof x === 'string' ? 's:' : 'n:') + x;
+  const good = (x) => typeof x === 'string' || fin(x);
+  let en = false, first = null, cdLeft = 0;
+  const cd = h('span', { class: 'hv-cd' });
+  const why = whyLine();
+  const rowOf = (name, i) => h('div', { class: 'hv-chiprow', role: 'group', 'aria-label': name, 'data-part': String(i) });
+  const rows = two ? [rowOf(str(two[0], 40), 0), rowOf(str(two[1], 40), 1)] : [rowOf(str(spec.label, 40), 0)];
+  if (two) el.append(h('div', { class: 'hv-chiplab' }, str(two[0], 40)), rows[0], h('div', { class: 'hv-chiplab' }, str(two[1], 40)), rows[1]);
+  else el.append(rows[0]);
+  el.append(h('div', { class: 'hv-chipfoot' }, cd, why));
+  const chips = rows.map(() => new Map());
+  const paint = () => {
+    chips.forEach((m, part) => {
+      const chooser = two && part === 0;
+      for (const x of m.values()) {
+        x.btn.disabled = !en || (!!two && part === 1 && first === null);
+        const on = chooser ? x.v === first : x.on;
+        cls(x.btn, 'on', on);
+        x.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (x.k) { if (!en && spec.confirm === 'arm') ctx.disarm(x.key()); x.k.paintArm(); }
+      }
+    });
+  };
+  const make = (v, label, part) => {
+    if (two && part === 0) {
+      const btn = h('button', { class: 'hv-chip', type: 'button', 'data-v': String(v), 'aria-pressed': 'false' }, label);
+      btn.addEventListener('click', () => { if (btn.disabled) return; first = v; ctx.sound('click'); paint(); });
+      return { v, label, btn };
+    }
+    const key = () => keyOf(spec, spec.a, ctx) + '|' + idOf(v) + (two ? '|' + idOf(first) : '');
+    const k = boneKey(spec, ctx, { a: spec.a, cls: spec.cls, label, small: true, hold: numOr(spec.hold, 0), confirm: spec.confirm, slot, key,
+      get arg() { return two ? [first, v] : v; } });
+    k.btn.setAttribute('data-v', String(v));
+    k.btn.classList.add('hv-chipkey');
+    return { v, label, btn: k.btn, k, key };
+  };
+  const fill = (list, part) => {
+    const m = chips[part], seen = new Set();
+    for (const r of (Array.isArray(list) ? list : []).slice(0, CHIPS_MAX)) {
+      if (!Array.isArray(r) || !good(r[0]) || seen.has(idOf(r[0]))) continue;
+      const id = idOf(r[0]), label = str(r[1], 40) || String(r[0]);
+      seen.add(id);
+      let x = m.get(id);
+      if (x && x.label !== label) { x.btn.remove(); m.delete(id); x = null; }     // (the same value under another name: a new key)
+      if (!x) { x = make(r[0], label, part); m.set(id, x); }
+      x.on = !!r[2];
+      if (rows[part].children[seen.size - 1] !== x.btn) rows[part].insertBefore(x.btn, rows[part].children[seen.size - 1] || null);
+    }
+    for (const [id, x] of m) if (!seen.has(id)) { x.btn.remove(); m.delete(id); }
+  };
+  return {
+    el,
+    set(raw) {
+      const { v, hidden } = unwrap(raw);
+      show(el, !hidden);
+      en = !!(v && v.en === true);
+      fill(v && v.c, 0);
+      if (two) {
+        fill(v && v.c2, 1);
+        if (first !== null && !chips[0].has(idOf(first))) first = null;
+        if (first === null && chips[0].size === 1) first = chips[0].values().next().value.v;      // (one to choose: chosen)
+      }
+      cls(el, 'hv-off', !en);
+      text(why, !en && v && v.why ? str(v.why, 140) : !v ? DASH : '');
+      show(why, !en);
+      cdLeft = v && fin(v.cd) && v.cd > 0 ? v.cd : 0;
+      text(cd, cdLeft > 0 ? Math.ceil(cdLeft) + ' s' : '');
+      paint();
+    },
+    busy() { return chips.some((m) => [...m.values()].some((x) => x.k && x.k.isDown())); },
+    tick(dt) {
+      if (cdLeft > 0) { cdLeft = Math.max(0, cdLeft - dt); text(cd, cdLeft > 0 ? Math.ceil(cdLeft) + ' s' : ''); }
+      if (spec.confirm === 'arm') for (const m of chips) for (const x of m.values()) if (x.k) x.k.paintArm();
+    },
+    released() { for (const m of chips) for (const x of m.values()) if (x.k) x.k.release(); },
+  };
+}
+
 // a latch: a bone lever that drops into its catch; once set it stays down, dim, with the hive's why ("The hive must
 // reset it.")
 function mkToggle(spec, ctx) {
@@ -1407,7 +1495,7 @@ export function orderGlyphs(lockId, n) {
   return new Set(out).size === out.length ? out : out.map((x, i) => GLYPH_NUM0 + ((i + 1) % 6));
 }
 const LOCK_KEY = { match: 'Try the rings', order: 'Press them in turn', timing: 'Catch it', pins: 'Set the pins', align: 'Set it true' };
-const LOCK_TRIES = 3;
+const LOCK_TRIES = 3;         // (of a spec that says nothing: a lock's own count is spec.tries)
 const BAND_NAMES = ['upper', 'middle', 'lower'];
 // one zone glyph alone (the strokes of a band's glyph) in a box of px, as an SVG group
 function zoneGlyph(strokes, px) {
@@ -1689,9 +1777,10 @@ function mkLock(spec, ctx) {
     };
     T.answer = () => vals.slice();
   }
+  const most = Number.isInteger(spec.tries) && spec.tries > 0 ? spec.tries : LOCK_TRIES;
   const paintStatus = () => {
-    const left = Math.max(0, LOCK_TRIES - tries);
-    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
+    const left = Math.max(0, most - tries);
+    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : ltype === 'align' ? 'Set it as true as you can' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
     attr(status, 'data-tone', st === 'open' ? '0' : st === 'out' ? '2' : tries ? '1' : '');
   };
   const submit = () => {
@@ -1734,7 +1823,7 @@ function mkLock(spec, ctx) {
       T.tick(now);
     },
     onResult(m) {
-      if (m.code === 'wrong') { tries = Math.min(LOCK_TRIES, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
+      if (m.code === 'wrong') { tries = Math.min(most, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
       else if (m.code === 'locked_out') { st = 'out'; until = fin(m.need) ? m.need : 30; shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
     },
     keys: (e) => T.keys(e),
@@ -2214,7 +2303,7 @@ const mkRing = (s, c) => mkCells(s, c, 'ring');
 
 // ---------------------------------------------------------------------------------------------------------- the registry
 export const MAKERS = Object.freeze(Object.assign({}, READONLY, {
-  button: mkButton, toggle: mkToggle, phrases: mkPhrases, dial: mkDial, seq: mkSeq, lock: mkLock, tray: mkTray, find: mkFind,
+  button: mkButton, chips: mkChips, toggle: mkToggle, phrases: mkPhrases, dial: mkDial, seq: mkSeq, lock: mkLock, tray: mkTray, find: mkFind,
   flow: mkFlow, map: mkMap, face: mkFace, bones: mkBones, pins: mkPins, strip: mkStrip, series: mkSeries, ring: mkRing,
 }));
 export const TYPES = Object.freeze(Object.keys(MAKERS));
@@ -2501,6 +2590,16 @@ const CSS = `
 .hv-pending { filter: grayscale(.6); cursor: progress; }
 .hv-cd { font: 600 10.5px var(--mono); color: var(--hv-dim); }
 .hv-off > .hv-keyrow .hv-key { filter: grayscale(.75) brightness(.58); }
+/* chips: small keys in rows; the one that is so now is lit, the first of a pair stays pressed */
+.hv-chiprow { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.hv-chiplab { font: 600 10px var(--font); letter-spacing: .6px; text-transform: uppercase; color: var(--hv-dim); margin-top: 3px; }
+.hv-chipfoot { display: flex; align-items: center; gap: 8px; }
+.hv-chip { font: 600 11px var(--font); color: var(--hv-bone2); cursor: pointer; padding: 5px 10px; border-radius: 9px; background: linear-gradient(180deg, #0a0f0c, #16201a);
+  border: 1px solid rgba(217,207,182,.3); transition: border-color .2s, box-shadow .2s, color .2s; }
+.hv-chip:hover { border-color: rgba(217,207,182,.6); }
+.hv-chip.on { color: #f6efdc; border-color: #ffb347; box-shadow: inset 0 0 10px rgba(255,179,71,.28), 0 0 0 1px rgba(255,179,71,.4); }
+.hv-chip:disabled { color: #7d7663; border-color: rgba(217,207,182,.12); box-shadow: none; cursor: default; }
+.hv-chipkey.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(60,50,35,.5), inset 3px 0 0 var(--cc, #8f8670), 0 0 0 2px rgba(255,179,71,.75); }
 /* latch, phrases */
 .hv-latch { display: inline-flex; align-items: center; gap: 9px; background: none; border: 0; color: var(--hv-bone); cursor: pointer; padding: 2px 0; font: 700 10.5px var(--font); text-transform: uppercase; letter-spacing: 1px; transition: opacity .2s; }
 .hv-latch:disabled { cursor: default; opacity: .6; }
