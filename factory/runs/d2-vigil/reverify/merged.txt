@@ -1,0 +1,10 @@
+merged kind_5 | d2-vigil-rv2 test_hollow_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121324_9858_test_hollow_kind.log
+merged kind_1234 | d2-vigil-rv2 test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121335_10241_test_hollow_kind.log
+merged kind_90210 | d2-vigil-rv2 test_hollow_kind rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121342_10391_test_hollow_kind.log
+merged registry | d2-vigil-rv2 test_hollow_registry rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121354_10759_test_hollow_registry.log
+merged words | d2-vigil-rv2 test_hollow_words rc=1 20s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121405_11063_test_hollow_words.log
+merged lines | d2-vigil-rv2 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121425_11532_test_hollow_lines.log
+merged devices | d2-vigil-rv2 test_hollow_devices rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121426_11699_test_hollow_devices.log
+merged standins | d2-vigil-rv2 test_hollow_standins rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121434_11868_test_hollow_standins.log
+merged saves | d2-vigil-rv2 test_hollow_saves rc=0 80s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121446_12008_test_hollow_saves.log
+merged creative | d2-vigil-rv2 test_hollow_creative rc=0 244s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121607_12543_test_hollow_creative.log

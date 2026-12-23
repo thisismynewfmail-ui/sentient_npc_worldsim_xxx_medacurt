@@ -91,3 +91,7 @@ a new tile has no `st.on` until its first stop, so the browser tests `st.on !== 
 3. Merge factory-next at edca05b or later (4d83f02, b7de72e and f8acb99 do not parse); work-rounds that LESSONS 128-136 made needless go out.
 All content boundaries stand unchanged.
 4. needs.md 1 (the vital floor does not see body heat) went to kitd; do not wait for it: the vigil's own hook must warm her or let her go in time.
+
+## Added Dec 23, 12:05 (binding)
+factory-next is at ecde7dd: merge it. The blocks under the factory's models are no longer drawn (kitc ead6726): every seat, cushion, back or step must be the model's own; look at your sheets again after the merge for anything that now floats or is missing.
+Read the end of F/runs/kitc/READY.md (seat height; `f.rt`, the server's clock; `D.wave`; seams of a stopped machine sink by themselves).

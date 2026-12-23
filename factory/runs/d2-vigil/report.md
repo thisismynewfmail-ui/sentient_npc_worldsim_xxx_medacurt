@@ -1,3 +1,65 @@
+# WP-D2.6 `vigil`: repair round 1 (newest; the builder's report follows below and is out of date where they differ)
+
+All 8 server and 9 client findings were confirmed and repaired on fp/d2-vigil. The per-kind suite passes at five seeds. The fit check that failed before now passes in ten modes with every height and outfit. Nine suites or gates still report red: six are shared faults, one is a time limit, one is a gate that cannot fill the tray, and one is deliberate. Causes are listed per row; two of them (safety 230, chores) I have not proven. No real browser session was played.
+
+## Commits
+
+- 35176c3d Merge factory-next (edca05b)
+- a488d06b server repairs S1-S8 and own checks 10-17
+- b63178a8 the lantern's body rebuilt, pose, gaze side, clue on the crown
+- efe0f6f2 lids, net colour, water gland, checks, page
+- 105b964c smooth lids over the crown's eyes
+- 192f76b8 her light right from the first glance; catch reason restored
+- 625d1895 the crown's webs drawn up
+
+## Acceptance
+
+| what | result |
+|---|---|
+| test_hollow_kind --kind vigil | PASS: 182 ok, 0 failed, 2 skipped at seeds 1, 2, 77, 4242 and the day's; the day's seed again after the last commit |
+| own checks as proof | Server checks against the old dev_vigil.py: 17 failed, now 0. Client checks (gaze side, service points) with both faults put back: 3 failure lines, now 0 |
+| check_fit.py (10 modes, 3 heights, 4 outfits) | PASS; before: 7.8 cm of glass in an upper arm, skirts through glass and ribs |
+| check_pose.py, check_mind.py | PASS (check_pose run before the last model edits; the pose file has not changed since) |
+| demo/client/run.py | FAIL by one: 'without power'. Deliberate: her light burns on in a power failure. 7 draws, 7010 of 7750 triangles, far 2 draws, 0 bytes a frame. frame() 0.027-0.033 ms in three timed runs; 0.052-0.064 ms in three earlier untimed runs under load (limit 0.05) |
+| words, lines, standins, shaders --kinds vigil, captive_mind --no-world | PASS at the final commit |
+| devices, panel, saves, minds2 --kind vigil, people --kind vigil | PASS at 192f76b8 (only the crown's webs changed after) |
+| creative, people --no-browser | PASS at 105b964c, not repeated |
+| devices gallery --sheets all; people gallery holds, standins | rc 0 with the final model; vigil sheet and the vigil's holds rows read. Main panel read one commit earlier |
+| panel_kind --kind vigil | FAIL by one: 'loot cell never offered', the gate cannot fill the tray (own check proves the verb) |
+| economy | FAIL only on its own 3 s time limit, every other line passes. Four timed pairs under machine load, bare factory-next / this branch: 3.32/4.68, 4.02/4.59, 2.93/2.99, 3.04/3.54 s. Both miss it in three of four; the branch was the slower in every pair, so a live vigil may cost this suite a little |
+| registry | FAIL by one: 'clean interpreter loads only rows'. Green on bare factory-next; appears with a live kind (needs.md) |
+| factory_client --kind vigil | FAIL by one: compares with HOLD_KINDS of poses.js. Green on bare factory-next; needs.md 4 |
+| chores | FAIL by one: 'hub's fallback ... 2 named'. Green on bare factory-next; builder's needs.md 4 explains it by the kind's service table, not re-proven |
+| safety | FAIL 5: 39, 40, 327 also on bare factory-next; 215 (panel engine writes st.clue) and 230 only with the live vigil, 230's cause not proven |
+| plan_msg | FAIL 6: five also on bare factory-next; the sixth, 'a kind with no device', uses the vigil, which now has one |
+| controls_fuzz --kinds vigil | FAIL by one: the suite calls economy._fail, which factory-next does not have |
+| owncheck, signatures, clean tree | PASS: CLEAN, 7 files, every commit carries a signature, tree clean, factory-next edca05be contained |
+| NOT RUN | test_hollow_kind --world, a real browser session, castes2, the panel gate with 30 walks |
+
+## Findings
+
+S1 the junction re-keys each time it shuts: fixed. S2 waking drain now counted near, far and in the forecast. S3 only loose captives count as strangers (not penned, carried or shown). S4 light on the first long step. S5 going dark told once. S6 no water while unconscious. S7 an 'asleep' word, no strain, nothing sent. S8 half-written records heal. Same root, also fixed: a stopped lantern still saw and reported.
+
+C1 gaze sign reversed in hx and in the pose gallery: fixed, numbers and picture agree. C2 wider bell, broad builds bring their arms in, lean capped. C3 the foot flares, ribs stand outside. C4 clue swings 0.04-0.83 on the crown; the bright phase was photographed, the dimmest only measured. C5 lids follow the hive's blink-rest; glances and bead stop for any rel but 0. C6 irises stay inside their lids. C7 real vertebral column and horn, scuted hood, lidded eyes, fine net with pads in her light's colour, scale shade; the amber dome still reads fairly smooth between its scutes, and a front rib can cross her face from one oblique angle on a free-standing lantern. C8 the first repair (on entry) did not cure the panel picture; the panel now reads 11.0 before anything is worked out. C9 a gland and vein are modelled at the service point.
+
+My own slip, found by the panel suite and undone: a reason on 'catch' that made the lock's press count as not offered.
+
+Shared, not repaired: 'Load on her' reads 1.00 AT THE LIMIT for an ordinary shift (panel_math).
+
+## Deviations
+
+(1) The clue is a halo on each of the crown's twelve eyes, not a ring on the stalk, so it is seen from every side. (2) The irises glance inside fixed lids; the lens ring no longer turns. (3) The front swings out on a rib: the bell is nearly square in plan and cannot slide round. (4) The water service point moved to (0.27, 0.2, -0.665), onto the gland. (5) New value st.rel 3: her eyes shut or nothing runs. (6) Triangle budget stays 7750 (plan 5000, class 8000). (7) No in/out points for the coming loading arm (LESSONS 138) were added.
+
+## Blocked
+
+Nothing in the package. The shared reds need their owners: registry, factory_client, chores, safety, plan_msg, controls_fuzz (_fail), and the panel gate's tray.
+
+Pictures: out/d2-vigil/final_rp (galleries), out/d2-vigil/r4, r5, r6 (states, niche, broad, skirt, net, clue).
+
+---
+
+> FROM YOUR COORDINATOR, 12:05: another binding section at the end of runs/d2-vigil/coordinator_notes.md (merge ecde7dd; blocks are no longer drawn).
+
 > FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d2-vigil/coordinator_notes.md: read it before you go on.
 
 # WP-D2.6 `vigil` - Vigil Lantern: report

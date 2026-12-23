@@ -26,9 +26,9 @@ Started 2026-12-23 ~09:11 UTC. Stubs not landed at the start: EARLY_START mode (
 11:15 UTC: done; see report.md.
 
 ## Repair round 1 (after verdict_server / verdict_client)
-- [ ] merge factory-next
-- [ ] S1 rekey the loop lock  - [ ] S2 waking drain near/far/forecast  - [ ] S3 strangers: stage_of  - [ ] S4 settle first step  - [ ] S5 dark told once
-- [ ] S6 no water unconscious  - [ ] S7 asleep word, no strain  - [ ] S8 half-written record heals
-- [ ] C1 sign side  - [ ] C2 broad women  - [ ] C3 skirts  - [ ] C4 clue ring seen  - [ ] C5 blink-rest shown  - [ ] C6 sockets turn
-- [ ] C7 look (net, stalk, ribs, lenses, dome, shade, perch) + coordinator_look 1-6  - [ ] C8 0.0 BAD at start  - [ ] C9 water gland
-- [ ] suites, pictures, owncheck, report.md, repair_report.json
+- [x] merge factory-next
+- [x] S1 rekey the loop lock  - [x] S2 waking drain near/far/forecast  - [x] S3 strangers: stage_of  - [x] S4 settle first step  - [x] S5 dark told once
+- [x] S6 no water unconscious  - [x] S7 asleep word, no strain  - [x] S8 half-written record heals
+- [x] C1 sign side  - [x] C2 broad women  - [x] C3 skirts  - [x] C4 clue ring seen  - [x] C5 blink-rest shown  - [x] C6 sockets turn
+- [x] C7 look (net, stalk, ribs, lenses, dome, shade, perch) + coordinator_look 1-6  - [x] C8 0.0 BAD at start  - [x] C9 water gland
+- [x] suites, pictures, owncheck, report.md, repair_report.json

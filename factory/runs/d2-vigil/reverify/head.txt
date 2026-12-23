@@ -1,0 +1,12 @@
+head kind_5 | d2-vigil-rv2 test_hollow_kind rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121324_9855_test_hollow_kind.log
+head kind_1234 | d2-vigil-rv2 test_hollow_kind rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121333_10171_test_hollow_kind.log
+head kind_90210 | d2-vigil-rv2 test_hollow_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121342_10356_test_hollow_kind.log
+head registry | d2-vigil-rv2 test_hollow_registry rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121353_10709_test_hollow_registry.log
+head words | d2-vigil-rv2 test_hollow_words rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121404_10991_test_hollow_words.log
+head lines | d2-vigil-rv2 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121420_11293_test_hollow_lines.log
+head devices | d2-vigil-rv2 test_hollow_devices rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121421_11344_test_hollow_devices.log
+head standins | d2-vigil-rv2 test_hollow_standins rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121430_11787_test_hollow_standins.log
+head saves | d2-vigil-rv2 test_hollow_saves rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121442_11967_test_hollow_saves.log
+head creative | d2-vigil-rv2 test_hollow_creative rc=0 211s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121528_12234_test_hollow_creative.log
+head safety | d2-vigil-rv2 test_hollow_safety rc=1 176s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121859_14353_test_hollow_safety.log
+head chores | d2-vigil-rv2 test_hollow_chores rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122155_16392_test_hollow_chores.log
