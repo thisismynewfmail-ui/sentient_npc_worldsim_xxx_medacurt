@@ -236,7 +236,7 @@ def small_hive(n=30, seed=5, kinds=None, extra=()):
     """The plan's small labour hive (its v1-kind devices), four stand-in presses on deck 2, its bounds, n women held out
     of the world in the first free places of `kinds`, then any `extra` devices (empty)."""
     H = HS.stand_h()
-    hive = HS.v2_hive(H)
+    hive = HS.v2_hive(H, kinds=HS.first_kinds())
     hive["bounds"] = list(EXTENT)
     for i in range(4):
         HS.device(H, hive, "bx_press", deck=2, i=700 + i)
@@ -271,7 +271,7 @@ def large_hive(n=110, seed=9, presses=24, gens=6, H=None, hid="h1", at=(0, 60, 0
     at."""
     H = H or HS.stand_h()
     plan = large_plan()
-    hive = HS.v2_hive(H, plan=plan, hid=hid, at=at)
+    hive = HS.v2_hive(H, plan=plan, hid=hid, at=at, kinds=HS.first_kinds())
     ex = plan["extent"]
     hive["bounds"] = [ex[0] + at[0], ex[1] + at[2], ex[2] + at[0], ex[3] + at[2]]
     for i in range(presses):
@@ -1900,8 +1900,11 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in SECTIONS:
-            sec()
+        # (the hives of these sections are the fourteen's and the stand-ins': their sums and their bounds are known; what a hive
+        # of every kind costs is measured in a world)
+        with HS.lives():
+            for sec in SECTIONS:
+                sec()
     finally:
         forget()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])

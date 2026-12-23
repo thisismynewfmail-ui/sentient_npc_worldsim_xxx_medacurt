@@ -28,6 +28,7 @@ suites (their additions go in their own files).
 
 Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing here writes into the repository.
 """
+import contextlib
 import copy
 import json
 import os
@@ -127,6 +128,20 @@ class Pace:
 
     def bound(self, ms):
         return ms * self.slow()
+
+
+class SuiteClock:
+    """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
+    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
+
+    def __init__(self):
+        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
+
+    def judge(self, check, limit, what="the suite", extra=0.0):
+        dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
+        self.pace.tick(8)
+        return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
+                     "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
 
 
 # ====================================================================== the session
@@ -367,9 +382,9 @@ def _base_record(hid, seed, doctrine, size, at):
 
 
 def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
-    """A v2 hive record from a plan meta: devices of the live kinds, as HollowManager._make_record builds them (a stub's
-    place stays an empty bay: kindspec.live; or of the kinds `kinds` names, live or not), each with its deck and hall
-    from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
+    """A v2 hive record from a plan meta: devices of the kinds a hive builds (the live ones, as manager._record2 takes them,
+    and this process's stand-ins) - or of `kinds`, live or not -, each with its deck and hall from its spec (ECONOMY
+    1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
     from sentient.hollow import devices as D
     from sentient.hollow import economy as ECO
     from sentient.hollow import kindspec as KS
@@ -382,7 +397,7 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     want = set(kinds) if kinds is not None else None
     for spec in plan.get("devices") or ():
         k = spec.get("kind")
-        if k in ("pen", "stand") or k not in D.KINDS or not (KS.live(k) if want is None else k in want):
+        if k in ("pen", "stand") or k not in D.KINDS or not (k in want if want is not None else KS.live(k) or k in _SAVED):
             continue
         dev = H.devices.make(hive, spec, to_world, 0)
         dev["deck"] = int(spec.get("deck", 1))
@@ -400,6 +415,32 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     H.hives[hid] = hive
     H.devices.index_hive(hive)
     return hive
+
+
+def first_kinds():
+    """The fourteen the Hollow began with (a row of generator 1).  A suite that proves a mechanism on a hive of a known make
+    asks v2_hive for these: what the factory's machines add to a hive - pneuma of a Lung, a Relay's nerve, the Heart's flow -
+    is then not in its sums, however many of them are live."""
+    from sentient.hollow import kindspec as KS
+    return tuple(k for k in KS.BLOCK_ORDER if 1 in KS.SPECS[k]["gen"])
+
+
+@contextlib.contextmanager
+def lives(on=()):
+    """Within: the fourteen and the factory kinds `on` are live, whatever the registry says today - a hive neither plans nor
+    grows another."""
+    from sentient.hollow import kindspec as KS
+    first = set(first_kinds())
+    saved = {k: r for k, r in KS.SPECS.items() if k not in first and k not in _SAVED}
+    try:
+        for k, r in saved.items():
+            if r["live"] != (k in on):
+                KS.SPECS[k] = dict(r, live=k in on)
+        yield
+    finally:
+        for k, r in saved.items():
+            if k in KS.SPECS:
+                KS.SPECS[k] = r
 
 
 def v1_hive(H, hid="h1", doctrine="labor", size="small", at=(0, 60, 0), **kw):

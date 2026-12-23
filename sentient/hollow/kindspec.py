@@ -48,6 +48,7 @@ import importlib
 import json
 import math
 import re
+import sys
 
 GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
 GAME_DAY = 24.0 * GAME_HOUR
@@ -84,8 +85,8 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
-# the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but the intimate ones
-# (chest, pelvis, buttocks) - this module reads nothing of the game, so test_hollow_kept.py holds the two together
+# the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but those it marks as never
+# to be touched - this module reads nothing of the game, so test_hollow_kept.py holds the two together
 TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
@@ -800,6 +801,9 @@ def _pose(where, v):
     return _tup(where, v, _name, empty=False)
 
 
+# how far a kind's temp_band may reach: half a degree inside the vital floor's soft marks (devices.FLOOR: under 35.0, over
+# 39.5), so that no step of a held body from its edge - worn out, sedated, soaked - passes a hard mark (34.0, 40.5)
+TEMP_LIMITS = (35.5, 39.0)
 _BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
 BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
              "conscious_floor": 0.0}
@@ -809,8 +813,8 @@ def _touch(where, t):
     if not isinstance(t, (list, tuple)) or len(t) != 3:
         _fail(where, "a touch is (part, kind, intensity), not %r" % (t,))
     if t[0] not in TOUCHABLE:
-        _fail(where, "no device touches %r: a touch is on one of %s (the hard rule: never an intimate part, and an unknown "
-              "one counts as one)" % (t[0], ", ".join(TOUCHABLE)))
+        _fail(where, "no device touches %r: a touch is on one of %s (the hard rule: no other part, and none "
+              "the body does not know)" % (t[0], ", ".join(TOUCHABLE)))
     return (_name(where, t[0]), _name(where, t[1]), _num(where, t[2], 0.0, 1.0))
 
 
@@ -827,7 +831,7 @@ def _body(where, v, strict):
     out["fed"] = _bool(where + ".fed", out["fed"])
     out["warmth"] = _num(where + ".warmth", out["warmth"], 0.0, 3.0)
     out["exertion"] = _num(where + ".exertion", out["exertion"], 0.0, 1.0)
-    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, 34.0, 39.5))
+    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, *TEMP_LIMITS))
     if len(band) != 2 or band[0] >= band[1]:
         _fail(where + ".temp_band", "(low, high) with low < high, not %r" % (out["temp_band"],))
     out["temp_band"] = band
@@ -1003,6 +1007,10 @@ MIND_SIGNS = {"struggle": "struggle", "panic": "panic", "plead": "plead", "call"
 MIND_OWN = {"talk": "the player speaking to her", "limp": "her unconscious"}   # the framework's own modes, never a kind's
 MIND_GAZES = ("alien", "human", "dart", "down", "up", "fellow", "player")
 MIND_SHOUTS = ("call", "help")
+MIND_FEELINGS = ("joy", "sadness", "anger", "fear", "disgust", "surprise", "shame", "embarrassment", "affection", "trust",
+                 "boredom", "curiosity", "pride", "guilt", "jealousy", "loneliness", "contentment", "discomfort", "anxiety",
+                 "grief", "gratitude", "hope")     # life/mind.EMOTIONS, written out (this module loads nothing of the game),
+#                                                    less "attraction": no machine of the hive has a row for that
 MIND_FILL = ("noun", "town", "kin")                # what a memory's text may ask for: %(noun)s, %(town)s, %(kin)s
 
 
@@ -1037,12 +1045,11 @@ def _event(where, e):
     line = None if e[2] is None else _str(where + ".line", e[2])
     if line is not None and (line.count("%s") > 1 or "%" in line.replace("%s", "")):
         _fail(where + ".line", "a line key holds one %%s at most (her kind), not %r" % (line,))
-    from ..life.mind import EMOTIONS
 
     def feel(w, f):
         if not isinstance(f, (list, tuple)) or len(f) not in (2, 3):
             _fail(w, "a feeling is (emotion, amount[, why]), not %r" % (f,))
-        return tuple([_one_of(tuple(EMOTIONS))(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
+        return tuple([_one_of(MIND_FEELINGS)(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
     feels = _tup(where + ".feel", e[3], feel)
     mem = None
     if e[4] is not None:
@@ -1297,7 +1304,7 @@ def _cross(where, row, strict):
 
 
 # ====================================================================== the registry
-SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
+SPECS = {}                          # kind -> its row (its file's; a table never writes into it)
 BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
 _INDEX = {}
 
@@ -1693,6 +1700,16 @@ REPAIR_PLUS = {"gems": ("dynamo", "galvanic", "ignition", "vigil", "orrery"),
                "silk": ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")}
 
 
+def acts_of(kind):
+    """(verbs, effects) of a kind: its compiled table's where its class has one (panel.compile_controls: the framework's own
+    among them), else its row's."""
+    dv = sys.modules.get(__package__ + ".devices")
+    k = getattr(dv, "KINDS", {}).get(kind)
+    if getattr(k, "controls", None) is not None:
+        return dict(k.verbs), dict(k.effects)
+    return field(kind, "verbs", 2) or {}, field(kind, "effects", 2) or {}
+
+
 def chores_for(kind, gen=1):
     """The kind's ChoreSpecs in a hive of generator `gen`: its own (gen 2: with its v2 overrides) and, in a gen-2 hive,
     the generic repair and regrow - and service for a kind with a sabotage verb or dials (G-8)."""
@@ -1700,7 +1717,7 @@ def chores_for(kind, gen=1):
     if gen != 2:
         return own
     jobs = {c["job"] for c in own}
-    verbs = field(kind, "verbs", 2)
+    verbs = acts_of(kind)[0]
     for c in GENERIC_CHORES:
         if c["job"] in jobs:
             continue
