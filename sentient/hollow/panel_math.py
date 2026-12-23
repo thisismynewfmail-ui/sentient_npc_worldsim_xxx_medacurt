@@ -445,7 +445,7 @@ IN = {
                 "ml": (0.0, 0.0, BELLOWS_CAP_ML), "end_t": _TIME, "now": _TIME, "stopped": FLAG},
     "bloom": {"clamp": (1.0, 0.3, 1.0), "power": (1.0, 0.0, 1.0), "ache": (0.0, 0.0, 1.0), "collecting": FLAG},
     "orchard": {"warm": (36.6, 36.6, 36.9)},
-    "arbour": {"cage": (1.0, 0.5, 1.0), "sed": (0.0, 0.0, 1.0), "healer": FLAG},
+    "arbour": {"cage": (1.0, 0.0, 1.0), "sed": (0.0, 0.0, 1.0), "healer": FLAG},
     "inmost": {"held_for": (0.0, 0.0, 1e7), "warm": (36.6, 36.6, 36.9)},
     "lattice": {"head": (0.0, 0.0, 1.0), "energy": (1.0, 0.0, 1.0)},
     "murmur": {"hoarse_rate": (MURMUR_HOARSE, 0.0, 0.5), "resting": FLAG},
