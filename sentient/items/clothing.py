@@ -795,6 +795,71 @@ CLOTHES = {
                        pal="pastel", ctx="baby"),
 }
 
+# --- androids (sentient/androids): what a manufacturer, an employer or whoever owns one puts them in.  ctx "android" keeps all of it
+# out of every person's outfit, shop and wardrobe; androids/maker.py dress() hands it out, web/js/android/clothes.js cuts it for them
+# ("nan": which of the nandroids' dresses) - and it is an ordinary garment to anybody else who puts it on
+PALETTES.update({
+    "nan_blue": ["#7083cc", "#6577c4", "#7e90d6", "#5a6cb4"],
+    "nan_navy": ["#1c2246", "#20243c", "#181a2c"],
+    "nan_plum": ["#5a2a4e", "#2f4a3c", "#5a3a28", "#33406a"],
+    "nan_mint": ["#8fd0b4", "#e8a0b4", "#f0c878", "#9cc4e4"],
+    "nan_day": ["#c8584a", "#4a7a9a", "#d8a840", "#6a9a5a", "#b070a8", "#e8e0cc"],
+    "hivis": ["#f07818", "#e8d818", "#d84a20"],
+    "bellhop": ["#8a1e2c", "#1e3a5a", "#2a5a3a"],
+    "hostess": ["#2a5a8a", "#8a2a4a", "#1e1e28", "#d0d4dc", "#2a7a72"],
+    "stage": ["#c02848", "#d8b048", "#3a2a7a", "#1a8a8a"],
+    "coverall": ["#6a6e58", "#5a5048", "#7a5a3a", "#4a5668"],
+})
+_DRESS = T_LONG + ("pelvis", "buttocks", "thighs")
+ANDROID_CLOTHES = {
+    "nandroid_maid": G("Nandroid Maid Dress", "outer_top", "f", ["neat", "quaint"], ("maid",), warmth=0.3, formality=0.8, cover=_DRESS,
+                       shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "apron": True, "nan": "maid"},
+                       pal="nan_blue", ctx="android"),
+    "nandroid_black": G("Formal Maid Dress", "outer_top", "f", ["neat", "formal"], ("maid",), warmth=0.3, formality=0.95, cover=_DRESS,
+                        shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "apron": True, "nan": "black"},
+                        pal="nan_navy", ctx="android"),
+    "nandroid_librarian": G("Librarian's Pinafore", "outer_top", "f", ["bookish", "neat"], ("librarian", "curator"), warmth=0.35, formality=0.8,
+                            cover=_DRESS, shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "nan": "librarian"},
+                            pal="nan_plum", ctx="android"),
+    "nandroid_nurse": G("Infirmary Dress", "outer_top", "f", ["clean", "kind"], ("doctor",), warmth=0.25, formality=0.8, cover=_DRESS,
+                        shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "apron": True, "nan": "nurse"},
+                        pal="white", ctx="android"),
+    "nandroid_cafe": G("Soda Counter Dress", "outer_top", "f", ["cheerful"], ("barista", "cook"), warmth=0.2, formality=0.6, cover=_DRESS,
+                       shape={"kind": "dress", "sleeve": "short", "length": "knee", "skirt": "full", "apron": True, "nan": "cafe"},
+                       pattern=("stripes", "solid"), pal="nan_mint", ctx="android"),
+    "nandroid_clerk": G("Front Desk Dress", "outer_top", "f", ["professional", "neat"], ("clerk",), warmth=0.3, formality=0.9, cover=_DRESS,
+                        shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "nan": "clerk"}, pal="nan_navy", ctx="android"),
+    "nandroid_school": G("Schoolroom Dress", "outer_top", "f", ["neat", "modest"], ("teacher",), warmth=0.35, formality=0.8, cover=_DRESS,
+                         shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "full", "nan": "school"}, pal="muted", ctx="android"),
+    "nandroid_day": G("Day Dress", "outer_top", "f", ["casual", "cheerful"], warmth=0.25, formality=0.4, cover=_DRESS,
+                      shape={"kind": "dress", "sleeve": "short", "length": "knee", "skirt": "full", "nan": "day"},
+                      pattern=("solid", "dots", "floral", "plaid"), pal="nan_day", ctx="android"),
+    "fem_hostess": G("Hostess Uniform", "outer_top", "f", ["professional", "elegant"], ("clerk", "cashier"), warmth=0.3, formality=0.85, cover=_DRESS,
+                     shape={"kind": "dress", "sleeve": "long", "length": "knee", "skirt": "tight", "nan": "hostess"}, pal="hostess", ctx="android"),
+    "fem_stage": G("Stage Dress", "outer_top", "f", ["flashy", "elegant"], ("musician",), warmth=0.1, formality=0.9,
+                   cover=TOP + ("pelvis", "buttocks", "thighs"),
+                   shape={"kind": "dress", "sleeve": "none", "length": "knee", "skirt": "tight", "nan": "stage"}, pal="stage", ctx="android"),
+    "android_coverall": G("Labour Coverall", "outer_top", "u", ["practical", "rough"], ("laborer",), warmth=0.35, formality=0.1, cover=T_LONG + LEGS,
+                          shape={"kind": "robe", "sleeve": "long", "length": "ankle", "nan": "coverall"}, pal="coverall", ctx="android"),
+    "android_tabard": G("Municipal Tabard", "jacket", "u", ["practical", "lawful"], ("laborer", "clerk"), warmth=0.05, formality=0.3,
+                        cover=("chest", "abdomen", "back"), shape={"kind": "vest", "nan": "tabard"}, pal="hivis", ctx="android"),
+    "porter_jacket": G("Porter's Jacket", "outer_top", "u", ["neat", "professional"], ("clerk",), warmth=0.3, formality=0.8, cover=T_LONG,
+                       shape={"kind": "shirt", "sleeve": "long", "neck": "high", "buttons": True, "nan": "porter"}, pal="bellhop", ctx="android"),
+    "maid_headband": G("Scalloped Headband", "hat", "f", ["neat", "quaint"], ("maid",), warmth=0.0, formality=0.7,
+                       shape={"kind": "hat", "style": "circlet", "nan": "headband"}, pal="white", ctx="android"),
+    "nurse_cap": G("Infirmary Cap", "hat", "f", ["clean"], ("doctor",), warmth=0.0, formality=0.7,
+                   shape={"kind": "hat", "style": "cap", "nan": "nurse"}, pal="white", ctx="android"),
+    "soda_cap": G("Soda Cap", "hat", "u", ["cheerful"], ("barista", "cook"), warmth=0.0, formality=0.4,
+                  shape={"kind": "hat", "style": "cap", "nan": "soda"}, pal="white", ctx="android"),
+    "hair_ribbon": G("Hair Ribbon", "hat", "f", ["neat", "quaint"], ("librarian", "teacher", "curator"), warmth=0.0, formality=0.5,
+                     shape={"kind": "hat", "style": "circlet", "nan": "ribbon"}, pal="nan_day", ctx="android"),
+    "pillbox_cap": G("Porter's Cap", "hat", "u", ["neat", "professional"], ("clerk",), warmth=0.05, formality=0.7,
+                     shape={"kind": "hat", "style": "cap", "nan": "pillbox"}, pal="bellhop", ctx="android"),
+    "nandroid_shoes": G("Bar-Strap Shoes", "feet_outer", "f", ["neat"], ("maid",), warmth=0.05, formality=0.7, cover=("feet",),
+                        shape={"kind": "shoes", "nan": "pumps"}, pal="nan_blue", ctx="android"),
+}
+CLOTHES.update(ANDROID_CLOTHES)
+
 # occupations to profession names used by stations/jobs
 OCC_ALIAS = {"barkeep": ["barkeep"], "cook": ["cook", "baker"], "laborer": ["miner", "builder", "mason", "lumberjack"]}
 

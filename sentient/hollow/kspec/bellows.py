@@ -8,7 +8,7 @@ ROW = dict(
              "clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.",
     alien=("Uloura-Seth", "the breathing sleeves"), gen=(2,), tier="A", module="dev_bellows", hooks=(),
     deck=(2,), hall=("lower_ward", "sanguine"),
-    block={"id": 500, "label": "Ichor Bellows", "shape": "carpet", "rgb": (60, 80, 60), "light": 4},
+    block={"id": 578, "label": "Ichor Bellows", "shape": "carpet", "rgb": (60, 80, 60), "light": 4},
     slots=1, holds=True, capacity=True, pose="bellows", crowned=False, care=False,
     free_label="Open the four limb latches",
     draw=0.005, idle=0.0, shed=3,

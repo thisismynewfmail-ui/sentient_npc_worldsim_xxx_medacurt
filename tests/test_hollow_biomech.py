@@ -672,7 +672,7 @@ def main():
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         counted = "file://" + os.path.join(tmp, "three_counted.mjs").replace("\\", "/")
-        for sub in ("", "hollow"):
+        for sub in ("", "hollow", "weapons"):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):

@@ -45,6 +45,9 @@ def client_tile(t, culture=None):
         return out
     if ty == "flower":
         return {"type": ty, "color": t.get("color"), "genome": t.get("genome")}
+    if ty == "chest" and t.get("bin"):
+        # a bin, a rail or a heap at an android recycler's: what is in it is what one sees (androids/works.py)
+        return {"type": "abin", "k": t["bin"], "f": int(t.get("f") or 0), "l": [it["look"] for it in t.get("inv") or () if it and it.get("look")]}
     if ty in ("station", "chest", "container"):
         return {"type": ty, "station": t.get("station"), "tier": t.get("tier", 1), "owner": t.get("owner_name")}
     if ty == "display":
@@ -52,6 +55,14 @@ def client_tile(t, culture=None):
         # never edited, but a copy costs nothing here)
         return {"type": ty, "v": int(t.get("v") or 0), "occ": t.get("occ"), "name": t.get("name"),
                 "since": t.get("since"), "cool": t.get("cool") or 0, "cfg": dict(t.get("cfg") or {})}
+    if ty == "breeder":
+        # the Breeder machine (sim/breeder.py): its version, who is in each slot, its settings (cfg copied, same rule)
+        return {"type": ty, "v": int(t.get("v") or 0), "male": t.get("male"), "female": t.get("female"),
+                "name": t.get("name"), "by": t.get("by"), "cfg": dict(t.get("cfg") or {})}
+    if ty == "amount":
+        # an android's machine (androids/machines.py): which, facing where, and whose head is in it
+        return {"type": ty, "k": t.get("k"), "f": int(t.get("f") or 0), "occ": t.get("occ"), "look": t.get("look"), "name": t.get("name"),
+                "on": bool(t.get("on", True))}
     if ty == "hdev":
         # a Hollow device (hollow/devices.py Devices.tile): exactly the tile the devices push in hdev_state, so a browser
         # that loads the chunk draws the device as it is (its state, occupants, power and looks), not empty

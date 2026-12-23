@@ -38,7 +38,7 @@ breath pulse on the ceilings stays a slow, smoothed glow.
 
 | | |
 |---|---|
-| block | 496 `hdev_lung` "Choir Lung", chair, light 5 |
+| block | 574 `hdev_lung` "Choir Lung", chair, light 5 |
 | decks, halls | 1: `landing_d1` |
 | tier | A |
 | places | 6, pose `lung` |
