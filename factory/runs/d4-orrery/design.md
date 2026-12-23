@@ -9,7 +9,7 @@ flask or vein, the light part and a little brine go back (that is why it eats sa
 slows the draw by up to 30 % -> at Hb 11.0, or 290 ml, or a failing body, the draw ends for good, the bowl runs back, the hive moves her on to recovery.
 Dark deck, trip, freed, moved, session over: the bowl runs back first. Nothing but death keeps it.
 
-**Truth of numbers.** ml drawn = `panel_math.orrery_rate(gov, power)` x salt x (1 - 0.3 tense). Units banked = ml / 100 x the device's multiplier (how cleanly the rings part it): the hive's rhythm never
+**Truth of numbers.** (The bowl and the drawn ml both come out of `body.blood`; the body makes its own back meanwhile.) ml drawn = `panel_math.orrery_rate(gov, power)` x salt x (1 - 0.3 tense). Units banked = ml / 100 x the device's multiplier (how cleanly the rings part it): the hive's rhythm never
 takes more out of her, it only wastes less.
 
 **Verbs and clues.** `gov` ring governor (rings audibly drop); `clamp` (fluid stops, rings coast down); `ret` (bowl sinks in 20 s); `withdraw`; `free`; `speak`, `warm` care;

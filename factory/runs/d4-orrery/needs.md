@@ -20,3 +20,28 @@
 - Reproduction: tray {"haem": 1.4}, bank 8.0, `take_loot(..., "take:haem_flask:1")` -> bank 7.0, the rack still full.
 - Proposed fix: ("tray|stock", "haem", 1.0), as clot_silk and serum_vial.
 - Worked around: Orrery.do_flask takes the flask off the rack itself (panel.Done(items=...)), tagged and counted as loot; it becomes redundant with the fix and can go then.
+
+## The Orrery live leaves the looms emptier (sentient/hollow/alloc.py; owner: the allocator) - a real effect, for the coordinator to decide
+- `tests/test_hollow_ground.py` days, seed 3: with this kind live "somebody at the looms" is 12 of 37 looks (medium harvest) and 10 of 37 (medium archive), 15 wanted; both pass on factory-next c838d9c.
+- It is systematic. Ten seeds each, mean loom looks of 37: harvest 16.7 -> 11.6, archive 13.3 -> 9.1. Lowest bank: harvest 0.06 -> 0.09 (both under the 0.6 wanted), archive 0.37 -> 0.27.
+  About half a woman lies in an Orrery at any time; likely (not proven) cause: the same rested women, who need recovery afterwards.
+- The base is under the 15-look mark itself on 2 of 10 harvest and 7 of 10 archive seeds, so the margin was thin before.
+- Proposed fix: the allocator's weight of haem against bolts while the bank is full, or the suite's floor with this kind live. Nothing in this package's row was bent for it.
+
+## tests/test_hollow_kind.py + tests/kinds/__init__.py (fp/wp31r d01ac2e): U-E cannot see this kind's haem
+- `Bed.goods` counts trays through `logistics.pipeline`, which leaves out FLUIDS (haem, ichor, gel). This kind's rack is a tray of haem, so the first three units read as nothing: "off by -100.0 %".
+  Fix: add `self.tray(res)` for `res in LG.FLUIDS`. With that line the rate is measured.
+- `NOMINAL` holds no perfusion: the bank full of haem gives x 1.15. Fix: hold the haem bank where perfusion is 0.5. With both patches (scratch copy): 0.58 a game hour, exact; DIM x 0.75 and SHED x 0.367 ok.
+- Four more lines then turn red for the runner's own reasons: `meet`/`pin` set blood loss, consciousness, pulse and `ah.drawn` before the body's step, which recomputes them (a pin of 140 beats is 124 when the
+  machine reads her), and "half the salt" is measured over 30 hours in which the session ends. Own checks prove the five stops make no haem; by hand, half salt makes exactly half.
+- Smaller: `hollow_where` is counted among the effects; `--world` is not there yet.
+
+## Pins that a first live factory kind breaks (owners: the suites' packages)
+- tests/test_hollow_factory_client.py: "every holding kind's pose is in HOLD_KINDS" - the harness does not import `poses_all.js`, so any new live pose is missing. Fix: import it.
+- tests/test_hollow_minds2.py: "no factory kind is live yet". Fix: drop the line or list the live kinds.
+- tests/test_hollow_chores.py: `Bd["named"] == 0` (no kind with service points), and "no hand over the footprint" for `collect` at this kind's named point, which lies on the machine. No hand comes nearer
+  to her than 0.330 m (0.3 allowed). Fix: leave jobs with a service row out of both lines.
+- tests/test_hollow_safety.py: "every v2 table offers only wave 0's verbs"; "no verb named for harm" lists `clamp`, which panel.PART_WORDS allows as a release; "nothing changed" compares the whole `st`
+  and sees the lock's clue the panel itself writes when opened (no act, no free reached the kind); "each refusal is counted" loses the dynamo's key because devices.REFUSED keeps 500 keys and the run now makes
+  over 500. Fix: read PART_WORDS, leave `st.clue` out, clear REFUSED before that check.
+- tests/test_hollow_controls_fuzz.py: S4 calls `economy._fail`, which does not exist (red on the base too); F-8 wants the stand-ins' dials even with `--kinds orrery`.

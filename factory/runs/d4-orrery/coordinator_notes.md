@@ -74,3 +74,5 @@ the builders before you found out; read it before you code and again before your
 ## Added 10:50 (binding for verification and repair)
 - The coordinator reports the kindspec row misses `tense` in mind.readers: confirm and repair.
 - Read F/runs/devkit/LESSONS.md items 60-88 and run the one-second mind gate: F/runs/devkit/demo/mind/check_mind.py --kind orrery
+
+- NEW (10:55, binding): read F/runs/d4-orrery/from_coordinator.md.
