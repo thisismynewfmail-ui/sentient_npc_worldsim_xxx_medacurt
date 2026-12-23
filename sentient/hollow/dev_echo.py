@@ -446,19 +446,17 @@ class Echo(_Echo):
 
     # -- the bell -----------------------------------------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):
-        """The bell's light: in a factory hive the machine's own switch (an empty bell waits for its next woman: the
-        ledger and the hive's hands read it), in a v1 hive while a voice is learned.  An unseen Wright sets a new reed."""
+        """The bell's light: while it makes somebody speak (in a v1 hive only while a voice is learned).  An unseen Wright
+        sets a new reed."""
         st = dev.setdefault("st", {})
         occ = dev.get("occ") or []
-        pw = _power(hive, dev)
+        pw, v2 = _power(hive, dev), ECO.is_v2(hive)
         on = False
         for slot, nid in enumerate(occ):
             s = session_of(dev, slot, nid)
             if s is not None and s.get("owe"):
                 self._owe(H, hive, dev, nid, s)
-            on = on or bool(nid and pw > 0 and not (s is not None and s.get("done")))
-        if ECO.is_v2(hive):
-            on = not halted(dev) and not dev.get("broken")
+            on = on or bool(nid and pw > 0 and (v2 or not (s is not None and s.get("done"))))
         changed = on != bool(st.get("on"))
         st["on"] = on
         if cracked(dev) and wright_round(H, hive, dev, now):

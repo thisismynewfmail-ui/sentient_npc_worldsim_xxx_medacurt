@@ -573,6 +573,7 @@ G('kicks', () => {
   D.hx = [{ tmp: 0.5 }];
   for (let i = 0; i < 6; i++) { if (i % 6 === 0) snap(list); frame(); }
   const afterDrop = { u: e._hold.u, tmp: e._hold.tmp };
+  const steps0 = (n, stop) => { for (let i = 0; i < n; i++) { if (i % 6 === 0) snap(list); frame(); if (stop && stop()) return (i + 1) / 60; } return null; };
   // kickAt: the live occupant of one device and the stand-in of another; the arc's fx kicks its device's occupants
   const nAt = hub.kickAt(D.pos, null, 'start') + hub.kickAt(D2.pos, 0, 'start');
   for (let i = 0; i < 3; i++) frame();
@@ -581,9 +582,20 @@ G('kicks', () => {
   hub.onFx({ kind: 'hollow_arc', pos: D.pos });
   for (let i = 0; i < 2; i++) frame();
   const arc = e._hold.kick;
+  // one arc at a spire with two galleries: the devices at its further anchors too (also), the live occupant of one and the
+  // stand-in of the other, each device kicked once
+  steps0(200);
+  const kickAt0 = hub.kickAt, kicked = [];
+  hub.kickAt = function (p, s, n) { kicked.push(p.join(',') + ' ' + s + ' ' + n); return kickAt0.call(this, p, s, n); };
+  const before = [e._hold.kick || null, (hub.standins.figureAt(D2.key, 0) || { hold: {} }).hold.kick || null];
+  hub.onFx({ kind: 'hollow_arc', pos: [9, 66, -9], also: [D.pos, D2.pos, D.pos, null, [NaN, 0, 0]] });
+  for (let i = 0; i < 3; i++) frame();
+  const F2 = hub.standins.figureAt(D2.key, 0);
+  const also = { before, live: e._hold.kick, standin: F2 ? F2.hold.kick : null, kicked };
+  hub.kickAt = kickAt0;
   // a capsule with her in it (integration 3.5): 'launch' as it leaves; a reroute (from: null, G-17) launches nothing and
   // moves its arrival; 'dock' when it arrives, dur seconds on (the conduits' 4..25 s); a trip of no length docks nobody
-  const steps = (n, stop) => { for (let i = 0; i < n; i++) { if (i % 6 === 0) snap(list); frame(); if (stop && stop()) return (i + 1) / 60; } return null; };
+  const steps = steps0;
   steps(200);                                                                 // (the arc's jolt gone)
   const cap = {};
   hub.onFx({ kind: 'hollow_capsule', id: 'cap1', from: 'st1', to: 'st2', dur: 6, cargo: 1, nid: 'k1' });
@@ -602,7 +614,7 @@ G('kicks', () => {
   hub.onFx({ kind: 'hollow_capsule', id: 'cap3', from: 'st1', to: 'st2', dur: 'soon', cargo: 1, nid: 'k1' });
   cap.dock3 = steps(1600, () => e._hold.kick === 'dock');
   cap.docksLeft = hub._docks ? hub._docks.size : 0;
-  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, kicks: PO.KICKS, cap };
+  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, also, kicks: PO.KICKS, cap };
 });
 
 // ================================================================== N. a far captive's speech bubble
@@ -1262,6 +1274,10 @@ def main():
               "on, 4..25 s (integration 3.5); a trip of no length docks nobody (%s)" % cp)
         check(H["nAt"] == 2 and H["standinKick"] == ["start", "start"] and H["arc"] == "jolt",
               "kickAt reaches the live occupant and a device's stand-in; the arc's fx kicks its device's occupants (%s, %s, %s)" % (H["nAt"], H["standinKick"], H["arc"]))
+        al = H["also"]
+        check(al["before"] == [None, None] and al["live"] == "jolt" and al["standin"] == "jolt"
+              and al["kicked"] == ["9,66,-9 null jolt", "0,60,-6 null jolt", "3,60,-6 null jolt"],
+              "one arc at two devices (also): everybody in both flinches, each device once (%s)" % al)
     # N. labels
     N = part("labels")
     if N:

@@ -437,7 +437,8 @@ def table_loom():
     check(t.press("rest") == "ok" and t.why("rest") == "Her hands rest." and not t.vals()["moving"], "loom: her hands rested")
     s0, m0 = med["strain"], dev["made"]
     t.run(0.9 * GAME_HOUR)
-    check(med["strain"] <= s0 + 1e-6 and dev["made"] == m0 and dev["st"]["on"], "loom: at rest nothing strains her, nothing is made")
+    check(med["strain"] <= s0 + 1e-6 and dev["made"] == m0 and dev["st"]["on"] is False and ECO.usable(dev),
+          "loom: at rest nothing strains her, nothing is made, and the sleeves lie still")
     t.run(0.6 * GAME_HOUR)
     check(t.vals()["moving"] and med["strain"] > s0, "loom: after the hour the sleeves take up again by themselves")
     # the tray emptied into the pack
@@ -712,7 +713,6 @@ def table_memory():
     from sentient.life.memory import GAME_DAY, GAME_HOUR
     t = Table("memory")
     H, hive, dev, K = t.H, t.hive, t.dev, t.k
-    CM = H.devices.CM
     n = reader(t, t.her())
     ah = n.d["ahold"]
     end0 = ah["end_t"]
@@ -753,9 +753,9 @@ def table_memory():
     p3 = t.vals()["read"]
     on(4)
     check(p2 < mid["read"] < p3 and abs(p3 - p2 - 0.5 * 0.5 * M.FADE_S / GAME_HOUR) < 0.003 and t.vals()["read"] == p3
-          and mid["fading"] and t.steps() == ["done", "ready"] and dev["st"]["img"] == [] and dev["st"]["on"] is True
+          and mid["fading"] and t.steps() == ["done", "ready"] and dev["st"]["img"] == [] and dev["st"]["on"] is False
           and K.exposure(H, hive, dev, 0, n, None)["reading"] == 0.0 and K.lamp(H, hive, dev) == "still",
-          "memory: it falls still over %g s (%.3f, %.3f, %.3f) and reads no more; the cloud is dark, the chair itself stays on"
+          "memory: it falls still over %g s (%.3f, %.3f, %.3f) and reads no more; the cloud is dark"
           % (M.FADE_S, p2, mid["read"], p3))
     check(K.retune(H, hive, dev, "p") is False and "still" in dev["sess"][0] and K.retune(H, hive, dev, "hive") is True
           and t.P.dial(dev, "filaments") == 1.0 and t.vals()["reading"] and ah["end_t"] <= end0,
@@ -828,7 +828,7 @@ def table_memory():
     check(waits == (True, None, False) and again == 1 and rec["taken"].get("read") is True and sm["taken"].get("read") is True
           and "kin_out" in hive["lures"] and len(M.gaps_now(rec["med"], H.now())) == 1 and dev["sess"][0]["done"]
           and BG.queued(hive) == 0, "memory (background): her record is read by the queue, once, and marked")
-    check(ECO.running(dev) and CM is not None, "memory: the chair still stands ready for the next")
+    check(ECO.usable(dev), "memory: the chair still stands ready for the next")
 
 
 def test_memory():
@@ -1231,7 +1231,7 @@ def table_echo():
     idx = H.s.npcs.index[n.id]
     check(v["through"] and n.d["med"].get("voice") is True and idx["taken"].get("voice") is True and v["calls"] == [{"to": "Marta", "who": t.P.first_name(n)}]
           and dev["st"]["on"] is True and K.lamp(H, hive, dev) == "kept" and t.why("reed") == "Nothing to spoil.",
-          "echo: her voice kept: it can call %s in the voice of %s; the bell itself stays on" % (v["calls"][0]["to"], v["calls"][0]["who"]))
+          "echo: her voice kept: it can call %s in the voice of %s - and the bell still makes her speak" % (v["calls"][0]["to"], v["calls"][0]["who"]))
     if n.d.get("ahold") is not None:
         check(t.press("free") == "ok" and dev["occ"][0] is None and dev["sess"][0] is None, "echo: the bell lifted (%s)" % t.said)
     # muffled: fewer lines, her voice learned more slowly, not a moment longer - and never kept, never a second session

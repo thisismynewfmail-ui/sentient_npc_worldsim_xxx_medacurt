@@ -767,9 +767,8 @@ class Memory(_Memory):
 
     # -- the device ---------------------------------------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):
-        """The tile's state from the sessions: the light cloud showing what the filaments read now, dark when they read
-        nothing.  "on" in a factory hive is the machine's own switch (an empty chair waits for its next woman: the
-        ledger and the hive's hands read it), in a v1 hive whether one reads."""
+        """The tile's state from the sessions: a halo that reads ("on"), the light cloud showing what the filaments read
+        now, dark when they read nothing."""
         st = dev.setdefault("st", {})
         occ = dev.get("occ") or []
         on = False
@@ -785,8 +784,6 @@ class Memory(_Memory):
                 on = True
                 img = _img(H, s)
                 break
-        if ECO.is_v2(hive):
-            on = not halted(dev) and not dev.get("broken")
         changed = on != bool(st.get("on")) or img != list(st.get("img") or [])
         st["on"] = on
         st["img"] = img

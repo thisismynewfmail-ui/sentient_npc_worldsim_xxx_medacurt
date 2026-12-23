@@ -521,18 +521,23 @@ class Loom(_Loom):
         med["strain"] = round(clamp(f_(med.get("strain")) + STRAIN_H * P.dial(dev, "pace") * h), 6)
 
     # -- the bench's own work -----------------------------------------------------------------------------------------
-    def _eff(self, H, hive, dev, slot, nid, now):
-        """How well her hands make parts now, of a part an hour: her own pace (in the world her tick's: her strength, her
-        will against it; out of it what her strain leaves) at the shuttle's setting - and in a factory hive her tone, the
-        crown's grip and the ledger's rate (its deck's power, the rhythm, the pattern)."""
+    def _hands(self, H, hive, dev, slot, nid, now):
+        """Her hands' own pace now (0 .. 1 of the hive's): in the world her tick's - her strength, her will against it; out
+        of it what her strain leaves - at the shuttle's setting; none while the sleeves lie still."""
+        if self.stilled(dev, nid) or not self.moving(dev, nid, now):
+            return 0.0
         n = H.s.npcs.active.get(nid)
         if n is not None:
             ah = n.d.get("ahold") or {}
-            eff = f_(ah.get("eff"), 1.0) if ah.get("dev") == dev["id"] else 0.0
-        else:
-            med = (H.s.npcs.index.get(nid) or {}).get("med") or {}
-            eff = (1.0 - 0.5 * clamp(f_(med.get("strain")))) * P.dial(dev, "pace")
-        if self.stilled(dev, nid) or eff <= 0.0:
+            return f_(ah.get("eff"), 1.0) if ah.get("dev") == dev["id"] else 0.0
+        med = (H.s.npcs.index.get(nid) or {}).get("med") or {}
+        return (1.0 - 0.5 * clamp(f_(med.get("strain")))) * P.dial(dev, "pace")
+
+    def _eff(self, H, hive, dev, slot, nid, now):
+        """How well her hands make parts now, of a part an hour: their own pace at the hive's power - in a factory hive
+        her tone, the crown's grip and the ledger's rate (its deck's power, the rhythm, the pattern)."""
+        eff = self._hands(H, hive, dev, slot, nid, now)
+        if eff <= 0.0:
             return 0.0
         if not ECO.is_v2(hive):
             return eff * _power(hive, dev)
@@ -550,7 +555,11 @@ class Loom(_Loom):
             if not self.restart(H, hive, dev, "hive", push=False):
                 self._take_up(H, hive, dev, "hive")     # nobody watching: a Wright comes round and sets it right
         crowns_worn(hive, dev, dtc / GAME_HOUR)
-        on = False
+        # (the tile's "on": the sleeves move somebody's hands.  Said before the hour's work is reckoned: a factory's
+        #  ledger takes goods only from a bench that works - economy.running)
+        on = _power(hive, dev) > 0.0 and any(o and self._hands(H, hive, dev, i, o, now) > 0.0 for i, o in enumerate(occ))
+        changed = on != bool(st.get("on"))
+        st["on"] = on
         made = 0
         for slot, nid in enumerate(occ):
             if not nid:
@@ -558,7 +567,6 @@ class Loom(_Loom):
                 continue
             eff = self._eff(H, hive, dev, slot, nid, now)
             h = hours_here(H, dev, slot, nid, dtc, now)
-            on = on or (eff > 0.0 and self.moving(dev, nid, now))
             if eff <= 0.0 or h <= 0.0:
                 continue
             prog[slot] = f_(prog[slot]) + eff * h / PART_H
@@ -583,14 +591,12 @@ class Loom(_Loom):
             if made:
                 self._count(hive, made)
             tray = sum(k for _, k in self.in_tray(hive, dev))        # (the belts, or a Drone, carry them off)
-            on = not halted(dev) and not dev.get("broken")          # (a factory's tile: whether the bench runs - an empty
-            #                                                          one waits for its next worker; never "off")
         else:
             if tray >= TRAY_MAX or (tray > 0 and now - f_(dev.get("tray_t"), now) >= DELIVER_H * GAME_HOUR):
                 self._deliver(H, hive, dev, tray, now)
                 tray = 0
             tray = min(TRAY_MAX, tray)
-        changed = tray != int(f_(st.get("tray"))) or on != bool(st.get("on"))
+        changed = changed or tray != int(f_(st.get("tray")))
         st["tray"] = tray
         st["on"] = on
         return changed

@@ -416,6 +416,37 @@ food("hollow_gel", "Nutrient Gel", 5, 7, value=0.5, sprite=spr("bowl", "#7aa676"
 # the Reapers' neural lash: a blow that drops a person senseless for a while (sentient/hollow/combat hook in NPCManager.attack)
 weapon("hollow_lash", "Neural Lash", 3, "blunt", "melee", 55, spr("rope", "#1c2a22", "#5dff8a"), reach=3.0, speed=0.9,
        tags=["hollow", "alien", "stun"], wextra={"stun": 1.0})
+# what the factory's machines give a hand that reaches into them (docs/hollow-kinds/; sentient/hollow/economy.py LOOT says what each
+# takes from the hive).  The silk binds a wound, the ichor closes it, the serum clears what has got into the blood; the two gels are
+# food.  The resin is a material and nothing else: no use on a person, ever
+item("haem_flask", "Haem Flask", "valuable", stack=16, value=30.0, weight=0.5, sprite=spr("haem", "#a01826", "#1d2b24"),
+     tags=["hollow", "alien", "glass"])
+potion("clot_silk", "Clot-Silk Bobbin", [("stop_bleeding", 0.85, 0), ("heal_part", 5, 0)], 14, ("#e8c8b0", "#8a3a34"),
+       ("medical", "hollow", "alien"), cat="medical")
+ITEMS["clot_silk"]["sprite"] = spr("bobbin", "#e8c8b0", "#8a3a34")
+potion("ichor_vial", "Ichor Vial", [("heal_part", 14, 0), ("pain", -0.2, 60)], 16, ("#7dff9a", "#1d2b24"),
+       ("medical", "hollow", "alien"), cat="medical")
+ITEMS["ichor_vial"]["sprite"] = spr("ampoule", "#7dff9a", "#1d2b24")
+potion("serum_vial", "Serum Vial", [("cure_poison", 1.0, 0)], 24, ("#f0a040", "#2a241e"), ("medical", "hollow", "alien"), cat="medical")
+ITEMS["serum_vial"]["sprite"] = spr("thornvial", "#f0a040", "#2a241e")
+item("bloom_flask", "Bloom Flask", "valuable", stack=4, value=95.0, weight=0.7, sprite=spr("bloom", "#f0f4ea", "#5dff8a"),
+     tags=["hollow", "alien", "relic", "glass"])
+item("hush_resin", "Hush Resin", "material", stack=32, value=8.0, weight=0.2, sprite=spr("resin", "#a884c8", "#4a3658"),
+     tags=["hollow", "alien"])
+# grown shut round a sleeve, twin to a vial on the Tally Spindle: it says where its wearer is, wherever it lies
+item("hive_band", "Hive Band", "goods", stack=8, value=6.0, weight=0.1, sprite=spr("band", "#2a3630", "#5dff8a"),
+     tags=["hollow", "alien"])
+item("mimic_reel", "Mimic Reel", "goods", stack=1, value=35.0, weight=0.3, sprite=spr("reel", "#2e4a46", "#8affc0"),
+     tags=["hollow", "alien"])
+item("design_slate", "Design Slate", "valuable", stack=1, value=80.0, weight=1.2, sprite=spr("slate", "#d2c8b4", "#5dff8a"),
+     tags=["hollow", "alien"])
+item("hand_spool", "Hand-Pattern Spool", "valuable", stack=4, value=70.0, weight=0.3, sprite=spr("handspool", "#b8d8f0", "#32404a"),
+     tags=["hollow", "alien"])
+food("drip_flask", "Drip Flask", 5, 18, value=5.0, sprite=spr("canteen", "#b8b09a", "#2a3630"), tags=["hollow", "alien", "drink"])
+# one key for every town: the instance carries `name` ("Gel of <town>") and `town` (its id)
+food("home_gel", "Gel of Home", 5, 7, value=6.0, sprite=spr("homegel", "#d8a848", "#26342c"), tags=["hollow", "alien"])
+item("voice_reed", "Voice-Reed", "goods", stack=1, value=18.0, weight=0.1, sprite=spr("reed", "#d8ccb0", "#5dff8a"),
+     tags=["hollow", "alien", "bone"])
 
 
 def get(key):
