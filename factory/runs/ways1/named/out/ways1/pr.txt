@@ -1,0 +1,90 @@
+== small harvest place 0.17s ways 27 racks 659 st 43
+d2.ring rack len 379.4 slots 189 rock [[57.4776, 74.471], [111.4566, 129.6994], [200.9217, 218.4149], [248.903, 273.1435]] st 0 ok
+d3.ring rack len 330.5 slots 165 rock [[41.249, 59.4985], [194.4951, 211.9946]] st 0 ok
+d2.sanguine rack len 37.0 slots 18 rock [] st 8 ok
+d2.recovery rack len 44.3 slots 22 rock [] st 4 ok
+d2.warm rack len 67.3 slots 33 rock [[8.718, 24.6595], [42.3445, 58.286]] st 2 ok
+d2.combs rope len 18.4 slots 7 rock [] st 0 ok
+d2.post.heart post len 54.0 slots 6 rock [[18.9145, 45.7929]] st 3 ok
+d2.post.cantor post len 43.4 slots 4 rock [[7.2378, 31.4471], [33.6934, 35.1908]] st 2 ok
+d3.loom rack len 47.3 slots 23 rock [] st 3 ok
+d3.loom.belt belt len 31.3 slots 26 rock [] st 0 ok
+d3.loom.crane bridge len 18.0 slots 1 rock [] st 0 ok
+d3.post.designs post len 11.0 slots 1 rock [[6.2254, 7.4704]] st 2 ok
+d3.coil rack len 36.9 slots 18 rock [] st 2 ok
+d3.coil.rope rope len 23.7 slots 9 rock [] st 0 ok
+d3.well rack len 73.3 slots 36 rock [[15.6971, 27.9059], [47.0913, 59.5493]] st 1 ok
+d3.screw.1 auger len 7.1 slots 8 rock [] st 2 ok
+d3.screw.2 auger len 7.1 slots 8 rock [] st 2 ok
+d3.post.gel post len 17.3 slots 1 rock [[8.3958, 14.3222]] st 3 ok
+d3.deep rope len 41.9 slots 17 rock [] st 2 ok
+d3.mill rope len 23.7 slots 9 rock [] st 1 ok
+d1.fold rack len 213.3 slots 106 rock [[2.2475, 19.2282], [25.4712, 78.661], [89.1492, 108.6271], [113.122, 181.2949], [193.0316, 194.2802]] st 2 ok
+d1.wards rack len 58.3 slots 29 rock [[25.1434, 34.8523]] st 1 ok
+d1.post.count post len 38.8 slots 4 rock [[5.4777, 37.3477]] st 2 ok
+d1.racks rack len 41.3 slots 20 rock [[24.3542, 36.0343]] st 0 ok
+d1.post.pens post len 12.1 slots 1 rock [] st 1 ok
+d2.lane lane len 175.9 slots 7 rock [] st 0 ok
+d3.lane lane len 175.9 slots 7 rock [] st 0 ok
+== medium harvest place 0.26s ways 30 racks 863 st 68
+d2.ring rack len 379.4 slots 189 rock [[57.4776, 74.471], [111.4566, 129.6994], [200.9217, 218.4149], [248.903, 273.1435]] st 0 ok
+d3.ring rack len 330.5 slots 165 rock [[41.249, 59.4985], [194.4951, 211.9946]] st 0 ok
+d2.sanguine rack len 60.3 slots 30 rock [] st 12 ok
+d2.recovery rack len 83.3 slots 41 rock [] st 6 ok
+d2.warm rack len 81.3 slots 40 rock [[8.7235, 35.6417], [46.3591, 72.2804]] st 4 ok
+d2.combs rope len 33.2 slots 13 rock [] st 2 ok
+d2.bobbins belt len 40.3 slots 33 rock [[4.4728, 6.7091], [31.8063, 34.0427]] st 3 ok
+d2.lower rope len 28.5 slots 11 rock [] st 5 ok
+d2.post.heart post len 52.0 slots 5 rock [[18.9112, 44.7896]] st 3 ok
+d2.post.cantor post len 41.4 slots 4 rock [[7.2372, 30.4463], [34.6889, 36.4358]] st 2 ok
+d3.loom rack len 85.3 slots 42 rock [] st 4 ok
+d3.loom.belt belt len 61.3 slots 51 rock [] st 0 ok
+d3.loom.crane bridge len 33.0 slots 1 rock [] st 0 ok
+d3.post.designs post len 11.0 slots 1 rock [[6.2254, 7.4704]] st 2 ok
+d3.coil rack len 77.3 slots 38 rock [] st 1 ok
+d3.coil.rope rope len 98.8 slots 41 rock [] st 1 ok
+d3.well rack len 111.3 slots 55 rock [[22.6996, 34.9225], [85.3107, 97.5335]] st 1 ok
+d3.screw.1 auger len 7.1 slots 8 rock [] st 2 ok
+d3.screw.2 auger len 7.1 slots 8 rock [] st 2 ok
+d3.post.gel post len 12.3 slots 1 rock [[8.3541, 12.2854]] st 2 ok
+d3.post.palates post len 41.5 slots 4 rock [] st 2 ok
+d3.deep rope len 61.9 slots 25 rock [] st 5 ok
+d3.mill rope len 23.7 slots 9 rock [] st 1 ok
+d1.fold rack len 213.3 slots 106 rock [[2.2475, 19.2282], [25.4712, 78.661], [89.1492, 108.6271], [113.122, 181.2949], [193.0316, 194.2802]] st 2 ok
+d1.wards rack len 266.8 slots 133 rock [[10.2408, 96.9126], [144.12, 228.7935]] st 2 ok
+d1.post.count post len 38.8 slots 4 rock [[5.4777, 37.3477]] st 2 ok
+d1.racks rack len 49.3 slots 24 rock [[30.3479, 42.0393]] st 0 ok
+d1.post.pens post len 12.1 slots 1 rock [] st 2 ok
+d2.lane lane len 175.9 slots 7 rock [] st 0 ok
+d3.lane lane len 175.9 slots 7 rock [] st 0 ok
+== large harvest place 0.23s ways 30 racks 756 st 82
+d2.ring rack len 379.4 slots 189 rock [[57.4776, 74.471], [111.4566, 129.6994], [200.9217, 218.4149], [248.903, 273.1435]] st 0 ok
+d3.ring rack len 330.5 slots 165 rock [[41.249, 59.4985], [194.4951, 211.9946]] st 0 ok
+d2.sanguine rack len 72.3 slots 36 rock [] st 15 ok
+d2.recovery rack len 99.3 slots 49 rock [] st 9 ok
+d2.warm rack len 93.3 slots 46 rock [[8.7269, 39.645], [52.3614, 84.2769]] st 5 ok
+d2.combs rope len 39.2 slots 16 rock [[4.2454, 6.4929], [30.9662, 33.2138]] st 3 ok
+d2.bobbins belt len 40.3 slots 33 rock [[4.4728, 6.7091], [31.8063, 34.0427]] st 3 ok
+d2.lower rope len 28.5 slots 11 rock [] st 6 ok
+d2.post.heart post len 52.0 slots 5 rock [[18.9112, 44.7896]] st 3 ok
+d2.post.cantor post len 41.4 slots 4 rock [[7.2372, 30.4463], [34.6889, 36.4358]] st 2 ok
+d3.loom rack len 97.3 slots 48 rock [] st 6 ok
+d3.loom.belt belt len 73.3 slots 61 rock [] st 0 ok
+d3.loom.crane bridge len 39.0 slots 1 rock [] st 0 ok
+d3.post.designs post len 11.0 slots 1 rock [[6.2254, 7.4704]] st 2 ok
+d3.coil rack len 77.3 slots 38 rock [] st 1 ok
+d3.coil.rope rope len 87.9 slots 36 rock [] st 2 ok
+d3.well rack len 111.3 slots 55 rock [[28.6863, 34.9225], [85.3107, 91.5468]] st 1 ok
+d3.screw.1 auger len 7.1 slots 8 rock [] st 2 ok
+d3.screw.2 auger len 7.1 slots 8 rock [] st 2 ok
+d3.post.gel post len 12.3 slots 1 rock [[8.3541, 12.2854]] st 2 ok
+d3.post.palates post len 41.5 slots 4 rock [] st 3 ok
+d3.deep rope len 61.9 slots 25 rock [] st 6 ok
+d3.mill rope len 23.7 slots 9 rock [] st 1 ok
+d1.fold rack len 213.3 slots 106 rock [[2.2475, 19.2282], [25.4712, 78.661], [89.1492, 108.6271], [113.122, 181.2949], [193.0316, 194.2802]] st 2 ok
+d1.wards post len 153.1 slots 17 rock [[23.7329, 95.4313], [127.4083, 144.3961]] st 2 ok
+d1.post.count post len 38.8 slots 4 rock [[5.4777, 37.3477]] st 2 ok
+d1.racks rack len 49.3 slots 24 rock [[30.3479, 42.0393]] st 0 ok
+d1.post.pens post len 12.1 slots 1 rock [] st 2 ok
+d2.lane lane len 175.9 slots 7 rock [] st 0 ok
+d3.lane lane len 175.9 slots 7 rock [] st 0 ok

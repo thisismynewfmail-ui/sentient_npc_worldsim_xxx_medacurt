@@ -1,0 +1,4 @@
+usage: test_hollow_kind.py [-h] [--kind KEY[,KEY]] [--only U3,U8] [--live]
+                           [--all] [--world] [--keep DIR] [--self-test]
+                           [--list] [--respec] [--jobs N] [-v]
+test_hollow_kind.py: error: which kind?  --kind KEY, --live or --all

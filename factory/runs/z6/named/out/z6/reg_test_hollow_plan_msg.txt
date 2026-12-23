@@ -1,0 +1,78 @@
+ok   a world (93 s)
+ok   a v2 hive (h1) and a v1 hive (h2) founded (0 s)
+-- the plan message
+ok   h1 (medium harvest): a plan message from the plan meta
+ok   every field of layout.md 20.6 and integration 3.3 ([])
+     the plan message of h1: 27705 bytes (165 halls, 6 portals, 4 wells, 23 runs, 6 stations, 6 tanks, 48 buds)
+ok   its size: 27705 bytes (a few tens of KB a hive: layout.md 20.6)
+ok   decks 1-3 in world heights: feet and the deck's highest ceiling ([{'id': 1, 'y0': 64, 'y1': 74}, {'id': 2, 'y0': 53, 'y1': 62}, {'id': 3, 'y0': 42, 'y1': 51}])
+ok   ext is the hive's extent in the world ([1218, 1449, 1332, 1552])
+ok   wells: the Vital Column, the light-shaft, the Bell-Well, the Spark spire, in the extent (P-1 (a): ['bell', 'column', 'light', 'spire'])
+ok   the column stands on the hive's centre, from deck 3 to under the surface ([1270, 42, 1496, 1279, 74, 1505]; the hive at 1275, 1501)
+ok   halls: every room with its deck and a name (165)
+ok   halls[].name from hive2.ROOM_TITLES, the rest the key title-cased (The Sanguine Hall, The Breath Hall, The North Spoke)
+ok   every hall's name passes the words suite's rules (218 names; [])
+ok   world coordinates: every device's anchor lies in its hall's box (110 devices; off: [])
+ok   portals: the stair runs with the decks they join ([(0, 1), (1, 2), (2, 3)])
+ok   runs: every vein and main, its type, deck and points in the world (23; ['haem', 'heat', 'ichor', 'nerve', 'optic', 'plasma', 'power', 'sap', 'shaft', 'speak', 'trachea', 'water'])
+ok   stations: s metres along the run is the run's nearest point to each Throatway's dock (6 stations; the run passes [4.0, 5.0, 0.75, 4.07, 4.92, 6.16] m from the docks - a ceiling vein over the dock; [])
+ok   tanks: the six reserved volumes in the world (['cistern', 'gel', 'haem', 'resin', 'sap', 'serum'])
+ok   buds: every growth slot not grown, its anchor in the world, facing turned with the hive, no growth (48)
+ok   PD-1: h1 (medium harvest) builds every one of the 33 new kinds (missing: [])
+ok   no plan message for a v1 hive (h2)
+-- when it is sent
+ok   a browser joining gets the v2 hive's plan, once, and none for the v1 hive (['h1'])
+ok   within 220 m of it the plan goes out, once (beyond: 0, within: 1, a second later: 1)
+ok   never for the v1 hive, however near
+-- the consoles map
+ok   hive['consoles'] lists the consoles of the devices in the record (1; of 22 planned - the rest belong to kinds not live yet)
+ok   the consoles map: every planned console as 'x,y,z' of its world cell -> its device's id (22; e.g. [('1221,64,1496', 'h1:censer:3'), ('1247,64,1493', 'h1:censer:2')])
+-- growth's blocks
+ok   h1 has three free growth slots of kinds a hive builds (['grow:memory:1', 'grow:frame:1', 'grow:frame:2', 'grow:organ:1', 'grow:organ:2', 'grow:dynamo:1', 'grow:loom:1', 'grow:loom:2', 'grow:loom:3', 'grow:loom:4', 'grow:cocoon:1'])
+ok   grow_device refuses a v1 hive, no such slot, a kind the slot does not take, a kind with no device (the Vigil's shell) - and changes nothing
+ok   grow_device grow:memory:1 (memory, a loaded chunk): its record, in hive['grown'] ([{'slot': 'grow:memory:1', 'kind': 'memory', 't': 10.4}])
+ok   ... its blocks and its tile in the world at once, Devices.at finds it (block 475, tile {'type': 'hdev', 'kind': 'memory', 'dev': 'h1:grow:memory:1', 'v': 2, 'f': 1, 'occ': [None], 'pw': 1.0, 'st': {'on': False, 'img': []}, 'cfg': {}})
+ok   ... and its tile pushed to the browsers (hdev_state x1)
+ok   the plan meta follows: the slot is a device now, no longer a bud
+ok   the same slot does not grow twice
+ok   the second slot's chunk (79, 90) is saved and not loaded
+ok   grow_device grow:frame:1 (a saved chunk not loaded): its record, its writes queued in hive['edits'] (1)
+ok   ... made by _on_chunk when the chunk loads: block 472, tile h1:grow:frame:1; the queue empty for it (0 left)
+ok   grow_device grow:frame:2 (a chunk never saved): nothing queued; generated afresh, its stamp has the device (block 472, tile h1:grow:frame:2)
+ok   the stamp published with the grown devices equals a plan rebuilt with hive['grown'], compiled (0 chunks differ: [])
+-- place_blocks
+ok   a free cell outside the gate to mend a wall in
+ok   place_blocks to a loaded chunk: written now, tracked, the cause ('npc', n1439 - a Wright of the hive) (('npc', 'n1439'))
+ok   place_blocks to a saved chunk not loaded: queued ({'now': 0, 'queued': 1, 'stamp': 0})
+ok   ... made when it loads, by _on_chunk, with its cause
+ok   a queued write whose chunk is gone again when its hook runs stays queued (1 kept), and is made at the next load (block 453)
+ok   a chunk of h1's stamp neither loaded nor saved, with blocks of the hive in it (4)
+ok   place_blocks into a loaded chunk still waiting for its stamp ((76, 95), queued True): stamped first - the hive's block at [1228, 64, 1520] is there (471; before: 2) - then the write (453, over the stamp's 471: 453)
+ok   ... the stamped chunk holds its published cells and their metas, the last one for a cell winning (0 of 5 differ: []); a write of the block and meta the stamp laid finds them there ({'now': 0, 'queued': 0, 'stamp': 0})
+-- buds and levels
+ok   bud: a fake growth 0 -> 1 in 0.01s sends one message a 0.05 step crossed (21: [0.0, 0.05, 0.1] ... [0.95, 1.0])
+ok   nothing for a v1 hive
+ok   a queued growth's progress in the buds, by 0.05 steps (0.35)
+ok   with its ledger, the levels message follows the plan on a join (['plan', 'levels'])
+-- the tools API
+ok   the tools API's key is kept in the world's own folder (hollow_admin.key)
+ok   GET /api/hollow/plan: refused without the key and with a wrong one (403, 403), the plan for the admin (200), none for a v1 hive (404)
+ok   ... for the admin, while her chunk is not loaded yet: pending, to be asked again ({'ok': False, 'nid': 'n1452', 'active': False, 'pending': True, 'pos': None, 'hold': None})
+ok   GET /api/hollow/activate refused without the key (403; she stays out of the world: True)
+ok   ... and for the admin it brings her into the world (n1452: {'ok': True, 'nid': 'n1452', 'active': True, 'pending': False, 'pos': [1227.5, 42.62, 1511.5], 'hold': 'h1:loom:3'})
+ok   through the HTTP server: 403 without the key, the plan with it (403, 200)
+ok   hollow_admin from a socket that never joined is refused (['Only the admin can do that.'])
+ok   hollow_admin hive_found {size, doctrine} from the joined browser starts that founding (small choir)
+     (no room for the admin's small hive near Novaport: ['No hive could grow there.'])
+-- the Maw's band
+ok   the founding's seeded captives wear the hive's band - in her record and the index - and no glyph (3 of 21; 2 sent back out of the world first)
+ok   a woman of a town out of the world
+ok   the out-of-world intake bands her, never marks her (h1/n2)
+ok   escaped: the hive's band is off her wrist - her record and the index - and nothing on her skin ({'plasma': 0.0, 'bone': 1.0, 'hush': 0.504735, 'strain': 0.0, 'hoarse': 0.0, 'memgap': []})
+ok   escaped with an older glyph: never a scar written - it fades within three game days (True)
+-- the map marker on a deck
+ok   a marker sent with a deck's height inside the v2 hive h1 keeps it (y 53; deck 2; the land 79) - and the browsers are told it
+ok   every other marker gets the land's height: far from every hive (48; the land 48), above the land in the hive (79), without a height (79), below the land in the v1 hive h2, which has no decks to show (65; the land 65)
+ok   a journey to the deck marker aims at the land above it (target y 79; the land 79) and ends there ([1275.5, 78.0, 1531.5]; 30 m from the marker; set off: True 4 h 52 min)
+ok   no error in the game loop ({})
+ALL OK in 124s

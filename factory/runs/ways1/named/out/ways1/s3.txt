@@ -1,0 +1,1 @@
+ways1 test_hollow_ways rc=0 193s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/logs/125249_14023_test_hollow_ways.log
