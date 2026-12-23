@@ -1,3 +1,4 @@
 SKIP (not there yet) tests/test_hollow_castes2.py
 SKIP (not there yet) tests/test_hollow_floor2.py
 SKIP (not there yet) tests/test_hollow_factory_world.py
+[tests/test_hollow_plan_msg.py] test_hollow_plan_msg rc=1 171s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130025_12858_test_hollow_plan_msg.log
