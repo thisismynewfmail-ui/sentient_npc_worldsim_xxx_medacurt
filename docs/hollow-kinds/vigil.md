@@ -41,7 +41,7 @@ never kept awake - dozing only blinds the relay.
 
 | | |
 |---|---|
-| block | 516 `hdev_vigil` "Vigil Lantern", carpet, light 6 |
+| block | 594 `hdev_vigil` "Vigil Lantern", carpet, light 6 |
 | decks, halls | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` |
 | tier | A |
 | places | 1, pose `vigil` |
