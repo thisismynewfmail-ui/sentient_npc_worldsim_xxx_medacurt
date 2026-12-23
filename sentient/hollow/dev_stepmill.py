@@ -66,7 +66,10 @@ def _toll_still(c):
 
 
 def _toll_rate(c):
-    return 1.0 - FIT_K * clamp(f_((c.dev.get("proc") or {}).get("fit")))
+    """The load on her: the climb, by how worn her legs are already - rested legs carry it at under half of what they
+    bear, spent ones at all of it (so the panel's "at the limit" means her, and not every woman at the hive's pace)."""
+    worn = clamp(f_(c.med.get("strain")) / 0.55)
+    return (0.45 + 0.55 * worn) * (1.0 - FIT_K * clamp(f_((c.dev.get("proc") or {}).get("fit"))))
 
 
 @register
@@ -531,8 +534,7 @@ class Stepmill(Kind):
                Lock("bolts", "match", label="The stall bolts", verb="bolts", ok_text="The bolts drop.", bad_text="They slide back.")],
         toll={"rate": _toll_rate, "still": _toll_still},       # (functions: the slotmap asks for all six places a pass)
         override="Spring her stall", overload=True, hive_verbs=("unjam", "restart"),
-        slotmap={"layout": "row6", "fields": [("energy", "Energy", "", "vit.energy"), ("strain", "Strain", "", "med.strain"), ("climb", "Climb", "", "s.c")],
-                 "names": ["first", "second", "third", "fourth", "fifth", "sixth"]},
+        slotmap={"layout": "row6", "fields": [("energy", "Energy", "", "vit.energy"), ("strain", "Strain", "", "med.strain"), ("climb", "Climb", "", "s.c")]},
         vit=("hr", "pain", "stress", "energy", "con"), states={"resting": ("Resting", 1)},
         cos=[Cos("drum", "color", "Drum light", "#a8ffc0"), Cos("rail", "swatch", "Rail inlay", "#d8c8a0", choices=["#d8c8a0", "#8fd0c0", "#c08a6a"]),
              Cos("clunk", "range", "Paddle volume (what you hear)", 0.6, lo=0, hi=1, step=0.1)],
