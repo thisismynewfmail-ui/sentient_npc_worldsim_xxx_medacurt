@@ -1,0 +1,11 @@
+[tests/test_client_state.py] test_client_state rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13134_test_client_state.log
+[tests/test_hud.py --no-browser] test_hud rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13131_test_hud.log
+[tests/test_motion_client.py] test_motion_client rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13125_test_motion_client.log
+[tests/test_hollow_panel_client.py] test_hollow_panel_client rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13128_test_hollow_panel_client.log
+[tests/test_hollow_standins.py] test_hollow_standins rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13104_test_hollow_standins.log
+[tests/test_hollow_ufo_client.py] test_hollow_ufo_client rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13107_test_hollow_ufo_client.log
+[tests/test_hollow_decks.py] test_hollow_decks rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13108_test_hollow_decks.log
+[tests/test_hollow_biomech.py] test_hollow_biomech rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13100_test_hollow_biomech.log
+[tests/test_hollow_chores.py] test_hollow_chores rc=1 34s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13124_test_hollow_chores.log
+[tests/test_hollow_devices.py] test_hollow_devices rc=1 32s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13088_test_hollow_devices.log
+[tests/test_hollow_factory_client.py] test_hollow_factory_client rc=1 48s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13103_test_hollow_factory_client.log
