@@ -242,7 +242,7 @@ SCAR_HALF = GAME_DAY * 5.0                      # the lasting harm halves in fiv
 FLASH_GAP = 120.0                               # one flashback at most every this many clock seconds
 
 # event -> (mode it forces, seconds, line key, feelings [(emotion, amount, why)], memory (text, valence, importance) once
-# per hold).  %(noun)s, %(town)s, %(kin)s are filled in.
+# per hold).  %(noun)s (what she is held in: _held_in), %(town)s, %(kin)s are filled in.
 EVENTS = {
     "gem": ("watch_gems", 8.0, "frame.gem", [("fear", 0.06, "another gem of my own blood"), ("disgust", 0.12, "my blood, set into a jewel")],
             ("My blood was drawn up into the swollen gland above me and set into a jewel", -0.8, 0.85)),
@@ -600,6 +600,15 @@ def _kinds():
 def _noun(kd):
     k = _kinds().get(kd) if kd else None
     return getattr(k, "noun", None) or "their machine"
+
+
+# what she is held in, where a sentence has her "in" it or "out of" it: the machine - but one that stands open behind her
+# has her only by its bands
+HELD_IN = {"cocoon": "the cocoon's bands"}
+
+
+def _held_in(kd, kind=None):
+    return HELD_IN.get(kd) or getattr(kind, "noun", None) or _noun(kd)
 
 
 def _device_word(kd):
@@ -1551,7 +1560,7 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
             m.adjust(by, like=-0.15, fear=0.1)
     cm["hope"] = clamp(hope)
     if mem and _flag(ah, "ev:" + ev):
-        txt = mem[0] % {"noun": _noun(kd), "town": fmt.get("town") or "my town", "kin": fmt.get("kin") or "my mother"}
+        txt = mem[0] % {"noun": _held_in(kd), "town": fmt.get("town") or "my town", "kin": fmt.get("kin") or "my mother"}
         m.remember(now, "hollow", txt, by, _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev])
     m_ = EV_MODE.get((kd, ev), mode)
     if m_ and _force(rt, kd, m_, secs, now):
@@ -1653,7 +1662,7 @@ def _out_cold(H, n, kd, ah, rt, cm, evs, now):
     for ev in evs:
         if ev in ("faint", "collapse") and _flag(ah, "ev:" + ev):
             spec = EVENTS[ev]
-            n.mind.remember(now, "hollow", spec[4][0] % {"noun": _noun(kd), "town": "", "kin": ""}, ah.get("by"), _where(n),
+            n.mind.remember(now, "hollow", spec[4][0] % {"noun": _held_in(kd), "town": "", "kin": ""}, ah.get("by"), _where(n),
                             spec[4][1], spec[4][2], tags=["hollow", kd or "device", ev])
         elif ev == "gem":
             cm["gems"] = cm.get("gems", 0) + 1
@@ -2027,23 +2036,23 @@ def _on_enter(H, n, hive, dev, kind, by, how):
     cm = _cm(n)
     m = n.mind
     courage = n.stats.get("courage", 0.5)
-    noun = getattr(kind, "noun", None) or _noun(kd)
+    noun, held = getattr(kind, "noun", None) or _noun(kd), _held_in(kd, kind)
     hid = (hive or {}).get("id")
     if hive is not None:
         n.d["hollow_where"] = hive.get("name")
     w = n.d.get("hollow_where")
-    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % noun, w, now)
+    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % held, w, now)
     m.feel("anxiety", 0.35, None, "what is it going to do to me?", w, now)
     m.feel("disgust", 0.2, None, "%s - it's grown, not built" % noun, w, now)
     if n.tags.get("proud", 0.0) + n.tags.get("aggressive", 0.0) > 0.5:
-        m.feel("anger", 0.35, by, "they put me in %s" % noun, w, now)
+        m.feel("anger", 0.35, by, "they put me in %s" % held, w, now)
     if by:
         m.adjust(by, like=-0.25, trust=-0.3, fear=0.2)
     if hid:
         m.adjust("hive:" + hid, like=-0.2, fear=0.15)
     sc = n.d.get("hollow_scar") or {}
     again = kd in (sc.get("kinds") or ())
-    m.remember(now, "hollow", "They put me in %s%s%s" % (noun, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
+    m.remember(now, "hollow", "They put me in %s%s%s" % (held, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
                -0.85 if not again else -0.7, 0.9 if not again else 0.6, tags=["hollow", "captive", kd or "device"])
     cap = SIT.record(n)
     cap["b"] = max(float(cap.get("b", 0.0) or 0.0), 0.9)
@@ -2099,7 +2108,7 @@ def on_transfer(H, n, old_ah, dev, by):
         m.feel("fear", 0.25, by, "they're taking me somewhere else", w, now)
         m.feel("anxiety", 0.3, None, "where now?", w, now)
         if old != new:
-            m.remember(now, "hollow", "They took me out of %s and put me in %s" % (_noun(old), _noun(new)), by, _where(n), -0.6, 0.55,
+            m.remember(now, "hollow", "They took me out of %s and put me in %s" % (_held_in(old), _held_in(new)), by, _where(n), -0.6, 0.55,
                        tags=["hollow", "transfer", new or "device"])
         fmt = _fmt(H, n, cm, {"by": by, "kind": new})
         if _can_say(cm, now, EVENT_GAP):
@@ -2117,16 +2126,16 @@ def on_return(H, n, hive, dev, kind, ah, away):
         cm = _cm(n)
         m = n.mind
         kd = getattr(kind, "kind", None) or (ah or {}).get("kind")
-        noun = getattr(kind, "noun", None) or _noun(kd)
+        held = _held_in(kd, kind)
         stasis = bool(getattr(kind, "stasis", False))
         cm["hope"] = clamp(_hopev(cm) - min(0.3, away / GAME_DAY * 0.15))
         if stasis:
             m.feel("surprise", 0.3, None, "time went by without me", None, now)
-            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (noun, _span(away))
+            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (held, _span(away))
         else:
             m.approach("sadness", min(0.6, 0.2 + away / GAME_DAY * 0.2), 0.5, None, "so long, and nobody came", None, now)
             m.approach("loneliness", min(0.5, away / 1200.0 * 0.3), 0.5, None, "nobody came for so long", None, now)
-            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], noun)
+            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], held)
         if away > GAME_HOUR * 2:
             m.remember(now, "hollow", txt, (ah or {}).get("by"), _where(n), -0.6, 0.6, tags=["hollow", "time", kd or "device"])
         try:
@@ -2256,7 +2265,7 @@ def _on_release(H, n, ah, why, by):
     m = n.mind
     e = m.emotions
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hive = _hive(H, n, ah)
     captor = ah.get("by")
     held = max(0.0, now - float(ah.get("t", now) or now))
@@ -2400,7 +2409,7 @@ def _on_release_record(H, rec, ah, why, by):
     ah = ah or {}
     now = _now(H)
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hid = ah.get("hive") or (rec.get("taken") or {}).get("hive")
     hive = H.hives.get(hid) if hid and getattr(H, "hives", None) is not None else None
     held = max(0.0, now - float(ah.get("t", now) or now))

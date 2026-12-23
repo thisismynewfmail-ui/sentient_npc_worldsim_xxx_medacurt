@@ -22,6 +22,11 @@ then in a real one:
     rest on her hair (no needles) and the names it takes come back within days (gaps_now, bounded); a hive glyph from an
     older save glows while she is theirs and fades within three game days of her release, and an old "scar" reads as
     faded - she is never told of a scar;
+  * the Lithic Cocoon since its redraw (audit A3): in her persona, her pains, what she is seen doing, the crack of a
+    crystal and the kind's own describe she stands in the open before a back-shell and is held by four bands (hips, shins,
+    upper arms), her face and her front free - nothing round her, nothing she is inside; it touches her where the bands
+    are and nowhere else; and whatever happens to her there - put there, fainting, moved on, the days, let go - she
+    remembers its bands, never being "in the cocoon";
   * a captive loose in a hive or in a pen: the gel refused, then eaten; comfort for the woman beside her; the gate;
   * a smoke world near a hive: 600 ticks, every held captive's mind chooses within them and every one changes modes (in
     the 30 s, or within 90 s more for a mode her mind kept choosing - a crowned walker may walk on), no errors, the cost
@@ -936,6 +941,69 @@ def sec_v1_fixes(H, rng):
     return texts
 
 
+# what would put a shell round the woman the Lithic Cocoon holds, or a band where it has none; and being "in" it
+POD = re.compile(r"\b(?:inside|sealed?|pods?|husks?|lids?|encas\w*|enclos\w*|entomb\w*|buried|swallow\w*|openings?|holes?|only your face|"
+                 r"(?:round|around|over) (?:you|her|me)|clos(?:es|ed|ing)|thighs?|neck|throat|chest)\b", re.I)
+IN_IT = re.compile(r"\b(?:in|inside|into|out of) the cocoon\b(?!'s bands)", re.I)
+
+
+def sec_cocoon(H, rng):
+    """The Lithic Cocoon since its redraw (audit A3): an open back-shell behind her and four bands of its resin."""
+    from sentient.hollow import captive_mind as CM
+    from sentient.hollow import devices as DV
+    print("-- the Lithic Cocoon: before an open back-shell, in its bands")
+    mgr = H.s.npcs
+    ck = DV.KINDS.get("cocoon")
+    n = person(H, "co-1", random.Random(stable("co-1")))
+    dev, k = put(H, n, "cocoon", days=1.0)
+    run(H, n, dev, k, 4)
+    told = CM.persona_clause(n, mgr)
+    crack = CM.EVENTS["crack"]
+    own = {"her persona": CM.P_DEVICE["cocoon"], "the kind's describe": str(ck.describe), "her pains": CM.PAINS["cocoon"],
+           "the crack": " / ".join([crack[4][0]] + [f[2] for f in crack[3]])}
+    own.update(("doing: " + m_, CM.WORDS[("cocoon", m_)]) for m_ in CM.KIND_MODES["cocoon"])
+    own["doing, in plain words"] = CM.PLAIN_WORDS["claustro"]
+    bad = ["%s: %r" % (what, POD.search(t).group(0)) for what, t in own.items() if POD.search(t)]
+    check(CM.P_DEVICE["cocoon"] in told and not bad, "the Lithic Cocoon: no word of hers or of the device's puts a shell round her, seals her or "
+          "gives her an opening for her face (%d texts)%s" % (len(own), (" - %s" % bad) if bad else ""))
+    check("back-shell of ribbed amber resin" in told and "behind you" in told and "spine of bone" in told and "crown of chitin" in told
+          and re.search(r"[Cc]old bands\b.{0,60}\blow round your hips, round your shins and round each upper arm\b", told)
+          and "your face and your front are free" in told and "creaks" in told and "crystals" in told,
+          "... she is told of the back-shell behind her, its spine and crown, the four cold bands and where they hold her, the creak, the "
+          "crystals - and that her face and her front are free: %r" % CM.P_DEVICE["cocoon"][:150])
+    check(re.search(r"\bback-shell\b.*\bamber resin\b.*\bbands hold her\b.*\bbefore it\b.*\bgeodes\b", ck.describe) is not None
+          and all(w in CM.PAINS["cocoon"] for w in ("cold bands", "arms", "hips", "shins"))
+          and "at my back" in crack[4][0] and "behind me" in crack[3][0][2],
+          "... the kind's describe has it behind her and its bands holding her; her pains are the bands; a crystal is cracked off the thing "
+          "behind her: %r" % ck.describe)
+    touches = tuple(ck.touches)
+    parts = {t[0] for t in touches}
+    check(parts == {"l_upper_arm", "r_upper_arm", "l_shin", "r_shin", "abdomen"} and all(DV.touchable(p) for p in parts)
+          and all(len(t) == 3 and t[1] in ("pressure", "cold") and 0.0 < float(t[2]) <= 0.5 for t in touches)
+          and [t[1] for t in touches if t[0] == "abdomen"] == ["cold"],
+          "... it touches her where its bands are - the upper arms, the shins, the cold of the low band at her belt - and nowhere else: no "
+          "neck, no back, no thighs (%s)" % (touches,))
+    # everything that happens to her there, as she remembers it
+    run(H, n, dev, k, 2, events={0: ["faint"], 1: ["crack"]})
+    CM.on_return(H, n, H.hives["h1"], dev, k, n.d["ahold"], 3000.0)
+    CM.on_transfer(H, n, {"kind": "frame"}, {"kind": "cocoon"}, "a1")
+    CM.on_transfer(H, n, {"kind": "cocoon"}, {"kind": "cradle"}, "a1")
+    CM.on_release(H, n, n.d.pop("ahold"), "freed", "player")
+    texts = [m_.get("text", "") for m_ in n.mind.memories]
+    for why, by in (("rescued", "x9"), ("power", None)):
+        rec = {"id": "co-far-" + why, "pos": [500, 64, 500], "mind": {"memories": [], "rel": {}, "needs": {}}, "taken": {"hive": "h1", "t": H.now() - 3000}}
+        CM.on_release_record(H, rec, {"kind": "cocoon", "hive": "h1", "t": H.now() - 2000, "by": "a1"}, why, by)
+        texts += [m_.get("text", "") for m_ in rec["mind"]["memories"]]
+    want = ("They put me in the cocoon's bands", "I fainted in the cocoon's bands", "in the cocoon's bands, and nobody came",
+            "out of the harvest frame and put me in the cocoon's bands", "out of the cocoon's bands and put me in", "The Hollow held me in the cocoon's bands",
+            "got me out of the cocoon's bands", "the cocoon's bands let go of me", "a crystal off the amber at my back")
+    lost = [w for w in want if not any(w in t for t in texts)]
+    wrong = [t for t in texts + [told] if IN_IT.search(t)]
+    check(not lost and not wrong, "... and she remembers its bands - put there, fainting, the days that went by, moved on, let go, here and out of the "
+          "world - and never being in it (%d memories)%s%s" % (len(texts), (" - missing %s" % lost) if lost else "", (" - %s" % wrong) if wrong else ""))
+    return texts + [told] + list(own.values())
+
+
 def sec_loose(H, rng):
     from sentient.hollow import captive_mind as CM
     from sentient.ai import actions as A
@@ -1184,6 +1252,7 @@ def main():
     texts += sec_talk(H, rng)
     sec_scar(H, rng)
     texts += sec_v1_fixes(H, rng)
+    texts += sec_cocoon(H, rng)
     sec_loose(H, rng)
     # everything she said, thought and remembered, and what the language model is told
     mgr = H.s.npcs
