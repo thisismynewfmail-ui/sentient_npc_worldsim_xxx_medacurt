@@ -1,9 +1,10 @@
-# Needs of WP-D1.1 `inmost` (after repair 2, factory-next edca05be)
+# Needs of WP-D1.1 `inmost` (after repair 3, factory-next ecde7dd3)
 
 Reds that remain, none in my files:
 1. DECISION AND PATCH: tests/test_hollow_kind.py U-E expects a flat 0.125 lumen a game hour; the design says 0.125 x flow (integration.md inmost row, economy_minds.md 213 and 857), and flow is about 0.8 for the runner's woman. The code follows the design, so U-E is red (-21 %). Fix: runner_rate.patch beside this file (`git apply`): works() counts what came over the share the kind's file says is due (RATE = {"lumen": ...}, already in tests/kinds/inmost.py). Tested in a scratch copy: inmost 0 failed, frame and loom unchanged, and a wrong rate is still caught (+12.6 % for the earlier 0.8 knee). If you prefer a flat 0.125 instead, amend the design rows.
-2. kindspec.py `_event` (line 958) imports `..life.mind` to check a feeling's name, so any row with mind events makes "kindspec / alloc in a clean interpreter" load sentient.life. test_hollow_registry and test_hollow_cantor2 turn red with the first live factory kind that has events (green on factory-next only because no such row exists there). Fix: hold the names in kindspec as plain data, with a check in the suite that they equal life.mind.EMOTIONS.
-3. test_hollow_controls_fuzz S4 calls `ECO._fail`, which economy.py does not have: the same red on factory-next.
+2. (done in factory-next ecde7dd3: the feelings are plain data in kindspec.)
+3. test_hollow_controls_fuzz S4 calls `ECO._fail`, which economy.py does not have: the same red on factory-next. With runs/d1-inmost/verify/fuzz_shim.py standing in for it, S4 passes for inmost.
+4. On factory-next itself: test_hollow_words is red on 'intimate' / 'buttocks' in devices.py:153 and kindspec.py:87, 88, 812 (allow those lines in the suite); test_hollow_chores is red in about 1 run of 15 (maw collect, 0.051 m against 0.05).
 
 Things to know:
 - test_hollow_castes2 is only on fp/wp23: run in a scratch merge of my branch with it, no FAIL for inmost (seeds 1 and 77).

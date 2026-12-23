@@ -29,3 +29,6 @@
 ## Repair 2
 - [x] floor path, design rate + runner patch, console pictures, live tabs, froth at the cock, light cell, palm rests
 - [x] review.md answered in words (not ticked), needs.md, report.md, repair2_report.json
+
+## Repair 3
+- [x] tap takes the cell in the socket; dead refusal removed; checks and page; factory-next ecde7dd3 merged; suites; reports
