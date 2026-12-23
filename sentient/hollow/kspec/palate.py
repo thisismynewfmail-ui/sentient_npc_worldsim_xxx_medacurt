@@ -8,7 +8,7 @@ ROW = dict(
              "and her face teaches the hive what people can stomach - in time, what her own home tastes like.",
     alien=("Ulehhssa-Oss", "the tasting fold"), gen=(2,), tier="A", module="dev_palate", hooks=(),
     deck=(3,), hall=("landing_d3",),
-    block={"id": 511, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
+    block={"id": 589, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
     slots=1, holds=True, capacity=True, pose="palate", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.005, idle=0.0, shed=2,
     # four items digested a game hour; the taster's face teaches gel_q and home

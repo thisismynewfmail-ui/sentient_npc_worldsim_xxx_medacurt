@@ -35,7 +35,7 @@ The sleeves lie over her own sleeves; nothing pierces or grips; sessions at most
 
 | | |
 |---|---|
-| block | 514 `hdev_mirrorhands` "Mirror Hands", stool, light 4 |
+| block | 592 `hdev_mirrorhands` "Mirror Hands", stool, light 4 |
 | decks, halls | 3: `atelier_hands` |
 | tier | C |
 | places | 1, pose `mirrorhands` |

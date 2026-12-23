@@ -43,7 +43,7 @@ Orrery draw.
 
 | | |
 |---|---|
-| block | 499 `hdev_thorn` "Fever Thorn", chair, light 5 |
+| block | 577 `hdev_thorn` "Fever Thorn", chair, light 5 |
 | decks, halls | 2: `warm_gallery` |
 | tier | A |
 | places | 1, pose `thorn` |

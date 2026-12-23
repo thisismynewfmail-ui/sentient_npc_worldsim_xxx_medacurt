@@ -100,7 +100,7 @@ nothing. No verb of the player's makes a stroke heavier, longer or faster. Nothi
 
 | | |
 |---|---|
-| block | 509 `hdev_galley` "Galley", stool, light 4 |
+| block | 587 `hdev_galley` "Galley", stool, light 4 |
 | decks, halls | 3: `galley_hall` |
 | tier | A |
 | places | 8, pose `galley` |
