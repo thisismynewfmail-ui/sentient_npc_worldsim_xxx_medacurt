@@ -76,3 +76,6 @@ the builders before you found out; read it before you code and again before your
 - Read F/runs/devkit/LESSONS.md items 60-88 and run the one-second mind gate: F/runs/devkit/demo/mind/check_mind.py --kind yoke
 
 - NEW (10:55, binding): read F/runs/d2-yoke/from_coordinator.md.
+
+- NEW (11:45, binding, verifiers too): the last section of F/runs/d2-yoke/from_coordinator.md (the factory demand, LESSONS 110-138, in/out points).
+- Yoke, boundary: NO thought or line anywhere with the idea of a child under the bar or in the yoke; no drink to an unconscious woman, by offer or by do_drink.
