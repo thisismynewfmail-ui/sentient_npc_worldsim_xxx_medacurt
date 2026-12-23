@@ -445,16 +445,18 @@ console.log(JSON.stringify(out));
     if got is not None:
         ctx.check(got["gz1"] < -0.5 and got["gz-1"] > 0.5, "her eyes go to the side she means (her right is the picture's left: %.1f / %.1f)" % (got["gz1"], got["gz-1"]))
         ctx.check(all(d < 0.08 for d in got["near"].values()), "a unit's hand meets the machine at each of its work points (%s)" % got["near"])
-    # ---- 21. the net lies ON her sleeves: no thread runs through the cloth, none begins or ends in the air
+    # ---- 21. the net lies ON her sleeves, or on a bare arm: no thread runs through it, none begins or ends in the air
     got = ctx.node("""
 const { cut } = await import('./js/hollow/kind_vigil.js'), out = [];
-for (const [armW, armD] of [[3, 3], [3.6, 4], [4.6, 5]]) {
+// (in long sleeves; bare to the shoulder: nothing painted outside her arm)
+const bare = { layout: { rarm: { over: [40, 32], d: 4 }, larm: { over: [48, 48], d: 4 } }, canvas: { width: 256, getContext: () => ({ getImageData: (x, y, w, h) => ({ data: new Uint8Array(w * h * 4) }) }) }, pieces: [] };
+for (const [armW, armD, cloth, skin] of [[3, 3, 0.25, null], [3.6, 4, 0.25, null], [4.6, 5, 0.25, null], [3, 4, 0, bare]]) {
   const v = { loc: new Float32Array(4096), tag: new Uint8Array(4096), of: null }, B = { armW, armD, upperArm: 6, lowerArm: 6 };
-  cut({ B }, v);
+  cut({ B, skin }, v);
   let n = 0;
   for (let i = 0; i < 1300 / 3; i++) if (v.tag[i * 3 + 2] || v.loc[i * 6] || v.loc[i * 6 + 3]) n = i + 1;
   // how far a point stands outside the cloth of its part of the sleeve (negative: inside it)
-  const off = (j, p) => { const top = j ? 0.65 : 1.75, low = j ? -6.25 : -4.75, x = Math.abs(p[0]) - armW / 2 - 0.25, z = Math.abs(p[2]) - armD / 2 - 0.25, y = Math.max(p[1] - top, low - p[1]);
+  const off = (j, p) => { const top = (j ? 0.4 : 1.5) + cloth, low = (j ? -6 : -4.5) - cloth, x = Math.abs(p[0]) - armW / 2 - cloth, z = Math.abs(p[2]) - armD / 2 - cloth, y = Math.max(p[1] - top, low - p[1]);
     return Math.max(x, y, z) <= 0 ? Math.max(x, y, z) : Math.hypot(Math.max(0, x), Math.max(0, y), Math.max(0, z)); };
   let inside = 0, air = 0, high = 0;
   const arms = n - 6;
@@ -464,14 +466,14 @@ for (const [armW, armD] of [[3, 3], [3.6, 4], [4.6, 5]]) {
     if (v.tag[i * 3] !== v.tag[i * 3 + 1]) continue;                          // (from arm to forearm: its two ends are other threads' ends)
     for (let t = 0; t <= 40; t++) { const p = a.map((c, q) => c + (b[q] - c) * t / 40), d = off(v.tag[i * 3], p); inside = Math.min(inside, d); air = Math.max(air, d); }
   }
-  out.push([armW, n, +inside.toFixed(3), +air.toFixed(3), +high.toFixed(3)]);
+  out.push([(cloth ? 'a sleeve of ' : 'a bare arm of ') + armW + ' px', n, +inside.toFixed(3), +air.toFixed(3), +high.toFixed(3)]);
 }
 console.log(JSON.stringify(out));
 """)
     if got is not None:
         for w, n, inside, air, high in got:
             ctx.check(n > 40 and inside > -0.02 and air < 0.45 and high < 0.2,
-                      "sleeve %.1f px: %d threads, the deepest %.2f px in the cloth, the farthest %.2f px off it, the rising ones %.2f px from a pad" % (w, n, inside, air, high))
+                      "%s: %d threads, the deepest %.2f px in it, the farthest %.2f px off it, the rising ones %.2f px from a pad" % (w, n, inside, air, high))
     ctx.check(V.light_at(bed.H, bed.dev["a"]) > 0.3, "the light of the hive's Vigils can be asked for at any place (%.2f here)" % V.light_at(bed.H, bed.dev["a"]))
     ctx.check(all(math.isfinite(x) for x in lit), "finite")
     return ctx.results

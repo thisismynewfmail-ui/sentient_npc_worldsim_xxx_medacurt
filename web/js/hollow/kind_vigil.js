@@ -72,7 +72,7 @@ function shapes(g) {
 }
 
 // the net: strands in her joints' own frames, in her skin pixels - [joint, from, to, how far it bows out]; per side (s: -1 left)
-const ARM = 30, STRANDS = ARM * 2 + 6, SHEETS = 5 + LENS;             // (per arm 30: eleven threads, four ties of three pieces, seven pads; six rise to the hood)
+const ARM = 31, STRANDS = ARM * 2 + 6, SHEETS = 5 + LENS;             // (per arm 31: eleven threads, four ties of three pieces, eight pads; six rise to the hood)
 const GLANCE = [0, 0.045, 0.045, -0.02, -0.045, 0.02];                  // (radians: an iris stays between its lids)
 const XL = new THREE.Vector3(-1, 0, 0), XR = new THREE.Vector3(1, 0, 0), OUT0 = new THREE.Vector3(), ZERO = new THREE.Vector3();
 const NO_UP = new THREE.Vector3(0, 1, 0);
@@ -309,32 +309,46 @@ const KIND = {
 // rise to the hood from the pads and from a third one on the edge. Where each begins and ends in its joint's frame is worked out
 // once a person (cut); laceNet only carries the numbers into the world: nothing is made, no number passed on. A pad is a thread a
 // finger's breadth long and three times as thick.
-// (the sleeve, person.js: a box round the joint, top 1.5 above it, its cloth 0.25 out; everything here lies just outside that)
+// (person.js: the upper arm a box from 1.5 above its joint down, cloth painted 0.25 outside it; a puffed sleeve 0.7 outside its top.
+// How far her sleeve comes is read once from what is painted: the ties of a woman in short sleeves lie on her forearms)
+const SLEEVE = 0.25, PUFF = 0.7;
+function painted(m, right) {                                             // is there cloth on row 0..11 of this arm? (null: all of it)
+  const k = m.skin, L = k && k.layout && (right ? k.layout.rarm : k.layout.larm), g = L && k.canvas && k.canvas.getContext && k.canvas.getContext('2d');
+  if (!g || !g.getImageData) return null;
+  const u = k.canvas.width / 128, px = g.getImageData((L.over[0] + L.d + 1) * u, (L.over[1] + L.d) * u, 1, 12 * u).data, out = [];
+  for (let r = 0; r < 12; r++) out.push(px[Math.floor((r + 0.5) * u) * 4 + 3] > 0);
+  return out;
+}
 export function cut(m, v) {
-  const B = m.B, W = B.armW / 2 + 0.25, Z = (B.armD || B.armW) / 2 + 0.25, aw = W + 0.25, ad = Z + 0.2, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
-  const top = 1.5 + 0.25 + 0.08, lip = W + 0.12;                         // (the sleeve's top; how far out its edge is rounded)
-  v.of = m;
+  const B = m.B, W = B.armW / 2, Z = (B.armD || B.armW) / 2, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
+  const puff = !!(m.skin && m.skin.pieces && m.skin.pieces.some((p) => p.name === 'puffL'));
+  v.of = B;
   for (let q = 0; q < 2; q++) {
-    const s = q ? 1 : -1, x = s * aw, i0 = q * ARM, e = s * lip, n = s * 0.1;
+    const cloth = painted(m, q === 1), row = (j, y) => Math.max(0, Math.min(11, Math.floor(j ? 6 + (0.4 - y) / (LA + 0.4) * 6 : (1.5 - y) / UA * 6)));
+    const th = (j, y) => (!cloth || cloth[row(j, y)] ? SLEEVE : 0);          // (how thick the cloth is there)
+    const s = q ? 1 : -1, i0 = q * ARM, t0 = puff ? PUFF : th(0, 1.4), lip = W + t0 + (puff ? 0.3 : 0.12), e = s * lip, n = s * 0.1;
+    const top = (puff ? 1.8 : 1.5 + t0) + 0.08, z0 = Z + t0, X = (j, y) => s * (W + th(j, y) + 0.25), D = (j, y) => Z + th(j, y) + 0.2;
     // [joint, from, joint, to, kind]: kind 0 along the sleeve (it stands off a little), 1 taut on the cloth, 2 a pad
-    const pad = (j, X, Y, D) => [j, X, Y, D, j, X + s * 0.12, Y - 0.22, D, 2], flat = (X, D) => [0, X - s * 0.13, top, D, 0, X + s * 0.13, top, D, 2];
-    const rows = [[0, n, top, -Z * 0.55, 0, e, top - 0.08, -Z * 0.72, 1], [0, n, top, -Z * 0.55, 0, e, top - 0.08, 0, 1], [0, n, top, Z * 0.55, 0, e, top - 0.08, Z * 0.72, 1],
-      [0, e, top - 0.08, -Z * 0.72, 0, x, -UA * 0.42, -ad * 0.45, 0], [0, e, top - 0.08, 0, 0, x, -UA * 0.3, 0, 0], [0, e, top - 0.08, Z * 0.72, 0, x, -UA * 0.42, ad * 0.45, 0],
-      [0, x, -UA * 0.42, -ad * 0.45, 1, x, -0.6, ad * 0.5, 0], [0, x, -UA * 0.3, 0, 1, x, -0.4, 0, 0], [0, x, -UA * 0.42, ad * 0.45, 1, x, -0.6, -ad * 0.5, 0],
-      [1, x, -0.6, ad * 0.5, 1, x, -LA + 1.3, -ad * 0.15, 0], [1, x, -0.6, -ad * 0.5, 1, x, -LA + 1.6, ad * 0.35, 0],
-      flat(n, -Z * 0.55), flat(n, Z * 0.55), [0, e, top, 0, 0, e + s * 0.08, top - 0.26, 0, 2],
-      pad(0, x, -UA * 0.42, -ad * 0.45), pad(0, x, -UA * 0.42, ad * 0.45), pad(1, x, -LA + 1.3, -ad * 0.15), pad(1, x, -LA + 1.6, ad * 0.35)];
+    const a1 = -UA * 0.42, a2 = -UA * 0.3, b1 = -LA + 1.3, b2 = -LA + 1.6, d1 = D(0, a1) * 0.45, d2 = D(1, -0.6) * 0.5, c1 = -D(1, b1) * 0.15, c2 = D(1, b2) * 0.35;
+    const x1 = X(0, a1), x2 = X(0, a2), x3 = X(1, -0.6), x4 = X(1, -0.4);
+    const pad = (j, x, y, z) => [j, x, y, z, j, x + s * 0.12, y - 0.22, z, 2], flat = (x, z) => [0, x - s * 0.13, top, z, 0, x + s * 0.13, top, z, 2];
+    const rows = [[0, n, top, -z0 * 0.55, 0, e, top - 0.08, -z0 * 0.72, 1], [0, n, top, -z0 * 0.55, 0, e, top - 0.08, 0, 1], [0, n, top, z0 * 0.55, 0, e, top - 0.08, z0 * 0.72, 1],
+      [0, e, top - 0.08, -z0 * 0.72, 0, x1, a1, -d1, 0], [0, e, top - 0.08, 0, 0, x2, a2, 0, 0], [0, e, top - 0.08, z0 * 0.72, 0, x1, a1, d1, 0],
+      [0, x1, a1, -d1, 1, x3, -0.6, d2, 0], [0, x2, a2, 0, 1, x4, -0.4, 0, 0], [0, x1, a1, d1, 1, x3, -0.6, -d2, 0],
+      [1, x3, -0.6, d2, 1, X(1, b1), b1, c1, 0], [1, x3, -0.6, -d2, 1, X(1, b2), b2, c2, 0],
+      flat(n, -z0 * 0.55), flat(n, z0 * 0.55), [0, e, top, 0, 0, e + s * 0.08, top - 0.26, 0, 2],
+      pad(0, x1, a1, -d1), pad(0, x1, a1, d1), pad(1, x4, -0.4, 0), pad(1, X(1, b1), b1, c1), pad(1, X(1, b2), b2, c2)];
     // the ties: from the sleeve's inner edge over its front, round the outer face, over its back to the inner edge again
-    for (const [j, y0, y1] of [[0, -UA * 0.42, -UA * 0.36], [0, -UA * 0.66, -UA * 0.72], [1, -LA * 0.3, -LA * 0.36], [1, -LA * 0.62, -LA * 0.56]]) {
-      const w = W + 0.07, z = Z + 0.07, y = (t) => y0 + (y1 - y0) * t;
+    for (const [j, y0, y1] of [[0, -UA * 0.46, -UA * 0.42], [0, -UA * 0.66, -UA * 0.7], [1, -LA * 0.3, -LA * 0.35], [1, -LA * 0.61, -LA * 0.57]]) {
+      const c = Math.max(th(j, y0), th(j, y1)) + 0.06, w = W + c, z = Z + c, y = (t) => y0 + (y1 - y0) * t;
       rows.push([j, -s * W, y(0), -z, j, s * w, y(0.35), -z, 1], [j, s * w, y(0.35), -z, j, s * w, y(0.65), z, 1], [j, s * w, y(0.65), z, j, -s * W, y(1), z, 1]);
     }
     rows.forEach((r, i) => { P.set([r[1], r[2], r[3], r[5], r[6], r[7]], (i0 + i) * 6); T[(i0 + i) * 3] = r[0]; T[(i0 + i) * 3 + 1] = r[4]; T[(i0 + i) * 3 + 2] = r[8]; });
-    P.set([n, top, Z * 0.55], (ARM * 2 + q) * 6); P.set([n, top, -Z * 0.55], (ARM * 2 + 2 + q) * 6); P.set([e, top, 0], (ARM * 2 + 4 + q) * 6);
+    P.set([n, top, z0 * 0.55], (ARM * 2 + q) * 6); P.set([n, top, -z0 * 0.55], (ARM * 2 + 2 + q) * 6); P.set([e, top, 0], (ARM * 2 + 4 + q) * 6);
   }
 }
 function laceNet(m, v, N) {
-  if (v.of !== m) cut(m, v);
+  if (v.of !== m.B) cut(m, v);                                         // (somebody else, or the same one dressed anew)
   const P = v.loc, T = v.tag, a = v.a, b = v.b;
   for (let i = 0; i < ARM * 2; i++) {
     const right = i >= ARM, sh = right ? m.j.shoulderR : m.j.shoulderL, el = right ? m.j.elbowR : m.j.elbowL, o = i * 6, kind = T[i * 3 + 2];

@@ -7,7 +7,7 @@ The Hollow call it Ithirn-Esk, "the lamp that sees".
 ## What it is
 
 A bell of dark green glass at a junction, and a woman standing in it. A spine grows up behind it, bends over and holds its
-hood; four ribs carry the glass. A net of fine filaments over her sleeves turns her into the hall's lamp, and twelve small
+hood; four ribs carry the glass. A net of fine filaments over her shoulders and sleeves turns her into the hall's lamp, and twelve small
 eyes in the crown above show the Cantor what she sees.
 
 The deep decks have no day, and the Hollow cannot read a human face. So they use one: what she feels is how bright the
@@ -40,6 +40,8 @@ background, the machine's work and the panel's forecast):
 6. **What it makes**: her light, sightings, and a charge that fills the lumen cell in the base over a shift (1/8 a game
    hour, less while she averts her eyes).
 
+The player's hood counts as down until the hive has drawn the lids up again, on the machine's own beat.
+
 An eye that stays blank for a whole game hour is noticed: her shift is cut short and somebody else stands there. A woman
 who has stood half a game hour in a glass at the gate or the pad knows the way out, and can whisper it later.
 
@@ -61,7 +63,7 @@ The player hidden from the Hollow in creative mode is not seen, not reported and
 
 ## What it never does
 
-Nothing pierces her and nothing is taken off: the net rests over her sleeves. The hood, the perch and the dark are the
+Nothing pierces her and nothing is taken off: the net lies on her sleeves, or on her arms where the sleeves are short. The hood, the perch and the dark are the
 machine's own stops, and a stop never lengthens a shift.
 
 ## The panel
@@ -81,7 +83,7 @@ machine's own stops, and a stop never lengthens a shift.
 | glass tint | looks | |
 
 **The clue for the frame:** the halos round the crown's eyes breathe together. Catch the frame where they are dimmest. They can be
-watched on the machine itself, from every side, before the panel is ever opened. Each time the junction shuts again its
+watched on the machine itself, from every side, before the panel is ever opened, on an empty lantern too. Each time the junction shuts again its
 frame is hung anew, so the next loop has to be earned again.
 
 ## Her mind
