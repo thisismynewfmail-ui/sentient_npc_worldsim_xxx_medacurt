@@ -15,8 +15,9 @@ ROW = dict(
     makes={"clotsilk": 0.667}, eats={"ichor": 13.3}, stores={"clotsilk": 8.0}, heat=0.0,
     mult=("rhythm", "anatomy"), tray={"clotsilk": 6},
     # sp the spindles' speed, bob the bobbin being wound, drip the gland, ten the thread's tension (all 0..1); seal the gland
-    # sealed, snarl a tangled spool, rk the bobbins on the rack, rest the spars lowered, clue the seal lock's pulse order
-    st={"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "clue": 0},
+    # sealed, snarl a tangled spool, rk the bobbins on the rack, rest the spars lowered, ln the lines (0 back
+    # on their rails, 1 in her arms, 2 with her blood in them), clue the seal lock's pulse order
+    st={"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "ln": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0, "min_h": 0.5},
     exit=[({"any": [[["med.plt", ">=", 0.35]], [["body.blood_loss", ">=", 0.12]], [["body.consciousness", "<", 0.7]]]},

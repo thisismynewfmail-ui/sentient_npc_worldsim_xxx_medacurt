@@ -41,7 +41,7 @@ LINES = {
     ],
     "spinneret.watch": [
         ("It's good thread. I hate that. It's better than any I ever spun.", "It's good thread, damn it. It's better than any I ever spun."),
-        ("One turn of the big wheel for thirty of the small ones. I counted.", "One turn of the big wheel, thirty of the small. Hell of a thing to count."),
+        ("One turn of the big wheel for five of the small ones. I counted.", "One turn of the big wheel, five of the small. Hell of a thing to count."),
         ("Watch the hooks. When it slackens, they hunt for the end.", "Watch the hooks. When it slackens, the bastards hunt for the end."),
         ("Three glyphs up there, over and over. Always the same order.", "Three damned glyphs up there, over and over. Always the same order."),
         ("How far would that reach, I wonder? As far as {town}?", "How far would that bloody thread reach? As far as {town}?"),
@@ -94,7 +94,7 @@ THOUGHTS = {
     "spinneret.bobbin": ["Somebody will carry that right past the stairs.", "That one was the hour I thought about the orchard.", "Six pegs. What happens at six?"],
     "spinneret.chill": ["Count to ten and it's gone.", "Is it all there? Did it all come back?", "Rub them warm later. Later there will be hands free."],
     "spinneret.still": ["Who did that? Somebody did that.", "How long before one of them comes? Count.", "My ears are ringing with the quiet."],
-    "sight.spinneret": ["Not me next. I'm ashamed of that.", "Her sleeves are still buttoned. She must have done that herself.", "Thirty turns and she hasn't blinked."],
+    "sight.spinneret": ["Not me next. I'm ashamed of that.", "It goes in right through the sleeve. The cloth isn't even creased.", "Thirty turns and she hasn't blinked."],
 }
 
 PERSONA = ("You stand with your back against a curved board of bone, your forearms resting out and down on two long spars, in the Clot Spinneret. A "
@@ -117,7 +117,7 @@ DONE = {
     ("spinneret", "brake"): "The spindles run down. The last of the strand sags and sets.",
     ("spinneret", "snarl"): "The thread jumps the hooks and balls up. The spool is ruined.",
     ("spinneret", "rinse"): "The trough runs clear. Her blood goes home.",
-    ("spinneret", "withdraw"): "Two lines slide back into the board. Her sleeves fall closed.",
+    ("spinneret", "withdraw"): "Two lines slide back into the board. Her arms are her own again.",
     ("spinneret", "free"): "The spars fold away. She is standing by herself.",
     ("spinneret", "bobbin"): "The bobbins lift off their pegs, still faintly warm.",
 }

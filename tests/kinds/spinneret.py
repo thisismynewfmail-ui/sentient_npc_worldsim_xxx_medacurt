@@ -1,6 +1,7 @@
 """Clot Spinneret (WP-D4.2): what is the Spinneret's alone (plan.md WP-D4.2, controls.md 4.2.2, economy_minds.md R1-R8): the
 draw and its floor, the circuit that always comes back, the thread and its will, the two ways to hurt the machine and
 what each costs the hive to put right."""
+from sentient.hollow import devices as D
 from sentient.hollow import kindspec as KS
 
 GH = 50.0
@@ -76,6 +77,145 @@ def _far(ctx):
         out.append((her.med["plt"], her.med.get("bl", 0.0), _place(bed)["circuit_ml"], bed.tray("clotsilk"), bed.dev["proc"]["wound"], bed.dev["st"]["sp"]))
     ctx.check(all(abs(x - y) <= 0.01 for x, y in zip(*out)), "a day in one step is a day in 1200 (%s / %s)"
               % tuple([round(v, 4) for v in o] for o in out))
+
+
+def _far_loss(ctx):
+    """A woman who has lost some blood: the hold on it let go, and the room to lend, as she makes it back."""
+    for loss in (0.05, 0.08, 0.095, 0.12):
+        out = []
+        for bed, steps in zip(ctx.beds(3, mind=False), (1, 30, 1500)):
+            her = bed.put("rested", out=True)
+            her.med["bl"], her.med["bl_t"] = loss, bed.now
+            bed.far(150, steps)
+            out.append((her.med["plt"], her.med["bl"], _place(bed)["circuit_ml"] / CIRCUIT, bed.tray("clotsilk")))
+        ctx.check(all(max(v) - min(v) <= 0.01 for v in zip(*out)), "a blood loss of %.3f: three hours in one step, in 30, in 1500 (%s)" % (
+            loss, " / ".join(str([round(v, 3) for v in o]) for o in out)))
+
+
+def _over(ctx):
+    """Her session's end out of the world: nothing works her place past it, so what the lines hold goes back at it."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", out=True)
+    end = her.sm["taken"]["end_t"]
+    bed.far(end - bed.now - 5, 20)
+    lent, was = _place(bed)["circuit_ml"], her.med["bl"]
+    bed.far(6, 6)
+    bed.far(4, 4)
+    st, held = bed.dev["st"], bed.dev["occ"][0] == her.nid
+    ctx.check(lent > 100 and held and _place(bed)["circuit_ml"] == 0 and her.med["bl"] < max(0.001, was - 0.03) + 0.001,
+              "her session over out of the world: the %.0f ml are back in her while she still stands there" % lent)
+    occ = [{"slot": 0, "world": False, "med": her.med, "id": her.nid}]
+    ctx.check(st["sp"] == 0 and bed.k.eco_units(bed.hive, bed.dev, "ichor", occ) == 0, "and the machine stands still and asks for no ichor")
+    # in the world: by the machine's own clock, whether she stays in it or not
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(70)
+    _long(her, bed.now + 1)
+    plt = her.med["plt"]
+    bed.run(5)
+    mid = _place(bed)["circuit_ml"]
+    bed.run(14)
+    ctx.check(0 < mid < 200 and _place(bed)["circuit_ml"] == 0 and her.med["plt"] <= plt + 0.004, "in the world it runs back within 15 s (%.0f ml left after 5 s), and nothing more is drawn" % mid)
+
+
+def _dry(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(60)
+    bed.stock("ichor", 0.0)
+    bed.run(3)
+    plt, silk = her.med["plt"], bed.tray("clotsilk")
+    bed.run(GH)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(her.med["plt"] <= plt + 1e-9 and bed.tray("clotsilk") == silk and _place(bed)["circuit_ml"] == 0, "no ichor: nothing would set, so nothing is drawn, and her blood is back in her")
+    ctx.check("gland is dry" in v["word"] and v["gland"] == "dry" and v["turns"] == "still" and v["pace"] == 0, "and the panel says so (%s)" % v["word"])
+    bed.free("ichor")
+    bed.eco["stock"]["ichor"] = 200.0
+    bed.run(20)
+    ctx.check(her.med["plt"] > plt and _place(bed)["eff"] > 0, "ichor in the stores again: it goes on by itself")
+    # half of what it asks: half the draw, half the silk, the two in step
+    a, b = ctx.beds(2, mind=False)
+    ha, hb = a.put("rested"), b.put("rested")
+    real, b.k.ichor = b.k.ichor, (lambda dev: 0.5 if dev is b.dev else real(dev))
+    try:
+        a.run(GH), b.run(GH)
+        load = b.panel(0).vals["toll"]["v"]
+    finally:
+        del b.k.ichor
+    ctx.near("half its ichor: her deficit against a full draw's", hb.med["plt"] / ha.med["plt"], 0.5, rel=0.03)
+    ctx.near("and the load on her", load, 0.5, tol=0.02)
+
+
+def _failing(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(70)
+    D.mark_failing(bed.H, her.n, "energy", bed.now)
+    bed.run(2)
+    bed.leave(her)
+    her.sm["failing"] = {"v": "energy", "t": bed.now}
+    plt, silk = her.med["plt"], bed.tray("clotsilk")
+    bed.far(GH, 25)
+    ctx.check(her.med["plt"] <= plt + 1e-9 and bed.tray("clotsilk") <= silk + 1e-9 and _place(bed)["circuit_ml"] == 0 and _place(bed)["hold"] == "ease",
+              "a failing woman out of the world is not drawn on, and her blood is back in her")
+
+
+def _load(ctx):
+    """What the panel calls the load on her is what is drawn: nothing drawn, no load."""
+    for how in ("draws", "floor", "wound", "lines"):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        bed.run(70)
+        if how in ("floor", "lines"):
+            her.med["plt"] = 0.35
+            bed.run(20)
+        if how == "wound":
+            her.body.parts["l_forearm"]["bleed"] = 0.2
+            bed.run(1)
+        if how == "lines":
+            ctx.check(bed.act("withdraw", 0).ok and bed.dev["st"]["ln"] == 0, "the lines withdrawn: the tile says so")
+        load, pace = bed.panel(0).vals["toll"]["v"], bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["pace"]
+        ctx.check((load > 0.9 and pace > 0.9) if how == "draws" else (load == 0 and pace == 0), "%s: the load on her is what is drawn (%.2f, pace %.2f)" % (how, load, pace))
+
+
+def _lines(ctx):
+    bed = ctx.bed(mind=False)
+    seen = [bed.dev["st"]["ln"]]
+    her = bed.put("rested")
+    bed.run(5)
+    seen.append(bed.dev["st"]["ln"])
+    bed.act("rinse", 0)
+    bed.run(17)
+    seen.append(bed.dev["st"]["ln"])
+    bed.act("withdraw", 0)
+    seen.append(bed.dev["st"]["ln"])
+    bed.do("restart")
+    bed.run(5)
+    seen.append(bed.dev["st"]["ln"])
+    ctx.check(seen == [0, 2, 1, 0, 2], "the lines on the tile: on their rails, filled, rinsed, withdrawn, set again by the Wright (%s)" % seen)
+    ctx.check(bed.act("spars", 0).ok and bed.dev["st"]["rest"], "the spars lowered for her")
+    bed.let_out(her)
+    ctx.check(bed.dev["st"]["rest"] is False and bed.dev["st"]["ln"] == 0, "she is out: the spars stand raised again, the lines are on their rails")
+
+
+def _notices(ctx):
+    bed = ctx.bed(mind=False)
+    bed.dev.setdefault("proc", {})["wound"] = 12.4
+    her = bed.put("rested", out=True)
+    bed.far(10, 10)
+    bed.come(her)
+    bed.events.clear()
+    bed.run(60)
+    got = [t for t, _, w in bed.events if w == "bobbin"]
+    ctx.check(len(got) == 1 and int(bed.dev["proc"]["wound"]) == 13, "others' bobbins on the rack are no news to her; the one she fills is (%d)" % len(got))
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(120)
+    bed.events.clear()
+    bed.act("brake")
+    bed.run(60)
+    got = [w for _, _, w in bed.events]
+    ctx.check(got.count("still") == 1 and got.count("chill") == 1, "a stop: the quiet, and once the cold of her blood coming back (%s)" % got)
 
 
 def _slack(ctx):
@@ -232,6 +372,6 @@ def _model(ctx):
 
 
 def checks(ctx):
-    for part in (_draw, _far, _slack, _ways, _care, _sabotage, _stops, _model):
+    for part in (_draw, _far, _far_loss, _over, _dry, _failing, _load, _lines, _notices, _slack, _ways, _care, _sabotage, _stops, _model):
         part(ctx)
     return ctx.results

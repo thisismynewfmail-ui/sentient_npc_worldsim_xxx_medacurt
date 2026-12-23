@@ -5,12 +5,14 @@ broth of ichor into it, the settled part sets into a thread, and two spindles wi
 her blood goes back.  Every repair the hive makes is tied with it.
 
 One chain of causes, and every number of it (a game hour is 50 clock seconds):
-  the draw      k = the draw clamp x the deck's power factor (panel_math.load: 0 while it stands still).  At k = 1 it
-                spins 120 ml of her plasma an hour and keeps the platelets: med.plt + 0.08 an hour.
+  the draw      k = the draw clamp x the deck's power factor x the ichor it gets of what it asks (panel_math.load: 0 while
+                it stands still).  At k = 1 it spins 120 ml of her plasma an hour and keeps the platelets: med.plt + 0.08
+                an hour.  Without ichor nothing sets, so nothing is drawn: it waits, and goes on asking for it.
   the circuit   200 ml of her blood are outside her while it draws: lent within a minute, back in her within 15 seconds of
                 any stop, and before she is out by any way out (give_back: the RX rule).
   its stops     at a platelet deficit of 0.35 (195 of her 300: a cut of hers still closes), at any open bleed, at a blood
-                loss of 0.1 (the circuit counted) and under a consciousness of 0.7; nothing restarts it at the floor.
+                loss of 0.1 (the circuit counted) and under a consciousness of 0.7; nothing restarts it at the floor.  It
+                draws nothing from a failing body, nor once her session is over, in the world or out of it.
   the thread    0.667 bobbins an hour for a working woman, x her will (struggling, she jerks the lines and the thread
                 snarls: x (1 - 0.4 slack)), x economy.rate (ichor, power, the hive's rhythm, what it knows of bodies).
   the rack      six bobbins (dev["tray"]); a Drone carries them to the gullet.
@@ -48,14 +50,15 @@ LOSS_STOP, LOSS_AGAIN = 0.10, 0.08      # the blood loss it stops at; and draws 
 CON_STOP = 0.7
 BLOOM_GLAND = 1.0             # a sealed gland's regrowth
 STRAND = 0.1                  # a bobbin: what a braked strand wastes
+SPIN_RAD = 8.0                # the spindles at full speed, radians a second (kind_spinneret.js turns them by the same number)
 SLACK_BG, SLACK_K = 0.1, 0.4
-ROW_ST = {"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "clue": 0, "on": 0}
+ROW_ST = {"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "ln": 0, "clue": 0, "on": 0}
 UNSEEN_H = {"restart": 3.0, "unjam": 2.0, "collect": 2.0}
 REAL_GAP = 20                 # real seconds (ticks) between two words to her mind of the kinds that come round and round
 PEGS = 6
 FRESH = {"circuit_ml": 0.0, "lines": True, "hold": None, "done": False, "uh": 0.0, "spun_ml": 0.0, "eff": 0.0, "slk": 0.0}
 WHY = {"still": "the spindles are braked", "sealed": "the gland is sealed", "snarled": "the spool is snarled",
-       "lines": "the lines are out", "dark": "no power", "floor": "her platelets are at the floor", "blood": "her blood is low",
+       "lines": "the lines are out", "dark": "no power", "dry": "the gland is dry", "floor": "her platelets are at the floor", "blood": "her blood is low",
        "bleed": "she has an open wound", "faint": "she is fainting", "ease": "it is done with her for now"}
 
 
@@ -67,7 +70,7 @@ class Spinneret(Kind):
     # ================================================================================================== its record
     def st0(self, dev):
         return {"sp": 0.0, "bob": 0.0, "drip": 0.0, "ten": 0.0, "seal": False, "snarl": False, "rk": 0, "rest": False,
-                "clue": {}}
+                "ln": 0, "clue": {}}
 
     def look(self, dev, slot):
         """The place's record for reading (a copy: vals, exposure and the predicates never write)."""
@@ -84,6 +87,7 @@ class Spinneret(Kind):
             s.append(dict(FRESH))
         if not isinstance(s[slot], dict):
             s[slot] = dict(FRESH)
+        s[slot]["circuit_ml"] = clamp(f_(s[slot].get("circuit_ml")), 0.0, CIRCUIT_ML)      # (a record's junk is no blood)
         return s[slot]
 
     # ============================================================================================ the draw's one rule
@@ -91,10 +95,17 @@ class Spinneret(Kind):
         """How much she spoils the thread (her will's flag; out of the world, its constant)."""
         return SLACK_BG if ah is None else clamp(f_(ah.get("slack")))
 
+    def feed(self, hive, dev):
+        """What the machine itself is given to draw with (0..1): the deck's power factor x the ichor it gets of what it asks."""
+        return clamp(ECO.power_factor(hive, dev)) * self.ichor(dev)
+
+    def ichor(self, dev):
+        return clamp(f_((dev.get("sat") or {}).get("ichor"), 1.0))
+
     def pull(self, hive, dev):
-        """k: the draw's pace against the hive's (panel_math.load's rule: the clamp x the power factor)."""
+        """k: the draw's pace against the hive's (panel_math.load's rule: the clamp x what feeds it)."""
         d = P.dial(dev, "clamp", None, "spinneret")
-        return clamp(1.0 if d is None else d) * clamp(ECO.power_factor(hive, dev))
+        return clamp(1.0 if d is None else d) * self.feed(hive, dev)
 
     def why(self, hive, dev, p, med):
         """What holds the draw still now (a key of WHY), or None: it draws."""
@@ -112,20 +123,44 @@ class Spinneret(Kind):
         plt = f_(med.get("plt"))
         if plt >= PLT_STOP - 1e-6 or (p.get("done") and plt >= PLT_AGAIN):
             return "floor"
-        return None if self.pull(hive, dev) > 0 else "dark"
+        if ECO.power_factor(hive, dev) <= 0:
+            return "dark"
+        return None if self.pull(hive, dev) > 0 else "dry"
 
-    def course(self, hive, dev, p, med, loss, bmax, dt):
+    def course(self, hive, dev, p, med, loss, bmax, dt, regen=0.0):
         """The next dt clock seconds in closed form, nothing written: (seconds it draws, the circuit's ml at the end, her
-        platelet deficit at the end)."""
-        c, plt, run = f_(p.get("circuit_ml")), f_(med.get("plt")), 0.0
-        if self.why(hive, dev, p, med) is None:
-            k = self.pull(hive, dev)
-            run = min(dt, max(0.0, PLT_STOP - plt) / (PLT_GH * k) * GH)
-            top = min(CIRCUIT_ML, c + max(0.0, (LOSS_STOP - 0.01 - loss) * bmax))    # (lending never brings on the stop)
-            c = max(c, min(top, c + CIRCUIT_ML / PRIME_S * run))
-            plt = min(PLT_STOP, plt + PLT_GH * k * run / GH)
-        c = max(0.0, c - CIRCUIT_ML / RINSE_S * (dt - run))
-        return run, c, plt
+        platelet deficit at the end, her blood loss at the end, the hold then).  It goes from event to event - the floor reached, the hold
+        on her blood let go as she makes some of it back (regen: a second; in the world her body does that itself) - so
+        one long step and many short ones come to the same."""
+        q, m = dict(p), dict(med)
+        c, plt, run, left = f_(p.get("circuit_ml")), f_(med.get("plt")), 0.0, max(0.0, dt)
+        k, lend, back = self.pull(hive, dev), CIRCUIT_ML / PRIME_S, CIRCUIT_ML / RINSE_S
+        for _ in range(8):                                    # (three or four at most: a hold, a draw, the floor, the rinse)
+            if left <= 1e-9:
+                break
+            m["plt"] = plt
+            if q.get("hold") in (None, "blood"):              # (her body's other holds are read from outside: tick, bg)
+                q["hold"] = "blood" if loss >= LOSS_STOP or (q.get("hold") == "blood" and loss >= LOSS_AGAIN) else None
+            c0, t = c, left
+            if self.why(hive, dev, q, m) is None:
+                t = min(left, max(0.0, PLT_STOP - plt) / (PLT_GH * k) * GH)
+                room = c + (LOSS_STOP - 0.01 - loss + regen * t) * bmax              # (lending never brings on the stop)
+                c = max(c, min(CIRCUIT_ML, c + lend * t, room))
+                run += t
+                plt = min(PLT_STOP, plt + PLT_GH * k * t / GH)
+                if plt >= PLT_STOP - 1e-6:
+                    q["done"] = True
+            else:
+                if q["hold"] == "blood" and loss >= LOSS_AGAIN:
+                    over = loss - LOSS_AGAIN + 1e-9
+                    t = over / (regen + back / bmax)
+                    if t * back > c:
+                        t = (over - c / bmax) / regen if regen > 0 else left
+                    t = min(left, max(1e-6, t))
+                c = max(0.0, c - back * t)
+            loss = max(0.0, loss - regen * t + (c - c0) / bmax)
+            left -= t
+        return run, c, plt, loss, q.get("hold")
 
     def _went(self, hive, dev, p, med, run, plt, ah, now):
         """The course's outcome on her record and the place's: the platelets, the draw's stamp (the day's one draw: audit
@@ -157,11 +192,13 @@ class Spinneret(Kind):
         ah.update(ev_r=0, bob_n=int(f_((dev.get("proc") or {}).get("wound"))))
         mirror(n, med_of(n), now)
 
-    def _hold(self, p, loss, bleeding=0.0, con=1.0):
-        """The stops on her body: an open wound, the blood loss, her consciousness (each let go a little later than it
-        takes hold)."""
+    def _hold(self, p, loss, bleeding=0.0, con=1.0, over=False):
+        """The stops on her body: her session over or her body failing, an open wound, the blood loss, her consciousness
+        (each let go a little later than it takes hold)."""
         h = p.get("hold")
-        if bleeding > 0:
+        if over:
+            h = "ease"
+        elif bleeding > 0:
             h = "bleed"
         elif con < CON_STOP + (0.1 if h == "faint" else 0.05):    # (a second early: it never draws a beat under the mark)
             h = "faint"
@@ -191,12 +228,10 @@ class Spinneret(Kind):
             settle(H, n, now, now - f_(ah.get("last", now), now))
         p = self.place(dev, slot)
         was = self.why(hive, dev, p, med)
-        self._hold(p, b.blood_loss, b.total_bleed(), b.consciousness)
+        self._hold(p, b.blood_loss, b.total_bleed(), b.consciousness, over=ah.get("sdone") is not None)
         dt = min(dtc, max(0.0, now - f_(p.get("ct"), now - dtc)))      # (what _drain gave back already is not given twice)
-        back = f_(p.get("circuit_ml"))
-        run, c, plt = self.course(hive, dev, p, med, b.blood_loss, max(1.0, b.blood_max), dt)
+        run, c, plt, _, p["hold"] = self.course(hive, dev, p, med, b.blood_loss, max(1.0, b.blood_max), dt)
         self._lend(n, p, c, now)
-        back -= c
         self._went(hive, dev, p, med, run, plt, ah, now)
         p["uh"] = f_(p.get("uh")) + self.units(dev, run, p["slk"])
         mirror(n, med, now)
@@ -212,13 +247,30 @@ class Spinneret(Kind):
         if why is not None and "still" in evs:
             ah["drew"] = False
         wound = int(f_((dev.get("proc") or {}).get("wound")))
+        ah.setdefault("bob_n", wound)                         # (put in out of the world: what hangs there is not her news)
+        cold = self._cold(p, ah, now, run > 0)
         if wound > int(f_(ah.get("bob_n"))) and ah["ev_r"] >= REAL_GAP:
             ah["bob_n"], ah["ev_r"] = wound, 0
             evs.append("bobbin")
-        elif (back > 20.0 or (run > 0 and ah["ev_r"] >= 2 * REAL_GAP)) and every(ah, "chill", now, 40.0):
-            ah["ev_r"] = 0
+        elif cold:
             evs.append("chill")
         return evs
+
+    def _cold(self, p, ah, now, drawing):
+        """Does she feel her blood come back cold now?  Now and then while it draws; and once as the circuit runs back into
+        her after a stop, when 20 ml of it are in (whichever hand gave them back).  Two floors: 40 clock seconds, and
+        her own real ones."""
+        c, was = f_(p.get("circuit_ml")), f_(ah.get("c_ml"))
+        ah["c_ml"] = round(c, 2)
+        ah["c_in"] = 0.0 if drawing or c > was else round(f_(ah.get("c_in")) + was - c, 2)
+        if drawing:
+            ah["c_told"] = False
+        now_and_then = drawing and ah["ev_r"] >= 2 * REAL_GAP
+        returning = ah["c_in"] > 20.0 and not ah.get("c_told") and ah["ev_r"] >= REAL_GAP
+        if not (now_and_then or returning) or not every(ah, "chill", now, 40.0):
+            return False
+        ah["ev_r"], ah["c_told"] = 0, not drawing
+        return True
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her body is failing, or her session is over: nothing drawn, the circuit runs back into her."""
@@ -231,7 +283,8 @@ class Spinneret(Kind):
         self._lend(n, p, max(0.0, f_(p.get("circuit_ml")) - CIRCUIT_ML / RINSE_S * dt), now)
         p["eff"], p["hold"] = 0.0, "ease"                     # (her body failing, or her session over)
         mirror(n, med, now)
-        return []
+        ah["ev_r"] = int(f_(ah.get("ev_r"))) + 1
+        return ["chill"] if self._cold(p, ah, now, False) else []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         self.place(dev, slot)["ct"] = round(now, 3)
@@ -242,39 +295,38 @@ class Spinneret(Kind):
         """The same course on the index mirror and her blood clock (no record read)."""
         med, p, dtc = sm_med(sm), self.place(dev, slot), max(0.0, f_(dtc))
         loss, bmax = f_(blood_now(med, now - dtc)), max(1000.0, f_(med.get("bmax"), BMAX0))
-        if p.get("hold") != "bleed":                          # (a wound is not seen from here: that hold stays)
-            self._hold(p, loss)
-        run, c, plt = self.course(hive, dev, p, med, loss, bmax, dtc)
-        out = c - f_(p.get("circuit_ml"))
+        over = bool(sm.get("failing")) or (sm.get("taken") or {}).get("sdone") is not None
+        if over or p.get("hold") != "bleed":                  # (a wound is not seen from here: that hold stays)
+            self._hold(p, loss, over=over)
+        run, c, plt, loss, p["hold"] = self.course(hive, dev, p, med, loss, bmax, dtc, REGEN / GH)
         p["circuit_ml"], p["ct"] = c, round(now, 3)
-        blood_mark(med, max(0.0, loss + out / bmax - REGEN * dtc / GH), now)
+        blood_mark(med, loss, now)
         self._went(hive, dev, p, med, run, plt, None, now)
         stamp(med, now)
         self._wind(H, hive, dev, self.units(dev, run, p["slk"]))
-        self._show(dev, p["eff"], p["slk"])
+        self._show(dev)
         if shown(dev, ROW_ST):
             H.devices.touch(dev)
 
     # ==================================================================================================== the machine
     def eco_units(self, hive, dev, res, occ):
-        """The women it draws on now, as the ledger counts them for the silk and the ichor."""
+        """The women it draws on now, as the ledger counts them for the silk and the ichor (one it waits for ichor for goes
+        on asking for it: else it would never be given any)."""
         total = 0.0
         for o in occ:
             if o and not o.get("failing"):
                 p = self.look(dev, int(f_(o.get("slot"))))
-                if self.why(hive, dev, p, o.get("med") or {}) is None:
+                if self.why(hive, dev, p, o.get("med") or {}) in (None, "dry"):
                     total += self.units(dev, GH, self.slack(o.get("ah") if o.get("world") else None))
         return total
 
     def work(self, H, hive, dev, dtc, now):
-        st, dtc = dev.setdefault("st", {}), max(0.0, f_(dtc))
+        dtc = max(0.0, f_(dtc))
         pr = dev.get("proc")
         if not isinstance(pr, dict):
             pr = dev["proc"] = {}
-        if not st.get("clue"):
-            P.ensure_clues(H, hive, dev)            # (the comb's shoulder shows the order to whoever watches it, panel or no panel)
         act = H.s.npcs.active
-        hours, eff, slk = 0.0, 0.0, 0.0
+        hours = 0.0
         for slot, nid in occupied(dev):
             p = self.place(dev, slot)
             hours += f_(p.get("uh"))                          # (what her ticks drew since the last turn)
@@ -283,10 +335,9 @@ class Spinneret(Kind):
                 self._drain(hive, dev, p, act[nid], now)
             if self.why(hive, dev, p, self._med(H, nid)) is not None:
                 p["eff"] = 0.0
-            eff, slk = max(eff, f_(p.get("eff"))), max(slk, f_(p.get("slk")))
         self._wind(H, hive, dev, hours)
         self._hands(H, hive, dev, dtc, now)
-        self._show(dev, eff, slk)
+        self._show(dev)
         return shown(dev, ROW_ST)
 
     def _med(self, H, nid):
@@ -305,15 +356,16 @@ class Spinneret(Kind):
             if int(pr["wound"]) > n0:
                 self._bobbin(H, dev)
 
-    def _show(self, dev, eff=0.0, slk=0.0):
-        """The tile: what the browser turns, pulses and pulls tight."""
-        st, pr = dev.setdefault("st", {}), dev.get("proc") or {}
-        ich = f_((dev.get("sat") or {}).get("ichor"), 1.0)
-        st["sp"] = round(clamp(eff), 2)
-        st["drip"] = round(clamp(eff * (0.4 + 0.6 * ich)), 2)
-        st["ten"] = round(clamp(eff * ich * (1.0 - 0.8 * slk)), 2)
+    def _show(self, dev):
+        """The tile: what the browser turns, pulses and pulls tight (ln the lines: 0 drawn back onto their rails, 1 in her
+        arms, 2 with her blood in them)."""
+        st, pr, p = dev.setdefault("st", {}), dev.get("proc") or {}, self.look(dev, 0)
+        eff = clamp(f_(p["eff"]))                             # (the ichor's share is in it already)
+        st["sp"] = st["drip"] = round(eff, 2)
+        st["ten"] = round(eff * (1.0 - 0.8 * clamp(f_(p["slk"]))), 2)
         st["bob"] = round(f_(pr.get("wound")) % 1.0, 3)
         st["rk"] = max(0, min(PEGS, int(f_((dev.get("tray") or {}).get("clotsilk")) + 1e-9)))
+        st["ln"] = 0 if not any(dev.get("occ") or ()) or not p["lines"] else 2 if f_(p["circuit_ml"]) > 1.0 else 1
 
     def _bobbin(self, H, dev):
         a = dev.get("a") or (0, 0, 0)
@@ -424,13 +476,22 @@ class Spinneret(Kind):
         p = self.place(dev, slot)
         p.clear()
         p.update(FRESH)
+        dev.setdefault("st", {})["rest"] = False              # (the spars fold away: they stand raised for whoever is next)
         self._show(dev)
         ht = dev.get("held_t")
         if isinstance(ht, list) and 0 <= slot < len(ht):
             ht[slot] = None
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+        """Her part here is done: nothing more is drawn, and her blood goes back - in the world by the machine's own clock
+        (ease, work: within fifteen seconds), out of it at once (nothing works her place past this moment)."""
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
+        p = self.place(dev, slot)
+        p["hold"], p["eff"] = "ease", 0.0
+        if n is None:
+            self.give_back(H, hive, dev, slot, nid, None)
+        self._show(dev)
+        H.devices.touch(dev)
 
     # ============================================================================================ what the panel reads
     def exposure(self, H, hive, dev, slot, n, sm):
@@ -482,9 +543,10 @@ class Spinneret(Kind):
         why = self.why(hive, dev, p, med)
         k = self.pull(hive, dev) if held and why is None else 0.0
         plt, seal, snarl = f_(med.get("plt")), bool(st.get("seal")), bool(st.get("snarl"))
-        sat, rate = f_((dev.get("sat") or {}).get("ichor"), 1.0), ECO.rate(hive, dev)
+        sat, rate = self.ichor(dev), ECO.rate(hive, dev)
         slk, bob = f_(p["slk"]), f_(st.get("bob"))
-        silk = KS.field("spinneret", "makes", 2)["clotsilk"] * self.units(dev, GH, slk) * rate if k > 0 else 0.0
+        units = self.units(dev, GH, slk) if k > 0 else 0.0
+        silk = KS.field("spinneret", "makes", 2)["clotsilk"] * units * rate
         left = max(0.0, PLT_STOP - plt) / (PLT_GH * k) if k > 0 else 0.0
         rk = int(f_((dev.get("tray") or {}).get("clotsilk")) + 1e-9)
         faults = sum(1 for d in (hive.get("devices") or {}).values() if d.get("fault") or d.get("broken"))
@@ -492,6 +554,7 @@ class Spinneret(Kind):
         lit = self._pulse(H, dev, seal)
         return {
             "braked": not ECO.running(dev) or seal or snarl,
+            "idle": k <= 0, "feed": 0.6 * self.feed(hive, dev),             # (the load on her: panel_math reads a bank, full at 0.6)
             "circuit_ml": round(f_(p["circuit_ml"]), 1), "lines": bool(p["lines"]), "rest": bool(st.get("rest")),
             "silk": [round(bob, 2), round(f_(st.get("ten")), 2)],
             "bleed": "none" if not held else "open" if p["hold"] == "bleed" else "low" if p["hold"] in ("blood", "faint") else "closed",
@@ -510,12 +573,12 @@ class Spinneret(Kind):
                            "strand": round(f_(st.get("ten")), 2), "roll": 1.0 if rk else 0.0},
                      "n": {"arms": 2 if p["hold"] in ("bleed", "blood", "faint") else 0, "gland": 3 if seal else 1 if sat < 0.5 else 0,
                            "spool": 2 if snarl else 0, "rack": 1 if rk >= PEGS else 0}},
-            "turns": "%d a minute" % round((6.0 + 2.0 * f_(st.get("sp"))) * 9.55) if k > 0 else "still",
-            "broth": "%.1f ml an hour" % (silk * 20.0), "wound_h": "%.2f an hour" % silk,
+            "turns": "%d a minute" % round(SPIN_RAD * f_(st.get("sp")) * 9.55) if k > 0 else "still",
+            "broth": "%.1f ml an hour" % (KS.field("spinneret", "eats", 2)["ichor"] * units * sat), "wound_h": "%.2f an hour" % silk,
             "strand": "snarled" if snarl else "slack" if f_(st.get("ten")) < 0.4 else "drawing tight",
             "pegs": [1.0 if i < rk else 0.0 for i in range(PEGS)], "rk": rk, "bob": bob,
             "rack": [{"i": 0, "k": "clot_silk", "label": "Clot-silk bobbins", "n": rk}] if rk else [],
-            "gland": "sealed" if seal else "thin" if sat < 0.5 else "dripping" if k > 0 else "waiting",
+            "gland": "sealed" if seal else "dry" if sat <= 0 else "thin" if sat < 0.5 else "dripping" if k > 0 else "waiting",
             "pulses": lit, "waits": "%d" % faults,
             "tied": "Nothing waits for thread." if not faults else "%d machine%s to be tied up again, a bobbin or two each."
                     % (faults, " waits" if faults == 1 else "s wait"),
@@ -525,10 +588,14 @@ class Spinneret(Kind):
     def _stop(self, H, dev):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
         st["on"], pr["stopped"] = False, True
-        st["sp"] = st["drip"] = st["ten"] = 0.0
         pr["restart_t"] = round(H.now(), 1)
+        self._halt(dev)
+
+    def _halt(self, dev):
+        """Nothing is drawn from this moment on, not from the next tick."""
         for slot, _ in occupied(dev):
-            self.place(dev, slot)["eff"] = 0.0                # (nothing is drawn from this moment, not from the next tick)
+            self.place(dev, slot)["eff"] = 0.0
+        self._show(dev)
 
     def do_spars(self, H, hive, dev, slot, arg, by, conn):
         dev["st"]["rest"] = True
@@ -549,18 +616,21 @@ class Spinneret(Kind):
 
     def do_withdraw(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev, slot)["lines"] = False
+        self._show(dev)
 
     def do_toggle(self, H, hive, dev, slot, arg, by, conn):
         """The seal lock's right answer (its effect is the jam)."""
-        st = dev["st"]
-        st["seal"], st["sp"], st["drip"], st["ten"] = True, 0.0, 0.0, 0.0
+        dev["st"]["seal"] = True
+        self._halt(dev)
         return P.Done("The gland clenches and goes grey. Nothing drips.")
 
     def do_snarl(self, H, hive, dev, slot, arg, by, conn):
         """The thread thrown over the flyers: this bobbin gone, and what hung on the rack with it (the effect)."""
         st, pr = dev["st"], dev.setdefault("proc", {})
         pr["wound"] = float(int(f_(pr.get("wound"))))
-        st["snarl"], st["bob"], st["ten"], st["rk"] = True, 0.0, 0.0, 0
+        st["snarl"] = True
+        self._halt(dev)
+        st["rk"] = 0
 
     # ================================================================================================== her mind here
     def scores(self, c, d, cm, now):
@@ -635,7 +705,7 @@ class Spinneret(Kind):
                                                         ("broth", "Ichor dripped", "fn:broth")]),
                 W.spark("tension", "The thread's pull, the last minute", src="st.ten", n=60, every=1.0),
                 W.note("strand", "The strand", src="fn:strand"),
-                W.lamp("gland", "The gland", {"dripping": ("Dripping", 0), "waiting": ("Waiting", 0), "thin": ("Thin: short of ichor", 1),
+                W.lamp("gland", "The gland", {"dripping": ("Dripping", 0), "waiting": ("Waiting", 0), "thin": ("Thin: short of ichor", 1), "dry": ("Dry: no ichor", 2),
                                               "sealed": ("Sealed", 3)}, src="fn:gland"),
                 W.readout("bobbins", "Bobbins", rows=[("rk", "On the rack", "st.rk"), ("out", "Wound here", "dev.out")]),
                 W.strip("pegs", "The rack's six pegs", n=6, src="fn:pegs"),
@@ -678,7 +748,7 @@ class Spinneret(Kind):
         locks=[Lock("seal", "order", label="Seal the gland", verb="toggle", n=3, found=0.05, ok_text="The gland clenches shut.",
                     bad_text="The trough gels over and clears. Nothing reaches her.")],
         override="Spring the spars", overload=True, hive_verbs=("restart", "unjam", "retune", "rekey"),
-        toll={"plt": "med.plt", "braked": "fn:braked"}, vit=("hr", "bp", "spo2", "pain", "stress", "energy", "con"),
+        toll={"plt": "med.plt", "braked": "fn:idle", "power": "fn:feed"}, vit=("hr", "bp", "spo2", "pain", "stress", "energy", "con"),
         states={"sealed": ("Sealed", 3), "snarled": ("Snarled", 2), "spared": ("Sparing her", 1)},
         cos=[Cos("sheen", "color", "Thread sheen", "#f0b8a0"), Cos("gland", "range", "Gland glow", 0.5, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"sheen": "#f0b8a0", "gland": 0.5}, "Rose gold": {"sheen": "#e8a890", "gland": 0.7}},
