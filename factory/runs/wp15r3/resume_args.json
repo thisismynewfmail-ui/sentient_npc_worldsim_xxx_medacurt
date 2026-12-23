@@ -1,0 +1,13 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp15r3",
+   "title": "WP15R3 Logistics: the third post-merge fix (coordinator package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKL2zwgEEegmmDdj7sV"
+}
