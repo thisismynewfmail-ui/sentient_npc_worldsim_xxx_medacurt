@@ -267,7 +267,7 @@ const KIND = {
     D._mesh(S.g.murScript, S.m.glyph, v.scriptDv, near).renderOrder = 10;
     v.cuffs = D._inst(S.g.murCuff, S.m.chitin, dev.u, 2, v.att);
     v.s = { swell: 0.01, front: -9.01, run: 0.01, warm: 0.01, talk: 0.01, lift: 0.01, script: 0.01, scroll: 0.01, breath: 0.01, vis: 0.99 };
-    v.ph = dev.st.ph | 0;
+    v.ph = dev.st.ph | 0; v.odd = 1;
   },
 
   frame(D, dev, v, f) {
@@ -314,7 +314,8 @@ const KIND = {
     const m = D._model(e);
     v.cuffs.visible = !!m;
     if (!m) return;
-    D._raise(m, 0.3 + 0.2 * s.talk * dev.glowK);
+    D._raise(m, quiet ? 0.32 : 0.45);                                      // (constants: a number worked out here is boxed every frame)
+    if ((v.odd ^= 1)) return;                                              // (every other frame: her wrists rest)
     const pts = D._cuffPoints(m, v), M = D._m, sc = D._v[5];
     for (let i = 0; i < 2; i++) { const p = pts[i]; sc.x = p.r * 1.04; sc.y = 0.05; sc.z = p.r * 1.04; v.cuffs.setMatrixAt(i, M.compose(p.pos, p.quat, sc)); }
     v.cuffs.instanceMatrix.needsUpdate = true;

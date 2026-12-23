@@ -158,7 +158,9 @@ class Murmur(Kind):
     def voice(self, ah):
         """(how much she speaks, how much of it is hope), 0..1 each: what her will makes of it.  Out of the world (ah None) the
         row's constants."""
-        return 1.0 - KS.will(ah, "silence", SILENCE_BG), KS.will(ah, "hope", HOPE_BG)
+        if ah is None:
+            return 1.0 - SILENCE_BG, HOPE_BG
+        return 1.0 - clamp(f_(ah.get("silence"))), clamp(f_(ah.get("hope")))
 
     def draws(self, hive, dev):
         """What the horn can take of her voice now, 0..1: nothing stopped, broken, dark or shed."""
