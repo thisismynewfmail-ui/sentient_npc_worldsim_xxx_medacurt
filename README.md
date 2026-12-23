@@ -6,7 +6,7 @@ near you in full detail, far away in background processes — in a dark, mechani
 centuries of generated history and realistic biological and social topics and explicit mechanics.
 
 The game is a local Python server (simulation, AI, world generation) with an HTML/WebGL client
-(rendering, first-person play, UI). No third-party Python packages are needed.
+(rendering, first-person play, UI). Utilize any 3rd party libraries or dependencies needed an include them within a "requirements.txt".
 
 ## Play
 
