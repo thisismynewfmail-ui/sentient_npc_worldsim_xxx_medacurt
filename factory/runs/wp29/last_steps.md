@@ -1,60 +1,7 @@
-# wp29: the last steps of the agent that had not finished (stage: build; run wf_c5631d32-c9d; written 2026-12-23T13:13Z)
+# wp29: the last steps of the agent that had not finished (stage: build; run wf_c5631d32-c9d; written 2026-12-23T13:19Z)
 
 ## agent accae7ea596c5c6fb
 
-- GOT   total 276 / drwxr-xr-x 2 root root   4096 Dec 23 12:56 . / drwxr-xr-x 6 root root   4096 Dec 23 12:56 .. / -rw-r--r-- 1 root root 237826 Dec 23 12:56 eco_large_labor_3_steady.csv / -rw-r--r-- 1 root root  20729 Dec 23 12:56 eco_large_labor_3_steady.json / -rw-r--r-- 1 r
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; sed -i '/^import random$/d' tests/test_hollow_balance.py
-cat > $D/out/wp29/gct.py <<'E'
-import sys,time,gc
-sys.path[:0]=['tools','tests']
-import hollow_economy as E
-E.run_cell('small','labor',3,0.3,rule='short')
-def go():
-    E._PLANS.clear(); c=time.process_time()
-    for s,d in (('small','labor'),('medium','harvest')): E.run_cell(s,d,3,3.0,rule='short',wide=3)
-    return time.process_time()-c
-P=E.HS.Pace(4)
-for i in range(4):
-    for on in (1,0):
-        P.ms.clear(); P.tick(10); (gc.enable if on else gc.disable)(); t=go(); gc.enable(); P.tick(10); print('gc',on,ro
-- GOT   wp29 gct rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125709_2777_gct.log / # hrun wp29 timed 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/gct.py / gc 1 2.56 quiet 1.49 / gc 0 2.0 quiet 1.23 / gc 1 1
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; O=$D/out/wp29; grep -n '"5"\|_5_\|seed 5\|== 5' tests/test_hollow_balance.py
-sed -i 's/"--seed", "5"/"--seed", str(SEED)/; s/"eco_small_harvest_5_steady"/"eco_small_harvest_%d_steady" % SEED/; s/j\["seed"\] == 5/j["seed"] == SEED/; s/"seed 5" in lines/"seed %d " % SEED in lines/; s/"--seeds", "5"/"--seeds", str(SEED)/' tests/test_hollow_balance.py; git diff tests | grep "^+.*SEED"
-$D/plan/bin/hrun wp29 timed 200 tests/test_hollow_balance.py; L=$(ls -t $D/runs/wp29/logs/*balance.log|head -1); grep "FAIL\|suite takes\|Error\|failures" $L; cat $O/scen10/matrix.txt; for 
-- GOT   523:        base = ["--size", "small", "--doctrine", "harvest", "--days", "0.25", "--seed", "5", "--no-h13"] / 525:        name = os.path.join(out, "eco_small_harvest_5_steady") / 531:        check(rc == 0 and j["seed"] == 5 and len(rows) == 6 and {"bank1", "band3
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt; O=$D/out/wp29; W=$R/.claude/worktrees/fp-wp29; cd $W
-git add tests/test_hollow_balance.py && git commit -q -F - <<'EOF'
-Hollow factory WP-29: the balance suite's time by the suites' shared clock
-
-hollowstand.Pace came with the preview and is what every other suite's time
-bound goes by; the suite's own copy of the idea goes.  The tool's section
-stands on the cells' own plan (one plan less to lay out).
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKK4N1zTca92zEzVcDN
-EOF
-git cat-file -p HEAD | grep -c '^gpgsig'
-cat > $O/whatif.py <<'
-- GOT   1 / wp29 whatif rc=0 35s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125810_3186_whatif.log / # hrun wp29 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/whatif.py / # cwd /home/user/sentient_npc_worlds
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; H=$D/plan/bin/hrun; cd $O/future
-cat > $O/batch/b2.sh <<E
-cd $O/future
-$H wp29 light 300 tests/test_hollow_balance.py
-$H wp29 light 300 $O/whatif.py
-$H wp29 heavy 900 tools/hollow_economy.py --size large --doctrine labor --days 30 --seed 3 --out $O/f_acc30
-$H wp29 heavy 1500 tools/hollow_economy.py --wave 1 --as-live wave1 --out $O/f_wave1
-$H wp29 heavy 3000 tools/hollow_economy.py --matrix --days 30 --out $O/f_matrix30
-E
-bash $O/batch/b2.sh > $O/batch/b2.out 2>&1 &
-sleep 75; cat $O/batch/b2.out $O/batch/b1.out; L=$(ls -t $D/runs/wp29/logs/*balance.log|head -1); grep -v "^ok" $L | cut -c1-400; grep "suite takes" $L; cat $(ls -
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; sed -n 2181,2325p tools/hollow_economy.py; F=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/efa339f6-aebc-5c09-b9e1-ee5584dda5b8/tool-results/bnoshnciv.txt; tail -c 18000 $F
-- GOT   wp29 test_hollow_balance rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125853_3309_test_hollow_balance.log / wp29 whatif rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125910_3351_whatif.
-- GOT   # ====================================================================== a wave's check (plan 2.0) / # the waves' kinds, and what a run of the ledger can show of their own scenarios (the plan's "wave scenario it must show"; / # the rest of those are the browser's,
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; H=$D/plan/bin/hrun; sed -n 2136,2155p tools/hollow_economy.py; for t in economy words registry tools; do $H wp29 light 300 tests/test_hollow_$t.py; done; grep -h "^FAIL" $(ls -t $D/runs/wp29/logs/*test_hollow_{economy,words,registry,tools}.log | head -8) | head; python3 -B $D/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/wp29 --allow $D/runs/wp29/allow.txt; git status --short; cat $D/out/wp29/batch/b?.out; python3 -c "import numpy" 2>&1
-- GOT   def code_hash(): /     """The game's Hollow and this tool as they are now: a cell of the matrix made by other code is made again.""" /     if not _CODE: /         h = hashlib.sha1() /         files = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, "sent
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; tail -45 $O/wave1/matrix.txt; ls $O; cat $O/f_acc30/*.txt | head -60; tail -3 $(ls -t $D/runs/wp29/logs/*hollow_economy.log | sed -n 1,2p)
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   Exit code 1 / large  labor       3 no_heart                  62> 64/156  .32  .33  .36    331   .53   .04    .  s  s  s  X  s  .  .  .  s  s  X  -  X / small  labor       3 sabotage:inmost:bleed:5   30> 32/ 75  .53  .61  .68      7    .5   .07    .  s  s  s  X  s 
 - GOT   
 - DID   Monitor: balance harness batches finishing | D=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29; n=0; while true; do c=$(cat $D/batch/b1.out $D/batch/b2.out | wc -l); if [ $c != $n ]; then tail -qn1 $D/batch/b1.out $D/batch/b2.out | cut -c1-90; n=$c; fi; [ $c -ge 9 ] && break; pgrep -f batch/b >/dev/null || { echo "batches gone"; break; }; sleep 10; done
 - GOT   Monitor started (task bofv55eh4, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
@@ -149,3 +96,54 @@ git add tools/hollow_economy.py tests/test_hollow_balanc
 - GOT   Command running in background with ID: bp9d7sbq4. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/efa339f6-aebc-5c09-b9e1-ee5584dda5b8/tasks/bp9d7sbq4.output. If it exits while you are still working you will be notified,
 - DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; until [ $(cat $O/batch/b4.out 2>/dev/null | wc -l) -ge 3 ]; do sleep 5; done; cat $O/batch/b[34].out | cut -c1-60; cd $O/future; grep -A3 "SHORT \*" $O/f_wave1/eco_small_labor_3_sab*stepmill*.txt $O/f_wave1/eco_large_labor_3_sab*stepmill*.txt $O/f_wave1/eco_small_labor_3_sab*galley*.txt| sed 's/.*txt.//' | cut -c1-200
 - DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; cat $O/acc30/*.txt | grep -A4 "SHORT \*\|^first"; tail -48 $O/f_wave1/matrix.txt; ls $O/matrix30 $O/f_matrix30 | wc -l
+- GOT   wp29 hollow_economy rc=0 33s fails=0 log=/tmp/claude-0/s/700 / wp29 hollow_economy rc=0 16s fails=0 log=/tmp/claude-0/s/700 / wp29 hollow_economy rc=0 218s fails=0 log=/tmp/claude-0/s/70 / wp29 test_hollow_balance rc=0 11s fails=0 log=/tmp/claude-0/ / wp29 hollow_econ
+- GOT   SHORT * H5.dark    deck-hours dark, deck by deck: [581 583 581] (0) /               from 132.9 gh (day 5 18:53): the decks draw 0.22 pu (deck 1 0.00, care 0.00), 0.00 made: dynamo 0/6 /               places (nobody sent: nobody free to go); the battery 1.6 cells (
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/future; grep -n "tagged\|\"tags\"\|\.tags" sentient/hollow/*.py | cut -c1-200 | head -60; cat ../../../runs/integ/from_*.md 2>/dev/null | grep -n "tag" | cut -c1-300 | head; ls ../../../runs/wp22; sed -n 1,60p ../../../runs/wp22/from_integ.md | cut -c1-700
+- GOT   sentient/hollow/alien_actions.py:2883:    tags = her.tags / sentient/hollow/alien_actions.py:3035:            if not (r.get("kin") or r.get("like", 0.0) > 0.4 or "love" in (r.get("tags") or ())): / sentient/hollow/alien_actions.py:3055:        tags = her.tags / sent
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; cd $O/future; sed -n 3440,3535p sentient/hollow/economy.py; grep -n "TAG_MARGIN_H" sentient/hollow/*.py | head
+cat > $O/tag.py <<'E'
+import sys
+sys.path[:0]=['tools','tests']
+import hollow_economy as E
+from sentient.hollow import alloc as AL, economy as ECO
+last=[None]
+real=E.Meter.beat
+def beat(self,*a):
+    r=real(self,*a); w=self.w; gh=w.now()/E.GH; sab=w.hive['eco'].get('sab') or {}
+    if gh>=119 and int(gh)%6==0:
+        print('gh %5.1f'%gh,{k:(round((v.get('until') or 0)/E.GH,1),v.get('eff')) for k,v in sab.items()},'torque %.2f sap %.2f'%(w.hive['eco']['line']['torque'],w.hive['eco']['line']['sap']),'stair',[(d.get('br
+- GOT   return [] /     of = t.get("of") /     if isinstance(of, list): /         return [e for e in of if isinstance(e, dict)] /     if t.get("until") is None: /         return [] /     return [{k: t[k] for k in ("dev", "eff", "by", "t", "until", "lvl") if k in t}] /  /  / def _merged
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; grep -n "def why_empty" -A 22 tools/hollow_economy.py; grep -n "def back(" -B3 -A 24 tools/hollow_economy.py; grep -n 'res\["empty"\] = ' -B6 -A10 tools/hollow_economy.py; grep -n "def live_tags" -A 14 sentient/hollow/alloc.py
+- GOT   968:    def why_empty(self, k): / 969-        """'nobody sent: energy > 0.7 refused 12 of 12' - from the last decision; '' when the kind was staffed.""" / 970-        who, no, sent, poor = self.gate.get(k, (0, None, 0, None)) / 971-        if not no: / 972-           
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; cd $W; python3 -B - <<'E'
+p="tools/hollow_economy.py"; s=open(p).read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''        self.blind = None                                   # why the gates''','''        self.tag, self.hand, self.still = (), {}, 0.0       # the tags of the last decision; tag -> gh; gh nobody was sent for them
+        self.blind = None                                   # why the gates''')
+sub('''        self.t_dec, self.gate = now, {}
+''','''        self.t_dec, self.gate, self.tag = 
+- GOT   365:            self.director, self.hist, self.explorers, self.wm = Director(), None, None, None / 634:            m = me.m / 754:        self.down, self.dorm = {}, None / 1180:            self.dorm = [round(gh, 2), total, len(hive.get("units") or ())] / 1354:        
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; cd $W; python3 -B - <<'E'
+p="tests/test_hollow_balance.py"; s=open(p).read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''    missed = [k for k, change in plants if reread(change).get(k, True)]
+''','''    missed = [k for k, change in plants if reread(change).get(k, True)]
+    still, run.m.still = run.m.still, 24.1              # (and a tag that never ends: nobody sent to work for a day)
+    missed += ["S.free"] if reread(lambda tr: None).get("S.free", True) else []
+    run.m.still = still
+''')
+sub("   
+- GOT   wp29 test_hollow_balance rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/131841_9108_test_hollow_balance.log / ok   the jam's 5 signs and F1(2)'s three each fail when their part is not there (missed: none) / -- a look ahead: the
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$D/out/wp29; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; H=$D/plan/bin/hrun; cd $W; git merge -q --no-ff factory-next -m "Merge factory-next into fp/wp29 (the hives' documentation up to today's code, two suites)
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKK4N1zTca92zEzVcDN" 2>&1 | tail -3; git cat-file -p HEAD | grep -c '^gpgsig'; git status --short|head; git diff --stat HEAD^1 | tail -3
+grep -n "hollow_economy\|hollow_balance\|^## " docs/testing.md | cut -c1-200; grep -n "^### Debugging" -A 30 docs/hollow.md | cut -c1-200 | head -40
+rm -rf $O
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29; for i in $(seq 110); do [ -f $O/f_matrix30/matrix.txt ] && break; sleep 5; done; sed -n 1,200p $O/f_matrix30/matrix.txt; ls $O/f_matrix30/*.json | wc -l
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+- GOT   [Tool call skipped: your task was stopped before this call ran. Run it only if a later message tells you to continue.]
