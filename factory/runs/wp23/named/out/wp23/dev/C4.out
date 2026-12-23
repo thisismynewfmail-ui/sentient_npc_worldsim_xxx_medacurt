@@ -1,0 +1,27 @@
+# hrun wp23 heavy 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/sec.sh C4
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  queued 2026-12-23T13:16:45+00:00
+# start 2026-12-23T13:16:54+00:00 on heavyX
+
+== a small world with a factory hive
+ok   a small world (made)
+ok   a small factory hive founded (h1)
+     made in 23 s
+ok   a small factory hive's crew of 24 in the world (24 of 24)
+ok   C7 in the generator's own hive too, everyone's home is on the deck it works ([])
+
+== C4. across the decks by the tube
+ok   C4 a captive in h1:cocoon:2, stations on decks 3 and 1
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23/tests/test_hollow_castes2.py", line 1817, in castes
+    fn(x, seed)
+    ~~^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23/tests/test_hollow_castes2.py", line 1297, in w_capsule
+    o = order_to(x, her, to["id"], why="need:berth")
+                         ~~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+FAIL C4: the checks ran to the end
+ok   no errors: []
+
+7 checks, 1 failed, 26.5 s
+FAIL C4: the checks ran to the end
+# rc=1  28s (after 9s in the queue)

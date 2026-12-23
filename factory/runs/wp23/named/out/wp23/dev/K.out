@@ -1,0 +1,30 @@
+# hrun wp23 heavy 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/sec.sh K
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  queued 2026-12-23T13:04:23+00:00
+# start 2026-12-23T13:05:02+00:00 on heavyX
+
+== a small world with a factory hive
+ok   a small world (made)
+ok   a small factory hive founded (h1)
+     made in 17 s
+ok   a small factory hive's crew of 24 in the world (24 of 24)
+ok   C7 in the generator's own hive too, everyone's home is on the deck it works ([])
+
+== K. the rest of what is theirs to do
+FAIL K a fault in view (h1:organ:3): a Wright of its deck comes and mends it with its own hands (n986 after 2315 ticks, 1.2 m from its stand)
+ok   ... out of the hive's stores: {'clotsilk': (12.0, 11.0), 'plates': (60.0, 59.0)}
+FAIL K the tube without breath: a Drone (None) carries the crate from deck 3 up to the Vault Hall in its arms (decks [], tend [], None ticks)
+ok   K a woman at a loom under a crown
+ok   ... a Keeper of her deck comes to her (n981; tend [('loom', 'round')])
+ok   ... it is the crown he eases (0.91), at arm's length (0.9 m): she stays where she was, no cord, nothing harder
+ok   K a Mask sits at the glass and watches her ({'by': 'n954', 'd': 0.15581495057007322, 'anim': 'sit', 'look': ('ent', 'n966')})
+ok   ... and gets up when the chair before it is empty
+FAIL K the rhythm of the hive stops: all 24 of them stand still where they are (21 of them; 0.00 m moved in 2 s)
+ok   ... then they go on, and one Sentinel goes to stand before the column (['n963'])
+ok   K out of the world too: the order for her who was let go meanwhile is not carried out, the other is in the pen (['loose', 'pen'])
+ok   no errors: []
+
+16 checks, 3 failed, 153.2 s
+FAIL K a fault in view (h1:organ:3): a Wright of its deck comes and mends it with its own hands (n986 after 2315 ticks, 1.2 m from its stand)
+FAIL K the tube without breath: a Drone (None) carries the crate from deck 3 up to the Vault Hall in its arms (decks [], tend [], None ticks)
+FAIL K the rhythm of the hive stops: all 24 of them stand still where they are (21 of them; 0.00 m moved in 2 s)
+# rc=1  155s (after 39s in the queue)

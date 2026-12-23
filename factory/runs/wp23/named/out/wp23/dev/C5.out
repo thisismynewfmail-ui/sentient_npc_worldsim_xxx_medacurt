@@ -1,0 +1,21 @@
+# hrun wp23 heavy 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/sec.sh C5
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  queued 2026-12-23T13:04:23+00:00
+# start 2026-12-23T13:04:23+00:00 on heavyX
+
+== a small world with a factory hive
+ok   a small world (made)
+ok   a small factory hive founded (h1)
+     made in 24 s
+ok   a small factory hive's crew of 24 in the world (24 of 24)
+ok   C7 in the generator's own hive too, everyone's home is on the deck it works ([])
+
+== C5. the Carillon's call
+ok   C5 a Keeper at the bells rings the arches' pattern ([('arches', 'n982')]; tend ['call'])
+ok   ... the hushed one gets up and walks there by herself: h1:berth:8, nobody's cord on her, nobody hunting her ([('hollow_called', 'walk')])
+ok   ... the other hums over it and stays: a Keeper leads her by hand
+ok   C5 its striker wedged: nobody is called, a Keeper leads her (cord ['n967'], rung 0)
+ok   no errors: []
+
+9 checks, 0 failed, 36.7 s
+ALL OK
+# rc=0  38s (after 0s in the queue)

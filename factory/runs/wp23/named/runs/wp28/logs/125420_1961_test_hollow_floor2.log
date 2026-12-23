@@ -1,0 +1,270 @@
+# hrun wp28 light 900 :: python3 -B tests/test_hollow_floor2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  queued 2026-12-23T12:54:20+00:00
+# start 2026-12-23T12:54:20+00:00 on light1
+seed 20261223 (again: --seed 20261223); 14 kinds
+-- F-L: the ladder from the registry - stop, session end, exit, soft, hard, lethal
+ok   the floor's marks for blood rise: clear 0.33, soft 0.36, hard 0.4, lethal 0.5 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for water rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for food rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for air rise: clear 10, soft 13, hard 23, lethal 48 (a let-out woman held 2 short of it)
+ok   the floor's marks for cold rise: clear 1.5, soft 2, hard 3, lethal 9 (a let-out woman held 2 short of it)
+ok   the floor's marks for heat rise: clear 2, soft 2.5, hard 3.5, lethal 6 (a let-out woman held 1.5 short of it)
+ok   F-L berth: 0 stop(s), 4 exit(s), its session and caps in the ladder's order
+ok   F-L frame: 4 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L cocoon: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L loom: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L memory: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L cradle: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L organ: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L dynamo: 2 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L maw: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L vine: holds nobody
+ok   F-L echo: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L skinvat: holds nobody
+ok   F-L rest: holds nobody
+ok   F-L nexus: holds nobody
+-- F-R: where a failing body goes - the kind for the vital, her own deck first, 24 m, else beside it with an order
+ok   a woman short of water goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of food goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of blood goes to orchard then cradle then berth then arbour (orchard cradle berth arbour)
+ok   a woman short of cold goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of heat goes to cradle then orchard then berth (cradle orchard berth)
+ok   a woman short of air goes to cradle (cradle)
+ok   a woman short of plasma goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of hb goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of plt goes to orchard then cradle then berth (orchard cradle berth)
+ok   a woman short of strain goes to somnarium then cradle (somnarium cradle)
+ok   a woman short of energy goes to somnarium then cradle (somnarium cradle)
+ok   a woman short of hoarse goes to cradle (cradle)
+ok   a woman short of injury goes to arbour then cradle (arbour cradle)
+ok   ... and while a part of her bleeds to the arbour first
+ok   a failing vital is never sent to the somnarium
+ok   a first hive has its own two: the cradle, then the rack
+ok   her own deck first, then the kind, then the nearest: orchard here, orchard here, far, cradle here, berth here, orchard above
+ok   at once only on her own deck; a fever to the cradle; no air: the cradle alone
+ok   a bleeding woman to the arbour
+ok   a place switched off is none
+ok   nor a broken one
+ok   nor a stasis pod in a hive with no power
+ok   nor a full one
+ok   nor one on a dark deck
+ok   let go past its hard mark (blood 0.402): in the orchard at once, 10 m off (orchard)
+ok   let go past its hard mark (water 0.51): in the orchard at once, 10 m off (orchard)
+ok   let go past its hard mark (food 0.51): in the orchard at once, 10 m off (orchard)
+ok   let go past its hard mark (air 23.5): in the cradle at once, 10 m off (cradle)
+ok   let go past its hard mark (cold 3.12): in the orchard at once, 10 m off (orchard)
+ok   let go past its hard mark (heat 3.55): in the cradle at once, 10 m off (cradle)
+ok   the only place 25 m off: set down beside it, tended, one order at prio 3 to it ([{'id': 'm2', 'to': 'h1:orchard:40', 'why': 'failing', 't': 5004.0, 'prio': 3}])
+ok   ... where a Keeper finds her: beside the device, loose
+ok   the only place a deck above, 11 m off: set down beside it, tended, one order at prio 3 to it ([{'id': 'm2', 'to': 'h1:orchard:42', 'why': 'failing', 't': 5004.0, 'prio': 3}])
+ok   ... where a Keeper finds her: beside the device, loose
+ok   a step from death in the loom: set down beside it, alive (blood loss 0.480), tended
+ok   a step from death in the cradle: set down beside it, alive (blood loss 0.480), tended
+ok   a step from death in the orchard: set down beside it, alive (blood loss 0.480), tended
+ok   a step from death in the berth: set down beside it, alive (blood loss 0.480), tended
+ok   her order stands, the same one, its time renewed (118 s on)
+ok   a Keeper is on its way: never taken out of its hands, full or not
+ok   nobody carried it out and its place is full: the next best (['h1:orchard:53'])
+ok   no place left: she stays where she is, tended
+ok   a place mended: she is sent for within 30 s
+ok   four failing at once, an orchard's six places: an order each ({'h1:orchard:55': 4})
+ok   ... one place left there and one in a cradle: neither forgotten, none asked for all ({'h1:orchard:55': 3, 'h1:cradle:54': 1})
+ok   out of the world she is taken there, a deck away (h1:orchard:57)
+ok   a first hive does the same with its cradle ([{'id': 'v1', 'to': 'h1:cradle:2', 'why': 'failing', 't': 5004.0, 'prio': 3}])
+-- D1(a): let out by the floor, and nobody comes - twelve game hours on a cold dark deck
+ok   blood at 40x: let out beside it, tended
+ok   blood at 40x: twelve hours on she lives, nothing past its hard mark
+ok   blood at 40x: watched all that time, held by nothing
+ok   blood at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   water at 40x: let out beside it, tended
+ok   water at 40x: twelve hours on she lives, nothing past its hard mark
+ok   water at 40x: watched all that time, held by nothing
+ok   water at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   food at 40x: let out beside it, tended
+ok   food at 40x: twelve hours on she lives, nothing past its hard mark
+ok   food at 40x: watched all that time, held by nothing
+ok   food at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   air at 40x: let out beside it, tended
+ok   air at 40x: twelve hours on she lives, nothing past its hard mark
+ok   air at 40x: watched all that time, held by nothing
+ok   air at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   cold at 40x: let out beside it, tended
+ok   cold at 40x: twelve hours on she lives, nothing past its hard mark
+ok   cold at 40x: watched all that time, held by nothing
+ok   cold at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   heat at 40x: let out beside it, tended
+ok   heat at 40x: twelve hours on she lives, nothing past its hard mark
+ok   heat at 40x: watched all that time, held by nothing
+ok   heat at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   blood and all the others at 40x: let out beside it, tended
+ok   blood and all the others at 40x: twelve hours on she lives, nothing past its hard mark
+ok   blood and all the others at 40x: watched all that time, held by nothing
+ok   blood and all the others at 40x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   blood at 200x: let out beside it, tended
+ok   blood at 200x: twelve hours on she lives, nothing past its hard mark
+ok   blood at 200x: watched all that time, held by nothing
+ok   blood at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   water at 200x: let out beside it, tended
+ok   water at 200x: twelve hours on she lives, nothing past its hard mark
+ok   water at 200x: watched all that time, held by nothing
+ok   water at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   food at 200x: let out beside it, tended
+ok   food at 200x: twelve hours on she lives, nothing past its hard mark
+ok   food at 200x: watched all that time, held by nothing
+ok   food at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   air at 200x: let out beside it, tended
+ok   air at 200x: twelve hours on she lives, nothing past its hard mark
+ok   air at 200x: watched all that time, held by nothing
+ok   air at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   cold at 200x: let out beside it, tended
+ok   cold at 200x: twelve hours on she lives, nothing past its hard mark
+ok   cold at 200x: watched all that time, held by nothing
+ok   cold at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   heat at 200x: let out beside it, tended
+ok   heat at 200x: twelve hours on she lives, nothing past its hard mark
+ok   heat at 200x: watched all that time, held by nothing
+ok   heat at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   blood and all the others at 200x: let out beside it, tended
+ok   blood and all the others at 200x: twelve hours on she lives, nothing past its hard mark
+ok   blood and all the others at 200x: watched all that time, held by nothing
+ok   blood and all the others at 200x: warmed to the halls' band and fed as the halls feed (core 35.9 C, hunger 0.45, thirst 0.45)
+ok   she may get up and walk; nothing is done to her any more
+ok   taken out of there by anyone: out of the hive's hands, the watch ends
+ok   carried out into the winter: never past the mark, and not warmed out there (core 34.0 C)
+ok   a wound someone gives her there kills her, as it would anyone (blood loss 0.516)
+ok   the wound she was let out with never does (blood loss 0.318)
+ok   a working device will not have her while she fails
+ok   in a place of recovery the watch is over
+ok   passing through the arch does not end it
+ok   in a niche: as long as she fails, no longer
+ok   her body clear again but nobody has taken her in: watched still
+ok   clear, and at work again: over
+ok   dead: over
+ok   the record is plain JSON, the index has it too
+ok   loaded again she is watched as before (core 35.9 C)
+ok   let out well (power): twelve hours on the cold deck and she is well still (coldest 35.9 C)
+ok   let out well (bound): twelve hours on the cold deck and she is well still (coldest 35.9 C)
+ok   freed by the player, and well: hers to walk away
+ok   a day in a niche nobody saw, and back in the world: her strain is what the index kept (0.400, 0.400, not 0.6)
+ok   taken to recovery while nobody saw, and back in the world: in the cradle, no longer watched
+-- D1(d): the floor on every deck, all Keepers busy, the hive in SHED
+ok   deck 1 at 40x in SHED, nobody coming for two game days (cocoon, frame, memory, organ): 6 of 13 let out, 0 failing still and sent for, nobody dead, nothing past its hard mark
+ok   deck 2 at 200x in SHED, nobody coming for two game days (cocoon, echo, frame, loom): 7 of 13 let out, 0 failing still and sent for, nobody dead, nothing past its hard mark
+ok   deck 3 at 40x in SHED, nobody coming for two game days (cocoon, dynamo, memory, organ): 7 of 13 let out, 0 failing still and sent for, nobody dead, nothing past its hard mark
+-- F-B, D7: every deficit recovers, in the cradle, in a niche and once she is free
+ok   plasma: -0.25 a game day out of a device, -0.75 in the cradle (-0.25, -0.75)
+ok   strain: -0.2 a game day out of a device, -0.6 in the cradle (-0.2, -0.6)
+ok   hoarse: -0.2 a game day out of a device, -0.6 in the cradle (-0.2, -0.6)
+ok   hb: -0.06 a game day out of a device, -0.12 in the cradle (-0.06, -0.12)
+ok   plt: -0.25 a game day out of a device, -0.5 in the cradle (-0.25, -0.5)
+ok   tone: -0.05 a game day out of a device, -0.1 in the cradle (-0.05, -0.1)
+ok   hush: -0.35 a game day out of a device, +0.96 in the cradle (-0.35, +0.96)
+ok   calls: -0.35 a game day out of a device, +0 in the cradle (-0.35, +0)
+ok   titre: -0.05 a game day out of a device, -0.05 in the cradle (-0.05, -0.05)
+ok   her muscle: -0.1 a day held still, -0.02 at labour, nothing in stasis
+ok   out: one step of up to a hundred hours = hundreds of short ones (worst 0.00043, bone)
+ok   in the vapour: one step of up to a hundred hours = hundreds of short ones (worst 0.0004, strain)
+ok   free: one step of up to a hundred hours = hundreds of short ones (worst 0.00038, hush)
+ok   in the cradle, a bell rung 12 hours: the same at a beat of 20, 120 and 1200 s (1e-05), and in the world at 40x and 200x (1e-05, bone)
+ok   ... the bell's pattern learned, the others kept ({'in': 1.0, 'still': 0.4})
+ok   in the cradle 20 hours: the same at a beat of 20, 120 and 1200 s (1.7e-05), and in the world at 40x and 200x (1.7e-05, bone)
+ok   ... every deficit less than it was
+ok   in a niche 16 hours: the same at a beat of 20, 120 and 1200 s (1.3e-05), and in the world at 40x and 200x (2e-05, strain)
+ok   in the rack 20 hours: the same at a beat of 20, 120 and 1200 s (0), and in the world at 40x and 200x (0, tone)
+ok   ... and her clock stands still there: nothing drifts, nothing mends (0 tone)
+ok   free: plasma 0.6 gone after 2.5 game days (2.4 by its rate)
+ok   free: hb 0.3 gone after 5.0 game days (5.0 by its rate)
+ok   free: plt 0.4 gone after 1.7 game days (1.6 by its rate)
+ok   free: strain 0.85 gone after 4.6 game days (4.2 by its rate)
+ok   free: hoarse 0.85 gone after 4.6 game days (4.2 by its rate)
+ok   free: hush 0.9 gone after 2.9 game days (2.6 by its rate)
+ok   free: her muscle back within three game days on her own feet (0.80)
+ok   1 dose(s): the titre follows the Thorn's curve (3e-09); one whose times the Thorn keeps is left to it, and runs out by it once she is free (5.6e-17)
+ok   2 dose(s): the titre follows the Thorn's curve (6.3e-09); one whose times the Thorn keeps is left to it, and runs out by it once she is free (1.1e-16)
+ok   3 dose(s): the titre follows the Thorn's curve (6.3e-09); one whose times the Thorn keeps is left to it, and runs out by it once she is free (3.3e-10)
+ok   a whole day under the bells: the hush gone after 2.75 game days, the call after 2.75: within three, as the design says
+ok   few platelets: the same cut sheds 33 % more, never past the Spinneret's own mark's 35
+ok   thin blood: she is the more tired for it (0.91 to 0.76), no further than the Orrery's own mark
+-- D6: one draw a game day, whichever machine draws - and a hive nobody watched for days
+ok   the framework's rule is the allocator's: [['med.draw_h', '>=', 24.0]]
+ok   every kind that draws her blood or plasma is in it (frame orrery spinneret thorn bellows bloom)
+ok   the frame stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the frame: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the frame
+ok   the orrery stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the orrery: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the orrery
+ok   the spinneret stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the spinneret: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the spinneret
+ok   the thorn stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the thorn: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the thorn
+ok   the bellows stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the bellows: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the bellows
+ok   the bloom stamps her last draw, in the world and out of it (5120.0, 5250.0)
+ok   drawn by the bloom: no draw kind takes her again that day
+ok   ... the bench does
+ok   ... and a day later so does the bloom
+ok   six game days of a harvest hive's own mind: 24 draws, by frame 13, bellows 5, spinneret 3, orrery 2, thorn 1
+ok   never two of a woman's within a game day (the closest 29.5 hours apart: w12 at h1:frame:1; a beat of 50 s)
+ok   a hive of 26 left for 3.2 game days, loaded from its files and entered again: 11 held, 15 out of it, nobody worse, nothing past a mark
+ok   a hive of the first generation of 26 left for 4.6 game days, loaded from its files and entered again: 16 held, 10 out of it, nobody worse, nothing past a mark
+-- INJ: what labour breaks - a bone in some 600 hours of it, in a hive that can mend it - asked for, mended, gone
+ok   a factory hive with its Arbour: 18 breaks in 9555 hours of labour, one in 530
+ok   the forearm at the loom, the shin on the wheel: {('loom', 'forearm'): 12, ('dynamo', 'shin'): 6}
+ok   one without: none in 3840 hours
+ok   one whose Arbour is broken: none in 3840 hours
+ok   a first hive: none in 3840 hours
+ok   four hours at the loom wear as much near as far (0.00533, 0.00533), a worn-out woman's bones more (0.03040)
+ok   it cracks at the loom: her r_forearm, closed, nothing bleeds, pain 0.50
+ok   her work there is over, and a Keeper sent to bring her to the Arbour (failing:injury)
+ok   she remembers it
+ok   no wheel takes her, and nobody takes her for rested (strain 0.30)
+ok   three hours in its resin: knit 0.426 - the framework's own knitting stands still there
+ok   seven: it holds, and nothing is left on her record
+ok   and the wheel takes her again
+ok   out of sight: her r_shin on the wheel, then the Arbour, and it holds (dynamo then arbour)
+ok   back in the world she is whole
+ok   ten hours in a niche, out of it: knit 0.400 from 0.1
+ok   ten hours in a niche, in the world: knit 0.388 from 0.1
+ok   ten hours in the cradle, out of it: knit 0.550 from 0.1
+ok   ten hours in the cradle, in the world: knit 0.532 from 0.1
+ok   ten hours in the berth, out of it: knit 0.100 from 0.1
+ok   ten hours in the berth, in the world: knit 0.100 from 0.1
+ok   one step of sixty hours lands where 1200 do (strain 0.0000, 0.0000)
+ok   while it is open her strain stays at 0.3, then falls
+ok   free, a day on: it holds, and does not ache
+ok   an arm broken before she was taken: no loom (hurt), and the cradle knits it
+ok   a splint sets it: struck off her record
+ok   a break nobody saw is there as she comes back into the world (in the arbour)
+ok   a break nobody saw is there as she comes back into the world (in the loom)
+-- BRUTE: a kind whose code does the worst it can - the framework holds it, and its gate refuses it
+[hollow] brute's on_enter went past what a device may do to a body (blood, water, food, air, heat, toxin, bac, bone, organ, wound, bleeding, intimate, death - f0): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   nobody dies of it, no bone broken, no wound, no organ, no intimate part, nothing past a hard mark: 680 times put back, 14 let out, 17 sent for
+ok   ... and its own gate is red: 40 sorts of fault on a well body
+-- F-Z: 13 bodies, two game days, 40x and 200x, in the world and out of it (seed 20261223)
+ok   F-Z berth: back: held 39, beats 142, held 18720 (1.0 s)
+ok   F-Z frame: back in 4, back: held 39, beats 142, eased 58, fetched 1, held 18520, loose 200, moved on 1, out: floor 3, set down 3 (1.8 s)
+ok   F-Z cocoon: back in 3, back: held 13, back: out 26, beats 142, eased 57, fetched 3, held 18540, loose 180, out: floor 4, set down 4 (1.3 s)
+ok   F-Z loom: back in 42, back: held 18, back: out 21, beats 142, eased 110, fetched 7, held 14858, loose 3862, moved on 1, out: bound 41, out: floor 7, set down 48 (1.3 s)
+ok   F-Z memory: back in 161, back: out 39, beats 142, eased 51, fetched 4, held 6989, loose 11731, out: bound 176, out: floor 4, set down 180 (1.6 s)
+ok   F-Z cradle: back: held 39, beats 142, held 18720 (1.3 s)
+ok   F-Z organ: back in 3, back: held 33, back: out 6, beats 142, eased 57, fetched 3, guard 1, held 18500, loose 220, out: floor 4, set down 4 (1.3 s)
+ok   F-Z dynamo: back in 42, back: held 18, back: out 21, beats 142, eased 110, fetched 4, guard 1, held 14956, loose 3764, moved on 4, out: bound 40, out: floor 4, set down 44 (1.3 s)
+ok   F-Z maw: back in 71, back: held 39, beats 142, eased 29, fetched 3, guard 9, held 18181, loose 539, out: floor 4, sent on 70, set down 7 (1.4 s)
+ok   F-Z vine: beside 26 (0.5 s)
+ok   F-Z echo: back in 172, back: out 39, beats 142, eased 51, fetched 3, held 6939, loose 11781, out: bound 183, out: floor 4, set down 187 (1.2 s)
+ok   F-Z skinvat: beside 26 (0.4 s)
+ok   F-Z rest: beside 26 (0.6 s)
+ok   F-Z nexus: beside 26 (0.4 s)
+ok   the suite takes 21 s of CPU, under 120
+
+all 253 checks pass (seed 20261223), 21 s of CPU, 39 s by the clock
+# rc=0  40s (after 0s in the queue)

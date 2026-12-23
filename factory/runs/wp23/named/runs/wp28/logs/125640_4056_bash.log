@@ -1,0 +1,4 @@
+# hrun wp28 light 5400 :: bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/gate_real.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/ov /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/gate_real.txt
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/ov/d1-lung  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/ov/d1-lung  queued 2026-12-23T12:56:40+00:00
+# start 2026-12-23T12:56:40+00:00 on light3
+# rc=0  122s (after 0s in the queue)

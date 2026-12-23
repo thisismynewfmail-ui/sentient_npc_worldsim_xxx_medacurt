@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp23",
+   "title": "WP-23 Castes v2 (MINDS, I-D)",
+   "notes": true
+  }
+ },
+ "id": "wp23",
+ "run": "wf_d80cc0d7-715",
+ "started": "2026-12-23T12:53:36.488Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a0c011a5a88dcc7f3",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp23",
+ "head": "1411eefe3000063aad59208193bd9354d373515c",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T13:19Z"
+}

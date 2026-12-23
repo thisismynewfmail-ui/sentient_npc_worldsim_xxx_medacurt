@@ -1,0 +1,181 @@
+# hrun wp28 heavy 1800 :: python3 -B tests/test_hollow_work_devices.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  queued 2026-12-23T12:55:11+00:00
+# start 2026-12-23T12:55:12+00:00 on heavyX
+ok   loom: the full kind is registered over the basic one
+ok   loom: the panel says she stays crowned when drawn free
+ok   loom: med.strain rises 0.05 a game hour at the bench (10 h -> 0.500)
+ok   loom: about a part a game hour, slower as she strains (8 in 10 h)
+ok   loom: full trays go to the stores and are counted (stored 7, tray 1, parts 7)
+ok   loom: the parts are lumen cells, chitin plates, neural silk ['chitin_plate', 'lumen_cell', 'neural_silk']
+ok   loom: st {tray, on} {'tray': 1, 'on': True}
+ok   loom: a game day in one beat makes and delivers its parts (19)
+ok   loom: a tray left three game hours is emptied into the stores
+ok   loom: collect() hands over the tray's 3 parts as items and counts them
+ok   loom: collect() on an empty tray gives nothing
+ok   loom: an hour's work strains her 0.05 (0.050)
+ok   loom: the bench drains her energy (0.800 -> 0.760)
+ok   loom: her forearms ache with the strain (0.102)
+ok   loom: her mind hears 'work'
+ok   loom: resisting, the crown punishes her (a pulse, pain in her head)
+ok   loom: fx hollow_pulse
+ok   loom: not twice within 8 clock seconds
+ok   loom: spent, she slumps and her hands slow (eff 0.20)
+ok   loom: panel vitals {strain, made} {'strain': 0.07, 'made': 0}
+     [loom: 1.11 s]
+ok   memory: the full kind is registered
+ok   memory: a halo of filaments resting on her hair - no needle, nothing that hurts (touches (('head', 'pressure', 0.1), ('l_forearm', 'pressure', 0.1), ('r_forearm', 'pressure', 0.1)))
+ok   memory: while it reads, the light cloud shows ['face']
+ok   memory: home, the map, kin, a face - in that order ['taken_home', 'taken_map', 'taken_kin', 'taken_face']
+ok   memory: a session of about a game hour reads her out
+ok   memory: her home, the towns she saw and knows, the guild's hidden town are learned ['t1', 't2', 't3', 't4']
+ok   memory: her places and the guild's whole map go to known_places ['b:12', 'res:iron:3,4', 'site:k1', 'site:s9']
+ok   memory: lure profiles for her mother, sister and close woman friend in her town only ['fr1', 'm1', 's1']
+ok   memory: a profile carries the name she calls her by
+ok   memory: a face for a Mask
+ok   memory: her record and the index are marked read
+ok   memory: she cannot recall their names for one to three game days
+ok   memory: no nosebleed and no head-pain spike (blood 4018 -> 4018 ml, head pain 0.00 -> 0.00)
+ok   memory: no fx hollow_bleed; she comes out dazed (ah)
+ok   memory: the gaps are bounded - every name back within three game days (never past 5)
+ok   memory: done, the halo goes dark
+ok   memory: nothing more once read
+ok   memory: a full shield slows the reading to 0.30 an hour
+ok   memory: lifted early, no bleeding and no head pain; the session ends
+ok   memory (background): her home town from the index, no record read yet
+ok   memory (background): the record is loaded once, at the end
+ok   memory (background): marked read in the record and the index
+ok   memory (background): her lure profiles
+ok   memory (background): her gaps
+ok   memory (background): no nosebleed and no headache in her record
+ok   memory (background): her record keeps the index's med
+ok   memory (background): a game day out of sight, her half-hour session ends first - the reading stops at its end (0.412 of the reading, 0.412 wanted), her record never read, nothing more taken
+     [memory: 0.02 s]
+ok   maw: the full kind is registered
+ok   maw: it empties her pockets into its tray and bands her wrist - no feelers, nothing burned or marked: "An arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a band of black chitin closes round her left wrist - the hive's tally of her."
+ok   maw: it touches her hands only, lightly (<= 0.2; no tickle, no grab, nothing at the neck): (('l_hand', 'pressure', 0.2), ('r_hand', 'pressure', 0.15))
+ok   maw: search / scan / band; its tray
+ok   maw: (she comes with an older save's glyph on her hand)
+ok   maw: the search (her pockets emptied by the Keeper's hand), the band, through - in that order (['search', 'band', 'through'])
+ok   maw: a band round her left wrist - her record, the hive's book, the index (h1/cap9)
+ok   maw: no mark - an older save's glyph gives way to the band
+ok   maw: nothing burns or hurts (left hand pain 0.00 -> 0.00), no fx hollow_mark - the band's fx
+ok   maw: the band is hers only while she is the hive's - it comes off with her release
+ok   maw: an older save's glyph glows while she is theirs and fades within three game days of her release; an old 'scar' reads as faded ([True, True, True, True, True, True])
+ok   maw (background): banded in her record and the index - an old 'scar' gone - and on her way
+     [maw: 0.01 s]
+ok   organ: her voice wears 0.06 a game hour (0.060)
+ok   organ: she hums; her throat aches
+ok   organ: humming makes her thirsty
+ok   organ: one voice in two alcoves - the chord hums at 0.50 on every alcove
+ok   organ: near the player the lead alcove sounds the chord (fx and a noise people hear)
+ok   organ: ... about every 20 clock seconds (1 in 40 s)
+ok   organ: she breaks the chord - st.brk 0.60, the hive's alarm +0.05
+ok   organ: a dissonance (fx hollow_chord broken)
+ok   organ: the broken chord heals
+ok   organ (background): hoarse 0.2 -> 0.32 in two game hours
+ok   organ: freeing an alcove - the Cantor screeches (alien_mind.on_alarm 'chord'), a transfer not
+     [organ: 0.11 s]
+ok   dynamo: three walkers turn the wheel at 0.75 rad/s
+ok   dynamo: a long beat settles on the walkers' pace
+ok   dynamo (background): strain +0.07 a game hour
+ok   dynamo: the panel offers 'Jam the axle'
+ok   dynamo: jammed - the wheel stops dead
+ok   dynamo: the jam cracks (fx) and the hive is alarmed
+ok   dynamo: ... and cannot be jammed twice
+ok   dynamo: a jammed wheel stays still
+ok   dynamo: nobody walks a jammed wheel
+ok   dynamo: the player cannot restart it
+ok   dynamo: the hive's own Wright frees the axle
+ok   dynamo: she walks; strain +0.07 a game hour (0.070)
+ok   dynamo: aching feet, energy drained
+ok   dynamo: one walker, 0.25 rad/s (0.25)
+ok   dynamo: snap sp, her step speed on the turning rim (0.50)
+ok   dynamo: spent, she collapses (ah spent)
+ok   dynamo: hanging spent in the wheel, her strain climbs fast toward the Cantor's limit
+ok   dynamo: no steps while she hangs
+ok   dynamo: with strength back the crown drives her on
+     [dynamo: 0.01 s]
+ok   echo: st.on while the probe works
+ok   echo: a line is forced out of her aloud every 30 clock seconds (1 in 35 s)
+ok   echo: the lines name a woman read from her (Marta): ['Please... please... it keeps the words... it keeps them...']
+ok   echo: after about a game hour her voice is kept (med.voice, taken.voice)
+ok   echo: every lure read from her can be called in her voice, nobody else's
+ok   echo: the voice kept, the bell's work is done (st.on off)
+ok   echo: under the bell she is still made to speak
+ok   echo: at a 60x clock the forced lines keep a real-time floor (2 in 10 real s)
+ok   echo: silence held slows it (0.30 an hour)
+ok   echo (background): her voice kept in the index, her record and the lures
+     [echo: 0.18 s]
+ok   vine: holds nobody, no capacity
+ok   vine: she eats at the basin
+ok   vine: hunger and thirst fall as a bowl of gel would (0.425, 0.425)
+ok   vine: a meal takes a fifth of the pods
+ok   vine: a bowl of gel to carry into a pen
+ok   vine: dry pods give nothing
+ok   vine: the pods fill again in two game hours
+     [vine: 0.00 s]
+ok   skinvat: no face read out, nothing to grow
+ok   skinvat: only a Mask wears a face
+ok   skinvat: a face begins to grow (one used up)
+ok   skinvat: one face at a time
+ok   skinvat: half grown in half a game day (0.50)
+ok   skinvat: grown, the Mask wears a new face (Jory Greenward -> Sigura Sigurdsdottir)
+ok   skinvat: the index knows the new name; fx hollow_mask; the vat is empty again
+ok   skinvat: a second face for a Mask in the world
+ok   skinvat: the Mask in the world changes face before everyone's eyes (npc_look)
+ok   rest: an alien at a niche mends (25% of a part in a game hour)
+ok   rest: not away from a niche
+ok   rest: a niche mends none but the Hollow
+ok   nexus: the glyphs light while the Cantor speaks
+ok   nexus: and go dark
+     [fixtures: 0.04 s]
+ok   gallery: every hive's taste and every stand's settings are clean display_cfg within its ranges
+ok   gallery: still, neutral poses (arms in, legs together, no tilt, no strain), the scan on, a veil, a low hum
+ok   gallery: violet, green and cold-white tastes ['cold', 'green', 'violet']
+ok   gallery: a hive's taste is its own, from its seed
+ok   gallery: each stand a little different, the pose and colours the hive's
+ok   gallery: the stands face the gallery's walk however the hive is turned
+     [gallery cfg: 0.05 s]
+     [unit checks: 1.52 s]
+ok   smoke: a 2048 world with hives (19.9 s)
+ok   smoke: hives founded (2)
+ok   smoke: the hive's captives come into the world near the player (15)
+     [world and hive: 31.50 s]
+ok   maw: a Keeper walks her into the Maw (None)
+ok   maw: st.busy while it works
+ok   maw: the ribs close round her (fx hollow_maw)
+ok   maw: nothing is left on her (items and purse)
+ok   maw: a band closed round her left wrist (med.band, taken.band) - no mark on her, no pain (h1/n965)
+ok   maw: no fx hollow_mark (nothing is burned) - the band's fx
+ok   maw: through in six to eight real seconds or so (6.7 s)
+ok   maw: on to her first station (berth) or out with an order for a pen
+ok   maw: empty and at rest again
+     [maw (3.5 s): 34.96 s]
+ok   maw: under the arch its ribs twitch after the player, nothing more
+ok   gallery: the hive's stand is loaded and empty
+ok   gallery: stock() leaves orders for the empty stands (2)
+ok   gallery: placed on the stand through enter_active (None)
+ok   gallery: the stand holds her with its own variation of the hive's taste
+ok   gallery: out of her device first
+ok   gallery: she is the gallery's now (taken.stage), no device's
+ok   gallery: no device slot is hers (the stand's hold)
+ok   gallery: a Wright adjusts the stand through its own settings, now and then
+ok   gallery: ... the scan, the turn, the veil - never the pose
+ok   gallery: an occupied stand refuses another (occupied)
+ok   gallery: let down from the stand she is loose in the hive again
+     [gallery (1.1 s): 38.15 s]
+ok   dynamo: the player's panel offers 'Jam the axle'
+ok   dynamo: jammed from the panel - the wheel stops dead
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'unjam' - and any more like it, counted in devices.REFUSED
+ok   dynamo: the panel cannot restart it
+ok   dynamo: the jammed wheel stays still in the hive's beat
+ok   dynamo: the hive's own unjam it
+ok   loom: its panel shows her strain and the parts made, and says she stays crowned ['made', 'strain']
+ok   work: the dynamo turns with walkers on it [{'spin': 0.4718, 'n': 2, 'jam': False}]
+ok   work: the organ's alcoves know the chord's voices
+ok   work: the looms keep their trays [{'tray': 1, 'on': True}, {'tray': 0, 'on': True}]
+ok   smoke: no error from these modules []
+     [devices at work (11.8 s): 50.91 s]
+     [all: 53.40 s]
+ALL OK
+# rc=0  54s (after 1s in the queue)

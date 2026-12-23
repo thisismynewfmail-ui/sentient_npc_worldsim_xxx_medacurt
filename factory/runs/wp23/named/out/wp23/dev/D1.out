@@ -1,0 +1,32 @@
+# hrun wp23 heavy 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/sec.sh D1
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23  queued 2026-12-23T13:04:23+00:00
+# start 2026-12-23T13:05:26+00:00 on heavyZ
+
+== a small world with a factory hive
+ok   a small world (made)
+ok   a small factory hive founded (h1)
+     made in 17 s
+ok   a small factory hive's crew of 24 in the world (24 of 24)
+ok   C7 in the generator's own hive too, everyone's home is on the deck it works ([])
+
+== D1. the vital floor's order first
+ok   D1 a captive for deck 1
+ok   D1 deck 1 in SHED, 6 of 6 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+ok   ... a Keeper (home deck 1) let go of his errand and had her in 13 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 55 s (cradle)
+ok   ... and her body went no further than 0.537 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 2
+ok   D1 deck 2 in SHED, 6 of 6 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+ok   ... a Keeper (home deck 1) let go of his errand and had her in 50 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 95 s (cradle)
+ok   ... and her body went no further than 0.558 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 3
+ok   D1 deck 3 in SHED, 6 of 6 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+ok   ... a Keeper (home deck 3) let go of his errand and had her in 35 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 86 s (cradle)
+ok   ... and her body went no further than 0.553 (let out at 0.510; lethal 1.0)
+ok   no errors: []
+
+20 checks, 0 failed, 78.6 s
+ALL OK
+# rc=0  81s (after 63s in the queue)

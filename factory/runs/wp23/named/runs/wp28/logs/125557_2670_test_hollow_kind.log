@@ -1,0 +1,139 @@
+# hrun wp28 light 600 :: python3 -B tests/test_hollow_kind.py --kind carillon
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/cl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/cl  queued 2026-12-23T12:55:57+00:00
+# start 2026-12-23T12:55:57+00:00 on light3
+
+== carillon (seed 583726451)
+ok   U1   its own class is registered: dev_carillon.Carillon (the row's module: dev_carillon)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['call', 'clue', 'muf', 'scr', 'still', 'wedge']
+skip U2   it holds nobody
+skip U3   it holds nobody
+skip U4   it holds nobody: no word of it reaches anyone
+ok   U5   fx hollow_peal is sent (REACH['hollow_peal'])
+ok   U5   the browser knows each of them
+ok   U6   muffle (sabotage) is offered in 5 states (empty) and does what it says: hive.devices.h1:carillon:1.st.muf 0 -> 32768
+ok   U6   ov_open (sabotage) is offered in 6 states (empty) and does what it says: hive.devices.h1:carillon:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   pins (sabotage) is offered in 5 states (empty) and does what it says: hive.devices.h1:carillon:1.proc.rows (new) [[true, true, false, false, false, false], [true, false, ...; hive.devices.h1:carillon:1.st.scr 0 -> 115847; hive.eco.lock.h1:carillon:1 (new) 6200.0
+ok   U6   spindle (sabotage) is offered in 6 states (empty) and does what it says: hive.devices.h1:carillon:1.proc.spin_t (new) 5060.01; hive.devices.h1:carillon:1.st.still 0 -> 1
+ok   U6   wedge (sabotage) is offered in 1 states (empty, in the sequence wedgeseq) and does what it says: a step of wedgeseq
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+skip U7   it holds nobody
+ok   U8   one 1200 s step is 1200 one-second steps: 23 numbers, 1 of them moved
+skip U9   it holds nobody
+skip U-E  sap: the row eats 0.002 a game hour and nothing was drawn in one: a use by the event (its own checks count it)
+skip U-S  it holds nobody
+skip U-W  no will flag: nothing she does of herself reaches the machine
+ok   U-C  chores in a factory hive: regrow, repair, restart, service, tune
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:carillon:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:carillon:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:carillon:1.fault true -> false; hive.devices.h1:carillon:1.fault_t (gone) 5000.0; hive.devices.h1:carillon:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:carillon:1.proc.stopped (gone) true; hive.devices.h1:carillon:1.st.on false -> true
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:carillon:1.p_low true -> false
+ok   U-C  service: closed when it is done
+ok   U-C  tune: not to be done at a machine just made
+ok   U-C  tune: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  tune: done by a wright: hive.devices.h1:carillon:1.st.muf 1 -> 0
+ok   U-C  tune: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip U-M  it holds nobody
+ok   MIND the words suite finds nothing in its 5 files (0 words let through by the allow-list)
+skip MIND it holds nobody: no mind
+skip G1   it holds nobody
+skip G4   it holds nobody
+skip G5   it holds nobody
+ok   OWN  the score-drum's seven rows have 2 to 4 pins each, any two at least two pins apart (2)
+ok   OWN  a hive's score is its own for ever, and the lock shows its three busiest rows
+ok   OWN  a new Carillon's drum wears its pins though nobody has opened its panel ({'drum': [[False, False, True, False, True, False], [True, True, True, False, False, False], [True, False, False, False, True, False]]})
+ok   OWN  each pattern strikes 4 to 12 of the sixteen tubes
+ok   OWN  no two patterns sound the same
+ok   OWN  its day rings work, sleep, arches each shift: nothing calls to a place this hive does not have
+ok   OWN  a scrambled drum exists that the lock accepts
+ok   OWN  the hushed woman who knows it answers (0.67); under hush 0.35 (0.00) or a strength of 0.3 (0.00) nobody does
+ok   OWN  a Keeper asks for `work`: hollow_peal carries its 4 strokes from the ring overhead
+ok   OWN  one of the three gets up for it
+ok   OWN  the grille lifted for her costs the sap line: got 0.002, want 0.002 (off by +1.735e-18, allowed 4e-05)
+ok   OWN  the orders keep their call while the bells can be heard
+ok   OWN  no hand but the hive's own can play a call, and no control offers one
+ok   OWN  the bells go into what the deck hears
+ok   OWN  of seven who know it only the one held here, awake and unclaimed can get up (1)
+ok   OWN  the list says of each what keeps her, and the count by pattern is of her alone (['carried', 'led', 'loose', 'loose', 'not here', 'out cold', 'too far', 'walks'], 1)
+ok   OWN  with no orders given: asleep, below, loose or out of the world, nobody is promised (3)
+ok   OWN  the panel's count of who would walk goes by the same rule as her feet ([])
+ok   OWN  the peal counts her alone, and the panel had promised just her (1)
+ok   OWN  and the sap line pays for her grille alone: got 0.002, want 0.002 (off by +1.735e-18, allowed 4e-05)
+ok   OWN  before a round it promises nobody (three would walk if it called)
+ok   OWN  the round rang and moved nobody
+ok   OWN  an order for three: three would get up
+ok   OWN  with 0.26 in the sap line the panel promises 3 and the peal brings 3 (3, ready)
+ok   OWN  with 0.24 in the sap line the panel promises 0 and the peal brings 0 (none: no sap, dry)
+ok   OWN  with 0.00 in the sap line the panel promises 0 and the peal brings 0 (none: no sap, dry)
+ok   OWN  on a dry line nobody waits for the bells: the orders go to Keepers at once
+ok   OWN  and before a round the lamp says that it calls nobody (dry)
+ok   OWN  its rounds ring clear all the same ({'pat': 'work', 'hall': 'bell_well', 't': 5300.0, 'n': 0, 'ok': True}, 0)
+ok   OWN  the drum scrambled: it promises nobody anywhere on the panel
+ok   OWN  the chimes go by their numbers, and the strokes stand in their order (6 12 7 12)
+ok   OWN  a bound chime is a dash
+ok   OWN  an open panel asks a full hive once a second, not five times (0 times in 20 s; 0.20 ms a reading)
+ok   OWN  a day free takes 0.35 of what the bells taught her: got 0.55, want 0.55 (off by -1.6e-08, allowed 0.011)
+ok   OWN  what she knew least is gone already
+ok   OWN  three days free: nothing of it is left in her
+ok   OWN  taken again after a day it is a day she has forgotten, once: got 0.55, want 0.55 (off by +0, allowed 0.011)
+ok   OWN  a damaged record is left as it is
+ok   OWN  with the sap line under 0.25 no grille lifts: she is led by hand
+ok   OWN  wedged: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  wedged: nothing else the hive does is touched
+ok   OWN  spindle caught: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  spindle caught: nothing else the hive does is touched
+ok   OWN  in the dark: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  in the dark: nothing else the hive does is touched
+ok   OWN  at an alarm of 0.4: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  at an alarm of 0.4: nothing else the hive does is touched
+ok   OWN  scrambled: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  scrambled: nothing else the hive does is touched
+ok   OWN  muffled: nobody is called, and her order stays for a Keeper to lead her by hand
+ok   OWN  muffled: nothing else the hive does is touched
+ok   OWN  an order given to a wedged Carillon goes to a Keeper within half a minute
+ok   OWN  a wedged Carillon rings no round of its day
+ok   OWN  a day in the hush teaches `work` 0.04 for each hour it hangs in the air: got 0.4, want 0.4 (off by +0, allowed 0.03)
+ok   OWN  a day in a niche takes 0.35 away, by the framework's drift alone: got 0.25, want 0.25 (off by +0, allowed 0.005)
+ok   OWN  nobody learns a pattern that never rings here (arches, sleep, work)
+ok   OWN  somebody at peace could be called after 1.00 days in a cradle: too long a rest makes the feet go
+ok   OWN  one step of a day and 1200 of a second teach and ring the same (9 rounds)
+ok   OWN  any one chime muffled makes noise of every pattern that strikes it, and of no other ([])
+ok   OWN  the browser is told of a caught spindle and of the alarm's stillness ([1, 0, 2, 0])
+ok   OWN  the wedge stops it and opens the Wright's work
+ok   OWN  a Wright draws the wedge out and it swings again
+ok   OWN  a muffled chime is a Wright's to cut free
+ok   OWN  the drum pulls its spindle out of the catch in a minute
+ok   OWN  a scrambled drum rings as noise for a day, then its own pins are back
+ok   OWN  its triangles hold with every chime bound and every row pinned (13914), and through a peal (12994; 14000 allowed), far 3346
+ok   OWN  the pull's light never jumps while it burns, and passes a point no more than twice a second ([0.517, 1.383, 2.283, 3.183])
+ok   OWN  it is at the collar as every second hammer falls, not after it ([4.52, 4.52, 4.52, 4.52] of 4.44 m)
+ok   OWN  a wedge ends the peal where it is, the arm stays shut and the pull's light stands at the drum ({'k': 2, 'n': 2, 'hand': 0.0009583782676865216, 'drum': 1.899123037718553e-07, 'wedge': 0.9999999999999997, 'front': 0.352600981191011, 'lit': 0.75, 'after': 2})
+ok   OWN  a caught spindle: the pawl is down in the teeth and the drum rocks against it, and gets nowhere ({'turn': 0.01, 'rock': 0.08253911815290452, 'pawl': 0.004800834212472503, 'sway': 0.017084452757337054, 'reach': 0.7677612293349585})
+ok   OWN  the alarm's stillness: its one round is struck, then the drum stands, the arm folds, the tubes hang still ({'turn': 0.01, 'rock': 0, 'pawl': -0.5810351605373051, 'sway': 1.1205041372530644e-07, 'reach': 0.3600000012698935})
+ok   OWN  a scrambled drum wears the rows the hand left, and its loose pins stand askew or lie in the trough (14 of 14)
+ok   OWN  the anchor's block is inside the mound, near and far (its nearest point [0.02, 0.078] m under the black)
+ok   OWN  no sign on its bones is a face (0)
+ok   OWN  without power nothing in it moves (0.0000)
+ok   OWN  the browser is told the rows the hand left (st.scr)
+ok   carillon (seed 583726451): 118 ok, 0 failed, 14 skipped, 1.2 s (OWN 0.57, MIND 0.20, U5 0.16)
+# rc=0  3s (after 0s in the queue)

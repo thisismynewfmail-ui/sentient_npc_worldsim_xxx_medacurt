@@ -1,0 +1,164 @@
+# hrun wp28 light 600 :: python3 -B tests/test_hollow_kind.py --kind tally
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/cl  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/cl  queued 2026-12-23T12:56:01+00:00
+# start 2026-12-23T12:56:01+00:00 on light3
+
+== tally (seed 849030575)
+ok   U1   its own class is registered: dev_tally.Tally (the row's module: dev_tally)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['bd', 'c', 'dimv', 'sort', 'tg']
+skip U2   it holds nobody
+skip U3   it holds nobody
+skip U4   it holds nobody: no word of it reaches anyone
+ok   U5   fx hollow_missing is sent (REACH['hollow_missing'])
+ok   U5   the browser knows each of them
+ok   U6   bands (loot) is offered in 3 states (stopped) and does what it says: hive.devices.h1:tally:1.st.bd 4 -> 2; hive.devices.h1:tally:1.tray.census 4.02 -> 2.02; hive.eco.stats.looted.census (new) 2.0
+ok   U6   dim (sabotage) is offered in 1 states (REACH) and does what it says: hive.census.h1/w0.dim false -> true; hive.census.h1/w0.fd (new) 5095.0; hive.devices.h1:tally:1.proc.dim_t (new) 5005.0
+ok   U6   ov_open (sabotage) is offered in 6 states (empty) and does what it says: hive.devices.h1:tally:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   silence (sabotage) is offered in 1 states (REACH) and does what it says: hive.census.h1/w0.silent (new) true
+ok   U6   tangle (sabotage) is offered in 5 states (empty) and does what it says: hive.devices.h1:tally:1.proc.tangle_until (new) 5050.0; hive.devices.h1:tally:1.st.tg 0 -> 1; hive.eco.freeze.census (new) 5050.0
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+skip U7   it holds nobody
+ok   U8   one 1200 s step is 1200 one-second steps: 12 numbers, 1 of them moved
+skip U9   it holds nobody
+skip U-E  census: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip U-S  it holds nobody
+skip U-W  no will flag: nothing she does of herself reaches the machine
+ok   U-C  chores in a factory hive: collect, read, regrow, repair, service
+ok   U-C  collect: not to be done at a machine just made
+ok   U-C  collect: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  collect: done by a drone: hive.devices.h1:tally:1.st.bd 4 -> 0; hive.devices.h1:tally:1.tray.census 8 -> 0; hive.eco.stats.hoard_in (new) {"store": 8.0}
+ok   U-C  collect: closed when it is done
+ok   U-C  read: not to be done at a machine just made
+ok   U-C  read: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  read: done by a keeper: hive.devices.h1:tally:1.proc.due 1 -> 0
+ok   U-C  read: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:tally:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:tally:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:tally:1.fault true -> false; hive.devices.h1:tally:1.fault_t (gone) 5000.0; hive.devices.h1:tally:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:tally:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip U-M  it holds nobody
+ok   MIND the words suite finds nothing in its 5 files (0 words let through by the allow-list)
+skip MIND it holds nobody: no mind
+skip G1   it holds nobody
+skip G4   it holds nobody
+skip G5   it holds nobody
+ok   OWN  each vial takes the colour of its wearer (['green', 'amber', 'red', 'violet', 'amber', 'green'])
+ok   OWN  the drum shows the shares in twentieths, summing to one ([0.35, 0.35, 0.15, 0.15, 0.0])
+ok   OWN  one vial of a colour is always seen, however many the others are
+ok   OWN  a woman without a band is nowhere on the drum
+ok   OWN  the rounds: the drained to a mending, the thirsty and the hungry to a bowl, the most urgent first ([('drained', 'cradle'), ('thirsty', 'orchard'), ('hungry', 'orchard')])
+ok   OWN  due vials open the Keeper's reading
+ok   OWN  the player's hand is not a Keeper's
+ok   OWN  a Keeper reads them and the chore is done
+ok   OWN  nobody is called for twice within four game hours
+ok   OWN  ... and is called for again after it, still in want
+ok   OWN  55 s unheard: her vial still glows
+ok   OWN  60 s unheard: dark, and one missing alarm at her last place ([('missing', 0.05, None, 'w0', [0.5, 61.0, 0.5])])
+ok   OWN  the glass shows it: one hollow_missing, dimv +1
+ok   OWN  a dark vial is told once
+ok   OWN  her band back on: the vial glows again
+ok   OWN  out of the world she is read in the device that holds her, asleep in the cradle
+ok   OWN  out of the world: short of a game day unheard, still lit
+ok   OWN  a game day unheard: dark, the alarm once
+ok   OWN  the player tangles the spindle
+ok   OWN  the tile says tangled, and no Keeper is called to read it
+ok   OWN  tangled: not offered again
+ok   OWN  a standing drum tells of nobody
+ok   OWN  after a game hour the tendons let go
+ok   OWN  the quiet time stood still with the drum: no burst of false alarms at the thaw
+ok   OWN  ... and then counts on
+ok   OWN  a Wright's round frees a tangled drum before its hour
+ok   OWN  no power: the drum stands and raises nothing
+ok   OWN  a blank band on the floor answers for her, where it lies
+ok   OWN  a Keeper who stands over it picks it up
+ok   OWN  nobody in it: missing with no last place, alarm +0.1 ([('missing', 0.1, None, None, None)])
+ok   OWN  that vial is not fooled twice
+ok   OWN  a band in the player's pack walks as her
+ok   OWN  a band in a hidden player's pack is not read
+ok   OWN  find: a row a vial, its colour, her state and when it was read on a line of their own ({'h1/w0': 'green, well - seen just now - Alder Fold', 'h1/w1': 'green, well - seen just now - Alder Fold'})
+ok   OWN  ... and the hall alone for her place: nothing the browser would cut (['Recovery Wing', None])
+ok   OWN  ... no hall's line is longer than the 26 letters the browser shows whole, its deck among them, and nothing stands before it ([])
+ok   OWN  held: dim, not silence
+ok   OWN  loose: silence, not dim
+ok   OWN  a vial pinched out: a false missing alarm at her last place
+ok   OWN  ... and none again for ten minutes
+ok   OWN  her band speaks on: the vial lights again
+ok   OWN  a vial silenced
+ok   OWN  a silenced vial goes dark and nobody is told
+ok   OWN  two bands taken by the hand: got 1, want 1 (off by +0, allowed 0.02)
+ok   OWN  ... then the last: got 0, want 0 (off by +0, allowed 0.01)
+ok   OWN  no row of a woman unknown
+ok   OWN  the panel: a loose woman's row offers silence alone, and it holds
+ok   OWN  ... a held one's row dim alone, and it goes dark
+ok   OWN  the bars are of a hundred, the hooks' board says how many ({'share': 0.0, 'banded': '0 of 1', 'miss': 'dark', 'all': 2, 'n0': 50, 'n1': 0, 'n2': 0, 'n3': 0, 'n4': 50, 'drum': 'turning', 'spare': 4, 'rounds': []})
+ok   OWN  a banded woman freed by the seen player: her vial goes dark, the hive is told
+ok   OWN  a banded woman freed by the hidden player: her vial goes dark, the hive is not told
+ok   OWN  freed by the seen player with the drum tangled: it turns again and the hive is told (1)
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  freed by the hidden player with the drum tangled: it turns again and the hive is not told ([])
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  freed by the seen player with the drum dark: it turns again and the hive is told (1)
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  freed by the hidden player with the drum dark: it turns again and the hive is not told ([])
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  freed by the seen player with the drum tangled, saved: it turns again and the hive is told (1)
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  freed by the hidden player with the drum tangled, saved: it turns again and the hive is not told ([])
+ok   OWN  ... taken again: her vial glows
+ok   OWN  ... heard again and truly lost: told
+ok   OWN  a band laid by the seen player under a tangled drum, she lost then: the Keepers are sent
+ok   OWN  ... found: told once
+ok   OWN  ... and its place is forgotten with it
+ok   OWN  a band laid by the seen player under a tangled drum, she lost later: the Keepers are sent
+ok   OWN  ... found: told once
+ok   OWN  ... and its place is forgotten with it
+ok   OWN  a band laid by the hidden player under a tangled drum, she lost then: nobody is sent
+ok   OWN  ... found: nobody is told
+ok   OWN  ... and its place is forgotten with it
+ok   OWN  a band laid by the hidden player under a tangled drum, she lost later: nobody is sent
+ok   OWN  ... found: nobody is told
+ok   OWN  ... and its place is forgotten with it
+ok   OWN  a lone band for 40 s: the Keepers are sent to look
+ok   OWN  ... found by a Keeper: missing, told once
+ok   OWN  a lone band for 40 s: the player hidden, nobody is sent
+ok   OWN  ... found by a Keeper: and nobody is told
+ok   OWN  a band in the pack and no Keeper anywhere near: nobody finds it from afar
+ok   OWN  a band carried through the halls: the Keepers are sent to where it walks ([('stray', None, [3.5, 61.0, 3.5])])
+ok   OWN  a Keeper beside the carrier ends it: missing with no last place, the bands still in the pack
+ok   OWN  ... once: the same band does not answer for her again
+ok   OWN  dead, and out of the captives' list: her vial is hung blank though a lone band lies in the hall
+ok   OWN  junk in a save, whatever is asked first: the next beat counts again ([])
+ok   OWN  the tile says how many bands hang on the hooks (5, then 3)
+ok   OWN  blank bands: one step of a day as 1200 of a second: got 12, want 12 (off by +0, allowed 0.24)
+ok   OWN  the Cantor decides: the ledger is re-sorted
+ok   OWN  ... and stands as it is when nothing in it changed
+ok   OWN  a wrist that will never answer: the vial is emptied, nobody is sought
+ok   OWN  the drum turns with power, and stands without (0), in a dark deck (0.04), tangled and switched off ([6, 0, 0, 0, 0])
+ok   OWN  switched off, its lights sink (0.95, then 0.24)
+ok   OWN  as many bracelets hang on the comb as bands are spare ([0, 4, 12, 12, 0, 0, 0])
+ok   OWN  the lectern's columns stand at the shares ([5, 2, 1, 1, 1])
+ok   OWN  231 vials show the shares, a broken socket never a light ([115, 46, 23, 23, 24], 0)
+ok   tally (seed 849030575): 143 ok, 0 failed, 14 skipped, 1.0 s (OWN 0.51, U5 0.16, MIND 0.12)
+# rc=0  2s (after 0s in the queue)
