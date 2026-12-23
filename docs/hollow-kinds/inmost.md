@@ -35,7 +35,8 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
   `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
 * Both are in closed form, and a long step out of the world is cut at whatever falls due inside it (she comes, she is set
   down, the muscle takes up her beat, the main runs full, a Keeper's visit), so it equals many short ones.
-* Its conduit gives light cells: 0.125 a game hour x flow, one kept in the tray.
+* Its conduit gives light cells: 0.125 a game hour x flow. The one in the tray is seen: it rises out of the
+  socket on the console when it is full, and is lifted off when it is taken.
 * **It idles for her** at flow 0.25, and gives no cells, while she is worn out (energy under 0.3, until 0.35) or her body
   is failing. It goes on reading her: the beat, the temper and the panel stay true to her.
 
@@ -123,12 +124,13 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 
 | key | step | what it says |
 |---|---|---|
-| `bpm` | 2 | the beat, 40..140 |
+| `bpm` | 2 | the beat, 40..140; 0 while it is stopped |
 | `fl` | 0.05 | flow, 0..1 |
 | `tp` | 0.05 | temper, 0..1 |
 | `ho` | 0 | a handover |
 | `stop` | 0 | stopped |
 | `bleed` | 0 | the main bled |
+| `cell` | 0 | a full light cell stands in the console's socket |
 
 Its files: `sentient/hollow/kspec/inmost.py`, `sentient/hollow/dev_inmost.py`, `sentient/hollow/klines/inmost.py`,
 `web/js/hollow/kind_inmost.js`, `web/js/hollow/pose_inmost.js`, `tests/kinds/inmost.py`. Its checks:

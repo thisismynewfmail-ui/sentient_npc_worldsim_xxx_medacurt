@@ -110,7 +110,7 @@ class Inmost(Kind):
     kind = "inmost"
 
     def st0(self, dev):
-        return {"bpm": int(IDLE_BPM), "fl": STOP_FLOW, "tp": REST_TEMPER, "ho": 0, "stop": 1, "bleed": 0}
+        return {"bpm": 0, "fl": STOP_FLOW, "tp": REST_TEMPER, "ho": 0, "stop": 1, "bleed": 0, "cell": 0}
 
     def session_s(self, H, hive, dev, slot, med):
         return PM.INMOST_S
@@ -304,8 +304,9 @@ class Inmost(Kind):
         st["stop"] = 0 if there or ho else 1
         her = _reading(pr)
         hr = her["hr"] if there and her and not pr.get("halt") else IDLE_BPM
-        st["bpm"] = int(2 * round(clamp(hr, 40.0, 140.0) / 2.0))
+        st["bpm"] = 0 if st["stop"] else int(2 * round(clamp(hr, 40.0, 140.0) / 2.0))
         fl = ECO.level(hive, "flow") if ECO.is_v2(hive) else pr["flow"]
+        st["cell"] = int(clamp(f_((dev.get("tray") or {}).get("lumen")) + 1e-9, 0.0, 1.0))       # (a whole one stands in the socket)
         st["fl"], st["tp"] = round(fl, 3), round(clamp(pr["temper"]), 3)
 
     def amb(self, H, hive, dev, rec, now):
@@ -347,7 +348,7 @@ class Inmost(Kind):
         if CANTOR.heart_stop(H, hive, dev, nid, "cut", now):
             pr["halt"] = 1
             pr.pop("halt_t", None)
-            dev.setdefault("st", {}).update(ho=0, stop=1, bpm=int(IDLE_BPM))
+            dev.setdefault("st", {}).update(ho=0, stop=1, bpm=0)
             H.devices.log(dev, "stopped", 2)
             self._fx(H, dev, "stop")
             if by is not None and how in ("freed", "rescued"):            # (over the freeing's own 0.35: CONTROLS 4.2.8)

@@ -261,7 +261,10 @@ const HACKLES = (() => {
 const NH = HACKLES.length;
 const JOINTS = VESSELS.map((v) => v[0][1]);        // the crown's joints: a bled main froths here, and at the console's cock
 const JR = VESSELS.map((v) => vesselR(v, 0.45)(0.16, 0));
-const NP = 240, SPOUT = [POST[0], POST[1] + 0.97, POST[2] - 0.42];
+const NP = 240, SPOUT = [POST[0], POST[1] + 1.0, POST[2] - 0.2];
+// where a light cell comes up out of the conduit, on the console's table, and where water and gel for her are put in
+const CELL = [POST[0] - 0.29, POST[1] + 1.0, POST[2] - 0.2], FEED = [POST[0] + 0.28, POST[1] + 1.0, POST[2] + 0.1];
+export const HUNG = 'inmost:landing';                     // (dev.kv of a Heart with its console)
 const LAMP_COLD = rawCol(1.25, 2.1, 1.7);
 const LAMP = new THREE.Vector3(0.3, 2.6, 2.2), LAMP_C = rawCol(2.5, 1.62, 0.92);
 
@@ -271,8 +274,8 @@ const KIND = {
   far: true, carried: true,
   seats: [seat(0, SEAT_Y, SEAT_Z, Math.PI)], pose: 'inmost',
   standin: { on: 'calm', off: 'calm', mix: [['endure', 0.2]] },
-  demo: { st: { bpm: 62, fl: 0.82, tp: 0.25, ho: 0, stop: 0, bleed: 0 }, st2: { bpm: 66, fl: 0.4, tp: 1, ho: 0, stop: 0, bleed: 1 }, occ: 1, g: { ax: [-1, -2, -5] } },
-  reads: ['bpm', 'fl', 'tp', 'ho', 'stop', 'bleed'],
+  demo: { st: { bpm: 62, fl: 0.82, tp: 0.25, ho: 0, stop: 0, bleed: 0, cell: 1 }, st2: { bpm: 66, fl: 0.4, tp: 1, ho: 0, stop: 0, bleed: 1, cell: 0 }, occ: 1, g: { ax: [-1, -2, -5] } },
+  reads: ['bpm', 'fl', 'tp', 'ho', 'stop', 'bleed', 'cell'],
   budget: { draws: 14, drawsFar: 4, tris: 30000, verts: 32000, farVerts: 6000 },
   low: -4.4,
   sound: { r: 90, fn: 'inmost', landmark: true },
@@ -281,6 +284,9 @@ const KIND = {
   pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.5], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9], [0, 2, 5.1, 1, 3.4, 5.9]],
   // (points in the anchor cell's own frame: all the work is done from the landing, at the console, never at her)
   service: { bleed: ['valve', [0, 1.15, 0.1], null, 'a'], restart: ['brace', [0, 1.25, 0.16], null, 'a'], keep: ['tend', [0.28, 1.1, 0.1], null, 'a'], _: ['tend', [-0.2, 1.1, 0.1], null, 'a'] },
+
+  // (for the loading arms, in the model's frame: both on the console, four metres in front of her)
+  out: [CELL[0], CELL[1] + 0.12, CELL[2]], in: FEED,
 
   // (hung in the hive the tile names the column's axis, and the console stands out on the landing; without that there is no landing)
   variant: (dev) => (dev.g && Array.isArray(dev.g.ax) ? 'landing' : ''),
@@ -432,7 +438,7 @@ const KIND = {
       const a = Math.PI / 4 + (far ? k : k >> 1) * Math.PI / 2, side = far ? 0 : k % 2 ? 1 : -1, az = a + side * 0.22, R = 4.75 + 0.15 * side, w = far ? 0.075 : k % 2 ? 0.06 : 0.09, b = BANDS[k % 2 && !far ? 4 : 5];
       const p = on(az, bandY(b, az), 0.02), e = [Math.sin(a + side * 0.07) * R, DECK, Math.cos(a + side * 0.07) * R], m = [p[0] * 0.55 + e[0] * 0.45, p[1] + (e[1] - p[1]) * 0.33, p[2] * 0.55 + e[2] * 0.45], m2 = [e[0] * 0.93 + p[0] * 0.07, e[1] - 0.75, e[2] * 0.93 + p[2] * 0.07];
       if (far) chitin.push(sweep([p, m, m2, e], w, { radial: 3, nseg: 5, q: 1 }));
-      else sinew.push(sweep([p, m, m2, e], w, { nseg: 11, q: 1, twist: 0.9, profile: STRANDS }));
+      else sinew.push(sweep([p, m, m2, e], w, { nseg: 10, q: 1, twist: 0.9, profile: STRANDS }));
       if (!far) bone.push(boneKnot(p, 0.14, { q: 0.3, seed: 30 + k }));
       bone.push(rootFlare(e, [0, -1, 0], w * 1.25, { q: far ? 0.35 : 0.6, h: 0.42, spread: 2.6, seg: 10 }));
     }
@@ -453,6 +459,7 @@ const KIND = {
         for (const t of [0.15, 0.38, 0.6, 0.82]) bone.push(collarAt(path, t, 0.075, { q: 0.4, spines: 0, w: 0.07 }));
         bone.push(boneKnot(COCK, 0.11, { q: 0.5, seed: 12 }));
         for (const sx of [-1, 1]) bone.push(ribBand([at(sx * 0.4, 0.95, 0.36), at(sx * 0.47, 1.06, 0.4), at(sx * 0.43, 1.24, 0.4), at(sx * 0.3, 1.35, 0.33)], 0.06, { q: 0.6, segs: 8, radial: 6, tip: 0.3, up: [0, 0, 1], keelSide: sx }));
+        bone.push(latheX([[0.12, -0.03], [0.1, 0.035], [0.07, 0.05], [0.055, 0.0]], { seg: 7, q: 1 }).translate(CELL[0], CELL[1], CELL[2]));      // (the cell's socket)
         const w = at(0, 1.13, 0.02);
         chitin.push(sweep(pathArc(w, 0.17, 0, TAU, 16), 0.022, { closed: true, nseg: 20, radial: 5, q: 1 }), sweep([top, w], (t) => 0.1 - 0.06 * t, { radial: 7, nseg: 4, q: 1 }));
         for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.3; chitin.push(sweep([w, [w[0] + 0.17 * Math.sin(a), w[1], w[2] + 0.17 * Math.cos(a)]], 0.014, { radial: 4, nseg: 1, q: 1 })); }
@@ -477,12 +484,15 @@ const KIND = {
     for (let i = 0; i < NH; i++) v.hack.instanceMatrix.array[i * 16 + 15] = 1;
     v.lc = LAMP_C.clone(); v.hue = new THREE.Color('#6dff9a');
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3(1, 1, 1);
+    // the light cell of the conduit, in its socket on the console
+    v.cell = D._mesh(S.g.inmost_bead, S.m.glow, v.cellDv = { uColor: v.artDv.uColor, uI: 0.01 }, near);
+    v.cell.scale.set(0.05, 0.1, 0.05); v.cell.visible = false;
     // the froth of a bled main
     v.froth = D._points(NP, { uColor: rawCol(1, 0.56, 0.16), uI: 0.01, uSize: 0.1 }, near, dev.seed);
     v.fUp = new Float32Array(NP);
     for (let i = 0; i < NP; i++) v.fUp[i] = v.froth.userData.meta[i * 4 + 3];
     // eased values, all fractions: ph the time into this beat (s), T its length, jit this beat's raggedness, go how much it beats
-    v.s = { ph: 0.01, T: 0.97, jit: 0.01, go: 0.99, fl: 0.6, amp: 0.01, lit: 0.31, bl: 0.01, seed: 0.37, kick: 0.01, win: 0.5, up: -0.5, pulse: 0.01, tp: 0.25, run: 0.99, bp: 0.01, slow: 1, off: 0 };
+    v.s = { ph: 0.01, T: 0.97, jit: 0.01, go: 0.99, fl: 0.6, amp: 0.01, lit: 0.31, bl: 0.01, seed: 0.37, kick: 0.01, win: 0.5, up: -0.5, pulse: 0.01, tp: 0.25, run: 0.99, bp: 0.01, slow: 1, off: 0, cu: 0.01, gone: 0.99 };
     v.w0 = new Float32Array([IDLE[0].x, IDLE[0].y, IDLE[0].z, IDLE[1].x, IDLE[1].y, IDLE[1].z]);
     v.beats = 0; v.heard = 0;                                                                                   // (beats struck here, and heard: the sound goes by the same clock)
   },
@@ -552,6 +562,12 @@ const KIND = {
     // 4. froth at the crown's joints while the main is open
     s.bl += ((st.bleed >= 2 ? 0.45 : st.bleed >= 1 ? 1 : 0) - s.bl) * (1 - Math.exp(-dt * 0.8));
     froth(dev, v, f);
+    // (the light cell: it comes up out of its socket once it is full; taken, it is lifted off and its light goes with it)
+    const full = st.cell >= 1 && dev.kv === HUNG;
+    if (full) { s.gone = 0.01; s.cu += (1 - s.cu) * (1 - Math.exp(-dt * 0.9)); } else if (s.gone < 0.99) { s.gone += dt * 0.9; if (s.gone >= 0.99) { s.gone = 0.99; s.cu = 0.01; } }
+    v.cellDv.uI += glowStep(0.3 * (full ? s.cu : 1 - s.gone) * s.cu * s.run * dev.glowK - v.cellDv.uI);
+    v.cell.visible = full || s.gone < 0.98;
+    if (v.cell.visible) { const o = v.cell.position; o.x = CELL[0]; o.y = CELL[1] - 0.13 + 0.22 * s.cu + (full ? 0 : 0.35 * s.gone); o.z = CELL[2]; }
     // 5. she lies before it: a band at each wrist, its cable to the bar on the wall; nobody there: the bands lie on the two rests
     const m = D._model(f.occ[0]), T = v.leads;
     v.cuffs.visible = !!m;
@@ -611,7 +627,7 @@ function beads(dev, v) {
   v.bead.instanceMatrix.needsUpdate = true;
 }
 // beads of sap at the crown's joints while the main is open, thinning after: they cling to a vessel and run down it, then let go and
-// rise; every fifth one drips from the cock at the console
+// rise; every fifth one wells up round the foot of the branch on the console, under the open cock, and creeps out over its table
 const J4 = new Float32Array(VESSELS.flatMap((v, i) => [...JOINTS[i], JR[i]])), SP = new Float32Array(SPOUT);
 function froth(dev, v, f) {
   const s = v.s, dt = f.dt;
@@ -624,7 +640,7 @@ function froth(dev, v, f) {
       v.fUp[i] = u;
       const w = M[i * 4], on = i < NP * s.bl;
       if (!on) { a[i * 3 + 1] = -60; continue; }
-      if (i % 5 === 4 && dev.kv === 'landing') { a[i * 3] = SP[0] + 0.12 * M[i * 4 + 2]; a[i * 3 + 1] = SP[1] - 0.75 * u * u; a[i * 3 + 2] = SP[2] - 0.05 * M[i * 4 + 1]; continue; }
+      if (i % 5 === 4 && dev.kv === HUNG) { const r = 0.1 + 0.26 * u; a[i * 3] = SP[0] + Math.sin(w) * r; a[i * 3 + 1] = SP[1] + 0.03 + 0.12 * (1 - u) * (1 - u); a[i * 3 + 2] = SP[2] + Math.cos(w) * r; continue; }
       const q = (i & 3) * 4, fall = u < 0.6 ? u / 0.6 : 1, rise = u < 0.6 ? 0 : (u - 0.6) / 0.4, r = J4[q + 3] * (1.0 + 0.16 * fall) + 0.22 * rise;
       a[i * 3] = J4[q] + Math.sin(w + 0.3 * fall) * r; a[i * 3 + 1] = J4[q + 1] + 0.3 - 0.62 * fall * fall + 0.5 * rise * rise; a[i * 3 + 2] = J4[q + 2] + Math.cos(w + 0.3 * fall) * r;
     }

@@ -141,7 +141,7 @@ def checks(ctx):
     ctx.check(bool(bed.act("cut", 0)) and not her.held, "the player lifts her out of the heart")
     ctx.near("the alarm of it: a freed woman's 0.35 and a stopped heart's 0.30", bed.hive["alarm"] - a0, 0.65, tol=0.02)
     ctx.near("the hive's decisions stumble for a game hour", bed.eco.get("stumble_t", 0) - t0, GH, tol=4.0)
-    ctx.check("stop" in _whats(bed) and bed.tile()["st"]["stop"] == 1, "the beat stops for everyone (%s)" % _whats(bed))
+    ctx.check("stop" in _whats(bed) and bed.tile()["st"]["stop"] == 1 and bed.tile()["st"]["bpm"] == 0, "the beat stops for everyone (%s)" % _whats(bed))
     bed.run(6 * GH)
     ctx.near("flow with nobody on the couch", bed.line("flow"), 0.1, tol=0.01)
     ctx.check(not any(bed.dev["occ"]), "nobody is put in her place at once")
@@ -351,6 +351,22 @@ def checks(ctx):
                  0.125 * flow / n * bed.rate(), rel=0.03)
     ctx.check(passed[0] > passed[1] + 0.2, "a frightened heart fills fewer cells (flow %.2f against %.2f)" % (passed[1], passed[0]))
 
+    # ---- ... and the browser is told of the whole one in the socket, neither before it is full nor after it is taken
+    bed = ctx.bed(mind=False)
+    bed.put("rested")
+    bed.run(2)
+    seen = [bed.tile()["st"]["cell"]]
+    bed.dev["tray"] = {"lumen": 0.97}
+    bed.run(5)
+    seen.append(bed.tile()["st"]["cell"])
+    bed.dev["tray"] = {"lumen": 1.0}
+    bed.run(5)
+    seen.append(bed.tile()["st"]["cell"])
+    bed.dev["tray"] = {}                                              # (carried off down the line)
+    bed.run(5)
+    seen.append(bed.tile()["st"]["cell"])
+    ctx.check(seen == [0, 0, 1, 0], "the cell in the console's socket is the one in the tray (%s)" % seen)
+
     # ---- the player's words reach her, and she answers them with the kind's own lines
     bed = ctx.bed()
     her = bed.put("rested")
@@ -366,16 +382,18 @@ def checks(ctx):
     low = src.lower()
     ctx.check(not [w for w in ("ham" + "mock", "wo" + "mb", "sac(", "'sac'", " sac ") if w in low], "an open valve of bone, leaves and cables: none of the refused images")
     got = ctx.node("""
-      import K, { CUT, muscle } from './js/hollow/kind_inmost.js';
+      import K, { CUT, HUNG, muscle } from './js/hollow/kind_inmost.js';
       const s = K.seats[0], q = K.parts(1), names = Object.keys(q.base);
       const g = muscle(1).attributes, P = g.position, N = g.normal, W = g.aW; let n = 0, o = 0;
       for (let k = 0; k < P.count; k++) if (W.getX(k) > 0) { n++; if (P.getX(k) * N.getX(k) + (P.getY(k) - 1.55) * N.getY(k) + P.getZ(k) * N.getZ(k) > 0) o++; }
       const out = o / n;
-      console.log(JSON.stringify({ seat: s, origin: K.origin, names, cut: CUT, out }));
+      console.log(JSON.stringify({ seat: s, origin: K.origin, names, cut: CUT, out, hung: HUNG, variant: K.variant({ g: { ax: [0, 0, 0] } }) }));
     """)
     if got is None:
         ctx.check(True, "(no Node here: the model's seat not compared)")
         return ctx.results
+    ctx.check(got["hung"] == "inmost:" + got["variant"], "the console's own signs (the cell, the drip at the cock) go by the variant the device manager names (%s, %s)"
+              % (got["hung"], got["variant"]))
     ctx.check(got["out"] > 0.8, "the muscle's skin faces out: a stroke draws it in, never over the arteries on it (%.2f)" % got["out"])
     # (06_look.md 2.5: a tall woman's back, hair and skirt reach 0.3 m behind her seat; the valve's frame stands 0.17 out)
     ctx.check(got["seat"][2] - 0.3 > got["cut"] + 0.17, "all of her is in front of the wall the valve stands in (%.2f against %.2f)" % (got["seat"][2] - 0.3, got["cut"] + 0.17))

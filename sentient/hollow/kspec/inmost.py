@@ -13,7 +13,7 @@ ROW = dict(
     draw=0.02, idle=0.0, needs_power=True, shed=4,
     makes={"flow": 1.0, "temper": 0.5, "lumen": 0.125}, eats={}, stores={}, heat=0.0,
     mult=("perfusion", "calm"), tray={"lumen": 1},
-    st={"bpm": 2, "fl": 0.05, "tp": 0.05, "ho": 0, "stop": 0, "bleed": 0},
+    st={"bpm": 2, "fl": 0.05, "tp": 0.05, "ho": 0, "stop": 0, "bleed": 0, "cell": 0},
     session={"kind": "appointment", "cap_h": 12.0, "min_h": 2.0},
     # relieved by a handover: worn out, or two game hours of real fear (dev_inmost.tick keeps ah.fear_h)
     exit=[({"any": [[["body.energy", "<", 0.3]], [["ah.fear_h", ">=", 2]]]}, ("orchard", "somnarium"), "relieved")],
