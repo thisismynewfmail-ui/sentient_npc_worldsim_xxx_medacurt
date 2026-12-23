@@ -10,7 +10,7 @@
 // A kind module draws ONE machine. It imports the library and nothing of the manager's (devices.js, index.js: a circle), keeps
 // no state of its own at module level that a device changes, and never makes a lamp, a scene object of its own or a timer.
 import * as THREE from 'three';
-import { c01, rawCol, mergeX, sweep, latheX, around, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, vertebralArch,
+import { rawCol, mergeX, sweep, latheX, around, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, vertebralArch,
   conduit, flask, seatGeo } from './biomech.js';
 import { FLUIDS, setWord } from './bmat.js';
 import { TAU, GLYPH_NUM0 } from './anchors.js';
@@ -55,6 +55,29 @@ function shapes(g) {
 const HAND = ['elbowL', 'elbowR'];
 const RIM_V = new THREE.Vector3(HUB[0], HUB[1] + WHEEL_R * 0.8, HUB[2] - 0.03), CAP_V = new THREE.Vector3(GLASS[0], GLASS[1] + 0.45, GLASS[2]);
 
+// ---- NOTHING IS MADE IN A FRAME, not even a number: one passed to or returned from a call V8 does not inline is 16 bytes on
+// the heap. It always inlines a function of about one line (this clamp, glowStep), others only until the caller's budget is
+// spent - so: a clamp of one line (junk - NaN, null, a word, an object - is 0), and the frame in pieces that take the objects
+// and no numbers. With biomech's c01 (it calls num) in one long frame this device made 50 bytes a frame; like this, none.
+const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+// the lock's clue: its toggles' glyphs lit in the order to press, 0.8 s each, then 1.6 s dark; the glyph changes in the dark
+function showClue(dev, v, f) {
+  const s = v.s, dv = v.clue, c = dev.st.clue ? dev.st.clue[LOCK] : null, n = Array.isArray(c) ? Math.min(TOGGLES, c.length) : 0;
+  s.clock = n ? (s.clock + f.dt) % (n * 0.8 + 1.6) : 0.01;
+  const i = Math.floor(s.clock / 0.8), at = s.clock - i * 0.8, mark = i < n ? v.marks[c[i]] | 0 : 0;
+  if (i < n && dv.uI < 0.02 && v.word[0] !== mark) { v.word[0] = mark; setWord(dv, v.word); }
+  dv.uI += glowStep((i < n && v.word[0] === mark && at > 0.08 && at < 0.68 ? 1.5 * dev.glowK : 0) - dv.uI);
+}
+// the thread: from the wheel's rim through her two hands to the glass's cap; nobody there: it hangs across the seat
+function lay(D, dev, v, f) {
+  const m = D._model(f.occ[0]), T = v.thread, a = D._toWorld(dev, v.a.copy(RIM_V)), b = D._toWorld(dev, v.b.copy(CAP_V));
+  if (m) {
+    for (let k = 0; k < 2; k++) m.j[HAND[k]].localToWorld(v.hand[k].copy(v.grip));                              // (a joint's frame: her skin pixels)
+    T.set(0, a, v.hand[1], 0.015, 0.0045); T.set(1, v.hand[1], v.hand[0], 0.03, 0.0045); T.set(2, v.hand[0], b, 0.015, 0.0045);
+  } else { T.set(0, a, b, 0.22, 0.0045); T.hide(1); T.hide(2); }
+  T.commit();
+}
+
 const KIND = {
   // ---- identity (plain data; the server's KindSpec row says the same: seats == slots, pose, st keys)
   tier: 'standard',                                // its budget class and its radii (kinds_common TIER_BUDGET, TIER_LOD)
@@ -68,7 +91,7 @@ const KIND = {
   reads: ['on', 'level', 'flow', 'jam'],           // the st keys this file reads: exactly what the server publishes
   budget: { draws: 9, drawsFar: 4, tris: 14000 },     // (far: base 2 + wheel + water = 4 when it stands alone, 2 of its own in a batch)
   view: [1.15, 3.9, 0.1, 0.5, 2.4], detail: [0.2, 1.1, -0.3, 1.7, 0.6, 0.1], cam: [4.2, 1.7, -0.12],
-  beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => c01(d.st.level) * 0.8 * d.glowK]],
+  beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => k01(d.st.level) * 0.8 * d.glowK]],
   pick: [[-0.75, 0, -0.72, 0.78, 1.5, 0.95], [-0.3, 1.5, -0.8, 0.3, 2.4, 0.8]],
   // where a chore's hands go (device frame, metres): [style, the point, prop]. `_` is every other job; no point on or behind her
   service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], _: ['probe', [0.6, 0.8, -0.44], 'wand'] },
@@ -160,10 +183,10 @@ const KIND = {
   // ---- every frame near, every third frame far (f.dt is the time since the last call); not run while broken or growing.
   // Everything eased toward what the server says; nothing made: no literals of objects or arrays, no closures, no strings.
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, jam = c01(st.jam);
+    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, jam = k01(st.jam);
     // 1. the state, eased: a level never jumps, a wheel has weight; a jam stops it at once
-    s.level += (c01(st.level) - s.level) * (1 - Math.exp(-dt * 0.8));
-    s.spin += (c01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));
+    s.level += (k01(st.level) - s.level) * (1 - Math.exp(-dt * 0.8));
+    s.spin += (k01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));
     s.kick *= Math.exp(-dt * 5);
     s.turn += s.spin * 1.6 * dt;
     if (s.turn > TAU) s.turn -= TAU;
@@ -181,19 +204,8 @@ const KIND = {
     v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
     v.hoodDv.uInner += glowStep(0.4 * dev.glowK * (st.on ? 1 : 0.3) - v.hoodDv.uInner);
     if (!f.full) return;                                    // (what follows is drawn near only)
-    // 4. the lock's clue: its toggles' glyphs lit in the order to press, 0.8 s each, then 1.6 s dark; the glyph changes in the dark
-    const clue = st.clue ? st.clue[LOCK] : null, n = Array.isArray(clue) ? Math.min(TOGGLES, clue.length) : 0;
-    s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.6) : 0.01;
-    const i = Math.floor(s.clock / 0.8), lit = i < n && s.clock - i * 0.8 > 0.08 && s.clock - i * 0.8 < 0.68;
-    if (i < n && v.clue.uI < 0.02) { const mark = v.marks[clue[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
-    v.clue.uI += glowStep((lit && v.word[0] === v.marks[clue[i]] ? 1.5 * dev.glowK : 0) - v.clue.uI);
-    // 5. the thread: from the wheel's rim through her two hands to the glass's cap; nobody there: it hangs across the seat
-    const m = D._model(f.occ[0]), T = v.thread, a = D._toWorld(dev, v.a.copy(RIM_V)), b = D._toWorld(dev, v.b.copy(CAP_V));
-    if (m) {
-      for (let k = 0; k < 2; k++) m.j[HAND[k]].localToWorld(v.hand[k].copy(v.grip));                              // (a joint's frame: her skin pixels)
-      T.set(0, a, v.hand[1], 0.015, 0.0045); T.set(1, v.hand[1], v.hand[0], 0.03, 0.0045); T.set(2, v.hand[0], b, 0.015, 0.0045);
-    } else { T.set(0, a, b, 0.22, 0.0045); T.hide(1); T.hide(2); }
-    T.commit();
+    showClue(dev, v, f);
+    lay(D, dev, v, f);
   },
 
   // ---- an event of the server near this device (fx.js has already sounded it: draw only). v is null while it is not built

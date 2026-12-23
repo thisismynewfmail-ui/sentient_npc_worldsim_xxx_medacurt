@@ -64,3 +64,16 @@ Words
 - **Words follow the machine**: where a design text promises what the mechanism does not do (lavage: "the arches keep breathing warm air" on `stop`), make both true or change the text; a player must be able to trust every sentence.
 - **`doing it myself`**: a gap listed as "being fixed" here (kits, kitc, wp23, wp28, wp31r) is worked round only where your kind would not run without it; mark the place `# until kits: ...`, and remove the work-round when the fix is in `factory-next`
   (runs/kits/READY.md and runs/kitc/READY.md say what has landed).
+
+## 10:02 UTC
+29. **Your own scratch folder.** Several builders share one machine and one session scratchpad: two of them overwrote each other's `tree/` (one deleted it). Everything of yours goes under `<scratchpad>/<your id>/` or `F/out/<your id>/`; never use or delete
+    a folder that does not carry your id, however much it looks like yours.
+30. **A lock per place (`on="slot"`) at an EMPTY place**: today `lock_state` answers "shut" there while the verb is refused, so I-GUARD goes red for every such kind (the handbook's demo too). `kits` is changing it: an empty place's lock answers "none" and is
+    drawn as a dash. Keep the lock where your design has it (per place); do not move it to the device to please the gate. Until the fix lands, that one I-GUARD line is a known red: say so in your report and go on.
+31. `devices.lower_end` rounds to 0.1 s, sometimes UP, and then the monitor undoes a care act (MONOTONE): `kits` floors it. Until then pass `math.floor(t * 10) / 10`.
+32. A kind with many places: `Kind.vals` runs once a place for the slot map, five times a second: let costly values be worked out when they are read (d3-drover's draft: a dict subclass, `dev_drover.Vals`).
+33. `Her.set/pin(hope=...)` in the runner sets her FEELING of hope; a will flag of the same name (murmur, consoler) is being made pinnable (`wp31r`).
+34. A button whose argument is chosen live (a flask, a deck, a woman): there is no widget for it yet; `kits` + `kitc` add a `chips` widget (server list of `[value, label]`, the chosen value goes with the verb). Declare the verb with `ArgSpec.pick(...)`.
+35. An order's `call` in the Cantor's records is the hall she is in (or "call"), not the name of a pattern: the Carillon's `pattern_of(hive, order)` gives the pattern.
+36. The registry stubs of all 33 kinds land in `factory-next` at about 10:10 UTC (block ids 485-517, one row, bones module, words module, kind and pose module, test module and page each). Your loop fast-forwards `factory-next`; merge it into your branch
+    (`git merge --no-ff factory-next`, signed) and write your kind INTO the stub files. A later small commit will correct test expectations of the registry suite: merge again before your acceptance run.

@@ -7,7 +7,7 @@ import json, os, sys, time
 R = "/tmp/claude-0/s/700943689241/scratchpad/factory/runs"
 FILES = ["builder_report.json", "verdict.json", "verdict_server.json", "verdict_client.json", "repair_report.json", "reverdict.json",
          "repair2_report.json", "verdict3.json", "repair3_report.json", "verdict4.json",
-         "postverdict.json", "postfix_report.json", "postcheck.json", "STUBS_READY", "interface.md"]
+         "postverdict.json", "postfix_report.json", "postcheck.json", "STUBS_READY", "READY.md", "TOOL_READY", "interface.md"]
 ids = sys.argv[1:] or sorted(d for d in os.listdir(R) if os.path.isdir(os.path.join(R, d)))   # no ids: every run folder
 def snap():
     out = {}
@@ -20,7 +20,7 @@ def snap():
     return out
 def say(i, f):
     p = os.path.join(R, i, f)
-    if not f.endswith(".json"): return f"{i} {f}: " + open(p, errors="replace").read(160).replace("\n", " ")
+    if not f.endswith(".json"): return f"{i} {f}: " + open(p, errors="replace").read()[-260:].replace("\n", " ")
     try: j = json.load(open(p))
     except Exception as e: return f"{i} {f} (unreadable: {e.__class__.__name__})"
     v = j.get("verdict"); n = len(j.get("findings", []) or [])

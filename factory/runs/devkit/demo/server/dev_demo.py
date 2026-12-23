@@ -19,6 +19,7 @@ from .dev_cradle import (BMAX0, OUT_BODY, REGEN, blood_mark, blood_now, dev_on, 
                          settle, since, sm_med, stamp)
 from .devices import Kind, hive_hand, register, stepped
 
+SEAT_H = 0.63                                 # the seat over the cell's floor, m: kind_<key>.js `seats` and the pose the same
 LOOP_ML, LOOP_S = 40.0, 0.25 * GAME_HOUR      # her blood in the two loops, and how long they take to fill
 LOSS_MAX = 0.2                                # nothing more leaves her past this blood loss
 TIRED = 0.1                                   # the bench tires her no further than this energy ...
@@ -37,6 +38,11 @@ class Demo(Kind):
     def st0(self, dev):
         """The tile's keys, exactly the row's (called before dev has `body`, `g`; again when a broken one is regrown)."""
         return {"on": True, "beat": 0.0, "loop": 0.0}
+
+    def body_at(self, dev, slot, n=None):
+        """Where she sits: her own cell's centre (the spec's `sc`), on the seat (the default is the floor + 0.0625)."""
+        at, yaw = super().body_at(dev, slot, n)
+        return [at[0], at[1] - 0.0625 + SEAT_H, at[2]], yaw
 
     def loop(self, dev, slot, nid):
         """The place's loop: whose blood stands in it, how many ml.  Made when first asked for: a woman put in out of the

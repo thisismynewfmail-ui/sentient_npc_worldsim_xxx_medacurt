@@ -1,5 +1,5 @@
 """The Pulse Bench lives: put, ticked near and far beside a halted twin, eased, its session run out, let out by every way there
-is in and out of the world, saved and loaded, mended.      PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py      (about 10 s)"""
+is in and out of the world, saved and loaded, mended.      PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py      (about 5 s)"""
 import json
 import random
 import sys
@@ -45,7 +45,7 @@ n = M.person(H, "w1", seed=3)
 why = H.devices.put(n, dev["id"])
 ah = n.d["ahold"]
 check(why is None and dev["occ"] == ["w1", None] and ah["end_t"] == H.now() + 200, "put in: slot 0, her session ends in 4 game hours (200 clock s)")
-check(ah["at"] == [19.5, 20.062, 20.5] and dev["g"]["sc"][0][:3] == [-1, 0.062, 0] and dev["looks"][0], "held on her own cell (sc), her look on the place")
+check(ah["at"] == [19.5, 20 + mod.SEAT_H, 20.5] and dev["g"]["sc"][0][:3] == [-1, mod.SEAT_H, 0] and dev["looks"][0], "held on the seat of her own cell (sc), her look on the place")
 check(H.devices.put(M.person(H, "w2"), dev["id"], slot=0) == "taken", "a taken place refused")
 t = H.devices.tile(hive, dev)
 check(set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} and set(t["st"]) == set(row["st"]), "the tile: %s" % json.dumps(t))

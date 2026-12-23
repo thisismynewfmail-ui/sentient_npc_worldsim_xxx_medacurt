@@ -3,10 +3,12 @@ tests/hollowstand.py.  Reads the tree at $HOLLOW_TREE (the integration preview b
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py [flows|bg|equal|watched|starve|power|sabotage|loot|chores|cantor|twin]
 
-No argument: every section (about 20 s of one core).  Exit code 1 when a check fails.
+No argument: every section (about 5 s of CPU, 20-30 s on a loaded machine).  Exit code 1 when a check fails.
 """
+import importlib.util
 import os
 import random
+import subprocess
 import sys
 import time
 
@@ -20,13 +22,35 @@ import hollowstand as HS                                    # noqa: E402  (tests
 import hivetwin as TWIN                                     # noqa: E402
 import test_hollow_background as TB                         # noqa: E402  (its measures: Frozen, snap, worst, run_eq)
 import test_hollow_economy as TE                            # noqa: E402  (its stand-in producers: sx_stair, sx_yoke ...)
-from demo_kind import ROW, Demo                             # noqa: E402
+from demo_kind import ROW, Demo, reeds                      # noqa: E402
 from sentient.hollow import alloc as A, background as BG, beat2, cantor as CANTOR, devices as D  # noqa: E402
 from sentient.hollow import economy as ECO, kindspec as K, logistics as LG  # noqa: E402
 from sentient.hollow.dev_basic import from_spec             # noqa: E402
 
 GH, DAY = ECO.GAME_HOUR, ECO.GAME_DAY
 FAILS = []
+
+
+def borrowed(name, path, branch="fp/wp23"):
+    """A module the tree has not got yet, read out of the branch that holds it (nothing is written); None: nowhere."""
+    try:
+        return importlib.import_module(name)
+    except ImportError:
+        pass
+    r = subprocess.run(["git", "-C", TREE, "show", "%s:%s" % (branch, path)], capture_output=True, text=True)
+    if r.returncode:
+        return None
+    m = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, None))
+    m.__file__ = os.path.join(TREE, path)
+    sys.modules[name] = m
+    if "." in name:
+        setattr(sys.modules[name.rpartition(".")[0]], name.rpartition(".")[2], m)
+    exec(compile(r.stdout, "%s:%s" % (branch, path), "exec"), m.__dict__)
+    return m
+
+
+WIRED = os.path.exists(os.path.join(TREE, "sentient", "hollow", "chores.py"))      # (then alien_mind.bg_hive calls it)
+CH = borrowed("sentient.hollow.chores", "sentient/hollow/chores.py")
 
 
 def check(ok, what):
@@ -49,6 +73,8 @@ def _beat(H, hive, dtc, now):
         if last is None or t - last >= LG.BEAT_FAR - 1e-6:
             H.logi.beat(hive, t)
     out = _RUN(H, hive, dtc, now)
+    if CH is not None and not WIRED:
+        CH.beat(H, hive, dtc, now, near=False)              # (the chore index and the hive's unseen hand)
     H.logi.after_beat(hive)
     return out
 
@@ -131,8 +157,8 @@ def flows():
     salt = (used(hive, "salt") - u0) / 2.0
     check(near(salt, 0.1 * tone, 0.02), "salt: 0.1 x units %.3f = %.4f a gh, whatever the rate (used %.4f)"
           % (tone, 0.1 * tone, salt))
-    print("  water used by the whole hive: %.3f a gh (the bench 0.2 x %.3f, the Lung 0.05 x 4, 10 women drinking 0.03)"
-          % ((used(hive, "water") - w0) / 2.0, tone))
+    print("  water used by the whole hive: %.3f a gh (the bench 0.2 x %.3f, the Lung 0.05 x 4, %d women drinking 0.03)"
+          % ((used(hive, "water") - w0) / 2.0, tone, len(hive["captives"])))
     need = 0.01 * 2 + 0.004
     print("  power it draws: 0.01 pu x 2 women + 0.004 idle = %.3f pu (a lumen cell is 0.05 pu-gh: %.2f cells a gh)"
           % (need, need / 0.05))
@@ -178,8 +204,8 @@ def all_stocks(hive):
 def equal():
     print("== equal: a game day at 1 s, 20 s and 120 s beats (the gate's EQ measures and tolerances)")
     TB.stocks = all_stocks
-    for name, salt, yokes in (("fed", 60.0, 2), ("starving", 9.0, 0)):
-        H0, hive0, benches = hive_of(benches=3, salt=salt, around=AROUND + [("sx_yoke", 3, 2)] * yokes)
+    for name, n in (("fed", 1), ("starving", 3)):           # (10 salt is the cap: one bench eats 4.5 a day, three 13.5)
+        H0, hive0, benches = hive_of(benches=n, salt=10.0)
         ids = [o for d in hive0["devices"].values() for o in d["occ"] if o]
         n0, runs = silk(hive0), {}
         for t in ("near", "far", "remote"):
@@ -299,9 +325,13 @@ def power():
 # ====================================================================== 5. sabotage and restart
 def sabotage():
     print("== sabotage: the row's effects through the economy, their tags, the hive's repair")
+    if CH is None:
+        return print("  skipped: no chores.py in this tree nor in fp/wp23")
     H, hive, (dev,) = hive_of()
-    eco, k = hive["eco"], D.KINDS["demo"]
+    eco = hive["eco"]
+    unit(H, hive, "a1", "keeper")                           # (no Wright: nobody mends it unseen while we look)
     full = made_in(H, hive)
+    do = lambda job, by: CH.do(H, hive, dev, job, by, now=H.now())
     r = ECO.sabotage(H, hive, dev, ROW["effects"]["halt"], "p", H.now())        # (the panel's engine calls this)
     print("  halt -> %s tags %s" % (r["eff"], r["tags"]))
     go(H, hive, 1.2)
@@ -309,17 +339,17 @@ def sabotage():
     check(made_in(H, hive) < 1e-6 and t1 and t1["by"] == "p" and t1["dev"] == dev["id"],
           "halted: nothing made, the shortfall is the player's work (tag stock:silk by %r) - past its half hour, it stands"
           % (t1 or {}).get("by"))
-    check(not k.restart(H, hive, dev, "p") and not k.restart(H, hive, dev, None), "the player's hand restarts nothing")
-    check(k.restart(H, hive, dev, "hive") and ECO.running(dev), "the hive's hand does (ECO.resume)")
+    check(not any(do("restart", b) for b in ("p", None, "stranger")), "the player's hand restarts nothing")
+    check(do("restart", "a1") and ECO.running(dev), "a Wright's does (chores.do -> ECO.resume)")
     go(H, hive, 1.2)                                        # (a standing tag was kept to 0.5 gh past the next beat)
     again = made_in(H, hive)
     check(ECO.tagged(hive, "stock:silk", H.now()) is None and near(again, full, 0.02),
           "1.2 gh later the tag has lapsed and it makes %.3f a gh again" % again)
     # jam: the same stop with dev["jam"]
     ECO.sabotage(H, hive, dev, ROW["effects"]["wedge"], "p", H.now())
-    check(dev.get("jam") and not ECO.running(dev), "wedge -> jam: dev.jam and st.on False")
-    k.restart(H, hive, dev, "hive")
-    check(ECO.running(dev) and not dev.get("jam"), "restart undoes a jam too")
+    check(dev.get("jam") and not ECO.running(dev) and not do("restart", "a1"),
+          "wedge -> jam: dev.jam and st.on False; the row's `restart` is closed, `unjam` is open")
+    check(do("unjam", "a1") and ECO.running(dev) and not dev.get("jam"), "unjam undoes it")
     # its own share of a line held off, for 4 gh or until a Wright's service
     def pneuma(h=2.0):
         eco["line"]["pneuma"] = 0.4                         # (away from the cap)
@@ -361,38 +391,60 @@ def loot():
 
 
 # ====================================================================== 6. the chores
-def chores():
-    print("== chores: the row's jobs, the generic ones, and the unseen fallback")
-    for c in K.chores_for("demo", 2):
-        print("  %-8s by %-16s w %.2f dur %4.1f s needs %-32s fn %-8s unseen %s gh"
-              % (c["job"], "/".join(c["caste"]), c["w"], c["dur"], c["needs"], c["fn"], c["unseen_h"]))
-    check([c["job"] for c in K.chores_for("demo", 2)] == ["collect", "restart", "repair", "regrow", "service"],
-          "its own two, then repair, regrow and - it has a sabotage verb - service")
-    H, hive, (dev,) = hive_of()
-    ctx = lambda: K.context(dev=dev, hive=hive, now=H.now())
-    when = {c["job"]: K.compile_rule(c["when"]) for c in K.chores_for("demo", 2)}
-    ECO.sabotage(H, hive, dev, "stop", "p", H.now())
-    check(when["restart"](ctx()), "halted: the restart chore is open")
-    go(H, hive, 4.8)
-    check(not ECO.running(dev), "4.8 gh later still halted: no Wright in this hive, nobody restarts it")
+def unit(H, hive, uid, caste):
     from test_hollow_cantor2 import _unit
-    _unit(H, hive, "uW", "wright")
     H.inside = lambda hv, pos, pad=0.0: True                # (the stand-in's manager has no world's extent test)
+    return _unit(H, hive, uid, caste)
+
+
+def chores():
+    print("== chores: the row's jobs and the generic ones, read by the castes' own index (chores.py)")
+    if CH is None:
+        return print("  skipped: no chores.py in this tree nor in fp/wp23")
+    for c in CH.specs("demo"):
+        c = c.spec
+        print("  %-8s by %-13s w %.2f dur %4.1f s needs %-30s fn %-8s unseen %s gh"
+              % (c["job"], "/".join(c["caste"]), c["w"], c["dur"], c["needs"], c["fn"], c["unseen_h"]))
+    check([c.job for c in CH.specs("demo")] == ["restart", "unjam", "string", "repair", "regrow", "service", "collect"],
+          "its own three, then repair, regrow, service (it has a sabotage verb) and collect (it has a tray)")
+    H, hive, (dev,) = hive_of()
+    check(CH.refresh(H, hive, dev) == (), "nothing is open at a sound bench")
+    ECO.sabotage(H, hive, dev, "stop", "p", H.now())
+    check(CH.refresh(H, hive, dev) == ("restart",), "halted: `restart` is open")
+    go(H, hive, 4.8)
+    check(not ECO.running(dev), "4.8 gh later still halted: no Wright lives in this hive")
+    unit(H, hive, "uW", "wright")
     go(H, hive, 0.8)
-    check(ECO.running(dev) and not when["restart"](ctx()),
-          "with a Wright in the hive and nobody near: work()'s unseen fallback restarted it")
+    check(ECO.running(dev) and not dev.get("ch"), "with a Wright in the hive and nobody near: the hive's own hand restarted it")
+    # an event's price: a new set of reeds costs a resin, once - never a rate in `eats`
+    res0, s0 = ECO.stock_of(hive, "resin"), silk(hive)
+    dev["proc"]["reed"] = 0.02                              # (0.8 of a cord left)
+    H.s.npcs.index.pop("uW")
+    go(H, hive, 4.0)
+    check(near(silk(hive) - s0, 0.8, 0.01) and dev["ch"] == ["string"] and ECO.workers(H, hive, dev, ECO.row("demo"), "salt",
+                                                                                 BG.occ_of(H, dev)) == 0.0,
+          "the last reeds wind 0.8 of a cord (%.3f), then nothing is made and no salt is eaten; `string` is open"
+          % (silk(hive) - s0))
+    unit(H, hive, "uW", "wright")
+    go(H, hive, 2.0)
+    check(near(ECO.stock_of(hive, "resin"), res0 - 1.0) and reeds(dev) > 0.9 and not dev.get("ch"),
+          "new reeds fitted unseen: resin %.1f -> %.1f, reeds %.2f" % (res0, ECO.stock_of(hive, "resin"), reeds(dev)))
+    # the castes' own gate for one kind: python3 -B tests/test_hollow_castes2.py --kind demo --unit
+    T2 = borrowed("test_hollow_castes2", "tests/test_hollow_castes2.py")
+    if T2 is not None:
+        T2.QUIET[0] = True
+        T2.kind_chores("demo")
+        check(T2.N[0] > 0 and not T2.FAILS, "test_hollow_castes2.kind_chores('demo'): %d checks, %d failed %s"
+              % (T2.N[0], len(T2.FAILS), T2.FAILS[:3]))
 
 
 # ====================================================================== 7. the Cantor
 def cantor():
     print("== cantor: the need draws a woman to the bench, its gate, her session's end, her exit")
-    from test_hollow_cantor2 import _unit
     H, hive, devs = TE.hive_with(AROUND + [("demo", 2, 0), ("berth", 1, 1), ("berth", 1, 1), ("berth", 1, 1),
                                            ("cradle", 2, 0), ("cradle", 2, 0)], seed=4, lumen=30)
     dev = devs[len(AROUND)]
-    _unit(H, hive, "uC", "cantor")
-    hive["cantor"] = "uC"
-    H.inside = lambda hv, pos, pad=0.0: True                # (the stand-in's manager has no world's extent test)
+    hive["cantor"] = unit(H, hive, "uC", "cantor") or "uC"
     hive["eco"]["stock"].update({"silk": 0.0, "salt": 20.0})
     plan = A.plan_of(None)
     kd = plan.kinds["demo"]

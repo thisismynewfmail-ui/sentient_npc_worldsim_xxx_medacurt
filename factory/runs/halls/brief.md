@@ -58,6 +58,7 @@ knows (the plan message, the voxels); the server's blocks, walks, proofs and sav
 | Warm Gallery, Root Hall (5.3) | roots gripping the ribs, ember seams | ember orange |
 | Choir Crown, Cognition Vault (5.4) | the dome as an organ: pipes, sounding ribs | violet and indigo |
 | Coil Hall (6.2) | insulator stacks, busbars, coil housings | electric cyan |
+| Mill Hall (6.x; deck 3, layout box x 36..47, z 12..24, the Stepmill's hall) | the race of a mill: gear-tooth corbels, an axle keel with bearing rings, torque shafts along the walls | hard, low brass light from the sides, a dust of ground chitin in it; rust-dark recesses |
 | Loom Hall, Atelier of Hands, Wrights' Studio (6.3) | cable harps, bobbins; dark glass | pale violet, work lamps |
 | Galley Hall (6.4) | a ship's hull upside down: keel, frames, strakes | amber |
 | Well Hall (6.4) | cistern vaults, iron collars, water-light moving on the vault | teal |

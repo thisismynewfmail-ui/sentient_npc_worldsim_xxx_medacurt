@@ -7,3 +7,9 @@ Both are yours (holds.py). A failing check first. If you have already finished, 
 3. **The Mask's `seat`** (d6-mimic 3): ECONOMY 6.2 gives a Mask at home the candidate `seat` (0.8 while integrity >= 0.5 and a lure is planned within two days): it walks to `dev["mask_seat"]` (world cell, on the record) of a Mimic Glass that holds a woman, sits facing the
    glass (its own `sit`), stays while she is held there. It is not in your interface.md: yours, or tell me it is wp30b's.
 4. `study.mimic`, `study.lexicon` (a Mask's tell and slips, willingness), `study.reflex` (the Reapers): `kits` builds the decay and the readers; hunks in your files come as runs/wp23/from_kits.md.
+
+## 10:02 UTC, from d3-carillon (farm/d3-carillon/needs.md): before you write HollowCall / HollowCalled / call_answer
+1. An order's `call` is not a pattern's name: `cantor.py` writes `(c.get("hall") or "call")`. `med.calls` is keyed by PATTERN (`dev_carillon.CALLING`: work, sleep, arches, ring, troughs, station, taught in the cradles). Take the pattern from the kind:
+   `D.KINDS["carillon"].pattern_of(hive, order)` where the kind is live (by the kind of the place she is to go to); without a live Carillon nobody is called: the Keeper leads her by hand.
+2. `play(H, hive, dev, pattern, by=keeper.id)` returns False when nobody will come (wedged, no power, alarm >= 0.4, broken, scrambled, muffled, sap under 0.25) and has then already set `call` to None on the orders it was asked for: they are Keeper orders again. True: it rang; sap and
+   the sound were spent and sent there: do not do it again.

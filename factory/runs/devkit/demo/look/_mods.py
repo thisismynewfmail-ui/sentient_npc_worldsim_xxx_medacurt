@@ -36,10 +36,11 @@ def copy(repo, tmp, extra=()):
 def run(tmp, three, script, cfg, timeout=600):
     """Node on `script` (a .mjs beside this file) in tmp, cfg as its CFG; its last line parsed as JSON, or None."""
     here = os.path.dirname(os.path.abspath(sys.modules[__name__].__file__))
-    with open(os.path.join(here, script), encoding="utf-8") as f:
-        t = f.read().replace("/*CFG*/{}", json.dumps(cfg)).replace("import('three')", "import('file://%s')" % three)
-    with open(os.path.join(tmp, script), "w", encoding="utf-8") as f:
-        f.write(t)
+    for name in (script, "_device.mjs"):
+        with open(os.path.join(here, name), encoding="utf-8") as f:
+            t = f.read().replace("/*CFG*/{}", json.dumps(cfg)).replace("import('three')", "import('file://%s')" % three)
+        with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+            f.write(t)
     r = subprocess.run([shutil.which("node"), "--expose-gc", os.path.join(tmp, script)], capture_output=True, text=True, timeout=timeout, cwd=tmp)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])

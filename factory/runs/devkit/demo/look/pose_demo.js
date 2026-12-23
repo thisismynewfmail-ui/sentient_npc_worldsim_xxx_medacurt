@@ -4,9 +4,10 @@
 //   plates are now (0..1). The snapshot's hold wins over hx; the crowd's figures get the same hx, but always sg 0.
 import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
-// The plates in HER SEAT'S FRAME, in metres (x to her right, y up from the seat's surface, z to her back: she faces -z).
-// Export what the model must match: kind_demo.js draws the plates from the same numbers, so hand and plate never part.
-export const PLATE = Object.freeze({ x: 0.25, y: 0.34, z: -0.27, rise: 0.06 });
+// The plates' TOP SURFACE in HER SEAT'S FRAME, in metres (x to her right, y up from the seat's surface, z to her back: she
+// faces -z). Export what the model must match: the kind draws its plates from the same numbers, so hand and plate never part.
+// (0.34: the tallest woman's thighs reach 0.28 over the seat; a plate 3 cm thick fits between them and her palm.)
+export const PLATE = Object.freeze({ x: 0.27, y: 0.34, z: -0.3, rise: 0.06 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
@@ -49,6 +50,9 @@ function reach(p, o, C, side) {
   HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
   if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
 }
+// A hand LIES ON a surface when its grip is this far over it (her skin px): half the hand's thickness and its forward dip.
+// (her hands are the forearm's own box, 0.16-0.2 m thick: a grip put ON the surface sinks the hand through it)
+const PALM = 0.7;
 
 registerPose('demo', {
   // ---- for the people gallery only (nothing in the game reads these three)
@@ -65,7 +69,7 @@ registerPose('demo', {
     p.headX = (p.headX || 0) + 0.12 * C.sa;
     // 3. the hands, last (they are solved from the torso as it now stands): on the plates wherever the plates are. An
     //    extra may be missing (a far machine, the gallery): c01(undefined) is 0, the plates down
-    const y = PLATE.y + PLATE.rise * c01(h.pu);
+    const y = PLATE.y + PLATE.rise * c01(h.pu) + (C.B.armD * 0.5 + PALM) * C.S;
     const wL = Math.sin(C.t * 1.9 + C.ph), wR = Math.sin(C.t * 1.7 + C.ph + 2.2);
     HAND[3] = 0.1;
     // (struggling she pulls a hand off its plate, now one, now the other: the target itself lifts and comes back to her)

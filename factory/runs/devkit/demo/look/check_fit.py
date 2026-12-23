@@ -71,10 +71,12 @@ if not r or r.get("err"):
     sys.exit("FAIL " + (r or {}).get("err", "no result"))
 check(not r["errors"], "the kind builds and runs, the pose is registered (%s)" % ("; ".join(r["errors"][:3]) or "no errors"))
 print("     %d points of the machine within her reach, %d moments; seat at (%.2f, %.2f, %.2f)%s" % (r["points"], r["moments"], *r["seat"], "  " + str({k: round(v) for k, v in r["ms"].items()}) if a.ms else ""))
-bad = [(k, v) for k, v in r["hits"] if not k.startswith("att:") and v["v"] > a.allow]
+SAT = 0.055                                           # her thighs sink about 4 cm into a pad whose top is the seat's height (poses.js seat()); one foot rail serves
+limit = lambda k: SAT if k.endswith(" on)") else a.allow   # soles 0.20-0.27 m under the seat: 4 cm into the tallest woman's, 4 cm under the shortest's
+bad = [(k, v) for k, v in r["hits"] if not k.startswith("att:") and v["v"] > limit(k)]
 check(not bad, "no solid part of the machine deeper than %.0f mm inside her body%s" % (a.allow * 1000, "".join(
     "\n       %-34s %5.1f cm at (%.2f, %.2f, %.2f)   %.2f m, %s, %s; %d points" % (k, v["v"] * 100, *v["at"], *v["where"], v["n"]) for k, v in bad[:14])))
-soft = [(k, v) for k, v in r["hits"] if v["v"] > 0.005 and (k.startswith("att:") or v["v"] <= a.allow)]
+soft = [(k, v) for k, v in r["hits"] if v["v"] > 0.005 and (k.startswith("att:") or v["v"] <= limit(k))]
 if soft:
     print("     touching her (allowed): " + "; ".join("%s %.1f cm" % (k, v["v"] * 100) for k, v in soft[:10]))
 big = [(k, v) for k, v in r["cloth"] if v["n"] > 6 * r["moments"] / 12]
@@ -84,7 +86,8 @@ print("\nwhat she rests on (calm; m from the hand, the back, the soles to the ne
 for x in r["rest"]:
     say = lambda v: "%.3f %-18s" % (v[0], v[1]) if v else "nothing within 0.3   "
     print("  %.2f m, state %d   hand L %s hand R %s back %s soles %.2f / %.2f over %s" % (x["h"], x["st"], say(x.get("hand L")), say(x.get("hand R")), say(x.get("back")), x["soles"][0][0], x["soles"][1][0], x["soles"][0][1]))
-hang = [x["h"] for x in r["rest"] if min(s[0] for s in x["soles"]) > 0.08]
-check(not hang, "her soles rest on something (hanging at %s m)" % sorted(set(hang)) if hang else "her soles rest on something")
+feet = [(x["h"], s[0]) for x in r["rest"] for s in x["soles"]]
+off = sorted({(h, round(g, 2)) for h, g in feet if not -0.045 <= g <= 0.045})
+check(not off, "both soles within 4.5 cm of what carries them at every height%s" % ("".join("; %.2f m: %+.2f m" % x for x in off)))
 print("\n%d failure(s)" % len(fails))
 sys.exit(1 if fails else 0)

@@ -9,3 +9,8 @@ D. **The seat height of stool blocks**: the anchor block `stool` and `hollow_soc
    if nothing else moves (tell `pads`), else say in READY.md which number every stool-shaped kind must use for `seats`, `body_at` and the pose's seat.
 E. **Alcove kinds**: an alcove kind's free cells in ITS OWN frame are what a builder needs first (d5-consoler, d5-censer wrote private scripts: `runs/d5-consoler/scratch/alcoves.py`, `runs/d5-censer/columns.py`): the layout JSON of item 1 should carry the 3 x 3 x 4 cells
    round each distinct place (solid / free), and the gallery cell should draw them as faint walls (switchable), so that every builder sees his machine in its real place.
+
+## 10:02 UTC
+- **An empty place's lock** (`kits` item Q, hot): `lock_state` will answer `st: "none"` at an on-slot lock with nobody there: draw a dash, no live control (widgets.js / the lock widget); I-GUARD's browser half must agree with the offers.
+- **`chips`** (`kits` item S): a widget for a verb whose argument is chosen live: value `[[value, label, on], ...]`, at most 12, keyboard reachable, the chosen value goes with the verb; dimmed when not offered; look and size like the phrase buttons.
+- Service points: d1-lung, d2-orchard, d3-carousel, d4-spinneret and d4-bloom all met the anchor-frame trouble; when the model's frame (`dev.ox/oy/oz`, `g.ax`) lands, say in READY.md how a kind writes its table (one example each for a one-place kind and a kind with `sc`).

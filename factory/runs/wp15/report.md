@@ -339,6 +339,11 @@ attribution lines:
   booked, everything it outran paid back, never more than 3 owed at once; D3 - lumen owed is paid only above the care
   reserve.  PB1-PB8 red.  pf_rv9_owed (rv9's worst case, 600 s + 100 s of production): trunk 259.3 plates made from
   nothing; now 0 (12.4 outran a draw, 12.4 paid back); with `after_beat` none outran.
+  [CORRECTED by WP15R3, 2026-12-23: "the beat's draws never race a take at all - which also covers the beat's takes of
+  hoard things" is too strong.  `after_beat` protects every take made AFTER it.  A take made before the beat and not
+  booked yet - a chest opened, emptied and shut within one batch of messages, a vault broken open - can still be
+  outrun, `after_beat` or not: goods are owed as described, a hoard thing (it has an identity and cannot be owed) is
+  handed out twice.  Numbers and the hand-offs that close it: runs/wp15r3/report.md, sections 3 and 6.]
 * **C (42a5aaa).** `_show_open` sends the window only to connections that joined the game (`conn["player"]` set by the
   join) and, when `p.open` names its opener (`p.open["conn"]`, the connection's id), to that one alone.  Check: two
   joined tabs and a menu socket - the joined tabs only; once `p.open` names tab 2, it alone.  Before: 1 FAIL ([1, 2,
@@ -383,6 +388,11 @@ attribution lines:
    lure) - it cannot be owed.  No caller takes from the hoard on the trunk today; the tick order closes it for the
    beat's takes (`after_beat`, WP-30) and a take booked at take time for a panel verb in the same batch of messages
    (hand-offs below).
+   [CORRECTED by WP15R3, 2026-12-23: not only "in the same tick".  The window lasts until the chest is written over or
+   the take is booked: one tick for a chest held open, up to the next 5-second pass for a chest never held open at a
+   tick and for a vault broken open.  `after_beat` closes the first alone; the others need the take booked as it is
+   made.  "No caller on the trunk" holds for factory 3756b6c, but the Cantor v2 on fp/integ takes the lure's bait from
+   the hoard in the hive's beat (cantor.py `_lure_bait`): it is live the day that merges.]
 3. **`_show_open`**: fixed for the menu socket and ready for the opener (above); the rest is interact.py's.
 4. **The goods post's closed form and the backlog cap**: unchanged (rv4 and rv8 re-run on the fixed code: no
    overlapping rides, no early arrival, at most one fx a deck a beat, <= 200 crates a beat, reload and clock-back
@@ -413,6 +423,9 @@ only while a window is open); the trunk 0.191 / 0.262 and 0.163 / 0.146 (it re-r
   after a beat that draws a stock chest 1 shows - `eco["stats"]["looted_short"]` stays empty with the call and is not
   (though paid back, `looted_paid`) without it: the test that fails while the beat runs after `logi.step` without
   `after_beat`.
+  [ADDED by WP15R3, 2026-12-23: this call closes the hoard-identity window for the chest held open only.  A second line
+  of WP-30's in the same file closes it for a vault broken open: `on_block_broken` runs `self.logi.mirror(hive)` when
+  the broken block is a vault.  Both, with the interact hook below: runs/wp15r3/report.md, section 6.]
 * **interact.py** (no package of the plan lists it; the coordinator routes it): `open_container` records the opener
   - `p.open = {"kind": "container", "pos": [x, y, z], "conn": conn["id"]}`; logistics already sends the refreshed
   window to that connection alone.  And, so a window the player just closed is not re-opened by a refresh racing the
@@ -422,6 +435,10 @@ only while a window is open); the trunk 0.191 / 0.262 and 0.163 / 0.146 (it re-r
   for conservation (a vault take in the same batch is owed and paid).  A verb that takes hoard things by identity
   should go through `logistics.take` (the hoard); to rule out the same-batch double of a thing with an identity, WP-30
   can book vault takes at take time (an interact hook for the hive's containers).
+  [CORRECTED by WP15R3, 2026-12-23: that hook is not only for the same batch: it is also what closes the up-to-5-second
+  window of a chest opened, emptied and shut within one batch.  It must run `mirror(hive)` BEFORE the player's move and
+  AFTER it: after the move alone, a chest held open still hands out what the beat's lure took.  A vault broken open
+  does not pass through interact (the line above in the manager does it).  Snippet: runs/wp15r3/report.md, section 6.]
 
 ### Deviations from the re-verifier's suggested fixes (each with its reason)
 

@@ -112,11 +112,24 @@ def answer(W, C, v, pl, ao):
     return pat
 
 
+def before(C, want):
+    """The verbs a wanted one may wait for: every step before it in a sequence, and the input verbs of the locks (a `when` may
+    ask for an open one).  A new world starts from the beginning, so they are driven again with it."""
+    out = set()
+    while True:
+        more = {st.v for sq in C.seqs.values() for i, sp in enumerate(sq.steps) if sp.v in want | out for st in sq.steps[:i] if st.v and not st.auto}
+        if more <= out:
+            return (out | set(C.lock_by_verb)) - want
+        out |= more
+
+
 def drive(W, want, rounds=40):
     """Every offer of every place and tab acted on, round after round, the right answer given: {verb or dial.name: (code,
-    text, place, tab, the alarm it raised, its record, its log lines)}."""
+    text, place, tab, the alarm it raised, its record, its log lines)}.  The verbs a wanted one waits for are driven at every
+    place, the wanted ones until each has answered ok once."""
     H, hive, dev, C = W.H, W.hive, W.dev, P.compiled(KIND)
     conn, got = FZ.Conn("drive"), {}
+    helpers, helped = before(C, want), set()
     for _ in range(rounds):
         moved = False
         for place in (range(dev["slots"]) if C.holds else [None]):
@@ -131,7 +144,9 @@ def drive(W, want, rounds=40):
                     todo += [("dial." + p, v, pl, p) for p in ao.data] if ao.kind == "dials" else [(v, v, pl, None)]
                 for name, v, pl, p in sorted(todo, key=lambda x: (ORDER.get(C.classes.get(x[1]), 9), str(x))):
                     ao = FZ.offers(W, conn).get((v, pl))
-                    if ao is None or name not in want or got.get(name, ("",))[0] == "ok" or (p is not None and p not in ao.data):
+                    if ao is None or name not in want | helpers or (p is not None and p not in ao.data):
+                        continue
+                    if (name, pl) in helped if name in helpers else got.get(name, ("",))[0] == "ok":
                         continue
                     if p is not None:
                         cur = P.dial(dev, p, pl)
@@ -142,8 +157,13 @@ def drive(W, want, rounds=40):
                     al0, n0 = hive["alarm"], len(H.devices.logs.get(dev["id"]) or ())
                     r = FZ.act(W, conn, dev, v, pl, ao, arg, 5) or {}
                     log = [e["text"] for e in list(H.devices.logs.get(dev["id"]) or ())[n0:]]
-                    got[name] = (r.get("code"), r.get("text"), pl, tab, round(hive["alarm"] - al0, 3), copy.deepcopy((dev.get("sab") or {}).get(v)), log)
-                    moved = True
+                    if name in helpers:
+                        if r.get("ok"):
+                            helped.add((name, pl))
+                            moved = True
+                    else:
+                        got[name] = (r.get("code"), r.get("text"), pl, tab, round(hive["alarm"] - al0, 3), copy.deepcopy((dev.get("sab") or {}).get(v)), log)
+                        moved = True
                     FZ.view(W, conn, dev, place, tab)
         if want <= {v for v, g in got.items() if g[0] == "ok"} or not moved and _ > 6:
             break
@@ -280,7 +300,7 @@ def sec_size(k, C, S):
 
 
 def sec_offers(k, C, S):
-    views, bad, dead = 0, 0, set()
+    views, bad, dead, empty = 0, 0, set(), set()
     for fill in (True, False):
         W = world(fill=fill, pack=PACK)
         dev, conn = W.dev, FZ.Conn("off")
@@ -293,14 +313,16 @@ def sec_offers(k, C, S):
                 views += 1
                 for (v, pl) in sorted(want - got, key=str):   # (a lock's value says nothing of its verb's `when`: it LOOKS usable)
                     if v in C.lock_by_verb and P.why_not(P.Ctx(W.H, W.hive, dev, k, C, pl, W.H.devices), C.verbs[v], pl):
-                        dead.add((v, pl))
+                        (empty if pl is not None and not dev["occ"][pl] else dead).add((v, pl))
                         want.discard((v, pl))
                 if got != want:
                     bad += 1
                     print("     %s/%s: offered %s, enabled %s" % (place, tab, sorted(got - want, key=str), sorted(want - got, key=str)))
     check(not bad, "I-GUARD offers: exactly the enabled verbs in view, in %d views (%d differ)" % (views, bad))
-    if dead:
-        print("     locks drawn as usable while their verb is refused (the browser is not told: trap): %s" % sorted(dead, key=str))
+    if empty:
+        print("     known, until kits (LESSONS.md 30): a lock per place answers \"shut\" at an EMPTY place while its verb is refused: %s" % sorted(empty, key=str))
+    check(not dead, "no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason, "
+          "02_panel.md 4.6) %s" % sorted(dead, key=str))
 
 
 # ----------------------------------------------------------------------------------------------------------- the invariants
@@ -362,7 +384,7 @@ def sec_browser(k, C, S):
             W.H.devices.on_message(conn, {"t": "hdev_open", "pos": list(W.dev["a"]), "focus": 0, "tab": tab})
             msgs.append([x for c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_open"][-1])
             ents.append(FZ.offers(W, conn))
-            refused.append({v for v, lk in C.lock_by_verb.items() if P.why_not(P.Ctx(W.H, W.hive, W.dev, k, C, 0 if lk.on == "slot" else None, W.H.devices), C.verbs[v], None)})
+            refused.append({v for v, lk in C.lock_by_verb.items() if lk.on == "slot" and C.holds and not W.dev["occ"][0]})
     tmp = tempfile.mkdtemp(prefix="devkit_panel_")
     try:
         for sub in ("", "hollow"):
@@ -397,7 +419,7 @@ def sec_browser(k, C, S):
     can = {v for e in ents for v, _ in e} - {x for x in (C.find or {}).get("acts", ())}
     check(not bad, "every control pressed sends an act the server accepts (%d acts of %d verbs) %s" % (sum(sent.values()), len(sent), bad[:4]))
     if known:
-        print("     sent though refused (a lock's value has no en/why, so its key looks alive: trap): %s" % sorted(known))
+        print("     known, until kits (LESSONS.md 30): the key of a lock at an empty place sends, and the server refuses it: %s" % sorted(known))
     check(can <= set(sent), "every offered verb has a control that sends it (none for %s)" % sorted(can - set(sent)))
 
 

@@ -19,3 +19,14 @@ N. **Fluids at a tray** (d4-bellows): `logistics.put`/`collect` silently ignore 
 O. `panel_math.IN["arbour"]["cage"]` seems clamped to >= .5 (d2-arbour 5): check the whole IN table for such triples.
 P. **`energy` and `mind` gates**: d3-drover tested N2's effect on its own row: use that as one of N2's checks.
 Not for you, passed on elsewhere: injuries to the arbour (wp28), the Mask's seat and willingness (wp23), the runner's gaps (wp31r), service frame and beacons (kitc).
+
+## 10:02 UTC: from the builders on the helper machines (their needs.md lie in farm/<id>/needs.md)
+Q. **A lock per place at an EMPTY place** (d1-stepmill 1, d2-yoke 1, d3-drover; found independently by three): `panel.lock_state` answers `st: "shut"` there while `_offers_of` offers nothing ("Nobody is held there."): I-GUARD red for every kind with an on-slot lock, the handbook's demo too
+   (`runs/devkit/demo/panel/gate.py --only table,offers,browser`). An empty place's lock answers `st: "none"` (tell `kitc` in READY.md: the browser draws a dash and no live control). Same commit as A. **This one is hot: many of the 33 kinds hit it. Do A + Q first.**
+R. `devices.lower_end` rounds to 0.1 s, sometimes UP, so a care dial's held_s can rise by 0.05 s and the monitor undoes the act: floor it (d3-drover).
+S. **A verb whose argument is chosen live** (d4-bloom 1: a flask; d5-murmur 2: a deck; others: a woman, a town): `ArgSpec.pick(...)` on a plain button sends nothing. Add a `chips` widget: the server sends `[[value, label, on?], ...]` (at most 12, from the pick's own choices,
+   dimmed when not offered), the browser sends the verb with the value (kitc draws it). Fuzz it (stale value, value of another place).
+T. `cantor.py` (`c["call"]`, ~line 1011) is True for any non-empty `med.calls`: only patterns of strength >= 0.3 answer: `max(calls.values(), default=0) >= 0.3` (d3-carillon).
+U. `tests/test_hollow_minds2.py` M4 asserts that NO factory kind is live: the first live kind turns it red (d4-thorn). Let it check the live kinds' rows the way it checks v1's (hold.m of every live kind among the documented modes), the stubs' only for emptiness.
+V. The Lavage promises "a ward's miasma down" and the Shelf Ward makes miasma (`pr.mia`, integration 2.2 / 2.4 of `shelfward`): nothing reads or lowers it. Give it one home: `hive["eco"]`'s ward value (`eco_signal`, your item) that the Shelf Ward's kind raises by foul
+   occupants and a Lavage pass or a Censer's haze lowers; read by the Cantor's lavage appointments (M). Write the two calls down in READY.md for d3-shelfward, d3-lavage and d5-censer.

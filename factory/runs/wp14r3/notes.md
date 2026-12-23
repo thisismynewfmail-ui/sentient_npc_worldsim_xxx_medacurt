@@ -27,3 +27,13 @@
 - read all test diffs of the five older commits (489ee6d..8b5c1c3) line by line: nothing wrong; checks only added or made stricter.
 - queue re-ordered 09:42 (plan_msg, probe4, test_hollow, smoke, route, creative, npc_states, probe4 U1 on base, birth-only x6, merged x2, HS7)
 - probe4 = does she have a SECOND child when she comes back into the world after a background birth (record's pregnancy never cleared)?
+- town_watch HS=3 on the branch via v_tw_ages (093654_27114) rc 0, 746 s, load 30-40. plan_msg (095052_12702) rc 0.
+- Dec 19 hash seeds confirmed in out/wp14r3-v/done.txt: 1,2,3,4,5,7,11,13, unset x2 -> all rc 0 on de54ee0.
+- v_birth_probe4 on the branch (095418_13452) rc 1:
+  U1 (no hive at all): with child, saved, leaves the world; her town's life brings the child (1); index None, RECORD STILL PREGNANT; back in the
+     world she has a second (2 in all) -> base-game bug (npcs._birth never clears a pregnancy in the record of a mother out of the world)
+  U2 (waited in the pad, saved meanwhile): same, 2 in all.   U3 (sync_record's one line patched in): 2 in all.
+  U4 (sync_record's line + _birth clearing the record): exactly 1.  => recommend BOTH lines, never the first alone.
+  U1 on BASE_r2 queued (pre-existing?).
+- mutations now in one world: v_tw_mut_live.py (queued). VM6 (pad not counted for the child's place) may survive the suite.
+- factory still 3756b6c at 09:54; trunk's changes since 380301b: background, beat2, economy, logistics + their tests - no overlap.

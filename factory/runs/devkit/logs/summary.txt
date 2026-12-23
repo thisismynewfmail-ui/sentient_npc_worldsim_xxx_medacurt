@@ -19,3 +19,6 @@ devkit heat rc=1 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/
 devkit proofs2 rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095346_7513_proofs2.log
 devkit node rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095109_14485_node.log
 devkit gate rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095209_21576_gate.log
+devkit heat rc=0 135s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095404_9888_heat.log
+devkit python3 rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095716_11955_python3.log
+devkit runner_try rc=1 10s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100109_8906_runner_try.log

@@ -5,7 +5,7 @@ For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two gall
 Everyone in a picture is an adult, fully and drily clothed, in a neutral pose, unhurt, never inside a sac or pod. That rule beats every line of design text, and every idea in here.
 
 **The ten-minute path**: (1) copy `DK/demo/look/pose_demo.js`, rename, paste your case of `client_arch.md` 5.3 into it with the corrections of 1.2; (2) `check_pose.py` until it is green (seconds, no browser);
-(3) build the machine round the ROOM table (2.5), her feet and her skirt included; (4) one small picture (5.1), look, change, again; (5) all sheets once, `review.md` read box by box; (6) section 7.
+(3) build the machine round the ROOM table (2.5) and run `check_fit.py` on it (is any part inside her body, through her skirt; do hands and soles rest on something); (4) one small picture (5.1), look, change, again; (5) all sheets once, `review.md` read box by box; (6) section 7.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -18,7 +18,7 @@ Everyone in a picture is an adult, fully and drily clothed, in a neutral pose, u
 
 ```js
 import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';            // nothing else: a pose module imports ./poses.js only
-export const PLATE = Object.freeze({ x: 0.25, y: 0.34, z: -0.27, rise: 0.06 });          // HER SEAT'S frame, m. The model draws its plates from these numbers
+export const PLATE = Object.freeze({ x: 0.27, y: 0.34, z: -0.3, rise: 0.06 });           // the plates' TOP, HER SEAT'S frame, m. The model draws them from these numbers
 const HAND = new Float64Array(5);
 function reach(p, o, C, side) { /* copy it whole from the demo: the closed form that lays a grip on a point, any height, any torso */ }
 
@@ -29,7 +29,8 @@ registerPose('demo', {
     seat(p, C.B, o, C.px);                                                               // 1 the body: a helper first, it sets every leg and hip joint
     p.spineX -= 0.1 * C.sa; p.chestX -= 0.06 * C.sa;                                     // 2 worn out: forward is NEGATIVE
     p.chestY = 0.14 * C.sg * Math.sin(C.t * 2.4 + C.ph);                                 //   fighting: the torso turns, on her own phase
-    const y = PLATE.y + PLATE.rise * c01(h.pu);                                          // 3 the hands last, on a moving part: hx gives pu (0..1), missing = 0
+    const y = PLATE.y + PLATE.rise * c01(h.pu) + (C.B.armD * 0.5 + PALM) * C.S;          // 3 the hands last, on a moving part: hx gives pu (0..1), missing = 0.
+                                                                                         //   A palm lies .13-.17 m UNDER the grip (PALM = .7 px + half the hand's thickness)
     HAND[3] = 0.1;                                                                       //   how far the elbow stands out
     HAND[0] = -PLATE.x; HAND[1] = y + 0.09 * offL; HAND[2] = PLATE.z + 0.07 * offL; reach(p, o, C, -1);   // struggling lifts the TARGET off the plate and back
     HAND[0] = PLATE.x;  HAND[1] = y + 0.09 * offR; HAND[2] = PLATE.z + 0.07 * offR; reach(p, o, C, 1);
@@ -42,7 +43,7 @@ registerPose('demo', {
     [HAND[4] < 0.005, 'demo: her hand lies on its plate at the top of the stroke (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']]; },
 });
 ```
-Proven: 834,960 swept targets inside the envelope; hand to plate 1-2 mm at 1.50, 1.67 and 1.92 m; live woman and crowd figure 0.0 mm apart; no bytes of its own per call; `test_hollow_people.py --no-browser` with it registered: 0 failures. Picture: `DK/sheets/people_demo/hollow_holds.png`, last two rows.
+Proven: 834,960 swept targets inside the envelope; palm within 16 mm of the plate's surface at six heights and two builds; live woman and crowd figure 0.0 mm apart; no bytes of its own per call; `test_hollow_people.py --no-browser` with it registered: 0 failures. Picture (hands 13 cm lower, before the palm's thickness was counted): `DK/sheets/people_demo/hollow_holds.png`, last two rows.
 
 ### 1.1 Where it is registered
 `poses_all.js` lists every pose module; the hub and the suites import that file. WP-31's stub adds your line. **It must be `export {} from './pose_<key>.js';`**: a bare `import './pose_<key>.js';`
@@ -64,7 +65,7 @@ Proven: 834,960 swept targets inside the envelope; hand to plate 1-2 mm at 1.50,
 ### 2.1 `registerPose(name, def)` (`poses.js:219-246`; `name` = the server's `hold.k`, `/^[a-z_]+$/`, not a built-in, not taken: else `false` and a line in `POSE_ERRORS`)
 | entry | value | meaning; who reads it |
 |---|---|---|
-| `pose(p, o, C)` | function | writes targets into `p`, carriage into `o`; called for live women and for stand-ins. Throws or writes a non-number: everything it wrote is reset, she stands still, `m.poseBroken = k` (442-475) |
+| `pose(p, o, C)` | function | writes targets into `p`, carriage into `o`; called for live women and for stand-ins. Throws or writes a non-number: everything it wrote is reset, she stands still, `m.poseBroken = k` (449-476) |
 | `head` | 0..1, default 1 | how much of the MODE's head motion passes (486). .3 where her head rests, 1 where it is free |
 | `recline` | rad | the figure turned back about the seated hips; `hold.rc` wins, clamped 0..0.65 (`holdGroupMath`). Her pose is then written in the leaned frame |
 | `lying` | `true` or `(hold) => bool` | the only poses that may set `o.lie = 1`; picking and shadows use it |
@@ -116,9 +117,9 @@ A hand on a moving part: publish the part's 0..1 phase from `KIND.hx` (2.8), com
 | head and hair | ±.33 / .37 / .43 | .24 (long hair) .. 1.12 / 1.25 / 1.43 | -.48 / -.53 / -.61 (bowed) .. +.35 / .39 / .46 |
 | torso | ±.24 / .27 / .31 | 0 .. .63 / .70 / .80 | ±.21 / .24 / .28 |
 | upper arms | ±.47 / .54 / .62 | to the shoulder | with the torso |
-| forearms on a plate at x .25, z -.27 | ±.46 / .52 / .60 | | -.40 / -.43 / -.47 .. +.10 |
+| forearms, palms on a plate at (.27, .34, -.30) | ±.47 / .53 / .60 | .26 / .28 / .30 .. .75 / .80 / .84 | -.45 / -.47 / -.50 .. +.03 / .09 / .14 |
 | thighs | ±.23 / .26 / .29 | -.04 .. +.23 / .25 / .28 | -.40 / -.44 / -.51 .. +.07 |
-| shins and feet | as the thighs | down to **-.22 / -.25 / -.29** | -.40 .. |
+| shins and feet | as the thighs | down to **-.22 / -.25 / -.29** | -.40 / -.45 / -.52 .. **-.17 / -.19 / -.22** (the calves' back) |
 | **long skirt** | **±.35 / .39 / .45** | -.19 .. +.36 | front .. **+.28 / .31 / .36 behind her** |
 
 | height | arm shoulder to grip | shoulder over the seat / over the floor | head top over the seat | eye, standing |
@@ -131,10 +132,18 @@ A hand on a moving part: publish the part's 0..1 phase from `KIND.hx` (2.8), com
 | 1.92 | .553 | .743 / 1.350 | 1.31 | 1.69 |
 
 What follows from it, for every seat you draw:
-* **Her feet hang .20-.35 m over the floor on any seat of .42-.62 m.** `seatGeo` draws no foot rest (only `bench` has a stretcher, `biomech.js:946`): give her a ribbed foot rail or step .22-.29 m under the seat's surface, z -.30...-.45, or a low seat with `seatLow`.
+* **`seatGeo`'s pan reaches .25 m forward: 6-9 cm INTO her calves.** Shift every library seat back, `seatGeo(...)` parts `.translate(0, 0, .085)`: front edge at z -.165, back plate at +.31, clear of her hips (+.21) and most hair. Nothing solid at |x| < .25, z < -.17 between the floor and the seat but the foot rest.
+* **Her feet hang .20-.35 m over the floor on any seat of .42-.62 m.** `seatGeo` draws no foot rest (only `bench` has a stretcher, `biomech.js:946`): give her a ribbed foot rail, its top .235 m under the seat's surface, z -.25...-.42, x ±.2 (the soles come to .20-.27 under it), or a low seat with `seatLow`.
+* **A hand is a box .16-.2 m thick**: a plate, bar or key under a palm lies .13-.17 m under the grip point, and above her thighs (they reach +.28): plate tops at y ≥ .32 over the seat. The first demo had hands through her own thighs; no test saw it, `check_fit.py` and a picture did.
 * **A long skirt goes through `SEATS`' own arm rests** (they stand .07-.20 m over the surface at x ±.30-.34) and through any backrest nearer than .36 behind her below y .36. Start the back above y .38 or stand it at z ≥ .38 below; put rests at x ≥ .47 or draw palm plates in front of her (`arm: [height, x]` moves them).
 * Nothing within 3 cm of the boxes above, moving parts included; the head needs ±.46 beside it when she thrashes. Only soft contact at: the seat, the back, wrists or forearms, soles, hair (nets), temples (whiskers), outer upper arm over the sleeve, a cup ≥ .04 m from her lips, a veil ≥ .08 m from her face.
-* Clothes stay out of the machine by geometry only. No kind may move her, shrink her, tuck a skirt, or name a garment. (`fp/clip` writes the same checks for the v1 kinds.)
+* Clothes stay out of the machine by geometry only. No kind may move her, shrink her, tuck a skirt, or name a garment. Prove it: 2.5a. (`fp/clip` writes such checks for the v1 kinds.)
+
+**2.5a The fit check** (Node, 10 s of CPU; your files may still be drafts; it registers them in a copy):
+
+    cd $DK/demo/look && PYTHONDONTWRITEBYTECODE=1 python3 -B check_fit.py $W/web/js/hollow/kind_<key>.js $W/web/js/hollow/pose_<key>.js --repo $W [--slot 0] [--modes endure,struggle:1,despair:0:1]
+
+Builds your real device round real women (three heights; slim, broad with long hair, long skirt, dress; calm, fighting, kicked; `demo.st` and `st2`) and tests every solid point of it, moving parts, instances and `SKIN` pieces included, against her boxes and her skirt's cloth; prints part, body part, depth, place, who; then how far hands, back and soles are from what carries them. `v.att` parts are listed, not judged; movement made only in a shader is not seen: leave 2 cm.
 
 ### 2.6 `SEATS` (`poses.js:111`; the furniture from `biomech.seatGeo(type, {h, back, arm, w, d, tall, style, q, seed})` -> `{frame, pad, back, backPad, hinge}`)
 | key | surface h | back (rad) | rest [h, x] | key | surface h | notes |
@@ -257,8 +266,8 @@ Commands that work: `check_pose.py ...` (no hrun needed) · `cd $W && $F/plan/bi
 11. *`recline` with an `o.lean` on top*: she leaves the couch. One of the two.
 
 **Clothes, seats, hands (what verifiers failed)**
-12. *Skirt, coat or hair through the rests, the back, the ribs*: table 2.5, checked at 1.50, 1.67, 1.92 m, calm AND fighting, long skirt, long hair, a kick.
-13. *Feet in the air*: a foot rail (2.5).
+12. *Skirt, coat or hair through the rests, the back, the ribs; a wheel through a tall woman's forearm; the seat's edge in her calves*: table 2.5 and `check_fit.py`. A sheet with one woman of 1.67 m looks fine while a broad one of 1.92 m has 11 cm of machine in her arm.
+13. *Feet in the air, hands in the air*: a foot rail (2.5); draw the part where the hand is (`check_fit.py` prints the gaps).
 14. *A unit's hand on her.* Without a `service` table the gallery (708-731) and chores.js send the worker to the middle of the device: that is her chest. Give every `service` row a point on the machine, ≥ .5 m from her face and never at chest, abdomen or hips; first row = the most telling chore (WP-27 verdict F1; `decisions.md` "Where a unit's hand goes"). The repaired gallery measures it: ≥ .2 m from the line hips-chest-neck at a row, ≥ .3 m from all of her when it only watches.
 15. *The plain anchor block shows* (a grey stool, a bone chair, a cube beside a delicate machine: loom, memory, dynamo). Cover it: a `carapace` apron, roots, the seat grown over it. The gallery draws it (311-319) so that you see it.
 
@@ -274,7 +283,7 @@ Commands that work: `check_pose.py ...` (no hrun needed) · `cd $W && $F/plan/bi
 ## 5. The pictures: how to work
 
 ### 5.1 Cheap to dear
-1. `check_pose.py` (seconds). 2. Your kind in Node: `python3 -B $DK/demo/client/run.py --kind <key> --tree $W` (seconds: draws, triangles, vertices, far share, light rule, bytes, `frame()` ms, junk states). Fix budgets before any picture.
+1. `check_pose.py`, `check_fit.py` (seconds). 2. Your kind in Node: `python3 -B $DK/demo/client/run.py --kind <key> --tree $W` (seconds: draws, triangles, vertices, far share, light rule, bytes, `frame()` ms, junk states). Fix budgets before any picture.
 3. One small sheet: `cd $W && $F/plan/bin/hrun <id> browser 600 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets device --size 320x240 --port 88<nn> --out $F/runs/<id>/sheets/v1`. For your eye alone, crop and enlarge the cell with PIL.
 4. Change THREE things per round, not one; keep the earlier folder and use `--compare`. 5. Last: `--sheets all`, full size, once; `hollow_people_gallery.mjs --only holds,standins --zoom .8`; then `review.md`.
 
@@ -391,7 +400,7 @@ Pose
 - [ ] `check_pose.py` green with your real extras and modes; `checks(T)` has at least two numbers of your own
 - [ ] `gallery` rows: calm, fighting, and each shape your design gives a mode; the sheet read
 Fit
-- [ ] table 2.5 held at 1.50, 1.67, 1.92 m: long skirt, long hair, calm, fighting, kicked, every moving part at both ends
+- [ ] `check_fit.py` green for every seat (`--slot n`), every moving part driven to both ends by `demo.st` and `st2`
 - [ ] her feet rest on something; her back rests on something; the pad is not `flesh`
 - [ ] every `service` row has a point on the machine, away from her; the anchor block is covered
 Machine

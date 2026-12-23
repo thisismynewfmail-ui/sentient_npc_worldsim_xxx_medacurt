@@ -1,5 +1,6 @@
 """The demo kind of 03_economy.md, "the Reed Bench": two women sit side by side and wind reed cord on a slow spool.  The
-belts carry the cord to the vaults, and the spool's fan breathes a little into the air ducts.
+belts carry the cord to the vaults, the spool's fan breathes a little into the air ducts, and every forty cords a Wright
+fits a new set of reeds.
 
 ROW    what a builder writes in sentient/hollow/kspec/<key>.py (plain data, nothing imported)
 Demo   what a builder writes in sentient/hollow/dev_<key>.py
@@ -9,13 +10,12 @@ decorators `@register` and `@from_spec` (dev_basic): they need the row in the re
 after it has put the row there (install()).
 Every number in ROW is a game hour's (50 clock seconds) and, for a kind that holds, a working woman's.
 """
-from sentient.core import errors
 from sentient.hollow import background as BG
 from sentient.hollow import cantor as CANTOR
 from sentient.hollow import economy as ECO
 from sentient.hollow import logistics as LG
-from sentient.hollow.dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
-from sentient.hollow.devices import Kind, hive_hand
+from sentient.hollow.dev_cradle import f_, med_of, shown, sm_med
+from sentient.hollow.devices import Kind
 
 GH = ECO.GAME_HOUR
 
@@ -32,7 +32,7 @@ ROW = dict(
     eats={"salt": 0.1, "water": 0.2, "torque": 0.3},          # a stock, the cisterns, a line read as a threshold
     stores={"silk": 10.0}, heat=0.005,                        # +10 to the silk cap a device; pu of warmth it wants
     mult=("rhythm", "tone", "heat"), tray={"silk": 4},
-    st={"on": 0, "tray": 0, "run": 0.1},                      # what the tile shows, and the step worth telling
+    st={"on": 0, "tray": 0, "run": 0.1, "reed": 0.25},        # what the tile shows, and the step worth telling
     # ---- the Cantor --------------------------------------------------------------------------------------------------
     session={"kind": "session", "cap_h": 30.0, "min_h": 2.0},
     entry=[["med.strain", "<", 0.25]],
@@ -42,31 +42,37 @@ ROW = dict(
     stops=[[["med.strain", ">=", 0.6]]],
     body={"fed": True, "warmth": 0.9, "exertion": 0.15, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
           "conscious_floor": 0.0, "posture": "seated"},
-    # ---- the hive's hands --------------------------------------------------------------------------------------------
-    chores=[{"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.silk", ">=", 2]], "w": 0.9, "dur": 4.0,
-             "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
-            {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.broken", "is", False]],
-             "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
-             "ttl": 60.0}],
-    verbs={"free": "release", "halt": "sabotage", "wedge": "sabotage", "pinch": "sabotage", "take_cord": "loot",
-           "restart": "hive"},
+    # ---- the hive's hands (chores.py does them, sees who may, spends `needs`, and has the unseen hand; a kind with a
+    #      `tray` has `collect`, every machine `repair` and `regrow`, one that can be sabotaged `service`) ---------------
+    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.jam", "is", False]],
+             "w": 1.25, "dur": 4.0, "fn": "restart", "unseen_h": 3.0},
+            {"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0,
+             "fn": "unjam", "unseen_h": 2.0},
+            {"job": "string", "caste": ("wright",), "when": [["dev.st.reed", "<=", 0.25]], "w": 0.9, "dur": 6.0,
+             "needs": {"resin": 1}, "fn": "string", "unseen_h": 2.0}],
+    verbs={"free": "release", "halt": "sabotage", "wedge": "sabotage", "pinch": "sabotage", "take_cord": "loot"},
     effects={"halt": "stop", "wedge": "jam", "pinch": "line_zero:pneuma@dev:4", "take_cord": "take:tray"},
     harsh={"on": "up"},
-    mind={"modes": ("work", "talk"), "hm": {}, "spec": {}, "class": {}, "events": {}, "will": {}, "reads": {},
-          "readers": {}, "bg": {}, "context": ("strain",), "words": {}, "lines": ("enter", "work", "talk")},
+    mind={"modes": ("work", "answer"), "hm": {}, "spec": {}, "class": {}, "events": {}, "will": {}, "reads": {},
+          "readers": {}, "bg": {}, "context": ("strain",), "words": {}, "lines": ("enter", "work", "answer")},
     social={"adjacent": "row", "range": 0.0, "channel": None}, amb={"sight": False, "adds": ()},
     doctrine={"wants": {"labor": 1.3}, "gate": None}, live=True, distressing=False,
 )
 
 STRAIN = ROW["med"]["strain"]
-UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
+REED_N = 40.0                       # cords a set of reeds winds
+
+
+def reeds(dev):
+    """What is left of the set of reeds, 0..1 - exact in dev["proc"]; the tile shows it in quarters (st.reed)."""
+    return f_((dev.get("proc") or {}).get("reed"), 1.0)
 
 
 def effort(hive, dev):
-    """The share of this turn the bench really turned, 0..1: 0 stopped, jammed, broken or dark; else its satisfaction x
-    its power factor (ECO.rate is that x the multiplier dev["mx"]).  A share, never `if rate > 0`: over a 120 s beat in
-    which the salt ran out after 30 s the share is 0.25 - the hours she worked in a near hive's 1 s beats too."""
-    if not ECO.running(dev):
+    """The share of this turn the bench really turned, 0..1: 0 stopped, jammed, broken, dark or out of reeds; else its
+    satisfaction x its power factor (ECO.rate is that x the multiplier dev["mx"]).  A share, never `if rate > 0`: over a
+    120 s beat in which the salt ran out after 30 s it is 0.25 - the hours a near hive's 1 s beats worked too."""
+    if not ECO.running(dev) or reeds(dev) <= 0.0:
         return 0.0
     return min(1.0, ECO.rate(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0)))
 
@@ -84,7 +90,7 @@ class Demo(Kind):
     kind = "demo"
 
     def st0(self, dev):
-        return {"on": True, "tray": 0, "run": 0.0}      # "on" is the SWITCH, never "somebody works here" (trap 1)
+        return {"on": True, "tray": 0, "run": 0.0, "reed": 1.0}      # "on" is the SWITCH, never "somebody works here"
 
     # ---- her body: the same rule in the world and out of it ----------------------------------------------------------
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -98,44 +104,29 @@ class Demo(Kind):
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)     # (5.11: where she did well; fit x 1.15)
 
+    # ---- the ledger's one question --------------------------------------------------------------------------------------
+    def eco_units(self, hive, dev, res, occ):
+        """No reeds: nothing made, no salt and no water taken.  None: the engine's own count (economy.workers)."""
+        return None if reeds(dev) > 0.0 else 0.0
+
     # ---- the device: once a turn, whoever sits there ------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
         if ECO.is_v2(hive):
-            # 1. the STOCKS it makes are the kind's to put; lines (pneuma, heat) the settle takes from the row
-            q = ECO.made(H, hive, dev, "silk", dtc / GH, occ=BG.occ_of(H, dev))
+            # the STOCKS it makes are the kind's to put; lines (pneuma, heat) the settle takes from the row
+            left = reeds(dev)                               # (the turn is cut where the reeds give out: one 1200 s step
+            q = min(ECO.made(H, hive, dev, "silk", dtc / GH, occ=BG.occ_of(H, dev)), left * REED_N)     # = 1200 of 1 s)
             if q > 0:
-                LG.put(hive, "silk", q, dev)            # (into the tray, the belts carry it; a full tray spills)
-        # 2. the unseen fallback of the `restart` chore: a Wright's hand, UNSEEN_H later, nobody near
-        if ECO.running(dev) or dev.get("broken"):
-            pr.pop("halt_t", None)
-        else:
-            t0 = pr.setdefault("halt_t", round(now - dtc, 1))
-            if now - t0 >= UNSEEN_H["restart"] * GH and unseen(H, dev) and has_caste(H, hive, "wright"):
-                self.restart(H, hive, dev, "hive", push=False)
-        # 3. what the tile shows
+                LG.put(hive, "silk", q, dev)                # (into the tray, the belts carry it; a full tray spills)
+                pr["reed"] = max(0.0, left - q / REED_N)
         st["tray"] = int(f_((dev.get("tray") or {}).get("silk")))
+        st["reed"] = round(reeds(dev) * 4.0) / 4.0
         st["run"] = round(effort(hive, dev), 2) if any(dev.get("occ") or ()) else 0.0
-        return shown(dev, ROW["st"])
+        return shown(dev, ROW["st"])                        # (True: tell the browsers)
 
-    # ---- the hive's hand ----------------------------------------------------------------------------------------------
-    def restart(self, H, hive, dev, by=None, push=True):
-        """The restart chore's fn, and the unseen fallback's: undoes stop and jam.  Never the player's hand."""
-        try:
-            if not hive_hand(H, hive, by) or dev.get("broken") or ECO.running(dev):
-                return False
-            ECO.resume(dev, by, hive=hive)              # (st.on, proc.stopped, jam, st.jam, dev.on; the ledger's part)
-            (dev.get("proc") or {}).pop("halt_t", None)
-            if push:
-                H.devices.touch(dev, now=True)
-            return True
-        except Exception:
-            errors.report("a Hollow device: restarting the bench", who=(dev or {}).get("id"))
-            return False
-
-    def collect(self, H, hive, dev, by=None):
-        """The collect chore's fn: a Drone's armful, to its deck's gullet (None: an empty tray)."""
-        goods = LG.collect(hive, dev)
-        if goods:
-            LG.gullet_put(hive, int(dev.get("deck", 1)), goods)
-        return bool(goods)
+    # ---- the hive's hand: only the chore that is this machine's own ------------------------------------------------------
+    def string(self, H, hive, dev, by=None):
+        """The `string` chore's fn.  chores.do has seen to `by` and the resin and spends it once this says True."""
+        dev.setdefault("proc", {})["reed"] = 1.0
+        dev.setdefault("st", {})["reed"] = 1.0
+        return True
