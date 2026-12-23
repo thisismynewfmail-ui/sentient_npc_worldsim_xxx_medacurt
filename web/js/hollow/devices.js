@@ -1407,7 +1407,8 @@ const cradleRib = (x, s) => {
 // strained along either side, outside her. Each rib is bound round its two posts by a loop of tendon, so the whole bed
 // slides down them and up again as she is laid on it (frame: v.pad)
 function cradleBedGeo(q = 1) {
-  const near = q >= 1, r = 0.0125, R = r + HIDE, cover = 0.86, d = 0.02, posts = [], ribs = [], n = new THREE.Vector3();
+  // (it lies `lift` clear of its ribs: they go down steeply from one to the next where her weight has moulded it)
+  const near = q >= 1, r = 0.0125, lift = near ? 0.002 : 0.008, R = r + lift + HIDE, cover = 0.86, d = 0.02, posts = [], ribs = [], n = new THREE.Vector3();
   for (const x of BED_RIBS) {
     const line = [], ends = [-1, 1].map((s) => {                          // where each post passes the bed's height at its side
       const c = new THREE.CatmullRomCurve3(cradleRib(x, s).map(V3), false, 'centripetal'), y = cradleBedTop(x, s < 0 ? BED_Z[0] : BED_Z[1]) - R;
@@ -1425,7 +1426,7 @@ function cradleBedGeo(q = 1) {
   }
   const across = Array.from({ length: near ? 14 : 7 }, (_, j) => -1 + 2 * j / (near ? 13 : 6));
   const list = ribsUnder(ribs, { r, cover, across, tip: 0.6, horn: true, q });
-  list.push(hide(ribs, { r, cover, across, scallop: 0.075, wrap: [true, true], straps: [-0.84, 0.84], seed: 23, q, under: cradleBedTop,
+  list.push(hide(ribs, { r: r + lift, cover, across, scallop: 0.075, wrap: [true, true], straps: [-0.84, 0.84], seed: 23, q, under: cradleBedTop,
     sag: (x, z) => 0.05 + 0.07 * cl(1 - (BED_TOP - cradleBedTop(x, z)) / 0.05, 0, 1) }));
   if (near) for (const [p, t, pr] of posts) list.push(withAttr(sweep([-1, 0, 1].map((e) => p.clone().addScaledVector(t, e * 0.017).toArray()), (u) => pr + 0.008 * Math.sin(Math.PI * (0.12 + 0.76 * u)), { radial: 6, nseg: 2 }), 'aP', TISSUE.tendon + 0.6));
   return list;
