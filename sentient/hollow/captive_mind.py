@@ -736,6 +736,16 @@ def _say(H, n, text, shout=None, now=None, cm=None):
     return True
 
 
+def whispered(H, n, key, now, cm=None, ah=None):
+    """Something she knows has passed to the woman beside her (social.py): what she whispered, low - unless she has only just
+    spoken, or another of them is speaking.  True when she said it."""
+    cm = _cm(n) if cm is None else cm
+    if not _can_say(cm, now, LINE_GAP) or 0.0 <= now - _VOICE["t"] < VOICE_GAP:
+        return False
+    _VOICE["t"] = now
+    return _say(H, n, _line(H, key, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+
+
 def spoke(H, n, now=None):
     """A device made her speak and said the line itself (the Echo Cistern's plate): one voice - the mind's spacing starts
     again from now, so nothing of her own (a mode's line, an event's, a queued one) comes out over it in the same breath.
@@ -1717,9 +1727,8 @@ def _tick(H, n, hive, dev, kind, ah, rt, dtc, now, events):
         errors.report("the Hollow: a captive's social life", who=getattr(n, "id", None))
     if not said:
         said = _flush(H, n, cm, now, fog=c["fog"])
-    if not said and wk and _can_say(cm, now, LINE_GAP) and not 0.0 <= now - _VOICE["t"] < VOICE_GAP:
-        _VOICE["t"] = now                                     # (a rumour passed: what she whispered, low)
-        said = _say(H, n, _line(H, wk, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+    if not said and wk:
+        said = whispered(H, n, wk, now, cm, ah)
     if not said:
         _mode_line(H, n, kd, ah, rt, cm, c, now)
     if now - cm.get("scar_t", -1e9) > 30.0:

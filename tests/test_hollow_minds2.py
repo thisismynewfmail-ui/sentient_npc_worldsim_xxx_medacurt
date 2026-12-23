@@ -2060,10 +2060,11 @@ def sec_open_pen(seed):
           "told so: %s)" % got)
 
 
-def _pen_case(seed, watched, hours=2.0):
+def _pen_case(seed, watched, hours=2.0, asleep=0.0):
     """Two women shut in one pen (tie 0.6), one knowing a door rumour, for `hours` game hours: watched (both in the world,
     their minds' choices each second - captive_mind.candidates, the real path) or not (out of the world; the hive's step
-    pulled each second as a mind would).  (the pen-mate knows it, their tie)."""
+    pulled each second as a mind would); the other asleep on its floor for the first `asleep` hours.  (the pen-mate knows
+    it, their tie, she knew it before she woke, it was said aloud, she had the thought of it)."""
     H = fresh_cm_world(seed)
     hive = H.hives["h1"]
     hive["seed"] = 5000 + seed
@@ -2092,15 +2093,22 @@ def _pen_case(seed, watched, hours=2.0):
         for n in (a, b):
             H.s.npcs.active.pop(n.id, None)
     brains = {a.id: CMT.Brain(a), b.id: CMT.Brain(b)}
+    CM._VOICE["t"] = -1e9
+    early = False
     for sec in range(int(round(hours * GH))):
         H.s.clock.t += 1.0
+        b.sleeping = sec < asleep * GH
+        if b.sleeping:
+            early = SOC.knows(H, b.id, "door", 0.01, hive) > 0
         if watched:
             for n, o in ((a, b), (b, a)):
                 n.percepts = [{"kind": "person", "id": o.id, "dist": 1.0, "taken": "h1", "name": "x"}]
                 CM.candidates(brains[n.id], ctx, n, [], lambda *a_, **k_: None, None)
         else:
             SOC.maybe_step(H, hive, H.now())
-    return SOC.knows(H, b.id, "door", 0.01, hive) > 0, SOC.tie(H, a.id, b.id)
+    lines = {v for pr in CL.LINES["soc.door"] for v in pr}
+    return (SOC.knows(H, b.id, "door", 0.01, hive) > 0, SOC.tie(H, a.id, b.id), early,
+            any(x[1] == a.id and x[2] in lines for x in H.s.npcs.said), any(t in CL.THOUGHTS["soc.door"] for _, t in b.mind.thoughts))
 
 
 def sec_pens(seed):
@@ -2109,11 +2117,14 @@ def sec_pens(seed):
     trials, hours = 150, 2.0
     got = {True: 0, False: 0}
     ties = {True: [], False: []}
+    heard = []
     for watched in (True, False):
         for i in range(trials):
-            k, w = _pen_case(seed * 1000 + i, watched, hours)
+            k, w, _, said, thought = _pen_case(seed * 1000 + i, watched, hours)
             got[watched] += 1 if k else 0
             ties[watched].append(w)
+            if watched:
+                heard.append((k, said, thought))
     # the pass's closed form: q = 1 - exp(-0.6 x tie x h) at each step taken (every V1_STEP s of the hours), on the tie
     # after that step's growth from 0.6
     n_steps = int(round(hours * GH) // SOC.V1_STEP)
@@ -2129,6 +2140,16 @@ def sec_pens(seed):
     dw = max(abs(x - y) for x, y in zip(ties[True], ties[False]))
     check(dw < 1e-6 and abs(ties[True][0] - wt) < 1e-3, "and their tie grows once, not twice, while their minds run "
           "(watched %.4f, unwatched %.4f, closed form %.4f)" % (ties[True][0], ties[False][0], wt))
+    told = [h for h in heard if h[0]]
+    check(told and all(t for _, _, t in told) and sum(1 for _, s_, _ in told if s_) >= 0.9 * len(told)
+          and not any(s_ or t for k, s_, t in heard if not k), "in the world it is whispered aloud and she has the thought of it - and "
+          "nothing of the kind where nothing passed (%d passed: %d said, %d thought of; %d not)"
+          % (len(told), sum(1 for _, s_, _ in told if s_), sum(1 for _, _, t in told if t), len(heard) - len(told)))
+    slept = [_pen_case(seed * 1000 + 500 + i, True, hours, asleep=hours / 2.0) for i in range(trials)]
+    fs = sum(1 for r in slept if r[0]) / float(trials)
+    check(not any(r[2] for r in slept) and abs(fs - q) <= 3.5 * sd + 0.02, "nobody is told anything in her sleep; and once she is "
+          "awake they make up for it (%d of %d while she slept; %.2f of them by the end, q %.2f)"
+          % (sum(1 for r in slept if r[2]), trials, fs, q))
 
 
 # ====================================================================== R2 - her run for the gate holds (routed WP-02)

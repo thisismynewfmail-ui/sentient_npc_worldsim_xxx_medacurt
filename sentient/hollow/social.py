@@ -132,6 +132,7 @@ V1_SOCIAL = {"loom": {"adjacent": "row", "range": 3.6, "channel": "whisper"}}
 NONE = {"adjacent": None, "range": 0.0, "channel": None}
 
 _GROUPS = {}                    # hive id -> (key, [pairs of places (dev id, slot) or ("pen", pen id, nid)]) (runtime)
+_SLEPT = {}                     # two women of a pen -> game hours beside each other while one of them slept (runtime: _slept)
 
 
 # ====================================================================== small helpers
@@ -811,9 +812,10 @@ def maybe_step(H, hive, now):
 
 def bg(H, hive, dtc, now):
     """Social life over dtc clock seconds (beat2's step 8; economy_minds.md 7.6): near ("full") and far ("bg") the
-    pairs of each device group and pen grow their ties and whisper (q = 1 - exp(-0.6 x tie x h)) - near, the pairs both
-    in the world are their minds' -, ties and what women know fade apart, rumours die or stop being true, plans form,
-    ripen, find their windows and dissolve; remote ("off"): nothing moves (frozen)."""
+    pairs of each device group and pen grow their ties and whisper (q = 1 - exp(-0.6 x tie x h)) - near, two women held
+    in the world whisper by their minds instead (held_tick), a pen's by this pass, aloud -, ties and what women know fade
+    apart, rumours die or stop being true, plans form, ripen, find their windows and dissolve; remote ("off"): nothing
+    moves (frozen)."""
     if not isinstance(hive, dict):
         return None
     try:
@@ -904,6 +906,34 @@ def _in_world(H, nid):
     return nid in _active(H)
 
 
+def _slept(H, a, b, h):
+    """Two women of a pen over h game hours: None while one of them is asleep in the world - nobody whispers in her sleep -,
+    else h and the hours they lay beside each other since they last whispered: awake, they make up for them (so that a pen
+    passes on as much watched as it does unwatched, where nobody's sleep is known)."""
+    k = (a, b) if a < b else (b, a)
+    act = _active(H)
+    if any(getattr(act.get(x), "sleeping", False) for x in k):
+        if len(_SLEPT) > 512:
+            _SLEPT.clear()
+        _SLEPT[k] = min(24.0, _SLEPT.get(k, 0.0) + h)
+        return None
+    return h + _SLEPT.pop(k, 0.0)
+
+
+def _told(H, hive, x, y, rid, now):
+    """In a pen, something x knows was news to y: what it is to y (_heard), and what x whispered - whoever of them is in the
+    world."""
+    act = _active(H)
+    if y in act:
+        _heard(H, hive, act[y], rid, now)
+    if x in act:
+        try:
+            from . import captive_mind as CM
+            CM.whispered(H, act[x], "soc.%s" % ensure(hive)["rum"][rid].get("k"), now)
+        except Exception:
+            errors.report("the Hollow: a whisper in a pen", who=x)
+
+
 def _awake_idx(H, hive, nid):
     """Out of the world: awake unless held in a stasis kind (in the world: as the body says)."""
     o = _active(H).get(nid)
@@ -953,15 +983,21 @@ def _step(H, hive, dtc, now, mode):
             sa, sb = soc_of(H, a), soc_of(H, b)
             if sa is None or sb is None:
                 continue
-            _grow(sa, b, h, now)
-            _grow(sb, a, h, now)
+            hh = _slept(H, a, b, h) if pa[0] == "pen" else h
+            if hh is None:
+                continue
+            _grow(sa, b, hh, now)
+            _grow(sb, a, hh, now)
             w = tie(H, a, b)
-            q = 1.0 - math.exp(-Q_BG * w * h * rate)
-            for x, sx, sy in ((a, sa, sb), (b, sb, sa)):
+            q = 1.0 - math.exp(-Q_BG * w * hh * rate)
+            for x, y, sx, sy in ((a, b, sa, sb), (b, a, sb, sa)):
                 for rid, v in list(sx["know"].items()):
                     if _f(v) >= KNOW_PASS and rid in sh["rum"] and rng.random() < q:
+                        news = rid not in sy["know"]
                         _know(sy, rid, KNOW_GIVE * _f(v), now)
                         passes += 1
+                        if news and pa[0] == "pen":
+                            _told(H, hive, x, y, rid, now)
     sh["bgp"] = int(sh.get("bgp", 0) or 0) + passes
     # 3. the fades: ties apart, what she knows unheard (closed form: from the beat's start or the last time together)
     idx = _idx(H)
