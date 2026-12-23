@@ -20,11 +20,14 @@ sys.argv = sys.argv[:1]                                     # (the suites read s
 sys.dont_write_bytecode = True
 sys.path[:0] = [A.tree, os.path.join(A.tree, "tests"), HERE]
 
+from sentient.hollow import devices as DV, kindspec as KS, panel as P, panel_math as PM, panel_text as T   # noqa: E402
+REAL = DV.KINDS.get(A.kind)                                 # (the panel suite registers a stand-in under the real key `orrery`)
 import hollowstand as HS                                    # noqa: E402
 import test_hollow_controls_fuzz as FZ                      # noqa: E402
 import test_hollow_panel as TP                              # noqa: E402  (registers its stand-in kinds; the walks need them)
 from sentient.core import errors                            # noqa: E402
-from sentient.hollow import devices as DV, kindspec as KS, panel as P, panel_math as PM, panel_text as T   # noqa: E402
+if REAL is not None:
+    DV.KINDS[A.kind] = REAL                                 # the kind under test is the tree's own, never the suite's stand-in
 from sentient.items import items as I                       # noqa: E402
 from sentient.items.inventory import Inventory              # noqa: E402
 
@@ -74,7 +77,9 @@ PACK = ("hive_sigil", "iron_knife", "chitin_plate", "bread")
 # ------------------------------------------------------------------------------------------------------------- the table
 def sec_table(k):
     C = P.compiled(KIND)
-    check(C is not None and not C.legacy, "%s has a panel table of its own (not the legacy adapter)" % KIND)
+    if not check(C is not None and not C.legacy, "%s has a panel table of its own (`controls = P.Controls(...)` in its class; class from %s)"
+                 % (KIND, type(k).__module__)):
+        sys.exit("nothing to judge yet: %s still runs on the framework's fallback panel" % KIND)
     S = P.struct(C, k.slots if C.holds else 0, None)
     types = collections.Counter(e.wd["type"] for e in S.index.values())
     types.update({"section": sum(1 for t in S.public["tabs"] for w in t["kids"] if w["type"] == "section")})

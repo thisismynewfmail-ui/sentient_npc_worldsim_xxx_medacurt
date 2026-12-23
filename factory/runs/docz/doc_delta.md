@@ -33,17 +33,21 @@ finds them.
 | WP-30 | hollow.md | "The factory's ledger": "None of it runs in the game yet" and the two sentences after it; "Logistics v2": "every one in the game today" |
 | WP-16, WP-24 | hollow.md | "Files": the row of the stubs `growth.py`, `ambient.py`, `social.py` ("to be filled") |
 | WP-25 | hollow.md | the plan message: "No browser code reads it yet" |
-| WP-25 | client.md | "Two doors wait for their callers" (`decks`; `pickDevice`, whose call in player.js has no owner); `uFloorY`: "nothing sets it yet"; `uTone` / `uSheen`: "nothing moves them yet" |
+| WP-25 | client.md | "Two doors wait for their callers" (`decks`; WP-30 adds the other's, `pickDevice`, for the use key); `uFloorY`: "nothing sets it yet"; `uTone` / `uSheen`: "nothing moves them yet" |
 | WP-25 | testing.md | the shaders row: "The terrain's living-hall uniforms do not exist yet (skipped by name)" |
 | WP-25 with WP-26 | hollow.md | the effects: "the browser does not draw them yet" (goods capsules: WP-25 the trip, WP-26 the sound and the irises) |
+| WP-31's stubs (`fp/wp31s`) | hollow.md | "Blocks": the heading's "ids 452-484" and the list of anchors (485-517 and the console socket 518 are new); "Items" (13 new ones); "The factory below": which kinds a device is made for is `kindspec.live` there, no longer `devices.KINDS`; the kinds table (47 rows of the registry) |
 | WP-31 and the waves | hollow.md | "The factory below": "the fourteen today"; the consoles map: "stays empty until those kinds are built"; `tools/hive_plans.py`: "a kind the game has no device for yet" |
 | WP-31 and the waves | client.md | `poses_all.js`: "none is listed yet"; the kinds' modules: "all four empty today"; the part library: "the fourteen of today use the plain shapes" |
 
-Who does what was read from the branches as they stand today (`git grep` for the call), not only from the plan.
+I looked in the branches of WP-16, WP-21a, WP-22, WP-24, WP-25, WP-26 and WP-30 for the code that does it (WP-30's is in
+577fbf0 and 09b14b2, both of this morning; the tile's switch is still off there). The rows of WP-31 and the waves are the
+plan's.
 
 ## 3. What the unmerged deltas will find
 
-Checked by looking up each delta's old text in the docs as they stand on `fp/docz`. Everything not listed here still matches.
+I looked up each delta's quoted old text, and the headings and rows it names as anchors, in the docs as they stand on
+`fp/docz`. What I found missing or changed is listed here; the rest stands.
 
 | delta | what stands there now |
 |---|---|
@@ -51,6 +55,8 @@ Checked by looking up each delta's old text in the docs as they stand on `fp/doc
 | wp14r3 | fragments (a) and (b) of the town watch row are wp14-r2's text: apply wp14-r2's first |
 | wp15r3 1b | the correction is already in, in one sentence ("so no take made after it is outrun by that beat's draws ..."): its last words differ from the delta's old text. The bullet about a hoard thing is not in |
 | wp16 1a | the stubs' row reads "stubs the v2 beat already calls (to be filled)" |
+| wp21a 2 | the sentence it replaces was written differently: "It is not wired into the game yet: `Devices.on_message` still builds and answers the v1 panel above, ..." up to "drives the engine on stand-ins" |
+| wp22 1a | the files table had no `cantor.py` row; it has one now, to be replaced |
 | wp24 1 | "the Echo Cistern's probe" already reads "plate" |
 | wp25 8 | the sentence reads "The terrain's living-hall uniforms do not exist yet (skipped by name)" |
 | wp26 8 | the snapshot table's last row (`mark`) is WP-08's text now, with a `band` row before it: append after it |

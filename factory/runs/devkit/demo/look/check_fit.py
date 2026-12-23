@@ -9,9 +9,6 @@ every solid surface of the device (statics, moving parts, instances, SKIN pieces
 walls of her skirts; then what her hands, soles and back rest on. `att:` parts touch her on purpose: listed, not judged.
 Not seen: movement made only in a shader (BREATHE, PERI, SWAY) - leave 2 cm for it."""
 import argparse
-import json
-import os
-import re
 import shutil
 import sys
 import tempfile
@@ -28,7 +25,6 @@ ap.add_argument("--heights", default="1.5,1.67,1.92")
 ap.add_argument("--allow", type=float, default=0.02, help="how deep a pad may press into her, m")
 ap.add_argument("--ms", action="store_true", help="where the time goes")
 a = ap.parse_args()
-key = re.sub(r"^kind_|\.js$", "", os.path.basename(a.kind))
 fails = []
 
 
@@ -38,31 +34,9 @@ def check(ok, what):
         fails.append(what)
 
 
-def edit(path, fn):
-    s = open(path, encoding="utf-8").read()
-    n = fn(s)
-    assert n != s, "nothing changed in " + path
-    open(path, "w", encoding="utf-8").write(n)
-
-
 tmp = tempfile.mkdtemp(prefix="check_fit_")
 try:
-    three = _mods.copy(a.repo, tmp, [f for f in (a.kind if a.kind.endswith(".js") else None, a.pose) if f])
-    hol = os.path.join(tmp, "hollow")
-    aggs = [os.path.join(hol, "kinds_%s.mjs" % x) for x in ("fold", "works", "engine", "every")]
-    if a.kind.endswith(".js") and not any("kind_%s.mjs" % key in open(p, encoding="utf-8").read() for p in aggs):
-        edit(aggs[0], lambda s: "import * as __k from './kind_%s.mjs';\n" % key + "collect({ %s: __k, ".join(s.rsplit("collect({", 1)) % key)
-    if a.pose:
-        nm = os.path.basename(a.pose)[:-3]
-        p = os.path.join(hol, "poses_all.mjs")
-        if nm not in re.sub(r"//.*", "", open(p, encoding="utf-8").read()):
-            edit(p, lambda s: s + "\nimport './%s.mjs';\n" % nm)
-    # (her boxes and her skirt's rings, kept on her geometry in the copy: person.js itself does not need them)
-    edit(os.path.join(tmp, "person.mjs"), lambda s: s.replace("  box(c, s, F, opts = {}) {", "  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: opts.rot ? opts.rot.slice() : null });", 1)
-         .replace("    g.computeBoundingSphere();\n    return g;", "    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;", 1)
-         .replace("    const P = this.pos, N = this.nor;\n", "    const P = this.pos, N = this.nor; this.rings = rings;\n", 1))
-    src = open(os.path.join(tmp, "person.mjs"), encoding="utf-8").read()
-    assert all(x in src for x in ("this.boxes = []", "g.userData.boxes", "this.rings = rings")), "person.js changed: the three replacements above no longer fit"
+    three, key = _mods.draft(a.repo, tmp, a.kind, a.pose)
     modes = [[m.split(":")[0]] + [float(x) for x in (m.split(":")[1:] + ["0", "0"])[:2]] for m in a.modes.split(",")]
     r = _mods.run(tmp, three, "check_fit.mjs", {"key": key, "slot": a.slot, "modes": modes, "heights": [float(h) for h in a.heights.split(",")], "clothes": _mods.clothes(a.repo)})
 finally:

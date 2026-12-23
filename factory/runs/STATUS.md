@@ -388,3 +388,6 @@ service points per layout, `also` anchors, tile layouts): run wf_c6c11ffc-729, t
 
 **09:57 UTC** state: all eight machines build (their builders already test drafts mounted over the tree); waiting for wp31s' stubs (generated, 2 of 7 suites green, 12 registry expectations to update). When STUBS_READY appears: merge into factory-next, light suites,
 push factory-next + coord. Halls: T's sheet tool is ready (runs/halls/TOOL_READY). Monitors: watch_runs.py, watch_farm.py, machine_watch.py (30 min each: re-arm); backup loop until ~10:50.
+
+**10:06 UTC** The stubs are IN: fp/wp31s 162b2b1 merged into factory-next as 4bf2378 (devices, words, v1 pin green; hive_gen, hive_gen2 running), pushed to wip/factory-next with coord 1cc2ab8. wp31s goes on with test expectations, sprites, docs tool: merge its later commits when
+STUBS_READY / its report appears. hrun v5: slots lightC1/C2 only for the coordinator's checks (package names coord, trunk, next, gate). Halls director workflow ready: plan/halls_direct.js (args.explorers = the four final messages). Helpers' needs routed at 10:02 (LESSONS 29-36, kits Q-V, kitc, wp31r, wp23).

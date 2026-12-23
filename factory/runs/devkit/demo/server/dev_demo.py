@@ -37,7 +37,7 @@ class Demo(Kind):
     # ---------------------------------------------------------------- the record
     def st0(self, dev):
         """The tile's keys, exactly the row's (called before dev has `body`, `g`; again when a broken one is regrown)."""
-        return {"on": True, "beat": 0.0, "loop": 0.0}
+        return {"beat": 0.0, "loop": 0.0}
 
     def body_at(self, dev, slot, n=None):
         """Where she sits: her own cell's centre (the spec's `sc`), on the seat (the default is the floor + 0.0625)."""
@@ -230,5 +230,5 @@ class Demo(Kind):
         dials=[P.Dial("pace", "Pace", hive=1.0, lim=0.4, step=0.1, dir=-1)],
         verbs=[P.Verb("halt", "sabotage", label="Stop the count", effect="stop", alarm=P.Alarm(now=0.05, why="noise"),
                       when=lambda c: None if ECO.running(c.dev) else "The bench is still.")],
-        exposure=("strain", "energy", "draw_ml"), procedure=("st.on",), logs={"halt": "The count stopped"},
+        exposure=("strain", "energy", "draw_ml"), procedure=("st.on", "st.beat"), logs={"halt": "The count stopped"},
         hive_verbs=("restart", "retune"))

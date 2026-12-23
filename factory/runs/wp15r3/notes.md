@@ -1,22 +1,22 @@
-# WP15R3 - working notes (builder)
-Worktree .claude/worktrees/fp-wp15r3, branch fp/wp15r3, base = factory 3756b6c (holds the merge of fp/wp15-r2).
-Files: sentient/hollow/logistics.py, tests/test_hollow_logistics.py only (allow.txt).
+# WP15R3 checklist (the builder's own)
 
-## Checklist
-- [x] confirm findings 1-4 on 3756b6c with the checker's probes (cf4, cf5, cf7, cf8)
-- [x] 2: _mark counts only chests read in this pass + check (3df66fb)
-- [x] 4: owed kept only for keys a take can owe + check (8a4b2f7)
-- [ ] 1: checks for MC10, MC14, MC4, MC11
-- [ ] 3: docstring, report, hand-off for the hoard-identity window
-- [ ] mutations proved (mine + the older sets still red)
-- [ ] acceptance: logistics, economy, econz, background, hollow (heavy), creative (heavy)
-- [ ] owncheck, signatures, attribution, clean worktree
-- [ ] report.md, doc_delta.md, builder_report.json
+- [x] the four findings confirmed on 3756b6c with the checker's probes
+- [x] finding 2 (3df66fb), finding 4 (8a4b2f7), finding 1's checks (4b06cb4), finding 3's text (8087cd1, 1ae1e25)
+- [x] found on the way: a routed stone out of the mix (c15f9ec, its own commit)
+- [x] the residual on the game's own code: r3_real_path 093555_20677, r3_real_break 094750_19457
+- [x] the third way in: a vault broken open (r3_broken_vault 094303_10710)
+- [x] runs/wp15/report.md corrected with dated notes (backup: out/wp15r3/wp15_report_before.md); doc_delta.md
+- [x] suite on 1ae1e25's content: 137 ok, only the wall clock red (095514_24381)
+- [x] hash seeds 1, 77, 4242 on 8087cd1: 136 ok each, only the wall clock red
+- [x] wall clock A/B: the base tree fails it too at this load; CPU 1.37 -> 1.43 s (094521_32435)
+- [x] econz rc 0 (093226_32429); economy: only its wall clock (093210_30450) -> timed rerun queued
+- [ ] background: B6's two CPU guards + wall clock red under load (093649_26602) -> timed rerun queued
+- [ ] test_hollow.py, test_hollow_creative.py (heavy, queued since 09:44)
+- [ ] the hand-off patch on the game's own code (r3_wired, plain and wired) -> copy it to runs/wp15r3/
+- [ ] my fuzz: the invariant corrected (trace 094844_26315: a reserve rise with every vault shut is by design), teeth
+- [ ] mutations: all lists (heavy); fuzzes at size; cf4, cf7, cf8 on the final code
+- [ ] owncheck, gpgsig + attribution on every commit, no .pyc, clean worktree, factory moved?
+- [ ] report.md final, builder_report.json, StructuredOutput once
 
-## Found on the way
-- _unroute left a routed stone in the gems' mix: the hive's 2 rubies handed out as 4, two quartz gone (r3_unroute_mix,
-  log 091557_32132).  One line, a check, its own commit.
-- The hoard-identity double is dormant only on factory's tip: fp/integ's cantor.py:2358 takes bait in the hive's beat.
-- A hook that only books AFTER the move does not close the held chest (r3_hook_variants, 085826_23302): it must also bring
-  the chest up to date BEFORE the move.
-- I ran the suite once directly instead of through hrun (the split of the first two commits) - say so in the report.
+Chains (mine, background): run_accept.sh (byp0luuc2), run_after.sh (bltyq52ri, waits for "acceptance chain done"),
+run_wired.sh (bmlxbty2n), run_fuzz_teeth.sh (bq83w7804).

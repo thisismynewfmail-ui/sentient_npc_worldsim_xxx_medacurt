@@ -1,12 +1,12 @@
-"""One kind's client gate, in a few seconds (Node only, no browser; writes nothing into the tree):
+"""One kind's client gate, in half a minute (Node only, no browser; writes nothing into the tree):
 
     python3 -B run.py                                   the demo kind on the integration preview
-    python3 -B run.py --kind lung --tree <worktree>     your kind in your worktree
-    python3 -B run.py --suites                          the demo inside the repository's own three client suites
-    python3 -B run.py --shot <dir>                      the demo's picture sheet (hrun browser lane; the gallery of WP-27)
+    python3 -B run.py --kind lung --tree <worktree>     your kind in your worktree (its module listed in its aggregator)
+    python3 -B run.py --suite [--kind ...]              the whole tests/test_hollow_factory_client.py with the kind's budget in its table
 
-Every number tests/test_hollow_factory_client.py enforces, measured for ONE kind and judged against its declared budget and its
-class (that suite judges measured draws, triangles, vertices, far share and frame() only for the kinds its BUDGETS table lists).
+Every number that suite enforces, measured for ONE kind against its declared budget and its class (the suite itself judges measured
+draws, triangles, vertices, far share and frame() only for the kinds its BUDGETS table lists: the 14 of today), and which bytes a
+frame are YOURS: V8's heap profiler over the suite's own scene with every kind in it, summed over kind_<key>.js.
 """
 import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 
@@ -15,8 +15,8 @@ PREVIEW = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/facto
 CLASS = {"hero": (14, 4, 30000, 32000), "standard": (9, 4, 14000, 20000), "row": (7, 4, 8000, 20000), "fixture": (10, 4, 14000, 20000)}
 FX = ["arc", "peal", "haze", "startle", "capsule", "bobbin", "flask", "heart", "strike", "scream", "seen", "missing", "vent", "jam", "grow",
       "overload", "hold_noise"]
+DEMO_SPEC = {"slots": 1, "pose": "loom", "st": ["on", "level", "flow", "jam", "clue"], "live": False}      # (what its KindSpec row would say)
 NODE = shutil.which("node") or "/opt/node22/bin/node"
-FLAGS = ["--expose-gc", "--invocation-count-for-turbofan=100", "--invocation-count-for-maglev=50", "--minimum-invocations-after-ic-update=10"]
 fails = []
 
 
@@ -26,86 +26,113 @@ def say(ok, what):
         fails.append(what)
 
 
-def with_demo(web):
-    """The demo module and its line in an aggregator, laid into a COPY of web/ (as WP-31's import line does for a real kind)."""
-    hol = os.path.join(web, "js", "hollow")
-    shutil.copy(os.path.join(HERE, "kind_demo.js"), hol)
-    path = os.path.join(hol, "kinds_fold.js")
-    src = open(path, encoding="utf-8").read()
-    new = re.sub(r"collect\(\{", "collect({ demo: __demo, ", src, count=1)
-    assert new != src and src.count("collect({") >= 1, "kinds_fold.js no longer calls collect({...})"
-    # (the first match is in the file's comment: put it into the call itself)
-    i = src.rindex("collect({")
-    new = src[:i] + "collect({ demo: __demo, " + src[i + len("collect({"):]
-    open(path, "w", encoding="utf-8").write("import * as __demo from './kind_demo.js';\n" + new)
-
-
 def copy_web(tree, dst, kind):
+    """A copy of web/js to run on; for the demo its module and its line in an aggregator are laid in (as a real kind's stub has them)."""
     os.makedirs(dst)
     shutil.copytree(os.path.join(tree, "web", "js"), os.path.join(dst, "js"))
-    for sub in os.listdir(os.path.join(tree, "web")):
-        if sub != "js":
-            os.symlink(os.path.join(tree, "web", sub), os.path.join(dst, sub))
+    os.symlink(os.path.join(tree, "web", "lib"), os.path.join(dst, "lib"))
     if kind == "demo":
-        with_demo(dst)
+        hol = os.path.join(dst, "js", "hollow")
+        shutil.copy(os.path.join(HERE, "kind_demo.js"), hol)
+        path = os.path.join(hol, "kinds_fold.js")
+        src = open(path, encoding="utf-8").read()
+        i = src.rindex("collect({")
+        open(path, "w", encoding="utf-8").write("import * as demo from './kind_demo.js';\n" + src[:i] + "collect({ demo, " + src[i + len("collect({"):])
 
 
 def spec_of(tree, kind):
-    """The server's row (slots, pose, st keys) when the kind has one: read in a child so that this process stays clean."""
+    """The server's row (slots, pose, st keys): read in a child, so that this process stays clean."""
     code = ("import sys, json; sys.path.insert(0, %r)\nfrom sentient.hollow import kindspec as KS\nr = KS.spec(%r)\n"
             "print(json.dumps({'slots': r['slots'], 'pose': r['pose'] if r.get('holds') else None, 'st': list(r.get('st') or {}), 'live': bool(r['live'])}))" % (tree, kind))
-    p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
     try:
         return json.loads(p.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         return None
 
 
+def start(tree, tmp, kind):
+    """check.mjs on a copy whose three.js counts what is made (the suite's own counting module)."""
+    copy_web(tree, os.path.join(tmp, "w"), kind)
+    lib = "file://" + os.path.join(tree, "web", "lib", "three.module.min.js")
+    src = open(os.path.join(tree, "tests", "test_hollow_factory_client.py"), encoding="utf-8").read()
+    open(os.path.join(tmp, "three_counted.mjs"), "w").write(re.search(r'COUNTED_THREE = r"""(.*?)"""', src, re.S).group(1) % (lib, lib))
+    for f in glob.glob(os.path.join(tmp, "w", "js", "*.js")) + glob.glob(os.path.join(tmp, "w", "js", "hollow", "*.js")):
+        to = os.path.join(tmp, "js", os.path.relpath(f, os.path.join(tmp, "w", "js")))
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        open(to, "w", encoding="utf-8").write(open(f, encoding="utf-8").read().replace("from 'three'", "from 'file://%s/three_counted.mjs'" % tmp))
+    json.dump({"spec": DEMO_SPEC if kind == "demo" else spec_of(tree, kind), "fx": ["hollow_" + k for k in FX]}, open(os.path.join(tmp, "data.json"), "w"))
+    open(os.path.join(tmp, "package.json"), "w").write('{"type": "module"}')
+    shutil.copy(os.path.join(HERE, "check.mjs"), tmp)
+    return subprocess.Popen([NODE, os.path.join(tmp, "check.mjs"), "file://" + tmp, kind], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+# laid into the suite's heap run before its windows: 600 frames under the sampling profiler, bytes a frame by the file that made them
+PROF = """
+  const ses = new INSP.Session(); ses.connect(); let prof = null;
+  ses.post('HeapProfiler.startSampling', { samplingInterval: 16, includeObjectsCollectedByMinorGC: true, includeObjectsCollectedByMajorGC: true }, () => {});
+  for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+  ses.post('HeapProfiler.stopSampling', (e, r) => { prof = r.profile; }); ses.disconnect();
+  const own = {}; let ownSum = 0;
+  const walk = (nd, inside) => {
+    const c = nd.callFrame, here = inside || c.url.endsWith('/kind_KEY.js');
+    if (here && nd.selfSize) { const w = c.functionName + ' (' + c.url.split('/').pop() + ':' + (c.lineNumber + 1) + ')'; own[w] = (own[w] || 0) + nd.selfSize / 600; ownSum += nd.selfSize / 600; }
+    for (const k of nd.children) walk(k, here);
+  };
+  walk(prof.head, false);
+  globalThis.__own = { sum: +ownSum.toFixed(1), by: Object.entries(own).filter((x) => x[1] >= 0.5).sort((a, b) => b[1] - a[1]).slice(0, 6).map((x) => x[0] + ' ' + x[1].toFixed(1)) };
+  while (fr < 600) measure(true, wins);"""
+
+
+def suite(tree, tmp, kind, only_heap):
+    """tests/test_hollow_factory_client.py of `tree`, run from this process on the copy with the kind in it (its stand-ins for the other kinds and all)."""
+    sys.dont_write_bytecode = True
+    sys.path[:0] = [tree, os.path.join(tree, "tests")]
+    import test_hollow_factory_client as T
+    if not os.path.exists(os.path.join(tmp, "web")):
+        copy_web(tree, os.path.join(tmp, "web"), kind)
+    T.ROOT = tmp
+    if kind == "demo":
+        T.NEW_KINDS.append(("demo", "stool", "fold", "standard", 1))
+    if not only_heap:
+        return T
+    T.RUN_JS = "import * as INSP from 'node:inspector';\n" + T.RUN_JS.replace("\n  while (fr < 600) measure(true, wins);", PROF.replace("KEY", kind)).replace(
+        "gc: !!globalThis.gc, builtAll", "own: globalThis.__own, gc: !!globalThis.gc, builtAll")
+    real, got = subprocess.Popen, {}
+    T.subprocess.Popen = lambda cmd, **kw: real(cmd if cmd[-1] == "heap" else ["echo", "{}"], **(kw if cmd[-1] == "heap" else {k: v for k, v in kw.items() if k != "cwd"}))
+    T.judge = lambda res: got.update(res.get("heap") or {})
+    keep = sys.stdout
+    sys.stdout = open(os.devnull, "w")
+    try:
+        T.main()
+    finally:
+        sys.stdout = keep
+        T.subprocess.Popen = real
+    return got
+
+
 def one(tree, kind):
     tmp = tempfile.mkdtemp(prefix="kind_%s_" % kind)
     try:
-        copy_web(tree, os.path.join(tmp, "w"), kind)
-        lib = "file://" + os.path.join(tree, "web", "lib", "three.module.min.js")
-        sys.path.insert(0, os.path.join(tree, "tests"))
-        sys.dont_write_bytecode = True
-        src = open(os.path.join(tree, "tests", "test_hollow_factory_client.py"), encoding="utf-8").read()
-        counted = re.search(r'COUNTED_THREE = r"""(.*?)"""', src, re.S).group(1)              # (the suite's own counting three)
-        open(os.path.join(tmp, "three_counted.mjs"), "w").write(counted % (lib, lib))
-        open(os.path.join(tmp, "three_plain.mjs"), "w").write("export * from '%s';\n" % lib)
-        for sub, mod in (("js", "three_counted.mjs"), ("jsp", "three_plain.mjs")):
-            for f in glob.glob(os.path.join(tmp, "w", "js", "*.js")) + glob.glob(os.path.join(tmp, "w", "js", "hollow", "*.js")):
-                rel = os.path.relpath(f, os.path.join(tmp, "w", "js"))
-                os.makedirs(os.path.dirname(os.path.join(tmp, sub, rel)), exist_ok=True)
-                txt = open(f, encoding="utf-8").read().replace("from 'three'", "from 'file://%s'" % os.path.join(tmp, mod))
-                open(os.path.join(tmp, sub, rel), "w", encoding="utf-8").write(txt)
-        json.dump({"spec": spec_of(tree, kind) if kind != "demo" else {"slots": 1, "pose": "loom", "st": ["on", "level", "flow", "jam", "clue"], "live": False},
-                   "fx": ["hollow_" + k for k in FX]}, open(os.path.join(tmp, "data.json"), "w"))
-        open(os.path.join(tmp, "package.json"), "w").write('{"type": "module"}')
-        shutil.copy(os.path.join(HERE, "check.mjs"), tmp)
-        ps = {m: subprocess.Popen([NODE] + FLAGS + (["--no-concurrent-recompilation"] if m == "heap" else []) + [os.path.join(tmp, "check.mjs"), "file://" + tmp, m, kind],
-                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for m in ("all", "heap")}
-        res = {}
-        for m, p in ps.items():
-            so, se = p.communicate(timeout=300)
-            try:
-                res[m] = json.loads(so.strip().splitlines()[-1])
-            except (ValueError, IndexError):
-                say(False, "%s run: %s" % (m, (se or so)[-1800:]))
-                return
-            if res[m].get("err"):
-                say(False, res[m]["err"])
-                return
+        p = start(tree, tmp, kind)
+        heap = suite(tree, tmp, kind, True)
+        so, se = p.communicate(timeout=300)
+        try:
+            a = json.loads(so.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return say(False, (se or so)[-1800:])
+        if a.get("err"):
+            return say(False, a["err"])
+        judge(a, heap, kind)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    judge(res["all"], res["heap"])
 
 
-def judge(a, h):
+def judge(a, heap, kind):
     M, S, R, T = a["meta"], a["size"], a["run"], a["steady"]
-    for name, sec in (("size", S), ("run", R), ("steady", T), ("heap", h["steady"])):
+    for name, sec in (("size", S), ("run", R), ("steady", T), ("heap", heap)):
         if sec.get("err"):
-            say(False, "%s: %s" % (name, sec["err"]))
-            return
+            return say(False, "%s: %s" % (name, sec["err"]))
     B, sp, c = M["budget"], M["spec"], CLASS[M["tier"]]
     say(not M["stub"] or not (sp or {}).get("live"), "tier %s, %d seat(s), pose %s%s" % (M["tier"], M["seats"], M["pose"], ", still a stub" if M["stub"] else ""))
     if sp:
@@ -118,15 +145,15 @@ def judge(a, h):
     n, f = S["near"], S["far"]
     nt, ft = n["tris"] + n["batchTris"], f["tris"] + f["batchTris"]
     say(S["nearTier"] == 0 and n["draws"] <= B["draws"] and nt <= B["tris"], "near: %d draws (%d), %d triangles (%d)%s" % (n["draws"], B["draws"], nt, B["tris"], ", its base the batch's" if n["batched"] else ""))
-    say(S["farTier"] == 1 and f["draws"] <= (min(2, B["drawsFar"]) if M["batch"] else B["drawsFar"]) and ft <= 0.4 * nt + 1, "far: %d draws (%d; 2 of its own in a batch), %d triangles = %.0f %% of the near ones (40 %%)" % (f["draws"], B["drawsFar"], ft, 100.0 * ft / max(1, nt)))
+    say(S["farTier"] == 1 and f["draws"] <= (min(2, B["drawsFar"]) if M["batch"] else B["drawsFar"]) and ft <= 0.4 * nt + 1,
+        "far: %d draws (%d; 2 of its own in a batch), %d triangles = %.0f %% of the near ones (40 %%)" % (f["draws"], B["drawsFar"], ft, 100.0 * ft / max(1, nt)))
     say(S["verts"] <= c[3] and S["farVerts"] <= 6000, "static vertices %d (%d), far %d (6000)" % (S["verts"], c[3], S["farVerts"]))
+    print("     static parts near [triangles, vertices]: %s\n     static parts far  [triangles, vertices]: %s" % (S["staticNear"], S["staticFar"]))
+    print("     its base fills %s .. %s" % tuple(S["box"]))
     say(not S["nan"], "no NaN in its geometry (%s)" % S["nan"])
     if "beacons" in S:
         say(any(b >= 0.05 for b in S["beacons"]), "it shows beacons in the beacon tier (%s)" % S["beacons"])
-    print("     static parts near [triangles, vertices]: %s" % S["staticNear"])
-    print("     static parts far  [triangles, vertices]: %s" % S["staticFar"])
-    print("     its base fills %s .. %s" % tuple(S["box"]))
-    errs = sorted(set(S["errs"] + R["errs"] + T["errs"] + h["steady"]["errs"]))
+    errs = sorted(set(S["errs"] + R["errs"] + T["errs"]))
     say(not errs, "every state, junk value and effect without an error (%s)" % errs[:3])
     say(not R.get("fxNull"), "onFx survives a device that is not built (v null) (%s)" % R.get("fxNull"))
     L = R["light"]
@@ -134,39 +161,35 @@ def judge(a, h):
     s = R["sound"]
     say(s["after"] == 0, "its sound lets go of every node (radius %s, %d one-shots in 10 s, %d nodes left)" % (s["r"], s["plays"], s["after"]))
     say(T["three"] == 0 and T["typed"] == 0, "no THREE object and no typed array in 600 frames (%s, %s %s)" % (T["three"], T["typed"], T["by"]))
-    hs = h["steady"]
-    say(hs["bytesPerDevice"] is None or hs["bytesPerDevice"] <= 8, "its own frame makes %s bytes a frame a device (aim for 0; all kinds together may make 256)" % hs["bytesPerDevice"])
-    say(hs["frameMs"] is not None and hs["frameMs"] <= 0.05, "frame() takes %s ms (0.05), the median of 2400 calls (their mean, which the suite judges, %s: a busy machine reads high)" % (hs["frameMs"], hs["frameMean"]))
-
-
-def suites(tree):
-    """The demo inside the repository's own suites: their files run from a scratch tree whose web/ holds the demo."""
-    tmp = tempfile.mkdtemp(prefix="suites_demo_")
-    try:
-        copy_web(tree, os.path.join(tmp, "web"), "demo")
-        for sub in ("sentient", "tests"):
-            os.symlink(os.path.join(tree, sub), os.path.join(tmp, sub))
-        code = ("import sys; sys.dont_write_bytecode = True; sys.path[:0] = [%r, %r]\nimport test_hollow_factory_client as T\nT.ROOT = %r\n"
-                "T.NEW_KINDS.append(('demo', 'stool', 'fold', 'standard', 1)); T.TIER['demo'] = 'standard'\n"
-                "T.BUDGETS['demo'] = {'draws': 9, 'drawsFar': 4, 'tris': 14000}\nsys.exit(T.main())" % (tree, os.path.join(tree, "tests"), tmp))
-        for name, args in (("test_hollow_factory_client (with the demo's measured budget)", ["-c", code]),):
-            t0 = time.time()
-            p = subprocess.run([sys.executable, "-B"] + args, capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
-            bad = [x for x in p.stdout.splitlines() if x.startswith("FAIL")]
-            say(p.returncode == 0, "%s in %.0f s %s" % (name, time.time() - t0, bad[:4] or p.stderr[-600:]))
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    h, own = heap["alloc"], heap["alloc"].get("own") or {}
+    if own:
+        say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene (0) %s" % (kind, own["sum"], own["by"]))
+    say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
+    ms = heap["frameMs"].get(kind)
+    say(ms is not None and ms <= 0.05, "frame() %s ms a device, the mean over 600 frames (0.05; a busy machine reads high: again in hrun's timed lane)" % ms)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", default="demo")
     ap.add_argument("--tree", default=PREVIEW)
-    ap.add_argument("--suites", action="store_true")
+    ap.add_argument("--suite", action="store_true")
     o = ap.parse_args()
-    t0 = time.time()
-    one(os.path.abspath(o.tree), o.kind)
-    if o.suites:
-        suites(os.path.abspath(o.tree))
+    t0, tree = time.time(), os.path.abspath(o.tree)
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    if o.suite:
+        tmp = tempfile.mkdtemp(prefix="suite_%s_" % o.kind)
+        try:
+            T = suite(tree, tmp, o.kind, False)
+            src = open(os.path.join(tmp, "web", "js", "hollow", "kind_%s.js" % o.kind), encoding="utf-8").read() if o.kind not in T.BUDGETS else ""
+            if src:
+                tier = re.search(r"\btier: '(\w+)'", src).group(1)
+                b = re.search(r"\bbudget: \{ draws: (\d+), drawsFar: (\d+), tris: (\d+)", src)
+                T.TIER[o.kind] = tier
+                T.BUDGETS[o.kind] = dict(zip(("draws", "drawsFar", "tris"), map(int, b.groups()) if b else (CLASS[tier][0], CLASS[tier][1], CLASS[tier][2])))
+            sys.exit(T.main())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    one(tree, o.kind)
     print("%s in %.1f s" % ("%d FAILED" % len(fails) if fails else "ALL OK", time.time() - t0))
     sys.exit(1 if fails else 0)

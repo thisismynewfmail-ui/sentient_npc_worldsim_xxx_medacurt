@@ -12,8 +12,8 @@ ROW = dict(
     # -- power and the ledger, a game hour (makes: a woman at work)
     draw=0.01, idle=0.002, needs_power=True, shed=3,
     makes={"salt": 0.5, "anatomy": 0.01}, eats={}, stores={}, heat=0.0, mult=(), tray={"salt": 2},
-    # -- the tile: key -> the least change worth a push (0: any)
-    st={"on": 0, "beat": 0.05, "loop": 0.1},
+    # -- the tile: key -> the least change worth a push (0: any); `on` is generic: a stop writes it, no stub declares it
+    st={"beat": 0.05, "loop": 0.1},
     # -- her stay
     session={"kind": "session", "cap_h": 4.0, "min_h": 1.0},
     exit=[([["med.strain", ">=", 0.45]], ("cradle",), "strained")],
@@ -25,7 +25,7 @@ ROW = dict(
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "stasis": False, "conscious_floor": 0.0,
           "posture": "seated", "touches": (("l_forearm", "pressure", 0.2), ("r_forearm", "pressure", 0.2), ("back", "pressure", 0.2))},
     # -- the castes' work on it: fn names a method of the Kind, fn(H, hive, dev, by=None, ...)
-    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "is", False], ["dev.broken", "is", False]],
+    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.proc.stopped", "is", True], ["dev.broken", "is", False]],
              "w": 1.2, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],
     # -- the player's verbs and the hive's levers: the compiled table's exactly ("free" comes with free_label, "dial" with a
     #    Dial, a "hive" entry with each of its hive_verbs)

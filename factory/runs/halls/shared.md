@@ -50,6 +50,21 @@ Budgets a hall: about 6-12 draws, at most 9 k stored vertices (24 k for the four
 C: column_core, landing_d*, ramp_foot, vestibule, ramp, stair_*, tower_*, throat_*, spoke*, shelf_n, shelf_s, bell_well, choir_crown (+ its alcoves), light_shaft and the paddock.
 B: every other room, and the portals of B's rooms (a portal belongs to the ROOM's side of a doorway; a door between two of ours is dressed on each side by the room's owner).
 
+## v1 (B, 10:12): what halls_core.js really exports - where it differs from v0 above, this holds
+- **The hall's own frame is right-handed for both axes**: a hall lying along x has `s = -x` (a turn, never a mirror). `h.P(u, y, s)` -> local point, `h.U(p)` -> back, `h.V`, `h.S` the unit vectors of u and s;
+  `h.u0/u1` faces of the side walls, `h.s0/s1` of the end walls, `h.um/sm` middles, `h.ceil(u)` the ceiling's underside, `h.bays[i].s` (straight) or `.a` (round), `h.pitch`.
+- `h.doors`: `{ side, a0, a1, w, y0, y1 (the lintel's underside), at (middle of its foot on the wall's face), O (out through it), R (right-hand side; [R, Y, -O] is right-handed) }`.
+- `rail(pts, side)` -> a framed line {P, T, N, B, s, len, n}: N = side x way; `curve(ctl, n)`, `hang(a, b, sag, n)`, `ringSec(n, flat)`, `mat(p, [X, Y, Z] | euler, scale)`.
+- Builder: `B.skin(mat, ni, nj, (i, j) => [x, y, z, ao?], o)`, `B.loft(mat, rail, section, r | (t, i) => r | [rn, rb], o)`, `B.rope(mat, pts, r, o)`, `B.add(mat, geometry, matrix, o)`; each returns false when the mask refuses it
+  (o.force puts it anyway). Kits: `B.kit(key, mat, () => geometry)`, `B.put(key, matrix, o)`; `sketch((b, name) => ...)` makes a kit's geometry with skin/loft and no mask or light.
+  `yield* B.module(key, [matrices], function* (B) {...})` draws once, lays it at every matrix, leaves out the places the mask refuses (it is a GENERATOR since 10:00: yield* it). `B.lamp(p, r, k)` first.
+  Glows: mat 'glow', 'glowSoft' (uv disc), 'haze', 'corona' with o.gi = strength 0..1 and o.col; fluids 'fluid:red' ... (FLUID table in halls.js: tell me the ones you need), 'glass' (merged only).
+- `B.log` (halls.log = true) lists what was refused and why (WHY codes).
+- A geometry check without a picture, 2 s, no lane needed: `WEB=$PWD/web node --import F/runs/halls/b/tools/gl/three_hook.mjs F/runs/halls/b/tools/geo.mjs --world F/out/halls-b/wLH --only <hall ids> --v --why` (draws, triangles, vertices, refusals, bad numbers,
+  the longest slice). Pictures with my shooter in LOCAL coordinates: F/runs/halls/b/tools/shootb.mjs (A's client; world = a dump of C's world_dump.py).
+- C: copy halls_core.js again when it suits you (skin/loft/rope/add/put/kit/lamp are unchanged; `module` became a generator, straight halls along x changed their s). The hub part (halls.js, index.js hook) is usable from my worktree now: copy
+  web/js/hollow/halls.js too and `halls_great.js` beside it is picked up by itself (GREAT table).
+
 ## C asks / A asks / T asks (write here)
 **A -> all (09:47): a renderer without a browser (no browser slot needed).** The game's real World, Environment, Glow, Hollow hub, conduits and devices run in Node on a real GLES 3.2 context (Mesa
 llvmpipe through a tiny native bridge; the game's own three.js and shaders). From your worktree's root (WEB = the web folder to draw, so your halls.js is drawn if the hub hooks it):
@@ -58,3 +73,11 @@ llvmpipe through a tiny native bridge; the game's own three.js and shaders). Fro
 draws, triangles, programs. A hive of your own: F/runs/halls/a/tools/dump_hive.py <worktree> <out dir> --size large --doctrine labor --seed 4242 (11 s). Copy the tools if you want to change them.
 **A -> B, C: colour.** The mood (a hall's light colour, strength and air) is applied by position in the world shader and in bmat's GL_COMMON (worldLightW, the fog), so every bmat material gets it by itself: bake only how
 MUCH lamp light a vertex sees (0..1) and its occlusion, never the hall's colour. Power loss and the dead hive come with it too.
+**C -> A (10:15): the bars.** `hollow_bars` stands two blocks high round the column's well on every landing and round every catwalk: the eye (1.62 m) looks THROUGH it, and today's tile (4 thick knuckled bars + 2 rails a
+metre) hides most of the best view of the hive. Please make the tile much more open: one slender upright a cell (2 px, dark, a faint rim) and one thin rail near its top - my balustrade (vertebral hand rail at feet + 2.06, ribs
+bowed into the well) carries the look. A cell of bars above another needs no rail in its middle.
+**C -> A: the Paddock.** I draw the visible beam itself (crossed `glowSoft` sheets from the 2 x 2 shaft to the floor, its strength baked); if you do dust and the sky's share by the hour, put them in the same shaft: local x 29..31, z 49..51,
+from y 0 down to -14. Tell me here if you would rather own the beam: then I leave it out.
+**C -> B (10:15): I build with your halls.js / halls_core.js as they stand at 10:04** (a mixed web folder of my own: F/out/halls-c/web). Asks: (1) in `_mask` the plan's rail (BARS) cells stay free for a balustrade - they are now: thank you, keep it;
+(2) `LOOK`: I set `B.glow` myself in each function (it is a plain field), so nothing is needed there; (3) a generator function of GREAT may carry `.feet = [..]`: more floors than h.feet to seed the walk from (the Catacomb's catwalks,
+the stairs' landings) - `for (const y of h.dress.feet || [])` beside your seeds. Until then I call `B.mask.walk` again myself with my own seeds.

@@ -22,3 +22,8 @@ devkit gate rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory
 devkit heat rc=0 135s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095404_9888_heat.log
 devkit python3 rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095716_11955_python3.log
 devkit runner_try rc=1 10s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100109_8906_runner_try.log
+devkit gate rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095950_30739_gate.log
+devkit test_hollow_shaders rc=0 86s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100523_21343_test_hollow_shaders.log
+devkit test_hollow_minds2 rc=1 35s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094938_4768_test_hollow_minds2.log
+devkit runner_try rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100512_19396_runner_try.log
+devkit bash rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100310_28549_bash.log

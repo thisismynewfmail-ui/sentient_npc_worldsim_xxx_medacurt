@@ -30,3 +30,6 @@ FLAKY? m5 (no item dispose - cannot move a hand) was red on 'over the footprint 
 nobody owns: index.js marker; service rows of the 14 v1 kinds (WP-21b's allow.txt has no web file; clip's brief does not name rows)
 R14 vigil `stalk` (CLIENT 7.3's own row, reach_up @ [0, 2.2, -0.45], wand; glass at z -0.65), a Wright 0.9-1.4 m in front, a woman 1.50/1.67/1.85 m standing in the cylinder, every frame from the chore's first: wand tip 0.059 m from her chest-neck line (frame 4 at 60 fps), < 0.15 m in 44 of 360 cases, < 0.3 in 279; the tip 0.40-0.83 m THROUGH the glass in every distance. `glass` (scrape): 0.149, 1 of 360; through the glass 0.14-0.52 m.
 marker patch applied: 71 ok 0 FAIL
+R15 guide -> a named point 6 cm outside her shoulder / forearm (CLIENT 7.2 "toward a captive's forearm or shoulder - never her torso"), Keeper and Drone 0.6-1.1 m from her, 7 bearings, 30/60 fps, woman 1.50/1.67/1.85 m, every frame from the chore's first (1236 guided cases of 1344):
+  hand crosses in front of her trunk (|x|<0.17, hips..chest, z 0..-0.3) on its way in 351 of 1236; < 0.15 m of her hips-chest line in 267 (settled: 43); nearest 0.005 m (drone, forearm R, 0.75 m, bearing -20, frame 5 at 60 fps) while the settled hand is 0.24 m off
+  settled hand is up to 0.43 m from its own named point when the point is on her far side

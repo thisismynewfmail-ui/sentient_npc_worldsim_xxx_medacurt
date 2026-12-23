@@ -30,3 +30,24 @@ the other kinds were left out.
 * Proposed: for the women without a live body the entry rule without its body./mind. clauses (compiled beside the gate: `kd.entry_out`), the stops on her own context as they
   are; `_work_ok` the same way with `waive=kd.world_paths` for the entry only (not `c["waive"]`: the exits read the same paths and a waived exit clause fires).
   Working code: `apply(body=True)` in F/out/wp30/fixes.py.
+
+## N3 (minor) - ambient.py `_DECKS` (WP-05/ambient), social.py `_GROUPS`, growth.py `_ORD` / `_HEALED`, logistics.py `_CLEAN`: per-hive tables that outlive the world
+They are keyed by hive id (or by a record's id()) and never emptied: the next world loaded in the same process has hives with the same ids ("h1"), so `_DECKS` / `_GROUPS` / `_ORD`
+are only told apart by the key kept beside the entry, and `_HEALED` / `_CLEAN` keep every old world's records alive for the life of the server.
+* Proposed: each module offers `forget(hives)` as background.py does now (drop the entries of these hives; `_HEALED` / `_CLEAN`: clear).  `manager.shutdown` already calls
+  `forget(hives)` of background, growth, ambient and social when a module has one; logistics likewise once it offers it.
+
+## N4 (small, visible) - web/js/game.js `on('container', ...)` (~line 254): a refresh re-opens a window the player has just closed, and every refresh plays the opening sound
+The server now marks every `container` message but the opening one with `"refresh": 1` (interact._send_container; logistics' own refresh after a vault changes goes through it).
+* Reproduction: open a vault chest, close it (Esc) while the hive draws from the chest in the same tick: the refresh sent before the server read the close arrives after it -> the
+  window comes back.  And: each transfer inside an open chest plays the chest-opening sound again.
+* Proposed (game.js is not in WP-30's list):
+  ```js
+  on('container', (m) => {
+    const w = this.ui.find('container');
+    if (w) w.obj.refresh(m);
+    else if (m.refresh) return;                     // (closed meanwhile: the refresh was already on its way)
+    else this.openWin(new P.ContainerWindow(this, m));
+    if (!m.refresh) this.audio.open();
+  });
+  ```

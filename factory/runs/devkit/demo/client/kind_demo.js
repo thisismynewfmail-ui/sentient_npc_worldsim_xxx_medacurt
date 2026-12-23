@@ -55,11 +55,12 @@ function shapes(g) {
 const HAND = ['elbowL', 'elbowR'];
 const RIM_V = new THREE.Vector3(HUB[0], HUB[1] + WHEEL_R * 0.8, HUB[2] - 0.03), CAP_V = new THREE.Vector3(GLASS[0], GLASS[1] + 0.45, GLASS[2]);
 
-// ---- NOTHING IS MADE IN A FRAME, not even a number: one passed to or returned from a call V8 does not inline is 16 bytes on
-// the heap. It always inlines a function of about one line (this clamp, glowStep), others only until the caller's budget is
-// spent - so: a clamp of one line (junk - NaN, null, a word, an object - is 0), and the frame in pieces that take the objects
-// and no numbers. With biomech's c01 (it calls num) in one long frame this device made 50 bytes a frame; like this, none.
+// ---- NOTHING IS MADE IN A FRAME, not even a number: one that is passed to, or returned from, a call V8 does not inline is a
+// new 16-byte object. V8 inlines a very small function always (this clamp), a larger one, or one that calls another, only until
+// the caller has used up its share. Measured: with biomech's c01 (it calls num) in this frame, 50 bytes a frame; with this
+// clamp, none. (Junk - NaN, null, a word, an object - gives 0, as c01 does.) `run.py` names the function that makes them.
 const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+// two pieces of the frame, taken out of it to be read by themselves
 // the lock's clue: its toggles' glyphs lit in the order to press, 0.8 s each, then 1.6 s dark; the glyph changes in the dark
 function showClue(dev, v, f) {
   const s = v.s, dv = v.clue, c = dev.st.clue ? dev.st.clue[LOCK] : null, n = Array.isArray(c) ? Math.min(TOGGLES, c.length) : 0;

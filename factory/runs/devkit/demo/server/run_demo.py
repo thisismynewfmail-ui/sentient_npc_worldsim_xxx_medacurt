@@ -229,6 +229,8 @@ s0 = w.d["med"]["strain"]
 M.ticks(H, 5.0, 1.0)
 check(r[0] == "ok" and not dev2["st"]["on"] and w.d["med"]["strain"] <= s0 and dev2["st"]["beat"] == 0.0 and hive2["alarm"] > 0 and "halt" in dev2["sab"],
       "halted at the panel (%r): nothing is done to her, the hive has heard it, its record is on the bench" % r[1])
+chore = KS.compile_rule(row["chores"][0]["when"])
+check(chore({"dev": dev2}) and not chore({"dev": M.stand()[2]}), "the restart chore is open on the halted bench, and not on a new one")
 check(not k.restart(H, hive2, dev2, "p") and not k.restart(H, hive2, dev2, None) and k.restart(H, hive2, dev2, "hive") and dev2["st"]["on"],
       "restart: refused to the player and to nobody, done by the hive")
 H_, hv, dv_ = M.stand()

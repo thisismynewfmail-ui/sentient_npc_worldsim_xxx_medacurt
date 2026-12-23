@@ -5,7 +5,7 @@ For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two gall
 Everyone in a picture is an adult, fully and drily clothed, in a neutral pose, unhurt, never inside a sac or pod. That rule beats every line of design text, and every idea in here.
 
 **The ten-minute path**: (1) copy `DK/demo/look/pose_demo.js`, rename, paste your case of `client_arch.md` 5.3 into it with the corrections of 1.2; (2) `check_pose.py` until it is green (seconds, no browser);
-(3) build the machine round the ROOM table (2.5) and run `check_fit.py` on it (is any part inside her body, through her skirt; do hands and soles rest on something); (4) one small picture (5.1), look, change, again; (5) all sheets once, `review.md` read box by box; (6) section 7.
+(3) build the machine round the ROOM table (2.5) and run `check_fit.py` on it (is any part inside her body, through her skirt; do hands and soles rest on something); (4) `sketch.py`: nine views of it in seconds WITHOUT a browser (5.1); look, change, again, ten times if you like; (5) one small sheet, then all sheets once, `review.md` read box by box; (6) section 7.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -283,8 +283,13 @@ Commands that work: `check_pose.py ...` (no hrun needed) · `cd $W && $F/plan/bi
 ## 5. The pictures: how to work
 
 ### 5.1 Cheap to dear
+0. **`sketch.py`** (4 s of CPU, no browser, no hrun; drafts welcome): your real device, moving parts and all, round real women, drawn by a small rasteriser in Node with the true base colours and plain light:
+
+       cd $DK/demo/look && PYTHONDONTWRITEBYTECODE=1 python3 -B sketch.py $W/web/js/hollow/kind_<key>.js $W/web/js/hollow/pose_<key>.js --repo $W --out $F/runs/<id>/sk.png [--size 480x360] [--mode struggle:1] [--occ 3] [--empty]
+
+   Cells: 1 `view` by day, 2 by night, 3 the other side, 4 her right side, 5 behind, 6 above, 7 the very pixels of 30 m by night (x4), 8 the value map (its shares are printed: 6.3), 9 `detail` with `demo.st2`. Read it with the Read tool. Settle silhouette, mass, values, joints and fit HERE; three browser slots serve everybody.
 1. `check_pose.py`, `check_fit.py` (seconds). 2. Your kind in Node: `python3 -B $DK/demo/client/run.py --kind <key> --tree $W` (seconds: draws, triangles, vertices, far share, light rule, bytes, `frame()` ms, junk states). Fix budgets before any picture.
-3. One small sheet: `cd $W && $F/plan/bin/hrun <id> browser 600 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets device --size 320x240 --port 88<nn> --out $F/runs/<id>/sheets/v1`. For your eye alone, crop and enlarge the cell with PIL.
+3. One small sheet, for what the sketch cannot show (shader surface, glows, membranes, glass, the night, stand-ins): `cd $W && $F/plan/bin/hrun <id> browser 600 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets device --size 320x240 --port 88<nn> --out $F/runs/<id>/sheets/v1`. For your eye alone, crop and enlarge the cell with PIL.
 4. Change THREE things per round, not one; keep the earlier folder and use `--compare`. 5. Last: `--sheets all`, full size, once; `hollow_people_gallery.mjs --only holds,standins --zoom .8`; then `review.md`.
 
 Times here (software WebGL, shared machine): people `holds` sheet with 21 rows 100 s wall under load (17 s alone); all sheets of 14 kinds 60 s of tool time; the panel sheet 72 s; waiting for one of the browser slots 0-17 min. Never two browser runs at once from one agent; never a foreground wait.

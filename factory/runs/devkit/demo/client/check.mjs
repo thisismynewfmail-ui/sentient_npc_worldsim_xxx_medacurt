@@ -1,28 +1,26 @@
 // One kind's client gate in Node, on the browser's own code (run.py copies web/js of a tree beside this file's copy and calls
-// `node check.mjs <root url> <all|heap> <kind>`): the harness of tests/test_hollow_factory_client.py cut down to one kind, and the
-// numbers that suite does not judge for a new kind (its measured draws, triangles, vertices, far share, frame() ms and its OWN
-// bytes a frame). Prints one JSON line; run.py judges it.
-const [, , ROOTURL, MODE, KINDKEY] = process.argv;
+// `node check.mjs <root url> <kind>`): the harness of tests/test_hollow_factory_client.py cut down to one kind, with the numbers
+// that suite does not judge for a new kind (its measured draws, triangles, vertices, far share). Prints one JSON line.
+const [, , ROOTURL, KINDKEY] = process.argv;
 const TA = { n: 0 };
-if (MODE === 'all') for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Int8Array']) {
+for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Int8Array']) {
   const Base = globalThis[name];
   globalThis[name] = class extends Base { constructor(...a) { super(...a); TA.n++; } };
 }
-const CLK = new Float64Array(1), realNow = performance.now.bind(performance);
+const CLK = new Float64Array(1);
 Object.defineProperty(globalThis, 'performance', { value: { now: () => CLK[0] * 1000 }, configurable: true, writable: true });
 const timers = [];
 let tid = 1;
 globalThis.setTimeout = (fn, ms) => { const id = tid++; timers.push({ id, at: CLK[0] + (ms || 0) / 1000, fn }); return id; };
 globalThis.clearTimeout = (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); };
 const advance = (s) => { CLK[0] += s; for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= CLK[0]) { const t = timers.splice(i, 1)[0]; t.fn(); } };
-const fs = await import('node:fs'), v8 = await import('node:v8');
-const THREE = await import(ROOTURL + '/' + (MODE === 'all' ? 'three_counted.mjs' : 'three_plain.mjs'));
-const JS = ROOTURL + (MODE === 'all' ? '/js' : '/jsp');
+const fs = await import('node:fs');
+const THREE = await import(ROOTURL + '/three_counted.mjs'), JS = ROOTURL + '/js';
 const { DeviceVisuals, kindMeta, kindDef } = await import(JS + '/hollow/devices.js');
 const PO = await import(JS + '/hollow/poses.js');
 await import(JS + '/hollow/poses_all.js');
 const DATA = JSON.parse(fs.readFileSync(new URL(ROOTURL + '/data.json'), 'utf8'));
-const out = { kind: KINDKEY, mode: MODE };
+const out = { kind: KINDKEY };
 const K = kindDef(KINDKEY), M = kindMeta(KINDKEY);
 if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KINDKEY + ' in the registry of devices.js: is it in its aggregator?' })); process.exit(0); }
 
@@ -93,7 +91,7 @@ const junk = [];
 for (const bad of [null, 'x', NaN, 1e9, -5, [], {}]) junk.push(Object.fromEntries([...M.reads, 'gr', 'clue'].map((k) => [k, bad])));
 const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 }, { ...st0, gr: 0.5 }];
 
-if (MODE === 'all') {
+{
   // ---------------------------------------------------------------- the contract
   const sp = DATA.spec;
   out.meta = { tier: M.tier, budget: M.budget, lod: M.lod, seats: M.seats.length, pose: M.pose, poseKnown: (Array.isArray(M.pose) ? M.pose : [M.pose]).every((p) => p === null || PO.HOLD_KINDS.includes(p) || PO.poseNames().includes(p)), stub: M.stub, batch: M.batch, far: M.far,
@@ -149,32 +147,21 @@ if (MODE === 'all') {
     return r;
   });
 }
-// ---------------------------------------------------------------- nothing made while it runs; its own bytes a frame; frame() ms
+// ---------------------------------------------------------------- nothing made while it runs: THREE objects and typed arrays counted
 out.steady = G(() => {
-  const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera, N = 4;
-  for (let i = 0; i < N; i++) place(g, 4 + i * 5, 8);
+  const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
+  for (let i = 0; i < 4; i++) place(g, 4 + i * 5, 8);
   for (const c of g.world.chunks.values()) D.onChunk(c);
   const devs = [...D.devs.values()], people = [...g.entities.map.values()], base = people.map((e) => e.obj.position.clone());
   look(cam, { x: 12, y: Y + 1, z: 8 }, [0, 4, 9]);
   let n = 0;
-  // (two states, as the suite flips them: the shown one, and the same with every number at 0 and a fault)
-  const two = [st0, { ...st0, fault: 1 }];
-  for (const k in st0) if (typeof st0[k] === 'number' || typeof st0[k] === 'boolean') two[1][k] = 0;
-  const run = (k, on = true) => { for (let i = 0; i < k; i++) { n++; if (n % 90 === 0) for (let q = 0; q < devs.length; q++) { devs[q].st = two[(n / 90) & 1]; devs[q].pw = n % 180 ? 0.05 : 1; } for (let q = 0; q < people.length; q++) people[q].obj.position.x = base[q].x + Math.sin(n * 0.05 + q) * 0.01; advance(1 / 60); if (on) D.update(1 / 60, cam); } };
-  run(MODE === 'all' ? 300 : 900);
-  if (MODE === 'all') { const c0 = THREE.COUNT.n, t0 = TA.n, by0 = { ...THREE.COUNT.by }; run(600); const by = {}; for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== by0[k]) by[k] = THREE.COUNT.by[k] - (by0[k] || 0); const r = { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, built: devs.filter((d) => d.vis).length, errs: [...D._errs.keys()] }; D.dispose(); return r; }
-  const space = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
-  const bytes = (on = true) => { const w = []; for (let k = 0; k < 10; k++) { globalThis.gc(); const h0 = space(), hb = space(); run(60, on); const h1 = space(); if (h1 >= hb) w.push((h1 - hb - (hb - h0)) / 60); } w.sort((a, b) => a - b); return w.length ? w[w.length >> 1] : null; };
-  const harness = bytes(false);                                          // (the harness's own: its clock and its people)
-  let withKind = bytes();                                                // (V8 optimises the last cold function late: the steady state is the
-  for (let k = 0; k < 4 && withKind - harness > 4 * N; k++) { run(1200); withKind = Math.min(withKind, bytes()); }   //  lowest of a few rounds)
-  const ts = new Float64Array(600 * N), f0 = K.frame;
-  let c = 0;
-  K.frame = function (a, b, v, f) { const s = realNow(); f0.call(this, a, b, v, f); if (c < ts.length) ts[c++] = realNow() - s; };
-  run(300); c = 0; run(600);
-  const sorted = ts.slice(0, c).sort();
-  K.frame = f0;
-  const r = { bytesPerDevice: withKind === null || harness === null ? null : +(Math.max(0, withKind - harness) / N).toFixed(1), frameMs: c ? +sorted[c >> 1].toFixed(4) : null, frameMean: c ? +(sorted.reduce((a, b) => a + b, 0) / c).toFixed(4) : null, errs: [...D._errs.keys()] };
+  const run = (k) => { for (let i = 0; i < k; i++) { n++; if (n % 90 === 0) for (const d of devs) { d.st = states[((n / 90) | 0) % states.length]; d.pw = n % 180 ? 0.05 : 1; } people.forEach((e, q) => { e.obj.position.x = base[q].x + Math.sin(n * 0.05 + q) * 0.01; }); advance(1 / 60); D.update(1 / 60, cam); } };
+  run(300);
+  const c0 = THREE.COUNT.n, t0 = TA.n, by0 = { ...THREE.COUNT.by };
+  run(600);
+  const by = {};
+  for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== by0[k]) by[k] = THREE.COUNT.by[k] - (by0[k] || 0);
+  const r = { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, built: devs.filter((d) => d.vis).length, errs: [...D._errs.keys()] };
   D.dispose();
   return r;
 });

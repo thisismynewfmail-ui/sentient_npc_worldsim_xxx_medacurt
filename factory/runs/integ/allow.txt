@@ -10,3 +10,5 @@ sentient/hollow/beat2.py
 tests/test_hollow_background.py
 # WP-05's twin: its self-test plants its own harmful answer (WP-22's Cantor no longer has the v1 habit it relied on)
 tests/hivetwin.py
+# WP-21a's bounds_due, called by the beat every time: the cheap test first (same answers)
+sentient/hollow/devices.py

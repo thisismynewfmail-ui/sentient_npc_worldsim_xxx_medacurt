@@ -4,8 +4,8 @@ Every merged package's doc delta is in the docs, except the parts that belong in
 words suite passes. The registry suite's R-9 check passes; the suite itself is red here only on its two wall-clock limits
 (section 2).
 
-One step of the brief could not be done: `tools/hollow_docs.py` does not exist on this trunk or on any branch, so there were
-no generated tables to paste (section 5).
+One step of the brief could not be done: `tools/hollow_docs.py` does not exist on this trunk or on any branch (looked again on
+Dec 23 at 10:05), so there were no generated tables to paste (section 5).
 
 Branch `fp/docz`, made from `factory` at 3756b6c, which has not moved since. Files changed: `docs/hollow.md`,
 `docs/testing.md`, `docs/client.md`, `docs/README.md`, nothing else in the repository.
@@ -37,9 +37,9 @@ How the text itself was checked (scripts in `out/docz/`, none in the repository)
 
 * Every sentence of every merged delta's new text was looked up in the docs (`cover.py`, `cover2.py`). Each one that is not
   there word for word was read. It is a rewording, or a later package replaced it, or it belongs in a file that is not mine.
-* The names inside the 1,437 backticked tokens I had added all exist in `sentient/`, `web/`, `tests/` or `tools/`
-  (`idents.py`). Of the dotted names, 139 are defined where the docs say (`quals.py`); the other 42 I confirmed by hand
-  as fields or style rules.
+* The names inside the 1,465 backticked tokens I added all exist in `sentient/`, `web/`, `tests/` or `tools/`
+  (`idents.py`). Of the dotted names, 141 are defined where the docs say (`quals.py`); the other 42 I confirmed by hand
+  as fields or style rules. The four pages have no broken link, and every table row has its header's number of cells.
 * The vertex table in `docs/client.md` equals what `tests/test_hollow_biomech.py` prints. Two pairs it does not print
   (`vertebralArch 'v1'`, `ribArch 'v1'`) I derived from the printed ones.
 * @@ROWS@@
@@ -100,6 +100,8 @@ The later package's text stands.
   `test_hollow_capsule_place.py`. The second one is red on main too, on one check ("pinned exactly where the device holds
   her"); its row says what the suite checks.
 * The kinds table: the skin vat, the rest niche and the dais shared a row and have one each now.
+* The files table: rows for `cantor.py`, `holds.py`, `gallery.py` and `hooks.py`, which never had one. Both file lists of the
+  page name every module of `sentient/hollow/` and `web/js/hollow/` now (the `dev_*.py` ones as a group).
 * "Not wired yet" sentences wherever a delta describes something no code calls today. Each was checked in the code at
   3756b6c.
 * A paragraph on `tools/hive_plans.py` and one on the test helpers `tests/hollowstand.py` and `tests/hivewalk.py`.
@@ -111,8 +113,9 @@ The later package's text stands.
 
 ## 5. Deviations from the brief
 
-1. **No generated tables.** `tools/hollow_docs.py` does not exist: WP-31 builds it, and `docs/hollow-kinds/` with it. The
-   hand-written kinds table already meets what R-9 will compare.
+1. **No generated tables.** `tools/hollow_docs.py` is WP-31's to build and does not exist yet. WP-31's pages for the 33 new
+   kinds (`docs/hollow-kinds/`) are on its own branch since this morning (`fp/wp31s`, 162b2b1), not on this trunk. The
+   hand-written kinds table already meets what R-9 will compare for the fourteen kinds of today.
 2. **R-9 runs only in part.** Its two table checks come with WP-31. I checked them by script instead (section 2).
 3. **@@NCOMMITS@@ commits, where the brief says "one or a few".** The first two carry the text of the deltas, the third the
    testing rows; the others are small follow-ups. I did not squash them: a copy of the branch at 08d3878 is already on the
