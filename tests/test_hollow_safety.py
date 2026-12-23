@@ -1008,14 +1008,23 @@ def sec_guard():
 @guarded
 def sec_acts():
     from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
     G = getattr(D, "GUARDED", {})
-    harm_word = getattr(D, "harm_word", lambda v: False)
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     words = [x for x in HARM if isinstance(x, str) and x.strip()]
-    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
-    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    def named(v, c):
+        """The rule register() goes by: a part of the machine may be named, in the class CONTROLS gives it (a clamp is
+        released, a drain is sabotaged), and in no other; the test's own list by the same leave."""
+        return P.harm_name(v, c) or (v in words and c not in P.PART_WORDS.get(v, ()))
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and named(v, c))
+    check(not clash, "no kind declares a player's verb named for harm (panel.harm_name and the test's list) (%s)" % clash)
+    check(not named("clamp", "release") and not named("drain", "sabotage") and
+          all(named(v, c) for v, c in (("clamp", "care"), ("drain", "loot"), ("lock", "sabotage"), ("bleed", "release"),
+                                       ("drain_her", "sabotage"), ("harvest", "care"))),
+          "a machine's part passes in its own class alone; every other harm-named verb is caught")
 
     class Sly(D.Kind):
         kind = "rogue_sly"
