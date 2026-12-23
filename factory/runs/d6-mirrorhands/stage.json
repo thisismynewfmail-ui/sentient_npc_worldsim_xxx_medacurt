@@ -11,8 +11,8 @@
   }
  },
  "id": "d6-mirrorhands",
- "run": "wf_d4fcf4cd-403",
- "started": "2026-12-23T09:39:03.181Z",
+ "run": "wf_7b58ec9d-a66",
+ "started": "2026-12-23T12:43:16.887Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "ae810977335e3a5a7",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a5ab34c2264b6c6e4",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a8ed972f7023cb640",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a0d46970a733e7e5f",
+   "a849dff396f7effc5",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-mirrorhands",
- "head": "77149d2db11429a60c94ebd6c6aabe20ff7ebacd",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "0641d7ac533a49b06d889d5a55efe9e53d975718",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T12:51Z"
 }

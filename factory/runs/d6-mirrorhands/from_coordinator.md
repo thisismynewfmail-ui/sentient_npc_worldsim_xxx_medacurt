@@ -15,3 +15,7 @@
 ## Dec 23, 12:05 UTC (binding)
 7. factory-next is at ecde7dd. The blocks under the factory's models are no longer drawn (kitc ead6726): a seat, cushion, back or step must be the MODEL's own: see the end of F/runs/kitc/READY.md, and look at the pictures again after
    merging. New too: f.rt (the server's clock), D.wave (a wave of light through the deck's conduits); seams of a stopped machine go down by themselves.
+
+## 12:42 UTC
+8. LESSONS 110 to 147 hold (143 and later are new). A new factory-next follows within the hour (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge it before your last tests.
+   Mirror Hands: no sleeve or band may cut into torso or face (the coordinator, from the pictures).

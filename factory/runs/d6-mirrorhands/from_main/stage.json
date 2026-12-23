@@ -1,0 +1,48 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-mirrorhands",
+   "title": "WP-D6.5 `mirrorhands` - Mirror Hands",
+   "device": "mirrorhands",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d6-mirrorhands",
+ "run": "wf_83c4d53f-c6b",
+ "started": "2026-12-23T09:11:41.786Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a56fe6dbca7c14acd",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a1deb81db2c16e094",
+   "open",
+   null
+  ],
+  [
+   "verify",
+   "client",
+   "a4d0aec1f5aea4bc1",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-mirrorhands",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
