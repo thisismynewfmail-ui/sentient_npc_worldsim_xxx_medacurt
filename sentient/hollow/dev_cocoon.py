@@ -171,7 +171,7 @@ class Cocoon(dev_basic.Cocoon):
                    why="Score the bands first.")])],
         cos=[P.Cos("amber", "color", "Resin hue", "#e8a040")],
         presets={"Hive": {"amber": "#e8a040"}, "Honey": {"amber": "#f0c060"}},
-        logs={"crack": "A shell cracked: {n} geodes", "scored": "The bands round {name} were cut half through",
+        logs={"crack": "Geodes cracked off the shell: {n}", "scored": "The bands round {name} were cut half through",
               "water": "{name} was given water", "prised": "A ripe stone was broken off a shell",
               "soured": "A shell's resin went sour", "poured": "A shell was poured again"},
         states={"soured": ("soured", 2), "scored": ("bands scored", 1), "ripe": ("ripe", 0)},

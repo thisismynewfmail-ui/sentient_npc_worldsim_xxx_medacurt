@@ -695,6 +695,23 @@ def t_cradle():
     k3.on_free(H3, hive, dev3, 0, n3.id, n3, "p", "freed")
     sed = [e for e in n3.body.effects if e[0] == "sedation"]
     check(len(sed) == 1 and sed[0][1] == 0.5 and 60 <= sed[0][2] <= 120, "cut down, she comes out groggy (%s)" % sed)
+    # ... never groggier than she was: set down at once, before the mist reached her, she walks away clear-headed; with
+    # hardly any left in her, no more than that
+    from sentient.hollow import devices as D
+    for left, want in ((None, 0.0), (0.0, 0.0), (0.2, 0.2), (0.7, 0.5)):
+        H5 = FakeH()
+        dev5 = a_device("cradle")
+        n5 = woman(19, "c5")
+        k5, ah5 = put(H5, hive, dev5, n5)
+        n5.body.effects = [e for e in n5.body.effects if e[0] != "sedation"]
+        if left is not None:
+            n5.body.effects.append(["sedation", left or 0.7, 20.0 if left else 0.0])      # (0: a breath of it just worn off)
+        m5 = D.body_mark(n5.body)
+        k5.on_free(H5, hive, dev5, 0, n5.id, n5, "p", "freed")
+        got = max([e[1] for e in n5.body.effects if e[0] == "sedation" and e[2] > 0] or [0.0])
+        check(abs(got - want) < 1e-6 and not D.body_worse(m5, n5.body),
+              "set down with %s of the mist in her she has %.1f of it, no worse in anything (%s)" % (
+                  "none" if left is None else left, got, D.body_worse(m5, n5.body)))
     # the vapour purged: clean air for the rest of her stay - she clears within half a minute, gains no hush, mends at half
     from sentient.hollow import panel as P
     H4 = FakeH()

@@ -662,7 +662,8 @@ class Cradle(dev_basic.Cradle):
         left = self.clearing(dev, H.now(), nid)
         if n is not None and how != "death":
             b = n.body
-            was = max([f_(e[1]) for e in b.effects if isinstance(e, list) and len(e) >= 3 and e[0] == "sedation"] or [0.0])
+            was = max([f_(e[1]) for e in b.effects if isinstance(e, list) and len(e) >= 3 and e[0] == "sedation"
+                       and f_(e[2]) > 0.0] or [0.0])
             unsedate(b, SED, DEEP, f_((n.d.get("ahold") or {}).get("sed"), SED))
             left = min(LINGER * left, was)                  # the vapour lingers: she comes out groggy ...
             if left > 0.02:
