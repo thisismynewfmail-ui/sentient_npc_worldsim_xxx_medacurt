@@ -90,3 +90,7 @@ Packages pass and merge; waves 1 to 6 of the devices and wave 7 (the Works: the 
 with a push to the hive branch; the halls get their looks; the closing checks run over the whole (balance, performance, a visual tour,
 documentation). Then one last push, and everything stops for the owner to look at it by hand. The backup branches stay until the
 owner says what is to be deleted.
+
+## What is saved, and what is not
+Saved on every pass, on every machine: the commits; the unsaved edits of each package's worktree (runs/<id>/uncommitted.patch) and of trial trees (runs/<id>/other_trees/); the stage, the reports, the last steps of an agent that was cut off; the small text files that the notes name outside the report folders
+(plan/tools/named.py: runs/<id>/named/, put back at the same paths by the recover scripts). Not saved, since they are made again: pictures, logs, worlds, staged copies of the game, runs that were cut off (they are no results). `python3 -B plan/tools/check_refs.py` lists what the notes name and GitHub lacks.
