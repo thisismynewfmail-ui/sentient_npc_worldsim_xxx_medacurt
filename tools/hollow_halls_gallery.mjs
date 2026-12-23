@@ -17,7 +17,8 @@
 //   --cache     where the generator's dump is kept, by size, doctrine, seed and a hash of the generator's sources: default
 //               <out>/cache. Several runs (and worktrees with the same generator) may share one
 //   --mood      day: the hive's power whole; low: 0.1 (the tour's dark shots); dead: no power, nothing running
-//   --quality   low: the cheap level the hub falls back to on slow frames (D.lodScale at its smallest, hub._sheenLow)
+//   --quality   low: the player's low detail (graphics.npc_detail) and the cheap level the hub falls back to on slow frames
+//               (hub._sheenLow), both at once; the budgets are a third
 //   --views     tour: the standing points of tools/hollow_tour.mjs (deckN_hall_<id>, deckN_throat, deckN_column_in/up/down);
 //               corner: one view a hall from the corner that sees farthest (deckN_corner_<id>). Default both
 //   --no-halls  the hall as it is without halls.js (the picture before)
@@ -214,6 +215,7 @@ window.__init = async (o) => {
   renderer.debug.onShaderError = (g, prog, vs, fs) => S.shaderErrors.push(String(g.getProgramInfoLog(prog) || '').slice(0, 300) + ' | ' + String(g.getShaderInfoLog(vs) || '').slice(0, 500) + ' | ' + String(g.getShaderInfoLog(fs) || '').slice(0, 500));
   const settings = meta.settings || { graphics: { view_distance: 7 }, controls: { fov: 90 } };
   settings.gameplay = settings.gameplay || {};
+  if (o.quality === 'low') settings.graphics.npc_detail = 'low';
   settings.controls = Object.assign({ keys: {} }, settings.controls);
   const scene = S.scene = new THREE.Scene();
   const camera = S.camera = new THREE.PerspectiveCamera(settings.controls.fov || 90, o.W / o.H, 0.05, 1200);
@@ -355,16 +357,33 @@ function corner(b, y) {
 
 // a way through (a stair, a ramp, a spoke, a shaft's foot): the two ends of the longest clear look between places one can
 // stand in, from one to the other and back - most of all where the look climbs with the way
-function through(b) {
-  const spots = [];
-  for (let y = b[1]; y <= b[4]; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) if (solid(x + 0.5, y - 1, z + 0.5) && free(x + 0.5, y + EYE, z + 0.5) && !inBody(x + 0.5, y + EYE, z + 0.5)) spots.push([x + 0.5, y + EYE, z + 0.5]);
+function through(b, deck) {
+  const spots = [], top = deck > 0 && Number.isFinite(S.meta.plan.surf) ? Math.min(b[4], S.meta.plan.surf) : b[4];      // (the ramp's box holds a piece of the courtyard: not that)
+  for (let y = b[1]; y <= top; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) if (solid(x + 0.5, y - 1, z + 0.5) && free(x + 0.5, y + EYE, z + 0.5) && !inBody(x + 0.5, y + EYE, z + 0.5)) spots.push([x + 0.5, y + EYE, z + 0.5]);
   if (spots.length < 2) return null;
-  const far = (from) => spots.map((q) => [Math.hypot(q[0] - from[0], 1.6 * (q[1] - from[1]), q[2] - from[2]), q]).sort((a, c) => c[0] - a[0]);
+  const up = b[4] - b[1] > 7 ? 6 : 1.6;               // (a stair or a ramp: along the climb, not across its landing)
+  const far = (from) => spots.map((q) => [Math.hypot(q[0] - from[0], up * (q[1] - from[1]), q[2] - from[2]), q]).sort((a, c) => c[0] - a[0]);
   const ends = [far(spots[0])[0][1]];
   ends.push(far(ends[0])[0][1], spots[0], spots[spots.length - 1], spots[spots.length >> 1]);
   let best = null, bs = -1;
   for (const e of ends) for (const [d, q] of far(e).slice(0, 60)) { const t = [q[0], q[1] - 0.2, q[2]], see = sight(e, t), k = see >= Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) - 0.3 ? d : see * 0.6; if (k > bs) { bs = k; best = [e, q]; } }
   return best;
+}
+
+// a shaft nobody stands in: from the floor under it up into it, or from its top down
+function shaft(b, down) {
+  const cx = (b[0] + b[3] + 1) / 2, cz = (b[2] + b[5] + 1) / 2, top = [cx, b[4] - 0.5, cz];
+  if (down) return Object.assign(aim(top, [cx + 0.4, b[1], cz]), { fixed: true });
+  for (let r = 5; r >= 0; r -= 0.5) for (const [i, j] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const x = cx + i * r, z = cz + j * r;
+    for (let y = b[1] - 1; y > Math.max(0, b[1] - 20); y--) {
+      if (!solid(x, y, z)) continue;
+      const e = [x, y + 1 + EYE, z], t = [cx, Math.min(b[4], b[1] + 5), cz];
+      if (y < b[1] - 2 && free(e[0], e[1], e[2]) && !inBody(e[0], e[1], e[2]) && sight(e, t) >= Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) - 0.3) return aim(e, t);
+      break;
+    }
+  }
+  return null;
 }
 
 // ------------------------------------------------------------------------------------------------- the chunks in sight
@@ -426,6 +445,12 @@ function place(v) {
 function frames(n, dt) {
   const { env, hub, camera } = S;
   for (let i = 0; i < n; i++) { env.update(dt, camera.position); hub.update(dt, camera); }
+}
+// the halls' light and air (the hub's mood) is laid a slice a frame and then faded in: a still waits until all of it is there
+function moodIn() {
+  const m = S.hub.mood; let n = 0;
+  if (m && typeof m.on === 'number') for (let idle = 0; m.on < 1 && idle < 60 && n < 6000; n += 10) { const was = m.on; frames(10, DT); idle = m.on !== was || m._gen ? 0 : idle + 1; }
+  return n;
 }
 
 // ------------------------------------------------------------------------------------------------- the numbers
@@ -509,7 +534,11 @@ function luma() {
 window.__shot = async (s) => {
   const t0 = now(), rec = { notes: [] };
   let v = null;
-  if (s.through) { const w = through(s.box); if (w) v = s.through === 'back' ? aim(w[1], [w[0][0], w[0][1] - 0.2, w[0][2]]) : aim(w[0], [w[1][0], w[1][1] - 0.2, w[1][2]]); else rec.notes.push('nowhere to stand in it'); }
+  if (s.through) {
+    const w = through(s.box, s.deck), back = s.through === 'back';
+    v = !w ? shaft(s.box, back) : back ? aim(w[1], [w[0][0], w[0][1] - 0.2, w[0][2]]) : aim(w[0], [w[1][0], w[1][1] - 0.2, w[1][2]]);
+    if (!w) rec.notes.push(v ? (back ? 'nowhere to stand in it: from its top down' : 'nowhere to stand in it: from the floor below') : 'nowhere to stand in it or under it');
+  }
   if (s.corner) { v = corner(s.box, s.y); if (v) rec.moved = +v.moved.toFixed(2); else rec.notes.push('no clear corner'); }
   if (!v) {
     const fix = clear(s.pos, s.look, !!s.ground, s.fixedAim ? 0.4 : 0.8);
@@ -529,6 +558,7 @@ window.__shot = async (s) => {
   // the hub's cheap level is a matter of slow frames (index.js _surfaces): brought about once, by slow frames, and kept
   const low = S.o.quality === 'low';
   if (low && !S.low) { frames(170, 0.05); S.low = true; }
+  const mf = moodIn(); if (S.hub.mood && typeof S.hub.mood.on === 'number' && S.hub.mood.on < 1) rec.notes.push('the mood is ' + Math.round(S.hub.mood.on * 100) + ' % on after ' + mf + ' frames');
   for (const P of S.parts) { P.ms = 0; P.n = 0; P.max = 0; }
   frames(s.steps || 80, low ? 0.03 : DT);
   const t2 = now();

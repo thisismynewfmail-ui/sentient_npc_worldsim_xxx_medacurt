@@ -8,13 +8,13 @@ their stands, the doors.  What only the client knows - the kinds' drawn bodies, 
 the tanks, the buds, the doorway plaques - tests/hollow_halls_judge.mjs takes from the client's own code.  The judge then builds the
 halls' part of any checkout over them on the real hub and holds it against:
 
-  (a) no vertex, and no point of a large face, in a kept place;
-  (b) the budgets: 40 draws and 200 k triangles in the busiest view (a third on the low level), 120 k vertices a deck, build slices
-      of 3 ms a frame, 0.2 ms of script a frame;
+  (a) no vertex, and no point of a large face, in a kept place; no face before a doorway's plate as one walks up to it;
+  (b) the budgets: 40 draws and 200 k triangles in the busiest view (a third on the low level), 120 k vertices a deck, 32 programs
+      with the devices' own, build slices of 3 ms a frame, 0.2 ms of script a frame;
   (c) plans broken every way a message can be, chunks that are not there, a hive dug out: nothing thrown, nothing said, no junk drawn;
-  (d) nothing made on the heap in a frame, standing still or walking;
-  (e) the light rule: no uniform (the world's, the devices', the halls' own) moves by more than 0.25 in a frame, none swings
-      faster than 2 Hz;
+  (d) nothing made on the heap in a frame, standing still or walking, but for the numbers the engine boxes by itself;
+  (e) the light rule: on foot through seven halls, the power failing on the way, no uniform (the world's, the devices', the halls'
+      own) moves by more than 0.25 in a frame, none swings faster than 2 Hz;
   (f) everything given back once the hive is far, and by dispose().
 
 The judge is judged first: a small thing planted in every kind of kept place is found, and things where they may stand are let be.
@@ -39,6 +39,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 FAILS = []
 PLANS = {"small": ("labor", 4242, 1), "medium": ("harvest", 1234, 0), "large": ("choir", 77, 2)}      # doctrine, seed, turn
 DRAWS, TRIS, VERTS, SLICE, FRAME = 40, 200000, 120000, 3.0, 0.2
+HEAP = 256       # bytes a frame: what the engine boxes by itself (16 a number, in calls it did not inline: its choice, not ours); a small
+                 # object a hall or a mesh would be thousands.  Who leaves what is printed from 48 on
 
 
 def check(ok, what):
@@ -147,19 +149,21 @@ def judge_halls(p, low=False):
         s = "; ".join("%s %s%s by %s at %s" % (q["hall"], q["why"], " (%s)" % q["of"] if q["of"] else "", q["mesh"], q["at"]) for q in I["samples"][:6])
         check(I["total"] == 0 and I["junk"] == 0, "%s: (a) nothing of %d vertices and %d faces stands in a kept place%s" % (
             n, I["verts"], I["faces"], "" if not I["total"] else " - %d do: %s: %s" % (I["total"], json.dumps(I["hits"]), s)))
-        if I["bays"]:
-            print("     (%s: standing where a planned device will, its kind not stamped yet: %s)" % (n, json.dumps(I["bays"])))
+        if I["told"]:
+            print("     (%s, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: %s)" % (n, json.dumps(I["told"])))
     b, L = p["busiest"], p["busiest"]["limit"]
     check(p["build"]["meshes"] > 0, "%s: %d meshes are built" % (n, p["build"]["meshes"]))
     check(b["draws"]["draws"] <= L["draws"], "%s: (b) at most %d draws in view (%d, from %s)" % (n, L["draws"], b["draws"]["draws"], b["draws"]["hall"]))
     check(b["tris"]["tris"] <= L["tris"], "%s: (b) at most %d triangles in view (%d, from %s)" % (n, L["tris"], b["tris"]["tris"], b["tris"]["hall"]))
     check(max(p["build"]["perDeck"]) <= VERTS, "%s: (b) at most %d vertices a deck (%s)" % (n, VERTS, p["build"]["perDeck"]))
+    g = p.get("programs")
+    if g:
+        check(g["all"] <= g["limit"], "%s: (b) at most %d programs with the devices' own %d (%s)" % (n, g["limit"], g["devices"], "; ".join(g["fresh"][:6]) or "every one a device's"))
     if p.get("slices"):                              # (a loaded machine stretches a frame now and then: nine in ten hold)
         check(p["slices"]["p90"] <= SLICE * 1.5, "%s: (b) the halls are built in slices of %.0f ms a frame (%s)" % (n, SLICE, json.dumps(p["slices"])))
-    if p.get("frame"):
-        for what, q in (("standing still", p["frame"]), ("walking", p["frame"]["walking"])):
-            check(q["ms"] <= FRAME, "%s: (b) a frame costs at most %.1f ms of script, %s (%.4f)" % (n, FRAME, what, q["ms"]))
-            check(q["bytes"] is not None and q["bytes"] <= 16, "%s: (d) a frame makes nothing on the heap, %s (%s bytes)" % (n, what, q["bytes"]))
+        check(p["slices"]["p99"] <= SLICE * 2.5, "%s: (b) and no one piece of the work is much longer than a slice (%.1f ms)" % (n, p["slices"]["p99"]))
+    judge_frame(n, "the halls", p.get("frame"))
+    judge_frame(n, "the mood", p.get("mood"))
     f = p.get("free")
     if f:
         check(f["made"] > 0 and f["kept"] == 0 and f["undisposed"] == 0, "%s: (f) a hive left far behind gives everything back (%s)" % (n, json.dumps(f)))
@@ -178,14 +182,23 @@ def judge_junk(junk):
         check(ok, "(c) junk, %s: %s" % (k, "nothing thrown, nothing said, %d meshes" % r["meshes"] if ok else json.dumps(r)[:700]))
 
 
+def judge_frame(n, whose, f):
+    for what, q in (("standing still", f), ("walking", f["walking"])) if f else ():
+        made = q["bytes"]
+        check(q["ms"] <= FRAME, "%s: (b) a frame of %s costs at most %.1f ms of script, %s (%.4f)" % (n, whose, FRAME, what, q["ms"]))
+        check(made is not None and made <= HEAP, "%s: (d) a frame of %s makes nothing on the heap, %s (%s bytes%s)" % (
+            n, whose, what, made, "" if (made or 0) < 48 else ", by " + "; ".join(f.get("who") or [])))
+
+
 def judge_light(li):
     if not check(isinstance(li, dict) and not li.get("err"), "(e) the look's uniforms are watched%s" % (" - " + str(li.get("err"))[:700] if isinstance(li, dict) and li.get("err") else "")):
         return
     w = li["watched"]
     check(len(w) >= 4, "(e) %d of them hold light (%s)" % (len(w), ", ".join(q["id"] for q in w)[:300]))
     bad = [q for q in w if q["most"] > 0.25]
-    check(not bad, "(e) none moves by more than 0.25 in a frame of a walk through seven halls%s" % (" - " + json.dumps(bad)[:500] if bad else " (at most %.3f)" % max([q["most"] for q in w] or [0])))
+    check(not bad, "(e) none moves by more than 0.25 in a frame of %d m on foot through %d halls, the power failing on the way%s" % (li["metres"], li["halls"], " - " + json.dumps(bad)[:500] if bad else " (at most %.3f)" % max([q["most"] for q in w] or [0])))
     bad = [q for q in w if q["hz"] > 2]
+    check(not li.get("warns"), "(e) nothing is said on the console on the way%s" % (" - " + "; ".join(li["warns"])[:500] if li.get("warns") else ""))
     check(not bad, "(e) none swings faster than 2 Hz%s" % (" - " + json.dumps(bad)[:500] if bad else " (at most %.2f)" % max([q["hz"] for q in w] or [0])))
 
 
