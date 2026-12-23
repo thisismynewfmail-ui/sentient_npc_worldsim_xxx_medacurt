@@ -184,14 +184,18 @@ def sec_plan_msg(X):
     rules = [rx for _, rx in WS.RULE_LISTS] + [WS.STRIP, WS.CAUL_WOMB, WS.WET]
     bad = [nm for nm in list(names.values()) + list(ROOM_TITLES.values()) if any(rx.search(nm) for rx in rules)]
     check(not bad, "every hall's name passes the words suite's rules (%d names; %s)" % (len(names) + len(ROOM_TITLES), bad[:3]))
-    # world coordinates, checked against the records Devices.make placed (another path): every device's anchor in or at the
-    # box of its room
+    # world coordinates, checked against the records Devices.make placed (another path): one stands before every device in
+    # its room's box, and its anchor is in or at the box, a machine that fills a bay of the wall (Arbour, Murmur Shell,
+    # Consoler) up to three blocks behind the wall's face
     hb = {x["id"]: x["box"] for x in m["halls"]}
+
+    def outside(b, p):
+        """blocks p lies outside the box: across, and up or down"""
+        return max(b[0] - p[0], p[0] - b[3], b[2] - p[2], p[2] - b[5]), max(b[1] - p[1], p[1] - b[4])
     off = [d["id"] for d in h["devices"].values() if d.get("room") in hb and not
-           (hb[d["room"]][0] - 1 <= d["a"][0] <= hb[d["room"]][3] + 1 and hb[d["room"]][1] - 1 <= d["a"][1] <= hb[d["room"]][4] + 1
-            and hb[d["room"]][2] - 1 <= d["a"][2] <= hb[d["room"]][5] + 1)]
+           (max(outside(hb[d["room"]], d["stand"])) <= 1 and outside(hb[d["room"]], d["a"])[0] <= 3 and outside(hb[d["room"]], d["a"])[1] <= 1)]
     n_room = sum(1 for d in h["devices"].values() if d.get("room") in hb)
-    check(n_room > 20 and not off, "world coordinates: every device's anchor lies in its hall's box (%d devices; off: %s)" % (n_room, off[:3]))
+    check(n_room > 20 and not off, "world coordinates: every device stands in its hall's box or in a bay of its wall, its stand in the hall (%d devices; off: %s)" % (n_room, off[:3]))
     st_ = {x["id"]: x for x in plan["stairs"]}
     check(m["portals"] and all(pp["id"] in st_ and pp["a"] == st_[pp["id"]]["from"] and pp["b"] == st_[pp["id"]]["to"] and
                                inside_ext(pp["box"], 2) for pp in m["portals"]) and
@@ -327,7 +331,9 @@ def sec_grow(X):
     r2 = H.grow_device(h, "grow:nonesuch:1")
     r3 = H.grow_device(h, v1_slots[0]["id"], kind="vigil")
     r4 = H.grow_device(h, shells[0]["id"], kind="frame") if shells else None
-    r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
+    from hollowstand import lives
+    with lives():                                        # (the first kinds alone are live here: the Vigil is a shell again)
+        r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
     check(r1 is None and r2 is None and r3 is None and r4 is None and r5 is None and list(h.get("grown") or ()) == g0,
           "grow_device refuses a v1 hive, no such slot, a kind the slot does not take, a kind with no device (the Vigil's "
           "shell) - and changes nothing")
