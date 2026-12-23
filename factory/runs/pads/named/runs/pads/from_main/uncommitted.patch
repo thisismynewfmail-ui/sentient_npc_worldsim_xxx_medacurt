@@ -1,0 +1,86 @@
+diff --git a/web/js/hollow/biomech.js b/web/js/hollow/biomech.js
+index eb2f5196..11c0a7ea 100644
+--- a/web/js/hollow/biomech.js
++++ b/web/js/hollow/biomech.js
+@@ -998,7 +998,7 @@ export function hide(ribs, o = {}) {
+   // from column to column (a mitre)
+   const off = [];
+   for (let k = 0; k < n; k++) {
+-    const i = first + k * per, r = rOf(k), rc = r - 0.1 * HIDE;
++    const i = first + k * per, r = rOf(k), rc = r;
+     off.push(r);
+     for (let j = 0; j < nc; j++) {
+       const v = (i * nc + j) * 3;
+@@ -1164,6 +1164,10 @@ export function seatGeo(type, o = {}) {
+   };
+   // how a seat's rib lies across a tray: its middle a little under the surface, its ends claws hooked over the side rails
+   // (hx out from the middle), swept `sw` toward the knees like a rib's
++  // (grown, not cut to a gauge: rib i of n stands up to a sixth of its `gap` off its place and a little askew - the first
++  // and the last less, beside the rails)
++  const free = (i, n) => (i > 0 && i < n - 1 ? 1 : 0.3), uneven = (gap, i, n) => 0.33 * gap * (jit() - 0.5) * free(i, n);
++  const askew = (line, i, n, along = 2, over = 0) => { const k = 0.11 * (jit() - 0.5) * free(i, n); return line.map((p) => { const c = p.slice(); c[along] += k * p[over]; return c; }); };
+   const seatRib = (hx, z, sw, y = h) => ribLine([[-hx - 0.02, y - 0.085, z - sw], [-hx - 0.003, y - 0.028, z - sw * 0.8], [-hx * 0.6, y - LAY, z - sw * 0.3], [0, y - LAY, z]]);
+   if (def.lying) {
+     const L = pos(o.len, 1.95), y = h;
+@@ -1175,7 +1179,7 @@ export function seatGeo(type, o = {}) {
+       else {
+         // its own flat ribs across the cage, their ends hooked on the cage's (a firm bed: the hide is no sling)
+         const ribs = [], n = 8;
+-        for (let i = 0; i < n; i++) { const z = -L * 0.44 + L * 0.88 * i / (n - 1) + 0.012 * (jit() - 0.5); ribs.push(ribLine([[-0.335, y - 0.035, z - 0.03], [-0.3, y - LAY - 0.002, z - 0.024], [-0.17, y - LAY, z - 0.01], [0, y - LAY - 0.001, z]])); }
++        for (let i = 0; i < n; i++) { const z = -L * 0.44 + L * 0.88 * i / (n - 1) + uneven(L * 0.88 / (n - 1), i, n); ribs.push(askew(ribLine([[-0.335, y - 0.035, z - 0.03], [-0.3, y - LAY - 0.002, z - 0.024], [-0.17, y - LAY, z - 0.01], [0, y - LAY - 0.001, z]]), i, n)); }
+         // (narrower at the cage's narrow ends; far off its ribs are under it, their claws less than a pixel: not drawn)
+         stretch(ribs, { cover: (f) => 0.74 - 0.14 * (2 * f - 1) ** 2, sag: 0.09, straps: [-0.5, 0.5] }, null, isHero(q) ? frame : []);
+       }
+@@ -1199,8 +1203,8 @@ export function seatGeo(type, o = {}) {
+         // near the head they rise to a neck rest of bone under the hide - no pillow
+         const ribs = [], n = 12, hx = W / 2 + 0.03, zn = L * 0.385;
+         for (let i = 0; i < n; i++) {
+-          const z = -L * 0.44 + L * 0.9 * i / (n - 1) + 0.014 * (jit() - 0.5), up = lift(z) + 0.05 * Math.exp(-(((z - zn) / 0.07) ** 2));
+-          ribs.push(ribLine([[-hx - 0.022, y - 0.1, z - 0.03], [-hx - 0.006, y - 0.045 + up * 0.3, z - 0.026], [-W * 0.46, y - LAY - 0.001 + up * 0.85, z - 0.018], [0, y - LAY + up, z]]));
++          const z = -L * 0.44 + L * 0.9 * i / (n - 1) + uneven(L * 0.9 / (n - 1), i, n), up = lift(z) + 0.05 * Math.exp(-(((z - zn) / 0.07) ** 2));
++          ribs.push(askew(ribLine([[-hx - 0.022, y - 0.1, z - 0.03], [-hx - 0.006, y - 0.045 + up * 0.3, z - 0.026], [-W * 0.46, y - LAY - 0.001 + up * 0.85, z - 0.018], [0, y - LAY + up, z]]), i, n));
+         }
+         stretch(ribs, { cover: 0.75, sag: 0.11, straps: [[-0.55, -0.45], [0.55, 0.45]] });
+       }
+@@ -1222,11 +1226,11 @@ export function seatGeo(type, o = {}) {
+       pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
+     } else {
+       const ribs = [], hx = W / 2, side = (z) => ({ at: [[-hx, yb + 0.003, z], [0, yb, z], [hx, yb + 0.003, z]], r: 0.0195 });
+-      for (let i = 0; i < 4; i++) { const z = -D * 0.34 + D * 0.68 * i / 3 + 0.01 * (jit() - 0.5); ribs.push(ribLine([[-hx - 0.012, 0.022, z - 0.014], [-hx + 0.006, Math.max(0.03, h - 0.05), z - 0.011], [-hx * 0.62, h - LAY - 0.001, z - 0.004], [0, h - LAY - 0.002, z]])); }
++      for (let i = 0; i < 4; i++) { const z = -D * 0.34 + D * 0.68 * i / 3 + uneven(D * 0.68 / 3, i, 4); ribs.push(askew(ribLine([[-hx - 0.012, 0.022, z - 0.014], [-hx + 0.006, Math.max(0.03, h - 0.05), z - 0.011], [-hx * 0.62, h - LAY - 0.001, z - 0.004], [0, h - LAY - 0.002, z]]), i, 4)); }
+       stretch(ribs, { cover: 0.78, sag: 0.1, straps: [-0.48, 0.48] }, [side(-D / 2), side(D / 2)]);
+       const bribs = [], nb = 5, on = (x, f, dd, d) => { const p = at(f + dd / tall, -d); return [x, p[0], p[1]]; };
+       for (let i = 0; i < nb; i++) {
+-        const f = 0.11 + 0.85 * i / (nb - 1) + 0.012 * (jit() - 0.5), xs = W * (0.47 - 0.05 * f);
++        const f = 0.11 + 0.85 * i / (nb - 1) + uneven(0.85 / (nb - 1), i, nb), xs = W * (0.47 - 0.05 * f);
+         bribs.push(ribLine([on(-xs - 0.026, f, -0.04, -0.036), on(-xs - 0.002, f, -0.018, -0.002), on(-xs * 0.58, f, -0.004, 0.036), on(0, f, 0, 0.044)]));
+       }
+       stretch(bribs, { cover: 0.76, sag: 0.1, out: [0, Math.sin(bk), -Math.cos(bk)], straps: [[-0.55, -0.4], [0.55, 0.4]], seed: (o.seed || 9) + 57 });
+@@ -1245,15 +1249,15 @@ export function seatGeo(type, o = {}) {
+       // a bench's ribs lie the short way, hooked over its two long spars, the hide along it from end to end
+       const n = 9, ribs = [], end = (sx) => ({ at: [[sx * len / 2, h - 0.05, -D / 2], [sx * len / 2, h - 0.062, 0], [sx * len / 2, h - 0.05, D / 2]], r: 0.0165 });
+       for (let i = 0; i < n; i++) {
+-        const x = -len / 2 + len * (i + 1) / (n + 1) + 0.03 * (jit() - 0.5), hz = D / 2;
++        const x = -len / 2 + len * (i + 1) / (n + 1) + uneven(len / (n + 1), i, n), hz = D / 2;
+         const side = [[x - 0.012, h - 0.088, -hz - 0.03], [x - 0.01, h - 0.022, -hz - 0.004], [x - 0.004, h - LAY, -hz * 0.6], [x, h - LAY, 0]];
+-        ribs.push(side.concat(side.slice(0, -1).reverse().map((p) => [p[0], p[1], -p[2]])));
++        ribs.push(askew(side.concat(side.slice(0, -1).reverse().map((p) => [p[0], p[1], -p[2]])), i, n, 0, 2));
+       }
+       stretch(ribs, { cover: 0.76, sag: 0.1, straps: [-0.5, 0.5] }, [end(-1), end(1)]);
+     } else {
+       const n = 5, ribs = [], rail = (sz) => ({ at: [[-len / 2, h - 0.05, sz * D / 2], [0, h - 0.05, sz * D / 2], [len / 2, h - 0.05, sz * D / 2]], r: 0.0235 });
+       const side = (sx) => [[sx * len / 2, h - 0.045, -D / 2], [sx * len / 2, h - 0.062, 0], [sx * len / 2, h - 0.045, D / 2]];
+-      for (let i = 0; i < n; i++) ribs.push(seatRib(len / 2, -D / 2 + D * (i + 1.25) / (n + 1) + 0.01 * (jit() - 0.5), 0.05 - 0.004 * i));
++      for (let i = 0; i < n; i++) ribs.push(askew(seatRib(len / 2, -D / 2 + D * (i + 1.25) / (n + 1) + uneven(D / (n + 1), i, n), 0.05 - 0.004 * i), i, n));
+       // (narrower at the back, between the feet of the back's struts)
+       stretch(ribs, { cover: (f) => 0.74 - 0.09 * Math.max(0, (f - 0.7) / 0.3), straps: [-0.52, 0.52], tie: [side(-1), side(1)] }, [rail(-1), rail(1)]);
+     }
+@@ -1277,7 +1281,7 @@ export function seatGeo(type, o = {}) {
+         // the hide from the small of her back to the top
+         const n = clampI(Math.round(3.9 + tall * 3.7), 4, 10), ribs = [];
+         for (let i = 0; i < n; i++) {
+-          const f0 = Math.min(0.13, 0.095 / tall), f = f0 + (0.965 - f0) * i / (n - 1) + 0.014 * (jit() - 0.5), e = f * tall, xs = W * (0.44 + (top - 0.44) * f), dr = 0.055 - 0.02 * i / (n - 1);
++          const f0 = Math.min(0.13, 0.095 / tall), f = f0 + (0.965 - f0) * i / (n - 1) + uneven((0.965 - f0) / (n - 1), i, n), e = f * tall, xs = W * (0.44 + (top - 0.44) * f), dr = 0.055 - 0.02 * i / (n - 1);
+           ribs.push(ribLine([on(-xs - 0.036, e - dr - 0.03, -0.012), on(-xs - 0.004, e - dr, 0.038), on(-xs * 0.56, e - dr * 0.3, 0.052), on(0, e, 0.0555)]));
+         }
+         const strut = (sx) => [0, 0.5, 1].map((f) => on(sx * W * (0.44 + (top - 0.44) * f), f * tall, 0.02));

@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:54:21.033Z",
+ "size": [
+  760,
+  570
+ ],
+ "kinds": {
+  "cradle": {
+   "label": "Hush Cradle",
+   "live": true,
+   "kind": "cradle",
+   "tier": "standard",
+   "v1": true,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 8,
+    "drawsFar": 4,
+    "tris": 12000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "cradle occupied - day",
+     "bad": false
+    },
+    {
+     "label": "cradle occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "cradle occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "cradle empty - night",
+     "bad": false
+    },
+    {
+     "label": "cradle working state, close (demo.st: no st2)",
+     "bad": false
+    },
+    {
+     "label": "cradle stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "cradle occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "cradle occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "cradle close look - day",
+     "bad": false
+    },
+    {
+     "label": "cradle close look - night",
+     "bad": false
+    },
+    {
+     "label": "cradle hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "cradle a chore: wright, inspect (no service table: its middle)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "cradle_p0",
+     "k": "cradle",
+     "m": "drift",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0284,
+    "hue": 93,
+    "n": 12292,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 8,
+    "tris": 9602,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 9252
+    }
+   },
+   "staticVerts": 257,
+   "farVerts": 1284,
+   "far": {
+    "draws": 4,
+    "tris": 2514,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 2514
+    }
+   },
+   "lightStep": 0.08,
+   "lightOk": true,
+   "chore": {
+    "job": "inspect",
+    "style": null,
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "tend",
+     "fwd": 1.75,
+     "up": 0.7
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 469.9,
+    "withKg": true
+   },
+   "mergeMs": 452.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 8 draws <= 8, 9602 tris <= 12000 (alone: 7 draws, 9252 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2514 <= 40 % of near 9602"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 257 <= 20000, far 1284 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 2.84 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 93 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.08 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (cradle/drift)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 469.9 ms (with its geometry merge); merges 452.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.292,
+  "updateP95": 0.7,
+  "frameMs": 0.418,
+  "crowdFigures": 1,
+  "draws": 3,
+  "tris": 648,
+  "programs": 43
+ },
+ "layouts": {
+  "cradle.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 760,
+   "ch": 570,
+   "labels": [
+    "cradle occupied - day",
+    "cradle occupied - hive night",
+    "cradle occupied - night, another side",
+    "cradle empty - night",
+    "cradle working state, close (demo.st: no st2)",
+    "cradle stand-ins at night (1/1 figures)",
+    "cradle occupied - 30 m (tier 0)",
+    "cradle occupied - 70 m (tier 1, 2 beacons)",
+    "cradle close look - day",
+    "cradle close look - night",
+    "cradle hive power failing (pw 0.1)",
+    "cradle a chore: wright, inspect (no service table: its middle)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 760,
+   "ch": 570,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 43,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 16
+ }
+}

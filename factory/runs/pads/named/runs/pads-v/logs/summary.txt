@@ -1,0 +1,8 @@
+pads-v test_hollow_biomech rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131031_12932_test_hollow_biomech.log
+pads-v test_hollow_factory_client rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131043_13138_test_hollow_factory_client.log
+pads-v test_hollow_devices rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131059_13219_test_hollow_devices.log
+pads-v test_hollow_chores rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131103_13259_test_hollow_chores.log
+pads-v test_hollow_decks rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131110_13299_test_hollow_decks.log
+pads-v test_hollow_standins rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131116_13417_test_hollow_standins.log
+pads-v test_hollow_shaders rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131123_13522_test_hollow_shaders.log
+pads-v test_hollow_people rc=0 70s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131141_13646_test_hollow_people.log
