@@ -455,6 +455,16 @@ def hold(H, hive, nid, how):
     elif how == "rack":
         H.ships._of(hive)[0]["cargo"].append(nid)
         sm["pos_valid"] = False
+    elif how == "beam":                             # (saved in the middle of the lift)
+        u, at = H.ships._of(hive)[0], [round(v, 2) for v in rec["pos"]]
+        rec["taken"]["stage"] = sm["taken"]["stage"] = "taken"
+        rec["beam"] = {"ufo": u["id"], "lift": 0.4}
+        u.update({"state": "beam", "crew": ["a_pilot"], "pos": [at[0], at[1] + 14.0, at[2]],
+                  "beam": {"on": True, "target": nid, "lift": 0.4, "from": at, "t": H.now()},
+                  "mission": {"kind": "abduct", "target": nid, "phase": "take", "t0": H.now(), "hover_h": 14.0}})
+    elif how == "pad":                              # (off a ship, on the pad, nobody come for her yet)
+        rec["taken"]["stage"] = sm["taken"]["stage"] = "taken"
+        H.ships.pending[nid] = [hive["id"], H.now()]
     elif how == "order":
         hive["orders"].append({"id": nid, "to": dev_of(H, hive, "berth")["id"], "t": H.now(), "why": "newcomer"})
     elif how == "move":
@@ -463,7 +473,7 @@ def hold(H, hive, nid, how):
     mgr._write(rec)
 
 
-HOLDS_OF = ("frame", "berth", "loom", "cradle", "pen", "loose", "cord", "crown", "rack", "order", "move")
+HOLDS_OF = ("frame", "berth", "loom", "cradle", "pen", "loose", "cord", "crown", "rack", "beam", "pad", "order", "move")
 HELD_D = 3.5                                        # game days she is held before the load
 
 
@@ -481,6 +491,15 @@ def lists_of(H, hive, nid):
     out += [d["id"] for d in hive["devices"].values() if nid in json.dumps([d["occ"], d.get("res")])]
     out += [p["id"] for p in hive["pens"] if nid in p["occ"]]
     return out + [u["id"] for u in H.ships.ships.values() if nid in u["cargo"]]
+
+
+def next_steps(H, hive):
+    """What the game does next with whoever it still has by name: a beam's lift, the wait on the pad, a unit's walk home."""
+    for u in H.ships.ships.values():
+        if u["state"] == "beam":
+            H.ships._st_beam(u, 1.0, False)
+    H.ships._pending_intake(H.now() + GD)
+    C._home(H, hive, "a_reaper", H.s.npcs.index["a_reaper"])
 
 
 KEPT_KEYS = ("units", "money", "power", "alarm", "missions", "stands")
@@ -508,7 +527,15 @@ def let_go_from(how, places, v2=False):
     H.s.clock.t += HELD_D * GD
     others = everything(H, {k: hive.get(k) for k in KEPT_KEYS}, but=("w1",))
     H._heal_let_go()
-    rec, sm, bad = mgr.records["w1"], mgr.index["w1"], {}
+    bad = {}
+    if everything(H, {k: hive.get(k) for k in KEPT_KEYS}, but=("w1",)) != others:
+        bad["the hive or somebody else"] = True
+    once = everything(H, hive)
+    H._heal_let_go()
+    if everything(H, hive) != once:
+        bad["a second load"] = True
+    next_steps(H, hive)                             # (nobody takes her back by a name left somewhere)
+    rec, sm = mgr.records["w1"], mgr.index["w1"]
     if HOOKS.kept(sm) or of_hive(H, hive, "w1") or lists_of(H, hive, "w1") or any(sm.get(k) for k in ("pinned", "display", "tow")):
         bad["still the hive's"] = (sm.get("ax"), sm.get("taken"), lists_of(H, hive, "w1"))
     if (rec.get("was_taken") or {}).get("why") != "let go":
@@ -527,12 +554,6 @@ def let_go_from(how, places, v2=False):
         bad["the crown's hold on her"] = rec["captive"]     # (off by its own release, not only gone from her record)
     if (rec.get("med") or {}).get("mark") or (rec.get("med") or {}).get("scars") or (rec.get("med") or {}).get("band"):
         bad["a mark"] = rec["med"]
-    if everything(H, {k: hive.get(k) for k in KEPT_KEYS}, but=("w1",)) != others:
-        bad["the hive or somebody else"] = True
-    once = everything(H, hive)
-    H._heal_let_go()
-    if everything(H, hive) != once:
-        bad["a second load"] = True
     return bad
 
 
@@ -546,8 +567,9 @@ def sec_load():
                     bad["by " + " and ".join({"entry": "the index", "record": "her record"}[w] for w in where)] = got
             check(not bad, "at a load (%s%s): free, before the gate, put forward the %.1f days she was held, no alarm, no mark, "
                   "nobody else touched%s" % (how, ", a factory hive" if v2 else "", HELD_D, " - %r" % bad if bad else ""))
-    # nobody else is let go: held every one of those ways, not pregnant, nothing at all changes
-    same = []
+    # nobody else is let go: held every one of those ways, not pregnant, nothing at all changes - and the game's next steps
+    # do go on with her
+    same, on = [], {}
     for how in HOLDS_OF:
         H, hive = stand()
         adult(H, None, "w1")
@@ -556,7 +578,11 @@ def sec_load():
         was = everything(H, hive)
         H._heal_let_go()
         same.append(everything(H, hive) == was)
+        if how in ("cord", "beam", "pad"):
+            next_steps(H, hive)
+            on[how] = [x for x in lists_of(H, hive, "w1") if x not in ("captives", "orders", "moves")]
     check(all(same), "one who is not pregnant is left exactly as she was, held any of those %d ways (%r)" % (len(same), same))
+    check(all(on.values()), "and the steps that follow a load do bring her in, had she not been let go (%r)" % on)
     # the dead, a pregnant woman who is nobody's captive, a hive that is gone, junk
     H, hive = stand()
     for nid in ("dead", "free", "orphan"):
