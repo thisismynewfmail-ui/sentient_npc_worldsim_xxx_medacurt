@@ -2060,6 +2060,8 @@ class _Builder:
                "label": lk.label, "scope": scope}
         if lk.ltype == "pins":
             out["rows"], out["cols"] = lk.rows, lk.cols
+        if lk.ltype != "align":                        # (its wrong answers before it seizes; an align lock never does)
+            out["tries"] = int(lk.tries)
         self.add(Entry(out["w"], out, tab, "lock", lk.l, scope))
         self.placed.add(("lock", lk.l))
         self.placed.add(("verb", lk.verb))

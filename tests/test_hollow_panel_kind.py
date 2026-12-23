@@ -448,14 +448,36 @@ def sec_care(k, C):
 
 
 # ------------------------------------------------------------------------------------------------------------ in the browser
-def sec_browser(k, C, S):
-    """The real devpanel.js + widgets.js in the client suite's tiny page (Node): every widget drawn, every enabled control
-    pressed, and what it SENDS judged by the server's own argument check."""
+def in_page(msgs, script):
+    """The real devpanel.js + widgets.js in the client suite's tiny page (Node), with F = msgs (hdev_open messages) and
+    the script after the page's own helpers (openP, live, frames, acts ...): the JSON of its last line, None without
+    Node, the words of what went wrong."""
     node = shutil.which("node") or "/opt/node22/bin/node"
     if not os.path.exists(node):
-        return print("skip  the browser half: no Node.js")
+        return None
     src = open(os.path.join(ROOT, "tests", "test_hollow_panel_client.py"), encoding="utf-8").read()
     page = src.split("RUN_JS = r'''", 1)[1].split("// ---------------------------------------------------------------------------------------------- 1. built once", 1)[0]
+    tmp = tempfile.mkdtemp(prefix="hollow_kind_")
+    try:
+        for sub in ("", "hollow"):
+            os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
+            for name in os.listdir(os.path.join(ROOT, "web", "js", sub)):
+                if name.endswith(".js"):
+                    shutil.copyfile(os.path.join(ROOT, "web", "js", sub, name), os.path.join(tmp, "js", sub, name))
+        for name, words in (("package.json", '{"type": "module"}'), ("fixtures.json", json.dumps(msgs)), ("run.mjs", page + script)):
+            with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                f.write(words)
+        r = subprocess.run([node, "run.mjs", "file://" + tmp], capture_output=True, text=True, timeout=120, cwd=tmp)
+        try:
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return r.stderr.strip()[-900:] or r.stdout[-900:] or "nothing said"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def sec_browser(k, C, S):
+    """Every widget drawn, every enabled control pressed, and what it SENDS judged by the server's own argument check."""
     msgs, ents, refused = [], [], []
     for fill in (True, False):
         W = world(fill=fill, pack=PACK)
@@ -466,23 +488,11 @@ def sec_browser(k, C, S):
             msgs.append([x for c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_open"][-1])
             ents.append(FZ.offers(W, conn))
             refused.append({v for v, lk in C.lock_by_verb.items() if lk.on == "slot" and C.holds and not W.dev["occ"][0]})
-    tmp = tempfile.mkdtemp(prefix="hollow_kind_")
-    try:
-        for sub in ("", "hollow"):
-            os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
-            for name in os.listdir(os.path.join(ROOT, "web", "js", sub)):
-                if name.endswith(".js"):
-                    shutil.copyfile(os.path.join(ROOT, "web", "js", sub, name), os.path.join(tmp, "js", sub, name))
-        open(os.path.join(tmp, "package.json"), "w").write('{"type": "module"}')
-        json.dump(msgs, open(os.path.join(tmp, "fixtures.json"), "w"))
-        open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8").write(page + PRESS_JS)
-        r = subprocess.run([node, "run.mjs", "file://" + tmp], capture_output=True, text=True, timeout=120, cwd=tmp)
-        try:
-            res = json.loads(r.stdout.strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            return check(False, "the panel ran in Node: %s" % (r.stderr.strip()[-900:] or r.stdout[-900:]))
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    res = in_page(msgs, PRESS_JS)
+    if res is None:
+        return print("skip  the browser half: no Node.js")
+    if not isinstance(res, dict):
+        return check(False, "the panel ran in Node: %s" % res)
     check(not res["warned"] and not res["missing"], "the browser draws every widget of every tab (%d; missing %s; warnings %s)" % (res["drawn"], res["missing"], res["warned"][:3]))
     sent, bad, known = collections.Counter(), [], set()
     for i, acts in enumerate(res["acts"]):

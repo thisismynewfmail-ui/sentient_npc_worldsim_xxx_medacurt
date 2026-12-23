@@ -11,6 +11,7 @@ goes through the real door (devices.Devices.on_message).
   fuse       a fuse that drops back because somebody sat down says so in the device's log
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
+  locks      the browser counts down a lock's own tries
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
   writes     the per-kind gate names a hook (vals, when, exposure, exit_t, lamp, a source) that writes
@@ -437,7 +438,7 @@ def sec_chips():
         KG.world = real
     FAILS.extend(KG.FAILS[had:])
     del KG.FAILS[had:]
-    if sent is None:
+    if not sent:
         return
     got = {}
     for m in sent:
@@ -446,6 +447,37 @@ def sec_chips():
           and [a for a, _ in got["send"]][:2] == [[1, "here"], [1, "lock"]] and [a for a, _ in got["flask"]][:3] == ["red", "blue", 3] and "shut" not in got
           and [a for a, _ in got["feed"]][:2] == ["berries", "bread"],
           "the browser: every chip sends its own value, a held verb's by the hold, a pair's both (%s)" % {k: x[:3] for k, x in got.items()})
+
+
+# ====================================================================== 7. a lock's own tries
+def sec_locks():
+    print("-- locks: the browser counts a lock's own tries", flush=True)
+    kind("tk_locks", P.Controls(verbs=[Verb(v, c, label=v, do=lambda *x: None) for v, c in (("one", "sabotage"), ("five", "sabotage"), ("usual", "sabotage"), ("set", "care"))],
+                                locks=[Lock("one", "match", verb="one", tries=1, tab="tamper"), Lock("five", "order", verb="five", tries=5, tab="tamper"),
+                                       Lock("usual", "match", verb="usual", tab="tamper"), Lock("set", "align", verb="set", tab="tamper")]))
+    W = World("tk_locks")
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    wrong = [i for i in range(3)]
+    wrong = wrong if wrong != P.lock_answer(W.hive, W.dev, P.compiled("tk_locks").locks["five"]) else wrong[::-1]
+    codes = [W.act("five", arg=wrong).get("code") for _ in range(5)]
+    check(codes == ["wrong"] * 4 + ["locked_out"], "the server: five tries of a lock with five (%s)" % codes)
+    W = World("tk_locks")
+    m = P.spec(W.H, W.hive, W.dev, W.conn, 0, "tamper", W.H.devices)
+    said = KG.in_page([m], """
+const g = makeGame(), Pn = openP(g, F[0]), out2 = {};
+frames(Pn, 3);
+for (const l of ['one', 'five', 'usual', 'set']) {
+  const w = Pn.widgets['lk.' + l], read = () => w.el.textContent;
+  const a = read(); w.onResult({ code: 'wrong' }); out2[l] = [a, read()];
+}
+closeAll();
+console.log(JSON.stringify(out2));
+""")
+    if said is None:
+        return print("skip  the browser half: no Node.js")
+    ok = isinstance(said, dict) and all(x in y for x, y in (("1 try ", said["one"][0]), ("0 tries", said["one"][1]), ("5 tries", said["five"][0]),
+                                        ("4 tries", said["five"][1]), ("3 tries", said["usual"][0]), ("2 tries", said["usual"][1]), ("as true as you can", said["set"][0])))
+    check(ok and "seizes" not in said["set"][0], "the browser: one try, five, the usual three; an align lock never seizes (%s)" % said)
 
 
 # ====================================================================== 8. a kind's vals() once a pass
@@ -536,7 +568,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

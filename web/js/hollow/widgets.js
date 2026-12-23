@@ -1495,7 +1495,7 @@ export function orderGlyphs(lockId, n) {
   return new Set(out).size === out.length ? out : out.map((x, i) => GLYPH_NUM0 + ((i + 1) % 6));
 }
 const LOCK_KEY = { match: 'Try the rings', order: 'Press them in turn', timing: 'Catch it', pins: 'Set the pins', align: 'Set it true' };
-const LOCK_TRIES = 3;
+const LOCK_TRIES = 3;         // (of a spec that says nothing: a lock's own count is spec.tries)
 const BAND_NAMES = ['upper', 'middle', 'lower'];
 // one zone glyph alone (the strokes of a band's glyph) in a box of px, as an SVG group
 function zoneGlyph(strokes, px) {
@@ -1777,9 +1777,10 @@ function mkLock(spec, ctx) {
     };
     T.answer = () => vals.slice();
   }
+  const most = Number.isInteger(spec.tries) && spec.tries > 0 ? spec.tries : LOCK_TRIES;
   const paintStatus = () => {
-    const left = Math.max(0, LOCK_TRIES - tries);
-    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
+    const left = Math.max(0, most - tries);
+    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : ltype === 'align' ? 'Set it as true as you can' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
     attr(status, 'data-tone', st === 'open' ? '0' : st === 'out' ? '2' : tries ? '1' : '');
   };
   const submit = () => {
@@ -1822,7 +1823,7 @@ function mkLock(spec, ctx) {
       T.tick(now);
     },
     onResult(m) {
-      if (m.code === 'wrong') { tries = Math.min(LOCK_TRIES, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
+      if (m.code === 'wrong') { tries = Math.min(most, tries + 1); shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
       else if (m.code === 'locked_out') { st = 'out'; until = fin(m.need) ? m.need : 30; shake = 0.3; cls(el, 'hv-shake', true); ctx.sound('clack'); paintStatus(); }
     },
     keys: (e) => T.keys(e),
