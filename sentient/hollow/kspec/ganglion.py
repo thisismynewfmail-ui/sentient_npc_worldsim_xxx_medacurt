@@ -13,8 +13,9 @@ ROW = dict(
     # ---- the economy: nerve[d] = the mean over a deck's relays of alert x (1 - noise); 0.5 with nobody at the plates --------
     draw=0.01, idle=0.0, needs_power=True, shed=3, makes={"nerve": 1.0}, eats={}, stores={}, heat=0.0, mult=(), tray={},
     # nv the deck's nerve 0..1; fe what the knot feels (0 calm, 1 fear, 2 anger, 3 hope); fid what she carries true 0..1;
-    # sh the junction shunted round her; gnd 0 whole, 1 the cap off (the plates dark), 2 the rod on the core; damp the crown damped
-    st={"nv": 0.05, "fe": 0, "fid": 0.1, "sh": 0, "gnd": 0, "damp": 0},
+    # sh the junction shunted round her; gnd 0 whole, 1 the cap off (the plates dark), 2 the rod on the core; damp the crown damped;
+    # sig counts the orders that pass through her (0..99, round again)
+    st={"nv": 0.05, "fe": 0, "fid": 0.1, "sh": 0, "gnd": 0, "damp": 0, "sig": 0},
     # ---- her shift ------------------------------------------------------------------------------------------------------
     session={"kind": "shift", "cap_h": 8.0, "min_h": 1.0},
     entry=[["med.strain", "<", 0.3], ["med.plasma", "<=", 0.25], ["body.energy", ">=", 0.7]],
@@ -38,10 +39,11 @@ ROW = dict(
     harsh={"on": "up", "sh": "down", "damp": "down"},
     # ---- her mind -------------------------------------------------------------------------------------------------------
     mind={
-        "modes": ("relay", "tap", "scream", "drift", "fear", "despair"),
-        "hm": {"relay": "work", "tap": "talk", "scream": "break", "drift": "doze", "fear": "panic"},
+        "modes": ("relay", "tap", "scream", "drift", "hush", "fear", "despair"),
+        "hm": {"relay": "work", "tap": "talk", "scream": "break", "drift": "doze", "hush": "listen", "fear": "panic"},
         "spec": {"relay": (0.05, 0.1, 0.7, (15.0, 24.0), "up", None), "tap": (0.05, 0.05, 0.8, (11.0, 18.0), "down", None),
                  "scream": (0.6, 0.0, 1.0, (9.0, 15.0), "up", None), "drift": (0.0, 0.6, 0.0, (20.0, 28.0), None, None),
+                 "hush": (0.0, 0.15, 0.6, (18.0, 28.0), None, None),
                  "fear": (0.75, 0.0, 1.0, (5.0, 9.0), "dart", None)},
         "class": {"scream": "resisting", "tap": "resisting", "fear": "urgent"},
         "scores": "scores", "body_text": "body_text",
@@ -66,7 +68,7 @@ ROW = dict(
         "context": ("strain", "tone"),
         "words": {"watch": "looking at something that is not here"},
         "pains": "ganglion", "persona": "ganglion",
-        "lines": ("enter", "relay", "tap", "scream", "drift", "fear", "despair", "glimpse", "order", "eased", "dark"),
+        "lines": ("enter", "relay", "tap", "scream", "drift", "hush", "fear", "despair", "glimpse", "order", "eased", "dark"),
     },
     social={"adjacent": "string", "range": 0.0, "channel": "trunk"}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"choir": 1.3}, "gate": None},

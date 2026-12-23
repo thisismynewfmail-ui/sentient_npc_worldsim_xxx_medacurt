@@ -45,6 +45,14 @@ LINES = {
         ("Yes, yes. The left-hand door. I'll tell him in the morning.", "Yes, damn it, the left-hand door. I'll tell him in the morning."),
         ("It's snowing in one of them. Pretty.", "It's snowing in one of the bastards. Pretty."),
     ],
+    "ganglion.hush": [
+        ("I can hear a drip somewhere. A real one. In this room.", "I can hear a drip somewhere. A real bloody drip, in this room."),
+        ("Four, five, six. Still my own counting. Good.", "Four, five, six. Still my own damned counting. Good."),
+        ("They're all still talking. Just not to me.", "The bastards are all still talking. Just not to me."),
+        ("I had a letter half written in my head. Where was I? {kin}, dear...", "I had a letter half written in my head. Where the hell was I? {kin}, dear..."),
+        ("Funny. You miss the noise for about one breath.", "Funny. You miss the damned noise for about one breath."),
+        ("Don't cheer. They'll hear it's gone quiet in here.", "Don't bloody cheer. They'll hear it's gone quiet in here."),
+    ],
     "ganglion.fear": [
         ("Which one was me? Say something, me. Say something!", "Which one was me? Gods, say something, me. Say something!"),
         ("It answered before I'd thought it! It answered!", "It bloody answered before I'd thought it! It answered!"),
@@ -96,6 +104,7 @@ THOUGHTS = {
     "ganglion.tap": ["Three women have answered now. I'll never see their faces.", "The hive thinks it's a loose plate.", "Slow. Between two orders, where nobody looks."],
     "ganglion.scream": ["It hurt them. I felt it hurt them.", "One more like that, from anyone, and the crowns will slip.", "I didn't know I had that in me."],
     "ganglion.drift": ["Lift, bring... no, that's theirs.", "Somebody's dreaming down there and it's nicer than mine.", "Warm hands. Just warm hands."],
+    "ganglion.hush": ["This one is mine. And this one. All mine.", "The door is still yellow. I kept it.", "Rest the eyes. Not the ears."],
     "ganglion.fear": ["Say my name. Say my name. What is my name.", "They're using my voice to think with.", "Find the door. The yellow one. Where's the door?"],
     "ganglion.despair": ["I was good with messages. That's the joke.", "Every one of them had a name and a direction.", "Nobody will ever write this down."],
     "ganglion.glimpse": ["Eleven steps. Remember eleven.", "It sees heat. It saw where I was sitting.", "There's a way round behind that wall."],
@@ -116,17 +125,17 @@ PERSONA = ("You sit upright on a narrow seat of bone grown out of a trunk of ner
 
 WORDS = {
     "relay": "letting their orders pass through her", "tap": "tapping a rhythm under the orders", "scream": "filling their nerve with herself",
-    "drift": "drowsing, with others' orders on her lips", "fear": "lost among voices that are not hers",
+    "drift": "drowsing, half her words not her own", "hush": "sitting in the quiet, alone in her own head", "fear": "lost among voices that are not hers",
     "despair": "weeping for the ones the orders were about",
 }
 PAINS = "the orders that come through my head and the ache they leave behind my eyes"
 
 DONE = {
-    ("ganglion", "shunt"): "An outer vein lights from floor to ceiling. The knot goes dim, and her shoulders come down.",
+    ("ganglion", "shunt"): "A vein lights up round the outside of the knot. The knot itself goes dim, and her shoulders come down.",
     ("ganglion", "tap"): "Her fingers go still on the plate. Then one of them answers.",
-    ("ganglion", "filaments"): "They lift off her hair one by one and hang there, looking for it.",
+    ("ganglion", "filaments"): "They lift off her hair one by one and curl up under the brow, still faintly lit.",
     ("ganglion", "free"): "Her palms come up off the plates. She looks at them as if they had been lent out.",
-    ("ganglion", "cap"): "The cap turns, turns again, and lies in your hand. The core under it is black glass, humming.",
+    ("ganglion", "cap"): "The cap turns, turns again, and swings back on its hinge. The core under it is black glass, and its light is going out.",
     ("ganglion", "rod"): "The rod meets the core. Along the whole deck, a silence with edges.",
 }
 LOG = {

@@ -4,7 +4,13 @@
     a scream; two on one deck within 20 s: its crowns slack for 60 s, its orders lost; a tap: hope + 0.10
     the ground through the rod alone, the plates dark first; the hive's hand undoes a shunt, a cap and a rod
 """
+import copy
+import json
+import math
+
+from sentient.core import errors
 from sentient.hollow import dev_ganglion as G
+from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
 
 
@@ -20,7 +26,24 @@ def _bare(bed, her, t):
         G.Ganglion.do_cap(bed.k, bed.H, bed.hive, bed.dev, None, None, "p", None)
 
 
+def _relays(bed):
+    """The other two decks have their relays too, as every hive has: the nerve is a line a deck."""
+    if bed.kind == "ganglion" and bed.gen == 2:
+        for d in (1, 2, 3):
+            if not any(x["kind"] == "ganglion" and KS.deck_index(x) == d - 1 for x in bed.hive["devices"].values()):
+                bed.device("ganglion", deck=d)
+
+
+def _hush(bed, her, t):
+    """The signal goes round her."""
+    her.set(fear=0.0, anger=0.0, energy=0.95)
+    if not bed.dev["st"].get("sh"):
+        bed.act("shunt", 0)
+
+
 REACH = {
+    "bed": _relays,
+    "hush": _hush,
     "scream": _hears,
     "tap": lambda bed, her, t: her.set(fear=0.0, anger=0.0, hope=1.0, energy=0.95),
     "drift": lambda bed, her, t: her.set(energy=0.3, fear=0.0, anger=0.0),
@@ -252,8 +275,161 @@ def _away(ctx):
     ctx.check(e0 - z.body.energy > 0.2, "... and is as tired as they made her (%.2f less)" % (e0 - z.body.energy))
 
 
+def _quiet(ctx):
+    """Nothing passes: she neither fills the nerve nor recites it, and every text says the same."""
+    for name in ("shunted", "dark", "spent"):
+        modes, said = {}, []
+        for seed in range(3):
+            bed = ctx.bed()
+            her = bed.put("angry" if seed == 1 else "rested")
+            bed.run(6)
+            if name == "shunted":
+                bed.act("shunt", 0)
+                bed.act("filaments", 0)
+            elif name == "dark":
+                G.Ganglion.do_cap(bed.k, bed.H, bed.hive, bed.dev, None, None, "p", None)
+            else:
+                bed.dev["proc"]["s"][0]["done"] = True
+            bed.run(3)
+            n0 = len(her.said)
+            for _ in range(40):
+                bed.run(1.0)
+                modes[her.mode] = modes.get(her.mode, 0) + 1
+                her.set(anger=0.9 if seed == 1 else 0.0)
+            said += [str(x) for x in her.said[n0:]]
+        loud = [t for k in ("relay", "scream", "tap") for pair in _lines(k) for t in pair]
+        ctx.check(not any(modes.get(k) for k in ("relay", "scream", "tap")) and modes.get("hush"), "%s: her mind is at rest from it (%s)" % (name, modes))
+        ctx.check(not any(t.split("{")[0] in x for x in said for t in loud if len(t.split("{")[0]) > 12), "... and she recites no order (%d lines)" % len(said))
+        text = bed.k.body_text(her.n, bed.now)
+        want = {"shunted": ("dull", "nothing rests on your hair"), "dark": ("dark and cold",), "spent": ("let go of your thoughts",)}[name]
+        ctx.check(all(w in text for w in want) and "warm" not in text and "hums" not in text, "... her body says so (%s)" % text)
+        if name == "shunted":
+            bed.k.rejoin(bed.H, bed.hive, bed.dev, bed.unit("wright"))
+            bed.run(6)
+            ctx.check(her.mode != "hush", "joined again, the voices are back (%s)" % her.mode)
+
+
+def _lines(mode):
+    from sentient.hollow.klines import ganglion as L
+    return L.LINES["ganglion." + mode]
+
+
+def _fast(ctx):
+    """At sixty times the pace a real second holds no more than at one: the shriek, the light, what she is told."""
+    for scale in (1.0, 60.0):
+        bed = ctx.bed(mind=False)
+        two = bed.device("ganglion", deck=KS.deck_index(bed.dev) + 1)
+        pair = [bed.put("rested", dev=x) for x in (bed.dev, two)]
+        for w in pair:
+            w.pin(scream=1.0)
+        secs = 60.0 if scale > 1 else 300.0
+        sig, last, evs = 0, None, 0
+        for _ in range(int(secs)):
+            for w in pair:                                    # (a shift without an end: at x60 a real one is over in seven seconds)
+                w.dev["proc"]["s"][0].update(ns=0.0, done=False)
+                w.ah.update(ns=0.0, end_t=bed.now + 1e6)
+                w.set(energy=0.9)
+            bed.run(scale, scale=scale)
+            v = bed.dev["st"].get("sig")
+            sig += last is not None and v != last
+            last = v
+        n = len(bed.fx("hollow_scream"))
+        evs = sum(1 for _, _, w in bed.events if w == "order")
+        ctx.check(secs / 45.0 < n <= 2 * (secs / 12.0) + 2, "x%d: %d shrieks of two knots in %d real seconds" % (scale, n, secs))
+        ctx.check(sig <= secs / 4.0 + 1 and evs <= 2 * secs / 15.0 + 2, "... %d fronts of light, %d orders felt" % (sig, evs))
+
+
+def _signal(ctx):
+    """An order that passes through her is told to the browsers (st.sig); one led round her is not."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(10)
+    a = bed.dev["st"].get("sig")
+    bed.hive["orders"].append({"id": her.nid, "to": "pen", "why": "rested", "t": bed.now})
+    bed.run(6)
+    b = bed.dev["st"].get("sig")
+    bed.act("shunt", 0)
+    bed.run(6)
+    bed.hive["orders"].append({"id": her.nid, "to": "gate", "why": "rested", "t": bed.now})
+    bed.run(6)
+    ctx.check(b == (a + 1) % 100 and bed.dev["st"].get("sig") == b, "an order through her moves st.sig (%s -> %s); one that goes round her does not" % (a, b))
+    bed.hive["orders"].clear()
+
+
+def _load(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(5)
+    v = [bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)["load"]]
+    her.set(ns=0.45)
+    bed.run(2)
+    v.append(bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)["load"])
+    bed.act("shunt", 0)
+    v.append(bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)["load"])
+    ctx.check(v[0] <= 0.2 and 0.7 <= v[1] <= 0.8 and v[2] == 0.0, "the load on her: small as she sits down, near its limit near the mark, none shunted (%s)" % v)
+    x = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)["crown_n"]
+    ctx.near("the panel's crowned work is the ledger's own number", x, ECO._grip_f(bed.hive, KS.deck_index(bed.dev)), tol=0.006)
+
+
+def _dead_line(ctx):
+    """A broken knot is a knot that carries nothing: never a better nerve than an empty one, never a line that stands still."""
+    bed = ctx.bed(mind=False)
+    d = KS.deck_index(bed.dev)
+    for x in range(3):
+        if x != d:
+            bed.device("ganglion", deck=x + 1)
+    bed.dev["broken"] = True
+    ECO.invalidate(bed.hive)
+    bed.run(300)
+    ctx.near("the deck's only knot broken, others whole: the nerve", bed.line("nerve"), 0.5, tol=0.02)
+    bed = ctx.bed(mind=False)
+    bed.eco["line"]["nerve"][KS.deck_index(bed.dev)] = 0.0
+    bed.dev["broken"] = True
+    ECO.invalidate(bed.hive)
+    bed.run(200)
+    ctx.near("the hive's only knot broken while its line lay at nothing", bed.line("nerve"), 0.5, tol=0.02)
+
+
+def _junk(ctx):
+    """A damaged save heals: nothing raises, and the record is whole again after a beat."""
+    bad, raised, n = [None, "x", math.nan, math.inf, -5, [], {}, [1], {"a": 1}, 1e300, True], [], 0
+    report, seen = errors.report, []
+    errors.report = lambda what, *a, **kw: seen.append(str(what))
+    try:
+        for where, keys in (("proc", ("s", "ord", "ord_n", "seen", "cap_t", "sh_t", "rejoin", "slack_t", "scr_t", "heard_t", "silent", "ev", "sc_h", "tp_h", "rt")),
+                            ("s", tuple(G.FRESH)), ("st", tuple(KS.spec("ganglion")["st"]))):
+            for key in keys:
+                base = ctx.bed(mind=False)
+                her = base.put("rested")
+                base.run(5)
+                good, st = copy.deepcopy(base.dev["proc"]), copy.deepcopy(base.dev["st"])
+                for v in bad:
+                    base.dev["proc"], base.dev["st"] = copy.deepcopy(good), copy.deepcopy(st)
+                    t = {"proc": base.dev["proc"], "s": base.dev["proc"]["s"][0], "st": base.dev["st"]}[where]
+                    t[key] = copy.deepcopy(v)
+                    n += 1
+                    k, H, hive, dev = base.k, base.H, base.hive, base.dev
+                    try:
+                        base.run(2)
+                        k.vals(H, hive, dev, 0, her.n, None)
+                        k.exposure(H, hive, dev, 0, her.n, None)
+                        k.bg(H, hive, dev, 0, her.nid, {}, 1.0, base.now)
+                        k.scream(H, hive, dev, 0, her.nid, her.n, base.now)
+                        k.sign(H, hive, dev, 0, her.nid, base.now)
+                        json.dumps(dev, allow_nan=False)
+                        r = dev["proc"]["s"][0]
+                        if type(r["n"]) is not int or type(r["fil"]) is not bool or not 0.0 <= r["ns"] <= 1.0:
+                            raised.append((where, key, v, "not healed"))
+                    except Exception as e:
+                        raised.append((where, key, v, repr(e)[:60]))
+                    her.ah["ns"] = 0.0
+    finally:
+        errors.report = report
+    ctx.check(not raised and not seen, "%d kinds of damage: none raises, each heals (%s %s)" % (n, raised[:4], sorted(set(seen))[:3]))
+
+
 def checks(ctx):
-    for f in (_nerve, _care, _scream, _tap, _ground, _broken, _spent, _eased, _roll, _away):
+    for f in (_nerve, _care, _scream, _tap, _ground, _broken, _spent, _eased, _roll, _away, _quiet, _fast, _signal, _load, _dead_line, _junk):
         f(ctx)
     return ctx.results
 
