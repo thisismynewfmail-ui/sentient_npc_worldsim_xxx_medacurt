@@ -38,7 +38,7 @@ never yoked together again. Nothing harsher follows. The empty beam raises the h
 ## At the panel
 * **Care**: lock the beam level (an hour), ease the bias (x1 to x0.4), draw water for her, set the bars true (align lock: strain x 0.8), speak, tap the beam.
 * **Release**: unyoke her, once the beam is level; release both; show the latch a sigil.
-* **Sabotage**: foul the check valve (dry until a Wright clears it), turn the bar's latch (nobody yoked for two hours; the skull's pattern lock), set the counter's cam (the hive believes in water it never had), break the governor.
+* **Sabotage**: foul the check valve (dry until a Wright clears it), turn the bar's latch (nobody yoked for two hours; the skull's pattern lock), set the counter's cam (what the hive has on file of the two under the bar counts as out of date until they are read again), break the governor.
 * **Loot**: the light from a socket, salt scale from the trough.
 * **Looks**: cistern glow, light in the sockets, the swing you see, the creak.
 

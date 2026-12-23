@@ -141,7 +141,7 @@ DONE = {
     ("yoke", "both"): "Both bars swing empty. They are already running toward each other.",
     ("yoke", "sigil"): "The latch reads the sigil and lets go.",
     ("yoke", "latch"): "The latch turns over. Nobody will be yoked here for two hours.",
-    ("yoke", "miscount"): "The counter skips. The hive believes in water it never had.",
+    ("yoke", "miscount"): "The counter skips. What the hive has on file of these two no longer adds up.",
     ("yoke", "lamp"): "A cell of light comes loose from deep behind the left socket.",
     ("yoke", "scale"): "White scale comes off the trough in one piece.",
 }

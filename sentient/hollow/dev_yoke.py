@@ -505,7 +505,7 @@ class Yoke(Kind):
     do_sigil = do_latch
 
     def do_miscount(self, H, hive, dev, slot, arg, by, conn):
-        return None                                    # (its effect: the ledger stale)
+        return None                                    # (its effect: what the ledger holds of the two is out of date)
 
     def do_lamp(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["cell_t"] = round(H.now(), 1)

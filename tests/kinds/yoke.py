@@ -160,7 +160,10 @@ def checks(ctx):
     rows = bed.k.pins(bed.H, bed.hive, bed.dev, "counter")
     grid = [[(i + j) % 3 != 0 for j in range(6)] for i in range(3)]
     grid = [g if sum(x != y for x, y in zip(g, o)) >= 2 else [not x for x in o] for g, o in zip(grid, rows)]
+    for x in (a, b):
+        bed.hive["ledger"][x.nid] = {"t": bed.now}
     check(not bed.act("miscount", arg=rows).ok and bed.act("miscount", arg=grid).ok, "the counter's cam takes a new pattern, and refuses its own")
+    check(all(bed.hive["ledger"][x.nid]["t"] == 0 for x in (a, b)), "the counter set wrong: what the hive has on file of the two is out of date")
     # ---- a pair that refuses for an hour is parted, and never yoked together again; nothing harsher
     bed, a, b = _pair(ctx, {"defy": 1.0}, {"defy": 1.0}, tie=0.8)
     ends = a.ah["end_t"], b.ah["end_t"]
