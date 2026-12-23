@@ -50,6 +50,8 @@ const STALK = GROW.map((g, k) => {
 
 // (a root's section: low, with four furrows of unlike depth, so that no broad face mirrors the hall)
 const KNURL = (a) => { const m = 1 - 0.3 * Math.pow(Math.abs(Math.sin(2 * a + 0.35 * Math.sin(a))), 0.8); return [m * Math.cos(a), 0.78 * m * Math.sin(a)]; };
+// (the trunk's foot: seven round roots pressed together, a sharp furrow between each two, no two as thick)
+const PLEAT = (a) => { const m = (0.72 + 0.42 * Math.abs(Math.cos(3.5 * a))) * (1 + 0.07 * Math.sin(2 * a + 1)); return [m * Math.cos(a), m * Math.sin(a)]; };
 const SHIN = (a) => { const m = 1 + 0.27 * Math.cos(3 * a); return [m * Math.cos(a), m * Math.sin(a)]; };      // (a toe's: three sharp crests)
 const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.36, -0.04), at(k, 0, 0.46, 0.14)]; });
 // the feed root: from the trunk's foot out along the floor between two couches, up into the cup
@@ -319,7 +321,7 @@ const KIND = {
     }
     bone.push(boneKnot([TOP[0], TOP[1] - 0.05, TOP[2]], 0.24, { q: far ? 0.3 : 0.9, seed: 3, sy: 0.9 }));
     // the root mass: one dark furrowed body the trunk rises out of
-    chitin.push(sweep([[0, -0.07, 0], [0.01, 0.3, 0.005], [0.04, 0.6, 0.02], [0.13, 0.95, 0.06], [0.2, 1.35, 0.09]], (t) => 0.2 + 0.88 * Math.pow(1 - t, 1.25), { radial: far ? 9 : 28, nseg: far ? 4 : 9, q: 1, profile: RIBBED(7, 0.36), twist: 0.9 }));
+    chitin.push(sweep([[0, -0.07, 0], [0.01, 0.3, 0.005], [0.04, 0.6, 0.02], [0.13, 0.95, 0.06], [0.2, 1.35, 0.09]], (t) => 0.2 + 0.88 * Math.pow(1 - t, 1.25), { radial: far ? 9 : 28, nseg: far ? 4 : 9, q: 1, profile: PLEAT, twist: 1.1 }));
     for (let k = 0; k < N; k++) {
       const [, , , fy, size] = GROW[k];
       // its root: along the floor from the trunk, up into the couch's underside
