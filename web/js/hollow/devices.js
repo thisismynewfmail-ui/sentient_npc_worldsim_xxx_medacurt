@@ -2507,10 +2507,13 @@ export class DeviceVisuals {
 
   // ---------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
   // the anchor of the nearest built device whose pick boxes the ray meets within `max` metres (big, high or hanging
-  // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor)
+  // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor).
+  // The ray: { origin, direction } (three's) or player.js's own { origin, dir }, its direction a unit vector. Blocks and
+  // people do not stop it: `dist` is metres along it, for the caller to hold against what its own block ray and its own
+  // person pick met first
   pickDevice(ray, max = 7) {
-    if (!ray || !ray.origin || !ray.direction) return null;
-    const o = ray.origin, d = ray.direction, L = this._list;
+    if (!ray || !ray.origin || !(ray.direction || ray.dir)) return null;
+    const o = ray.origin, d = ray.direction || ray.dir, L = this._list;
     let best = null, bt = max;
     for (let i = 0; i < L.length; i++) {
       const dev = L[i], B = dev.K.pick;
