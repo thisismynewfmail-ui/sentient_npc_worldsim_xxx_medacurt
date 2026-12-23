@@ -680,7 +680,8 @@ out.surf = G(() => {
   let quiet = true; try { M.stepSheen(null, 0); M.stepSheen({}, 0); M.stepTone({ uTone: null }, 0); } catch (e) { quiet = false; }
   return { step: M.SURF_STEP, jump: +jump.toFixed(4), sheenFrames, toneJump: +tj.toFixed(4), toneTop, junkOk: junk.every(Boolean), healed, quiet,
     fracLod: /envSky\(reflect\(-V, N\), floor\(1\.0 \+ uSurf\.y \* 4\.0\)/.test(M.LIT_FRAG) && !/envSky\(reflect\(-V, N\), [^,]*\bro\b/.test(M.LIT_FRAG),
-    scaled: /curv \*= ks/.test(M.LIT_FRAG) && /near \* ks;/.test(M.LIT_FRAG) && /mix\(0\.3, smoothstep/.test(M.LIT_FRAG) };
+    scaled: /curv \*= ks/.test(M.LIT_FRAG) && /near \* ks;/.test(M.LIT_FRAG) && /mix\(0\.3, smoothstep/.test(M.LIT_FRAG),
+    matte: Object.fromEntries(['bone', 'flesh'].map((k) => [k, [M.SURF[k][0], M.SURF[k][1], M.LIT[k][3]]])) };   // (F0, roughness, gloss)
 });
 console.log(JSON.stringify(out));
 """
@@ -928,6 +929,10 @@ def main():
     check(not su.get("err") and su.get("fracLod") and su.get("scaled"),
           "the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the "
           "lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0) (%s)" % {k: su.get(k) for k in ("fracLod", "scaled")})
+    mt = su.get("matte") or {}
+    check(len(mt) == 2 and all(f0 <= 0.025 and ro >= 0.55 and gl <= 0.4 for f0, ro, gl in mt.values()),
+          "what must read as dry stays dry: bone is matte ivory and flesh is dull, fibrous tissue - they mirror next to nothing, their roughness is over "
+          "a half and their gloss low, so no crisp white highlight (as wet things have) stands on them (F0, roughness, gloss: %s)" % mt)
     print("\n%s in %.1fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 

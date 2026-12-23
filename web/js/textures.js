@@ -4620,7 +4620,7 @@ function bioChitin(t) {
 }
 // flesh as the devices wear it: living tissue in long swollen bundles along the part (v), fibres running with them, veins
 // over them and soft creases between - never a pavement of round lobes (WP-10b repair: on a large wall those read as
-// cobbles) - without the glints the wall paints in (the shader lights it wet), with the bundles' own height
+// cobbles) - without the glints the wall paints in (the shader lights it dry and matte), with the bundles' own height
 function bioFlesh(t) {
   const r = t.r, w = worley(r, 4, 1.0, 1, 0.42, 2), w2 = worley(r, 7, 1.0, 1, 0.55, 4), f = fbm(r, 3, 4), fine = vnoise(r, 16), fib = vnoise(r, 16, 1, 0.25);
   const h = new Float32Array(N), v = new Float32Array(N);
