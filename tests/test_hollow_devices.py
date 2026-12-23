@@ -442,6 +442,18 @@ try {
     R.drop = { twice, n: seen.length, from: seen.length ? +seen[0][0].toFixed(2) : null, low: seen.length ? +Math.min(...seen.map((q) => q[1])).toFixed(2) : null,
       off: thru.length ? +Math.max(...thru.map((q) => Math.abs(q[0]))).toFixed(3) : null, gap: thru.length ? Math.min(...thru.map((q) => q[2])) : null, left: !!gu.fall };
     R.after = hole(); R.again = set() === still; R.size = +worst.toFixed(6);
+    // its shapes are let go of when they are its own; a weapon, a round, an android's part share theirs, and a model's record
+    // on them is not copied
+    const gulp = (shared) => {
+      const q = thing('g' + shared, 5.0, [1, 0, 0]), m = q.model.group; let freed = 0, read = 0;
+      m.geometry.addEventListener('dispose', () => { freed++; });
+      if (shared) m.userData = { free() {}, weapon: { toJSON() { read++; return {}; } } };
+      const ud = m.userData;
+      gu.item = q; D._gulletGulp([5.5, 41, 12.5]);
+      const fell = !!gu.fall; g.entities.map.delete(q.id); D._gulletDrop(gu); gu.item = null;
+      return [fell, freed, read, m.userData === ud];
+    };
+    R.shapes = [gulp(0), gulp(1)];
   }
   const bc = D.beltChunks.get('0,0');
   const n0 = bc && bc.vis ? bc.vis.mesh.count : 0;
@@ -759,7 +771,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="hollow_devices_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for sub in ("", "hollow"):
+        for sub in ("", "hollow", "weapons"):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
@@ -853,6 +865,8 @@ def main():
         check(bl["moved"] > 1.0 and abs(bl["stopped"]) < 0.01, "the tread runs at the belts' pace with power and stops without it (%s)" % bl)
         check(bl["gullet"] == 1 and bl["gulletBuilt"], "the gullet is drawn (%s)" % bl)
         gi = res["intake"]
+        check(gi["shapes"] == [[True, 1, 0, True], [True, 0, 0, True]], "a thing swallowed lets go of shapes of its own, never of those a "
+              "weapon, a round or an android's part shares with every other, whose model record is not copied (%s)" % gi["shapes"])
         check(sorted(gi["mats"]) == ["bone", "chitin"] and gi["glow"] == 0, "the belts' intake is bone and chitin in two draws - no flesh, no throat, no glow (%s)" % gi["mats"])
         check(gi["size"] < 1e-5 and gi["stirred"] == 0 and gi["shut"] < 0.02 and gi["reach"] <= 0.5 and gi["reachOpen"] <= 0.5,
               "... nothing on it pulses or changes size; shut and still for ten seconds with nothing coming, inside its block shut and open (%s)" % gi)

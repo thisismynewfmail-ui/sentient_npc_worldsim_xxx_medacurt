@@ -43,7 +43,7 @@ game hour of release; the plates go dark before any grounding, which runs throug
 
 | | |
 |---|---|
-| block | 517 `hdev_ganglion` "Ganglion", stool, light 5 |
+| block | 595 `hdev_ganglion` "Ganglion", stool, light 5 |
 | decks, halls | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` |
 | tier | B |
 | places | 1, pose `ganglion` |

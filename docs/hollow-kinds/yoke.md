@@ -36,7 +36,7 @@ water always at hand; sessions at most 8 game hours; bonds are kinship and frien
 
 | | |
 |---|---|
-| block | 510 `hdev_yoke` "Twin Yoke", cube, light 4 |
+| block | 588 `hdev_yoke` "Twin Yoke", cube, light 4 |
 | decks, halls | 3: `well_hall` |
 | tier | A |
 | places | 2, pose `yoke` |

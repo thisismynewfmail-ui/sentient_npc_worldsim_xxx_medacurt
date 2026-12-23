@@ -8,7 +8,7 @@ ROW = dict(
              "and every motion of her hands is kept and given to the looms.",
     alien=("Thaesk-Venn", "the kept hands"), gen=(2,), tier="C", module="dev_mirrorhands", hooks=(),
     deck=(3,), hall=("atelier_hands",),
-    block={"id": 514, "label": "Mirror Hands", "shape": "stool", "rgb": (50, 60, 70), "light": 4},
+    block={"id": 592, "label": "Mirror Hands", "shape": "stool", "rgb": (50, 60, 70), "light": 4},
     slots=1, holds=True, capacity=True, pose="mirrorhands", crowned=False, care=False, free_label="Free her",
     draw=0.01, idle=0.0, shed=1,
     makes={"hands": 0.25}, eats={}, stores={}, heat=0.0,
