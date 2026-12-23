@@ -1,13 +1,14 @@
-// kind_vigil.js - the Vigil Lantern: one black vertebral stalk grows out of the junction's floor behind her, climbs the niche's
-// back and bends over as a hood of amber resin ringed with small lenses. Under it a man-high cylinder of dark green glass, and a
-// woman standing in it: a net of fine filaments lies over her sleeves and shoulders and burns with what she feels.
+// kind_vigil.js - the Vigil Lantern: a spine grows out of the junction's floor behind her, climbs the niche's back and bends over
+// as a crested hood, whose scutes grip a crown of lidded eyes. Under it a man-high bell of dark green glass, broad enough for the
+// broadest, and a woman standing in it: a net of fine filaments lies over her sleeves and burns with what she feels.
 //
-// WHAT EACH PART SHOWS: the net, the light behind her and the pool on the floor - st.lt (6 despair .. 14 hope); their wavering -
-// st.fl; the mist's colour - calm, hope or fear; the lens ring's small steps - the relay is live; the bead up the stalk - a
-// report goes (st.rel 0, the fx hollow_seen); the lids - st.hood; the sleeve - st.shade; the flap - st.perch; the glass's front -
-// st.open; the ring on the stalk's knot - the junction's clue; everything still - st.loop.
+// WHAT EACH PART SHOWS: the net, the light behind her, the hood's heart and the pool on the floor - st.lt (6 despair .. 14 hope);
+// their wavering - st.fl; the mist's colour - calm, hope or fear; the irises' small steps - the relay is live (st.rel 0); the bead up
+// the spine - a report goes (st.rel 0, the fx hollow_seen); the horn lids - st.hood (the player's, or the hive's own blink-rest);
+// the scuted sleeve - st.shade; the horn tongue behind her - st.perch; the glass's front - st.open; the ring of beads round the
+// crown - the junction's clue (dimmest where the frame is loose); everything still - st.loop.
 import * as THREE from 'three';
-import { c01, rawCol, setHex, merge, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, ribBand, vertebralArch, webbing } from './biomech.js';
+import { c01, rawCol, setHex, merge, sweep, latheX, pathArc, boneKnot, ribBand } from './biomech.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { timingGlow } from './panel_math.js';
@@ -16,30 +17,68 @@ import { timingGlow } from './panel_math.js';
 // her own light on her, in 32nds: the numbers made once, handed on whole (a number worked out for a call is a new heap number)
 const GLOW_ON = []; for (let i = 0; i <= 32; i++) GLOW_ON.push(0.35 + 0.55 * i / 32);
 GLOW_ON.push(null);
-const R = 0.486, FOOT = 0.08, TOP = 2.17, DOOR = Math.PI / 3;           // the glass: its radius, floor, top, half its door's arc
-const STALK = [[0.03, 0.0, 0.52], [-0.02, 0.6, 0.53], [0.02, 1.25, 0.54], [0.0, 1.85, 0.53], [-0.02, 2.4, 0.5], [0.0, 2.78, 0.33], [0.01, 2.9, 0.06], [0.0, 2.78, -0.09], [0.0, 2.56, -0.05]];
+const FOOT = 0.08, TOP = 2.17, JAMB = 2.42, LENS = 12, EYE_R = 0.55, EYE_Y = 2.2;     // JAMB: where the front ribs stand (0 behind her, PI the front)
+const ring = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+const sm = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+// the glass's plan: nearly a square with round corners, so that no elbow and no hem of a tall broad woman reaches it; flat at
+// the back (the niche's rock is there), a bay at the front, flared at the foot, drawn in to the crown's round at the top
+function glassR(a, y) {
+  const x = Math.abs(Math.sin(a)) / 0.625, c = Math.cos(a), z = Math.abs(c) / (c < 0 ? 0.61 : 0.505);
+  const r = Math.pow(Math.pow(x, 2.6) + Math.pow(z, 2.6), -1 / 2.6) * (1 + 0.035 * (1 - sm((y - 0.1) / 0.45))), k = sm((y - 1.9) / 0.27);
+  return r + (0.475 - r) * k;
+}
+const at = (a, y, d) => ring(a, glassR(a, y) + d, y);                     // a point d metres outside the glass
+const RIBS = [0.86, -0.86, JAMB, -JAMB];                                 // two behind her, two framing the way out
+const STALK = [[0.02, 0.0, 0.62], [-0.03, 0.55, 0.63], [0.02, 1.2, 0.645], [-0.01, 1.8, 0.64], [0.0, 2.3, 0.59], [0.0, 2.64, 0.4], [0.01, 2.8, 0.13], [0.0, 2.77, -0.12], [0.0, 2.64, -0.3]];
 const CURVE = new THREE.CatmullRomCurve3(STALK.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-const on = (t, dx = 0, dy = 0, dz = 0) => { const p = CURVE.getPointAt(t); return [p.x + dx, p.y + dy, p.z + dz]; };
-const KNOT = on(0.665), LENS = 12;
-const ring = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];         // (a 0: behind her, PI: the front)
-const RIBS = [0, 0.95, -0.95, 1.9, -1.9];                                // the ribs that carry the glass: none across its front
+// the hood: a dome drawn back toward the spine, its skin uneven; u 0 at the crown .. 1 at the top, d metres over it
+function hood(a, u, d) {
+  const th = u * Math.PI / 2, r = 0.47 * Math.pow(Math.cos(th), 0.85) * (1 + (0.035 * Math.sin(5 * a + 0.6) + 0.025 * Math.sin(8 * a + 2)) * (1 - u)) + d * Math.cos(th);
+  return [Math.sin(a) * r, 2.28 + 0.36 * Math.sin(th) + d * Math.sin(th), Math.cos(a) * r + 0.09 * u * u];
+}
+// a sheet over fn(u, v) -> [x, y, z], nu by nv cells
+function sheet(nu, nv, fn) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = fn(i / nu, j / nv); pos.push(q[0], q[1], q[2]); uv.push(i / nu, j / nv * nv / nu); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i, l = k + nu + 1; idx.push(k, k + 1, l, l, k + 1, l + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  // (a sheet that closes on itself: one normal along its seam)
+  const N = g.attributes.normal;
+  for (let j = 0; j <= nv; j++) {
+    const k = j * (nu + 1), l = k + nu;
+    if (Math.hypot(pos[k * 3] - pos[l * 3], pos[k * 3 + 1] - pos[l * 3 + 1], pos[k * 3 + 2] - pos[l * 3 + 2]) > 1e-4) continue;
+    const x = N.getX(k) + N.getX(l), y = N.getY(k) + N.getY(l), z = N.getZ(k) + N.getZ(l), m = Math.hypot(x, y, z) || 1;
+    N.setXYZ(k, x / m, y / m, z / m); N.setXYZ(l, x / m, y / m, z / m);
+  }
+  return g;
+}
+const HINGE = at(JAMB, 1.2, 0.012);                                      // the front swings out into the hall on this rib
+const glass = (a0, a1, nu, ys) => sheet(nu, ys.length - 1, (u, v) => at(a0 + (a1 - a0) * u, ys[Math.round(v * (ys.length - 1))], 0));
 
 function shapes(g) {
   if (g.vigilShell) return;
-  const wall = [[R - 0.002, FOOT], [R - 0.002, 0.5], [R, 1.15], [R - 0.003, 1.78], [R - 0.05, TOP]];
-  g.vigilShell = latheX(wall, { seg: 18, a0: Math.PI + DOOR, arc: TAU - 2 * DOOR });
-  g.vigilDoor = latheX(wall, { seg: 9, a0: Math.PI - DOOR, arc: 2 * DOOR });
-  g.vigilFar = latheX([wall[0], wall[2], wall[4]], { seg: 10 });
+  const ys = [FOOT, 0.45, 1.2, 1.85, 2.03, TOP];
+  g.vigilShell = glass(-JAMB, JAMB, 20, ys);
+  g.vigilDoor = glass(JAMB, TAU - JAMB, 6, [0.17].concat(ys.slice(1))).translate(-HINGE[0], 0, -HINGE[2]);
+  g.vigilFar = glass(0, TAU, 10, [FOOT, 1.85, TOP]);
   const eyes = [];
-  for (let i = 0; i < LENS; i++) eyes.push(new THREE.IcosahedronGeometry(i % 3 ? 0.03 : 0.042, 0).rotateY(i * 1.3).translate(...ring(i / LENS * TAU + 0.13, 0.512, 2.185 + 0.012 * (i % 2))));
+  for (let i = 0; i < LENS; i++) {                                       // an iris on every eyeball: a low cut stone, lit from within
+    const w = i % 3 ? 0.016 : 0.021;
+    eyes.push(new THREE.ConeGeometry(w, 0.012, 6, 1, true).rotateX(Math.PI / 2).rotateY(i / LENS * TAU + 0.13).translate(...ring(i / LENS * TAU + 0.13, EYE_R + 0.029, EYE_Y + 0.012 * (i % 2))));
+  }
   g.vigilEyes = merge(eyes);
 }
 
 // the net: strands in her joints' own frames, in her skin pixels - [joint, from, to, how far it bows out]; per side (s: -1 left)
-const STRANDS = 22;
+const ARM = 18, STRANDS = ARM * 2 + 6, SHEETS = 5 + LENS;             // (per arm 18: twelve threads and six pads they end in; six rise to the hood)
+const GLANCE = [0, 0.045, 0.045, -0.02, -0.045, 0.02];                  // (radians: an iris stays between its lids)
 const XL = new THREE.Vector3(-1, 0, 0), XR = new THREE.Vector3(1, 0, 0), OUT0 = new THREE.Vector3(), ZERO = new THREE.Vector3();
 const NO_UP = new THREE.Vector3(0, 1, 0);
-const REST = -0.016, HOOP = -0.045, TIE = 0.05, W0 = 0.0075, W1 = 0.0045;                // (constants: a number worked out and passed would be boxed)
+const REST = -0.014, HOOP = -0.04, TIE = 0.05, W0 = 0.003, W1 = 0.0024, PAD = 0.0085, ZEROS = 0;                // (constants: a number worked out and passed would be boxed)
+
+const i7 = (u) => Math.round(u * 7) & 1;                                // (every other line of a ribbed panel stands out)
 
 const KIND = {
   tier: 'row', at: [0, 1.1, 0], batch: true, far: true, lod: { full: 40, any: 80, imp: 160 },
@@ -60,90 +99,129 @@ const KIND = {
   ownGlow: true,
 
   parts(q) {
-    const far = q < 0.7, bone = [], chitin = [], resin = [], glow = [], k = far ? 0.4 : 0.55;
-    // the stalk: a black cord, vertebrae riding on its back, out of a root and into the hood's crown
-    chitin.push(sweep(STALK, (t) => 0.088 - 0.022 * t, { radial: far ? 5 : 8, segs: far ? 3 : 7, knot: 0.12, cap: true }));
-    if (!far) bone.push(vertebralArch(STALK, { q: 0.45, pitch: 0.4, scale: (t) => 1 - 0.4 * t, vert: { r: 0.085, h: 0.09, proc: 0.12, trans: 0.09 }, back: [0, 0, 1] }));
-    bone.push(rootFlare([0.03, 0, 0.5], [0, 1, 0], 0.1, { q: far ? 0.3 : 0.7, seg: 12, nv: 5, seed: 4, spread: 1.9, h: 0.26, roots: 4 }));
-    bone.push(boneKnot(KNOT, 0.1, { q: k, seed: 12, sx: 1.2 }));
-    // the base: a swollen ring of bone round her feet, a dark plate with the vent's slits, small roots gripping the floor
-    bone.push(latheX([[0.455, 0.072], [0.485, 0.082], [0.515, 0.105], [0.55, 0.07]], { seg: far ? 9 : 20 }));
-    chitin.push(latheX([[0.51, 0.1], [0.58, 0.09], [0.66, 0.072], [0.73, 0.066], [0.765, 0]], { seg: far ? 9 : 14 }));
-    chitin.push(latheX([[0, 0.078], [0.2, 0.08], [0.465, 0.072]], { seg: far ? 7 : 16 }));
-    if (!far) for (let i = 0; i < 7; i++) { const a = (i + 0.6) / 7 * TAU, l = 0.72 + 0.05 * (i % 3); bone.push(sweep([ring(a, 0.49, 0.14), ring(a + 0.12, 0.58, 0.1), ring(a + 0.3, l, 0.075), ring(a + 0.42, l + 0.04, 0.0)], (t) => (0.04 - 0.028 * t) * (1 + 0.15 * Math.sin(t * 20)), { radial: 5, segs: 4, cap: true })); }
-    // the ribs that hold the glass, fused into the ring below and the crown above, the middle one on the stalk
+    const far = q < 0.7, bone = [], chitin = [], sinew = [], resin = [], glow = [], out3 = (a, up = 0.15) => ring(a, 1, up);
+    // ---- the spine: a cord threaded with vertebrae, thick where it leaves the floor, slim over the hood, a horn at its end
+    sinew.push(sweep(STALK, (t) => 0.075 - 0.03 * t, { radial: far ? 4 : 6, nseg: far ? 7 : 16, cap: true }));
+    const L = CURVE.getLength(), P0 = new THREE.Vector3(), T = new THREE.Vector3(), B = new THREE.Vector3(), X = new THREE.Vector3(), M = new THREE.Matrix4();
+    for (let d = 0.2, i = 0; d < L - 0.05; i++) {
+      const t = d / L, k = 1.05 - 0.45 * t, step = (far ? 0.42 : 0.158) * (1.12 - 0.35 * t), long = 1 + 0.35 * Math.sin(i * 2.1);
+      const body = latheX([[0.058, -0.052], [0.088, -0.034], [0.066, 0.006], [0.086, 0.04], [0.056, 0.054]], { seg: far ? 5 : 6, a0: 0.5 });
+      const g = [body, sweep([[0, 0.02, 0.05], [0, -0.01, 0.13], [0, -0.06, 0.13 + 0.09 * long]], (u) => 0.03 * (1 - 0.85 * u), { radial: 3, nseg: 2, cap: false })];
+      if (!far) for (const x of [-1, 1]) g.push(sweep([[x * 0.05, 0.015, 0.03], [x * (0.13 + 0.02 * long), 0.0, 0.055]], (u) => 0.024 * (1 - 0.75 * u), { radial: 3, nseg: 1, cap: false }));
+      CURVE.getPointAt(t, P0); CURVE.getTangentAt(t, T); B.set(0, T.z, -T.y); if (B.lengthSq() < 1e-6) B.set(0, 0, 1); B.normalize().negate();
+      X.crossVectors(T, B).normalize(); B.crossVectors(X, T);
+      M.makeBasis(X, T, B).scale(new THREE.Vector3(k, k, k)).setPosition(P0);
+      for (const h of g) bone.push(h.applyMatrix4(M));
+      d += step;
+    }
+    bone.push(ribBand([[0, 2.68, -0.25], [0, 2.6, -0.38], [0, 2.47, -0.5], [0.01, 2.35, -0.565]], 0.05, { q: far ? 0.3 : 0.5, segs: 14, tip: 0.12, head: 1.3, k: 0.7, keelSide: 1, twist: 0, up: [0, 0.6, -1] }));
+    // the crest: skin stretched from the spine down to the hood, so that the hook is one body with it
+    const rim = [];
+    for (let i = 0; i <= 6; i++) { const t = 0.66 + 0.32 * i / 6, c = CURVE.getPointAt(t); rim.push(c); }
+    for (const x of (far ? [] : [-1, 1])) sinew.push(sheet(6, 2, (u, v) => {
+      const c = rim[Math.round(u * 6)], h = hood(x * (0.12 + 2.86 * u), u < 0.5 ? 0.35 + 0.8 * u : 0.75 - 0.45 * (u - 0.5), 0.005);
+      return [c.x + (h[0] - c.x) * v + x * 0.045 * (1 - v), c.y + (h[1] - c.y) * v - 0.05 * Math.sin(Math.PI * v), c.z + (h[2] - c.z) * v];
+    }));
+    // ---- the foot: a gnarled mass the ribs, the roots and the glass grow out of; the floor she stands on, dark and flat
+    const nu = far ? 10 : 24, gn = (a, f) => 1 + f * (0.05 * Math.sin(5 * a + 1) + 0.035 * Math.sin(11 * a));
+    sinew.push(sheet(nu, far ? 2 : 4, (u, v) => {
+      const a = u * TAU, r = glassR(a, 0.1), f = v, y = [0.075, 0.135, 0.105, 0.05, -0.02][far ? [0, 1, 4][Math.round(v * 2)] : Math.round(v * 4)];
+      return ring(a, (r - 0.012 + 0.17 * f) * gn(a, f), y * (0.85 + 0.25 * Math.sin(7 * a + 2) * (f > 0 ? 1 : 0)));
+    }));
+    chitin.push(sheet(far ? 8 : 16, 1, (u, v) => ring(u * TAU, (glassR(u * TAU, 0.1) - 0.005) * v, 0.076)));
+    if (!far) for (let i = 0; i < 6; i++) {
+      const a = [1.35, -1.3, 1.95, -1.9, 2.86, -2.7][i], r = glassR(a, 0.1), w = 0.35 * (i % 2 ? -1 : 1), l = 0.12 + 0.04 * (i % 3);
+      bone.push(sweep([ring(a, r + 0.03, 0.13), ring(a + w * 0.3, r + 0.1, 0.12), ring(a + w * 0.7, r + 0.1 + l * 0.6, 0.055), ring(a + w, r + 0.1 + l, -0.005)], (t) => (0.036 - 0.028 * t) * (1 + 0.18 * Math.sin(t * 17)), { radial: 4, nseg: 4, cap: true }));
+    }
+    // ---- four ribs carry the glass: rooted in the foot, spread at the crown; skin between them below and above
     RIBS.forEach((a, i) => {
-      const p = [ring(a, 0.512, 0.03), ring(a + 0.03, 0.508, 0.6), ring(a - 0.03, 0.51, 1.3), ring(a, 0.5, 1.9), ring(a * 0.96, 0.45, 2.2)];
-      if (i || far) bone.push(ribBand(p, 0.036, { q: far ? 0.3 : 0.5, segs: far ? 3 : 7, tip: 0.6, head: 1.5, twist: 0.5, k: 0.7, keelSide: 1, up: ring(a, 1, 0) }));
-      if (!far && i) chitin.push(tendonWrap(p, 0.1, 0.18, 0.03, { q: 0.4, turns: 1.5 }));
+      const s = a < 0 ? -1 : 1, p = [at(a - s * 0.1, 0.0, 0.16), at(a - s * 0.03, 0.17, 0.065), at(a, 0.6, 0.04), at(a + s * 0.02, 1.25, 0.046), at(a, 1.85, 0.05), at(a, 2.08, 0.06), at(a, 2.2, 0.03)];
+      bone.push(ribBand(p, i < 2 ? 0.058 : 0.047, { q: far ? 0.3 : 0.5, segs: far ? 2 : 6, radial: 6, tip: 1.2, head: 1.7, twist: 0.3, k: 0.6, keel: 0.4, keelSide: 1, up: out3(a, 0),
+        width: (t) => 0.62 + 0.5 * Math.exp(-((t / 0.09) ** 2)) + 0.55 * Math.pow(Math.max(0, (t - 0.78) / 0.22), 1.5) + 0.07 * Math.sin(t * 26 + i) }));
     });
-    // the back between the ribs: a web of black skin, so that she stands before the dark and not before a wall
-    if (!far) for (const s of [-1, 1]) {
-      const a = [ring(s * 0.12, 0.505, 0.12), ring(s * 0.1, 0.505, 1.1), ring(s * 0.08, 0.485, 2.1)], b = [ring(s * 0.95, 0.505, 0.12), ring(s * 0.95, 0.505, 1.1), ring(s * 0.93, 0.46, 2.1)];
-      chitin.push(webbing(a, b, { q: 0.6, nu: 8, nv: 3, sag: 0.03, sagDir: ring(s * 0.5, 1, 0), ties: 2 }));
+    if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.55, 0.42], [-0.86, -JAMB, 0.45, 0.5], [JAMB, TAU - JAMB, 0.004, 0.13], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
+      const arch = (u) => Math.pow(Math.abs(2 * u - 1), 1.7);
+      if (lo) sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 0.09 + v * (0.1 + lo * arch(u)), 0.028 + 0.012 * Math.sin(u * 19))));
+      sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * arch(u)), 0.03 + 0.01 * Math.sin(u * 19))));
     }
-    // the rest behind her head: a slim black keel standing inside the glass
-    chitin.push(sweep([[0, 1.15, 0.45], [0, 1.4, 0.435], [0, 1.75, 0.435], [0, 1.98, 0.45]], (t) => 0.018 + 0.022 * Math.sin(Math.PI * t), { radial: far ? 4 : 7, segs: 5, cap: true }));
-    // the hood: a dome of amber held in a cage of black horn, a thick crown under it with a socket for each lens
-    const dome = (r, y0) => { const p = []; for (let i = 0; i <= (far ? 3 : 6); i++) { const a = i / (far ? 3 : 6) * Math.PI / 2; p.push([Math.cos(a) * r, y0 + Math.sin(a) * r * 0.72]); } return p.reverse(); };
-    resin.push(latheX(dome(0.44, 2.22), { seg: far ? 8 : 15 }));
-    chitin.push(latheX([[0.4, 2.13], [0.46, 2.115], [0.495, 2.16], [0.49, 2.22], [0.43, 2.26]], { seg: far ? 9 : 22 }));
-    if (!far) bone.push(sweep(pathArc([0, 2.255, 0], 0.452, 0, TAU, 30), (t) => 0.02 + 0.008 * Math.sin(t * TAU * 9), { closed: true, radial: 3, segs: 22, up: [0, 1, 0] }));
-    for (let i = 0; i < (far ? 3 : 7); i++) {
-      const a = (i + 0.5) / (far ? 3 : 7) * TAU, p = [ring(a, 0.485, 2.2), ring(a + 0.1, 0.4, 2.42), ring(a + 0.16, 0.2, 2.55), [0, 2.585, 0.0]];
-      chitin.push(ribBand(p, 0.032, { q: 0.45, segs: 8, tip: 0.5, head: 1.5, keelSide: 1, up: ring(a, 1, 0.6) }));
-    }
+    // the dark behind her: two panels of ribbed black skin against the glass's back, the spine seen between them
+    for (const s of (far ? [] : [-1, 1])) sinew.push(sheet(7, 5, (u, v) => { const a = s * (0.17 + 0.62 * u), y = 0.1 + 2.0 * v; return at(a, y, 0.024 - (i7(u) ? 0.014 : 0) - 0.005 * Math.sin(v * 9 + s)); }));
+    // the rest behind her head: a slim black keel standing against the glass
+    chitin.push(sweep([[0, 1.2, 0.488], [0, 1.45, 0.482], [0, 1.75, 0.478], [0, 1.95, 0.462]], (t) => 0.01 + 0.012 * Math.sin(Math.PI * t), { radial: far ? 3 : 5, nseg: 4, cap: true }));
+    // ---- the hood: amber under dark scutes that grip the crown like fingers; its front left open under the horn
+    resin.push(sheet(far ? 8 : 21, far ? 2 : 5, (u, v) => hood(u * TAU, v, 0)));
+    const fingers = far ? [0.8, -0.8, 2.3, -2.3] : [0.62, -0.7, 1.42, -1.36, 2.26, -2.2];
+    fingers.forEach((a, i) => {
+      const p = [hood(a * 0.55, 0.9, 0.03), hood(a * 0.86, 0.68, 0.045), hood(a, 0.42, 0.045), hood(a * 1.03, 0.14, 0.035), ring(a * 1.04, 0.535, 2.265)];
+      chitin.push(ribBand(p, 0.105, { q: far ? 0.3 : 0.5, segs: 9, radial: 6, k: 0.32, keel: 0.5, keelSide: 1, twist: 0, up: out3(a, 0.7), width: (t) => (0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.25 + 0.05))) * (1 - 0.72 * sm((t - 0.55) / 0.45)) }));
+    });
+    // the crown: horn, its upper rim a ring of knuckles, twelve eyes set round it under heavy lids
+    chitin.push(sheet(far ? 9 : 24, far ? 2 : 4, (u, v) => { const a = u * TAU, k = far ? [0, 2, 4][Math.round(v * 2)] : Math.round(v * 4); return ring(a, [0.43, 0.485, 0.545, 0.545, 0.44][k] + (k > 0 && k < 4 ? 0.008 * Math.cos(a * LENS - 1.56) : 0), [2.14, 2.1, 2.15, 2.25, 2.305][k]); }));
     if (!far) {
-      for (let i = 0; i < LENS; i++) { const a = i / LENS * TAU + 0.13, w = i % 3 ? 1 : 1.4; chitin.push(latheX([[0.024 * w, 0.0], [0.04 * w, 0.008], [0.044 * w, -0.012], [0.05 * w, -0.05]], { seg: 6 }).rotateX(Math.PI / 2).rotateY(a).translate(...ring(a, 0.505, 2.185 + 0.012 * (i % 2)))); }
-      // the water spout: outside the glass at her back, through it over her shoulder; and the cell's bulb in the foot of the ring
-      chitin.push(sweep([ring(0.8, 0.52, 0.1), ring(0.78, 0.522, 0.8), ring(0.8, 0.52, 1.52), ring(0.95, 0.45, 1.62)], (t) => 0.014 - 0.006 * t, { radial: 5, segs: 6, cap: true }));
-      resin.push(boneKnot([-0.26, 0.09, -0.44], 0.06, { q: 0.4, seed: 5 }));
-      bone.push(sweep(pathArc([-0.26, 0.085, -0.44], 0.066, 0, TAU, 10), 0.014, { closed: true, radial: 4, segs: 10 }));
-      for (let i = -2; i <= 2; i++) glow.push(sweep([[i * 0.055, 0.084, -0.29 + 0.02 * Math.abs(i)], [i * 0.05, 0.084, -0.2]], 0.006, { radial: 3, segs: 1 }));
-      glow.push(sweep(pathArc([0, 0.09, 0], 0.4, 0, TAU, 20), 0.004, { closed: true, radial: 3, segs: 14 }), sweep(pathArc([0, 2.142, 0], 0.4, 0, TAU, 20), 0.004, { closed: true, radial: 3, segs: 14 }));
+      bone.push(sweep(pathArc([0, 2.285, 0], 0.505, 0, TAU, 36), (t) => 0.02 + 0.009 * Math.cos(t * TAU * LENS), { closed: true, radial: 4, nseg: 36, up: [0, 1, 0] }));
+      for (let i = 0; i < LENS; i++) {
+        const a = i / LENS * TAU + 0.13, w = i % 3 ? 1 : 1.25, y = EYE_Y + 0.012 * (i % 2), put = (g) => g.rotateY(a).translate(...ring(a, EYE_R, y));
+        chitin.push(put(new THREE.SphereGeometry(1, 6, 3).scale(0.058 * w, 0.032 * w, 0.026)));
+        const lid = (h, z, r) => sweep([[-0.068 * w, 0.004, 0.004], [-0.03 * w, h * w, z], [0.03 * w, h * w, z], [0.068 * w, -0.004, 0.004]], (t) => r * (0.35 + 0.65 * Math.sin(Math.PI * t)), { radial: 3, nseg: 4, cap: false });
+        bone.push(put(lid(0.034, 0.026, 0.019))); bone.push(put(lid(-0.032, 0.018, 0.011)));
+      }
+      // ---- its water: a gland on the sill with a dry valve, a vein round the foot, a spout up the rib and through the glass over her shoulder
+      const G = [0.27, 0.115, -0.665];
+      resin.push(boneKnot([G[0], G[1] + 0.02, G[2]], 0.05, { q: 0.4, seed: 5 })); bone.push(sweep(pathArc([G[0], G[1] + 0.005, G[2]], 0.052, 0, TAU, 8), 0.016, { closed: true, radial: 3, nseg: 8 }));
+      chitin.push(latheX([[0.012, 0], [0.018, 0.03], [0.034, 0.045]], { seg: 6 }).translate(G[0], G[1] + 0.06, G[2]));
+      chitin.push(sweep([G, at(2.6, 0.14, 0.15), at(2.1, 0.14, 0.13), at(1.5, 0.14, 0.12), at(1.0, 0.2, 0.1), at(0.98, 0.7, 0.05), at(1.0, 1.4, 0.05), at(0.95, 1.74, 0.03), at(0.9, 1.72, -0.05)], (t) => 0.016 - 0.007 * t, { radial: 4, nseg: 22, cap: true }));
+      // the cell in the foot, on the other side of the sill: a dark amber knot in a socket of bone
+      resin.push(boneKnot([-0.29, 0.13, -0.66], 0.06, { q: 0.4, seed: 8 })); bone.push(sweep(pathArc([-0.29, 0.12, -0.66], 0.064, 0, TAU, 8), 0.017, { closed: true, radial: 3, nseg: 8 }));
+      // the vent's slits before her boots, and the vein of light that climbs the spine
+      for (let i = -2; i <= 2; i++) glow.push(sweep([[i * 0.055, 0.082, -0.36 + 0.02 * Math.abs(i)], [i * 0.05, 0.082, -0.27]], 0.005, { radial: 3, nseg: 1 }));
+      for (const x of [-1, 1]) glow.push(sweep(STALK.slice(0, 7).map((c, i) => [c[0] + x * 0.07 * (1 - 0.07 * i), c[1], c[2] + 0.02]), 0.005, { radial: 3, nseg: 12 }));
     }
     // ---- what moves
-    // the lids over the lenses: petals of horn hung from the crown (the group is drawn down over them)
-    const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; lids.push(ribBand([ring(a, 0.5, 0), ring(a + 0.05, 0.508, -0.07), ring(a + 0.03, 0.47, -0.16)], 0.115, { q: far ? 0.3 : 0.45, segs: 12, tip: 0.5, head: 1, k: 0.12, keelSide: 1, up: ring(a, 1, 0) })); }
-    // the shade: a sleeve of dark rings let down over the glass
-    const pr = []; for (let i = 0; i <= (far ? 8 : 16); i++) pr.push([0.545 + (i % 2 ? 0.024 : 0), -i / (far ? 8 : 16)]);
-    // the perch: a lip of horn on two struts, hinged at the stalk
-    const perch = [latheX([[0.0, 0.0], [0.13, 0.012], [0.155, 0.0], [0.13, -0.025], [0, -0.03]], { seg: 12 }).scale(1, 1, 0.75).translate(0, 0, -0.16)];
-    for (const s of [-1, 1]) perch.push(sweep([[s * 0.07, 0, 0.03], [s * 0.06, -0.04, -0.06], [s * 0.05, -0.02, -0.16]], 0.014, { radial: 4, segs: 5, cap: true }));
-    const out = { base: { bone, chitin, resin, glow }, lids: { chitin: lids }, shade: { chitin: [latheX(pr.reverse(), { seg: far ? 9 : 12 })] }, perch: { chitin: perch } };
-    if (far) delete out.perch;
+    // the lids over the eyes: petals of horn hung from the crown's rim (the group is drawn down over them)
+    const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; lids.push(ribBand([ring(a, 0.53, 0.07), ring(a + 0.02, 0.605, 0.03), ring(a, 0.612, -0.05), ring(a, 0.57, -0.11)], 0.135, { q: far ? 0.3 : 0.45, segs: 14, tip: 0.35, head: 1, k: 0.12, keel: 0.6, keelSide: 1, up: out3(a, 0) })); }
+    // the shade: bands of scutes, each over the next, let down outside the ribs
+    const nb = far ? 5 : 7, shade = sheet(far ? 10 : 22, nb * 2 - 1, (u, v) => {
+      const a = u * TAU, j = Math.round(v * (nb * 2 - 1)), b = Math.floor(j / 2), low = j % 2, y = 2.13 - 1.98 * Math.min(1, (b + (low ? 1.12 : 0)) / nb);
+      return at(a, y, (low ? 0.125 : 0.092) + 0.012 * Math.cos(a * 11 + b * Math.PI)).map((c, k) => (k === 1 ? (c - 2.13) / 1.98 : c));
+    });
+    // the perch: a tongue of horn, folded up into the dark behind her; two pins hold it at the spine
+    const perch = [ribBand([[0, 0.0, 0.0], [0, 0.015, -0.12], [0, 0.0, -0.27], [0, -0.03, -0.36]], 0.13, { q: 0.5, segs: 16, radial: 6, k: 0.17, keel: 0.5, keelSide: -1, twist: 0, up: [0, 1, 0], width: (t) => 0.45 + 0.6 * sm(t * 1.8) - 0.45 * sm((t - 0.8) / 0.2) })];
+    for (const x of [-1, 1]) perch.push(sweep([[x * 0.05, 0, 0.02], [x * 0.075, -0.05, -0.08], [x * 0.06, -0.012, -0.22]], 0.013, { radial: 3, nseg: 4, cap: true }));
+    const out = { base: { bone, chitin, sinew, resin, glow }, lids: { chitin: lids }, shade: { chitin: [shade] }, perch: { chitin: perch } };
+    if (far) { delete out.perch; delete out.base.glow; }
     return out;
   },
 
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
-    // the glass: a fixed shell and the door that slides round it
+    // the glass: a fixed shell and its front, hung on a rib
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.02, 0.12, 0.06), uAlpha: 0.32, uMistC: rawCol(0.69, 1, 0.8), uMist: 0.1 };
     D._mesh(S.g.vigilShell, S.m.glassB, v.glassDv, near).renderOrder = 8;
     v.shell = D._mesh(S.g.vigilShell, S.m.glassF, v.glassDv, v.grp); v.shell.renderOrder = 11;
     D._farGeo(v, v.shell, S.g.vigilFar);
-    v.door = D._mesh(S.g.vigilDoor, S.m.glassF, v.glassDv, near); v.door.renderOrder = 11;
-    // the lenses, a ring that turns by small steps
+    v.door = D._mesh(S.g.vigilDoor, S.m.glassF, v.glassDv, near); v.door.renderOrder = 11; v.door.position.set(HINGE[0], 0, HINGE[2]);
+    // the irises: all twelve glance aside together, each inside its own lids
     v.eyesDv = { uLL: dev.u.uLL, uColor: rawCol(0.5, 0.9, 0.7), uI: 0.2 };
     v.eyes = D._mesh(S.g.vigilEyes, S.m.cryst, v.eyesDv, near);
     v.lids = new THREE.Group(); v.lids.position.set(0, 2.2, 0); v.grp.add(v.lids); D._static(dev, v, 'lids', v.lids);
     v.shade = new THREE.Group(); v.shade.position.set(0, 2.13, 0); v.grp.add(v.shade); D._static(dev, v, 'shade', v.shade);
-    v.perch = new THREE.Group(); v.perch.position.set(0, 0.72, 0.4); near.add(v.perch); D._static(dev, v, 'perch', v.perch);
+    v.perch = new THREE.Group(); v.perch.position.set(0, 0.72, 0.44); near.add(v.perch); D._static(dev, v, 'perch', v.perch);
     // her light: soft sheets in one draw - 0 the pool on the floor, 1 the glow behind her, 2 the hood's underside, 3 the bead on
-    // the stalk, 4 the clue's ring, 5 the hood's heart
+    // the spine, 4 the hood's heart, 5.. a halo on each eye of the crown: the junction's clue
     v.softDv = { uColor: rawCol(1, 1, 1), uI: 1 };
-    v.soft = D._inst(S.g.quad, S.m.glowSoft, v.softDv, 6, v.grp, true); v.soft.renderOrder = 7;
+    v.soft = D._inst(S.g.quad, S.m.glowSoft, v.softDv, SHEETS, v.grp, true); v.soft.renderOrder = 7;
     v.bead = []; for (let i = 0; i <= 16; i++) v.bead.push(CURVE.getPointAt(0.05 + 0.93 * i / 16));
     // (the sheets that stay where they are: laid once; the frame moves the bead and the pool's size)
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
     const lay = (i, p, rx, ry, sx, sy) => v.soft.setMatrixAt(i, M.compose(new THREE.Vector3(...p), Q.setFromEuler(E.set(rx, ry, 0)), new THREE.Vector3(sx, sy, 1)));
-    lay(0, [0, 0.03, -0.25], -Math.PI / 2, 0, 2.2, 2.2); lay(1, [0, 1.25, 0.34], 0, 0, 2.1, 3.7); lay(2, [0, 2.12, 0], -Math.PI / 2, 0, 1.0, 1.0);
-    lay(3, [0, -5, 0], 0, 0, 0.42, 0.42); lay(4, [KNOT[0], KNOT[1], KNOT[2] - 0.13], 0, 0, 0.34, 0.34); lay(5, [0, 2.4, -0.2], -0.5, 0, 0.8, 0.5);
+    lay(0, [0, 0.03, -0.25], -Math.PI / 2, 0, 2.2, 2.2); lay(1, [0, 1.2, 0.46], 0, 0, 1.7, 3.4); lay(2, [0, 2.12, 0], -Math.PI / 2, 0, 1.0, 1.0);
+    lay(3, [0, -5, 0], 0, 0, 0.42, 0.42); lay(4, [0, 2.45, -0.1], -0.5, 0, 0.8, 0.5);
+    for (let i = 0; i < LENS; i++) { const a = i / LENS * TAU + 0.13; lay(5 + i, ring(a, EYE_R + 0.075, EYE_Y), 0, a, 0.3, 0.24); }
     v.netDv = { uColor: rawCol(0.69, 1, 0.8), uI: 0 };
-    v.net = D._flex(STRANDS, 5, 3, S.m.filament, v.netDv, v.att);
+    v.net = D._flex(STRANDS, 4, 3, S.m.filament, v.netDv, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.o = new THREE.Vector3(); v.pole = []; v.loc = new Float32Array(STRANDS * 6); v.tag = new Uint8Array(STRANDS * 3); v.of = null;
-    for (let i = 0; i < 4; i++) v.pole.push(D._toWorld(dev, new THREE.Vector3((i & 1 ? 1 : -1) * (i < 2 ? 0.3 : 0.38), 2.13, i < 2 ? 0.22 : -0.12)));
+    for (let i = 0; i < 6; i++) v.pole.push(D._toWorld(dev, new THREE.Vector3((i & 1 ? 1 : -1) * (i < 2 ? 0.25 : i < 4 ? 0.36 : 0.43), 2.13, i < 2 ? 0.32 : i < 4 ? -0.2 : 0.06)));
     // (all begun as fractions)
     v.s = { lt: 0.01, L: 0.01, fl: 0.01, hope: 0.01, fear: 0.01, net: 0.01, pool: 0.01, back: 0.01, roof: 0.01, bead: 0.01, clue: 0.01, heart: 0.01, run: -0.01, wait: 3.5,
       perch: 0.01, shade: 0.01, hood: 0.01, open: 0.01, step: 0.01, turn: 0.01, ripple: 0.01, duck: 0.01, gd: 0.01, scrub: 0.01, k: 0.01, lit: 0.01, on1: 0.01, sh: 0.99, openAt: -0.01, turnAt: -0.01, perchAt: -0.51 };
@@ -168,15 +246,15 @@ const KIND = {
     s.shade += ((st.shade ? 1 : 0) - s.shade) * (1 - Math.exp(-dt * 2.2));
     s.hood += (shut - s.hood) * (1 - Math.exp(-dt * 2.6));
     s.open += ((st.open ? 1 : 0) - s.open) * (1 - Math.exp(-dt * 1.6));
-    if (Math.abs(s.open - s.openAt) > 5e-4) { s.openAt = s.open; v.door.rotation.y = s.open * 1.9; }            // (a turn is written only when it moves)
+    if (Math.abs(s.open - s.openAt) > 5e-4) { s.openAt = s.open; v.door.rotation.y = -1.8 * s.open; }            // (a turn is written only when it moves)
     v.shade.visible = s.shade > 0.015; v.shade.scale.y = 0.05 + 1.98 * s.shade;
     v.lids.scale.y = 0.18 + 0.82 * s.hood; v.lids.visible = f.full && s.hood > 0.02;       // (a hand long: not seen past 40 m)
     v.eyes.visible = s.hood < 0.9;
     v.door.visible = v.shell.visible = s.shade < 0.97;
-    // the lens ring: four degrees every three seconds while the hall is watched
-    if (live && !still && !shut && st.rel !== 2 && st.lt > 0) s.step += dt;
+    // the irises: a glance aside every three seconds while the hall is watched (st.rel 0: her eyes are open and on duty)
+    if (live && !still && !shut && !st.rel && st.lt > 0) s.step += dt;
     if (s.step > 3) { s.step -= 3; v.steps++; }
-    s.turn += (v.steps * 0.0698 - s.turn) * (1 - Math.exp(-dt * 9));
+    s.turn += (GLANCE[v.steps % 6] - s.turn) * (1 - Math.exp(-dt * 9));
     if (Math.abs(s.turn - s.turnAt) > 5e-4) { s.turnAt = s.turn; v.eyes.rotation.y = s.turn; }
     // 3. the colours: calm green, gold hope, white fear
     const c = v.netDv.uColor, h = s.hope, w = s.fear;
@@ -199,14 +277,14 @@ const KIND = {
     } else if (f.full) for (let i = 0; i < STRANDS; i++) N.hide(i);
     if (f.full) N.commit();
     if (s.perch < 0.2) v.perch.position.y = y;
-    if (Math.abs(s.perch - s.perchAt) > 5e-4) { s.perchAt = s.perch; v.perch.rotation.x = -1.45 * (1 - s.perch); }
+    if (Math.abs(s.perch - s.perchAt) > 5e-4) { s.perchAt = s.perch; v.perch.rotation.x = -1.6 * (1 - s.perch); }
   },
 
   hx(D, dev, v, i, out, f) {
     const s = v.s;
     out.perch = s.perch; out.duck = s.duck; out.away = dev.seed & 1 ? 1 : -1; out.ip = s.hope;
     if (!out.gz) out.gz = [0, 0];
-    out.gz[0] = 0.8 * s.gd;
+    out.gz[0] = -0.8 * s.gd;                                               // (st.gd +1 is HER right: the viewer's left, where a pose's gaze is negative)
   },
 
   // the lamp the hall's surfaces are lit by (the six nearest)
@@ -222,35 +300,39 @@ const KIND = {
   },
 };
 
-// her strands: along each arm from the collar over the shoulder's cap to the elbow and the wrist, two ties across the upper arm,
-// one across the forearm; and four threads from her shoulders up to the hood. Where each begins and ends in its joint's frame is
-// worked out once a person (cut); laceNet only carries the numbers into the world: nothing is made, no number passed on
+// her strands: from a pad on the collar and one behind it three threads fan over the shoulder's cap and run down the sleeve,
+// crossing at the elbow, to a pad above the cuff; ties go round the arm between them; six threads rise from the shoulders to
+// the hood. Where each begins and ends in its joint's frame is worked out once a person (cut); laceNet only carries the numbers
+// into the world: nothing is made, no number passed on. A pad is a thread a finger's breadth long and three times as thick
 function cut(m, v) {
-  const B = m.B, aw = B.armW / 2 + 0.55, ad = (B.armD || B.armW) / 2 + 0.5, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
+  const B = m.B, aw = B.armW / 2 + 0.5, ad = (B.armD || B.armW) / 2 + 0.45, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
   v.of = m;
   for (let q = 0; q < 2; q++) {
-    const s = q ? 1 : -1, x = s * aw, y = s * aw * 0.8, i0 = q * 9;
-    const rows = [[0, x * 0.2, 1.1, -ad * 0.7, 0, x, -UA * 0.5, -ad * 0.35, 0], [0, x * 0.2, 1.1, ad * 0.7, 0, x, -UA * 0.5, ad * 0.35, 0],
-      [0, x, -UA * 0.5, -ad * 0.35, 1, x, -0.6, ad * 0.5, 0], [0, x, -UA * 0.5, ad * 0.35, 1, x, -0.6, -ad * 0.5, 0],
-      [0, y, -UA * 0.25, -ad, 0, y, -UA * 0.25, ad, 1], [0, y, -UA * 0.72, -ad, 0, y, -UA * 0.72, ad, 1],
-      [1, x, -0.6, ad * 0.5, 1, x, -LA + 1.4, -ad * 0.2, 0], [1, x, -0.6, -ad * 0.5, 1, x, -LA + 1.4, ad * 0.2, 0], [1, y, -LA * 0.5, -ad, 1, y, -LA * 0.5, ad, 1]];
+    const s = q ? 1 : -1, x = s * aw, y = s * aw * 0.8, i0 = q * ARM, c = 0.9;
+    // [joint, from, joint, to, kind]: kind 0 along the sleeve, 1 round it, 2 a pad
+    const pad = (j, X, Y, Z) => [j, X, Y, Z, j, X + s * 0.12, Y - 0.22, Z, 2];
+    const rows = [[0, x * 0.15, c, -ad * 0.7, 0, x, -UA * 0.42, -ad * 0.45, 0], [0, x * 0.15, c, 0, 0, x, -UA * 0.3, 0, 0], [0, x * 0.15, c, ad * 0.7, 0, x, -UA * 0.42, ad * 0.45, 0],
+      [0, x, -UA * 0.42, -ad * 0.45, 1, x, -0.6, ad * 0.5, 0], [0, x, -UA * 0.3, 0, 1, x, -0.4, 0, 0], [0, x, -UA * 0.42, ad * 0.45, 1, x, -0.6, -ad * 0.5, 0],
+      [0, y, -UA * 0.42, -ad, 0, y, -UA * 0.36, ad, 1], [0, y, -UA * 0.74, -ad, 0, y, -UA * 0.8, ad, 1],
+      [1, x, -0.6, ad * 0.5, 1, x, -LA + 1.3, -ad * 0.15, 0], [1, x, -0.6, -ad * 0.5, 1, x, -LA + 1.6, ad * 0.35, 0], [1, y, -LA * 0.3, -ad, 1, y, -LA * 0.36, ad, 1], [1, y, -LA * 0.62, -ad, 1, y, -LA * 0.56, ad, 1],
+      pad(0, x * 0.15, c, -ad * 0.7), pad(0, x * 0.15, c, ad * 0.7), pad(0, x, -UA * 0.42, -ad * 0.45), pad(0, x, -UA * 0.42, ad * 0.45), pad(1, x, -LA + 1.3, -ad * 0.15), pad(1, x, -LA + 1.6, ad * 0.35)];
     rows.forEach((r, i) => { P.set([r[1], r[2], r[3], r[5], r[6], r[7]], (i0 + i) * 6); T[(i0 + i) * 3] = r[0]; T[(i0 + i) * 3 + 1] = r[4]; T[(i0 + i) * 3 + 2] = r[8]; });
-    for (let r = 0; r < 2; r++) P.set([x * 0.4, 1.0, (r ? -1 : 1) * ad * 0.6], (18 + r * 2 + q) * 6);
+    for (let r = 0; r < 3; r++) P.set([x * (r === 2 ? 0.75 : 0.15), r === 2 ? 0.2 : c, (r === 2 ? 0 : r ? -1 : 1) * ad * 0.7], (ARM * 2 + r * 2 + q) * 6);
   }
 }
 function laceNet(m, v, N) {
   if (v.of !== m) cut(m, v);
   const P = v.loc, T = v.tag, a = v.a, b = v.b;
-  for (let i = 0; i < 18; i++) {
-    const right = i > 8, sh = right ? m.j.shoulderR : m.j.shoulderL, el = right ? m.j.elbowR : m.j.elbowL, o = i * 6;
-    if (i === 0 || i === 9) { sh.localToWorld(OUT0.copy(ZERO)); sh.localToWorld(v.o.copy(right ? XR : XL)); v.o.sub(OUT0).normalize(); }      // (outward from this arm)
+  for (let i = 0; i < ARM * 2; i++) {
+    const right = i >= ARM, sh = right ? m.j.shoulderR : m.j.shoulderL, el = right ? m.j.elbowR : m.j.elbowL, o = i * 6, kind = T[i * 3 + 2];
+    if (i === 0 || i === ARM) { sh.localToWorld(OUT0.copy(ZERO)); sh.localToWorld(v.o.copy(right ? XR : XL)); v.o.sub(OUT0).normalize(); }      // (outward from this arm)
     a.fromArray(P, o); b.fromArray(P, o + 3);
     (T[i * 3] ? el : sh).localToWorld(a); (T[i * 3 + 1] ? el : sh).localToWorld(b);
-    if (T[i * 3 + 2]) N.set(i, a, b, HOOP, W0, v.o); else N.set(i, a, b, REST, W0, v.o);
+    if (kind === 1) N.set(i, a, b, HOOP, W0, v.o); else if (kind === 2) N.set(i, a, b, ZEROS, PAD, v.o); else N.set(i, a, b, REST, W0, v.o);
   }
-  for (let i = 0; i < 4; i++) {
-    a.fromArray(P, (18 + i) * 6); (i & 1 ? m.j.shoulderR : m.j.shoulderL).localToWorld(a);
-    N.set(18 + i, a, v.pole[i], TIE, W1, NO_UP);
+  for (let i = 0; i < 6; i++) {
+    a.fromArray(P, (ARM * 2 + i) * 6); (i & 1 ? m.j.shoulderR : m.j.shoulderL).localToWorld(a);
+    N.set(ARM * 2 + i, a, v.pole[i], TIE, W1, NO_UP);
   }
 }
 // the second half of a frame: her light, its sheets and the bead (its own function: in one the calls to glowStep outgrow
@@ -266,34 +348,34 @@ function lights(D, dev, v, f) {
   v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
   v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
   v.gdv.uI += glowStep((0.18 * s.live * dev.glowK + 0.5 * on1) - v.gdv.uI);
-  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * s.live - v.eyesDv.uI);
+  v.eyesDv.uI += glowStep((shut || st.rel > 1 ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * s.live - v.eyesDv.uI);
   s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
   s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
   s.roof += glowStep(((0.6 + 0.9 * k) * on1 + 0.9 * s.ripple * s.live) * sh - s.roof);
   s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
   pulseStep(dev, 0.3 * s.live, f);
   // the bead: every eight seconds while the relay sends, at once when a sighting goes
-  if (s.run < 0) { if (s.live && st.rel === 0 && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
+  if (s.run < 0) { if (s.live && !st.rel && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
   s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * s.live : 0) - s.bead);
   const arr = v.soft.instanceMatrix.array, i0 = Math.min(15, Math.floor(Math.max(0, s.run) * 16)), fr = Math.max(0, s.run) * 16 - i0, p0 = v.bead[i0], p1 = v.bead[i0 + 1];
   arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
   const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
-  // the junction's clue: the ring breathes on the server's time, dimmest where the frame is loose
+  // the junction's clue: the halos round the crown breathe on the server's time, dimmest where the frame is loose
   const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
   if (typeof cl === 'number') {
     const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-    s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * s.live - s.clue);
+    s.clue += glowStep((still ? 0.3 : 0.05 + 0.75 * timingGlow(T, cl)) * s.live - s.clue);
   } else s.clue += glowStep(-s.clue);
   const col = v.soft.instanceColor.array;
-  for (let i = 0; i < 6; i++) {
-    const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.clue : s.heart, j = i * 3;
-    if (i === 5) { col[j] = g; col[j + 1] = g * 0.55; col[j + 2] = g * 0.18; } else { col[j] = c.r * g; col[j + 1] = c.g * g; col[j + 2] = c.b * g; }
+  for (let i = 0; i < SHEETS; i++) {
+    const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.heart : s.clue, j = i * 3;
+    if (i === 4) { col[j] = g; col[j + 1] = g * 0.55; col[j + 2] = g * 0.18; } else { col[j] = c.r * g; col[j + 1] = c.g * g; col[j + 2] = c.b * g; }
   }
   v.soft.instanceMatrix.needsUpdate = true; v.soft.instanceColor.needsUpdate = true;
 }
 export default KIND;
 
-// ---- its voice: a faint ring of glass when her light rises or falls, a dry click at each step of the lenses
+// ---- its voice: a faint ring of glass when her light rises or falls, a dry click at each glance of the irises
 export function sound(D, dev, au, k, f) {
   const c = au.ctx, v = dev.vis;
   if (!dev.snd) {

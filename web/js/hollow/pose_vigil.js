@@ -3,7 +3,8 @@
 //
 // What the kind gives this pose each frame (KIND.hx, hold extras; every one of them may be missing):
 //   perch  0..1  how far the perch is down and taking her weight (eased by the kind)
-//   gz     [x,y] her eyes slid deliberately aside: her sign to someone the hive must not find (the server's st.gd)
+//   gz     [x,y] her eyes slid deliberately aside: her sign to someone the hive must not find (st.gd +1, her right, comes as a
+//                negative x: the picture's left)
 //   ip     0..1  a flare of hope going through her
 //   duck   0..1  she is averting: eyes down and shut, her head turned from what she will not see
 //   away   -1..1 which way her head turns then
@@ -33,7 +34,10 @@ registerPose('vigil', {
     const w = Math.sin(t * 0.08 * TAU + ph);
     p.pelvisZ = 0.03 * w * (1 - k); p.spineZ = -0.02 * w * (1 - k);
     // 2. the arms hang; a struggle draws the arms up under the net, now one, now the other, and turns her
-    arms(p, -0.05, 0.1);                                                        // (close in: the glass is a hand's breadth away)
+    // (a tall broad build's elbows would reach the glass: hers come in and a little forward, her forearms across her front)
+    const wide = c01((B.chestW / 2 + B.armW - 6.4) / 2.6);
+    arms(p, -0.05 - 0.04 * wide, 0.1 + 0.28 * wide);
+    p.shLX += 0.1 * wide; p.shRX += 0.1 * wide; p.shLY = -0.3 * wide; p.shRY = 0.3 * wide;
     const wl = Math.sin(t * 2.1 + ph), wr = Math.sin(t * 1.8 + ph + 2.2), gl = wl > 0 ? wl * C.sg : 0, gr = wr > 0 ? wr * C.sg : 0;
     p.shLX += 0.1 * gl; p.elL += 0.3 * gl; p.shRX += 0.1 * gr; p.elR += 0.3 * gr;
     p.shLY -= 0.5 * gl; p.shRY += 0.5 * gr;                                      // (across her front: the glass is close on both sides)
@@ -43,6 +47,9 @@ registerPose('vigil', {
     const near = has(m, 'engaged', 'plead', 'call') || m === 'talk' ? 1 : 0;
     o.lean = -0.03 * near * (1 - k) - 0.015 * ip;                                  // (forward: toward whoever is there)
     p.headX = (p.headX || 0) - 0.12 * ip + 0.3 * dk;
+    // (the glass stands a hand's breadth behind her head and before her brow: neither fear nor grief throws her into it)
+    const back = p.spineX + p.chestX;
+    if (back > 0.1) { p.spineX *= 0.1 / back; p.chestX *= 0.1 / back; } else if (back < -0.34) { p.spineX *= -0.34 / back; p.chestX *= -0.34 / back; }
     // 4. keeping watch her head goes round slowly, wider than the mode's own turn; averting it turns away and stays there
     if (m === 'watch') p.headY = (p.headY || 0) + 0.22 * calm * Math.sin(t * 0.13 * TAU + ph);
     const aw = h.away;
@@ -65,7 +72,7 @@ registerPose('vigil', {
     { hold: { m: 'watch' }, label: 'watch' },
     { hold: { m: 'engaged', ip: 1 }, s: { expr: ['curious', 0.6] }, label: 'a flare of hope: she comes to the glass' },
     { hold: { m: 'silence', duck: 1, away: 1 }, s: { expr: ['uneasy', 0.6] }, label: 'she looks away' },
-    { hold: { m: 'defiant', gz: [0.8, 0] }, label: 'her eyes slide aside: that way' },
+    { hold: { m: 'defiant', gz: [-0.8, 0] }, label: 'her eyes slide aside, to her right: that way' },
     { hold: { m: 'doze', perch: 1, sa: 0.5 }, label: 'asleep on the perch' },
     { hold: { m: 'watch', perch: 1, sa: 0.4 }, label: 'watching from the perch' },
     { hold: { m: 'struggle', sg: 1 }, s: { expr: ['scared', 0.7] }, label: 'pulling at the net' },
