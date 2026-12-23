@@ -1,0 +1,2 @@
+0ae591d6 THE GENERATOR IS FINAL as far as anything known: sixteen layouts, no player's hive on the first plan, room for the rails in every hall and both rings. Includes factory-next d219a82. Merge at once, ways1 on top of it.
+         Proved so far: the first plan byte for byte factory-next's (30 plans, 0 differences); variants 1-6 small and medium, 1-4 large green, the rest of the matrix is running (what it finds comes as a second commit). Notes for ways1: runs/ways1/from_z6.md
