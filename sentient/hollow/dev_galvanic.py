@@ -118,7 +118,7 @@ class Line:
     helps), ease (what the warm cushions leave of the draw), wet, dry (the gutters: what the cisterns leave them, and
     whether that is too little for the string to run at all)."""
     __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "who", "up", "share", "help", "ease",
-                 "loads", "fac", "wet", "dry")
+                 "loads", "fac", "wet", "dry", "got")
 
     def __init__(self, hive, dev, lst):
         self.hive, self.dev = hive, dev
@@ -135,7 +135,7 @@ class Line:
         self.wet = water_f(dev)
         self.dry = self.wet < (WET_AT if (dev.get("proc") or {}).get("dry") is True else DRY_AT)
         self.up = self.closed() and not self.dry
-        self.share, self.help = [0.0] * SEATS, {}
+        self.share, self.help, self.got = [0.0] * SEATS, {}, [0.0] * SEATS       # (got: what her neighbours take off each)
         for i in live:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
             if near:
@@ -144,6 +144,8 @@ class Line:
                 if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals
                     near = [min(near, key=lambda j: (self.q[j], -f_(self.med[j].get("strain")), j))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
+                for j in near:
+                    self.got[j] += self.share[i] / len(near)
         self.ease = 1.0 - WARM_K * warm_f(dev)
         self.loads = self.fac = None                    # (made once, when first asked for)
 
@@ -164,8 +166,7 @@ class Line:
         it open - a promise the panel can keep whatever the others do."""
         if not (self.on if most else self.up) or self.kinds[i] != "cell":
             return 0.0
-        return load(self.share[i], i in self.help, 0.0 if most else
-                    sum(self.share[j] / len(self.help[j]) for j in self.helpers(i))) * self.ease
+        return load(self.share[i], i in self.help, 0.0 if most else self.got[i]) * self.ease
 
     def drain(self, i):
         return self.load(i) * pace(f_(self.med[i].get("strain")))
