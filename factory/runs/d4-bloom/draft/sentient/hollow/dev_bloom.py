@@ -110,10 +110,11 @@ class Bloom(DV.Kind):
     kind = "bloom"
 
     def body_at(self, dev, slot, n=None):
-        """On her back in the trough: head over the anchor, feet over the foot bar, on the side away from the facing."""
+        """On her back in the trough, over the anchor's cell and the foot bar's: head toward the facing, feet away from it (a woman
+        lying faces up with her head along her yaw, 0.71 of her height before her origin and her soles 0.3 behind it)."""
         a = dev["a"]
         dx, dz = DV.DIRS[int(dev.get("f", 0)) & 3]
-        k = 0.5 - 0.22 * dev_basic._h(n)
+        k = 0.5 + 0.2065 * dev_basic._h(n)
         return [a[0] + 0.5 - dx * k, a[1] + 0.5, a[2] + 0.5 - dz * k], DV.yaw_of(dev.get("f", 0))
 
     def st0(self, dev):
