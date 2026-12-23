@@ -1,26 +1,7 @@
-# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_9f6afd66-c02; written 2026-12-23T13:17Z)
+# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_9f6afd66-c02; written 2026-12-23T13:19Z)
 
 ## agent a04366e91542bfc80
 
-- SAID  My `vals()` is now about a third of the pass, and the rest is the framework reading the widgets. I'll check which of my controls make that part expensive.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; cat > $S/wid.py <<'E'
-import sys,os,time,statistics as st
-exec(open(os.path.dirname(os.path.abspath(__file__))+"/prof.py").read().split("for tab in")[0])
-import pstats,cProfile
-p=cProfile.Profile();p.enable()
-for i in range(1000): P.values(H,b.hive,b.dev,0,"held",H.devices)
-p.disable();s=pstats.Stats(p)
-for f,(cc,nc,tt,ct,_) in sorted(s.stats.items(),key=lambda x:-x[1][3])[:34]: print("%-22s %4s %-18s %6.1f calls tot %.3f cum %.3f"%(os.path.basename(f[0]),f[1],f[2],nc/1000,tt,ct))
-S=b.k.controls if hasattr(b.k,"controls") else None
-print({t:len(v) for t,v in
-- GOT   ['Air', 'BAND_MID', 'Bed', 'CARE', 'CM', 'COSMETIC', 'Conn', 'Ctx', 'D', 'DAY', 'Did', 'ECO', 'FRAMEWORK_SNAP', 'GH', 'Ground', 'HERE', 'HS', 'Her', 'I', 'KIN', 'KS', 'LG', 'LM', 'NOMINAL', 'NPC', 'P', 'PROFILES', 'Panel', 'People', 'ROOT', 'Refused', 'SPECS_P
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; cat $S/world.out; (setsid nohup bash $S/acc.sh light > $S/acc_light.out 2>&1; setsid nohup bash $S/acc.sh heavy > $S/acc_heavy.out 2>&1) & 
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard; cd $S/wt && git checkout -q -- . && git checkout -q --detach fp/d2-orchard && cd - >/dev/null
-/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-orchard browser 600 node tools/hollow_devices_gallery.mjs --kinds orchard --sheets device --size 640x480 --port 8947 --out $O/r2final | tail -1; python3 -B $S/shot.py r2c "0.5, 5.2, 0.12, 3.665, 1.9"
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/*_kind.log | xargs grep -l -- "--world\|real session" | head -1); echo $L; tail -30 $L | cut -c1-250; cat $S/acc_light.out
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/close1.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/r2final/orchard.png
-- GOT   d2-orchard node rc=0 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/125307_8776_node.log / d2-orchard node rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/125342_9313_node.log /  / d2-or
 - GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/125133_7013_test_hollow_kind.log / # hrun d2-orchard heavy 1500 :: python3 -B tests/test_hollow_kind.py --kind orchard --world / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktr
 - GOT   
 - GOT   
@@ -119,3 +100,14 @@ E
 bash $S/gate.sh | grep -v static | cut -c1-150
 $F/plan/bin/hrun d2-orchard light 600 tests/test_holl
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/close1.png
+- GOT   ok   near: 11 draws (14), 29906 triangles (30000), its base the batch's; in demo.st2, its busiest state, 11 and 29906 / ok   far: 2 draws (4; 2 of its own in a batch), 5608 triangles = 19 % of the near ones (40 %) / ok   frame() 0.0305 ms a device, the middle of 6
+- GOT   
+- SAID  The root blends in now. Safety and cantor2 went fully green after the merge. The fit gate found something again, so I'll check what.
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs; grep -A8 "^FAIL" 131512*people.log | cut -c1-200; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; python3 -B /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/walls.py 2>&1 | tail -1 | cut -c1-500
+- GOT   FAIL nothing of orchard inside her body or through her skirt, at every seat (6; 599213 points of it within her reach) /        seat 0: sinew | upper arm 2.0 cm at (-1.40, 0.90, 2.04) (1.67 m, long skirt, panic) /        seat 4: sinew | upper arm 2.0 cm at (2.46, 0
+- SAID  The moved back pad's edge is 2.0 cm into her upper arm when she panics, right at the limit. I'll narrow the pad by 1.7 cm a side.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+sed -i 's/0\.215 \* (1\.06 - 0\.2 \* t \* t)/0.215 * (0.98 - 0.12 * t * t)/' web/js/hollow/kind_orchard.js; git diff | grep -c "0.98 - 0.12"
+$F/plan/bin/hrun d2-orchard light 600 tests/test_hollow_people.py --no-browser --kind orchard|tail -1; grep -A8 "^FAIL" $(ls -t $F/runs/d2-orchard/logs/*people.log|head -1)|cut -c1-200
+bash $S/gate.sh | grep -v static | cut -c1-150
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

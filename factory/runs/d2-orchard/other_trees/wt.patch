@@ -1,6 +1,6 @@
 # worktree wt on f6381bee449a2b18962092025f3d4de3f3eb68bb
 diff --git a/web/js/hollow/kind_orchard.js b/web/js/hollow/kind_orchard.js
-index 247d1c7d..282086b2 100644
+index 247d1c7d..d158ccb6 100644
 --- a/web/js/hollow/kind_orchard.js
 +++ b/web/js/hollow/kind_orchard.js
 @@ -50,8 +50,10 @@ const STALK = GROW.map((g, k) => {
@@ -11,7 +11,7 @@ index 247d1c7d..282086b2 100644
 +const PLEAT = (a) => { const m = (0.72 + 0.42 * Math.abs(Math.cos(3.5 * a))) * (1 + 0.07 * Math.sin(2 * a + 1)); return [m * Math.cos(a), m * Math.sin(a)]; };
  const SHIN = (a) => { const m = 1 + 0.27 * Math.cos(3 * a); return [m * Math.cos(a), m * Math.sin(a)]; };      // (a toe's: three sharp crests)
 -const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.36, -0.04), at(k, 0, 0.46, 0.14)]; });
-+const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.33, -0.2), at(k, 0, 0.42, -0.08)]; });
++const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.36, -0.2), at(k, 0, 0.51, -0.12)]; });
  // the feed root: from the trunk's foot out along the floor between two couches, up into the cup
  const FEED = [[0, 0.3, 0.4], [0.1, 0.13, 1.0], [-0.08, 0.1, 1.7], [0.1, 0.1, 2.4], [0.02, 0.2, 2.95], [0.07, 0.5, 3.2], [CUP[0], CUP[1] - 0.09, CUP[2]]];
  
@@ -62,11 +62,11 @@ index 247d1c7d..282086b2 100644
    reads: ['dr', 'fr', 'tx', 'warm', 'ln', 'up', 'po'],
    budget: { draws: 14, drawsFar: 4, tris: 30000 },
 -  view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],
-+  view: [0.5, 4.2, 0.35, 2.9, 1.9], detail: [-1.05, 0.6, 1.8, 1.9, 4.4, 0.1], cam: [9.5, 3.2, -0.12],
++  view: [0.5, 4.2, 0.35, 2.9, 1.9], detail: [-1.15, 0.7, 2.0, 2.2, 2.4, 0.25], cam: [9.5, 3.2, -0.12],
    beacons: GROW.map((g, k) => { const p = at(k, FX, g[3] - 0.18, FZ); return [p[0], p[1], p[2], 0.55, '#e8a040', (d) => (0.25 + 0.6 * c01(d.st.fr)) * d.glowK]; }),
    pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], [-0.62, 0, 2.9, 0.45, 1.15, 3.45], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
    // (for the loading arms: gel and salt go into the cup from above; the full flasks hang in the rack)
-@@ -319,7 +324,7 @@ const KIND = {
+@@ -319,12 +324,12 @@ const KIND = {
      }
      bone.push(boneKnot([TOP[0], TOP[1] - 0.05, TOP[2]], 0.24, { q: far ? 0.3 : 0.9, seed: 3, sy: 0.9 }));
      // the root mass: one dark furrowed body the trunk rises out of
@@ -75,3 +75,9 @@ index 247d1c7d..282086b2 100644
      for (let k = 0; k < N; k++) {
        const [, , , fy, size] = GROW[k];
        // its root: along the floor from the trunk, up into the couch's underside
+       const root = ROOT[k];
+-      chitin.push(sweep(root, (t) => (0.19 - 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.05))) * (1 - 0.3 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.08 * Math.sin(t * 40 + k))), { radial: far ? 4 : 8, nseg: far ? 4 : 10, cap: true, q: 1, profile: far ? FLAT(0.75) : KNURL }));
++      chitin.push(sweep(root, (t) => (0.19 - 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.05))) * (1 - 0.62 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.08 * Math.sin(t * 40 + k))), { radial: far ? 4 : 8, nseg: far ? 4 : 10, cap: true, q: 1, profile: far ? FLAT(0.75) : KNURL }));
+       couch(k, q, far, bone, chitin, sinew);
+       foot(k, far, bone, sinew);
+       // its bough, bound to the crown; its stalk, with the fruit's sepals and the cap of the glass

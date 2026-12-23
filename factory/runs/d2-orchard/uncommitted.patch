@@ -1,5 +1,5 @@
 diff --git a/web/js/hollow/kind_orchard.js b/web/js/hollow/kind_orchard.js
-index c8373a25..46cf994a 100644
+index c8373a25..4fb64466 100644
 --- a/web/js/hollow/kind_orchard.js
 +++ b/web/js/hollow/kind_orchard.js
 @@ -53,7 +53,7 @@ const KNURL = (a) => { const m = 1 - 0.3 * Math.pow(Math.abs(Math.sin(2 * a + 0.
@@ -25,7 +25,7 @@ index c8373a25..46cf994a 100644
 +  C.push(sweep([[0, 0.35, -0.63], [0, 0.385, -0.42], [0, 0.41, -0.15], [0, 0.42, -0.01]], (t) => wide(t * 0.45) * (1 - 0.35 * Math.pow(t, 8)), { radial: far ? 6 : 9, nseg: far ? 3 : 4, cap: true, q: 1, profile: FLAT(0.17), up: [1, 0, 0] }),
 +    sweep([onBack(0.1, 0, -0.17), onBack(0.3, 0, -0.14), onBack(0.62, 0, -0.15), onBack(0.98, 0, -0.31)], (t) => wide(0.45 + 0.55 * t) * (1 - 0.88 * Math.pow(t, 5)), { radial: far ? 6 : 9, nseg: far ? 3 : 6, cap: true, q: 1, profile: FLAT(0.17), up: [1, 0, 0] }));
 +  S.push(sweep([[0, 0.45, -0.36], [0, 0.475, -0.12], [0, 0.472, 0.02]], (t) => 0.2 * (1 - 0.12 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.045 * Math.sin(t * 14))), { radial: far ? 5 : 8, nseg: far ? 2 : 5, cap: true, q: 1, profile: FLAT(0.2), up: [1, 0, 0] }),
-+    sweep([onBack(0.17, 0, -0.007), onBack(0.36, 0, -0.022), onBack(0.6, 0, -0.15)], (t) => 0.215 * (1.06 - 0.2 * t * t) * (1 + (far ? 0 : 0.045 * Math.sin(t * 16))), { radial: far ? 5 : 8, nseg: far ? 2 : 5, cap: true, q: 1, profile: FLAT(0.2), up: [1, 0, 0] }));
++    sweep([onBack(0.17, 0, -0.007), onBack(0.36, 0, -0.022), onBack(0.6, 0, -0.15)], (t) => 0.215 * (0.98 - 0.12 * t * t) * (1 + (far ? 0 : 0.045 * Math.sin(t * 16))), { radial: far ? 5 : 8, nseg: far ? 2 : 5, cap: true, q: 1, profile: FLAT(0.2), up: [1, 0, 0] }));
    for (const s of [-1, 1]) {
 -    // the ribs that hold it: from under the seat out, up beside the back, in at the head
 -    B.push(ribBand([[s * 0.05, 0.27, 0.1], [s * 0.3, 0.24, 0.02], [s * 0.47, 0.36, 0.2], [s * 0.51, 0.6, 0.42], [s * 0.5, 0.84, 0.6], [s * 0.22, 1.1, 0.8]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
