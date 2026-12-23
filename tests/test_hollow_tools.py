@@ -449,12 +449,12 @@ o.hands = { away: at(-0.3, 0.6, 0), chest: at(0, 1.2, -1.4), crown: at(0, 1.95, 
 const armed = model(0, 1.5, [[0.3, 1.5, 0], [0, 2.5, -1.5]]);                          // (its right hand 0.5 m over her crown, pointing down)
 const bare = window.__hands(armed, [her]).near; armed.chore = { prop: 'wand', show: true };
 // ---- a picture that shows someone by the hips with her head out of it: her whole body, her hips close by, her face, far off,
-// from behind the camera
+// from behind the camera, and her face cut by the edge while the middle of her head is just within it
 {
   const G = new T.Group(), hips = new T.Object3D(), head = new T.Object3D(); hips.position.y = 0.9; head.position.y = 1.4; head.scale.setScalar(0.05); G.add(hips, head); G.updateMatrixWorld(true);
   const lone = { j: { hips, head } };
-  const cut = (y, z, ty, far) => { const cam = new T.PerspectiveCamera(45, 4 / 3, 0.05, 50); cam.position.set(0, y, z); cam.lookAt(0, ty, z < 0 ? z - 1 : 0); cam.updateMatrixWorld(true); return window.__headless(cam, [lone, { j: {} }], far).length; };
-  o.headless = { whole: cut(1.2, 2.6, 0.9), hips: cut(1.0, 0.9, 0.9), face: cut(1.6, 0.9, 1.6), far: cut(1.0, 0.9, 0.9, 0.5), behind: cut(0.9, -0.9, 0.9) };
+  const cut = (y, z, ty, far, tz = z < 0 ? z - 1 : 0) => { const cam = new T.PerspectiveCamera(45, 4 / 3, 0.05, 50); cam.position.set(0, y, z); cam.lookAt(0, ty, tz); cam.updateMatrixWorld(true); return window.__headless(cam, [lone, { j: {} }], far).length; };
+  o.headless = { whole: cut(1.2, 2.6, 0.9), hips: cut(1.0, 0.9, 0.9), face: cut(1.6, 0.9, 1.6), far: cut(1.0, 0.9, 0.9, 0.5), behind: cut(0.9, -0.9, 0.9), edge: cut(1.0, -1.5, 0.99, 3, 0) };
 }
 o.hands.tip = [+bare.toFixed(3), +window.__hands(armed, [her]).near.toFixed(3)];
 // ---- how someone lying lies: a made-up body - trunk, head, and a hidden part that is not hers - laid each way from its feet
@@ -560,7 +560,7 @@ def units_checks(o):
     h = o["hands"]
     check(h["away"][0] > 1 and h["chest"][0] < 0.12 and h["chest"][1] == h["chest"][0] and h["crown"][0] < 0.12 and h["crown"][1] > 0.3 and h["nobody"] is None,
           "window.__hands: metres from the hands to a captive's body, her chest told from her head (%s)" % h)
-    check(o["headless"] == {"whole": 0, "hips": 1, "face": 0, "far": 0, "behind": 0}, "window.__headless: a picture of someone's hips with her head out of it is told from one of her whole body or her face (%s)" % o["headless"])
+    check(o["headless"] == {"whole": 0, "hips": 1, "face": 0, "far": 0, "behind": 0, "edge": 1}, "window.__headless: a picture of someone's hips with her head out of it is told from one of her whole body or her face (%s)" % o["headless"])
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
