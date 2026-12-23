@@ -573,17 +573,28 @@ ANDROID_TOUCH = {
 }
 
 
+from ...androids.device_table import DEVICES as _DEVICES                                   # noqa: E402  (each says which rooms want one)
+for _k, _d in _DEVICES.items():
+    for _r, _p in _d["rooms"]:
+        ANDROID_TOUCH[_r] = ANDROID_TOUCH.get(_r, ()) + ((_k, 1, _p),)
+
+
 def android_touch(eng, name, x0, z0, x1, z1, y, plan):
     """In a town with androids: the machines they, or their heads, serve in - last of all, and only where there is room to spare."""
     lvl = float((eng.spec or {}).get("androids") or 0.0) if hasattr(eng, "spec") else 0.0
     if lvl <= 0 or (x1 - x0 + 1) * (z1 - z0 + 1) < 16:
         return
     h = ((x0 * 73856093) ^ (z0 * 19349663) ^ (x1 * 83492791) ^ (y * 2971215073) ^ (int((eng.spec or {}).get("seed") or 0) * 2654435761)) & 0x7FFFFFFF
+    want = []
     for j, (mk, n, p_) in enumerate(ANDROID_TOUCH.get(name, ())):
         for q in range(n):
             h = (h * 1103515245 + 12345 + j) & 0x7FFFFFFF
             if (h >> 8) % 1000 < 1000 * min(0.98, p_ * min(1.4, 0.35 + lvl * 0.65)):
-                _amount(eng, plan, x0, z0, x1, z1, y, mk, 1)
+                want.append(((h >> 4) % 97, mk))
+    # (a room is a room first: so many of them as it has space for, whichever the town came by)
+    most = 1 + (x1 - x0 + 1) * (z1 - z0 + 1) // 34
+    for _, mk in sorted(want)[:most] if len(want) > most else want:
+        _amount(eng, plan, x0, z0, x1, z1, y, mk, 1)
 
 
 def r_bakery(eng, plan, x0, z0, x1, z1, y, k, stations):

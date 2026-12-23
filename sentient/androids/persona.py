@@ -218,6 +218,8 @@ def say(mgr, n, key, chance=1.0, force=False, **kw):
     line = X.pick(mgr.rng, n, key, **dict({"town": mgr.town_name(n)}, **kw))
     if line:
         line = X.garble(mgr.rng, line, n.body.glitch)
+        if (n.ad.get("at") or {}).get("m") == "head_tank":
+            line = X.bubbles(mgr.rng, line)
         mgr.say(n, line)
     return line
 

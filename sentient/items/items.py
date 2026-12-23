@@ -488,6 +488,8 @@ item("coolant", "Coolant Canister", "goods", stack=16, value=9.0, weight=0.9, sp
      tags=["android", "mechanical"])
 item("shell_polish", "Shell Polish", "goods", stack=16, value=6.0, weight=0.3, sprite=spr("jar", "#e8e0d0", "#b07a50"),
      tags=["android", "hygiene", "gift"])
+food("toast", "Buttered Toast", 6, value=1.5, sprite=spr("bread", "#d8a860", "#f0d878"), tags=["baked", "cafe", "cheap", "hot"])
+food("burnt_toast", "Burnt Toast", 2, value=0.2, sprite=spr("bread", "#2a2018", "#4a3a28"), tags=["baked", "cheap"])
 item("governor_shunt", "Governor Shunt", "valuable", stack=4, value=140.0, weight=0.1, sprite=spr("key", "#d06a5a", "#3a3e46"),
      tags=["android", "sketchy", "contraband"])
 

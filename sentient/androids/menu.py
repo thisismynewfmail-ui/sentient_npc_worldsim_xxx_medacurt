@@ -257,7 +257,7 @@ class Menu:
             if c:
                 out.append(["tend:" + k, "%s (%d)" % (words, c), "tend"])
         if ad.get("at") and not dark:
-            out += [["use:" + a, w, "use"] for a, w in MC.FUNCTIONS.get(ad["at"]["m"], ())]
+            out += [["use:" + b[0], b[1], "use"] + b[2:] for b in self.m.devices.buttons(n)]
         return out
 
     # ------------------------------------------------------------------ what it does
@@ -762,7 +762,11 @@ class Menu:
 
     def use(self, conn, n, fn, msg, now):
         at = n.ad.get("at")
-        if not at or n.body.unconscious or fn not in [a for a, _ in MC.FUNCTIONS.get(at["m"], ())]:
+        if not at or n.body.unconscious:
+            return
+        if self.m.devices.use(conn, n, fn, msg, now):
+            return                                            # (the second lot of machines: devices.py)
+        if fn not in [a for a, _ in MC.FUNCTIONS.get(at["m"], ())]:
             return
         mgr, p, rng = self.mgr, self.s.player, self.mgr.rng
         k = at["m"]
@@ -800,12 +804,7 @@ class Menu:
             n.mind.adjust(p.id, like=0.08, trust=0.08)
             return AP.say(mgr, n, "praised", force=True)
         if fn == "seen":
-            seen = [m for m in n.mind.recall(None, n=12) if m.get("kind") in ("witness", "crime", "seen", "help", "kicked", "death", "fight")]
-            if seen and rng.random() < 0.35 + sk * 0.6:
-                return said(("Record: %s." if flat else "%s. I had a very good view.") % seen[0]["text"])
-            ppl = sorted(((a, w) for a, w in (n.d.get("called") or {}).items()), key=lambda x: -x[1])[:3]
-            who = ", ".join(mgr.name_of(a) for a, _ in ppl)
-            return said(("Passed: %s." % who if flat else "%s went by. Nobody looked up." % who) if who else ("Nothing to report." if flat else "Moths, mostly."))
+            return self.seen(n, sk)
         if fn == "log":
             log = (f.get("log") or [])[-4:]
             return said(("Logged: %s." if flat else "I've had %s.") % ", ".join("%s" % w for _, w in log) if log else "Nobody." if flat else "Nobody. Not all day.")
@@ -839,6 +838,18 @@ class Menu:
                 p.wallet = round(p.wallet - 1.0, 2)
                 self.s.push_inventory(conn)
             return self.sing(n, p.id)
+
+    def seen(self, n, sk):
+        """What it has seen from up there."""
+        mgr, rng = self.mgr, self.mgr.rng
+        said = lambda text: mgr.say(n, X.garble(rng, text, n.body.glitch))
+        flat = X.voice(n) == "flat"
+        seen = [m for m in n.mind.recall(None, n=12) if m.get("kind") in ("witness", "crime", "seen", "help", "kicked", "death", "fight")]
+        if seen and rng.random() < 0.35 + sk * 0.6:
+            return said(("Record: %s." if flat else "%s. I had a very good view.") % seen[0]["text"])
+        ppl = sorted(((a, w) for a, w in (n.d.get("called") or {}).items()), key=lambda x: -x[1])[:3]
+        who = ", ".join(mgr.name_of(a) for a, _ in ppl)
+        return said(("Passed: %s." % who if flat else "%s went by. Nobody looked up." % who) if who else ("Nothing to report." if flat else "Moths, mostly."))
 
     def sing(self, n, asked=None):
         """What comes out of a songbox is theirs: the tune, and how much they mean it."""

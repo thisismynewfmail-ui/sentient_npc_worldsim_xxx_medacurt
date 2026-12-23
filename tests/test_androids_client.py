@@ -201,7 +201,7 @@ def main():
         check(str(q["books"]).startswith("book*6") and not q["after"], "an armful is an armful until it is put down")
     if mc:
         K = mc["kinds"]
-        check(len(K) == 20 and all(v["full"] > 60 for v in K.values()), "%d machines, bins and stations" % len(K))
+        check(len(K) >= 46 and all(v["full"] > 60 for v in K.values()), "%d machines, bins and stations: %s" % (len(K), {k: v["full"] for k, v in K.items() if v["full"] <= 60}))
         check(all(K[k]["parts"] > 500 for k in ("limb_bin", "limb_heap", "body_stand")), "what is in a bin is seen in it")
         big = [k for k, v in K.items() if v["box"][0] < -13 or v["box"][3] > 13 or v["box"][2] < -10 or v["box"][5] > 10 or v["box"][1] < -0.5]
         check(not big, "none of them stands far out of its block" + (": %s" % {k: K[k]["box"] for k in big} if big else ""))

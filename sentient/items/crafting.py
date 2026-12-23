@@ -429,6 +429,10 @@ S("head_vendor", "b:head_vendor", {"steel_ingot": 2, "b:glass": 2, "gear": 2, "w
 S("head_jukebox", "b:head_jukebox", {"b:planks_dark": 4, "brass_ingot": 2, "wire": 2, "gear": 1}, "assembly_cradle", 2, 12.0, "crafting")
 S("head_scarecrow", "b:head_scarecrow", {"stick": 4, "rope": 2, "cloth_canvas": 1}, None, 1, 4.0, "crafting")
 S("head_intercom", "b:head_intercom", {"iron_ingot": 1, "wire": 2}, "assembly_cradle", 1, 5.0, "crafting")
+# ... and the second lot of machines (sentient/androids/device_table.py says what each is made of)
+from ..androids.device_table import DEVICES as _DEVICES                                  # noqa: E402
+for _k, _d in _DEVICES.items():
+    S(_k, "b:" + _k, _d["make"], "assembly_cradle", _d["tier"], 8.0 + 4.0 * _d["tier"], "crafting")
 S("limb_bin", "b:limb_bin", {"scrap_metal": 6, "nails": 4}, "recycler_press", 1, 5.0, "crafting")
 S("body_stand", "b:body_stand", {"iron_ingot": 2, "nails": 2}, "recycler_press", 1, 5.0, "crafting")
 S("scrap_iron", "iron_ingot", {"scrap_metal": 4}, "recycler_press", 1, 5.0, "smithing")

@@ -918,6 +918,40 @@ for _k, _label, _prof, _store, _col, _motif in STATION_DEFS_V3:
                             container=27, tags=["station", "work", "android"]))
     PROFESSION_TO_STATION.setdefault(_prof, _k)
 STATION_DEFS = STATION_DEFS + STATION_DEFS_V3
+# the second lot of machines (sentient/androids/device_table.py says what each is).  Appended again: a new one goes at the end of the list
+ANDROID_DEVICE_DEFS2 = [
+    # kind,              label,                 shape,       solid, colour,          light, value
+    ("head_clock",       "Speaking Clock",      "chest",     True,  (92, 54, 32),    0, 58),
+    ("head_mirror",      "Honest Mirror",       "chest",     True,  (188, 150, 132), 8, 52),
+    ("head_teller",      "Fortune Cabinet",     "chest",     True,  (110, 40, 74),   9, 64),
+    ("head_press",       "Daily Head",          "chest",     True,  (66, 70, 76),    3, 84),
+    ("head_vane",        "Weathercock",         "pole",      True,  (84, 118, 104),  0, 34),
+    ("head_siren",       "Siren Post",          "pole",      True,  (196, 52, 40),   7, 48),
+    ("head_switch",      "Switchboard",         "chest",     True,  (98, 62, 38),    5, 78),
+    ("head_examiner",    "Examining Lamp",      "stool",     True,  (214, 224, 224), 13, 90),
+    ("head_safe",        "Strongbox",           "chest",     True,  (70, 78, 82),    0, 96),
+    ("head_mender",      "Mending Machine",     "chest",     True,  (40, 40, 44),    3, 56),
+    ("head_appraiser",   "Appraiser's Eye",     "chest",     True,  (58, 76, 64),    4, 74),
+    ("head_tutor",       "Lesson Machine",      "chest",     True,  (52, 76, 62),    0, 50),
+    ("head_confessor",   "Listening Niche",     "chest",     True,  (124, 120, 112), 8, 60),
+    ("head_organ",       "Choir Stall",         "chest",     True,  (88, 52, 36),    4, 110),
+    ("head_arcade",      "Penny Champion",      "chest",     True,  (54, 58, 132),   10, 62),
+    ("head_striker",     "High Striker",        "chest",     True,  (200, 60, 52),   6, 44),
+    ("head_fountain",    "Drinking Fountain",   "chest",     True,  (150, 156, 154), 0, 40),
+    ("head_boiler",      "Boiler Face",         "chest",     True,  (86, 60, 48),    9, 66),
+    ("head_cradle",      "Cradle Minder",       "chest",     True,  (214, 198, 170), 3, 54),
+    ("head_chess",       "Chess Automaton",     "chest",     True,  (86, 48, 32),    2, 98),
+    ("head_tank",        "Aquarium Head",       "chest",     True,  (88, 164, 176),  8, 72),
+    ("head_planter",     "Flowerpot Head",      "chest",     True,  (168, 96, 64),   0, 24),
+    ("head_hatstand",    "Hat Stand",           "pole",      True,  (90, 56, 34),    0, 26),
+    ("head_beer",        "Beer Engine",         "chest",     True,  (100, 58, 32),   4, 58),
+    ("head_toaster",     "Breakfast Set",       "chest",     True,  (196, 200, 204), 3, 28),
+    ("head_range",       "Range Minder",        "chest",     True,  (50, 52, 56),    8, 70),
+]
+for _k, _label, _shape, _sol, _col, _light, _val in ANDROID_DEVICE_DEFS2:
+    ANDROID_DEVICE[_k] = _ad(_add(_k, _label, shape=_shape, solid=_sol, **{"pass": "cutout"}, tex="metal_plate", hardness=3.0,
+                                  tool="pickaxe", mat="metal", light=_light, color=_col, furniture="amount", container=18 if _k == "head_safe" else 0,
+                                  tags=["device", "android", "metal", "machine"], value=_val))
 
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
