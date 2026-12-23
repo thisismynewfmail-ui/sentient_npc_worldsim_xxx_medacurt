@@ -4075,7 +4075,8 @@ ACCEPT = ["All right - show me. Quickly.", "Where? Take me there.", "Of course. 
 
 def willingness(H, ctx, mask, her, kind, voice=False):
     """Whether she goes with the stranger is hers to decide: her kindness, curiosity and trust of strangers against her
-    fear, the hour, how alert her town is and how odd the stranger seems (its tells, what she makes of it)."""
+    fear, the hour, how alert her town is and how odd the stranger seems (its tells, what she makes of it) - and in a
+    factory hive how well it has her town's words (the Lexicon Well: + 0.1 x study.lexicon of that town)."""
     tags = her.tags
     rel = her.mind.rel.get(mask.id) or {}
     trust = float(rel.get("trust", 0.3))
@@ -4083,8 +4084,8 @@ def willingness(H, ctx, mask, her, kind, voice=False):
     fear = float(her.mind.emotions.get("fear", 0.0))
     tell = 1.0 - float((hv(mask).get("mask") or {}).get("integrity", 1.0))
     alert = 0.0
+    t = town_at(ctx, her.pos)
     try:
-        t = town_at(ctx, her.pos)
         if t is not None and H.watch is not None:
             alert = float(H.watch.alert(t["id"]))
     except Exception:
@@ -4102,6 +4103,10 @@ def willingness(H, ctx, mask, her, kind, voice=False):
         w += tags.get("greedy", 0.0) * 0.35
     w -= fear * 0.5 + alert * 0.6 + tell * 0.6 + tags.get("cautious", 0.0) * 0.3 + tags.get("anxious", 0.0) * 0.15
     w -= suspicion(her, mask.id) * 0.8
+    hive = hive_of(H, mask)
+    if t is not None and hive is not None:
+        from . import economy as ECO
+        w += 0.1 * ECO.study(hive, "lexicon", str(t["id"]))     # (0 in a hive of generator 1)
     return clamp(w)
 
 

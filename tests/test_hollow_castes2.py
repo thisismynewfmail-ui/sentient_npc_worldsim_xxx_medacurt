@@ -396,6 +396,39 @@ def crowns(seed):
     random.setstate(state)
 
 
+# ====================================================================== a Mask's words: what the hive knows of a town
+def words(seed):
+    """What the Lexicon Well learnt of a town's speech makes a stranger from there easier to believe (economy_minds.md 2.2:
+    a lure's willingness + 0.1 x lexicon of her town) - there, nowhere else, and never in a hive of generator 1."""
+    from types import SimpleNamespace as NS
+    from sentient.hollow import alien_actions as AA
+    H, hive = stand(kinds=())
+    H.watch = None
+    H1 = HS.stand_h()
+    old = HS.v1_hive(H1)
+    H1.watch = None
+    her = HS.woman(H, "w1", seed=seed, age=30.0)
+    her.d["tags"] = {}
+    at = {"id": "t3"}
+    ctx = NS(s=NS(clock=NS(hour=12.0), townreg=NS(town_at=lambda x, z: at)))
+
+    def ask(h, hv_):
+        mask = NS(id="m1", d={"hollow": {"hive": hv_["id"], "mask": {"integrity": 1.0}}})
+        return AA.willingness(h, ctx, mask, her, "curious")
+    st = hive["eco"]["study"]
+    base = ask(H, hive)
+    ECO.learn(hive, "lexicon", 0.5, sub="t3")
+    half = ask(H, hive)
+    ECO.learn(hive, "lexicon", 1.0, sub="t3")
+    full = ask(H, hive)
+    st["lexicon"] = {"t4": 1.0}
+    other = ask(H, hive)
+    check(0.0 < base < 0.85 and abs(half - base - 0.05) < 1e-6 and abs(full - base - 0.1) < 1e-6 and other == base,
+          "a stranger who has her town's words is easier to believe: lexicon 0 / 0.5 / 1 of her town -> %.3f / %.3f / %.3f; "
+          "another town's words are no help (%.3f)" % (base, half, full, other))
+    check(ask(H1, old) == base, "a hive of generator 1 has no Lexicon: its Masks as before (%.3f)" % ask(H1, old))
+
+
 # ====================================================================== the run
 def errors_mine():
     return [e for e in sorted(errors._seen) if "Hollow" in str(e) or "hollow" in str(e)]
@@ -424,7 +457,8 @@ def main(argv):
         section("%s: its chores on the stand-in hive" % kind)
         kind_chores(kind)
     else:
-        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("H", "the crowns: the nerve line, a scream", crowns)]
+        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("H", "the crowns: the nerve line, a scream", crowns),
+                 ("W", "a Mask's words", words)]
         for key, name, fn in parts:
             if only is None or key in only:
                 section("%s. %s" % (key, name))
