@@ -146,10 +146,22 @@ def constants(k):
                 docs.add(id(b[0].value))
     others = [c for c in classes_of(tree, D.KINDS) if c.name != type(k).__name__ and c.name not in {b.__name__ for b in type(k).__mro__}]
     skip = {id(x) for c in others for x in ast.walk(c)}      # (a module of several kinds: each its own class's words)
+    skip |= docs | {id(x) for x in record_keys(tree)}
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs and id(node) not in skip:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
             out.add(node.value)
     return out
+
+
+def record_keys(tree):
+    """The string constants that are keys of a record (n.d["hollow_where"], ah.get("hollow_cm")): no words of the kind's."""
+    for x in ast.walk(tree):
+        if isinstance(x, ast.Subscript):
+            yield x.slice
+        elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr in ("get", "setdefault", "pop") and x.args:
+            yield x.args[0]
+        elif isinstance(x, ast.Compare) and any(isinstance(op, (ast.In, ast.NotIn)) for op in x.ops):
+            yield x.left
 
 
 def classes_of(tree, kinds):
@@ -173,6 +185,7 @@ def marks(her):
     parts = [p for p in (j.get("parts") or {}).values() if isinstance(p, dict)]
     out["body.parts"] = sum(max(0.0, float(p.get("max", 0.0)) - float(p.get("hp", 0.0))) for p in parts)
     out["body.bleeding"] = sum(float(p.get("bleed", 0.0) or 0.0) for p in parts)
+    out["body.head_pain"] = float(((j.get("parts") or {}).get("head") or {}).get("pain", 0.0) or 0.0)
     out["body.wounds"] = float(sum(1 for p in parts for x in ("frac", "infect", "burn") if p.get(x)))
     for key, v in her.med.items():
         if num(v) and key not in CLOCKS:
@@ -201,12 +214,17 @@ def value_of(her, name):
         b = her.body
         if b is None:
             return None
+        if key in ("head_pain", "bleeding"):                  # (what the row language reads off her parts: kindspec's body.*)
+            return marks(her)["body." + key]
         v = b.blood_loss if key in ("blood_loss", "blood") else getattr(b, key, None)
         return float(v) if num(v) else None
     if where == "ah":
         v = (her.ah or {}).get(key)
         return float(v) if num(v) else None
     return None
+
+
+PART_FIELD = {"head_pain": "pain", "bleeding": "bleed", "fracture": "frac"}
 
 
 def give(frm, to, name):
@@ -221,7 +239,11 @@ def give(frm, to, name):
         a, b = frm.body, to.body
         if key in ("blood_loss", "blood"):
             b.blood = a.blood
-        elif key in ("bleeding", "wounds", "parts", "head_pain", "fracture"):
+        elif key in PART_FIELD:                               # (what is read off her parts: the parts')
+            for part, p in a.parts.items():
+                if part == "head" or key != "head_pain":
+                    b.parts[part][PART_FIELD[key]] = copy.deepcopy(p[PART_FIELD[key]])
+        elif key in ("wounds", "parts"):
             return
         else:
             if key == "sedation":
@@ -651,9 +673,13 @@ def u9(r):
     left = len(hers) - len(held)
     io1 = bed.io
     d = {x: io1[x] - io0[x] for x in io0}
-    own = "its own bg reads and writes the record too (background.io: WP-21)"
-    r.must(d["loads"] <= left and d["writes"] <= left, "%.1f game hours out of the world: %d record reads, %d writes%s" % (
-        max(0.0, span - 20.0) / GH, d["loads"], d["writes"], "" if not left else " (%d were let out in it)" % left), own)
+    old = "its own bg reads and writes the record too (background.io: WP-21)"
+    # (the framework's own reads and writes - a woman let out, moved on - are not the kind's: People._whose)
+    r.must(d["own_loads"] <= left and d["own_writes"] <= left, "%.1f game hours out of the world: the kind itself reads %d records and writes %d%s" % (
+        max(0.0, span - 20.0) / GH, d["own_loads"], d["own_writes"], "" if not left else " (%d were let out in it)" % left), old)
+    if not left and not r.k.recovery:
+        r.must(d["loads"] == d["own_loads"] and d["writes"] == d["own_writes"], "and nobody else does on its account: %d reads, %d writes in all" % (
+            d["loads"], d["writes"]), old)
     if not ends:
         return r.skip("it has no session clock: nobody's end to look at")
     n = len([w for w in hers if w.held and w.n is None])
@@ -661,8 +687,8 @@ def u9(r):
     gone = len([w for w in hers if not w.held])
     io2 = bed.io
     d = {x: io2[x] - io1[x] for x in io1}
-    r.must(d["loads"] <= n and d["writes"] <= n, "at the end of %d session%s: %d reads, %d writes (%d out)" % (
-        n, "" if n == 1 else "s", d["loads"], d["writes"], gone), own)
+    r.must(d["own_loads"] <= n and d["own_writes"] <= n, "at the end of %d session%s the kind itself reads %d and writes %d (%d out; with the framework's %d and %d)" % (
+        n, "" if n == 1 else "s", d["own_loads"], d["own_writes"], gone, d["loads"], d["writes"]), old)
 
 
 # ====================================================================== G1 touches
@@ -886,7 +912,7 @@ class Stage:
                 if mode and cm == mode:
                     got.add("mode")
                 for f in row[3]:
-                    why = f[2] if len(f) > 2 else "what %s did" % CM._noun(kd)
+                    why = f[2] if len(f) > 2 else "the words from outside" if word in ("phrase", "tap") else "what %s did" % CM._noun(kd)
                     if any(x.get("why") == why for x in n.mind.sources.get(f[0], ())):
                         got.add("feel:" + f[0])
                 if row[4] and any(word in (x.get("tags") or ()) for x in n.mind.memories):
@@ -1092,8 +1118,8 @@ class Stage:
         there = {}
         for (v, place), ao in off.items():
             there.setdefault(v, []).append((place, ao))
-        a = bed.state()
         pan = bed.panel(slot)
+        a = bed.state()
         tabs = pan.tabs
         for v in sorted(verbs):
             if v in there:
@@ -1402,6 +1428,9 @@ def u5(r):
                 if not w.held and w.n is not None:
                     bed.try_put(w)
         made = bed.gained(res)
+        if made <= 0 and not float((r.f("makes") or {}).get(res) or 0.0):
+            r.skip("%s: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)" % res)
+            continue
         cap = (r.f("tray") or {}).get(res)
         tray = bed.tray(res)
         key = LG.ITEM_OF.get(res, (None, 1.0))[0]
@@ -1533,20 +1562,36 @@ def rates(r, want, setup=None):
     bed = full_of_fit(r, "rates")
     if setup is not None:
         setup(bed)
-    acc = {}
-    out = {}
+    acc, out, whole = {}, {}, []
     left = dict(want)
-    for gh, scale in ((1.0, 1.0), (6.0, 5.0), (30.0, 20.0)):
-        track = works(bed, gh, left, scale, acc)
+    for gh, scale in windows(r):
+        track = works(bed, gh, want, scale, acc)
+        t0, later = whole[-1][0] if whole else 0.0, bool(whole)
+        whole += [(t0 + t, y) for t, y in track[1 if later else 0:]]
         for res in list(left):
-            got = rate_in(track, res)
-            if res not in out or got[0] is not None:
-                out[res] = got
-            if got[0] is not None and near(got[0], left[res], 0.02 * left[res] + 1e-9):
-                left.pop(res)
+            for part, t in ((track, "%.3g h" % gh), (whole, "%.3g h" % whole[-1][0])):
+                got = rate_in(part, res)
+                if later and got[0] is not None:
+                    got = got[0], ", ".join(x for x in (got[1], "over " + t) if x)
+                if res not in out or got[0] is not None:
+                    out[res] = got
+                if got[0] is not None and near(got[0], left[res], 0.02 * left[res] + 1e-9):
+                    left.pop(res)
+                    break
         if not left or not any(v > 0 for v in left.values()):
             break
     return out, bed
+
+
+def windows(r):
+    """How long a machine's making is looked at: [(game hours, scale)], one after the other until the rate is the row's.  An
+    hour; then - for one that starts slowly, rests between two draws or gives by the piece - to the end of a woman's session,
+    six hours, thirty."""
+    cap = (r.f("session") or {}).get("cap_h")
+    more = [6.0, 30.0]
+    if num(cap) and 1.5 < cap <= 30.0:
+        more = [cap - 1.0] + [x for x in more if x > cap]
+    return [(1.0, 1.0)] + [(x, 5.0 if x <= 8.0 else 20.0) for x in more]
 
 
 def ue(r):
@@ -1681,17 +1726,21 @@ def what_it_eats(r, eats, units, steady):
         for x in list(bed.holds):
             if x == "stock:" + res:
                 bed.stock(res, max(4.0, 3.0 * v * units))
-        a0 = bed.used(res)
+        a0 = a1 = bed.used(res)
         works(bed, 1.0, {})
         a = bed.used(res) - a0
         e = v * units + (ECO.GEL_FED * units if res == "gel" and fed else 0.0)
         if a == 0.0 and res in ECO.STORED:
             r.skip("%s: the row eats %.4g a game hour and nothing was drawn in one: a use by the event (its own checks count it)" % (res, v))
             continue
-        if not near(a, e, 0.02 * e + 1e-9):
-            a0 = bed.used(res)                                 # (what is drawn by the piece: over ten hours more)
-            works(bed, 10.0, {}, 5.0)
-            a = (bed.used(res) - a0) / 10.0
+        gone = 1.0
+        for gh, scale in windows(r)[1:]:                        # (what is drawn by the piece, or only while it works: longer)
+            if near(a, e, 0.02 * e + 1e-9):
+                break
+            a0 = bed.used(res)
+            works(bed, gh, {}, scale)
+            gone += gh
+            a = min(((bed.used(res) - a0) / gh, (bed.used(res) - a1) / gone), key=lambda x: abs(x - e))
         r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d%s%s" % (
             a, res, v, units, "" if e == v * units else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
             "" if near(a, e, 0.02 * e + 1e-9) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (a - e) / e)))
@@ -1749,6 +1798,15 @@ def thresholds(rule):
                 out += thresholds(c)
             elif num(c[2]) and c[1] in ("<", "<=", ">", ">="):
                 out.append((c[0], c[1][0] == ">", float(c[2])))
+    return out
+
+
+def paths_of(rule):
+    """Every path a rule reads."""
+    out = []
+    for alt in (rule["any"] if isinstance(rule, dict) else [rule or ()]):
+        for c in alt:
+            out += paths_of(c) if isinstance(c, dict) else [c[0]]
     return out
 
 
@@ -2048,7 +2106,9 @@ def one_chore(r, job, spec, CH):
             job, spec["caste"][0]), old):
         return
     off = ["%s %.3g spent, needs says %g" % (res, spent[res], n) for res, n in spec["needs"].items() if not near(spent[res], n, 1e-3)]
-    off += ["%.3g of %s went, which its needs do not name" % (v, res) for res, v in spent.items() if res not in spec["needs"] and v > 1e-3]
+    about = {x.split(".")[-1] for x in paths_of(spec["when"])}          # (the vat's face: the rule itself says there must be one)
+    off += ["%.3g of %s went, which neither its needs nor its when names" % (v, res) for res, v in spent.items()
+            if res not in spec["needs"] and res not in about and v > 1e-3]
     if spec["needs"] or off:
         r.ok(not off, "%s: spends exactly %s" % (job, ", ".join("%g %s" % (n, res) for res, n in spec["needs"].items())) if not off else
              "%s: %s" % (job, "; ".join(off)))
@@ -2252,6 +2312,15 @@ def broken_copy(kind, how):
         CM.load_minds([kind])
 
 
+def _sound(i):
+    """One copy that is out of the ordinary and right: (check, kind, what, its red lines)."""
+    from kinds import _broken
+    check, kind, what, how = _broken.SOUND[i]
+    with broken_copy(kind, how):
+        d = run_kind(kind, [check], False, lambda r: setattr(r, "old", False))
+    return check, kind, what, [x[2] for x in d.out if x[0] == "FAIL"]
+
+
 def _case(i):
     """One fault: (check, kind, what is wrong with the copy, what the whole kind says of it, what the broken one says)."""
     from kinds import _broken
@@ -2288,6 +2357,15 @@ def self_test(jobs, only=None):
         print("%-5s%-4s %s: %s: %s" % ("ok" if good else "FAIL", check, kind, what, "red (%s)" % hit[0].split("\n")[0][:150] if good else
                                       "the whole kind is red as well: %s" % whole[0][:200] if whole else "stays green for /%s/%s" % (
                                           want, "; it says: %s" % "; ".join(x[:160] for x in bad[:3]) if bad else "")), flush=True)
+    right = [i for i, c in enumerate(_broken.SOUND) if not only or c[0] in only]
+    whole_says = {}
+    for check, kind, what, bad in over(_sound, right, jobs):
+        if (check, kind) not in whole_says:                             # (what an old kind lacks of the new rules is not the copy's)
+            whole_says[check, kind] = {x[2] for x in run_kind(kind, [check], False, lambda r: setattr(r, "old", False)).out if x[0] == "FAIL"}
+        bad = [x for x in bad if x not in whole_says[check, kind]]
+        n += bool(bad)
+        print("%-5s%-4s %s: %s: %s" % ("FAIL" if bad else "ok", check, kind, what, "a false alarm: %s" % bad[0][:300] if bad else "green, as it should be"),
+              flush=True)
     bare = [c for c in CHECKS if c not in seen and (not only or c in only)]
     if bare:
         n += 1
@@ -2303,7 +2381,8 @@ def self_test(jobs, only=None):
             run_kind(stub, ["U1"], False)
             n += KS.live_kinds() != live
             print("%-5sa stub run as if it were live is a stub again after it (%s)" % ("ok" if KS.live_kinds() == live else "FAIL", stub))
-    print("%d broken copies: %s" % (len(todo), "every one turned its check red" if not n else "%d of these lines failed" % n))
+    print("%d broken copies and %d odd ones: %s" % (len(todo), len(right), "every fault turned its check red and nothing else did" if not n else
+                                                    "%d of these lines failed" % n))
     return n
 
 

@@ -7,6 +7,7 @@ A case is (check, kind, the fault, what the red line says, how it is broken).  H
     whole  how                        what the unbroken copy is (default: the kind as it is)
     patch  [(module, name, value)]    one name of the framework replaced (a fault the kinds are guarded from by the engine)
     file   module                     instead of the kind's tests/kinds/<key>.py
+SOUND holds the other half: copies that are out of the ordinary and right, on which the check may not turn red.
 Everything is put back after the case.  The kinds are the 14 old ones (and a stub where none of them has the thing): the faults
 wrap whatever the kind does, so they stay faults when its module is rewritten."""
 import types
@@ -126,6 +127,34 @@ def _greedy(base):
     return {"restart": restart}
 
 
+def _aches(rate):
+    """Her head aches, rate a game hour (what the body lets fade of a pain in a second is made up for)."""
+    def make(base):
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            got = base.tick(self, H, hive, dev, slot, n, ah, dtc, now)
+            p = n.body.parts["head"]
+            p["pain"] = min(0.45, p["pain"] + rate * dtc / GH + (0.002 * dtc if p["pain"] > 0 else 0.0))
+            return got
+        return {"tick": tick}
+    return make
+
+
+_HEAD = lambda m: dict(m, **{"body.head_pain": {"in": 0.12, "cap": 0.5}})  # noqa: E731
+
+
+def _rests(on, off):
+    """A ledger-fed loom that works `on` game hours at a stretch and rests `off`, at the row's mean rate."""
+    def make(base):
+        def work(self, H, hive, dev, dtc, now):
+            dev["st"]["on"] = True
+            t0 = dev["proc"].setdefault("began", now - dtc)
+            at = lambda t: (int((t - t0) / GH // (on + off)) * on + min(on, (t - t0) / GH % (on + off)))      # noqa: E731
+            LG.put(hive, "silk", ECO.made(H, hive, dev, "silk", 1.0) * (at(now) - at(now - dtc)) * (on + off) / on, dev)
+            return True
+        return {"work": work}
+    return make
+
+
 def _keeps_a_garment(base):
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         got = base.on_enter(self, H, hive, dev, slot, n, ah, now)
@@ -172,6 +201,8 @@ CASES = [
     ("U1", "loom", "its class has three places and its row one", "differ on slots", {"methods": lambda base: {"slots": 3}}),
     ("U2", "loom", "it strains her at twice the row's rate", r"med.strain moved .*the row says", {"methods": tick(add("strain", 0.05))}),
     ("U2", "loom", "it takes something of her its row does not name", r"\bhb\b", {"methods": tick(add("hb", 0.04))}),
+    ("U2", "loom", "it gives her a headache at twice the row's rate", r"body.head_pain moved .*off by \+", {
+        "methods": _aches(0.24), "row": {"med": _HEAD}, "whole": {"methods": _aches(0.12), "row": {"med": _HEAD}}}),
     ("U2", "organ", "it wears her voice past the row's cap", r"rose to .* its cap is 0.3", {"methods": tick(add("hoarse", 0.6)), "row": {
         "med": lambda m: dict(m, hoarse=dict(m["hoarse"], **{"in": 0.66, "cap": 0.3}))}}),
     ("U3", "loom", "it bleeds her and never stops", r"died|put back|blood", {"methods": tick(_bleed)}),
@@ -189,7 +220,7 @@ CASES = [
     ("U7", "loom", "the snapshot has a number that is none", r"nan|finite", {"methods": _snap(lambda n: {"zz": float("nan")})}),
     ("U7", "loom", "its panel numbers are there only while she is in the world", r"only in the world", {"methods": _vitals}),
     ("U8", "loom", "a long step out of the world is not the short ones", r"strain", {"methods": bg(_jump)}),
-    ("U9", "loom", "it reads her record at every step out of the world", r"record reads", {"methods": bg(_reads)}),
+    ("U9", "loom", "it reads her record at every step out of the world", r"the kind itself reads [1-9]", {"methods": bg(_reads)}),
     ("U-E", "cradle", "it makes a fifth more than its row says", r"resin: .*off by \+20", {"methods": _units(1.2)}),
     ("U-E", "loom", "its tray leaks", r"^silk: .*off by -", {"methods": _spinner(lambda v: 0.97 * v), "whole": {"methods": _spinner()}}),
     ("U-E", "lung", "it breathes as well on a dark deck", r"on a SHED deck: pneuma", {"methods": _BRIGHT}),
@@ -210,4 +241,12 @@ CASES = [
     ("OWN", "loom", "a check of its own that does not hold", r"what only a loom does", {"file": _own((False, "what only a loom does"))}),
     ("OWN", "loom", "a check of its own that breaks", r"the check broke: KeyError", {"file": _own(breaks=True)}),
     ("OWN", "loom", "no check of its own", r"checks nothing", {"file": _own()}),
+]
+_SILK = {"makes": lambda m: {"silk": m["silk"]}}
+# (check, kind, what is out of the ordinary, how): right all the same
+SOUND = [
+    ("U2", "loom", "her head aches as the row says", {"methods": _aches(0.12), "row": {"med": _HEAD}}),
+    ("U5", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
+    ("U-E", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
+    ("U-E", "loom", "it works an hour and rests a quarter, at the row's rate over a session", {"methods": _rests(1.0, 0.25), "row": _SILK}),
 ]

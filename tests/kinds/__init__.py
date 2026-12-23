@@ -120,11 +120,25 @@ class People(HS.NPCs):
     def load_record(self, nid):
         if nid not in self.active:
             self.io["loads"] += 1
+            self._whose("loads")
         return super().load_record(nid)
 
     def _write(self, d):
         self.io["writes"] += 1
+        self._whose("writes")
         super()._write(d)
+
+    def _whose(self, what):
+        """Counted for the kind when its own module asked for the record, not a door of the framework's on its way."""
+        f = sys._getframe(2) if self.own_files else None
+        while f is not None:
+            name = f.f_code.co_filename
+            if name in self.own_files:
+                self.io["own_" + what] += 1
+                return
+            if os.path.basename(name) in ("devices.py", "manager.py", "cantor2.py", "beat2.py"):
+                return
+            f = f.f_back
 
     def entity_pos(self, eid):
         if eid == self.player.id:
@@ -139,6 +153,14 @@ class People(HS.NPCs):
     def say(self, n, text):
         self.said.append((n.id, text))
         n.speech = text
+
+
+def own_files(k):
+    """The files a kind's own code stands in: its module's, and whatever its class's functions were written in."""
+    cls = type(k)
+    out = {getattr(sys.modules.get(cls.__module__), "__file__", None)}
+    out |= {f.__code__.co_filename for f in vars(cls).values() if hasattr(f, "__code__")}
+    return frozenset(out - {None})
 
 
 class Air(HS.App):
@@ -167,6 +189,9 @@ class SpyMind:
     def tick(self, H, n, hive, dev, k, ah, rt, dtc, now, evs):
         for w in list(evs or ()) + list(rt.get("ev") or ()):
             self.bed.events.append((round(now, 2), n.id, w))
+        for key, w in (("phrase_ev", "phrase"), ("tap_ev", "tap")):         # (the mind makes these two itself: captive_mind._tick)
+            if isinstance(ah.get(key), str):
+                self.bed.events.append((round(now, 2), n.id, (w, ah[key])))
         if self.quiet:
             rt["ev"] = []
             return None
@@ -217,7 +242,8 @@ def stand_h():
     H = _CLS[0]()
     s = H.s
     s.npcs.__class__ = People
-    s.npcs.io = {"loads": 0, "writes": 0}
+    s.npcs.io = {"loads": 0, "writes": 0, "own_loads": 0, "own_writes": 0}
+    s.npcs.own_files = ()
     s.npcs.player = s.player
     s.app.__class__ = Air
     s.entities.__class__ = Ground
@@ -648,10 +674,31 @@ class Panel:
                     break
                 self.bed._real(0.05)
             return None
+        if lk.ltype == "pins":
+            return other_pins(pat)
         return copy.deepcopy(pat)
 
     def close(self):
         self._send({"t": "hdev_close", "pos": list(self.dev["a"])})
+
+
+def other_pins(rows):
+    """A grid of pins the drum lock takes (panel_math.pins_ok: every row two pins or more from what it was, two or more in it,
+    no two rows alike), flat; None when the rows are none."""
+    from sentient.hollow import panel_math as PM
+    if not rows:
+        return None
+    nc = len(rows[0])
+    grid = []
+    for i, row in enumerate(rows):
+        was = [bool(x) for x in row]
+        for m in range(1 << nc):                            # (from this row's own place on: near rows get different answers)
+            got = [bool(((m + 7 * i) % (1 << nc)) >> j & 1) for j in range(nc)]
+            if sum(got) >= 2 and sum(a != b for a, b in zip(got, was)) >= 2 and got not in grid:
+                grid.append(got)
+                break
+    flat = [x for row in grid for x in row]
+    return flat if PM.pins_ok(rows, flat) else None
 
 
 def an_arg(ao, rng=None):
@@ -709,6 +756,7 @@ class Bed:
         self._frac = 0.0                    # (real seconds not yet a whole tick of 0.05)
         self.beat_h = 0.0
         H = self.H = stand_h()
+        H.s.npcs.own_files = own_files(self.k)          # (whose reads and writes of a record are the kind's own)
         if gen == 2:
             plan = dict(HS.load_plan(), size=size, doctrine=doctrine)
             self.hive = HS.v2_hive(H, plan, kinds=())
@@ -1536,7 +1584,9 @@ class as_live:
 
 
 def _just(op, v):
-    """A value that just satisfies a clause."""
+    """A value that just satisfies a clause (a hair inside it: 1 - 0.9 is less than 0.1)."""
+    if op in (">=", "<=") and isinstance(v, float) and v:
+        return v + (1e-6 if op == ">=" else -1e-6) * max(1.0, abs(v))
     if op == ">":
         return v + 1 if isinstance(v, int) else v + max(0.01, 0.02 * abs(v))
     if op == "<":
@@ -1782,10 +1832,14 @@ COSMETIC = ("cfg", "v", "shown", "looks", "g", "tell")
 
 
 def records(bed):
-    """The hive and its women as plain JSON data (what an act may change), cosmetics left out."""
+    """The hive and its women as plain JSON data (what an act may change), cosmetics left out, and the clues a panel publishes
+    when it is opened (st.clue: panel.ensure_clues, from the hive's seed)."""
     H, hive = bed.H, bed.hive
     h = {k: v for k, v in hive.items() if k != "devices"}
     h["devices"] = {i: {k: v for k, v in dev.items() if k not in COSMETIC} for i, dev in hive["devices"].items()}
+    for dev in h["devices"].values():
+        if isinstance(dev.get("st"), dict) and "clue" in dev["st"]:
+            dev["st"] = {k: v for k, v in dev["st"].items() if k != "clue"}
     people = {}
     for nid, her in bed.women.items():
         n = her.n
