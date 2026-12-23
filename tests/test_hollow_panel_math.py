@@ -5,7 +5,7 @@ same answers bit for bit (-0 and NaN told apart from 0; a TypeError where the ot
   * round_d on exact halves for 0-3 decimals, random values and junk; num, c01, clamp; every band on a grid through
     its marks and junk; dia_of, hb_gdl, plt_count; power_f, throughput, lung_rhythm, lavage_air_c, galvanic_q,
     galvanic_power, orrery_rate, orrery_proj, thorn_titre, titre_curve, bloom_mob, bloom_curve on grids and junk;
-  * every kind's load (all 47) and projection (proj, and proj_<kind> for the 41 kinds that hold someone or have a dial)
+  * every kind's load (all 56) and projection (proj, and proj_<kind> for the 42 kinds that hold someone or have a dial)
     on a grid of each input over its range, its edges and beyond, random contexts and junk;
   * dial_range and dial_take over every dial of CONTROLS 4.x, hold_ok;
   * fnv1a32 on 500 ASCII keys (and non-ASCII ones), mulberry32's first 1000 values for 50 seeds - and both against
@@ -20,11 +20,11 @@ same answers bit for bit (-0 and NaN told apart from 0; a TypeError where the ot
 
 Besides, in Python: panel_math.py imports nothing of the game (and panel_math.js nothing at all); the design's worked
 examples (glyph words, glyph numbers, lock patterns, unit marks); every kind's load at values worked by hand from its
-CONTROLS 4.x line (KNOWN_LOAD: all 47 kinds, each term, divisor and stop flag counting at some point) and the
+CONTROLS 4.x line (KNOWN_LOAD: all 56 kinds, each term, divisor and stop flag counting at some point) and the
 projections' notes at theirs (KNOWN_PROJ, PROJ_KEYS), every input of every kind pinned by one of those rows - so a
-formula changed the same way in both twins fails; every one of the 47 kinds is covered - a load for
-each, a projection for each that holds someone or has a dial, and the seven that hold nobody in NO_EXPOSURE (the kinds
-CONTROLS 4.x says hold nobody, exactly), whose load is 0 on every input; every dial is an input with the dial's own
+formula changed the same way in both twins fails; every one of the 56 kinds is covered - a load for
+each, a projection for each that holds someone or has a dial, and the fifteen that hold nobody in NO_EXPOSURE (the kinds
+CONTROLS 4.x and the Works' design say hold nobody, exactly), whose load is 0 on every input; every dial is an input with the dial's own
 range; F5 (no `paced` exposure, no pacing input, the Lung's ease never reaches her load) and F3 (`held_after` is an
 exposure component); every load stays in 0..1 and never rises while any dial moves its safe way through its whole sweep;
 every projection's toll is its load; dial_take never leaves the safe sweep; the timing ring is dimmest where a press is
@@ -73,13 +73,17 @@ KINDS47 = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "dr
            "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
            "mirrorhands", "throatway", "vigil", "ganglion", "berth", "frame", "cocoon", "cradle", "loom", "memory",
            "organ", "dynamo", "maw", "echo", "vine", "skinvat", "rest", "nexus")
+# the Works' nine after them (the design of the factory's transport, 6 and 7): eight machines that hold nobody, and the litter
+WORKS = ("shunt", "hoist", "reacher", "stacks", "decanter", "sorter", "packer", "press", "litter")
+KINDS = KINDS47 + WORKS
 # the places each kind holds (CONTROLS 4.x "Holds"; 0: a fixture, "Holds nobody")
 HOLDS = {"carousel": 6, "tally": 0, "shelfward": 10, "censer": 0, "carillon": 0, "lavage": 4, "drover": 6, "consoler": 1,
          "mimic": 1, "lexicon": 1, "ignition": 4, "lung": 6, "orrery": 1, "spinneret": 1, "thorn": 1, "bellows": 1,
          "bloom": 1, "orchard": 6, "arbour": 2, "inmost": 1, "lattice": 6, "murmur": 1, "galvanic": 8, "stepmill": 6,
          "galley": 8, "yoke": 2, "palate": 1, "somnarium": 4, "mindseye": 1, "mirrorhands": 1, "throatway": 1,
          "vigil": 1, "ganglion": 1, "berth": 1, "frame": 1, "cocoon": 1, "cradle": 1, "loom": 1, "memory": 1,
-         "organ": 1, "dynamo": 3, "maw": 1, "echo": 1, "vine": 0, "skinvat": 0, "rest": 0, "nexus": 0}
+         "organ": 1, "dynamo": 3, "maw": 1, "echo": 1, "vine": 0, "skinvat": 0, "rest": 0, "nexus": 0,
+         "shunt": 0, "hoist": 0, "reacher": 0, "stacks": 0, "decanter": 0, "sorter": 0, "packer": 0, "press": 0, "litter": 1}
 # every one-way dial of CONTROLS 4.x: (kind, dial, hive's setting, limit, step, dir); the Memory Loom's is `filaments`
 # (decisions D-6: the dial CONTROLS 4.4.6 names for needles)
 DIALS = (("carousel", "lancet", 5.0, 1.0, 1.0, -1), ("carousel", "horn", 1.0, 0.4, 0.1, -1),
@@ -210,6 +214,16 @@ KNOWN_LOAD = {
     "skinvat": ("0: a fixture, holds nobody (4.4.12)", [({}, 0.0)]),
     "rest": ("0: a fixture, holds nobody (4.4.13)", [({}, 0.0)]),
     "nexus": ("0: a fixture, holds nobody (4.4.14)", [({}, 0.0)]),
+    # (the Works: a machine that holds nobody loads nobody; the litter's ride loads her nothing until its package says more)
+    "shunt": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "hoist": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "reacher": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "stacks": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "decanter": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "sorter": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "packer": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "press": ("0: a fixture, holds nobody (the Works, 6)", [({}, 0.0)]),
+    "litter": ("0: a passing kind, a ride of seconds (the Works, 7)", [({}, 0.0)]),
 }
 # The projections' notes worked by hand: the Orrery's session from 2.15 and 3.4 (290 ml at 58 ml a game hour is 5 game
 # hours; at the governor's 0.6 it draws 34.8 ml/h - the 35 the gauge shows - to the same end time, so it takes less;
@@ -850,7 +864,7 @@ def node_part(cases):
         nb = sum(per.get(f, [0, 0])[1] for f in g)
         check(n > 0 and nb == 0, "  %s: %d calls, %d differ" % (", ".join(g), n, nb))
     projs = [f for f in per if f.startswith("proj_")]
-    check(len(projs) == len(P.PROJ_KINDS) == 41 and not any(per[f][1] for f in projs), "  proj_<kind> for the %d kinds that "
+    check(len(projs) == len(P.PROJ_KINDS) == 42 and not any(per[f][1] for f in projs), "  proj_<kind> for the %d kinds that "
           "hold someone or have a dial: %d calls, %d differ" % (len(projs), sum(per[f][0] for f in projs),
                                                                sum(per[f][1] for f in projs)))
     rng_n = sum(1 for fn, args in cases if fn == "#rng")
@@ -921,22 +935,23 @@ def worked():
 
 
 def coverage():
-    check(tuple(P.LOAD_KINDS) == KINDS47, "a load for each of the 47 kinds, in CONTROLS' order (%d)" % len(P.LOAD_KINDS))
+    check(tuple(P.LOAD_KINDS) == KINDS and len(KINDS) == len(set(KINDS)) == 56, "a load for each of the 56 kinds, in CONTROLS' "
+          "order and the Works' after them (%d)" % len(P.LOAD_KINDS))
     dialed = {k for k, *_ in DIALS}
-    holding = {k for k in KINDS47 if HOLDS[k] > 0}
-    want = tuple(k for k in KINDS47 if k in holding or k in dialed)
+    holding = {k for k in KINDS if HOLDS[k] > 0}
+    want = tuple(k for k in KINDS if k in holding or k in dialed)
     funcs = [k for k in want if callable(getattr(P, "proj_" + k, None))]
     check(tuple(P.PROJ_KINDS) == want and len(funcs) == len(want),
           "a projection (proj and proj_<kind>) for each of the %d kinds that hold someone (%d) or have a dial (%d), in "
           "CONTROLS' order (%d proj_<kind>)" % (len(want), len(holding), len(dialed), len(funcs)))
-    nobody = [k for k in KINDS47 if HOLDS[k] == 0]
+    nobody = [k for k in KINDS if HOLDS[k] == 0]
     why_ok = all(isinstance(P.NO_EXPOSURE.get(k), str) and P.NO_EXPOSURE[k] for k in nobody)
     check(list(P.NO_EXPOSURE) == nobody and why_ok and not any(sp == P.FLAG for k in nobody for sp in P.IN[k].values()),
-          "NO_EXPOSURE names exactly the kinds CONTROLS 4.x says hold nobody, each with its reason, none with a state "
+          "NO_EXPOSURE names exactly the kinds that hold nobody (CONTROLS 4.x, the Works), each with its reason, none with a state "
           "flag (%s)" % ", ".join(P.NO_EXPOSURE))
     stray = sorted(set(P.NO_EXPOSURE) & (set(P.PROJ_KINDS) - dialed))
-    missed = [k for k in KINDS47 if k not in P.PROJ_KINDS and k not in P.NO_EXPOSURE]
-    check(not missed and not stray, "every one of the 47 kinds is covered: a projection, or NO_EXPOSURE (the censer, a "
+    missed = [k for k in KINDS if k not in P.PROJ_KINDS and k not in P.NO_EXPOSURE]
+    check(not missed and not stray, "every one of the 56 kinds is covered: a projection, or NO_EXPOSURE (the censer, a "
           "fixture with a dial, in both; uncovered %s, a projection for a fixture without a dial %s)" % (missed, stray))
     no_dial_in = [(k, i) for k in nobody if k not in dialed for i in P.IN[k]]
     check(not no_dial_in, "a kind of NO_EXPOSURE without a dial reads no input at all (%s)" % no_dial_in)
@@ -954,13 +969,13 @@ def coverage():
     # room's coldest), or a full or an empty reading shows as something else
     BODY = {("shelfward", "temp"): 25.0, ("thorn", "temp"): 30.0, ("cocoon", "bone"): P.COCOON_FLOOR}
     dials = {(k, d) for k, d, *_ in DIALS}
-    short = [(k, i, sp) for k in KINDS47 for i, sp in P.IN[k].items()
+    short = [(k, i, sp) for k in KINDS for i, sp in P.IN[k].items()
              if sp != P.FLAG and (k, i) not in dials and sp[1] != BODY.get((k, i), 0.0) and sp[1] > 0.0]
     check(not short, "no measured input is cut short above nothing: a reading of 0 is a reading of 0 (%s)" % short)
     mem = P.IN["memory"]
     check("filaments" in mem and not any("needle" in k for k in mem),
           "D-6: the Memory Loom's dial is `filaments`, nothing of it named for needles (inputs %s)" % sorted(mem))
-    held = [k for k in KINDS47 for i in P.IN[k] if i == "held_s"]
+    held = [k for k in KINDS for i in P.IN[k] if i == "held_s"]
     check(not held and "held_for" in P.IN["lung"] and "held_for" in P.IN["inmost"],
           "a time held is `held_for` (since she was put in), never the exposure component `held_s` (time still to hold "
           "her) as an input (%s)" % held)
@@ -979,7 +994,7 @@ def coverage():
           "F3: `held_after` (time held past end_t) is an exposure component; no component twice (%d)" % len(P.EXPOSURE))
     rates = {"lexicon": P.LEXICON_HOARSE, "murmur": P.MURMUR_HOARSE, "organ": P.ORGAN_HOARSE, "consoler": P.CONSOLER_HUSH}
     dflt = [(k, P.IN[k][i][0]) for k in rates for i in P.IN[k] if i.endswith("_rate") and P.IN[k][i][0] != rates[k]]
-    dflt += [(k, i) for k in KINDS47 for i, sp in P.IN[k].items()
+    dflt += [(k, i) for k in KINDS for i, sp in P.IN[k].items()
              if sp != P.FLAG and (i in ("rate", "field", "drain", "eye") or (k == "palate" and i == "hush"))
              and sp[0] != (P.FRAME_ML if k == "frame" else 1.0)]
     check(not dflt and P.ORGAN_HOARSE == 0.06 and P.LEXICON_HOARSE == P.MURMUR_HOARSE == 0.08,
@@ -1012,8 +1027,8 @@ def known():
             got = py_run("load", [kind, x])      # a formula that raises fails here, as everywhere else
             if not near(got, want):
                 wrong.append((kind, x, got, want, line))
-    check(tuple(KNOWN_LOAD) == KINDS47 and not wrong,
-          "every kind's load is its CONTROLS 4.x line worked by hand: %d values over the 47 kinds, each term, divisor and "
+    check(tuple(KNOWN_LOAD) == KINDS and not wrong,
+          "every kind's load is its CONTROLS 4.x line worked by hand: %d values over the 56 kinds, each term, divisor and "
           "stop flag counting at one of them (wrong: %s)" % (n, wrong[:3]))
     wrong, n = [], 0
     for kind, x, want in KNOWN_PROJ:
@@ -1025,8 +1040,8 @@ def known():
     check(not wrong, "the projections' notes are their values worked by hand: %d values (the Orrery's 290 ml session at "
           "the hive's rate and at the governor's 0.6, stopped at her hb floor or the cap; the Spinneret's plt stop, the "
           "Bellows' cap, the Cocoon's floor, the Maw's seconds, the eased Lung's rhythm; wrong: %s)" % (n, wrong[:3]))
-    gives = {k: py_run("proj", [k, {}]) for k in KINDS47}
-    keys = [(k, sorted(gives[k])) for k in KINDS47 if set(gives[k]) != {"toll"} | set(PROJ_KEYS.get(k, ()))]
+    gives = {k: py_run("proj", [k, {}]) for k in KINDS}
+    keys = [(k, sorted(gives[k])) for k in KINDS if set(gives[k]) != {"toll"} | set(PROJ_KEYS.get(k, ()))]
     check(not keys and set(PROJ_KEYS) <= set(P.PROJ_KINDS), "each projection gives the toll and exactly its notes (%d kinds "
           "with notes, the rest the toll alone; wrong: %s)" % (len(PROJ_KEYS), keys))
 
@@ -1034,9 +1049,9 @@ def known():
         sp = P.IN[kind][i]
         return v is True if sp == P.FLAG else (isinstance(v, float) and v != sp[0])
     rows = [(k, x) for k, (_line, rs) in KNOWN_LOAD.items() for x, _w in rs] + [(k, x) for k, x, _w in KNOWN_PROJ]
-    loose = [(k, i) for k in KINDS47 for i in P.IN[k] if not any(rk == k and i in x and off(k, i, x[i]) for rk, x in rows)]
+    loose = [(k, i) for k in KINDS for i in P.IN[k] if not any(rk == k and i in x and off(k, i, x[i]) for rk, x in rows)]
     check(not loose, "every input of every kind is moved off its default (a flag set) in at least one of those rows, so "
-          "each one's part in the formula is pinned (%d inputs; unpinned: %s)" % (sum(len(P.IN[k]) for k in KINDS47), loose))
+          "each one's part in the formula is pinned (%d inputs; unpinned: %s)" % (sum(len(P.IN[k]) for k in KINDS), loose))
 
 
 def properties(cases):
@@ -1096,7 +1111,7 @@ def properties(cases):
     # every flag is a care verb's state or a stop (halted, muted, resting, grounded, ...) but the hive's own procedure
     # states, which the player never sets: setting one never raises her load
     up, n_flags = [], 0
-    for kind in KINDS47:
+    for kind in KINDS:
         flags = [k for k, sp in P.IN[kind].items() if sp == P.FLAG and (kind, k) not in PROC_FLAGS]
         n_flags += len(flags)
         for _ in range(40):

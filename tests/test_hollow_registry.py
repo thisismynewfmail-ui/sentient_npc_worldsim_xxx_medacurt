@@ -1,18 +1,21 @@
-"""The KindSpec registry (sentient/hollow/kindspec.py and kspec/*: the per-kind contract) over its 47 kinds - v1's 14
-and the factory's 33, each of those a stub (live False: no hive builds one) until its package sets it live - with no
-world.  Nothing here knows which of the 33 are live today: every check holds whatever their rows say.
+"""The KindSpec registry (sentient/hollow/kindspec.py and kspec/*: the per-kind contract) over its 56 kinds - v1's 14,
+the factory's 33 and the Works' nine (the eight machines of its transport, and the litters), each of those a stub (live
+False: no hive builds one) until its package sets it live - with no world.  Nothing here knows which of the 33 and the
+nine are live today: every check holds whatever their rows say.
 
   * R-3: every row validates at import - a live one strictly (every field a kind needs, and every field a holding kind
     needs), a stub leniently; the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a
     verb class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is
     not one a slot, a stub missing what a stub must give, a v2 override where it may not be;
   * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), the
-    factory's 34 after them (485-517 the kinds' anchors, 518 the console socket), and every kind's anchor block where its
-    row says (label, shape, colour, light);
+    factory's 34 after them (485-517 the kinds' anchors, 518 the console socket), the Works' nine after those (519-527,
+    found by name), and every kind's anchor block where its row says (label, shape, colour, light);
   * the factory's 33 in every shared registry (WP-31): each kind's row, class, word module, test module, client entry,
     pose and page are there and say the same, and so do the generator's table (hive2/table.py: shape, places, tier, at
     least one in every hive) and the allocator's model (tests/data/registry47_model.json); a stub's modules are empty,
-    a live kind's are not (its verbs come from its controls, its will flags are read, its lines are written);
+    a live kind's are not (its verbs come from its controls, its will flags are read, its lines are written).  The Works'
+    nine the same, in their own client group (kinds_yard.js): their eight machines hold nobody and have no words of a
+    captive's, and the generator's table and the allocator's model are held to a row of theirs as soon as they know it;
   * the DSL: defaults, the world-only body, junk, the lazy roll, the waiver; audit 3.4: compile_rule(rule)(ctx) equals
     test(rule, ctx) - and draws the same random numbers - on 2,000 seeded rules and contexts;
   * R-1: the anchor blocks are the rows' (set(blocks.HOLLOW_DEVICE) == set(SPECS), each block's label, shape, colour
@@ -83,7 +86,10 @@ FACTORY = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "dr
            "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost", "lattice",
            "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye", "mirrorhands",
            "throatway", "vigil", "ganglion")
-ALL_KINDS = V1_KINDS + FACTORY
+# the Works' nine (the design of the factory's transport): their anchor blocks are 519-527 in this order.  Never reordered
+WORKS = ("shunt", "hoist", "reacher", "stacks", "decanter", "sorter", "packer", "press", "litter")
+LATER = FACTORY + WORKS             # what no first hive has: a stub until its package sets it live
+ALL_KINDS = V1_KINDS + LATER
 CROWN = ("loom", "dynamo", "stepmill", "galley")    # forced labour: only a crowned woman works these
 # what the machines give a hand that reaches into them (integration.md 3.6), and what each may do for a person
 ITEMS_3_6 = {"haem_flask": (), "clot_silk": ("stop_bleeding", "heal_part"), "ichor_vial": ("heal_part", "pain"),
@@ -195,11 +201,11 @@ def stub(**over):
 
 @contextlib.contextmanager
 def lives(on=()):
-    """The registry with v1's 14 kinds and the factory kinds `on` live - whatever the rows say today - so what a check
+    """The registry with v1's 14 kinds and the later kinds `on` live - whatever the rows say today - so what a check
     says of a hive's kinds holds before and after a kind's package sets its row live."""
-    was = {k: K.SPECS[k]["live"] for k in FACTORY}
+    was = {k: K.SPECS[k]["live"] for k in LATER}
     try:
-        for k in FACTORY:
+        for k in LATER:
             K.SPECS[k]["live"] = k in on
         yield
     finally:
@@ -208,7 +214,7 @@ def lives(on=()):
 
 
 def v1_alone(fn):
-    """The section runs over v1's 14 live kinds: exact answers, whichever factory kinds are live."""
+    """The section runs over v1's 14 live kinds: exact answers, whichever later kinds are live."""
     def run(*a, **kw):
         with lives():
             return fn(*a, **kw)
@@ -233,13 +239,15 @@ def shared_numbers():
     check(K.DOC_MODES == doc, "the 32 documented hold.m modes are docs/hollow.md's (%d)" % len(doc))
     check(set(K.FACTORY_KEYS) == set(FACTORY) and len(K.FACTORY_KEYS) == len(set(FACTORY)) == 33 and
           not set(FACTORY) & set(V1_KINDS), "the 33 factory keys are distinct and new")
+    check(K.WORKS_KEYS == WORKS and len(set(WORKS)) == 9 and not set(WORKS) & set(V1_KINDS + FACTORY),
+          "the Works' nine keys are distinct and new, in a tuple of their own")
 
 
 # ====================================================================== R-3: every row validates
 @guarded
 def rows_validate():
-    check(K.BLOCK_ORDER == ALL_KINDS, "kspec.KINDS: the 14 v1 kinds, then the factory's 33 in the selection's order")
-    check(set(K.SPECS) == set(ALL_KINDS), "SPECS holds the 47 rows")
+    check(K.BLOCK_ORDER == ALL_KINDS, "kspec.KINDS: the 14 v1 kinds, the factory's 33 in the selection's order, the Works' nine")
+    check(set(K.SPECS) == set(ALL_KINDS) and len(K.SPECS) == 56, "SPECS holds the 56 rows")
     for k in V1_KINDS:
         raw = raw_row(k)
         row = K._K(**raw)
@@ -255,11 +263,13 @@ def rows_validate():
                   "%s: a fixture: no slots, capacity, body or mind" % k)
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
-    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
-    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
-    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
+    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER[:47])) and
+          [K.SPECS[k]["block"]["id"] for k in K.BLOCK_ORDER[47:]] == list(range(519, 528)),
+          "block ids 471-517 in KINDS order, and 519-527 the Works' (518 is the console socket's)")
+    # the factory's and the Works': a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K
+    # made of it (the verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them in)
     compiled = ("verbs", "effects")
-    for k in FACTORY:
+    for k in LATER:
         raw = raw_row(k)
         row, got = K._K(**raw), K.SPECS[k]
         need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
@@ -288,6 +298,14 @@ def block_pin():
     check(not moved and len(B.BLOCKS) >= 519 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
           "the factory's 34 after them: 485-517 the 33 anchors in the selection's order, 518 the console socket (%s; %d "
           "blocks in all)" % (", ".join(moved[:5]) or "every one", len(B.BLOCKS)))
+    moved = [n for i, n in enumerate(["hdev_" + k for k in WORKS], 519) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n
+             or B.bid(n) != i]
+    check(not moved and len(B.BLOCKS) >= 528, "the Works' nine anchors after the socket: 519-527, found by name (%s)"
+          % (", ".join(moved) or "every one"))
+    from sentient.sim import explorers as EX            # (a block's tags are read all over the game: "litter" is a wood's floor)
+    plants = sorted(k for k, b in B.HOLLOW_DEVICE.items() if b in EX.PLANTS)
+    check(not plants and len(EX.PLANTS) > 10, "no device's anchor is a plant to an explorer (%s)"
+          % (plants or "none of the %d" % len(B.HOLLOW_DEVICE)))
     so = B.BY_NAME.get("hollow_socket") or {}
     check(so.get("furniture") == "hdev" and so.get("shape") == "stool" and so.get("id") == B.HOLLOW_SOCKET
           and B.HOLLOW_SOCKET not in B.HOLLOW_DEVICE.values() and B.HOLLOW_SOCKET not in B.DEVICE_KIND
@@ -1095,10 +1113,13 @@ def r1_r2_r10():
     check(keep & set(V1_KINDS) == set(HG.CAPTIVE_KINDS) & set(S), "R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the v1 rows "
           "that hold and count %s" % sorted(keep & set(V1_KINDS)))
     # the kinds a woman only passes through, and the care kinds she comes back from, hold her and are not stock (integration 2.1)
-    through = {"maw", "throatway", "carousel", "lavage", "drover", "consoler", "orchard", "somnarium", "arbour"}
+    through = {"maw", "throatway", "carousel", "lavage", "drover", "consoler", "orchard", "somnarium", "arbour", "litter"}
     check({k for k in S if S[k]["holds"] and not S[k]["capacity"]} == through,
           "integration 2.1: the kinds that hold and do not count are the passing and the care kinds %s" % sorted(through))
-    want = {k for k in S if S[k]["holds"]} - {"maw"} | {"stand", "pen"}
+    placed = {k for k in S if k in T.KIND_SHAPE}              # (all of v1's and the factory's; the Works' once the layout has them)
+    check(set(V1_KINDS + FACTORY) <= placed, "the factory layout knows v1's 14 kinds and the factory's 33 (%s)"
+          % (sorted(set(V1_KINDS + FACTORY) - placed) or "all, and %d of the Works' nine" % len(placed & set(WORKS))))
+    want = {k for k in placed if S[k]["holds"]} - {"maw"} | {"stand", "pen"}
     check(set(T.KEEPING) == want and len(T.KEEPING) == len(want), "the factory layout's places (hive2/table.KEEPING, a plan's "
           "`capacity`) are every kind that holds but the Maw, with the stands and the pens (%s)" % (sorted(set(T.KEEPING) ^ want) or "agrees"))
     hive = {"devices": {}}
@@ -1482,7 +1503,7 @@ def strings():
           % (len(heads), ", ".join(let[:4])))
 
 
-# ====================================================================== the factory's 33 in the shared registries (WP-31)
+# ================================================= the factory's 33 and the Works' nine in the shared registries (WP-31, WAYS0)
 def _text(*path):
     with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
         return f.read()
@@ -1490,9 +1511,10 @@ def _text(*path):
 
 @guarded
 def factory_shared():
-    """Each of the 33, stub or live: its row, its class in its own module, its words, its test module, its client entry
-    and pose, its anchor's painting, its page - all there, saying the same as the generator's table and the allocator's
-    model."""
+    """Each of the 33 and of the Works' nine, stub or live: its row, its class in its own module, its words, its test
+    module, its client entry and pose, its anchor's painting, its page - all there, saying the same as the generator's
+    table and the allocator's model.  The Works' nine differ in this: their eight machines hold nobody and have no word
+    module, and the table and the model are held to a row from the day they know the kind (they know every one of the 33)."""
     from sentient.hollow import devices as D
     from sentient.hollow import dev_basic as DB
     from sentient.hollow import klines as KL
@@ -1502,9 +1524,10 @@ def factory_shared():
     tiers = {k: t for t, ks in (("A", T.TIER_A), ("B", T.TIER_B), ("C", T.TIER_C)) for k in ks}
     # (which aggregator lists a kind: plan.md Appendix B's table, in the selection's order)
     group = {k: "fold" if i < 12 else "works" if i < 22 else "engine" if i < 30 else "every" for i, k in enumerate(FACTORY)}
+    group.update((k, "yard") for k in WORKS)
     listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$",
                             _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
-              for g in ("fold", "works", "engine", "every")}
+              for g in ("fold", "works", "engine", "every", "yard")}
     poses = re.findall(r"^import './pose_(\w+)\.js';$", _text("web", "js", "hollow", "poses_all.js"), re.M)
     # (the anchors' paintings: each kind's sigil, and what the sigil is let into when the anchor is no carpet)
     paint = _text("web", "js", "textures.js")
@@ -1513,16 +1536,20 @@ def factory_shared():
     painted = dict(re.findall(r"\b(\w+): \['(\w+)', '\w+'\]", paint))
     check(len(sigils) > 40 and "socket" in sigils and painted.get("socket") == B.BY_NAME["hollow_socket"]["shape"],
           "the anchors' paintings read (%d sigils), the socket's among them" % len(sigils))
-    check(set(KL.KINDS) == set(FACTORY) and len(KL.KINDS) == 33, "klines.KINDS lists the 33 word modules, once each")
-    check({g: len(v) for g, v in listed.items()} == {"fold": 12, "works": 10, "engine": 8, "every": 3} and
-          all(a == b for v in listed.values() for a, b in v), "the four client aggregators import their kinds: %s"
+    # (somebody speaks from every one of the 33 - of the three that hold nobody, those who hear them; of the Works, the litter)
+    wordy = FACTORY + tuple(k for k in WORKS if K.SPECS[k]["holds"])
+    check(set(KL.KINDS) == set(wordy) and len(KL.KINDS) == 34, "klines.KINDS lists the 33 word modules and the litter's, once each")
+    check({g: len(v) for g, v in listed.items()} == {"fold": 12, "works": 10, "engine": 8, "every": 3, "yard": 9} and
+          all(a == b for v in listed.values() for a, b in v), "the five client aggregators import their kinds: %s"
           % ", ".join("%s %d" % (g, len(v)) for g, v in listed.items()))
-    check(poses == [k for k in FACTORY if K.SPECS[k]["holds"]], "poses_all.js imports the pose of every kind that holds "
+    check([b for _, b in listed["yard"]] == list(WORKS), "kinds_yard.js lists the Works in the registry's order")
+    check(poses == [k for k in LATER if K.SPECS[k]["holds"]], "poses_all.js imports the pose of every kind that holds "
           "anyone, in the registry's order (%d)" % len(poses))
-    n_live = 0
-    for k in FACTORY:
-        r, kind, m = K.SPECS[k], D.KINDS.get(k), model[k]
-        n_live += r["live"]
+    check(set(FACTORY) <= set(model) and set(FACTORY) <= set(T.KIND_SHAPE), "the allocator's model and the layout know the 33")
+    n_live = {True: 0, False: 0}
+    for k in LATER:
+        r, kind, m, ours = K.SPECS[k], D.KINDS.get(k), model.get(k), k in FACTORY
+        n_live[ours] += r["live"]
         bad = []
 
         def want(ok, what):
@@ -1535,23 +1562,33 @@ def factory_shared():
         want(r["alien"] and len(r["alien"]) == 2 and all(r["alien"]), "no alien designation and its meaning")
         want(60 <= len(r["describe"]) <= 420 and r["describe"].endswith("."), "a describe of %d characters" % len(r["describe"]))
         want(bool(r["st"]) and bool(r["hall"]) and bool(r["deck"]), "no st, hall or deck")
+        want(r["holds"] == (r["slots"] > 0), "%d places, and %s" % (r["slots"], "it holds" if r["holds"] else "it holds nobody"))
+        want(ours or r["holds"] == (k == "litter"), "of the Works only the litter carries anyone")
         # the generator's table and the allocator's model
-        want(T.KIND_SHAPE.get(k) == r["block"]["shape"], "the layout draws a %s" % T.KIND_SHAPE.get(k))
-        want(T.slots(k) == r["slots"] and r["holds"] == (r["slots"] > 0), "%d places, the layout %d" % (r["slots"], T.slots(k)))
-        want(tiers.get(k) == r["tier"], "tier %s, the layout's %s" % (r["tier"], tiers.get(k)))
-        few = [(z, d) for z in T.SIZES for d in T.DOCTRINES if T.count(k, z, d) < 1]
-        want(not few, "no hive %s has one" % (few[:1],))
-        off = [f for f in ("slots", "holds", "capacity", "crowned", "care", "distressing", "tier") if m[f] != r[f]]
-        want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
+        if ours or k in T.KIND_SHAPE:
+            want(T.KIND_SHAPE.get(k) == r["block"]["shape"], "the layout draws a %s" % T.KIND_SHAPE.get(k))
+            want(T.slots(k) == r["slots"], "%d places, the layout %d" % (r["slots"], T.slots(k)))
+            want(tiers.get(k) == r["tier"], "tier %s, the layout's %s" % (r["tier"], tiers.get(k)))
+            few = [(z, d) for z in T.SIZES for d in T.DOCTRINES if T.count(k, z, d) < 1]
+            want(not few if ours else len(few) < len(T.SIZES) * len(T.DOCTRINES), "no hive %s has one" % (few[:1],))
+        if ours or m is not None:
+            off = [f for f in ("slots", "holds", "capacity", "crowned", "care", "distressing", "tier") if m[f] != r[f]]
+            want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
         # its class: its own module's, the row's values
         want(type(kind).__module__ == "sentient.hollow.dev_" + k, "registered from %s" % type(kind).__module__)
         off = [a for a in DB.ROW_ATTRS if getattr(kind, a) != r[a]]
         off += [a for a in DB.BODY_ATTRS if r["body"] and getattr(kind, a) != r["body"][a]]
         want(not off, "its class differs from its row: %s" % ", ".join(off))
         # its words, its tests
-        w = importlib.import_module("sentient.hollow.klines." + k)
-        words = {a: getattr(w, a, "missing") for a in ("LINES", "THOUGHTS", "PERSONA", "WORDS", "PAINS", "DONE", "LOG")}
-        want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
+        tables = ("LINES", "THOUGHTS", "PERSONA", "WORDS", "PAINS", "DONE", "LOG")
+        if k in wordy:
+            w = importlib.import_module("sentient.hollow.klines." + k)
+            words = {a: getattr(w, a, "missing") for a in tables}
+            want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
+        else:
+            words = {a: {} for a in tables}
+            want(not os.path.exists(os.path.join(ROOT, "sentient", "hollow", "klines", k + ".py")),
+                 "a word module nothing loads (klines.KINDS): a machine that holds nobody has none")
         fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body
                if isinstance(f, ast.FunctionDef)}
         want(fns.get("checks") == 1, "tests/kinds/%s.py has no checks(ctx)" % k)
@@ -1589,7 +1626,7 @@ def factory_shared():
               % (k, "live" if r["live"] else "a stub", "; ".join(bad) or "tier %s, %s" % (r["tier"], "%d places" % r["slots"]
                                                                                            if r["holds"] else "a fixture")))
     check(K.live_kinds() == tuple(k for k in ALL_KINDS if K.SPECS[k]["live"]) and K.live_kinds()[:14] == V1_KINDS,
-          "the live kinds: v1's 14 and %d of the factory's 33" % n_live)
+          "the live kinds: v1's 14, %d of the factory's 33 and %d of the Works' nine" % (n_live[True], n_live[False]))
 
 
 # ====================================================================== what the machines give a hand (integration 3.6)
@@ -1660,7 +1697,7 @@ def docs_index():
               % (n, len(keys), "" if keys == list(K.SPECS) else
                  "; missing %s, unknown %s" % (sorted(set(K.SPECS) - set(keys)), sorted(set(keys) - set(K.SPECS)))))
         lost = [x for x in links if not os.path.isfile(os.path.join(ROOT, "docs", *x.split("/")))]
-        check(not lost and len(links) >= len(FACTORY), "its links lead to the kinds' own pages (%d%s)"
+        check(not lost and len(links) >= len(LATER), "its links lead to the kinds' own pages (%d%s)"
               % (len(links), "; no page: %s" % lost if lost else ""))
     keys = named("chores")[0]
     check(set(keys) <= set(K.SPECS) and keys, "the chores table names kinds of the registry alone (%d lines)" % len(keys))

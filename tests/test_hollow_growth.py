@@ -17,10 +17,11 @@ women out for real, a minute or two more).
       a Keeper's order (prio 3) - never left in a broken machine
   U5  regrowth: unseen 2 gh after the break, bloom 1 + clot-silk 2; st.gr 0 -> 1 over half a game day; then new (on,
       wear 0, upgrades and flaw gone, its state fresh, the anchor put back by place_blocks); a v1 hive stays broken
-  U6  the plan: the persistent bottleneck over the remembered needs; live kinds only (a non-live kind's alcove never
-      grows); the cap len(hive["grown"]) 4/6/8; 2 a kind, grown and queued counted; the queue 2; a design names any
-      growable kind, the hive's own plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials
-      of (the bloom cap) - a wait
+  U6  the plan: the persistent bottleneck over the remembered needs (of what a kind makes; of what the Works' Stacks,
+      Decanter and Shunt keep or carry, which make nothing); live kinds only (a non-live kind's alcove never grows);
+      the cap len(hive["grown"]) 4/6/8; 2 a kind, grown and queued counted; the queue 2; a design names any growable
+      kind, the hive's own plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials of (the
+      bloom cap) - a wait
   U7  the growth queue: paid all at once, the grow chore 4 gh after (unseen), a game day of work while the hive has a
       Wright, the bud steps (send_bud), manager.grow_device at the end, the hollow_grow effect for a browser near; the
       queue's shape is what manager.plan_msg's buds read ({slot, gr}); closed form over the beat's length; materials
@@ -496,6 +497,15 @@ def u6_plan():
     check(shells and all(not K.live(k) for a in shells for k in a["kinds"]) and
           all(q["slot"] not in {a["id"] for a in shells} for q in g["queue"]),
           "U6 a non-live kind is never grown (%d shells of factory kinds left alone)" % len(shells))
+    # a kind that makes nothing answers the need of what it keeps or carries (the Works: the Stacks, the Decanter, the Shunt)
+    short = {"doctrine": None, "eco": {"growth": {"need": {"plates": 0.8, "haem": 0.9, "ichor": 0.5, "serum": 0.4, "gel": 0.2,
+                                                           "ways": 0.7}}}}
+    got = {k: round(G._score(short, k, 3), 6) for k in G.ANSWERS}
+    odd = [k for k in G.ANSWERS if k not in K.SPECS or G._makes(k)]
+    odd += [r for rs in G.ANSWERS.values() for r in rs if r not in K.RESOURCES and r != "ways"]
+    check(not odd and got == {"stacks": 0.2, "decanter": 0.5, "shunt": 0.7} and G._score(short, "rest", 3) == 0.0,
+          "U6 a kind that makes nothing answers what it keeps or carries, any other such kind nothing (%s%s)" %
+          (got, "; odd: %s" % odd if odd else ""))
     # a live alcove kind made non-live is never planned either
     H, hive, ids = stand(plan=small_plan(), women=4)
     g = G._g(hive)

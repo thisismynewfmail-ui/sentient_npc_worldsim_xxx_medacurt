@@ -1,8 +1,8 @@
 """The factory's device renderer in the browser (web/js/hollow/devices.js, the renderer manager v2: CLIENT 3, 11.1) run
 in Node.js on the browser's own code, with a counting three (every THREE object the device code makes is counted) and
 counting typed arrays installed before anything is imported, a stand-in world, stand-in people (a skeleton of joints like
-person.js's) and a fake clock - on v1's 14 kinds, the factory's 33 as the deck aggregators list them (a stub,
-kinds_common.stubKind, until a kind's package draws it) and synthetic kinds (a batched far kind with beacons, a lamp, a
+person.js's) and a fake clock - on v1's 14 kinds, the factory's 33 and the Works' nine as their aggregators list them (a
+stub, kinds_common.stubKind, until a kind's package draws it) and synthetic kinds (a batched far kind with beacons, a lamp, a
 sound and onFx; a landmark; a carried kind):
 
   1. registry sync: every hdev_ block of the registry has a kind; every holding kind's pose is in HOLD_KINDS and its
@@ -21,7 +21,7 @@ sound and onFx; a landmark; a carried kind):
      the kinds on a grid by their widths;
   6. tiers at each kind's radii with 2 m of hysteresis, beacons only toward and in the beacon tier, the fallback LOD step
      (lodScale) shrinking the hero kinds' radii while frames are slow and growing them back;
-  7. building: 47 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
+  7. building: 56 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
      cold kind only as a frame's first build, a merge ahead of need on fast frames, all built within 40 frames; and
      where every merge costs 2.5 ms of the clock, never two merges in one frame;
   8. batches: 30 berths and 14 rest niches - one InstancedMesh per material per part per deck, every device's row its own
@@ -141,7 +141,8 @@ export const carrier = Object.assign(stubKind('carrier', { shape: 'carpet', tier
   hx(D, dev, v, s, out) { out.u = (D.time * 0.08 + s * 0.5) % 1; out.st = s + 1; } });
 """
 
-# the 33 new kinds as WP-31 will stub them (Appendix B: the anchor shape, its deck aggregator; CLIENT 6.0: tier, slots)
+# the 33 new kinds as WP-31 stubbed them (Appendix B: the anchor shape, its deck aggregator; CLIENT 6.0: tier, slots), and the
+# Works' nine (the transport's design: the eight machines hold nobody, a litter carries one)
 NEW_KINDS = [
     ("carousel", "cube", "fold", "hero", 6), ("tally", "cube", "fold", "fixture", 0), ("shelfward", "carpet", "fold", "row", 10),
     ("censer", "cube", "fold", "fixture", 0), ("carillon", "cube", "fold", "fixture", 0), ("lavage", "carpet", "fold", "hero", 4),
@@ -154,6 +155,9 @@ NEW_KINDS = [
     ("galley", "stool", "engine", "hero", 8), ("yoke", "cube", "engine", "hero", 2), ("palate", "chair", "engine", "standard", 1),
     ("somnarium", "carpet", "engine", "row", 4), ("mindseye", "chair", "engine", "standard", 1), ("mirrorhands", "stool", "engine", "standard", 1),
     ("throatway", "carpet", "every", "standard", 1), ("vigil", "carpet", "every", "row", 1), ("ganglion", "stool", "every", "standard", 1),
+    ("shunt", "cube", "yard", "fixture", 0), ("hoist", "cube", "yard", "hero", 0), ("reacher", "cube", "yard", "hero", 0),
+    ("stacks", "cube", "yard", "fixture", 0), ("decanter", "cube", "yard", "fixture", 0), ("sorter", "cube", "yard", "hero", 0),
+    ("packer", "cube", "yard", "fixture", 0), ("press", "cube", "yard", "fixture", 0), ("litter", "carpet", "yard", "standard", 1),
 ]
 SYNTH = [("batchy", "carpet"), ("landmark", "cube"), ("carrier", "carpet"), ("fitted", "cube")]
 # keys a server kind may publish that no client draws (none among the 14 today)
@@ -1175,7 +1179,7 @@ NEW = {row[0] for row in NEW_KINDS}
 
 
 def server_data():
-    """The registry (blocks, with the 33 new kinds' rows WP-31 will add where they are missing, and the synthetic kinds),
+    """The registry (blocks, with a block for any of the new kinds the registry should lack, and for the synthetic kinds),
     each live kind's KindSpec slots, pose and published st keys, the budget classes, the effect kinds of integration 3.5
     and the cradle's measured numbers."""
     from sentient.world import blocks as B
@@ -1215,7 +1219,7 @@ def server_geometry(specs):
     out = {}
     for k, sp in specs.items():
         K = HD.KINDS.get(k)
-        # (a kind of the factory's has the g its own row makes - its hub, gut, spire - judged by test_hollow_kind.py's seats)
+        # (a later kind has the g its own row makes - its hub, gut, spire - judged by test_hollow_kind.py's seats)
         if k in NEW or not sp["live"] or not sp["slots"] or K is None:
             continue
         per = {}
@@ -1269,11 +1273,11 @@ def main():
                         txt = f.read().replace("from 'three'", "from '%s'" % target)
                     with open(os.path.join(tmp, tree, sub, name), "w", encoding="utf-8") as f:
                         f.write(txt)
-            # the synthetic kinds, added to an aggregator (and a stub for any of the 33 its aggregator should fail to list)
+            # the synthetic kinds, added to an aggregator (and a stub for any new kind its aggregator should fail to list)
             hol = os.path.join(tmp, tree, "hollow")
             with open(os.path.join(hol, "kind_synth_all.js"), "w", encoding="utf-8") as f:
                 f.write(SYNTH_KINDS.replace("from 'three'", "from '%s'" % target))
-            groups = {"fold": [], "works": [], "engine": [], "every": []}
+            groups = {"fold": [], "works": [], "engine": [], "every": [], "yard": []}
             for k, shape, grp, tier, slots in NEW_KINDS:
                 groups[grp].append((k, shape, tier, slots))
             for grp, rows in groups.items():
@@ -1345,8 +1349,8 @@ def judge(res):
     # 1. registry sync
     R = res["reg"]
     if not bad("the registry sync", R):
-        check(not R["missing"] and (R["kinds"] == len(KEYS) if KEYS else R["kinds"] >= 47 + len(SYNTH) and R["v1"] == 14),
-              "a kind for every hdev_ block of the registry: the 14 of today, the 33 new (stubs until their waves), the synthetic (%d; missing %s)"
+        check(not R["missing"] and (R["kinds"] == len(KEYS) if KEYS else R["kinds"] >= 56 + len(SYNTH) and R["v1"] == 14),
+              "a kind for every hdev_ block of the registry: v1's 14, the factory's 33, the Works' nine (stubs until their waves), the synthetic (%d; missing %s)"
               % (R["kinds"], R["missing"]))
         check(not R["fields"], "every kind has tier, lod, demo, view, detail, cam and budget (%s)" % (R["fields"][:6] or "all"))
         check(not R["seats"], "every holding kind has as many seats as the server's slots (%s)" % (R["seats"][:6] or "all"))
@@ -1361,7 +1365,7 @@ def judge(res):
     whole = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(w) for w in sorted(SEXUAL, key=len, reverse=True)), re.I)
     caul = re.compile(r"caul(?!dron|k)|womb(?!at)", re.I)
     strs = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`")
-    for name in ("devices.js", "kinds_common.js", "kinds_fold.js", "kinds_works.js", "kinds_engine.js", "kinds_every.js"):
+    for name in ("devices.js", "kinds_common.js", "kinds_fold.js", "kinds_works.js", "kinds_engine.js", "kinds_every.js", "kinds_yard.js"):
         with open(os.path.join(ROOT, "web", "js", "hollow", name), encoding="utf-8") as f:
             src = f.read()
         for m in strs.finditer(src):
@@ -1475,7 +1479,7 @@ def judge(res):
         check(B["nearestFirst"], "the nearest first: no device of a merged kind left nearer than the farthest built that frame (%s)" % B["order"])
         check(B["merges"] >= B["devices"] // 4 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))
         Sl = B["slow"]
-        check(Sl["maxMerges"] <= 1 and Sl["built"] == Sl["devices"] >= (len(KEYS) or 47) and Sl["frames"] > 0 and not Sl["errs"],
+        check(Sl["maxMerges"] <= 1 and Sl["built"] == Sl["devices"] >= (len(KEYS) or 56) and Sl["frames"] > 0 and not Sl["errs"],
               "... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built "
               "(%s; where merges are cheap at most %d a frame)" % (Sl, B["maxMerges"]))
 

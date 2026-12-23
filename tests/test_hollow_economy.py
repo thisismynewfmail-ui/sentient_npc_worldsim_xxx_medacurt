@@ -1031,7 +1031,8 @@ def sec_e10():
     else:
         table = {k: (t, m.split(), e.split()) for k, (t, m, e) in DESIGN.items()}
         src = "integration 2.3's table (a fixture: %d of the 33 factory rows exist)" % len(have)
-    check(len(table) == 47 and set(KS.FACTORY_KEYS) <= set(table), "E10: the full table, 47 kinds, from %s" % src)
+    want = set(KS.FACTORY_KEYS) | (set(KS.WORKS_KEYS) if use_registry else set())
+    check(len(table) == 14 + len(want) and want <= set(table), "E10: the full table, %d kinds, from %s" % (len(table), src))
     makes, eats = {}, {}
     for k, (tier, m, e) in table.items():
         for r in m:
