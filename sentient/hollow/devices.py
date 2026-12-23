@@ -2956,23 +2956,24 @@ class Devices:
         out = []
         try:
             mgr = self.s.npcs
-            moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+            index, t1, moving = mgr.index, _num(t1, -math.inf), None
             for dev in list(((hive or {}).get("devices") or {}).values()):
-                k = KINDS.get(dev.get("kind")) if isinstance(dev, dict) else None
-                if k is None or getattr(k, "recovery", False):
-                    continue
-                for nid in dev.get("occ") or ():
-                    if not isinstance(nid, str) or nid in mgr.active or nid in moving:
+                for nid in (dev.get("occ") if isinstance(dev, dict) else None) or ():
+                    # (asked at every beat of the hive, seldom anyone due: whose session is that long over comes first)
+                    tk = (index.get(nid) or {}).get("taken") if nid.__class__ is str else None
+                    end = tk.get("end_t") if tk.__class__ is dict else None
+                    if end is None or tk.get("dev") != dev.get("id") or nid in mgr.active:
                         continue
-                    tk = (mgr.index.get(nid) or {}).get("taken")
-                    if not isinstance(tk, dict) or tk.get("dev") != dev.get("id"):
+                    end = _num(end, None)
+                    if end is None or end + HELD_BOUND > t1:
                         continue
-                    end = _num(tk.get("end_t"), None) if tk.get("end_t") is not None else None
-                    if end is None:
+                    k = KINDS.get(dev.get("kind"))
+                    if k is None or getattr(k, "recovery", False):
                         continue
-                    t = end + HELD_BOUND
-                    if t <= _num(t1, -math.inf):
-                        out.append((t, nid, dev.get("id")))
+                    if moving is None:
+                        moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+                    if nid not in moving:
+                        out.append((end + HELD_BOUND, nid, dev.get("id")))
         except Exception:
             errors.report("a Hollow device: the session clock's bounds due", who=(hive or {}).get("id"))
         out.sort(key=lambda x: (x[0], x[1]))
