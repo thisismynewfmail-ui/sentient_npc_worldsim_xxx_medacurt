@@ -18,7 +18,7 @@ M = [
  ("the store is not there", None),
  ("the lines stay in after a finished cycle", '                    s["lines"] = False\n            return -back, ev', '                    pass\n            return -back, ev'),
  ("the lines never say they run home", '2 if home else 1', '1'),
- ("the thorn is never up", 'st["tn"] = 1 if', 'st["tn"] = 0 if'),
+ ("the thorn is never up", 'else 1 if s["mode"] == "tonic" and not s["ret"] else 0', 'else 0'),
 ]
 bad = 0
 try:
