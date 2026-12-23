@@ -8,6 +8,10 @@ before the rule held.  Found by the first readers of the thirty-three device pac
   * unseen     the same rules watched or not: a kind's entry rule reads a woman out of the world - nobody sees her body
                or her feelings - as a body at rest (the DSL's documented defaults), a care-critical relaxation too;
                never an exit, never a stop; nobody is taken for foul or frantic whom nobody saw;
+  * locks      a lock per place is one lock a place: its own pattern, clue, tries, lock-out, open state and re-key (an
+               old save's count stands); where nobody can work it - nobody held there, its verb's own `when` - it says
+               `none` and is not offered; the hive's re-key from a kind's own work();
+  * chosen     what the player picked reaches the verb's lasting effect: the deck whose vein he cut, not the machine's;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -155,7 +159,7 @@ def usable(seed=1):
     from sentient.hollow import panel as P
 
     def lamp():
-        return P._v_state(P.Ctx(H, hive, lm, k, P.compiled("loom"), 0, H.devices), None)
+        return P._v_state(P.Ctx(H, hive, lm, k, P.kind_of(lm, H, hive)[1], 0, H.devices), None)
     lamps = [lamp()]
     ECO.sabotage(H, hive, lm, "stop", "p", now=H.now())
     lamps.append(lamp())
@@ -291,6 +295,204 @@ def unseen(seed=1):
                                        "same gate (seen, unseen, seen and tired: %r)" % (dest,))
 
 
+# ====================================================================== the panels' ground (stand-in kinds)
+def panel_rig(controls, slots=3, women=(0,), name="tk_ground", pack=(), **attrs):
+    """One device of a throwaway kind with a panel v2 table on the panel suite's stand-in session, the player beside it:
+    (H, hive, dev, conn, TP).  women: the places filled, in the world."""
+    import test_hollow_panel as TP
+    from sentient.hollow import panel as P
+    cls = type("Ground", (D.Kind,), dict({"kind": name, "label": "Ground", "describe": "A test kind.", "slots": slots,
+                                          "holds": slots > 0, "capacity": slots > 0, "controls": controls,
+                                          "st0": lambda self, dev: {"on": True}}, **attrs))
+    P.compile_controls(cls, write_spec=False)
+    D.KINDS[name] = cls()
+    H = TP.fake_h()
+    hive = TP.a_hive(H)
+    dev = TP.a_device(H, hive, name, slots=slots)
+    for i in women:
+        TP.put_in(H, hive, dev, TP.a_woman(H, "w%d" % i), i)
+    H.s.player.pos = [dev["a"][0] + 0.5, dev["a"][1] + 1.0, dev["a"][2] + 1.5]
+    from sentient.items import items as I
+    for k in pack:
+        H.s.player.inv.add(I.make(k, 1))
+    return H, hive, dev, TP.Conn(name), TP
+
+
+@guarded
+def locks(seed=1):
+    from sentient.hollow import alarm as AL
+    from sentient.hollow import panel as P
+    from sentient.hollow import panel_math as PM
+    V, L = P.Verb, P.Lock
+    done, st = [], {"halt": False}
+
+    def turn(self, H, hive, dev, slot, arg, by, conn):
+        done.append((slot, arg))
+
+    def vals(self, H, hive, dev, slot, n, sm):
+        return {"halt": st["halt"]}
+    table = P.Controls(
+        verbs=[V("turn", "release", on="slot", label="Turn the tumblers"),
+               V("sig", "release", on="slot", label="Show it a sigil", needs="sigil", hold=1.0, opens="grille", do="do_turn"),
+               V("pad", "care", on="slot", label="Set the pad", do="do_turn"),
+               V("pin", "sabotage", on="slot", label="Set the pins", do="do_turn"),
+               V("bolt", "sabotage", label="Draw the bolt", do="do_turn",
+                 when=lambda c: "Not while it runs." if c.v["halt"] else None)],
+        locks=[L("grille", "match", on="slot", verb="turn", sigil="sig"), L("cuff", "align", on="slot", verb="pad"),
+               L("cam", "pins", on="slot", verb="pin", rows=1, cols=4, pins=lambda c: [[c.slot == 0, True, False, True]]),
+               L("bolt", "order", verb="bolt")])
+    rig = dict(do_turn=turn, vals=vals, name="tk_locks", pack=("hive_sigil",))
+    try:
+        H, hive, dev, conn, TP = panel_rig(table, women=(0, 1), **rig)
+        C_ = P.compiled("tk_locks")
+        g = C_.locks["grille"]
+        pos = list(dev["a"])
+
+        def at(i, tab="tamper"):
+            return TP.open_panel(H, conn, dev, focus=i, tab=tab)["vals"]
+
+        def turn_at(i, arg, a="turn", rid=1):
+            return TP.go(H, conn, t="hdev_act", pos=pos, a=a, slot=i, arg=arg, rid=rid)["code"]
+        # one pattern a place, the panel's clue and the device's own the same
+        pats = [P.lock_answer(hive, dev, g, place=i) for i in range(3)]
+        shown = [at(i)["lk.grille"] for i in range(3)]
+        clue = dev["st"]["clue"]
+        check(len({tuple(p) for p in pats}) == 3 and pats[1] == PM.lock_pattern(7741, dev["id"], "grille:1", 0, "match")
+              and [v["clue"] for v in shown] == [pats[0], pats[1], None] and clue["grille"] == pats
+              and clue["cam"] == [[[True, True, False, True]], [[False, True, False, True]], [[False, True, False, True]]],
+              "locks: a lock per place has its own pattern; its panel's clue and the one cut into the device (st.clue, one "
+              "a place) agree (%r, %r)" % (clue["grille"], [v["clue"] for v in shown]))
+        check(clue["bolt"] == PM.lock_pattern(7741, dev["id"], "bolt", 0, "order", 3)
+              and P.lock_answer(hive, dev, g) == pats[0], "locks: a device's own lock keeps its pattern (%r); a place's "
+              "asked without a place is the first's" % (clue["bolt"],))
+        # nobody there: none, not offered - and everywhere exactly the shut locks' inputs are offered
+        bad = []
+        for halt in (False, True):
+            st["halt"] = halt
+            for i in range(3):
+                vals_ = at(i)
+                got = {k for k in TP.offers(H, conn).entries if k[0] in ("turn", "pad", "pin", "bolt")}
+                want = {(C_.locks[w[3:]].verb, i if C_.locks[w[3:]].on == "slot" else None)
+                        for w, v in vals_.items() if w.startswith("lk.") and v["st"] == "shut"}
+                if got != want or (i == 2 and any(vals_["lk." + l]["st"] != "none" for l in ("grille", "cuff", "cam"))) \
+                        or (vals_["lk.bolt"]["st"] == "none") != halt:
+                    bad.append((halt, i, sorted(got, key=str), {w: v["st"] for w, v in vals_.items() if w[:3] == "lk."}))
+        empty, halted = at(2)["lk.grille"], at(0)["lk.bolt"]
+        st["halt"] = False
+        check(not bad and empty == {"st": "none", "tries": 0, "until": 0.0, "clue": None, "t0": None,
+                                    "why": "Nobody is held there."}
+              and halted["why"] == "Not while it runs." and halted["clue"] == clue["bolt"],
+              "locks: a lock is shut exactly where its input is offered - at an empty place, or while its verb is refused, "
+              "it says none and why (%r)" % (bad,))
+        # opened at one place, locked out at another: the third untouched
+        at(0)
+        codes = [turn_at(0, [(x + 1) % 6 for x in pats[0]], rid=i) for i in range(3)]
+        at(1)
+        ok1 = turn_at(1, pats[1])
+        states = [at(i)["lk.grille"]["st"] for i in range(2)]
+        rec = (dev.get("sab") or {}).get("turn") or {}
+        check(codes == ["wrong", "wrong", "locked_out"] and ok1 == "ok" and done == [(1, pats[1])]
+              and states == ["out", "open"], "locks: three wrong shut one place's lock, the right answer opens another's "
+              "(%r, then %s: %r)" % (codes, ok1, states))
+        check(rec.get("lk") == ["grille:1"], "locks: the record names the place's lock that was forced (%r)" % (rec,))
+        opens = [P.lock_is_open(H, dev, "grille", i) for i in range(3)] + [P.lock_is_open(H, dev, "grille:1"),
+                                                                         P.lock_is_open(H, dev, "grille"),
+                                                                         P.lock_is_open(H, dev, "bolt")]
+        check(opens == [False, True, False, True, True, False],
+              "locks: a kind may ask whether a place's lock stands open (%r)" % (opens,))
+        # a sigil past a lock that will not turn: open at once, no lock-out left
+        at(0)
+        TP.go(H, conn, t="hdev_act", pos=pos, a="sig", slot=0, ph="down", rid=5)
+        TP.real_advance(H, 1.0)
+        r = TP.go(H, conn, t="hdev_act", pos=pos, a="sig", slot=0, ph="up", rid=5)
+        v0 = at(0)["lk.grille"]
+        check(r["code"] == "ok" and v0["st"] == "open" and v0["until"] == 0.0,
+              "locks: a sigil opens the lock of its own place, locked out or not (%s, %r)" % (r["code"], v0))
+        # found: that place's lock re-keyed and shut, the other's as it was
+        AL.found(H, hive, dev, "turn", "u1")
+        v1, v0 = at(1)["lk.grille"], at(0)["lk.grille"]
+        new1 = PM.lock_pattern(7741, dev["id"], "grille:1", 1, "match")
+        check(dev["locks"] == {"grille:1": 1} and v1["st"] == "shut" and v1["clue"] == new1 == dev["st"]["clue"]["grille"][1]
+              and not P.lock_is_open(H, dev, "grille", 1) and P.lock_is_open(H, dev, "grille", 0)
+              and v0["st"] == "open" and v0["clue"] == pats[0],
+              "locks: the hive finds it: that lock re-keyed (epoch %r), its new clue on the panel and the device, the other "
+              "place's untouched (%s)" % (dev["locks"], v0["st"]))
+        # a hive saved when the places shared one lock: its count holds for every place
+        H2, hive2, dev2, conn2, _ = panel_rig(table, women=(0, 1), **rig)
+        dev2["locks"] = {"grille": 2, "bolt": 1}
+        ok = [P.lock_answer(hive2, dev2, g, place=i) == PM.lock_pattern(7741, dev2["id"], "grille:%d" % i, 2, "match")
+              for i in range(3)]
+        P.rekey(H2, hive2, dev2, "grille:1")
+        eps = [P.lock_epoch(dev2, "grille:%d" % i) for i in range(3)]
+        P.rekey(H2, hive2, dev2, "grille")
+        eps2 = [P.lock_epoch(dev2, "grille:%d" % i) for i in range(3)]
+        check(all(ok) and eps == [2, 3, 2] and eps2 == [3, 4, 3] and P.lock_epoch(dev2, "bolt") == 1,
+              "locks: an old save's one count holds for every place (%r); one place re-keyed (%r), then all (%r)"
+              % (ok, eps, eps2))
+        # the hive's own hand: a kind re-keys in its work() as a new round begins, the panel open
+        TP.open_panel(H2, conn2, dev2, focus=0, tab="tamper")
+        before = TP.offers(H2, conn2)
+        n0 = len(TP.msgs(H2, conn2))
+        clue2 = clue1 = dev2["st"]["clue"]["bolt"]
+        want = 1
+        while clue2 == clue1:                       # (three pieces have six orders: the next may be the same again)
+            got, want = P.rekey(H2, hive2, dev2, "bolt"), want + 1
+            clue2 = dev2["st"]["clue"]["bolt"]
+        P.tick_live(H2.devices, force=True)
+        live = {}
+        for m in TP.msgs(H2, conn2)[n0:]:
+            live.update(m.get("vals") or {})
+        TP.go(H2, conn2, t="hdev_act", pos=list(dev2["a"]), a="bolt", slot=None, arg=clue2, rid=9)
+        check(got == want and before is not None and (live.get("lk.bolt") or {}).get("clue") == clue2 and done[-1] == (None, clue2)
+              and P.rekey(H2, hive2, dev2, "nosuch") is None and "nosuch" not in dev2["locks"],
+              "locks: re-keyed from the kind's own work() with its panel open - the browser hears the new clue (%r) and its "
+              "answer is right; a lock the kind has not is refused, not made up" % (live.get("lk.bolt"),))
+        check(not errors.note(("panel-rekey", "tk_locks", "nosuch"), "?"), "locks: ... and said once")
+        # in the far hive nobody has opened a panel in: the device shows its clue all the same
+        H3, hive3, dev3, _, _ = panel_rig(table, women=(), **rig)
+        tile = H3.devices.tile(hive3, dev3)
+        check((tile["st"].get("clue") or {}).get("bolt") == PM.lock_pattern(7741, dev3["id"], "bolt", 0, "order", 3),
+              "locks: a device's clue is cut into it whether or not its panel was ever opened (%r)" % (tile["st"],))
+        try:
+            P.compile_controls(type("BadSigil", (D.Kind,), {"kind": "tk_bad", "slots": 2, "do_turn": turn, "controls": P.Controls(
+                verbs=[V("turn", "release", on="slot", label="Turn"), V("sig", "release", label="Sigil", needs="sigil", hold=1.0,
+                                                                        do="do_turn")],
+                locks=[L("grille", "match", on="slot", verb="turn", sigil="sig")])}), write_spec=False)
+            why = None
+        except ValueError as e:
+            why = str(e)
+        check(why is not None and "sigil" in why, "locks: a sigil's verb for a lock per place acts on her place (%r)" % why)
+    finally:
+        D.KINDS.pop("tk_locks", None)
+
+
+@guarded
+def chosen(seed=1):
+    """The player's pick on its way to the verb's lasting effect: the vein he cut is the one that is cut (d5-murmur)."""
+    from sentient.hollow import panel as P
+    V, key = P.Verb, "line_zero:calm@deck:0"
+    table = P.Controls(verbs=[
+        V("cut", "sabotage", label="Cut a vein", arg=P.ArgSpec.pick(lambda c: [1, 2, 3]), effect=key),
+        V("snip", "sabotage", label="Cut the vein here", effect=key),
+        V("tune", "sabotage", label="Turn the pitch down", arg=P.ArgSpec.num(0, 3, 1), effect=key)])
+    try:
+        H, hive, dev, conn, TP = panel_rig(table, women=(), name="tk_veins")
+        ECO.init_eco(hive, now=H.now())
+        dev["deck"] = 2
+        got = []
+        for i, (a, arg) in enumerate((("cut", 3), ("cut", 1), ("snip", None), ("tune", 3), ("cut", 4))):
+            n = len(hive["eco"]["hold"])
+            TP.open_panel(H, conn, dev, tab="tamper")
+            r = TP.go(H, conn, t="hdev_act", pos=list(dev["a"]), a=a, slot=None, arg=arg, rid=20 + i)
+            got.append((a, arg, r["code"], [h.get("deck") for h in hive["eco"]["hold"][n:]]))
+            TP.real_advance(H, 1.0)
+        check([g[2:] for g in got[:4]] == [("ok", [2]), ("ok", [0]), ("ok", [1]), ("ok", [1])] and got[4][3] == [],
+              "chosen: a verb's pick is the deck its effect falls on; with none, or a number that names no deck, the "
+              "machine's own (%r)" % (got,))
+    finally:
+        D.KINDS.pop("tk_veins", None)
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -338,7 +540,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen)
+UNIT = (usable, jam_mask, unseen, locks, chosen)
 DAYS = (days,)
 
 
