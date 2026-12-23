@@ -1,0 +1,1 @@
+d1-galley-v check_fit rc=1 84s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115216_30416_check_fit.log

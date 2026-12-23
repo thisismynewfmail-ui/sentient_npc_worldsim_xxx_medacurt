@@ -1,0 +1,27 @@
+# hrun d1-galley-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py galley --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client --slot 5 --modes row,resist:1,slump:0:0.9,whisper,sing,flinch:1,despair:0:1
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  queued 2026-12-23T11:52:16+00:00
+# start 2026-12-23T11:52:17+00:00 on light1
+ok   the kind builds and runs, the pose is registered (no errors)
+     70985 points of the machine within her reach, 1008 moments; seat at (-2.00, 0.46, 1.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (moving) | hand (holds on)     13.9 cm at (-1.66, 0.78, 0.63)   1.92 m, broad and long-haired, flinch; 496622 points
+       bone | shin+foot                     5.7 cm at (-2.06, 0.20, 0.65)   1.92 m, broad and long-haired, sing; 374597 points
+       bone (moving) | forearm              4.5 cm at (-1.65, 0.79, 0.61)   1.92 m, dress, slump; 332 points
+     touching her (allowed): bone | shin+foot (stood on) 5.0 cm; chitin | thigh (sat on) 4.3 cm; flesh | hand (holds on) 1.8 cm; flesh | forearm 1.1 cm; bone | thigh (sat on) 1.0 cm
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 257 cm2 at a time, e.g. (-2.30, 0.45, 0.87)   1.50 m, long skirt, row
+       bone | back                        about 105 cm2 at a time, e.g. (-2.30, 0.37, 1.24)   1.50 m, long skirt, row
+       chitin | back                      about 56 cm2 at a time, e.g. (-2.30, 0.45, 1.22)   1.50 m, long skirt, row
+       bone | side                        about 46 cm2 at a time, e.g. (-2.31, 0.40, 0.84)   1.50 m, long skirt, row
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.086 chitin             soles -0.00 / -0.00 over bone
+  1.50 m, state 2   hand L 0.113 chitin             hand R 0.113 chitin             back 0.086 chitin             soles -0.01 / -0.01 over bone
+  1.67 m, state 1   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.092 chitin             soles -0.02 / -0.03 over bone
+  1.67 m, state 2   hand L 0.110 chitin             hand R 0.110 chitin             back 0.092 chitin             soles -0.03 / -0.03 over bone
+  1.92 m, state 1   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.100 chitin             soles -0.02 / -0.02 over bone
+  1.92 m, state 2   hand L 0.107 chitin             hand R 0.107 chitin             back 0.100 chitin             soles -0.04 / -0.04 over bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+2 failure(s)
+# rc=1  79s (after 1s in the queue)

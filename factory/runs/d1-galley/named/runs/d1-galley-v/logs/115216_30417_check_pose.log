@@ -1,0 +1,77 @@
+# hrun d1-galley-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_pose.py web/js/hollow/pose_galley.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client --modes row,resist,slump,whisper,sing,flinch,despair
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  queued 2026-12-23T11:52:16+00:00
+# start 2026-12-23T11:52:17+00:00 on light3
+ok   pose_galley.js imports ./poses.js and nothing else (./poses.js)
+ok   registerPose took 'galley', nothing refused, nothing threw (no errors)
+ok   G9: 2504880 targets (35 modes x sg, sa 0/1 x 2 slots x 10 kicks x 7 moments x 6 sets of extras x heights 1.5,1.67,1.92) inside the envelope
+       hipLZ, hipRZ                          -0.020 ..  0.020   limits -0.08 .. 0.08
+       hipLZ - hipRZ                          0.040 ..  0.040   limits -0.16 .. -
+       hipLX, hipRX                           1.420 ..  1.420   limits -0.6 .. 2.4
+       |hipLX - hipRX|                        0.000 ..  0.000   limits 0 .. 0.9
+       knL, knR                              -1.200 .. -1.080   limits -2.45 .. 0.05
+       shLZ (out < 0)                        -0.160 ..  0.160   limits -0.7 .. 0.2
+       shRZ (out > 0)                        -0.160 ..  0.160   limits -0.2 .. 0.7
+       shLX, shRX                            -0.015 ..  1.636   limits -0.6 .. 2.6
+       spineX + chestX + lean                -0.747 ..  0.150   limits -0.75 .. -
+       group rx                               0.000 ..  0.000   limits -0.05 .. 0.65
+       group rz                               0.000 ..  0.000   
+       elL, elR (no limit)                    0.000 ..  1.755   
+       headX (no limit; drawn -0.5..0.6)     -0.430 ..  0.720   
+       headY (no limit; drawn +-1.22)        -0.345 ..  0.345   
+ok   the jolt is a flinch, never a sag
+ok   its own: galley: she sits upright on her bench, bank 0
+ok   its own: galley: her hand lies on the oar all through the stroke (off by 0.0 mm at  0:0/0 0.1:0/0 0.2:0/0 0.3:0/0 0.45:0/0 0.6:0/0 0.75:0/0 0.9:0/0), bank 0
+ok   its own: galley: her elbows bend with the pull (0.30 .. 1.07), bank 0
+ok   its own: galley: she sits upright on her bench, bank 1
+ok   its own: galley: her hand lies on the oar all through the stroke (off by 0.0 mm at  0:0/0 0.1:0/0 0.2:0/0 0.3:0/0 0.45:0/0 0.6:0/0 0.75:0/0 0.9:0/0), bank 1
+ok   its own: galley: her elbows bend with the pull (0.33 .. 1.07), bank 1
+ok   its own: galley: her hands are on the loom; the pull runs from the catch to the finish
+ok   the crowd's figure within 2 cm of the live woman at 12 joints (3780 moments; worst 0.0 mm: row 1.67 wristL {"u":0.12})
+ok   nothing allocated per call by the pose itself (16 bytes a call; the registry's own 16)
+
+hands and face at rest (mode endure), her frame, m:   height, extras, grip L, grip R, the middle of her face
+  1.50 {}                       (-0.196  0.307 -0.416)  ( 0.194  0.302 -0.474)  (-0.012  0.626 -0.412)
+  1.50 {"u":0}                  (-0.197  0.307 -0.424)  ( 0.194  0.302 -0.485)  (-0.013  0.611 -0.421)
+  1.50 {"u":0.24}               (-0.190  0.308 -0.337)  ( 0.190  0.308 -0.329)  (-0.003  0.756 -0.301)
+  1.50 {"u":0.45}               (-0.197  0.308 -0.266)  ( 0.176  0.309 -0.196)  ( 0.004  0.837 -0.166)
+  1.50 {"u":0.12}               (-0.193  0.307 -0.398)  ( 0.184  0.307 -0.445)  (-0.010  0.658 -0.392)
+  1.50 {"ship":1}               (-0.190  0.193 -0.241)  ( 0.190  0.193 -0.241)  ( 0.004  0.700 -0.342)
+  1.67 {}                       (-0.196  0.307 -0.416)  ( 0.178  0.307 -0.478)  (-0.013  0.692 -0.459)
+  1.67 {"u":0}                  (-0.197  0.307 -0.424)  ( 0.176  0.306 -0.494)  (-0.014  0.675 -0.469)
+  1.67 {"u":0.24}               (-0.190  0.308 -0.337)  ( 0.190  0.308 -0.329)  (-0.003  0.837 -0.335)
+  1.67 {"u":0.45}               (-0.197  0.308 -0.266)  ( 0.176  0.309 -0.196)  ( 0.004  0.927 -0.184)
+  1.67 {"u":0.12}               (-0.193  0.307 -0.398)  ( 0.184  0.307 -0.445)  (-0.011  0.728 -0.436)
+  1.67 {"ship":1}               (-0.209  0.198 -0.240)  ( 0.209  0.198 -0.240)  ( 0.004  0.775 -0.381)
+  1.92 {}                       (-0.196  0.307 -0.416)  ( 0.179  0.307 -0.478)  (-0.015  0.790 -0.528)
+  1.92 {"u":0}                  (-0.197  0.307 -0.424)  ( 0.176  0.306 -0.493)  (-0.016  0.771 -0.539)
+  1.92 {"u":0.24}               (-0.190  0.308 -0.336)  ( 0.190  0.308 -0.329)  (-0.004  0.957 -0.385)
+  1.92 {"u":0.45}               (-0.197  0.308 -0.266)  ( 0.176  0.309 -0.196)  ( 0.005  1.060 -0.212)
+  1.92 {"u":0.12}               (-0.192  0.308 -0.399)  ( 0.184  0.307 -0.445)  (-0.012  0.832 -0.501)
+  1.92 {"ship":1}               (-0.238  0.209 -0.237)  ( 0.238  0.209 -0.237)  ( 0.005  0.885 -0.438)
+
+the room she takes, m (x right, y up from the pose's origin, z back; she faces -z; four builds and outfits):
+                        1.50 m calm                       1.50 m fight                      1.67 m calm                       1.67 m fight                      1.92 m calm                       1.92 m fight                      
+  head+hair        x     -0.33 ..  0.32                    -0.33 ..  0.33                    -0.36 ..  0.36                    -0.37 ..  0.37                    -0.42 ..  0.41                    -0.43 ..  0.43                   
+                   y      0.21 ..  1.13                     0.20 ..  1.13                     0.23 ..  1.25                     0.22 ..  1.25                     0.26 ..  1.43                     0.25 ..  1.43                   
+                   z     -0.65 ..  0.40                    -0.59 ..  0.42                    -0.73 ..  0.45                    -0.66 ..  0.47                    -0.84 ..  0.51                    -0.76 ..  0.54                   
+  torso            x     -0.24 ..  0.24                    -0.24 ..  0.24                    -0.27 ..  0.27                    -0.27 ..  0.27                    -0.31 ..  0.31                    -0.31 ..  0.31                   
+                   y      0.09 ..  0.79                     0.09 ..  0.79                     0.09 ..  0.87                     0.09 ..  0.88                     0.10 ..  1.00                     0.10 ..  1.00                   
+                   z     -0.30 ..  0.27                    -0.28 ..  0.27                    -0.34 ..  0.30                    -0.31 ..  0.30                    -0.39 ..  0.34                    -0.36 ..  0.34                   
+  upper arms       x     -0.48 ..  0.50                    -0.47 ..  0.49                    -0.52 ..  0.54                    -0.52 ..  0.53                    -0.60 ..  0.60                    -0.60 ..  0.60                   
+                   y      0.20 ..  0.77                     0.22 ..  0.77                     0.21 ..  0.84                     0.23 ..  0.84                     0.23 ..  0.95                     0.24 ..  0.95                   
+                   z     -0.50 ..  0.21                    -0.48 ..  0.22                    -0.53 ..  0.24                    -0.52 ..  0.24                    -0.57 ..  0.27                    -0.55 ..  0.29                   
+  forearms+hands   x     -0.47 ..  0.47                    -0.48 ..  0.47                    -0.51 ..  0.51                    -0.52 ..  0.51                    -0.58 ..  0.57                    -0.59 ..  0.56                   
+                   y      0.05 ..  0.59                     0.06 ..  0.59                     0.05 ..  0.64                     0.06 ..  0.63                     0.06 ..  0.68                     0.05 ..  0.68                   
+                   z     -0.63 ..  0.08                    -0.63 ..  0.08                    -0.67 ..  0.11                    -0.66 ..  0.11                    -0.69 ..  0.16                    -0.69 ..  0.16                   
+  thighs           x     -0.23 ..  0.23                    -0.23 ..  0.23                    -0.26 ..  0.26                    -0.26 ..  0.26                    -0.29 ..  0.29                    -0.29 ..  0.29                   
+                   y     -0.06 ..  0.23                    -0.06 ..  0.23                    -0.07 ..  0.25                    -0.07 ..  0.25                    -0.09 ..  0.28                    -0.09 ..  0.28                   
+                   z     -0.40 ..  0.06                    -0.40 ..  0.06                    -0.45 ..  0.07                    -0.45 ..  0.07                    -0.51 ..  0.08                    -0.51 ..  0.08                   
+  shins+feet       x     -0.21 ..  0.21                    -0.21 ..  0.21                    -0.24 ..  0.24                    -0.24 ..  0.24                    -0.27 ..  0.27                    -0.27 ..  0.27                   
+                   y     -0.25 ..  0.13                    -0.25 ..  0.13                    -0.29 ..  0.14                    -0.29 ..  0.14                    -0.34 ..  0.16                    -0.34 ..  0.16                   
+                   z     -0.48 .. -0.16                    -0.48 .. -0.16                    -0.53 .. -0.18                    -0.53 .. -0.18                    -0.61 .. -0.21                    -0.61 .. -0.21                   
+  skirt            x     -0.35 ..  0.35                    -0.35 ..  0.35                    -0.39 ..  0.39                    -0.39 ..  0.39                    -0.45 ..  0.45                    -0.45 ..  0.45                   
+                   y     -0.21 ..  0.29                    -0.21 ..  0.29                    -0.23 ..  0.32                    -0.23 ..  0.32                    -0.27 ..  0.36                    -0.27 ..  0.36                   
+                   z     -0.42 ..  0.28                    -0.42 ..  0.28                    -0.47 ..  0.31                    -0.47 ..  0.31                    -0.54 ..  0.35                    -0.54 ..  0.35                   
+
+0 failure(s)
+# rc=0  58s (after 1s in the queue)

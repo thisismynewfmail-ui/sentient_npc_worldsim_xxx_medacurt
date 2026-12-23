@@ -1,0 +1,18 @@
+# hrun d1-galley-v browser 600 :: node tools/hollow_devices_gallery.mjs --kinds galley --sheets all --size 800x600 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-client  queued 2026-12-23T11:52:16+00:00
+# start 2026-12-23T11:52:17+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev
+1 kinds: galley; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/galley.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/together.png  {"kinds":1,"built":1,"updateMs":0.264,"updateP95":0.7,"frameMs":0.273,"crowdFigures":8,"draws":11,"tris":31408,"programs":46}
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/fx.png  drawn: hollow_vent hollow_gem hollow_chord hollow_crack
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/panel_galley.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/panel_galley_failing.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/panel_galley_empty.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/panel_galley_seq.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/panel_galley_lock.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/report.json
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley-v/dev/review.md
+no browser errors
+done in 32 s
+# rc=0  32s (after 1s in the queue)

@@ -1,0 +1,142 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:57:58.079Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "galley": {
+   "label": "Galley",
+   "live": true,
+   "kind": "galley",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 12,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "running night",
+     "bad": false
+    },
+    {
+     "label": "pw 0 night",
+     "bad": false
+    },
+    {
+     "label": "uncoupled night",
+     "bad": false
+    },
+    {
+     "label": "all shipped",
+     "bad": false
+    },
+    {
+     "label": "sap 0.1 rel 1 night",
+     "bad": false
+    },
+    {
+     "label": "broken night",
+     "bad": false
+    },
+    {
+     "label": "uncoupled stern",
+     "bad": false
+    },
+    {
+     "label": "jam (st.jam True)",
+     "bad": false
+    },
+    {
+     "label": "ember/flesh blue",
+     "bad": false
+    }
+   ],
+   "notes": [
+    "running night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "pw 0 night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "uncoupled night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "all shipped near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "sap 0.1 rel 1 night near={\"draws\":10,\"tris\":29766,\"batched\":false,\"batchTris\":0}",
+    "broken night near={\"draws\":10,\"tris\":29766,\"batched\":false,\"batchTris\":0}",
+    "uncoupled stern near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "jam (st.jam True) near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "ember/flesh blue near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}"
+   ],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.189,
+  "updateP95": 0.2,
+  "frameMs": 0.233,
+  "crowdFigures": 8,
+  "draws": 11,
+  "tris": 31408,
+  "programs": 43
+ },
+ "layouts": {
+  "galley.png": {
+   "cols": 3,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "running night",
+    "pw 0 night",
+    "uncoupled night",
+    "all shipped",
+    "sap 0.1 rel 1 night",
+    "broken night",
+    "uncoupled stern",
+    "jam (st.jam True)",
+    "ember/flesh blue"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 43,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 12
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "commits": [
+  "6cb8c491d41d86e5a6cdd49cae2afb40cbb2040b Merge factory-next into the Galley (devices.js parses again)",
+  "bb6fe8656dd1b9e32ad418c206e23bee1da340f0 Galley: the panel reckons only what is read",
+  "42b4cae0af2bf152eae6c7cfef798c599b6778ee Merge factory-next into the Galley (the machines' sigils, the tables of docs/hollow.md)",
+  "e9e409a7762841ca3d5e4933b11af97a52a8ab7e Merge factory-next into the Galley (one lock a place)",
+  "b15c3804681ad0d4356172c96533988aae69e5b9 Galley: her will at the oar is hers until she changes it",
+  "edb7696ab3af919d2004126233b00a59adae8c1a Galley: a lever where a Wright can reach it, plates under her feet, and a hull that stops when the power does",
+  "c577d57a1bb2d4ede516f14c1ed36dd243b0b5c7 Merge factory-next into the Galley (the per-kind runner)",
+  "f51e270758b2b85a218c5b8344cc66bfdcd541ea Galley: its row names every verb its panel has",
+  "1012350df4dd6462006d8f4a759151af3737ee17 Merge factory-next into the Galley (the kits; a machine at rest is a place)",
+  "6bc824e40da6f76001124d1d913da39d0f470ae6 Galley: the Wright couples the crank from beside the wheel, not from inside it",
+  "6db40481556916e912c1706ba17ace6d20c95063 Galley: live (WP-D1.5)",
+  "73aaa2cea05226d5d64875d7990737a165770415 Galley: its page",
+  "f7169ec6e67bbf23ec04ac5c640125503ac193a2 Galley: an honest hour of exposure, a seat of its own, and a way out for someone seated uncrowned",
+  "89e6111a1b36e788e2680426a045ef62d8ff7d08 Galley: the load on her tells fresh arms from spent ones, an idle oar gives strength back",
+  "f8b50d8923aac9a7bdd7c91aa05b4b15adb3b65f Galley: the hull, the oars and the hands on them",
+  "30825a18b85919cf27fa1d0c4813ae1e874e8509 Galley: its own checks",
+  "a1be5f3d52f04f0b26cb32258e66034d1ccf3e87 Galley: what the rowers say",
+  "5c4e7c84eaf2e271d1a4f6e61d862db7a957166e Galley: the row, the stroke and the panel (WP-D1.5)"
+ ],
+ "summary": "The Galley is built in its seven files, live on fp/d1-galley and merged with factory-next edca05be. Its own runner, client, people, mind and gallery gates pass, but the panel suite and six shared suites still have reds. Its main payoff is not complete in the game: the relief valve empties the sap and starts the rumour, but no code makes the sap doors slack, so they cannot be forced yet.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind galley",
+   "result": "PASS; the runner skips G4 (hollow.takeable absent), U-C's unseen hand (chores.py absent), U-E crowns"
+  },
+  {
+   "name": "lines, words, devices, captive_mind --no-world, shaders --kinds galley, factory_client --kind galley, people --kind galley, chores, standins, holds, minds2, panel_client",
+   "result": "PASS"
+  },
+  {
+   "name": "check_mind.py --kind galley",
+   "result": "PASS (0 failures, 1 note)"
+  },
+  {
+   "name": "test_hollow_panel --kind galley",
+   "result": "FAIL 1: new CPU check, held tab 0.36 ms quiet / 0.52 loaded against 0.3 (1.42 before my rewrite; about 0.22 is the panel's own with eight places)"
+  },
+  {
+   "name": "test_hollow_registry",
+   "result": "FAIL 2, bare base passes: v1 equality of the crowned gate, and kindspec imports life.mind for a live row with events; both appear once a factory kind is live"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kind galley",
+   "result": "FAIL 1: S4 economy._fail does not exist (base too); every walk passes"
+  },
+  {
+   "name": "test_hollow_cantor2 --kind galley (timed)",
+   "result": "FAIL 4: purity (same life.mind import, not on the base) and three timings, 3.6/3.3 ms against 3.0 (red and slower on the base)"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "FAIL 5: three also on the base; two only with the Galley live (st.clue written when a panel opens; refusals count)"
+  },
+  {
+   "name": "test_hive_gen2",
+   "result": "FAIL 1: build_hive2 too slow, 5 plans (3 on the base)"
+  },
+  {
+   "name": "test_hollow_economy",
+   "result": "FAIL 1: its own run time 3.62 s against 3; the base passes"
+  },
+  {
+   "name": "real session",
+   "result": "Partly: scratch script on fp/wp30's tree (runner has no --world): 3 hives grew it, women rowed, crack and openv took sap 0.734 to 0.20 with the door rumour, no errors. The doors themselves do not go slack: nothing in the game does that for low sap. On v1's beat the sap line does not move either"
+  },
+  {
+   "name": "devices gallery, people gallery",
+   "result": "PASS on the final tree; all device sheets read, and of the people sheets the Galley's holds, the stand-ins and the Wright's chores (other castes' sheets not read). One review box has no picture (no hold-to-confirm verb)"
+  },
+  {
+   "name": "check_fit.py",
+   "result": "2 of its checks still FAIL: a box hand round the oar, up to 6 cm of forearm at the loom's butt and 5.7 cm of foot on its plate for the broadest or tallest; a long skirt through the bench. Soles PASS"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (7 files); every commit signed; worktree clean"
+  }
+ ],
+ "deviations": "Seats as the hall builds them (x +-2, facing the drum), not +-1.3; oar swing 0.185 rad, not 0.55; crank wheel at the stern driven by rack and rod; crown leads to the spine overhead; budget 12/4/30000 instead of the plan row's 9/4/20000; Load on her weighs the stroke by what she has left (0.5 fresh to 1.0 at shift end); look 'Breath of the hull' instead of 'wet'; a resting oar gives a little strength back; slot map without the crown's grip; one lever at the stern for all chores, no valve chore; the crown's burn is the event 'white', not 'pulse'.",
+ "blocked": "Needs other owners (runs/d1-galley/needs.md): low sap must set slack on the sap doors (item 0; reproduced); WP-30's beat for the sap line to move; the panel's cost with eight places; registry, cantor2 and safety expectations once a kind is live; controls_fuzz S4.",
+ "notes": "live=True was set before factory-next brought the new panel CPU check, which the Galley misses by about 0.06 ms on a quiet run (more under load); decide whether that should hold it back. The page docs/hollow-kinds/galley.md describes the forced doors as designed, not as they work today. fp/wp28 carries a merge of a trunk commit named The Breeder that conflicts with the content boundaries; not touched. needs.md begins with lessons for everyone."
+}

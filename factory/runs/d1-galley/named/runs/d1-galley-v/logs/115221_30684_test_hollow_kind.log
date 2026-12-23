@@ -1,0 +1,193 @@
+# hrun d1-galley-v light 600 :: python3 -B tests/test_hollow_kind.py --kind galley
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  queued 2026-12-23T11:52:21+00:00
+# start 2026-12-23T11:52:21+00:00 on light6
+
+== galley (seed 593307502)
+ok   U1   its own class is registered: dev_galley.Galley (the row's module: dev_galley)
+ok   U1   made by Devices.make from the layout's own specs (2), st = ['cpl', 'rel', 'sap', 'ship', 'sr']
+ok   U2   body.energy moved -0.0550 a gh (the mean of 8 women); the row says -0.0550 (off by +0.0000, allowed 0.0055)
+ok   U2   body.pain moved +0.0697 in 1.00 gh (moved by events: only its cap 0.6 is promised)
+ok   U2   med.strain moved +0.0650 a gh (the mean of 8 women); the row says +0.0650 (off by +0.0000, allowed 0.0065)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (47 gh in it, let out 15 times, put back 15 times)
+ok   U3   every cap holds at its peak (body.energy 0.391, body.pain 0.280, med.strain 0.850)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'again' reached her 1 times (first in REACH['again']): feel:sadness, mode
+ok   U4   'hush' reached her 2 times (first in REACH['hush']): feel:contentment, feel:surprise, memory, mode
+ok   U4   'ship' reached her 2 times (first in a woman in it: ship): feel:gratitude, feel:trust, memory, mode
+ok   U4   'slack' reached her 1 times (first in REACH['slack']): feel:hope, feel:surprise, memory, mode
+ok   U4   'stroke' reached her 5 times (first in a day of it): feel:discomfort
+ok   U4   'time' reached her 5 times (first in REACH['time']): feel:affection, memory
+ok   U4   'unship' reached her 1 times (first in counts + looks about + is worn out + faints): feel:contentment, feel:shame, memory, mode
+ok   U4   'white' reached her 91 times (first in fights + panics + bears it + drifts): feel:anger, feel:fear, memory, mode
+ok   U4   every word it sends is in the table
+ok   U5   fx hollow_pulse is sent (fights + panics + bears it + drifts)
+ok   U5   the browser knows each of them
+ok   U6   dial (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:galley:1.p.stroke (new) 0.4
+ok   U6   grease (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.proc.s[0].grease false -> true
+ok   U6   pad (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.proc.s[0].pad false -> true
+ok   U6   ship (care) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:galley:1.proc.s[0].ev [] -> ["ship"]; hive.devices.h1:galley:1.proc.s[0].ship null -> "hand"; hive.devices.h1:galley:1.st.ship 0 -> 1
+ok   U6   shipall (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.proc.s[0].ev [] -> ["ship"]; hive.devices.h1:galley:1.proc.s[0].ship null -> "hand"; hive.devices.h1:galley:1.st.ship 0 -> 1
+ok   U6   speak (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"; she hears ('phrase', 'breathe')
+ok   U6   tap (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   wrap (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.proc.s[0].wrap false -> true
+ok   U6   crown (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.occ[0] "w0" -> null; hive.devices.h1:galley:1.proc.s[0].had true -> false; hive.devices.h1:galley:1.proc.stopped (new) true
+ok   U6   rise (release) is offered in 1 states (REACH) and does what it says: hive.devices.h1:galley:1.occ[0] "w0" -> null; hive.devices.h1:galley:1.proc.s[0].ev ["ship"] -> []; hive.devices.h1:galley:1.proc.s[0].ship "hand" -> null
+ok   U6   crack (sabotage) is offered in 10 states (empty) and does what it says: hive.devices.h1:galley:1.proc.crack_t (new) 5000.0; hive.devices.h1:galley:1.st.rel 0 -> 0.25
+ok   U6   openv (sabotage) is offered in 1 states (empty, in the sequence relief) and does what it says: a step of relief
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:galley:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   roll (sabotage) is offered in 9 states (empty) and does what it says: hive.eco.lock.h1:galley:1 (new) 5100.0
+ok   U6   uncouple (sabotage) is offered in 7 states (empty) and does what it says: hive.devices.h1:galley:1.proc.halt_t (new) 5000.0; hive.devices.h1:galley:1.proc.stopped (new) true; hive.devices.h1:galley:1.st.cpl 1 -> 0
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 15 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['lg']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 1 keys in the world and out of it
+ok   U7   vals: the same 44 keys in the world and out of it
+ok   U7   vals of nobody: the same 44 keys for an empty focus
+ok   U8   one 395 s step is 395 one-second steps (rested): 70 numbers, 10 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 72 numbers, 16 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 395 s step is 395 one-second steps (worst): 86 numbers, 10 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 88 numbers, 16 of them moved
+ok   U9   7.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 7 sessions the kind itself reads 7 and writes 7 (8 out; with the framework's 7 and 7)
+ok   U-E  heat: 0.32 a game hour; the row says 0.04 x 8 (a place)
+ok   U-E  sap: 0.44 a game hour; the row says 0.055 x 8 (a place)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): sap 0.33
+ok   U-E  on a SHED deck it makes x 0.367 (the bank over 0.6): sap 0.1613
+skip U-E  crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+ok   U-E  stopped at body.energy < 0.08, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-W  resist 1.0 against 0.0: made sap 0.176 against 0.44, x 0.400; reads says x (1 - 0.6 resist), x 0.4
+ok   U-W  out of the world resist is mind.bg's 0.15: made sap 0.4004, and 0.4004 in it at that will
+ok   U-C  chores in a factory hive: regrow, repair, restart, service
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:galley:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:galley:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:galley:1.fault true -> false; hive.devices.h1:galley:1.fault_t (gone) 5000.0; hive.devices.h1:galley:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:galley:1.st.cpl false -> 1
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:galley:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 7 modes is reached by her own scores: row (fights + panics + bears it + drifts), resist (fights + panics + bears it + drifts), slump (counts + looks about + is worn out + faints), whisper (pleads + calls out + despairs + whispers), sing (fights + panics + bears it + drifts), call (fights + panics + bears it + drifts), despair (pleads + calls out + despairs + whispers)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   3 places it touches her, none of them intimate: ['back', 'l_hand', 'r_hand']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  one rower, sap a game hour: got 0.0517, want 0.0517 (off by +0, allowed 0.001034)
+ok   OWN  ... by her tone: got 0.0418, want 0.0418 (off by +0, allowed 0.000836)
+ok   OWN  ... by the deck's nerve on her crown: got 0.045496, want 0.045496 (off by +0, allowed 0.0009099)
+ok   OWN  eight benches
+ok   OWN  eight rowers: got 0.4136, want 0.4136 (off by +0, allowed 0.008272)
+ok   OWN  the main after a game hour of it: got 0.6854, want 0.6854 (off by +0, allowed 0.02056)
+ok   OWN  ship her oar: done
+ok   OWN  a shipped oar gives nothing: got 0.3619, want 0.3619 (off by +0, allowed 0.003619)
+ok   OWN  the tile says which oar is in (1)
+ok   OWN  ... and asks nothing of her, while her neighbour rows on
+ok   OWN  ... (her body still lives)
+ok   OWN  the drum slowed to 0.4 (It turns, and the machine eases.)
+ok   OWN  the slow drum: the sap by the dial: got 0.14476, want 0.14476 (off by +0, allowed 0.001448)
+ok   OWN  ... and her arms by the same: got 0.026, want 0.026 (off by -3.469e-17, allowed 0.00052)
+ok   OWN  a Wright's round: the drum back at the hive's stroke, the shipped oar run out again
+ok   OWN  an oar held back: her stroke x (1 - 0.6): got 0.02068, want 0.02068 (off by +0, allowed 0.0004136)
+ok   OWN  the crown's pulses in a minute of it: 8 (one in 8 s at most)
+ok   OWN  ... and no wound of it
+ok   OWN  her crown padded
+ok   OWN  ... half as often (3)
+ok   OWN  shut: only the crack is offered
+ok   OWN  cracked: a quarter open
+ok   OWN  ... and not to be opened while the hiss is unsteady
+ok   OWN  ... a crack lets nothing go
+ok   OWN  after six seconds of one long note it opens (The valve lies open. Far off, all through the hive, doors sigh.)
+ok   OWN  the sap of the whole hive: got 0.2, want 0.2 (off by +0, allowed 0.03)
+ok   OWN  under 0.25: every seal-door can be forced (the economy's rule)
+ok   OWN  no grille lifts for a call: the Keepers lead by hand
+ok   OWN  one true rumour of the doors is born on the benches (1)
+ok   OWN  the rowers hear the doors go slack
+ok   OWN  the sap's fall is attributed to the hand that opened it (F1)
+ok   OWN  nobody on the benches is touched by it
+ok   OWN  no alarm of its own: a Wright finds it (0.00)
+ok   OWN  0.7 gh on it still stands open
+ok   OWN  after its hour the valve is shut
+ok   OWN  ... and the crew's stroke fills the main again (0.25 -> 0.43)
+ok   OWN  a Wright's round of an opened valve
+ok   OWN  ... shuts it
+ok   OWN  a crack left alone grows shut
+ok   OWN  three rowing: 18 strokes a minute
+ok   OWN  the crank uncoupled
+ok   OWN  it stands: no stroke, no sap
+ok   OWN  ... and it wears nobody
+ok   OWN  ... beyond what living costs
+ok   OWN  they hear it stop
+ok   OWN  a Wright's chore opens
+ok   OWN  the player's hand never couples it
+ok   OWN  a Wright's does
+ok   OWN  the drum begins again, and they hear it
+ok   OWN  unseen, a Wright couples it after 2 game hours
+ok   OWN  at energy 0.08 the oar unships itself ('spent')
+ok   OWN  ... and she slumps (slump)
+ok   OWN  ... and gives nothing
+ok   OWN  with strength back the oar comes to her hands
+ok   OWN  watched and unwatched, the same hour of rowing on her arms: got 0.05915, want 0.05915 (off by -7.633e-17, allowed 0.001775)
+ok   OWN  crowned and rowing: neither the crown nor the loops can be touched first
+ok   OWN  her release sequence frees her
+ok   OWN  ... the crown off her, inert, in the player's pack
+ok   OWN  ... and the bench as if nobody had sat there
+ok   OWN  out by freed: no crown on her
+ok   OWN  out by rescued: no crown on her
+ok   OWN  out by record: no crown on her
+ok   OWN  out by bound: no crown on her
+ok   OWN  every oar in: 255
+ok   OWN  the lamp says so
+ok   OWN  with a sigil, the whole crew at once (The loops fall open all down the hull. They get up slowly, looking at each other.)
+ok   OWN  ... and no crown left on any of them
+ok   OWN  no act of these had to be undone by the monitor ({})
+ok   OWN  eight women, their own times: [-1, 2, -1, 2, 0, 2, -1, 1] hundredths of a stroke
+ok   OWN  tired and weak she comes late (-1 -> 9)
+ok   OWN  a neighbour's song pulls her true (3)
+ok   OWN  eight places in the tile's geometry
+ok   OWN  she sits on the bench: 0.46 over the floor ([0.46])
+ok   OWN  the model's seats are the generator's (f 3): [(2.0, -3.0), (-2.0, -3.0), (2.0, -1.0), (-2.0, -1.0), (2.0, 1.0), (-2.0, 1.0), (2.0, 3.0), (-2.0, 3.0)]
+ok   OWN  kind_galley.js: [[2, 0.46, -3, 0], [-2, 0.46, -3, 0], [2, 0.46, -1, 0], [-2, 0.46, -1, 0], [2, 0.46, 1, 0], [-2, 0.46, 1, 0], [2, 0.46, 3, 0], [-2, 0.46, 3, 0]]
+ok   OWN  the model reads every key of the tile (['on', 'sr', 'sap', 'ship', 'cpl', 'rel'])
+ok   OWN  the model's oar and the hands' are the same oar
+ok   galley (seed 593307502): 184 ok, 0 failed, 2 skipped, 5.0 s (U-W 1.07, U4 0.94, OWN 0.75)
+# rc=0  8s (after 0s in the queue)

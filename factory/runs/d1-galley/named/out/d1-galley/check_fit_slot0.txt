@@ -1,0 +1,23 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     61435 points of the machine within her reach, 720 moments; seat at (2.00, 0.46, -3.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (moving) | hand (holds on)     13.9 cm at (1.64, 0.77, -3.34)   1.92 m, broad and long-haired, shield; 727428 points
+       bone (moving) | forearm              5.9 cm at (1.66, 0.80, -3.38)   1.92 m, long skirt, shield; 1070 points
+       bone | shin+foot                     5.7 cm at (1.94, 0.20, -3.35)   1.92 m, broad and long-haired, row; 218851 points
+     touching her (allowed): bone | shin+foot (stood on) 5.0 cm; chitin | thigh (sat on) 4.3 cm; flesh | hand (holds on) 2.2 cm; bone | thigh (sat on) 1.0 cm; flesh | upper arm 0.7 cm
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 258 cm2 at a time, e.g. (1.70, 0.45, -3.13)   1.50 m, long skirt, row
+       bone | back                        about 121 cm2 at a time, e.g. (1.70, 0.37, -2.76)   1.50 m, long skirt, row
+       chitin | back                      about 61 cm2 at a time, e.g. (1.69, 0.41, -2.77)   1.50 m, long skirt, row
+       bone | side                        about 47 cm2 at a time, e.g. (1.69, 0.40, -3.16)   1.50 m, long skirt, row
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.086 chitin             soles -0.00 / -0.00 over bone
+  1.50 m, state 2   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.086 chitin             soles -0.00 / -0.00 over bone
+  1.67 m, state 1   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.092 chitin             soles -0.01 / -0.01 over bone
+  1.67 m, state 2   hand L 0.000 bone (moving)      hand R 0.000 bone (moving)      back 0.092 chitin             soles -0.02 / -0.02 over bone
+  1.92 m, state 1   hand L 0.000 bone (moving)      hand R 0.001 bone (moving)      back 0.100 chitin             soles -0.01 / -0.01 over bone
+  1.92 m, state 2   hand L 0.000 bone (moving)      hand R 0.001 bone (moving)      back 0.100 chitin             soles -0.02 / -0.02 over bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+2 failure(s)

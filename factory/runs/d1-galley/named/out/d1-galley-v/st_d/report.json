@@ -1,0 +1,160 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:59:31.203Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "galley": {
+   "label": "Galley",
+   "live": true,
+   "kind": "galley",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 12,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "flesh default",
+     "bad": false
+    },
+    {
+     "label": "flesh blue",
+     "bad": false
+    },
+    {
+     "label": "flesh blue night",
+     "bad": false
+    },
+    {
+     "label": "drum glow default night",
+     "bad": false
+    },
+    {
+     "label": "drum glow blue night",
+     "bad": false
+    },
+    {
+     "label": "drum pw 0 night",
+     "bad": false
+    },
+    {
+     "label": "sap 0.7",
+     "bad": false
+    },
+    {
+     "label": "sap 0.2",
+     "bad": false
+    },
+    {
+     "label": "sap 0",
+     "bad": false
+    },
+    {
+     "label": "empty stern gate",
+     "bad": false
+    },
+    {
+     "label": "resist slot view",
+     "bad": false
+    },
+    {
+     "label": "talk her2",
+     "bad": false
+    }
+   ],
+   "notes": [
+    "flesh default near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "flesh blue near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "flesh blue night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "drum glow default night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "drum glow blue night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "drum pw 0 night near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "sap 0.7 near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "sap 0.2 near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "sap 0 near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "empty stern gate near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "resist slot view near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}",
+    "talk her2 near={\"draws\":9,\"tris\":29764,\"batched\":false,\"batchTris\":0}"
+   ],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.201,
+  "updateP95": 0.4,
+  "frameMs": 0.217,
+  "crowdFigures": 8,
+  "draws": 11,
+  "tris": 31408,
+  "programs": 43
+ },
+ "layouts": {
+  "galley.png": {
+   "cols": 3,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "flesh default",
+    "flesh blue",
+    "flesh blue night",
+    "drum glow default night",
+    "drum glow blue night",
+    "drum pw 0 night",
+    "sap 0.7",
+    "sap 0.2",
+    "sap 0",
+    "empty stern gate",
+    "resist slot view",
+    "talk her2"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 43,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 16
+ }
+}

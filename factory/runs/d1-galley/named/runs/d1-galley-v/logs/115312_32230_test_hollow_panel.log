@@ -1,0 +1,5 @@
+# hrun d1-galley-v light 600 :: python3 -B tests/test_hollow_panel.py --kind galley
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server-base  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server-base  queued 2026-12-23T11:53:12+00:00
+# start 2026-12-23T11:53:12+00:00 on light6
+FAIL 'galley' is not live yet: add --not-live to judge it all the same
+# rc=2  1s (after 0s in the queue)

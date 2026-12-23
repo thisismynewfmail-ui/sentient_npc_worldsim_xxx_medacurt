@@ -1,0 +1,23 @@
+# hrun d1-galley-v light 600 :: python3 -B tests/test_hollow_minds2.py --kind galley
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  queued 2026-12-23T11:53:01+00:00
+# start 2026-12-23T11:53:01+00:00 on light6
+ok   --kind: each has a MindSpec row on this tree (without one: none)
+ok   M4 galley: its row is what the tables hold, a line, words, pains and a persona for all of it (all)
+-- every kind's modes, reachable; the signs within 0..1; hold.m one of the documented modes
+ok   every device kind's every mode is reached (all 7 of 1 kinds)
+ok   struggle, sag and eyes stay within 0..1 (6300 samples, 0 outside)
+ok   the snapshot's hold.m is always one of docs/hollow.md's modes ([])
+-- M2: every event word of the live factory kinds reaches her mind
+ok   every event word of 1 live factory kinds forces its mode, is felt, and is remembered once (8 words)
+-- M7: the word scans over every new line, thought, rumour key, ambient word and memory
+ok   nothing sexual, no strip, no childbirth in 215 things said, thought, remembered or told in these runs ([])
+ok   no sexual or reproductive word in the 315 new strings ([])
+ok   no girls word in the 315 new strings ([])
+ok   no strip word in the 315 new strings ([])
+ok   no childbirth word in the 315 new strings ([])
+ok   no wet word in the 315 new strings ([])
+ok   no parent-child generation word in the 315 new strings ([])
+ok   every new line key has four pairs or more, each at most 110 characters (17 keys)
+ok   every new thought key has three thoughts or more (25 keys)
+ALL OK in 0s
+# rc=0  1s (after 0s in the queue)

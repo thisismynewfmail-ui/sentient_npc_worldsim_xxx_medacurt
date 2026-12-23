@@ -1,0 +1,80 @@
+# hrun d1-galley-v light 600 :: python3 -B tests/test_hollow_panel_kind.py --kind galley
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server  queued 2026-12-23T11:53:20+00:00
+# start 2026-12-23T11:53:20+00:00 on light3
+== galley (sentient.hollow.dev_galley), seed 593307502
+ok   galley has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_galley)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig f241544c, 54 widgets: {'bars': 2, 'bones': 1, 'button': 7, 'curve': 1, 'dial': 1, 'face': 1, 'flow': 1, 'gauge': 2, 'lamp': 4, 'list': 1, 'lock': 1, 'log': 1, 'meter': 4, 'note': 4, 'phrases': 2, 'readout': 5, 'ring': 1, 'section': 4, 'seq': 3, 'series': 1, 'slotmap': 1, 'spark': 1, 'strip': 1, 'vitals': 1, 'wave': 3}
+     verbs: {'care': ['dial', 'grease', 'pad', 'ship', 'shipall', 'speak', 'tap', 'wrap'], 'hive': ['rekey', 'restart', 'retune'], 'release': ['crown', 'free', 'override', 'rise'], 'sabotage': ['crack', 'openv', 'ov_open', 'ov_push', 'roll', 'uncouple']}
+     effects: {'crack': '(step)', 'openv': 'line_zero:sap:1', 'uncouple': 'stop', 'roll': 'lockout:2', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.stroke at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     grease    at 0 in held    -> ok 'Tallow, worked round the lip of the gasket. The oar runs quieter.'
+ok   care     pad       at 0 in held    -> ok 'A fold of cloth under the leads. It will bite half as hard.'
+ok   care     ship      at 0 in held    -> ok 'The oar slides in and lies along the keel. Her arms come down.'; log ['Nera: oar withdrawn. Cause not found.']
+ok   care     shipall   at None in machine -> ok 'Eight oars come home, one after another, like a hand closing.'; log ['Eight oars withdrawn. Cause not found.']
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   care     wrap      at 0 in held    -> ok 'Cloth round both palms. She flexes her fingers and looks at you.'
+ok   release  crown     at 1 in held    -> ok 'The leads let go one by one. It comes away in your hands, quite dead.'; log ['Ottilie: crown reads nothing.']
+ok   release  free      at 0 in held    -> ok 'The loops slide off her wrists. She stands, holding on to you.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   release  rise      at None in held    -> ok 'The loops fall open all down the hull. They get up slowly, looking at each other.'
+ok   sabotage crack     at None in tamper  -> ok 'The seat lifts a hair. The whole main begins to hiss.'; record lv 0.0 fx (step)
+ok   sabotage openv     at None in tamper  -> ok 'The valve lies open. Far off, all through the hive, doors sigh.'; record lv 0.1 fx line_zero:sap:1 until +50 s; log ['Relief open. The main empties to nowhere.']
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage roll      at None in tamper  -> ok 'Eight marks drop. Full, says the roll.'; record lv 0.03 fx lockout:2 until +100 s; log ['A lock was opened']
+ok   sabotage uncouple  at None in tamper  -> ok 'The pin comes out. The crank swings once, and hangs.'; record lv 0.1 fx stop; log ['Crank off its shaft. Rowers intact. Rowing pointless.']
+[hollow] a panel verb refused on galley (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 11}))
+ok   a creative (unseen) player: 4 sabotages answered Counter({'ok': 4}), no alarm, no record
+     [verbs 0.7 s]
+-- words
+ok   I-WORDS: 974 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 15166 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.327, 9), 'machine': (0.214, 2), 'hive': (0.181, 1), 'tamper': (0.225, 2), 'looks': (0.03, 1)}
+ok   live: the message after 5 s, held tab: 1474 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 343 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 1.2 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 80 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on galley (bad arg): 'uncouple' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on galley (hold out of order): 'rise' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 593307502: {'verb': 423, 'ok': 275, 'out_offered': 3594, 'work': 199, 'refused': 148, 'quiet': 68, 'junk': 102, 'fill': 65, 'lever': 43}
+     [walks 6.2 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: galley out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: galley out after 1 of its steps (['ship']): no worse ([])
+ok   I-PREFIX: galley out after 2 of its steps (['ship', 'crown']): no worse ([])
+ok   I-PREFIX: galley out after 3 of its steps (['ship', 'crown', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: galley's release sequence driven step by step frees her (driven)
+     [prefix 0.2 s]
+-- uexp
+     projected for the next game hour: {'strain': 0.065, 'energy': 0.055}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 10 offered verbs against their twins over their windows: nobody worse
+     [care 3.4 s]
+-- browser
+ok   the browser draws every widget of every tab (144; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (25 acts of 13 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.6 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== galley: 1 FAILED in 13.2 s
+FAILED ['galley']: 1 kinds in 13.2 s (galley)
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.327, 9), 'machine': (0.214, 2), 'hive': (0.181, 1), 'tamper': (0.225, 2), 'looks': (0.03, 1)}
+# rc=1  15s (after 0s in the queue)

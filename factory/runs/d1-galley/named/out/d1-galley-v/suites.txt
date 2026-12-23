@@ -1,0 +1,9 @@
+d1-galley-v test_hollow_factory_client rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4786_test_hollow_factory_client.log
+d1-galley-v test_hollow_panel_client rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4790_test_hollow_panel_client.log
+d1-galley-v test_hollow_kind rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4792_test_hollow_kind.log
+d1-galley-v test_hollow_biomech rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4794_test_hollow_biomech.log
+d1-galley-v test_hollow_standins rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4789_test_hollow_standins.log
+d1-galley-v test_hollow_panel_kind rc=1 79s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4787_test_hollow_panel_kind.log
+d1-galley-v test_hollow_shaders rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115850_4793_test_hollow_shaders.log
+d1-galley-v test_hollow_panel rc=1 54s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4791_test_hollow_panel.log
+d1-galley-v test_hollow_people rc=0 107s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115849_4788_test_hollow_people.log

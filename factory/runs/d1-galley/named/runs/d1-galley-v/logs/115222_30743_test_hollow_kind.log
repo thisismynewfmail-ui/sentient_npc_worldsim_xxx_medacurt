@@ -1,0 +1,76 @@
+# hrun d1-galley-v light 600 :: python3 -B tests/test_hollow_kind.py --kind galley
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server-base  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-galley-server-base  queued 2026-12-23T11:52:22+00:00
+# start 2026-12-23T11:53:07+00:00 on light6
+
+== galley (seed 593307502): its row is not live; run as if it were
+FAIL U1   its row is not live: no hive builds one; a live row must declare needs_power, verbs, effects, chores, amb, recovery, passage, free_s, med_drift, session, exit, entry, fit, med, stops, mind, social, harsh
+ok   U1   its own class is registered: dev_galley.Galley (the row's module: dev_galley)
+FAIL U1   made by Devices.make from the layout's own specs (2), st = ['cpl', 'rel', 'sap', 'ship', 'sr']: variant 0, 8 places, deck 3: st0 gives [], the row's st names ['cpl', 'rel', 'sap', 'ship', 'sr']; variant 1, 8 places, deck 3: st0 gives [], the row's st names ['cpl', 'rel', 'sap', 'ship', 'sr']
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (48 gh in it, let out 0 times, put back 0 times)
+ok   U3   every cap holds at its peak ()
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+skip U4   no word of its own: mind.events is empty
+skip U5   its module names no fx of its own
+ok   U6   free (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:galley:1.occ[0] "w0" -> null; hive.stats.freed 0 -> 1; women.w0.crown {"hive": "h1", "by": "a1", "t": 5000.0, "grip": 0.85, "g0... -> null
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 9 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 0 keys in the world and out of it
+ok   U7   vals of nobody: the same 0 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 64 numbers, 0 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 80 numbers, 0 of them moved
+ok   U9   47.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+skip U9   it has no session clock: nobody's end to look at
+ok   U-E  heat: 0.32 a game hour; the row says 0.04 x 8 (a place)
+ok   U-E  sap: 0.44 a game hour; the row says 0.055 x 8 (a place)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): sap 0.33
+ok   U-E  on a SHED deck it makes x 0.367 (the bank over 0.6): sap 0.1613
+skip U-E  crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+skip U-W  no will flag: nothing she does of herself reaches the machine
+ok   U-C  chores in a factory hive: regrow, repair
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:galley:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:galley:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:galley:1.fault true -> false; hive.devices.h1:galley:1.fault_t (gone) 5000.0; hive.devices.h1:galley:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip U-M  no modes of its own
+ok   G1   0 places it touches her, none of them intimate: []
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+FAIL OWN  tests/kinds/galley.py checks nothing: a live kind has checks of its own
+FAIL galley (seed 593307502): 57 ok, 3 failed, 7 skipped, 2.1 s (U2 0.45, U-E 0.38, U4 0.35)
+     its row is not live: no hive builds one yet; before it may be: kindspec galley: a live row must declare needs_power, verbs, effects, chores, amb, recovery, passage, free_s, med_drift, session, exit, entry, fit, med, stops, mind, social, harsh
+     again: FUZZ_SEED=593307502 python3 -B tests/test_hollow_kind.py --kind galley --only U1,OWN
+# rc=1  5s (after 45s in the queue)
