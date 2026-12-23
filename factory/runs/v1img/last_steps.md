@@ -1,52 +1,7 @@
-# v1img: the last steps of the agent that had not finished (stage: repair 1; run wf_212986f4-51e; written 2026-12-23T13:01Z)
+# v1img: the last steps of the agent that had not finished (stage: repair 1; run wf_212986f4-51e; written 2026-12-23T13:14Z)
 
 ## agent a429f1c79eb1a1c64
 
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/logs; grep -n "FAIL" $L/125406_1934*; tail -4 $L/125406_1934*|cut -c1-300; grep -n "ocoon\|her body\|her head\|\.\.\. " $L/125406_1934* | cut -c1-900
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g12/heights.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g12/gate.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g12/clip.png
-- GOT   128:FAIL ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level or up on a catwalk (turned -1.22 to 1.22 rad, bowed 0.60, tipped back 0.50), with braids, tails and long loose hair, t
-- GOT   
-- GOT   
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; O=/tmp/claude-0/s/700943689241/scratchpad/factory
-python3 -B - <<'EOF'
-p='web/js/hollow/devices.js'
-s=open(p,encoding='utf-8').read()
-def one(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-one("[1.76, 0.58, 1.4]];","[1.76, 0.61, 1.37]];")
-one("zs + 0.25 * (a[2] - zs) + 0.05], a,\n","zs + 0.25 * (a[2] - zs) + 0.05],\n        [s * 0.92 * xt, ys + 0.8 * (yt - ys), zs + 0.62 * (a[2] - zs) + 0.03], a,\n")
-open(p,'w',encoding='utf-8').write(s)
-EOF
-git diff web/js/hollow/devices.js | grep -n "0.92 \* xt" ; $O/plan/bin/hrun v1img light 1500 tests/test_hollow_people.py --no-browser; L=$(ls -t $O
-- GOT   183:+        [s * 0.92 * xt, ys + 0.8 * (yt - ys), zs + 0.62 * (a[2] - zs) + 0.03], a, / v1img test_hollow_people rc=1 38s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/logs/125513_3030_test_hollow_people.log / 125:ok   the cocoon's static
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/repair; cat wardrobe.py static_front.py hats.sh wardrobe3.sh fitall.sh; sed -n 60,200p envelope_look.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; grep -n "const herSamples\|e.gaze\|gaze" tests/test_hollow_people.py | head -30; grep -n "for (const q of G)\|const early\|SWEEP\|const turn" tests/test_hollow_people.py | head; sed -n 980,1075p tests/test_hollow_people.py | cut -c1-260
-- GOT   """Repair probe (WP-V1IMG): everything she can wear, in the cocoon's pose, with her gaze turned: for each garment (every hat, jacket, / top and bottom of the catalogue) the deepest z (toward the shell) her surface reaches in each cell of a 2 cm grid of the devic
-- GOT   646:  // hairstyles bowed in despair; G: her gaze turned to the side, long hair and wide hats; C: her state changing after the / 681:  // G: her gaze on someone who walks round behind her from one side to the other in two seconds (the snapshot's `look`: a / 713:  
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/v1img/repair; O=$S/out/v1img/repair; H=$S/plan/bin/hrun; mkdir -p $O; sed -n 1,20p $R/envelope_look.py | grep -n argv
-HA=long_straight,long_waves,hime,shoulder,layered,ponytail,high_ponytail,side_ponytail,braid,twin_braids,twin_tails,bun_sticks,long_loose,long_tied,warrior_braid
-cat > $R/remap.sh <<EOF
-#!/bin/bash
-# every measured map again (their files went with out/ on Dec 23): remap.sh <part>
-W=$PWD; R=$R; O=$O
-case \$1 in
- look) python3 -B \$R/envelope_look.py \$W \$O/env_look.json 1.92 1.67 1.5 | tail -2;;
- brim*) h=\${1#brim}; python3 -B \$R/wardrobe
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g12/states.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g12/night.png
-- GOT   Command running in background with ID: bmhv33sxn. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6c441485-c0c4-5954-b5e7-0da83059ebbd/tasks/bmhv33sxn.output. If it exits while you are still working you will be notified,
-- GOT   
-- GOT   
-- SAID  The shape, the night view and the 30 m view all read well. The "put in" sequence shows the bands already round her at 0.5 s, so I need to know whether that comes from my gallery or the code.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; grep -n "reach" web/js/hollow/devices.js | cut -c1-220 | head -40; sed -n 2932,2950p web/js/hollow/devices.js | cut -c1-240; grep -n "_onBlock\|_set(" web/js/hollow/devices.js | cut -c1-200 | head; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair
-- GOT   501:// (looking up, sunk back in grief, cold and pain, a 1.92 m woman's bare head reaches 0.76 m behind her and the widest / 597:// clamps), each swept along its path in the device's frame and rewritten in place when the fit or the reach changes / 617:const CO_REA
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; sed -n 940,966p web/js/hollow/devices.js; grep -n "sm.occ\|occ\[0\]" web/js/hollow/devices.js | cut -c1-160 | head -20; grep -n "const site\|occ: \[" /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/tools/gallery_repair.mjs; tail -5 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/logs/summary.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair
-- GOT   if (p < lo - CO_STIR || p > hi + CO_STIR) { out = true; if (hi - p > CO_SWAY || p - lo > CO_SWAY) far = true; } /   } /   if (!out) return; /   if (far) { Bd.settle = 0; Bd.n = 0; } /   coFit(D, dev, v, m, null, Bd.n > 0); / } / // the bands' frame: whom they hold (coFoll
-- SAID  It's my gallery's fault: the woman already had a hold on that device before being "put in". I'll fix the gallery and check the maps.
 - DID   Bash:  | cd /tmp/claude-0/s/489980790715/scratchpad; python3 - <<'EOF'
 s=open('mkgal.py').read()
 s=s.replace("if (name === 'putin') e.obj.visible = false;","if (name === 'putin') { e.obj.visible = false; e.last.hold.at = [-999, 40, -999]; }")
@@ -94,3 +49,88 @@ for b in fp/v1txt fp/clip fp/wp21b; do git rev-parse -q --verify $b >/dev/null &
 cat $S/runs/v1img/repair/handoff_text.py | tail -30
 python3 -B $S/runs/v1img/repair/handoff_text.py $PWD | tail -5
 echo ---- txt; git grep -n -i "tower\|deep U" fp/v1txt -- sentient/hollow web/js/hollow/devpanel.js web/js/icons.js 2>/dev/null
+- GOT   factory rc 0 / factory-next rc 0 / ba05cbe9 Merge factory-next (3e7bfb4: a stopped machine's seams, a stand-in's pace, the conduits' wave) into fp/v1txt / c2126d95 Merge factory-next into fp/clip / 0062c0f4 Nexus Dais: before a hive's first round it says its stores ar
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/v1img/repair; O=$S/out/v1img/repair; ls -la $S/runs/v1img/from_main/uncommitted.patch; git status --short
+cat > $R/fitall.sh <<EOF
+#!/bin/bash
+# the static body as drawn against every measured map of where she can be: fitall.sh <n> [margin]
+export PYTHONDONTWRITEBYTECODE=1
+python3 -B $R/static_front.py $PWD $O/front_\$1.json || exit 1
+python3 -B $R/fit.py $O/front_\$1.json \${2:-0.01} \$(ls $O/{env_look,brim_*,hats_*,hair_*,wardb_*,cloaks_*,modes_*,mhair_*,mhats_*}.json 2>/dev/null)
+EOF
+chmod +x $R/fitall.sh; $R/fitall.sh a | cut -c1-260; tail -2 $(grep mh
+- GOT   -rw-rw-r-- 1 root root 27759 Dec 23 13:05 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/from_main/uncommitted.patch /  M tests/test_hollow_people.py /  M web/js/hollow/devices.js / triangles {'resin': 2412, 'chitin': 3740, 'bone': 2536, 'cart': 180, 'si
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$S/out/v1img/repair; cat > $S/runs/v1img/repair/union.py <<'EOF'
+"""Repair tool: the union of every measured map, both sides folded together: for each |x| column and height, the deepest z of her."""
+import json, glob, sys
+O='/tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/'
+NX,NY,X0,G=81,116,-0.8,0.02
+U=[-9999]*(NX*NY); L=['']*(NX*NY); rows=0
+for p in sorted(glob.glob(O+'*.json')):
+    d=json.load(open(p))
+    if 'figs' in d:
+        for f in d['figs']:
+            r=f['r']
+            for k,v in zip(r[0::2],r[1::2]):
+                if v>U[k]: U[k]=v; L[k]=f['label']
+    elif 'EC' in d:
+        for cat,a in d['EC'].items(
+- GOT   Traceback (most recent call last): /   File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/repair/union.py", line 7, in <module> /     d=json.load(open(p)) /   File "/usr/local/lib/python3.13/json/__init__.py", line 298, in load /     return loads(fp.read
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; SECONDS=0; until [ $(grep -c remap $S/runs/v1img/logs/summary.txt) -ge 24 ] || [ $SECONDS -gt 500 ]; do sleep 4; done; grep -c remap $S/runs/v1img/logs/summary.txt; ls $S/out/v1img/repair; python3 -B $S/runs/v1img/repair/union.py
+- GOT   24 / brim_1.5.json / brim_1.67.json / brim_1.8.json / brim_1.92.json / cloaks_1.5.json / cloaks_1.92.json / env_look.json / front_a.json / gallery / hair_1.5.json / hair_1.67.json / hair_1.92.json / hats_1.5.json / hats_1.67.json / hats_1.92.json / mhair_1.5.json / mhair_1.92.json / mhats_1.67.j
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/v1img/repair
+cat > $R/edit_lyre2.py <<'EOF'
+import re
+p='web/js/hollow/devices.js'
+s=open(p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+one("const CO_TIP = [0.663, 1.64];","const CO_TIP = [0.688, 1.58];")
+one("+ 0.045 * coSS(1.38, 1.6, y);","+ 0.09 * coSS(1.16, 1.5, y);")
+one("+ 0.03 * coSS(1.38, 1.55, y);","+ 0.075 * coSS(1.16, 1.5, y);")
+a=s.index("const CO_WALL = ["); b=s.index("];",a)+2
+s=s[:a]+"""const CO_WALL = [[0, 0.86], [0.045, 0.85], [0.08, 0.79], [0.12, 0.735], [0.16, CO_NOTCH], [
+- GOT   triangles {'resin': 2412, 'chitin': 3768, 'bone': 2536, 'cart': 180, 'sinew': 652, 'glow': 240, 'veins': 910} sum 10698 crystals 1728 grow 1.00 missing None errors [] / 3760 maps; 36 with a cell under 10 mm; nearest: /     -71 mm  hat:sun_hat 1.80 sunk listen 0/0.
+- SAID  One more small adjustment clears the rest: spine 4 cm further back, tower walls 1.5 cm out, horns 2 cm wider.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/v1img/repair
+python3 -B - <<'EOF'
+p='web/js/hollow/devices.js'
+s=open(p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+one("[0, 0.8, 0.62], [0, 0.96, 0.73], [0, 1.1, 0.885], [0, 1.27, 0.99], [0, 1.46, 1.06], [0, 1.66, 1.1],\n  [0, 1.85, 1.09], [0, 2.0, 1.005]]","[0, 0.8, 0.635], [0, 0.95, 0.765], [0, 1.09, 0.93], [0, 1.27, 1.035], [0, 1.46, 1.095], [0, 1.66, 1.13],\n  [0, 1.85, 1.115], [0, 2.0, 1.02]]")
+one("CO_CROWN = [0, 2.04, 0.975]","CO_CROWN = [0, 2.04, 0.985]")
+one("[0.49, 1.13], [0.53, 1
+- GOT   triangles {'resin': 2412, 'chitin': 3768, 'bone': 2536, 'cart': 180, 'sinew': 660, 'glow': 240, 'veins': 920} sum 10716 crystals 1728 grow 1.00 missing None errors [] / 3760 maps; 1 with a cell under 10 mm; nearest: /       8 mm  hair:twin_braids 1.67 sunk slim   
+- SAID  3,760 measured figures now clear the shell, and all three suites are green. I'll commit, then read the new pictures.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; git add web/js/hollow/devices.js tests/test_hollow_people.py; git commit -q -F - <<'EOF'
+Cocoon: the back-shell shaped as a lyre, clear of a wide brim in every mode she shows
+
+A hat's brim on a woman whom grief, cold and pain have sunk back, looking up, swept through the towers and touched the
+spine and its ribs - most of all in the restless modes (panic, calling, listening), which no measurement had tried. Her
+reach was mapped again (3,760 figures: every garment, hat and long hairstyle, 1.50-1.92 m, every mode) and the shell drawn
+round that map: slim towers further out and lower, horns swept wider, the spine arche
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g13/heights.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g13/gate.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g13/clip.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g13/states.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g13/night.png
+- GOT   1 / bd34ac0a Cocoon: the back-shell shaped as a lyre, clear of a wide brim in every mode she shows
+- GOT   
+- GOT   
+- GOT   
+- GOT   
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/v1img/repair; O=$S/out/v1img/repair
+python3 -B - <<'EOF'
+p='tests/test_hollow_people.py'
+s=open(p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+one("""    [1.92, 'straw_hat', 'twin_braids', 'slim', 'grief', 'call', 1]]) {""",
+"""    [1.92, 'straw_hat', 'twin_braids', 'slim', 'grief', 'call', 1],
+    // (and in the restless modes, where a brim swings widest: in a panic, calling, listening; the tallest hat too)
+    [1.92, 'sun_hat', 'bob', 'slim', 'grief', 'claustro', 1], [1.92, 'sou_wester', 'b

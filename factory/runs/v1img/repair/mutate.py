@@ -14,7 +14,7 @@ SRC = open(os.path.join(wt, "web/js/hollow/devices.js"), encoding="utf-8").read(
 def wall(s, fx=lambda x, y: x, fy=lambda x, y: y):
     """The notch's walls and the towers' tops with their points moved."""
     a = s.index("const CO_WALL = ["); b = s.index("];", a) + 2
-    P = [[0 if v == "0" else float(v) if v != "CO_NOTCH" else 0.72 for v in q.split(", ")] for q in re.findall(r"\[([^\[\]]+)\]", s[a:b].replace("CO_TIP", "[0.65, 1.61]"))]
+    P = [[0 if v == "0" else float(v) if v != "CO_NOTCH" else 0.72 for v in q.split(", ")] for q in re.findall(r"\[([^\[\]]+)\]", s[a:b].replace("CO_TIP", "[0.688, 1.58]"))]
     return s[:a] + "const CO_WALL = " + json.dumps([[round(fx(x, y), 4), round(fy(x, y), 4)] for x, y in P]) + ";" + s[b:]
 
 def one(a, b):

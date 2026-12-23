@@ -1,40 +1,7 @@
-# clip: the last steps of the agent that had not finished (stage: build; run wf_14f3955d-333; written 2026-12-23T13:01Z)
+# clip: the last steps of the agent that had not finished (stage: build; run wf_14f3955d-333; written 2026-12-23T13:14Z)
 
 ## agent adff56a060381ef29
 
-- GOT   <persisted-output> / Output too large (38.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6c441485-c0c4-5954-b5e7-0da83059ebbd/tool-results/bz4yt61vy.txt /  / Preview (first 2KB): /   out.echo = EC.map((c) => Object.ass
-- GOT   <persisted-output> / Output too large (43.5KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6c441485-c0c4-5954-b5e7-0da83059ebbd/tool-results/b57kmu0yv.txt /  / Preview (first 2KB): / def people_js(): /     names, opened = 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 596,860p tests/test_hollow_people.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 860,1080p tests/test_hollow_people.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 2060,2300p tests/test_hollow_people.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 2300,2489p tests/test_hollow_people.py; sed -n 1370,1500p tests/test_hollow_people.py
-- GOT   (await import('./reg.mjs')).setReg({ clothes: CFG.clothes }); / const { DeviceVisuals, kindDef, kindMeta } = await import('./hollow/devices.mjs'); / await import('./hollow/poses_all.mjs'); / const PO = await import('./hollow/poses.mjs'); / const KEY = CFG.key, K = kin
-- GOT   xs.sort((a, b) => a - b); /         for (let i = 0; i + 1 < xs.length; i += 2) { /           const ix0 = Math.max(0, Math.ceil((xs[i] - GX0) / VS - 0.5)), ix1 = Math.min(NXg - 1, Math.floor((xs[i + 1] - GX0) / VS - 0.5)); /           for (let ix = ix0; ix <= ix1; ix
-- GOT   class Ctx2D { constructor(c) { this.c = c; } /   getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } /   createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } /   putImageDa
-- GOT   cfg = {"full": bool(keys), "clothes": clothes_templates()} /     js = POSES_JS.replace("/*OUTSIDE*/", outside) /     parts = [names[i::3] for i in range(3) if names[i::3]] or [[]] /     with ThreadPoolExecutor(3) as ex: /         res = list(ex.map(lambda ip: node_run(
-- SAID  The fit machinery already exists (`fit_run`), with v1 allowances in `FIT_V1` that this package should remove. I'll get the full-sweep numbers.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/clip; S=/tmp/claude-0/s/700943689241/scratchpad/factory; which node; git diff aa68ef01 HEAD -- web/js/hollow/devices.js web/js/hollow/poses.js web/js/person.js; (time $S/plan/bin/hrun clip light 580 tests/test_hollow_people.py --kind berth,frame,cocoon,loom,memory,cradle,organ,dynamo,maw,echo) > $S/out/clip/fit1.txt 2>&1; grep -v "^ok" $S/out/clip/fit1.txt | cut -c1-1200| tail -40; grep "no deeper\|nothing of" $S/out/clip/fit1.txt
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 1935,2062p tests/test_hollow_people.py; grep -n "^const KIND\|^KIND\|^  seats\|seats:" web/js/hollow/devices.js | cut -c1-200
-- GOT   /opt/node22/bin/node / diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js / index 23740131..0bd2bc59 100644 / --- a/web/js/hollow/devices.js / +++ b/web/js/hollow/devices.js / @@ -217,7 +217,8 @@ const SOUNDING = { /  // the way it faces), as a KIND v2 entry
-- GOT   sg = G["zz_sags"]["sag"] /     check(sp and li and sg, "... and it catches a registered pose with the legs apart (%d), one lying though it is no lying kind (%d) and one that sags at the " /           "jolt (%d)" % (len(G["zz_spread"]["bad"]), len(G["zz_lies"]["bad
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/*.log | cut -c1-900; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; grep -n "'vine'\|\"vine\"\|snare" sentient/hollow/*.py | head -20; ls tests/hollow_*; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/verify | head -40; grep -n "gallery" -r /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27/report.md | head -30
-- GOT   # hrun clip light 580 :: python3 -B tests/test_hollow_people.py --kind berth,frame,cocoon,loom,memory,cradle,organ,dynamo,maw,echo / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt
-- SAID  Down to three kinds: cradle (untouched), dynamo and berth. A scratch driver over the suite's own machinery will give full details, with the wider brief (moods, sleeves, hair).
-- DID   Bash:  | mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; cat > $T/fitdrv.py <<'E'
-import sys, json, os
-root=os.getcwd(); sys.path.insert(0, root+"/tests"); sys.path.insert(0, root)
-import test_hollow_people as T
-keys=sys.argv[1].split(",")
-r=T.fit_run("node", keys)
-json.dump(r, open(sys.argv[2],"w"))
-for k,v in r.items():
-    if not v or v.get("err"): print(k, v); continue
-    for s,seat in enumerate(v["seats"]):
-        print("==",k,"seat",s,seat["moments"],seat["points"],v["errors"][:2])
-        for q,x in seat["hits"][:14]: print("  %5.1f cm %-55s n=%s at %s %s %s"%(x["v"]*100,q,x["n"],x["at"],x["where"],"FAULT" if x["v
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 1800,2018p web/js/hollow/devices.js
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 2125,2293p web/js/hollow/devices.js; sed -n 380,505p web/js/hollow/devices.js
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 505,681p web/js/hollow/devices.js; grep -n "cradle" web/js/hollow/poses.js web/js/person.js web/js/entities.js web/js/hollow/standins.js
 - GOT   clip fitdrv rc=1 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/125529_3228_fitdrv.log / == berth seat 0 288 85579 [] / Traceback (most recent call last): /   File "/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/fitdrv.py", 
 - GOT   const POD_PORT = [0.4, 0.955, 0.08];       // where the mask's hose comes out of a hoop (on the side it leaves the mask) / KIND.berth = { /   at: [0, 0.45, -0.5], /   tier: 'row', batch: true, far: true, lod: { crowd: 20 }, /   seats: [[0, 0.12, -0.126, Math.PI]], pos
 - GOT   v.sinews.set(i, P, Q, 0.012, 0.009); /     } /     if (!m) { v.sinews.hide(4); v.sinews.hide(5); v.sinews.commit(); return; } /     // the sac: under her chin, in front of her throat (in her head's skin pixels: 0.9 x 0.4 x 0.5, swelling to 1.6 times that) /     const 
@@ -67,3 +34,60 @@ const inRoom = (x, y, z) => Math.abs(x - seat0.x) < (lying ? 1.7 : 0.95) && Math
 r("""  dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } },
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip;H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
 $H clip light 590 $T/fitdrv.py frame,cocoon,loom,memory,organ,maw,echo $T/r3.json; grep -v "^#" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/*fitdrv* | head -1)
+- GOT   clip fitdrv rc=0 198s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/130038_8762_fitdrv.log / == berth seat 0 720 121507 [] / == dynamo seat 0 630 20424 [] /     5.1 cm wheel.bone | shin+foot                                  n=None at [-0
+- GOT   clip fitdrv rc=0 180s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/130713_15418_fitdrv.log / == frame seat 0 900 83889 [] / == cocoon seat 0 810 169328 [] / == loom seat 0 720 47232 [] / == memory seat 0 720 36880 [] / == organ seat 0 720 5
+- SAID  Berth is clean once she is placed where the game places her, and the seven kinds stay clear under the harder sweep. I'll commit that step, then measure the last two, dynamo and cradle.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; git commit -qm "Hollow people suite: the fit judges a carried kind where the game puts her, in her own modes and feelings
+
+The machine-and-her-body sweep placed the berth's woman at the kind's old seat; the game asks the kind's slotFrame. It asks
+it too now, looks along her whole length in a lying hold, and takes every mode a captive of the kind shows, with fear and
+sadness at 1.0, kicks that run their course and a wide-sleeved kimono among the outfits.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKJJGAiNR9CheGs7qzL" -- tests/test_hollow_people.py; git 
+- GOT   1 / clip probe rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131029_16202_probe.log / Traceback (most recent call last): /   File "<stdin>", line 4, in <module> / ValueError: min() iterable argument is empty / 41:  GLAND_C, GLAND_R, 
+- DID   Bash:  | T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; sed -i 's/run(mode,sg,sa,60,/run(mode,sg,sa,em,60,/' $T/dyn.js
+cat > $T/dynp.py <<'E'
+import json
+for h,m,rows in json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/dyn.json"))["r"]:
+    st=[min(r[0],r[3]) for r in rows]
+    print(h,m,"lowest foot over time: min %.3f max %.3f | deepest in tread circle: max %.3f median %.3f"%(min(st),max(st),max(max(r[2],r[5]) for r in rows),sorted(max(r[2],r[5]) for r in rows)[len(rows)//2]))
+    if h==1.92 and m=="walk": print(rows[:14])
+E
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun c
+- GOT   clip probe rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131035_16252_probe.log / 1.5 walk lowest foot over time: min -3.047 max -3.029 | deepest in tread circle: max 0.054 median 0.043 / 1.5 resist lowest foot over time: min -
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; grep -n -i "dynamo\|pit" sentient/hollow/hive_gen.py | head -20; grep -rn -i "dynamo" sentient/hollow/hive2/*.py | head -20; git diff factory-next...HEAD -- web/js/hollow/devices.js | grep -n "WHEEL\|tread" | head; grep -n "WHEEL_R\|3.53\|tread\|slat" tests/test_hollow_factory_client.py tests/test_hollow_devices.py | head
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 1,60p tools/hollow_devices_gallery.mjs | cut -c1-220; sed -n 1,50p tools/hollow_people_gallery.mjs | cut -c1-220; python3 -c "import playwright" ; ls ~/.cache/ms-playwright 2>/dev/null; which chromium
+- GOT   14:Dynamo, a catwalk over the belt from the organ and the gallery), the Choir Organ and the Cantor's dais, the gallery of / 49:CAPTIVE_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "echo", "stand", "pen") / 50:SLOTS = {"dynamo
+- GOT   Exit code 1 / // The devices gallery v2 (CLIENT 10.2, plan WP-27): pictures of every Hollow device kind the browser can draw, made with / // the game's own modules and no game server - the real hub (hollow/index.js: the device manager v2, the crowd of stand-ins, / /
+- DID   Bash:  | find / -maxdepth 7 -type d \( -name "playwright*" -o -name "ms-playwright*" -o -name "chromium*" -o -name "puppeteer*" \) -not -path "/proc/*" 2>/dev/null | head; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; grep -n "createRequire(\|chromium\|playwright" tools/hollow_devices_gallery.mjs | head; sed -n 498,510p sentient/hollow/hive_gen.py; sed -n 68,82p sentient/hollow/hive2/deck3.py; grep -n "playwright\|chrom" -i /tmp/claude-0/s/700943689241/scratchpad/factory/farm_*.txt | head; ls /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin
+- GOT   /etc/chromium / /usr/local/share/playwright-changes / /opt/pw-browsers/chromium_headless_shell-1243 / /opt/pw-browsers/chromium-1243 / /opt/node-tools/node_modules/playwright-core / /opt/node-tools/node_modules/playwright-core/lib/server/chromium / /opt/node-tools/node_mo
+- DID   Bash:  | T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip
+cat > $T/cr.js <<'E'
+out.r=[]; dev.occ=['w0'];
+const HAIRS=['braid','long_straight','twin_tails','high_ponytail','long_waves','hime','ponytail'];
+const env={body:{},hair:{},cloth:{}};
+const LK=[['slim','braid'],['broad and long-haired','long_straight'],['long skirt','twin_tails'],['dress','high_ponytail'],['wide sleeves','long_waves'],['wide sleeves','hime'],['slim','ponytail']];
+for (const h of [1.5,1.67,1.92]) for (const [look,hair] of LK) {
+  const L=LOOKS[look]; const sv=L.hairstyle; L.hairstyle={style:hair};
+  const m=sit(0,h,look).model; L.hairstyle=sv; const boxes=boxesOf(m); const mn={body:[9],hair:[9],cloth:[9]};
+  for (cons
+- GOT   clip probe rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131131_16486_probe.log / [1.5, 'slim', 'braid', {'body': [-3.667, -0.3, -0.23, 'upper arm'], 'hair': [-3.683, -0.5, 0.06, 'hair'], 'cloth': [9]}] / [1.5, 'broad and long-
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; F=web/js/hollow/devices.js; grep -n "^  _static(\|^  _flex(\|^  _inst(\|^  _nearGroup(\|^  _unbuild\|^  _free\|own\b.*dispose\|v\.own\|_kg(" $F | head -40; for p in "_static(dev" "_inst(geo" "_flex(n" "_nearGroup(v" "_kg(kind"; do n=$(grep -n "^  $(printf '%s' "$p" | sed 's/[()]/\\&/g; s/\\(/(/')" $F | head -1 | cut -d: -f1); echo "### $p $n"; [ -n "$n" ] && sed -n "$n,$((n+32))p" $F; done; grep -n "cradle" sentient/hollow/hive_gen.py sentient/hollow/hive2/*.py | head; cat sentient/hollow/kindspec.py | grep -n "cradle" | head
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; F=web/js/hollow/devices.js; grep -n "tiles: \|_disposeVis\|dispose(" $F | head -20; grep -n "\.low\b" $F web/js/hollow/*.js web/js/*.js | head; grep -n "v\.statics" $F | head -20; sed -n 2095,2126p $F; sed -n 236,268p $F
+- GOT   2216:    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(D._kg(dev.kv).memb.memb, mat, v.membDv, ro === 8 ? near : v.wheel); m.renderOrder = ro; } / 3348:  _kg(kv, q = 1) { / 4223:    const far = dev.shown === 1 && dev.K.far, kg = thi
+- GOT   2906:    for (const o of old) { D.group.remove(o); o.geometry.dispose(); o.dispose(); } / 2962:  dispose() { / 2963:    for (const o of this.meshes) { this.D.group.remove(o); o.geometry.dispose(); o.dispose(); } / 3029:  dispose() { this.D.group.remove(this.points);
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; F=web/js/hollow/devices.js; sed -n 4218,4252p $F; grep -n '"cradle"\|cradle' sentient/hollow/hive2/*.py | head; sed -n 268,275p $F; grep -n "v\.fitM" $F; grep -n "FLAT\b\|import {" $F | head; sed -n 25,44p $F; grep -n "_raise(m, " $F | head -3; grep -n "tris\|vertsMax\|heap" tests/test_hollow_factory_client.py | head -40
+- GOT   } /  /   // the static parts at the tier's quality (the far part in L1, if the kind has one: a material it lacks is not drawn) /   // and the batched part hidden while the batch draws it /   _applyStatics(dev, v) { /     const far = dev.shown === 1 && dev.K.far, kg = th
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; F=web/js/hollow/devices.js; python3 -B - <<'E'
+p='web/js/hollow/devices.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+# ---- Outline: more nodes, another frame than the device's, a field of heights
+r("""  constructor(cap) {
+    this.cap = cap; this.n = 0; this.nodes = []; this.skirts = [];
+    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array(25 * 13);""",
+"""  constructor(cap, nodes = 24) {
+    this.cap = cap; this.max = nodes; this.n = 0; this.nodes = []; this.skirts = []; this.to = null;
+    this.of = n
