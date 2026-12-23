@@ -1,0 +1,206 @@
+diff --git a/tests/kinds/stepmill.py b/tests/kinds/stepmill.py
+index 00ff6715..ef43a7d5 100644
+--- a/tests/kinds/stepmill.py
++++ b/tests/kinds/stepmill.py
+@@ -1,8 +1,10 @@
+ """Endless Stair (WP-D1.4): torque by who climbs and how, a spent woman's stall, the jam with six women aboard (the trap rule,
+ audit F6), the crown on every way out, the rail, the restart that waits for a kindness."""
+ import math
++import os
+ 
+ from sentient.hollow import economy as ECO
++from sentient.hollow.dev_stepmill import NIP, RISE_MS, STEP_M
+ from sentient.hollow.devices import DIRS
+ from sentient.items import items as I
+ 
+@@ -258,8 +260,7 @@ def checks(ctx):
+     sa, sb = (x.D.occupants(x.dev)[0][1] for x in (a, b))
+     ga, gb = (x.H.s.npcs.active[i].d["med"]["strain"] for x, i in ((a, sa), (b, sb)))
+     ctx.near("a true rail spares 15 % of the strain", gb / ga, 0.85, rel=0.02)
+-    # ---- the crown comes off on every way to freedom; a dead or broken drum lets her stand, still the hive's (devices.power_fail,
+-    # as at the loom and the wheel: only a hand, a rescue, the floor or the session's bound takes a crown), and never drives her
++    # ---- the crown comes off on every way out, a dead or broken drum included (Devices._crown_off), and nothing drove her
+     for way in ctx.WAYS:
+         if way == "transfer":
+             continue
+@@ -269,9 +270,7 @@ def checks(ctx):
+         had = bool(her.n.d.get("crown"))
+         out = bed.let_out(her, way)
+         d = her.n.d if her.n is not None else (her.rec or {})
+-        kept = way in ("dark", "broken")
+-        ctx.check(had and out and bool(d.get("crown")) == kept and k.look(bed.dev, 0)["steps"] == 0.0,
+-                  "let out by %s: she is off the stair, %s" % (way, "her crown still the hive's" if kept else "no crown on her"))
++        ctx.check(had and out and not d.get("crown") and k.look(bed.dev, 0)["steps"] == 0.0, "let out by %s: she is off the stair, no crown on her" % way)
+     # ---- set down without the layout's cells it holds them where the layout would (hive2/deck3.py `mill`, to scale)
+     off = 0.0
+     for f, turn in ((3, lambda x, z: (x, z)), (0, lambda x, z: (-z, x)), (1, lambda x, z: (-x, -z)), (2, lambda x, z: (z, -x))):
+@@ -314,4 +313,48 @@ def checks(ctx):
+             ctx.check(most > 0.0 and heard and "jam" in sab, "the hive notices a seen player's (%s)" % text)
+         else:
+             ctx.check(most == 0.0 and not heard and not sab, "and nothing of a hidden player's, then or later (%s)" % text)
++    # ---- its body in the browser: the wheels mesh for ever, every segment at its own pace, the works show what was done to them
++    r = ctx.node(CLIENT, {"three": "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "web", "lib", "three.module.min.js"))})
++    if r is not None:
++        ctx.check(r["moved"] > 1 and max(r["mesh"]) < 0.02, "ring, idler and shaft: a tooth always over a gap, after 0 to 1000 m of climb (off by %s of a tooth)" % r["mesh"])
++        ctx.check(r["wrap"] < 1e-6, "nothing jumps where the count of teeth begins again (%.7f rad)" % r["wrap"])
++        ctx.check(abs(r["paces"][1] / r["paces"][0] - 4 / 9) < 0.02 and r["paces"][2] < 1e-6 and r["sp"][1] < 0.5 * r["sp"][0], "her segment and her gait at her own pace, a stopped one at none (%s, %s m/s)" % (r["paces"], r["sp"]))
++        ctx.check(r["wedge"] == [0, 1] and r["wedgeAt"] < 0.75 and r["stood"] < 1e-4, "the wedge is there when it is jammed, at the nip, and the drum stands (%s, %.2f m, %.5f)" % (r["wedge"], r["wedgeAt"], r["stood"]))
++        ctx.check(r["lid"][0] < 0.01 and r["lid"][1] > 1.5 and r["out"][0] < 0.001 and r["out"][1] > 0.14, "the cover stands up and the shaft's wheel is drawn out of mesh (%s rad, %s m)" % (r["lid"], r["out"]))
++        ctx.check(r["lamp"][0] > 0.5 and r["lamp"][1] < 0.05, "the gear lamp goes dark when its cell is taken (%s)" % r["lamp"])
++        ctx.check(r["dark"] < 1e-4, "without power it stands (%.5f)" % r["dark"])
++        ctx.check(math.hypot(r["nip"][0] - NIP[0], r["nip"][1] - NIP[1], r["nip"][2] + NIP[2]) < 0.02, "the server's sparks fly where the wheels meet (%s)" % r["nip"])
++        ctx.check(abs(r["pitch"] - STEP_M) < 0.001 and abs(r["pace"] - RISE_MS) < 1e-9, "the panel counts the steps that are drawn (%.4f m apart, %.2f m/s)" % (r["pitch"], r["pace"]))
+     return ctx.results
++
++
++# the kind's own build() and frame() on plain meshes: no renderer, no page
++CLIENT = """
++const THREE = await import(DATA.three), mod = await import('./js/hollow/kind_stepmill.js'), K = mod.default, W = mod.WHEELS, { DRUM } = await import('./js/hollow/pose_stepmill.js'), TAU = Math.PI * 2;
++const mat = new Proxy({}, { get: (t, k) => (k === 'mv' ? () => mat : mat) });
++const mesh = (g, m, dv, to) => { const o = new THREE.Mesh(g); o.userData.dv = dv; to.add(o); return o; };
++const D = { S: { g: {}, m: mat }, _m: new THREE.Matrix4(), _col: new THREE.Color(), _raise() {}, _model() {}, _nearGroup: (v, to) => { const g = new THREE.Group(); to.add(g); return g; }, _mesh: mesh, _farGeo() {},
++  _inst(g, m, dv, n, to, col) { const o = new THREE.InstancedMesh(g, undefined, n); if (col) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); to.add(o); return o; } };
++const make = (st, pw = 1) => { const dev = { st: Object.assign({}, K.demo.st, st), occ: [1, 2, 3, 4, 5, 6], cfg: {}, u: { uLL: {}, uGlowC: {} }, seed: 7, pw, glowK: 1, oy: 0 }, v = { grp: new THREE.Group(), gdv: { uI: 0 } }; K.build(D, dev, v); return [dev, v]; };
++let t = 0;
++const run = (dev, v, s) => { for (let k = 0; k < s * 20; k++) { t += 0.05; K.frame(D, dev, v, { t, dt: 0.05, full: true, occ: [] }); } };
++const turn = (M) => Math.atan2(M.elements[6], M.elements[5]), part = (x) => Math.abs(x - Math.round(x));
++// the place in a tooth of each wheel where two of them touch (0: a tooth, half: a gap): together they make a half
++const off = (v) => { const r = turn(v.bones[0]), i = turn(v.bones[1]), s = turn(v.bones[2]);
++  return Math.max(part((W.cA - W.ARC0 + r) * W.RT / TAU + (W.cA + Math.PI - W.A_IDL + i) * W.IT / TAU - 0.5), part((W.cB - W.A_IDL + i) * W.IT / TAU + (W.cB + Math.PI - W.A_SH + s) * W.ST / TAU - 0.5)); };
++const out = {}, [dev, v] = make({});
++run(dev, v, 6); const g0 = v.g[0]; run(dev, v, 20); out.moved = v.g[0] - g0;
++out.mesh = [0, 1, 16, 64, 333, 1000].map((m) => { v.g[0] = m / (TAU * DRUM.r) * W.RT % W.ROUND; run(dev, v, 0.15); return +off(v).toFixed(4); });
++v.g[0] = 0; v.s[0] = 0; const still = { ...dev, st: { ...dev.st, w: 0 } }; run(still, v, 0.05); const a = [turn(v.bones[0]) , turn(v.bones[1]), turn(v.bones[2])]; v.g[0] = W.ROUND - 1e-9; v.s[0] = 0; run(still, v, 0.05);
++out.wrap = Math.max(...a.map((x, i) => i === 0 ? part((x - turn(v.bones[0])) * W.RT / TAU) : Math.abs(Math.sin(x - turn(v.bones[i])))));
++{ const [d, u] = make({ c: 999049, stall: 4, w: 0.8 }); run(d, u, 25); out.paces = [u.w[0], u.w[1], u.w[2]].map((x) => +x.toFixed(4)); out.sp = [0, 1].map((s) => { const o = {}; K.hx(D, d, u, s, o); return +o.sp.toFixed(3); }); }
++{ const [d, u] = make({}); run(d, u, 4); const has = () => (Math.abs(u.bones[3].elements[0]) > 0.5 ? 1 : 0), w0 = has(), lid = [turn(u.bonesC[0])], sx = [Math.abs(u.bones[2].elements[12] - u.bones[1].elements[12])], lamp = [u.lampU.uI];
++  d.st = { ...d.st, jam: 1, w: 0 }; K.onFx(D, d, u, { kind: 'hollow_jam' }); run(d, u, 8); out.wedge = [w0, has()]; out.stood = u.s[0];
++  const e = u.bones[3].elements; out.nip = [1 + (W.AZ + Math.cos(W.cA) * W.RING), W.AY + Math.sin(W.cA) * W.RING, -1 - W.x]; out.wedgeAt = Math.hypot(e[13] - out.nip[1], e[14] - (out.nip[0] - 1));
++  // (and it is drawn there: every vertex of the claw hangs on the wedge's own bone)
++  const k = u.works.geometry.attributes.aK.array; if (!k.includes(3) || !k.includes(4)) out.wedge = [w0, -1];
++  d.st = { ...d.st, jam: 0, box: 7 }; run(d, u, 8); lid.push(turn(u.bonesC[0])); sx.push(Math.abs(u.bones[2].elements[12] - u.bones[1].elements[12])); lamp.push(u.lampU.uI); Object.assign(out, { lid, out: sx, lamp }); }
++{ const [d, u] = make({}, 0); run(d, u, 10); out.dark = u.s[0]; }
++out.pitch = TAU * DRUM.r / DRUM.pads; out.pace = mod.PACE;
++console.log(JSON.stringify(out));
++"""
+diff --git a/web/js/hollow/kind_stepmill.js b/web/js/hollow/kind_stepmill.js
+index eba08cdf..e782e295 100644
+--- a/web/js/hollow/kind_stepmill.js
++++ b/web/js/hollow/kind_stepmill.js
+@@ -25,7 +25,8 @@ const N = 6, FEET = 0.0625;
+ const { ay: AY, az: AZ, r: R, pads: PADS, under: TH0 } = DRUM, CORE = R - 0.13, PITCH = TAU / PADS;
+ const FLOOR = Math.asin(-AY / R);                                                       // (the angle at which the lips pass the floor)
+ const ARC0 = TH0 - PITCH, ARC1 = Math.PI - FLOOR + 0.06;                                // (TH0: the step underfoot; what shows over the floor)
+-const PACE = 0.2, W_HIVE = 0.9;                        // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
++export const PACE = 0.2;
++const W_HIVE = 0.9;                        // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
+ // the wheels at the axle's end: the drum's own ring of RT teeth, the idler, the shaft's. TOOTH: a tooth's room for a radian of wheel - one
+ // number for all three, and all three are turned by one count of teeth, so they mesh for ever. The idler stands where it touches both.
+ const GX = -0.82, SH = [2.468, -2.115], ST = 8, IT = 17, RT = Math.round((R + 0.07) / 0.0412), RING = R + 0.07, TOOTH = RING / RT, IR = IT * TOOTH, SR = ST * TOOTH;
+@@ -75,7 +76,7 @@ const tooth = (r, w) => cyl(0.03, 0.058, 0.13, 5, [0, 0, r - 0.01], [Math.PI / 2
+ const cA = Math.atan2(IDL[0] - AY, IDL[1] - AZ), cB = Math.atan2(SH[0] - IDL[0], SH[1] - IDL[1]);
+ const A_IDL = cA + Math.PI + ((cA - ARC0) * RT / TAU + 0.5) * TAU / IT, A_SH = cB + Math.PI + ((cB - A_IDL) * IT / TAU + 0.5) * TAU / ST;
+ const NIP = [AY + Math.sin(cA) * RING, AZ + Math.cos(cA) * RING];
+-export const WHEELS = Object.freeze({ RT, IT, ST, ROUND, TOOTH, RING, IR, SR, IDL, SH, AY, AZ, ARC0, A_IDL, A_SH, cA, cB });       // (for the checks)
++export const WHEELS = Object.freeze({ RT, IT, ST, ROUND, TOOTH, RING, IR, SR, IDL, SH, AY, AZ, ARC0, A_IDL, A_SH, cA, cB, x: GX });       // (for the checks)
+ 
+ // the matrix of a piece that turns by T[0] about an axle along x through (T[1], T[2], T[3]) (written out, and no number passed: nothing allocated)
+ const T = new Float64Array(4);
+@@ -120,7 +121,7 @@ function shapes(g) {
+   sh.push(boneKnot([L - 0.02, 0, 0], 0.105, { q: 0.55, seed: 61 }));                  // (its far end: a joint for the shaft in the column)
+   for (const x of [1.4, 2.9, 4.6]) sh.push(torus(0.07, 0.026, [x - GX, 0, 0], [0, Math.PI / 2, 0], 5, 10));
+   // the inlay of the rail: threads of light toward its two ends, never across her, a stall each
+-  g.stepInlay = merge([0, 1, 2, 3, 4, 5].map((i) => merge([-1, 1].map((sd) => sweep([[i + sd * 0.27, 0.03, 0.03], [i + sd * 0.37, 0.005, 0.014], [i + sd * 0.45, -0.022, -0.012]], 0.007, { radial: 3, nseg: 3 }))).translate(0, FEET + RAIL.y + 0.012, RAIL.z - 0.062)));
++  g.stepInlay = merge([0, 1, 2, 3, 4, 5].map((i) => merge([-1, 1].map((sd) => sweep([[i + sd * 0.375, 0.004, 0.012], [i + sd * 0.42, -0.012, 0.0], [i + sd * 0.465, -0.028, -0.016]], 0.007, { radial: 3, nseg: 3 }))).translate(0, FEET + RAIL.y + 0.012, RAIL.z - 0.062)));
+   // the moving pieces of the works, two draws (SKIN). Bone: 0 the ring, 1 the idler, 2 the shaft with its wheel, 3 the wedge (a broken claw driven in
+   // between ring and idler from the works side), 4 the keels of the cover. Chitin: 0 the cover's scutes, 1 the thread of grease
+   const wedge = [ribBand([[0, -0.12, 0], [0, 0.12, 0.02], [0, 0.32, 0.04], [0, 0.46, 0.0]], 0.075, { q: 0.75, radial: 8, segs: 12, tip: 0.3, head: 0.95, up: [1, 0, 0] }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])];
+@@ -225,7 +226,7 @@ const KIND = {
+     for (let i = 0; i < N && !far; i++) {
+       bone.push(sweep([[i - 0.5, ry - 0.05, rz - 0.11], [i - 0.26, ry + 0.005, rz - 0.035], [i, ry + 0.02, rz - 0.04], [i + 0.26, ry + 0.005, rz - 0.035], [i + 0.5, ry - 0.05, rz - 0.11]],
+         (t) => 0.02 + 0.02 * Math.pow(Math.abs(2 * t - 1), 5) + 0.007 * Math.cos((t - 0.5) * 4 * TAU), { radial: 6, nseg: 14 }));
+-      for (const s of [-1, 1]) sinew.push(torus(0.05, 0.013, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
++      for (const s of [-1, 1]) sinew.push(torus(0.046, 0.012, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
+       // what the crown's cable comes out of: a stalk off the spine over her, ending in a bud
+       sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 6, nseg: 9 }));
+       bone.push(boneKnot([i, 2.52, -0.55], 0.055, { q: 0.5, seed: 70 + i }));
+diff --git a/web/js/hollow/pose_stepmill.js b/web/js/hollow/pose_stepmill.js
+index 2564f01a..5cd5c832 100644
+--- a/web/js/hollow/pose_stepmill.js
++++ b/web/js/hollow/pose_stepmill.js
+@@ -8,7 +8,7 @@ import { TAU, c01, stand, flinch, kickEnv, registerPose } from './poses.js';
+ 
+ // The loops on the rail in HER frame, metres (x to her right, y over her soles, z to her back): kind_stepmill.js draws the
+ // rail and its loops from these numbers, so hand and loop never part.
+-export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
++export const RAIL = Object.freeze({ x: 0.32, y: 1.06, z: -0.4 });
+ // The drum she climbs, over the row's floor (y) and from her place (z), metres. under: the angle at the axle from level to the step that
+ // lies at the floor's height; r: the radius of its lips; pads: its steps; foot: how far behind her hips her ankle stands (she leans up the
+ // stair, her hips before her feet, so that the shoe she lifts stays inside a long hem); ball: how far before it the lip lies (she climbs on the
+@@ -66,6 +66,13 @@ function leg() {
+   const y = FOOT[4] - FOOT[0], z = FOOT[1], d = Math.sqrt(y * y + z * z) / (2 * FOOT[5]), b = Math.acos(d > 0.999 ? 0.999 : d < 0.35 ? 0.35 : d);
+   FOOT[2] = Math.atan2(-z, y) + b; FOOT[3] = -2 * b;
+ }
++// the same leg with the foot on its ball: her shin leans over the step, so its front edge would stand IN the lip; the foot comes up by that much
++function ball() {
++  leg();
++  const up = 0.5 * DEEP[0] * Math.abs(Math.sin(FOOT[2] + FOOT[3])) - 0.027;
++  if (up > 0) { FOOT[0] += up; leg(); }
++}
++const DEEP = new Float64Array(1);        // (how deep a leg of hers is, front to back, m)
+ // how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
+ // allows her legs 0.9 rad between them)
+ function tall() { const k = 0.975 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
+@@ -82,7 +89,7 @@ function lift() {
+   FOOT[0] = y + 0.05 * l; FOOT[1] += 0.06 * l;
+ }
+ 
+-const GRIP = 0.055;          // m: her hand lies on the near side of the rail and round it, not in the middle of it
++const GRIP = 0.066;           // m: her hand lies on the near side of the rail and round it, not in the middle of it
+ 
+ registerPose('stepmill', {
+   seat: 'floor', seatH: 0, origin: 'floor',
+@@ -99,31 +106,35 @@ registerPose('stepmill', {
+     // (standing still she has both feet on the step nearest the floor's height)
+     if (q < 0.5) FOOT[6] = -q; else FOOT[6] = 1 - q;
+     onStep(); FOOT[7] = FOOT[0]; FOOT[8] = FOOT[1];
+-    FOOT[5] = B.legLen * 0.5 * C.S; tall();
++    FOOT[5] = B.legLen * 0.5 * C.S; DEEP[0] = B.legD * C.S; tall();
+     FOOT[4] = FOOT[4] * (1 - 0.02 * sa * still) + still * FOOT[7];
+     FOOT[6] = 1 - q; onStep();
+     FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
+-    leg();
++    ball();
+     if (left) { p.hipLX = FOOT[2]; p.knL = FOOT[3]; } else { p.hipRX = FOOT[2]; p.knR = FOOT[3]; }
+     lift();
+     FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
+-    leg();
++    ball();
+     if (left) { p.hipRX = FOOT[2]; p.knR = FOOT[3]; } else { p.hipLX = FOOT[2]; p.knL = FOOT[3]; }
+     p.hipLZ = -0.015; p.hipRZ = 0.015;
+     p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
+     o.hipsY = FOOT[4] / C.S; o.follow = false;
++    // (a stall is a metre wide: a broad woman, half a metre from her middle to her sleeve, keeps her elbows in and her chest straight)
++    let wide = (B.chestW / 2 + B.armW) * C.S - 0.41;
++    if (wide < 0) wide = 0; else if (wide > 0.12) wide = 0.12;
+     // 2. the body: leaning into the climb; fighting it she hangs back from the rail and drags; spent she lies on it
+-    o.lean = -0.05 * a * (1 - sg) + 0.12 * sg - 0.05 * sa;
+-    p.pelvisY = 0.05 * a * Math.sin(u * Math.PI); p.chestY = -0.06 * a * Math.sin(u * Math.PI) + 0.12 * sg * Math.sin(C.t * 1.9 + C.ph);
++    o.lean = -0.05 * a * (1 - sg) + (0.12 - 0.7 * wide) * sg - 0.05 * sa;
++    const sway = 1 - 8 * wide;
++    p.pelvisY = 0.05 * a * sway * Math.sin(u * Math.PI); p.chestY = -0.06 * a * sway * Math.sin(u * Math.PI) + 0.12 * sway * sg * Math.sin(C.t * 1.9 + C.ph);
+     p.spineX -= 0.1 * sa; p.chestX = (p.chestX || 0) - 0.04 * sa;
+     p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.3 * sa;
+     // 3. the hands in their loops; fighting, one pulls against its loop and then the other
+-    HAND[3] = 0.08;
++    HAND[3] = 0.08 - 1.75 * wide;
+     let f = sg * Math.sin(C.t * 2.3 + C.ph); if (f < 0) f = 0;
+-    HAND[0] = -RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
++    HAND[0] = -RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.3 * wide + 0.05 * f;
+     reach(p, o, C, -1);
+     f = sg * Math.sin(C.t * 2.1 + C.ph + 2.4); if (f < 0) f = 0;
+-    HAND[0] = RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
++    HAND[0] = RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.3 * wide + 0.05 * f;
+     reach(p, o, C, 1);
+     // 4. what happens round her; the crown's pulse (jolt) goes through the shoulders and the head
+     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
