@@ -13,20 +13,40 @@
  "id": "d5-censer",
  "run": "wf_444958b8-3c0",
  "started": "2026-12-23T12:43:14.614Z",
- "now": "re-verification of what is merged",
- "have": {},
+ "now": "repair 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
  "agents": [
   [
    "re-verify3",
    null,
    "ae9616f0266a7fa91",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a7f1515b606f2087e",
    "open",
    null
   ]
  ],
- "post": true,
+ "post": false,
  "branch": "fp/d5-censer",
- "head": "b78790c6d6ac72d65d6b226d0ea0ae40e68f2e0a",
+ "head": "5b14a37a8d4fb22ecbbb1b697fa0895a56ddd1cd",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:50Z"
+ "as_of": "2026-12-23T13:16Z"
 }
