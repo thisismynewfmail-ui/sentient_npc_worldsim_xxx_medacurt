@@ -556,7 +556,13 @@ out.pads = G(() => {
   }
   const F = M.LIT_FRAG, glf = (x) => 'vec3(' + x.map((v) => v.toFixed(4)).join(', ') + ')';
   const U = M.makeUniforms(), m = M.makeMaterials(U, M.deviceTextures());
-  return { res, cost, under: hi.map((v) => +v.toFixed(5)), hide: B.HIDE, tendon: B.TENDON, tissue: B.TISSUE, looks,
+  // the depth a tissue is drawn at: the vertex program's own lines, run on numbers - how much nearer than it stands (m), for
+  // aP `a` seen from `l` metres, `c` the cosine between the side it lies on and the way to the eye (-1: from underneath)
+  const body = (M.VERT2.match(/if \(aP > [\s\S]*?\n {2}\}/) || ['throw 0'])[0].replace(/float /g, 'let ').replace(/length\(m\.xyz\)/g, 'L').replace(/dot\(vN, cameraPosition - w\.xyz\)/g, 'c * L')
+    .replace(/\b(min|max)\(/g, 'Math.$1(').replace(/clamp\(/g, 'cl(').replace(/gl_Position\.z/g, 'z').replace(/projectionMatrix\[3\]\[2\]/g, 'P32');
+  const nearer = (a, l, c) => { const n = 0.05, f = 1200, P22 = (f + n) / (n - f), P32 = 2 * f * n / (n - f), z = new Function('aP', 'L', 'c', 'z', 'P32', 'cl', body + '; return z;')(a, l, c, -P22 * l + P32, P32, THREE.MathUtils.clamp); return +(l - P32 / (z / l + P22)).toFixed(5); };
+  const depth = [0.3, 1, 3, 10, 30].map((l) => [nearer(B.TISSUE.hide, l, 1), nearer(B.TISSUE.tendon + 0.5, l, 0.9), nearer(B.TISSUE.hide + 0.98, l, -1), nearer(B.TISSUE.tendon, l, -0.4), nearer(B.TISSUE.horn, l, 1), nearer(0, l, 1)]);
+  return { res, cost, depth, under: hi.map((v) => +v.toFixed(5)), hide: B.HIDE, tendon: B.TENDON, tissue: B.TISSUE, looks,
     surface: Object.fromEntries(Object.entries(M.PADS).map(([k, P]) => [k, [P.gloss, P.rough, P.f0]])),
     read: Object.values(M.PADS).every((P) => Object.values(P).filter(Array.isArray).every((c) => F.includes(glf(c)))) && ['gloss', 'rough', 'f0'].every((n) => Object.values(M.PADS).every((P) => F.includes(P[n].toFixed(4)))),
     // the codes the shader tells a tissue by are the geometry's; a vertex of no pad (0), or a stale constant 0 or 1, is none
@@ -956,6 +962,11 @@ def main():
         check(pa["read"] and pa["decode"] and pa["matte"] and pa["handed"] and pa["every"],
               "the lit shader reads them so in every lit material: a tissue's code from aP as biomech.js writes it (0, and a stale 0 or 1, no pad), its colours and "
               "surface from PADS, nothing of the hall mirrored in it (%s)" % {k: pa[k] for k in ("read", "decode", "matte", "handed", "every", "tissue")})
+        # hide, tendon, hide from underneath, tendon from underneath, horn, no pad: how much nearer (m) each is drawn, the eye 0.3 .. 30 m off
+        de = pa["depth"]
+        check(len(de) == 5 and all(0.004 < d[0] < d[1] < 0.06 and d[2:] == [0, 0, 0, 0] for d in de) and all(a[0] < b[0] for a, b in zip(de, de[1:])),
+              "a hide is drawn over the ribs it lies on, its tendons over the hide, however far off the eye - never so far over them that they show through her - "
+              "and from underneath the ribs come first (nearer by, m: %s)" % (de,))
 
     ed = res.get("edges") or {}
     check(not ed.get("err") and ed.get("sacPoint") is True and ed.get("sacJunk") is True and ed.get("deepNeck") is True and ed.get("ribbonNoCam", 0) > 0.09

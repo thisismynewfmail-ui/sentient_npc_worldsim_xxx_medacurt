@@ -139,7 +139,7 @@ vec3 envSky(vec3 R, float lod, float sky) {
   return e;
 }`;
 // VERT2 (CLIENT 2.3): the vertex program of every device material, plus optional attributes and deformations by define.
-// Without a define it is the v1 program exactly.
+// Without a define it is the v1 program exactly, but for a pad's own tissue (aP: what the hive seats or lays her on).
 export const VERT2 = /* glsl */`
 #if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
 in float aT;
@@ -218,7 +218,16 @@ void main() {
   vWorld = w.xyz;
   vN = normalize(mat3(modelMatrix) * n);
   vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vec4 m = viewMatrix * w;
+  gl_Position = projectionMatrix * m;
+  // a hide lies a hair over its ribs and a tendon a hair over its hide: seen from the side they lie on, their depth (not
+  // their place) is taken a little nearer to the eye, or what is under them would come through in specks where the depth
+  // is coarse - far off, and at a multisampled edge. (From the other side the ribs are the nearer: nothing is moved)
+  if (aP > 2.0 && aP < 6.0) {
+    float l = max(length(m.xyz), 1e-4), over = clamp(4.0 * dot(vN, cameraPosition - w.xyz) / l, 0.0, 1.0);
+    float d = over * min((aP < 4.0 ? 1.0 : 1.5) * (0.005 + 0.001 * l), 0.2 * l);
+    gl_Position.z += projectionMatrix[3][2] * d / (l - d);
+  }
 }`;
 export const VERT = VERT2;
 export const FRAG_IN = /* glsl */`
@@ -247,9 +256,9 @@ in vec3 vGC;
 // What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs, the tendons across it and the horn
 // of a pad's own ribs, each a living tissue in whatever lit material the pad is drawn with (the vertices say which: aP,
 // biomech.js TISSUE). Matte, in dark bone, amber and ichor: its colour slack (between the ribs; the hide mottled from
-// amber to ichor) and taut (over them, where the rib shows through; a horn's worn ends), dark the hide's veins and the
-// gaps between a tendon's strands; gloss and rough as uGloss and uSurf.y are, relief as uBump, through how much of a
-// lamp's light behind it a thin hide lets by. Never glossy, never pink or red (test_hollow_biomech.py reads it)
+// amber to ichor) and taut (over them, where the rib shows through; a horn where the hide has worn it), dark the hide's
+// veins and the gaps between a tendon's strands; gloss and rough as uGloss and uSurf.y are, relief as uBump, through how
+// much of a lamp's light behind it a thin hide lets by. Never glossy, never pink or red (test_hollow_biomech.py reads it)
 export const PADS = Object.freeze({
   hide: Object.freeze({ slack: [0.225, 0.16, 0.08], ichor: [0.14, 0.122, 0.062], taut: [0.54, 0.47, 0.33], dark: [0.028, 0.066, 0.05], gloss: 0.12, rough: 0.86, f0: 0.012, relief: 0.9, through: 0.4 }),
   tendon: Object.freeze({ slack: [0.36, 0.3, 0.185], taut: [0.6, 0.53, 0.38], dark: [0.12, 0.096, 0.055], gloss: 0.18, rough: 0.76, f0: 0.02, relief: 0.7 }),
@@ -306,9 +315,11 @@ void main() {
       // where it is deep)
       float lie = smoothstep(0.2, 0.55, deep), lod = log2(max(1.0, fine * 4.3));
       vec3 at = vec3(p * vec2(4.3, 3.4), 17.0);
-      float great = smoothstep(0.46, 0.9, textureLod(uBio, at, lod).a) * lie, halo = smoothstep(0.12, 0.5, textureLod(uBio, at, lod + 2.3).a) * lie;
+      // (both fade out before a pixel spans so many of their texels that they would break into dashes: the small ones a few
+      // steps away, the great ones across a hall)
+      float great = smoothstep(0.46, 0.9, textureLod(uBio, at, lod).a) * lie * (1.0 - smoothstep(2.0, 5.0, fine * 4.3)), halo = smoothstep(0.12, 0.5, textureLod(uBio, at, lod + 2.3).a) * lie;
       vec2 p2 = mat2(0.62, 0.78, -0.78, 0.62) * p;
-      float small = 0.7 * smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep));
+      float small = 0.7 * smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep)) * (1.0 - smoothstep(1.1, 2.6, fine * 10.5));
       float over = smoothstep(0.42, 0.95, taut), press = 1.0 - 0.55 * over;                    // (over a rib: the skin pale and thin, its veins pressed flat)
       // (its relief as below: each part of it only where a pixel is finer than its own texels)
       float near4 = 1.0 - smoothstep(0.3, 0.9, fine * 4.3), near10 = 1.0 - smoothstep(0.3, 0.9, fine * 10.5);

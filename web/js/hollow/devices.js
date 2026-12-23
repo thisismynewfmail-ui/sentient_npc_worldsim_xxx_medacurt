@@ -1374,13 +1374,14 @@ KIND.memory = {
 };
 
 // --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a ribbed bone frame round a
-// bed of hide drawn over ribs of horn, a canopy of ribs and a lavender-lit membrane over the head end, the sides open; she rests curled on her side
-// on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The bed is moulded to her: its top
-// follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a centimetre below her, measured
-// from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from -1.3 m, columns along z from
-// -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
-// never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry haze under the canopy, and the
-// lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95 deep).
+// bed of hide drawn over ribs of horn, a canopy of ribs and a lavender-lit membrane over the head end, the sides open;
+// she rests curled on her side on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The
+// bed is moulded to her: its top follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a
+// centimetre below her, measured from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from
+// -1.3 m, columns along z from -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow
+// sway, about her middle), so she never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry
+// haze under the canopy, and the lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95
+// deep).
 const CRADLE_Y = -3.6;                         // her body_at: the anchor's floor - 3.6 (dev_basic.Cradle)
 const CRADLE_RZ = 1.45;                        // the cradle pose's lie about z (holdGroup): the frame rocks by what is beyond it
 const BED_TOP = -3.575;                        // the bed's level where nobody presses on it
@@ -1434,7 +1435,7 @@ function cradleBedGeo(q = 1) {
     ribs.push([ends[0][0].toArray(), ...line, ends[1][0].toArray()]);
   }
   const across = Array.from({ length: near ? 14 : 7 }, (_, j) => -1 + 2 * j / (near ? 13 : 6));
-  const list = ribsUnder(ribs, { r, cover, across, tip: 0.6, horn: true, q });
+  const list = ribsUnder(ribs, { r, cover, across, tip: 0.6, twist: 1.6, horn: true, q });
   list.push(hide(ribs, { r: r + lift, cover, across, scallop: 0.075, wrap: [true, true], straps: [-0.84, 0.84], seed: 23, q, under: cradleBedTop,
     sag: (x, z) => 0.05 + 0.07 * cl(1 - (BED_TOP - cradleBedTop(x, z)) / 0.05, 0, 1) }));
   if (near) for (const [p, t, pr] of posts) list.push(withAttr(sweep([-1, 0, 1].map((e) => p.clone().addScaledVector(t, e * 0.017).toArray()), (u) => pr + 0.008 * Math.sin(Math.PI * (0.12 + 0.76 * u)), { radial: 6, nseg: 2 }), 'aP', TISSUE.tendon + 0.6));
@@ -1566,8 +1567,9 @@ KIND.cradle = {
     const ea = 1 - Math.exp(-f.dt * (4 + 26 * w));
     v.rk.rx += (cl(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (cl(rz, -0.15, 0.15) - v.rk.rz) * ea;
     v.rock.rotation.x = v.rk.rx; v.rock.rotation.z = v.rk.rz;
-    // the bed gives as she is laid onto it and fills again under her: while her turn passes 45-95 % of the lie (holdGroup's
-    // tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the bed slides 4.5 cm down its posts then
+    // the bed gives as she is laid onto it and comes up again under her: while her turn passes 45-95 % of the lie
+    // (holdGroup's tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the bed
+    // slides 4.5 cm down its posts then
     if (v.pad) {
       const u = ht && Number.isFinite(ht.rz) ? ht.rz / CRADLE_RZ : 1;
       let a = (u - 0.45) / 0.15, b = (u - 0.85) / 0.1;
