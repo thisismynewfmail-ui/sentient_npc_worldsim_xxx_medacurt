@@ -300,9 +300,10 @@ def judge(land, w, lots, cx, cz, R):
             clamp(water * 2.0), clamp(higher * 1.6)]
 
 
-def stake(land, starts, taken, rng, cx, cz, R, score, length=(34, 58), w=1, lots_kw=None, want=3, bar=None):
+def stake(land, starts, taken, rng, cx, cz, R, score, length=(34, 58), w=1, lots_kw=None, want=3, bar=None, used=()):
     """(generator) Try the starts - [(x, z, level in half blocks, heading 0..3)] - and stake out the best lane there is.
-    score(features) -> (points, why).  Returns {"way", "lots", "score", "f", "why", "head"} or None."""
+    score(features) -> (points, why); used: the cells of the streets and lanes there are - it leaves them, and does not come back to
+    them.  Returns {"way", "lots", "score", "f", "why", "head"} or None."""
     best = None
     tried = 0
     for (x, z, half, head) in starts:
@@ -313,7 +314,9 @@ def stake(land, starts, taken, rng, cx, cz, R, score, length=(34, 58), w=1, lots
         yield None
         if len(look) < 4 or sum(1 for _h, v in look if v) > 1 or max(h for h, _w in look) - min(h for h, _w in look) > 17:
             continue
-        g = ribbon(land, [(x, z), (x + dx * L, z + dz * L)], reach=10, climb=1.4, turn=2.6, bar=bar, loose=True)
+        def shut(a, c, sx=x, sz=z):
+            return bar is not None and bar(a, c) or max(abs(a - sx), abs(c - sz)) > 4 and any((a + i, c + j) in used for i, j in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3)))
+        g = ribbon(land, [(x, z), (x + dx * L, z + dz * L)], reach=10, climb=1.4, turn=2.6, bar=shut, loose=True)
         cells = None
         while True:
             try:

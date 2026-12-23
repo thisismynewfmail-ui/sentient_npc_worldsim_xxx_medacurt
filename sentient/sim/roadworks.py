@@ -244,6 +244,15 @@ class RoadWorks:
             return any(not (m[2] < x0 or m[0] > x1 or m[3] < z0 or m[1] > z1) for m in more)
         return taken
 
+    def _shut(self, x, z):
+        """Does a house stand on a cell, or within two paces of it?  (A green is there to be walked over.)"""
+        reg = self.s.townreg
+        for a, c in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            e = reg.building_at(x + a, z + c)
+            if e is not None and not e.get("green"):
+                return True
+        return False
+
     # ------------------------------------------------------------------ a new lane
     def want_lots(self, t, st):
         """The town is full: the council looks for ground.  (Asked again and again until there is some.)"""
@@ -272,11 +281,13 @@ class RoadWorks:
                 if lat not in best or along > best[lat][0]:
                     best[lat] = (along, x, z, h)
             ends = sorted(best.values(), reverse=True)
-            edge = [q for q in ends if reg.building_at(q[1] + dx * 4, q[2] + dz * 4) is None and reg.building_at(q[1] + dx * 9, q[2] + dz * 9) is None]
+            edge = [q for q in ends if not self._shut(q[1] + dx * 4, q[2] + dz * 4) and not self._shut(q[1] + dx * 9, q[2] + dz * 9)]
             rng.shuffle(edge)
             out += [(q[1], q[2], q[3], f) for q in edge[:4]]
         for w in st.get("lanes") or ():
             c = w["c"]
+            if w["kind"] != "lane" or len(c) < 8:
+                continue
             e, p = c[-1], c[max(0, len(c) - 6)]
             dx, dz = e[0] - p[0], e[1] - p[1]
             f = (1 if dx > 0 else 3) if abs(dx) >= abs(dz) else (2 if dz > 0 else 0)
@@ -303,17 +314,19 @@ class RoadWorks:
         land = self._land()
         mind = BM4.site_net(self.s.townreg, t)
         taken = self._taken(t["id"], net)
-        reg = self.s.townreg
 
         def bar(x, z):
-            return any(reg.building_at(x + a, z + c) is not None for a, c in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)))
+            return self._shut(x, z)
         starts = self._starts(t, st, net, rng)
         yield None
+        used = set(net)
+        for q in self.ways(t["id"]):
+            used.update(G.spread(q))
         tier = float(t.get("wealth", 0.4))
         wide = (12, 16) if tier > 0.6 else (11, 14) if tier > 0.3 else (10, 12)
-        res = yield from G.stake(land, starts, taken, rng, t["x"], t["z"], t.get("r", 40), mind.lane, bar=bar, lots_kw={"wide": wide, "deep": (14, 17), "most": 10}, want=3)
+        res = yield from G.stake(land, starts, taken, rng, t["x"], t["z"], t.get("r", 40), mind.lane, bar=bar, used=used, lots_kw={"wide": wide, "deep": (14, 17), "most": 10}, want=3)
         if res is None:                                          # (steep or crowded country: fewer houses, steeper steps, and they are content)
-            res = yield from G.stake(land, starts, taken, rng, t["x"], t["z"], t.get("r", 40), mind.lane, bar=bar, length=(24, 40), lots_kw={"wide": (10, 12), "deep": (13, 15), "most": 6, "max_fall": 8.0}, want=1)
+            res = yield from G.stake(land, starts, taken, rng, t["x"], t["z"], t.get("r", 40), mind.lane, bar=bar, used=used, length=(24, 40), lots_kw={"wide": (10, 12), "deep": (13, 15), "most": 6, "max_fall": 8.0}, want=1)
         return res
 
     def _staked(self, t, st, res):
@@ -413,10 +426,9 @@ class RoadWorks:
             e = edge(far, (other["x"], other["z"]), back[-1] if back else pts[0])
             last = e[3]
             pts = pts[:1] + back + [(e[1], e[2])]
-        reg = self.s.townreg
 
         def bar(x, z):
-            return any(reg.building_at(x + a, z + c) is not None for a, c in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)))
+            return self._shut(x, z)
         land = self._land()
         cells = yield from G.ribbon(land, pts, reach=14, climb=1.2, turn=0.9, bar=bar)
         if not cells:
@@ -579,7 +591,7 @@ class RoadWorks:
         """One cell of a way brought to its level.  0 if somebody's work is in the way (it is left alone)."""
         world, reg = self.s.world, self.s.townreg
         e = reg.building_at(x, z)
-        if e is not None and e.get("status") != "lot":
+        if e is not None and e.get("status") != "lot" and not e.get("green"):
             return 0
         y, odd = h >> 1, h & 1
         get, cause = world.get, ("construction", w["id"])
@@ -679,7 +691,7 @@ class RoadWorks:
         x, z, y, f, kind, meta = l_[:6]
         world, reg = self.s.world, self.s.townreg
         e = reg.building_at(x, z)
-        if e is not None and e.get("status") != "lot":
+        if e is not None and e.get("status") != "lot" and not e.get("green"):
             return 0
         bid = B.KIT_ID[kind]
         off = B.KIT_ID.get(kind + "_off")
@@ -700,9 +712,10 @@ class RoadWorks:
             v = world.get(x, yy, z)
             if v and v in _CUTS and v not in LOGS:
                 world.set(x, yy, z, 0, 0, cause)
-        for k in range(3):
+        n = 3 if K.BY_KIND[kind]["conn"] == "y" else 1            # (a lamp has a post to stand on)
+        for k in range(n):
             world.set(x, y + 1 + k, z, bid, meta, cause)
-        return 3
+        return n
 
     # ------------------------------------------------------------------ the step before a door
     def doorstep(self, tid, e):
@@ -788,7 +801,7 @@ class RoadWorks:
                 continue
             for w in self.ways(tid):
                 n = int(w.get("n", 0))
-                if n >= 2:
+                if n >= 2 and w["kind"] != "green":
                     c = w["c"][:n]
                     out.append({"pts": [[q[0], q[1]] for q in c[::6]] + [[c[-1][0], c[-1][1]]], "mat": like.get(self._name_at(w, n - 1), "path"), "name": w["name"], "made": True})
         return out

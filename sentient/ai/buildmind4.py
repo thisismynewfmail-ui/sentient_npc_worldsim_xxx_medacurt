@@ -30,7 +30,7 @@ LOT_FEATURES = ("where people pass", "level ground", "a view", "neighbours of it
 # what each sort of building looks for: LOT_FEATURES in order
 LOT_WANTS = {
     "shop": (1.3, 0.2, 0.05, 0.35, 0.3, -0.2, 0.0, 0.5), "workshop": (0.4, 0.35, 0.0, 0.5, 0.5, -0.1, 0.7, 0.1), "civic": (0.9, 0.35, 0.8, 0.1, 0.7, 0.1, 0.0, 0.5),
-    "home": (0.15, 0.6, 0.45, 0.5, 0.3, 0.6, -0.4, 0.0), "tavern": (1.2, 0.2, 0.2, 0.5, 0.4, -0.5, 0.0, 0.7),
+    "home": (0.15, 0.6, 0.45, 0.5, 0.3, 0.6, -0.4, 0.0), "tavern": (1.2, 0.2, 0.2, 0.5, 0.4, -0.5, 0.0, 0.7), "field": (-0.4, 1.3, 0.0, 0.2, 0.9, 0.4, -0.2, 0.0),
 }
 
 
@@ -106,6 +106,8 @@ def site_net(reg, t):
 
 def use_of(kind, store):
     """What sort of site a building wants."""
+    if kind == "field":
+        return "field"
     if store in ("tavern", "music_hall", "arcade", "eatery", "coffee_shop") or kind in ("tavern", "cafe", "noodle"):
         return "tavern"
     if store in ("smithy", "machine_shop", "masonry", "butchery", "builders_guild", "android_recycler", "android_factory") or kind in ("workshop", "factory", "warehouse"):

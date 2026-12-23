@@ -191,6 +191,10 @@ class Session:
         from .roadworks import RoadWorks
         self.roadworks = RoadWorks(self)
         self.subsystems.append(self.roadworks)
+        # ... and the villages that were not there when the world was made (see sim/founding.py)
+        from .founding import Founding
+        self.founding = Founding(self)
+        self.subsystems.append(self.founding)
         # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
         from .stains import Stains
         self.stains = Stains(self)
@@ -339,6 +343,11 @@ class Session:
         _dump(os.path.join(self.dir, "world.json"), self.meta)
         _dump(os.path.join(self.dir, "player.json"), self.player.to_json())
         _dump(os.path.join(self.dir, "entities.json"), self.entities.to_json())
+        # the chronicle goes on being written: what has happened since, towns founded, rebuilt, grown (only when it has changed)
+        text = writer.dumps(self.hist.to_json())
+        if text != self.__dict__.get("_hist_saved"):
+            writer.write_bytes(os.path.join(self.dir, "history.json"), text)
+            self._hist_saved = text
         for sub in self.subsystems:
             if hasattr(sub, "save"):
                 try:

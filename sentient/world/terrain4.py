@@ -310,6 +310,15 @@ TOWN_COVER = ((TALL_GRASS, 0.13), (FLOWER, 0.02), (FERN, 0.012))
 def towns(ctx, ch, x0, z0, cols, surf_y, biome_n):
     """Every town that reaches this chunk: its ground, its streets and bridges, its buildings, the things in its streets."""
     x1, z1 = x0 + CS - 1, z0 + CS - 1
+    for tid, ov in (ctx.overrides or {}).items():             # (a village founded since this process started: sim/founding.py)
+        rec = (ov.get("@town") or {}).get("record")
+        if rec is not None:
+            if tid not in ctx.town_by_id:
+                ctx.towns.append(rec)
+            ctx.town_by_id[tid] = rec
+            for i, t in enumerate(ctx.towns):
+                if t["id"] == tid and t is not rec and t.get("r") != rec.get("r"):
+                    ctx.towns[i] = rec
     for t in ctx.towns:
         R = t["r"] * 1.24 + 46
         if t["x"] + R < x0 or t["x"] - R > x1 or t["z"] + R < z0 or t["z"] - R > z1:

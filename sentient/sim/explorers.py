@@ -1217,6 +1217,14 @@ class Explorers:
             self._set_state(ex, "reporting")
             return
         g = ex["goal"]
+        if ex["kind"] in ("settle", "join"):                  # (they are where they are going to live: sim/founding.py)
+            if self.s.founding.arrived(ex):
+                self._finish(ex, ok=True, stay=True)
+            else:                                             # (no ground there after all, or nobody left to join: home again)
+                ex["leg"] = "back"
+                self._route_home(ex)
+                self._set_state(ex, "returning")
+            return
         self.survey_from(ex, close=True)
         if ex["kind"] == "work":
             self._set_state(ex, "working")
@@ -2310,8 +2318,9 @@ class Explorers:
             if ex.get("phone") == nid and not ex.get("phone_lent"):
                 ex["phone"] = None
 
-    def _finish(self, ex, ok=True):
-        """The expedition is over: everyone goes back to their life at home; the guild remembers the trip."""
+    def _finish(self, ex, ok=True, stay=False):
+        """The expedition is over: everyone goes back to their life at home (stay: they live where they are now); the guild
+        remembers the trip."""
         if ex["id"] not in self.exps:
             return
         tid = ex["town"]
@@ -2335,7 +2344,16 @@ class Explorers:
                 if n is None:
                     sm["loc"] = {"kind": "home", "key": sm.get("home")}
                     sm["pos_valid"] = False
-            if n is not None:
+            if n is not None and stay:
+                n.d.pop("exp", None)
+                n.mind.needs["purpose"] = min(1.0, n.mind.needs.get("purpose", 0.6) + 0.35)
+                for oid in ex["members"]:
+                    if oid != nid:
+                        n.mind.adjust(oid, like=0.12, trust=0.1, familiarity=0.2)
+                for it in n.inv.slots:
+                    if it and it.get("xp") == ex["id"]:
+                        it.pop("xp", None)
+            elif n is not None:
                 n.d.pop("exp", None)
                 n.mind.remember(now, "expedition", "I came back from %s to %s" % ("an expedition" if ex["kind"] == "expedition" else
                                                                                   ("an outing" if ex["kind"] == "outing" else "work out at the site"),

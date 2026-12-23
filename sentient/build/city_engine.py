@@ -1420,7 +1420,19 @@ def town_gen(town):
         return 1
 
 
+def born_plan(town):
+    """The plan of a place that was not there when the world was made (sim/founding.py): bare ground - what stands there, stands there
+    because its people put it there."""
+    return {"id": town["id"], "name": town.get("name"), "cx": int(round(town["x"])), "cz": int(round(town["z"])), "y": int(town["h"]), "R": max(16, int(town.get("r", 40) * 0.9)), "type": town.get("type"),
+            "culture": town.get("culture"), "tech": float(town.get("tech", 0.4)), "wealth": float(town.get("wealth", 0.3)), "ruined": False, "streets": {}, "plots": [], "features": [], "districts": [],
+            "gen": 4, "sy": {}, "bridge": set(), "yard": {}}
+
+
 def plan_town(town, seed):
+    if town.get("born"):
+        return born_plan(town)
+    if town.get("as_made"):
+        town = dict(town, **town["as_made"])                 # (what has become of it since does not move its streets)
     g = town_gen(town)
     if g < 2:
         # an old world: its towns must be planned exactly as they were when it was made (see sentient/legacy)

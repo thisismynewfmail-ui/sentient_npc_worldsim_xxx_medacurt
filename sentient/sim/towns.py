@@ -812,6 +812,10 @@ class TownRegistry:
         if sn is not None:
             return sn
         sn = BM.StyleNet(seed=hash64(self.s.seed, "style", t["id"]) & 0xffff)
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:                                      # (founded while the world ran: it looks to where its people came from)
+            self.styles[t["id"]] = BM.StyleNet.from_json(self.style_net(mother).to_json())
+            return self.styles[t["id"]]
         try:
             from ..build.palettes import palette
             plan = plan_town(t, self.s.seed)
@@ -840,6 +844,10 @@ class TownRegistry:
         if a is not None:
             return a
         a = BM3.ArchitectNet(seed=hash64(self.s.seed, "architect", t["id"]) & 0xffff)
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:                                      # (a young village builds as the town its people came from does)
+            self.architects[t["id"]] = BM3.ArchitectNet.from_json(self.architect(mother).to_json())
+            return self.architects[t["id"]]
         try:
             BM3.train_architect(a, t, plan_town(t, self.s.seed), hash64(self.s.seed, "archtrain", t["id"]) & 0xffff)
         except Exception as ex:                                     # an untrained eye still designs, only less sure
@@ -1030,6 +1038,9 @@ class TownRegistry:
                 allowed.add("civic")
         if built and self._near_player(t, 160):
             allowed.add("addition")                       # improving what stands is done where someone can see it
+        fields = sum(1 for e in self.buildings.get(t["id"], []) if e.get("kind") == "field" and e["status"] in ("built", "construction"))
+        if g4 and lots and fields < 1 + people // 14 and (t.get("born") or st["stock"].get("food", 0.0) < 6.0 * people) and t.get("type") not in ("city", "metropolis"):
+            allowed.add("field")                          # (a young place feeds itself, and a hungry one breaks new ground)
         if not allowed:
             return
         f = BM.town_features(t, st, people, homeless, missing, len(have))
@@ -1041,6 +1052,8 @@ class TownRegistry:
             return self._start_addition(t, st, built, f, kidx, reason)
         store = None
         kind = "house"
+        if choice == "field":
+            kind = "field"
         if choice in ("store", "workshop", "civic"):
             pool = [m for m in missing if (choice == "workshop" and STORES[m]["kind"] == "workshop") or
                     (choice == "civic" and m in BM.CIVIC) or (choice == "store" and STORES[m]["kind"] != "workshop" and m not in BM.CIVIC)]
@@ -1067,7 +1080,15 @@ class TownRegistry:
         if t.get("wealth", 0.4) < 0.3 or st.get("treasury", 0) < 300:
             tier = max(0, tier - 1)
         arch3 = None
-        if self._gen3(t):
+        if kind == "field":
+            from ..build.city_engine import FIELD_CROPS
+            lw = (lot["x1"] - lot["x0"] + 1) if lot["rot"] in (0, 2) else (lot["z1"] - lot["z0"] + 1)
+            ld = (lot["z1"] - lot["z0"] + 1) if lot["rot"] in (0, 2) else (lot["x1"] - lot["x0"] + 1)
+            crop = self.rng.choice(FIELD_CROPS.get(t["culture"], ["wheat"]))
+            spec = {"kind": "field", "culture": t["culture"], "tier": tier, "tech": round(self.tech_of(t), 4), "w": max(9, lw - 1), "d": max(9, ld - 2), "crop": crop, "seed": self.rng.randint(0, 10 ** 8),
+                    "variant": self.rng.randint(0, 99), "residents": 0, "stations": None, "name": "%s field" % crop.replace("_", " ").capitalize(), "gen": self.spec_gen(t), "district": lot.get("district"), "quarter": "farmland"}
+            rep = []
+        elif self._gen3(t):
             res3 = self._start_project3(t, st, choice, store, kind, lot, info, reason, kidx, f, homeless)
             if res3 is None:
                 return
