@@ -22,11 +22,17 @@ const SP0 = 13;                                      // the spire's height when 
 const HUE = '#b8d8ff', DISCS = 8, SEG = 8, BSEG = 14;
 const CUP = [0.74, 0.62, -0.3];                      // the ground cup, in a pedestal's frame (at her right hand, out of her way)
 // [the first pedestal's bearing, radius, the belt's bearing, how much higher its horns spring, their bearing's offset]
-const POLE = { inner: [Math.PI / 4, 2 * Math.SQRT2, 0, 0, 0], outer: [0, 4, 3 * Math.PI / 8, 0.36, 0.16] };
+const POLE = { inner: [Math.PI / 4, 2 * Math.SQRT2, Math.PI, 0, 0], outer: [0, 4, 3 * Math.PI / 8, 0.36, 0.16] };
 const plan = (variant) => { const m = /^(inner|outer)(\d*)$/.exec(variant || ''); return { p: POLE[m ? m[1] : 'inner'], own: !m || m[1] === 'inner', sp: m && m[2] ? +m[2] : SP0 }; };
 const smooth = (t) => t * t * (3 - 2 * t);
 const table = (rows) => (x) => { let i = 0; while (i < rows.length - 2 && x > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1]; return a[1] + (b[1] - a[1]) * smooth(c01((x - a[0]) / (b[0] - a[0]))); };
 
+// The frame is the ANCHOR's, as the services' points are: the first pedestal of the inner ring stands at the origin and the
+// spire at S. tile.g.ax names the spire, so both plans find it; without g the inner ring stands as the hive lays it.
+const S = [2, 0, -2];
+// where a Wright works, in the spire's frame: a crank on a post of its own, at the end of a root of the column, before the
+// place the hive tells the unit to stand (and clear of the outer ring's pedestal beside it)
+const POST = [4.6, 1.08, -0.78];
 // ---- the strands: their distance from the axis, and how far they have wound, by height
 const WIDE = table([[0, 1.12], [1.3, 0.74], [2.6, 0.68], [3.7, 0.8], [4.4, 0.74], [5.5, 0.44], [8.5, 0.34], [13, 0.24]]);
 const WIND = (y) => 0.62 * y + 0.25 * Math.sin(y * 0.7);
@@ -77,20 +83,21 @@ function shapes(g) {
 }
 const drum = (c, q) => latheX([[0, -0.29], [0.09, -0.29], [0.1, -0.25], [DR + 0.035, -0.24], [DR + 0.035, -0.225], [DR - 0.012, -0.22], [DR - 0.012, 0.22], [DR + 0.035, 0.225], [DR + 0.035, 0.24], [0.1, 0.25], [0.09, 0.29], [0, 0.29]], { seg: 18, q }).rotateZ(-Math.PI / 2).translate(0, c[0], c[1]);
 
+const AT_POST = [S[0] + POST[0], POST[1], S[2] + POST[2]];
+
 const KIND = {
-  tier: 'hero', at: [0, 2.5, 0], far: true,
+  tier: 'hero', at: [S[0], 2.5, S[2]], origin: S, far: true,
   lod: { build: 96, full: 60, any: 110 },
-  // (in the anchor's facing: the layout's own order of the four, for a tile without g.sc)
-  seats: [[-2, 2], [-2, -2], [2, 2], [2, -2]].map(([x, z]) => seat(x, PED_H, z, Math.atan2(x, z))), pose: 'ignition',
+  // (the layout's own order of the four, for a tile without g.sc)
+  seats: [[-2, 2], [-2, -2], [2, 2], [2, -2]].map(([x, z]) => seat(x + S[0], PED_H, z + S[2], Math.atan2(x, z))), pose: 'ignition',
   standin: { on: 'endure', off: 'watch', mix: [['watch', 0.2], ['despair', 0.1]] },
   demo: { st: { ch: 0.55, bs: 0.8, gnd: 0, slip: 0, bleed: 0 }, st2: { ch: 0.95, bs: 1, gnd: 4, slip: 0, bleed: 0 }, occ: 4 },
   reads: ['ch', 'bs', 'gnd', 'slip', 'bleed'],
   budget: { draws: 11, drawsFar: 4, tris: 30000 },
-  view: [2.7, 9.2, 0.1, 0.42, 2.5], detail: [1.6, 1.75, -1.6, 1.75, -1.5, 0.14], cam: [9, 3, -0.1],
-  beacons: [[GG[0], GG[1], GG[2], 1.5, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : (0.2 + 0.8 * c01(d.st.ch)) * d.glowK)], [0, 7.2, 0, 0.7, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : c01(d.st.ch * 1.6 - 0.3) * d.glowK)]],
-  pick: [[-1.2, 0, -1.7, 1.2, 5.6, 1.2], [-4.6, 0, -4.6, 4.6, 1.9, 4.6]],
-  service: { unjam: ['crank', [0.42, 0.62, -1.44]], restart: ['crank', [0.42, 0.62, -1.44]], spark: ['lever', [0, 1.3, -0.86]], launch: ['tap', [0, 1.3, -0.86]],
-    service: ['low', [0.5, 0.5, -1.44]], _: ['probe', [0.42, 1.2, -1.3], 'wand'] },
+  view: [2.6, 8.4, 0.12, 2.2, -0.35], detail: [0.4, 1.75, -0.4, 1.75, -0.1, 0.14], cam: [9, 3, -0.1],
+  beacons: [[S[0], GG[1], S[2], 1.5, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : (0.2 + 0.8 * c01(d.st.ch)) * d.glowK)], [S[0], 7.2, S[2], 0.7, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : c01(d.st.ch * 1.6 - 0.3) * d.glowK)]],
+  pick: [[0.8, 0, -3.2, 3.2, 5.6, -0.3], [-0.7, 0, -4.7, 4.7, 2.4, 0.7]],
+  service: { unjam: ['crank', AT_POST], restart: ['crank', AT_POST], spark: ['lever', AT_POST], launch: ['tap', AT_POST], service: ['tap', AT_POST], _: ['probe', AT_POST, 'wand'] },
   sound: { r: 26, fn: 'ignition' },
 
   // the body, by plan: 'inner13' - which ring, how high
@@ -146,6 +153,18 @@ const KIND = {
     }
     for (const g of belt) chitin.push(g.rotateY(-beltA));
     for (const g of arms) bone.push(g.rotateY(-beltA));
+    // ---- the Wright's post: a root of the column that runs out over the floor and stands up, a drum and a crank on it
+    if (own) {
+      const [x, y, z] = POST;
+      bone.push(sweep([[0.8, 0.1, -0.05], [1.9, 0.09, -0.2], [3.1, 0.07, -0.95], [4.0, 0.07, -1.25], [4.42, 0.2, -1.1], [x - 0.06, 0.62, z - 0.12], [x - 0.02, y - 0.05, z - 0.09]], (t) => 0.1 - 0.05 * t + 0.02 * Math.sin(t * 40) * (far ? 0 : 1),
+        { segs: far ? 2 : 4, radial: far ? 4 : 5, knot: far ? 0 : 0.4, cap: true, q: 1 }));
+      chitin.push(latheX([[0, -0.07], [0.1, -0.07], [0.125, -0.03], [0.125, 0.02], [0.08, 0.05], [0.03, 0.09], [0, 0.09]], { seg: 10, q: far ? q : 0.5 }).rotateX(Math.PI / 2).translate(x, y, z - 0.09));
+      if (!far) {
+        bone.push(longBone([x, y, z], [x + 0.09, y + 0.07, z + 0.01], { q: 0.35, r: 0.016, seed: 41 }), longBone([x + 0.09, y + 0.07, z - 0.01], [x + 0.09, y + 0.07, z + 0.11], { q: 0.35, r: 0.02, seed: 42 }));
+        chitin.push(tendonWrap([[4.42, 0.2, -1.1], [x - 0.06, 0.62, z - 0.12], [x - 0.02, y - 0.05, z - 0.09]], 0.3, 0.55, 0.055, { q: 0.25, turns: 1.5 }));
+        glow.push(sweep(pathArc([0, 0, 0], 0.105, 0, TAU, 18), 0.006, { closed: true, radial: 3, nseg: 12, q: 1 }).rotateX(Math.PI / 2).translate(x, y, z - 0.05));
+      }
+    }
     // ---- the four places
     for (let k = 0; k < 4; k++) {
       const f = a0 + k * Math.PI / 2, B = [], C = [], E = [], G = [], L = [];
@@ -178,12 +197,14 @@ const KIND = {
         const run = conduit([[0, 0.12, gz - 0.24], [w * 0.4, 0.05, gz - 0.55], [w, 0.045, -near * 0.72], [0, 0.07, -near - 0.06]], 0.05, { q: 0.45, collarEvery: 0.6, flare: [1.3, 1.6], seed: 4 + k });
         C.push(run.sheath); if (run.collars) B.push(run.collars);
         C.push(sweep([[CUP[0], 0.04, CUP[2]], [CUP[0] * 0.75, 0.03, gz - 0.4], [w * 0.5, 0.04, gz - 0.62]], 0.026, { segs: 6, radial: 5, q: 1 }));
-        G.push(sweep(pathArc([0, 0.553, 0], 0.468, 0, TAU, 22), 0.0055, { closed: true, radial: 3, segs: 9, q: 1 }));
+        G.push(sweep(pathArc([0, 0.553, 0], 0.468, 0, TAU, 22), 0.0055, { closed: true, radial: 3, nseg: 18, q: 1 }));
       }
       const put = (list, out) => { for (const g of list) out.push(g.rotateY(Math.PI - f).translate(Math.sin(f) * R, 0, -Math.cos(f) * R)); };
       put(B, bone); put(C, chitin); put(E, resin); put(G, glow); put(L, glass);
     }
     if (own) glass.push(new THREE.SphereGeometry(GG_R, far ? 12 : 28, far ? 8 : 20).translate(...GG));
+    for (const list of [bone, chitin, glow, glass]) for (const g of list) g.translate(S[0], S[1], S[2]);
+    if (!far) for (const g of resin) g.translate(S[0], S[1], S[2]);
     const base = far ? { bone, chitin } : { bone, chitin, resin, glow };
     return { base, glass: { glassF: glass } };
   },
@@ -197,14 +218,17 @@ const KIND = {
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.1, 0.16, 0.2), uAlpha: 0.2 };
     D._mesh(D._kg(dev.kv).glass.glassF, S.m.glassF, v.glassDv, near).renderOrder = 9;
     // the belt, in a frame of its own turned to its side
-    v.belt = new THREE.Group(); v.belt.rotation.y = -P.p[2]; near.add(v.belt);
+    // (its matrix is written here once: setting its position made the whole scene's shared vectors box numbers every frame)
+    v.belt = new THREE.Group(); v.belt.matrixAutoUpdate = false; near.add(v.belt);
+    v.belt.matrix.makeRotationY(-P.p[2]); v.belt.matrix.elements[12] = S[0]; v.belt.matrix.elements[14] = S[2]; v.belt.matrixWorldNeedsUpdate = true;
     v.beltDv = { uLL: dev.u.uLL, uGlowC: v.col, uGlowI: 0, uScroll: 0 };
     v.beltM = D._mesh(S.g.ignBelt, S.m.tread, v.beltDv, v.belt);
     // the lights: soft hearts of the four globes (0-3), the great globe (4), the insulators from the bottom up (5...)
     v.coreDv = { uColor: v.col, uI: 1 };
     v.core = D._inst(S.g.quad, S.m.glowSoft, v.coreDv, 5 + DISCS, v.grp, true); v.core.renderOrder = 10;
     v.ck = new Float32Array(5 + DISCS); v.cs = new Float32Array(5 + DISCS); v.cp = new Float32Array((5 + DISCS) * 3);
-    for (let k = 0; k < 4; k++) { const f = v.a0 + k * Math.PI / 2, r = v.R + GLOBE.z; v.cp[k * 3] = Math.sin(f) * r; v.cp[k * 3 + 1] = PED_H + GLOBE.y; v.cp[k * 3 + 2] = -Math.cos(f) * r; v.cs[k] = 0.62; }
+    for (let k = 0; k < 4; k++) { const f = v.a0 + k * Math.PI / 2, r = v.R + GLOBE.z; v.cp[k * 3] = S[0] + Math.sin(f) * r; v.cp[k * 3 + 1] = PED_H + GLOBE.y; v.cp[k * 3 + 2] = S[2] - Math.cos(f) * r; v.cs[k] = 0.62; }
+    for (let i = 4; i < 5 + DISCS; i++) { v.cp[i * 3] = S[0]; v.cp[i * 3 + 2] = S[2]; }
     v.cp[13] = GG[1]; v.cs[4] = P.own ? 3 : 0;
     for (let i = 0; i < DISCS; i++) { v.cp[(5 + i) * 3 + 1] = discY(i, v.sp) + 0.02; v.cs[5 + i] = P.own ? 1.7 - 0.07 * i : 0; }
     v.im = v.core.instanceMatrix.array; v.ic = v.core.instanceColor.array;
@@ -228,7 +252,7 @@ const KIND = {
     v.s = new Float64Array(8);                         // (see S_CH ...)
     v.fk = new Float64Array(4); v.gd = new Float64Array(4); v.dr = new Float64Array(4); v.gw = new Uint8Array(4); v.gs = new Float64Array(4).fill(-1);
     v.s[S_ARC] = 9; v.s[S_CH] = c01(dev.st.ch);
-    v.px = 1e9; v.odd = false;
+    v.px = 1e9; v.odd = false; v.hx = 0.5; v.hz = 0.5;
   },
 
   frame(D, dev, v, f) {
@@ -356,10 +380,11 @@ function lay(D, dev, v) {
   v.px = dev.ox + dev.oz * 977 + dev.yaw;
   const p = v.a, loc = v.b;
   v.n.fill(-1); v.gs.fill(-1);
+  D._toWorld(dev, p.set(S[0], S[1], S[2])); v.hx = p.x; v.hz = p.z;                   // (the spire's axis)
   for (let i = 0; i < 4; i++) {
     if (D.seatOf(dev, i, p) === null) continue;
     D._toLocal(dev, p, loc);
-    const k = Math.round((Math.atan2(loc.x, -loc.z) - v.a0) / (Math.PI / 2));
+    const k = Math.round((Math.atan2(loc.x - S[0], S[2] - loc.z) - v.a0) / (Math.PI / 2));
     v.n[((k % 4) + 4) % 4] = i;
   }
   for (let k = 0; k < 4; k++) {
@@ -367,12 +392,12 @@ function lay(D, dev, v) {
     const h = tail(hornPath(f + v.off + [0.04, -0.07, 0.03, 0.09][k], LONG[k], v.up), 0.42);
     for (let i = 0; i <= BSEG; i++) {
       const u = i / BSEG * 6, j = Math.min(5, Math.floor(u)), t = u - j;
-      p.set(h[j][0] + (h[j + 1][0] - h[j][0]) * t, h[j][1] + (h[j + 1][1] - h[j][1]) * t, h[j][2] + (h[j + 1][2] - h[j][2]) * t);
+      p.set(S[0] + h[j][0] + (h[j + 1][0] - h[j][0]) * t, h[j][1] + (h[j + 1][1] - h[j][1]) * t, S[2] + h[j][2] + (h[j + 1][2] - h[j][2]) * t);
       D._toWorld(dev, p); v.hp[k][i * 3] = p.x; v.hp[k][i * 3 + 1] = p.y; v.hp[k][i * 3 + 2] = p.z;
     }
     // a pedestal's frame to the device's: x to her right, -z to the spire
-    const at = (x, y, z, out) => D._toWorld(dev, out.set(sn * (R + z) - cs * x, y, -cs * (R + z) - sn * x));
-    D._toWorld(dev, v.ca[k].set(h[0][0], h[0][1] - 0.05, h[0][2])); at(0.42, 3.05, 1.72 - R, v.cb[k]); at(CUP[0], CUP[1] + 0.02, CUP[2], v.cc[k]);
+    const at = (x, y, z, out) => D._toWorld(dev, out.set(S[0] + sn * (R + z) - cs * x, y, S[2] - cs * (R + z) - sn * x));
+    D._toWorld(dev, v.ca[k].set(S[0] + h[0][0], h[0][1] - 0.05, S[2] + h[0][2])); at(0.42, 3.05, 1.72 - R, v.cb[k]); at(CUP[0], CUP[1] + 0.02, CUP[2], v.cc[k]);
   }
 }
 
@@ -407,7 +432,7 @@ function filaments(D, dev, v, f, sparks) {
     const gx = sn_(a) * r, gz = cs_(a) * r;
     for (let i = 0; i <= SEG; i++) {
       const u = i / SEG, b = u * (1 - u) * 0.3, q = i * 3;
-      P[q] = dev.ox + gx * u + b * sn_(t * 4.1 + i * 1.7 + j); P[q + 1] = dev.oy + GG[1] + y * u + b * sn_(t * 3.7 + i * 2.1 + j * 2); P[q + 2] = dev.oz + gz * u + b * cs_(t * 4.4 + i * 1.5 + j);
+      P[q] = v.hx + gx * u + b * sn_(t * 4.1 + i * 1.7 + j); P[q + 1] = dev.oy + GG[1] + y * u + b * sn_(t * 3.7 + i * 2.1 + j * 2); P[q + 2] = v.hz + gz * u + b * cs_(t * 4.4 + i * 1.5 + j);
     }
     W[0] = (0.008 + 0.03 * ch) * (1 - 0.6 * ak) * Math.min(1, sparks); strip(T, n, P, W); v.to[n] = 1;
   }
@@ -442,7 +467,7 @@ function crown(D, dev, v, f, sparks) {
     for (let i = 0; i <= BSEG; i++) {
       const u = i / BSEG, q = i * 3, h = from + len * u, r = (0.3 - 0.13 * h) * Math.min(1, h * 6) * (j ? 1 : 0.62), a = R[(seed + i * 2) & 255] * TAU + t * 0.8 + j * 2.4;
       const lx = cs_(a) * r * (j ? 0.5 + u : 1), lz = sn_(a) * r * (j ? 0.5 + u : 1);
-      P[q] = dev.ox + lx * dev.cos + lz * dev.sin; P[q + 1] = dev.oy + y0 + (top - y0) * h; P[q + 2] = dev.oz - lx * dev.sin + lz * dev.cos;
+      P[q] = v.hx + lx * dev.cos + lz * dev.sin; P[q + 1] = dev.oy + y0 + (top - y0) * h; P[q + 2] = v.hz - lx * dev.sin + lz * dev.cos;
     }
     W[0] = (j ? 0.05 : 0.17) * ak; strip(B, j, P, W); v.bo[j] = 1;
   }
