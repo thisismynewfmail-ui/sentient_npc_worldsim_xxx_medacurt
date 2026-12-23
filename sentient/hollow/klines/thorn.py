@@ -48,7 +48,7 @@ LINES = {
         ("Break, you glass thing. Break on the chair and not on me.", "Break, damn you. Break on the chair and not on me."),
     ],
     "thorn.despair": [
-        ("So I'm a field now. They sow me and come back in five days.", "So I'm a bloody field. They sow me and come back in five days."),
+        ("So I'm a crock on their shelf. Five days, and they'll lift the lid.", "So I'm a damned crock on their shelf. Five days, then up with the lid."),
         ("I sat up eleven nights with {kin}'s fever. Nobody sits up with me.", "Eleven nights I sat with {kin}'s fever. There's nobody for mine, damn it."),
         ("It'll make them well enough to walk into {town}. My blood will.", "My blood's what'll walk them into {town}. Gods forgive me."),
         ("I don't mind the heat so much now. That's what frightens me.", "I don't mind the damned heat now. That's what frightens me."),
@@ -115,7 +115,7 @@ THOUGHTS = {
     "thorn.watch": ["There's a place by the trunk where a wedge would go.", "Six on the wheel, all empty. They count on six of us.",
                     "It never comes down when the light in the floor goes out."],
     "thorn.struggle": ["It waits for me to tire. So don't tire.", "It has one drop. Make it waste the drop.", "Turn when it's close. Not before."],
-    "thorn.despair": ["They'll be safe from us. I made them safe from us.", "The leaves are the only thing that's touched my face in days.", "Five days. It has me down for five days from now."],
+    "thorn.despair": ["They'll be safe from us. I made them safe from us.", "The air off those leaves is the kindest thing down here. That's how bad it is.", "Five days. It has me down for five days from now."],
     "thorn.branch": ["Look at the ceiling. Look at anything.", "Two of them. One for each. Tidy.", "I could turn my arm. I could just turn my arm."],
     "thorn.dose": ["Little thing, for all that lowering.", "How long till it takes? An hour, with cowpox.", "So that's what they bring home on their feet."],
     "thorn.miss": ["I did that. Me.", "It'll be back. But not today.", "Remember how that felt."],

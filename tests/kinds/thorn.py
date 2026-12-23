@@ -236,7 +236,7 @@ def _hands(ctx):
     bed.effect("jam")
     bed.dev["proc"]["bd"] = 1
     bed.run(2.0)
-    ctx.check(bed.dev["st"]["bind"] == 1 and bed.do("unjam") and bed.dev["st"]["bind"] == 0 and ECO.running(bed.dev), "a Wright undoes the binding, and only a Wright")
+    ctx.check(bed.dev["st"]["bind"] == 3 and bed.do("unjam") and bed.dev["st"]["bind"] == 0 and ECO.running(bed.dev), "a Wright undoes the binding, and only a Wright")
     bed = ctx.bed()
     her = bed.put("rested")
     _primed(bed, her)
@@ -264,6 +264,178 @@ def _far(ctx):
               "one step of six hours is 300 of a second (%s)" % (out,))
 
 
+def _last(ctx):
+    """One town dust is four doses, the last of them too: in the world, a second at a time, and out of it by any step."""
+    bed = ctx.bed(mind=False)
+    bed.dev["proc"]["ch"], got = 4, []
+    for _ in range(4):
+        her = bed.put("rested")
+        _lucky(bed, her)
+        bed.run(90.0)
+        got.append(int((her.med.get("dose") or {}).get("n", 0)))
+        bed.let_out(her, "freed")
+    ctx.check(got == [1, 1, 1, 1] and bed.dev["proc"]["ch"] == 0, "four charges are four doses, the last one too (%s)" % got)
+    out = []
+    for steps in (1, 7, 300):
+        bed = ctx.bed(mind=False)
+        bed.dev["proc"]["ch"] = 1
+        her = bed.put("rested", out=True)
+        bed.far(300.0, steps)
+        out.append((her.med.get("dose") or {}).get("n"))
+    ctx.check(out == [1, 1, 1], "the last charge lands near and far alike (%s)" % out)
+
+
+def _boughs(ctx):
+    """What the tile says of the boughs is what they do: down only while a dose is on its way, home when it is stopped."""
+    def at(act, wait=39.0):
+        bed = ctx.bed(mind=False)
+        bed.dev["proc"]["ch"] = 1
+        her = bed.put("rested")
+        _lucky(bed, her)
+        bed.run(wait)
+        was = bed.dev["st"]["bough"], bed.dev["st"]["ch"]
+        ok = act(bed, her)
+        now = bed.dev["st"]["bough"]
+        bed.run(14.0)
+        return bed, her, was, bool(ok), now
+    bed, her, was, _, _ = at(lambda b, h: True)
+    ctx.check(was == (1, 1) and bed.dev["st"]["bough"] == 2 and bed.dev["st"]["ch"] == 0 and bed.dev["st"]["dose"] == 1,
+              "coming down with the last drop (%s), then tapped, and the glass is empty" % (was,))
+    for name, act, left in (("skip", lambda b, h: b.act("skip", 0), 1), ("latch", lambda b, h: b.act("latch"), 1),
+                            ("drain", lambda b, h: b.act("drain"), 0)):
+        bed, her, was, ok, now = at(act)
+        st = bed.dev["st"]
+        ctx.check(ok and was[0] == 1 and now == 0 and st["bough"] == 0 and st["dose"] == 0 and st["ch"] == left
+                  and not (her.med.get("dose") or {}).get("n"), "%s on their way down: the boughs go home, nobody is dosed, %d charge left (%s)" % (name, left, st))
+    bed.do("refill")
+    bed.run(40.0)
+    ctx.check((her.med.get("dose") or {}).get("n") == 1 and bed.dev["proc"]["ch"] == 3, "drained and refilled, they come again, with a new charge")
+    bed, her, was, ok, now = at(lambda b, h: b.act("latch"))
+    bed.do("unjam")
+    bed.run(14.0)
+    ctx.check((her.med.get("dose") or {}).get("n") == 1 and bed.dev["proc"]["ch"] == 0, "let go of again, the same drop comes down")
+    bed, her, was, ok, now = at(lambda b, h: b.let_out(h, "freed") or True)
+    ctx.check(bed.dev["proc"]["ch"] == 1, "a woman let up from under them leaves the drop in the thorn")
+
+    def miss(b, h):
+        _lucky(b, h, miss=True)
+        h.pin(flinch=1.0)
+        return True
+    bed, her, was, ok, now = at(miss, 36.0)
+    ctx.check(bed.dev["st"]["bough"] == 3 and bed.dev["st"]["dose"] == 0 and bed.dev["st"]["ch"] == 0, "a miss is shown as a miss, and its drop is gone (%s)" % bed.dev["st"])
+    got = []
+    bed = ctx.bed(mind=False)
+    for v in ("latch", "pin"):
+        bed.act(v)
+        got.append(bed.dev["st"]["bind"])
+    ctx.check(got == [1, 2], "each step of the binding is on the tile (%s)" % got)
+
+
+def _again(ctx):
+    """Dose, press, booster, press: the second press leaves her a third of what she had, like the first."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    _primed(bed, her)
+    now = bed.now
+    d = her.med["dose"]
+    d.update(k=TH.LEFT, kt=d["ts"][-1])                 # (as the booster leaves it after a first press)
+    v = bed.dev["proc"]["s"][0]
+    v["k0"] = TH.left_of(d, now)
+    ti = TH.titre_of(d, now)
+    ctx.near("three days after the booster her titre is whole again", ti, PM.thorn_titre(d["ts"], now), rel=1e-3)
+    bed.run(149.0)
+    ctx.near("and a second press leaves %.2f of it" % TH.LEFT, her.med["titre"], TH.LEFT * ti, rel=0.03)
+    d = {"n": 2, "ts": [now - 3 * DAY, now - 1.5 * DAY], "k": 0.4, "kt": now - 1.5 * DAY, "peak": now}
+    v = bed.k.visit({"id": "x", "proc": {}}, "nobody", {"dose": d}, now)
+    ctx.near("half grown back is what a press begins from", v["k0"], 0.7, tol=1e-6)
+
+
+def _skipped(ctx):
+    """The gate and the visit agree on every record a player's skip can leave: nobody is called for nothing, no peak is lost."""
+    from sentient.hollow import kindspec as KS
+    rule, bed = ctx.field("entry"), ctx.bed(mind=False)
+    her = bed.woman("rested")
+    base, n_, idle, lost, early = bed.now, 0, [], [], []
+    k = bed.k
+
+    class H:
+        """The clock and the two records the course's keeper reads."""
+        s = bed.H.s
+        t = base
+
+        @classmethod
+        def now(cls):
+            return cls.t
+
+        @staticmethod
+        def captives_of(hive):
+            return [her.nid]
+    for n in (1, 2):
+        for at_h in range(48, 200, 7):                  # (skipped so long after her last dose)
+            ts = [base - 3 * DAY * (n - 1 - i) for i in range(n)]
+            d = {"n": n, "t": ts[-1], "ts": ts, "peak": ts[-1] + (5 if n == 1 else 3) * DAY, "sk": base + at_h * GH}
+            med = her.med
+            med.clear()
+            med.update(dose=d, plasma=0.0)
+            TH.gate_clock(d, base + at_h * GH)
+            for h in range(at_h, at_h + 100):
+                H.t = base + h * GH
+                k.keep(H, bed.hive, bed.dev, H.t)       # (the tree goes round once a game hour)
+                med["titre"] = TH.titre_of(med["dose"], H.t)
+                for half in (0.0, 0.5):
+                    t = H.t + half * GH
+                    lets, what = KS.test(rule, KS.context(med=med, now=t)), TH.visit_of(med, t)
+                    n_ += 1
+                    if lets and what == "rest":
+                        idle.append((n, at_h, h + half))
+                    if abs(t - med["dose"]["peak"]) <= 11.0 * GH and not lets:
+                        lost.append((n, at_h, h + half))
+                    if what == "dose" and t - (base + at_h * GH) < 71.9 * GH:
+                        early.append((n, at_h, h + half))
+    ctx.check(not idle and not lost and not early, "after a skip the peak still calls her and nothing else does for three days, over %d moments "
+              "(for nothing %s, lost %s, early %s)" % (n_, idle[:3], lost[:3], early[:3]))
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    now = bed.now
+    ts = [now - 100 * GH]
+    her.med["dose"] = {"n": 1, "t": ts[0], "ts": ts, "peak": ts[0] + 5 * DAY}
+    bed.dev["proc"]["s"] = [dict(TH.NOBODY)]
+    TH.Thorn.on_enter(bed.k, bed.H, bed.hive, bed.dev, 0, her.n, her.ah, now)
+    r = bed.act("skip", 0)
+    d = her.med["dose"]
+    ctx.check(r.ok and d["ts"] == ts and d["peak"] == ts[0] + 5 * DAY and not KS.test(rule, KS.context(med=her.med, now=bed.now)),
+              "a skip keeps her last dose and her peak as they were, and shuts the gate (%s)" % d)
+
+
+def _breath(ctx):
+    """The player's air is spent whatever the tree is doing; and a failing woman's fever only falls."""
+    for what in ("press", "wait"):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        if what == "press":
+            _primed(bed, her)
+            bed.run(12.0)
+        else:
+            _lucky(bed, her)
+            bed.dev["proc"]["lt"] = 1
+        a = bed.act("fan", 0)
+        b = bed.act("fan", 0)
+        bed.run(52.0)
+        ctx.check(a.ok and not b.ok and bed.dev["proc"]["s"][0]["air"] == 0 and bed.act("fan", 0).ok, "fanned in the %s: an hour, and then it can be asked again" % what)
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    _lucky(bed, her)
+    bed.run(75.0)
+    n, t, last, rose = her.n, bed.now, her.body.temp, 0
+    ctx.check(last > 37.1, "a fever on its way up (%.2f)" % last)
+    for _ in range(150):
+        t += 1.0
+        bed.k.ease(bed.H, bed.hive, bed.dev, 0, n, her.ah, 1.0, t)
+        rose += n.body.temp > last + 1e-9
+        last = n.body.temp
+    ctx.check(rose == 0 and last <= 37.01, "eased, it is brought down and never climbs again (%d rises, %.2f)" % (rose, last))
+
+
 def _keeper(ctx):
     bed = ctx.bed(mind=False)
     her = bed.woman("rested")
@@ -279,6 +451,6 @@ def _keeper(ctx):
 
 
 def checks(ctx):
-    for f in (_fever, _hard, _ways, _course, _press, _hands, _far, _keeper):
+    for f in (_fever, _hard, _ways, _course, _press, _hands, _far, _last, _boughs, _again, _skipped, _breath, _keeper):
         f(ctx)
     return ctx.results

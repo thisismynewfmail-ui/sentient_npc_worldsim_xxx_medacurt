@@ -17,7 +17,7 @@ ROW = dict(
     draw=0.01, idle=0.0, needs_power=True, shed=3,
     makes={"serum": 0.0, "heat": 0.05, "_how": "press_rate"}, eats={"towndust": 0.0}, stores={"serum": 6.0}, heat=0.0,
     mult=("rhythm", "anatomy"), tray={"serum": 12},
-    st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0, "line": 0},
+    st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0, "line": 0, "bough": 0, "ch": 0},
 
     # ---- the Cantor: one appointment, a dose (6 gh: the whole fever is watched) or a press (3 gh)
     session={"kind": "appointment", "cap_h": 6.0},

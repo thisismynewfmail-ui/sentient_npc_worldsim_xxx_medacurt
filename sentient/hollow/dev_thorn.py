@@ -16,9 +16,9 @@ down, a leaf opening, a gall spent), so one step of a game day and 1200 steps of
 (tick), out of it (bg) and in the panel's forecast (exposure).  Nothing is rolled as it happens: the two dice of a dose (a
 flinching arm missed, a reaction) are drawn from her id and the device's own count of doses when she sits.
 
-med.dose: {"n" doses in the course, "t" the last one's clock time (or a skip's), "ts" all of them, "peak" the clock time her titre
-peaks (the Cantor calls her back then), "press" when it was pressed, "k"/"kt" what the press left of it, "bar" True after a
-reaction}.  med.titre is a function of that record alone (titre_of); the tree keeps it for every dosed woman of the hive.
+med.dose: {"n" doses in the course, "ts" their clock times, "sk" when a dose was last skipped, "peak" the clock time her titre peaks
+(the Cantor calls her back then), "press" when it was pressed, "k"/"kt" what the press left of it, "bar" True after a reaction, "t" the
+clock the entry gate counts med.dose.h from: the last dose's time, but while a skipped course waits, held WAIT_H back (gate_clock)}.  med.titre is a function of that record alone (titre_of); the tree keeps it for every dosed woman of the hive.
 """
 import math
 import zlib
@@ -49,7 +49,10 @@ SEAT_S, DOWN_S = 35.0, 10.0         # clock seconds: she sits, then the boughs c
 FLINCH_WAIT, FLINCH_MISS = 0.5, 0.5     # a full flinch: the thorn waits half as fast, and misses one time in two
 REACT_P, REACT_H = 0.02, 0.3        # a reaction: 2 % a dose, this long after the prick
 COURSE_N, COURSE_H = 3, 72.0        # at most three doses a course, three days apart
+WAIT_H = 36.0                       # what the gate reads while a skipped course waits: no dose (72), no press (60, 108), no new-primed (24)
+PEAK_WIN_H = 12.0                   # the press's window about her peak, as the row's entry has it (the visit allows an hour more)
 PEAK_H = (120.0, 72.0)              # her titre peaks 5 days after a first dose, 3 after a booster
+RACK = int(ROW["tray"]["serum"])    # vials the wheel has room for
 CHARGES = 4                         # doses out of one measure of town dust
 NO_DUST_H = 1.5                     # nothing came down in this long: she is not kept waiting
 # ---- the fever: C above 37, game hours
@@ -70,7 +73,7 @@ SERUM = 3.0                         # doses x titre a press
 LEFT = 0.35                         # the share of her titre a whole press leaves her
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 NOBODY = {"nid": None, "mode": None, "w": 0.0, "idle": 0.0, "lag": 0.0, "py": 0.0, "f": 0.0, "sap": 0.0, "air": 0.0, "lv": 0,
-          "gd": 0, "ge": 0.0, "re": 0.0, "td": None, "q": 0.0, "s": 0.0, "pml": 0.0, "tl": 0.0, "ln": 0, "rt": 0, "ti": 0.0, "k0": 1.0, "fin": "", "lk": [1.0, 1.0]}
+          "gd": 0, "ge": 0.0, "re": 0.0, "td": None, "gl": 0, "ms": 0, "q": 0.0, "s": 0.0, "pml": 0.0, "tl": 0.0, "ln": 0, "rt": 0, "ti": 0.0, "k0": 1.0, "fin": "", "lk": [1.0, 1.0]}
 
 
 # ====================================================================== the course (her titre)
@@ -79,14 +82,42 @@ def titre_of(dose, now):
     brings the whole back over its three days."""
     if not isinstance(dose, dict) or not dose.get("ts"):
         return 0.0
-    t = PM.thorn_titre(dose["ts"], now)
-    k = f_(dose.get("k"), 1.0)
-    if k < 1.0:
-        kt = dose.get("kt")
-        if kt is not None:
-            k += (1.0 - k) * clamp((now - f_(kt)) / (PEAK_H[1] * GH))
-        t *= k
-    return round(t, 5)
+    return round(PM.thorn_titre(dose["ts"], now) * left_of(dose, now), 5)
+
+
+def left_of(dose, now):
+    """The share of her titre the presses have left her: "k" after the last one, and grown whole again in the three days after the
+    dose at "kt"."""
+    k, kt = f_(dose.get("k"), 1.0), dose.get("kt")
+    if k < 1.0 and kt is not None:
+        k += (1.0 - k) * clamp((now - f_(kt)) / (PEAK_H[1] * GH))
+    return k
+
+
+def waited(d, now):
+    """Game hours since her last dose or since one was skipped, whichever is later: the course's three days are counted from it."""
+    ts = d.get("ts") or ()
+    return (now - max(f_(ts[-1] if ts else None if d.get("sk") is not None else d.get("t"), -1e9), f_(d.get("sk"), -1e9))) / GH
+
+
+def at_peak(d, now, win=PEAK_WIN_H):
+    return int(f_(d.get("n"))) >= 1 and not d.get("press") and abs(now - f_(d.get("peak"), -1e9)) <= win * GH
+
+
+def gate_clock(d, now):
+    """Set d["t"], the one clock the row's entry can read (med.dose.h).  A skip holds back the next dose and nothing else: her peak
+    comes when it comes, and in its window the gate reads the dose's own hours, so she is called to the press all the same."""
+    ts = d.get("ts") or ()
+    if d.get("sk") is None:
+        return
+    if waited(d, now) >= COURSE_H:
+        d.pop("sk")
+    if ts and ("sk" not in d or at_peak(d, now)):
+        d["t"] = round(ts[-1], 1)
+    elif "sk" in d:
+        d["t"] = round(now - WAIT_H * GH, 1)
+    else:
+        d["t"] = round(now - COURSE_H * GH, 1)
 
 
 def visit_of(med, now):
@@ -96,10 +127,10 @@ def visit_of(med, now):
     if d.get("bar") or f_(med.get("plasma")) >= 0.2:
         return "rest"
     n = int(f_(d.get("n")))
-    if n >= 1 and not d.get("press") and abs(now - f_(d.get("peak"), -1e9)) <= 13.0 * GH and titre_of(d, now) >= 0.35 \
+    if at_peak(d, now, PEAK_WIN_H + 1.0) and titre_of(d, now) >= 0.35 \
             and (med.get("draw_t") is None or now - f_(med["draw_t"], -1e9) >= 24.0 * GH - 1.0):
         return "press"
-    if n < COURSE_N and now - f_(d.get("t"), -1e9) >= COURSE_H * GH - 1.0:
+    if n < COURSE_N and waited(d, now) >= COURSE_H - 0.02:
         return "dose"
     return "rest"
 
@@ -155,14 +186,19 @@ def _burn(v, h, pf, words):
         h -= d
 
 
+def _spend(v, d):
+    """d game hours in which no fever burns in her: the player's air blows by and what sap is loose runs out all the same."""
+    v["sap"], v["air"] = _left(v["sap"], GALL * d), _left(v["air"], GALL * d)
+
+
 def _left(a, d):
     a -= d
     return a if a > 1e-7 else 0.0
 
 
 def advance(v, h, gate, pf, flow, fl, plasma=0.0):
-    """Move the visit v on by h game hours (in place).  gate: the machine is on and the boughs are free and charged ("bough"),
-    the machine is on ("run"); pf the deck's power 0..1; flow the press's dial; fl how hard her arm flinches 0..1.
+    """Move the visit v on by h game hours (in place).  gate: the machine is on ("run"), its boughs are free ("bough"), a charge is
+    left in the thorns ("ch": asked until the boughs start down; from then on it is in the glass, v["gl"]); pf the deck's power 0..1; flow the press's dial; fl how hard her arm flinches 0..1.
     Returns (words, ds: game hours of whole-flow pressing done, back: ml given back).  Reads and writes v alone."""
     words, ds, back = [], 0.0, 0.0
     if v["mode"] != "press":                                            # (the taste keeps its own time: nothing else waits on it)
@@ -179,8 +215,10 @@ def advance(v, h, gate, pf, flow, fl, plasma=0.0):
         mode = v["mode"]
         if mode == "dose" and v["td"] is None:
             up = v["w"] < SEAT_S - 1e-9
-            sp = (pf if gate["bough"] else 0.0) * (1.0 - FLINCH_WAIT * fl if up else 1.0)
+            sp = (pf if gate["bough"] and (v["gl"] or gate["ch"]) else 0.0) * (1.0 - FLINCH_WAIT * fl if up else 1.0)
             if sp <= 1e-6:
+                v["w"] = min(v["w"], SEAT_S)                            # (stopped on their way, their tendons draw the boughs home)
+                _spend(v, h)
                 v["idle"] += h                                          # (dark, latched or without dust: nothing comes)
                 if v["idle"] >= NO_DUST_H - 1e-9:
                     v["mode"] = "rest"
@@ -189,13 +227,16 @@ def advance(v, h, gate, pf, flow, fl, plasma=0.0):
             need = ((SEAT_S if up else SEAT_S + DOWN_S) - v["w"]) / GH / sp
             d = min(h, need)
             v["w"] += d * sp * GH
+            _spend(v, d)
             h -= d
             if d >= need - 1e-9:
                 if up:
                     v["w"] = SEAT_S
-                    words.append("branch")
+                    if not v["gl"]:
+                        v["gl"] = 1
+                        words.append("branch")
                 elif v["lk"][0] < FLINCH_MISS * fl:
-                    v["mode"] = "rest"
+                    v["mode"], v["ms"] = "rest", 1
                     words += ["miss", "-end"]
                 else:
                     v["td"], v["lag"], v["py"] = h, ONSET_H, CLIMB_H    # (td: game hours of this step left after the prick)
@@ -212,12 +253,14 @@ def advance(v, h, gate, pf, flow, fl, plasma=0.0):
         elif mode == "press" and not v["rt"]:
             if v["q"] < LINE_H - 1e-9:
                 if not gate["run"] or pf <= 0:
+                    _spend(v, h)
                     v["idle"] += h
                     if v["idle"] >= NO_DUST_H - 1e-9:
                         v["mode"] = "rest"
                         words.append("-end")
                     break
                 d = min(h, LINE_H - v["q"])
+                _spend(v, d)
                 v["q"] += d
                 h -= d
                 if v["q"] >= LINE_H - 1e-9:
@@ -236,12 +279,14 @@ def advance(v, h, gate, pf, flow, fl, plasma=0.0):
             v["s"] += d * sp
             ds += d * sp
             v["pml"] = min(HELD_ML, v["pml"] + HELD_ML * d * sp / FILL_H)
+            _spend(v, d)
             h -= d
         elif mode == "press":
             d = min(h, v["pml"] / BACK_ML / GH)
             ml = min(v["pml"], d * BACK_ML * GH)
             v["pml"] = _left(v["pml"], ml)
             back += ml
+            _spend(v, d)
             h -= d
             if v["pml"] <= 0:
                 v["mode"], v["tl"] = "rest", TASTE_S
@@ -270,7 +315,8 @@ class Thorn(Kind):
         pr = dev.setdefault("proc", {})
         pr.setdefault("ch", 2)
         pr.setdefault("g", 1.0)
-        return {"tmp": 0.0, "fan": 0.0, "dose": 0, "press": 0, "fr": 0.0, "vi": 0, "bind": 0, "gall": 1.0, "clue": 0, "line": 0}
+        return {"tmp": 0.0, "fan": 0.0, "dose": 0, "press": 0, "fr": 0.0, "vi": 0, "bind": 0, "gall": 1.0, "clue": 0, "line": 0,
+                "bough": 0, "ch": 2}
 
     def body_at(self, dev, slot, n=None):
         a, (dx, dz) = dev["a"], DV.DIRS[int(dev.get("f", 0)) & 3]
@@ -287,10 +333,12 @@ class Thorn(Kind):
         if not (isinstance(s, list) and s and isinstance(s[0], dict)):
             s = pr["s"] = [dict(NOBODY)]
         v = s[0]
+        if "ms" not in v:
+            v.update(dict(NOBODY, **v))                                 # (a record from before a key was there)
         if v.get("nid") != nid:
             v.clear()
             v.update(NOBODY, nid=nid, mode=visit_of(med, now), ti=titre_of(med.get("dose"), now))
-            v["k0"] = f_((med.get("dose") or {}).get("k"), 1.0)
+            v["k0"] = left_of(med.get("dose") or {}, now)
             seed = "%s:%s:%d" % (nid, dev.get("id"), int(f_(pr.get("nd"))))
             v["lk"] = [round(zlib.crc32((x + seed).encode()) / 4294967296.0, 6) for x in ("arm:", "blood:")]
         return v
@@ -298,7 +346,25 @@ class Thorn(Kind):
     def gate(self, dev):
         pr = dev.get("proc") or {}
         run = ECO.running(dev)
-        return {"run": run, "bough": run and not pr.get("lt") and f_(pr.get("ch")) >= 1}
+        return {"run": run, "bough": run and not pr.get("lt"), "ch": f_(pr.get("ch")) >= 1}
+
+    @staticmethod
+    def aloft(v):
+        """A charge taken into the glass that has not gone into anybody yet, nor been spilled."""
+        return bool(v.get("gl")) and v.get("td") is None and not v.get("ms")
+
+    def charges(self, dev):
+        """Doses the thorns hold, the one in the glass with them."""
+        return min(CHARGES, int(f_((dev.get("proc") or {}).get("ch"))) + int(self.aloft(P._place(dev, 0))))
+
+    def bough(self, dev, v):
+        """The boughs for the eye: 0 high, 1 on their way down to her (as fast as the deck's power lets them), 2 they have tapped
+        her, 3 they missed."""
+        if v["ms"]:
+            return 3
+        if v["td"] is not None:
+            return 2
+        return int(v["mode"] == "dose" and v["w"] >= SEAT_S - 1e-9 and self.aloft(v) and self.gate(dev)["bough"])
 
     @staticmethod
     def _still(ah):
@@ -317,10 +383,10 @@ class Thorn(Kind):
         out = []
         for w in words:
             if w == "branch":                                           # (the boughs are on their way: the charge is in the glass)
-                st["dose"] = int(f_(st.get("dose"))) + 1
                 pr["nd"] = int(f_(pr.get("nd"))) + 1
                 pr["ch"] = max(0, int(f_(pr.get("ch"))) - 1)
             elif w == "dose":
+                st["dose"] = int(f_(st.get("dose"))) + 1
                 self._dosed(H, dev, nid, med, now - v["td"] * GH)
             elif w == "reaction":
                 med.setdefault("dose", {})["bar"] = True
@@ -341,6 +407,7 @@ class Thorn(Kind):
                 med["draw_t"] = round(now, 1)
             d = med.setdefault("dose", {})
             d.setdefault("press", round(now, 1))
+            d.pop("kt", None)                                           # (what had grown back is in k0: this press takes its share of it)
             d["k"] = round(v["k0"] * (1.0 - (1.0 - LEFT) * clamp(v["s"] / STROKE_H)), 5)
             med["plasma"] = f_(med.get("plasma")) + PLASMA_H * ds
             pr["load"] = f_(pr.get("load")) + SERUM * v["ti"] * f_(dev.get("mx"), 1.0) * ds / STROKE_H
@@ -369,7 +436,8 @@ class Thorn(Kind):
         d["peak"] = round(t + PEAK_H[0 if n < 1 else 1] * GH, 1)
         if d.get("press") is not None:
             d["kt"] = d["t"]
-        d.pop("press", None)
+        for k in ("press", "sk"):
+            d.pop(k, None)
         H.devices.log(dev, "dose", name=_given(H, nid))
 
     @staticmethod
@@ -389,8 +457,9 @@ class Thorn(Kind):
         st["press"] = int(v["mode"] == "press" and v["ln"] == 1 and not v["rt"] and ECO.running(dev))
         st["line"] = int(v["ln"] == 1)
         st["fr"] = round(clamp(f_(pr.get("load")) / SERUM), 3)
-        st["vi"] = min(6, int(f_((dev.get("tray") or {}).get("serum")) + 1e-6))
-        st["bind"] = int(bool(pr.get("bd")))
+        st["vi"] = min(RACK, int(f_((dev.get("tray") or {}).get("serum")) + 1e-6))
+        st["bind"] = 3 if pr.get("bd") else 2 if pr.get("pn") else 1 if pr.get("lt") else 0
+        st["ch"], st["bough"] = self.charges(dev), self.bough(dev, v)
         st["gall"] = round(self.galls(pr, now), 2)
         st.setdefault("clue", 0)                                        # (the glyph's three rings: the panel engine writes them)
 
@@ -436,6 +505,8 @@ class Thorn(Kind):
             v["rt"] = 1
         elif v["td"] is None:
             v["mode"] = "rest"
+        else:
+            v["lag"] = v["py"] = 0.0                                    # (what the dose had still to do to her, it does not do)
 
     def give_back(self, H, hive, dev, slot, nid, n):
         """On every way out: the plasma in the bole into her again, and the fever over (audit D2) - the galls spill."""
@@ -453,7 +524,8 @@ class Thorn(Kind):
         return ml
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        dev.setdefault("proc", {})["s"] = [dict(NOBODY)]
+        pr = dev.setdefault("proc", {})
+        pr["ch"], pr["s"] = self.charges(dev), [dict(NOBODY)]           # (a drop that never reached her is still in the thorns)
         self.paint(dev, H.now())
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
@@ -505,10 +577,16 @@ class Thorn(Kind):
             n = H.s.npcs.active.get(nid)
             med = n.d.get("med") if n is not None else sm.get("med")
             d = med.get("dose") if isinstance(med, dict) else None
-            if not isinstance(d, dict) or not d.get("ts"):
+            if not isinstance(d, dict):
+                continue
+            if d.get("sk") is not None:
+                gate_clock(d, now)
+                if n is not None and isinstance(sm.get("med"), dict):
+                    sm["med"]["dose"] = dict(d)
+            if not d.get("ts"):
                 continue
             t = titre_of(d, now)
-            if t <= 0 and now - f_(d.get("t")) > COURSE_H * GH:         # (her blood has forgotten: a new course may begin)
+            if t <= 0 and waited(d, now) > COURSE_H:                   # (her blood has forgotten: a new course may begin)
                 d = med["dose"] = {k: d[k] for k in ("t", "bar") if k in d}
                 d.update(n=0, peak=-1e6)
             med["titre"] = t
@@ -690,7 +768,7 @@ class Thorn(Kind):
         if v["mode"] == "dose":
             return v["td"] is None
         n = int(f_(d.get("n")))
-        return 1 <= n < COURSE_N and now - f_(d.get("t"), -1e9) >= (COURSE_H - 24.0) * GH
+        return 1 <= n < COURSE_N and waited(d, now) >= COURSE_H - 24.0
 
     def vals(self, H, hive, dev, slot, n, sm):
         now = H.now()
@@ -700,11 +778,12 @@ class Thorn(Kind):
         here = bool((dev.get("occ") or [None])[0])                      # (one place: every tab's numbers are hers)
         run, pf, f = ECO.running(dev), self._pf(hive, dev), v["f"]
         flow = f_(P.dial(dev, "flow"), 1.0)
-        ch, load, press = int(f_(pr.get("ch"))), f_(pr.get("load")), bool(st.get("press"))
+        ch, load, press = self.charges(dev), f_(pr.get("load")), bool(st.get("press"))
         nd = int(f_(d.get("n")))
         peak = d.get("peak") if nd else None
         waiting = here and v["mode"] == "dose" and v["td"] is None
-        gate = {"run": run, "bough": run and ch >= 1 and not pr.get("lt")}
+        gate = self.gate(dev)
+        able = gate["bough"] and ch >= 1
         units = v["ti"] * flow if press else 0.0
         climb = here and v["py"] > 0 and v["lag"] <= 0
         need = (SEAT_S + DOWN_S - v["w"]) / GH
@@ -717,24 +796,24 @@ class Thorn(Kind):
             "n": "%d of %d" % (nd, COURSE_N), "next": _next(d, v, now), "peak": _days(peak, now) if peak and peak > 0 else "none",
             "due": here and self.due(v, med, now), "bar": bool(d.get("bar")), "visit": _VISIT.get(v["mode"], "nobody") if here else "nobody",
             "marks": [1.0 if i < nd else 0.0 for i in range(COURSE_N)],
-            "coming": bool(waiting and gate["bough"] and pf > 0), "need": round(need, 2) if waiting else None,
+            "coming": bool(waiting and able and pf > 0), "need": round(need, 2) if waiting else None,
             "fanned": v["air"] > 0, "gt": pr.get("gt"), "vol": round(VOLUMES * PV * v["s"] / STROKE_H),
             "pml": round(v["pml"], 1), "line": bool(v["ln"]), "back": bool(v["rt"]), "pressing": press,
             "climb": 1.0 if climb else 0.0, "leaf": round(pf, 2) if v["lv"] else 0.0, "sap": round(clamp(v["sap"]), 2),
             "air": round(clamp(v["air"] / AIR_C), 2),
             "shake": {"hz": round(4.0 + 4.0 * f, 2) if f > 0.6 else 0.25, "amp": round(clamp(0.15 + f / TOP * 0.8), 2) if here else 0.0, "ph0": 0.0},
             "face": {"brow": round(clamp(0.2 + 0.5 * f), 2), "eyes": round(clamp(1.0 - 0.45 * f), 2), "mouth": round(clamp(0.15 + 0.3 * f), 2)},
-            "word": self._word(v, d, gate, pf, press) if here else "The chair stands empty. The roots tick as they cool.",
+            "word": self._word(v, d, run, able, pf, press) if here else "The chair stands empty. The roots tick as they cool.",
             "circuit": {"e": {"up": round(beat * 2.0, 2), "gold": round(beat * 1.4, 2), "home": 1.0 if v["rt"] and v["pml"] > 0 else round(beat * 1.6, 2),
                               "vial": 0.0}, "n": {"fronds": 1 if load > 0.05 else 0, "bole": 2 if v["pml"] > 1 and not run else 0}},
             "fronds": [round(clamp(load6 - i), 2) for i in range(12)] if load else _BARE, "stroke": {"hz": round(beat, 2), "amp": 0.8 if beat else 0.0, "ph0": 0.0},
             "ch": ch, "charge": [1.0 if i < ch else 0.0 for i in range(CHARGES)], "dust": round(f_(ECO.stock_of(hive, "towndust")), 1),
             "react": "barred" if d.get("bar") else "watch" if here and v["td"] is not None and v["mode"] == "dose" and v["f"] < 0.1 else "calm",
             "galls": round(self.galls(pr, now), 2), "load": round(load, 2), "rate": round(SERUM / STROKE_H * ECO.rate(hive, dev) * units, 2) if units else 0.0,
-            "vials": int(f_((dev.get("tray") or {}).get("serum")) + 1e-6), "rack": [1.0 if i < st.get("vi", 0) else 0.0 for i in range(6)],
+            "vials": int(f_((dev.get("tray") or {}).get("serum")) + 1e-6), "rack": [1.0 if i < st.get("vi", 0) else 0.0 for i in range(RACK)],
             "heat": round(0.05 * pf, 3) if run and here and v["mode"] == "dose" else 0.0,
             "boughs": "bound" if pr.get("bd") else "pinned" if pr.get("pn") else "latched" if pr.get("lt") else
-                      "down" if waiting and v["w"] >= SEAT_S else "high",
+                      "down" if st.get("bough") == 1 and pf > 0 else "high",
             "latch": bool(pr.get("lt")), "pinned": bool(pr.get("pn")), "bound": bool(pr.get("bd")),
             "tree": {"tok": [{"id": "h", "e": "root", "t": round((now * 0.08) % 1.0, 2), "tone": 1, "label": "heat"}] if f > 0.1 else [], "e": {}},
             "primed": [{"who": P._txt(H.name_of(r[0])), "n": str(r[1]), "ti": "%d %%" % round(100 * r[2]), "peak": _days(r[3], now)}
@@ -743,12 +822,14 @@ class Thorn(Kind):
         }
 
     @staticmethod
-    def _word(v, d, gate, pf, press):
+    def _word(v, d, run, able, pf, press):
         if v["mode"] == "dose" and v["td"] is None:
-            if not gate["run"] or pf <= 0:
+            if not run or pf <= 0:
                 return "The boughs hang dead. Nothing will come down."
-            return "The boughs strain at something and stay high." if not gate["bough"] else \
+            return "The boughs strain at something and stay high." if not able else \
                 "The boughs are coming down." if v["w"] >= SEAT_S else "The chair takes her weight. The boughs stir."
+        if v["ms"]:
+            return "The thorn missed. The drop is on the chair, and the boughs have gone up again."
         if press:
             return "Her blood climbs into the glass, leaves its gold on the fronds, and goes home."
         if v["mode"] == "press":
@@ -768,24 +849,28 @@ class Thorn(Kind):
     def do_fan(self, H, hive, dev, slot, arg, by, conn):
         nid, med = self._med(H, dev)
         self.visit(dev, nid, med, H.now())["air"] += AIR_C
+        self.paint(dev, H.now())
 
     def do_gall(self, H, hive, dev, slot, arg, by, conn):
         nid, med = self._med(H, dev)
         self.visit(dev, nid, med, H.now())["sap"] += GALL_SAP
         dev["proc"]["gt"] = round(H.now(), 1)
         self.spend(dev["proc"], H.now())
+        self.paint(dev, H.now())
 
     def do_skip(self, H, hive, dev, slot, arg, by, conn):
         nid, med = self._med(H, dev)
         now = H.now()
         v = self.visit(dev, nid, med, now)
         d = med["dose"] = dict(med["dose"]) if isinstance(med.get("dose"), dict) else {}
-        d["t"] = round(now, 1)                                          # (the course waits its three days from now)
+        d["sk"] = round(now, 1)                                         # (the course waits its three days from now; her peak does not)
         d.setdefault("n", 0)
         d.setdefault("peak", -1e6)
+        gate_clock(d, now)
         if v["mode"] == "dose" and v["td"] is None:
             v["mode"] = "rest"
             DV.lower_end(H, nid, now + 0.5 * GH)
+        self.paint(dev, now)
         H.devices.log(dev, "skip", name=_given(H, nid))
 
     def do_ret(self, H, hive, dev, slot, arg, by, conn):
@@ -802,6 +887,7 @@ class Thorn(Kind):
         if v["mode"] == "press" or v["td"] is None:
             v["mode"], v["tl"] = "rest", TASTE_S
             DV.lower_end(H, nid, H.now() + 0.5 * GH)
+        self.paint(dev, H.now())
 
     def do_latch(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["lt"] = 1
@@ -817,6 +903,10 @@ class Thorn(Kind):
 
     def do_drain(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["ch"] = 0
+        v = P._place(dev, 0)
+        if self.aloft(v):                                               # (the drop on its way to her runs out with the rest: nothing comes)
+            v["gl"], v["w"] = 0, min(f_(v.get("w")), SEAT_S - DOWN_S)
+        self.paint(dev, H.now())
 
     def do_flood(self, H, hive, dev, slot, arg, by, conn):
         pr = dev.setdefault("proc", {})
@@ -865,7 +955,7 @@ class Thorn(Kind):
                 W.wave("stroke", "The press's stroke", src="fn:stroke", shape="breath"),
                 W.series("fronds", "Coral fronds, grey to gold", n=12, src="fn:fronds"),
                 W.readout("yielded", "On the fronds", rows=[("load", "Doses waiting", "fn:load"), ("rate", "Doses an hour", "fn:rate"), ("vials", "In the rack", "fn:vials")]),
-                W.strip("rack", "The vial wheel", n=6, src="fn:rack"),
+                W.strip("rack", "The vial wheel", n=RACK, src="fn:rack"),
                 W.section("boughs_s", "The boughs", [
                     W.lamp("boughs", "Claw-boughs", {"high": ("High", 0), "down": ("Coming down", 2), "latched": ("Latched", 1), "pinned": ("Pinned", 1), "bound": ("Bound", 1)},
                            src="fn:boughs"),
@@ -941,7 +1031,7 @@ _SEEN = {}                          # dev id -> (what the two curves were drawn 
 def _curves(dev, v, d, gate, pf, flow, now):
     """The panel's two curves: her fever over the next six hours if nobody touches anything, and her titre by the day."""
     key = (int(now / 5.0), v and (v["nid"], v["mode"], v["td"] is None, v["gd"], round(v["sap"] + v["air"], 1)), gate["bough"], round(pf, 1), flow,
-           tuple(d.get("ts") or ()), d.get("k"), d.get("kt"))
+           tuple(d.get("ts") or ()), d.get("k"), d.get("kt"), gate["ch"])
     old = _SEEN.get(dev.get("id"))
     if old is not None and old[0] == key:
         return old[1]
@@ -953,9 +1043,8 @@ def _curves(dev, v, d, gate, pf, flow, now):
             if i < 6:
                 advance(vv, 1.0, gate, pf, flow, 0.0, 0.0)
     titre = PM.titre_curve(d.get("ts") or [], now)
-    k = f_(d.get("k"), 1.0)
-    if k < 1.0 and d.get("kt") is None:
-        titre["pts"] = [[a, round(b * k, 3) if a >= titre["now"] else b] for a, b in titre["pts"]]
+    if f_(d.get("k"), 1.0) < 1.0:                                       # (from today on: what the press left, growing back after a dose)
+        titre["pts"] = [[a, round(b * left_of(d, now + (a - titre["now"]) * DAY), 3) if a >= titre["now"] else b] for a, b in titre["pts"]]
     if len(_SEEN) > 256:
         _SEEN.clear()
     _SEEN[dev.get("id")] = (key, (cur, titre))
@@ -990,5 +1079,5 @@ def _next(d, v, now):
         return "now"
     if int(f_(d.get("n"))) >= COURSE_N:
         return "the course is over"
-    h = COURSE_H - (now - f_(d.get("t"), -1e9)) / GH
+    h = COURSE_H - waited(d, now)
     return "any day" if h <= 0 else _days(now + max(h, 12.0) * GH, now)

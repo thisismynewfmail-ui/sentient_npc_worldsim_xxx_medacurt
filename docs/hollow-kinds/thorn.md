@@ -43,13 +43,14 @@ its women by the taste. With the line withdrawn before the boughs come, no thorn
   at 38.3 a gall opens and its sap takes one degree over two hours; by itself the fever falls 0.3 C an hour. It never passes
   38.5, power or no power, and it is over inside the visit. Let out in the middle she is at 37.4 or less.
 * **A thorn can miss.** The boughs wait for a still arm: a full flinch halves their pace, and one time in two the drop breaks
-  on the chair. That charge is gone.
+  on the chair. That charge is gone. A drop on its way down that is stopped (skipped, latched, no power, she is let up) goes up
+  again with the boughs and is still a dose; only a drain spills it.
 * **A reaction.** Two doses in a hundred disagree with her. The tree lets go within 0.3 h and never tries her again
   (`med.dose.bar`).
 * **Titre.** It peaks five days after a first dose (0.5) and three days after a booster (0.9). `med.dose.peak` holds that
   moment and the Cantor calls her back by it. The tree keeps the titre of every woman it ever pricked, on whatever shelf she lies.
-* **The press** makes 3 x titre doses. It takes 0.04 of her plasma an hour, stops at 0.33, and leaves her 0.35 of her titre until the
-  next booster. The 60 ml that stand in the glass are counted as gone from her while they stand there, and are hers again on
+* **The press** makes 3 x titre doses. It takes 0.04 of her plasma an hour, stops at 0.33, and leaves her 0.35 of the titre she
+  came with; three days after the next dose it is whole again, and a second press takes the same share. The 60 ml that stand in the glass are counted as gone from her while they stand there, and are hers again on
   every way out. A press stamps the day's draw (`med.draw_t`).
 * **The dust.** A Wright's refill grinds one town dust into four charges. With none left the boughs hang still, and after 1.5
   hours she is not kept waiting.
@@ -83,7 +84,7 @@ heat, dust, whose blood has learned. **Tamper**: the binding.
 |---|---|---|
 | Fan the canopy | care | half a degree less |
 | Give a gall of ease | care | one degree less over two hours; the galls fill again in four |
-| Skip her dose | care | no thorn comes; the course waits three days |
+| Skip her dose | care | no thorn comes; the next dose waits three days. A dose she has had keeps its peak, and the Cantor its press |
 | Speak to her, Tap the chair | care | |
 | Press flow (dial, 0.4 to 1) | care | less of her taken in the same hours, and less made; a Wright's service puts it back |
 | Return the plasma, Withdraw the line, Unbind her | release | in that order |
@@ -119,8 +120,8 @@ whole device wins over the ember's.
 A prick through the sleeve only, in the upper arms, and one line in the inner elbow. The fever is mild and bounded, runs only in
 the tree's own session and ends on every way out. Dry air only: no mist, no water. One dose in three game days, three a course. A
 reaction ends it for good and leaves nothing on her skin. The press gives back all but the plasma, goes round at most one and a
-half times, and never runs within a day of another draw. Nothing crosses her body, and nothing touches her but the chair, the
-two thorns and the line.
+half times, and never runs within a day of another draw. Nothing crosses her chest, neck or face, and nothing touches her but
+the chair, a soft tendon that lies over each wrist, the two thorns and the line.
 
 ## The row
 
@@ -144,12 +145,14 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 |---|---|---|
 | `tmp` | 0.05 | her fever, 0..1 = 37.0..38.5 C |
 | `fan` | 0.25 | the leaves fanning, 0..1 |
-| `dose` | 0 | doses (a counter) |
+| `dose` | 0 | doses given (a counter) |
+| `bough` | 0 | the boughs: 0 high, 1 on their way down to her, 2 they have tapped her, 3 they missed |
+| `ch` | 0 | doses left in the thorns, 0..4 |
 | `press` | 0 | the root-press at work |
 | `line` | 0 | the line is in her arm |
 | `fr` | 0.05 | the fronds loading, 0..1 |
-| `vi` | 0 | vials in the rack, 0..6 |
-| `bind` | 0 | the thorns bound |
+| `vi` | 0 | whole vials in the rack, 0..12 |
+| `bind` | 0 | the binding: 0 free, 1 latched, 2 pinned, 3 bound |
 | `gall` | 0.25 | the galls of ease, 0..1 |
 | `clue` | 0 | the glyph's rings, written by the panel engine |
 
