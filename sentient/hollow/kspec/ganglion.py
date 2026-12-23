@@ -39,13 +39,13 @@ ROW = dict(
     harsh={"on": "up", "sh": "down", "damp": "down"},
     # ---- her mind -------------------------------------------------------------------------------------------------------
     mind={
-        "modes": ("relay", "tap", "scream", "drift", "hush", "fear", "despair"),
-        "hm": {"relay": "work", "tap": "talk", "scream": "break", "drift": "doze", "hush": "listen", "fear": "panic"},
+        "modes": ("relay", "tap", "scream", "drift", "hush", "fear", "shaken", "despair"),
+        "hm": {"relay": "work", "tap": "talk", "scream": "break", "drift": "doze", "hush": "listen", "fear": "panic", "shaken": "panic"},
         "spec": {"relay": (0.05, 0.1, 0.7, (15.0, 24.0), "up", None), "tap": (0.05, 0.05, 0.8, (11.0, 18.0), "down", None),
                  "scream": (0.6, 0.0, 1.0, (9.0, 15.0), "up", None), "drift": (0.0, 0.6, 0.0, (20.0, 28.0), None, None),
                  "hush": (0.0, 0.15, 0.6, (18.0, 28.0), None, None),
-                 "fear": (0.75, 0.0, 1.0, (5.0, 9.0), "dart", None)},
-        "class": {"scream": "resisting", "tap": "resisting", "fear": "urgent"},
+                 "fear": (0.75, 0.0, 1.0, (5.0, 9.0), "dart", None), "shaken": (0.5, 0.0, 0.9, (7.0, 12.0), "dart", None)},
+        "class": {"scream": "resisting", "tap": "resisting", "fear": "urgent", "shaken": "urgent"},
         "scores": "scores", "body_text": "body_text",
         "events": {
             "glimpse": ("watch", 3.0, "%s.glimpse", [("surprise", 0.2, "I saw a place through eyes that are not mine")],
@@ -68,7 +68,7 @@ ROW = dict(
         "context": ("strain", "tone"),
         "words": {"watch": "looking at something that is not here"},
         "pains": "ganglion", "persona": "ganglion",
-        "lines": ("enter", "relay", "tap", "scream", "drift", "hush", "fear", "despair", "glimpse", "order", "eased", "dark"),
+        "lines": ("enter", "relay", "tap", "scream", "drift", "hush", "fear", "shaken", "despair", "glimpse", "order", "eased", "dark"),
     },
     social={"adjacent": "string", "range": 0.0, "channel": "trunk"}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"choir": 1.3}, "gate": None},

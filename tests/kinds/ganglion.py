@@ -34,6 +34,21 @@ def _relays(bed):
                 bed.device("ganglion", deck=d)
 
 
+def _unworn(bed, her, t):
+    """Whom the row's rate is about: a relay whose orders have not worn her yet (the runner's pins hold her body's strain at 0; what this
+    machine wears is kept with the machine).  What the hours take from it is _nerve's and _away's to prove."""
+    k = bed.k
+    k.place(bed.dev, her.ah.get("slot", 0), her.nid)["ns"] = 0.0
+    her.ah["ns"] = 0.0
+
+
+def _shaken(bed, her, t):
+    """The signal goes round her, and she is no calmer for it."""
+    her.set(fear=1.0, courage=0.0, willpower=0.0)
+    if not bed.dev["st"].get("sh"):
+        bed.act("shunt", 0)
+
+
 def _hush(bed, her, t):
     """The signal goes round her."""
     her.set(fear=0.0, anger=0.0, energy=0.95)
@@ -44,6 +59,8 @@ def _hush(bed, her, t):
 REACH = {
     "bed": _relays,
     "hush": _hush,
+    "U-E": _unworn,
+    "shaken": _shaken,
     "scream": _hears,
     "tap": lambda bed, her, t: her.set(fear=0.0, anger=0.0, hope=1.0, energy=0.95),
     "drift": lambda bed, her, t: her.set(energy=0.3, fear=0.0, anger=0.0),
@@ -273,6 +290,17 @@ def _away(ctx):
     back.run(2)
     ctx.near("back in the world after four hours she has their strain", z.ah["ns"], 0.3, tol=0.01)
     ctx.check(e0 - z.body.energy > 0.2, "... and is as tired as they made her (%.2f less)" % (e0 - z.body.energy))
+    out = ctx.bed(mind=False)
+    y = out.put("rested", out=True)
+    e0 = y.rec["body"]["energy"]
+    out.far(200.0, 4)
+    out.let_out(y, "record")
+    out.come(y)
+    out.run(2)
+    e1 = y.n.body.energy
+    out.run(5)
+    ctx.check(0.2 < e0 - e1 < 0.26 and abs(y.n.body.energy - e1) < 0.02 and "owed" not in out.dev["proc"],
+              "let go out of the world after four hours: as tired, once (%.2f less, %.2f five seconds on)" % (e0 - e1, e0 - y.n.body.energy))
 
 
 def _quiet(ctx):
@@ -396,7 +424,7 @@ def _junk(ctx):
     report, seen = errors.report, []
     errors.report = lambda what, *a, **kw: seen.append(str(what))
     try:
-        for where, keys in (("proc", ("s", "ord", "ord_n", "seen", "cap_t", "sh_t", "rejoin", "slack_t", "scr_t", "heard_t", "silent", "ev", "sc_h", "tp_h", "rt")),
+        for where, keys in (("proc", ("s", "ord", "ord_n", "seen", "cap_t", "sh_t", "rejoin", "slack_t", "scr_t", "heard_t", "silent", "ev", "sc_h", "tp_h", "rt", "owed")),
                             ("s", tuple(G.FRESH)), ("st", tuple(KS.spec("ganglion")["st"]))):
             for key in keys:
                 base = ctx.bed(mind=False)

@@ -59,6 +59,12 @@ LINES = {
         ("Too many, there's too many of them in here!", "Too many - get them out, there's too damned many in here!"),
         ("My hands. I can't tell my hands to move. Whose are they?", "My hands - hell - I can't tell my hands to move!"),
     ],
+    "ganglion.shaken": [
+        ("They stopped. Why did they stop? What do they want instead?", "They stopped. Why the hell did they stop? What do they want instead?"),
+        ("Is it only me in here now? Hello? Only me?", "Is it only me in here now? Damn it - hello? Only me?"),
+        ("Get me up. Now, while it isn't looking through me. Please.", "Get me up, damn it, now, while it isn't looking through me!"),
+        ("My hands won't stop. It's quiet, and they won't stop.", "My bloody hands won't stop. It's quiet, and they won't stop."),
+    ],
     "ganglion.despair": [
         ("They'd have taken her anyway. But the order went through me.", "They'd have taken her anyway. But the damned order went through me."),
         ("I used to have a song in here. It's all doors now.", "I used to have a song in here. It's all bloody doors now."),
@@ -106,6 +112,7 @@ THOUGHTS = {
     "ganglion.drift": ["Lift, bring... no, that's theirs.", "Somebody's dreaming down there and it's nicer than mine.", "Warm hands. Just warm hands."],
     "ganglion.hush": ["This one is mine. And this one. All mine.", "The door is still yellow. I kept it.", "Rest the eyes. Not the ears."],
     "ganglion.fear": ["Say my name. Say my name. What is my name.", "They're using my voice to think with.", "Find the door. The yellow one. Where's the door?"],
+    "ganglion.shaken": ["It will come back. It always comes back.", "Breathe in for four. My four, not theirs.", "Quiet is what a cellar is before the door opens."],
     "ganglion.despair": ["I was good with messages. That's the joke.", "Every one of them had a name and a direction.", "Nobody will ever write this down."],
     "ganglion.glimpse": ["Eleven steps. Remember eleven.", "It sees heat. It saw where I was sitting.", "There's a way round behind that wall."],
     "ganglion.order": ["If I'd sneezed, would she have been spared?", "They were quick with that one.", "Short word. Long walk."],
@@ -126,6 +133,7 @@ PERSONA = ("You sit upright on a narrow seat of bone grown out of a trunk of ner
 WORDS = {
     "relay": "letting their orders pass through her", "tap": "tapping a rhythm under the orders", "scream": "filling their nerve with herself",
     "drift": "drowsing, half her words not her own", "hush": "sitting in the quiet, alone in her own head", "fear": "lost among voices that are not hers",
+    "shaken": "shaking, though the voices have stopped",
     "despair": "weeping for the ones the orders were about",
 }
 PAINS = "the orders that come through my head and the ache they leave behind my eyes"

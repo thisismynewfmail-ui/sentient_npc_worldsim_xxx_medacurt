@@ -334,8 +334,35 @@ class Ganglion(Kind):
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         s = _pr(dev).get("s")
         if isinstance(s, list) and slot < len(s):
+            was = _heal(dict(FRESH, **(s[slot] if isinstance(s[slot], dict) else {})))
+            if n is None and nid and was["nid"] == nid and was["en"] > 0.0:
+                self._owe(dev, nid, was["en"], H.now())       # (let go out of the world: her body has not been told yet what the shift took)
             s[slot] = dict(FRESH)                             # (the glimpses and the strain stay with the knot, not with her)
         _pr(dev).pop("ev", None)
+
+    def _owe(self, dev, nid, en, now):
+        book = _pr(dev).get("owed")
+        book = book if isinstance(book, dict) else {}
+        book[str(nid)] = [round(en, 4), round(now, 1)]
+        _pr(dev)["owed"] = dict(list(book.items())[-8:])      # (the framework has no door to a record's energy: needs.md)
+
+    def _repay(self, H, dev, now):
+        """She let out beyond sight comes back into the world as tired as her shift left her, less what the hours since have rested."""
+        book = _pr(dev).get("owed")
+        if not isinstance(book, dict):
+            _pr(dev).pop("owed", None)
+            return
+        for nid, x in list(book.items()):
+            x = x if isinstance(x, list) and len(x) == 2 else (0.0, 0.0)
+            en, t = clamp(f_(x[0])), min(f_(x[1]), now)
+            left = en - ENERGY_H * (now - t) / GH             # (as fast as it went)
+            n = H.s.npcs.active.get(nid)
+            if left <= 0.0 or n is not None:
+                del book[nid]
+                if left > 0.0:
+                    n.body.energy = max(0.05, n.body.energy - left)
+        if not book:
+            del _pr(dev)["owed"]
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         s = self.place(dev, slot, nid)
@@ -489,6 +516,8 @@ class Ganglion(Kind):
     def work(self, H, hive, dev, dtc, now):
         st, pr = _st(dev), _pr(dev)
         _heal_pr(pr, st)
+        if "owed" in pr:
+            self._repay(H, dev, now)
         occ = [(i, o) for i, o in enumerate(dev.get("occ") or ()) if o]
         for slot, nid in occ:
             self.place(dev, slot, nid)
@@ -576,7 +605,7 @@ class Ganglion(Kind):
         if cm.get("quiet"):                                   # (led round her, dark, spent: there is nothing to let through, fill or slip a sign into)
             return {"relay": -1.0, "scream": -1.0, "tap": -1.0, "hush": 0.5 + 0.15 * c["calm"] - 0.2 * c["F"],
                     "drift": 0.15 + 0.75 * c["tired"] + 0.6 * c["sed"] + (0.2 if c["night"] else 0.0) - 0.4 * c["F"] - 0.3 * c["Ag"],
-                    "fear": d["panic"] - 0.25}
+                    "fear": -1.0, "shaken": d["panic"] - 0.25}
         heard = 1.0 if 0.0 <= now - f_(cm.get("scream_heard"), -1e9) < 60.0 else 0.0
         know = c.get("know") or {}
         strike = 0.0
@@ -587,7 +616,7 @@ class Ganglion(Kind):
                 "scream": 0.6 * d["resist"] + 0.5 * max(heard, strike) - 0.1,
                 "tap": 0.5 * c["outgoing"] + 0.4 * c["hope"] - 0.25 * c["F"],
                 "drift": 0.05 + 0.75 * c["tired"] + 0.6 * c["sed"] + (0.2 if c["night"] else 0.0) - 0.4 * c["F"] - 0.3 * c["Ag"],
-                "hush": -1.0, "fear": d["panic"]}
+                "hush": -1.0, "shaken": -1.0, "fear": d["panic"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         w = n.d.get("hollow_where")
