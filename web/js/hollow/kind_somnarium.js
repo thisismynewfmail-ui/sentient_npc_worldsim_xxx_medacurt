@@ -84,19 +84,20 @@ const lookBack = (t, out) => { const k = Math.exp(-(((t - REAR - 0.02) / 0.075) 
 
 // THE BED, station by station from behind her head to past her toes: z, half its width, the height of its edge, and of its
 // floor under her middle. Her head (0.29 m deep and 0.43 to a side in the tallest) hangs in the deep end
-const BED = [[0.74, 0.14, 0.62, 0.5], [0.62, 0.46, 0.68, 0.275], [0.34, 0.61, 0.72, 0.27], [0.0, 0.655, 0.735, 0.275], [-0.285, 0.67, 0.735, 0.29], [-0.345, 0.665, 0.735, 0.575], [-0.7, 0.665, 0.73, 0.585], [-1.1, 0.62, 0.72, 0.585], [-1.45, 0.5, 0.7, 0.58], [-1.68, 0.3, 0.68, 0.575], [-1.8, 0.05, 0.7, 0.66]];
-const KEEL = [[0.76, 0.6], [0.6, 0.24], [0.2, 0.2], [-0.25, 0.23], [-0.5, 0.42], [-1.1, 0.49], [-1.6, 0.5], [-1.84, 0.68]];         // z, height
+const BED = [[0.74, 0.14, 0.62, 0.5], [0.62, 0.46, 0.68, 0.25], [0.34, 0.61, 0.72, 0.245], [0.0, 0.655, 0.735, 0.255], [-0.285, 0.67, 0.735, 0.29], [-0.345, 0.665, 0.735, 0.575], [-0.7, 0.665, 0.73, 0.585], [-1.1, 0.62, 0.72, 0.585], [-1.45, 0.58, 0.7, 0.575], [-1.7, 0.38, 0.68, 0.57], [-1.84, 0.06, 0.7, 0.66]];
+const KEEL = [[0.76, 0.6], [0.6, 0.215], [0.2, 0.18], [-0.25, 0.22], [-0.5, 0.42], [-1.1, 0.49], [-1.6, 0.5], [-1.88, 0.68]];         // z, height
 const inBed = (z, c) => { let i = 0; while (i < BED.length - 2 && BED[i + 1][0] > z) i++; const a = BED[i], b = BED[i + 1], f = (a[0] - z) / (a[0] - b[0]); return a[c] + (b[c] - a[c]) * f; };
 const inKeel = (z) => { let i = 0; while (i < KEEL.length - 2 && KEEL[i + 1][0] > z) i++; const a = KEEL[i], b = KEEL[i + 1]; return a[1] + (b[1] - a[1]) * (a[0] - z) / (a[0] - b[0]); };
 
-function bed(i, q, bone, chitin, sinew, glow) {
+function bed(i, q, bone, chitin, sinew) {
   const x = bedX(i), rnd = seeded(40 + i), far = q < 0.7, foot = i < 3 ? CURVE.getPointAt(seek(x, 0, 0.42, -1)) : UNDER.getPointAt(0.55), lift = [];
   for (let k = 0; k < BED.length * 2; k++) lift.push(k % BED.length > 0 && k % BED.length < BED.length - 1 ? 0.045 * rnd() : 0);
   const edge = (k, s) => BED[k][2] + lift[s > 0 ? k : k + BED.length];
-  // the hide she lies on: laced from edge to edge, a trough, its underside a little lower
+  // the hide she lies on: laced from edge to edge, a trough, and under it, a little lower, a dark shell
   const across = far ? [-1, -0.6, 0.6, 1] : [-1, -0.84, -0.45, 0.45, 0.84, 1], st = far ? [0, 2, 4, 5, 7, 10] : BED.map((_, k) => k);
   const sheet = (dy, across, st) => st.map((k) => across.map((u) => { const [z, w, , lo] = BED[k], e = edge(k, u), deep = 6; return [x + u * w * (0.985 + (k % 2 ? 0.03 : 0)), lo + (e - 0.015 - lo) * Math.abs(u) ** deep + dy * (lo < 0.5 ? 1 : 3), z]; }));
-  sinew.push(skin(sheet(0, across, st).map((r) => r.slice().reverse())), skin(sheet(-0.022, [-1, -0.6, 0.6, 1], far ? [0, 3, 5, 10] : [0, 1, 3, 5, 7, 9, 10])));
+  sinew.push(skin(sheet(0, across, st).map((r) => r.slice().reverse())));
+  chitin.push(skin(sheet(-0.022, [-1, -0.6, 0.6, 1], far ? [0, 3, 5, 10] : [0, 1, 3, 5, 7, 9, 10])));
   // its two edges of pale bone, no two alike, meeting behind her head and past her feet
   for (const s of [-1, 1]) bone.push(sweep(BED.map((b, k) => [x + s * (b[1] + 0.012), edge(k, s), b[0]]), (t) => (0.014 + 0.012 * rnd()) * (0.75 + 0.5 * Math.sin(Math.PI * t)), { radial: 3, nseg: far ? 6 : 12, cap: true, q: 1 }));
   // the keel: one dark timber of horn from end to end, curling up into a claw at both
@@ -107,15 +108,23 @@ function bed(i, q, bone, chitin, sinew, glow) {
   const pale = 1 + i % 3;
   [0.36, -0.06, -0.5, -0.96, -1.4].forEach((z0, k) => {
     if (far && k % 2) return;
-    const z = z0 + 0.09 * (rnd() - 0.5), w = inBed(z, 1), e = inBed(z, 2), y0 = inKeel(z), lo = inBed(z, 3) - 0.05, d = 0.06 * (rnd() - 0.5);
-    const path = [[x - w - 0.03, e + 0.03 + 0.12 * rnd(), z + d], [x - w * 0.93, Math.max(y0, lo) + 0.02, z + d * 0.6], [x - w * 0.42, Math.min(lo, y0 + 0.02), z], [x, y0 - 0.01, z], [x + w * 0.42, Math.min(lo, y0 + 0.02), z], [x + w * 0.93, Math.max(y0, lo) + 0.02, z - d * 0.6], [x + w + 0.03, e + 0.03 + 0.12 * rnd(), z - d]];
+    const z = z0 + 0.09 * (rnd() - 0.5), w = inBed(z, 1), e = inBed(z, 2), y0 = inKeel(z), lo = inBed(z, 3), d = 0.06 * (rnd() - 0.5);
+    const on = (u, g) => [x + u * w, lo + (e - lo) * Math.abs(u) ** 6 - g, z + d * u];                    // (on the shell, g under it)
+    const path = [[x - w - 0.035, e + 0.03 + 0.12 * rnd(), z - d], on(-0.97, 0.035), on(-0.84, 0.045), on(-0.45, 0.05), [x, y0 - 0.01, z], on(0.45, 0.05), on(0.84, 0.045), on(0.97, 0.035), [x + w + 0.035, e + 0.03 + 0.12 * rnd(), z + d]];
     (k === pale ? bone : chitin).push(sweep(path, (t) => 0.008 + 0.028 * Math.sin(Math.PI * t), { radial: 3, nseg: far ? 6 : 8, cap: true, q: 1 }));
   });
-  // the warmth: short slits of light between the ribs, under one edge, uneven in length and place
-  for (let k = 0; k < (far ? 3 : 6); k++) {
-    const z = -0.42 - 0.21 * k * (far ? 2 : 1) + 0.06 * rnd(), l = 0.03 + 0.07 * rnd(), s = k % 3 === 2 ? -1 : 1, w = inBed(z, 1) - 0.035, y = 0.6 + 0.03 * rnd();
-    glow.push(sweep([[x + s * (w + 0.01), y, z + l], [x + s * w, y - 0.012, z - l]], 0.007, { radial: 3, nseg: 1, q: 1 }));
+}
+
+// the small lights: the warmth, short slits between the ribs under a bed's edge, uneven in length and place; and the
+// clock's hours, a slit where two of its segments meet
+function slits() {
+  const out = [], [cx, cy, cz] = CLOCK, rnd = seeded(23);
+  for (let i = 0; i < BEDS; i++) for (let k = 0; k < 6; k++) {
+    const z = -0.42 - 0.21 * k + 0.06 * rnd(), l = 0.03 + 0.07 * rnd(), s = k % 3 === 2 ? -1 : 1, w = inBed(z, 1) - 0.035, y = 0.6 + 0.03 * rnd(), x = bedX(i);
+    out.push(sweep([[x + s * (w + 0.01), y, z + l], [x + s * w, y - 0.012, z - l]], 0.007, { radial: 3, nseg: 1, q: 1 }));
   }
+  for (let k = 0; k < 8; k++) { const m = (k + 1) / 8 * TAU - 0.02, r = k % 2 ? 0.31 : 0.335, c = Math.cos(m), s = Math.sin(m); out.push(sweep([[cx + c * 0.27, cy + s * 0.27, cz], [cx + c * r, cy + s * r, cz]], 0.006, { radial: 3, nseg: 1, q: 1 })); }
+  return merge(out);
 }
 
 // one bed's shin band and its two arm claws, each rising from the bed's edges; y 0 is the bed's surface. The band clears a
@@ -143,7 +152,7 @@ function fringe(q) {
 
 function shapes(g) {
   if (g.somFringe) return;
-  g.somFringe = fringe(1); g.somFringeFar = fringe(0.45); g.somBand = shinBand(); g.somClaws = claws();
+  g.somFringe = fringe(1); g.somFringeFar = fringe(0.45); g.somBand = shinBand(); g.somClaws = claws(); g.somSlits = slits();
   // the hand: a long thin claw, its short counterweight and the knot it turns on
   g.somHand = merge([ribBand([[0, -0.09, 0], [0.014, 0.08, 0], [0, CLOCK_R * 0.84, 0]], 0.026, { q: 0.5, segs: 16, tip: 0.12, up: [0, 0, 1] }), boneKnot([0, 0, 0], 0.036, { q: 0.35, seed: 3 })]);
 }
@@ -167,21 +176,21 @@ function fitTo(D, e, out, i) {
 const KIND = {
   tier: 'row', deck: 3, at: [-3, 1.2, -0.4],
   origin: [-3, BED_Y, HIP_Z],                                              // (the tile's g.ax names the middle of the four sleepers: N-5b)
-  low: 0, far: true, batch: true, ownGlow: true,
+  low: 0, far: true, batch: true,
   seats: [0, 1, 2, 3].map((i) => [bedX(i), BED_Y, HIP_Z, Math.PI]), pose: 'somnarium',
   standin: { on: 'doze', off: 'doze', night: 'doze', mix: [['dream', 0.3]] },
   demo: { st: { stage: '2131', dim: 0, warm: 0.6, sh: 0.35, wake: 0, cut: 0 }, st2: { stage: '2302', dim: 0.4, warm: 1, sh: 0.8, wake: 4, cut: 0 }, occ: 4 },
   reads: ['stage', 'dim', 'warm', 'sh', 'wake', 'cut'],
   budget: { draws: 7, drawsFar: 2, tris: 8000 }, lod: { crowd: 20 }, palette: CANOPY,
-  view: [1.0, 7.4, 0.24, 0.95, 2.2], detail: [-1.0, 1.3, 0.0, 2.5, 0.35, 0.05], cam: [5.4, 1.9, -0.18],
+  view: [1.0, 7.4, 0.24, 0.95, 2.2], detail: [-1.0, 1.2, -0.1, 2.9, 0.45, 0.22], cam: [5.4, 1.9, -0.18],
   beacons: [[-3, 1.9, -0.2, 2.2, CANOPY, shine]],
   pick: [[-6.95, 0, -1.85, 0.95, 0.85, 0.72], [-6.8, 0.85, -0.7, 0.8, 2.65, 0.8]],
   service: { wake: ['guide', [-1.0, 1.0, 0.3], 'wand'], restart: ['crank', [-1.0, 1.42, 0.2]], _: ['tend', [-1.0, 1.4, 0.2]] },     // (at the clock and the beds beside it: the unit stands at (-1, 0, 1))
   sound: { r: 11, fn: 'somnarium' },
 
   parts(q) {
-    const far = q < 0.7, bone = [], chitin = [], sinew = [], glow = [];
-    for (let i = 0; i < BEDS; i++) bed(i, q, bone, chitin, sinew, glow);
+    const far = q < 0.7, bone = [], chitin = [], sinew = [];
+    for (let i = 0; i < BEDS; i++) bed(i, q, bone, chitin, sinew);
     // the backbone, its limb over the end bed and its root under it
     const spine = backbone(CURVE, far ? 22 : 30, girth, lookBack, { radial: far ? 4 : 6, far, seed: 11 });
     const limb = backbone(SIDE, far ? 4 : 5, (t) => 0.085 - 0.07 * t, (t, out) => out.set(0, 1 - 0.7 * Math.max(0, 0.4 - t), 0.6 * Math.max(0, 0.5 - t)), { radial: far ? 4 : 6, far, seed: 12 });
@@ -208,15 +217,14 @@ const KIND = {
     if (far) bone.push(sweep(pathArc(CLOCK, CLOCK_R, 0.9, TAU + 0.15, 11, 'z'), 0.03, { radial: 3, nseg: 11, q: 1 }));
     else {
       for (let k = 0; k < 8; k++) {
-        const a0 = k / 8 * TAU + 0.05, a1 = (k + 1) / 8 * TAU - (k === 4 ? 0.3 : 0.09), m = (k + 1) / 8 * TAU - 0.02;
+        const a0 = k / 8 * TAU + 0.05, a1 = (k + 1) / 8 * TAU - (k === 4 ? 0.3 : 0.09);
         if (k) bone.push(sweep(pathArc(CLOCK, CLOCK_R + 0.012 * (k % 2), a0, a1, 4, 'z'), (t) => 0.036 - 0.024 * t + 0.006 * (k % 3), { radial: 4, nseg: 3, cap: true, q: 1 }));
-        glow.push(sweep([[cx + Math.cos(m) * 0.27, cy + Math.sin(m) * 0.27, cz], [cx + Math.cos(m) * (k % 2 ? 0.31 : 0.335), cy + Math.sin(m) * (k % 2 ? 0.31 : 0.335), cz]], 0.006, { radial: 3, nseg: 1, q: 1 }));
       }
       sinew.push(tendonWrap(pathArc(CLOCK, CLOCK_R, 2.9, 3.5, 4, 'z'), 0, 1, 0.036, { q: 0.4, turns: 2.4 }));
       for (const [a, b] of [[1.95, 0.05], [4.4, -0.03]]) chitin.push(sweep([[cx + Math.cos(a) * CLOCK_R, cy + Math.sin(a) * CLOCK_R, cz], [cx + Math.cos(a) * 0.15 + b, cy + Math.sin(a) * 0.15, cz - 0.03], [cx, cy, cz - 0.02]], (t) => 0.013 + 0.012 * t, { radial: 4, nseg: 4, q: 1 }));
     }
     for (const s of [-1, 1]) sinew.push(sweep([[cx + s * 0.2, cy + 0.22, cz], [cx + s * 0.13, (cy + hang[1]) / 2 + 0.1, (cz + hang[2]) / 2], [hang[0] + s * 0.05, hang[1], hang[2]]], (t) => 0.014 + 0.02 * t * t, { radial: 4, nseg: 5, q: 1 }));
-    return { base: { bone, chitin, sinew, glow } };
+    return { base: { bone, chitin, sinew } };
   },
 
   build(D, dev, v) {
@@ -232,6 +240,7 @@ const KIND = {
       v.bands.setMatrixAt(i, M.makeTranslation(bedX(i), BED_Y, 0)); v.claws.setMatrixAt(i, M);
     }
     v.mat = v.fringe.instanceMatrix.array; v.col = v.fringe.instanceColor.array; v.bmat = v.bands.instanceMatrix.array; v.cmat = v.claws.instanceMatrix.array;
+    v.warm = { uColor: v.fr.uColor, uI: 0.01 }; D._mesh(S.g.somSlits, S.m.glow, v.warm, near);        // (of the threads' own colour)
     v.hand = D._mesh(S.g.somHand, S.m.bone, dev.u, near);
     v.hand.position.set(CLOCK[0], CLOCK[1], CLOCK[2] + 0.03);
     v.lit = new Float64Array(BEDS).fill(0.1); v.up = new Float64Array(BEDS); v.nod = new Float64Array(2);      // (nod: the hand's angle, and how dead it hangs)
@@ -259,7 +268,7 @@ const KIND = {
     }
     v.fringe.instanceMatrix.needsUpdate = true; v.fringe.instanceColor.needsUpdate = true;
     v.fr.uI += glowStep(1.15 * lit - v.fr.uI);
-    if (v.gdv) v.gdv.uI += glowStep((0.18 + 0.42 * warm) * (1 - 0.4 * dim) * lit - v.gdv.uI);
+    v.warm.uI += glowStep((0.18 + 0.42 * warm) * (1 - 0.4 * dim) * lit - v.warm.uI);
     if (!f.full) return;
     // the bands: down over a sleeper, as high as she needs; raised when she is woken, laid back when the bed is empty
     v.see = (v.see + 1) % (BEDS * 8);                                       // (one bed measured every eighth frame: she may dress otherwise)

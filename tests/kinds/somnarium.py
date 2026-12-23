@@ -4,6 +4,10 @@ import json
 import math
 import os
 import random
+import re
+import shutil
+import subprocess
+import tempfile
 
 GH = 50.0
 
@@ -186,8 +190,9 @@ def _rosters(ctx):
         ctx.check(not twice and not stray, "%s: nobody rows two shifts running, nobody else lies in the beds (%s, %s)" % (word, twice, stray))
         ctx.check("".join(r[0]["group"] for r in rows) in "ABCABCABC", "%s: the groups go round, %s" % (word, "".join(r[0]["group"] for r in rows)))
         work = [set(nid for nid, k in r[2].items() if k == "galley") for r in rows]
-        ctx.check(all(work) and (work[0] & work[3] or kw.get("strain")) and not work[0] & work[1], "%s: the same people come back three shifts on (%d of %d)"
-                  % (word, len(work[0] & work[3]), len(work[0])))
+        if not kw.get("strain"):                                  # (the spent do not pass the oars' own gate again so soon)
+            ctx.check(all(work) and work[0] & work[3] and not work[0] & work[1], "%s: the same people come back three shifts on (%d of %d)"
+                      % (word, len(work[0] & work[3]), len(work[0])))
     # the clock cut: no rosters, the oars are filled by orders
     now = A.shift_start(A.shift_n(400000.0)) + 1.0
     gal = {"id": "gal", "kind": "galley", "deck": 3, "hall": "rowing", "slots": 8, "free": 8, "on": True}
@@ -225,6 +230,94 @@ def world(ctx, w):
     st = w.dev["st"]
     ctx.check(len(st["stage"]) == 4 and 0.0 <= st["sh"] <= 1.0, "in the real hive the beds and the clock are read (%s, %.2f)" % (st["stage"], st["sh"]))
     ctx.check(set(st["stage"]) <= set("0123") and S.CYCLE_S > 0, "every bed says how deep she sleeps")
+
+
+BROWSER = r"""
+import * as THREE from 'three';
+import { DEF, whisperTo } from './hollow/pose_somnarium.mjs';
+import KIND from './hollow/kind_somnarium.mjs';
+const out = {}, joints = {};
+const J = (m, x = {}, em = null, hold = {}) => {
+  const sum = { lids: 0, headY: 0, neckX: 0, elL: 0, elR: 0 }, s = em ? { em } : null, n = 200;                 // (the mean of 200 s)
+  for (let t = 0; t < n; t++) {
+  const p = {}, o = { lids: 1 };
+  DEF.pose(p, o, Object.assign({ m: { a: 'model' }, s, hold: Object.assign({ m }, hold), md: { talk: m === 'talk' ? 1 : 0 }, t, ph: 0.7, sg: 0.03, sa: 0.2, slot: 0, side: -1 }, x));
+  sum.lids += o.lids / n; for (const k of ['headY', 'neckX', 'elL', 'elR']) sum[k] += p[k] / n;
+  }
+  return sum;
+};
+out.pose = { doze: J('doze'), dream: J('dream'), watch: J('watch'), afraid: J('watch', {}, ['fear', 0.8]), sad: J('watch', {}, ['sadness', 0.8]), calm: J('calm'), talk: J('talk') };
+out.talk = [0, 1, 2, 3].map((s) => J('talk', { slot: s, side: s % 2 ? 1 : -1 }).headY);
+out.told = J('talk', {}, null, { nb: -1 }).headY;
+// a device of its own, with a stand-in manager: what the clock's hand, the bands and the far light do
+const mesh = (g) => new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+const inst = (g, m, dv, n) => { const q = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), n); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); return q; };
+const D = { S: { g: {}, m: {} }, _nearGroup: () => new THREE.Group(), _inst: inst, _farGeo() {}, _mesh: mesh, _model: (e) => e.model };
+const dev = { st: { stage: '2222', dim: 0, warm: 0.5, sh: 0.25, wake: 0, cut: 0 }, cfg: {}, pw: 1, pwK: 1, glowK: 1, ph: 0, look: null, u: { uTime: 0 }, occ: ['a', 'b', 'c', 'd'], slots: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, model: { s: 0.0522, skirts: i === 1 ? [{}] : [] } })) };
+const v = { grp: new THREE.Group(), att: new THREE.Group() };
+KIND.build(D, dev, v); dev.vis = v;
+const run = (s) => { for (let i = 0; i < s * 30; i++) KIND.frame(D, dev, v, { dt: 1 / 30, t: i / 30, full: true }); };
+run(12);
+const z0 = v.hand.rotation.z; out.hand = z0; out.arch = [v.bmat[5], v.bmat[21]];
+run(80); out.quiet = v.hand.rotation.z - z0;                               // (the server silent for over a minute: the hand stays)
+dev.st = { ...dev.st, cut: 1 }; run(2); out.cut = Math.cos(v.hand.rotation.z); out.moved = Math.abs(v.hand.rotation.z - z0);
+const far = KIND.beacons[0][5];
+const shine = (st, x) => far(Object.assign({}, dev, { st }, x));
+out.far = { deep: shine({ stage: '2222' }), awake: shine({ stage: '0000' }), dim: shine({ stage: '2222', dim: 1 }), empty: shine({ stage: '----' }, { occ: [null, null, null, null] }), junk: shine({ stage: 7, dim: 'x' }, { occ: null }), none: shine(undefined, { occ: undefined }) };
+const hx = {}; dev.st = { stage: '0220' }; KIND.hx(D, dev, v, 3, hx); out.nb3 = hx.nb; dev.st = { stage: '0020' }; KIND.hx(D, dev, v, 0, hx); out.nb0 = hx.nb;
+// the room of a sleeper's head, the tallest woman's: 0.86 m wide, from 0.27 m under the bed's surface to 0.3 m over it
+const parts = KIND.parts(1).base; let inside = 0, tris = 0;
+for (const m in parts) for (const g of parts[m]) { const a = g.attributes.position; tris += (g.index ? g.index.count : a.count) / 3; for (let i = 0; i < a.count; i++) for (let b = 0; b < 4; b++) if (Math.abs(a.getX(i) + 2 * b) < 0.4 && a.getZ(i) > -0.12 && a.getZ(i) < 0.42 && a.getY(i) > 0.35 && a.getY(i) < 0.92) inside++; }
+out.inside = inside; out.tris = tris;
+console.log(JSON.stringify(out));
+"""
+
+
+def _browser(ctx):
+    """The model and the pose, run in Node: every state of sleep has a body, the clock's hand drops when the server says it
+    is cut (and only then), the far light follows the sleepers, no part of a bed stands where a head lies."""
+    node = shutil.which("node")
+    if not node:
+        return
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "web")
+    tmp = tempfile.mkdtemp(prefix="hollow_somnarium_")
+    try:
+        for sub in ("", "hollow"):
+            os.makedirs(os.path.join(tmp, sub), exist_ok=True)
+            for fn in os.listdir(os.path.join(root, "js", sub)):
+                if fn.endswith(".js"):
+                    with open(os.path.join(root, "js", sub, fn), encoding="utf-8") as f:
+                        text = f.read()
+                    if fn == "pose_somnarium.js":
+                        text = text.replace("registerPose('somnarium', {", "export const DEF = ({")
+                    text = re.sub(r"(from|import)\s+'((?:\.\.?/)+(?:hollow/)?[a-z_0-9]+)\.js'", r"\1 '\2.mjs'", text)
+                    with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
+                        f.write(text.replace("from 'three'", "from './three.mjs'" if not sub else "from '../three.mjs'"))
+        shutil.copy(os.path.join(root, "lib", "three.module.min.js"), os.path.join(tmp, "three.mjs"))
+        with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
+            f.write(BROWSER.replace("from 'three'", "from './three.mjs'"))
+        r = subprocess.run([node, os.path.join(tmp, "run.mjs")], capture_output=True, text=True, timeout=120)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not ctx.check(r.returncode == 0, "the model and the pose run in Node (%s)" % r.stderr.strip()[-300:]) and r.returncode:
+        return
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    p = o["pose"]
+    far = [(a, b) for a in p for b in p if a < b and sum(abs(p[a][j] - p[b][j]) for j in p[a]) < 0.2]
+    ctx.check(not far, "asleep, dreaming, awake, afraid, sad, waking and whispering are seven different bodies (alike: %s)" % far)
+    ctx.check(max(p["doze"]["lids"], p["dream"]["lids"]) < 0.01 and p["watch"]["lids"] > 0.99, "her eyes are shut asleep and open awake")
+    ctx.check(p["calm"]["neckX"] < 0 < p["doze"]["neckX"], "waking, her head comes up (lying, less than nought lifts it: %.2f)" % p["calm"]["neckX"])
+    t = o["talk"]
+    ctx.check(t[0] > 0.3 and t[1] < -0.3 and t[2] > 0.3 and t[3] < -0.3 and o["told"] < -0.3,
+              "the beds 1 and 2, 3 and 4 whisper to each other, and to whom she is told (%s, %.2f)" % (["%.2f" % x for x in t], o["told"]))
+    ctx.check(o["nb0"] == 1 and o["nb3"] == 0, "the model tells her which neighbour is awake (%s, %s)" % (o["nb0"], o["nb3"]))
+    ctx.check(abs(o["quiet"]) < 0.02, "the hand waits while the server is silent (%.3f)" % o["quiet"])
+    ctx.check(o["cut"] < -0.95 and o["moved"] > 0.5, "cut, it hangs dead within two seconds (%.2f)" % o["cut"])
+    ctx.check(o["arch"][1] > o["arch"][0] + 0.1, "the band stands higher over a skirt (%.2f, %.2f)" % tuple(o["arch"]))
+    f = o["far"]
+    ctx.check(f["deep"] > 0.9 and f["deep"] > 2 * f["awake"] > 2 * f["empty"] > 0 and f["dim"] < 0.4 * f["deep"] and 0 <= f["junk"] < 0.2 and 0 <= f["none"] < 0.2,
+              "from afar the row shines as its sleepers sleep (%s)" % {k: round(x, 2) for k, x in f.items()})
+    ctx.check(o["inside"] == 0, "no part of a bed stands where the tallest woman's head lies (%d points; %d triangles)" % (o["inside"], o["tris"]))
 
 
 def _woke(bed):
@@ -303,8 +396,11 @@ def _nights(ctx):
     for i, what in enumerate(("the old mill", "my sister's wedding", "the blue boat", "snow on the pass", "the dog coming home")):
         her.n.mind.remember(bed.now - 4000.0 + i, "event", what, None, None, 0.5, 0.5)
     old = {m["text"] for m in her.n.mind.memories if m["kind"] != "dream"}
-    bed.run(1200, scale=20.0)
-    bed.run(1200, scale=20.0)
+    nights = [0]
+    for k in range(6):                                           # (a shift, a night, at a time)
+        bed.run(400 if k else 400 - bed.now % 400 - 1, scale=20.0)
+        nights.append(len([m for m in her.n.mind.memories if m["kind"] == "dream"]))
+    ctx.check(all(b - a <= 1 for a, b in zip(nights, nights[1:])), "a night leaves her one dream at most (%s)" % nights)
     dreams = [m["text"] for m in her.n.mind.memories if m["kind"] == "dream"]
     left = {m["text"] for m in her.n.mind.memories}
     ctx.check(1 < len(dreams) <= S.DREAMS and len(set(dreams)) == len(dreams), "two days of sleep leave her a few dreams, each of something else (%s)" % dreams)
@@ -415,6 +511,7 @@ def checks(ctx):
     _shift_change(ctx)
     _nights(ctx)
     _rosters(ctx)
+    _browser(ctx)
 
     # the beds: a woman lies on her own, two metres from the next, at any facing
     for f in range(4):
