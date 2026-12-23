@@ -16,7 +16,7 @@ ROW = dict(
     st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0, "rest": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0},
-    entry=[["med.tone", "<", 0.55], ["body.energy", ">=", 0.4]],
+    entry=[["med.tone", "<", 0.55], ["body.energy", ">=", 0.4], ["body.fracture", "is", False]],
     exit=[([["med.tone", ">=", 0.9]], ("shelfward", "berth"), "toned")],
     fit={"apt": (("med.tone", -1.0),), "hist": ("toned",)},
     med={"tone": {"in": 0.08, "cap": 1.0}, "body.energy": {"in": -0.03}},

@@ -103,12 +103,12 @@ PAINS = "all this walking, and the worn stones"
 DONE = {("drover", "ease"): "Her arm lets go and lifts away. She sits down on the kerb, in the light.",
         ("drover", "bar"): "A padded bar swings down before her. She puts her weight on it.",
         ("drover", "pad"): "The pad sits true under her cuff.",
-        ("drover", "salve"): "Cool gel over her sore feet. She stops wincing.",
+        ("drover", "salve"): "Your hand under her elbow, she shakes out one foot, then the other. The stiffness goes out of them.",
         ("drover", "louvre"): "Far up the shaft the shutters fold back, and the light on the track grows.",
         ("drover", "lock"): "The ratchet falls. The six arms rock once and stand.",
         ("drover", "pin"): "The pin comes out in your hand. The arms swing loose.",
         ("drover", "jam"): "Something breaks its teeth inside the hub. The arms stop where they are.",
-        ("drover", "cell"): "The lumen cell comes away from the kerb with a wet click."}
+        ("drover", "cell"): "The lumen cell comes away from the kerb with a dry snap."}
 LOG = {("drover", "stumble"): "Unit {name}: gait lost. Clutch opened. Three seconds of labour written off.",
        ("drover", "sit"): "Three units at rest at once. Drive cannot turn. Cause not found.",
        ("drover", "lap"): "Unit {name}: {n} circuits. Destination none."}

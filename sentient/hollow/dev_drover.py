@@ -16,7 +16,12 @@ had at the hive's pace, never raises it (F4).
 dev["st"]    a the boom's angle (rad), w its speed (rad/s), sup / sat the arms with the bar down / their women seated (bits),
              jam, slip (a counter), rest: a place's angle on the kerb while she sits, null while she walks (without it the
              browser would slide a sitting woman along with the boom)
-dev["proc"]  s: a record a place (rest: "care" eased down, "will" refusing, "body" failing, "rise" up and waiting for her arm); locked, pin (out), louvre, halt_t, slip_t, vmax (a care act never speeds the others)
+dev["proc"]  s: a record a place (FRESH: rest is "care" eased down, "will" refusing, "body" not able to, "rise" up and waiting for her
+             arm; e her energy and leg her legs, as last known; owe what the walk and the hours cost her out of the world); locked, pin
+             (out), louvre, halt_t, slip_t, stall_r, vmax (somebody eased down or let go never speeds the others)
+
+Far away nothing is guessed in her favour: a woman nobody has seen is walked as the entry gate's weakest (UNSEEN_E), she tires by the hour
+as a body in the world does, and `course` cuts a long step where somebody can go no further, so one long beat is as good as many short.
 """
 import math
 
@@ -54,12 +59,49 @@ EASE_S = 1.5                # clock s: the boom comes up to speed and down again
 SIT_ON, SIT_OFF = 0.4, 0.2  # the will flag that sits her down, and lets her stand
 UNSEEN_H = {"unjam": 2.0, "restart": 3.0}
 REST_E, RISE_E = 0.2, 0.35  # her energy: under the first she sits, over the second she can go on (the row's stop)
-FRESH = {"rest": None, "bar": False, "trips": 0, "lap": 0.0, "trip": 0.0, "fit": 0.0, "e": 0.8, "owe": 0.0, "will": 0.0}
+TIRE_H = 0.045 * (1.0 + 0.8 * 0.35)                                   # energy a game hour of being up at all, at the row's exertion (life/body.py)
+UNSEEN_E = 0.4              # the energy of a woman nobody has seen: no more than the entry gate promises
+LOOSE_H = 2.0               # game hours of walking until eased feet are as stiff as before
+BG_WILL = 0.15              # how far she refuses out of the world (the row's mind.bg)
+COURSE_S = 10.0             # clock s: the longest piece of a long step over which the pace is taken as one
+STALL_S = 90.0              # real s: a round that stops again sooner is the same strike
+LEG = ("shin", "foot")
+FRESH = {"rest": None, "bar": False, "trips": 0, "lap": 0.0, "trip": 0.0, "fit": 0.0, "loose": 0.0, "e": 0.8, "leg": 1.0, "owe": 0.0, "will": 0.0,
+         "struck": False}
+RESTS = (None, "care", "will", "body", "rise")
 
 
-def own_pace(energy):
-    """m/s she can keep up by herself."""
-    return CAP * (0.35 + 0.65 * clamp(f_(energy, 0.8)))
+def own_pace(energy, leg=1.0):
+    """m/s she can keep up by herself, on the legs she has."""
+    return CAP * (0.35 + 0.65 * clamp(f_(energy, 0.8))) * leg
+
+
+def legs_of(body):
+    """(how well her legs carry her 0.3..1, is one of them broken): the leg part of Body.mobility."""
+    k, broken = 1.0, False
+    for side in "lr":
+        for part in ("thigh",) + LEG:
+            q = body.parts["%s_%s" % (side, part)]
+            k -= (1.0 - q["hp"] / q["max"]) * 0.15
+            broken = broken or bool(q["frac"])
+    return round(clamp(k, 0.3, 1.0), 3), broken
+
+
+def mended(p):
+    """A place's record made whole: junk in a save reads as the fresh value (True, or a new record)."""
+    if type(p) is not dict:
+        return False
+    for key, d in FRESH.items():
+        v = p.get(key)
+        if key == "rest":
+            ok = v is None or (type(v) is str and v in RESTS)
+        elif type(d) is bool:
+            ok = type(v) is bool
+        else:
+            ok = type(v) in (int, float) and math.isfinite(v) and v >= 0.0
+        if not ok or key not in p:
+            p[key] = d
+    return True
 
 
 def walk_tone(tone, rate, bar, h):
@@ -80,7 +122,7 @@ class Vals(dict):
 
     def __init__(self, k, H, hive, dev, slot, n, sm):
         occ = dev.get("occ") or ()
-        self.k, self.H, self.hive, self.dev, self.slot, self.occ = k, H, hive, dev, slot, occ
+        self.k, self.H, self.hive, self.dev, self.slot, self.occ, self.n, self.sm = k, H, hive, dev, slot, occ, n, sm
         self.here = slot is not None and slot < len(occ) and bool(occ[slot])
         self.p = k.look(dev, slot if self.here else None)
         self.st, self.pr = dev.get("st") or {}, dev.get("proc") or {}
@@ -140,15 +182,57 @@ class Drover(DV.Kind):
 
     def look(self, dev, slot):
         """The place's record, to read only (never made, never written through)."""
-        s = (dev.get("proc") or {}).get("s") or ()
-        return s[slot] if slot is not None and 0 <= slot < len(s) else FRESH
+        try:
+            p = dev["proc"]["s"][slot]
+        except (KeyError, IndexError, TypeError):
+            return FRESH
+        return p if type(p) is dict and len(p) >= len(FRESH) else FRESH
 
     def place(self, dev, slot):
         """The place's record for writing."""
-        s = dev.setdefault("proc", {}).setdefault("s", [])
+        pr = dev.setdefault("proc", {})
+        if type(pr.get("s")) is not list:
+            pr["s"] = []
+        s = pr["s"]
         while len(s) <= slot:
             s.append(dict(FRESH))
+        if type(s[slot]) is not dict or len(s[slot]) < len(FRESH):
+            s[slot] = dict(FRESH)
         return s[slot]
+
+    def heal(self, dev, now):
+        """What a save may have garbled, made whole before the beat reads it."""
+        pr = dev.setdefault("proc", {})
+        s = pr.get("s")
+        if type(s) is list:
+            for i, p in enumerate(s):
+                if not mended(p):
+                    s[i] = dict(FRESH)
+        elif s is not None:
+            pr["s"] = []
+        for key, lo, hi in (("vmax", 0.05, CAP), ("slip_t", -math.inf, now + 0.05), ("halt_t", -math.inf, now + 0.05), ("stall_r", 0.0, math.inf)):
+            v = pr.get(key)
+            if v is not None and not (type(v) in (int, float) and lo <= v <= hi):
+                pr.pop(key)
+
+    def meet(self, H, dev):
+        """Whoever was put in while nobody looked: `on_enter` never ran for her, so the first beat that finds her gives her a record."""
+        for i in self.held(dev):
+            nid = dev["occ"][i]
+            if self.place(dev, i).get("nid") != nid:
+                self.fresh(dev, i, nid)
+                n = H.s.npcs.active.get(nid)
+                e = ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("energy") if n is None else n.body.energy
+                self.look(dev, i)["e"] = clamp(f_(e, UNSEEN_E))       # (nobody saw her and the index does not say: the gate's weakest)
+
+    def fresh(self, dev, slot, nid=None):
+        """A new record for the place; with a new woman the round may take up the lever's pace again."""
+        p = self.place(dev, slot)
+        p.clear()
+        p.update(FRESH, nid=nid)
+        if nid is not None:
+            dev["proc"].pop("vmax", None)
+        return p
 
     def held(self, dev):
         return [i for i, o in enumerate(dev.get("occ") or ()) if o]
@@ -157,28 +241,76 @@ class Drover(DV.Kind):
         """The places whose women sit (one who waits to walk on is up)."""
         return [i for i in self.held(dev) if self.look(dev, i)["rest"] not in (None, "rise")]
 
-    def speed(self, hive, dev, now=None):
-        """m/s along the track now: the lever's, the slowest walker's own, all of it as far as the shaft turns the hub."""
-        pr, weak, ride = dev.get("proc") or {}, 9.0, 0
+    def asked(self, dev, plus=None):
+        """m/s the round is asked for: the lever's, the weakest walker's own (`plus`: a place counted too, though she has just left it),
+        whatever the shaft gives; None when nobody walks."""
+        own = 9.0
         for i, o in enumerate(dev.get("occ") or ()):
-            if o:
+            if o or i == plus:
                 p = self.look(dev, i)
-                if p["rest"] and p["rest"] != "rise":
-                    ride += 1
-                elif p["e"] < weak:
-                    weak = p["e"]
-        if weak > 1.0 or ride >= STALL or pr.get("locked") or not ECO.running(dev):
-            return 0.0
-        if now is not None and now < f_(pr.get("slip_t"), -1e9) + HALT_S:
-            return 0.0
-        return min(f_(P.dial(dev, "pace"), PACE), CAP, f_(pr.get("vmax"), CAP), own_pace(weak)) * min(1.0, ECO.rate(hive, dev))
+                if p["rest"] in (None, "rise"):
+                    own = min(own, own_pace(p["e"], p["leg"]))
+        return min(f_(P.dial(dev, "pace"), PACE), CAP, f_((dev.get("proc") or {}).get("vmax"), CAP), own) if own < 9.0 else None
 
-    def hold_pace(self, H, hive, dev):
-        """Before a hand eases one of them: the others never go faster for it than they did (their load is no higher)."""
-        pr = dev.setdefault("proc", {})
-        v = self.speed(hive, dev)
-        if v > 0:
-            pr["vmax"] = min(f_(pr.get("vmax"), CAP), v)
+    def turns(self, hive, dev):
+        """How far the shaft can turn the hub 0..1 (0: locked, jammed, stopped, dark, no torque)."""
+        return 0.0 if (dev.get("proc") or {}).get("locked") or not ECO.running(dev) else min(1.0, ECO.rate(hive, dev))
+
+    def speed(self, hive, dev, now=None):
+        """m/s along the track now: what the round is asked for, as far as the shaft turns the hub; none with three of them sitting."""
+        v = self.asked(dev)
+        if v is None or len(self.sitting(dev)) >= STALL:
+            return 0.0
+        if now is not None and 0.0 <= now - f_((dev.get("proc") or {}).get("slip_t"), -1e9) < HALT_S:
+            return 0.0
+        return v * self.turns(hive, dev)
+
+    def hold_pace(self, dev, plus=None):
+        """Before one of them is eased down, or after she left: the others never go faster for it than they were asked to."""
+        v = self.asked(dev, plus)
+        if v is not None:
+            dev.setdefault("proc", {})["vmax"] = round(v, 4)
+
+    def course(self, H, hive, dev, t0, t1):
+        """[(until, m/s, who sits down there)]: how the round goes from t0 to t1, with the women out of the world tiring on the way (dev is only read).
+        Cut wherever one of them can walk no further, so that one long step is as good as many short ones."""
+        got = self._course
+        if got is not None and got[0] is dev and got[1] <= t0 + 1e-6 and got[2] >= t1 - 1e-6:
+            return got[3]
+        act, x = H.s.npcs.active, self.turns(hive, dev)
+        top = min(f_(P.dial(dev, "pace"), PACE), CAP, f_((dev.get("proc") or {}).get("vmax"), CAP))
+        end = self.last_end(H, dev)
+        w = []                                                        # [energy, legs, walks, what a full step costs her, far away, place]
+        for i in self.held(dev):
+            p, far = self.look(dev, i), dev["occ"][i] not in act
+            w.append([p["e"], p["leg"], p["rest"] in (None, "rise"), ENERGY_H * (1.0 - BG_WILL) * (0.5 if p["bar"] else 1.0), far, i])
+        out, t = [], t0
+        while t < t1 - 1e-9:
+            up = [q for q in w if q[2]]
+            go = up and len(w) - len(up) < STALL and t < end - 1e-9
+            def pace(dh, v):                                          # (the pace dh hours on, after walking them at v)
+                return min(top, min(own_pace(q[0] - (dh * (TIRE_H + q[3] * v / PACE) if q[4] else 0.0), q[1]) for q in up)) * x if go else 0.0
+            h = min(COURSE_S, t1 - t) / GH
+            v = pace(h * 0.5, pace(0.0, 0.0))                      # (the pace of its middle stands for the piece)
+            for q in up:                                              # (... which ends where the first of them must sit)
+                if q[4]:
+                    h = min(h, max(0.0, q[0] - REST_E) / (TIRE_H + q[3] * v / PACE))
+            if go and t + h * GH > end:
+                h = (end - t) / GH
+            sat = []
+            for q in w:
+                if q[4]:
+                    q[0] -= h * (TIRE_H + (q[3] * v / PACE if q[2] else 0.0))
+                    if q[0] <= REST_E + 1e-9:
+                        if q[2]:
+                            sat.append(q[5])
+                        q[0], q[2] = REST_E, False
+            t = min(t1, t + h * GH)
+            out.append((t, v, sat))
+        self._course = (dev, t0, t1, out)
+        return out
+
+    _course = None                  # (the last one reckoned: the machine's own beat and its women's share it)
 
     # --------------------------------------------------------------------------------- her body: one rule, near and far
     def step(self, dev, slot, med, v, h, sit):
@@ -189,6 +321,7 @@ class Drover(DV.Kind):
         k = v / PACE * (1.0 - sit)
         med["tone"] = walk_tone(clamp(f_(med.get("tone"), 0.8)), k, p["bar"], h)
         p["lap"] += v * h * GH / (TAU * R_WALK)
+        p["loose"] = max(0.0, p["loose"] - h / LOOSE_H)
         return ENERGY_H * k * (0.5 if p["bar"] else 1.0) * h
 
     def refusal(self, ah):
@@ -196,37 +329,39 @@ class Drover(DV.Kind):
         return KS.will(ah, "sit", 0.15)
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
-        self.place(dev, slot).clear()
-        self.place(dev, slot).update(FRESH)
+        p = self.fresh(dev, slot, n.id if n is not None else dev["occ"][slot])
         if n is not None:
-            self.place(dev, slot)["e"] = f_(n.body.energy, 0.8)
-        dev["proc"].pop("vmax", None)
+            p["e"], p["leg"] = f_(n.body.energy, 0.8), legs_of(n.body)[0]
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        w = f_((dev.get("st") or {}).get("w"))
-        if w > 0.0:                                                   # (the slowest gone: the others go no faster for it)
-            dev["proc"]["vmax"] = min(f_(dev["proc"].get("vmax"), CAP), w * R_WALK)
-        self.place(dev, slot).clear()
-        self.place(dev, slot).update(FRESH)
+        if any(i != slot for i in self.held(dev)):
+            self.hold_pace(dev, slot)                                 # (the slowest gone: the others go no faster for it)
+        else:
+            dev.setdefault("proc", {}).pop("vmax", None)              # (nobody left whom it could spare)
+        self.fresh(dev, slot)
         self.bits(dev)
 
+    @staticmethod
+    def unfit(n):
+        """Why she cannot walk at all, whatever she has left: "out", "leg", or None."""
+        b = n.body
+        return "out" if b.unconscious or b.collapsed else "leg" if legs_of(b)[1] else None
+
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        self.heal(dev, now)
         ev, p, pr, e = [], self.place(dev, slot), dev["proc"], f_(n.body.energy, 0.8)
-        sit = self.refusal(ah)
-        p["will"] = sit
-        if p["rest"] in (None, "rise") and (e < REST_E or sit >= SIT_ON):
-            p["rest"] = "body" if e < REST_E else "will"
+        sit, no = self.refusal(ah), self.unfit(n)
+        p["will"], p["leg"], p["e"] = sit, legs_of(n.body)[0], round(e, 4)
+        spent = no is not None or e < REST_E
+        if spent and p["rest"] == "will":                             # (she sat down of her own will; now she could not get up)
+            p["rest"] = "body"
+        elif p["rest"] in (None, "rise") and (spent or sit >= SIT_ON):
+            p["rest"] = "body" if spent else "will"
             self.bits(dev)
-            H.devices.log(dev, "tired" if p["rest"] == "body" else "down", name=self.first(H, n.id))
-            if len(self.sitting(dev)) == STALL:                       # (she is the third: the pawl drops, and they all know it)
-                ev.append("stall")
-                H.devices.log(dev, "sit")
-                for i in self.sitting(dev):
-                    if self.look(dev, i)["rest"] == "will":
-                        CANTOR.note(hive, dev["occ"][i], "strike", now=now)
-                    if i != slot:
-                        self.place(dev, i)["say"] = True
-        elif (p["rest"] == "will" and sit < SIT_OFF) or (p["rest"] == "body" and e >= RISE_E):
+            H.devices.log(dev, {"out": "faint", "leg": "limp"}.get(no, "tired" if spent else "down"), name=self.first(H, n.id))
+            if len(self.sitting(dev)) == STALL:
+                self.strike(H, hive, dev, now)
+        elif (p["rest"] == "will" and sit < SIT_OFF) or (p["rest"] == "body" and not no and e >= RISE_E):
             p["rest"] = "rise"
         if p.pop("say", None):
             ev.append("stall")
@@ -259,12 +394,28 @@ class Drover(DV.Kind):
         ah["at"], ah["yaw"] = self.body_at(dev, slot, n)              # (she is where the round has brought her)
         return ev
 
+    def strike(self, H, hive, dev, now):
+        """She is the third: the pawl drops, and they all know it.  Once in STALL_S real seconds, and against each of those who would not
+        walk once in her stay: a woman who gets up and sits down again has not struck twice."""
+        pr, real = dev["proc"], H.devices._tt()
+        if 0.0 <= real - f_(pr.get("stall_r"), -1e9) < STALL_S:
+            return
+        pr["stall_r"] = round(real, 1)
+        H.devices.log(dev, "sit")
+        for i in self.sitting(dev):
+            p = self.place(dev, i)
+            p["say"] = True
+            if p["rest"] == "will" and not p["struck"]:
+                p["struck"] = True
+                CANTOR.note(hive, dev["occ"][i], "strike", now=now)
+
     def gather(self, p, med, v, dtc):
-        """A stumble gathering: only near her own pace, faster the weaker her legs, slower at the bar or on a true pad."""
-        over = v / own_pace(p["e"]) - 0.85
+        """A stumble gathering: only near her own pace, faster the weaker her legs, slower at the bar, on a true pad or with
+        her feet eased."""
+        over = v / own_pace(p["e"], p["leg"]) - 0.85
         if over <= 0.0:
             return False
-        p["trip"] += over * TRIP_S * dtc * (1.6 - f_(med.get("tone"), 0.8)) * (0.4 if p["bar"] else 1.0) * (1.0 - 0.4 * p["fit"])
+        p["trip"] += over * TRIP_S * dtc * (1.6 - f_(med.get("tone"), 0.8)) * (0.4 if p["bar"] else 1.0) * (1.0 - 0.4 * p["fit"]) * (1.0 - 0.5 * p["loose"])
         if p["trip"] < 1.0:
             return False
         p["trip"] = 0.0
@@ -281,18 +432,42 @@ class Drover(DV.Kind):
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         p = self.place(dev, slot)
-        if p["rest"] in ("will", "rise"):                             # (nobody near: the constant of the row speaks for her)
+        if p.get("nid") != nid:                                       # (worked before the machine's own beat saw her)
+            self.meet(H, dev)
+        self.unseen_rest(p)
+        t, med = now - dtc, sm_med(sm)
+        for until, v, _ in self.course(H, hive, dev, t, now):
+            h = (min(until, now) - t) / GH
+            if h <= 0.0:
+                continue
+            self.spend(p, self.step(dev, slot, med, v, h, BG_WILL) + TIRE_H * h)
+            t = until
+        p["will"] = BG_WILL
+
+    @staticmethod
+    def unseen_rest(p):
+        """Nobody near: the row's constant speaks for her will, and only her body keeps her down."""
+        if p["rest"] in ("will", "rise"):
             p["rest"] = None
-        if p["e"] < REST_E:
-            p["rest"] = "body"
-        p["owe"] += self.step(dev, slot, sm_med(sm), self.speed(hive, dev), dtc / GH, self.refusal(None))
-        p["owe"] = min(p["owe"], max(0.0, p["e"] - REST_E))           # (a session far away never walks her under the row's stop)
+        if p["e"] <= REST_E + 1e-9:
+            p["rest"] = p["rest"] or "body"
+
+    @staticmethod
+    def spend(p, e):
+        """The energy she is left with, and what her body will owe when it comes back (never walked under the row's stop)."""
+        e = min(e, max(0.0, p["e"] - REST_E))
+        p["e"] -= e
+        p["owe"] += e
+        if p["e"] <= REST_E + 1e-9:
+            p["rest"] = p["rest"] or "body"
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         super().catch_up(H, hive, dev, slot, n, ah, dtc, now)
         p = self.place(dev, slot)
-        n.body.energy = max(min(n.body.energy, 0.2), n.body.energy - p["owe"])
-        p["owe"], p["e"] = 0.0, f_(n.body.energy, 0.8)
+        n.body.energy = max(min(n.body.energy, REST_E), n.body.energy - p["owe"])
+        p["owe"], p["e"], p["leg"] = 0.0, f_(n.body.energy, 0.8), legs_of(n.body)[0]
+        if p["rest"] == "body" and p["e"] >= RISE_E and not self.unfit(n):
+            p["rest"] = "rise"                                        # (she had more left than anybody could know)
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """What the round does to her feelings: the light on her face, the sameness, the tired legs."""
@@ -351,15 +526,25 @@ class Drover(DV.Kind):
             sup |= (1 << i) if p["bar"] and not p["rest"] else 0
             sat |= (1 << i) if p["rest"] not in (None, "rise") else 0
             if p["rest"]:                                             # (where her arm was when it let go of her: there she sits)
-                rest[i] = was[i] if was[i] is not None else round(self.arm(st, i), 2)
+                rest[i] = was[i] if was[i] is not None else p.get("at", round(self.arm(st, i), 2))
         st["sup"], st["sat"], st["rest"] = sup, sat, rest
 
     def work(self, H, hive, dev, dtc, now):
-        st, pr = dev["st"], dev.setdefault("proc", {})
-        want, dtc = self.speed(hive, dev, now) / R_WALK, max(0.0, f_(dtc))
-        walk = min(dtc, max(0.0, self.last_end(H, dev) - (now - dtc)))
-        self.turn(st, want, walk)                                     # (a long step far away is cut where the last of them goes)
-        self.turn(st, 0.0, dtc - walk)
+        self.heal(dev, now)
+        self.meet(H, dev)
+        st, pr, dtc = dev["st"], dev["proc"], max(0.0, f_(dtc))
+        self._course = None
+        if any(o in H.s.npcs.active for o in dev.get("occ") or () if o):
+            self.turn(st, self.speed(hive, dev, now) / R_WALK, dtc)
+        else:                                                         # (nobody near: a long step is cut where somebody sits, and where the last goes)
+            for i in self.held(dev):
+                self.unseen_rest(self.place(dev, i))
+            t = now - dtc
+            for until, v, sat in self.course(H, hive, dev, t, now):
+                self.turn(st, v / R_WALK, until - t)
+                t = until
+                for i in sat:                                         # (there on the kerb she will be found)
+                    self.place(dev, i)["at"] = round(self.arm(st, i), 2)
         self.bits(dev)
         if ECO.running(dev) or dev.get("broken"):
             pr.pop("halt_t", None)
@@ -488,7 +673,7 @@ class Drover(DV.Kind):
             return 0.0                                                # (her arm has let go)
         if pr.get("slipper") == slot and 0.0 <= H.now() - f_(pr.get("slip_t"), -1e9) < HALT_S:
             return SLIP_KG + 2.0
-        return round(1.5 + (9.0 * v / own_pace(p["e"]) + 3.0 * p["trip"]) * (0.5 if p["bar"] else 1.0), 1)
+        return round(1.5 + (9.0 * v / own_pace(p["e"], p["leg"]) + 3.0 * p["trip"]) * (0.5 if p["bar"] else 1.0), 1)
 
     def vals(self, H, hive, dev, slot, n, sm):
         return Vals(self, H, hive, dev, slot, n, sm)
@@ -496,7 +681,7 @@ class Drover(DV.Kind):
     def slowest(self, H, dev):
         """Who sets the pace of the round."""
         walk = [i for i in self.held(dev) if not self.look(dev, i)["rest"]]
-        return P._txt(self.first(H, dev["occ"][min(walk, key=lambda i: self.look(dev, i)["e"])])) if walk else "nobody"
+        return P._txt(self.first(H, dev["occ"][min(walk, key=lambda i: own_pace(self.look(dev, i)["e"], self.look(dev, i)["leg"]))])) if walk else "nobody"
 
     def said(self, H, dev):
         """The walkers' talk as the panel lists it: who, and what it was about."""
@@ -514,7 +699,7 @@ class Drover(DV.Kind):
 
     # ------------------------------------------------------------------------------------------------ the verbs' effects
     def do_ease(self, H, hive, dev, slot, arg, by, conn):
-        self.hold_pace(H, hive, dev)
+        self.hold_pace(dev)
         self.keep_ends(H, hive, dev)                                  # (a third rider stops the round for all of them)
         self.place(dev, slot)["rest"] = "care"
         self.bits(dev)
@@ -530,7 +715,7 @@ class Drover(DV.Kind):
         p["fit"] = max(p["fit"], clamp(f_(arg)))
 
     def do_salve(self, H, hive, dev, slot, arg, by, conn):
-        self.place(dev, slot)["trip"] = 0.0
+        self.place(dev, slot).update(trip=0.0, loose=1.0)
 
     def do_louvre(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["louvre"] = True
@@ -568,7 +753,7 @@ class Drover(DV.Kind):
                     W.bones("legs", "Shins and feet", ["l_shin", "r_shin", "l_foot", "r_foot"], src="fn:legs", scope="slot")]),
                 W.wave("gait", "Her steps", src="fn:gait", shape="breath", scope="slot"),
                 W.curve("ahead", "Her tone, if she walks on", src="fn:tone_curve", xhi=4, yhi=1, xunit="h", marks=[(0.9, "enough", 0)], scope="slot"),
-                W.readout("count", "Her count", rows=[("laps", "Laps", "fn:laps"), ("metres", "Metres", "fn:metres"), ("left", "Still to walk", "fn:left")], scope="slot"),
+                W.readout("count", "Her count", rows=[("laps", "Laps", "fn:laps"), ("metres", "Metres", "fn:metres"), ("left", "Until she is let off", "fn:left")], scope="slot"),
                 W.note("word", "At this arm", src="fn:word", scope="slot"),
                 W.lock("cuff"), W.seq("out"), W.phrases("speak"), W.phrases("tap"),
                 W.list("talk", "The walkers' talk", cols=[("who", "Who"), ("said", "Said")], src="fn:said")],
@@ -601,7 +786,8 @@ class Drover(DV.Kind):
             Verb("bar", "care", on="slot", label="Rest her at the bar",
                  when=lambda c: "She is resting." if c.v["resting"] else "The bar is down." if c.v["bar"] else None),
             Verb("pad", "care", on="slot", label="Set her cuff's pad true"),
-            Verb("salve", "care", on="slot", label="Cool her feet", draws={"gel": 0.2}, cap_gh=2),
+            Verb("salve", "care", on="slot", label="Ease her feet", cap_gh=2,
+                 tip="A hand under her elbow while she shakes out one foot, then the other. A stumble is slower to come for a while."),
             Verb("louvre", "care", label="Open the shaft's shutters", when=lambda c: "They stand open." if c.v["louvre"] else None),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
             Verb("tap", "care", on="slot", label="Tap on the kerb", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
@@ -623,13 +809,14 @@ class Drover(DV.Kind):
         locks=[Lock("shutter", "timing", label="The shutters' catch", verb="louvre", found=0.0),
                Lock("cuff", "align", on="slot", label="The pad under her cuff", verb="pad", found=0.0)],
         override="Spring every cuff", overload=True, hive_verbs=("unjam", "restart", "retune"),
-        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "", "fn:tone"), ("energy", "Energy", "", "fn:energy")], "names": None},
+        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "tone", "fn:tone"), ("energy", "Energy", "energy", "fn:energy")], "names": None},
         vit=("hr", "pain", "stress", "energy", "con"), states={"seated": ("they sit", 1), "ratchet": ("ratcheted", 1)},
         cos=[Cos("arms", "color", "Arm glow", "#9fe8b0"), Cos("haze", "range", "Shaft haze", 0.4, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"arms": "#9fe8b0", "haze": 0.4}, "Dawn": {"arms": "#ffd8a0", "haze": 0.6}, "Clear": {"arms": "#c8f0ff", "haze": 0.1}},
         toll={"pace": "p.pace", "own": "fn:own", "tone": "fn:tone", "resting": "fn:resting"},
         logs={"stumble": "{name} stumbled: the boom stopped", "sit": "They sat down on the track together", "lap": "{name}: {n} laps",
-              "down": "{name} sat down", "tired": "{name} can walk no more: her arm let go", "bar": "The bar came down for {name}", "eased": "{name} was eased down", "louvre": "The shaft's shutters stand open"},
+              "down": "{name} sat down", "tired": "{name} can walk no more: her arm let go", "faint": "{name} fainted: her arm let go of her", "limp": "{name} is not walked on that leg: her arm let go",
+              "bar": "The bar came down for {name}", "eased": "{name} was eased down", "louvre": "The shaft's shutters stand open"},
         exposure=("energy",), procedure=("st.w",))
 
 
@@ -641,11 +828,62 @@ SAID = {"door": "a door that stands open", "route": "a way out", "help": "that h
 def _word(c):
     if not c.here:
         return "Nobody is at this arm."
-    if c.p["rest"]:
-        return "She sits on the kerb; her arm has let go and lifted."
+    r = c.p["rest"]
+    if r == "rise":
+        return "She is up, and waits for her own arm to come round."
+    if r:
+        no = Drover.unfit(c.n) if c.n is not None else "leg" if r == "body" and c["inj"] else None
+        why = {"out": "She has fainted. ", "leg": "Her leg is broken: nobody walks her on it. "}.get(no)
+        if why is None:
+            why = "She has no strength left. " if r == "body" else "She will not walk. " if r == "will" else ""
+        return why + "She sits on the kerb; her arm has let go and lifted."
     if c["pace"] <= 0:
         return "The boom stands."
-    return "She walks at the bar, half her weight on it." if c.p["bar"] else "She walks; the cord hangs slack."
+    if c.p["bar"]:
+        return "She walks at the bar, half her weight on it."
+    kg = c["pull"]                                                    # (the words are the meter's beside them)
+    return "She walks; the cord hangs slack." if kg < 4.0 else "She walks; the cord leads her." if kg < 9.75 else "She only just keeps up; the cord is taut."
+
+
+def _inj(c):
+    """The breaks the hive has written down for her: part -> how far it has knit (med.inj)."""
+    m = c.n.d.get("med") if c.n is not None else (c.sm or {}).get("med")
+    inj = m.get("inj") if isinstance(m, dict) else None
+    return {k: clamp(f_(v)) for k, v in inj.items() if isinstance(k, str) and k[2:] in LEG} if isinstance(inj, dict) else {}
+
+
+def _legs(c):
+    """Her shins and feet as they are: whole 1, a break as far as it has knit, a hurt one by what is left of it."""
+    if not c.here:
+        return {}
+    out, inj = {}, c["inj"]
+    for side in "lr":
+        for part in LEG:
+            key = "%s_%s" % (side, part)
+            q = c.n.body.parts[key] if c.n is not None else None
+            broken = bool(q["frac"]) if q else key in inj
+            out[key] = {"knit": round(inj.get(key, clamp(q["hp"] / q["max"]) if q else 1.0), 2)}
+            if broken:
+                out[key]["frac"] = True
+    return out
+
+
+def _curve(c):
+    """Her tone over the next four hours at this pace: straight lines, so only their corners are sent."""
+    at, r, bar = c["tone"], c["rate"], c.p["bar"]
+    hs = [0.0, 4.0]
+    if r > 0.0:
+        hs += [(BAR_TO - at) / (BAR_H * r)] if bar and at < BAR_TO else []
+        full = c.k.left_h(at, r, bar) + (1.0 - GOAL) / (TONE_H * r)
+        hs += [full] if at < GOAL else []
+    return {"pts": [[round(h, 2), round(walk_tone(at, r, bar, h), 3)] for h in sorted(hs) if h <= 4.0], "now": 0}
+
+
+def _left(c):
+    """Until she is let off the round: her tone enough, or her session's end, whichever is sooner."""
+    end = ((c.n.d.get("ahold") if c.n is not None else (c.sm or {}).get("taken")) or {}).get("end_t")
+    h = min(c.k.left_h(c["tone"], c["rate"], c.p["bar"]) * GH, max(0.0, f_(end, math.inf) - c.H.now()) if end is not None else math.inf)
+    return T.held_words(h) if c.here and h < math.inf else "no end is set"
 
 
 def _clutch(c):
@@ -679,20 +917,20 @@ VALUES = {
     "locked": lambda c: bool(c.pr.get("locked")), "pin": lambda c: bool(c.pr.get("pin")), "louvre": lambda c: bool(c.pr.get("louvre")),
     "halted": lambda c: not ECO.running(c.dev), "resting": lambda c: bool(c.p["rest"]), "bar": lambda c: bool(c.p["bar"]),
     "tone": lambda c: round(clamp(c.tone), 3) if c.here else 0.0, "energy": lambda c: round(c.p["e"], 2),
-    "own": lambda c: round(own_pace(c.p["e"]), 2) if c.here else 0.0, "v": lambda c: round(c["pace"], 2),
+    "own": lambda c: round(own_pace(c.p["e"], c.p["leg"]), 2) if c.here else 0.0, "v": lambda c: round(c["pace"], 2),
     "hers": lambda c: round(c["pace"], 2) if c.steps else 0.0, "laps": lambda c: round(c.p["lap"], 1),
     "pull": lambda c: c.k.pull(c.H, c.dev, c.slot, c["pace"]) if c.here else 0.0,
     "metres": lambda c: str(int(c.p["lap"] * TAU * R_WALK)), "slips": lambda c: str(int(f_(c.st.get("slip")))),
-    "left": lambda c: T.held_words(c.k.left_h(c["tone"], c["rate"], c.p["bar"]) * GH) if c["rate"] > 0 else "she is not walking",
+    "left": _left, "inj": _inj,
     "word": _word, "clutch": _clutch, "light": _light, "drive": _drive,
-    "gait": lambda c: {"hz": round(c["pace"] * 0.75, 3) if c.steps else 0.0, "amp": 0.6 if c.steps and c["pace"] > 0 else 0.0, "ph0": 0.0},
-    "tone_curve": lambda c: {"pts": [[i, round(walk_tone(c["tone"], c["rate"], c.p["bar"], i), 3)] for i in range(5)], "now": 0},
+    "gait": lambda c: {"hz": round(c["pace"] * 0.75, 3) if c.steps else 0.0, "amp": 0.6 if c.steps and c["pace"] > 0 else 0.0},
+    "tone_curve": _curve,
     "face": lambda c: {"brow": round(clamp(1.0 - c.p["e"]), 2), "eyes": 0.3 if c["pace"] > 0 else 0.6, "mouth": 0.4},
-    "legs": lambda c: {k: {"knit": 1.0} for k in ("l_shin", "r_shin", "l_foot", "r_foot")},
+    "legs": _legs,
     "said": lambda c: c.k.said(c.H, c.dev), "sets": lambda c: c.k.slowest(c.H, c.dev), "sky": lambda c: round(c.k.sky(c.H, c.dev), 2),
     "hub": lambda c: {"angle": round(f_(c.st.get("a")), 2), "cells": [0 if not o else 0.4 if i in c["ride"] else 1 for i, o in enumerate(c.occ)]},
     "down": lambda c: [1.0 if i < len(c["ride"]) else 0.0 for i in range(STALL)],
     "round": lambda c: c.k.tokens(c.H, c.dev, f_(c.st.get("a")), c["ride"]),
     "pulls": lambda c: {"cells": [round(clamp(c.k.pull(c.H, c.dev, i, c["pace"]) / 20.0), 2) if o else 0.0 for i, o in enumerate(c.occ)]},
-    "paces": lambda c: {"cells": [round(own_pace(c.k.look(c.dev, i)["e"]) / CAP, 2) if o else 0.0 for i, o in enumerate(c.occ)]},
+    "paces": lambda c: {"cells": [round(own_pace(c.k.look(c.dev, i)["e"], c.k.look(c.dev, i)["leg"]) / CAP, 2) if o else 0.0 for i, o in enumerate(c.occ)]},
 }
