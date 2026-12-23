@@ -56,7 +56,7 @@ LINES = {
         ("Just rubbing it better. Nothing to learn here. Look at the ceiling.", "Just rubbing it better. Nothing to steal here, you thieving lamp."),
         ("I'll do it right for her, and I'll do it behind my sleeve for you.", "Right for her. Behind my damned sleeve for you."),
     ],
-    "arbour.talk": [
+    "arbour.chat": [
         ("What do they call you? I like to know whose arm I've got.", "What do they call you? I like to know whose damned arm I've got."),
         ("Tell me about your house. The front door. What colour is it?", "Tell me about your house. Forget this pit. What colour's the front door?"),
         ("You swear if you want to. I've heard sailors born ashore.", "Swear all you bloody like. I've patched up sailors."),
@@ -125,7 +125,7 @@ THOUGHTS = {
                     "I took no oath about whose roof I did it under."],
     "arbour.hide": ["Let it watch the wrong hand.", "She mends just the same. Only they go hungry.",
                     "My grandmother hid this from the bishop. I can hide it from a lamp."],
-    "arbour.talk": ["Talk is half the cure and they cannot steal it.", "If she laughs she will live.",
+    "arbour.chat": ["Talk is half the cure and they cannot steal it.", "If she laughs she will live.",
                     "I must remember her name. Somebody has to carry the names out."],
     "arbour.set": ["It is straight. I hate how well it did that.", "That was the worst of it. Let that be the worst of it.",
                    "It knew exactly where. It has done this many times."],
@@ -154,7 +154,7 @@ PERSONA = ("You are in the Mending Arbour: a ribcage of pale bone grown over a w
 WORDS = {
     "endure": "bearing it, and joking about it", "pain": "in pain from the break", "calm": "eased, against her will",
     "watch": "studying the bone fingers", "plead": "pleading for her limb", "tend": "tending the woman on the board",
-    "hide": "working behind her sleeve, hiding her craft", "talk": "keeping her patient talking",
+    "hide": "working behind her sleeve, hiding her craft", "chat": "keeping her patient talking",
 }
 
 PAINS = "a broken limb felt out and set by bone fingers, then held in warm resin"

@@ -74,12 +74,13 @@ class Arbour(Kind):
         return dict(KS.spec("arbour")["st"], lim=0, knit=0.0, cg=0.25, fing=0.0)
 
     def body_at(self, dev, slot, n=None):
-        """The board's middle for the patient (lying along the arbour), the stool's cell for the healer."""
+        """The patient lies along the arbour, which stands one cell in front of its anchor (kind_arbour.js LIE: the anchor
+        is under the board's head); the healer stands close to its side, facing it."""
+        a = dev["a"]
+        dx, dz = DIRS[int(dev.get("f", 0)) & 3]
         if slot == 0:
-            a = dev["a"]
-            dx, dz = DIRS[int(dev.get("f", 0)) & 3]
-            return [a[0] + 0.5 + 0.05 * dx, a[1] + 0.62, a[2] + 0.5 + 0.05 * dz], yaw_of(dev.get("f", 0)) + math.pi
-        return super().body_at(dev, slot, n)
+            return [a[0] + 0.5 + 0.65 * dx, a[1] + 0.66, a[2] + 0.5 + 0.65 * dz], math.atan2(dx, dz)
+        return [a[0] + 0.5 + dx - 0.82 * dz, a[1] + 0.05, a[2] + 0.5 + dz + 0.82 * dx], yaw_of((int(dev.get("f", 0)) + 3) & 3)
 
     # ------------------------------------------------------------------------------------------------ the records
     def look(self, dev):
@@ -97,8 +98,8 @@ class Arbour(Kind):
         return s[0]
 
     def _read(self, n, r):
-        """Her injuries, from her body: {limb part: [broken, bleeding, infection, dressed, knit]} (never an intimate
-        part).  A break half knitted somewhere before goes on from there (med.knit)."""
+        """Her injuries, from her body: {limb part: [broken, bleeding, infection, dressed, knit]} (only parts a
+        device may touch).  A break half knitted somewhere before goes on from there (med.knit)."""
         kn = med_of(n).get("knit")
         kn = kn if isinstance(kn, dict) else {}
         inj = {}
@@ -678,9 +679,9 @@ class Arbour(Kind):
         F, Ag, pain = num(c["F"]), num(c["Ag"]), num(c["pain"])
         if cm.get("slot") == 1:
             return {"tend": 0.55 + 0.25 * num(c["kind"]) - 0.2 * F, "hide": 0.5 * d["resist"] + 0.4 * num(c["kind"]) + 0.15 * Ag,
-                    "talk": 0.3 + 0.3 * num(c["outgoing"]) + 0.2 * num(c["kind"]) if cm.get("board") else -1.0,
+                    "chat": 0.3 + 0.3 * num(c["outgoing"]) + 0.2 * num(c["kind"]) if cm.get("board") else -1.0,
                     "pain": -1.0, "calm": -1.0, "endure": 0.2, "watch": 0.2, "plead": -1.0}
-        return {"tend": -1.0, "hide": -1.0, "talk": -1.0, "endure": 0.35 + 0.3 * num(c["disciplined"]) + 0.2 * pain,
+        return {"tend": -1.0, "hide": -1.0, "chat": -1.0, "endure": 0.35 + 0.3 * num(c["disciplined"]) + 0.2 * pain,
                 "pain": 1.3 * pain - 0.1, "calm": 0.4 + 0.3 * num(c["sed"]) - 0.6 * pain - 0.4 * F,
                 "watch": 0.35 + 0.25 * num(c.get("intellectual")) - 0.3 * pain, "plead": 0.3 + 0.5 * F - 0.2 * Ag}
 
