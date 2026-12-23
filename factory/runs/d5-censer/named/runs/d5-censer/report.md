@@ -146,3 +146,6 @@ pose_censer.js is not created: the registry stubs give kinds without a pose no s
 
 ## Notes
 Weak points: at 30 m and 70 m by night the model is dark, a faint ember and silhouette with no beacon in the gallery cell; only 34 triangles of margin. The low pens body, capped and cracked states were looked at in patched scratch renders, not by the gallery's own sheets. No run has had the Censer in a real world session. needs.md lists 7 items for others, chiefly economy._fail in the fuzz suite, fx.js exhaling at the haze's end, the REFUSED cap and the registry's count of 14. Also for the coordinator: hush_resin has landed; HDEV_SIGIL has no censer sigil yet.
+
+## Closing (farm 4's coordinator, Dec 23, 23:52 UTC)
+The third verdict had one minor finding (REACH entries for the runner); it is fixed in 5b14a37a. factory-next be88ae38 merged (block 566; one conflict, in the page: the package's own text kept). On the merged head: test_hollow_kind --kind censer (stand-in and --world), registry, panel_kind and shaders green; test_hollow_words red with one hit in docs/hollow.md:21, the same on factory-next. Sheets rendered and read: out/d5-censer/final. No fresh verifier looked at the merged head.
