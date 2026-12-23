@@ -64,7 +64,7 @@ registerPose('spinneret', {
     // when she fights, now one and now the other is hauled off its knob and comes back
     const pump = Math.sin(w * 0.45 + C.ph), lift = 0.012 * (pump > 0 ? pump : 0) * (1 - C.sa);
     const pl = Math.sin(C.t * 1.9 + C.ph), pr = Math.sin(C.t * 1.7 + C.ph + 2.2);
-    const y = GRIP.y - GRIP.drop * sd + 0.02;
+    const y = GRIP.y - GRIP.drop * sd - 0.005;                    // (her soles stand 0.085 up: her palms a hand's height over the points)
     let off = pl > 0 ? C.sg * pl : 0;
     HAND[0] = -GRIP.x; HAND[1] = y + lift + 0.07 * off; HAND[2] = GRIP.z - 0.01 * off; HAND[3] = 0.16;
     reach(p, o, C, -1);

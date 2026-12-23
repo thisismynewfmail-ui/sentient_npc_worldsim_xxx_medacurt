@@ -337,6 +337,23 @@ def _stops(ctx):
     ctx.check(_place(bed)["eff"] == 0 and _place(bed)["circuit_ml"] == 0, "a dark deck: it stands still, and nothing of hers is outside her")
 
 
+def _at_her_stops(ctx):
+    """Whatever the player does to the machine while she has nothing left to give, it draws nothing from her."""
+    for name in ("spars", "snarl", "toggle", "bobbin", "brake", "rinse"):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        bed.run(30)
+        her.med["plt"] = 0.35
+        bed.dev.setdefault("tray", {})["clotsilk"] = 1.0
+        bed.run(5)
+        bed.act(name, 0 if name in ("spars", "rinse") else None, _order(bed) if name == "toggle" else 0 if name == "bobbin" else None)
+        plt, drew = her.med["plt"], 0.0
+        for _ in range(30):
+            bed.run(1)
+            drew = max(drew, _place(bed)["eff"])
+        ctx.check(drew == 0 and her.med["plt"] <= plt + 1e-6, "at her floor, after \"%s\", it still draws nothing (%.2f, %.4f -> %.4f)" % (name, drew, plt, her.med["plt"]))
+
+
 # what the drawing must not get wrong: the room round her, where a unit's hands go, that it moves with the tile and only then
 MODEL = """
 import KIND from './js/hollow/kind_spinneret.js';
@@ -440,6 +457,6 @@ def _moving(ctx):
 
 
 def checks(ctx):
-    for part in (_draw, _far, _far_loss, _over, _dry, _failing, _load, _lines, _notices, _slack, _ways, _care, _sabotage, _stops, _model, _moving):
+    for part in (_draw, _far, _far_loss, _over, _dry, _failing, _load, _lines, _notices, _slack, _ways, _care, _sabotage, _stops, _at_her_stops, _model, _moving):
         part(ctx)
     return ctx.results

@@ -197,9 +197,9 @@ function turning(D, dev, v, f) {
   for (let i = 0; i < 2; i++) {
     const sa = i ? -s.spin : s.spin;
     e1 = M1.identity().elements; e1[0] = e1[10] = Math.cos(sa); e1[8] = Math.sin(sa); e1[2] = -e1[8];
-    v.dark[C_SPIN + i].copy(v.foot[i]).multiply(M1);
+    v.bonesD[C_SPIN + i].copy(v.foot[i]).multiply(M1);
     const M = B[B_BOB + i], e = v.foot[i].elements;
-    M.copy(v.dark[C_SPIN + i]); S1.set(LIVE_R, 1.4, LIVE_R); M.scale(S1); M.elements[12] += e[4] * 0.115; M.elements[13] += e[5] * 0.115; M.elements[14] += e[6] * 0.115;
+    M.copy(v.bonesD[C_SPIN + i]); S1.set(LIVE_R, 1.4, LIVE_R); M.scale(S1); M.elements[12] += e[4] * 0.115; M.elements[13] += e[5] * 0.115; M.elements[14] += e[6] * 0.115;
   }
 }
 // the rack, the spars, the machine's own light
@@ -352,7 +352,7 @@ const RAIL = [0.53, 0.8, 0.28];                                                 
 
 const KIND = {
   tier: 'standard', at: [0, 1.6, 0.1], far: true, batch: true, ownGlow: true,
-  seats: [seat(0, 0.06, 0)], pose: 'spinneret',
+  seats: [seat(0, 0.085, 0)], pose: 'spinneret',
   standin: { on: 'endure', off: 'watch', mix: [['talk', 0.2], ['sag', 0.1]] },
   demo: { st: { sp: 0.6, bob: 0.4, drip: 0.6, ten: 0.75, seal: false, snarl: false, rk: 2, rest: false, ln: 2, clue: { seal: [1, 2, 0] } },
     st2: { sp: 1, bob: 0.9, drip: 1, ten: 0.35, seal: false, snarl: true, rk: 6, rest: true, ln: 2, clue: { seal: [1, 2, 0] } }, occ: 1 },
@@ -379,7 +379,7 @@ const KIND = {
     }
     bone.push(rootFlare([0.5, 0, 0.47], [0, 1, 0], 0.085, { q: far ? q : 0.6, seed: 14, spread: 1.7, h: 0.2, roots: 4 }), boneKnot([0.45, 2.02, 0.45], 0.12, { q: qb, seed: 9, sx: 1.2 }), boneKnot([HUB[0], HUB[1] - 0.02, HUB[2] + 0.13], 0.11, { q: qb, seed: 3 }));
     // ---- the board at her back: a flat slab, and over it seven pairs of pointed scutes raking out and up from its keel, each riding over
-    //      the pair above, so that its edges are a saw's. She leans on their smooth inner faces: every ridge and thorn of it stands
+    //      the pair above, so that its edges are a saw's. Their smooth faces are toward her, a hand from her hair: every ridge and thorn of it stands
     //      out behind. Five short ribs of the spine grip it
     chitin.push(ribBand([[0.02, 0.02, 0.45], [0.02, 0.5, 0.44], [0.02, 1.1, 0.44], [0.02, 1.84, 0.5]], 0.23, { q: far ? 0.45 : 0.7, k: 0.1, keel: 0, twist: 0, segs: 5, radial: 6, up: [1, 0, 0], width: SLAB }));
     for (let i = 0; i < 7; i++) {
@@ -401,11 +401,13 @@ const KIND = {
     });
     // ---- under her feet the board's scutes run on down and out over the floor, over the anchor's block: five pairs, flat, points
     //      forward and out, each over the next; roots come over their edge from behind; the rails the spars slide on
-    chitin.push(ribBand([[0, 0.044, 0.58], [0, 0.046, 0.1], [0, 0.046, -0.3], [0, 0.042, -0.57]], 0.56, { q: far ? 0.45 : 0.6, k: 0.04, keel: 0, twist: 0, segs: 6, radial: 6, up: [1, 0, 0], width: (t) => 1 - 0.95 * Math.exp(-((t / 0.03) ** 2)) - 0.08 * t }));
+const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0], dome: 0 });
+    if (slab.studs) slab.studs.dispose();
+    chitin.push(slab.plate.rotateX(-Math.PI / 2).translate(0, 0.047, 0));
     for (let i = 0; i < 5; i++) {
       if (far && i % 2) continue;
-      const z = 0.36 - 0.17 * i, k = [0.9, 1.04, 1.08, 0.98, 0.8][i], y = 0.056 - 0.001 * i;
-      for (const sd of [-1, 1]) chitin.push(ribBand([[0, y, z + 0.1], [sd * 0.18 * k, y + 0.002, z + 0.02], [sd * 0.4 * k, y - 0.002, z - 0.1], [sd * 0.62 * k, 0.03, z - 0.25]], 0.13, { q: far ? 0.45 : 0.6, k: 0.09, head: 1, keel: 0.25, keelSide: sd > 0 ? 1 : -1, twist: 0, segs: 10, radial: 7, up: [0, 0, 1],
+      const z = 0.33 - 0.185 * i, k = [0.9, 1.04, 1.08, 0.98, 0.8][i], y = 0.077 - 0.002 * i;
+      for (const sd of [-1, 1]) chitin.push(ribBand([[0, y, z + 0.1], [sd * 0.18 * k, y + 0.002, z + 0.02], [sd * 0.4 * k, y - 0.004, z - 0.1], [sd * 0.64 * k, 0.035, z - 0.25]], 0.13, { q: far ? 0.45 : 0.6, k: 0.11, head: 1, keel: 0.25, keelSide: sd > 0 ? 1 : -1, twist: 0, segs: 10, radial: 7, up: [0, 0, 1],
         width: SCUTE }));
     }
     for (const s of [-1, 1]) {
@@ -476,10 +478,10 @@ const KIND = {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
     const mats = (n) => { const a = []; for (let i = 0; i < n; i++) a.push(new THREE.Matrix4()); return a; };
-    v.bones = mats(24); v.dark = mats(24);                                       // (a shader's matrices are 24, used or not)
-    for (let i = 0; i < 3; i++) v.dark[i] = v.bones[i];                            // (the wheel, its rod, its rocker: one motion in both draws)
+    v.bones = mats(24); v.bonesD = mats(24);                                       // (a shader's matrices are 24, used or not)
+    for (let i = 0; i < 3; i++) v.bonesD[i] = v.bones[i];                            // (the wheel, its rod, its rocker: one motion in both draws)
     v.boneDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.bones };
-    v.darkDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.dark };
+    v.darkDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.bonesD };
     for (const [n, m, dv] of [['spinBone', 'bone', v.boneDv], ['spinDark', 'chitin', v.darkDv]]) {
       const o = D._mesh(S.g[n], S.m.mv(m, 'SKIN'), dv, v.grp);
       o.frustumCulled = false; D._farGeo(v, o, S.g[n + 'Far']);
