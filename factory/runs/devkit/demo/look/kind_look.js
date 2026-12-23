@@ -40,7 +40,7 @@ const KNEE = (s) => [s * 0.36, 0.16, -0.7];
 const KIND = {
   tier: 'standard', at: [0, 1.1, 0.4], far: true, batch: false,
   seats: [seat(0, SEAT_Y, 0)], pose: 'demo', standin: { on: 'work', off: 'watch', night: 'doze' },
-  demo: { st: { on: 1, load: 0.4 }, st2: { on: 1, load: 1 }, occ: 1 }, reads: ['on', 'load'],
+  demo: { st: { load: 0.4 }, st2: { load: 1 }, occ: 1 }, reads: ['load'],
   budget: { draws: 7, drawsFar: 4, tris: 14000 },
   view: [1.0, 4.6, 0.1, 0.5, 2.5], detail: [0.05, 0.95, -0.3, 1.9, 0.55, 0.14], cam: [4.8, 1.7, -0.1],
   beacons: [[-0.5, 1.5, 0.75, 0.9, 'glow', (d) => (0.3 + 0.5 * c01(d.st.load)) * d.glowK]],
@@ -117,7 +117,7 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const s = v.s, st = dev.st, run = st.on ? dev.pwK : 0;
+    const s = v.s, st = dev.st, run = st.on !== false ? dev.pwK : 0;
     s.load += (c01(st.load) - s.load) * (1 - Math.exp(-f.dt * 1.2));
     s.run += (run - s.run) * (1 - Math.exp(-f.dt * 0.8));                    // (it starts and stops heavily)
     pulseStep(dev, 0.12 + 0.13 * s.load, f);                                 // the breath: 4-8 s; everything below is this one clock

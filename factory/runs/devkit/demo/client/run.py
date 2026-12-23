@@ -123,6 +123,9 @@ def one(tree, kind):
             return say(False, (se or so)[-1800:])
         if a.get("err"):
             return say(False, a["err"])
+        read = lambda *q: open(os.path.join(tmp, "w", "js", *q), encoding="utf-8").read()
+        a["noHelper"] = sorted(set(re.findall(r"\bau\.(hollow\w+)", read("hollow", "kind_%s.js" % kind))) - set(re.findall(r"^  (hollow\w+)\(", read("audio.js"), re.M))) if os.path.exists(
+            os.path.join(tmp, "w", "js", "hollow", "kind_%s.js" % kind)) else None
         judge(a, heap, kind)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -167,6 +170,8 @@ def judge(a, heap, kind):
     say(L["max"] <= 0.25 and not L["bad"], "the light rule: the biggest step of %d watched glows in one frame is %.3f (0.25; aim for 0.2) by %s %s" % (L["watched"], L["max"], L["worst"], L["bad"]))
     s = R["sound"]
     say(s["after"] == 0, "its sound lets go of every node (radius %s, %d one-shots in 10 s, %d nodes left)" % (s["r"], s["plays"], s["after"]))
+    if a.get("noHelper") is not None:
+        say(not a["noHelper"], "every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) (%s)" % a["noHelper"])
     say(T["three"] == 0 and T["typed"] == 0, "no THREE object and no typed array in 600 frames (%s, %s %s)" % (T["three"], T["typed"], T["by"]))
     h, own = heap["alloc"], heap["alloc"].get("own") or {}
     if own:

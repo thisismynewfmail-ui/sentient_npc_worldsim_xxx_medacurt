@@ -44,3 +44,4 @@ culture_clothing heavy lane: rc=0, 67 ok, 983 s
 scale: section K runs every seat of every un-stubbed kind: 12 seats today, 94 more slots in the 33 new kinds (12 s of the suite's 36 s under load today -> about 9 times that)
 svc2: KIND.frame.service = {put, take: guide at [0.4,1.33,-0.05] (outside her shoulder), restart: tap [0.7,1.1,-0.75], _: watch [0.7,1.3,-0.75]}: rc=1, 5 FAIL (section E: a `watch` row must "reach"; K: named 54; footprint 0.502 of the named guide; near 0.293 < 0.3 for the named guide; "guiding job ... no row" though the row is there)
 R10 again: for points behind, chore.reach says 0-0.01 (as if reached) while the hand is 0.62-3.32 m from the point; side 1.6/3/8.6 m: probe/scrape reach says 0.32-0.43, real 0.81-7.86
+R13 done: r13_base/head.json (hem of the display stand by hip setting)

@@ -122,7 +122,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `span` | truthy: the body spans a well; it is seen from the decks that well joins | - | decks 380 |
 | `lod` | your own radii over the tier's `{build,full,any,free,imp,crowd}` (kept in order; `imp <= any` = no beacons) | the tier's | common 40 |
 | `budget` | `{draws, drawsFar, tris, verts, farVerts}` you promise, inside the class. A `batch` kind's default `drawsFar` is 2: **declare 4** if a lone device needs more (2.3) | the class | gallery, `run.py` |
-| `demo` | `{st, st2, occ}`: the state the pictures show (`st2` the busy cell). Every `reads` key in it | {} | gallery, tour |
+| `demo` | `{st, st2, occ}`: the state the pictures show (`st2` the busy cell). Every `reads` key in it, **never `on`** (trap 0) | {} | gallery, tour |
 | `reads` | the `st` keys your file reads = the row's `st` keys. `on fault broken gr clue` are always allowed | [] | client suite |
 | `view` `detail` `cam` | gallery and tour cameras: `[up, dist, el, az, az2]`, `[x, y, z, dist, az, el]`, `[back, up, pitch]` | the tier's | gallery, tour |
 | `palette` | `'#rrggbb'`: your glow's own hue; the gallery fails a glow more than 25 degrees off | - | gallery |
@@ -290,7 +290,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 - Lasting tone: nodes once into `dev.snd = { gain, nodes: [every node, gain too] }`, then only `gain.gain.setTargetAtTime(.05 * k, c.currentTime, .25)`. The manager fades and frees what is in `nodes`; a node left out plays on.
 - One-shots (`au._burst(freq, dur, gain, q)`, `au._tone(freq, dur, gain, type, slide)`, `au.hollow*`) multiply by the effects volume themselves: give them `k / au.vol.effects` (guard 0). Not every frame: on an event (a tooth of a wheel, a stroke).
 - One-shots, `loud` 0..1 first: `hollowBeat(loud, strength)`, `Peal(loud, i, delay)` (bell i of an alien scale), `Whoosh(loud, dur 8)`, `Iris(loud, delay)`, `Hiss(loud, dur 1.5)`, `Whine(loud, dur 2)`, `Chime(loud, p)`, `Bell(loud, p)`, `Clink(loud .5, taut)`, and `Ratchet Arc Gulp Drum Crackle Glass Grind Exhale Sink Creak` (all `au.hollow...`, audio.js 187-473).
-- Lasting: `dev.snd = au.hollowBreath(0)`, then `dev.snd.set(k / e, phase 0..1)` each frame (`e` = `au.vol.effects`; it has its own `gain` and `nodes`: the manager frees it); `au.hollowHum(pitch)` likewise.
+- Lasting: `dev.snd = au.hollowBreath(0)`, then `dev.snd.set(k / e, phase 0..1)` each frame (`e` = `au.vol.effects`; it has its own `gain` and `nodes`: the manager frees it). **Never `au.hollowHum`**: it hands back only `{ set, stop }`, the manager frees nothing without `nodes`, and its four oscillators play for ever after the listener has left (run); build your own tone as above.
 - Guard every one: `if (au.hollowClink)`. The suites' stand-in audio lacks them. No machine makes a human voice (`Gasp`, `Shriek` are the events' own).
 
 ### 2.13 A lock's clue on the machine
@@ -325,6 +325,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 | static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1313-1325 | **not judged**: `run.py` |
 | nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
 | heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
+| a tile without `st.on` looks like one with `on: true` | equal | nobody but `run.py` (every number the device draws with, 240 frames) | `run.py` |
 | light | no watched glow moves > .25 a frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | same, `test_hollow_devices.py`, gallery `lightStep` | judged |
 | junk `st`, every fx, dispose, every sound node freed | no error | same, `test_hollow_devices.py` | judged |
 | programs ≤ 32, no shader error, ≥ 200 of 76,800 px near | | `tests/test_hollow_shaders.py` | judged |
@@ -394,7 +395,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 8. Moving static parts as own parts, placed with `_static`; near-only things in `_nearGroup` or `v.att`.
 9. Everything the frame needs is made in `build`; `v.s` in fractions; nothing at module level changes.
 10. Frame: eased, `f.dt` only, `k01` on every tile value, every light through `glowStep`, every pulse through `pulseStep`.
-11. Looks right: on, off, busy, jammed, faulty, power .05, broken, growing, empty, a chore.
+11. Runs from a tile without `on` (trap 0). Looks right: off, busy, jammed, faulty, power .05, broken, growing, empty, a chore.
 12. `service` with a safe `_`; own style or prop in every row; points inside the reach, on the machine.
 13. `onFx` survives `v === null` and junk; draws, never sounds.
 14. `sound`: all nodes in `nodes`; one-shots on events; no voice.

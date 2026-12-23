@@ -69,11 +69,11 @@ class Demo(Kind):
         return ev
 
     def _in_step(self, dev, slot, H):
-        """Is the woman on the next seat giving the true beat too (both pressing, neither spoiling it)?"""
+        """Is the woman on the next seat giving the true beat too (neither of them spoils it)?"""
         occ = dev.get("occ") or []
         for i in (slot - 1, slot + 1):
             o = H.s.npcs.active.get(occ[i]) if 0 <= i < len(occ) and occ[i] else None
-            if o is not None and (o.d.get("ahold") or {}).get("m") == "press":
+            if o is not None and (o.d.get("ahold") or {}).get("m") in ("press", "endure"):
                 return True
         return False
 

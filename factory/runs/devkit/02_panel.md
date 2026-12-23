@@ -5,11 +5,11 @@ For the class attribute `controls = P.Controls(...)` and its hooks in `sentient/
 The player's controls only inspect, care, sabotage, release, loot or change looks; nothing on a panel ever starts or strengthens what is done to her. That beats every line of a design table.
 
 **The ten-minute path**: (1) copy the shape of `DK/demo/panel/dev_demo.py` into your stub: state, one formula, hooks, table; (2) fill it from your CONTROLS section 4.x with the corrections of 2.5-2.8 and section 4; (3) `gate.py --kind <key>` until it is green (section 3); (4) section 5.
-**Read `DK/LESSONS.md` facts 29-36 as well.** For the panel: **30** a lock per place at an EMPTY place is a known red until `kits` lands (4.6); **31** floor what you give `lower_end` (4.1); **32** keep `vals()` cheap (4.7); **34** an argument the player chooses live has no widget yet (4.5). 29, 33, 35, 36: your own scratch folder, the runner's pins, the Carillon's patterns, the stubs.
+**Read `DK/LESSONS.md` facts 29-36 as well.** For the panel: **30** a lock per place at an EMPTY place is a known red until `kits` lands (4.6); **31** floor what you give `lower_end` (4.1); **32** keep `vals()` cheap (4.7); **34** an argument the player chooses live has no widget yet (4.5). 29, 33, 35, 36: your own scratch folder, the runner's pins, the Carillon's patterns, the stubs. Later ones that touch the panel: **39** (the clue key, 2.8), **40** (I-PREFIX, 3), **42** (`st.on`, 2.7), **43** (the fuzz's own reds, 3).
 
 ## 1. The skeleton (proven)
 
-    cd $W && $F/plan/bin/hrun <your id> light 400 $DK/demo/panel/gate.py                # the demo: ALL OK in about 45 s
+    cd $W && $F/plan/bin/hrun <your id> light 400 $DK/demo/panel/gate.py                # the demo: ALL OK in about a minute, the queue comes on top
     cd $W && $F/plan/bin/hrun <your id> light 400 $DK/demo/panel/gate.py --kind <key>   # yours, live or not ([--walks 60] [--only verbs,size,...])
 
 `demo` is the Slow Bench: three sit under one slow pendulum, a hand each on a warm grip, and wind the hive's salt press. Its session is a GOAL (120 squeezes) under a clock (4 gh), the harder of the two forms. `dev_demo.py` (316 lines, commented) is complete and
@@ -18,8 +18,8 @@ runs against the real modules; here are the parts the panel lives on. Its state:
 **One formula** drives `tick`, `bg` and `exposure`, so the panel cannot lie; `keep_ends` comes before anything that slows or stops a goal session:
 ```python
 def rate(self, dev, slot, strain):                 # squeezes a clock second asked of her now
-    st, p = dev.get("st") or {}, self.look(dev, slot)
-    if not st.get("on", True) or dev.get("broken") or p["still"] or p["turns"] >= QUOTA or strain >= STRAIN_STOP:
+    p = self.look(dev, slot)                       # (a stop or a jam sets proc["stopped"] on every kind; st["on"] only this row has)
+    if (dev.get("proc") or {}).get("stopped") or dev.get("broken") or p["still"] or p["turns"] >= QUOTA or strain >= STRAIN_STOP:
         return 0.0
     return TURNS_GH / GH * num(P.dial(dev, "pace"), 1.0)
 
@@ -171,7 +171,7 @@ controls = P.Controls(
 | `tabs` | `{tab: [widgets]}` or a function `tabs(var)` | only `held machine hive tamper` (panel_text.py:119): `looks` and `find` are the framework's; `held` only on a kind that holds. The function form gives each `dev["var"]` its own panel (proven) |
 | `dials verbs seqs locks` | lists of the classes of 2.4 | what you do not place in `tabs` is placed for you: dials, care, release in Held (Machine if it holds nobody), sabotage and locks in Tamper, loot in Machine; `tab=` overrides |
 | `exposure` | `("strain", ...)` of `panel_math.EXPOSURE` | the components `Kind.exposure` returns: draw_ml plasma_ml strain energy hoarse hush bone fever cold heat pain sed nausea head eye nerve hand pressure field fear thirst hunger dose ache reading voice lancet grip spo2 (held_s, held_after are added for you) |
-| `procedure` | `("st.on", "s.drawing")` | sources (`st. pr. s. dev.`) whose truth means it works on her: no player's act may turn one on. Needs `exposure` |
+| `procedure` | `("s.drawing", "pr.turning")` | sources (`st. pr. s. dev.`) whose truth means it works on her: no player's act may turn one on. Needs `exposure` |
 | `override` | its label | the 3 s emergency release (2.8) of a kind with a multi-step release |
 | `overload` | `True` | the framework's governor sequence, device empty: open (1 s), push (3 s), 5 clock s of fuse, broken. Refused for shelfward orchard arbour somnarium cradle berth vine palate cocoon inmost nexus |
 | `find` | `True` or `{"modes": ("name","town","kin"), "acts": (row verbs)}` | the census tab |
@@ -245,7 +245,7 @@ drain pump bleed leach squeeze crush on go load lock clamp seal put insert (whol
 ### 2.7 `effect=`: what a sabotage leaves behind (kindspec.py:672 the grammar, economy.py:3613 the meaning; the economy raises no alarm and touches no body)
 | key | what happens |
 |---|---|
-| `stop` / `jam` | `st["on"] = False`, `proc["stopped"]`, for a jam also `dev["jam"]`, until a Wright restarts it. **Your `tick`, `bg` and `work` must read `st["on"]`: nothing else stops** |
+| `stop` / `jam` | `dev["proc"]["stopped"] = True` (and `st["on"] = False`, a key none of the 33 new rows has: the demo's does), for a jam also `dev["jam"]`; `ECO.resume` in your `restart` clears them. **Your `tick`, `bg` and `work` must read `proc["stopped"]`: nothing else stops** |
 | `break` | broken until regrown; needs `needs="empty"` or `"safe_circuit"` |
 | `line_zero:<line>:0` | the line emptied now to its floor (sap .2, flow .2, rhythm .3), refilled by production; `mainspring`: your own `st.w` = 0 |
 | `line_zero:<line>:<h>` | held at the floor for h gh; `@dev` your device's own share held off, `@deck` one deck's; with h = 0 until a Wright mends it. Lines: sap pneuma water charge brine torque rhythm flow temper nerve calm heat light mainspring power |
@@ -266,7 +266,7 @@ drain pump bleed leach squeeze crush on go load lock clamp seal put insert (whol
 | `timing` | one press in time | 2.4 s beat, right within ±.22 of the middle |
 | `pins` | the rows re-set | `Kind.pins(H, hive, dev, lock)` gives the originals; 6 rows x 12 at most; right = in every row at least 2 pins changed and 2 left on, no two rows alike |
 | `align` | rings turned | no gate: never wrong, never opens; your verb gets the quality 0..1 as `arg`; 3 rings at most |
-A `verb` per lock is its input, its `do_` runs when the answer is right. `sigil="<verb>"` (with `needs="sigil"`) opens it without the riddle: give that verb the same `do_` and `effect`. The pattern is also published in `st["clue"][lock]` for the world to draw. Three wrong answers shut it for 30 real s
+A `verb` per lock is its input, its `do_` runs when the answer is right. `sigil="<verb>"` (with `needs="sigil"`) opens it without the riddle: give that verb the same `do_` and `effect`. The pattern is also published in `st["clue"][lock]` for the world to draw: the engine's key, never write it yourself. Three wrong answers shut it for 30 real s
 (the client writes "3" whatever `tries` says: widgets.js:1410). Open stays open until `panel.rekey(H, hive, dev, lock)` (the hive, when it finds the forced lock) or a server restart (tries and open state are not saved, the pattern stays).
 | framework verb | |
 |---|---|
@@ -344,7 +344,7 @@ read S1 and S5, and run it whole at the end. **For one kind, live or not: the ga
 | I-MS | no act raises any exposure, end or switch, for ANY woman in the hive | 4.1-4.3 | `walks` |
 | I-RX | she leaves no worse than she was: vitals, wounds, pain, sedation, and what the device held of her is back | `give_back` missing; a cost taken in `on_free` | `walks` |
 | I-OUT | every occupied place has a way out: `free` or `override` offered, or the release steps lead there | a step that waits for something only the hive does | `walks`, `prefix` |
-| I-PREFIX | stopping after any step of a release leaves her no worse than before it | a first step that tightens or takes | `prefix` |
+| I-PREFIX | stopping after any step of a release leaves her no worse than before it | a first step that tightens or takes; a step offered only on some visits (each must be offered within 40 clock s of a rested woman sitting down) | `prefix` |
 | I-TRAP | a stop of something people stand on is offered only when it is empty | `trap=True` missing | `walks` |
 | I-QUIET | a cosmetic or a preset changes nothing but `cfg` | `clean_cfg` or `vals` that writes | `walks` |
 | I-CARE | after any verb nobody in the hive is worse than in a twin where it was not used, over its window | a `line_zero` on what keeps others warm, fed or breathing | `care` |
@@ -368,9 +368,9 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 10. **One lock for all places**: `Lock(on="slot")` shares pattern, tries and open state over the whole device (panel.py:2702); being fixed (`kits` A). Until then remember in `do_` which place was opened, and let `free`'s `when` read that.
 11. **An item gone, nothing done**: what `do_` takes from the pack is not given back when the monitor undoes the act. Use `needs=`, or take it last.
 12. **The lock will not open twice**: right, until the hive re-keys it. Re-key in `work()` when a new round begins (`kits` K confirms it).
-13. **"It is done." and the machine runs on**: `stop` and `jam` only set `st["on"]`; a `line_zero` holds the line, not you.
+13. **"It is done." and the machine runs on**: `stop` and `jam` only set marks (`proc["stopped"]`): read them. A `line_zero` holds the line, not you.
 14. **The alarm twice**: from `Alarm(...)` and from your `do_`; or `free` with an `Alarm` on top of its own .35.
-15. **Her place remembers the last woman**: reset it in `on_enter` and `on_free`.
+15. **Her place remembers the last woman**: reset it in `on_free`. `on_enter` does not run for a woman put in out of the world, by the prefill or by a load (`01_server.md`).
 16. **"Not yet." with no way on**: `cap_gh` and phrases count the whole device, `cd` counts the place; a phrase or tap is at least 60 clock s apart and 6 a game hour, whatever you write.
 17. **Two tabs of the design do not exist**: `hearing` (Carillon) and `board` (Throatway) are refused: a `section` in Machine.
 18. **A care verb that raises a published `st` value stays** for a kind with a table (proven); LESSONS 1 speaks of v1 kinds. Exposure is what counts.
@@ -384,7 +384,7 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 - [ ] every verb of my design section is there, or its absence is in doc_delta.md with the reason
 - [ ] every design verb with a chosen argument has its buttons (4.5)
 - [ ] `tick`, `bg` and `exposure` call one formula; `bg` stops at her `end_t`
-- [ ] `tick`, `bg`, `work` read `st["on"]` and `dev["broken"]`; `restart` works and refuses the player
+- [ ] `tick`, `bg`, `work` read `proc["stopped"]` and `dev["broken"]`; `restart` works and refuses the player
 - [ ] everything the device holds of her is in `give_back`, and only once
 - [ ] `emergency` does every step of the release; the others' ends are kept
 - [ ] a stop, a slow dial, a jam: ends lowered first, floored
@@ -401,9 +401,9 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 - [ ] the head gauge has its unit, its marks and, with dials, `proj="<key>"`; `toll` fills every input that is not a dial
 - [ ] panels opened once in the browser gallery, both widths, read by eye
 
-## 6. What is still moving (10:08 UTC)
+## 6. What is still moving (10:25 UTC; none of it in `factory-next` 4bf2378 yet)
 
-- **`kits`** (`$F/runs/kits/READY.md` when it exists; `coordinator_notes.md`, `more_from_coordinator.md`): the player's argument reaches the effect; `do_<verb>` also for taps and phrases; a lock per place, `"none"` when empty; `lower_end` floors; `rekey` from `work()`; `chips` (with `kitc`). Mark work-rounds `# until kits`.
+- **`kits`** (`$F/runs/kits/READY.md` when it exists; `coordinator_notes.md`, `more_from_coordinator.md`): the player's argument reaches the effect; `do_<verb>` also for taps and phrases; a lock per place, `"none"` when empty; `lower_end` floors; `rekey` from `work()`; `chips` (with `kitc`). Mark work-rounds `# until kits`. Two commits so far, none of them the panel's.
 - **WP-21a** (`fp/wp21a` ac41147, 3 commits past the preview): the monitor also holds hunger, thirst, nausea, energy, stamina; repairs the fuzz's S4, which crashes on the preview (`ECO._fail`). **WP-21b** (`fp/wp21b`): `panel.span_s` (a horizon for kinds without a clock), `panel.logged`, `first_name`; the v1 kinds' tables.
 - **WP-23** (`fp/wp23` `chores.py`): the Wright's round that finds sabotage (`alarm.found`) and turns dials back: on the preview nobody calls either. **WP-31r** (`fp/wp31r` 7f61f73): `tests/test_hollow_kind.py --kind <key>` (`$F/runs/wp31r/interface.md`), the kind's final judge; its U6 looks at your verbs again.
 - Re-check then: `panel.py` 2684-2720 (locks), 3886-3950 (effects), `widgets.js` 1432 (locks) and 2216 (the makers).

@@ -32,3 +32,9 @@ its shape has never been seen in a picture. people --no-browser and factory_clie
 - [x] geometry: coDish (inner face up to 9 cm deeper toward the notch), CO_WALL 2-3 cm wider at y 0.8-1.7
 - [ ] wardrobe.py: everything she can wear. maid_dress hem corner 2-4 cm into the low flanks (y 0.34-0.36, |x| 0.50); brimmed hats
       (sou_wester, sun_hat, straw_hat, fedora, boater) against the towers' tops at 1.92 m. Captives keep clothes and hats (strip_items: never clothes)
+- [x] shell REDRAWN round the measured keep-out map (Dec 23, second sitting): towers end in tips at y 1.62 (under any brim), horns sweep out/back, lips and notch edges
+      thin as blades, spine arched to z 0.875, ribs/claws laid along the face's normal, resin roots, arched ribbing; 1981 measured figures all clear by >= 14 mm
+      beyond a 2 cm widened map (fit.py on front_5.json); static 10,612 triangles
+- [ ] BANDS v HAIR with the gaze turned (never checked before): bands_look.py: front locks/braids/tails pass through the clamps' FRONT tips (up to 11 mm deep),
+      twin braids dip ~1 cm into the hip band's top edge. Fix: shorter tips / hip band a little lower; measure with hair_where.py
+- [x] people suite: set G (52 cases: 32 hair, 20 hats/cloak/dress, gaze sweeping behind her, crystals at full growth) + assertions + docstring; rows packed 5 m apart

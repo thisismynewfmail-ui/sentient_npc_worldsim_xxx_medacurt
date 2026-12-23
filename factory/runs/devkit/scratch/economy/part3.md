@@ -29,11 +29,11 @@ It reads LIVE rows only (compiled in `alloc.py:700-770`). A decision: exits firs
 | `CANTOR.heart_released(hive, dev, nid, now)` | Heart: your `on_free` in a handover | flow .25 for 60 clock s |
 | `CANTOR.heart_stop(H, hive, dev, nid, why="cut")` | Heart: cut down with NO handover (it also notices by itself at the next decision) | units freeze 3 s, flow .1, decisions 1.2 x slower for 1 gh |
 | `CANTOR.heart_flow(hive, dev, now)` | to draw an empty Heart | .25, .1 or None |
-| `H.cantor_ask...` / `ask_v2` 1857 | the framework's, not yours | "failing:<vital>" at once to recovery; "done" at the next decision |
+| `CANTOR.ask` (`ask_v2` 1857) | never: the framework's | "failing:<vital>" takes her to recovery at once; "done" at the next decision |
 | `med["draw_t"] = round(now, 1)` | every kind that draws, at each draw | the daily budget. **Nobody stamps it on the preview**; `fp/wp28` does it for all: then drop yours |
 
 **Special allocations** (cantor.py:1309-1640) read these, so keep them exact: Thorn `med.dose` `{n, bar, peak, press}` (called at the titre's peak +- 12 gh, once a dose); Bloom `med.mob` `{n, bar, marrow}` (tonic .2 gh, collected at marrow .8, 48 gh later); Consoler (fear .6 in the world near a free alcove, back afterwards); Carousel (newcomers, then readings older than 3 days); Heart (next one chosen 1 gh before the cap; rested, fed, warm, nerve .5, held 2 days; never relaxed); Yoke pairs (a tie of .5 or kin, both rested).
-**The end of a session**: `ah.end_t` in the world, `taken.end_t` out of it, always a clock time. It is only ever lowered (`devices.lower_end` 674). At the end `session_done` once, then the Cantor's move; no move within .5 gh: her restraints open and she is set down ("bound"; recovery kinds are exempt). A goal session needs a floor of 0 left, not a new session; `new_session` is only for the kind's own next round.
+**The end of a session**: `ah.end_t` in the world, `taken.end_t` out of it, always a clock time. It is only ever lowered (`devices.lower_end` 674). At the end `session_done` once, then the Cantor's move; no move within .5 gh: her restraints open and she is set down ("bound"; recovery kinds are exempt). A goal reached: lower her end to now, that is all; `exit_t` tells the panel when it will be. `Devices.new_session` is only for the kind's own next round.
 
 ### 2.12 Chores (`chores.py` on `fp/wp23`; `F/runs/wp23/interface.md`)
 

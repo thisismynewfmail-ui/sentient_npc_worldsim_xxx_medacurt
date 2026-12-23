@@ -23,7 +23,7 @@ It reads the preview; `HOLLOW_TREE=$W` reads your tree. What the preview lacks (
 
 `demo` is the Reed Bench: two women wind reed cord on a slow spool, the belts carry the cord away, the spool's fan breathes a little into the air ducts, and every forty cords a Wright fits new reeds. The economic half of its row (the whole file: `dev_demo.py`, 132 lines):
 ```python
-draw=0.01, idle=0.004, needs_power=True, shed=2,          # pu a woman, pu the device; idle from SHED down
+draw=0.01, idle=0.004, needs_power=True, shed=2,          # pu a woman, pu while it stands; shed 2: off in SHED
 makes={"silk": 0.5, "pneuma": 0.03, "heat": 0.02},        # the FIRST key is the main product (the allocator's)
 eats={"salt": 0.1, "water": 0.2, "torque": 0.3},          # a stock, the cisterns, a line read as a threshold
 stores={"silk": 10.0}, heat=0.005,                        # +10 to the silk cap a device; pu of warmth it wants
@@ -62,8 +62,9 @@ class Demo(Kind):
         on_her(sm_med(sm), effort(hive, dev) * dtc / GH)
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):     # once, at her session's end (n None out of the world)
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
-    def eco_units(self, hive, dev, res, occ):                        # no reeds: nothing made, no salt and no water taken
-        return None if reeds(dev) > 0.0 else 0.0                     # None: the engine's own count
+    def eco_units(self, hive, dev, res, occ):                        # standing still: nothing made, no salt and no water taken
+        turns = reeds(dev) > 0.0 and ECO.level(hive, "torque", dev) >= ROW["eats"]["torque"]
+        return None if turns else 0.0                                # None: the engine's own count
     def work(self, H, hive, dev, dtc, now):                          # the device, once a turn, whoever sits there
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
         if ECO.is_v2(hive):
@@ -90,7 +91,7 @@ class Demo(Kind):
 | `own` | `kinds_demo.py`: rates, DIM, short torque, the last reeds, the chore, the halted twin: 10 ok |
 | `equal`, a day at 1 s / 20 s / 120 s beats | fed: silk +23.109 / 23.110 / 23.115, strain .3496 / .3500 / .3500; salt runs out: silk +33.76 / 33.87 / 33.88 |
 | `watched`, 6 gh | two women in the world or out of it: silk 5.671 both, strain .1397 / .1379 |
-| `starve` | no salt: no cord, the women stay seated, strain falls .0900 to .0733; both Stairs stopped: torque .078, the bench stands, back within 2 gh |
+| `starve` | no salt: no cord, the women stay seated, strain falls .0900 to .0733; both Stairs stopped: torque .078, the bench stands and eats nothing, back within 2 gh |
 | `power` | bank .80 full rate 1.018; .45 DIM .763; .22 SHED 0 (in a labour hive .373: the doctrine wants it); .10 RELEASE and .02 FAILED: both women out within 10 clock s |
 | `sabotage`, `loot` | tags, refusals (player, None, stranger), restart, unjam, pinch and its mend; care reserve: 1 cell "reserve", 5 cells gives 3 |
 | `chores` | the castes' own check `kind_chores("demo")`: 52 checks, 0 failed; without a Wright still halted after 4.8 gh, with one restarted unseen |
@@ -144,15 +145,15 @@ class Demo(Kind):
 
 | stock (unit) | cap + a device | start | made by | goes to | wanted until |
 |---|---|---|---|---|---|
-| haem (flask) | 6 + orrery 6 | 8 | orrery .58 | perfusion .25 a day for each woman in a kind with `perfusion` and each vine; a transfusion | .5 a perfused place + 4 |
-| clotsilk (roll) | 6 + spinneret 8 | 6 | spinneret .667 | repairs, dressings | 2 a fault + 3 a wreck + 4 |
+| haem (flasks) | 6 + orrery 6 | 8 | orrery .58 | perfusion .25 a day for each woman in a kind with `perfusion` and each vine; a transfusion | .5 a perfused place + 4 |
+| clotsilk | 6 + spinneret 8 | 6 | spinneret .667 | repairs, dressings | 2 a fault + 3 a wreck + 4 |
 | ichor (ml) | 300 + bellows 300 | 400 | bellows 35 | rest 10, spinneret 20 a bobbin, bloom, casts | 100 + 60 a bloom + 20 a spinneret |
-| serum (dose) | 6 + thorn 6 | 6 | thorn 1 | the units, by mission | 4 |
-| towndust (pinch) | 12 | 2 | carousel .2, missions | thorn, a dose | 1 |
+| serum (vials) | 6 + thorn 6 | 6 | thorn 1 | the units, by mission | 4 |
+| towndust | 12 | 2 | carousel .2, missions | thorn, a dose | 1 |
 | bloom | 2 + bloom 3 | 1 | bloom 1 a cycle | growth 3, regrowth 1 | 3 a queued device + wrecks |
 | salt | 10 + palate 6 | 6 | palate .03 | orrery, orchard, galvanic, brine | 48 gh of use + 4 |
 | resin | 6 + censer 6 | 4 | cradle .02 | censer (1 = four breaths) | 48 gh of use + 2 |
-| gel (l) | 10 + vine 4, palate 10 | 8 | vine .35, palate .16 | feeding .025 a held woman; orchard | 24 gh of use |
+| gel (a flask is .2) | 10 + vine 4, palate 10 | 8 | vine .35, palate .16 | feeding .025 a held woman; orchard | 24 gh of use |
 | food, tools, medicine | 60, 99, 99 | 6, 0, 0 | raids, the Lexicon's sorting; medicine also arbour | palate 4; mindseye 1 a design; arbour 1 an injury | - |
 | plates, silk | 99 | 10, 8 | loom .5, .3 | repairs, growth, crowns | 6 + faults + 6 queued; 2 + 3 a missing crown |
 | gems, geodes | 99 | 4, 2 | frame 1; cocoon | repairs, growth; fractures | 4; 2 |
@@ -162,6 +163,6 @@ class Demo(Kind):
 
 - **Counters** live on the hive, not in `eco`: `faces`, `reach` (0..1), `money`; `hoard` is things by identity (`LG.hoard_add`, `hoard_route`).
 - **Knowledge** (`ECO.study(hive, key, sub)`, `ECO.learn(hive, key, x, sub=None)`, 0..1; run in `v_know.py`): `reflex anatomy mimic reckon gel_q designs_p` and medicine as a skill: `learn(hive, key, x)`. **`lexicon`, `home`, `hands` are kept per town or skill: without `sub` nothing is learnt and 0.0 comes back.** `seen ledger grade census known known_places lures voices` are records on the hive (`hive["census"]`, `["ledger"]`, `["known"]`, ...): `learn` and `put` do nothing with them, your code writes them.
-- Readers: anatomy → factor 1 + .1; hands.crafting → loom, hands.medicine → the others, 1 + .3; reckon → missions; reflex, mimic, lexicon → castes.
+- Readers today: anatomy (factor 1 + .1), hands.crafting (loom) and hands.medicine (cradle, arbour; 1 + .3), reckon (missions). The rest raises needs only; nobody reads it yet (grep on every branch).
 - **Fluids** (`haem ichor gel`, `LG.FLUIDS` logistics.py:122) go by vein: `LG.put` banks them at once and never fills a tray. The rows of orrery, bellows, orchard and palate still name one in `tray` (and carousel, tally, consoler, mimic, mirrorhands a knowledge): that number does nothing.
 - **Care reserve** (`ECO.reserve_of`, economy.py:969): what a non-care draw or loot can never take: lumen 6 gh of the worst care load, gel, salt, haem 6 gh of the care kinds' use, water 15 % of the cisterns, anything else 0.

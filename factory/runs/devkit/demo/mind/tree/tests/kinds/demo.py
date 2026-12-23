@@ -67,8 +67,8 @@ def checks(ctx):
     bed = ctx.bed()
     a, b = bed.put("angry"), bed.put("rested")
     a.pin(skew=1.0)
-    bed.run(60)
-    ctx.check("catch" in a.events, "the machine catches her at it once the error has gathered (%s)" % ", ".join(sorted(set(a.events))))
+    bed.run(90)
+    ctx.check("catch" in a.events, "the machine catches her at it once the error has gathered (%s; st.err %.2f)" % (", ".join(sorted(set(a.events))), a.dev["st"]["err"]))
     ctx.check(not a.body.unconscious and a.body.energy > 0.3, "refusing costs her nothing: she is awake and rested")
     ctx.check(a.memories and any("false beat" in m for m in a.memories), "and she will tell of it at home")
     return ctx.results

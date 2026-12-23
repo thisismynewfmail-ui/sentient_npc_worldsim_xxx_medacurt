@@ -1,6 +1,6 @@
 # WP-26 Chores, fx and sound - round-2 verdict on the repair
 
-Verdict: **FAIL** (1 boundary, 3 bugs, @MINORS@ minor). Branch `fp/wp26` at `98707d5` (base `380301b`; builder's head
+Verdict: **FAIL** (1 boundary, 3 bugs, 4 minor). Branch `fp/wp26` at `98707d5` (base `380301b`; builder's head
 `6c686ba`, seven repair commits on it). Checked on a detached worktree of my own (removed at the end); nothing in the
 repository was changed. `factory-next` (4bf2378) already carries the same six files byte for byte, and every device branch
 is cut from it: the next repair belongs on `fp/wp26` and is then merged there again.
@@ -129,8 +129,17 @@ design's rule is "grows toward the centre". The doc delta tells D1 only to decla
 **Fix**: while the manager sounds it, fx.js plays the remainder (its landmark gain less the manager's), or cross-fades; or
 the doc delta and the hand-off say "a landmark kind declares r 90 (Heart), 60 (Lung)". Test: never quieter on the way in.
 
-@HEM@
-### @N7@. MINOR - the suite claims things it does not check, and one check is close to its limit
+### 7. MINOR - on the display stand a floating woman's hem lies on a floor that is not there
+
+The same cause as the first verdict's finding 4, in a state nobody measured: `person.js:1421` puts the skirt's floor under
+her soles unless she lies or a device turns her, and on the NPC Display Stand she hangs in the field with nothing under
+her. With the legs drawn forward the hem of a long skirt or a gown is lifted and bent back along that plane: against the
+base 2 cm at a hip setting of 15 (the Rest preset), 3 at 20, 7 at 30, 14 at 45 (the slider's end), the back hem flaring as much.
+She stays covered. Picture: `rv2_display_head.png` beside `rv2_display_base.png` (hip 45).
+
+**Fix**: no floor while `s.disp` is set (`const turned = ... || !!s.disp`), and a case in the hem check.
+
+### 8. MINOR - the suite claims things it does not check, and one check is close to its limit
 
 * `dispose frees ... the tools it put down too` (`:989`): with that freeing taken out of `build()` and `dispose()` the
   suite stays green (71 ok); each case makes one tool, still in the hand. `setHeld` freeing an item's material: not
@@ -162,7 +171,17 @@ watched"; the testing row's "no hand nor tool tip within 0.3 m of her body".
 
 ## Suites (hrun as `wp26-rv2`)
 
-@TESTS@
+| suite | result |
+|---|---|
+| test_hollow_chores.py (light) | rc=0 in 3 of 3 runs, 71 ok; also on the preview merge `factory-next` 4bf2378: rc=0, 71 ok |
+| test_hollow_ufo_client.py (light) | rc=0, 61 ok; on the preview merge rc=0, 61 ok |
+| test_hollow_people.py | with its browser half rc=0, 122 ok; `--no-browser` rc=0, 120 ok |
+| test_hollow_factory_client.py | light lane under load: 1 red (the timing check, 0.05 ms a device); rerun once `timed`: rc=0, 59 ok |
+| standins, devices, biomech, client_state, words, motion_client, labels, panel_client, hud `--no-browser` | rc=0: 69, 57, 41, 15, 19, 27, 17, 122, 29 ok |
+| test_placement.py / test_culture_clothing.py (heavy) | rc=0, 53 ok / rc=0, 67 ok |
+| the suite with `index_row_marker.diff` | rc=0, 71 ok |
+| section K without its 20-frame skip / the same from a standing unit | 2 red / 2 red (finding 1) |
+| the suite with a service table on the frame, two versions | rc=1, 3 red / rc=1, 5 red (finding 4) |
 
 ## Notes (nothing to change in this package)
 

@@ -59,8 +59,8 @@ class Demo(DV.Kind):
 
     # ------------------------------------------- the one formula: tick, bg AND exposure use it, so the panel cannot lie (U-EXP)
     def rate(self, dev, slot, strain):                 # squeezes a clock second asked of her now
-        st, p = dev.get("st") or {}, self.look(dev, slot)
-        if not st.get("on", True) or dev.get("broken") or p["still"] or p["turns"] >= QUOTA or strain >= STRAIN_STOP:
+        p = self.look(dev, slot)                       # (a stop or a jam sets proc["stopped"] on every kind; st["on"] only this row has)
+        if (dev.get("proc") or {}).get("stopped") or dev.get("broken") or p["still"] or p["turns"] >= QUOTA or strain >= STRAIN_STOP:
             return 0.0
         return TURNS_GH / GH * num(P.dial(dev, "pace"), 1.0)
 
@@ -88,7 +88,7 @@ class Demo(DV.Kind):
 
     def work(self, H, hive, dev, dtc, now):
         st, tray = dev["st"], dev.setdefault("tray", {})
-        if not st.get("on", True) or dev.get("broken"):
+        if (dev.get("proc") or {}).get("stopped") or dev.get("broken"):
             return False
         down = min(num(st.get("w")), LETDOWN_GH * dtc / GH)
         st["w"] = num(st.get("w")) - down

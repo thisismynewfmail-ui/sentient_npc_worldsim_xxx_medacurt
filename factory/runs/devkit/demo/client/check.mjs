@@ -138,7 +138,10 @@ const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 
     // its sound on a stand-in AudioContext: every node it starts is stopped when the listener walks away
     let live = 0, plays = 0;
     const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = () => { live++; let on = true; return ({ connect() {}, disconnect() { if (on) { on = false; live--; } }, start() {}, stop() {}, gain: param(), frequency: param(), detune: param(), Q: param(), type: '' }); };
-    g.audio = { ctx: { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node }, master: {}, vol: { effects: 0.8 }, _burst() { plays++; }, _tone() { plays++; } };
+    // (the two lasting helpers as audio.js has them: hollowBreath hands over its nodes, hollowHum only { set, stop }, which the manager cannot free)
+    const hollowBreath = () => { const nodes = [node(), node(), node()]; return { gain: nodes[2], nodes, set() {}, stop() {} }; };
+    const hollowHum = () => { live++; let on = true; return { set() {}, stop() { if (on) { on = false; live--; } } }; };
+    g.audio = { ctx: { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node }, master: {}, vol: { effects: 0.8 }, _burst() { plays++; }, _tone() { plays++; }, hollowBreath, hollowHum };
     steps(D, cam, 600); r.sound = { r: M.sound && M.sound.r, live, plays, loud: D._loud.length };
     look(cam, d.mid, [2000, 0, 0]); steps(D, cam, 120); r.sound.after = live;
     look(cam, d.mid, [2.5, 0.8, 3]); steps(D, cam, 30);

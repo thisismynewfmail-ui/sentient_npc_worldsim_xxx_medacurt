@@ -3,7 +3,7 @@
 
 | field | what the engine does with it |
 |---|---|
-| `draw`, `idle` (pu) | its deck must supply `draw` x women in it + `idle` while it stands (economy.py:1590-1602); idled by SHED: `idle` only |
+| `draw`, `idle` (pu) | its deck must supply `draw` x working women + `idle` (care kinds: x everybody in it); stopped: `idle`; off in SHED or on a dark deck: nothing (economy.py:1590-1602) |
 | `needs_power` | False: no band touches it, nobody is let go for want of power |
 | `shed` 1..5, None | SHED idles what has `eff_shed` <= 2 (own `shed`, + 1 where the hive's doctrine wants the kind, 602); RELEASE lets go by the own `shed`, lowest first, never 5 or None |
 | `makes`: a line | made by the settle: row x working units x `rate()`. rhythm, flow, temper, nerve: 2.2's formulas instead. power: `power_of` 1370 |
@@ -47,7 +47,7 @@ Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows3
 | inmost (1), ganglion (1) | flow and temper; nerve | inmost: lumen; ganglion: `ah.ns` = her noise 0..1 |
 | lattice (6), mirrorhands (1) | - | `learn("reckon", x)`; `learn("hands", x, skill)` |
 | murmur (1) | calm .4 on its own deck | `eco_reach` names the decks its veins reach |
-| galvanic (8) | **salt .16, water .8**, heat .44, power .66 | salt .02 and water .1 are a running STRING's: `eco_units` 1 for both; the string's power in `eco_power`; a restart `draw_line("charge", .2)` |
+| galvanic (8) | **salt .16, water .8**, heat .44, power .66 | salt .02 and water .1 are a running STRING's: `eco_units` 1 for both; the string's own power curve in `eco_power`; a restart `draw_line("charge", .2)` |
 | stepmill (6), galley (8) | torque .931, heat .248; sap .455, heat .331 | - |
 | yoke (2) | **water 17.6, heat .176** | 8 and .08 are a BEAM's with both ends worked: `eco_units` 1 a full beam, else 0 |
 | palate (1) | food 4 (while she sits: right), water .05 | gel to the bank, salt to the tray, `learn("gel_q", x)`, `learn("home", x, town)` |
@@ -77,7 +77,7 @@ Proof of the difference over a day (`v_event_price.py`): an Arbour with two wome
 | `ECO.running(dev)` | not broken, stopped or jammed (`dev.on`, `st.on`, `dev.jam`, `st.jam`) |
 | `ECO.made(H, hive, dev, res, h, occ=BG.occ_of(H, dev))` | what it makes in `h` GAME HOURS; pass `occ`, else it is read again |
 | `ECO.rate`, `band`, `power_factor` `(hive, dev)`; `ECO.level(hive, line, dev)` | as the last settle left them |
-| `LG.put(hive, res, x, dev)` | tray, bank or knowledge; returns what went in, the rest is spilled and counted |
+| `LG.put(hive, res, x, dev)` | tray or bank, returns what went in; the rest is spilled and counted |
 | `ECO.draw(hive, res, x, care=False, now=None)` | what was got: nothing under the reserve or while a debt stands; `care=True` always gives, and books the debt |
 | `ECO.draw_line(hive, line, x)` | sap pneuma charge brine: what the line had |
 | `ECO.stock_of, cap_of, reserve_of (hive, res)`, `ECO.view(hive)` | the ledger; all a panel shows |
@@ -88,7 +88,7 @@ Proof of the difference over a day (`v_event_price.py`): an Arbour with two wome
 ### 2.7 The closed form: how to write `bg`
 
 A hive nobody watches must live the same life: one step of a day must give what 1200 steps of a second give.
-1. **Hours really worked** = `effort(hive, dev) * dtc / GH`. The settle ran before you: `sat` is the share of this whole beat that was fed, so scale by it. `if rate > 0` counts a beat that starved after a quarter as full (that was my own first mistake: strain 6 % off at 120 s).
+1. **Hours really worked** = `effort(hive, dev) * dtc / GH`. The settle ran before you: `sat` is the share of this whole beat that was fed, so scale by it. `if rate > 0` counts a beat that starved after a quarter as a full one (trap 4).
 2. **Constant rate**: `min(cap, v + rate * h)`. **Towards a value**: `goal + (v - goal) * exp(-h / T)`. No loop over seconds, no rounding: at 1 s a rate of .02 adds .0004, and `round(v, 4)` loses the rest.
 3. **Cut at every limit inside the step**: the supply (`min(made, left * N)`), the goal, her session's end. The framework stops `bg` at `taken.end_t` (`_session_bg`, devices.py), not your `work()`: weigh her hours there yourself.
 4. **Whole things are events**: add to an accumulator in `dev["proc"]`, put `int(acc)`, keep the rest.
@@ -113,24 +113,24 @@ A hive nobody watches must live the same life: one step of a day must give what 
 
 ### 2.9 Sabotage, tags, repair, loot
 
-`apply_effect` (panel.py:3688) calls `ECO.sabotage`; your `do_<verb>` runs before it and must not call it. No effect touches a body, raises an alarm or sends an fx.
+`apply_effect` (panel.py:3688) calls `ECO.sabotage`; your `do_<verb>` runs before it and must not call it. No effect touches a body; the alarm is the panel's (one door, `raise_alarm`), a flash or a sound yours.
 
 | effect | does | ends |
 |---|---|---|
 | `stop` | `st.on` False, `proc.stopped` | `restart` (chore), `ECO.resume(dev, by, hive=hive)` |
 | `jam` | the same + `dev.jam` (and `st.jam` if the row has it) | `unjam` |
-| `break` | `broken`; refused while someone is in it | regrowth (2.13) |
+| `break` | `broken`; refused while someone is in it | regrowth (2.13; trap 5) |
 | `line_zero:<line>:0` | emptied once (sap, flow to .2, rhythm to .3, water never under its reserve) | production |
 | `line_zero:<line>:<h>` | held there for h; the machine runs on | h, or `ECO.mend` at a service |
 | `line_zero:<line>@dev:<h>`, `@deck` | only this device's share (one deck's) is missing; h 0 = until mended | the same |
 | `line_zero:mainspring...` | `st.w` 0 | the same |
 | `nerve_zero:<deck or @deck>:<h>` | nerve 0 there | h, or a restart at that Ganglion |
 | `stock_spoil:<res>:<all, tray, flask, session, n>` | goods lost (`all` = this device's `stores`) | production |
-| `stale:<ledger lexicon designs hands home reel alloc reading voice face>` | knowledge a little worse | relearning (`alloc`: 4.5) |
+| `stale:<ledger lexicon designs hands home reel alloc reading voice face>` | knowledge a little worse | relearning (`alloc`: never, trap 5) |
 | `lockout:<h>`, `freeze:census:<h>`, `false_sum` | flags in `eco` | h; the next mission. Nobody reads the first two yet: ask `ECO.locked_out` or `eco["freeze"]` in your code |
 | `shift_cut` | rosters stand | restart there |
 
 - **Tags** (`ECO.tag` 3370): the deck, every line and stock the row *makes*, and all three decks + `line:power` if it makes power. They stay while the effect stands and .5 gh longer (a spoilt or looted stock up to 24 gh). While a tag stands the shortage is the player's work: no gate is relaxed, no woman added (`care_critical` 3536).
 - **Who repairs**: Wrights through `chores.py`; `hive_hand` (devices.py:734) refuses the player, None and strangers.
-- **Loot** (`take_loot` 3850): `take:tray` whole units, `take:hoard`, `take:<item>:<n>`; never under the care reserve ("reserve"), "empty" else; items in `LOOT` (economy.py:158). The gate leaves nothing to code.
+- **Loot** (`take_loot` 3850): `take:tray` whole units, `take:hoard`, `take:<item>:<n>`; never under the care reserve ("reserve"), else "empty"; items in `LOOT` (economy.py:158). The panel does it all: you write only the row's effect.
 - **Trays**: belts at torque .3 run (.4 + torque) x (.9 + .1 rhythm) blocks a second to the deck's gullet; deck 1's gullet is home; decks 2, 3 by capsule at pneuma .3 (.004 a crate of 6), else by hand (2, 3 gh a round). Goods on their way count in the needs, are not in the bank.

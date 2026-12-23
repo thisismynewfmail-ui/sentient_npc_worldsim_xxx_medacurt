@@ -1,6 +1,6 @@
 # 06 Her pose, the pictures, the art direction
 
-For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two galleries. Read on `factory-next` f43b66c; every number below was read (`file:line`) or run.
+For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two galleries. Read on `factory-next` f43b66c, the stubs' merge 4bf2378 looked at after it; every number below was read (`file:line`) or run.
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree. Metres and radians; px = her skin pixels (she is 32 px tall, `C.S` metres a px, .052 at 1.67 m).
 Everyone in a picture is an adult, fully and drily clothed, in a neutral pose, unhurt, never inside a sac or pod. That rule beats every line of design text, and every idea in here.
 
@@ -43,11 +43,12 @@ registerPose('demo', {
     [HAND[4] < 0.005, 'demo: her hand lies on its plate at the top of the stroke (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']]; },
 });
 ```
-Proven: 834,960 swept targets inside the envelope; palm within 16 mm of the plate's surface at six heights and two builds; live woman and crowd figure 0.0 mm apart; no bytes of its own per call; `test_hollow_people.py --no-browser` with it registered: 0 failures. Picture (hands 13 cm lower, before the palm's thickness was counted): `DK/sheets/people_demo/hollow_holds.png`, last two rows.
+Proven: 834,960 swept targets inside the envelope; palm within 16 mm of the plate's surface at six heights and two builds; live woman and crowd figure 0.0 mm apart; no bytes of its own per call; `test_hollow_people.py --no-browser` with it registered on f43b66c: 0 failures (run before the palm's thickness went in; not run again since). Picture (hands 13 cm lower, before the palm's thickness was counted): `DK/sheets/people_demo/hollow_holds.png`, last two rows.
 
 ### 1.1 Where it is registered
-`poses_all.js` lists every pose module; the hub and the suites import that file. WP-31's stub adds your line. **It must be `export {} from './pose_<key>.js';`**: a bare `import './pose_<key>.js';`
-(the form its own comment shows, line 6) breaks `test_hollow_people.py`, whose module copier rewrites only `from '...js'` (77-90): `ERR_MODULE_NOT_FOUND pose_demo.js`, 2 failures. Both forms run.
+`poses_all.js` lists every pose module; the hub and the suites import that file. The stubs (in `factory-next` since 4bf2378) already hold your line, a bare `import './pose_<key>.js';`: leave the file alone, fill `pose_<key>.js`.
+**Known red, not yours**: `test_hollow_people.py`'s module copier rewrites only `from '...js'` (77-90), so that form stops it with `ERR_MODULE_NOT_FOUND ... pose_carousel.js` (reproduced at 4bf2378 with the suite's own `copy_modules`; the browser is fine).
+Until the copier is mended, prove your pose with `check_pose.py`, which reads both forms.
 
 ### 1.2 From the design's `case` to your module
 `client_arch.md` 5.3 has your pose joint by joint. Open with `const { m, t, ph, md, sg, sa, side, slot, B, px } = C, hold = C.hold;`, paste the case without `case`/`break`, then correct:
@@ -132,8 +133,11 @@ A hand on a moving part: publish the part's 0..1 phase from `KIND.hx` (2.8), com
 | 1.92 | .553 | .743 / 1.350 | 1.31 | 1.69 |
 
 What follows from it, for every seat you draw:
-* **`seatGeo`'s pan reaches .25 m forward: 6-9 cm INTO her calves.** Shift every library seat back, `seatGeo(...)` parts `.translate(0, 0, .085)`: front edge at z -.165, back plate at +.31, clear of her hips (+.21) and most hair. Nothing solid at |x| < .25, z < -.17 between the floor and the seat but the foot rest.
-* **Her feet hang .20-.35 m over the floor on any seat of .42-.62 m.** `seatGeo` draws no foot rest (only `bench` has a stretcher, `biomech.js:946`): give her a ribbed foot rail, its top .235 m under the seat's surface, z -.25...-.42, x ±.2 (the soles come to .20-.27 under it), or a low seat with `seatLow`.
+* **`seatGeo` as it comes stands in an upright (`seat()`) woman**: `seatN` 9 cm in her calves, 5 cm in a broad back, 7.5 cm in a head thrown back, and through a long skirt behind and at both sides. Measured cures, best first:
+  (a) *the pan alone on your own spine*: `seatGeo('stool').pad.scale(1, 1, .76).translate(0, 0, .022)` (z -.155..+.20) and your own rest, its face at z .25, y .375-.545 over the seat: nothing touches anybody (`kind_look.js`);
+  (b) *the library seat* with `.translate(0, 0, .085)` and `{arm: [h, .5]}`: calves, back and the skirt's sides clear; left over: the pan's rear edge in a long skirt's back (about 175 cm²) and a tall back's top 2-4 cm in a head thrown back.
+  Under a reclined woman (`recline` .45) the `couch` clears the calves unshifted. A back rest that touches every woman does not exist: backs lie between z .10 (1.50 m, slim) and .24 (1.92 m, broad).
+* **Her feet hang .20-.35 m over the floor on any seat of .42-.62 m.** `seatGeo` draws no foot rest (only `bench` has a stretcher, `biomech.js:946`): give her a ribbed foot rail, its top .24 m under the seat's surface, z -.25...-.42, x ±.2 (the soles come to .20-.27 under it), or a low seat with `seatLow`.
 * **A hand is a box .16-.2 m thick**: a plate, bar or key under a palm lies .13-.17 m under the grip point, and above her thighs (they reach +.28): plate tops at y ≥ .32 over the seat. The first demo had hands through her own thighs; no test saw it, `check_fit.py` and a picture did.
 * **A long skirt goes through `SEATS`' own arm rests** (they stand .07-.20 m over the surface at x ±.30-.34) and through any backrest nearer than .36 behind her below y .36. Start the back above y .38 or stand it at z ≥ .38 below; put rests at x ≥ .47 or draw palm plates in front of her (`arm: [height, x]` moves them).
 * Nothing within 3 cm of the boxes above, moving parts included; the head needs ±.46 beside it when she thrashes. Only soft contact at: the seat, the back, wrists or forearms, soles, hair (nets), temples (whiskers), outer upper arm over the sleeve, a cup ≥ .04 m from her lips, a veil ≥ .08 m from her face.
@@ -143,7 +147,7 @@ What follows from it, for every seat you draw:
 
     cd $DK/demo/look && PYTHONDONTWRITEBYTECODE=1 python3 -B check_fit.py $W/web/js/hollow/kind_<key>.js $W/web/js/hollow/pose_<key>.js --repo $W [--slot 0] [--modes endure,struggle:1,despair:0:1]
 
-Builds your real device round real women (three heights; slim, broad with long hair, long skirt, dress; calm, fighting, kicked; `demo.st` and `st2`) and tests every solid point of it, moving parts, instances and `SKIN` pieces included, against her boxes and her skirt's cloth; prints part, body part, depth, place, who; then how far hands, back and soles are from what carries them. `v.att` parts are listed, not judged; movement made only in a shader is not seen: leave 2 cm.
+Builds your real device round real women (three heights; slim, broad with long hair, long skirt, dress; calm, fighting, kicked; `demo.st` and `st2`) and tests every solid point of it, moving parts, instances and `SKIN` pieces included, against her boxes and her skirt's cloth; prints part, body part, depth, place, who; then how far hands, back and soles are from what carries them. `v.att` parts are listed, not judged; movement made only in a shader is not seen: leave 2 cm. Forgiven and listed: thighs 5.5 cm in the pan, soles 5.5 cm in the rail, a hand 10 cm round what it holds, hair 10 cm at a rest; everything else 2 cm.
 
 ### 2.6 `SEATS` (`poses.js:111`; the furniture from `biomech.seatGeo(type, {h, back, arm, w, d, tall, style, q, seed})` -> `{frame, pad, back, backPad, hinge}`)
 | key | surface h | back (rad) | rest [h, x] | key | surface h | notes |
@@ -154,7 +158,7 @@ Builds your real device round real women (three heights; slim, broad with long h
 | `couch` | .55 | .17, hinged; `rc` .17...61 | .70, .33 | `stool`, `bench` | .48, .46 | no back; the bench has a stretcher at y .12, z -.55 |
 | `deep` | .42 | .45 | .62, .34 | `capsule` | .11 | low: with `seatLow`, back .1 |
 
-The seat's height, the `seats: [[x, y, z, yaw]]` row and the server's `body_at` must be one number. `ECHO_SEAT` .2 is a floor cushion.
+The seat's height, the `seats: [[x, y, z, yaw]]` row and the server's `body_at` must be one number. **The anchor's `stool` block and `hollow_socket` are drawn .625 m high**: over such an anchor a seat at .48 has a grey slab across her hips (seen in `DK/sheets/look1/mirrorhands.png`): seat her at ≥ .63 there (LESSONS 17; `kitc` settles it). `ECHO_SEAT` .2 is a floor cushion.
 
 ### 2.7 The modes (`poses.js:58-94`): what the engine adds on top of your pose, × `head`
 | mode | head bows / turns / rolls at w rad/s | also | mode | head | also |
@@ -276,7 +280,8 @@ Commands that work: `check_pose.py ...` (no hrun needed) · `cd $W && $F/plan/bi
 17. *A white blob.* A `glow` with `uI` near 1 clips; three glows on one spot add up. The halo behind her head, the memory's cloud and the arc were all judged clipped.
 18. *Pictures framed on her torso or from above.* Set `detail` on the working part and the hands, `view` at her eye height (`up` 1.1-1.5, `el` .05-.15).
 19. *The gallery says exit 0 and gates failed* (until `fp/wp27`'s repair is in your base; then any failed gate is exit 2). Read `report.json`; paste the numbers in your report.
-20. *"Port in use" or a hang*: two galleries on one port; `--port 88xx`, and always through `hrun ... browser`.
+20. *Every cell an empty floor, `tier ?`, still exit 0*: the checkout has no server row and block for that key: merge the stubs first.
+21. *"Port in use" or a hang*: two galleries on one port; `--port 88xx`, and always through `hrun ... browser`.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -336,9 +341,18 @@ What was judged strong: the `cocoon` (one back shell and spine, she stands free 
 8. **Root it**: 5-9 roots over the floor to 1.3-1.6 × the base radius; an apron hides the anchor block; nothing stands on a slab.
 9. **Seat her in it**: her backrest is the machine's rib cage opened, at her back only; her hands rest on what she works; the machine leans over her and does not touch.
 
+**Worked example, all nine moves in 160 lines: `DK/demo/look/kind_look.js`**, "the Brooding Press", a beetle crouched behind her whose forelimbs carry the plates under her palms. Draw it with `sketch.py kind_look.js pose_demo.js --out x.png`; in the real gallery: `DK/sheets/look1/mirrorhands.png` (under a stub's key).
+* mass: `carapace(BACK, R, {n: 12, keel: .22, flare: .17})`, an arch from floor to floor, .15 m thick at the feet, .56 at a hump off the middle; under it a second `carapace` in `sinew`, turned to her: the belly. That one part brought the middle values from 0 to 20 %.
+* `on(t, a, d)` / `skin(...)` give a point ON the mass; ribs, spine, light and feet are all written with them, so nothing can stand apart. Write that helper first.
+* spine: `spineColumn` along the ridge, thickest at the hump; seven `ribBand`s of seven lengths from it round to the belly, none behind her head, the sixth broken and bound with `tendonWrap`; `rootFlare` at both feet, one with seven roots, one with five.
+* feeds: two `conduit`s from the feet round her at floor level to a `boneKnot` each; there the uprights of the plates slide in sleeves. Seat: a tail of the same spine under the pan, then up behind her; its vertebrae are threaded on a `sinew` cord (without it they hung in the air).
+* one clock, `dev.ph`: plates and light from the same number, her hands from it through `hx`. **`on` is on the tile only after the first stop: missing means running. Write `st.on !== false`, never `st.on ? ...`.**
+* cost 7 draws, 13,750 triangles near, 4 and 4,440 far; `check_fit.py` 0 failures; every gate of the sheet green. It took five sketches (25 s each) and one render. What went wrong on the way: ribs led to the floor read as stilts, flat webs between them as boards, two ribs closing to a point as a shape to avoid.
+* still weak, do better: the seams of light can hardly be seen at 30 m; the plates' uprights stand before her knees from `view`; the spine's side processes look like twigs.
+
 ### 6.3 Value, material, light
 * **The 30 m rule**: at 30 m at night a machine is a shape of 60-150 pixels. It must have (a) an unbroken pale contour, bone or cartilage, on its characteristic edge (the spine's back, the arch, the rim), (b) one dark mass, (c) one light. Squint at cell 7: if you cannot name the kind, enlarge (a), not (c).
-* Values: 60-70 % dark (chitin, sinew, throat), 20-30 % middle (cartilage, membrane, shaded bone), ≤ 10 % light bone, ≤ 3 % glow. Saturated colour ONLY in glow, fluid, resin and her clothes.
+* Values: 60-70 % dark (chitin, metal, throat), 20-30 % middle (sinew, cartilage, membrane), ≤ 10-15 % bone, ≤ 3 % glow; `sketch.py` prints yours. Saturated colour ONLY in glow, fluid, resin and her clothes.
 * Halls get their own coloured light (package `halls`): do not count on hue. A device's light must differ from its hall in VALUE first. Do not build walls, arches or lamps for the room.
 * Contrast by material: gloss beside matt, thick beside hair-thin, one translucent part lit from behind. Never bone beside bone of the same width.
 * **Three lights at most**: the *work* (where the product appears; the brightest, small, half hidden), the *life* (large, dim, slow: a vein, a membrane), the *state* (a pinpoint: amber fault, lock). A soft light in front of and below her face makes her readable: raise her with `D._raise(m, L)`; never a glow behind her head.
@@ -399,7 +413,7 @@ Six rings of six (carousel, drover, lung, lattice, orchard, and the ignition's f
 ## 7. Checklist
 
 Pose
-- [ ] imports `./poses.js` only; registered through `export {} from`; the name is the server's `hold.k`
+- [ ] imports `./poses.js` only; `poses_all.js` untouched; the name is the server's `hold.k`
 - [ ] forward leans negative; design corrections 1.2 applied; every extra survives being missing
 - [ ] hands solved from the points the model draws; nothing written to `C.s`; every sine has `C.ph`
 - [ ] `check_pose.py` green with your real extras and modes; `checks(T)` has at least two numbers of your own
@@ -412,7 +426,7 @@ Machine
 - [ ] one verb, one spine, one mass; no free end; three asymmetries; roots on the floor
 - [ ] a pale contour and one light at 30 m by night (cell 7 named without the caption)
 - [ ] at most three lights, none behind her head, none clipped, `palette` = the light you see
-- [ ] three clocks of motion, driven by `st`; dead, dim, faulty and empty states looked at
+- [ ] three clocks of motion, driven by `st`, running when `on` is missing; dead, dim, faulty and empty states looked at
 - [ ] differs from every sibling of 6.6 in shape; no form that needs explaining (5.3 #1)
 - [ ] budgets met in Node before the first picture; the far part keeps contour and light
 Pictures
@@ -421,5 +435,5 @@ Pictures
 - [ ] "gates failed:" empty or explained with numbers; the paths of the sheets in your report
 
 ## 8. What is still moving (re-check before your final gate)
-* `web/js/hollow/poses_all.js` and `pose_<key>.js` stubs: WP-31s; the import form (1.1). `tests/test_hollow_people.py`: no `--kind`, no sweep over registered poses, the copier's regex: nobody owns it yet; `tests/kinds/<key>.py` can run Node checks through `ctx.node` (`runs/wp31r/interface.md`).
-* `fp/wp27` (a0b0cde, f134795, not yet in the preview): the galleries' repair. Settled there: every failed gate is exit 2 and a lost picture exit 1; `--review <report.json>` prints the checklist again without a browser; `--gpu auto|on|off`; the chore cell stands the wright at your first `service` row, outside the device, and without a table it only watches, arms down; the people gallery writes `review.md` + `report.json` and takes `--only chores_<caste>`; one content gate for all tools (13 boxes: hatching images, the Throatway, a unit's hands added). Still missing there: `--kinds` for people, the couch's back following `recline`. `fp/pads`: the pad's material and form. `fp/clip`: clearance checks for v1 kinds in `test_hollow_people.py`. `runs/halls/brief.md`: the halls' light and architecture. `fp/wp23`: chores and castes. `runs/devkit/LESSONS.md`: the running list.
+* `tests/test_hollow_people.py`: its copier cannot load the stubs' `poses_all.js` (1.1); no `--kind`, no sweep over registered poses: nobody owns it yet; `tests/kinds/<key>.py` can run Node checks through `ctx.node` (`runs/wp31r/interface.md`).
+* `fp/wp27` (a0b0cde, f134795, not yet in the preview): the galleries' repair. Settled there: every failed gate is exit 2 and a lost picture exit 1; `--review <report.json>` prints the checklist again without a browser; `--gpu auto|on|off`; the chore cell stands the wright at your first `service` row, outside the device, and without a table it only watches, arms down; the people gallery writes `review.md` + `report.json` and takes `--only chores_<caste>`; one content gate for all tools (13 boxes: hatching images, the Throatway, a unit's hands added). Still missing there: `--kinds` for people, the couch's back following `recline`. `fp/pads`: `seatGeo`'s pads become hide on ribs, maybe with other edges: run `check_fit.py` again when it lands. `fp/clip`: clearance checks for v1 kinds in `test_hollow_people.py`. `runs/halls/brief.md`: the halls' light and architecture. `fp/wp23`: chores and castes. `runs/devkit/LESSONS.md`: the running list.
