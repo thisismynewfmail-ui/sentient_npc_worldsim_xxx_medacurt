@@ -52,7 +52,7 @@ export const SPOUT = [0.41, 1.5, FACE + 0.2], BASIN = [0.42, 0.6, FACE + 0.2];
 function slab(w, d, at, up) { const g = new THREE.PlaneGeometry(w, d), a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * w, a.getY(i) * d); return (up ? g.rotateY(Math.PI) : g.rotateX(-Math.PI / 2)).translate(at[0], at[1], at[2]); }
 function shapes(g) {
   if (g.shwGrille) return;
-  // a grille: four black ribs trimmed to the arch, bound by two slack crossing ribs - bars, and nothing that shuts out a face.
+  // a grille: four black ribs trimmed to the arch, bound by two slack crossing ribs - bars, nothing that shuts out a face, and nothing across the height her hands close at.
   // Its origin is its head: it is drawn up from there
   const grille = (far) => {
     const out = [];
@@ -60,7 +60,7 @@ function shapes(g) {
       const top = Math.abs(x) > 0.2 ? -0.36 : -0.05, z = -0.02;
       out.push(sweep([[x * 1.03, -REACH, z], [x, -1.1, z], [x, -0.62, z], [x * 0.98, top, z - 0.1]], (t) => 0.021 + 0.012 * Math.sin(t * Math.PI * 4 + x * 9) ** 2, { radial: 3, nseg: far ? 1 : 3 }));
     }
-    for (const y of far ? [-1.1] : [-1.36, -0.74]) out.push(sweep([[-0.45, y + 0.1, -0.02], [0, y - 0.06, -0.05], [0.45, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 3 }));
+    for (const y of far ? [-1.1] : [-1.42, -1.02]) out.push(sweep([[-0.45, y + 0.1, -0.02], [0, y - 0.06, -0.05], [0.45, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 3 }));
     return mergeX(out);
   };
   g.shwGrille = grille(false); g.shwGrilleFar = grille(true);
