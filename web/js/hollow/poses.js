@@ -227,8 +227,8 @@ export function restArms(p, fwd = 0.3, out = 0.1, el = 1.25) {
 //   speed                walking in place: a number (hold.sp wins) or (hold, m) -> m/s or null
 //   group(m, hold, out)  the figure's turn when it is not a recline: fills out {rx, rz, pivot, ox, oy, oz}
 //   breath               false: the pose breathes on its own (otherwise holdPose adds breathe at breathHz(mode))
-//   shut                 true: her face is never held open (as the echo's: shutFace) - the crowd's figure of her never
-//                        wears the open-mouthed face either (standins.js faceOf)
+//   shut                 true: her face is never held open (as the echo's: shutFace, over what the pose or the server
+//                        shows) - the crowd's figure of her never wears the open-mouthed face either (standins.js faceOf)
 //   checks(T)            the pose's numeric checks for the people suite: [[ok, what], ...] (T: the suite's toolkit)
 // Names are hold kinds (`hold.k`, [a-z_]+); a built-in kind or a name taken by another pose is refused (false).
 // (Nothing made per call, CLIENT 0.2 #3: a pose is posed for a few of a frame's figures, too few for the optimiser to inline
@@ -492,6 +492,7 @@ export function holdPose(m, p, s, hold, dt, out) {
     p.chestX = (p.chestX || 0) + q * 0.5; p.elL = (p.elL || 0) + q; p.elR = (p.elR || 0) - q;
   }
   if (md.hum && !o.expr && k !== 'berth') o.expr = HUMMING_07;
+  if (def && def.shut) shutFace(o, o.expr || (s && s.expr));                // (what the pose shows, else what she feels)
   return o;
 }
 

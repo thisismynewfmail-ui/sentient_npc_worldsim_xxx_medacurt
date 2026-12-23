@@ -69,7 +69,7 @@ def grid(head, rows):
 
 
 def amounts(d):
-    """{"plates": 0.35, "silk": 0.45} -> "plates 0.35, silk 0.45"; a thing at no rate of its own stands without a number."""
+    """{"plates": 0.35, "silk": 0.45} -> "plates 0.35, silk 0.45"; a thing at no rate of its own has no number."""
     return ", ".join(k + (" %g" % v if v else "") for k, v in d.items() if not k.startswith("_"))
 
 
@@ -95,19 +95,21 @@ def built(k):
 def places(r):
     if not r["holds"]:
         return "none"
-    notes = [w for w, on in (("crowned", r["crowned"]), ("care", r["care"]), ("passing", not r["capacity"] and not r["care"])) if on]
-    return "%d%s" % (r["slots"], " (%s)" % ", ".join(notes) if notes else "")
+    notes = (("crowned", r["crowned"]), ("care", r["care"]), ("passing", not r["capacity"] and not r["care"]))
+    said = ", ".join(w for w, on in notes if on)
+    return "%d%s" % (r["slots"], " (%s)" % said if said else "")
 
 
 def kinds(KS):
     rows = []
     for k, r in KS.SPECS.items():
-        rows.append((kind_link(k), r["name"], r["alien"][0] if r["alien"] else "", "%d %s" % (r["block"]["id"], r["block"]["shape"]),
+        rows.append((kind_link(k), r["name"], r["alien"][0] if r["alien"] else "",
+                     "%d %s" % (r["block"]["id"], r["block"]["shape"]),
                      "%s: %s" % (", ".join(str(d) for d in r["deck"]), ", ".join("`%s`" % h for h in r["hall"])),
                      places(r), built(k), ", ".join(d for d, w in r["doctrine"]["wants"].items() if w > 1),
                      "build it" if r["live"] else "planned"))
-    return grid(("kind", "machine", "the Hollow's word", "block", "deck: halls", "places", "in a hive (S / M / L)", "wanted most by", "hives"),
-                rows)
+    return grid(("kind", "machine", "the Hollow's word", "block", "deck: halls", "places", "in a hive (S / M / L)",
+                 "wanted most by", "hives"), rows)
 
 
 def poses(KS):
@@ -116,7 +118,8 @@ def poses(KS):
         if not r["holds"]:
             continue
         if isinstance(r["pose"], str):
-            rows.append(("`%s`" % r["pose"], kind_link(k), "each of %d" % r["slots"] if r["slots"] > 1 else "the one", r["body"]["posture"]))
+            rows.append(("`%s`" % r["pose"], kind_link(k), "each of %d" % r["slots"] if r["slots"] > 1 else "the one",
+                         r["body"]["posture"]))
         else:                           # (a pose a place: the row's posture is the first one's, what the kind is for)
             rows += [("`%s`" % p, kind_link(k), "the %s of %d" % (("first", "second", "third", "fourth")[i], r["slots"]),
                       r["body"]["posture"] if i == 0 else "its own (the page)") for i, p in enumerate(r["pose"])]
@@ -132,11 +135,11 @@ def economy(KS):
     rows = []
     for k in KS.SPECS:
         f = {n: KS.field(k, n, 2) for n in ("draw", "idle", "shed", "makes", "eats", "stores", "tray", "heat", "mult")}
-        power = " + ".join(x for x in ("%g" % f["draw"] if f["draw"] else "", "%g idle" % f["idle"] if f["idle"] else "") if x)
+        power = " + ".join(w % x for w, x in (("%g", f["draw"]), ("%g idle", f["idle"])) if x)
         keeps = "; ".join(x for x in (amounts(f["stores"]) and "room for " + amounts(f["stores"]),
                                       amounts(f["tray"]) and "a tray of " + amounts(f["tray"])) if x)
-        rows.append((kind_link(k), power, f["shed"], "%g" % f["heat"] if f["heat"] else "", amounts(f["makes"]), amounts(f["eats"]), keeps,
-                     ", ".join(f["mult"])))
+        rows.append((kind_link(k), power, f["shed"], "%g" % f["heat"] if f["heat"] else "", amounts(f["makes"]),
+                     amounts(f["eats"]), keeps, ", ".join(f["mult"])))
     return grid(("kind", "power", "let go", "heat", "makes", "uses", "keeps", "its rate moves with"), rows)
 
 
@@ -156,9 +159,10 @@ def rule(r):
 def chores(KS):
     rows = []
     for k in KS.SPECS:
-        first = {c["job"] for c in KS.SPECS[k]["chores"]} if 1 in KS.SPECS[k]["gen"] else set()
+        # (a first hives' kind has some of its chores in a factory hive alone: its v2 fields)
+        both = {c["job"] for c in KS.SPECS[k]["chores"]} if 1 in KS.SPECS[k]["gen"] else None
         for c in KS.field(k, "chores", 2):
-            rows.append((kind_link(k), "`%s`%s" % (c["job"], "" if c["job"] in first or 1 not in KS.SPECS[k]["gen"] else " (factory)"),
+            rows.append((kind_link(k), "`%s`%s" % (c["job"], "" if both is None or c["job"] in both else " (factory)"),
                          " or ".join(c["caste"]), "%g s" % c["dur"], "`%s`" % rule(c["when"]), amounts(c["needs"]),
                          "%g h" % c["unseen_h"] if c["unseen_h"] else "never"))
     return grid(("kind", "job", "who", "takes", "opens when", "with", "unseen, done after"), rows)
@@ -224,8 +228,8 @@ def main(argv=None):
     late = behind(page, tabs)
     said = ", ".join("%s (%d lines)" % x for x in late)
     if a.check:
-        print("hollow_docs: " + ("docs/hollow.md is behind the registry in: %s - paste the page --out writes" % said if late
-                                 else "docs/hollow.md says what the registry says (%d tables)" % len(tabs)))
+        print("hollow_docs: docs/hollow.md " + ("is behind the registry in: %s - paste the page --out writes" % said if late
+                                                else "says what the registry says (%d tables)" % len(tabs)))
         return 1 if late else 0
     os.makedirs(a.out, exist_ok=True)
     alone = "\n\n".join("%s\n%s\n%s" % (marks(n)[0], tabs[n], marks(n)[1]) for n in NAMES) + "\n"

@@ -53,6 +53,8 @@ except through a kind's own bg hook.
     pending(hive, nid), cancel(H, hive, nid)   her pending move / dropped with its reservation
     io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
     io_step(H, hive, now)   the queue's work this beat, within what the beat's budget has left
+    forget(hid=None, hive=None)   what is kept in memory of a hive (or of every one) let go: its queue, its budget, its
+                            order, the landings since its last beat
     io_moves(H, hive)       the allocator's bg budget a decision (5.10): IO_MOVES for every CANTOR_AT["near"] s until the
                             next one where moves land between the beats too (H.lands_between: the manager), else what the
                             beats alone can land, at most IO_MOVES
@@ -157,22 +159,6 @@ _SEQ = [0]
 _BETWEEN = {}                   # hive id -> (the record, [landing]): what landed since its last beat, for the next one's ledger
 _BUD = {}                       # hive id -> [now, loads left, writes left, the record]: the beat's I/O budget
 LAST = {}                       # hive id -> the last beat's {"worked", "landed", "loads", "writes", "ops", "t"} (tests)
-
-
-def forget(hives):
-    """A world unloaded (manager.shutdown): the runtime tables of its hives ({id: record}) let go - the I/O queue, the
-    beat's budget, the landings since the last one, the cursor's order, the last beat's record.  Another world's hive of
-    the same id keeps its own."""
-    for hid, hive in (hives or {}).items():
-        if hid in _BETWEEN and _BETWEEN[hid][0] is hive:
-            _BETWEEN.pop(hid)
-        if hid in _IOQ and _IOQ[hid]["hive"] is hive:
-            _IOQ.pop(hid)
-        if hid in _BUD and _BUD[hid][3] is hive:
-            _BUD.pop(hid)
-        if hid in _ORD and _ORD[hid][2] is hive.get("devices"):
-            _ORD.pop(hid)
-        LAST.pop(hid, None)
 
 
 # ====================================================================== small helpers
@@ -726,8 +712,10 @@ def unreserve(dev, slot=None, nid=None):
     return n
 
 
-def free_slot(dev, nid=None):
-    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+def free_slot(dev, nid=None, hive=None, sm=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first), and hers to have (the kind's
+    slot_ok, devices.slot_ok: hive and sm - her index entry - are what it is asked with)."""
+    from .devices import slot_ok
     occ = dev.get("occ") or ()
     res = dev.get("res") if isinstance(dev.get("res"), list) else ()
     mine = None
@@ -739,7 +727,7 @@ def free_slot(dev, nid=None):
         if r is not None and r == nid:
             mine = i
             break
-        if r is None and first is None:
+        if r is None and first is None and slot_ok(hive, dev, i, sm):
             first = i
     return mine if mine is not None else first
 
@@ -752,15 +740,17 @@ def _leaving(hive, dev, slot):
     return m if m is not None and m.get("to") != dev.get("id") else None
 
 
-def _swap_slot(H, hive, dev, nid):
+def _swap_slot(H, hive, dev, nid, sm=None):
     """A place for nid in a full device: the one of a woman already on her way out of it (her own pending move), promised
-    to nobody else - of several the one free soonest; never one whose emptying waits, move by move, on nid's own place.
+    to nobody else, and hers to have (devices.slot_ok) - of several the one free soonest; never one whose emptying waits,
+    move by move, on nid's own place.
     (slot, the clock time it is free) or (None, None).  The Heart's handover (5.10): one in as the other goes, planned
     in one decision, the place never two women's."""
+    from .devices import slot_ok
     best = (None, None)
     for i in range(len(dev.get("occ") or ())):
         m = _leaving(hive, dev, i)
-        if m is None or reserved(dev, i) not in (None, nid) or _num(m.get("eta"), None) is None:
+        if m is None or reserved(dev, i) not in (None, nid) or _num(m.get("eta"), None) is None or not slot_ok(hive, dev, i, sm):
             continue
         x, seen, ring = m, set(), False
         while x is not None and not ring:
@@ -895,6 +885,24 @@ def queued(hive, key=None):
     if e is None or e["hive"] is not hive:
         return False if key is not None else 0
     return key in e["k"] if key is not None else len(e["q"])
+
+
+def forget(hid=None, hive=None):
+    """What this module keeps in memory of the hive `hid` - or, None, of the whole world - let go: the cursor's order, the
+    I/O queue, the beat's budget, the landings since its last beat and the last beat's count.  Each holds the hive's
+    record, so a world unloaded or a hive gone stays in memory until this is called.  Operations still queued are dropped
+    with the queue (their hive is not there to work on; a caller tries again).  Nothing of the record itself changes, and
+    a hive forgotten while it lives begins these afresh at its next beat.  Any number of times.  hive: only what is kept
+    of this very record (a world is unloaded in the background: the next one's hive of the same id keeps its own)."""
+    if hid is None:
+        for kept in (_ORD, _IOQ, _BUD, _BETWEEN, LAST):
+            kept.clear()
+        return
+    for kept, its in ((_ORD, lambda e: e[2] is hive.get("devices")), (_IOQ, lambda e: e["hive"] is hive),
+                      (_BUD, lambda e: e[3] is hive), (_BETWEEN, lambda e: e[0] is hive)):
+        if hid in kept and (hive is None or its(kept[hid])):
+            kept.pop(hid)
+    LAST.pop(hid, None)
 
 
 def io_step(H, hive, now=None):
@@ -1237,9 +1245,9 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot, free_t = free_slot(dev, nid), None
+    slot, free_t = free_slot(dev, nid, hive, sm), None
     if slot is None:
-        slot, free_t = _swap_slot(H, hive, dev, nid)
+        slot, free_t = _swap_slot(H, hive, dev, nid, sm)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1376,7 +1384,7 @@ def _landing(H, hive, m, sm, dev):
     if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
         if isinstance(slot, int) and _usable(hive, dev, slot, nid):
             return dev, slot
-        s2 = free_slot(dev, nid)
+        s2 = free_slot(dev, nid, hive, sm)
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
@@ -1384,7 +1392,7 @@ def _landing(H, hive, m, sm, dev):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
-            s3 = free_slot(d2, nid)
+            s3 = free_slot(d2, nid, hive, sm)
             if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
                 return d2, s3
     return None
