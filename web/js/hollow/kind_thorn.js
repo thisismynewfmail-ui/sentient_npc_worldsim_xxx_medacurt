@@ -241,13 +241,17 @@ function ties(D, dev, v, f) {
       v.rise.y = w.y + c.r * 1.35 - a.y; D._toWorld(dev, a); D._toWorld(dev, b);   // (the hoop's height as a vector)
       T.set(i, a, b, -1, 0.011, v.rise);
     }
-    if (st.line) {
-      V2.x = 0; V2.y = -m.B.lowerArm * 0.12; V2.z = -m.B.armD * 0.5; m.j.elbowL.localToWorld(V2);
-      v.a.x = LINE_AT[0]; v.a.y = LINE_AT[1]; v.a.z = LINE_AT[2]; D._toWorld(dev, v.a);
-      T.set(2, v.a, V2, 0.1, 0.008);
-    } else T.hide(2);
+    if (st.line) { V2.x = 0; V2.y = -m.B.lowerArm * 0.12; V2.z = -m.B.armD * 0.5; m.j.elbowL.localToWorld(V2); v.inner.copy(V2); }
     if (s.tmp > 0.2) D._raise(m, 0.45);
-  } else { T.hide(0); T.hide(1); T.hide(2); }
+  } else { T.hide(0); T.hide(1); }
+  // (drawn out, its tip runs back from her arm into the root's mouth and is gone; put in, it comes the same way)
+  s.line += ((m && st.line ? 1 : 0) - s.line) * (1 - Math.exp(-f.dt * 2.2));
+  if (s.line > 0.04) {
+    const a = v.a, q = s.line > 0.985 ? 1 : s.line;
+    a.x = LINE_AT[0]; a.y = LINE_AT[1]; a.z = LINE_AT[2]; D._toWorld(dev, a);
+    V2.x = a.x + (v.inner.x - a.x) * q; V2.y = a.y + (v.inner.y - a.y) * q; V2.z = a.z + (v.inner.z - a.z) * q;
+    T.set(2, a, V2, 0.1, 0.008);
+  } else T.hide(2);
   T.commit();
 }
 
@@ -378,8 +382,8 @@ const KIND = {
     v.pole = [new THREE.Vector3(-0.8, 0.7, 0.15), new THREE.Vector3(0.8, 0.62, 0.15)];
     v.wrist = [new THREE.Vector3(...HIGH[0]), new THREE.Vector3(...HIGH[1])]; v.arm = [new THREE.Vector3(-0.42, 1.1, 0.1), new THREE.Vector3(0.42, 1.1, 0.1)];
     v.elbow = [new THREE.Vector3(), new THREE.Vector3()]; v.tip = [new THREE.Vector3(), new THREE.Vector3()];
-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0);
-    v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01 };
+    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0); v.inner = new THREE.Vector3();
+    v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01, line: 0.01 };
     v.n = { dose: -1, vi: -1, gold: -1, gall: -1, turn: 9, pin: -1, tip: -1 };
     v.hue = null; v.ember = null; v.tick = 0; v.heard = 0; v.leaf = 0;
   },

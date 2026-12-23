@@ -111,7 +111,7 @@ whole device wins over the ember's.
 | the column in the glass moves | `st.press` |
 | vials on the wheel | `st.vi` |
 | three galls on the trunk, ridged and full or shrunken | `st.gall` |
-| the line from the root to her elbow | `st.line` |
+| the line from the root to her elbow; drawn out, it runs back into the root | `st.line` |
 | the rings of the glyph | `st.clue` |
 
 ## What it never does
