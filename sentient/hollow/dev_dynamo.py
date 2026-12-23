@@ -14,7 +14,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR
-from .devices import register, KINDS, hive_hand, HIVE_VERB, ache
+from .devices import register, KINDS, hive_hand, HIVE_VERB, ache, raise_alarm
 from .dev_basic import Dynamo as _Dynamo
 
 SPIN_PER = 0.25        # rad/s for every walker on her feet
@@ -180,17 +180,10 @@ class Dynamo(_Dynamo):
         pos = [a[0] + 0.5, a[1] + 0.5, a[2] + 0.5]
         H.s.app.broadcast({"t": "fx", "kind": "hollow_crack", "pos": pos})
         H.devices.touch(dev, now=True)
-        hive["alarm"] = round(clamp(float(hive.get("alarm", 0.0) or 0.0) + 0.1), 4)
         H.log("The Lumen Dynamo of %s was jammed." % hive.get("name", "a hive"), hive.get("id"))
-        try:
-            H.s.npcs.hear_noise(pos, 0.85, "bang", by)
-        except Exception:
-            errors.report("the Lumen Dynamo: the jam heard", who=dev.get("id"))
-        try:
-            from . import alien_mind as AM
-            AM.on_alarm(H, hive, "noise", None, by, pos=tuple(a))
-        except Exception:
-            errors.report("the Lumen Dynamo: the alarm", who=dev.get("id"))
+        # (the crack of bone heard, the hive's alarm, its minds turned to the axle - through the one alarm door,
+        #  integration F-5: nothing at all raised or heard for the player in creative mode, F-6)
+        raise_alarm(H, hive, "noise", 0.1, by, pos=tuple(pos), noise=("bang", 0.85))
         if conn is not None:
             H.s.send(conn, {"t": "notify", "kind": "info", "text": "The axle jams with a crack of bone; the great wheel shudders "
                                                                    "to a stop."})

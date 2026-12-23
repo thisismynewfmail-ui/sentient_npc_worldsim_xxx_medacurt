@@ -37,6 +37,7 @@ from ..life.genome import random_animal, animal_phenotype, Genome
 from ..items import items as I
 from ..ai import nav
 from ..persist import writer
+from . import beasts as BEASTS
 from . import ecology as ECO
 from .clock import DAY_SECONDS
 from .wildlife import WildMind
@@ -133,6 +134,7 @@ class Creature:
         self.alert = 0.0
         self.seen = None                 # (id, pos, distance, when) of what it last noticed
         self.wounds = 0.0                # bites taken from other animals (see fauna.kill_wounds)
+        self.harm = 0.0                  # ... and what people's weapons have done to it (beasts.py wound)
         self.air = False                 # flying
         self.alt = 0.0                   # the height it flies at
         self.landing = False
@@ -141,6 +143,7 @@ class Creature:
         self.shore = None
         self.shore_t = 0.0
         self.goal = None
+        self.pull = None          # (x, z, until, 1 or -1): a voice that says it is all right, or one it runs from (androids/dark.py)
         self.goal_t = 0.0
         self.safe = None
         self.settle = 0.0
@@ -163,6 +166,14 @@ class Creature:
         self.transient = False           # outside the ecology and not kept: not saved, gone when far
         self.left = False                # (transient) gone off out of the world - a raider that withdrew
         self.eaten_by = None
+        # struck (sentient/sim/beasts.py): until when a blow has it, and has it on its side; the shove of it; how much heart it
+        # has lost to it; whom it runs from, whom it has learnt to keep clear of; how much of its speed is left
+        self.reel_until = self.down_until = self.chill_until = 0.0
+        self.reel_dt = self.push = self.off = None
+        self.daunt = (0.0, 0.0)
+        self.wary = {}
+        self.pace = 1.0
+        self.mk_sent, self.mk_t = None, -999
         self.raid = None                 # the raid (CreatureManager.raids) it came with, if any
         self.grave = False               # risen from a town's graveyard (the grave setting): its haunt is the town
 
@@ -179,6 +190,10 @@ class Creature:
             return not str(self.target).startswith("c")
         return False
 
+    def vigour(self):
+        """0..1: how well it still is."""
+        return BEASTS.vigour(self)
+
     def young(self, now):
         return self.born is not None and now - self.born < ECO.ADULT_DAYS * DAY_SECONDS
 
@@ -190,7 +205,9 @@ class Creature:
         bite = sp[4] if sp else 6
         out = {"id": self.id, "skills": {"unarmed": 0.5}, "stats": {"agility": 0.5 * self.phen.get("speed", 1.0), "strength": 0.6},
                "body": self.body, "outfit": {}, "held": {"k": "_claws"}, "pos": self.pos, "name": "the " + self.label(),
-               "dmg_scale": max(0.1, bite / 6.0) * self.size}
+               "dmg_scale": max(0.1, bite / 6.0) * self.size, "yaw": self.yaw, "unconscious": self.body.unconscious, "down": self.anim == "down",
+               "moving": abs(self.vel[0]) + abs(self.vel[2]) > 1.0,
+               "height": max(0.15, self.h * self.size), "half": max(0.1, self.w * self.size)}       # (how big a mark it makes)
         if sp and (sp[6] in ("small", "insect") or sp[1] < 0.5):
             out["parts"] = ["l_shin", "r_shin", "l_foot", "r_foot"] + (["l_thigh", "r_thigh"] if sp[1] >= 0.35 else [])
         return out
@@ -212,8 +229,9 @@ class Creature:
             d["tamed"] = True
         if self.body.health() < 0.995 or self.owner is not None:
             d["body"] = self.body.to_json()
-        if self.wounds:
-            d["wounds"] = round(self.wounds, 2)
+        for k in ("wounds", "harm"):
+            if getattr(self, k):
+                d[k] = round(getattr(self, k), 2)
         return d
 
     def to_json(self):
@@ -240,7 +258,7 @@ class Creature:
         c.tamed = bool(d.get("tamed", c.owner is not None))
         c.hunger = float(d.get("hunger", c.hunger))
         c.thirst = float(d.get("thirst", c.thirst))
-        c.wounds = float(d.get("wounds", 0.0) or 0.0)
+        c.wounds, c.harm = float(d.get("wounds", 0.0) or 0.0), float(d.get("harm", 0.0) or 0.0)
         if d.get("body"):
             try:
                 c.body = Body.from_json(d["body"])
@@ -506,7 +524,7 @@ class CreatureManager:
         r = self.raids.get(c.raid)
         if r is None or r["over"]:
             return True
-        if self.rt > r["until"] or c.body.health() < 0.5:
+        if self.rt > r["until"] or c.vigour() < 0.5:
             return True
         if self.rt > r["check"]:
             r["check"] = self.rt + 2.0
@@ -880,6 +898,8 @@ class CreatureManager:
                 c.age_t += dt
                 if c.age_t > 120:
                     dead.append(c.id)
+                elif not c.on_ground and c.age_t < 15.0 and c.spec["move"] != "swim" and not c.in_water:
+                    mind._physics(c, dt)                   # (shot out of the sky, or in the middle of a leap: down it comes)
                 continue
             d = math.hypot(c.pos[0] - px, c.pos[2] - pz)
             if c.transient and (d > DROP_R or c.left):
@@ -907,6 +927,11 @@ class CreatureManager:
                 # system) once the bleeding has stopped: an animal that got away is not a bite from death for ever
                 if c.wounds > 0.0 and b.total_bleed() < 0.1:
                     c.wounds = max(0.0, c.wounds - FA.kill_wounds(c.species, c.size) * 0.03 * (bdt / 50.0) * (0.5 + b.immune))
+                if BEASTS.ebbs(c, bdt):
+                    self.kill(c)
+                    continue
+                if c.pace < 1.0 or b.pain > 0.1:
+                    c.pace = BEASTS.pace(c, now)
                 # an animal's hunger and thirst are its own (see wildlife.py); the body only keeps its wounds
                 b.hunger = b.thirst = b.dehyd = b.starve = 0.0
                 b.energy = 1.0
@@ -971,10 +996,12 @@ class CreatureManager:
                 continue
             e = {"id": c.id, "type": "creature", "sp": c.species, "model": c.model, "p": [round(v, 3) for v in c.pos],
                  "yaw": round(c.yaw, 3), "anim": c.anim, "dead": not c.alive, "size": round(c.size, 2), "coat": c.coat(season),
-                 "spots": c.phen["spots"], "hp": round(c.body.health(), 2), "name": c.name, "hostile": c.hostile,
+                 "spots": c.phen["spots"], "hp": round(c.vigour(), 2), "name": c.name, "hostile": c.hostile,
                  "w": c.w, "h": c.h, "owner": c.owner, "sex": c.genome.sex}
             if c.air:
                 e["air"] = 1
+            if c.body.marks or c.pace < 1.0 or c.body.unconscious or c.down_until > 0.0:
+                BEASTS.shown(c, self.s.clock.t, self.tick, e)
             out.append(e)
         return out
 

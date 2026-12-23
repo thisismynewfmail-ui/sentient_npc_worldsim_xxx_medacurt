@@ -26,6 +26,13 @@ no game, under 3 s.
   L7  the vault-read API: stock_items and take (reserves, care debts, the commonest stones first, items by identity)
   L8  a v2 hive's store and drop_on_line; the standing belt's goods; the pipeline (in transit, never drawable); the
       hive's items left on a belt out of sight delivered; a junk save made sane; the timing
+  L9  no chest offers more than a non-care hand may take: stale offers written over at once (the open chest too, its
+      window to the joined tabs or the opener alone), a care reserve that rises with the chest held open or opened
+      later (sec_reserve_rise); what a take outran owed and paid out of the stock's free goods - the race in the
+      game's tick order, the same with after_beat, a scripted client racing every pass, lumen owed paid only above
+      the care reserve (sec_owed); a watched long beat's fx; a stone with only a "from" is bait
+  L10 junk vault records (tile["mir"]) and junk shown records never wedge the mirror nor bank goods twice
+      (sec_junk_tile)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_logistics.py
 """
@@ -174,7 +181,7 @@ def rig(kinds=None, player=FAR):
     H.s.world = World()
     H.s.entities = Entities()
     H.s.player.pos = list(player)
-    hive = HS.v2_hive(H, kinds=kinds)
+    hive = HS.v2_hive(H, kinds=kinds if kinds is not None else HS.first_kinds())
     plan = HS.load_plan()
     a = hive["a"]
     a["gullets"] = [{"id": g["id"], "deck": g["deck"], "a": wv(g["a"]), "s": wv(g["s"]), "dock": wv(g["dock"])}
@@ -701,6 +708,13 @@ def sec_mirror():
     check(near(ECO.stock_of(hive, "gems"), g0 + 3) and len(hive["vault_q"]) == q0 + 1 and al.calls == []
           and L._mix(hive, "gems").get("gem_sapphire") == 3,
           "a chest with old contents and no record: its stones join the gems (mix kept), the hammer the hoard; no alarm")
+    H.logi.mirror(hive)
+    g1 = ECO.stock_of(hive, "gems")
+    got = take_all(tile_of(H, v[0]), "gem_sapphire")
+    with Alarms():
+        H.logi.mirror(hive)
+    check(got == 3 and near(ECO.stock_of(hive, "gems"), g1 - 3) and L._mix(hive, "gems").get("gem_sapphire") is None,
+          "the three sapphires chest 0 shows, taken: the gems -3 and the sapphires gone from the mix by their key")
     # nothing is written far from the Vault Hall; the first pass after the player left reconciles once
     H.logi.mirror(hive)
     t0 = tile_of(H, v[0])
@@ -773,6 +787,19 @@ def sec_hoard():
           and L.klass(dict(I.make("ring_gold", 1), owner="w3")) == "bait",
           "a stone taken from a person (owner or from) is a valuable - bait, kept by its identity; an untagged one is "
           "the hive's own product")
+    # a stone that carries only a "from" (a raid's haul, nobody's name on it) is a person's too (finding D)
+    gem_f = {"k": "gem_topaz", "n": 1, "from": "raid"}
+    H2, h2 = rig()
+    h2["vault_q"] = [I.make("bread", 1)]
+    g0 = ECO.stock_of(h2, "gems")
+    L.hoard_add(h2, [I.make("gem_topaz", 2)], "raid", frm="raid")
+    rt_f = L.hoard_route(h2, 10)
+    check(L.klass(gem_f) == "bait" and L.product(gem_f) is None and [r["k"] for r in rt_f] == ["bread"]
+          and near(ECO.stock_of(h2, "gems"), g0) and L._mix(h2, "gems").get("gem_topaz") is None
+          and h2["vault_q"] == [dict(I.make("gem_topaz", 2), **{"from": "raid"})] and L.stock_items(h2, "bait") == 2
+          and lg_of(h2)["sorted"] == 1,
+          "a stone with only a 'from' (no owner) is bait too: the router banks the bread and keeps the two topazes "
+          "by their identity, sorted, the gems stock untouched")
     L.hoard_add(hive, [I.make("bread", 5), I.make("bandage", 4)], "raid")
     rt = L.hoard_route(hive, 3)
     check(sum(r["n"] for r in rt) == 3
@@ -998,14 +1025,15 @@ def sec_journey():
 
 
 class Interact:
-    """The game's interact as the mirror sees it: the open container's message sent to a client (recorded)."""
+    """The game's interact as the mirror sees it: the open container's message sent to a connection (its id recorded);
+    one connection that joined the game (app.clients: {"id", "player", ...} as app.connect makes them)."""
     def __init__(self, H):
         self.sent = []
         H.s.interact = self
-        H.s.app.clients = ["conn"]
+        H.s.app.clients = [{"id": 1, "player": "p", "joined": 1.0}]
 
     def _send_container(self, conn):
-        self.sent.append(conn)
+        self.sent.append(conn["id"])
 
 
 def take_all(t, key=None):
@@ -1074,7 +1102,7 @@ def sec_stale():
     t1b = tile_of(H, v[1])
     got = take_all(t1b, "lumen_cell")
     tick(H)
-    check(shown == 32 and t1b is not t1 and got == 0 and ia.sent == ["conn"] and near(ECO.lumen_total(hive), before)
+    check(shown == 32 and t1b is not t1 and got == 0 and ia.sent == [1] and near(ECO.lumen_total(hive), before)
           and not eco["stats"].get("looted_short"),
           "care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no "
           "cell and its window is sent again - nothing of the reserve can be taken")
@@ -1095,7 +1123,7 @@ def sec_stale():
     t1b = tile_of(H, v[1])
     got = take_all(t1b, "chitin_plate")
     tick(H)
-    check(shown == 10 and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and ia.sent == ["conn"]
+    check(shown == 10 and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and ia.sent == [1]
           and near(eco["stats"]["looted"].get("plates", 0.0), 1.0) and not eco["stats"].get("looted_short"),
           "chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window "
           "sent again); the player takes it - debited 1, nothing made from nothing")
@@ -1226,6 +1254,228 @@ def sec_stale():
     stones = sum(int(s["n"]) for s in tile_of(H, v[0])["inv"] if s and s["k"].startswith("gem_") and not s.get("geode"))
     check(stones == 0 and L.take(hive, "gems", 2, "core") == 0 and near(ECO.stock_of(hive, "gems"), 5.0),
           "a care debt on the gems: chest 0 shows no stone and take(gems) gives none")
+    # the open chest's window goes to the connection that holds it (the re-verifier's finding C): never to a socket
+    # that did not join (the menu); only to the opener once p.open names it (interact's hand-off)
+    H, hive = rig()
+    eco = hive["eco"]
+    ia = Interact(H)
+    H.s.app.clients = [{"id": 1, "player": "p"}, {"id": 2, "player": "p"}, {"id": 3, "player": None}]
+    eco["stock"]["plates"] = 10.0
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    ECO.draw(hive, "plates", 9.0)
+    tick(H)
+    joined = list(ia.sent)
+    H.s.player.open = {"kind": "container", "pos": list(v[1]), "conn": 2}
+    ECO.draw(hive, "plates", 1.0)
+    tick(H)
+    check(joined == [1, 2] and ia.sent[len(joined):] == [2],
+          "the open chest written over: its window goes to the joined tabs, never to the menu's socket (%s); once "
+          "p.open names the opener, to it alone (%s)" % (joined, ia.sent[len(joined):]))
+
+
+@guarded
+def sec_reserve_rise():
+    """A care reserve that rises with no draw at all - two more women held in care kinds (the re-verifier's finding
+    A): chest 1's cells that now lie under the reserve are offered no longer.  The chest held open is written over at
+    the next tick (its window sent again) and a take is debited in full; a closed chest at the first tick it is held
+    open.  The reserves are worked out (a pass over the devices) only while a vault is held open."""
+    def setup():
+        H, hive = rig()
+        eco = hive["eco"]
+        ia = Interact(H)
+        HS.fill(H, hive, 2, kinds=("berth", "cradle"))
+        res0 = ECO.care_reserve(hive)
+        hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res0)) + 6, 0.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)
+        return H, hive, eco, ia, res0
+    H, hive, eco, ia, res0 = setup()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    shown0 = inv_count(tile_of(H, v[1]), "lumen_cell")
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    HS.fill(H, hive, 2, kinds=("berth", "cradle"), prefix="x")
+    res1, bat = ECO.care_reserve(hive), ECO.lumen_total(hive)
+    tick(H)
+    t1b = tile_of(H, v[1])
+    shown1 = inv_count(t1b, "lumen_cell")
+    got = take_all(t1b, "lumen_cell")
+    with Alarms():
+        tick(H)
+    after = ECO.lumen_total(hive)
+    check(res1 > res0 + 1.0 and shown0 == int(bat - res0) and shown1 == int(math.floor(bat - res1 + 1e-9)) > 0
+          and got == shown1 and near(bat - after, got) and after >= res1 - 1e-9 and len(ia.sent) == 1
+          and not eco["stats"].get("looted_short"),
+          "the care reserve rises %.2f -> %.2f (two more women in care) while chest 1 is held open with %d cells: at "
+          "the next tick it offers the %d above the new reserve (its window sent again); the %d taken are debited in "
+          "full (battery %.2f -> %.2f), nothing counted short" % (res0, res1, shown0, shown1, got, bat, after))
+    H, hive, eco, ia, res0 = setup()
+    HS.fill(H, hive, 2, kinds=("berth", "cradle"), prefix="x")
+    res1 = ECO.care_reserve(hive)
+    calls = [0]
+    real = ECO.reserve_of
+
+    def counted(h, r):
+        calls[0] += 1
+        return real(h, r)
+    ECO.reserve_of = counted
+    try:
+        tick(H, 5)
+        idle = calls[0]
+        stale = inv_count(tile_of(H, v[1]), "lumen_cell")
+        H.s.player.open = {"kind": "container", "pos": list(v[1])}
+        tick(H)
+        held = calls[0] - idle
+    finally:
+        ECO.reserve_of = real
+    opened = inv_count(tile_of(H, v[1]), "lumen_cell")
+    check(idle == 0 and held > 0 and opened == int(math.floor(ECO.lumen_total(hive) - res1 + 1e-9)) and len(ia.sent) == 1,
+          "the same rise with chest 1 closed: five ticks read no reserve (%d reads; still %d cells shown until it is "
+          "opened or the pass comes); held open, at its first tick it is written over to the %d above the reserve, "
+          "its window sent" % (idle, stale, opened))
+    # the cheap form keeps the reserve as it stood: a care draw on the cells of a closed chest 1 is seen at once
+    H, hive, eco, ia, res0 = setup()
+    ECO.draw(hive, "lumen", 2.5, care=True)
+    tick(H)
+    check(inv_count(tile_of(H, v[1]), "lumen_cell") == int(math.floor(ECO.lumen_total(hive) - res0 + 1e-9)) == 3,
+          "care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the "
+          "reserve as it stood at the last pass, no pass over the devices)")
+
+
+@guarded
+def sec_owed():
+    """The one tick a draw can race a take (the re-verifier's finding B): a chest written in a tick's logistics step,
+    the hive's beat drawing after it, the next tick's messages opening the chest, taking everything and shutting it.
+    The take is debited at once only from what a non-care hand may take; what it outran is owed and paid out of the
+    stock's free goods as they come - no chest offers that stock meanwhile, take() and stock_items count without it.
+    Nothing is made from nothing, however often a scripted client races; with Logistics.after_beat right after the
+    beat (WP-30's call) the race never happens."""
+    def setup():
+        H, hive = rig()
+        hive["eco"]["stock"]["plates"] = 10.0
+        Interact(H)
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)                                  # (the pass: chest 1 offers the 10 plates)
+        return H, hive, hive["eco"], [tuple(c) for c in hive["a"]["vaults"]]
+
+    def batch(H, v):                                      # (one tick's messages: open, take every plate, shut)
+        H.s.player.open = {"kind": "container", "pos": list(v[1])}
+        got = take_all(tile_of(H, v[1]), "chitin_plate")
+        H.s.player.open = None
+        return got
+    H, hive, eco, v = setup()
+    shown = inv_count(tile_of(H, v[1]), "chitin_plate")
+    ECO.draw(hive, "plates", 9.0)                         # (the hive's beat, after the tick's logistics step)
+    got = batch(H, v)
+    with Alarms():
+        tick(H)
+    lg, st = lg_of(hive), eco["stats"]
+    owed1 = dict(lg["owed"])
+    check(shown == 10 and got == 10 and near(ECO.stock_of(hive, "plates"), 0.0) and owed1 == {"plates": 9.0}
+          and near(st["looted"]["plates"], 10.0) and near(st["looted_short"]["plates"], 9.0)
+          and inv_count(tile_of(H, v[1]), "chitin_plate") == 0,
+          "the race: chest 1 written with 10 plates, the beat draws 9 after the step, the next tick's messages take "
+          "all 10 - 1 debited at once, the 9 it outran owed (%s), nothing offered" % owed1)
+    ECO.put(hive, "plates", 4.0)
+    early = (L.take(hive, "plates", 4, "use"), L.stock_items(hive, "plates"), L.stock_items(hive, "chitin_plate"))
+    H.logi.beat(hive, H.now() + 1.0)
+    mid = (dict(lg["owed"]), ECO.stock_of(hive, "plates"))
+    ECO.put(hive, "plates", 12.0)
+    H.logi.beat(hive, H.now() + 2.0)
+    H.s.tick_n += 100
+    H.logi.step(0.05)
+    check(early == (0, 0, 0) and mid == ({"plates": 5.0}, 0.0) and lg["owed"] == {}
+          and near(ECO.stock_of(hive, "plates"), 7.0) and near(st["looted_paid"]["plates"], 9.0)
+          and inv_count(tile_of(H, v[1]), "chitin_plate") == 7,
+          "what is owed comes first: 4 plates made - nobody can take them (take 0, stock_items 0) and the beat pays "
+          "them (5 still owed); 12 more - the 5 paid, chest 1 offers the 7 left: 10 + 16 made - 9 used - 10 taken = 7")
+    # the hand-off's tick order: Logistics.after_beat right after the beat writes the chest over before the next take
+    H, hive, eco, v = setup()
+    ECO.draw(hive, "plates", 9.0)
+    ran = H.logi.after_beat(hive)
+    got = batch(H, v)
+    with Alarms():
+        tick(H)
+        H.s.tick_n += 100                                  # (a chest never held open at a tick: booked at the pass)
+        H.logi.step(0.05)
+    check(ran is True and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and lg_of(hive)["owed"] == {}
+          and not eco["stats"].get("looted_short") and near(eco["stats"]["looted"]["plates"], 1.0),
+          "with after_beat right after the beat (WP-30's call) chest 1 offers the 1 plate left before the next "
+          "tick's messages: 1 taken, 1 debited, nothing owed")
+
+    # a scripted client opening, taking all and shutting every tick, the beat's draws on the pass ticks
+    def scripted(after):
+        H, hive = rig()
+        eco = hive["eco"]
+        Interact(H)
+        v = [tuple(c) for c in hive["a"]["vaults"]]
+        eco["stock"]["plates"] = 20.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        taken, peak = 0, 0.0
+        with Alarms():
+            for i in range(1000):
+                H.s.tick_n += 1
+                taken += batch(H, v)
+                H.logi.step(0.05)
+                if i % 20 == 0:
+                    ECO.draw(hive, "plates", 3.0)          # (consumption above production)
+                    if after:
+                        H.logi.after_beat(hive)
+                if i % 7 == 3:
+                    ECO.put(hive, "plates", 20.0 / 7.0)
+                peak = max(peak, _fin_owed(hive))
+            for i in range(300):                           # (the client stops; production goes on)
+                H.s.tick_n += 1
+                H.logi.step(0.05)
+                if i % 7 == 3:
+                    ECO.put(hive, "plates", 20.0 / 7.0)
+        st = eco["stats"]
+        g = lambda k: st.get(k, {}).get("plates", 0.0)    # noqa: E731
+        return taken, g("looted"), g("looted_short"), g("looted_paid"), _fin_owed(hive), peak
+    a, b = scripted(False), scripted(True)
+    check(a[2] > 0 and near(a[0], a[1]) and near(a[2], a[3]) and a[4] == 0.0 and a[5] <= 32
+          and near(b[0], b[1]) and b[2] == 0.0,
+          "a scripted client racing every pass for 50 s: %d plates taken, every one booked; %.1f outran a draw - "
+          "all paid back (%.1f), none still owed, never more than %.0f owed at once - nothing made from nothing; with "
+          "after_beat: %d taken, none outran" % (a[0], a[2], a[3], a[5], b[0]))
+    # D3 under what is owed: lumen owed is paid only above the care reserve
+    H, hive = rig()
+    eco = hive["eco"]
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 40, 0.0
+    hall(H, hive)
+    H.logi.mirror(hive)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    ECO.draw(hive, "lumen", ECO.lumen_total(hive) - (res - 0.5), care=True)
+    got = take_all(tile_of(H, v[1]), "lumen_cell")
+    with Alarms():
+        H.logi.mirror(hive)
+    o1, b1 = dict(lg_of(hive)["owed"]), ECO.lumen_total(hive)
+    ECO.put(hive, "lumen", 20.0)
+    H.logi.beat(hive, H.now() + 1.0)
+    o2, b2 = dict(lg_of(hive)["owed"]), ECO.lumen_total(hive)
+    ECO.put(hive, "lumen", 20.0)
+    H.logi.beat(hive, H.now() + 2.0)
+    b3 = ECO.lumen_total(hive)
+    check(got == 32 and o1 == {"lumen": 32.0} and near(b1, res - 0.5) and near(b2, res) and near(o2["lumen"], 12.5)
+          and near(b3, res + 7.5) and lg_of(hive)["owed"] == {} and "lumen" not in eco["debt"],
+          "D3 with lumen owed: 32 cells taken in the tick care drew the battery under its reserve - all owed, the "
+          "battery stays %.2f; 20 cells charged: the %.2f above the reserve paid, the battery back at the reserve "
+          "(%.2f still owed); 20 more: the rest paid, the battery %.2f = the reserve + 7.5"
+          % (b1, b1 + 20.0 - b2, o2.get("lumen", 0.0), b3))
+
+
+def _fin_owed(hive):
+    return float(L._st(hive)["owed"].get("plates", 0.0))
 
 
 @guarded
@@ -1260,6 +1510,26 @@ def sec_post():
         r = H.logi.beat(hive, now + 8.0 + 90.0)
         check(r["arrived"] == 1 and r["launched"] == 11 and r["crates"] == 11 * L.CAPSULE_CRATES,
               "out of sight a 90 s beat sends a capsule a ride, closed form (%d capsules)" % r["launched"])
+        # a long beat while the player watches the station (a lag, a load): only a capsule still riding is seen - at
+        # most one fx a deck, for the rest of its ride (the re-verifier's finding D: the burst back on a long beat)
+        seen = []
+        for span in (8.0, 60.0, 400.0):
+            H, hive = rig()
+            HS.device(H, hive, "sx_pump", deck=1)
+            hive["eco"]["line"]["pneuma"] = 1.0
+            H.s.player.pos = [dock[0] + 2.0, dock[1], dock[2]]
+            L.gullet_put(hive, 2, {"n": {"plates": 3000.0}, "q": []})
+            now = H.now()
+            H.logi.beat(hive, now)
+            H.s.app.sent.clear()
+            r = H.logi.beat(hive, now + span)
+            fx = [m for m in H.s.app.sent if m.get("kind") == "hollow_capsule"]
+            riding = [c for c in lg_of(hive)["fly"] if c["eta"] > now + span]
+            seen.append((r["launched"], [m["dur"] for m in fx], [round(c["eta"] - now - span, 3) for c in riding]))
+        check([s[1] for s in seen] == [[8.0], [4.0], []] and all(s[1] == s[2] for s in seen)
+              and seen[1][0] == 7 and seen[2][0] > 7,
+              "a watched beat of 8, 60, 400 s: one fx for the one capsule still riding, its dur the rest of its ride, "
+              "none for the capsules already up (launched, durs, rides left: %s)" % (seen,))
     finally:
         HS.forget_kind("sx_pump")
 
@@ -1342,6 +1612,10 @@ def sec_junk():
           and lg["gems_q"] == {"gem_topaz": 2} and lg["sorted"] == 0 and isinstance(blob, str),
           "a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state "
           "saves as plain JSON")
+    hive["eco"]["logi"] = {"owed": {"plates": float("nan"), "nope": 3, "silk": -2, "gems": 2.0, "salt": 1e300,
+                                    "resin": "x"}}
+    check(lg_of(hive)["owed"] == {"gems": 2.0, "salt": L.UNITS_MAX},
+          "a junk save's owed goods: only stocks, finite, positive, at most %g (%s)" % (L.UNITS_MAX, lg_of(hive)["owed"]))
     hive["eco"]["logi"] = {"gullet": [{}, {"n": {"plates": 1e12}, "q": [{"k": "rope", "n": 1e15}]}, {}], "t": H.now()}
     t0 = time.time()
     r = H.logi.beat(hive, H.now() + 1.0)
@@ -1393,16 +1667,93 @@ def sec_junk():
           "(%.3f s)" % (L.Q_MAX, took))
 
 
+@guarded
+def sec_junk_tile():
+    """A vault tile's own record (tile["mir"], saved with the world) holding junk - a sig that is no JSON or no item's,
+    a count that is no count, a record that is no list - never wedges the mirror (the re-verifier's finding E): the
+    record is taken as what the chest holds - nothing booked (read as never written, the goods the chest mirrors
+    would be banked a second time) - and put right, and every other chest is mirrored as before."""
+    from sentient.core import errors
+    rope = L._sig(I.make("rope", 1))
+    entries = (["not json", 3], ["[1, 2]", 2], ['{"n": 1}', 1], ['"str"', 1], ["null", 1], ['{"k":"rope","n":2}', 2],
+               ['{ "k": "rope" }', 1], [5, 1], [rope, 0], [rope, "x"], [rope, float("nan")], [rope, 1e9])
+    records = ("x", {"a": 1}, 7)
+    cases = ([(2, "add", e) for e in entries] + [(2, "set", r) for r in records]
+             + [(1, "add", ["not json", 3]), (1, "add", [rope, -2]), (1, "set", "x"),
+                (1, "set", [['{ "k": "chitin_plate" }', 10]])])     # (chest 1's own plates under a sig written otherwise)
+    bad = []
+    for ci, how, junk in cases:
+        H, hive = rig()
+        eco = hive["eco"]
+        v = [tuple(c) for c in hive["a"]["vaults"]]
+        eco["stock"]["plates"] = 10.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)
+        t = tile_of(H, v[ci])
+        t["mir"] = (list(t.get("mir") or []) + [junk]) if how == "add" else junk
+        eco["stock"]["plates"] = 15.0                     # (a stock rose: chest 1 wants writing at the pass)
+        n0, st0 = len(errors._seen), dict(eco["stock"])
+        with Alarms() as al:
+            try:
+                H.logi.mirror(hive)
+                H.logi.mirror(hive)
+                err = None
+            except Exception as e:
+                err = "%s: %s" % (type(e).__name__, e)
+        tb = tile_of(H, v[ci])
+        ok = (err is None and len(errors._seen) == n0 and L._mir_of(tb) == L._sigs(tb["inv"]) and al.calls == []
+              and eco["stock"] == st0 and not eco.get("stats", {}).get("looted")
+              and inv_count(tile_of(H, v[1]), "chitin_plate") == 15)
+        if not ok:
+            bad.append((ci, junk, err, eco["stock"].get("plates")))
+    check(not bad, "a junk record in a vault tile (%d kinds, in chest 2 and in chest 1 over its 10 plates) never wedges "
+                   "the mirror: nothing booked or raised, no goods banked twice, the record put right and chest 1 "
+                   "written with the 15 plates (%s)" % (len(cases), bad[:2]))
+    # the chest the player holds open with a junk record: put right at the next tick, not at the next pass
+    H, hive = rig()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    tile_of(H, v[1])["mir"] = "junk"
+    tick(H)
+    check(L._mir_of(tile_of(H, v[1])) == L._sigs(tile_of(H, v[1])["inv"]),
+          "a junk record in the chest the player holds open is put right at the next tick")
+    # a junk save's shown record: a sig that names no item is dropped, a broken vault's spill books the rest
+    H, hive = rig()
+    hive["eco"]["logi"] = {"shown": [{}, {"not json": 3, "[1]": 1, rope: 2}]}
+    lg = lg_of(hive)
+    check(lg["shown"][1] == {rope: 2}, "a junk save's shown record keeps only what names an item (%s)" % lg["shown"])
+    H, hive = rig()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    lg = lg_of(hive)
+    lg["shown"][2] = {"not json": 3}
+    H.s.world.blocks[v[2]] = 0
+    n0 = len(errors._seen)
+    try:
+        H.logi.mirror(hive)
+        err = None
+    except Exception as e:
+        err = "%s: %s" % (type(e).__name__, e)
+    check(err is None and len(errors._seen) == n0 and lg["shown"][2] == {},
+          "a broken vault whose shown record names no item spills nothing to book and raises nothing (%s)" % err)
+
+
 def main():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     from sentient.core import errors
     nerr = len(errors._seen)
-    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_hoard, sec_api,
-                sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk):
+    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_reserve_rise,
+                sec_owed, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk,
+                sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
-    dt = time.time() - t0
-    check(dt < 3.0, "the suite ran in %.2f s (< 3 s)" % dt)
+    clock.judge(check, 3.0)
     if FAILS:
         print("\n%d FAILED" % len(FAILS))
         for f in FAILS:

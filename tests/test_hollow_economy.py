@@ -3,7 +3,8 @@
   E1   closed form: one 1200 s settle = 1200 settles of 1 s = 20 of 60 s - every stock and stored line within 1 %, the
        banks too, every band on the same side (a steady ledger, and one whose banks cross from FULL into DIM)
   E2   the power bands: DIM (the power factor P / 0.6), SHED (shed <= 2 idle and drawing nothing; the doctrine's own kinds
-       one band higher), RELEASE (one device a beat, lowest shed first, care holding), FAILED (that deck only: its powered
+       one band higher), RELEASE (one device every RELEASE_EVERY clock s at any step size, lowest shed first, care
+       holding), FAILED (that deck only: its powered
        holders let go, the care kinds kept), the black start (charge 1.0 -> the bank at 0.2), the wheel's own climb and the
        trunk bringing decks 1 and 2 back; care-first allocation
   E3   lumen: discharge equal to the deficit and capped (0.10 + 0.05 a String), cells spent = dis x h / CELL_E exactly
@@ -26,6 +27,7 @@
 """
 import copy
 import json
+import re
 import math
 import os
 import random
@@ -260,14 +262,28 @@ def sec_e2():
     check(up == 4 and up_mem == 2 and ECO.eff_shed(hive, sp_frame) == 3,
           "E2: the doctrine's own WANTS kinds count one band higher (harvest's frame %s, archive's Memory Loom %s)" % (
               up, up_mem))
-    # RELEASE: one device a beat, lowest shed first; care holds
+    # RELEASE: one device every RELEASE_EVERY clock s while the deck stays there (2.5's "one device a beat" at the near
+    # cadence, a rate in clock time: the same releases at the same times whatever the beat), lowest shed first; care
+    # holds.  The same hive once in beats of 0.5 s and once in one window of 2.5 s: releases at 0, 1 and 2 s
+    base_rel = copy.deepcopy((H, hive))
     order = []
-    for i in range(5):
+    for i in range(6):
         at(0.1, 0)
         order.append([x["kind"] for x in (mem, maw, fr1, be1) if not any(x["occ"])])
+    H5, hv5 = copy.deepcopy(base_rel)
+    pw5 = hv5["eco"]["power"]
+    pw5["bank"][0] = 0.1
+    H5.s.clock.t += 2.5
+    ECO.settle(H5, hv5, 2.5, H5.now())
+    one = sorted(dv["kind"] for dv in hv5["devices"].values() if dv["deck"] == 1 and dv["kind"] != "berth"
+                 and not any(dv["occ"]) and dv["kind"] in ("memory", "maw", "frame"))
     check(pw["band"][0] == "release" and order[0] == ["memory"] and order[1] == ["memory", "maw"]
-          and order[2] == ["memory", "maw", "frame"] and order[4] == ["memory", "maw", "frame"] and any(be1["occ"]),
-          "E2 RELEASE: one device a beat, lowest shed first - %s - the berth (care) holds" % [o[-1:] for o in order[:3]])
+          and order[2] == ["memory", "maw"] and order[3] == ["memory", "maw", "frame"]
+          and order[5] == ["memory", "maw", "frame"] and any(be1["occ"]) and one == ["frame", "maw", "memory"]
+          and ECO.RELEASE_EVERY == 1.0,
+          "E2 RELEASE: one device every %g clock s, lowest shed first - after beats of 0.5 s %s - the berth (care) "
+          "holds; one window of 2.5 s lets the same three go (%s)" % (ECO.RELEASE_EVERY, [o[-1:] for o in order[:4]],
+                                                                     one))
     check(any(fr2["occ"]) and any(org2["occ"]) and any(loom3["occ"]),
           "E2 RELEASE: only that deck lets go (deck 2's frame and organ, deck 3's loom held)")
     # RELEASE goes by the kind's own shed: a doctrine's WANTS kind of shed 4 is let go too, last within its band (2.5:
@@ -277,17 +293,20 @@ def sec_e2():
     ECO._ROWS.clear()
     pw2 = hive2["eco"]["power"]
     pw2["bank"][2] = 0.12
-    order2 = []
-    for i in range(4):
-        H2.s.clock.t += 1.0
-        ECO.settle(H2, hive2, 1.0, H2.now())
-        order2.append([x["kind"] for x in (d2[3], d2[2], d2[1]) if not any(x["occ"])])
+    order2, seen = [], set()
+    for i in range(12):
+        H2.s.clock.t += 0.25
+        ECO.settle(H2, hive2, 0.25, H2.now())
+        for x in (d2[3], d2[2], d2[1]):
+            if not any(x["occ"]) and x["kind"] not in seen:
+                seen.add(x["kind"])
+                order2.append((x["kind"], round(i * 0.25, 2)))
     KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
     ECO._ROWS.clear()
     check(pw2["band"][2] == "release" and ECO.eff_shed(hive2, ECO.row("sx_climb")) == 5
-          and order2[:3] == [["frame"], ["frame", "sx_heavy"], ["frame", "sx_heavy", "sx_climb"]],
+          and [k for k, _ in order2] == ["frame", "sx_heavy", "sx_climb"] and [t for _, t in order2] == [0.0, 0.75, 1.75],
           "E2 RELEASE in a labor hive: the frame (3), then the shed-4 kinds - the labour line the doctrine wants last "
-          "(%s)" % order2[:3])
+          "- one a clock second (%s)" % order2)
     # FAILED: that deck only; its powered holders let go, the care kinds kept (the reserve)
     hive["lumen"] = 20
     at(0.04, 1)
@@ -1273,10 +1292,17 @@ def sec_d3():
           "spring-held ward kept their women, every ward warm on the reserve all along (care fed %.3f at worst; "
           "%.2f of %.2f cells left)" % (len(warm), min(warm), ECO.lumen_total(hive), reserve + 1))
     hive["lumen"], pw["lumen_f"] = 0, 0.0
+    ward_women = [o for o in ward["occ"] if o]
     H.s.clock.t += GH
     ECO.settle(H, hive, GH, H.now())
-    check(min(pw["care_f"]) < 0.5 and not any(cr1["occ"]) and not any(be["occ"]) and any(ward["occ"]),
-          "D3: the reserve spent, the powered care kinds let go at last (v1's semantics); the spring-held ward holds")
+    lit_pens = {p["id"] for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0}     # (the surface pens: always lit)
+    stages = [((H.s.npcs.index.get(n) or {}).get("taken") or {}) for n in ward_women]
+    check(not any(cr1["occ"]) and not any(be["occ"]) and not any(ward["occ"]) and max(pw["care"]) <= 1e-9
+          and len(ward_women) == 2 and all(tk.get("stage") == "pen" and tk.get("pen") in lit_pens for tk in stages),
+          "D3: the reserve spent, the powered care kinds let go at last (v1's semantics) - and the spring-held ward's "
+          "women too, its halls cold with no cell left for its lamps (audit D3, plan WP-ECONZ (c)): none left in a cold "
+          "care or comfort place on a dark deck (the dark decks' care load %s), each in a lit pen (%s)"
+          % (pw["care"], [tk.get("pen") for tk in stages]))
     KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
     ECO._ROWS.clear()
     # a dark deck's women moved to the other decks' wards within 1 gh: a berth's to a berth, never a healthy woman to
@@ -1575,11 +1601,15 @@ def sec_record():
         H.s.clock.t += GH
         ECO.settle(H, hive, GH, H.now())
     m = ECO.levels_msg(hive)
+    from sentient.hollow import logistics as LG
     ok = m["t"] == "hollow" and m["kind"] == "levels" and m["hive"] == hive["id"] and len(m["pw"]) == 3 \
-        and len(m["band"]) == 3 and all(abs(v * 20 - round(v * 20)) < 1e-6 for v in m["pw"] + [m[k] for k in (
-            "tq", "sap", "water", "pneuma", "haem", "gel", "serum", "resin")])
+        and len(m["band"]) == 3 and all(abs(v * 20 - round(v * 20)) < 1e-6 and 0.0 <= v <= 1.0
+                                        for v in m["pw"] + [m[k] for k in ("tq", "sap", "water", "pneuma", "haem",
+                                                                           "gel", "serum", "resin")]) \
+        and abs(m["belt"] * 20 - round(m["belt"] * 20)) < 1e-6 and abs(m["belt"] - LG.belt_speed(hive)) <= 0.025 + 1e-9
     check(ok and set(m) == {"t", "kind", "hive", "pw", "band", "tq", "sap", "water", "pneuma", "haem", "gel", "serum",
-                            "resin"}, "P-2: the levels message - every field, 0..1 in steps of 0.05 (%s)" % m)
+                            "resin", "belt"}, "P-2: the levels message - every field, 0..1 in steps of 0.05, and the "
+          "belts' speed in blocks a second (logistics.belt_speed, steps of 0.05) (%s)" % m)
     maw = [dv for dv in hive["devices"].values() if dv["kind"] == "maw"][0]
     eco["power"]["bank"] = [0.33, 0.9, 0.9]
     check(maw["deck"] == 0 and ECO.deck_index(maw) == 0 and ECO.power_at(hive, maw) == 0.33
@@ -1603,7 +1633,8 @@ def sec_record():
           % seen)
     rec = json.loads(json.dumps(hive))
     check(rec["eco"] == hive["eco"], "the v2 record is plain JSON (it saves and loads as it is)")
-    junk = json.loads(json.dumps(hive["eco"]).replace("0.9", "NaN", 3))
+    junk = json.loads(re.sub(r"(?<![\d.])0\.9\d*(?![\d.])", "NaN", json.dumps(hive["eco"]), count=3))  # (whole
+    #                                                                       numbers 0.9.. made NaN, wherever they are)
     junk["power"]["bank"] = [float("nan"), float("inf"), -3.0]
     junk["line"]["heat"] = [float("nan"), 2.0, 0.5]
     junk["stock"]["gel"] = float("-inf")
@@ -1631,7 +1662,11 @@ def sec_record():
 
 
 def main():
-    t0 = time.time()
+    # (the game's own modules first, outside the clock: every live kind's, and the captive mind, whose tables read the live
+    # rows as it is imported - before the stand-ins take some of their places)
+    from sentient.hollow import captive_mind, devices  # noqa: F401
+    devices.load_kinds()
+    t0, c0, pace = time.time(), time.process_time(), HS.Pace(8)
     from sentient.core import errors
     nerr = len(errors._seen)
     register_standins()
@@ -1642,8 +1677,10 @@ def main():
     finally:
         forget_standins()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
-    dt = time.time() - t0
-    check(dt < 3.0, "the suite ran in %.2f s (< 3 s)" % dt)
+    dt, dc = time.time() - t0, time.process_time() - c0
+    pace.tick(8)
+    check(dc < pace.bound(3.0), "the suite ran in %.2f s of the processor (< 3 s on a quiet machine, this one %.2f times as slow; %.2f s by the "
+          "clock on the wall)" % (dc, pace.slow(), dt))
     if FAILS:
         print("\n%d FAILED" % len(FAILS))
         for f in FAILS:
