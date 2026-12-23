@@ -1070,7 +1070,8 @@ the ledger is settled, never what it decides:
   resin) counts the hours each woman worked it within the beat and what its deck's power let it do at each moment: the
   bank / 0.6 under FULL, idle in SHED for a shed <= 2 kind and on a dark deck, a care kind by its deck's care fed; a
   place emptied within the beat by its women's own units for their hours there; the satisfaction and multiplier a make
-  reads are the last settle's (lines before stocks). The stored lines' per-event uses (a door cycle, a capsule's trip, a
+  reads are the last settle's (lines before stocks) - but for a kind whose row names heat, whose multiplier is taken over
+  the beat with its deck's mean heat in it. The stored lines' per-event uses (a door cycle, a capsule's trip, a
   launch, a black start) are drawn when they happen. Instantaneous (torque, rhythm, flow, temper, nerve, calm and heat
   per deck) follow who works now (temper follows the alarm). All but heat read their targets as the beat ends and move
   toward them from its start, a transient within their own time constants (20-60 s; temper 120 s). Heat (120 s) reads
