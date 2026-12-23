@@ -1,7 +1,0 @@
-sentient/hollow/kspec/mirrorhands.py
-sentient/hollow/dev_mirrorhands.py
-sentient/hollow/klines/mirrorhands.py
-tests/kinds/mirrorhands.py
-web/js/hollow/kind_mirrorhands.js
-web/js/hollow/pose_mirrorhands.js
-docs/hollow-kinds/mirrorhands.md
