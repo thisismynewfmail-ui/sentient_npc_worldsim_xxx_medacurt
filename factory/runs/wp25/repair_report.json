@@ -1,0 +1,60 @@
+{
+ "commits": [
+  "65e0a88 Decks and the trachea on real plans: stair climbs, wells that span, branches meeting the Spine at one point",
+  "8843755 Buds as matte knots that sink away, the car at its one size, the plan's numbers bounded, finer build steps, one stair label a tower",
+  "7cf595e test_hollow_decks.py: the network's build timed a step at a time",
+  "b2248b6 test_hollow_shaders.py: each deck's own power, the surface band and the lamps' breath",
+  "526f82c The trachea's swell lit as the tube it swells out of, not by the camera's light",
+  "8b7ae75 conduits.js: the sparks' comments say \"set off\", not \"spawned\""
+ ],
+ "summary": "WP-25 repaired on fp/wp25 (worktree .claude/worktrees/fp-wp25, base factory 380301b, tip 8b7ae75): six new commits after a573885, every one signed with the two attribution lines; owncheck CLEAN (the same 8 files); worktree clean; no .pyc; nothing pushed; merges clean onto the current factory tip 1a6ce4f (none of the 8 files changed there). All ten verifier findings were confirmed (probes p1-p9 on the generator's real plans, code and pictures) and fixed at the root: the bud rebuilt per the coordinator's ruling as an irregular matte ridged chitin knot with a crystal crust, light only on ridge seams near the end, slumping and sinking into the floor when its device stands up (F1); the trachea graph joins a run end to every run within 1.5 m, so the hub branches reach the Spine (56/56 real station pairs, was 32/56) (F2); the stair hysteresis keeps the deck left only in the slab between decks, so crouched climbs end on the deck above (16/16 real climbs) (F3); KIND.span and the wells' reach (spanWell, 4.5 m) draw the Drover's Ring and the Spark Gallery from the surface at their shafts, and people below a seen well (F4); one two-line label per stair tower (F5); the network built in fine steps with a chunked merge (warm steps under ~10 ms, median 0.3-0.5 ms; was max 13-25 ms) (F6); every coordinate bounded to the hive's room, runs cut at 600 m / 20 km, wild extents refused (F7); per the coordinator's ruling the trachea r 1.0 where the plan's rooms allow and never under 0.7, the car at its one size, the tube's own ribbed matte cartilage swelling round it, lit as its deck's tubes (F8); a pending-move walker let go when her woman is in the world (F9); comments say what is drawn and the test gaps are filled, incl. the shader test's per-deck power, surface band and lamp breath (F10). The repaired test_hollow_decks.py fails 16 checks on the old code and passes all 89 on the new; the acceptance suites are green. report.md (section 8) and doc_delta.md are updated.",
+ "acceptance": [
+  {
+   "name": "hrun wp25 light 300 tests/test_hollow_decks.py",
+   "result": "ALL OK, 89 checks, 2.5 s at HEAD 8b7ae75 (log 112332_14214; also 111918_12320, 111017_7326, 105558_31654)"
+  },
+  {
+   "name": "tests/test_hollow_decks.py (repaired) on the old code (export of a573885, out/wp25/old_a573885)",
+   "result": "16 FAILED of the 64 checks it reaches (log 111328_9331): stairs x3, wells/span x3, routes x2, conduits and buds sections crash on the missing API, tank side effect, walker, tower label, junk x2, heap - the before half of the proof"
+  },
+  {
+   "name": "hrun wp25 light 600 tests/test_hollow_factory_client.py",
+   "result": "ALL OK, 59 checks, 3.9 s at HEAD (log 111920_12365); one earlier red of WP-18's frame-time check (memory 0.0531 ms vs 0.05) at load 4.3 during a browser render (111106_7745), green on the rerun"
+  },
+  {
+   "name": "hrun wp25 light 300 tests/test_hud.py --no-browser",
+   "result": "0 failures (log 111111_7810)"
+  },
+  {
+   "name": "hrun wp25 browser 900 tests/test_hollow_shaders.py",
+   "result": "ALL OK, 200 s (log 110549_5314): new world2 checks - deck 2's failing power darkens a face on deck 2 [95648, 167700], decks 1 and 3's does not [271596, 478504]; nothing above the surface band (0); lamps inhaled/exhaled 822016/743600 (1.105), unchanged with the effect off"
+  },
+  {
+   "name": "hrun wp25 light: test_hollow_standins, test_hollow_devices, test_hollow_people --no-browser, test_hollow_ufo_client, test_hollow_biomech, test_hollow_panel_client",
+   "result": "all rc 0 (logs 111111-111125)"
+  },
+  {
+   "name": "verifier probes after the fix (run_probe.py via hrun)",
+   "result": "p1: 16/16 stair climbs right on small 11, medium 4321, medium 77, large 909 (103604_19599; before 4/8 crouched climbs wrong); p6: hub branches joined to spine#67 (103604_19632); p4: the 1e6 m junk run dropped, no dense points (111210_8458; before 2,000,001 points in 0.89 s); p7 and p9 model the old rule / omit K and cannot see the fixes (the test checks map.js's drawn label positions and K.span records)"
+  },
+  {
+   "name": "build steps on real plans (out/wp25/rep/steps.mjs)",
+   "result": "small 11: 324 steps, warm 3 over 3 ms, none over 10 ms, max 3.6 ms (cold first build: 3 steps 11-19 ms); medium 4321: 395 steps, max 4.9-9.7 ms; large 909: 453 steps, 8-11 over 3 ms, none over 10 ms; medians 0.3-0.5 ms; draws per deck [0,4,4,4] (log 105339_29925)"
+  },
+  {
+   "name": "pictures read (bud_shots.mjs on the real medium hive)",
+   "result": "buds shots3: a low dark matte lumpy ridged knot with a crystal crust, seams lit only near the end, sunk out of sight when the device stands - no dome, egg, petals, opening or inner light; capsule shots4 showed the swell darker than its tube (camera light) -> fixed 526f82c; shots5: the swell the same ribbed matte cartilage as the tube, nothing lit, no one seen"
+  },
+  {
+   "name": "owncheck.py --base 380301b --head fp/wp25 --allow runs/wp25/allow.txt",
+   "result": "CLEAN (8 files)"
+  },
+  {
+   "name": "git merge-tree --write-tree factory fp/wp25 (factory at 1a6ce4f)",
+   "result": "clean merge; none of the 8 files changed on factory since 380301b"
+  }
+ ],
+ "deviations": "1) The tour's deck* groups (WP-27's tool) still cannot be read: WP-27 is not merged; pictures came from the scratch tool out/wp25/rep/tools/bud_shots.mjs (the client's World on a real generator hive's chunks, the real hub). 2) Known limits kept and stated: the first network a page builds (cold, code not yet compiled) has a few 10-19 ms steps; the trachea's room is read from the plan's room boxes, so a dome or cut corner they do not show can bring a 1.0 m tube against rock; the bud's shared shape is made once per page when the hub is made (~35-50 ms at load). 3) The swell is four instanced draws (one a deck, empty ones skipped) so it can take each deck's light. 4) Beyond the verdict: the capsule pictures showed the swell lit by the camera's light instead of its tube's - fixed (526f82c, check added); and the spark comments' 'spawned' reworded under the Dec 19 no-pregnancy/birth/offspring decision (8b7ae75).",
+ "blocked": "none",
+ "notes": "Finding by finding (all CONFIRMED, all FIXED): (1) boundary, bud as an egg in a nest: confirmed from the code (sac ellipsoid in glossy chitin, shards tilting out, glow inside) and the builder's pictures - FIXED 8843755: budGeo knot (5 big + 10 small lobes, ridges faded at the crown, rings, gnarls, foot sunk; ~0.37 as tall as wide), matte('knot') on the lit program's bone branch, crystal crust clumps on it and patches out of the floor, 5 seams projected onto its triangles lit only from gr 0.82, slump-and-sink when the anchor appears; checks: height < half width at every stage (0.386), no light before the end, seams within 0.01 m, crust never turning, sink below the floor, gone; pictures read. (2) bug, trachea graph split: confirmed with p6 (hub branches joined only each other; 24/56 pairs unrouted) - FIXED 65e0a88: graphOf joins a run end to the nearest point of every run within 1.5 m; checks: 12/12 synthetic pairs (second branch on the Spine's point), 56/56 on the real fixture (old code 4/12, 32/56). (3) bug, crouched climb kept the deck below: confirmed with p1 (4/8 real climbs wrong) - FIXED 65e0a88: keep only within [y0-2.5, y1+2.5] and never once the eye is in the deck above's or below's own space (up/lo links); checks: climbs both ways, both eye heights, synthetic and real; slab rule [2,2,1,1,2]; p1 16/16. (4) bug, wells / KIND.span: confirmed with p8/p9 (drover and ignition wellOf null from the surface) - FIXED 65e0a88: spanWell (nearest well listing the deck, footprint grown 4.5 m holding anchor, g.ax origin or middle, floor to box top), re-read on tile/frame change; people seen below a seen well within 4.5 m down to its decks' floors; checks on the real fixture's anchors: drover/ignition drawn, plain / wrong-deck / 9 m-off not, a walker 3 m off seen and 9 m off not. (5) minor, stair labels overlap: confirmed (p7, shots3) - FIXED 8843755: one two-line label per tower, shared no-overlap list with hall names; check on map.js's drawn positions (old code: both labels at one point). (6) minor, build steps over budget: confirmed - FIXED 8843755 (+7cf595e check): generator steps per stretch sheath/collar/vein, clamps, webs, tank parts, deck finish, chunked merge (~20k vertices a step), bud shape cached per page; warm real-plan steps under ~10 ms; test 219 steps median 0.52 p90 2.14 ms; cold first build stated as a known limit. (7) minor, wild coordinates: confirmed (p4: 2,000,001 points) - FIXED 8843755: extent > 1024 / |surf| > 4096 refused, decks outside the band dropped, boxes clipped to the room (extent + 48 m, low - 24 to surf + 64), oversize tank bays refused, points outside dropped, runs cut at 600 m and 20 km total, far buds dropped; checks: far point dropped, zigzag cut to 566 m, <= 1133 dense points, huge box clipped, 1e9 extent refused. (8) minor, car too small: decided by the coordinator (Dec 19) - DONE 8843755 + 526f82c: clearanceAt/trachR give each 6 m stretch r in [0.7, 1.0] (real plans 0.70-1.00), the car at scale 1 (2.3 m), a ribbed matte cartilage swell (3.1 m, ends 0.62 inside the tube, max(1.1r, 0.98)) with no glow, drawn per deck and lit by the car's deck's light like that deck's tubes; checks: scale [1,1,1], swell 0.988 where r 0.7, ends 0.621, glow [0,0], matte material, swell light = its deck's tubes' (failed before 526f82c). Recorded for D1.6. (9) minor, walker drawn twice: confirmed - FIXED 8843755: a walker whose nid is in game.entities.map is skipped and taken again if she leaves; check added (old code: walker kept). Note for WP-30: send an empty moves list when moves end. (10) minor, stale comments and test gaps: confirmed - FIXED: comments rewritten (no membrane: the tube's own ribbed matte cartilage), tests added with each fix, and test_hollow_shaders.py's world section checks each deck's own power, the surface band and the lamps' breath (b2248b6). For the coordinator: player.js pickDevice call (report section 5) still stands; WP-30 empty moves list; D1.6 per the ruling."
+}

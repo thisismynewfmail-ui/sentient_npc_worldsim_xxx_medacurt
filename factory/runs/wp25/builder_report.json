@@ -1,0 +1,48 @@
+{
+  "commits": [
+    "67f0d64 decks.js: the v2 hives' plans in the browser and deck culling (CLIENT 3.7, integration P-1/3.3, N-1)",
+    "ffb42e8 The living hall: conduits, capsules, sparks, live tanks, buds, plaques, pending moves; the hub's four messages; deck hiding; the per-deck map",
+    "76a20b5 tests/test_hollow_decks.py (CLIENT 11.1 #6, #13): deck culling, conduits, capsules, sparks, tanks, buds, moves, the living hall, the map layer; fixes it found",
+    "e7cbe86 test_hollow_shaders.py: the world's terrain shader with the living-hall uniforms, checked for real",
+    "1b413fb The living hall's frame makes nothing; the map's hall names never overlap",
+    "a573885 conduits.js: the capsule's passage seen as the tube swelling round it; joint collars the runs' own size"
+  ],
+  "summary": "WP-25 built on fp/wp25 (base 380301b), 6 signed commits, owncheck CLEAN (8 files), worktree clean. New web/js/hollow/decks.js: the plan message read leniently and kept per hive; deck culling (camera's hive/deck with 2.5 m hysteresis, stair-run portals show both decks, wells seen from inside/a listed deck/the surface; nothing culled without a plan or under the overseer camera) behind WP-18's D.decks hook, hub.hides/hidesV for people, map and plaque helpers. New web/js/hollow/conduits.js: each near hive's runs grown as one organism per deck (conduit sheaths + collars, belly veins in m.vein, boneKnot junctions, rootFlare ends, boneClamp + tendonWrap hangers, webbing between column mains) in <= 4 draws a deck, built in 3 ms steps; line shafts turning with tq; capsules along the trachea graph (monotone eased trip arriving at dur, reroutes continuous, rider hidden); sparks <= 32 a deck; tanks filled from levels (eased 0.08/s, unknown 0.75); buds as chitin burl + crystal shards (A5) dropped at their anchor; doorway plaques with glyph word and translation line; pending moves walking at the server clock on the loaded floor; the world's living-hall uniforms. index.js routes plan/levels/bud/moves/capsule fx, writes uTone/uSheen only via stepTone/stepSheen, adds hides/visibleAt/deckSeen/deckSteps/riding/plans/pickDevice(ray, 7). entities.js hides people on unseen decks and capsule riders. world.js: uHiveBox/uHiveY/uHiveLive/uHivePw/uLive (deck power dims block light, beat/breath on flesh and vein layers). map.js: per-deck layer for visited hives and deck markers carrying y. Frame paths allocate nothing (~0.8 B/round measured). Pictures of a real generator hive read and fixed (capsule bulge, collars, map labels). report.md and doc_delta.md written.",
+  "acceptance": [
+    {
+      "name": "tests/test_hollow_decks.py (hrun light, < 4 s)",
+      "result": "ALL OK: 66 checks in 2-3 s (log 072741); green on every run since the heap fixes"
+    },
+    {
+      "name": "tests/test_hollow_factory_client.py (hrun light)",
+      "result": "green (072818, 072825); one red at 072744 was WP-18's load-sensitive frame-time check (memory 0.0649 ms vs 0.05 at load avg 4.8; reruns 0.0132 / 0.0115 ms)"
+    },
+    {
+      "name": "tests/test_hud.py --no-browser (hrun light)",
+      "result": "29 ok, 0 failures"
+    },
+    {
+      "name": "tests/test_hollow_shaders.py (hrun browser; world-shader section made real)",
+      "result": "ALL OK in 141 s: world shader compiles with the living-hall uniforms; failing power darkens block light; effect off changes nothing; beat brightens flesh veins, stone unchanged; a 0.02 step changes a pixel by 1/255; device programs 31 <= 32"
+    },
+    {
+      "name": "the tour's deck* groups on a v2 hive (WP-27's tool)",
+      "result": "not available: WP-27's tool is not built (fp/wp27 at base). Read pictures from my own scratch tool instead (client World on real generator chunks + real hub; out/wp25/shots1-3); see deviations"
+    },
+    {
+      "name": "related client suites (standins, devices, people --no-browser, ufo_client, biomech, panel_client)",
+      "result": "all rc=0"
+    },
+    {
+      "name": "owncheck --base 380301b --head fp/wp25",
+      "result": "CLEAN (8 files)"
+    },
+    {
+      "name": "signed commits, clean worktree",
+      "result": "all 6 commits carry gpgsig; git status clean, no .pyc touched"
+    }
+  ],
+  "deviations": "(1) allow.txt has an 8th file, tests/test_hollow_shaders.py, by the coordinator's routing. (2) WP-27's v2 tour tool does not exist, so the deck pictures come from my scratch tool (out/wp25/tools/decks_shots.mjs) on chunks written from a real hive_gen2 hive. (3) The trachea is drawn at r >= 0.7 (the plan sends 0.45, CLIENT 3.9 says 1.0). (4) Veins are a belly vessel outside the opaque sheath; one front per deck's vein mesh, sent by the Heart's beat. (5) Bead contrast per type follows the levels through the shared uTq table, speeds fixed. (6) Pending-move legs are merged per deck by WP-17, so the client finds the walk on the loaded floor (BFS); walkers use WP-19's 'wheel' hold with m 'walk'. (7) The capsule bulge is the tube's own cartilage, not a lit membrane (light rule). (8) The living hall's heap bound in the test is CLIENT 0.4's budget (<= 96 of 256 B a frame; it measures ~0.8 B), and Node runs with --no-concurrent-recompilation. (9) Tanks are drawn from the plan whatever the blocks (WP-31's plinth sockets are not stamped).",
+  "blocked": "",
+  "notes": "player.js has no owner: report.md section 5 has the exact pickDevice call (in _target: g.hollow.pickDevice({ origin, direction: dir }, 7), kept as this.devPick; in the use path send use_block at devPick.pos when no interactive block is targeted). devices.js belts can read hub.conduits.levels.get(hive).tq for P-2's torque speed. WP-26: fx.js/audio.js can use hub.visibleAt and hub.deckSteps (-9 dB a deck). WP-30: background.moves_msg is not sent yet; levels flow once a hive has its ledger. Breath and beat come only from devices.sig, so without a Lung or Heart device the halls stay still on purpose. Files: runs/wp25/report.md, runs/wp25/doc_delta.md, runs/wp25/builder_report.json; pictures in out/wp25/shots3."
+}

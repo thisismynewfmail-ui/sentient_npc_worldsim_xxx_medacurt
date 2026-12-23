@@ -1,0 +1,1520 @@
+diff --git a/tests/test_hollow_decks.py b/tests/test_hollow_decks.py
+index 75d1a6e3..a3ea19a5 100644
+--- a/tests/test_hollow_decks.py
++++ b/tests/test_hollow_decks.py
+@@ -11,8 +11,13 @@ runs of every drawn type, stations, tanks, growth slots) in a stand-in world:
+   * conduits (11.1 #13): every deck's sheaths and veins in at most 4 draws (plus the instancers, the shafts, the tanks);
+     a capsule's place monotone along its path and arriving at its station at `dur` (clamped 4..25 s), a reroute moving
+     it on from where it is, its rider hidden while it rides; sparks never more than 32 a deck however fast they come;
+-  * tanks follow the levels message (eased, at most 0.08 a second, unknown until named); a bud thickens with its gr,
+-    cracks near the end and is dropped once its cell holds a device's anchor (audit A5: a burl and a husk of shards);
++  * the swallow (decisions.md: the tube's own cartilage swelling round the car as it passes), on a recorded real plan, by
++    the triangles drawn: every vertex of the car under the swell all along the server's goods trips and through the joins,
++    the swell's ends inside the tube, what grips the tube opening with it, no jump from frame to frame or at a reroute; a
++    branch laid along another run's line ends where it comes to it (one tube, and no trip that doubles back);
++  * tanks follow the levels message (eased, at most 0.08 a second, unknown until named); a bud thickens with its gr, a
++    matte ridged knot wider than tall, lights along its ridges near the end, and crumbles and sinks once its cell holds a
++    device's anchor;
+   * pending moves (audit 2 #5): a woman of the moves message walks her leg as a crowd figure - along the deck's floor
+     around a wall, at the server's clock - and is let go when the leg ends;
+   * the living hall's uniforms (world.js) written within the light rule (0.02 a frame); the shared grade and the cheap
+@@ -126,8 +131,9 @@ function planMsg(extra = {}) {
+     buds: [{ id: 'grow:frame:1', a: [25, 75, 60], f: 1, deck: 2, kinds: ['frame'], gr: 0 }, { id: 'grow:berth:1', a: [25, 86, 60], f: 0, deck: 1, kinds: ['berth'], gr: 0 }] }, extra);
+ }
+ // ---- a real plan, recorded: hive_gen2.build_hive2(77, 'transport', 'medium') + HollowManager.plan_msg at (2000, 72, 3000),
+-// rot 0 - its decks, stair runs, wells, trachea runs and stations as the server sends them (the two hub branches end on one
+-// point of the Spine; the light-shaft and the spire shaft run from deck 1's ceiling to the surface). Its Drover's Ring:
++// rot 0 - its decks, stair runs, wells, trachea runs, the rooms those run through and its stations as the server sends them
++// (the two hub branches are laid down the Spine's own line to one point of it, the second along the first's; the light-shaft
++// and the spire shaft run from deck 1's ceiling to the surface, the column ends 3 cells under it). Its Drover's Ring:
+ // anchor [2000, 58, 3013], hub (its model's origin) under the light-shaft at (2000.5, 3020.5); its Spark Gallery: anchor
+ // [1996, 58, 2980], the spire's foot (its origin) at (1998.5, 2982.5)
+ const REAL = {"hive":"rt","kind":"plan","gen":2,"rot":0,"ext":[1942,2949,2057,3051],"surf":72,"decks":[{"id":1,"y0":58,"y1":68},{"id":2,"y0":47,"y1":56},{"id":3,"y0":36,"y1":45}],
+@@ -139,6 +145,14 @@ const REAL = {"hive":"rt","kind":"plan","gen":2,"rot":0,"ext":[1942,2949,2057,30
+     {"id":"branch_hub_works","type":"trachea","deck":1,"r":0.45,"pts":[[2023.5,64.5,3025.5],[2018.5,62.5,3012.5],[2008.5,63.5,3006.5],[2008.5,62.5,2999.5],[2002.83,62.5,2997.17]]},
+     {"id":"branch_coil","type":"trachea","deck":3,"r":0.45,"pts":[[2032.5,43.5,3004.5],[2030.5,39.5,2999.5],[2016.5,39.5,2999.5],[2002.83,40.5,2997.17]]},
+     {"id":"chute","type":"trachea","deck":1,"r":0.45,"pts":[[2026.5,63.5,2980.5],[2026.5,61.5,2980.5]]}],
++  "halls":[
++    {"id":"lock_shaft","deck":1,"kind":"shaft","box":[2024,66,2993,2025,71,2994]},{"id":"intake","deck":1,"kind":"hall","box":[2010,58,2992,2026,67,3003]},{"id":"spoke1_e","deck":1,"kind":"spoke","box":[2006,58,2998,2011,63,3001]},
++    {"id":"landing_d1","deck":1,"kind":"landing","box":[1992,58,2992,2007,67,3007]},{"id":"column_core","deck":3,"kind":"shaft","box":[1995,36,2995,2004,68,3004]},{"id":"landing_d2","deck":2,"kind":"landing","box":[1992,47,2992,2007,56,3007]},
++    {"id":"throat_d2","deck":2,"kind":"throat","box":[1970,47,2970,2029,53,3029]},{"id":"landing_d3","deck":3,"kind":"landing","box":[1992,36,2992,2007,45,3007]},{"id":"throat_d3","deck":3,"kind":"throat","box":[1970,36,2970,2029,42,3029]},
++    {"id":"recovery","deck":2,"kind":"hall","box":[1976,47,3032,2014,54,3046]},{"id":"recovery_link","deck":2,"kind":"corridor","box":[1998,47,3027,2001,51,3032]},{"id":"spoke_d2_s","deck":2,"kind":"spoke","box":[1998,47,3006,2001,51,3027]},
++    {"id":"hub","deck":1,"kind":"hall","box":[2010,58,3012,2026,67,3028]},{"id":"hub_link_n","deck":1,"kind":"corridor","box":[2016,58,3010,2020,63,3014]},{"id":"vestibule","deck":1,"kind":"hall","box":[2006,58,3002,2011,64,3011]},
++    {"id":"coil_hall","deck":3,"kind":"hall","box":[2032,36,2974,2055,45,3013]},{"id":"coil_link","deck":3,"kind":"corridor","box":[2027,36,2998,2032,40,3001]},{"id":"spoke_d3_e","deck":3,"kind":"spoke","box":[2006,36,2998,2027,40,3001]},
++    {"id":"atelier","deck":1,"kind":"hall","box":[2016,58,2972,2028,66,2990]}],
+   "stations":[{"dev":"hv:throatway:1","run":"spine","s":0.0},{"dev":"hv:throatway:2","run":"spine","s":6.0},{"dev":"hv:throatway:3","run":"spine","s":47.42},{"dev":"hv:throatway:4","run":"spine","s":54.42},
+     {"dev":"hv:throatway:5","run":"branch_recovery","s":1.35},{"dev":"hv:throatway:6","run":"branch_hub_blood","s":0.0},{"dev":"hv:throatway:7","run":"branch_hub_works","s":0.0},{"dev":"hv:throatway:8","run":"branch_coil","s":4.47}],
+   "wells":[{"id":"column","box":[1995,36,2995,2004,68,3004],"decks":[1,2,3]},{"id":"light","box":[1999,67,3019,2000,71,3020],"decks":[1]},{"id":"bell","box":[1969,58,2994,1979,66,3006],"decks":[1]},
+@@ -165,6 +179,70 @@ const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clo
+ const devOf = (k) => { const v = DEVS[k]; return D.devAt(v[1], v[2], v[3]); };
+ const seeAll = () => Object.fromEntries(Object.keys(DEVS).map((k) => { const d = devOf(k); return [k, d ? d.see : null]; }));
+ 
++// ---- what is drawn, as triangles in the world (nine numbers each): of every visible mesh under root that pick takes, its
++// drawn range, an instancer's every instance
++function trisOf(root, pick) {
++  const T = [], v = new THREE.Vector3(), m4 = new THREE.Matrix4();
++  root.updateMatrixWorld(true);
++  root.traverseVisible((o) => {
++    if (!o.isMesh || !pick(o)) return;
++    const g = o.geometry, pos = g.attributes.position, ix = g.index, i1 = Math.min(ix ? ix.count : pos.count, g.drawRange.start + g.drawRange.count);
++    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
++      if (o.isInstancedMesh) { o.getMatrixAt(k, m4); m4.premultiply(o.matrixWorld); } else m4.copy(o.matrixWorld);
++      for (let i = g.drawRange.start; i < i1; i++) { v.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); T.push(v.x, v.y, v.z); }
++    }
++  });
++  return T;
++}
++// how far along a ray (from o, unit direction d) a triangle (at i in T) lies, or -1
++function rayTri(ox, oy, oz, dx, dy, dz, T, i) {
++  const e1x = T[i + 3] - T[i], e1y = T[i + 4] - T[i + 1], e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = T[i + 7] - T[i + 1], e2z = T[i + 8] - T[i + 2];
++  const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
++  if (Math.abs(det) < 1e-12) return -1;
++  const tx = ox - T[i], ty = oy - T[i + 1], tz = oz - T[i + 2], u = (tx * px + ty * py + tz * pz) / det;
++  if (u < -1e-6 || u > 1 + 1e-6) return -1;
++  const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
++  return v < -1e-6 || u + v > 1 + 1e-6 ? -1 : (e2x * qx + e2y * qy + e2z * qz) / det;
++}
++// how many of a car's points (its own frame, its axis z) show through the triangles T round it: a ray from the axis out
++// through the point meets none of them beyond it. (T sorted into cells of height and angle round that axis first)
++function shows(points, inv, T) {
++  const NZ = 26, NA = 24, cell = Array.from({ length: NZ * NA }, () => []), L = new Float64Array(T.length), v = new THREE.Vector3(), zi = (z) => Math.floor((z + 1.3) * 10), DA = Math.PI * 2 / NA;
++  for (let i = 0; i < T.length; i += 9) {
++    let z0 = 9, z1 = -9, r0 = 9, a0 = 0, lo = 0, hi = 0;
++    for (let k = 0; k < 9; k += 3) {
++      v.set(T[i + k], T[i + k + 1], T[i + k + 2]).applyMatrix4(inv); L[i + k] = v.x; L[i + k + 1] = v.y; L[i + k + 2] = v.z;
++      z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); r0 = Math.min(r0, Math.hypot(v.x, v.y));
++      let a = Math.atan2(v.y, v.x); if (!k) { a0 = lo = hi = a; } else { a = a0 + Math.atan2(Math.sin(a - a0), Math.cos(a - a0)); lo = Math.min(lo, a); hi = Math.max(hi, a); }
++    }
++    if (z1 < -1.25 || z0 > 1.25) continue;
++    const all = r0 < 0.3 || hi - lo > 2.4, i0 = all ? 0 : Math.floor(lo / DA), i1 = all ? NA - 1 : Math.floor(hi / DA);
++    for (let z = Math.max(0, zi(z0)); z <= Math.min(NZ - 1, zi(z1)); z++) for (let a = i0; a <= i1; a++) cell[z * NA + ((a % NA) + NA) % NA].push(i);
++  }
++  let n = 0;
++  for (const [x, y, z] of points) {
++    const r = Math.hypot(x, y), C0 = cell[Math.max(0, Math.min(NZ - 1, zi(z))) * NA + ((Math.floor(Math.atan2(y, x) / DA) % NA) + NA) % NA];
++    if (r > 0.02 && !C0.some((i) => rayTri(0, 0, z, x / r, y / r, 0, L, i) > r - 1e-6)) n++;
++  }
++  return n;
++}
++// the ends of a skin of triangles: the points of the edges only one of its triangles has - a flat lid's (all its triangles
++// round one point) not counted, so an end closed by a lid is found as an open one is
++function rimsOf(T) {
++  const K = (i) => Math.round(T[i] * 1000) + ',' + Math.round(T[i + 1] * 1000) + ',' + Math.round(T[i + 2] * 1000), val = new Map(), tri = [];
++  for (let i = 0; i < T.length; i += 9) {
++    const k = [K(i), K(i + 3), K(i + 6)];
++    if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
++    tri.push([k, i]); for (const x of k) val.set(x, (val.get(x) || 0) + 1);
++  }
++  const E = new Map();
++  for (const [k, i] of tri) {
++    if (k.some((x) => val.get(x) >= 16)) continue;
++    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, e = k[a] < k[b] ? k[a] + '|' + k[b] : k[b] + '|' + k[a], h = E.get(e); if (h) h.n++; else E.set(e, { n: 1, i: i + a * 3 }); }
++  }
++  return [...E.values()].filter((e) => e.n === 1).map((e) => [T[e.i], T[e.i + 1], T[e.i + 2]]);
++}
++
+ // ---------------------------------------------------------------- 1. deck culling
+ out.cull = G(() => {
+   const r = {};
+@@ -226,6 +304,9 @@ out.stairs = G(() => {
+   r.slab = [go(17.5, 80, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 86.2, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 84.9, 17.5).deck];
+   D2.forget('hst');
+   const PR = D2.onPlan(REAL), far = [1960, 2960];
++  // a fall from the surface past the top deck's ceiling (its cells end at 69), into the slab and out under it
++  D2.cur = null; D2.deck = -1;
++  r.fall = [73.62, 69.5, 68, 60].map((y) => go(2002, y, 3010).deck);
+   r.realClimbs = [];
+   for (const eye of [1.62, 1.27]) {
+     r.realClimbs.push(climb(PR, 2, 1, PR.portals.find((p) => p.id === 'stair_d1d2_w'), far, far, eye));
+@@ -234,7 +315,11 @@ out.stairs = G(() => {
+   }
+   // wells: on the surface beside the light-shaft's top (the Paddock's grate), then beside the spire shaft's top
+   const span = (pos, ox, oz, my) => ({ pos, K: { span: 'well' }, g: {}, f: 0, ox, oz, mid: { x: ox, y: my, z: oz } });
+-  const drover = span([2000, 58, 3013], 2000.5, 3020.5, 60.2), plain = { pos: [2000, 58, 3013], K: {}, g: {}, f: 0 };
++  const drover = span([2000, 58, 3013], 2000.5, 3020.5, 60.2);
++  // (a device of a kind that spans no well, its record as the manager keeps it: its model's origin and middle at the very
++  // place the Drover's are; and a span device whose tile came first with its model at its anchor, then with its own place)
++  const plain = { pos: [2000, 58, 3013], K: {}, g: { x: 1 }, f: 0, ox: 2000.5, oz: 3020.5, mid: { x: 2000.5, y: 60.2, z: 3020.5 } };
++  const late = span([2000, 58, 3010], 2000.5, 3010.5, 60.2);
+   const deck2 = span([2000, 47, 3019], 2000.5, 3020.5, 49.2), wide = span([2012, 58, 3032], 2012.5, 3032.5, 60.2);
+   const ignition = span([1996, 58, 2980], 1998.5, 2982.5, 60.5);
+   go(1960, 73.62, 2960);
+@@ -242,6 +327,14 @@ out.stairs = G(() => {
+   go(2002.5, 73.62, 3020);
+   r.grate = { deck: D2.deck, wells: PR.wells.filter((w) => w.seen).map((w) => w.id), drover: D2.visible(drover), droverWell: D2.wellOf(drover), plain: D2.visible(plain),
+     deck2: D2.visible(deck2), wide: D2.visible(wide), walker: D2.hides(2003, 58, 3020), beyond: D2.hides(2010, 58, 3020), deck1Batches: D2.deckSeen(1) };
++  // the same 5.5 m off the grate, on the courtyard's grass; then the courtyard's middle, right over the Vital Column
++  go(2006.5, 73.62, 3020);
++  r.near = { wells: PR.wells.filter((w) => w.seen).map((w) => w.id), drover: D2.visible(drover) };
++  go(2000, 73.62, 3000);
++  r.court = { deck: D2.deck, wells: PR.wells.filter((w) => w.seen).map((w) => w.id), batches: [1, 2, 3].map((d) => D2.deckSeen(d)), organ: D2.visible({ pos: [2000, 40, 3000], K: { span: 'column' }, g: {}, f: 0 }) };
++  go(2002.5, 73.62, 3020);
++  r.late = [D2.visible(late)]; late.ox = 2000.5; late.oz = 3020.5; late.mid = { x: 2000.5, y: 60.2, z: 3020.5 }; late.g = {}; r.late.push(D2.visible(late));
++  late.ox = 2000.5; late.oz = 3010.5; late.mid = null; late.f = 2; r.late.push(D2.visible(late));
+   go(2001.5, 73.62, 2982);
+   r.spire = { wells: PR.wells.filter((w) => w.seen).map((w) => w.id), ignition: D2.visible(ignition), ignitionWell: D2.wellOf(ignition), drover: D2.visible(drover) };
+   // the trachea's ways: every pair of stations joined, on the synthetic plan (two branches ending on one point of the
+@@ -251,11 +344,14 @@ out.stairs = G(() => {
+     const net = { runs, P };
+     let ok = 0, all = 0, ms = 0;
+     const miss = [];
++    CD.tripPath(net, P.stations[0].dev, P.stations[1].dev);        // (the graph made: once a network)
+     for (const a of P.stations) for (const b of P.stations) {
+       if (a === b) continue;
+       all++;
+-      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);
+-      ms = Math.max(ms, performance.now() - t0);
++      // (its least time of three: what the machine does meanwhile is not the trip's)
++      let path = null, t = Infinity;
++      for (let k = 0; k < 3; k++) { const t0 = performance.now(); path = CD.tripPath(net, a.dev, b.dev); t = Math.min(t, performance.now() - t0); }
++      ms = Math.max(ms, t);
+       if (path && path.len > 0) ok++; else miss.push(a.dev + '>' + b.dev);
+     }
+     return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1) };
+@@ -272,10 +368,15 @@ out.conduits = G(() => {
+   const net = C.nets.get('hs');
+   r.built = !!(net && net.built); r.buildErr = net && net.err ? String(net.err) : null;
+   // the build in small steps (CLIENT 3.8's budget: the frame gives it 3 ms and a step always runs): the same plan's
+-  // network made again a step at a time, each step timed
+-  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [];
+-    while (n2.step) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; st.push(performance.now() - t0); }
+-    n2.dispose(); st.sort((a, b) => a - b);
++  // network made again a step at a time, five times over, each step's least time (the same step does the same work every
++  // time; a busy machine only ever adds to it)
++  { const HN = Object.getPrototypeOf(net).constructor, st = [];
++    for (let k = 0; k < 5; k++) {
++      const n2 = new HN(C, DECKS.plan('hs'));
++      for (let i = 0; n2.step; i++) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; const t = performance.now() - t0; if (k === 0) st.push(t); else st[i] = Math.min(st[i], t); }
++      n2.dispose();
++    }
++    st.sort((a, b) => a - b);
+     r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1) }; }
+   r.draws = net.deckG.map((g) => g.children.filter((o) => o.isMesh && !o.isInstancedMesh && ['cart', 'flesh', 'chitin', 'core'].includes(o.name)).length);
+   r.names = net.deckG.map((g) => g.children.map((o) => o.name || (o.isInstancedMesh ? 'inst' : '?')).join(','));
+@@ -308,20 +409,15 @@ out.conduits = G(() => {
+     // drawn while in transit (the car and its bulge), seen on its deck
+     frames(30);
+     r.capDrawn = C.capMesh ? C.capMesh.car.count : -1;
+-    // the car at its one size (biomech's CAR, as docked: never scaled down); the swell round it clearing it, its ends
+-    // inside the tube, nothing lit
++    // the car at its one size (biomech's CAR, as docked: never scaled down); the swell round it the matte cartilage's, one
++    // skin among its own deck's tubes, lit by the very light they are lit by, nothing on it or the car lit
+     if (C.capMesh) {
+       const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
+-      C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const carS = [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4));
+-      // (the swell drawn on the deck of the tube it rides: one swell draw a deck, each lit as that deck's tubes are)
+-      const BS = C.capMesh.bands || [C.capMesh.band], SW = BS.find((b) => b.count > 0) || BS[0];
+-      SW.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const bandS = +s4.x.toFixed(3);
+-      const bg = SW.geometry; bg.computeBoundingBox();
+-      let endR = 0; const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getZ(i)) > 1.5) endR = Math.max(endR, Math.hypot(bp.getX(i), bp.getY(i)));
+-      const cv = new THREE.Vector3(); CD.capPos(cap, C.time, cv); const cd = Math.max(0, DK.deckAtY(net.P, cv.y)), cl = net.litDv[cd];
+-      r.car = { scale: carS, dims: C.carDims.map((v) => +v.toFixed(2)), band: bandS, rHere: +cap.path.rad[cap.i].toFixed(2), bandLen: +(bg.boundingBox.max.z - bg.boundingBox.min.z).toFixed(2),
+-        endR: +endR.toFixed(3), glow: [C.capMesh.car.userData.dv.uGlowI, SW.userData.dv.uGlowI], bandMat: SW.material.name,
+-        light: { deck: cd, swellDeck: BS.indexOf(SW), tubes: !!cl && SW.userData.dv.uLL === cl.uLL } };
++      C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4);
++      const cv = new THREE.Vector3(); CD.capPos(cap, C.time, cv);
++      const cd = Math.max(0, DK.deckAtY(net.P, cv.y)), on = [0, 1, 2, 3].filter((d) => net.swell && net.swell[d] && net.swell[d].mesh.visible), S = on.length ? net.swell[on[0]].mesh : null;
++      r.car = { scale: [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4)), dims: C.carDims.map((v) => +v.toFixed(2)), deck: cd, swells: on, among: !!S && S.parent === net.deckG[cd],
++        mat: S && S.material.name, glow: [C.capMesh.car.userData.dv.uGlowI, S && S.userData.dv.uGlowI], light: !!S && S.userData.dv.uLL === net.litDv[cd].uLL };
+     }
+     // a reroute (from null) at half way: on from where it is now
+     const here = new THREE.Vector3(); CD.capPos(cap, C.time, here);
+@@ -348,6 +444,128 @@ out.conduits = G(() => {
+   return r;
+ });
+ 
++// ---------------------------------------------------------------- 2b. the swallow: the tube's own wall round the car
++// (the recorded real plan's trachea, built and drawn under the overseer's view; the car and the swell read as the triangles
++// they draw, so nothing here knows how the swell is made)
++out.swallow = G(() => {
++  const r = {}, g2 = makeGame(), h2 = new Hollow(g2), C2 = h2.conduits, c2 = g2.camera;
++  g2.hollow = h2; g2.admin.camOn = true;
++  h2.onMsg(Object.assign({ t: 'hollow' }, REAL));
++  c2.position.set(2000, 80, 3000);
++  const tick = (dt) => { h2.decks.update(c2); C2.update(dt, c2); };
++  C2.buildNow(); tick(1 / 60);
++  const net = C2.nets.get('rt'), P = net.P, st = P.stations.map((s) => s.dev), isSwell = (o) => !!o.material && o.material.name === 'hollow-matte-swell';
++  // the tubes' wall: every sheath's triangles, in cells 2 m wide
++  const wall = trisOf(net.group, (o) => o.name === 'cart'), cells = new Map(), key = (x, y, z) => Math.floor(x / 2) + ',' + Math.floor(y / 2) + ',' + Math.floor(z / 2);
++  for (let i = 0; i < wall.length; i += 9) { const k = key((wall[i] + wall[i + 3] + wall[i + 6]) / 3, (wall[i + 1] + wall[i + 4] + wall[i + 7]) / 3, (wall[i + 2] + wall[i + 5] + wall[i + 8]) / 3); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
++  const tubes = net.runs.filter((x) => x.type === 'trachea'), nearest = (D, p) => {
++    let bd = Infinity, bx = 0, by = 0, bz = 0; const q = D.pts;
++    for (let i = 0; i + 1 < D.n; i++) {
++      const a = i * 3, dx = q[a + 3] - q[a], dy = q[a + 4] - q[a + 1], dz = q[a + 5] - q[a + 2], u = Math.max(0, Math.min(1, ((p[0] - q[a]) * dx + (p[1] - q[a + 1]) * dy + (p[2] - q[a + 2]) * dz) / Math.max(1e-9, dx * dx + dy * dy + dz * dz)));
++      const x = q[a] + dx * u, y = q[a + 1] + dy * u, z = q[a + 2] + dz * u, d = (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2;
++      if (d < bd) { bd = d; bx = x; by = y; bz = z; }
++    }
++    return [Math.sqrt(bd), bx, by, bz];
++  };
++  // how far a point stands out of the tubes: from its nearest place on their lines, past the last of the wall that way
++  const standsOut = (p) => {
++    let c = [Infinity]; for (const x of tubes) { const n = nearest(x.D, p); if (n[0] < c[0]) c = n; }
++    const d = c[0], dx = (p[0] - c[1]) / d, dy = (p[1] - c[2]) / d, dz = (p[2] - c[3]) / d;
++    let far = 0;
++    for (let i = -2; i <= 2; i += 2) for (let j = -2; j <= 2; j += 2) for (let k = -2; k <= 2; k += 2) for (const w0 of cells.get(key(c[1] + i, c[2] + j, c[3] + k)) || []) far = Math.max(far, rayTri(c[1], c[2], c[3], dx, dy, dz, wall, w0));
++    return d - far;
++  };
++  // what grips the Spine's wall - its collars, its clamps, the tendons round it: every point of the other sheaths' meshes by
++  // it that is seen when no car is near (the knots of bone where runs meet aside)
++  const spine = net.byRun.get('spine').D, knots = [], grips = [];
++  for (const x of tubes) for (const i of [0, x.D.n - 1]) { const p = [x.D.pts[i * 3], x.D.pts[i * 3 + 1], x.D.pts[i * 3 + 2]]; if (tubes.some((y) => y !== x && nearest(y.D, p)[0] < 1.5)) knots.push(p); }
++  net.group.traverse((o) => {
++    if (!o.isMesh || (o.name !== 'chitin' && o.name !== 'flesh')) return;
++    const a = o.geometry.attributes.position.array;
++    for (let i = 0; i < a.length; i += 3) {
++      const p = [a[i], a[i + 1], a[i + 2]];
++      if (nearest(spine, p)[0] < 1.6 && !knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.75) && standsOut(p) > 0.02) grips.push([a, i, p[0], p[1], p[2]]);
++    }
++  });
++  // a trip a step at a time, the car held where the step puts it: how many of the car's outermost points show, how far the
++  // swell's ends stand out of the tube, how much of what grips the tube the swell covers and how far it opens
++  const inv = (u) => { let a = 0, b = 1; for (let i = 0; i < 36; i++) { const m = (a + b) / 2; if (CD.ease(m) < u) a = m; else b = m; } return (a + b) / 2; };
++  let points = null;
++  const ride = (from, to, step) => {
++    C2.caps.length = 0;
++    h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: st[from], to: st[to], dur: 10, cargo: 'goods' });
++    const c = C2.caps[0], o = { len: +c.path.len.toFixed(1), n: 0, held: 0, shows: 0, at: [], ends: 0, out: 0, most: 0 }, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), G = { points: 0, covered: 0, opens: 0, at: [] };
++    for (let s = 0; s <= c.path.len; s += step) {
++      c.t0 = C2.time - inv(s / c.path.len) * c.dur; c.amp = 1; tick(0);
++      if (!points) {
++        const q = C2.capMesh.car.geometry.attributes.position, far = new Map();
++        for (let i = 0; i < q.count; i++) { const v = [q.getX(i), q.getY(i), q.getZ(i)], k = Math.round(v[2] * 40) + ',' + Math.floor((Math.atan2(v[1], v[0]) / Math.PI + 1) * 12), w = far.get(k); if (!w || Math.hypot(v[0], v[1]) > Math.hypot(w[0], w[1])) far.set(k, v); }
++        points = [...far.values()]; r.points = points.length;
++      }
++      const T = trisOf(C2.group, isSwell);
++      o.n++;
++      if (C2.capMesh.car.count > 0) { o.held++; C2.capMesh.car.getMatrixAt(0, m4); const n = shows(points, m4.invert(), T); if (n) { o.shows++; if (o.at.length < 4) o.at.push(+s.toFixed(1) + ' m: ' + n); }
++        if (from === 3) {                                          // (up the Spine)
++          const near = [];
++          for (const [a, i, x, y, z] of grips) { v.set(a[i], a[i + 1], a[i + 2]); G.opens = Math.max(G.opens, Math.hypot(v.x - x, v.y - y, v.z - z)); v.applyMatrix4(m4); if (Math.abs(v.z) < 1 && Math.hypot(v.x, v.y) < 1.9) near.push([v.x, v.y, v.z]); }
++          const k = near.length - shows(near, m4, T); G.points += near.length; G.covered += k; if (k && G.at.length < 4) G.at.push(+s.toFixed(1) + ' m: ' + k);
++        } }
++      const R = rimsOf(T);
++      for (const e of R) { o.ends++; const d = standsOut(e); if (d > 0.02) o.out++; if (d > o.most) o.most = +d.toFixed(3); }
++    }
++    if (from === 3) r.grips = { of: grips.length, points: G.points, covered: G.covered, opens: +G.opens.toFixed(3), at: G.at };
++    return o;
++  };
++  // the server's goods trip up the whole Spine (deck 3's station to the Fold's), the surface lock's down to it, and two
++  // through the joins: the Coil's to the Recovery Wing's, the hub's two to one another
++  r.goods = ride(3, 1, 0.45); r.lock = ride(0, 1, 0.45); r.joins = [ride(7, 4, 0.9), ride(5, 6, 0.9)];
++  // the same goods trip in time, 60 frames a second: how much any ring of the skin grows or shrinks in a frame, how far
++  // the car turns in one, its place never jumping; then turned back at half way: the same rings as far out as they were
++  const rings = () => { const M = new Map(); for (const S of net.swell || []) if (S && S.mesh.visible) for (let k = 0; k < S.n; k++) { const q = k * 75, a = S.pos.array, x = (a[q] + a[q + 36]) / 2, y = (a[q + 1] + a[q + 37]) / 2, z = (a[q + 2] + a[q + 38]) / 2, R = Math.hypot(a[q] - x, a[q + 1] - y, a[q + 2] - z); if (R > 1e-3) M.set([x, y, z].map((v) => v.toFixed(2)).join(), R); } return M; };
++  { C2.caps.length = 0; tick(0);
++    h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: st[3], to: st[1], dur: 12, cargo: 'goods', nid: 'n5' });
++    const m4 = new THREE.Matrix4(), ax = new THREE.Vector3(), at0 = new THREE.Vector3(), a1 = new THREE.Vector3(), p1 = new THREE.Vector3();
++    let prev = rings(), had = false, big = 0, turn = 0, step = 0, back = null, open = 0;
++    const held = Float32Array.from(grips.flatMap((g) => [g[2], g[3], g[4]]));
++    r.first = null;
++    for (let f = 0; f < 60 * 19; f++) {
++      if (f === 390) {                                             // (6.5 s in: sent back to where it came from)
++        const was = rings();
++        h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: null, to: st[3], dur: 8, cargo: 'goods', nid: 'n5' }); tick(0);
++        let d = 0, same = 0; for (const [k, v] of rings()) if (was.has(k)) { same++; d = Math.max(d, Math.abs(v - was.get(k))); }
++        back = { same, of: was.size, most: +d.toFixed(3) };
++      }
++      tick(1 / 60);
++      const now = rings();
++      for (const [k, v] of now) if (prev.has(k)) big = Math.max(big, Math.abs(v - prev.get(k)));
++      for (let k = 0, q = 0; k < grips.length; k++, q += 3) { const a = grips[k][0], i = grips[k][1]; open = Math.max(open, Math.hypot(a[i] - held[q], a[i + 1] - held[q + 1], a[i + 2] - held[q + 2])); held[q] = a[i]; held[q + 1] = a[i + 1]; held[q + 2] = a[i + 2]; }
++      if (f === 0) { const T = trisOf(C2.group, isSwell); r.first = -9; for (let i = 0; i < T.length; i += 9) r.first = Math.max(r.first, standsOut([T[i], T[i + 1], T[i + 2]])); r.first = +r.first.toFixed(3); }
++      prev = now;
++      if (C2.capMesh.car.count) { C2.capMesh.car.getMatrixAt(0, m4); a1.setFromMatrixColumn(m4, 2); p1.setFromMatrixPosition(m4); if (had) { turn = Math.max(turn, a1.angleTo(ax) * 180 / Math.PI); step = Math.max(step, p1.distanceTo(at0)); } ax.copy(a1); at0.copy(p1); had = true; } else had = false;
++    }
++    r.time = { grow: +big.toFixed(3), turn: +turn.toFixed(1), step: +step.toFixed(3), open: +open.toFixed(3), back,
++      after: { caps: C2.caps.length, rings: rings().size, car: C2.capMesh.car.count, riding: h2.riding('n5'), grips: grips.filter(([a, i, x, y, z]) => a[i] !== x || a[i + 1] !== y || a[i + 2] !== z).length } }; }
++  // one tube where the plan lays two: each run's length as drawn and as planned, the metres of it that lie along another's
++  // line; every trip begins and ends exactly at its stations' metres; the hub's stations' way to one another
++  r.own = {}; r.along = 0;
++  for (const x of tubes) {
++    const plan = P.runs.find((q) => q.id === x.id); r.own[x.id] = [+x.D.len.toFixed(1), +CD.densePath(plan.pts).len.toFixed(1)];
++    for (const y of tubes) if (y !== x) { let m = 0; for (let i = 0; i < x.D.n; i++) if (nearest(y.D, [x.D.pts[i * 3], x.D.pts[i * 3 + 1], x.D.pts[i * 3 + 2]])[0] < 0.5) m += 0.5; r.along = Math.max(r.along, m); }
++  }
++  { let off = 0; const a = new THREE.Vector3(), b = new THREE.Vector3();
++    for (const s of P.stations) for (const e of P.stations) if (s !== e) {
++      const path = CD.tripPath(net, s.dev, e.dev), z = path.n * 3 - 3; CD.pathAt(net.byRun.get(s.run).D, s.s, a); CD.pathAt(net.byRun.get(e.run).D, e.s, b);
++      off = Math.max(off, Math.hypot(path.pts[0] - a.x, path.pts[1] - a.y, path.pts[2] - a.z), Math.hypot(path.pts[z] - b.x, path.pts[z + 1] - b.y, path.pts[z + 2] - b.z));
++    }
++    r.off = +off.toFixed(4); }
++  r.errs = C2.errors;
++  // what it made is given back
++  let made = 0, freed = 0;
++  for (const S of net.swell || []) if (S) { made++; S.g.addEventListener('dispose', () => freed++); }
++  C2.dispose(); r.freed = [freed, made];
++  return r;
++});
++
+ // ---------------------------------------------------------------- 3. tanks, buds, levels
+ out.tanks = G(() => {
+   const r = {}, net = C.nets.get('hs');
+@@ -397,6 +615,7 @@ out.buds = G(() => {
+   // nothing opens: the crust keeps its turn (the knot's) whatever the crack; no light of its own inside
+   r.crustTurn = +Math.max(qHalf.angleTo(crustQ()), kHalf.angleTo(drawn().q), qHalf.angleTo(kHalf)).toFixed(5);
+   r.instancers = M ? Object.keys(M).filter((k) => M[k] && M[k].isInstancedMesh).sort() : null;
++  r.knotMat = M.knot.material.name;
+   // the seams lie on the knot's surface (within 3 cm of its vertices in the shape): light only along its ridges
+   { const kp = B.knot.attributes.position, ki = B.knot.index.array, sp = B.seams.attributes.position, tri = new THREE.Triangle(), v = new THREE.Vector3(), cpt = new THREE.Vector3();
+     let worst = 0;
+@@ -565,6 +784,23 @@ out.map = G(() => {
+     const st = calls.at.filter((a) => a[0].includes(' to '));
+     const key = (a) => Math.round(a[1]) + ',' + Math.round(a[2]);
+     r.towerLabels = { texts: st.map((a) => a[0]), points: st.map(key), distinct: new Set(st.map(key)).size, xs: new Set(st.map((a) => Math.round(a[1]))).size };
++    // every label a box of its text (6 px a letter here): none on another - the deck's title among them - on a small real
++    // hive's second deck (hive_gen2 seed 16846, choir, rotation 3: a stair tower 14 cells from the hive's edge) at four
++    // scales, with two towers side by side, and with a crowd of them
++    const lay = (P, sc) => {
++      const M3 = Object.assign(Object.create(MapWindow.prototype), { _deckHive: () => P, _deckOf: () => 2, scale: sc, deckEl: null, deckBtns: null }), mx = (P.ext[0] + P.ext[2]) / 2, mz = (P.ext[1] + P.ext[3]) / 2;
++      calls.at.length = 0;
++      M3._drawDecks(g, (x) => (x - mx) * sc + 400, (z) => (z - mz) * sc + 300, 800, 600);
++      const B = calls.at.map(([s, x, y]) => [s, x - s.length * 3, y - 8, x + s.length * 3, y + 2]);
++      let on = 0; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i][1] < B[j][3] && B[i][3] > B[j][1] && B[i][2] < B[j][4] && B[i][4] > B[j][2]) on++;
++      return { on, titles: B.filter((b) => b[0].includes('deck 2')).length, up: B.filter((b) => b[0] === 'up to The Fold').length, down: B.filter((b) => b[0] === 'down to The Engine Deck').length };
++    };
++    const small = DK.cleanPlan(Object.assign({}, REAL, { hive: 'hm3', ext: [1951, 2951, 2043, 3048], runs: [], halls: [], stations: [], portals: [
++      { id: 'stair_d1d2_w', box: [2004, 47, 3010, 2015, 61, 3016], a: 1, b: 2 }, { id: 'stair_d1d2_se', box: [2018, 47, 2965, 2029, 61, 2971], a: 1, b: 2 },
++      { id: 'stair_d2d3_w', box: [2004, 36, 3010, 2015, 50, 3016], a: 2, b: 3 }, { id: 'stair_d2d3_se', box: [2018, 36, 2965, 2029, 50, 2971], a: 2, b: 3 }] }));
++    r.edgeLabels = [0.9, 1, 1.1, 1.3].map((sc) => lay(small, sc));
++    const row = (n, dx) => DK.cleanPlan(planMsg({ hive: 'hm4', halls: [], portals: Array.from({ length: n }, (_, i) => [{ id: 'u' + i, box: [8 + i * dx, 75, 40, 12 + i * dx, 89, 48], a: 1, b: 2 }, { id: 'd' + i, box: [8 + i * dx, 64, 40, 12 + i * dx, 78, 48], a: 2, b: 3 }]).flat() }));
++    r.nearLabels = lay(row(2, 9), 1.5); r.crowdLabels = lay(row(9, 7), 1.5);
+   }
+   return r;
+ });
+@@ -591,6 +827,7 @@ out.junk = G(() => {
+   r.wild = wild ? { runs: wild.runs.map((x) => x.id + ':' + x.pts.length + ':' + Math.round(lenOf(x))), dense: Math.max(...wild.runs.map((x) => CD.densePath(x.pts).n)),
+     huge: wild.halls.find((h) => h.id === 'huge').box, buds: wild.buds.length, tanks: wild.tanks.length } : null;
+   r.wideExt = DK.cleanPlan(planMsg({ hive: 'j5', ext: [0, 0, 1e9, 1e9] })) === null;
++  r.farDecks = DK.cleanPlan(planMsg({ hive: 'j6', decks: [{ id: 1, y0: 86, y1: 96 }, { id: 2, y0: -4000, y1: -3990 }, { id: 3, y0: 3000, y1: 3010 }] })).decks.map((d) => d.id);
+   hub.onMsg(big);
+   frames(3);
+   for (const m of [{ t: 'hollow', kind: 'moves' }, { t: 'hollow', kind: 'moves', hive: 'hs', list: 'x' }, { t: 'hollow', kind: 'plan', hive: 5 }]) hub.onMsg(m);
+@@ -642,6 +879,8 @@ out.heapLive = G(() => {
+   hub.onFx({ kind: 'hollow_capsule', id: 'heapcap', from: st[0].dev, to: st[1].dev, dur: 25, cargo: 'goods', nid: 'n77' });
+   const round = () => C.update(1e-4, cam);
+   const r = { caps: C.caps.length };
++  // (well on its way, its swell out and something that grips the tube opening with it)
++  { const c = C.caps[C.caps.length - 1], held = () => (c.net.grips || []).filter((g) => g.on).length; c.t0 -= 5; c.amp = 1; for (let k = 0; k < 120 && !held(); k++) { c.t0 -= 0.05; C.update(0, cam); } r.grips = held(); }
+   r.noMoves = youngPer(round);
+   const t0 = env.clock.t;
+   hub.onMsg({ t: 'hollow', kind: 'moves', hive: 'hs', list: [{ nid: 'n78', lk: null, legs: [{ from: [8.5, 75, 12.5], to: [8.5, 75, 30.5], deck: 2, t0: t0 - 1, t1: t0 + 1e6 }] }] });
+@@ -756,19 +995,25 @@ def judge(res):
+         check(s["slab"] == [2, 2, 1, 1, 2], "only the slab between two decks keeps the deck the camera came from (%s)" % s["slab"])
+         check(len(s["realClimbs"]) == 6 and all(want(c) for c in s["realClimbs"]),
+               "the same on a real plan's stair runs (decks 2 > 1 and 3 > 2, both eye heights: %s)" % s["realClimbs"])
++        check(s["fall"] == [0, 0, 1, 1], "a camera that falls from the surface is on the top deck once under its ceiling (at y 73.6, 69.5, 68, 60: %s)" % s["fall"])
+         su, gr, sp = s["surfaceAway"], s["grate"], s["spire"]
+         check(su["deck"] == 0 and not su["drover"] and not su["wells"], "on the surface away from the shafts nothing below is drawn (%s)" % su)
+         check(gr["deck"] == 0 and "light" in gr["wells"] and gr["drover"] and gr["droverWell"] == "light" and gr["deck1Batches"],
+               "on the surface at the Paddock's grate the Drover's Ring (a kind that spans the light-shaft, anchored 7 m off it) is drawn (%s)" % gr)
+         check(not gr["plain"] and not gr["deck2"] and not gr["wide"],
+-              "a device of no span at the same anchor, a span device on a deck the shaft does not list, one 9 m off its footprint: not drawn (%s)" % gr)
++              "a device of no span with the same anchor, model and middle, a span device on a deck the shaft does not list, one 9 m off its footprint: not drawn (%s)" % gr)
++        ne, co = s["near"], s["court"]
++        check(ne["wells"] == ["light"] and ne["drover"], "5.5 m from the grate, on the courtyard, the shaft is still seen down (%s)" % ne)
++        check(co["deck"] == 0 and co["wells"] == [] and co["batches"] == [False] * 3 and not co["organ"],
++              "in the middle of the courtyard, on the solid ground over the Vital Column, nothing of the decks is drawn (%s)" % co)
++        check(s["late"] == [False, True, False], "a span device's well is found again when its tile's geometry or its facing changes (%s)" % s["late"])
+         check(not gr["walker"] and gr["beyond"], "a woman walking 3 m from the shaft's foot is seen down it, one 9 m off is not (%s)" % gr)
+         check("spire" in sp["wells"] and sp["ignition"] and sp["ignitionWell"] == "spire" and not sp["drover"],
+               "at the spire shaft's top the Spark Gallery (its spire up the shaft) is drawn, the Drover's Ring is not (%s)" % sp)
+         rs, rr = s["routesSyn"], s["routesReal"]
+         check(rs["ok"] == rs["all"] == 12, "every pair of the synthetic plan's stations is joined, two branches ending on one point of the Spine (%s)" % rs)
+         check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60,
+-              "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (%s)" % rr)
++              "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (each trip's least time of three; %s)" % rr)
+     # 2. conduits
+     k = res["conduits"]
+     if not bad("conduits", k):
+@@ -778,7 +1023,7 @@ def judge(res):
+         check(k["shafts"] >= 2, "the line shaft turns in straight stretches (%d meshes)" % k["shafts"])
+         stp = k.get("steps") or {}
+         check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 and stp.get("p90", 99) <= 6,
+-              "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (%s ms)" % stp)
++              "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (each step's least of five builds: %s ms)" % stp)
+         check(k["vis2"] == [False, False, True, False] and k["visLanding"][1:] == [True, True, True],
+               "the conduits of a deck shown with the deck (deck 2 alone; the three from a landing, down the column: %s %s)" % (k["vis2"], k["visLanding"]))
+         cp = k.get("cap") or {}
+@@ -791,18 +1036,39 @@ def judge(res):
+         check(tr.get("min", 0) >= 0.7 and tr.get("max", 0) <= 1.0 and tr.get("wide", 0) > 0 and tr.get("narrow", 0) > 0,
+               "the trachea two blocks wide (1.0) where the plan's rooms give it room, never under 0.7 (stretches %s; room in the column %s, in rock %s, in a hall %s)" % (tr, cl.get("column"), cl.get("rock"), cl.get("hall")))
+         car = k.get("car") or {}
+-        check(car.get("scale") == [1, 1, 1] and abs(car.get("dims", [0, 0, 0])[2] - 2.3) < 0.05 and car.get("band", 0) >= 0.98 and car.get("band", 0) >= car.get("rHere", 9) * 1.09,
+-              "the car in transit at its one size (2.3 m, as docked), the tube's cartilage swelling past it (%s)" % car)
+-        check(car.get("bandLen", 0) >= 2.6 and car.get("endR", 1) * 0.98 < 0.7 and car.get("glow") == [0, 0] and car.get("bandMat") == "hollow-matte-swell",
+-              "the swell long enough to clear the car, its ends inside the tube, matte, nothing on it or the car lit (%s)" % car)
+-        lt = car.get("light") or {}
+-        check(lt.get("tubes") is True and lt.get("swellDeck") == lt.get("deck"),
+-              "the swell lit as the tube it swells out of: its deck's light and power, not the camera's (%s)" % lt)
++        check(car.get("scale") == [1, 1, 1] and abs(car.get("dims", [0, 0, 0])[2] - 2.3) < 0.05, "the car in transit at its one size (2.3 m, as docked: %s)" % car)
++        check(car.get("mat") == "hollow-matte-swell" and car.get("glow") == [0, 0], "the swell the tube's cartilage made matte, nothing on it or the car lit (%s)" % car)
++        check(car.get("swells") == [car.get("deck")] and car.get("among") and car.get("light"),
++              "the swell one skin among its own deck's tubes, lit as they are: that deck's light and power, not the camera's (%s)" % car)
+         check(k.get("reroute", {}).get("jump", 9) < 0.05 and k["reroute"]["dur"] == 8, "a reroute moves it on from where it is (%s)" % k.get("reroute"))
+         check(k["riding"] and not k.get("ridingAfter", True), "a captive riding is hidden while it rides, shown again after (%s, %s)" % (k["riding"], k.get("ridingAfter")))
+         check(k["clamp"] == [4, 25], "a trip's length clamped to 4..25 s (%s)" % k["clamp"])
+         check(k["junkCaps"] == 0, "junk capsule effects make no capsule (%d)" % k["junkCaps"])
+         check(k["sparks"]["max"] <= 32 and k["sparks"]["any"] > 0, "sparks never more than 32 a deck however fast they come (%s)" % k["sparks"])
++    # 2b. the swallow
++    q = res["swallow"]
++    if not bad("the swallow", q):
++        rides = [("up the Spine to the Fold", q["goods"]), ("from the surface lock", q["lock"]), ("through the Spine's joins", q["joins"][0]), ("between the hub's two stations", q["joins"][1])]
++        for name, o in rides:
++            check(o["held"] > 0 and o["shows"] == 0, "%s the car never shows through the swell: %d places held of %d, its %d outermost points at each (%s)" % (name, o["held"], o["n"], q["points"], o))
++            check(o["ends"] >= o["n"] and o["out"] == 0, "%s the swell's ends are inside the tube everywhere: no rim stands out of it (%s)" % (name, o))
++        check(q["goods"]["held"] >= 0.8 * q["goods"]["n"], "the tube's wall takes the whole car in on at least 8 places of 10 up the Spine (%s of %s)" % (q["goods"]["held"], q["goods"]["n"]))
++        tm = q["time"]
++        check(q["first"] is not None and -9 < q["first"] < 0, "the swell grows out of the wall: in the trip's first frame it is all still inside the tube (its nearest point %s m from standing out)" % q["first"])
++        check(tm["grow"] <= 0.12 and tm["open"] <= 0.12 and tm["turn"] <= 6 and tm["step"] <= 0.25,
++              "frame by frame no ring of it jumps, nor what grips the tube, and the car never snaps round a bend (at most %s m, %s m, %s degrees, %s m a frame)" % (tm["grow"], tm["open"], tm["turn"], tm["step"]))
++        gp = q.get("grips") or {}
++        check(gp.get("of", 0) > 300 and gp.get("points", 0) > 1000 and gp.get("covered") == 0 and gp.get("opens", 0) > 0.1,
++              "what grips the tube - collars, clamps, tendons - opens with it: none of it that is seen at rest is covered by the swell up the Spine (%s)" % gp)
++        bk = tm["back"] or {}
++        check(bk.get("same", 0) >= 0.7 * bk.get("of", 99) and bk.get("most", 9) <= 0.03, "turned back at half way, the wall round it stays as it was (%s)" % bk)
++        check(tm["after"] == {"caps": 0, "rings": 0, "car": 0, "riding": False, "grips": 0}, "after the trip nothing of it is left, and every point that opened is exactly where it stood (%s)" % tm["after"])
++        ow = q["own"]
++        check(ow["branch_hub_blood"][0] < ow["branch_hub_blood"][1] - 4 and ow["branch_hub_works"][0] < ow["branch_hub_works"][1] - 15 and ow["spine"][0] == ow["spine"][1]
++              and ow["branch_recovery"][0] == ow["branch_recovery"][1] and q["along"] <= 2.5,
++              "a branch the plan lays along another run's line ends where it comes to it: one tube, never two in one place (metres drawn and planned: %s; at most %s m along another)" % (ow, q["along"]))
++        check(q["joins"][1]["len"] < 40 and q["off"] < 0.002, "trips turn at the join, not at the branch's far end (the hub's two stations %s m apart by tube), and begin and end exactly at their stations (%s m off)" % (q["joins"][1]["len"], q["off"]))
++        check(not q["errs"] and q["freed"][0] == q["freed"][1] > 0, "nothing failed, and what it made is given back (%s, %s)" % (q["errs"], q["freed"]))
+     # 3. tanks, buds
+     t = res["tanks"]
+     if not bad("tanks", t):
+@@ -821,6 +1087,7 @@ def judge(res):
+               "light shows along its ridges only near the end (none dormant or half grown; %s %s)" % (b["crack"], b["glow"]))
+         check(b["seamOff"] <= 0.03 and b["instancers"] == ["crust", "knot", "seams"],
+               "that light is only the seams on its ridges (within %s of the knot's surface: no glow inside it, no pool; instancers %s)" % (b["seamOff"], b["instancers"]))
++        check(b["knotMat"] == "hollow-matte-knot", "the knot is matte: horn without the chitin's oily sheen (%s)" % b["knotMat"])
+         check(b["crustTurn"] < 1e-4, "nothing opens: the crust keeps the knot's own turn whatever the crack (%s rad)" % b["crustTurn"])
+         sk = b.get("sinking") or {}
+         check(sk.get("w", 0) > 1 and sk.get("ratio", 1) < b["ratios"][-1] and b.get("sunkTop") is not None and b["sunkTop"] <= 0.01,
+@@ -877,6 +1144,11 @@ def judge(res):
+         tl = mp.get("towerLabels") or {}
+         check(sorted(tl.get("texts", [])) == ["down to The Engine Deck", "up to The Fold"] and tl.get("distinct") == 2 and tl.get("xs") == 1,
+               "a stair tower serving two runs from one footprint gets one label: its two lines one over the other, never written on each other (%s)" % tl)
++        ed, nl, cr = mp.get("edgeLabels") or [], mp.get("nearLabels") or {}, mp.get("crowdLabels") or {}
++        check(len(ed) == 4 and all(e == {"on": 0, "titles": 1, "up": 2, "down": 2} for e in ed),
++              "a stair by the hive's edge: its label keeps out of the deck's own title, and both towers are labelled at every scale (%s)" % ed)
++        check(nl == {"on": 0, "titles": 1, "up": 2, "down": 2}, "two stair towers side by side are both labelled, the second's label put where there is room (%s)" % nl)
++        check(cr.get("on") == 0 and 4 <= cr.get("up", 0) < 9, "nine in a row: as many labelled as there is room for, none written over another (%s)" % cr)
+     j = res["junk"]
+     if not bad("junk", j):
+         check(all(j["rejected"]), "junk plans are refused (%s)" % j["rejected"])
+@@ -889,6 +1161,7 @@ def judge(res):
+               "a wild run point is dropped, a run wholly outside the hive dropped, a zigzag cut at 600 m: no run of more than ~1200 dense points (%s)" % wi)
+         check(wi.get("huge") == [-48, 75, -48, 128, 80, 128] and wi.get("buds") == 0 and wi.get("tanks") == 0 and j.get("wideExt"),
+               "a box a million wide is clipped to the hive's room, a bud far off dropped, a tank's bay 60 wide refused, an extent a billion wide refused (%s, %s)" % (wi, j.get("wideExt")))
++        check(j["farDecks"] == [1], "a deck far off its surface - 4 km down, 3 km up - is refused (%s)" % j["farDecks"])
+         check(not j["errs"] and not j["nan"], "junk never throws or makes NaN anywhere in the hub (%s)" % j["errs"][:5])
+     hp = res["heap"]
+     if not bad("heap", hp):
+diff --git a/web/js/hollow/conduits.js b/web/js/hollow/conduits.js
+index 16012063..4c1b45a2 100644
+--- a/web/js/hollow/conduits.js
++++ b/web/js/hollow/conduits.js
+@@ -9,15 +9,19 @@
+ //     ceiling, tendons bound round them, membrane webbing between the mains that climb the column side by side. Per deck:
+ //     at most 3 sheath draws (cartilage, flesh, chitin) + 1 vein draw; the line shafts turn (one mesh a straight stretch).
+ //     The trachea two blocks wide (r 1.0) wherever its run has the room in the plan's rooms, never under 0.7 (each 6 m
+-//     stretch its own radius, eased into the next).
++//     stretch its own radius, eased into the next); where the plan lays a branch's last metres along another run's line it
++//     is one tube: the branch ends, in a knot, where it comes to that line (ownWay).
+ //   * The breath and the beat (the device manager's signals: the Lung's phase, the Heart's beat): every vein's strength
+ //     x (0.9 + 0.1 breath); a beat sends a front out along the veins from the column (2.5 m/s) - and the world's living
+ //     hall uniforms (world.js: uHiveBox, uHiveY, uHiveLive, uHivePw, uLive), each moved at most 0.02 a frame.
+ //   * Capsules in transit (hollow_capsule, integration 3.5): a capsule on the path between its two stations along the
+ //     trachea runs, moving with an ease-in-out velocity over its trip (4..25 s): the Throatway's car at its one size (as
+-//     docked) inside the opaque tube, and round it the tube's own ribbed, matte cartilage swelling as it passes - out past
+-//     the car where the tube is narrower than it - and closing behind it (an instanced ring of the tube's cartilage, unlit:
+-//     nothing lit from inside, no membrane, never a sac). The rider is never seen: her own model is hidden while she rides.
++//     docked) inside the opaque tube, and the tube's own ribbed, matte cartilage swelling round it as it passes, as a
++//     throat swallows: the tube's own rings, where they stand along its bends, pushed out past the car - as far as the car
++//     needs there - and drawn in again behind it (one skin a deck laid over the tubes', lit as they are, its ends inside
++//     them: nothing lit from inside, no membrane, never a sac). What grips the tube there - its collars, its clamps, the
++//     tendons bound round it, the knots where two meet, the flares at its ends - opens with it and closes behind. The
++//     rider is never seen: her own model is hidden while she rides.
+ //   * Sparks (the Ganglion trunk's orders): beads along the nerve runs from the dais end, at most 32 a deck, at a rate
+ //     that follows the Hollow at work on the deck; the lumen veins' beads come and go with their lines (levels).
+ //   * Tanks (P-2, audit 2 #5: live): the plan's six reserved bays filled - a flask of glass on a chitin plinth, clawed in
+@@ -40,7 +44,7 @@ import { conduit, sweep, rootFlare, boneKnot, tendonWrap, boneClamp, webbing, me
+ import { APPLY, CONDUIT_TYPES, FLUIDS, LIT, LIT_FRAG, makeMaterials, makeUniforms, deviceTextures, shaderMaterial } from './bmat.js';
+ import { Crowd, Figure, parseLook, crowdMaterial } from './standins.js';
+ import { glyphWord, GLYPH_GAP } from './panel_math.js';
+-import { deckAtY, junctions, inBox, DECK_NAMES } from './decks.js';
++import { deckAtY, junctions, DECK_NAMES } from './decks.js';
+ 
+ const TAU = Math.PI * 2;
+ const NEAR_R = 220;            // a hive's living hall, its conduits and its plaques are made within this of its extent
+@@ -52,10 +56,23 @@ const DENSE = 0.5;             // a run's smooth path sampled every this many me
+ const SUB = 6;                 // a run's sheath made in stretches of at most this many metres
+ // The trachea and the Throatway's car (the coordinator's ruling, decisions.md): the tube two blocks wide - r 1.0 (CLIENT
+ // 3.9) - wherever its run has the room, never under 0.7; the car one size, docked or in transit (biomech's CAR: R 0.85,
+-// 2.3 m, its bands to ~0.91), the tube's own ribbed, matte cartilage swelling round it as it passes where the tube is
+-// narrower than it (and a little where it is not: the passage seen), never lit from inside; the rider never seen
+-const TRACH_R = 1.0, TRACH_MIN = 0.7, CAR_FIT = 0.98;
++// 2.3 m, its bands and its two seals to 0.88), the tube's own ribbed, matte cartilage swelling round it as it passes where
++// the tube is narrower than it (and a little where it is not: the passage seen), never lit from inside; the rider never
++// seen
++const TRACH_R = 1.0, TRACH_MIN = 0.7;
++const SHARE = 0.6, SHARE_LEN = 2;   // two trachea lines nearer than this (m), over at least this many metres: one tube
+ const CAPS = 8;                // capsules in transit at once
++// the swallow (_swallow): the tube's own rings round a car in transit. Their radius where the tube is narrower than the
++// car (SW_R: clear of its seals), at most (SW_MAX: a stiff car on a bend presses the wall out with its shoulders), and
++// where the tube is wider (SW_OUT x its wall); each rib SW_RIB proud. All of it to SW_FULL m either side of the car's
++// middle, back in the tube by SW_END: at SW_HID of the wall's radius there (the tube is drawn with 7 sides, its flats at
++// 0.90 of its radius) - so the skin comes out of the wall and goes back into it, whatever the tube's bend or size
++const SW_R = 0.935, SW_MAX = 1.12, SW_OUT = 1.06, SW_RIB = 0.05, SW_FULL = 0.8, SW_END = 1.6, SW_HID = 0.82;
++const SW_SEG = 24, SW_ROWS = 72, SW_STEP = 0.05;   // its columns; its rings a capsule at most, and how near one to the next
++const SW_POLY = 1 / Math.cos(Math.PI / SW_SEG), SW_FIT = 0.015;   // (its own flats, and the air it keeps round the car)
++const SW_T = 0.65;                  // s to swell out as a trip begins, and to draw in as it ends
++const SW_EXT = 2 * SW_END;          // the tube known this many metres past both ends of a trip (so a turned-back car's too)
++const GRIP = 1.8;                   // what grips a tube opens with it: as far as the wall gives at the wall, not at all this many m off it
+ const SPARKS = 32;             // sparks a deck
+ const SPARK_V = 6;             // m/s
+ const FRONT_V = 2.5;           // the Heart's beat out along the veins, m/s
+@@ -97,9 +114,9 @@ const sstep = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3
+ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+ // the capsule's ease: zero velocity at both ends, monotone between (smootherstep), u = time / trip
+ export const ease = (u) => { const t = u <= 0 ? 0 : u >= 1 ? 1 : u; return t * t * t * (t * (t * 6 - 15) + 10); };
+-const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
++const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+ const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _col = new THREE.Color();
+-const _up = new THREE.Vector3(0, 1, 0), _zf = new THREE.Vector3(0, 0, 1);
++const _up = new THREE.Vector3(0, 1, 0);
+ 
+ // ------------------------------------------------------------------------------------------------- polylines
+ // a smooth path through a run's points (as the sheath's sweep draws it: centripetal Catmull-Rom), sampled every DENSE
+@@ -137,16 +154,6 @@ export function pathAtI(D, arr, k, out, T, i0) {
+   if (T) { T.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); const l = T.length(); if (l > 1e-9) T.multiplyScalar(1 / l); else T.set(0, 1, 0); }
+   return i;
+ }
+-// (a matrix written outright into an instancer's array at o: point p, turn q, scale sc - objects handed on, no number)
+-function composeInto(a, o, p, q, sc) {
+-  const x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z;
+-  const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+-  const sx = sc.x, sy = sc.y, sz = sc.z;
+-  a[o] = (1 - (yy + zz)) * sx; a[o + 1] = (xy + wz) * sx; a[o + 2] = (xz - wy) * sx; a[o + 3] = 0;
+-  a[o + 4] = (xy - wz) * sy; a[o + 5] = (1 - (xx + zz)) * sy; a[o + 6] = (yz + wx) * sy; a[o + 7] = 0;
+-  a[o + 8] = (xz + wy) * sz; a[o + 9] = (yz - wx) * sz; a[o + 10] = (1 - (xx + yy)) * sz; a[o + 11] = 0;
+-  a[o + 12] = p.x; a[o + 13] = p.y; a[o + 14] = p.z; a[o + 15] = 1;
+-}
+ // (deckAtY for a point's object {y}: the frame's way, which hands no number to the call)
+ function deckAtV(P, v) {
+   const y = v.y;
+@@ -197,6 +204,62 @@ export function subPieces(pc, len) {
+   return out;
+ }
+ 
++// The part of a trachea run that is its own (a dense path, cut or as it was). The plan ends some branches by laying their
++// last metres along a run that is there already - the hub branches down the Spine to the column, the second hub's along
++// the first's: one way, so one tube. Such a branch ends where it comes to that line (a knot joins them there, and there
++// the capsules turn), not at its last point. runs: the trachea runs made before it; keep: metres no cut may come near
++// (its farthest station's)
++export function ownWay(D, runs, keep = 0) {
++  for (let k = 0; k < runs.length; k++) {
++    const o = runs[k];
++    if (o.type !== 'trachea') continue;
++    let i = D.n - 1;                                             // (the last point off the other's line, from the end back)
++    while (i >= 0 && offLine(o.D, D.pts, i) <= SHARE) i--;
++    if (i < 0 || i >= D.n - 1 || D.len - D.cum[i + 1] < SHARE_LEN) continue;
++    // cut where it lies nearest that line, over the first 1.5 m it shares
++    let j = i + 1, bd = Infinity;
++    for (let q = i + 1; q < D.n && D.cum[q] <= D.cum[i + 1] + 1.5; q++) { const d = offLine(o.D, D.pts, q); if (d < bd) { bd = d; j = q; } }
++    if (j < 2 || D.cum[j] < keep + SW_END) continue;
++    D = { pts: D.pts.slice(0, (j + 1) * 3), cum: D.cum.slice(0, j + 1), n: j + 1, len: D.cum[j] };
++    k = -1;                                                      // (what is left may run along another still)
++  }
++  return D;
++}
++// how far point i of pts lies off a dense path's line
++function offLine(D, pts, i) { return Math.sqrt(nearLine(D, pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], 0, D.n - 1)[0]); }
++// the nearest place on a dense path's line, between its points i0 and i1, to a point: [the distance squared, its metre]
++function nearLine(D, x, y, z, i0, i1) {
++  const p = D.pts;
++  let bd = Infinity, bs = 0;
++  for (let i = i0; i < i1; i++) {
++    const a = i * 3, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l2 = dx * dx + dy * dy + dz * dz;
++    const t = l2 > 1e-12 ? c01(((x - p[a]) * dx + (y - p[a + 1]) * dy + (z - p[a + 2]) * dz) / l2) : 0;
++    const ex = p[a] + dx * t - x, ey = p[a + 1] + dy * t - y, ez = p[a + 2] + dz * t - z, d = ex * ex + ey * ey + ez * ez;
++    if (d < bd) { bd = d; bs = D.cum[i] + (D.cum[i + 1] - D.cum[i]) * t; }
++  }
++  return [bd, bs];
++}
++
++// A trachea sheath's rings as they are drawn, added to its run's skin (SKIN_N numbers a ring): its metre along the run,
++// its middle, its wall's radius (the least round it), 1 on a rib and 0 between two. A stretch's first ring and the last of
++// the stretch before it stand in one place: one ring, the lesser radius
++const SKIN_N = 6;
++function skinOf(g, pc, ribs, out) {
++  const p = g.attributes.position.array, uv = g.attributes.uv.array, nv = g.attributes.position.count;
++  let nc = 1;
++  while (nc < nv && uv[nc * 2 + 1] === uv[1]) nc++;               // (a ring's vertices share their v: metres along the sheath)
++  const L = uv[nv * 2 - 1], k = L > 1e-6 ? (pc.s1 - pc.s0) / L : 0, per = Math.max(1, Math.round((nv / nc - 1) / Math.max(1, Math.round(L * ribs))));
++  for (let i = 0, row = 0; i + nc <= nv; i += nc, row++) {
++    let x = 0, y = 0, z = 0, r = Infinity;
++    for (let j = i; j < i + nc - 1; j++) { x += p[j * 3]; y += p[j * 3 + 1]; z += p[j * 3 + 2]; }
++    x /= nc - 1; y /= nc - 1; z /= nc - 1;
++    for (let j = i; j < i + nc - 1; j++) r = Math.min(r, Math.hypot(p[j * 3] - x, p[j * 3 + 1] - y, p[j * 3 + 2] - z));
++    const s = pc.s0 + uv[i * 2 + 1] * k, o = out.length - SKIN_N;
++    if (o >= 0 && s - out[o] < 0.02) { out[o + 4] = Math.min(out[o + 4], r); out[o + 5] = 1; continue; }
++    out.push(s, x, y, z, r, row % per ? 0 : 1);
++  }
++}
++
+ // The room round a point of a trachea run (its radius wherever it has the room - TRACH_R - never under TRACH_MIN): the
+ // most free space any of the plan's rooms holding the point gives it - to the room's ceiling, to its walls, above heads
+ // (2.1 m over its floor); a shaft's (the Vital Column's core, the lock and light shafts) the round hole its box holds;
+@@ -243,10 +306,12 @@ class HiveNet {
+     this.shafts = [];                              // {mesh, a: [x, y, z], axis: Vector3, ang}
+     this.tanks = [];                               // {t, deck, dv, mesh, level, want}
+     this.buds = new Map();                         // id -> {b, deck, gr, crack, glow, seed}
+-    this.budMesh = null;                           // per deck {burl, shard, glow} InstancedMeshes
++    this.budMesh = null;                           // per deck {knot, crust, seams} InstancedMeshes (its growth slots)
+     this.plaques = [];
+     this.sparkMesh = [null, null, null, null];
+     this.spark = null;
++    this.swell = [null, null, null, null];         // per deck: the skin of the swell round a car in transit (Conduits._swellMesh)
++    this.grips = [];                               // what grips the tracheae, each a part of a deck's merged mesh (gripsOf)
+     this.built = false;
+     this.step = this._build();
+     this.far = 0;
+@@ -264,8 +329,9 @@ class HiveNet {
+     for (const r of P.runs) {
+       const T = TYPE[r.type];
+       if (!T) continue;
+-      const D = densePath(r.pts);
++      let D = densePath(r.pts);
+       if (!D || D.len < 0.3) continue;
++      if (r.type === 'trachea') D = ownWay(D, this.runs, P.stations.reduce((m, s) => (s.run === r.id ? Math.max(m, s.s) : m), 0));
+       // the root: the end at the column (where the Heart's beat comes from), else the first point
+       let root = 0;
+       if (axis) {
+@@ -274,7 +340,7 @@ class HiveNet {
+       }
+       // (the trachea's radius is its stretches' own - the room each has, trachR; every other run's the plan's)
+       const tr = r.type === 'trachea', rad = tr ? T.r : Math.max(T.rmin || 0.04, Math.min(1.2, num(r.r, T.r) || T.r));
+-      const run = { id: r.id, type: r.type, k: Math.max(0, CONDUIT_TYPES.indexOf(r.type)), D, root, r: rad, rads: tr ? [] : null, pieces: deckPieces(P, D) };
++      const run = { id: r.id, type: r.type, k: Math.max(0, CONDUIT_TYPES.indexOf(r.type)), D, root, r: rad, rads: tr ? [] : null, skin: tr ? [] : null, pieces: deckPieces(P, D) };
+       this.runs.push(run); this.byRun.set(r.id, run);
+       yield;
+       // (a piece in stretches of at most SUB m, each its own steps: no frame carries a long run)
+@@ -289,6 +355,7 @@ class HiveNet {
+           prev = rS;
+         }
+       }
++      if (tr) run.skin = Float32Array.from(run.skin);
+     }
+     const knots = [];
+     for (const run of this.runs) yield* this._ends(run, knots);
+@@ -311,9 +378,10 @@ class HiveNet {
+     const c = conduit(pc.pts, rr, { q, ribs: T.ribs, ribAmp: run.type === 'trachea' ? 0.16 : 0.2, collarEvery: T.collar, radial: T.radial || 8,
+       seed, jitter: 0.35, bulge: run.type === 'heat' ? 0.28 : 0.18, flare: [0, 0] });
+     A[T.m].push(c.sheath);
+-    if (c.collars) A.chitin.push(c.collars);
++    if (run.skin) skinOf(c.sheath, pc, T.ribs, run.skin);          // (what the swell round a car is built on: this tube's own rings)
++    if (c.collars) A.chitin.push(gripping(c.collars, run));
+     yield;
+-    if (joint || taper) A.chitin.push(withAttr(collarAt(pc.pts, 0, (taper ? prev : rS) * 0.98, { q, seed: seed + 1, aK: 0 }), 'aR', 0));   // (the run's own collars' size)
++    if (joint || taper) A.chitin.push(gripping(withAttr(collarAt(pc.pts, 0, (taper ? prev : rS) * 0.98, { q, seed: seed + 1, aK: 0 }), 'aR', 0), run));   // (the run's own collars' size)
+     if (!T.core) return;
+     // the vein: a thin glowing vessel along the sheath's belly (or its outer side where the run climbs), aT the metres
+     // from the run's root at the column
+@@ -374,7 +442,7 @@ class HiveNet {
+       if (meet) {
+         if (!knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.0)) {
+           knots.push(p);
+-          this.acc[deckOf(p)].chitin.push(withAttr(boneKnot(p, Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0));
++          this.acc[deckOf(p)].chitin.push(gripping(withAttr(boneKnot(p, Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0), run, meet));
+         }
+         yield;
+         continue;
+@@ -386,10 +454,10 @@ class HiveNet {
+         const top = [p[0], p[1] + 1.6, p[2]];
+         const rs = conduit([p, [p[0], p[1] + 0.8, p[2]], top], rEnd, { q: 0.5, ribs: T.ribs || 4, collarEvery: 0, radial: 8, seed: knots.length + 3 });
+         A[T.m === 'bone' ? 'chitin' : T.m].push(rs.sheath);
+-        A.chitin.push(withAttr(rootFlare([p[0], p[1] + 1.55, p[2]], [0, -1, 0], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0));
++        A.chitin.push(gripping(withAttr(rootFlare([p[0], p[1] + 1.55, p[2]], [0, -1, 0], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0), run));
+       } else {
+         const sg = end ? 1 : -1;
+-        A.chitin.push(withAttr(rootFlare(p, [-_v1.x * sg, -_v1.y * sg, -_v1.z * sg], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0));
++        A.chitin.push(gripping(withAttr(rootFlare(p, [-_v1.x * sg, -_v1.y * sg, -_v1.z * sg], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0), run));
+       }
+       yield;
+     }
+@@ -407,8 +475,8 @@ class HiveNet {
+         pathAt(D, s, _v0, _v1);
+         if (Math.abs(_v1.y) > 0.3) continue;
+         const A = this.acc[pc.deck < 0 ? 0 : pc.deck], rs = radAt(run, s);
+-        A.chitin.push(withAttr(boneClamp(pc.pts, t, rs * 1.05, { to: [_v0.x, _v0.y + 1.6, _v0.z], q: 0.6, seed: k + 5 }), 'aR', 0));
+-        if (k % 2 === 0 && t + 0.6 / L < 1) A.flesh.push(withAttr(tendonWrap(pc.pts, t + 0.35 / L, Math.min(0.99, t + 1.2 / L), rs * 1.02, { turns: 4, q: 0.6, aK: 0 }), 'aR', 0));
++        A.chitin.push(gripping(withAttr(boneClamp(pc.pts, t, rs * 1.05, { to: [_v0.x, _v0.y + 1.6, _v0.z], q: 0.6, seed: k + 5 }), 'aR', 0), run));
++        if (k % 2 === 0 && t + 0.6 / L < 1) A.flesh.push(gripping(withAttr(tendonWrap(pc.pts, t + 0.35 / L, Math.min(0.99, t + 1.2 / L), rs * 1.02, { turns: 4, q: 0.6, aK: 0 }), 'aR', 0), run));
+         if (++n0 % 2 === 0) yield;
+       }
+     }
+@@ -491,9 +559,10 @@ class HiveNet {
+ 
+   // one material's parts merged into one geometry in steps (out.g): its buffers made once at their full size, the parts
+   // copied in about MERGE_V vertices a step (each disposed), its bounds kept as they are copied - no step copies the whole
+-  // (biomech's mergeX, a step at a time)
++  // (biomech's mergeX, a step at a time). out.grips: the parts among them that grip a trachea ([whose - gripping's mark -,
++  // its first vertex there, how many, its own bounds])
+   *_merge(list, out) {
+-    const MERGE_V = 20000, ATT = ['aT', 'aW', 'aR', 'aK'];
++    const MERGE_V = 20000, ATT = ['aT', 'aW', 'aR', 'aK'], grips = out.grips = [];
+     let nv = 0, ni = 0;
+     const has = ATT.filter((k) => list.some((g) => g.attributes[k]));
+     for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+@@ -509,6 +578,7 @@ class HiveNet {
+       if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; }
+       else { for (let i = 0; i < p.count; i++) idx[io + i] = vo + i; io += p.count; }
+       for (let i = 0; i < pa.length; i += 3) { const x = pa[i], y = pa[i + 1], z = pa[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
++      if (g.userData.grip !== undefined) { g.computeBoundingSphere(); grips.push([g.userData.grip, vo, p.count, g.boundingSphere]); }
+       vo += p.count; done += p.count;
+       g.dispose();
+       if (done >= MERGE_V) { done = 0; yield; }
+@@ -520,17 +590,22 @@ class HiveNet {
+     has.forEach((k, i) => g.setAttribute(k, new THREE.BufferAttribute(ex[i], 1)));
+     g.setIndex(new THREE.BufferAttribute(idx, 1));
+     if (nv) { g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); }
++    if (grips.length) g.boundingSphere.radius += 1;                // (they open as a car goes by)
+     out.g = g;
+   }
+   // the meshes: every deck's merged sheaths, its vein, its glass (a material's merge in steps); its shafts
+   *_finishDeck(d) {
+     const C = this.C, S = C.m;
+-    const A = this.acc[d], G = this.deckG[d], o = { g: null };
++    const A = this.acc[d], G = this.deckG[d], o = { g: null, grips: null };
+     const lit = this.litDv[d] = { uLL: new THREE.Vector3(0, 0.75, 1), uGlowC: rawCol(0.36, 1, 0.54), uGlowI: 0, uFloorY: -1e4 };
+     for (const name of SHEATHS) {
+       if (!A[name].length) continue;
+       yield* this._merge(A[name].map(fixAttr), o);
+       this.meshes[d].push(C.mesh(o.g, S[name], lit, G, name));
++      const pos = o.g.attributes.position, nor = o.g.attributes.normal;
++      if (o.grips.length) pos.clearUpdateRanges = nor.clearUpdateRanges = dropRanges;
++      for (const [run, at, n, b] of o.grips) this.grips.push({ run, pos, nor, at, n, mid: b.center, r: b.radius, base: null, nor0: null, v: null, t: null,
++        r0: { start: at * 3, count: n * 3 }, r1: { start: at * 3, count: n * 3 }, hit: false, on: false });
+       yield;
+     }
+     if (A.core.length) {
+@@ -766,13 +841,6 @@ class HiveNet {
+   }
+ }
+ 
+-// a crystal of the crust: a six-sided prism tapering to a point, its base at the origin, 1 long up +y, 1 across
+-function shardGeo() {
+-  const g = mergeX([withAttr(withAttr(withAttr(withAttr(cyl(0.5, 0.42, 0.72, 6, [0, 0.36, 0], [0, 0, 0]), 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0),
+-    withAttr(withAttr(withAttr(withAttr(cyl(0, 0.5, 0.28, 6, [0, 0.86, 0], [0, 0, 0]), 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0)]);
+-  return g;
+-}
+-
+ // a crystal of a bud's crust: a five-sided prism and its point, open at the foot (sunk in the rock or the knot), 1 long
+ // up +y, 1 across
+ function crystalGeo() {
+@@ -785,15 +853,15 @@ export const budShape = () => BUD_SHAPE || (BUD_SHAPE = budGeo(0x5eed));
+ // ------------------------------------------------------------------------------------------------- a growth bud's look
+ // A bud (audit A5; the coordinator's ruling on buds, decisions.md): an irregular, matte, ridged knot of chitin fused into
+ // the floor - and into the alcove's wall behind it (local +z: the bud sits toward the back of its cell) - wider than tall
+-// at every stage, seven lumps of different sizes on a low mound whose foot spreads out and sinks into the floor, folds and
+-// ridges running over them, growth rings across; a crust of crystals grown out of the rock round it and over it (many
++// at every stage, five big lumps and ten small knobs of different sizes on a low mound whose foot spreads out and sinks
++// into the floor, folds and ridges running over them, growth rings across; a crust of crystals grown out of the rock round it and over it (many
+ // small ones in patches, each standing on its own face - never a ring round a ball); thin seams on the ridges' crests,
+ // the only light it ever shows (when it gives way; nothing inside it is ever lit). Unit size: 1 across at its widest, the
+ // floor at y 0. {knot, crust, seams, h: its height, w: 1, crests: the seams' points (tests)}
+ export function budGeo(seed = 7) {
+   const R = seeded((seed >>> 0) || 7);
+-  // lumps: a few big ones and more small knobs, none at the crown (the knot is no dome); gnarls: a rough wandering of
+-  // the surface at three scales
++  // lumps: the five big ones and the ten small knobs, none at the crown (the knot is no dome); gnarls: a rough wandering
++  // of the surface at three scales
+   const lobes = [];
+   for (let i = 0; i < 5; i++) lobes.push([0.35 + R() * 0.95, R() * TAU, 0.15 + R() * 0.16, 0.3 + R() * 0.16]);
+   for (let i = 0; i < 10; i++) lobes.push([0.2 + R() * 1.2, R() * TAU, 0.07 + R() * 0.1, 0.15 + R() * 0.1]);
+@@ -988,27 +1056,104 @@ export function tripPath(net, from, to) {
+   if (!A || !B) return null;
+   const ra = G.runs.findIndex((r) => r.id === A.run), rb = G.runs.findIndex((r) => r.id === B.run);
+   if (ra < 0 || rb < 0) return null;
+-  const na = G.base[ra] + nearestIdx(G.runs[ra].D, A.s), nb = G.base[rb] + nearestIdx(G.runs[rb].D, B.s);
+-  // Dijkstra (a few hundred nodes)
++  const Da = G.runs[ra].D, Db = G.runs[rb].D, sa = Math.min(Da.len, Math.max(0, num(A.s, 0))), sb = Math.min(Db.len, Math.max(0, num(B.s, 0)));
++  const way = wayOf(G, ra, sa, rb, sb);
++  if (!way) return null;
++  // the legs: along each run from a metre to a metre. A branch's end is joined to another run's nearest dense point: the
++  // way goes to (or from) the nearest place on that run's line instead, so it never doubles back over half a sample
++  const runOf = (v) => { let k = 0; while (k + 1 < G.base.length && G.base[k + 1] <= v) k++; return k; };
++  const isEnd = (k, i) => i === 0 || i === G.runs[k].D.n - 1;
++  const legs = [];
++  let cur = { k: ra, a: sa, b: sa }, ci = -1;
++  for (const v of way) {
++    const k = runOf(v), D = G.runs[k].D, i = v - G.base[k];
++    if (k === cur.k) { cur.b = D.cum[i]; ci = i; continue; }
++    const C = G.runs[cur.k].D;
++    let s = D.cum[i];
++    if (isEnd(cur.k, ci)) s = nearLine(D, C.pts[ci * 3], C.pts[ci * 3 + 1], C.pts[ci * 3 + 2], Math.max(0, i - 2), Math.min(D.n - 1, i + 2))[1];
++    else cur.b = nearLine(C, D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], Math.max(0, ci - 2), Math.min(C.n - 1, ci + 2))[1];
++    legs.push(cur);
++    cur = { k, a: s, b: s }; ci = i;
++  }
++  cur.b = sb;
++  legs.push(cur);
++  // the path itself: the runs' dense points along the legs, their ends exact
++  const P = [], rads = [], out = [], v = new THREE.Vector3();
++  let len = 0;
++  const put = (x, y, z, r) => {
++    const n = P.length / 3, d = n ? Math.hypot(x - P[n * 3 - 3], y - P[n * 3 - 2], z - P[n * 3 - 1]) : 0;
++    if (n && d < 1e-4) return;
++    len += d; P.push(x, y, z); rads.push(r);
++  };
++  for (const g of legs) {
++    if (Math.abs(g.b - g.a) < 1e-3 && legs.length > 1) continue;
++    const run = G.runs[g.k], D = run.D, up = g.b >= g.a;
++    pathAt(D, g.a, v); put(v.x, v.y, v.z, radAt(run, g.a));
++    out.push({ run, a: g.a, b: g.b, m: len });
++    if (up) { for (let i = 0; i < D.n; i++) if (D.cum[i] > g.a && D.cum[i] < g.b) put(D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], radAt(run, D.cum[i])); }
++    else for (let i = D.n - 1; i >= 0; i--) if (D.cum[i] < g.a && D.cum[i] > g.b) put(D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], radAt(run, D.cum[i]));
++    pathAt(D, g.b, v); put(v.x, v.y, v.z, radAt(run, g.b));
++  }
++  if (P.length < 6) {                                              // (from a place to itself, or no way along any run)
++    if (!P.length) { pathAt(Db, sb, v); put(v.x, v.y, v.z, radAt(G.runs[rb], sb)); }
++    if (!out.length) out.push({ run: G.runs[rb], a: sb, b: sb, m: 0 });
++    put(P[0], P[1] + 0.01, P[2], rads[0]);
++  }
++  const n = P.length / 3, pts = Float32Array.from(P), cum = new Float32Array(n);
++  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1]);
++  // (rad: the tube's radius at each point; legs: the runs it follows, from metre a to metre b, m its own metres where each begins)
++  return { pts, cum, n, len: cum[n - 1], rad: Float32Array.from(rads), legs: out };
++}
++// the shortest way between two places on the graph's runs (run index, metre): its nodes in order, [] when the way is
++// straight along one run between two of its points, or null (Dijkstra's search, the nodes waiting in a heap)
++function wayOf(G, ra, sa, rb, sb) {
++  const seg = (D, s) => { let i = 0; while (i < D.n - 2 && D.cum[i + 1] <= s) i++; return i; };
++  const Da = G.runs[ra].D, Db = G.runs[rb].D, ia = seg(Da, sa), ib = seg(Db, sb), g0 = G.base[rb] + ib, g1 = g0 + 1;
+   const dist = new Float64Array(G.n).fill(Infinity), prev = new Int32Array(G.n).fill(-1), done = new Uint8Array(G.n);
+-  dist[na] = 0;
+-  for (;;) {
+-    let u = -1, du = Infinity;
+-    for (let i = 0; i < G.n; i++) if (!done[i] && dist[i] < du) { du = dist[i]; u = i; }
+-    if (u < 0 || u === nb) break;
++  const hv = [], hd = [];                                          // the heap: nodes and how far each is, the nearest first
++  const push = (v, d) => {
++    let i = hv.length;
++    hv.push(v); hd.push(d);
++    while (i > 0) { const u = (i - 1) >> 1; if (hd[u] <= d) break; hv[i] = hv[u]; hd[i] = hd[u]; i = u; }
++    hv[i] = v; hd[i] = d;
++  };
++  const pop = () => {
++    const top = hv[0], v = hv.pop(), d = hd.pop(), n = hv.length;
++    if (n) {
++      let i = 0;
++      for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hv[i] = hv[c]; hd[i] = hd[c]; i = c; }
++      hv[i] = v; hd[i] = d;
++    }
++    return top;
++  };
++  for (const i of [ia, ia + 1]) { const v = G.base[ra] + i, d = Math.abs(Da.cum[i] - sa); if (d < dist[v]) { dist[v] = d; push(v, d); } }
++  const past = (v) => dist[v] + Math.abs((v === g0 ? Db.cum[ib] : Db.cum[ib + 1]) - sb);
++  let best = ra === rb ? Math.abs(sa - sb) : Infinity, last = -1;  // (straight along the run, if it is one run)
++  while (hv.length) {
++    const u = pop();
++    if (done[u]) continue;
+     done[u] = 1;
++    if (dist[u] >= best) break;
++    if (u === g0 || u === g1) { const d = past(u); if (d < best - 1e-9) { best = d; last = u; } }
+     const e = G.adj[u];
+-    for (let k = 0; k < e.length; k += 2) { const v = e[k], d = du + e[k + 1]; if (d < dist[v]) { dist[v] = d; prev[v] = u; } }
+-  }
+-  if (!fin(dist[nb])) return null;
+-  const chain = [], rads = [];
+-  for (let v = nb; v >= 0; v = prev[v]) { chain.push(G.pts[v]); rads.push(G.rad ? G.rad[v] : TRACH_MIN); }
+-  chain.reverse(); rads.reverse();
+-  if (chain.length < 2) { chain.push([chain[0][0], chain[0][1] + 0.01, chain[0][2]]); rads.push(rads[0]); }
+-  const pts = new Float32Array(chain.length * 3), cum = new Float32Array(chain.length);
+-  chain.forEach((p, i) => { pts[i * 3] = p[0]; pts[i * 3 + 1] = p[1]; pts[i * 3 + 2] = p[2]; if (i) cum[i] = cum[i - 1] + Math.hypot(p[0] - chain[i - 1][0], p[1] - chain[i - 1][1], p[2] - chain[i - 1][2]); });
+-  // (rad: the tube's radius at each point - the swell round the car is sized by it)
+-  return { pts, cum, n: chain.length, len: cum[chain.length - 1], rad: Float32Array.from(rads) };
++    for (let k = 0; k < e.length; k += 2) { const v = e[k], d = dist[u] + e[k + 1]; if (d < dist[v]) { dist[v] = d; prev[v] = u; push(v, d); } }
++  }
++  if (best === Infinity) return null;
++  const way = [];
++  for (let v = last; v >= 0; v = prev[v]) way.push(v);
++  return way.reverse();
++}
++// the place on its run a trip has come to, s metres along it: {run: its id, s: its metre there} (on the way across a join:
++// the nearer run's end of it)
++function placeOn(path, s) {
++  const L = path && path.legs;
++  if (!L || !L.length) return null;
++  let best = null, bd = Infinity;
++  for (const g of L) {
++    const l = Math.abs(g.b - g.a), u = Math.min(l, Math.max(0, s - g.m)), d = Math.abs(g.m + u - s);
++    if (d < bd - 1e-9) { bd = d; best = { run: g.run.id, s: g.b >= g.a ? g.a + u : g.a - u }; }
++  }
++  return best;
+ }
+ // the tube's radius s metres along a run (a trachea's stretches each have their own, run.rads: [s0, s1, r, ...] as it was
+ // built), else the run's own
+@@ -1025,9 +1170,170 @@ function fromHere(path, p) {
+   pts[0] = p.x; pts[1] = p.y; pts[2] = p.z; pts.set(path.pts, 3);
+   for (let i = 1; i < n; i++) cum[i] = path.cum[i - 1] + d;
+   if (path.rad) { rad.set(path.rad, 1); rad[0] = path.rad[0]; } else rad.fill(TRACH_MIN);
+-  return { pts, cum, n, len: cum[n - 1], rad };
++  return { pts, cum, n, len: cum[n - 1], rad, legs: (path.legs || []).map((g) => ({ run: g.run, a: g.a, b: g.b, m: g.m + d })) };
++}
++
++// ------------------------------------------------------------------------------------------------- the swallow's rings
++// The tube along a trip, as the swell round its car needs it: a ring at every ring of the sheaths as they are drawn (each
++// run's skin) and one half-way between two - so the swell's ribs stand where the tube's own do, and only their size
++// changes as the car goes by - from SW_EXT m behind its start to SW_EXT m past its end, as far as the tube goes on there.
++// was: a rerouted capsule's rings and place till now ({rows, s}): the tube behind it stays the one it came along.
++// {a: ROW_N numbers a ring - 0 its metre on the trip (below 0 behind the start), 1-3 its middle, 4-6 an across (carried
++// along without a twist), 7-9 its direction, 10 the skin's radius inside the wall, 11 its least radius where it is out,
++// 12 its rib, 13 how far it can come out (0 at the tube's end .. 1); n; dk: the deck of the stretch that ends at each
++// ring; leg: which leg each is on; lo, hi: the first ring's metre and the last's}
++const ROW_N = 14;
++export function swallowRows(net, path, was = null) {
++  const V = [], leg = [];                                          // [s, x, y, z, wall's radius, rib] a ring, in trip order
++  const add = (s, x, y, z, r, rib, g) => { V.push(s, x, y, z, r, rib); leg.push(g); };
++  // a run's rings from metre a to metre b, metre a being m metres along the trip
++  const along = (run, a, b, m, g) => {
++    const K = skinFor(net, run), n = K.length / SKIN_N, up = b >= a, lo = Math.min(a, b), hi = Math.max(a, b), S = [lo];
++    if (n < 2) return;
++    const put = (s) => { if (s - S[S.length - 1] > SW_STEP && hi - s > SW_STEP) S.push(s); };       // (never nearer than SW_STEP: SW_ROWS hold them)
++    for (let i = 0; i + 1 < n; i++) { const s0 = K[i * SKIN_N]; put(s0); put((s0 + K[i * SKIN_N + SKIN_N]) / 2); }
++    if (hi - lo > 1e-3) S.push(hi);
++    if (!up) S.reverse();
++    let i = 0;
++    for (const s of S) {
++      while (i > 0 && K[i * SKIN_N] > s) i--;
++      while (i < n - 2 && K[(i + 1) * SKIN_N] <= s) i++;
++      const o = i * SKIN_N, p = o + SKIN_N, u = c01((s - K[o]) / Math.max(1e-6, K[p] - K[o])), mix = (k) => K[o + k] + (K[p + k] - K[o + k]) * u;
++      const last = V.length - 6, x = mix(1), y = mix(2), z = mix(3), at = m + Math.abs(s - a);
++      if (last >= 0 && leg[leg.length - 1] === g && Math.abs(at - V[last]) < 1e-3) continue;      // (the ring two stretches share)
++      add(at, x, y, z, mix(4), Math.pow(mix(5), 1.6), g);
++    }
++  };
++  const L = path.legs && path.legs.length ? path.legs : [], first = L[0], end = L[L.length - 1];
++  if (!first) return null;
++  const from = (g) => { let q = first; for (const x of L) if (Math.abs(x.b - x.a) > 1e-3) { q = x; if (g > 0) return x; } return q; };   // (the first leg of any length, or the last)
++  const a0 = from(1), b0 = from(-1);
++  // behind the start: the way a rerouted capsule came (or, turned back, the way it was going); else the run going on there
++  if (was && was.rows && was.rows.n > 1) {
++    const R = was.rows, A = R.a, D = a0.run.D, sg = a0.b >= a0.a ? 1 : -1;
++    let k = 0;
++    while (k < R.n - 1 && A[k * ROW_N] < was.s) k++;
++    pathAt(D, a0.a + sg * 0.1, _v0); pathAt(D, a0.a - sg * 0.1, _v1);
++    const o = k * ROW_N, on = (_v0.x - _v1.x) * A[o + 7] + (_v0.y - _v1.y) * A[o + 8] + (_v0.z - _v1.z) * A[o + 9] >= 0;
++    let id = -1, was0 = NaN;                                       // (its stretches' own numbers: below 0, the new legs' from 0)
++    const put = (j) => {
++      const q = j * ROW_N, d = Math.abs(A[q] - was.s);
++      if (d <= 0.02 || d > SW_EXT) return;
++      if (R.leg[j] !== was0) { was0 = R.leg[j]; id--; }
++      add(-d, A[q + 1], A[q + 2], A[q + 3], A[q + 10] / SW_HID, A[q + 12] / SW_RIB, id);
++    };
++    if (on) { for (let j = 0; j < R.n; j++) if (A[j * ROW_N] < was.s) put(j); } else for (let j = R.n - 1; j >= 0; j--) if (A[j * ROW_N] > was.s) put(j);
++  } else {
++    const back = a0.b >= a0.a ? -1 : 1, far = Math.min(a0.run.D.len, Math.max(0, a0.a + back * SW_EXT));
++    if (Math.abs(far - a0.a) > 0.05) along(a0.run, far, a0.a, a0.m - Math.abs(far - a0.a), L.indexOf(a0));
++  }
++  L.forEach((g, k) => {
++    if (Math.abs(g.b - g.a) < 1e-3 && L.length > 1) return;
++    along(g.run, g.a, g.b, g.m, k);
++  });
++  { const on = b0.b >= b0.a ? 1 : -1, far = Math.min(b0.run.D.len, Math.max(0, b0.b + on * SW_EXT));
++    if (Math.abs(far - b0.b) > 0.05) along(b0.run, b0.b, far, b0.m + Math.abs(b0.b - b0.a), L.indexOf(b0)); }
++  const n = leg.length;
++  if (n < 3) return null;
++  // the rings' directions (each across its own tube: at a join the two runs' rings stand one across each), an across
++  // carried along them by the least turn, what the skin measures there
++  const a = new Float32Array(n * ROW_N), dk = new Int8Array(n), lo = V[0], hi = V[n * 6 - 6];
++  const T = new THREE.Vector3(), T0 = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3();
++  for (let i = 0; i < n; i++) {
++    const o = i * 6, q = i * ROW_N, p = i > 0 && leg[i - 1] === leg[i] ? o - 6 : o, f = i < n - 1 && leg[i + 1] === leg[i] ? o + 6 : o;
++    T.set(V[f + 1] - V[p + 1], V[f + 2] - V[p + 2], V[f + 3] - V[p + 3]);
++    if (T.lengthSq() < 1e-10) { if (i) T.copy(T0); else T.set(0, 1, 0); }
++    T.normalize();
++    if (!i) { N.set(0, 1, 0).addScaledVector(T, -T.y); if (N.lengthSq() < 0.05) N.set(1, 0, 0).addScaledVector(T, -T.x); }
++    else {
++      const c = T0.dot(T);
++      if (c > -0.999) { X.crossVectors(T0, T); const k = X.dot(N) / (1 + c); N.set(N.x * c + X.y * N.z - X.z * N.y + X.x * k, N.y * c + X.z * N.x - X.x * N.z + X.y * k, N.z * c + X.x * N.y - X.y * N.x + X.z * k); }
++      N.addScaledVector(T, -N.dot(T));
++    }
++    N.normalize();
++    T0.copy(T);
++    a[q] = V[o]; a[q + 1] = V[o + 1]; a[q + 2] = V[o + 2]; a[q + 3] = V[o + 3];
++    a[q + 4] = N.x; a[q + 5] = N.y; a[q + 6] = N.z; a[q + 7] = T.x; a[q + 8] = T.y; a[q + 9] = T.z;
++    a[q + 10] = V[o + 4] * SW_HID; a[q + 11] = V[o + 4] * SW_OUT; a[q + 12] = V[o + 5] * SW_RIB;
++    a[q + 13] = sstep(0, 0.6, V[o] - lo) * sstep(0, 0.6, hi - V[o]);
++    const d = deckAtY(net.P, i ? (V[o + 2] + V[o - 4]) / 2 : V[o + 2]);
++    dk[i] = d < 0 ? 0 : d;
++  }
++  return { a, n, dk, leg: Int32Array.from(leg), lo, hi };
++}
++// a trachea run's skin (skinOf's), or one made of its dense path and its stretches' radii where no sheath was drawn
++function skinFor(net, run) {
++  if (run.skin && run.skin.length >= SKIN_N * 2) return run.skin;
++  const n = Math.max(2, Math.round(run.D.len * 6) + 1), K = new Float32Array(n * SKIN_N), v = new THREE.Vector3();
++  for (let i = 0; i < n; i++) { const s = run.D.len * i / (n - 1), o = i * SKIN_N; pathAt(run.D, s, v); K[o] = s; K[o + 1] = v.x; K[o + 2] = v.y; K[o + 3] = v.z; K[o + 4] = radAt(run, s) * 0.95; K[o + 5] = i % 2 ? 0 : 1; }
++  run.skin = K;
++  return K;
++}
++// ------------------------------------------------------------------------------------------------- what grips the tube
++// The collars, the clamps and the tendons round a trachea, the knots of bone where it meets another run and the flares at
++// its ends hold its wall. As a car goes by they open with it - each of their points moved out from the tube's middle as far
++// as the wall gives at its place, less the farther it stands off it - and close again behind it, to the bit where they
++// were - their normals turned as their surface is: lit as they stand. They stay what they are, parts of the deck's merged
++// meshes: only their own vertices there are written, and sent to the card, while a car is near.
++// a part of the network marked as gripping a trachea (its own run's id; a knot, which holds every tube it stands on: null)
++function gripping(g, run, meet) { if (run.type === 'trachea' || (meet && meet.type === 'trachea')) g.userData.grip = meet ? null : run.id; return g; }
++// (an attribute's ranges let go one by one: the list keeps its room, so a frame that fills it again makes nothing)
++function dropRanges() { const r = this.updateRanges; while (r.length) r.pop(); }
++// The grips along a trip, measured on its rings (R, swallowRows'): [{G: the grip, m0, m1: the metres of the trip it holds,
++// w: 7 numbers a point - its metre on the trip, its way out from the tube's middle there, how much of the wall's giving it
++// takes (1 at the wall, 0 from GRIP m off it: a clamp's brace gives less up in the rock, a flare's roots not at all), how
++// much less a metre farther out, how far out it is}]
++const GRIP_N = 7;
++function gripsOf(net, path, R) {
++  const out = [], a = R.a, n = R.n, K = ROW_N, on = new Set(path.legs.map((g) => g.run.id));
++  // the ring whose middle is nearest a point, of those from i0 to i1: every fourth looked at, then all round the best
++  let e0 = 0;
++  const ringAt = (x, y, z, i0, i1) => {
++    let q = i0;
++    e0 = Infinity;
++    for (let j = i0; j <= i1; j += 4) { const p = j * K, e = (x - a[p + 1]) ** 2 + (y - a[p + 2]) ** 2 + (z - a[p + 3]) ** 2; if (e < e0) { e0 = e; q = j; } }
++    for (let j = Math.max(i0, q - 3), j1 = Math.min(i1, q + 3); j <= j1; j++) { const p = j * K, e = (x - a[p + 1]) ** 2 + (y - a[p + 2]) ** 2 + (z - a[p + 3]) ** 2; if (e < e0) { e0 = e; q = j; } }
++    return q;
++  };
++  for (const G of net.grips) {
++    if (G.run !== null && !on.has(G.run)) continue;
++    const c = G.mid, q = ringAt(c.x, c.y, c.z, 0, n - 1);
++    if (Math.sqrt(e0) > G.r + SW_MAX + SW_RIB) continue;           // (no swell of this trip's comes to it)
++    if (G.base === null) { const at = G.at * 3, to = at + G.n * 3; G.base = G.pos.array.slice(at, to); G.nor0 = G.nor.array.slice(at, to); G.v = new Float32Array(G.n * 3); G.t = new Float32Array(G.n * 3); }
++    let i0 = q, i1 = q, m0 = Infinity, m1 = -Infinity;
++    while (i0 > 0 && a[q * K] - a[i0 * K] < G.r + 1) i0--;
++    while (i1 < n - 1 && a[i1 * K] - a[q * K] < G.r + 1) i1++;
++    const b = G.base, w = new Float32Array(G.n * GRIP_N);
++    for (let v = 0; v < G.n; v++) {
++      const x = b[v * 3], y = b[v * 3 + 1], z = b[v * 3 + 2], j = ringAt(x, y, z, i0, i1), p = j * K, o = v * GRIP_N;
++      // (between that ring and the next on its side)
++      const al = (x - a[p + 1]) * a[p + 7] + (y - a[p + 2]) * a[p + 8] + (z - a[p + 3]) * a[p + 9], f = al > 0 && j < n - 1 ? p + K : al < 0 && j > 0 ? p - K : p;
++      const ex = a[f + 1] - a[p + 1], ey = a[f + 2] - a[p + 2], ez = a[f + 3] - a[p + 3], l2 = ex * ex + ey * ey + ez * ez;
++      const u = l2 > 1e-10 ? c01(((x - a[p + 1]) * ex + (y - a[p + 2]) * ey + (z - a[p + 3]) * ez) / l2) : 0;
++      const dx = x - a[p + 1] - ex * u, dy = y - a[p + 2] - ey * u, dz = z - a[p + 3] - ez * u, l = Math.hypot(dx, dy, dz), il = l > 1e-6 ? 1 / l : 0;
++      w[o] = a[p] + (a[f] - a[p]) * u; w[o + 1] = dx * il; w[o + 2] = dy * il; w[o + 3] = dz * il;
++      const off = c01((l - (a[p + 10] + (a[f + 10] - a[p + 10]) * u) / SW_HID) / GRIP);
++      w[o + 4] = 1 - off * off * (3 - 2 * off); w[o + 5] = -6 * off * (1 - off) / GRIP; w[o + 6] = Math.max(0.05, l);
++      m0 = Math.min(m0, w[o]); m1 = Math.max(m1, w[o]);
++    }
++    out.push({ G, m0, m1, w });
++  }
++  return out;
++}
++
++// the skin's columns round a ring (cosine, sine), and its triangles: a grid of rings each joined to the next (a strip's two
++// ends are drawn in to a point, so what joins one strip to another has no size)
++const SW_U = 5.2 / SW_SEG;          // (metres of the cartilage's painting a column: a whole number of its tiles round the skin)
++const KEEP = () => {};
++const SW_COS = Float32Array.from({ length: SW_SEG + 1 }, (_, j) => Math.cos((j % SW_SEG) / SW_SEG * TAU)), SW_SIN = Float32Array.from({ length: SW_SEG + 1 }, (_, j) => Math.sin((j % SW_SEG) / SW_SEG * TAU));
++let SW_IDX = null;
++function swellIndex() {
++  if (SW_IDX) return SW_IDX;
++  const rings = CAPS * SW_ROWS, nc = SW_SEG + 1, out = new Uint16Array((rings - 1) * SW_SEG * 6);
++  for (let r = 0, k = 0; r + 1 < rings; r++) for (let j = 0; j < SW_SEG; j++) { const v = r * nc + j, w = v + nc; out[k++] = v; out[k++] = v + 1; out[k++] = w; out[k++] = w; out[k++] = v + 1; out[k++] = w + 1; }
++  SW_IDX = out;
++  return out;
+ }
+-const nearestIdx = (D, s) => { let i = 0; while (i < D.n - 1 && D.cum[i + 1] <= s) i++; return i < D.n - 1 && s - D.cum[i] > D.cum[i + 1] - s ? i + 1 : i; };
+ 
+ // ------------------------------------------------------------------------------------------------- the hub part
+ // (the distance across the land from a point to a plan's extent [x0, z0, x1, z1], its cells inclusive; nothing made)
+@@ -1062,7 +1368,7 @@ export class Conduits {
+     this._tq = this.m.vein && this.m.vein.uniforms && this.m.vein.uniforms.uTq ? this.m.vein.uniforms.uTq.value : null;
+     this._tq0 = this._tq ? this._tq.map((v) => v.z) : null;
+     this._activity = [0, 0, 0, 0]; this._actT = 0;
+-    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._capN = new Int32Array(4); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
++    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._swR = new Float64Array(SW_ROWS); this._swD = new Float64Array(SW_ROWS); this._swS = new Float64Array(SW_ROWS); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
+     this._live1 = new Set();           // (the walkers seen this frame: kept, cleared each frame)
+     this._mats = {};                   // its own matte materials (matte(name)), disposed with it
+     try { budShape(); } catch (e) { this._fail('bud shape', e); }   // (the buds' shape, once a page: made here, not in a frame)
+@@ -1196,23 +1502,25 @@ export class Conduits {
+     for (const n of this.nets.values()) if (n.built && n.P.stations.some((s) => s.dev === m.to)) { net = n; break; }
+     if (!net) return;
+     const old = this.caps.find((c) => c.id === id);
+-    let path = null;
++    let path = null, was = null;
+     if ((m.from === null || m.from === undefined) && old) {
+-      // a reroute: from the capsule's place now to the new station
+-      const G = graphOf(net), here = _v3, st = net.P.stations.find((s) => s.dev === m.to);
+-      capPos(old, this.time, here);
+-      let best = -1, bd = Infinity;
+-      for (let i = 0; i < G.n; i++) { const p = G.pts[i], d = (p[0] - here.x) ** 2 + (p[1] - here.y) ** 2 + (p[2] - here.z) ** 2; if (d < bd) { bd = d; best = i; } }
+-      if (best >= 0 && st) {
+-        let ri = 0; while (ri + 1 < G.runs.length && G.base[ri + 1] <= best) ri++;
+-        path = tripPath(net, { run: G.runs[ri].id, s: G.runs[ri].D.cum[best - G.base[ri]] }, st);
+-        if (path) path = fromHere(path, here);
+-      }
++      // a reroute: from the capsule's place now - its run and metre there - to the new station
++      const here = _v3, st = net.P.stations.find((s) => s.dev === m.to), s0 = capPos(old, this.time, here), at = placeOn(old.path, s0);
++      if (st) path = (at && tripPath(net, at, st)) || this._fromNear(net, here, st);
++      if (path) { path = fromHere(path, here); was = { rows: old.rows, s: s0 }; }
+     } else if (typeof m.from === 'string') path = tripPath(net, m.from, m.to);
+     if (!path) return;
+-    const c = old || { id, net, inst: -1 };
++    const c = old || { id, net, amp: 0.5, r: 0 };
++    if (!old) c.amp = 0;                                           // (made 0.5 first: a double slot; the swell grows from nothing)
+     c.path = path; c.t0 = this.time; c.dur = Math.min(TRIP_MAX, Math.max(TRIP_MIN, dur)); c.cargo = typeof m.cargo === 'string' ? m.cargo : 'goods';
+     c.nid = m.nid !== undefined && m.nid !== null ? String(m.nid) : null; c.net = net; c.i = 0;
++    c.rows = null; c.grips = null; c.r = 0;
++    try {
++      c.rows = swallowRows(net, path, was);
++      if (c.rows) c.grips = gripsOf(net, path, c.rows);
++      if (!this.capMesh) this._capMake();
++      if (c.rows) for (const d of new Set(c.rows.dk)) if (!net.swell[d]) net.swell[d] = this._swellMesh(net, d);     // (made here, not in a frame)
++    } catch (e) { this._fail('swallow', e); }                      // (no rings: nothing drawn of it, the trip goes on)
+     if (!old) {
+       if (this.caps.length >= CAPS) { const o = this.caps.shift(); if (o.nid) this.inTransit.delete(o.nid); }
+       this.caps.push(c);
+@@ -1220,6 +1528,17 @@ export class Conduits {
+     if (c.nid) this.inTransit.add(c.nid);
+   }
+ 
++  // (a reroute whose run the hive's newer plan has not got: on from the nearest point of what it has)
++  _fromNear(net, here, st) {
++    const G = graphOf(net);
++    let best = -1, bd = Infinity;
++    for (let i = 0; i < G.n; i++) { const p = G.pts[i], d = (p[0] - here.x) ** 2 + (p[1] - here.y) ** 2 + (p[2] - here.z) ** 2; if (d < bd) { bd = d; best = i; } }
++    if (best < 0) return null;
++    let ri = 0;
++    while (ri + 1 < G.runs.length && G.base[ri + 1] <= best) ri++;
++    return tripPath(net, { run: G.runs[ri].id, s: G.runs[ri].D.cum[best - G.base[ri]] }, st);
++  }
++
+   // ---------------------------------------------------------------------------------------------- the frame
+   update(dt, camera) {
+     const d0 = Math.min(0.1, Math.max(0, fin(dt) ? dt : 0));
+@@ -1448,73 +1767,234 @@ export class Conduits {
+ 
+   // ---------------------------------------------------------------------------------------------- capsules
+   _caps() {
+-    if (!this.caps.length && !this.capMesh) return;
+-    if (!this.capMesh) this._capMake();
+-    const M = this.capMesh, D = this.hub && this.hub.decks, nb = this._capN;
+-    let n = 0;
+-    nb.fill(0);
++    if (!this.capMesh) return;                                     // (made with the first trip)
++    const M = this.capMesh, dt = this._dt;
+     for (let i = this.caps.length - 1; i >= 0; i--) {
+-      const c = this.caps[i], el = this.time - c.t0;
+-      // arrived: her trip is over (she steps out at the station); the car gone a moment later (a reroute may still come)
++      const c = this.caps[i], el = this.time - c.t0, net = this.nets.get(c.net.id);
++      // arrived: her trip is over (she steps out at the station); the swell gone a moment later (a reroute may still come)
+       if (el >= c.dur && c.nid) this.inTransit.delete(c.nid);
+-      if (el >= c.dur + 0.25 || !c.net || !this.nets.has(c.net.id)) {
++      if (el >= c.dur + 0.25 || !net) {
+         this.caps.splice(i, 1);
+         if (c.nid) this.inTransit.delete(c.nid);
++        continue;
+       }
++      if (net !== c.net && net.built) { c.net = net; if (c.rows !== null) c.grips = gripsOf(net, c.path, c.rows); }   // (the hive's network made again meanwhile: it rides on in that)
++      // the wall takes the car in as the trip begins and lets it out as it ends
++      const want = el < c.dur - SW_T + 0.2 ? 1 : 0;
++      c.amp += Math.max(-dt / SW_T, Math.min(dt / SW_T, want - c.amp));
++    }
++    for (const net of this.nets.values()) for (let d = 0; d < 4; d++) if (net.swell[d] !== null) net.swell[d].n = 0;
++    M.n = 0;
++    for (let i = 0; i < this.caps.length; i++) {
++      const c = this.caps[i];
++      if (c.rows !== null && c.net.built && this.nets.get(c.net.id) === c.net) this._swallow(c, M);
+     }
+-    for (let ci = 0; ci < this.caps.length; ci++) {
+-      const c = this.caps[ci];
+-      const s = ease((this.time - c.t0) / c.dur) * c.path.len;
+-      _S[0] = s;
+-      c.i = pathAtI(c.path, _S, 0, _v0, _v1, c.i);
+-      const d = deckAtV(c.net.P, _v0);
+-      if (D && !D.seenIn(c.net.P, d < 0 ? 0 : d)) continue;
+-      // the car along the tube, at its one size (docked or in transit: the coordinator's ruling - never scaled down)
+-      _q.setFromUnitVectors(_zf, _v1);
+-      _s.x = 1; _s.y = 1; _s.z = 1;
+-      composeInto(M.car.instanceMatrix.array, n * 16, _v0, _q, _s);
+-      // the swell: the tube's own ribbed cartilage round the car as it passes - out to clear the car where the tube is
+-      // narrower than it (CAR_FIT), a little past the tube where it is not (the passage seen) - its rings working slowly
+-      // drawn with the tube it swells out of - the swell of the car's deck, lit by that deck's light and power as the deck's
+-      // own tubes are (not by the camera's: a tube on a deck seen from another one keeps its deck's light)
+-      const R = c.path.rad ? c.path.rad[c.i] : TRACH_MIN, sw = Math.max(R * 1.1, CAR_FIT) * (1.01 + 0.01 * Math.sin(this.time * 4 + s * 0.8));
+-      const dd = d < 0 ? 0 : d, B = M.bands[dd], lit = c.net.litDv[dd];
+-      B.userData.dv.uLL = lit ? lit.uLL : this._capLL;
+-      _s.x = sw; _s.y = sw; _s.z = 1;
+-      composeInto(B.instanceMatrix.array, nb[dd] * 16, _v0, _q, _s);
+-      nb[dd]++;
+-      n++;
++    for (const net of this.nets.values()) if (net.built) this._ride(net);
++    M.car.count = M.n;
++    if (M.n > 0) M.car.instanceMatrix.needsUpdate = true;
++    for (const net of this.nets.values()) for (let d = 0; d < 4; d++) {
++      const S = net.swell[d];
++      if (S === null) continue;
++      const n = S.n, on = n > 1;
++      if (S.mesh.visible !== on) S.mesh.visible = on;
++      if (!on) { S.g.drawRange.count = 0; continue; }
++      S.g.drawRange.count = (n - 1) * SW_SEG * 6;
++      S.r0.count = S.r1.count = n * (SW_SEG + 1) * 3; S.r2.count = n * (SW_SEG + 1) * 2;
++      S.pos.needsUpdate = true; S.nor.needsUpdate = true; S.uv.needsUpdate = true;
+     }
+-    M.car.count = n; M.car.instanceMatrix.needsUpdate = true;
+-    for (let k = 0; k < 4; k++) { const B = M.bands[k]; B.count = nb[k]; if (nb[k]) B.instanceMatrix.needsUpdate = true; }
+     // (lit as the hall at the camera is: the light read there, moved 0.02 a frame)
+     const LL = this._capLL;
+     LL.x += Math.max(-0.02, Math.min(0.02, this._camL[0] - LL.x)); LL.y += Math.max(-0.02, Math.min(0.02, this._camL[1] - LL.y));
+   }
++  // One capsule's frame: its car in the tube (one size, stiff, straight), how far the wall has to give there to hold it,
++  // and the tube's rings round it (swallowRows) drawn out that far, each where the tube has it, on the skin of its deck -
++  // full round the car, back inside the wall at both ends. The car itself is drawn only while the wall holds it whole.
++  // Nothing is made; no number is handed to a call.
++  _swallow(c, M) {
++    const R = c.rows, a = R.a, n = R.n, last = n - 1, P = c.net.P, D = this.hub && this.hub.decks, K = ROW_N, A = c.amp * c.amp * (3 - 2 * c.amp);
++    // its place: along its trip, the swell's own reach from where the tube ends (a tube too short for it: its middle)
++    let s = ease((this.time - c.t0) / c.dur) * c.path.len;
++    if (R.hi - R.lo < 2 * SW_END) s = (R.lo + R.hi) / 2; else s = Math.max(R.lo + SW_END, Math.min(R.hi - SW_END, s));
++    let i = c.r;
++    while (i > 0 && a[i * K] > s) i--;
++    while (i < last - 1 && a[i * K + K] <= s) i++;
++    c.r = i;
++    // the car between the tube's middle there and the chord across its own length (0.8 m either way): it turns as a stiff
++    // car must on a bend, never at once
++    let b = i, f = i;
++    while (b > 0 && a[b * K] > s - 0.8) b--;
++    while (f < last - 1 && a[f * K + K] <= s + 0.8) f++;
++    let o = i * K, u = Math.max(0, Math.min(1, (s - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
++    const mx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, my = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, mz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
++    const Nx = a[o + 4], Ny = a[o + 5], Nz = a[o + 6];
++    let ax = a[o + 7], ay = a[o + 8], az = a[o + 9];
++    o = b * K; u = Math.max(0, Math.min(1, (s - 0.8 - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
++    const bx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, by = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, bz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
++    o = f * K; u = Math.max(0, Math.min(1, (s + 0.8 - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
++    const fx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, fy = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, fz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
++    let l = Math.sqrt((fx - bx) * (fx - bx) + (fy - by) * (fy - by) + (fz - bz) * (fz - bz));
++    if (l > 0.2) { ax = (fx - bx) / l; ay = (fy - by) / l; az = (fz - bz) / l; }
++    const cx = mx / 2 + (bx + fx) / 4, cy = my / 2 + (by + fy) / 4, cz = mz / 2 + (bz + fz) / 4;
++    // the rings it moves: the first and the last inside the wall
++    let i0 = i, i1 = i + 1;
++    while (i0 > 0 && a[i0 * K] > s - SW_END) i0--;
++    while (i1 < last && a[i1 * K] < s + SW_END) i1++;
++    if (i1 - i0 >= SW_ROWS) { i0 = Math.max(i0, i - (SW_ROWS >> 1)); i1 = Math.min(i1, i0 + SW_ROWS - 1); }
++    // the car's across (the tube's, carried along it: no roll) and the other
++    let k = Nx * ax + Ny * ay + Nz * az, Xx = Nx - ax * k, Xy = Ny - ay * k, Xz = Nz - az * k;
++    l = Math.sqrt(Xx * Xx + Xy * Xy + Xz * Xz);
++    if (!(l > 1e-3)) return;
++    Xx /= l; Xy /= l; Xz /= l;
++    const Yx = ay * Xz - az * Xy, Yy = az * Xx - ax * Xz, Yz = ax * Xy - ay * Xx;
++    // how far the wall must stand out to hold it: at 12 points of each of the car's own rings, how far the point lies from
++    // the tube's middle in the tube's ring it stands in - on a bend, or where two runs meet, the stiff car's ends and
++    // shoulders lie off it - and in the ring next to that one. hold: whether the wall can give so far
++    const CR = M.rings;
++    let W = SW_R, hold = A >= 1 ? 1 : 0;
++    for (let m = 0; m < SW_SEG; m += 2) {
++      const cm = SW_COS[m], sm = SW_SIN[m], dx = Xx * cm + Yx * sm, dy = Xy * cm + Yy * sm, dz = Xz * cm + Yz * sm;
++      let q = i0;
++      for (let c0 = 0; c0 < CR.length; c0 += 2) {
++        const z = CR[c0], r = CR[c0 + 1], x = cx + ax * z + dx * r, y = cy + ay * z + dy * r, w = cz + az * z + dz * r;
++        let e0 = Infinity;
++        for (let j = q > i0 + 3 ? q - 3 : i0; j <= i1; j++) {       // (the ring it stands in: the one whose middle is nearest)
++          const p = j * K, ex = x - a[p + 1], ey = y - a[p + 2], ez = w - a[p + 3], e = ex * ex + ey * ey + ez * ez;
++          if (e < e0) { e0 = e; q = j; } else if (e > e0 + 0.25) break;
++        }
++        const p = q * K, al = (x - a[p + 1]) * a[p + 7] + (y - a[p + 2]) * a[p + 8] + (w - a[p + 3]) * a[p + 9];
++        const need = Math.sqrt(Math.max(0, e0 - al * al)) * SW_POLY + SW_FIT;
++        let j = al < 0 && q > i0 ? q - 1 : q;
++        for (const j2 = al > 0 && q < i1 ? q + 1 : q; j <= j2; j++) {
++          const h = a[j * K + 10], v = Math.max(0, Math.min(1, (SW_END - Math.abs(a[j * K] - s)) / (SW_END - SW_FULL))), g = v * v * (3 - 2 * v) * a[j * K + 13];
++          if (need > h) { if (g > 0.05) W = Math.max(W, h + (need - h) / g); else hold = 0; }
++        }
++      }
++    }
++    if (W > SW_MAX) { W = SW_MAX; hold = 0; }
++    // each ring's radius, kept for its neighbours' slopes; and how far the wall has given there, to its ribs' crests
++    const rr = this._swR, dd = this._swD;
++    for (let j = i0; j <= i1; j++) {
++      const p = j * K, h = a[p + 10], v = Math.max(0, Math.min(1, (SW_END - Math.abs(a[p] - s)) / (SW_END - SW_FULL))), g = v * v * (3 - 2 * v) * a[p + 13] * A, r = Math.max(W, a[p + 11]) - h;
++      rr[j - i0] = h + g * (r + a[p + 12]);
++      dd[j - i0] = Math.max(0, h + g * (r + SW_RIB) - h / SW_HID);
++    }
++    // what grips it there opens as far (_swS: how fast its giving changes along the tube)
++    const E = c.grips, ss = this._swS;
++    for (let j = i0; j <= i1; j++) { const p = j > i0 ? j - 1 : j, q = j < i1 ? j + 1 : j, l = a[q * K] - a[p * K]; ss[j - i0] = l > 1e-4 ? (dd[q - i0] - dd[p - i0]) / l : 0; }
++    if (E !== null) for (let q = 0; q < E.length; q++) { const e = E[q]; if (e.m1 > s - SW_END && e.m0 < s + SW_END) this._grip(e, a, i0, i1); }
++    // the rings on their decks' skins, a strip each (a deck the camera does not see: none - its tube is not drawn either)
++    const nc = SW_SEG + 1, N = c.net;
++    for (let j0 = i0; j0 < i1;) {
++      const d = R.dk[j0 + 1];
++      let j1 = j0 + 1;
++      while (j1 < i1 && R.dk[j1 + 1] === d) j1++;
++      const on = !D || D.seenIn(P, d);
++      if (!on && a[j1 * K] > s - 1.2 && a[j0 * K] < s + 1.2) hold = 0;   // (nor the car, where part of its tube is not)
++      let G = on ? N.swell[d] : null;
++      if (on && G === null) G = N.swell[d] = this._swellMesh(N, d);   // (the hive's network made again under way)
++      if (G !== null && G.n + j1 - j0 + 3 <= CAPS * SW_ROWS) {
++        const po = G.pos.array, no = G.nor.array, tx = G.uv.array;
++        for (let j = j0 - 1; j <= j1 + 1; j++) {                    // (a point, its rings, a point: the strip closed inside the tube)
++          const p = (j < j0 ? j0 : j > j1 ? j1 : j) * K, jr = p / K - i0, shut = j < j0 || j > j1;
++          const Tx = a[p + 7], Ty = a[p + 8], Tz = a[p + 9], nx = a[p + 4], ny = a[p + 5], nz = a[p + 6];
++          const Bx = Ty * nz - Tz * ny, By = Tz * nx - Tx * nz, Bz = Tx * ny - Ty * nx;
++          // the slope along the tube, from the rings either side of it on the same leg
++          const pj = p / K, lo = pj > i0 && R.leg[pj - 1] === R.leg[pj] ? pj - 1 : pj, hi = pj < i1 && R.leg[pj + 1] === R.leg[pj] ? pj + 1 : pj;
++          const ds = a[hi * K] - a[lo * K], sl = ds > 1e-4 ? (rr[hi - i0] - rr[lo - i0]) / ds : 0, il = 1 / Math.sqrt(1 + sl * sl), r = shut ? 0 : rr[jr];
++          let o3 = G.n * nc * 3, o2 = G.n * nc * 2;
++          for (let m = 0; m < nc; m++) {
++            const cm = SW_COS[m], sm = SW_SIN[m], dx = nx * cm + Bx * sm, dy = ny * cm + By * sm, dz = nz * cm + Bz * sm;
++            po[o3] = a[p + 1] + dx * r; po[o3 + 1] = a[p + 2] + dy * r; po[o3 + 2] = a[p + 3] + dz * r;
++            no[o3] = (dx - Tx * sl) * il; no[o3 + 1] = (dy - Ty * sl) * il; no[o3 + 2] = (dz - Tz * sl) * il;
++            tx[o2] = m * SW_U; tx[o2 + 1] = a[p];
++            o3 += 3; o2 += 2;
++          }
++          G.n++;
++        }
++      }
++      j0 = j1;
++    }
++    if (!hold || M.n >= CAPS) return;
++    // the car itself, at its one size
++    const m4 = M.car.instanceMatrix.array;
++    k = M.n++ * 16;
++    m4[k] = Xx; m4[k + 1] = Xy; m4[k + 2] = Xz; m4[k + 3] = 0; m4[k + 4] = Yx; m4[k + 5] = Yy; m4[k + 6] = Yz; m4[k + 7] = 0;
++    m4[k + 8] = ax; m4[k + 9] = ay; m4[k + 10] = az; m4[k + 11] = 0; m4[k + 12] = cx; m4[k + 13] = cy; m4[k + 14] = cz; m4[k + 15] = 1;
++  }
++  // one grip in a swell's reach: how far the wall takes each of its points (its giving, _swD, at the trip's rings i0 .. i1 of
++  // a), onto what another car there takes it already; and its normal, turned as the surface there is: leaned by how the
++  // giving changes along the tube and out from it, by how much rounder the tube gets
++  _grip(e, a, i0, i1) {
++    const G = e.G, V = G.v, N = G.t, N0 = G.nor0, w = e.w, n = G.n, dd = this._swD, ss = this._swS, K = ROW_N;
++    if (!G.hit) { G.hit = true; for (let o = 0; o < n * 3; o++) { V[o] = 0; N[o] = N0[o]; } }
++    let j = i0;
++    for (let v = 0, o = 0, q = 0; v < n; v++, o += 3, q += GRIP_N) {
++      const t = w[q];
++      while (j > i0 && a[j * K] > t) j--;
++      while (j < i1 - 1 && a[j * K + K] <= t) j++;
++      const p = j * K, m = a[p], u = Math.max(0, Math.min(1, (t - m) / Math.max(1e-6, a[p + K] - m))), ex = w[q + 1], ey = w[q + 2], ez = w[q + 3];
++      const d = dd[j - i0] + (dd[j - i0 + 1] - dd[j - i0]) * u, all = d * w[q + 4], x = all - V[o] * ex - V[o + 1] * ey - V[o + 2] * ez;
++      if (!(x > 0)) continue;
++      V[o] += ex * x; V[o + 1] += ey * x; V[o + 2] += ez * x;
++      const h = u < 0.5 ? p : p + K, tx = a[h + 7], ty = a[h + 8], tz = a[h + 9];
++      const ne = N0[o] * ex + N0[o + 1] * ey + N0[o + 2] * ez, nt = N0[o] * tx + N0[o + 1] * ty + N0[o + 2] * tz;
++      const ke = 1 / Math.max(0.2, 1 + d * w[q + 5]), kc = 1 / (1 + all / w[q + 6]), sl = (ss[j - i0] + (ss[j - i0 + 1] - ss[j - i0]) * u) * w[q + 4];
++      // (the part round the tube, the part out from it, the part along it)
++      const be = ne * (ke - kc), bt = nt * (1 - kc) - sl * ne * ke;
++      const x0 = N0[o] * kc + ex * be + tx * bt, y0 = N0[o + 1] * kc + ey * be + ty * bt, z0 = N0[o + 2] * kc + ez * be + tz * bt, il = 1 / Math.sqrt(Math.max(1e-12, x0 * x0 + y0 * y0 + z0 * z0));
++      N[o] = x0 * il; N[o + 1] = y0 * il; N[o + 2] = z0 * il;
++    }
++  }
++  // a network's grips: those a swell has hold of put where it takes them, those it has let go back where they stand
++  _ride(net) {
++    const L = net.grips;
++    for (let q = 0; q < L.length; q++) {
++      const G = L[q];
++      if (!G.hit && !G.on) continue;
++      const P = G.pos, Q = G.nor, p = P.array, m = Q.array, b = G.base, c = G.nor0, V = G.v, N = G.t, n = G.n * 3, at = G.at * 3;
++      if (G.hit) for (let o = 0; o < n; o++) { p[at + o] = b[o] + V[o]; m[at + o] = N[o]; } else for (let o = 0; o < n; o++) { p[at + o] = b[o]; m[at + o] = c[o]; }
++      G.r0.start = G.r1.start = at; G.r0.count = G.r1.count = n;   // (three joins ranges that touch: their own again)
++      if (P.updateRanges.indexOf(G.r0) < 0) P.updateRanges.push(G.r0);
++      if (Q.updateRanges.indexOf(G.r1) < 0) Q.updateRanges.push(G.r1);
++      P.needsUpdate = true; Q.needsUpdate = true;
++      G.on = G.hit; G.hit = false;
++    }
++  }
++  // The skin of the swell on one deck of a network, made when a trip through that deck is set off: a mesh with its tubes
++  // (shown and hidden with them, lit by the very uniforms they are lit by), of their cartilage made matte, its rings
++  // written by _swallow; only what is written is sent to the card
++  _swellMesh(net, d) {
++    const nv = CAPS * SW_ROWS * (SW_SEG + 1), g = new THREE.BufferGeometry();
++    const attr = (name, k) => {
++      const b = new THREE.BufferAttribute(new Float32Array(nv * k), k), r = { start: 0, count: k };
++      b.setUsage(THREE.DynamicDrawUsage);
++      b.updateRanges.push(r); b.clearUpdateRanges = KEEP;          // (one range, kept: a frame makes none)
++      g.setAttribute(name, b);
++      return [b, r];
++    };
++    const [pos, r0] = attr('position', 3), [nor, r1] = attr('normal', 3), [uv, r2] = attr('uv', 2);
++    g.setIndex(new THREE.BufferAttribute(swellIndex(), 1));
++    g.setDrawRange(0, 0);
++    const mesh = this.mesh(g, this.matte('swell'), net.litDv[d], net.deckG[d], 'swell');
++    mesh.frustumCulled = false;
++    return { mesh, g, pos, nor, uv, r0, r1, r2, n: 0 };
++  }
++  // the car: the docked one's shell (biomech's capsule), its axis through the origin along z; and its own rings - [z, the
++  // farthest it reaches from its axis there] from end to end - which the wall is held off by (amber chitin, unlit: nothing
++  // glows on it or in it)
+   _capMake() {
+     const S = this.m, car = carGeo({ q: 0.6 });
+     const shell = fixAttr(car.shell);
+     shell.computeBoundingBox();
+     const bb = shell.boundingBox;
+-    shell.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);   // (its axis through the origin)
++    shell.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);
+     this.carDims = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z];
+-    // the swell's ring (radius 1 at its middle, along z): ribbed like the tube (a rib every ~0.3 m), its ends drawn in to
+-    // 0.62 - inside any tube it swells out of (0.62 x CAR_FIT < TRACH_MIN) - and long enough to clear the car's 2.3 m
+-    const prof = [];
+-    for (let i = 0; i <= 40; i++) {
+-      const z = -1.55 + 3.1 * i / 40, e = Math.min(1, Math.abs(z) / 1.55), body = 0.62 + 0.38 * Math.pow(Math.cos(e * Math.PI / 2), 1.4);
+-      prof.push([body * (1 + 0.035 * Math.pow(Math.max(0, Math.cos(z / 0.3 * TAU)), 4)), z]);
+-    }
+-    const band = fixAttr(latheX(prof, { seg: 22, q: 1 }).rotateX(Math.PI / 2));
+-    // the car (amber chitin, unlit) inside the tube; round it the tube's own cartilage swelling, matte, lit only as the hall
+-    // is (never from inside: no glow on either)
+-    // (one swell draw a deck - the surface and the three decks - each lit as its deck's tubes are; they share the ring's
+-    // geometry and the matte material)
++    const p = shell.attributes.position.array, at = new Map();
++    for (let i = 0; i < p.length; i += 3) { const z = Math.round(p[i + 2] * 200) / 200; at.set(z, Math.max(at.get(z) || 0, Math.hypot(p[i], p[i + 1]))); }
+     const amber = { uLL: this._capLL, uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0, uFloorY: -1e4 };
+-    const bands = [0, 1, 2, 3].map(() => this.inst(band, this.matte('swell'), { uLL: this._capLL, uGlowC: rawCol(0.5, 0.6, 0.55), uGlowI: 0, uFloorY: -1e4 }, CAPS, this.group, false));
+-    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), bands };
++    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), n: 0,
++      rings: Float32Array.from([...at.entries()].sort((x, y) => x[0] - y[0]).flat()) };
+     this.capMesh.car.count = 0;
+-    for (const B of bands) B.count = 0;
+   }
+   // whether a woman rides a capsule now (entities.js hides her own model meanwhile)
+   riding(nid) { return nid !== undefined && nid !== null && this.inTransit.has(String(nid)); }
+@@ -1609,7 +2089,7 @@ export class Conduits {
+     for (const net of this.nets.values()) net.dispose();
+     this.nets.clear();
+     if (this.walkCrowd) this.walkCrowd.dispose();
+-    if (this.capMesh) { this.capMesh.car.geometry.dispose(); this.capMesh.bands[0].geometry.dispose(); }
++    if (this.capMesh) this.capMesh.car.geometry.dispose();
+     for (const k in this._mats) this._mats[k].dispose();
+     this._mats = {};
+     if (this.group.parent) this.group.parent.remove(this.group);
+diff --git a/web/js/hollow/decks.js b/web/js/hollow/decks.js
+index eeb31b89..172356be 100644
+--- a/web/js/hollow/decks.js
++++ b/web/js/hollow/decks.js
+@@ -8,8 +8,9 @@
+ //     the slab between two decks keeps the deck it came from, so a crouched eye stepping off a stair is on the new deck),
+ //     the decks it sees (its own; both decks of a stair run whose box, grown by 3 m, holds it) and the wells it sees down
+ //     or up (the Vital Column, the Bell-Well, the Paddock's light-shaft, the Spark spire: from inside a well's box grown
+-//     by 2 m, from a deck the well lists within 9 m of its box, from the surface within 9 m of a well whose top reaches
+-//     it);
++//     by 2 m, from a deck the well lists within 9 m of its box, from the surface within 9 m of a well open to it - its top
++//     at the surface's height, as the light-shaft's and the spire's are; the Vital Column ends under solid ground, so
++//     from the courtyard over it nothing of the decks is drawn);
+ //   * visible(dev) for the device manager (devices.js: D.decks), deckOf(dev), wellOf(dev), deckSeen(deck) for its batches;
+ //     a device is in a well when its anchor is in the well's box (grown by 3 m across, 1 m up and down) - or, for a kind
+ //     that spans a well (KIND.span, CLIENT 3.1: the Drover's Ring under the Paddock's light-shaft, the Spark Gallery under
+@@ -33,6 +34,7 @@ const EXT_PAD = 8;            // the camera's hive: its extent grown by this
+ const PORTAL_PAD = 3;         // a stair run shows both its decks from inside its box grown by this
+ const WELL_IN = 2;            // a well is seen from inside its box grown by this
+ const WELL_NEAR = 9;          // ... or from a deck it lists (or the surface it reaches) within this of its box, across
++const WELL_OPEN = 1;          // a well is open to the surface when its top comes to within this of the surface's height
+ const WELL_DEV = 3;           // a device belongs to a well when its anchor is inside the well's box grown by this, across
+ const WELL_REACH = 4.5;       // below a well's box (down to its decks' floors): a span device or a person within this of
+                               // its footprint is in it (the floor seen down a 2 m shaft from its top reaches about so far)
+@@ -363,7 +365,7 @@ export class Decks {
+     for (let i = 0; i < W.length; i++) {
+       const w = W[i], b = w.box;
+       let on = inBox(b, x, y, z, WELL_IN, WELL_IN);
+-      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - 3))) {
++      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - WELL_OPEN))) {
+         // (the distance across written out: a number a call returned would be made on the heap)
+         const dx = x < b[0] ? b[0] - x : x > b[3] + 1 ? x - b[3] - 1 : 0, dz = z < b[2] ? b[2] - z : z > b[5] + 1 ? z - b[5] - 1 : 0;
+         on = dx * dx + dz * dz <= WELL_NEAR * WELL_NEAR;

@@ -1,0 +1,22 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp25",
+   "title": "WP-25 Decks, the plan message, conduits, levels, tanks, buds, the map (CLIENT, I-D)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": [
+     {
+      "repair": true,
+      "verdict": "FAIL"
+     }
+    ]
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKMBhcQiYSdk3ANnnRV"
+}
