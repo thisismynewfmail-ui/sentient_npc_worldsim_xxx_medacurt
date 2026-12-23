@@ -18,7 +18,7 @@ new = r'''
       P0.obj.remove(P0.model.group); P0.model = new PM.HumanModel(app); P0.obj.add(P0.model.group); P0.model.group.visible = true;
     };
     const hold = (m, o = {}) => { P0.raw = Object.assign({}, P0.raw, { m, sg: 0, sa: 0.1, cw: 0, rs: 0 }, o); P0.last.hold = P0.raw; };
-    const st = (o) => setTile(ao, { st: Object.assign({ ph: 3, hope: 0.1, cut: 0 }, o) });
+    const st = (o) => setTile(ao, { st: Object.assign({ ph: 3, hope: 0.1, cut: 0, say: 4 }, o) });
     let ph = 3; const phrase = (o = {}) => { ph++; st(Object.assign({ ph }, o)); };
     const cell = (label, n, view, nite, o) => { setLight(nite); add(shot(view[0], view[1], view[2], view[3], n), label); };
     const V1 = [mid, dist * 0.8, az, el], VD = [[so.x + 0.5 + dt[0], so.y + dt[1], so.z + 0.5 + dt[2]], dt[3] * 1.25, dt[4], dt[5]];
@@ -27,9 +27,9 @@ new = r'''
     if (SHEET === 'states') {
       hold('speak'); st({}); cell('speak, between phrases, night', 60, V1, true);
       phrase(); cell('a phrase, 0.4 s after', 12, V1, true); cell('a phrase, 1.2 s after', 24, V1, true);
-      hold('silence'); st({ hope: 0, ph }); cell('SILENT (no phrase), night', 150, V1, true);
-      hold('calm', { rs: 1 }); cell('AT REST (rs 1), night', 150, V1, true);
-      hold('speak', { cw: 1 }); cell('COWL UP (cw 1), night', 150, V1, true);
+      hold('silence'); st({ hope: 0, ph, say: 0 }); cell('SILENT (no phrase), night', 150, V1, true);
+      hold('calm', { rs: 1 }); st({ ph, say: 0 }); cell('AT REST (rs 1), night', 150, V1, true); cell('AT REST, day', 10, FR, false);
+      hold('speak', { cw: 1 }); st({ ph, say: 0 }); cell('COWL UP (cw 1), night', 150, V1, true); cell('COWL UP, day', 10, FR, false);
       hold('speak'); st({ hope: 1, ph }); phrase({ hope: 1 }); cell('hope 1, a phrase, night', 40, V1, true);
       st({ cut: 7, ph }); cell('all three veins cut, night', 120, V1, true);
       st({ on: false, ph, cut: 0 }); cell('SWITCHED OFF (st.on false), occupied, night', 150, V1, true);
@@ -48,7 +48,7 @@ new = r'''
     } else if (SHEET === 'moods') {
       wear(1.67, 'long skirt');
       const E = [['panic', 0.8, 'scared'], ['despair', 0, 'sad'], ['silence', 0, 'angry'], ['defiant', 0, 'neutral'], ['listen', 0, 'neutral'], ['sag', 0, 'sad'], ['watch', 0, 'surprised'], ['struggle', 1, 'scared']];
-      for (const [m, sg, ex] of E) { hold(m, { sg, sa: m === 'sag' || m === 'despair' ? 1 : 0.1 }); P0.last.expr = [ex, 0.8]; cell(m + ' / ' + ex, 60, FR, false); }
+      for (const [m, sg, ex] of E) { st({ say: m === 'silence' ? 0 : m === 'panic' ? 4 : 2 }); hold(m, { sg, sa: m === 'sag' || m === 'despair' ? 1 : 0.1 }); P0.last.expr = [ex, 0.8]; cell(m + ' / ' + ex, 60, FR, false); }
       hold('speak'); P0.last.expr = ['neutral', 0]; cell('from behind, day', 40, [mid, 4.2, 2.6, 0.2], false); cell('from her left, day', 10, [mid, 4.2, -1.3, 0.1], false);
       cell('from above, day', 10, [mid, 4.2, 0.4, 1.0], false); cell('straight front, day', 10, [mid, 4.4, 0, 0.05], false);
     }
