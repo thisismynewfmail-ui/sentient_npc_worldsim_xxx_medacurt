@@ -1,5 +1,5 @@
 diff --git a/web/js/hollow/kind_spinneret.js b/web/js/hollow/kind_spinneret.js
-index 915abceb..1de12e3e 100644
+index 915abceb..04dec117 100644
 --- a/web/js/hollow/kind_spinneret.js
 +++ b/web/js/hollow/kind_spinneret.js
 @@ -4,7 +4,8 @@
@@ -63,7 +63,28 @@ index 915abceb..1de12e3e 100644
  }
  // near only: the lock's clue
  function marking(D, dev, v, f) {
-@@ -360,7 +368,7 @@ const KIND = {
+@@ -343,11 +351,17 @@ function arm(D, dev, v, m, k) {
+   e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
+   for (let i = 0; i < 3; i++) { e[i] *= wx; e[4 + i] *= wx; e[8 + i] *= wz; }
+   if (s.line < 0.02) { v.blood.hide(k); return; }
+-  a.x = -sd * 0.4; a.y = 0.4; a.z = -m.B.armD * 0.5 - 0.25; a.applyMatrix4(j.matrixWorld);
+-  if (s.line < 0.995) { const o = 1 - s.line; a.x += (b.x - a.x) * o; a.y += (b.y - a.y) * o; a.z += (b.z - a.z) * o; }
+-  v.up.x = 0; v.up.y = 0.03 + 0.05 * s.line; v.up.z = 0;
++  a.x = sd * 0.4; a.y = -m.B.armD * 0.5 - 0.5; a.z = -m.B.armD * 0.5 - 0.1; a.applyMatrix4(j.matrixWorld);      // (in the crook, on the sleeve; never through the arm)
++  // the line bows out round the outer side of her arm, however she turns it (the forearm's own x and -z, in her skin's units)
++  const q = j.matrixWorld.elements; v.bow.set(q[0] * BOW_X * sd - q[8] * BOW_Z, q[1] * BOW_X * sd - q[9] * BOW_Z, q[2] * BOW_X * sd - q[10] * BOW_Z);
++  if (s.line < 0.995) {                                                          // (drawn back, its end goes round the arm as the line does)
++    const o = 1 - s.line, w = 4 * o * s.line;
++    a.x += (b.x - a.x) * o + v.bow.x * w; a.y += (b.y - a.y) * o + v.bow.y * w; a.z += (b.z - a.z) * o + v.bow.z * w;
++  }
++  v.up.copy(v.bow).multiplyScalar(-s.line);                                    // (out and up round the outer side of her arm)
+   v.blood.set(k, a, b, 1, 0.0075, v.up);
+ }
++const BOW_X = 3.6, BOW_Z = 4.5;
+ const RAIL = [0.53, 0.8, 0.28];                                                  // (where a line leaves its rail, over the spar's root)
+ 
+ const KIND = {
+@@ -360,7 +374,7 @@ const KIND = {
    budget: { draws: 9, drawsFar: 4, tris: 14000 },
    view: [1.95, 5.6, 0.06, 0.4, 2.5], detail: [-0.78, 1.45, -0.1, 1.9, 0.5, 0.08], cam: [4.6, 1.9, -0.1],
    beacons: [[LIP[0] - 0.2, 1.05, -0.2, 0.55, 'silk', (d) => c01(d.st.sp) * 0.8 * d.glowK], [MARK[0], MARK[1], MARK[2], 0.35, 'glow']],
@@ -72,7 +93,7 @@ index 915abceb..1de12e3e 100644
    pick: [[-1.42, 0.8, -0.3, -0.6, 2.6, 0.3], [-0.6, 0, -0.35, 0.65, 2.0, 0.5], [0.3, 1.9, -0.1, 1.45, 3.85, 0.4], [0.65, 0, -0.1, 1.45, 0.9, 0.5]],
    // a unit's hands: at the gland's point (the tangle's end hangs beside it), at the trough's lip, at the rack, at the rocker -
    // all on the machine, none within reach of her body
-@@ -425,10 +433,11 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
+@@ -425,10 +439,11 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
      // ---- the gland: a dark core, the thorn at its foot the drip leaves by; five horn claws close round it (they move: build's),
      //      its light shows only between them
      chitin.push(latheX([[0, 0.02], [0.1, 0.0], [0.125, -0.05], [0.118, -0.12], [0.085, -0.2], [0.045, -0.28], [0.012, -0.345], [0, -0.35]], { seg: 6, q: 1 }).applyMatrix4(BEAK));
@@ -88,7 +109,14 @@ index 915abceb..1de12e3e 100644
      }
      // ---- the trough: a split long bone, the silk lying in it (the work's light), carried by the feed that fills it
      const U = []; for (let k = 0; k <= 5; k++) { const a = Math.PI * (0.45 + 1.1 * k / 5); U.push([Math.cos(a), Math.sin(a)]); }
-@@ -514,7 +523,7 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
+@@ -508,13 +523,14 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
+     v.s = { sp: 0.01, wheel: 0.41, spin: 0.01, bob: 0.01, ten: 0.5, rest: 0.01, seal: 0.01, snarl: 0.01, drip: 0.01, drop: 0.01, roll: 0.01, palp: 0.01, clock: 0.01, shake: 0.01, at: 0.01, breath: 0.01, live: 0.01, lit: 0.01, line: 0.01, full: 0.01, runs: 0.01, rolling: 0 };
+     v.rk = [0.01, 0.01, 0.01, 0.01, 0.01, 0.01];
+     v.inv = new THREE.Matrix4().makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert(); v.flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
++    v.bow = new THREE.Vector3();
+     v.drops = 0; v.heard = 0;
+     for (let s = 0; s < 2; s++) v.bones[B_CUFF + s].makeScale(0, 0, 0);
+   },
  
    frame(D, dev, v, f) {
      easing(D, dev, v, f); turning(D, dev, v, f); racking(D, dev, v, f);

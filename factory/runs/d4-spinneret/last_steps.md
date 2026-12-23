@@ -1,15 +1,7 @@
-# d4-spinneret: the last steps of the agent that had not finished (stage: repair 1; run wf_b02e70d1-7c5; written 2026-12-23T12:51Z)
+# d4-spinneret: the last steps of the agent that had not finished (stage: repair 1; run wf_b02e70d1-7c5; written 2026-12-23T13:00Z)
 
 ## agent aec4f46b85dd27cda
 
-- DID   Bash:  | cd /tmp/claude-0/s/697386624199/scratchpad; for f in k.sh c.sh fit.sh ci.sh suites2.sh base.sh suites2.txt base.txt c_final.txt fit_final.txt timed.txt fc.md fc2.md final.sh m m1 m2 m3 mm runs.md seeds.txt; do echo "--- $f"; cut -c1-260 $f; done; ls look client p pk; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; git log --oneline HEAD..factory-next | wc -l; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-spinneret/ /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-spinneret/rep | head -40
-- GOT   return False /             return self._going(H, hive, dev, by, push) /         except Exception: /             errors.report("a Hollow device: restarting the spindles", who=(dev or {}).get("id")) /             return False /  /     def unjam(self, H, hive, dev, by=None, 
-- GOT   43. `test_hollow_controls_fuzz.py --kinds <one kind>`: "I-PREFIX ran on 0 prefixes" (a kind without a release sequence), F-8 (its two stand-in dials are not in the run) and S4's `ECO._fail` AttributeError are the suite's, not yours (repair under way). `test_ho
-- GOT   `const run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;` / 104. **The catch-all service row `_: ['probe', p, 'wand']`** (19 of 33 drafts) makes every job without a row of its own prod with a wand, the unit that leads her in and out too. Write `_: ['
-- GOT   def course(self, hive, dev, p, med, loss, bmax, dt, regen=0.0): /         """The next dt clock seconds in closed form, nothing written: (seconds it draws, the circuit's ml at the end, her /         platelet deficit at the end, her blood loss at the end, the hold t
-- GOT   """KindSpec row: the Clot Spinneret (economy_minds.md R1-R8; integration.md 2.1-2.3 row 14; controls.md 4.2.2).  What it / does with these numbers is in sentient/hollow/dev_spinneret.py; docs/hollow-kinds/spinneret.md is its page.  Plain data.""" /  / ROW = dict( /   
-- GOT   --- k.sh / cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; F=/tmp/claude-0/s/700943689241/scratchpad/factory / $F/plan/bin/hrun d4-spinneret heavy 900 tests/test_hollow_kind.py --kind spinneret "$@" >/dev/null 2>&1; grep -v "^ok
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; sed -n 1,300p web/js/hollow/kind_spinneret.js
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; sed -n 300,620p web/js/hollow/kind_spinneret.js; cat web/js/hollow/pose_spinneret.js
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; git log --oneline --no-merges HEAD..factory-next; git diff --stat HEAD...factory-next | tail -40; cat docs/hollow-kinds/spinneret.md sentient/hollow/klines/spinneret.py
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; cat tests/kinds/spinneret.py; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-spinneret/rep; ls $O/gal $O/gal2 $O/ppl; for i in 1 2 3; do echo "== p$i"; cat $O/p${i}_after.txt | cut -c1-260; done
@@ -90,3 +82,38 @@ python3 - $K "$@" <<'P'
 import sys
 p,x,y,z=sys.argv[1:5]; s=open(p).read(); a="v.up.x = 0; v.up.y = 0.03 + 0.05 * s.line; v.up.z = 0;"
 assert a in s; s=s.replace(a,"v.up.x = -sd*%s; 
+- GOT   0 0.08 0 : att:vein (moving) | upper arm 13.4 cm;att:vein (moving) | forearm 12.6 cm;att:vein (moving) | hand (holds on) 9.6 cm;att:vein (moving) | hair 1.8 cm; / 0.17 -0.12 0.14 : att:vein (moving) | upper arm 12.8 cm;att:vein (moving) | hand (holds on) 4.1 cm;
+- DID   Bash:  | X=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; cd $W
+sed -i 's/a.x = -sd \* 0.4; a.y = 0.4; a.z = -m.B.armD \* 0.5 - 0.25;/a.x = sd * 0.4; a.y = -m.B.armD * 0.5 - 0.5; a.z = -m.B.armD * 0.5 - 0.1;/' web/js/hollow/kind_spinneret.js; grep -c "a.y = -m.B.armD" web/js/hollow/kind_spinneret.js
+for a in "0 0.08 0" "0.17 -0.12 0.14" "0.2 -0.2 0.1" "0.25 -0.15 0.1" "0.2 -0.25 0.05" "0.25 -0.25 0" "0.2 -0.2 0" "0.3 -0.2 0.05"; do bash $X/spin/vein.sh $a; done
+- GOT   1 / 0 0.08 0 : att:vein (moving) | forearm 13.2 cm;att:vein (moving) | hand (holds on) 13.1 cm;att:vein (moving) | upper arm 6.7 cm; / 0.17 -0.12 0.14 : att:vein (moving) | hand (holds on) 3.6 cm;att:vein (moving) | forearm 2.1 cm;att:vein (moving) | upper arm 1.1
+- DID   Bash:  | X=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W
+python3 -B - <<'E'
+p='web/js/hollow/kind_spinneret.js'
+s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,a[:60]; s=s.replace(a,b)
+r("a.applyMatrix4(j.matrixWorld);\n","a.applyMatrix4(j.matrixWorld);      // (in the crook, on the sleeve; never through the arm)\n")
+r("{ const o = 1 - s.line; a.x += (b.x - a.x) * o; a.y += (b.y - a.y) * o; a.z += (b.z - a.z) * o; }","{                                                          // (drawn back, its end goes round the arm as the line does)\n    const o 
+- GOT   2430:    M.makeRotationY(dev.yaw); / 2925:    if (dev.vis) { dev.vis.grp.rotation.y = dev.yaw; dev.vis.grp.position.set(dev.ox, dev.oy, dev.oz); } / 3738:    g.rotation.y = dev.yaw; / ok   the kind builds and runs, the pose is registered (no errors) / ok   no solid pa
+- DID   Bash:  | X=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look; mkdir -p $X/spin/look; cp $L/* $X/spin/look/ 2>/dev/null; cd $X/spin/look; python3 - <<'E'
+s=open('check_fit.py').read()
+a='"%s %.1f cm" % (k, v["v"] * 100)'
+assert a in s
+s=s.replace(a,'"%s %.1f cm at %s %s n%d" % (k, v["v"] * 100, [round(x,2) for x in v["at"]], v["where"], v["n"])')
+open('check_fit.py','w').write(s)
+E
+for m in endure struggle:1 watch sag:0:1 panic:1 despair:0:1; do echo "$m $(python3 -B check_fit.py $W/web/js/hollow/kind_spinneret.js $W/web/js/hollow/pose_spinneret.js --repo $W
+- GOT   endure att:vein (moving) | forearm 1.4 cm at [0.45, 1.2, -0.12] [1.92, 'long skirt', 'endure'] n1480;att:vein (moving) | upper arm 0.9 cm at [-0.4, 1.09, -0.06] [1.5, 'broad and long-haired', 'endure'] n25;att:vein (moving) | hand (holds on) 0.8 cm at [-0.45, 
+- DID   Bash:  | X=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-spinneret; cd $W
+python3 -B - <<'E'
+import re
+p='web/js/hollow/kind_spinneret.js'
+s=open(p).read()
+i=s.index("    v.bow = [-1, 1].map"); j=s.index("\n",i)+1; s=s[:i]+"    v.bow = new THREE.Vector3();\n"+s[j:]
+s=s.replace("v.bow[k].","v.bow.").replace("v.up.copy(v.bow[k])","v.up.copy(v.bow)")
+a="  if (s.line < 0.995) {"
+assert s.count(a)==1
+s=s.replace(a,"""  // the line bows out round the outer side of her arm, however she turns it (the forearm's own x and -z, in her skin's units)
+  const q = j.matrixWorld.elements; v.bow.set(q[0] * BOW_X * sd - q[8] * BOW_Z, q[1] * BOW_X * sd -
