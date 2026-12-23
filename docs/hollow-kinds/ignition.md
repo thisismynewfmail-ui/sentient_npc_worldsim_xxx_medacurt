@@ -13,14 +13,19 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
   ends short in splinters, bound to its neighbour. The strands cage a great globe in a crown of black horns and go on up the hall's
   shaft. Amber insulators sit on a mast inside them and light **from the bottom up as the pile grows**; the great globe
   brightens with them.
-* **The belt** on one side runs as fast as the torque allows. Slipped, it hangs slack off its lower drum.
-* **A globe** glows while its pedestal gathers, with thin filaments that end under her palms, and strands of light lift from
-  her hair. A chain lowered from the horns into its cup grounds it, and the globe goes dark in a few seconds.
-* **The strike**: the light climbs the spire in about a sixth of a second, holds, and dies away over a second. It is
+* **The drive**: the hive's line shaft comes up out of a clawed socket in the floor, threaded like a screw, and turns two
+  toothed drums beside the column; **the belt** runs over them as fast as the torque allows. Slipped, it hangs slack off its
+  lower drum, and shaft and drums stand with it.
+* **A globe** glows as well as its woman gathers, with thin filaments that end under her palms, and strands of light lift
+  from her hair. From her pedestal beads of light creep through a vein in the floor to the column, faster the better she
+  gathers. All of it goes dark in a few seconds when she gathers nothing: a chain lowered from the horns into her cup, a
+  racing or failing heart, a session that is over, a belt that stands.
+* **The strike**: the light climbs the spire in about four tenths of a second, forks to the strands of bone, holds, and dies away over a second. It is
   ramped over at least eight frames, never a flash. The four start back at the crack: arms and head only.
 * **The Wright's post**: a root runs out over the floor and stands up as a crank, one for each ring, where the hive has the
   Wright stand. It works there and never on the four.
-* **Without power**, or switched off, the belt stands and every light sinks to a quarter.
+* **Without power**, or switched off, the belt stands, the globes go dark and every other light sinks to a quarter, the
+  ones seen from far off too.
 
 The ring has two plans, told by the tile's `g.var`. `inner` has the pedestals on the diagonals, 2.83 m out. `outer`, the
 second gallery, has them on the axes, 4 m out, with a belt and four horns of its own: the column, the spire, the great globe
@@ -34,21 +39,23 @@ and all eight start at it. `g.sp` is the height of the spire.
 | makes a game hour, a woman | 0.125 of `charge`, times (0.6 + 0.4 calm), times (1 - 0.5 unrest) |
 | needs | torque 0.3 on the line (under it the belt only drags), a powered deck |
 | a session | 1 to 4 hours; she is not taken with strain 0.25 or more, or energy under 0.6 |
+| her time is up | she gathers nothing more and her field runs down, until the hive comes for her |
 | taken down | at strain 0.4, or the second time her heart passes 130; to the Shelfward, else a berth, marked `spent` |
 | wear | strain 0.02 a gathering game hour, never over 0.45 from this |
 
-A frightened woman gathers less, and one who will not stand easy gathers half. Her will (`unrest`) is read by
-`Ignition.eco_units`.
+A frightened woman gathers less, and one who will not stand easy (she twists about and plucks her hands off
+the glass) gathers half. Her will (`unrest`) is read by `Ignition.share`.
 
 **The arc.** `work` looks at the pile once a beat. A fall of 0.15 that the leak does not explain was a launch, a black start or
 a restart, and the bolt goes up for it. Two rules hold it back: ninety seconds since the last one, and nobody in the world
-there with a heart over 130 (a racing heart also stops her own globe gathering). A woman the floor spares, because her body is
-failing, gathers nothing either, and the panel says so. It lowers every field by the way.
+there with a heart over 130 (a racing heart also stops her own globe gathering, until it is under 124 again). A woman the floor spares, because her body is
+failing, gathers nothing either, and the panel says so. It lowers every field by the way. With the inner ring broken there
+is no spire to climb: the pile is spent without a bolt, and no spark can be sent to a dark deck.
 
 **Her field** is a ramp, `{f, t, tgt, r}` in `dev["proc"]`: 0.05 a second up, 0.02 down with the belt off, 0.2 down when
 grounded. The straps, over her boots only, come up once it is under 0.05.
 
-**The Wrights** rethread a jammed belt (`unjam`), lay a slipped one back (`restart`), and send the spark to a dark deck
+**The Wrights** rethread a jammed belt (`unjam`), lay a slipped one back and start one somebody has stopped (`restart`), and send the spark to a dark deck
 (`spark`). With nobody near, each happens by itself 2, 3 and 1 game hours after the need arose, while the hive has a Wright.
 
 ## The panel
@@ -76,8 +83,9 @@ straps hold her boots and nothing else; both hands rest free on the glass. The a
 | key | step | what it says | what shows it |
 |---|---|---|---|
 | `ch` | 0.02 | the pile, 0..1 | insulators, great globe, corona on the horns |
-| `bs` | 0.1 | the belt's pace | the belt, its hum |
-| `gnd` | 0 | globes grounded, a bit a place | the chains, the dark globes |
+| `bs` | 0.1 | the belt's pace | the shaft, the drums, the belt, its hum |
+| `gat` | 0 | how well each gathers, two bits a place (place `k`: `gat >> 2k & 3`): 0 nothing, 1 to 3 | globes, hair, the light in the floor's veins |
+| `gnd` | 0 | globes grounded, a bit a place | the chains |
 | `slip` | 0 | the belt off its drum | the slack belt |
 | `bleed` | 0 | the pile run to ground | the pile sinking faster |
 

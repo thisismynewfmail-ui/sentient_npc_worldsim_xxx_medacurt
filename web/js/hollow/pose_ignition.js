@@ -7,9 +7,10 @@ import { stand, flinch, kickEnv, registerPose } from './poses.js';
 // its globes from these numbers, so hand and glass never part. The same place for everybody: a tall woman's arms hang lower
 // to it, a short one's lie higher.
 export const GLOBE = Object.freeze({ y: 0.94, z: -0.46, r: 0.23 });
-// where a grip rests on it: low on its near side, left and right (a direction from its middle, unit), a little off the glass -
-// higher up, a short woman's forearms would lie through it
-const NX = 0.66, NY = 0.33, NZ = 0.68, OFF = 0.035;
+// where a grip rests on it: low on its near side, left and right (a direction from its middle, unit) - higher up, a short
+// woman's forearms would lie through it. OFF: the grip is the MIDDLE of a hand, its palm this much nearer the glass; the
+// taller she is, the steeper her hand comes to it, and the less of it stands between
+const NX = 0.66, NY = 0.33, NZ = 0.68, OFF = 0.12, TALL = 0.03;
 
 // ---- a hand on a point (the closed form of the handbook's demo) ------------------------------------------------------
 // HAND[0..2]: the point for the GRIP, her frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4]: the miss (m).
@@ -64,11 +65,12 @@ registerPose('ignition', {
     // the hands, last: on the glass; fighting, she plucks one off it, then the other, and it comes back
     const wL = Math.sin(C.t * 1.9 + C.ph), wR = Math.sin(C.t * 1.6 + C.ph + 2.3);
     let off = wL > 0 ? sg * wL : 0;
+    const rr = GLOBE.r + OFF - TALL * (C.S < 0.0525 ? 0 : C.S > 0.0585 ? 1 : (C.S - 0.0525) / 0.006);
     HAND[3] = 0.1;
-    HAND[0] = -(GLOBE.r + OFF) * NX; HAND[1] = GLOBE.y + (GLOBE.r + OFF) * NY + 0.06 * off; HAND[2] = GLOBE.z + (GLOBE.r + OFF) * NZ + 0.05 * off;
+    HAND[0] = -rr * NX; HAND[1] = GLOBE.y + rr * NY + 0.06 * off; HAND[2] = GLOBE.z + rr * NZ + 0.05 * off;
     reach(p, o, C, -1);
     off = wR > 0 ? sg * wR : 0;
-    HAND[0] = (GLOBE.r + OFF) * NX; HAND[1] = GLOBE.y + (GLOBE.r + OFF) * NY + 0.06 * off; HAND[2] = GLOBE.z + (GLOBE.r + OFF) * NZ + 0.05 * off;
+    HAND[0] = rr * NX; HAND[1] = GLOBE.y + rr * NY + 0.06 * off; HAND[2] = GLOBE.z + rr * NZ + 0.05 * off;
     reach(p, o, C, 1);
     // the crack of the arc, a cry, a start: a flinch and no sag (audit E3)
     flinch(p, kickEnv(h, 'jolt', 0.06, 0.12, 0.5));
