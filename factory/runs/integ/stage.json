@@ -9,22 +9,22 @@
   }
  },
  "id": "integ",
- "run": "wf_10feb818-667",
- "started": "2026-12-23T12:53:37.524Z",
+ "run": "wf_3241094e-0fc",
+ "started": "2026-12-23T23:49:07.983Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "ad3b1caf7c39cf601",
+   "ab3a3f20d9258559c",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/integ",
- "head": "a6a77a1dd6cfa17d23e96a10fc8d4eee27c99e43",
+ "head": "9cf3107eb07becaa61dc83f041af129864b48d3f",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:14Z"
+ "as_of": "2026-12-23T23:57Z"
 }

@@ -24,3 +24,8 @@ tests/test_hollow_logistics.py
 tests/test_hollow_growth.py
 tests/test_hollow_panel_math.py
 tests/test_hollow_minds2.py
+# WP-26's suite: the cradle's skirt judged against her own knees (the owner's main draws the cloth round them)
+tests/test_hollow_chores.py
+# WP-13's and the tools' suites: bounds of time that other suites' load does not move
+tests/test_hollow_decks.py
+tests/test_hollow_tools.py
