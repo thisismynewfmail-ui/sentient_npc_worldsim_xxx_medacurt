@@ -102,14 +102,15 @@ def checks(ctx):
     # the trap rule
     b6 = ctx.bed()
     h6 = b6.put("rested")
-    c("jam" not in b6.offers(), "the ratchet is never to be jammed under a rider")
+    c(("jam", None) not in b6.offers(), "the ratchet is never to be jammed under a rider")
     c(b6.release(h6) and not h6.held, "lock, cuffs, plate: she is let down")
-    c("jam" in b6.offers(), "empty, it may be jammed")
+    c(("jam", None) in b6.offers(), "empty, it may be jammed")
 
     # another woman who comes again and disagrees with herself is trusted less, never fetched sooner
     b7 = ctx.bed()
-    h7 = b7.put("rested", courage=0.95, willpower=0.9, self_control=0.9)
+    h7 = b7.woman("rested", courage=0.95, willpower=0.9, self_control=0.9)
     h7.n.stats.update(endurance=0.95, strength=0.9, charisma=0.9)
+    b7.put(h7)
     h7.pin(falter=0.0)
     b7.run(GH * 1.1)
     if h7.held:

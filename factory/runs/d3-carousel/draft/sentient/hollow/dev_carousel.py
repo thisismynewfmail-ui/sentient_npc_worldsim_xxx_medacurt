@@ -107,6 +107,19 @@ def gate_of(kind):
 class Carousel(Kind):
     kind = "carousel"
 
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self._run = {}                  # what one stretch of the wheel leaves for the next hook of the same turn (never saved)
+
+    def _rt(self, dev):
+        """This device's running notes: seg [t0, t1, phase0, phase1, stop], the pace over it, the bands it could not hold."""
+        got = self._run.get(id(dev))
+        if got is None or got["dev"] is not dev:
+            if len(self._run) > 64:
+                self._run.clear()
+            got = self._run[id(dev)] = {"dev": dev, "seg": None, "r": 0.0, "spill": 0.0}
+        return got
+
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
         dev.setdefault("tray", {}).setdefault("census", 9.0)
@@ -160,11 +173,12 @@ class Carousel(Kind):
         """The phase at a clock time in the last stretch the wheel was moved over (None: now)."""
         pr = dev.get("proc") or {}
         ph = f_(pr.get("ph"))
-        seg = pr.get("seg")
-        if t is None or not seg or t >= seg[1]:
+        rt = self._rt(dev)
+        seg = rt["seg"]
+        if t is None or not seg or t >= seg[1] or seg[3] != ph:
             return ph
         t0, t1, p0, p1, stop = seg
-        r = f_(pr.get("srate"))
+        r = rt["r"]
         return min(p1, p0 + r * max(0.0, min(t, stop) - t0) / GH)
 
     def pace(self, H, hive, dev, now=None):
@@ -214,11 +228,11 @@ class Carousel(Kind):
         e = ah.get("end_t")
         return f_(e) if e is not None else None
 
-    def advance(self, H, hive, dev, now):
+    def advance(self, H, hive, dev, now, dtc=0.0):
         """The wheel moved on to `now` (once: a second call at the same time does nothing)."""
         pr, st = self._proc(dev), dev.setdefault("st", {})
         if pr["pt"] is None:
-            pr["pt"] = now
+            pr["pt"] = now - max(0.0, dtc)
         r, why = self.pace(H, hive, dev, now)
         t0 = pr["pt"]
         for i, nid in enumerate(dev.get("occ") or ()):
@@ -231,7 +245,8 @@ class Carousel(Kind):
             pr["ph"] = p0 + r * max(0.0, stop - t0) / GH
             if pr.get("halt") and abs(pr["ph"] - f_(pr.get("halt_ph"))) < 1e-9:
                 pr["ph"] = float(pr["halt_ph"])
-            pr["seg"], pr["srate"] = [t0, now, p0, pr["ph"], stop], r
+            rt = self._rt(dev)
+            rt["seg"], rt["r"] = [t0, now, p0, pr["ph"], stop], r
             pr["pt"] = now
             turning = pr["ph"] > p0
             if int(pr["ph"]) != int(p0):
@@ -246,6 +261,14 @@ class Carousel(Kind):
                 act |= 1 << s
                 pane = 1 if s == PANE else pane
         st.update(k=k, tq=round(f_(ECO.level(hive, "torque", dev), 0.5), 2), act=act, pane=pane)
+
+    def _done_t(self, dev, p, now):
+        """The clock time her sixth station ended, in the stretch just turned."""
+        rt = self._rt(dev)
+        seg, goal = rt["seg"], p["p0"] + 6.0
+        if not seg or rt["r"] <= 0 or not seg[2] <= goal <= seg[3] + 1e-6:
+            return now
+        return min(now, seg[0] + (goal - seg[2]) / rt["r"] * GH)
 
     def _strength(self, H, dev):
         """How sure a full dwell at each station is (0..1): the dials' own settings (panel_math's projection)."""
@@ -287,7 +310,7 @@ class Carousel(Kind):
         r, _ = self.pace(H, hive, dev)
         if r <= 0.0:
             r = SWINGS_GH if f_(ECO.level(hive, "torque", dev), 0.5) >= TORQUE_MIN else SWINGS_GH * SLOW
-        return min(LONGEST_GH, 6.0 / r) * GH
+        return min(LONGEST_GH, 6.0 / r) * GH + 2.0              # (two seconds to be read out and told off to a gate)
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         self.advance(H, hive, dev, now)
@@ -318,7 +341,7 @@ class Carousel(Kind):
             ev.append("still")
         ah["still"] = still
         if not p["done"] and p["p"] - p["p0"] >= 6.0 - 1e-6:
-            self._finish(H, hive, dev, slot, n.id, n, n.d.setdefault("med", {}), now)
+            self._finish(H, hive, dev, slot, n.id, n, n.d.setdefault("med", {}), self._done_t(dev, p, now))
             lower_end(H, n.id, now)
             ev.append("gate")
         tell(H, dev, ROW["st"])
@@ -335,7 +358,7 @@ class Carousel(Kind):
         self._press(H, hive, dev, slot, nid, None, med, None, now)
         p = self.place(dev, slot, nid)
         if not p["done"] and p["p"] - p["p0"] >= 6.0 - 1e-6:
-            self._finish(H, hive, dev, slot, nid, None, med, now)
+            self._finish(H, hive, dev, slot, nid, None, med, self._done_t(dev, p, now))
             lower_end(H, nid, now)
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
@@ -383,8 +406,11 @@ class Carousel(Kind):
         band = band_record(hive, rec, nid)
         if rec is not sm:
             band_record(hive, sm, nid)
-        if new:
-            dev["tray"]["census"] = have - 1.0
+        if new:                             # (what the full magazine could not hold this turn grows into the gap)
+            rt = self._rt(dev)
+            back = min(1.0, rt["spill"])
+            rt["spill"] -= back
+            dev["tray"]["census"] = have - 1.0 + back
         was = hive["census"].get(str(band))
         hive["census"][str(band)] = {"nid": nid, "col": 0, "deck": dev.get("deck", 1), "dev": dev["id"],
                                      "pos": [round(f_(v), 1) for v in self.body_at(dev, 0)[0]], "t": round(now, 1),
@@ -486,11 +512,13 @@ class Carousel(Kind):
 
     # ------------------------------------------------------------------------------------------------ the hive's turn
     def work(self, H, hive, dev, dtc, now):
-        self.advance(H, hive, dev, now)
+        self.advance(H, hive, dev, now, dtc)
         tray = dev.setdefault("tray", {})
         have = f_(tray.get("census"))
-        if have < MAG and ECO.running(dev):
-            tray["census"] = min(MAG, have + MAG_GH * dtc / GH)
+        if ECO.running(dev):
+            want = have + MAG_GH * dtc / GH
+            tray["census"] = max(have, min(MAG, want))
+            self._rt(dev)["spill"] = max(0.0, want - max(have, MAG))
         from .dev_cradle import shown
         return shown(dev, ROW["st"])
 
@@ -575,13 +603,22 @@ class Carousel(Kind):
 
     # ------------------------------------------------------------------------------------------------ her mind
     def scores(self, c, d, cm, now):
-        near = [f for f in c["fel"] if f[1] <= 3.0]
+        near = cm.get("rail") or [f for f in c["fel"] if f[1] <= 3.0]
         return {"falter": 0.7 * d["resist"] + 0.3 * c["will"] + 0.2 * c["courage"],
-                "whisper": 0.25 + 0.35 * c["outgoing"] + 0.3 * c["kind"] + 0.3 * c["ties"][1] - 0.4 * c["F"] if near else -1.0,
+                # (a hand over the rail: the kind and the talkative, and it steadies whoever is not past hearing)
+                "whisper": 0.5 + 0.35 * c["outgoing"] + 0.35 * c["kind"] + 0.3 * c["ties"][1] - 0.25 * c["F"] - 0.2 * c["shy"] if near else -1.0,
+                # (nobody has to be near for it: the wheel itself is asked to be reasonable)
+                "plead": max(d["plead"], 0.15 + 0.4 * (1.0 - c["courage"]) + 0.25 * c["F"] + 0.2 * c["shy"] - 0.3 * c["Ag"]),
                 "watch": d["watch"] + 0.1 * c["curious"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         w, s = n.d.get("hollow_where"), ah.get("st")
+        D = getattr(H, "devices", None)
+        dev = D.get(ah.get("dev"))[1] if D is not None and hasattr(D, "get") else None
+        occ, i = (dev or {}).get("occ") or (), int(f_(ah.get("slot")))
+        cm["rail"] = sum(1 for j in (i - 1, i + 1) if occ and occ[j % len(occ)] and occ[j % len(occ)] != n.id)
+        if cm["rail"]:                  # (a hand over the rail: she can reach whoever stands beside her, and holds on)
+            n.mind.approach("trust", 0.3, 0.01, None, "a stranger's hand over the rail, holding mine", w, now)
         if s == BELL and not ah.get("still"):
             n.mind.approach("anxiety", 0.45, 0.03, None, "something hangs behind my head and I can hear it breathe", w, now)
         elif s == BAND:
@@ -927,7 +964,7 @@ def _controls(k):
             Verb("mute", "care", label="Mute the startle bell", tip="No fright, and no reading of her nerve, until a Wright finds the wrap.",
                  when=lambda c: "The bell is muted." if num(c.v["st.mute"]) else None),
             Verb("cloud", "sabotage", on="slot", label="Cloud her ledger entry", hold=1.0, effect="(step)", alarm=Alarm(found=0.05), when=Carousel._ledger_why),
-            Verb("jam", "sabotage", label="Jam the ratchet", trap=True, needs="metal_or_plate", hold=2.0, effect="jam",
+            Verb("jam", "sabotage", label="Jam the ratchet", trap=True, hold=2.0, effect="jam",
                  alarm=Alarm(now=0.10, found=0.05, noise=("bang", 0.8)),
                  when=lambda c: "Someone stands on the wheel: it must be empty." if any(c.dev.get("occ") or ()) else
                  ("It is wedged already." if num(c.v["st.jam"]) else None)),
