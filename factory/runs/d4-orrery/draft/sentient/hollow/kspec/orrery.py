@@ -24,8 +24,9 @@ ROW = dict(
            ("orchard", "cradle", "berth"), "drained")],
     entry=[["med.hb", "<", 0.06], ["med.plasma", "<", 0.25], ["body.hunger", "<", 0.4], ["med.draw_h", ">=", 24]],
     fit={"apt": (("ledger.hb", 1.0), ("calm", 0.2)), "hist": ("faint", "drained")},
-    # the bowl (250 ml) is out of her while the rings run: at most 0.09 of the smallest woman's blood, given back
-    med={"hb": {"in": 0.04, "cap": 0.25}, "body.blood_loss": {"in": 0.0, "cap": 0.09}},
+    # the bowl (250 ml) is out of her while the rings run, given back on any stop: the smallest women come near a tenth of
+    # their blood, and dev_orrery fills the bowl only as far as the stop at 0.12 leaves room
+    med={"hb": {"in": 0.04, "cap": 0.25}, "body.blood_loss": {"in": 0.0, "cap": 0.12}},
     stops=[[["med.hb", ">=", 0.25]], [["body.blood_loss", ">=", 0.12]], [["body.consciousness", "<", 0.6]],
            [["body.hr", ">", 130]], [["ah.drawn", ">=", 2.9]]],
     body={"fed": True, "warmth": 1.1, "exertion": 0.03, "temp_band": (35.9, 37.7),
