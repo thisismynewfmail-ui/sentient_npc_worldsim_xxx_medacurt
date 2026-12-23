@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-mirrorhands",
+   "title": "WP-D6.5 `mirrorhands` - Mirror Hands",
+   "device": "mirrorhands",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d6-mirrorhands",
+ "run": "wf_d4fcf4cd-403",
+ "started": "2026-12-23T09:39:03.181Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "ae810977335e3a5a7",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a5ab34c2264b6c6e4",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a8ed972f7023cb640",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a0d46970a733e7e5f",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-mirrorhands",
+ "head": "77149d2db11429a60c94ebd6c6aabe20ff7ebacd",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
