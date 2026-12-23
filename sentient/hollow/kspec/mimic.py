@@ -34,7 +34,7 @@ ROW = dict(
     # ---- the hive's hands
     chores=[
         {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.mimic", ">=", 1]], "w": 0.9, "dur": 4.0,
-         "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
+         "anim": "work", "needs": {}, "fn": "carry", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
         {"job": "uncover", "caste": ("wright", "drone"), "when": [["dev.st.cov", "==", 1], ["dev.broken", "is", False]],
          "w": 0.8, "dur": 3.0, "anim": "work", "needs": {}, "fn": "uncover", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
         {"job": "restart", "caste": ("wright",), "when": [["dev.on", "is", False], ["dev.broken", "is", False]],

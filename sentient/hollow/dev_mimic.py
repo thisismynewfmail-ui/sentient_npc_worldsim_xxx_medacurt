@@ -327,6 +327,11 @@ class Mimic(Kind):
         self._wear(H, hive, dev)
         return self._touched(H, dev)
 
+    def carry(self, H, hive, dev, by=None):
+        """The row's effect of `collect`: a reel is no goods for the belts (the castes' own collect stores what it is handed),
+        it goes straight onto its Mask."""
+        return self.collect(H, hive, dev, by)
+
     def uncover(self, H, hive, dev, by=None):
         """The chore: the shutter drawn back off the glass."""
         st = dev.setdefault("st", {})
