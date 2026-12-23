@@ -21,3 +21,6 @@
 - 09:56 UTC: row, module, klines, tests/kinds drafted; panel gate 0 fails; own checks 23/23 (private tree). Next: kind_/pose_somnarium.js.
 - 10:15 UTC: stubs landed (4bf2378), ff-merged, drafts laid over, two signed commits. Runner taken from fp/wp31r into the private tree only.
 - 10:26 UTC: finished. live=True, owncheck clean, review.md, report.md, doc_delta.md, needs.md, builder_report.json written.
+
+## FROM THE COORDINATOR (Dec 23, 10:39)
+The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
