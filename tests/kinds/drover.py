@@ -1,6 +1,7 @@
 """What is the Drover's Ring's alone (plan.md WP-D3.6; economy_minds.md R3 `drover`; audit F4): walking gives tone and the bar gives it
 faster, the slowest sets the pace, a stumble stops the boom, three who sit stop the round, daylight gives hope, a slower round never keeps
 her longer, and the way out is ratchet, pin, cuff."""
+import copy
 import math
 
 from sentient.core import errors
@@ -297,9 +298,11 @@ def _junk(ctx):
     errors.report = lambda *a, **k: seen.append(a)
     bad = []
     try:
-        for junk in ({"s": None}, {"s": {}}, {"s": [None, 1, "x"]}, {"s": [{}]}, {"s": [{"rest": "huh", "e": "no", "lap": None, "trip": "q", "owe": None, "fit": []}]},
+        cases = ({"s": None}, {"s": {}}, {"s": [None, 1, "x"]}, {"s": [{}]}, {"s": [{"rest": "huh", "e": "no", "lap": None, "trip": "q", "owe": None, "fit": []}]},
                      {"s": [dict(DR.FRESH, e=float("nan"), rest=["will"], leg=-3, lap="far", loose=None)]}, {"slip_t": 1e300, "slipper": 99},
-                     {"vmax": 0.001, "halt_t": [], "stall_r": "x"}):
+                     {"vmax": 0.001, "halt_t": [], "stall_r": "x"})
+        for junk, look in [(j, k) for j in cases for k in (False, True)]:         # (a beat first, or a panel opened before it)
+            junk = copy.deepcopy(junk)
             bed = ctx.bed(mind=False)
             x, y = bed.put("rested"), bed.put("rested")
             bed.leave(y)
@@ -308,7 +311,8 @@ def _junk(ctx):
                 if type(p) is dict:
                     p["nid"] = her.nid                               # (hers, and garbled: not simply somebody new)
             bed.dev["proc"] = dict(s=bed.dev["proc"]["s"], **junk) if "s" not in junk else junk
-            bed.panel(slot=x.slot, tab="held")
+            if look:
+                bed.panel(slot=x.slot, tab="held")
             bed.run(12)
             if seen or not _boom(bed.dev) > 0.6:
                 bad.append((junk, len(seen), _boom(bed.dev)))
