@@ -21,3 +21,5 @@ Names, halls, jobs: design section 6 and 7. Labels: The Shunt, Marrow Hoist, Rea
 - Tests that count kinds or walk the registry (test_hollow_registry, _factory_client, _decks, _panel_math, _economy, _cantor2 ...): make them true for 47 + 9 without weakening anything. The devkit runner and gallery accept `--kind shunt`.
 Files yours: the nine kinds' stub files (seven each less the pose and the klines for the eight), web/js/hollow/kinds_yard.js, and the hunks named above (allow.txt lists them all).
 Deliver: READY.md the moment it is green (registry, factory_client, panel_math, decks, hollow_kind --live, dump_kindspec --check if there is one); I merge it within minutes.
+
+**Dec 23, 15:35 (coordinator): the block numbers in this paper are old. The preview contains main now; the nine stubs get 597-605, appended after the socket (596). See runs/RESUME_NOW.md, section 0.**

@@ -8,3 +8,5 @@
   Replaces 460a9451 (withdrawn: one word on a docs page). Names, block ids and file names are as before.
   Not finished, nothing waits for it: every blueprint of both trees compared byte for byte (no file of the generator is touched; result follows here), and a second small commit in growth.py (what lets a hive grow another Stacks, Decanter or Shunt).
   What the names are and what is whose: interface.md beside this file.
+
+**Dec 23, 15:35 (coordinator): the block numbers in this paper are old. The preview contains main now; the nine stubs get 597-605, appended after the socket (596). See runs/RESUME_NOW.md, section 0.**

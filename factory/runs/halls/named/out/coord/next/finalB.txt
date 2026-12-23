@@ -1,0 +1,2 @@
+test_hollow_shaders browser 300
+test_hud browser 600

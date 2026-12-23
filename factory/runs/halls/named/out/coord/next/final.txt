@@ -1,0 +1,11 @@
+smoke_server light 600
+test_hive_v1_pin light 300
+test_hollow_registry light 300
+test_hollow_saves light 600
+test_client_state light 300
+test_hollow light 900
+test_creative light 900
+test_android_kin light 900
+test_hollow_devices light 300
+test_hollow_panel light 300
+test_hollow_factory_client light 300

@@ -83,3 +83,5 @@ tests/test_hollow_factory_client.py).
   step for a plant (sim/explorers.PLANTS). Nothing reads the per-kind tag of a device block.
 * `alloc.py` needs no list: it staffs kinds that hold somebody and that a woman is sent to; the eight have no places, and the
   litter is a ride (`capacity=False`, transit), like the Throatway.
+
+**Dec 23, 15:35 (coordinator): the block numbers in this paper are old. The preview contains main now; the nine stubs get 597-605, appended after the socket (596). See runs/RESUME_NOW.md, section 0.**

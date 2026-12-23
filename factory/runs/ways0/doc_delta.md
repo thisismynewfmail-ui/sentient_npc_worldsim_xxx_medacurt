@@ -25,3 +25,5 @@ kind's own package replaces it).
 
 `web/js/hollow/kinds_common.js` line 3 lists the four aggregators (`kinds_fold.js` ... `kinds_every.js`); `kinds_yard.js` is the
 fifth. One word in a comment, for whoever next edits that file.
+
+**Dec 23, 15:35 (coordinator): the block numbers in this paper are old. The preview contains main now; the nine stubs get 597-605, appended after the socket (596). See runs/RESUME_NOW.md, section 0.**

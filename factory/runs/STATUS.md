@@ -447,3 +447,5 @@ Found by the rehearsal and closed (13:29 to 13:35): the snapshot of the main mac
 new plan/tools/named.py (save: beside each package as named/<path>; restore: back at the same path on a new container), called by save_edits.sh on every machine, by recover.sh and recover_main.sh; new plan/tools/check_refs.py lists what the notes name and GitHub lacks (now: two data dumps of the halls that their tools make again).
 A second rehearsal of the main machine brought everything back; the helpers saved once more with the wider tool.
 
+## PAUSED still (Dec 23, 15:35 UTC): only the merge was done after the stop
+factory-next = 97f41321 = a4d081d5 + main (873a2393), pull request #87 mergeable; runs/RESUME_NOW.md section 0 has everything. Nothing else moved: the helpers' table (PAUSED 4) stands.
