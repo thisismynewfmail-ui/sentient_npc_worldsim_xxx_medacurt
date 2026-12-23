@@ -2,3 +2,4 @@
 Base factory-next f43b66c (no stubs yet). Nothing committed before the stubs land; drafts in runs/d3-tally/draft/.
 - [x] plan, decisions, integration rows, designs read
 - [ ] design.md  - [ ] drafts of the seven files  - [ ] stubs -> ff -> commits  - [ ] gates  - [ ] pictures  - [ ] live  - [ ] reports
+- 09:50 the session scratchpad is shared with sibling builders: 'tree'/'gen' there are no longer mine; my private tree is /tmp/claude-0/s/697386624199/scratchpad/d3-tally-private
