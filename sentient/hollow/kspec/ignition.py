@@ -56,7 +56,7 @@ ROW = dict(
             "arc": ("struggle", 2.0, "%s.arc", [("fear", 0.1, "the crack, and the light going up"), ("surprise", 0.15, "the crack, and the light going up")],
                     ("Lightning climbed the spire an arm's length from my face, and not one spark of it touched me", -0.45, 0.6)),
             "tingle": (None, 0.0, "%s.tingle", [("anxiety", 0.05, "every hair on my arms standing up")], None),
-            "grounded": (None, 0.0, "%s.grounded", [("relief", 0.15, "the prickle ran out of my hands and was gone")], None),
+            "grounded": (None, 0.0, "%s.grounded", [("contentment", 0.15, "the prickle ran out of my hands and was gone")], None),
         },
         "will": {"unrest": "unrest"},
         "reads": {"unrest": "her charge x (1 - 0.5 unrest)"},

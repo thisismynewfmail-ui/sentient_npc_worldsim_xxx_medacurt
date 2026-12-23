@@ -103,6 +103,14 @@ class Ignition(Kind):
         a = dev["a"]
         return [a[0] + 0.5, float(a[1]), a[2] + 0.5]
 
+    def rings(self, hive, dev):
+        """The galleries round this one's spire, itself among them; the first is the one the bolt belongs to (the inner
+        ring, whose body the spire is)."""
+        at = self.spire(dev)
+        out = [d for d in (hive.get("devices") or {}).values() if d.get("kind") == self.kind and (d is dev or (
+            not d.get("broken") and self.spire(d) == at))]
+        return sorted(out, key=lambda d: (d.get("var") == "outer", str(d.get("id")))) or [dev]
+
     # ------------------------------------------------------------------------------------------------- the one rule
     def grounded(self, dev, slot):
         return bool(int(f_((dev.get("st") or {}).get("gnd"))) >> slot & 1)
@@ -207,9 +215,17 @@ class Ignition(Kind):
                 return True
         return False
 
-    def may_arc(self, H, dev, now):
-        """The spire's own two rules: ninety seconds since the last bolt, and nobody's heart racing."""
-        return now - f_((dev.get("proc") or {}).get("arc_t"), -1e9) >= ARC_GAP and not self.hot_now(H, dev)
+    def may_arc(self, H, hive, dev, now):
+        """The spire's own two rules: ninety seconds since the last bolt, and nobody's heart racing (at either ring)."""
+        return all(now - f_((d.get("proc") or {}).get("arc_t"), -1e9) >= ARC_GAP and not self.hot_now(H, d)
+                   for d in self.rings(hive, dev))
+
+    def seen(self, hive, dev):
+        """The pile as it is now, noted by every ring of this spire: what has just gone from it raises no (second) bolt."""
+        for d in self.rings(hive, dev):
+            pr = d.setdefault("proc", {})
+            pr["c0"] = round(ECO.level(hive, "charge", d), 5)
+            pr.pop("arc", None)
 
     def why_spent(self, hive, dtc, now):
         """What the pile was spent on, for the log."""
@@ -225,18 +241,23 @@ class Ignition(Kind):
 
     def arc(self, H, hive, dev, why, now):
         """The discharge: up the spire (its flash, its crack), the four starting back.  Through nobody."""
-        pr = dev.setdefault("proc", {})
-        pr["arc_t"] = round(now, 1)
-        pr.pop("arc", None)
-        a = dev["a"]
-        pos = [a[0] + 0.5, a[1] + 0.5, a[2] + 0.5]                  # (the anchor cell: the browser finds the four who start by it)
-        fx(H, {"t": "fx", "kind": "hollow_arc", "pos": pos}, pos)
+        rings = self.rings(hive, dev)
+        # (the anchor cells: the browser finds by them the women who start; one bolt, however many rings stand round it)
+        at = [[d["a"][0] + 0.5, d["a"][1] + 0.5, d["a"][2] + 0.5] for d in rings]
+        msg = {"t": "fx", "kind": "hollow_arc", "pos": at[0]}
+        if len(at) > 1:
+            msg["also"] = at[1:]
+        fx(H, msg, at[0])
         H.devices.log(dev, "arc", 1, why=why)
-        for i, nid in enumerate(dev.get("occ") or ()):
-            if nid and nid in H.s.npcs.active:
-                self.place(dev, i)["ev"] = ["arc"]
-            p = self.place(dev, i)
-            p["f"], p["t"] = ramp(p, now) * 0.3, now                # (what hung about them went up with it)
+        for d in rings:
+            pr = d.setdefault("proc", {})
+            pr["arc_t"] = round(now, 1)
+            pr.pop("arc", None)
+            for i, nid in enumerate(d.get("occ") or ()):
+                p = self.place(d, i)
+                if nid and nid in H.s.npcs.active:
+                    p["ev"] = ["arc"]
+                p["f"], p["t"] = ramp(p, now) * 0.3, now            # (what hung about them went up with it)
 
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
@@ -247,7 +268,9 @@ class Ignition(Kind):
         if c0 is not None and f_(c0) - ch - ECO.LEAK["charge"] * dtc / GH >= DROP and "arc" not in pr:
             pr["arc"] = self.why_spent(hive, dtc, now)
         pr["c0"] = round(ch, 5)
-        if pr.get("arc") and self.may_arc(H, dev, now):
+        if self.rings(hive, dev)[0] is not dev:
+            pr.pop("arc", None)                                     # (an outer ring: the bolt is the inner one's to send)
+        elif pr.get("arc") and self.may_arc(H, hive, dev, now):
             self.arc(H, hive, dev, pr["arc"], now)
         # 2. every place's field pointed where it goes (an empty one too: it fades)
         for i in range(int(dev.get("slots") or ROW["slots"])):
@@ -311,14 +334,15 @@ class Ignition(Kind):
         """The spark sent to a dark deck (chore `spark`): the pile's 1.0 up the spire, when the spire's own rules let it."""
         try:
             now = f_(now, None) if now is not None else H.now()
-            if not hive_hand(H, hive, by) or dev.get("broken") or not ECO.is_v2(hive) or not self.may_arc(H, dev, now):
+            if not hive_hand(H, hive, by) or dev.get("broken") or not ECO.is_v2(hive) or not self.may_arc(H, hive, dev, now):
                 return False
             failed = hive["eco"]["power"]["failed"]
             d = next((i + 1 for i, x in enumerate(failed) if x), 0)
             if not d or not ECO.black_start(hive, d, now, by=by, H=H):
                 return False
             pr = dev.setdefault("proc", {})
-            pr["c0"], pr["dark"] = round(ECO.level(hive, "charge", dev), 5), 0
+            self.seen(hive, dev)
+            pr["dark"] = 0
             pr.pop("dark_t", None)
             self.arc(H, hive, dev, "a black start", now)
             H.devices.log(dev, "start", deck=d)
@@ -368,7 +392,8 @@ class Ignition(Kind):
         own = isinstance(slot, int) and 0 <= slot < len(occ)
         p = self.look(dev, slot) if own else dict(NOTHING)
         gnd = self.grounded(dev, slot) if own else False
-        pend = bool((dev.get("proc") or {}).get("arc"))
+        rings = self.rings(hive, dev)
+        pend = any((d.get("proc") or {}).get("arc") for d in rings)
         wait = ARC_GAP - (now - f_((dev.get("proc") or {}).get("arc_t"), -1e9))
         plan = (((hive.get("eco") or {}).get("missions_v2") or {}).get("launch_plan")) or None
         town, when = "none planned", "none planned"
@@ -382,7 +407,7 @@ class Ignition(Kind):
             "bits": int(f_(st.get("gnd"))), "slip": bool(st.get("slip")), "off": not ECO.running(dev), "bleed": bool(st.get("bleed")),
             "chains": {"cells": [1.0 if self.grounded(dev, i) else 0.0 for i in range(CHAINS)]},
             "globes": {"cells": [round(ramp(self.look(dev, i), now), 2) for i in range(CHAINS)]},
-            "hold": "held" if self.hot_now(H, dev) else "rest" if wait > 0 else "clear", "pend": pend,
+            "hold": "held" if any(self.hot_now(H, d) for d in rings) else "rest" if wait > 0 else "clear", "pend": pend,
             "town": town, "when": when, "enough": "yes" if ch >= 0.6 else "not yet"}
 
     # ------------------------------------------------------------------------------------------------- the player's verbs
@@ -418,9 +443,10 @@ class Ignition(Kind):
         """The last chain: the pile runs to the ground (the effect empties the line; no bolt follows it)."""
         self._chain(H, dev, 3)
         dev["st"]["bleed"] = 1
-        pr = dev.setdefault("proc", {})
-        pr["c0"] = 0.0
-        pr.pop("arc", None)
+        for d in self.rings(hive, dev):
+            pr = d.setdefault("proc", {})
+            pr["c0"] = 0.0
+            pr.pop("arc", None)
 
     # ------------------------------------------------------------------------------------------------- her mind
     def scores(self, c, d, cm, now):

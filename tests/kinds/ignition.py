@@ -1,5 +1,6 @@
 """The Spark Gallery's own checks (plan.md WP-D5.5): the charge's rate and its gate, the field and the grounding of a globe,
 the spire's two rules (nobody over 130, ninety seconds), what a launch and a black start spend, the chains."""
+import json
 import math
 
 from sentient.hollow import economy as ECO
@@ -161,6 +162,36 @@ def checks(ctx):
     ctx.check(len(bed.fx("hollow_arc")) == n1 == 0 and bed.dev["st"]["bleed"] == 1, "it bled away: no bolt")
     ctx.check(bed.k.service(bed.H, bed.hive, bed.dev, by=bed.unit("wright")) and bed.dev["st"]["gnd"] == 0
               and not bed.k.service(bed.H, bed.hive, bed.dev, by=bed.H.s.player.id), "a wright's round winds them up; the player's hand does not")
+
+    # ---- two rings round one spire (a large transport hive): one bolt, both told; the pile bled at one is no bolt at the other
+    bed = ctx.bed()
+    bed.fill("calm", n=2)
+    bed.free("charge")
+    bed.eco["line"]["charge"] = 1.0
+    inner = bed.dev
+    outer = json.loads(json.dumps(inner))
+    x, y, z = [sum(c[i] for c in inner["sc"]) / 4.0 for i in range(3)]
+    outer.update(id=inner["id"] + "b", var="outer", a=[int(x) - 4, int(y), int(z)], occ=[None] * 4, proc={},
+                 sc=[[int(x) + a, int(y), int(z) + b, 0] for a, b in ((-4, 0), (4, 0), (0, -4), (0, 4))])
+    bed.hive["devices"][outer["id"]] = outer
+    k = bed.k
+    ctx.check([d["id"] for d in k.rings(bed.hive, outer)] == [inner["id"], outer["id"]], "the spire knows its two rings, the inner one first")
+    both = lambda: [k.work(bed.H, bed.hive, d, 1.0, bed.now) for d in (outer, inner)]
+    both()
+    ECO.draw_line(bed.hive, "charge", 0.6)
+    both()
+    got = bed.fx("hollow_arc")
+    ctx.check(len(got) == 1 and len(got[0].get("also") or ()) == 1 and outer["proc"]["arc_t"] == inner["proc"]["arc_t"],
+              "a launch is one bolt, told at both rings (%d)" % len(got))
+    for d in (inner, outer):
+        d["proc"].pop("arc_t", None)
+    bed.eco["line"]["charge"] = 0.9
+    both()
+    for i in range(1, 5):
+        getattr(k, "do_chain%d" % i)(bed.H, bed.hive, outer, 0, None, bed.H.s.player.id, None)
+    bed.eco["line"]["charge"] = 0.0
+    both()
+    ctx.check(len(bed.fx("hollow_arc")) == 1, "the pile bled by the outer ring's chains raises no bolt from the inner one")
 
     # ---- the belt slipped, and laid back
     bed = ctx.bed()
