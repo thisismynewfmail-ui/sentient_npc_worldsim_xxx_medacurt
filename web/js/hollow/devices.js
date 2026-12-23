@@ -3511,43 +3511,6 @@ export class DeviceVisuals {
     ll.x = dev.light[0]; ll.y = dev.light[1]; ll.z = pw;
   }
 
-  // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
-  // then the kind's frame at its cadence (every frame near, every third far)
-  // (what it reads of the kind and the visuals is on the record: dev.vg, dev.kb ... - one shape for every device)
-  _updateDev(dev, f, cam) {
-    if (dev.st !== dev.stS) this._stGen(dev);
-    const v = dev.vis, tier = dev.tierN, grp = dev.vg;
-    const show = tier <= 1 && dev.see && !this._cutHides(dev);
-    if (grp.visible !== show) grp.visible = show;
-    if (!show) {
-      dev.va.visible = false;
-      if (dev.bat) dev.bat.remove(dev);
-      if (this.standins && this.standins.hide) this.standins.hide(this, dev);
-      dev.shown = -1;
-      return;
-    }
-    const full = tier === 0;
-    if (dev.shown !== tier) {
-      dev.shown = tier;
-      for (let i = 0; i < v.nears.length; i++) v.nears[i].visible = full;
-      const fs = v.farSwap;                                                 // (living parts with a coarser far shape)
-      if (fs) for (let i = 0; i < fs.length; i += 3) fs[i].geometry = full ? fs[i + 1] : fs[i + 2];
-      this._applyStatics(dev, v);
-    }
-    dev.va.visible = full;
-    this._power(dev);
-    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
-    if (dev.lookDirty) this._applyLooks(dev, v);
-    // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
-    const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
-    dev.sm.gr += (gr - dev.sm.gr) * (1 - Math.exp(-f.dt0 * 1.5));
-    const sc = 0.35 + 0.65 * dev.sm.gr;
-    if (Math.abs(grp.scale.x - sc) > 1e-4) grp.scale.setScalar(sc);
-    const fault = dev.gFault && !dev.gBroken, em = dev.vem;
-    em.visible = fault && full;
-    if (fault) {
-      const emd = dev.vemd, ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - emd.uI;
-      emd.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
   // broken or dormant, a machine is dark (CLIENT 6.0) - and it gets no frame, so what its kind lit would burn on as it was
   // left: every light its meshes carry (DARK_KEYS) is put out here, down to a tenth, well inside the light rule; one that was
   // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that something else moves - its kind's frame, or a render hook of its own -
@@ -3585,6 +3548,44 @@ export class DeviceVisuals {
     if (!left) v.dark = null;
   }
 
+  // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
+  // then the kind's frame at its cadence (every frame near, every third far)
+  // (what it reads of the kind and the visuals is on the record: dev.vg, dev.kb ... - one shape for every device)
+  _updateDev(dev, f, cam) {
+    if (dev.st !== dev.stS) this._stGen(dev);
+    const v = dev.vis, tier = dev.tierN, grp = dev.vg;
+    const show = tier <= 1 && dev.see && !this._cutHides(dev);
+    if (grp.visible !== show) grp.visible = show;
+    if (!show) {
+      dev.va.visible = false;
+      if (dev.bat) dev.bat.remove(dev);
+      if (this.standins && this.standins.hide) this.standins.hide(this, dev);
+      dev.shown = -1;
+      return;
+    }
+    const full = tier === 0;
+    if (dev.shown !== tier) {
+      dev.shown = tier;
+      for (let i = 0; i < v.nears.length; i++) v.nears[i].visible = full;
+      const fs = v.farSwap;                                                 // (living parts with a coarser far shape)
+      if (fs) for (let i = 0; i < fs.length; i += 3) fs[i].geometry = full ? fs[i + 1] : fs[i + 2];
+      this._applyStatics(dev, v);
+    }
+    dev.va.visible = full;
+    this._power(dev);
+    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
+    if (dev.lookDirty) this._applyLooks(dev, v);
+    // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
+    const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
+    dev.sm.gr += (gr - dev.sm.gr) * (1 - Math.exp(-f.dt0 * 1.5));
+    const sc = 0.35 + 0.65 * dev.sm.gr;
+    if (Math.abs(grp.scale.x - sc) > 1e-4) grp.scale.setScalar(sc);
+    const fault = dev.gFault && !dev.gBroken, em = dev.vem;
+    em.visible = fault && full;
+    if (fault) {
+      const emd = dev.vemd, ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - emd.uI;
+      emd.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
       if (full) this._face(em, grp, cam);
     }
     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
@@ -3611,7 +3612,6 @@ export class DeviceVisuals {
   }
   // a kind's per-slot extras for her pose (CLIENT 3.1, 4.5: KIND.hx(D, dev, v, s, out) fills out = dev.hx[s] after its frame,
   // for the live occupant and the stand-in alike - holdExtras hands them to entities.js; one reused object a seat)
-    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
   _hx(dev, v, f) {
     const H = dev.hx, K = dev.K;
     for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
@@ -3698,6 +3698,8 @@ export class DeviceVisuals {
       v.ember.renderOrder = 11;
       dev.vem = v.ember; dev.vemd = v.emberDv; dev.vgd = v.gdv;
     } finally { this._own = null; }
+    if (dev.st !== dev.stS) this._stGen(dev);
+    if (dev.gBroken || dev.gDorm) this._dark(dev, v, true, true);           // (come upon dead: never seen lit)
     dev.lookDirty = true;
   }
 
@@ -3735,8 +3737,6 @@ export class DeviceVisuals {
   _mesh(geo, mat, dv, parent) {
     const m = new THREE.Mesh(geo, mat);
     m.userData.dv = dv;
-    if (dev.st !== dev.stS) this._stGen(dev);
-    if (dev.gBroken || dev.gDorm) this._dark(dev, v, true, true);           // (come upon dead: never seen lit)
     m.onBeforeRender = APPLY;
     if (parent) parent.add(m);
     return m;
@@ -4150,6 +4150,7 @@ export class DeviceVisuals {
       if (d && d.vis) {
         o.want = 0; o.col = null;
         try { d.K.lamp(this, d, o); } catch (err) { this._fail('lamp ' + d.kind, err); o.want = 0; }
+        if ((d.gBroken || d.gDorm) && o.want > DARK) o.want = DARK;
         this._lampStep(i, d.key, o);
       } else stepLamp(U, i, null, 0, 0, 0, 0, null);
     }
@@ -4187,7 +4188,6 @@ export class DeviceVisuals {
     if (!au || !au.ctx || !au.master) {
       for (let i = 0; i < this._loudN; i++) { this._stopSound(loud[i]); loud[i] = null; }
       this._loudN = 0;
-        if ((d.gBroken || d.gDorm) && o.want > DARK) o.want = DARK;
       return;
     }
     this._sndT -= f.dt;
