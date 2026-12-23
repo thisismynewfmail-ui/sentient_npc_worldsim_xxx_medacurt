@@ -115,8 +115,62 @@ class Variant:
         return wish if room is None or wish in room else room[0]
 
 
+# the inner quadrants of deck 3 (the fourth holds the West Tower): the quarter turns of the rooms that leave their own
+_Q = {"mill_hall": {"NE": 0, "SE": 1, "NW": 3},
+      "gut_annex": {"SE": 0, "NW": 2, "NE": 3},
+      "quarters_d3": {"NW": 0, "NE": 1, "SE": 2}}
+NE, NW, SW = 315, 225, 135                    # the diagonals a Long Throat may meander on (the fourth is the tower's way)
+
+
+def _quads(mill, gut, quarters):
+    return {r: _Q[r][q] for r, q in (("mill_hall", mill), ("gut_annex", gut), ("quarters_d3", quarters)) if _Q[r][q]}
+
+
+# Every entry a composition of its own: deck 2 and deck 3 (east, south, west, north), then the forms of deck 1 (the west
+# wing, the Keepers' Hall, a small hive's gallery), of deck 2, of deck 3, and the arcs of the Long Throats.
 TABLE = (
     Variant(),                                # 0: the first plan, cell for cell
+    # 1: east and west changed over on both decks: the Sanguine Hall and the coil lie in the west
+    Variant("WRSC", "GNCL", wing="over", gallery="north", sleep="over", meander={2: NE}, quads=_quads("SE", "NE", "NW")),
+    # 2: north and south changed over on both: the Cantor's dome in the south, the sleepers in the north
+    Variant("SCWR", "CLGN", keepers="paddock", gallery="north", sanguine="over", crown="over", warm="north",
+            recovery="arcade", coil="narrow", galley="over", meander={3: SW}, quads=_quads("NW", "SE", "NE")),
+    # 3: both decks half round the column
+    Variant("WCSR", "GLCN", wing="over", keepers="paddock", warm="south", sanguine="over", loom="over", coil="narrow",
+            sleep="over", meander={2: NW, 3: NE}, quads=_quads("SE", "NW", "NE")),
+    # 4: east and north changed over on both: the gems' hall and the coil lie in the north
+    Variant("CRWS", "LNGC", gallery="north", recovery="arcade", warm="south", meander={3: NW}, quads=_quads("NE", "NW", "SE")),
+    # 5: three halls of each deck moved one on round the column, recovery and sleep still in the south
+    Variant("WRCS", "GNLC", wing="over", crown="over", sleep="over", loom="over", meander={2: SW}),
+    # 6: deck 2's west and north changed over, all four halls of deck 3 moved
+    Variant("SRCW", "GLNC", keepers="paddock", sanguine="ends", recovery="arcade", warm="north", meander={2: NW},
+            quads=_quads("NW", "NE", "SE")),
+    # 7: three halls of each deck moved, recovery still in the south and the Galley in the west
+    Variant("CRSW", "NLGC", wing="over", keepers="paddock", gallery="north", loom="over", galley="over", meander={3: NE},
+            quads=_quads("SE", "NW", "NE")),
+    # 8: all four halls of deck 2 moved, over a deck 3 with its north and south changed over
+    Variant("WCRS", "CLGN", keepers="paddock", gallery="north", warm="south", crown="over", recovery="arcade", loom="over",
+            sleep="over", meander={2: NE, 3: NW}, quads=_quads("SE", "NE", "NW")),
+    # 9: deck 2 moved on round the Sanguine Hall, over a deck 3 with its east and north changed over
+    Variant("SCRW", "LNGC", wing="over", loom="over", sleep="over", galley="over", meander={3: SW},
+            quads=_quads("NE", "NW", "SE")),
+    # 10: all four halls of deck 2 moved, over a deck 3 with its east and west changed over
+    Variant("RCSW", "GNCL", wing="over", gallery="north", recovery="arcade", sanguine="over", warm="north", coil="narrow",
+            loom="over", meander={2: SW, 3: NE}, quads=_quads("NW", "SE", "NE")),
+    # 11: the same three halls moved on both decks, the west as it was
+    Variant("RCWS", "NLGC", keepers="paddock", gallery="north", crown="over", sleep="over", meander={3: NW},
+            quads=_quads("NW", "NE", "SE")),
+    # 12: deck 2 of 1 over deck 3 of 6
+    Variant("WRSC", "GLNC", wing="over", keepers="paddock", warm="south", recovery="arcade", sanguine="over", crown="over",
+            loom="over", sleep="over", meander={2: NW}),
+    # 13: deck 2 of 2 over deck 3 of 5
+    Variant("SCWR", "GNLC", keepers="paddock", gallery="north", warm="south", meander={2: NE, 3: SW},
+            quads=_quads("SE", "NW", "NE")),
+    # 14: deck 2 of 6 over a deck 3 half round the column
+    Variant("SRCW", "GLCN", wing="over", sanguine="over", crown="over", meander={3: NW}, quads=_quads("NW", "SE", "NE")),
+    # 15: deck 2 half round the column over the first plan's deck 3
+    Variant("WCSR", "CNGL", keepers="paddock", crown="over", recovery="arcade", coil="narrow", sleep="over", galley="over",
+            loom="over", meander={2: SW, 3: SW}, quads=_quads("NW", "NE", "SE")),
 )
 
 

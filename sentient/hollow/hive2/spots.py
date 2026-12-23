@@ -279,9 +279,13 @@ def ring_alcoves(h, deck):
         if any(h.g.get(x, y, z) == AIR for (x, z) in cells + beside):
             continue
         link = []
-        for t in range(0, 4 + int(math.ceil(max(0.0, -C.bend(h, deck, bearing))))):
+        longer = int(math.ceil(max(0.0, -C.bend(h, deck, bearing))))
+        for t in range(0, 4 + longer):
             r = 31.5 - t
-            link.append((int(math.floor(AX[0] + r * math.cos(a))), int(math.floor(AX[1] + r * math.sin(a)))))
+            c = (int(math.floor(AX[0] + r * math.cos(a))), int(math.floor(AX[1] + r * math.sin(a))))
+            if longer and link and c[0] != link[-1][0] and c[1] != link[-1][1]:
+                link.append((c[0], link[-1][1]))        # (a way of its own: nobody steps across a corner)
+            link.append(c)
         spans = {c: (y, y + 3) for c in cells}
         for c in link:
             spans.setdefault(c, (y, y + 2))

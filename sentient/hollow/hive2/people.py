@@ -105,6 +105,7 @@ def posts(h, R, rix):
             add("keeper", 1, s["stand"], s["f"], "hub", exact=True)
         elif s["kind"] == "throatway" and s.get("station") in ("fold", "spine_d2", "spine_d3"):
             add("keeper", s["deck"], s["stand"], s["f"], s["room"], exact=True)
+
     def hall(k, deck, p, f, room):
         """A post in a hall, in the hall's own coordinates (layout.md 10.5)."""
         fr = h.frame(room)
