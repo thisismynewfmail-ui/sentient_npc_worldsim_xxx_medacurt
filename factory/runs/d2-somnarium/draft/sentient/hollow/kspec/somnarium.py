@@ -12,7 +12,7 @@ ROW = dict(
     slots=4, holds=True, capacity=False, pose="somnarium", crowned=False,
     # (energy +0.3 net and stress -0.04 besides: a rates table holds med fields only)
     recovery={"treats": ("strain", "energy"), "prio": 1,
-              "rates": {"strain": -0.06}},
+              "rates": {"strain": -0.06, "plasma": -0.010417, "hoarse": -0.008333, "hb": -0.0025, "plt": -0.010417}},
     care=True, passage=False, free_label="Lift the bands", free_s=2.0, med_drift=True,
     draw=0.005, idle=0.0, needs_power=True, shed=5,
     makes={}, eats={}, stores={}, heat=0.004, mult=(), tray={},
@@ -24,9 +24,8 @@ ROW = dict(
     exit=[([["med.strain", "<", 0.2], {"any": [[["body.energy", ">", 0.85]], [["held_h", ">=", 6.0]]]}],
            ("@wants", "shelfward"), "off")],
     entry=None, fit={},
-    med={"strain": {"in": -0.06}, "body.energy": {"in": 0.345},       # (0.3 net of what living costs her)
-         "plasma": {"in": -0.010417}, "hoarse": {"in": -0.008333}, "hb": {"in": -0.0025}, "plt": {"in": -0.010417},
-         "tone": {"in": -0.000833}},
+    # (0.3 net of what living costs her; what mends is in recovery.rates: the strain is the bed's, the rest her own drift, med_drift)
+    med={"body.energy": {"in": 0.345, "cap": 1.0}},
     stops=[],
     body={"fed": True, "warmth": 1.2, "exertion": 0.0, "temp_band": (35.9, 37.7),
           "touches": (("l_shin", "pressure", 0.05), ("r_shin", "pressure", 0.05),

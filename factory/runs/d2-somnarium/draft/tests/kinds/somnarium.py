@@ -1,6 +1,9 @@
 """Somnarium (WP-D2.2): what is the Somnarium's alone - sleep as a closed form, what a night gives back, a bad dream going down
 the row, the shift clock, its bell and its cutting (docs/hollow-kinds/somnarium.md)."""
+import json
 import math
+import os
+import random
 
 GH = 50.0
 
@@ -48,6 +51,121 @@ def _bell(bed, her, t):
 
 REACH = {"woken": _woken, "shift": _bell, "dreaming": _deep_dream(0.0), "nightmare": _deep_dream(0.9), "stirred": _stirred,
          "lie_awake": _worried, "dream": _deep_dream(0.0), "sleep": _calm, "drift": _calm, "wake": _woken}
+
+
+
+def _snap(ctx, now, people, devices, **kw):
+    """The Cantor's view (alloc.py's snapshot): the 47 kinds' model, with this kind's own row in it."""
+    from sentient.hollow import kindspec as K
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "data", "registry47_model.json"), encoding="utf-8") as f:
+        kinds = json.load(f)["kinds"]
+    kinds["somnarium"] = dict(kinds["somnarium"], **{k: K.field("somnarium", k, 2) for k in kinds["somnarium"]
+                                                     if k in K.spec("somnarium")})
+    s = {"now": now, "doctrine": "labor", "size": "medium", "kinds": kinds, "cands": people, "devices": devices,
+         "movers": {"world": 20, "calls": 6, "bg": 6}, "levels": {"line": {"sap": 0.0}, "alarm": 0.0}}
+    s.update(kw)
+    return s
+
+
+def _woman(nid, now, **kw):
+    c = {"nid": nid, "sex": "f", "age": 30.0, "alive": True, "med": {"strain": 0.1, "tone": 0.8, "bone": 1.0},
+         "body": {"energy": 0.9, "hunger": 0.2, "thirst": 0.2, "temp": 37.0, "spo2": 98.0, "consciousness": 1.0, "hr": 72.0,
+                  "nausea": 0.0, "hygiene": 0.9, "blood_loss": 0.0, "sys_bp": 118.0, "sedation": 0.0, "head_pain": 0.0},
+         "mind": {"fear": 0.2}, "ah": None, "ledger": None, "notes": {}, "skills": {}, "town": "t1", "deck": 3, "hall": "rowing",
+         "world": True, "call": False, "st": "hold", "kind": "shelfward", "dev": "shelf", "moved_t": now - 500.0, "held_h": 100.0}
+    c.update(kw)
+    return c
+
+
+def _tide(ctx, shifts=6, movers=20):
+    """Shift changes in a row over one galley, its three groups and their beds, each change's orders carried out: what the
+    Cantor asks for is what stands at the next bell.  Eight hours at the oars and a night in a bed move the women as the
+    kinds' rows say."""
+    from sentient.hollow import alloc as A
+    n0 = A.shift_n(400000.0)
+    beds = [{"id": "som%d" % i, "kind": "somnarium", "deck": 3, "hall": "rest", "slots": 4, "on": True} for i in range(1)]
+    devs = beds + [{"id": "gal", "kind": "galley", "deck": 3, "hall": "rowing", "slots": 8, "on": True},
+                   {"id": "shelf", "kind": "shelfward", "deck": 3, "hall": "rest", "slots": 40, "on": True}]
+    people = {"w%02d" % i: _woman("w%02d" % i, 400000.0) for i in range(30)}
+    roster, rows = {}, []
+    for step in range(shifts):
+        now = A.shift_start(n0 + step) + 1.0
+        n = A.shift_n(now)
+        old = roster.get("galley") or [[], [], []]
+        for nid, c in people.items():
+            c.pop("roster", None), c.pop("group", None)
+            for i, g in enumerate(old):
+                if nid in g:
+                    c.update(roster="galley", group="work" if i == n % 3 else "sleep" if i == (n - 1) % 3 else "off")
+            c["moved_t"] = now - 400.0
+        full = {d["id"]: sum(c["dev"] == d["id"] for c in people.values()) for d in devs}
+        ds = [dict(d, free=d["slots"] - full[d["id"]]) for d in devs]
+        s = _snap(ctx, now, list(people.values()), ds, shift={"n": n, "roster": roster},
+                  movers={"world": movers, "calls": 0, "bg": 0})
+        before = [nid for nid, c in people.items() if c["kind"] == "galley"]
+        out = A.rosters(s, random.Random(step))
+        for m in out["moves"]:
+            c, dest = people[m.nid], m.dest
+            hit = next(d for d in devs if d["id"] == dest or d["kind"] == m.kind)
+            c.update(kind=hit["kind"], dev=dest if any(d["id"] == dest for d in devs) else hit["id"],
+                     st="sess" if hit["kind"] == "galley" else "hold")
+        roster = out["roster"]
+        rows.append((out, before, {nid: c["kind"] for nid, c in people.items()}))
+        for c in people.values():                              # (eight hours on)
+            e, st = {"galley": (-0.6, 0.4), "somnarium": (0.8, -0.4)}.get(c["kind"], (0.2, -0.1))
+            c["body"] = dict(c["body"], energy=min(1.0, max(0.0, c["body"]["energy"] + e)))
+            c["med"] = dict(c["med"], strain=min(1.0, max(0.0, c["med"]["strain"] + st)))
+        for c in people.values():                              # (who has slept is let up at the bell: the row's exit)
+            if c["kind"] == "somnarium":
+                c.update(kind="shelfward", dev="shelf", st="hold")
+    return rows
+
+
+def _rosters(ctx):
+    from sentient.hollow import alloc as A
+    for movers, word in ((20, "six shift changes"), (0, "six under load, no Keeper free")):
+        rows = _tide(ctx, movers=movers)
+        lost, twice, stray, slept = [], [], [], 0
+        for i, (out, before, after) in enumerate(rows):
+            abed = [nid for nid in before if after[nid] == "somnarium"]
+            slept += len(abed)
+            lost += [nid for nid in before if after[nid] != "somnarium"]
+            twice += [nid for nid in before if after[nid] == "galley"]
+            stray += [nid for nid, k in after.items() if k == "somnarium" and nid not in before]
+        ctx.check(slept > 0 and not lost, "%s: a bed for each of the %d who come off the oars (without one: %s)" % (word, slept, lost))
+        ctx.check(not twice and not stray, "%s: nobody rows two shifts running, nobody else lies in the beds (%s, %s)" % (word, twice, stray))
+        ctx.check("".join(r[0]["group"] for r in rows) in "ABCABCABC", "%s: the groups go round, %s" % (word, "".join(r[0]["group"] for r in rows)))
+        work = [set(nid for nid, k in r[2].items() if k == "galley") for r in rows]
+        ctx.check(all(work) and work[0] & work[3] and not work[0] & work[1], "%s: the same people come back three shifts on (%d of %d)"
+                  % (word, len(work[0] & work[3]), len(work[0])))
+    # the clock cut: no rosters, the oars are filled by orders
+    now = A.shift_start(A.shift_n(400000.0)) + 1.0
+    gal = {"id": "gal", "kind": "galley", "deck": 3, "hall": "rowing", "slots": 8, "free": 8, "on": True}
+    som = {"id": "som", "kind": "somnarium", "deck": 3, "hall": "rest", "slots": 4, "free": 4, "on": True}
+    folk = [_woman("p%d" % i, now) for i in range(12)]
+    need = {"sap": 1.0}
+    kept = _snap(ctx, now, folk, [gal, som], shift={"n": A.shift_n(now), "cut": False}, needs=need)
+    cut = dict(kept, shift={"n": A.shift_n(now), "cut": True})
+    ctx.check(A.rosters(kept, random.Random(1))["moves"] and A.rosters(cut, random.Random(1))["cut"]
+              and not A.rosters(cut, random.Random(1))["moves"], "with the clock cut nobody is called to a shift")
+    ctx.check(any(m.kind == "galley" for m in A.allocate(cut, now, random.Random(1)))
+              and not any(m.kind == "galley" for m in A.allocate(kept, now, random.Random(1))), "the oars are filled by single orders instead")
+    # a woman who is rested and rows for nobody is not kept in a bed
+    idle = _woman("idle", now, kind="somnarium", dev="som", st="hold", med={"strain": 0.05, "tone": 0.8, "bone": 1.0})
+    tired = _woman("tired", now, kind="somnarium", dev="som", st="hold", med={"strain": 0.6, "tone": 0.8, "bone": 1.0})
+    tired["body"] = dict(tired["body"], energy=0.3)
+    shelf = {"id": "shelf", "kind": "shelfward", "deck": 3, "hall": "rest", "slots": 40, "free": 40, "on": True}
+    mv = A.allocate(_snap(ctx, now, [idle, tired], [dict(som, free=2), shelf], needs={}), now, random.Random(1))
+    ctx.check([m.nid for m in mv if m.kind != "somnarium"] == ["idle"], "a rested woman on no roster is moved out of the beds, a tired one is left (%s)"
+              % [(m.nid, m.kind, m.why) for m in mv])
+
+
+def world(ctx, w):
+    from sentient.hollow import dev_somnarium as S
+    st = w.dev["st"]
+    ctx.check(len(st["stage"]) == 4 and 0.0 <= st["sh"] <= 1.0, "in the real hive the beds and the clock are read (%s, %.2f)" % (st["stage"], st["sh"]))
+    ctx.check(set(st["stage"]) <= set("0123") and S.CYCLE_S > 0, "every bed says how deep she sleeps")
 
 
 def checks(ctx):
@@ -130,6 +248,8 @@ def checks(ctx):
     ctx.check(bed.do("restart") and not bed.eco["shift"]["cut"], "a Wright's does")
     bed.run(2)
     ctx.near("it shows the hour again", bed.dev["st"]["sh"], S.phase(bed.now), rel=0.0, tol=0.02)
+
+    _rosters(ctx)
 
     # the beds: a woman lies on her own, two metres from the next, at any facing
     for f in range(4):
