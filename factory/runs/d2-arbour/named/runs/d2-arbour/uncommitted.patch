@@ -1,0 +1,53 @@
+diff --git a/docs/hollow-kinds/arbour.md b/docs/hollow-kinds/arbour.md
+index eb8a60d1..7ff3b9ff 100644
+--- a/docs/hollow-kinds/arbour.md
++++ b/docs/hollow-kinds/arbour.md
+@@ -1,6 +1,6 @@
+ # Mending Arbour (`arbour`)
+ 
+-Status: built (WP-D2.5), `live=False`: no hive builds one yet.
++Status: built (WP-D2.5), `live=True`.
+ 
+ The Hollow call it Thovaul-Ulm, "the knitting lattice".
+ 
+@@ -55,7 +55,7 @@ is sent to a cradle ("not the limbs").
+ board. While she works the hive learns medicine, 0.02 a game hour at a skill of 0.7 or more and in proportion below it; a
+ woman who knows nothing of healing teaches it nothing and has nothing copied, though her hands still ease the ache. She may
+ hide her craft (`hide`): the hive learns 0.7 less of it, and her patient mends just as fast. A woman with a hurt of her own
+-is sent to a bed.
++is sent to a bed. The panel counts what this arbour has copied from its healers (`Copied here from healers`).
+ 
+ The arbour asks for the injured itself, once a game hour: the captive with the most broken limbs, near or far, then, with a
+ patient on the board, the best rested healer from the niches.
+@@ -88,7 +88,8 @@ machine stands one cell in front of its anchor.
+   pad left on the cage while it knits. With a healer there two of them hang over her hands and copy them.
+ * **The cage** closes round the limb in `lim`, sized and turned by her own joint; `cg` closes it, amber fills it when the resin
+   is hard, and `knit` lights the amber (and the beacon seen from far off). Between two limbs it goes up under the spine and
+-  comes down again. A forked bone carries a raised shin.
++  comes down again. A forked bone carries a raised shin. Under a long skirt the cage does not go round the shin: it lies
++  flat on the cloth, a saddle, with no prop and no white band.
+ * **The bands** go over the cage from hooks under the board's rim; loosened (`tie` 0) they hang from the hooks.
+ * **The healer's bar** lies under her palms; two cords go from it to the ends of the cage. With nobody there it lies on the rim.
+ * **The way out is seen step by step:** the bands hang, the fingers fold up, the cage opens as she is let go.
+@@ -96,8 +97,8 @@ machine stands one cell in front of its anchor.
+   mending takes, a finger brings: it goes to the rack, carries the piece over her feet and lays it on the limb (at the arm on
+   the healer's side it holds it out to the healer). What a hand takes slides off, what a Drone brings slides on.
+ * **The vein** along the spine follows the deck's power, and runs bright and quick while the resin goes from the gland on the
+-  foot rib to the cage. The Looks' `Resin glow` colours the vein and
+-  the amber.
++  foot rib to the cage. The Looks' `Resin glow` colours the vein,
++  the amber and the seams of the chitin (these until the player gives the seams a colour of their own).
+ 
+ ## What it never does
+ 
+diff --git a/sentient/hollow/kspec/arbour.py b/sentient/hollow/kspec/arbour.py
+index 5bac9373..b4ccb4e1 100644
+--- a/sentient/hollow/kspec/arbour.py
++++ b/sentient/hollow/kspec/arbour.py
+@@ -81,5 +81,5 @@ ROW = dict(
+     social={"adjacent": "pair", "range": 2.5, "channel": None},
+     amb={"sight": True, "adds": ()},
+     doctrine={"wants": {}, "gate": None},
+-    live=False, distressing=True,
++    live=True, distressing=True,
+ )

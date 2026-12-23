@@ -1,0 +1,36 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     152944 points of the machine within her reach, 576 moments; seat at (0.00, 0.66, -0.65)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | head                       23.0 cm at (0.06, 1.03, 0.40)   1.92 m, broad and long-haired, panic; 1833936 points
+       bone | head                         21.8 cm at (-0.02, 0.93, 0.40)   1.92 m, broad and long-haired, despair; 1842801 points
+       resinF (moving) | forearm           12.4 cm at (-0.49, 1.00, -0.31)   1.92 m, broad and long-haired, endure; 85359 points
+       resinF (moving) | hand (holds on)   11.9 cm at (-0.50, 1.00, -0.39)   1.92 m, broad and long-haired, endure; 49520 points
+       bone (moving) | shin+foot            9.4 cm at (-0.11, 0.70, -0.98)   1.50 m, slim, endure; 45397 points
+       resinF (moving) | thigh              9.1 cm at (-0.10, 0.86, -0.88)   1.92 m, broad and long-haired, endure; 257298 points
+       resinF (moving) | shin+foot          9.0 cm at (-0.11, 0.71, -0.94)   1.50 m, slim, endure; 533466 points
+       resinF (moving) | torso              9.0 cm at (-0.18, 0.89, -0.43)   1.92 m, slim, endure; 233622 points
+       bone (moving) | thigh                8.7 cm at (-0.11, 0.74, -0.79)   1.50 m, slim, endure; 27042 points
+       bone (moving) | torso                8.5 cm at (-0.19, 0.79, -0.40)   1.92 m, slim, endure; 33071 points
+       bone (moving) | forearm              7.8 cm at (-0.52, 1.04, -0.29)   1.92 m, broad and long-haired, endure; 7100 points
+       resinF (moving) | upper arm          6.9 cm at (-0.52, 0.90, -0.20)   1.92 m, broad and long-haired, struggle; 54931 points
+       resinF (moving) | thigh (sat on)     5.6 cm at (-0.08, 0.69, -0.89)   1.92 m, long skirt, endure; 74568 points
+       bone (moving) | upper arm            4.4 cm at (-0.54, 1.07, -0.22)   1.92 m, broad and long-haired, endure; 3216 points
+     touching her (allowed): bone (moving) | hand (holds on) 9.6 cm; bone | hair 7.2 cm; chitin | hair 7.2 cm; resinF (moving) | shin+foot (stood on) 5.0 cm; bone (moving) | thigh (sat on) 4.7 cm; bone (moving) | hair 2.0 cm; bone (moving) | torso (sat on) 0.7 cm; resinF (moving) | hair 0.6 cm; bone (moving) | shin+foot (stood on) 0.6 cm
+FAIL nothing stands through her skirt's cloth
+       resinF (moving) | back             about 52 cm2 at a time, e.g. (-0.21, 0.62, -0.75)   1.50 m, long skirt, endure
+       bone (moving) | back               about 41 cm2 at a time, e.g. (-0.27, 0.61, -0.81)   1.50 m, long skirt, endure
+       bone (moving) | side               about 7 cm2 at a time, e.g. (-0.32, 0.64, -0.85)   1.50 m, long skirt, endure
+       bone (moving) | front              about 4 cm2 at a time, e.g. (-0.20, 0.92, -0.84)   1.50 m, long skirt, endure
+       resinF (moving) | side             about 4 cm2 at a time, e.g. (-0.30, 0.75, -0.78)   1.50 m, long skirt, endure
+       resinF (moving) | front            about 3 cm2 at a time, e.g. (-0.17, 0.92, -0.77)   1.50 m, long skirt, endure
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.182 bone               hand R 0.195 bone               back 0.064 chitin             soles -0.04 / 0.04 over resinF (moving)
+  1.50 m, state 2   hand L 0.029 bone (moving)      hand R 0.207 bone               back 0.000 resinF (moving)    soles 0.17 / 0.17 over chitin
+  1.67 m, state 1   hand L 0.197 bone               hand R 0.215 bone               back 0.061 chitin             soles 0.19 / 0.18 over bone
+  1.67 m, state 2   hand L 0.016 bone (moving)      hand R 0.218 bone               back 0.000 resinF (moving)    soles 0.19 / 0.19 over bone
+  1.92 m, state 1   hand L 0.222 bone               hand R 0.243 bone               back 0.054 bone               soles 0.21 / 0.21 over bone
+  1.92 m, state 2   hand L 0.000 bone (moving)      hand R 0.243 bone               back 0.004 bone (moving)      soles 0.21 / 0.21 over bone
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.17 m; 1.67 m: +0.18 m; 1.67 m: +0.19 m; 1.92 m: +0.21 m
+
+3 failure(s)

@@ -1,0 +1,24 @@
+== tests/test_hollow_devices.py
+d2-arbour-v test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105223_16205_test_hollow_devices.log
+rc 0
+== tests/test_hollow_factory_client.py --kind arbour
+d2-arbour-v test_hollow_factory_client rc=1 16s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105225_16251_test_hollow_factory_client.log
+rc 1
+== tests/test_hollow_people.py --kind arbour --no-browser
+d2-arbour-v test_hollow_people rc=0 53s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105241_16583_test_hollow_people.log
+rc 0
+== tests/test_hollow_standins.py --kind arbour
+d2-arbour-v test_hollow_standins rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105334_17599_test_hollow_standins.log
+rc 0
+== tests/test_hollow_panel_client.py
+d2-arbour-v test_hollow_panel_client rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105343_17729_test_hollow_panel_client.log
+rc 0
+== tests/test_hollow_words.py
+d2-arbour-v test_hollow_words rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105350_17884_test_hollow_words.log
+rc 0
+== tests/test_hollow_biomech.py
+d2-arbour-v test_hollow_biomech rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105402_18123_test_hollow_biomech.log
+rc 0
+== tests/test_hollow_panel_math.py
+d2-arbour-v test_hollow_panel_math rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105410_18179_test_hollow_panel_math.log
+rc 0

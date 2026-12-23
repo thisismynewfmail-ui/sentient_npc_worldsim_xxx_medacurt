@@ -1,0 +1,5 @@
+d2-arbour-v node rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105230_16347_node.log
+
+real	0m24.680s
+user	0m2.258s
+sys	0m0.258s

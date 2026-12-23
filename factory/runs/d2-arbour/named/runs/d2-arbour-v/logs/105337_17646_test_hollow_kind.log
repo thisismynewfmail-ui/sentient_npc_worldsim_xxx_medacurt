@@ -1,0 +1,148 @@
+# hrun d2-arbour-v light 500 :: python3 -B tests/test_hollow_kind.py --kind arbour
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-arbour-server-mix  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-arbour-server-mix  queued 2026-12-23T10:53:37+00:00
+# start 2026-12-23T10:53:37+00:00 on light3
+
+== arbour (seed 7741)
+ok   U1   its own class is registered: dev_arbour.Arbour (the row's module: dev_arbour)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['cg', 'clue', 'fing', 'knit', 'lim']
+ok   U2   body.pain moved +0.0000 in 1.00 gh (moved by events: only its cap 1.0 is promised)
+ok   U2   body.sedation moved +0.0000 in 1.00 gh (moved by events: only its cap 0.3 is promised)
+ok   U2   body.temp moved +0.0000 in 1.00 gh (moved by events: only its cap 37.5 is promised)
+ok   U2   med.bone moved +0.0000 in 1.00 gh (moved by events: only its cap 1.0 is promised)
+ok   U2   med.strain moved +0.0000 in 1.00 gh (moved by events: only its cap 0.4 is promised)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U2   med.bone mended +0.0000 a gh (worst); recovery.rates says +0.0200 (off by -0.0200, allowed 0.0050)
+ok   U2   no other field of her body or med moves (worst, 1.00 gh, 37 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 2 women live two game days at scale 20 (48 gh in it, let out 0 times, put back 0 times)
+ok   U3   every cap holds at its peak (body.pain 0.000, body.sedation 0.000, body.temp 37.000, med.bone 0.660, med.strain 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'cast' reached her 2 times (first in REACH['cast']): feel:surprise
+ok   U4   'dress' reached her 5 times (first in REACH['verb:guide']): feel:discomfort
+ok   U4   'knit' reached her 1 times (first in REACH['knit']): feel:contentment, memory
+ok   U4   'set' reached her 2 times (first in REACH['pain']): feel:discomfort, feel:fear, memory, mode
+ok   U4   'taken_note' reached her 1 times (first in REACH['taken_note']): feel:anger
+ok   U4   'tended' reached her 1 times (first in REACH['tended']): feel:trust, memory
+ok   U4   every word it sends is in the table
+skip U5   its module names no fx of its own
+ok   U6   dial (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:arbour:1.p.cage (new) [0.5, 1.0]
+ok   U6   draught (care) is offered in 1 states (REACH) and does what it says: hive.eco.stats.used.medicine (new) 1.0; hive.eco.stock.medicine 59.4 -> 58.4
+ok   U6   guide (care) is offered in 1 states (REACH) and does what it says: hive.devices.h1:arbour:1.proc.s[0].q 0 -> 1
+ok   U6   speak (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"
+ok   U6   tap (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"
+ok   U6   warm (care) is offered in 1 states (a worn woman in it) and does what it says: women.w0.body.temp 36.1829 -> 36.4829
+ok   U6   silk (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:arbour:1.tray.clotsilk 2 -> 1; hive.eco.stats.looted.clotsilk (new) 1.0
+ok   U6   splint (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:arbour:1.tray.medicine 1 -> 0; hive.eco.stats.looted.medicine (new) 1.0
+ok   U6   bands (release) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:arbour:1.proc.s[0].bands true -> false; hive.devices.h1:arbour:1.proc.s[0].t_open null -> 5005.0; hive.devices.h1:arbour:1.st.cg 0.25 -> 0.1
+ok   U6   fingers (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:arbour:1.occ[0] "w0" -> null; hive.devices.h1:arbour:1.proc.s[0].h 0.1 -> 0; hive.devices.h1:arbour:1.proc.s[0].inj {} -> null
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 10 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['lim', 'u']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 33 keys in the world and out of it
+ok   U7   vals of nobody: the same 33 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 54 numbers, 0 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 58 numbers, 0 of them moved
+ok   U9   47.6 game hours out of the world: 0 record reads, 0 writes
+skip U9   it has no session clock: nobody's end to look at
+skip U-E  clotsilk, geodes, ichor, medicine: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+FAIL U-W  hide 1.0 against 0.0: nothing changed; reads says x (1 - 0.7 hide), x 0.3
+ok   U-C  chores in a factory hive: carry, regrow, repair, resin, service
+ok   U-C  carry: not to be done at a machine just made
+ok   U-C  carry: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  carry: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  carry: done by a drone: hive.devices.h1:arbour:1.tray.clotsilk 1 -> 2; hive.devices.h1:arbour:1.tray.medicine 1 -> 2; hive.eco.stats.used.clotsilk (new) 1.0
+FAIL U-C  carry: 1 of medicine went, which its needs do not name
+ok   U-C  carry: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:arbour:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:arbour:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:arbour:1.fault true -> false; hive.devices.h1:arbour:1.fault_t (gone) 5000.0; hive.devices.h1:arbour:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  resin: not to be done at a machine just made
+ok   U-C  resin: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  resin: not without its 1 of geodes, and nothing is spent
+ok   U-C  resin: not without its 10 of ichor, and nothing is spent
+ok   U-C  resin: done by a wright: hive.devices.h1:arbour:1.proc.s (new) [{"nid": null, "ph": "idle", "el": 0.0, "part": null, "li...; hive.devices.h1:arbour:1.proc.wait true -> false; hive.eco.stats.used.geodes (new) 1.0
+ok   U-C  resin: spends exactly 1 geodes, 10 ichor
+ok   U-C  resin: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:arbour:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 8 modes is reached by her own scores: endure (bears it + drifts), pain (REACH['pain']), calm (fights + panics), watch (fights + panics), plead (fights + panics), tend (fights + panics), hide (fights + panics), chat (bears it + drifts)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   0 places it touches her, none of them intimate: []
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  out of the world her record's break knits on: {'l_forearm': 0.633}
+ok   OWN  the Wright's resin is poured on a set break
+ok   OWN  knit in 2 game hours in resin: got 0.266, want 0.266 (off by +0, allowed 0.00532)
+ok   OWN  under 0.8 the bone is not whole yet
+ok   OWN  at 0.8 the break is over
+ok   OWN  mended, she is marked to move on
+ok   OWN  knit in 2 game hours without resin: got 0.133, want 0.133 (off by +0, allowed 0.00266)
+ok   OWN  a break in the bare ribs calls for the Wright
+ok   OWN  the player cannot pour the resin
+ok   OWN  dressed: the bleeding at most a fifth (0.075)
+ok   OWN  one dressing from the tray: got 2, want 2 (off by +0, allowed 0.04)
+ok   OWN  infection falls by 0.08 a game hour
+ok   OWN  no second dressing: got 2, want 2 (off by +0, allowed 0.04)
+ok   OWN  the set wounds nothing
+ok   OWN  sedation never above 0.3 (0.25)
+ok   OWN  the set can be guided while it is made
+ok   OWN  the set wounds nothing
+ok   OWN  sedation never above 0.3 (0.25)
+ok   OWN  guided well it hurts less (0.15 against 0.30)
+ok   OWN  hidden craft: the medicine learned: got 0.006, want 0.006 (off by -3.469e-18, allowed 0.00018)
+ok   OWN  hidden craft: the knitting: got 0.133914, want 0.136046 (off by -0.002132, allowed 0.002721)
+ok   OWN  an open healer teaches 0.02 a game hour: got 0.02, want 0.02 (off by +3.469e-18, allowed 0.0006)
+ok   OWN  the splint goes with her: got 0.25945, want 0.25945 (off by +0, allowed 0.02)
+ok   OWN  back on the board it goes on from there, not set again
+ok   OWN  back in the world the mend is hers
+ok   OWN  back in the world the mend is hers
+ok   OWN  one step as 120: got 0.76086, want 0.76086 (off by -1.221e-15, allowed 0.01522)
+ok   OWN  splint is taken from the tray
+ok   OWN  splint: the tray is one less: got 0, want 0 (off by +0, allowed 1e-06)
+ok   OWN  splint: nothing from an empty tray
+ok   OWN  silk is taken from the tray
+ok   OWN  silk: the tray is one less: got 0, want 0 (off by +0, allowed 1e-06)
+ok   OWN  silk: nothing from an empty tray
+ok   OWN  the healer tends, hides or talks: ['chat', 'hide', 'tend']
+ok   OWN  the patient in pain shows it: ['endure', 'pain', 'plead', 'watch']
+FAIL arbour (seed 7741): 134 ok, 2 failed, 4 skipped, 3.8 s (OWN 1.30, U4 1.26, U2 0.38)
+     again: FUZZ_SEED=7741 python3 -B tests/test_hollow_kind.py --kind arbour --only U-W,U-C
+# rc=1  8s (after 0s in the queue)

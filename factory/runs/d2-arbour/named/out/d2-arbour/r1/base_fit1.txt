@@ -1,0 +1,22 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     90918 points of the machine within her reach, 576 moments; seat at (0.82, 0.05, -1.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (moving) | head                12.1 cm at (0.73, 1.78, -1.25)   1.92 m, long skirt, endure; 58908 points
+       bone | upper arm                    10.0 cm at (0.87, 1.37, -0.58)   1.92 m, broad and long-haired, endure; 91274 points
+       sap.vein | forearm                   9.1 cm at (0.77, 1.15, -1.53)   1.92 m, broad and long-haired, struggle; 12184 points
+       sap.vein | upper arm                 7.8 cm at (0.77, 1.21, -1.53)   1.92 m, broad and long-haired, struggle; 14661 points
+       bone | forearm                       6.6 cm at (0.84, 1.17, -1.52)   1.92 m, broad and long-haired, endure; 16931 points
+     touching her (allowed): bone (moving) | hair 7.0 cm; sap.vein | hand (holds on) 4.0 cm; chitin | shin+foot (stood on) 2.0 cm
+FAIL nothing stands through her skirt's cloth
+       bone | side                        about 23 cm2 at a time, e.g. (0.78, 0.10, -0.61)   1.67 m, long skirt, endure
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.240 bone               hand R 0.098 sap.vein           back 0.221 bone               soles 0.00 / 0.00 over chitin
+  1.50 m, state 2   hand L 0.204 bone               hand R nothing within 0.3    back 0.257 bone               soles 0.00 / 0.00 over chitin
+  1.67 m, state 1   hand L nothing within 0.3    hand R 0.059 sap.vein           back 0.200 bone               soles 0.00 / 0.00 over chitin
+  1.67 m, state 2   hand L nothing within 0.3    hand R nothing within 0.3    back 0.236 bone               soles 0.00 / 0.00 over chitin
+  1.92 m, state 1   hand L nothing within 0.3    hand R 0.043 sap.vein           back 0.174 bone               soles 0.00 / 0.00 over chitin
+  1.92 m, state 2   hand L nothing within 0.3    hand R nothing within 0.3    back 0.222 bone               soles 0.00 / 0.00 over chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+2 failure(s)

@@ -1,0 +1,1 @@
+d2-arbour-v test_hollow_captive_mind rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105602_19539_test_hollow_captive_mind.log
