@@ -70,7 +70,7 @@ SERUM = 3.0                         # doses x titre a press
 LEFT = 0.35                         # the share of her titre a whole press leaves her
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 NOBODY = {"nid": None, "mode": None, "w": 0.0, "idle": 0.0, "lag": 0.0, "py": 0.0, "f": 0.0, "sap": 0.0, "air": 0.0, "lv": 0,
-          "gd": 0, "re": 0.0, "td": None, "q": 0.0, "s": 0.0, "pml": 0.0, "tl": 0.0, "ln": 0, "rt": 0, "ti": 0.0, "k0": 1.0, "fin": "", "lk": [1.0, 1.0]}
+          "gd": 0, "ge": 0.0, "re": 0.0, "td": None, "q": 0.0, "s": 0.0, "pml": 0.0, "tl": 0.0, "ln": 0, "rt": 0, "ti": 0.0, "k0": 1.0, "fin": "", "lk": [1.0, 1.0]}
 
 
 # ====================================================================== the course (her titre)
@@ -114,7 +114,7 @@ def _burn(v, h, pf, words):
             v["re"] = 0.0
         climbing = v["lag"] <= 0 and v["py"] > 0
         if not v["gd"] and v["td"] is not None and (v["f"] >= GALL_C - 1e-9 or (v["py"] <= 0 and v["f"] > 0.3)):
-            v["gd"] = 1
+            v["gd"], v["ge"] = 1, h                                     # (ge: game hours of this step left when it opened)
             v["sap"] += GALL_SAP
             words.append("ease")
         if not v["lv"] and v["f"] >= LEAF_C - 1e-9:
@@ -263,7 +263,7 @@ class Thorn(Kind):
     kind = "thorn"
 
     # ------------------------------------------------------------------------------------------------ the device's record
-    # dev["proc"]: "s" [the visit (NOBODY's keys)], "ch" charges in the thorns, "load" serum on the fronds, "g" the galls 0..1,
+    # dev["proc"]: "s" [the visit (NOBODY's keys)], "ch" charges in the thorns, "load" serum on the fronds, "g"/"gz" the galls 0..1,
     # "lt"/"pn" the branch latched / the pin driven, "nd" doses given, "gt" when the player last gave a gall, "kt" when the course
     # keeper last went round, "pr" the best primed women [[nid, doses, titre, peak]], "ut" since when a chore waits unseen
     def st0(self, dev):
@@ -326,7 +326,7 @@ class Thorn(Kind):
                 med.setdefault("dose", {})["bar"] = True
                 H.devices.log(dev, "reaction", 2)
             elif w == "ease":
-                pr["g"] = max(0.0, f_(pr.get("g"), 1.0) - 0.5)
+                self.spend(pr, now - v["ge"] * GH)
             elif w == "return" and v["fin"]:
                 H.devices.log(dev, "press", n="%.1f" % (SERUM * v["ti"] * v["s"] / STROKE_H))
             if w == "-end":
@@ -343,8 +343,10 @@ class Thorn(Kind):
             pr["load"] = f_(pr.get("load")) + SERUM * v["ti"] * f_(dev.get("mx"), 1.0) * ds / STROKE_H
         self._held(v, med)
         if med.get("dose", {}).get("ts"):
-            med["titre"] = titre_of(med["dose"], now)
-        self.paint(dev)
+            med["titre"] = titre_of(med["dose"], H.now())               # (a slice ends with her visit; her titre goes on)
+        if "dose" in words:
+            self.keep(H, hive, dev, H.now())
+        self.paint(dev, H.now())
         return v, out
 
     @staticmethod
@@ -367,7 +369,15 @@ class Thorn(Kind):
         d.pop("press", None)
         H.devices.log(dev, "dose", name=_given(H, nid))
 
-    def paint(self, dev):
+    @staticmethod
+    def galls(pr, now):
+        """How full the galls of ease are, 0..1: what the last one left ("g" at "gz"), and a quarter back a game hour."""
+        return clamp(f_(pr.get("g"), 1.0) + 0.25 * max(0.0, now - f_(pr.get("gz"), now)) / GH)
+
+    def spend(self, pr, t):
+        pr["g"], pr["gz"] = round(max(0.0, self.galls(pr, t) - 0.5), 4), round(t, 1)
+
+    def paint(self, dev, now):
         """dev["st"]: what the tile shows of all this."""
         st, pr, v = dev.setdefault("st", {}), dev.setdefault("proc", {}), self.look(dev)
         st["tmp"] = round(clamp(v["f"] / TOP), 3)
@@ -378,7 +388,7 @@ class Thorn(Kind):
         st["fr"] = round(clamp(f_(pr.get("load")) / SERUM), 3)
         st["vi"] = min(6, int(f_((dev.get("tray") or {}).get("serum")) + 1e-6))
         st["bind"] = int(bool(pr.get("bd")))
-        st["gall"] = round(clamp(f_(pr.get("g"), 1.0)), 2)
+        st["gall"] = round(self.galls(pr, now), 2)
         st.setdefault("clue", 0)                                        # (the glyph's three rings: the panel engine writes them)
 
     # ------------------------------------------------------------------------------------------------ the framework's hooks
@@ -388,7 +398,7 @@ class Thorn(Kind):
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         v = self.visit(dev, n.id, med_of(n), now)
         ah.update(tp=v["mode"], fin=v["fin"], tmp=round(v["f"] / TOP, 3))
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         v, words = self.step(H, hive, dev, n.id, med_of(n), ah, dtc, now)
@@ -441,7 +451,7 @@ class Thorn(Kind):
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         dev.setdefault("proc", {})["s"] = [dict(NOBODY)]
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         if self.look(dev)["fin"] == "pressed":
@@ -475,11 +485,10 @@ class Thorn(Kind):
         pr = dev.setdefault("proc", {})
         if ECO.is_v2(hive):
             dev["pend"] = {"towndust": 0.0}
-        pr["g"] = min(1.0, f_(pr.get("g"), 1.0) + 0.25 * dtc / GH)
         if now - f_(pr.get("kt"), -1e9) >= GH:
             pr["kt"] = round(now, 1)
             self.keep(H, hive, dev, now)
-        self.paint(dev)
+        self.paint(dev, H.now())
         self.alone(H, hive, dev, dtc, now)
         return shown(dev, ROW["st"])
 
@@ -501,7 +510,7 @@ class Thorn(Kind):
             if n is not None and isinstance(sm.get("med"), dict):
                 sm["med"].update(titre=t, dose=dict(d))
             if d.get("n") and not d.get("bar"):
-                best.append([nid, int(d["n"]), round(t, 2), round(f_(d.get("peak")), 1)])
+                best.append([nid, int(d["n"]), round(t, 3), round(f_(d.get("peak")), 1)])
         best.sort(key=lambda e: (-e[2], e[0]))
         dev["proc"]["pr"] = best[:8]
 
@@ -561,7 +570,7 @@ class Thorn(Kind):
             return False
         pr["load"] = 0.0
         LG.put(hive, "serum", q, dev)
-        self.paint(dev)
+        self.paint(dev, H.now())
         self._glint(H, dev)
         H.devices.touch(dev, now=True)
         return True
@@ -572,7 +581,7 @@ class Thorn(Kind):
         goods = LG.collect(hive, dev)
         if goods:
             LG.gullet_put(hive, int(f_(dev.get("deck"), 2)), goods)
-            self.paint(dev)
+            self.paint(dev, H.now())
             self._glint(H, dev)
         return bool(goods)
 
@@ -589,7 +598,7 @@ class Thorn(Kind):
         for k in ("lt", "pn", "bd"):
             pr.pop(k, None)
         ECO.resume(dev, by, hive=hive)
-        self.paint(dev)
+        self.paint(dev, H.now())
         if push:
             H.devices.touch(dev, now=True)
         return True
@@ -713,7 +722,7 @@ class Thorn(Kind):
             "fronds": [round(clamp(load6 - i), 2) for i in range(12)] if load else _BARE, "stroke": {"hz": round(beat, 2), "amp": 0.8 if beat else 0.0, "ph0": 0.0},
             "ch": ch, "charge": [1.0 if i < ch else 0.0 for i in range(CHARGES)], "dust": round(f_(ECO.stock_of(hive, "towndust")), 1),
             "react": "barred" if d.get("bar") else "watch" if here and v["td"] is not None and v["mode"] == "dose" and v["f"] < 0.1 else "calm",
-            "galls": round(f_(pr.get("g"), 1.0), 2), "load": round(load, 2), "rate": round(SERUM / STROKE_H * ECO.rate(hive, dev) * units, 2) if units else 0.0,
+            "galls": round(self.galls(pr, now), 2), "load": round(load, 2), "rate": round(SERUM / STROKE_H * ECO.rate(hive, dev) * units, 2) if units else 0.0,
             "vials": int(f_((dev.get("tray") or {}).get("serum")) + 1e-6), "rack": [1.0 if i < st.get("vi", 0) else 0.0 for i in range(6)],
             "heat": round(0.05 * pf, 3) if run and here and v["mode"] == "dose" else 0.0,
             "boughs": "bound" if pr.get("bd") else "pinned" if pr.get("pn") else "latched" if pr.get("lt") else
@@ -756,7 +765,7 @@ class Thorn(Kind):
         nid, med = self._med(H, dev)
         self.visit(dev, nid, med, H.now())["sap"] += GALL_SAP
         dev["proc"]["gt"] = round(H.now(), 1)
-        dev["proc"]["g"] = max(0.0, f_(dev["proc"].get("g"), 1.0) - 0.5)
+        self.spend(dev["proc"], H.now())
 
     def do_skip(self, H, hive, dev, slot, arg, by, conn):
         nid, med = self._med(H, dev)
@@ -788,15 +797,15 @@ class Thorn(Kind):
 
     def do_latch(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["lt"] = 1
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def do_pin(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["pn"] = 1
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def do_glyph(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["bd"] = 1                            # (its effect is "jam": the whole tree stands still)
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def do_drain(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["ch"] = 0
@@ -805,7 +814,7 @@ class Thorn(Kind):
         pr = dev.setdefault("proc", {})
         pr["load"], pr["yield"] = 0.0, {"serum": 0.0}
         P._place(dev, 0)["ti"] = 0.0                                    # (the column is drowned: the rest of this press is lost)
-        self.paint(dev)
+        self.paint(dev, H.now())
 
     def emergency(self, H, hive, dev, slot):
         v = P._place(dev, 0)
