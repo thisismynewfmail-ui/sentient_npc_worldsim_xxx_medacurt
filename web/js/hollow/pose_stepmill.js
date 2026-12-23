@@ -1,14 +1,18 @@
 // pose_stepmill.js - her climb on the Endless Stair: upright in her stall, a hand in each of two soft loops on the rail, the
-// feet taking step after step of a drum that never carries her up. The legs are a stair climb, not a walk: the foot goes up
-// onto the next step, takes her weight there and sinks with it while the other one lifts.
+// feet taking step after step of a drum that never carries her up. The legs are a stair climb, not a walk: a foot goes up onto the
+// next step, takes her weight there and sinks with it while the other one lifts - and it is the very step the drum shows there.
 //   the kind's side: seats at the floor (hers is the step the drum brings to the floor's height), pose 'stepmill', and each
-//   frame hx() fills {sp}: how fast HER segment comes down (m/s; 0: her stall stands, and she stands on a still step).
+//   frame hx() fills {sp, ph}: how fast HER segment comes down (m/s; 0: her stall stands, and she stands on a still step), and how far
+//   the step under her has sunk (0..1 under her left foot, 1..2 under her right; without it the gait's own clock counts).
 import { TAU, c01, stand, flinch, kickEnv, registerPose } from './poses.js';
 
 // The loops on the rail in HER frame, metres (x to her right, y over her soles, z to her back): kind_stepmill.js draws the
 // rail and its loops from these numbers, so hand and loop never part.
 export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
-const FULL = 0.2;            // m/s: from here on she climbs with whole steps; slower, with smaller ones
+// The drum she climbs, over the row's floor (y) and from her feet (z), metres: its axle, the radius of its lips, its steps.
+export const DRUM = Object.freeze({ ay: -0.7, az: -1.639, r: 1.74, pads: 54 });
+const STEP = TAU / DRUM.pads, UNDER = Math.asin((0.0625 - DRUM.ay) / DRUM.r), Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER);
+const FULL = 0.12;           // m/s: from here on she climbs step by step; slower, both feet come to rest on one
 
 // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
 // the grip, her frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4], back: how far the grip stays from it (m)
@@ -49,49 +53,63 @@ function reach(p, o, C, side) {
   if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
 }
 
-// one leg at the phase u (0..1): 0..0.5 the step under it sinks and the knee straightens, 0.5..1 it lifts to the next one.
-// (The shin stays back under the knee: a long hem follows the thigh, and the toes must not come through it.)
-// LEG in: u, a (0..1 how much of a stride); out: hip, knee (read back at once: no number is passed or returned)
-const LEG = new Float64Array(4);
+// ---- her feet. A step k above the floor's (0: the one level with it, 1: the next) stands at (y, z) from where she stands; the drum
+// turns, so the step she is on goes from 1 to 0 while the other foot goes from 0 to 1 behind its lip and over it.
+// FOOT in: [0] how high, [1] how far to her back (m), [4] her hips' height, [5] one bone's length; out: [2] hip, [3] knee (the two bones are of
+// one length; a foot out of reach: the leg straight). onStep: [6] which step -> [0], [1]. (No number is passed: nothing boxed.)
+const FOOT = new Float64Array(10);
 function leg() {
-  const u = LEG[0], a = LEG[1];
-  if (u < 0.5) {
-    const s = 0.5 + 0.5 * Math.cos(u * TAU);                           // 1 as it takes her weight, 0 as it leaves
-    LEG[2] = 0.05 + 0.42 * a * s; LEG[3] = -0.08 - 1.1 * a * s;
-  } else {
-    const s = 0.5 - 0.5 * Math.cos((u - 0.5) * TAU), l = Math.sin((u - 0.5) * TAU);
-    LEG[2] = 0.05 + a * (0.42 * s + 0.1 * l); LEG[3] = -0.08 - a * (1.1 * s + 0.45 * l);
-  }
+  const y = FOOT[4] - FOOT[0], z = FOOT[1], d = Math.sqrt(y * y + z * z) / (2 * FOOT[5]), b = Math.acos(d > 0.999 ? 0.999 : d < 0.35 ? 0.35 : d);
+  FOOT[2] = Math.atan2(-z, y) + b; FOOT[3] = -2 * b;
+}
+// how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
+// allows her legs 0.9 rad between them)
+function tall() { const k = 0.955 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
+function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0; FOOT[1] = DRUM.r * Math.cos(a) - Z0; }
+
+// the other foot, FOOT[9] of the way from the floor's step to the next: back from the lips, up, and over
+function lift() {
+  const q = FOOT[9], l = Math.sin(q * Math.PI);
+  FOOT[6] = q * q * (3 - 2 * q); onStep();
+  FOOT[0] += 0.07 * l; FOOT[1] += 0.08 * l;
 }
 
 registerPose('stepmill', {
   seat: 'floor', seatH: 0, origin: 'floor',
   pose(p, o, C) {
     const h = C.hold, m = C.m, B = C.B;
-    const sp = Number.isFinite(h.sp) ? h.sp : 0.45, a = c01(sp / FULL), sa = C.sa, sg = C.sg;
+    const sp = Number.isFinite(h.sp) ? h.sp : 0.3, a = c01(sp / FULL), sa = C.sa, sg = C.sg;
     stand(p);
-    // 1. the legs
-    let u = ((m.phase || 0) / TAU) % 1;
-    if (u < 0) u += 1;
-    LEG[0] = u; LEG[1] = a; leg(); p.hipLX = LEG[2]; p.knL = LEG[3];
-    LEG[0] = u < 0.5 ? u + 0.5 : u - 0.5; leg(); p.hipRX = LEG[2]; p.knR = LEG[3];
+    // 1. the legs: q, how far the step under her has sunk; the left foot's turn on it, or the right's
+    if (typeof h.ph === 'number' && h.ph - h.ph === 0) FOOT[9] = h.ph; else FOOT[9] = (m.phase || 0) / TAU * 2;
+    FOOT[9] -= 2 * Math.floor(FOOT[9] / 2);
+    const u = FOOT[9], left = u < 1, still = 1 - a;
+    if (!left) FOOT[9] -= 1;
+    const q = FOOT[9];
+    // (standing still she has both feet on the step nearest the floor's height)
+    if (q < 0.5) FOOT[6] = -q; else FOOT[6] = 1 - q;
+    onStep(); FOOT[7] = FOOT[0]; FOOT[8] = FOOT[1];
+    FOOT[5] = B.legLen * 0.5 * C.S; tall();
+    FOOT[4] = FOOT[4] * (1 - 0.02 * sa * still) + still * FOOT[7];
+    FOOT[6] = 1 - q; onStep();
+    FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
+    leg();
+    if (left) { p.hipLX = FOOT[2]; p.knL = FOOT[3]; } else { p.hipRX = FOOT[2]; p.knR = FOOT[3]; }
+    lift();
+    FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
+    leg();
+    if (left) { p.hipRX = FOOT[2]; p.knR = FOOT[3]; } else { p.hipLX = FOOT[2]; p.knL = FOOT[3]; }
     p.hipLZ = -0.015; p.hipRZ = 0.015;
     p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
-    // worn out on a still step her knees give a little, one more than the other
-    const w = sa * (1 - a);
-    p.hipLX += 0.3 * w; p.knL -= 0.5 * w; p.hipRX += 0.16 * w; p.knR -= 0.28 * w;
-    // the hips' height for the arms: over the lower of the two feet (person.js keeps that foot on the step: o.follow)
-    const shin = B.legLen * 0.5, thigh = B.legLen - shin;
-    const yL = thigh * Math.cos(p.hipLX) + shin * Math.cos(p.hipLX + p.knL), yR = thigh * Math.cos(p.hipRX) + shin * Math.cos(p.hipRX + p.knR);
-    o.hipsY = yL > yR ? yL : yR; o.follow = true;
+    o.hipsY = FOOT[4] / C.S; o.follow = false;
     // 2. the body: leaning into the climb; fighting it she hangs back from the rail and drags; spent she lies on it
     o.lean = -0.05 * a * (1 - sg) + 0.12 * sg - 0.05 * sa;
-    p.pelvisY = 0.07 * a * Math.sin(u * TAU); p.chestY = -0.06 * a * Math.sin(u * TAU) + 0.12 * sg * Math.sin(C.t * 1.9 + C.ph);
-    p.spineX -= 0.22 * sa; p.chestX = (p.chestX || 0) - 0.12 * sa;
-    p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.42 * sa;
+    p.pelvisY = 0.05 * a * Math.sin(u * Math.PI); p.chestY = -0.06 * a * Math.sin(u * Math.PI) + 0.12 * sg * Math.sin(C.t * 1.9 + C.ph);
+    p.spineX -= 0.1 * sa; p.chestX = (p.chestX || 0) - 0.04 * sa;
+    p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.3 * sa;
     // 3. the hands in their loops; fighting, one pulls against its loop and then the other
-    HAND[3] = 0.12 + 0.25 * sa;
-    const k = 1 - 0.35 * sa;
+    HAND[3] = 0.08;
+    const k = 1;
     let f = sg * Math.sin(C.t * 2.3 + C.ph); if (f < 0) f = 0;
     HAND[0] = -RAIL.x * k; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + 0.05 * f;
     reach(p, o, C, -1);
@@ -105,25 +123,29 @@ registerPose('stepmill', {
     if (C.md.talk) p.headY = (p.headY || 0) + 0.45 * C.side;           // (to the partition she whispers past)
   },
   head: 0.8,
-  speed: 0.45,
+  speed: 0.3,
   gallery: [
-    { seat: 'floor', hold: { m: 'walk', sp: 0.45 }, label: 'climbing' },
-    { seat: 'floor', hold: { m: 'resist', sg: 0.8, sp: 0.18 }, s: { expr: ['angry', 0.7] }, label: 'dragging her heels' },
+    { seat: 'floor', hold: { m: 'walk', sp: 0.3 }, label: 'climbing' },
+    { seat: 'floor', hold: { m: 'resist', sg: 0.8, sp: 0.12 }, s: { expr: ['angry', 0.7] }, label: 'dragging her heels' },
     { seat: 'floor', hold: { m: 'slump', sa: 0.9, sp: 0 }, s: { expr: ['tired', 0.8] }, label: 'spent, her step still' },
-    { seat: 'floor', hold: { m: 'talk', sp: 0.45 }, label: 'whispering past the partition' },
-    { seat: 'floor', hold: { m: 'despair', sa: 0.4, sp: 0.4 }, label: 'despair' },
+    { seat: 'floor', hold: { m: 'talk', sp: 0.3 }, label: 'whispering past the partition' },
+    { seat: 'floor', hold: { m: 'despair', sa: 0.4, sp: 0.27 }, label: 'despair' },
   ],
   checks(T) {
-    const out = [], r = T.pose({ k: 'stepmill', m: 'walk', sp: 0.45 });
+    const out = [], r = T.pose({ k: 'stepmill', m: 'walk', sp: 0.3 });
     out.push([Math.abs(r.gx) < 0.01 && r.lie < 0.01, 'stepmill: she climbs upright (' + r.gx.toFixed(3) + ')']);
     out.push([HAND[4] < 0.03, 'stepmill: her hand is in its loop as she climbs (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
     T.pose({ k: 'stepmill', m: 'slump', sa: 0.9, sp: 0 });
     out.push([HAND[4] < 0.03, 'stepmill: and spent, her step still (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
-    let most = 0;
-    for (let i = 0; i < 40; i++) {
-      LEG[0] = i / 40; LEG[1] = 1; leg(); const hip = LEG[2];
-      LEG[0] = (i / 40 + 0.5) % 1; leg(); most = Math.max(most, Math.abs(hip - LEG[2]));
+    let most = 0, off = 0;
+    for (const bone of [0.26, 0.3, 0.38]) for (let i = 0; i <= 40; i++) {      // (both legs over one step: short, middling and long bones)
+      const q = i / 40;
+      FOOT[5] = bone; tall(); const up = FOOT[4];
+      FOOT[6] = 1 - q; onStep(); const y = FOOT[0], z = FOOT[1]; leg(); const hip = FOOT[2], kn = FOOT[3];
+      off = Math.max(off, Math.abs(up - bone * (Math.cos(hip) + Math.cos(hip + kn)) - y), Math.abs(-bone * (Math.sin(hip) + Math.sin(hip + kn)) - z));
+      FOOT[9] = q; lift(); leg(); most = Math.max(most, Math.abs(hip - FOOT[2]));
     }
+    out.push([off < 0.004, 'stepmill: the foot that bears her stays on its step all the way down (off by ' + (off * 1000).toFixed(1) + ' mm)']);
     out.push([most <= 0.9, 'stepmill: her two legs are never more than 0.9 rad apart (' + most.toFixed(2) + ')']);
     return out;
   },

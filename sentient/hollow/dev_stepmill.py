@@ -31,8 +31,8 @@ from .panel import Wd as W
 KIND = "stepmill"
 GH = KS.GAME_HOUR
 W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing 
-RISE_MS = 0.45               # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
-STEP_M = 0.356               # m from one paddle-step's lip to the next (kind_stepmill.js: 32 round the drum)
+RISE_MS = 0.3                # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
+STEP_M = 0.202               # m from one paddle-step's lip to the next (pose_stepmill.js DRUM: 54 round the drum)
 STEPS_RAD = RISE_MS / W_HIVE / STEP_M      # steps under her for a radian of `w`
 STRAIN_H, STRAIN_CAP = 0.07, 0.6     # med.strain a game hour, and its end (the row's exit)
 DRAIN_H = 0.06               # energy a game hour on top of the body's own exertion ...
@@ -457,7 +457,7 @@ class Stepmill(Kind):
     def do_jam(self, H, hive, dev, slot, arg, by, conn):
         a, (ax, az) = dev["a"], DIRS[int(dev.get("f", 0) or 0) % 4]   # (the nip of the wheels: kind_stepmill.js's wedge)
         H.s.app.broadcast({"t": "fx", "kind": "hollow_jam", "pos": [
-            round(a[0] + 0.5 + ax * 0.18 + az * 0.39, 2), a[1] + 1.45, round(a[2] + 0.5 + az * 0.18 - ax * 0.39, 2)]})
+            round(a[0] + 0.5 + ax * 0.18 + az * 0.48, 2), a[1] + 1.38, round(a[2] + 0.5 + az * 0.18 - ax * 0.48, 2)]})
 
     def do_slip(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {}).pop("cover", None)

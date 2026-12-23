@@ -16,17 +16,17 @@ import { c01, num, setHex, merge, mergeX, cyl, torus, sweep, latheX, pathArc, ro
   vertebralArch, carapace, knuckles, boneClamp, plateX, RIBBED, FLAT } from './biomech.js';
 import { TAU } from './anchors.js';
 import { glowStep } from './kinds_common.js';
-import { RAIL } from './pose_stepmill.js';
+import { RAIL, DRUM } from './pose_stepmill.js';
 
 const N = 6, FEET = 0.0625;
-// the drum: its axle under the floor, its lips on R; a step is 2 PI R / PADS = 0.356 m of climbing. The layout's row of socket blocks
-// (0.625 m high, z -0.5 .. -2.5) lies inside it: AY and CORE are chosen so that their front edge stays under the treads
-const AY = -0.7, AZ = -1.5, R = 1.814, CORE = 1.62, PADS = 32, PITCH = TAU / PADS;
-const TH0 = Math.asin((FEET - AY) / R), ARC0 = 0.28, ARC1 = Math.PI - 0.28;      // (the angle of the step underfoot; what shows over the floor)
-const PACE = 0.45, W_HIVE = 0.9;                       // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
+// the drum (DRUM, shared with her pose, which sets her feet on these very steps): its axle under the floor, its lips on R; a step is
+// 2 PI R / PADS = 0.202 m along the drum and rises 0.17 m, a stair's; its lip lies under the ball of her foot
+const { ay: AY, az: AZ, r: R, pads: PADS } = DRUM, CORE = 1.61, PITCH = TAU / PADS, KR = R / 1.814;
+const TH0 = Math.asin((FEET - AY) / R), ARC0 = TH0 - 2 * PITCH, ARC1 = Math.PI - 0.24;      // (the angle of the step underfoot; what shows over the floor)
+const PACE = 0.3, W_HIVE = 0.9;                       // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
 // the wheels of teeth at the axle's end, one pitch of tooth for all three: the drum's own ring, the idler, the shaft's
-const GX = -0.82, RING = 1.888, RT = 46, IDL = [1.688, -1.9], IR = 0.534, IT = 13, SH = [2.544, -2.0], SR = 0.328, ST = 8;
-const SHAFT_X = 6.6;
+const GX = -0.82, RING = 1.811, RT = 44, IDL = [1.61, -2.042], IR = 0.534, IT = 13, SH = [2.468, -2.115], SR = 0.328, ST = 8;
+const SHAFT_X = 6.6, EASE = 0.08;
 
 const M_ROW = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(1, 0, -1);
 const at = (th, r) => [AY + Math.sin(th) * r, AZ + Math.cos(th) * r];          // a point of the drum (y, z), th from her side over the top
@@ -50,36 +50,40 @@ function toothed(r, n, w, q, spokes, a0 = 0) {
 // one tooth: a blunt molar on the rim at angle 0 (+z)
 const tooth = (r, w) => cyl(0.03, 0.058, 0.13, 5, [0, 0, r - 0.01], [Math.PI / 2, 0, 0]).scale(w / 0.1, 1, 1);
 
+// where the first tooth of the idler and of the shaft's wheel stands, so that every tooth meets a gap (cA, cB: the two lines of centres)
+const cA = Math.atan2(IDL[0] - AY, IDL[1] - AZ), cB = Math.atan2(SH[0] - IDL[0], SH[1] - IDL[1]);
+const A_IDL = cA + Math.PI + ((cA - ARC0) * RT / TAU + 0.5) * TAU / IT, A_SH = cB + Math.PI + ((cB - A_IDL) * IT / TAU + 0.5) * TAU / ST;
+
 // ---- the drum's shapes, one segment about its axle (instanced six times; made once for all stairs)
 function shapes(g) {
   if (g.stepPad) return;
   const pads = [], lips = [], light = [], pads0 = [];
-  const top = [[0, 0], [0.004, -0.1], [0, -0.33], [-0.05, -0.33], [-0.06, -0.12], [-0.035, 0]];
+  const top = [[0, 0], [0, -0.2], [-0.045, -0.2], [-0.035, 0]];
   const n = Math.ceil((ARC1 - ARC0) / PITCH) + 1;
   for (let i = 0; i < n; i++) {
     const th = ARC0 + i * PITCH;
     // built as the step underfoot (level, its lip on R), then turned to its place; worn hollow in the middle by feet
     const y = Math.sin(TH0) * R, z = Math.cos(TH0) * R, put = (s) => s.rotateX(-(th - TH0));
-    const path = [[-0.445, y + 0.012, z], [-0.2, y - 0.004, z], [0, y - 0.014, z + 0.006], [0.2, y - 0.004, z], [0.445, y + 0.012, z]];
+    const path = [[-0.445, y + 0.012, z], [0, y - 0.012, z + 0.004], [0.445, y + 0.012, z]];
     pads.push(put(sweep(path, 1, { profile: top, nseg: 2, up: [0, 1, 0] })));
-    lips.push(put(sweep(path.map((p) => [p[0], p[1] - 0.018, p[2] + 0.006]), (t) => 0.021 + 0.009 * Math.cos(t * 2 * TAU), { radial: 4, nseg: 4 })));
-    light.push(put(sweep([path[0], path[2], path[4]].map((p) => [p[0] * 0.92, p[1] + 0.002, p[2] - 0.05]), 0.01, { radial: 3, nseg: 2 })));    // (a lit groove behind the lip: it shows from both sides of the drum)
-    if (i % 2 === 0) pads0.push(put(sweep([path[0], path[4]], 1, { profile: [[0.01, 0.01], [0, -0.33], [-0.06, 0]], nseg: 1, up: [0, 1, 0] })));
+    lips.push(put(sweep(path.map((p) => [p[0], p[1] - 0.018, p[2] + 0.006]), (t) => 0.017 + 0.007 * Math.cos(t * 2 * TAU), { radial: 3, nseg: 3 })));
+    light.push(put(sweep(path.map((p) => [p[0] * 0.92, p[1], p[2] - 0.045]), 0.009, { radial: 3, nseg: 2 })));    // (a lit groove behind the lip: it shows from both sides of the drum)
+    if (i % 3 === 0) pads0.push(put(sweep([path[0], path[2]], 1, { profile: [[0.01, 0.01], [0, -0.2], [-0.06, 0]], nseg: 1, up: [0, 1, 0] })));
   }
   const core = (seg) => cyl(CORE, CORE, 0.92, seg, [0, 0, 0], [0, 0, Math.PI / 2], true, 0.2, Math.PI - 0.4);
   pads.push(core(16)); pads0.push(core(6));
   const rim = pathArc([0, 0, 0], CORE + 0.05, 0.2, Math.PI - 0.2, 16, 'y').map((p) => [0, p[2], p[0]]);     // (an arc about x)
-  for (const s of [-1, 1]) lips.push(sweep(rim.map((p) => [s * 0.452, p[1], p[2]]), 0.034, { radial: 4, nseg: 11 }));
+  for (const s of [-1, 1]) lips.push(sweep(rim.map((p) => [s * 0.452, p[1], p[2]]), 0.034, { radial: 4, nseg: 8 }));
   g.stepPad = merge(pads); g.stepPadFar = merge(pads0); g.stepLip = merge(lips); g.stepLight = merge(light);
   // the ring's teeth over the floor (turned by less than a tooth, as the drum by less than a step)
   const ring = [], m = Math.ceil((ARC1 - ARC0) / (TAU / RT)) + 1;
   for (let i = 0; i < m; i++) ring.push(tooth(RING, 0.14).rotateX(-(ARC0 + i * TAU / RT)));
-  ring.push(sweep(pathArc([0, 0, 0], RING - 0.08, 0.2, Math.PI - 0.2, 20, 'y').map((p) => [0, p[2], p[0]]), 0.055, { radial: 6, nseg: 20 }));
+  ring.push(sweep(pathArc([0, 0, 0], RING - 0.08, 0.2, Math.PI - 0.2, 20, 'y').map((p) => [0, p[2], p[0]]), 0.055, { radial: 6, nseg: 16 }));
   g.stepRing = merge(ring);
-  g.stepIdler = toothed(IR, IT, 0.13, 1, 5, 0.1);
+  g.stepIdler = toothed(IR, IT, 0.13, 1, 5, A_IDL);
   // the line shaft: fluted and twisted, so its turning shows, with its wheel of teeth and a knuckle at every clamp
   const L = SHAFT_X - GX;
-  const sh = [toothed(SR, ST, 0.13, 1, 0), sweep([[0, 0, 0], [L / 2, 0, 0], [L, 0, 0]], 0.062, { profile: RIBBED(3, 0.5), radial: 9, nseg: 32, twist: 2.4, cap: true })];
+  const sh = [toothed(SR, ST, 0.13, 1, 0, A_SH), sweep([[0, 0, 0], [L / 2, 0, 0], [L, 0, 0]], 0.062, { profile: RIBBED(3, 0.5), radial: 9, nseg: 32, twist: 2.4, cap: true })];
   sh.push(boneKnot([L - 0.02, 0, 0], 0.105, { q: 0.55, seed: 61 }));                  // (its far end: a joint for the shaft in the column)
   for (const x of [1.4, 2.9, 4.6]) sh.push(torus(0.07, 0.026, [x - GX, 0, 0], [0, Math.PI / 2, 0], 5, 10));
   g.stepShaft = merge(sh);
@@ -117,21 +121,21 @@ const KIND = {
     // the ribs, their struts, and the web between them: the stalls' walls (a slight belly, so that they are grown and not cut)
     for (let k = 0; k <= N; k++) {
       const x = k - 0.5, rib = ribPath(x, k), st = strutPath(x);
-      bone.push(ribBand(rib, k === 0 || k === N ? 0.12 : 0.095, { q: far ? 0.45 : 0.75, maxSegs: 26, radial: 8, tip: 0.55, keelSide: k % 2 ? 1 : -1, up: [1, 0, 0], aK: k }));
+      bone.push(ribBand(rib, k === 0 || k === N ? 0.12 : 0.095, { q: far ? 0.45 : 0.75, maxSegs: 24, radial: 8, tip: 0.55, keelSide: k % 2 ? 1 : -1, up: [1, 0, 0], aK: k }));
       if (!far) {
-        bone.push(ribBand(st, 0.04, { q: 0.7, maxSegs: 14, radial: 6, tip: 0.6, up: [1, 0, 0] }), boneKnot([x, 0.02, 0.48], 0.125, { q: 0.45, seed: 30 + k, sy: 0.7 }));
+        bone.push(ribBand(st, 0.04, { q: 0.7, maxSegs: 11, radial: 6, tip: 0.6, up: [1, 0, 0] }), boneKnot([x, 0.02, 0.48], 0.125, { q: 0.45, seed: 30 + k, sy: 0.7 }));
         bone.push(boneKnot([x, 2.9, -1.16], 0.12, { q: 0.5, seed: 50 + k, sx: 0.8 }));
         sinew.push(tendonWrap(rib, 0.33, 0.37, 0.075, { q: 0.35, turns: 1.6, a0: k }));
       }
       const a = rib.slice(0, 5), b = st.slice(0, 5);
       for (const flip of far ? [false] : [false, true]) chitin.push(webbing(a, b, { q: far ? 0.45 : 1, nu: 12, nv: 4, sag: 0.04 * (k % 2 ? 1 : -1), sagDir: [1, 0, 0], ties: 4, flip }));
       if (far) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip: true }));
-      if (!far) glow.push(sweep(st.slice(0, 5).map((p) => [p[0], p[1] + 0.05, p[2] + 0.045]), 0.007, { radial: 3, nseg: 7 }));
+      if (!far) glow.push(sweep(st.slice(0, 5).map((p) => [p[0], p[1] + 0.05, p[2] + 0.045]), 0.007, { radial: 3, nseg: 6 }));
     }
     // the drum's two cheeks: domed shells over its open ends, rayed with bone
     for (const s of [-1, 1]) {
       const X = s < 0 ? -0.56 : 5.56;
-      const dome = latheX([[0, 0.16], [0.7, 0.14], [1.35, 0.09], [1.7, 0.03], [1.86, -0.03]], { q: far ? 0.45 : 1, seg: 20, arc: Math.PI - 0.5, a0: 0.25 });
+      const dome = latheX([[0, 0.16], [0.67, 0.14], [1.3, 0.09], [1.63, 0.03], [1.785, -0.03]], { q: far ? 0.45 : 1, seg: 18, arc: Math.PI - 0.5, a0: 0.25 });
       // (turned from +y to the row's -x or +x; the arc from her side over the top)
       dome.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(s, 0, 0), new THREE.Vector3(0, 0, 1)).setPosition(X, AY, AZ));
       if (s > 0) { const ix = dome.index; for (let i = 0; i < ix.count; i += 3) { const t = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, t); } }
@@ -139,13 +143,13 @@ const KIND = {
       if (far) continue;
       for (let i = 0; i < 7; i++) {
         const th = 0.6 + i * 0.323, p = (r, o) => { const c = at(th + (r - 1) * 0.12, r); return [X + s * o, c[0], c[1]]; };
-        bone.push(ribBand([p(1.0, 0.14), p(1.35, 0.115), p(1.65, 0.06), p(1.88, 0.0)], 0.05, { q: 0.5, radial: 6, segs: 8, tip: 0.45, up: [s, 0, 0] }));
+        bone.push(ribBand([p(0.96, 0.14), p(1.3, 0.115), p(1.58, 0.06), p(1.8, 0.0)], 0.05, { q: 0.5, radial: 6, segs: 8, tip: 0.45, up: [s, 0, 0] }));
       }
-      const rim = []; for (let i = 0; i <= 12; i++) { const c = at(0.52 + i * (Math.PI - 1.04) / 12, 1.865); rim.push([X + s * 0.01, c[0], c[1]]); }
+      const rim = []; for (let i = 0; i <= 12; i++) { const c = at(0.52 + i * (Math.PI - 1.04) / 12, 1.789); rim.push([X + s * 0.01, c[0], c[1]]); }
       bone.push(sweep(rim, 0.05, { radial: 6, nseg: 18, knot: 0.3 }));
     }
     // the lips of the pit: a low ridge of plates before their feet's heels and beyond the drum
-    for (const [z, sd] of [[0.3, 3], [-3.18, 8]]) {
+    for (const [z, sd] of [[0.43, 3], [-3.235, 8]]) {
       chitin.push(sweep([[-0.7, 0, z], [1, 0.01, z + 0.02], [2.5, 0, z - 0.02], [4, 0.01, z + 0.02], [5.7, 0, z]], 0.075, { q: far ? 0.4 : 1, radial: 6, segs: 4, profile: FLAT(1.5) }));
       if (!far) bone.push(knuckles([[-0.6, 0.05, z], [2.5, 0.055, z], [5.6, 0.05, z]], { q: 0.6, r: 0.045, pitch: 0.36, seed: sd }));
     }
@@ -171,7 +175,7 @@ const KIND = {
     // the axle's end: two claws out of the spine's tail hold the wheels; bone grips the block they stand on
     if (!far) {
       const X = GX - 0.27;
-      bone.push(ribBand([[X - 0.1, 0.95, -1.45], [X, 1.4, -1.72], [X + 0.02, IDL[0], IDL[1]], [X, 2.12, -2.1], [X, SH[0], SH[1]], [X - 0.02, 2.85, -1.6], [X - 0.05, 2.92, -1.14]], 0.075, { q: 0.8, radial: 8, tip: 0.8, up: [1, 0, 0] }));
+      bone.push(ribBand([[X - 0.1, 0.95, -1.5], [X, 1.36, -1.8], [X + 0.02, IDL[0], IDL[1]], [X, 2.05, -2.18], [X, SH[0], SH[1]], [X - 0.02, 2.85, -1.6], [X - 0.05, 2.92, -1.14]], 0.075, { q: 0.8, radial: 8, tip: 0.8, up: [1, 0, 0] }));
       bone.push(boneKnot([X, IDL[0], IDL[1]], 0.1, { q: 0.6, seed: 5 }), boneKnot([X, SH[0], SH[1]], 0.1, { q: 0.6, seed: 6 }));
       bone.push(cyl(0.045, 0.045, 0.4, 8, [GX - 0.12, IDL[0], IDL[1]], [0, 0, Math.PI / 2]));
       for (const [cx, cz] of [[-1.52, -0.48], [-1.52, -1.52]]) bone.push(ribBand([[cx, 0, cz * 1.04 + 0.04], [cx * 1.02, 0.55, cz], [cx * 0.98, 0.96, cz], [cx * 0.8 - 0.2, 1.03, cz * 0.8 - 0.2]], 0.07, { q: 0.6, radial: 6, tip: 0.4 }));
@@ -201,7 +205,7 @@ const KIND = {
     v.pads = D._inst(g.stepPad, S.m.chitin, dev.u, N, v.row); D._farGeo(v, v.pads, g.stepPadFar);
     v.lips = D._inst(g.stepLip, S.m.bone, dev.u, N, near);
     v.lightC = setHex(new THREE.Color(), '#a8ffc0'); v.lightHex = '';
-    v.lights = D._inst(g.stepLight, S.m.glow, { uColor: v.lightC, uI: 1 }, N, near, true);
+    v.lightU = { uColor: v.lightC, uI: 0.99 }; v.lights = D._inst(g.stepLight, S.m.glow, v.lightU, N, near, true);
     v.railC = setHex(new THREE.Color(), '#d8c8a0'); v.railHex = '';
     v.railU = { uColor: v.railC, uI: 0.01 }; v.rail = D._mesh(g.stepInlay, S.m.glow, v.railU, near);
     v.ring = D._mesh(g.stepRing, S.m.bone, dev.u, near); v.ring.position.set(GX, AY, AZ);
@@ -210,7 +214,7 @@ const KIND = {
     v.wheels = [v.ring, v.idler, v.shaft]; v.turns = new Float64Array(3);
     for (const m of v.wheels) { m.updateMatrix(); m.matrixAutoUpdate = false; }
     v.wedge = D._mesh(g.stepWedge, S.m.bone, dev.u, near); v.wedge.visible = false;
-    v.a = new Float64Array(N); v.w = new Float64Array(N); v.li = new Float64Array(N);
+    v.a = new Float64Array(N); v.n = new Float64Array(N); v.w = new Float64Array(N); v.li = new Float64Array(N);
     for (let i = 0; i < N; i++) { v.a[i] = ((dev.seed % 97) * 0.13 + i * 0.37) % 1 * PITCH; v.w[i] = 0.01; }
     v.s = new Float64Array(5);                          // [speed, metres of lip run, wedge, kick, how much of it climbs]
     v.steps = 0; v.heard = 0;
@@ -218,7 +222,9 @@ const KIND = {
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, jam = c01(st.jam), stall = num(st.stall) | 0;
-    const want = jam > 0.5 ? 0 : num(st.w);
+    // live: 1 running, 0 switched off or without power (no `on` in the tile yet: it runs); every motor and light goes by it
+    const live = st.on !== false ? c01(dev.pw * 5) : 0, lit = (0.25 + 0.75 * live) * dev.glowK;
+    const want = jam > 0.5 ? 0 : num(st.w) * live;
     s[0] += (want - s[0]) * (1 - Math.exp(-dt * (jam > 0.5 ? 2.2 : 1.6)));        // (a wedged drum comes to rest in two seconds: never a jerk)
     s[2] += (jam - s[2]) * (1 - Math.exp(-dt * 6));
     s[3] *= Math.exp(-dt * 3);
@@ -236,7 +242,7 @@ const KIND = {
       v.w[i] += (on * s[0] - v.w[i]) * (1 - Math.exp(-dt * 3.5));
       const da = v.w[i] * v0 / R * dt;
       v.a[i] += da;
-      if (v.a[i] >= PITCH) { v.a[i] -= PITCH; if (f.full) v.steps++; }
+      if (v.a[i] >= PITCH) { v.a[i] -= PITCH; v.n[i] = (v.n[i] + 1) % 2; if (f.full) v.steps++; }
       const go = v.w[i] / W_HIVE;
       act += go;
       // a turn about x written out: the lips come DOWN on her side (the angle from her side over the top shrinks)
@@ -246,7 +252,7 @@ const KIND = {
       v.pads.setMatrixAt(i, M);
       if (!f.full) continue;
       v.lips.setMatrixAt(i, M); v.lights.setMatrixAt(i, M);
-      const L = (occ[i] ? 0.22 + 0.6 * go : 0.08) * dev.glowK;
+      const L = (occ[i] ? 0.22 + 0.6 * go : 0.08) * lit;
       v.li[i] += glowStep(L - v.li[i]);
       C.r = C.g = C.b = v.li[i];
       v.lights.setColorAt(i, C);
@@ -256,7 +262,8 @@ const KIND = {
     s[4] += (act - s[4]) * (1 - Math.exp(-dt * 2));
     if (!f.full) return;
     v.lips.instanceMatrix.needsUpdate = true; v.lights.instanceMatrix.needsUpdate = true; v.lights.instanceColor.needsUpdate = true;
-    v.railU.uI += glowStep(0.4 * dev.glowK - v.railU.uI);
+    v.railU.uI += glowStep(0.4 * lit - v.railU.uI);
+    v.lightU.uI += glowStep(0.25 + 0.75 * live - v.lightU.uI);
     // the wheels: one speed of tooth for all three, each about its own axle
     const run = s[1], back = s[2] * 0.02 * Math.sin(f.t * 29) * Math.min(1, s[0] * 4);
     v.turns[0] = (run / RING) % (TAU / RT) + back; v.turns[1] = back - (run / IR) % TAU; v.turns[2] = (run / SR) % TAU;
@@ -267,11 +274,15 @@ const KIND = {
     }
     // the wedge: driven down between ring and idler (it is there while the drum is jammed)
     v.wedge.visible = s[2] > 0.03;
-    if (v.wedge.visible) { v.wedge.position.set(GX, 1.374 + 0.25 * (1 - s[2]), -1.39 + 0.436 * (1 - s[2])); v.wedge.rotation.x = 1.05; }
+    if (v.wedge.visible) { v.wedge.position.set(GX, 1.296 + 0.25 * (1 - s[2]), -1.528 + 0.436 * (1 - s[2])); v.wedge.rotation.x = 1.05; }
   },
 
-  // her pace: the speed of the segment under her
-  hx(D, dev, v, s, out) { out.sp = v && v.w ? PACE * v.w[s] / W_HIVE : 0; },
+  // her pace, and which step is under which foot: 0..1 as the step her left foot is on sinks from the next one's height to the floor's,
+  // 1..2 for her right (EASE: person.js follows a pose about 0.08 s late, so she is told that much ahead)
+  hx(D, dev, v, s, out) {
+    const go = v && v.w ? PACE * v.w[s] / W_HIVE : 0;
+    out.sp = go; out.ph = v && v.w ? v.n[s] + v.a[s] / PITCH + EASE * go / (R * PITCH) : 0;
+  },
 
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_jam') v.s[3] = 1; },
 };
