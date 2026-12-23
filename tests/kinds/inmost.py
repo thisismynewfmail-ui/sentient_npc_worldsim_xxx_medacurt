@@ -348,13 +348,17 @@ def checks(ctx):
     low = src.lower()
     ctx.check(not [w for w in ("ham" + "mock", "wo" + "mb", "sac(", "'sac'", " sac ") if w in low], "an open valve of bone, leaves and cables: none of the refused images")
     got = ctx.node("""
-      import K, { CUT } from './js/hollow/kind_inmost.js';
+      import K, { CUT, muscle } from './js/hollow/kind_inmost.js';
       const s = K.seats[0], q = K.parts(1), names = Object.keys(q.base);
-      console.log(JSON.stringify({ seat: s, origin: K.origin, names, cut: CUT }));
+      const g = muscle(1).attributes, P = g.position, N = g.normal, W = g.aW; let n = 0, o = 0;
+      for (let k = 0; k < P.count; k++) if (W.getX(k) > 0) { n++; if (P.getX(k) * N.getX(k) + (P.getY(k) - 1.55) * N.getY(k) + P.getZ(k) * N.getZ(k) > 0) o++; }
+      const out = o / n;
+      console.log(JSON.stringify({ seat: s, origin: K.origin, names, cut: CUT, out }));
     """)
     if got is None:
         ctx.check(True, "(no Node here: the model's seat not compared)")
         return ctx.results
+    ctx.check(got["out"] > 0.8, "the muscle's skin faces out: a stroke draws it in, never over the arteries on it (%.2f)" % got["out"])
     # (06_look.md 2.5: a tall woman's back, hair and skirt reach 0.3 m behind her seat; the valve's frame stands 0.17 out)
     ctx.check(got["seat"][2] - 0.3 > got["cut"] + 0.17, "all of her is in front of the wall the valve stands in (%.2f against %.2f)" % (got["seat"][2] - 0.3, got["cut"] + 0.17))
     pos, yaw = ctx.k.body_at(bed.dev, 0, her.n)

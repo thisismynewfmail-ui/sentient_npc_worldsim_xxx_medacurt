@@ -163,10 +163,10 @@ const DECK_UP = 12, DECK = 1;                      // the undersides of the deck
 const ears = () => [[[on(1.75, 3.75, -0.1), on(1.35, 3.6, -0.02), on(0.95, 3.38, 0), on(0.6, 3.28, -0.05)], 0.36, 1], [[on(-1.4, 3.1, -0.1), on(-1.05, 3.32, 0), on(-0.72, 3.6, 0), on(-0.42, 3.8, -0.06)], 0.32, 2]];
 const ROOT = [[0.82, -2.35, -0.15], [0.88, -2.95, -0.12], [0.66, -3.5, -0.05], [0.22, -4.0, 0.02], [-0.2, -4.25, 0.1]];      // (its apex, closed, curling under)
 const vesselR = (v, q) => (t, a) => { const [, r0, r1] = v; return (r0 + (r1 - r0) * t + 0.22 * Math.exp(-t * 9)) * (1 + (q < 0.7 ? 0 : 0.05 * Math.cos(a * 4 + t * 9) + 0.04 * Math.cos(t * 38))); };
-function muscle(q) {
+export function muscle(q) {
   const far = q < 0.7, rows = layOn(q).rows, list = [];
   const beat = (p) => { const az = Math.atan2(p[0], p[2]); let w = 1; for (const b of BANDS) w *= 1 - 0.8 * Math.exp(-(((p[1] - bandY(b, az)) / (b[3] * 1.6)) ** 2)); return w; };
-  list.push(grid(rows, (p) => { const t = Math.max(0, Math.min(1, (p[1] - 2.5) / 0.7)); return t * t * (3 - 2 * t); }, (p, u) => beat(p) * Math.min(1, Math.max(0, (u - 0.03) * 7)), 9));
+  list.push(grid(rows, (p) => { const t = Math.max(0, Math.min(1, (p[1] - 2.5) / 0.7)); return t * t * (3 - 2 * t); }, (p, u) => beat(p) * Math.min(1, Math.max(0, (u - 0.03) * 7)), 9, -1));
   for (const v of VESSELS) list.push(still(tubeGrid(v[0], vesselR(v, q), { nseg: far ? 9 : 24, radial: far ? 6 : 9, minRadial: 5, q: 1, aW: () => 0 }), 1));
   list.push(still(tubeGrid(ROOT, (t, a) => (0.6 * Math.pow(1 - t, 0.7) + 0.05 + 0.2 * Math.exp(-t * 6)) * (1 + (far ? 0 : 0.06 * Math.cos(a * 5 + t * 4))), { nseg: far ? 4 : 12, radial: far ? 7 : 12, minRadial: 6, q: 1, cap: true }), 0));
   // the two ears of the atria, laid forward over the groove: a crimped fold each
@@ -512,9 +512,10 @@ const KIND = {
     const depth = (dev.cfg && typeof dev.cfg.beat === 'number' ? 0.5 + 0.7 * k01(dev.cfg.beat) : 1) * (0.022 + 0.05 * s.fl) * (1 - 0.4 * fear) * (ho > 0.5 ? 0.6 : 1) * s.go;
     s.amp += (depth - s.amp) * (1 - Math.exp(-dt * 3));
     s.pulse = vp * s.go;
-    // (one shader sine gives both: it is minus the ventricles' squeeze where aT is 0 and minus the atria's where it is 1)
+    // (one shader sine gives both: minus the ventricles' squeeze where aT is 0, minus the atria's where it is 1, and between them, in
+    // the groove, it stays below zero: the flesh never swells over the arteries that lie there)
     const dv = v.fleshDv, sv = Math.asin(vp), sa = Math.asin(ap);
-    dv.uPh = -sv + TAU; dv.uK = sa - sv + TAU; dv.uAmp = s.amp;
+    dv.uPh = -sv; dv.uK = Math.PI - sv - sa; dv.uAmp = s.amp;
     dv.uGlowI += glowStep((0.12 + 0.5 * s.fl) * dev.glowK * s.go - dv.uGlowI);
     // 2. the arteries: steady light by the flow, swelling on the beat only while the beat is slow enough to be calm; a front
     //    down them with every beat; embers when it has stopped
