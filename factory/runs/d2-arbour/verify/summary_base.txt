@@ -1,1 +1,7 @@
 base_reg rc 0
+base_minds2 rc 0
+base_capmind rc 0
+base_safety rc 1
+base_econ rc 1
+base_cantor2 rc 1
+done

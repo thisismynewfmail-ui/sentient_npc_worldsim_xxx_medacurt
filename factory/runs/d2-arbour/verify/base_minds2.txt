@@ -1,0 +1,1 @@
+d2-arbour-v test_hollow_minds2 rc=0 62s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/110029_23624_test_hollow_minds2.log

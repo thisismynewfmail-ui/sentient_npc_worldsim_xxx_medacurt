@@ -1,0 +1,1 @@
+d2-arbour-v test_hollow_cantor2 rc=1 11s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/110305_26508_test_hollow_cantor2.log

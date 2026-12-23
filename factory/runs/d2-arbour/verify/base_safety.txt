@@ -1,0 +1,1 @@
+d2-arbour-v test_hollow_safety rc=1 85s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/110135_25225_test_hollow_safety.log
