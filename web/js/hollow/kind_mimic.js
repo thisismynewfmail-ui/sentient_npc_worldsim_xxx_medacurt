@@ -202,7 +202,7 @@ const KIND = {
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.45, 4.6, 0.12, 2.35, 0.3], detail: [0, 1.6, -0.3, 3.0, 2.5, 0.12], cam: [4.6, 1.9, -0.12],
   beacons: [[0, OVAL.y, OVAL.z, 0.9, 'glow', (d) => (0.25 + 0.45 * c01(d.st.rec)) * (1 - 0.6 * c01(d.st.cov)) * d.glowK], [DRUM[0], DRUM[1], DRUM[2], 0.5, 'glow']],
-  pick: [[-0.85, 0, -0.55, 0.85, 2.65, -0.3], [-0.5, 0, -0.25, 0.5, 1.45, 0.7], [-0.5, 2.5, -0.35, 0.5, 2.95, 0.1]],
+  pick: [[-0.85, 0, -0.55, 0.85, 2.65, -0.3], [-0.74, 0, -0.3, 0.74, 1.45, 0.7], [-0.5, 2.5, -0.35, 0.5, 2.95, 0.1]],
   // (three places behind her chair, the near side of the machine: the crank of the drum, the lids' lever and its root. No
   // hand of theirs comes near her)
   service: { collect: ['crank', CRANK], uncover: ['lever', LEVER], restart: ['probe', [-0.24, 1.08, 0.64], 'wand'], _: ['probe', CRANK, 'wand'] },
