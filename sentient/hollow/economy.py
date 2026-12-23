@@ -337,8 +337,21 @@ def row(kind):
     if got is None:
         got = {f: K.field(kind, f, 2) for f in _ROW_FIELDS}
         got["key"] = kind
+        got["stop"] = _stop_fn(kind)
         _ROWS[key] = got
     return got
+
+
+def _stop_fn(kind):
+    """The kind's own stops (its row's `stops`) as one question - is any of them true of her? - compiled as the allocator
+    compiles them (alloc: kd.stops_fn), or None for a kind without any.  A clause of chance never holds here: the ledger
+    rolls no dice."""
+    rules = K.field(kind, "stops", 2)
+    try:
+        return K.compile_rule({"any": list(rules)}) if rules else None
+    except Exception:
+        errors.report("the Hollow (economy): the stops of a kind's row", who=kind)
+        return None
 
 
 # ====================================================================== the per-beat scope (plan WP-ECONZ (e))
@@ -643,8 +656,11 @@ def _comfort(sp):
 
 
 # ====================================================================== occupancy
-def _occ_list(mgr, dev):
-    lst = []
+def _occ_list(mgr, dev, hive=None, now=None, dtc=0.0):
+    """dev's occupants as the ledger reads them.  "stop": she is past one of her machine's own stops (at_stop); "w": the
+    share of the dtc clock seconds up to `now` that her session still ran - past its end nothing more is done to her
+    (the framework's session clock), she waits in her place for her Keeper and makes nothing either."""
+    lst, sp = [], None
     for slot, nid in enumerate(dev.get("occ") or ()):
         if not nid:
             continue
@@ -653,31 +669,92 @@ def _occ_list(mgr, dev):
             med = n.d.get("med") or {}
             ah = n.d.get("ahold") or {}
             sm = mgr.index.get(nid) or {}
-            lst.append({"slot": slot, "nid": nid, "med": med, "ah": ah, "world": True,
-                        "failing": bool(ah.get("ease")) or bool(sm.get("failing"))})
+            o = {"slot": slot, "nid": nid, "med": med, "ah": ah, "world": True,
+                 "failing": bool(ah.get("ease")) or bool(sm.get("failing"))}
+            end = ah.get("end_t")
         else:
             sm = mgr.index.get(nid) or {} if mgr is not None else {}
-            lst.append({"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
-                        "failing": bool(sm.get("failing"))})
+            o = {"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
+                 "failing": bool(sm.get("failing"))}
+            tk = sm.get("taken")
+            end = tk.get("end_t") if isinstance(tk, dict) and tk.get("dev") in (None, dev.get("id")) else None
+        if sp is None:
+            sp = row(dev.get("kind")) or {}
+        fn = sp.get("stop")
+        o["stop"] = fn is not None and mgr is not None and _past(fn, hive, dev, sm, n, o["med"], o["ah"], now)
+        o["w"] = 1.0 if end is None or now is None or sp.get("recovery") else _share(_fin(end, now), now, dtc)
+        lst.append(o)
     return lst
 
 
-def occupancy(H, hive):
-    """{dev id: [{"slot", "nid", "med", "ah", "world", "failing"}]} from dev["occ"], her record in the world and the
-    index mirror out of it.  H None (a pure test): only who is where."""
+def _share(end, now, dtc):
+    """The share of the dtc clock seconds up to `now` that lie before `end` (none left: whether it is still ahead)."""
+    if end >= now:
+        return 1.0
+    return max(0.0, 1.0 - (now - end) / dtc) if dtc > 0 else 0.0
+
+
+def _past(fn, hive, dev, sm, n, med, ah, now):
+    """Does one of a kind's stops (fn: _stop_fn) hold for this woman - n: her NPC in the world, None out of it (what only
+    her body or her face shows stops nothing there: nobody sees it, kindspec's rule)?"""
+    tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else {}
+    t = _fin(now)
+    try:
+        return bool(fn({"med": med, "body": n.body if n is not None else None, "ah": ah, "dev": dev, "hive": hive,
+                        "mind": (getattr(getattr(n, "mind", None), "emotions", None) or {}) if n is not None else None,
+                        "taken": tk, "idx": sm, "notes": ((hive or {}).get("notes") or {}).get(sm.get("id")),
+                        "ledger": ((hive or {}).get("ledger") or {}).get(sm.get("id")), "now": t,
+                        "held_h": max(0.0, t - _fin(tk.get("t"), t)) / GAME_HOUR, "rng": None, "waive": None}))
+    except Exception:
+        errors.report("the Hollow (economy): a kind's stop read for a woman", who=dev.get("kind"))
+        return False
+
+
+def at_stop(H, hive, dev, who):
+    """Is she past one of this machine's own stops (its row's `stops`: the rule that has the Cantor take her out at his
+    next decision)?  The ledger counts no work of hers from then on; a kind's own work that draws on her, its panel and
+    its look ask here too - "resting: she has given enough" is one reading everywhere.  who: her id, her NPC or her
+    index entry."""
+    sp = row((dev or {}).get("kind"))
     mgr = getattr(getattr(H, "s", None), "npcs", None)
+    if sp is None or sp["stop"] is None or mgr is None or who is None:
+        return False
+    nid = who if isinstance(who, str) else who.get("id") if isinstance(who, dict) else getattr(who, "id", None)
+    n, sm = mgr.active.get(nid), mgr.index.get(nid) or (who if isinstance(who, dict) else {})
+    med = (n.d.get("med") if n is not None else sm.get("med")) or {}
+    return _past(sp["stop"], hive, dev, sm, n, med, (n.d.get("ahold") or {}) if n is not None else None, _clock(H))
+
+
+def _clock(H):
+    try:
+        return float(H.now())
+    except Exception:
+        return None
+
+
+def _at_work(lst):
+    """The occupants whose work counts: not failing, past none of her machine's stops, her session not over."""
+    return [o for o in lst or () if not o["failing"] and not o.get("stop") and o.get("w", 1.0) > 0.0]
+
+
+def occupancy(H, hive, now=None, dtc=0.0):
+    """{dev id: [{"slot", "nid", "med", "ah", "world", "failing", "stop", "w"}]} from dev["occ"], her record in the world
+    and the index mirror out of it (_occ_list; now, dtc: the span her work is weighed over - the clock as it stands
+    without one).  H None (a pure test): only who is where."""
+    mgr = getattr(getattr(H, "s", None), "npcs", None)
+    now = _clock(H) if now is None else now
     out = {}
     for dev in (hive.get("devices") or {}).values():
-        lst = _occ_list(mgr, dev)
+        lst = _occ_list(mgr, dev, hive, now, dtc)
         if lst:
             out[dev["id"]] = lst
     return out
 
 
-def occ_of(H, dev):
+def occ_of(H, dev, hive=None, now=None, dtc=0.0):
     """One device's occupancy as occupancy() reads it ({dev id: [entries]}) - what a kind's work passes to made(), and
     what made() reads by itself: one device's occupants, never the whole hive's (plan WP-ECONZ (e))."""
-    lst = _occ_list(getattr(getattr(H, "s", None), "npcs", None), dev or {})
+    lst = _occ_list(getattr(getattr(H, "s", None), "npcs", None), dev or {}, hive, _clock(H) if now is None else now, dtc)
     return {dev.get("id"): lst} if lst else {}
 
 
@@ -721,24 +798,23 @@ def _idle_fixture(dev, sp):
 
 def workers(H, hive, dev, sp, res, occ):
     """The device's working units for a resource it makes or eats, each weighed by the per-worker factors its mult
-    names (tone, grip: 2.7, inside the output sum).  A fixture (no slots) counts 1 while it runs; a kind module may
-    answer itself (Kind.eco_units(hive, dev, res, occ_list) -> a number, None for this default)."""
+    names (tone, grip: 2.7, inside the output sum) and by the share of the span her session ran.  A fixture (no slots)
+    counts 1 while it runs; a kind module may answer itself (Kind.eco_units(hive, dev, res, occ_list) -> a number, None
+    for this default; it weighs each entry's "stop" and "w" as it likes) - asked only while the machine runs: a stopped
+    or jammed one makes nothing, whatever it holds, unless its kind says it answers for that too (Kind.eco_idle True)."""
     lst = occ.get(dev["id"]) or ()
     k = _kind(dev.get("kind"))
-    fn = getattr(k, "eco_units", None) if k is not None else None
-    if fn is not None:
-        try:
-            v = fn(hive, dev, res, lst)
-            if v is not None:
-                return max(0.0, _fin(v))
-        except Exception:
-            pass
-    if not running(dev):
+    runs = running(dev)
+    if runs or getattr(k, "eco_idle", False):
+        v = _asked(k, "eco_units", dev, hive, dev, res, lst)
+        if v is not None:
+            return max(0.0, _fin(v))
+    if not runs:
         return 0.0
     if not sp["slots"]:
         fn1 = V1_ACTIVE.get(dev.get("kind"))
         return fn1(dev) if fn1 is not None else 1.0
-    working = [o for o in lst if not o["failing"]]
+    working = _at_work(lst)
     if dev.get("kind") == "dynamo":
         working = working[:_dynamo_walkers(dev, working)]
     if not working:
@@ -751,8 +827,22 @@ def workers(H, hive, dev, sp, res, occ):
         f = _tone_f(dev.get("kind"), o["med"]) if tone else 1.0
         if grip:
             f *= _grip_f(hive, d)
-        total += f
+        total += f * o.get("w", 1.0)
     return total
+
+
+def _asked(k, hook, dev, *args):
+    """A kind's own answer to the ledger (its hook eco_units, eco_power, eco_reach, eco_signal ...), or None: it has none,
+    or it broke - the row's rule stands in then and the hive goes on, but the fault is said (once) and counted as any
+    error is: swallowed, it left a machine making nothing, or its row's flat rate, and nobody could tell why."""
+    fn = getattr(k, hook, None) if k is not None else None
+    if fn is None:
+        return None
+    try:
+        return fn(*args)
+    except Exception:
+        errors.report("the Hollow (economy): %s.%s" % ((dev or {}).get("kind") or "?", hook), who=(dev or {}).get("id"))
+        return None
 
 
 _KINDS_REF = []
@@ -1210,7 +1300,8 @@ def made(H, hive, dev, res, h, occ=None):
     r = sp["makes"].get(res)
     if not isinstance(r, (int, float)) or r <= 0:
         return 0.0
-    occ = occ if occ is not None else occ_of(H, dev)
+    if occ is None:                                     # (up to dev["wt"]: the time this turn of it works to)
+        occ = occ_of(H, dev, hive, _fin(dev.get("wt"), _clock(H)), h * GAME_HOUR)
     return _fin(r) * workers(H, hive, dev, sp, res, occ) * rate(hive, dev) * h
 
 
@@ -1401,16 +1492,11 @@ def power_of(H, hive, dev, occ=None):
     sp = row(dev.get("kind"))
     if sp is None or dev.get("broken") or not isinstance(sp["makes"].get("power"), (int, float)):
         return 0.0
-    if occ is None:
-        occ = occ_of(H, dev)
+    if occ is None:                                     # (as its last turn left it)
+        occ = occ_of(H, dev, hive, _fin(dev.get("wt"), _clock(H)))
     k = _kind(dev.get("kind"))
-    fn = getattr(k, "eco_power", None) if k is not None else None
-    g = None
-    if fn is not None:
-        try:
-            g = fn(hive, dev, occ.get(dev["id"]) or ())
-        except Exception:
-            g = None
+    g = _asked(k, "eco_power", dev, hive, dev, occ.get(dev["id"]) or ()) \
+        if running(dev) or getattr(k, "eco_idle", False) else None
     if g is None:
         g = _fin(sp["makes"]["power"]) * workers(H, hive, dev, sp, "power", occ) * _fin(dev.get("mx"), 1.0)
     return max(0.0, _fin(g))
@@ -1501,6 +1587,10 @@ class _Window:
         self.t1 = _fin(now)
         self.dtc = max(0.0, _fin(h) * GAME_HOUR)
         self.t0 = self.t = self.t1 - self.dtc
+        self.ends = {}                                 # device id -> [(her ETA, her session's end)]: _work_flows
+        for e in (beat if isinstance(beat, dict) else {}).get("land") or ():
+            if len(e) > 5 and e[5] is not None and e[1]:
+                self.ends.setdefault(e[1], []).append((_fin(e[0]), _fin(e[5])))
         size = hive.get("size") if hive.get("size") in BASE else "medium"
         self.base = BASE[size]
         self.heat = [clamp(_fin(L["heat"][d], 0.8)) for d in range(3)]   # (each deck's heat at the loop's clock)
@@ -1642,7 +1732,7 @@ class _Window:
     def _set_occ(self, dev):
         """dev's occupants at the loop's clock into self.occ, as _occ_list reads them: the arrivals still ahead taken
         out, the departures still ahead put back (each counts in her old place until her ETA - as _n counts them)."""
-        lst = _occ_list(self.mgr, dev)
+        lst = _occ_list(self.mgr, dev, self.hive, self.t1, self.dtc)
         pin, pout = self.pin.get(dev.get("id")), self.pout.get(dev.get("id"))
         if pin:
             lst = [o for o in lst if o["nid"] not in pin]
@@ -1790,12 +1880,26 @@ class _Window:
             by = self._by = (len(self.flows), idx)
         return by[1]
 
-    def occ_hours(self, dev_id, n_end):
+    def _work_flows(self, dev_id):
+        """dev's flows as its work counts them: a woman taken out of it within the window whose session was over before
+        her Keeper came left off working at its end, not at her ETA (the landing's own note: background._complete)."""
+        fl, ends = self._flow_index().get(dev_id, ()), self.ends.get(dev_id)
+        if not fl or not ends:
+            return fl
+        fl = list(fl)
+        for eta, end in ends:
+            i = next((i for i, (t, dx) in enumerate(fl) if dx < 0 and abs(t - eta) < 1e-3), None)
+            if i is not None:
+                fl[i] = (max(self.t0, min(eta, end)), -1)
+        return fl
+
+    def occ_hours(self, dev_id, n_end, fl=None):
         """A device's occupant-hours over the window: the n_end it holds as the window ends for the whole of it, less
         each woman who came within it for the time before she came, plus each who went for the time she was still
-        there (landings, turns, releases and dark-deck moves at their clock times)."""
+        there (landings, turns, releases and dark-deck moves at their clock times).  fl: these flows instead (its work's:
+        _work_flows)."""
         s = n_end * self.dtc
-        for t, dx in self._flow_index().get(dev_id, ()):
+        for t, dx in self._flow_index().get(dev_id, ()) if fl is None else fl:
             s -= dx * clamp(_fin(t) - self.t0, 0.0, self.dtc)
         return max(0.0, s) / GAME_HOUR
 
@@ -1808,10 +1912,10 @@ class _Window:
         a powered kind (idles) works nothing on a dark deck, and nothing in SHED or RELEASE when its shed band is 2 or
         less (shed_idle) - n(t) from the window's flows, the deck's band from its timeline (btl).  A kind that never
         idles: its occupant-hours (occ_hours).  n_end 1 and no flows: a fixture's working hours."""
+        fl = self._work_flows(dev_id)
         if not idles:
-            return self.occ_hours(dev_id, n_end)
+            return self.occ_hours(dev_id, n_end, fl)
         t0, t1 = self.t0, self.t1
-        fl = self._flow_index().get(dev_id, ())
         tl = self.btl[d]
         if not fl and len(tl) == 1:                     # (nobody came or went, the band stood: the whole window or none)
             b, f = tl[0][1], tl[0][2]
@@ -1873,9 +1977,9 @@ class _Window:
         RELEASE (shed 2 or less), 3 any other powered kind (the bank / 0.6 under FULL, nothing dark).  n(t) from the
         window's flows (n_end as it ends), the bank, band and care fed from its power timeline (ptl).  n_end 1 and no
         flows: a fixture's working hours."""
+        fl = self._work_flows(dev_id)
         if mode == 0:
-            return self.occ_hours(dev_id, n_end)
-        fl = self._flow_index().get(dev_id)
+            return self.occ_hours(dev_id, n_end, fl)
         if not fl:
             return n_end * self.pf_hours(d, mode) if n_end > 0 else 0.0
         fl = sorted(fl)
@@ -2455,8 +2559,8 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
     if "rhythm" in makers:
         vals, strikers = [], 0
         for dev, sp in makers["rhythm"]:
-            for o in (occ.get(dev["id"]) or ()):
-                if o["failing"] or not running(dev):
+            for o in _at_work(occ.get(dev["id"])):
+                if not running(dev):
                     continue
                 nerve = clamp(_fin(((o["med"] or {}).get("grade") or {}).get("nerve"), 0.5))
                 vals.append(0.4 + 0.6 * nerve)
@@ -2474,7 +2578,7 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
         best = None
         for dev, sp in makers["flow"]:
             d = deck_index(dev)
-            lst = [o for o in (occ.get(dev["id"]) or ()) if not o["failing"]]
+            lst = _at_work(occ.get(dev["id"]))
             if lst and running(dev):
                 f = 0.4 + 0.6 * clamp(_fin(L["calm"][d], 0.3))
             else:
@@ -2494,8 +2598,8 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
                 for dev in built:
                     if _off(held_off, dev["id"], "nerve", d):
                         continue
-                    for o in (occ.get(dev["id"]) or ()):
-                        if o["failing"] or not running(dev):
+                    for o in _at_work(occ.get(dev["id"])):
+                        if not running(dev):
                             continue
                         ns = clamp(_fin((o["ah"] or {}).get("ns"), 0.0))
                         vals.append(1.0 - ns)
@@ -2511,15 +2615,8 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
             if not isinstance(r, (int, float)):
                 continue
             v = _fin(r) * workers(H, hive, dev, sp, "calm", occ) * rate(hive, dev)
-            k = _kind(dev.get("kind"))
-            fn = getattr(k, "eco_reach", None) if k is not None else None
-            decks = None
-            if fn is not None:
-                try:
-                    decks = [int(x) - 1 for x in fn(hive, dev)]
-                except Exception:
-                    decks = None
-            for d in (decks if decks else [deck_index(dev)]):
+            decks = [int(_fin(x)) - 1 for x in _asked(_kind(dev.get("kind")), "eco_reach", dev, hive, dev) or ()]
+            for d in (decks or [deck_index(dev)]):
                 if 0 <= d < 3 and not _off(held_off, dev["id"], "calm", d):      # (a cut vein: that deck's share)
                     want[d] += v
         for d in range(3):
@@ -2589,7 +2686,7 @@ def _water(H, hive, occ, h, now, makers, devs, win=None):
         q = _fin(r) * n * h
         if win is not None and sp["slots"] and win.flowed(dev["id"]):
             n_end = len(occ.get(dev["id"]) or ())
-            q = _fin(r) * (n / n_end if n_end else 1.0) * win.occ_hours(dev["id"], n_end)
+            q = _fin(r) * (n / n_end if n_end else 1.0) * win.occ_hours(dev["id"], n_end, win._work_flows(dev["id"]))
         if q > 0:
             kind = dev.get("kind")
             pri = WATER_ORDER.index(kind) if kind in WATER_ORDER else len(WATER_ORDER)
@@ -2826,7 +2923,7 @@ def settle(H, hive, dtc, now, beat=None):
     h = dtc / GAME_HOUR
     now = _fin(now, _fin(eco.get("t"), 0.0))
     with scope(hive) as sc:
-        occ = occupancy(H, hive)
+        occ = occupancy(H, hive, now, dtc)
         devs = _devs(hive)
         try:
             return _settle(H, hive, eco, occ, devs, sc, h, now, beat)
@@ -2838,7 +2935,7 @@ def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     _refresh_tags(hive, now, h)
     win = power_settle(H, hive, occ, h, now, devs, beat)
     if win.out or win.moved or win.land or win.flows:
-        occ = occupancy(H, hive)                        # (who is where as the window ends: it let women go, moved them,
+        occ = occupancy(H, hive, now, h * GAME_HOUR)    # (who is where as the window ends: it let women go, moved them,
                                                         #  landed them, or a turn took one in - its own copy is its own)
     lines_settle(H, hive, occ, h, now, devs, win)
     stocks_settle(H, hive, occ, h, now, devs, win)

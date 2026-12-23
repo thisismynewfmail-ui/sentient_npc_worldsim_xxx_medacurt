@@ -410,6 +410,7 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     for i in range(n):
         t0 = start + i * step
         t1 = now if i == n - 1 else start + (i + 1) * step
+        dev["wt"] = round(t1, 3)                    # (worked to here: what economy.made weighs her hours up to)
         if on_step is not None:
             try:
                 on_step(t0, t1)
@@ -1314,6 +1315,7 @@ def _complete(H, hive, nid, now):
         if d is not None and _num(d.get("wt"), now) < eta:
             work_one(H, hive, d, eta, stop)         # (each place to the ETA: who was in it until then, and who not)
     t_sw = _work_her(H, hive, d0, s0, nid, sm, eta) if d0 is not None else eta
+    end = _num((sm.get("taken") or {}).get("end_t"), None) if d0 is not None else None     # (her session's there)
     lst = hive.get("moves") or []
     if m in lst:
         lst.remove(m)
@@ -1328,8 +1330,8 @@ def _complete(H, hive, nid, now):
     rec = LAST.setdefault(hive.get("id"), {})
     rec["landed"] = rec.get("landed", 0) + 1
     rec.setdefault("land", []).append((round(min(now, t_sw), 3), d0.get("id") if d0 is not None else None, d2["id"],
-                                       nid, bool(D.failing(H, nid))))
-    return 1, 1
+                                       nid, bool(D.failing(H, nid)), end))      # (end: her session's there - over before
+    return 1, 1                                     #  her Keeper came, the ledger counts her work up to it)
 
 
 def _land(H, hive, now):
