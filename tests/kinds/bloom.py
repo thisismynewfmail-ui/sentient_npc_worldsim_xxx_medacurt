@@ -356,7 +356,7 @@ def says(ctx, B):
     seen.append(("a tonic is due", look(bed, her), 0, 1, "thorn has risen"))
     bed.do("tonic")
     bed.run(1)
-    seen.append(("it is given", look(bed, her), 0, 0, "thorn went in"))
+    seen.append(("it is given", look(bed, her), 0, 2, "thorn went in"))
     bed = ctx.bed(mind=False)
     her = donor(bed)
     bed.run(20)

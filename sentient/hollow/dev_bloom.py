@@ -2,7 +2,7 @@
 it grows its new machines from.
 
 A cycle has two halves, days apart.
-* The TONIC (a visit of 0.2 game hours).  A needle prick through the sleeve of her upper arm.  Over the next 48 game hours the young cells of her marrow come
+* The TONIC (a visit of 0.2 game hours).  A prick of the thorn on the rim through the sleeve of her upper arm.  Over the next 48 game hours the young cells of her marrow come
   out into her blood by themselves: med.mob.t is when it was given, her `marrow` clamp((now - t) / 48 gh).  She spends them wherever the hive had her.
 * The COLLECTION (4 game hours, once marrow >= 0.8).  Two lines at her inner elbows: blood out to the separator at the bed's foot and back.  The separator
   keeps the young cells (and a little plasma); at most CIRCUIT of her blood is in the lines, and all of it goes back into her on every way out (give_back).
@@ -402,10 +402,10 @@ class Bloom(DV.Kind):
         home = s["ml"] > 0 and v <= 0
         st["sep"] = round(clamp(v if v > 0 else 0.3 if home else 0.0), 3)
         st["ln"] = 0 if not s["lines"] else 2 if home else 1
-        st["tn"] = 1 if s["mode"] == "tonic" and not s["given"] and not s["ret"] else 0
+        st["tn"] = 2 if s["given"] else 1 if s["mode"] == "tonic" and not s["ret"] else 0
         if ah is not None:                                   # (for body_text)
             ah["bed"] = ("home" if home else "flow" if v > 0 else "still" if s["lines"] else "sore" if s["given"] else
-                         "due" if st["tn"] else "out" if s["h"] > 0 or s["ml0"] > 0 else "rest")
+                         "due" if st["tn"] == 1 else "out" if s["h"] > 0 or s["ml0"] > 0 else "rest")
 
     # ------------------------------------------------------------------------------------------------- the bed itself
     def eco_units(self, hive, dev, res, occ):

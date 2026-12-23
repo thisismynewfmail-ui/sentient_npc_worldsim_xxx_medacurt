@@ -17,7 +17,7 @@ ROW = dict(
     stores={"bloom": 3.0}, heat=0.02, mult=("perfusion", "heat", "anatomy"), tray={"bloom": 3},
     # mob: her marrow 0..1; col: how fast it collects 0..1; fl: the five flasks 0..1; sep: the separator's speed 0..1;
     # chill: 1 frosted; wth: the withered flask (-1 none); ln: the two lines (0 out, 1 in her elbows, 2 running home);
-    # tn: 1 while a tonic waits to be given (the thorn on the rim is up)
+    # tn: the thorn on the rim: 1 up (a tonic waits), 2 it has been given
     st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0, "ln": 0, "tn": 0},
     session={"kind": "appointment", "cap_h": 4.0},                  # (a tonic visit: 0.2 h, dev_bloom.session_s)
     exit=[([["med.mob.bar", "is", True]], ("orchard", "cradle"), "barred"),
@@ -55,7 +55,7 @@ ROW = dict(
         "class": {"struggle": "resisting"},
         "scores": "scores", "body_text": "body_text",
         "events": {
-            "tonic": ("endure", 3.0, "%s.tonic", [("fear", 0.1, "the needle through my sleeve")], None),
+            "tonic": ("endure", 3.0, "%s.tonic", [("fear", 0.1, "the thorn through my sleeve")], None),
             "ribs": ("ache", 6.0, "%s.ribs", [("discomfort", 0.2, "an ache under my left ribs")],
                      ("An ache came up under my ribs, and the machine stopped at once, as if it were the one afraid", -0.35, 0.5)),
             "flask": ("watch", 4.0, "%s.flask", [("disgust", 0.1, "the white thing in the glass")],
@@ -70,5 +70,5 @@ ROW = dict(
     social={"adjacent": None, "range": 0.0, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"harvest": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )

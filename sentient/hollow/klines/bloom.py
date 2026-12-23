@@ -78,7 +78,7 @@ THOUGHTS = {
     "bloom.enter": ["Count the jars again. Still five.", "The pad's still warm from the one before me.", "Don't look up. Look up."],
     "bloom.endure": ["Every bend of the tube, then back again.", "The one arm's cold. The other's warm.", "Four hours is only a long wait for a cart."],
     "bloom.ache": ["Like a bad tooth, only it's all of my back.", "Don't let them see it's bad.", "If I lie very still it forgets me."],
-    "bloom.watch": ["Hook, neck, glass. Which one gives first?", "One bead falls. Count six. Another.", "Whatever it builds, I'll know how to break it."],
+    "bloom.watch": ["Hook, neck, glass. Which one gives first?", "One white splinter falls. Count six. Another.", "Whatever it builds, I'll know how to break it."],
     "bloom.plead": ["They like it better when I'm calm. So, calm.", "I hate how my voice goes.", "Ask for something small first."],
     "bloom.struggle": ["My arm. Mine. I say where it goes.", "It slows. So it can be slowed.", "Tire them out. Tire them out before me."],
     "bloom.despair": ["Someone will water the beans. Won't they?", "I'm the soil. That's all this is.", "I can't remember what I was angry about."],
@@ -99,7 +99,7 @@ WORDS = {
     "endure": "lying still under the flasks", "ache": "aching to the bone", "watch": "watching the white things grow",
     "plead": "asking to be let up", "struggle": "clenching her arms against the lines", "despair": "gone quiet under the glass",
 }
-PAINS = "the ache in my back that the needle left"
+PAINS = "the ache in my back that the thorn left"
 
 DONE = {
     ("bloom", "ease"): "Warmth spreads through the pad. Her shoulders come down.",
@@ -108,7 +108,7 @@ DONE = {
     ("bloom", "chill"): "Frost runs over the glass. The coral stops, and the bulb with it.",
     ("bloom", "flask"): "The flask comes off its hook, heavier than it looks.",
     ("bloom", "ret"): "The bulb turns the other way. Her blood comes home.",
-    ("bloom", "withdraw"): "The lines slide out. A bead at each elbow, then nothing.",
+    ("bloom", "withdraw"): "The lines slide out of her elbows and hang from the rim, dark.",
     ("bloom", "free"): "She sits up out of the ribs, under the glass, and nothing holds her.",
 }
 LOG = {
