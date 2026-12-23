@@ -890,18 +890,40 @@ def u10_decline():
     snap = json.dumps(hive, sort_keys=True)
     run(H, hive, 2 * DAY, 600.0)
     check(json.dumps(hive, sort_keys=True) == snap, "U10 a dormant hive: the beat does nothing more")
-    # the crew back (an admin's) while it fails: it stirs - no longer failing, the doors it let fall to mend
+    # the crew back (an admin's) while it fails: it stirs - no longer failing, its machines running again, the doors it
+    # let fall to mend
     H, hive, ids = stand(wrights=1, women=2)
     H.inside = walls_of(hive, 90.0)
+    devs = hive["devices"]
+    spare = sorted(i for i, d in devs.items() if not any(d.get("occ") or ()) and ECO.running(d))
+    stopped, hurt = spare[:2]
+    idle = next(i for i in spare[2:] if devs[i]["kind"] not in ECO.V1_ACTIVE)
+    devs[idle]["occ"] = []                          # (a fixture: no places, at work as long as it runs)
+    devs[stopped]["on"] = False                     # (off before the fall: not the fall's to undo)
     run(H, hive, 100.0, 50.0)
+    ran = {i for i, d in devs.items() if ECO.running(d)}
     H.s.npcs.index["wr0"]["alive"] = False
     run(H, hive, GH + 100.0, 50.0)
     dec = hive["eco"]["decline"]
     failing = dec.get("failing") is not None
+    still = not any(ECO.running(d) for d in devs.values())
+    devs[hurt]["broken"] = True                     # (its anchor broken while it lay still: Devices.on_block_broken's way)
+    w0, t_fail = devs[idle]["wear"], devs[idle]["gt"]
+    run(H, hive, 2 * GH, 50.0)
     dec["fell"] = [{"cell": [hive["x"] + 1, hive["y"] - 14, hive["z"] + 1], "meta": 34}]
     hive["doors"] = {"door:1": {"slack": True, "fell": True}, "door:2": {"slack": True}}
     H.s.npcs.index["wr0"]["alive"] = True
+    back_t = H.now()
     run(H, hive, 50.0, 50.0)
+    now_on = {i for i, d in devs.items() if ECO.running(d)}
+    worn, most = devs[idle]["wear"] - w0, G.WEAR_IDLE * G._PER_GH * 1.5 * (back_t + 50.0 - t_fail) / GH
+    check(still and stopped not in ran and now_on == ran - {hurt} and "off" not in dec and
+          devs[hurt].get("on") is False and devs[stopped].get("on") is False,
+          "U10 its crew back while it fails: the %d machines its fall stopped run again (%d do); one off before it "
+          "stays off, one broken meanwhile waits for its regrowth" % (len(ran), len(now_on)))
+    check(0.0 < worn <= most + 1e-9,
+          "U10 ... the hours it stood still wore a fixture only as one standing still (%.6f, at most %.6f)" %
+          (worn, most))
     walls = hive["eco"]["growth"]["walls"]
     check(failing and dec.get("failing") is None and not hive.get("dead") and
           [w["cell"] for w in walls] == [[hive["x"] + 1, hive["y"] - 14, hive["z"] + 1]] and

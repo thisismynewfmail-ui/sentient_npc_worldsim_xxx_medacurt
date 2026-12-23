@@ -40,8 +40,8 @@ Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t"
 beat), "since" (growth keeps the hive's time from here), "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t"
 (economy.py's), "t", "idle_t", "low_t", "crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "failing"
 (the clock time its crew-less fall began), "out" ({nid: when her walk out of the world ends}), "led" ({nid: when an
-open pen last started her for the gate}), "fell" (the seal-doors it let fall: [{"cell", "meta"}]), "dormant",
-"dormant_t", "why"}; hive["grown"] is the one list of grown devices
+open pen last started her for the gate}), "fell" (the seal-doors it let fall: [{"cell", "meta"}]), "off" (the ids of
+the devices its fall stopped: a stir starts these again, no other), "dormant", "dormant_t", "why"}; hive["grown"] is the one list of grown devices
 (N-17: manager.grow_device appends to it; the cap counts it, and CAP_GROW the queue's entries of a kind with it).
 
 Rules that are this module's own (each written down where it is applied):
@@ -1502,8 +1502,8 @@ def _go_dormant(H, hive, now, why):
 
 
 def _fail(H, hive, now, why):
-    """The crew is gone: the hive fails.  Its machines stop (devices off), the work it had planned is dropped (no
-    Wright to do it) and so are its Keepers' orders (no Keeper), every woman it holds is let go of whatever held her
+    """The crew is gone: the hive fails.  Its machines stop (devices off; dec["off"] remembers which were on, should a
+    crew come back: _stir), the work it had planned is dropped (no Wright to do it) and so are its Keepers' orders (no Keeper), every woman it holds is let go of whatever held her
     (_let_go_all: a device, a gallery stand, a cord, a crown, a pen) and its seal-doors fall from their frames
     (_unseal).  The women are loose in it now - it is alive but crewless (dec["failing"]) until the last of them has
     walked out."""
@@ -1515,7 +1515,10 @@ def _fail(H, hive, now, why):
     g["queue"] = []
     g["up"] = []
     _no_orders(hive)
-    for dev in (hive.get("devices") or {}).values():
+    dec["off"] = []
+    for did, dev in (hive.get("devices") or {}).items():
+        if dev.get("on", True) and not dev.get("broken"):
+            dec["off"].append(did)
         dev["on"] = False
         _touch(H, dev)
     _log(H, hive, "%s falters: its crew is dead, its machines go still and let go of everyone they held, and its "
@@ -1560,6 +1563,7 @@ def _silent(H, hive, now, why):
     dec.pop("failing", None)
     dec.pop("out", None)
     dec.pop("led", None)
+    dec.pop("off", None)
     _no_orders(hive)
     hive["dead"] = True
     hive["eco"]["growth"]["queue"] = []
@@ -1572,8 +1576,23 @@ def _silent(H, hive, now, why):
 
 def _stir(H, hive, now, dec):
     """Units of the hive alive again in a failing hive (none is ever revived by the game; an admin's): it is no longer
-    failing - the doors it let fall are walls to mend (its Wrights put them back, G-19), its women stay loose (its
-    Keepers' to find)."""
+    failing - the machines its fall stopped run again (dec["off"]: one that was off before it stays off, one broken
+    meanwhile waits for its regrowth), the doors it let fall are walls to mend (its Wrights put them back, G-19), its
+    women stay loose (its Keepers' to find)."""
+    ctx = _ctx(H, hive, now, now)
+    devs = hive.get("devices") or {}
+    for dev in devs.values():
+        # (the time it stood still wore it as a machine standing still, and no hand was there to mend it: growth's
+        # clock goes on from now)
+        lt = _time(dev.get("gt"))
+        if lt is not None:
+            _accrue(ctx, dev, lt, now)
+        dev["gt"] = now
+    for did in dec.pop("off", None) or []:
+        dev = devs.get(did)
+        if isinstance(dev, dict) and not dev.get("broken"):
+            dev["on"] = True
+            _touch(H, dev)
     fell = dec.pop("fell", None) or []
     dec.pop("failing", None)
     dec.pop("out", None)
@@ -1601,8 +1620,8 @@ def _let_go_all(H, hive, now, recheck=False):
     release, "gone"), a cord (tether_off "holder_dead": the cord falls slack), a crown (crown_off "power": no chord, it
     goes slack) and a pen (its door has fallen: out of the world she steps out of it).  Each stays the hive's loose
     captive (taken, stage "loose") until she is out of it: the captive mind takes her to the gate through its fallen
-    doors (the router reads her hive from her record) and the beat frees her once she is far enough (ESCAPED_R) - out
-    of the world, _walk_out walks her out."""
+    doors (the router reads her hive from her record) and _walk_out frees her once she is out of its walls - out of the
+    world, it walks her out."""
     mgr = H.s.npcs
     disp = getattr(H.s, "displays", None)
     from . import holds as HOLDS
@@ -1976,6 +1995,6 @@ def view(hive):
         "regrowing": sorted(d["id"] for d in devs if isinstance(d.get("regrow"), dict)),
         "walls": len(g.get("walls") or ()),
         "grown": len(hive.get("grown") or ()), "cap": CAP.get(hive.get("size"), CAP["medium"]),
-        "decline": {k: v for k, v in dec.items() if k not in ("out", "fell", "led")},
+        "decline": {k: v for k, v in dec.items() if k not in ("out", "fell", "led", "off")},
         "women_out": len(dec.get("out") or {}) if isinstance(dec.get("out"), dict) else 0,
     }
