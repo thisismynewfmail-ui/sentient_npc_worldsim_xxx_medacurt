@@ -57,3 +57,6 @@
   points each disagree. Also read: the stage is clamped at 1 while she waits; beam, sling and ship return before the look.
 - verdict_build.py holds everything but the results of batch two (@@F2EV@@, @@F3EV@@, @@BP4@@, @@STATES@@, @@MTW@@, @@MTH@@).
 - 11:59 interim verdict.md / verdict.json written from out/wp14r3-v/run2/verdict_build.py --interim (FAIL, 5 findings); final: same command without a flag once batch two is read.
+
+## Repair 1 (13:00 UTC, Dec 23)
+- [x] npcs.py: findings 1, 2, 5 committed; [ ] tests (ages, mother by her own data, pad half, sec_one_child) [ ] fails-before on out/wp14r3/base (de54ee0 + new test) [ ] mutations [ ] acceptance [ ] docs

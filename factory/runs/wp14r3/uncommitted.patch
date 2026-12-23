@@ -1,0 +1,616 @@
+diff --git a/tests/test_hollow_town_watch.py b/tests/test_hollow_town_watch.py
+index 3a4b2460..428b6d9b 100644
+--- a/tests/test_hollow_town_watch.py
++++ b/tests/test_hollow_town_watch.py
+@@ -31,15 +31,24 @@
+   * no one born in a hive or its pad (decisions): a woman whose pregnancy is due has no birth while she stands in a hive's
+     courtyard, nor in its pad outside the walls - a birth queued for her there waits too, her pregnancy back on her -;
+     once she walks clear the child comes, beside her, clear of every hive and pad in that very tick (never seen in one by
+-    the browsers); npcs._birth itself never sets a child at a mother's place in a hive (where activate put her instead);
++    the browsers); npcs._birth itself never sets a child at a mother's place in a hive or its pad (where activate put her
++    instead);
++  * one pregnancy, one child, and none while the Hollow has her: her town's background job sent before she was taken and back
++    after it brings no child, her pregnancy still hers, one child once she is free and clear; one child too when she had it
++    in the world, or waited in a pad and left the world with it, written to disk meanwhile or not;
+   * the town watch is saved and loaded;
+   * an old save with a townsgirl and a follower of 15 in a hive's courtyard: after the reload both come into the world at
+     its gate spot and are never in it; one of 30 (a man) comes back where he was saved; no error in the game loop.
+ 
++The parts: whoever is given a pregnancy is a woman of 18 to 45 by the world's own data (never by an age a section set:
++may_carry), whoever plays someone grown is grown (cast), and a section that sets ages puts everyone's own back at its end
++(own_ages; checked at the end for the whole world).
++
+     python tests/test_hollow_town_watch.py [seed] [--keep]
+ 
+ The world data goes in a fresh temporary folder (TMPDIR decides where).
+ """
++import functools
+ import json
+ import math
+ import os
+@@ -83,6 +92,8 @@ class FakeWS:
+ class X:
+     app = s = ws = conn = H = W = None
+     minor_hive = travellers = None
++    ages = None             # (while a section runs: whose age it has set, and the age it found - own_ages, set_age)
++    ages0 = {}              # (everyone's own age in the world's data, before any section)
+ 
+ 
+ def load_around(w, x, z, r=3):
+@@ -137,6 +148,59 @@ def ground_spot(x, z, r=8, y_ref=None):
+     return [c[0] + 0.5, (sf if sf is not None else c[1]) + 0.01, c[2] + 0.5]
+ 
+ 
++def own_ages(fn):
++    """A section that sets ages for its parts (set_age): everyone has their own age back when it ends, however it ends."""
++    @functools.wraps(fn)
++    def run(*a, **k):
++        X.ages = {}
++        try:
++            return fn(*a, **k)
++        finally:
++            was, X.ages = X.ages, None
++            mgr = X.s.npcs                              # (the session of now: a section may have reloaded the world)
++            for nid, age in was.items():
++                n, sm = mgr.active.get(nid), mgr.index.get(nid)
++                if sm is not None:
++                    sm["age"] = age
++                if n is not None:
++                    n.age = age
++                else:
++                    rec = mgr.load_record(nid)
++                    if rec is not None and rec.get("age") != age:
++                        rec["age"] = age
++                        mgr._write(rec)
++    return run
++
++
++def note_age(nid, age):
++    if X.ages is None:
++        raise AssertionError("an age set outside a section that puts it back (own_ages)")
++    X.ages.setdefault(nid, float(age))
++
++
++def set_age(o, age):
++    note_age(o.id, o.age)
++    o.age = age
++    (X.s.npcs.index.get(o.id) or {})["age"] = age
++
++
++def grown(o):
++    """Grown by their own data - never by an age a section gave them."""
++    return o.age >= 18.0 and X.ages0.get(o.id, o.age) >= 18.0 and o.id not in (X.ages or {})
++
++
++def cast(pool, parts):
++    """People of the pool for the parts, in their order: "g" someone grown by their own data, "y" anyone (their age set
++    down for the part).  The grown are chosen first; None where there is nobody left."""
++    left, out = list(pool), [None] * len(parts)
++    for kind in "gy":
++        for i, k in enumerate(parts):
++            if k == kind:
++                out[i] = next((o for o in left if kind == "y" or grown(o)), None)
++                left = [o for o in left if o is not out[i]]
++    return out
++
++
+ def cands(n):
+     br = X.s.npcs.brains.get(n.id)
+     return [(c[1].name, round(c[0], 2)) for c in sorted(br.candidates(X.s.npcs), key=lambda c: -c[0])] if br else []
+@@ -388,6 +452,7 @@ def sec_curfew():
+     check(not rec["curfew"], "by day, no curfew")
+ 
+ 
++@own_ages
+ def sec_minors():
+     """Audit C1(a), (c), (d): adults only, everywhere a hive touches."""
+     s, H, W, mgr, p = X.s, X.H, X.W, X.s.npcs, X.s.player
+@@ -402,10 +467,11 @@ def sec_minors():
+             and not o.d.get("party") and o.age >= 12 and not o.sleeping]
+     if not check(len(folk) >= 4, "four people of %s in the world (%d)" % (s.town_by_id[tid]["name"], len(folk))):
+         return
+-    g17, g18, kid, young = folk[:4]
++    g17, g18, kid, young, adult_k, ad = cast(folk, "ygyygg")
++    if not check(None not in (g17, g18, kid, young), "... one of them grown by the world's own data"):
++        return
+     for o, age in ((g17, 17.9), (g18, 18.0), (kid, 15.0), (young, 15.0)):
+-        o.age = age
+-        (mgr.index.get(o.id) or {})["age"] = age
++        set_age(o, age)
+     for o in (g17, g18):
+         o.d["profession"] = "guard"
+         o.stats["courage"] = 0.9
+@@ -476,7 +542,7 @@ def sec_minors():
+         mgr.release(vid)
+     ticks(10)
+     # -- a kin of 15 searches only clear of every hive -------------------------------------------------------------------
+-    actors = {o.id for o in folk[:6]}
++    actors = {o.id for o in (g17, g18, kid, young, adult_k, ad) if o is not None}
+     vic = next((nid for nid, sm in mgr.index.items() if sm.get("town") == tid and sm.get("alive") and sm.get("sex") == "f"
+                 and 20 <= sm.get("age", 0) < 60 and not sm.get("ax") and nid not in actors and not sm.get("party")), None)
+     if vic is not None and vic in mgr.active:
+@@ -488,10 +554,6 @@ def sec_minors():
+         if m is not None:
+             m["pos"] = [go[0] + 0.5, go[1], go[2] + 0.5]          # (she was last seen at the hive's very gate)
+             m["kin_told"] = []
+-        adult_k = folk[4] if len(folk) > 4 else None
+-        if adult_k is not None:
+-            adult_k.age = 30.0
+-            (mgr.index.get(adult_k.id) or {})["age"] = 30.0
+         sp = W._search_pos(tid, m) if m else None
+         W._tell(kid, tid, vic, now)
+         if adult_k is not None:
+@@ -566,10 +628,6 @@ def sec_minors():
+                   "kin keeps it (%s)" % (pk3, TW.minor_clear(H, pk3) if pk3 else None, pa3))
+     # -- a follower of 15 stops short of the hive and waits at its gate -------------------------------------------------
+     X.minor_hive = hive
+-    ad = folk[5] if len(folk) > 5 else None
+-    if ad is not None:
+-        ad.age = 30.0
+-        (mgr.index.get(ad.id) or {})["age"] = 30.0
+     spot = RT.gate_spot(H, hive)
+     load_around(s.world, hive["x"], hive["z"], 5)
+     gi = hive["a"].get("gate_in")
+@@ -769,6 +827,7 @@ def sec_minors():
+     young.d["party"] = False
+ 
+ 
++@own_ages
+ def sec_minor_travel():
+     """Audit C1(c), fast travel: the player travels to a hive he has walked into, with followers of 15 and 17 and one of 30.
+     The journey sets its companions down beside him, before the hive's very gate (sim/travel.py) - the young ones never
+@@ -794,10 +853,11 @@ def sec_minor_travel():
+             and not o.d.get("party") and o.age >= 12 and not o.sleeping and not o.d.get("collar") and not o.d.get("display")]
+     if not check(len(folk) >= 4, "four people of %s in the world to travel with (%d)" % (t["name"], len(folk))):
+         return
+-    y15, y17, a30, gone = folk[:4]
++    y15, y17, a30, gone = cast(folk, "yygy")
++    if not check(None not in (y15, y17, a30, gone), "... one of them grown by the world's own data"):
++        return
+     for o, age in ((y15, 15.0), (y17, 17.0), (a30, 30.0), (gone, 15.0)):
+-        o.age = age
+-        (mgr.index.get(o.id) or {})["age"] = age
++        set_age(o, age)
+         p.party = [x for x in (p.party or []) if x != o.id] + [o.id]
+         o.d["party"] = True
+         o.d.pop("party_wait", None)
+@@ -914,6 +974,7 @@ def sec_minor_travel():
+     X.travellers = (y15, y17, a30)
+ 
+ 
++@own_ages
+ def sec_minor_noise():
+     """Audit C1(a) (decisions: no one under 18 is ever routed into a hive - curious townsfolk too): a call for help from a
+     hive's courtyard, the gate broken as a player's pickaxe leaves it.  A curious girl of 15 and a guard of 17 standing at
+@@ -951,8 +1012,7 @@ def sec_minor_noise():
+     check(doors and all(not w.get(*c_[0]) for c_ in doors), "the gate's doors broken (%d blocks)" % len(doors))
+     set_hour(10.0)
+     for o, age, prof in ((kid, 15.0, None), (g17, 17.0, "guard"), (adult, 30.0, None)):
+-        o.age = age
+-        (mgr.index.get(o.id) or {})["age"] = age
++        set_age(o, age)
+         if prof:
+             o.d["profession"] = prof
+         o.tags["curious"] = 0.95
+@@ -1050,13 +1110,13 @@ def young_folk(n, exclude=()):
+             not (mgr.index.get(o.id) or {}).get("ax") and not theirs(o) and o.age >= 12 and o.id not in exclude][:n]
+ 
+ 
+-def actors(n, most=600):
+-    """young_folk(n), the world ticked on a little (at most `most` ticks) while fewer are about."""
+-    folk, k = young_folk(n), 0
+-    while len(folk) < n and k < most:
++def actors_for(parts, most=600):
++    """cast(young_folk, parts), the world ticked on a little (at most `most` ticks) while someone is missing."""
++    folk, k = cast(young_folk(400), parts), 0
++    while None in folk and k < most:
+         ticks(20)
+         k += 20
+-        folk = young_folk(n)
++        folk = cast(young_folk(400), parts)
+     return folk
+ 
+ 
+@@ -1080,7 +1140,7 @@ def actors_and_man(n, most=600):
+     k = 0
+     while True:
+         pool = young_folk(400)
+-        man = next((o for o in pool if o.sex == "m"), None)
++        man = next((o for o in pool if o.sex == "m" and grown(o)), None)
+         folk = [o for o in pool if o is not man][:n]
+         if (man is not None and len(folk) >= n) or k >= most:
+             return folk, man
+@@ -1088,11 +1148,11 @@ def actors_and_man(n, most=600):
+         k += 20
+ 
+ 
+-def away_one(tid=None, exclude=()):
++def away_one(tid=None, exclude=(), test=None):
+     """Someone out of the world (alive, nobody's - not the Hollow's, not in the party, not held in a field or on a chain -,
+     not travelling, not in a capsule, not away on an expedition): of the town tid, or (tid None) of any town, the towns
+     farthest from the player first - where no activation pass reaches her, whatever her background life makes of her
+-    record meanwhile.  None if there is nobody."""
++    record meanwhile.  test(nid, index entry): only one it holds for.  None if there is nobody."""
+     s, mgr = X.s, X.s.npcs
+     px, pz = s.player.pos[0], s.player.pos[2]
+     towns = [t for t in s.towns if not t.get("destroyed") and (tid is None or t["id"] == tid)]
+@@ -1108,15 +1168,12 @@ def away_one(tid=None, exclude=()):
+                 continue
+             if (sm.get("loc") or {}).get("kind") == "travel" or mgr.load_record(nid) is None:
+                 continue
++            if test is not None and not test(nid, sm):
++                continue
+             return nid
+     return None
+ 
+ 
+-def set_age(o, age):
+-    o.age = age
+-    (X.s.npcs.index.get(o.id) or {})["age"] = age
+-
+-
+ def stand_at(o, q):
+     """Someone set down at q, standing: whatever they were doing is ended first - an action's own stop may put them back
+     where it began (a seat's stand spot, a bed: ai/actions.py), which after the move would undo it; NPCManager._minors_out
+@@ -1139,6 +1196,7 @@ def join_party(o, on=True):
+     (mgr.index.get(o.id) or {})["party"] = bool(on)
+ 
+ 
++@own_ages
+ def sec_minor_out():
+     """Audit C1, npcs._minors_out alone (no journey, no walk): one of 15 set down in a hive's courtyard - a follower of the
+     player's and a townsgirl who follows no one - stands at its gate spot after one tick of the world, and is never in the
+@@ -1147,15 +1205,15 @@ def sec_minor_out():
+     from sentient.hollow import route as RT
+     from sentient.ai import nav
+     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
+-    folk = young_folk(3)                             # (the travellers, as a rule)
+-    if len(folk) < 3:                                # (else people of the start town by day, set down here as they are)
++    folk = cast(young_folk(400), "yyg")              # (the travellers, as a rule)
++    if None in folk:                                 # (else people of the start town by day, set down here as they are)
+         to_start_town()
+-        folk = actors(3)
++        folk = actors_for("yyg")
+     load_around(s.world, hive["x"], hive["z"], 4)
+     spot = RT.gate_spot(H, hive)
+     cells = court_cells(hive, 3)
+-    if not check(len(folk) >= 3 and len(cells) >= 3, "three people and three places in %s's courtyard (%d, %d)" % (
+-            hive["name"], len(folk), len(cells))):
++    if not check(None not in folk and len(cells) >= 3, "three people, one of them grown, and three places in %s's "
++                 "courtyard (%s, %d)" % (hive["name"], [getattr(o, "id", None) for o in folk], len(cells))):
+         return
+     f15, k15, a30 = folk
+     for o, age in ((f15, 15.0), (k15, 15.0), (a30, 30.0)):
+@@ -1194,6 +1252,7 @@ def sec_minor_out():
+     join_party(f15, False)
+ 
+ 
++@own_ages
+ def sec_minor_founded():
+     """Audit C1, a hive founded round people (F6 "Hive here", which keeps no distance from a town; a rolled or a ship's
+     founding grows through the same job): a wanderer of 15 standing where its compound rises, one of 15 in its pad outside
+@@ -1269,13 +1328,13 @@ def sec_minor_founded():
+         q_pad = find(lambda q: not g.inside(q, 0.0) and g.inside(q, RT.MINOR_PAD - 2.0), g.world(lc), 0, 4)
+         if q_pad is not None:
+             break
+-    folk = actors(4)
++    folk = actors_for("yyyg")
+     # the girl out of the world: from any town's records, the farthest town first (the start town's people may all be in
+     # the world by now - the player stands in it)
+-    oow = away_one(exclude={o.id for o in folk})
+-    if not check(len(folk) >= 4 and oow is not None and None not in (q_in, q_in2, q_in3, q_pad),
++    oow = away_one(exclude={o.id for o in folk if o is not None})
++    if not check(None not in folk and oow is not None and None not in (q_in, q_in2, q_in3, q_pad),
+                  "four people in the world and one out of it, three places where its compound will rise and one in its pad "
+-                 "outside the walls (%d, %s; %s %s %s %s)" % (len(folk), oow, q_in, q_in2, q_in3, q_pad)):
++                 "outside the walls (%s, %s; %s %s %s %s)" % ([getattr(o, "id", None) for o in folk], oow, q_in, q_in2, q_in3, q_pad)):
+         return
+     w15, p15, f1799, a30 = folk
+     for o, age in ((w15, 15.0), (p15, 15.0), (f1799, 17.99), (a30, 30.0)):
+@@ -1356,6 +1415,7 @@ def sec_minor_founded():
+     on = None
+     if court:
+         smo = mgr.index.get(oow) or smo
++        note_age(oow, smo["age"])
+         smo["age"] = 15.0
+         smo["pos"], smo["pos_valid"] = list(court[0]), True
+         on = mgr.activate(oow)
+@@ -1369,6 +1429,34 @@ def sec_minor_founded():
+     X.founded = hv
+ 
+ 
++def may_carry(nid, sm):
++    """May a section give this one a pregnancy?  Only a woman of 18 to 45 by the world's own data - her age as she has it
++    and as the world had it before any section, no section's - who carries none of her own."""
++    age = float(sm.get("age") or 0.0)
++    return (sm.get("sex") == "f" and 18.0 <= age <= 45.0 and 18.0 <= X.ages0.get(nid, age) <= 45.0 and
++            nid not in (X.ages or {}) and not sm.get("preg"))
++
++
++def grown_woman(at, exclude=(), most=600):
++    """A woman who may_carry in the world, awake: one about (the world ticked on a little for one), else one out of the
++    world brought in at `at`; or None."""
++    mgr = X.s.npcs
++    k = 0
++    while k <= most:
++        for o in young_folk(400, exclude):
++            if not o.sleeping and not o.body.pregnant and 18.0 <= o.age <= 45.0 and \
++                    may_carry(o.id, mgr.index.get(o.id) or {}):
++                return o
++        if k == 0:
++            nid = away_one(exclude=exclude, test=may_carry)
++            o = mgr.activate(nid, at=list(at)) if nid is not None else None
++            if o is not None and not o.body.pregnant:
++                return o
++        ticks(20)
++        k += 20
++    return None
++
++
+ def look_ahead(t, n=200):
+     """Ticks (of 0.05 s) from the clock at t until the NPC manager's next five-second look at the body
+     (npcs._update_npc: a due pregnancy is looked at then), or None."""
+@@ -1464,23 +1552,14 @@ def sec_birth_clear():
+         wn = math.hypot(wx, wz) or 1.0
+         q_pl = find(lambda q: RT.minor_hive(H, q) is None and math.dist((q[0], q[2]), (q_out[0], q_out[2])) >= 5.0,
+                     [q_out[0] + wx / wn * 8.0, q_out[1], q_out[2] + wz / wn * 8.0])
+-    mom, k = None, 0
+-    while k <= 600:
+-        mom = next((o for o in young_folk(400) if o.sex == "f" and not o.sleeping), None)
+-        if mom is not None:
+-            break
+-        ticks(20)
+-        k += 20
++    mom = grown_woman(q_out) if q_out is not None else None
+     if not check(court and None not in (q_pad, q_out, q_pl) and mom is not None,
+-                 "a woman in the world and places by %s: in its courtyard, in its pad on the open ground outside the walls, "
++                 "a grown woman (by the world's own data) in the world and places by %s: in its courtyard, in its pad on the open ground outside the walls, "
+                  "clear of it beyond, a short walk away (%s; %s %s %s)" % (hive["name"], getattr(mom, "id", None), court[:1],
+                                                                            q_pad, q_out)):
+         return
+     p_was = list(p.pos)
+     p.pos = [q_pl[0], q_pl[1] - 0.01, q_pl[2]]                   # (the player outside, beyond her way out)
+-    if mom.age < 18.0 or mom.age > 45.0:
+-        set_age(mom, 28.0)
+-    mom.body.pregnant = None
+     br = mgr.brains.get(mom.id)
+     if br is not None and br.current is not None:
+         br.finish(mgr, interrupted=True)
+@@ -1639,21 +1718,23 @@ def sec_birth_clear():
+                  math.dist((kid.pos[0], kid.pos[2]), (mom.pos[0], mom.pos[2])) if kid is not None else -1.0,
+                  [round(v, 1) for v in kid.pos] if kid is not None else None, seen[:2],
+                  sorted(acts.items(), key=lambda kv: -kv[1])[:4], [round(v, 1) for v in mom.pos]))
+-        # (4) npcs._birth itself, for a mother standing in the courtyard (whatever queued it): the child is never set at
+-        # her place there - she stays where NPCManager.activate put her (her home here: clear)
+-        load_around(s.world, home[0], home[2], 1)
+-        stand(court[0])
+-        k3 = len(births)
+-        mgr._birth({"mother": mom.id, "father": None, "t": s.clock.t})
+-        b3 = born(births[k3:])
+-        kid3 = mgr.active.get(b3[0]["new"][0]) if b3 and b3[0]["new"] else None
+-        check(kid3 is not None and RT.minor_hive(H, kid3.pos) is None and
+-              math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) > 2.0,
+-              "... and npcs._birth for a mother standing in the courtyard never sets the child at her place there: the "
+-              "child stays where NPCManager.activate put her (%s, %.0f m off; clear %s)" % (
+-                  [round(v, 1) for v in kid3.pos] if kid3 is not None else None,
+-                  math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) if kid3 is not None else -1.0,
+-                  kid3 is not None and RT.minor_hive(H, kid3.pos) is None))
++        # (4) npcs._birth itself, for a mother standing in the courtyard, then in the pad outside the walls (whatever queued
++        # it): the child is never set at her place there - she stays where NPCManager.activate put her (her home here: clear)
++        for where, q in (("the courtyard", court[0]), ("the pad outside the walls", q_pad)):
++            load_around(s.world, home[0], home[2], 1)
++            stand(q)
++            k3 = len(births)
++            mgr._birth({"mother": mom.id, "father": None, "t": s.clock.t})
++            b3 = born(births[k3:])
++            kid3 = mgr.active.get(b3[0]["new"][0]) if b3 and b3[0]["new"] else None
++            check(kid3 is not None and RT.minor_hive(H, mom.pos) is hive and RT.minor_hive(H, kid3.pos) is None and
++                  math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) > 2.0,
++                  "... and npcs._birth for a mother standing in %s never sets the child at her place there: the "
++                  "child stays where NPCManager.activate put her (%s, %.0f m off; clear %s; the Hollow has her: %s)" % (
++                      where, [round(v, 1) for v in kid3.pos] if kid3 is not None else None,
++                      math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) if kid3 is not None else -1.0,
++                      kid3 is not None and RT.minor_hive(H, kid3.pos) is None, (mgr.index.get(mom.id) or {}).get("ax")))
++        X.birth_places = (hive, list(q_pad), list(q_out), list(q_pl))
+     finally:
+         del mgr._birth
+         del s._send_entities
+@@ -1661,9 +1742,169 @@ def sec_birth_clear():
+         if mom.id in mgr.active:
+             stand(q_out)                                # (out of the courtyard again)
+         mom.body.pregnant = None
++        (mgr.index.get(mom.id) or {})["preg"] = None
+         p.pos = list(p_was)                             # (the player back where the section found him: by the town)
+ 
+ 
++def sec_one_child():
++    """Decisions (no birth in the Hollow), the paths round the world: one pregnancy, one child - and none while the Hollow has
++    her.  (a) Her town's background job is out when the Hollow takes her, and comes back with her birth: no child while she
++    is the hive's (npcs._merge_bg; nor by the queue, nor by npcs._birth itself), her pregnancy still hers, and exactly one
++    once she is out and clear.  (b) Due in the world, or having waited in a hive's pad and left the world with it; written to
++    disk meanwhile or not: exactly one child, whether she is in the world, in her town's life or back again."""
++    s, H, mgr, p = X.s, X.H, X.s.npcs, X.s.player
++    from sentient.sim import background as BG
++    if not check(getattr(X, "birth_places", None) is not None, "the places of the section before"):
++        return
++    hive, q_pad, q_out, q_pl = X.birth_places
++    p_was = list(p.pos)
++    p.pos = [q_pl[0], q_pl[1] - 0.01, q_pl[2]]
++    load_around(s.world, hive["x"], hive["z"], 5)
++    set_hour(10.0)
++    births, away = [], set()
++    real_birth, real_act = mgr._birth, mgr.activate
++
++    def birth(ev):
++        before = set(mgr.index)
++        r_ = real_birth(ev)
++        births.extend((ev["mother"], nid) for nid in mgr.index if nid not in before)
++        return r_
++
++    def activate(nid, *a, **k):                         # (who is away stays away until the section wants her back)
++        return None if nid in away else real_act(nid, *a, **k)
++
++    def of(nid):
++        return sum(1 for m_, _ in births if m_ == nid)
++
++    def due(ahead=0.0):
++        t = s.clock.t + ahead
++        return {"father": None, "t0": round(t - s.clock.months_to_seconds(9), 1), "due": round(t, 1)}
++
++    def through_look(o, q):
++        for _ in range(130):
++            o.pos, o.vel, o.sleeping, o.sitting = list(q), [0.0, 0.0, 0.0], False, None
++            o.mind.emotions["fear"] = 0.0
++            ticks(1)
++            if looked(s.clock.t):
++                ticks(1)
++                return True
++        return False
++
++    def town_life(nid, jobs):
++        # (a quarter of a day from job to job: whoever left the world in a hive's pad is there yet - and her child waits -
++        # until her own life takes her somewhere else: home for the night at the latest)
++        t = s.town_by_id[mgr.index[nid]["town"]]
++        for i in range(jobs):
++            mgr._merge_bg(BG.simulate_town(mgr._bg_job(t, 300.0, s.clock.t + 300.0 * i)))
++            ticks(2)
++    mgr._birth, mgr.activate = birth, activate
++    used = set()
++    try:
++        # (a) the job out before the taking, back after it
++        nid = away_one(test=may_carry)
++        if check(nid is not None, "a grown woman (by the world's own data) out of the world"):
++            used.add(nid)
++            away.add(nid)
++            sm = mgr.index[nid]
++            sm["preg"] = due(-5.0)
++            t = s.town_by_id[sm["town"]]
++            res = BG.simulate_town(mgr._bg_job(t, 60.0, s.clock.t))
++            told = any(e["kind"] == "birth" and e["mother"] == nid for e in res["events"])
++            H.abduct_record(hive, nid, how="raid", by=None)
++            has = sm.get("ax")
++            mgr._merge_bg(res)
++            ticks(2)
++            n1, kept1 = of(nid), bool(sm.get("preg"))
++            mgr.birth_q.append({"mother": nid, "father": None, "t": s.clock.t})
++            ticks(1)
++            n2 = of(nid)
++            mgr._birth({"mother": nid, "father": None, "t": s.clock.t})
++            n3 = of(nid)
++            check(told and has and n1 == 0 and n2 == 0 and n3 == 0 and kept1 and bool(sm.get("preg")),
++                  "decisions: her town's job, sent before %s took her, comes back with her birth (%s): no child while the "
++                  "Hollow has her (%s) - merged %d, queued %d, npcs._birth itself %d - and her pregnancy is hers yet (%s, %s)"
++                  % (hive["name"], told, has, n1, n2, n3, kept1, bool(sm.get("preg"))))
++            away.discard(nid)
++            n = mgr.active.get(nid) or H.activate(nid)
++            if check(n is not None, "... she is in the world, in the hive"):
++                if n.d.get("ahold"):
++                    H.devices.release(n, "admin")
++                through_look(n, q_out)                  # (set down clear of the hive, but the Hollow's yet)
++                n4, has4 = of(nid), sm.get("ax")
++                H.escaped(nid, hive, why="escaped")
++                got = through_look(n, q_out) and through_look(n, q_out)
++                check(n4 == 0 and has4 and got and of(nid) == 1 and not n.body.pregnant and not sm.get("preg"),
++                      "... none out in the open while she is its captive still (%d; %s), and once she is free and clear "
++                      "exactly one (%d)" % (n4, has4, of(nid)))
++                n.body.pregnant = None
++            sm["preg"] = None
++        # the same job, and she comes into the world meanwhile: born there, or by the job - never both
++        nid = away_one(exclude=used, test=may_carry)
++        if check(nid is not None, "another grown woman (by the world's own data) out of the world"):
++            used.add(nid)
++            sm = mgr.index[nid]
++            sm["preg"] = due(-5.0)
++            res = BG.simulate_town(mgr._bg_job(s.town_by_id[sm["town"]], 60.0, s.clock.t))
++            told = any(e["kind"] == "birth" and e["mother"] == nid for e in res["events"])
++            n = mgr.activate(nid, at=list(q_out))
++            got = n is not None and through_look(n, q_out)
++            n1 = of(nid)
++            mgr._merge_bg(res)
++            ticks(2)
++            got = got and through_look(n, q_out)
++            check(told and got and n1 == 1 and of(nid) == 1 and not n.body.pregnant,
++                  "her town's job (with her birth: %s) back after she came into the world and had her child there (%d): no "
++                  "second one (%d)" % (told, n1, of(nid)))
++            if n is not None:
++                n.body.pregnant = None
++            sm["preg"] = None
++        # (b) the four ways
++        for waits in (False, True):
++            for saved in (False, True):
++                case = "%s, %s" % ("waited in the pad and left the world" if waits else "due in the world, clear of the hives",
++                                   "written to disk meanwhile" if saved else "not written meanwhile")
++                n = grown_woman(q_out, exclude=used)
++                if not check(n is not None, "%s: a grown woman (by the world's own data)" % case):
++                    continue
++                nid = n.id
++                used.add(nid)
++                stand_at(n, q_pad if waits else q_out)
++                mgr._write(n.to_json())                 # (her record as it was before: without it)
++                n.body.pregnant = due(0.0 if waits else 1.0)
++                if waits:
++                    through_look(n, q_pad)
++                if saved:
++                    mgr.sync_record(n)
++                    mgr._write(n.to_json())
++                if not waits:
++                    through_look(n, q_out)
++                    through_look(n, q_out)
++                in_world = of(nid)
++                away.add(nid)
++                mgr.release(nid)
++                left = bool(mgr.index[nid].get("preg"))
++                town_life(nid, 6)      # (a day and a half)
++                in_town = of(nid) - in_world
++                away.discard(nid)
++                n = mgr.active.get(nid) or mgr.activate(nid, at=list(q_out))
++                if n is not None:
++                    through_look(n, q_out)
++                    through_look(n, q_out)
++                check(n is not None and of(nid) == 1 and (in_world, in_town) == ((0, 1) if waits else (1, 0)) and
++                      left == waits and not n.body.pregnant,
++                      "one pregnancy, one child (%s): in the world %d, in her town's life %d (she left the world with it: "
++                      "%s), back in the world %d; in all %d" % (case, in_world, in_town, left, of(nid) - in_world - in_town,
++                                                                of(nid)))
++                if n is not None:
++                    n.body.pregnant = None
++                mgr.index[nid]["preg"] = None
++    finally:
++        del mgr._birth
++        del mgr.activate
++        p.pos = list(p_was)
++
++
++@own_ages
+ def sec_minor_reload():
+     """Audit C1, an old save (before WP-14 a minor could walk in through a broken gate): a townsgirl of 15 and a follower of
+     15 saved standing in a hive's courtyard, and one of 30 beside them.  After the reload neither girl is ever in the hive:
+@@ -1764,7 +2005,8 @@ SECTIONS = [("one of them in the street", sec_true_form), ("a Mask by night", se
+             ("a call for help from a hive: no minor goes in", sec_minor_noise),
+             ("set down in a hive's courtyard: the backstop alone", sec_minor_out),
+             ("a hive founded round the young", sec_minor_founded),
+-            ("no one born in a hive or its pad", sec_birth_clear), ("saved and loaded", sec_persist),
++            ("no one born in a hive or its pad", sec_birth_clear),
++            ("one pregnancy, one child; none while the Hollow has her", sec_one_child), ("saved and loaded", sec_persist),
+             ("an old save with the young in a hive, reloaded", sec_minor_reload)]
+ 
+ 
+@@ -1803,6 +2045,7 @@ def main():
+                 break
+         check(X.H.hives and X.W is not None, "hives, and the town watch (%d hives)" % len(X.H.hives))
+         ticks(100)
++        X.ages0 = {nid: float(sm["age"]) for nid, sm in X.s.npcs.index.items() if sm.get("age") is not None}
+         for name, fn in SECTIONS:
+             print("-- " + name, flush=True)
+             try:
+@@ -1810,6 +2053,10 @@ def main():
+             except Exception:
+                 traceback.print_exc()
+                 check(False, "%s: the checks ran to the end" % name)
++        now = {nid: float(sm["age"]) for nid, sm in X.s.npcs.index.items() if nid in X.ages0 and sm.get("age") is not None}
++        # (the world's own ageing in the days the sections take: a little over half a year)
++        off = [(nid, round(X.ages0[nid], 2), round(a, 2)) for nid, a in now.items() if not -0.1 <= a - X.ages0[nid] <= 1.5]
++        check(not off, "everyone a section gave another age has their own back (%s)" % off[:4])
+         check(not errors.counts(), "no error in the game loop (%s)" % (errors.counts(),))
+     finally:
+         try:
