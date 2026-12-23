@@ -483,11 +483,12 @@ class Lexicon(Kind):
 
     # ------------------------------------------------------------------------------------------------- the hive's own hands
     def carry(self, H, hive, dev, by=None):
-        """The `carry` chore: a Drone lays a load from the vaults on the tray."""
+        """The `carry` chore: a Drone lays a load from the vaults on the tray (or finds them bare by now: the errand is over)."""
         pr = self._pr(dev)
-        if not hive_hand(H, hive, by) or dev.get("broken") or f_(pr.get("load")) >= Q_LOW or not waiting(hive, 1):
+        if not hive_hand(H, hive, by) or dev.get("broken") or f_(pr.get("load")) >= Q_LOW:
             return False
-        self._load(pr, H.now())
+        if waiting(hive, 1):
+            self._load(pr, H.now())
         self._show(hive, dev, dev.setdefault("st", self.st0(dev)), pr, False, H.now())
         H.devices.touch(dev, now=True)
         return True
