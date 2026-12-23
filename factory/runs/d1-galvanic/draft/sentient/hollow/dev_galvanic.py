@@ -6,6 +6,7 @@ One rule each, and everything else (the ledger, the panel, the tile, her mind) r
     state(dev, slot, entry)   what a seat is to the string: "cell", "bridged" (empty, or by the player), "shunt", "eased"
     quality(entry)            a cell's quality: her stamina, less what strain takes over 0.5 (panel_math.galvanic_q)
     opener(ah)                does her will hold the string open?  (it drops for all eight)
+    sharer(ah)                how much of her weakest neighbour's weight she takes on
     load(share, near, helped) how hard the string draws on her: a sharer's extra, a sharer's relief
     tire(strain, k, h)        strain after h game hours at that load, in closed form (tick, bg and exposure all use it)
     Line(H, hive, dev)        the eight of them as they are now: one reading, shared by whatever asks
@@ -92,6 +93,11 @@ def opener(ah):
     return KS.will(ah, "open", OPEN_BG) > OPEN_AT
 
 
+def sharer(ah):
+    """How much of a neighbour's weight she takes on (kindspec.will, flag share); out of the world SHARE_BG on the whole."""
+    return KS.will(ah, "share", SHARE_BG)
+
+
 def load(share, near, helped):
     """How hard the string draws on her, 1.0 a cell alone.  share: her will to share, near: has she a neighbour on the
     string, helped: the sum of the neighbours' shares that fall to her as their weakest."""
@@ -128,7 +134,7 @@ class Line:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
             if near:
                 e = seats[i]
-                self.share[i] = KS.will(e["ah"] if e["world"] else None, "share", SHARE_BG)
+                self.share[i] = sharer(e["ah"] if e["world"] else None)
                 if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals
                     near = [min(near, key=lambda j: (self.q[j], -f_(self.med[j].get("strain")), j))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
@@ -200,6 +206,14 @@ def tire(strain, k, h):
         y = 1.0 - (strain - TAPER) / w
         strain = min(SHUNT, TAPER + w * (1.0 - y * math.exp(-r * h / w)))
     return strain, (strain - s0) / STRAIN_H
+
+
+def lasts(strain, k):
+    """Game hours until her cell lets go of her at load k (tire's time to the shunt)."""
+    r = STRAIN_H * k
+    w = (SHUNT - TAPER) / TAPER_K
+    left = 1.0 - max(0.0, strain - TAPER) / w           # (the taper's pace where she is on it; 1 - TAPER_K at the shunt)
+    return max(0.0, TAPER - strain) / r + w / r * math.log(left / (1.0 - TAPER_K))
 
 
 def salt_f(dev):
@@ -412,32 +426,34 @@ class Galvanic(Kind):
 
     # ------------------------------------------------------------------ her body
     def _draw(self, k, med, h):
-        """One woman, h game hours at load k: strain up while she is a cell, down while she is not.  Returns her worked
-        hours."""
+        """One woman, h game hours at load k: strain up while she is a cell, down while she is not - and for what is left
+        of the step once her cell has let go of her.  Returns (her worked hours, did it let go)."""
         s0 = f_(med.get("strain"))
-        if k > 0.0:
+        if k > 0.0 and s0 < SHUNT:
             med["strain"], worked = tire(s0, k, h)
-            return worked
+            spent = med["strain"] >= SHUNT - 1e-6
+            if spent:
+                med["strain"] = SHUNT - REST_H * max(0.0, h - lasts(s0, k))
+            return worked, spent
         if s0 > 0.0:
             med["strain"] = max(0.0, s0 - REST_H * h)
-        return 0.0
+        return 0.0, s0 >= SHUNT - 1e-6
 
-    def _shunt(self, H, dev, slot, nid, med):
+    def _shunt(self, H, dev, slot, nid, spent):
         """Her cell lets go of her at 0.7 and stays so until she is out of the seat.  True the once."""
-        if f_(med.get("strain")) < SHUNT - 1e-6 or place(dev, slot)["shunt"]:
+        if not spent or place(dev, slot)["shunt"]:
             return False
         seat(dev, slot)["shunt"] = True
-        med["strain"] = SHUNT
         H.devices.log(dev, "shunt", 1, name=first(H, nid))
         return True
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         ev = []
         ln, med, b = self.line(H, hive, dev), med_of(n), n.body
-        worked = self._draw(ln.load(slot), med, dtc / GH)
+        worked, spent = self._draw(ln.load(slot), med, dtc / GH)
         if worked > 0.0 and b.energy > ENERGY_FLOOR:
             b.energy = max(ENERGY_FLOOR, b.energy - ENERGY_H * worked)
-        if self._shunt(H, dev, slot, n.id, med):
+        if self._shunt(H, dev, slot, n.id, spent):
             ev.append("shunt")
         up, was = ln.on and ln.who is None and not ln.quiet(), ah.get("up")
         if was is not None and bool(was) != up:
@@ -464,11 +480,11 @@ class Galvanic(Kind):
         med, pr = sm_med(sm), dev.get("proc") or {}
         # the loads of this step, as the string stood when it began: whoever is reckoned first is not off it for the rest
         ld = pr.get("ld") if f_(pr.get("ldt"), -1.0) >= now - 0.01 else None
-        worked = self._draw(ld[slot] if ld else self.line(H, hive, dev).load(slot), med, dtc / GH)
+        worked, spent = self._draw(ld[slot] if ld else self.line(H, hive, dev).load(slot), med, dtc / GH)
         if worked > 0.0:
             p = seat(dev, slot)
             p["away_h"] = f_(p.get("away_h")) + worked
-        self._shunt(H, dev, slot, nid, med)
+        self._shunt(H, dev, slot, nid, spent)
         self._show(H, hive, dev, 0.0)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):

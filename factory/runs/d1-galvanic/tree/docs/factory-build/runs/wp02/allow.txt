@@ -1,0 +1,26 @@
+# WP-02 Generator v2, part 2 - the files plan.md's WP-02 section lists (and Appendix A gives it), plus its new files.
+sentient/hollow/hive_gen2.py
+sentient/hollow/hive2/*
+sentient/hollow/stamp.py
+sentient/hollow/site.py
+sentient/hollow/route.py
+sentient/hollow/manager.py
+sentient/hollow/alien_actions.py
+sentient/hollow/captive_mind.py
+sentient/hollow/holds.py
+sentient/hollow/town_watch.py
+# Appendix A: alien_mind.py is WP-02 -> WP-23
+sentient/hollow/alien_mind.py
+# new file of this package: the founding job (LAYOUT 17.4 FoundJob)
+sentient/hollow/found.py
+tests/test_hive_gen2.py
+tests/hivewalk.py
+tests/test_hollow_route.py
+tests/test_hollow_site2.py
+tests/test_hollow.py
+# part 1 (LAYOUT 21.1): the v1 pin and its digests (new files of this package)
+tests/test_hive_v1_pin.py
+tests/data/hive_gen_v1.sha1
+docs/hollow.md
+docs/testing.md
+tools/hive_plans.py

@@ -23,3 +23,4 @@ light tests/test_hollow_minds2.py
 heavy tests/test_hollow.py
 heavy tests/test_hollow_controls_fuzz.py --kind galvanic
 browser tests/test_hollow_shaders.py
+light tests/test_hollow_people.py

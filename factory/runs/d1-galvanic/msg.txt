@@ -1,8 +1,7 @@
-Galvanic String: live
+Galvanic String: its row says every verb, and who reads her will
 
-The machine, her mind, the panel and the pictures are done: hives of the second
-generation build it in their Coil Hall. A string that was never stopped runs
-in the browser too.
+The rows' dump (tools/dump_kindspec.py) reads the rows alone, without the
+panel's table; and the function that reads the share flag has a name.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFebKM8zdWjrDd8mdkbX2x

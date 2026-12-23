@@ -1,0 +1,6 @@
+Merge factory-next at d6a9bea into fp/d1-galvanic
+
+The people suite follows imports for effect.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKM8zdWjrDd8mdkbX2x
