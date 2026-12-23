@@ -1,0 +1,223 @@
+# hrun kitd-v light 1500 :: python3 -B tests/test_hollow_kept.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd  queued 2026-12-23T11:56:55+00:00
+# start 2026-12-23T11:56:55+00:00 on light2
+== blood
+ok   let out of the world (freed): the 300 ml the machine held are in her body on her return (3312 -> 3628 ml)
+ok   let out of the world (bound): the 300 ml the machine held are in her body on her return (3312 -> 3628 ml)
+ok   let out of the world (power): the 300 ml the machine held are in her body on her return (3312 -> 3628 ml)
+ok   moved to the next machine out of the world
+ok   moved on out of the world: what the first machine held is in her body (3310 -> 3610 ml)
+ok   a frame's draw out of the world: the same loss whether she is let out there or comes back in it (0.184, 0.183)
+ok   blood: no error in any of it {}
+== absence
+ok   near and far are one life for every length of absence (42 of them, 0.4 to 90 clock s, beats of 1 and 12 s or none at all): ok
+ok   the loom: 24 clock s of work out of the world are still hers a second after her return (0.0270, 0.0280)
+ok   a woman just put in has been nowhere: no catch_up, at 60 x too ([])
+ok   back after 10 clock s: told once, how long ([61.0])
+ok   an older save: the index is taken over as it stands, nothing added (0.4000)
+ok   back past her session's end: worked up to it and no further, its end met once (0.0398, 1)
+ok   absence: no error in any of it {}
+== doors
+ok   put and put_record refuse her at each of the 40 kinds, taken already or not, and take her otherwise: ok
+ok   the refusal has its words for the player
+ok   a move out of the world is planned for one it may take
+ok   and none for one it may not
+ok   takeable: what cannot be read is refused
+ok   alloc plans nothing for her from a pen, and still cares for one a machine holds
+== looks
+ok   a new machine carries its declared colours, in its record and on its tile ({'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#c9a8e8', 'ember': 0.5})
+ok   and they are newer than the stamp's bare tile, so a chunk that arrives shows them
+ok   a save's machine with cfg {}: {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#c9a8e8', 'ember': 0.5}
+ok   a save's machine with cfg None: {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#c9a8e8', 'ember': 0.5}
+ok   a save's machine with cfg 7: {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#c9a8e8', 'ember': 0.5}
+ok   a save's machine with cfg {'ember': 0.9}: {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#c9a8e8', 'ember': 0.9}
+ok   a save's machine with cfg {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#102030', 'ember': 0.5}: {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'haze': '#102030', 'ember': 0.5}
+ok   the 14 kinds of the first generator: their looks as before
+ok   looks: no error in any of it {}
+== crown
+ok   ['loom', 'dynamo', 'stepmill', 'galley']: out by freed, rescued, bound, floor, power, gone, admin, capture, in the world and out of it - the crown off once, no scar, her belief let go (the mind's own 0.6 at most), to the hand that freed her or into the hive's stock, and the reason in the log: ok
+ok   moved on to another crowned kind she wears it still
+ok   in a hive of the first kind it comes off too, and its log is as it always was
+ok   crown: no error in any of it {}
+== places
+ok   all free: the first, for each of them
+ok   the first is taken
+ok   the mender's place is given to a mender alone, in the world and out of it ([(None, None), (1, 1), (None, None)])
+ok   anyone else is told it is full
+ok   and a move for the mender is given it
+ok   the hook is always asked with its hive
+ok   alloc counts no place its plan may not fill (0)
+ok   and the one it may (1)
+ok   a kind without the hook: any place, as before
+ok   a hook that raises gives no place away, and is reported
+== husk
+ok   the husk is registered and said once, by its file: '[hollow] Stand-in lung IS A DEAD HUSK: its module sentient/hollow/dev_lung.py did not load (the error is above). It take'
+ok   no hive builds another
+ok   whoever a save has in it is let go, in the world and out of it
+ok   and it takes nobody (it holds nobody, it holds nobody)
+ok   it is still drawn, and its records wait for the module
+ok   husk: no error in any of it {}
+ok   the husk is registered and said once, by its file: '[hollow] Stand-in lung IS A DEAD HUSK: its module sentient/hollow/dev_lung.py did not load (the error is above). It take'
+ok   no hive builds another
+ok   whoever a save has in it is let go, in the world and out of it
+ok   and it takes nobody (it holds nobody, it holds nobody)
+ok   it is still drawn, and its records wait for the module
+ok   husk: no error in any of it {}
+== junk
+ok   the hive's lookups: 32 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   a saved device: 427 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her record: 80 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her hold: 213 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her med record: 154 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her index entry: 32 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her place on the index: 133 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   a sound record of every one of the 47 kinds is not touched: ok
+== rules
+ok   a rule that is TRUE of a new machine by a missing key is refused, and told why: []
+ok   and the sound ones pass, those beside a clause a new machine fails too: []
+ok   an exit and a stop are held to it too
+ok   a tile that does not say `on` is of a machine that runs
+ok   world: 1 with her body there to be read, else 0
+ok   an entry rule can ask her fear only where it can be known
+ok   and a row may say so
+ok   a rule reads the dial as it is set, else the hive's setting ([(False, False), (True, True), (False, False), (False, False)])
+ok   (the hive's own 0.6 where nobody moved it)
+ok   a dial the table has not is refused at registration: dialled's row reads dials its table has not: rats
+== touches
+ok   the registry's list is the body's own, less the intimate parts
+ok   a row that touches 'chest' is refused: kindspec touchy.body.touches[0]: no device touches 'chest': a touch is on one of head, nec
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'pelvis' is refused: kindspec touchy.body.touches[0]: no device touches 'pelvis': a touch is on one of head, ne
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'buttocks' is refused: kindspec touchy.body.touches[0]: no device touches 'buttocks': a touch is on one of head, 
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'breast' is refused: kindspec touchy.body.touches[0]: no device touches 'breast': a touch is on one of head, ne
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'groin' is refused: kindspec touchy.body.touches[0]: no device touches 'groin': a touch is on one of head, nec
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'genitals' is refused: kindspec touchy.body.touches[0]: no device touches 'genitals': a touch is on one of head, 
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'torso' is refused: kindspec touchy.body.touches[0]: no device touches 'torso': a touch is on one of head, nec
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'l_wrist' is refused: kindspec touchy.body.touches[0]: no device touches 'l_wrist': a touch is on one of head, n
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches '' is refused: kindspec touchy.body.touches[0]: no device touches '': a touch is on one of head, neck, ab
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 'Chest' is refused: kindspec touchy.body.touches[0]: no device touches 'Chest': a touch is on one of head, nec
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches 5 is refused: kindspec touchy.body.touches[0]: no device touches 5: a touch is on one of head, neck, abd
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   a row that touches None is refused: kindspec touchy.body.touches[0]: no device touches None: a touch is on one of head, neck, 
+ok   ... in a factory hive's own view of the row, and on the class itself
+ok   the others pass
+ok   none of the 47 kinds touches one []
+== recovery
+ok   gen 1, None: ('cradle', 'berth')
+ok   gen 2, None: ('arbour', 'cradle', 'berth')
+ok   gen 1, blood: ('cradle', 'berth')
+ok   gen 2, blood: ('arbour', 'cradle', 'berth')
+ok   gen 1, water: ('cradle', 'berth')
+ok   gen 1, food: ('cradle', 'berth')
+ok   gen 1, air: ('cradle', 'berth')
+ok   gen 1, cold: ('cradle', 'berth')
+ok   gen 1, heat: ('cradle', 'berth')
+== aptitudes
+ok   an aptitude 'skilz.crafts' is refused: kindspec apt.fit.apt[0]: the Cantor knows no aptitude 'skilz.crafts': one of calm, rested, stale.ledger, or a 
+ok   an aptitude 'low.skilz' is refused: kindspec apt.fit.apt[0]: the Cantor knows no aptitude 'low.skilz': one of calm, rested, stale.ledger, or a nam
+ok   an aptitude 'skill.' is refused: kindspec apt.fit.apt[0]: an aptitude term is (name, weight), not ('skill.', 1.0)
+ok   an aptitude 'rest' is refused: kindspec apt.fit.apt[0]: the Cantor knows no aptitude 'rest': one of calm, rested, stale.ledger, or a name und
+ok   an aptitude 'low.low.calm' is refused: kindspec apt.fit.apt[0]: the Cantor knows no aptitude 'low.low.calm': one of calm, rested, stale.ledger, or a 
+ok   an aptitude 'low.' is refused: kindspec apt.fit.apt[0]: an aptitude term is (name, weight), not ('low.', 1.0)
+ok   calm passes, here and at the allocator (None)
+ok   low.rested passes, here and at the allocator (None)
+ok   skill.crafts passes, here and at the allocator (None)
+ok   low.med.hush passes, here and at the allocator (None)
+ok   hands.x passes, here and at the allocator (None)
+ok   body.energy passes, here and at the allocator (None)
+ok   ledger.sap passes, here and at the allocator (None)
+ok   med.grade.apex passes, here and at the allocator (None)
+ok   the two lists are one
+[error in a Hollow device kind's row is refused: loom] 2026-12-23 11:57:19
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 1310, in _row
+    return _K(**raw)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 1244, in _K
+    row[f] = chk("%s.%s" % (where, f), v, fields)
+             ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 1196, in <lambda>
+    "fit": ({}, lambda w, v, r: _fit(w, v)),
+                                ~~~~^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 935, in _fit
+    out["apt"] = _tup(where + ".apt", f["apt"], term)
+                 ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 711, in _tup
+    return tuple(each("%s[%d]" % (where, i), x) for i, x in enumerate(v))
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 711, in <genexpr>
+    return tuple(each("%s[%d]" % (where, i), x) for i, x in enumerate(v))
+                 ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 932, in term
+    _fail(w, "the Cantor knows no aptitude %r: one of %s, or a name under %s (low.<any of them>: the less of it "
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "the better)" % (t[0], ", ".join(APT_NAMES), ", ".join(APT_PREFIX)))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 566, in _fail
+    raise _Bad("kindspec %s: %s" % (where, msg))
+sentient.hollow.kindspec._Bad: kindspec loom.fit.apt[0]: the Cantor knows no aptitude 'skilz.crafts': one of calm, rested, stale.ledger, or a name under med.grade., ledger., med., body., mind., skill., hands., study. (low.<any of them>: the less of it the better)
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] loom IS LEFT OUT: its row (sentient/hollow/kspec/loom.py) is wrong - kindspec loom.fit.apt[0]: the Cantor knows no aptitude 'skilz.crafts': one of calm, rested, stale.ledger, or a name under med.grade., ledger., med., body., mind., skill., hands., study. (low.<any of them>: the less of it the better)
+ok   a wrong row leaves a stub, not live, on its own block
+ok   and the allocator's tables are built without it
+[error in a Hollow device kind's row is refused: loom] 2026-12-23 11:57:19
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 1310, in _row
+    return _K(**raw)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 1238, in _K
+    _fail(where, "a %s row must declare %s" % ("live" if live else "stub", ", ".join(miss)))
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd/sentient/hollow/kindspec.py", line 566, in _fail
+    raise _Bad("kindspec %s: %s" % (where, msg))
+sentient.hollow.kindspec._Bad: kindspec loom: a live row must declare block
+[error] if this happens again it is counted, with a line every 30 s
+ok   (without its block nothing can stand in: raised)
+== first_import
+ok   devices first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+ok   dev_basic first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+ok   dev_cradle first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+ok   dev_frame first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+ok   dev_memory first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+ok   dev_tally first: kinds, husks, not live, each kind of the module everyone sees: ['47 0 33 True True']
+== small
+ok   an end lowered to t is at t or a tenth before it, in her hold and the index: 0 bad []
+[hollow] a panel verb refused on frame (unknown): 'junk0' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on loom (unknown): 'crush' - and any more like it, counted in devices.REFUSED
+ok   a word refused at the loom is counted by name, whatever the frame was sent: [('loom', 'crush', 'unknown')]
+ok   and every refusal is counted, in 42 words
+== last_word
+ok   clock x1: done once, no tick after it, the cup empty ([('tick', 0.65), ('done', 20.4)], then 0.0)
+ok   ... and all her work was in the cup by then ([('done', 20.4)] of 20.35 s)
+ok   clock x7: done once, no tick after it, the cup empty ([('tick', 5.35), ('done', 20.4)], then 0.0)
+ok   ... and all her work was in the cup by then ([('done', 20.4)] of 20.35 s)
+ok   a live kind capped by volume alone, and no session_s: refused, for it would never end (vols's session is capped by volume alone and it has no session_s of its own: nothing would ever end her session (Kind.session_s turns the volume into clock seconds))
+ok   with one it passes (None)
+== long_step
+ok   frame, parity 1: 123 steps, 1230 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   cocoon, parity 1: 123 steps, 1230 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   loom, parity 1: 54 steps, 540 clock s, the longest 10.0 s, the hottest 37.15 C
+ok   memory, parity 1: 54 steps, 540 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   cradle, parity 1: 123 steps, 1230 clock s, the longest 10.0 s, the hottest 37.76 C
+ok   organ, parity 1: 123 steps, 1230 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   dynamo, parity 1: 54 steps, 540 clock s, the longest 10.0 s, the hottest 37.28 C
+ok   maw, parity 1: 123 steps, 1230 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   echo, parity 1: 54 steps, 540 clock s, the longest 10.0 s, the hottest 37.04 C
+ok   from the band's edges, one step of BODY_STEP at any exertion, in any dress: 37.81 C at most, 35.96 at least
+ok   (a step of 1000 s would reach 44.00 C)
+ok   the hottest work, one step of BODY_STEP: 37.89 C
+ok   the coldest: 36.17 C
+== forgotten
+ok   a hive beaten is kept ([[], ['ha', 'hb'], ['ha', 'hb'], ['ha', 'hb']])
+ok   forget(hid): that one only, however often
+ok   forgotten alive, it goes on
+ok   forget(): nothing kept, and the record leaves memory (held before: True)
+
+0 failure(s)  (29.6 s)
+# rc=0  31s (after 0s in the queue)

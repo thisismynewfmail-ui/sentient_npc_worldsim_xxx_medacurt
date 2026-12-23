@@ -1,0 +1,15 @@
+# hrun kitd-v light 1800 :: python3 -B tests/test_hollow_kept.py junk all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-kitd  queued 2026-12-23T11:59:24+00:00
+# start 2026-12-23T11:59:24+00:00 on light2
+== junk
+ok   the hive's lookups: 64 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   a saved device: 2560 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her record: 480 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her hold: 1280 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her med record: 928 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her index entry: 192 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   her place on the index: 800 loads with one field junk, nothing raised or reported, she is let go each time: 0 bad ok
+ok   a sound record of every one of the 47 kinds is not touched: ok
+
+0 failure(s)  (86.4 s)
+# rc=0  87s (after 0s in the queue)
