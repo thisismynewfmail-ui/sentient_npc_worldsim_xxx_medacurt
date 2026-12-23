@@ -11,31 +11,24 @@
   }
  },
  "id": "d1-throatway",
- "run": "wf_ad098f40-870",
- "started": "2026-12-23T09:39:12.276Z",
+ "run": "wf_7e98f87b-678",
+ "started": "2026-12-23T12:42:46.058Z",
  "now": "verify",
  "have": {
   "build": true
  },
  "agents": [
   [
-   "build",
-   null,
-   "aedde3d0fa4e37fc0",
-   "done",
-   null
-  ],
-  [
    "verify",
    "server",
-   "a0dd3984763776f98",
+   "a348df704e5530be8",
    "open",
    null
   ],
   [
    "verify",
    "client",
-   "a906bb73a5972d5a0",
+   "acf4a595e19b1ea45",
    "open",
    null
   ]
@@ -44,5 +37,5 @@
  "branch": "fp/d1-throatway",
  "head": "f350f1578165b219ae43ed52dd2f273857fc775a",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }

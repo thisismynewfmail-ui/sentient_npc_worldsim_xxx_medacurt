@@ -1,0 +1,29 @@
+# worktree live on 489907135ffd6aa1c3286e0a4d0424c2196e902f
+diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
+index c74a8977..03356faa 100644
+--- a/tests/test_hollow_factory_client.py
++++ b/tests/test_hollow_factory_client.py
+@@ -1436,7 +1436,7 @@ def judge(res):
+                   sorted(K, key=lambda k: -(K[k] or 0))[:6])))
+             per = Hp["heapBase"] / max(1, h["total"])
+             # (one kind on its own - --kind - has no scene the renderer's share could be spread over: printed below, judged in the whole)
+-            check(per <= HEAP_KIND or ONLY, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
++            check(per <= HEAP_KIND or KEYS, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
+                   % (per, Hp["heapBase"], h["total"]))
+             print("     the whole scene: %s B a frame over %d windows, worst %s; %s measured, the harness's own %s; %d devices"
+                   % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
+diff --git a/tests/test_hollow_registry.py b/tests/test_hollow_registry.py
+index ac3190d2..8731545b 100644
+--- a/tests/test_hollow_registry.py
++++ b/tests/test_hollow_registry.py
+@@ -1549,7 +1549,9 @@ def factory_shared():
+         want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
+         # its class: its own module's, the row's values
+         want(type(kind).__module__ == "sentient.hollow.dev_" + k, "registered from %s" % type(kind).__module__)
+-        off = [a for a in DB.ROW_ATTRS if getattr(kind, a) != r[a]]
++        # (its panel's table adds the framework's verbs and its own to the class; what the row does name has the class it says)
++        off = [a for a in DB.ROW_ATTRS if (any(getattr(kind, a).get(v) != c for v, c in r[a].items()) if a in ("verbs", "effects")
++                                           else getattr(kind, a) != r[a])]
+         off += [a for a in DB.BODY_ATTRS if r["body"] and getattr(kind, a) != r["body"][a]]
+         want(not off, "its class differs from its row: %s" % ", ".join(off))
+         # its words, its tests
