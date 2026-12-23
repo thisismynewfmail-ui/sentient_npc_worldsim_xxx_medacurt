@@ -15,7 +15,7 @@ PREVIEW = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/facto
 CLASS = {"hero": (14, 4, 30000, 32000), "standard": (9, 4, 14000, 20000), "row": (7, 4, 8000, 20000), "fixture": (10, 4, 14000, 20000)}
 FX = ["arc", "peal", "haze", "startle", "capsule", "bobbin", "flask", "heart", "strike", "scream", "seen", "missing", "vent", "jam", "grow",
       "overload", "hold_noise"]
-DEMO_SPEC = {"slots": 1, "pose": "loom", "st": ["level", "flow", "jam", "clue"], "live": False}      # (what its KindSpec row would say)
+DEMO_SPEC = {"slots": 1, "pose": "loom", "st": ["level", "flow", "jam", "tray", "clue"], "live": False}      # (what its KindSpec row would say)
 NODE = shutil.which("node") or "/opt/node22/bin/node"
 fails = []
 

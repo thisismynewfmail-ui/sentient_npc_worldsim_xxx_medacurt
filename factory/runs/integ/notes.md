@@ -1,6 +1,6 @@
 # INTEG - integrator of the preview branch (checklist, findings, evidence)
 
-Base: factory-next f43b66c (Dec 23); merged d6a9bea (wp31s: 33 stubs, suites over 47 kinds) at a239b43. Worktree fp-integ, branch fp/integ.
+Base: factory-next f43b66c (Dec 23); merged d6a9bea (a239b43), edca05b (a59a6a3), e71e037 (8a17475). Worktree fp-integ, branch fp/integ.
 WP-30 (fp/wp30) wires the live v2 beat and has its own needs.md (N1, N2: no loom / memory / echo / wheel is staffed out of the
 world - cantor.py, alloc.py): not repeated here.
 
@@ -52,6 +52,26 @@ Devices.bounds_due reordered (97c9df0): 1,100 of them gone.
 F7. test_hollow_chores.py, "the reaching styles bring the hand within 0.35 m" red in 1 of 3 finished runs (no JS changed here; the rate is not known) | a model starts at
 t = Math.random() * 10 (person.js:492) and the check measures from 1.5 s after the work begins: from start phase 9.3 the drone's
 left hand is still arriving (0.410 m, always, that phase alone of 200) | the suite (WP-26), unseeded | runs/wp26/from_integ.md.
+
+F8. "EQ at the end of the day" red after the 33 stubs came in (remote stock.resin 0.191 against 0.0016, calm 0.24 against 0.135; the same numbers in every
+run) | the stand-in hive (hollowstand.v2_hive) made a device of every REGISTERED kind: 35 stubs in the small plan, whose Censer burnt the cradles' resin; the game
+builds live kinds only (manager._make_record since WP-31) | the shared stand-in pinned the time before the stubs | v2_hive: live kinds only, or those its caller
+names. 7e94fba. **Will come back when the Censer goes live (WP-D5.1)**: a stock that runs dry holds what was made within the last beat (0.0016 / 0.032 / 0.19 = one
+beat's make at 1 / 20 / 120 s) and a line's maker reads the beat before's satisfaction - the design's own "one-beat lag on satisfaction" (ECONOMY 2.4.1). B-EQ's 15 %
+(floor half a unit) holds; only the strict end-of-day check cannot: it needs a stock's own beat of makes as its tolerance then.
+
+F9. RL (sec_reload): ValueError, NaN to integer, in background.work_one | a junk clock (NaN in a save) passed the shortcut `type(wt) is float`; with a woman in the
+device the beat raised in the middle | background.py (WP-17), hidden because the check had put it on an empty device | read as junk; the check plants one where someone is
+and one where nobody is. 7e94fba.
+
+F10. B-EQ with the real Cantor (no suite runs it: run_eq is Frozen) | out of the world a session that ends between two decisions leaves her loose beside the machine, and
+nobody fetched her: the further the hive, the more (decisions 30 / 40 / 120 s apart) | the seam between the session clock (WP-21a), the Cantor (WP-22) and the background
+(WP-17) | repaired by WP-30 on its branch (600efcf: foresee, catch, turned_away, land_between), not here; measured with out/integ/beqlive.py, beqlive2.py; KITS told
+(runs/kits/from_integ.md: it had begun a second repair), WP-30 told (runs/wp30/from_integ.md).
+
+F11. Bounds on time by the wall clock (the coordinator's rule) | econz, logistics, growth --unit, panel_math, minds2 M8, background (B6 and the suite) | the suites | go by
+hollowstand.Pace now (the preview's own fixed piece of work, 96ed3bc). Under load 45-50: B6 near 1.68 / 4.99 ms, far 4.32 / 6.21, remote 6.68 / 10.80, three hives
+near 2.00 / 6.49, far 6.25 / 11.73 (all within; WP-22's calm runs: near 2.49 / 5.58, far 4.96 / 6.57).
 
 ## Reds that are only the clock (load average 30-55; each suite's logic green)
 economy 3 s, logistics 3 s, growth stand-in sections 5 s, panel_math 5 s, registry 3 s and R-11 1.5 s, tools 10 s, cantor2 A12 3.0 ms

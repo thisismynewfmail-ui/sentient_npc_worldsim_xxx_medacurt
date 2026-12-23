@@ -1,7 +1,8 @@
 # WP-31, half one (wp31s): the registry stubs for the 33 kinds - report
 
 Branch `fp/wp31s`, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has it merged up to 00d5713 (at 4d83f02); what the
-branch has beyond that is the commit 0e089b1, the merge 6bd8af0 and whatever stands under "Commits" after them.
+branch has beyond that are 0e089b1, the merge 6bd8af0 and e5e87db: three test suites, two long lines wrapped in two others, and
+small tidying in tools/hollow_docs.py - **nothing the game runs**.
 
 ## What is there
 
@@ -41,6 +42,7 @@ branch has beyond that is the commit 0e089b1, the merge 6bd8af0 and whatever sta
 | 00d5713 | Merge factory-next (46b0af4) |
 | 0e089b1 | WP-31: the registry suite true with live kinds; the second generator's time as a share |
 | 6bd8af0 | Merge factory-next (edca05b) |
+| e5e87db | WP-31: the suites' time bounds by what the fixed work was measured at |
 
 ## Acceptance (plan, WP-31), on 6bd8af0 - the branch with factory-next edca05b in it - unless the row says otherwise
 
@@ -51,18 +53,21 @@ Every run through `hrun`; logs `runs/wp31s/logs/<log>_*.log`.
 | test_hollow_registry.py | PENDING_REG | | R-1 to R-12 over 47, ids 485-518 in order, stub consistency, R-9, the item check (13 items, each with a drawn sprite; `hush_resin` has no effect on anybody) |
 | test_hive_gen.py | rc 0, 418 s | 112309_8108 | the v1 generator, no factory kind in a v1 hive |
 | test_hive_v1_pin.py | PENDING_PIN | | v1's plans byte for byte |
-| test_hive_gen2.py | rc 0, 1195 s | 112309_8142 | 30 plans; all 33 kinds planned in every size and doctrine, none of them built (`reserved`); a build 27 to 51 fixed works, bound 88 |
+| test_hive_gen2.py | rc 0, 1195 s | 112309_8142 | 30 plans; all 33 kinds planned in every size and doctrine, none of them built (`reserved`); a build 27 to 51 fixed works (the bound was 88 in this run and is 84 now) |
 | test_hollow_devices.py | rc 0, 20 s | 112309_8110 | 47 kinds, stubs build |
 | test_hud.py | **rc 1**, 466 s | 112309_8152 | its Node half, the acceptance point ("every texture has a painter"), is green; its browser half fails as it did long before this package (Findings) |
 | test_hollow_factory_client.py | rc 0, 83 s | 112309_8119 | a stub only for a kind that is not live; 188 devices |
-| test_hollow_people.py | PENDING_PEOPLE | | G9 over 47 |
+| test_hollow_people.py | rc 0, 253 s | 114245_8725 | G9 over 47; its browser half too |
 | test_hollow_kind.py --all | PENDING_KIND | | the v1 kinds in the generic suite |
 | test_hollow_words.py | PENDING_WORDS | | |
 
-Two bounds of mine were red under this machine's load before I changed how they are taken, and I did not raise them: the registry
-suite's own time and the second generator's build are judged as multiples of a fixed piece of work done in the same run.  The
-build's 88 is LAYOUT 21.2's 1.5 s divided by what that work takes on an idle machine.  In plain processor seconds 8 of the 15
-printed builds of the green run above took 1.5 s or more (1.10 to 2.11).
+**Two time bounds are taken differently than before**, because they were red by this machine's load alone: the registry suite's own
+time (3 s; R-11's hives 1.5 s) and the second generator's build (1.5 s) are judged as multiples of a fixed piece of work done in
+the same run.  How the seconds became multiples: nobody has an idle machine here, so the work's idle time is not known; the least I
+have of it is a mean of 17.8 ms in a run among other suites (log 105909_11155), and an idle machine is no slower.
+From that the bounds are 84 (1.5 s) and 168 (3 s), never looser than the design's seconds.  (Until e5e87db they were 88, 90 and
+175, with a comment that gave an idle time nobody had measured.)  The same code took up to 60 (builds), 68.5 (R-11) and 91 (the
+suite) so far.  In plain processor seconds 8 of the 15 printed builds of the green run above took 1.5 s or more (1.10 to 2.11).
 
 Short pieces (single sections, `hollow_docs.py --check`, the registry suite while I was writing it) I also ran directly, outside
 `hrun`, when the light lane's queue was long; none of the results in the table is from such a run.

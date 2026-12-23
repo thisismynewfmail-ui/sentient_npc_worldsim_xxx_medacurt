@@ -1,11 +1,12 @@
 // kind_demo.js - the Tide Glass: a water clock grown out of one root. A crook of vertebrae rises behind the seat and bends
 // over her head; three pairs of ribs stand out of it with a web between them (the hood, which breathes); its tip carries the
 // clock's face; a ribbed hose feeds the glass on her left; a bone limb holds the escapement wheel on her right; the thread
-// that drives the wheel runs through her hands. One seat, tier 'standard'.
+// that drives the wheel runs through her hands; behind the wheel lies what it makes. One seat, tier 'standard'.
 //
 // WHAT EACH PART SHOWS (a part that shows nothing is not drawn): the water in the glass - st.level; the wheel's turning -
 // st.flow, and st.jam locks it; the hood's breath - is it on, has it power; the thread - is there somebody working it; the
-// face - the lock's clue (st.clue.seal); the lights - the deck's power and the Looks.
+// face - the lock's clue (st.clue.seal); the cones of salt in the tray - st.tray, piece by piece; the lights - the deck's
+// power and the Looks. Cover the seat with your thumb: water in on the left, a wheel that works, salt set down on the right.
 //
 // A kind module draws ONE machine. It imports the library and nothing of the manager's (devices.js, index.js: a circle), keeps
 // no state of its own at module level that a device changes, and never makes a lamp, a scene object of its own or a timer.
@@ -23,6 +24,8 @@ const TRUNK = [[0, -0.02, 0.64], [0, 0.45, 0.76], [0, 1.05, 0.78], [0, 1.62, 0.6
 const GLASS = [-0.62, 0.7, -0.34];                 // the glass's foot
 const HUB = [0.6, 0.98, -0.4];                     // the wheel's axle (it turns about z)
 const WHEEL_R = 0.17, TEETH = 12;
+const ELBOW = [0.74, 0.5, 0.1];                    // the knot of the limb that holds the wheel: the salt is cast inside it
+const TRAY = [0.87, 0.6, 0.4], PIECES = 6;         // the tray's middle, outside the hood: free above for the rail's loading arm
 const FACE = [0, 1.97, -0.68];                     // the clock's face, at a standing visitor's eyes, over her head
 const LOCK = 'seal', TOGGLES = 4;                  // the lock whose clue the face shows (CONTROLS 2.10, type 'order')
 
@@ -46,6 +49,7 @@ function shapes(g) {
   const webs = (q) => mergeX([0, 1, 2, 3].map((i) => webbing(RIBS[i].path, RIBS[i + 2].path, { q, nu: 14, nv: 4, sag: 0.05, sagDir: [0, 0, 1], ties: 3, flip: i % 2 === 1, aK: i })));
   const f = flask({ q: 0.6, h: 0.4, r: 0.115, claws: 0, tubes: 0, seed: 12 }), ff = flask({ q: 0.45, h: 0.4, r: 0.115, claws: 0, tubes: 0, seed: 12 });
   g.demoHood = webs(1);
+  g.demoSalt = latheX([[0, 0], [0.034, 0.002], [0.037, 0.014], [0.013, 0.062], [0, 0.067]], { q: 1, seg: 7 });      // one cone of salt, its foot at 0
   g.demoGlass = f.glass; g.demoFluid = f.fluid; g.demoFluidFar = ff.fluid;      // (aT: the height fraction the fluid's level is read against)
   for (const p of [f, ff]) for (const k of ['cap', 'claws']) p[k].dispose();    // (what we do not draw)
   ff.glass.dispose();
@@ -79,6 +83,32 @@ function lay(D, dev, v, f) {
   T.commit();
 }
 
+// THE TRAY: as many pieces as the server says lie there, and none ever pops in or out. st.tray is the whole number of units in the
+// server's dev["tray"], which the browser never sees: work() publishes it (`st["tray"] = int(dev["tray"].get("salt", 0) + 1e-9)`).
+// Each piece has one number, v.at[i]: 0 not there, up to 1 on its way, 1 it lies, up to 2 being lifted off. One moves at a time: the
+// next one comes out of the elbow's bone (it begins INSIDE it: nobody sees it appear) and is set down; taken, the last goes first
+function tray(dev, v, dt) {
+  const at = v.at, A = v.salt.instanceMatrix.array, want = Math.floor(k01(dev.st.tray / PIECES) * PIECES + 0.01);
+  let i = 0;
+  if (v.fresh) { for (; i < PIECES; i++) at[i] = i < want ? 1 : 0; }                       // (first seen: they simply lie there)
+  else {
+    while (i < PIECES && (at[i] === 0 || at[i] === 1)) i++;                               // one that is under way ends its way first
+    if (i === PIECES) { i = 0; while (i < want && at[i] === 1) i++; if (i === want) { i = PIECES - 1; while (i >= want && at[i] === 0) i--; if (i < want) return; } }
+    const a = at[i];
+    at[i] = a < 1 ? Math.min(1, a + dt / 1.2) : a + dt / 0.9 < 2 ? a + dt / 0.9 : 0;
+  }
+  for (let n = v.fresh ? 0 : i, end = v.fresh ? PIECES : i + 1; n < end; n++) {
+    const a = at[n], u = a < 1 ? a * a * (3 - 2 * a) : 1, w = a > 1 ? a - 1 : 0, k = a > 0 ? (0.6 + 0.4 * u) * (w > 0.6 ? (1 - w) * 2.5 : 1) : 0;      // (out of the bone it is a little smaller; it goes in the hand that lifts it)
+    const c = k * Math.cos(n * 1.3), q = k * Math.sin(n * 1.3), o = n * 16, z = TRAY[2] + (2.5 - n) * 0.08;
+    A[o] = c; A[o + 2] = -q; A[o + 5] = k; A[o + 8] = q; A[o + 10] = c; A[o + 15] = 1;
+    A[o + 12] = ELBOW[0] + (TRAY[0] - ELBOW[0]) * u;
+    A[o + 13] = ELBOW[1] - 0.03 + (TRAY[1] - ELBOW[1] + 0.03) * u + 0.45 * u * (1 - u) + 0.32 * w * w;
+    A[o + 14] = ELBOW[2] + (z - ELBOW[2]) * u;
+  }
+  v.fresh = false;
+  v.salt.instanceMatrix.needsUpdate = true;
+}
+
 const KIND = {
   // ---- identity (plain data; the server's KindSpec row says the same: seats == slots, pose, st keys)
   tier: 'standard',                                // its budget class and its radii (kinds_common TIER_BUDGET, TIER_LOD)
@@ -88,25 +118,28 @@ const KIND = {
   seats: [seat(0, 0.48, 0)], pose: 'loom',         // a stool's height (poses.SEATS.stool); an own pose: pose_<key>.js
   standin: { on: 'work', off: 'watch', night: 'doze', mix: [['sag', 0.15]] },
   crown: { at: [0, 2.26, -0.2], n: 1, slack: 1.05 },
-  demo: { st: { level: 0.62, flow: 0.6, jam: 0, clue: { seal: [2, 0, 3, 1] } }, st2: { level: 0.9, flow: 1, jam: 0, clue: { seal: [2, 0, 3, 1] } }, occ: 1 },
-  reads: ['level', 'flow', 'jam'],                 // the st keys this file reads: exactly what the server publishes (on, fault, broken, gr, clue are every kind's)
+  demo: { st: { level: 0.62, flow: 0.6, jam: 0, tray: 4, clue: { seal: [2, 0, 3, 1] } }, st2: { level: 0.9, flow: 1, jam: 0, tray: 6, clue: { seal: [2, 0, 3, 1] } }, occ: 1 },
+  reads: ['level', 'flow', 'jam', 'tray'],         // the st keys this file reads: exactly what the server publishes (on, fault, broken, gr, clue are every kind's)
   budget: { draws: 9, drawsFar: 4, tris: 14000 },     // (far: base 2 + wheel + water = 4 when it stands alone, 2 of its own in a batch)
   view: [1.15, 3.9, 0.1, 0.5, 2.4], detail: [0.2, 1.1, -0.3, 1.7, 0.6, 0.1], cam: [4.2, 1.7, -0.12],
   beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => k01(d.st.level) * 0.8 * d.glowK]],
-  pick: [[-0.75, 0, -0.72, 0.78, 1.5, 0.95], [-0.3, 1.5, -0.8, 0.3, 2.4, 0.8]],
+  // where the finished piece lies and where supplies go in: a loading arm of the factory's rail will reach both from above
+  // (transport.md 8; nobody reads them yet): 0.5 m free over them, never across her
+  out: TRAY, in: [GLASS[0], GLASS[1] + 0.45, GLASS[2]],
+  pick: [[-0.75, 0, -0.72, 1.02, 1.5, 0.95], [-0.3, 1.5, -0.8, 0.3, 2.4, 0.8]],
   // where a chore's hands go (the model's frame, metres): [style, the point, prop]. `_` is every other job, those that lead
   // her in and out too: 'tend' leaves each its own gesture and tool; the point is on the wheel's bracket, clear of her
-  service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], _: ['tend', [0.6, 0.8, -0.44]] },
+  service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], collect: ['tend', [TRAY[0], TRAY[1] + 0.07, TRAY[2] - 0.14]], _: ['tend', [0.6, 0.8, -0.44]] },
   sound: { r: 14, fn: 'demo' },
 
   // ---- the static body. Called twice for the whole kind (never per device): q 1 near, q 0.45 far; pass q on to every
   // generator. Same part and material names in both; what is left out of the far model is not drawn far.
   parts(q) {
-    const far = q < 0.7, bone = [], chitin = [], glow = [];
+    const far = q < 0.7, bone = [], chitin = [];                                                              // (a third list, `glow`: seams of light the manager drives; kind_look.js has one)
     // the trunk: the crook of vertebrae, thinning toward its tip; it GROWS out of the floor (rootFlare) and ends in a knot
     if (far) bone.push(sweep(TRUNK, (t) => 0.13 - 0.07 * t, { radial: 5, segs: 9, knot: 0.4, q: 1 }));     // (48 m off a knuckled tube IS the spine: 100 triangles for 4500)
     else {
-      bone.push(vertebralArch(TRUNK, { q: 0.7, pitch: 0.27, scale: (t) => 1.25 - 0.65 * t, vert: { r: 0.1, h: 0.14, proc: 0.15, trans: 0.09, artic: true }, back: [0, 0, 1] }));
+      bone.push(vertebralArch(TRUNK, { q: 0.7, pitch: 0.31, scale: (t) => 1.25 - 0.65 * t, vert: { r: 0.1, h: 0.14, proc: 0.15, trans: 0.09, artic: true }, back: [0, 0, 1] }));
       chitin.push(sweep(TRUNK, (t) => 0.095 - 0.048 * t, { radial: 7, segs: 8 }));                          // the dark cord the vertebrae ride on
     }
     bone.push(rootFlare([0, 0, 0.64], [0, 1, 0], 0.115, { q: far ? q : 0.75, seed: 5, spread: 2.3, h: 0.3 }), boneKnot(on(0.985), 0.062, { q: far ? q : 0.75, seed: 8 }));
@@ -128,14 +161,19 @@ const KIND = {
     bone.push(f.claws.translate(...GLASS), f.cap.translate(...GLASS));        // (its cap in bone: a black one reads as a bottle's)
     if (f.tubes) chitin.push(f.tubes.translate(...GLASS));
     // her right: a limb of two long bones and an elbow, a clamp for the axle
-    const elbow = [0.74, 0.5, 0.1];
     const qb = far ? q : 0.75;
-    bone.push(longBone(on(0.06, 0.05), elbow, { q: qb, r: 0.036, seed: 2 }), boneKnot(elbow, 0.06, { q: qb, seed: 4 }), longBone(elbow, [HUB[0], HUB[1], HUB[2] + 0.07], { q: qb, r: 0.03, seed: 6 }));
+    bone.push(longBone(on(0.06, 0.05), ELBOW, { q: qb, r: 0.036, seed: 2 }), boneKnot(ELBOW, 0.064, { q: qb, seed: 4 }), longBone(ELBOW, [HUB[0], HUB[1], HUB[2] + 0.07], { q: qb, r: 0.03, seed: 6 }));
+    // behind the elbow the tray: a bone that runs back from it and ends in a knot, three ribs across it, open above
+    const end = [TRAY[0] + 0.01, TRAY[1] - 0.03, TRAY[2] + 0.27];
+    bone.push(longBone(ELBOW, end, { q: far ? 0.3 : 0.6, r: 0.022, knobs: 1, seed: 14 }), boneKnot(end, 0.032, { q: far ? 0.3 : 0.5, seed: 15 }));
+    for (const [i, h] of [[-1, 0.055], [0, 0.07], [1, 0.05]]) {
+      const z = TRAY[2] + i * 0.17, x = TRAY[0], y = TRAY[1];
+      bone.push(ribBand([[x - 0.115, y + h, z + 0.01], [x - 0.07, y, z], [x, y - 0.018, z], [x + 0.075, y + 0.004, z], [x + 0.125, y + h + 0.015, z - 0.012]], 0.021, { q: far ? 0.3 : 0.6, segs: 14, tip: 0.3, up: [0, 0, 1], aK: i }));
+    }
     // the clock's face: a dark dish in a ring of bone, held by the crook's tip; the ring's lit groove
     const dish = latheX([[0, 0.012], [0.1, 0.006], [0.125, -0.012], [0.135, -0.035], [0.08, -0.05], [0, -0.055]], { q, seg: 16 }), ring = sweep(pathArc([0, 0.004, 0], 0.13, 0, TAU, 24), 0.014, { q, closed: true, radial: 5, segs: 24 });
     const toFace = new THREE.Matrix4().makeRotationX(-Math.PI / 2 - 0.12).setPosition(...FACE);      // (+y, the dish's inside, turned to -z and a little down)
     chitin.push(dish.applyMatrix4(toFace)); bone.push(ring.applyMatrix4(toFace), ribBand([on(0.99), [0, 2.1, -0.66], [0, FACE[1] + 0.12, FACE[2] + 0.01]], 0.03, { q, tip: 0.6 }));
-    if (!far) glow.push(sweep(pathArc([0, 0.013, 0], 0.112, 0, TAU, 24), 0.0035, { closed: true, radial: 3, segs: 26 }).applyMatrix4(toFace));
     // ---- the wheel: a part of its own, because it moves (build puts it in a group; the manager swaps it near and far)
     const wheel = [latheX([[0, -0.05], [0.03, -0.045], [0.045, 0], [0.03, 0.045], [0, 0.05]], { q, seg: 9 }).rotateX(Math.PI / 2)];
     for (let k = 0; k < TEETH; k++) {
@@ -144,7 +182,7 @@ const KIND = {
       wheel.push(ribBand([at(0.03, 0), at(0.09, 0.22), at(WHEEL_R * 0.86, 0.2), at(WHEEL_R, -0.08)], 0.015, { q: far ? q : 0.6, segs: 24, radial: 7, up: [0, 0, 1], tip: 0.35, keel: 0 }));
     }
     wheel.push(sweep(pathArc([0, 0, 0], WHEEL_R * 0.8, 0, TAU, 24, 'z'), 0.009, { q, closed: true, radial: 5, segs: 26 }));
-    return { base: { bone, chitin, glow }, wheel: { bone: wheel } };
+    return { base: { bone, chitin }, wheel: { bone: wheel } };
   },
 
   // ---- one device's own moving things. The only place that may allocate: meshes, vectors, colours, closures.
@@ -177,6 +215,9 @@ const KIND = {
     v.thread = D._flex(3, 8, 4, S.m.sinew, dev.u, v.att);
     v.hand = [new THREE.Vector3(), new THREE.Vector3()]; v.grip = new THREE.Vector3(0, -5.2, -2.2);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3();
+    // what it has made: one draw for all pieces (near only); v.at says where each one is (see tray)
+    v.salt = D._inst(S.g.demoSalt, S.m.bone, dev.u, PIECES, near);
+    v.at = new Float64Array(PIECES); v.fresh = true;
     // eased values live here, all made as fractions (a field first given a whole number is re-made when it gets a fraction)
     v.s = { level: 0.5, spin: 0.01, turn: 0.01, kick: 0.01, pour: 0.01, tide: 0.01, clock: 0.01, breath: 0.01 };
     v.tooth = 0; v.heard = 0;
@@ -215,6 +256,7 @@ const KIND = {
     if (!f.full) return;                                    // (what follows is drawn near only)
     showClue(dev, v, f);
     lay(D, dev, v, f);
+    tray(dev, v, dt);
   },
 
   // ---- an event of the server near this device (fx.js has already sounded it: draw only). v is null while it is not built

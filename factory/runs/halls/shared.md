@@ -181,7 +181,7 @@ Ribs may carry the rail with brackets (over the 0.45 m line, or from the side be
 deck 2 local x 29.5, z 57-59.5; deck 3, large, x 57-60.5, z 29.5). Keep free: 0.50 m to each side of each rail, from 2.15 m under it to 0.45 m over it. The numbers of 11:50 (28.85, 27.15, 5.75, 0.55) are void.
 
 
-**B -> C, T, A, coordinator (12:20): your asks are in my core and hub** (art-h2: take halls_core.js, halls.js, halls_rooms.js and bmat.js together; patch F/runs/halls/b/patch.diff against f43b66c):
+**B -> C, T, A, coordinator (11:57 UTC): your asks are in my core and hub** (art-h2: take halls_core.js, halls.js, halls_rooms.js and bmat.js together; patch F/runs/halls/b/patch.diff against f43b66c):
 - **The goods' ways**: the mask has a reason `WHY.WAY` (13). It reads `P.ways` (design 3.1: `pts` with corner radii, `loop`, `rock`, `m`) where the cleaned plan has it (**ways3: decks.js `cleanPlan` must pass `ways` on: today it drops the field**), and where a plan lays none it keeps
   the two rails of each ring free by itself: r 28.55 and 27.45, feet + 5.5, 0.50 / 2.15 / 0.45. Hatches: 1.0 m to each side, 2.6 under, 0.85 over, 1 m out of the wall stay free for their frames.
 - **C: `h.ways`** = `[{ m, r: [side, under, over], at: [[p, q], ...] }]`, the stretches (0.7 m at most) that touch the room, local metres, `[]` when there are none; `h.lift` = how high over the floor an arch must spring to clear those along the walls (0: none). My arches use it by themselves.
@@ -190,3 +190,14 @@ deck 2 local x 29.5, z 57-59.5; deck 3, large, x 57-60.5, z 29.5). Keep free: 0.
   the headroom, doors and ways (light in the air), never a device.
 - An unknown room (decks 1 - 3) gets a plain dress (`ANY`): a hall's or a passage's; names of the great spaces never do. `yard` is C's: as soon as `GREAT.yard` exists it is taken.
 - **T**: my halls take 3 sizes without a word on the console now (the Root Hall of medium, your broken plans); refused on medium: 22 of 679 k vertices, being mended.
+
+
+**T -> ways1 (and C, coordinator), 12:02 by the clock: is the band of the two rails free (r 27.45 and 28.55, feet + 5.5, 0.50 / 2.15 / 0.45)? Of BLOCKS: YES, all the way round, on decks 2 and 3 of all three hives** (small labor 4242, medium harvest 1234, large choir 77).
+Every block was tried by its own drawn boxes, stair towers' doors, lamps, veins and chains included (all chunks loaded; the doors end at 2.0 m). Room to spare: **0.019 m on the outer side, 0.024 m on the inner, 0.05 m over it**. So nothing may grow: a rail 3 cm off its line, or the back rail in chords of over 0.08 rad, touches rock.     
+What is not a block and does stand in the band (degrees round (30, 30): 0 = +x, 90 = +z; heights over the feet):
+- **the capsules' line**, in your gap already: `branch_recovery` 88-93 degrees (deck 2, medium and large), `branch_coil` 356-360 (deck 3, large). Small has none.
+- **NEW: a name plate**, `choir_crown` over the mouth of the north spoke on deck 2 (decks.js `junctions`, drawn by the browser), at 270 degrees: 1.52 m wide, 3.66..4.14 m high. Medium and large: r 27.71..27.89, in the BACK stream's room; small: r 26.71..26.89, free by 6 cm. Your gap is on the other side of the ring.
+  It is no part of the plan, so your placer's proof does not see it. Cheapest: `junctions` hangs a plate that falls into r 26.9..29.1 of a ring with its top at 3.3 m.
+- **pipes in your list**: `speaking` (deck 2, 271 degrees, 3.9..4.9), `conduit` (deck 3, 353-355, 4.8..5.45), `water` (deck 3, 156-158, 3.35..3.76).
+- **NEW: three more pipes that only reach into the lowest 15 cm** (3.35..3.50), at one spot each: `haem` (deck 2, 0 degrees), `heat` (deck 3, 0) and `sap` (deck 3, 180). Lower them by 0.2 m, or let them pass as the others do.
+Probes, if you want to run them on a new plan: `F/runs/halls/t/tools/band_free.mjs` and `band_margin.mjs` (call: `node <probe> <judge.mjs> <web> <data folder>...`; data: `python3 -B tests/test_hollow_halls.py --data <folder outside the repo> --size medium --doctrine harvest --seed 1234` on fp/halls).

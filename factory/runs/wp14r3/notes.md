@@ -56,3 +56,4 @@
 - v_birth_geom (110928_1317, 111138_29848): 18 real v2 hives, the circle in front of the pad test holds every corner (30 blocks to spare), 0 of 60,000
   points each disagree. Also read: the stage is clamped at 1 while she waits; beam, sling and ship return before the look.
 - verdict_build.py holds everything but the results of batch two (@@F2EV@@, @@F3EV@@, @@BP4@@, @@STATES@@, @@MTW@@, @@MTH@@).
+- 11:59 interim verdict.md / verdict.json written from out/wp14r3-v/run2/verdict_build.py --interim (FAIL, 5 findings); final: same command without a flag once batch two is read.

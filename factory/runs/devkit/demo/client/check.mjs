@@ -170,17 +170,17 @@ function shine(o, glyph) {
   return b;
 }
 function drawn(d, S) {
-  const a = [], names = [], put = (n, v) => { if (typeof v === 'number') { a.push(v); names.push(n); } };
+  const a = [], names = [], hid = [], put = (n, v, h = false) => { if (typeof v === 'number') { a.push(v); names.push(n); hid.push(h); } };
   for (const root of d.vis ? [d.vis.grp, d.vis.att] : []) root.traverse((o) => {
     const w = o.name || o.type, dv = o.userData && o.userData.dv, mat = o.material, base = mat && (mat.userData && mat.userData.variantOf || Object.keys(S.m).find((k) => S.m[k] === mat)), s = shine(o, base === 'glyph');
-    const seen = s > 0 && !(dv && mat && mat.blending === THREE.AdditiveBlending && s * Math.max(+dv.uI || 0, +dv.uInner || 0) < 0.02) ? 1 : 0;       // (a light that is out may go on moving: nobody sees it)
-    for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, seen * o.position[k]); put(w + '.scale.' + k, seen * o.scale[k]); }
-    for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, seen * o.quaternion[k]);
+    const no = !(s > 0) || !!(dv && mat && mat.blending === THREE.AdditiveBlending && s * Math.max(+dv.uI || 0, +dv.uInner || 0) < 0.02);       // (not seen: a light that is out may go on moving)
+    for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, o.position[k], no); put(w + '.scale.' + k, o.scale[k], no); }
+    for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, o.quaternion[k], no);
     const own = dv && (dv !== d.vis.gdv || K.ownGlow) ? 'dv.' : 'seams.';          // (seams: the glow of parts(), the manager's to drive)
     if (dv) for (const k in dv) put(own + k, typeof dv[k] === 'number' && (k === 'uI' || k === 'uInner') ? dv[k] * s : dv[k]);
-    if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', seen * x);
+    if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', x, no);
   });
-  return { a, names };
+  return { a, names, hid };
 }
 function stand(st, pw, n, more = 0) {
   const g = makeGame(), D = new DeviceVisuals(g, null), p = place(g, 8, 8, true), rnd = Math.random;
@@ -192,7 +192,7 @@ function stand(st, pw, n, more = 0) {
     steps(D, g.camera, more); return [A, drawn(d, D.S)];
   } finally { Math.random = rnd; D.dispose(); }
 }
-const differ = (p, q, by, only) => { const o = new Set(); for (let i = 0; i < Math.max(p.a.length, q.a.length); i++) { const n = p.names[i] || q.names[i]; if ((!only || only.test(n)) && !(Math.abs(p.a[i] - q.a[i]) <= by)) o.add(n); } return [...o]; };
+const differ = (p, q, by, only) => { const o = new Set(); for (let i = 0; i < Math.max(p.a.length, q.a.length); i++) { const n = p.names[i] || q.names[i]; if (!p.hid[i] && !q.hid[i] && (!only || only.test(n)) && !(Math.abs(p.a[i] - q.a[i]) <= by)) o.add(n); } return [...o]; };       // (what is seen in both)
 out.on = G(() => {
   const { on: _, clue: __, ...bare } = st0, [A] = stand({ ...bare, on: true }, 0.9, 240), [B] = stand({ ...bare, on: true }, 0.9, 240), [C] = stand(bare, 0.9, 240);
   const MOVE = /position|quaternion|scale|instanceMatrix/, LIT = /^dv\.(uI|uInner)$/;

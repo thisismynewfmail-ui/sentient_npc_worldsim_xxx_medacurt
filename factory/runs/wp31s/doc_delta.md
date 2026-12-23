@@ -55,8 +55,8 @@ kinds never in a v1 hive".
 
 **Row `test_hive_gen2.py`**: "each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and
 with every device (the new kinds by stand-ins)" -> "each proved as stamped today (the live kinds' devices, every other placement an
-empty bay listed in the plan) and with every device; every new kind on a deck and in a hall its row names; a build in under 88 times a fixed piece of work done
-beside it (LAYOUT 21.2's 1.5 s)".
+empty bay listed in the plan) and with every device; every new kind on a deck and in a hall its row names; a build in under 84 times a fixed piece of work done
+beside it (LAYOUT 21.2's 1.5 s on an idle machine)".
 
 **Row `test_hollow_factory_client.py`**: "on the 14 kinds, the 33 new kinds as stubs and three synthetic kinds" -> "on the
 registry's 47 kinds, the factory's as the four deck modules list them (a stub until a kind's package draws it), and three
