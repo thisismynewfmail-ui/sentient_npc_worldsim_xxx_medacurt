@@ -86,7 +86,7 @@ const HULL = {
   yoke: [[-6.5, 0, -1.5, 6.5, 4, 1.5]],
 };
 const PICK = new Map(), picks = (kind) => { if (!PICK.has(kind)) { const m = kindMeta(kind); PICK.set(kind, m && Array.isArray(m.pick) ? m.pick : null); } return PICK.get(kind); };     // (and their drawn bodies)
-const ROUND = { lung: 3.4, inmost: 3.4 };            // (these two hang in the column's well: a drum of this radius, not their whole booking)
+const ROUND = { lung: 3.4, inmost: 3.4, drover: 3.4 };      // (these hang in the middle of a round room: a drum of this radius, not their whole booking)
 
 // of a kind's ways to lie those that can be this device's: the ones with no rock in them - a hive never says which it took -, or the one with the least
 function hullsOf(cells, x, y, z, f, sets) {
