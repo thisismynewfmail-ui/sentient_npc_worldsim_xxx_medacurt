@@ -11,51 +11,26 @@
   }
  },
  "id": "d3-shelfward",
- "run": "wf_ef2bc87e-c53",
- "started": "2026-12-23T09:39:33.302Z",
- "now": "re-verify 1",
+ "run": "wf_6a73ffb2-664",
+ "started": "2026-12-23T12:43:30.097Z",
+ "now": "repair 1",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": [
-   {
-    "repair": true
-   }
-  ]
+  "rounds": []
  },
  "agents": [
   [
-   "build",
-   null,
-   "ac344c8ce6ca2ddb8",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "abee6809622d85401",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "ab621b5c58bfa48bc",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a2ff9b1e5d7f9c9d1",
-   "done",
+   "adf61e33f27cdb4c1",
+   "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-shelfward",
- "head": "1ac1a5eebc3ee2e2b9e1ca64cd8555cc562301ea",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "0e824b2656a69ccf8782426dd13ca410a8c8c61c",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:51Z"
 }

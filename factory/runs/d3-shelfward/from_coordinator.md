@@ -28,3 +28,6 @@ shelfward: 1 failure(s), 2 note(s)
 - Merge factory-next at ecde7dd or newer (signed). It has: session_done's last word, one lock a place, no pregnant woman is ever taken (a red G4 is now yours), the kindspec import fault repaired.
 - The blocks under the models are NO LONGER DRAWN. Whatever the block gave your model (a seat, a cushion, a back, a step) must now be the model's own; take out what you built only to hide the block. Seat height: one number for seats, body_at,
   the pose and the drawn seat. Details: the last part of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md. Render the sheets again after the merge.
+
+## Dec 23, 12:42 UTC (binding)
+LESSONS 110-147 hold for this package. A new factory-next follows within the hour (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge it before the last tests.
