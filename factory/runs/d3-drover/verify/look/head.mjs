@@ -12,7 +12,7 @@ for (const sup of [0, 63]) for (const [mode, sg, sa] of [['walk', 0, .15], ['tal
       // the cord: from the tip to the cuff (its sag is small)
       const T = new THREE.Vector3(H.elements[12], H.elements[13], H.elements[14]); D._toWorld(dev, T); const E = new THREE.Vector3(0, -4.6, 0); m.j.elbowR.localToWorld(E);
       let d = -9; for (let t = 0.3; t <= 1; t += 0.01) d = Math.max(d, depth(m, V.copy(T).lerp(E, t))); c[s] = Math.max(c[s], d); if (d > 0) k[s]++;
-      d = -9; for (let z = -0.36; z <= 0.36; z += 0.03) { V.set(0, -3.38, z).applyMatrix4(H); D._toWorld(dev, V); d = Math.max(d, depth(m, V)); } for (const z of [-1, 1]) for (let y = -3.3; y < -1.6; y += .04) { V.set(0.03, y, z * (y > -2.5 ? 0.33 + 0.03 : 0.38)).applyMatrix4(H); D._toWorld(dev, V); d = Math.max(d, depth(m, V)); }
+      d = -9; for (let z = -0.36; z <= 0.36; z += 0.03) { V.set(0, -3.62, z).applyMatrix4(H); D._toWorld(dev, V); d = Math.max(d, depth(m, V)); } for (const z of [-1, 1]) for (let y = -3.55; y < -1.6; y += .04) { V.set(0.03, y, z * (y > -2.5 ? 0.33 + 0.03 : 0.38)).applyMatrix4(H); D._toWorld(dev, V); d = Math.max(d, depth(m, V)); }
       b[s] = Math.max(b[s], d); if (d > 0) kb[s]++; } });
   const f = (x) => x.map((v) => +(v * 100).toFixed(1));
   res.push([sup ? 'bar' : 'walk', mode, 'cord in head cm', f(c), 'share', k.map((x) => +(x / n).toFixed(2)), ...(sup ? ['bar/wishbone in head cm', f(b), 'share', kb.map((x) => +(x / n).toFixed(2))] : [])]);

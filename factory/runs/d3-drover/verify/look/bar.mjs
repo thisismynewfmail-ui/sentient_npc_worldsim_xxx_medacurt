@@ -9,7 +9,7 @@ run('walk', 0, 0.15, 1200, (i) => {
   if (i < 200) return; game.scene.updateMatrixWorld(true);
   for (let s = 0; s < 6; s++) {
     const H = dev.vis.B[s * 3 + 2], m = game.entities.map.get('w' + s).model, R = r[s];
-    V.set(0, -3.38, 0).applyMatrix4(H); const by = V.y;                                     // the bar's middle over the floor
+    V.set(0, -3.62, 0).applyMatrix4(H); const by = V.y;                                     // the bar's middle over the floor
     m.j.elbowR.localToWorld(W.set(0, -2.5, 0)); const ay = W.y - dev.oy;                        // the middle of her forearm
     for (const [k, v] of [['bar', by], ['arm', ay], ['gap', by - ay]]) { R[k][0] = Math.min(R[k][0], v); R[k][1] = Math.max(R[k][1], v); }
   }
