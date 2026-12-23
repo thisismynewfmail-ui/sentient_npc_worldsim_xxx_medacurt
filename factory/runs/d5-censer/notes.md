@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d5-censer/coordinator_notes.md: read it before you go on.
+
 > FROM YOUR COORDINATOR, 11:05: read runs/d5-censer/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
 
 # d5-censer builder notes (checklist)

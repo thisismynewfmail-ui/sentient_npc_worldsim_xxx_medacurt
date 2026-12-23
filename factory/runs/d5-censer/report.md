@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d5-censer/coordinator_notes.md: read it before you go on.
+
 # WP-D5.1 censer: report (after the repair)
 
 Every finding of both verdicts was real; all are fixed on fp/d5-censer except the runner's U-E calm line, whose check does not fit a line made by an event. Fear now comes back when the haze goes, the haze is born at the gills, and the machine holds its budgets in all three real halls with the haze on. One runner line, two safety/fuzz suites and the panel gate stay red for reasons outside my files (needs.md); the 'each refusal is counted' line does come from the Censer being live.

@@ -80,3 +80,11 @@ a new tile has no `st.on` until its first stop, so the browser tests `st.on !== 
 3. Go through `F/runs/devkit/LESSONS.md` 60-105 line by line before you report: head or skirt through the machine, tall and broad women, pictures without power / off / jammed / broken, looks that do nothing, parts that hang on nothing, near and far
    that differ, the mode read from C.m, a machine that runs on without power (103), a catch-all service row `probe` with a wand (104).
 4. The mind gate: `python3 -B F/runs/devkit/demo/mind/check_mind.py --kind <key>`; fix what it names. Content boundary first: no captive is ever compared to a child or children, in any string.
+
+## Added Dec 23, 11:45 (binding, from the main coordinator; the owner's new demand)
+1. The owner: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!! A FACTORY MEANS FACTORY! MASS AMOUNTS OF RESOURCES MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXTREME COMPLEXITY AND MULTIPLE METHODS OF TRANSPORTING THE PRODUCT".
+   The factory-wide transport is other packages' (F/design/transport.md). Yours: LESSONS 137 (raw goods in, making in stages, the piece leaving are SEEN; a kind whose product is torque or calm shows where it GOES) and
+   138 (client KIND gets `out: [x,y,z]` and `in: [x,y,z]`; a tray shows its true number of pieces).
+2. Read LESSONS 110-138 and, where it exists, F/runs/d5-censer/from_main/coordinator_look.md (the coordinator's judgement of your pictures).
+3. Merge factory-next at edca05b or later (4d83f02, b7de72e and f8acb99 do not parse); work-rounds that LESSONS 128-136 made needless go out.
+All content boundaries stand unchanged.
