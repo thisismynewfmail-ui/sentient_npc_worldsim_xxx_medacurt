@@ -1,4 +1,4 @@
-// pose_ignition.js - her pose at the Spark Gallery: upright on her pedestal, legs together, a hand on each shoulder of the
+// pose_ignition.js - her pose at the Spark Gallery: upright on her pedestal, legs together, a hand on each side of the
 // globe before her. When the arc goes up the spire she starts: arms and head only, never the knees.
 //   the kind's side:  seats: her soles, on the pedestal's top (kind_ignition.js), pose 'ignition', no hx (the arc is a kick).
 import { stand, flinch, kickEnv, registerPose } from './poses.js';
@@ -7,8 +7,9 @@ import { stand, flinch, kickEnv, registerPose } from './poses.js';
 // its globes from these numbers, so hand and glass never part. The same place for everybody: a tall woman's arms hang lower
 // to it, a short one's lie higher.
 export const GLOBE = Object.freeze({ y: 0.94, z: -0.46, r: 0.23 });
-// where a grip rests on it: its near shoulder on each side (a direction from its middle, unit), a little off the glass
-const NX = 0.55, NY = 0.56, NZ = 0.62, OFF = 0.035;
+// where a grip rests on it: low on its near side, left and right (a direction from its middle, unit), a little off the glass -
+// higher up, a short woman's forearms would lie through it
+const NX = 0.66, NY = 0.33, NZ = 0.68, OFF = 0.035;
 
 // ---- a hand on a point (the closed form of the handbook's demo) ------------------------------------------------------
 // HAND[0..2]: the point for the GRIP, her frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4]: the miss (m).

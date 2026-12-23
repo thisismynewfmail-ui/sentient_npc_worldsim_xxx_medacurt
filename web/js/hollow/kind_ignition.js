@@ -30,9 +30,14 @@ const table = (rows) => (x) => { let i = 0; while (i < rows.length - 2 && x > ro
 // The frame is the ANCHOR's, as the services' points are: the first pedestal of the inner ring stands at the origin and the
 // spire's foot at FOOT. tile.g.ax names the spire, so both plans find it; without g the inner ring stands as the hive lays it.
 const FOOT = [2, 0, -2];
-// where a Wright works, in the spire's frame: a crank on a post of its own, at the end of a root of the column, before the
-// place the hive tells the unit to stand (and clear of the outer ring's pedestal beside it)
-const POST = [4.6, 1.08, -0.78];
+// where a Wright works, in the spire's frame, a ring each: a crank on a post of its own, within its arm's reach ahead of it as
+// it stands where the hive puts it (it faces the ring's first pedestal), its handle turned to it, and clear of the pedestals.
+// at: the drum; turn: the bearing its handle points along; root: how it grew there - out of the column (inner) or of a
+// pedestal's foot (outer)
+const POST = {
+  inner: { at: [4.5, 1.08, 0.62], turn: Math.atan2(0.5, -0.62), root: [[0.8, 0.1, 0.05], [1.9, 0.09, 0.2], [3.1, 0.07, 0.95], [3.95, 0.07, 1.25], [4.36, 0.2, 1.02]] },
+  outer: { at: [2.42, 1.08, 3.3], turn: Math.atan2(0.58, -0.3), root: [[0.4, 0.12, 4.1], [1.0, 0.08, 4.36], [1.7, 0.07, 4.2], [2.12, 0.2, 3.66]] },
+};
 // ---- the strands: their distance from the axis, and how far they have wound, by height
 const WIDE = table([[0, 1.12], [1.3, 0.74], [2.6, 0.68], [3.7, 0.8], [4.4, 0.74], [5.5, 0.44], [8.5, 0.34], [13, 0.24]]);
 const WIND = (y) => 0.62 * y + 0.25 * Math.sin(y * 0.7);
@@ -83,7 +88,11 @@ function shapes(g) {
 }
 const drum = (c, q) => latheX([[0, -0.29], [0.09, -0.29], [0.1, -0.25], [DR + 0.035, -0.24], [DR + 0.035, -0.225], [DR - 0.012, -0.22], [DR - 0.012, 0.22], [DR + 0.035, 0.225], [DR + 0.035, 0.24], [0.1, 0.25], [0.09, 0.29], [0, 0.29]], { seg: 18, q }).rotateZ(-Math.PI / 2).translate(0, c[0], c[1]);
 
-const AT_POST = [FOOT[0] + POST[0], POST[1], FOOT[2] + POST[2]];
+const jobsAt = ({ at }) => {
+  const p = [FOOT[0] + at[0], at[1], FOOT[2] + at[2]];
+  return { unjam: ['crank', p], restart: ['crank', p], spark: ['lever', p], launch: ['tap', p], service: ['tap', p], _: ['tend', p] };
+};
+const OUTER = { service: jobsAt(POST.outer), beacons: [], pick: [[-2.7, 0, -6.7, 6.7, 2.4, 2.7]] };
 
 const KIND = {
   tier: 'hero', at: [FOOT[0], 2.5, FOOT[2]], origin: FOOT, far: true,
@@ -95,9 +104,10 @@ const KIND = {
   reads: ['ch', 'bs', 'gnd', 'slip', 'bleed'],
   budget: { draws: 11, drawsFar: 4, tris: 30000 },
   view: [2.6, 8.4, 0.12, 2.2, -0.35], detail: [0.4, 1.75, -0.4, 1.75, -0.1, 0.14], cam: [9, 3, -0.1],
-  beacons: [[FOOT[0], GG[1], FOOT[2], 1.5, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : (0.2 + 0.8 * c01(d.st.ch)) * d.glowK)], [FOOT[0], 7.2, FOOT[2], 0.7, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : c01(d.st.ch * 1.6 - 0.3) * d.glowK)]],
+  beacons: [[FOOT[0], GG[1], FOOT[2], 1.5, '#b8e8ff', (d) => (0.2 + 0.8 * c01(d.st.ch)) * d.glowK], [FOOT[0], 7.2, FOOT[2], 0.7, '#b8e8ff', (d) => c01(d.st.ch * 1.6 - 0.3) * d.glowK]],
   pick: [[0.8, 0, -3.2, 3.2, 5.6, -0.3], [-0.7, 0, -4.7, 4.7, 2.4, 0.7]],
-  service: { unjam: ['crank', AT_POST], restart: ['crank', AT_POST], spark: ['lever', AT_POST], launch: ['tap', AT_POST], service: ['tap', AT_POST], _: ['probe', AT_POST, 'wand'] },
+  service: jobsAt(POST.inner),
+  layoutOf: (dev) => (dev.g && dev.g.var === 'outer' ? OUTER : null),
   sound: { r: 26, fn: 'ignition' },
 
   // the body, by plan: 'inner13' - which ring, how high
@@ -153,16 +163,16 @@ const KIND = {
     }
     for (const g of belt) chitin.push(g.rotateY(-beltA));
     for (const g of arms) bone.push(g.rotateY(-beltA));
-    // ---- the Wright's post: a root of the column that runs out over the floor and stands up, a drum and a crank on it
-    if (own) {
-      const [x, y, z] = POST;
-      bone.push(sweep([[0.8, 0.1, -0.05], [1.9, 0.09, -0.2], [3.1, 0.07, -0.95], [4.0, 0.07, -1.25], [4.42, 0.2, -1.1], [x - 0.06, 0.62, z - 0.12], [x - 0.02, y - 0.05, z - 0.09]], (t) => 0.1 - 0.05 * t + 0.02 * Math.sin(t * 40) * (far ? 0 : 1),
-        { segs: far ? 2 : 4, radial: far ? 4 : 5, knot: far ? 0 : 0.4, cap: true, q: 1 }));
-      chitin.push(latheX([[0, -0.07], [0.1, -0.07], [0.125, -0.03], [0.125, 0.02], [0.08, 0.05], [0.03, 0.09], [0, 0.09]], { seg: 10, q: far ? q : 0.5 }).rotateX(Math.PI / 2).translate(x, y, z - 0.09));
+    // ---- the Wright's post: a root that runs out over the floor and stands up, a drum and a crank on it
+    {
+      const { at: [x, y, z], turn, root } = own ? POST.inner : POST.outer, bx = -Math.sin(turn), bz = -Math.cos(turn);
+      const put = (g) => g.rotateY(turn).translate(x, y, z), last = root[root.length - 1], top = [[x + bx * 0.13, 0.62, z + bz * 0.13], [x + bx * 0.09, y - 0.05, z + bz * 0.09]];
+      bone.push(sweep([...root, ...top], (t) => 0.1 - 0.05 * t + 0.02 * Math.sin(t * 40) * (far ? 0 : 1), { segs: far ? 2 : 3, radial: far ? 4 : 5, knot: far ? 0 : 0.4, cap: true, q: 1 }));
+      chitin.push(put(latheX([[0, -0.07], [0.1, -0.07], [0.125, -0.03], [0.125, 0.02], [0.08, 0.05], [0.03, 0.09], [0, 0.09]], { seg: 10, q: far ? q : 0.5 }).rotateX(Math.PI / 2).translate(0, 0, -0.09)));
       if (!far) {
-        bone.push(longBone([x, y, z], [x + 0.09, y + 0.07, z + 0.01], { q: 0.35, r: 0.016, seed: 41 }), longBone([x + 0.09, y + 0.07, z - 0.01], [x + 0.09, y + 0.07, z + 0.11], { q: 0.35, r: 0.02, seed: 42 }));
-        chitin.push(tendonWrap([[4.42, 0.2, -1.1], [x - 0.06, 0.62, z - 0.12], [x - 0.02, y - 0.05, z - 0.09]], 0.3, 0.55, 0.055, { q: 0.25, turns: 1.5 }));
-        glow.push(sweep(pathArc([0, 0, 0], 0.105, 0, TAU, 18), 0.006, { closed: true, radial: 3, nseg: 12, q: 1 }).rotateX(Math.PI / 2).translate(x, y, z - 0.05));
+        bone.push(put(longBone([0, 0, 0], [0.09, 0.07, 0.01], { q: 0.35, r: 0.016, seed: 41 })), put(longBone([0.09, 0.07, -0.01], [0.09, 0.07, 0.11], { q: 0.35, r: 0.02, seed: 42 })));
+        chitin.push(tendonWrap([last, ...top], 0.3, 0.55, 0.055, { q: 0.25, turns: 1.5 }));
+        glow.push(put(sweep(pathArc([0, 0, 0], 0.105, 0, TAU, 18), 0.006, { closed: true, radial: 3, nseg: 12, q: 1 }).rotateX(Math.PI / 2).translate(0, 0, -0.05)));
       }
     }
     // ---- the four places
@@ -186,17 +196,17 @@ const KIND = {
       }
       L.push(new THREE.SphereGeometry(GLOBE.r, far ? 8 : 20, far ? 6 : 14).translate(0, gy, gz));
       if (!far) {
-        // what keeps her there: one loop low round both boots, on two lugs
-        const loop = []; for (let j = 0; j < 20; j++) { const a = j / 20 * TAU; loop.push([Math.cos(a) * 0.3, PED_H + 0.085, Math.sin(a) * 0.17]); }
+        // what keeps her there: one loop low round both boots (squared, so the broadest stand in it, and close to the floor, under the longest skirt), on two lugs
+        const loop = []; for (let j = 0; j < 20; j++) { const a = j / 20 * TAU; const c = Math.cos(a), s = Math.sin(a), r = (c * c * c * c + s * s * s * s) ** -0.25; loop.push([c * r * 0.325, PED_H + 0.03, s * r * 0.21]); }
         C.push(sweep(loop, 0.017, { closed: true, radial: 5, segs: 14, profile: (a) => [0.55 * Math.cos(a), 1.5 * Math.sin(a)], up: [0, 1, 0], q: 1 }));
-        for (const s of [-1, 1]) B.push(longBone([s * 0.42, PED_H - 0.02, 0.05], [s * 0.3, PED_H + 0.09, 0], { q: 0.45, r: 0.02, knobs: 0, seed: 3 + k }));
+        for (const s of [-1, 1]) B.push(longBone([s * 0.329, PED_H - 0.03, 0], [s * 0.325, PED_H + 0.03, 0], { q: 0.45, r: 0.02, knobs: 0, seed: 3 + k }));
         // the ground cup beside her, and the vein of the floor that takes it home
         B.push(longBone([CUP[0] + 0.04, 0, CUP[2]], [CUP[0], CUP[1] - 0.06, CUP[2]], { q: 0.6, r: 0.032, seed: 21 + k }));
         C.push(latheX([[0.03, -0.06], [0.06, -0.03], [0.085, 0.03], [0.075, 0.035], [0.04, 0], [0, -0.01]], { seg: 10, q: 0.8 }).translate(...CUP));
         const near = R - 1.02, w = [0.16, -0.2, 0.12, -0.14][k];
         const run = conduit([[0, 0.12, gz - 0.24], [w * 0.4, 0.05, gz - 0.55], [w, 0.045, -near * 0.72], [0, 0.07, -near - 0.06]], 0.05, { q: 0.45, collarEvery: 0.6, flare: [1.3, 1.6], seed: 4 + k });
         C.push(run.sheath); if (run.collars) B.push(run.collars);
-        C.push(sweep([[CUP[0], 0.04, CUP[2]], [CUP[0] * 0.75, 0.03, gz - 0.4], [w * 0.5, 0.04, gz - 0.62]], 0.026, { segs: 6, radial: 5, q: 1 }));
+        C.push(sweep([[CUP[0], 0.04, CUP[2]], [CUP[0] * 0.75, 0.03, gz - 0.4], [w * 0.5, 0.04, gz - 0.62]], 0.026, { segs: 4, radial: 5, q: 1 }));
         G.push(sweep(pathArc([0, 0.553, 0], 0.468, 0, TAU, 22), 0.0055, { closed: true, radial: 3, nseg: 18, q: 1 }));
       }
       const put = (list, out) => { for (const g of list) out.push(g.rotateY(Math.PI - f).translate(Math.sin(f) * R, 0, -Math.cos(f) * R)); };
@@ -205,8 +215,8 @@ const KIND = {
     if (own) glass.push(new THREE.SphereGeometry(GG_R, far ? 12 : 28, far ? 8 : 20).translate(...GG));
     for (const list of [bone, chitin, glow, glass]) for (const g of list) g.translate(FOOT[0], FOOT[1], FOOT[2]);
     if (!far) for (const g of resin) g.translate(FOOT[0], FOOT[1], FOOT[2]);
-    const base = far ? { bone, chitin } : { bone, chitin, resin, glow };
-    return { base, glass: { glassF: glass } };
+    const base = far ? { bone, chitin } : { bone, chitin, resin };
+    return { base, glass: { glassF: glass }, seams: { glow } };
   },
 
   build(D, dev, v) {
@@ -217,12 +227,15 @@ const KIND = {
     // the glass (the great globe's and the four)
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.1, 0.16, 0.2), uAlpha: 0.2 };
     D._mesh(D._kg(dev.kv).glass.glassF, S.m.glassF, v.glassDv, near).renderOrder = 9;
+    // the seams of light in the column and the pedestals (their own strength: they sink when the gallery is switched off)
+    v.seamDv = { uColor: dev.u.uGlowC, uI: 0.01 };
+    D._mesh(D._kg(dev.kv).seams.glow, S.m.glow, v.seamDv, near).renderOrder = 10;
     // the belt, in a frame of its own turned to its side
     v.belt = new THREE.Group(); v.belt.rotation.y = -P.p[2]; v.belt.position.set(FOOT[0], FOOT[1], FOOT[2]); near.add(v.belt);
     v.beltDv = { uLL: dev.u.uLL, uGlowC: v.col, uGlowI: 0, uScroll: 0 };
     v.beltM = D._mesh(S.g.ignBelt, S.m.tread, v.beltDv, v.belt);
     // the lights: soft hearts of the four globes (0-3), the great globe (4), the insulators from the bottom up (5...)
-    v.coreDv = { uColor: v.col, uI: 1 };
+    v.coreDv = { uColor: v.col, uI: 0.99 };
     v.core = D._inst(S.g.quad, S.m.glowSoft, v.coreDv, 5 + DISCS, v.grp, true); v.core.renderOrder = 10;
     v.ck = new Float32Array(5 + DISCS); v.cs = new Float32Array(5 + DISCS); v.cp = new Float32Array((5 + DISCS) * 3);
     for (let k = 0; k < 4; k++) { const f = v.a0 + k * Math.PI / 2, r = v.R + GLOBE.z; v.cp[k * 3] = FOOT[0] + Math.sin(f) * r; v.cp[k * 3 + 1] = PED_H + GLOBE.y; v.cp[k * 3 + 2] = FOOT[2] - Math.cos(f) * r; v.cs[k] = 0.62; }
@@ -247,20 +260,29 @@ const KIND = {
     }
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.w = new THREE.Vector3(); v.q = new THREE.Quaternion(); v.n = new Int8Array(4).fill(-1);
     v.rt = randTable(dev.seed + 5, 256);
-    v.s = new Float64Array(8);                         // (see S_CH ...)
+    v.s = new Float64Array(17); v.gb = new Int32Array(1); v.stS = null; v.cfgS = null; v.s[S_HORN] = 1;                         // (see S_CH ...)
     v.fk = new Float64Array(4); v.gd = new Float64Array(4); v.dr = new Float64Array(4); v.gw = new Uint8Array(4); v.gs = new Float64Array(4).fill(-1);
-    v.s[S_ARC] = 9; v.s[S_CH] = c01(dev.st.ch);
+    v.s[S_ARC] = 9; v.s[S_LIVE] = 1; v.s[S_CH] = c01(dev.st.ch);
     v.px = 1e9; v.odd = false; v.hx = 0.5; v.hz = 0.5;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, K = dev.glowK, sparks = Math.min(1.5, dev.look.sparksK), gnd = st.gnd | 0;
+    // (S_ON: 0 switched off or without power - the belt stands and every light sinks to a quarter; glowK and pwK never do that alone)
+    const s = v.s, dt = f.dt, G = dev.glowK, sparks = Math.min(1.5, dev.look.sparksK);
+    if (dev.st !== v.stS) heed(v, dev.st);
+    const gnd = v.gb[0];
     if (v.px !== dev.ox + dev.oz * 977 + dev.yaw) lay(D, dev, v);
-    const hue = dev.cfg.corona;
-    if (hue !== v.hue) { v.hue = hue; setHex(v.col, hue, HUE); }
+    if (dev.cfg !== v.cfgS) looks(v, dev.cfg);
+    s[S_ON] = dev.pw * 5;
+    if (!(s[S_ON] < 1)) s[S_ON] = 1;
+    if (s[S_OFF] > 0) s[S_ON] = 0;
+    // (sinks and rises over half a second: with glowK's own steps no light moves more than the rule lets it)
+    const dl = 0.25 + 0.75 * s[S_ON] - s[S_LIVE];
+    s[S_LIVE] += dl > 0.03 ? 0.03 : dl < -0.03 ? -0.03 : dl;
+    const K = G * s[S_LIVE];
     // ---- the state, eased
-    s[S_CH] += (c01(st.ch) - s[S_CH]) * (1 - Math.exp(-dt * (st.bleed ? 0.8 : 1.6)));
-    const run = st.slip ? 0 : c01(st.bs) * dev.pwK;
+    s[S_CH] += (s[S_PILE] - s[S_CH]) * (1 - Math.exp(-dt * (s[S_BLEED] > 0 ? 0.8 : 1.6)));
+    const run = s[S_PACE] * s[S_ON] * dev.pwK;
     s[S_BS] += (run - s[S_BS]) * (1 - Math.exp(-dt * 1.1));
     s[S_ROLL] = (s[S_ROLL] + s[S_BS] * 1.6 * dt) % 64;
     s[S_T] = (s[S_T] + dt) % 3600;
@@ -273,18 +295,17 @@ const KIND = {
     // ---- the hearts of light
     v.q.copy(dev.qInv).multiply(f.cam.quaternion);
     for (let k = 0; k < 4; k++) {
-      const down = (gnd >> (v.n[k] < 0 ? k : v.n[k]) & 1) === 1, live = v.n[k] >= 0 && !!dev.occ[v.n[k]] && !down;
-      v.fk[k] += ((live ? 0.35 + 0.65 * ch : 0) * (0.25 + 0.75 * Math.min(1, s[S_BS] * 3)) - v.fk[k]) * (1 - Math.exp(-dt * (down ? 1.6 : 0.8)));
-      v.gd[k] += ((down ? 1 : 0) - v.gd[k]) * (1 - Math.exp(-dt * 3.2));
-      if (down && !v.gw[k]) v.dr[k] = 1;
-      v.gw[k] = down ? 1 : 0;
-      v.dr[k] = Math.max(0, v.dr[k] - dt / 4);
-      v.ck[k] += glowStep((0.12 + 0.95 * v.fk[k] * breath) * calm * K - v.ck[k]);
+      const p = v.n[k], g = gnd >> (p < 0 ? k : p) & 1, h = p >= 0 && dev.occ[p] ? 1 - g : 0;     // (her chain is down; she gathers)
+      v.fk[k] += (h * (0.35 + 0.65 * ch) * (0.25 + 0.75 * Math.min(1, s[S_BS] * 3)) - v.fk[k]) * (1 - Math.exp(-dt * (0.8 + 0.8 * g)));
+      v.gd[k] += (g - v.gd[k]) * (1 - Math.exp(-dt * 3.2));
+      v.dr[k] = Math.max(0, v.dr[k] - dt / 4, g * (1 - v.gw[k]));
+      v.gw[k] = g;
+      v.ck[k] += glowStep((0.12 + 0.95 * v.fk[k] * breath) * calm * G - v.ck[k]);
     }
-    v.ck[4] += glowStep((0.3 + 0.8 * ch * breath + 0.5 * ak) * K - v.ck[4]);
+    v.ck[4] += glowStep((0.3 + 0.8 * ch * breath + 0.5 * ak) * G - v.ck[4]);
     for (let i = 0; i < DISCS; i++) {
       const lit = c01(ch * (DISCS + 0.5) - i);         // (a charge climbs the mast; the bolt takes them in turn)
-      v.ck[5 + i] += glowStep((1.1 * lit * lit * calm + 1.2 * ak * c01(s[S_ARC] * 14 - i)) * K - v.ck[5 + i]);
+      v.ck[5 + i] += glowStep((1.1 * lit * lit * calm + 1.2 * ak * c01(s[S_ARC] * 14 - i)) * G - v.ck[5 + i]);
     }
     // (thirteen quads that face the camera, written straight into their arrays: nothing made, nothing boxed)
     const x = v.q.x, y = v.q.y, z = v.q.z, w = v.q.w, im = v.im, ic = v.ic;
@@ -295,11 +316,14 @@ const KIND = {
       im[o] = xx * c; im[o + 1] = xy * c; im[o + 2] = xz * c; im[o + 4] = yx * c; im[o + 5] = yy * c; im[o + 6] = yz * c; im[o + 8] = zx * c; im[o + 9] = zy * c; im[o + 10] = zz * c;
       ic[q] = ic[q + 1] = ic[q + 2] = v.ck[i];
     }
+    v.coreDv.uI = s[S_LIVE];
+    const ds = 0.8 * K - s[S_SEAM];
+    s[S_SEAM] += ds > 0.2 ? 0.2 : ds < -0.2 ? -0.2 : ds; v.seamDv.uI = s[S_SEAM];
     v.core.instanceMatrix.needsUpdate = true; v.core.instanceColor.needsUpdate = true;
     // ---- the belt
     v.beltDv.uScroll = s[S_ROLL];
     v.beltDv.uGlowI += glowStep(0.3 * Math.min(1, s[S_BS] * 1.4) * K - v.beltDv.uGlowI);
-    const bg = st.slip ? D.S.g.ignSlack : D.S.g.ignBelt;
+    const bg = s[S_SLIP] > 0 ? D.S.g.ignSlack : D.S.g.ignBelt;
     if (v.beltM.geometry !== bg) v.beltM.geometry = bg;
     if (!f.full) return;
     // ---- near: the filaments, the hair, the corona, the bolt, the chains
@@ -307,7 +331,7 @@ const KIND = {
     v.boltDv.uI += glowStep((0.6 + 0.3 * ak) * K - v.boltDv.uI);
     v.W[1] = f.cam.position.x; v.W[2] = f.cam.position.y; v.W[3] = f.cam.position.z;
     for (let k = 0; k < 4; k++) {                      // (her globe lights her: every frame, for her own light is set anew each)
-      const m = v.n[k] >= 0 ? D._model(f.occ[v.n[k]]) : null, L = LUM[(Math.min(1, v.ck[k]) * 11.99) | 0];
+      const m = v.n[k] >= 0 ? D._model(f.occ[v.n[k]]) : null, L = LUM[(Math.min(1, v.ck[k] * s[S_LIVE]) * 11.99) | 0];
       if (m && L > m.lightF && m.setLight) m.setLight(L, m.torchF);
     }
     v.odd = !v.odd;                                    // (each half of the living light every other frame; the bolt every one)
@@ -333,7 +357,8 @@ const KIND = {
 export default KIND;
 
 // ---- the places of v.s
-const S_CH = 0, S_BS = 1, S_ARC = 2, S_AK = 3, S_ROLL = 4, S_T = 5, S_SEED = 6, S_PH = 7;
+const S_CH = 0, S_BS = 1, S_ARC = 2, S_AK = 3, S_ROLL = 4, S_T = 5, S_SEED = 6, S_PH = 7, S_LIVE = 8, S_ON = 9, S_SEAM = 10,
+  S_PILE = 11, S_PACE = 12, S_SLIP = 13, S_BLEED = 14, S_OFF = 15, S_HORN = 16;      // (what the tile last said)
 
 // a fixed table of random numbers: a strike draws its bends from it, so a frame makes nothing
 function randTable(seed, n) { const r = seeded(seed), t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = r(); return t; }
@@ -371,6 +396,22 @@ function none(rb, i, on) {
   on[i] = 0;
   const n = (rb.seg + 1) * 6;
   rb.geometry.attributes.position.array.fill(0, i * n, i * n + n);
+}
+
+// the tile's words into the kind's own numbers, once for each tile that comes (the frame reads numbers only: a new tile is a
+// new object, and a long function that reads it is slow again after each)
+function heed(v, st) {
+  const s = v.s;
+  v.stS = st;
+  s[S_PILE] = c01(st.ch); s[S_SLIP] = st.slip ? 1 : 0; s[S_PACE] = st.slip ? 0 : c01(st.bs);
+  v.gb[0] = st.gnd | 0; s[S_BLEED] = st.bleed ? 1 : 0; s[S_OFF] = st.on === false ? 1 : 0;
+}
+
+// its Looks, the same way: the hue of its light, and the panel's 'Horn glow' (0.5 as it is made)
+function looks(v, cfg) {
+  v.cfgS = cfg;
+  if (cfg.corona !== v.hue) { v.hue = cfg.corona; setHex(v.col, v.hue, HUE); }
+  v.s[S_HORN] = cfg.horn >= 0 ? Math.min(2, cfg.horn * 2) : 1;
 }
 
 // where everything of the world stands (made once, and again when the device's place is told anew)
@@ -469,7 +510,7 @@ function crown(D, dev, v, f, sparks) {
     }
     W[0] = (j ? 0.05 : 0.17) * ak; strip(B, j, P, W); v.bo[j] = 1;
   }
-  const horn = dev.cfg.horn, cw = ch * ch * (1 - 0.85 * ak) * Math.min(1, sparks) * (horn >= 0 ? Math.min(2, horn * 2) : 1);     // (the panel's 'Horn glow': 0.5 as it is made)
+  const cw = ch * ch * (1 - 0.85 * ak) * Math.min(1, sparks) * v.s[S_HORN];
   for (let j = 0; j < 8; j++) {
     const n = 3 + j, h = v.hp[j >> 1];
     if (cw < 0.03) { none(B, n, v.bo); continue; }
