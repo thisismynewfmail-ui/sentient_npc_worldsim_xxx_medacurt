@@ -333,8 +333,7 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   (`bobAt`, at most 6 cm) and the tilt about the hips are applied to the model. `person.js` calls `displayPose` after the
   emotion layer: arms held out by the cuffs (`shLZ = -(0.20 + arm*2.40)`, signs in the file's header), legs by
   `legEff * 0.5`, thighs forward by the hip bend, the torso leaning back against them; the person's own state on top -
-  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), the shock jerk
-  (`sj`: the head snaps back, the back arches, the limbs clench and throw - the panel's Shock setting), sagging limp
+  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), sagging limp
   (`sa`), the head bowed, lifted, lolling or thrashing by mode, eyes shut or half-lidded (`ey`), a tremble with fear or
   strain past half. It poses from what the field really holds (`disp.cur`, the server's ramped and room-limited values),
   not from the settings, so a late joiner or a room limit never shows a pose the person isn't in; this browser's own panel
@@ -342,11 +341,17 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   is applied to whatever arrives - junk, presets, struggles: hip -20..45 degrees, tilt within 20, legs drawn in as the hips
   bend or the body reclines. Guards in `person.js` keep a held body from crouching, sitting, planting its feet or holding
   an item.
+* **The current** (`disp.el`, and the effects `display_charge`, `display_jolt`, `display_heart`): `weapons/volt.js` moves the
+  body (`VoltBody`, laid over the pose after its smoothing), `weapons/current.js` draws and sounds it (`Current`, one per
+  occupied stand while there is anything to show: `v.cur`): arsenal.md. While it runs the column's own flare stands back
+  (`st.volt`) so that the person is to be seen. Its brightness swells and fades like everything else at a stand; only
+  thin strands and small sparks jump.
 * **The panel** (`displaymenu.js`, from `display_open`: right-click, E or X on the plate, or "Field settings" in a held
   person's menu): docked right, the world in view; who is held and for how long (in game time), their activity, a live
   Comfort meter computed with `display_pose.strain` on the values the room allows (`lim`) and the occupant's body factor
   (`pf`, sent with `display_open` and every `display_state`); every setting with its range and unit (`data-k` on each
-  control), sent at most every 160 ms while dragging and once more on release (`display_cfg` with `final`); presets
+  control), sent at most every 160 ms while dragging and once more on release (`display_cfg` with `final`); the section
+  Current: the Shock interval, its Power, and "Jolt now" (`display_jolt`); presets
   (built-in and up to 12 of your own), Face me, Reset, Release (a second click within 3 s). A control being dragged is never
   overwritten by another browser's echo. Escape closes it (from a slider or the name box too); it closes itself 9 m away,
   when the stand goes or when you die; closing sends `display_close`. At a stand holding one of the Hollow's captives

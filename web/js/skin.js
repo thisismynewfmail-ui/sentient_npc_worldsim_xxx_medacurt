@@ -204,6 +204,8 @@ export function paintSkin(app, B) {
   ctx.hat = o.hat ? templ(o.hat) : null;
   ctx.hatStyle = ctx.hat ? (ctx.hat.shape.style || 'cap') : null;
   underskin(ctx);
+  // the bare body before anything is painted over it: where marks may show (weapons/marks.js - only on bare skin)
+  const under = new Uint8ClampedArray(P.d);
   hairBase(ctx);
   faceBase(ctx);
   // base layer: underwear and hosiery
@@ -230,7 +232,7 @@ export function paintSkin(app, B) {
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
-  return { canvas, texture, pieces: ctx.pieces, info: ctx.info, layout: L };
+  return { canvas, texture, pieces: ctx.pieces, info: ctx.info, layout: L, under };
 }
 
 export function templ(inst) { return inst && REG && REG.clothes ? REG.clothes[String(inst.k || '').split(':')[1]] || null : null; }
@@ -281,6 +283,46 @@ function underskin(ctx) {
   // a faint navel and waist shading (no other anatomy: the base body is a smooth mannequin)
   if (ctx.B.child > 0.3) faceIter(L.body, 'base', 'front', (c) => { if (c.fy === 17 && (c.fx === 7 || c.fx === 8)) P.tint(c.x, c.y, shade(sk, 0.78), c.fx === 7 ? 0.45 : 0.25); });
   faceIter(L.body, 'base', 'front', (c) => { if ((c.fy >= 12 && c.fy <= 16) && (c.fx === 0 || c.fx === c.fw - 1)) P.tint(c.x, c.y, shade(sk, 0.85), 0.3); });
+  // a woman's body is not a mannequin: the breasts, the vulva and the anus, painted into the skin itself (the garments
+  // paint over them, so they show when she is bare and are covered when she is dressed)
+  if (ctx.B.sex === 'f' && ctx.B.child > 0.3) femaleAnatomy(ctx);   // (B.child is the growth fraction: adults only)
+}
+
+// The female form, on the adult's base skin: two distinct breasts with a nipple at each apex, the mons and the vulva
+// at the belly's floor, the buttocks as two full cheeks with the cleft between them and the anus at its foot.  The
+// atlas is 16 x 24 texels per face, so every feature is drawn big and hard: the mounds are full circles of light, the
+// nipples are solid points at their centres, the cleft is a real indent, the anus sits low where it belongs.  The skin
+// stays skin: no dark shading around the breasts.  Painted on the base layer, before the garments, so clothing covers
+// it as it covers skin.
+function femaleAnatomy(ctx) {
+  const { P, L, sk, seed } = ctx;
+  const warm = mix(sk, [214, 118, 112], 0.55);          // the flush of soft tissue: the nipples, the labia
+  const deep = mix(sk, [96, 46, 52], 0.72);             // the slit and the anus: the darkest on her
+  const hi = shade(sk, 1.14);                           // where a mound faces you
+  const n = (x, y) => noise(x, y, seed + 31);
+  // how far inside a mound a texel is (0 outside, 1 at the apex); mounds in face-local texel coords
+  const mound = (fx, fy, cx, cy, r) => { const dx = (fx - cx) / r, dy = (fy - cy) / r; const d = Math.sqrt(dx * dx + dy * dy); return d >= 1 ? 0 : 1 - d; };
+  // the chest: two full breasts, the light on their faces, a nipple at each apex; no dark shading on the skin
+  faceIter(L.body, 'base', 'front', (c) => {
+    const j = n(c.fx, c.fy, 0);
+    const l = mound(c.fx, c.fy, 4, 6, 5.4), r = mound(c.fx, c.fy, 11, 6, 5.4);
+    const m = Math.max(l, r);
+    if (m > 0) P.tint(c.x, c.y, hi, m * (0.75 + j * 0.2));
+    if ((c.fx === 4 || c.fx === 11) && (c.fy === 6 || c.fy === 7)) P.set(c.x, c.y, warm);              // the nipples, centred on the mounds
+  });
+  // the belly's floor: the mons, soft and full, the slit below it, the labia either side
+  faceIter(L.body, 'base', 'front', (c) => {
+    const m = mound(c.fx, c.fy, 7.5, 18.5, 4.6);
+    if (m > 0) P.tint(c.x, c.y, hi, m * 0.7);
+    if ((c.fx === 7 || c.fx === 8) && c.fy >= 20) P.set(c.x, c.y, deep);                                // the slit
+    if ((c.fx === 6 || c.fx === 9) && c.fy >= 21) P.tint(c.x, c.y, warm, 0.85);                         // the labia
+  });
+  // the back: no cheek shading at all; the butt is the lower part of the torso, so the cleft lives there as a whisper
+  // of an indent, and the anus sits at the very bottom of the panel, directly below it
+  faceIter(L.body, 'base', 'back', (c) => {
+    if ((c.fx === 7 || c.fx === 8) && c.fy >= 16 && c.fy <= 21) P.tint(c.x, c.y, shade(sk, 0.94), 0.3);   // the cleft: barely-there indent
+    if ((c.fx === 7 || c.fx === 8) && (c.fy === 22 || c.fy === 23)) P.set(c.x, c.y, deep);                // the anus: the bottom of the butt
+  });
 }
 
 // ----------------------------------------------------------------------------- hair

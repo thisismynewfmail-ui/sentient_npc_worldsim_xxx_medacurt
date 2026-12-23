@@ -17,6 +17,7 @@ them.
 import random
 
 from . import rating as R
+from . import shocked_lines
 
 LINES = {
     # ---------------------------------------------------------------- the held person: going in, realising
@@ -211,6 +212,8 @@ MODE_THOUGHT = {"struggle": "If I pull hard enough, maybe it'll give.", "panic":
                 "endure": "Breathe. It has to end.", "watch": "How does it even work?", "talk": "They can help me - they have to.",
                 "ashamed": "They're all staring at me like I'm a thing.", "sag": "I can't fight it any more.", "despair": "Nobody is coming.",
                 "dizzy": "Make it stop turning.", "doze": "Just... close my eyes..."}
+LINES.update(shocked_lines.LINES)                                  # (the current through them: ai/shocked.py)
+MODE_THOUGHT.update(shocked_lines.THOUGHTS)
 FALLBACK = [("...", None)]
 CATEGORIES = ("afraid", "angry", "calm", "curious", "shy")
 

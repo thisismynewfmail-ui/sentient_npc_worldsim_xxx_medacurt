@@ -83,6 +83,7 @@ export class InventoryWindow {
   dispose() { this.portrait.dispose(); this.game.link.send({ t: 'inv', op: 'grid_return' }); }
   render() {
     const g = this.game, inv = g.inv, ui = g.ui;
+    const st = this.cgrid ? this.cgrid.scrollTop : 0;   // the palette's scroll, kept across a re-render (an item taken)
     const b = clear(this.el.body);
     // ---- left: paper doll + outfit
     const outfit = h('div', { class: 'outfit' }, SLOT_ORDER.map((s) => ui.slot('o:' + s, inv.outfit[s], { hint: SLOT_HINT[s] })));
@@ -115,7 +116,7 @@ export class InventoryWindow {
     let right;
     if (g.creative) {
       const tb = h('div', { style: { paddingTop: '2px' } });
-      this.creativeTab(tb);
+      this.creativeTab(tb, st);
       right = h('div', { style: { width: '290px' } }, h('div', { class: 'tabs' }, h('div', { class: 'tab active' }, icon('creative'), 'Creative')), tb);
     } else {
       const tabs = h('div', { class: 'tabs' }, [['recipes', 'Recipes', 'scroll'], ['skills', 'Skills', 'medal'], ['body', 'Body', 'figure']].map(([k, l, ic]) =>
@@ -127,10 +128,11 @@ export class InventoryWindow {
       right = h('div', { style: { width: '290px' } }, tabs, tb);
     }
     b.appendChild(h('div', { class: 'invwrap' }, left, mid, right));
+    if (this.cgrid) this.cgrid.scrollTop = st;   // (the grid was detached while it was rebuilt: the scroll lands now)
   }
   // creative mode: everything you might want to build with or use, by group, searchable; click takes a stack, right-click
   // takes one (into the hotbar first, then the pack)
-  creativeTab(el) {
+  creativeTab(el, keep) {
     const g = this.game;
     const groups = creativeGroups(g);
     this.cgroup = this.cgroup || groups[0][0];
@@ -138,8 +140,11 @@ export class InventoryWindow {
     const search = h('input', { type: 'text', placeholder: 'Search everything...', value: this.cfilter, style: { width: '100%', marginBottom: '6px' } });
     search.addEventListener('keydown', (e) => e.stopPropagation());
     const chips = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '3px', marginBottom: '6px' } });
-    const grid = h('div', { class: 'scroll creative-grid', style: { height: '330px', display: 'grid', gridTemplateColumns: 'repeat(5, 48px)', gap: '4px', alignContent: 'start' } });
+    // the grid element is kept across re-renders (this.cgrid) so a re-render from an inventory change keeps its scroll
+    if (!this.cgrid) this.cgrid = h('div', { class: 'scroll creative-grid', style: { height: '330px', display: 'grid', gridTemplateColumns: 'repeat(5, 48px)', gap: '4px', alignContent: 'start' } });
+    const grid = this.cgrid;
     const fill = () => {
+      const st = grid.scrollTop || keep || 0;
       clear(grid);
       const f = this.cfilter.trim().toLowerCase();
       const list = f ? groups.flatMap(([, items]) => items).filter((k) => itemName(g, { k }).toLowerCase().includes(f))
@@ -159,6 +164,7 @@ export class InventoryWindow {
       }
       if (!list.length) grid.appendChild(h('div', { class: 'muted', style: { gridColumn: '1 / -1' } }, 'Nothing by that name.'));
       for (const c of chips.children) c.classList.toggle('primary', !f && c.dataset.g === this.cgroup);
+      grid.scrollTop = st;
     };
     for (const [name] of groups) {
       const b = h('button', { class: 'btn small', onclick: () => { this.cgroup = name; this.cfilter = ''; search.value = ''; fill(); } }, icon(GROUP_ICON[name] || 'crate'), name);
@@ -387,9 +393,10 @@ export class ShopWindow {
       const d = g.reg.items[it.k];
       const cat = it.k.startsWith('cloth:') ? 'cloth' : d ? d.cat : '';
       const ok = acc.includes('*') || acc.includes(cat);
-      const val = it.k.startsWith('cloth:') ? 0 : (d ? d.value : 0) * v.sell_rate;
+      const o = v.offers && v.offers[i];
+      const val = o && o[0] === it.k ? o[1] : it.k.startsWith('cloth:') ? 0 : (d ? d.value : 0) * v.sell_rate;
       sell.appendChild(h('div', { class: 'li' + (ok ? '' : ' no'), style: { opacity: ok ? 1 : 0.4 } }, iconBox(g, it),
-        h('span', { class: 'grow' }, itemName(g, it) + (it.n > 1 ? ' ×' + it.n : '')), val ? h('span', { class: 'price' }, '~' + fmtMoney(val)) : null,
+        h('span', { class: 'grow' }, itemName(g, it) + (it.n > 1 ? ' ×' + it.n : '')), val ? h('span', { class: 'price' }, (o ? '' : '~') + fmtMoney(val)) : null,
         h('button', { class: 'btn small', disabled: !ok || v.refuse, onclick: () => g.link.send({ t: 'shop_sell', key: v.key, slot: i, n: 1 }) }, icon('wallet'), 'Sell'),
         it.n > 1 ? h('button', { class: 'btn small', disabled: !ok || v.refuse, onclick: () => g.link.send({ t: 'shop_sell', key: v.key, slot: i, n: it.n }) }, icon('crate'), 'All') : null));
     });
@@ -643,10 +650,12 @@ export class NPCMenu {
     const e = this.game.entities.map.get(this.id);
     const s = e && e.last;
     if (!s) return;
-    const g = this.game, eye = g.camera ? g.camera.position : null;
+    const g = this.game, M = e.model, eye = g.camera ? g.camera.position : null;
     this.portrait.setState({ anim: s.anim === 'walk' || s.anim === 'run' ? s.anim : s.anim, pose: s.pose, expr: s.expr, em: s.em, cold: s.cold,
       pain: s.pain, held: s.held, sit: s.sit, sleep: s.sleep, dead: s.dead, uncon: s.uncon, crouch: s.crouch, speech: s.speech, speed: e.speed || 0,
       disp: s.disp,
+      // what blows have done to them, and what they have in their hands (docs/arsenal.md)
+      mk: M && M.marks, mkv: M && M.marks ? M.marksV : undefined, bd: s.bd, fi: s.fi, wp: s.wp, hw: s.hw, hol: s.hol, wst: s.wst, wc: s.wc, wa: s.wa,
       // the Hollow (docs/hollow.md): held in a device, a crown, a tether, the hive's mark; an alien's true form, caste, cloak
       hold: s.hold, crown: s.crown, lead: s.lead, mark: s.mark, al: s.al, cst: s.cst, cloak: s.cloak });
   }
@@ -679,13 +688,13 @@ export class NPCMenu {
       release: 'Release from the field', field: 'Field settings' };
     const ic = { trade: 'scales', give: 'gift', compliment: 'laurel', insult: 'brand', flirt: 'hearts', ask_follow: 'party', dismiss: 'door', hug: 'hearts',
       touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings',
-      free: 'unlock', device: 'hive' };
+      free: 'unlock', device: 'hive', their_rig: 'lantern' };
     // the server may name an entry itself (m.labels): someone held by the Hollow - "Open the pod", "Unclamp her", "Device"
     const own = m.labels && typeof m.labels === 'object' ? m.labels : {};
     for (const a of m.menu) {
       if (a === 'talk') continue;
       const named = typeof own[a] === 'string' && own[a], text = named ? own[a] : label[a] || titleCase(a);
-      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : named || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
+      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : (named && a !== 'their_rig') || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
         ic[a] ? icon(ic[a]) : null, text));
     }
     b.appendChild(acts);
@@ -732,6 +741,7 @@ export class NPCMenu {
     const g = this.game, m = this.msg;
     if (a === 'trade') { if (m.store) g.link.send({ t: 'shop_open', key: m.store }); return; }
     if (a === 'inventory') { g.link.send({ t: 'npc_inspect', id: m.id }); return; }
+    if (a === 'their_rig') { g.link.send({ t: 'npc_action', id: m.id, a }); const w = g.ui.windows.find((q) => q.obj === this); if (w) g.ui.close(w); return; }      // (its own window opens: android/panel.js)
     if (['compliment', 'insult', 'flirt', 'ask_follow', 'dismiss'].includes(a)) this.thinking = true;
     g.link.send({ t: 'npc_action', id: m.id, a, slot: g.inv.hotbar });
     // (an entry the server named: "you open the pod", "you unclamp her"; the device's panel opens from the server's answer)
@@ -760,6 +770,7 @@ export class InspectWindow {
         'Town', d.town || '', 'Doing', d.activity || '', 'Role', d.role || '', 'Height', (app.h || 0).toFixed(2) + ' m', 'Weight', Math.round(app.w || 0) + ' kg',
         'Body fat', Math.round((app.fat || 0) * 100) + '%', 'Body form', titleCase((d.phen && d.phen.form) || ''), 'Eyes', (d.phen && d.phen.eye_name) || app.eye, 'Hair', ((d.phen && d.phen.hair_name) || '') + ' ' + (app.hairtex || ''),
         'Traits', (app.traits || []).join(', ') || '-', 'Wallet', fmtMoney(d.wallet || 0), 'Home', d.home ? d.home.key || '' : 'none'));
+      if (d.android && g.androids) { body.appendChild(h('h3', {}, 'Body')); body.appendChild(g.androids.board(d.android)); }
       body.appendChild(h('h3', {}, 'Story'));
       body.appendChild(h('p', {}, d.backstory || ''));
       body.appendChild(h('h3', {}, 'Personality'));

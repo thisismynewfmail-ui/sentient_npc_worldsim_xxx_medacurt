@@ -456,7 +456,9 @@ def appraise_sight(npc, seen, now):
     m = npc.mind
     for s in seen:
         k = s["kind"]
-        if k == "weapon_aimed":
+        if k == "weapon_aimed" and "f" in s:
+            pass                                      # (what they feel about that is ai/gunpoint.py's: it lasts as long as it does)
+        elif k == "weapon_aimed":
             m.feel("fear", 0.4 + 0.3 * (1 - npc.stats.get("courage", 0.5)), s.get("id"), "%s is pointing a weapon at me" % s.get("name", "someone"),
                    None, now)
             m.feel("anger", 0.15 * npc.tags.get("aggressive", 0.2), s.get("id"), "being threatened", None, now)

@@ -52,9 +52,10 @@ class FakeWS:
 
 def ordinary(n):
     """One of the town's own people: not one of the Hollow, nor someone they have taken or hold (sentient/hollow/; on a seed
-    whose world grows a hive by the town they come into the world too - the town's life is what this test is about)."""
+    whose world grows a hive by the town they come into the world too - the town's life is what this test is about), nor an
+    android (tests/test_androids.py)."""
     d = n.d
-    return not (d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
+    return not (d.get("android") or d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
 
 
 def warm_checks(s, people):

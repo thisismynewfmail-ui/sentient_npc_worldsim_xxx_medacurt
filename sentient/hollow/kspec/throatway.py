@@ -10,7 +10,7 @@ ROW = dict(
     alien=("Kheissa-Tesh", "the swallowing ways"), gen=(2,), tier="A", module="dev_throatway", hooks=(),
     deck=(0, 1, 2, 3),
     hall=("courtyard", "intake", "hub", "bell_well", "landing_d2", "recovery", "sanguine", "landing_d3", "coil_hall"),
-    block={"id": 515, "label": "Throatway Station", "shape": "carpet", "rgb": (196, 132, 44), "light": 5},
+    block={"id": 593, "label": "Throatway Station", "shape": "carpet", "rgb": (196, 132, 44), "light": 5},
     slots=1, holds=True, capacity=False, pose="throatway", crowned=False, care=False, free_label="Open the hatch",
     draw=0.0, idle=0.002, shed=4,
     # pneuma a trip, sap a dock, a plate every 40 trips

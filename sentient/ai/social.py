@@ -13,6 +13,7 @@ from ..items import items as I
 from .llm import extract_json
 from . import display_mind as DM          # a person held in an NPC Display Stand's field answers from it (sim/display.py)
 from . import trauma as TR                # ... and someone who was held in one carries it (ai/trauma.py)
+from . import shocked as SK               # ... or has had its current through them (ai/shocked.py)
 from . import rating as RATING            # the 18+ helpers (mature language for the stand's people only)
 
 TOPICS = ["greeting", "weather", "work", "gossip", "compliment", "complaint", "joke", "news", "flirt", "philosophy", "faith",
@@ -234,6 +235,9 @@ def legend_say(rng, npc, ctx):
 
 
 def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
+    if npc.d.get("android"):
+        from ..androids import persona as ANDROID
+        return ANDROID.prompt(npc, ctx, other_name, other_id)
     t = sorted(npc.tags.items(), key=lambda kv: -kv[1])
     traits = ", ".join(k.replace("profession:", "works as ") for k, v in t[:10] if not k.startswith("_"))
     emos = ", ".join("%s (%s)" % (k, "; ".join(npc.mind.explain(k)) or "no clear reason") for k, v in npc.mind.dominant(3))
@@ -272,6 +276,8 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
         out += DM.persona_clause(npc, ctx) + RATING.persona_rule(ctx)
     if npc.d.get("trauma"):
         out += TR.persona(npc, ctx)
+    if npc.d.get("volts"):
+        out += SK.persona(npc, ctx)
     # the Hollow (sentient/hollow/): one of them - the truth and how it hides it - or someone they hold or once held.
     # (No rating rule is appended for any of these: hollow/captive_mind.py, docs/hollow.md "Hard rules".)
     if npc.d.get("species") or npc.d.get("taken") or npc.d.get("was_taken") or npc.d.get("ahold"):
@@ -335,6 +341,9 @@ def classify(text):
 def template_reply(rng, npc, text, ctx, player):
     if npc.d.get("display"):
         return DM.reply(rng, npc, text, ctx, player)      # held in a Display Stand's field (ai/display_mind.py)
+    if npc.d.get("android"):
+        from ..androids import persona as ANDROID
+        return ANDROID.reply(rng, npc, text, ctx, player)  # an android: it knows what it is (sentient/androids/persona.py)
     if npc.d.get("species") or npc.d.get("ahold") or npc.d.get("tether") or npc.d.get("crown") or npc.d.get("taken"):
         try:
             from ..hollow import hooks as HOLLOW
