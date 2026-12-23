@@ -31,6 +31,7 @@ from . import panel as P
 from . import panel_math as PM
 from .dev_cradle import (BMAX0, REGEN, blood_mark, blood_now, dev_on, f_, fresher, fx, med_of, mirror, settle, shown, sm_med,
                          stamp, tell)
+from .devices import sense
 from .panel import Alarm, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -199,8 +200,10 @@ class Bloom(DV.Kind):
         if s["mode"] != "collect" or not s["drawing"]:
             return out, ev
         v = self.speed(hive, dev, ah)
-        if v <= 0:
-            return out, ev
+        if v <= 0:                                           # (stopped, frosted or dark: what is in the lines runs home by itself)
+            back = min(s["ml"], CIRCUIT * bmax * dtc / RETURN_S)
+            s["ml"] = round(s["ml"] - back, 4)
+            return -back, ev
         want = clamp(CIRCUIT_TOP - loss + s["ml"] / bmax, CIRCUIT_MIN, CIRCUIT) * bmax
         fill = min(CIRCUIT * bmax * dtc / FILL_S, max(0.0, want - s["ml"]))
         s["ml"] = round(s["ml"] + fill, 4)
@@ -377,7 +380,7 @@ class Bloom(DV.Kind):
         give(med, now)
         if n is not None:
             stamp(med, now)
-            DV.sense(n.body, "l_upper_arm", "pain", 0.2)
+            sense(n.body, "l_upper_arm", "pain", 0.2)
             if isinstance(n.d.get("ahold"), dict):
                 n.d["ahold"]["tonic_ev"] = True
         s["given"], p["want"] = True, False

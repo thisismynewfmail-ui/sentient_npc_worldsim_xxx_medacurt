@@ -55,7 +55,7 @@ ROW = dict(
                       ("Something grows in the glass out of my blood", -0.5, 0.6)),
         },
         "will": {"struggle": "tense"},
-        "reads": {"tense": "the collection x (1 - 0.3 tense)"}, "readers": {"tense": "speed"}, "bg": {"tense": 0.1},
+        "reads": {"tense": "the collection x (1 - 0.3 tense)"}, "readers": {"tense": "Bloom.speed"}, "bg": {"tense": 0.1},
         "context": ("plasma", "hb"), "words": {},
         "pains": "bloom", "persona": "bloom",
         "lines": ("enter", "endure", "ache", "watch", "plead", "struggle", "despair", "tonic", "ribs", "flask"),

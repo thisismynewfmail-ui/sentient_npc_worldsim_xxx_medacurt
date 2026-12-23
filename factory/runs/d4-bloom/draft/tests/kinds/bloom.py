@@ -117,6 +117,24 @@ def checks(ctx):
     bed.k.do_wither(bed.H, bed.hive, bed.dev, None, None, "p", None)
     ctx.check(bed.dev["st"]["wth"] == 0 and bed.dev["proc"]["fl"][0] == 0.5, "withered: half the fullest flask gone, and the tile shows which")
 
+    # -- the player's hands, through the real panel: the clamp, the cancel, the chill
+    a, b = ctx.beds(2, mind=False)
+    donor(a), donor(b)
+    got = b.act("dial", None, ["clamp", 0.5])
+    a.run(100), b.run(100)
+    ctx.check(got.ok, "the clamp turns (%s)" % got.code)
+    ctx.near("the clamp at half: half the flask", sum(b.dev["proc"]["fl"]) / max(1e-9, sum(a.dev["proc"]["fl"])), 0.5, rel=0.05)
+    fl, got = sum(a.dev["proc"]["fl"]), a.act("cancel", 0)
+    a.run(30)
+    ctx.check(got.ok and abs(sum(a.dev["proc"]["fl"]) - fl) < 0.02 and a.dev["proc"]["s"][0]["ml"] == 0,
+              "cancelled: nothing more grows and her blood is home (%s)" % got.code)
+    b.dev["proc"]["fl"] = [1.0, 0.5, 0.0, 0.0, 0.0]
+    got = b.act("chill")
+    b.run(20)
+    ctx.check(got.ok and sum(b.dev["proc"]["fl"]) == 0 and b.dev["st"]["chill"] == 1 and b.dev["proc"]["s"][0]["ml"] == 0,
+              "chilled: every flask dies, nothing grows and her blood comes home (%s)" % got.code)
+    ctx.check("restart" in b.open_chores() and b.do("restart") and b.dev["st"]["chill"] == 0, "until a Wright starts it again")
+
     # -- growth starts because a Bloom is live
     bed = ctx.bed(mind=False)
     cap = ECO.cap_of(bed.hive, "bloom") if hasattr(ECO, "cap_of") else None

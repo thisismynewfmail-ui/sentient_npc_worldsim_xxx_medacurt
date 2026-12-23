@@ -98,7 +98,8 @@ const KIND = {
   beacons: [[0, 1.9, 0.3, 1.4, 'bloom']],
   pick: [[-0.7, 0, -0.55, 0.7, 0.95, 1.6], [-0.5, 1.5, -0.6, 0.5, 2.7, 1.6]],
   // where a unit's hands go: the nearest hook over the head end, and the needle's port on the rim. Never a point on her
-  service: { cut: ['reach_up', [-0.2, 1.62, -0.46], 'flask'], tonic: ['probe', [0.34, 0.86, -0.52], 'wand'], _: ['probe', [-0.3, 0.8, -0.55], 'wand'] },
+  service: { cut: ['reach_up', [-0.2, 1.62, -0.46], 'flask'], tonic: ['probe', [0.34, 0.86, -0.52], 'wand'], 
+    grow: ['probe', [-0.3, 0.8, -0.55], 'wand'], restart: ['tap', [-0.3, 0.8, -0.55], null] },
   sound: { r: 14 },
 
   parts(q) {
@@ -154,7 +155,7 @@ const KIND = {
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
-    v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.2, 0.15), uAlpha: 0.6, uVeinC: rawCol(0.4, 0.16, 0.1), uVein: 0.7, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0, uK: 1.5 });
+    v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.2, 0.15), uAlpha: 0.6, uVeinC: rawCol(0.4, 0.16, 0.1), uVein: 0.7, uInnerC: dev.u.uGlowC, uInner: 0.001, uSeed: dev.seed % 13, uPh: 0.001, uAmp: 0.001, uK: 1.5 });
     D._mesh(S.g.bloomWeb, S.m.mv('membF', 'BREATHE'), v.webDv, near).renderOrder = 8;
     // the coral of all five in one draw: its own aT is moved by how far each flask has grown (see grown)
     v.cg = own(S.g.bloomCoral); v.cf = own(S.g.bloomCoralFar); v.gg = own(S.g.bloomGlass);
@@ -170,7 +171,7 @@ const KIND = {
     gm.renderOrder = 9;
     // the separator on its yoke
     v.rotor = new THREE.Group(); v.rotor.position.set(SEP[0], SEP[1], SEP[2]); near.add(v.rotor);
-    v.sacDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.3, 0.05, 0.05), uAlpha: 0.8, uVeinC: rawCol(0.6, 0.06, 0.05), uVein: 0.9, uInnerC: rawCol(0.9, 0.2, 0.12), uInner: 0, uSeed: dev.seed % 7 });
+    v.sacDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.3, 0.05, 0.05), uAlpha: 0.8, uVeinC: rawCol(0.6, 0.06, 0.05), uVein: 0.9, uInnerC: rawCol(0.9, 0.2, 0.12), uInner: 0.001, uSeed: dev.seed % 7 });
     D._mesh(S.g.bloomSac, S.m.membF, v.sacDv, v.rotor).renderOrder = 8;
     // the two lines: world space, laid each frame from her inner elbows
     const b = FLUIDS.blood;
@@ -178,37 +179,20 @@ const KIND = {
     v.lines = D._flex(2, 12, 5, S.m.fluid, v.lineDv, v.att);
     v.crook = new THREE.Vector3(0, -0.5, -2.1); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.port = [new THREE.Vector3(0.09, SEP[1] - 0.08, SEP[2] - 0.05), new THREE.Vector3(-0.09, SEP[1] - 0.08, SEP[2] - 0.05)];
     // the light a ripe flask weeps
-    v.beadDv = { uColor: dev.u.uGlowC, uI: 0 };
+    v.beadDv = { uColor: dev.u.uGlowC, uI: 0.001 };
     v.bead = D._mesh(S.g.bloomBead, S.m.glow, v.beadDv, near); v.bead.visible = false;
     v.s = { mob: 0.01, col: 0.01, sep: 0.01, chill: 0.01, turn: 0.01, breath: 0.01, weep: 0.01 + (dev.seed % 60) / 10.1, ripe: 0.01 };
-    v.fl = new Float32Array(N).fill(-1); v.sag = new Float32Array(N); v.wth = new Float32Array(N); v.up = new Float32Array(N); v.which = 0;
+    v.fl = new Float32Array(N).fill(-1); v.sag = new Float32Array(N); v.wth = new Float32Array(N); v.which = 0; v.ripe = 0;
     v.dirty = true; v.wait = 0.01; v.stale = false; v.last = true;
   },
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0;
-    s.mob += (c01(st.mob) - s.mob) * (1 - Math.exp(-dt * 0.6));
-    s.col += (c01(st.col) * run - s.col) * (1 - Math.exp(-dt * 1.2));
-    s.sep += (c01(st.sep) * run - s.sep) * (1 - Math.exp(-dt * 0.9));
-    s.chill += (c01(st.chill) - s.chill) * (1 - Math.exp(-dt * 0.8));
+    KIND.eases(dev, st, s, f);
     const cfg = dev.cfg;
     if (cfg && cfg.coral !== v.coralHex) { v.coralHex = cfg.coral; setHex(v.coralC, cfg.coral, '#f0ece0'); }
     if (cfg && cfg.flask !== v.glassHex) { v.glassHex = cfg.flask; setHex(v.glassC, cfg.flask, '#9fe0a0'); v.glassDv.uTint.copy(v.glassC).multiplyScalar(0.3); v.glassDv.uMistC.copy(v.glassC); }
-    // 1. the flasks: each eased toward what the server says; the shapes rewritten only while something moves
-    const fl = st.fl;
-    let ripe = 0, most = -1;
-    for (let i = 0; i < N; i++) {
-      const want = fl && fl.length > i ? c01(fl[i]) : 0, k = v.fl[i] < 0 ? 1 : 1 - Math.exp(-dt * 0.7), d = want - v.fl[i];
-      if (d > 0.002 || d < -0.002) { v.fl[i] += d * k; v.dirty = true; }
-      const sg = want >= 0.95 ? SAG : 0, e = sg - v.sag[i];
-      if (e > 0.0005 || e < -0.0005) { v.sag[i] += e * (1 - Math.exp(-dt * 0.9)); v.dirty = true; }
-      const wd = (st.wth === i ? 1 : 0) - v.wth[i];
-      if (wd > 0.004 || wd < -0.004) { v.wth[i] += wd * (1 - Math.exp(-dt * 0.8)); v.dirty = true; }
-      if (want >= 0.95) { ripe++; if (most < 0) most = i; }
-    }
-    v.wait -= dt;
-    if (v.dirty && v.wait <= 0) { v.dirty = false; v.wait = 0.12; v.stale = true; KIND.grown(v, f.full ? 0 : 1); if (f.full) KIND.sunk(v); v.last = f.full; }
-    else if (v.stale && v.last !== f.full) { v.stale = false; v.last = f.full; KIND.grown(v, f.full ? 0 : 1); if (f.full) KIND.sunk(v); }
+    KIND.flasks(v, st, f);
     v.coralDv.uI += glowStep(1.35 * dev.glowK * (1 - 0.8 * s.chill) * (0.4 + 0.6 * run) - v.coralDv.uI);
     const mist = 0.04 + 0.76 * s.chill;
     v.glassDv.uMist += glowStep(mist - v.glassDv.uMist);
@@ -217,22 +201,62 @@ const KIND = {
     s.breath += (0.004 + 0.012 * run - s.breath) * (1 - Math.exp(-dt * 1.5));
     v.webDv.uPh = dev.ph; v.webDv.uAmp = s.breath;
     v.webDv.uInner += glowStep(0.3 * dev.glowK * (st.on ? 1 : 0.3) - v.webDv.uInner);
+    KIND.spins(v, f);
+    v.sacDv.uInner += glowStep(0.5 * s.sep * dev.glowK - v.sacDv.uInner);
+    if (!f.full) return;
+    KIND.weeps(dev, v, f);
+    KIND.tubes(D, dev, v, f);
+  },
+
+  // (frame's parts, apart: small enough for the engine to fold the numbers in, so a frame leaves no garbage)
+  flasks(v, st, f) {
+    const dt = f.dt;
+    // 1. the flasks: each eased toward what the server says; the shapes rewritten only while something moves
+    const fl = st.fl;
+    let ripe = 0;
+    for (let i = 0; i < N; i++) {
+      const want = fl && fl.length > i ? c01(fl[i]) : 0, k = v.fl[i] < 0 ? 1 : 1 - Math.exp(-dt * 0.7), d = want - v.fl[i];
+      if (d > 0.002 || d < -0.002) { v.fl[i] += d * k; v.dirty = true; }
+      const sg = want >= 0.95 ? SAG : 0, e = sg - v.sag[i];
+      if (e > 0.0005 || e < -0.0005) { v.sag[i] += e * (1 - Math.exp(-dt * 0.9)); v.dirty = true; }
+      const wd = (st.wth === i ? 1 : 0) - v.wth[i];
+      if (wd > 0.004 || wd < -0.004) { v.wth[i] += wd * (1 - Math.exp(-dt * 0.8)); v.dirty = true; }
+      if (want >= 0.95) ripe++;
+    }
+    v.wait -= dt;
+    if (v.dirty && v.wait <= 0) { v.dirty = false; v.wait = 0.12; v.stale = true; KIND.grown(v, f.full ? 0 : 1); if (f.full) KIND.sunk(v); v.last = f.full; }
+    else if (v.stale && v.last !== f.full) { v.stale = false; v.last = f.full; KIND.grown(v, f.full ? 0 : 1); if (f.full) KIND.sunk(v); }
+    v.ripe = ripe;
+  },
+  eases(dev, st, s, f) {
+    const dt = f.dt, run = st.on ? dev.pwK : 0;
+    s.mob += (c01(st.mob) - s.mob) * (1 - Math.exp(-dt * 0.6));
+    s.col += (c01(st.col) * run - s.col) * (1 - Math.exp(-dt * 1.2));
+    s.sep += (c01(st.sep) * run - s.sep) * (1 - Math.exp(-dt * 0.9));
+    s.chill += (c01(st.chill) - s.chill) * (1 - Math.exp(-dt * 0.8));
+  },
+  spins(v, f) {
+    const s = v.s, dt = f.dt;
     s.turn += 4 * s.sep * dt;
     if (s.turn > TAU) s.turn -= TAU;
     v.rotor.rotation.y = s.turn;
     const th = 1 + 0.04 * s.sep * Math.sin(f.t * TAU);
     v.rotor.scale.set(th, 1 / th, th);
-    v.sacDv.uInner += glowStep(0.5 * s.sep * dev.glowK - v.sacDv.uInner);
-    if (!f.full) return;
+  },
+  weeps(dev, v, f) {
+    const s = v.s, dt = f.dt;
     // 3. a ripe flask lets a light bead fall, one every six seconds, each ripe one in its turn
     s.weep += dt;
     if (s.weep > 6) { s.weep -= 6; v.which = (v.which + 1) % N; }
     let w = v.which, g = 0;
     while (g < N && !(v.sag[w] > 0.04)) { w = (w + 1) % N; g++; }
-    const lit = ripe > 0 && g < N && s.weep < 1.5;
+    const lit = v.ripe > 0 && g < N && s.weep < 1.5;
     v.beadDv.uI += glowStep((lit && s.weep < 1.1 ? 0.9 * dev.glowK : 0) - v.beadDv.uI);
     v.bead.visible = lit;
     if (lit) { const u = s.weep < 0.7 ? 0 : s.weep - 0.7; v.bead.position.set(HANG[w][0], HANG[w][1] - FOOT[w] - 0.03 - v.sag[w] - 0.6 * u * u, HANG[w][2]); v.bead.scale.setScalar(s.weep < 0.7 ? 0.35 + s.weep * 0.93 : 1); }
+  },
+  tubes(D, dev, v, f) {
+    const s = v.s;
     // 4. the lines: from her inner elbows down past her feet to the separator; empty bed: they hang from it
     const m = D._model(f.occ[0]), T = v.lines;
     v.lineDv.uFlow = 0.01 + 0.35 * s.col; v.lineDv.uBub = 0.2 + 0.6 * s.col;

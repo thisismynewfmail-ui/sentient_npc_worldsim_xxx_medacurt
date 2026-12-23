@@ -39,7 +39,7 @@ One place; she lies on her back, clothed, head toward the facing, feet over the 
 | `ease` | care | half the ache for 2 h |
 | `cancel` | care | the cycle ends now |
 | `wither` | sabotage | the fullest flask loses 0.5 |
-| `chill` | sabotage | every flask dies, the bed stops until a Wright restarts it |
+| `chill` | sabotage | every flask dies, the bed stops and her blood runs home, until a Wright restarts it |
 | `flask` | loot | a ripe flask: one `bloom_flask` |
 | `ret`, `withdraw`, `free` | release | "Free her", in that order; the circuit takes 15 s to come home |
 
