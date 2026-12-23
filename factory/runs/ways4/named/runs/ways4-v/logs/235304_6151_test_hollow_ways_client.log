@@ -1,0 +1,114 @@
+# hrun ways4-v light 900 :: python3 -B tests/test_hollow_ways_client.py
+# cwd /tmp/claude-0/s/066931837401/scratchpad/ways4-v/merged  root /tmp/claude-0/s/066931837401/scratchpad/ways4-v/merged  queued 2026-12-23T23:53:04+00:00
+# start 2026-12-23T23:53:04+00:00 on light6
+ok   node is there
+-- maths
+ok   a ring of four corners is a circle of its radius (179.384941 m)
+ok   the ring of two streams: 345.314 m, two arcs and two return wheels, nothing left over
+ok   metres are metres: a walk along a path is as long as it says, no step longer than its metres, every tangent a unit
+ok   a loop closes
+ok   the closed form is the motion added up
+ok   one slot in nine a gap, one of the rest in seven empties, the others by the weights
+ok   about a third of the racks full at a third of the stock, nearly all at a full one, none at none
+ok   no path from junk
+ok   the numbers kept here: 2 paths, lengths within 4.1e-11 m, 10 points within 7.9e-8 mm; 7 speeds, 6 mixes, 12 slots, 0 wrong
+ok   tests/ways_vectors.json: 6 paths, lengths within 0.0e+0 m, 156 points within 1.4e-12 mm; 9 speeds, 6 mixes, 144 slots, 0 wrong
+-- shapes
+ok   21 loads, each a shape of its own, as many vessels to a rack as the server counts
+ok   every vessel stands inside the rack (0.34 m to a side, 0.47 fore and aft), none in another (1.2 cm: plates)
+ok   no two loads the same shape
+ok   the near rack is 0.79 m across, 1.01 along, its foot 2.04 under the rail, its shoulders 0.53
+ok   the middle rack is 0.81 m across, 0.99 along, its foot 2.03 under the rail, its shoulders 0.59
+ok   a hatch keeps to its room: 1.01 to a side, 2.48 under, 0.85 over
+ok   the richest load of a rack: 4176 triangles
+ok   an unknown resource is no load
+-- budget
+ok   racks and loads: at most 14 draws of 14 (the ring at rack height 0), over 26 views
+ok   racks and loads: at most 148110 triangles of 160000 (the great hall high from 280,178)
+ok   rails, chains and hatches: at most 5 draws (4, and the wheels of a hoist or a ring), 157822 triangles
+ok   every number of every matrix is one
+     at most 227 racks in one view
+ok   nothing failed on the way
+ok   disposed: nothing left in the scene
+-- programs
+ok   no shader program but those the devices have
+-- place
+ok   every slot where the server has it: 673 slots, 5.7e-11 mm at most
+ok   the 9 trolleys drawn hang on their slots
+ok   0.4 m too far on: eased, at most 15.0 mm a frame, 0 frames backwards, 0.001 m left
+ok   2.9 m too far on: eased, at most 15.0 mm a frame, 0 frames backwards, 0.000 m left
+ok   2.9 m behind: eased, at most 31.2 mm a frame, 0 frames backwards, 0.000 m left
+ok   halting, 1.2 m too far on: eased, at most 3.0 mm a frame, 0 frames backwards, 0.349 m left
+ok   halted, 0.5 m behind: eased, at most 4.2 mm a frame, 0 frames backwards, 0.000 m left
+ok   a halted line drawn too far on is put right once nobody sees it
+ok   after a minute asleep the line is where it would be
+-- pop
+ok   the stock changed twice: 1457 racks took a new load, 0 of them in sight
+ok   a ride's goods hang on its slot
+ok   goods still on their way to the loading station are not on the rack yet
+ok   an arm may hang goods on a slot in sight, and only real ones
+-- swing
+ok   running, a rack sways 0.188; a jam throws it 0.30 rad and never over its stop
+ok   the lurch runs down the line: 12.0 m/s over 55 racks
+ok   and dies away (0.028 after 25 s)
+ok   a hatch's curtain parts for each rack (1.09) and falls back (-0.08)
+-- light
+ok   the lamps, the seam and the light move at most 0.026 a frame
+ok   without power the seam is dark and the racks still glow (0.75)
+ok   goods hung and taken in sight: the rack's light moves 0.95, at most 0.024 a frame
+-- sound
+ok   under a line: one rumble (0.053), 4 clicks in 10 s
+ok   a jam grinds once and the line falls silent
+ok   far away nothing sounds
+-- sight
+ok   in the ring only what the ring shows: {"ring2":18}, none through its walls
+ok   (18 racks, 57 if walls hid nothing)
+ok   a deck down, that deck's: {"ring3":14}
+ok   the halls' sight is asked: 17 racks, 5 where it says so, 17 without it
+ok   a sight that throws hides nothing
+ok   a rack is gone once it is inside the wall (0.35 m)
+ok   the overseer's eye sees every deck without a fault
+-- wheels
+ok   the ring's 2 return wheels are drawn where the plan has them
+ok   they turn with the line: 0.818 rad in 0.450 m
+ok   and carry the racks round: 0.1636 rad, the wheel 0.1636
+ok   no rail round a wheel, its chain goes on (8 stretches)
+ok   a claw of 5 fingers from the vault holds each
+ok   a hive that is forgotten takes its racks with it
+ok   and a plan nobody keeps draws nothing
+ok   told of again, it is there again
+-- hatches
+ok   a hatch stands where the plan has it and opens the way it says
+ok   without one it stands where the rock begins, out of the wall
+-- real
+     (no --plan: the wrapper gives one once the server's half is merged)
+-- junk
+ok   junk ways and junk messages: nothing thrown, nothing said, no junk drawn
+ok   a plan without ways: nothing drawn
+ok   an empty list too
+-- cost
+ok   nothing made in a frame: 44 bytes (the light read, and numbers the engine boxes; the worst round 2866)
+     a frame's script with 227 racks in view: 4.25 ms at the 95th percentile, 0.22 at the middle (the processor's time: 0.42, 0.22)
+all passed
+ok   the judge: 69 checks passed, exit 0
+FAIL a rack holds as many vessels as the server's ways.py counts: [('bloom', 8), ('bloom', 9), ('clotsilk', 9), ('clotsilk', 10), ('designs', 6), ('designs', 10), ('gel', 6), ('gel', 9), ('gems', 6), ('gems', 12), ('haem', 8), ('haem', 9), ('ichor', 8), ('ichor', 9), ('lumen', 6), ('lumen', 12), ('medicine', 6), ('medicine', 8), ('plates', 6), ('plates', 8), ('resin', 8), ('resin', 9), ('salt', 6), ('salt', 9), ('serum', 9), ('serum', 12), ('water', 9)]
+-- real
+FAIL a real small labor plan: 17 ways, lengths within 1.1e-12 m, 838 slots within 9.3e+3 mm, 0 carry another thing than the server says
+FAIL its 5 return wheels and 44 hatches all stand (4, 44)
+2 FAILED
+FAIL the browser and the server agree on a small labor hive
+-- real
+FAIL a real medium harvest plan: 19 ways, lengths within 1.3e-12 m, 1095 slots within 8.5e+3 mm, 0 carry another thing than the server says
+FAIL its 5 return wheels and 50 hatches all stand (4, 50)
+2 FAILED
+FAIL the browser and the server agree on a medium harvest hive
+-- real
+FAIL a real large choir plan: 18 ways, lengths within 1.9e-12 m, 988 slots within 8.5e+3 mm, 0 carry another thing than the server says
+FAIL its 5 return wheels and 46 hatches all stand (4, 46)
+2 FAILED
+FAIL the browser and the server agree on a large choir hive
+ok   the gallery refuses an out dir inside the repository (exit 2)
+ok   the gallery refuses an out dir inside the repository (exit 2)
+ok   and says where it writes, outside it
+4 FAILED
+# rc=1  63s (after 1s in the queue)

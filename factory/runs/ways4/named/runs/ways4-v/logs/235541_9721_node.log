@@ -1,0 +1,28 @@
+# hrun ways4-v browser 110 :: node tools/ways_scenes_movers.mjs --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  queued 2026-12-23T23:55:41+00:00
+# start 2026-12-23T23:55:41+00:00 on browser2
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/hall.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/rope_far.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/rope_near.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/rope_tip.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/screws_near.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/screws_far.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/belt_near.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/belt_under.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/post_near.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_close.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/hand_close.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_high.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/hatch.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/pack.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/pump.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_orrery_strip.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_orrery.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_loom_strip.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_loom.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_spinneret_strip.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_spinneret.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_palate_strip.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/verify/arm_palate.png
+{"views":{"hall":{"draws":8,"tris":54952,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[181,21,26,20,80]},"rope_far":{"draws":8,"tris":53662,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[213,14,28,19,76]},"rope_near":{"draws":8,"tris":50154,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[214,14,26,6,42]},"rope_tip":{"draws":8,"tris":41838,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[109,10,12,3,9]},"screws_near":{"draws":6,"tris":43002,"ms50":0.2,"ms95":0.2,"errors":[],"arms":4,"n":[272,0,8,3,28]},"screws_far":{"draws":8,"tris":54054,"ms50":0.2,"ms95":0.2,"errors":[],"arms":4,"n":[393,9,18,9,50]},"belt_near":{"draws":7,"tris":43750,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[198,0,15,9,29]},"belt_under":{"draws":7,"tris":45258,"ms50":0.2,"ms95":0.3,"errors":[],"arms":4,"n":[289,0,11,5,36]},"post_near":{"draws":7,"tris":32886,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[6,0,2,2,4]},"arm_close":{"draws":8,"tris":39596,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[54,13,10,3,11]},"hand_close":{"draws":8,"tris":37336,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[47,9,5,5,3]},"arm_high":{"draws":8,"tris":43532,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[87,15,13,9,8]},"hatch":{"draws":7,"tris":33578,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[15,0,3,4,6]},"pack":{"draws":5,"tris":32418,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[0,0,1,3,0]},"pump":{"draws":7,"tris":39874,"ms50":0.1,"ms95":0.2,"errors":[],"arms":4,"n":[117,0,13,11,14]}},"strips":{"arm_orrery":{"k":18,"state":{"a":"claw","leg":7,"jobs":0,"got":false,"off":-0.07188480541842068,"G":68.41238898038469}},"arm_loom":{"k":13,"state":{"a":"claw","leg":8,"jobs":0,"got":false,"off":0.4110923790981431,"G":61.61238898038469}},"arm_spinneret":{"k":8,"state":{"a":"hook","leg":5,"jobs":0,"got":true,"off":0.8940695636146572,"G":54.81238898038469}},"arm_palate":{"k":1,"state":{"a":"claw","leg":7,"jobs":0,"got":false,"off":0.9142376219379003,"G":44.412388980384684}}},"setup":{"kinds":[true,true,true,true],"arms":[{"a":"claw","leg":-1,"jobs":0,"got":false,"off":3.166938786321552,"G":68.41238898038469},{"a":"claw","leg":-1,"jobs":0,"got":false,"off":0,"G":61.61238898038469},{"a":"hook","leg":-1,"jobs":0,"got":false,"off":3.51148859225885,"G":54.81238898038469},{"a":"claw","leg":-1,"jobs":0,"got":false,"off":3.2402520874857643,"G":44.412388980384684}]},"errors":[]}
+# rc=0  21s (after 0s in the queue)

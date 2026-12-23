@@ -1,0 +1,12 @@
+ways4-v test_hollow_movers_client rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235043_2239_test_hollow_movers_client.log
+ways4-v test_hollow_movers_client rc=0 52s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235157_4476_test_hollow_movers_client.log
+ways4-v test_hollow_ways_client rc=1 63s fails=10 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235304_6151_test_hollow_ways_client.log
+ways4-v node rc=0 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235424_7518_node.log
+ways4-v node rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235519_9247_node.log
+ways4-v node rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235541_9721_node.log
+ways4-v test_hollow_devices rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235602_10011_test_hollow_devices.log
+ways4-v test_hollow_chores rc=1 32s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235602_10008_test_hollow_chores.log
+ways4-v test_hollow_decks rc=1 19s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235634_10967_test_hollow_decks.log
+ways4-v test_hollow_seams rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235614_10360_test_hollow_seams.log
+ways4-v test_hollow_factory_client rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235602_10014_test_hollow_factory_client.log
+ways4-v test_hollow_registry rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4-v/logs/235602_10017_test_hollow_registry.log

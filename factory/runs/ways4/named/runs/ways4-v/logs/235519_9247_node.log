@@ -1,0 +1,67 @@
+# hrun ways4-v light 110 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/verify/rides.mjs
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  queued 2026-12-23T23:55:19+00:00
+# start 2026-12-23T23:55:19+00:00 on light4
+{
+  arbour: [ 'claw 2.85/0.98', 'claw 2.90/0.98', 'claw 2.85/0.98' ],
+  bellows: [ 'claw 3.64/1.12', 'claw 4.14/1.12' ],
+  bloom: [
+    'hook 2.60/0.85',
+    'hook 2.57/0.85',
+    'hook 2.58/0.85',
+    'hook 2.57/0.85'
+  ],
+  cradle: [ 'claw 2.81/0.94', 'claw 2.90/0.95' ],
+  frame: [
+    'claw 3.48/1.12',
+    'claw 3.24/1.12',
+    'claw 3.09/1.06',
+    'claw 2.79/0.93',
+    'hook 4.22/0.85',
+    'claw 3.32/1.12',
+    'claw 3.05/1.02',
+    'claw 2.89/0.93',
+    'claw 2.91/0.98'
+  ],
+  galvanic: [ 'claw 2.98/0.85', 'claw 2.91/0.95', 'claw 2.80/0.95' ],
+  lexicon: [ 'claw 2.90/0.85', 'claw 3.04/0.85' ],
+  loom: [ 'claw 2.72/0.92', 'claw 2.82/0.92' ],
+  orchard: [
+    'pump 2.80/0.97',
+    'pump 2.95/0.98',
+    'pump 3.14/0.98',
+    'pump 2.86/0.98',
+    'pump 3.48/0.98',
+    'pump 2.86/0.98'
+  ],
+  orrery: [
+    'pump 3.62/1.15',
+    'pump 3.66/1.15',
+    'pump 3.65/1.14',
+    'pump 3.58/1.15',
+    'pump 3.64/1.14'
+  ],
+  skinvat: [ 'claw 2.55/0.85', 'claw 2.55/0.85' ],
+  spinneret: [ 'hook 4.36/0.85' ],
+  thorn: [
+    'hook 3.16/0.85',
+    'hook 3.13/0.85',
+    'hook 2.77/0.85',
+    'hook 3.12/0.85',
+    'hook 2.84/0.85',
+    'hook 3.55/0.85'
+  ]
+}
+v 0.35 {
+  palate: 'meetOut 3.58 named 24 other 0 none 0; aboard by the server while in the claw, at most 0.8 s; lead s 3.2..38.7',
+  spinneret: 'meetOut 4.07 named 24 other 0 none 0; aboard by the server while in the claw, at most 1.6 s; lead s 2.8..37.7',
+  loom: 'meetOut 3.32 named 24 other 0 none 0; aboard by the server while in the claw, at most 1.0 s; lead s 2.6..36.8',
+  orrery: 'meetOut 3.72 named 24 other 0 none 0; aboard by the server while in the claw, at most 1.4 s; lead s 2.7..36.9'
+}
+v 1.2 {
+  palate: 'meetOut 3.58 named 23 other 1 none 0; aboard by the server while in the claw, at most 0.9 s; lead s 2.8..12.1',
+  spinneret: 'meetOut 4.07 named 23 other 1 none 0; aboard by the server while in the claw, at most 0.9 s; lead s 3..14.6',
+  loom: 'meetOut 3.32 named 24 other 0 none 0; aboard by the server while in the claw, at most 0.8 s; lead s 2.8..12.1',
+  orrery: 'meetOut 3.72 named 23 other 1 none 0; aboard by the server while in the claw, at most 0.9 s; lead s 2.8..12.1'
+}
+warned []
+# rc=0  22s (after 0s in the queue)

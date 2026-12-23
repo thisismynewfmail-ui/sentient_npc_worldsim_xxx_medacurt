@@ -6,7 +6,9 @@
    "title": "WAYS4 The other movers and the arms",
    "notes": true,
    "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/interface.md. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared by all agents of this machine: use only a folder of your own in it (ways4/, verifiers ways4-v/), never delete or change anything else there.",
-   "have": {},
+   "have": {
+    "build": true
+   },
    "resume": true
   }
  ],
