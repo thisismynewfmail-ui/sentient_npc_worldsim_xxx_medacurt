@@ -7,7 +7,7 @@
    "title": "WP-D6.2 `mimic` - Mimic Glass",
    "device": "mimic",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). BINDING for builder, repairer and every verifier, read in full: runs/d6-mimic/from_coordinator.md (and any coordinator_look.md in runs/d6-mimic or its from_main/), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137 and 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own subfolder of it (d6-mimic-private/ for builder and repairers, d6-mimic-v-<lens>/ or d6-mimic-rv<n>/ for verifiers), never at its top level or in another agent's folder. Suite results from the old shared scratchpad/tree of 09:45-09:56 UTC are void (NOTICE_shared_scratch.md there): rerun those suites on the branch. Never push: this machine's coordinator does."
   }
  },
  "id": "d6-mimic",
@@ -28,5 +28,5 @@
  "branch": "fp/d6-mimic",
  "head": "40d8823899d993ba598c79afd498c2a5f24f1271",
  "uncommitted": 6,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T13:20Z"
 }

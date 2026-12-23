@@ -1,29 +1,7 @@
-# d6-mimic: the last steps of the agent that had not finished (stage: build; run wf_6c643167-014; written 2026-12-23T13:17Z)
+# d6-mimic: the last steps of the agent that had not finished (stage: build; run wf_6c643167-014; written 2026-12-23T13:20Z)
 
 ## agent a83cf3280d9c20f72
 
-- GOT   SOFT att:sinew (moving) | hand (holds on) 8.3 [-0.34, 0.95, -0.16] [1.92, 'broad and long-haired', 'endure'] 295329 / SOFT att:sinew (moving) | torso 6.9 [-0.24, 0.88, 0.01] [1.92, 'broad and long-haired', 'despair'] 127623 / SOFT att:sinew (moving) | thigh 5.0 [-
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; python3 -B - <<'E'
-f="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/web/js/hollow/kind_mimic.js"; s=open(f).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
-i=s.index("// a turning part's matrix:"); j=s.index("// the drum, its press and the way",i)
-s=s[:i]+"""// a turning part's matrix: its angle from A[i], about x (the drum, the roller) or about z (the crank); its place is set once,
-// in build (a computed number handed over would be boxed: hence the arrays)
-function spinX(e, A, i) { const c = Math.cos(A[i]), n = Math.sin(A[i]); e[5] = c; e[6] = n; e[9]
-- GOT   ok   the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state (none over; the most: memory 48, cradle 32, vine 18.4, mimic 18.4, frame 8, cocoon 8) / ok   nothing stands through her skirt's cloth /  / what she rests on (calm;
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $P/m7 <<'E'
-Mimic Glass: a press that makes slates, a lit back, a mirror with a will
-
-What the glass takes from her is now seen leaving: blank slates stand in claws
-over a press on the drum's axle, one is printed with her face for each turn of
-the reel, runs down two rails and lies in a rack beside her chair (KIND.out,
-KIND.in for the loading arm). The far side of the column has the Mask's
-eyepiece and nerves of light along its ribs, and the pane is clearer. The one
-in the glass turns its head as she did, late, and now and then on its own. Her
-chair stands on its own trunk now
-- GOT   Exit code 1 / 1 / 40d88238 Mimic Glass: a press that makes slates, a lit back, a mirror with a will / == blank / == spoil / == watch / == endure / == struggle:1 / == panic:1 / == despair:0:1
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; bash $P/fit.sh answer,blank,spoil,watch,endure,struggle:1,panic:1,despair:0:1 | grep -A3 "FAIL"; for m in struggle:1 panic:1; do bash $P/fit.sh answer,$m | grep -A3 "FAIL\|failure"; done
 - GOT   0 failure(s) / 0 failure(s)
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; python3 -B - <<'E'
@@ -108,3 +86,13 @@ s=open("tests/test_hollow_town_watch.py").read()
 s=s.replace("        for name, fn in SECTIONS:","        for name, fn in [x for x in SECTIONS if x[1].__name__ in ('sec_mask',)]:")
 s=s.replace("""    check(max(su) > 0.1 and hist""","""    mm = mgr.active.get(mid)
     print('DBG', mid, (mm.d.get('hollow') or {}).get('mask'), (mm.d.get('hollow') or {}).get('task'), [H.hives[h]['id'] + ':' + str(len(H.hives[h].get('devices') or {})) + ' ' + str(sorted({d['kind'] for d in H.hives[h]['devi
+- GOT   except Exception: /         return [] /  /  / def integrity(H, mid): /     """How whole a Mask's face is, 0..1 (hollow.mask.integrity; out of the world its index mirror).""" /     n = H.s.npcs.active.get(mid) /     if n is not None: /         return clamp(f_(((n.d.get("hollow
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for l in $F/runs/d6-mimic/logs/*town_watch*.log; do echo "$(basename $l) $(sed -n 2p $l | grep -o 'root .*queued' | sed 's/.*private.//;s/ queued//') $(grep -a -c '^FAIL' $l) $(grep -a 'held in one\|sees a woman held' $l | grep -v FAILED| cut -c1-90)"; done; grep -rn "town_watch\|a woman held in one of" $F/plan/*.md $F/runs/*/report.md $F/runs/*/notes.md $F/runs/*/builder_report.json 2>/dev/null | cut -c1-260 | head -20
+- GOT   102816_2641_test_hollow_town_watch.log t2  1 ok   a woman held in one of h2's devices / ok   audit C1(d): a guard of 17.9 who sees a woman held in a frame takes no rescue intent  / 103423_5957_test_hollow_town_watch.log b0  0 ok   a woman held in one of h2's devic
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 900,920p $P/t2/sentient/hollow/alien_mind.py; grep -n "mask_i" -r $P/t2/sentient --include=*.py | cut -c1-160; grep -n "^SECTIONS" -A14 $P/t2/tests/test_hollow_town_watch.py
+for T in t2 b0; do (cd $P/$T; python3 -B - <<'E'
+s=open("tests/test_hollow_town_watch.py").read()
+s=s.replace('            print("-- " + name, flush=True)\n','''            print("-- " + name, flush=True)
+            for h in X.H.hives.values():
+                print("DBG", round(X.s.clock.t), h["id"], len(h.get("captives") or ()), sorted((d["id"].split(":",1)[1], o) for d in h["devices"].values() for o i
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
