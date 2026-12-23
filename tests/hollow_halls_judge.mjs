@@ -3,7 +3,7 @@
 // and the rules of a frame. tests/test_hollow_halls.py makes the plans' data and reads the verdict; an author runs it by hand:
 //
 //   python3 -B tests/test_hollow_halls.py --data <folder outside the repository> [--size medium --doctrine harvest --seed 1234 --rot 0]
-//   node tests/hollow_halls_judge.mjs --data <that folder> --web web --report [--halls sanguine,coil_hall] [--do keep,budget] [--samples 6]
+//   node tests/hollow_halls_judge.mjs --data <that folder> --web web --report [--halls sanguine,coil_hall] [--do keep,slices,frame,free,junk,light] [--samples 6]
 //
 // The part is whatever the hub hooks as hub.halls, else the class Halls of web/js/hollow/halls.js: constructor(game, hub, opts), group,
 // update(dt, camera), buildNow() (everything in reach of game.camera at once), dispose(). A mesh of see-through air (a shaft of light,
@@ -44,7 +44,6 @@ const fin = Number.isFinite;
 // (the collector on call, and no code made ready on other threads: what a frame leaves on the heap can be told)
 v8.setFlagsFromString('--expose_gc'); v8.setFlagsFromString('--no-concurrent-recompilation');
 const gc = vm.runInNewContext('gc');
-// milliseconds this process has really worked (a loaded machine stretches the clock's)
 // who makes what on the heap while f runs: ['function file:line bytes', ...], the most first (n rounds of it: bytes a round)
 function makers(f, n) {
   const I = new inspector.Session(); let out = [];
@@ -53,12 +52,17 @@ function makers(f, n) {
   for (let i = 0; i < n; i++) f();
   I.post('HeapProfiler.stopSampling', (e, r) => {
     if (e || !r) return;
-    const by = new Map(), walk = (q) => { const c = q.callFrame, k = `${c.functionName || '(top)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`; if (q.selfSize && c.url.startsWith('file:')) by.set(k, (by.get(k) || 0) + q.selfSize); q.children.forEach(walk); };
+    const by = new Map(), walk = (q) => {
+      const c = q.callFrame, k = `${c.functionName || '(top)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`;
+      if (q.selfSize && c.url.startsWith('file:')) by.set(k, (by.get(k) || 0) + q.selfSize);
+      q.children.forEach(walk);
+    };
     walk(r.profile.head); out = [...by].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / n)}`).filter((t) => !/ 0$/.test(t));
   });
   I.disconnect();
   return out;
 }
+// milliseconds this process has really worked (a loaded machine stretches the clock's)
 const worked = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 
 // ------------------------------------------------------------------------------------------------- the browser's code, in Node
@@ -441,11 +445,11 @@ function frameOf(S, part, c) {
     let bytes = Infinity, ms = Infinity;
     for (let tries = 0; tries < 12; tries++) {
       gc();
-      const a = young(), t = performance.now();
+      const w = worked(), a = young(), t = performance.now();
       for (let i = 0; i < 500; i++) round();
       const e = performance.now(), b = young();
       if (b >= a) bytes = Math.min(bytes, (b - a) / 500);
-      ms = Math.min(ms, (e - t) / 500);
+      ms = Math.min(ms, (e - t) / 500, (worked() - w) / 500);                  // (a busy machine stretches the clock's)
     }
     return { bytes, ms };
   };
@@ -465,18 +469,21 @@ function frameOf(S, part, c) {
   return { bytes: some(still.bytes), ms: +still.ms.toFixed(4), ...(who.length ? { who } : {}),
     walking: { bytes: some(with1.bytes - bare.bytes), ms: +Math.max(0, with1.ms - bare.ms).toFixed(4), culling: some(bare.bytes) } };
 }
-// the milliseconds of work a frame takes while everything near the camera is built, a slice a frame
+// the milliseconds of work a frame takes while everything near the camera is built, a slice a frame; which halls (by the part's own
+// job) had the longest pieces
 function slices(S) {
-  const ms = [];
+  const ms = [], slow = {}, now = () => { const j = S.part.job, h = j && j.h; return h && typeof h.id === 'string' ? h.id : null; };
   for (let i = 0; i < 6000; i++) {
-    const a = performance.now(), b = worked();
+    const was = now(), a = performance.now(), b = worked();
     step(S, 1 / 60);
-    ms.push(Math.min(performance.now() - a, worked() - b));
+    const t = Math.min(performance.now() - a, worked() - b), id = was || now();
+    ms.push(t);
+    if (id && t > 4.5) slow[id] = Math.max(slow[id] || 0, +t.toFixed(1));
     if (!S.part.job && i > 240) break;
   }
   while (ms.length > 1 && ms[ms.length - 1] < 0.5) ms.pop();                 // (the frames after the last piece)
   const s = ms.slice().sort((a, b) => a - b), at = (f) => +s[Math.min(s.length - 1, Math.floor(s.length * f))].toFixed(2);
-  return { frames: ms.length, p50: at(0.5), p90: at(0.9), p99: at(0.99), most: at(1) };
+  return { frames: ms.length, p50: at(0.5), p90: at(0.9), p99: at(0.99), most: at(1), slow: Object.fromEntries(Object.entries(slow).sort((x, y) => y[1] - x[1]).slice(0, 6)) };
 }
 // how much each hall and each deck holds: draws and triangles of all its meshes, vertices in memory
 function holds(K, P, meshes) {
@@ -542,7 +549,7 @@ async function judge(M, D, o) {
     const born = new Set(meshes.map((m) => m.geometry)), gone = new Set();
     for (const g of born) g.addEventListener('dispose', () => gone.add(g));
     out.build = { ms: Math.round(performance.now() - t1), meshes: meshes.length, ...holds(K, P, meshes) };
-    out.busiest = { draws: most('draws'), tris: most('tris'), limit: { draws: Math.round(40 * share), tris: Math.round(2e5 * share), verts: 120000 } };
+    out.busiest = { draws: most('draws'), tris: most('tris'), limit: { draws: Math.floor(40 * share), tris: Math.floor(2e5 * share), verts: Math.floor(120000 * share) } };
     out.programs = programs(M, S, meshes);
     if (o.do.has('keep')) { const t = performance.now(); out.intrusions = intrusions(K, meshes, o); out.intrusions.ms = Math.round(performance.now() - t); }
     if (o.do.has('frame') && cams.length) {
@@ -614,7 +621,8 @@ async function junk(M, D, o) {
 // ------------------------------------------------------------------------------------------------- the light rule
 // every number the hall's look shares (the chunk materials' and the devices' uniforms) and the halls' own, watched while a walker goes on
 // foot from hall to hall at 60 frames a second, the hive's power failing, gone and back on the way: the largest step of one frame and
-// the quickest back and forth of any three seconds. Clocks, places and ways (by name, or past 8) are no light.
+// the quickest back and forth of any three seconds. What a mesh sets for itself counts from one frame it is on the screen to the next: a
+// hall may take up the power it missed as it comes into view. Clocks, places and ways (by name, or past 8) are no light.
 const NO_LIGHT = /time|phase|eye|cam|pos|box|cell|org|origin|centre|center|map|tex|size|res$|seed|dir|floor|front|clock|^uT$|wind|atlas/i;
 const WALK = ['landing_d1', 'landing_d2', 'sanguine', 'recovery', 'landing_d3', 'coil_hall', 'night_ward'];
 const POWER = { 8: 0.1, 16: 0, 24: 1 };                                      // (second of the walk: what the decks have from then on)
@@ -624,13 +632,14 @@ const flat = (v) => (typeof v === 'number' ? [v] : !v || v.isTexture ? [] : type
   : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(flat) : []);
 // one shared value and what it did: its largest step in a frame (where and when), its turns of the last three seconds
 class Watched {
-  constructor(id, u) { this.id = id; this.u = u; this.last = null; this.most = 0; this.when = 0; this.part = 0; this.hz = 0; }
+  constructor(id, u, meshes = null) { this.id = id; this.u = u; this.meshes = meshes; this.last = null; this.most = 0; this.when = 0; this.part = 0; this.hz = 0; }
   // (a cut: the picture is another one, nothing is held against the last frame)
   start(v) {
     this.last = v; this.dir = v.map(() => 0); this.turns = v.map(() => []); this.ext = v.slice();
     this.lo = this.lo || v.slice(); this.hi = this.hi || v.slice();
   }
-  see(t, cut) {
+  see(t, cut, shown = true) {
+    if (!shown) { this.last = null; return; }
     const v = flat(this.u.value);
     if (!this.last || cut) { this.start(v); return; }
     for (let j = 0; j < v.length; j++) {
@@ -656,11 +665,11 @@ class Watched {
   }
 }
 function lightRule(M, D, o) {
-  const S = begin(M, D, o), P = S.hub.decks.list[0], cam = S.game.camera, L = [], had = new Set(), dt = 1 / 60;
-  const add = (id, u) => {
+  const S = begin(M, D, o), P = S.hub.decks.list[0], cam = S.game.camera, L = [], had = new Set(), own = new Map(), dt = 1 / 60;
+  const add = (id, u, meshes) => {
     if (!u || typeof u !== 'object' || !('value' in u) || had.has(u)) return;
     had.add(u);
-    if (!NO_LIGHT.test(id.slice(id.lastIndexOf('.') + 1)) && flat(u.value).length) L.push(new Watched(id, u));
+    if (!NO_LIGHT.test(id.slice(id.lastIndexOf('.') + 1)) && flat(u.value).length) L.push(new Watched(id, u, meshes));
   };
   const bags = { world: S.game.world.materials.shared, hub: S.hub.devices && S.hub.devices.U };
   for (const b in bags) for (const k in bags[b] || {}) add(b + '.' + k, bags[b][k]);
@@ -670,11 +679,20 @@ function lightRule(M, D, o) {
   for (const p of halls.map(middle)) { aim(cam, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] }); for (let i = 0; i < 3; i++) frame(S, dt); S.part.buildNow(); }
   for (const m of meshesOf(S.part.group)) {
     for (const q of [m.material].flat()) for (const k in (q && q.uniforms) || {}) add('halls.' + k, q.uniforms[k]);
-    const v = m.userData && m.userData.dv;
-    if (!v || had.has(v)) continue;
-    had.add(v);
-    for (const k in v) if (typeof v[k] === 'number') add((m.name || 'a mesh') + '.' + k, { get value() { return v[k]; } });
+    const v = m.userData && m.userData.dv, all = own.get(v);
+    if (!v) continue;
+    if (all) { all.push(m); continue; }                                      // (several meshes may share one)
+    own.set(v, [m]);
+    for (const k in v) if (typeof v[k] === 'number') add((m.name || 'a mesh') + '.' + k, { get value() { return v[k]; } }, own.get(v));
   }
+  const m4 = new M.THREE.Matrix4(), fr = new M.THREE.Frustum();
+  let root = S.part.group;
+  while (root.parent) root = root.parent;
+  const onScreen = (m) => {
+    let p = m;
+    while (p.visible && p.parent) p = p.parent;
+    return p === root && p.visible && (!m.frustumCulled || fr.intersectsObject(m));
+  };
   // four seconds standing (whatever is laid out and faded in at the start), then the walk; a break in the way is a cut
   const PACE = 5, STAND = 240, steps = Math.floor(way.length / (PACE * dt)), last = way.length - 1;
   let from = way[0];
@@ -687,7 +705,8 @@ function lightRule(M, D, o) {
     frame(S, dt);
     const cut = i <= 0 || Math.hypot(p[0] - from[0], p[2] - from[2]) > 1;
     from = p;
-    for (const w of L) w.see(i * dt, cut);
+    fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const w of L) w.see(i * dt, cut, !w.meshes || w.meshes.some(onScreen));
   }
   return { metres: way.length, seconds: +(steps * dt).toFixed(1), halls: halls.length, watched: L.filter((w) => w.last).map((w) => w.told()) };
 }
@@ -833,6 +852,19 @@ function selfTest(M, D) {
     probe('free: air before a plate', [], [sheet(0, 'recovery:mist')]);
     probe('free: beside the look at a plate', [], [sheet(0.12, 'a rib')]);
   } else lost('sight', ['sight']);
+
+  // ---- the watch over the light: a jump in sight and three turns a second are caught, a jump behind a wall and a slow breath let be
+  const watch = (f, shown = () => true) => {
+    const u = { value: 0 }, w = new Watched('a lamp', u);
+    for (let i = 0; i < 360; i++) { u.value = f(i / 60); w.see(i / 60, false, shown(i / 60)); }
+    const r = w.told();
+    return [...(r.most > 0.25 ? ['a step'] : []), ...(r.hz > 2 ? ['a flicker'] : [])];
+  };
+  const jump = (t) => (t < 3 ? 0 : 0.9), swing = (hz) => (t) => 0.5 + 0.1 * Math.sin(t * 2 * Math.PI * hz);
+  out['light: a jump in sight'] = { want: ['a step'], got: watch(jump), n: 1 };
+  out['free: a jump out of sight'] = { want: [], got: watch(jump, (t) => t < 2 || t > 4), n: 1 };
+  out['light: three turns a second'] = { want: ['a flicker'], got: watch(swing(3)), n: 1 };
+  out['free: a turn in two seconds'] = { want: [], got: watch(swing(0.5)), n: 1 };
 
   // ---- the plan's own coordinates and back
   const q = D.keep.devices[0], l = K.local([q.a[0] + 0.5, q.a[1], q.a[2] + 0.5]);

@@ -109,6 +109,8 @@ const WANT = String(args.halls && args.halls !== true ? args.halls : 'sanguine')
 const VIEWS = new Set(String(args.views && args.views !== true ? args.views : 'tour,corner').split(','));
 const [W, H] = String(args.res || '1280x720').split('x').map((v) => Math.max(64, Math.min(3840, Math.floor(+v || 0)))).concat([720]).slice(0, 2);
 const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+if (COMPARE && realOf(COMPARE) === realOf(out)) fail(`--compare ${COMPARE} is the out dir: its pictures would be drawn over`);
+if (COMPARE && !fs.existsSync(path.join(COMPARE, 'report.json'))) fail(`--compare ${COMPARE}: no report.json there, it is no out dir of an earlier run`);
 const NATIVE = typeof args.native === 'string' ? path.resolve(args.native) : null;
 // the budgets of the architecture in view (brief WP-33): high quality, low a third of it
 const LOWK = QUALITY === 'low' ? 1 / 3 : 1;
@@ -925,8 +927,7 @@ async function main() {
     report.shaderErrors = await view.call('__shaderErrors');
     // ---- the sheets
     t = Date.now();
-    const before = COMPARE && fs.existsSync(path.join(COMPARE, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : null;
-    const old = new Map(((before && before.shots) || []).map((r) => [r.name, r]));
+    const before = COMPARE ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : {}, old = new Map((before.shots || []).map((r) => [r.name, r]));
     report.sheets = [];
     const line = (r) => {
       if (r.error) return r.error;
@@ -941,7 +942,7 @@ async function main() {
       report.sheets.push(`sheet_deck${d}.jpg`);
       await view.sheet({ file: `sheet_deck${d}.jpg`, title: `deck ${d} - ${head}`, cells, cols: Math.min(4, cells.length) });
       const both = list.filter((r) => old.has(r.name));
-      if (!COMPARE || !both.length) continue;
+      if (!both.length) continue;
       const pairs = both.flatMap((r) => {
         const b = old.get(r.name), was = b.luma ? line({ arch: { draws: 0, tris: 0 }, ...b }) : '';
         return [{ url: `/__cmp/${r.name}.png`, label: r.name + ' before', sub: was }, { img: r.name, label: r.name + ' after', sub: line(r), bad: !!r.error || (r.over || []).length > 0 }];
@@ -974,4 +975,4 @@ async function main() {
   for (const e of (report.shaderErrors || []).slice(0, 4)) console.log('FAIL shader: ' + e.slice(0, 400));
   process.exit((report.shaderErrors || []).length || over ? 2 : report.errors.length || broken || ok.length < shots.length ? 1 : 0);
 }
-main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
+await main();                                          // (an error goes to Node itself: it names the file, and exits with 1)

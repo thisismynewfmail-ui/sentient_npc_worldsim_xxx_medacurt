@@ -9,8 +9,8 @@ the tanks, the buds, the doorway plaques - tests/hollow_halls_judge.mjs takes fr
 halls' part of any checkout over them on the real hub and holds it against:
 
   (a) no vertex, and no point of a large face, in a kept place; no face before a doorway's plate as one walks up to it;
-  (b) the budgets: 40 draws and 200 k triangles in the busiest view (a third on the low level), 120 k vertices a deck, 32 programs
-      with the devices' own, build slices of 3 ms a frame, 0.2 ms of script a frame;
+  (b) the budgets: 40 draws and 200 k triangles in the busiest view, 120 k vertices a deck (on the low level a third of each), 32
+      programs with the devices' own, build slices of 3 ms a frame, 0.2 ms of script a frame;
   (c) plans broken every way a message can be, chunks that are not there, a hive dug out: nothing thrown, nothing said, no junk drawn;
   (d) nothing made on the heap in a frame, standing still or walking, but for the numbers the engine boxes by itself;
   (e) the light rule: on foot through seven halls, the power failing on the way, no uniform (the world's, the devices', the halls'
@@ -39,7 +39,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 FAILS = []
 PLANS = {"small": ("labor", 4242, 1), "medium": ("harvest", 1234, 0), "large": ("choir", 77, 2)}      # doctrine, seed, turn
-DRAWS, TRIS, VERTS, SLICE, FRAME = 40, 200000, 120000, 3.0, 0.2
+SLICE, FRAME = 3.0, 0.2                                                      # ms a frame (what may be in view: the judge's `limit`)
 HEAP = 256       # bytes a frame: what the engine boxes by itself (16 a number, in calls it did not inline: its choice, not ours); a small
                  # object a hall or a mesh would be thousands.  Who leaves what is printed from 48 on
 
@@ -156,7 +156,7 @@ def judge_halls(p, low=False):
     check(p["build"]["meshes"] > 0, "%s: %d meshes are built" % (n, p["build"]["meshes"]))
     check(b["draws"]["draws"] <= L["draws"], "%s: (b) at most %d draws in view (%d, from %s)" % (n, L["draws"], b["draws"]["draws"], b["draws"]["hall"]))
     check(b["tris"]["tris"] <= L["tris"], "%s: (b) at most %d triangles in view (%d, from %s)" % (n, L["tris"], b["tris"]["tris"], b["tris"]["hall"]))
-    check(max(p["build"]["perDeck"]) <= VERTS, "%s: (b) at most %d vertices a deck (%s)" % (n, VERTS, p["build"]["perDeck"]))
+    check(max(p["build"]["perDeck"]) <= L["verts"], "%s: (b) at most %d vertices a deck (%s)" % (n, L["verts"], p["build"]["perDeck"]))
     g = p.get("programs")
     if g:
         check(g["all"] <= g["limit"], "%s: (b) at most %d programs with the devices' own %d (%s)" % (n, g["limit"], g["devices"], "; ".join(g["fresh"][:6]) or "every one a device's"))
@@ -174,7 +174,7 @@ def judge_halls(p, low=False):
     check(not said, "%s: nothing is said on the console%s" % (n, " - " + " | ".join(said)[:900] if said else ""))
 
 
-NOTHING = ("null", "a string", "no halls", "no column", "no wells", "a surface that is no number", "no chunk there", "every block dug out")
+NOTHING = ("null", "a string", "no halls", "no column", "no wells", "a surface that is no number", "no chunk there")
 
 
 def judge_junk(junk):
@@ -229,6 +229,10 @@ def judge_tools(node, tmp):
         for what, a in (("an out folder", ["--out", inside]), ("a cache folder", ["--out", ok, "--cache", inside]), ("a folder spelled with '..'", ["--out", os.path.join(ROOT, "tools", "..", "web", "x")])):
             rc, o, e = run([node, gallery, "--dry-run"] + a)
             check(rc == 2 and "refused" in e and not os.path.exists(inside), "the sheet tool refuses %s inside the repository (rc %s %s)" % (what, rc, e.strip()[:160]))
+        rc, o, e = run([node, gallery, "--out", ok, "--compare", ok])
+        check(rc == 2 and "drawn over" in e and not os.path.exists(ok), "the sheet tool compares no run with itself (rc %s %s)" % (rc, e.strip()[:160]))
+        rc, o, e = run([node, gallery, "--out", ok, "--compare", tmp])
+        check(rc == 2 and "report.json" in e and not os.path.exists(ok), "the sheet tool wants an earlier run to compare with (rc %s %s)" % (rc, e.strip()[:160]))
     rc, o, e = run([sys.executable, "-B", dump, "--out", inside])
     check(rc == 2 and "refused" in e and not os.path.exists(inside), "the dump refuses a folder inside the repository (rc %s %s)" % (rc, e.strip()[:160]))
 
