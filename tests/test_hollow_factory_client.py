@@ -1002,9 +1002,8 @@ if (MODE === 'all') {
 }
 
 // ---------------------------------------------------------------------------------------------- the KIND v2 contract
-// variant (the static body, its batch and its warm-up per kind:variant, from tile.g), origin (the model's point that stands
-// on tile.g.ax), atOf (the middle from tile.g), sig (the hub signals), hx (per-slot extras for her pose) and sound.fn (another
-// kind's sound) - on the synthetic kinds
+// variant (the static body, its batch and its warm-up per kind:variant, from tile.g), atOf (the middle from tile.g), sig
+// (the hub signals), hx (per-slot extras for her pose) and sound.fn (another kind's sound) - on the synthetic kinds
 if (MODE === 'all') out.contract = G(() => {
   const res = {};
   {
@@ -1256,23 +1255,38 @@ if (MODE === 'people') {
         if (c.built && e && e.model && e.model.group.visible) { r.frames++; intoHead(D, e, c.dev, c.meshes, r); }
       }
     };
+    // the halo against the loom's own bones (the device's frame): the room, in metres, between its tube and their nearest vertex
+    const bonesOf = (c) => {
+      const v = c.dev.vis, L = [];
+      for (const o of c.meshes) if (o !== v.halo && o !== v.lens && o !== v.arms.mesh) for (let k = 0, p = o.geometry.attributes.position; k < p.count; k++) L.push(new THREE.Vector3().fromBufferAttribute(p, k));
+      return L;
+    };
+    const room = () => {
+      for (const c of cases) {
+        const v = c.dev.vis, n = new THREE.Vector3(0, 1, 0).applyQuaternion(v.haloQ);
+        for (const b of c.bones) {
+          const a = VV.copy(b).sub(v.haloP).dot(n), d = Math.hypot(Math.sqrt(Math.max(0, VV.lengthSq() - a * a)) - v.haloR, a) - 0.08 * v.haloR;
+          if (d < c.room) c.room = d;
+        }
+      }
+    };
     const worn = (c) => { const H = D.haloOf(c.at); return !!H && H.on && c.dev.vis.lens.visible && c.dev.vis.lensK > 0.9; };
     for (const ch of g.world.chunks.values()) { hub._chunkTiles(ch); D.onChunk(ch); }
     cam.position.set(18.5, 58, 20); cam.lookAt(18.5, 41, 13.5); cam.updateMatrixWorld();
     for (const c of cases) { free(c, c.a); free(c, c.b); }
     run(66);                                                                // (everybody's model built; the looms running, nobody in them)
-    for (const c of cases) { c.dev = D.devAt(c.at[0], c.at[1], c.at[2]); c.built = !!(c.dev && c.dev.vis); c.meshes = c.built ? solidsOf(D, c.dev) : []; }
+    for (const c of cases) { c.dev = D.devAt(c.at[0], c.at[1], c.at[2]); c.built = !!(c.dev && c.dev.vis); c.meshes = c.built ? solidsOf(D, c.dev) : []; c.bones = c.built ? bonesOf(c) : []; c.room = 9; }
     // put in (frame 72 is a snapshot's), the tile's push up to 5 frames before or after it
     for (const c of cases) later.push({ at: 72 + c.race, fn: () => push(c, c.a) }, { at: 72, fn: () => held(c, c.a, 'enter') }, { at: 90, fn: () => held(c, c.a, c.mode) });
     run(6);
-    run(54, () => measure('in', 'a'));
-    run(48, (i) => { if (i % 3 === 0) measure('seated', 'a'); });
+    run(54, () => { measure('in', 'a'); room(); });
+    run(48, (i) => { if (i % 3 === 0) { measure('seated', 'a'); room(); } });
     for (const c of cases) c.on = worn(c);
     // let go, and the next one put into the same chair
     for (const c of cases) later.push({ at: 174, fn: () => { free(c, c.a); push(c, null); } }, { at: 174 + c.gap, fn: () => { held(c, c.b, c.mode); push(c, c.b); } });
-    run(78, () => { measure('out', 'a'); measure('next', 'b'); });
+    run(78, () => { measure('out', 'a'); measure('next', 'b'); room(); });
     for (const c of cases) c.on2 = worn(c);
-    const res = cases.map((c) => ({ h: c.h, h2: c.h2, from: c.from, mode: c.mode, race: c.race, gap: c.gap, built: c.built, tier: c.built ? c.dev.tierN : null, on: c.on, on2: c.on2,
+    const res = cases.map((c) => ({ h: c.h, h2: c.h2, from: c.from, mode: c.mode, race: c.race, gap: c.gap, built: c.built, tier: c.built ? c.dev.tierN : null, on: c.on, on2: c.on2, room: c.bones.length ? +c.room.toFixed(3) : null,
       M: Object.fromEntries(Object.entries(c.M).map(([k, r]) => [k, [r.n, +r.deep.toFixed(2), r.what, r.frames]])) }));
     const errs = [...D._errs.keys(), ...hub._errs];
     for (const id of [...E.map.keys()]) E.forget(id);
@@ -1570,10 +1584,6 @@ def judge(res):
         check(not errs, "every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier (%s)" % errs[:4])
         nb = [k for k, r in E.items() if not (r["builtNear"] and r["tierNear"] == 0 and r["tierFar"] == 1)]
         check(not nb, "every kind is built near and drawn in its far tier between its radii (%s)" % nb)
-        hung = {k: r["hung"] for k, r in E.items()}
-        hb = ["%s %s" % (k, h) for k, h in hung.items() if h[1] != h[0] or h[2] or bool(h[3]) != bool(h[0])]
-        check(not hb and sum(h[0] > 0 for h in hung.values()) >= 6, "what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in "
-              "it, is gone once she is out of it and there again when it is mended round her (%s; %s)" % (hb[:3], {k: h[0] for k, h in hung.items() if h[0]}))
         over, farbad, tris, verts, slow, impbad = [], [], [], [], [], []
         for k, r in E.items():
             meta_budget = r.get("budget")
@@ -1605,6 +1615,10 @@ def judge(res):
         check(not verts, "static vertices within the class (20k, hero 32k), the far part within 6k (%s)" % verts[:5])
         check(not slow and (res.get("heap") or {}).get("frameMs"), "frame() at most 0.05 ms a device (the fastest of six rounds of 100 frames of the warm scene) (%s)" % slow[:5])
         check(not impbad, "in the beacon tier a kind draws only its beacons (%s)" % impbad)
+        hung = {k: r["hung"] for k, r in E.items()}
+        hb = ["%s %s" % (k, h) for k, h in hung.items() if h[1] != h[0] or h[2] or bool(h[3]) != bool(h[0]) or (k in HANG and not h[0])]
+        check(not hb, "what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in it, is gone once she is out of it "
+              "and there again when it is mended round her (%s; %s)" % (hb[:3], {k: h[0] for k, h in hung.items() if h[0]}))
         print("     near / far (draws, triangles; batched: + the batch's): %s" % ", ".join(
             "%s %d/%d %d/%d" % (k, r["near"]["draws"], r["far"]["draws"], r["near"]["tris"] + r["near"]["batchTris"], r["far"]["tris"] + r["far"]["batchTris"])
             for k, r in E.items() if k in BUDGETS))
@@ -1734,6 +1748,9 @@ def judge(res):
         ins = sorted((a for a in all_ if a[6]), reverse=True)
         check(all_ and not ins, "... nothing solid of it in a head in any drawn frame, on her way in, seated, let go or put in next (%d of %d deeper than 0.6 px: %s; "
               "the nearest %s)" % (len(ins), len(all_), ins[:4], max(all_) if all_ else None))
+        room = sorted((c["room"] if c["room"] is not None else -1, c["h"], c["h2"], c["mode"]) for c in cs)
+        check(room and room[0][0] > 0.005, "... and the halo touches none of the loom's own bones, at rest, coming down onto her, round her head and rising again "
+              "(metres of room, and whose: the least %s)" % (room[:2],))
     R = (res.get("people") or {}).get("cradleReal")
     if R is None:
         check(False, "the Hush Cradle with person.js's women ran (nothing came back)")
@@ -1828,6 +1845,7 @@ BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 7000}, "frame": {"draws"
            "maw": {"draws": 7, "drawsFar": 3, "tris": 8000}, "echo": {"draws": 8, "drawsFar": 4, "tris": 6000},
            "vine": {"draws": 7, "drawsFar": 4, "tris": 3500}, "skinvat": {"draws": 7, "drawsFar": 4, "tris": 6000},
            "rest": {"draws": 0, "drawsFar": 0, "tris": 4000}, "nexus": {"draws": 4, "drawsFar": 4, "tris": 3000}}
+HANG = ("berth", "frame", "loom", "memory", "organ", "dynamo", "echo")       # the kinds that hang something on her joints
 CLASS_VERTS = {"hero": (32000, 6000), "standard": (20000, 6000), "row": (20000, 6000), "fixture": (20000, 6000)}
 
 
