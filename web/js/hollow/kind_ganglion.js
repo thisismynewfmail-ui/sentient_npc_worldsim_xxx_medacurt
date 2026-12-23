@@ -12,7 +12,7 @@
 // core); the tendrils - how lively the knot is allowed to be (st.damp).
 import * as THREE from 'three';
 import { c01, rawCol, hexCol, seeded, mergeX, withAttr, sweep, latheX, sac, filaments, pathArc, rootFlare, boneKnot, longBone, ribBand,
-  spineColumn, conduit, tendonWrap, knuckles, seatGeo } from './biomech.js';
+  spineColumn, conduit, plateX, seatGeo } from './biomech.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { PLATE } from './pose_ganglion.js';
@@ -22,10 +22,12 @@ import { PLATE } from './pose_ganglion.js';
 // other side open. So all that tells anything lies in front of z 0.5 and is there on both sides or within half a metre of
 // the middle; the rest of the knot is in the rock)
 const SEAT_Y = 0.64, SEAT_Z = -0.13;        // over the anchor's own stool block (0.625 high, 0.31 deep: her calves clear it); the server's body_at says the same
-const PX = PLATE.x + 0.02, PY = SEAT_Y + PLATE.y - PLATE.under, PZ = SEAT_Z + PLATE.z - 0.02;                // the plates' faces, under her palms
-const KC = [0, 2.35, 0.13], KR = [0.9, 0.61, 0.66];                                                   // the knot
+const PX = PLATE.x + 0.02, PY = SEAT_Y + PLATE.y - PLATE.under, PZ = SEAT_Z + PLATE.z - 0.05;                // the plates' faces, under her palms
+const KC = [0, 2.38, 0.13], KR = [0.9, 0.6, 0.66];                                                   // the knot
 // its shape: a brow that leans out over her, a hollow under it for her head, a lobe coming down on either side
-const LOBES = [[1.2, -Math.PI / 2, 0.24, 0.6], [2.95, -Math.PI / 2, -0.52, 0.72], [2.25, 0.1, 0.3, 0.42], [2.3, 3.0, 0.26, 0.42], [1.3, -0.5, 0.08, 0.4], [1.45, -2.55, 0.1, 0.4]];
+const LOBES = [[1.2, -Math.PI / 2, 0.24, 0.6], [2.95, -Math.PI / 2, -0.6, 0.8], [2.25, 0.1, 0.26, 0.4], [2.3, 3.0, 0.22, 0.4], [1.3, -0.5, 0.08, 0.4], [1.45, -2.55, 0.1, 0.4],
+  // (the folds: it is a clenched thing, not a lamp)
+  [0.95, -0.95, 0.13, 0.26], [1.5, -1.15, 0.1, 0.24], [1.0, -2.2, 0.12, 0.27], [1.62, -2.0, 0.11, 0.22], [1.28, -1.55, -0.1, 0.17], [1.72, -0.55, 0.12, 0.25], [1.2, -2.95, 0.12, 0.27], [0.8, 0.1, 0.12, 0.3]];
 // a point of the knot's skin (polar angle from the top, azimuth: -PI/2 is her side), k times as far from its middle
 function skin(pol, az, k = 1) {
   let m = 1;
@@ -37,7 +39,7 @@ function skin(pol, az, k = 1) {
   return [KC[0] + KR[0] * Math.sin(pol) * Math.cos(az) * m, KC[1] + KR[1] * Math.cos(pol) * m, KC[2] + KR[2] * Math.sin(pol) * Math.sin(az) * m];
 }
 // the two roots, the stalk into the roof, the spine up the wall
-const ROOT = [1, -1].map((s) => [[s * 0.41, -0.02, 0.4], [s * 0.4, 0.4, 0.41], [s * 0.35, 0.95, 0.38], [s * 0.38, 1.45, 0.34], [s * 0.41, 2.06, 0.2]]);
+const ROOT = [1, -1].map((s) => [[s * 0.41, -0.02, 0.4], [s * 0.4, 0.4, 0.41], [s * 0.35, 0.95, 0.38], [s * 0.42, 1.45, 0.37], [s * 0.47, 2.06, 0.25]]);
 const STALK = [[0, 2.72, 0.1], [0.01, 2.86, 0.12], [0, 3.0, 0.1]];
 const SPINE = [[0, 0.1, 0.42], [0, 0.7, 0.45], [0, 1.3, 0.43], [0, 1.85, 0.46], [0, 2.3, 0.6]];
 // the ribs: [height on the spine, where its bend and its tip lie on the knot's skin (polar, azimuth), its half-width]
@@ -47,16 +49,16 @@ const CROWN = skin(1.06, -Math.PI / 2, 1.0), CROWN_N = new THREE.Vector3(0, 0.5,
 const HINGE = [CROWN[0] - 0.13, CROWN[1] + 0.04, CROWN[2] - 0.02];
 const ROD_AT = skin(1.78, -1.16, 1.1), ROD_LEN = 0.5;
 // the hoses from the roots to the plates, past the sides of the seat
-const HOSE = [1, -1].map((s) => [[s * 0.38, 0.62, 0.39], [s * 0.44, 0.4, 0.24], [s * 0.43, 0.42, -0.04], [s * 0.39, 0.62, -0.22], [s * PX, PY - 0.06, PZ]]);
+const HOSE = [1, -1].map((s) => [[s * 0.38, 0.74, 0.39], [s * 0.47, 0.6, 0.27], [s * 0.505, 0.64, 0.04], [s * 0.5, 0.76, -0.2], [s * 0.44, 0.86, -0.35], [s * PX, PY - 0.055, PZ]]);
+// the tail of the spine that carries her: out of the floor behind her, under her skirt's hem, up under the seat
+const TAIL = [[0, 0.02, 0.4], [0, 0.1, 0.24], [0, 0.22, 0.06], [0, 0.4, -0.06], [0, SEAT_Y - 0.09, -0.11]];
+// the scutes over the knot: [azimuth, where each starts and where its thorn lifts off (polar), half-width]
+const SCUTES = [[0.02, 0.3, 1.5, 0.15], [-0.6, 0.26, 1.72, 0.17], [-1.1, 0.24, 1.42, 0.1], [-2.02, 0.24, 1.55, 0.12], [-2.52, 0.27, 1.78, 0.17], [-3.16, 0.3, 1.42, 0.14]];
+// where the way round leaves the knot's own path: the junction a Wright closes
+const JOINT = skin(2.0, -0.6, 1.12);
 // the way round the knot: out of each root under it, over its flank and its brow, into the stalk
 const ROUND = [1, -1].map((s) => [[s * 0.36, 1.2, 0.34], ...[[2.42, 0.1], [2.0, -0.6], [1.45, -0.98], [0.9, -1.12], [0.45, -1.2]].map(([p, a]) => skin(p, s > 0 ? a : Math.PI - a, 1.06)), [s * 0.05, 2.9, 0.06]]);
 
-// the cord wound about the knot: a trefoil laid on its skin, half sunk in it
-function wound(k, n = 96) {
-  const out = [];
-  for (let i = 0; i < n; i++) { const t = i / n * TAU; out.push(skin(Math.PI / 2 - 0.04 + 0.78 * Math.sin(3 * t + 0.5), 2 * t + 0.4, k)); }
-  return out;
-}
 // a hose of the body's own: soft segments between rings, widening where it grows into what it meets
 const ringed = (path, r, radial, nseg) => sweep(path, (t) => r * (1 + 0.16 * Math.cos(t * nseg * Math.PI) + 0.7 * Math.pow(1 - t, 12) + 0.5 * Math.pow(t, 14)), { radial, nseg, q: 1 });
 // (one ribbon of filaments()'s two: half the triangles, so twice the points along it)
@@ -68,12 +70,13 @@ const place = (g, at, n) => g.applyQuaternion(new THREE.Quaternion().setFromUnit
 
 // the filaments inside: most run up through the knot from the roots to the stalk, wandering; the rest turn about the core
 function tangle(q) {
-  const r = seeded(4117), list = [], n = q < 0.7 ? 11 : 20, m = q < 0.7 ? 3 : 8;
+  const r = seeded(4117), list = [], n = q < 0.7 ? 11 : 17, m = q < 0.7 ? 3 : 7;
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + r() * 0.5, tw = (r() - 0.5) * 3.2, s = i % 2 ? 1 : -1, pts = [[s * 0.4 + (r() - 0.5) * 0.12, 1.94 + 0.06 * r(), 0.22 + 0.1 * (r() - 0.5)]];
     const w = 0.35 + 0.55 * Math.sqrt(r()), k = q < 0.7 ? 5 : 8;
     for (let j = 1; j < k; j++) { const f = j / k; pts.push(skin(2.3 * (1 - f) + 0.25, a + tw * f + 0.4 * Math.sin(f * 9 + i), w * (0.75 + 0.3 * r()))); }
     pts.push([(r() - 0.5) * 0.1, 2.88, 0.1]);
+    for (const p of pts) if (p[1] < 2.12 && Math.abs(p[0]) < 0.46) p[1] = 2.12 + 0.03 * r();            // (nothing of it hangs through the hollow over her head)
     list.push(metres(single(filaments([pts], { w: 0.009 + 0.011 * r(), q: q < 0.7 ? 0.5 : 0.85 })), span(pts)));
   }
   for (let i = 0; i < m; i++) {                                     // (the core: rings of light about the middle, each on its own axis)
@@ -97,17 +100,17 @@ function cables() {
 function metal() {
   const list = [], add = (g, k) => { const a = g.attributes.aK || g.setAttribute('aK', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)).attributes.aK; a.array.fill(k); list.push(g); };
   for (const s of [-1, 1]) {
-    add(latheX([[0, 0], [0.028, 0.001], [0.034, -0.005], [0.054, -0.005], [0.07, -0.002], [0.076, 0.007], [0.086, 0.005], [0.088, -0.02]], { seg: 16 })
+    add(latheX([[0, 0], [0.028, 0.001], [0.034, -0.005], [0.054, -0.005], [0.07, -0.002], [0.076, 0.007], [0.086, 0.005], [0.088, -0.02]], { seg: 13 })
       .scale(0.82, 1, 1.25).translate(s * PX, PY, PZ), 0);
   }
-  // the cap: a ridged dome on a hinge, a handle ring at its top
-  add(place(latheX([[0.118, -0.012], [0.128, 0], [0.124, 0.018], [0.098, 0.03], [0.094, 0.046], [0.064, 0.056], [0.056, 0.07], [0, 0.076]], { seg: 14 }), CROWN, CROWN_N), 1);
-  add(place(sweep(pathArc([0, 0.098, 0], 0.03, 0, TAU, 14, 'z'), 0.007, { closed: true, radial: 4, nseg: 10 }), CROWN, CROWN_N), 1);
+  // the cap: a stopper screwed into the core, its thread in ridges, drawn out into a hook to turn it by; on a hinge
+  add(place(latheX([[0.118, -0.012], [0.126, 0], [0.112, 0.022], [0.088, 0.03], [0.098, 0.046], [0.07, 0.066], [0.077, 0.08], [0.048, 0.1], [0.052, 0.114], [0.03, 0.14]], { seg: 11 }), CROWN, CROWN_N), 1);
+  add(place(sweep([[0, 0.1, 0], [0.004, 0.17, 0.006], [0.036, 0.235, 0.012], [0.092, 0.25, 0.006], [0.128, 0.215, 0]], (t) => 0.034 * (1 - 0.88 * t), { radial: 6, nseg: 7, cap: true }), CROWN, CROWN_N), 1);
   add(place(sweep([[-0.128, 0.004, -0.05], [-0.14, 0.012, 0], [-0.128, 0.004, 0.05]], 0.012, { radial: 5, nseg: 4, cap: true }), CROWN, CROWN_N), 1);
   // the rod, standing on its foot at the origin along +y: a blunt foot, a ribbed shaft, a cross-grip
   add(latheX([[0, 0], [0.026, 0.02], [0.028, 0.05], [0.015, 0.075], [0.016, 0.17], [0.024, 0.18], [0.016, 0.19], [0.016, 0.27], [0.024, 0.28], [0.016, 0.29], [0.016, 0.37],
     [0.026, 0.4], [0.018, 0.44], [0.02, ROD_LEN], [0, ROD_LEN + 0.01]], { seg: 7 }), 2);
-  add(sweep([[-0.085, 0.43, 0], [0, 0.415, 0], [0.085, 0.43, 0]], (t) => 0.011 + 0.006 * Math.abs(2 * t - 1), { radial: 6, nseg: 6, cap: true }), 2);
+  add(sweep([[0, ROD_LEN - 0.02, 0], [0.012, ROD_LEN + 0.05, 0], [0.06, ROD_LEN + 0.085, 0], [0.1, ROD_LEN + 0.05, 0], [0.095, ROD_LEN - 0.015, 0]], (t) => 0.017 * (1 - 0.8 * t), { radial: 6, nseg: 8, cap: true }), 2);   // (a hook to take it by)
   return mergeX(list);
 }
 // what glows with the current: a groove of light round each plate, the cores of the two hoses, one line down the seat's sides
@@ -123,7 +126,7 @@ function currents() {
 }
 function shapes(g) {
   if (g.ganSac) return;
-  g.ganSac = sac({ c: KC, r: KR, lobes: LOBES, seg: 26, ring: 16, stalk: 0.1, pinch: [[0.97, 0.12]] });
+  g.ganSac = sac({ c: KC, r: KR, lobes: LOBES, seg: 25, ring: 15, stalk: 0.1, pinch: [[0.97, 0.12]] });
   g.ganSacFar = sac({ c: KC, r: KR, lobes: LOBES, seg: 14, ring: 10, stalk: 0.1 });
   g.ganIn = tangle(1); g.ganInFar = tangle(0.45);
   g.ganCables = cables(); g.ganMetal = metal(); g.ganCurrent = currents();
@@ -146,6 +149,97 @@ const ROD_IN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1,
 const ROD_P0 = new THREE.Vector3(ROD_AT[0], ROD_AT[1], ROD_AT[2]), ROD_P1 = new THREE.Vector3(CROWN[0], CROWN[1], CROWN[2]).addScaledVector(CROWN_N, -0.27);
 const SPEEDS = [1, 1.75, 2.5, 3.25, 4];                             // m/s of the light in the filaments, by the nerve
 
+// ---- a frame, in pieces small enough that no number in them is ever boxed: what they share lies in Z (one device at a time)
+const DT = 0, G = 1, RUN = 2, GND = 3, DAMP = 4, SH = 5, HER = 6, SCR = 7, NEAR = 8, Z = new Float64Array(9);
+const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-Z[DT] * k));
+function clock(D, dev, v, f) {
+  const st = dev.st, s = v.s;
+  Z[DT] = f.dt;
+  // (glowK and pwK never fall under a quarter: without RUN it would glow and sway on a dead deck)
+  Z[RUN] = st.on !== false ? c01(dev.pw * 5) : 0; Z[G] = dev.glowK * (0.08 + 0.92 * Z[RUN]);
+  Z[GND] = st.gnd > 0 ? +st.gnd : 0; Z[DAMP] = c01(st.damp); Z[SH] = st.sh ? 1 : 0;
+  Z[HER] = f.occ[0] || dev.occ && dev.occ[0] ? 1 : 0;
+  const dark = Z[GND] > 0 || Z[RUN] < 0.05 ? 1 : 0;
+  s.nv = ease(s.nv, c01(st.nv), 1.5);
+  s.off = ease(s.off, dark, 1.4);                                                        // (the plates go dark in a second or two, before any rod)
+  s.on = ease(s.on, Z[HER] * (1 - Z[SH]) * (1 - dark) * (st.fid > 0.02 ? 1 : 0.15), 2);      // (spent, spared, fainted: she carries nothing)
+  s.swell *= Math.exp(-Z[DT] * 2.6);
+  s.scream += Z[DT];
+  // the scream: up over 0.3 s, held 2 s, down over 1 s
+  Z[SCR] = Math.max(0, Math.min(1, s.scream / 0.3, 3.3 - s.scream));
+  pulseStep(dev, 0.24, f);
+}
+// the colour of what she feels, at most 0.05 a channel a frame
+function feeling(dev, v) {
+  const fe = dev.st.fe | 0, want = FEEL[Z[HER] > 0 && fe > 0 && fe < 4 ? fe : 0], c = v.feel;
+  c.r += Math.max(-0.05, Math.min(0.05, want.r - c.r));
+  c.g += Math.max(-0.05, Math.min(0.05, want.g - c.g));
+  c.b += Math.max(-0.05, Math.min(0.05, want.b - c.b));
+}
+// the light inside: as strong as the nerve; faltering as she blurs; a slow swell of its own; dim when the orders go round it
+function inside(dev, v) {
+  const s = v.s, blur = Z[HER] > 0 ? 1 - c01(dev.st.fid) : 0.3;
+  s.ph += Z[DT] * 5.1; if (s.ph > 628.3) s.ph -= 628.3;
+  const falter = 1 - 0.25 * blur * (0.5 + 0.5 * Math.sin(s.ph) * Math.sin(s.ph * 0.37 + 1.3));
+  const base = (0.3 + 0.75 * s.nv) * (1 - 0.72 * Z[SH] * (1 - s.on)) * (1 - 0.94 * s.off) * falter * (1 - 0.3 * Z[DAMP]), scr = Z[SCR] * (1 - s.off);
+  v.inDv.uI += glowStep((base * 1.25 + 0.35 * s.swell + 0.7 * scr) * Z[G] - v.inDv.uI);
+  v.sacDv.uInner += glowStep((base * 0.8 * (0.9 + 0.1 * Math.sin(dev.ph)) + 0.22 * s.swell + 0.6 * scr) * Z[G] - v.sacDv.uInner);
+  // its pace: a step of speed is taken only while the beads are faded out (a bead never jumps)
+  const lv = Math.min(4, Math.round(s.nv * 4)) | 0;
+  s.amp = ease(s.amp, lv === v.lvl && s.off < 0.5 ? 0.45 * (1 - 0.6 * blur) : 0, 4); v.inDv.uAmp = s.amp;
+  if (lv !== v.lvl && s.amp < 0.02) { v.lvl = lv; v.inDv.uSpeed = SPEEDS[lv]; }
+  // the skin breathes, slower and shallower when it is damped, not at all when the core is grounded
+  v.sacDv.uPh = dev.ph; v.sacDv.uAmp = (0.016 + 0.014 * s.swell) * (1 - 0.6 * Z[DAMP]) * (1 - s.off);
+}
+// the current under her palms; the way round; the crown cables, which sway in no wind and damped hang still
+function veins(dev, v) {
+  const s = v.s, g = Z[G], lit = 1 - s.off;
+  v.curDv.uI += glowStep((0.06 + s.on * (0.25 + 0.75 * s.nv) + 0.5 * Z[SCR] * s.on) * lit * g - v.curDv.uI);
+  v.cur.visible = v.curDv.uI > 0.004;
+  v.byDv.uI += glowStep(Z[SH] * lit * (0.5 + 0.7 * s.nv) * g - v.byDv.uI);
+  v.by.visible = v.byDv.uI > 0.004;
+  v.metDv.uGlowI += glowStep(0.3 * s.on * g - v.metDv.uGlowI);
+  s.sw = ease(s.sw, (0.045 + 0.03 * Z[SCR]) * (1 - 0.8 * Z[DAMP]) * (1 - 0.8 * s.off), 1.2);
+  v.cabDv.uPh += Z[DT] * 0.9 * Z[RUN]; if (v.cabDv.uPh > 628.318) v.cabDv.uPh -= 628.318;
+  v.cabDv.uSw = s.sw; v.cabDv.uGlowI += glowStep((0.12 + 0.5 * s.nv + 0.5 * Z[SCR]) * lit * (1 - 0.6 * Z[DAMP]) * g - v.cabDv.uGlowI);
+}
+// the cap swung off on its hinge, the rod lifted out of its cradle and down onto the core
+function crown(dev, v) {
+  const s = v.s;
+  s.cap = ease(s.cap, Z[GND] >= 1 ? 1 : 0, 3.2);
+  s.rod = ease(s.rod, Z[GND] >= 2 ? 1 : 0, 2.2);
+  if (Math.abs(s.cap - s.cap0) > 1e-4) {
+    s.cap0 = s.cap;
+    v.q.setFromAxisAngle(HINGE_AX, 2.05 * s.cap);
+    v.m.compose(v.p.set(HINGE[0], HINGE[1], HINGE[2]), v.q, ONE);
+    v.bones[1].multiplyMatrices(v.m, v.t.makeTranslation(-HINGE[0], -HINGE[1], -HINGE[2]));
+  }
+  if (Math.abs(s.rod - s.rod0) > 1e-4) {
+    s.rod0 = s.rod;
+    const up = 0.16 * Math.sin(Math.PI * Math.min(1, s.rod * 1.15));
+    v.p.copy(ROD_P0).lerp(ROD_P1, s.rod); v.p.y += up; v.p.z -= up;
+    v.q.copy(ROD_UP).slerp(ROD_IN, s.rod);
+    v.bones[2].compose(v.p, v.q, ONE);
+  }
+}
+// the threads: resting on her scalp; lifted, or nobody there: they hang curled under the brow
+function threads(D, dev, v, f) {
+  const s = v.s, T = v.th;
+  v.thDv.uI += glowStep((0.12 + 0.42 * s.on * (0.4 + 0.6 * s.nv) + 0.3 * Z[SCR] * s.on) * (1 - s.off) * Z[G] - v.thDv.uI);
+  const e0 = f.occ[0], h = e0 && e0.last ? e0.last.hold : null, m = e0 && !(h && h.fl === 0) ? D._model(e0) : null;
+  Z[NEAR] = 1; if (v.set) Z[NEAR] = 1 - Math.exp(-Z[DT] * 5);
+  for (let i = 0; i < THREADS; i++) {
+    const e = v.end[i], w = v.a;
+    if (m) m.j.head.localToWorld(w.copy(REST[i])); else D._toWorld(dev, w.copy(FREE[i]));
+    if (m && v.set && e.distanceToSquared(w) < 0.02) e.copy(w);                             // (laid on her at the pace of a hand, then moving with her)
+    else { e.x += (w.x - e.x) * Z[NEAR]; e.y += (w.y - e.y) * Z[NEAR]; e.z += (w.z - e.z) * Z[NEAR]; }
+    D._toWorld(dev, v.p.copy(FROM[i]));
+    T.set(i, v.p, e, 0.03, 0.0035);
+  }
+  v.set = true;
+  T.commit();
+}
+
 const KIND = {
   tier: 'standard', at: [0, 1.7, 0], far: true, batch: true,
   seats: [seat(0, SEAT_Y, SEAT_Z)], pose: 'ganglion',
@@ -156,17 +250,17 @@ const KIND = {
   view: [1.55, 4.3, 0.04, -0.5, 0.65], detail: [0, 1.65, 0, 2.1, -0.4, 0.02], cam: [4.4, 1.7, -0.04],
   beacons: [[0, 2.3, -0.1, 1.5, 'glow', (d) => 0.25 + 0.75 * c01(d.st.nv) * d.glowK]],
   pick: [[-0.95, 0, -0.55, 0.95, 3, 0.5]],
-  service: { restart: ['reach_up', [0, 2.6, -0.5], 'wand'], rejoin: ['probe', [0.42, 0.46, -0.2], 'wand'], shift: ['guide', [0, 0, -0.8]], _: ['probe', [0.42, 0.46, -0.2], 'wand'] },
+  service: { restart: ['reach_up', [0, 2.6, -0.5], 'wand'], rejoin: ['reach_up', JOINT, 'wand'], _: ['tend', JOINT] },
   sound: { r: 16, fn: 'ganglion' },
   ownGlow: true,
 
   parts(q) {
-    const far = q < 0.7, bone = [], cart = [], Q = far ? q : 0.72;
+    const far = q < 0.7, bone = [], chitin = [], cart = far ? chitin : [];
     // ---- the spine up the wall, rooted in the floor
     if (far) bone.push(sweep(SPINE, (t) => 0.085 - 0.02 * t, { radial: 5, nseg: 8, q: 1 }));
     else {
-      const col = spineColumn(SPINE, { q: 0.5, pitch: 0.335, scale: (t) => 1.12 - 0.2 * t, vert: { r: 0.075, h: 0.15, proc: 0.05, trans: 0.1 }, back: [0, 0, 1] });
-      bone.push(col.bone); cart.push(col.discs);
+      const col = spineColumn(SPINE, { q: 0.3, pitch: 0.46, scale: (t) => 1.2 - 0.2 * t, vert: { r: 0.085, h: 0.22, proc: 0.04, trans: 0.1 }, back: [0, 0, 1], discs: 0 });
+      bone.push(col.bone); chitin.push(sweep(SPINE, 0.05, { radial: 4, nseg: 7, q: 1 }));
     }
     bone.push(rootFlare([0, 0, 0.42], [0, 1, 0], 0.085, { q: far ? 0.3 : 0.6, seed: 9, spread: 2, h: 0.2, roots: 3 }));
     // ---- the ribs: fingers of bone out of the spine and round the knot, each ending on its skin
@@ -175,53 +269,70 @@ const KIND = {
       for (const s of [1, -1]) {
         const side = (a) => (s > 0 ? a : Math.PI - a), k = s > 0 ? 1 : 0.96;
         const p = [[s * 0.05, y, z], [s * 0.3, y - 0.01 + 0.03 * i, 0.4], skin(pb, side(0.32), 1.1 * k), skin((pb + pt) / 2, side(-0.25), 1.07), skin(pt, side(-az * 0.75), 1.04), skin(pt + 0.1, side(-az), 0.97)];
-        bone.push(ribBand(p, w, { q: far ? q : 0.8, segs: 11, tip: 0.08, radial: 7, keelSide: s, up: [0, 1, 0] }));
+        bone.push(ribBand(p, w, { q: far ? q : 0.8, segs: 11, tip: 0.08, radial: 6, keelSide: s, up: [0, 1, 0] }));
       }
-      bone.push(boneKnot([0, y, z - 0.01], 0.09, { q: 0.5, seed: 30 + i, sx: 1.3 }));
+      if (far || i !== 1) bone.push(boneKnot([0, y, z - 0.01], 0.09, { q: 0.45, seed: 30 + i, sx: 1.3 }));
     });
     // ---- the roots, up out of the floor and into the knot; the stalk by which it hangs from the roof
     ROOT.forEach((p, i) => {
-      const c = conduit(p, (t) => 0.07 + 0.035 * t * t, { q: far ? 0.3 : 0.42, ribs: 6, collarEvery: far ? 0 : 0.62, flare: [0.6, 0.75], seed: 3 + i * 4, spines: 0 });
-      cart.push(c.sheath); bone.push(c.collars);
-      cart.push(rootFlare(p[0], [0, 1, 0], 0.085, { q: far ? 0.3 : 0.6, seed: 4 + i, spread: 2.1, h: 0.16, roots: 4 }));
+      const c = conduit(p, (t) => (i ? 0.062 : 0.082) + 0.04 * t * t - 0.012 * Math.sin(t * 9), { q: far ? 0.3 : 0.42, ribs: 6, collarEvery: far ? 0 : 0.62, flare: [0.6, 0.75], seed: 3 + i * 4, spines: 0 });
+      chitin.push(c.sheath); bone.push(c.collars);
+      chitin.push(rootFlare(p[0], [0, 1, 0], 0.085, { q: far ? 0.3 : 0.6, seed: 4 + i, spread: 2.1, h: 0.16, roots: 4 }));
     });
-    cart.push(sweep(STALK, (t) => 0.15 - 0.05 * Math.sin(t * Math.PI), { radial: far ? 5 : 9, nseg: 4, q: 1 }), rootFlare([0, 2.995, 0.1], [0, -1, 0], 0.13, { q: far ? 0.3 : 0.75, seed: 5, spread: 2.2, h: 0.14, roots: 3 }));
-    // ---- the cord wound about the knot, and the way round it (dark until the junction is shunted)
-    cart.push(sweep(wound(0.985), (t) => 0.036 + 0.012 * Math.sin(t * TAU * 5), { closed: true, radial: far ? 3 : 5, nseg: far ? 34 : 64, q: 1 }));
-    for (const p of ROUND) cart.push(ringed(p, 0.03, far ? 3 : 5, far ? 9 : 24));
-    // ---- the seat: bone has closed over the anchor's pedestal - a rim, legs gripping its corners, a sill for her feet - and the
-    // cushion lies on it; her back rests on short ribs of the spine, open at the sides
-    const chair = seatGeo('stool', { q: far ? 0.3 : 0.45 });
-    chair.frame.dispose(); cart.push(chair.pad.translate(0, SEAT_Y - 0.48, SEAT_Z / 2));
-    const rim = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), d = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(d), 4), -0.25); rim.push([c * k * 0.325, 0.592 + 0.008 * Math.cos(5 * a), d * k * 0.325]); }
-    bone.push(sweep(rim, (t) => 0.026 + 0.005 * Math.cos(t * TAU * 8), { closed: true, radial: far ? 3 : 6, nseg: far ? 12 : 20, q: 1 }));
-    // (folds of cartilage down the pedestal's four sides)
-    cart.push(latheX([[0.4, 0.6], [0.445, 0.4], [0.415, 0.2], [0.47, 0.02]], { q: 1, seg: far ? 8 : 16 }).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 4 * (far ? 0.5 : 0))));
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bone.push(sweep([[x * 0.3, 0.6, z * 0.3], [x * 0.345, 0.42, z * 0.345], [x * 0.315, 0.2, z * 0.315], [x * 0.38, 0.015, z * 0.38]], (t) => 0.034 - 0.016 * t + 0.014 * Math.exp(-(((t - 0.42) / 0.08) ** 2)), { radial: far ? 3 : 6, nseg: far ? 4 : 9, cap: true, q: 1 }));
-    for (let i = 0; i < 2; i++) {
-      const y = 0.355 - 0.03 * i, z = -0.42 - 0.095 * i;
-      bone.push(ribBand([[-0.3, y - 0.1, -0.3], [-0.2, y, z], [0, y + 0.004, z - 0.015], [0.2, y, z], [0.3, y - 0.1, -0.3]], 0.05, { q: far ? q : 0.8, segs: 14, radial: 6, tip: 0.8, head: 0.8, up: [0, 1, 0] }));
+    chitin.push(sweep(STALK, (t) => 0.15 - 0.05 * Math.sin(t * Math.PI), { radial: far ? 5 : 9, nseg: 4, q: 1 }), rootFlare([0, 2.995, 0.1], [0, -1, 0], 0.13, { q: far ? 0.3 : 0.75, seed: 5, spread: 2.2, h: 0.14, roots: 3 }));
+    // ---- the scutes: black plates out of the stalk, closed over the knot like a hand, each ending in a thorn that stands off it;
+    // the light shows between them. A brow of bone along the edge that leans over her
+    SCUTES.forEach(([az, p0, p1, w], i) => {
+      const d = 0.1 * Math.sin(i * 2.3), at = (f, k) => skin(p0 + (p1 - p0) * f, az + d * f, k);
+      chitin.push(ribBand([at(0, 1.0), at(0.3, 1.07), at(0.62, 1.075), at(0.88, 1.09), at(1.06, 1.3)], w, { q: far ? 0.4 : 0.8, segs: 11, tip: 0.05, head: 0.7, k: 0.17, keel: 0.7, keelSide: 1, twist: 0.05, up: [Math.cos(az + Math.PI / 2), 0, Math.sin(az + Math.PI / 2)], aK: i }));
+    });
+    const brow = []; for (let i = 0; i <= 8; i++) { const f = i / 8, a = -3.05 + 2.96 * f; brow.push(skin(1.86 + 0.16 * Math.sin(f * 9) * (0.4 + f), a, 1.05)); }
+    bone.push(ribBand(brow, 0.05, { q: far ? 0.4 : 0.85, maxSegs: 18, tip: 0.25, head: 1.0, keel: 0.4, twist: 0, up: [0, 1, 0] }));
+    // ---- the way round the knot (dark until the junction is shunted), its joint in a claw of bone
+    for (const p of ROUND) cart.push(ringed(p, 0.03, far ? 3 : 5, far ? 9 : 22));
+    bone.push(boneKnot(JOINT, 0.06, { q: 0.5, seed: 44 }));
+    // ---- the seat: the tail of the same spine comes up out of the floor under it; four ribs spread from it into a pan, a hide of
+    // cartilage lies on them, and three more ribs carry her soles
+    const pan = seatGeo('stool', { q: far ? 0.3 : 0.6 });
+    pan.frame.dispose(); cart.push(pan.pad.scale(1, 1, 0.76).translate(0, SEAT_Y - 0.48, SEAT_Z + 0.022));
+    if (far) bone.push(sweep(TAIL, 0.07, { radial: 5, nseg: 5, q: 1 }));
+    else {
+      bone.push(spineColumn(TAIL, { q: 0.35, pitch: 0.17, scale: (t) => 1.25 - 0.45 * t, vert: { r: 0.075, h: 0.12, proc: 0.03, trans: 0.05 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
+      chitin.push(sweep(TAIL, (t) => 0.062 - 0.012 * t, { radial: 6, nseg: 7, q: 1 }));
     }
-    for (let i = 0; i < (far ? 2 : 5); i++) {
-      const y = 0.78 + (far ? 0.3 : 0.135) * i, w = 0.215 - 0.012 * i;
-      bone.push(sweep([[-w, y + 0.035, 0.14], [-w * 0.75, y + 0.015, 0.22], [0, y, 0.33], [w * 0.75, y + 0.015, 0.22], [w, y + 0.035, 0.14]], (t) => 0.021 - 0.009 * Math.abs(2 * t - 1), { radial: far ? 3 : 5, nseg: far ? 4 : 6, cap: true }));
+    chitin.push(rootFlare([0, 0, 0.3], [0, 1, 0], 0.13, { q: far ? 0.3 : 0.55, h: 0.2, spread: 2.6, roots: 6, seed: 21 }));
+    for (const [z, w, d] of [[-0.12, 0.21, 0.03], [-0.02, 0.25, 0.045], [0.09, 0.24, 0.04], [0.17, 0.19, 0.02]]) {
+      bone.push(ribBand([[-w, SEAT_Y - 0.045, SEAT_Z + z], [-w * 0.6, SEAT_Y - 0.06 - d, SEAT_Z + z + 0.01], [0, SEAT_Y - 0.075 - d, SEAT_Z + z + 0.02], [w * 0.6, SEAT_Y - 0.06 - d, SEAT_Z + z + 0.01], [w, SEAT_Y - 0.045, SEAT_Z + z]], 0.022, { q: far ? 0.4 : 0.6, up: [0, 0, 1], tip: 0.7, head: 1.0 }));
     }
+    for (const [z, w] of [[-0.27, 0.22], [-0.34, 0.24], [-0.41, 0.21]]) bone.push(ribBand([[-w, SEAT_Y - 0.275, SEAT_Z + z + 0.02], [0, SEAT_Y - 0.263, SEAT_Z + z], [w, SEAT_Y - 0.275, SEAT_Z + z + 0.02]], 0.026, { q: far ? 0.4 : 0.6, up: [0, 1, 0], tip: 0.8, head: 1.0 }));
+    for (const s of [-1, 1]) chitin.push(sweep([[s * 0.05, 0.1, 0.2], [s * 0.15, 0.07, -0.08], [s * 0.17, 0.12, -0.34], [s * 0.15, SEAT_Y - 0.31, -0.45], [s * 0.13, SEAT_Y - 0.305, -0.55]], (t) => 0.046 - 0.02 * t, { radial: far ? 3 : 6, nseg: far ? 4 : 8, cap: true, q: 1 }));
+    // her back: a spoon of plate on a stub of the spine, at her shoulder blades and nowhere else
+    const Y = SEAT_Y + 0.46, Z = SEAT_Z + 0.28;
+    chitin.push(plateX(0.34, 0.18, { q: far ? 0.4 : 0.8, th: 0.028, dome: -0.012, seams: [2, 1] }).plate.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)).translate(0, Y, Z));
+    for (const [y, w] of far ? [[0, 0.175]] : [[0.055, 0.15], [0, 0.18], [-0.055, 0.14]]) bone.push(ribBand([[-w, Y + y, Z - 0.002], [-w * 0.6, Y + y * 1.05, Z + 0.036], [0, Y + y * 0.9, Z + 0.06], [w * 0.6, Y + y * 1.05, Z + 0.036], [w, Y + y, Z - 0.002]], 0.019, { q: 0.6, up: [0, 1, 0], tip: 0.7, head: 1.0 }));
+    bone.push(longBone([0, Y + 0.02, 0.45], [0, Y, Z + 0.05], { q: far ? 0.3 : 0.5, r: 0.036, seed: 5, segs: 4 }));
     // ---- the plates' limbs: a hose to each, a hand of bone under it
     HOSE.forEach((p, i) => {
       const s = i ? -1 : 1;
       cart.push(ringed(p, 0.036, far ? 3 : 5, far ? 8 : 20));
-      bone.push(longBone([s * 0.3, 0.57, -0.2], [s * PX, PY - 0.045, PZ], { q: 0.25, r: 0.026, seed: 17 + i, knobs: 0, segs: 4 }));
+      // (the forearm that carries it, out of the root, and three fingers under the plate)
+      bone.push(ribBand([[s * 0.4, 0.95, 0.4], [s * 0.5, 0.7, 0.3], [s * 0.53, 0.58, 0.06], [s * 0.525, 0.68, -0.2], [s * 0.45, 0.83, -0.38], [s * PX, PY - 0.085, PZ]], 0.04, { q: far ? 0.4 : 0.75, segs: 12, tip: 0.55, up: [s, 0, 0], twist: 0, keelSide: s }));
+      if (!far) for (const a of [0.25, 1.4, 2.6]) bone.push(ribBand([[s * PX, PY - 0.075, PZ], [s * (PX + 0.075 * Math.cos(a)), PY - 0.055, PZ - 0.1 * Math.sin(a)], [s * (PX + 0.096 * Math.cos(a)), PY - 0.01, PZ - 0.128 * Math.sin(a)], [s * (PX + 0.082 * Math.cos(a)), PY + 0.004, PZ - 0.108 * Math.sin(a)]], 0.017, { q: 0.6, segs: 20, tip: 0.1, up: [0, 1, 0] }));
       bone.push(latheX([[0.086, -0.014], [0.097, -0.012], [0.1, -0.024], [0.07, -0.062], [0, -0.075]], { q: far ? 0.5 : 0.8, seg: 16 }).scale(0.86, 1, 1.25).translate(s * PX, PY, PZ));
     });
     // ---- the crown: the socket over the core and its lip, the cradle that holds the rod
-    bone.push(place(latheX([[0.09, -0.05], [0.098, 0], [0.118, 0.006], [0.15, -0.006], [0.2, -0.1]], { q: far ? 0.5 : 0.8, seg: 18 }), CROWN, CROWN_N));
+    bone.push(place(latheX([[0.09, -0.05], [0.098, 0], [0.118, 0.006], [0.15, -0.006], [0.2, -0.1]], { q: far ? 0.5 : 0.7, seg: 14 }), CROWN, CROWN_N));
     if (!far) {
-      bone.push(place(knuckles(pathArc([0, 0, 0], 0.15, 0, TAU, 20), { closed: true, r: 0.022, pitch: 0.16, seg: 6, q: 0.6, seed: 12 }), CROWN, CROWN_N));
+      // (five claws of unlike length hold the socket shut round it)
+      for (const [a, l] of [[0.5, 0.2], [1.8, 0.14], [2.9, 0.22], [4.1, 0.16], [5.3, 0.24]]) {
+        const c = Math.cos(a), d = Math.sin(a);
+        bone.push(place(ribBand([[c * (0.14 + l), -0.13, d * (0.14 + l)], [c * 0.21, -0.01, d * 0.21], [c * 0.15, 0.045, d * 0.15], [c * 0.105, 0.05, d * 0.105]], 0.034, { q: 0.6, segs: 16, tip: 0.1, up: [-d, 0, c] }), CROWN, CROWN_N));
+      }
       bone.push(boneKnot([ROD_AT[0], ROD_AT[1] - 0.01, ROD_AT[2]], 0.06, { q: 0.6, seed: 71 }));
       const c = [ROD_AT[0] + 0.03, ROD_AT[1] + 0.23, ROD_AT[2] - 0.03];
       bone.push(sweep([skin(1.35, -0.72, 1.0), [c[0] + 0.06, c[1] - 0.02, c[2] + 0.1], [c[0] + 0.045, c[1], c[2] + 0.02], [c[0], c[1], c[2] - 0.045], [c[0] - 0.045, c[1], c[2]]], (t) => 0.026 - 0.014 * t, { radial: 5, nseg: 10, cap: true }));
     }
-    return { base: { bone, cart } };
+    return { base: far ? { bone, chitin } : { bone, chitin, cart } };
   },
 
   build(D, dev, v) {
@@ -257,74 +368,9 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, g = dev.glowK, gnd = st.gnd | 0, damp = c01(st.damp), sh = st.sh ? 1 : 0;
-    const her = f.occ[0] || dev.occ && dev.occ[0] ? 1 : 0, dark = gnd ? 1 : 0;
-    // ---- eased state
-    s.nv += (c01(st.nv) - s.nv) * (1 - Math.exp(-dt * 1.5));
-    s.off += (dark - s.off) * (1 - Math.exp(-dt * 1.4));                                 // (the plates go dark in a second or two, before any rod)
-    s.on += (her * (1 - sh) * (1 - dark) - s.on) * (1 - Math.exp(-dt * 2));
-    s.swell *= Math.exp(-dt * 2.6);
-    s.scream += dt;
-    // the scream: up over 0.3 s, held 2 s, down over 1 s
-    const ts = s.scream, scr = ts < 0.3 ? ts / 0.3 : ts < 2.3 ? 1 : ts < 3.3 ? 3.3 - ts : 0;
-    // ---- the colour of what she feels, at most 0.05 a channel a frame
-    const want = FEEL[her && st.fe > 0 && st.fe < 4 ? st.fe | 0 : 0], c = v.feel;
-    let d = want.r - c.r; c.r += d > 0.05 ? 0.05 : d < -0.05 ? -0.05 : d;
-    d = want.g - c.g; c.g += d > 0.05 ? 0.05 : d < -0.05 ? -0.05 : d;
-    d = want.b - c.b; c.b += d > 0.05 ? 0.05 : d < -0.05 ? -0.05 : d;
-    // ---- the light inside: as strong as the nerve; faltering as she blurs; a slow swell of its own; dim when the orders go round it
-    pulseStep(dev, 0.24, f);
-    s.ph += dt * 5.1; if (s.ph > 628.3) s.ph -= 628.3;
-    const blur = her ? 1 - c01(st.fid) : 0.3, live = (1 - 0.72 * sh * (1 - s.on)) * (1 - 0.94 * s.off);
-    const falter = 1 - 0.25 * blur * (0.5 + 0.5 * Math.sin(s.ph) * Math.sin(s.ph * 0.37 + 1.3));
-    const base = (0.3 + 0.75 * s.nv) * live * falter * (1 - 0.3 * damp);
-    v.inDv.uI += glowStep((base * 1.25 + 0.35 * s.swell + 0.7 * scr * (1 - s.off)) * g - v.inDv.uI);
-    v.sacDv.uInner += glowStep((base * 0.8 * (0.9 + 0.1 * Math.sin(dev.ph)) + 0.22 * s.swell + 0.6 * scr * (1 - s.off)) * g - v.sacDv.uInner);
-    // its pace: a step of speed is taken only while the beads are faded out (a bead never jumps)
-    let lv = Math.round(s.nv * 4); if (lv > 4) lv = 4;
-    const amp = lv === v.lvl && !dark ? 0.45 * (1 - 0.6 * blur) : 0;
-    s.amp += (amp - s.amp) * (1 - Math.exp(-dt * 4)); v.inDv.uAmp = s.amp;
-    if (lv !== v.lvl && s.amp < 0.02) { v.lvl = lv; v.inDv.uSpeed = SPEEDS[lv]; }
-    // the skin breathes, slower and shallower when it is damped, not at all when the core is grounded
-    v.sacDv.uPh = dev.ph; v.sacDv.uAmp = (0.016 + 0.014 * s.swell) * (1 - 0.6 * damp) * (1 - s.off);
+    clock(D, dev, v, f); feeling(dev, v, f); inside(dev, v);
     if (!f.full) return;
-    // ---- the current under her palms; the way round
-    v.curDv.uI += glowStep((0.06 + s.on * (0.25 + 0.75 * s.nv) + 0.5 * scr * s.on) * (1 - s.off) * g - v.curDv.uI);
-    v.cur.visible = v.curDv.uI > 0.004;
-    v.byDv.uI += glowStep(sh * (1 - s.off) * (0.5 + 0.7 * s.nv) * g - v.byDv.uI);
-    v.by.visible = v.byDv.uI > 0.004;
-    v.metDv.uGlowI += glowStep(0.3 * s.on * g - v.metDv.uGlowI);
-    // ---- the crown cables sway in no wind; damped they hang still
-    s.sw += ((0.045 + 0.03 * scr) * (1 - 0.8 * damp) * (1 - 0.8 * s.off) - s.sw) * (1 - Math.exp(-dt * 1.2));
-    v.cabDv.uPh += dt * 0.9; if (v.cabDv.uPh > 628.318) v.cabDv.uPh -= 628.318;
-    v.cabDv.uSw = s.sw; v.cabDv.uGlowI += glowStep((0.12 + 0.5 * s.nv + 0.5 * scr) * (1 - s.off) * (1 - 0.6 * damp) * g - v.cabDv.uGlowI);
-    // ---- the cap swung off on its hinge, the rod lifted out of its cradle and down onto the core
-    s.cap += ((gnd >= 1 ? 1 : 0) - s.cap) * (1 - Math.exp(-dt * 3.2));
-    s.rod += ((gnd >= 2 ? 1 : 0) - s.rod) * (1 - Math.exp(-dt * 2.2));
-    if (Math.abs(s.cap - s.cap0) > 1e-4) {
-      s.cap0 = s.cap;
-      v.q.setFromAxisAngle(HINGE_AX, 2.05 * s.cap);
-      v.m.compose(v.p.set(HINGE[0], HINGE[1], HINGE[2]), v.q, ONE);
-      v.bones[1].multiplyMatrices(v.m, v.t.makeTranslation(-HINGE[0], -HINGE[1], -HINGE[2]));
-    }
-    if (Math.abs(s.rod - s.rod0) > 1e-4) {
-      s.rod0 = s.rod;
-      const k = s.rod, up = 0.16 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (k < 0.87 ? 1 : 0);
-      v.p.copy(ROD_P0).lerp(ROD_P1, k); v.p.y += up; v.p.z -= up;
-      v.q.copy(ROD_UP).slerp(ROD_IN, k);
-      v.bones[2].compose(v.p, v.q, ONE);
-    }
-    // ---- the threads: resting on her scalp; nobody there: they hang curled under the brow
-    v.thDv.uI += glowStep((0.12 + 0.42 * s.on * (0.4 + 0.6 * s.nv) + 0.3 * scr * s.on) * (1 - s.off) * g - v.thDv.uI);
-    const m = D._model(f.occ[0]), T = v.th, k = v.set ? 1 - Math.exp(-dt * 5) : 1;
-    for (let i = 0; i < THREADS; i++) {
-      const e = v.end[i], w = v.a;
-      if (m) m.j.head.localToWorld(w.copy(REST[i])); else D._toWorld(dev, w.copy(FREE[i]));
-      if (m && v.set && e.distanceToSquared(w) < 0.02) e.copy(w); else e.lerp(w, k);      // (laid on her at the pace of a hand, then moving with her)
-      T.set(i, D._toWorld(dev, v.p.copy(FROM[i])), e, m ? 0.035 : 0.01, 0.0035);
-    }
-    v.set = true;
-    T.commit();
+    veins(dev, v); crown(dev, v); threads(D, dev, v, f);
   },
 
   onFx(D, dev, v, m) {

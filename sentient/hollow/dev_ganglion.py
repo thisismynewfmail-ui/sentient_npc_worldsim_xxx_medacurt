@@ -56,7 +56,7 @@ UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 FEELS = ("calm", "fear", "anger", "hope")
 ORDERS = 4                                   # sparks kept with their words
 SPARK_S = 12.0                               # clock s an order's spark is on the map
-FRESH = {"nid": None, "ns": 0.0, "en": 0.0, "fil": True, "n": 0, "gl": 0, "sc": 0, "tp": 0}
+FRESH = {"nid": None, "ns": 0.0, "en": 0.0, "fil": True, "done": False, "n": 0, "gl": 0, "sc": 0, "tp": 0}
 
 
 def _pr(dev):
@@ -123,6 +123,33 @@ class Ganglion(Kind):
             return 0.0
         return clamp(ECO.power_factor(hive, dev))
 
+    def through(self, hive, dev, slot, ah=None):
+        """... and through the woman who sits here: nothing once she has reached the rotation mark (for the rest of her sitting,
+        whatever the player or a Wright does to the junction) and nothing while her body is being spared."""
+        if self.look(dev, slot)["done"] or (ah or {}).get("ease"):
+            return 0.0
+        return self.live(hive, dev)
+
+    def hours_left(self, dev, ns):
+        """Game hours of carrying to the rotation mark, from ns (None: damped to the end, never)."""
+        rate = NS_H * (1.0 - clamp(f_(P.dial(dev, "damp"))))
+        return max(0.0, NS_STOP - ns) / rate if rate > 1e-9 else None
+
+    def bear(self, hive, dev, slot, s, secs, ah=None):
+        """`secs` clock seconds of it for her: her strain moves on; returns the game hours she really carried (closed form: one
+        long step is many short ones).  At the rotation mark she is done: the signal stays off her."""
+        h = max(0.0, secs) / GH
+        if self.through(hive, dev, slot, ah) <= 0:
+            if self.live(hive, dev) <= 0:                     # (led round her, dark or broken: it drains; spent, it stands until they come)
+                s["ns"] = max(0.0, f_(s["ns"]) - NS_REST_H * h)
+            return 0.0
+        left = self.hours_left(dev, f_(s["ns"]))
+        s["ns"] = self.ahead(hive, dev, f_(s["ns"]), secs)
+        if left is not None and left <= h + 1e-9:
+            s["done"] = True
+            return left
+        return h
+
     def ahead(self, hive, dev, ns, secs):
         """Her nerve strain `secs` clock seconds on, from ns: up to the rotation mark while the knot speaks through her, less for a
         damped crown; back toward nothing while it is led round her."""
@@ -161,13 +188,14 @@ class Ganglion(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         ev = []
         s, pr, st = self.place(dev, slot, n.id), _pr(dev), _st(dev)
-        ns0 = f_(ah.get("ns"), f_(s["ns"]))
-        s["ns"] = ah["ns"] = self.ahead(hive, dev, ns0, dtc)
-        live = self.live(hive, dev) > 0
-        if live:
-            n.body.energy = max(0.05, n.body.energy - ENERGY_H * dtc / GH)
+        s["ns"] = f_(ah.get("ns"), f_(s["ns"]))
+        bore = self.bear(hive, dev, slot, s, dtc, ah)
+        ah["ns"] = s["ns"]
+        live = bore > 0 and not s["done"]
+        if bore > 0:
+            n.body.energy = max(0.05, n.body.energy - ENERGY_H * bore)
             ache(n.body, "head", HEAD_MAX * clamp(s["ns"] / NS_STOP))
-        fid = self.carried(hive, dev, s["ns"], n, ah)
+        fid = self.carried(hive, dev, s["ns"], n, ah) if live else 0.0
         # what the player's hand did just now, felt once
         for w in pr.pop("ev", None) or ():
             ev.append(w)
@@ -216,8 +244,9 @@ class Ganglion(Kind):
 
     # ================================================================================================= her, out of it
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
-        s, h = self.place(dev, slot, nid), dtc / GH
-        if self.live(hive, dev) > 0:
+        s = self.place(dev, slot, nid)
+        h = self.bear(hive, dev, slot, s, dtc)
+        if h > 0:
             s["en"] = f_(s.get("en")) + ENERGY_H * h
             sc, tp = self.wills(None)
             pr = _pr(dev)
@@ -228,7 +257,6 @@ class Ganglion(Kind):
                 self.scream(H, hive, dev, slot, nid, None, now)
             if b >= 1.0:
                 self.sign(H, hive, dev, slot, nid, now)
-        s["ns"] = self.ahead(hive, dev, f_(s["ns"]), dtc)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         s = _pr(dev).get("s")
@@ -237,7 +265,9 @@ class Ganglion(Kind):
         _pr(dev).pop("ev", None)
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
-        if self.look(dev, slot)["sc"] == 0:
+        s = self.place(dev, slot, nid)
+        s["done"] = True                                      # (her shift is over: nothing goes through her while she waits to be fetched)
+        if s["sc"] == 0 and f_(s["ns"]) > 0.5 * NS_STOP:       # (praised for a shift she carried, not for one the power or a hand spared her)
             CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
 
     # ================================================================================================= her will on the nerve
@@ -299,23 +329,22 @@ class Ganglion(Kind):
                 cr["will"] = round(clamp(f_(cr.get("will")) + SURGE), 4)
 
     # ================================================================================================= the device
-    def hear(self, H, hive, dev, now):
+    def hear(self, H, hive, dev, dtc, now):
         """The orders given since the last look: a spark with its words for each, the last few kept."""
         pr = _pr(dev)
         lst = [o for o in list(hive.get("orders") or ()) + list(hive.get("moves") or ()) if isinstance(o, dict) and o.get("id")]
         seen = pr.get("seen")
         ids = sorted("%s>%s" % (o["id"], o.get("to")) for o in lst)[:64]
-        hour = int(now // GH)
         got = []
+        hours = int(now // GH) - int((now - dtc) // GH)       # (the roll call: one a game hour, however long the step)
         if isinstance(seen, list):
             for o in lst:
                 if "%s>%s" % (o["id"], o.get("to")) not in seen:
                     got.append(self.order_words(H, hive, o))
-        if pr.get("roll") is not None and pr["roll"] != hour:
-            got.append("the roll call: %d held" % len(hive.get("captives") or ()))
-        pr["seen"], pr["roll"] = ids, hour
+        got += ["the roll call: %d held" % len(hive.get("captives") or ())] * min(hours, 48)
+        pr["seen"] = ids
         lost = now < f_(pr.get("slack_t"), -1e9)              # (a screaming deck: what was given is lost here)
-        if not got or lost or self.live(hive, dev) <= 0 or not any(dev.get("occ") or ()):
+        if not got or lost or not self.staffed(H, hive, dev):
             return
         ring = [x for x in pr.get("ord") or () if isinstance(x, list)]
         for w in got[-ORDERS:]:
@@ -323,6 +352,17 @@ class Ganglion(Kind):
             H.devices.log(dev, "order", words=w)
         pr["ord"] = ring[-ORDERS:]
         pr["ord_n"] = int(f_(pr.get("ord_n"))) + len(got)
+
+    def staffed(self, H, hive, dev):
+        """Does somebody carry here now?"""
+        for slot, nid in enumerate(dev.get("occ") or ()):
+            if nid:
+                n = H.s.npcs.active.get(nid)
+                if n is None and (H.s.npcs.index.get(nid) or {}).get("failing"):
+                    continue
+                if self.through(hive, dev, slot, n.d.get("ahold") if n is not None else None) > 0:
+                    return True
+        return False
 
     def order_words(self, H, hive, o):
         who = str(H.name_of(o["id"]) or "one of them").split()[0]
@@ -338,20 +378,23 @@ class Ganglion(Kind):
         kin = [k for k in _kin(hive, d) if not k.get("broken")]
         if not ECO.is_v2(hive) or not kin or kin[0] is not dev:
             return
-        vals = []
+        vals, mute = [], []
         for k in kin:
             for slot, nid in enumerate(k.get("occ") or ()):
-                if nid and self.live(hive, k) > 0:
+                if nid:
                     n = H.s.npcs.active.get(nid)
                     ah = n.d.get("ahold") if n is not None else None
-                    if n is not None and (ah or {}).get("ease") or n is None and (H.s.npcs.index.get(nid) or {}).get("failing"):
+                    if self.through(hive, k, slot, ah) <= 0 or n is None and (H.s.npcs.index.get(nid) or {}).get("failing"):
+                        mute.append(k["id"])                  # (led round her, spent, spared, dark: she is no part of the mean)
                         continue
-                    vals.append(self.carried(hive, k, self.look(k, slot)["ns"], n, ah if n is not None else None))
+                    vals.append(self.carried(hive, k, self.look(k, slot)["ns"], n, ah))
         want = sum(vals) / len(vals) if vals else UNSTAFFED
         hold = hive["eco"].setdefault("hold", [])
         hold[:] = [x for x in hold if not (isinstance(x, dict) and x.get("eff") == "relay" and x.get("deck") == d)]
-        hold.append({"line": "nerve", "deck": d, "src": dev["id"], "eff": "relay", "floor": round(want, 6),
-                     "until": round(now + 4.0 * max(dtc, 60.0), 1), "by": None})
+        row = {"line": "nerve", "deck": d, "src": dev["id"], "eff": "relay", "floor": round(want, 6),
+               "until": round(now + 4.0 * max(dtc, 60.0), 1), "by": None}
+        hold.append(row)
+        hold.extend(dict(row, dev=x, floor=0.0) for x in mute)
         L = hive["eco"]["line"]["nerve"]
         L[d] = min(f_(L[d], 1.0), round(want, 6))
 
@@ -360,7 +403,7 @@ class Ganglion(Kind):
         occ = [(i, o) for i, o in enumerate(dev.get("occ") or ()) if o]
         for slot, nid in occ:
             self.place(dev, slot, nid)
-        self.hear(H, hive, dev, now)
+        self.hear(H, hive, dev, dtc, now)
         self.carry_line(H, hive, dev, dtc, now)
         # the hive's hand: it notices a knot it hears nothing from; unseen, a Wright's work is done in the abstract
         if f_(st.get("gnd")) >= 1:
@@ -384,7 +427,8 @@ class Ganglion(Kind):
             n = H.s.npcs.active.get(nid)
             ah = n.d.get("ahold") if n is not None else None
             ns = self.look(dev, slot)["ns"]
-            fid = self.carried(hive, dev, ns if n is not None else self.ahead(hive, dev, ns, dtc), n, ah)
+            if self.through(hive, dev, slot, ah) > 0:
+                fid = self.carried(hive, dev, ns if n is not None else self.ahead(hive, dev, ns, dtc), n, ah)
             st["fe"] = self.feeling(n, int(f_(st.get("fe")))) if n is not None else 0
         else:
             st["fe"] = 0
@@ -399,7 +443,7 @@ class Ganglion(Kind):
         if n.body.unconscious:
             return 0
         em = getattr(n.mind, "emotions", None) or {}
-        cm = getattr(n, "hollow_cm", None) or {}
+        cm = n.__dict__.get("hollow_cm") or {}
         v = [0.42, f_(em.get("fear")), f_(em.get("anger")), f_(cm.get("hope"), 0.4) - 0.15 + 0.3 * f_(em.get("hope"))]
         v[was if 0 <= was < 4 else 0] += 0.08
         return max(range(4), key=lambda i: v[i])
@@ -480,11 +524,13 @@ class Ganglion(Kind):
         return "The plates are warm under your palms; something light rests on your hair and hums."
 
     def snap(self, H, dev, slot, n, ah):
-        return {"nz": round(clamp(f_(ah.get("ns")) / NS_STOP), 2)}
+        return {"nz": round(clamp(f_(ah.get("ns")) / NS_STOP), 2), "fl": 1 if self.look(dev, slot)["fil"] else 0}
 
     # ================================================================================================= the panel
     def exposure(self, H, hive, dev, slot, n, sm):
         ns = f_(self.look(dev, slot)["ns"])
+        if self.look(dev, slot)["done"]:
+            return {"nerve": 0.0, "head": 0.0}
         secs = P.horizon_s(H, hive, dev, slot, self, n, sm)
         up = max(0.0, self.ahead(hive, dev, ns, secs) - ns)
         return {"nerve": up, "head": HEAD_MAX * up / NS_STOP}
@@ -534,15 +580,16 @@ class Ganglion(Kind):
         occ = (dev.get("occ") or [None])[slot if slot is not None else 0]
         ah = (n.d.get("ahold") if n is not None else None)
         ns = f_(s["ns"]) if occ else 0.0
-        live = self.live(hive, dev) if occ else 0.0
+        live = self.through(hive, dev, slot if slot is not None else 0, ah) if occ else 0.0
+        spent, spared = bool(occ and s["done"]), bool((ah or {}).get("ease"))
         d = KS.deck_index(dev)
         damp = clamp(f_(P.dial(dev, "damp")))
-        fid = self.carried(hive, dev, ns, n, ah) if occ else 0.0
+        fid = self.carried(hive, dev, ns, n, ah) if live > 0 else 0.0
         sc, tp = self.wills(ah) if occ and (ah is not None or n is None) else (0.0, 0.0)
         fe = FEELS[int(clamp(f_(st.get("fe")), 0, 3))]
         gnd, dk, sh = int(f_(st.get("gnd"))), self.dark(dev, now), self.shunted(dev)
         slack = now < f_(pr.get("slack_t"), -1e9)
-        rate = NS_H * (1.0 - damp) if live > 0 else -NS_REST_H
+        rate = NS_H * (1.0 - damp) if live > 0 else 0.0 if spent and self.live(hive, dev) > 0 else -NS_REST_H
         left = (NS_STOP - ns) / rate if rate > 0 else None
         line = [clamp(f_(x, 1.0)) for x in ((hive.get("eco") or {}).get("line") or {}).get("nerve") or (1.0, 1.0, 1.0)]
         ords = [x for x in pr.get("ord") or () if isinstance(x, list) and len(x) == 2]
@@ -563,13 +610,14 @@ class Ganglion(Kind):
             "speaks": 1.0 if live > 0 else 0.0, "quiet": sh or gnd >= 1, "sh": sh, "fil": bool(s["fil"]), "gnd": gnd, "dark": dk, "capped": gnd == 0,
             "silent": gnd == 2, "ns": ns, "fid": round(fid, 3), "feeling": fe if occ else "none",
             "rate": round(max(0.0, rate) / NS_H, 2) if occ else 0.0,
-            "left": "resting" if occ and rate <= 0 else T.held_words(left * GH) if occ and left is not None else "none",
+            "left": "reached: they will come for her" if spent else "resting" if occ and rate <= 0 else T.held_words(left * GH) if occ and left is not None else "none",
+            "asleep": bool(n is not None and n.body.unconscious),
             "sig": {"hz": round(0.4 + 1.2 * live * (1.0 - damp), 2) if live > 0 else 0.0, "amp": round(0.7 * fid, 2), "ph0": 0.0},
             "head": {"brow": round(clamp(ns / NS_STOP), 2), "eyes": round(clamp(1.0 - ns), 2), "mouth": round(0.3 + 0.5 * sc, 2)},
             "plate_l": round(plate, 2), "plate_r": round(plate * (1.0 - 0.3 * tp), 2),
             "n_ord": int(s["n"]), "n_gl": int(s["gl"]), "n_sc": int(s["sc"]), "n_tp": int(s["tp"]),
             "n_strain": round(ns, 2), "n_will": round(1.0 - (1.0 - SCREAM_K * sc) * (1.0 - TAP_K * tp), 2), "n_damp": round(DAMP_K * damp, 2),
-            "word": self.word(occ, n, gnd, dk, sh, live, ns, sc, tp, ords),
+            "word": self.word(occ, n, gnd, dk, sh, live, ns, sc, tp, ords, spent, spared),
             "path": {"e": {"in": round(live, 2), "up": round(live, 2), "lf": round(plate, 2), "rt": round(plate, 2), "out": round(fid, 2),
                            "by": 1.0 if sh and gnd == 0 else 0.0, "rod": 1.0 if gnd == 2 else 0.0},
                      "n": {"her": 1 if ns > 0.35 else 0, "cap": 2 if gnd else 0}},
@@ -582,13 +630,19 @@ class Ganglion(Kind):
             "back": T.held_words(max(0.0, f_(pr.get("silent")) - now)) if gnd == 2 and f_(pr.get("silent")) > now else "-",
         }
 
-    def word(self, occ, n, gnd, dk, sh, live, ns, sc, tp, ords):
+    def word(self, occ, n, gnd, dk, sh, live, ns, sc, tp, ords, spent=False, spared=False):
         if not occ:
             return "Nobody is at the plates. The deck's orders go the long way round."
         if gnd:
             return "The plates are dark. Nothing passes." if dk >= 1 else "The light is going out of the plates."
         if sh:
             return "The signal goes round her by the outer vein. She rests."
+        if spared:
+            return "Her body is failing. The knot has let go of her by itself."
+        if spent:
+            return "She has given enough. The signal passes her by until they come to change her."
+        if n is not None and n.body.unconscious:
+            return "She has fainted. Nothing passes, and nothing here wakes her."
         if live <= 0:
             return "The trunk is quiet."
         if sc > 0.5:
@@ -680,7 +734,7 @@ class Ganglion(Kind):
             Verb("shunt", "care", on="slot", label="Shunt the junction", do="do_shunt", when=lambda c: "It is shunted." if c.v["sh"] else None,
                  tip="The signal goes round her by the outer vein, badly. She rests. In an hour or so they will notice."),
             Verb("tap", "care", on="slot", label="Tap a pattern on her palm plate", fx="tap", cd=60.0, arg=ArgSpec.keys("hope", "together", "wait"),
-                 when=lambda c: None if c.n is not None else "She is beyond your sight."),
+                 when=lambda c: "She is beyond your sight." if c.n is None else "She does not feel it now." if c.v["asleep"] else None),
             Verb("filaments", "release", on="slot", label="Lift the filaments", do="do_filaments",
                  when=lambda c: "They are lifted." if not c.v["fil"] else None if c.v["sh"] or c.v["broken"] else "Shunt the junction first."),
             Verb("free", "release", on="slot", label="Free her palms", fx="free", when=lambda c: "Lift the filaments first." if c.v["fil"] else None),

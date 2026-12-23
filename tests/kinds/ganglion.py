@@ -14,6 +14,12 @@ def _hears(bed, her, t):
     bed.dev.setdefault("proc", {})["heard_t"] = bed.now
 
 
+def _bare(bed, her, t):
+    """The cap comes off, once."""
+    if not bed.dev["st"].get("gnd"):
+        G.Ganglion.do_cap(bed.k, bed.H, bed.hive, bed.dev, None, None, "p", None)
+
+
 REACH = {
     "scream": _hears,
     "tap": lambda bed, her, t: her.set(fear=0.0, anger=0.0, hope=1.0, energy=0.95),
@@ -23,7 +29,7 @@ REACH = {
     "glimpse": lambda bed, her, t: bed.run(20.0),
     "order": lambda bed, her, t: bed.run(20.0),
     "eased": lambda bed, her, t: bed.act("shunt", 0),
-    "dark": lambda bed, her, t: bed.do_cap() if hasattr(bed, "do_cap") else G.Ganglion.do_cap(bed.k, bed.H, bed.hive, bed.dev, None, None, "p", None),
+    "dark": _bare,
     "hollow_scream": _hears,
 }
 
@@ -46,13 +52,13 @@ def _nerve(ctx):
     two = bed.device("ganglion", deck=d + 1)
     b = bed.put("rested", dev=two)
     a.set(ns=0.1)
-    b.set(ns=0.4)
+    b.set(ns=0.25)
     bed.run(150)
     want = (_want(bed, bed.dev, a) + _want(bed, two, b)) / 2
     ctx.near("nerve with two knots: the mean of alert x (1 - noise)", bed.line("nerve"), want, rel=0.02)
     b.pin(consciousness=0.0)
     b.body.unconscious = True
-    v = bed.k.carried(bed.hive, two, 0.4, b.n, b.ah)
+    v = bed.k.carried(bed.hive, two, 0.25, b.n, b.ah)
     ctx.check(v == 0.0, "a woman who has fainted carries nothing (%.2f): nothing keeps her awake" % v)
 
 
@@ -166,6 +172,67 @@ def _ground(ctx):
     ctx.check(bed.dev["st"]["gnd"] == 0 and bed.line("nerve") > 0.6, "the core capped again, the nerve comes back (%.2f)" % bed.line("nerve"))
 
 
+def _broken(ctx):
+    """A broken knot refuses every care, the shunt too: it carries nothing, so the filaments lift without it (I-OUT)."""
+    bed = ctx.bed(mind=False)
+    bed.put("rested")
+    bed.run(5)
+    first = bed.act("filaments", 0)
+    bed.dev["broken"] = True
+    bed.run(3)
+    r = bed.act("filaments", 0)
+    q = bed.act("free", 0) if r.ok else None
+    ctx.check(not first.ok and r.ok and q is not None and q.ok, "whole, the junction is shunted first; broken, she still gets out (%s, %s, %s)" % (
+        first.text or first.code, r.text or r.code, q and (q.text or q.code)))
+    ctx.check(not any(bed.dev["occ"]), "her palms are free of a broken knot")
+
+
+def _spent(ctx):
+    """At the rotation mark she is done: nothing more goes through her, whatever a hand does to the machine afterwards."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(3)
+    her.set(ns=0.595)
+    bed.run(20)
+    s = bed.dev["proc"]["s"][0]
+    ctx.check(s["done"] and abs(her.ah["ns"] - 0.6) < 1e-9, "at the mark she is done (strain %.3f)" % her.ah["ns"])
+    e0 = her.ah["ns"]
+    n0 = bed.dev["proc"].get("ord_n")
+    bed.run(110)
+    ctx.check(bed.dev["st"]["fid"] == 0.0 and her.ah["ns"] <= e0 and bed.dev["proc"].get("ord_n") == n0, "two hours on she carries nothing and hears no order")
+    ctx.near("... and the deck does without her", bed.line("nerve"), 0.5, tol=0.03)
+    word = bed.panel(0, "held").vals.get("word")
+    ctx.check("given enough" in str(word), "the panel says why (%s)" % word)
+    bed.act("shunt", 0)
+    bed.run(60)
+    low = her.ah["ns"]
+    bed.k.rejoin(bed.H, bed.hive, bed.dev, bed.unit("wright"))
+    bed.run(60)
+    ctx.check(low < 0.6 and her.ah["ns"] <= low + 1e-6, "rested by a shunt and joined again, she is still let be (%.3f, then %.3f)" % (low, her.ah["ns"]))
+
+
+def _eased(ctx):
+    """While her body is spared the knot neither draws on her nor claims to."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(60)
+    her.pin(blood_loss=0.37)
+    bed.run(6)
+    if ctx.check(bool(her.ah and her.ah.get("ease")), "a failing body: the framework spares her"):
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+        ctx.check(bed.dev["st"]["fid"] == 0.0 and v["speaks"] == 0.0 and "failing" in v["word"], "spared, she carries nothing and the panel says so (%s)" % v["word"])
+
+
+def _roll(ctx):
+    a, b = ctx.bed(mind=False), ctx.bed(mind=False)
+    for x in (a, b):
+        x.put("rested", out=True)
+    a.far(300.0, 1)
+    b.far(300.0, 300)
+    na, nb = a.dev["proc"].get("ord_n"), b.dev["proc"].get("ord_n")
+    ctx.check(na == nb and na >= 5, "the roll call goes through her each game hour, in one long step as in 300 short ones (%s, %s)" % (na, nb))
+
+
 def _away(ctx):
     a, b = ctx.bed(mind=False), ctx.bed(mind=False)
     x, y = a.put("rested", out=True), b.put("rested", out=True)
@@ -186,7 +253,7 @@ def _away(ctx):
 
 
 def checks(ctx):
-    for f in (_nerve, _care, _scream, _tap, _ground, _away):
+    for f in (_nerve, _care, _scream, _tap, _ground, _broken, _spent, _eased, _roll, _away):
         f(ctx)
     return ctx.results
 

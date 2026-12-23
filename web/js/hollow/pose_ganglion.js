@@ -6,7 +6,7 @@ import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 // the middle of a palm lying on its plate, in HER SEAT'S FRAME (metres: x to her right, y up from the seat's surface, z to
 // her back), and how far under it the plate's face lies
-export const PLATE = Object.freeze({ x: 0.3, y: 0.22, z: -0.19, under: 0.05 });
+export const PLATE = Object.freeze({ x: 0.33, y: 0.39, z: -0.24, under: 0.085 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // The closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), solved after the torso is set.

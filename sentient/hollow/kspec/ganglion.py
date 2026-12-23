@@ -33,8 +33,8 @@ ROW = dict(
                                                               ["dev.proc.rejoin", "is", True]],
              "w": 0.8, "dur": 4.0, "anim": "work", "needs": {}, "fn": "rejoin", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
     verbs={"free": "release", "shunt": "care", "tap": "care", "cap": "sabotage", "rod": "sabotage", "filaments": "release",
-           "restart": "hive", "rejoin": "hive"},
-    effects={"cap": "(step)", "rod": "nerve_zero:@deck:1"},
+           "dial": "care", "ov_open": "sabotage", "ov_push": "sabotage", "restart": "hive", "rejoin": "hive"},
+    effects={"cap": "(step)", "rod": "nerve_zero:@deck:1", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "sh": "down", "damp": "down"},
     # ---- her mind -------------------------------------------------------------------------------------------------------
     mind={
@@ -70,5 +70,5 @@ ROW = dict(
     },
     social={"adjacent": "string", "range": 0.0, "channel": "trunk"}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"choir": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )
