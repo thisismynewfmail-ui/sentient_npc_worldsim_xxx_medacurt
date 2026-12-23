@@ -1,9 +1,11 @@
-# Resume note: d5-ganglion (Dec 23, 11:35 UTC, helper machine 7)
-The builder on this machine hung at 10:17 UTC in a tool call that never returned; it was stopped. This replaces the older note of 09:37 (which said nothing was committed).
-- Committed on fp/d5-ganglion: 62a1d2cf (row, device, words, checks), f9f5c3fb (the model and how she sits in it). All seven files exist.
-- Uncommitted in the worktree, and yours to review and commit first: dev_ganglion.py (a BROKEN knot lets the filaments lift without a shunt, so she can get out) and klines/ganglion.py (one thought reworded).
-- Never applied: lost_step.txt in this folder, the edit that adds the check `_broken` to tests/kinds/ganglion.py. Read it, then redo it.
-- runs/.../draft/ equals the worktree (the docs page is only in the worktree). Work in the worktree from now on. Scratch: /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/ only.
-- Its last three gate runs (101555_*) ended rc=2 in 0 s: they did not run at all. No valid full pass of the gates is known: run them all.
-- The branch is behind factory-next: merge it (signed) before anything else, then follow from_coordinator.md in this folder (the per-kind runner, LESSONS 60-105, the mind gate, the machine without power). notes.md's boxes were not kept up to date.
-- Still to do: the runner and all acceptance gates, the pictures in every state, live=True, report.md, doc_delta.md, builder_report.json.
+# d5-ganglion: you go on where another agent was stopped
+
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T12:38Z).
+- Branch fp/d5-ganglion: 6516739f WP-D5.4: a quiet knot leaves her in peace; floors in real seconds; damage heals. Everything committed there is its work: keep it, do nothing twice.
+- Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/last_steps.md (read them first: they end in the middle of something).
+- Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
+- UNFINISHED EDITS are still in its worktree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion (2 files: web/js/hollow/kind_ganglion.js, web/js/hollow/pose_ganglion.js): `git -C /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ganglion diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.
+- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
+- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d5-ganglion/verify*/ and may be used, its judgement may not.
+
+An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/resume_note_before.md.
