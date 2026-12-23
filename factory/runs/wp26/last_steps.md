@@ -1,92 +1,7 @@
-# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_720b1580-34d; written 2026-12-23T13:01Z)
+# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_720b1580-34d; written 2026-12-23T13:13Z)
 
 ## agent ade7738bbaa45bbe0
 
-- SAID  Now the left shoulder at 0.6/180, and the tool cases at a point to the side.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-sed -i 's/const TRC=/const TRC=/' $R/guide.js
-TR='1.5|keeper|her left shoulder|0.6|180' python3 -B $R/dbg.py $PWD $R/guide.js | cut -c1-250 | awk 'NR<22 || /false/' | head -45
-cat > $R/scr2.js <<'EOF'
-for (const [caste,style,prop,f,u0,sd] of [['wright','scrape','scraper',0.32,1.4,-0.375],['wright','probe','wand',0.55,0.8,-0.2],['drone','probe','wand',0.3,0,0.25]]) {
-  const m = begin(caste), u=u0||0.6*m.dims.H, L = Math.hypot(f, sd), T = { style, prop, row: true, fwd: f, up: u, side: sd }, a = V(), b=V();
-  console.log('==',caste,style,f,sd,u.toFixed
-- GOT   == 1.5|keeper|her left shoulder|0.6|180 p -0.33 1.09 -0.00 u 0.00 0.60 / 0 true guide hand -1 R 0.27 0.68 0.43 0.51 L -0.30 0.70 0.48 0.57 XR 0.00 0.77 XL 0.00 0.70 reach 0.63 lean 0.11 go 0.00 hip 0.29 / 6 true guide hand -1 R 0.21 0.59 0.35 0.41 L -0.27 1.02 0.4
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e5.py <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''// both hands at the point, w to either side (offset df forward, du up)
-function two(f, u, sd, w, df, du) { H.rf = f + df; H.ru = u + du; H.rs = sd + w; H.lf = f + df; H.lu = u + du; H.ls = sd - w; }
-''','''// both hands at the point, w to either side of the way to it (df along it, du up): a point aside is worked square to it, no hand past it
-function two(f, u, sd, w, df
-- GOT   (the worst steady reach over 162 runs: 0.234 m; tall Cantor 2.18 m, squat Drone 1.69 m) / FAIL a guiding hand on its way to a standing woman's shoulder or forearm, from all round her at 0.6-1.1 m, there and back: never before her trunk, never within 0.15 m of he
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-$R/t.sh way 700; for k in 1 2 3; do sed "s/^G('way'/nth=$k;G('way'/" $R/guide2.js | sed "s/if (before) G2.before.push(id.concat(\[before\]));/if (before) { G2.before.push(id.concat([before])); console.log('BEFORE',nth%4,id.join('|'),before);}/" > $R/guide3.js;  TR='' python3 -B $R/dbg.py $PWD $R/guide3.js | grep BEFORE; done; grep -n "fidget" web/js/person.js | head -20
-- GOT   FAIL a wand up over a glass, a scraper, a bare hand and a wand at it, a woman within: nothing more than 0.1 m past its point (0.152 m), nothing 0.1 m through the glass under its hood (0.102 m), nothing within 0.3 m of her (0.549 m), there and back ([] [['a han
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-sed -n 1207,1240p web/js/person.js; TR='1.85|keeper|her left shoulder|0.6|270' python3 -B $R/dbg.py $PWD $R/guide2.js | cut -c1-250 | grep -A60 '=='| awk 'NR<3||/false/' | head -30
-- GOT   p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0; /     const still = !hold && !moving && !called && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard'); /     // ---- standing at rest: weight shifts (more hip for w
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e6.py <<'EOF'
-P='tests/test_hollow_chores.py'; s=open(P,encoding='utf-8').read()
-a=s.index("        if (!on && !k._hands) return; "); b=s.index("\n",a)+1; s=s[:a]+s[b:]
-open(P,'w',encoding='utf-8').write(s)
-P='web/js/person.js'; s=open(P,encoding='utf-8').read()
-a='''    j.hips.position.y = lerp(c.hipsY, px(this.dims.H * 0.09), c.lie);
-'''
-assert s.count(a)==1
-s=s.replace(a,'''    // (no idle fidget - a scratch, a stretch of the arms - for a while after a chore: it stands beside a captive still)
-    if (choreOn || this._hands) this.fidgetT =
-- GOT   == a scraper at the glass|-1.2|0.4 -0.009 0.102 / == a scraper at the glass|-1.2|0.4 -0.009 0.105
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-python3 -B - <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-a="const BRACED = { lever: [-0.32, -0.15, 0.02], crank: [-0.3, -0.1, 0.0], scrape: [-0.3, 0.1, 0.02] };"
-assert a in s
-s=s.replace(a,"const BRACED = { lever: [-0.28, -0.15, -0.03], crank: [-0.28, -0.1, -0.03], scrape: [-0.26, 0.1, -0.03] };").replace("OFF = 0.045,","OFF = 0.04,")
-open(P,'w',encoding='utf-8').write(s)
-EOF
-$R/t.sh way 700;$R/t.sh way,styles 700;$R/t.sh "" 1300
-- GOT   (milliseconds a section: {'way': 1327}) /  / all passed (1.5 s) /      (the worst steady reach over 162 runs: 0.234 m; tall Cantor 2.18 m, squat Drone 1.69 m) /      (milliseconds a section: {'styles': 1293, 'way': 1130}) /  / all passed (2.6 s) /      (the worst steady rea
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-python3 -B - <<'EOF'
-s=open('tests/test_hollow_chores.py').read()
-i=s.index("G('boundary', () => {"); j=s.index("// ================================================================== K2."); w=s[i:j]
-w=w.replace("over = Math.max(over, overDevice(M, hr), overDevice(M, hl));","""over = Math.max(over, overDevice(M, hr), overDevice(M, hl));
-      if (mode==='face') { const f=(x)=>[-(x.x-ux)*sn-(x.z-uz)*cs,x.y-40,(x.x-ux)*cs-(x.z-uz)*sn].map(v=>v.toFixed(2)).join(' '); LG.push([i,overDevice(M,hr).toFixed(3),overDevice(M,hl).toFixed(3),k.toolKey,'R',f(hr),'
-- GOT   (Bash completed with no output)
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-for k in 0 1 2; do sed "s/^G('boundary'/nth=$k;G('boundary'/" $R/bound.js >$R/b3.js; echo "console.log(JSON.stringify(out).slice(0,300))" >> $R/b3.js;  python3 -B $R/dbg.py $PWD $R/b3.js 2>&1| cut -c1-230 | head -60; done; grep -n "^const HUB\|HUB =" tests/test_hollow_chores.py
-- GOT   {"_ms":{"boundary":1},"boundary":{"err":"ReferenceError: HUB is not defined\n    at file:///tmp/dbg_c3pw8weo/run.mjs:82:29\n    at G (file:///tmp/dbg_c3pw8weo/run.mjs:38:116)\n    at file:///tmp/dbg_c3pw8weo/run.mjs:76:7"}} / {"_ms":{"boundary":1},"boundary":{"e
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-sed -i "s#const DV = await import('./js/hollow/devices.js');#const DV = await import('./js/hollow/devices.js'); const HUB = await import('./js/hollow/index.js');#" $R/dbg.py
-for k in 0 ; do sed "s/^G('boundary'/nth=$k;G('boundary'/" $R/bound.js >$R/b3.js; python3 -B $R/dbg.py $PWD $R/b3.js 2>&1| cut -c1-215 | head -80; done
-- GOT   == cocoon|0|crack|0.9|0 scrape 0.081 / 0 0.000 0.116  R 0.10 0.73 0.30 L 0.10 0.73 -0.29 X 0.00 0.00 k 0.00 tg 0.50 0.50 0.50 0.50 0.50 0.50 0.00 0.00 cy 0.00 T [0.9,0.3500000000000014,1.1102230246251565e-16,0.6788225099390857] T [0.9,0.3500000000000014, / 0 0.000
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e7.py <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub("WORK_MIN = 0.2, CRATE_MIN = 0.45;                // (a crate takes more room before the unit's own trunk)",
-    "WORK_MIN = 0.2, CRATE_MIN = 0.45, TOOL_MIN = 0.45;   // (a crate takes more room before the unit's own trunk, a long tool before its shoulder)")
-sub("w < (prop === 'crate' ? CRATE_MIN : WORK_MIN)","w < (prop === 'crate' ? CRATE_MIN : has(TOOL_LEN, prop) ? TOOL_M
-- GOT   FAIL given the device's near face, a job is worked at arm's length in front of it (172 of 492 cases) - no hand nor tool tip over the device's footprint (at most 0.122 m over an edge met slantwise; 0.05 allowed) - or watched ([['maw', 0, 'collect', 1.3, 1, 'lif
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-sed -i 's/n%3===0).slice(0,9)/n%1===0).slice(0,14)/; s/LG.push(\[i,/if (i===0) LG.length=0; LG.push([i,/; s/if(i===0) LG.length=1; //' $R/bound.js
-python3 -B $R/dbg.py $PWD $R/bound.js 2>&1| cut -c1-215 | head -34
-- GOT   == maw|0|collect|1.3|1 lift 0.119 / 0 0.000 0.000  R 0.13 0.53 0.30 L 0.13 0.52 -0.30 X 0.00 0.00 k 0.33 tg 0.36 0.93 0.12 0.36 0.93 -0.12 1.00 1.00 cy 0.00 T [1.3,1.7999999999999972,2.220446049250313e-16,0.7919595949289333] / 6 0.061 0.000  R 0.30 0.85 0.29 L 0.3
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e8.py <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub("const hu = 0.58 * Hh, du = 0.5 * Hh,","const hu = (cap < 9 ? 0.5 : 0.58) * Hh, du = (cap < 9 ? 0.46 : 0.5) * Hh,")
-sub("(style === 'lift' ? 0.55 : 0.75) * Hh)","(style === 'lift' ? 0.5 : 0.75) * Hh)")
-sub("  o.snap = false; if (!lowNow) o.anew = false;\n","  o.snap = false; if (!lowNow) o.anew = false;\n  if (!on) o.res = '';                                               /
 - GOT   Exit code 1 /      (the worst steady reach over 162 runs: 0.234 m; tall Cantor 2.18 m, squat Drone 1.69 m) / FAIL a canister stands upright in both hands over the port, is tipped right over as it pours - its mouth at most 0.15 m from the point, the left hand at mo
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
 grep -n '"pours"\]' tests/test_hollow_chores.py; grep -n -B12 'a canister stands upright' tests/test_hollow_chores.py | cut -c1-300
@@ -156,3 +71,84 @@ The second verifier's findings 1-5, 7 and 8, at the root:
 - The hand's place is moved, not its joints: up or down close to the unit's own
   body, straight out to the point, back the same way, the arm solved to it every
   frame on the torso as drawn (chores.j
+- GOT   wp26 test_hollow_ufo_client rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/logs/130116_4846_test_hollow_ufo_client.log / wp26 test_hollow_people rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/logs/130
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+cat > $R/e11.py <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''    solve(q, Q0, LO_A, HI_A, snap ? 16 : h > 0.05 ? 10 : 6);
+''','''    for (let a = 0; a < 4; a++) QP[a] = q[a];
+    solve(q, Q0, LO_A, HI_A, snap ? 16 : h > 0.05 ? 10 : 6);
+    if (!snap && SA[5] * S > STUCK) {
+      // (folded into a corner of its limits, the arm can be left there by small steps: solved afresh, and turned that way if it is much the better)
+      cons
+- GOT   clk 0 pt 0.35 1.82 0.05 / 100 t 3.97 hook reach 0.00 high true 1 regrip false X 1.00 1.00 U 1.85 1.48 on true q 2.46 0.02 0.12 1.20 2.71 -0.25 -0.49 1.42 0.05 -0.07 / clk 1 pt 0.35 1.82 0.05 / 46 t 11.07 hook reach 0.43 high true 1 regrip false X 1.00 1.00 U 1.84 1.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed -i 's/if (!snap \&\& SA\[5\] \* S > STUCK) {/if (st[HELD] > 0.06 \&\& SA[5] * S > STUCK) {/; s/STUCK: an arm left this far from its hand.s place is solved afresh/STUCK: an arm left this far from its hand'"'"'s place at the point is solved afresh/' web/js/hollow/chores.js; grep -n "STUCK" web/js/hollow/chores.js | cut -c1-120
+python3 -B $R/dbg.py $PWD $R/hook.js | cut -c1-160;$R/t.sh "" 800 | grep -v '^  '; $R/seeds.sh
+- GOT   459:// the height it begins to go out; JUMP: a target this far from the last is another point; QV: the most a joint of t / 461:const VH = 2, VT = 3, AH = 13, AT = 18, RISE = 0.1, JUMP = 0.25, FOLD = Math.cos(2.4), OFF = 0.04, DIP = 0.15, OVER  / 987:    if (st[HEL
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed -i 's/STUCK = 0.05;/STUCK = 0.15;/' web/js/hollow/chores.js; sed -i 's/cut -c1-600/sed "s\/ - .*allowed)\/..\/; s\/: nothing more than.*back\/..\/" | cut -c1-330/' $R/seeds.sh
+$R/t.sh "" 500 | grep -v '^  '; $R/seeds.sh
+- GOT   FAIL a wand up over a glass, a scraper, a bare hand and a wand at it, a woman within: nothing more than 0.1 m past its point (0.161 m), nothing 0.1 m through the glass under its hood (0.080 m), nothing within 0.3 m of her (0.568 m), there and back ([] [['a scr
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed -i 's/if (st\[HELD\] > 0.06 \&\& SA\[5\] \* S > STUCK) {/if (tl === 0 \&\& st[HELD] > 0.06 \&\& SA[5] * S > STUCK) {/; s/(folded into a corner of its limits, the arm can/(folded into a corner of its limits, a bare arm can/' web/js/hollow/chores.js
+$R/t.sh "" 500 | grep -v '^  '; $R/seeds.sh "1 2 3 4 5 6 7 8 9 10 11 12"
+- GOT   all passed (10.1 s) / seed 1 / all passed (9.2 s) / seed 2 / FAIL ... and they are where the style wants them: at most 0.1 m off, whatever the cycle does (0.409 m) ([('drone', 'reach_up', 'hook', 0.409)]) / seed 3 / all passed (9.3 s) / seed 4 / all passed (8.3 s) / seed 5 / FAIL
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed "s/if (o.reach>0.1&&i>45&&w.length<3||i===100)/if (clk===1\&\&i>18\&\&i<56\&\&i%2===0)/; s/'on',o.on/'on',o.on,'H',o.hL[11].toFixed(2),'ax',o.hL[2].toFixed(2)/" $R/hook.js > $R/hook2.js; python3 -B $R/dbg.py $PWD $R/hook2.js | cut -c1-250
+- GOT   clk 0 pt 0.35 1.82 0.05 / clk 1 pt 0.35 1.82 0.05 / 20 t 10.20 hook reach 0.42 high true 1 regrip false X 0.89 0.88 U 1.82 1.45 on false H 0.00 ax 0.88 q 2.39 0.01 0.11 1.34 -0.90 1.30 -1.30 2.50 0.05 -0.07 / 22 t 10.27 hook reach 0.42 high true 1 regrip false X 1.0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+a="  const x = Math.atan2(-tz, -ty) - Math.acos(ca), e = Math.PI - Math.acos(ce);\n"
+assert s.count(a)==1
+s=s.replace(a,"  let sw = Math.atan2(-tz, -ty);\n  if (sw < -Math.PI / 2) sw += TAU;                                    // (above the shoulder and a little behind it: up past the front, not down the back)\n  const x = sw - Math.acos(ca), e = Math.PI - Math.acos(ce);\n")
+open(P,'w',encoding='utf-8').write(s)
+EOF
+python3 -B $R/dbg.py $PWD $R/hook2.js | cut -c1-190;$
+- GOT   clk 0 pt 0.35 1.82 0.05 / clk 1 pt 0.35 1.82 0.05 / 20 t 10.20 hook reach 0.42 high true 1 regrip false X 0.89 0.88 U 1.82 1.45 on false H 0.00 ax 0.88 q 2.39 0.01 0.11 1.34 -0.90 1.30 -1.30 2.50 0.05 -0.07 / 22 t 10.27 hook reach 0.42 high true 1 regrip false X 1.0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub("r = QR[a], v = r + (g * mid[a] - r) * hb,","r = QR[a], md = mid[a] + (MID_HIGH[a] - mid[a]) * ov, v = r + (g * md - r) * hb,")
+sub("    if (R) over = hb > xb ? hb : xb;\n","    if (R) over = hb > xb ? hb : xb;\n    // (a bare hand on its way past the shoulder: the elbow comes forward and up before it, or the arm is left folded behind)\n    const ov = tl > 0 || draw ? 0 : eas
+- GOT   clk 0 pt 0.35 1.82 0.05 / clk 1 pt 0.35 1.82 0.05 / 20 t 10.20 hook reach 0.42 high true 1 regrip false X 0.89 0.88 U 1.82 1.45 on false H 0.00 ax 0.88 q 2.39 0.01 0.11 1.34 -0.90 1.30 -1.30 2.50 0.05 -0.07 / 22 t 10.27 hook reach 0.42 high true 1 regrip false X 1.0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+cat > $R/hook4.js <<'EOF'
+for (const clk of [0,1]) { nth=clk; const m=begin('drone'); const B=m.B,S=m.s, shoulder=(B.legLen+B.torsoH-1.5)*S, arm=(B.upperArm+B.lowerArm-2.8)*S; const pt=[0.35,shoulder+0.75*arm+0.22,0.05]; const l=V(),sh=V();
+ const T={style:'reach_up',fwd:pt[0],up:pt[1],side:pt[2],prop:'hook',row:true}; console.log('clk',clk);
+ for (let i=0;i<24;i++){ m.update(1/30,{anim:'work',tend:{k:'x',j:null,at:[0,0,0]},tendT:T,yaw:0,speed:0},{worldPos:V()}); const o=m._co; m.group.updateMatrixWorld(true); handL(m,l); m.j.shoulderL.getWorldPositi
+- GOT   clk 0 / 0 L f u s 0.11 0.54 -0.30 sh 0.16 1.11 -0.25 X 0.00 U 0.54 pt 0.15 1.45 0.00 ofs 0.00 0.00 -0.01 q 0.08 -0.00 -0.10 0.57 / 1 L f u s 0.11 0.57 -0.30 sh 0.16 1.11 -0.25 X 0.00 U 0.57 pt 0.15 1.45 0.00 ofs 0.00 0.00 -0.00 q -0.08 0.01 -0.10 0.83 / 2 L f u s 0.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub("H.ls = H.rs - dz * k - 0.06;\n","H.ls = H.rs - dz * k - 0.06;\n    // (before the shoulder, not beside it: a hand cannot come up there but behind the elbow)\n    const lm = H.rf < 0.3 ? H.rf : 0.3; if (H.lf < lm) H.lf = lm;\n")
+i=s.index("    // (a bare hand on its way past the shoulder:"); j=s.index("    for (let a = 0; a < 4; a++) {\n      const g = a === 1",i)
+s=s[:i]+s[j
+- GOT   all passed (6.2 s) / seed 1 / all passed (6.4 s) / seed 2 / all passed (6.2 s) / seed 3 / all passed (6.4 s) / seed 4 / all passed (6.5 s) / seed 5 / all passed (6.4 s) / seed 6 / all passed (6.2 s) / seed 7 / all passed (7.9 s) / seed 8 / all passed (8.2 s) / seed 9 / all passed (7.0 s) / seed 10
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+cat > $R/low.js <<'EOF'
+for (const clk of [0.1,0.7,0.35,0.9,5.5]) { const m=new P.HumanModel(alienApp('drone')); m.t=clk; for(let i=0;i<6;i++) m.update(1/30,IDLE,{worldPos:V()}); const pt=PTS.low,l=V(),r=V();
+ const T={style:'low',fwd:pt[0],up:pt[1],side:pt[2],prop:null,row:true}; console.log('clk',clk,pt.join(' ')); let n=0;
+ for (let i=0;i<160;i++){ m.update(1/30,i<110?{anim:'work',tend:{k:'x',j:null,at:[0,0,0]},tendT:T,yaw:0,speed:0}:IDLE,{worldPos:V()}); const o=m._co; m.group.updateMatrixWorld(true); handL(m,l); tipR(m,r); const p=Math.max(-l.z,
+- GOT   clk 0.1 0.5 0.18 0 / clk 0.7 0.5 0.18 0 / clk 0.35 0.5 0.18 0 / clk 0.9 0.5 0.18 0 / 110 past 0.120 L 0.46 0.31 -0.08 R 0.62 0.37 0.18 X 0.96 0.95 U 0.18 0.18 tg 0.54 0.18 0.09 0.46 0.18 -0.09 1.00 1.00 hip 1.26 lean -0.30 q 0.86 -0.72 0.01 0.87 / clk 5.5 0.5 0.18 0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+grep -n "no joint turns faster" -B2 -A18 web/js/hollow/chores.js
+- GOT   983-    if (snap || !fin(q[0]) || !fin(q[1]) || !fin(q[2]) || !fin(q[3])) guess(q, Q0, LO_A, HI_A); / 984-    else { / 985:      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it) / 986- 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub("      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it)\n      const most = QV * h;\n",
+"      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it -\n      // but as fast as the body goes down or up over it: a unit risin

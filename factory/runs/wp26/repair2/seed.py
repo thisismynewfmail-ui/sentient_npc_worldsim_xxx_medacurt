@@ -80,7 +80,7 @@ globalThis.document = { createElement: () => new Canvas() };
 globalThis.window = { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} };
 globalThis.Image = class { constructor() { this.complete = true; this.width = 16; this.height = 16; } };
 // nothing by chance: person.js draws a clock, a blink, a fidget from Math.random - here from one seed, the same in every run
-{ let r = 77; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; }
+{ let r = 17; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; }
 // counting typed arrays (from here on)
 const TA = { n: 0 };
 for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array']) {
@@ -129,7 +129,7 @@ function tipR(m, out) { return m.j.gripR.localToWorld(out.set(0, -(LONG[toolIn(m
 // a tool's light as it is seen (0: not in the hand, or dark)
 const lightOf = (m, k) => { const g = m._tools && m._tools[k], x = g && g.userData.glow; return x && g.parent && g.visible && x.visible ? x.material.opacity : 0; };
 // Every case begins from standing, and at a clock of the suite's own (9.3 s: where a hand once came late by chance)
-const CLOCKS = [0.4, 9.3, 3.7, 6.1];
+const CLOCKS = [9.1, 1.7, 7.35, 3.9];
 let nth = 1;
 const IDLE = { anim: 'idle', yaw: 0, speed: 0 };
 const begin = (caste, n = 6) => { const m = new P.HumanModel(alienApp(caste)); m.t = CLOCKS[nth++ % CLOCKS.length]; for (let i = 0; i < n; i++) m.update(1 / 30, IDLE, { worldPos: V() }); return m; };
