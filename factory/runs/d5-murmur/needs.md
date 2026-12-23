@@ -19,3 +19,16 @@ Work-round: the front runs horn, pipe and the three veins of the machine itself 
 
 ## 4. An entry rule cannot tell "out of the world" from "in the world, held by nothing" (kindspec DSL)
 `["ah.t","==",0.0]` is true for both, so the far branch of an `any` also admits a frightened but steady woman standing loose in the world. Harmless here (the grades still choose), but a path such as `world` (0/1) would say it.
+
+## 5. The per-kind runner reads names of fields as effects (tests/test_hollow_kind.py U5, `fx_names`; fp/wp31r at 7f61f73)
+For everyone whose mind hook names a place or reads a listener's hope: `hollow_where` (n.d) and `hollow_cm` (the mind's record) match `hollow_[a-z0-9_]+` and are taken for fx "never sent". The Lung's module has
+the first too. Proposed: add both to `FRAMEWORK_FX`, or take only the strings passed as `kind` to a broadcast.
+
+## 6. Suites that count on no factory kind being live (each red the moment any kind goes live)
+- tests/test_hollow_minds2.py "no factory kind is live yet"
+- tests/test_hollow_registry.py: `kspec.KINDS: the 14`, `live_kinds(): the 14`, `doctrine_wants` (10 more are red on factory-next without me)
+- tests/test_hollow_factory_client.py N-5b: `O["n"] == 40` (44 with one more kind, nothing moved)
+- tests/test_hollow_cantor2.py F2 "on the live registry": `restless_h` has no gentler rest kind until shelfward is live
+- tests/test_hollow_captive_mind.py "every mode reached": its `scen` has no way to bring on `hoarse` (needs `med["hoarse"] = 0.55`). The per-kind runner reaches all seven modes by her own scores.
+- tests/test_hollow_chores.py section K was written when "no kind has a service table yet": it wants a kind's named service point to be watched (`Bd["named"] == 0`) and measures a hand at that point against
+  the pick boxes. A kind with a `service` row (murmur, inmost, yoke) should be left out of ways 1 and 2. The hand's distance from her body, checked in the same section, is fine.
