@@ -56,6 +56,7 @@ REED_BACK_H = 6.0                                  # game hours before another r
 SONG_MIN = 0.35                                    # reeds set worse than this only whistle
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 FLAGS = ("plain", "silent", "lifted")
+SITTING = {"nid", "asked", "knew", "lean", "turn", "cf", "sil", "song"}
 REL_WORDS = ("mother", "father", "sister", "brother", "daughter", "son", "wife", "husband", "aunt", "uncle", "cousin",
              "grandmother", "grandfather", "niece", "nephew", "spouse")
 
@@ -94,6 +95,19 @@ def acts(hive, dev, n, sm, now):
 def proc_of(dev):
     p = dev.get("proc")
     return p if isinstance(p, dict) else {}
+
+
+def heal(dev):
+    """dev["proc"] to write in: whatever an old or a broken save left there that is not what it should be starts anew."""
+    p = dev.get("proc")
+    if not isinstance(p, dict):
+        p = dev["proc"] = {}
+    vo = p.get("vo")
+    if vo is not None and not (isinstance(vo, dict) and all(isinstance(vo.get(k), str) for k in ("of", "name", "rel"))):
+        p["vo"] = None
+    if not isinstance(p.get("s"), dict) or not SITTING <= set(p["s"]):
+        p.pop("s", None)
+    return p
 
 
 def comfort(dev, turn):
@@ -227,9 +241,9 @@ class Consoler(Kind):
     # ------------------------------------------------------------------------------------------- a sitting
     def _sit(self, H, hive, dev, nid, n):
         """This sitting's record, begun when it is hers for the first time (in the world or out of it)."""
-        pr = dev.setdefault("proc", {})
+        pr = heal(dev)
         s = pr.get("s")
-        if not isinstance(s, dict) or s.get("nid") != nid:
+        if s is None or s["nid"] != nid:
             s = pr["s"] = {"nid": nid, "asked": False, "knew": False, "lean": 0.0, "turn": 0.0,
                            "cf": 0.0, "sil": bool(pr.get("silent")), "song": f_(pr.get("song"))}
             pr["vo"] = None
@@ -242,7 +256,7 @@ class Consoler(Kind):
     def _reed(self, hive, dev, now):
         """A reed of the voice she knows in its throat: drawn from the hive's bank when there is one to draw.  Somebody
         else's reed never sings for her: it goes back to the bank for hers, or - the bank empty - stays there, mute."""
-        pr = dev.setdefault("proc", {})
+        pr = heal(dev)
         tray = dev.setdefault("tray", {})
         of = (pr.get("vo") or {}).get("of")
         had = f_(tray.get("voices"))
@@ -299,7 +313,7 @@ class Consoler(Kind):
         self._due(n, self._sit(H, hive, dev, n.id, n))
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
-        (dev.setdefault("proc", {})).pop("s", None)
+        heal(dev).pop("s", None)
         self._sit(H, hive, dev, n.id, n)
         dev["st"]["hand"] = 0
         rt = getattr(n, "ahold_rt", None)
@@ -399,7 +413,7 @@ class Consoler(Kind):
 
     def work(self, H, hive, dev, dtc, now):
         """The effigy itself, sat with or not: the hum follows what it should be; the hive's service, unseen."""
-        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
+        st, pr = dev.setdefault("st", {}), heal(dev)
         nid = next((o for o in (dev.get("occ") or ()) if o), None)
         n = H.s.npcs.active.get(nid) if nid else None
         runs = ECO.running(dev)
@@ -436,10 +450,10 @@ class Consoler(Kind):
             fn(H, hive, dev, "hive", push=False)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        pr = dev.setdefault("proc", {})
+        pr = heal(dev)
         pr.pop("s", None)
         pr["vo"] = None
-        dev["st"]["hand"] = dev["st"]["vc"] = 0
+        dev["st"].update(hand=0, vc=0, hum=min(0.1, f_(dev["st"].get("hum"))))
         pr["eased"] = self.is_eased(dev)
 
     # ------------------------------------------------------------------------------------------- the hive's own hand
@@ -465,7 +479,7 @@ class Consoler(Kind):
             return False
         ECO.resume(dev, by, hive=hive)
         dev["st"].pop("on", None)                           # (its tile publishes no switch: running() reads the record)
-        dev.setdefault("proc", {}).pop("off_t", None)
+        heal(dev).pop("off_t", None)
         if push:
             H.devices.touch(dev, now=True)
         return True
@@ -618,17 +632,17 @@ class Consoler(Kind):
 
     def do_plain(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev)
-        dev.setdefault("proc", {})["plain"] = True
+        heal(dev)["plain"] = True
         self._changed(H, hive, dev)
 
     def do_silence(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev)
-        dev.setdefault("proc", {})["silent"] = True
+        heal(dev)["silent"] = True
         self._changed(H, hive, dev)
 
     def do_lift(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev)
-        dev.setdefault("proc", {})["lifted"] = True
+        heal(dev)["lifted"] = True
         dev["st"]["hand"] = 0
         self._changed(H, hive, dev)
 
@@ -639,7 +653,7 @@ class Consoler(Kind):
         if q <= f_(proc_of(dev).get("song")):
             return "It sings truer than that already."
         self.keep_ends(H, hive, dev)
-        dev.setdefault("proc", {})["song"] = round(q, 2)
+        heal(dev)["song"] = round(q, 2)
         self._changed(H, hive, dev)
         H.devices.log(dev, "sung", v=int(round(q * 100)))
 
@@ -652,7 +666,7 @@ class Consoler(Kind):
 
     def do_reed(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev)
-        dev.setdefault("proc", {})["reed_t"] = round(H.now(), 1)
+        heal(dev)["reed_t"] = round(H.now(), 1)
         dev["st"]["vc"] = 0
 
     def _changed(self, H, hive, dev):

@@ -224,6 +224,16 @@ def checks(ctx):
     ctx.check(bed.act("song", None, _tune(bed)).ok and not any((x or {}).get("lv") for x in (bed.dev.get("sab") or {}).values()),
               "a song of hers is no sabotage: nothing for the hive to find (%s)" % (bed.dev.get("sab"),))
 
+    # ---- a broken save heals
+    for bad in (None, [], "x", {"s": {"nid": "w0"}, "vo": "q", "song": float("nan")}):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", fear=0.9)
+        bed.dev["proc"] = bad
+        k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+        k.bg(bed.H, bed.hive, bed.dev, 0, her.nid, her.sm, 1.0, bed.now)
+        bed.run(8)
+        ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["proc"]["s"]["nid"] == her.nid, "a record of %.24r heals: she sits beside it as before" % (bad,))
+
     # ---- one reed, one voice
     for bank in (3.0, 0.0):
         bed = ctx.bed(mind=False)
