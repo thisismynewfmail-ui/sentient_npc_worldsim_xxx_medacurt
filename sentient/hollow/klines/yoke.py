@@ -49,7 +49,7 @@ LINES = {
     ],
     "yoke.despair": [
         ("All that water, and I can't wash my face.", "All that damned water, and I can't wash my face."),
-        ("{kin} fetches her own water now. She's too small for the rope.", "{kin} fetches the water now. She's too bloody small for the rope."),
+        ("{kin} is at our well now, one bucket at a time. I'd know that rope blind.", "{kin} is at our well now, one damned bucket at a time. I'd know that rope blind."),
         ("If I stop, she has to stop. If I weep, she hears it.", "I can't even weep, damn it. She'd hear it down the bone."),
         ("It fills and it fills, and it's never full.", "It fills and it fills, and it's never bloody full."),
     ],
@@ -114,7 +114,7 @@ THOUGHTS = {
     "yoke.despair": ["She can't see me cry from there. She can.", "It's only water. I'm being killed by water. No. Not killed.", "How many jugs is a year?"],
     "yoke.lock": ["Thank you, whoever that was.", "Stand up straight while it's free.", "Look at her. She's smiling."],
     "yoke.alone": ["I hope she's running.", "Nobody tell me her bar is getting cold.", "It's lighter. I hate that it's lighter."],
-    "yoke.joined": ["Please be strong. Please don't be a child.", "I know that cough.", "Two is better. That's a terrible thing to think."],
+    "yoke.joined": ["Please be strong. Please be somebody stubborn.", "I know that cough.", "Two is better. That's a terrible thing to think."],
     "yoke.dry": ["Remember that sound.", "Let them take all day.", "So it can choke."],
     "yoke.carried": ["I should tell her no.", "Her knees are shaking and she's still doing it.", "I'll remember which stroke this was."],
     "yoke.drink": ["Slowly. Make it last.", "Kind hands. Whose?", "It came from us, that cup."],

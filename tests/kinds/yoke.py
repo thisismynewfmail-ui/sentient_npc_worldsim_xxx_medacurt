@@ -95,7 +95,23 @@ def _both_level(bed, her, t):
     bed.act("level")
 
 
+def _whole(bed):
+    """Whom the Cantor yokes: women the hive has on file, who love each other.  (The row's rates are a whole beam's at a full
+    bond.  Not REACH["woman"]: with it the runner's G4 cannot make a man, Bed.woman sets his sex a second time.)"""
+    own = bed.woman
+
+    def woman(who="rested", **over):
+        her = own(who, **over)
+        bed.hive.setdefault("ledger", {}).setdefault(her.nid, {"t": bed.now})
+        for o in list(bed.women.values()):
+            if o is not her:
+                _bond(bed, her, o, 1.0)
+        return her
+    bed.woman = woman
+
+
 REACH = {
+    "bed": _whole,
     "verb:both": _both_level,
     "lock": _raise_beam, "alone": _alone, "joined": _joined, "parted": _parted, "carried": _with(carry=1.0),
     "dry": lambda bed, her, t: (bed.put("rested") if None in bed.dev["occ"] else bed.act("foul") if t > 2.0 else None),
@@ -174,7 +190,125 @@ def checks(ctx):
     who = [{"nid": x.nid, "notes": _notes(bed, x.nid)} for x in (a, b)]
     check(not alloc.paired_ok(*who), "parted by the Cantor, they are never yoked together again (%s)" % who)
     check(all(x.ah is None or x.dev is not bed.dev or x.ah["end_t"] <= e for x, e in zip((a, b), ends)), "a parting never lengthens her stay")
+    _edges(ctx)
     return ctx.results
+
+
+def _gone(ctx, ends=None, **kw):
+    """The pair out of the world (ends: the clock hours their sessions have left)."""
+    bed, a, b = _pair(ctx, **kw)
+    for x, h in zip((a, b), ends or ()):
+        x.ah["end_t"] = x.sm["taken"]["end_t"] = bed.now + h * GH
+    for x in (a, b):
+        x.unpin()
+        bed.leave(x)
+    return bed, a, b
+
+
+def _edges(ctx):
+    """What a pass at the middle of a shift never meets: a fainted woman, two different ends, the dial out of the world, a
+    partner nobody sees, junk in a save, the readings."""
+    import copy
+    from sentient.core import errors
+    near, check, k = ctx.near, ctx.check, None
+    # ---- out cold: it waits, says so, and nobody pours water into her
+    bed, a, b = _pair(ctx)
+    a.set(sedation=0.95, thirst=0.4)
+    bed.run(2.0)
+    k = bed.k
+    got = _hour(bed, a, b, 40.0)
+    v = k.vals(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm)
+    check(a.body.unconscious and max(got) < 0.001, "one of them out cold: the beam stands level, no strain, no water (%.3f %.3f %.3f)" % got)
+    check(v["who"] == "out cold" and "fainted" in v["state"], "the panel says so (%s, %s)" % (v["who"], v["state"]))
+    t0 = a.body.thirst
+    check(not bed.act("drink", slot=a.slot).ok and k.do_drink(bed.H, bed.hive, bed.dev, a.slot, None, "p", None) and a.body.thirst >= t0,
+          "no water for a woman who cannot swallow it: not offered, and refused behind the offer")
+    check(bed.act("drink", slot=b.slot).ok, "the other one, awake, is given hers")
+    bed.leave(a)
+    bed.run(GH)
+    check(bed.dev["st"]["lock"] == 1, "out of the world she stays as she left: the beam waits")
+    # ---- spared by the floor: its own word
+    bed, a, b = _pair(ctx)
+    a.set(blood_loss=0.36)
+    bed.run(3.0)
+    check(k._going(bed.dev, bed.now) == (0.0, "eased"), "the floor spares one of them: the beam says it is sparing her, not that she is worn (%s)" % (k._going(bed.dev, bed.now),))
+    # ---- one session over, the other not: out of the world as in it, whatever the step
+    out = []
+    for steps in (1, 3, 400):
+        bed, a, b = _gone(ctx, (2.0, 7.9))
+        s0 = a.med["strain"], b.med["strain"]
+        bed.hive.setdefault("moves", []).append({"id": a.nid, "eta": 1e18})      # (her move is under way: she stands there still)
+        bed.far(6 * GH, steps=steps)
+        out.append((a.med["strain"] - s0[0], b.med["strain"] - s0[1]))
+    near("her hours over, out of the world: her partner lifts no longer than she did", out[0][1], out[0][0], rel=0.01)
+    check(max(max(o) for o in out) - min(min(o) for o in out) < 0.001 and k._going(bed.dev, bed.now)[1] == "over", "the same in 1, 3 and 400 steps (%s)" % out)
+    # ---- the dial eased: near and far tire alike
+    bed, a, b = _pair(ctx)
+    check(bed.act("dial", arg=["bias", 0.4]).ok, "the bias turns down")
+    end = []
+    for far in (False, True):
+        bed, a, b = _pair(ctx, {"carry": 0.1, "rest": 0.05, "defy": 0.05}, {"carry": 0.1, "rest": 0.05, "defy": 0.05})
+        bed.act("dial", arg=["bias", 0.4])
+        for x in (a, b):
+            x.set(energy=0.72)
+            x.ah["end_t"] = x.sm["taken"]["end_t"] = bed.now + 9 * GH
+        bed.run(1.0)
+        if far:
+            bed.leave(a)
+            bed.leave(b)
+        w0 = bed.made("water")
+        bed.run(7.5 * GH, every=10.0)
+        end.append(bed.made("water") - w0)
+    near("with the bias eased, a shift out of the world lifts what one in it does", end[1], end[0], rel=0.03)
+    # ---- a partner nobody sees tires all the same
+    bed, a, b = _pair(ctx)
+    b.unpin()
+    bed.leave(b)
+    bed.run(6 * GH)
+    v = k.vals(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm)
+    shown = 1.0 - v["ptired"]
+    bed.come(b)
+    bed.run(1.0)
+    near("her energy as the panel and her partner read it while she was away", shown, b.body.energy, tol=0.03)
+    # ---- the readings: her arms, the hive's thirst
+    bed, a, b = _pair(ctx)
+    a.set(frac="l_forearm")
+    v = k.vals(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm)["bones"]
+    check(v["l_forearm"].get("frac") and "knit" not in v["l_forearm"] and v["r_forearm"] == {"knit": 1.0}, "a broken forearm reads broken")
+    bed.leave(a)
+    check(k.vals(bed.H, bed.hive, bed.dev, a.slot, None, a.sm)["bones"] == {}, "nothing is claimed of the bones of a woman out of the world")
+    bed = ctx.bed(mind=False, nominal=False)
+    bed.act("foul")
+    for _ in range(30):
+        w = bed.woman("rested")
+        w.sm["taken"] = dict(w.rec["taken"], stage="penned")
+        bed.leave(w)
+        bed.hive.setdefault("captives", []).append(w.nid)
+    bed.eco["water_u"], bed.eco["line"]["water"] = 30.0, 0.5
+    bed.run(2 * GH, every=10.0)
+    pts = dict(map(tuple, k.vals(bed.H, bed.hive, bed.dev, None, None, None)["dry"]["pts"]))
+    bed.run(6 * GH, every=10.0)
+    near("'if every beam stood still', six hours on", pts[6], bed.eco["line"]["water"], tol=0.015)
+    # ---- junk in a save heals
+    bad, rep = [], errors.report
+    errors.report = lambda what, *a, **kw: bad.append(what)
+    try:
+        for j in (None, 5, [], {"s": None}, {"s": 5}, {"s": [None, 5]}, {"s": [{"nid": "w0"}]}, {"s": [{"en": "x", "far": 3}, {}], "defy": 5, "hand_to": "x"}):
+            for key in ("proc", "st"):
+                bed, a, b = _pair(ctx)
+                bed.dev[key] = copy.deepcopy(j)
+                try:
+                    bed.run(5.0)
+                    bed.leave(b)
+                    bed.run(30.0)
+                    ok = bed.panel(slot=0).vals and bed.dev["st"]["sr"] > 10
+                except Exception as e:
+                    ok = bad.append("%s = %r: %r" % (key, j, e))
+                if not ok:
+                    bad.append("%s = %r: not rocking again" % (key, j))
+    finally:
+        errors.report = rep
+    check(not bad, "junk in the save of its state or its process heals at the next beat (%s)" % sorted(set(bad))[:4])
 
 
 def world(ctx, w):

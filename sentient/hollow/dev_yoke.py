@@ -6,14 +6,17 @@ One rule for the beam (`_going`), which her body, the water, the panel and the m
     stroke = (1 - 0.5 (defy a + defy b)) x (1 - 0.5 (rest a + rest b))      one who stops halves it
 
 and it stands level - no stroke, no water, no strain - while an end is empty, a hand has locked it, either woman is worn
-(energy under 0.1), eased or past her session, both rest, both refuse, or the pump is stopped.  Nobody carries it alone.
+(energy under 0.1), out cold, spared by the vital floor or past her session, both rest, both refuse, or the pump is
+stopped.  Nobody carries it alone.
 
 Strain a game hour lifting: 0.05 x the bias x (1 + 0.5 her carry) x (1 - 0.5 her partner's carry): a carry moves the load
 from one to the other.  Water: 8 a beam x (0.7 + 0.3 bond) x (0.7 + 0.3 their mean tone) x the stroke (eco_units; the
 settle puts it, with the rhythm's multiplier).
 
-Out of the world the flags are the row's constants, and what wears her is a function of the clock alone (`_worked`): one
-step of a game day and 1200 steps of a second give the same body and the same beam.
+Out of the world the flags are the row's constants, her energy is what she left with less her hours and her lifting
+(`_energy`), and a step is cut where the lock ends, where one of them is worn and where a session is over (`_worked`):
+one step of a game day and 1200 steps of a second give the same body and the same beam.  A woman who left the world out
+cold stays so till she is back: her body stands still out there.
 
 A pair that refuses together is reported in dev["proc"]["defy"]; the Cantor parts them after a game hour (cantor._plan_pairs)
 and never yokes them together again.  Nothing harsher comes of it.
@@ -44,18 +47,27 @@ CARRY_X, CARRY_Y = 0.5, 0.5                               # her own strain up, h
 DRAG = 0.5                 # what one woman's rest, or refusal, takes off the stroke
 BOTH = 0.5                 # a flag this high counts as resting, or refusing
 TRUE_X = 0.2               # the bars set true: this much less strain
+NO_DRINK = "She cannot drink now."
+ARMS = ("l_forearm", "r_forearm", "l_hand", "r_hand")
 LEVEL_S = GH               # a hand's lock holds a game hour
 REST_S, REST_GAP = 0.5 * GH, 2.0 * GH                     # a shared rest, and the least time to the next
 BG = ROW["mind"]["bg"]
 TIE_KIN = 0.8              # (alloc.PAIR_TIE_KIN)
 CHATTY_S, CHATTY_REAL = 100.0, 20.0
 UNSEEN_S = {c["job"]: c["unseen_h"] * GH for c in ROW["chores"]}
-FRESH = {"nid": None, "en": 0.8, "et": None, "c": 0.0, "r": 0.0, "d": 0.0, "w": 0.0, "ch": 0.0, "ease": False, "far": False}
+FRESH = {"nid": None, "en": 0.8, "et": None, "c": 0.0, "r": 0.0, "d": 0.0, "w": 0.0, "wt": None, "end": None, "ch": 0.0,
+         "ease": False, "out": False, "far": False}
+CLOCKS = ("et", "wt", "end")                              # (these may be None)
 # dev id -> the last beat's step: (its start, its end, the device as it stood).  work() comes before the two bg calls of a
 # step, and the first of them may end with her let go: the second still lifted with her until then
 _STEP = {}
+# dev id -> (clock time, the water the ledger counts as used by then, units a game hour since the reading before): a reading
+# of the ledger for the panel, taken again after a load
+_DRAIN = {}
 WHY = {"": "rocking", "one": "an end is empty", "hand": "locked by a hand", "worn": "one of them is worn out", "rest": "both are resting",
+       "eased": "it is sparing one of them", "out": "one of them has fainted", "over": "one of them has done her hours",
        "defy": "both have stopped", "foul": "the check valve is fouled", "off": "the pump is stopped"}
+LEVEL = ("hand", "worn", "rest", "eased", "out", "over")   # (the beam comes level under them, the machine sound)
 
 
 def _tie(H, a, b):
@@ -69,6 +81,16 @@ def _tie(H, a, b):
 
 def _first(H, nid):
     return (str(H.name_of(nid) or "").split() or ["someone"])[0]
+
+
+def _is(v):
+    """A finite number."""
+    return type(v) in (int, float) and v == v and abs(v) != math.inf
+
+
+def _down(b):
+    """She cannot work: out cold, or her legs gone."""
+    return bool(b.unconscious or b.collapsed)
 
 
 @register
@@ -89,15 +111,51 @@ class Yoke(Kind):
         return {"sr": 0.0, "lock": 1, "car": 0, "cis": 0.0, "vlv": 0, "bias": 1.0}
 
     # ------------------------------------------------------------------------------------------------ the beam
+    def proc(self, dev):
+        """The machine's process record, whole: junk in a save heals here, at every beat, tick and reading of the panel."""
+        if not isinstance(dev.get("st"), dict):
+            dev["st"] = self.st0(dev)
+        pr = dev.get("proc")
+        if not isinstance(pr, dict):
+            pr = dev["proc"] = {}
+        s = pr.get("s")
+        if not isinstance(s, list) or len(s) != 2:
+            s = pr["s"] = (list(s) if isinstance(s, list) else [])[:2]
+            s.extend([None] * (2 - len(s)))
+        for i, p in enumerate(s):
+            if not isinstance(p, dict):
+                p = s[i] = dict(FRESH)
+            for k, d in FRESH.items():
+                v = p.get(k, p)
+                if k == "nid":
+                    ok = v is None or isinstance(v, str)
+                elif type(d) is bool:
+                    ok = type(v) is bool
+                else:
+                    ok = _is(v) or (v is None and k in CLOCKS)
+                if not ok:
+                    p[k] = d
+        if "defy" in pr and not isinstance(pr["defy"], dict):
+            pr.pop("defy")
+        return pr
+
     def look(self, dev, slot):
         """The place's record for reading (a copy: vals, exposure and the panel never write)."""
-        return dict(FRESH, **P._place(dev, slot))
+        try:
+            p = dev["proc"]["s"][slot]
+            if len(p) >= len(FRESH):
+                return dict(p)
+        except (KeyError, IndexError, TypeError):
+            pass
+        return dict(self.proc(dev)["s"][slot])
+
+    def _pr(self, dev):
+        pr = dev.get("proc")
+        return pr if isinstance(pr, dict) else self.proc(dev)
 
     def place(self, dev, slot, now):
         """The place's record for writing; somebody new in the place starts it fresh."""
-        s = dev.setdefault("proc", {}).setdefault("s", [])
-        while len(s) < 2:
-            s.append(dict(FRESH))
+        s = self.proc(dev)["s"]
         nid = (dev.get("occ") or [None, None])[slot]
         if s[slot].get("nid") != nid:
             s[slot] = dict(FRESH, nid=nid, et=now)
@@ -116,15 +174,22 @@ class Yoke(Kind):
         # (two who rest past their shared rest still hang on a beam its own weight swings: half a stroke, never nothing)
         return clamp(1.0 - DRAG * (a["d"] + b["d"])) * max(DRAG, 1.0 - DRAG * (a["r"] + b["r"]))
 
-    def _wear_t(self, dev, p):
-        """The clock time a woman out of the world is worn at (her energy as she left it, less an hour's living and lifting)."""
+    def _energy(self, p, now):
+        """Her energy at the clock time now: the body's own in the world; out of it what she left with, less her waking
+        hours and her lifting (catch_up gives her body the same)."""
         if not p["far"] or p["et"] is None:
+            return p["en"]
+        return max(min(p["en"], 0.09), p["en"] - LIVE_H * max(0.0, now - p["et"]) / GH - ENERGY_H * p["w"])
+
+    def _wear_t(self, dev, p, t, e):
+        """The clock time a woman out of the world is worn at, if she lifts at the stroke e from t on."""
+        if not p["far"]:
             return math.inf
-        return p["et"] + max(0.0, p["en"] - WORN) / (LIVE_H + ENERGY_H) * GH
+        return t + max(0.0, self._energy(p, t) - WORN) / (LIVE_H + ENERGY_H * self._bias(dev) * e) * GH
 
     def _going(self, dev, now):
         """(the stroke's share 0..1, why it stands level or "") as things are at the clock time now."""
-        occ, pr = dev.get("occ") or [], dev.get("proc") or {}
+        occ, pr = dev.get("occ") or [], self._pr(dev)
         a, b = self.look(dev, 0), self.look(dev, 1)
         if not self._runs(dev):
             return 0.0, "foul" if (dev.get("st") or {}).get("vlv") else "off"
@@ -133,8 +198,10 @@ class Yoke(Kind):
         if now < f_(pr.get("hand_to"), -1e18):
             return 0.0, "hand"
         for p in (a, b):
-            if p["ease"] or (p["en"] < WORN if not p["far"] else now >= self._wear_t(dev, p)):
-                return 0.0, "worn"
+            why = ("over" if p["end"] is not None and now >= p["end"] else "out" if p["out"] else "eased" if p["ease"] else
+                   "worn" if self._energy(p, now) < WORN + 1e-9 else "")
+            if why:
+                return 0.0, why
         if a["d"] >= BOTH and b["d"] >= BOTH:
             return 0.0, "defy"
         if a["r"] >= BOTH and b["r"] >= BOTH and now < f_(pr.get("rest_to"), now + 1.0):
@@ -146,16 +213,23 @@ class Yoke(Kind):
         return ECO.running(dev) and not (dev.get("st") or {}).get("vlv")
 
     def _worked(self, dev, t0, t1):
-        """Game hours of lifting between two clock times (closed form: the lock's end and the wear are clock times)."""
-        lo = max(t0, f_((dev.get("proc") or {}).get("hand_to"), -1e18))
-        hi = min([t1] + [self._wear_t(dev, self.look(dev, i)) for i in (0, 1)])
-        if hi <= lo:
+        """Game hours of lifting between two clock times (closed form: the lock's end, a shared rest's, the end of a
+        session and the wear are clock times)."""
+        pr, a, b = self._pr(dev), self.look(dev, 0), self.look(dev, 1)
+        lo = max(t0, f_(pr.get("hand_to"), t0))
+        if a["r"] >= BOTH and b["r"] >= BOTH:
+            lo = max(lo, f_(pr.get("rest_to"), lo))
+        if lo >= t1:
             return 0.0
-        return self._going(dev, 0.5 * (lo + hi))[0] * (hi - lo) / GH
+        e = self._going(dev, lo)[0]
+        if e <= 0.0:
+            return 0.0
+        hi = min([t1] + [p["end"] for p in (a, b) if p["end"] is not None] + [self._wear_t(dev, p, lo, e) for p in (a, b)])
+        return e * max(0.0, hi - lo) / GH
 
     def _strain_x(self, dev, slot):
         a, b = self.look(dev, slot), self.look(dev, 1 - slot)
-        return self._bias(dev) * (1.0 + CARRY_X * a["c"]) * (1.0 - CARRY_Y * b["c"]) * (1.0 - TRUE_X * clamp(f_((dev.get("proc") or {}).get("fit"))))
+        return self._bias(dev) * (1.0 + CARRY_X * a["c"]) * (1.0 - CARRY_Y * b["c"]) * (1.0 - TRUE_X * clamp(f_(self._pr(dev).get("fit"))))
 
     def _strain(self, dev, slot, med, h):
         """h game hours of lifting on her strain (tick, bg and exposure: one rule)."""
@@ -165,13 +239,20 @@ class Yoke(Kind):
     # -------------------------------------------------------------------------------------- a woman in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         p = self.place(dev, slot, now)
-        p.update(FRESH, nid=n.id, en=f_(n.body.energy, 0.8), et=now)
+        p.update(FRESH, nid=n.id, en=f_(n.body.energy, 0.8), et=now, end=self._end(ah), out=_down(n.body))
         ah.pop("ywhy", None)
+
+    @staticmethod
+    def _end(tk):
+        """Her session's end (her hold's, or the index mirror's of it), or None."""
+        v = tk.get("end_t") if isinstance(tk, dict) else None
+        return float(v) if _is(v) else None
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         p = self.place(dev, slot, now)
-        p["c"], p["r"], p["d"] = self._heed(ah)
-        p.update(ease=False, far=False, en=f_(n.body.energy, 0.8), et=now)
+        out = _down(n.body)                                # (out cold she lifts nothing and wills nothing; it waits for her)
+        p["c"], p["r"], p["d"] = (0.0, 0.0, 0.0) if out else self._heed(ah)
+        p.update(ease=False, out=out, far=False, en=f_(n.body.energy, 0.8), et=now, end=self._end(ah))
         h = self._worked(dev, now - dtc, now)
         if h > 0.0:
             med = med_of(n)
@@ -189,14 +270,14 @@ class Yoke(Kind):
                 ev.append("alone")
             elif why == "foul":
                 ev.append("dry")
-            elif why in ("hand", "worn", "rest"):
+            elif why in LEVEL:
                 ev.append("lock")
             elif was == "one":
                 ev.append("joined")
         if ah.pop("drink_ev", None):
             ev.append("drink")
         other = occ[1 - slot] if len(occ) > 1 else None
-        dfy = (dev.get("proc") or {}).get("defy") or {}
+        dfy = self.proc(dev).get("defy") or {}
         if dfy.get("parted") and n.id in (dfy.get("pair") or ()) and ah.get("yparted") != dfy["parted"]:
             ah["yparted"] = dfy["parted"]
             ev.append("parted")
@@ -216,7 +297,8 @@ class Yoke(Kind):
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her body failing, or her session over: the beam stands level until she is moved - for both of them."""
-        self.place(dev, slot, now).update(ease=True, far=False, c=0.0, r=0.0, d=0.0, en=f_(n.body.energy, 0.8), et=now)
+        self.place(dev, slot, now).update(ease=True, out=_down(n.body), far=False, c=0.0, r=0.0, d=0.0, en=f_(n.body.energy, 0.8), et=now,
+                                          end=self._end(ah))
         return []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -224,19 +306,32 @@ class Yoke(Kind):
         p = self.place(dev, slot, now)
         e = f_(n.body.energy, 0.8)
         n.body.energy = max(min(e, 0.09), e - LIVE_H * max(0.0, dtc) / GH - ENERGY_H * p["w"])
-        p.update(w=0.0, far=False, en=n.body.energy, et=now)
+        p.update(w=0.0, wt=None, far=False, en=n.body.energy, et=now)
 
     # -------------------------------------------------------------------------------------- out of the world
     def _far(self, H, dev, t0):
         """Both places brought up to date for a step from t0: a woman out of the world heeds nothing but the row's own
-        constants, and is worn by the clock from the time she was first seen out."""
+        constants, and is worn from the time her body was last her own.  What stops the beam for her in the world stops
+        it here: her session's end, a failing body; one who left it out cold stays so (nothing wakes a body out there)."""
         for i, nid in enumerate((dev.get("occ") or ())[:2]):
             p = self.place(dev, i, t0)
             if nid and nid not in H.s.npcs.active:
                 p["c"], p["r"], p["d"] = self._heed(None)
-                p["ease"] = False
+                sm = H.s.npcs.index.get(nid) or {}
+                tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else {}
+                p["end"] = self._end(tk) if tk.get("dev") in (None, dev.get("id")) else None
+                p["ease"] = bool(sm.get("failing"))
                 if not p["far"]:
-                    p.update(far=True, et=t0, w=0.0)
+                    p.update(far=True, et=t0 if p["et"] is None else p["et"], w=0.0, wt=t0)
+
+    def _lifted(self, dev, t0, now):
+        """The game hours lifted in a step, and every woman out of the world the wearier for them (once a step)."""
+        h = self._worked(dev, t0, now)
+        for p in self.proc(dev)["s"]:
+            if p["nid"] and p["far"]:
+                p["w"] += self._bias(dev) * h
+                p["wt"] = now
+        return h
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         self._far(H, dev, now - dtc)
@@ -246,21 +341,25 @@ class Yoke(Kind):
         h = self._worked(src, t0, now)                       # (the step as it was with both of them there)
         med = sm_med(sm)
         med["strain"] = self._strain(src, slot, med, h)
-        p["w"] += self._bias(dev) * h
+        if p["wt"] is None or p["wt"] < now - 0.01:          # (time no work() has counted: her last moments out of the world)
+            t0 = max(t0, f_(p["wt"], t0))
+            p["w"] += self._bias(dev) * self._worked(dev, t0, now)
+            p["wt"] = now
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        s = (dev.get("proc") or {}).get("s")
+        s = self.proc(dev).get("s")
         if isinstance(s, list) and slot < len(s):
             s[slot] = dict(FRESH)
         self._beam(H, hive, dev, H.now())
 
     # -------------------------------------------------------------------------------------- the device
-    def _beam(self, H, hive, dev, now):
-        """The beam's state published from the one rule."""
-        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
+    def _beam(self, H, hive, dev, now, mean=None):
+        """The beam's state published from the one rule (mean: its stroke over the whole step that ends now)."""
+        pr = self.proc(dev)
+        st = dev["st"]
         e, why = self._going(dev, now)
         was = pr.get("why")
-        pr["e"], pr["why"] = e, why
+        pr["e"], pr["why"], pr["em"] = e, why, e if mean is None else mean
         a, b = self.look(dev, 0), self.look(dev, 1)
         st["sr"] = round(SR0 * e * clamp(f_(dev.get("mx"), 1.0), 0.6, 1.4), 1)
         st["lock"] = 0 if e > 0.0 else 1
@@ -270,7 +369,7 @@ class Yoke(Kind):
         line = ((hive.get("eco") or {}).get("line") or {}) if isinstance(hive.get("eco"), dict) else {}
         st["cis"] = round(clamp(f_(line.get("water"))), 2)
         if was is not None and why != was:
-            if why in ("hand", "worn", "rest"):
+            if why in LEVEL:
                 H.devices.log(dev, "level", why=WHY[why])
             elif why == "defy":
                 H.devices.log(dev, "defy")
@@ -279,8 +378,10 @@ class Yoke(Kind):
         return e, why
 
     def work(self, H, hive, dev, dtc, now):
-        pr = dev.setdefault("proc", {})
+        pr = self.proc(dev)
         occ = dev.get("occ") or [None, None]
+        if f_(pr.get("hand_to")) > now + LEVEL_S + 1.0:       # (no hand locks it for longer: junk in a save)
+            pr.pop("hand_to")
         self._far(H, dev, now - dtc)
         _STEP[dev.get("id")] = (now - dtc, now, dict(dev, occ=list(occ), proc=dict(pr, s=[dict(p) for p in pr["s"]])))
         a, b = self.look(dev, 0), self.look(dev, 1)
@@ -290,15 +391,36 @@ class Yoke(Kind):
         if pair and a["r"] >= BOTH and b["r"] >= BOTH:
             if now >= f_(pr.get("rest_from"), -1e18):
                 pr["rest_to"], pr["rest_from"] = round(now + REST_S, 1), round(now + REST_S + REST_GAP, 1)
-        why = self._beam(H, hive, dev, now)[1]
+        h = self._lifted(dev, now - dtc, now)
+        self._drain(hive, dev, now)
+        why = self._beam(H, hive, dev, now, h * GH / dtc if dtc > 0.0 else None)[1]
         self._defiance(H, dev, pair, why == "defy", dtc, now)
         self._restarted(H, hive, dev, dtc, now)
         return shown(dev, ROW["st"])
 
+    def _drain(self, hive, dev, now):
+        """What the hive has really drunk and used of its water, units a game hour, read off the ledger twice an hour."""
+        from . import economy as ECO
+        eco = hive.get("eco") if isinstance(hive.get("eco"), dict) else {}
+        used = f_(((eco.get("stats") or {}).get("used") or {}).get("water"))
+        d = _DRAIN.get(dev.get("id"))
+        if d is None or used < d[1] or now < d[0]:
+            occ = {i: [o for o in (v.get("occ") or ()) if o] for i, v in (hive.get("devices") or {}).items()}
+            held, _, loose = ECO.held_counts(hive, occ)
+            _DRAIN[dev.get("id")] = (now, used, ECO.DRINK[0] * held + ECO.DRINK[1] * loose)
+        elif now - d[0] >= 0.5 * GH:
+            _DRAIN[dev.get("id")] = (now, used, (used - d[1]) * GH / (now - d[0]))
+
+    def _dry(self, hive, dev, cis):
+        """The cisterns over the next hours with no beam lifting, at the rate the hive uses water today."""
+        from . import economy as ECO
+        k = _DRAIN.get(dev.get("id"), (0.0, 0.0, 0.0))[2] / max(1.0, f_(ECO.cap_of(hive, "water"), 60.0))
+        return [[i, round(max(0.0, cis - k * i), 3)] for i in range(0, 13, 2)]
+
     def _defiance(self, H, dev, pair, stopped, dtc, now):
         """The pair's refusal together, reported to the Cantor (its _plan_pairs parts them after a game hour of a shift)."""
         from . import alloc
-        pr = dev["proc"]
+        pr = self.proc(dev)
         d, sh = pr.get("defy"), alloc.shift_n(now)
         if not pair or not stopped:
             if isinstance(d, dict) and not d.get("parted") and (d.get("shift") != sh or (pair and d.get("pair") != pair)):
@@ -326,8 +448,8 @@ class Yoke(Kind):
         both = [o for o in occ_list or () if not o.get("failing")]
         if len(both) < 2 or not self._runs(dev):
             return 0.0
-        pr = dev.get("proc") or {}
-        e = f_(pr.get("e"))
+        pr = self.proc(dev)
+        e = clamp(f_(pr.get("em"), f_(pr.get("e"))))          # (over the whole step: a beat may be longer than her hours)
         if res != "water":
             return e
         tone = sum(clamp(f_((o.get("med") or {}).get("tone"), 0.8)) for o in both) / len(both)
@@ -341,7 +463,7 @@ class Yoke(Kind):
                 return False
             ECO.resume(dev, by, hive=hive)
             dev["st"]["vlv"] = 0
-            dev.setdefault("proc", {}).pop("halt_t", None)
+            self.proc(dev).pop("halt_t", None)
             H.devices.log(dev, "clear")
             self._beam(H, hive, dev, H.now())
             if push:
@@ -363,8 +485,8 @@ class Yoke(Kind):
                 q = self.look(dev, 1 - ah.get("slot", 0))
                 m = H.s.npcs.active.get(o)
                 med = (m.d.get("med") if m is not None else (H.s.npcs.index.get(o) or {}).get("med")) or {}
-                yk.update(pair=True, pd=q["d"], pt=clamp((1.0 - q["en"]) * 0.8 + 0.6 * f_(med.get("strain"))),
-                          bond=f_((dev.get("proc") or {}).get("bond")))
+                yk.update(pair=True, pd=q["d"], pt=clamp((1.0 - self._energy(q, now)) * 0.8 + 0.6 * f_(med.get("strain"))),
+                          bond=f_(self.proc(dev).get("bond")))
             yk["why"] = self._going(dev, now)[1]
         cm["yk"] = yk
         w = n.d.get("hollow_where")
@@ -415,7 +537,7 @@ class Yoke(Kind):
 
     def emergency(self, H, hive, dev, slot):
         """The beam caught level at once."""
-        dev.setdefault("proc", {})["hand_to"] = round(H.now() + LEVEL_S, 1)
+        self.proc(dev)["hand_to"] = round(H.now() + LEVEL_S, 1)
 
     def pins(self, H, hive, dev, lid):
         return self._cam(dev)
@@ -425,7 +547,8 @@ class Yoke(Kind):
         return [[((k >> r) + i * (r + 2)) % 3 == 0 for i in range(6)] for r in range(3)]
 
     def vals(self, H, hive, dev, slot, n, sm):
-        now, st, pr = H.now(), dev.get("st") or {}, dev.get("proc") or {}
+        now, pr = H.now(), self.proc(dev)
+        st = dev["st"]
         occ = list(dev.get("occ") or (None, None))
         e, why = self._going(dev, now)
         k = slot if slot in (0, 1) else 0
@@ -436,14 +559,15 @@ class Yoke(Kind):
         for i, o in enumerate(occ):
             m = npcs.active.get(o) if o else None
             mm = self._med(m, npcs.index.get(o) if o else None)
-            ses.append({"o": o, "st": clamp(f_(mm.get("strain"))), "tone": clamp(f_(mm.get("tone"), 0.8)), "en": clamp(f_(m.body.energy if m is not None else self.look(dev, i)["en"])),
+            ses.append({"o": o, "st": clamp(f_(mm.get("strain"))), "tone": clamp(f_(mm.get("tone"), 0.8)), "en": clamp(f_(m.body.energy) if m is not None else self._energy(self.look(dev, i), now)),
+                        "out": self.look(dev, i)["out"] if m is None else _down(m.body),
                         "name": P._txt(_first(H, o)) if o else "-"})
         tone = 0.5 * (ses[0]["tone"] + ses[1]["tone"])
         water = 8.0 * e * (0.7 + 0.3 * bond) * (0.7 + 0.3 * tone) * (0.5 + 0.5 * self._bias(dev)) * f_(dev.get("mx"), 1.0)
         cis, sr = clamp(f_(st.get("cis"))), f_(st.get("sr"))
         hz = sr / 60.0
         th = math.sin(2.0 * math.pi * hz * now) if sr > 0 else 0.0
-        mode = ("carrying for both" if p["c"] >= BOTH else "resting" if p["r"] >= BOTH else "refusing" if p["d"] >= BOTH else "lifting" if e > 0 else "standing")
+        mode = ("out cold" if ses[k]["out"] else "carrying for both" if p["c"] >= BOTH else "resting" if p["r"] >= BOTH else "refusing" if p["d"] >= BOTH else "lifting" if e > 0 else "standing")
         here = bool(occ[k])
         return {
             "level": bool(why), "fouled": bool(st.get("vlv")), "held": sum(1 for o in occ if o), "rate": round(sr / SR0, 3),
@@ -453,8 +577,9 @@ class Yoke(Kind):
             "fit": round(clamp(f_(pr.get("fit"))), 2), "carry": round(p["c"], 2), "pcarry": round(q["c"], 2),
             "partner": ses[1 - k]["name"], "ptired": round(clamp(1.0 - ses[1 - k]["en"]), 2) if occ[1 - k] else 0.0,
             "wave": {"hz": round(hz, 3), "amp": 0.7 * e, "ph0": 0.0 if k == 0 else 3.142},
-            "bones": {"l_forearm": {"knit": 1.0}, "r_forearm": {"knit": 1.0}, "l_hand": {"knit": 1.0}, "r_hand": {"knit": 1.0}},
-            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": round(clamp(0.3 + 0.7 * ses[k]["en"]), 2), "mouth": round(clamp(0.3 + 0.5 * strain), 2)},
+            "bones": {b: {"frac": True} if (n.body.parts.get(b) or {}).get("frac") else {"knit": 1.0} for b in ARMS} if here and n is not None else {},
+            "awake": here and not (ses[k]["out"] if n is None else n.body.unconscious),
+            "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.0 if ses[k]["out"] else round(clamp(0.3 + 0.7 * ses[k]["en"]), 2), "mouth": round(clamp(0.3 + 0.5 * strain), 2)},
             "word": ("The beam stands level: %s." % WHY[why]) if why else "She bends as %s rises." % (ses[1 - k]["name"] if occ[1 - k] else "the other end"),
             "spent": round(p["ch"], 2),
             "train": {"e": {"a": round(e, 2), "b": round(e, 2), "p": round(e, 2), "w": round(clamp(water / 8.0), 2), "c": round(clamp(water / 8.0), 2)},
@@ -462,12 +587,12 @@ class Yoke(Kind):
             "beam": {"angle": round(0.035 * th, 4), "cells": [1 if occ[0] else 0, 1 if occ[1] else 0]},
             "tanks": [round(clamp(cis * 3.0 - i), 2) for i in range(3)],
             "ribs": {"cells": [round(clamp(e * (0.5 + 0.5 * math.sin(now * 0.5 + i))), 2) for i in range(8)]},
-            "dry": {"pts": [[i, round(max(0.0, cis - 0.04 * i), 3)] for i in range(0, 13, 2)], "now": 0},
+            "dry": {"pts": self._dry(hive, dev, cis), "now": 0},
             "hall": {"tok": [{"id": "t%d" % i, "e": "e%d" % i, "t": round((now * 0.06 + 0.5 * i) % 1.0, 2), "tone": 0, "label": "a stroke"}
                              for i in (0, 1) if e > 0], "e": {}},
             "cam": self._cam(dev), "occ": occ[k],
             "pair": [{"who": s["name"], "en": "%d%%" % round(100 * s["en"]), "st": "%d%%" % round(100 * s["st"]), "do": "carries" if st.get("car") == i + 1 else
-                      "stands" if why else "lifts"} for i, s in enumerate(ses) if s["o"]],
+                      "is out cold" if s["out"] else "stands" if why else "lifts"} for i, s in enumerate(ses) if s["o"]],
             "valve": "fouled" if st.get("vlv") else "sound",
             "piston": "still" if why else "lifting",
             "defied": round(f_((pr.get("defy") or {}).get("s")) / GH, 2),
@@ -477,7 +602,7 @@ class Yoke(Kind):
 
     # -------------------------------------------------------------------------------------- the player's verbs
     def do_level(self, H, hive, dev, slot, arg, by, conn):
-        dev.setdefault("proc", {})["hand_to"] = round(H.now() + LEVEL_S, 1)
+        self.proc(dev)["hand_to"] = round(H.now() + LEVEL_S, 1)
         self._beam(H, hive, dev, H.now())
         H.devices.touch(dev, now=True)
 
@@ -485,12 +610,14 @@ class Yoke(Kind):
         n = H.s.npcs.active.get(dev["occ"][slot])
         if n is None:
             return T.WHY["far"]
+        if n.body.unconscious:                             # (nothing is poured into a woman who cannot swallow it)
+            return NO_DRINK
         n.body.thirst = max(0.0, f_(n.body.thirst) - 0.4)
         n.d.setdefault("ahold", {})["drink_ev"] = True
         H.devices.log(dev, "drink", slot=slot + 1)
 
     def do_true(self, H, hive, dev, slot, arg, by, conn):
-        pr = dev.setdefault("proc", {})
+        pr = self.proc(dev)
         pr["fit"] = max(f_(pr.get("fit")), clamp(f_(arg)))   # (how true the lock judged it; a poor set never undoes a good one)
 
     def do_foul(self, H, hive, dev, slot, arg, by, conn):
@@ -508,7 +635,7 @@ class Yoke(Kind):
         return None                                    # (its effect: what the ledger holds of the two is out of date)
 
     def do_lamp(self, H, hive, dev, slot, arg, by, conn):
-        dev.setdefault("proc", {})["cell_t"] = round(H.now(), 1)
+        self.proc(dev)["cell_t"] = round(H.now(), 1)
 
     # ================================================================================================ the table
     controls = P.Controls(
@@ -560,7 +687,7 @@ class Yoke(Kind):
         dials=[Dial("bias", "Ease the bias", unit="x", hive=1.0, lim=0.4, step=0.05, dir=-1, tip="A lighter beam for both of them, and less water. A Wright's service puts it back.")],
         verbs=[
             Verb("level", "care", label="Lock the beam level", when=lambda c: "The beam is level." if c.v["level"] else None, tip="Both rest. It holds an hour."),
-            Verb("drink", "care", on="slot", label="Draw water for her", cd=0.25 * GH, when=lambda c: None if c.v["occ"] else "Nobody stands here."),
+            Verb("drink", "care", on="slot", label="Draw water for her", cd=0.25 * GH, when=lambda c: "Nobody stands here." if not c.v["occ"] else None if c.v["awake"] else NO_DRINK),
             Verb("true", "care", label="Set the bars true", tip="Seated flat across their shoulders they strain them less."),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "breathe")),
             Verb("tap", "care", on="slot", label="Tap the beam", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
