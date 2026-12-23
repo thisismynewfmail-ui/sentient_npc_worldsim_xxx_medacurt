@@ -1,19 +1,20 @@
 diff --git a/tests/kinds/_world.py b/tests/kinds/_world.py
-index b960cd2f..081161ad 100644
+index b960cd2f..9b5f17c9 100644
 --- a/tests/kinds/_world.py
 +++ b/tests/kinds/_world.py
-@@ -31,8 +31,10 @@ import zlib
+@@ -31,8 +31,11 @@ import zlib
  import kinds as K
  from kinds import D, ECO, GH, KS, P
  from sentient.core import errors
 +from sentient.hollow import background as BG
  
  LIVES = 30.0                # real seconds a panel stays open
++WORLDS = 4                  # worlds tried, seed after seed, until a small factory hive finds room in one
 +AWAY = 45.0                 # clock seconds she is held out of the world, the player gone
  SPEC_MAX = 16384            # bytes of an hdev_open
  
  
-@@ -451,11 +453,28 @@ def stands(r, w):
+@@ -451,11 +454,28 @@ def stands(r, w):
           "nobody can stand at its stand %s" % (st,))
  
  
@@ -42,7 +43,7 @@ index b960cd2f..081161ad 100644
      slot = next((i for i, o in enumerate(w.dev["occ"]) if o), None)
      if slot is not None:
          n = sum(1 for o in w.dev["occ"] if o)
-@@ -579,7 +598,7 @@ def away(r, w, her):
+@@ -579,7 +599,7 @@ def away(r, w, her):
          r.fail("the player %.0f m away for 30 s, and she is still in the world" % math.dist(w.player.pos, dev["a"]))
          w.go(spot)
          return
@@ -51,6 +52,33 @@ index b960cd2f..081161ad 100644
      was = her.held
      med = {k: v for k, v in her.med.items() if isinstance(v, float)}
      w.go(spot)
+@@ -635,12 +655,20 @@ def session(kinds, seed, say, keep=None):
+     .lacks[kind].  say(status, text): its own lines.  keep: Session's."""
+     with contextlib.ExitStack() as st:
+         lacks = {k: st.enter_context(K.as_live(k)) for k in kinds}
+-        real = Session(kinds, seed, say, keep)
+-        real.lacks = lacks
+-        st.callback(real.stop)
+-        random.seed(seed)
+-        real.start()
+-        real.found("small", None)
++        for k in range(WORLDS):             # (a world so full of towns that no hive finds room in it is no fault of the kind's)
++            real = Session(kinds, seed + k, say, keep)
++            real.lacks = lacks
++            leave = st.enter_context(contextlib.ExitStack())
++            leave.callback(real.stop)
++            random.seed(seed + k)
++            real.start()
++            if real.found("small", None) is not None:
++                break
++            say("skip", "in the world of seed %d a small factory hive finds room near none of its %d towns: the next one" % (seed + k, len(real.s.towns)))
++            if k < WORLDS - 1:
++                leave.close()
++        else:
++            say("FAIL", "none of %d worlds has room for a small factory hive" % WORLDS)
+         yield real
+         n = real.beats
+         say("ok" if n else "skip", "the hive beat by its ledger all the while (beat2.run, %d beats)" % n if n else
 diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
 index 24deaf9f..db94dd32 100644
 --- a/tests/test_hollow_kind.py
