@@ -32,9 +32,9 @@ from . import alloc as A
 from . import economy as ECO
 from . import panel as P
 from . import panel_text as T
+from .devices import Kind, hive_hand, register
 from .dev_basic import from_spec
 from .dev_cradle import drift, f_, has_caste, med_of, settle, fresher, shown, sm_med, stamp, tell, unseen, near_player
-from .devices import Kind, hive_hand, register
 from .kspec.somnarium import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
