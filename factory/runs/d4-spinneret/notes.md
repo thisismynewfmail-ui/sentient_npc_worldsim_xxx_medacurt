@@ -16,3 +16,5 @@ Another builder's folder: early on I unpacked over a shared scratchpad 'tree/' (
 
 ## Repair round 1
 - [ ] merge factory-next  - [ ] server findings 1-11  - [ ] client findings 12-24  - [ ] LESSONS 60-105 sweep  - [ ] acceptance  - [ ] report.md, repair_report.json
+
+## 11:45 UTC: from_coordinator.md in this folder has new binding items (5 on).
