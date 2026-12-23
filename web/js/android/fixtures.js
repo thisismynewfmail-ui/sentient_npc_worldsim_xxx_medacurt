@@ -54,7 +54,8 @@ export class Fixtures {
     try { const k = this.kind.get(id), key = x + ',' + y + ',' + z; if (k) this._track(x, y, z, k, meta ?? this.game.world.getMeta(x, y, z), this.game.world.getTile(x, y, z)); else if (this.map.has(key)) this._remove(this.map.get(key)); } catch (e) { this._fail('block', e); }
   }
   _remove(f) { this._drop(f); this.map.delete(f.key); }
-  at_(x, y, z) { return this.map.get(x + ',' + y + ',' + z); }
+  // the one at a place (or just under it) does what it does
+  work(p) { for (const dy of [0, 1]) { const f = p && this.map.get(Math.floor(p[0]) + ',' + (Math.floor(p[1] + 0.01) - dy) + ',' + Math.floor(p[2])); if (f && f.vis) { f.vis.v.work(); return f; } } return null; }
 
   // ---------------------------------------------------------------- what is drawn
   _shape(f) {

@@ -797,11 +797,14 @@ export class Player {
       this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
         ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
     }
-    const key = held && !arsenal ? held.k + (held.col || '') : null;
+    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') : '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
+      if (this.heldOwn) { this.heldOwn.dispose(); this.heldOwn = null; }
       for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); if (ch.userData.free) ch.userData.free(); else ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-      if (held) {
+      const own = held && held.look && this.game.androids ? this.game.androids.inHand(held) : null;      // (a head, a limb: the very one - android/held.js)
+      if (own) { this.heldOwn = own; this.heldRoot.add(own.group); }
+      else if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];
         if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
@@ -824,6 +827,7 @@ export class Player {
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
     const day = this.game.env ? this.game.env.daylight : 1;
     const lf = clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)), 0.08, 1.05);
+    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
   }

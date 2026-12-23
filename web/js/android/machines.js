@@ -38,6 +38,8 @@ class Job {
   push(...t) { for (const k of [this.K, this.L, this.A, this.B]) k.push(...t); return this; }
   pop() { for (const k of [this.K, this.L, this.A, this.B]) k.pop(); return this; }
   turn(at, ax, v, fn) { const k = new Kit({ wear: this.wear * 0.6, seed: this.seed }); fn(k); this.moves.push({ k, at, ax, v }); }
+  // what moves when it is made to work: down by dy and up again, or so far round
+  ram(at, dy, round, fn) { const k = new Kit({ wear: this.wear, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: round ? 'y' : null, v: 0, dy, round }); }
   cable(pts, r = 0.32, hex = '#1d1f23') { this.K.tube(pts, r, rubber(hex), { seg: 6 }); return this; }
   // a picture or a word on a face of it
   mark(name, x, y, z, w, on, o = {}) { this.S.shellHex = on; this.S.P.a = o.ink2 || '#c8452e'; logo(this.K, this.S, name, x, y, z, w, o); return this; }
@@ -175,7 +177,7 @@ const M = {
     K.push(0, 9.6, -3.5, -0.16, 0, 0); K.box(0, 0, -0.3, 4.6, 5.0, 0.8, dark, { ch: 0.18 }); K.box(0, -1.5, -0.74, 3.2, 0.36, 0.1, paint('#08090a')); K.box(0, -1.05, -0.74, 3.4, 0.14, 0.12, s, { ch: 0 }); K.box(0, 0.9, -0.72, 3.5, 2.1, 0.1, glass()); K.pop();
     J.push(0, 9.6, -3.5, -0.16, 0, 0); L.bits(J.occ ? ['...#....', '...##...', '#######.', '########', '#######.', '...##...', '...#....'] : ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '#.....#'], 0, 0.9, -0.8, 0.22, { '#': glow(J.occ ? '#6dff9a' : '#ff5a3c') }); J.pop();
     // three arms on its side
-    K.push(3.4, 11.2, 0, 0, 0, -Math.PI / 2 + 0.35); K.lathe([[1.8, 1.2], [1.2, 1.9], [0, 2.1]], s, { cap: true }); for (let i = 0; i < 3; i++) { K.push(0, 1.0, 0, 0, i * TAU / 3 + 0.4, 0); K.rod([0, 0, -1], [0, 1.4, -8.4], 0.42, s); K.ball(0, 1.45, -8.6, 0.52, rubber()); K.pop(); } K.pop();
+    J.ram([3.4, 11.2, 0], 0, TAU / 3, (q) => { q.lathe([[1.8, 1.2], [1.2, 1.9], [0, 2.1]], s, { cap: true }); for (let i = 0; i < 3; i++) { q.push(0, 1.0, 0, 0, i * TAU / 3 + 0.4, 0); q.rod([0, 0, -1], [0, 1.4, -8.4], 0.42, s); q.ball(0, 1.45, -8.6, 0.52, rubber()); q.pop(); } }); J.moves[J.moves.length - 1].tilt = -Math.PI / 2 + 0.35;
     K.box(0, 14.2, 0, 5.4, 0.7, 5.4, s, { ch: 0.2 }); collar(J, 0, 15.68, 0, { r: 1.95, h: 1.2, jaw: '#4a5058' }); for (const a of [-1, 1]) { K.box(a * 2.9, 6.4, -3.3, 0.7, 1.2, 0.5, dark); L.box(a * 2.9, 6.4, -3.6, 0.42, 0.8, 0.12, glow(a < 0 ? '#ff5a3c' : '#6dff9a', J.occ === a > 0 ? 1 : 0.2), { ch: 0 }); }
     J.say('GATE', 0, 2.0, -4.5, 3.2, '#e8e2d0', { px: 0.22 });
   },
@@ -294,7 +296,7 @@ const M = {
   recycler_press(J) {
     const { K, L, A } = J, p = paint('#8a4a28'), s = metal('#9aa1a8'), d = dark; J.h = 32; J.push(0, 16, 0); K.box(0, 0.3, 0, 14.6, 0.6, 14.6, metal('#4d5258', { pat: [PAT.plate, 0, 0, 0] }), { ch: 0.05 }); K.box(0, 1.1, 0, 9, 1.2, 9, metal('#5d5048'), { ch: 0.2 });
     for (const a of [-1, 1]) { K.box(a * 6.2, 7.6, 2.4, 1.8, 15, 3.4, p, { ch: 0.2 }); K.box(a * 6.2, 7.6, 0.62, 1.2, 12, 0.14, haz('#e0a81e', 2), { ch: 0.02 }); K.rod([a * 4.2, 1.6, 2.4], [a * 4.2, 14, 2.4], 0.5, s); } K.box(0, 14.8, 2.2, 14.4, 2.6, 4.4, p, { ch: 0.3 }); J.mark('recycle', 0, 14.9, -0.06, 2.1, '#8a4a28', { ink: '#f0d8a0' }); K.lathe([[17.6, 1.6], [16, 2.1]].map(([y, r]) => [y, r, r, 0, 2.4]), d, { cap: true });
-    K.rod([0, 13.6, 2.4], [0, 8.8, 1.6], 1.3, s); K.box(0, 8, 0.8, 8.4, 1.8, 8, metal('#6b635c'), { ch: 0.24 }); for (let i = 0; i < 4; i++) K.box(-3 + i * 2, 6.9, 0.8, 1.2, 0.7, 7, metal('#4d4640')); for (const a of [-1, 1]) J.cable([[a * 1.4, 16.6, 3.4], [a * 3.4, 17.6, 3.6], [a * 5.8, 16.6, 4], [a * 7.3, 12, 4.4], [a * 7.3, 3, 4.4]], 0.4, a > 0 ? '#1d1f23' : '#7a2a22');
+    J.ram([0, 24, 0.8], -5.4, 0, (q) => { q.rod([0, 9, 1.2], [0, 0.8, 0.8], 1.3, s); q.box(0, 0, 0, 8.4, 1.8, 8, metal('#6b635c'), { ch: 0.24 }); for (let i = 0; i < 4; i++) q.box(-3 + i * 2, -1.1, 0, 1.2, 0.7, 7, metal('#4d4640')); }); for (const a of [-1, 1]) J.cable([[a * 1.4, 16.6, 3.4], [a * 3.4, 17.6, 3.6], [a * 5.8, 16.6, 4], [a * 7.3, 12, 4.4], [a * 7.3, 3, 4.4]], 0.4, a > 0 ? '#1d1f23' : '#7a2a22');
     K.box(6.6, 5.4, -3.4, 1.8, 3.6, 1.6, paint('#c8b02a'), { ch: 0.2 }); K.rod([6.6, 0.6, -3.4], [6.6, 4, -3.4], 0.4, s); A.ball(6.6, 6.2, -4.3, 0.5, glow('#ff4a30')); L.ball(6.6, 4.7, -4.3, 0.42, glow('#6dff9a')); for (let i = 0; i < 5; i++) K.box((J.r() - 0.5) * 7, 1.9, (J.r() - 0.5) * 6, 1 + J.r() * 1.6, 0.5, 0.8 + J.r(), metal(J.pick(['#8a8f94', '#7a5a40'])), { r: [J.r() * 0.4, J.r() * 6, 0], ch: 0.06 }); J.pop();
   },
 };
@@ -349,7 +351,7 @@ export function build(kind, o = {}) {
   const fn = M[kind]; if (!fn) return null; const J = new Job(kind, o); fn(J);
   const geos = { base: J.K.build(), lit: J.L.build(), a: J.A.build(), b: J.B.build() }, parts = J.things ? bake(J.things.map((t) => t.group)) : null; if (parts) geos.parts = parts;
   for (const t of J.things || []) t.dispose();
-  return { geos, moves: J.moves.map((m) => ({ geo: m.k.build(), at: m.at, ax: m.ax, v: m.v })), h: J.h };
+  return { geos, moves: J.moves.map(({ k, ...m }) => ({ ...m, geo: k.build() })), h: J.h };
 }
 
 // one of them, standing: {group (metres), step(dt, {light, torch, on}), dispose()}.  o.built: made already (shared: not freed here)
@@ -358,13 +360,15 @@ export function stand(kind, o = {}) {
   const g = new THREE.Group(), base = androidMaterial(), mats = [base], lit = {}; g.scale.setScalar(U);
   const put = (geo, mat, par = g) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); par.add(m); return m; };
   put(b.geos.base, base); put(b.geos.parts, base); for (const k of ['lit', 'a', 'b']) if (b.geos[k]) { const m = lit[k] = androidMaterial(); mats.push(m); put(b.geos[k], m); }
-  const spin = b.moves.map((v) => { const q = new THREE.Object3D(); q.position.set(...v.at); g.add(q); put(v.geo, base, q); return [q, v.ax, v.v]; });
-  let t = (o.seed || 1) % 7, on = o.on === false ? 0 : 1;
-  return { group: g, h: b.h * U, mats, spin: spin.map((q) => q[0]), step(dt, s = {}) {
+  const spin = b.moves.map((v) => { const up = new THREE.Object3D(), q = new THREE.Object3D(); up.position.set(...v.at); if (v.tilt) up.rotation.z = v.tilt; g.add(up); up.add(q); put(v.geo, base, q); return [q, v.ax, v.v, v.dy || 0, v.round || 0]; });
+  let t = (o.seed || 1) % 7, on = o.on === false ? 0 : 1, work = -1, been = 0;
+  // work(): it does what it does, once (the press comes down; the gate lets one by)
+  return { group: g, h: b.h * U, mats, spin: spin.map((q) => q[0]), work() { if (work < 0) work = 0; }, step(dt, s = {}) {
     t += dt; on += ((s.on ?? 1) - on) * (1 - Math.exp(-dt * 4)); const w = kind === 'cortex_server' || kind === 'cortex_terminal' ? 0.5 + 0.5 * Math.sin(t * 2.3) * Math.sin(t * 5.1 + 1) : 0.5 + 0.5 * clamp(Math.sin(t * 4.2) * 3, -1, 1);          // (nothing flashes: they come and go)
     for (const m of mats) { m.userData.uLight.value = s.light ?? 1; m.userData.uTorch.value = s.torch || 0; }
     if (lit.lit) lit.lit.userData.uPower.value = on; if (lit.a) lit.a.userData.uPower.value = on * (0.12 + 0.88 * w); if (lit.b) lit.b.userData.uPower.value = on * (1 - 0.88 * w);
-    if (on > 0.05) for (const [q, ax, v] of spin) q.rotation[ax] += v * on * dt;
+    if (on > 0.05) for (const [q, ax, v] of spin) if (v) q.rotation[ax] += v * on * dt;
+    if (work >= 0) { work += dt; const k = clamp(work / 1.9), dn = k < 0.36 ? (k / 0.36) ** 2 : k < 0.52 ? 1 : 1 - (k - 0.52) / 0.48; for (const [q, ax, , dy, round] of spin) { if (dy) q.position.y = dy * dn; if (round) q.rotation[ax] = been + round * clamp(k * 1.6); } if (k >= 1) { work = -1; for (const w of spin) if (w[4]) been += w[4]; } }
   }, dispose() { for (const m of mats) m.dispose(); if (!o.built) free(b); if (g.parent) g.parent.remove(g); } };
 }
 export function free(b) { for (const k in b.geos) if (b.geos[k]) b.geos[k].dispose(); for (const m of b.moves) if (m.geo) m.geo.dispose(); }

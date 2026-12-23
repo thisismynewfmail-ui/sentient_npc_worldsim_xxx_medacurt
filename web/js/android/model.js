@@ -325,7 +325,7 @@ export function loose(look, body, o = {}) {
   if (p.s === 'head') {
     const m = new AndroidModel({ android: 1, head: look, body: body || null, outfit: o.outfit || {}, seed: 3, dirt: 0, sex: 'f' }); m.power = o.on ? 1 : 0;
     g.remove(inner); g.add(m.group); const st = o.state || { ad: { f: body ? 'bust' : 'head', m: 'android_rack', c: o.on ? 1 : 0 }, uncon: !o.on };
-    const up = (dt, q) => m.update(dt, { ...st, ...(q || {}) }, {}); up(0.05);
+    const up = (dt, q, ctx) => m.update(dt, { ...st, ...(q || {}) }, ctx || {}); up(0.05);
     return { group: g, mat: m.mat, model: m, size: [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
   }
   const e = part(p), mat = androidMaterial(), at = (par, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Object3D(); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); par.add(q); return q; }, put = (q, k, d = e) => { if (d.geos[k]) q.add(new THREE.Mesh(d.geos[k], mat)); };
