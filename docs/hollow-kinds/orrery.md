@@ -30,7 +30,8 @@ override, a rescue, a transfer, a dark deck, a broken machine, the vital floor.
 
 The draw ends for good at Hb 11.0 (`med.hb` 0.25), at the session's measure, at a blood loss of 0.12, under 0.6
 consciousness, or after a minute over 130 beats a minute; before that minute is up it only waits for her heart. When it
-ends, her session's end moves up to when the bowl is home, never back.
+ends, her session's end moves up to when the bowl is home, never back. The Cantor takes her out at the same marks, but
+for blood loss: the machine stops itself at 0.12, and only a loss of 0.14 sends for her.
 
 One function (`Orrery.ahead`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
 tick and the far step all read it, so the panel cannot promise less than the machine does.
