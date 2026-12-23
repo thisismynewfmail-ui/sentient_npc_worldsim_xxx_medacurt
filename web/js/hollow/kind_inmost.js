@@ -416,7 +416,7 @@ const KIND = {
     // under her hand
     const top = REST.y - 0.035, half = (x) => [sf(x * 0.32, top - 0.008, REST.z - 0.04), sf(x * 0.43, top - 0.015, REST.z - 0.04), sf(x * 0.54, top - 0.1, REST.z - 0.02), sf(x * 0.57, 0.0, REST.z), sf(x * 0.5, -0.36, -0.14), sf(x * 0.26, -0.6, -0.1)];
     bone.push(ribBand([...half(-1), sf(0, -0.68, -0.08), ...half(1).reverse()], 0.045, { q: far ? 0.4 : 0.6, segs: 16, maxSegs: 34, radial: 6, tip: 1, head: 1, up: [0, 0, 1], twist: 0 }));
-    for (const x of [-1, 1]) bone.push(boneKnot(sf(x * (REST.x + 0.02), REST.y - 0.036, REST.z - 0.035), 0.075, { q: far ? 0.3 : 0.6, seed: 50 + x, sx: 0.85, sy: 0.56, sz: 1.0 }));
+    for (const x of [-1, 1]) bone.push(boneKnot(sf(x * (REST.x + 0.02), REST.y - 0.037, REST.z - 0.043), 0.075, { q: far ? 0.3 : 0.6, seed: 50 + x, sx: 0.85, sy: 0.56, sz: 0.88 }));
     if (!far) {
       // the plate her feet stand on, whatever her height: a tilted scale of chitin ribbed with bone, on two struts of the bracket
       const ft = (x, d, y = 0) => sf(x, FOOT.y - 0.012 + y - d * 0.2, FOOT.z + d);
