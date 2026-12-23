@@ -303,6 +303,8 @@ export const HANDS_CLEAR = Object.freeze({ watch: 0.3, row: 0.2 });
 // the least distance between the unit's hands (each palm and its fingers' ends, and the tip of a long tool in the right one)
 // and the body of any of the held, to the line hips - chest - neck - crown (near) and hips - chest - neck (torso); null with
 // nobody held; and where those points of its hands are. unit and the held are HumanModels, posed.
+// And window.__headless(cam, held, far) - which of the held (their places in the list) a camera within far metres of them shows
+// by the hips, in the middle of the picture, with her head out of it: a close look is at the device's work or at her face.
 export function installHands() {
   window.__hands = (unit, held) => {
     const j = unit.j, B = unit.B, V = (x = 0, y = 0, z = 0) => j.hips.position.clone().set(x, y, z);
@@ -322,6 +324,16 @@ export function installHands() {
     }
     return { near, torso, at: pts.map((p) => [p.x, p.y, p.z]) };
   };
+  window.__headless = (cam, held, far = 3) => held.map((m, i) => {
+    if (!m || !m.j || !m.j.hips || !m.j.head) return -1;
+    const V = (x = 0, y = 0, z = 0) => m.j.hips.position.clone().set(x, y, z);
+    const see = (p) => {
+      const ahead = p.clone().applyMatrix4(cam.matrixWorldInverse).z < 0, q = p.clone().project(cam);
+      return { d: p.distanceTo(cam.getWorldPosition(V())), off: ahead ? Math.max(Math.abs(q.x), Math.abs(q.y)) : Infinity };
+    };
+    const hips = see(m.j.hips.getWorldPosition(V())), head = see(m.j.head.localToWorld(V(0, 4, 0)));
+    return hips.d <= far && hips.off < 0.7 && head.off > 1 ? i : -1;
+  }).filter((i) => i >= 0);
 }
 // In the page, or on three.js alone: window.__lying(T, model, frame) - how someone held lying down lies, as she is posed (T:
 // three.js; model: her HumanModel; frame: the group she lies in, itself not turned). In that frame: the middle of her body

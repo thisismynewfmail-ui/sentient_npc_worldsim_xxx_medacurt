@@ -136,6 +136,8 @@ function serve() {
 // seat's surface - poses.js seat()) or 'floor' (on the floor beside it - seatLow), len: a bed's length}.
 const CASTES = ['cantor', 'pilot', 'seeker', 'reaper', 'keeper', 'wright', 'sentinel', 'drone', 'mask'];
 const VIEWS3 = [[Math.PI + 0.6, '3/4'], [Math.PI / 2, 'side'], [0.5, 'back']];
+// someone lying: turned from where her head is nearest, then her whole length, then from above - never from her feet
+const LYING3 = [[0.7, '3/4'], [Math.PI / 2, 'side'], [Math.PI / 2, 'above', { high: 1.0 }]];
 // the built-in holds' seats (the devices' own: the loom's stool at 0.625, the memory loom's chair at 0.5, the echo's low
 // bench at poses.js ECHO_SEAT under her raised hips, a berth's bed, the cradle's padded bed)
 const SEAT_OF = { stool: { seat: 'stool', h: 0.625, origin: 'seat' }, chair: { seat: 'chair', h: 0.5, origin: 'seat' }, pod: { seat: 'bed', h: 0.32, origin: 'seat', len: 2.0 },
@@ -246,10 +248,10 @@ function sheets(P, info) {
   out.cradle = { cols: 4, say: ['long hair', 'short hair'].map((h) => `the Hush Cradle's pose up close, ${h}: ${STANCE.cradle}, on the padded bed from the front, the side, above and behind; ${HELD}`), rows: [W[3], W[2]].map((app, i) => [[Math.PI, 'front'], [Math.PI / 2, 'side'], [Math.PI + 0.5, 'above'], [0, 'back']].map(([v, n]) => ({
     label: `cradle ${n}`, app, s: held('cradle', { hold: { m: i ? 'doze' : 'drift', ey: i ? 0 : 0.3 } }), light: 'day', view: v, frames: 90, prop: SEAT_OF.bed,
     cam: n === 'above' ? { up: 2.2 } : {} }))) };
-  out.holds = { cols: 3, turned: true, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}${h.prop && h.prop.plain ? ' (it names no seat: a plain one at its kind\'s height)' : ''}; ${HELD}`), rows: HOLDS.map((h, i) => VIEWS3.map(([v, n]) => {
-    const lying = h.k === 'berth' || (info.registered.find((r) => r.name === h.k) || {}).lying;
-    return { label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: lying ? v - Math.PI / 2 : v, prop: h.prop, lying, frames: 90 };
-  })) };
+  out.holds = { cols: 3, turned: true, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}${h.prop && h.prop.plain ? ' (it names no seat: a plain one at its kind\'s height)' : ''}; ${HELD}`), rows: HOLDS.map((h, i) => {
+    const lying = h.k === 'berth' || !!(info.registered.find((r) => r.name === h.k) || {}).lying;
+    return (lying ? LYING3 : VIEWS3).map(([v, n, cam]) => ({ label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: v, cam, prop: h.prop, lying, frames: 90 }));
+  }) };
   // the crowd's figure beside the live model, every kind that seats someone, then a row of looks
   // (their boxes are written from what renderPairs drew: PAIR_SAY and LOOKS_SAY)
   out.standins = { pairs: true, kinds: info.kinds.filter((k) => k.seats > 0).map((k) => k.kind), looks: P.looks, women: W };
@@ -334,8 +336,9 @@ async function renderSheet(page, sheet, clothes) {
     const pose = (cell) => {
       const lt = cell.light === 'night' ? NIGHT : DAY;
       L.uSunDir.value.set(...lt.dir).normalize(); L.uSunColor.value.setRGB(...lt.sun); L.uAmbColor.value.setRGB(...lt.amb); L.uDirect.value = lt.direct;
-      U.uDaylight.value = cell.light === 'night' ? 0.12 : 1.0; U.uMinLight.value = 0.06;
-      U.uSunDir.value.set(...lt.dir).normalize(); U.uSunColor.value.setRGB(...lt.sun.map((v) => v * 0.7)); U.uAmbColor.value.setRGB(...lt.amb.map((v) => v * 0.7));
+      // (the devices' materials get what the game gives them for a person's light, env.js: 0.6 of her sun's, half her sky's)
+      U.uDaylight.value = cell.light === 'night' ? 0.12 : 1.1; U.uMinLight.value = 0.035;
+      U.uSunDir.value.set(...lt.dir).normalize(); U.uSunColor.value.setRGB(...lt.sun).multiplyScalar(0.6 * lt.direct); U.uAmbColor.value.setRGB(...lt.amb).multiplyScalar(0.5);
       U.uFogNear.value = 60; U.uFogFar.value = 200; U.uHaze.value = 0.0005;
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(lt.bg);
@@ -400,14 +403,15 @@ async function renderSheet(page, sheet, clothes) {
       }
       // what she lies on goes under her as she is posed - along her, its middle under hers, its pillow at her head: a pose's
       // origin is its own device's (the berth starts her at her hips; the cradle turns her over on hers, across it)
+      let from = 0;                                                           // (what a lying person's views turn from: her head nearest the camera)
       if (bed) {
         obj.rotation.y = 0;
         const lay = window.__lying(THREE, model, obj);
         bed.position.set(lay.x, 0, lay.z); bed.rotation.y = lay.head;
-        obj.rotation.y = cell.view;
+        if (cell.lying) from = -lay.head;
       }
       const free = () => { model.dispose(); for (const o of own) { o.geometry.dispose(); if (!o.userData.dv) o.material.dispose(); } };   // (the seats' materials are the sheet's)
-      return { scene, obj, model, free };
+      return { scene, obj, model, from, free };
     };
     for (let r = 0; r < rows.length; r++) {
       const x0 = (r % across) * cols * CW, y = Math.floor(r / across) * (CH + 16);
@@ -417,8 +421,8 @@ async function renderSheet(page, sheet, clothes) {
         try {
           if (her && !sheet.turned) { her.free(); her = null; }
           if (!her) her = pose(cell);
-          const { scene, obj, model } = her;
-          obj.rotation.y = cell.view;
+          const { scene, obj, model, from } = her;
+          obj.rotation.y = from + cell.view;
           // the camera, from in front of the picture: on a joint for a close-up, or framing the whole body as posed
           const cm = cell.cam || {};
           scene.updateMatrixWorld(true);
@@ -438,8 +442,8 @@ async function renderSheet(page, sheet, clothes) {
             const hf = Math.atan(Math.tan(15 * Math.PI / 180) * CW / CH);           // the half field of view across
             dist = Math.max((sz.y / 2 + 0.15) / Math.tan(15 * Math.PI / 180), (Math.max(sz.x, sz.z) / 2 + 0.15) / Math.tan(hf)) + Math.max(sz.x, sz.z) / 2 + (cm.pad || 0);
           }
-          const up = cm.up ?? Math.min(1.2, dist * 0.28);
-          camera.position.set(tgt.x + (cm.side || 0), tgt.y + up, tgt.z + dist);
+          const up = cm.high ? dist * Math.sin(cm.high) : cm.up ?? Math.min(1.2, dist * 0.28);       // (high: so far over the horizon, in radians)
+          camera.position.set(tgt.x + (cm.side || 0), tgt.y + up, tgt.z + (cm.high ? dist * Math.cos(cm.high) : dist));
           camera.lookAt(tgt);
           renderer.render(scene, camera);
           g.drawImage(canvas, x, y);
@@ -470,8 +474,10 @@ async function renderPairs(page, sheet, clothes) {
     setReg({ clothes, items: {} });
     const U = BM.makeUniforms();
     const mats = BM.makeMaterials(U, BM.deviceTextures());
-    U.uFogNear.value = 200; U.uFogFar.value = 400; U.uHaze.value = 0.0005; U.uMinLight.value = 0.2;
-    U.uAmbColor.value.setRGB(0.78, 0.84, 0.95); U.uSunColor.value.setRGB(1.0, 0.95, 0.88); U.uSunDir.value.set(-0.35, 0.8, 0.45).normalize();
+    // one day's light on both, the crowd's as the game gives it for a person's (env.js: 0.6 of her sun's, half her sky's)
+    const DIR = [-0.35, 0.8, 0.45], SUN = [1.0, 0.95, 0.88], AMB = [0.78, 0.84, 0.95], DIRECT = 0.75;
+    U.uFogNear.value = 200; U.uFogFar.value = 400; U.uHaze.value = 0.0005; U.uMinLight.value = 0.035; U.uDaylight.value = 1.1;
+    U.uAmbColor.value.setRGB(...AMB).multiplyScalar(0.5); U.uSunColor.value.setRGB(...SUN).multiplyScalar(0.6 * DIRECT); U.uSunDir.value.set(...DIR).normalize();
     const CW = Math.round(240 * zoom), CH = Math.round(260 * zoom);
     const kinds = sheet.kinds, W = sheet.women, cols = sheet.across, down = Math.ceil(kinds.length / cols);
     const out = document.createElement('canvas');
@@ -481,7 +487,7 @@ async function renderPairs(page, sheet, clothes) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const L = P.PERSON_LIGHT;
-    L.uSunDir.value.set(-0.35, 0.8, 0.45).normalize(); L.uSunColor.value.setRGB(1.0, 0.95, 0.88); L.uAmbColor.value.setRGB(0.78, 0.84, 0.95); L.uDirect.value = 0.75;
+    L.uSunDir.value.set(...DIR).normalize(); L.uSunColor.value.setRGB(...SUN); L.uAmbColor.value.setRGB(...AMB); L.uDirect.value = DIRECT;
     const errs = [], info = [];
     kinds.forEach((kind, ci) => {
       const no = sheet.from + ci;

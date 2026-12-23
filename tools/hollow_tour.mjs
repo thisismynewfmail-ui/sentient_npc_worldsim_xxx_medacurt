@@ -38,13 +38,14 @@
 // Into the out dir: <shot>.png; tour.json (what the browser drew on; per shot: draw calls, triangles, programs, the mean
 // frame ms over 30 frames, or over those 6 s hold - the game's own frame with its draw finished, the fps cap lifted while
 // measuring; on SwiftShader an upper bound for a GPU - devices built by tier, batch rows, crowd figures, impostor points,
-// live models, how near the hands of a unit at work come to a captive beside it, devices hidden by deck culling and any drawn
-// on a deck the camera does not see, the camera's deck, the decks and wells it sees, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the automatic gates
-// of CLIENT 10.5: browser and shader errors, failed and flagged shots, the hive founded as asked, kinds live, stand-in shots
-// showing crowd figures, deck shots hiding other decks' devices, hands off the captives - each pass, FAIL, FLAGGED or "not
-// judged" with the reason); index.html; review.md (the gates, the content gate, a look section per kind, a checklist per
-// shot; --review <tour.json> prints it again from a tour's own numbers, no server, no browser); compare.json with --compare
-// (per shot an 8 x 8 average hash and a 64-bin histogram against the earlier run, > 10 bits flagged).
+// live models, how near the hands of a unit at work come to a captive beside it, whether someone held is shown by the hips
+// with her head out of the picture, devices hidden by deck culling and any drawn on a deck the camera does not see, the
+// camera's deck, the decks and wells it sees, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the
+// automatic gates of CLIENT 10.5: browser and shader errors, failed and flagged shots, the hive founded as asked, kinds live,
+// stand-in shots showing crowd figures, deck shots hiding other decks' devices, hands off the captives - each pass, FAIL,
+// FLAGGED or "not judged" with the reason); index.html; review.md (the gates, the content gate, a look section per kind, a
+// checklist per shot; --review <tour.json> prints it again from a tour's own numbers, no server, no browser); compare.json with
+// --compare (per shot an 8 x 8 average hash and a 64-bin histogram against the earlier run, > 10 bits flagged).
 // The server's Python runs as PYTHONDONTWRITEBYTECODE=1 python3 -B. Exit: 0 clean; 1 browser errors, a shot that failed, a
 // hive founded otherwise than asked, or a fatal error; 2 a refused path or word, a shader error, or another failed gate.
 import { spawn } from 'node:child_process';
@@ -105,6 +106,8 @@ function judge(tour) {
   const onHer = hands.filter((h) => (h.row ? h.torso < C.HANDS_CLEAR.row : h.near < C.HANDS_CLEAR.watch));
   if (hands.length) gate(!onHer.length, `units at work beside a captive: ${hands.length} seen, their hands off her${onHer.length ? ' but for ' + names(onHer, (h) => `${h.shot}: ${h.job} at the ${h.kind}, ${h.row ? h.torso : h.near} m`) : ''}`);
   else gate(null, 'a unit\'s hands beside a captive: no unit at work beside one in any shot');
+  const cut = made.filter((r) => r.cut > 0);
+  if (made.some((r) => typeof r.cut === 'number')) gate(cut.length ? 'flag' : true, `no shot shows someone held by the hips with her head out of it${cut.length ? ' - but: ' + names(cut, (r) => r.name) : ''}`);
   if (made.some((r) => r.group === 'dark') && !(tour.darkPower <= 0.15)) gate(null, `the dark shots: the server does not take hollow_admin power (the hive's own stays ${tour.darkPower})`);
   const frames = made.filter((r) => Number.isFinite(r.frameMs)).map((r) => r.frameMs).sort((x, y) => x - y);
   if (frames.length) gate(null, `frame ms: median ${frames[Math.floor(frames.length / 2)]}, worst ${frames[frames.length - 1]} - ${tour.frameNote}`);
@@ -136,6 +139,7 @@ function reviewMd(tour) {
     const auto = [];
     if (r.flagged) auto.push(`FLAGGED: ${r.draws} draws / ${r.tris} tris (650 / 1.2 M)`);
     if (r.errors && r.errors.length) auto.push('browser errors: ' + r.errors.slice(0, 2).join(' | '));
+    if (r.cut) auto.push('FLAGGED: someone held by the hips in the middle of it, her head out of it');
     if (r.group === 'chores' && !r.tend) auto.push('no unit at work in the snapshots here');
     if (r.group === 'dark' && r.notes.length) auto.push(r.notes.join('; '));
     R.push(C.box(`\`${r.file}\` - ${r.what}: ${SHOT_CHECKS[r.group] || (r.group.startsWith('deck') ? DECK_CHECK : 'reads as itself; nothing out of place')}${auto.length ? ' [' + auto.join('; ') + ']' : ''}`));
@@ -580,9 +584,9 @@ async function main() {
         const K = g.hollow && g.hollow.kindDef ? g.hollow.kindDef(t.k) : null, svc = K && K.service, row = !!(svc && (svc[t.j] || svc._)), q = window.__hands(e.model, inHold.get(at(t.at)));
         if (q.near !== null) hands.push({ unit: e.id, kind: t.k, job: t.j, row, posed: (e.model.chore && e.model.chore.style) || null, near: +q.near.toFixed(3), torso: +q.torso.toFixed(3) });
       }
-      const dk = window.__decks(D, window.__plan, g.player.pos[1]);
+      const dk = window.__decks(D, window.__plan, g.player.pos[1]), cut = window.__headless(g.camera, [...inHold.values()].flat()).length;
       return { draws: info.render.calls, tris: info.render.triangles, programs: info.programs ? info.programs.length : null, tiers, batchRows: rows,
-        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hands, deckCulling: dk.culling, hiddenByDecks: dk.hidden,
+        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hands, cut, deckCulling: dk.culling, hiddenByDecks: dk.hidden,
         strayDecks: dk.stray, deck: dk.deck, decksSeen: dk.sees, wells: dk.wells };
     };
     // where a device's model stands (its anchor cell + 0.5, moved by its tile geometry's ax: a v2 device can stand metres

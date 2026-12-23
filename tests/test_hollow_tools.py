@@ -314,6 +314,7 @@ def gate_cases():
         (g, [(K + "chore.near", 0.29)], 2, "FAIL: the unit's hands stay 0.29 m from the nearest captive's body"),
         (g, [(K + "chore.over", 0.1)], 2, "FAIL: the unit's hands stay out of the device"),
         (g, [(K + "chore", {"watch": False, "job": "unjam", "style": "lever", "caste": "wright", "near": 0.19, "torso": 0.19, "over": 0.2})], 2, "captive's chest, abdomen and hips (>= 0.2)"),
+        (g, [(K + "cells.0.cut", True)], 0, "FLAGGED: no picture shows someone by the hips with her head out of it - but: organ occupied - day"),
         (g, [(K + "deviceErrors", ["frame organ: x"])], 2, "FAIL: no device errors"),
         (g, [("summary.shaderErrors", ["ERROR: 0:1"])], 2, "FAIL: shader errors: 1"),
         (g, [("errors", ["error: boom"])], 1, "FAIL: browser errors: 1"),
@@ -339,6 +340,8 @@ def gate_cases():
         (t, [("only", ["chorez"])], 2, "no such group, nor a shot of this hive: chorez"),
         (t, [("only", ["ufo", "surface"])], 0, "FLAGGED: asked for by --only and not in this hive's shot list: ufo"),
         (t, [("shots.1.flagged", True)], 0, "FLAGGED: shots over 650 draws"),
+        (t, [("shots.1.cut", 1)], 0, "FLAGGED: no shot shows someone held by the hips with her head out of it - but: kind_frame"),
+        (t, [("shots.1.cut", 0)], 0, "pass: no shot shows someone held by the hips with her head out of it"),
         ("hollow_people_gallery", [], 0, None),
         ("hollow_people_gallery", [("errors", ["x"])], 1, "FAIL: browser errors: 1"),
         ("hollow_people_gallery", [("lost", ["holds echo: x"])], 1, "not drawn: holds echo: x"),
@@ -445,6 +448,14 @@ const at = (hx, hy, hz) => { const q = window.__hands(model(0, 1.5, [[0.3, 0.6, 
 o.hands = { away: at(-0.3, 0.6, 0), chest: at(0, 1.2, -1.4), crown: at(0, 1.95, -1.4), nobody: window.__hands(model(0, 1.5, [[0, 1, 0], [0, 1, 0]]), []).near };
 const armed = model(0, 1.5, [[0.3, 1.5, 0], [0, 2.5, -1.5]]);                          // (its right hand 0.5 m over her crown, pointing down)
 const bare = window.__hands(armed, [her]).near; armed.chore = { prop: 'wand', show: true };
+// ---- a picture that shows someone by the hips with her head out of it: her whole body, her hips close by, her face, far off,
+// from behind the camera
+{
+  const G = new T.Group(), hips = new T.Object3D(), head = new T.Object3D(); hips.position.y = 0.9; head.position.y = 1.4; head.scale.setScalar(0.05); G.add(hips, head); G.updateMatrixWorld(true);
+  const lone = { j: { hips, head } };
+  const cut = (y, z, ty, far) => { const cam = new T.PerspectiveCamera(45, 4 / 3, 0.05, 50); cam.position.set(0, y, z); cam.lookAt(0, ty, z < 0 ? z - 1 : 0); cam.updateMatrixWorld(true); return window.__headless(cam, [lone, { j: {} }], far).length; };
+  o.headless = { whole: cut(1.2, 2.6, 0.9), hips: cut(1.0, 0.9, 0.9), face: cut(1.6, 0.9, 1.6), far: cut(1.0, 0.9, 0.9, 0.5), behind: cut(0.9, -0.9, 0.9) };
+}
 o.hands.tip = [+bare.toFixed(3), +window.__hands(armed, [her]).near.toFixed(3)];
 // ---- how someone lying lies: a made-up body - trunk, head, and a hidden part that is not hers - laid each way from its feet
 C.installLying();
@@ -546,6 +557,7 @@ def units_checks(o):
     h = o["hands"]
     check(h["away"][0] > 1 and h["chest"][0] < 0.12 and h["chest"][1] == h["chest"][0] and h["crown"][0] < 0.12 and h["crown"][1] > 0.3 and h["nobody"] is None,
           "window.__hands: metres from the hands to a captive's body, her chest told from her head (%s)" % h)
+    check(o["headless"] == {"whole": 0, "hips": 1, "face": 0, "far": 0, "behind": 0}, "window.__headless: a picture of someone's hips with her head out of it is told from one of her whole body or her face (%s)" % o["headless"])
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])

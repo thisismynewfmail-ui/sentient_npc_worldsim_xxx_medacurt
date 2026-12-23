@@ -35,8 +35,8 @@
 //                       near and far (D._drawStats, as test_hollow_factory_client reads them; and the device's groups
 //                       rendered alone: renderer.info), shader errors, programs, pixel coverage and glow hue (the Display
 //                       Stand's method), the largest glow step over 180 frames of power and state flips, how near the
-//                       chore cell's unit brings its hands to a captive, the frame and D.update ms with every kind built,
-//                       crowd figures, and the automatic gates (CLIENT 10.5 (1)), each pass, FAIL, FLAGGED or not judged
+//                       chore cell's unit brings its hands to a captive, the cells that show someone by the hips with her
+//                       head out of the picture, the frame and D.update ms with every kind built, crowd figures, and the automatic gates (CLIENT 10.5 (1)), each pass, FAIL, FLAGGED or not judged
 //   index.html          a contact sheet of every picture with its numbers, failures in red
 //   review.md           the reader's checklist: the gates, the content gate, a look section per kind, a box per picture made
 //                       (every cell, row, panel and effect: CLIENT 10.5); --review <report.json> prints it again from a
@@ -99,6 +99,10 @@ function judge(R) {
     }
     if (typeof r.lightStep === 'number') g(r.lightStep <= 0.25, `the light rule: the largest glow step over 180 frames of power and state flips ${r.lightStep} <= 0.25`);
     if (r.standins) { const n = r.standins.drawn.filter((v) => v === 'standin').length; g(n >= r.standins.places, `stand-ins: ${n} crowd figures for ${r.standins.places} occupied places`); }
+    if (r.people && r.people.length) {
+      const cut = (r.cells || []).filter((c) => c.cut);
+      g(cut.length ? 'flag' : true, `no picture shows someone by the hips with her head out of it${cut.length ? ' - but: ' + cut.map((c) => c.label).join(', ') + ' (the kind\'s own `detail`: aim it at the device\'s work or at her face)' : ''}`);
+    }
     if (r.people) g(r.people.every((p) => p.k), `occupants posed by their kind's hold (${r.people.map((p) => p.k + '/' + p.m).join(', ') || 'none'})`);
     if (r.chore) {
       const c = r.chore, what = c.watch ? `no service row: the ${c.caste} watches` : `the ${c.caste} at "${c.job}" (${c.style})`, need = c.watch ? C.HANDS_CLEAR.watch : C.HANDS_CLEAR.row, d = c.watch ? c.near : c.torso;
@@ -184,7 +188,7 @@ function reviewMd(R) {
       L.push('### The look', '', ...LOOK.map(C.box), '', `### The cells (\`${k}.png\`)`, '');
       for (const c of r.cells || []) {
         const key = Object.keys(CELL_CHECKS).find((x) => c.label.includes(x));
-        L.push(C.box(`${c.label}${key ? ': ' + CELL_CHECKS[key] : ''}${c.bad ? ' (flagged by the tool)' : ''}`));
+        L.push(C.box(`${c.label}${key ? ': ' + CELL_CHECKS[key] : ''}${c.bad ? ' (flagged by the tool)' : ''}${c.cut ? ' (flagged by the tool: her hips in the middle of it, her head out of it)' : ''}`));
       }
       L.push('');
     }
@@ -806,7 +810,8 @@ async function pageSetup({ data, opt }) {
     const [up, dist, el, az, az2] = M.view, dt = M.detail;
     const info = { kind, tier: M.tier, v1: M.v1, stub: M.stub, batch: M.batch, budget: M.budget, lod: M.lod, cells: [], notes: [] };
     const cells = [];
-    const add = (c, label, bad) => { cells.push({ c, label, bad }); info.cells.push({ label, bad: !!bad }); };
+    const held = () => people.filter((e) => e.raw && e.raw.at[0] === so.x && e.raw.at[2] === so.z && e.model.group.visible).map((e) => e.model);
+    const add = (c, label, bad) => { cells.push({ c, label, bad }); info.cells.push({ label, bad: !!bad, cut: window.__headless(cam, held()).length > 0 }); };
     const dev0 = () => devAt(ao);
     const det = [so.x + 0.5 + dt[0], so.y + dt[1], so.z + 0.5 + dt[2]];
     const errs0 = D._errs.size;
