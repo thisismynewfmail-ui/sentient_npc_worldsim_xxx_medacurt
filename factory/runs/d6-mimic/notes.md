@@ -19,3 +19,6 @@
 ## FROM THE COORDINATOR (Dec 23): read before you trust a suite result
 cantor2 and controls_fuzz of 09:51:56-09:53:00 ran on an overwritten tree: rerun both, in your own copy. Details: /tmp/claude-0/s/520430061618/scratchpad/NOTICE_shared_scratch.md
 WIDER (d1-lung reported): every suite you ran in scratchpad/tree from about 09:45 to 09:56 is suspect, not only those two; tests/kinds there was replaced too. Rerun all in d6-mimic-private/.
+
+## FROM THE COORDINATOR (Dec 23, 10:39)
+The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
