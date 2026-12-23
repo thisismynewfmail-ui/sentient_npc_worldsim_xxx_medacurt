@@ -1580,6 +1580,14 @@ def sec_plan_life(seed):
     check(no is None and p.get("trig") == "power" and SOC.plan_for(H, hive, a.id, H.now()) is not None,
           "a better cause since - the light out - is a new chance at once (%s)" % p.get("trig"))
     hive["power"] = 1.0
+    # somebody of it on her way anew: she who found it shut a moment ago does not run it behind her either
+    a.pos, b.pos = [500.5, 64.0, 484.5], [503.5, 64.0, 484.5]
+    p.update({"lead": a.id, "tried": {}})
+    before = SOC.plan_for(H, hive, b.id, H.now())
+    p["tried"] = {b.id: H.now()}
+    after = SOC.plan_for(H, hive, b.id, H.now())
+    check(before and before[1] == a.id and after is None, "the way she found shut she does not run again behind another either (%s -> %s)"
+          % (before, after))
     # her own run for the gate finds it shut: the plan that goes there is no way out either - one that goes elsewhere is
     for at, want in (([500, 64, 469], False), ([520, 64, 490], True)):
         sh["rum"][rid]["at"] = at
@@ -1688,6 +1696,30 @@ def sec_together(seed):
     check(all(n.d.get("hollow_gate") and CM._cm(n)["hope"] < 0.55 for n in (a, b)) and SOC.plan_for(H, hive, b.id, H.now()) is None
           and SOC.plan_for(H, hive, a.id, H.now()) is None, "and both know now that it holds: hope down, the plan's way not run "
           "again at once (%s)" % {n.id: round(CM._cm(n)["hope"], 2) for n in (a, b)})
+    # she comes up to the gate as the other gives it up: hardly a hand on it, but she has seen her give up
+    H = fresh_cm_world(seed)
+    gate_blocks(H, wide=2)
+    a = loose_in(H, "la", 21, (500.5, 64.0, 472.5))
+    b = loose_in(H, "lb", 22, (500.5, 64.0, 484.5))
+    CM._cm(b)["hope"] = 0.6
+    ctx = Doing(H)
+    run, act = CM.HollowEscape(mode="away"), with_(target=a.id, until=60.0)
+    ctx.brains[a.id].current = run
+    ok, r, t, ct = run.start(a, ctx) and act.start(b, ctx), "run", 0.0, None
+    while r == "run" and t < 30.0:
+        t += 0.05
+        H.s.clock.t += 0.05
+        if ctx.brains[a.id].current is not None:
+            if run.phase == "door":
+                run.ct = min(run.ct, 1.0) if ct is None else 99.0      # (she beats on it until the other is just there)
+            if run.step(a, ctx, 0.05) != "run":
+                run.stop(a, ctx)
+                ctx.brains[a.id].current = None
+        r = act.step(b, ctx, 0.05)
+        if ct is None and act.door is not None and act.ct > 0.3:
+            ct = act.ct
+    check(ok and ct and ct < 1.0 and r == "done" and b.d.get("hollow_gate") and CM._cm(b)["hope"] < 0.55, "come up to it as the other "
+          "gives it up, she has seen it hold: she knows as well (at it %.1f s; %s, hope %.2f)" % (ct or -1.0, r, CM._cm(b)["hope"]))
     # a wall between them: she loses her, and nobody is set down beyond it (the game's own Follow does that)
     out = {}
     for cls in (with_, A.Follow):
