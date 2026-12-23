@@ -3,7 +3,7 @@ controls.md 4.1.3, layout.md 4.8).  Ten niches behind sprung grilles: where the 
 Plain data; the panel's verbs and effects are written into it by panel.compile_controls."""
 
 ROW = dict(
-    key="shelfward", name="Shelf Ward", label="Shelf Ward Tier", noun="the shelf ward",
+    key="shelfward", name="Shelf Ward", label="Shelf Ward", noun="the shelf ward",
     describe="One tier of the ward: ten niches cut into ribbed bone, each long enough to lie down in, shut by a black "
              "grille that slides up on sap. Every step taken on the sprung floors winds the springs that hold the "
              "grilles shut.",
@@ -11,7 +11,7 @@ ROW = dict(
     deck=(1,), hall=("shelf_s", "shelf_n"),
     block={"id": 487, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
     slots=10, holds=True, capacity=True, pose="shelfward", crowned=False,
-    recovery=None, care=True, passage=False, free_label="Raise the grille", free_s=2.0, med_drift=False,
+    recovery=None, care=False, passage=False, free_label="Raise the grille", free_s=2.0, med_drift=False,
     # the springs hold the grilles, not the power: the tier's own work opens it when the deck is dark and they are spent
     draw=0.001, idle=0.0, needs_power=False, shed=4,
     # mainspring: a game hour of a woman on her feet, into dev.st.w (the kind's own work); sap: a grille's lift, an event
@@ -70,12 +70,12 @@ ROW = dict(
         "context": ("tone", "calls"),
         "words": {"rest": "lying down in her niche", "pace": "walking the length of her niche", "knock": "knocking on the rib between the niches",
                   "whisper": "whispering to the next niche", "sing": "humming under her breath", "comfort": "talking a neighbour down",
-                  "still": "lying still on purpose", "despair": "curled up with her face to the wall", "watch": "listening at the grille"},
+                  "still": "lying still on purpose", "despair": "curled up with her face to the wall"},
         "pains": "shelfward", "persona": "shelfward",
         "lines": ("enter", "rest", "pace", "knock", "whisper", "sing", "comfort", "still", "despair", "grille", "bowl", "call",
                   "dark", "thread", "phrase"),
     },
     social={"adjacent": "tier", "range": 4.6, "channel": None}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"transport": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=False, distressing=False,
 )
