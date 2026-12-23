@@ -1526,6 +1526,8 @@ def _compile(cls, t, kind, holds, legacy=False):
             sv = C.verbs.get(lk.sigil)
             if sv is None or sv.needs != "sigil":
                 _fail(kind, where + ".sigil", "a declared verb that needs a sigil")
+            if lk.on == "slot" and sv.on != "slot":
+                _fail(kind, where + ".sigil", "a lock per place is opened at its place: its sigil's verb on='slot'")
             sv.opens = lk.l
         if vb.on != lk.on and vb.on != "device":
             _fail(kind, where, "the lock and its verb act on the same place")
@@ -2641,7 +2643,7 @@ def why_not(c, vb, place=None):
         return T.WHY["far"]
     if vb.opens is not None:
         lk = c.C.locks.get(vb.opens)
-        if lk is not None and lock_state(c, lk)["st"] == "open":
+        if lk is not None and _lock_is(c, lk)[0] == "open":
             return T.WHY["lock_open"]
     for r, n in _res_of(vb).items():
         if r in CARE_RESERVE and not reserve_ok(c.hive, r, n):
@@ -2677,15 +2679,30 @@ def _cap_used(c, vb):
 
 
 # ====================================================================== glyph locks (CONTROLS 2.10)
-def lock_epoch(dev, lid):
-    v = (dev.get("locks") or {}).get(lid, 0)
+def lock_key(lock, place=None):
+    """What a lock is kept by - its epoch, its tries, its open state, its pattern: a device's lock its own id, a lock
+    per place (on="slot": ten niches, ten locks - 4.1.3) its id and the place's number, "grille:3"."""
+    return "%s:%d" % (lock.l, place if isinstance(place, int) else 0) if lock.on == "slot" else lock.l
+
+
+def lock_epoch(dev, key):
+    """How often the hive has re-keyed a lock (key: lock_key's).  A place's lock without a count of its own has its
+    device's: a hive saved when the places of a device shared one lock keeps its count."""
+    locks = dev.get("locks") or {}
+    v = locks.get(key)
+    if v is None and isinstance(key, str) and ":" in key:
+        v = locks.get(key.split(":", 1)[0])
     return int(v) if isinstance(v, int) and not isinstance(v, bool) else 0
 
 
-def lock_answer(hive, dev, lock, epoch=None, c=None):
+def lock_answer(hive, dev, lock, epoch=None, c=None, place=None):
     """The lock's pattern from the hive's seed (never stored, never re-rolled): panel_math.lock_pattern; a pins lock's
-    is the original rows (the kind's)."""
-    ep = lock_epoch(dev, lock.l) if epoch is None else epoch
+    is the original rows (the kind's).  A lock per place: `place`'s, else the context's (its focused place), else the
+    first."""
+    if place is None and c is not None:
+        place = c.slot
+    key = lock_key(lock, place)
+    ep = lock_epoch(dev, key) if epoch is None else epoch
     if lock.ltype == "pins":
         if c is None:
             return None
@@ -2697,41 +2714,66 @@ def lock_answer(hive, dev, lock, epoch=None, c=None):
         except Exception:
             errors.report("a Hollow device: a pins lock's rows", who=dev.get("id"))
             return None
-    return PM.lock_pattern(hive.get("seed", 0), str(dev.get("id")), lock.l, ep, lock.ltype, lock.n, lock.k)
+    return PM.lock_pattern(hive.get("seed", 0), str(dev.get("id")), key, ep, lock.ltype, lock.n, lock.k)
 
 
-def _lockrt(D, dev, lid, epoch):
+def _lockrt(D, dev, key, epoch):
     if D is None:
         return None
     lr = D.lockrt
-    key = (dev.get("id"), lid)
-    r = lr.get(key)
+    k2 = (dev.get("id"), key)
+    r = lr.get(k2)
     if not isinstance(r, dict) or r.get("ep") != epoch:
-        r = lr[key] = {"ep": epoch, "tries": 0, "until": 0.0, "open": False}
+        r = lr[k2] = {"ep": epoch, "tries": 0, "until": 0.0, "open": False}
     return r
 
 
-def lock_state(c, lk):
-    """The lock widget's value: {st: shut / open / out, tries, until (real s left), clue, t0}."""
-    ep = lock_epoch(c.dev, lk.l)
-    r = _lockrt(c.D, c.dev, lk.l, ep)
+def _lock_is(c, lk):
+    """(shut / open / out, real s left, its runtime record) of a lock at the context's place."""
+    key = lock_key(lk, c.slot)
+    r = _lockrt(c.D, c.dev, key, lock_epoch(c.dev, key))
     left = 0.0
     if r is not None:
         if r["until"] > c.rt:
             left = r["until"] - c.rt
         elif r["tries"] >= lk.tries:
             r["tries"] = 0
-    st = "out" if left > 0 else ("open" if r is not None and r["open"] else "shut")
-    pat = lock_answer(c.hive, c.dev, lk, ep, c)
+    return "out" if left > 0 else ("open" if r is not None and r["open"] else "shut"), left, r
+
+
+def lock_open(D, dev, lk, place=None):
+    """A lock thrown open without its riddle (a sigil's way past it): open, its tries and its lock-out gone."""
+    key = lock_key(lk, place)
+    r = _lockrt(D, dev, key, lock_epoch(dev, key))
+    if r is not None:
+        r["open"], r["tries"], r["until"] = True, 0, 0.0
+
+
+def lock_state(c, lk):
+    """The lock widget's value: {st, tries, until (real s left), clue, t0}.  st: shut (its input is offered), open, out
+    (locked out), none - shut, but nobody can work it now (a place's lock while nobody is held there, or its verb's own
+    `when`): no live control, `why` says why, and at an empty place no clue either (a dash)."""
+    if lk.on == "slot" and not c.nid:
+        return {"st": "none", "tries": 0, "until": 0.0, "clue": None, "t0": None, "why": T.WHY["empty_place"]}
+    st, left, r = _lock_is(c, lk)
+    why = None
+    if st == "shut":
+        why = why_not(c, c.C.verbs[lk.verb], c.slot if lk.on == "slot" else None)
+        if why is not None:
+            st = "none"
+    pat = lock_answer(c.hive, c.dev, lk, None, c)
     v = {"st": st, "tries": r["tries"] if r is not None else 0, "until": q(left, 1), "clue": q(pat, 3), "t0": None}
     if lk.ltype == "timing":
         v["t0"] = q(pat, 3)
+    if why is not None:
+        v["why"] = why
     return v
 
 
 def clue_st(H, hive, dev):
     """{lock id: clue} for the tile's st.clue (integration N-7): what the device in the world draws, the same as the
-    panel's (the composite's three indices, the pulse order, the timing origin, the drum's rows, the align targets)."""
+    panel's (the composite's three indices, the pulse order, the timing origin, the drum's rows, the align targets); a
+    lock per place has a list, one clue a place."""
     try:
         k, C = kind_of(dev, H, hive)
     except KeyError:
@@ -2739,7 +2781,14 @@ def clue_st(H, hive, dev):
     if not C.locks:
         return {}
     c = Ctx(H, hive, dev, k, C, 0 if C.holds else None, None)
-    return {lid: q(lock_answer(hive, dev, lk, None, c), 3) for lid, lk in C.locks.items()}
+    out = {}
+    for lid, lk in C.locks.items():
+        if lk.on == "slot":                             # (only a pins lock reads the place itself)
+            out[lid] = [q(lock_answer(hive, dev, lk, None, c.at(i) if lk.ltype == "pins" else c, i), 3)
+                        for i in range(int(dev.get("slots") or 0))]
+        else:
+            out[lid] = q(lock_answer(hive, dev, lk, None, c), 3)
+    return out
 
 
 def ensure_clues(H, hive, dev):
@@ -2756,19 +2805,41 @@ def ensure_clues(H, hive, dev):
     return False
 
 
-def rekey(H, hive, dev, lid):
-    """The hive re-keys a forced lock (CONTROLS 2.10, 3.9): epoch + 1 - a new pattern, a new clue - its tries and its
-    open state gone with the old epoch."""
+def rekey(H, hive, dev, lid, place=None):
+    """The hive re-keys a lock (CONTROLS 2.10, 3.9): epoch + 1 - a new pattern, a new clue - its tries, its lock-out and
+    its open state gone with the old epoch.  When the hive finds it forced (alarm.found), or from the kind's own work()
+    as a new round begins (a fresh reel, a mended part): the browsers hear it within a push's time, an open panel shows
+    the new clue.  lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at
+    `place`, or at every place.  The new epoch; None for a lock the kind has not (said once)."""
+    try:
+        C = kind_of(dev, H, hive)[1]
+    except KeyError:
+        return None
+    name, _, at = str(lid).partition(":")
+    lk = C.locks.get(name)
+    if lk is None:
+        errors.note(("panel-rekey", dev.get("kind"), str(lid)), "[hollow] panel: %s has no lock %r to re-key"
+                    % (dev.get("kind"), lid))
+        return None
     locks = dev.get("locks")
     if not isinstance(locks, dict):
         locks = dev["locks"] = {}
-    locks[lid] = lock_epoch(dev, lid) + 1
+    if at.isdigit():
+        place = int(at)
+    if lk.on != "slot":
+        keys = [name]
+    elif isinstance(place, int):
+        keys = [lock_key(lk, place)]
+    else:
+        keys = [name] + [k for k in locks if k.startswith(name + ":")]
+    new = [lock_epoch(dev, k) + 1 for k in keys]
+    locks.update(zip(keys, new))
     try:
         if ensure_clues(H, hive, dev):
-            H.devices.touch(dev, now=True)
+            H.devices.touch(dev)
     except Exception:
         errors.report("a Hollow device: a re-keyed lock's clue", who=dev.get("id"))
-    return locks[lid]
+    return new[0]
 
 
 # ====================================================================== the legacy adapter (CONTROLS 2.16)
@@ -3210,7 +3281,7 @@ def offer(H, hive, dev, vals, focus, tab, rows=None, D=None, cell=None, S=None, 
                 place = focus if lk.on == "slot" else None
                 cp = c if place == c.slot else c.at(place)
                 vb = C.verbs.get(lk.verb)
-                if vb is not None and why_not(cp, vb, place) is None:
+                if vb is not None:                      # (shut: lock_state asked why_not; none: nobody can work it)
                     entries[(vb.v, place)] = _arg_offer(cp, vb)
     for place, ds in dials.items():
         entries[("dial", place)] = ArgOffer("dials", ds, 0.0)
@@ -3579,7 +3650,7 @@ def _precondition(c, vb, a, place, arg):
         why = _step_ready(c, C, a, place)
     if why is None:
         lk = C.lock_by_verb.get(a)
-        if lk is not None and vb.opens is None and lock_state(c, lk)["st"] == "open":
+        if lk is not None and vb.opens is None and _lock_is(c, lk)[0] == "open":
             why = T.WHY["lock_open"]
     return ("precondition", why) if why is not None else (None, None)
 
@@ -3801,10 +3872,10 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         code, text, need, arg = lock_try(D, c, lk, arg)
         if code is not None:
             return _result(D, conn, cell, rid, a, place, code, text, need=need)
-        forced.append(lk.l)
+        forced.append(lock_key(lk, place))
         lock_text = lk.ok_text
-    if vb is not None and vb.opens is not None:
-        forced.append(vb.opens)
+    if vb is not None and C.locks.get(vb.opens) is not None:
+        forced.append(lock_key(C.locks[vb.opens], place))
     # 10. the effect, watched by the monitor (CONTROLS 3.10)
     try:
         m0 = _measure(c)
@@ -3876,7 +3947,8 @@ def _after_alarm(D, c, vb, a, forced):
     eff = vb.effect if vb.cls == "sabotage" else None
     if vb.v == "ov_open":
         eff, found = "(step)", max(found, OV_FOUND)
-    lk_found = max([C_lock.found for C_lock in (c.C.locks.get(x) for x in forced) if C_lock is not None] or [0.0])
+    lk_found = max([C_lock.found for C_lock in (c.C.locks.get(x.split(":", 1)[0]) for x in forced)
+                    if C_lock is not None] or [0.0])
     if vb.cls == "sabotage" or found > 0 or forced:
         # (every sabotage leaves its record - a cracked housing, a step of a sequence abandoned halfway - for the hive
         # to find, with who did it and the effect's window: audit F1(1); a loot or a lock with a found level too)
@@ -3950,10 +4022,8 @@ def _effect(D, conn, c, vb, a, place, arg):
         _draw(hive, vb.draws)
     if vb.opens is not None:
         lk = C.locks.get(vb.opens)
-        r = _lockrt(D, dev, vb.opens, lock_epoch(dev, vb.opens))
-        if r is not None:
-            r["open"], r["tries"] = True, 0
         if lk is not None:
+            lock_open(D, dev, lk, place)
             log(D, dev, "lock_open")
     return "ok", text, extra
 
@@ -4016,11 +4086,11 @@ def lock_try(D, c, lk, arg):
     """Step 9: a lock's answer (CONTROLS 2.10).  (None, None, None, the argument the effect gets) when right - the lock
     opens, its tries reset; (wrong) with the lock's line; (locked_out, need) after the third wrong (30 real s, a dry
     clack heard within 16 m)."""
-    ep = lock_epoch(c.dev, lk.l)
-    r = _lockrt(D, c.dev, lk.l, ep)
+    key = lock_key(lk, c.slot)
+    r = _lockrt(D, c.dev, key, lock_epoch(c.dev, key))
     if r["until"] > c.rt:
         return "locked_out", None, r["until"] - c.rt, arg
-    pat = lock_answer(c.hive, c.dev, lk, ep, c)
+    pat = lock_answer(c.hive, c.dev, lk, None, c)
     if lk.ltype == "align":
         return None, None, None, PM.align_quality(pat, arg)
     if lk.ltype == "timing":
