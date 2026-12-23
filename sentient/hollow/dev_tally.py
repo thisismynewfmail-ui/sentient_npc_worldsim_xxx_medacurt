@@ -10,7 +10,8 @@ knows only from bands:
         t     the clock time of the last reading; q the quiet seconds since, counted only while the drum turns
         dim   no reading for DIM_IN (she is in the world) or DIM_OUT (out of it)
         also  silent (its alarm cut by the player), stray (a loose band answers for it), fd (dark until, by a hand), hush
-              (it fell quiet while the player was hidden from the Hollow: its glass goes dark and nobody is told, F-6)
+              (it was last heard before the player came out of hiding from the Hollow: its glass goes dark and nobody is
+              told, F-6)
 
 One count (work, once a beat):
   1. a tangled drum, a dark deck, a broken or switched-off spindle counts nothing.  Nothing is forgotten and nothing is
@@ -18,7 +19,9 @@ One count (work, once a beat):
   2. every captive whose band is on is read where she is.
   3. a band with no wrist in it - a blank one from the tray, lying in a hall or carried through one - answers for the vial
      that last lost its own: the count shows her where the band is (the decoy).  A band the hidden (creative) player
-     carries is not read at all, and one lying about while the player is hidden calls nobody (F-6).
+     carries is not read at all, and one that lay about while the player was hidden calls nobody (F-6).
+     The hiding is noted on every beat, whether the drum turns or not (note_hidden): what was done then under a tangled
+     drum or in a dark deck is as little cried out when it turns again.
   4. a vial unread too long goes dim: the missing alarm, with her last place.
   5. what the colours ask for are the rounds (rounds()): a Keeper reads them at the lectern (read_rounds) and asks the
      Cantor for a rest for the drained and the strengthless.  Care never waits for this: with the drum tangled the Keepers
@@ -60,6 +63,8 @@ ROUND_AGAIN = 4 * GAME_HOUR    # one woman is not called for twice within this
 BAND_H = 0.5               # blank bands budded a game hour ...
 BAND_CAP = 12.0            # ... up to the hooks there are
 BAND_SEED = 4.0            # hanging there when the spindle is new
+HID_BANDS = 24             # lone bands remembered as laid with the player hidden ...
+SAME_SPOT = 0.6            # ... each known again by where it lies (m)
 ROWS = 8                   # rounds shown on the panel
 
 # what a colour asks for: why -> (the round's word, the kinds it may go to, the best first)
@@ -127,6 +132,14 @@ def place_words(hive, rec):
     return "the surface" if d == 0 else "deck %d" % d
 
 
+def hall_words(rec):
+    """Her hall as the finder's one short line has it: no article, and no deck in brackets where the panel adds the deck."""
+    w = place_words(None, rec)
+    if w.startswith("The "):
+        w = w[4:]
+    return w.split(" (")[0] if isinstance(rec.get("deck"), int) else w
+
+
 def _hall_at(H, hive, pos):
     try:
         g = ROUTE.graph(H, hive)
@@ -164,13 +177,20 @@ def _row_ok(r):
     return isinstance(r, dict) and isinstance(r.get("nid"), str) and isinstance(r.get("why", ""), str)
 
 
+WORDS = ("stray", "dev", "kind", "hall")                 # the fields of a row that are a key or nothing
+
+
 def census(hive):
-    """The hive's census; rows that no band can have written are dropped."""
+    """The hive's census; rows that no band can have written are dropped, and fields that are no key are emptied."""
     c = hive.get("census")
     if not isinstance(c, dict):
         c = hive["census"] = {}
     for band in [b for b, r in c.items() if not _row_ok(r)]:
         c.pop(band)
+    for r in c.values():
+        for k in WORDS:
+            if k in r and not isinstance(r[k], (str, type(None))):
+                r[k] = None
     return c
 
 
@@ -254,9 +274,15 @@ def _proc(dev, key, d=None):
     return f_(pr.get(key), d) if isinstance(pr, dict) else d
 
 
+def _freeze(hive):
+    """The ledger's frozen lines, a dict whatever a save holds there."""
+    eco = hive.get("eco")
+    fz = eco.get("freeze") if isinstance(eco, dict) else None
+    return fz if isinstance(fz, dict) else {}
+
+
 def _tangled(hive, dev, now):
-    fz = ((hive.get("eco") or {}).get("freeze") or {}).get("census") if isinstance(hive.get("eco"), dict) else None
-    return f_(now) < max(_proc(dev, "tangle_until", -1e18), f_(fz, -1e18))
+    return f_(now) < max(_proc(dev, "tangle_until", -1e18), f_(_freeze(hive).get("census"), -1e18))
 
 
 def turning(hive, dev, now):
@@ -267,6 +293,46 @@ def turning(hive, dev, now):
         return ECO.band(hive, dev) != "failed" if ECO.is_v2(hive) else f_(hive.get("power"), 1.0) > 0.05
     except Exception:
         return True
+
+
+def lone_bands(H, hive):
+    """[(key, pos, entity or None)] of the blank bands the drum can hear: lying in the hive, or in the player's
+    pack inside it (never a hidden player's: F-6)."""
+    out = []
+    s = H.s
+    p = getattr(s, "player", None)
+    try:
+        r = f_(hive.get("r"), 44.0) + 40.0
+        for e in s.entities.near((f_(hive.get("x")), f_(hive.get("y")), f_(hive.get("z"))), r):
+            it = getattr(e, "item", None)
+            if isinstance(it, dict) and it.get("k") == "hive_band" and f_(it.get("n"), 1.0) >= 1 and _inside(H, hive, e.pos):
+                out.append((str(e.id), [f_(v) for v in e.pos], e))
+    except Exception:
+        errors.report("the Tally Spindle: listening for lone bands", who=hive.get("id"))
+    if p is not None and not player_hidden(s) and _carries_band(p) and _inside(H, hive, p.pos):
+        out.append(("carried", [f_(v) for v in p.pos], None))
+    out.sort(key=lambda b: b[0])
+    return out
+
+
+def note_hidden(H, hive, dev, now=None):
+    """The player is hidden from the Hollow now (creative mode): kept on the drum, turning or not, so that nothing done up
+    to this moment is ever cried out (F-6).  proc.hid_t is when, proc.hid_b where the lone bands lay then (an entity's id
+    does not outlive a save; a band on the floor stays where it is)."""
+    pr = _part(dev, "proc")
+    pr["hid_t"] = round(f_(H.now() if now is None else now), 1)
+    pr["hid_b"] = [[round(v, 2) for v in pos] for _k, pos, ent in lone_bands(H, hive) if ent is not None][:HID_BANDS]
+
+
+def _hid_spots(dev):
+    b = (dev.get("proc") or {}).get("hid_b") if isinstance(dev.get("proc"), dict) else None
+    return [[f_(v) for v in p] for p in b if isinstance(p, (list, tuple)) and len(p) == 3] if isinstance(b, list) else []
+
+
+def _hidden_then(H, dev, r, pos=None):
+    """Did this vial fall quiet, or was the lone band at pos laid down, with the player hidden - now or then?"""
+    return (player_hidden(H.s) or f_(r.get("t"), -1e18) <= _proc(dev, "hid_t", -1e19)
+            or pos is not None and any(math.dist(p, pos) <= SAME_SPOT for p in _hid_spots(dev)))
 
 
 def _in_hive_rec(c):
@@ -362,6 +428,11 @@ class Tally(Kind):
         if st.get("tg") and not tg:
             self._loosen(H, hive, dev)
         st["tg"] = tg
+        if player_hidden(H.s):
+            note_hidden(H, hive, dev, now)
+        elif pr.get("hid_b"):                            # (picked up since: the place means nothing any more)
+            left = [p for _k, p, ent in lone_bands(H, hive) if ent is not None]
+            pr["hid_b"] = [q for q in _hid_spots(dev) if any(math.dist(p, q) <= SAME_SPOT for p in left)]
         if turning(hive, dev, now):
             self._bud(dev, dtc)
             read = self._read(H, hive, dev, now)
@@ -442,25 +513,6 @@ class Tally(Kind):
                 cz.pop(band)
 
     # ---------------------------------------------------------------------------------------- bands without a wrist
-    def _lone_bands(self, H, hive):
-        """[(key, pos, entity or None)] of the blank bands the drum can hear: lying in the hive, or in the player's
-        pack inside it (never a hidden player's: F-6)."""
-        out = []
-        s = H.s
-        p = getattr(s, "player", None)
-        try:
-            r = f_(hive.get("r"), 44.0) + 40.0
-            for e in s.entities.near((f_(hive.get("x")), f_(hive.get("y")), f_(hive.get("z"))), r):
-                it = getattr(e, "item", None)
-                if isinstance(it, dict) and it.get("k") == "hive_band" and f_(it.get("n"), 1.0) >= 1 and _inside(H, hive, e.pos):
-                    out.append((str(e.id), [f_(v) for v in e.pos], e))
-        except Exception:
-            errors.report("the Tally Spindle: listening for lone bands", who=hive.get("id"))
-        if p is not None and not player_hidden(s) and _carries_band(p) and _inside(H, hive, p.pos):
-            out.append(("carried", [f_(v) for v in p.pos], None))
-        out.sort(key=lambda b: b[0])
-        return out
-
     def _strays(self, H, hive, dev, dtc, now, read):
         """A lone band answers for the vial that last lost its own, until a Keeper stands over it."""
         cz = census(hive)
@@ -468,7 +520,7 @@ class Tally(Kind):
                 and not r.get("fooled")]
         if not lost:
             return
-        bands = self._lone_bands(H, hive)
+        bands = lone_bands(H, hive)
         if not bands:
             return
         kept = {r.get("stray"): b for b, r in lost if r.get("stray")}
@@ -478,7 +530,7 @@ class Tally(Kind):
             if band is None or band in read:
                 continue
             r = cz[band]
-            if player_hidden(H.s):
+            if _hidden_then(H, dev, r, pos if ent is not None else None):
                 r["hush"] = True                         # (F-6: whatever comes of this band, the hive is not told)
             if self._found(H, hive, r, pos, ent, dtc, now):
                 self._take(H, hive, dev, r, ent)
@@ -543,7 +595,7 @@ class Tally(Kind):
             if band in read:
                 continue
             nid = r["nid"]
-            if player_hidden(H.s):
+            if _hidden_then(H, dev, r):
                 r["hush"] = True                         # (F-6: it may be the hidden player's doing, and no band can say)
             r["q"] = round(f_(r.get("q")) + dtc, 1)
             r.pop("stray", None)
@@ -639,9 +691,7 @@ class Tally(Kind):
         now = H.now() if now is None else f_(now)
         if not _tangled(hive, dev, now):
             return False
-        fz = (hive.get("eco") or {}).get("freeze")
-        if isinstance(fz, dict):
-            fz.pop("census", None)
+        _freeze(hive).pop("census", None)
         self._loosen(H, hive, dev)
         return True
 
@@ -665,8 +715,9 @@ class Tally(Kind):
                 "drum": drum, "spare": _spare(dev), "rounds": rows}
 
     def find(self, H, hive, dev, q, by, page):
-        """The census as the vials tell it: the framework's rows, each with the hall she was read in, and in its note (a
-        line of its own on the panel, up to 60 characters) the vial's state, when it was read, and whose kin she is."""
+        """The census as the vials tell it: the framework's rows, each with the hall she was read in and nothing before it
+        (the panel's line holds some thirty letters, the deck among them), and in its note (up to 60, on lines of its own)
+        the vial's state, when it was read, and whose kin she is or, else, her town."""
         census(hive)
         rows = P.census_rows(H, hive, q, by, H.devices)
         for r in rows:
@@ -674,9 +725,9 @@ class Tally(Kind):
             col = DIM if rec.get("dim") else int(f_(rec.get("col"))) % 4
             r["tone"] = (0, 1, 3, 0, 2)[col]
             word = "dark" if col == DIM else "%s, %s" % (COLOURS[col], rec.get("why") or "well")
-            r["note"] = " - ".join(x for x in (word, r.get("ago"), r.get("note")) if x)[:60]
-            r["ago"] = None                              # (said in the note, where it is not cut off)
-            r["place"] = place_words(hive, rec) if rec.get("hall") or not isinstance(rec.get("deck"), int) else None    # (the panel adds the deck)
+            r["note"] = " - ".join(x for x in (word, r.get("ago"), r.get("note") or r.get("town")) if x)[:60]
+            r["ago"] = r["town"] = None                  # (said in the note, where they cut nothing off)
+            r["place"] = hall_words(rec) if rec.get("hall") else None if isinstance(rec.get("deck"), int) else "no known place"
         return rows
 
     # -------------------------------------------------------------------------------------------- the player's hand

@@ -3,6 +3,7 @@ every kind): the vials dim after 60 clock seconds in the world and a game day ou
 place, the rounds a Keeper reads, the decoy band that works once, the hidden player's silence, a tangle that forgets
 nothing and never stops care, the panel's hands."""
 import copy
+import json
 import math
 import os
 
@@ -311,9 +312,13 @@ def checks(ctx):
            or set(note) == {k, kf} and note[k].startswith("green, well - seen "),
            "find: a row a vial, its colour, her state and when it was read on a line of their own (%s)" % note)
         ck(all(len(r["note"]) <= 60 and (r["place"] is None or len(r["place"]) <= 40) for r in rows) and
-           {r["band"]: r["place"] for r in rows}[k] == "The Recovery Wing",
+           {r["band"]: r["place"] for r in rows}[k] == "Recovery Wing",
            "... and the hall alone for her place: nothing the browser would cut (%s)" % [r["place"] for r in rows])
         p.close()
+        from sentient.hollow.hive2 import ROOM_TITLES
+        row = [r for r in rows if r["band"] == k][0]
+        long = [w for w in ("%s, deck 3" % T.hall_words({"hall": h, "deck": 3}) for h in ROOM_TITLES) if len(w) > 30 or w.startswith("The ")]
+        ck(not long and not row["town"] and not row["ago"], "... no hall's line is longer than thirty letters with its deck, and nothing stands before it (%s)" % long)
         c = Row(b, k)
         cf = Row(b, kf)
         V = {v.v: v for v in b.k.controls.verbs}
@@ -376,6 +381,88 @@ def checks(ctx):
         finally:
             undo()
             undo2()
+
+    # ---- ... nor what was done then under a drum that counted nobody: tangled, or on a dark deck; nor after a save
+    for how in ("tangled", "dark", "tangled, saved"):
+        for hidden in (False, True):
+            b = ctx.bed(others=("cradle",))
+            her = b.put("rested", dev=b.other("cradle"))
+            k = band(b, her)
+            b.far(5.0)
+            if hidden:
+                b.H.s.player.gamemode = "creative"
+            if how == "dark":
+                b.band("failed")
+            else:
+                b.act("tangle")
+            b.let_out(her, "freed")
+            b.H.escaped(her.nid, b.hive) if hasattr(b.H, "escaped") else lost(her)
+            b.far(5.0)
+            b.H.s.player.gamemode = "survival"
+            if how == "tangled, saved":
+                b.dev["proc"], b.hive["census"] = json.loads(json.dumps(b.dev["proc"])), json.loads(json.dumps(b.hive["census"]))
+            got, undo = alarms(b)
+            ears, undo2 = told(b)
+            try:
+                b.far(T.TANGLE_S, steps=10)
+                if how == "dark":
+                    b.band("full")
+                b.far(T.DIM_IN + 30.0, steps=18)
+                ck(T.turning(b.hive, b.dev, b.now) and b.hive["census"][k]["dim"] and
+                   (len(got), len(ears)) == ((0, 0) if hidden else (1, 1)),
+                   "freed by the %s player with the drum %s: it turns again and the hive is %s (%s)"
+                   % (("hidden", how, "not told", got) if hidden else ("seen", how, "told", len(got))))
+                if her.nid not in b.hive["captives"]:
+                    b.hive["captives"].append(her.nid)
+                band(b, her)
+                b.far(5.0)
+                ck(not b.hive["census"][k]["dim"], "... taken again: her vial glows")
+                lost(her)
+                n = len(got)
+                b.far(T.DIM_IN + 10.0, steps=14)
+                ck(len(got) == n + 1, "... heard again and truly lost: told")
+            finally:
+                undo()
+                undo2()
+
+    # ---- a band laid down hidden while the drum stood: nobody is sent for it afterwards, not for a woman lost later either
+    for hidden in (False, True):
+        for late in (False, True):
+            b = ctx.bed()
+            her = b.woman("rested")
+            k = band(b, her)
+            fl = floor(b)
+            b.far(5.0)
+            if hidden:
+                b.H.s.player.gamemode = "creative"
+            b.act("tangle")
+            spot = [b.dev["a"][0] + 1.5, b.dev["a"][1] + 0.0, b.dev["a"][2] - 1.5]
+            fl.things["e1"] = Lying("e1", spot)
+            if not late:
+                lost(her)
+            b.far(5.0)
+            b.H.s.player.gamemode = "survival"
+            u = keeper_at(b, [spot[0] + 20.0, spot[1], spot[2]])
+            got, undo = alarms(b)
+            ears, undo2 = told(b)
+            try:
+                b.far(T.TANGLE_S, steps=10)
+                fl.things["e9"] = fl.things.pop("e1")       # (after a load the band has another id)
+                fl.things["e9"].id = "e9"
+                b.far(5.0)
+                lost(her)
+                b.far(T.STRAY_CALL + 20.0, steps=12)
+                ck([e[0] for e in ears] == ([] if hidden else ["stray"]) and not got,
+                   "a band laid by the %s player under a tangled drum, she %s: %s"
+                   % ("hidden" if hidden else "seen", "lost later" if late else "lost then", "nobody is sent" if hidden else "the Keepers are sent"))
+                u.pos = list(spot)
+                b.far(5.0)
+                ck(not fl.things and b.hive["census"][k]["dim"] and len(got) == (0 if hidden else 1), "... found: %s" % ("nobody is told" if hidden else "told once"))
+                b.far(1.0)
+                ck(not b.dev["proc"].get("hid_b"), "... and its place is forgotten with it")
+            finally:
+                undo()
+                undo2()
 
     # ---- a lone band on the floor while the player is hidden: nobody sent, nobody told, though nothing says whose it is
     for hidden in (False, True):
@@ -455,14 +542,19 @@ def checks(ctx):
     bad = []
     for where, junk in (("tray", ({"census": "x"}, {"census": None}, {"census": math.nan}, {"census": -5}, None, [])),
                         ("st", (None, {"c": "x", "sort": "y", "tg": "z", "dimv": None, "bd": []})),
-                        ("proc", (None, {"tangle_until": "x", "dim_t": None, "sort_t": [], "due": "q"})),
+                        ("proc", (None, {"tangle_until": "x", "dim_t": None, "sort_t": [], "due": "q"}, {"hid_t": "x", "hid_b": 5}, {"hid_b": [1, ["a"], ["x", None, 2]]})),
                         ("census", ([], {"a": None}, {"a": {}}, {"a": {"nid": [1]}}, {"a": {"nid": "w0", "col": 1, "why": ["x"]}},
                                     {"a": {"nid": "w0", "col": 2, "why": "drained", "name": " ", "deck": "2", "q": "y", "pos": "zz"}},
-                                    {"a": {"nid": "w0", "col": math.inf, "hall": 7, "name": None}}))):
+                                    {"a": {"nid": "w0", "col": math.inf, "hall": 7, "name": None}},
+                                    {"a": {"nid": "w0", "stray": ["a"]}}, {"a": {"nid": "w0", "stray": {}, "calls": "x", "called": []}},
+                                    {"a": {"nid": "w0", "why": "hungry", "col": 1, "kind": ["x"], "dev": [1]}}, {"a": {"nid": "w0", "hall": {"a": 1}, "dev": {}}}))):
         for v in junk:
             for first in ("work", "vals", "find", "read", "collect"):
                 b = ctx.bed()
-                band(b, b.woman("rested"))
+                her = b.woman("rested")
+                band(b, her)
+                spot = [b.dev["a"][0] + 1.5, b.dev["a"][1], b.dev["a"][2] - 1.5]
+                floor(b).things["e1"] = Lying("e1", spot)       # (a lone band lies there: the count of the loose ones is walked too)
                 (b.hive if where == "census" else b.dev)[where] = copy.deepcopy(v)
                 does = {"work": lambda: b.k.work(b.H, b.hive, b.dev, 5.0, b.now), "vals": lambda: b.k.vals(b.H, b.hive, b.dev, None, None, None),
                         "find": lambda: b.k.find(b.H, b.hive, b.dev, "a", "name", 0), "read": lambda: b.k.read_rounds(b.H, b.hive, b.dev, by="hive"),
@@ -513,7 +605,7 @@ def checks(ctx):
     # ---- the body in the browser: what it shows is what the hive's tile says
     r = ctx.node(CLIENT, {"three": "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "web", "lib", "three.module.min.js"))})
     if r is not None:
-        ck(r["teeth"][0] > 5 and r["teeth"][1:] == [0, 0, 0], "the drum turns with power, and stands without (0), in a dark deck (0.04) and tangled (%s)" % r["teeth"])
+        ck(r["teeth"][0] > 5 and r["teeth"][1:] == [0, 0, 0, 0], "the drum turns with power, and stands without (0), in a dark deck (0.04), tangled and switched off (%s)" % r["teeth"])
         ck(r["lit"] > 0.5 and r["dark"] <= 0.15, "a broken drum's lights sink (%.2f, then %.2f)" % (r["lit"], r["dark"]))
         ck(r["step"] <= 0.201, "... and none of them jumps (%.3f a frame)" % r["step"])
         ck(r["bands"] == [0, 4, 12, 12, 0, 0, 0], "as many bracelets hang on the comb as bands are spare (%s)" % r["bands"])
@@ -531,7 +623,7 @@ const D = { S: { g: {}, m: mat }, _nearGroup: (v, to) => { const g = new THREE.G
 const make = (st, pw = 1) => { const dev = { st: Object.assign({ c: [0.5, 0.2, 0.1, 0.1, 0.1], sort: 0, tg: 0, dimv: 0, bd: 4 }, st), cfg: {}, u: { uLL: {}, uGlowC: {} }, seed: 7, pw, pwK: 1, glowK: 1, ph: 0, gBroken: false }, v = { grp: new THREE.Group() }; K.build(D, dev, v); return [dev, v]; };
 let t = 0;
 const run = (dev, v, s) => { for (let k = 0; k < s * 20; k++) { t += 0.05; K.frame(D, dev, v, { t, dt: 0.05, full: true }); } };
-const teeth = [[{}, 1], [{}, 0], [{}, 0.04], [{ tg: 1 }, 1]].map(([st, pw]) => { const [d, v] = make(st, pw); run(d, v, 4); const a = v.tooth; run(d, v, 30); return v.tooth - a; });
+const teeth = [[{}, 1], [{}, 0], [{}, 0.04], [{ tg: 1 }, 1], [{ on: false }, 1]].map(([st, pw]) => { const [d, v] = make(st, pw); run(d, v, 4); const a = v.s.tooth; run(d, v, 30); return v.s.tooth - a; });
 const [dev, v] = make({}); run(dev, v, 20);
 const dvs = [v.dropDv, v.haloDv, v.deskDv], lit = Math.min(...dvs.map((x) => x.uI)), on = (a, i) => Math.max(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) > 0.3, columns = [0, 0, 0, 0, 0], vials = Array.from(v.have);
 for (let i = 0; i < 50; i++) if (on(v.desk.instanceColor.array, i)) columns[Math.floor(i / 10)]++;

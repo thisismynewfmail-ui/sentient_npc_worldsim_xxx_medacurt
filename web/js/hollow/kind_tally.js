@@ -260,7 +260,7 @@ const KIND = {
     v.want = new Int16Array(5); v.have = new Int16Array(5); v.c = new Float32Array(5).fill(-1);
     v.drops.instanceColor.array.fill(0); v.halos.instanceColor.array.fill(0);
     // the script that winds up the drum
-    v.swarmDv = { uColor: dev.u.uGlowC, uI: 0, uCells: COLS, uTw: 0.12, uScroll: 0, uSeed: dev.seed % 17 };
+    v.swarmDv = { uColor: dev.u.uGlowC, uI: 1e-4, uCells: COLS, uTw: 0.12, uScroll: 0.01, uSeed: dev.seed % 17 };
     v.swarm = D._mesh(S.g.tallySwarm, S.m.glyph, v.swarmDv, near); v.swarm.position.set(0, 0, CZ); v.swarm.renderOrder = 11; v.swarm.visible = false;
     // the lectern's five columns, a notch a tenth of the drum, each in its vials' colour
     v.deskDv = { uColor: rawCol(1, 1, 1), uI: 0 };
@@ -278,52 +278,85 @@ const KIND = {
     v.hoodDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.13, 0.1), uAlpha: 0.7, uVeinC: rawCol(0.4, 0.12, 0.08), uVein: 0.75, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0, uK: 1.4 });
     D._mesh(S.g.tallyHood, S.m.mv('membF', 'BREATHE'), v.hoodDv, near).renderOrder = 8;
     v.tie = D._mesh(S.g.tallyTie, S.m.sinew, dev.u, near); v.tie.position.set(0, 0, CZ); v.tie.visible = false;
-    v.s = { step: 0.01, turn: 0.01, base: 0.01, run: 0.01, kick: 0.01, swarm: 0.01, breath: 0.01, miss: 0.01 };
+    v.s = { step: 0.01, tooth: 0.5, base: 0.01, run: 0.01, kick: 0.01, swarm: 0.01, breath: 0.01, miss: 0.01, glow: 0.6 };
     v.bands.count = hung(dev.st);
     // until devices.js darkens what stands broken (needs.md): it calls no frame() for a broken device, so its lights sink here,
     // where they are drawn
-    v.halos.onBeforeRender = function (re, sc, cam, geo, mat) { if (dev.gBroken) lights(dev, v, 0); APPLY.call(this, re, sc, cam, geo, mat); };
-    v.sort = dev.st.sort; v.dimv = dev.st.dimv; v.tg = !!dev.st.tg; v.out = -1; v.tooth = 0; v.heard = 0;
+    v.halos.onBeforeRender = function (re, sc, cam, geo, mat) { if (dev.gBroken) lights(dev, v); APPLY.call(this, re, sc, cam, geo, mat); };
+    v.heard = v.s.tooth;
+    v.q = new Int32Array(6); v.q[OUT] = -1; v.q[SORT] = count(dev.st.sort); v.q[DIMV] = count(dev.st.dimv);
+    v.pal = PAL.hive;
+    state(dev.st, dev.cfg, v, v.q);
   },
 
+  // (the tile and the looks are read in one small place and the rest goes by v.q: a tile of another shape, a vial gone dark, a
+  // tangle cost that place a moment, not the whole machine)
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, tg = !!st.tg, run = tg || dev.pw < 0.05 ? 0 : dev.pwK;     // (as the server's turning(): a dark deck counts nobody)
-    // 1. the drum: an escapement - it falls from one tooth to the next; tangled, it strains and does not move; freed, it jerks
-    if (v.tg && !tg) s.kick = 1;
-    v.tg = tg;
-    s.run += ((run > 0.12 ? run : 0) - s.run) * (1 - Math.exp(-dt * (tg ? 12 : 1.1)));
-    s.step += dt / NOTCH * (s.run > 0.02 ? s.run : 0);
-    if (s.step >= 1) { s.step -= Math.floor(s.step); v.tooth++; s.base = (s.base + PITCH) % TAU; }
-    const e = c01((s.step - 0.45) / 0.55);
-    s.kick *= Math.exp(-dt * 2.6);
-    v.drum.rotation.y = s.base + PITCH * (0.12 * s.step + 0.88 * e * e * (3 - 2 * e)) - 0.09 * s.kick * Math.sin(f.t * 9) + (tg ? 0.004 * dev.pwK * Math.sin(f.t * 17) * (0.5 + 0.5 * Math.sin(f.t * 0.9)) : 0);
-    v.tie.visible = tg;
-    // 2. a vial gone dark, a ledger re-sorted: the script climbs the drum for a while
-    if (st.dimv !== v.dimv) { v.dimv = st.dimv; if (s.miss < MISS_S - 3) dark(v); }
-    if (st.sort !== v.sort) { v.sort = st.sort; s.swarm = SWARM_S; }
-    if (s.swarm > 0) s.swarm -= dt;                          // (it climbs a drum that can turn, not a bound one)
-    if (s.miss > 0) { s.miss -= dt; if (s.miss <= 0) v.out = -1; }
-    // 3. the lights
-    share(v, st.c);
-    paint(dev, v);
-    if (!f.full) { v.dropDv.uI += glowStep(1.1 * dev.glowK - v.dropDv.uI); v.haloDv.uI += glowStep(1.3 * dev.glowK - v.haloDv.uI); return; }
-    const gl = typeof dev.cfg.glyph === 'number' && dev.cfg.glyph >= 0 && dev.cfg.glyph <= 1 ? dev.cfg.glyph : 0.6;
-    lights(dev, v, gl);
-    v.swarmDv.uI += Math.max(-Math.min(0.2, dt * 0.5), Math.min(0.2, dt * 0.8, (s.swarm > 0 && !tg ? gl * dev.glowK : 0) - v.swarmDv.uI));
-    v.swarmDv.uScroll = (v.swarmDv.uScroll + 0.3 * dt) % COLS;
-    v.swarm.visible = v.swarmDv.uI > 0.004;
-    columns(dev, v);
-    v.bands.count = hung(st);
-    // 4. the hood breathes, slowly; it holds its breath while the drum is bound
+    state(dev.st, dev.cfg, v, v.q);
+    turn(dev, v, v.q, f);
+    share(v, dev.st.c);
+    paint(v);
+    if (!f.full) { glass(dev, v); return; }
+    lights(dev, v);
+    script(dev, v, f);
+    columns(v);
+    v.bands.count = hung(dev.st);
     pulseStep(dev, 0.14, f);
-    s.breath += ((0.006 + 0.03 * dev.pwK) * (tg ? 0.15 : 1) - s.breath) * (1 - Math.exp(-dt * 1.5));
-    v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
+    hood(dev, v, f);
   },
 
   // the server's word that a vial went dark (fx.js has sounded it)
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_missing') dark(v); },
 };
 export default KIND;
+
+// what the tile and the looks say, as whole numbers in v.q (the player's share of the script's glow in v.s.glow): tangled,
+// switched on, the re-sorts and the dark vials counted (a new one starts the script up the drum), the vial at the front that is going out
+const TG = 0, ON = 1, SORT = 2, DIMV = 3, OUT = 4, WAS = 5;
+function count(x) { return typeof x === 'number' && x > 0 ? Math.floor(x) : 0; }
+function state(st, cfg, v, q) {
+  q[TG] = st.tg ? 1 : 0;
+  q[ON] = st.on === false ? 0 : 1;
+  const g = cfg.glyph;
+  v.s.glow = typeof g === 'number' && g >= 0 && g <= 1 ? g : 0.6;
+  v.pal = PAL[cfg.palette] || PAL.hive;
+  const n = count(st.sort), m = count(st.dimv);
+  if (m !== q[DIMV]) { q[DIMV] = m; if (v.s.miss < MISS_S - 3) dark(v); }
+  if (n !== q[SORT]) { q[SORT] = n; v.s.swarm = SWARM_S; }
+}
+
+// the drum: an escapement - it falls from one tooth to the next; tangled, it strains and does not move; freed, it jerks.  It
+// stands wherever the server's turning() counts nobody: bound, switched off, on a dark deck.
+function turn(dev, v, q, f) {
+  const s = v.s, dt = f.dt, tg = q[TG], run = tg || !q[ON] || dev.pw < 0.05 ? 0 : dev.pwK;
+  s.kick = Math.max(s.kick * Math.exp(-dt * 2.6), q[WAS] - tg);      // (1 the frame it is freed)
+  q[WAS] = tg;
+  s.run += ((run > 0.12 ? run : 0) - s.run) * (1 - Math.exp(-dt * (1.1 + 10.9 * tg)));
+  s.step += dt / NOTCH * (s.run > 0.02 ? s.run : 0);
+  const k = Math.floor(s.step);                              // (teeth passed)
+  s.step -= k; s.tooth += k; s.base = (s.base + PITCH * k) % TAU;
+  const e = 1e-6 + c01((s.step - 0.45) / 0.55);              // (never a whole 0: V8 would take it for an integer and start again)
+  v.drum.rotation.y = s.base + PITCH * (0.12 * s.step + 0.88 * e * e * (3 - 2 * e)) - 0.09 * s.kick * Math.sin(f.t * 9) + tg * 0.004 * dev.pwK * Math.sin(f.t * 17) * (0.5 + 0.5 * Math.sin(f.t * 0.9));
+  v.tie.visible = tg > 0;
+  s.swarm = Math.max(0, s.swarm - dt);
+  s.miss = Math.max(0, s.miss - dt);
+  if (s.miss <= 0) q[OUT] = -1;
+}
+
+// the script on its way up (it climbs a drum that can turn, not a bound one)
+function script(dev, v, f) {
+  const d = v.swarmDv, q = v.q, dt = f.dt, to = 1e-4 + (v.s.swarm > 0 ? 1 : 0) * v.s.glow * (1 - q[TG]) * q[ON] * dev.glowK;      // (never a whole 0, as above)
+  d.uI += Math.max(-Math.min(0.2, dt * 0.5), Math.min(0.2, dt * 0.8, to - d.uI));
+  d.uScroll = (d.uScroll + 0.3 * dt) % COLS;
+  v.swarm.visible = d.uI > 0.004;
+}
+
+// the hood breathes, slowly; it holds its breath while the drum is bound
+function hood(dev, v, f) {
+  const s = v.s, dt = f.dt;
+  s.breath += ((0.006 + 0.03 * dev.pwK) * (1 - 0.85 * v.q[TG]) - s.breath) * (1 - Math.exp(-dt * 1.5));
+  v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
+}
 
 // how many spare bands hang on the comb
 const hung = (st) => { const n = st.bd; return typeof n === 'number' && n > 0 ? (n < TEETH ? Math.floor(n) : TEETH) : 0; };
@@ -336,26 +369,33 @@ function tooth(i) {
 }
 let LCURVE = null;
 
-// every light of the body one frame nearer what the device's power gives it (gl: the script's share for the lectern; a
-// broken machine's sink with glowK, the script's too)
-function lights(dev, v, gl) {
-  v.dropDv.uI += glowStep(1.1 * dev.glowK - v.dropDv.uI);
-  v.haloDv.uI += glowStep(1.3 * dev.glowK - v.haloDv.uI);
-  v.deskDv.uI += glowStep((0.35 + gl) * dev.glowK - v.deskDv.uI);
-  v.hoodDv.uInner += glowStep(0.2 * dev.glowK - v.hoodDv.uInner);
+// the vials alone (all that is drawn from afar); returns the light the device has: its power's, a quarter when switched off
+function glass(dev, v) {
+  const lit = (0.25 + 0.75 * v.q[ON]) * dev.glowK;
+  v.dropDv.uI += glowStep(1.1 * lit - v.dropDv.uI);
+  v.haloDv.uI += glowStep(1.3 * lit - v.haloDv.uI);
+  return lit;
+}
+
+// every light of the body one frame nearer what the device's power gives it (a broken machine's sink with
+// glowK, the script's too)
+function lights(dev, v) {
+  const lit = glass(dev, v);
+  v.deskDv.uI += glowStep((0.35 + (dev.gBroken ? 0 : v.s.glow)) * lit - v.deskDv.uI);
+  v.hoodDv.uInner += glowStep(0.2 * lit - v.hoodDv.uInner);
   if (dev.gBroken) v.swarmDv.uI *= 0.97;
 }
 
 // the lectern: each column lit to its share, the rest of it a trace
-function columns(dev, v) {
-  const P = PAL[dev.cfg.palette] || PAL.hive, a = v.desk.instanceColor.array, cur = v.deskNow;
+function columns(v) {
+  const P = v.pal, a = v.desk.instanceColor.array, cur = v.deskNow;
   let any = false;
   for (let i = 0; i < 5 * BARS; i++) {
     const c = i < BARS ? 0 : i < 2 * BARS ? 1 : i < 3 * BARS ? 2 : i < 4 * BARS ? 3 : 4, up = i - c * BARS, on = v.c[c] * BARS > up + 0.01, T = P[c];
     for (let k = 0; k < 3; k++) {
       const n = i * 3 + k, d = (c === 4 ? (on ? 0.34 : 0.03) : T[k] * (on ? 0.95 : 0.06)) - cur[n];
       if (d < 0.0005 && d > -0.0005) continue;
-      cur[n] += d > 0.06 ? 0.06 : d < -0.06 ? -0.06 : d; a[n] = cur[n]; any = true;
+      cur[n] += Math.max(-0.06, Math.min(0.06, d)); a[n] = cur[n]; any = true;
     }
   }
   if (any) v.desk.instanceColor.needsUpdate = true;
@@ -364,8 +404,8 @@ function columns(dev, v) {
 // one lit vial at the front of the drum goes out before the visitor's eyes, and the script swells
 function dark(v) {
   const s = v.s, front = ((Math.PI - v.drum.rotation.y) % TAU + TAU) % TAU, col = Math.floor(front / PITCH) % COLS;
-  v.out = -1;
-  for (let k = 0; k < ROWS && v.out < 0; k++) { const i = col * ROWS + (4 + (k % 2 ? 1 + (k >> 1) : ROWS - (k >> 1))) % ROWS; if (v.cls[i] !== 4) v.out = i; }
+  v.q[OUT] = -1;
+  for (let k = 0; k < ROWS && v.q[OUT] < 0; k++) { const i = col * ROWS + (4 + (k % 2 ? 1 + (k >> 1) : ROWS - (k >> 1))) % ROWS; if (v.cls[i] !== 4) v.q[OUT] = i; }
   s.miss = MISS_S; s.swarm = Math.max(s.swarm, SWARM_S);
 }
 
@@ -391,20 +431,30 @@ function share(v, c) {
 }
 
 // every vial's colour one frame nearer its own (the light rule: at most 0.2 a frame, less for a vial that dies)
-function paint(dev, v) {
-  const P = PAL[dev.cfg.palette] || PAL.hive, a = v.drops.instanceColor.array, b = v.halos.instanceColor.array, cur = v.now;
-  let any = false;
+function paint(v) {
+  const P = v.pal, gone = v.q[OUT];
+  let any = fade(v, gone, P);
   for (let i = 0; i < N; i++) {
-    if (SOCK[i].dead) continue;
-    const out = i === v.out, T = P[out ? 4 : v.cls[i]], L = v.lum[i], cap = out ? 1 / (FADE_S * 60) : 0.06, dimmed = v.cls[i] === 4 || out;
-    for (let k = 0; k < 3; k++) {
-      const n = i * 3 + k, d = T[k] * (dimmed ? 1 : L) - cur[n];
-      if (d < 0.0005 && d > -0.0005) continue;
-      cur[n] += d > cap ? cap : d < -cap ? -cap : d;
-      a[n] = cur[n]; b[n] = cur[n]; any = true;
-    }
+    if (SOCK[i].dead || i === gone) continue;
+    if (near1(v, i, P[v.cls[i]], v.cls[i] === 4 ? 1 : v.lum[i], 0.06)) any = true;
   }
   if (any) { v.drops.instanceColor.needsUpdate = true; v.halos.instanceColor.needsUpdate = true; }
+}
+
+// the vial that is going out before the visitor's eyes, in FADE_S
+function fade(v, i, P) { return i >= 0 && near1(v, i, P[4], 1, 1 / (FADE_S * 60)); }
+
+// one vial's light a step of at most cap nearer the colour T at strength L; whether it moved
+function near1(v, i, T, L, cap) {
+  const a = v.drops.instanceColor.array, b = v.halos.instanceColor.array, cur = v.now;
+  let any = false;
+  for (let k = 0; k < 3; k++) {
+    const n = i * 3 + k, d = T[k] * L - cur[n];
+    if (d < 0.0005 && d > -0.0005) continue;
+    cur[n] += Math.max(-cap, Math.min(cap, d));
+    a[n] = cur[n]; b[n] = cur[n]; any = true;
+  }
+  return any;
 }
 
 // a glassy tick a tooth, under it the thin ringing of so much glass
@@ -418,9 +468,9 @@ export function sound(D, dev, au, k, f) {
   }
   const run = v ? v.s.run : 0;
   dev.snd.gain.gain.setTargetAtTime(0.0035 * k * run, c.currentTime, 0.4);
-  if (v && v.tooth !== v.heard) {
-    v.heard = v.tooth;
+  if (v && v.s.tooth !== v.heard) {
+    v.heard = v.s.tooth;
     const e = au.vol.effects;
-    if (e > 0.01) { au._burst(3100 + 260 * (v.tooth % 5), 0.05, 0.07 * k / e, 14); au._burst(620, 0.03, 0.05 * k / e, 5); }
+    if (e > 0.01) { au._burst(3100 + 260 * (Math.floor(v.s.tooth) % 5), 0.05, 0.07 * k / e, 14); au._burst(620, 0.03, 0.05 * k / e, 5); }
   }
 }

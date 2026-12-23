@@ -38,7 +38,10 @@ Only what bands tell it. `hive["census"][band]` holds `nid name col why deck dev
 * **A dead band and a dead woman differ.** When she dies her vial is emptied and nobody is sought, and no lone band can
   light it again.
 * **A hidden player is never told on.** While the player is in creative mode a vial still goes dark, but no alarm is raised
-  and nobody is sent - not then, and not later for what was done then, until her band is heard again.
+  and nobody is sent - not then, and not later for what was done then, until her band is heard again. The drum notes the
+  hiding on every beat of the hive (a clock second near the player, twenty far from it), whether it turns or not
+  (`proc.hid_t`, `proc.hid_b`): a woman let go under a tangled spindle is not cried out at the thaw. One gap is left: hidden
+  and back in survival between two beats is not seen.
 * **A stopped drum forgets nothing and tells nothing.** Tangled, broken, switched off or on a dark deck it counts nobody; the
   quiet time (`q`) stands still with it, so there is no burst of false alarms when it turns again.
 * **Care does not wait for it.** The rounds are a list for the Keepers and a word to the Cantor (a rest for the drained, the
@@ -51,13 +54,13 @@ A blank band (`hive_band`: from the spindle's hooks, or the Carousel's) lying in
 the vial that last lost its own. The count shows her where the band is, well and green. After 40 seconds of somebody loose
 the Keepers are sent to look. The first who stands over the band finds it empty: missing with no last place, the alarm +0.1,
 the band back on its hook. If somebody carries it, the first Keeper to reach the carrier ends the trick the same way, and the
-band stays in the pack. That vial is not fooled twice. A band a hidden (creative) player carries is never read, and one she
-dropped sends nobody.
+band stays in the pack. That vial is not fooled twice. A band a hidden (creative) player carries is never read, and one that
+lay on the floor while the player was hidden sends nobody, then or later, as long as it lies there.
 
 ## The panel
 
-Find (by name, town or kin; each row says her hall and deck and, on a line of its own, her vial's colour, why, and when it
-was read, and can be marked on the map), Machine (the vials by colour in hundredths of all, the spindle, the spare bands, how
+Find (by name, town or kin; each row says her hall and deck and, below them, her vial's colour, why, when it was read, and
+her town or whose kin she is, and can be marked on the map), Machine (the vials by colour in hundredths of all, the spindle, the spare bands, how
 many of those held are heard), Hive (the rounds), Tamper, Looks (palette hive, ember or frost; the script's glow).
 
 | verb | what it does | how it comes out |
