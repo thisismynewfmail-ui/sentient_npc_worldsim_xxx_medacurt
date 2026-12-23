@@ -504,7 +504,8 @@ def load_klines(package=None, kinds=None):
     """Merge PERSONA (-> P_DEVICE[its mind.persona key]), WORDS ({mode: words} -> WORDS[(kind, mode)]) and PAINS (->
     PAINS[its mind.pains key]) of every per-kind text module named in klines/__init__.py (plan.md 0.3; captive_lines
     merges their LINES and THOUGHTS).  A module that breaks the rules - a persona not one plain paragraph, words for a
-    mode its kind does not have, pains not one line - is a ValueError naming it.  Returns the kinds merged."""
+    mode its kind is never in (neither its own nor one its events force: _forceable), pains not one line - is a ValueError
+    naming it.  Returns the kinds merged."""
     global KLINES
     import importlib
     pkg = package or (__package__ + ".klines")
@@ -528,7 +529,7 @@ def load_klines(package=None, kinds=None):
             if not isinstance(w, dict):
                 raise ValueError("klines/%s.py: WORDS must be a dict of mode -> words" % key)
             for mode, text in w.items():
-                if mode not in KIND_MODES.get(key, ()):
+                if not _forceable(key, mode):
                     raise ValueError("klines/%s.py: WORDS names %r, not one of the kind's modes" % (key, mode))
                 if not (isinstance(text, str) and text.strip() and "\n" not in text and len(text) <= 80):
                     raise ValueError("klines/%s.py: WORDS[%r] must be one short line" % (key, mode))

@@ -3,7 +3,8 @@
     LINES       {"<key>.<mode>" | "<line_kind>.<mode>" | "sight.<key>": [(plain, strong), ...]}   what she says
     THOUGHTS    {the same keys: ["...", ...]}                                                     what she thinks
     PERSONA     "You ..."     what the language model is told of her in the kind (captive_mind.P_DEVICE[mind.persona])
-    WORDS       {mode: "..."}  the device panel's words for each of the kind's modes (captive_mind.WORDS)
+    WORDS       {mode: "..."}  the device panel's words for each of the kind's modes, and for a mode only one of its events
+                forces (captive_mind.WORDS)
     PAINS       "..."          what the restraint and the procedure feel like (captive_mind.PAINS[mind.pains])
     DONE, LOG   {(key, verb): "..."}, {(key, log key): "..."}   the panel's answers and log templates (panel_text)
 

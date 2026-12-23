@@ -169,7 +169,8 @@ KLINES_SRC = '''LINES = {
 }
 THOUGHTS = {k: ["Hold on.", "Remember this.", "Not forever."] for k in LINES}
 PERSONA = "You sit fastened in one seat of a turning ring of four, facing the other women; it measures you as it turns."
-WORDS = {"endure": "enduring the ring", "watch": "watching the ring turn", "slump": "slumped in the ring"}
+WORDS = {"endure": "enduring the ring", "watch": "watching the ring turn", "slump": "slumped in the ring",
+         "sag": "sagging against the rails"}
 PAINS = "the rails at my wrists, the seat that turns"
 '''
 _KPKG = []
@@ -492,7 +493,9 @@ def sec_tables():
           "hold.m the rest, and a score that is no number is not taken" % sc0["falter"])
     ok = ("strand.bell" in CL.LINES and "sight.strand" in CL.LINES and CM.P_DEVICE.get("strand", "").startswith("You sit")
           and CM.WORDS.get((KIND, "endure")) == "enduring the ring" and CM.PAINS.get("strand", "").startswith("the rails"))
-    check(ok, "the klines loader merged the kind's text module: LINES, THOUGHTS, PERSONA (P_DEVICE), WORDS, PAINS")
+    check(ok and "sag" not in CM.KIND_MODES[KIND] and CM.WORDS.get((KIND, "sag")) == "sagging against the rails", "the klines loader "
+          "merged the kind's text module: LINES, THOUGHTS, PERSONA (P_DEVICE), WORDS - for a mode only an event of its forces too "
+          "(sag) -, PAINS")
     # a module that breaks the rules is refused, naming it
     d = tempfile.mkdtemp(prefix="wp24_badkl_")
     pkg = "wp24badkl_%d" % os.getpid()
