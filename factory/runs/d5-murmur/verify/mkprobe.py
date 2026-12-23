@@ -52,6 +52,12 @@ new = r'''
       hold('speak'); P0.last.expr = ['neutral', 0]; cell('from behind, day', 40, [mid, 4.2, 2.6, 0.2], false); cell('from her left, day', 10, [mid, 4.2, -1.3, 0.1], false);
       cell('from above, day', 10, [mid, 4.2, 0.4, 1.0], false); cell('straight front, day', 10, [mid, 4.4, 0, 0.05], false);
     }
+    if (SHEET === 'far') {
+      const se = sites[kind].emp, dev = (q) => D.devAt(q.x, q.y, q.z), at = (q) => [q.x + 0.5, q.y + 1.5, q.z + 0.5], L = dev(so).lodR, far = (L.any + L.imp) / 2;
+      const c = (label, q, d) => { shot(at(q), d, 0, 0.02, 90); const b = dev(q); cell(label + ' ' + d.toFixed(0) + ' m, tier ' + b.tierN + ', far lights ' + Array.from(b.bk).map((x) => x.toFixed(2)).join(' '), 30, [at(q), d, 0, 0.02], true); };
+      hold('speak'); st({}); c('speaking', so, far); st({ say: 2 }); c('half a voice', so, far); hold('silence'); st({ say: 0, hope: 0 }); c('SILENT', so, far);
+      st({ on: false, say: 0 }); c('SWITCHED OFF', so, far); c('EMPTY', se, far); st({}); hold('speak'); c('speaking', so, L.any - 6);
+    }
     if (SHEET === 'look') {
       const se = sites[kind].emp, em = [se.x + 0.42, se.y + 1.5, se.z + 0.3], om = [so.x + 0.42, so.y + 1.5, so.z + 0.3];
       cell('EMPTY front, day', 60, [em, 3.6, 0, 0.05], false); cell('EMPTY front, night', 40, [em, 3.6, 0, 0.05], true); cell('EMPTY close seat, day', 20, [[se.x + 0.42, se.y + 0.8, se.z + 0.3], 2, 0.3, 0.5], false);
