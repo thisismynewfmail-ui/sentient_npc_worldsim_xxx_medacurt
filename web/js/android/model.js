@@ -92,10 +92,12 @@ export class AndroidModel extends HumanModel {
     const J = (name, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
     const root = this.root = J('root', this.group); root.scale.setScalar(s);
     const T = P.torso, j = this.j = {}, tr = T && T.tracked;
+    // (a head by itself: its neck is where it is, there is nothing under it)
+    const some = T ? 1 : 0;
     j.hips = J('hips', root, 0, B.legLen, 0);
-    j.spine = J('spine', j.hips, tr ? T.post[0] : 0, B.hipsH, tr ? T.post[1] : 0);
-    j.chest = J('chest', j.spine, 0, B.waistH, 0);
-    j.neck = J('neck', j.chest, 0, B.chestH, 0);
+    j.spine = J('spine', j.hips, tr ? T.post[0] : 0, B.hipsH * some, tr ? T.post[1] : 0);
+    j.chest = J('chest', j.spine, 0, B.waistH * some, 0);
+    j.neck = J('neck', j.chest, 0, B.chestH * some, 0);
     j.head = J('head', j.neck, 0, B.neckH || 0, 0);
     this.legs = { L: !!P.l_leg, R: !!P.r_leg }; this.arm = { L: P.l_arm, R: P.r_arm };
     for (const side of ['L', 'R']) {

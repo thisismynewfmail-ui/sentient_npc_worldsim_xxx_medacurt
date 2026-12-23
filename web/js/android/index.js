@@ -5,12 +5,14 @@ import './model.js';
 import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
+import { Fixtures } from './fixtures.js';
 
 export class Androids {
   constructor(game) {
     this.game = game; this.t = 0; this.boards = new Map();
+    this.fixtures = game.reg && game.scene ? new Fixtures(game) : null;                    // the machines, the bins, the pods
   }
-  update(dt) { this.t += dt; }
+  update(dt) { this.t += dt; if (this.fixtures) this.fixtures.update(dt); }
 
   // ---- the window (sentient/androids/menu.py): opened on one in any state, kept up to date while it is open
   window() { const w = this.game.ui.find('android'); return w && w.obj; }
@@ -70,5 +72,5 @@ export class Androids {
       default: break;
     }
   }
-  dispose() { this.game = null; this.boards.clear(); }
+  dispose() { if (this.fixtures) this.fixtures.dispose(); this.fixtures = null; this.game = null; this.boards.clear(); }
 }

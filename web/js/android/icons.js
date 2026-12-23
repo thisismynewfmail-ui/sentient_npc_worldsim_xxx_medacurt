@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { loose } from './model.js';
 import { androidMaterial } from './mat.js';
 import { still } from '../portrait.js';
-import { setLookIcons } from '../sprites.js';
+import { setLookIcons, setBlockPictures } from '../sprites.js';
+import { stand, KINDS } from './machines.js';
 
 const done = new Map();
 const HOLD = { torso: [2.72, 0.12, 0], head: [2.62, 0.1, 0], l_arm: [2.5, 0.05, 0.62], r_arm: [3.7, 0.05, -0.62], l_leg: [2.4, 0.05, 0.5], r_leg: [3.8, 0.05, -0.5] };      // how each is held up to be looked at
@@ -42,3 +43,10 @@ export function partCanvas(look, body, px = 96, on = true) {
 }
 
 setLookIcons((inst) => partCanvas(inst.look, inst.body || null, 96, !inst.dark));
+
+// the machines, the bins, the pods as things in a pack (blocks that are drawn by fixtures.js have no cube to show)
+const SHOWN = { limb_bin: ['n.3.la.3.777777700000', 'b.4.ra.3.777777700000', 'f.7.la.2.777777700000', 'l.2.ra.3.777777700000'], limb_heap: ['b.9.ll.2.777777700000', 'n.6.ra.2.777777700000', 'f.2.rl.1.777777700000'], body_stand: ['n.2.t.4.777777700000+n.2.la.4.777777700000'] };
+setBlockPictures((name) => {
+  if (!KINDS.includes(name)) return null; warm(); const m = stand(name, { seed: 3, items: SHOWN[name] || [], wear: 0.05 }); if (!m) return null; m.step(0.01, { light: 1 });
+  const c = still(m.group, { w: 96, h: 96, fit: 0.95, yaw: Math.PI - 0.62, pitch: 0.42 }); m.dispose(); return c;
+});

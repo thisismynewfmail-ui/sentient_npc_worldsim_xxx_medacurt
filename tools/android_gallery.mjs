@@ -1,6 +1,6 @@
 // Pictures of the androids, for checking how they are drawn (web/js/android/) without a running world.
 //
-//   node tools/android_gallery.mjs [--sheet nandroid,fembot,basic,labor,tracked,quality,mixed,faces,poses,heads,parts,clothes]
+//   node tools/android_gallery.mjs [--sheet nandroid,fembot,basic,labor,tracked,quality,mixed,faces,poses,heads,parts,clothes,machines]
 //        [--key rosemary] [--q 5] [--view front|three|side|back|spin] [--zoom 1.6] [--bare] [--cells cells.json]
 //        [--out <dir>] [--port 8819] [--data <dir>]
 //
@@ -57,6 +57,10 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
       else if (sheet === 'poses') { const A = ['idle', 'sweep', 'dust', 'read', 'curtsey', 'beg', 'carry', 'fit', 'cower', 'cheer'], c = o.cls || 'nandroid', m = o.key ? K(c, o.key) : 0; cells = [...A.map((a) => cell(c, m, { label: a, state: { anim: a, ad: { c: 1 }, expr: [{ beg: 'worried', cheer: 'happy', cower: 'scared', read: 'content', curtsey: 'blushing' }[a] || 'content', 0.9] }, secs: a === 'curtsey' ? 1.2 : 2.4, yaw: V.three })), ...['hands_clasped', 'arms_behind_back', 'thinking', 'shy', 'hands_on_hips', 'hug_self', 'arms_crossed', 'wave'].map((p) => cell(c, m, { label: p, state: { pose: p, ad: { c: 1 }, expr: ['content', 0.8] }, yaw: V.three, secs: 1.5 })), cell(c, m, { label: 'sitting', state: { sit: 1, ad: { c: 1 }, expr: ['content', 0.8] }, yaw: V.three, secs: 1.5 }), cell(c, m, { label: 'running', state: { anim: 'run', speed: 4, mv: [4, 0], ad: { c: 1 }, expr: ['scared', 1] }, yaw: V.side, secs: 1.6 }), cell(c, m, { label: 'the prod', state: { ad: { c: 1, g: 0.9 }, expr: ['seized', 1] }, yaw: V.three, secs: 1.3 }), cell(c, m, { label: 'dark', state: { ad: { c: 0 }, uncon: 1 }, yaw: V.three, secs: 3 })]; cols = 11; }
       else if (sheet === 'heads') { cells = []; for (const c of D.CLASSES) D.KEYS[c].forEach((k, i) => cells.push(cell(c, i, { body: null, cam: 'head', yaw: V[o.view || 'three'], outfit: {}, label: k }))); cw = ch = 150; cols = 20; }
       else if (sheet === 'clothes') { const cl = window.__boot.reg.clothes, keys = Object.keys(cl).filter((k) => ['outer_top', 'jacket', 'outer_bottom', 'hat', 'face'].includes(cl[k].slot) && (!o.key || k.includes(o.key))), c = o.cls || 'fembot'; cells = keys.slice(+(o.from || 0), +(o.from || 0) + 60).map((k, i) => cell(c, o.model ? +o.model : c === 'fembot' ? 19 : 11, { label: k, yaw: V.three, outfit: { [cl[k].slot]: { k: 'cloth:' + k, col: (window.__boot.reg.palettes[cl[k].pal] || ['#7a8a9a'])[i % 3] || '#7a8a9a', col2: '#c8b060', q: 1, pat: (cl[k].pat || ['solid'])[0] } } })); cols = 15; cw = 120; ch = 240; }
+      else if (sheet === 'machines') { const at = Object.fromEntries((window.__boot.reg.androids.machines || []).map((m) => [m.k, m.at])), MA = await import('/js/android/machines.js'), H = [['nandroid', 1], ['basic', 4], ['fembot', 5], ['labor', 2], ['nandroid', 7], ['basic', 9], ['fembot', 11], ['labor', 8], ['basic', 13], ['nandroid', 12]]; let n = 0; cells = [];
+        for (const k of MA.KINDS.filter((e) => !o.key || e.includes(o.key))) for (let v = 0; v < +(o.each || 2); v++) { const h = H[n++ % H.length], P = (c, m, s2, e) => D.lookOf(c, m, s2, e, gene(n + m)); cells.push({ label: k + (at[k] ? '' : ''), machine: k, seed: 3 + v * 4, yaw: V[o.view || 'three'], head: at[k] && !(v && o.empty) ? D.lookOf(h[0], h[1], 'head', 3 + (n % 3), g0) : null, at: at[k],
+          items: k === 'limb_bin' || k === 'limb_heap' ? Array.from({ length: 9 }, (_, i) => P(D.CLASSES[(i * 3 + v) % 4], (i * 7 + v * 3) % 20, v ? ['l_leg', 'r_leg'][i % 2] : ['l_arm', 'r_arm'][i % 2], 1 + (i + v) % 5)) : k === 'body_stand' && !(v && o.empty) ? [D.bodyOf(v ? 'fembot' : 'nandroid', 3 + v, 3, g0).split('+').slice(0, 4).join('+')] : [] }); }
+        cols = 8; cw = 150; ch = 190; }
       else if (sheet === 'parts') { cells = []; for (const c of D.CLASSES) for (const s of ['r_arm', 'r_leg']) { if (c === 'tracked' && s === 'r_leg') continue; D.KEYS[c].forEach((k, i) => cells.push({ label: k, part: D.lookOf(c, i, s, q, g0) })); } cols = 20; cw = 90; ch = 190; }
     }
     if (o.cw) cw = +o.cw; if (o.ch) ch = +o.ch; if (o.cols) cols = +o.cols;
@@ -68,7 +72,10 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
     for (const [i, c] of cells.entries()) {
       let m = null, err = null;
       try {
-        if (c.part) { const p = M.loose(c.part, null, { on: 1 }); m = { group: p.group, dispose: p.dispose }; const h = Math.max(p.size[1], 0.3); p.group.rotation.y = Math.PI + 0.7; camera.position.set(0, p.mid, h * 2.7); camera.lookAt(0, p.mid, 0); scene.add(m.group); }
+        if (c.machine) {
+          const MA = await import('/js/android/machines.js'), a = MA.stand(c.machine, { seed: c.seed, occ: !!c.head, items: c.items, model: 'MARIGOLD' }), g = new THREE.Group(), hd = c.head ? M.loose(c.head, null, { on: 1 }) : null; g.add(a.group); g.rotation.y = c.yaw; if (hd) { hd.group.position.set(c.at[0], c.at[1], -c.at[2]); g.add(hd.group); } a.step(0.4, { light: 1 }); scene.add(g);
+          m = { group: g, dispose() { if (hd) hd.dispose(); a.dispose(); } }; const top = Math.max(a.h, c.head ? c.at[1] + 0.5 : 0.8), d = Math.max(top * 1.12, 1.25); camera.position.set(0, d * 0.95, d * 2.75); camera.lookAt(0, top * 0.48, 0);
+        } else if (c.part) { const p = M.loose(c.part, null, { on: 1 }); m = { group: p.group, dispose: p.dispose }; const h = Math.max(p.size[1], 0.3); p.group.rotation.y = Math.PI + 0.7; camera.position.set(0, p.mid, h * 2.7); camera.lookAt(0, p.mid, 0); scene.add(m.group); }
         else {
           m = new HumanModel({ android: 1, sex: 'f', age: 30, seed: i * 37 + 5, head: c.head, body: c.body, outfit: c.outfit || {}, dirt: c.dirt || 0 }); scene.add(m.group); const yaw = c.yaw ?? V.three; m.group.rotation.y = yaw; m.setLight(+(o.light || 1), 0);
           const ahead = yaw === 0 || yaw === Math.PI / 2, thing = !c.body, st = { anim: 'idle', expr: ['content', 0.5], speed: 0, yaw, ad: { c: 1, ...(thing ? { f: 'head', m: 'android_rack' } : {}) }, ...(c.state || {}) }, H = m.dims.H, cm = c.cam || cam;
