@@ -20,6 +20,7 @@ import { setWord } from './bmat.js';
 import { TAU, GLYPH_NUM0 } from './anchors.js';
 import { glyphWord } from './panel_math.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
+const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);                  // (junk -> 0; for the frame: no number is boxed)
 
 // ---- the plan, in metres: x to her right (the hatch's side), y up from the anchor cell's floor, z toward her back
 const CAR_LEN = 1.9, CAR_Z = 0.13, CAR_Y = 0.219;      // its floor's middle; the seat's cushion gives a centimetre under the place the server holds her at (0.42)
@@ -211,53 +212,55 @@ const KIND = {
     v.breath = D._mesh(S.g.quad, S.m.haze, v.breathDv, near);
     v.breath.position.set(v.mx * 0.7, 0.5, RING_Z - 0.4); v.breath.rotation.set(0, Math.PI, 0); v.breath.scale.set(0.9, 0.8, 1); v.breath.renderOrder = 10; v.breath.visible = false;
     // eased values (made as fractions). at: 0.0 the car stands here .. 1 swallowed; hat: the hatch, open 1; ir: the iris
-    v.s = { at: 0.001, hat: 0.999, ir: 0.96, laid: -1.5, away: 0.001, shake: 0.001, gulp: 0.001, puff: 0.001 };
+    v.s = { at: 0.0001, hat: 0.999, ir: 0.96, laid: -1.5, away: 0.001, shake: 0.001, gulp: 0.001, puff: 0.001 };
     v.dock = -1; v.who = 0; v.code = -1; v.first = true; v.heard = 0; v.cue = 0;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, dock = st.dock | 0, who = st.who | 0, irq = c01(st.ir), pn = c01(st.pn);
+    // live: 0 stopped or without power - what the station does of itself goes by `run`, its lights by `lit`. (The car goes by
+    // the tube's breath, not by the deck's power: where the server says it is.) Values are stored in branches, never chosen
+    const st = dev.st, s = v.s, dt = f.dt, dock = st.dock | 0, who = st.who | 0, irq = k01(st.ir), pn = k01(st.pn);
+    const live = st.on !== false ? k01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK, bled = st.bleed ? 1 : 0;
     // 1. is a car here? The tube took one: the cradle is bare till its fellow comes up (6 s); one is on its way here: bare till
     //    the iris draws wide for it
     if (v.dock > 0 && dock === 0 && who !== 1 && v.who === 1) { s.away = 6.001; v.cue = 1; }
-    if (dock > 0) s.away = 0.001; else if (s.away > 0.001) s.away = Math.max(0.001, s.away - dt);
+    if (dock > 0) s.away = 0.001; else if (s.away > 0.001) { s.away -= dt; if (s.away < 0.001) s.away = 0.001; }
     v.dock = dock; v.who = who;
     const coming = dock === 0 && who === 1, here = coming ? irq > 0.98 : s.away <= 0.001;
-    if (v.first) { s.at = here ? 0.001 : 0.999; v.first = false; }
+    if (v.first) { if (here) s.at = 0.001; else s.at = 0.999; v.first = false; }
     // the hatch: shut on her, open for the next; a car only moves with its hatch shut
-    const moving = here ? s.at > 0.03 : true, open = moving || dock === 1 ? 0 : 1;
-    s.hat += (open - s.hat) * (1 - Math.exp(-dt * (open ? 2.2 : 1.5)));
-    const go = (here ? 0 : 1) - s.at, step = dt * (here ? 0.6 : 0.85);
-    if (here || s.hat < 0.06) s.at += go > step ? step : go < -step ? -step : go;
+    if (!here || s.at > 0.03 || dock === 1) s.hat -= s.hat * (1 - Math.exp(-dt * 1.5)); else s.hat += (1 - s.hat) * (1 - Math.exp(-dt * 2.2));
+    if (here) { s.at -= dt * 0.6; if (s.at < 0.0001) s.at = 0.0001; }
+    else if (s.hat < 0.06) { s.at += dt * 0.85; if (s.at > 0.9999) s.at = 0.9999; }
     // 2. the car in the throat: the ring clenches it as it goes (its nose the fixed end), and it shudders under a bleed
-    const k = s.at * s.at * (3 - 2 * s.at), sq = 1 - 0.24 * k, sway = v.mx * (st.bleed ? 0.006 * Math.sin(f.t * 23) * dev.pwK : 0);
-    v.car.position.z = NOSE + (RING_Z + 0.16 - NOSE) * k; v.car.position.x = sway;
-    v.car.scale.x = sq; v.car.scale.y = sq; v.car.scale.z = 1 - 0.46 * k;
+    const k = s.at * s.at * (3 - 2 * s.at);
+    v.car.position.z = NOSE + (RING_Z + 0.16 - NOSE) * k; v.car.position.x = v.mx * bled * run * 0.006 * Math.sin(f.t * 23);
+    v.car.scale.x = 1 - 0.24 * k; v.car.scale.y = 1 - 0.24 * k; v.car.scale.z = 1 - 0.46 * k;
     v.car.visible = s.at < 0.985;
     v.hatch.rotation.z = v.mx * SLIDE * s.hat;
     v.goods.visible = who === 2 && s.at < 0.5;
     // 3. the groove's light: the pressure
     pulseStep(dev, 0.3, f);
-    v.gdv.uI += glowStep(((0.12 + 0.75 * pn) * (0.86 + 0.14 * Math.sin(dev.ph)) * (st.bleed ? 0.5 : 1) * dev.glowK) - v.gdv.uI);
+    v.gdv.uI += glowStep((0.12 + 0.75 * pn) * (0.86 + 0.14 * live * Math.sin(dev.ph)) * (1 - 0.5 * bled) * lit - v.gdv.uI);
     if (!f.full) return;
     // 4. the iris: wide round a car, else as the station holds it; it breathes a little
-    const wide = s.at < 0.93 ? 1 : irq * 0.92, want = wide + (wide < 0.9 ? 0.02 * Math.sin(dev.ph) : 0);
-    s.ir += (want - s.ir) * (1 - Math.exp(-dt * (wide > 0.9 ? 6 : 2.2)));
-    const d = s.ir - s.laid;
-    if (d > 0.002 || d < -0.002) { s.laid = s.ir; layBlades(v.blades, s.ir); }
+    if (s.at < 0.93) s.ir += (1 - s.ir) * (1 - Math.exp(-dt * 6));
+    else s.ir += (irq * 0.92 + 0.02 * run * Math.sin(dev.ph) - s.ir) * (1 - Math.exp(-dt * 2.2));
+    if (Math.abs(s.ir - s.laid) > 0.002) { s.laid = s.ir; layBlades(v.blades, s.ir); }
     // 5. the order of the wheels, dark while the station is locked; the glyphs change in the dark
     const w = st.clue ? st.clue.wheels : null, code = Array.isArray(w) && w.length > 2 ? (w[0] | 0) * 100 + (w[1] | 0) * 10 + (w[2] | 0) : -1;
     if (v.code !== code && code >= 0 && v.clue.uI < 0.02) {
       v.code = code; for (let i = 0; i < 3; i++) v.word[i] = v.marks[Math.abs(w[i] | 0) % 3];
       setWord(v.clue, v.word);
     }
-    v.clue.uI += glowStep((code >= 0 && v.code === code && !st.lock ? 1.35 * dev.glowK : 0) - v.clue.uI);
+    v.clue.uI += glowStep((code >= 0 && v.code === code && !st.lock ? 1.35 : 0) * lit - v.clue.uI);
     // 6. the breath
-    const puff = st.bleed ? 0.55 : coming && irq > 0.98 ? 0.4 : dock === 1 && irq > 0.7 ? 0.45 : 0;
-    s.puff += (puff - s.puff) * (1 - Math.exp(-dt * 2));
-    v.breathDv.uI += glowStep(s.puff * (0.7 + 0.3 * Math.sin(dev.ph * 2)) * dev.glowK - v.breathDv.uI);
+    if (bled) s.puff += (0.55 - s.puff) * (1 - Math.exp(-dt * 2));
+    else if (coming ? irq > 0.98 : dock === 1 && irq > 0.7) s.puff += (0.42 - s.puff) * (1 - Math.exp(-dt * 2));
+    else s.puff -= s.puff * (1 - Math.exp(-dt * 2));
+    v.breathDv.uI += glowStep(s.puff * (0.7 + 0.3 * live * Math.sin(dev.ph * 2)) * lit - v.breathDv.uI);
     v.breath.visible = v.breathDv.uI > 0.01 && who !== 2;
-    v.breath.scale.x = 0.7 + 0.5 * s.puff; v.breath.position.y = 0.45 + 0.05 * Math.sin(dev.ph);
+    v.breath.scale.x = 0.7 + 0.5 * s.puff; v.breath.position.y = 0.45 + 0.05 * run * Math.sin(dev.ph);
   },
 };
 export default KIND;
@@ -272,7 +275,7 @@ export function sound(D, dev, au, k, f) {
     o.connect(lp); o2.connect(lp); lp.connect(gain); gain.connect(au.master); o.start(); o2.start();
     dev.snd = { gain, lp, nodes: [o, o2, lp, gain] };
   }
-  const s = v ? v.s : null, go = s ? (s.at > 0.02 && s.at < 0.98 ? 1 : 0) : 0, pn = c01(dev.st.pn);
+  const s = v ? v.s : null, go = s ? (s.at > 0.02 && s.at < 0.98 ? 1 : 0) : 0, pn = k01(dev.st.pn);
   dev.snd.gain.gain.setTargetAtTime((0.02 + 0.03 * pn + 0.05 * go) * k, c.currentTime, 0.3);
   dev.snd.lp.frequency.setTargetAtTime(110 + 160 * go + 40 * pn, c.currentTime, 0.2);
   if (!s) return;
