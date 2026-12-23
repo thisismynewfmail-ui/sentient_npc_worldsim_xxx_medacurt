@@ -331,11 +331,6 @@ export function rackMid() {
   for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 0.75, RACK.top - 0.12, z], [sx * W * 1.1, -1.18, z], [sx * W * 1.02, -1.7, z], [0, RACK.foot, z]], 0.021, { radial: 3, nseg: 6, q: 1 })); }
   return mergeX(g);
 }
-// ... and far off: two crossed leaves of dark
-export function rackGhost() {
-  const L = RACK.len / 2, y0 = RACK.foot, h = RACK.top - y0;
-  return mergeX([box(0.02, h, L * 1.7, [0, y0 + h / 2, 0]), box(RACK.half * 1.7, h * 0.94, 0.02, [0, y0 + h / 2, 0]), box(0.04, -RACK.top, 0.3, [0, RACK.top / 2, 0])]);
-}
 
 // ------------------------------------------------------------------------------------------------- the rail
 export const SEG = 0.5;                   // a segment of rail, metres (laid along z about the origin, stretched to fit)
