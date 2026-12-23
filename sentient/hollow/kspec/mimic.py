@@ -11,7 +11,7 @@ ROW = dict(
              "her face on slates for the Mask to wear.",
     alien=("Zheisk-Esk", "the glass that learns faces"), gen=(2,), tier="C", module="dev_mimic", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 493, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
+    block={"id": 571, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
     slots=1, holds=True, capacity=True, pose="mimic", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
     # ---- the economy: knowledge a game hour, and a reel a session (dev_mimic.work puts both); her town's words are read,

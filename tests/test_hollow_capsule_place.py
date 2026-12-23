@@ -154,7 +154,11 @@ def main():
 
         def capture(n):
             ws.sent.clear()
+            here = list(p.pos)
+            if math.dist(n.pos, p.pos) > 10:      # (set down outside the hive's ground: the player goes there for them, and back)
+                p.pos = list(n.pos)
             s._handle(conn, {"t": "capsule", "op": "capture", "id": n.id})
+            p.pos = here
             check(any(c["id"] == n.id for c in p.capsules), "%s is in a capsule" % n.d.get("first", n.id))
 
         def j_at(cell, nid, expect=None):
@@ -228,6 +232,8 @@ def main():
             check(any(c["id"] == man.id for c in p.capsules), "the canister keeps him")
         child = person("f", 17.0)
         if child is not None:
+            check(H.inside(hive, dev["a"]) and not H.inside(hive, child.pos), "nobody under age stands in a hive: brought to the "
+                  "device's side, she is set down %.0f m off, outside it" % math.dist(child.pos, dev["a"]))
             capture(child)
             j_at(dev["a"], child.id, expect="adult women only")
             check(any(c["id"] == child.id for c in p.capsules), "the canister keeps her")
