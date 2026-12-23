@@ -590,7 +590,9 @@ export function holdSpeedTo(hold, m, out) {
   return true;
 }
 const SPEED = new Float64Array(1);
-export function holdSpeed(hold, m) { return holdSpeedTo(hold, m, SPEED) ? SPEED[0] : null; }
+export function holdSpeed(hold, m = OF) { return holdSpeedTo(hold, m, SPEED) ? SPEED[0] : null; }
+let OF = null;                                       // the person whose update runs: person.js names her first, then asks holdOf and holdSpeed
+export function poseOf(m) { OF = m; }
 
 // held lying down: the berth and the cradle, and every registered pose that says so (by its mode, for some)
 export function holdLying(hold) {
