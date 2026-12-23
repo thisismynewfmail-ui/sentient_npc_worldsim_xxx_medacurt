@@ -25,6 +25,7 @@ export class Fixtures {
     this.game = game; this.map = new Map(); this.shapes = new Map(); this.t = 0; this.look = 0; this._warned = new Set();
     this.kind = new Map(); this.at = {};
     for (const b of game.reg.blocks) if (b && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);
+    this.is = new Uint8Array(game.reg.blocks.length); for (const id of this.kind.keys()) this.is[id] = 1;             // (every block of a new chunk is looked up: a table)
     for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = m.at;
     this.group = new THREE.Group(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
     this._onBlock = this._onBlock.bind(this); if (game.world && game.world.listeners) game.world.listeners.push(this._onBlock);
@@ -45,8 +46,8 @@ export class Fixtures {
   onChunk(c) {
     if (!c || !c.ids || this.gone) return;
     try {
-      const K = this.kind, ids = c.ids;
-      for (let i = 0; i < ids.length; i++) { const k = ids[i] && K.get(ids[i]); if (!k) continue; const y = i % H, col = (i - y) / H; this._track(c.cx * 16 + (col >> 4), y, c.cz * 16 + (col & 15), k, c.meta[i], c.tiles[i]); }
+      const K = this.kind, is = this.is, ids = c.ids;
+      for (let i = 0; i < ids.length; i++) { if (!is[ids[i]]) continue; const k = K.get(ids[i]); const y = i % H, col = (i - y) / H; this._track(c.cx * 16 + (col >> 4), y, c.cz * 16 + (col & 15), k, c.meta[i], c.tiles[i]); }
     } catch (e) { this._fail('chunk', e); }
   }
   _onBlock(x, y, z, id, meta) {

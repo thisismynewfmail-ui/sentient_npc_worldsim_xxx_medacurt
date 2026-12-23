@@ -599,7 +599,7 @@ class Attend(DU.Flow):
         """Within speaking distance; or a word from where it stands, if they won't be caught up with."""
         w = self.w
         if w["who"]:
-            yield from self.near(w["who"], dist, secs)
+            yield from self.up_to(w["who"], dist, secs)
             p = self.ctx.entity_pos(w["who"])
         else:
             p = w["pos"]

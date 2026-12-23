@@ -315,7 +315,7 @@ class Menu:
             n.body.glitch = n.body.heat = n.body.leak = 0.0
             n.body.coolant = 1.0
         if op in ("mend", "charge"):
-            n.body.charge = 1.0
+            n.body.charge, n.body.reboot = 1.0, 0.0
             n.ad["off"] = False
             if n.body.unconscious:
                 n.body.unconscious, n.body.consciousness = False, 1.0

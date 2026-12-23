@@ -84,7 +84,13 @@ export function strand(K, pts, size, f, o = {}) {
     const d = dir(i); let N = N0.clone().addScaledVector(d, -N0.dot(d)); if (N.lengthSq() < 1e-5) N = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x); N.normalize(); N0 = N; const X = d.clone().cross(N), [a, b] = size(i / (n - 1), i), hw = a / 2, ht = b / 2, bv = Math.min(0.22, ht * 0.5, hw * 0.4);
     // (opened out at a bend, so the lock keeps its thickness through it)
     let m = 1; if (i && i < n - 1) { const c = P[i].clone().sub(P[i - 1]).normalize().dot(P[i + 1].clone().sub(P[i]).normalize()); m = Math.min(1.35, 1 / Math.sqrt(Math.max(0.3, (1 + c) / 2))); }
-    R.push({ d, N, X, hw, ht, bv, m, at: (r, t) => [P[i].x + X.x * r + N.x * t * m, P[i].y + X.y * r + N.y * t * m, P[i].z + X.z * r + N.z * t * m], poly: [[hw - bv, ht], [-hw + bv, ht], [-hw, ht - bv], [-hw, -ht], [hw, -ht], [hw, ht - bv]], v: L[i] / all * H - H / 2 });
+    const q = { d, N, X, hw, ht, bv, m, k: [1, 1] }; q.at = (r, t) => { t *= m * q.k[t < 0 ? 0 : 1]; return [P[i].x + X.x * r + N.x * t, P[i].y + X.y * r + N.y * t, P[i].z + X.z * r + N.z * t]; };
+    R.push(Object.assign(q, { poly: [[hw - bv, ht], [-hw + bv, ht], [-hw, ht - bv], [-hw, -ht], [hw, -ht], [hw, ht - bv]], v: L[i] / all * H - H / 2 }));
+  }
+  // (round a sharp bend a thick lock is thinner on the inside: two of its sections may meet there, never cross)
+  for (let i = 0; i < n - 1; i++) for (const s of [0, 1]) {
+    const A = R[i], B = R[i + 1], g = P[i + 1].clone().sub(P[i]), t = s ? 1 : -1, over = () => { const a = A.at(0, t * A.ht), b = B.at(0, t * B.ht); return (b[0] - a[0]) * g.x + (b[1] - a[1]) * g.y + (b[2] - a[2]) * g.z < g.lengthSq() * 0.06; };
+    for (let j = 0; j < 18 && over(); j++) { A.k[s] *= 0.88; B.k[s] *= 0.88; }
   }
   const T = [0, 1, 2, 3, 2, 1];
   for (let i = 0; i < n - 1; i++) {
@@ -215,8 +221,9 @@ export function buildHair(S, H, style) {
       if (!gone(10)) {
         const A = V([[0, 8.8, 1.8]])[0], B = V([[0, 9.8, 7.2]])[0], C = V([[0, 4.6, 7.8]])[0], a = swing('hairB', A, 0.4, 0); a.box(0, 9.2 * k, 2.0 * k, 3.4 * k, 1.0 * k, 3.2 * k, cloth(S.P.a, { gloss: 0.4 }), { ch: 0.12, r: [-0.4, 0, 0] });
         strand(a, V([[0, 9.0, 1.9], [0, 10.8, 2.8], [0, 12.7, 4.0], [0, 13.0, 5.9], [0, 11.6, 7.2], [0, 9.6, 7.7]]), (t, i) => [[3.0, 2.8], [4.3, 3.8], [5.3, 4.4], [5.6, 4.4], [5.3, 4.2], [4.9, 3.9]][i].map((v) => v * k), f, { up: [0, 0.5, 1], end: -1, f: (t) => lit(f, 0.12 * Math.sin(t * 3.1)) }); strand(a, V([[-1.1, 10.4, 1.9], [-1.3, 12.8, 2.9], [-1.1, 14.6, 4.6], [-0.9, 14.6, 6.6]]), () => [1.7 * k, 0.7 * k], lt, { up: [0, 0.8, -0.6], end: 3 }); strand(a, V([[1.2, 10.4, 1.9], [1.4, 12.6, 2.9], [1.3, 14.5, 4.7]]), () => [1.5 * k, 0.6 * k], dk, { up: [0, 0.8, -0.6], end: 3 });
-        const b = swing('hairB2', B, 0.55, 0, 'hairB'); strand(b, V([[0, 10.0, 7.65], [0, 8.2, 8.0], [0, 6.2, 8.0], [0, 4.3, 7.8]]), (t, i) => [[4.9, 3.8], [4.6, 3.5], [4.0, 3.1], [3.4, 2.7]][i].map((v) => v * k), f, { up: [0, 0, 1], end: -1, f: (t) => lit(f, -0.04 - 0.08 * t) }); strand(b, V([[-1.2, 9.6, 9.6], [-1.3, 7.4, 9.9], [-1.1, 5.2, 9.5]]), () => [1.6 * k, 0.6 * k], lt, { up: [0, 0, 1], end: 1 });
-        const c = swing('hairB3', C, 0.7, 0, 'hairB2'); strand(c, V([[0, 4.7, 7.85], [0, 2.8, 7.4], [0, 1.2, 7.2], [0, 0.3, 7.9], [0, 0.5, 9.0]]), (t, i) => [[3.4, 2.7], [2.7, 2.2], [1.9, 1.7], [1.3, 1.2], [0.4, 0.5]][i].map((v) => v * k), f, { up: [0, 0, 1], end: -1, f: (t) => lit(f, -0.12 + t * 0.2) });
+        // (a knot at each bend, so there is hair there whichever way it swings)
+        const b = swing('hairB2', B, 0.55, 0, 'hairB'); b.ball(B[0], B[1], B[2] + 0.2 * k, [2.55 * k, 2.35 * k, 2.1 * k], lit(f, -0.03)); strand(b, V([[0, 10.0, 7.65], [0, 8.2, 8.0], [0, 6.2, 8.0], [0, 4.3, 7.8]]), (t, i) => [[4.9, 3.8], [4.6, 3.5], [4.0, 3.1], [3.4, 2.7]][i].map((v) => v * k), f, { up: [0, 0, 1], end: -1, f: (t) => lit(f, -0.04 - 0.08 * t) }); strand(b, V([[-1.2, 9.6, 9.6], [-1.3, 7.4, 9.9], [-1.1, 5.2, 9.5]]), () => [1.6 * k, 0.6 * k], lt, { up: [0, 0, 1], end: 1 });
+        const c = swing('hairB3', C, 0.7, 0, 'hairB2'); c.ball(C[0], C[1], C[2], [1.8 * k, 1.6 * k, 1.5 * k], lit(f, -0.1)); strand(c, V([[0, 4.7, 7.85], [0, 2.8, 7.4], [0, 1.2, 7.2], [0, 0.3, 7.9], [0, 0.5, 9.0]]), (t, i) => [[3.4, 2.7], [2.7, 2.2], [1.9, 1.7], [1.3, 1.2], [0.4, 0.5]][i].map((v) => v * k), f, { up: [0, 0, 1], end: -1, f: (t) => lit(f, -0.12 + t * 0.2) });
       }
       break;
     }

@@ -438,14 +438,23 @@ class AndroidManager:
         """The cell a town's machine goes in: on the ground at its spot, or the nearest free one beside it."""
         w = self.s.world
         posts = int(pl.get("posts") or 0)
-        for r in range(0, 4):
+        lvl = pl.get("lvl")                               # (how high the street is there: under an awning or an arch, it is not the top of things)
+        for r in range(0, 6):
             for dx in range(-r, r + 1):
                 for dz in range(-r, r + 1):
                     if max(abs(dx), abs(dz)) != r:
                         continue
                     x, z = int(pl["x"]) + dx, int(pl["z"]) + dz
+                    e = self.s.townreg.building_at(x, z)
+                    if e is not None and e.get("kind") not in ("plaza", "field", "graveyard", "garden") and e["x0"] <= x <= e["x1"] and e["z0"] <= z <= e["z1"]:
+                        continue                          # (in the street, not in somebody's house, nor on its roof)
                     y = pl.get("y")
-                    if y is None:
+                    if y is None and lvl is not None:
+                        y = next((q for q in (lvl, lvl - 1, lvl + 1, lvl - 2, lvl + 2, lvl - 3) if w.get(x, q - 1, z) and B.SOLID[w.get(x, q - 1, z)]
+                                  and (w.get(x, q, z) == 0 or w.get(x, q, z) and B.REPLACEABLE[w.get(x, q, z)])), None)
+                        if y is None:
+                            continue
+                    elif y is None:
                         y = w.surface_y(x, z)
                         if y is None:
                             continue
@@ -932,7 +941,7 @@ class AndroidManager:
         if self.timer >= 1.0:
             self.timer = 0.0
             for what, fn in (("where every head is", lambda: self.reconcile(now)), ("bringing androids into the world", self._activate),
-                             ("a town's androids", self._people_towns), ("bins", self._bins_step)):
+                             ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(now))):
                 try:
                     fn()
                 except Exception:
@@ -948,6 +957,14 @@ class AndroidManager:
                 fn()
             except Exception:
                 errors.report("androids: " + what)
+
+    def _drip(self, now):
+        """A line that has been cut: coolant on the floor wherever they go, until it is crimped (sim/stains.py keeps it)."""
+        from ..sim import stains as ST
+        for n in self.mgr.active.values():
+            if is_android(n) and n.body.leak > 0.12 and n.body.coolant > 0.05 and not n.ad.get("carried") and self.mgr.rng.random() < 0.25 + 0.4 * n.body.leak:
+                a = self.mgr.rng.uniform(0.0, 6.28)
+                self.s.stains._put(ST.DROPS, n.pos[0] + math.sin(a) * 0.18, n.pos[1], n.pos[2] + math.cos(a) * 0.18, now, ST.COOLANT, n.id, ml=2.0 + 5.0 * n.body.leak, r=0.12 + 0.05 * n.body.leak, a=a)
 
     def _activate(self):
         p, mgr = self.s.player, self.mgr

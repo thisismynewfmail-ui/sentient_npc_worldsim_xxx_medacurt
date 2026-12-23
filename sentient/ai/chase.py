@@ -158,7 +158,7 @@ def pursuit(act, n, ctx, dt, now, tp, d, gun=False):
 def lets_go(act, n, ctx, now, tp, beast):
     """That is enough: they have gone, and good riddance."""
     b, tid = act.bout, act.target
-    puffed = n.body.stamina < 0.4 or b.ran > 6.0
+    puffed = (n.body.stamina < 0.4 or b.ran > 6.0) and not n.d.get("android")
     OOR.letbe(n, tid, tp, now, random.uniform(50.0, 110.0), ran=now)
     n.combat = None if n.combat == tid else n.combat
     em = n.mind.emotions

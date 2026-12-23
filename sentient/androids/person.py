@@ -20,6 +20,10 @@ from . import parts as P
 from .body import AndroidBody
 
 
+# how much of its height each kind's parts are: a head, a body (with its neck), a leg - metres, as web/js/android draws them
+SIZE = {"basic": (0.39, 0.58, 0.715), "fembot": (0.34, 0.66, 0.75), "nandroid": (0.365, 0.63, 0.71), "labor": (0.36, 0.73, 0.88), "tracked": (0.29, 0.65, 0.0)}
+
+
 class AndroidNPC(NPC):
     def __init__(self, d):
         d.setdefault("phen", AG.phenotype(_genome(d), d["android"]["cls"], d["android"]["mdl"]))
@@ -81,15 +85,15 @@ class AndroidNPC(NPC):
         """Its height and the height of its eyes, from what it stands on (sim units: metres)."""
         t = self.part("torso")
         h = self.part("head")
-        head_h = 0.44 if (h or {}).get("c") == "nandroid" else 0.42 if (h or {}).get("c") == "labor" else 0.4
+        head_h = SIZE.get((h or {}).get("c"), SIZE["basic"])[0]
         if t is None:
             self.eye_h, self.tall = 0.2, head_h
             return
-        tors = K.CLASS[t["c"]]["height"] * (0.62 if t["c"] == "tracked" else 0.36)
+        tors = SIZE[t["c"]][1]
         legs = 0.0
         if P.has_legs(t):
             on = [(t.get("on") or {}).get(s) for s in ("l_leg", "r_leg")]
-            legs = max([K.CLASS[x["c"]]["height"] * 0.48 for x in on if x] or [0.0])
+            legs = max([SIZE[x["c"]][2] for x in on if x] or [0.0])
         self.tall = tors + legs + head_h
         self.eye_h = self.tall - head_h * 0.5 if self.form() == "whole" and self.body.gait() != "crawl" else min(0.8, tors * 0.5 + 0.2) if legs == 0 else 0.45
 

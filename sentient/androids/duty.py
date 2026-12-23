@@ -223,12 +223,15 @@ def weighed(n, ctx, now, k=None):
         if post:
             pl.role = role or pl.role
         tab = dict(EVERY, **WORK.get(role, {})) if role else dict(WORK[None])
+        asked = {}
         for o in n.ad.get("orders") or ():
             tab[o["d"]] = max(tab.get(o["d"], 0.0), 0.8)
+            asked[o["d"]] = o.get("by")
         for key, w in list(tab.items()) + list(OWN.items()):
             d = DU.get(key)
             if d is None or w <= 0.0 or able(n, d) <= 0.0:
                 continue
+            n._for = asked.get(key)
             try:
                 r = d.find(n, ctx, pl, now)
             except Exception:
@@ -259,7 +262,8 @@ def candidates(br, ctx, n, out, add, sch):
     for u, d, tg, why in weighed(n, ctx, now, 4):
         if pal and (u < 0.55 or d.key not in ("gather", "putaway", "return", "seats", "dust", "doors", "comfort", "own_hum") or tg.get("p") and math.dist(tg["p"], n.pos) > 7.0):
             continue
-        s = (0.32 + 0.85 * min(1.15, u) if d.own else 0.42 + 0.92 * min(1.15, u)) + (0.22 if pal else 0.0)
+        s = (0.32 + 0.85 * min(1.15, u) if d.own else 0.42 + 0.92 * min(1.15, u)) + (0.22 if pal else 0.0) \
+            + (0.6 if any(o["d"] == d.key for o in n.ad.get("orders") or ()) else 0.0)                       # (what somebody has asked for comes first)
         kw = fill(thing=PL.WORDS.get(tg.get("k"), "thing") if d.key == "dust" or not tg.get("n") else str(tg.get("l") or tg["n"]).replace("_", " "))
         th = random.choice(X.WHY.get(d.key) or [d.label])
         try:
@@ -387,9 +391,10 @@ def _person(test, need=0.6, far=14.0):
         for pid, pos, o in pl.people(now):
             d = math.dist(pos, n.pos)
             r = n.mind.rel.get(pid) or {}
-            if d > far or r.get("like", 0.0) < -0.35 or r.get("fear", 0.0) > 0.5 or not pl.free("p:" + pid, n.id, now):
+            mine = pid == getattr(n, "_for", None)                # (they asked for it)
+            if d > (far if not mine else 30.0) or not mine and (r.get("like", 0.0) < -0.35 or r.get("fear", 0.0) > 0.5) or not pl.free("p:" + pid, n.id, now):
                 continue
-            k = test(n, ctx, pl, pid, pos, o, pl.visits.get(pid) or {}, now)
+            k = 1.0 if mine else test(n, ctx, pl, pid, pos, o, pl.visits.get(pid) or {}, now)
             if k and (best is None or k - d * 0.02 > best[0]):
                 best = (k - d * 0.02, k, pid, pos)
         if best is None:
@@ -484,8 +489,9 @@ class Flow(A.Action):
             yield
         n.pose = None
 
-    def near(self, pid, dist=2.4, secs=12.0, run=False):
-        """Up to somebody who may be on the move.  False: they have gone, or won't be caught."""
+    def up_to(self, pid, dist=2.4, secs=12.0, run=False):
+        """Up to somebody who may be on the move.  False: they have gone, or won't be caught.  (Not called "near": that is how close
+        Action.go is asked to come, kept on the action itself.)"""
         ctx, n, t, aim = self.ctx, self.n, 0.0, None
         while t < secs:
             pos = ctx.entity_pos(pid)
@@ -495,11 +501,13 @@ class Flow(A.Action):
                 break
             if aim is None or math.dist(aim, pos) > 1.6 or self.mover is None and self.search is None:
                 aim = list(pos)
-                g = nav.nearest_standable(ctx.world, int(math.floor(pos[0])), int(math.floor(pos[1] + 0.05)), int(math.floor(pos[2])), 1)
+                c = (int(math.floor(pos[0])), int(math.floor(pos[1] + 0.05)), int(math.floor(pos[2])))
+                g = nav.nearest_standable(ctx.world, c[0], c[1], c[2], 1) or nav.nearest_standable(ctx.world, c[0], c[1], c[2], 3)
                 if g is None or not self.go(n, ctx, g, near=max(1.2, dist * 0.7), run=run, max_nodes=2500):
-                    return False
-            if self.move(n, ctx, self.dt) == "stuck":
-                return False
+                    return math.dist(pos, n.pos) <= 4.5       # (up on a shelf, behind a counter: as near as one gets)
+            r = self.move(n, ctx, self.dt)
+            if r == "stuck" or r == "arrived" and math.dist(pos, n.pos) > dist:
+                return math.dist(pos, n.pos) <= 4.5
             load = carrying(n)
             n.held = load[0][1]["k"] if load else self.hold
             n.anim = ("run" if run else "walk") if self.mover is not None else "idle"
@@ -573,6 +581,9 @@ class Chore(Flow):
         if self.t > 150.0:
             self.over = True
             return "done"
+        L = n.ad.get("orders")
+        if L and L[-1]["t"] > self.now0 and self.du.key not in [o["d"] for o in L] and ctx.engaged.get(n.id, 0) <= now:
+            return "done"                                     # (asked for something else since: that first, and back to this after)
         try:
             next(self.gen)
             return "run"
@@ -826,7 +837,7 @@ def _return(c, tg):
     if en.id not in ents:
         return
     it = c.take(en)
-    ok = yield from c.near(p.id, 2.1, 16.0, run=True)
+    ok = yield from c.up_to(p.id, 2.1, 16.0, run=True)
     if not ok:
         return                                                # (too quick for it: it goes with the rest, and will be found in the box)
     i = next((j for j, q in enumerate(n.inv.slots) if q is it), None)
@@ -1138,8 +1149,8 @@ def _hole(n, ctx, pl, now):
 def _spare(ctx, pl, n, h, now):
     """What to mend it with: the block itself, lying there or in its arms; one out of the stores; or, after a while, one sent for."""
     k = "b:" + B.BLOCKS[h[0]]["name"]
-    if any(it["k"] == k for _, it in carrying(n)):
-        return "arms"
+    if any(it and it["k"] == k for it in n.inv.slots):
+        return "arms"                                         # (picked up, or given to it)
     for en in ctx.s.entities.near(pl.mid, pl.rad):
         if en.item["k"] == k and en.owner in (None, n.id):
             return en
@@ -1147,7 +1158,18 @@ def _spare(ctx, pl, n, h, now):
         t = ctx.world.get_tile(*s["p"]) or {}
         if any(it and it["k"] == k for it in t.get("inv") or ()):
             return s
-    return "sent" if now - h[2] > 170.0 and pl.e is not None else None
+    late = 60.0 if any(o["d"] == "mend" for o in n.ad.get("orders") or ()) else 170.0
+    return "sent" if now - h[2] > late and pl.e is not None else None
+
+
+def _wanting(n, ctx, now):
+    """What stands between it and the mending it is asked for: (the thing's name, does whoever asks have it on them), or None."""
+    pl = M(ctx).places.of(n) or M(ctx).places.here(n)
+    if pl is None or not pl.holes or any(_spare(ctx, pl, n, h, now) for h in pl.holes.values()):
+        return None
+    h = max(pl.holes.values(), key=lambda v: v[2])
+    k = "b:" + B.BLOCKS[h[0]]["name"]
+    return B.BLOCKS[h[0]]["label"].lower(), any(it and it["k"] == k for it in ctx.s.player.inv.slots)
 
 
 def restore(ctx, pl, q, h, who):
@@ -1221,7 +1243,7 @@ def _mend(c, tg):
         return                                                # (somebody has seen to it meanwhile)
     if not restore(ctx, pl, q, h, n.id):
         raise Bother("something is in the way")
-    i = next((j for j, it in carrying(n) if it["k"] == k), None)
+    i = next((j for j, it in enumerate(n.inv.slots) if it and it["k"] == k), None)
     if i is not None:
         it = n.inv.slots[i]
         it["n"] -= 1
@@ -1240,6 +1262,7 @@ def _foreign(n, ctx, pl, now):
     """A block somebody has set down in here that does not belong."""
     w, p = ctx.world, ctx.s.player
     gov = float(n.ad.get("gov", 0.6))
+    asked = any(o["d"] == "clear" for o in n.ad.get("orders") or ())
     best = None
     for q, h in list(pl.extra.items()):
         sid = "x:%d,%d,%d" % q
@@ -1247,15 +1270,13 @@ def _foreign(n, ctx, pl, now):
             if w.get(*q) is not None:
                 pl.extra.pop(q, None)
             continue
-        if h[2] is not None and h[2] == n.ad.get("own") and (gov > 0.3 or n.mind.rel_of(h[2])["like"] > 0.1):
-            pl.extra.pop(q, None)
-            pl.ok.add(q)                                      # (it is theirs to put where they like)
-            continue
-        if now - h[1] < 25.0 or not pl.free(sid, n.id, now) or float(B.BLOCKS[h[0]].get("hardness") or 1.0) > 2.0 + n.body.strength() * 8.0:
+        if not asked and h[2] is not None and h[2] == n.ad.get("own") and (gov > 0.3 or n.mind.rel_of(h[2])["like"] > 0.1):
+            continue                                          # (it is theirs to put where they like - until they say otherwise)
+        if not asked and now - h[1] < 25.0 or not pl.free(sid, n.id, now) or float(B.BLOCKS[h[0]].get("hardness") or 1.0) > 2.0 + n.body.strength() * 8.0:
             continue
         near = h[2] == p.id and math.dist(p.pos, q) < 9.0
         r = n.mind.rel.get(h[2]) or {} if h[2] else {}
-        if near and (r.get("fear", 0.0) > 0.35 or temper(n).get("risk", 0.5) < 0.3):
+        if near and not asked and (r.get("fear", 0.0) > 0.35 or temper(n).get("risk", 0.5) < 0.3):
             continue                                          # (not with them standing there)
         d = math.dist(q, n.pos)
         if best is None or d < best[0]:
@@ -1296,7 +1317,7 @@ def _new_here(n, ctx, pl, pid, pos, o, v, now):
 @duty("greet", "seeing who has come in", FRONT, hands=0, kind="voice", find=_person(_new_here, 0.8, 11.0))
 def _greet(c, tg):
     n, ctx, pl, who = c.n, c.ctx, c.pl, tg["who"]
-    ok = yield from c.near(who, 3.6, 8.0)
+    ok = yield from c.up_to(who, 3.6, 8.0)
     v = pl.visits.get(who)
     if not ok or v is None or v.get("g"):
         return
@@ -1347,16 +1368,26 @@ def _recommend(c, tg):
     s = min(L, key=lambda q: math.dist(q["p"], n.pos) + random.random() * 5.0)
     yield from c.to(s)
     yield from c.act("reach_up" if random.random() < 0.5 else "reach", 1.8, at=s["p"])
-    it = pl.shelf_book()
+    want = n.ad.pop("want", None)
+    it = next((pl.books.pop(k) for k, b in enumerate(pl.books) if want and want[0] == who and I.name_of(b) == want[1]), None) or pl.shelf_book()
     it["pl"] = pl.key
     i = n.inv.slots.index(None)
     n.inv.slots[i] = it
     title = I.name_of(it)
     yield from c.act("read", 1.8, held="book")
-    ok = yield from c.near(who, 2.2, 18.0)
+    ok = yield from c.up_to(who, 2.2, 18.0)
     if n.inv.slots[i] is not it:
         return
     if not ok:
+        L = pl.of("table", "desk", "counter")
+        if want and L:
+            # (no getting to them - up on the roof, behind a wall: it is left for them, and they are told where)
+            s = min(L, key=lambda q: math.dist(q["p"], ctx.entity_pos(who) or n.pos))
+            yield from c.to(s)
+            _set_down(c, i, (s["p"][0] + 0.5, s["p"][1], s["p"][2] + 0.5), 1.06)
+            c.say("left_for", 1.0, title=title, thing=str(s.get("l") or s["n"]).replace("_", " "))
+            c.did += 1
+            return
         n.mind.think(ctx.now(), "They've gone. And it was just the book for them.")
         return                                                # (it is in her arms: it goes back on the shelf next)
     c.say("d_recommend", 1.0, title=title)
@@ -1367,7 +1398,7 @@ def _recommend(c, tg):
     now, p = ctx.now(), ctx.s.player
     clean = {a: q for a, q in it.items() if a not in ("pl", "fr")}
     if who == p.id:
-        if math.dist(p.pos, n.pos) > 4.0 or p.inv.add(clean) is not None:
+        if math.dist(p.pos, n.pos) > 5.0 or p.inv.add(clean) is not None:
             return
         n.inv.slots[i] = None
         ctx.s.push_inventory()
@@ -1382,6 +1413,8 @@ def _recommend(c, tg):
         if o is None:
             return
         n.inv.slots[i] = None
+        if clean.get("lib") != pl.key:
+            pl.books.append(clean)                            # (somebody's own, that was handed in: they bring it back)
         o.held = "book"
         o.mind.feel("joy", 0.2 + 0.2 * o.tags.get("bookish", 0), n.id, "%s found me a book" % n.d["first"], None, now)
         o.mind.needs["fun"] = min(1.0, o.mind.needs["fun"] + 0.15)
@@ -1397,7 +1430,7 @@ def _recommend(c, tg):
 @duty("guide", "showing somebody round", dict(FRONT, intellect=0.3), hands=0, kind="voice", find=_person(_at_leisure, 0.75, 16.0))
 def _guide(c, tg):
     n, ctx, pl, who = c.n, c.ctx, c.pl, tg["who"]
-    ok = yield from c.near(who, 3.2, 14.0)
+    ok = yield from c.up_to(who, 3.2, 14.0)
     v = pl.visits.get(who)
     if not ok or v is None:
         return
@@ -1437,7 +1470,7 @@ def _listener(n, ctx, pl, pid, pos, o, v, now):
 @duty("read_to", "reading aloud", dict(KIND, creativity=0.35, extraversion=0.3), find=_person(_listener, 0.8, 16.0))
 def _read_to(c, tg):
     n, ctx, who = c.n, c.ctx, tg["who"]
-    ok = yield from c.near(who, 2.6, 12.0)
+    ok = yield from c.up_to(who, 2.6, 12.0)
     if not ok:
         return
     o = ctx.active.get(who)
@@ -1481,7 +1514,7 @@ def _weeping(n, ctx, pl, pid, pos, o, v, now):
 @duty("comfort", "sitting with somebody", KIND, hands=0, kind="voice", find=_person(_weeping, 0.95, 16.0))
 def _comfort(c, tg):
     n, ctx, who = c.n, c.ctx, tg["who"]
-    ok = yield from c.near(who, 1.7, 14.0)
+    ok = yield from c.up_to(who, 1.7, 14.0)
     o = ctx.active.get(who)
     if not ok or o is None:
         return
@@ -1526,7 +1559,7 @@ def _serve_table(c, tg):
     what = random.choice(["ale", "ale", "coffee", "tea"]) if n.ad.get("role") != "kitchen" else random.choice(["tea", "coffee"])
     what = what if I.get(what) else "ale"
     c.hold = what
-    ok = yield from c.near(who, 1.9, 16.0)
+    ok = yield from c.up_to(who, 1.9, 16.0)
     o = ctx.active.get(who)
     if ok and o is not None and o.sitting:
         c.say("d_serve_table", 0.6)
@@ -1551,7 +1584,7 @@ def _overdue(n, ctx, pl, pid, pos, o, v, now):
 @duty("loans", "asking after a book", STEADY, hands=0, kind="voice", find=_person(_overdue, 0.8, 14.0))
 def _loans(c, tg):
     n, ctx, pl, who = c.n, c.ctx, c.pl, tg["who"]
-    ok = yield from c.near(who, 3.0, 12.0)
+    ok = yield from c.up_to(who, 3.0, 12.0)
     ln = pl.loans.get(who)
     if not ok or ln is None:
         return
@@ -1896,6 +1929,9 @@ PRAISE = re.compile(r"\b(thank(s| you)|well done|good job|good work|nice work|gr
 SCOLD = re.compile(r"\b(bad job|you missed|do it again|not good enough|useless|clumsy|sloppy|that'?s wrong|you'?re (slow|terrible|bad) at|what a mess you)\b", re.I)
 
 
+DOING = re.compile(r"\bwhat(('?s| is| are|'?re) (you|that you|it you)|cha| you)?('?re)? ?(are |you )*(doing|up to|busy with|working on)\b", re.I)
+
+
 def asked_for(text):
     """Which duty somebody is asking for, or None."""
     t = " " + (text or "").lower().strip() + " "
@@ -1905,6 +1941,12 @@ def asked_for(text):
         if any(w in t for w in ws):
             return k
     return None
+
+
+def _titled(pl, text):
+    """One of the books that were handed in here, asked for by its name."""
+    t = (text or "").lower()
+    return next((I.name_of(b) for b in pl.books if len(I.name_of(b)) > 3 and I.name_of(b).lower() in t), None)
 
 
 def willing(n, ctx, who, key):
@@ -1925,7 +1967,8 @@ def willing(n, ctx, who, key):
 def order(n, ctx, who, key, now):
     """Taken on: it pulls as hard as anything can until it is done."""
     L = [o for o in n.ad.get("orders") or [] if o["d"] != key]
-    n.ad["orders"] = (L + [{"d": key, "by": who, "t": round(now, 1), "n": 2}])[-3:]
+    once = key in ("recommend", "guide", "read_to", "comfort", "greet", "loans", "clear", "rehearse")       # (done, it is done; the rest is a round of things)
+    n.ad["orders"] = (L + [{"d": key, "by": who, "t": round(now, 1), "n": 1 if once else 2}])[-3:]
     n._pulls = None
     pl = M(ctx).places.of(n) or M(ctx).places.here(n)
     if pl is not None:
@@ -1958,6 +2001,10 @@ def heard(n, ctx, who, text, now):
     cur = doing(n, ctx)
     kw = lambda **k: fill(**dict({"place": (M(ctx).places.of(n).name() if assigned(n) and M(ctx).places.of(n) else "this place"), "hands": n.body.hands()}, **k))
     ln = lambda key, **k: X.pick(random, n, key, **kw(**k))
+    if DOING.search(text or "") and not n.thing:
+        what = cur.du.label if cur is not None else str(n.d.get("activity") or "").strip()
+        th = next((t[1] for t in reversed(list(n.mind.thoughts)[-4:]) if len(t[1]) < 90), "")
+        return {"say": ln("r_doing", what=what, why=th).strip() if what else ln("r_idle"), "emotion": None, "like": 0.01, "act": "doing"}
     if REST.search(text or "") and not n.thing:
         v = willing(n, ctx, who, "own_sit") if "own_sit" in DU else "yes"
         if v in ("yes", "gov"):
@@ -1977,16 +2024,23 @@ def heard(n, ctx, who, text, now):
                 cur.pl.bad[sid] = now + 300.0
         n.ad["was"], n._pulls = None, None
         return {"say": ln("r_stop"), "emotion": None, "like": -0.01, "act": "stop"}
-    k = asked_for(text)
+    pl = M(ctx).places.of(n)
+    title = _titled(pl, text) if pl is not None and pl.books else None
+    k = "recommend" if title else asked_for(text)
     if k:
         v = willing(n, ctx, who, k)
+        if title and v in ("yes", "gov"):
+            n.ad["want"] = [who, title]
         if v in ("yes", "gov"):
             order(n, ctx, who, k, now)
             n.mind.remember(now, "asked", "%s asked me to see to it: %s" % (ctx.name_of(who), DU[k].label), who, [round(q) for q in n.pos], 0.1, 0.35, tags=["android", "work"])
             if v == "gov":
                 n.mind.feel("anger", 0.12, who, "I was told, not asked", None, now)
         key = {"yes": "r_yes", "gov": "r_gov", "no": "r_no", "cant": "r_cant"}[v]
-        return {"say": ln(key, what=DU[k].label), "emotion": "contentment" if v == "yes" else None, "like": 0.02 if v == "yes" else -0.03 if v == "gov" else 0.0, "act": v, "duty": k}
+        lack = _wanting(n, ctx, now) if k == "mend" and v in ("yes", "gov") else None
+        if lack:                                              # (glad to - if it had it to do it with)
+            return {"say": ln("r_you_have" if lack[1] else "r_need", thing=lack[0]), "emotion": None, "like": 0.0, "act": v}
+        return {"say": ln(key, what="finding '%s'" % title if title else DU[k].label), "emotion": "contentment" if v == "yes" else None, "like": 0.02 if v == "yes" else -0.03 if v == "gov" else 0.0, "act": v, "duty": k}
     lately = cur.du.key if cur is not None and not cur.du.own else last_done(n, now)
     if PRAISE.search(text or "") and lately:
         learn(n, lately, 1.09)

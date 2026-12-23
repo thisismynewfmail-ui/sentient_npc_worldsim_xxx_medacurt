@@ -5226,6 +5226,8 @@ class NPCManager:
         if GP.hears(self, n, text, conn, self.now()):
             return                                  # (a weapon on them: an order, or an answer from where they stand)
         why = self.wont_stop_for_player(n)
+        if why and n.d.get("android"):
+            why = "need"                            # (an android always answers, whatever it is in the middle of: it just doesn't stop for it)
         if why in ("hide", "flee", "busy"):
             # running or hiding: a word over the shoulder, no conversation, no stopping
             line = self.brush_off(n, why)

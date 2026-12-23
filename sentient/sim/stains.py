@@ -39,6 +39,7 @@ HARD = {"blunt": 0.3, "fist": 0.12, "fall": 0.2, "whip": 0.16}        # (these o
 HIGH = {"head": 0.92, "neck": 0.85, "chest": 0.72, "back": 0.72, "abdomen": 0.6, "pelvis": 0.52, "buttocks": 0.5, "upper_arm": 0.74, "forearm": 0.6,
         "hand": 0.48, "thigh": 0.4, "shin": 0.18, "foot": 0.05}
 NONE, RED, OLD, GREEN = None, 0, 1, 2                                  # what runs in them
+COOLANT = 3                                                               # (an android: sentient/androids)
 BLOOD = {"skeleton": NONE, "risen_dead": OLD, "ghoul": OLD, "night_stalker": OLD, "crab": GREEN, "bee": GREEN, "scorpion": GREEN, "spider": GREEN, "cave_crawler": GREEN}
 
 
@@ -270,7 +271,8 @@ class Stains:
         """Through a pool of it, and on: every step leaves a little less."""
         s = self.s
         wet = [o for o in self.items.values() if o.k == POOL and now - o.t < WET and o.r > 0.13 and o.w < 0.4]
-        folk = [n for n in s.npcs.active.values() if n.alive and not n.body.unconscious and n.d.get("kd") is None and not n.sitting] if wet or self.feet else ()
+        folk = [n for n in s.npcs.active.values() if n.alive and not n.body.unconscious and n.d.get("kd") is None and not n.sitting
+                and not getattr(n, "thing", False)] if wet or self.feet else ()          # (a head has no shoes)
         if wet:
             p = s.player
             if p.body.alive and not getattr(p, "fly", False):

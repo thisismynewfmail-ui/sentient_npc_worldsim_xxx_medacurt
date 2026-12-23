@@ -141,7 +141,7 @@ def _stains(s, tid, v, d, res, now):
     if v is None or getattr(v, "fly", False) or getattr(v, "air", False) or (getattr(v, "d", None) or {}).get("species"):
         return
     try:
-        c = STAINS.RED if getattr(v, "species", None) is None else STAINS.BLOOD.get(v.species, STAINS.RED)
+        c = STAINS.COOLANT if (getattr(v, "d", None) or {}).get("android") else STAINS.RED if getattr(v, "species", None) is None else STAINS.BLOOD.get(v.species, STAINS.RED)
         if c is not STAINS.NONE:
             tall = v.combatant()["height"] if getattr(v, "species", None) is not None else float((getattr(v, "phen", None) or {}).get("height", 1.7))
             s.stains.struck(tid, v, v.pos, tall, d, res, now, c)

@@ -114,12 +114,12 @@ export class AndroidModel extends HumanModel {
     }
     j.gripTip = J('gripTip', j.elbowR, 0, -B.lowerArm - 0.4, -0.3);
     // ---- the parts on their joints
-    this.meshes = {}; this.hinges = []; this.skirts = []; this.spins = []; this.own = []; this.worn = [];
+    this.meshes = {}; this.hinges = []; this.skirts = []; this.spins = []; this.own = []; this.worn = []; this.ties = [];
     const put = (o, geo, name) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); o.add(m); if (name) this.meshes[name] = m; return m; };
     put(j.head, H.geos.head, 'head');
     // (what hangs from what hangs: a ponytail is a chain of them)
     this.hairs = []; const hang = {};
-    for (const h of H.swing) { const up = h.on && hang[h.on], piv = up ? J('hinge_' + h.j, up.piv, h.at[0] - up.at[0], h.at[1] - up.at[1], h.at[2] - up.at[2]) : J('hinge_' + h.j, j.head, ...h.at); put(piv, H.geos[h.j]); const e = hang[h.j] = { piv, at: h.at, sway: h.sway, side: h.side || 0, on: up || null, deep: up ? up.deep + 1 : 0, back: h.at[2] > this.head.w * 0.8, x: 0, z: 0, vx: 0, vz: 0, k: (app.seed || 1) % 6 + h.at[0] }; this.hairs.push(e); }
+    for (const h of H.swing) { const up = h.on && hang[h.on], piv = up ? J('hinge_' + h.j, up.piv, h.at[0] - up.at[0], h.at[1] - up.at[1], h.at[2] - up.at[2]) : J('hinge_' + h.j, j.head, ...h.at); put(piv, H.geos[h.j]); const e = hang[h.j] = { piv, at: h.at, sway: h.sway, side: h.side || 0, on: up || null, deep: up ? up.deep + 1 : 0, back: h.at[2] > this.head.w * 0.8 || String(h.j).startsWith('hairB'), x: 0, z: 0, vx: 0, vz: 0, k: (app.seed || 1) % 6 + h.at[0] }; this.hairs.push(e); }
     if (T) {
       put(j.chest, T.geos.chest, 'chest'); put(j.spine, T.geos.spine, 'spine'); put(j.hips, T.geos.hips, 'hips');
       if (tr) { this.belt = put(j.hips, T.geos.tracks); for (const q of T.spin) { const piv = J(q.j, j.hips, ...q.at); put(piv, T.geos[q.j]); this.spins.push({ piv, v: q.v, ax: q.ax || 'y' }); } }
@@ -152,6 +152,8 @@ export class AndroidModel extends HumanModel {
     this.andr.m = this; this.power = this.power ?? 1; this._drawn = false; this._marksKey = null; this._ad = this._ad || {};
     // a head as a ball: what it rolls on
     this.ball = { c: H.h * 0.49, e: [H.w + 0.35, H.h * 0.5 + 0.1, H.w * 0.96 + 0.3] };
+    // (and how far it reaches each way, hair and hat and all: [left, right], [down, up], [front, back] of its middle - it lies on that)
+    const bb = H.geos.head && H.geos.head.boundingBox, c0 = this.ball.c, E = this.ball.e; this.ball.r = bb ? [[-bb.min.x, bb.max.x], [c0 - bb.min.y, bb.max.y - c0], [-bb.min.z, bb.max.z]].map((v, i) => v.map((x) => clamp(x, E[i] * 0.9, E[i] * 1.7))) : E.map((x) => [x, x]);
   }
 
   // an arm socket with nothing in it: a dark cup, a contact ring, what was pulled out of it
@@ -182,6 +184,13 @@ export class AndroidModel extends HumanModel {
 
   voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
   setPregnancy() {}
+
+  // what flies off when they are struck (weapons/impact.js), and what they ring like: chips of the shell in its own colour, sparks, coolant
+  get pelt() {
+    const p = this.looks && (this.looks.body || this.looks.head), k = p ? this.P[this.looks.body ? 'torso' : 'head'].S.shellHex : '#9a9a9a', c = this.cls;
+    return this._pelt && this._pelt.c === k ? this._pelt : (this._pelt = { c: k || '#9a9a9a', n: 4, size: c === 'labor' ? 0.034 : 0.024, box: true, life: 1.3, grav: 9.8, blood: [0x1c4650, 0x3a7c86], sparks: true,
+      ring(ars, w, d, sev, o) { const au = ars.game.audio, v = 1 / (1 + d * 0.2); if (/shock|zap|sizzle|frost|crack/.test(w) || !au || !au._burst) return ars.sound(w, d, o); if (c === 'nandroid' || c === 'fembot') { au._burst(2900, 0.05, (0.24 + sev * 0.3) * v, 5); au._burst(900, 0.07, 0.3 * v, 1.6); if (c === 'nandroid') au._tone(1900 + Math.random() * 500, 0.11, 0.05 * v, 'triangle', 0.8); } else { au._tone(c === 'labor' ? 120 : 210, 0.24, (0.14 + sev * 0.16) * v, 'triangle', 0.72); au._burst(700, 0.08, (0.3 + sev * 0.4) * v, 2.4); au._burst(3200, 0.03, 0.2 * v, 6); } } });
+  }
 
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {
@@ -234,7 +243,7 @@ export class AndroidModel extends HumanModel {
   // left behind on a turn and comes round after her, jumps a little at every step
   _swing(dt, s) {
     const H = this.hairs, j = this.j, mv = s.mv, vf = mv ? mv[0] : s.speed || 0, K = this.sw || (this.sw = { vf: 0, yv: 0, hy: 0, y: j.hips.position.y, dn: 0 }), h = Math.max(dt, 1e-3), e = 1 - Math.exp(-dt * 11);
-    this._spd = (this._spd || 0) + (vf - (this._spd || 0)) * e; if (!H.length) return;
+    this._spd = (this._spd || 0) + (vf - (this._spd || 0)) * e; if (!H.length && !this.ties.length) return;
     // (how the head goes: ahead, round, and down at each footfall)
     const hy = j.hips.rotation.y + j.spine.rotation.y + j.chest.rotation.y + j.neck.rotation.y + j.head.rotation.y, yv = clamp((this.yawV || 0) + clamp((hy - K.hy) / h, -8, 8), -10, 10); K.hy = hy;
     const af = clamp((vf - K.vf) * 11, -14, 14), ay = clamp((yv - K.yv) * 11, -60, 60), G = this.gait, foot = (G.L[2] < 1 ? 1 : 0) + (G.R[2] < 1 ? 2 : 0), step = foot !== K.dn && (s.speed || 0) > 0.3; K.dn = foot; K.vf += (vf - K.vf) * e; K.yv += (yv - K.yv) * e;
@@ -247,6 +256,13 @@ export class AndroidModel extends HumanModel {
       // (never through her head, or her neck)
       const x0 = up ? -0.95 : -1.5, x1 = up ? 0.8 : o.back ? 0.07 : 0.42; if (x < x0 || x > x1) { x = clamp(x, x0, x1); vx *= -0.2; } const zl = o.side < 0 ? -0.9 : o.side > 0 ? -0.07 : -0.85, zh = o.side < 0 ? 0.07 : o.side > 0 ? 0.9 : 0.85; if (z < zl || z > zh) { z = clamp(z, zl, zh); vz *= -0.2; }
       o.x = x; o.z = z; o.vx = vx; o.vz = vz; o.piv.rotation.set(x + Math.sin(this.t * 1.5 + o.k) * 0.012 * g, 0, z);
+    }
+    // (the tails of a bow: off the skirt as she hurries, back down on it when she stops)
+    const hr = j.hips.rotation.z + j.spine.rotation.z;
+    for (const o of this.ties) {
+      let { x, z, vx, vz } = o; const tx = -clamp(vf * 0.17, 0, 0.75), tz = -hr * 0.8 - yv * 0.05; if (step) vx -= 0.5 + 0.3 * Math.min(3, Math.abs(vf));
+      for (let n = Math.max(1, Math.ceil(dt / 0.022)), q = dt / n; n > 0; n--) { vx += ((tx - x) * 58 - vx * 5.2 - af * 0.5) * q; vz += ((tz - z) * 58 - vz * 5.2 - ay * 0.05) * q; x += vx * q; z += vz * q; }
+      if (x > 0.02) { x = 0.02; vx *= -0.2; } o.x = Math.max(-1.2, x); o.z = clamp(z, -0.5, 0.5); o.vx = vx; o.vz = vz; o.piv.rotation.set(o.x, 0, o.z);
     }
   }
 
@@ -292,7 +308,7 @@ export class AndroidModel extends HumanModel {
       } else this.q.copy(Q0);
       Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); root.quaternion.copy(Q2);
       // resting on its own surface whichever way it lies: how far down its shell reaches below its middle
-      V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const down = Math.sqrt((V0.x * e[0]) ** 2 + (V0.y * e[1]) ** 2 + (V0.z * e[2]) ** 2);
+      V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const br = bust ? null : b.r, ex = br ? br[0][V0.x > 0 ? 1 : 0] : e[0], ey = br ? br[1][V0.y > 0 ? 1 : 0] : e[1], ez = br ? br[2][V0.z > 0 ? 1 : 0] : e[2], down = Math.sqrt((V0.x * ex) ** 2 + (V0.y * ey) ** 2 + (V0.z * ez) ** 2);
       V1.set(0, cy, 0).applyQuaternion(Q2); root.position.set(-V1.x * S, (down - V1.y) * S, -V1.z * S); this._tilted = true;
       if (bust && !dark) { j.neck.rotation.x = Math.sin(this.t * 0.9) * 0.03; }
     }
