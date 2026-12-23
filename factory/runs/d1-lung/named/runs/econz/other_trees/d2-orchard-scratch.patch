@@ -1,0 +1,3535 @@
+# worktree d2-orchard-scratch on 255afbfe6af362eea2431f18c04576de0da9a9c5
+diff --git a/sentient/hollow/dev_arbour.py b/sentient/hollow/dev_arbour.py
+new file mode 100644
+index 00000000..6775eeda
+--- /dev/null
++++ b/sentient/hollow/dev_arbour.py
+@@ -0,0 +1,11 @@
++"""The Mending Arbour (docs/hollow-kinds/arbour.md; WP-D2.5): a stub.  Its row, kspec/arbour.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Arbour(Kind):
++    kind = "arbour"
+diff --git a/sentient/hollow/dev_bellows.py b/sentient/hollow/dev_bellows.py
+new file mode 100644
+index 00000000..b8f488d1
+--- /dev/null
++++ b/sentient/hollow/dev_bellows.py
+@@ -0,0 +1,11 @@
++"""The Ichor Bellows (docs/hollow-kinds/bellows.md; WP-D4.4): a stub.  Its row, kspec/bellows.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Bellows(Kind):
++    kind = "bellows"
+diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
+new file mode 100644
+index 00000000..9acf855f
+--- /dev/null
++++ b/sentient/hollow/dev_bloom.py
+@@ -0,0 +1,11 @@
++"""The Root Bloom (docs/hollow-kinds/bloom.md; WP-D4.5): a stub.  Its row, kspec/bloom.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Bloom(Kind):
++    kind = "bloom"
+diff --git a/sentient/hollow/dev_carillon.py b/sentient/hollow/dev_carillon.py
+new file mode 100644
+index 00000000..7d92b842
+--- /dev/null
++++ b/sentient/hollow/dev_carillon.py
+@@ -0,0 +1,11 @@
++"""The Calling Carillon (docs/hollow-kinds/carillon.md; WP-D3.4): a stub.  Its row, kspec/carillon.py, is not live, so
++no hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Carillon(Kind):
++    kind = "carillon"
+diff --git a/sentient/hollow/dev_carousel.py b/sentient/hollow/dev_carousel.py
+new file mode 100644
+index 00000000..e36e8a80
+--- /dev/null
++++ b/sentient/hollow/dev_carousel.py
+@@ -0,0 +1,11 @@
++"""The Grading Carousel (docs/hollow-kinds/carousel.md; WP-D3.1): a stub.  Its row, kspec/carousel.py, is not live, so
++no hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Carousel(Kind):
++    kind = "carousel"
+diff --git a/sentient/hollow/dev_censer.py b/sentient/hollow/dev_censer.py
+new file mode 100644
+index 00000000..789c0180
+--- /dev/null
++++ b/sentient/hollow/dev_censer.py
+@@ -0,0 +1,11 @@
++"""The Lull Censer (docs/hollow-kinds/censer.md; WP-D5.1): a stub.  Its row, kspec/censer.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Censer(Kind):
++    kind = "censer"
+diff --git a/sentient/hollow/dev_consoler.py b/sentient/hollow/dev_consoler.py
+new file mode 100644
+index 00000000..3ab00ecd
+--- /dev/null
++++ b/sentient/hollow/dev_consoler.py
+@@ -0,0 +1,11 @@
++"""The Consoler (docs/hollow-kinds/consoler.md; WP-D5.2): a stub.  Its row, kspec/consoler.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Consoler(Kind):
++    kind = "consoler"
+diff --git a/sentient/hollow/dev_drover.py b/sentient/hollow/dev_drover.py
+new file mode 100644
+index 00000000..639f962a
+--- /dev/null
++++ b/sentient/hollow/dev_drover.py
+@@ -0,0 +1,11 @@
++"""The Drover's Ring (docs/hollow-kinds/drover.md; WP-D3.6): a stub.  Its row, kspec/drover.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Drover(Kind):
++    kind = "drover"
+diff --git a/sentient/hollow/dev_galley.py b/sentient/hollow/dev_galley.py
+new file mode 100644
+index 00000000..0c6e66b1
+--- /dev/null
++++ b/sentient/hollow/dev_galley.py
+@@ -0,0 +1,11 @@
++"""The Galley (docs/hollow-kinds/galley.md; WP-D1.5): a stub.  Its row, kspec/galley.py, is not live, so no hive builds
++one; this module only registers the bones every kind starts from, so that the devices and the registry name the same
++kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Galley(Kind):
++    kind = "galley"
+diff --git a/sentient/hollow/dev_galvanic.py b/sentient/hollow/dev_galvanic.py
+new file mode 100644
+index 00000000..811a7579
+--- /dev/null
++++ b/sentient/hollow/dev_galvanic.py
+@@ -0,0 +1,11 @@
++"""The Galvanic String (docs/hollow-kinds/galvanic.md; WP-D1.3): a stub.  Its row, kspec/galvanic.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Galvanic(Kind):
++    kind = "galvanic"
+diff --git a/sentient/hollow/dev_ganglion.py b/sentient/hollow/dev_ganglion.py
+new file mode 100644
+index 00000000..2b84b026
+--- /dev/null
++++ b/sentient/hollow/dev_ganglion.py
+@@ -0,0 +1,11 @@
++"""The Ganglion (docs/hollow-kinds/ganglion.md; WP-D5.4): a stub.  Its row, kspec/ganglion.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Ganglion(Kind):
++    kind = "ganglion"
+diff --git a/sentient/hollow/dev_ignition.py b/sentient/hollow/dev_ignition.py
+new file mode 100644
+index 00000000..4a873d76
+--- /dev/null
++++ b/sentient/hollow/dev_ignition.py
+@@ -0,0 +1,11 @@
++"""The Spark Gallery (docs/hollow-kinds/ignition.md; WP-D5.5): a stub.  Its row, kspec/ignition.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Ignition(Kind):
++    kind = "ignition"
+diff --git a/sentient/hollow/dev_inmost.py b/sentient/hollow/dev_inmost.py
+new file mode 100644
+index 00000000..de02563f
+--- /dev/null
++++ b/sentient/hollow/dev_inmost.py
+@@ -0,0 +1,11 @@
++"""The Inmost Heart (docs/hollow-kinds/inmost.md; WP-D1.1): a stub.  Its row, kspec/inmost.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Inmost(Kind):
++    kind = "inmost"
+diff --git a/sentient/hollow/dev_lattice.py b/sentient/hollow/dev_lattice.py
+new file mode 100644
+index 00000000..39cdd8f3
+--- /dev/null
++++ b/sentient/hollow/dev_lattice.py
+@@ -0,0 +1,11 @@
++"""The Reckoning Lattice (docs/hollow-kinds/lattice.md; WP-D6.1): a stub.  Its row, kspec/lattice.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Lattice(Kind):
++    kind = "lattice"
+diff --git a/sentient/hollow/dev_lavage.py b/sentient/hollow/dev_lavage.py
+new file mode 100644
+index 00000000..9c3de7eb
+--- /dev/null
++++ b/sentient/hollow/dev_lavage.py
+@@ -0,0 +1,11 @@
++"""The Lavage Colonnade (docs/hollow-kinds/lavage.md; WP-D3.5): a stub.  Its row, kspec/lavage.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Lavage(Kind):
++    kind = "lavage"
+diff --git a/sentient/hollow/dev_lexicon.py b/sentient/hollow/dev_lexicon.py
+new file mode 100644
+index 00000000..5c12aa1b
+--- /dev/null
++++ b/sentient/hollow/dev_lexicon.py
+@@ -0,0 +1,11 @@
++"""The Lexicon Well (docs/hollow-kinds/lexicon.md; WP-D6.3): a stub.  Its row, kspec/lexicon.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Lexicon(Kind):
++    kind = "lexicon"
+diff --git a/sentient/hollow/dev_lung.py b/sentient/hollow/dev_lung.py
+new file mode 100644
+index 00000000..cc6736a1
+--- /dev/null
++++ b/sentient/hollow/dev_lung.py
+@@ -0,0 +1,11 @@
++"""The Choir Lung (docs/hollow-kinds/lung.md; WP-D1.2): a stub.  Its row, kspec/lung.py, is not live, so no hive builds
++one; this module only registers the bones every kind starts from, so that the devices and the registry name the same
++kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Lung(Kind):
++    kind = "lung"
+diff --git a/sentient/hollow/dev_mimic.py b/sentient/hollow/dev_mimic.py
+new file mode 100644
+index 00000000..f17bf509
+--- /dev/null
++++ b/sentient/hollow/dev_mimic.py
+@@ -0,0 +1,11 @@
++"""The Mimic Glass (docs/hollow-kinds/mimic.md; WP-D6.2): a stub.  Its row, kspec/mimic.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Mimic(Kind):
++    kind = "mimic"
+diff --git a/sentient/hollow/dev_mindseye.py b/sentient/hollow/dev_mindseye.py
+new file mode 100644
+index 00000000..2399772e
+--- /dev/null
++++ b/sentient/hollow/dev_mindseye.py
+@@ -0,0 +1,11 @@
++"""The Mind's-Eye Lathe (docs/hollow-kinds/mindseye.md; WP-D6.4): a stub.  Its row, kspec/mindseye.py, is not live, so
++no hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Mindseye(Kind):
++    kind = "mindseye"
+diff --git a/sentient/hollow/dev_mirrorhands.py b/sentient/hollow/dev_mirrorhands.py
+new file mode 100644
+index 00000000..f7413478
+--- /dev/null
++++ b/sentient/hollow/dev_mirrorhands.py
+@@ -0,0 +1,11 @@
++"""The Mirror Hands (docs/hollow-kinds/mirrorhands.md; WP-D6.5): a stub.  Its row, kspec/mirrorhands.py, is not live, so
++no hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Mirrorhands(Kind):
++    kind = "mirrorhands"
+diff --git a/sentient/hollow/dev_murmur.py b/sentient/hollow/dev_murmur.py
+new file mode 100644
+index 00000000..50e4796a
+--- /dev/null
++++ b/sentient/hollow/dev_murmur.py
+@@ -0,0 +1,11 @@
++"""The Murmur Conduit (docs/hollow-kinds/murmur.md; WP-D5.3): a stub.  Its row, kspec/murmur.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Murmur(Kind):
++    kind = "murmur"
+diff --git a/sentient/hollow/dev_orchard.py b/sentient/hollow/dev_orchard.py
+new file mode 100644
+index 00000000..36784b5f
+--- /dev/null
++++ b/sentient/hollow/dev_orchard.py
+@@ -0,0 +1,11 @@
++"""The Replenishment Orchard (docs/hollow-kinds/orchard.md; WP-D2.4): a stub.  Its row, kspec/orchard.py, is not live,
++so no hive builds one; this module only registers the bones every kind starts from, so that the devices and the
++registry name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Orchard(Kind):
++    kind = "orchard"
+diff --git a/sentient/hollow/dev_orrery.py b/sentient/hollow/dev_orrery.py
+new file mode 100644
+index 00000000..2defe5cd
+--- /dev/null
++++ b/sentient/hollow/dev_orrery.py
+@@ -0,0 +1,11 @@
++"""The Haem Orrery (docs/hollow-kinds/orrery.md; WP-D4.1): a stub.  Its row, kspec/orrery.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Orrery(Kind):
++    kind = "orrery"
+diff --git a/sentient/hollow/dev_palate.py b/sentient/hollow/dev_palate.py
+new file mode 100644
+index 00000000..8d12c0bf
+--- /dev/null
++++ b/sentient/hollow/dev_palate.py
+@@ -0,0 +1,11 @@
++"""The Palate (docs/hollow-kinds/palate.md; WP-D2.3): a stub.  Its row, kspec/palate.py, is not live, so no hive builds
++one; this module only registers the bones every kind starts from, so that the devices and the registry name the same
++kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Palate(Kind):
++    kind = "palate"
+diff --git a/sentient/hollow/dev_shelfward.py b/sentient/hollow/dev_shelfward.py
+new file mode 100644
+index 00000000..96281272
+--- /dev/null
++++ b/sentient/hollow/dev_shelfward.py
+@@ -0,0 +1,11 @@
++"""The Shelf Ward (docs/hollow-kinds/shelfward.md; WP-D3.3): a stub.  Its row, kspec/shelfward.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Shelfward(Kind):
++    kind = "shelfward"
+diff --git a/sentient/hollow/dev_somnarium.py b/sentient/hollow/dev_somnarium.py
+new file mode 100644
+index 00000000..24e8463f
+--- /dev/null
++++ b/sentient/hollow/dev_somnarium.py
+@@ -0,0 +1,11 @@
++"""The Somnarium (docs/hollow-kinds/somnarium.md; WP-D2.2): a stub.  Its row, kspec/somnarium.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Somnarium(Kind):
++    kind = "somnarium"
+diff --git a/sentient/hollow/dev_spinneret.py b/sentient/hollow/dev_spinneret.py
+new file mode 100644
+index 00000000..76d606d9
+--- /dev/null
++++ b/sentient/hollow/dev_spinneret.py
+@@ -0,0 +1,11 @@
++"""The Clot Spinneret (docs/hollow-kinds/spinneret.md; WP-D4.2): a stub.  Its row, kspec/spinneret.py, is not live, so
++no hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Spinneret(Kind):
++    kind = "spinneret"
+diff --git a/sentient/hollow/dev_stepmill.py b/sentient/hollow/dev_stepmill.py
+new file mode 100644
+index 00000000..e628d526
+--- /dev/null
++++ b/sentient/hollow/dev_stepmill.py
+@@ -0,0 +1,11 @@
++"""The Endless Stair (docs/hollow-kinds/stepmill.md; WP-D1.4): a stub.  Its row, kspec/stepmill.py, is not live, so no
++hive builds one; this module only registers the bones every kind starts from, so that the devices and the registry
++name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Stepmill(Kind):
++    kind = "stepmill"
+diff --git a/sentient/hollow/dev_tally.py b/sentient/hollow/dev_tally.py
+new file mode 100644
+index 00000000..a27d88a9
+--- /dev/null
++++ b/sentient/hollow/dev_tally.py
+@@ -0,0 +1,11 @@
++"""The Tally Spindle (docs/hollow-kinds/tally.md; WP-D3.2): a stub.  Its row, kspec/tally.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Tally(Kind):
++    kind = "tally"
+diff --git a/sentient/hollow/dev_thorn.py b/sentient/hollow/dev_thorn.py
+new file mode 100644
+index 00000000..79cc3553
+--- /dev/null
++++ b/sentient/hollow/dev_thorn.py
+@@ -0,0 +1,11 @@
++"""The Fever Thorn (docs/hollow-kinds/thorn.md; WP-D4.3): a stub.  Its row, kspec/thorn.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Thorn(Kind):
++    kind = "thorn"
+diff --git a/sentient/hollow/dev_throatway.py b/sentient/hollow/dev_throatway.py
+new file mode 100644
+index 00000000..b97beb16
+--- /dev/null
++++ b/sentient/hollow/dev_throatway.py
+@@ -0,0 +1,11 @@
++"""The Throatway Station (docs/hollow-kinds/throatway.md; WP-D1.6): a stub.  Its row, kspec/throatway.py, is not live,
++so no hive builds one; this module only registers the bones every kind starts from, so that the devices and the
++registry name the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Throatway(Kind):
++    kind = "throatway"
+diff --git a/sentient/hollow/dev_vigil.py b/sentient/hollow/dev_vigil.py
+new file mode 100644
+index 00000000..f066fe3e
+--- /dev/null
++++ b/sentient/hollow/dev_vigil.py
+@@ -0,0 +1,11 @@
++"""The Vigil Lantern (docs/hollow-kinds/vigil.md; WP-D2.6): a stub.  Its row, kspec/vigil.py, is not live, so no hive
++builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
++the same kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Vigil(Kind):
++    kind = "vigil"
+diff --git a/sentient/hollow/dev_yoke.py b/sentient/hollow/dev_yoke.py
+new file mode 100644
+index 00000000..e0e87d81
+--- /dev/null
++++ b/sentient/hollow/dev_yoke.py
+@@ -0,0 +1,11 @@
++"""The Twin Yoke (docs/hollow-kinds/yoke.md; WP-D2.1): a stub.  Its row, kspec/yoke.py, is not live, so no hive builds
++one; this module only registers the bones every kind starts from, so that the devices and the registry name the same
++kinds.  The package writes the kind here and sets its row live."""
++from .dev_basic import from_spec
++from .devices import Kind, register
++
++
++@register
++@from_spec
++class Yoke(Kind):
++    kind = "yoke"
+diff --git a/sentient/hollow/klines/__init__.py b/sentient/hollow/klines/__init__.py
+index e746cbee..47c14849 100644
+--- a/sentient/hollow/klines/__init__.py
++++ b/sentient/hollow/klines/__init__.py
+@@ -13,4 +13,7 @@ own kind's keys only, plain one-line strings) and refuses it with a ValueError n
+ each device package fills its own module.
+ """
+ 
+-KINDS = ()
++KINDS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
++         "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
++         "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
++         "mirrorhands", "throatway", "vigil", "ganglion")
+diff --git a/sentient/hollow/klines/arbour.py b/sentient/hollow/klines/arbour.py
+new file mode 100644
+index 00000000..6c235685
+--- /dev/null
++++ b/sentient/hollow/klines/arbour.py
+@@ -0,0 +1,10 @@
++"""The Mending Arbour's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D2.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/bellows.py b/sentient/hollow/klines/bellows.py
+new file mode 100644
+index 00000000..e1634892
+--- /dev/null
++++ b/sentient/hollow/klines/bellows.py
+@@ -0,0 +1,10 @@
++"""The Ichor Bellows's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D4.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/bloom.py b/sentient/hollow/klines/bloom.py
+new file mode 100644
+index 00000000..2fee23eb
+--- /dev/null
++++ b/sentient/hollow/klines/bloom.py
+@@ -0,0 +1,10 @@
++"""The Root Bloom's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D4.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/carillon.py b/sentient/hollow/klines/carillon.py
+new file mode 100644
+index 00000000..5fef9785
+--- /dev/null
++++ b/sentient/hollow/klines/carillon.py
+@@ -0,0 +1,10 @@
++"""The Calling Carillon's words (sentient/hollow/klines/__init__.py has the format): what is said and thought near it,
++and the panel's answers.  A stub: empty until WP-D3.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/carousel.py b/sentient/hollow/klines/carousel.py
+new file mode 100644
+index 00000000..43867e7f
+--- /dev/null
++++ b/sentient/hollow/klines/carousel.py
+@@ -0,0 +1,10 @@
++"""The Grading Carousel's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D3.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/censer.py b/sentient/hollow/klines/censer.py
+new file mode 100644
+index 00000000..8bcbca92
+--- /dev/null
++++ b/sentient/hollow/klines/censer.py
+@@ -0,0 +1,10 @@
++"""The Lull Censer's words (sentient/hollow/klines/__init__.py has the format): what is said and thought near it, and
++the panel's answers.  A stub: empty until WP-D5.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/consoler.py b/sentient/hollow/klines/consoler.py
+new file mode 100644
+index 00000000..e729248e
+--- /dev/null
++++ b/sentient/hollow/klines/consoler.py
+@@ -0,0 +1,10 @@
++"""The Consoler's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D5.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/drover.py b/sentient/hollow/klines/drover.py
+new file mode 100644
+index 00000000..2f04918b
+--- /dev/null
++++ b/sentient/hollow/klines/drover.py
+@@ -0,0 +1,10 @@
++"""The Drover's Ring's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D3.6 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/galley.py b/sentient/hollow/klines/galley.py
+new file mode 100644
+index 00000000..aab5e853
+--- /dev/null
++++ b/sentient/hollow/klines/galley.py
+@@ -0,0 +1,10 @@
++"""The Galley's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D1.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/galvanic.py b/sentient/hollow/klines/galvanic.py
+new file mode 100644
+index 00000000..0d71e77e
+--- /dev/null
++++ b/sentient/hollow/klines/galvanic.py
+@@ -0,0 +1,10 @@
++"""The Galvanic String's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D1.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/ganglion.py b/sentient/hollow/klines/ganglion.py
+new file mode 100644
+index 00000000..8da4c937
+--- /dev/null
++++ b/sentient/hollow/klines/ganglion.py
+@@ -0,0 +1,10 @@
++"""The Ganglion's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D5.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/ignition.py b/sentient/hollow/klines/ignition.py
+new file mode 100644
+index 00000000..07aa5494
+--- /dev/null
++++ b/sentient/hollow/klines/ignition.py
+@@ -0,0 +1,10 @@
++"""The Spark Gallery's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D5.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/inmost.py b/sentient/hollow/klines/inmost.py
+new file mode 100644
+index 00000000..03d7ebaa
+--- /dev/null
++++ b/sentient/hollow/klines/inmost.py
+@@ -0,0 +1,10 @@
++"""The Inmost Heart's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D1.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/lattice.py b/sentient/hollow/klines/lattice.py
+new file mode 100644
+index 00000000..d73cecd8
+--- /dev/null
++++ b/sentient/hollow/klines/lattice.py
+@@ -0,0 +1,10 @@
++"""The Reckoning Lattice's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it,
++and the panel's answers.  A stub: empty until WP-D6.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/lavage.py b/sentient/hollow/klines/lavage.py
+new file mode 100644
+index 00000000..1c1dec0c
+--- /dev/null
++++ b/sentient/hollow/klines/lavage.py
+@@ -0,0 +1,10 @@
++"""The Lavage Colonnade's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D3.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/lexicon.py b/sentient/hollow/klines/lexicon.py
+new file mode 100644
+index 00000000..23620938
+--- /dev/null
++++ b/sentient/hollow/klines/lexicon.py
+@@ -0,0 +1,10 @@
++"""The Lexicon Well's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D6.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/lung.py b/sentient/hollow/klines/lung.py
+new file mode 100644
+index 00000000..64529636
+--- /dev/null
++++ b/sentient/hollow/klines/lung.py
+@@ -0,0 +1,10 @@
++"""The Choir Lung's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D1.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/mimic.py b/sentient/hollow/klines/mimic.py
+new file mode 100644
+index 00000000..851746f8
+--- /dev/null
++++ b/sentient/hollow/klines/mimic.py
+@@ -0,0 +1,10 @@
++"""The Mimic Glass's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D6.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/mindseye.py b/sentient/hollow/klines/mindseye.py
+new file mode 100644
+index 00000000..64e04ab9
+--- /dev/null
++++ b/sentient/hollow/klines/mindseye.py
+@@ -0,0 +1,10 @@
++"""The Mind's-Eye Lathe's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D6.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/mirrorhands.py b/sentient/hollow/klines/mirrorhands.py
+new file mode 100644
+index 00000000..38fcab88
+--- /dev/null
++++ b/sentient/hollow/klines/mirrorhands.py
+@@ -0,0 +1,10 @@
++"""The Mirror Hands's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D6.5 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/murmur.py b/sentient/hollow/klines/murmur.py
+new file mode 100644
+index 00000000..94540aab
+--- /dev/null
++++ b/sentient/hollow/klines/murmur.py
+@@ -0,0 +1,10 @@
++"""The Murmur Conduit's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D5.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/orchard.py b/sentient/hollow/klines/orchard.py
+new file mode 100644
+index 00000000..0f773dac
+--- /dev/null
++++ b/sentient/hollow/klines/orchard.py
+@@ -0,0 +1,10 @@
++"""The Replenishment Orchard's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in
++it, and the panel's answers.  A stub: empty until WP-D2.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/orrery.py b/sentient/hollow/klines/orrery.py
+new file mode 100644
+index 00000000..72091c49
+--- /dev/null
++++ b/sentient/hollow/klines/orrery.py
+@@ -0,0 +1,10 @@
++"""The Haem Orrery's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D4.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/palate.py b/sentient/hollow/klines/palate.py
+new file mode 100644
+index 00000000..b564b535
+--- /dev/null
++++ b/sentient/hollow/klines/palate.py
+@@ -0,0 +1,10 @@
++"""The Palate's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D2.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/shelfward.py b/sentient/hollow/klines/shelfward.py
+new file mode 100644
+index 00000000..27809a80
+--- /dev/null
++++ b/sentient/hollow/klines/shelfward.py
+@@ -0,0 +1,10 @@
++"""The Shelf Ward's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D3.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/somnarium.py b/sentient/hollow/klines/somnarium.py
+new file mode 100644
+index 00000000..7c547d3e
+--- /dev/null
++++ b/sentient/hollow/klines/somnarium.py
+@@ -0,0 +1,10 @@
++"""The Somnarium's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D2.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/spinneret.py b/sentient/hollow/klines/spinneret.py
+new file mode 100644
+index 00000000..e000041c
+--- /dev/null
++++ b/sentient/hollow/klines/spinneret.py
+@@ -0,0 +1,10 @@
++"""The Clot Spinneret's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D4.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/stepmill.py b/sentient/hollow/klines/stepmill.py
+new file mode 100644
+index 00000000..c9a24441
+--- /dev/null
++++ b/sentient/hollow/klines/stepmill.py
+@@ -0,0 +1,10 @@
++"""The Endless Stair's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D1.4 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/tally.py b/sentient/hollow/klines/tally.py
+new file mode 100644
+index 00000000..1d306fce
+--- /dev/null
++++ b/sentient/hollow/klines/tally.py
+@@ -0,0 +1,10 @@
++"""The Tally Spindle's words (sentient/hollow/klines/__init__.py has the format): what is said and thought near it, and
++the panel's answers.  A stub: empty until WP-D3.2 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/thorn.py b/sentient/hollow/klines/thorn.py
+new file mode 100644
+index 00000000..3bb7c638
+--- /dev/null
++++ b/sentient/hollow/klines/thorn.py
+@@ -0,0 +1,10 @@
++"""The Fever Thorn's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D4.3 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/throatway.py b/sentient/hollow/klines/throatway.py
+new file mode 100644
+index 00000000..f2622ef6
+--- /dev/null
++++ b/sentient/hollow/klines/throatway.py
+@@ -0,0 +1,10 @@
++"""The Throatway Station's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it,
++and the panel's answers.  A stub: empty until WP-D1.6 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/vigil.py b/sentient/hollow/klines/vigil.py
+new file mode 100644
+index 00000000..b4e5a035
+--- /dev/null
++++ b/sentient/hollow/klines/vigil.py
+@@ -0,0 +1,10 @@
++"""The Vigil Lantern's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and
++the panel's answers.  A stub: empty until WP-D2.6 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/klines/yoke.py b/sentient/hollow/klines/yoke.py
+new file mode 100644
+index 00000000..43a92fa2
+--- /dev/null
++++ b/sentient/hollow/klines/yoke.py
+@@ -0,0 +1,10 @@
++"""The Twin Yoke's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
++panel's answers.  A stub: empty until WP-D2.1 writes them."""
++
++LINES = {}
++THOUGHTS = {}
++PERSONA = None
++WORDS = {}
++PAINS = None
++DONE = {}
++LOG = {}
+diff --git a/sentient/hollow/kspec/__init__.py b/sentient/hollow/kspec/__init__.py
+index b6c9a75a..ba77847a 100644
+--- a/sentient/hollow/kspec/__init__.py
++++ b/sentient/hollow/kspec/__init__.py
+@@ -7,4 +7,7 @@ holds `ROW = dict(...)` - plain data that imports nothing.
+ """
+ 
+ KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
+-         "rest", "nexus")
++         "rest", "nexus", "carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler",
++         "mimic", "lexicon", "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard",
++         "arbour", "inmost", "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium",
++         "mindseye", "mirrorhands", "throatway", "vigil", "ganglion")
+diff --git a/sentient/hollow/kspec/arbour.py b/sentient/hollow/kspec/arbour.py
+new file mode 100644
+index 00000000..d6031588
+--- /dev/null
++++ b/sentient/hollow/kspec/arbour.py
+@@ -0,0 +1,25 @@
++"""KindSpec row: the Mending Arbour, a stub until WP-D2.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="arbour", name="Mending Arbour", label="Mending Arbour", noun="the mending arbour",
++    describe="An arbour grown from a ribcage over a sloped board. Its jointed fingers of bone set a broken limb, close "
++             "a splint of amber resin round it and dress wounds in clot-silk, while a captive with healing hands "
++             "stands by to help.",
++    alien=("Thovaul-Ulm", "the knitting lattice"), gen=(2,), tier="A", module="dev_arbour", hooks=(),
++    deck=(2,), hall=("recovery",),
++    block={"id": 503, "label": "Mending Arbour", "shape": "carpet", "rgb": (200, 170, 110), "light": 5},
++    slots=2, holds=True, capacity=False, pose=("arbour", "healer"), crowned=False, care=True,
++    free_label="Open the cage",
++    draw=0.005, idle=0.0, shed=5,
++    # medicine learned with a healer at the board; geodes a fracture, clot-silk a dressing, ichor a cast, medicine an
++    # injury
++    makes={"medicine": 0.02},
++    eats={"geodes": 1.0, "clotsilk": 1.0, "ichor": 10.0, "medicine": 1.0}, stores={}, heat=0.01,
++    mult=("hands",), tray={"medicine": 2, "clotsilk": 4},
++    st={"lim": 0, "knit": 0.05, "cg": 0.25, "fing": 0.25, "clue": 0},
++    body={"posture": "lying"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/bellows.py b/sentient/hollow/kspec/bellows.py
+new file mode 100644
+index 00000000..fc646821
+--- /dev/null
++++ b/sentient/hollow/kspec/bellows.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Ichor Bellows, a stub until WP-D4.4 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="bellows", name="Ichor Bellows", label="Ichor Bellows", noun="the ichor bellows",
++    describe="An open ribbed bed. Dark sleeves over bone hoops press her arms and lower legs in slow waves, over her "
++             "clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.",
++    alien=("Uloura-Seth", "the breathing sleeves"), gen=(2,), tier="A", module="dev_bellows", hooks=(),
++    deck=(2,), hall=("lower_ward", "sanguine"),
++    block={"id": 500, "label": "Ichor Bellows", "shape": "carpet", "rgb": (60, 80, 60), "light": 4},
++    slots=1, holds=True, capacity=True, pose="bellows", crowned=False, care=False,
++    free_label="Open the four limb latches",
++    draw=0.005, idle=0.0, shed=3,
++    # ml of ichor; the water is what the draw takes, given back at her lips
++    makes={"ichor": 35.0, "lumen": 0.23}, eats={"water": 0.04}, stores={"ichor": 300.0}, heat=0.005,
++    mult=("rhythm", "perfusion", "anatomy"), tray={"ichor": 6},
++    st={"wv": 0.1, "pr": 0.1, "fl": 0.05, "punct": 0, "back": 0},
++    body={"posture": "lying"},
++    doctrine={"wants": {"harvest": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/bloom.py b/sentient/hollow/kspec/bloom.py
+new file mode 100644
+index 00000000..24dd0bdc
+--- /dev/null
++++ b/sentient/hollow/kspec/bloom.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Root Bloom, a stub until WP-D4.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="bloom", name="Root Bloom", label="Root Bloom", noun="the root bloom",
++    describe="A trough-bed of bone ribs under five hanging flasks of living glass. The young cells in her blood grow "
++             "white coral there, and from three ripe flasks the hive grows itself a new machine.",
++    alien=("Oruiranx-Arath", "the root of the hive"), gen=(2,), tier="A", module="dev_bloom", hooks=(),
++    deck=(2,), hall=("root_hall", "warm_gallery"),
++    block={"id": 501, "label": "Root Bloom", "shape": "carpet", "rgb": (120, 140, 110), "light": 5},
++    slots=1, holds=True, capacity=True, pose="bloom", crowned=False, care=False, free_label="Release her",
++    draw=0.02, idle=0.0, shed=3,
++    # a cycle
++    makes={"bloom": 1.0}, eats={"ichor": 60.0}, stores={"bloom": 3.0}, heat=0.02,
++    mult=("perfusion", "heat", "anatomy"), tray={"bloom": 3},
++    st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0},
++    body={"posture": "lying"},
++    doctrine={"wants": {"harvest": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/carillon.py b/sentient/hollow/kspec/carillon.py
+new file mode 100644
+index 00000000..68d87cb3
+--- /dev/null
++++ b/sentient/hollow/kspec/carillon.py
+@@ -0,0 +1,20 @@
++"""KindSpec row: the Calling Carillon, a stub until WP-D3.4 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="carillon", name="Calling Carillon", label="Calling Carillon", noun="the calling carillon",
++    describe="A peal of bone tubes on a ring of vertebrae, struck from a pinned drum. Each pattern was taught in the "
++             "Hush Cradles; those who learned it too well get up and walk where it calls.",
++    alien=("Vesirn-Ohm", "the bells that move them"), gen=(2,), tier="B", module="dev_carillon", hooks=(),
++    deck=(1,), hall=("bell_well",),
++    block={"id": 489, "label": "Calling Carillon", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
++    slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
++    draw=0.0, idle=0.005, shed=2,
++    # a grille opened by a call
++    makes={}, eats={"sap": 0.002}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"wedge": 0, "muf": 0, "scr": 0, "call": 0, "clue": 0},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/carousel.py b/sentient/hollow/kspec/carousel.py
+new file mode 100644
+index 00000000..2b6f1192
+--- /dev/null
++++ b/sentient/hollow/kspec/carousel.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Grading Carousel, a stub until WP-D3.1 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="carousel", name="Grading Carousel", label="Grading Carousel", noun="the grading carousel",
++    describe="A wheel of six ribbed cradle-plates turning in heavy swings past six stations: weight, blood, breath, "
++             "nerve, bone, band. What it learns of a woman decides which hall she goes to.",
++    alien=("Ithaerek-Varr", "the turning that weighs"), gen=(2,), tier="A", module="dev_carousel", hooks=(),
++    deck=(1,), hall=("hub",),
++    block={"id": 485, "label": "Grading Carousel", "shape": "cube", "rgb": (40, 46, 42), "light": 6},
++    slots=6, holds=True, capacity=False, pose="carousel", crowned=False, care=False, free_label="Lower her plate",
++    draw=0.01, idle=0.0, shed=2,
++    # a woman graded: an entry in the ledger, a grade, a band; town-dust a newcomer, reflex and anatomy a new subject.
++    # Under torque 0.3 a Keeper turns it at a third of the pace
++    makes={"ledger": 1.0, "grade": 1.0, "census": 1.0, "towndust": 0.2, "reflex": 0.04, "anatomy": 0.06},
++    eats={"torque": 0.3}, stores={}, heat=0.0,
++    mult=("rhythm",), tray={"census": 12},
++    st={"k": 0, "tq": 0.1, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0},
++    body={"posture": "standing"},
++    doctrine={"wants": {"transport": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/censer.py b/sentient/hollow/kspec/censer.py
+new file mode 100644
+index 00000000..90e06f26
+--- /dev/null
++++ b/sentient/hollow/kspec/censer.py
+@@ -0,0 +1,20 @@
++"""KindSpec row: the Lull Censer, a stub until WP-D5.1 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="censer", name="Lull Censer", label="Lull Censer", noun="the lull censer",
++    describe="A thurible-organ of chitin and smoked glass on a chain of vertebrae. Its bone tines quiver with the "
++             "ward's unrest, and when they quiver hard enough it breathes a pale haze that dulls fear.",
++    alien=("Vohra-Iru", "the slow breath"), gen=(2,), tier="A", module="dev_censer", hooks=(),
++    deck=(1,), hall=("shelf_s", "shelf_n", "pens_d1"),
++    block={"id": 488, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
++    slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
++    draw=0.0, idle=0.005, shed=2,
++    # while it breathes; a charge of resin is four breaths
++    makes={"calm": 0.3}, eats={"resin": 0.25}, stores={"resin": 6.0}, heat=0.0,
++    mult=(), tray={"resin": 4},
++    st={"dq": 0.1, "hz": 0.25, "ch": 0.1, "cap": 0, "crack": 0, "br": 0},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/consoler.py b/sentient/hollow/kspec/consoler.py
+new file mode 100644
+index 00000000..0364f7ec
+--- /dev/null
++++ b/sentient/hollow/kspec/consoler.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Consoler, a stub until WP-D5.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="consoler", name="Consoler", label="Consoler", noun="the consoler",
++    describe="A faceless figure of warm, clouded resin on a bench grown from the wall. It lays its hand over hers and "
++             "hums in a voice she knows, taken by the Echo Cistern: the hive has measured that fear spoils its work.",
++    alien=("Nyrehhl-Nai", "the soft one"), gen=(2,), tier="C", module="dev_consoler", hooks=(),
++    deck=(1, 2), hall=("hub", "landing_d1", "spoke1_w", "intake", "recovery"),
++    block={"id": 492, "label": "Consoler", "shape": "stool", "rgb": (196, 132, 64), "light": 5},
++    slots=1, holds=True, capacity=False, pose="consoler", crowned=False, care=False, free_label="Open the cuff",
++    draw=0.005, idle=0.0, shed=1,
++    # a voice the Echo Cistern keeps is read, never used up
++    makes={"calm": 0.05}, eats={"voices": 0.0}, stores={}, heat=0.005,
++    mult=(), tray={"voices": 1},
++    st={"hum": 0.1, "vc": 0, "hand": 0, "ph": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"choir": 1.3}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/drover.py b/sentient/hollow/kspec/drover.py
+new file mode 100644
+index 00000000..cae38e8a
+--- /dev/null
++++ b/sentient/hollow/kspec/drover.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Drover's Ring, a stub until WP-D3.6 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="drover", name="Drover's Ring", label="Drover's Ring", noun="the drover's ring",
++    describe="Six chitin arms swing from a bone hub at the foot of the only shaft of daylight in the hive; a soft cord "
++             "runs from each to a wrist. Bodies kept still too long are walked here until their strength comes back.",
++    alien=("Zhouveth-Kael", "the round"), gen=(2,), tier="B", module="dev_drover", hooks=(),
++    deck=(1,), hall=("paddock",),
++    block={"id": 491, "label": "Drover's Ring", "shape": "cube", "rgb": (180, 170, 150), "light": 4},
++    slots=6, holds=True, capacity=False, pose="drover", crowned=False, care=False, free_label="Open her cuff",
++    draw=0.002, idle=0.0, shed=2,
++    # the boom; her tone is her body's own, no resource of the hive
++    makes={}, eats={"torque": 0.3}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0},
++    body={"posture": "walking"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/galley.py b/sentient/hollow/kspec/galley.py
+new file mode 100644
+index 00000000..d2fc4ba7
+--- /dev/null
++++ b/sentient/hollow/kspec/galley.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Galley, a stub until WP-D1.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="galley", name="Galley", label="Galley", noun="the galley",
++    describe="A hull turned inside out. Crowned rowers pull eight bone oars through gaskets of flesh, and the crank "
++             "between them pumps the sap that holds every door and grille in the hive shut.",
++    alien=("Kaeirax-Rau", "the rowing dark"), gen=(2,), tier="A", module="dev_galley", hooks=(),
++    deck=(3,), hall=("galley_hall",),
++    block={"id": 509, "label": "Galley", "shape": "stool", "rgb": (60, 44, 36), "light": 4},
++    slots=8, holds=True, capacity=True, pose="galley", crowned=True, care=False, free_label="Slip the loops",
++    draw=0.005, idle=0.0, shed=4,
++    # a rower; the crown she wears is lent, not used up
++    makes={"sap": 0.055, "heat": 0.04}, eats={"crowns": 0.0}, stores={}, heat=0.0,
++    mult=("rhythm", "tone", "grip"), tray={},
++    st={"sr": 1, "sap": 0.05, "ship": 0, "cpl": 0, "rel": 0.25},
++    body={"posture": "working"},
++    doctrine={"wants": {"labor": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/galvanic.py b/sentient/hollow/kspec/galvanic.py
+new file mode 100644
+index 00000000..6e1dd06c
+--- /dev/null
++++ b/sentient/hollow/kspec/galvanic.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Galvanic String, a stub until WP-D1.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="galvanic", name="Galvanic String", label="Galvanic String", noun="the galvanic string",
++    describe="Eight stools in eight ribbed shells, wired one to the next. Forearms on warm sealed cushions, palms on "
++             "resin plates: each woman is a cell, too faint a current to feel, and one empty shell drops the whole "
++             "string.",
++    alien=("Khaessa-Iru", "the strung"), gen=(2,), tier="A", module="dev_galvanic", hooks=(),
++    deck=(3,), hall=("coil_hall",),
++    block={"id": 507, "label": "Galvanic String", "shape": "stool", "rgb": (40, 60, 50), "light": 5},
++    slots=8, holds=True, capacity=True, pose="galvanic", crowned=False, care=False, free_label="Unstrap her",
++    draw=0.0, idle=0.0, shed=None,
++    # a closed cell; lumen from what the decks leave over; salt and water a running string, the charge a restart
++    makes={"power": 0.075, "heat": 0.05, "lumen": 0.0},
++    eats={"salt": 0.02, "water": 0.1, "charge": 0.2}, stores={"lumen": 20.0}, heat=0.0,
++    mult=("rhythm", "grip"), tray={},
++    st={"cur": 0.05, "cells": 0, "br": 0, "open": 0, "pile": 0.1, "q": 0.1},
++    body={"posture": "seated"},
++    doctrine={"wants": {"labor": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/ganglion.py b/sentient/hollow/kspec/ganglion.py
+new file mode 100644
+index 00000000..7b28cd58
+--- /dev/null
++++ b/sentient/hollow/kspec/ganglion.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Ganglion, a stub until WP-D5.4 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="ganglion", name="Ganglion", label="Ganglion", noun="the ganglion",
++    describe="A narrow seat of bone grown into a knot of the hive's nerve-trunk. Every order passes through the mind "
++             "of the woman in it, her palms on two glowing plates: she hears the hive think, and the crowns hold by "
++             "her.",
++    alien=("Sseitesh-Esk", "where the will passes"), gen=(2,), tier="B", module="dev_ganglion", hooks=(),
++    deck=(1, 2, 3), hall=("landing_d1", "shelf_s", "landing_d2", "sanguine", "landing_d3", "galley_hall", "coil_hall"),
++    block={"id": 517, "label": "Ganglion", "shape": "stool", "rgb": (200, 200, 210), "light": 5},
++    slots=1, holds=True, capacity=True, pose="ganglion", crowned=False, care=False, free_label="Free her palms",
++    draw=0.01, idle=0.0, shed=3,
++    makes={"nerve": 1.0}, eats={}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"nv": 0.05, "fe": 0, "fid": 0.1, "sh": 0, "gnd": 0, "damp": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"choir": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/ignition.py b/sentient/hollow/kspec/ignition.py
+new file mode 100644
+index 00000000..c5d7fa8c
+--- /dev/null
++++ b/sentient/hollow/kspec/ignition.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Spark Gallery, a stub until WP-D5.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="ignition", name="Spark Gallery", label="Spark Gallery", noun="the spark gallery",
++    describe="Four pedestals of resin round a spire of bone and glass, a globe at each. A belt hums through the "
++             "columns and the charge gathers on whoever stands there; the bolt goes up the spire, never through her, "
++             "and lights a harrow-ship's drive.",
++    alien=("Azaesh-Kael", "the raised field"), gen=(2,), tier="A", module="dev_ignition", hooks=(),
++    deck=(1,), hall=("flight_works",),
++    block={"id": 495, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5},
++    slots=4, holds=True, capacity=True, pose="ignition", crowned=False, care=False, free_label="Lift the straps",
++    draw=0.01, idle=0.0, shed=2,
++    # a woman on a pedestal, times how calm she is; the belt needs torque 0.3
++    makes={"charge": 0.125}, eats={"torque": 0.3}, stores={}, heat=0.0,
++    mult=("rhythm",), tray={},
++    st={"ch": 0.02, "bs": 0.1, "gnd": 0, "slip": 0, "bleed": 0},
++    body={"posture": "standing"},
++    doctrine={"wants": {"transport": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/inmost.py b/sentient/hollow/kspec/inmost.py
+new file mode 100644
+index 00000000..b05d164b
+--- /dev/null
++++ b/sentient/hollow/kspec/inmost.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Inmost Heart, a stub until WP-D1.1 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="inmost", name="Inmost Heart", label="Inmost Heart", noun="the inmost heart",
++    describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at "
++             "the root of its chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and "
++             "when she is afraid the whole hive stirs.",
++    alien=("Ithouveth-Ohm", "the heart within the heart"), gen=(2,), tier="A", module="dev_inmost", hooks=(),
++    deck=(2,), hall=("landing_d2",),
++    block={"id": 504, "label": "Inmost Heart", "shape": "cube", "rgb": (110, 30, 40), "light": 6},
++    slots=1, holds=True, capacity=True, pose="inmost", crowned=False, care=False,
++    free_label="Lift her out of the heart",
++    draw=0.02, idle=0.0, shed=4,
++    # flow and temper at their full; it moves the engine deck's waste heat and uses none
++    makes={"flow": 1.0, "temper": 0.5, "lumen": 0.125}, eats={}, stores={}, heat=0.0,
++    mult=("perfusion", "calm"), tray={"lumen": 1},
++    st={"bpm": 2, "fl": 0.05, "tp": 0.05, "ho": 0, "stop": 0, "bleed": 0},
++    body={"posture": "reclined"},
++    doctrine={"wants": {"choir": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/lattice.py b/sentient/hollow/kspec/lattice.py
+new file mode 100644
+index 00000000..93ee94d6
+--- /dev/null
++++ b/sentient/hollow/kspec/lattice.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Reckoning Lattice, a stub until WP-D6.1 (sentient/hollow/kindspec.py; identity, place and block
++from integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md
++R2 and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="lattice", name="Reckoning Lattice", label="Reckoning Lattice", noun="the reckoning lattice",
++    describe="Six tall thrones of bone in a ring, filaments fine as frost resting on the hair. Between them a sphere "
++             "of glyphs turns through the hive's sums: which road is empty at dusk, how thin a town's watch is.",
++    alien=("Kaeyrek-Tesh", "the ring that counts"), gen=(2,), tier="C", module="dev_lattice", hooks=(),
++    deck=(2,), hall=("cognition_vault",),
++    block={"id": 505, "label": "Reckoning Lattice", "shape": "chair", "rgb": (190, 184, 164), "light": 6},
++    slots=6, holds=True, capacity=True, pose="lattice", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.005, idle=0.005, shed=1,
++    # a mind in the ring; the towns and roads the hive knows are read, never used up
++    makes={"reckon": 0.05}, eats={"known": 0.0, "known_places": 0.0}, stores={}, heat=0.0,
++    mult=("rhythm",), tray={},
++    st={"sum": 0.05, "cons": 0.05, "cnt": 0, "mind": 0, "pause": 0, "fal": 0, "clue": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"archive": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/lavage.py b/sentient/hollow/kspec/lavage.py
+new file mode 100644
+index 00000000..5d59afee
+--- /dev/null
++++ b/sentient/hollow/kspec/lavage.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Lavage Colonnade, a stub until WP-D3.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="lavage", name="Lavage Colonnade", label="Lavage Colonnade", noun="the lavage colonnade",
++    describe="A moving floor of black scales under eight ribbed arches: five breathe a warm, dry antiseptic vapour, "
++             "three breathe warm air. Four walk through at a time, just as they are, and come out clean.",
++    alien=("Sseithl-Rau", "the cleansing walk"), gen=(2,), tier="B", module="dev_lavage", hooks=(),
++    deck=(1,), hall=("lavage_lane", "shelf_s"),
++    block={"id": 490, "label": "Lavage Colonnade", "shape": "carpet", "rgb": (36, 44, 42), "light": 4},
++    slots=4, holds=True, capacity=False, pose="lavage", crowned=False, care=False, free_label="Slip her loop",
++    draw=0.004, idle=0.0, shed=2,
++    # the floor; its vapour and its air are dry, and it draws no water
++    makes={}, eats={"torque": 0.3}, stores={}, heat=0.01,
++    mult=(), tray={},
++    st={"d": 0.1, "v": 0.02, "vap": 0.25, "ht": 0.25, "jam": 0, "n": 0},
++    body={"posture": "walking"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/lexicon.py b/sentient/hollow/kspec/lexicon.py
+new file mode 100644
+index 00000000..bb8c8eca
+--- /dev/null
++++ b/sentient/hollow/kspec/lexicon.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Lexicon Well, a stub until WP-D6.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="lexicon", name="Lexicon Well", label="Lexicon Well", noun="the lexicon well",
++    describe="A lectern-chair under a horn of bone. Stolen things are set before her one at a time and the horn keeps "
++             "what she calls them: streets, mills, tools, the greeting at the baker's - so that a Mask can talk like "
++             "her neighbours.",
++    alien=("Ithaex-Venn", "the well of words"), gen=(2,), tier="C", module="dev_lexicon", hooks=(),
++    deck=(1,), hall=("atelier",),
++    block={"id": 494, "label": "Lexicon Well", "shape": "chair", "rgb": (170, 160, 140), "light": 4},
++    slots=1, holds=True, capacity=True, pose="lexicon", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.01, idle=0.0, shed=1,
++    # things sorted a game hour: food, tools, medicine and coin go where the tray sends them, by their number
++    makes={"lexicon": 0.08, "food": 0.0, "tools": 0.0, "medicine": 0.0, "money": 0.0},
++    eats={"hoard": 10.0}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"it": 0, "rt": 0, "q": 0, "salt": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"archive": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/lung.py b/sentient/hollow/kspec/lung.py
+new file mode 100644
+index 00000000..9673fe23
+--- /dev/null
++++ b/sentient/hollow/kspec/lung.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Choir Lung, a stub until WP-D1.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="lung", name="Choir Lung", label="Choir Lung", noun="the choir lung",
++    describe="Two huge sacs of grey membrane in a cage of black ribs, breathing in the middle of the hive. Six pacers "
++             "recline round its foot, and the hive's belts and pumps keep time with their breath.",
++    alien=("Azuul-Ohm", "the lung of the choir"), gen=(2,), tier="A", module="dev_lung", hooks=(),
++    deck=(1,), hall=("landing_d1",),
++    block={"id": 496, "label": "Choir Lung", "shape": "chair", "rgb": (120, 110, 110), "light": 5},
++    slots=6, holds=True, capacity=True, pose="lung", crowned=False, care=False, free_label="Open her cuffs",
++    draw=0.004, idle=0.004, shed=4,
++    # a pacer
++    makes={"pneuma": 0.042, "rhythm": 0.1}, eats={"water": 0.05}, stores={}, heat=0.0,
++    mult=("perfusion",), tray={},
++    st={"ph": 0.05, "per": 0.5, "rh": 0.05, "pn": 0.05, "mask": 0, "still": 0, "ease": 0, "stut": 0},
++    body={"posture": "reclined"},
++    doctrine={"wants": {"transport": 1.3, "choir": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/mimic.py b/sentient/hollow/kspec/mimic.py
+new file mode 100644
+index 00000000..5b3233df
+--- /dev/null
++++ b/sentient/hollow/kspec/mimic.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Mimic Glass, a stub until WP-D6.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="mimic", name="Mimic Glass", label="Mimic Glass", noun="the mimic glass",
++    describe="A tall oval of dark glass with a Mask seated behind it. It talks with her in her own town's words while "
++             "a veil of filaments, a hand's breadth from her face, records how a living face moves.",
++    alien=("Zheisk-Esk", "the glass that learns faces"), gen=(2,), tier="C", module="dev_mimic", hooks=(),
++    deck=(1,), hall=("atelier",),
++    block={"id": 493, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
++    slots=1, holds=True, capacity=True, pose="mimic", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.01, idle=0.0, shed=1,
++    # her town's words are read, never used up
++    makes={"mimic": 0.06}, eats={"lexicon": 0.0}, stores={}, heat=0.0,
++    mult=(), tray={"mimic": 1},
++    st={"rec": 0.05, "cov": 0, "dim": 0.25, "spoil": 0, "mask": 0, "clue": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"archive": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/mindseye.py b/sentient/hollow/kspec/mindseye.py
+new file mode 100644
+index 00000000..399ac234
+--- /dev/null
++++ b/sentient/hollow/kspec/mindseye.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Mind's-Eye Lathe, a stub until WP-D6.4 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="mindseye", name="Mind's-Eye Lathe", label="Mind's-Eye Lathe", noun="the mind's-eye lathe",
++    describe="A tall slab of clouded resin where fragments of a machine glow. The Hollow cannot imagine; whiskers "
++             "resting at her temples draw what her mind completes, line by line, into plans they will build.",
++    alien=("Vesisk-Ithe", "the slate that imagines for us"), gen=(2,), tier="C", module="dev_mindseye", hooks=(),
++    deck=(3,), hall=("wright_studio",),
++    block={"id": 513, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
++    slots=1, holds=True, capacity=True, pose="mindseye", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.02, idle=0.0, shed=1,
++    # a tool a design
++    makes={"designs": 0.15}, eats={"tools": 1.0}, stores={"designs": 3.0}, heat=0.0,
++    mult=("rhythm",), tray={"designs": 1},
++    st={"des": 0.05, "rest": 0, "smear": 0, "tools": 0, "kind": 0},
++    body={"posture": "reclined"},
++    doctrine={"wants": {"archive": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/mirrorhands.py b/sentient/hollow/kspec/mirrorhands.py
+new file mode 100644
+index 00000000..9b19e761
+--- /dev/null
++++ b/sentient/hollow/kspec/mirrorhands.py
+@@ -0,0 +1,20 @@
++"""KindSpec row: the Mirror Hands, a stub until WP-D6.5 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="mirrorhands", name="Mirror Hands", label="Mirror Hands", noun="the mirror hands",
++    describe="Two long sleeves of glass lined with fine filaments. A woman good at a trade works it here on nothing, "
++             "and every motion of her hands is kept and given to the looms.",
++    alien=("Thaesk-Venn", "the kept hands"), gen=(2,), tier="C", module="dev_mirrorhands", hooks=(),
++    deck=(3,), hall=("atelier_hands",),
++    block={"id": 514, "label": "Mirror Hands", "shape": "stool", "rgb": (50, 60, 70), "light": 4},
++    slots=1, holds=True, capacity=True, pose="mirrorhands", crowned=False, care=False, free_label="Free her",
++    draw=0.01, idle=0.0, shed=1,
++    makes={"hands": 0.25}, eats={}, stores={}, heat=0.0,
++    mult=(), tray={"hands": 1},
++    st={"sk": 0, "rec": 0.05, "scr": 0, "rest": 0},
++    body={"posture": "working"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/murmur.py b/sentient/hollow/kspec/murmur.py
+new file mode 100644
+index 00000000..05dbddf5
+--- /dev/null
++++ b/sentient/hollow/kspec/murmur.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Murmur Conduit, a stub until WP-D5.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="murmur", name="Murmur Conduit", label="Murmur Conduit", noun="the murmur conduit",
++    describe="A narrow alcove with a cowl of ribbed membrane, open at the face, and a horn of bone before her mouth. "
++             "The words she speaks into it run through veins in the walls to quiet the halls - the hive's script, or "
++             "whatever she slips into it.",
++    alien=("Arehhl-Iru", "the soft throat"), gen=(2,), tier="C", module="dev_murmur", hooks=(),
++    deck=(2,), hall=("choir_crown",),
++    block={"id": 506, "label": "Murmur Conduit", "shape": "stool", "rgb": (150, 120, 130), "light": 3},
++    slots=1, holds=True, capacity=True, pose="murmur", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.005, idle=0.0, shed=1,
++    # each deck its veins reach
++    makes={"calm": 0.4}, eats={}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"ph": 0, "hope": 0.25, "cut": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {"choir": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/orchard.py b/sentient/hollow/kspec/orchard.py
+new file mode 100644
+index 00000000..d7156d62
+--- /dev/null
++++ b/sentient/hollow/kspec/orchard.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Replenishment Orchard, a stub until WP-D2.4 (sentient/hollow/kindspec.py; identity, place and block
++from integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md
++R2 and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="orchard", name="Replenishment Orchard", label="Replenishment Orchard", noun="the replenishment orchard",
++    describe="A tree of twisted vertebrae over six couches, hung with swollen fruit of grey broth. Each drips through "
++             "a fine line into a forearm: here the drained and the starved are filled again, so that they can give "
++             "again.",
++    alien=("Kaeul-Nai", "the refilling grove"), gen=(2,), tier="A", module="dev_orchard", hooks=(),
++    deck=(2,), hall=("recovery",),
++    block={"id": 502, "label": "Replenishment Orchard", "shape": "chair", "rgb": (160, 150, 130), "light": 4},
++    slots=6, holds=True, capacity=False, pose="orchard", crowned=False, care=True, free_label="Open the cuffs",
++    draw=0.005, idle=0.004, shed=5,
++    # a couch; haem a transfusion
++    makes={}, eats={"gel": 0.05, "salt": 0.005, "water": 0.1, "haem": 1.0}, stores={}, heat=0.004,
++    mult=(), tray={"gel": 6},
++    st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25},
++    body={"posture": "reclined"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/orrery.py b/sentient/hollow/kspec/orrery.py
+new file mode 100644
+index 00000000..3a884ae2
+--- /dev/null
++++ b/sentient/hollow/kspec/orrery.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Haem Orrery, a stub until WP-D4.1 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="orrery", name="Haem Orrery", label="Haem Orrery", noun="the haem orrery",
++    describe="Three rings of dark glass turn over a reclined woman; her blood separates in them, the cells are kept, "
++             "the rest goes back.",
++    alien=("Morauveth-Ulm", "the turning red"), gen=(2,), tier="A", module="dev_orrery", hooks=(),
++    deck=(2,), hall=("sanguine",),
++    block={"id": 497, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},
++    slots=1, holds=True, capacity=True, pose="orrery", crowned=False, care=False, free_label="Open the bands",
++    draw=0.02, idle=0.0, shed=3,
++    # 1 unit is 100 ml of packed cells
++    makes={"haem": 0.58}, eats={"salt": 0.01}, stores={"haem": 6.0}, heat=0.01,
++    mult=("rhythm", "perfusion", "calm", "anatomy"), tray={"haem": 3},
++    st={"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1},
++    body={"posture": "reclined"},
++    doctrine={"wants": {"harvest": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/palate.py b/sentient/hollow/kspec/palate.py
+new file mode 100644
+index 00000000..dc4a9d3d
+--- /dev/null
++++ b/sentient/hollow/kspec/palate.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Palate, a stub until WP-D2.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="palate", name="Palate", label="Palate", noun="the palate",
++    describe="A seat grown into the wall of the hive's gut. A small bone cup is offered, a spoonful she may refuse, "
++             "and her face teaches the hive what people can stomach - in time, what her own home tastes like.",
++    alien=("Ulehhssa-Oss", "the tasting fold"), gen=(2,), tier="A", module="dev_palate", hooks=(),
++    deck=(3,), hall=("landing_d3",),
++    block={"id": 511, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
++    slots=1, holds=True, capacity=True, pose="palate", crowned=False, care=False, free_label="Open the cuffs",
++    draw=0.005, idle=0.0, shed=2,
++    # four items digested a game hour; the taster's face teaches gel_q and home
++    makes={"gel": 0.16, "salt": 0.03, "gel_q": 0.02, "home": 0.05},
++    eats={"food": 4.0, "water": 0.05}, stores={"salt": 6.0, "gel": 10.0}, heat=0.0,
++    mult=("heat",), tray={"gel": 4, "salt": 10},
++    st={"bt": 0.1, "home": 0, "cup": 0, "gel": 0.1, "sour": 0, "clue": 0},
++    body={"posture": "reclined"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/shelfward.py b/sentient/hollow/kspec/shelfward.py
+new file mode 100644
+index 00000000..615054d3
+--- /dev/null
++++ b/sentient/hollow/kspec/shelfward.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Shelf Ward, a stub until WP-D3.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="shelfward", name="Shelf Ward", label="Shelf Ward", noun="the shelf ward",
++    describe="One tier of the ward: ten niches cut into ribbed bone, each long enough to lie down in, shut by a black "
++             "grille that slides up on sap. Every step taken on the sprung floors winds the springs that hold the "
++             "grilles shut.",
++    alien=("Azoul-Oss", "the shelving of the stock"), gen=(2,), tier="A", module="dev_shelfward", hooks=(),
++    deck=(1,), hall=("shelf_s", "shelf_n"),
++    block={"id": 487, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
++    slots=10, holds=True, capacity=True, pose="shelfward", crowned=False, care=False, free_label="Raise the grille",
++    draw=0.001, idle=0.0, shed=4,
++    # the springs' wind a woman moving; sap a grille lift. Her gel and water are the wards' care draw, not the tier's
++    makes={"mainspring": 0.004}, eats={"sap": 0.002}, stores={}, heat=0.002,
++    mult=(), tray={},
++    st={"g": 0, "w": 0.1, "sp": 0, "lamp": 0.25, "dq": 0.1, "bled": 0, "jam": 0, "clue": 0},
++    body={"posture": "free"},
++    doctrine={"wants": {"transport": 1.3}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/somnarium.py b/sentient/hollow/kspec/somnarium.py
+new file mode 100644
+index 00000000..29574c97
+--- /dev/null
++++ b/sentient/hollow/kspec/somnarium.py
+@@ -0,0 +1,20 @@
++"""KindSpec row: the Somnarium, a stub until WP-D2.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="somnarium", name="Somnarium", label="Somnarium", noun="the somnarium",
++    describe="Four beds under a canopy of glass filaments pulsing at the pace of sleep. Workers off their shift lie "
++             "here and sleep naturally, and are woken gently, on the hive's own clock.",
++    alien=("Morahnn-Ithe", "the shut eye"), gen=(2,), tier="A", module="dev_somnarium", hooks=(),
++    deck=(3,), hall=("night_ward",),
++    block={"id": 512, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
++    slots=4, holds=True, capacity=False, pose="somnarium", crowned=False, care=True, free_label="Lift the bands",
++    draw=0.005, idle=0.0, shed=5,
++    makes={}, eats={}, stores={}, heat=0.004,
++    mult=(), tray={},
++    st={"stage": 0, "dim": 0.25, "warm": 0.25, "sh": 0.05, "wake": 0},
++    body={"posture": "lying"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/spinneret.py b/sentient/hollow/kspec/spinneret.py
+new file mode 100644
+index 00000000..3068c5f9
+--- /dev/null
++++ b/sentient/hollow/kspec/spinneret.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Clot Spinneret, a stub until WP-D4.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="spinneret", name="Clot Spinneret", label="Clot Spinneret", noun="the clot spinneret",
++    describe="Two great spindles whirl in a frame of bone, spinning a thread of clot-silk out of her blood; what they "
++             "do not need goes back to her. Wrights mend the hive's machines and walls with it.",
++    alien=("Thyssa-Kael", "the binding thread"), gen=(2,), tier="A", module="dev_spinneret", hooks=(),
++    deck=(2,), hall=("mill_gallery", "sanguine"),
++    block={"id": 498, "label": "Clot Spinneret", "shape": "carpet", "rgb": (150, 110, 100), "light": 4},
++    slots=1, holds=True, capacity=True, pose="spinneret", crowned=False, care=False, free_label="Release the spars",
++    draw=0.01, idle=0.0, shed=3,
++    # a bobbin takes 20 ml of ichor
++    makes={"clotsilk": 0.667}, eats={"ichor": 13.3}, stores={"clotsilk": 8.0}, heat=0.0,
++    mult=("rhythm", "anatomy"), tray={"clotsilk": 6},
++    st={"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "clue": 0},
++    body={"posture": "standing"},
++    doctrine={"wants": {"harvest": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/stepmill.py b/sentient/hollow/kspec/stepmill.py
+new file mode 100644
+index 00000000..612f00ee
+--- /dev/null
++++ b/sentient/hollow/kspec/stepmill.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Endless Stair, a stub until WP-D1.4 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="stepmill", name="Endless Stair", label="Endless Stair", noun="the endless stair",
++    describe="A long drum of paddle-steps in six narrow stalls, climbed by crowned women who hear but cannot see each "
++             "other. Its axle is the hive's line shaft: when they stop, every belt in the factory stops.",
++    alien=("Voira-Esk", "the climb without end"), gen=(2,), tier="A", module="dev_stepmill", hooks=(),
++    deck=(3,), hall=("mill_hall",),
++    block={"id": 508, "label": "Endless Stair", "shape": "cube", "rgb": (50, 46, 44), "light": 4},
++    slots=6, holds=True, capacity=True, pose="stepmill", crowned=True, care=False, free_label="Open the stall",
++    draw=0.005, idle=0.0, shed=4,
++    # a climber; the crown she wears is lent, not used up
++    makes={"torque": 0.15, "heat": 0.04}, eats={"crowns": 0.0}, stores={}, heat=0.0,
++    mult=("rhythm", "tone", "grip"), tray={},
++    st={"w": 0.05, "jam": 0, "stall": 0, "n": 0},
++    body={"posture": "walking"},
++    doctrine={"wants": {"labor": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/tally.py b/sentient/hollow/kspec/tally.py
+new file mode 100644
+index 00000000..d3a84872
+--- /dev/null
++++ b/sentient/hollow/kspec/tally.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Tally Spindle, a stub until WP-D3.2 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="tally", name="Tally Spindle", label="Tally Spindle", noun="the tally spindle",
++    describe="A tall drum of glass vials on a bone spindle, each the twin of a band on someone's wrist and glowing "
++             "with how she fares: green well, amber hungry or cold, red hurt or drained, violet asleep, dim out of "
++             "reach.",
++    alien=("Nyrouss-Esk", "the count that does not sleep"), gen=(2,), tier="A", module="dev_tally", hooks=(),
++    deck=(1,), hall=("tally_room",),
++    block={"id": 486, "label": "Tally Spindle", "shape": "cube", "rgb": (70, 90, 80), "light": 7},
++    slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
++    draw=0.0, idle=0.005, shed=2,
++    # what the bands tell it
++    makes={"census": 1.0}, eats={}, stores={}, heat=0.0,
++    mult=(), tray={"census": 12},
++    st={"c": 0.05, "sort": 0, "tg": 0, "dimv": 0},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=False,
++)
+diff --git a/sentient/hollow/kspec/thorn.py b/sentient/hollow/kspec/thorn.py
+new file mode 100644
+index 00000000..e2338493
+--- /dev/null
++++ b/sentient/hollow/kspec/thorn.py
+@@ -0,0 +1,22 @@
++"""KindSpec row: the Fever Thorn, a stub until WP-D4.3 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="thorn", name="Fever Thorn", label="Fever Thorn", noun="the fever thorn",
++    describe="A tree of black chitin in a warm hall. A prick through the sleeve, a mild fever, and in five days her "
++             "blood has learned a town's sicknesses; the trunk presses out a serum that keeps the Hollow well above "
++             "ground.",
++    alien=("Iraeth-Nai", "the kindling tree"), gen=(2,), tier="A", module="dev_thorn", hooks=(),
++    deck=(2,), hall=("warm_gallery",),
++    block={"id": 499, "label": "Fever Thorn", "shape": "chair", "rgb": (40, 34, 30), "light": 5},
++    slots=1, holds=True, capacity=True, pose="thorn", crowned=False, care=False, free_label="Unbind her",
++    draw=0.01, idle=0.0, shed=3,
++    # the press: 3 doses times her titre in 3 hours; the fever's heat; town-dust a dose. Air alone fans her
++    makes={"serum": 1.0, "heat": 0.05}, eats={"towndust": 0.25}, stores={"serum": 6.0}, heat=0.0,
++    mult=("rhythm", "anatomy"), tray={"serum": 12},
++    st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0},
++    body={"posture": "reclined"},
++    doctrine={"wants": {"harvest": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/throatway.py b/sentient/hollow/kspec/throatway.py
+new file mode 100644
+index 00000000..0d7b6d19
+--- /dev/null
++++ b/sentient/hollow/kspec/throatway.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Throatway Station, a stub until WP-D1.6 (sentient/hollow/kindspec.py; identity, place and block
++from integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md
++R2 and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="throatway", name="Throatway Station", label="Throatway Station", noun="the throatway station",
++    describe="A station on the tubes that run through every deck. An opaque, ribbed, padded car carries one seated "
++             "captive or a crate of goods, swallowed along by a slow bulge of the wall; without pressure it coasts to "
++             "the nearest station and opens.",
++    alien=("Kheissa-Tesh", "the swallowing ways"), gen=(2,), tier="A", module="dev_throatway", hooks=(),
++    deck=(0, 1, 2, 3),
++    hall=("courtyard", "intake", "hub", "bell_well", "landing_d2", "recovery", "sanguine", "landing_d3", "coil_hall"),
++    block={"id": 515, "label": "Throatway Station", "shape": "carpet", "rgb": (196, 132, 44), "light": 5},
++    slots=1, holds=True, capacity=False, pose="throatway", crowned=False, care=False, free_label="Open the hatch",
++    draw=0.0, idle=0.002, shed=4,
++    # pneuma a trip, sap a dock, a plate every 40 trips
++    makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.025}, stores={}, heat=0.0,
++    mult=(), tray={},
++    st={"dock": 0, "ir": 0.25, "pn": 0.1, "lock": 0, "bleed": 0, "who": 0, "clue": 0},
++    body={"posture": "seated"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/vigil.py b/sentient/hollow/kspec/vigil.py
+new file mode 100644
+index 00000000..0d9c3289
+--- /dev/null
++++ b/sentient/hollow/kspec/vigil.py
+@@ -0,0 +1,23 @@
++"""KindSpec row: the Vigil Lantern, a stub until WP-D2.6 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="vigil", name="Vigil Lantern", label="Vigil Lantern", noun="the vigil lantern",
++    describe="A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her "
++             "sleeves turns her into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.",
++    alien=("Ithirn-Esk", "the lamp that sees"), gen=(2,), tier="A", module="dev_vigil", hooks=(),
++    deck=(0, 1, 2, 3),
++    hall=("courtyard", "vestibule", "spoke1_w", "spoke1_s", "spoke_d2_n", "spoke_d2_e", "spoke_d2_s", "spoke_d2_w",
++          "spoke_d3_n", "spoke_d3_e", "spoke_d3_s", "spoke_d3_w"),
++    block={"id": 516, "label": "Vigil Lantern", "shape": "carpet", "rgb": (46, 96, 66), "light": 6},
++    slots=1, holds=True, capacity=True, pose="vigil", crowned=False, care=False, free_label="Open the glass",
++    draw=0.0, idle=0.0, shed=None,
++    # her light; the water is her spout's
++    makes={"light": 1.0, "seen": 0.1, "lumen": 0.125}, eats={"water": 0.005}, stores={}, heat=0.002,
++    mult=(), tray={"lumen": 1},
++    st={"lt": 0.5, "fl": 0.1, "rel": 0, "perch": 0, "shade": 0, "hood": 0, "loop": 0, "open": 0, "gd": 0, "clue": 0},
++    body={"posture": "standing"},
++    doctrine={"wants": {}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/hollow/kspec/yoke.py b/sentient/hollow/kspec/yoke.py
+new file mode 100644
+index 00000000..5a74093f
+--- /dev/null
++++ b/sentient/hollow/kspec/yoke.py
+@@ -0,0 +1,21 @@
++"""KindSpec row: the Twin Yoke, a stub until WP-D2.1 (sentient/hollow/kindspec.py; identity, place and block from
++integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
++and integration.md 2.3).  Plain data."""
++
++ROW = dict(
++    key="yoke", name="Twin Yoke", label="Twin Yoke", noun="the twin yoke",
++    describe="A beam of black bone rocking on a pivot like a skull, with a yoke at each end. Two women who care for "
++             "each other work it, one down as the other rises, and lift the hive's water from the rock.",
++    alien=("Eshoul-Kael", "the two who lift"), gen=(2,), tier="A", module="dev_yoke", hooks=(),
++    deck=(3,), hall=("well_hall",),
++    block={"id": 510, "label": "Twin Yoke", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
++    slots=2, holds=True, capacity=True, pose="yoke", crowned=False, care=False, free_label="Unyoke her",
++    draw=0.0, idle=0.0, shed=None,
++    # a beam with both ends worked
++    makes={"water": 8.0, "heat": 0.08}, eats={}, stores={"water": 20.0}, heat=0.0,
++    mult=("rhythm",), tray={},
++    st={"sr": 1, "lock": 0, "car": 0, "cis": 0.05, "vlv": 0, "bias": 0.25},
++    body={"posture": "standing"},
++    doctrine={"wants": {"labor": 1.3}, "gate": None},
++    live=False, distressing=True,
++)
+diff --git a/sentient/world/blocks.py b/sentient/world/blocks.py
+index c7ff54f2..9d62a164 100644
+--- a/sentient/world/blocks.py
++++ b/sentient/world/blocks.py
+@@ -836,6 +836,41 @@ HOLLOW_DEVICE_DEFS = [
+     ("skinvat", "Skin Vat",                "cube",   (120, 90, 80),   7),
+     ("rest",    "Rest Niche",              "carpet", (30, 36, 32),    3),
+     ("nexus",   "Cantor's Dais",           "carpet", (93, 255, 138),  9),
++    # the factory's 33 (docs/hollow-kinds/), in the registry's order: ids 485-517.  A kind whose row is not live yet
++    # (sentient/hollow/kindspec.py) has its block here and no device in any hive
++    ("carousel",    "Grading Carousel",      "cube",   (40, 46, 42),    6),
++    ("tally",       "Tally Spindle",         "cube",   (70, 90, 80),    7),
++    ("shelfward",   "Shelf Ward Tier",       "carpet", (40, 34, 32),    3),
++    ("censer",      "Lull Censer",           "cube",   (60, 50, 70),    4),
++    ("carillon",    "Calling Carillon",      "cube",   (190, 180, 160), 4),
++    ("lavage",      "Lavage Colonnade",      "carpet", (36, 44, 42),    4),
++    ("drover",      "Drover's Ring",         "cube",   (180, 170, 150), 4),
++    ("consoler",    "Consoler",              "stool",  (196, 132, 64),  5),
++    ("mimic",       "Mimic Glass",           "stool",  (40, 60, 58),    4),
++    ("lexicon",     "Lexicon Well",          "chair",  (170, 160, 140), 4),
++    ("ignition",    "Spark Gallery",         "stool",  (196, 150, 70),  5),
++    ("lung",        "Choir Lung",            "chair",  (120, 110, 110), 5),
++    ("orrery",      "Haem Orrery",           "carpet", (46, 70, 56),    5),
++    ("spinneret",   "Clot Spinneret",        "carpet", (150, 110, 100), 4),
++    ("thorn",       "Fever Thorn",           "chair",  (40, 34, 30),    5),
++    ("bellows",     "Ichor Bellows",         "carpet", (60, 80, 60),    4),
++    ("bloom",       "Root Bloom",            "carpet", (120, 140, 110), 5),
++    ("orchard",     "Replenishment Orchard", "chair",  (160, 150, 130), 4),
++    ("arbour",      "Mending Arbour",        "carpet", (200, 170, 110), 5),
++    ("inmost",      "Inmost Heart",          "cube",   (110, 30, 40),   6),
++    ("lattice",     "Reckoning Lattice",     "chair",  (190, 184, 164), 6),
++    ("murmur",      "Murmur Conduit",        "stool",  (150, 120, 130), 3),
++    ("galvanic",    "Galvanic String",       "stool",  (40, 60, 50),    5),
++    ("stepmill",    "Endless Stair",         "cube",   (50, 46, 44),    4),
++    ("galley",      "Galley",                "stool",  (60, 44, 36),    4),
++    ("yoke",        "Twin Yoke",             "cube",   (190, 180, 160), 4),
++    ("palate",      "Palate",                "chair",  (110, 90, 80),   4),
++    ("somnarium",   "Somnarium",             "carpet", (50, 50, 70),    4),
++    ("mindseye",    "Mind's-Eye Lathe",      "chair",  (210, 200, 180), 5),
++    ("mirrorhands", "Mirror Hands",          "stool",  (50, 60, 70),    4),
++    ("throatway",   "Throatway Station",     "carpet", (196, 132, 44),  5),
++    ("vigil",       "Vigil Lantern",         "carpet", (46, 96, 66),    6),
++    ("ganglion",    "Ganglion",              "stool",  (200, 200, 210), 5),
+ ]
+ HOLLOW_DEVICE = {}       # kind -> block id
+ DEVICE_KIND = {}         # block id -> kind
+@@ -846,6 +881,11 @@ for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
+                                  hardness=6, tool="pickaxe", mat="metal", light=_light, color=_col, furniture="hdev",
+                                  tags=["hollow", "alien", "device", "hollow_device", _k], value=25, **_kw))
+     DEVICE_KIND[HOLLOW_DEVICE[_k]] = _k
++# a device's further place or console: the browser draws the device over it, its tile {"type": "hpart", "dev": id} names it
++HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pass": "cutout"},
++                         tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
++                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev",
++                         tags=["hollow", "alien", "hollow_socket"]))
+ 
+ NUM_BLOCKS = len(BLOCKS)
+ assert NUM_BLOCKS < 65535
+diff --git a/tests/kinds/arbour.py b/tests/kinds/arbour.py
+new file mode 100644
+index 00000000..536dfaea
+--- /dev/null
++++ b/tests/kinds/arbour.py
+@@ -0,0 +1,6 @@
++"""What is the Mending Arbour's alone (docs/factory-design/design/plan.md, WP-D2.5; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/bellows.py b/tests/kinds/bellows.py
+new file mode 100644
+index 00000000..ff773860
+--- /dev/null
++++ b/tests/kinds/bellows.py
+@@ -0,0 +1,6 @@
++"""What is the Ichor Bellows's alone (docs/factory-design/design/plan.md, WP-D4.4; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/bloom.py b/tests/kinds/bloom.py
+new file mode 100644
+index 00000000..8019d660
+--- /dev/null
++++ b/tests/kinds/bloom.py
+@@ -0,0 +1,6 @@
++"""What is the Root Bloom's alone (docs/factory-design/design/plan.md, WP-D4.5; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/carillon.py b/tests/kinds/carillon.py
+new file mode 100644
+index 00000000..77469a22
+--- /dev/null
++++ b/tests/kinds/carillon.py
+@@ -0,0 +1,6 @@
++"""What is the Calling Carillon's alone (docs/factory-design/design/plan.md, WP-D3.4; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/carousel.py b/tests/kinds/carousel.py
+new file mode 100644
+index 00000000..b4a9630a
+--- /dev/null
++++ b/tests/kinds/carousel.py
+@@ -0,0 +1,6 @@
++"""What is the Grading Carousel's alone (docs/factory-design/design/plan.md, WP-D3.1; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/censer.py b/tests/kinds/censer.py
+new file mode 100644
+index 00000000..5306e4d8
+--- /dev/null
++++ b/tests/kinds/censer.py
+@@ -0,0 +1,6 @@
++"""What is the Lull Censer's alone (docs/factory-design/design/plan.md, WP-D5.1; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/consoler.py b/tests/kinds/consoler.py
+new file mode 100644
+index 00000000..b6405ed1
+--- /dev/null
++++ b/tests/kinds/consoler.py
+@@ -0,0 +1,6 @@
++"""What is the Consoler's alone (docs/factory-design/design/plan.md, WP-D5.2; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/drover.py b/tests/kinds/drover.py
+new file mode 100644
+index 00000000..417a91a3
+--- /dev/null
++++ b/tests/kinds/drover.py
+@@ -0,0 +1,6 @@
++"""What is the Drover's Ring's alone (docs/factory-design/design/plan.md, WP-D3.6; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/galley.py b/tests/kinds/galley.py
+new file mode 100644
+index 00000000..2bde893d
+--- /dev/null
++++ b/tests/kinds/galley.py
+@@ -0,0 +1,6 @@
++"""What is the Galley's alone (docs/factory-design/design/plan.md, WP-D1.5; tests/test_hollow_kind.py runs it after its
++own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/galvanic.py b/tests/kinds/galvanic.py
+new file mode 100644
+index 00000000..a80e11b7
+--- /dev/null
++++ b/tests/kinds/galvanic.py
+@@ -0,0 +1,6 @@
++"""What is the Galvanic String's alone (docs/factory-design/design/plan.md, WP-D1.3; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/ganglion.py b/tests/kinds/ganglion.py
+new file mode 100644
+index 00000000..9175b72c
+--- /dev/null
++++ b/tests/kinds/ganglion.py
+@@ -0,0 +1,6 @@
++"""What is the Ganglion's alone (docs/factory-design/design/plan.md, WP-D5.4; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/ignition.py b/tests/kinds/ignition.py
+new file mode 100644
+index 00000000..a4f62bd6
+--- /dev/null
++++ b/tests/kinds/ignition.py
+@@ -0,0 +1,6 @@
++"""What is the Spark Gallery's alone (docs/factory-design/design/plan.md, WP-D5.5; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/inmost.py b/tests/kinds/inmost.py
+new file mode 100644
+index 00000000..83c38f81
+--- /dev/null
++++ b/tests/kinds/inmost.py
+@@ -0,0 +1,6 @@
++"""What is the Inmost Heart's alone (docs/factory-design/design/plan.md, WP-D1.1; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/lattice.py b/tests/kinds/lattice.py
+new file mode 100644
+index 00000000..dd7ed84b
+--- /dev/null
++++ b/tests/kinds/lattice.py
+@@ -0,0 +1,6 @@
++"""What is the Reckoning Lattice's alone (docs/factory-design/design/plan.md, WP-D6.1; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/lavage.py b/tests/kinds/lavage.py
+new file mode 100644
+index 00000000..b01da85b
+--- /dev/null
++++ b/tests/kinds/lavage.py
+@@ -0,0 +1,6 @@
++"""What is the Lavage Colonnade's alone (docs/factory-design/design/plan.md, WP-D3.5; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/lexicon.py b/tests/kinds/lexicon.py
+new file mode 100644
+index 00000000..25d594b2
+--- /dev/null
++++ b/tests/kinds/lexicon.py
+@@ -0,0 +1,6 @@
++"""What is the Lexicon Well's alone (docs/factory-design/design/plan.md, WP-D6.3; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/lung.py b/tests/kinds/lung.py
+new file mode 100644
+index 00000000..07396665
+--- /dev/null
++++ b/tests/kinds/lung.py
+@@ -0,0 +1,6 @@
++"""What is the Choir Lung's alone (docs/factory-design/design/plan.md, WP-D1.2; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/mimic.py b/tests/kinds/mimic.py
+new file mode 100644
+index 00000000..fa38e93f
+--- /dev/null
++++ b/tests/kinds/mimic.py
+@@ -0,0 +1,6 @@
++"""What is the Mimic Glass's alone (docs/factory-design/design/plan.md, WP-D6.2; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/mindseye.py b/tests/kinds/mindseye.py
+new file mode 100644
+index 00000000..d23b5c61
+--- /dev/null
++++ b/tests/kinds/mindseye.py
+@@ -0,0 +1,6 @@
++"""What is the Mind's-Eye Lathe's alone (docs/factory-design/design/plan.md, WP-D6.4; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/mirrorhands.py b/tests/kinds/mirrorhands.py
+new file mode 100644
+index 00000000..85b554d9
+--- /dev/null
++++ b/tests/kinds/mirrorhands.py
+@@ -0,0 +1,6 @@
++"""What is the Mirror Hands's alone (docs/factory-design/design/plan.md, WP-D6.5; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/murmur.py b/tests/kinds/murmur.py
+new file mode 100644
+index 00000000..32af6dd6
+--- /dev/null
++++ b/tests/kinds/murmur.py
+@@ -0,0 +1,6 @@
++"""What is the Murmur Conduit's alone (docs/factory-design/design/plan.md, WP-D5.3; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/orchard.py b/tests/kinds/orchard.py
+new file mode 100644
+index 00000000..4aac3834
+--- /dev/null
++++ b/tests/kinds/orchard.py
+@@ -0,0 +1,6 @@
++"""What is the Replenishment Orchard's alone (docs/factory-design/design/plan.md, WP-D2.4; tests/test_hollow_kind.py
++runs it after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/orrery.py b/tests/kinds/orrery.py
+new file mode 100644
+index 00000000..d6f169fd
+--- /dev/null
++++ b/tests/kinds/orrery.py
+@@ -0,0 +1,6 @@
++"""What is the Haem Orrery's alone (docs/factory-design/design/plan.md, WP-D4.1; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/palate.py b/tests/kinds/palate.py
+new file mode 100644
+index 00000000..a0f61ff6
+--- /dev/null
++++ b/tests/kinds/palate.py
+@@ -0,0 +1,6 @@
++"""What is the Palate's alone (docs/factory-design/design/plan.md, WP-D2.3; tests/test_hollow_kind.py runs it after its
++own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/shelfward.py b/tests/kinds/shelfward.py
+new file mode 100644
+index 00000000..7e79bf49
+--- /dev/null
++++ b/tests/kinds/shelfward.py
+@@ -0,0 +1,6 @@
++"""What is the Shelf Ward's alone (docs/factory-design/design/plan.md, WP-D3.3; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/somnarium.py b/tests/kinds/somnarium.py
+new file mode 100644
+index 00000000..aae871ce
+--- /dev/null
++++ b/tests/kinds/somnarium.py
+@@ -0,0 +1,6 @@
++"""What is the Somnarium's alone (docs/factory-design/design/plan.md, WP-D2.2; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/spinneret.py b/tests/kinds/spinneret.py
+new file mode 100644
+index 00000000..afba9a00
+--- /dev/null
++++ b/tests/kinds/spinneret.py
+@@ -0,0 +1,6 @@
++"""What is the Clot Spinneret's alone (docs/factory-design/design/plan.md, WP-D4.2; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/stepmill.py b/tests/kinds/stepmill.py
+new file mode 100644
+index 00000000..be799482
+--- /dev/null
++++ b/tests/kinds/stepmill.py
+@@ -0,0 +1,6 @@
++"""What is the Endless Stair's alone (docs/factory-design/design/plan.md, WP-D1.4; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/tally.py b/tests/kinds/tally.py
+new file mode 100644
+index 00000000..4ddb3833
+--- /dev/null
++++ b/tests/kinds/tally.py
+@@ -0,0 +1,6 @@
++"""What is the Tally Spindle's alone (docs/factory-design/design/plan.md, WP-D3.2; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/thorn.py b/tests/kinds/thorn.py
+new file mode 100644
+index 00000000..9f20dad8
+--- /dev/null
++++ b/tests/kinds/thorn.py
+@@ -0,0 +1,6 @@
++"""What is the Fever Thorn's alone (docs/factory-design/design/plan.md, WP-D4.3; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/throatway.py b/tests/kinds/throatway.py
+new file mode 100644
+index 00000000..90b9faca
+--- /dev/null
++++ b/tests/kinds/throatway.py
+@@ -0,0 +1,6 @@
++"""What is the Throatway Station's alone (docs/factory-design/design/plan.md, WP-D1.6; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/vigil.py b/tests/kinds/vigil.py
+new file mode 100644
+index 00000000..5df7a235
+--- /dev/null
++++ b/tests/kinds/vigil.py
+@@ -0,0 +1,6 @@
++"""What is the Vigil Lantern's alone (docs/factory-design/design/plan.md, WP-D2.6; tests/test_hollow_kind.py runs it
++after its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/tests/kinds/yoke.py b/tests/kinds/yoke.py
+new file mode 100644
+index 00000000..edc715dc
+--- /dev/null
++++ b/tests/kinds/yoke.py
+@@ -0,0 +1,6 @@
++"""What is the Twin Yoke's alone (docs/factory-design/design/plan.md, WP-D2.1; tests/test_hollow_kind.py runs it after
++its own checks of every kind).  A stub: nothing yet."""
++
++
++def checks(ctx):
++    return []
+diff --git a/web/js/hollow/kind_arbour.js b/web/js/hollow/kind_arbour.js
+new file mode 100644
+index 00000000..51cdfd62
+--- /dev/null
++++ b/web/js/hollow/kind_arbour.js
+@@ -0,0 +1,5 @@
++// The Mending Arbour (docs/hollow-kinds/arbour.md; WP-D2.5, CLIENT 6.19): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('arbour', { shape: 'carpet', deck: 2, tier: 'standard', slots: 2, pose: ['arbour', 'healer'] });
+diff --git a/web/js/hollow/kind_bellows.js b/web/js/hollow/kind_bellows.js
+new file mode 100644
+index 00000000..254155cc
+--- /dev/null
++++ b/web/js/hollow/kind_bellows.js
+@@ -0,0 +1,5 @@
++// The Ichor Bellows (docs/hollow-kinds/bellows.md; WP-D4.4, CLIENT 6.16): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('bellows', { shape: 'carpet', deck: 2, tier: 'row', slots: 1, pose: 'bellows' });
+diff --git a/web/js/hollow/kind_bloom.js b/web/js/hollow/kind_bloom.js
+new file mode 100644
+index 00000000..605728f8
+--- /dev/null
++++ b/web/js/hollow/kind_bloom.js
+@@ -0,0 +1,5 @@
++// The Root Bloom (docs/hollow-kinds/bloom.md; WP-D4.5, CLIENT 6.17): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('bloom', { shape: 'carpet', deck: 2, tier: 'standard', slots: 1, pose: 'bloom' });
+diff --git a/web/js/hollow/kind_carillon.js b/web/js/hollow/kind_carillon.js
+new file mode 100644
+index 00000000..4675bee8
+--- /dev/null
++++ b/web/js/hollow/kind_carillon.js
+@@ -0,0 +1,5 @@
++// The Calling Carillon (docs/hollow-kinds/carillon.md; WP-D3.4, CLIENT 6.5): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('carillon', { shape: 'cube', deck: 1, tier: 'fixture', slots: 0, pose: null });
+diff --git a/web/js/hollow/kind_carousel.js b/web/js/hollow/kind_carousel.js
+new file mode 100644
+index 00000000..afba09ba
+--- /dev/null
++++ b/web/js/hollow/kind_carousel.js
+@@ -0,0 +1,5 @@
++// The Grading Carousel (docs/hollow-kinds/carousel.md; WP-D3.1, CLIENT 6.1): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('carousel', { shape: 'cube', deck: 1, tier: 'hero', slots: 6, pose: 'carousel' });
+diff --git a/web/js/hollow/kind_censer.js b/web/js/hollow/kind_censer.js
+new file mode 100644
+index 00000000..be3681a9
+--- /dev/null
++++ b/web/js/hollow/kind_censer.js
+@@ -0,0 +1,5 @@
++// The Lull Censer (docs/hollow-kinds/censer.md; WP-D5.1, CLIENT 6.4): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('censer', { shape: 'cube', deck: 1, tier: 'fixture', slots: 0, pose: null });
+diff --git a/web/js/hollow/kind_consoler.js b/web/js/hollow/kind_consoler.js
+new file mode 100644
+index 00000000..fb2b7b23
+--- /dev/null
++++ b/web/js/hollow/kind_consoler.js
+@@ -0,0 +1,5 @@
++// The Consoler (docs/hollow-kinds/consoler.md; WP-D5.2, CLIENT 6.8): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('consoler', { shape: 'stool', deck: null, tier: 'standard', slots: 1, pose: 'consoler' });
+diff --git a/web/js/hollow/kind_drover.js b/web/js/hollow/kind_drover.js
+new file mode 100644
+index 00000000..0e09de1b
+--- /dev/null
++++ b/web/js/hollow/kind_drover.js
+@@ -0,0 +1,5 @@
++// The Drover's Ring (docs/hollow-kinds/drover.md; WP-D3.6, CLIENT 6.7): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('drover', { shape: 'cube', deck: 1, tier: 'hero', slots: 6, pose: 'drover' });
+diff --git a/web/js/hollow/kind_galley.js b/web/js/hollow/kind_galley.js
+new file mode 100644
+index 00000000..2baa23d6
+--- /dev/null
++++ b/web/js/hollow/kind_galley.js
+@@ -0,0 +1,5 @@
++// The Galley (docs/hollow-kinds/galley.md; WP-D1.5, CLIENT 6.25): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('galley', { shape: 'stool', deck: 3, tier: 'hero', slots: 8, pose: 'galley' });
+diff --git a/web/js/hollow/kind_galvanic.js b/web/js/hollow/kind_galvanic.js
+new file mode 100644
+index 00000000..b2bf2845
+--- /dev/null
++++ b/web/js/hollow/kind_galvanic.js
+@@ -0,0 +1,5 @@
++// The Galvanic String (docs/hollow-kinds/galvanic.md; WP-D1.3, CLIENT 6.23): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('galvanic', { shape: 'stool', deck: 3, tier: 'hero', slots: 8, pose: 'galvanic' });
+diff --git a/web/js/hollow/kind_ganglion.js b/web/js/hollow/kind_ganglion.js
+new file mode 100644
+index 00000000..0f145080
+--- /dev/null
++++ b/web/js/hollow/kind_ganglion.js
+@@ -0,0 +1,5 @@
++// The Ganglion (docs/hollow-kinds/ganglion.md; WP-D5.4, CLIENT 6.33): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('ganglion', { shape: 'stool', deck: null, tier: 'standard', slots: 1, pose: 'ganglion' });
+diff --git a/web/js/hollow/kind_ignition.js b/web/js/hollow/kind_ignition.js
+new file mode 100644
+index 00000000..cf614a0a
+--- /dev/null
++++ b/web/js/hollow/kind_ignition.js
+@@ -0,0 +1,5 @@
++// The Spark Gallery (docs/hollow-kinds/ignition.md; WP-D5.5, CLIENT 6.11): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('ignition', { shape: 'stool', deck: 1, tier: 'hero', slots: 4, pose: 'ignition' });
+diff --git a/web/js/hollow/kind_inmost.js b/web/js/hollow/kind_inmost.js
+new file mode 100644
+index 00000000..1ca0e689
+--- /dev/null
++++ b/web/js/hollow/kind_inmost.js
+@@ -0,0 +1,5 @@
++// The Inmost Heart (docs/hollow-kinds/inmost.md; WP-D1.1, CLIENT 6.20): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('inmost', { shape: 'cube', deck: 2, tier: 'hero', slots: 1, pose: 'inmost' });
+diff --git a/web/js/hollow/kind_lattice.js b/web/js/hollow/kind_lattice.js
+new file mode 100644
+index 00000000..2bc441cf
+--- /dev/null
++++ b/web/js/hollow/kind_lattice.js
+@@ -0,0 +1,5 @@
++// The Reckoning Lattice (docs/hollow-kinds/lattice.md; WP-D6.1, CLIENT 6.21): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('lattice', { shape: 'chair', deck: 2, tier: 'hero', slots: 6, pose: 'lattice' });
+diff --git a/web/js/hollow/kind_lavage.js b/web/js/hollow/kind_lavage.js
+new file mode 100644
+index 00000000..2ef8e0b5
+--- /dev/null
++++ b/web/js/hollow/kind_lavage.js
+@@ -0,0 +1,5 @@
++// The Lavage Colonnade (docs/hollow-kinds/lavage.md; WP-D3.5, CLIENT 6.6): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('lavage', { shape: 'carpet', deck: 1, tier: 'hero', slots: 4, pose: 'lavage' });
+diff --git a/web/js/hollow/kind_lexicon.js b/web/js/hollow/kind_lexicon.js
+new file mode 100644
+index 00000000..b5fad0d9
+--- /dev/null
++++ b/web/js/hollow/kind_lexicon.js
+@@ -0,0 +1,5 @@
++// The Lexicon Well (docs/hollow-kinds/lexicon.md; WP-D6.3, CLIENT 6.10): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('lexicon', { shape: 'chair', deck: 1, tier: 'standard', slots: 1, pose: 'lexicon' });
+diff --git a/web/js/hollow/kind_lung.js b/web/js/hollow/kind_lung.js
+new file mode 100644
+index 00000000..bf084889
+--- /dev/null
++++ b/web/js/hollow/kind_lung.js
+@@ -0,0 +1,5 @@
++// The Choir Lung (docs/hollow-kinds/lung.md; WP-D1.2, CLIENT 6.12): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('lung', { shape: 'chair', deck: 1, tier: 'hero', slots: 6, pose: 'lung' });
+diff --git a/web/js/hollow/kind_mimic.js b/web/js/hollow/kind_mimic.js
+new file mode 100644
+index 00000000..e49b5e59
+--- /dev/null
++++ b/web/js/hollow/kind_mimic.js
+@@ -0,0 +1,5 @@
++// The Mimic Glass (docs/hollow-kinds/mimic.md; WP-D6.2, CLIENT 6.9): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('mimic', { shape: 'stool', deck: 1, tier: 'standard', slots: 1, pose: 'mimic' });
+diff --git a/web/js/hollow/kind_mindseye.js b/web/js/hollow/kind_mindseye.js
+new file mode 100644
+index 00000000..06e8104a
+--- /dev/null
++++ b/web/js/hollow/kind_mindseye.js
+@@ -0,0 +1,5 @@
++// The Mind's-Eye Lathe (docs/hollow-kinds/mindseye.md; WP-D6.4, CLIENT 6.29): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('mindseye', { shape: 'chair', deck: 3, tier: 'standard', slots: 1, pose: 'mindseye' });
+diff --git a/web/js/hollow/kind_mirrorhands.js b/web/js/hollow/kind_mirrorhands.js
+new file mode 100644
+index 00000000..3d593260
+--- /dev/null
++++ b/web/js/hollow/kind_mirrorhands.js
+@@ -0,0 +1,5 @@
++// The Mirror Hands (docs/hollow-kinds/mirrorhands.md; WP-D6.5, CLIENT 6.30): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('mirrorhands', { shape: 'stool', deck: 3, tier: 'standard', slots: 1, pose: 'mirrorhands' });
+diff --git a/web/js/hollow/kind_murmur.js b/web/js/hollow/kind_murmur.js
+new file mode 100644
+index 00000000..bcbfd2f2
+--- /dev/null
++++ b/web/js/hollow/kind_murmur.js
+@@ -0,0 +1,5 @@
++// The Murmur Conduit (docs/hollow-kinds/murmur.md; WP-D5.3, CLIENT 6.22): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('murmur', { shape: 'stool', deck: 2, tier: 'standard', slots: 1, pose: 'murmur' });
+diff --git a/web/js/hollow/kind_orchard.js b/web/js/hollow/kind_orchard.js
+new file mode 100644
+index 00000000..2317c0b7
+--- /dev/null
++++ b/web/js/hollow/kind_orchard.js
+@@ -0,0 +1,5 @@
++// The Replenishment Orchard (docs/hollow-kinds/orchard.md; WP-D2.4, CLIENT 6.18): stubKind's placeholder over its
++// anchor until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('orchard', { shape: 'chair', deck: 2, tier: 'hero', slots: 6, pose: 'orchard' });
+diff --git a/web/js/hollow/kind_orrery.js b/web/js/hollow/kind_orrery.js
+new file mode 100644
+index 00000000..b93d9269
+--- /dev/null
++++ b/web/js/hollow/kind_orrery.js
+@@ -0,0 +1,5 @@
++// The Haem Orrery (docs/hollow-kinds/orrery.md; WP-D4.1, CLIENT 6.13): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('orrery', { shape: 'carpet', deck: 2, tier: 'standard', slots: 1, pose: 'orrery' });
+diff --git a/web/js/hollow/kind_palate.js b/web/js/hollow/kind_palate.js
+new file mode 100644
+index 00000000..57656f4d
+--- /dev/null
++++ b/web/js/hollow/kind_palate.js
+@@ -0,0 +1,5 @@
++// The Palate (docs/hollow-kinds/palate.md; WP-D2.3, CLIENT 6.27): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('palate', { shape: 'chair', deck: 3, tier: 'standard', slots: 1, pose: 'palate' });
+diff --git a/web/js/hollow/kind_shelfward.js b/web/js/hollow/kind_shelfward.js
+new file mode 100644
+index 00000000..c5683ec0
+--- /dev/null
++++ b/web/js/hollow/kind_shelfward.js
+@@ -0,0 +1,5 @@
++// The Shelf Ward (docs/hollow-kinds/shelfward.md; WP-D3.3, CLIENT 6.3): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('shelfward', { shape: 'carpet', deck: 1, tier: 'row', slots: 10, pose: 'shelfward' });
+diff --git a/web/js/hollow/kind_somnarium.js b/web/js/hollow/kind_somnarium.js
+new file mode 100644
+index 00000000..b83b9c5c
+--- /dev/null
++++ b/web/js/hollow/kind_somnarium.js
+@@ -0,0 +1,5 @@
++// The Somnarium (docs/hollow-kinds/somnarium.md; WP-D2.2, CLIENT 6.28): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('somnarium', { shape: 'carpet', deck: 3, tier: 'row', slots: 4, pose: 'somnarium' });
+diff --git a/web/js/hollow/kind_spinneret.js b/web/js/hollow/kind_spinneret.js
+new file mode 100644
+index 00000000..6ecb620d
+--- /dev/null
++++ b/web/js/hollow/kind_spinneret.js
+@@ -0,0 +1,5 @@
++// The Clot Spinneret (docs/hollow-kinds/spinneret.md; WP-D4.2, CLIENT 6.14): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('spinneret', { shape: 'carpet', deck: 2, tier: 'standard', slots: 1, pose: 'spinneret' });
+diff --git a/web/js/hollow/kind_stepmill.js b/web/js/hollow/kind_stepmill.js
+new file mode 100644
+index 00000000..28a36c3d
+--- /dev/null
++++ b/web/js/hollow/kind_stepmill.js
+@@ -0,0 +1,5 @@
++// The Endless Stair (docs/hollow-kinds/stepmill.md; WP-D1.4, CLIENT 6.24): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('stepmill', { shape: 'cube', deck: 3, tier: 'hero', slots: 6, pose: 'stepmill' });
+diff --git a/web/js/hollow/kind_tally.js b/web/js/hollow/kind_tally.js
+new file mode 100644
+index 00000000..364a553c
+--- /dev/null
++++ b/web/js/hollow/kind_tally.js
+@@ -0,0 +1,5 @@
++// The Tally Spindle (docs/hollow-kinds/tally.md; WP-D3.2, CLIENT 6.2): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('tally', { shape: 'cube', deck: 1, tier: 'fixture', slots: 0, pose: null });
+diff --git a/web/js/hollow/kind_thorn.js b/web/js/hollow/kind_thorn.js
+new file mode 100644
+index 00000000..6f986b2c
+--- /dev/null
++++ b/web/js/hollow/kind_thorn.js
+@@ -0,0 +1,5 @@
++// The Fever Thorn (docs/hollow-kinds/thorn.md; WP-D4.3, CLIENT 6.15): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('thorn', { shape: 'chair', deck: 2, tier: 'standard', slots: 1, pose: 'thorn' });
+diff --git a/web/js/hollow/kind_throatway.js b/web/js/hollow/kind_throatway.js
+new file mode 100644
+index 00000000..1f0e4a97
+--- /dev/null
++++ b/web/js/hollow/kind_throatway.js
+@@ -0,0 +1,5 @@
++// The Throatway Station (docs/hollow-kinds/throatway.md; WP-D1.6, CLIENT 6.31): stubKind's placeholder over its anchor
++// until the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('throatway', { shape: 'carpet', deck: null, tier: 'standard', slots: 1, pose: 'throatway' });
+diff --git a/web/js/hollow/kind_vigil.js b/web/js/hollow/kind_vigil.js
+new file mode 100644
+index 00000000..223f6225
+--- /dev/null
++++ b/web/js/hollow/kind_vigil.js
+@@ -0,0 +1,5 @@
++// The Vigil Lantern (docs/hollow-kinds/vigil.md; WP-D2.6, CLIENT 6.32): stubKind's placeholder over its anchor until
++// the package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('vigil', { shape: 'carpet', deck: null, tier: 'row', slots: 1, pose: 'vigil' });
+diff --git a/web/js/hollow/kind_yoke.js b/web/js/hollow/kind_yoke.js
+new file mode 100644
+index 00000000..537fbb64
+--- /dev/null
++++ b/web/js/hollow/kind_yoke.js
+@@ -0,0 +1,5 @@
++// The Twin Yoke (docs/hollow-kinds/yoke.md; WP-D2.1, CLIENT 6.26): stubKind's placeholder over its anchor until the
++// package draws it. No hive builds one while its row is not live.
++import { stubKind } from './kinds_common.js';
++
++export default stubKind('yoke', { shape: 'cube', deck: 3, tier: 'hero', slots: 2, pose: 'yoke' });
+diff --git a/web/js/hollow/kinds_engine.js b/web/js/hollow/kinds_engine.js
+index fc35fe38..f384b070 100644
+--- a/web/js/hollow/kinds_engine.js
++++ b/web/js/hollow/kinds_engine.js
+@@ -1,11 +1,16 @@
+ // The kinds of the Engine Deck (deck 3): the aggregator of their kind modules (plan 0.3, Appendix B; CLIENT 3.1). Each
+ // kind lives in its own module, web/js/hollow/kind_<key>.js (`export default` its KIND v2 entry, optionally `export
+ // function sound`), and this file only lists them; devices.js merges KIND and SOUND into its own tables (a v1 kind is
+-// never replaced). Empty until WP-31 adds the 8 imports in one commit (galvanic, stepmill, galley, yoke, palate,
+-// somnarium, mindseye, mirrorhands), for example:
+-//   import * as galvanic from './kind_galvanic.js';
+-//   const { KIND, SOUND } = collect({ galvanic, ... });
++// never replaced). A kind's package fills its own module and never edits this file.
+ import { collect } from './kinds_common.js';
++import * as galvanic from './kind_galvanic.js';
++import * as stepmill from './kind_stepmill.js';
++import * as galley from './kind_galley.js';
++import * as yoke from './kind_yoke.js';
++import * as palate from './kind_palate.js';
++import * as somnarium from './kind_somnarium.js';
++import * as mindseye from './kind_mindseye.js';
++import * as mirrorhands from './kind_mirrorhands.js';
+ 
+-const { KIND, SOUND } = collect({});
++const { KIND, SOUND } = collect({ galvanic, stepmill, galley, yoke, palate, somnarium, mindseye, mirrorhands });
+ export { KIND, SOUND };
+diff --git a/web/js/hollow/kinds_every.js b/web/js/hollow/kinds_every.js
+index 660b94c4..602de3ae 100644
+--- a/web/js/hollow/kinds_every.js
++++ b/web/js/hollow/kinds_every.js
+@@ -1,10 +1,11 @@
+ // The kinds of every deck: the aggregator of their kind modules (plan 0.3, Appendix B; CLIENT 3.1). Each kind lives in
+ // its own module, web/js/hollow/kind_<key>.js (`export default` its KIND v2 entry, optionally `export function sound`),
+-// and this file only lists them; devices.js merges KIND and SOUND into its own tables (a v1 kind is never replaced).
+-// Empty until WP-31 adds the 3 imports in one commit (throatway, vigil, ganglion), for example:
+-//   import * as throatway from './kind_throatway.js';
+-//   const { KIND, SOUND } = collect({ throatway, ... });
++// and this file only lists them; devices.js merges KIND and SOUND into its own tables (a v1 kind is never replaced). A
++// kind's package fills its own module and never edits this file.
+ import { collect } from './kinds_common.js';
++import * as throatway from './kind_throatway.js';
++import * as vigil from './kind_vigil.js';
++import * as ganglion from './kind_ganglion.js';
+ 
+-const { KIND, SOUND } = collect({});
++const { KIND, SOUND } = collect({ throatway, vigil, ganglion });
+ export { KIND, SOUND };
+diff --git a/web/js/hollow/kinds_fold.js b/web/js/hollow/kinds_fold.js
+index 199efd02..16987fa8 100644
+--- a/web/js/hollow/kinds_fold.js
++++ b/web/js/hollow/kinds_fold.js
+@@ -1,11 +1,22 @@
+ // The kinds of the Fold (deck 1): the aggregator of their kind modules (plan 0.3, Appendix B; CLIENT 3.1). Each kind
+ // lives in its own module, web/js/hollow/kind_<key>.js (`export default` its KIND v2 entry, optionally `export function
+ // sound`), and this file only lists them; devices.js merges KIND and SOUND into its own tables (a v1 kind is never
+-// replaced). Empty until WP-31 adds the 12 imports in one commit (carousel, tally, shelfward, censer, carillon, lavage,
+-// drover, consoler, mimic, lexicon, ignition, lung), for example:
+-//   import * as carousel from './kind_carousel.js';
+-//   const { KIND, SOUND } = collect({ carousel, ... });
++// replaced). A kind's package fills its own module and never edits this file.
+ import { collect } from './kinds_common.js';
++import * as carousel from './kind_carousel.js';
++import * as tally from './kind_tally.js';
++import * as shelfward from './kind_shelfward.js';
++import * as censer from './kind_censer.js';
++import * as carillon from './kind_carillon.js';
++import * as lavage from './kind_lavage.js';
++import * as drover from './kind_drover.js';
++import * as consoler from './kind_consoler.js';
++import * as mimic from './kind_mimic.js';
++import * as lexicon from './kind_lexicon.js';
++import * as ignition from './kind_ignition.js';
++import * as lung from './kind_lung.js';
+ 
+-const { KIND, SOUND } = collect({});
++const { KIND, SOUND } = collect({
++  carousel, tally, shelfward, censer, carillon, lavage, drover, consoler, mimic, lexicon, ignition, lung,
++});
+ export { KIND, SOUND };
+diff --git a/web/js/hollow/kinds_works.js b/web/js/hollow/kinds_works.js
+index 00eae4d9..22bf6dd8 100644
+--- a/web/js/hollow/kinds_works.js
++++ b/web/js/hollow/kinds_works.js
+@@ -1,11 +1,18 @@
+ // The kinds of the Sanguine Works (deck 2): the aggregator of their kind modules (plan 0.3, Appendix B; CLIENT 3.1).
+ // Each kind lives in its own module, web/js/hollow/kind_<key>.js (`export default` its KIND v2 entry, optionally
+ // `export function sound`), and this file only lists them; devices.js merges KIND and SOUND into its own tables (a v1
+-// kind is never replaced). Empty until WP-31 adds the 10 imports in one commit (orrery, spinneret, thorn, bellows,
+-// bloom, orchard, arbour, inmost, lattice, murmur), for example:
+-//   import * as orrery from './kind_orrery.js';
+-//   const { KIND, SOUND } = collect({ orrery, ... });
++// kind is never replaced). A kind's package fills its own module and never edits this file.
+ import { collect } from './kinds_common.js';
++import * as orrery from './kind_orrery.js';
++import * as spinneret from './kind_spinneret.js';
++import * as thorn from './kind_thorn.js';
++import * as bellows from './kind_bellows.js';
++import * as bloom from './kind_bloom.js';
++import * as orchard from './kind_orchard.js';
++import * as arbour from './kind_arbour.js';
++import * as inmost from './kind_inmost.js';
++import * as lattice from './kind_lattice.js';
++import * as murmur from './kind_murmur.js';
+ 
+-const { KIND, SOUND } = collect({});
++const { KIND, SOUND } = collect({ orrery, spinneret, thorn, bellows, bloom, orchard, arbour, inmost, lattice, murmur });
+ export { KIND, SOUND };
+diff --git a/web/js/hollow/pose_arbour.js b/web/js/hollow/pose_arbour.js
+new file mode 100644
+index 00000000..b9b73363
+--- /dev/null
++++ b/web/js/hollow/pose_arbour.js
+@@ -0,0 +1,19 @@
++// How she is held at the Mending Arbour (WP-D2.5, CLIENT 5.3): `arbour`, the patient: lying on the sloped board, her
++// head raised; `healer`, the captive healer: standing at the board, both hands forward at work. A placeholder: the
++// posture alone, until the package poses her in the kind's modes. A pose module imports nothing but ./poses.js.
++import { registerPose, lieBack, stand } from './poses.js';
++
++registerPose('arbour', {
++  head: 0.6, lying: true,
++  pose(p, o) {
++    lieBack(p, o);
++  },
++});
++
++registerPose('healer', {
++  pose(p, o) {
++    stand(p);
++    p.shLX = 0.95; p.shRX = 0.95; p.shLY = -0.18; p.shRY = 0.18; p.shLZ = -0.05; p.shRZ = 0.05;
++    p.elL = 1.15; p.elR = 1.15; p.headX = (p.headX || 0) + 0.45; o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_bellows.js b/web/js/hollow/pose_bellows.js
+new file mode 100644
+index 00000000..22095bb9
+--- /dev/null
++++ b/web/js/hollow/pose_bellows.js
+@@ -0,0 +1,12 @@
++// How she is held at the Ichor Bellows (WP-D4.4, CLIENT 5.3): lying on her back, the knees a little raised over the
++// bolster. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, lieBack } from './poses.js';
++
++registerPose('bellows', {
++  head: 0.6, lying: true,
++  pose(p, o) {
++    lieBack(p, o);
++    p.hipLX = 0.25; p.hipRX = 0.25; p.knL = -0.45; p.knR = -0.45; p.shLZ = -0.12; p.shRZ = 0.12;
++  },
++});
+diff --git a/web/js/hollow/pose_bloom.js b/web/js/hollow/pose_bloom.js
+new file mode 100644
+index 00000000..8b57bfe4
+--- /dev/null
++++ b/web/js/hollow/pose_bloom.js
+@@ -0,0 +1,11 @@
++// How she is held at the Root Bloom (WP-D4.5, CLIENT 5.3): lying on her back, the arms at the sides. A placeholder: the
++// posture alone, until the package poses her in the kind's modes. A pose module imports nothing but ./poses.js.
++import { registerPose, lieBack } from './poses.js';
++
++registerPose('bloom', {
++  head: 0.6, lying: true,
++  pose(p, o) {
++    lieBack(p, o);
++    p.shLZ = -0.15; p.shRZ = 0.15;
++  },
++});
+diff --git a/web/js/hollow/pose_carousel.js b/web/js/hollow/pose_carousel.js
+new file mode 100644
+index 00000000..140c8399
+--- /dev/null
++++ b/web/js/hollow/pose_carousel.js
+@@ -0,0 +1,11 @@
++// How she is held at the Grading Carousel (WP-D3.1, CLIENT 5.3): standing on the weighing plate, her back to the ribbed
++// cradle-plate, the arms at the sides. A placeholder: the posture alone, until the package poses her in the kind's
++// modes. A pose module imports nothing but ./poses.js.
++import { registerPose, stand, arms } from './poses.js';
++
++registerPose('carousel', {
++  pose(p, o) {
++    stand(p); arms(p, 0.14, 0.1);
++    o.look = false; o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_consoler.js b/web/js/hollow/pose_consoler.js
+new file mode 100644
+index 00000000..272113ae
+--- /dev/null
++++ b/web/js/hollow/pose_consoler.js
+@@ -0,0 +1,11 @@
++// How she is held at the Consoler (WP-D5.2, CLIENT 5.3): seated on the bench beside the effigy, the hands in her lap. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, seat, restArms } from './poses.js';
++
++registerPose('consoler', {
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px); restArms(p, 0.3, 0.06, 1.25);
++    p.shLY = -0.3; p.shRY = 0.3;
++  },
++});
+diff --git a/web/js/hollow/pose_drover.js b/web/js/hollow/pose_drover.js
+new file mode 100644
+index 00000000..4e7ad72c
+--- /dev/null
++++ b/web/js/hollow/pose_drover.js
+@@ -0,0 +1,13 @@
++// How she is held at the Drover's Ring (WP-D3.6, CLIENT 5.3): walking the ring, the cuffed right wrist lifted a little
++// toward its cord. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module
++// imports nothing but ./poses.js.
++import { registerPose, walkLegs, arms } from './poses.js';
++
++registerPose('drover', {
++  speed: 0.9,
++  pose(p, o, C) {
++    walkLegs(p, C.m, 0.38, 0.7); arms(p, 0.08, 0.15);
++    p.shRX = 0.35; p.shRZ = 0.2; p.elR = 0.3;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_galley.js b/web/js/hollow/pose_galley.js
+new file mode 100644
+index 00000000..994b3605
+--- /dev/null
++++ b/web/js/hollow/pose_galley.js
+@@ -0,0 +1,11 @@
++// How she is held at the Galley (WP-D1.5, CLIENT 5.3): seated on the bench facing aft, the hands forward on the oar. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, seat } from './poses.js';
++
++registerPose('galley', {
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px);
++    p.shLX = 1.0; p.shRX = 1.0; p.shLY = 0; p.shRY = 0; p.shLZ = -0.12; p.shRZ = 0.12; p.elL = 0.9; p.elR = 0.9;
++  },
++});
+diff --git a/web/js/hollow/pose_galvanic.js b/web/js/hollow/pose_galvanic.js
+new file mode 100644
+index 00000000..7b082d8c
+--- /dev/null
++++ b/web/js/hollow/pose_galvanic.js
+@@ -0,0 +1,11 @@
++// How she is held at the Galvanic String (WP-D1.3, CLIENT 5.3): seated on the stool, the forearms forward on the
++// cushions, the palms down. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose
++// module imports nothing but ./poses.js.
++import { registerPose, seat } from './poses.js';
++
++registerPose('galvanic', {
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px);
++    p.shLX = 0.8; p.shRX = 0.8; p.shLY = 0; p.shRY = 0; p.shLZ = -0.06; p.shRZ = 0.06; p.elL = 0.85; p.elR = 0.85;
++  },
++});
+diff --git a/web/js/hollow/pose_ganglion.js b/web/js/hollow/pose_ganglion.js
+new file mode 100644
+index 00000000..4baf5ec1
+--- /dev/null
++++ b/web/js/hollow/pose_ganglion.js
+@@ -0,0 +1,13 @@
++// How she is held at the Ganglion (WP-D5.4, CLIENT 5.3): seated upright against the spine-plate, the palms on the
++// plates at her sides. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module
++// imports nothing but ./poses.js.
++import { registerPose, seat } from './poses.js';
++
++registerPose('ganglion', {
++  head: 0.5,
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px);
++    p.shLX = 0.2; p.shRX = 0.2; p.shLY = 0; p.shRY = 0; p.shLZ = -0.3; p.shRZ = 0.3; p.elL = 0.45; p.elR = 0.45;
++    o.look = false;
++  },
++});
+diff --git a/web/js/hollow/pose_ignition.js b/web/js/hollow/pose_ignition.js
+new file mode 100644
+index 00000000..b3892b17
+--- /dev/null
++++ b/web/js/hollow/pose_ignition.js
+@@ -0,0 +1,13 @@
++// How she is held at the Spark Gallery (WP-D5.5, CLIENT 5.3): standing on the pedestal, both hands forward on the
++// waist-high globe. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module
++// imports nothing but ./poses.js.
++import { registerPose, stand } from './poses.js';
++
++registerPose('ignition', {
++  pose(p, o) {
++    stand(p);
++    p.shLX = 0.62; p.shRX = 0.62; p.shLY = -0.12; p.shRY = 0.12; p.shLZ = -0.14; p.shRZ = 0.14;
++    p.elL = 0.35; p.elR = 0.35;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_inmost.js b/web/js/hollow/pose_inmost.js
+new file mode 100644
+index 00000000..b7a2a524
+--- /dev/null
++++ b/web/js/hollow/pose_inmost.js
+@@ -0,0 +1,12 @@
++// How she is held at the Inmost Heart (WP-D1.1, CLIENT 5.3): reclined on the ribbed bone couch, the arms at the sides.
++// A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, recline } from './poses.js';
++
++registerPose('inmost', {
++  head: 0.5, recline: 0.26,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.26, 0.1, 0.35);
++    p.shLX = 0.05; p.shRX = 0.05; p.shLY = 0; p.shRY = 0; p.shLZ = -0.1; p.shRZ = 0.1; p.elL = 0.15; p.elR = 0.15;
++  },
++});
+diff --git a/web/js/hollow/pose_lattice.js b/web/js/hollow/pose_lattice.js
+new file mode 100644
+index 00000000..7b6e1adf
+--- /dev/null
++++ b/web/js/hollow/pose_lattice.js
+@@ -0,0 +1,12 @@
++// How she is held at the Reckoning Lattice (WP-D6.1, CLIENT 5.3): seated upright on the tall throne, the forearms along
++// the rests. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, seat, restArms } from './poses.js';
++
++registerPose('lattice', {
++  head: 0.6,
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px); restArms(p, 0.3, 0.1, 1.25);
++    o.look = false;
++  },
++});
+diff --git a/web/js/hollow/pose_lavage.js b/web/js/hollow/pose_lavage.js
+new file mode 100644
+index 00000000..31ceff05
+--- /dev/null
++++ b/web/js/hollow/pose_lavage.js
+@@ -0,0 +1,13 @@
++// How she is held at the Lavage Colonnade (WP-D3.5, CLIENT 5.3): walking on the moving floor, a loose loop at the right
++// wrist. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, walkLegs, arms } from './poses.js';
++
++registerPose('lavage', {
++  speed: 0.25,
++  pose(p, o, C) {
++    walkLegs(p, C.m, 0.2, 0.55); arms(p, 0.07, 0.12);
++    p.shRX = 0.22; p.shRZ = 0.14; p.elR = 0.25;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_lexicon.js b/web/js/hollow/pose_lexicon.js
+new file mode 100644
+index 00000000..056f3b08
+--- /dev/null
++++ b/web/js/hollow/pose_lexicon.js
+@@ -0,0 +1,11 @@
++// How she is held at the Lexicon Well (WP-D6.3, CLIENT 5.3): seated upright under the horn, the forearms along the
++// rests, the head a little bowed to the tray. A placeholder: the posture alone, until the package poses her in the
++// kind's modes. A pose module imports nothing but ./poses.js.
++import { registerPose, seat, restArms } from './poses.js';
++
++registerPose('lexicon', {
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px); restArms(p, 0.3, 0.1, 1.25);
++    p.headX = (p.headX || 0) + 0.12;
++  },
++});
+diff --git a/web/js/hollow/pose_lung.js b/web/js/hollow/pose_lung.js
+new file mode 100644
+index 00000000..c612ca26
+--- /dev/null
++++ b/web/js/hollow/pose_lung.js
+@@ -0,0 +1,11 @@
++// How she is held at the Choir Lung (WP-D1.2, CLIENT 5.3): reclined in the throne, the forearms along the rests. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, recline, restArms } from './poses.js';
++
++registerPose('lung', {
++  head: 0.5, recline: 0.45,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.45, 0.25, 0.9); restArms(p, 0.25, 0.1, 1.1);
++  },
++});
+diff --git a/web/js/hollow/pose_mimic.js b/web/js/hollow/pose_mimic.js
+new file mode 100644
+index 00000000..41bafc40
+--- /dev/null
++++ b/web/js/hollow/pose_mimic.js
+@@ -0,0 +1,11 @@
++// How she is held at the Mimic Glass (WP-D6.2, CLIENT 5.3): seated upright before the glass, the forearms along the
++// rests. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, seat, restArms } from './poses.js';
++
++registerPose('mimic', {
++  head: 0.6,
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px); restArms(p, 0.3, 0.1, 1.25);
++  },
++});
+diff --git a/web/js/hollow/pose_mindseye.js b/web/js/hollow/pose_mindseye.js
+new file mode 100644
+index 00000000..5a67f364
+--- /dev/null
++++ b/web/js/hollow/pose_mindseye.js
+@@ -0,0 +1,11 @@
++// How she is held at the Mind's-Eye Lathe (WP-D6.4, CLIENT 5.3): reclined facing the slab, the forearms along the
++// rests. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, recline, restArms } from './poses.js';
++
++registerPose('mindseye', {
++  head: 0.5, recline: 0.52,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.52, 0.2, 0.75); restArms(p, 0.35, 0.1, 1.1);
++  },
++});
+diff --git a/web/js/hollow/pose_mirrorhands.js b/web/js/hollow/pose_mirrorhands.js
+new file mode 100644
+index 00000000..89e262b1
+--- /dev/null
++++ b/web/js/hollow/pose_mirrorhands.js
+@@ -0,0 +1,12 @@
++// How she is held at the Mirror Hands (WP-D6.5, CLIENT 5.3): seated on the bench, the forearms forward into the glass
++// sleeves. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, seat } from './poses.js';
++
++registerPose('mirrorhands', {
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px);
++    p.shLX = 1.0; p.shRX = 1.0; p.shLY = 0; p.shRY = 0; p.shLZ = -0.07; p.shRZ = 0.07; p.elL = 0.5; p.elR = 0.5;
++    p.headX = (p.headX || 0) + 0.25;
++  },
++});
+diff --git a/web/js/hollow/pose_murmur.js b/web/js/hollow/pose_murmur.js
+new file mode 100644
+index 00000000..e912c337
+--- /dev/null
++++ b/web/js/hollow/pose_murmur.js
+@@ -0,0 +1,12 @@
++// How she is held at the Murmur Conduit (WP-D5.3, CLIENT 5.3): seated upright under the cowl, the head a little bowed
++// to the horn. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, seat, restArms } from './poses.js';
++
++registerPose('murmur', {
++  head: 0.6,
++  pose(p, o, C) {
++    seat(p, C.B, o, C.px); restArms(p, 0.3, 0.1, 1.25);
++    p.headX = (p.headX || 0) + 0.1;
++  },
++});
+diff --git a/web/js/hollow/pose_orchard.js b/web/js/hollow/pose_orchard.js
+new file mode 100644
+index 00000000..c62f3fb7
+--- /dev/null
++++ b/web/js/hollow/pose_orchard.js
+@@ -0,0 +1,11 @@
++// How she is held at the Replenishment Orchard (WP-D2.4, CLIENT 5.3): reclined on the couch facing the tree, the
++// forearms along the rests. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose
++// module imports nothing but ./poses.js.
++import { registerPose, recline, restArms } from './poses.js';
++
++registerPose('orchard', {
++  head: 0.9, recline: 0.52,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.52, 0.2, 0.7); restArms(p, 0.35, 0.12, 1.05);
++  },
++});
+diff --git a/web/js/hollow/pose_orrery.js b/web/js/hollow/pose_orrery.js
+new file mode 100644
+index 00000000..6c241aab
+--- /dev/null
++++ b/web/js/hollow/pose_orrery.js
+@@ -0,0 +1,12 @@
++// How she is held at the Haem Orrery (WP-D4.1, CLIENT 5.3): reclined on the couch, the arms a little out on their
++// rests. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, recline } from './poses.js';
++
++registerPose('orrery', {
++  head: 0.7, recline: 0.45,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.45, 0.15, 0.6);
++    p.shLX = 0.12; p.shRX = 0.12; p.shLY = 0; p.shRY = 0; p.shLZ = -0.22; p.shRZ = 0.22; p.elL = 0.15; p.elR = 0.15;
++  },
++});
+diff --git a/web/js/hollow/pose_palate.js b/web/js/hollow/pose_palate.js
+new file mode 100644
+index 00000000..88263eba
+--- /dev/null
++++ b/web/js/hollow/pose_palate.js
+@@ -0,0 +1,13 @@
++// How she is held at the Palate (WP-D2.3, CLIENT 5.3): reclined in the fold, the head back on its rest, the forearms
++// along the troughs. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module
++// imports nothing but ./poses.js.
++import { registerPose, recline } from './poses.js';
++
++registerPose('palate', {
++  head: 0.8, recline: 0.35,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.35, 0.2, 0.75);
++    p.shLX = 0.42; p.shRX = 0.42; p.shLY = 0; p.shRY = 0; p.shLZ = -0.08; p.shRZ = 0.08; p.elL = 0.95; p.elR = 0.95;
++    p.headX = (p.headX || 0) - 0.2;
++  },
++});
+diff --git a/web/js/hollow/pose_shelfward.js b/web/js/hollow/pose_shelfward.js
+new file mode 100644
+index 00000000..bc18a5d3
+--- /dev/null
++++ b/web/js/hollow/pose_shelfward.js
+@@ -0,0 +1,10 @@
++// How she is held at the Shelf Ward (WP-D3.3, CLIENT 5.3): free in her niche: sitting on its floor with her knees drawn
++// up (lying down, or standing at the grille, comes with the kind). A placeholder: the posture alone, until the package
++// poses her in the kind's modes. A pose module imports nothing but ./poses.js.
++import { registerPose, floorSit } from './poses.js';
++
++registerPose('shelfward', {
++  pose(p, o, C) {
++    floorSit(p, C.B, o, C.px);
++  },
++});
+diff --git a/web/js/hollow/pose_somnarium.js b/web/js/hollow/pose_somnarium.js
+new file mode 100644
+index 00000000..827cd42d
+--- /dev/null
++++ b/web/js/hollow/pose_somnarium.js
+@@ -0,0 +1,11 @@
++// How she is held at the Somnarium (WP-D2.2, CLIENT 5.3): lying on her back asleep, the arms at the sides. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, lieBack } from './poses.js';
++
++registerPose('somnarium', {
++  head: 0.5, lying: true,
++  pose(p, o) {
++    lieBack(p, o);
++  },
++});
+diff --git a/web/js/hollow/pose_spinneret.js b/web/js/hollow/pose_spinneret.js
+new file mode 100644
+index 00000000..f5277eee
+--- /dev/null
++++ b/web/js/hollow/pose_spinneret.js
+@@ -0,0 +1,12 @@
++// How she is held at the Clot Spinneret (WP-D4.2, CLIENT 5.3): standing, her back to the board, the arms low and a
++// little out along the spars. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose
++// module imports nothing but ./poses.js.
++import { registerPose, stand } from './poses.js';
++
++registerPose('spinneret', {
++  pose(p, o) {
++    stand(p);
++    p.shLX = 0.12; p.shRX = 0.12; p.shLY = 0; p.shRY = 0; p.shLZ = -0.3; p.shRZ = 0.3; p.elL = 0.2; p.elR = 0.2;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_stepmill.js b/web/js/hollow/pose_stepmill.js
+new file mode 100644
+index 00000000..fd1307ed
+--- /dev/null
++++ b/web/js/hollow/pose_stepmill.js
+@@ -0,0 +1,14 @@
++// How she is held at the Endless Stair (WP-D1.4, CLIENT 5.3): climbing in place in her stall, the hands forward on the
++// rail. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports
++// nothing but ./poses.js.
++import { registerPose, walkLegs } from './poses.js';
++
++registerPose('stepmill', {
++  speed: 0.45,
++  pose(p, o, C) {
++    walkLegs(p, C.m, 0.3, 0.75);
++    p.hipLX += 0.3; p.hipRX += 0.3;
++    p.shLX = 0.95; p.shRX = 0.95; p.shLY = 0; p.shRY = 0; p.shLZ = -0.1; p.shRZ = 0.1; p.elL = 0.85; p.elR = 0.85;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_thorn.js b/web/js/hollow/pose_thorn.js
+new file mode 100644
+index 00000000..6868f8e1
+--- /dev/null
++++ b/web/js/hollow/pose_thorn.js
+@@ -0,0 +1,11 @@
++// How she is held at the Fever Thorn (WP-D4.3, CLIENT 5.3): reclined in the trunk-chair, the forearms along its arms. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, recline, restArms } from './poses.js';
++
++registerPose('thorn', {
++  head: 0.8, recline: 0.42,
++  pose(p, o, C) {
++    recline(p, C.B, o, C.px, 0.42, 0.2, 0.75); restArms(p, 0.2, 0.2, 0.9);
++  },
++});
+diff --git a/web/js/hollow/pose_throatway.js b/web/js/hollow/pose_throatway.js
+new file mode 100644
+index 00000000..453e08ac
+--- /dev/null
++++ b/web/js/hollow/pose_throatway.js
+@@ -0,0 +1,13 @@
++// How she is held at the Throatway Station (WP-D1.6, CLIENT 5.3): seated upright on the car's low padded seat, the
++// knees up, the hands on them. A placeholder: the posture alone, until the package poses her in the kind's modes. A
++// pose module imports nothing but ./poses.js.
++import { registerPose, floorSit } from './poses.js';
++
++registerPose('throatway', {
++  head: 0.7,
++  pose(p, o, C) {
++    floorSit(p, C.B, o, C.px);
++    p.spineX = 0; p.chestX = 0;
++    o.look = false;
++  },
++});
+diff --git a/web/js/hollow/pose_vigil.js b/web/js/hollow/pose_vigil.js
+new file mode 100644
+index 00000000..559644bd
+--- /dev/null
++++ b/web/js/hollow/pose_vigil.js
+@@ -0,0 +1,12 @@
++// How she is held at the Vigil Lantern (WP-D2.6, CLIENT 5.3): standing in the glass, the arms at the sides. A
++// placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
++// ./poses.js.
++import { registerPose, stand, arms } from './poses.js';
++
++registerPose('vigil', {
++  head: 0.5,
++  pose(p, o) {
++    stand(p); arms(p, 0.06, 0.08);
++    o.look = false; o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/pose_yoke.js b/web/js/hollow/pose_yoke.js
+new file mode 100644
+index 00000000..da4dd266
+--- /dev/null
++++ b/web/js/hollow/pose_yoke.js
+@@ -0,0 +1,12 @@
++// How she is held at the Twin Yoke (WP-D2.1, CLIENT 5.3): standing at the beam's end, the hands up on the grips of the
++// bar across her shoulders. A placeholder: the posture alone, until the package poses her in the kind's modes. A pose
++// module imports nothing but ./poses.js.
++import { registerPose, stand } from './poses.js';
++
++registerPose('yoke', {
++  pose(p, o) {
++    stand(p);
++    p.shLX = 1.7; p.shRX = 1.7; p.shLY = 0; p.shRY = 0; p.shLZ = -0.22; p.shRZ = 0.22; p.elL = 2.0; p.elR = 2.0;
++    o.follow = true;
++  },
++});
+diff --git a/web/js/hollow/poses_all.js b/web/js/hollow/poses_all.js
+index c22c0574..cf3accec 100644
+--- a/web/js/hollow/poses_all.js
++++ b/web/js/hollow/poses_all.js
+@@ -2,6 +2,37 @@
+ // imports nothing but ./poses.js and calls registerPose for its hold kinds). The hub (index.js) imports this for the
+ // browser, so person.js and the crowd find every registered pose; the Node suites import it to see them all.
+ //
+-// One line a kind, in the registry's order (WP-31 writes the list for the 33 kinds; a kind's package fills its module):
+-//   import './pose_carousel.js';
++// One line a kind that holds anyone, in the registry's order (the Tally Spindle, the Lull Censer and the Calling
++// Carillon hold nobody). A kind's package fills its own module and never edits this file.
++import './pose_carousel.js';
++import './pose_shelfward.js';
++import './pose_lavage.js';
++import './pose_drover.js';
++import './pose_consoler.js';
++import './pose_mimic.js';
++import './pose_lexicon.js';
++import './pose_ignition.js';
++import './pose_lung.js';
++import './pose_orrery.js';
++import './pose_spinneret.js';
++import './pose_thorn.js';
++import './pose_bellows.js';
++import './pose_bloom.js';
++import './pose_orchard.js';
++import './pose_arbour.js';
++import './pose_inmost.js';
++import './pose_lattice.js';
++import './pose_murmur.js';
++import './pose_galvanic.js';
++import './pose_stepmill.js';
++import './pose_galley.js';
++import './pose_yoke.js';
++import './pose_palate.js';
++import './pose_somnarium.js';
++import './pose_mindseye.js';
++import './pose_mirrorhands.js';
++import './pose_throatway.js';
++import './pose_vigil.js';
++import './pose_ganglion.js';
++
+ export * from './poses.js';

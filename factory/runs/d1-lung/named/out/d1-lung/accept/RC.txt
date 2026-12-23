@@ -1,0 +1,1 @@
+panel_kind rc 0 d1-lung test_hollow_panel_kind rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/logs/235514_10288_test_hollow_panel_kind.log
