@@ -1,18 +1,7 @@
-# z6: the last steps of the agent that had not finished (stage: build; run wf_3f7e5666-ef4; written 2026-12-23T13:18Z)
+# z6: the last steps of the agent that had not finished (stage: build; run wf_3f7e5666-ef4; written 2026-12-23T13:19Z)
 
 ## agent a59c93c8d82a20098
 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/z6/sheets/t4/c14.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/z6/sheets/t4/c15.png
-- GOT   1:"""world_var.py <root> [world seed]: one hive per size, each a layout variant that is not 0, alive in a headless world: tests/test_hollow.py's own / 2:v2_world (the decks stamped, routed, walked, lived in, escaped from, activated by deck) on every one of them,
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- GOT   
 - GOT   
 - DID   Bash:  | sleep 115; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/logs; for f in $L/12532[3-5]*.log; do grep -c "^ok  " $f; grep -A2 "^BAD" $f | cut -c1-300; done; grep -v "^ok" $(ls -t $L/*world_var* | head -1) | cut -c1-260 | tail -20; tail -n 2 $L/*regress*; tail -n 6 $L/*126*_test_hive_gen2* 2>/dev/null; tail -n1 $L/125926*; cat /proc/loadavg
 - GOT   12 / 11 / 9 / # hrun z6 heavy 3600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/z6/scratch/world_var.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/z6/snap/k / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-z6  ro
@@ -70,3 +59,24 @@ def r(o,n):
     assert t.count(o)==1,o; t=t.replace(o,n)
 r("## In the first plan (variant 0), for the coordinator to decide\n","## In the first plan (variant 0)\n\nDecided: it stays byte for byte, and no hive a player finds is built as it (only seeds 1234, 77, 7, 3).\n")
 r("(test_hollow.py's default world 4242: its 
+- GOT   1284:def sec_world(seed): / 1359:def world_checks(s, H, hive, ws, conn): / 1600:    args = [a for a in sys.argv[1:] if not a.startswith("--")] / 1616:    if "--unit" not in sys.argv: / # WP-Z6 - what the variants found or ask of others (nothing here blocks the package
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/z6/logs; grep -v "^#" $L/130537*|grep -vE "^ok|the first door|restore" | cut -c1-900; grep -c ^ok $L/130537*; grep -A12 "FAIL" $L/130537* | cut -c1-1500 | tail -5; ls $F/runs/ways1/from_z6_and_coordinator.md && cat $F/runs/ways1/from_z6_and_coordinator.md | head -40
+- GOT   the roll's hives: {'h1': ('medium', 'labor', 5, 626856570), 'h2': ('small', 'archive', 8, 648318832)}  (81 s) /      large at (468.30812506297605, 1600, 1168): ('h3', 'harvest', 14, 823143615) /  / == small h2 archive: variant 8 WCRS/CLGN /      (small: 180 s) /  / == med
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/z6/logs; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-z6; n=$(grep -n "runs leg by leg up the decks" tests/test_hollow.py | cut -d: -f1); sed -n "$((n-75)),$((n+12))p" tests/test_hollow.py; sed -n 35,200p $L/130537* | grep -A25 "large h3" | cut -c1-330;  grep "leg by leg" $L/130537*|cut -c1-300; sed -n 50,110p $F/out/z6/scratch/world_var.py
+- GOT   o = mgr.active.get(nid) /         # (one held in a device or loose - not on a gallery's display stand, whose field holds her where she stands) /         if o is not None and o.alive and not o.d.get("tether") and not o.body.unconscious and not o.d.get("display") \ / 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-z6; F=/tmp/claude-0/s/700943689241/scratchpad/factory; n=$(grep -n "class HollowEscape" sentient/hollow/captive_mind.py|cut -d: -f1); sed -n "$n,$((n+300))p" sentient/hollow/captive_mind.py
+cat > $F/out/z6/scratch/esc.py <<'E'
+import sys; sys.path.insert(0,sys.argv[1]); sys.dont_write_bytecode=True
+from sentient.hollow import hive_gen2 as G2
+for v in (0,14):
+    p=G2.build_hive2(823143615,"harvest","large",variant=v)
+    print(v,{k:p[k] for k in p if k in ("gate_in","gate_out","ramp_top","masks","pad")}, [ (d["id"],d["role"],d["cells"][0]) for d in p["doors"]])
+E
+python3 -B $F/out/z6/scratch/esc.py $F/out/z6/snap/k
+- GOT   class HollowEscape(ROUTE.LegWalk, A.Escape): /     """Loose in a hive: for the gate.  She cannot know that its seal-doors open only to the hive's own sigil until she /     tries them - then she pounds on them, shouts, and her hope falls (the gate is not a way out 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-z6; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/z6
+sed -n 169,185p tests/test_hollow.py; n=$(grep -n "a captive loose on deck 3 makes for the gate" tests/test_hollow.py | cut -d: -f1); sed -n "$((n-75)),$((n-45))p" tests/test_hollow.py; grep -n "def until\|def pin\|def unpin\|def ticks" -A14 tests/test_hollow.py | head -70; sed -n 1,50p $O/scratch/world_var.py; grep -n "class LegWalk" -A140 sentient/hollow/route.py
+- GOT   def v2_world(s, conn, ws, h, B, nav): /     """Generator v2 in the world (layout.md 21.5): the hive's decks stamped, walked, lived in.""" /     import random as _r /     from sentient.hollow import route as RT, alien_actions as AA, captive_mind as CM, stamp as ST, m
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-z6; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/z6
+sed -n 276,300p tests/test_hollow.py; grep -n "^def until\|^def pin\|^def unpin\|^def ticks" -A12 tests/test_hollow.py | head -60; grep -n "def pin\|def unpin" -A8 tests/test_hollow.py|head -30; sed -n 1,48p $O/scratch/world_var.py; grep -n "class LegWalk" -A130 sentient/hollow/route.py
+- GOT   grants, legs_seen = {}, set() /         pb0 = mgr.path_budget /  /         def pb(n_, want): /             k_ = pb0(n_, want) /             if n_ is walker: /                 grants[s.tick_n] = grants.get(s.tick_n, 0) + k_ /             return k_ /         mgr.path_budget = p
