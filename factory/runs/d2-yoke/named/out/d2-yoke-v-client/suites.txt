@@ -1,0 +1,14 @@
+== light 900 tests/test_hollow_factory_client.py --kind yoke
+d2-yoke-v test_hollow_factory_client rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112039_11770_test_hollow_factory_client.log
+== browser 1500 tests/test_hollow_people.py --kind yoke
+d2-yoke-v test_hollow_people rc=0 36s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112056_12248_test_hollow_people.log
+== light 900 tests/test_hollow_devices.py
+d2-yoke-v test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112132_12739_test_hollow_devices.log
+== browser 900 tests/test_hollow_shaders.py --kinds yoke
+d2-yoke-v test_hollow_shaders rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112135_12802_test_hollow_shaders.log
+== light 600 tests/test_hollow_words.py
+d2-yoke-v test_hollow_words rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112150_13487_test_hollow_words.log
+== light 900 tests/test_hollow_kind.py --kind yoke
+d2-yoke-v test_hollow_kind rc=1 3s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112157_13853_test_hollow_kind.log
+== browser 1500 tests/test_hollow_panel.py --kind yoke
+d2-yoke-v test_hollow_panel rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-v/logs/112200_14038_test_hollow_panel.log

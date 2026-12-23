@@ -1,0 +1,190 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:20:49.637Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {},
+ "rows": {},
+ "panels": {
+  "yoke": {
+   "tab_held_0": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_held_0",
+    "sh": [
+     [
+      "hv-scroll",
+      2123,
+      474
+     ]
+    ]
+   },
+   "tab_held_1": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_held_1",
+    "sh": [
+     [
+      "hv-scroll",
+      2123,
+      474
+     ]
+    ]
+   },
+   "tab_held_2": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_held_2",
+    "sh": [
+     [
+      "hv-scroll",
+      2123,
+      474
+     ]
+    ]
+   },
+   "tab_machine_0": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_machine_0",
+    "sh": [
+     [
+      "hv-scroll",
+      905,
+      474
+     ]
+    ]
+   },
+   "tab_machine_1": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_machine_1",
+    "sh": [
+     [
+      "hv-scroll",
+      905,
+      474
+     ]
+    ]
+   },
+   "tab_machine_2": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_machine_2",
+    "sh": [
+     [
+      "hv-scroll",
+      905,
+      474
+     ]
+    ]
+   },
+   "tab_hive_0": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_hive_0",
+    "sh": []
+   },
+   "tab_hive_1": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_hive_1",
+    "sh": []
+   },
+   "tab_hive_2": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_hive_2",
+    "sh": []
+   },
+   "tab_tamper_0": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_tamper_0",
+    "sh": [
+     [
+      "hv-scroll",
+      820,
+      474
+     ]
+    ]
+   },
+   "tab_tamper_1": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_tamper_1",
+    "sh": [
+     [
+      "hv-scroll",
+      820,
+      474
+     ]
+    ]
+   },
+   "tab_tamper_2": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_tamper_2",
+    "sh": [
+     [
+      "hv-scroll",
+      820,
+      474
+     ]
+    ]
+   },
+   "tab_looks_0": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_looks_0",
+    "sh": [
+     [
+      "hv-scroll",
+      1021,
+      474
+     ]
+    ]
+   },
+   "tab_looks_1": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_looks_1",
+    "sh": [
+     [
+      "hv-scroll",
+      1021,
+      474
+     ]
+    ]
+   },
+   "tab_looks_2": {
+    "ok": true,
+    "pv": 2,
+    "state": "tab_looks_2",
+    "sh": [
+     [
+      "hv-scroll",
+      1021,
+      474
+     ]
+    ]
+   }
+  }
+ },
+ "fx": null,
+ "together": null,
+ "layouts": {},
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 34
+ }
+}

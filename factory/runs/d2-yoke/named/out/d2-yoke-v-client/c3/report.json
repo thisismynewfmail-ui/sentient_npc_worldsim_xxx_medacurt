@@ -1,0 +1,193 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:20:02.308Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "yoke": {
+   "label": "Twin Yoke",
+   "live": true,
+   "kind": "yoke",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "spurt phase 0.1",
+     "bad": false
+    },
+    {
+     "label": "spurt phase 0.4",
+     "bad": false
+    },
+    {
+     "label": "spurt phase 0.8",
+     "bad": false
+    },
+    {
+     "label": "spurt phase 1.2",
+     "bad": false
+    },
+    {
+     "label": "spurt phase 1.6",
+     "bad": false
+    },
+    {
+     "label": "spurt phase 2.0",
+     "bad": false
+    },
+    {
+     "label": "claw close",
+     "bad": false
+    },
+    {
+     "label": "cistern close",
+     "bad": false
+    },
+    {
+     "label": "cistern close from above",
+     "bad": false
+    },
+    {
+     "label": "floor spine close",
+     "bad": false
+    },
+    {
+     "label": "floor spine night",
+     "bad": false
+    },
+    {
+     "label": "from her place",
+     "bad": false
+    },
+    {
+     "label": "skull front",
+     "bad": false
+    },
+    {
+     "label": "skull above behind",
+     "bad": false
+    },
+    {
+     "label": "trough near above",
+     "bad": false
+    },
+    {
+     "label": "water red",
+     "bad": false
+    },
+    {
+     "label": "water Deep",
+     "bad": false
+    },
+    {
+     "label": "water default",
+     "bad": false
+    },
+    {
+     "label": "beam pivot side",
+     "bad": false
+    },
+    {
+     "label": "low bias .4 / sr 5",
+     "bad": false
+    },
+    {
+     "label": "salt/trough side",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.158,
+  "updateP95": 0.1,
+  "frameMs": 0.16,
+  "crowdFigures": 2,
+  "draws": 12,
+  "tris": 27534,
+  "programs": 39
+ },
+ "layouts": {
+  "yoke.png": {
+   "cols": 3,
+   "rows": 7,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "spurt phase 0.1",
+    "spurt phase 0.4",
+    "spurt phase 0.8",
+    "spurt phase 1.2",
+    "spurt phase 1.6",
+    "spurt phase 2.0",
+    "claw close",
+    "cistern close",
+    "cistern close from above",
+    "floor spine close",
+    "floor spine night",
+    "from her place",
+    "skull front",
+    "skull above behind",
+    "trough near above",
+    "water red",
+    "water Deep",
+    "water default",
+    "beam pivot side",
+    "low bias .4 / sr 5",
+    "salt/trough side"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 9
+ }
+}

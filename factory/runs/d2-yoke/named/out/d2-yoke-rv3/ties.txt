@@ -1,0 +1,7 @@
+3 labo low 0.58 mean 0.912 two 4/48 water 0.21 | harv low 0.05 mean 0.423 two 16/96 water 0.58 | arch low 0.46 mean 0.794 two 9/96 water 0.19
+4 labo low 0.35 mean 0.817 two 4/48 water 0.17 | harv low 0.17 mean 0.603 two 14/96 water 0.53 | arch low 0.05 mean 0.367 two 15/96 water 1.00
+5 labo low 0.20 mean 0.697 two 10/48 water 0.51 | harv low 0.05 mean 0.502 two 15/96 water 0.60 | arch low 0.05 mean 0.555 two 4/96 water 0.02
+6 labo low 0.41 mean 0.832 two 5/48 water 0.27 | harv low 0.16 mean 0.593 two 9/96 water 0.26 | arch low 0.13 mean 0.698 two 9/96 water 0.48
+7 labo low 0.34 mean 0.807 two 6/48 water 0.25 | harv low 0.06 mean 0.489 two 14/96 water 0.46 | arch low 0.22 mean 0.641 two 9/96 water 0.49
+8 labo low 0.23 mean 0.710 two 10/48 water 0.51 | harv low 0.14 mean 0.580 two 18/96 water 0.67 | arch low 0.05 mean 0.433 two 17/96 water 0.96
+ties {'labor': [0.352, 0.796, 39], 'harvest': [0.104, 0.532, 86], 'archive': [0.16, 0.582, 63]}

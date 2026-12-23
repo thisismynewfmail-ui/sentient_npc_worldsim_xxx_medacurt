@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke/fin_head; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind yoke --tree /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke/fin_head 2>&1  | cut -c1-700; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke/count.py 2>&1 | tail -1

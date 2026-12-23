@@ -1,0 +1,1 @@
+d2-yoke-rv3 run rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv3/logs/130443_2856_run.log

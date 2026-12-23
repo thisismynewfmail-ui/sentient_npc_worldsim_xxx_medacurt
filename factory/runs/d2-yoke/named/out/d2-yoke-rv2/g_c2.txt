@@ -1,0 +1,1 @@
+d2-yoke-rv2 node rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2/logs/120216_8048_node.log

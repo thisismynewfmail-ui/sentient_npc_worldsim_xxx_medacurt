@@ -1,0 +1,17 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     50281 points of the machine within her reach, 576 moments; seat at (-6.00, 0.06, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | shin+foot                   5.4 cm at (-5.91, 0.05, 0.09)   1.92 m, broad and long-haired, despair; 21049 points
+     touching her (allowed): bone (instanced) | hand (holds on) 8.8 cm; bone (instanced) | hair 6.1 cm; chitin | shin+foot (stood on) 5.0 cm; bone (instanced) | head 1.6 cm; sinew (moving) | hair 1.4 cm; bone (instanced) | torso 1
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.002 bone (instanced)   hand R 0.002 bone (instanced)   back 0.073 bone (instanced)   soles 0.01 / 0.01 over chitin
+  1.50 m, state 2   hand L 0.002 bone (instanced)   hand R 0.002 bone (instanced)   back 0.075 bone (instanced)   soles 0.01 / 0.01 over chitin
+  1.67 m, state 1   hand L 0.003 bone (instanced)   hand R 0.003 bone (instanced)   back 0.082 bone (instanced)   soles 0.01 / 0.01 over chitin
+  1.67 m, state 2   hand L 0.000 bone (instanced)   hand R 0.000 bone (instanced)   back 0.085 bone (instanced)   soles 0.01 / 0.01 over chitin
+  1.92 m, state 1   hand L 0.003 bone (instanced)   hand R 0.003 bone (instanced)   back 0.092 bone (instanced)   soles 0.01 / 0.01 over chitin
+  1.92 m, state 2   hand L 0.003 bone (instanced)   hand R 0.003 bone (instanced)   back 0.096 bone (instanced)   soles 0.01 / 0.01 over chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)

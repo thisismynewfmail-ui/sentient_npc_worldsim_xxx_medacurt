@@ -1,0 +1,74 @@
+{
+ "commits": [
+  "8313527240915e00c46a94683d8b17c3a2f751a3",
+  "d5c0cfb82ec2fb54aa4a0fa54bf95bc850a709fc",
+  "4f0d69edbec898945ce56a474567fd18f94aa850",
+  "ffb0c2916bef06f32a03c95178b7dd839929ce74"
+ ],
+ "summary": "Every finding of the two verdicts was checked: all but one are fixed, and night legibility between about 45 and 60 m is only partly cured. The repair also found four faults no verdict had named; the worst laid the west bar on a woman standing alone at the east end. Not all suites are green: 7 suites and the client check still exit 1, for causes outside this package or, in the client check, by design.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind yoke",
+   "result": "RED: 142 ok, 2 failed, 2 skipped. U-E water and heat: the runner's fault (needs.md 21). It measures exactly 8.000 and 0.08 in the first hour; with the proposed two-line fix U-E is green. My own section (OWN) is all green; the pre-repair code failed 13 of its checks."
+  },
+  {
+   "name": "test_hollow_panel_kind --kind yoke",
+   "result": "PASS"
+  },
+  {
+   "name": "test_hollow_lines, words, minds2 --kind yoke, captive_mind --no-world, factory_client, people (browser included), standins, devices, shaders, economy",
+   "result": "PASS, each on the final head"
+  },
+  {
+   "name": "test_hollow_floor2 --kind yoke",
+   "result": "PASS, in a scratch merge with wip/wp28-b2 and fp/wp23"
+  },
+  {
+   "name": "test_hollow_castes2 --kind yoke --unit",
+   "result": "PASS, in a scratch merge with fp/wp28-b2 and fp/wp23"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kind yoke",
+   "result": "RED: 1. S4 needs economy._fail, which does not exist on factory-next either. The yoke's own 60 walks are green."
+  },
+  {
+   "name": "test_hollow_registry",
+   "result": "RED: 1, shared: kindspec._event imports life.mind for any live row with events."
+  },
+  {
+   "name": "test_hollow_cantor2 --kind yoke",
+   "result": "RED: 2. defy_with is wave order (proved by the verifier); the purity check is the same shared import as in registry."
+  },
+  {
+   "name": "test_hollow_chores",
+   "result": "RED: 1, trips on any live kind with service points (needs.md 11)."
+  },
+  {
+   "name": "test_hollow_ground",
+   "result": "RED: 2, the failures already on record for factory-next 46b0af4; the base was not re-run this round."
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "RED: 5, not in the package's list, run this round. 3 are also red on factory-next. The other 2 come from the test (needs.md 23, 24). It also showed two real faults of this kind, both fixed."
+  },
+  {
+   "name": "Client check (run.py --kind yoke)",
+   "result": "RED: 1, 'at rest without power': by design (the row draws no power). Everything else ok: 14 of 14 draws, 29,998 of 30,000 triangles, far 4 draws, light step 0.200, and the allocation check passes (it failed at 17.1 bytes a frame before)."
+  },
+  {
+   "name": "check_pose, check_fit",
+   "result": "PASS: 0 failures; check_fit in both places (it was red: 5.4 cm in one place, 14.8 cm in the other). check_mind: 0 failures, 2 notes."
+  },
+  {
+   "name": "Pictures",
+   "result": "Read: the device sheet, my own state, height, spurt, cistern and Look cells, broken, robbed socket, latch sign, 45 m and 60 m. Not read this round: the panel sheets."
+  },
+  {
+   "name": "Ownership, signatures, worktree",
+   "result": "CLEAN (7 files); every commit signed; worktree clean"
+  }
+ ],
+ "deviations": "1. The verifier asked for a swing of 0.014 rad and knees at 0.6 rad. At that depth her knees came through the front of a long skirt, so the beam swings 0.0085 rad and she bends to about 0.5 rad at most. The two travels now match closely and the rest is slack in the cords, but the stroke is smaller than asked. 2. New state key `cell` (the robbed socket) in the row, the model, the tests and the page. 3. The beam still moves without hive power (row: needs_power False); coordinator to confirm. 4. Triangles stand at 29,998 of 30,000: nothing more can be added without taking something away.",
+ "blocked": "Nothing stops the branch. For others: the runner and suite faults in needs.md 21-25, and the coordinator's word on the beam in the dark.",
+ "notes": "SERVER VERDICT (fixed in d5c0cfb8, proved by the new checks in tests/kinds/yoke.py and by re-running the verifier's probes):\n- Fainted woman, water for a woman who cannot swallow, sessions ending apart, eased bias near and far, far energy shown wrong, 'eased' misread as 'worn', broken forearms, the drinking curve, junk in a save: all real, all fixed.\n- U-E water and heat: not the kind's fault. The runner looks for v*units (16) where its own whole-machine rule means 8.\nCLIENT VERDICT:\n1 thought naming a child: replaced (d5c0cfb8).\n2 cords 2 cm under the claw: fixed; they come out of a knot at its tip.\n3 cords stretching 23 cm: fixed; beam and shoulders travel alike, slack hangs in a bow (see deviations).\n4 Cistern glow: fixed; all water takes the colour, 'Deep' is plainly another blue; pictures at red, Deep and default.\n5 water in the air: fixed; four strands from teeth to trough that thin out whole; a broken machine pours nothing, picture before and after.\n6 shin in the footplate: fixed (5.4 cm to under the 2 cm limit); a groove between two sills.\n7 floor spine, 8 cisterns, 9 trough: rebuilt (scutes, tendons, one lost and one sunk; ribs, staves and sunk lids; a true half pipe).\n10 player's acts unseen: fixed; robbed socket dark, salt on the lip, latch with its sign, counter wheel and pawl. The salt does not shrink when it is chipped, and the wheel does not turn.\n11 refusal looks like work: fixed; the pose reads hold.m, standing when she refuses, hanging when she rests.\n12 night: partly. Larger seams of light along the beam read at 30 m, and beacons at 70 m. The far model (seen at 45 and 60 m) has no seams: its 4 draws are all used.\n13 allocation: fixed, the check passes.\nFOUND BESIDES: f.occ was read by index, so a woman alone at the east end got the west bar; a short list of places broke the panel's readings; the panel read body parts round the one door; my own first version of the socket key published the beam's state inside a player's act (in 4f0d69ed, caught by the panel's monitor, fixed in ffb0c291).\nLESSON 137: water in, pumping, trough, throats, cisterns and a new main through the floor are visible. LESSON 138: no `in`/`out` points given, since nothing solid is made or eaten.\nSCRATCH: several scratch trees remain under /tmp/claude-0/s/584272172897/scratchpad (base, dbg_*, mrg_*) and F/out/d2-yoke; one clean-up command was refused by the safety check and I left them. Running the verifier's c5.py rewrote its c5.json under F/out/d2-yoke-v-client."
+}

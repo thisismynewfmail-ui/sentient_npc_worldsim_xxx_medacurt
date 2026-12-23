@@ -1,0 +1,1 @@
+d2-yoke-rv2 test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2/logs/120203_7628_test_hollow_captive_mind.log

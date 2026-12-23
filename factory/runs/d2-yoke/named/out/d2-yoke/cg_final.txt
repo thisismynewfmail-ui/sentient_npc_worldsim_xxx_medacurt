@@ -1,0 +1,28 @@
+ok   tier hero, 2 seat(s), pose yoke
+ok   its seats and pose are the server row's (2 slots, yoke)
+ok   every published st key is in `reads`, every read key is published (unread [], unpublished [])
+ok   demo.st and demo.st2 hold only keys the server sends ([])
+ok   its pose is registered
+ok   the declared budget is inside its class ({'draws': 14, 'drawsFar': 4, 'tris': 30000, 'verts': 32000, 'farVerts': 6000}; (14, 4, 30000, 32000))
+ok   near: 14 draws (14), 29586 triangles (30000); in demo.st2, its busiest state, 14 and 29586
+ok   far: 4 draws (4; 2 of its own in a batch), 5602 triangles = 19 % of the near ones (40 %)
+ok   static vertices 12161 (32000), far 4178 (6000)
+     static parts near [triangles, vertices]: {'base.bone': [10528, 7210], 'base.chitin': [4002, 2590], 'base.throat': [720, 469], 'base.sinew': [1980, 1518], 'base.glow': [536, 374], 'beam.bone': [4640, 3406], 'beam.chitin': [1728, 1135], 'beam.glow': [480, 512], 'jaw.bone': [1112, 753], 'rod.bone': [420, 261]}
+     static parts far  [triangles, vertices]: {'base.bone': [1878, 1483], 'base.chitin': [1278, 931], 'beam.bone': [2238, 1764]}
+     its base fills [-6.51, -0.3, -1.46] .. [6.5, 2.56, 1.6]
+ok   no NaN in its geometry ([])
+ok   it shows beacons in the beacon tier ([0.6, 0.52])
+ok   every state, junk value and effect without an error ([])
+ok   onFx survives a device that is not built (v null) (None)
+ok   a tile without `st.on` (every machine never stopped yet) runs like `on: true` (269 numbers alike)
+FAIL without power (pw 0) it is at rest and its lights are down (moves: ['Group.quaternion.x', 'Group.position.y', 'Mesh.scale.x', 'Mesh.scale.y', 'Mesh.scale.z']; shines on: []; pwK and glowK have a floor of .25: motors x `live * pwK`, lights x `(.25 + .75 * live) * glowK`)
+ok   switched off it is at rest and its lights are down
+ok   the light rule: the biggest step of 24 watched glows in one frame is 0.200 (0.25; aim for 0.2) by uI of glow 
+ok   its sound lets go of every node (radius 22, 18 one-shots in 10 s, 0 nodes left)
+ok   every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) ([])
+ok   no THREE object and no typed array in 600 frames (0, 0 {})
+FAIL kind_yoke.js makes 4032.5 bytes a frame in the suite's scene, in demo.st2 (0) ['frame (kind_yoke.js:331) 3809.2', 'min (:0) 64.9', 'exp (:0) 50.3', 'max (:0) 28.5', 'hx (kind_yoke.js:397) 21.8', 'cos (:0) 20.2']
+ok   that scene, every kind in it: 194.8 bytes a frame (256)
+ok   frame() 0.0053 ms a device, the mean over 600 frames (0.05)
+2 FAILED in 5.6 s
+[[['ribBand:220', 2400], ['conduit:185', 1776], ['ribBand:73', 1380], ['ribBand:195', 1260], ['ribBand:219', 1200], ['latheX:35', 1152], ['latheX:189', 1152], ['ribBand:139', 1080], ['sweep:213', 976], ['spineColumn:203', 918], ['sweep:153', 792], ['sweep:197', 790], ['ribBand:148', 672], ['sweep:156', 624], ['boneKnot:161', 600], ['longBone:180', 544], ['sweep:237', 496], ['latheX:187', 480], ['sweep:223', 480], ['tendonWrap:229', 480], ['latheX:176', 468], ['sweep:242', 420]], [['conduit:185', 1200], ['longBone:84', 624], ['sweep:82', 544], ['ribBand:73', 420], ['ribBand:195', 384], ['ribBand:219', 384], ['ribBand:220', 384], ['latheX:35', 360], ['longBone:180', 336], ['ribBand:139', 256], ['latheX:189', 252], ['boneKnot:85', 240], ['latheX:187', 216], ['sweep:153', 192], ['sweep:213', 190], ['latheX:190', 168]]]

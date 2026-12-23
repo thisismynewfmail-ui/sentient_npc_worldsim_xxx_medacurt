@@ -1,0 +1,42 @@
+HEAD 945178dde74009f1f85f9712bfeb8ba805c49b42 factory-next 46b0af4b5a7b03c61dcef4fcdb9711bcd4257077
+[fin_head] test_hollow_registry rc=0 2s fails=0 :: light 300 tests/test_hollow_registry.py
+[fin_head] test_hollow_panel rc=0 0s fails=0 :: light 300 tests/test_hollow_panel.py --kind yoke
+[fin_head] test_hollow_controls_fuzz rc=1 14s fails=2 :: light 300 tests/test_hollow_controls_fuzz.py --kinds yoke
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+[fin_head] test_hollow_minds2 rc=1 28s fails=1 :: light 500 tests/test_hollow_minds2.py
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('yoke',))
+[fin_head] test_hollow_lines rc=0 0s fails=0 :: light 300 tests/test_hollow_lines.py
+[fin_head] test_hollow_words rc=0 5s fails=0 :: light 300 tests/test_hollow_words.py
+[fin_head] test_hollow_captive_mind rc=1 2s fails=1 :: light 300 tests/test_hollow_captive_mind.py --no-world
+FAIL every device kind's every mode is reached (['yoke.carry', 'yoke.rest', 'yoke.defy', 'yoke.answer'])
+[fin_head] test_hollow_cantor2 rc=1 3s fails=3 :: light 300 tests/test_hollow_cantor2.py --kind yoke
+FAIL A6 never below rested-lite: out of the world refused
+FAIL F2 ... and on the live registry: 1 of the 9 answer kinds live (yoke) (['defy_with: no rest kind is gentler than yoke'])
+FAIL finding 4: out of the world the row's body clauses give way to heart_ok's reading - the Heart refilled in an unwatched hive ([('hN', 'heart1', 'bg')])
+[fin_head] test_hollow_standins rc=0 2s fails=0 :: light 300 tests/test_hollow_standins.py
+[fin_head] test_hollow_factory_client rc=0 4s fails=0 :: light 300 tests/test_hollow_factory_client.py
+[fin_head] test_hollow_devices rc=0 1s fails=0 :: light 300 tests/test_hollow_devices.py
+[fin_head] test_hollow_people rc=0 15s fails=0 :: light 400 tests/test_hollow_people.py --no-browser
+[fin_head] test_hollow_chores rc=1 3s fails=1 :: light 300 tests/test_hollow_chores.py
+FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (6 named; [])
+[fin_head] test_hollow_ground rc=1 7s fails=3 :: light 300 tests/test_hollow_ground.py
+FAIL usable ran (AttributeError: 'NoneType' object has no attribute 'state_src')
+FAIL days: a medium harvest hive (183 devices, 89 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.12)
+FAIL days: a medium archive hive (174 devices, 86 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.27)
+[fin_head] test_hollow_kind rc=1 2s fails=4 :: light 400 tests/test_hollow_kind.py --kind yoke
+FAIL U6   miscount (sabotage) is offered (empty), answered, and changes nothing but its record
+FAIL U-E  heat: 0.07411 a game hour (over 38 h); the row says 0.08 x 2 (a place): off by -53.7 %, allowed 2 %; economy.made reads 0.08 now
+FAIL U-E  water: 5.187 a game hour (over 38 h); the row says 8 x 2 (a place): off by -67.6 %, allowed 2 %; economy.made reads 5.6 now
+FAIL yoke (seed 21973685): 118 ok, 3 failed, 3 skipped, 2.1 s (U4 0.51, OWN 0.43, U-W 0.39)
+[fin_head] gate rc=0 8s fails=0 :: light 400 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py --kind yoke
+[fin_head] test_hollow_shaders rc=0 7s fails=0 :: browser 600 tests/test_hollow_shaders.py
+[fin_base] test_hollow_controls_fuzz rc=1 38s fails=1 :: light 300 tests/test_hollow_controls_fuzz.py
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+[fin_base] test_hollow_minds2 rc=0 23s fails=0 :: light 500 tests/test_hollow_minds2.py
+[fin_base] test_hollow_captive_mind rc=0 1s fails=0 :: light 300 tests/test_hollow_captive_mind.py --no-world
+[fin_base] test_hollow_cantor2 rc=0 3s fails=0 :: light 300 tests/test_hollow_cantor2.py
+[fin_base] test_hollow_chores rc=0 3s fails=0 :: light 300 tests/test_hollow_chores.py
+[fin_base] test_hollow_ground rc=1 6s fails=2 :: light 300 tests/test_hollow_ground.py
+FAIL days: a medium harvest hive (183 devices, 89 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.12)
+FAIL days: a medium archive hive (174 devices, 86 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.27)

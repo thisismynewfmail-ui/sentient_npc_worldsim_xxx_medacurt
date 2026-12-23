@@ -1,0 +1,27 @@
+[tests/test_hollow_kind.py --kind yoke] d2-yoke test_hollow_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131456_13571_test_hollow_kind.log
+[tests/test_hollow_kind.py --live] d2-yoke test_hollow_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131501_13633_test_hollow_kind.log
+[tests/test_hollow_panel_kind.py --kind yoke] d2-yoke test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131512_13775_test_hollow_panel_kind.log
+[tests/test_hollow_minds2.py --kind yoke] d2-yoke test_hollow_minds2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131517_13825_test_hollow_minds2.log
+[tests/test_hollow_controls_fuzz.py --kind yoke] d2-yoke test_hollow_controls_fuzz rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131518_13873_test_hollow_controls_fuzz.log
+[tests/test_hollow_captive_mind.py --no-world] d2-yoke test_hollow_captive_mind rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131527_13942_test_hollow_captive_mind.log
+[tests/test_hollow_lines.py] d2-yoke test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131529_13978_test_hollow_lines.log
+[tests/test_hollow_words.py] d2-yoke test_hollow_words rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131530_14012_test_hollow_words.log
+[tests/test_hollow_devices.py] d2-yoke test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131534_14084_test_hollow_devices.log
+[tests/test_hollow_shaders.py] d2-yoke test_hollow_shaders rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131536_14136_test_hollow_shaders.log
+[tests/test_hollow_standins.py] d2-yoke test_hollow_standins rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131541_14354_test_hollow_standins.log
+[tests/test_hollow_registry.py] d2-yoke test_hollow_registry rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131543_14413_test_hollow_registry.log
+[tests/test_hollow_chores.py] d2-yoke test_hollow_chores rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131546_14488_test_hollow_chores.log
+[tests/test_hollow_economy.py] d2-yoke test_hollow_economy rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131549_14553_test_hollow_economy.log
+[tests/test_hollow_safety.py] d2-yoke test_hollow_safety rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131551_14642_test_hollow_safety.log
+[tests/test_hollow_nopreg.py] d2-yoke test_hollow_nopreg rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131654_15779_test_hollow_nopreg.log
+[tests/test_hollow_kept.py] d2-yoke test_hollow_kept rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131656_15818_test_hollow_kept.log
+[tests/test_hollow_panel.py] d2-yoke test_hollow_panel rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131707_15914_test_hollow_panel.log
+[tests/test_hollow_factory_client.py] d2-yoke test_hollow_factory_client rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131709_15955_test_hollow_factory_client.log
+[tests/test_hollow_seams.py] d2-yoke test_hollow_seams rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131715_16071_test_hollow_seams.log
+[tests/test_hollow_background.py] d2-yoke test_hollow_background rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131719_16121_test_hollow_background.log
+[tests/test_hollow_cantor2.py --kind yoke] d2-yoke test_hollow_cantor2 rc=1 3s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131734_16227_test_hollow_cantor2.log
+[/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind yoke] d2-yoke check_mind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131737_16290_check_mind.log
+[tests/test_hollow_kind.py --kind yoke --world] d2-yoke test_hollow_kind rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131738_16326_test_hollow_kind.log
+[tests/test_hollow_ground.py] d2-yoke test_hollow_ground rc=1 5s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131758_16539_test_hollow_ground.log
+[tests/test_hollow_people.py --kind yoke] d2-yoke test_hollow_people rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/logs/131803_16586_test_hollow_people.log
+ACCEPTANCE DONE

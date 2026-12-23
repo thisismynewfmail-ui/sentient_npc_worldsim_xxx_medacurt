@@ -1,0 +1,1 @@
+d2-yoke-rv2 test_hollow_shaders rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2/logs/120044_5189_test_hollow_shaders.log

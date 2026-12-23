@@ -1,0 +1,188 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:19:29.510Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "yoke": {
+   "label": "Twin Yoke",
+   "live": true,
+   "kind": "yoke",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "1.50 trousers down front",
+     "bad": false
+    },
+    {
+     "label": "1.50 trousers up side",
+     "bad": false
+    },
+    {
+     "label": "1.50 trousers down side",
+     "bad": false
+    },
+    {
+     "label": "1.50 trousers back",
+     "bad": false
+    },
+    {
+     "label": "1.67 coat+skirt down front",
+     "bad": false
+    },
+    {
+     "label": "1.67 coat+skirt up side",
+     "bad": false
+    },
+    {
+     "label": "1.67 coat+skirt down side",
+     "bad": false
+    },
+    {
+     "label": "1.67 coat+skirt back",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad skirt long hair down front",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad skirt long hair up side",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad skirt long hair down side",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad skirt long hair back",
+     "bad": false
+    },
+    {
+     "label": "1.92 despair sa1",
+     "bad": false
+    },
+    {
+     "label": "1.92 defiant sg1 ",
+     "bad": false
+    },
+    {
+     "label": "1.67 scared startle endure",
+     "bad": false
+    },
+    {
+     "label": "1.67 carrying car=2",
+     "bad": false
+    },
+    {
+     "label": "1.67 carried car=1",
+     "bad": false
+    },
+    {
+     "label": "talk",
+     "bad": false
+    },
+    {
+     "label": "night at her end",
+     "bad": false
+    },
+    {
+     "label": "empty bar day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.202,
+  "updateP95": 0.1,
+  "frameMs": 0.204,
+  "crowdFigures": 2,
+  "draws": 12,
+  "tris": 27534,
+  "programs": 39
+ },
+ "layouts": {
+  "yoke.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "1.50 trousers down front",
+    "1.50 trousers up side",
+    "1.50 trousers down side",
+    "1.50 trousers back",
+    "1.67 coat+skirt down front",
+    "1.67 coat+skirt up side",
+    "1.67 coat+skirt down side",
+    "1.67 coat+skirt back",
+    "1.92 broad skirt long hair down front",
+    "1.92 broad skirt long hair up side",
+    "1.92 broad skirt long hair down side",
+    "1.92 broad skirt long hair back",
+    "1.92 despair sa1",
+    "1.92 defiant sg1 ",
+    "1.67 scared startle endure",
+    "1.67 carrying car=2",
+    "1.67 carried car=1",
+    "talk",
+    "night at her end",
+    "empty bar day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 9
+ }
+}

@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/tree; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-yoke-rv2"
+until [ -f /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/cli2.sum ] && grep -q DONE /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/cli2.sum; do sleep 3; done
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/v/patch.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/v/c6.json tools/g_c6.mjs; $H browser 900 node tools/g_c6.mjs --kinds yoke --sheets device --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/c6 > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke-rv2/g_c6.txt 2>&1

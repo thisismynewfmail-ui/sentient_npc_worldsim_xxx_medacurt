@@ -1,0 +1,168 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:22:34.692Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "yoke": {
+   "label": "Twin Yoke",
+   "live": true,
+   "kind": "yoke",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "running close",
+     "bad": false
+    },
+    {
+     "label": "broken from running close",
+     "bad": false
+    },
+    {
+     "label": "broken wide",
+     "bad": false
+    },
+    {
+     "label": "off close",
+     "bad": false
+    },
+    {
+     "label": "pw0 close",
+     "bad": false
+    },
+    {
+     "label": "fouled running women close",
+     "bad": false
+    },
+    {
+     "label": "20 m night",
+     "bad": false
+    },
+    {
+     "label": "20 m day",
+     "bad": false
+    },
+    {
+     "label": "45 m night",
+     "bad": false
+    },
+    {
+     "label": "45 m day",
+     "bad": false
+    },
+    {
+     "label": "60 m night",
+     "bad": false
+    },
+    {
+     "label": "60 m day",
+     "bad": false
+    },
+    {
+     "label": "75 m night",
+     "bad": false
+    },
+    {
+     "label": "75 m day",
+     "bad": false
+    },
+    {
+     "label": "95 m night",
+     "bad": false
+    },
+    {
+     "label": "95 m day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.098,
+  "updateP95": 0.1,
+  "frameMs": 0.104,
+  "crowdFigures": 2,
+  "draws": 12,
+  "tris": 27534,
+  "programs": 40
+ },
+ "layouts": {
+  "yoke.png": {
+   "cols": 4,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "running close",
+    "broken from running close",
+    "broken wide",
+    "off close",
+    "pw0 close",
+    "fouled running women close",
+    "20 m night",
+    "20 m day",
+    "45 m night",
+    "45 m day",
+    "60 m night",
+    "60 m day",
+    "75 m night",
+    "75 m day",
+    "95 m night",
+    "95 m day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 6
+ }
+}

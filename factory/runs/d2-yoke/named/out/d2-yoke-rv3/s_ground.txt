@@ -1,0 +1,1 @@
+d2-yoke-rv3 test_hollow_ground rc=1 10s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv3/logs/130145_31713_test_hollow_ground.log

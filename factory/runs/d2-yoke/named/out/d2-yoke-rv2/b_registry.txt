@@ -1,0 +1,1 @@
+d2-yoke-rv2b test_hollow_registry rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2b/logs/120211_7804_test_hollow_registry.log

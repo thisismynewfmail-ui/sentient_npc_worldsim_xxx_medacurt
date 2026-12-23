@@ -1,0 +1,1 @@
+d2-yoke-rv2 p8 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2/logs/120020_4325_p8.log

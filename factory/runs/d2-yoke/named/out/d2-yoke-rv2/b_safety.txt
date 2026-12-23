@@ -1,0 +1,1 @@
+d2-yoke-rv2b test_hollow_safety rc=1 53s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke-rv2b/logs/120225_8334_test_hollow_safety.log
