@@ -1,0 +1,14 @@
+# worktree wt2 on 7532e98fc339ffa1d0d699b916ceb5390d7fa678
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index 37ce4a86..bfd2b0fd 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -921,7 +921,7 @@ class Bed:
+         her.set(**prof)
+         if who == "rested" and "woman" in self.ctx.reach:
+             self.ctx.reach["woman"](self, her, 0.0)
+-            her.set(**over)
++            her.set(**{k: v for k, v in over.items() if k != "sex"})
+         b = n.body
+         b.consciousness = 1.0
+         n.stats.setdefault("courage", 0.5)
