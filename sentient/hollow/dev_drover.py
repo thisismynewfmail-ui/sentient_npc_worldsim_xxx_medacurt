@@ -101,6 +101,8 @@ def mended(p):
             ok = type(v) in (int, float) and math.isfinite(v) and v >= 0.0
         if not ok or key not in p:
             p[key] = d
+    if "at" in p and not (type(p["at"]) in (int, float) and math.isfinite(p["at"])):
+        p.pop("at")
     return True
 
 
@@ -131,12 +133,13 @@ class Vals(dict):
         self.tone = f_(m.get("tone"), 0.8) if isinstance(m, dict) else 0.8
 
     def get(self, key, d=None):
+        if key in self:
+            return self[key]
         f = VALUES.get(key)
         if f is None:
             return d
-        if key not in self:
-            self[key] = f(self)
-        return self[key]
+        v = self[key] = f(self)
+        return v
 
     def __missing__(self, key):
         v = self[key] = VALUES[key](self)
@@ -703,7 +706,14 @@ class Drover(DV.Kind):
         return {"tok": out, "e": {}}
 
     # ------------------------------------------------------------------------------------------------ the verbs' effects
+    def known(self, H, dev):
+        """Whoever was put in unseen gets her record before a hand changes it (else the ring's next beat would begin it afresh, and
+        what the player did for her would be gone)."""
+        self.heal(dev, H.now())
+        self.meet(H, dev)
+
     def do_ease(self, H, hive, dev, slot, arg, by, conn):
+        self.known(H, dev)
         self.hold_pace(dev)
         self.keep_ends(H, hive, dev)                                  # (a third rider stops the round for all of them)
         self.place(dev, slot)["rest"] = "care"
@@ -711,15 +721,18 @@ class Drover(DV.Kind):
         H.devices.log(dev, "eased", name=self.first(H, dev["occ"][slot]))
 
     def do_bar(self, H, hive, dev, slot, arg, by, conn):
+        self.known(H, dev)
         self.keep_ends(H, hive, dev, slot)
         self.place(dev, slot)["bar"] = True
         self.bits(dev)
 
     def do_pad(self, H, hive, dev, slot, arg, by, conn):
+        self.known(H, dev)
         p = self.place(dev, slot)
         p["fit"] = max(p["fit"], clamp(f_(arg)))
 
     def do_salve(self, H, hive, dev, slot, arg, by, conn):
+        self.known(H, dev)
         self.place(dev, slot).update(trip=0.0, loose=1.0)
 
     def do_louvre(self, H, hive, dev, slot, arg, by, conn):
@@ -739,6 +752,7 @@ class Drover(DV.Kind):
         fx(H, {"t": "fx", "kind": "hollow_jam", "pos": [round(cx, 2), cy + 4.0, round(cz, 2)]}, [cx, cy, cz])
 
     def do_miscount(self, H, hive, dev, slot, arg, by, conn):
+        self.known(H, dev)
         for i in self.held(dev):
             self.place(dev, i)["lap"] += 200.0                        # (five kilometres each: the count on the panel, and in the ledger's eyes)
         return P.Done("The lap wheel clicks round. By the hive's own count, they have all walked to the sea.")

@@ -173,6 +173,7 @@ def checks(ctx):
     _able(ctx)
     _far(ctx)
     _junk(ctx)
+    _early(ctx)
     _strikes(ctx)
     _readings(ctx)
 
@@ -320,6 +321,19 @@ def _junk(ctx):
     finally:
         errors.report = was
     ctx.check(not bad, "a garbled record heals at the first beat: nothing raised, the round goes on (%s)" % bad)
+
+
+def _early(ctx):
+    """A hand is quicker than the ring's own beat: what the player does for a woman put in unseen a moment ago lasts."""
+    for verb, key in (("ease", "rest"), ("bar", "bar"), ("salve", "loose")):
+        bed = ctx.bed(mind=False)
+        bed.away()
+        x = bed.put("rested", out=True, energy=0.9, tone=0.3)
+        ok = bed.act(verb, x.slot).ok
+        was = bed.k.look(bed.dev, x.slot)[key]
+        bed.far(1.0)
+        now = bed.k.look(bed.dev, x.slot)[key]
+        ctx.check(ok and was and now and (now == was or verb == "salve"), "%s, pressed before the ring has seen her, still holds after its beat (%s, then %s)" % (verb, was, now))
 
 
 def _strikes(ctx):
