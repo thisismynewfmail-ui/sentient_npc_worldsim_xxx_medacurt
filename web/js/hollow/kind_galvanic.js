@@ -12,7 +12,7 @@
 // whole up to it; the metal plate at a shell's foot - her bypass (st.br); the bob on its rail - it hangs over the weakest cell;
 // the knife-switch - st.on; the pile's discs and the arcs on them - st.pile; the membranes - the current, breathing.
 import * as THREE from 'three';
-import { c01, rawCol, mergeX, sweep, latheX, rootFlare, boneKnot, tendonWrap, webbing, ribBand, vertebralArch, seatGeo } from './biomech.js';
+import { c01, rawCol, setHex, mergeX, sweep, latheX, rootFlare, boneKnot, tendonWrap, webbing, ribBand, seatGeo } from './biomech.js';
 import { TAU } from './anchors.js';
 import { seat, pulseStep } from './kinds_common.js';
 import { PLATE, SEAT, STEP } from './pose_galvanic.js';
@@ -31,13 +31,18 @@ const KNIFE = [0, 1.1, -0.36];                      // the knife-switch's hinge,
 const seats8 = (S) => { const out = []; for (let k = 0; k < N; k++) out.push(seat(S * slotX(k), SEAT.h, SEAT.z)); return out; };
 
 const cordPath = (S) => {
-  const p = [[S * -8.45, 1.75, 0.5], [S * -7.85, 2.3, 0.1]];
+  const p = [[S * -8.33, 1.9, 0.76], [S * -8.24, 1.95, 0.56], [S * -7.85, 2.3, 0.1]];
   for (let k = 0; k < N; k++) p.push([S * slotX(k), 2.66 + 0.02 * (k % 3), CORD_Z - 0.04], [S * colX(k), colH(k) + 0.1, CORD_Z]);
-  p.push([S * 9.2, 2.72, -0.06], [S * PILE_X, PILE_Y[1] + 0.2, 0]);
+  p.push([S * 9.2, 2.72, -0.06], [S * (PILE_X - 0.12), PILE_Y[1] + 0.16, 0], [S * (PILE_X + 0.02), PILE_Y[1] + 0.1, 0.03]);
   return p;
 };
-const spinePath = (S) => [[S * -8.5, -0.02, 0.66], [S * -8.66, 0.9, 0.78], [S * -8.2, 2.1, 0.8], [S * -6.4, 2.96, 0.7], [S * -2.2, 3.06, 0.72], [S * 2, 3.2, 0.7], [S * 5.8, 3.36, 0.72],
-  [S * 8.3, 3.92, 0.5], [S * 9.9, 4.05, 0.2], [S * 10.55, 3.5, 0.02], [S * 10.2, 2.86, 0]];
+const spinePath = (S) => [[S * -8.5, -0.02, 0.66], [S * -8.53, 0.45, 0.69], [S * -8.58, 1, 0.77], [S * -8.2, 2.1, 0.8], [S * -6.4, 2.96, 0.7], [S * -2.2, 3.06, 0.72], [S * 2, 3.2, 0.7], [S * 5.8, 3.36, 0.72],
+  [S * 8.3, 3.92, 0.5], [S * 9.9, 4.05, 0.2], [S * 10.6, 3.62, 0.04], [S * 10.42, 3.05, 0], [S * 10.12, 2.72, 0], [S * 10.0, 2.37, 0]];
+const STING = [10.45, 3.12, 0];                     // the last knot of the tail: the three claws grow out of it, the sting goes on into the dish
+// the tail's thickness along it (t 0..1): one swelling a vertebra, a waist between them, and at the end the sting
+const VERT = 34;
+const tail = (t) => (t > 0.955 ? 0.012 + 0.1 * Math.pow((1 - t) / 0.045, 0.8) : (0.168 - 0.045 * t) * (0.86 - 0.3 * Math.cos(t * VERT * TAU) + 0.13 * Math.sin(t * VERT * TAU)) + 0.1 * Math.exp(-t * 60));
+const TAIL = [[1.55, 0], [0.7, 0.75], [-0.35, 0.9], [-0.9, 0.35], [-0.9, -0.35], [-0.35, -0.9], [0.7, -0.75]];   // its section: a blade along the back
 
 // one wing-case's two edges: beside the keel, and the free rim; the pair stands open, its tips apart, wide at the floor (d: -1 her left, 1 her right; t: how tall this shell grew)
 const INNER = [[0.05, 0.03, 0.5], [0.055, 0.9, 0.56], [0.075, 1.7, 0.54], [0.18, 2.22, 0.38], [0.36, 2.6, 0.08], [0.55, 2.88, -0.24]];
@@ -47,13 +52,19 @@ const TALL = [0, 0.035, -0.02, 0.03, 0.01, 0.05, -0.01, 0.045];      // no two s
 const MENDED = 5, BROKEN = 2;                                        // one wing-case replaced in pale cartilage, one with its tip gone
 const at = (P, t) => { const c = new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal').getPointAt(t); return [c.x, c.y, c.z]; };
 
-// the pedestal's section: a rounded square that swallows the seat's block (0.625 m each way) and leaves her shins free in front
+// the seat's hull: the block's own square with its edges broken
+const HULL = [[1.02, 0], [1, 0.72], [0.955, 0.955], [0.72, 1], [0, 1.02], [-0.72, 1], [-0.955, 0.955], [-1, 0.72], [-1.02, 0], [-1, -0.72], [-0.955, -0.955], [-0.72, -1], [0, -1.02], [0.72, -1], [0.955, -0.955], [1, -0.72]];
 const SQ = Object.assign((a) => { const c = Math.cos(a), s = Math.sin(a), r = 1 / Math.pow(c * c * c * c * c * c + s * s * s * s * s * s, 1 / 6); return [c * r, s * r]; }, { least: 12 });
 
 const STEP_Y = SEAT.h - STEP - 0.02;                // the middle of the step's thickness
-const PADDED = (a) => [0.5 * Math.cos(a), 1.05 * Math.sin(a)];
-// where a forearm lies behind its plate (from her seat, her right side; her left is its mirror)
-const REST = [[0.31, 0.305, -0.18], [0.33, 0.285, -0.12], [0.345, 0.26, -0.06]];
+const PADDED = (a) => [0.42 * Math.cos(a), Math.sin(a)];
+// where a sleeved forearm lies behind its plate, elbow to wrist (from her seat, her right side; her left is its mirror): the
+// middle of the cushion, 2.3 cm under its face - low at the elbow, for the elbows of the small
+const REST = [[0.385, 0.238, -0.045], [0.375, 0.255, -0.1], [0.355, 0.288, -0.15], [0.335, 0.308, -0.2]];
+const low = (p) => [p[0], p[1] - 0.042, p[2]];       // (the arm runs this far under it)
+const FLESHLESS = [[0.5, 0.45], [0.05, 1], [-0.6, 0.3], [-0.6, -0.3], [0.05, -1], [0.5, -0.45]];      // its section: flat above, a keel below
+// how thick the arm is along it: a trumpet where it leaves the shell, a knuckle at the bend, broad under the cushion, thin to the plate
+const ARM = (u) => 0.03 + 0.045 * Math.exp(-u * 16) + 0.018 * Math.exp(-Math.pow((u - 0.36) / 0.05, 2)) + 0.02 * Math.exp(-Math.pow((u - 0.72) / 0.13, 2));
 // three strands laid together: the cord's section
 const SLAB = [[0.12, -1], [0.12, 1], [-0.12, 1], [-0.12, -1]];
 const BLADE = [[0.3, -1], [0.3, 1], [-0.3, 1], [-0.3, -1]];
@@ -127,28 +138,36 @@ const parts = (q, variant) => {
   // ---- the spine: rooted outside the first seat, along the wall over the shells, curled over the pile and gripping it
   if (far) bone.push(sweep(spine, (t) => 0.15 - 0.02 * t, { q: 1, radial: 4, nseg: 26, knot: 0.7 }));
   else {
-    bone.push(vertebralArch(spine, { q: 0.4, pitch: 0.68, scale: (t) => 1.15 - 0.3 * t, vert: { r: 0.14, h: 0.42, proc: 0.26, trans: 0.13 }, back: [0, 1, 0.4] }));
-    chitin.push(sweep(spine, 0.085, { radial: 5, nseg: 44 }));
+    bone.push(sweep(spine, tail, { q: 1, profile: TAIL, nseg: VERT * 3, up: [0, 0, 1], cap: true }));
+    // from every vertebra a hooked process hangs over the shells
+    const C = new THREE.CatmullRomCurve3(spine.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+    for (let j = 3; j < 29; j++) {
+      const p = C.getPointAt((j + 0.85) / VERT), w = 0.85 + 0.3 * Math.sin(j * 2.4);
+      chitin.push(sweep([[p.x, p.y - 0.02, p.z - 0.06], [p.x + S * 0.1, p.y + 0.05, p.z - 0.27 * w], [p.x + S * 0.2, p.y - 0.17 * w, p.z - 0.4 * w]], (u) => 0.042 - 0.037 * u, { q: 1, radial: 3, nseg: 3 }));
+    }
+    // the cord is bound to the tail where it begins
+    sinew.push(tendonWrap(spine, 0.081, 0.0955, 0.138, { q: 0.6, turns: 3, w: 0.03 }));
   }
-  bone.push(rootFlare([S * -8.5, 0, 0.66], [0, 1, 0], 0.16, { q: far ? 0.45 : 0.55, seed: 7, spread: 2.6, h: 0.5, roots: 7 }));
+  bone.push(rootFlare([S * -8.51, 0, 0.67], [0, 1, 0], 0.13, { q: far ? 0.45 : 0.55, seed: 7, spread: 2.6, h: 0.5, roots: 7 }));
   // ---- the pile in the tail's curl: discs of metal and bone, three claws, a dish of bone on top that the cord dips into, a foot of roots
-  metal.push(discs(PILE_R, DISCS, PILE_Y[0], PILE_Y[1], 0.6, { seg: far ? 8 : 18, q: 1 }).translate(S * PILE_X, 0, 0));
-  bone.push(latheX([[0.0, 2.36], [0.26, 2.38], [0.52, 2.5], [0.56, 2.47], [0.34, 2.32], [0.2, 2.28]], { seg: far ? 7 : 16, q: 1 }).translate(S * PILE_X, 0, 0), rootFlare([S * PILE_X, 0, 0], [0, 1, 0], 0.44, { q: far ? 0.45 : 0.55, seed: 11, spread: 2.1, h: 0.3, roots: 6 }));
+  metal.push(discs(PILE_R, DISCS, PILE_Y[0], PILE_Y[1], 0.6, { seg: far ? 8 : 16, q: 1 }).translate(S * PILE_X, 0, 0));
+  bone.push(latheX([[0.0, 2.36], [0.26, 2.38], [0.52, 2.5], [0.56, 2.47], [0.34, 2.32], [0.2, 2.2]], { seg: far ? 7 : 16, q: 1 }).translate(S * PILE_X, 0, 0), rootFlare([S * PILE_X, 0, 0], [0, 1, 0], 0.3, { q: far ? 0.45 : 0.55, seed: 11, spread: 2.9, h: 0.42, roots: 6 }));
   for (let i = 0; i < 3; i++) {
     const a = 0.5 + i * TAU / 3, c = Math.cos(a), s = Math.sin(a), X = S * PILE_X;
-    bone.push(ribBand([[X + S * 0.25 + 0.05 * c, 3.05, 0.1 * s], [X + 0.5 * c, 2.95, 0.5 * s], [X + 0.72 * c, 2.45, 0.72 * s], [X + 0.66 * c, 1.7 - 0.25 * i, 0.66 * s], [X + 0.47 * c, 1.2 - 0.3 * i, 0.47 * s]], 0.09, { q: far ? 0.3 : 0.6, tip: 0.2, keelSide: 1, up: [0, 1, 0] }));
+    bone.push(ribBand([[S * STING[0], STING[1], 0], [X + S * 0.12 + 0.5 * c, 3.0, 0.5 * s], [X + 0.72 * c, 2.45, 0.72 * s], [X + 0.66 * c, 1.7 - 0.25 * i, 0.66 * s], [X + 0.47 * c, 1.2 - 0.3 * i, 0.47 * s]], 0.09, { q: far ? 0.3 : 0.6, tip: 0.2, keelSide: 1, up: [0, 1, 0] }));
   }
+  bone.push(boneKnot([S * STING[0], STING[1], 0], 0.19, { q: far ? 0.3 : 0.6, seed: 12, sy: 1.15 }));
   // ---- the cord: braided, slung from shell to shell, down onto each column between them
   if (far) chitin.push(sweep(cord, 0.05, { q: 1, radial: 3, nseg: 48 }));
   else {
-    sinew.push(sweep(cord, 0.052, { q: 1, profile: BRAID, radial: 9, nseg: 90, twist: 6 }));
+    sinew.push(sweep(cord, 0.052, { q: 1, profile: BRAID, radial: 9, nseg: 84, twist: 6 }));
     sinew.push(sweep([[S * -7.6, 2.5, 0.72], [S * -7.6, RAIL[0] - 0.06, 0.1], [S * -7.3, RAIL[0], RAIL[1]], [S * -3.5, RAIL[0], RAIL[1]], [0, RAIL[0] + 0.01, RAIL[1]], [S * 3.5, RAIL[0], RAIL[1]], [S * 7.3, RAIL[0], RAIL[1]], [S * 7.7, 3.3, 0.02], [S * 7.9, 3.82, 0.5]], 0.013, { radial: 3, nseg: 26 }));
     for (const x of [-3.9, 0.1, 4.1]) cart.push(sweep([[S * x, 3.12 + 0.02 * x, 0.62], [S * x, 3.2, 0.15], [S * x, RAIL[0] + 0.012, RAIL[1]]], 0.014, { q: 1, radial: 3, nseg: 5 }));
   }
   for (let k = 0; k < N; k++) {
     const x = S * slotX(k), t = TALL[k], keel = [[x, 0, 0.54], [x, 0.9, 0.62], [x, 1.75, 0.6], [x, 2.4 * (1 + t), 0.46], [x, 2.95 + 0.04 * k, 0.6]];
     // ---- the shell: a keel out of the floor into the spine, two wing-cases, their rims in bone (the pale line), ribs inside
-    chitin.push(sweep(keel, (u) => 0.1 - 0.035 * u, { q: 1, radial: far ? 3 : 6, nseg: far ? 5 : 9 }));
+    chitin.push(sweep(keel, (u) => 0.1 - 0.035 * u, { q: 1, radial: far ? 3 : 5, nseg: far ? 5 : 9 }));
     if (!far) bone.push(boneKnot([x, 2.93 + 0.04 * k, 0.6], 0.11, { q: 0.5, seed: 30 + k, sx: 1.4 }));
     for (const d of [-1, 1]) {
       const gone = k === BROKEN && d > 0 ? 5 : 6, I = edge(INNER, x, d, t, gone), O = edge(OUTER, x, d, t, gone);
@@ -156,31 +175,41 @@ const parts = (q, variant) => {
       (k === MENDED && d < 0 && !far ? cart : chitin).push(wing);
       bone.push(far ? sweep(O, 0.03, { q: 1, radial: 3, nseg: 6 }) : ribBand(O, 0.045, { q: 0.55, segs: 7, tip: gone < 6 ? 0.8 : 0.16, keel: 0.35, keelSide: d, up: [0, 0, 1] }));
       if (far) continue;
-      chitin.push(sweep(I, (u) => 0.026 * (1 - 0.5 * u), { q: 1, radial: 4, nseg: 9 }));
+      chitin.push(sweep(I, (u) => 0.026 * (1 - 0.5 * u), { q: 1, radial: 4, nseg: 8 }));
       for (let j = 0; j < 3; j++) {
         const u = [0.3, 0.5, 0.68][j] + 0.02 * ((k + j) % 3), a = at(I, u), b = at(O, u + 0.03), m = [(a[0] + b[0]) / 2 + d * 0.03, (a[1] + b[1]) / 2 + 0.03, (a[2] + b[2]) / 2 + 0.1];
         if (k === 4 && d > 0 && j === 1) continue;                                      // (a rib that never grew back)
-        cart.push(sweep([a, m, b], (w) => 0.021 - 0.009 * w, { q: 1, radial: 4, nseg: 4 }));
+        cart.push(sweep([a, m, b], (w) => 0.021 - 0.009 * w, { q: 1, radial: 4, nseg: 3 }));
       }
     }
     if (k === 4 && !far) sinew.push(tendonWrap(edge(OUTER, x, 1, t), 0.42, 0.5, 0.045, { q: 0.5, turns: 4 }));        // (its rim bound where it cracked)
-    if (k % 3 === 1 && !far) bone.push(ribBand([[x, 2.0, 0.74], [x, 2.3, 0.95], [x, 2.75, 1.0]], 0.05, { q: 0.45, tip: 0.1 }));  // dorsal spines on the wall side
     // ---- her seat, grown out of the keel's foot over the block (it stands a little before the cell's middle, SEAT.z)
-    chitin.push(sweep([[x, 0, 0.012], [x, 0.3, 0.012], [x, SEAT.h - 0.012, 0.012]], (u) => 0.35 - 0.028 * u, { q: 1, cap: true, profile: SQ, radial: far ? 6 : 12, nseg: far ? 1 : 3 }));
+    // (the seat's block itself, 0.625 m each way, is drawn by the world under it: no waist can be cut into it, so the hull lies close on it)
+    chitin.push(sweep([[x, 0, 0], [x, 0.3, 0], [x, SEAT.h - 0.012, 0]], 0.33, { q: 1, cap: true, profile: HULL, nseg: 1 }));
     const st = seatGeo('stool', { h: SEAT.h - 0.015, w: 0.54, d: 0.36, q: far ? 0.25 : 0.3, seed: 3 + k });
     st.frame.dispose(); sinew.push(st.pad.translate(x, 0, SEAT.z));
     if (far) continue;
+    // four roots of bone climb its corners and run out over the floor; from the hind ones two ribs clasp each flank, below her hem
+    for (const d of [-1, 1]) {
+      for (const e of [-1, 1]) bone.push(sweep([[x + d * 0.5, 0.0, e * 0.44], [x + d * 0.4, 0.07, e * 0.37], [x + d * 0.325, 0.22, e * 0.322], [x + d * 0.303, 0.36, e * 0.303], [x + d * 0.285, 0.43, e * 0.285]], (u) => 0.047 - 0.043 * u * u + 0.01 * Math.exp(-Math.pow((u - 0.4) / 0.1, 2)), { q: 1, radial: 4, nseg: 4 }));
+      for (let j = 0; j < 2; j++) bone.push(sweep([[x + d * 0.3, 0.2 + 0.13 * j, 0.32], [x + d * 0.375, 0.15 + 0.13 * j, 0.14], [x + d * 0.37, 0.12 + 0.13 * j, -0.08], [x + d * 0.325, 0.16 + 0.12 * j, -0.26]], (u) => 0.029 - 0.025 * u, { q: 1, radial: 3, nseg: 4 }));
+    }
     // a step under her feet, on two struts from the seat's foot
     bone.push(ribBand([[x - 0.25, STEP_Y - 0.02, SEAT.z - 0.36], [x, STEP_Y, SEAT.z - 0.38], [x + 0.25, STEP_Y - 0.02, SEAT.z - 0.36]], 0.075, { q: 0.45, up: [0, 0, 1], k: 0.22, keel: 0, twist: 0, width: () => 1 }));
     for (const d of [-1, 1]) bone.push(sweep([[x + d * 0.3, 0.05, -0.3], [x + d * 0.24, 0.12, -0.44], [x + d * 0.18, STEP_Y - 0.02, SEAT.z - 0.37]], 0.022, { q: 1, radial: 4, nseg: 4 }));
     const py = SEAT.h + PLATE.y - PLATE.under, pz = SEAT.z + PLATE.z;
     for (const d of [-1, 1]) {
       const px = x + d * PLATE.x;
-      // an arm of bone out of the shell's foot, wide round her, that comes in under the plate from the front
-      bone.push(sweep([[x + d * 0.64, 0.45, 0.36], [x + d * 0.76, 0.8, 0.04], [x + d * 0.7, py - 0.08, pz + 0.03], [px + d * 0.05, py - 0.04, pz - 0.05]], (u) => 0.034 - 0.012 * u, { q: 1, radial: 4, nseg: 6 }));
-      // the plate, ribbed; behind it the cushion for her sleeve: sealed hide in the tray, dry
-      chitin.push(latheX([[0.05, 0.0], [0.058, -0.01], [0.102, -0.004], [0.11, -0.03], [0.0, -0.05]], { seg: 8, q: 1 }).translate(px, py, pz - 0.02));
-      sinew.push(sweep(REST.map((r) => [x + d * r[0], SEAT.h + r[1], SEAT.z + r[2]]), (u) => 0.05 * (0.75 + 0.3 * Math.sin(Math.PI * u)), { q: 1, radial: 6, nseg: 3, cap: true, profile: PADDED }));
+      // an arm of bone, knuckled, out of the shell's rim: it comes in low round her, bears the cushion and ends under the plate
+      const rim = at(edge(OUTER, x, d, t), 0.36), L = (n) => [x + d * REST[n][0], SEAT.h + REST[n][1], SEAT.z + REST[n][2]];
+      bone.push(sweep([[rim[0] + d * 0.01, rim[1], rim[2] + 0.02], [rim[0] - d * 0.05, rim[1] - 0.1, rim[2] - 0.12], [x + d * 0.6, py - 0.17, -0.02], low(L(0)), low(L(2)), low(L(3)), [px, py - 0.045, pz - 0.02]], ARM, { q: 1, nseg: 10, cap: true, profile: FLESHLESS, up: [0, 1, 0] }));
+      // the plate, ribbed; behind it the cushion for her sleeve, quilted between the ribs that clasp it: sealed hide, dry
+      chitin.push(latheX([[0.05, 0.0], [0.058, -0.01], [0.102, -0.004], [0.11, -0.03], [0.0, -0.05]], { seg: 8, q: 1 }).scale(1, 1, 0.8).rotateX(0.1).translate(px, py, pz - 0.036));
+      sinew.push(sweep([0, 1, 2, 3].map(L), (u) => 0.055 * (0.62 + 0.38 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.8)), 0.5)) * (1 - 0.13 * Math.pow(Math.cos(TAU * 1.5 * u), 6)), { q: 1, radial: 6, nseg: 6, cap: true, profile: PADDED, up: [0, 1, 0] }));
+      {
+        const c = L(1);
+        bone.push(sweep([[c[0] - d * 0.058, c[1] + 0.012, c[2]], [c[0] - d * 0.05, c[1] - 0.024, c[2]], [c[0] + d * 0.05, c[1] - 0.026, c[2]], [c[0] + d * 0.064, c[1] + 0.022, c[2]]], 0.012, { q: 1, radial: 3, nseg: 5 }));
+      }
     }
     // her bypass: a small box at the shell's right foot, its two contacts; the plate itself moves (build)
     metal.push(sweep([[x - S * 0.76, BY[1], BY[2] + 0.08], [x - S * 0.76, BY[1], BY[2] - 0.08]], 0.05, { q: 1, profile: SQ, radial: 8, nseg: 1, cap: true }));
@@ -256,25 +285,47 @@ function arcsStep(v, s, S) {
   v.arc.commit();
 }
 
+// the Looks' two colours (cos: cable, arc), carried over a moment, never at once; a cable nobody coloured takes the device's own glow
+const HEX = /^#[0-9a-fA-F]{6}$/, CABLE = '#80ffb0', ARC = '#a0ffd0';
+function toneStep(col, to, dt) {
+  const k = Math.min(0.12, dt * 1.6);
+  col.r += (to.r - col.r) * k; col.g += (to.g - col.g) * k; col.b += (to.b - col.b) * k;
+}
+function looksStep(dev, v, dt) {
+  const c = dev.cfg, a = c.cable, b = c.arc;
+  if (a !== v.cabWas) { v.cabWas = a; v.cabOwn = typeof a === 'string' && HEX.test(a) && a.toLowerCase() !== CABLE; if (v.cabOwn) setHex(v.cabTo, a); }
+  if (b !== v.arcWas) { v.arcWas = b; setHex(v.arcTo, typeof b === 'string' && HEX.test(b) ? b : ARC); }
+  toneStep(v.cab, v.cabOwn ? v.cabTo : dev.u.uGlowC, dt); toneStep(v.arcC, v.arcTo, dt);
+  v.vein.copy(v.cab).multiplyScalar(0.75);
+}
+
 // the switch closed?  (a string that was never stopped carries no such key yet)
 const runs = (st) => st.on === undefined || !!st.on;
+
+// which way the row runs in the model's frame: 1 toward +x, -1 toward -x
+function runsTo(dev) {
+  const c = dev.g && dev.g.sc, a = c && c[0], b = c && c[N - 1];
+  return a && b && (b[0] - a[0]) * dev.cos - (b[2] - a[2]) * dev.sin < 0 ? -1 : 1;
+}
+const place = (S) => ({
+  beacons: [[S * PILE_X, 1.5, 0, 1.1, 'glow', (d) => c01(d.st.pile) * d.glowK], [0, 2.6, 0, 0.7, 'glow', (d) => (runs(d.st) && !d.st.open ? 0.7 * c01(d.st.cur) * d.glowK : 0)]],
+  pick: [[-8.2, 0, -0.5, 8.2, 3, 0.9], S > 0 ? [9.4, 0, -0.7, 10.6, 2.7, 0.7] : [-10.6, 0, -0.7, -9.4, 2.7, 0.7]],
+});
+const PLACES = { 1: place(1), [-1]: place(-1) };
 
 const KIND = {
   tier: 'hero', at: [0, 1.5, 0], far: true, origin: [0, SEAT.h, SEAT.z],
   seats: seats8(1), pose: 'galvanic',
-  variant(dev) {
-    const c = dev.g && dev.g.sc, a = c && c[0], b = c && c[N - 1];
-    return a && b && (b[0] - a[0]) * dev.cos - (b[2] - a[2]) * dev.sin < 0 ? 'm' : '';
-  },
+  variant: (dev) => (runsTo(dev) < 0 ? 'm' : ''),
   standin: { on: 'endure', off: 'sag', night: 'sag', mix: [['talk', 0.15], ['sag', 0.2]] },
   demo: { st: { on: 1, cur: 0.62, cells: 255, br: 0, open: 0, pile: 0.7, q: [0.8, 0.9, 0.7, 0.6, 0.9, 0.8, 0.7, 0.9] },
     st2: { on: 1, cur: 0, cells: 223 - 4, br: 4, open: 1, pile: 0.3, q: [0.8, 0.9, 0, 0.6, 0.9, 0.8, 0.7, 0.9] }, occ: 8 },
   reads: ['on', 'cur', 'cells', 'br', 'open', 'pile', 'q'],
   budget: { draws: 13, drawsFar: 4, tris: 30000 },
   view: [1.9, 10.5, 0.14, 0.62, -0.5], detail: [1, 1.1, -0.35, 2.3, 0.5, 0.16], cam: [10, 3, -0.15],
-  beacons: [[PILE_X, 1.5, 0, 1.1, 'glow', (d) => (d.kv === 'galvanic' ? c01(d.st.pile) * d.glowK : 0)], [-PILE_X, 1.5, 0, 1.1, 'glow', (d) => (d.kv === 'galvanic' ? 0 : c01(d.st.pile) * d.glowK)],
-    [0, 2.6, 0, 0.7, 'glow', (d) => 0.7 * c01(d.st.cur) * d.glowK]],
-  pick: [[-8.2, 0, -0.5, 8.2, 3, 0.9], [-10.6, 0, -0.7, -9.4, 2.7, 0.7], [9.4, 0, -0.7, 10.6, 2.7, 0.7]],
+  beacons: PLACES[1].beacons, pick: PLACES[1].pick,
+  // the pile stands at the row's far end, whichever way the hive ran the row: its light and its outline at that end alone
+  layoutOf: (dev) => PLACES[runsTo(dev)],
   // where the units' hands go: the switch root on the middle column (x 0: the same place whichever way the row runs), never at her
   service: { restart: ['lever', [0, 1.5, -0.53]], brine: ['pour', [0, 0.92, -0.5], 'canister'], retune: ['probe', [0, 1.1, -0.5], 'wand'] },
   sound: { r: 18, fn: 'galvanic' },
@@ -284,9 +335,12 @@ const KIND = {
     const S = D.S, side = dev.kv === 'galvanic' ? 1 : -1, near = D._nearGroup(v, v.grp);
     shapes(S.g);
     v.side = side;
+    v.cab = dev.u.uGlowC.clone(); v.cabTo = v.cab.clone(); v.arcC = setHex(v.cab.clone(), ARC); v.arcTo = v.arcC.clone(); v.vein = v.cab.clone(); v.cabWas = v.arcWas = null; v.cabOwn = false;
+    looksStep(dev, v, 0);
+    v.cab.copy(v.cabOwn ? v.cabTo : dev.u.uGlowC); v.arcC.copy(v.arcTo); v.vein.copy(v.cab).multiplyScalar(0.75);      // (it is built in its colours)
     // every light that means something is one instance of one draw: its brightness is its colour
     const plan = v.plan = lightPlan(side), n = plan.length;
-    v.lights = D._inst(S.g.unitBox, S.m.glow, { uColor: dev.u.uGlowC, uI: 1 }, n, v.grp, true);
+    v.lights = D._inst(S.g.unitBox, S.m.glow, { uColor: v.cab, uI: 1 }, n, v.grp, true);
     v.lights.renderOrder = 10;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), C = new THREE.Vector3();
     plan.forEach((r, i) => {
@@ -296,14 +350,14 @@ const KIND = {
     v.lights.instanceMatrix.needsUpdate = true;
     v.lv = new Float32Array(n);
     // the membranes between the columns
-    v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.2, 0.16), uAlpha: 0.62, uVeinC: rawCol(0.3, 0.75, 0.5), uVein: 0.65, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0, uK: 2.2 });
+    v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.2, 0.16), uAlpha: 0.62, uVeinC: v.vein, uVein: 0.65, uInnerC: v.cab, uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0, uK: 2.2 });
     D._mesh(S.g[side > 0 ? 'galvWebs' : 'galvWebsM'], S.m.mv('membF', 'BREATHE'), v.webDv, near).renderOrder = 9;
     // the bypass plates, the knife, the bob
     v.plates = D._inst(S.g.galvPlate, S.m.metal, dev.u, N, near);
     v.knife = D._mesh(S.g.galvKnife, S.m.bone, dev.u, near); v.knife.position.set(KNIFE[0], KNIFE[1], KNIFE[2]);
     v.bob = D._mesh(S.g.galvBob, S.m.bone, dev.u, near); v.bob.position.set(0, RAIL[0], RAIL[1]);
     // the arcs on the pile, of seven short lengths each
-    v.arcDv = { uColor: rawCol(0.3, 1, 0.58), uI: 0 };
+    v.arcDv = { uColor: v.arcC, uI: 0 };
     v.arc = D._flex(ARCS * 7, 1, 3, S.m.glow, v.arcDv, near);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.m = new THREE.Matrix4(); v.e = new THREE.Euler(); v.qt = new THREE.Quaternion(); v.p = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1);
     v.s = { cur: 0.01, pile: 0.01, run: 0.01, head: 0.01, knife: 0.01, bob: 0.01, bobV: 0.01, swing: 0.01, crack: 0.01, arcT: 0.01, G: 0.01, ph: 0.01, dt: 0.01 };
@@ -315,10 +369,11 @@ const KIND = {
     const st = dev.st, s = v.s, dt = f.dt, S = v.side, q = Array.isArray(st.q) && st.q.length >= N ? st.q : ZERO8;
     const cells = st.cells | 0, br = st.br | 0, on = runs(st) ? 1 : 0, cur = c01(st.cur) * dev.pwK;
     // 1. how far the light gets: to the first cell that is neither closed nor bridged; nowhere with the switch up
+    // (nobody in circuit, or the switch up: no light anywhere)
     let stop = N + 3;
-    if (!on) stop = 0;
+    if (!on || !cells) stop = -9;
     else for (let k = 0; k < N; k++) if (!((cells >> k) & 1) && !((br >> k) & 1)) { stop = k; break; }
-    const whole = on === 1 && stop > N && !st.open, run = whole ? 0.32 + 0.68 * Math.sqrt(cur) : 0.0;
+    const whole = stop > N && !st.open, run = whole ? (0.32 + 0.68 * Math.sqrt(cur)) * c01(cur * 25) : 0.0;
     s.run += (run - s.run) * (1 - Math.exp(-dt * (whole ? 1.1 : 2)));
     s.pile += (c01(st.pile) - s.pile) * (1 - Math.exp(-dt * 0.9));
     s.crack *= Math.exp(-dt * 1.6);
@@ -326,6 +381,7 @@ const KIND = {
     s.head += dt * (0.7 + 1.7 * s.run) * (whole ? 1 : 0.15);
     if (s.head > 560) s.head -= 560;
     pulseStep(dev, 0.16, f);
+    looksStep(dev, v, dt);
     s.G = dev.glowK; s.ph = dev.ph; s.dt = dt;
     lightsStep(v, s, q, cells, stop, whole);
     if (!f.full) return;
@@ -361,10 +417,15 @@ const KIND = {
   },
 
   // her carriage: how far she has slumped (the snapshot's own number wins) and whether her palms are up, holding the string open
-  hx(D, dev, v, s, out) {
-    const st = dev.st, q = Array.isArray(st.q) ? st.q[s] : 0, cells = st.cells | 0, br = st.br | 0;
-    out.drn = c01(1.05 - 1.2 * c01(q));
-    out.off = runs(st) && st.open && !((cells >> s) & 1) && !((br >> s) & 1) ? 1 : 0;
+  // (nb: toward the neighbour whose weight she takes, the weaker of the two beside her: 1 at her right, -1 at her left)
+  hx(D, dev, v, s, out, f) {
+    const st = dev.st, Q = Array.isArray(st.q) ? st.q : ZERO8, cells = st.cells | 0, br = st.br | 0, dt = f ? f.dt : 1;
+    out.drn = c01(1.05 - 1.2 * c01(Q[s]));
+    const off = runs(st) && st.open && !((cells >> s) & 1) && !((br >> s) & 1) ? 1 : 0, was = Number.isFinite(out.off) ? out.off : off;
+    out.off = Math.abs(off - was) < 0.004 ? off : was + (off - was) * (1 - Math.exp(-dt * 3.2));
+    const lo = s > 0 && (cells >> (s - 1)) & 1 ? c01(Q[s - 1]) : 2, hi = s < N - 1 && (cells >> (s + 1)) & 1 ? c01(Q[s + 1]) : 2;
+    const nb = lo > 1 && hi > 1 ? 0 : (lo <= hi ? -1 : 1) * (v ? v.side : 1), had = Number.isFinite(out.nb) ? out.nb : nb;
+    out.nb = Math.abs(nb - had) < 0.004 ? nb : had + (nb - had) * (1 - Math.exp(-dt * 2.5));
   },
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_arc') v.s.crack = 1; },
 };
