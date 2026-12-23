@@ -146,6 +146,18 @@ def checks(ctx):
               "at 60x a word at most once a real minute (%d sights, %d rests in %.0f minutes)" % (words.count("sight"), words.count("blink"), mins))
     ctx.check(1 <= len(bed.fx("hollow_seen")) - sent <= 2 * mins + 1, "and a sighting at most twice (%d)" % (len(bed.fx("hollow_seen")) - sent))
 
+    # ---- 3d. she shows the way out though nobody stands there yet; a strain written on her from outside darkens her
+    bed = ctx.bed()
+    _at(bed, 7.0)
+    her = bed.put("calm")
+    her.n.percepts = []
+    her.pin(guide=1.0)
+    bed.run(3)
+    ctx.check(bed.dev["st"]["gd"] in (-1, 1), "nobody in her light: her eyes rest on the way out (gd %r)" % bed.dev["st"]["gd"])
+    her.ah["eye"] = 0.7
+    bed.run(3)
+    ctx.check(bed.dev["proc"]["s"][0]["dark"] is not None, "eyes past their stop, however they came there: her light is dark")
+
     # ---- 3c. what a hidden player does to the glass is never held against anybody, then or two game hours later
     for verb, arg in (("hood", 0), ("shade", None), ("blind", None)):
         bed = ctx.bed()

@@ -29,7 +29,7 @@ background, the machine's work and the panel's forecast):
    most once in four game hours.
 4. **Unless she will not have it.** If her will turns her eyes away (`avert`) before the picture leaves, there is no
    picture. If she takes to the one in front of her, her eyes slide to the side away from the nearest unit, or toward the
-   way out (`guide`, `st.gd`). A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too, and so does a body the vital floor has eased.
+   way out (`guide`, `st.gd`); with nobody there yet they rest on the way out, for whoever comes. A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too, and so does a body the vital floor has eased.
 5. **What it costs her**: 0.075 eye strain and 0.05 energy a game hour. The hood gives her eyes a rest of 60 clock
    seconds at the end of every four game hours, by day; at night (20 to 6) it gives none. At eye strain 0.6, or energy
    0.15, her light goes dark by itself, the perch takes her weight and her shift is over. Eight game hours is the most.

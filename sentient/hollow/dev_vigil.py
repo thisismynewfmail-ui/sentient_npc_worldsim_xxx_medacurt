@@ -208,6 +208,7 @@ class Vigil(Kind):
             self.advance(H, dev, s, now - dtc)
         was_dark, t0 = s["dark"] is not None, now - dtc
         s["av"], s["en"] = avert, num(n.body.energy, 1.0)
+        s["eye"] = max(num(s["eye"]), num(ah.get("eye")))       # (a strain somebody else wrote on her counts as hers: it can only stop her sooner)
         rested = resting(t0, num(s["t0"]))
         rate = self.drain_h(dev, s)
         lit0 = s["dark"]
@@ -334,7 +335,7 @@ class Vigil(Kind):
             H.devices.log(dev, "replaced", 1, name=self.first(H, n.id))
             CANTOR.note(hive, n.id, "falter", now=now)
             DV.lower_end(H, n.id, now)
-        st["gd"] = self.side(H, hive, dev, n, near) if guide >= FLAG_ON and near else 0
+        st["gd"] = self.side(H, hive, dev, n, near) if guide >= FLAG_ON and not blind else 0       # (nobody there: she looks the way out, for whoever comes)
         for k in [k for k, t in s["rep"].items() if now - num(t) > AGAIN_S]:
             s["rep"].pop(k)
         g = s.get("sg")
