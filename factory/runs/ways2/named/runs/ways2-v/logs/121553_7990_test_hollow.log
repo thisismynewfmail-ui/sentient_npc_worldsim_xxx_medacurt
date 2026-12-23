@@ -1,0 +1,112 @@
+# hrun ways2-v heavy 1500 :: python3 -B tests/test_hollow.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  queued 2026-12-23T12:15:53+00:00
+# start 2026-12-23T12:15:53+00:00 on heavyX
+ok   nothing sexual in any string of sentient/hollow/ ([])
+ok   every device kind is registered (['arbour', 'bellows', 'berth', 'bloom', 'carillon', 'carousel', 'censer', 'cocoon', 'consoler', 'cradle', 'drover', 'dynamo', 'echo', 'frame', 'galley', 'galvanic', 'ganglion', 'ignition', 'inmost', 'lattice', 'lavage', 'lexicon', 'loom', 'lung', 'maw', 'memory', 'mimic', 'mindseye', 'mirrorhands', 'murmur', 'nexus', 'orchard', 'organ', 'orrery', 'palate', 'rest', 'shelfward', 'skinvat', 'somnarium', 'spinneret', 'stepmill', 'tally', 'thorn', 'throatway', 'vigil', 'vine', 'yoke'])
+ok   target_ok: adult women only (and only the living)
+ok   found.driven: the loop's own tick keeps its budgets though `running` was just cleared (False); a caller's tick, and a session whose loop never started, wait for the worker (True, True)
+ok   the Keepers' orders in a v2 hive: the vital floor's first whatever the others have waited (0-1100 s) and wherever she is (['fail']); none waits for good - a gallery order 150 m off waited 700 s comes before a fresh one 10 m off (old; waited 60 s: new); a v1 hive keeps the nearest first (rest)
+ok   the option 'off': rolled, and no hive grew
+ok   the option 'always': 3 hive(s) grew
+ok   they are generator v2's hives (gen 2)
+ok   audit 3.4: founding ran in the worker process, its plan and stamp pickled both ways ([('h1', [('build', 'kept:process'), ('compile', 'process')]), ('h2', [('build', 'kept:process'), ('compile', 'process')]), ('h3', [('build', 'kept:process'), ('compile', 'process')])])
+ok   h1 (medium, labor): its crew {'cantor': 1, 'mask': 2, 'pilot': 1, 'seeker': 2, 'reaper': 3, 'keeper': 3, 'wright': 2, 'sentinel': 3, 'drone': 2}
+ok   h1: 19 held of a capacity of 78 (20-40%)
+ok   h1: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (8 pens of 3; 59 left)
+ok   h1: every captive is an adult woman
+ok   h1: no captive carries an item or a coin
+ok   h1: most of them are held in devices (14)
+ok   h1: held in many kinds of device (['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'loom', 'memory', 'organ'])
+ok   h2 (small, archive): its crew {'cantor': 1, 'mask': 1, 'pilot': 1, 'seeker': 1, 'reaper': 2, 'keeper': 2, 'wright': 1, 'sentinel': 2, 'drone': 1}
+ok   h2: 13 held of a capacity of 46 (20-40%)
+ok   h2: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (5 pens of 3; 33 left)
+ok   h2: every captive is an adult woman
+ok   h2: no captive carries an item or a coin
+ok   h2: most of them are held in devices (12)
+ok   h2: held in many kinds of device (['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'loom', 'memory', 'organ'])
+ok   h3 (medium, labor): its crew {'cantor': 1, 'mask': 2, 'pilot': 1, 'seeker': 2, 'reaper': 3, 'keeper': 3, 'wright': 2, 'sentinel': 3, 'drone': 2}
+ok   h3: 21 held of a capacity of 78 (20-40%)
+ok   h3: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (8 pens of 3; 57 left)
+ok   h3: every captive is an adult woman
+ok   h3: no captive carries an item or a coin
+ok   h3: most of them are held in devices (18)
+ok   h3: held in many kinds of device (['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'loom', 'memory', 'organ'])
+ok   every device's anchor block is in the world (107 of 107)
+ok   every device's hdev tile shows who is in it (107 of 107)
+ok   the chunk payloads carry every device's tile as the devices push it (107 of 107)
+ok   walking inside the hive marks it visited
+ok   its people come into the world (19 of 19 aliens)
+ok   and the women it holds (14)
+ok   every held woman is exactly where her device holds her
+ok   and does nothing but the held action ({'hollow_held'})
+ok   the snapshot carries hold {k m sg sa ey at f s} for the held (14)
+ok   and al/cst/designation for aliens (17)
+ok   a true form's appearance carries 'alien' and 'glow'
+ok   a man and a girl of sixteen stand beside a device
+ok   neither can be put into it (not an adult woman / not an adult woman)
+ok   nor out of the world
+ok   no ship is sent for either (The Hollow take only adult women. / The Hollow take only adult women.)
+ok   neither can be taken
+ok   the strip takes every item and the purse, and never her clothes
+ok   an adult woman can be put in (None)
+ok   pinned in the device, held
+ok   her menu offers 'free' and 'device' ({'free': 'Unclamp her', 'device': 'Device'})
+ok   the device panel shows her and offers to free her
+ok   freed: out of the device, which is empty again, and her record knows it
+ok   walking away closes the panel
+ok   a death in a device frees it
+ok   the hive has its Sorting Maw
+ok   a captive in the world to walk through the Maw (6)
+ok   the Maw: her pockets emptied, a band round her left wrist (h1/n1448) - never a mark, nothing that hurts (hand pain 0.00 -> 0.00)
+ok   the snapshot: band 1 while she is the hive's, no mark ({'band': 1, 'mark': None})
+ok   an older save's glyph glows while she is theirs (mark 1)
+ok   released: the band is off her wrist, and no scar on her hand ({'band': None, 'mark': 1})
+ok   after her release a glyph glows at most three game days and a 'scar' reads as faded - never a scar shown (mark at 0.5, 2.9, 3.1, 30 days: [('True', 0.5, 1), ('True', 2.9, 1), ('True', 3.1, None), ('True', 30.0, None), ('scar', 0.5, None), ('scar', 2.9, None), ('scar', 3.1, None), ('scar', 30.0, None)])
+ok   an old record's 'scar' reads as faded: no mark in the snapshot (None) nor in the F6 inspector
+ok   a youth of 17.9, a grown-up of 18 and a held woman
+ok   someone of 17.9: no rescue at a device, no search or errand inside the hive or its margin - a search in town, home before the curfew and shelter (['hollow_search', 'hollow_curfew', 'shelter'])
+ok   a grown-up of 18: every one of them (['hollow_free', 'hollow_search', 'hollow_search', 'investigate', 'investigate', 'hollow_curfew', 'shelter'])
+ok   the hive's reach and its margin: inside and the margin yes, the town no
+ok   the power fails: every stasis pod opens (1 women)
+ok   travel lists every hive (3)
+ok   a hive never walked into is refused (You have never set foot inside the Black Chantry: you can travel only to a hive you have walked into.)
+ok   GET /api/hollow/ufos answers
+ok   the player's Tow Tether goes on like the NPC Collar (and is remembered as the tether)
+ok   and comes off again
+ok   it won't close on one of the Hollow
+ok   a v1 hive (gen 1, as an old save holds) can still be founded: no 'gen' in its record, v1's plan
+ok   after a reload: every hive is back
+ok   everyone held is held in the same device (1 of 1)
+ok   and every device names who is in it
+ok   the v1 hive restores as v1 (no 'gen', v1's plan) and its stamp is exactly what it was
+ok   an edit inside the v2 hive survives the reload: the chunk it touched is never stamped again
+ok   h1 is a v2 hive: gen 2, its zones, reach (65), extent, posts, spawn points by deck and doors in the record
+ok   its plan's meta derived from the seed again after the reload (372 segments, 962 portals), the grid dropped once stamped
+     (the restore: pickled back True, from the worker True, the writes True)
+ok   audit 3.4: the plan's meta round-trips through pickle; a saved hive's plan and stamp from the worker process (process, after 0 ticks) are the load's own
+ok   every deck's devices stand in the chunks (by deck: {0: '21/21', 1: '41/41', 2: '24/24', 3: '21/21'})
+ok   its seal-doors stand shut and locked (34 cells, 10 doors; open after 20 ticks: [])
+ok   the bays of kinds the game has not yet stay empty (69 reserved, 0 with a device block)
+ok   from the gate to a stand on every deck leg by leg in the world, each leg in its budget ({1: '23 legs, worst 123', 2: '31 legs, worst 123', 3: '41 legs, worst 123'})
+ok   one of the hive walks from the gate to a deck-3 stand by its own action (cocoon, 37 m below; arrived after 93.05000000000001 s of game time, 40 legs)
+ok   ... its legs' searches never given more than the world's 500 path nodes a tick (at most 220), no leg's over 3000 nodes
+ok   a captive loose on deck 3 makes for the gate and, the seal-doors shut, pounds on the first one between (at [1269.5, 42.0, 1509.4], after 24.2 s)
+     (the first door named: ((1269, 42, 1510), 'door:8'); now: None; hollow_gate 171.8; the action now running for the gate, door (1270, 42, 1509); her last steps [(2606, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True), (2611, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True), (2616, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True), (2621, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True), (2626, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True), (2631, [1269.5, 42.0, 1509.4], 'door', None, 0, 0, True)]; doors open: [])
+ok   with the seal-doors slack and given way she runs leg by leg up the decks to the gate (at [1244.1, 79.1, 1498.5], after 80.0 s)
+ok   the seal-doors broken, not slack (68 blocks gone): her way out read from the world at once (shut: None; broken: 39 legs, no door left to pound on: None) - she runs up the decks to the gate (at [1244.0, 79.1, 1498.5], after 85.5 s)
+ok   inside() by the rooms: deck 2's sanguine is inside; the land over a deep wing ((1278.5, 101.0, 1448.5)) is not
+ok   activation by deck: from deck 3's landing its people come first, the surface's last (36 in the order: 3 of deck 3 before the first of the surface, at 16)
+ok   ... and with the world full but for 3 places, those are deck 3's, its responders' or of a hall its landing sees (from landing_d3: [(0, 'keeper', 'responder', True), (2, 'sentinel', 'responder', True), (0, 'keeper', 'responder', True)]; the order's head [(6.8, 0), (12.7, 2), (18.7, 0)])
+ok   ... and under the cap the whole hive near the player comes, every deck (36 of 36; 42 active, the cap 88)
+ok   audit C1(b): someone of 2.6 inside the hive is never brought into the world there (in the order: False)
+ok   F6: a quiet stretch of land for a hive ((491.2214368286466, 1600, 1168))
+ok   F6 'Hive here': a founding job, and a v2 hive grows at the middle of the view, beside the player (['The Humming Throat grew near Upper Redmont.']; at (1600, 1168); after 2 ticks)
+ok   at once its blocks stand in the chunks that were loaded: every device's anchor and the gate's seal-doors (107 of 107 anchors, 2 of 2 doors, in 60 of its 60 chunks)
+ok   their versions moved on, their cached payloads were dropped and the browsers told to fetch them again (60 of 60 moved, 0 stale, 60 told)
+ok   its people come into the world (19 of 19 aliens)
+ok   and nothing went wrong ([])
+ok   F6 'Hive here' over ground somebody has changed (a block set down at the middle of the view): refused, with a word why - no hive, plan, stamp, id or people kept, the block as it was (['No hive can grow there: that ground has been changed (built on, dug or lived in). Look at untouched land.']; hives 5 -> 5)
+ok   and nothing went wrong ([])
+ok   no Hollow errors in the log (0)
+ALL OK in 440s
+# rc=0  445s (after 0s in the queue)

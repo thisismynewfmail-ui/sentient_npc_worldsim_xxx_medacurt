@@ -1,0 +1,12 @@
+sentient/hollow/ways.py
+sentient/hollow/klines/ways.py
+tests/test_hollow_transit.py
+sentient/hollow/logistics.py
+sentient/hollow/manager.py
+sentient/hollow/chores.py
+sentient/hollow/cantor.py
+sentient/hollow/ambient.py
+sentient/hollow/captive_mind.py
+sentient/hollow/economy.py
+docs/hollow.md
+docs/hollow-kinds/ways.md

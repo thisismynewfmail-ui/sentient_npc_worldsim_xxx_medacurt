@@ -1,0 +1,5 @@
+# hrun ways2-v light 600 :: python3 -B tests/test_hive_v1_pin.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  queued 2026-12-23T12:43:22+00:00
+# start 2026-12-23T12:50:14+00:00 on light3
+ok   v1 frozen: 34 pinned digests match (build_hive over 2 seeds x 5 doctrines x 3 sizes, compile_hive at 4 rotations)
+# rc=0  46s (after 412s in the queue)

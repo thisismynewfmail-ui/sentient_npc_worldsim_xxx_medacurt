@@ -1,0 +1,16 @@
+# hrun ways2-v-base light 600 :: python3 -B tests/test_hollow_seams.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2-base  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2-base  queued 2026-12-23T12:45:53+00:00
+# start 2026-12-23T12:50:57+00:00 on light5
+-- names: what one module takes from another is there
+ok   229 files of the Hollow, its suites and its tools: the 7379 names they take from the project's other modules are there, the arguments of 5987 calls fit ([])
+ok   152 browser modules: the 699 names they import are exported where they are imported from ([])
+-- stand: the suites' stand-in hive is the hive the game records from the same plan
+ok   the same 80 devices, each with its kind, deck, hall, places and first state (only here: []; only in the game: []; different: [])
+ok   only live kinds: the place of a machine that is not built yet stays an empty bay (31 stubs in the registry)
+-- known: the factory's Cantor knows who was read and who was heard out
+ok   the plan's candidate carries what the index knows of her ({'in_berth_read': True, 'in_berth_unread': False, 'in_loom_read': True})
+ok   read out, she leaves the Memory Loom at the next decision (200 of 200, ['read'])
+ok   a woman already read is never called from her berth to the Memory Loom again (0 of 31 calls); one who was not is (24 of 24)
+ok   in the world her own record is read too (taken.*), out of it there is none to read ({'hive': 'h1', 'stage': 'held', 'mark': None, 't': 2600.0, 'read': True})
+0 failed; 7.2 s of the processor, 10.5 s by the clock on the wall (this machine 1.77 times as slow as a quiet one)
+# rc=0  11s (after 304s in the queue)

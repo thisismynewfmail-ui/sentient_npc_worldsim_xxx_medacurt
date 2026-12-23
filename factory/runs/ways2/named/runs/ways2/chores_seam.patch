@@ -1,0 +1,89 @@
+diff --git a/sentient/hollow/chores.py b/sentient/hollow/chores.py
+index c21634e7..9b8eecd2 100644
+--- a/sentient/hollow/chores.py
++++ b/sentient/hollow/chores.py
+@@ -39,6 +39,7 @@ A hive of generator 1 never comes here (its castes read their work off the devic
+ without a ledger (economy.is_v2 False) has the chores that need none: no materials, no stock, no line.
+ """
+ import collections
++import functools
+ import inspect
+ import math
+ import random
+@@ -49,6 +50,7 @@ from . import CREW
+ from . import economy as ECO
+ from . import kindspec as KS
+ from . import logistics as LG
++from . import ways as WAYS
+ 
+ GAME_HOUR = KS.GAME_HOUR
+ GAME_DAY = KS.GAME_DAY
+@@ -66,7 +68,7 @@ FLOOR_LATE = 5.0            # clock s with no Keeper free for a failing woman: t
+ FLOOR_TRY = 12.0            # a Keeper named for her who has not taken it up by then: another
+ HOLD_R = 90.0               # clock s a promise of the far deck's Keeper holds without being renewed
+ GROWTH_JOBS = ("repair", "regrow", "grow", "wall", "apply")     # growth.step does these itself out of sight
+-HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort")
++HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort") + tuple(WAYS.CHORES)     # (and the work at the ways)
+ ASKED = ("breathe",)        # chores one of them may ask for by what it sees, whatever the machine's own rule says: a
+ #                             Keeper with a frantic woman before it (6.5; kw nid: her)
+ KEEPER, WRIGHT, DRONE, SENTINEL = "keeper", "wright", "drone", "sentinel"
+@@ -93,6 +95,8 @@ WHY = {
+     "spark": ("The deck is dark. Bring the spark.",),
+     "goods": ("The tube is empty of breath. Carry it up.",),
+     "sort": ("Their things. In rows.",),
++    "grease": ("The rail complains. Resin for it.", "Dry links. They will bind."),
++    "rack": ("Goods, and an empty hook coming.", "It passes. Hang it as it passes."),
+     "breathe": ("The ward is loud. Let the censer breathe.",),
+     "turn": ("The wheel stands. Turn it by hand.",),
+     "bowl": ("Gel. Hunger thins the yield.",),
+@@ -264,12 +268,12 @@ def _either(a, b):
+ 
+ 
+ def _tray_waits(ctx):
+-    """Goods in the tray that no belt will fetch (the shaft too slow to run them)."""
++    """Goods in the tray that nothing will fetch (the shaft too slow, or the way that serves the machine standing)."""
+     dev, hive = ctx.get("dev"), ctx.get("hive")
+     tray = dev.get("tray")
+     if not tray or not ECO.is_v2(hive) or not LG._whole(tray):
+         return False
+-    return LG.belt_speed(hive) <= 0.0
++    return not WAYS.serves(hive, dev)
+ 
+ 
+ def chore_of(kind, job, gen=2):
+@@ -847,6 +851,10 @@ EFFECTS = {"restart": _restart, "unjam": _unjam, "crack": _crack, "collect": _co
+ _WRAPS = ("restart", "unjam", "crack", "collect", "scrape", "service")     # (these call the kind's own of that name themselves)
+ 
+ 
++for _job in WAYS.CHORES:
++    EFFECTS["way_" + _job] = functools.partial(lambda job, H, hive, dev, by, now, kw: WAYS.do_job(H, hive, job, by, now, **kw), _job)
++
++
+ def _effect(kind, fn):
+     if fn in _WRAPS and fn in EFFECTS:
+         g = EFFECTS[fn]
+@@ -908,6 +916,7 @@ _HIVE_SPECS = {
+     "sort": {"job": "sort", "caste": (DRONE,), "when": None, "w": 0.45, "dur": 8.0, "anim": "work", "needs": {},
+              "fn": "sort", "unseen_h": None, "claim": "hive:sort", "ttl": 45.0, "boost": None, "score": None},
+ }
++_HIVE_SPECS.update(WAYS.CHORES)
+ 
+ 
+ def _chore_for(hive, dev, job):
+@@ -1069,6 +1078,7 @@ def hive_jobs(H, hive, caste, now):
+             if v:
+                 c = v[int(now / 30.0) % len(v)]
+                 out.append({"job": "sort", "dev": None, "kw": {}, "cell": list(c), "at": list(c), "k": "vault", "t": now})
++    out += WAYS.jobs(H, hive, caste, now)
+     return out
+ 
+ 
+@@ -1228,7 +1238,7 @@ def offer(H, ctx, n, caste, now=None, top=2, jobs=None, ask=None):
+     for j in hive_jobs(H, hive, caste, now):
+         if jobs is not None and j["job"] not in jobs:
+             continue
+-        add(j["job"], _hive_chore(j["job"]), j["dev"], j["cell"], j["at"], j["k"], j["kw"])
++        add(j["job"], _hive_chore(j["job"]), j["dev"], j["cell"], j["at"], j["k"], j["kw"], j.get("w"))
+     out.sort(key=lambda o: (-o["score"], o["key"]))
+     return out[:top] if top else out
+ 

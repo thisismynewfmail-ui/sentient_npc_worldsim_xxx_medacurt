@@ -1,0 +1,77 @@
+# hrun ways2-v light 900 :: python3 -B tests/test_hollow_transit.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2  queued 2026-12-23T12:43:22+00:00
+# start 2026-12-23T12:43:22+00:00 on light6
+ok   W1 a square with its corners rounded to the middle is a circle: 125.664 m, 62 slots
+ok   W1 every point of the ring is on it (1.1e-14 m off)
+ok   W1 no step and no kink on any way; the tangent is the line's own (5.0e-05)
+ok   W1 the slot rule: 0.111 gaps, 0.126 empties, 0.747 of the weight 3 of 4
+ok   W1 a rack fills with the store: [0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+ok   W1 the metres are the speed's integral (15.75075, 15.75075)
+ok   W2 a v1 hive: neutral answers, not a byte written
+ok   W2 a factory hive without its plan: nothing written, the shaft alone decides
+[hollow] way 2 of h1 is left out: not a number: None
+[hollow] way 3 of h1 is left out: 'int' object is not subscriptable
+[hollow] way 1 of h1 is left out: a way needs 2 to 512 points
+[hollow] way 0 of h1 is left out: not a number: None
+ok   W2 300 spoilt saves and plans: nothing raised, the state always plain and finite []
+ok   W3 booked: the goods are still in the tray till the slot comes
+ok   W3 the silk is counted once at every moment, in the tray, on the rail, in the gullet and the store
+ok   W3 it was hung as its slot passed the loom (9.5 m) and set down at the gullet (54.6 m)
+ok   W3 a halted way holds what hangs on it
+ok   W3 so it does over a save
+ok   W3 cut, its goods lie in the deck's gullet
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 54, in run
+    fn()
+    ~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 266, in w3
+    arb = dev_of(hive, "arbour:1")
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 109, in dev_of
+    return hive["devices"]["%s:%s" % (hive["id"], d)]
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'h1:arbour:1'
+FAIL w3 ran (KeyError: 'h1:arbour:1')
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 54, in run
+    fn()
+    ~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 305, in w4
+    L.put(hive, r, a, dev_of(hive, d))
+                      ~~~~~~^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2/tests/test_hollow_transit.py", line 109, in dev_of
+    return hive["devices"]["%s:%s" % (hive["id"], d)]
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'h1:arbour:1'
+FAIL w4 ran (KeyError: 'h1:arbour:1')
+ok   W5 three thousand seconds of a loom: 100.0 home near, 105.0 far
+ok   W5 thirty days in one step, in 97 s and in 1000 s steps: the same metres, wear and jams [(24145.65148, 0.804418, 55.0), (24145.65188, 0.803987, 55.0), (24145.651380000003, 0.80414, 55.0)]
+ok   W6 a jam in sight stays: the trays fill and spill, the need goes 0.25 -> 0.45
+ok   W6 a Wright's job is open where one can stand: [{'job': 'unjam', 'dev': None, 'kw': {'cell': [16, 24, -11], 'way': 'loop3'}, 'cell': [16, 24, -11], 'at': [15, 28, -20], 'k': 'ways', 't': 5010.0, 'w': 1.67}]
+ok   W6 the Cantor reads it: ways 0.45
+ok   W6 the player's hand frees no jam
+ok   W6 a Wright's does
+ok   W6 the trays empty and the need is gone
+ok   W6 out of sight a Wright has it free in a game hour
+ok   W7 survival: two reels off a rack, out of the store, and the rack shows it
+ok   W7 survival: the loss is found, the jam when the Wright comes: [('loot', 0.03, 'p'), ('sabotage', 0.08, 'p')]
+ok   W7 creative: two reels off a rack, out of the store, and the rack shows it
+ok   W7 creative: no alarm, no count, no name
+ok   W7 the ring's halls: ['east_gallery', 'west_gallery']
+ok   W7 a parcel of bread hangs on slot 0
+ok   W7 and came to the west gallery
+ok   W8 the first tells every way: {"t": "hollow", "kind": "ways", "hive": "h1", "w": {"ring1": [0.04, 0.854, 0.854, 2.5, "run"], "loop3": [0.03, 0.684, 0.684, 2.5, "run"], "loop2": [0.
+ok   W8 nothing while nothing changes; a halt within half a second, alone: {"loop2": [5.71, 0.452, 0.0, 1.2, "halt"]}
+ok   W8 the browser's sum from it stands where the hive's does
+ok   W8 64 ways and 40 rides: in 10 messages, the longest 1448 bytes
+ok   W8 nothing of a hive far away
+ok   W9 289 lines, 96 thoughts, none twice, all within the rules []
+ok   W9 she speaks of it at most once in two hours, her numbers follow the racks: ['I was a week making one skirt. They have thread there for a town.', 'Black thread, miles of it. What are they sewing?', 'Sixteen... seventeen... oh, do not mind me.', 'Fifty-eight went by while you all slept.']
+ok   W9 the silence: calm and hope, or unease in the conditioned
+ok   W9 what she can tell of it: Over you an endless line of racks hangs from a rail like a spine, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and it is very quiet.
+ok   W9 number words
+ok   W10 two stacks 1.3, a Decanter 1.2 (kinds not in the game yet)
+FAIL W10 the hoist brings five crates up, seen or not, alone or beside the capsules (which take the care goods): {'near': (30.0, 0.0, 0), 'far': (30.0, 0.0, 0), 'both': (30.0, 0.0, 0)}
+FAIL W10 a turn of a hive's ways: 2.749 ms
+     W11 the castes' chores are not in this tree yet
+4 FAILED in 48.1 s
+# rc=1  49s (after 0s in the queue)
