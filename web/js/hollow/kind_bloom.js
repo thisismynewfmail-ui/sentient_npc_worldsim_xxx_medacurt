@@ -8,7 +8,7 @@
 // turning - st.sep, backward while her blood runs home; the two lines - st.ln (0 out: they hang from the rim, dark; 1 in; 2 running
 // home) and the blood moving in them - st.col; the thorn on the rim - st.tn (1 up: a tonic waits; 2 it has just been given);
 // the flasks that were cut down and stand in the rack past her feet, true in number, set down and lifted off one by one - st.tray;
-// the ichor in the cup on the other side, from which a ringed feeder climbs the arch - st.dry (1: it has sunk to the dregs);
+// the ichor in the cup on the other side and in the lit seam a ringed feeder carries it up to - st.dry (1: both go dim);
 // the pad under her head - her own head: it bears it, turns with it, and runs on the keel to where she is tall enough to need it;
 // the frost on the glass - st.chill; the lit seam - does it work; her knees (the pose's `ach`) - st.mob.
 //
@@ -82,13 +82,12 @@ function shapes(g) {
   g.bloomSac = sac({ r: [SEP_R, SEP_R * 1.15, SEP_R], q: 0.7, lobes: [[1.5, 0.4, 0.24, 0.5], [1.7, 2.5, 0.2, 0.45], [1.45, 4.5, 0.26, 0.5]], pinch: [[0.82, 0.3]], stalk: 0 });
   // the pad: five bolsters of dark sinew across, in the frame of her head (x across, y to her crown, z behind it: her skull at z 0)
   const pad = [];
-  for (let i = 0; i < 5; i++) { const y = -0.13 + i * 0.082, w = 0.27 + 0.03 * Math.sin(Math.PI * (i + 0.5) / 5); pad.push(sweep([[-w, y, -0.035], [-w * 0.76, y, 0.034], [0, y + 0.006, 0.042], [w * 0.76, y, 0.034], [w, y, -0.035]], (t) => 0.014 + 0.022 * Math.sin(Math.PI * t), { radial: 5, nseg: 5, q: 1 })); }
+  for (let i = 0; i < 5; i++) { const y = -0.13 + i * 0.082, w = 0.27 + 0.03 * Math.sin(Math.PI * (i + 0.5) / 5); pad.push(sweep([[-w, y, -0.035], [-w * 0.76, y, 0.034], [0, y + 0.006, 0.042], [w * 0.76, y, 0.034], [w, y, -0.035]], (t) => 0.014 + 0.022 * Math.sin(Math.PI * t), { radial: 5, nseg: 5, q: 1, aK: 0 })); }
   pad.push(sweep([[0, -0.15, 0.06], [0, 0.03, 0.078], [0, 0.22, 0.06]], (t) => 0.022 + 0.03 * Math.sin(Math.PI * t), { radial: 5, nseg: 4, q: 1 }));
-  g.bloomPad = mergeX(pad);
   // what bears it: a knuckled neck one unit high, wide where it rides the keel
-  g.bloomNeck = sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 0.05 - 0.018 * t + 0.045 * Math.exp(-((t / 0.2) ** 2)) + 0.012 * Math.sin(t * 18), { radial: 6, nseg: 7, q: 1 });
-  g.bloomIchor = tubeGrid([[0, 0, 0], [0, CUP_H * 0.5, 0], [0, CUP_H, 0]], (t) => 0.035 + 0.088 * Math.sqrt(t), { ts: [0, 0.12, 0.4, 1], radial: 10, q: 1, cap: true, up: [1, 0, 0] });
-  g.bloomThorn = ribBand([[0, 0, 0], [0.02, 0.11, 0], [0.005, 0.22, 0], [-0.07, 0.31, 0]], 0.036, { q: 0.8, tip: 0.08, keelSide: 1, up: [0, 0, 1] });
+  pad.push(sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 0.05 - 0.018 * t + 0.045 * Math.exp(-((t / 0.2) ** 2)) + 0.012 * Math.sin(t * 18), { radial: 6, nseg: 7, q: 1, aK: 1 }));
+  pad.push(ribBand([[0, 0, 0], [0.02, 0.11, 0], [0.005, 0.22, 0], [-0.07, 0.31, 0]], 0.036, { q: 0.8, tip: 0.08, keelSide: 1, up: [0, 0, 1], aK: 2 }));
+  g.bloomMoves = mergeX(pad);
 }
 // one instance out of Q: at (x, y, z), leaning l toward azimuth a, wide w and high h (numbers in a scratch array, not as
 // arguments: those would each be a new object a frame)
@@ -136,7 +135,7 @@ const KIND = {
     bone.push(rootFlare([0, 0, 1.48], [0, 1, 0], 0.13, { q: far ? q : 0.55, seed: 5, spread: 2.4, h: 0.32 }));
     for (const s of [-1, 1]) bone.push(ribBand([on(0.95), on(1, s * 0.05), on(1, s * 0.13, -0.16, -0.1), on(1, s * 0.09, -0.3, -0.06)], 0.045, { q: far ? 0.4 : 0.6, tip: 0.1, keelSide: s, up: [0, 0, 1] }));
     // the trough: a knuckled keel out of the root, and ribs that stand up out of it on both sides, clear of her arms
-    chitin.push(sweep([[0, 0.2, 1.46], [0, 0.1, 1.2], [0, 0.08, 0.5], [0, 0.085, -0.5]], (t) => 0.075 - 0.025 * t, { radial: far ? 4 : 6, segs: far ? 4 : 10, q: 1, knot: 0.19 }));
+    chitin.push(sweep([[0, 0.2, 1.46], [0, 0.1, 1.2], [0, 0.08, 0.5], [0, 0.085, -0.5]], (t) => 0.075 - 0.02 * t - 0.05 * c01((t - 0.86) / 0.14), { radial: far ? 4 : 6, segs: far ? 4 : 10, q: 1, knot: 0.19 }));
     TROUGH.forEach(([z, h], i) => {
       if (far && i % 2) return;
       for (const s of [-1, 1]) {
@@ -149,8 +148,12 @@ const KIND = {
     if (!far) for (const x of [-0.24, 0.02, 0.27]) bone.push(ribBand([[x * 0.2, 0.085, -0.3], [x * 0.7, 0.075, -0.48], [x, 0.13, -0.67]], 0.036, { q: 0.55, tip: 0.1, keelSide: 1, up: [0, 1, 0] }));
     // (the pad under her head moves with it: build. Far off, a still one stands for it)
     if (far) chitin.push(sac({ r: [0.27, 0.05, 0.22], seg: 8, ring: 5, stalk: 0, q: 1 }).translate(0, 0.2, -0.13));
-    // the rack for the cut flasks: a dark dish that an arm of the foot bar's bone holds out, three claws round its rim
-    chitin.push(sac({ r: [0.29, 0.035, 0.27], seg: far ? 8 : 12, ring: 5, stalk: 0, q: 1, sq: [0.7, 0.8] }).translate(RACK[0], RACK[1] - 0.034, RACK[2]));
+    // the rack for the cut flasks: a basket of dark sinew on an arm of the foot bar's bone, three claws round it
+    if (far) chitin.push(sac({ r: [0.28, 0.035, 0.26], seg: 8, ring: 5, stalk: 0, q: 1 }).translate(RACK[0], RACK[1] - 0.034, RACK[2]));
+    else {
+      chitin.push(sweep(pathArc([RACK[0], RACK[1] + 0.012, RACK[2]], 0.268, 0, TAU, 12), 0.02, { closed: true, radial: 4, nseg: 11, q: 1, knot: 0.153 }));
+      for (let i = 0; i < 6; i++) { const a = (i % 3) * TAU / 6 + 0.26, d = i < 3 ? 0.085 : -0.085, w = 0.25, c = Math.cos(a), sn = Math.sin(a), at = (u, y) => [RACK[0] + c * u - sn * d, RACK[1] + y, RACK[2] + sn * u + c * d]; chitin.push(sweep([at(-w, 0.012), at(0, -0.022 - 0.004 * (i % 3)), at(w, 0.012)], 0.012, { radial: 3, nseg: 3, q: 1 })); }
+    }
     bone.push(ribBand([[0.26, 0.68, 1.46], [0.33, 0.78, 1.5], [0.46, 0.83, 1.6], [0.6, 0.845, 1.68]], 0.045, { q: far ? 0.4 : 0.55, tip: 0.3, keelSide: -1, up: [0, 0, 1] }));
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3 - 0.5 * Math.PI, c = Math.cos(a), sn = Math.sin(a), R = (r, y) => [RACK[0] + c * r, RACK[1] + y, RACK[2] + sn * r]; bone.push(ribBand([R(0.1, -0.06), R(0.27, -0.03), R(0.315, 0.07), R(0.27, 0.2)], 0.028, { q: far ? 0.3 : 0.5, tip: 0.1, up: [0, 1, 0] })); }
     // the ichor's cup on the other side, and the feeder that drinks from it into the arch
@@ -159,7 +162,7 @@ const KIND = {
     if (!far) for (const a of [0.6, 2.4]) { const c = Math.cos(a), sn = Math.sin(a); bone.push(ribBand([[CUP[0], CUP[1] - 0.045, CUP[2]], [CUP[0] + c * 0.1, CUP[1] + 0.01, CUP[2] + sn * 0.1], [CUP[0] + c * 0.155, CUP[1] + 0.13, CUP[2] + sn * 0.155], [CUP[0] + c * 0.13, CUP[1] + 0.25, CUP[2] + sn * 0.13]], 0.024, { q: 0.5, tip: 0.1, up: [0, 1, 0] })); }
     chitin.push(ribTube([[CUP[0], CUP[1] - 0.02, CUP[2]], [-0.4, 0.72, 1.63], [-0.22, 0.68, 1.69], on(0.16, -0.1, 0, 0.03), on(0.25, -0.05, 0, -0.07)], 0.022, { ribs: far ? 2 : 12, ribAmp: 0.45, radial: far ? 3 : 5, q: 0.5 }));
     // her bed: eight bolsters of dark sinew across, on a slab that pairs of short ribs hold up from the keel
-    for (let i = 0; i < (far ? 0 : 7); i++) { const z = 0.345 + i * 0.089; chitin.push(sweep([[-0.35, 0.385, z - 0.01], [-0.26, 0.429, z], [0, 0.423, z + 0.008], [0.26, 0.429, z], [0.35, 0.385, z - 0.01]], (t) => 0.02 + 0.016 * Math.sin(Math.PI * t), { radial: 5, segs: 7, q: 1 })); }
+    for (let i = 0; i < (far ? 0 : 7); i++) { const z = 0.345 + i * 0.089; chitin.push(sweep([[-0.35, 0.385, z - 0.01], [-0.26, 0.42, z], [0, 0.42, z + 0.008], [0.26, 0.42, z], [0.35, 0.385, z - 0.01]], (t) => 0.02 + 0.016 * Math.sin(Math.PI * t), { radial: 5, nseg: 5, q: 1 })); }
     chitin.push(sac({ r: [0.32, 0.05, 0.33], seg: 14, ring: 7, stalk: 0, sq: [0.5, 0.6], q: far ? 0.4 : 0.8 }).translate(0, 0.385, 0.615));
     for (const z of far ? [0.58] : [0.33, 0.6, 0.86]) for (const s of [-1, 1]) bone.push(ribBand([[0, 0.1, z], [s * 0.13, 0.2, z], [s * 0.27, 0.37, z - 0.03]], 0.04, { q: far ? 0.3 : 0.5, tip: 0.3, keelSide: s, up: [0, 0, 1] }));
     // the foot bar: four ridges between two bones; every woman's soles come to it (dev_bloom.body_at)
@@ -167,7 +170,7 @@ const KIND = {
     for (const s of [-1, 1]) bone.push(longBone([s * 0.1, 0.13, 1.42], [s * 0.3, 0.83, 1.47], { q: far ? 0.3 : 0.5, r: 0.034, seed: 3 + s }));
     for (const [z, s] of [[-0.3, 6], [0.55, 7]]) bone.push(rootFlare([0, 0, z], [0, 1, 0], 0.06, { q: far ? 0.3 : 0.4, seed: s, spread: 2.6, h: 0.12, roots: 4 }));
     // the canopy's ribs, a knot where each pair leaves the arch
-    RIBS.forEach((r, i) => bone.push(ribBand(r, 0.032, { q: far ? q : 0.62, segs: 10, tip: 0.12, keelSide: i % 2 ? 1 : -1, up: [0, 1, 0], aK: i })));
+    RIBS.forEach((r, i) => bone.push(ribBand(r, 0.032, { q: far ? q : 0.62, segs: 8, tip: 0.12, keelSide: i % 2 ? 1 : -1, up: [0, 1, 0], aK: i })));
     if (!far) for (const t of [0.5, 0.66, 0.83]) bone.push(boneKnot(on(t, 0, -0.02), 0.075, { q: 0.35, seed: 20 + t * 10, sx: 1.25 }));
     // five hooks, tendon-bound to the arch; each grips a neck of glass: a knuckled collar and three claws closing round it
     HOOKS.forEach((h, i) => {
@@ -182,10 +185,12 @@ const KIND = {
     });
     // the separator's yoke, and the ringed feeder from it up the arch to the flasks
     const top = [SEP[0], SEP[1] + SEP_R * 1.15 + 0.04, SEP[2]];
-    bone.push(longBone(on(0.36), top, { q: far ? q : 0.5, r: 0.026, seed: 2 }), boneKnot(top, 0.045, { q: far ? q : 0.5, seed: 9 }));
+    bone.push(longBone(on(0.36), top, { q: far ? q : 0.5, r: 0.026, seed: 2 }), boneKnot(top, 0.045, { q: far ? q : 0.35, seed: 9 }));
     chitin.push(ribTube([on(0.2, 0.07, 0, -0.08), on(0.34, 0.13, 0, -0.08), on(0.48, 0.12, 0, -0.04), on(0.64, 0.1, -0.05), on(0.8, 0.05, -0.05)], 0.024, { ribs: far ? 2 : 9, ribAmp: 0.45, radial: far ? 3 : 5, q: far ? 0.5 : 0.5 }));
     // the feed's lit seam, along the cord's belly from the root to the last hook
     glow.push(sweep([0.12, 0.3, 0.45, 0.6, 0.75, 0.93].map((t) => { const p = CURVE.getPointAt(t), g = CURVE.getTangentAt(t), r = 0.128 - 0.062 * t; return [0, p.y - Math.abs(g.z) * r, p.z - Math.abs(g.y) * r]; }), 0.007, { radial: 3, segs: far ? 6 : 10, q: 1 }));
+    // the ichor's light in the cup, ring in ring
+    for (const [r, y] of far ? [[0.08, 0.1]] : [[0.095, 0.125], [0.05, 0.12]]) glow.push(sweep(pathArc([CUP[0], CUP[1] + y, CUP[2]], r, 0, TAU, 10), 0.011, { closed: true, radial: 3, nseg: far ? 6 : 8, q: 1 }));
     return { base: { bone, chitin, glow } };
   },
 
@@ -209,17 +214,16 @@ const KIND = {
     v.rotor = new THREE.Group(); v.rotor.position.set(SEP[0], SEP[1], SEP[2]); near.add(v.rotor);
     v.sacDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.3, 0.05, 0.05), uAlpha: 0.8, uVeinC: rawCol(0.6, 0.06, 0.05), uVein: 0.9, uInnerC: rawCol(0.9, 0.2, 0.12), uInner: 0.001, uSeed: dev.seed % 7 });
     D._mesh(S.g.bloomSac, S.m.membF, v.sacDv, v.rotor).renderOrder = 8;
-    // the pad that bears her head, and the neck it stands on
-    v.pad = D._mesh(S.g.bloomPad, S.m.chitin, dev.u, near); v.neck = D._mesh(S.g.bloomNeck, S.m.bone, dev.u, near);
-    v.pad.matrixAutoUpdate = false; v.neck.position.y = KEEL_Y; v.held = 0; v.frame = new Float64Array(12);
-    for (let i = 0; i < 12; i++) v.pad.matrix.elements[i + ((i / 3) | 0)] = PAD0[i];
+    // what moves stiffly, in one draw: the pad that bears her head (bone 0), the neck it stands on (1), the thorn on the rim (2: up only
+    // while a tonic waits)
+    const skin = S.m.mv('chitin', 'SKIN');
+    v.moveDv = Object.assign({}, dev.u, { uBones: [0, 1, 2].map(() => new THREE.Matrix4()) });
+    while (v.moveDv.uBones.length < 24) v.moveDv.uBones.push(v.moveDv.uBones[2]);
+    D._mesh(S.g.bloomMoves, skin, v.moveDv, near).frustumCulled = false;
+    v.pad = v.moveDv.uBones[0].elements; v.neck = v.moveDv.uBones[1].elements; v.thorn = v.moveDv.uBones[2].elements;
+    v.held = 0; v.neck[13] = KEEL_Y; v.frame = new Float64Array(12);
+    for (let i = 0; i < 12; i++) v.pad[i + ((i / 3) | 0)] = PAD0[i];
     v.skull = new THREE.Vector3(0, 4.3, 4.6);         // (the middle of the back of her head, in her skin's pixels)
-    // the ichor in its cup
-    const ic = FLUIDS.ichor;
-    v.cupDv = { uLL: dev.u.uLL, uC0: rawCol(...ic[0]), uC1: rawCol(...ic[1]), uC2: rawCol(...ic[2]), uLevel: 2, uSep: 0.2, uFlow: 0.1, uBub: 0.3, uI: 0.01, uMode: 0, uSeed: dev.seed % 9, uAlpha: 0.95 };
-    v.cup = D._mesh(S.g.bloomIchor, S.m.fluid, v.cupDv, near); v.cup.position.set(CUP[0], CUP[1], CUP[2]);
-    // the thorn on the rim, up only while a tonic waits
-    v.thorn = D._mesh(S.g.bloomThorn, S.m.bone, dev.u, near); v.thorn.position.set(THORN[0], THORN[1], THORN[2]); v.thorn.visible = false;
     // the two lines: world space, laid each frame between her inner elbows (or their rest on the rim) and the separator
     const b = FLUIDS.blood;
     v.b0 = rawCol(...b[0]); v.b1 = rawCol(0.62, 0.03, 0.05);
@@ -228,7 +232,7 @@ const KIND = {
     v.crook = new THREE.Vector3(0, -0.5, -2.1); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.r = new THREE.Vector3();
     v.port = [new THREE.Vector3(0.09, SEP[1] - 0.08, SEP[2] - 0.05), new THREE.Vector3(-0.09, SEP[1] - 0.08, SEP[2] - 0.05)];
     v.rest = [new THREE.Vector3(-REST[0], REST[1], REST[2]), new THREE.Vector3(REST[0], REST[1], REST[2])];
-    v.s = { mob: 0.01, col: 0.01, sep: 0.01, chill: 0.01, turn: 0.01, breath: 0.01, weep: 0.01 + (dev.seed % 60) / 10.1, way: 0.99, ln: 0.01, tn: 0.01, jab: 0.01, run: 0.01, ich: 0.99 };
+    v.s = { mob: 0.01, col: 0.01, sep: 0.01, chill: 0.01, turn: 0.01, breath: 0.01, weep: 0.01 + (dev.seed % 60) / 10.1, way: 0.99, ln: 0.01, tn: 0.01, jab: 0.01, run: 0.01, live: 0.01, lit: 0.01, ich: 0.99 };
     v.fl = new Float32Array(N).fill(-1); v.sag = new Float32Array(N); v.wth = new Float32Array(N); v.rack = new Float32Array(NRACK).fill(-1); v.which = 0; v.ripe = 0; v.full = 0.01; v.tn = 0;
     v.dirty = true; v.wait = 0.01;
   },
@@ -237,7 +241,7 @@ const KIND = {
     const st = dev.st, s = v.s, dt = f.dt;
     // (dev.pwK and dev.glowK never fall under a quarter: a motor goes by `run`, a light by `lit`)
     const live = st.on !== false && st.on !== 0 ? c01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
-    s.run = run;
+    s.run = run; s.live = live; s.lit = lit;
     KIND.eases(st, s, f);
     const cfg = dev.cfg;
     if (cfg && cfg.coral !== v.coralHex) { v.coralHex = cfg.coral; setHex(v.coralC, cfg.coral, '#f0ece0'); v.dirty = true; }
@@ -245,29 +249,35 @@ const KIND = {
     KIND.racks(v, st, f);
     KIND.flasks(v, st, f);
     v.coral.count = f.full ? BODIES : ALL;
-    const frost = s.chill;
-    v.gdv.uI += glowStep((0.45 + 0.4 * s.col) * lit * (1 - 0.88 * frost) * (live > 0 ? 1 : 0.6) - v.gdv.uI);
-    v.coralDv.uI += glowStep(1.5 * lit * (1 - 0.85 * frost) - v.coralDv.uI);
+    KIND.lights(v, s);
     if (!f.full) return;
-    // the web breathes, slow; the glass is lit by what is in it, or frosted; the separator turns and throbs
+    // the web breathes, slow; the separator turns and throbs
     pulseStep(dev, 0.16, f);
     s.breath += (0.003 + 0.013 * run - s.breath) * (1 - Math.exp(-dt * 1.5));
     v.webDv.uPh = dev.ph; v.webDv.uAmp = s.breath;
-    v.webDv.uInner += glowStep(0.3 * lit * (1 - 0.7 * frost) - v.webDv.uInner);
-    v.glassDv.uAlpha = (0.42 + 0.42 * frost) * v.glassDv.aK;
-    v.glassDv.uInner += glowStep((0.24 + 0.4 * v.full) * lit * (1 - frost) - v.glassDv.uInner);
-    v.glassDv.uTint.r = v.glassC.r * (0.3 + 0.5 * frost) + 0.2 * frost; v.glassDv.uTint.g = v.glassC.g * (0.45 + 0.4 * frost) + 0.1 * frost; v.glassDv.uTint.b = v.glassC.b * (0.34 + 0.5 * frost) + 0.22 * frost;
-    v.sacDv.uInner += glowStep(0.5 * s.sep * lit - v.sacDv.uInner);
+    KIND.glass(v, s);
     KIND.spins(v, f);
     KIND.thorns(dev, v, f);
     KIND.sheds(v, f);
     KIND.tubes(D, dev, v, f);
     KIND.bears(D, dev, v, f);
-    v.cup.scale.y = s.ich; v.cupDv.uBub = 0.15 + 0.7 * s.col;
-    v.cupDv.uI += glowStep(0.4 * lit * s.ich - v.cupDv.uI);
   },
 
   // (frame's parts, apart: small enough for the engine to fold the numbers in, so a frame leaves no garbage)
+  lights(v, s) {
+    const frost = s.chill, lit = s.lit;
+    v.gdv.uI += glowStep((0.45 + 0.4 * s.col) * s.ich * lit * (1 - 0.88 * frost) * (s.live > 0 ? 1 : 0.6) - v.gdv.uI);
+    v.coralDv.uI += glowStep(1.5 * lit * (1 - 0.85 * frost) - v.coralDv.uI);
+  },
+  glass(v, s) {
+    // lit by what is in it, or frosted
+    const frost = s.chill, lit = s.lit;
+    v.webDv.uInner += glowStep(0.3 * lit * (1 - 0.7 * frost) - v.webDv.uInner);
+    v.glassDv.uAlpha = (0.42 + 0.42 * frost) * v.glassDv.aK;
+    v.glassDv.uInner += glowStep((0.24 + 0.4 * v.full) * lit * (1 - frost) - v.glassDv.uInner);
+    v.glassDv.uTint.r = v.glassC.r * (0.3 + 0.5 * frost) + 0.2 * frost; v.glassDv.uTint.g = v.glassC.g * (0.45 + 0.4 * frost) + 0.1 * frost; v.glassDv.uTint.b = v.glassC.b * (0.34 + 0.5 * frost) + 0.22 * frost;
+    v.sacDv.uInner += glowStep(0.5 * s.sep * lit - v.sacDv.uInner);
+  },
   eases(st, s, f) {
     const dt = f.dt, run = s.run;
     s.mob += (c01(st.mob) - s.mob) * (1 - Math.exp(-dt * 0.6));
@@ -277,7 +287,7 @@ const KIND = {
     s.way += ((st.ln === 2 ? -1 : 1) - s.way) * (1 - Math.exp(-dt * 1.4));
     s.chill += (c01(st.chill) - s.chill) * (1 - Math.exp(-dt * 0.8));
     s.ln += ((st.ln > 0 ? 1 : 0) - s.ln) * (1 - Math.exp(-dt * 2.2));
-    s.ich += ((st.dry > 0 ? 0.12 : 0.9) - s.ich) * (1 - Math.exp(-dt * 0.5));
+    s.ich += ((st.dry > 0 ? 0.2 : 1) - s.ich) * (1 - Math.exp(-dt * 0.5));
     s.tn += ((st.tn === 1 ? 1 : 0) - s.tn) * (1 - Math.exp(-dt * 2.5));
   },
   // the cut flasks in the rack: one more is let down onto it out of the air over it, one fewer is lifted off, never at a blink
@@ -349,11 +359,9 @@ const KIND = {
     if (tn !== v.tn) v.tn = tn;
     if (s.jab > 0) { s.jab -= f.dt * 1.6; if (s.jab < 0) s.jab = 0; }
     const up = s.jab > 0.3 ? 1 : s.tn;
-    v.thorn.visible = up > 0.03;
-    if (!v.thorn.visible) return;
-    v.thorn.position.x = THORN[0] - 0.1 * Math.sin(Math.PI * s.jab);
-    v.thorn.rotation.z = 0.35 * Math.sin(Math.PI * s.jab);
-    const c = v.thorn.scale; c.x = c.z = 0.6 + 0.4 * up; c.y = up;
+    const M = v.thorn, w = up > 0.03 ? 0.6 + 0.4 * up : 0, h = up > 0.03 ? up : 0, dip = Math.sin(Math.PI * s.jab), a = 0.35 * dip;
+    M[0] = Math.cos(a) * w; M[1] = Math.sin(a) * w; M[4] = -Math.sin(a) * h; M[5] = Math.cos(a) * h; M[10] = w;
+    M[12] = THORN[0] - 0.1 * dip; M[13] = THORN[1]; M[14] = THORN[2];
   },
   sheds(v, f) {
     // a ripe flask sheds a lit splinter of its coral, one every six seconds, each ripe one in its turn
@@ -372,7 +380,7 @@ const KIND = {
   bears(D, dev, v, f) {
     // the pad lies against the back of her skull and turns with it; with nobody here it goes back to wait in the middle. Its frame is
     // written straight into its matrix (three's quaternions would leave garbage): three axes and a place, each eased to where it belongs
-    const m = D._model(f.occ[0]), P = v.pad.matrix.elements, T = v.frame, r = v.r;
+    const m = D._model(f.occ[0]), P = v.pad, T = v.frame, r = v.r;
     let near = 0;
     if (m) {
       const E = m.j.head.matrixWorld.elements, c = dev.cos, sn = dev.sin;
@@ -387,10 +395,9 @@ const KIND = {
     if (!near || v.held < 1) { v.held = near ? v.held + f.dt * 1.5 : 0; if (v.held > 1) v.held = 1; }
     const k = v.held >= 1 ? 1 : 1 - Math.exp(-f.dt * (near ? 9 : 2));
     for (let i = 0; i < 12; i++) { const j = i + ((i / 3) | 0); P[j] += (T[i] - P[j]) * k; }
-    v.pad.matrixWorldNeedsUpdate = true;
     // (the neck: from the keel to the pad's back)
     const N1 = v.neck, y = P[13] + P[9] * 0.075;
-    N1.position.x = P[12] + P[8] * 0.075; N1.position.z = P[14] + P[10] * 0.075; N1.scale.y = y > KEEL_Y + 0.02 ? y - KEEL_Y : 0.02;
+    N1[12] = P[12] + P[8] * 0.075; N1[14] = P[14] + P[10] * 0.075; N1[5] = y > KEEL_Y + 0.02 ? y - KEEL_Y : 0.02;
   },
   tubes(D, dev, v, f) {
     // the lines, by st.ln: in, one goes from her left elbow to the separator and the other from it to her right one; running
