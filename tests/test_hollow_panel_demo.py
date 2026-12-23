@@ -8,6 +8,10 @@ In your own dev_<key>.py the imports are relative (`from . import panel as P`, `
 fields come from your KindSpec row, the last line is `register(YourKind)`, and DONE and LOG live in klines/<key>.py.
 """
 import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))        # (the file read by itself: the game's modules)
 
 from sentient.core.rng import clamp
 from sentient.hollow import devices as DV
@@ -332,6 +336,17 @@ DONE = {
 }
 LOG = {("demo", "rest"): "{name} let her hand lie still"}
 
+# the row's verbs and effects: exactly the compiled table's, the framework's own among them (test_hollow_panel_kind.py says what is missing)
+VERBS = {"rest": "care", "salve": "care", "guide": "care", "damp": "care", "fill": "care", "mark": "care", "speak": "care",
+         "tap": "care", "dial": "care", "take": "loot", "cell": "loot", "scoop": "loot", "cover": "sabotage", "slip": "sabotage",
+         "wedge": "sabotage", "haul": "sabotage", "turn": "sabotage", "order": "sabotage", "catch": "sabotage",
+         "cams": "sabotage", "dimband": "sabotage", "ov_open": "sabotage", "ov_push": "sabotage", "still": "release",
+         "lift": "release", "free": "release", "sigil": "release", "rise": "release", "override": "release", "rekey": "hive",
+         "retune": "hive", "restart": "hive"}
+EFFECTS = {"sigil": "lockout:2", "cover": "(step)", "slip": "line_zero:mainspring@dev:0", "wedge": "jam", "haul": "stop",
+           "turn": "lockout:2", "order": "stock_spoil:salt:tray", "catch": "false_sum", "cams": "stale:ledger",
+           "cell": "take:lumen_cell:1", "scoop": "take:salt:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"}
+
 
 def install():
     """The demo registered for this process, its words loaded as a kind's own are (panel_text.load_klines checks them)."""
@@ -339,7 +354,8 @@ def install():
     import types
     import hollowstand as HS
     HS.standin_kind("demo", cls=Demo, label="Slow Bench", name="Slow Bench", noun="the slow bench", slots=3, deck=(1,), pose="demo",
-                    describe=Demo.describe, alien=Demo.alien, makes={"salt": 1.0}, st={"on": 0, "w": 0.05, "cover": 0, "slipped": 0, "damp": 0})
+                    describe=Demo.describe, alien=Demo.alien, makes={"salt": 1.0}, st={"on": 0, "w": 0.05, "cover": 0, "slipped": 0, "damp": 0},
+                    verbs=VERBS, effects=EFFECTS)
     pkg, mod = types.ModuleType("demo_klines"), types.ModuleType("demo_klines.demo")
     pkg.__path__, pkg.KINDS, mod.DONE, mod.LOG = [], ("demo",), DONE, LOG
     sys.modules.update({"demo_klines": pkg, "demo_klines.demo": mod})
