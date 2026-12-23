@@ -1,58 +1,119 @@
-# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_767afa0e-493; written 2026-12-23T12:38Z)
+# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_33e926d0-355; written 2026-12-23T12:51Z)
 
-## agent a6f9616d6f965d174
+## agent abd2a9a4461933263
 
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- GOT   
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W; cat docs/hollow-kinds/lattice.md; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/fc4c5f1f-0a00-5c4f-bf26-e52eabdcc19c/tasks/b43cowjrm.output | cut -c1-190 | tail -32; git log --oneline HEAD..factory-next | cat; grep -n "shoulders\|socket" web/js/hollow/kind_lattice.js sentient/hollow/dev_lattice.py | cut -c1-200
-- GOT   # Reckoning Lattice (`lattice`) /  / Status: built, wave D6 (WP-D6.1). /  / The Hollow call it Kaeyrek-Tesh, "the ring that counts". /  / ## What it is /  / Six tall thrones of bone in a ring, filaments fine as frost resting on the hair. Between them a sphere of glyphs turns / 
-- SAID  factory-next has moved a long way, and it now fixes the import purity and block-drawing issues at the source. I'll correct the page, merge, and make everything I report come from that final state.
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W
-python3 -B - <<'E'
-p='docs/hollow-kinds/lattice.md'; s=open(p).read()
-a="""The seats stand
-2.72 m from the middle and 0.66 m up, so that the layout's socket blocks lie inside the thrones and the housing.
-"""
-assert a in s
-s=s.replace(a,"""The seats stand
-2.72 m from the middle and 0.66 m up, over the layout's cells. A padded band lies over each hand and a rail carries her
-soles; both fit women of 1.50 to 1.92 m. Hooded, the ball stands still and sinks to a quarter of its light; without power
-it goes out.
-""")
-open(p,'w').write(s)
+- GOT   3765:  _static(dev, v, part, parent) { / 3766-    const kg = this._kg(dev.kv)[part]; / 3767-    if (!kg) return; / 3768-    for (const mat in kg) { / 3769-      const material = mat === 'glow' ? this.S.m.glow : this.S.m[mat]; / 3770-      if (!material) continue; / 3771- 
+- GOT   45:const TONE = 0.4, SHEEN_LOW = 3, SHEEN_BACK = 5; / 305-// The sweep (CLIENT 1.1): a tube along a smooth path, radius r (a number, or r(t) with t 0..1 along its length). / 306-// o: segs (per metre, 12; 4..96 in all unless nseg, or ts: the fractions to put rings
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; cat > $S/sock.py <<'E'
+import sys,math; sys.path[:0]=['.','tests']
+import kinds as K
+from sentient.hollow import devices as DV, dev_lattice as L
+DV.load_kinds(); bed=K.Ctx('lattice',7).bed(); d=bed.dev
+print(d['a'],d['f'],d['sc'],d.get('fp'),d.get('stand'))
+c=L.centre(d); dx,dz=DV.DIRS[d['f']&3]
+def loc(x,z):
+    X,Z=x-c[0],z-c[2]; # -z = facing
+    return (round(X*-dz+Z*dx,2), round(-(X*dx+Z*dz),2))
+s=d['stand']; print('stand local',loc(s[0]+.5,s[2]+.5),[loc(q[0]+.5,q[2]+.5) for q in d['sc']])
 E
-$F/runs/d6-lattice/commi
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; B=$F/tmp/d6-lattice/base; rm -rf $B; mkdir $B; cd $W; git archive factory-next | tar xf - -C $B; bash $F/tmp/d6-lattice/final.sh $W mine > $F/tmp/d6-lattice/final_mine.txt 2>&1; bash $F/tmp/d6-lattice/final.sh $B base > $F/tmp/d6-lattice/final_base.txt 2>&1; echo both done
-- DID   Bash:  | until grep -q DONE /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d6-lattice/final_mine.txt 2>/dev/null; do sleep 5; [ $SECONDS -gt 570 ] && break; done; cat /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d6-lattice/final_mine.txt
-- GOT   c3551efa Reckoning Lattice: the page says how the throne carries her and what a dark ring looks like /  create mode 100644 tests/test_hollow_nopreg.py / signed / fatal: Needed a single revision / written
-- GOT   Command running in background with ID: bxcgbt0ks. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/fc4c5f1f-0a00-5c4f-bf26-e52eabdcc19c/tasks/bxcgbt0ks.output. If it exits while you are still working you will be notified,
-- GOT   (Bash completed with no output)
-- SAID  The old baseline run hit its time limit. It was on edca05b, so nothing depends on it now. My new run has printed nothing in nine minutes, so I'll check on it.
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; ls -la $F/tmp/d6-lattice/final_*; ls -lat $F/runs/d6-lattice/logs | head -5; tail -3 $(ls -t $F/runs/d6-lattice/logs/* | head -1) | cut -c1-200; uptime; ps -eo pid,etimes,args | grep "d6-lattice" | grep -v grep | cut -c1-170 | head; cd $W; git log --oneline -2 | cat; git status --short | head -3
-- GOT   -rw-r--r-- 1 root root 0 Dec 23 12:12 /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d6-lattice/final_mine.txt / total 3248 / drwxr-xr-x 5 root root  4096 Dec 23 12:19 .. / -rw-r--r-- 1 root root   186 Dec 23 12:12 121247_25279_test_hollow_economy.log / drwxr-xr-
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/plan/bin/hrun | head -70; tail -4 $F/runs/d6-lattice/logs/summary.txt | cut -c1-160; ps -eo pid,ppid,etimes,args | grep "hrun" | grep -v grep | cut -c1-150 | head -20; ps -eo pid,etimes,pcpu,args --sort=-pcpu | head -14 | cut -c1-150
-- GOT   #!/bin/bash / # hrun - run one suite or tool the factory's way (plan.md section 5, Appendix C). v2 (Dec 23): more lanes for more agents. / #   hrun <package> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args...] / # Runs from the current directory (a pac
-- SAID  Nothing is broken: the light lanes are full of other packages' runs and mine is queued. I'll check that no orphan of mine is holding a slot, then wait.
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad; for i in 1 2 3 4 5 6; do echo "light$i: $(for p in $(fuser $S/light$i.lock 2>/dev/null); do ps -o etimes=,args= -p $p | cut -c1-170; done | grep -v "hrun\|timeout" | head -2 | tr '\n' ';')"; done; ps -eo pid,etimes,args | grep "d6-lattice/base\|cwd.*d6-lattice\|test_hollow_economy" | grep -v grep | cut -c1-140; for p in $(pgrep -f test_hollow_); do readlink /proc/$p/cwd | grep -q d6-lattice && echo "mine: $p $(ps -o etimes=,args= -p $p | cut -c1-100)"; done
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   Exit code 1 / light1:  / light2:  / light3:  / light4:  / light5:  / light6:  / 17954     586 /bin/bash -c source /root/.claude/shell-snapshots/snapshot-bash-ytekhdfkclsk.sh 2>/dev/null || true && \builtin export BUN_OPT / 20121    1575 /bin/bash /tmp/claude-0/s/700943689241/
+PYTHONDONTWRITEBYTECODE=1 python3 -B $S/sock.py; grep -rn "design" sentie
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 1,60p $F/runs/devkit/demo/client/check.mjs; cat $F/runs/devkit/demo/client/run.py | sed -n 60,140p; sed -n 280,345p web/js/hollow/index.js; grep -n "hair" web/js/hollow/standins.js | head; sed -n 420,470p web/js/person.js; cat $F/runs/d6-lattice/../devkit/demo/look/sketch.py | head -40
+- GOT   [7, 35, -9] 1 [[14, 35, -9, 3], [12, 35, -7, 0], [9, 35, -7, 0], [7, 35, -9, 1], [9, 35, -12, 2], [12, 35, -12, 2]] [8, 37, -12, 13, 39, -7] [6, 35, -9] / stand local (0.5, 4.5) [(0.5, -3.5), (2.5, -1.5), (2.5, 1.5), (0.5, 3.5), (-2.5, 1.5), (-2.5, -1.5)] / sentie
+- GOT   // One kind's client gate in Node, on the browser's own code (run.py copies web/js of a tree beside this file's copy and calls / // `node check.mjs <root url> <kind>`): the harness of tests/test_hollow_factory_client.py cut down to one kind, with the numbers / // 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; rm -rf $S/w; mkdir -p $S/w; cp -r web/js $S/w/js; L=$PWD/web/lib/three.module.min.js
+grep -rl "from 'three'" $S/w/js | xargs sed -i "s#from 'three'#from 'file://$L'#"; echo '{"type":"module"}' > $S/w/package.json
+cd $S/w; sed -i "s/^function throne(k, q, out) {/function throne(k, q, out0) { const out = {}; for (const m in out0) { const A = out0[m]; out[m] = { push(...g) { for (const x of g) { if (globalThis.__T) { const l = (new Error().stack.split('\\\\n')[2].match(\/:(\\\\d+):\\\\d+\/)||[])[1]; const key = m + ':' + l; __T[key] = (__T[key]||0) + (x.index ? x.index.co
+- GOT   bone:86 690 / bone:127 448 / chitin:131 240 / sinew:133 216 / chitin:132 210 / bone:115 200 / bone:94 192 / bone:105 192 / chitin:92 156 / chitin:116 144 / sinew:136 140 / chitin:87 132 / chitin:93 132 / chitin:89 120 / bone:128 120 / chitin:138 100 / chitin:145 100 / sinew:119 80 / bone:121 80 / 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; cat > /tmp/claude-0/s/697386624199/scratchpad/p.py <<'E'
+p='web/js/hollow/kind_lattice.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+r("""going round (st.fal 1), all six swaying - a number being passed on (8), an inner shell running out of step - a false sum let
+// in (2); the lid on the root - the falsifier's housing open (4), and under it the lock's clue (st.clue.rings).
+""","""going round (st.fal 1), and with it a hitch in the middle shell; all six swaying - a number being passed on (8), an inner shell
+// running out of step - a false sum le
+- GOT   434:    // the housing / 435-    scutes(dev, v, f, run, fal); / 436-    v.clue.visible = s.open > 0.02; / 437-    const cl = st.clue ? st.clue[LOCK] : null; / 28:const LOCK = 'rings', HOUSE = [-0.5, 0.5];                  // (the housing's stump stands over the vault'
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; cat > /tmp/claude-0/s/697386624199/scratchpad/p2.py <<'E'
+def ed(p,L):
+    s=open(p).read()
+    for a,b in L:
+        assert s.count(a)==1,(p,s.count(a),a[:90]); s=s.replace(a,b)
+    open(p,'w').write(s)
+ed('web/js/hollow/kind_lattice.js',[
+("  v.thDv.uAmp = 0.25 + 0.6 * beads;\n","  v.thDv.uAmp = 0.25 + 0.6 * beads;\n  // (the beads' way summed up here: they stand when the ring does, and never jump)\n  s.bead = (s.bead + 0.22 * dt * on * (rest ? 0.3 : 1)) % 0.24; v.thDv.uSpeed = s.bead / Math.max(0.01, f.t % 3600);\n"),
+("uI: 0.01, uSpeed: 0.22, uSpacing","uI: 0.01, uSpeed: 0, uSpacing"),
+])
+ed('sentient/hollo
+- GOT   FAIL near: 13 draws (14), 30964 triangles (30000); in demo.st2, its busiest state, 14 and 30996 /      static parts near [triangles, vertices]: {'base.bone': [12452, 10624], 'base.chitin': [9616, 6552], 'base.sinew': [3204, 2348], 'base.glow': [360, 360]} /      s
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/{ q: 0.55, segs: 9, tip: 0.35, keelSide: sx/{ q: 0.45, segs: 8, tip: 0.35, keelSide: sx/; s/{ q: far ? 0.3 : 0.5, segs: 10, tip: 0.3, keelSide: s, up/{ q: far ? 0.3 : 0.45, segs: 9, tip: 0.3, keelSide: s, up/; s/seg: far ? 8 : 16, ring: far ? 4 : 6/seg: far ? 8 : 16, ring: far ? 4 : 5/' web/js/hollow/kind_lattice.js
+run(){ PYTHONDONTWRITEBYTECODE=1 python3 -B $F/runs/devkit/demo/client/run.py --kind lattice --tree $PWD 2>&1 | grep "near:\|FAIL\|ALL\|near \[" ; }; run
+sed -n 1,60p tools/hollow_devices_gallery.mjs | cut -c1-220; ls tools | grep hollow; 
+- GOT   FAIL near: 13 draws (14), 30772 triangles (30000); in demo.st2, its busiest state, 14 and 30804 /      static parts near [triangles, vertices]: {'base.bone': [12452, 10624], 'base.chitin': [9424, 6450], 'base.sinew': [3204, 2348], 'base.glow': [360, 360]} / 1 FAIL
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/pitch: 0.44/pitch: 0.49/; s/q: far ? 0.3 : 0.55, r: rr/q: far ? 0.3 : 0.45, r: rr/; s/seg: far ? 12 : 24 }), far ? 6 : 12/seg: far ? 12 : 20 }), far ? 6 : 10/' web/js/hollow/kind_lattice.js
+PYTHONDONTWRITEBYTECODE=1 python3 -B $F/runs/devkit/demo/client/run.py --kind lattice --tree $PWD 2>&1 | grep "near:\|FAIL\|ALL\|near \[" 
+diff $F/tmp/d6-lattice/x/tools/hollow_devices_gallery.mjs tools/hollow_devices_gallery.mjs; grep -n "detail" tools/hollow_devices_gallery.mjs | head -20
+- GOT   FAIL near: 13 draws (14), 30588 triangles (30000); in demo.st2, its busiest state, 14 and 30620 /      static parts near [triangles, vertices]: {'base.bone': [12308, 10540], 'base.chitin': [9384, 6426], 'base.sinew': [3204, 2348], 'base.glow': [360, 360]} / 1 FAIL
+- DID   Bash:  | S=/tmp/claude-0/s/697386624199/scratchpad; cat > $S/tri.sh <<'X'
+W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad
+sed "s#from 'three'#from 'file://$W/web/lib/three.module.min.js'#" $W/web/js/hollow/kind_lattice.js > $S/w/js/hollow/kind_lattice.js; cd $S/w
+sed -i "s/^function throne(k, q, out) {/function throne(k, q, out0) { const out = {}; for (const m in out0) { const A = out0[m]; out[m] = { push(...g) { for (const x of g) { if (globalThis.__T) { const l = (new Error().stack.split('\\\\n')[2].match(\/:(\\\\d+):\\\\d+\/)||[])[1]; const key = m + ':' + l; __T[key] = (__T[key]||0) + (x.index ? x.index.count : x.attribute
+- GOT   bone:121 552  bone:162 336  chitin:166 240  sinew:168 216  chitin:167 210  bone:150 200  bone:129 192  bone:140 192  chitin:127 160  chitin:151 144  sinew:171 140  chitin:122 132  chitin:128 132  chitin:124 120  bone:163 120  chitin:173 100  chitin:180 100  si
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/697386624199/scratchpad
+sed -i 's/if (!far \&\& i) sinew.push(tendonWrap(\[mid(0.02/if (!far \&\& i === 1) sinew.push(tendonWrap([mid(0.02/' web/js/hollow/kind_lattice.js
+PYTHONDONTWRITEBYTECODE=1 python3 -B $F/runs/devkit/demo/client/run.py --kind lattice --tree $PWD 2>&1 | grep "near:\|FAIL\|ALL" 
+# scratch tree with more cells
+X=$S/x; rm -rf $X; mkdir $X; ln -s $PWD/* $X/; rm $X/tools; mkdir $X/tools; ln -s $PWD/tools/* $X/tools/; rm $X/tools/hollow_devices_gallery.mjs; cp tools/hollow_devices_gallery.mjs $X/tools/
+cat tools/hollow_devices_
+- GOT   ok   near: 13 draws (14), 29940 triangles (30000); in demo.st2, its busiest state, 14 and 29972 / ALL OK in 5.8 s /     return out; /   }; /   const midOf = (p, up) => [p.x + 0.5, p.y + up, p.z + 0.5]; /  /   // ------------------------------------------------------------
+- DID   Bash:  | S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $S/cells.py <<'E'
+import sys
+p=sys.argv[1]; s=open(p).read()
+a="""    add(shot(midOf(so, up), dist, az, el, 45), kind + ' hive power failing (pw 0.1)');
+"""
+assert s.count(a)==1
+s=s.replace(a,a+"""    setTile(ao, { pw: 0.85 });
+    const S0 = M.demo.st || {}, cp = (o) => JSON.parse(JSON.stringify(Object.assign({}, S0, o)));
+    const L3 = (x, y, z) => [so.x + 0.5 + x, so.y + y, so.z + 0.5 + z];
+    setLight(false); step(30);
+    add(shot(L3(0, 1.8, -2.72), 0.95, 0.5, 0.45, 30), kind + ' crown a');
+    add(shot(L3(0, 1.8, -2.72), 0.95, 2.4, 0.3, 30), kind + ' crown b');
+    add(shot(L3(2.355, 1
+- GOT   d6-lattice node rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/logs/124845_29973_node.log / no browser errors / done in 15 s / # rc=0  16s (after 0s in the queue) / total 4024 / drwxr-xr-x  2 root root    4096 Dec 23 12:49 . / drwxr-x
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/n1/lattice.png
 - GOT   
-- SAID  No orphan of mine, just a queue. While it drains I'll read the two sheets I haven't seen in their final version and write the paperwork that doesn't depend on the suites.
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/final/together.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/final/fx.png
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d6-lattice; sed -n 60,200p $F/out/d6-lattice/final/review.md; grep -n "4\.6" -A14 $F/plan/plan.md | head -40; ls $F/runs/*/doc_delta.md | head -3; cat $R/coordinator_notes.md | tail -40 | cut -c1-500
-- DID   Monitor: final suites on my branch and on factory-next | f=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d6-lattice; until grep -q DONE $f/final_mine.txt; do sleep 5; done; echo MINE; cat $f/final_mine.txt; until grep -q DONE $f/final_base.txt 2>/dev/null; do sleep 5; done; echo BASE_DONE
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; grep -n "m.cryst\b\|CRYST" -A3 web/js/hollow/bmat.js | head -30; grep -n "CRYST_FRAG = " -A45 web/js/hollow/bmat.js | head -70; grep -rn "S.m.cryst" web/js/hollow/*.js | head; sed -n 1525,1560p web/js/hollow/biomech.js
+- GOT   575:export const CRYST_FRAG = /* glsl */`${FRAG_IN} / 576-uniform vec3 uLL, uColor; / 577-uniform float uI; / 578-void main() { / -- / 1049:  m.cryst = mk(CRYST_FRAG, { uLL: ll(), uColor: rawCol(1, 1, 1), uI: 0.6 }); / 1050-  m.tread = mk(TREAD_FRAG, { uLL: ll(), uGlowC: 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $S/p3.py <<'E'
+import re
+p='web/js/hollow/kind_lattice.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+r("""  // one scute, a unit long, for everything that hinges or rides: hood blades, hatch, jaws, slates.  Root at 0, +y its point, x its breadth
+  g.latticeScute = ribBand([[0, 0, 0], [0, 0.5, 0.05], [0, 1, 0]], 0.34, { q: 0.45, k: 0.14, segs: 5, tip: 0.5, head: 0.8, keel: 0.35, keelSide: 1, twist: 0, up: [1, 0, 0] });
+""","""  g.latticeScute = scuteG
+- GOT   FAIL near: 14 draws (14), 30420 triangles (30000); in demo.st2, its busiest state, 14 and 30396 / ok   kind_lattice.js makes 0.0 bytes a frame in the suite's scene, in demo.st2 (0) [] / ok   the suite's own measure: 0 bytes a frame for a device of this kind (64) / 1
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i "s/w: 0.0034, q: 0.45/w: 0.0034, q: 0.33/; s/q: far ? 0.3 : 0.45, r: rr/q: far ? 0.3 : 0.42, r: rr/" web/js/hollow/kind_lattice.js; bash $S/tri.sh | grep "Net\|bone"; PYTHONDONTWRITEBYTECODE=1 python3 -B $F/runs/devkit/demo/client/run.py --kind lattice --tree $PWD 2>&1 | grep "near:\|FAIL\|ALL"; bash $S/look.sh n2 560x420; cd $F/out/d6-lattice/n2; python3 - <<'E'
+from PIL import Image
+im=Image.open('lattice.png'); print(im.size)
+w,h=im.size[0],im.size[1]; ch=420+0
+import math
+rows=9; H=h/rows
+im.crop((0,int(H*3)
+- GOT   bone:141 552  bone:182 336  chitin:186 240  chitin:187 210  bone:170 200  bone:149 192  bone:160 192  chitin:147 160  chitin:171 144  sinew:191 140  chitin:142 132  chitin:148 132  chitin:144 120  bone:183 120  sinew:188 108  chitin:193 100  chitin:200 100  si
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/n2/m.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/n2/e.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/n2/s.png
 - GOT   
 - GOT   
-- GOT   - [ ] panel_lattice.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries / - [ ] panel_lattice_failing.png: legible at 1280 x 860 - sections, gauges, a sequence's state, 
-- GOT   Monitor started (task b9fw0mnxq, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
-- SAID  The coordinator's file has new binding items as of 11:45. I'll read those before writing anything up.
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d6-lattice; sed -n '/^5\./,$p' $R/from_coordinator.md; cat $R/from_kitm.md; ls $R; cat $R/coordinator_look.md 2>/dev/null; sed -n '/^136\./,$p' $F/runs/devkit/LESSONS.md | cut -c1-900; cat $F/runs/d3-tally/doc_delta.md | head -40; cat $F/tmp/d6-lattice/final_mine.txt
-- GOT   5. The owner wants a factory, not seats: large amounts of resources moved visibly, several ways of transport. The transport system itself is other packages' work: design/transport.md (F/design). Read LESSONS 110-138. /    137: a machine that has a person in it, 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "uSpeed\|uFlow" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice/web/js/hollow/kind_lattice.js | cut -c1-120; until grep -q DONE $F/tmp/d6-lattice/final_mine.txt; do sleep 5; [ $SECONDS -gt 585 ] && break; done; cat $F/tmp/d6-lattice/final_mine.txt
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; until grep -q DONE $F/tmp/d6-lattice/final_mine.txt; do sleep 5; [ $SECONDS -gt 585 ] && break; done; cat $F/tmp/d6-lattice/final_mine.txt; tail -3 $F/runs/d6-lattice/logs/summary.txt | cut -c1-90
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
-- GOT   [Tool call skipped: your task was stopped before this call ran. Run it only if a later message tells you to continue.]
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; grep -n "vCol" web/js/hollow/bmat.js | head; grep -n "hasColor\|USE_COLOR\|INSTANCING_COLOR" web/js/hollow/bmat.js web/js/hollow/devices.js | head
+- GOT   172:out vec3 vCol; / 204:  vCol = instanceColor; / 207:  vCol = vec3(1.0); / 227:in vec3 vCol; / 274:  vec3 base = uBase * vCol; / 433:  fragColor = vec4(C * vCol * k, 1.0); / 583:  vec3 c = uColor * vCol; / 804:  if (vIC > 0.5) tok = int(vCol.r * 255.0 + 0.5); / 817:  if (vI
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $S/p4.py <<'E'
+p='web/js/hollow/kind_lattice.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+r("// a slate: a tablet with its corners struck off, one a little deeper\nconst slateGeo = () => skin(","// a slate: a tablet with its corners struck off, one a little deeper, and four strokes standing up out of the face it turns to the door\nconst slateGeo = () => mergeX([strokes([[-0.06, 0.2, 0.05, 0.215], [-0.055, 0.16, 0.0, 0.1], [0.055, 0.17, 0.045, 0.06],
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lattice/n3/m.png

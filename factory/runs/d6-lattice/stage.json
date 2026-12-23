@@ -11,22 +11,22 @@
   }
  },
  "id": "d6-lattice",
- "run": "wf_767afa0e-493",
- "started": "2026-12-23T09:39:13.190Z",
+ "run": "wf_33e926d0-355",
+ "started": "2026-12-23T12:42:46.839Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a6f9616d6f965d174",
+   "abd2a9a4461933263",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-lattice",
- "head": "2896c1566117cd8b6d90e36718d0ed668f2a779d",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "a146a1b446d10049b6d5807dc6debd3c582353f5",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:51Z"
 }

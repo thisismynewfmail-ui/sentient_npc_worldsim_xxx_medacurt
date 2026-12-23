@@ -1,0 +1,48 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-lattice",
+   "title": "WP-D6.1 `lattice` - Reckoning Lattice",
+   "device": "lattice",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d6-lattice",
+ "run": "wf_04661224-abc",
+ "started": "2026-12-23T09:11:38.166Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a8ea6a9ae05c5e6bf",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a57628cae125992d9",
+   "open",
+   null
+  ],
+  [
+   "verify",
+   "client",
+   "acd92849c842e14e1",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-lattice",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

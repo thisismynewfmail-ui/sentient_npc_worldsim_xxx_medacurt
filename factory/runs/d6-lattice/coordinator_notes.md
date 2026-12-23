@@ -78,3 +78,5 @@ If runs/<this package>/coordinator_look.md or from_kitm.md exists, it is binding
 ## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
 
 ## 11:45 UTC: from_coordinator.md in this folder has new binding items (5 on).
+
+## 12:42 UTC, coordinator (binding): no thread or filament may END on her hair: they rest on it and lead on to a holder or a band of the machine.
