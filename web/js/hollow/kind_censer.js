@@ -285,7 +285,8 @@ function haze(dev, v, f) {
   }
   if (N[3] > 0.5) N[8] += (1 - N[8]) * (1 - Math.exp(-dt * 0.35));
   // seen from where the full model ends it has thinned away already; what still lies there goes with the density of it
-  v.hazeDv.uI += glowStep(0.35 * dev.look.hazeK * (0.25 + 0.75 * N[9]) * c01((46 - dev.dist) / 12) - v.hazeDv.uI);
+  // (a quarter of a light's step: it multiplies the puffs' own colours, which go to 2)
+  v.hazeDv.uI += 0.25 * glowStep(4 * (0.35 * dev.look.hazeK * (0.25 + 0.75 * N[9]) * c01((46 - dev.dist) / 12) - v.hazeDv.uI));
   N[10] = (0.45 + 0.55 * s.hz) * Math.min(1, s.hz * 8 + (s.draw > 0.02 ? 1 : 0) + N[0]);
   // (in a dead hive the air stands still, and it hangs there)
   N[11] = dt / LIFE * (N[0] > 0.5 ? 1 : 0.5) * Math.ceil(N[9]) * (1 + 5 * N[3]);
