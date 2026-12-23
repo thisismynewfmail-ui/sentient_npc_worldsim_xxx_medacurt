@@ -250,7 +250,7 @@ function lightsStep(v, s, q, cells, stop, whole) {
     if (kind === 0) {
       // the light stands dull where it can go no further; past the break it has drained
       if (u < stop) { const x = (r[11] - s.head) / 2.4, d = (x - Math.floor(x) - 0.5) * 2.4; w = whole ? s.run * (0.26 + 0.74 * Math.exp(-d * d / 0.1)) : 0.28; }
-    } else if (kind === 4) w = c01((s.pile - r[11]) * DISCS * 0.6 + 0.6) * (0.3 + 0.5 * s.pile + 0.2 * s.crack);
+    } else if (kind === 4) w = c01(s.pile * 20) * c01((s.pile - r[11]) * DISCS * 0.6 + 0.6) * (0.3 + 0.5 * s.pile + 0.2 * s.crack);
     else {
       const k = Math.floor(u), closed = (cells >> k) & 1;
       if (kind === 3) w = col * (k < stop ? 1 : 0) * s.run * (0.5 + 0.5 * Math.sin(ph * 2 - r[11] * 3 - k * 0.8)) * 0.6 + col * s.run * 0.3;
