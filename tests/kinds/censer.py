@@ -30,7 +30,7 @@ def life(bed, secs, step=1.0, hold=None):
                 continue
             if hold:
                 h.set(**hold)
-            h.n.body.tick(step, {"temp_c": 22.0, "exertion": 0.1, "warmth": 0.9})
+            h.n.body.tick(step, {"temp_c": 20.0, "exertion": 0.0, "warmth": 0.4})
         bed.far(step)
 
 
@@ -85,6 +85,70 @@ def checks(ctx):
     ctx.check(bed.dev["st"]["hz"] < 0.05 and all(h.body.sedation < 0.02 for h in ward), "five minutes later the air and their heads are clear")
     k.amb(bed.H, bed.hive, bed.dev, rec, bed.now)
     ctx.check(rec["haze"] == [] and k.eco_units(bed.hive, bed.dev, "calm", ()) == 0.0, "and the hall is off the record, the calm with it")
+
+    # -- the lens is lent, not kept: her fear comes back when the haze goes, however it goes
+    for how in ("thins", "vents", "walks", "carried"):
+        bed = ctx.bed()
+        loud(bed)
+        her = under(bed, fear=1.0, anxiety=0.0, anger=0.0)
+        life(bed, 110)
+        dull, asleep = her.feel("fear"), her.body.sedation
+        if how == "vents":
+            bed.act("purge")
+        elif how == "walks":
+            her.n.pos[0] += 40.0
+        elif how == "carried":                     # (one long step under it, and then out: the drowse does not last for days)
+            bed.far(1200, 1)
+            lasts = max(e[2] for e in her.body.effects if len(e) > 3) if any(len(e) > 3 for e in her.body.effects) else 0.0
+            ctx.check(lasts <= DC.LAST_S, "after a step of a whole day what is left of the drowse lasts %.0f s at the most" % DC.LAST_S)
+            her.n.pos[0] += 40.0
+        if how == "thins":
+            loud(bed, 0.0)
+        life(bed, 90 if how != "thins" else 260)
+        ctx.check(0.69 <= dull <= 0.72 and asleep > 0.3 and her.body.sedation == 0.0 and abs(her.feel("fear") - 1.0) < 0.001,
+                  "%s: %.2f of her fear in the haze, %.3f of it back after, and nothing of the drowse"
+                  % ({"thins": "the breath over", "vents": "the vents opened", "walks": "she walked out",
+                      "carried": "a day skipped, then out"}[how], dull, her.feel("fear")))
+    bed = ctx.bed()
+    loud(bed)
+    her, lows = under(bed, fear=0.8, anxiety=0.0, anger=0.0), []
+    while breaths(bed) < 6 and len(lows) < 6:
+        n0 = breaths(bed)
+        for _ in range(500):
+            life(bed, 1)
+            if breaths(bed) > n0:
+                break
+        life(bed, 60)
+        lows.append(round(her.feel("fear"), 3))
+        bed.act("purge")
+    life(bed, 60)
+    ctx.check(len(lows) == 6 and all(0.55 <= x <= 0.58 for x in lows) and abs(her.feel("fear") - 0.8) < 0.001,
+              "six breaths, each vented: %s of her 0.8 in each, and 0.8 after the last - it does not add up" % ", ".join("%.2f" % x for x in lows))
+    bed = ctx.bed()
+    loud(bed)
+    her = under(bed, fear=1.0, anxiety=0.0, anger=0.0)
+    life(bed, 100)
+    her.set(fear=her.feel("fear") * 0.5)           # (a neighbour calms her by half, in the haze)
+    life(bed, 1)
+    bed.act("purge")
+    life(bed, 60)
+    ctx.near("what calmed her in the haze stays done", her.feel("fear"), 0.5, tol=0.01)
+    ctx.check(k.bare(0.5, 0.35, 0.35) == 0.5 and k.bare(0.5, 0.35, 1.0) == 1.0 and 0.5 < k.bare(0.5, 0.35, 0.45) < 0.6,
+              "a fright in the haze counts as it would have outside it")
+
+    # -- in the ledger: calm on its deck breath by breath, no resin by the hour, and a target its vaults can hold
+    bed = ctx.bed()
+    ctx.check(ctx.sp["eats"]["resin"] == 0.0 and ECO._targets(bed.hive, {})["resin"] <= ECO.caps(bed.hive)["resin"],
+              "a breath's resin is the refill's: the hive's target for it (%.0f) fits its vaults (%.0f)"
+              % (ECO._targets(bed.hive, {})["resin"], ECO.caps(bed.hive)["resin"]))
+    loud(bed)
+    calm0 = bed.line("calm")
+    bed.run(140, until=lambda b: breaths(b) > 0)
+    bed.run(100)
+    ctx.near("the deck's calm at the end of a breath", bed.line("calm"), 0.3, tol=0.04)
+    loud(bed, 0.0)
+    bed.run(400)
+    ctx.check(bed.line("calm") < 0.02, "and none once it is over (%.3f; %.3f before it)" % (bed.line("calm"), calm0))
 
     # -- one frantic woman is enough, and its edge
     bed = ctx.bed()
@@ -254,4 +318,10 @@ def _unrest(bed, her, t):
     loud(bed)
 
 
-REACH = {"hollow_haze": _unrest, "verb:purge": _unrest}
+def _empty(bed, her=None, t=0):
+    """The glass run down to a breath or two: a Wright is wanted."""
+    bed.k.proc(bed.dev).update(doses=2, low_t=bed.now)
+    bed.far(1.0)
+
+
+REACH = {"hollow_haze": _unrest, "verb:purge": _unrest, "chore:refill": _empty}

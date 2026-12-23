@@ -3,7 +3,9 @@ the haze is the ambient word's (captive_lines "amb.haze").  Here: the panel's an
 
 LINES = {}
 THOUGHTS = {}
+PERSONA = None
 WORDS = {}
+PAINS = None
 
 DONE = {
     ("censer", "purge"): "High vents grind open. Cold air pours down the tiers and the violet thins.",

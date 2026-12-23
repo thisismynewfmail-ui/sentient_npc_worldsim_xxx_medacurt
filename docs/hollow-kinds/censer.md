@@ -1,4 +1,4 @@
-# The Lull Censer (`censer`)
+# Lull Censer (`censer`)
 
 *Vohra-Iru, "the slow breath".* A ribcage of bone grown shut round a flask of resin, swinging on a backbone from the vault over a
 gallery of the ward. Twelve bone tines stand up out of its shoulders and tremble with the ward's unrest. When they have trembled hard

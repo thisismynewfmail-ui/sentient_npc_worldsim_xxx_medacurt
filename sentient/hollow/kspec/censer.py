@@ -10,9 +10,9 @@ ROW = dict(
     block={"id": 488, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     # ---- the economy: calm only while it breathes (Kind.eco_units); the resin is drawn by the Wright's refill, a unit for
-    # four breaths - never by the settle
+    # four breaths - never by the settle (a cost by the event is 0.0 here and paid by the chore's needs)
     draw=0.0, idle=0.005, needs_power=True, shed=2,
-    makes={"calm": 0.3, "_how": "breath"}, eats={"resin": 0.25}, stores={"resin": 6.0}, heat=0.0, mult=(),
+    makes={"calm": 0.3}, eats={"resin": 0.0}, stores={"resin": 6.0}, heat=0.0, mult=(),
     tray={"resin": 4},
     # dq the ward's disquiet (the tines), hz the haze's density, ch the reservoir (0..1 of 24 breaths), br the breaths so far
     # (+ 0.5 while the brake holds the swing)

@@ -12,7 +12,8 @@ Every rate is clock seconds (50 a game hour, 1200 a game day).
   the swing that works its bellows: braked, it breathes only when a Keeper pulls the chain (`breathe`, which frees it).
 * The haze (hz) thickens in HZ_UP, thins in HZ_DOWN when the breath is over, and in HZ_PURGE when the player opens the
   vents.  A woman in it: sedation of at most SED and never over SED_ALL from everything together, her fear seen through a
-  lens of FEAR_X, her stress STRESS lower for a whole breath.  All of it goes as the haze goes.
+  lens of FEAR_X, her stress STRESS lower for a whole breath.  The drowse and the lens go as the haze goes, or within
+  OUT_S or two of her walking out of it: her fear is hers again, less what she has calmed of herself (proc.eyes keeps it).
 * What holds a breath back, and ends one under way (limits()): anybody in reach under consciousness FAINT or SpO2 AIR,
   already sedated past SED by something else, failing, or not an adult.  The Hollow do not feel it.
 * Nothing the player can do starts a breath, thickens the haze or lowers the threshold.
@@ -25,7 +26,7 @@ closed form (_advance), so one step of a game day lands where 1200 steps of a se
 st {dq, hz, ch, cap, crack, br}: br counts its breaths, plus a half while the brake holds the swing (the browser hangs the
 pendulum still by it).  proc: dq, hz (unrounded), doses, n, times (the starts of the last day's breaths), b0 (the start of
 the breath under way), purge, braked, since (dq over the threshold from then), low_t, stop_t, last {t, d, why}, pull (whether
-a Keeper's pull would be obeyed now).
+a Keeper's pull would be obeyed now), eyes {id: [her fear without the haze, as it was left, the haze on her 0..1, when]}.
 """
 import math
 
@@ -36,6 +37,7 @@ from . import economy as ECO
 from . import is_hollow
 from . import kindspec as KS
 from . import panel as P
+from .dev_basic import from_spec
 from .dev_cradle import f_, fx, has_caste, shown, unseen
 from .devices import Kind, hive_hand, register
 from .panel import Alarm, Cos, Dial, Seq, Step, Verb
@@ -65,7 +67,9 @@ FAINT, AIR = 0.5, 94.0
 ASLEEP = 0.3               # what a woman out of the world counts for in the ward's unrest
 LOUD = {"panic": 0.3, "terror": 0.3, "struggle": 0.3, "rage": 0.3, "claustro": 0.3, "wake_panic": 0.3, "call": 0.25,
         "defiant": 0.2, "resist": 0.2, "plead": 0.15, "despair": 0.1}
-TAG = "haze"               # our own entry in a body's effects: ["sedation", strength, seconds, TAG, her fear without it]
+TAG = "haze"               # our own entry in a body's effects: ["sedation", strength, seconds, TAG]
+OUT_S = 15.0               # how fast it leaves a woman who walks out of it
+LAST_S = 60.0              # the longest a beat's drowse outlives its beat (a long step does not leave her drugged for days)
 HELD = {"faint": "someone below is faint", "air": "someone below is short of breath", "sedated": "someone below is drugged",
         "young": "someone below is too young"}
 UNSEEN = {"refill": 1.0 * GAME_HOUR, "restart": 3.0 * GAME_HOUR}
@@ -81,15 +85,9 @@ def _reach(t, x, target, tau, level):
 
 
 @register
+@from_spec
 class Censer(Kind):
     kind = "censer"
-    label = "Lull Censer"
-    noun = "the lull censer"
-    slots = 0
-    holds = False
-    capacity = False
-    pose = None
-    draw = 0.0
 
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
@@ -104,8 +102,9 @@ class Censer(Kind):
             st = dev.get("st") or {}
             pr.update({"dq": f_(st.get("dq")), "hz": f_(st.get("hz")), "doses": int(round(f_(st.get("ch"), FIRST / FULL) * FULL)),
                        "n": int(f_(st.get("br"))), "times": [], "b0": None, "purge": False, "braked": False, "since": None,
-                       "pull": False,
-                       "low_t": None, "stop_t": None, "last": None})
+                       "pull": False, "low_t": None, "stop_t": None, "last": None})
+        if not isinstance(pr.get("eyes"), dict):
+            pr["eyes"] = {}
         return pr
 
     def look(self, dev):
@@ -348,38 +347,64 @@ class Censer(Kind):
         pr["pull"] = self.limits(H, hive, dev, people, hand=True, now=now) is None
         self.publish(dev)
         try:
-            self.settle_on(people, pr["hz"], dtc)
+            self.settle_on(H, dev, people, pr["hz"], dtc, now)
         except Exception:
             errors.report("the Lull Censer: its haze on the ward", who=dev.get("id"))
         return shown(dev, ROW_ST)
 
-    def settle_on(self, people, hz, dtc):
-        """The haze on everyone below, for the next beat: their sedation refreshed (ours alone, never on top of another's
-        past SED_ALL), their fear seen through the lens, their stress eased."""
+    def settle_on(self, H, dev, people, hz, dtc, now):
+        """The haze on everyone below, for the next beat - and leaving, fast, whoever has walked out from under it."""
+        eyes, here = dev["proc"]["eyes"], set()
         for n, k in people:
-            b, g = n.body, clamp(hz * k)
-            mine = next((e for e in b.effects if len(e) > 3 and e[3] == TAG), None)
-            ok = g > HZ_CLEAR and f_(getattr(n, "age", n.d.get("age"))) >= 18.0 and self.others(b) <= SED \
-                and f_(b.consciousness, 1.0) >= FAINT and f_(b.spo2, 100.0) >= AIR
-            if not ok:
-                if mine is not None:
-                    b.effects.remove(mine)
-                continue
-            em = getattr(getattr(n, "mind", None), "emotions", None)
-            fear = f_(em.get("fear")) if isinstance(em, dict) else 0.0
-            if mine is None:
-                mine = ["sedation", 0.0, 0.0, TAG, fear, fear]
-                b.effects.append(mine)
-            # her fear without the haze: what it was, less what she has calmed since, or a new fright past it
-            raw, was = f_(mine[4]), f_(mine[5])
-            raw = fear if fear > raw else max(fear, raw + min(0.0, fear - was))
-            low = min(fear, raw * (1.0 - (1.0 - FEAR_X) * g))
-            mine[1:] = [round(min(SED * g, SED, SED_ALL), 4), max(12.0, 2.5 * dtc), TAG, round(raw, 5), round(low, 5)]
-            if isinstance(em, dict) and low < fear:
-                em["fear"] = low
-            m = getattr(n, "mind", None)
-            if m is not None and hasattr(m, "stress"):
-                m.stress = max(0.0, f_(m.stress) - STRESS * g * dtc / BREATH_S)
+            here.add(n.id)
+            self.haze_on(eyes, n, clamp(hz * k), dtc, now)
+        for nid in [x for x in eyes if x not in here]:
+            n = H.s.npcs.active.get(nid)
+            if n is not None and getattr(n, "alive", True) is not False:
+                self.haze_on(eyes, n, f_(eyes[nid][2]) * math.exp(-dtc / OUT_S), dtc, now)
+            elif now - f_(eyes[nid][3]) > LAST_S:
+                del eyes[nid]                      # (out of the world, or dead: what she feels there is not ours to put back)
+
+    def haze_on(self, eyes, n, g, dtc, now):
+        """g (0..1) of haze on one woman: her sedation refreshed (ours alone, never on top of another's past SED_ALL), her
+        fear seen through the lens, her stress eased.  With none on her, all of that is given back."""
+        b = n.body
+        mine = next((e for e in b.effects if len(e) > 3 and e[3] == TAG), None)
+        if not (g > HZ_CLEAR and f_(getattr(n, "age", n.d.get("age"))) >= 18.0 and self.others(b) <= SED
+                and f_(b.consciousness, 1.0) >= FAINT and f_(b.spo2, 100.0) >= AIR):
+            g = 0.0
+        em = getattr(getattr(n, "mind", None), "emotions", None)
+        eye = eyes.get(n.id)
+        if isinstance(em, dict) and (g or eye):
+            fear = f_(em.get("fear"))
+            raw = self.bare(f_(eye[0]), f_(eye[1]), fear) if eye else fear
+            seen = raw * (1.0 - (1.0 - FEAR_X) * g)
+            if raw > 0.0:
+                em["fear"] = seen
+            if g:
+                eyes[n.id] = [raw, seen, round(g, 4), round(now, 2)]
+        if not g:
+            eyes.pop(n.id, None)
+            if mine is not None:
+                b.effects.remove(mine)
+            return
+        if mine is None:
+            mine = ["sedation", 0.0, 0.0, TAG]
+            b.effects.append(mine)
+        mine[1:] = [round(SED * g, 4), min(LAST_S, max(12.0, 2.5 * dtc)), TAG]
+        m = getattr(n, "mind", None)
+        if m is not None and hasattr(m, "stress"):
+            m.stress = max(0.0, f_(m.stress) - STRESS * g * dtc / BREATH_S)
+
+    @staticmethod
+    def bare(raw, was, fear):
+        """Her fear without the haze: raw as we knew it, moved as what we left her with (was) has moved since (to fear).  What
+        calmed that by a part calms this by the same part; a fright adds to it as the mind adds it, less the nearer to 1."""
+        if fear < was:
+            return raw * fear / was
+        if was >= 1.0:
+            return max(raw, fear)
+        return min(1.0, max(fear, raw + (1.0 - raw) * (fear - was) / (1.0 - was)))
 
     # ------------------------------------------------------------------------------------------------ the ledger, the hall
     def eco_units(self, hive, dev, res, occ):
@@ -625,7 +650,7 @@ class Censer(Kind):
                     tip="It breathes only above this. A Wright's service puts it back.")],
         verbs=[
             Verb("purge", "care", label="Purge the haze", when=lambda c: None if c.v["hz"] > HZ_CLEAR or c.v["breathing"] else "There is no haze.",
-                 tip="Opens the high vents: clean air in twenty seconds. They will be themselves again, and afraid."),
+                 tip="Draws the haze up and away: clean air in twenty seconds. They will be themselves again, and afraid."),
             Verb("brake", "sabotage", label="Brake the swing", hold=2.0, effect="(step)", alarm=Alarm(noise=("chain", 0.3)),
                  when=lambda c: "The swing is braked." if c.v["braked"] or c.v["capped"] else None,
                  tip="It cannot breathe by itself without its swing. A Keeper's pull on the chain lets it go."),
