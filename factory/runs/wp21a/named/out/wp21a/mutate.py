@@ -16,6 +16,7 @@ MUTS = [
  ("F3b holds' alarm heard in creative", HO, "        if AL.hidden(H, by):\n            return\n        st = hive", "        st = hive", P + ["sec_menu"], {}),
  ("F3c on_freed counts in creative", MG, "            if AL.hidden(self, by):\n                return\n", "", P + ["sec_menu"], {}),
  ("F4 the crown kept at the bound", DV, '"rescued": "released", "bound": "bound"}', '"rescued": "released"}', P + ["sec_bg_clock"], {}),
+ ("F4b the crown never taken off at the bound", DV, 'not in CROWNED or why in CROWN_STAYS', 'not in CROWNED or why == "bound" or why in CROWN_STAYS', P + ["sec_bg_clock"], {}),
  ("F5 the fuzz's fill does not push", FZ, "    H.devices.touch(dev, now=True)\n    return out", "    return out", FUZZ, {"FUZZ_SEED": "12345"}),
  ("F5 control", None, None, None, FUZZ, {"FUZZ_SEED": "12345"}),
  ("F7 an eased reading marks nothing", ME, "    def session_done(self,", "    def _no_session_done(self,", P + ["sec_goal_session"], {}),

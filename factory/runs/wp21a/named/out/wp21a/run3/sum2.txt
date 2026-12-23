@@ -1,0 +1,11 @@
+wp21a p01b_bg_b4 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235201_4922_p01b_bg_b4.log
+wp21a p02_crown_free rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235203_4963_p02_crown_free.log
+wp21a p05_crown_bound rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235204_5005_p05_crown_bound.log
+wp21a p06_junk rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235205_5045_p06_junk.log
+wp21a p07_bg_inherit rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235206_5100_p07_bg_inherit.log
+wp21a p08_trap_seed rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235207_5141_p08_trap_seed.log
+wp21a p09_memory_goal rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235218_5255_p09_memory_goal.log
+wp21a test_hollow_controls_fuzz rc=0 67s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235219_5301_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235326_7220_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 69s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235429_8411_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235538_9678_test_hollow_controls_fuzz.log

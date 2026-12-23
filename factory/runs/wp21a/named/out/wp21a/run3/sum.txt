@@ -1,0 +1,17 @@
+wp21a test_hollow_panel rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234907_1506_test_hollow_panel.log
+wp21a test_hollow_safety rc=0 41s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234915_1817_test_hollow_safety.log
+wp21a test_hollow_registry rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234957_2932_test_hollow_registry.log
+wp21a test_hollow_background rc=1 67s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234907_1507_test_hollow_background.log
+wp21a test_hollow_words rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235012_3185_test_hollow_words.log
+wp21a test_hollow_panel_client rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235023_3385_test_hollow_panel_client.log
+wp21a test_hollow_devices rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235031_3548_test_hollow_devices.log
+wp21a test_hollow_panel_math rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235035_3640_test_hollow_panel_math.log
+wp21a test_hollow_cantor2 rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235039_3719_test_hollow_cantor2.log
+wp21a test_hollow_economy rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235046_3804_test_hollow_economy.log
+wp21a test_hollow_econz rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235050_3853_test_hollow_econz.log
+wp21a test_hollow_framework2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235056_3976_test_hollow_framework2.log
+wp21a test_hollow_logistics rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235058_4032_test_hollow_logistics.log
+wp21a test_hollow_controls_fuzz rc=0 123s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234907_1508_test_hollow_controls_fuzz.log
+wp21a test_hollow_saves rc=0 77s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235059_4069_test_hollow_saves.log
+wp21a test_hollow_creative rc=0 179s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235014_3219_test_hollow_creative.log
+wp21a test_hollow_safety rc=0 293s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235110_4260_test_hollow_safety.log
