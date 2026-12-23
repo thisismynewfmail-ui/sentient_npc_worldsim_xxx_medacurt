@@ -39,10 +39,10 @@ ROW = dict(
          [["dev.st.sour", "==", 1]], [["dev.svc_h", ">=", 48.0]]]}, "w": 0.5, "dur": 6.0, "anim": "tend", "needs": {},
          "fn": "service", "unseen_h": 4.0, "claim": "dev", "ttl": 60.0,
          "boost": {"when": [["dev.sab", "is", True]], "w": 0.9}}],
-    verbs={"cup": "care", "rinse": "care", "feed": "care", "crop": "sabotage", "valves": "sabotage", "lift": "release",
-           "free": "release", "gel": "loot", "homegel": "loot", "salt": "loot"},
+    verbs={"cup": "care", "rinse": "care", "feed": "care", "speak": "care", "tap": "care", "crop": "sabotage",
+           "valves": "sabotage", "lift": "release", "free": "release", "override": "release", "gel": "loot", "homegel": "loot", "salt": "loot"},
     effects={"crop": "(step)", "valves": "stale:home", "gel": "take:hollow_gel:1", "homegel": "take:home_gel:1",
-             "salt": "take:salt:1"},
+             "salt": "take:salt:1", "override": "stop"},
     harsh={"on": "up"},
     mind={
         "modes": ("taste", "refuse", "feign", "nausea", "watch", "despair", "remember"),
@@ -76,5 +76,5 @@ ROW = dict(
         "lines": ("enter", "taste", "refuse", "feign", "nausea", "watch", "despair", "remember", "cup", "home", "foul", "sour",
                   "eased", "fed", "phrase")},
     social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
-    doctrine={"wants": {}, "gate": None}, distressing=True, live=False,
+    doctrine={"wants": {}, "gate": None}, distressing=True, live=True,
 )

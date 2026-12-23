@@ -1,64 +1,99 @@
 # Palate (`palate`)
 
-Status: planned, wave D2 (WP-D2.3). Its row (`sentient/hollow/kspec/palate.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: live, wave D2 (WP-D2.3). Row `sentient/hollow/kspec/palate.py`, machine `sentient/hollow/dev_palate.py`, words
+`sentient/hollow/klines/palate.py`, model `web/js/hollow/kind_palate.js`, pose `web/js/hollow/pose_palate.js`, its own
+checks `tests/kinds/palate.py`.
 
 The Hollow call it Ulehhssa-Oss, "the tasting fold".
 
 ## What it is
 
-A seat grown into the wall of the hive's gut. A small bone cup is offered, a spoonful she may refuse, and her face
-teaches the hive what people can stomach - in time, what her own home tastes like.
+A seat grown into the wall of the hive's gut. At the bottom of the factory the hive digests what it gathers - food from
+pockets and raided carts, the vaults' spoilage - into the grey-green gel its captives are fed. It does not know what
+people can stomach, so it asks: a woman sits in a fold of the gut, clothed, her forearms loosely cuffed in two troughs, her
+head free. A small bone cup on a jointed arm is held out, a spoonful of the last batch. She may take it or turn her head.
+Her face teaches the gut. In time it learns the taste of her own town, and that comfort is what the hive wants most:
+people who taste home stop refusing.
 
-At the bottom of the factory the hive digests what it gathers - food taken from pockets, grain from raided carts, the
-vaults' spoilage - into the grey-green gel of its vines, peristaltic bulges rolling a glowing slurry along the loops. It
-does not know what people can stomach, so it asks: a woman seated in a fold of the gut tastes each batch from a bone cup
-on a jointed arm (a spoonful she may refuse) and her face teaches the recipe. Then it learns to make the gel taste of
-her home - her mother's bread - so the herd stops refusing: comfort used as conditioning. The gut's crust is salt.
+## The chain
 
-## Where and how
+1. **Food goes in.** The belts bring it. When fewer than two items wait in the gut, a Drone feeds it by hand (`carry`,
+   2 food). A player may feed it real food too.
+2. **The gut turns.** Four items a game hour at full pace. Power, water and the hall's warmth slow it. Thin stores slow it
+   to what they give. It works with nobody in the fold; the ring that rolls along the coil is this pace.
+3. **An item becomes gel** by its own nutrition: 0.04 a point, times (1 + 0.5 x gel quality). A loaf has 6 points.
+   Food that has gone bad gives less, and shows as "foul".
+4. **Two items make a batch.** Between a tenth and a third of each batch the cup is held out. It stops at least 4 cm
+   short of her mouth and never touches her.
+5. **She answers.** An honest taste raises the hive's gel quality (`gel_q`) by up to 0.02 a game hour. Turning her head
+   takes up to 70 % of that away, a still face up to 60 %. Better quality means more gel an item, for every captive.
+6. **It learns her home.** `home[her town]` rises 0.05 a game hour. From 0.1 on, some batches taste of the town. They hush
+   her a little, and make her grieve.
+7. **Her stomach decides when it stops.** Nausea rises 0.05 a game hour, faster on foul food. At 0.4 the cup goes away by
+   itself. It comes back under 0.3. Nothing is ever forced.
+8. **Salt** crusts on the ribs, half as fast with nobody in the fold. The tray holds ten; a Drone clears it.
 
-* **Place:** deck 3 (the Engine Deck): the Gut Hall at the Vital Column's foot: a great coiled gut of translucent
-  flesh-resin loops along the deck under the food chute, with tasting folds at intervals.
-* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
-  itself a new machine.
-* **Places and pose:** 1, reclined (in a chair grown into the gut wall, head back on a rest, forearms in shallow troughs
-  with loose cuffs).
-* **Tended by:** Drones (feed the gut from the vaults and gullets), Wrights, Keepers.
+## The player at it
 
-## What it never does
+| control | class | what it does |
+|---|---|---|
+| Withdraw the cup | care | no more cups for this session |
+| Rinse | care | clean water: her thirst eases |
+| Feed the gut | care | your best sound food goes in: better gel for everyone |
+| Speak to her, Tap the trough | care | fixed words and taps; she hears them |
+| Lift the cup, Open the cuffs | release | the two steps that free her |
+| Loose the fold | release | the loud way: at once, and the hive hears |
+| Close the crop valve, Turn the crop's valves | sabotage | shut the crop, then the three valves in the order their glyphs pulse: every home flavour goes stale |
+| Draw a portion of gel, Draw a Gel of her town, Take salt | loot | from the vault and the tray. The named pot is proof to her family that she lives |
 
-She may refuse every batch and can always turn her head away; the cup withdraws above nausea 0.4 - never retching; no
-carrion; the home flavour's hush fades after release.
+No control makes it work her harder. A wrong valve order gurgles; three wrong ones lock the valves for a while. A Wright's
+service opens the crop and sets the valves back.
+
+## Place, model and pose
+
+* **Place:** deck 3, the Gut Hall at the Vital Column's foot (`landing_d3`), two or three in a hive, each with its back
+  to the great gut. A chair-shaped block, a stand cell in front, one place.
+* **Model:** one organism: a coil of roped muscle in bone hoops with lit panes, a ribbed fold with the seat in it, two
+  troughs with loose cuffs, a jointed arm with the cup, a crop with three toggles, a salt crust. The ring on the coil,
+  the pane light, the arm, the toggles and the crust are all drawn from the machine's real state. Far away it is a plain
+  hull of the same outline with its glow.
+* **Pose `palate`:** reclined, clothed, knees together, head on a rest. Her head turns away when she refuses.
 
 ## The row
 
 | | |
 |---|---|
 | block | 511 `hdev_palate` "Palate", chair, light 4 |
-| decks, halls | 3: `landing_d3` |
-| tier | A |
-| places | 1, pose `palate` |
-| release | "Open the cuffs" |
+| tier, places | A, 1 (pose `palate`) |
+| release | "Open the cuffs", 2 s |
 | power | 0.005 a place at work, let go second when a deck runs short |
-| makes a game hour | gel 0.16, salt 0.03, gel_q 0.02, home 0.05 |
+| makes a game hour | gel 0.96, salt 0.15, gel_q 0.02, home 0.05 |
 | uses a game hour | food 4, water 0.05 |
 | holds | adds room for salt 6, gel 10; a tray of gel 4, salt 10 |
-
-How the rates are read: four items digested a game hour; the taster's face teaches gel_q and home.
+| session | at most 4 game hours; sooner when her nausea reaches 0.4 |
+| who | strain under 0.25, energy over 0.7; cooking and thoughts of home make her apt |
+| chores | `carry`, `collect` (Drone), `service` (Wright), and the shared `repair`, `regrow` |
 
 The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
 
 | key | step | what it says |
 |---|---|---|
-| `bt` | 0.1 | the batch, 0..1 |
-| `home` | 0 | a batch of her own home |
-| `cup` | 0 | the cup is offered |
-| `gel` | 0.1 | the gel, 0..1 |
-| `sour` | 0 | the batch soured |
-| `clue` | 0 | the ferment's order |
+| `bt` | 0.1 | how far the batch in the crop is, 0..1 |
+| `home` | 0 | this batch tastes of a town |
+| `cup` | 0 | the cup is held out to her |
+| `gel` | 0.1 | how full the hive's gel vaults are, 0..1 |
+| `sour` | 0 | the crop's valves have been turned |
+| `clue` | 0 | the order its glyphs pulse in |
 
-Its files: `sentient/hollow/kspec/palate.py`, `sentient/hollow/dev_palate.py`, `sentient/hollow/klines/palate.py`,
-`web/js/hollow/kind_palate.js`, `web/js/hollow/pose_palate.js`, `tests/kinds/palate.py`. The design: plan.md WP-D2.3,
-controls.md 4.3.5, client_arch.md 6.27, integration.md 2.1-2.3 (docs/factory-design/design/).
+Gel itself never lies in the fold: it goes straight to the vaults on the belts, so the pot on the model shows the vault.
+
+## Her mind
+
+Modes: `taste`, `refuse`, `feign`, `nausea`, `remember`, and the shared `watch` and `despair`. Will flags: `refuse` and
+`feign`, by the factors above; out of the world she counts as 0.15 and 0.05. Events: `cup`, `home`, `foul`, `sour`,
+`eased`, `fed`, and the player's words.
+
+## What it never does
+
+It never touches her mouth, never forces a spoonful and never feeds her carrion. The cup goes away before she can be sick.
+The hush of the home flavour is capped at 0.6 and fades after release. She stays dressed, and nothing here harms her for good.
