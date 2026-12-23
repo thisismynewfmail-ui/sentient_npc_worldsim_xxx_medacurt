@@ -35,3 +35,5 @@ Status log (UTC, Dec 23)
 - 10:25 done: see report.md. Not run: --world, floor2, castes2 (not in the tree).
 
 - repair done (11:40): see report.md 'After the repair'. Findings all confirmed; server and client fixed; suites, galleries, owncheck run.
+
+- repair 2 done (12:25): three findings confirmed and fixed; see report.md 'After repair 2'.

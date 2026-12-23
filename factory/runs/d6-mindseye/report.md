@@ -85,3 +85,40 @@ The machine's silhouette, seat, crown and plans differ from the first build (des
 
 ## Blocked
 Nothing in the package itself. Outside it: the anchor block still drawn (fp/kitc), the runner's tray, the panel suite's empty stand-in hive, kindspec.py's import of life.mind, ECO._fail in the fuzz suite. The --world, floor2 and castes2 runs wait for their code to land.
+
+# After repair 2 (Dec 23)
+
+All three findings were real; I reproduced the two server ones and saw the third in the verifier's sheet. All are fixed on fp/d6-mindseye, each with a check that a mutation turns red. After merging the newest factory-next the panel, registry, cantor2, minds2, mind, pose, fit, client and shader gates pass. The per-kind runner is still red on 2 lines (U-E), and seven shared suites are red: words and economy fail the same way without the Lathe, the other five are explained under acceptance.
+
+## Commits
+- 022f4ab4 WP-D6.4 mindseye repair 2: one end for the drawing, one tool a design, no refused smear, the ignition's figure
+- fad1ee14 Merge factory-next at ecde7dd3 into fp/d6-mindseye
+- 85ed8927 hollow, the Mind's-Eye Lathe: where a loading arm takes the slate and lays the tool
+
+## Acceptance (this replaces the lists above)
+- **verifier's probes q3 / gr / ue**: before: 19 of 40 smears and 19 of 40 slates refused; tools worn past the end; 2.306 tools for 2.01 designs. After: 0 and 0 refused; nothing worn or drawn past the end; 2.013 for 2.01
+- **own checks, seeds 1 and 9, and in the runner**: pass. New: 24 acts at fractional seconds with the monitor's count; the session's end; the price of a design out of the world at 20 s and 120 s beats; the ignition's figure
+- **mutations of the new code**: 4 of 5 turned a check red. The fifth (only the rounding put back) stays green because the act itself now also ends a drawing that waits whole; with both taken out it is red
+- **test_hollow_kind.py --kind mindseye**: RED: 175 ok, 2 failed, 1 skipped. Both U-E, as before: the runner never empties the one-slate tray and does not count the tools its Drone lays on the shelf. Run on the runner's bed with both counted: 0.1500 designs in the first hour, and over 61 h 7.869 designs for 7.869 tools
+- **test_hollow_panel.py, _panel_kind.py --kind mindseye; _registry; _cantor2 --kind; _people --kind; _nopreg; _lines; _devices; _framework2; _minds2 and _captive_mind --no-world; _shaders --kinds (browser)**: pass (panel, registry and cantor2 were red before the merge)
+- **test_hollow_controls_fuzz.py --kind mindseye**: RED: 3, all from S4's call of ECO._fail, which does not exist; --kind loom on factory-next crashes on the same call. Care against a twin is not judged there; my own checks and the panel suite do judge it
+- **test_hollow_factory_client.py --kind mindseye**: RED: 1: the renderer's own bytes a device, 622.9. On factory-next the same line fails for one kind alone (loom 711.6, cradle 718.9) and passes for all kinds together. The Lathe's own frame makes 0 bytes
+- **test_hollow_words.py; test_hollow_economy.py**: RED: 1 each, and 1 each on factory-next. The word hits are in devices.py and kindspec.py
+- **test_hollow_safety.py**: RED: 4, factory-next 3. The extra: opening the panel makes st.clue, which the suite counts as a change
+- **test_hollow_creative.py**: RED: 2, factory-next 1. The extra: I-ALARM frees at once, but the Lathe's free waits for the whiskers to be lifted
+- **test_hollow_growth.py**: RED: 9, factory-next 8. The extra: 'a non-live kind is never grown', which counts every factory kind as a shell
+- **devkit check_fit.py (default modes), check_pose.py, check_mind.py, client/run.py --tree <worktree>**: pass: 0 failures; 9 draws, 13,834 triangles (13,966 in the busiest state, limit 14,000)
+- **devices gallery, device sheet: as committed, and a scratch copy with the ignition on the slab**: both read by eye: the claw and the cut stone are legible by day and night. out/d6-mindseye/r2 and r2ig. People gallery not run again (the pose is unchanged)
+- **--world, test_hollow_floor2.py, test_hollow_castes2.py**: NOT RUN: the two suites are not in factory-next; I did not try --world, which the merged runner now mentions
+- **owncheck, signatures**: CLEAN (7 files); 3 of 3 new commits signed
+
+## Findings and open points
+FINDINGS. (1) Refused smear or slate: CONFIRMED. The time the drawing stops is no longer rounded, and _spare() ends it at the act's own clock when the plan waits whole. (2) Tools worn past her session's end: CONFIRMED. One rule, last_t(), now serves the drawing, the monitor's flag, panel, lamp, slab and tools. Past the end the panel says nothing more is asked of her. (3) The ignition's figure: CONFIRMED as a reading risk. The round globe on a shaft is gone: a faceted stone sits in the split top of the stem, under four jointed horns bent over it like a claw. My first redraw closed into an oval, so I dropped it.
+OPEN: the finished slate is not drawn in the tray (LESSONS 138 wants whole pieces seen there). The kind is at its class limit of 9 draws, so it needs a merged mesh and a new st key; I did not start it. At 30 m by night the slab is still faint. The gallery still shows the grey anchor block because it draws its own stand-in; by the merged code the game leaves it out (the block carries `bare`), but I have not seen that in a running game. The kind has not been run in a whole world.
+A long run gives about 0.129 designs an hour, not 0.15, because each woman lies about half an hour past her three before she is let up. The runner's 2 % bound over more than one session cannot hold for this kind even with the tray emptied.
+
+## Deviations
+The Lathe pays for its tools itself (ECO.draw, by what was drawn) and asks the settle for only 1e-9 a game hour, so that the settle still says whether the hoard has any. This goes further than the finding asked: the settle charges whole beats, so with the end fixed alone a remote hive still paid 2.16 tools for 1.35 designs at 120 s beats. KIND.out and KIND.in were added for the coming loading arm (LESSONS 138).
+
+## Blocked
+Nothing in the package. The runner's U-E lines and the shared suites named above need changes outside my files (needs.md).
