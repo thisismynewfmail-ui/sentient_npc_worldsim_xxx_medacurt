@@ -7,12 +7,12 @@
    "title": "WP-D2.4 `orchard` - Replenishment Orchard",
    "device": "orchard",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/from_coordinator.md in full, its newest entry first. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared: use only a folder of your own name in it."
   }
  },
  "id": "d2-orchard",
- "run": "wf_9f6afd66-c02",
- "started": "2026-12-23T12:43:29.276Z",
+ "run": "wf_3557ab0d-7f5",
+ "started": "2026-12-23T23:50:20.285Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a04366e91542bfc80",
+   "a0e19e66c65d0fe4f",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-orchard",
- "head": "81e8b5574dbcc6fcd1b17dac8ba80eaf5db6b7a8",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:04Z"
+ "head": "082fc825913f782b916ad0cad6aecb2fefb207b4",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:58Z"
 }
