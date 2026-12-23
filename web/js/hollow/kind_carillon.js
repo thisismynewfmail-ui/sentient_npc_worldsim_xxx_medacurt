@@ -531,7 +531,7 @@ const KIND = {
     const vein = dev.glowK * ((f.full ? 0.46 : 0.8) + 0.07 * live * (1 + Math.sin(dev.ph)) + 0.12 * s.hold);
     s.dim += glowStep(vein - s.dim);
     for (let i = N; i < N + 7; i++) bc[i * 3 + 1] = s.dim;
-    v.bandDv.uI += glowStep((stirs ? 1 : 0.3) - v.bandDv.uI);
+    v.bandDv.uI += 0.18 * glowStep((stirs ? 1 : 0.3) - v.bandDv.uI);      // (slowly: it multiplies signs that are stepping too)
     v.bands.count = nb;
     v.bands.instanceMatrix.needsUpdate = true; v.bands.instanceColor.needsUpdate = true;
     if (!f.full) return;
