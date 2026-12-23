@@ -1,0 +1,20 @@
+# hrun d3-carousel-v light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/verify/fit/kind_carousel.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client --slot 0
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  queued 2026-12-23T11:26:18+00:00
+# start 2026-12-23T11:28:07+00:00 on light3
+ok   the kind builds and runs, the pose is registered (no errors)
+     26914 points of the machine within her reach, 576 moments; seat at (2.60, 0.32, 0.00)
+ok   no solid part of the machine deeper than 20 mm inside her body
+     touching her (allowed): wheel.bone | hand (holds on) 7.4 cm; att:chitin (instanced) | torso 6.2 cm; att:chitin (instanced) | thigh 2.2 cm; att:chitin (instanced) | hand (holds on) 0.8 cm
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.278 wheel.chitin       hand R 0.282 wheel.chitin       back nothing within 0.3    soles 0.03 / 0.03 over wheel.chitin
+  1.50 m, state 2   hand L 0.278 wheel.chitin       hand R 0.282 wheel.chitin       back nothing within 0.3    soles 0.03 / 0.03 over wheel.chitin
+  1.67 m, state 1   hand L 0.126 wheel.bone         hand R 0.125 wheel.bone         back 0.279 wheel.chitin       soles 0.03 / 0.03 over wheel.chitin
+  1.67 m, state 2   hand L 0.126 wheel.bone         hand R 0.125 wheel.bone         back 0.279 wheel.chitin       soles 0.03 / 0.03 over wheel.chitin
+  1.92 m, state 1   hand L 0.046 wheel.bone         hand R 0.045 wheel.bone         back 0.239 wheel.bone         soles 0.03 / 0.03 over wheel.chitin
+  1.92 m, state 2   hand L 0.046 wheel.bone         hand R 0.045 wheel.bone         back 0.239 wheel.bone         soles 0.03 / 0.03 over wheel.chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+0 failure(s)
+# rc=0  264s (after 109s in the queue)

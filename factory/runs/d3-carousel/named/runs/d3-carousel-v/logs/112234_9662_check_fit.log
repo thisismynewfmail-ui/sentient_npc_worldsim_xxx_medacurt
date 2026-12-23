@@ -1,0 +1,24 @@
+# hrun d3-carousel-v light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py carousel --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  queued 2026-12-23T11:22:34+00:00
+# start 2026-12-23T11:22:34+00:00 on light3
+ok   the kind builds and runs, the pose is registered (no errors)
+     26914 points of the machine within her reach, 576 moments; seat at (2.60, 0.32, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       wheel.bone | torso                   9.5 cm at (2.62, 1.12, -0.06)   1.92 m, slim, endure; 8100 points
+       wheel.bone | upper arm               9.2 cm at (2.59, 1.15, 0.35)   1.50 m, broad and long-haired, endure; 1668 points
+       wheel.bone | forearm                 9.2 cm at (2.60, 1.15, 0.35)   1.67 m, broad and long-haired, endure; 1954 points
+       wheel.bone | shin+foot               5.1 cm at (2.67, 0.35, 0.09)   1.92 m, broad and long-haired, endure; 29 points
+     touching her (allowed): att:chitin (instanced) | hand (holds on) 12.9 cm; att:chitin (instanced) | forearm 12.6 cm; att:chitin (instanced) | upper arm 10.5 cm; att:chitin (instanced) | torso 9.6 cm; wheel.bone | hand (holds on) 9.4 cm; wheel.bone | shin+foot (stood on) 5.0 cm; att:chitin (instanced) | thigh 4.5 cm; wheel.chitin | shin+foot (stood on) 0.6 cm
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.270 wheel.chitin       hand R 0.275 wheel.chitin       back nothing within 0.3    soles 0.03 / 0.03 over wheel.chitin
+  1.50 m, state 2   hand L 0.274 wheel.chitin       hand R 0.290 wheel.chitin       back 0.296 wheel.chitin       soles 0.02 / 0.02 over wheel.chitin
+  1.67 m, state 1   hand L 0.114 wheel.bone         hand R 0.138 wheel.bone         back 0.269 wheel.chitin       soles 0.03 / 0.03 over wheel.chitin
+  1.67 m, state 2   hand L 0.113 wheel.bone         hand R 0.138 wheel.bone         back 0.269 wheel.chitin       soles 0.02 / 0.02 over wheel.chitin
+  1.92 m, state 1   hand L 0.034 wheel.bone         hand R 0.058 wheel.bone         back 0.228 wheel.bone         soles 0.03 / 0.03 over wheel.chitin
+  1.92 m, state 2   hand L 0.033 wheel.bone         hand R 0.058 wheel.bone         back 0.228 wheel.bone         soles 0.02 / 0.02 over wheel.chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+# rc=1  200s (after 0s in the queue)

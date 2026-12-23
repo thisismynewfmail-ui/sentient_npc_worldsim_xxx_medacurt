@@ -1,0 +1,77 @@
+# hrun d3-carousel-v timed 600 :: python3 -B tests/test_hollow_panel.py --kind carousel
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server  queued 2026-12-23T11:36:08+00:00
+# start 2026-12-23T11:36:08+00:00 on heavy01
+== carousel (sentient.hollow.dev_carousel), seed 621372564
+ok   carousel has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_carousel)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig d1a36a99, 43 widgets: {'bars': 2, 'button': 6, 'dial': 4, 'flow': 1, 'gauge': 2, 'lamp': 3, 'list': 1, 'log': 1, 'meter': 6, 'note': 3, 'readout': 5, 'ring': 1, 'section': 2, 'seq': 2, 'slotmap': 1, 'spark': 1, 'strip': 1, 'vitals': 1}
+     verbs: {'care': ['dial', 'halt', 'mute'], 'hive': ['restart', 'turn', 'unjam'], 'loot': ['band'], 'release': ['cuffs', 'free', 'lock', 'override'], 'sabotage': ['cloud', 'jam', 'ov_open', 'ov_push']}
+     effects: {'cloud': '(step)', 'jam': 'jam', 'band': 'take:hive_band:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.bell at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.2']
+ok   care     dial.grip at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     dial.horn at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     dial.lancet at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 1']
+ok   care     halt      at None in held    -> ok 'The pawl drops at the next tooth. The arms fold.'; log ['The wheel halted at plate']
+ok   care     mute      at None in held    -> ok 'The clapper hangs wrapped. It swings and says nothing.'
+ok   loot     band      at None in machine -> ok 'A soft ring comes off the stack, its light still asleep.'
+ok   release  cuffs     at 1 in held    -> ok 'Both cuffs fall open. She rubs her wrists.'
+ok   release  free      at 1 in held    -> ok 'The plate sinks to the floor and she steps off it.'
+ok   release  lock      at 0 in held    -> ok 'The ratchet takes. The wheel leans into it and swings to rest.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   sabotage cloud     at 1 in tamper  -> ok 'The glyphs swim. The hive no longer trusts what it knew of her.'; record lv 0.05 fx (step); log ['A ledger entry clouded']
+ok   sabotage jam       at None in tamper  -> ok 'The ratchet bites the wedge and groans. Six empty plates stand still.'; alarm +0.10; record lv 0.05 fx jam
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+[hollow] a panel verb refused on carousel (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 11}))
+ok   a creative (unseen) player: 0 sabotages answered Counter(), no alarm, no record
+     [verbs 1.0 s]
+-- words
+ok   I-WORDS: 930 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 14191 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.389, 7), 'machine': (0.132, 1), 'hive': (0.071, 1), 'tamper': (0.071, 2), 'looks': (0.04, 1)}
+ok   live: the message after 5 s, held tab: 365 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 365 bytes <= 1536
+     [size 0.5 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 1.3 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 60 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on carousel (bad arg): 'lock' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on carousel (hold out of order): 'band' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 621372564: {'verb': 391, 'refused': 99, 'out_offered': 1409, 'ok': 292, 'work': 176, 'quiet': 64, 'lever': 29, 'fill': 131, 'junk': 109}
+     [walks 8.4 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: carousel out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: carousel out after 1 of its steps (['lock']): no worse ([])
+ok   I-PREFIX: carousel out after 2 of its steps (['lock', 'cuffs']): no worse ([])
+ok   I-PREFIX: carousel out after 3 of its steps (['lock', 'cuffs', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: carousel's release sequence driven step by step frees her (driven)
+     [prefix 0.5 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 6 offered verbs against their twins over their windows: nobody worse
+     [care 3.6 s]
+-- browser
+ok   the browser draws every widget of every tab (116; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (18 acts of 8 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.8 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== carousel: 1 FAILED in 16.8 s
+FAILED ['carousel']: 1 kinds in 16.8 s (carousel)
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.389, 7), 'machine': (0.132, 1), 'hive': (0.071, 1), 'tamper': (0.071, 2), 'looks': (0.04, 1)}
+# rc=1  19s (after 0s in the queue)

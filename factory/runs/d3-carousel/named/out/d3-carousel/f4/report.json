@@ -1,0 +1,332 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:13:13.639Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "carousel": {
+   "label": "Grading Carousel",
+   "live": true,
+   "kind": "carousel",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "carousel occupied - day",
+     "bad": false
+    },
+    {
+     "label": "carousel occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "carousel occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "carousel empty - night",
+     "bad": false
+    },
+    {
+     "label": "carousel working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "carousel stand-ins at night (6/6 figures)",
+     "bad": false
+    },
+    {
+     "label": "carousel occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "carousel occupied - 70 m (tier 2, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "carousel close look - day",
+     "bad": false
+    },
+    {
+     "label": "carousel close look - night",
+     "bad": false
+    },
+    {
+     "label": "carousel hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "carousel a chore: wright, receive (guide)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "carousel_p0",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "carousel_p1",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "carousel_p2",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "carousel_p3",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "carousel_p4",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "carousel_p5",
+     "k": "carousel",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.088,
+    "hue": 124,
+    "n": 17306,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 6,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 6
+   },
+   "near": {
+    "draws": 13,
+    "tris": 29994,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 13,
+     "tris": 29994
+    }
+   },
+   "staticVerts": 5010,
+   "farVerts": 4692,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "receive",
+    "style": "guide",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "guide",
+     "fwd": 0.6,
+     "up": 1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 597.8,
+    "withKg": true
+   },
+   "mergeMs": 370.8,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 13 draws <= 14, 29994 tris <= 30000 (alone: 13 draws, 29994 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 29994"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 5010 <= 32000, far 4692 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 8.80 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 124 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 6 crowd figures for 6 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (carousel/endure, carousel/endure, carousel/endure, carousel/endure, carousel/endure, carousel/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 597.8 ms (with its geometry merge); merges 370.8 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {
+  "carousel": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.out"
+   },
+   "lock": {
+    "ok": false,
+    "pv": 2,
+    "state": "lock",
+    "why": "no glyph lock in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "pv": 2,
+    "state": "hold",
+    "why": "no hold-to-confirm verb in this panel"
+   }
+  }
+ },
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.153,
+  "updateP95": 0.3,
+  "frameMs": 0.173,
+  "crowdFigures": 6,
+  "draws": 14,
+  "tris": 30780,
+  "programs": 45
+ },
+ "layouts": {
+  "carousel.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "carousel occupied - day",
+    "carousel occupied - hive night",
+    "carousel occupied - night, another side",
+    "carousel empty - night",
+    "carousel working state, close (demo.st2)",
+    "carousel stand-ins at night (6/6 figures)",
+    "carousel occupied - 30 m (tier 0)",
+    "carousel occupied - 70 m (tier 2, 2 beacons)",
+    "carousel close look - day",
+    "carousel close look - night",
+    "carousel hive power failing (pw 0.1)",
+    "carousel a chore: wright, receive (guide)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 15
+ }
+}

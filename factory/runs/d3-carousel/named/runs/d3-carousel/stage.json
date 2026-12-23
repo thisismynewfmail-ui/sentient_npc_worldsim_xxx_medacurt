@@ -1,0 +1,36 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-carousel",
+   "title": "WP-D3.1 `carousel` - Grading Carousel",
+   "device": "carousel",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d3-carousel",
+ "run": "wf_5f6ea140-b5b",
+ "started": "2026-12-23T12:43:16.887Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "ae3967c2e5e030452",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-carousel",
+ "head": "c7b9cfbfb8d1e6dafbac5d03f7e82d1abaf460f3",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T13:04Z"
+}

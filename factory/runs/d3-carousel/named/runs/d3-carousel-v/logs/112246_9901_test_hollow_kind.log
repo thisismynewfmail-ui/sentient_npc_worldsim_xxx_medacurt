@@ -1,0 +1,158 @@
+# hrun d3-carousel-v light 900 :: python3 -B tests/test_hollow_kind.py --kind carousel
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server  queued 2026-12-23T11:22:46+00:00
+# start 2026-12-23T11:22:46+00:00 on light2
+
+== carousel (seed 77)
+ok   U1   its own class is registered: dev_carousel.Carousel (the row's module: dev_carousel)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['act', 'jam', 'k', 'lock', 'mute', 'pane', 'tq']
+ok   U2   body.pain moved +0.0313 in 1.00 gh (moved by events: only its cap 0.2 is promised)
+ok   U2   body.spo2 moved -0.5770 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   med.grade moved +2.3913 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   med.strain moved +0.0100 a gh (the mean of 6 women); the row says +0.0100 (off by -0.0000, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 36 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (42 gh in it, let out 90 times, put back 90 times)
+ok   U3   every cap holds at its peak (body.pain 0.050, body.spo2 98.000, med.grade 2.684, med.strain 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'bander' reached her 12 times (first in fights + panics + bears it + drifts): feel:sadness, memory
+ok   U4   'bell' reached her 18 times (first in fights + panics + bears it + drifts): feel:fear, feel:surprise, memory, mode
+ok   U4   'gate' reached her 1 times (first in a day of it): feel:fear, mode
+ok   U4   'horn' reached her 14 times (first in fights + panics + bears it + drifts): feel:anger
+ok   U4   'lancet' reached her 13 times (first in fights + panics + bears it + drifts): feel:disgust, mode
+ok   U4   'pane' reached her 17 times (first in fights + panics + bears it + drifts): feel:curiosity, mode
+ok   U4   'still' reached her 2 times (first in a woman in it: lock): feel:hope, mode
+ok   U4   'weigh' reached her 16 times (first in fights + panics + bears it + drifts): feel:shame
+ok   U4   every word it sends is in the table
+ok   U5   it makes towndust: 1.200 in 1 game hours
+ok   U5   its tray holds 0.000 of towndust (at most None)
+ok   U5   and nothing of it is lost or made on the way home: 3.2000 before, 3.2000 after; the bank 3.200 -> 3.200
+ok   U5   the ledger counts 1.2000 of it made, and 1.2000 came home
+ok   U5   fx hollow_jam is sent (empty: jam)
+ok   U5   fx hollow_startle is sent (fights + panics + bears it + drifts)
+ok   U5   the browser knows each of them
+ok   U6   dial (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:carousel:1.p.bell (new) 0.2
+ok   U6   halt (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:carousel:1.proc.bt (new) []; hive.devices.h1:carousel:1.proc.day (new) -1; hive.devices.h1:carousel:1.proc.halt (new) true
+ok   U6   mute (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:carousel:1.st.mute 0 -> 1
+ok   U6   band (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:carousel:1.proc.bt (new) []; hive.devices.h1:carousel:1.proc.day (new) -1; hive.devices.h1:carousel:1.proc.halt (new) false
+ok   U6   cuffs (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   lock (release) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:carousel:1.proc.lock_t (new) 5005.0; hive.devices.h1:carousel:1.st.lock 0 -> 1; women.w0.hold.end_t 5052 -> 5050
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:carousel:1.occ[0] "w0" -> null; hive.devices.h1:carousel:1.proc.lock_t (new) 5005.01; hive.devices.h1:carousel:1.proc.pt 5005 -> 5005.01
+ok   U6   cloud (sabotage) is offered in 1 states (REACH) and does what it says: hive.ledger.w0.t 4950 -> 0
+ok   U6   jam (sabotage) is offered in 2 states (empty) and does what it says: hive.devices.h1:carousel:1.jam (new) true; hive.devices.h1:carousel:1.proc.stopped (new) true; hive.devices.h1:carousel:1.st.jam 0 -> true
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:carousel:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['st']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 14 keys in the world and out of it
+ok   U7   vals of nobody: the same 14 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 244 numbers, 15 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 256 numbers, 9 of them moved
+ok   U9   0.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 5 sessions the kind itself reads 5 and writes 5 (6 out; with the framework's 5 and 5)
+ok   U-E  of what comes by the event it made anatomy, census, ledger, reflex, towndust within two hours
+skip U-E  grade: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+ok   U-E  stopped at body.spo2 <= 94.0, it takes her no further
+ok   U-E  stopped at body.unconscious is True, it takes her no further
+ok   U-W  falter 1.0 against 0.0: change of dev.proc.s[0].rd[0] 0.65 against 1, x 0.650; reads says x (1 - 0.35 falter), x 0.65
+ok   U-W  out of the world falter is mind.bg's 0.15: change of dev.proc.s[0].rd[0] 0.9475, and 0.9475 in it at that will
+ok   U-C  chores in a factory hive: collect, regrow, repair, restart, service, turn, unjam
+ok   U-C  collect: not to be done at a machine just made
+ok   U-C  collect: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  collect: done by a drone: hive.devices.h1:carousel:1.tray.census 12 -> 6
+ok   U-C  collect: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:carousel:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:carousel:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:carousel:1.fault true -> false; hive.devices.h1:carousel:1.fault_t (gone) 5000.0; hive.devices.h1:carousel:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:carousel:1.proc.bt (new) []; hive.devices.h1:carousel:1.proc.day (new) -1; hive.devices.h1:carousel:1.proc.halt true -> false
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:carousel:1.p_low true -> false
+ok   U-C  service: closed when it is done
+ok   U-C  turn: not to be done at a machine just made
+ok   U-C  turn: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  turn: done by a keeper: hive.devices.h1:carousel:1.proc.hand (new) true; hive.devices.h1:carousel:1.proc.hand_t (new) 5000.0
+ok   U-C  turn: closed when it is done
+ok   U-C  unjam: not to be done at a machine just made
+ok   U-C  unjam: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  unjam: done by a wright: hive.devices.h1:carousel:1.jam (gone) true; hive.devices.h1:carousel:1.proc.stopped (gone) true; hive.devices.h1:carousel:1.st.jam true -> 0
+ok   U-C  unjam: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 6 modes is reached by her own scores: endure (fights + panics + bears it + drifts), panic (fights + panics + bears it + drifts), plead (fights + panics + bears it + drifts), watch (fights + panics + bears it + drifts), falter (fights + panics + bears it + drifts), whisper (fights + panics + bears it + drifts)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   4 places it touches her, none of them intimate: ['l_forearm', 'l_hand', 'r_forearm', 'r_hand']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  a one hour grading writes her ledger entry, c 1.00
+ok   OWN  the entry is timed at the end of six swings: got 50, want 50 (off by +0, allowed 2.5)
+ok   OWN  all five grades are read ({'build': 0.289, 'stamina': 0.581, 'voice': 0.351, 'nerve': 0.436, 'mind': 0.638, 'c': 1.0})
+ok   OWN  her med carries the same grade
+ok   OWN  a newcomer leaves 0.2 of town dust (0.200)
+ok   OWN  a band is closed and its row stands in the census (h1/w0)
+ok   OWN  the bell teaches the hive a reflex: got 0.04, want 0.04 (off by +0, allowed 0.002)
+ok   OWN  a new build teaches it anatomy: got 0.06, want 0.06 (off by +0, allowed 0.002)
+ok   OWN  muted, her nerve is not read and no reflex is learned
+ok   OWN  muted, no bell reaches her
+ok   OWN  with every dial at its floor the entry is not trusted (c 0.30)
+ok   OWN  falter costs stamina a third: got 0.378, want 0.37765 (off by +0.00035, allowed 0.02)
+ok   OWN  falter costs voice a third: got 0.228, want 0.22815 (off by -0.00015, allowed 0.02)
+ok   OWN  falter costs nerve a third: got 0.316, want 0.3159 (off by +0.0001, allowed 0.02)
+ok   OWN  falter leaves her build alone: got 0.289, want 0.289 (off by +0, allowed 0.00578)
+ok   OWN  torque 0.1, in sight, no Keeper: the wheel stands (0.000)
+ok   OWN  the player's hand does not turn it
+ok   OWN  the hive's hand does
+ok   OWN  hand-turned it makes two swings an hour: got 1, want 1 (off by +2.22e-16, allowed 0.06)
+ok   OWN  and she is still on it
+ok   OWN  after one swing she stands at the next station
+ok   OWN  on the same ring: got 2.60029, want 2.6 (off by +0.0002892, allowed 0.052)
+ok   OWN  halted, the wheel stops exactly at a station (2.000)
+ok   OWN  a halt never lengthens her stay
+ok   OWN  the eased grading counts as done, less surely (c 0.25)
+ok   OWN  the ratchet is never to be jammed under a rider
+ok   OWN  lock, cuffs, plate: she is let down
+ok   OWN  empty, it may be jammed
+ok   OWN  a second reading that disagrees is noted
+ok   OWN  and marked in her entry
+ok   OWN  one far step and forty agree on the phase: got 4.8, want 4.8 (off by -3.553e-15, allowed 0.096)
+ok   OWN  and on what her hand did: got 0.01, want 0.01 (off by -1.735e-18, allowed 0.0002)
+ok   OWN  a halt met by a rounding, the ratchet locked: it stands on the tooth (1.0)
+ok   OWN  while the floor spares her the wheel reads nothing of her (2.64 swings on)
+ok   OWN  her modes are registered (6)
+ok   OWN  the gates lead where the halls lie
+ok   carousel (seed 77): 149 ok, 0 failed, 2 skipped, 5.1 s (U-W 0.88, U3 0.79, U4 0.69)
+# rc=0  6s (after 0s in the queue)

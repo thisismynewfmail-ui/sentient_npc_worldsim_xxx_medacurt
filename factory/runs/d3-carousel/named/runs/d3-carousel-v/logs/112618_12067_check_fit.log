@@ -1,0 +1,4 @@
+# hrun d3-carousel-v light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/verify/fit/kind_carousel.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client --slot 2
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  queued 2026-12-23T11:26:18+00:00
+# start 2026-12-23T11:26:18+00:00 on light4
+# rc=124  501s (after 0s in the queue)

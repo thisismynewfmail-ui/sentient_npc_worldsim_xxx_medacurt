@@ -1,0 +1,9 @@
+# hrun d3-carousel-v browser 580 :: /opt/node22/bin/node tools/hollow_people_gallery.mjs --only holds,standins --kinds carousel --zoom .8 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel-v/ppl
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-client  queued 2026-12-23T11:25:54+00:00
+# start 2026-12-23T11:25:54+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel-v/ppl
+poses: 31 registered (carousel shelfward lavage drover consoler mimic lexicon ignition lung orrery spinneret thorn bellows bloom orchard arbour healer inmost lattice murmur galvanic stepmill galley yoke palate somnarium mindseye mirrorhands throatway vigil ganglion); kinds seating someone: 40
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel-v/ppl/hollow_holds.png  (145 rows)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel-v/ppl/hollow_standins.png  (40 kinds)
+browser console clean
+# rc=0  218s (after 0s in the queue)
