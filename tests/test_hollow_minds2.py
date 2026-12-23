@@ -28,7 +28,8 @@ feelings, body text, words from a per-kind text module, a first-sight kind), on 
   D4  the Memory Loom's gaps told only while they last; D8 the lasting harm counts only distressing kinds;
   W   a world with hives (~25 s): no error, the minds tick with the v2 context, the records are bounded.
 
-    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_minds2.py [--no-world] [seed]
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_minds2.py [--no-world | --unit] [seed]
+    ... --kind <key>[,<key>]        M1, M2, M4 and M7 for these kinds alone
 """
 import json
 import math
@@ -261,6 +262,45 @@ def harvest_texts(H):
 
 
 # ====================================================================== M4 - the tables and the rows
+def row_against_tables(k):
+    """What the built tables say of a live MindSpec kind against its row (load_minds' and the loaders' work), and what a
+    captive of a live kind may never lack: a line for every key the row names, words, pains, a persona."""
+    m = KS.SPECS[k]["mind"]
+    bad = []
+    modes, hm, rows = tuple(m["modes"]), m.get("hm") or {}, m.get("spec") or {}
+    if CM.KIND_MODES.get(k) != modes:
+        bad.append(("modes", CM.KIND_MODES.get(k), modes))
+    shown = set(modes) | {e[0] for e in (m.get("events") or {}).values() if e and e[0]}
+    for mode in sorted(shown):
+        h = CM._hm(k, mode)
+        want = hm.get(mode) or (CM.SPEC[mode][0] if mode in CM.SPEC else mode if mode in KS.DOC_MODES else "endure")
+        if h != want or h not in KS.DOC_MODES:
+            bad.append((mode, "shown as", h, want))
+        if mode in rows and tuple(CM._spec(k, mode))[1:] != tuple(rows[mode]):
+            bad.append((mode, "its SPEC row"))
+    for mode, cls in (m.get("class") or {}).items():
+        if CM._cls(k, mode) != cls:
+            bad.append((mode, "class", CM._cls(k, mode), cls))
+    for ev, er in (m.get("events") or {}).items():
+        if CM.KEVENTS.get((k, ev)) != tuple(er):
+            bad.append((ev, "event"))
+        key = er[2] % CM.LINE_KIND.get(k, k) if er[2] and "%s" in er[2] else er[2]
+        if key and key not in CL.LINES:
+            bad.append((ev, "no line", key))
+    will = {(f, mo) for mo, f in (m.get("will") or {}).items()}
+    if will != {(f, mo) for f, mos in CM.WILL_OF.get(k, {}).items() for mo in mos}:
+        bad.append(("will", CM.WILL_OF.get(k)))
+    kd = D.KINDS.get(k)
+    for hook, tab in (("scores", CM.SCORERS), ("body_text", CM.BODY_TEXT)):
+        if m.get(hook) and (tab.get(k) != m[hook] or not callable(getattr(kd, m[hook], None))):
+            bad.append((hook, tab.get(k)))
+    bad += [("no line", ln) for ln in m.get("lines") or () if "%s.%s" % (CM.LINE_KIND.get(k, k), ln) not in CL.LINES]
+    bad += [("no words", mo) for mo in modes if (k, mo) not in CM.WORDS and mo not in CM.PLAIN_WORDS]
+    if CM.PAIN_KEY.get(k) not in CM.PAINS or CM.PERSONA_KEY.get(k) not in CM.P_DEVICE:
+        bad.append(("pains/persona",))
+    return bad
+
+
 def sec_tables():
     print("-- M4: the MindSpec tables, the v1 rows against the v1 tables, the klines loader")
     bad_hm = []
@@ -304,8 +344,17 @@ def sec_tables():
                 bad.append((kd, "line", ln))
     check(not bad, "the ten v1 kinds' rows agree with their v1 branches - modes, hold.m, will flags, line prefix, pains, "
                    "persona and every line key (%s)" % (bad[:3] or "10 kinds"))
-    check(not CM.MINDS or KIND in CM.MINDS, "no factory kind is live yet: the MindSpec tables hold only a test's kinds (%s)"
-          % (CM.MINDS,))
+    rows = [k for k in KS.live_kinds() if (KS.SPECS[k]["mind"] or {}).get("branch") != "v1" and KS.SPECS[k]["mind"]]
+    bad = {k: b for k, b in ((k, row_against_tables(k)) for k in rows) if b}
+    check(not bad and set(CM.MINDS) - {KIND} == set(rows), "every live factory kind's row is what the tables hold - modes, hold.m, its own "
+          "SPEC rows and class, events, will flags, hooks, and a line, words, pains and a persona for each (%s)"
+          % (bad or sorted(set(CM.MINDS) - {KIND} ^ set(rows)) or "%d live kinds with a mind of their own" % len(rows)))
+    stubs = [k for k in KS.SPECS if k != KIND and not KS.live(k)]
+    left = {k: x for k, x in ((k, [t for t, tab in (("modes", CM.KIND_MODES), ("will", CM.WILL_OF), ("scores", CM.SCORERS),
+                                                     ("body text", CM.BODY_TEXT), ("persona", CM.P_DEVICE)) if k in tab]
+                               + [ln for ln in CL.LINES if ln.startswith(k + ".")][:2]) for k in stubs) if x and not KS.SPECS[k]["mind"]}
+    check(not left, "a stub says nothing: a kind that is not live and has no MindSpec yet has no mode, flag, hook, persona or line (%s)"
+          % (left or "%d stubs" % len(stubs)))
     # the synthetic kind's tables
     strand_kind()
     ok = (CM.KIND_MODES.get(KIND) == MIND["modes"] and CM._hm(KIND, "falter") == "resist" and CM._hm(KIND, "whisper") == "talk"
@@ -409,6 +458,39 @@ def sec_modes(seed):
             miss.append("%s.%s" % (kd, mode))
     check(not miss, "the v1 kinds still reach their modes with the v2 context and drives (%s)" % (miss or "8 sampled"))
     TEXTS.extend(harvest_texts(H))
+
+
+def sec_live_events(kinds):
+    """M2 for the live factory kinds: each word of each row, as its machine sends it, in the stand-in hive: the mode it
+    forces (shown by its hold.m), the first feeling its row names, its memory once and no more."""
+    print("-- M2: every event word of the live factory kinds reaches her mind")
+    bad, n_ev = [], 0
+    for k in kinds:
+        H = fresh_cm_world(CMT.stable("m2/" + k))
+        for ev, er in sorted(((KS.SPECS[k]["mind"] or {}).get("events") or {}).items()):
+            if ev in ("phrase", "tap"):                 # (the player's: they come through the panel, not from the machine)
+                continue
+            n_ev += 1
+            n, dev, kd = held(H, "lv-%s-%s" % (k, ev), k, CMT.stable("lv/%s/%s" % (k, ev)))
+            tick_n(H, n, dev, kd, 3)
+            feel = er[3][0][0] if len(er) > 3 and er[3] else None
+            if feel:
+                n.mind.emotions[feel] = 0.0
+            mem0 = len(n.mind.memories)
+            tick_n(H, n, dev, kd, 1, events={0: [ev]})
+            if er[0] and n.ahold_rt.get("cm") != er[0]:
+                bad.append((k, ev, "mode", n.ahold_rt.get("cm"), er[0]))
+            if feel and er[3][0][1] > 0 and n.mind.emotions.get(feel, 0.0) <= 0.0:
+                bad.append((k, ev, "no", feel))
+            if len(er) > 4 and er[4]:
+                tick_n(H, n, dev, kd, 9, events={3: [ev]})
+                told = re.compile(".+".join(re.escape(x) for x in re.split(r"%\(\w+\)s", er[4][0])) + "$")
+                mems = [m for m in n.mind.memories[mem0:] if told.match(m.get("text", "")) and "%(" not in m["text"]]
+                if len(mems) != 1:
+                    bad.append((k, ev, "remembered %d times" % len(mems)))
+        TEXTS.extend(harvest_texts(H))
+    check(not bad, "every event word of %d live factory kinds forces its mode, is felt, and is remembered once (%s)"
+          % (len(kinds), bad[:6] or "%d words" % n_ev))
 
 
 # ====================================================================== M2 - every event word reaches her mind
@@ -1647,7 +1729,31 @@ def sec_world(seed):
         shutil.rmtree(data, ignore_errors=True)
 
 
+def main_kinds(kinds, t0):
+    """--kind <key>[,<key>]: M1, M2 and M4 for these kinds alone (M3, their will flags, is test_hollow_kind.py's U-W)."""
+    no = [k for k in kinds if not (KS.SPECS.get(k) or {}).get("mind")]
+    check(not no, "--kind: each has a MindSpec row on this tree (without one: %s)" % (no or "none"))
+    kinds = [k for k in kinds if k not in no]
+    own = [k for k in kinds if k in CM.MINDS]
+    for k in own:
+        bad = row_against_tables(k)
+        check(not bad, "M4 %s: its row is what the tables hold, a line, words, pains and a persona for all of it (%s)" % (k, bad or "all"))
+        TEXTS.extend(v for key, lst in CL.LINES.items() if key.startswith((k + ".", "sight." + k)) for p in lst for v in p)
+    if kinds:
+        CMT.ONLY[:] = kinds
+        CMT.sec_modes(CMT.FakeH(), random.Random(0))                    # M1
+        FAILS.extend(CMT.FAILS)
+    if own:
+        sec_live_events(own)
+        sec_words()
+    print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
 def main():
+    if "--kind" in sys.argv or any(a.startswith("--kind=") for a in sys.argv):
+        i, a = next((i, a) for i, a in enumerate(sys.argv) if a.split("=")[0] == "--kind")
+        return main_kinds([k for k in (a.split("=", 1)[1] if "=" in a else "".join(sys.argv[i + 1:i + 2])).split(",") if k], time.time())
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     seed = int(args[0]) if args else 777
     t0 = time.time()
@@ -1656,13 +1762,14 @@ def main():
     sec_tables()
     sec_modes(seed)
     sec_events(seed)
+    sec_live_events([k for k in CM.MINDS if k != KIND])
     sec_will(seed)
     sec_ambient(seed)
     sec_social(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)
-    if "--no-world" not in sys.argv:
+    if "--no-world" not in sys.argv and "--unit" not in sys.argv:
         sec_world(seed)
     sec_words()
     print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
