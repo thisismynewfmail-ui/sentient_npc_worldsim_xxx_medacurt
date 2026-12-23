@@ -182,6 +182,7 @@ def checks(ctx):
                   % ("with a Drone in the hive" if unit else "with no Drone", "set again" if unit else "left out", s["shut"], s["out"],
                      ln, bed.dev["st"]["ln"]))
 
+    _panel(ctx)
     _far_and_near(ctx)
     _warm(ctx)
     _whole(ctx)
@@ -209,6 +210,24 @@ def _far_and_near(ctx):
     ctx.near("18 hours: a leached woman's bone grows back out of the world as in it", got[1][0], got[0][0], tol=0.002)
     ctx.near("by what a body makes in 18 hours", got[1][0], 0.7 + 0.75 * O.OUT["bone"], tol=0.002)
     ctx.near("and her plasma too", got[1][1], got[0][1], tol=0.01)
+
+
+def _panel(ctx):
+    """The held tab does not pay for the tree's own figures; whoever asks for one, or for all, gets them."""
+    bed = ctx.bed(mind=False)
+    her = bed.fill("drained")[0]
+    bed.run(5)
+    ran, real = [], O.Orchard.tree
+    O.Orchard.tree = lambda self, *a: (ran.append(1), real(self, *a))[1]
+    try:
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, her.slot, her.n, None)
+        v.get("why"), v["ml"]
+        n0 = len(ran)
+        got = (v.get("trunk"), len(v["ring"]), "bank" in v, set(O.TREE) <= set(v), set(dict(v)) == set(v.keys()))
+    finally:
+        O.Orchard.tree = real
+    ctx.check(n0 == 0 and len(ran) == 1 and got == ("swallow", 6, True, True, True),
+              "a look at one woman leaves the tree uncounted; asked for, it is counted once (%d, %d, %s)" % (n0, len(ran), got))
 
 
 def _count(bed, word):

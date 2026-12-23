@@ -175,6 +175,55 @@ OF_BODY = {
     "cold": "The cold has not left your hands and feet; your back lies against the couch, and you can feel exactly how far its warmth has got."}
 
 
+WHY = {
+    "plasma": "What was taken: her plasma. The tree is putting it back.", "hb": "What was taken: her red cells. The tree is putting them back.",
+    "plt": "What was taken: her clotting. The tree is putting it back.", "hunger": "Her blood is whole; she is hungry. The tree is feeding her.",
+    "thirst": "Her blood is whole; she is dry. The tree is filling her.",
+    "energy": "Her blood is whole; she is worn out. Rest and broth are putting her strength back."}
+TREE = ("fruits", "red", "drip6", "trunk", "fr", "sap", "gelh", "salth", "waterh", "bank", "ring", "canister")
+
+
+class Vals(dict):
+    """What the panel reads of a place.  The whole tree's figures (TREE: the machine's tab shows them) are worked out when the
+    first of them is asked for, never twice, never kept: a look at one woman does not count all six."""
+
+    def __init__(self, own, tree):
+        super().__init__(own)
+        self._tree = tree
+
+    def whole(self):
+        tree, self._tree = self._tree, None
+        if tree is not None:
+            self.update(tree())
+        return self
+
+    def __missing__(self, key):
+        if key in TREE and self._tree is not None:
+            return self.whole()[key]
+        raise KeyError(key)
+
+    def get(self, key, d=None):
+        return self[key] if key in self else d
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or key in TREE
+
+    def __iter__(self):
+        return iter(dict.keys(self.whole()))
+
+    def __len__(self):
+        return dict.__len__(self.whole())
+
+    def keys(self):
+        return dict.keys(self.whole())
+
+    def items(self):
+        return dict.items(self.whole())
+
+    def values(self):
+        return dict.values(self.whole())
+
+
 @register
 @from_spec
 class Orchard(Kind):
@@ -295,9 +344,9 @@ class Orchard(Kind):
         return got, gave, began
 
     # ------------------------------------------------------------------------------------------------ transfusions
-    def no_unit(self, hive, dev, slot, nid):
-        """Why no unit can be given her now (None: it can)."""
-        s = self.look(dev, slot)
+    def no_unit(self, hive, dev, slot, nid, s=None):
+        """Why no unit can be given her now (None: it can).  s: her place's record, when the caller has just read it."""
+        s = self.look(dev, slot) if s is None else s
         if s["tx"]:
             return "She has had her one unit."
         if s["shut"] or s["out"]:
@@ -552,44 +601,31 @@ class Orchard(Kind):
         return "slack" if self.fruit(dev) < FRUIT / 3 and any(dev.get("occ") or ()) else None
 
     def vals(self, H, hive, dev, slot, n, sm):
-        st, occ = dev.get("st") or {}, dev.get("occ") or []
+        occ = dev.get("occ") or []
         nid = occ[slot] if slot is not None and slot < len(occ) else None
         s = self.look(dev, slot) if slot is not None else dict(FRESH)
         med = (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}
         b = n.body if n is not None else None
         g = self.share(hive, dev, s) if nid else 0.0
-        fr = self.fruit(dev) / FRUIT
-        v2 = ECO.is_v2(hive)
-        have = {k: ECO.stock_of(hive, k) if v2 else 0.0 for k in ("gel", "salt", "water", "haem")}
-        cap = {k: max(1.0, ECO.cap_of(hive, k)) if v2 else 1.0 for k in ("gel", "salt", "water")}
-        debt = hive["eco"]["debt"] if v2 else {}
-        owed = f_(debt.get("gel")) > 0
-        bank = have["haem"]
-        fit = matched(hive, nid) if nid else 0.0
+        owed = ECO.is_v2(hive) and f_(hive["eco"]["debt"].get("gel")) > 0
+        bank = ECO.stock_of(hive, "haem") if ECO.is_v2(hive) else 0.0
         hours = self.hours_of(med, b, g) if nid else {}
         left = max(hours.values(), default=0.0)
         last = max(hours, key=hours.get, default="plasma")      # (what keeps her longest)
-        drips = [f_(x) for x in (st.get("dr") or [0.0] * 6)]
-        tx = int(f_(st.get("tx")))
         lacks = {k: clamp(f_(med.get(k))) for k in WHOLE}
         typed = bool(nid) and s["h"] >= TASTE_H - EPS
         worst = max(lacks, key=lambda k: lacks[k] - WHOLE[k])
-        flow = clamp(sum(drips) / 4.2)
-        rises = 1.0 if f_(st.get("up")) > 0 else 0.0
+        falls = self.rate_of(worst, g)
+        bend = min(19.9, max(0.1, lacks[worst] / -falls))        # (a straight way down, and nothing under none)
         loss = f_(b.blood_loss) if b is not None else (blood_now(med, H.now()) or 0.0)
 
         def hrs(*keys):
             d = [hours[k] for k in keys if k in hours]
             return "-" if not d else "now" if max(d) <= 0 else "not at this drip" if max(d) >= NEVER else "in %.1f h" % max(d)
-        needs = {"plasma": "What was taken: her plasma. The tree is putting it back.", "hb": "What was taken: her red cells. The tree is "
-                 "putting them back.", "plt": "What was taken: her clotting. The tree is putting it back.", "hunger": "Her blood is whole; she is "
-                 "hungry. The tree is feeding her.", "thirst": "Her blood is whole; she is dry. The tree is filling her.",
-                 "energy": "Her blood is whole; she is worn out. Rest and broth are putting her strength back."}
-        return {
+        return Vals({
             "valve": not s["shut"], "line": not s["out"], "full": bool(s["full"]), "under": s["ml"] < CAP_ML,
             "spare": spare(hive, gel=EPS),
-            "nounit": self.no_unit(hive, dev, slot, nid) if nid else None, "loss": loss,
-            "warmed": f_(P.dial(dev, "warm", slot), 36.6) if slot is not None else 36.6,
+            "nounit": self.no_unit(hive, dev, slot, nid, s) if nid else None, "loss": loss,
             "ml": round(s["ml"] / 1000.0, 3), "rate": round(ML_H * g), "share": round(g, 2),
             "hunger": round(f_(b.hunger), 2) if b is not None else 0.2,
             "thirst": round(f_(b.thirst), 2) if b is not None else 0.2,
@@ -601,7 +637,7 @@ class Orchard(Kind):
                       "in, sealed round itself" if s["r"] >= 0.5 else "in, running" if g > 0 else "in, standing",
             "face": {"brow": round(clamp(f_(s["r"])), 2), "eyes": round(clamp(1.0 - left / 24.0), 2), "mouth": 0.4},
             "type": "-" if not nid else blood_type(nid) if typed else "not tasted yet",
-            "fit": "-" if not typed else "%.1f of %.1f units" % (fit, bank),
+            "fit": "-" if not typed else "%.1f of %.1f units" % (matched(hive, nid), bank),
             "unit": "-" if not nid else "running" if s["txh"] > 0 else "given" if s["tx"] else "none yet",
             "unitp": round(1.0 - s["txh"] / TX_H, 2) if s["tx"] else 0.0,
             "whole": hrs(*hours), "for_blood": hrs("hb"), "for_plasma": hrs("plasma"), "for_silk": hrs("plt"),
@@ -612,8 +648,22 @@ class Orchard(Kind):
                     ("Whole enough to be used. The hive will come for her." if b is not None else
                      "Her blood is whole. The hive will come for her when it has looked her over.") if left <= 0 else
                     "Nothing climbs: the hive owes gel. It feeds her line past the tree, from its own store, and books the debt." if owed else
-                    needs[last]),
-            "mend": {"pts": [[i, round(max(0.0, lacks[worst] + self.rate_of(worst, g) * i), 3)] for i in range(0, 21, 4)], "now": 0},
+                    WHY[last]),
+            "mend": {"pts": [[0, round(lacks[worst], 3)], [round(bend, 1), round(max(0.0, lacks[worst] + falls * bend), 3)],
+                              [20, round(max(0.0, lacks[worst] + falls * 20), 3)]], "now": 0},
+        }, lambda: self.tree(H, hive, dev, occ, owed))
+
+    def tree(self, H, hive, dev, occ, owed):
+        """The whole tree's figures (TREE)."""
+        st, v2 = dev.get("st") or {}, ECO.is_v2(hive)
+        fr = self.fruit(dev) / FRUIT
+        have = {k: ECO.stock_of(hive, k) if v2 else 0.0 for k in ("gel", "salt", "water", "haem")}
+        cap = {k: max(1.0, ECO.cap_of(hive, k)) if v2 else 1.0 for k in ("gel", "salt", "water")}
+        drips = st.get("dr")
+        drips = ([f_(x) for x in drips] if isinstance(drips, list) else []) + [0.0] * 6
+        tx, rises = int(f_(st.get("tx"))), 1.0 if f_(st.get("up")) > 0 else 0.0
+        drips, flow = drips[:6], clamp(sum(drips[:6]) / 4.2)
+        return {
             "fruits": [round(fr * (0.6 + 0.4 * (1.0 if not o else 1.0 - 0.6 * d)), 2) for o, d in zip((list(occ) + [None] * 6)[:6], drips)],
             "red": {"angle": 0.0, "cells": [2 if tx >> i & 1 else 1 if drips[i] > 0 else 0 for i in range(6)]},
             "drip6": [round(d, 2) for d in drips],
@@ -624,10 +674,10 @@ class Orchard(Kind):
             "gelh": round(clamp(have["gel"] / cap["gel"]), 2),
             "salth": round(clamp(have["salt"] / cap["salt"]), 2),
             "waterh": round(clamp(have["water"] / cap["water"]), 2),
-            "bank": round(bank, 1),
+            "bank": round(have["haem"], 1),
             "ring": [{"who": P._txt(H.name_of(o)), "drip": "%d%%" % round(100 * drips[i]),
                       "had": "%d ml" % its["ml"], "unit": "yes" if its["tx"] else "no"}
-                     for i, o, its in [(i, o, s if i == slot else self.look(dev, i)) for i, o in enumerate(occ[:6]) if o]],
+                     for i, o, its in [(i, o, self.look(dev, i)) for i, o in enumerate(occ[:6]) if o]],
             "canister": "wanted" if fr < 1 / 3 else "not wanted",
         }
 
