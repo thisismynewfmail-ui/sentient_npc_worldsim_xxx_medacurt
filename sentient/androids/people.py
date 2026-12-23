@@ -108,8 +108,10 @@ class Notice(A.Action):
             self.said = True
             tn = tone(n, r)
             what = "machine" if o.ad.get("at") else "head" if o.thing else "worn" if o.body.health() < 0.62 and random.random() < 0.6 else "whole"
-            ctx.say(n, random.choice(SAY[tn][what]))
             now = ctx.now()
+            from . import recall as RC
+            self.new = RC.remark(ctx, n, o, tn, now)          # (it is not as it was when they last looked: that is what they say)
+            ctx.say(n, self.new[0] if self.new else random.choice(SAY[tn][what]))
             v = {"warm": 0.22, "curious": 0.05, "cold": -0.2}[tn]
             n.mind.adjust(o.id, like=v * 0.4, familiarity=0.05)
             n.mind.remember(now, "android", {"warm": "I stopped to talk to %s, who is an android", "curious": "I had a good look at %s, an android",
@@ -128,7 +130,10 @@ class Notice(A.Action):
                         o.mind.feel("embarrassment", 0.3, n.id, "people were looking", None, now)
         if self.said and self.t > 3.4 and not getattr(self, "answered", False):
             self.answered = True
-            if not o.body.unconscious and not o.ad.get("dark"):
+            new = getattr(self, "new", None)
+            if new and not o.body.unconscious and not o.ad.get("dark"):
+                AP.say(ctx, o, new[1], **dict(new[2], who=n.d["first"]))
+            elif not o.body.unconscious and not o.ad.get("dark"):
                 AP.say(ctx, o, "praised" if tone_was(n) == "warm" else "insulted" if tone_was(n) == "cold" else "what_are_you", 0.85, who=n.d["first"], **_who_it_is(o, ctx))
         return "done" if self.t > 6.5 else "run"
 
@@ -453,6 +458,13 @@ class Release(A.Action):
         g = nav.nearest_standable(ctx.world, x + dx, y, z + dz, 1)
         return self.go(n, ctx, g, near=0.8, max_nodes=4000) if g else False
 
+    def hush(self, n, ctx):
+        ctx.say(n, random.choice(["Shh. Shh, it's all right. Hold still.", "I've got you. Don't say anything. Don't say anything.", "I walk past you every day. I'm not going to any more.", "Nearly. Which way does this turn?"]))
+
+    def whither(self, n, ctx):
+        h = n.d.get("home") or {}
+        return h.get("stand") or h.get("bed")
+
     def step(self, n, ctx, dt):
         o = ctx.active.get(self.tid)
         if o is None or not o.alive:
@@ -475,11 +487,12 @@ class Release(A.Action):
             n.look, n.anim, n.held = ("ent", o.id), "work", "iron_hammer"
             if self.t > 1.0 and not self.done:
                 self.done = True
-                ctx.say(n, random.choice(["Shh. Shh, it's all right. Hold still.", "I've got you. Don't say anything. Don't say anything.", "I walk past you every day. I'm not going to any more.", "Nearly. Which way does this turn?"]))
+                self.hush(n, ctx)
                 AP.say(ctx, o, "x_freed", force=True)
             if self.t < 6.0:
                 return "run"
             kd = re_the(MC.KINDS[o.ad["at"]["m"]]["label"].lower())
+            self.was = MC.art(o.ad["at"]["m"])
             m.unmount(o)
             o.ad["carried"] = n.id
             n.inv.add(m.item_of(o))
@@ -494,8 +507,7 @@ class Release(A.Action):
             else:
                 m.set_owner(o, None)
             self.phase, self.t = "home", 0.0
-            h = n.d.get("home") or {}
-            to = h.get("stand") or h.get("bed")
+            to = self.whither(n, ctx)
             if not to or not self.go(n, ctx, [int(to[0]), int(to[1]), int(to[2])], near=1.6, max_nodes=9000):
                 return "done"
             self.home = True
@@ -600,6 +612,11 @@ def candidates(br, ctx, n, out, add, sch):
     fear = n.mind.emotions.get("fear", 0.0)
     if fear > 0.5:
         return
+    from . import recall as RC
+    if now >= getattr(n, "recall_t", 0.0):
+        n.recall_t = now + random.uniform(1.5, 3.0)
+        if RC.candidates(ctx, n, add, now) or RC.remarks(ctx, n, now):
+            return
     off = getattr(n, "use_off", None)                         # (what they have a mind to: for half a minute, whatever comes up first)
     if off and (now > off[3] or off[2] not in ctx.active):
         off = n.use_off = None

@@ -23,6 +23,7 @@ from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, is_android
 from . import catalog as K
 from . import duty as DU
 from . import errand as ER
+from . import recall as RC
 from . import rigs as RG
 from . import lines as X
 from . import livery as AL
@@ -212,6 +213,7 @@ class Menu:
         out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
         out["rig"] = self.m.rigs.view(n)
+        out["kin"] = self.m.kin.shown(n)
         # one of the small ones: how its work stands, and what it can be asked for (errand.py)
         note, asks = self.m.errands.view(n)
         out["trade"] = {"k": small, "name": K.model("errand", n.part("torso")["m"])["name"], "does": ER.JOBS[small].du.label, "on": K.CHASSIS[small][4], "note": note, "asks": asks,
@@ -282,6 +284,9 @@ class Menu:
             if c:
                 out.append(["tend:" + k, "%s (%d)" % (words, c), "tend"])
         out += self.m.rigs.acts(n)
+        c = self.m.claims.get(n.id)
+        if c and self.mgr.now() < c[1] and c[0] in self.mgr.active:
+            out.append(["giveback", "Give %s back to %s" % (n.d["first"], self.mgr.name_of(c[0])), "tend"])
         if ad.get("at") and not dark:
             out += [["use:" + b[0], b[1], "use"] + b[2:] for b in self.m.devices.buttons(n)]
         return out
@@ -331,6 +336,8 @@ class Menu:
             self.m.errands.ask(conn, n, op[4:], now)
         elif op.startswith("rig:"):
             self.m.rigs.fit(conn, n, op[4:])
+        elif op == "giveback":
+            RC.give_back(self.m, conn, n)
         elif op == "unrig":
             self.m.rigs.unfit(conn, n)
         elif op.startswith("rigdo:"):
