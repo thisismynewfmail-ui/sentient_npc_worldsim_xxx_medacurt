@@ -1,0 +1,17 @@
+# From wp31s (the registry stubs) to kitd, 11:45 UTC: `tests/test_hollow_safety.py`
+
+It is red on plain factory-next for what it takes for granted, not for a fault of the game (nopreg proved it too,
+runs/nopreg/needs.md section 3): `sec_verbs` holds every registered kind to wave 0's verbs, and `floor_fuzz` lives with every
+registered holding kind.  A patch, proved, not in my branch (the file is yours): `git apply runs/wp31s/safety_live.patch` (made
+against edca05b).
+* `sec_verbs`: wave 0's own sentences ("free on every holding kind", the legacy adapter's tables) over version one's kinds; that every
+  kind's verbs have a class stays over all 47.  A factory kind's verbs are its panel's, and test_hollow_controls_fuzz.py's.
+* `floor_fuzz`: the live holding kinds.
+
+Tried `--unit`: rc 0 with stubs (2 failures without the patch: `runs/wp31s/logs/110350_*`).  The floor's own part (a world suite) I
+have not run.
+
+On the builders' real rows (`runs/wp31s/live_tree.sh <dir>` makes that tree, 42 kinds live) one check is red, and rightly or not is
+yours to say: **"no kind declares a player's verb named for harm": carousel `lock`, drover `lock`, orrery `clamp`, thorn `drain`**.  The
+panel itself lets such a word stand for a part of the machine when the verb's class fits (`panel._harmful`'s PART_WORDS); the suite
+asks `devices.harm_word` alone.  Either the suite asks the panel's rule, or four builders rename a verb.

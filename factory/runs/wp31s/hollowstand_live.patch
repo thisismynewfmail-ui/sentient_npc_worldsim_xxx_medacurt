@@ -55,7 +55,7 @@
      """A stand-in kind removed - and whatever row or Kind it replaced put back."""
      from sentient.hollow import kindspec as KS
 --- a/tests/test_hollow_growth.py	2026-12-23 11:23:30.000000000 +0000
-+++ b/tests/test_hollow_growth.py	2026-12-23 11:27:11.028830912 +0000
++++ b/tests/test_hollow_growth.py	2026-12-23 11:41:18.390569627 +0000
 @@ -144,7 +144,7 @@
              return None
          spec = G2.grown_spec(al, kind)
@@ -65,6 +65,17 @@
          return None
      hive.setdefault("grown", []).append({"slot": slot, "kind": kind, "t": round(H.now(), 1)})
      pm["alcoves"] = [a for a in pm["alcoves"] if a is not al]
+@@ -409,8 +409,8 @@
+     H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
+     a = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
+     nid = next(o for o in a["occ"] if o)
+-    for d in hive["devices"].values():
+-        if d is not a and d["kind"] in ("frame", "berth"):
++    for d in hive["devices"].values():                 # (whichever kinds are live: a ward's shelf would take her too)
++        if d is not a:
+             d["on"] = False
+     a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
+     run(H, hive, 50.0, 50.0)
 @@ -467,6 +467,12 @@
  
  # ====================================================================== U6-U7 the plan and the growth queue

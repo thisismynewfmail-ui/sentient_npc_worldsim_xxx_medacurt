@@ -1,18 +1,13 @@
-# KITC notes (builder's checklist; worktree fp-kitc, branch fp/kitc from factory-next f43b66c)
+# KITC notes (builder's checklist; worktree fp-kitc, branch fp/kitc)
 
-## Checklist
-- [ ] 1 layouts: tools/hollow_layouts.py + .json + .mjs, tests/test_hollow_layouts.py, hooks in both galleries (sheet `layouts`)
-- [ ] 1E cells round each place (solid/free) in the JSON, faint walls in the gallery, `--show <kind>` prints them in the kind's own frame
-- [ ] 2/A serviceTarget in the model's frame (dev.ox/oy/oz), `service` as a function of the device, gallery chore cell follows
-- [ ] C fx.js hollow_haze: exhale only for on: 1
-- [ ] D stool height 0.625 (SEATS.stool / block drawing)
-- [ ] 3 `also` anchors of an fx
-- [ ] 4/B beaconOf / pickOf hooks
-- [ ] 5 chunk tiles carry g and lk
-- [ ] 6 the rest of the needs.md files
-- [ ] full client gate, owncheck, report.md, doc_delta.md, builder_report.json
-
-## 10:31 UTC (after a context break)
-- [x] chores suite green with the model-frame check; factory client: `fitted` registered, pose lists compared by value (arbour's red on factory-next was the TEST: two arrays compared with !==)
-- [ ] from farm/*/needs.md: factory_client N-5b `O["n"] == 40` counts live kinds (goes red with every kind that goes live); test_hollow_people registry_run.mjs cannot resolve a module in Node (on 4bf2378); test_hollow_chores section K "no kind has a service table yet"
-- [ ] gullet: trial in tmp/kitc/gul (intake.mjs, page.mjs, shot.mjs); textures.js hollow_gullet_top repainted as a shaft; devices.js not touched yet for it (queued suites must first run)
+State 11:42 UTC (Dec 23). factory-next edca05b holds fa8aa03. What is listed in READY.md is done.
+- [x] C haze, 3 `also`, 2/A service frame, 4/B layoutOf, gullet, dark machines, pace, peal, couch's back, N4
+- [ ] bare blocks + sockets, wave, a stopped machine's seams (`_power` / st.on), the server's clock in a kind's frame (f.rt): written; suites queued (l1: tmp/kitc/l1.todo, results l1.txt), then ONE commit of the whole files
+- [ ] poses.js `shut` for the live face; standins.js takes hx.sp: written; same run; its own commit
+- [ ] 5 tiles carry g and lk from the chunk on; palate has no `ax`: written; same run; its own commit; then runs/wp30/from_kitc.md
+- [ ] 1/E layouts tool + both galleries: written, waits for the extraction (l1 `extract`), then test_hollow_layouts.py, pictures one kind at a time, commit; then runs/wp27/from_kitc.md
+- [ ] sketches of all 33 without their anchor block (l1 `sketch`): who loses a seat or a step -> READY.md's bare line
+- [ ] D: every stool-shaped kind 0.63 or more (READY.md), SEATS unchanged
+- [ ] runs/kitc/needs_routed.md (coordinator 11:45, item 5) when it is there
+- [ ] full client gate once, merge factory-next if it moved, owncheck, report.md, doc_delta.md, builder_report.json
+Rule since 11:45: commit WHOLE files; before a READY line `node --check` every changed module on the committed state (detached checkout) and one browser suite on it.
