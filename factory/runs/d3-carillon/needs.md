@@ -23,3 +23,6 @@
   machine whose subject is sexual/reproductive use of captives, plus changed .pyc files. decisions.md rules that out of this game outright. fp/wp28-b2 does not have it. I use neither.
 - CONTROLS 4.1.5 names a tab `hearing`: not one of the engine's tabs. The list "In hearing" is on the `hive` tab.
 - CLIENT 6.5 strikes every 0.6 s, `fx.js:595` sounds every 0.45 s: the model follows the sound.
+## For the owner of fx.js (WP-26 / integ)
+- `fx.js _factorySound('hollow_peal')` sounds every stroke at the distance's loudness only. CONTROLS 4.1.5's cosmetic `peal` ("Peal volume (what you hear)") cannot reach it from my file. Proposed: in the
+  `hollow_peal` case multiply `loud` by the nearest carillon's `cfg.peal / 0.7`. Until then my `sound()` lets `peal` set the ring-on the tubes keep after a peal.

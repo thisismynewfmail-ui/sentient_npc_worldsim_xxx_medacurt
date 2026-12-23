@@ -1,0 +1,95 @@
+# Calling Carillon (`carillon`)
+
+Status: built (wave D3, WP-D3.4); its row is `sentient/hollow/kspec/carillon.py`.
+
+The Hollow call it Vesirn-Ohm, "the bells that move them".
+
+## What it is
+
+Sixteen hollow bone tubes hang from an oval ring of vertebrae in the open middle of the Bell-Well, each longer than the
+last, so that their mouths wind down round the spine that carries them. A knuckled arm walks round that spine and
+strikes them; what it strikes is pinned on a drum at the spine's foot. Whoever lies in a Hush Cradle while a pattern
+hangs in the air learns it; whoever has learned it well enough gets up and walks where it calls. It holds nobody.
+
+## Where and how
+
+* **Place:** deck 1 (the Fold), the Bell-Well, one in every hive that has it. The drum stands on the floor; the ring hangs
+  6 m over it, through the opening of the galleries' floors. The ring is an oval (1.64 m by 1.25 m) because the galleries'
+  rails stand 2 m from the middle on either hand and 1.5 m before and behind.
+* **Places and pose:** none.
+* **Tended by:** Wrights (draw a wedge out, cut muffles away). A Keeper stands before the drum to have a pattern called.
+
+## How it works
+
+**The patterns.** Seven: work, sleep, the arches, the ring, the troughs, the station, stillness. Each is a row of two to four
+pins in six bands, a hive's own for ever (`rows_of`); a pinned band strikes in its own stretch of the ring, twice round
+(`seq_of`, 4 to 8 strokes, one every 0.45 s).
+
+**The drum's day** (`ROUNDS`), in game hours into every shift: work 0, sleep 0.5, the arches 2, the ring 3, the troughs 4, the
+station 5.5. The last three ring only in a hive that has such a place to call to.
+
+**Learning.** A round hangs in the ears for four game hours. Whoever is in a Hush Cradle then learns that pattern at 0.04 a
+game hour (0.02 beside a Consoler): `med.calls[pattern]`, 0..1. Anywhere else every pattern fades by 0.15 a game day: hum
+the bells away long enough and they are only bells again.
+
+**Calling.** The Cantor gives an order the mark `call`; a Keeper walks to the stand and asks for the pattern of the place the order
+names (`play`). It rings; each woman it was meant for who answers gets up and goes there herself:
+
+    answer = 1.2 x strength x (hush - 0.2) - 0.4 x resistance - 0.3 x fear, over 0.3 she goes
+
+and nothing at all under hush 0.35 or a strength of 0.3. Each grille it lifts costs the sap line 0.002; with less than 0.25 in
+the line the Keepers lead by hand.
+
+**When it cannot call** - wedged, its spindle locked, no power, broken, or the alarm at 0.4 - every order waiting for it
+loses its `call` and a Keeper leads her by hand. Nobody goes hungry for it. As the alarm passes 0.4 it rings one round
+of stillness, which calls nobody anywhere, and then keeps still.
+
+**Noise.** A scrambled drum, or a pattern with a third of its strokes on muffled tubes, still rings; nobody knows it, learns it
+or comes to it.
+
+## The player's hands
+
+| what | how | what it does |
+|---|---|---|
+| lock the spindle | a hold at the drum | the drum stops for 60 s, then pulls itself free |
+| wedge the striker | a hold while the spindle is locked | no calls, no rounds, no teaching, until a Wright draws the wedge |
+| muffle a chime | a hold, any of the sixteen | that tube is dead; a pattern that needs it may turn to noise; a Wright cuts it free |
+| scramble the drum | the pin lock (three rows of six) | 24 game hours of noise, then the pins are set again |
+| looks | glow, peal, three presets | nothing but its look and what you hear |
+
+No control rings it. The panel shows the next call and how many would answer, the score, the strokes of the next pattern,
+what the hive's captives know, and the walks it has made.
+
+## What it never does
+
+No pull under hush 0.35; resisting costs her nothing; it sends nobody anywhere the Cantor did not already have a safe place
+for; what it taught fades; the player can stop its calls but never play one.
+
+## The row
+
+| | |
+|---|---|
+| block | 489 `hdev_carillon` "Calling Carillon", cube, light 4 |
+| decks, halls | 1: `bell_well` |
+| tier | B |
+| places | none: a fixture |
+| power | 0.005 idle, let go second when a deck runs short |
+| makes a game hour | nothing |
+| uses | sap 0.002 a grille opened by a call |
+
+The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+
+| key | step | what it says | what the model does |
+|---|---|---|---|
+| `wedge` | 0 | the striker wedged | a splitter of bone stands in the arm's collar; the arm strains against it |
+| `muf` | 0 | tubes muffled (16 bits) | those tubes are bound in dark sinew, their glyphs out |
+| `scr` | 0 | the drum scrambled | a third of the pins stand out of their rows |
+| `call` | 0 | calls (a counter) | read with the `hollow_peal` effect, which carries the strokes |
+| `clue` | 0 | the pins' places | the three rows a hand may shift, pinned on the drum as they stand |
+
+In a peal the arm goes from tube to tube in the order of the strokes, the drum turns a sixteenth for each, a light runs up
+the tendon from the drum to the arm, and the glyph on a struck tube burns and fades in two seconds while the tube swings.
+
+Its files: `sentient/hollow/kspec/carillon.py`, `sentient/hollow/dev_carillon.py`, `sentient/hollow/klines/carillon.py`,
+`web/js/hollow/kind_carillon.js`, `tests/kinds/carillon.py`. The design: plan.md WP-D3.4, controls.md 4.1.5, client_arch.md 6.5,
+integration.md 2.1-2.3 (docs/factory-design/design/).
