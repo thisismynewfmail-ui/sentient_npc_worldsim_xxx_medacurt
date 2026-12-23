@@ -30,9 +30,10 @@ from .panel import Wd as W
 
 KIND = "stepmill"
 GH = KS.GAME_HOUR
-W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing (the drum's radius is 1 m)
+W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing 
 RISE_MS = 0.45               # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
-PADDLES = 12                 # paddle-steps round the drum
+STEP_M = 0.356               # m from one paddle-step's lip to the next (kind_stepmill.js: 32 round the drum)
+STEPS_RAD = RISE_MS / W_HIVE / STEP_M      # steps under her for a radian of `w`
 STRAIN_H, STRAIN_CAP = 0.07, 0.6     # med.strain a game hour, and its end (the row's exit)
 DRAIN_H = 0.06               # energy a game hour on top of the body's own exertion ...
 EXERT_H = 0.065              # ... which out of the world is about this (v1's catch_up)
@@ -174,7 +175,7 @@ class Stepmill(Kind):
             ds, de, secs = self.ahead(dev, slot, ah, strain, e, dtc, power=self._power(hive, dev))
             med["strain"] = strain = strain + ds
             b.energy = max(0.0, e - de)
-            p["steps"] += W_HIVE * c * secs * PADDLES / math.tau
+            p["steps"] += W_HIVE * c * secs * STEPS_RAD
             r = self._resist(ah)
             if r > 0.3 and n.d.get("crown") and now - f_(ah.get("pulse_t"), -1e9) >= PULSE_CLOCK and _ready(H, ah, "pulse_r", PULSE_REAL):
                 ah["pulse_t"] = round(now, 2)
@@ -211,7 +212,7 @@ class Stepmill(Kind):
         if secs > 0.0:
             med["strain"] = strain + ds
             p["e"] = e = max(0.0, e - de - EXERT_H * secs / GH)
-            p["steps"] += W_HIVE * self.climb(dev, slot, None, pw) * secs * PADDLES / math.tau
+            p["steps"] += W_HIVE * self.climb(dev, slot, None, pw) * secs * STEPS_RAD
         if p["still"] is None and e <= COLLAPSE + 1e-9:
             p.update(still="slump", still_t=round(now, 2))
             self._turn(H, hive, dev, dtc - secs, now)            # (the drum runs down for what is left of the step)
@@ -396,9 +397,9 @@ class Stepmill(Kind):
             "still": stopped, "hand": p["still"] == "hand", "jam": not run, "crown": crown,
             "strain": strain, "fit": f_(pr.get("fit")), "cover": bool(pr.get("cover")), "bled": bool(pr.get("cover")) and now - f_(pr.get("cover_t"), now) >= 3.0,
             "slipped": self._slipped(hive, dev), "climb": round(c, 2), "will": round(resist, 2),
-            "steps": "%d" % p["steps"], "metres": "%d m" % (p["steps"] * RISE_MS / (W_HIVE * PADDLES / math.tau)),
+            "steps": "%d" % p["steps"], "metres": "%d m" % (p["steps"] * RISE_MS / (W_HIVE * STEPS_RAD)),
             "left": T.held_words((0.55 - strain) / up * GH) if up > 0 and strain < 0.55 else "at the mark" if strain >= 0.55 else "at rest",
-            "wave": {"hz": round(w * PADDLES / math.tau, 2) if c > 0 else 0.0, "amp": round(0.7 * c, 2), "ph0": 0.0},
+            "wave": {"hz": round(w * STEPS_RAD, 2) if c > 0 else 0.0, "amp": round(0.7 * c, 2), "ph0": 0.0},
             "legs": {k: {"knit": round(1.0 - 0.6 * strain, 2)} for k in ("l_foot", "r_foot", "l_shin", "r_shin")},
             "face": {"brow": round(clamp(strain / STRAIN_CAP), 2), "eyes": round(clamp(0.3 + e * 0.6), 2), "mouth": round(0.2 + 0.4 * resist, 2)},
             "word": word, "share": round(100 * 0.15 * c), "power": round(w / W_HIVE, 2),
@@ -523,7 +524,7 @@ class Stepmill(Kind):
                  "names": ["first", "second", "third", "fourth", "fifth", "sixth"]},
         vit=("hr", "pain", "stress", "energy", "con"), states={"resting": ("Resting", 1)},
         cos=[Cos("drum", "color", "Drum light", "#a8ffc0"), Cos("rail", "swatch", "Rail inlay", "#d8c8a0", choices=["#d8c8a0", "#8fd0c0", "#c08a6a"]),
-             Cos("tread", "enum", "Paddle edge", "worn", choices=["worn", "ridged"]), Cos("clunk", "range", "Paddle volume (what you hear)", 0.6, lo=0, hi=1, step=0.1)],
+             Cos("clunk", "range", "Paddle volume (what you hear)", 0.6, lo=0, hi=1, step=0.1)],
         presets={"Hive": {"drum": "#a8ffc0"}, "Forge": {"drum": "#ffb070", "lk_hue": "#ff8a4a"}, "Deep": {"drum": "#7ab8ff", "lk_hue": "#4a90d0"}},
         logs={"cascade": "Torque {t}: {what} stopped", "slump": "{name} slumped: her stall stopped"},
         exposure=("strain", "energy"))

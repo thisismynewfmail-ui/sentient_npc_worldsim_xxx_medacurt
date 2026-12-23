@@ -7,7 +7,7 @@ import { TAU, c01, stand, flinch, kickEnv, registerPose } from './poses.js';
 
 // The loops on the rail in HER frame, metres (x to her right, y over her soles, z to her back): kind_stepmill.js draws the
 // rail and its loops from these numbers, so hand and loop never part.
-export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.36 });
+export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
 const FULL = 0.2;            // m/s: from here on she climbs with whole steps; slower, with smaller ones
 
 // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
@@ -50,16 +50,17 @@ function reach(p, o, C, side) {
 }
 
 // one leg at the phase u (0..1): 0..0.5 the step under it sinks and the knee straightens, 0.5..1 it lifts to the next one.
+// (The shin stays back under the knee: a long hem follows the thigh, and the toes must not come through it.)
 // LEG in: u, a (0..1 how much of a stride); out: hip, knee (read back at once: no number is passed or returned)
 const LEG = new Float64Array(4);
 function leg() {
   const u = LEG[0], a = LEG[1];
   if (u < 0.5) {
     const s = 0.5 + 0.5 * Math.cos(u * TAU);                           // 1 as it takes her weight, 0 as it leaves
-    LEG[2] = 0.05 + 0.6 * a * s; LEG[3] = -0.08 - 0.78 * a * s;
+    LEG[2] = 0.05 + 0.42 * a * s; LEG[3] = -0.08 - 1.1 * a * s;
   } else {
     const s = 0.5 - 0.5 * Math.cos((u - 0.5) * TAU), l = Math.sin((u - 0.5) * TAU);
-    LEG[2] = 0.05 + a * (0.6 * s + 0.2 * l); LEG[3] = -0.08 - a * (0.78 * s + 0.55 * l);
+    LEG[2] = 0.05 + a * (0.42 * s + 0.1 * l); LEG[3] = -0.08 - a * (1.1 * s + 0.45 * l);
   }
 }
 
@@ -75,7 +76,7 @@ registerPose('stepmill', {
     LEG[0] = u; LEG[1] = a; leg(); p.hipLX = LEG[2]; p.knL = LEG[3];
     LEG[0] = u < 0.5 ? u + 0.5 : u - 0.5; leg(); p.hipRX = LEG[2]; p.knR = LEG[3];
     p.hipLZ = -0.015; p.hipRZ = 0.015;
-    p.anL = 0.04 - 0.5 * (p.hipLX + p.knL); p.anR = 0.04 - 0.5 * (p.hipRX + p.knR);
+    p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
     // worn out on a still step her knees give a little, one more than the other
     const w = sa * (1 - a);
     p.hipLX += 0.3 * w; p.knL -= 0.5 * w; p.hipRX += 0.16 * w; p.knR -= 0.28 * w;
@@ -84,10 +85,10 @@ registerPose('stepmill', {
     const yL = thigh * Math.cos(p.hipLX) + shin * Math.cos(p.hipLX + p.knL), yR = thigh * Math.cos(p.hipRX) + shin * Math.cos(p.hipRX + p.knR);
     o.hipsY = yL > yR ? yL : yR; o.follow = true;
     // 2. the body: leaning into the climb; fighting it she hangs back from the rail and drags; spent she lies on it
-    o.lean = -0.1 * a * (1 - sg) + 0.13 * sg - 0.1 * sa;
+    o.lean = -0.05 * a * (1 - sg) + 0.12 * sg - 0.05 * sa;
     p.pelvisY = 0.07 * a * Math.sin(u * TAU); p.chestY = -0.06 * a * Math.sin(u * TAU) + 0.12 * sg * Math.sin(C.t * 1.9 + C.ph);
-    p.spineX -= 0.34 * sa; p.chestX = (p.chestX || 0) - 0.2 * sa;
-    p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.3 * sa;
+    p.spineX -= 0.22 * sa; p.chestX = (p.chestX || 0) - 0.12 * sa;
+    p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.42 * sa;
     // 3. the hands in their loops; fighting, one pulls against its loop and then the other
     HAND[3] = 0.12 + 0.25 * sa;
     const k = 1 - 0.35 * sa;
