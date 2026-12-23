@@ -129,7 +129,13 @@ const KIND = {
       bone.push(sweep(path, (t) => thick[i] * (1.25 - 0.85 * Math.pow(t, 0.7)) * (t < 0.03 ? 1.5 - t * 16 : 1), { segs: far ? 3.2 : 6, maxSegs: 90, radial: far ? 5 : 8, knot: far ? 0 : 0.52 - 0.06 * i, profile: (a) => [Math.cos(a), 0.74 * Math.sin(a)], cap: true, q: 1, aK: i }));
       if (!far) for (const [y, n] of [[1.45, 2.2], [5.75, 3]]) { const t = (y - path[0][1]) / (top[i] + 0.04); chitin.push(tendonWrap(path, t - 0.02, t + 0.02, thick[i] * 0.86, { q: 0.7, turns: n, a0: i })); }
     }
-    if (own) bone.push(boneKnot(strand(2, top[2] - 0.1, top[2])[6], 0.12, { q: far ? 0.45 : 0.8, seed: 7 }));
+    // (where it broke: three splinters, hooked away from each other)
+    if (own) {
+      const e = strand(2, top[2] - 0.6, top[2]), a = e[1], b = e[6];
+      for (const [x, y, z, w] of [[0.17, 0.3, 0.06, 0.062], [-0.1, 0.44, 0.13, 0.055], [-0.04, 0.2, -0.17, 0.05]]) {
+        bone.push(ribBand([a, [b[0] + x * 0.12, b[1] - 0.08, b[2] + z * 0.12], [b[0] + x * 0.6, b[1] + y * 0.5, b[2] + z * 0.6], [b[0] + x * 1.5, b[1] + y, b[2] + z * 1.5]], w, { q: far ? 0.4 : 0.6, tip: 0.1 }));
+      }
+    }
     // ---- the mast of insulators within them (amber: they light from the bottom up as the pile grows)
     if (own) chitin.push(sweep([[0, 4.8, 0], [0.02, 7, 0.01], [0, sp - 0.2, 0]], (t) => 0.05 - 0.02 * t, { radial: 5, nseg: 4, q }));
     for (let i = 0; i < (own ? DISCS : 0); i++) {
@@ -157,9 +163,8 @@ const KIND = {
     // ---- the belt's frame: two drums, held out from the column by four arms of bone
     const belt = [drum(LO, far ? 0.5 : 1), drum(UP, far ? 0.5 : 1)], arms = [];
     for (const s of [-1, 1]) {
-      arms.push(ribBand([[s * 0.42, 3.3, -0.42], [s * 0.42, 3.4, -0.82], [s * 0.31, UP[0], UP[1]]], 0.06, { q: far ? 0.45 : 0.7, tip: 0.7, keelSide: s }));
-      arms.push(ribBand([[s * 0.62, 0.03, -0.72], [s * 0.5, 0.5, -1.02], [s * 0.31, LO[0], LO[1]]], 0.075, { q: far ? 0.45 : 0.7, tip: 0.7, keelSide: s }));
-      if (!far) for (const c of [LO, UP]) arms.push(boneKnot([s * 0.31, c[0], c[1]], 0.075, { q: 0.5, seed: 31 + s }));
+      arms.push(ribBand([[s * 0.42, 3.3, -0.42], [s * 0.42, 3.4, -0.82], [s * 0.2, UP[0], UP[1]]], 0.06, { q: far ? 0.45 : 0.7, tip: 0.45, keelSide: s }));
+      arms.push(ribBand([[s * 0.62, 0.03, -0.72], [s * 0.5, 0.5, -1.02], [s * 0.2, LO[0], LO[1]]], 0.075, { q: far ? 0.45 : 0.7, tip: 0.45, keelSide: s }));
     }
     for (const g of belt) chitin.push(g.rotateY(-beltA));
     for (const g of arms) bone.push(g.rotateY(-beltA));
@@ -201,8 +206,13 @@ const KIND = {
         C.push(sweep(loop, 0.017, { closed: true, radial: 5, segs: 14, profile: (a) => [0.55 * Math.cos(a), 1.5 * Math.sin(a)], up: [0, 1, 0], q: 1 }));
         for (const s of [-1, 1]) B.push(longBone([s * 0.329, PED_H - 0.03, 0], [s * 0.325, PED_H + 0.03, 0], { q: 0.45, r: 0.02, knobs: 0, seed: 3 + k }));
         // the ground cup beside her, and the vein of the floor that takes it home
-        B.push(longBone([CUP[0] + 0.04, 0, CUP[2]], [CUP[0], CUP[1] - 0.06, CUP[2]], { q: 0.6, r: 0.032, seed: 21 + k }));
-        C.push(latheX([[0.03, -0.06], [0.06, -0.03], [0.085, 0.03], [0.075, 0.035], [0.04, 0], [0, -0.01]], { seg: 10, q: 0.8 }).translate(...CUP));
+        // (an open dish in three hooked claws, on a root that bows up out of the floor)
+        B.push(ribBand([[CUP[0] + 0.02, -0.02, CUP[2] - 0.1], [CUP[0] + 0.09, CUP[1] * 0.45, CUP[2] - 0.03], [CUP[0], CUP[1] - 0.05, CUP[2]]], 0.052, { q: 0.5, tip: 0.5 }));
+        C.push(latheX([[0.02, -0.055], [0.07, -0.03], [0.115, 0.03], [0.104, 0.034], [0.05, -0.01], [0, -0.02]], { seg: 12, q: 0.8 }).translate(...CUP));
+        for (let i = 0; i < 3; i++) {
+          const x = Math.sin(i * TAU / 3 + 0.5), z = Math.cos(i * TAU / 3 + 0.5), at = (o, y) => [CUP[0] + x * o, CUP[1] + y, CUP[2] + z * o];
+          B.push(ribBand([at(0.015, -0.09), at(0.095, -0.045), at(0.135, 0.04), at(0.085, 0.115)], 0.019, { q: 0.4, tip: 0.12 }));
+        }
         const near = R - 1.02, w = [0.16, -0.2, 0.12, -0.14][k];
         const run = conduit([[0, 0.12, gz - 0.24], [w * 0.4, 0.05, gz - 0.55], [w, 0.045, -near * 0.72], [0, 0.07, -near - 0.06]], 0.05, { q: 0.45, collarEvery: 0.6, flare: [1.3, 1.6], seed: 4 + k });
         C.push(run.sheath); if (run.collars) B.push(run.collars);
@@ -302,17 +312,17 @@ const KIND = {
       v.gw[k] = g;
       v.ck[k] += glowStep((0.12 + 0.95 * v.fk[k] * breath) * calm * G - v.ck[k]);
     }
-    v.ck[4] += glowStep((0.3 + 0.8 * ch * breath + 0.5 * ak) * G - v.ck[4]);
+    v.ck[4] += glowStep((0.3 + 0.8 * ch * breath * (1 - 0.6 * ak) + 0.15 * ak) * G - v.ck[4]);
     for (let i = 0; i < DISCS; i++) {
       const lit = c01(ch * (DISCS + 0.5) - i);         // (a charge climbs the mast; the bolt takes them in turn)
-      v.ck[5 + i] += glowStep((1.1 * lit * lit * calm + 1.2 * ak * c01(s[S_ARC] * 14 - i)) * G - v.ck[5 + i]);
+      v.ck[5 + i] += glowStep((1.1 * lit * lit * calm + 0.45 * ak * c01(s[S_ARC] * 14 - i)) * G - v.ck[5 + i]);
     }
     // (thirteen quads that face the camera, written straight into their arrays: nothing made, nothing boxed)
     const x = v.q.x, y = v.q.y, z = v.q.z, w = v.q.w, im = v.im, ic = v.ic;
     const xx = 1 - 2 * (y * y + z * z), xy = 2 * (x * y + z * w), xz = 2 * (x * z - y * w), yx = 2 * (x * y - z * w), yy = 1 - 2 * (x * x + z * z), yz = 2 * (y * z + x * w);
     const zx = 2 * (x * z + y * w), zy = 2 * (y * z - x * w), zz = 1 - 2 * (x * x + y * y);
     for (let i = 0; i < 5 + DISCS; i++) {
-      const c = v.cs[i] * (i < 4 ? 1 : 1 + 0.5 * ak), o = i * 16, q = i * 3;
+      const c = v.cs[i] * (i < 4 ? 1 : 1 + 0.2 * ak), o = i * 16, q = i * 3;
       im[o] = xx * c; im[o + 1] = xy * c; im[o + 2] = xz * c; im[o + 4] = yx * c; im[o + 5] = yy * c; im[o + 6] = yz * c; im[o + 8] = zx * c; im[o + 9] = zy * c; im[o + 10] = zz * c;
       ic[q] = ic[q + 1] = ic[q + 2] = v.ck[i];
     }
