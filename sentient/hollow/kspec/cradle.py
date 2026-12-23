@@ -31,7 +31,9 @@ ROW = dict(
           "touches": (("back", "pressure", 0.2), ("l_upper_arm", "cold", 0.2), ("l_thigh", "pressure", 0.2)),
           "stasis": False, "conscious_floor": 0.0, "posture": "curled"},
     chores=[],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"purge": "care", "free": "release", "resin": "loot"},
+    effects={"resin": "take:hush_resin:1"},
+    harsh={"on": "up"},
     mind={"modes": ("drift", "haze", "calm", "wake_panic", "despair", "doze"),
           "hm": {"wake_panic": "panic"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "cradle", "persona": "cradle",

@@ -223,6 +223,26 @@ DONE = {
     ("berth", "wake"): "The mist thins. Behind the glass her eyes begin to move.",
     ("berth", "free"): "The lid sighs up; cold mist rolls out over the rail, and her with it.",
     ("berth", "drain"): "Its charge runs out into the rack. No mist will rise in it now.",
+    # the Hush Cradle
+    ("cradle", "purge"): "The sweetness bleeds out of the membrane. She draws one clean breath, and another.",
+    ("cradle", "free"): "The cords part. She slides down out of the membrane, warm and unsteady.",
+    ("cradle", "resin"): "It peels from the cords in one sticky, sweet-smelling sheet.",
+    # the Lithic Cocoon
+    ("cocoon", "dial"): "The amber pales. It draws more slowly of her now.",
+    ("cocoon", "water"): "She drinks it down to the last drop, and leans her head back.",
+    ("cocoon", "score"): "The bands are cut half through: shins, hips, arms. Already the resin beads in the cuts.",
+    ("cocoon", "free"): "The bands crack and fall. She steps down from the shell; what was ripe on it falls with her.",
+    ("cocoon", "geode"): "It comes away with a crack she feels in her back.",
+    ("cocoon", "sour"): "The amber clouds and goes grey. It will take nothing of anyone now.",
+    # the Labor Loom
+    ("loom", "dial"): "The shuttle slows, and her hands with it.",
+    ("loom", "rest"): "The sleeves slacken. Her hands lie open on the bone.",
+    ("loom", "still"): "The tendrils stop in the middle of a stitch and let her hands lie.",
+    ("loom", "crown"): "Its spines draw in, one after another. She blinks: her hands are her own.",
+    ("loom", "free"): "The sleeves slide off her arms. She turns her hands over as if they were new.",
+    ("loom", "snap"): "It goes with a dry crack; the tendrils hang loose over the bench.",
+    ("loom", "tray"): "You tip out what her hands made, warm still.",
+    ("loom", "override"): "The sleeves spring open, the crown drops dead in your hands, and she is out.",
 }
 DONE_CLASS = {
     "care": "It eases.",

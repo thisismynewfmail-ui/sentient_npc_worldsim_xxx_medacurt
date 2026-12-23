@@ -22,9 +22,13 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
     below FED_MAX).
 * Power.  At hive power below 0.1 the vapour stops (st.on False).  The sedation then wears off, she wakes, and the
   outside rates apply.  At 0.05 the framework's power_fail lets her go.
-* The tile and the panel.  st {"on", "pulse"}: pulse is the lavender glow's strength, 0 when empty, 0.55 for a sleeper,
-  0.95 under deep sedation and 0.15 with the vapour off.  vitals {"sedation"}, snap {"pulse"}.
-  The free action is "Cut her down" (3 s).
+* The panel (Cradle.controls, CONTROLS 4.4.4; a care kind: nothing here takes from the herd, nothing can be overloaded).
+  "Purge the vapour" lets clean air in for the rest of her stay (dev.proc.purged, purged_t: the Cantor waives its hush mark
+  for her, F-11): her sedation thins away over CLEAR_S clock seconds, no hush is gained, and the cradle mends her at half
+  its rate (never slower than she would outside).  Cut down after that she comes out clear-headed.  "Scrape hush resin":
+  the condensate a factory hive's cradle gathers in its tray.
+* The tile.  st {"on", "pulse"}: pulse is the lavender glow's strength, 0 when empty, 0.55 for a sleeper, 0.95 under deep
+  sedation, 0.25 in clean air and 0.15 with the vapour off.  snap {"pulse"}.
 
 Shared: every body device of this family keeps these fields in med (n.d["med"] in the world, sm["med"] out of it):
 * "bl" and "bl_t", the blood clock: her blood loss (0..1) at clock time bl_t.  blood_now() reads it less what the body
@@ -47,6 +51,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR, GAME_DAY
+from . import panel_text as T
 
 # ---------------------------------------------------------------------------------------------------------- shared
 REGEN = 0.02               # of the full blood volume a game hour: the body makes it back (Body.tick, nothing bleeding)
@@ -260,6 +265,37 @@ def wright_round(H, hive, dev, now, wait=WRIGHT_S):
     return not dev.get("broken") and f_(now) - t0 >= wait and unseen(H, dev) and has_caste(H, hive, "wright")
 
 
+def stay(dev, nid, make=False):
+    """What a hand has set for the woman nid while she is in this device - sleeves stilled, an hour's rest, a crown lifted
+    off - {} when nothing: her own record on the device (dev["proc"]["stay"][nid]), so that it neither outlives her stay
+    nor falls to the next woman (unstay() as she leaves)."""
+    p = dev.get("proc")
+    if not isinstance(p, dict):
+        if not make:
+            return {}
+        p = dev["proc"] = {}
+    s = p.get("stay")
+    if not isinstance(s, dict):
+        if not make:
+            return {}
+        s = p["stay"] = {}
+    r = s.get(nid)
+    if not isinstance(r, dict):
+        if not make or not nid:
+            return {}
+        r = s[nid] = {}
+    return r
+
+
+def unstay(dev, nid):
+    """She has left: what was set for her goes with her."""
+    s = (dev.get("proc") or {}).get("stay")
+    if isinstance(s, dict):
+        s.pop(nid, None)
+        if not s:
+            dev["proc"].pop("stay", None)
+
+
 def near_player(H, pos, r=128.0):
     try:
         p = H.s.player.pos
@@ -334,8 +370,11 @@ def unsedate(b, *mags):
 # ---------------------------------------------------------------------------------------------------------- the cradle
 # (imported only here: devices.py loads every kind as it is imported, and the other body kinds import the helpers
 #  above from this module - defined before devices.py can come looking for them, whichever module is imported first)
-from .devices import register, body_parts      # noqa: E402
+from .devices import register, body_parts, gen_of      # noqa: E402
 from . import dev_basic            # noqa: E402
+from . import kindspec as KS       # noqa: E402
+from . import panel as P           # noqa: E402
+from .panel import Wd as W         # noqa: E402
 
 SED = 0.7                  # the vapour: drowsy, never out cold (consciousness ~0.44)
 SED_S = 30.0               # clock seconds each dose lasts (refreshed every tick)
@@ -355,6 +394,22 @@ FED_TO = 0.25
 VAPOUR_MIN = 0.1           # hive power the vapour needs
 IN_CRADLE = {"plasma": -0.75, "strain": -0.6, "hoarse": -0.6, "hush": HUSH_UP * 24.0, "bone": OUT["bone"] + BONE_UP * 24.0}
 IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
+CLEAR_S = 30.0             # clock seconds: the vapour purged, her sedation thins away over this
+CLEAN = 0.5                # in clean air the cradle mends at this much of its rate ...
+# ... never slower than she would mend outside, and her hush falls as it does there
+IN_CLEAN = {k: v if k == "hush" else (max if v > 0 else min)(v, IN_CRADLE[k] * CLEAN) for k, v in OUT.items()}
+IN_CLEAN_BODY = {k: v for k, v in IN_CLEAN.items() if k != "bone"}
+AWAKE_SED = 0.3            # sedation under this: she can climb down herself
+# the rows of "When she is moved on": the Cantor's own marks (the row's `exit`), in her panel's words
+REST_ROWS = (("plasma", "Her blood made good"), ("bone", "Her bone made good"), ("strain", "Strain gone"),
+             ("hoarse", "Her voice back"), ("hush", "Hushed"))
+
+
+def rest_marks(gen=1):
+    """The marks the hive moves her on at: {"plasma": ("<", 0.12), ...}, read from the row's exit rule."""
+    ex = KS.field("cradle", "exit", gen) or ()
+    return {c[0].split(".", 1)[1]: (c[1], f_(c[2])) for c in (ex[0][0] if ex else ())
+            if isinstance(c, (list, tuple)) and len(c) == 3 and str(c[0]).startswith("med.")}
 
 
 @register
@@ -363,6 +418,121 @@ class Cradle(dev_basic.Cradle):
     needs_power = True
     exertion = 0.03            # curled still, breathing slow
     warmth = 1.3               # the membrane keeps her warm
+
+    # -- the panel (CONTROLS 4.4.4) --------------------------------------------------------------------------------
+    controls = P.Controls(
+        head=[W.gauge("hush", "Hush", src="med.hush", lo=0, hi=1, dec=2, marks=[(0.35, "calm enough to be moved on", 1)],
+                      tip="What the vapour teaches her: to lie still for the hive.")],
+        tabs={
+            "held": [W.section("her", "In the chrysalis", [
+                        W.meter("sed", "Sedation", src="fn:sed", lo=0, hi=1, dec=2,
+                                marks=[(0.3, "awake enough to climb down", 0), (0.9, "out cold", 2)], scope="slot"),
+                        W.readout("rested", "When she is moved on",
+                                  rows=[(k, lab, "fn:r_" + k) for k, lab in REST_ROWS] + [("eta", "All of it met", "fn:eta")], scope="slot"),
+                        W.readout("mend", "Mending", rows=[("worst", "Her worst hurt", "fn:worst"),
+                                                           ("rate", "It mends her", "fn:mends")], scope="slot")]),
+                     W.wave("breath", "Her breath in the membrane", src="fn:breath", shape="breath", scope="slot"),
+                     W.button("free", tip="Now, as she is: the vapour stays in her a minute or two.")],
+            "machine": [W.lamp("vapour", "Vapour", {"on": ("sweet and thick", 1), "purged": ("purged: clean air", 0),
+                                                    "off": ("none: too little power", 2)}, src="fn:vapour"),
+                        W.meter("resin", "Resin on the cords", src="fn:resin", lo=0, hi=4, dec=1,
+                                marks=[(1, "enough to scrape", 1)]),
+                        W.spark("pulse_s", "The glow", src="st.pulse", lo=0, hi=1)],
+            "hive": [W.readout("ward", "The recovery ward", rows=[("full", "Women mending", "fn:full"),
+                                                                    ("open", "Cradles hanging empty", "fn:open")])]},
+        verbs=[
+            P.Verb("purge", "care", on="slot", label="Purge the vapour",
+                   when=lambda c: None if c.v["vapour"] == "on" else "Her air is clean.",
+                   tip="Clean air for the rest of her stay. She clears, and gains no more hush; she mends at half the pace."),
+            P.Verb("free", "release", on="slot", label="Cut her down", fx="free"),
+            P.Verb("resin", "loot", label="Scrape hush resin", effect="take:hush_resin:1", alarm=P.Alarm(found=0.03, why="noise"),
+                   when=lambda c: None if c.v["resin"] >= 1 else "No resin yet.",
+                   tip="What the vapour leaves on the cords.")],
+        seqs=[P.Seq("out", "release", on="slot", label="Bring her down", steps=[
+            P.Step("purge", done=lambda v: v["vapour"] != "on" and v["sed"] < AWAKE_SED, run=lambda v: v["vapour"] == "purged",
+                   prog=lambda v: clamp(1.0 - v["sed"] / SED)),
+            P.Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["vapour"] != "on" and v["sed"] < AWAKE_SED,
+                   why="Let her clear first.")])],
+        cos=[P.Cos("glow", "color", "Chrysalis glow", "#b388ff")],
+        presets={"Hive": {"glow": "#b388ff"}, "Pale": {"glow": "#e0d0ff"}},
+        logs={"woke": "{name} stirred", "purged": "The sweetness went out of {name}'s air", "clear": "{name} is clear-headed",
+              "scraped": "The resin was scraped from the cords"},
+        exposure=("hush", "sed"), procedure=("st.on",))
+
+    def exposure(self, H, hive, dev, slot, n, sm):
+        """The hush it teaches her over her horizon, and how deep the vapour holds her."""
+        if not self.vapour(hive, dev) or self.purged(dev) is not None:
+            return {"hush": 0.0, "sed": SED * self.clearing(dev, H.now()) if self.vapour(hive, dev) else 0.0}
+        med = med_of(n) if n is not None else sm_med(sm)
+        h = P.span_s(H, hive, dev, slot, self, n, sm) / GAME_HOUR
+        return {"hush": min(HUSH_UP * h, max(0.0, 1.0 - f_(med.get("hush")))), "sed": SED}
+
+    def vals(self, H, hive, dev, slot, n, sm):
+        on = self.vapour(hive, dev)
+        pt = self.purged(dev)
+        ward = [d for d in (hive.get("devices") or {}).values() if isinstance(d, dict) and d.get("kind") == self.kind]
+        full = sum(1 for d in ward if any(d.get("occ") or ()))
+        out = {"vapour": "off" if not on else "purged" if pt is not None else "on", "purged": pt is not None,
+               "rate": 1.0 if on else 0.0, "resin": f_((dev.get("tray") or {}).get("resin")), "sed": 0.0,
+               "full": full, "open": len(ward) - full, "eta": None, "worst": None, "mends": None,
+               "breath": {"hz": 0.0, "amp": 0.0, "ph0": 0.0}}
+        out.update(("r_" + k, None) for k, _ in REST_ROWS)
+        if n is None and not sm:
+            return out
+        now = H.now()
+        med = med_of(n) if n is not None else sm_med(sm)
+        gassed = on and pt is None
+        out["sed"] = clamp(f_(n.body.sedation)) if n is not None else SED * self.clearing(dev, now) if on else 0.0
+        rates = IN_CRADLE if gassed else IN_CLEAN if on else OUT
+        eta = 0.0
+        for k, (op, mark) in rest_marks(gen_of(hive)).items():
+            v = f_(med.get(k), 1.0 if k == "bone" else 0.0)
+            met = v < mark if op == "<" else v > mark if op == ">" else v >= mark
+            if k == "hush" and pt is not None and not met:
+                out["r_" + k] = "no matter: her air is clean"
+                continue
+            out["r_" + k] = "yes" if met else "%.2f, %.2f too much" % (v, v - mark) if op == "<" else "%.2f of %.2f" % (v, mark)
+            if not met:
+                per_h = f_(rates.get(k)) / 24.0
+                need = mark - v
+                eta = max(eta, need / per_h if per_h and need / per_h > 0 else float("inf"))
+        out["eta"] = ("now" if eta <= 0 else "not in here" if eta == float("inf") else "in about %s" % T.held_words(eta * GAME_HOUR))
+        out["mends"] = ("three times as fast as outside" if gassed else "at half that: her air is clean" if on
+                        else "as slowly as outside: no power")
+        if n is not None:
+            hurt = [(p["hp"] / p["max"], pn) for pn, p in body_parts(n.body) if p["hp"] < p["max"] - 0.5]
+            out["worst"] = "none"
+            if hurt:
+                pn = min(hurt)[1]
+                p = n.body.parts[pn]
+                side = {"l_": "left ", "r_": "right "}.get(pn[:2], "")
+                out["worst"] = "%s, %.0f of %.0f%s" % (side + (pn[2:] if side else pn).replace("_", " "), p["hp"], p["max"],
+                                                       ", broken" if p["frac"] else "")
+        out["breath"] = {"hz": round(0.28 - 0.14 * out["sed"], 3), "amp": 0.7 if gassed else 0.5, "ph0": 0.0}
+        return out
+
+    def do_purge(self, H, hive, dev, slot, arg, by, conn):
+        nid = dev["occ"][slot]
+        now = round(H.now(), 1)
+        dev.setdefault("proc", {}).update({"purged": nid, "purged_t": now})
+        n = H.s.npcs.active.get(nid)
+        if n is not None:
+            unsedate(n.body, DEEP)
+        dev.setdefault("st", {})["pulse"] = 0.25
+        P.logged(H, dev, "purged", 0, name=P.first_name(n or H.s.npcs.index.get(nid)))
+        return None
+
+    def purged(self, dev, nid=None):
+        """When the vapour was purged for her (nid: a woman on her way out, her place already empty; else the woman in it
+        now) - clock time, or None."""
+        p = dev.get("proc") or {}
+        her = p.get("purged")
+        return f_(p.get("purged_t"), None) if her and (her == nid if nid else her in (dev.get("occ") or ())) else None
+
+    def clearing(self, dev, now, nid=None):
+        """How much of the vapour is still in her, 1..0: all of it unless it was purged for her."""
+        t = self.purged(dev, nid)
+        return 1.0 if t is None else clamp(1.0 - (f_(now) - t) / CLEAR_S)
 
     def st0(self, dev):
         return {"on": True, "pulse": 0.0}
@@ -396,7 +566,19 @@ class Cradle(dev_basic.Cradle):
         b = n.body
         h = max(0.0, f_(dtc)) / GAME_HOUR
         on = self.vapour(hive, dev)
-        if on:
+        if on and self.purged(dev) is not None:
+            left = SED * self.clearing(dev, now)           # (clean air: what is in her thins away, and she comes to)
+            unsedate(b, SED, DEEP, f_(ah.get("sed"), SED))
+            if left > 0.02:
+                ah["sed"] = round(left, 3)
+                sedate(b, ah["sed"], SED_S)
+            elif ah.pop("sed", None) is not None:
+                evs.append("wake")
+                P.logged(H, dev, "clear", 0, name=P.first_name(n))
+            ah.pop("deep_on", None)
+            self._tend(b, h, CLEAN)
+            drift(med, h, IN_CLEAN_BODY)
+        elif on:
             left = f_(ah.get("deep"), 0.0) - now
             if left > 0 and fear_of(n) > FRANTIC:
                 sedate(b, DEEP, left)
@@ -404,14 +586,9 @@ class Cradle(dev_basic.Cradle):
             elif left <= 0 and ah.pop("deep_on", None):
                 unsedate(b, DEEP)
                 evs.append("wake")             # out of the deep sleep: she comes to, curled in the dark
+                P.logged(H, dev, "woke", 0, name=P.first_name(n))
             sedate(b, SED, SED_S)
-            b.energy = min(1.0, b.energy + ENERGY_UP * h)
-            self._mend(b, MEND * h)
-            if b.hunger > FED_TO:
-                b.hunger = max(FED_TO, b.hunger - FEED * h)
-            if b.thirst > FED_TO:
-                b.thirst = max(FED_TO, b.thirst - FEED * h)
-            b.bone = min(1.0, b.bone_density() + BONE_UP * h)
+            self._tend(b, h, 1.0)
             drift(med, h, IN_CRADLE_BODY)
         else:
             ah.pop("deep_on", None)
@@ -419,9 +596,19 @@ class Cradle(dev_basic.Cradle):
         mirror(n, med, now)
         st = dev["st"]
         st["on"] = on
-        st["pulse"] = (0.95 if ah.get("deep_on") else 0.55) if on else 0.15
+        st["pulse"] = 0.15 if not on else 0.25 if self.purged(dev) is not None else 0.95 if ah.get("deep_on") else 0.55
         tell(H, dev, {"on": 0, "pulse": 0.1})
         return evs
+
+    def _tend(self, b, h, k):
+        """The chrysalis's care of a body in the world for h game hours, at k of its rate: energy, wounds, food, bone."""
+        b.energy = min(1.0, b.energy + (ENERGY_UP - ENERGY_NET * (1.0 - k)) * h)
+        self._mend(b, MEND * k * h)
+        if b.hunger > FED_TO:
+            b.hunger = max(FED_TO, b.hunger - FEED * h)
+        if b.thirst > FED_TO:
+            b.thirst = max(FED_TO, b.thirst - FEED * h)
+        b.bone = min(1.0, b.bone_density() + BONE_UP * k * h)
 
     def _mend(self, b, k):
         if k <= 0:
@@ -436,12 +623,16 @@ class Cradle(dev_basic.Cradle):
         h = max(0.0, f_(dtc)) / GAME_HOUR
         if self.vapour(hive, dev):
             # (out of the world her body stood still: what the cradle did to it meanwhile, it does now)
-            b.energy = min(1.0, b.energy + ENERGY_NET * h)
-            self._mend(b, (MEND + BODY_MEND) * h)
+            k = 1.0 if self.purged(dev) is None else CLEAN
+            b.energy = min(1.0, b.energy + ENERGY_NET * k * h)
+            self._mend(b, (MEND * k + BODY_MEND) * h)
             b.hunger = min(b.hunger, FED_TO + 0.1)
             b.thirst = min(b.thirst, FED_TO + 0.1)
-            sedate(b, SED, SED_S)
-            b.consciousness = min(b.consciousness, 1.0 - SED * 0.8)
+            left = round(SED * self.clearing(dev, now), 3)
+            unsedate(b, SED, DEEP, f_(ah.get("sed"), SED))
+            if left > 0.02:
+                sedate(b, left, SED_S)
+                b.consciousness = min(b.consciousness, 1.0 - left * 0.8)
         mirror(n, med_of(n), now)
 
     # -- an occupant out of the world --------------------------------------------------------------------------------
@@ -449,7 +640,7 @@ class Cradle(dev_basic.Cradle):
         med = sm_med(sm)
         since(dev, slot, nid, now)
         h = max(0.0, f_(dtc)) / GAME_HOUR
-        drift(med, h, IN_CRADLE if self.vapour(hive, dev) else OUT)
+        drift(med, h, OUT if not self.vapour(hive, dev) else IN_CRADLE if self.purged(dev) is None else IN_CLEAN)
         stamp(med, now)
 
     # -- the cradle itself -------------------------------------------------------------------------------------------
@@ -463,26 +654,26 @@ class Cradle(dev_basic.Cradle):
         elif not on:
             st["pulse"] = 0.15
         elif not any(o in H.s.npcs.active for _, o in occ):
-            st["pulse"] = 0.55                     # (in the world the tick sets it, deep or not)
+            st["pulse"] = 0.55 if self.purged(dev) is None else 0.25       # (in the world the tick sets it, deep or not)
         st.setdefault("pulse", 0.0)
         return shown(dev, {"on": 0, "pulse": 0.1})
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
+        left = self.clearing(dev, H.now(), nid)
         if n is not None and how != "death":
             b = n.body
-            unsedate(b, SED, DEEP)
-            sedate(b, LINGER, random.uniform(*LINGER_S))    # the vapour lingers: she comes out groggy
+            was = max([f_(e[1]) for e in b.effects if isinstance(e, list) and len(e) >= 3 and e[0] == "sedation"] or [0.0])
+            unsedate(b, SED, DEEP, f_((n.d.get("ahold") or {}).get("sed"), SED))
+            left = min(LINGER * left, was)                  # the vapour lingers: she comes out groggy ...
+            if left > 0.02:
+                sedate(b, round(left, 3), random.uniform(*LINGER_S))    # (... as much of it as is left in her, never more)
+        for x in ("purged", "purged_t"):
+            (dev.get("proc") or {}).pop(x, None)
         ht = dev.get("held_t")
         if isinstance(ht, list) and 0 <= slot < len(ht):
             ht[slot] = None
         if not any(o for i, o in enumerate(dev.get("occ") or ()) if i != slot):
             dev.setdefault("st", {})["pulse"] = 0.0
-
-    # -- the panel ---------------------------------------------------------------------------------------------------
-    def vitals(self, H, dev, slot, n, sm):
-        if n is not None:
-            return {"sedation": round(clamp(f_(n.body.sedation)), 2)}
-        return {"sedation": SED if dev_on(dev) else 0.0}
 
     def snap(self, H, dev, slot, n, ah):
         return {"pulse": round(clamp(f_((dev.get("st") or {}).get("pulse"))), 2)}

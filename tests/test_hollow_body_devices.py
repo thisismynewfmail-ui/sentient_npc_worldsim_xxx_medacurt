@@ -584,8 +584,65 @@ def t_cocoon():
     check(drops and all(abs(p[0] - (st[0] + 0.5)) < 0.01 and abs(p[2] - (st[2] + 0.5)) < 0.01 for _, p, _o in drops)
           and dev["st"]["grow"] == 0, "cut out, the ripe geodes fall at its stand (%d gems)" % len(drops))
     sp = k.snap(H, dev, 0, n, ah)
-    vit = k.vitals(H, dev, 0, None, {"med": {"bone": 0.7}})
-    check(set(sp) == {"grow", "cr"} and vit == {"bone": 0.7, "growth": 0.0}, "snap %s, vitals %s" % (sp, vit))
+    vit = k.vals(H, hive, dev, 0, None, {"med": {"bone": 0.7}})
+    check(set(sp) == {"grow", "cr"} and vit["bone"] == 0.7 and vit["eta"] == "now", "snap %s; out of the world the panel "
+          "reads her record (bone %.2f)" % (sp, vit["bone"]))
+    # the panel: the leach slowed - her bones and the geodes alike -, water, the bands scored and cut, the shell soured
+    from sentient.hollow import panel as P
+    C = P.compiled(k)
+    lost, grown, eta = {}, {}, {}
+    for dial in (1.0, 0.3):
+        H5, hv5, d5, n5 = FakeH(), a_hive(), a_device("cocoon"), woman(31, "c5")
+        H5.s.clock.scale = 10.0
+        k5, ah5 = put(H5, hv5, d5, n5)
+        turn(d5, "leach", dial)
+        exp0 = P.exposure(H5, hv5, d5, 0, k5)
+        for _ in range(6):
+            held(H5, hv5, d5, n5, ah5, 5)                    # (an hour of hers at a time: six in all)
+            k5.work(H5, hv5, d5, 50.0, H5.now())
+        lost[dial], grown[dial] = 1.0 - n5.body.bone, d5["st"]["grow"]
+        v5 = k5.vals(H5, hv5, d5, 0, n5, {})
+        eta[dial] = (v5["lost"], v5["per_day"], v5["eta"], round(exp0["bone"], 4), round(v5["bone"], 2))
+    check(abs(lost[1.0] - 0.18) < 0.02 and abs(lost[0.3] - 0.3 * lost[1.0]) < 0.01 and abs(grown[0.3] - 0.3 * grown[1.0]) < 0.01
+          and eta[1.0][3] == 0.03 and eta[0.3][3] == 0.009, "the leach at 0.3: her bone %.3f instead of %.3f in six hours, the "
+          "geodes %.3f instead of %.3f (%s; %s)" % (lost[0.3], lost[1.0], grown[0.3], grown[1.0], eta[0.3], eta[1.0]))
+    n5.body.thirst = 0.5
+    drank = act(H5, hv5, d5, "water")
+    check(drank is None and abs(n5.body.thirst - 0.2) < 1e-9 and C.verbs["water"].cd == 1200.0, "water: her thirst eased")
+    early = act(H5, hv5, d5, "free"), act(H5, hv5, d5, "sour", None), act(H5, hv5, d5, "geode", None)
+    st0 = P.seq_states(C.seqs["out"], P.Ctx(H5, hv5, d5, k5, C, 0, None, "p", None).v)
+    scored = act(H5, hv5, d5, "score"), act(H5, hv5, d5, "score")
+    st1 = P.seq_states(C.seqs["out"], P.Ctx(H5, hv5, d5, k5, C, 0, None, "p", None).v)
+    open_ = P.why_not(P.Ctx(H5, hv5, d5, k5, C, 0, None, "p", None), C.verbs["free"], 0)
+    check(early == ("Score the bands first.", "Only with nobody in it.", "Nothing is ripe.") and scored == (None, "They are scored through.")
+          and [x[0] for x in st0] == ["ready", "locked"] and [x[0] for x in st1] == ["done", "ready"] and open_ is None
+          and C.verbs["score"].hold == 2.0 and C.verbs["free"].hold == 3.0,
+          "the way out: score the bands (2 s), cut them through (3 s): %s -> %s" % ([x[0] for x in st0], [x[0] for x in st1]))
+    held(H5, hv5, d5, n5, ah5, 6)
+    check(k5.vals(H5, hv5, d5, 0, n5, {})["bands"] == "whole", "left at that, the resin runs back into the cuts within the hour")
+    d5["st"]["grow"] = 0.97
+    got = act(H5, hv5, d5, "geode", None)
+    evs5 = held(H5, hv5, d5, n5, ah5, 1)
+    check(isinstance(got, P.Done) and len(got.items) == 1 and got.items[0]["n"] == 1 and got.items[0]["k"].startswith("gem_")
+          and abs(d5["st"]["grow"] - 0.72) < 0.01 and "crack" in [e for _, e in evs5], "a ripe geode broken off: %s, a quarter of the "
+          "growth with it (%.2f left); she hears it at her back" % (got.items, d5["st"]["grow"]))
+    d5["occ"][0] = None
+    d5["st"]["grow"] = 0.2
+    k5.on_free(H5, hv5, d5, 0, n5.id, n5, "p", "freed")
+    sour = act(H5, hv5, d5, "sour", None)
+    k6, ah6 = put(H5, hv5, d5, n5)                           # (a hive that puts her back all the same: a soured shell draws nothing)
+    bone0, g0 = n5.body.bone, d5["st"]["grow"]
+    held(H5, hv5, d5, n5, ah6, 10)
+    k5.work(H5, hv5, d5, 100.0, H5.now())
+    check(sour is None and d5["st"]["on"] is False and n5.body.bone >= bone0 and d5["st"]["grow"] == g0
+          and P.exposure(H5, hv5, d5, 0, k5)["bone"] == 0.0 and k5.lamp(H5, hv5, d5) == "soured",
+          "soured: it draws nothing of her and grows nothing (bone %.3f, growth %.2f)" % (n5.body.bone, g0))
+    d5["occ"][0] = None
+    H5.s.clock.t += 151.0
+    H5.s.player.pos = [500.0, 60.0, 500.0]
+    k5.work(H5, hv5, d5, 1.0, H5.now())
+    check(not k5.soured(d5) and [x[1] for x in H5.devices.said] == ["water", "scored", "prised", "soured", "poured"],
+          "far from the player a Wright pours it again after three game hours (the log: %s)" % [x[1] for x in H5.devices.said])
     check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
 
 
@@ -638,6 +695,56 @@ def t_cradle():
     k3.on_free(H3, hive, dev3, 0, n3.id, n3, "p", "freed")
     sed = [e for e in n3.body.effects if e[0] == "sedation"]
     check(len(sed) == 1 and sed[0][1] == 0.5 and 60 <= sed[0][2] <= 120, "cut down, she comes out groggy (%s)" % sed)
+    # the vapour purged: clean air for the rest of her stay - she clears within half a minute, gains no hush, mends at half
+    from sentient.hollow import panel as P
+    H4 = FakeH()
+    dev4 = a_device("cradle")
+    n4 = woman(17, "c4")
+    n4.d["med"].update({"plasma": 0.5, "strain": 0.5, "hoarse": 0.5, "hush": 0.2, "bone": 0.8})
+    n4.body.bone = 0.8
+    n4.mind.emotions["fear"] = 0.9                           # (frantic: out cold at first)
+    k4, ah4 = put(H4, hive, dev4, n4)
+    held(H4, hive, dev4, n4, ah4, 20)
+    was = (n4.body.consciousness, P.exposure(H4, hive, dev4, 0, k4))
+    v4 = k4.vals(H4, hive, dev4, 0, n4, {})
+    check(v4["r_plasma"] == "0.49, 0.37 too much" and v4["r_hush"].endswith("of 0.35") and v4["eta"].startswith("in about 11 h")
+          and v4["vapour"] == "on" and v4["mends"].startswith("three times"),
+          "the panel: when she is moved on (plasma %s; hush %s; all of it %s)" % (v4["r_plasma"], v4["r_hush"], v4["eta"]))
+    C4 = P.compiled(k4)
+    st1 = P.seq_states(C4.seqs["out"], P.Ctx(H4, hive, dev4, k4, C4, 0, None, "p", None).v)
+    no = act(H4, hive, dev4, "purge"), act(H4, hive, dev4, "purge")
+    h0 = n4.d["med"]["hush"]
+    trace = []
+    evs4 = held(H4, hive, dev4, n4, ah4, 31, each=lambda i: trace.append(n4.body.sedation))
+    st2 = P.seq_states(C4.seqs["out"], P.Ctx(H4, hive, dev4, k4, C4, 0, None, "p", None).v)
+    exp4 = P.exposure(H4, hive, dev4, 0, k4)
+    check(no == (None, "Her air is clean.") and was[0] < 0.25 and [e for _, e in evs4] == ["wake"] and n4.body.sedation == 0.0
+          and all(a >= b - 1e-9 for a, b in zip(trace, trace[1:])) and trace[0] <= 0.7 and n4.body.consciousness > 0.9,
+          "purged: out cold (%.2f), she clears in half a minute (%.2f, sedation %s)"
+          % (was[0], n4.body.consciousness, [round(x, 2) for x in trace[::6]]))
+    check(st1[0][0] == "ready" and [x[0] for x in st2] == ["done", "ready"] and exp4["hush"] == exp4["sed"] == 0.0 < was[1]["hush"]
+          and n4.d["med"]["hush"] <= h0, "the way down %s -> %s; no more hush (%.3f), no more vapour" % (
+              [x[0] for x in st1], [x[0] for x in st2], n4.d["med"]["hush"]))
+    H4.s.clock.scale = 10.0
+    m0 = dict(n4.d["med"])
+    held(H4, hive, dev4, n4, ah4, 60)                        # 12 game hours in clean air
+    m1 = n4.d["med"]
+    check(abs((m0["plasma"] - m1["plasma"]) - 0.375 / 2) < 0.01 and abs((m0["strain"] - m1["strain"]) - 0.15) < 0.01
+          and m1["hush"] < m0["hush"] and dev4["proc"]["purged_t"] <= H4.now() and k4.vals(H4, hive, dev4, 0, n4, {})["r_hush"]
+          == "no matter: her air is clean", "in clean air she mends at half the cradle's pace, still faster than outside "
+          "(plasma -%.3f, strain -%.3f), and her hush wears off (%.2f -> %.2f)" % (m0["plasma"] - m1["plasma"],
+                                                                                   m0["strain"] - m1["strain"], m0["hush"], m1["hush"]))
+    dev4["occ"][0] = None                                    # (her place is empty before the leftovers, as in devices)
+    k4.on_free(H4, hive, dev4, 0, n4.id, n4, "p", "freed")
+    check(not [e for e in n4.body.effects if e[0] == "sedation"] and "purged" not in dev4["proc"],
+          "cut down after the purge she comes out clear-headed; the next woman's vapour is on again")
+    check([x[1] for x in H4.devices.said] == ["purged", "clear"], "the log: %s" % [x[1] for x in H4.devices.said])
+    # the resin: only what has gathered on the cords
+    dev4["tray"] = {"resin": 0.6}
+    k0 = act(H4, hive, dev4, "resin", None)
+    dev4["tray"]["resin"] = 1.4
+    k1 = P.why_not(P.Ctx(H4, hive, dev4, k4, C4, None, None, "p", None), C4.verbs["resin"], None)
+    check(k0 == "No resin yet." and k1 is None and C4.effects["resin"] == "take:hush_resin:1", "resin: a whole sheet of it, or none")
     # the same half day outside a cradle and inside one
     medc = {"plasma": 0.6, "strain": 0.6, "hoarse": 0.6, "hush": 0.5, "bone": 0.8}
     medo = dict(medc)

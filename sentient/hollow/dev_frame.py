@@ -140,7 +140,7 @@ class Frame(dev_basic.Frame):
     controls = P.Controls(
         head=[W.gauge("draw", "Draw", src="fn:draw", lo=0, hi=300, unit="ml/h", dec=0, proj="frame",
                       marks=[(250, "the hive's rate", 1), (300, "a harvest hive's", 2)],
-                      tip="Plasma out of her in a game hour, at the pumps' setting now.")],
+                      tip="Plasma out of her in a game hour, at the pumps' setting now.", scope="slot")],
         tabs={
             "held": [W.section("her", "What it takes of her", [
                         W.meter("deficit", "Plasma deficit", src="med.plasma", lo=0, hi=1, dec=2,
@@ -150,9 +150,9 @@ class Frame(dev_basic.Frame):
                                 tip="It is hers: every way out of the frame gives it back first."),
                         W.meter("session", "Drawn this session", src="pr.ml", lo=0, hi=SESSION_ML, unit="ml", dec=0),
                         W.readout("cost", "The draw", rows=[("lost", "Out of her veins", "fn:lost"),
-                                                             ("left", "To the end of it", "fn:left")])]),
+                                                             ("left", "To the end of it", "fn:left")], scope="slot")]),
                      W.wave("beat", "The lines in her arms", src="fn:beat", shape="beat",
-                            tip="The pumps' beat, as she feels it at the crook of each arm.")],
+                            tip="The pumps' beat, as she feels it at the crook of each arm.", scope="slot")],
             "machine": [W.meter("gem", "The gem in the gland", src="st.gem", lo=0, hi=1, dec=2,
                                 marks=[(0.5, "worth prising out", 0), (1.0, "it drops", 0)]),
                         W.readout("stone", "What is setting", rows=[("k", "Stone", "fn:stone"),

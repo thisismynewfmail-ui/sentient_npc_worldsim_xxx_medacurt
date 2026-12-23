@@ -28,7 +28,10 @@ ROW = dict(
     # work cracks it full
     chores=[{"job": "crack", "caste": ("wright",), "when": [["dev.st.grow", ">=", 0.95]], "w": 1.0, "dur": 6.0,
              "anim": "work", "needs": {}, "fn": "crack", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"water": "care", "score": "release", "free": "release", "geode": "loot", "sour": "sabotage", "dial": "care",
+           "restart": "hive"},
+    effects={"geode": "take:gem:1", "sour": "stop"},
+    harsh={"on": "up"},
     mind={"modes": ("claustro", "endure", "muffled", "plead", "listen", "numb", "despair"),
           "hm": {"muffled": "call", "numb": "drift"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "cocoon", "persona": "cocoon",
