@@ -38,7 +38,7 @@ tick and the far step all read it, so the panel cannot promise less than the mac
 ## What she makes of it
 
 Seven modes: she endures, counts what drains, grows dizzy as her blood thins, shivers, bargains, strains against the
-lines, or faints. Fighting costs her nothing and costs the rings up to a third of their rate. Turning her head she sees
+lines, or faints. Fighting costs the rings up to a third of their rate. Turning her head she sees
 the bowl; the bowl filling, a flask let go, the bowl running home and the rings' stopping each reach her as events.
 
 ## Letting her up

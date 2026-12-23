@@ -77,8 +77,9 @@ const KIND = {
   view: [1.45, 5.7, 0.1, 0.5, 2.4], detail: [0.1, 1.5, 0.1, 2.2, 0.6, 0.12], cam: [5.2, 2.1, -0.12],
   beacons: [[C[0], C[1], C[2], 1.2, 'blood', (d) => c01(0.25 + 0.75 * d.st.sp) * d.glowK]],
   pick: [[-0.55, 0, -0.8, 0.55, 1.2, 1.0], [0.6, 0, -0.25, 1.1, 1.5, 0.35], [-0.3, 0, 1.0, 0.3, 3.1, 1.7], [-0.4, 1.9, -0.5, 0.4, 3.1, 1.0]],
+  // (the machine's own points only: any other job, and whatever guides her in or out, is watched - never a hand to her)
   service: { rebalance: ['lever', [-0.42, 1.3, 1.34]], unjam: ['lever', [-0.42, 1.3, 1.34]], restart: ['tap', [-0.62, 0.95, 1.0]],
-    collect: ['lift', [0.86, 1.12, 0.02], 'haem_flask'], flask: ['lift', [0.86, 1.12, 0.02], 'haem_flask'], _: ['probe', [0.7, 1.0, 0.1], 'wand'] },
+    collect: ['lift', [0.94, 1.12, 0.02], 'haem_flask'], flask: ['lift', [0.94, 1.12, 0.02], 'haem_flask'] },
   sound: { r: 16, fn: 'orrery' },
 
   parts(q) {
