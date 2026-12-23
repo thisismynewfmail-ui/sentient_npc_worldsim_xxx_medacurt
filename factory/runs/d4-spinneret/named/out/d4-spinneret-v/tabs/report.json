@@ -1,0 +1,68 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:50:07.729Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {},
+ "rows": {},
+ "panels": {
+  "spinneret": {
+   "an hour in@held@420": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@held@420"
+   },
+   "an hour in@held@900": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@held@900"
+   },
+   "an hour in@machine": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@machine"
+   },
+   "an hour in@machine@500": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@machine@500"
+   },
+   "an hour in@hive": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@hive"
+   },
+   "an hour in@looks": {
+    "ok": true,
+    "pv": 2,
+    "state": "an hour in@looks"
+   },
+   "at the platelet floor@held": {
+    "ok": true,
+    "pv": 2,
+    "state": "at the platelet floor@held"
+   },
+   "sealed@tamper": {
+    "ok": true,
+    "pv": 2,
+    "state": "sealed@tamper"
+   }
+  }
+ },
+ "fx": null,
+ "together": null,
+ "layouts": {},
+ "summary": {
+  "programs": 41,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 33
+ }
+}

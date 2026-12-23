@@ -1,0 +1,7 @@
+sentient/hollow/kspec/spinneret.py
+sentient/hollow/dev_spinneret.py
+sentient/hollow/klines/spinneret.py
+tests/kinds/spinneret.py
+web/js/hollow/kind_spinneret.js
+web/js/hollow/pose_spinneret.js
+docs/hollow-kinds/spinneret.md

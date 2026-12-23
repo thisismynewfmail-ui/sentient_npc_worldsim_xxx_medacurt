@@ -1,0 +1,17 @@
+d4-spinneret-v test_hollow_factory_client rc=1 28s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104548_30176_test_hollow_factory_client.log
+RC 1 test_hollow_factory_client.py
+d4-spinneret-v test_hollow_people rc=0 69s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104616_30718_test_hollow_people.log
+RC 0 test_hollow_people.py --no-browser
+d4-spinneret-v test_hollow_panel_client rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104726_32187_test_hollow_panel_client.log
+RC 0 test_hollow_panel_client.py
+d4-spinneret-v test_hollow_panel_math rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104735_32367_test_hollow_panel_math.log
+RC 1 test_hollow_panel_math.py
+d4-spinneret-v test_hollow_standins rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104741_32488_test_hollow_standins.log
+RC 0 test_hollow_standins.py
+d4-spinneret-v test_hollow_shaders rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104749_32635_test_hollow_shaders.log
+RC 0 test_hollow_shaders.py
+d4-spinneret-v test_hollow_biomech rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104814_1279_test_hollow_biomech.log
+RC 0 test_hollow_biomech.py
+d4-spinneret-v test_hollow_chores rc=1 13s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret-v/logs/104823_1637_test_hollow_chores.log
+RC 1 test_hollow_chores.py
+ALLDONE
