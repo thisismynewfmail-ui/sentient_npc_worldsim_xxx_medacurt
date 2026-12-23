@@ -1,62 +1,85 @@
 # Spark Gallery (`ignition`)
 
-Status: planned, wave D5 (WP-D5.5). Its row (`sentient/hollow/kspec/ignition.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Four women on four pedestals round a spire of bone and glass, a hand on each side of a glass globe. A belt off the hive's
+line shaft hums up through the column; what gathers on the four is the hive's pile, the line `charge`. A launch spends 0.6
+of it, a dark deck lit again spends 1.0, and it goes up the spire as one bolt. The bolt never goes through anybody.
 
-The Hollow call it Azaesh-Kael, "the raised field".
+The Hollow call it Azaesh-Kael, "the raised field". A hive of the second generation breeds one, on deck 1 (the Fold),
+in the Flight Works under the harrow pad; a large transport hive may breed a second, outer ring round the same spire.
 
-## What it is
+## What a player sees
 
-Four pedestals of resin round a spire of bone and glass, a globe at each. A belt hums through the columns and the charge
-gathers on whoever stands there; the bolt goes up the spire, never through her, and lights a harrow-ship's drive.
+* **The spire**: three strands of bone winding out of the floor round a dark waisted column; the third was broken once and
+  ends short, bound to its neighbour. The strands cage a great globe in a crown of black horns and go on up the hall's
+  shaft. Amber insulators sit on a mast inside them and light **from the bottom up as the pile grows**; the great globe
+  brightens with them.
+* **The belt** on one side runs as fast as the torque allows. Slipped, it hangs slack off its lower drum.
+* **A globe** glows while its pedestal gathers, with thin filaments that end under her palms, and strands of light lift from
+  her hair. A chain lowered from the horns into its cup grounds it, and the globe goes dark in a few seconds.
+* **The strike**: the light climbs the spire in about a sixth of a second, holds, and dies away over a second. It is
+  ramped over at least eight frames, never a flash. The four start back at the crack: arms and head only.
 
-A lumen factory needs one great spark, twice over: to ignite a harrow-ship's drive at launch, and to black-start the
-coils after a power failure. Four women stand on insulated resin pedestals with their hands on waist-high glass globes
-while a pale resin belt, turned by the line shaft, loops humming through the columns; the charge builds on them, their
-hair lifts strand by strand, sparks crawl to the glass and corona creeps along the chitin horns, and at the arc a bolt
-climbs the bone-and-glass spire into the pad. They learn that their own bodies light the raids. A calm woman holds
-charge best, and the gallery's air is kept dry and warm.
+The ring has two plans, told by the tile's `g.var`. `inner` has the pedestals on the diagonals, 2.83 m out. `outer`, the
+second gallery, has them on the axes, 4 m out, with a belt and four horns of its own: the column, the spire, the great globe
+and the bolt are the inner one's, and it draws none of them. `g.sp` is the height of the spire.
 
-## Where and how
-
-* **Place:** deck 1 (the Fold): the Flight Works: the Ignition Ring directly under the harrow pad, its twisted spire
-  rising through a lined shaft into the pad's underside.
-* **Places and pose:** 4, standing (on a round pedestal, both hands resting on the globe under soft straps).
-* **Tended by:** Pilots (launch), Wrights (belt, black start), Keepers.
-
-## What it never does
-
-The charge discharges only through the spire and the ground rods, never through a person - a tingle at most; at most one
-discharge every 90 s and none while any of them is above heart rate 130; at the arc they flinch at the crack and the
-light, nothing more; the arc's light ramps (no flash).
-
-## The row
+## How it works
 
 | | |
 |---|---|
-| block | 495 `hdev_ignition` "Spark Gallery", stool, light 5 |
-| decks, halls | 1: `flight_works` |
-| tier | A |
-| places | 4, pose `ignition` |
-| release | "Lift the straps" |
-| power | 0.01 a place at work, let go second when a deck runs short |
-| makes a game hour | charge 0.125 |
-| uses a game hour | torque 0.3 |
-| wanted most by | the transport doctrine |
+| makes a game hour, a woman | 0.125 of `charge`, times (0.6 + 0.4 calm), times (1 - 0.5 unrest) |
+| needs | torque 0.3 on the line (under it the belt only drags), a powered deck |
+| a session | 1 to 4 hours; she is not taken with strain 0.25 or more, or energy under 0.6 |
+| taken down | at strain 0.4, or the second time her heart passes 130; to the Shelfward, else a berth, marked `spent` |
+| wear | strain 0.02 a gathering game hour, never over 0.45 from this |
 
-How the rates are read: a woman on a pedestal, times how calm she is; the belt needs torque 0.3.
+A frightened woman gathers less, and one who will not stand easy gathers half. Her will (`unrest`) is read by
+`Ignition.eco_units`.
 
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+**The arc.** `work` looks at the pile once a beat. A fall of 0.15 that the leak does not explain was a launch, a black start or
+a restart, and the bolt goes up for it. Two rules hold it back: ninety seconds since the last one, and nobody in the world
+there with a heart over 130 (a racing heart also stops her own globe gathering). It lowers every field by the way.
 
-| key | step | what it says |
-|---|---|---|
-| `ch` | 0.02 | the spire's charge, 0..1 |
-| `bs` | 0.1 | the belt's speed, 0..1 |
-| `gnd` | 0 | pedestals grounded (4 bits) |
-| `slip` | 0 | the belt slipping |
-| `bleed` | 0 | the charge bled |
+**Her field** is a ramp, `{f, t, tgt, r}` in `dev["proc"]`: 0.05 a second up, 0.02 down with the belt off, 0.2 down when
+grounded. The straps, over her boots only, come up once it is under 0.05.
 
-Its files: `sentient/hollow/kspec/ignition.py`, `sentient/hollow/dev_ignition.py`, `sentient/hollow/klines/ignition.py`,
-`web/js/hollow/kind_ignition.js`, `web/js/hollow/pose_ignition.js`, `tests/kinds/ignition.py`. The design: plan.md
-WP-D5.5, controls.md 4.1.11, client_arch.md 6.11, integration.md 2.1-2.3 (docs/factory-design/design/).
+**The Wrights** rethread a jammed belt (`unjam`), lay a slipped one back (`restart`), and send the spark to a dark deck
+(`spark`). With nobody near, each happens by itself 2, 3 and 1 game hours after the need arose, while the hive has a Wright.
+
+## The panel
+
+| tab | |
+|---|---|
+| head | the pile, with marks at 0.6 (a launch) and 1.0 (a black start) |
+| Held | the field round her, her globe, her strain, and the way out: ground her globe, wait, lift the straps |
+| Machine | the belt, the torque, the four globes, and whether the spire is free to strike |
+| Hive | the next launch: where, when, and whether there is charge enough |
+| Tamper | slip the belt; lower the four ground chains in order: the fourth bleeds the whole pile |
+
+Every one of the player's controls only ever lowers a field. Bleeding the pile makes no bolt. An empty pile grounds the
+harrow-ships and leaves a dark deck dark until the gallery has gathered again: that is what the sabotage is for.
+
+The looks: `corona` (the hue of its light) and `horn` (how strongly the horns' corona shows).
+
+## What it never does
+
+No current goes through anyone: a prickle on the fingertips at most. Her heart is never driven, only watched. The
+straps hold her boots and nothing else; both hands rest free on the glass. The arc is a noise and a light.
+
+## The tile's state
+
+| key | step | what it says | what shows it |
+|---|---|---|---|
+| `ch` | 0.02 | the pile, 0..1 | insulators, great globe, corona on the horns |
+| `bs` | 0.1 | the belt's pace | the belt, its hum |
+| `gnd` | 0 | globes grounded, a bit a place | the chains, the dark globes |
+| `slip` | 0 | the belt off its drum | the slack belt |
+| `bleed` | 0 | the pile run to ground | the pile sinking faster |
+
+## The files
+
+`sentient/hollow/kspec/ignition.py` (the row), `sentient/hollow/dev_ignition.py` (procedure, body, panel),
+`sentient/hollow/klines/ignition.py` (words), `web/js/hollow/kind_ignition.js` (model and sound),
+`web/js/hollow/pose_ignition.js` (her pose; `GLOBE` there is where the model draws the glass), `tests/kinds/ignition.py` (the
+checks of its own rules). Its soles' height is in two places that must agree: `PED_H` in the procedure and in the model.
+The design: plan.md WP-D5.5, controls.md 4.1.11, client_arch.md 6.11, integration.md 2.1-2.3 (docs/factory-design/design/).
