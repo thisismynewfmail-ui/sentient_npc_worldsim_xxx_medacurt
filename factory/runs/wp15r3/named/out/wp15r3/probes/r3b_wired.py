@@ -81,15 +81,23 @@ def report(name, hive):
     n = rings() + ARM.get("got", 0) + sum(x["n"] for x in hive["vault_q"] if x["k"] == "ring_gold")
     rope = sum(int(x["n"]) for x in p.inv.slots if x and x["k"] == "rope") + sum(x["n"] for x in hive["vault_q"] if x["k"] == "rope") \
         + sum(int(e.item.get("n", 1)) for e in s.entities.items.values() if e.item.get("k") == "rope")
-    print("%-58s player %d, lure %d, in all %d ring(s), %d rope: %s" % (name, rings(), ARM.get("got", 0), n, rope,
+    print("%-58s player %d, lure %s, in all %d ring(s), %d rope: %s" % (name, rings(), ("%d (beat %d ticks on)" % (ARM["got"], ARM["ticks"])) if "got" in ARM else "NEVER RAN", n, rope,
                                                                     "once" if n == 1 and rope == 2 else "TWICE" if n > 1 else "?"), flush=True)
+
+
+def lure_now():
+    """Tick until the hive's beat has run the lure (the manager steps the hives every few ticks)."""
+    k = 0
+    while "lure" in ARM and k < 60:
+        TH.ticks(s, 1); k += 1
+    ARM["ticks"] = k
 
 
 def wait_lure(n):
     if n > 1:
         TH.ticks(s, n - 1)
     ARM["lure"] = True
-    TH.ticks(s, 1)
+    lure_now()
 
 
 hive, c, k = setup()
@@ -107,7 +115,7 @@ for n in (1, 60):
     wait_lure(n)
     report("the vault broken, a lure %d tick(s) later" % n, hive)
 hive, c, k = setup()
-ARM["lure"] = True; TH.ticks(s, 1); s.break_block(*c)
+ARM["lure"] = True; lure_now(); s.break_block(*c)
 report("a lure in the beat, then the vault broken", hive)
 print("errors:", [str(e)[:160] for e in list(errors._seen)][:6])
 shutil.rmtree(data, ignore_errors=True)
