@@ -5,12 +5,15 @@
   reproductive by its own docstring; decisions.md boundaries 1, 3 and 5 rule such things out of the Hollow, and its commit edits hot files the Hollow uses (web/js/person.js, hollow/fx.js,
   hollow/chores.js, tests/test_hollow_work_devices.py). factory-next does not have it. This package does not merge fp/wp28 and uses nothing of it. Proposal: take WP-28's own work through fp/wp28-b2 only.
 
-## The panel suites' stand-in kind is registered under the real key `orrery` (tests/test_hollow_panel.py:471, tests/test_hollow_controls_fuzz.py:103; owner: the panel framework's package)
-- What happens: `test_hollow_panel.py` puts its own class in `devices.KINDS["orrery"]`, and `test_hollow_controls_fuzz.py` lists `orrery` among STANDINS. With the real Haem Orrery registered, every
-  "--kind orrery" run of the fuzz suite (and of the devkit's gate.py, which loads it) tests the stand-in, not this kind, and skips U-EXP for it: green runs that prove nothing.
-- Reproduction: register the kind, run `gate.py --kind orrery`: the exposure reads 230 ml and `ret` is never offered; this kind's own exposure says something else.
-- Proposed fix: rename the stand-in to `tk_orrery` in both files (`sed 's/"orrery"/"tk_orrery"/g'` in test_hollow_panel.py; the one STANDINS entry in the fuzz suite).
-- Until then: this package is tested against copies of the two suites with that rename (nothing of it is committed here).
+## tests/test_hollow_panel_kind.py --kind orrery: 3 lines "never offered", varying from run to run (owner: the panel framework)
+- Its world comes from the fuzz's Walker, which `tire()`s the woman at random, so the machine rightly ends the draw itself and `clamp` is not on offer; the device's tray is empty, so `flask` is not;
+  and an `override` tried early lets her out before the later steps of the release.
+- Proof (scratch copy: no tire() for this device, tray {"haem": 2}): clamp, ret and flask are offered and answered; one run of three is all green, the other two miss only the last steps because of the override.
+- Proposed fix: a rested woman and a kind-supplied rack for that suite, the override tried last.
+
+## A live kind whose kspec row names feelings breaks two purity checks (sentient/hollow/kindspec.py:958; owner: kindspec)
+- `_event` imports life.mind for EMOTIONS as soon as a row has a mind event with a feeling; test_hollow_registry ("kindspec in a clean interpreter") and test_hollow_cantor2 ("purity: alloc") then see
+  sentient.life and sentient.core loaded. Both green on factory-next, which has no such live row. Fix: keep the names of the emotions as a constant in kindspec and compare it with life.mind in a test.
 
 ## tests/kinds/__init__.py, Bed.let_out("transfer") with others=ctx.CARE (owner: the per-kind runner's package)
 - It moves her to the first device with a free place, which can be the vine; the vine "holds nobody", the transfer is refused and she stays. Reproduction: `ctx.bed(others=ctx.CARE)`, put, `let_out(her, "transfer")`.
@@ -36,11 +39,10 @@
 - `NOMINAL` holds no perfusion: the bank full of haem gives x 1.15. Fix: hold the haem bank where perfusion is 0.5. With both patches (scratch copy): 0.58 a game hour, exact; DIM x 0.75 and SHED x 0.367 ok.
 - Four more lines then turn red for the runner's own reasons: `meet`/`pin` set blood loss, consciousness, pulse and `ah.drawn` before the body's step, which recomputes them (a pin of 140 beats is 124 when the
   machine reads her), and "half the salt" is measured over 30 hours in which the session ends. Own checks prove the five stops make no haem; by hand, half salt makes exactly half.
-- Smaller: `hollow_where` is counted among the effects; `--world` is not there yet.
+- Repeated in the repair round with both patches: haem 0.58 exact, DIM x 0.75, SHED x 0.367, half salt 0.287.
 
 ## Pins that a first live factory kind breaks (owners: the suites' packages)
 - tests/test_hollow_factory_client.py: "every holding kind's pose is in HOLD_KINDS" - the harness does not import `poses_all.js`, so any new live pose is missing. Fix: import it.
-- tests/test_hollow_minds2.py: "no factory kind is live yet". Fix: drop the line or list the live kinds.
 - tests/test_hollow_chores.py: `Bd["named"] == 0` (no kind with service points), and "no hand over the footprint" for `collect` at this kind's named point, which lies on the machine. No hand comes nearer
   to her than 0.330 m (0.3 allowed). Fix: leave jobs with a service row out of both lines.
 - tests/test_hollow_safety.py: "every v2 table offers only wave 0's verbs"; "no verb named for harm" lists `clamp`, which panel.PART_WORDS allows as a release; "nothing changed" compares the whole `st`
