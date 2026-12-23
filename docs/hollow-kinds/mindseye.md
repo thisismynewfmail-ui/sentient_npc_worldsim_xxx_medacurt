@@ -25,13 +25,14 @@ still be seen as thin dark strokes.
   craft counts as none until she has been seen, and her strength as it was when last seen.
 * **Session:** at most 3 game hours. She goes on to the shelf ward, a cradle or a berth when her energy falls under 0.25; from then on the slab
   asks nothing of her until she is rested (0.3), in the world or out of it.
+  At the session's end the slab goes dim: until a unit lets her up nothing is drawn and no tool is worn.
 
 ## What it makes and what it costs her
 
 | | |
 |---|---|
 | the drawing, a game hour | 0.15 x (0.5 + mind) x (1 + 0.3 craft) x the slab's light, x the hive's pace |
-| tools | worn at the same pace: one stolen tool a design |
+| tools | worn by exactly what is drawn, the shelf's first, then the hoard's: one stolen tool a design |
 | her headache, a game hour | 0.12 x the slab's glare, never past 0.35; it falls 0.1 an hour whenever nothing is asked of her |
 | her overall pain | what that headache adds: about 0.04 an hour, never past 0.12 |
 | the tray | one slate; the next plan then waits whole on the slab and asks nothing more |

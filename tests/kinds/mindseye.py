@@ -84,7 +84,50 @@ def _never_more(ctx):
                     worse.append((verb, des, tray, i, round(_head(her), 3), round(_head(hers), 3)))
     ctx.check(done == {"rest", "whiskers", "smear", "slate", "root", "dial", "tool"} and not worse,
               "no act of the player's leaves her head worse at any time than an untouched twin's (%d verbs, 3 states; %r)" % (len(done), worse[:4]))
+    # the same at fractions of a second, on the very clock value the slab was worked at last (a time rounded up lies after it)
+    no = []
+    for i in range(24):
+        bed = ctx.bed(mind=False)
+        bed.put("rested")
+        bed.line("torque", 0.0)
+        _state(1.0, 1.0)(bed, None, 0)
+        bed.run(2)
+        bed.run(0.1 + 0.01137 * i)
+        verb = ("smear", "slate")[i % 2]
+        if not bed.act(verb).ok:
+            no.append((verb, i))
+    ctx.check(not no, "a smear or a slate taken from a whole plan is never refused, whatever the fraction of the second (%r)" % (no[:6],))
     ctx.check(dict(DV.MONOTONE) == was, "... and the monitor had nothing to undo")
+
+
+def _end(ctx):
+    """Past her session's end nothing is asked of her until a unit lets her up: no line drawn, no tool worn, and the panel says so."""
+    GH = ctx.GH
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    her.pin(energy=0.95)
+    bed.run(her.ah["end_t"] - bed.now - 5)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(v["pace"] > 0 and bed.dev["proc"]["works"], "to the last seconds of her session she is drawn from")
+    bed.run(5.5)
+    d, u = bed.eco["study"]["designs_p"], bed.used("tools")
+    ctx.near("over her session a design has cost one tool", u, d, rel=0.01)
+    bed.run(10)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(her.held and bed.eco["study"]["designs_p"] == d and bed.used("tools") - u < 1e-6,
+              "past it, still in the chair: nothing drawn, no tool worn (%.4f)" % (bed.used("tools") - u))
+    ctx.check(v["pace"] == 0 and v["slab"] == "dim" and v["doing"].startswith("Nothing more is asked") and bed.dev["st"]["rest"] == 1
+              and not bed.dev["proc"]["works"] and bed.k.lamp(bed.H, bed.hive, bed.dev) == "resting", "... and the panel, the lamp and the slab say it")
+    # the same price in a hive far away, at whatever beat: the ledger charges whole beats, she is drawn from for a part of one
+    for beat in (20.0, 120.0):
+        bed = ctx.bed(mind=False)
+        bed.run(2)
+        bed.put("rested", out=True)
+        made, u = -bed.eco["study"]["designs_p"], bed.used("tools")
+        for _ in range(int(4 * GH / beat) + 1):
+            bed.run(beat, scale=beat, step=beat, every=beat)
+        made += bed.eco["study"]["designs_p"] + bed.tray("designs")
+        ctx.near("... and out of the world, worked every %d s" % beat, bed.used("tools") - u, made, rel=0.01)
 
 
 def _repaired(ctx):
@@ -191,7 +234,7 @@ CLIENT_JS = r"""
 import * as THREE from 'three';
 import KIND, { figureOf, planOf, findGlyphs } from './hollow/kind_mindseye.js';
 import { orderGlyphs } from './hollow/widgets.js';
-const out = { none: [], same: [], big: 0, glyphs: [findGlyphs(), orderGlyphs('frags', 3)] }, seen = new Map();
+const out = { none: [], same: [], big: 0, knob: planOf('ignition').filter((l) => l.pts.length > 9 && Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) < 0.02).length, glyphs: [findGlyphs(), orderGlyphs('frags', 3)] }, seen = new Map();
 for (const k of KINDS) {
   if (!figureOf(k)) out.none.push(k);
   const s = String(figureOf(k)); if (seen.has(s)) out.same.push([k, seen.get(s)]); seen.set(s, k);
@@ -256,6 +299,7 @@ def _client(ctx):
         return
     ctx.check(not o["none"] and not o["same"] and o["big"] <= 300, "every one of the hive's %d machines has a figure of its own on the slab (without %r, alike %r, the longest %d pieces)" % (
         len(KS.SPECS), o["none"], o["same"], o["big"]))
+    ctx.check(o["knob"] == 0, "the ignition's figure carries no round globe on its spire: a cut stone in a claw")
     ctx.check(o["glyphs"][0] == o["glyphs"][1], "the three finds wear the glyphs of the panel's three keys, in their order (%r)" % (o["glyphs"],))
     live = o["live"]
     ctx.check(live["lamp"] > 0.8 and live["seams"] > 0.4 and live["stone"] > 0.1, "fed, the lines, the stone and the seams are lit (%r)" % live)
@@ -379,6 +423,7 @@ def checks(ctx):
     ctx.check(not bed.eco["study"]["designs_p"] > 0.2, "and the slab keeps only what was on it")
     _repaired(ctx)
     _never_more(ctx)
+    _end(ctx)
     _client(ctx)
     return ctx.results
 

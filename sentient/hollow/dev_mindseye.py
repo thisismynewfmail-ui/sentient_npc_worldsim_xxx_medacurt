@@ -62,6 +62,7 @@ SHELF_KEYS = ("iron_axe", "iron_pickaxe", "iron_shovel", "iron_hoe", "fishing_ro
               "pocket_watch")
 FRESH = {"nid": None, "ache": 0.0, "wh_t": 0.0, "craft": 0.0, "drawn": 0.0, "worn": 0, "free_t": None, "till": None}
 WORN, RESTED = ROW["stops"][0][0][2], 0.3   # her strength: under the one nothing is asked of her, until the other
+ASKS = 1e-9                               # a tool an hour the ledger is asked for: only so that it says whether the hoard has any (sat)
 WHAT_S = 5.0                              # clock seconds between two looks at what the hive wants drawn
 
 
@@ -133,23 +134,34 @@ class Mindseye(Kind):
         """Clock seconds until something is asked of her again (a rest, lifted whiskers)."""
         return max(0.0, f_((dev.get("proc") or {}).get("rest_t")) - now, f_(self.look(dev)["wh_t"]) - now)
 
-    def spent(self, dev, now):
-        """Past the time she would have been done without the player's hand: nothing more is asked of this woman."""
-        till = num(self.look(dev)["till"])
-        return till is not None and now >= till
+    def last_t(self, H, dev):
+        """When the drawing ends for the woman in it, whatever is on the slab: her session's end, or sooner the time she would have
+        been done without the player's hand (till).  None with nobody there or no end.  THE rule: the drawing, the ledger's tools,
+        the panel and the lamp all go by it."""
+        nid = (dev.get("occ") or [None])[0]
+        if not nid:
+            return None
+        t = [x for x in (P.end_of(H.s.npcs.active.get(nid), H.s.npcs.index.get(nid)), num(self.look(dev)["till"])) if x is not None]
+        return min(t) if t else None
 
-    def _spare(self, dev):
-        """Before any act of the player's that could move the drawing: it may end sooner for her, never later."""
+    def spent(self, H, dev, now):
+        """Past that time: nothing more is asked of this woman, though she may lie here until a unit lets her up."""
+        t = self.last_t(H, dev)
+        return t is not None and now >= t
+
+    def _spare(self, H, hive, dev):
+        """Before any act of the player's that could move the drawing: it may end sooner for her, never later (and it has ended now
+        if the plan waits whole)."""
         if (dev.get("occ") or [None])[0]:
             p = self.place(dev)
-            t = [x for x in (num(p.get("till")), num(p.get("free_t"))) if x is not None]
+            t = [x for x in (num(p.get("till")), num(p.get("free_t")), H.now() if self.blocked(hive, dev) else None) if x is not None]
             p["till"] = min(t) if t else None
 
     def _works(self, H, hive, dev):
         """Is she being drawn from now?  proc.works: the flag the panel's monitor holds every act of the player's to."""
         now, p = H.now(), self.look(dev)
         w = bool((dev.get("occ") or [None])[0]) and ECO.running(dev) and ECO.rate(hive, dev) > 0 and not p["worn"] and \
-            self.quiet_left(dev, now) <= 0 and not self.spent(dev, now) and not self.blocked(hive, dev)
+            self.quiet_left(dev, now) <= 0 and not self.spent(H, dev, now) and not self.blocked(hive, dev)
         dev.setdefault("proc", {})["works"] = w
         return w
 
@@ -169,7 +181,7 @@ class Mindseye(Kind):
         return 0.0
 
     def eco_units(self, hive, dev, res, occ):
-        """The ledger's workers: the same for the design it makes and the tool it wears."""
+        """The ledger's workers for the design it makes (the tool it wears is paid for by _draw)."""
         pr = dev.get("proc") or {}
         if not ECO.running(dev) or pr.get("quiet") or pr.get("spent") or self.look(dev)["worn"] or self.blocked(hive, dev):
             return 0.0
@@ -194,8 +206,10 @@ class Mindseye(Kind):
         return [a[0] + 0.5 - 0.1 * dx, a[1] + 0.55, a[2] + 0.5 - 0.1 * dz], DV.yaw_of(dev.get("f", 0))
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
-        dev.setdefault("proc", {}).pop("s", None)
+        for k in ("s", "spent"):
+            dev.setdefault("proc", {}).pop(k, None)
         self._craft(self.place(dev), n)
+        self._pend(dev)
         ah.update(seen=self._counts(dev))
 
     def _craft(self, p, n):
@@ -240,7 +254,8 @@ class Mindseye(Kind):
         """Nothing here: her headache is her place's, and work() moves it (catch_up lays it on her when she is back)."""
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        (dev.get("proc") or {}).pop("s", None)
+        for k in ("s", "spent"):
+            (dev.get("proc") or {}).pop(k, None)
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
@@ -259,26 +274,26 @@ class Mindseye(Kind):
         rate = RATE * wits * hive_x if on and not worn else 0.0                        # (a design's share an hour of drawing)
         stop = min(h, max(0.0, self.quiet_left(dev, now - dtc) / GH))
         if num(pr.get("g")) is not None and abs(pr["g"] - self.glare(dev)) > 1e-9:
-            self._spare(dev)                                                          # (the dial was turned)
+            self._spare(H, hive, dev)                                                 # (the dial was turned)
         pr["g"] = self.glare(dev)
-        ends = [x for x in (P.end_of(H.s.npcs.active.get(nid), H.s.npcs.index.get(nid)) if nid else None, num(p["till"])) if x is not None]
-        till = clamp((min(ends) - (now - dtc)) / GH, 0.0, h) if ends else h           # (past her session's end nothing is asked)
+        last = self.last_t(H, dev)
+        till = clamp((last - (now - dtc)) / GH, 0.0, h) if last is not None else h     # (past her session's end nothing is asked)
         drawn = 0.0
         if rate > 0:
             prog, room = ECO.study(hive, "designs_p"), max(0.0, 1.0 - f_((dev.get("tray") or {}).get("designs")))
-            drawn = min(max(0.0, till - stop), max(0.0, (1.0 - prog + (1.0 if room >= 1.0 else 0.0)) / rate))
+            drawn = min(max(0.0, till - stop), max(0.0, (1.0 - prog + (1.0 if room >= 1.0 else 0.0)) / rate), self._tools(hive, pr) / rate)
             self._draw(H, hive, dev, pr, nid, rate * drawn, room >= 1.0, now)
         if nid:
             rise = ACHE * self.glare(dev) * self.effort(hive, dev) if rate > 0 else 0.0
             p["ache"] = ache_over(f_(p["ache"]), stop, drawn, h - stop - drawn, rise)
             p["drawn"] = f_(p.get("drawn")) + rate * drawn
-        self._chores(H, hive, dev, pr, st, nid, rate, now, dtc)
+        self._chores(H, hive, dev, pr, st, nid, now, dtc)
         self._subject(hive, pr, now)
-        quiet, spent = self.quiet_left(dev, now) > 0, self.spent(dev, now)
+        quiet, spent = self.quiet_left(dev, now) > 0, self.spent(H, dev, now)
         if nid:                     # when the drawing will stop by itself, as things stand (at the hive's full pace, if it stands still now)
             pace = rate or RATE * wits * max(1.0, f_(dev.get("mx"), 1.0))
             left = 1.0 - ECO.study(hive, "designs_p") + (0.0 if f_((dev.get("tray") or {}).get("designs")) >= 1.0 else 1.0)
-            p["free_t"] = round(now + self.quiet_left(dev, now) + max(0.0, left) / pace * GH, 3) if pace > 0 else None
+            p["free_t"] = now + self.quiet_left(dev, now) + max(0.0, left) / pace * GH if pace > 0 else None
         # what the tile shows
         pr["quiet"], pr["spent"] = quiet, spent
         self._works(H, hive, dev)
@@ -289,15 +304,24 @@ class Mindseye(Kind):
         st["kind"] = subject(pr).get("k") or 0
         return shown(dev, STEPS)
 
+    def _tools(self, hive, pr):
+        """How much of a tool there is to draw from: the shelf's, and what the hoard can spare."""
+        return clamp(f_(pr.get("ref"))) + max(0.0, ECO.stock_of(hive, "tools") - ECO.reserve_of(hive, "tools"))
+
+    def _pend(self, dev):
+        """The ledger's settle takes no tools for the Lathe: it charges whole beats, and she may have been drawn from for a part of one
+        (an end, a rest).  _draw pays for exactly what was drawn; the settle only says whether the hoard has any."""
+        dev["pend"] = {"tools": 0.0 if f_((dev.get("proc") or {}).get("ref")) > 0 else ASKS}
+
     def _draw(self, H, hive, dev, pr, nid, q, room, now):
-        """q of a design drawn: the false share summed, the tool worn, a slate dropped at the end of each drawing."""
+        """q of a design drawn: the false share summed, the tool worn (the shelf's first, then the hoard's, by the belts), a slate
+        dropped at the end of each drawing."""
         if q <= 0:
             return
         false = self.false_share(H, nid)
-        if f_(pr.get("ref")) > 0:
-            pr["ref"] = max(0.0, pr["ref"] - q)
-            if pr["ref"] < 1e-6:
-                pr["ref"] = 0.0
+        ref = f_(pr.get("ref"))
+        pr["ref"] = ref - q if ref - q >= 1e-6 else 0.0
+        ECO.draw(hive, "tools", max(0.0, q - ref))
         while q > 1e-12:
             prog = ECO.study(hive, "designs_p")
             step = min(q, 1.0 - prog)
@@ -369,7 +393,7 @@ class Mindseye(Kind):
                 return d
         return None
 
-    def _chores(self, H, hive, dev, pr, st, nid, rate, now, dtc):
+    def _chores(self, H, hive, dev, pr, st, nid, now, dtc):
         """What the chores' rules read, and the restart and the shelf done unseen."""
         pr["plan"] = 1 if ECO.stock_of(hive, "designs") >= 1.0 and self._target(hive) is not None else 0
         pr["ref"] = clamp(f_(pr.get("ref")))
@@ -386,11 +410,7 @@ class Mindseye(Kind):
             due = pr["bare_t"] + UNSEEN_H["tools"] * GH
             if now >= due and unseen(H, dev) and has_caste(H, hive, "drone") and LG.take(hive, "tools", 1, "lathe") >= 1:
                 self.stock_shelf(H, hive, dev, "hive")
-                pr["ref"] = max(1e-3, 1.0 - rate * (now - due) / GH)
-        if pr["ref"] > 0:
-            dev["pend"] = {"tools": 0.0}            # (worn from the one that was paid for: the settle asks for none)
-        else:
-            dev.pop("pend", None)
+        self._pend(dev)
 
     def _log(self, H, dev, key, **params):
         D = getattr(H, "devices", None)
@@ -428,7 +448,7 @@ class Mindseye(Kind):
             pr["ref"] = 1.0
             pr["shelf"] = (words(pr.get("shelf")) + [SHELF_KEYS[hash64(str(dev.get("id")), k) % len(SHELF_KEYS)]])[-SHELF_MAX:]
             dev.setdefault("st", {})["tools"] = list(pr["shelf"])
-            dev["pend"] = {"tools": 0.0}
+            self._pend(dev)
             H.devices.touch(dev)
             return True
         return self._hand(H, hive, dev, by, go)
@@ -461,7 +481,7 @@ class Mindseye(Kind):
 
     def lamp(self, H, hive, dev):
         return "resting" if any(dev.get("occ") or ()) and ECO.running(dev) and (
-            self.quiet_left(dev, H.now()) > 0 or self.look(dev)["worn"] or self.spent(dev, H.now())) else None
+            self.quiet_left(dev, H.now()) > 0 or self.look(dev)["worn"] or self.spent(H, dev, H.now())) else None
 
     def snap(self, H, dev, slot, n, ah):
         """wh: the whiskers at her temples (lifted only by a hand: in a rest they lie still where they are); rs: the slab asks nothing of
@@ -519,7 +539,7 @@ class Mindseye(Kind):
         lst = [{"med": (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}, "failing": False}] if nid else []
         speed = ECO.rate(hive, dev) if v2 and on else 0.0
         eff = clamp(speed / max(0.6, f_(dev.get("mx"), 1.0)))
-        full, worn, spent = v2 and self.blocked(hive, dev), bool(nid and p["worn"]), bool(nid) and self.spent(dev, now)
+        full, worn, spent = v2 and self.blocked(hive, dev), bool(nid and p["worn"]), self.spent(H, dev, now)
         pace = RATE * self.wits(dev, lst) * speed if v2 and on and left <= 0 and not full and not worn and not spent else 0.0
         rise = ACHE * self.glare(dev) * eff if pace > 0 else 0.0
         tray = int(f_((dev.get("tray") or {}).get("designs")))
@@ -590,7 +610,7 @@ class Mindseye(Kind):
         H.devices.touch(dev, now=True)
 
     def do_rest(self, H, hive, dev, slot, arg, by, conn):
-        self._spare(dev)
+        self._spare(H, hive, dev)
         self._count(dev, "n_rest")["rest_t"] = round(H.now() + QUIET_S, 2)
         self._quiet_now(H, dev)
         self._log(H, dev, "rest")
@@ -604,7 +624,7 @@ class Mindseye(Kind):
             part["pain"] = max(0.0, f_(part.get("pain")) - COOL)
 
     def do_whiskers(self, H, hive, dev, slot, arg, by, conn):
-        self._spare(dev)
+        self._spare(H, hive, dev)
         self.place(dev)["wh_t"] = round(H.now() + QUIET_S, 2)
         self._count(dev, "n_rest")
         self._quiet_now(H, dev)
@@ -613,7 +633,7 @@ class Mindseye(Kind):
         """(its effect= empties the drawing, through the economy: the one drawing of the hive, on whichever slab it is)"""
         for d in (hive.get("devices") or {}).values():
             if d.get("kind") == self.kind:
-                self._spare(d)
+                self._spare(H, hive, d)
         pr = self._count(dev, "n_smear")
         pr["smear_t"], pr["bend"], pr["bent"] = round(H.now(), 2), 0.0, None
         dev.setdefault("st", {}).update(des=0.0, smear=1)
@@ -628,7 +648,7 @@ class Mindseye(Kind):
 
     def do_root(self, H, hive, dev, slot, arg, by, conn):
         """(its effect= is the stop; a Wright's restart undoes it)"""
-        self._spare(dev)
+        self._spare(H, hive, dev)
         self._count(dev, "n_dark")
 
     def do_tool(self, H, hive, dev, slot, arg, by, conn):
@@ -636,10 +656,10 @@ class Mindseye(Kind):
         shelf = words(pr.get("shelf"))
         if not shelf or f_(pr.get("ref")) <= 0:
             return "Nothing on the shelf is worth taking."
-        self._spare(dev)
+        self._spare(H, hive, dev)
         key = shelf.pop()
         pr["shelf"], pr["ref"] = shelf, 0.0
-        dev.pop("pend", None)
+        self._pend(dev)
         dev.setdefault("st", {})["tools"] = shelf or 0
         H.devices.touch(dev, now=True)
         return P.Done("You take back the %s." % tool_word(key), items=[{"k": key, "n": 1}])
@@ -648,7 +668,7 @@ class Mindseye(Kind):
         tray = dev.setdefault("tray", {})
         if f_(tray.get("designs")) < 1.0:
             return "No finished slate."
-        self._spare(dev)
+        self._spare(H, hive, dev)
         tray["designs"] = round(f_(tray["designs"]) - 1.0, 6)
         pr, g = dev.setdefault("proc", {}), hive["eco"]["growth"]
         if pr.get("false"):                                                           # (a false slate takes its flaw with it)
