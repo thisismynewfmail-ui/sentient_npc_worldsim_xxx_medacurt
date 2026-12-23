@@ -4,7 +4,7 @@ import { Emitter } from './util.js';
 export const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump / swim up', sprint: 'Sprint',
   crouch: 'Crouch / sneak', interact: 'Interact (talk, open, use)', attack: 'Attack / break', use: 'Use item / place', inventory: 'Inventory',
-  drop: 'Drop item', map: 'World map', chat: 'Chat / speak', inspect_npc: 'Inspect NPC (F2)', admin: 'Admin view (F6)', debug: 'Debug overlay (F7)', npc_debug: 'Full NPC debug (F10)',
+  drop: 'Drop item', map: 'World map', chat: 'Chat / speak', inspect_npc: 'Inspect NPC (F2)', admin: 'Admin view (F6)', debug: 'Debug overlay (F7)', npc_debug: 'Full NPC debug (F10)', touch_zones: 'Highlight body touch zones (F1)',
   creative: 'Creative mode (F4)', capsule: 'Capsule: catch / set down a person (creative)',
   capsule_prev: 'Capsules: select the one above (creative)', capsule_next: 'Capsules: select the one below (creative)',
   waypoint_show: 'Waypoint: show / hide its marker', waypoint_tp: 'Waypoint: go back to it',
@@ -148,12 +148,12 @@ export class Input extends Emitter {
 
   lock() {
     if (this.locked || this.uiMode) return;
+    // (a refusal - no fresh click any more, on a slow page - comes as 'pointerlockerror'; the promise's own is not left unhandled)
+    const plain = () => { try { const q = this.canvas.requestPointerLock(); if (q && q.catch) q.catch(() => { /* told by the event */ }); } catch (e) { /* ignore */ } };
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => { try { this.canvas.requestPointerLock(); } catch (e) { /* ignore */ } });
-    } catch (e) {
-      try { this.canvas.requestPointerLock(); } catch (e2) { /* ignore */ }
-    }
+      if (p && p.catch) p.catch(plain);
+    } catch (e) { plain(); }
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 

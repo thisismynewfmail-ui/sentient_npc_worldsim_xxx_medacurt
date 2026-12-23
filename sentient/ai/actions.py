@@ -214,6 +214,7 @@ class Action:
         npc.sitting = None
         npc.sleeping = False
         npc.look = None                # whoever they were looking at for this, they stop (no gaze left following anyone)
+        npc.wdrawn = False             # a weapon drawn for it goes back in its holster (ai/weaponmind.py, sim/npcs.py draw_weapon)
 
     def describe(self):
         return self.label
@@ -388,14 +389,14 @@ class ReportCrime(Action):
         if not self.it:
             return False
         if ctx.has_phone(npc):
-            g = ctx.any_guard(npc)
+            g = ctx.any_guard(npc, but=self.it.get("target"))
             if g is not None:
                 self.phone = g
                 self.phase = "call"
                 npc.vel[0] = npc.vel[2] = 0.0
                 ctx.say(npc, "Hello? Guard? I need to report something.")
                 return True
-        tgt = ctx.nearest_guard(npc)
+        tgt = ctx.nearest_guard(npc, but=self.it.get("target"))
         if tgt is None:
             npc.mind.intents.bump("report", None, -0.25)          # nobody to tell: the urge fades
             return False
@@ -417,7 +418,7 @@ class ReportCrime(Action):
         if self.t > 120:
             return "fail"
         if self.tgt[0] == "place":
-            g = ctx.nearest_guard(npc)
+            g = ctx.nearest_guard(npc, but=self.it.get("target"))
             if g and g[0] == "guard":
                 self.tgt = g
                 self.mover = self.search = None
@@ -465,9 +466,12 @@ class ReportCrime(Action):
         if not getattr(self, "spoke", False):
             self.spoke = True
             self.talk_t = self.t
-            crime = (self.it.get("data") or {}).get("crime", "do something terrible")
+            data = self.it.get("data") or {}
+            crime = data.get("crime", "do something terrible")
             if crime == "hollow":
                 crime = "- he isn't what he seems. He's one of the Hollow"     # (sentient/hollow/town_watch.py: a Mask seen through)
+            elif hasattr(ctx, "crime_deed"):
+                crime = ctx.crime_deed(crime, data.get("victim"), npc.id)       # ("hold a weapon on Mira")
             ctx.say(npc, "Guard! %s - I saw %s %s." % (random.choice(["Please, listen", "Excuse me", "You need to hear this"]),
                                                         ctx.name_of(self.it.get("target")), crime))
         elif self.t - self.talk_t > 3.0:
@@ -487,16 +491,47 @@ class Pursue(Action):
 
     def start(self, npc, ctx):
         self.it = self.kw.get("intent")
-        if not self.it or not ctx.entity_pos(self.it.get("target")):
+        if not self.it or self.it.get("target") == npc.id or not ctx.entity_pos(self.it.get("target")):
             return False
         self.repath = 0.0
         ctx.draw_weapon(npc)
+        if (self.it.get("data") or {}).pop("again", None):
+            from . import handling as HD
+            HD.say(ctx, npc, "l_again_you", None, ctx.now(), force=True, loud=True, by=self.it.get("target"))
         return True
+
+    look0 = None
+
+    def _told(self, npc, ctx):
+        """Not seen by them at all, only heard of: then where it is said to have happened, if that is not long ago."""
+        p = (self.it.get("data") or {}).get("pos")
+        if not p or not hasattr(ctx, "now") or ctx.now() - self.it.get("t", -1e9) > 240.0 or math.dist(p, npc.pos) > 80.0:
+            return None
+        return p
+
+    def _nobody(self, npc, ctx, dt):
+        """This is where they were, and they are not here: a look round - this way, that way - and then it is let be until they
+        are seen again (law.py after)."""
+        from . import gunpoint as GP, law as LAW
+        if self.look0 is None:
+            self.look0, self.lt = npc.yaw, 0.0
+        self.lt += dt
+        self.mover = self.search = None
+        npc.vel[0] = npc.vel[2] = 0.0
+        npc.anim, npc.look = "idle", None
+        GP._turn(npc, self.look0 + (1.4 if self.lt < 1.6 else -1.5), dt * 4.0)
+        if self.lt < 3.4:
+            return "run"
+        LAW.cold(ctx, npc, self.it, ctx.now())
+        return "done"
 
     def step(self, npc, ctx, dt):
         self.t += dt
         tid = self.it.get("target")
         tp = ctx.known_pos(npc, tid, 45.0) if hasattr(ctx, "known_pos") else ctx.entity_pos(tid)
+        told = tp is None
+        if told:
+            tp = self._told(npc, ctx)
         if tp is None or not ctx.entity_alive(tid) or self.t > 150:
             npc.mind.intents.drop(self.it)        # lost them (they never tracked anyone through walls)
             return "done"
@@ -504,18 +539,25 @@ class Pursue(Action):
             npc.mind.intents.drop(self.it)        # (under 18: never after anyone into a hive - sentient/hollow, audit C1(a))
             return "done"
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
-        npc.look = ("ent", tid)
         if d > 2.2:
+            npc.look, self.look0 = ("ent", tid) if not told else None, None
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 1.2
                 cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
                 if not self.go(npc, ctx, cell, near=1.6, run=True, max_nodes=4000):
+                    if not hasattr(ctx, "confront"):
+                        return "fail"
+                    from . import law as LAW
+                    LAW.cold(ctx, npc, self.it, ctx.now(), say=False)      # (no way there)
                     return "fail"
             self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
             return "run"
         npc.vel[0] = npc.vel[2] = 0.0
+        real, e = ctx.entity_pos(tid), (npc.d.get("lkp") or {}).get(tid)
+        if told or real is not None and math.dist(real, npc.pos) > 2.8 and not (e is not None and e[2] and ctx.now() - e[1] < 1.2):
+            return self._nobody(npc, ctx, dt)
         npc.mind.intents.drop(self.it)
         ctx.confront(npc, tid, self.it)
         return "done"
@@ -706,6 +748,8 @@ class Patrol(Action):
         if r in ("arrived", "stuck"):
             self.pause = random.uniform(3.0, 7.0)         # stop, look around
             npc.look = None
+            if hasattr(ctx, "hd_pause"):                  # (now and then a look at what they carry: ai/handling.py)
+                self.pause = max(self.pause, ctx.hd_pause(npc, self.pause))
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.001)
         return "run"
 
@@ -780,11 +824,13 @@ class AtAnchor(Action):
             if r == "arrived":
                 if not self._anchor_still_there(npc, ctx):
                     return "fail"
-                # use things standing beside them, never from across the room
+                # use things standing beside them, never from across the room (a bed is as long as two of them: either end will do -
+                # it was only ever measured from the pillow, and whoever came to a stop short of the middle of the last step
+                # turned round and went away again)
                 p = self.a["p"]
-                dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
-                dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
-                if math.hypot(dx, dz) > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
+                gap = min(math.hypot(max(q[0] - npc.pos[0], 0.0, npc.pos[0] - (q[0] + 1)), max(q[2] - npc.pos[2], 0.0, npc.pos[2] - (q[2] + 1)))
+                          for q in (p, self.a.get("ft") or p))
+                if gap > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
                     self.retries = getattr(self, "retries", 0) + 1
                     stand = self.a.get("s") or p
                     if self.retries > 2 or not self.go(npc, ctx, stand, near=0.0):
@@ -1169,6 +1215,8 @@ class Vend(AtAnchor):
     def perform(self, npc, ctx, dt):
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.003)
         ctx.produce(npc, self.a, dt * 0.5)
+        if hasattr(ctx, "hd_counter") and ctx.hd_counter(npc, self, dt):
+            return "run"                          # (a piece of the stock in their hands: ai/handling.py)
         if random.random() < dt * 0.05:
             npc.pose = random.choice(["hands_on_counter", "hands_on_counter", "arms_crossed", "hands_on_hips", "arms_behind_back", idle_pose(npc), None])
         return "done" if self.t >= self.d else "run"
@@ -2085,7 +2133,25 @@ class Hide(Action):
         if goal and self.go(npc, ctx, goal, near=0.8, run=True):
             self.spots.append(tuple(goal))
             return True
+        # no way there: anywhere else they can get to - or, in a yard or a room with no way out of it, down where they are, as
+        # small as they can make themselves, for a little (and then something else gets its turn: calling out, the door)
+        if goal or self.reason != "shame":
+            if goal:
+                self.spots.append(tuple(goal))
+            goal = ctx.flee_spot(npc)
+            if goal and self.go(npc, ctx, goal, near=0.8, run=True):
+                self.spots.append(tuple(goal))
+                return True
+            now = ctx.now()
+            if now - getattr(npc, "hid_here", -1e9) > 30.0:
+                npc.hid_here = now
+                self.here = 9.0
+                self.phase = "wait"
+                self.t = 0.0
+                return True
         return False
+
+    here = None                  # (seconds, where they could get nowhere)
 
     @staticmethod
     def pressing(npc, reason="shame", entering=False):
@@ -2141,6 +2207,8 @@ class Hide(Action):
         self.t += dt
         npc.anim = "crouch" if not shame else "idle"
         npc.pose = "cover_body" if shame else "cower"
+        if self.here is not None and self.t > self.here:
+            return "done"
         if shame:
             self.cover_t += dt
             if self.cover_t > 3.0:                 # now and then: anything to put on after all?
@@ -2171,6 +2239,7 @@ class Flee(Action):
     label = "running away"
     group = "safety"
     interruptible = False
+    fl = None                              # (what there is to this flight: ai/chase.py)
 
     def start(self, npc, ctx):
         self.threat = self.kw.get("threat")
@@ -2189,6 +2258,9 @@ class Flee(Action):
             goal = nav.nearest_standable(ctx.world, int(c[0] + dx / d * 18), c[1], int(c[2] + dz / d * 18), 4)
         ctx.shout(npc, random.choice(["Help!", "Stay away from me!", "Guards!", "Somebody help!"]), "scream")
         ok = bool(goal) and self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=2500)
+        if not ok and self.threat and type(self) is Flee and hasattr(ctx, "gp_over") and not npc.d.get("species"):
+            from . import chase as CH
+            ok = CH.anywhere(self, npc, ctx, self.threat, ctx.now())   # (not there, then: somewhere else)
         if not ok:
             npc.d["flee_fail"] = ctx.now()          # nowhere to run: cornered (see ai/situation.py)
         return ok
@@ -2197,7 +2269,13 @@ class Flee(Action):
         r = self.move(npc, ctx, dt)
         npc.anim = "run"
         npc.expression = ("scared", 0.9)
-        if r in ("arrived", "stuck"):
+        if type(self) is Flee and hasattr(ctx, "gp_over") and not npc.d.get("species"):
+            from . import chase as CH                  # (on, for as long as somebody is behind them)
+            now = ctx.now()
+            r = CH.flight(self, npc, ctx, dt, r, self.threat, now)
+            if r != "moving" and self.fl.hot:
+                CH.got_away(self, npc, ctx, self.threat, now)
+        if r in ("arrived", "stuck", "away"):
             if r == "stuck":
                 npc.d["flee_fail"] = ctx.now()
             return "done"
@@ -2270,28 +2348,163 @@ class Shelter(Action):
 
 @register
 class Fight(Action):
+    """Go after someone - with whatever they carry, used the way it is used.  A gun: get within its range and a clear line
+    of sight, stop, aim (quickly for a practised hand, slowly and wildly for someone who barely knows the thing), fire at
+    its rate, reload from their pack when the magazine runs dry (ai/weaponmind.py: the magazine is the weapon's own),
+    take out something else when there's nothing left to load.  A blade, a club, a prod, a whip: close in and strike - how
+    is ai/melee.py's: the distance, the blow drawn back, what the other does about it.  Someone who can't work the gun they
+    hold closes in and clubs with it.  They break off when badly hurt or too afraid."""
     name = "fight"
     label = "fighting"
     group = "combat"
     interruptible = False
+    oor, oor_n, oor_at, oor_p, oor_no, oor_s = None, 0, None, None, 0.0, None       # (somebody they cannot get at: ai/outofreach.py)
 
     def start(self, npc, ctx):
         self.target = self.kw.get("target")
         self.cool = 0.0
         self.repath = 0.0
-        ctx.draw_weapon(npc)
-        ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
+        self.aim = 0.0
+        self.lost = 0.0
+        self.bout = npc.bout = None
+        self.bulk = 0.0
+        tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") and self.target else None
+        dist = math.dist(tp, npc.pos) if tp else None
+        if hasattr(ctx, "brains") and hasattr(ctx, "_held_inst") and not npc.d.get("species"):
+            from . import melee as ML
+            self.bout = npc.bout = ML.Bout(npc, ctx.now())
+            self.bulk = ML.bulk_of(ctx, self.target)
+            self.bout.far = ML.how_far(ctx, npc, self.target, self.bout) if self.kw.get("far") is None else self.kw["far"]
+            ctx.draw_weapon(npc, dist, upto=self.bout.far, foe=self.target)
+        else:
+            try:
+                ctx.draw_weapon(npc, dist)
+            except TypeError:
+                ctx.draw_weapon(npc)
+        if self.bout is not None:
+            t = npc.__dict__.setdefault("fought", {})      # (whom, and when: ai/outofreach.py foes)
+            t[self.target] = ctx.now()
+            if len(t) > 8:
+                del t[min(t, key=t.get)]
+            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85, at=self.target)
+            from . import chase as CH
+            CH.begins(ctx, npc, self.target, ctx.now())
+        else:
+            ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)
+
+    def _aim_time(self, npc, ctx):
+        """How long they take to bring it to bear: practice and nerve."""
+        comp = 0.6
+        try:
+            from . import weaponmind as WM
+            inst = ctx._held_inst(npc) if hasattr(ctx, "_held_inst") else None
+            comp = WM.competence(npc, inst, ctx=ctx) if inst else 0.6
+        except Exception:
+            pass
+        fear = npc.mind.emotions.get("fear", 0.0)
+        return max(0.15, 1.25 - comp * 1.1 + fear * 0.4)
 
     def step(self, npc, ctx, dt):
         tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") else ctx.entity_pos(self.target)
         if tp is None or not ctx.entity_alive(self.target):
             return "done"                          # out of sight long enough: lost them
+        visible = any(pc.get("id") == self.target for pc in (npc.percepts or ()))
+        bout = getattr(self, "bout", None)
+        if bout is not None:
+            from . import melee as ML
+            real = ctx.entity_pos(self.target)     # (at arm's length they know where the other is, looking that way or not)
+            if real is not None and math.dist(real, npc.pos) < 3.0:
+                tp = real
+                self.sure = True
+            else:
+                self.sure = visible
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
         reach = ctx.weapon_reach(npc)
+        ranged = reach > (4.0 if bout is None else 5.0)          # (a long whip or a spear reaches past four metres; no gun is used from under six)
         npc.look = ("ent", self.target)
         self.cool -= dt
-        if d > reach * 0.9:
+        now = ctx.now() if hasattr(ctx, "now") else self.t
+        if npc.held and not getattr(npc, "wdrawn", False):
+            npc.wdrawn = True
+        if bout is not None and now >= bout.far_t:
+            ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
+        if bout is not None:
+            from . import chase as CH
+            if CH.pursuit(self, npc, ctx, dt, now, tp, d, ranged) is not None:
+                return "done"                      # (they ran, and that is that)
+        rl = getattr(npc, "reload_until", None)
+        reloading = rl is not None and now < rl
+        if bout is not None and self._ground(npc, ctx, dt, tp, d, now):
+            pass                                   # (a weapon lying there: for it, or away with it - ai/spoils.py)
+        elif ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
+            pass                                   # (somebody right on top of the gun: off them first; or behind something to load)
+        elif ranged and bout is not None and visible and ML.is_down(ctx, self.target) and self._covered(npc, ctx, dt, tp, d, now):
+            # (on the ground, and that is enough: held there, not shot at)
+            if self.over:
+                return "done"
+        elif ranged:
+            # a gun: within range with a clear line, then stand and shoot
+            if bout is not None and not visible and d <= reach * 0.95 and self._sights(npc, ctx, dt, tp, d, now, reach, reloading):
+                self.aim = 0.0                         # (in range, and out of sight: turned to them, or on the way to where there is a line)
+            elif d > reach * 0.95 or not visible:
+                self.aim = 0.0
+                self.repath -= dt
+                if (self.mover is None and self.search is None) or self.repath <= 0:
+                    self.repath = 1.2
+                    cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
+                    near = min(reach * 0.5, 8.0)
+                    if not visible and d <= near + 0.5:
+                        near = max(1.2, d - 2.2)       # (nothing to be seen of them: nearer, round whatever it is)
+                    if not self.go(npc, ctx, cell, near=near, run=True, max_nodes=1500):
+                        self.lost += 1.2
+                        if self.lost > 6.0:
+                            return "fail"
+                self.move(npc, ctx, dt)
+                npc.anim = "reload" if reloading else "run" if self.mover is not None or bout is None else "aim"
+                if bout is not None and self.mover is None and self.search is None:
+                    self.lost += dt                    # (nor from there)
+                    if self.lost > 6.0:
+                        return "fail"
+            else:
+                self.mover = None
+                npc.vel[0] = npc.vel[2] = 0.0
+                dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
+                npc.yaw = math.atan2(-dx, -dz)
+                if bout is not None:
+                    ML.gun_feet(self, npc, ctx, dt, tp, d, now, reloading)
+                if reloading:
+                    npc.anim = "reload"
+                    self.aim = 0.0
+                else:
+                    npc.anim = "aim"
+                    self.aim += dt
+                    if self.cool <= 0 and self.aim >= self._aim_time(npc, ctx):
+                        self.cool = ctx.attack(npc, self.target)
+            npc.aim_t = self.aim
+        elif bout is not None:
+            r = ML.step(self, npc, ctx, dt, tp, now, reloading)
+            if r == "done":
+                return "done"
+            if r != "path":
+                if self.oor_n:
+                    self._opened(npc, ctx, now)
+            elif not self._shut(npc, ctx, dt, tp, d, now, reloading):
+                near = max(0.9, min(ML.measure(ML.kind_of(ctx._held_inst(npc)), self.bulk)[0], 1.6)) if bout.direct or d > 4.0 else 0.95
+                self.repath -= dt
+                if self.repath <= 0 or (self.mover is None and self.search is None and self.repath < 0.65):
+                    self._looks(npc, tp)
+                    self.repath = 1.0
+                    cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
+                    if not self.go(npc, ctx, cell, near=near, run=True, max_nodes=1500):
+                        self.lost += 1.0
+                        if self.lost > 4.0:
+                            return "fail"
+                self.move(npc, ctx, dt)
+                npc.anim = "run" if self.mover is not None else "fight_stance"
+            elif self.shut != "run":
+                return self.shut
+        elif d > reach * 0.9:
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 1.0
@@ -2306,14 +2519,141 @@ class Fight(Action):
             dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
             npc.yaw = math.atan2(-dx, -dz)
             npc.anim = "fight_stance"
-            if self.cool <= 0:
+            if self.cool <= 0 and not reloading:
                 self.cool = ctx.attack(npc, self.target)
-        # morale: break off when hurt or terrified
-        if npc.body.health() < 0.35 or npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3:
+        # enough: their own weapon down and their hands up (or, for the other side of it, letting someone who has done that be)
+        if hasattr(ctx, "gp_over") and ctx.gp_over(npc, self.target):
+            return "done"
+        # morale: break off when hurt or terrified (somebody with nowhere to run fights on, however frightened)
+        if npc.body.health() < 0.35 or (npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3
+                                        and not (self.kw.get("cornered") and self.t < 10.0)):
             return "fail"
         if self.t > 60:
             return "done"
         self.t += dt
+        return "run"
+
+    def _shut(self, npc, ctx, dt, tp, d, now, reloading):
+        """No way to them from here: is that what they are about now?"""
+        from . import outofreach as OOR
+        self.shut = OOR.step(self, npc, ctx, dt, tp, d, now, reloading)
+        return self.shut is not None
+
+    def _sights(self, npc, ctx, dt, tp, d, now, reach, reloading):
+        from . import outofreach as OOR
+        return OOR.sights(self, npc, ctx, dt, tp, d, now, reach, reloading)
+
+    def _looks(self, npc, tp):
+        from . import outofreach as OOR
+        OOR.looks(self, npc, tp)
+
+    def _opened(self, npc, ctx, now):
+        from . import outofreach as OOR
+        OOR.opened(self, npc, ctx, now)
+
+    def _ground(self, npc, ctx, dt, tp, d, now):
+        from . import spoils as SP
+        return SP.at_hand(self, npc, ctx, dt, tp, d, now)
+
+    def _covered(self, npc, ctx, dt, tp, d, now):
+        from . import melee as ML
+        ux, uz = (tp[0] - npc.pos[0]) / max(d, 1e-3), (tp[2] - npc.pos[2]) / max(d, 1e-3)
+        r = ML.downed(self, npc, ctx, dt, now, d, ux, uz, min(d, 3.2), gun=True)
+        self.over = r == "done"
+        self.aim = 0.0 if r is not None else self.aim
+        return r is not None
+
+    def stop(self, npc, ctx):
+        if getattr(self, "bout", None) is not None:
+            from . import melee as ML
+            ML.wind_off(ctx, npc)
+            npc.bout = npc.brace = None
+            npc.crouch = False
+            if self.__dict__.get("grab") is not None:
+                from . import spoils as SP
+                SP.end_up(npc)
+        super().stop(npc, ctx)
+        npc.aim_t = 0.0                            # (the weapon goes back in its holster: Action.stop)
+
+
+@register
+class Brandish(Action):
+    """Weapon out, held on someone without using it: a guard covering a stranger who drew a gun in the street, someone
+    warning off whoever is coming at them.  The weapon is drawn and aimed (a long gun shouldered, a pistol out in both
+    hands, a blade raised), they face the target and hold it for a while, then lower it."""
+    name = "brandish"
+    label = "holding a weapon on someone"
+    group = "combat"
+    interruptible = False                  # (a gun held on someone isn't lowered for a passing thought; a blow ends it)
+
+    def start(self, npc, ctx):
+        self.target = self.kw.get("target")
+        self.secs = float(self.kw.get("secs", 20.0))
+        self.down_t = 0.0                  # (how long the one they cover has had it put away: holstered=True)
+        tp = ctx.entity_pos(self.target) if self.target else None
+        try:
+            ctx.draw_weapon(npc, math.dist(tp, npc.pos) if tp else None)
+        except TypeError:
+            ctx.draw_weapon(npc)
+        if npc.held and self.kw.get("say", True):
+            if self.kw.get("holstered"):
+                lines = ["Put that away!", "Weapon down - now!", "Holster it. Slowly.", "Not in this town. Put it away.",
+                         "You heard me - put it away!"]
+            else:
+                lines = ["Don't move!", "Stay right there!", "Easy now.", "Back off!"]
+            ctx.shout(npc, random.choice(lines), "shout")
+        return bool(self.target)
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        tp = ctx.entity_pos(self.target)
+        if tp is None or self.t > self.secs or npc.body.health() < 0.5 or npc.body.unconscious:
+            return "done"
+        if self.kw.get("holstered") and hasattr(ctx, "_weapon_of"):
+            # put away and kept away a moment: lowered, with a word
+            self.down_t = self.down_t + dt if ctx._weapon_of(self.target) is None else 0.0
+            if self.down_t > 2.2:
+                ctx.say(npc, random.choice(["Good. Keep it that way.", "Thank you. Move along.", "Smart choice.",
+                                            "Keep it holstered while you're here."]))
+                return "done"
+        npc.vel[0] = npc.vel[2] = 0.0
+        if hasattr(ctx, "gp_covering") and ctx.gp_covering(npc, self, tp, dt) is not None:
+            return "done"                      # (said again, a step closer; and in the end they do what they said they would)
+        dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
+        npc.yaw = math.atan2(-dx, -dz)
+        npc.look = ("ent", self.target)
+        npc.wdrawn = bool(npc.held)
+        reach = ctx.weapon_reach(npc)
+        npc.anim = "aim" if reach > (4.0 if npc.d.get("species") else 5.0) else "fight_stance"
+        npc.aim_t = self.t
+        return "run"
+
+
+@register
+class Stay(Action):
+    """Held where they stand for a while, facing someone (F6's "Hold still", the browser harnesses): nothing they decide
+    takes them out of it (pinned), though a faint or death still does."""
+    name = "stay"
+    label = "standing still"
+    group = "leisure"
+    interruptible = False
+    pinned = True
+
+    def start(self, npc, ctx):
+        self.secs = float(self.kw.get("secs", 30.0))
+        self.face = self.kw.get("face")
+        return True
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        if self.t > self.secs or npc.body.unconscious:
+            return "done"
+        npc.vel[0] = npc.vel[2] = 0.0
+        tp = ctx.entity_pos(self.face) if self.face else None
+        if tp:
+            npc.yaw = math.atan2(-(tp[0] - npc.pos[0]), -(tp[2] - npc.pos[2]))
+            npc.look = ("ent", self.face)
+        npc.anim = "idle"
         return "run"
 
 
@@ -2327,19 +2667,24 @@ class Investigate(Action):
         p = self.kw.get("pos")
         if not p:
             return False
-        npc.crouch = ctx.is_night()
+        run = bool(self.kw.get("run"))                   # (somebody screaming, a shot: a guard does not stroll there)
+        npc.crouch = ctx.is_night() and not run
         goal = nav.nearest_standable(ctx.world, int(p[0]), int(p[1]), int(p[2]), 3)
-        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000)
+        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000, **({"run": True} if run else {}))
 
     def step(self, npc, ctx, dt):
         r = self.move(npc, ctx, dt)
-        npc.anim = "sneak" if npc.crouch else "walk"
+        npc.anim = "sneak" if npc.crouch else "run" if self.kw.get("run") else "walk"
+        if hasattr(ctx, "af_come") and ctx.af_come(npc, self, dt):
+            return "done"                                # (there is somebody: ai/aftermath.py)
         if r == "arrived":
             self.t += dt
             npc.anim = "look_around"
-            if random.random() < dt * 0.6:
+            if hasattr(ctx, "af_about"):
+                ctx.af_about(npc, self)
+            elif random.random() < dt * 0.6:
                 npc.look = ("yaw", npc.yaw + random.uniform(-1.5, 1.5))
-            return "done" if self.t > 4 else "run"
+            return "done" if self.t > 4.4 else "run"
         return "fail" if r == "stuck" else "run"
 
 
@@ -2398,9 +2743,29 @@ class PickUp(Action):
         p = ctx.item_pos(self.eid)
         if not p:
             return False
+        self.arm = None
+        if hasattr(ctx, "gp_h") and not npc.d.get("species") and npc.age >= 14:
+            from . import spoils as SP
+            if SP.on_the_ground(ctx, self.eid):
+                self.arm = SP                          # (a weapon: down to it, and the hand on it where it lies)
         return self.go(npc, ctx, (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))), near=1.2, max_nodes=1500)
 
+    def stop(self, npc, ctx):
+        if self.__dict__.get("arm") is not None:
+            self.arm.end_up(npc, self)
+        super().stop(npc, ctx)
+
     def step(self, npc, ctx, dt):
+        if self.arm is not None:
+            p = ctx.item_pos(self.eid)
+            if self.__dict__.get("up") is None:
+                r = self.move(npc, ctx, dt)
+                if r == "stuck" or p is None:
+                    return "fail"
+                if r != "arrived" and math.dist(p, npc.pos) > 1.05:
+                    return "run"
+                self.mover = self.search = None
+            return self.arm.take_up(ctx, npc, self, self.eid, dt)
         r = self.move(npc, ctx, dt)
         if r == "stuck":
             return "fail"
@@ -3167,6 +3532,34 @@ class Displayed(Action):
         self.t += dt
         if hasattr(ctx, "display_step"):
             ctx.display_step(npc, self, dt)          # -> display_mind.step
+        return "run"
+
+
+@register
+class BreederHeld(Action):
+    """Held in the Breeder machine (sim/breeder.py): the man sealed in the canister, the woman in the frame on the
+    outside right.  It never moves the body (the machine pins them; the subsystem drives the mind, the feelings, the
+    lines and the cycle), and it ends only when they are let go."""
+    name = "breeder_held"
+    label = "held in the machine"
+    group = "safety"
+    interruptible = False
+    breeder_ok = True
+
+    def start(self, npc, ctx):
+        if not npc.d.get("breeder"):
+            return False
+        npc.vel = [0.0, 0.0, 0.0]
+        npc.sitting = None
+        npc.sleeping = False
+        npc.anim = "idle"
+        self.first = bool(self.kw.get("first"))
+        return True
+
+    def step(self, npc, ctx, dt):
+        if not npc.d.get("breeder"):
+            return "done"
+        self.t += dt
         return "run"
 
 

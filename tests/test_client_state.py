@@ -8,7 +8,9 @@ small stand-in for the page):
     answer (not in the world) is asked again when they are seen again, an unanswered one after two seconds; a new world
     forgets everything; the looks of people long gone are trimmed (never those in view);
   * notices (ui.js): the same notice again while it is showing is one line with a count (x2, x3...) that moves to the
-    bottom and stays up longer, not a column of copies; once it has gone, it starts afresh; at most seven lines.
+    bottom and stays up longer, not a column of copies; once it has gone, it starts afresh; at most seven lines;
+  * the painted skin (skin.js, on person.js's own measures): the base skin of a girl of any age under 18, and of anyone
+    whose age is not known, is the plain mannequin's to the last pixel - only a grown woman's has more on it.
 
     python tests/test_client_state.py
 """
@@ -177,6 +179,29 @@ try {
   ui.notify('info', 'Notice 0');
   out.seven = { lines: seven.length, first: seven[0], again: notes().length, lastCount: badge(notes()[notes().length - 1]).style.display === 'none' };
 } catch (e) { out.notesError = String(e.stack || e); }
+// ---- the painted skin: nobody under 18, and nobody of an unknown age, gets what a grown woman's has
+try {
+  const { HumanModel } = await import('./person.mjs');
+  const { paintSkin } = await import('./skin.mjs');
+  let px = null;
+  globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+  const make = globalThis.document.createElement;
+  globalThis.document.createElement = () => ({ width: 0, height: 0, style: {}, getContext: () => new Proxy({}, { get: (o, k) =>
+    k === 'putImageData' ? (d) => { px = px || d.data; } : k in o ? o[k] : () => ({ data: [] }), set: (o, k, v) => { o[k] = v; return true; } }) });
+  // painted as person.js does it: her measures at an age, her look; `plain`: the same measures as a man's, whose skin has none of it
+  const paint = (age, plain, look = {}) => {
+    const app = { sex: 'f', age, skin: '#e6c4a0', seed: 7, outfit: {} };
+    const B = HumanModel.prototype._measure.call({ opts: {} }, app);
+    px = null; paintSkin({ ...app, ...look }, plain ? { ...B, sex: 'm' } : B); return px;
+  };
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const ages = [];
+  for (let a = 0; a <= 180; a += 5) ages.push(a / 10);
+  ages.push(17.8, 17.9);
+  out.skin = { ages: ages.length, painted: ages.filter((a) => !same(paint(a), paint(a, true))),
+    unknown: [null, undefined, NaN, ''].filter((age) => !same(paint(30, false, { age }), paint(30, true, { age }))).length, grown: !same(paint(30), paint(30, true)) };
+  globalThis.document.createElement = make;
+} catch (e) { out.skinError = String(e.stack || e); }
 console.log(JSON.stringify(out));
 """
 
@@ -190,12 +215,13 @@ def main():
     tmp = tempfile.mkdtemp(prefix="client_state_")
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        # (web/js/hollow too: person.js - which portrait.js pulls in - uses hollow/alien.js and hollow/poses.js)
-        for sub in ("", "hollow"):
+        # (web/js/hollow too: person.js - which portrait.js pulls in - uses hollow/alien.js and hollow/poses.js; and
+        # web/js/weapons: sprites.js draws weapon icons, person.js holds weapons)
+        for sub in ("", "hollow", "weapons"):
             os.makedirs(os.path.join(tmp, sub), exist_ok=True)
             for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
                 with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:
-                    txt = re.sub(r"from '(\.\.?|\./hollow)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
+                    txt = re.sub(r"from '(\.\.?|\./hollow|\./weapons)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
                 with open(os.path.join(tmp, sub, name + ".mjs"), "w", encoding="utf-8") as f:
                     f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
@@ -250,6 +276,13 @@ def main():
         sv = res["seven"]
         check(sv["lines"] == 7 and sv["first"] == "Notice 2" and sv["again"] == 7 and sv["lastCount"],
               "at most seven lines; one pushed off the top comes back as a new line (%s)" % sv)
+    check("skinError" not in res, "the skin painter ran (%s)" % res.get("skinError", "fine")[-400:])
+    if "skin" in res:
+        sk = res["skin"]
+        check(not sk["painted"], "the skin of a girl under 18 is the plain one, to the last pixel, at each of %d ages from 0 to 18.0 "
+              "(others: %s)" % (sk["ages"], sk["painted"]))
+        check(sk["unknown"] == 0, "... and so is that of anyone whose age is not known")
+        check(sk["grown"], "... only a grown woman's is not (the check does see a difference)")
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))
     return 1 if FAILS else 0
 
