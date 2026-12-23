@@ -372,11 +372,11 @@ class Bloom(DV.Kind):
     # ------------------------------------------------------------------------------------------------- the hive's hands
     def prick(self, H, dev, nid, now):
         p = self.proc(dev)
-        s = p["s"][0]
-        if s["mode"] != "tonic" or s["given"] or s["who"] != nid:
-            return False
         n = H.s.npcs.active.get(nid)
         med = self.med_for(H, nid, n)
+        s = self.rec(dev, nid, med, now)
+        if s["mode"] != "tonic" or s["given"]:
+            return False
         give(med, now)
         if n is not None:
             stamp(med, now)

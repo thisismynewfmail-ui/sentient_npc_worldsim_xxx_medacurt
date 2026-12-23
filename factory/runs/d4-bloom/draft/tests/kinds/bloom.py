@@ -49,7 +49,7 @@ def checks(ctx):
     her = bed.put("rested")
     ctx.check(bed.dev["proc"]["want"], "a rested woman in the bed: a tonic waits for a Wright")
     ctx.check(not bed.k.tonic(bed.H, bed.hive, bed.dev, by=bed.H.s.player.id), "the player's hand gives no tonic")
-    ctx.check(bed.k.tonic(bed.H, bed.hive, bed.dev, by="hive"), "the hive's hand gives it")
+    ctx.check("tonic" in bed.open_chores() and bed.do("tonic") and "tonic" not in bed.open_chores(), "a Wright gives it, and the chore closes")
     t0 = her.med["mob"]["t"]
     ctx.near("the tonic stamps the daily draw (med.draw_t)", her.med["draw_t"], t0, tol=0.11)
     gate = lambda h: KS.test([["med.marrow", ">=", 0.8]], KS.context(med=her.med, now=t0 + h * GH))
@@ -142,7 +142,7 @@ def checks(ctx):
         ctx.check(cap >= G.GROW_COST["bloom"], "with a Bloom the hive can hold a growth's %d bloom (cap %.0f)" % (G.GROW_COST["bloom"], cap))
     bed.dev["proc"]["fl"] = [1.0, 1.0, 1.0, 0.0, 0.0]
     bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
-    cuts = sum(bool(bed.k.cut(bed.H, bed.hive, bed.dev, by="hive")) for _ in range(5))
-    ctx.check(cuts == 3 and bed.dev["tray"]["bloom"] == 3, "three ripe flasks, three cuts, three in the tray")
+    cuts = sum(bool("cut" in bed.open_chores() and bed.do("cut")) for _ in range(5))
+    ctx.check(cuts == 3 and bed.dev["tray"]["bloom"] == 3, "three ripe flasks, three of a Wright's cuts, three in the tray, and no fourth")
     json.dumps(bed.dev["proc"])
     return ctx.results
