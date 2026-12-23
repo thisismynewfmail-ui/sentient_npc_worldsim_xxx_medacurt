@@ -8,3 +8,13 @@ R6 watching unit with goods: crate always shown (share 1.0), its box holds the r
 R7 far rule: 63450 cases (every reach style, caste, 5 heights/sides, 47 distances, with and without 2 cm jitter): 0 flicker. Behind points (fwd < 0): worked at its own belly. Moving: arms stretched, no bow.
 t1: section K without its 'if (i < 20) continue' -> 2 red: footprint 0.448 m (cut), 0.105-0.129 (inspect); body 0.062 m (organ cut). (hub/watch 0.080 is an artefact: the unit model is reused from the case before)
 m1 guide rule: 2 red.
+== 09:35-09:50
+R10: named points to the side beyond 1.5 m: probe/scrape 'worked' (9-14 of 135 caste x style) with the hand 0.8-7.8 m from the point; named points BEHIND the unit (0.6, 1.5, 3 m): 135 of 135 'worked' at its own belly, hand 0.62-3.3 m from the point -> finding 5 not fixed for them
+R9: landmark with kind's own r: 90/60 smooth; r 26: Heart 0.634 at 26.6 m -> 0.046 at 24.5; default r 18: 0.687 at 21.3 -> 0 at 18.5-19.5 -> 0.111 at 15.5 (Lung 0.346 at 18.5 -> 0.067 at 16.5); beats never double (both 0). doc delta tells D1 only 'declare sound.landmark'
+muts: t1 2 red; m1 2; m2 2; m3 3; m4 (c<=0 branch only) 0; m5 1; m6, m7 0 each (either test of 'turned' is enough: redundant); m8 2; m9 2; m10 1; m11 3; m12 (dispose/build no longer free the kept tools) 0 = the 'tools it put down too' text is not checked; m13 1
+sheets read: chores_a, chores_b, called: women dressed, adult, neutral; units OK. rv2_watchprops: crate hangs from one lowered hand, half inside the right thigh, seen in 7 of 12 cells; rv2_display head vs base: hem of a floating woman bent along an invisible floor at hip 45 (nothing at 20 and 0)
+scan of added lines, commits, doc delta, report: only sex: 'f'/'m' appearance keys, thighLen/shinLen, 'damped', 'dry ... nothing is wet' - clean; no model names outside the attribution
+doc delta anchors: each found once at 380301b, factory, factory-next
+index marker patch applies on factory and factory-next; not yet taken by anyone
+factory-next's six files are byte-identical to 98707d5
+people suite with its browser half: rc=0, 0 fails

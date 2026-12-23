@@ -116,10 +116,12 @@ class Demo(DV.Kind):
     def keep_ends(self, H, hive, dev, only=None):
         """BEFORE anything that slows or stops a goal session: her end lowered to the finish she had, at the hive's own pace.
         Without it the goal moves away, her projected exit falls back to the clock's end, held_s rises and the monitor undoes
-        the verb.  A device-wide stop (a jam, the override of ONE place) stops the others too: lower all of them."""
+        the verb.  A device-wide stop (a jam, the override of ONE place) stops the others too: lower all of them.  Floored to
+        a tenth: lower_end rounds to 0.1 s, and 0.05 s rounded UP is already a rise."""
         for i, nid in enumerate(dev.get("occ") or ()):
             if nid and (only is None or i == only):
-                DV.lower_end(H, nid, H.now() + max(0.0, QUOTA - self.look(dev, i)["turns"]) / (TURNS_GH / GH))
+                end = H.now() + max(0.0, QUOTA - self.look(dev, i)["turns"]) / (TURNS_GH / GH)
+                DV.lower_end(H, nid, math.floor(end * 10.0) / 10.0)
 
     def scale_session(self, H, hive, dev, slot, p, old, new):      # called after a dial of apply="scale_session" has turned
         self.keep_ends(H, hive, dev)

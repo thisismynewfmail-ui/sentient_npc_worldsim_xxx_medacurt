@@ -112,7 +112,7 @@ PERSONA = ("You sit upright in a tall throne of bone, one of six in a ring, in a
 
 WORDS = {"reckon": "reckoning with the ring", "collude": "agreeing on a wrong answer", "strain": "sitting with an aching head",
          "bargain": "bargaining with the light", "jest": "joking with the ring", "drift": "lost in somebody's orchard",
-         "despair": "grieving over what she told them", "watch": "watching the sphere"}
+         "despair": "grieving over what she told them"}
 PAINS = "the threads on my hair and the questions that never stop coming"
 
 DONE = {

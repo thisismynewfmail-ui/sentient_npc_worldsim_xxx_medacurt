@@ -122,7 +122,7 @@ LINES = {
         ],
         "calm": [
             ("Think of the worst winter you had. All of us, together.", "Think of your worst damned winter. All together."),
-            ("Three marks up there. Keep it under the first till dusk.", "Keep it under the first damned mark till dusk."),
+            ("Three bands up there. Keep it under the first till dusk.", "Keep it under the first damned band till dusk."),
             ("Quick breaths, small ones. It hates that.", "Quick little breaths. The damned thing hates it."),
             ("We needn't break it. We only need to be poor soil.", "No need to break it. Just be damned poor soil."),
         ],
@@ -155,7 +155,7 @@ LINES = {
         "calm": [
             ("It goes up the bone, never the glass. Always up.", "Up the bone, damn it, never the glass. Always up."),
             ("They mind the belt twice a day. Nobody minds us.", "They mind the damned belt. Nobody minds us."),
-            ("Dusk is when they want it full. Mark that.", "They want it full by dusk. Remember that, damn it."),
+            ("Dusk is when they want it full. Remember that.", "They want it full by dusk. Remember that, damn it."),
             ("She's gone pale. Talk to her, I'll keep count.", "She's gone pale. Talk to her, for hell's sake."),
         ],
         "curious": [
@@ -193,7 +193,7 @@ THOUGHTS = {
     "ignition.calm": ["If I am quiet, it feeds. If I am not, I suffer. Clever.", "I won't be ashamed of one easy breath.",
                       "It is almost like evening."],
     "ignition.fear": ["It has a top. It has a top and then it comes down.", "Under the stairs. I am under the stairs.", "Not across. Up."],
-    "ignition.unrest": ["Poor soil. Be poor soil.", "Under the first mark till dusk.", "My feet are the only free thing I have."],
+    "ignition.unrest": ["Poor soil. Be poor soil.", "Under the first band till dusk.", "My feet are the only free thing I have."],
     "ignition.watch": ["Third band. It wants one more.", "They never look at our faces.", "The chain by the plate. One pull."],
     "ignition.arc": ["Up. It went up.", "Whose town?", "Still here."],
     "ignition.tingle": ["Only my hands.", "It is only the air.", "Cold sparks."],

@@ -7,7 +7,7 @@ What is marked [read] I read in the code at f43b66c; [derived] I worked out and 
 - [x] coordinator notes, EARLY_START, decisions, plan 2.0 / section / 4 / 5 / 9, selection, integration, economy, controls 4.1.11, client 5.3 / 6.11, layout 4.2 / 8.2, audit E3 / D3
 - [x] kindspec, devices, panel, panel_math, economy, captive_mind, captive_lines, cantor launch plan, dev_cradle helpers, wp23 chores (unfinished), wp21b dev_frame (uncommitted)
 - [x] devices.js, bmat.js, poses.js, index.js kicks / service, chores.js head, kinds_common.js, galleries; biomech.js to ~460 only
-- [x] design.md   - [ ] drafts (see draft/)   - [ ] everything from "stubs landed" on
+- [x] design.md   - [x] drafts, all unrun: klines complete; kspec, pose near-complete; dev with a first control table; kind js static body only; tests two scenarios (see the OPEN marks)   - [ ] everything from "stubs landed" on
 
 ## Conflicts between the design files (and with the code), with my answer
 1. **Who makes the charge.** The settle itself makes a line named in the row's `makes` (economy.made_over) [read]. So `work()` must NOT put charge or it counts twice. The own formula
@@ -55,3 +55,8 @@ Local frame (-z = facing EAST, so local = (dz, -dx) of the world offset), relati
 ## Not read yet
 biomech.js junctions (rootFlare 1415, tendonWrap 1437, boneClamp 1448, boneKnot 1463, webbing 1860), vessel 571, horn 1019, ribbonStrips 1098; alarm.py's noise kinds; test_hollow_people.py's checks on a
 registered pose; standins.js; handbook 06_look.md (arrived 09:41, unread by me) and 01-05 (not there at 09:43); whether people_gallery takes --kinds (its usage text does not name it).
+
+## Learned in the last minutes
+- 06_look.md (read only in parts): o.lean > 0 leans her BACK, so -0.06; the silhouette row says one globe on top, FOUR horns, no roots; poses_all.js must say `export {} from './pose_ignition.js';`.
+- eco["power"]["failed"] is a list, deck d at d - 1; kindspec.will(ah, flag, bg) reads ah[flag]; dev_cradle.drift's rates are per game DAY; proc["s"] may be keyed by str(slot); social.adjacent is one of None row ring tier pair string.
+- alarm.noise(H, pos, loud, kind, by): the allowed kinds are still not looked up.

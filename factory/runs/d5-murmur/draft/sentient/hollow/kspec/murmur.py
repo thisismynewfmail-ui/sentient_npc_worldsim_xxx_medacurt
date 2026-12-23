@@ -56,5 +56,8 @@ ROW = dict(
     social={"adjacent": None, "range": 0.0, "channel": "veins"},
     amb={"sight": True, "adds": ("murmur",)},
     doctrine={"wants": {"choir": 1.3}, "gate": None},
+    # a live row declares these too (the panel's compile writes verbs and effects from the control table: keep them equal)
+    verbs={"water": "care", "rest": "care", "cut": "sabotage", "cowl": "release", "free": "release"},
+    effects={"cut": "line_zero:calm@deck:0"}, chores=[], recovery=None, passage=False, free_s=2.0, med_drift=False, harsh={"on": "up"},
     live=False,
 )

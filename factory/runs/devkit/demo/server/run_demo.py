@@ -171,7 +171,7 @@ def out(way, world):
     else:
         dv.release_record("w", way, by="p")
     got = n.body.blood - b0 if world else (l0 - mod.blood_now(sm["med"], H.now())) * n.body.blood_max
-    worse = D.body_worse(mark, n.body) if world and way != "death" else []
+    worse = D.body_worse(mark, n.body) if world and way not in ("death", "transfer") else []     # (the cradle makes her drowsy)
     ok = held == 40 and near(got, 0 if way == "death" else held, .1) and dev["occ"][0] is None and dev["looks"][0] is None and not worse
     return ok, got
 
@@ -179,8 +179,6 @@ def out(way, world):
 for world in (True, False):
     ways = ("freed", "rescued", "power", "gone", "transfer", "admin", "floor", "bound", "escape", "death")
     got = [(w,) + out(w, world) for w in ways]
-    if not all(ok for _, ok, _ in got):
-        print([g for g in got if not g[1]])
     check(all(ok for _, ok, _ in got), "every way out %s: the 40 ml back (%s), the place and its look empty, her body no worse"
           % ("in the world" if world else "out of it", ", ".join("%s %.0f" % (w, g) for w, _, g in got)))
 

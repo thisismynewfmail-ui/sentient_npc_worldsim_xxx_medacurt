@@ -9,3 +9,8 @@ devkit proofs rc=0 16s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/facto
 devkit gate rc=1 8s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/093858_6709_gate.log
 devkit node rc=2 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/093909_7731_node.log
 devkit run_demo rc=1 4s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094550_3035_run_demo.log
+devkit gate rc=1 52s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094743_18722_gate.log
+devkit test_hollow_registry rc=1 20s fails=10 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094825_23364_test_hollow_registry.log
+devkit node rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094840_25401_node.log
+devkit proofs rc=0 14s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094747_19180_proofs.log
+devkit heat rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095037_11055_heat.log

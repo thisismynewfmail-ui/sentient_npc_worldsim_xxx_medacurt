@@ -1,7 +1,9 @@
 # WP-D6.1 lattice: findings of the first builder (main machine), for the successor. Written Dec 23 09:4x UTC
 
-State: **nothing committed** on fp/d6-lattice (tip f43b66c = factory-next). **Nothing was run**: no suite, no gallery, no gate; everything below was READ in the code of f43b66c, not measured.
-`needs.md` faults for others, `design.md` the design, `draft/` drafts (untested; see the head of each file). Line numbers are of f43b66c.
+State: **nothing committed** on fp/d6-lattice (tip f43b66c = factory-next). **No suite, no gallery and no gate was run.** Run were only: `try_draft.py` and `try_draft.py --strict` (the row, the lines and the module load
+through the real loaders, also with live=True: both load), node --check on the two JS drafts, and the ring's arithmetic. All else below was READ in the code of f43b66c, not measured.
+`needs.md` observations for others, `design.md` the design, `draft/` drafts: row and lines complete for a first pass; dev_lattice.py without its panel, scores, body_text, exposure and flew; the pose complete, untested;
+kind_lattice.js a skeleton (finger bones only); tests/kinds a first three checks; the docs page an outline. Line numbers are of f43b66c.
 
 ## Checklist
 - [x] coordinator notes, EARLY_START, decisions, plan 0-0.4/2.0/D6/9/App, selection, integration, ECONOMY, CONTROLS, CLIENT, LAYOUT rows of the lattice
@@ -52,3 +54,11 @@ g.ax = the centroid of sc = the ring's centre, so with `origin` [0,0,0] the mode
 CLIENT 5.3's case is right as written (seat + restArms(.3,.1,1.25), eyes open, a saccade every .8 s), but pass helpers constants and write arithmetic out (boxing). SEATS.throne h .62, back .06, arm [.82,.32].
 Seat height: the seated v1 kinds give the SEAT's surface as body_at's y: echo ay + 0.625 (dev_basic.py:87), memory ay + 0.5 (dev_basic.py:98). For the lattice: ay + 0.0625 + 0.62. The model's `origin` y must then cancel it
 (devices.js _place adds g.ax's y, which is the body frames' height), so that model y 0 is the floor.
+
+## Open points in the drafts (marked (?) in the code)
+- bg(): the snapshot of a woman out of the world has no body, so head pain and energy cannot fall due there; the draft applies them in catch_up only, and that is not yet capped at her session's end nor equal to 1 s ticks (U8, U9).
+- The meaning of a `cap` for a FALLING med field (body.energy) in the row; cocoon's bone is the precedent ("cap": 0.6 beside "in": -0.03).
+- made("reckon"): weigh by consensus through Kind.eco_units(hive, dev, res, occ_list), and pass the runner's 2 % rate check (U-E).
+- The live woman's lookup inside work() (the draft guesses H.s.npcs); st "on" is not in the plan's st keys while the restart chore reads dev.st.on (ECO.running accepts a device without it).
+- mind events "flew" and "slack" are in the row but nothing sends them yet; scores()/body_text() are named in the row and not written.
+- economy.learn already clamps reckon to 0..1 and rounds to 6 places.

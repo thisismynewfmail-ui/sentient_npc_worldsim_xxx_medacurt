@@ -21,7 +21,7 @@ ROW = dict(
     #  dev.st.mask would always read its default there.  The need for `mimic` rises only when a lure is planned.)
     entry=[["med.strain", "<", 0.4]],
     fit={"apt": (("med.grade.mind", 0.6),)},
-    med={"energy": {"in": -0.02}}, stops=[],
+    med={}, stops=[],
     body={"fed": True, "warmth": 0.9, "exertion": 0.05, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pressure", 0.12), ("r_forearm", "pressure", 0.12)),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},

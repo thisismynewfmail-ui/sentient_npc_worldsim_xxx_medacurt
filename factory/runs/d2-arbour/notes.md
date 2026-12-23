@@ -1,3 +1,10 @@
+# HANDOVER (first builder, main machine, 09:52 UTC Dec 23) - read this first
+- **State:** reading finished for the server side and the client library (biomech, bmat, kinds_common, devkit demos, 06_look.md 1-2.6). Written: `design.md`, `needs.md`, `draft/` (row fields, pose). Nothing committed; worktree fp-d2-arbour clean at f43b66c.
+- **NOT done:** no test, gallery, check_pose or owncheck was run. Every draft is untested. Not written at all: dev_arbour.py, klines, tests/kinds, kind_arbour.js, the docs page.
+- **Not read:** panel.py 4305-4807 (log, looks), devices.js' KIND v2 internals, standins.js, chores.js (client), widgets/devpanel, 06_look.md sections 2.7-8, audit.md in full, logistics.beat's tray emptying (does it carry off the supply tray?).
+- **Order I would go on in:** fast-forward when the stubs land -> row -> dev_arbour (feel, dress, set, cast, knit as in design.md 2) -> kind module from devkit/demo/client/kind_demo.js.
+- The task tools' list belongs to the coordinator: do not use it.
+
 # d2-arbour: working notes and checklist
 
 ## State

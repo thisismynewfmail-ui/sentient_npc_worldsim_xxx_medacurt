@@ -151,7 +151,7 @@ class Murmur(Kind):
                 del cuts[d]
                 mended = True
             elif not has:
-                ECO.sabotage(H, hive, dev, "cut", c.get("by"), now=now, arg=int(d) - 1)     # TODO: is arg the deck's number or its index?
+                ECO.sabotage(H, hive, dev, "cut", c.get("by"), now=now, arg=int(d))         # (arg: the deck 1..3; the hold keeps its index 0..2)
                 c["held"] = True
             else:
                 c["held"] = True
@@ -201,7 +201,7 @@ class Murmur(Kind):
         if not occ or not self.on(dev) or self.resting(dev, now):
             return False
         # the hive's ear: the halls whose veins are whole, and nothing else
-        line = ((hive.get("eco") or {}).get("line") or {}).get("calm") or [1.0, 1.0, 1.0]        # TODO: the line's real place
+        line = ((hive.get("eco") or {}).get("line") or {}).get("calm") or [1.0, 1.0, 1.0]        # [deck 1, deck 2, deck 3]
         ears = [num(line[d - 1], 1.0) for d in DECKS if str(d) not in self.cuts(dev)]
         r = num(private(dev, "restless")) + (dtc / GH if ears and min(ears) < CALM_WANT else -0.5 * dtc / GH)
         if r >= 1.0:
@@ -261,3 +261,57 @@ class Murmur(Kind):
         if h > 0.45:
             return "Your voice is nearly gone; every word scrapes."
         return "Your throat is dry and raw from speaking." if h > 0.2 else "Your voice is still your own, and the walls carry it."
+
+
+# ------------------------------------------------------------------------------------------------------ the panel
+# CONTROLS 4.2.10.  UNTESTED: never compiled.  The player can never speak through it: there is no verb for it, by design.
+def _vals(self, H, hive, dev, slot, n, sm):
+    now, nid = H.now(), (dev.get("occ") or [None])[0]
+    med = ((n.d.get("med") if n is not None else (sm or {}).get("med")) or {}) if nid else {}
+    calm = (((hive or {}).get("eco") or {}).get("line") or {}).get("calm") or [0.0, 0.0, 0.0]
+    cuts, live = self.cuts(dev), bool(nid) and self.speaking(dev, med, now)
+    hope, silence = self.wills((n.d.get("ahold") if n is not None else None)) if nid else (0.0, 0.0)
+    out = {"speaking": live and silence < 0.5, "resting": bool(nid) and self.resting(dev, now), "cowl": bool(private(dev, "cowl_up")),
+           "says": (private(dev, "says") or "...") if live else "", "held_s": 0.0,
+           "hoarse": round(num(med.get("hoarse")), 3), "hoarse_rate": round(HOARSE_H * (1.0 - silence), 4) if live else 0.0,
+           "whole": [str(d) for d in DECKS if str(d) not in cuts]}
+    for d in DECKS:
+        out["calm%d" % d] = round(num(calm[d - 1]), 3)
+        out["vein%d" % d] = "cut" if str(d) in cuts else "whole"
+    out["veins"] = {"e": {"v%d" % d: 0.0 if str(d) in cuts else (1.0 if live else 0.1) for d in DECKS}, "n": {}}
+    return out
+
+
+def _exposure(self, H, hive, dev, slot, n, sm):
+    v = self.vals(H, hive, dev, slot, n, sm)
+    return {"hoarse": v["hoarse_rate"], "held_s": v["held_s"]}        # TODO: "held_s" is what is LEFT of her session (panel's own)
+
+
+Murmur.vals = _vals
+Murmur.exposure = _exposure
+
+
+def table():
+    from . import panel as P
+    from .panel import Alarm, ArgSpec, Cos, Seq, Step, Verb
+    from .panel import Wd as W
+    return P.Controls(
+        head=[W.bars("calm", "Calm", items=[("d1", "Deck 1", "fn:calm1"), ("d2", "Deck 2", "fn:calm2"), ("d3", "Deck 3", "fn:calm3")], lo=0, hi=1)],
+        tabs={"held": [W.readout("says", "What she says", rows=[("says", "She says", "fn:says")]),
+                       W.meter("hoarse", "Hoarseness", "med.hoarse", 0, HOARSE_STOP, marks=[(0.3, "raw"), (0.6, "gone")]), W.seq("out"),
+                       W.button("water"), W.button("rest")],
+              "machine": [W.flow("veins", "Speaking-veins", nodes=[("horn", "Horn"), ("d1", "Deck 1"), ("d2", "Deck 2"), ("d3", "Deck 3")],
+                                 edges=[{"id": "v%d" % d, "a": "horn", "b": "d%d" % d, "res": "calm"} for d in DECKS], src="fn:veins")],
+              "tamper": [W.button("cut")]},
+        verbs=[Verb("water", "care", label="Give her water", cd=20 * 60.0, when=lambda c: "Nobody sits here." if c.empty else None),
+               Verb("rest", "care", label="Rest her voice", when=lambda c: "Nobody sits here." if c.empty else None if c.v["speaking"] else "She is silent."),
+               Verb("cut", "sabotage", label="Cut a vein", effect="line_zero:calm@deck:0", noise=("snap", 0.2), alarm=Alarm(found=0.03),
+                    arg=ArgSpec.pick(lambda c: c.v["whole"]), when=lambda c: None if c.v["whole"] else "Every vein is cut."),
+               Verb("cowl", "release", on="slot", label="Lift the cowl", when=lambda c: "It is up." if c.v["cowl"] else None),
+               Verb("free", "release", on="slot", label="Open the cuffs", fx="free", when=lambda c: None if c.v["cowl"] else "Lift the cowl first.")],
+        seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
+            Step("cowl", done=lambda v: v["cowl"]),
+            Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["cowl"], why="Lift the cowl first.")])],
+        overload=True, exposure=("hoarse", "held_s"),
+        cos=[Cos("vein", "color", "Vein glow", "#c8d8ff")], presets={"Hive": {"vein": "#c8d8ff"}, "Rose": {"vein": "#ffc8d8"}},
+        logs={"phrase": "Through the veins: '{words}'", "hope": "Hope in the halls: {hall}"})

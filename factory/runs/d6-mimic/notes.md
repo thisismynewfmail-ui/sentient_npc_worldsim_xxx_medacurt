@@ -56,3 +56,22 @@ State (Dec 23, 09:40 UTC): nothing committed on fp/d6-mimic; no repository file 
 ## Where I stopped reading (still useful to read)
 chores.js / standins.js / fx.js / widgets.js; tests/test_hollow_factory_client.py and test_hollow_people.py (what they assert of a kind); the two gallery tools; CONTROLS 2-3; ECONOMY 7.3-7.7; CLIENT 2-4, 10, 11; audit.md; the
 handbook sections 01-06 (being written); runs/wp23 and wp28 interface.md (not there yet); fp/wp21b's dev_cradle.py, dev_frame.py, dev_memory.py.
+
+## Hand-over (first builder, 09:51 UTC; the package goes on on helper machine 2)
+Files here: `design.md` (the machine, the chain, verbs, modes, open questions with answers), `needs.md` (4 points + one line for everyone), `draft/` and `draft/try_mount.py` (loads the drafts over factory-next through the devkit's
+mount.py; last output in `draft/mount_out.txt`).
+What was RUN: only try_mount.py. The row `kspec/mimic.py` passed kindspec's validator and `klines/mimic.py` the words' loader (no line over 110 characters). See mount_out.txt for whether dev_mimic.py loads too.
+What was NOT run: any suite, the word scan (tests/test_hollow_words.py, test_hollow_lines.py), the panel gate, any procedure of dev_mimic.py, any picture. dev_mimic.py is a first sketch: treat every method as untested.
+Not started: kind_mimic.js, pose_mimic.js, tests/kinds/mimic.py, docs page.
+Known weak spots of dev_mimic.py:
+- med is {}: the framework's exertion .05 moves her body; the kind moves nothing (so U2 has nothing to document). My first try `med={"energy": ...}` was refused: the field is spelled `body.energy`.
+- `mask_at` for a Mask in the world trusts a distance to dev["mask_seat"]; WP-23's `seat` does not exist yet (needs.md 3), so without it no recording ever starts in a near hive.
+- ECO.learn in work(): check that economy's settle does not ALSO book the row's `mimic` make (double gain), and that made() is right for a knowledge key.
+- collect: LG.collect on a tray key that is no stock (`mimic`) is unverified; so is the reel's name reaching the item `mimic_reel`.
+- the drum lock is never re-keyed (needs.md 4): a second reel cannot be caught yet.
+- `proc.up` (veil lifted) has no `st` key, so the browser cannot see it (design.md 6c).
+- "wrong" is kept in her hold in the world (`ah`) and in dev["proc"] out of it: carry it across on_activate / on_deactivate or keep it in proc only.
+- vals()["face"] is a constant placeholder: it must read her real expression and will.
+- the entry rule is a guess (`med.strain < 0.4` = "rested"); compare with kindspec's own `rested` before relying on it.
+- the toll needs `idle` and `covered` as sources (vals has both); check the row against panel_math IN["mimic"].
+Exit rule: `shelfward` is the niche kind's key; unknown to factory-next until the stubs land, so confirm the name check when they do.

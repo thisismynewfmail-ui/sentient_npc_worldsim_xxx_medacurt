@@ -1,0 +1,3 @@
+# every file an item needs, one line each with the item (fnmatch patterns); see coordinator_notes.md
+tools/hollow_devices_gallery.mjs
+tools/hollow_people_gallery.mjs

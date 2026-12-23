@@ -73,3 +73,17 @@ Client stub: shape carpet, deck 2, tier row, slots 1, pose bellows.
 * G9: |hipLZ|,|hipRZ| <= .08, hipLX/RX <= 1.7 lying, |hipLX-hipRX| <= .9, kn -2.45..0.05, shLZ -.7..0.2, shRZ -.2..0.7, shLX/RX -.6..2.6.
 * person lying: head toward the facing, `root.position.y = lie*(hipsD/2 + hipsZ + .1)*S`, hips at H*.09 along.
 * Tests that name the kind already: tests/test_hollow_factory_client.py:136 ("bellows","carpet","works","row",1); test_hollow_shaders.py:173; test_hollow_economy.py:972; test_hollow_panel_math.py 78, 92-93, 153, 252-255, 274.
+
+## Drafts so far (draft/, 09:51 UTC) - what is proven and what is not
+* `kspec/bellows.py`: complete row, NOT validated by kindspec yet. Open: the restart chore's `when` (I wrote dev.st.wv <= 0; look for the right path of a stopped device without `st.on`), `effects` keys, `harsh` on wv/pr,
+  `cap_vol` key name ("ichor" in registry47, "ml" at the frame), exit path `ah.ml`, `med.draw_h` >= 24 as entry rule.
+* `dev_bellows.py`: procedure draft (place record, one closed form `run`, bladder `fill`, tick/bg/ease/catch_up, give_back, exit_t, keep_ends, emergency, work, restart, collect). PARSES, NOT RUN. Missing (skeletons written after this note, all unrun): vals, vitals, snap, exposure,
+  every do_<verb>, controls, scores, feel, body_text. Doubts: b.thirst in tick (does the body's own tick or this one give the .04? U-EXP runs tick alone); `fill` is linear with two speeds: check it is step-size independent when the rate
+  changes inside a bg step; `on_free` resets every slot (one slot: fine); sum of all crowns <= bank (only this bed's is clamped).
+* `klines/bellows.py`: all keys, lengths and uniqueness checked with a small script; NOT run through test_hollow_lines.py's word lists.
+* `pose_bellows.js`: check_pose.py ran: all limits, the flinch and the crowd agreement pass; 2 failures left: no `checks(T)` of its own, and 32 bytes a call allocated (the `h` number path: write the arithmetic out). Full output:
+  pose_check.txt. The room she takes at 1.67 m (x right, y up from the pose's origin, z back; HEAD AT -z): head+hair x +-.37 y -.23...47 z -1.24..-.31; torso x +-.27 y -.04...36 z -.86..-.14; upper arms x +-.50 y 0...31 z -.81..-.32;
+  forearms+hands x +-.53 y 0...32 z -.53..-.12; shins+feet x +-.23 y .03...38 z .09...50; skirt x +-.39. 1.92 m: arms to x +-.61, head to z -1.43, feet to z .57.
+  -> bed at least 1.25 wide at the arms or open there (the sleeves' hoops stand OUTSIDE the bed's pad, carried by its ribs); a sleeve's inner radius about .1 round forearm and upper arm; shins lie close together: one double hoop
+  frame for both shins or two narrow ones (inner radius ~.1, centres x +-.11).
+* Still nothing drafted: kind_bellows.js, tests/kinds/bellows.py, docs page.

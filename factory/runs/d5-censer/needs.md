@@ -3,7 +3,8 @@
 ## For everyone
 - Measure your real spot before you design the body: hive2/spots.py wins over layout.md, and heights differ a lot between
   halls (the galleries have 9 m clear, the deep pens 4 m). columns.py in this folder prints the free cells round every
-  placed device of a kind: change the kind name in it.
+  placed Censer. For another kind change the name in lines 15-16 and, if it has no `hang`, take a cell over its anchor `a`
+  in line 19 (I have only run it for the Censer; run it from a worktree root, about 90 s).
 - A slotless fixture that makes or eats something only now and then must define Kind.eco_units, or it does so all day.
 
 ## 1. web/js/hollow/fx.js:598 (hollow_haze)

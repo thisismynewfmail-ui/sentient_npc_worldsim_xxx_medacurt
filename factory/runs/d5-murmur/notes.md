@@ -45,3 +45,21 @@ GAME_HOUR 50 clock s, GAME_DAY 1200. Real s = `H.s.tick_n * 0.05`. `end_t` only 
   captor kin device job. Banned: intimate, lover(s), egg(s), womb, caul, breed-, fertil-, larva-, girl/lass/maiden, any "strip", childbirth phrases, wet/damp/soaked/dripping/clinging/sheen, daughter/son/child/baby/infant/offspring/mother.
 - Best worked examples: `tests/test_hollow_minds2.py:76-233` (a whole mind + Kind), `dev_echo.py` (a kind that speaks for her), runs/devkit/demo/{economy,mind,panel,client,look}.
 - `test_hollow_factory_client.py:138` expects ("murmur","stool","works","standard",1); budget 6 / 2 / 6k (client_arch.md:1285).
+
+## Settled in the last minutes (read in the code)
+- Frame, devices.js:2754-2784: `yaw = -f * PI/2`, world x = ox + lx cos + lz sin, world z = oz - lx sin + lz cos. Facing WEST (f 3): local -z = world -x, local +x = world -z. So the alcove's second cell IS local x = -1, her left; the geometry above holds.
+- `economy.sabotage(..., arg)`: arg is the deck 1..3 (`_deck_arg`, economy.py:3604); the hold it appends has `deck` 0..2, `line`, `dev`, `eff`, `until` None until `mend`. The calm line is `hive["eco"]["line"]["calm"]`, a list of three.
+- Panel sources: `line.calm` or `line.calm@deck` (the device's OWN deck) only (panel.py:~859). Three bars, one a deck, need `fn:` sources from `vals()` (calm1, calm2, calm3).
+- `body_at` default = anchor + (0.5, 0.0625, 0.5), facing f: a seated kind overrides it; `seats` in the kind's JS is the same point in the local frame (v1's loom 0.625, memory 0.5). CLIENT's row says [0, 0.46, 0.05, 0].
+
+## The drafts, exactly how far each got (09:51)
+- `draft/sentient/hollow/kspec/murmur.py`: passes kindspec's `_K` as a stub AND with live=True (strict): `work/check_row.py`. That checks form, not sense. Mind numbers (gaps, emotions) and the modes `listen`, `rest` are mine, not the design's.
+- `draft/sentient/hollow/dev_murmur.py`: loads in memory against the package; `table()` builds and `panel.compile_controls` accepts it (`work/try_draft.py`): verbs cowl cut free ov_open ov_push rest water. It is not attached yet: `Murmur.controls = table()`.
+  The phrase clock alone was run: 1200 one-second steps = one 1200 s step (150 phrases), gaps 6.1-9.6 s.
+  NOT RUN AT ALL: tick, bg, work, reconcile, every do_*, vals, exposure, scores. No bed, no world, no panel was driven.
+  Missing or false on purpose: `heard()` always returns False (listeners get nothing yet: fear, hope, `calm_b`, rumours); `held_s` is 0.0; `hope` log never written; no exit_t, amb, body_at. CONTROLS' panel is far richer than this table: it is the skeleton, not the vast panel.
+  Unsure: how her passing state is fetched (`CM._cm(n)`), the keys of `scores`' context c, `sm["thirst"]`, CALM_WANT .35 (a guess).
+- `draft/sentient/hollow/klines/murmur.py`: 17 keys, 71 pairs; `work/check_lines.py` (my own copy of the rules) finds no fault. The real loaders were NOT run on it, nor the DONE/LOG key forms.
+- `draft/web/js/hollow/pose_murmur.js`: from the handbook's rules; never imported or run (`check_pose.py` is the first thing to do).
+- Not begun: tests/kinds/murmur.py, kind_murmur.js, docs page.
+- `work/show_stub.py`, `check_row.py <worktree> <row>`, `check_lines.py <klines>`, `try_draft.py <worktree> <draft root>`: read-only helpers, in memory.

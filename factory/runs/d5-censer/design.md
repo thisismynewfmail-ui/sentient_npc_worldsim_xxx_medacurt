@@ -96,3 +96,21 @@ No player verb makes it breathe. hush_resin is a material only, never used on a 
   rewards the haze. So "sedated blood sets cloudy gems" needs an owner, or the docs page must not claim it.
 - calm for a long beat: the share of the beat with haze standing is truer than on/off. Work it out in eco_units from t0;
   do not keep it in proc (it differs between long and short steps, trap S10).
+
+## 7. What the tines hear (proposed numbers, untested; mode names from captive_mind.py)
+
+| loudness | modes |
+|---|---|
+| 1.0 | terror, panic, wake_panic, claustro, wake |
+| 0.8 | struggle, break, rage, resist |
+| 0.6 | call, plead |
+| 0.4 | weep, despair, relive, speak |
+| 0.3 | hum, whisper, talk, muffled (a gag or a visor dulls what it can hear) |
+| 0.1 | endure, watch, count, listen, work, walk, and any mode not named here |
+| 0.0 | silence, calm, drift, numb, doze, dream, limp, faint, collapse |
+
+`silence` is a refusal, and it is also how the ward can starve it of a reason to breathe: worth a line of theirs.
+
+dq = 0.5 x the loudest + 0.5 x the mean over the women in reach. One frantic woman among nine quiet ones gives about 0.6
+(on the mark: 0.595), two give 0.64, so one scream leaves it to the Keeper's cord and two set it off. RESISTING, URGENT and
+QUIET are at captive_mind.py:234-236: use those sets where they fit, so a new kind's modes fall in the right row.

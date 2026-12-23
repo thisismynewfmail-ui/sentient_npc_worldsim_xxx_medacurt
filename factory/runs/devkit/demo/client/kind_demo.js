@@ -100,7 +100,7 @@ const KIND = {
     chitin.push(hose.sheath); bone.push(hose.collars);
     const f = flask({ q: far ? 0.3 : 0.6, h: 0.4, r: 0.115, claws: 3, tubes: far ? 0 : 1, seed: 12 });
     for (const g of [f.glass, f.fluid]) g.dispose();
-    bone.push(f.claws.translate(...GLASS)); chitin.push(f.cap.translate(...GLASS));
+    bone.push(f.claws.translate(...GLASS), f.cap.translate(...GLASS));        // (its cap in bone: a black one reads as a bottle's)
     if (f.tubes) chitin.push(f.tubes.translate(...GLASS));
     // her right: a limb of two long bones and an elbow, a clamp for the axle
     const elbow = [0.74, 0.5, 0.1];
@@ -174,12 +174,12 @@ const KIND = {
     s.pour += ((ch && ch.style === 'pour' && ch.k < 0.75 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * 3));
     v.water.uLevel = 0.04 + 0.9 * s.level;
     v.water.uFlow = 0.04 + 0.3 * s.spin + 0.5 * s.pour; v.water.uBub = 0.12 + 0.6 * s.pour;
-    v.water.uI += glowStep(0.5 * dev.glowK - v.water.uI);                                                        // THE LIGHT RULE: every light through glowStep
+    v.water.uI += glowStep(0.9 * dev.glowK - v.water.uI);                                                        // THE LIGHT RULE: every light through glowStep
     // 3. the breath of the hood: slow, shallow without power; held while jammed
     pulseStep(dev, 0.22, f);
     s.breath += ((0.004 + 0.016 * run) * (1 - 0.8 * jam) - s.breath) * (1 - Math.exp(-dt * 1.5));
     v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
-    v.hoodDv.uInner += glowStep(0.16 * dev.glowK * (st.on ? 1 : 0.3) - v.hoodDv.uInner);
+    v.hoodDv.uInner += glowStep(0.4 * dev.glowK * (st.on ? 1 : 0.3) - v.hoodDv.uInner);
     if (!f.full) return;                                    // (what follows is drawn near only)
     // 4. the lock's clue: its toggles' glyphs lit in the order to press, 0.8 s each, then 1.6 s dark; the glyph changes in the dark
     const clue = st.clue ? st.clue[LOCK] : null, n = Array.isArray(clue) ? Math.min(TOGGLES, clue.length) : 0;

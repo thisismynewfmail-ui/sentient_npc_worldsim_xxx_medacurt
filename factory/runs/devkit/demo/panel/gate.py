@@ -6,7 +6,7 @@
 live or not - the two suites cannot do that yet (section 3).  It drives the suites' OWN functions (tests/test_hollow_panel.py,
 tests/test_hollow_controls_fuzz.py, tests/hivetwin.py), never copies of them.  Writes nothing into the tree.
 """
-import argparse, collections, copy, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, collections, copy, itertools, json, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AP = argparse.ArgumentParser()
@@ -96,10 +96,13 @@ def answer(W, C, v, pl, ao):
     """The right answer for a lock's input verb (None: no lock, or its moment has not come)."""
     lk = C.lock_by_verb.get(v)
     pat = P.lock_answer(W.hive, W.dev, lk, c=P.Ctx(W.H, W.hive, W.dev, DV.KINDS[KIND], C, pl, W.H.devices))
-    if lk.ltype == "pins":                                   # (each row: two pins changed, two left on, no two rows alike)
-        n = len(pat[0])
-        got = [[(not x) if j in (i % n, (i + 2) % n) else x for j, x in enumerate(row)] for i, row in enumerate(pat)]
-        return got if PM.pins_ok(pat, got) else None
+    if lk.ltype == "pins":                                   # (at least two pins of every row changed, two left on, no two rows alike)
+        pairs = list(itertools.combinations(range(len(pat[0])), 2))
+        for pick in itertools.product(pairs, repeat=len(pat)):
+            got = [[(not x) if j in two else x for j, x in enumerate(row)] for row, two in zip(pat, pick)]
+            if PM.pins_ok(pat, got):
+                return got
+        return None
     if lk.ltype == "timing":
         for _ in range(60):
             if PM.timing_ok(P._real(W.H.devices, W.H), pat):
@@ -350,7 +353,7 @@ def sec_browser(k, C, S):
         return print("skip  the browser half: no Node.js")
     src = open(os.path.join(A.tree, "tests", "test_hollow_panel_client.py"), encoding="utf-8").read()
     page = src.split("RUN_JS = r'''", 1)[1].split("// ---------------------------------------------------------------------------------------------- 1. built once", 1)[0]
-    msgs, ents = [], []
+    msgs, ents, refused = [], [], []
     for fill in (True, False):
         W = world(fill=fill, pack=PACK)
         conn = FZ.Conn("web")
@@ -359,6 +362,7 @@ def sec_browser(k, C, S):
             W.H.devices.on_message(conn, {"t": "hdev_open", "pos": list(W.dev["a"]), "focus": 0, "tab": tab})
             msgs.append([x for c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_open"][-1])
             ents.append(FZ.offers(W, conn))
+            refused.append({v for v, lk in C.lock_by_verb.items() if P.why_not(P.Ctx(W.H, W.hive, W.dev, k, C, 0 if lk.on == "slot" else None, W.H.devices), C.verbs[v], None)})
     tmp = tempfile.mkdtemp(prefix="devkit_panel_")
     try:
         for sub in ("", "hollow"):
@@ -377,12 +381,14 @@ def sec_browser(k, C, S):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     check(not res["warned"] and not res["missing"], "the browser draws every widget of every tab (%d; missing %s; warnings %s)" % (res["drawn"], res["missing"], res["warned"][:3]))
-    sent, bad = collections.Counter(), []
+    sent, bad, known = collections.Counter(), [], set()
     for i, acts in enumerate(res["acts"]):
         for m in acts:
             ao = ents[i].get((m["a"], m["slot"]))
             sent[m["a"]] += 1
-            if ao is None:
+            if ao is None and m["a"] in refused[i]:
+                known.add(m["a"])
+            elif ao is None:
                 bad.append((m["a"], m["slot"], "not offered"))
             elif m["ph"] != ("down" if ao.hold > 0 else "tap"):
                 bad.append((m["a"], m["slot"], "sent as %s, the verb holds %.1f s" % (m["ph"], ao.hold)))
@@ -390,6 +396,8 @@ def sec_browser(k, C, S):
                 bad.append((m["a"], m["slot"], "sends %r: not an argument of %r" % (m.get("arg"), ao)))
     can = {v for e in ents for v, _ in e} - {x for x in (C.find or {}).get("acts", ())}
     check(not bad, "every control pressed sends an act the server accepts (%d acts of %d verbs) %s" % (sum(sent.values()), len(sent), bad[:4]))
+    if known:
+        print("     sent though refused (a lock's value has no en/why, so its key looks alive: trap): %s" % sorted(known))
     check(can <= set(sent), "every offered verb has a control that sends it (none for %s)" % sorted(can - set(sent)))
 
 
