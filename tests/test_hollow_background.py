@@ -508,8 +508,8 @@ def sec_b2():
           "B2: a game day of 1 s beats, %d of %d devices a beat, = every device every beat within 1 %% - %d values "
           "(stocks, outputs, sessions, banks, lines, bodies); worst: %s (%.1f plates made; %.2f s vs %.2f s)"
           % (int(math.ceil(n / BG.CURSOR_FULL)), n, len(A), fmt(ws), made, ta, tb))
-    # where the stub is off: the loom's and the Dynamo's strain, rounded to 1e-4 at each 1 s call, lose the drift's
-    # fraction; the slices keep the closed form ((0.05 - 0.2 / 24) a game hour on the loom)
+    # the loom's strain has a closed form ((0.05 - 0.2 / 24) a game hour): the slices keep it, and so do 1 s calls now that
+    # its record is kept to 1e-6 (WP-21; at v1's 1e-4 a call each lost the drift's fraction, 4 % of the day's)
     H1, hive1, ids1 = small_hive(n=30, seed=5)
     outlast(H1, 700.0)                              # (her 8 gh shift would end the closed form at 8 gh)
     loom = sorted(H1.devices.devices_of(hive1, "loom"), key=lambda d: d["id"])[0]
@@ -527,10 +527,9 @@ def sec_b2():
                 HS.run(H, H.hives["h1"], 600.0, dt=1.0)
         BG.flush(H, H.hives["h1"], H.now())
         got.append(H.s.npcs.index[nid]["med"]["strain"])
-    check(abs(got[0] - exact) <= 0.01 * exact and abs(got[1] - exact) > 0.02 * exact,
-          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh); the stub's 1 s "
-          "calls lose the drift's fraction to the loom's rounding (%.4f) - why B2 compares the kinds the stub gets "
-          "right" % (got[0], exact, hrs, got[1]))
+    check(abs(got[0] - exact) <= 0.01 * exact and abs(got[1] - exact) <= 0.01 * exact,
+          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh), and so do calls of "
+          "1 s each (%.4f): nothing of the drift lost to rounding" % (got[0], exact, hrs, got[1]))
     # a long turn (a device worked after a gap: one-day steps, flush, ECONOMY 9.1's remote beat) is worked in steps so
     # a kind's own decisions on her (the loom's pace from her strain, the Dynamo's walkers) come at close to the 20 s
     # granularity: with the ledger held still (no settle between), every device's 120 s turns = six turns of 20 s each
@@ -873,6 +872,7 @@ def activate(H, nid):
 def sec_b3():
     print("-- B3 the I/O queue: 4 loads and 4 writes a hive a beat; queued moves keep their slot")
     H, hive, ids = large_hive(n=60)
+    outlast(H, DAY)                             # (the sessions' own let-outs are no landings)
     presses = sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])
     movers = sorted(nid for nid in ids if (where(H, nid) or "").split(":")[1:2] == ["berth"])[:30]
     t = H.now()
@@ -957,6 +957,7 @@ def sec_b3():
     # the kinds' own bg hooks do inside the cursor's turn (the memory loom's and the echo's _finish_record, ...) and
     # the v1 Cantor's out-of-world moves are not routed through the queue yet - counted beside it
     H2, hive2, ids2 = large_hive(n=110)
+    outlast(H2, 2.0 * DAY)
     H2.s.player.pos = [hive2["x"] + 400.0, 61.0, hive2["z"]]
     berths2 = [nid for nid in ids2 if (where(H2, nid) or "").split(":")[1:2] == ["berth"]][:20]
     presses2 = sorted(H2.devices.devices_of(hive2, "bx_press"), key=lambda d: d["id"])

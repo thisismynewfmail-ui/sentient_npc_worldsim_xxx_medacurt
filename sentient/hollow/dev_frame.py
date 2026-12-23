@@ -423,10 +423,9 @@ class Frame(dev_basic.Frame):
         if not isinstance(sm, dict):
             return
         med = sm_med(sm)
-        loss = blood_now(med, now)
-        if loss is not None:
-            blood_mark(med, max(0.0, loss - fill / max(1000.0, f_(med.get("bmax"), BMAX0))), now)
-            stamp(med, now)
+        # (told off the mark as it stands, at its own time: whichever beat finds her gone, she has the same blood after)
+        if blood_now(med, now) is not None:
+            blood_mark(med, max(0.0, f_(med.get("bl")) - fill / max(1000.0, f_(med.get("bmax"), BMAX0))), f_(med.get("bl_t")))
 
     # -- an occupant in the world -------------------------------------------------------------------------------------
     def on_enter(self, H, hive, dev, slot, n, ah, now):

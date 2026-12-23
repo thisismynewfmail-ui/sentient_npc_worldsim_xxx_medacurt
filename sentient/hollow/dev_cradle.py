@@ -397,7 +397,7 @@ IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
 CLEAR_S = 30.0             # clock seconds: the vapour purged, her sedation thins away over this
 CLEAN = 0.5                # in clean air the cradle mends at this much of its rate ...
 # ... never slower than she would mend outside, and her hush falls as it does there
-IN_CLEAN = {k: v if k == "hush" else (max if v > 0 else min)(v, IN_CRADLE[k] * CLEAN) for k, v in OUT.items()}
+IN_CLEAN = {k: v if k == "hush" else (max if v > 0 else min)(v, dict(IN_CRADLE).get(k, v) * CLEAN) for k, v in OUT.items()}
 IN_CLEAN_BODY = {k: v for k, v in IN_CLEAN.items() if k != "bone"}
 AWAKE_SED = 0.3            # sedation under this: she can climb down herself
 # the rows of "When she is moved on": the Cantor's own marks (the row's `exit`), in her panel's words

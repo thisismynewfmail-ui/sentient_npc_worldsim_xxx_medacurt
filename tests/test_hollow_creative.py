@@ -709,6 +709,10 @@ def main():
             return off_.entries if isinstance(off_, PNL.Offer) else {}
         AM.on_alarm = on_alarm_spy
         mgr.hear_noise = hear_spy
+        # (a woman on the hive's organ who fights the chord makes the hive uneasy herself (dev_organ._break, 0.05), whoever
+        #  is by: not the player's doing, so held off while the player's two acts are weighed)
+        ORGAN = type(DVC.KINDS["organ"])
+        real_break, ORGAN._break = ORGAN._break, lambda *a_, **kw_: None
         used, pair = set(), {}
         try:
             for mode in ("survival", "creative"):
@@ -758,6 +762,7 @@ def main():
         finally:
             AM.on_alarm = real_on_alarm
             mgr.hear_noise = real_hear
+            ORGAN._break = real_break
             creative(True)
         sv, cr = (pair.get("survival") or ("?", {}))[1], (pair.get("creative") or ("?", {}))[1]
         ss, sf, cs, cf = sv.get("sabotage") or {}, sv.get("free") or {}, cr.get("sabotage") or {}, cr.get("free") or {}
