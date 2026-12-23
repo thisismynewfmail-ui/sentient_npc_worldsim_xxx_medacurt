@@ -303,6 +303,7 @@ function valves(D, dev, v, f) {
     v.wheels.instanceMatrix.needsUpdate = true;
   }
 }
+const slack = (k) => Array.from({ length: 33 }, (_, i) => k + (1 - k) * i / 32), SLACK_X = slack(0.56), SLACK_Z = slack(0.62);
 function masks(D, dev, v, f) {
   const st = dev.st, s = v.s, dt = f.dt;
   // 7. the masks: over her nose and mouth, or on the hook at the arm; the hose follows, swelling a little as they breathe in
@@ -315,6 +316,8 @@ function masks(D, dev, v, f) {
     if (m) { m.j.head.localToWorld(v.a.copy(HEAD_L)); D._worldQuat(m.j.head, v.q); v.sc.x = v.sc.y = v.sc.z = m.s / 0.053; }
     else { D._toWorld(dev, v.a.copy(v.face[i])); v.q.copy(v.faceQ[i]); v.sc.copy(v.one); }
     if (o === 1) v.b.copy(v.a); else if (o === 0) { v.b.copy(hook); v.q.copy(v.hookQ[i]); } else { v.b.copy(hook).lerp(v.a, WAY[1 + (o * 200 | 0)]); v.q.slerp(v.hookQ[i], WAY[201 - (o * 200 | 0)]); }
+    // (off her face the bands go slack: nothing in them keeps the width and the depth of a head)
+    if (o < 1) { v.sc.x *= SLACK_X[o * 32 | 0]; v.sc.z *= SLACK_Z[o * 32 | 0]; }
     v.masks.setMatrixAt(i, D._m.compose(v.b, v.q, v.sc));
     // the valve on its front: a small bellows, drawn out as she breathes out through it
     v.c.copy(VALVE).multiply(v.sc).applyQuaternion(v.q).add(v.b); v.vs.copy(v.sc); v.vs.z *= o === 1 ? 0.6 + 1.6 * open : 0.6;
@@ -493,7 +496,7 @@ const KIND = {
       const y = yawOf(cell), c = inOf(cell), b = boomPath(L, i)[0], x = i % 2 ? 1 : -1, face = (e) => gq.clone().multiply(new THREE.Quaternion().setFromEuler(e));
       v.tip.push(new THREE.Vector3(b[0], b[1] - 0.06, b[2]));
       // at rest it hangs by its bands on the hook over the coupling, the shell down, its top outward
-      v.hook.push(local(c, y, x * 0.675, 1.215, -0.34));
+      v.hook.push(local(c, y, x * 0.675, 1.385, -0.3));
       M.makeBasis(new THREE.Vector3(0, 0, x), new THREE.Vector3(x, 0, 0), new THREE.Vector3(0, 1, 0));
       v.hookQ.push(face(E.set(0, y, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromRotationMatrix(M)));
       v.face.push(local(c, y, 0, 1.47, 0.155));
