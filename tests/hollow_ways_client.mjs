@@ -340,8 +340,8 @@ T.wheels = () => {
   // (a rack hanging on a wheel goes round with it: the same way, the same angle)
   let k = -1; const o = new Float64Array(6); for (let i = 0; i < A.slots; i++) { W.slotAt('h', 'ring2', i, o); if (Math.hypot(o[0] - w0.p[0], o[2] - w0.p[2]) < 0.56) k = i; }
   for (let i = 0; i < 200 && k < 0; i++) { step(S); for (let j = 0; j < A.slots; j++) { W.slotAt('h', 'ring2', j, o); if (Math.hypot(o[0] - w0.p[0], o[2] - w0.p[2]) < 0.551) k = j; } }
-  const turn = () => { W.slotAt('h', 'ring2', k, o); return Math.atan2(o[2] - w0.p[2], o[0] - w0.p[0]); }, r0 = turn(), v0 = A.z[6] / w0.r * w0.dir; step(S, 6); let dr = turn() - r0; dr -= Math.round(dr / 2 / Math.PI) * 2 * Math.PI; const dv = A.z[6] / w0.r * w0.dir - v0;
-  check(k >= 0 && near(dr, dv, 1e-6), `and carry the racks round: ${dr.toFixed(4)} rad, the wheel ${dv.toFixed(4)}`);
+  const turn = () => { W.slotAt('h', 'ring2', k, o); return Math.atan2(o[2] - w0.p[2], o[0] - w0.p[0]); }, r0 = turn(), v0 = ang(); step(S, 6); const less = (x) => x - Math.round(x / 2 / Math.PI) * 2 * Math.PI, dr = less(turn() - r0), dv = less(ang() - v0);
+  check(k >= 0 && d(0) < 1e-4 && Math.abs(dr) > 0.05 && near(dr, dv, 1e-5), `and carry the racks round: ${dr.toFixed(4)} rad, the wheel ${dv.toFixed(4)}`);
   let on = 0, bare = 0; for (let i = 0; i < A.segN; i++) { const x = A.seg[i * 12 + 9], z = A.seg[i * 12 + 11], r = Math.min(...A.wheels.map((w) => Math.hypot(x - w.p[0], z - w.p[2]))); if (r < 0.54) { bare++; if (A.segW[i] === 0) on++; } }
   check(bare >= 8 && on === 0, `no rail round a wheel, its chain goes on (${bare} stretches)`);
   let claw = 0; for (let i = 0; i < A.sinN; i++) if (near(Math.hypot(A.sin[i * 12 + 9] - w0.p[0], A.sin[i * 12 + 11] - w0.p[2]), 0.62, 1e-3) && A.sin[i * 12 + 10] > w0.p[1] + 1.3) claw++; check(claw === 5, `a claw of ${claw} fingers from the vault holds each`);
