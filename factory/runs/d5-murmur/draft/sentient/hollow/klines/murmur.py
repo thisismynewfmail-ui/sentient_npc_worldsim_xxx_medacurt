@@ -1,4 +1,4 @@
-"""Her words in the Murmur Conduit: a shepherd, a schoolmistress, an auctioneer's daughter, a woman who has sung three children
+"""Her words in the Murmur Conduit: a shepherd, a schoolmistress, an auctioneer, a woman who has sung a whole ward
 to sleep - each knows what a voice is for.  The horn wants the hive's script from her; what she gives it is her own affair.
 (plain, strong): the strong one swears, or says what she would not say aloud."""
 
@@ -23,7 +23,7 @@ LINES = {
         ("Breathe in while I speak. Breathe out when I stop. There. There.", "Breathe in while I speak. Out when I stop. There, you poor devils. There."),
         ("There is no road. There is no night. There is only the warm hall. Next line.",
          "There is no road, there is no night. What rubbish. There is only the warm bloody hall."),
-        ("Sleep, it says. Then a little mark. I think the mark means kindly.", "Sleep, it says, and a little mark. I think the damned mark means kindly."),
+        ("Sleep, it says. Then a little hook. I think the hook means kindly.", "Sleep, it says, and a little hook. I think the damned hook means kindly."),
     ],
     "murmur.hope": [
         ("Rest now. The doors are shut - all but one, and it sticks. Rest now.", "Rest now. The doors are shut - all but one, and the bastard sticks. Rest now."),
@@ -40,8 +40,8 @@ LINES = {
         ("You've a horn, you've a wall full of veins. You've no voice. That's mine.", "You've a horn and a wall full of veins and no bloody voice. That one's mine."),
         ("I can outwait a lambing. I can outwait you.", "I can outwait a lambing, you ugly great trumpet. I can outwait you."),
         ("Let them hear nothing. Nothing's honest, at least.", "Let them hear nothing. Nothing's honest, damn it, at least."),
-        ("My mother went eleven days without a word to my father. It's in the blood.",
-         "My mother went eleven days without one word to the old goat. It's in the blood."),
+        ("My aunt went eleven days without a word to my uncle. It's in the blood.",
+         "My aunt went eleven days without one word to the old goat. It's in the blood."),
     ],
     "murmur.listen": [
         ("Hush a moment. There - somebody's humming, right at the bottom.", "Hush, damn it. There - somebody's humming, right at the bottom."),
@@ -53,7 +53,7 @@ LINES = {
     ],
     "murmur.hoarse": [
         ("There's nothing left but breath. It takes the breath just the same.", "There's nothing left but breath. The greedy thing takes the breath just the same."),
-        ("I sound like my grandmother. She'd laugh at that.", "I sound like my grandmother after a wedding. She'd laugh herself sick, damn her."),
+        ("I sound like the woman who called the ferry. She'd laugh at that.", "I sound like the ferry woman after a wedding. She'd laugh herself sick, damn her."),
         ("Slower. If I whisper, it leans in. It has to work for it.", "Slower. If I whisper, it has to bloody lean in. Good. Work for it."),
         ("Like swallowing wool. Is there any water in this whole place?", "Like swallowing wool. Is there no damned water in this whole place?"),
     ],
@@ -161,7 +161,7 @@ PAINS = "the horn that takes every word I breathe"
 DONE = {
     ("murmur", "water"): "She drinks. The next word comes out whole.",
     ("murmur", "rest"): "The horn's lip draws in. For an hour it asks nothing.",
-    ("murmur", "cut"): "The vein parts with a small wet sigh, and its light runs out. That deck hears nothing now.",
+    ("murmur", "cut"): "The vein parts with a small sigh, and its light runs out. That deck hears nothing now.",
     ("murmur", "cowl"): "The ribs fold back one after another. The horn swings away from her.",
     ("murmur", "free"): "The cuffs open. She says her own name, quite loudly, to nobody.",
 }
