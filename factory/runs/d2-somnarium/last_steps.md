@@ -1,16 +1,7 @@
-# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T13:04Z)
+# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T13:17Z)
 
 ## agent a4e04cb936f07a3e6
 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/somnarium.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/panel_somnarium.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/rows_somnarium.png
-- GOT   FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.323, 4), 'machine': (0.096, 1), 'hive': (0.115, 2), 'looks': (0.047, 1)} / == somnarium: 1 FAILED in 12.7 s / FAILED ['somnarium']: 1 kinds in 12.7 s (somnarium) /   FAILED: values: 
-- GOT   
-- GOT   
-- GOT   
-- SAID  The pictures answer all five points of the coordinator's look. The held tab's timing is marginal (0.30 to 0.32 ms), so I'll measure it alone once the queue is empty.
-- DID   ToolSearch:  | {"query": "select:Monitor"}
 - GOT   
 - DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium; cat report.md; cat allow.txt; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --oneline -1 factory-next
 - GOT   # WP-D2.2 somnarium: report /  / Branch fp/d2-somnarium on factory-next 4bf2378. Commits: 1c67598 e0c445e 594c722 (all signed). The row is live. /  / ## Results / | check | tree | result | / |---|---|---| / | ownership | branch | clean, 7 files | / | test_hollow_kind.py --kin
@@ -84,3 +75,24 @@ r('''def group_of(hive, nid):
                 return i
     return None
 ''','
+- GOT   317:def held_words(secs, hour=50.0): / 318-    """Game time in words from clock seconds (a game hour is `hour` clock s): "under a minute", "12 min", "1 h 20 min", / 319-    "2 days 3 h" - the Display Stand's held-for, in the game's own hours.""" / 320-    try: / 321- 
+- SAID  The pass went from about 0.32 to 0.24 ms on a quiet machine. The one 0.62 reading had every tab doubled, which means load. I'll commit and rerun everything the change touches.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; L=$F/runs/d2-somnarium/logs
+git add web/js/hollow/kind_somnarium.js sentient/hollow/dev_somnarium.py
+bash $P/h/ci.sh "Somnarium: a band is measured on whoever lies there now; the panel's pass costs a quarter less (WP-D2.2)" "test_hollow_people.py's fit (newly in factory-next) found the shin band in a long skirt: a bed was measured every 32nd
+frame, so a changed figure kept the old height for half a second. Every full frame now, 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; L=$F/runs/d2-somnarium/logs
+$H light 900 tests/test_hollow_people.py --no-browser; tail -3 $(ls -t $L/*hollow_people.log|head -1)|cut -c1-200
+$H light 600 tests/test_hollow_panel_kind.py --kind somnarium
+bash $F/out/d2-somnarium/fit/go.sh r2d "1 3" 2>&1 | cut -c1-200
+$H browser 600 node tools/hollow_devices_gallery.mjs --kinds somnarium --sheets device --size 900x675 --port 8843 --out $F/out/d2-somnarium/r9; tail -5 $(ls -t $L/*node.log|head -1)|cut -c1-200
+eval "$(head -1 $L/122142_9164_che
+- GOT   signed / 280fd5e7 Somnarium: a band is measured on whoever lies there now; the panel's pass costs a quarter less (WP-D2.2) / d2-somnarium test_hollow_kind rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/130426_2083_test_
+- GOT   d2-somnarium test_hollow_people rc=0 144s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/130729_6080_test_hollow_people.log /  / 0 failure(s)  (144 s) / # rc=0  144s (after 0s in the queue) / d2-somnarium test_hollow_panel_kind rc=1
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs; grep -h "values: a pass" $(ls -t *panel_kind.log|head -1)|head -1|cut -c1-200; for l in 121634_1495_node.log 124717_21331_node.log $(ls -t *node.log|head -1); do echo == $l; grep -n "draws\|gates\|queue\|start" $l|cut -c1-220; done; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -n "drawsFar" tools/hollow_devices_gallery.mjs | head; grep -n "draws" ../../../../../../tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r{8,9}/review.md | head -20; cat /proc/loadavg
+- GOT   FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.332, 4), 'machine': (0.097, 1), 'hive': (0.101, 2), 'looks': (0.041, 1)} / == 121634_1495_node.log / 2:# cwd /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/view  root
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; R=$F/runs/d2-somnarium; L=$R/logs
+timeout 300 bash -c 'until [ $(cut -d. -f1 /proc/loadavg) -lt 5 ]; do sleep 5; done'; cat /proc/loadavg
+$H timed 600 tests/test_hollow_panel_kind.py --kind somnarium; grep -h "values: a pass" $(ls -t $L/*panel_kind.log|head -1)|head -1|cut -c1-200
+$H light 300 tests/test_hollow_words.py; $H light 300 tests/test_hollow_lines.py
+$H browser 900 node tools/hollow_devices_gallery.mjs --kinds somnarium --sheets all --size 900x675 --port 8843 --out $F/out/d2-somnar
