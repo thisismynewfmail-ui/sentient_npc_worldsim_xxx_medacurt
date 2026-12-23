@@ -252,8 +252,9 @@ EVENTS = {
     "tingle": (None, 0.0, "frame.tingle", [("anxiety", 0.1, "my lips and fingers are fizzing")], None),
     "wake": ("wake", 14.0, "%s.wake", [("fear", 0.35, "I woke up inside it"), ("surprise", 0.5, "I woke up inside it")],
              ("I woke inside %(noun)s - the thing that held me had failed", -0.7, 0.8)),
-    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the shell"), ("discomfort", 0.15, "my bones ache")],
-              ("They cracked a crystal off the shell that grew out of my bones", -0.7, 0.75)),
+    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the thing behind me"),
+                                          ("discomfort", 0.15, "my bones ache")],
+              ("They cracked a crystal off the amber at my back, grown out of my own bones", -0.7, 0.75)),
     "taken_home": ("relive", 10.0, "memory.taken_home", [("guilt", 0.5, "it read my town out of my head"),
                                                           ("fear", 0.25, "now they know the way to my town")],
                    ("The filaments read my town out of my head - now they know the way to %(town)s", -0.9, 0.95)),
@@ -293,10 +294,10 @@ WORDS = {
     ("frame", "plead"): "begging to be unclamped", ("frame", "call"): "calling for help",
     ("frame", "watch_gems"): "watching her blood set into a gem", ("frame", "dizzy"): "dizzy from the draw",
     ("frame", "faint"): "fainting in the frame", ("frame", "cold"): "shivering, drained", ("frame", "despair"): "sagging in despair",
-    ("cocoon", "claustro"): "panicking in the shell", ("cocoon", "endure"): "enduring the shell",
-    ("cocoon", "muffled"): "calling through the resin", ("cocoon", "plead"): "begging to be cut out",
-    ("cocoon", "listen"): "listening to the crystals grow", ("cocoon", "numb"): "gone numb and far away",
-    ("cocoon", "despair"): "weeping in the resin",
+    ("cocoon", "claustro"): "panicking in the bands", ("cocoon", "endure"): "holding still in the bands",
+    ("cocoon", "muffled"): "calling to anyone who can hear", ("cocoon", "plead"): "begging to be cut loose",
+    ("cocoon", "listen"): "listening to the crystals grow behind her", ("cocoon", "numb"): "gone numb and far away",
+    ("cocoon", "despair"): "weeping in the bands",
     ("loom", "work"): "working under the crown", ("loom", "resist"): "slowing her own hands", ("loom", "weep"): "weeping as she works",
     ("loom", "whisper"): "whispering to the worker at her side", ("loom", "slump"): "slumped over the bench",
     ("memory", "shield"): "shielding her home from the filaments", ("memory", "panic"): "panicking under the filaments",
@@ -317,7 +318,7 @@ PLAIN_WORDS = {
     "struggle": "fighting the restraints", "panic": "panicking", "plead": "pleading", "call": "calling for help", "defiant": "defiant",
     "endure": "enduring it", "watch": "watching", "talk": "talking", "sag": "sagging", "despair": "in despair", "doze": "asleep",
     "limp": "unconscious", "engaged": "talking", "dream": "dreaming in stasis", "faint": "fainting", "count": "counting",
-    "claustro": "panicking in the tight space", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
+    "claustro": "panicking, held too tight", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
     "relive": "reliving her memories", "haze": "fighting the haze", "calm": "drugged and calm", "hum": "humming against her will",
     "break": "fighting the chord", "speak": "made to speak", "silence": "holding her voice back", "work": "working under the crown",
     "resist": "resisting", "walk": "walking the wheel", "slump": "slumped", "terror": "terrified", "muffled": "calling out, muffled",
@@ -1381,7 +1382,8 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
         sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), e.get("fear", 0.0)), 3)
 
 
-PAINS = {"frame": "the barbs in my arms", "cocoon": "the resin presses on every part of me", "maw": "the arch round me, the band at my wrist",
+PAINS = {"frame": "the barbs in my arms", "cocoon": "the cold bands at my arms, my hips and my shins",
+         "maw": "the arch round me, the band at my wrist",
          "loom": "the sleeves move my fingers for me", "dynamo": "it walks my legs for me", "organ": "the plate on my back, the sac at my throat",
          "echo": "the plate against my jaw", "berth": "the bands and the mask", "cradle": "the membrane and the sweet air",
          "memory": "the filaments on my hair"}
@@ -2584,8 +2586,11 @@ P_DEVICE = {
     "frame": ("You stand clamped upright in a Harvest Frame, black chitin ribs opened round you like a ribcage, cuffs at your wrists"
               " and ankles. Two barbed lines sit in the veins of your inner forearms: they draw your blood up into the Lumen Gland"
               " above you, where the plasma is separated and slowly sets into a gem, and the rest flows back into you."),
-    "cocoon": ("You are sealed upright inside a Lithic Cocoon, a man-high shell of amber resin rooted to the floor; only your face"
-               " is free, through an oval opening. The resin leaches the minerals out of your bones and grows crystals on its skin."),
+    "cocoon": ("You stand held before a Lithic Cocoon, an upright back-shell of ribbed amber resin rooted to the floor behind you,"
+               " its spine of bone arching up behind your head to a crown of chitin spurs. Cold bands of its resin hold you still, low"
+               " round your hips, round your shins and round each upper arm, your arms crossed; your face and your front are free, and"
+               " you can speak. The resin creaks as it leaches the minerals out of your bones and grows them into crystals on its"
+               " flanks and crown."),
     "loom": ("You sit at a Labor Loom with a Thrall Crown gripping your skull. Your forearms are sunk to the elbows in graft sleeves"
              " of tendrils that move your fingers for you, making parts for the hive; when your hands slow, the crown punishes you"
              " with a white pulse of pain. You can only whisper."),
