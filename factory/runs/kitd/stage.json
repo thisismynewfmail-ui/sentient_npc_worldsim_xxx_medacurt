@@ -12,17 +12,28 @@
  "id": "kitd",
  "run": "wf_e8e47e31-be3",
  "started": "2026-12-23T12:42:54.287Z",
- "now": "repair 1",
+ "now": "re-verify 1",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": []
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
  },
  "agents": [
   [
    "repair",
    null,
    "ab3cc26a5a9d5924a",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "aa79dd571bdbd266a",
    "open",
    null
   ]
@@ -31,5 +42,5 @@
  "branch": "fp/kitd",
  "head": "9fa7728e9a6b8779ed61e3414ab3f5e0af17615f",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:04Z"
+ "as_of": "2026-12-23T13:11Z"
 }
