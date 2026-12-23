@@ -89,7 +89,7 @@ const KIND = {
   seats: rowSeats(N, PITCH, FLOOR, 0.4, 0, X0), origin: [0, FLOOR, 0.4], pose: 'shelfward',
   standin: { on: 'watch', off: 'watch', night: 'doze', mix: [['despair', 0.12], ['talk', 0.12], ['call', 0.04], ['endure', 0.2], ['hum', 0.1]] },
   demo: { st: { g: 0, w: 0.7, sp: 3, lamp: 0.5, dq: 0.15, bled: 0, jam: 0, clue: { grille: DEMO(3) } },
-    st2: { g: 36, w: 0, sp: 0, lamp: 0.9, dq: 0.8, bled: 1, jam: 4, clue: { grille: DEMO(7) } }, occ: 10 },
+    st2: { g: 48, w: 0, sp: 0, lamp: 0.9, dq: 0.8, bled: 1, jam: 16, clue: { grille: DEMO(7) } }, occ: 10 },
   reads: ['g', 'w', 'sp', 'lamp', 'dq', 'bled', 'jam', 'clue'],
   budget: { draws: 7, drawsFar: 4, tris: 8000 },
   view: [1.0, 6.4, 0.1, 0.42, -0.5], detail: [0, 1.25, -0.6, 2.2, 0.35, 0.05], cam: [5, 1.7, -0.08],
@@ -98,7 +98,7 @@ const KIND = {
   pick: [[-10, 0, FACE - 0.3, 10, TOP, FACE + 0.1]],
   // hands go to the hollow pier beside the anchor's niche: the shell's crank and housing, the feed's cock over it, the chute at
   // its foot. No catch-all: whoever puts a woman in, takes her out or makes the round is guided and watched, never reached for
-  service: { water: ['pour', [0, 1.4, FACE - 0.22], 'canister'], bowl: ['low', [0, 0.4, FACE - 0.18]], crank: ['crank', [0, 1.02, FACE - 0.3]], service: ['tap', [0, 1.2, FACE - 0.26]] },
+  service: { water: ['pour', [0, 1.4, FACE - 0.42], 'canister'], bowl: ['low', [0, 0.4, FACE - 0.18]], crank: ['crank', [0, 1.02, FACE - 0.3]], service: ['tap', [0, 1.2, FACE - 0.26]] },
   sound: { r: 16 }, ownGlow: true,
 
   parts(q) {

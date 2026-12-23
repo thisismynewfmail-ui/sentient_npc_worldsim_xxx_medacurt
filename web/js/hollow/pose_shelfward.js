@@ -51,7 +51,7 @@ registerPose('shelfward', {
     if (w === LIE) {
       const k = tall(m);
       out.oz = 0.3 + 0.32 * k; out.oy = 0.055 + 0.01 * k;
-      if (h.m === 'despair') { out.rz = 1.4; out.pivot = 0.13; out.oy = 0.31 + 0.08 * k; out.ox = 0.18 + 0.1 * k; }
+      if (h.m === 'despair') { out.rz = 1.4; out.pivot = 0.13; out.oy = 0.31 + 0.08 * k; out.ox = 0.18 + 0.115 * k; }
     }
   },
   pose(p, o, C) {

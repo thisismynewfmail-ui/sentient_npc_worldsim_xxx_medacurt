@@ -50,7 +50,8 @@ let V = null;
 for (const h of DATA.heights) for (const look in LOOKS) for (const [mode, slot] of DATA.modes) {
   const m = new P.HumanModel(woman(h, LOOKS[look])), hold = { k: 'shelfward', m: mode, sg: 0, sa: 0, s: slot, f: 0 }, box = {};
   V = V || m.group.position.clone();
-  let far = [0, 0], shut = 0;
+  m.t = 3.7;                                                              // (her clock starts anywhere: here always the same)
+  let far = [0, 0];
   for (let i = 0; i < 70; i++) {
     m.update(1 / 12, { anim: 'idle', pose: 'hold', hold }, {}); m.holdPlace(hold, 1 / 12);
     if (i < 40 || i % 3) continue;
@@ -120,8 +121,8 @@ def _room(ctx):
         return ctx.check(True, "no Node here: her room in the niche is not measured")
     ctx.check(not R["errors"], "the pose is registered (%s)" % R["errors"])
     # the niche in her frame: a metre wide, its back wall 1.1 m behind its middle, the stone 1.92 m over the treadle, the bars at -0.92.
-    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm; a gown's hem lies 2 cm up the back wall and touches the bars
-    out, need = [], {"side": 0.56, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.93}
+    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm and a half; a gown's hem lies 2 cm up the back wall and touches the bars
+    out, need = [], {"side": 0.565, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.93}
     for h, look, mode, slot, box in R["room"]:
         for part, b in box.items():
             if part == "hair":                                             # (it hangs and gives; the pose does not lay it)

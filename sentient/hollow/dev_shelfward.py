@@ -452,7 +452,7 @@ class Shelfward(Kind):
         pr["call"] = call
 
     def _fall_open(self, H, hive, dev, now):
-        """The springs are spent and the deck is dark: every grille lets go, slides up into its slot, and the tier stands open."""
+        """The springs are spent and the deck is dark: every grille lets go and is drawn up into its arch, and the tier stands open."""
         pr = self._pr(dev)
         D, act = H.devices, H.s.npcs.active
         D.log(dev, "open", 2)

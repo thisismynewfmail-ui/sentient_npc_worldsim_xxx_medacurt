@@ -13,7 +13,7 @@ slides up on sap. Every step taken on the sprung floors winds the springs that h
 
 The herd's home between stations - cheaper than a berth (no stasis power) and quieter than a pen. Each device is one
 tier of a gallery wall: ten niches cut into ribbed bone, 2 high, 1 wide, 2 deep, each shut by a black ribbed grille that
-slides up on sap; tendon feed-tubes ripple along the tier and drip gel and water into a basin in every niche. Hundreds
+is drawn up on sap; a feed tendon ripples along the tier and drips gel and water from a bone spout into a basin in every niche. Hundreds
 of faces at grilles, tier above tier - the factory's overwhelming image of scale - and its richest social space: whisper
 chains along a tier, knocking codes, songs at night, a hand through the bars toward the next niche. Every niche floor is
 a sprung treadle: each step she takes winds the tier's one mainspring, so the herd's own restlessness holds the grilles
@@ -34,19 +34,25 @@ The whole tier hangs on one number, `st.w`, the wind of its mainspring (0 to 1).
 all read that number.
 
 * **Winding.** A woman on her feet (pacing, knocking, singing, whispering, comforting) winds 0.004 a game hour; one resting
-  a quarter of that. A woman who lies still on purpose gives `1 - 2.5 x still`: past `still` 0.4 her dead weight runs the
-  ratchet back. A woman out of the world counts with the row's constant (`still` 0.1).
+  a quarter of that. The more she lies still on purpose (`still`, 0 to 1), the less her steps count and the more her dead
+  weight pulls the ratchet back: `feet x (1 - still) - 1.5 x still`. On her feet that is `1 - 2.5 x still`, even at 0.4; lying
+  perfectly still it is -1.5. A woman out of the world counts with the row's constant (`still` 0.1).
 * **The dark.** When the deck's power has failed the springs alone hold the grilles, and spend 0.1 of wind a game hour.
-  Spent, every grille lets go and slides up into its slot, and all ten are free (`power`). A full spring holds ten game hours; one that
+  Spent, every grille lets go and is drawn up into its arch, and all ten are free (`power`). A full spring holds ten game hours; one that
   was starved or bled holds none. The kind therefore has `needs_power` False: its work must go on in the dark.
 * **What she learns.** Ninety clock seconds of pacing (half as long for a quick mind) and the click underfoot means something to
-  her; or a neighbour who knows tells her (eight seconds of whispering). Only then can `still` win among her modes. So
-  a tier's stillness starts with one woman and spreads niche by niche, and nobody scripts it.
-* **The grilles.** A lift takes 0.002 of the sap main. Under 0.25 sap the grille that rose hangs open (`st.g`) and is owed
-  a Wright's `crank`; when the sap is back it comes down by itself.
+  her; or a neighbour who knows tells her (eight seconds of whispering). In the dark nothing else sounds, and the ticking teaches whoever
+  is awake three times as fast. Only then can `still` win among her modes.
+* **Stillness spreads.** Alone it is hard; each neighbour she hears lying still makes it easier, and while the ratchet runs back
+  she does not tire of it (a stillness lasts up to eight looks at it, then she must move). The frightened cannot lie still. So it
+  starts with one woman and spreads niche by niche, and nobody scripts it: a resolute tier that knows brings the wind down from
+  0.6 to about 0.5 in two game days with nobody pinned to it, a frightened one winds its springs full.
+* **The grilles.** A lift takes 0.002 of the sap main; behind a woman who is brought in the grille falls after two seconds.
+  Under 0.25 sap the grille that rose hangs open (`st.g`) and is owed a Wright's `crank`; when the sap is back it comes down by itself. A **jammed** grille stands half drawn until the service and its
+  niche takes nobody: a woman set down there all the same is led on to the next sound niche, and with none free she walks out.
 * **The spouts.** Gel and water run from the hive's stock (`st.sp`). The tendon does not work in the dark: then a Keeper
   brings the hungriest a bowl of the hive's gel, again and again. With the water line low a Drone carries water, four
-  game hours of it.
+  game hours of it; the player's *Open the spouts* gives gel and water for as long. Whoever is hungry or thirsty eats and drinks at once.
 * **The disquiet** (`st.dq`). The mean of what the ten sound like, smoothed over two clock minutes: knocking 0.9, despair 0.5,
   pacing 0.3, rest 0.05; a song takes 0.12 off, a comforting voice 0.08. The Lull Censer reads it.
 * **The miasma** (`proc.mia`). Crowding times want of washing; the Lavage reads it. She is disgusted by it, never ill.
@@ -69,34 +75,43 @@ niche, the wind lately, what it would do if the power failed now, sap, spouts, f
 | verb | class | what it does |
 |---|---|---|
 | Open the spouts | care | a drink and a portion in every basin; carried water for four game hours |
-| Turn the tumblers | release | three glyphs, the ones on the lintel; the key bar slides and every grille of the tier can be raised for 36 s |
+| Turn the tumblers | release | three glyphs, the ones over that niche; its grille rises for 36 s, and has new glyphs when it is down |
 | Prise it up by hand | release | hold 3 s; no glyphs, loud; the grille stands for 30 s |
-| Raise the grille, Use the sigil, Open the tier | release | one free; the bar opened without glyphs; all ten free |
+| Raise the grille, Use the sigil, Open the tier | release | one free; her grille opened without glyphs; all ten free |
 | Jam a grille open | sabotage | the first empty niche takes nobody until a Wright's service |
 | Open the spring housing, Pull the pawl | sabotage | the wind to 0, and none until the service: the next power failure opens the tier |
 | Floor lamps | dial | 18 C (the hive's setting) to 22 C, warmer only |
 
-The key bar is one a tier: the panel engine keeps one state a lock, not one a place.
+Every niche has a lock of its own. The one look: the *floor-lamp hue* (presets Hive, Embers, Pale) colours the slits under the
+lips, the embers in the niches and the tier's light seen from afar; the glyphs and the wind's beads keep the hive's own light.
 
 ## The model
 
 One rib cage on its side, twenty metres long, never higher than 1.95 (the next tier's catwalk lies on its head). Eleven spines,
-ribs drooping onto the black frames of ten pointed mouths, and a feed tendon with a slow bulge along the top. The middle spine is
+their ribs closed on the black frames of ten pointed mouths, and a feed tendon with a slow bulge along the top; from it a short
+bone spout comes over each arch's shoulder, and under it a dry dish of bone grows out of the jamb. The middle spine is
 hollow: the mainspring lies open in it. Server places map to the model's through `g.sc`, so one model serves both walls.
 
 | what is seen | reads |
 |---|---|
-| a grille's bars fold up into the stone; lean and stick half way | `st.g`; `st.jam` |
+| a grille's four bars are drawn up like claws into the knot over the arch, and gone; or stick half way, askew | `st.g`; `st.jam` |
 | the spring's ribs draw in or splay; the beads lit round it | `st.w`, `st.bled` |
 | its ratchet twitches | how many of them are walking |
-| embers under the lip and in each niche | `st.lamp`; the hue is the player's |
-| beads falling in a niche | `st.sp` |
+| embers under the lip and in each niche | `st.lamp`, and the power; the hue is the player's |
+| drops from a niche's spout to its basin | `st.sp` |
 | the shut bars tremble | `st.dq` |
 | the glyphs over a niche | `st.clue` |
 
+Without power the lamps and the feed are dead and no drop falls; the spring is the women's own work and goes on. It is heard as a low
+draught and a click a step; a grille rattles and hisses when it moves or sticks, and a tier past disquiet 0.6 knocks on bone once or
+twice a second.
+
+She is posed for her own height and build: her hands close on the bars at 1.50 m as at 1.92, her head stays under the stone, a
+tall woman lies with her knees up. `tests/kinds/shelfward.py` measures it, at three heights and in four builds and outfits.
+
 ## What it never does
 
-No restraint at all; every niche long enough to lie flat; held at 18 C or more; the springs are wound only by her own
+No restraint at all; every niche long enough to lie flat; held at 18 C or more, in the dark too; the springs are wound only by her own
 free movement; fixed, railed catwalks and stairs, never a moving gantry; no ward illness - miasma only lowers
 hygiene-linked yields.
 
