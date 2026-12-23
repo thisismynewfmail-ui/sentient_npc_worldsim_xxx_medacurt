@@ -143,8 +143,9 @@ def refused(fields, what, needle=None):
 
 
 # the time bounds, as shares of processor()'s fixed work: on an idle machine 1.5 s for R-11's fixture hives and 3 s for all of
-# it (economy_minds.md 4.6), the game's imports apart: those grow with every kind whose class and panel are written
-R11_SHARE, SUITE_SHARE = 90, 175
+# it (economy_minds.md 4.6) at the most, the work taking 17.8 ms there or less (its mean in a run among other suites); the
+# game's imports apart: those grow with every kind whose class and panel are written
+R11_SHARE, SUITE_SHARE = 84, 168
 
 
 def processor(fn):
