@@ -1,0 +1,14 @@
+d3-tally-v test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/101944_27199_test_hollow_captive_mind.log
+rc 0
+d3-tally-v test_hollow_safety rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/101947_27260_test_hollow_safety.log
+rc 1
+d3-tally-v test_hollow_cantor2 rc=1 5s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/101957_27453_test_hollow_cantor2.log
+rc 1
+d3-tally-v test_hollow_controls_fuzz rc=1 3s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102002_27610_test_hollow_controls_fuzz.log
+d3-tally-v test_hollow_kind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102005_27708_test_hollow_kind.log
+d3-tally-v test_hollow_kind rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102006_27757_test_hollow_kind.log
+d3-tally-v test_hollow_kind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102006_27795_test_hollow_kind.log
+d3-tally-v test_hollow_controls_fuzz rc=1 4s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102007_27828_test_hollow_controls_fuzz.log
+d3-tally-v test_hollow_kind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102011_27939_test_hollow_kind.log
+d3-tally-v test_hollow_kind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102012_27979_test_hollow_kind.log
+d3-tally-v test_hollow_kind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102013_28014_test_hollow_kind.log

@@ -1,0 +1,113 @@
+// One kind's client gate in Node, on the browser's own code (run.py copies web/js of a tree beside this file's copy and calls
+// `node check.mjs <root url> <kind>`): the harness of tests/test_hollow_factory_client.py cut down to one kind, with the numbers
+// that suite does not judge for a new kind (its measured draws, triangles, vertices, far share). Prints one JSON line.
+const [, , ROOTURL, KINDKEY] = process.argv;
+const TA = { n: 0 };
+for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Int8Array']) {
+  const Base = globalThis[name];
+  globalThis[name] = class extends Base { constructor(...a) { super(...a); TA.n++; } };
+}
+const CLK = new Float64Array(1);
+Object.defineProperty(globalThis, 'performance', { value: { now: () => CLK[0] * 1000 }, configurable: true, writable: true });
+const timers = [];
+let tid = 1;
+globalThis.setTimeout = (fn, ms) => { const id = tid++; timers.push({ id, at: CLK[0] + (ms || 0) / 1000, fn }); return id; };
+globalThis.clearTimeout = (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); };
+const advance = (s) => { CLK[0] += s; for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= CLK[0]) { const t = timers.splice(i, 1)[0]; t.fn(); } };
+const fs = await import('node:fs');
+const THREE = await import(ROOTURL + '/three_counted.mjs'), JS = ROOTURL + '/js';
+const { DeviceVisuals, kindMeta, kindDef } = await import(JS + '/hollow/devices.js');
+const PO = await import(JS + '/hollow/poses.js');
+await import(JS + '/hollow/poses_all.js');
+const DATA = JSON.parse(fs.readFileSync(new URL(ROOTURL + '/data.json'), 'utf8'));
+const out = { kind: KINDKEY };
+const K = kindDef(KINDKEY), M = kindMeta(KINDKEY);
+if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KINDKEY + ' in the registry of devices.js: is it in its aggregator?' })); process.exit(0); }
+
+// ---------------------------------------------------------------- the stand-in world, camera, people and audio
+const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const reg = { blocks: [null, { name: 'hollow_deck' }, { name: 'hdev_' + KINDKEY }] };
+function makeGame() {
+  const chunks = new Map(), handlers = {};
+  const ensure = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {}, light: new Uint8Array(256 * H).fill((3 << 4) | 10) }); return chunks.get(k); };
+  const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+  const world = { chunks, listeners: [], chunk: (cx, cz) => chunks.get(cx + ',' + cz), get(x, y, z) { const c = at(x, z); return c ? c.ids[idx(x, y, z)] : -1; }, getMeta(x, y, z) { const c = at(x, z); return c ? c.meta[idx(x, y, z)] : 0; },
+    getTile(x, y, z) { const c = at(x, z); return c ? c.tiles[String(idx(x, y, z))] || null : null; }, lightAt: () => [3, 10],
+    put(x, y, z, id, meta, tile) { const c = ensure(x, z), i = idx(x, y, z); c.ids[i] = id; c.meta[i] = meta || 0; if (tile) c.tiles[String(i)] = tile; } };
+  return { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1.5, 0.05, 600), world, reg, entities: { map: new Map() }, admin: { cut: Infinity, cutAt() { return this.cut; } }, ui: { find: () => null },
+    player: { pos: [0, 40, 0], dead: false }, link: { send() {} }, audio: null, on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return () => {}; } };
+}
+function personModel(h) {
+  const B = { chestW: 7.6, chestD: 3.8, chestH: 6, waistW: 6.8, waistH: 2, hipsW: 8, hipsH: 4, armW: 3, armD: 4, upperArm: 6, lowerArm: 6, legW: 4, legD: 4, shinW: 3.6, shinD: 3.6, thighLen: 6, shinLen: 6, legX: 2.2, head: 8, legLen: 12, total: 32 };
+  const s = h / 32, group = new THREE.Group(), J = (parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; };
+  const root = J(group); root.scale.setScalar(s);
+  const j = {}; j.hips = J(root, 0, 12, 0); j.spine = J(j.hips, 0, 4, 0); j.chest = J(j.spine, 0, 2, 0); j.neck = J(j.chest, 0, 6, 0); j.head = J(j.neck);
+  for (const [sd, sx] of [['L', -1], ['R', 1]]) { j['shoulder' + sd] = J(j.chest, sx * 5.3, 4.5, 0); j['elbow' + sd] = J(j['shoulder' + sd], 0, -4.5, 0); j['hip' + sd] = J(j.hips, sx * 2.2, 0, 0); j['knee' + sd] = J(j['hip' + sd], 0, -6, 0); }
+  return { group, root, j, B, s, dims: { H: h, s, B, legLen: 12 * s }, lightF: 0.1, torchF: 0, t: 0, setLight(f, t) { this.lightF = f; this.torchF = t; } };
+}
+const Y = M.low < -1 ? 50 : 40, tileOf = (extra) => Object.assign({ type: 'hdev', kind: KINDKEY, dev: 'h1:' + KINDKEY + ':1', v: 1, f: 0, occ: [], pw: 0.9, st: M.demo.st || {}, cfg: { glow: '#5dff8a' }, g: M.demo.g }, extra);
+function place(game, x, z, empty = false, deck = 0) {
+  const w = game.world;
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) w.put(x + dx, Y - 1, z + dz, 1);
+  const ids = empty ? [null] : M.seats.map((_, s) => 'n' + x + '_' + z + '_' + s);
+  w.put(x, Y, z, 2, 0, tileOf({ occ: ids, dev: 'h1:' + KINDKEY + ':' + x }));
+  if (!empty) M.seats.forEach((st, s) => {
+    const model = personModel(1.7), obj = new THREE.Group();
+    obj.add(model.group); obj.position.set(x + 0.5 + st[0], Y + st[1], z + 0.5 + st[2]); game.scene.add(obj);
+    game.entities.map.set(ids[s], { id: ids[s], model, obj, pos: [0, 0, 0], last: { name: 'Mara', hold: { k: Array.isArray(M.pose) ? M.pose[s] : M.pose || KINDKEY, m: 'work', at: [x, Y, z], s } } });
+  });
+  return [x, Y, z];
+}
+const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 1500) }; } };
+const look = (cam, p, d) => { cam.position.set(p.x + d[0], p.y + d[1], p.z + d[2]); cam.lookAt(p.x, p.y, p.z); cam.updateMatrixWorld(); };
+const steps = (D, cam, n, each) => { for (let i = 0; i < n; i++) { advance(1 / 60); D.update(1 / 60, cam); if (each) each(i); } };
+const trisOf = (g) => Math.round((g.index ? g.index.count : g.attributes.position.count) / 3);
+
+// ---------------------------------------------------------------- the glows the light rule watches (uI, uGlowI, uInner, instance colours, batch, beacons)
+function watcher(D) {
+  const list = [];
+  for (const d of D.devs.values()) {
+    if (d.vis) for (const root of [d.vis.grp, d.vis.att]) root.traverse((o) => {
+      const dv = o.userData && o.userData.dv;
+      if (dv) for (const key of ['uI', 'uGlowI', 'uInner']) if (typeof dv[key] === 'number') list.push({ name: key + ' of ' + (o.material && o.material.userData.variantOf || Object.keys(D.S.m).find((k) => D.S.m[k] === o.material)), get: () => dv[key] });
+      if (o.isInstancedMesh && o.instanceColor && o.material.blending === THREE.AdditiveBlending) for (let i = 0; i < o.instanceColor.array.length; i++) list.push({ name: 'an instance colour', get: () => o.instanceColor.array[i] });
+    });
+    list.push({ name: 'the batch glow', get: () => (d.bat ? d.bat.glowA.array[d.brow * 4 + 3] : null) });
+    for (let b = 0; b < d.bk.length; b++) list.push({ name: 'beacon ' + b, get: () => d.bk[b] });
+  }
+  for (let i = 0; i < 6; i++) list.push({ name: 'lamp', get: () => D.U.uLamps.value[i].w });
+  const prev = list.map((w) => w.get());
+  let max = 0, worst = '', bad = '';
+  return { n: list.length, sample() { list.forEach((w, i) => { const v = w.get(); if (v !== null && !Number.isFinite(v)) bad = w.name; if (v !== null && prev[i] !== null && Math.abs(v - prev[i]) > max) { max = Math.abs(v - prev[i]); worst = w.name; } prev[i] = v; }); }, res: () => ({ max: +max.toFixed(4), worst, watched: list.length, bad }) };
+}
+// states to run through: the shown one, the second one, every key at its ends, the generic ones, junk
+const st0 = M.demo.st || {}, states = [st0, M.demo.st2 || st0];
+for (const k of M.reads) {
+  const v = st0[k];
+  if (typeof v === 'number') states.push({ ...st0, [k]: 0 }, { ...st0, [k]: 1 });
+  else if (typeof v === 'boolean') states.push({ ...st0, [k]: !v });
+}
+const junk = [];
+for (const bad of [null, 'x', NaN, 1e9, -5, [], {}]) junk.push(Object.fromEntries([...M.reads, 'gr', 'clue'].map((k) => [k, bad])));
+const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 }, { ...st0, gr: 0.5 }];
+
+
+function scene(kind) { const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera, p = place(g, 8, 8);
+  for (const c of g.world.chunks.values()) D.onChunk(c);
+  const d = D.devAt(...p); look(cam, d.mid, [2.5, 0.8, 3]); steps(D, cam, 400); return { g, D, cam, d }; }
+const R = {};
+const uis = (d) => { const o = []; for (const root of [d.vis.grp, d.vis.att]) root.traverse((m) => { const dv = m.userData && m.userData.dv; if (dv && typeof dv.uI === 'number' && m.visible) o.push(+dv.uI.toFixed(2)); }); return o; };
+R.broken = G(() => { const { D, cam, d } = scene(); d.pw = 0.9; steps(D, cam, 200); const a = uis(d); d.st = { ...st0, broken: 1 }; steps(D, cam, 1200); return { before: a, after20s: uis(d), glowK: d.glowK }; });
+if (KINDKEY === 'tally') {
+  R.power = [1, 0.5, 0.3, 0.15, 0.05, 0].map((pw) => G(() => { const { D, cam, d } = scene(); d.pw = pw; steps(D, cam, 600); const t0 = d.vis.tooth; let lo = 9, hi = 0; steps(D, cam, 3600, () => { lo = Math.min(lo, d.vis.s.run); hi = Math.max(hi, d.vis.s.run); }); return { pw, teeth60s: d.vis.tooth - t0, run: [lo.toFixed(3), hi.toFixed(3)], pwK: d.pwK.toFixed(2), dropI: d.vis.dropDv.uI.toFixed(2) }; }));
+  R.tangle = G(() => { const { D, cam, d } = scene(); d.st = { ...st0, tg: 1 }; steps(D, cam, 1); const r = [d.vis.drum.rotation.y]; let t = 0, mx = 0, p = r[0]; steps(D, cam, 600, () => { const y = d.vis.drum.rotation.y; mx = Math.max(mx, Math.abs(y - p)); p = y; }); r.push(p); const t0 = d.vis.tooth; steps(D, cam, 600); r.push(d.vis.tooth - t0, mx); d.st = st0; let j = 0; p = d.vis.drum.rotation.y; steps(D, cam, 120, () => { const y = d.vis.drum.rotation.y; j = Math.max(j, Math.abs(y - p)); p = y; }); r.push(j); return r; });
+  R.missing = ['fx-then-st', 'st-then-fx', 'silent-st-only'].map((k) => G(() => { const { D, cam, d } = scene(); const v = d.vis, seen = []; const fx = () => K.onFx(D, d, v, { kind: 'hollow_missing' }), st = () => { d.st = { ...st0, dimv: 1 }; }; const s = () => { if (v.out >= 0 && seen[seen.length - 1] !== v.out) seen.push(v.out); };
+    if (k[0] === 'f') { fx(); steps(D, cam, 12, s); st(); } else if (k === 'st-then-fx') { st(); steps(D, cam, 12, s); fx(); } else st();
+    let sw = 0; const lum = []; steps(D, cam, 720, (i) => { s(); sw = Math.max(sw, v.swarmDv.uI); if (i % 60 === 0 && seen.length) lum.push(+(v.now[seen[0] * 3] + v.now[seen[0] * 3 + 1] + v.now[seen[0] * 3 + 2]).toFixed(2)); }); return { k, vials: seen, y: seen.map((i) => i % 10), swarm: sw, lum }; }));
+  R.allDark = G(() => { const { D, cam, d } = scene(); d.st = { ...st0, c: [0, 0, 0, 0, 1], dimv: 1 }; steps(D, cam, 200); return { out: d.vis.out, word: d.vis.word }; });
+  R.sum = G(() => { const { D, cam, d } = scene(), v = d.vis; let worst = 0; for (let n = 0; n < 200; n++) { const a = [0, 0, 0, 0, 0]; for (let i = 0; i < 20; i++) a[Math.floor(Math.random() * 5)]++; const old = Array.from(v.cls), h0 = [0, 0, 0, 0, 0]; old.forEach((x) => h0[x]++); d.st = { ...st0, c: a.map((x) => +(x * 0.05).toFixed(2)) }; steps(D, cam, 2); const h = [0, 0, 0, 0, 0]; let ch = 0; v.cls.forEach((x, i) => { h[x]++; if (x !== old[i]) ch++; }); const need = a.reduce((q, x, i) => q + Math.max(0, x * 12 - h0[i]), 0); if (a.some((x, i) => Math.abs(h[i] - x * 12) > 1) || ch !== need) worst++; } return { bad: worst }; });
+  R.fps30 = G(() => { const { D, cam, d } = scene(), v = d.vis; K.onFx(D, d, v, { kind: 'hollow_missing' }); let n = 0; const i = v.out; for (; n < 900 && v.now[i * 3] + v.now[i * 3 + 1] + v.now[i * 3 + 2] > 0.1; n++) { advance(1 / 20); D.update(1 / 20, cam); } return { secondsToDarkAt20fps: n / 20, stillOut: v.out === i }; });
+  R.pal = ['constructor', 'zzz', null, 5].map((p) => G(() => { const { D, cam, d } = scene(); d.cfg = { ...d.cfg, palette: p }; steps(D, cam, 30); return [String(p), [...D._errs.keys()]]; }));
+}
+console.log(JSON.stringify({ probe: R }));
+process.exit(0);

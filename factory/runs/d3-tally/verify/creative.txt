@@ -1,0 +1,1 @@
+d3-tally-v test_hollow_creative rc=0 69s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-tally-v/logs/102141_30240_test_hollow_creative.log

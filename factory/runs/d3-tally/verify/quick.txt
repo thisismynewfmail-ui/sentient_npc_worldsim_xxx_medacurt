@@ -1,0 +1,8 @@
+test_hollow_kind.py --kind tally rc 1
+test_hollow_words.py rc 0
+test_hollow_lines.py rc 0
+test_hollow_panel.py --unit rc 0
+test_hollow_economy.py rc 0
+test_hollow_chores.py rc 0
+test_hollow_registry.py rc 1
+test_hollow_minds2.py rc 0
