@@ -395,7 +395,7 @@ def _her_best(ctx):
 
 
 # the real device in Node (devices.js itself: a small world with one Well in it), driven through states one after another
-SCENE = r"""
+DEVICE_JS = r"""
 class C2 { constructor(c) { this.c = c; } getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
   createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} }
 class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new C2(this), { get: (t, k) => (k in t ? t[k] : () => {}) })); } }
@@ -425,7 +425,7 @@ const face = () => new THREE.Vector3().setFromMatrixColumn(v.bones[13], 0);
 
 def _seen(ctx):
     """What the machine shows (kind_lexicon.js on the real devices.js): each thing the server says, one state after another."""
-    r = ctx.node(SCENE + r"""
+    r = ctx.node(DEVICE_JS + r"""
 const out = {};
 run(3); out.first = onTray(); out.one = parcels();
 run(3, { rt: 0 }); out.gone = onTray();

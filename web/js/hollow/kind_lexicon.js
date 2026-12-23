@@ -166,7 +166,7 @@ const KIND = {
   budget: { draws: 9, drawsFar: 3, tris: 14000 },
   view: [1.62, 5.7, 0.06, 0.62, 2.4], detail: [0, 1.15, -0.95, 1.7, 0.75, 0.3], cam: [4.6, 1.9, -0.12],
   beacons: [[TRAY[0], TRAY[1] + 0.35, TRAY[2], 0.7, 'glow'], [-0.7, 1.71, -0.52, 0.4, 'glow']],
-  pick: [[-0.95, 0, -1.6, 0.75, 1.3, 0.95], [-0.95, 1.3, -1.3, 0.5, 3.4, 0.8]],
+  pick: [[-1, 0, -1.7, 0.86, 1.3, 0.95], [-0.95, 1.3, -1.3, 0.5, 3.4, 0.8]],
   // a unit's hands, always on the machine and before her knees: a load held out to the tendrils; the outer throat's lid, its neck
   service: { carry: ['carry', [HANDS.x, HANDS.y, HANDS.z], 'crate'], unjam: ['tend', [RIM.x, RIM.y, RIM.z]], restart: ['tend', [RIM.x, RIM.y, RIM.z]], repair: ['tend', [RIM.x, RIM.y, RIM.z]], service: ['tend', [NECK.x, NECK.y, NECK.z]] },
   sound: { r: 13, fn: 'lexicon' },
@@ -195,8 +195,9 @@ const KIND = {
     sinew.push(chair.pad.scale(0.78, 1, 0.76).translate(0, 0, SEAT_Z + 0.022)); chair.frame.dispose();
     if (!far) for (const [z, w] of [[-0.12, 0.17], [-0.03, 0.195], [0.06, 0.2], [0.15, 0.175]]) bone.push(sweep([[-w, 0.505, SEAT_Z + z], [-w * 0.6, 0.548, SEAT_Z + z], [w * 0.6, 0.548, SEAT_Z + z], [w, 0.505, SEAT_Z + z]], 0.012, { q: 1, radial: 4, nseg: 5, cap: true }));
     for (const s of [-1, 1]) chitin.push(sweep([[s * 0.05, 0.26, -0.16], [s * 0.2, 0.17, -0.24], [s * 0.38, 0.06, -0.3], [s * 0.64, 0.03, -0.3 + s * 0.05]], (t) => 0.05 - 0.018 * t, { q: qb, radial: 6, segs: 9, knot: 0.17 }));
-    // a rail for her feet
-    bone.push(sweep([[-0.63, 0.05, -0.5], [-0.36, 0.274, -0.66], [0, 0.2985, -0.69], [0.36, 0.274, -0.66], [0.63, 0.05, -0.5]], 0.026, { q: qb, radial: 6, segs: 9, knot: 0.2 }));
+    // a rail for her feet, and a thin rung behind it, a little higher, for short legs
+    bone.push(sweep([[-0.63, 0.05, -0.5], [-0.36, 0.27, -0.66], [0, 0.294, -0.69], [0.36, 0.27, -0.66], [0.63, 0.05, -0.5]], 0.026, { q: qb, radial: 6, segs: 9, knot: 0.2 }));
+    if (!far) sinew.push(sweep([[-0.37, 0.265, -0.65], [-0.17, 0.319, -0.47], [0.17, 0.319, -0.47], [0.37, 0.265, -0.65]], 0.013, { q: 1, radial: 4, nseg: 7 }));
     // her back: seven unequal scutes, one over the next like a pangolin's, off the spine and down toward the small of her back
     for (const [x, y, z, h, w, l] of [[0.0, 0.94, 0.05, 0.4, 0.17, 0.02], [-0.045, 1.2, 0.13, 0.42, 0.2, -0.03], [0.05, 1.45, 0.21, 0.4, 0.175, 0.03], [-0.035, 1.69, 0.29, 0.38, 0.14, -0.02], [0.02, 1.92, 0.34, 0.36, 0.105, -0.06], [-0.24, 1.14, 0.17, 0.36, 0.095, 0.07], [0.25, 1.24, 0.19, 0.44, 0.105, -0.08]])
       scute([[x + l, y + h, z + 0.2], [x + l * 0.5, y + h * 0.55, z + 0.055], [x, y, z]], w, [1, 0, 0], 0.3);
