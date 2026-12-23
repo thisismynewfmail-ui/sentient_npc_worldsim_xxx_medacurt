@@ -14,3 +14,8 @@
 * Learned calls fade 0.35 a day after release.
 * The wedge stands at the drum; it ends a running peal. The pull's light runs for every second stroke.
 * Near at most 13,986 triangles with every tube bound, 10 draws; far about 3,300, 4 draws. `peal` is the volume again (fx.js reads it).
+
+## After repair 2
+* Under 0.25 sap the Carillon calls nobody: the panel says so, waiting orders go to Keepers, its rounds still ring and teach.
+* `amb.sight` is True, with `sight.carillon` lines (LESSONS 131).
+* The hive tab's list says what keeps a woman (out cold, too far, not here, loose, carried, led, on her way); the count by pattern is 'Would get up for it now'.

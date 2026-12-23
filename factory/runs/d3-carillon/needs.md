@@ -51,3 +51,10 @@
 - **hollow_devices_gallery.mjs**: panel_carillon_seq.png shows the 'Still ringing' strip blank though the server sends its values.
 
 **NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
+
+**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).
+
+## Added by repair 2 (Dec 23)
+- **devices.py `state()` / LESSONS 106, 128**: `ensure_clues` is called only when `st.clue is None`. A row whose `st` starts `clue` at 0 (this one) never gets its clue there, so `work` must still call it. Fix: `not isinstance(st.get("clue"), dict)`. Then the call in dev_carillon.work can go.
+- **test_hollow_safety.py**: the red line for `carillon` is traced: `st.clue` is the only key that differs, no act reached the kind.
+- **Signs (panel_math GLYPHS)**: top stroke 3 (two short marks) over middle stroke 3 (the ring) reads as a face on a rounded bone. Any kind with random signs may show it; this kind leaves out top 3 and bottom 3.

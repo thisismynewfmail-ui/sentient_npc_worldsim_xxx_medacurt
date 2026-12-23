@@ -1,4 +1,52 @@
-# WP-D3.4 carillon: report after repair
+# WP-D3.4 carillon: report after repair 2
+
+All five findings of the second verdict were real and are fixed on fp/d3-carillon. The panel, the peal and the hand-over to the Keepers now share one rule for why a call brings nobody, and one for what keeps a woman, so the panel promises only whom a peal would bring. The mound is dull by day and hides its block from afar. The safety and controls-fuzz suites stay red, for reasons outside this package's files.
+
+## Commits of repair 2
+
+* c9f2e8d28f5da6ed0091bccb2ed08229b2341c85
+* 9cd1e7cc63009f97ceddc1a530bf9419948881ca
+* 20b026e64361b514fa3f85ec197e22ad1c83e3d6
+* c7f42509e1e84e04481daed4d0569fc24ee5a2b0
+
+## Acceptance
+
+* **test_hollow_kind --kind carillon, seeds 1 11 4242 990017 31337**: PASS on the final commit: 0 failed on each (with the new checks for low sap, reach, the block, the signs and the clue)
+* **mutations of the guards**: 18 server mutations and 13 browser mutations red; also red: the far hull put back, a two-mark sign allowed, the clue not cut. The lamp mutation was green at first; a check was added. Most ran before the last commit
+* **real session (verify/wrun.py; the kind runner has no --world)**: PASS on the final commit. It was red once in this round, through my own change (see notes), and is repaired
+* **panel_kind, panel, registry, lines, words, devices, captive_mind and minds2 --no-world, factory_client (timed), devkit mind and client gates**: PASS on the final commit
+* **shaders, people, biomech**: PASS, run one commit before the last, which changes only dev_carillon.py and the kind's checks
+* **test_hollow_castes2 --kind carillon --unit, merged with fp/wp23 in a scratch copy**: PASS, one commit before the last. There may_call and this kind's rule picked the same women in a case of eight
+* **test_hollow_safety**: 4 RED. Three are red on clean factory-next too. The fourth is only here: traced to st.clue alone, no act reached the kind; the suite compares st with the clue in it (needs.md)
+* **test_hollow_controls_fuzz --kinds carillon**: 3 RED, the same three lines as before: a fixture has no care verb to judge (two lines), and S4 calls economy._fail, which does not exist. Not compared with factory-next again
+* **devices gallery (device, panel, fx) and own pictures of the mound**: rendered on the final model, rc 0; read: device sheet, fx sheet, machine panel, 16 own cells. Not read: lock, empty and tamper pictures
+* **floor2**: NOT RUN: not in factory-next
+* **owncheck, signatures, worktree**: CLEAN; 4 signed commits; nothing uncommitted, nothing pushed
+
+## Findings
+
+* 1 low sap: CONFIRMED (p1.py), fixed. bar() is read by play, vals and work: under 0.25 the panel says 'none: no sap', the lamp 'Calls nobody: low sap', nobody is listed as walking, and waiting orders go to Keepers at once. Rounds still ring and teach.
+* 2 women who cannot come: CONFIRMED, fixed. kept() is read by the peal, the list and the counts. The list now says out cold, too far, not here, loose, carried, led or on her way; the count is called 'Would get up for it now'.
+* 3 far block corner: CONFIRMED, fixed with a wider far hull; a check measures that the block lies inside the mound, near (2 cm at the closest) and far (8 cm).
+* 4 white patches: CONFIRMED, fixed; the chore cell was looked at again and is dark. Small glints remain on the root tips.
+* 5 the helper's name: CONFIRMED, now `condyle`.
+* Found by me: a sign on the spine looked like a face with two eyes (faces are ruled out); the stroke pair that made it is no longer used, with a check. The catch-all service row was the one LESSONS 104 warns of; it is `tend` now.
+* My own slip: I took out the clue call in work() because LESSONS 106 and 128 say it is no longer needed. For this row it is: devices.state cuts a clue only where the record has None, and the row starts it at 0. The real session showed bare pins; the call is back, with a check. Other kinds whose row starts clue at 0 may have the same gap (needs.md).
+* Pictures: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carillon/r2/ (shots/rv2.png, gal/).
+
+## Deviations
+
+New in this round, beyond the findings: (1) amb.sight is now True with five sight lines, as LESSONS 131 asks for a machine without places (the row had False). (2) No in/out on the client KIND (LESSONS 138): nothing it takes or makes can be carried; the page says so. (3) The drum's barrel keeps a polished highlight; the mound, roots, spine foot and trough were dulled. Those of repair 1 stand.
+
+## Waiting on
+
+Nothing in this package. Waiting on others: the safety suite's comparison without st.clue, fx.js stopping queued strokes at a wedge, hush fading after release, the walk of a called woman (WP-23).
+
+---
+
+The report of repair 1, superseded where it differs:
+
+## WP-D3.4 carillon: report after repair
 
 All 19 findings were confirmed; 18 are repaired on fp/d3-carillon, and S5 is a fault of the safety suite, handed on in needs.md. The model is rebuilt within its budget and draws every state a hand or the hive brings about; the server counts and promises only women who can come. The kind's own runner, the client gate and a real session pass. The safety and controls-fuzz suites are still red, for reasons outside this package's files.
 
