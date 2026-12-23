@@ -15,3 +15,6 @@ Scratch tree (factory-next + wp31r tests/kinds + drafts): /tmp/claude-0/s/157414
 - [x] server findings 1-7, client findings 1-11, LESSONS 60-109, damaged record, light rule by the product
 - [x] merges: factory-next 6c5fb58, 46b0af4b, edca05b; suites, gallery, real session, owncheck
 - [x] needs.md, doc_delta.md, report.md, repair_report.json
+
+## Repair round 2
+- [x] fear given back after an absence; capped light at the root; merge of ecde7dd; suites, gallery, real session, owncheck, report

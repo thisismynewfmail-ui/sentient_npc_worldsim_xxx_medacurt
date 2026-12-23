@@ -1,0 +1,77 @@
+{
+ "commits": [
+  "e2a1f5b5",
+  "0fd43ab1",
+  "b78790c6"
+ ],
+ "summary": "Both findings of the second verdict were real and are fixed on fp/d5-censer. A woman who leaves the world under the haze now gets her own fear back when she returns, and a capped Censer shows a light at its root for as long as the hive has power. The branch is merged with factory-next ecde7dd. The per-kind runner still has one red line (U-E calm, needs.md 1). The words, economy and safety suites are red with the same failures on a clean export of factory-next.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind censer, default seed and seeds 1-3, after the merge",
+   "result": "RED, 1 line: 123 ok, 1 failed, 12 skipped. U-E wants a steady calm line and the Censer makes calm only during a breath (needs.md 1)"
+  },
+  {
+   "name": "the new checks for leaving the world (in tests/kinds/censer.py)",
+   "result": "PASS: four absences of 30 to 3000 s leave 0.900 of 0.9 each time. On the old server code 3 checks fail (fear 0.900, 0.630, 0.441, 0.309); with only the fading-time line put back, the drowse check fails"
+  },
+  {
+   "name": "verify/rv2_world_away.py, real session, after the merge",
+   "result": "PASS: her own fear 0.907 is 0.907 again after 400 s away and 400 s back; no errors"
+  },
+  {
+   "name": "verify/world.py, real session, before the merge",
+   "result": "PASS: a breath, sedation 0.35, panel messages, saved, no errors. Not run again after the merge"
+  },
+  {
+   "name": "verify/r2_cap.py (new; the browser's code in Node)",
+   "result": "PASS: capped with power, the root's light is 0.74 and its halo 0.56 (before: 0.19 and 0.01); capped without power 0.04; switched off without a cap 0.19 as before; the halo never moves while lit; biggest step 0.2"
+  },
+  {
+   "name": "devkit client gate as committed, after the merge",
+   "result": "PASS: 10 draws of 10, 13846 triangles of 14000, 0 bytes a frame"
+  },
+  {
+   "name": "devkit client gate at the shelf_n and pens hangs, before the merge",
+   "result": "PASS: 13916 and 12424 triangles"
+  },
+  {
+   "name": "devices gallery, all sheets, after the merge",
+   "result": "PASS, no gate failed; I read the device sheet only (out/d5-censer/r2m/final). The capped sheet comes from a scratch copy before the merge (out/d5-censer/r2/capped): the root's light shows at 30 m by night"
+  },
+  {
+   "name": "registry, lines, devices, chores, panel, shaders, panel_client, standins, factory_client, framework2, minds2, biomech, decks, tools, panel_math, site2, creative, route, people, nopreg, saves, panel_ground, kept, captive_mind --no-world, panel_kind --kind censer",
+   "result": "PASS after the merge"
+  },
+  {
+   "name": "test_hollow_holds",
+   "result": "RED once on one line (the slung woman's distance behind the walking holder), then PASS twice in the timed lane; PASS on the factory-next export"
+  },
+  {
+   "name": "test_hollow_words",
+   "result": "RED, 1 line, the same on factory-next: devices.py:153 uses a forbidden word"
+  },
+  {
+   "name": "test_hollow_economy",
+   "result": "RED, 1 line (E11, the v1 recording), the same on factory-next. The time limit passes with the new suite"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "RED, 3 lines, the same three on factory-next. 'each refusal is counted' is no longer red"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kinds censer",
+   "result": "RED, 1 line: S4 calls economy._fail, which does not exist (needs.md 3)"
+  },
+  {
+   "name": "check_mind --kind censer",
+   "result": "PASS, before the merge"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (6 files)"
+  }
+ ],
+ "deviations": "None new. Three small things beyond the findings, all in my own files: the resin's current keeps its distance run instead of its pace (the updated devkit gate failed on it), the port is named as `in` for the loading arm (LESSONS 138), and four first-sight lines and three thoughts (LESSONS 131).",
+ "blocked": "Nothing stops the package. The U-E calm line needs the runner's owner (needs.md 1).",
+ "notes": "- Finding 1, fear lost when she leaves the world: fixed in settle_on. Her line in proc.eyes is kept while the index says she is alive, and given back at the first beats she is in the world again, wherever she is; it is dropped only when she is dead or gone from the index. I also found that her old share of haze would have come back with her as fresh sedation, so its fading now counts from when it was last on her.\n- Finding 2, no light on a capped Censer: fixed. A cap also switches the machine off, which had dimmed the root. While capped, the root's lights and the bones' own light follow the hive's power alone, and the coal's halo moves up to the root once it has gone out at the gills, at no extra draw. The far beacon at the root is brighter while capped. A machine without power, or off without a cap, is as dim as before.\n- The devkit gate's 'switched off' line fails if demo.st itself is capped (my scratch copy only): that light is the one asked for here. The committed demo passes.\n- Still small and dim: the machine at 70 m, and without power at any distance.\n- Not judged: sound by ear, and the hall's own light in the running game."
+}
