@@ -102,16 +102,16 @@ def movers_cap():
 
 def known(e, r):
     """A check short today because of a fault of the game that is written down (WP-29's findings) - read from the run's
-    own measurements, so that it stops being an excuse the day the fault is gone; and sec_known runs a cell without the
-    faults, where nothing may be short.  "" when nothing excuses it.  Two so far, both of the hive nobody looks at (and
-    both repaired by WP-30: once background.catch and its movers are here, delete them):
+    own measurements, and only while its repair is not here; and sec_known runs a cell without the faults, where nothing
+    may be short.  "" when nothing excuses it.  Two so far, both of the hive nobody looks at, and both repaired by WP-30
+    (background.land_between and background.catch: with them here nothing is excused, and this can go):
 
     * background.io_moves counts every move under way as a record waiting to be written, so that at most 8 are under way in
       a hive far away, at some 3 game hours a trip: the movers run out, and a woman due out in a rush waits longer than two;
     * a woman whose session is long over and for whom no mover came is set down beside her machine (audit F3) and stands
       loose: in the world a Keeper takes her up again, out of it nobody does."""
     m, lo = r["moves"], r["loose"]
-    if e["id"] == "H9" and m["most"] >= movers_cap() and m["ran out"]:
+    if e["id"] == "H9" and not hasattr(BG, "land_between") and m["most"] >= movers_cap() and m["ran out"]:
         return "%d moves under way are all the background allows, a trip takes %.1f gh: %d of %d decisions ran out of movers" % (
             movers_cap(), m["trip_gh"][0], m["ran out"], m["decisions"])
     if e["key"] == "H12.loose" and not hasattr(BG, "catch"):
@@ -132,12 +132,12 @@ def without_the_faults():
         soon = sum(1 for m in hive.get("moves") or () if m["eta"] <= H.now() + BG.CANTOR_AT[t])
         return max(0, min(BG.IO_MOVES, BG.IO_WRITES * max(1, int(round(BG.CANTOR_AT[t] / BG.EVERY[t]))) - BG.queued(hive) - soon))
 
-    def met(self, dt, cpu):
+    def met(self, *a):
         H, hive = self.w.H, self.w.hive
         for nid in hive["captives"]:
             if ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("stage") == "loose":
                 H.pen_put_record(hive, H.pen_for(hive), nid)
-        return beat(self, dt, cpu)
+        return beat(self, *a)
     with E.Patch() as p:
         p.set(BG, "io_moves", io_moves)
         p.set(E.Meter, "beat", met)
@@ -252,9 +252,11 @@ def sec_cascades():
         t: E.Scenario(t, 1.0).skip() for t in E.SCENARIOS} == was,
           "with %s live %s run, and are skipped again without them" % (" and ".join(taken), ", ".join(sorted(want))))
     for text, kind, must in (("sabotage:stepmill:jam:5", "stepmill", ("stopped", "torque", "torque.fb", "torque.need")),
-                             ("no_heart", "inmost", ("flow", "stumble")), ("wounds", "bellows", ("mend", "target", "seats"))):
+                             ("no_heart", "inmost", ("heart", "flow", "stumble", "back.chosen", "back.heart")),
+                             ("wounds", "bellows", ("mend", "target", "seats"))):
         if kind in rows:
-            r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short", live=rows, keep=True)
+            with graded(kind):
+                r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short", live=rows, keep=True)
             if PAGES:
                 print(E.page(r))
             by = {e["key"]: e for e in r["checks"]}
@@ -266,6 +268,24 @@ def sec_cascades():
                         k]["bound"])) for k in bad)))
             if kind == "stepmill":
                 cascade_can_fail(r["_run"])
+
+
+@contextlib.contextmanager
+def graded(kind):
+    """no_heart's hive: its women graded, as the Grading Carousel (wave 3) will have done - her nerve from her courage and
+    her self-control, written as it writes it.  Nothing else in the game reads anyone's nerve yet, and the Heart's gate
+    never takes a woman whose nerve nobody knows (audit F1(3)): without this no hive finds a second heart (WP-29's findings)."""
+    def world(self, *a, **kw):
+        found(self, *a, **kw)
+        for nid in self.hive["captives"]:
+            sm = self.s.npcs.index[nid]
+            self.hive["ledger"][nid] = {"t": max(0.1, self.now()), "g": {"c": 1.0, "nerve": round(min(1.0, 0.15 + 0.4 * float(
+                sm.get("courage", 0.5)) + 0.3 * float(sm.get("sc", 0.5))), 3)}}
+    found = E.World.__init__
+    with E.Patch() as p:
+        if kind == "inmost" and not KS.live("carousel"):
+            p.set(E.World, "__init__", world)
+        yield
 
 
 def cascade_can_fail(run):
@@ -497,7 +517,9 @@ def sec_tool():
         check("against the run it replaces (code 0123456789ab): H7 met (3 -> 0); bank1 .12 -> " in said and
               "against the run" not in text, "run again, the page says what changed against the run it replaces (%s)" % (
                   said[said.find("against the run"):].split("; files")[0].split(" files:")[0]))
-        a, b = (E.run_cell("small", "labor", SEED, 0.5, wide=x) for x in (True, False))
+        with E.Patch() as p:
+            p.set(BG, "IO_MOVES", 1)                    # (one move a decision: they run out, however many there are to be)
+            a, b = (E.run_cell("small", "labor", SEED, 0.5, wide=x) for x in (True, False))
         check(a["moves"]["ran out"] > 0 and all(a[k] == b[k] for k in ("totals", "means", "built", "missions")),
               "asking what more movers would have been sent to do changes nothing in the run (%d times it was asked)" % (
                   a["moves"]["ran out"]))
