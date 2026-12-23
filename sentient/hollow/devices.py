@@ -235,6 +235,13 @@ DONE_EVERY = 30.0                                   # clock s between two "done"
 # at the stand by the session clock's bound (audit F3: the restraints open) - "bound".  Either way the crown comes off
 # inert and her belief goes, with no prise: no head pain, no sedation, no scar, no alarm of its own.
 CROWN_OFF_WITH = {"freed": "released", "rescued": "released", "bound": "bound"}
+# Every other way out of a crowned kind takes it off as well (Devices._crown_off): the vital floor, a power that failed, a
+# machine that is no more, an admin's hand - or it would walk a failing woman, or one the hive has no power to hold,
+# straight back to work.  The hive takes that one back itself (a crown is a thing of its stock) and the reason is logged.
+# Only these keep it on her: she goes on to another place of the hive's (put sees to the crown there), or she is dead.
+CROWN_STAYS = ("transfer", "death")
+CROWN_WHY = {"floor": "her body was failing", "power": "the power failed", "gone": "the machine is no more",
+             "admin": "by an admin's hand", "capture": "drawn into a capsule"}
 
 
 def metal_tool(item):
@@ -510,6 +517,29 @@ def published(dev):
     st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
     keys = shown_keys(dev.get("kind"))
     return dict(st) if keys is None else {k: v for k, v in st.items() if k in keys}
+
+
+def own_looks(dev):
+    """The machine's looks (dev["cfg"]) filled in from its kind's table where it has none or lacks a field: the declared
+    colours, as the panel shows them and its reset sets them (panel_math.clean_cos) - so the browser never paints a machine
+    in a default of its own that the first touch of a slider would change.  The kinds of the first generator are drawn as
+    they always were (the row's gen); a kind without a table has nothing to fill in.  True when it changed anything."""
+    try:
+        kind = dev.get("kind")
+        if 1 in ((KS.SPECS.get(kind) or {}).get("gen") or (1,)):
+            return False
+        C = PANEL.compiled(kind)
+        if C is None or not C.cos_fields:
+            return False
+        cur = dev.get("cfg") if isinstance(dev.get("cfg"), dict) else {}
+        full = PM.clean_cos(C.cos_fields, None, cur)[0]
+        if not (set(full) - set(cur)):
+            return False
+        dev["cfg"] = full
+        return True
+    except Exception:
+        errors.report("a Hollow device: its looks", who=(dev or {}).get("id"))
+        return False
 
 
 def stepped(dev, steps=None):
@@ -1585,6 +1615,8 @@ class Devices:
             self.where.pop(did, None)
         self.by_cell = {c: d for c, d in self.by_cell.items() if self.where.get(d) is not None}
         for dev in (hive.get("devices") or {}).values():
+            if own_looks(dev):
+                self.touch(dev)                             # (an older save's machine: its own colours, shown)
             self.where[dev["id"]] = hid
             self.by_cell[tuple(dev["a"])] = dev["id"]
         by = {}
@@ -1732,6 +1764,8 @@ class Devices:
                     p, yaw = k.body_at(dev, i)
                 dev["body"].append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
         dev["g"] = self.geometry(hive, dev)
+        if own_looks(dev):
+            dev["v"] = 2                            # (newer than the tile its stamp laid, which has no colours: _on_chunk)
         return dev
 
     @staticmethod
@@ -2425,15 +2459,7 @@ class Devices:
         except Exception:
             pass
         n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
-        if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and n.d.get("crown"):
-            # freed from the loom or the wheel, or set down at its stand by the session clock's bound: the crown comes
-            # off with her, quietly (holds' "released" / "bound": inert, her belief gone - no prise, no alarm of its own)
-            # - else it would only walk her straight back to work
-            try:
-                from . import holds as HOLDS
-                HOLDS.crown_off(self.H, n, why=CROWN_OFF_WITH[why], by=by, conn=conn)
-            except Exception:
-                errors.report("a Hollow device: the crown off with her release", who=n.id)
+        self._crown_off(hive, ah, why, by, conn, n=n)
         if m0 is not None:
             put = hold_marks(n.body, m0, hard=False)       # (the whole release, its crown included: I-RX, audit D4)
             if put:
@@ -2452,8 +2478,8 @@ class Devices:
 
     def release_record(self, nid, why, by=None, conn=None):
         """Let someone out of the world out of her device (the device is gone, the power failed far away, the player's panel
-        freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, freed from
-        the loom or the wheel, the crown prised off as in the world; she is set down beside it, comes to the world when
+        freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, let out
+        of a crowned kind, the crown off as in the world (_crown_off); she is set down beside it, comes to the world when
         the player does."""
         mgr = self.s.npcs
         if nid in mgr.active:
@@ -2475,14 +2501,7 @@ class Devices:
                 if mine:
                     self._leftovers(hive, dev, s, nid, None, by, why)
                 self.touch(dev)
-            if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and rec.get("crown"):
-                # freed from the loom or the wheel out of sight, or set down by the bound: the crown comes off quietly
-                # with her, as in the world (_release)
-                try:
-                    from . import holds as HOLDS
-                    HOLDS.crown_off_record(self.H, rec, why=CROWN_OFF_WITH[why], by=by, conn=conn)
-                except Exception:
-                    errors.report("a Hollow device: the crown off with her release (background)", who=nid)
+            self._crown_off(hive, ah, why, by, conn, rec=rec)
             spot = (dev or {}).get("stand") or ah.get("at")
             if spot:
                 rec["pos"] = [spot[0] + 0.5, spot[1] + 0.01, spot[2] + 0.5] if isinstance(spot[0], int) else list(spot)
@@ -2518,6 +2537,34 @@ class Devices:
             mgr._note_loose(nid, sm["pos"])
         except Exception:
             errors.report("a Hollow device: letting someone go (background)", who=nid)
+
+    def _crown_off(self, hive, ah, why, by=None, conn=None, n=None, rec=None):
+        """Let out of a crowned kind, in the world (n) or out of it (rec): the crown comes off with her, quietly, whatever
+        let her go - inert, her belief gone, no prise, no scar, no alarm of its own.  Freed, rescued or set down by the
+        bound: holds' own way, the crown to the hand that freed her, else at her feet (CROWN_OFF_WITH).  Every other way
+        but CROWN_STAYS: back into the hive's stock, and the hive's log says why.  A kind whose own hook took it off
+        already leaves nothing to do here."""
+        d = n.d if n is not None else rec
+        nid = n.id if n is not None else (rec or {}).get("id")
+        if (ah or {}).get("kind") not in CROWNED or why in CROWN_STAYS or not d.get("crown"):
+            return
+        try:
+            from . import holds as HOLDS
+            reason = CROWN_OFF_WITH.get(why, "device")      # ("device": the hive's own taking it off, said to nobody)
+            if n is not None:
+                HOLDS.crown_off(self.H, n, why=reason, by=by, conn=conn)
+            else:
+                HOLDS.crown_off_record(self.H, rec, why=reason, by=by, conn=conn)
+            if why in CROWN_OFF_WITH:
+                return
+            HOLDS._let_belief_go(n if n is not None else rec)
+            hive = hive or self.H.hives.get(ah.get("hive"))
+            if hive is not None:
+                _eco().put(hive, "crowns", 1)
+            self.H.log("The crown came off %s with her release from %s: %s." % (
+                self.H.name_of(nid), (KINDS.get(ah.get("kind")) or Kind).noun, CROWN_WHY.get(why, why)), (hive or {}).get("id"))
+        except Exception:
+            errors.report("a Hollow device: the crown off with her release", who=nid)
 
     def _body_told(self, rec, med, ah, now):
         """Let out (or moved on) out of the world: her saved body told what the place did to it since the world last saw

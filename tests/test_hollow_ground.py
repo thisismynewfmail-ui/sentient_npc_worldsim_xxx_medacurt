@@ -4,6 +4,8 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     blood       what a release gives back out of the world reaches her body (Devices._body_told)
     absence     however short she was out of the world, what her place did to her is hers (Devices.her_clock, _come_back)
     doors       no machine takes anyone hollow.takeable refuses (put, put_record, a move, alloc's plan)
+    looks       a new machine carries its kind's declared colours, a save's the ones it lacks (devices.own_looks)
+    crown       every way out of a crowned kind takes the crown off, to its owner, and logs why (Devices._crown_off)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
@@ -356,6 +358,93 @@ def doors():
         return "w" in A._Decision({"now": 0.0, "cands": [c], "devices": []}, None, random.Random(1)).by_nid
     check(plan() and not plan(preg=due) and plan(preg=due, dev="d1", st="sess"),
           "alloc plans nothing for her from a pen, and still cares for one a machine holds")
+
+
+@section
+def looks():
+    """A new machine carries its kind's declared colours; an older save's gets the ones it lacks and keeps its own."""
+    from sentient.hollow import panel as P
+    from sentient.hollow import panel_math as PM
+
+    def kind():
+        return type("Lamp", (D.Kind,), {"controls": P.Controls(
+            cos=[P.Cos("haze", "color", "Haze", "#c9a8e8"), P.Cos("ember", "range", "Glow", 0.5, lo=0.0, hi=1.0, step=0.05)])})
+    HS.standin_kind("lamp", kind(), slots=1, holds=True, pose="lamp")
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    spec = {"id": "lamp:1", "kind": "lamp", "a": [3, 0, 3], "f": 0, "slots": 1, "deck": 1, "hall": "hall"}
+    move = lambda x, y, z: (x, y + 60, z)                                      # noqa: E731
+    dev = H.devices.make(hive, spec, move, 0)
+    want = PM.cos_default(P.compiled("lamp").cos_fields)
+    check(bool(want) and dev["cfg"] == want == H.devices.tile(hive, dev)["cfg"],
+          "a new machine carries its declared colours, in its record and on its tile (%s)" % dev["cfg"])
+    check(dev["v"] > 1, "and they are newer than the stamp's bare tile, so a chunk that arrives shows them")
+    for old, new in (({}, want), (None, want), (7, want), ({"ember": 0.9}, dict(want, ember=0.9)),
+                     (dict(want, haze="#102030"), dict(want, haze="#102030"))):
+        d = dict(copy.deepcopy(dev), cfg=old, v=5)
+        hive["devices"][d["id"]] = d
+        H.devices.dirty.clear()
+        H.devices.index_hive(hive)
+        check(d["cfg"] == new and (d["id"] in H.devices.dirty) == (d["cfg"] != old), "a save's machine with cfg %r: %r" % (old, d["cfg"]))
+    HS.forget_kind("lamp")
+    # the first generator's kinds, table or none, are drawn as they always were
+    v1 = [k for k in sorted(D.KINDS) if 1 in K.SPECS[k]["gen"]]
+    got = {k: H.devices.make(hive, dict(spec, kind=k, id=k + ":1"), move, 0) for k in v1}
+    check(len(v1) == 14 and all(d["cfg"] == {} and d["v"] == 1 for d in got.values()),
+          "the %d kinds of the first generator: their looks as before" % len(v1))
+    check(errors.counts() == {}, "looks: no error in any of it %s" % errors.counts())
+
+
+@section
+def crown():
+    """Whatever lets her go from a crowned kind, the crown comes off with her, to whom it belongs, and the log says why."""
+    from sentient.hollow import holds as HOLDS
+    from sentient.hollow import economy as ECO
+    kinds = [k for k in D.CROWNED if D.KINDS[k].holds]
+    ways = ("freed", "rescued", "bound", "floor", "power", "gone", "admin", "capture")
+    bad = []
+    for kind in kinds:
+        for why in ways:
+            for world in (True, False):
+                H = HS.stand_h()
+                hive = HS.v2_hive(H, kinds=())
+                dev = HS.device(H, hive, kind)
+                n = person(H)
+                H.devices.put(n, dev["id"], None, "a1")
+                if not n.d.get("crown"):
+                    bad.append((kind, why, world, "never crowned"))
+                    continue
+                n.d.setdefault("captive", {}).update(b=0.9, frantic=0.5)
+                stock, inv = ECO.stock_of(hive, "crowns"), len(H.s.player.inv.slots)
+                by = "p" if why == "freed" else None
+                if world:
+                    m0 = D.body_mark(n.body)
+                    H.devices.release(n, why, by=by)
+                    d, worse = n.d, D.body_worse(m0, n.body)
+                else:
+                    leave(H, n)
+                    H.devices.release_record("w", why, by=by)
+                    d, worse = H.s.npcs.load_record("w"), None
+                back = ECO.stock_of(hive, "crowns") - stock
+                got = len(H.s.player.inv.slots) - inv
+                log = [e["text"] for e in H.events if "crown" in e["text"]] if hasattr(H, "events") else None
+                kept = why not in D.CROWN_OFF_WITH
+                ok = not d.get("ahold") and not d.get("crown") and not worse and d["captive"]["b"] <= 0.6 and \
+                    "crown" not in ((d.get("hollow_scar") or {}).get("kinds") or ()) and \
+                    back == (1 if kept else 0) and got == (1 if why == "freed" else 0) and \
+                    (len(log) == 1 and D.CROWN_WHY[why] in log[0] if kept else not log)
+                if not ok:
+                    bad.append((kind, why, world, bool(d.get("crown")), d["captive"].get("b"), back, got, worse, log))
+    check(not bad, "%s: out by %s, in the world and out of it - the crown off once, no scar, her belief let go (the mind's own 0.6 at most), to the hand that "
+          "freed her or into the hive's stock, and the reason in the log: %s" % (kinds, ", ".join(ways), bad[:3] or "ok"))
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    a, b = HS.device(H, hive, "loom"), HS.device(H, hive, "loom", i=9)
+    n = person(H)
+    H.devices.put(n, a["id"], None, "a1")
+    H.devices.put(n, b["id"], None, "a1")
+    check(n.d["ahold"]["dev"] == b["id"] and bool(n.d.get("crown")), "moved on to another crowned kind she wears it still")
+    check(errors.counts() == {}, "crown: no error in any of it %s" % errors.counts())
 
 
 def main():
