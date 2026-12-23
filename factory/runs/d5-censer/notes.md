@@ -1,7 +1,7 @@
 # d5-censer: notes of the first builder (main machine, Dec 23, 09:10-09:50 UTC)
 
-State: only reading, one measuring script, design. NOTHING was run as a test, rendered or committed; fp/d5-censer is
-still f43b66c = factory-next. Checked against that commit. "MEASURED" = I ran it; "READ" = I read the code; everything
+State: reading, one measuring script, a design, and draft/breath_core.py (the breath rules, self-checked). No test suite was
+run, nothing rendered or committed; fp/d5-censer is still f43b66c = factory-next. Checked against that commit. "MEASURED" = I ran it; "READ" = I read the code; everything
 in design.md is a proposal.
 
 ## 1. MEASURED: where the Censer really hangs (columns.py -> columns_output.txt; seed 1234, 3 sizes x 5 doctrines)
@@ -78,5 +78,5 @@ test_hollow_plan_msg.py's stamp queue check (now and then), test_display_stand.p
 ## 6. Not read or not checked
 
 The gallery tool's anchorY/hangs/tileOf and whether demo.g is carried; client_arch 3.6, 3.11-3.12, 5.3, 7, 8, 10.2, 10.5,
-11.1; panel_text.py; logistics.py; hollowstand.py; whether alloc.py's entry gates on body.sedation already give the "clear
-stock" trade-off; what d3-shelfward publishes as st.dq; rows of U-E for a kind whose makes/eats come by event.
+11.1; panel_text.py; logistics.py; hollowstand.py; what d3-shelfward publishes as st.dq; rows of U-E for a kind whose
+makes/eats come by event; whether sedation can be kept for a woman out of the world.

@@ -22,3 +22,8 @@
   specific to the new wait: on the base she had her child (1), on the branch a waiting mother who leaves the world gets none in 6 town jobs.
 - test_npc_life on the branch (092149_31877) rc 0, 513 s.
 - plan 4.1: findings go BLOCKER/MUST/SHOULD/NIT there; the task's schema is bug/boundary/minor - use the task's.
+- v_tw_ages (HS=3, 093654_27114): sec_minor_founded: n481 (f) 36.47 -> 15.00; then at the start of sec_birth_clear the FIRST woman of
+  young_folk is n481, aged 15.0 -> the suite makes her 28 and gives her the pregnancy. Finding 3 confirmed.
+- read all test diffs of the five older commits (489ee6d..8b5c1c3) line by line: nothing wrong; checks only added or made stricter.
+- queue re-ordered 09:42 (plan_msg, probe4, test_hollow, smoke, route, creative, npc_states, probe4 U1 on base, birth-only x6, merged x2, HS7)
+- probe4 = does she have a SECOND child when she comes back into the world after a background birth (record's pregnancy never cleared)?

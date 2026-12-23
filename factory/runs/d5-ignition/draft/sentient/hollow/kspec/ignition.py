@@ -46,7 +46,7 @@ ROW = dict(
     harsh={"on": "up", "ch": "up", "bs": "up", "gnd": "down", "slip": "down", "bleed": "down"},
     mind={"modes": ("endure", "calm", "fear", "unrest", "watch"),
           "hm": {"fear": "panic", "unrest": "resist"},                  # (calm and watch are documented modes)
-          "spec": {"unrest": (0.35, 0.3, 0.8, (9, 16), "around", None)},   # OPEN: gaze words not checked
+          "spec": {"unrest": (0.35, 0.3, 0.8, (9, 16), "human", None)},
           "class": {"unrest": "resisting", "fear": "urgent", "calm": "quiet"},
           "scores": "scores",
           "events": {"arc": ("watch", 2.0, "ignition.arc", [("fear", 0.1, "the crack and the light of the spire")], None),
@@ -55,7 +55,7 @@ ROW = dict(
           "readers": {"unrest": "eco_units"}, "bg": {"unrest": 0.1}, "context": ("strain",),
           "pains": "ignition", "persona": "ignition", "body_text": "body_text",
           "lines": ("enter", "endure", "calm", "fear", "unrest", "watch", "arc", "tingle")},
-    social={"adjacent": True, "range": 6.0, "channel": None},             # OPEN: types not checked against kindspec
+    social={"adjacent": "ring", "range": 6.0, "channel": None},
     amb={"sight": False, "adds": ()},
     doctrine={"wants": {"transport": 1.3}, "gate": None},
     live=False, distressing=True,

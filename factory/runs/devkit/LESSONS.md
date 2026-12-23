@@ -38,3 +38,7 @@ Client
 Words
 15. test_hollow_lines.py refuses: egg(s), womb, caul, breed-, fertil-, larva-, intimate, lover(s), any "strip", brand/scar/mark on captives, girl/lass/maiden, daughter/son/child/baby/mother, wet/damp/soaked/dripping/clinging/sheen, ok/yeah/gonna; lines
     <= 110 characters, >= 4 unique (plain, strong) pairs a key, only keys starting with your kind's name (or `sight.<key>`).
+
+## Branch names (09:50 UTC)
+`claude/bold-tesla-5qkxg2-wip/wp28` on GitHub is not a package of this build: it holds the owner's own, unrelated work under that name. Never read, merge or build on it. WP-28 (recovery, the floor ladder) is `wp28-b2`; the machines' loop makes
+`fp/wp28` point there from now on (thanks to d4-orrery's builder for noticing). Take shared work only from `factory-next`.

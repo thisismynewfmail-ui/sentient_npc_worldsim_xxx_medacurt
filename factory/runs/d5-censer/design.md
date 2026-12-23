@@ -1,6 +1,8 @@
 # Lull Censer: design proposal (first builder; nothing here is built or tested)
 
-Numbers marked (M) are measured, see notes.md 1. The rest is a proposal: change what does not work.
+Numbers marked (M) are measured, see notes.md 1. Section 3's timing rules are written and checked in draft/breath_core.py
+(pure functions; `python3 -B breath_core.py` runs its six checks, all green; never run inside the framework). The rest is a
+proposal: change what does not work.
 
 ## 1. One organism
 
@@ -49,6 +51,9 @@ haze 9; cap 10 (the fixture class allows 10 / 4 far / 14k; CLIENT asks for 8 / 3
    raising it can only lower exposure (S9). The log's {why} names the cause.
 3. Refused, with the reason shown, when: anyone in reach has consciousness < 0.5, SpO2 < 94 or sedation > 0.35; six
    breaths this game day; capped, cracked, no charge, stopped or no power; haze still standing.
+   Two rules the self-check forced on me: after every haze it listens for the full 20 s again, however long the ward has
+   been loud (else a higher mark can breathe MORE often: a dip during the haze restarted only the higher mark's wait); and
+   the next breath counts from the last one's START + 120 s even after a purge (else purging, a care verb, brings it sooner).
 4. The haze is a closed form of its age a: up over 2 s, then down to 0 at 120 s (a purge: 20 s). It reaches the top tier
    first, the middle about 8 s and the floor about 16 s later.
 5. The dose: 0.35 x level in fixed strengths (0.1, 0.2, 0.3, 0.35) through sedate(), the others unsedated; never if all
@@ -86,4 +91,8 @@ No player verb makes it breathe. hush_resin is a material only, never used on a 
 - Pens: do they count as a ward? Yes: the women in the pens within 10 m, the same way.
 - A woman out of the world: use her device's body position; whether sedation can be kept for her there is NOT checked.
 - `hollow_haze` at the end of a breath: see needs.md 1.
-- The "clear stock" trade-off: check first whether alloc.py:186 already reads body.sedation.
+- The "clear stock" trade-off is NOT there yet as far as I can see: economy, alloc, cantor and background mention sedation
+  only in alloc.py:186, a table of which direction harms her. Yields read calm (economy.py:1078: x 0.8 + 0.2 calm), which
+  rewards the haze. So "sedated blood sets cloudy gems" needs an owner, or the docs page must not claim it.
+- calm for a long beat: the share of the beat with haze standing is truer than on/off. Work it out in eco_units from t0;
+  do not keep it in proc (it differs between long and short steps, trap S10).

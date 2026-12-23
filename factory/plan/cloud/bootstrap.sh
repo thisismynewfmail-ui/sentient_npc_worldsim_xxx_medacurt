@@ -30,8 +30,9 @@ if [ -d .claude/worktrees/factory-next ]; then git -C .claude/worktrees/factory-
 else git branch -q -f factory-next refs/remotes/wip/factory-next; git worktree add -q .claude/worktrees/factory-next factory-next; fi
 for r in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/wip/); do
   case "$r" in coord|factory|factory-next|farm-*|*-notes) continue;; esac
-  case "$OWN" in *" $r "*) continue;; esac
-  git update-ref "refs/heads/fp/$r" "refs/remotes/wip/$r"
+  b=${r%-b[2-9]}                    # an amended branch is backed up as <id>-b2, -b3 ...: the highest one is the package's newest state (they sort after <id>).
+  case "$OWN" in *" $b "*) continue;; esac                    # wip/wp28 itself is NOT ours: the owner's own unrelated work has that name; the package is wp28-b2
+  git update-ref "refs/heads/fp/$b" "refs/remotes/wip/$r"
 done
 # 3. this machine's packages
 for id in $OWN; do

@@ -34,7 +34,7 @@ LINES = {
         ("One beat late. Just the one. Let them go looking for it.", "One beat late. Just the one. Let the bastards go looking for it."),
         ("Three, four, six. Oh dear. I never could count.", "Three, four, six. Oh dear. Never could bloody count, me."),
         ("My aunt sold short yards to the tax man all her life. Watch my left hand.",
-         "My aunt sold the tax man short yards till the day he choked. Watch my left hand."),
+         "My aunt sold that bastard of a tax man short yards all her life. Watch my left hand."),
         ("Keep your face still, {first}. Only the left hand lies.", "Keep your damned face still, {first}. Only the left hand lies."),
     ],
     "demo.whisper": [

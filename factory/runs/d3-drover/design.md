@@ -62,6 +62,6 @@ CLIENT 6.7 puts every slot at `A(t) + s * 60 deg`, sitters too. A sitting woman 
 ## 8. Open questions, with my answers
 - Ring size: LAYOUT's (r 4.0, hub at 7 m) over CLIENT's (r 2.0, 4 m), by integration N-5b. The reserved box becomes r 4.7, y 0..10; the beacons move to y 7.0 and 8.5.
 - Does `ease` break "three sitting stop the round"? Yes, on purpose: three eased down stop it too. It only lowers what they give, and the panel says so.
-- Entry `energy >= 0.4` is never true out of the world, so an unwatched hive would never fill the Ring: use the row clause from notes.md or ask for a framework rule ("For everyone" in needs.md).
+- Entry `energy >= 0.4` is never true out of the world, so an unwatched hive would never fill the Ring: needs.md item 1 has the tested case, the framework fix and the row clause to use until then.
 - `hollow_jam` is sent by the kind, once, when the jam begins.
 - Night: no column, no hope, the seam is the only light; walkers `sag` more.

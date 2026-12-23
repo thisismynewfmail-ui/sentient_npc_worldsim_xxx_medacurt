@@ -6,7 +6,7 @@
 live or not - the two suites cannot do that yet (section 3).  It drives the suites' OWN functions (tests/test_hollow_panel.py,
 tests/test_hollow_controls_fuzz.py, tests/hivetwin.py), never copies of them.  Writes nothing into the tree.
 """
-import argparse, collections, importlib, json, math, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, collections, copy, json, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AP = argparse.ArgumentParser()
@@ -51,7 +51,7 @@ def load():
     return DV.KINDS[KIND]
 
 
-def world(fill=True, seed=7, pack=()):
+def world(fill=True, seed=7, pack=(), warm=0.0):
     """The fuzz suite's stand-in hive (a v2 ledger, a witness device), our device in it, the player beside it with a pack."""
     W = FZ.Walker(KIND, seed)
     if not fill:
@@ -60,8 +60,11 @@ def world(fill=True, seed=7, pack=()):
                 W.H.devices.free_slot_by(W.hive, W.dev, slot, "hive", None)
     for key in pack:
         W.H.s.player.inv.add(I.make(key, 1))
-    W.hive.setdefault("census", {}).update({"b1": {"nid": W.dev["occ"][0] if W.dev["occ"] else None, "deck": 1, "dev": W.dev["id"],
-                                                  "pos": [0.5, 60, 0.5], "t": W.H.now() - 60.0}})
+    nid = next((o for o in W.dev["occ"] if o), None)
+    W.hive.setdefault("census", {})["b1"] = {"nid": nid, "name": "Abbie Test", "deck": 1, "dev": W.dev["id"], "pos": [0.5, 60, 0.5], "t": W.H.now() - 60.0}
+    W.name = (W.H.name_of(nid) if nid else None) or "Abbie Test"
+    if warm:
+        W.advance(warm)
     return W
 
 
@@ -86,12 +89,31 @@ def sec_table(k):
 
 
 # --------------------------------------------------------------------------------------------- every verb, by the real door
+ORDER = {"care": 0, "loot": 1, "sabotage": 2, "release": 3}
+
+
+def answer(W, C, v, pl, ao):
+    """The right answer for a lock's input verb (None: no lock, or its moment has not come)."""
+    lk = C.lock_by_verb.get(v)
+    pat = P.lock_answer(W.hive, W.dev, lk, c=P.Ctx(W.H, W.hive, W.dev, DV.KINDS[KIND], C, pl, W.H.devices))
+    if lk.ltype == "pins":                                   # (each row: two pins changed, two left on, no two rows alike)
+        n = len(pat[0])
+        got = [[(not x) if j in (i % n, (i + 2) % n) else x for j, x in enumerate(row)] for i, row in enumerate(pat)]
+        return got if PM.pins_ok(pat, got) else None
+    if lk.ltype == "timing":
+        for _ in range(60):
+            if PM.timing_ok(P._real(W.H.devices, W.H), pat):
+                break
+            W.H.s.tick_n += 1
+        return None
+    return pat
+
+
 def drive(W, want, rounds=40):
-    """Every offer of every place and tab acted on, round after round, the right answer given: {verb: (code, text, ...)}."""
-    H, hive, dev = W.H, W.hive, W.dev
-    C = P.compiled(KIND)
-    conn = FZ.Conn("drive")
-    got = {}
+    """Every offer of every place and tab acted on, round after round, the right answer given: {verb or dial.name: (code,
+    text, place, tab, the alarm it raised, its record, its log lines)}."""
+    H, hive, dev, C = W.H, W.hive, W.dev, P.compiled(KIND)
+    conn, got = FZ.Conn("drive"), {}
     for _ in range(rounds):
         moved = False
         for place in (range(dev["slots"]) if C.holds else [None]):
@@ -99,62 +121,51 @@ def drive(W, want, rounds=40):
                 ent = FZ.view(W, conn, dev, place, tab)
                 if tab == "find" and C.find:
                     H.s.tick_n += 40
-                    H.devices.on_message(conn, {"t": "hdev_find", "pos": list(dev["a"]), "q": "a", "by": "name", "page": 0, "rid": 1})
+                    H.devices.on_message(conn, {"t": "hdev_find", "pos": list(dev["a"]), "q": W.name[:3], "by": "name", "page": 0, "rid": 1})
                     ent = FZ.offers(W, conn)
-                for (v, pl), ao in sorted(ent.items(), key=str):
-                    if v in got and got[v][0] == "ok" or v not in want:
+                todo = []
+                for (v, pl), ao in ent.items():
+                    todo += [("dial." + p, v, pl, p) for p in ao.data] if ao.kind == "dials" else [(v, v, pl, None)]
+                for name, v, pl, p in sorted(todo, key=lambda x: (ORDER.get(C.classes.get(x[1]), 9), str(x))):
+                    ao = FZ.offers(W, conn).get((v, pl))
+                    if ao is None or name not in want or got.get(name, ("",))[0] == "ok" or (p is not None and p not in ao.data):
                         continue
-                    if (v, pl) not in FZ.offers(W, conn):
-                        continue
-                    lk = C.lock_by_verb.get(v)
-                    if lk is not None:
-                        k = DV.KINDS[KIND]
-                        arg = P.lock_answer(hive, dev, lk, c=P.Ctx(H, hive, dev, k, C, pl, H.devices))
-                        if lk.ltype == "pins":
-                            arg = [[(not x) if j < 2 + i else x for j, x in enumerate(row)] for i, row in enumerate(arg)]
-                            arg = arg if PM.pins_ok(P.lock_answer(hive, dev, lk, c=P.Ctx(H, hive, dev, k, C, pl, H.devices)), arg) else None
-                        elif lk.ltype == "timing":
-                            for _t in range(60):
-                                if PM.timing_ok(P._real(H.devices, H), arg):
-                                    break
-                                H.s.tick_n += 1
-                            arg = None
+                    if p is not None:
+                        cur = P.dial(dev, p, pl)
+                        lo, hi = ao.data[p][0], ao.data[p][1]
+                        arg = [p, lo if abs(hi - cur) < abs(lo - cur) else hi]
                     else:
-                        arg = [sorted(ao.data)[0], ao.data[sorted(ao.data)[0]][0]] if ao.kind == "dials" else FZ.arg_for(W.rng, ao)
+                        arg = answer(W, C, v, pl, ao) if v in C.lock_by_verb else FZ.arg_for(W.rng, ao)
                     al0, n0 = hive["alarm"], len(H.devices.logs.get(dev["id"]) or ())
                     r = FZ.act(W, conn, dev, v, pl, ao, arg, 5) or {}
                     log = [e["text"] for e in list(H.devices.logs.get(dev["id"]) or ())[n0:]]
-                    got[v] = (r.get("code"), r.get("text"), pl, tab, round(hive["alarm"] - al0, 3), (dev.get("sab") or {}).get(v), log)
+                    got[name] = (r.get("code"), r.get("text"), pl, tab, round(hive["alarm"] - al0, 3), copy.deepcopy((dev.get("sab") or {}).get(v)), log)
                     moved = True
                     FZ.view(W, conn, dev, place, tab)
-        if want <= {v for v, g in got.items() if g[0] == "ok"}:
+        if want <= {v for v, g in got.items() if g[0] == "ok"} or not moved and _ > 6:
             break
         W.advance(6.0)
-        if not moved and _ > 6:
-            break
     return got
 
 
 def sec_verbs(k, C):
-    want = {v for v, c in C.classes.items() if c in P.VERB_CLASSES}
+    want = {v for v, c in C.classes.items() if c in P.VERB_CLASSES and v != "dial"} | {"dial." + p for p in C.dials}
+    cls = lambda v: C.classes[v.split(".")[0]]
     done = {}
-    for fill in (True, False, True):
+    for fill in (True, False, True):                         # a filled device; an empty one (the overload, the trap stops); a filled one
         left = want - {v for v, g in done.items() if g[0] == "ok"}
-        if not left:
-            break
-        # (a filled device first; then an empty one: the overload and the trap stops; then full again for what is left)
-        W = world(fill=fill, seed=11 + len(done), pack=PACK)
-        for v, g in drive(W, left).items():
-            if v not in done or done[v][0] != "ok":
-                done[v] = g
-    for v in sorted(want, key=lambda x: (C.classes[x], x)):
+        if left:
+            for v, g in drive(world(fill=fill, seed=11 + len(done), pack=PACK, warm=60.0), left).items():
+                if v not in done or done[v][0] != "ok":
+                    done[v] = g
+    for v in sorted(want, key=lambda x: (cls(x), x)):
         g = done.get(v)
         if g is None:
-            check(False, "%-8s %-9s never offered" % (C.classes[v], v))
+            check(False, "%-8s %-9s never offered" % (cls(v), v))
             continue
         code, text, pl, tab, al, sab, log = g
         rec = "" if not sab else "; record lv %s fx %s%s" % (sab.get("lv"), sab.get("fx"), " until +%.0f s" % (sab["until"] - sab["t"]) if sab.get("until") else "")
-        check(code == "ok", "%-8s %-9s at %s in %-7s -> %s %r%s%s%s" % (C.classes[v], v, pl, tab, code, text, "; alarm +%.2f" % al if al > 0 else "", rec,
+        check(code == "ok", "%-8s %-9s at %s in %-7s -> %s %r%s%s%s" % (cls(v), v, pl, tab, code, text, "; alarm +%.2f" % al if al > 0 else "", rec,
                                                                          "; log %s" % log if log else ""))
     # nothing else gets in
     W = world(pack=PACK)
@@ -234,17 +245,26 @@ def sec_size(k, C, S):
             json.dump(m, open(os.path.join(A.dump, "%s_%s.json" % (KIND, tab)), "w"))
     check(worst[0] <= P.SPEC_MAX, "spec size: %d bytes at most (%s tab, every place occupied) <= %d" % (worst + (P.SPEC_MAX,)))
     print("     widgets whose value is None now (a dash): %s" % {t: x for t, x in dash.items() if x})
-    ms = {}
+    ms, calls, vals0 = {}, [0], type(k).vals
     for tab in S.tabs:
         P.values(H, hive, dev, 0, tab, H.devices)
         best = 9e9
-        for _ in range(4):                                   # (the best of four averages: the machine is shared)
-            t0 = time.perf_counter()
-            for _ in range(50):
+        for _ in range(5):                                   # (CPU time, the best of five averages: the machine is shared)
+            t0 = time.process_time()
+            for _ in range(40):
                 P.values(H, hive, dev, 0, tab, H.devices)
-            best = min(best, (time.perf_counter() - t0) / 50 * 1e3)
-        ms[tab] = round(best, 3)
-    check(max(ms.values()) <= 0.3, "values: a pass <= 0.3 ms (%s)" % ms)
+            best = min(best, (time.process_time() - t0) / 40 * 1e3)
+        type(k).vals = lambda self, *a: (calls.__setitem__(0, calls[0] + 1), vals0(self, *a))[1]
+        try:
+            calls[0] = 0
+            P.values(H, hive, dev, 0, tab, H.devices)
+        finally:
+            if "vals" in vars(type(k)) and vals0 is not DV.Kind.vals:
+                type(k).vals = vals0
+            else:
+                del type(k).vals
+        ms[tab] = (round(best, 3), calls[0])
+    check(max(x[0] for x in ms.values()) <= 0.3, "values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} %s" % ms)
     FZ.view(W, conn, dev, 0, "machine" if "machine" in S.tabs else S.tabs[0])
     for tab in ("held", "machine"):
         if tab not in S.tabs:
@@ -257,7 +277,7 @@ def sec_size(k, C, S):
 
 
 def sec_offers(k, C, S):
-    views = bad = 0
+    views, bad, dead = 0, 0, set()
     for fill in (True, False):
         W = world(fill=fill, pack=PACK)
         dev, conn = W.dev, FZ.Conn("off")
@@ -268,10 +288,16 @@ def sec_offers(k, C, S):
                 m = [x for c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_open"][-1]
                 got, want = set(FZ.offers(W, conn)), TP._want(C, S, m)
                 views += 1
+                for (v, pl) in sorted(want - got, key=str):   # (a lock's value says nothing of its verb's `when`: it LOOKS usable)
+                    if v in C.lock_by_verb and P.why_not(P.Ctx(W.H, W.hive, dev, k, C, pl, W.H.devices), C.verbs[v], pl):
+                        dead.add((v, pl))
+                        want.discard((v, pl))
                 if got != want:
                     bad += 1
                     print("     %s/%s: offered %s, enabled %s" % (place, tab, sorted(got - want, key=str), sorted(want - got, key=str)))
     check(not bad, "I-GUARD offers: exactly the enabled verbs in view, in %d views (%d differ)" % (views, bad))
+    if dead:
+        print("     locks drawn as usable while their verb is refused (the browser is not told: trap): %s" % sorted(dead, key=str))
 
 
 # ----------------------------------------------------------------------------------------------------------- the invariants

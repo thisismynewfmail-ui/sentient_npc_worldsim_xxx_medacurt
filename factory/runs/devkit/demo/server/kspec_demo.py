@@ -20,15 +20,17 @@ ROW = dict(
     entry=[["med.strain", "<", 0.3], ["med.plasma", "<", 0.3]],
     fit={"apt": (("calm", 1.0),), "hist": ("strained",)},
     # -- what the procedure does to her, a game hour, and where it ends (every field dev_demo moves, and no other)
-    med={"strain": {"in": 0.04, "cap": 0.5}, "body.energy": {"in": -0.03}, "body.blood_loss": {"in": 0.01, "cap": 0.012}},
+    med={"strain": {"in": 0.04, "cap": 0.5}, "body.energy": {"in": -0.03}, "body.blood_loss": {"in": 0.0, "cap": 0.012}},
     stops=[[["med.strain", ">=", 0.5]]],                    # (read by the allocator alone: dev_demo stops itself)
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "stasis": False, "conscious_floor": 0.0,
           "posture": "seated", "touches": (("l_forearm", "pressure", 0.2), ("r_forearm", "pressure", 0.2), ("back", "pressure", 0.2))},
     # -- the castes' work on it: fn names a method of the Kind, fn(H, hive, dev, by=None, ...)
     chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "is", False], ["dev.broken", "is", False]],
              "w": 1.2, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],
-    # -- the player's verbs: the compiled table's exactly ("dial" comes with a Dial, "free" with free_label)
-    verbs={"free": "release", "dial": "care", "halt": "sabotage"}, effects={"halt": "stop"}, harsh={"on": "up", "beat": "up"},
+    # -- the player's verbs and the hive's levers: the compiled table's exactly ("free" comes with free_label, "dial" with a
+    #    Dial, a "hive" entry with each of its hive_verbs)
+    verbs={"free": "release", "dial": "care", "halt": "sabotage", "restart": "hive", "retune": "hive"},
+    effects={"halt": "stop"}, harsh={"on": "up", "beat": "up"},
     mind={"modes": ("struggle", "watch", "endure", "plead", "slump", "despair"),
           "hm": {"slump": "slump"},
           "events": {"tally": ("watch", 6.0, None, (("fear", 0.03),), None),

@@ -3,6 +3,7 @@ plates in turn; the hall's belts run to their beat (dev["st"]["sy"]).  It costs 
 letting the plates wait (falter), or pressing false beats on purpose (skew)."""
 from ..core.rng import clamp
 from . import kindspec as KS
+from .dev_basic import from_spec
 from .devices import Kind, register
 
 BEATS_H = 600.0                         # beats a woman gives a game hour
@@ -27,12 +28,9 @@ def _ready(H, n, key, gap):
 
 
 @register
+@from_spec                                                        # (label, noun, slots, pose, touches ...: from the row, never twice)
 class Demo(Kind):
     kind = "demo"
-    label, noun = "Metronome Stall", "the metronome stall"
-    slots, pose = 4, "demo"
-    touches = (("l_hand", "pressure", 0.15), ("r_hand", "pressure", 0.15))
-    exertion = 0.12
 
     def st0(self, dev):
         return {"sy": 1.0, "err": 0.0}

@@ -43,7 +43,7 @@ for (const [t, out, reach, drop] of [[0.27, 0.56, 0.78, 0.1], [0.42, 0.6, 0.74, 
 // parts() but made once for all devices of the kind, under names of our own in D.S.g (the manager disposes them)
 function shapes(g) {
   if (g.demoHood) return;
-  const webs = (q) => mergeX([0, 1, 2, 3].map((i) => webbing(RIBS[i].path, RIBS[i + 2].path, { q, nu: 14, nv: 5, sag: 0.05, sagDir: [0, 0, 1], ties: 3, flip: i % 2 === 1, aK: i })));
+  const webs = (q) => mergeX([0, 1, 2, 3].map((i) => webbing(RIBS[i].path, RIBS[i + 2].path, { q, nu: 14, nv: 4, sag: 0.05, sagDir: [0, 0, 1], ties: 3, flip: i % 2 === 1, aK: i })));
   const f = flask({ q: 0.6, h: 0.4, r: 0.115, claws: 0, tubes: 0, seed: 12 }), ff = flask({ q: 0.45, h: 0.4, r: 0.115, claws: 0, tubes: 0, seed: 12 });
   g.demoHood = webs(1);
   g.demoGlass = f.glass; g.demoFluid = f.fluid; g.demoFluidFar = ff.fluid;      // (aT: the height fraction the fluid's level is read against)
@@ -66,7 +66,7 @@ const KIND = {
   crown: { at: [0, 2.26, -0.2], n: 1, slack: 1.05 },
   demo: { st: { on: 1, level: 0.62, flow: 0.6, jam: 0, clue: { seal: [2, 0, 3, 1] } }, st2: { on: 1, level: 0.9, flow: 1, jam: 0, clue: { seal: [2, 0, 3, 1] } }, occ: 1 },
   reads: ['on', 'level', 'flow', 'jam'],           // the st keys this file reads: exactly what the server publishes
-  budget: { draws: 9, drawsFar: 2, tris: 13000 },
+  budget: { draws: 9, drawsFar: 4, tris: 14000 },     // (far: base 2 + wheel + water = 4 when it stands alone, 2 of its own in a batch)
   view: [1.15, 3.9, 0.1, 0.5, 2.4], detail: [0.2, 1.1, -0.3, 1.7, 0.6, 0.1], cam: [4.2, 1.7, -0.12],
   beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => c01(d.st.level) * 0.8 * d.glowK]],
   pick: [[-0.75, 0, -0.72, 0.78, 1.5, 0.95], [-0.3, 1.5, -0.8, 0.3, 2.4, 0.8]],
@@ -81,13 +81,13 @@ const KIND = {
     // the trunk: the crook of vertebrae, thinning toward its tip; it GROWS out of the floor (rootFlare) and ends in a knot
     if (far) bone.push(sweep(TRUNK, (t) => 0.13 - 0.07 * t, { radial: 5, segs: 9, knot: 0.4, q: 1 }));     // (48 m off a knuckled tube IS the spine: 100 triangles for 4500)
     else {
-      bone.push(vertebralArch(TRUNK, { q: 0.7, pitch: 0.25, scale: (t) => 1.2 - 0.62 * t, vert: { r: 0.098, h: 0.12, proc: 0.15, trans: 0.09, artic: true }, back: [0, 0, 1] }));
-      chitin.push(sweep(TRUNK, (t) => 0.082 - 0.045 * t, { radial: 7, segs: 8 }));                          // the dark cord the vertebrae ride on
+      bone.push(vertebralArch(TRUNK, { q: 0.7, pitch: 0.27, scale: (t) => 1.25 - 0.65 * t, vert: { r: 0.1, h: 0.14, proc: 0.15, trans: 0.09, artic: true }, back: [0, 0, 1] }));
+      chitin.push(sweep(TRUNK, (t) => 0.095 - 0.048 * t, { radial: 7, segs: 8 }));                          // the dark cord the vertebrae ride on
     }
     bone.push(rootFlare([0, 0, 0.64], [0, 1, 0], 0.115, { q: far ? q : 0.75, seed: 5, spread: 2.3, h: 0.3 }), boneKnot(on(0.985), 0.062, { q: far ? q : 0.75, seed: 8 }));
     // the seat is the library's (its heights are the poses' own: never a home-made one)
     const chair = seatGeo('stool', { q: far ? 0.3 : 0.6 });
-    bone.push(chair.frame); chitin.push(chair.pad);
+    bone.push(chair.frame, longBone(on(0.09, 0, 0, -0.06), [0, 0.42, 0.24], { q: far ? q : 0.75, r: 0.04, knobs: 1, seed: 9 })); chitin.push(chair.pad);   // (braced to the trunk: nothing stands apart)
     // the ribs, each fused to the trunk by a knot, its head bound with tendon
     RIBS.forEach((r, i) => {
       bone.push(ribBand(r.path, 0.034, { q: far ? q : 0.75, segs: 12, tip: 0.35, keelSide: r.s, up: [0, 1, 0], aK: i }));
@@ -98,23 +98,25 @@ const KIND = {
     const hosePath = [on(0.05, -0.05), [-0.4, 0.2, 0.52], [-0.78, 0.28, 0.12], [-0.76, 0.5, -0.24], [GLASS[0], GLASS[1] + 0.02, GLASS[2]]];
     const hose = conduit(hosePath, 0.045, { q: far ? 0.3 : 0.6, collarEvery: far ? 9 : 0.42, flare: [1, 0.6], seed: 3 });
     chitin.push(hose.sheath); bone.push(hose.collars);
-    const f = flask({ q: far ? 0.3 : 0.6, h: 0.4, r: 0.115, claws: 3, tubes: 0, seed: 12 });
+    const f = flask({ q: far ? 0.3 : 0.6, h: 0.4, r: 0.115, claws: 3, tubes: far ? 0 : 1, seed: 12 });
     for (const g of [f.glass, f.fluid]) g.dispose();
     bone.push(f.claws.translate(...GLASS)); chitin.push(f.cap.translate(...GLASS));
+    if (f.tubes) chitin.push(f.tubes.translate(...GLASS));
     // her right: a limb of two long bones and an elbow, a clamp for the axle
     const elbow = [0.74, 0.5, 0.1];
-    bone.push(longBone(on(0.06, 0.05), elbow, { q, r: 0.036, seed: 2 }), boneKnot(elbow, 0.06, { q, seed: 4 }), longBone(elbow, [HUB[0], HUB[1], HUB[2] + 0.07], { q, r: 0.03, seed: 6 }));
+    const qb = far ? q : 0.75;
+    bone.push(longBone(on(0.06, 0.05), elbow, { q: qb, r: 0.036, seed: 2 }), boneKnot(elbow, 0.06, { q: qb, seed: 4 }), longBone(elbow, [HUB[0], HUB[1], HUB[2] + 0.07], { q: qb, r: 0.03, seed: 6 }));
     // the clock's face: a dark dish in a ring of bone, held by the crook's tip; the ring's lit groove
-    const dish = latheX([[0, 0.012], [0.1, 0.006], [0.125, -0.012], [0.135, -0.035], [0.08, -0.05], [0, -0.055]], { q, seg: 20 }), ring = sweep(pathArc([0, 0.004, 0], 0.13, 0, TAU, 24), 0.014, { q, closed: true, radial: 6, segs: 26 });
+    const dish = latheX([[0, 0.012], [0.1, 0.006], [0.125, -0.012], [0.135, -0.035], [0.08, -0.05], [0, -0.055]], { q, seg: 16 }), ring = sweep(pathArc([0, 0.004, 0], 0.13, 0, TAU, 24), 0.014, { q, closed: true, radial: 5, segs: 24 });
     const toFace = new THREE.Matrix4().makeRotationX(-Math.PI / 2 - 0.12).setPosition(...FACE);      // (+y, the dish's inside, turned to -z and a little down)
     chitin.push(dish.applyMatrix4(toFace)); bone.push(ring.applyMatrix4(toFace), ribBand([on(0.99), [0, 2.1, -0.66], [0, FACE[1] + 0.12, FACE[2] + 0.01]], 0.03, { q, tip: 0.6 }));
-    if (!far) glow.push(sweep(pathArc([0, 0.013, 0], 0.112, 0, TAU, 24), 0.0035, { closed: true, radial: 4, segs: 26 }).applyMatrix4(toFace));
+    if (!far) glow.push(sweep(pathArc([0, 0.013, 0], 0.112, 0, TAU, 24), 0.0035, { closed: true, radial: 3, segs: 26 }).applyMatrix4(toFace));
     // ---- the wheel: a part of its own, because it moves (build puts it in a group; the manager swaps it near and far)
     const wheel = [latheX([[0, -0.05], [0.03, -0.045], [0.045, 0], [0.03, 0.045], [0, 0.05]], { q, seg: 9 }).rotateX(Math.PI / 2)];
     for (let k = 0; k < TEETH; k++) {
       const a = k / TEETH * TAU, at = (r, d) => [Math.cos(a + d) * r, Math.sin(a + d) * r, 0];
       if (far && k % 2) continue;
-      wheel.push(ribBand([at(0.03, 0), at(0.09, 0.22), at(WHEEL_R * 0.86, 0.2), at(WHEEL_R, -0.08)], 0.015, { q: far ? q : 0.7, segs: 24, radial: 6, up: [0, 0, 1], tip: 0.35, keel: 0 }));
+      wheel.push(ribBand([at(0.03, 0), at(0.09, 0.22), at(WHEEL_R * 0.86, 0.2), at(WHEEL_R, -0.08)], 0.015, { q: far ? q : 0.6, segs: 24, radial: 7, up: [0, 0, 1], tip: 0.35, keel: 0 }));
     }
     wheel.push(sweep(pathArc([0, 0, 0], WHEEL_R * 0.8, 0, TAU, 24, 'z'), 0.009, { q, closed: true, radial: 5, segs: 26 }));
     return { base: { bone, chitin, glow }, wheel: { bone: wheel } };

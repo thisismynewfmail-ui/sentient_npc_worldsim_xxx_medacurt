@@ -1,6 +1,7 @@
 # WP-D3.6 drover - builder's checklist and findings (scratch)
 
-State at 09:40 UTC, Dec 23: nothing committed on fp/d3-drover (f43b66c, clean), nothing written in the repository, no suite run.
+HANDED OVER at 09:48 UTC, Dec 23: helper machine 8 builds this package (resume_note.md, plan/cloud/machines.json). The first builder stopped here.
+State: nothing committed on fp/d3-drover (f43b66c, clean), nothing written in the repository, no suite run.
 Everything marked [checked] was read in the code or computed at f43b66c; [design] is my decision, open to change.
 
 ## Checklist
@@ -9,7 +10,8 @@ Everything marked [checked] was read in the code or computed at f43b66c; [design
 - [x] client read: kinds_common, kinds_fold, devices.js (KIND v2 manager, v1 dynamo), biomech.js (all generators), bmat.js to the membrane program
 - [ ] client left: rest of bmat.js (makeMaterials: the material names), standins.js, poses.js, chores.js, fx.js, decks.js, the two galleries' options
 - [ ] server left: alloc wants for tone, ambient (sight), alarm; CONTROLS 2-3; ECONOMY 7
-- [ ] design.md, draft/ (seven files; the directories exist, empty)
+- [x] design.md (09:46)
+- [ ] draft/: none of the seven files was started
 - [ ] everything after that
 
 ## Geometry [checked: hive2/deck1.py hub_and_paddock; tests/data/plan_meta_small.json devices[9]; devices.js _place]

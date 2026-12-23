@@ -118,7 +118,7 @@ def judge(a, h):
     n, f = S["near"], S["far"]
     nt, ft = n["tris"] + n["batchTris"], f["tris"] + f["batchTris"]
     say(S["nearTier"] == 0 and n["draws"] <= B["draws"] and nt <= B["tris"], "near: %d draws (%d), %d triangles (%d)%s" % (n["draws"], B["draws"], nt, B["tris"], ", its base the batch's" if n["batched"] else ""))
-    say(S["farTier"] == 1 and f["draws"] <= B["drawsFar"] and ft <= 0.4 * nt + 1, "far: %d draws (%d), %d triangles = %.0f %% of the near ones (40 %%)" % (f["draws"], B["drawsFar"], ft, 100.0 * ft / max(1, nt)))
+    say(S["farTier"] == 1 and f["draws"] <= (min(2, B["drawsFar"]) if M["batch"] else B["drawsFar"]) and ft <= 0.4 * nt + 1, "far: %d draws (%d; 2 of its own in a batch), %d triangles = %.0f %% of the near ones (40 %%)" % (f["draws"], B["drawsFar"], ft, 100.0 * ft / max(1, nt)))
     say(S["verts"] <= c[3] and S["farVerts"] <= 6000, "static vertices %d (%d), far %d (6000)" % (S["verts"], c[3], S["farVerts"]))
     say(not S["nan"], "no NaN in its geometry (%s)" % S["nan"])
     if "beacons" in S:

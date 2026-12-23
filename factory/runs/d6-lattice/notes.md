@@ -50,4 +50,5 @@ g.ax = the centroid of sc = the ring's centre, so with `origin` [0,0,0] the mode
 
 ## Pose
 CLIENT 5.3's case is right as written (seat + restArms(.3,.1,1.25), eyes open, a saccade every .8 s), but pass helpers constants and write arithmetic out (boxing). SEATS.throne h .62, back .06, arm [.82,.32].
-Her origin is the seat's surface: body_at's y must be the floor the model's throne stands on + .62 [CHECK against another seated kind's body_at; the default y is +.0625].
+Seat height: the seated v1 kinds give the SEAT's surface as body_at's y: echo ay + 0.625 (dev_basic.py:87), memory ay + 0.5 (dev_basic.py:98). For the lattice: ay + 0.0625 + 0.62. The model's `origin` y must then cancel it
+(devices.js _place adds g.ax's y, which is the body frames' height), so that model y 0 is the floor.
