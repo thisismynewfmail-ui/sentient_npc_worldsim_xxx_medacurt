@@ -558,7 +558,7 @@ class Lavage(Kind):
         """Walking is what the floor asks and most give it; the proud dig in, the quick count, two in step whisper."""
         near = [f for f in c["fel"] if f[1] <= 3.2]
         return {"walk": 0.42 + 0.25 * c["disciplined"] + 0.15 * c["calm"] + 0.2 * c["tired"] - 0.15 * c["Ag"],
-                "stop": 0.8 * d["resist"] - 0.4 * c["tired"] - 0.05,
+                "stop": 0.72 * d["resist"] - 0.4 * c["tired"] - 0.05,
                 "count": 0.12 + 0.4 * c["intellectual"] + 0.3 * c["curious"] - 0.4 * c["F"],
                 "whisper": 0.4 + 0.35 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1] - 0.2 * c["shy"] if near else -1.0,
                 "endure": 0.65 * d["endure"], "panic": d["panic"]}

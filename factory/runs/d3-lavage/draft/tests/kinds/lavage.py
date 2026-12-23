@@ -8,9 +8,19 @@ import re
 REACH = {
     "still": lambda bed, her, t: her.pin(stop=1.0) if t < 1 else None,
     "stop": lambda bed, her, t: her.set(anger=1.0, fear=0.2, energy=1.0),
-    "panic": lambda bed, her, t: her.set(fear=1.0, anger=0.0),
+    "panic": lambda bed, her, t: her.set(fear=1.0, anger=0.0, anxious=1.0, courage=0.0),
     "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help") if t == 5 else None,
+    "count": lambda bed, her, t: her.set(fear=0.0, anger=0.0),
+    "whisper": lambda bed, her, t: _beside(bed, her),
 }
+
+
+def _beside(bed, her):
+    """Somebody walks two metres behind her, and she has seen it."""
+    if not getattr(bed, "walks_behind", None):
+        bed.walks_behind = bed.put("calm")
+    her.set(fear=0.0, anger=0.0)
+    her.n.percepts = [{"kind": "person", "id": bed.walks_behind.nid, "dist": 2.0, "held": True}]
 
 
 def _walk(ctx, var):
@@ -124,10 +134,7 @@ def checks(ctx):
 
 
 SLOT_JS = """
-import KIND, * as M from './js/hollow/kind_lavage.js';
-const out = { p: null, yaw: 0 };
-import * as THREE from 'three';
-out.p = new THREE.Vector3();
+import * as M from './js/hollow/kind_lavage.js';
 const rows = [];
 for (const c of DATA) {
   const r = M.laneAt(c.short, c.slot, c.p, [0, 0, 0]);

@@ -35,8 +35,8 @@ registerPose('lavage', {
     // 3. the vapour: she lifts her left sleeve to her mouth and nose and bows her head a little; the warm air opens her
     //    again. Eased by the arch itself (u rises and falls over a metre), so nothing here jumps
     const k = c01(u * 1.6);
-    p.shLX += 1.42 * k; p.shLY -= 0.62 * k; p.shLZ += 0.03 * k; p.elL += 1.98 * k;
-    p.headX = (p.headX || 0) + 0.14 * k - 0.1 * w;
+    p.shLX += 1.16 * k; p.shLY -= 0.72 * k; p.shLZ += 0.03 * k; p.elL += 1.58 * k;
+    p.headX = (p.headX || 0) + 0.04 * k - 0.1 * w;
     // 4. her state: worn out she walks a little bowed; at the end of her strength she looks from side to side
     p.spineX -= 0.08 * C.sa; p.chestX -= 0.05 * C.sa;
     if (m === 'panic') p.chestY += 0.12 * Math.sin(C.t * 2.2 + C.ph);

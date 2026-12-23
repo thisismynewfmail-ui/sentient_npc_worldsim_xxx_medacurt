@@ -1,7 +1,7 @@
 """Her words on the Lavage Colonnade (sentient/hollow/klines/__init__.py has the format): a miller's widow, a ferrywoman, a
 schoolteacher, a woman who once walked out of a wedding - they walk a black floor under eight arches in the clothes
-they were taken in, and each has her own way of not being cleaned.  (plain, strong): strong swears, or says the thing she would not say
-aloud; the plain one is a full line of its own."""
+they were taken in, and each has her own way of not being cleaned.  (plain, strong): strong swears, or says the thing
+she would not say aloud; the plain one is a full line of its own."""
 
 LINES = {
     "lavage.enter": [

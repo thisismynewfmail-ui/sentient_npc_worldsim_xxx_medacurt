@@ -1,0 +1,280 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:04:48.104Z",
+ "size": [
+  420,
+  320
+ ],
+ "kinds": {
+  "lavage": {
+   "label": "Lavage Colonnade",
+   "live": true,
+   "kind": "lavage",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 13,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 56,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "lavage occupied - day",
+     "bad": false
+    },
+    {
+     "label": "lavage occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "lavage occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "lavage empty - night",
+     "bad": false
+    },
+    {
+     "label": "lavage working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "lavage stand-ins at night (4/4 figures)",
+     "bad": false
+    },
+    {
+     "label": "lavage occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "lavage occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "lavage close look - day",
+     "bad": false
+    },
+    {
+     "label": "lavage close look - night",
+     "bad": false
+    },
+    {
+     "label": "lavage hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "lavage a chore: wright, put (guide)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "lavage_p0",
+     "k": "lavage",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lavage_p1",
+     "k": "lavage",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lavage_p2",
+     "k": "lavage",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lavage_p3",
+     "k": "lavage",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0859,
+    "hue": 96,
+    "n": 11545,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 4,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 4
+   },
+   "near": {
+    "draws": 13,
+    "tris": 29696,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 12,
+     "tris": 29156
+    }
+   },
+   "staticVerts": 14819,
+   "farVerts": 2638,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.194,
+   "lightOk": true,
+   "chore": {
+    "job": "put",
+    "style": "guide",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "guide",
+     "fwd": 0.6,
+     "up": 1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 216.6,
+    "withKg": true
+   },
+   "mergeMs": 157.8,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 13 draws <= 13, 29696 tris <= 30000 (alone: 12 draws, 29156 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 29696"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 14819 <= 32000, far 2638 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 8.59 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 96 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.194 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 4 crowd figures for 4 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (lavage/walk, lavage/walk, lavage/walk, lavage/walk)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 216.6 ms (with its geometry merge); merges 157.8 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.088,
+  "updateP95": 0.2,
+  "frameMs": 0.093,
+  "crowdFigures": 4,
+  "draws": 15,
+  "tris": 30524,
+  "programs": 44
+ },
+ "layouts": {
+  "lavage.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 420,
+   "ch": 320,
+   "labels": [
+    "lavage occupied - day",
+    "lavage occupied - hive night",
+    "lavage occupied - night, another side",
+    "lavage empty - night",
+    "lavage working state, close (demo.st2)",
+    "lavage stand-ins at night (4/4 figures)",
+    "lavage occupied - 30 m (tier 0)",
+    "lavage occupied - 70 m (tier 1, 2 beacons)",
+    "lavage close look - day",
+    "lavage close look - night",
+    "lavage hive power failing (pw 0.1)",
+    "lavage a chore: wright, put (guide)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 420,
+   "ch": 320,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 44,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}
