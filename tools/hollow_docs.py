@@ -81,10 +81,11 @@ def kind_link(k):
 
 def built(k):
     """How many a hive builds, small / medium / large: a range where its doctrine decides.  Berths and rest niches fill
-    what room their halls have."""
+    what room their halls have; a kind of the Works the plan has no place for yet has none ("")."""
+    from sentient.hollow import kindspec as KS
     from sentient.hollow.hive2 import table as T
     if k not in T.BASE:
-        return "by room"
+        return "" if k in KS.WORKS_KEYS else "by room"
     out = []
     for size in T.SIZES:
         n = sorted({T.count(k, size, d) for d in T.DOCTRINES})

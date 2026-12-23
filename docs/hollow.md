@@ -85,7 +85,8 @@ Device anchors (one block per device; its tile `hdev` carries what the browser d
 ("The device kinds" lists them all). All carry the tag `hollow_device` (the browser treats them as interactive).
 `B.HOLLOW_DEVICE[kind]` and `B.DEVICE_KIND[bid]` map kinds and ids. Ids are never reordered: a saved hive keeps them.
 `hollow_socket` "Hollow Socket" (518, a stool) stands at a device's further places and at its console, under the device's
-own mesh; its tile `{"type": "hpart", "dev": id}` names the device.
+own mesh; its tile `{"type": "hpart", "dev": id}` names the device. The Works' nine kinds came after it: 519-527, found by
+name like every later kind's.
 
 A carpet's top is a socket plate, a ring of bone round black chitin, with the kind's sigil lit in it (`HDEV_SIGIL` in
 textures.js: a mask drawn with its `Shape`). A factory anchor that is no carpet is painted as what it is (`HDEV_BODY`): a
@@ -205,6 +206,7 @@ them neutral, her body where the server's position and yaw put it. A planned kin
 | `throatway` | [`throatway`](hollow-kinds/throatway.md) | the one | seated |
 | `vigil` | [`vigil`](hollow-kinds/vigil.md) | the one | standing |
 | `ganglion` | [`ganglion`](hollow-kinds/ganglion.md) | the one | seated |
+| `litter` | [`litter`](hollow-kinds/litter.md) | the one | standing |
 <!-- /poses -->
 
 `hold.m` (mode) drives the head, eyes and struggle: struggle, panic, plead, call, defiant, endure, watch, talk, sag,
@@ -281,6 +283,15 @@ any). What a factory kind's keys say is on its page (docs/hollow-kinds/):
 | [`throatway`](hollow-kinds/throatway.md) | `dock` 0, `ir` 0.25, `pn` 0.1, `lock` 0, `bleed` 0, `who` 0, `clue` 0 |
 | [`vigil`](hollow-kinds/vigil.md) | `lt` 0.5, `fl` 0.1, `rel` 0, `perch` 0, `shade` 0, `hood` 0, `loop` 0, `open` 0, `gd` 0, `clue` 0 |
 | [`ganglion`](hollow-kinds/ganglion.md) | `nv` 0.05, `fe` 0, `fid` 0.1, `sh` 0, `gnd` 0, `damp` 0 |
+| [`shunt`](hollow-kinds/shunt.md) | `lv` 0, `pt` 0, `hk` 0.1, `v` 0.1, `nx` 0, `wdg` 0 |
+| [`hoist`](hollow-kinds/hoist.md) | `v` 0.05, `n` 0, `ld` 0.1, `brk` 0, `pawl` 0, `cw` 0.1 |
+| [`reacher`](hollow-kinds/reacher.md) | `gx` 0.05, `gz` 0.05, `gy` 0.05, `grip` 0, `ld` 0, `q` 0 |
+| [`stacks`](hollow-kinds/stacks.md) | `full` 0.05, `cx` 0.05, `cy` 0.05, `own` 0, `out` 0, `q` 0 |
+| [`decanter`](hollow-kinds/decanter.md) | `a` 0, `lvl` 0.05, `fill` 0, `seal` 0, `vlv` 0, `aside` 0 |
+| [`sorter`](hollow-kinds/sorter.md) | `v` 0.05, `act` 0, `n` 0, `err` 0, `care` 0, `mix` 0 |
+| [`packer`](hollow-kinds/packer.md) | `s` 0.5, `v` 0.1, `ld` 0, `cell` 0.1, `dir` 0, `wait` 0 |
+| [`press`](hollow-kinds/press.md) | `ph` 0.05, `pr` 0.1, `n` 0, `die` 0, `hard` 0, `hop` 0.1 |
+| [`litter`](hollow-kinds/litter.md) | `dock` 0, `bar` 0, `low` 0.1, `lamp` 0.25 |
 <!-- /state -->
 
 What the browser draws (devices.js; every device a blocky, organic, Giger-like mesh in metres, lit dimly, glowing parts
@@ -1131,7 +1142,8 @@ them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`,
 
 ### The device kinds (dev_*.py)
 
-The registry knows 47: the fourteen of the first hives and the 33 of the factory. Hives build and staff only the kinds
+The registry knows 56: the fourteen of the first hives, the 33 of the factory and the nine of the Works - the eight machines
+of its transport, which hold nobody and touch nobody, and the litters. Hives build and staff only the kinds
 whose row says `live` (`kindspec.live`). A planned kind has its row, its block, its page and empty modules; a factory
 hive's plan holds its places all the same (`plan["reserved"]`), and they stand there as empty, walkable bays. A kind's
 package touches that kind's own files and nothing shared:
@@ -1140,10 +1152,10 @@ package touches that kind's own files and nothing shared:
 |---|---|
 | `sentient/hollow/kspec/<key>.py` | its row: what the kind is, holds, makes and uses |
 | `sentient/hollow/dev_<key>.py` | the procedure and its hooks, its panel's `controls` |
-| `sentient/hollow/klines/<key>.py` | her lines, thoughts and persona in it, the panel's words |
+| `sentient/hollow/klines/<key>.py` | her lines, thoughts and persona in it, the panel's words (not the Works' eight machines) |
 | `tests/kinds/<key>.py` | its own checks (`checks(ctx)`) |
 | `web/js/hollow/kind_<key>.js` | its model, light, sound and effects |
-| `web/js/hollow/pose_<key>.js` | how a body is held in it (not the Tally Spindle, the Lull Censer and the Calling Carillon: they hold nobody) |
+| `web/js/hollow/pose_<key>.js` | how a body is held in it (not the Tally Spindle, the Lull Censer, the Calling Carillon and the Works' eight machines: they hold nobody) |
 | `docs/hollow-kinds/<key>.md` | its page |
 
 The tables of this page that name every kind are written from the rows, between marks like the next line's. To change one,
@@ -1201,6 +1213,15 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 | [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 515 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
 | [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 516 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
 | [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 517 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
+| [`shunt`](hollow-kinds/shunt.md) | Shunt | Eshourn-Tesh | 519 cube | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `racks`, `throat_d2`, `sanguine`, `recovery`, `warm_gallery`, `root_hall`, `throat_d3`, `loom_hall`, `coil_hall`, `well_hall`, `galley_hall`, `yard` | none | - | - | planned |
+| [`hoist`](hollow-kinds/hoist.md) | Marrow Hoist | Ouraeth-Kael | 520 cube | 3: `yard` | none | - | - | planned |
+| [`reacher`](hollow-kinds/reacher.md) | Reacher | Khaerak-Venn | 521 cube | 1, 3: `yard`, `loom_hall`, `flight_works` | none | - | - | planned |
+| [`stacks`](hollow-kinds/stacks.md) | Ossuary Stacks | Azoureth-Oss | 522 cube | 3: `yard` | none | - | - | planned |
+| [`decanter`](hollow-kinds/decanter.md) | Decanter | Morauhl-Ulm | 523 cube | 2, 3: `yard`, `sanguine`, `gut_annex` | none | - | - | planned |
+| [`sorter`](hollow-kinds/sorter.md) | Sorting Crown | Ithaersk-Varr | 524 cube | 3: `yard` | none | - | - | planned |
+| [`packer`](hollow-kinds/packer.md) | Packer | Zhoukaer-Rau | 525 cube | 3: `yard` | none | - | - | planned |
+| [`press`](hollow-kinds/press.md) | Husk Press | Vouraek-Seth | 526 cube | 3: `loom_hall`, `wright_studio` | none | - | - | planned |
+| [`litter`](hollow-kinds/litter.md) | Litter | Kheirael-Nai | 527 carpet | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `throat_d2`, `recovery`, `throat_d3`, `yard` | 1 (passing) | - | - | planned |
 <!-- /kinds -->
 
 What each draws, makes and uses in a factory hive (`kindspec.field(kind, name, 2)`; economy.py reads it), by the game hour. A
@@ -1258,6 +1279,15 @@ needs. Let go: the order in which a deck that runs short lets its machines go, 1
 | [`throatway`](hollow-kinds/throatway.md) | 0.002 idle | 4 | - | - | pneuma 0.02, sap 0.001, plates 0.025 | - | - |
 | [`vigil`](hollow-kinds/vigil.md) | - | - | 0.002 | light 1, seen 0.1, lumen 0.125 | water 0.005 | a tray of lumen 1 | - |
 | [`ganglion`](hollow-kinds/ganglion.md) | 0.01 | 3 | - | nerve 1 | - | - | - |
+| [`shunt`](hollow-kinds/shunt.md) | 0.001 idle | 4 | - | - | - | - | - |
+| [`hoist`](hollow-kinds/hoist.md) | 0.003 idle | 3 | - | - | torque 0.3 | - | - |
+| [`reacher`](hollow-kinds/reacher.md) | 0.004 idle | 2 | - | - | torque 0.3 | - | - |
+| [`stacks`](hollow-kinds/stacks.md) | 0.002 idle | 2 | - | - | torque 0.3 | - | - |
+| [`decanter`](hollow-kinds/decanter.md) | 0.004 idle | 3 | - | - | - | a tray of haem 6, ichor 6, serum 6, gel 6 | - |
+| [`sorter`](hollow-kinds/sorter.md) | 0.004 idle | 2 | - | - | torque 0.3, nerve 0.3 | - | - |
+| [`packer`](hollow-kinds/packer.md) | - | - | - | - | lumen 0.02 | - | - |
+| [`press`](hollow-kinds/press.md) | 0.002 idle | 2 | - | plates 0.2 | resin 0.3, torque 0.3 | a tray of plates 4 | rhythm |
+| [`litter`](hollow-kinds/litter.md) | 0.001 idle | 5 | - | - | - | - | - |
 <!-- /economy -->
 
 What the hive's people do at a kind, opened by the row's rule and taken by whoever of those castes is free. Where nobody is

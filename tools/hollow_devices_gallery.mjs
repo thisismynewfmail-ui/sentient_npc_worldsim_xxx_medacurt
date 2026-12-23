@@ -4,8 +4,9 @@
 // with her kind's hold.k from poses.js, at the kind's seat or carried slot frame, her device's per-slot extras composed
 // into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the server's own spec.
 //
-//   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
+//   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|works|old|new|live|all>]
 //        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--port 8831] [--dry-run]
+//        (--kind <kind>, the word of the kind runner tests/test_hollow_kind.py, is --kinds too)
 //
 // Writes into the out dir (never inside the repository: CLIENT 10.1 - refused with exit 2; no --out: os.tmpdir()/
 // hollow_devices_gallery, printed):
@@ -91,7 +92,7 @@ const port = +(args.port || 8831);
 const [CW, CH] = String(args.size || '512x384').split('x').map((v) => Math.max(160, Math.min(1600, Math.floor(+v || 0)))).concat([384]).slice(0, 2);
 const SHEETS = new Set(String(args.sheets && args.sheets !== true ? args.sheets : 'all').split(','));
 const wantSheet = (s) => SHEETS.has('all') || SHEETS.has(s);
-const KINDS_ARG = String(args.kinds && args.kinds !== true ? args.kinds : 'all');
+const KINDS_ARG = [args.kinds, args.kind].filter((v) => typeof v === 'string').join(',') || 'all';
 const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
 
 // ---------------------------------------------------------------------------------------------- the server's data (Python)
@@ -135,7 +136,7 @@ out["units"] = units
 kinds = {}
 for k, r in KS.SPECS.items():
     kinds[k] = {"label": r.get("label"), "deck": [int(x) for x in (r.get("deck") or ())], "slots": int(r.get("slots") or 0),
-                "live": bool(KS.live(k)), "pose": r.get("pose"), "crowned": bool(r.get("crowned")),
+                "live": bool(KS.live(k)), "pose": r.get("pose"), "crowned": bool(r.get("crowned")), "works": k in KS.WORKS_KEYS,
                 "describe": r.get("describe"), "server": k in D.KINDS}
 out["kinds"] = kinds
 panels, snaps = {}, {}
@@ -226,13 +227,13 @@ async function pageSetup({ data, opt }) {
   const W = opt.w, Hh = opt.h, PW = 1280, PH = 860;
   const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
-  // ---- which kinds: names, or groups (decks from the server's KindSpec rows; old/new from the client's v1 list)
+  // ---- which kinds: names, or groups (decks and the Works from the server's KindSpec rows; old/new from the client's v1 list)
   const ALL = DV.DEVICE_KINDS.slice(), V1 = new Set(DV.V1_KINDS || ALL.filter((k) => DV.kindMeta(k).v1));
   const deckOf = (k) => (data.kinds[k] && data.kinds[k].deck) || [];
   const GROUPS = {
     all: ALL, old: ALL.filter((k) => V1.has(k)), new: ALL.filter((k) => !V1.has(k)), live: ALL.filter((k) => data.kinds[k] && data.kinds[k].live),
     deck1: ALL.filter((k) => deckOf(k).includes(1)), deck2: ALL.filter((k) => deckOf(k).includes(2)), deck3: ALL.filter((k) => deckOf(k).includes(3)),
-    every: ALL.filter((k) => [1, 2, 3].every((d) => deckOf(k).includes(d))),
+    every: ALL.filter((k) => [1, 2, 3].every((d) => deckOf(k).includes(d))), works: ALL.filter((k) => data.kinds[k] && data.kinds[k].works),
   };
   const picked = new Set();
   for (const w of opt.kinds.split(',').map((s) => s.trim()).filter(Boolean)) {
