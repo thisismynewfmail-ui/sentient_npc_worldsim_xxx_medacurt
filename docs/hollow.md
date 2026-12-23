@@ -1718,10 +1718,10 @@ captive_lines.py, spaced (a full hall murmurs, it does not shout), muffled in th
 feelings, never a second line in the same breath. Released, she reacts by why she was let out (relief and thanks to a rescuer, flight for the gate, rage at an
 alien near, dazed after the Memory Loom). Loose in a hive or shut in a pen she has candidates of her own (`hollow_eat_gel` -
 refused at first, eaten when hunger wins -, `hollow_comfort`, `hollow_pace`, `hollow_lie_down`, `hollow_grieve`,
-`hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is to her mind, never her skin:
-`n.d["hollow_scar"]` (`sev` halving every 5 game days, `kinds`, `pk`): `flashback(H, n, trigger)` (alien, mask, green,
-chord, ship, hive) - the town watch fires it when she sees one of them again; `ai/trauma.py` is not used (its test keeps
-it the Display Stand's).
+`hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is `n.d["hollow_scar"]` (`sev` halving
+every 5 game days, `kinds`, `pk`): `flashback(H, n, trigger)` (alien, mask, green, chord, ship, hive) - the town watch
+fires it when she sees one of them again (a scar on her mind, none on her skin); `ai/trauma.py` is not used (its test
+keeps it the Display Stand's).
 
 ### The tow tether and the thrall crown (holds.py)
 
