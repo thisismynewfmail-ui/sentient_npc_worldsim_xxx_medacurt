@@ -14,3 +14,6 @@
 - [x] findings confirmed, server half, client half, pictures read, suites, factory-next beside it, needs/report
 - The gallery has no --help (again started by mistake, stopped at once).
 - A mesh's values must be a plain object: on a prototype they cost 2 kB a frame; a longer frame() boxes its numbers, so the bones are a method of their own.
+
+## Repair round 2
+- [x] four findings, the coordinator's look, eco_units, the lost record; suites, --world, fit, gallery; reports

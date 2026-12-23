@@ -1,0 +1,58 @@
+{
+ "commits": [
+  "8f14b727e8606b89e9a349cdba252662f5915565",
+  "f67ed9f55071892c11c1aa7fffd5f4ce34bcc988",
+  "edf2c2ae0453306a1d7ad73d577db41095006473",
+  "61c43ec0934d6c2589dbc05b59260991b75eefcd",
+  "d230e902deec59be49613533883e8c9cfd72c979",
+  "5c5775574e5520e1195d7cf0b92cfe9c696bce3f",
+  "20f8005230365a974c304dac4e588f553f31ec3c",
+  "6f07eae71a76662825c8fa2a8bedf0f0a268b515"
+ ],
+ "summary": "All four findings of the second verdict were real and are repaired, as are both points of the main coordinator's look. The newer per-kind runner showed two more faults of this package, also repaired. test_hollow_kind keeps 7 red lines, traced to the runner; ground --days is red on factory-next too, but this kind makes its power banks run lower.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind orrery",
+   "result": "RED, 7 lines: 228 ok, 1 skipped. U-E is green now (haem 0.58, salt 0.01). Red: U5 (rounding residue of the bank against 0 made) and six U-S lines at three stops. With the stop held where the machine reads her, every U-S line is green (probes/us2.py)"
+  },
+  {
+   "name": "test_hollow_kind --kind orrery --world",
+   "result": "green: 17 ok, a real session (first time it could run)"
+  },
+  {
+   "name": "own checks, mutations",
+   "result": "green; each repair undone turns its own check red (latch, rings, gauge, out point, eco_units, lost record)"
+  },
+  {
+   "name": "check_fit, tilt 0 / 0.4 / 1 x cw 0 / 1, five modes, 3 heights",
+   "result": "green: body, skirts, soles, and every ring 12 cm and more from her. Run with a scratch copy of the tool that takes the states and measures the rings; before the last server commits, no client file changed since"
+  },
+  {
+   "name": "registry, cantor2, panel, panel_kind, factory_client, controls_fuzz, safety, chores, economy, words, lines, check_mind, devices, shaders, people, standins, minds2, framework2, kept, nopreg, logistics, captive_mind --no-world",
+   "result": "green"
+  },
+  {
+   "name": "test_hollow_panel_math, test_hollow_background, test_hollow_holds, test_hollow_saves",
+   "result": "green on the rerun; one line red each in the full run under load (two of them the suites' own run time)"
+  },
+  {
+   "name": "test_hollow_growth",
+   "result": "RED, 1 line in the last run: its own run time, 312 s of 240 allowed, under load; green in the run before (12:43, 241 s in all); not rerun"
+  },
+  {
+   "name": "test_hollow_ground --days",
+   "result": "RED, 7 lines; factory-next beside it 6. Same kinds of lines, but the lowest bank is lower with this kind live: archive 0.05 against 0.50, harvest 0.45 against 0.6 or more, labor 0.35 against 0.57 (one seed). Looms 4 and 0 of 37 against 5 and 0"
+  },
+  {
+   "name": "device gallery, --sheets device and all",
+   "result": "both exit 0, no bad cell: 9 draws of 9, 13994 triangles of 14000, far 4 draws; device sheet, state sheet and first panel picture read"
+  },
+  {
+   "name": "owncheck, signatures, worktree",
+   "result": "clean, 7 files; every commit signed; nothing uncommitted"
+  }
+ ],
+ "deviations": "An earlier agent made the commits up to 61c43ec0; I reviewed them, merged factory-next three times (the last at 90af7d5a) and added 20f80052. live stays True with shared suites red. The runner's U-S lines were proved with a scratch probe, not in the runner itself. The flask rack stays the kind's own.",
+ "blocked": "Nothing stops a check. For the coordinator: the power banks in ground --days run lower with this kind live, most in the archive hive (0.05 against 0.50, one seed); cause not traced.",
+ "notes": "(1) Boundary, a racing heart after a clamp: real. The count itself holds the latch down to 122, no longer the waiting. The verifier's twin (135 for 5 s, then 126) now ends alike, clamped or not: stop 'hr', bowl 0. Own check; red with the old latch. (2) An upright couch cut skirts and a tall woman's hand: real. Hinge and neck moved clear, the lap ribs rise to her lap. check_fit green at tilt 0, 0.4 and 1 with the counterweight on and off its mark. The tool prints 5 to 11 cm between her back and the pad; in the side picture her hair lies there. (3) Her fight was not shown: real. Ring speed, hum and Draw gauge follow the draw of the moment: x 0.70 for all three at full tense. What is still to come stays at the unhindered rate. Own check; red without. (4) In and out points, salt port, vanishing flask: real. out over the calyx, in at a cup of bone with salt behind it, a taken flask is lifted up and out over 0.6 s. (5) The main coordinator's look: every ring now keeps 12 cm from the tallest head and hair, measured; her blood is drawn from the right arm over her head into the bowl, back into the left, and on to the chute. (6) Found by the newer runner after merging, in no verdict: the ledger went on counting a clamped, stopped or waiting woman (salt, heat, haem). Kind.eco_units answers now. And a machine record lost from a save started her 290 ml over; her own hold is read back. Both have own checks. (7) The verifier's open question, proc saved as None: it heals, own check. The six U-S lines left: the runner sets loss 0.12, consciousness 0.59 or pulse 131 once, her body's own step mends that within the second (0.1196, 0.64, 107), so the machine never reads a stop. Not bent, and no GOES_ON claimed, because it does not go on. Proposed fix in needs.md."
+}
