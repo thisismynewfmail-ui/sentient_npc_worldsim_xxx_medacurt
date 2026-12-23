@@ -1,0 +1,6 @@
+# hrun ways2-rv2 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/repair/real.py
+# cwd /tmp/claude-0/s/532679847384/scratchpad/merge  root /tmp/claude-0/s/532679847384/scratchpad/merge  queued 2026-12-23T23:54:29+00:00
+# start 2026-12-23T23:54:29+00:00 on light3
+small 37 ways, len off 0.0 slots same True loads differ 0 of 973 silk home 41.0 rode {'lifted': 12.0, 'rode': 33.0} faults []
+medium 43 ways, len off 0.0 slots same True loads differ 0 of 1358 silk home 38.0 rode {'lifted': 12.0, 'rode': 30.0} faults []
+# rc=0  50s (after 0s in the queue)

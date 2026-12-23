@@ -1,0 +1,10 @@
+# hrun ways2-rv2 heavy 1500 :: python3 -B tests/test_hollow.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T13:19:30+00:00
+# start 2026-12-23T13:19:30+00:00 on heavyX
+ok   nothing sexual in any string of sentient/hollow/ ([])
+ok   every device kind is registered (['arbour', 'bellows', 'berth', 'bloom', 'carillon', 'carousel', 'censer', 'cocoon', 'consoler', 'cradle', 'drover', 'dynamo', 'echo', 'frame', 'galley', 'galvanic', 'ganglion', 'ignition', 'inmost', 'lattice', 'lavage', 'lexicon', 'loom', 'lung', 'maw', 'memory', 'mimic', 'mindseye', 'mirrorhands', 'murmur', 'nexus', 'orchard', 'organ', 'orrery', 'palate', 'rest', 'shelfward', 'skinvat', 'somnarium', 'spinneret', 'stepmill', 'tally', 'thorn', 'throatway', 'vigil', 'vine', 'yoke'])
+ok   target_ok: adult women only (and only the living)
+ok   found.driven: the loop's own tick keeps its budgets though `running` was just cleared (False); a caller's tick, and a session whose loop never started, wait for the worker (True, True)
+ok   the Keepers' orders in a v2 hive: the vital floor's first whatever the others have waited (0-1100 s) and wherever she is (['fail']); none waits for good - a gallery order 150 m off waited 700 s comes before a fresh one 10 m off (old; waited 60 s: new); a v1 hive keeps the nearest first (rest)
+/usr/local/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 10 leaked semaphore objects to clean up at shutdown: {'/mp-8spfgx73', '/mp-tx0xs4rc', '/mp-ld2mv42b', '/mp-cd7b1q04', '/mp-2wwfqrd2', '/mp-7kocznq1', '/mp-9xc6zdw6', '/mp-4r366j48', '/mp-lriyf0j1', '/mp-scqwp4sf'}
+  warnings.warn(

@@ -1,0 +1,17 @@
+ways2-rv2 geo rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235229_3316_geo.log
+ways2-rv2 p2 rc=1 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235229_3318_p2.log
+ways2-rv2 test_hollow_transit rc=1 151s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235054_2467_test_hollow_transit.log
+ways2-rv2 test_hollow_transit rc=0 120s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235228_3323_test_hollow_transit.log
+ways2-rv2 test_hollow_transit rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235438_5752_test_hollow_transit.log
+ways2-rv2 real rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235429_5616_real.log
+ways2-rv2 test_hollow_seams rc=0 130s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235325_4459_test_hollow_seams.log
+ways2-rv2 test_hollow_seams rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235519_3319_test_hollow_seams.log
+ways2-rv2 test_hollow_logistics rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235535_7805_test_hollow_logistics.log
+ways2-rv2 p1 rc=1 265s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235228_3317_p1.log
+ways2-rv2 p2 rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235438_5751_p2.log
+ways2-rv2 test_hollow_economy rc=0 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235556_8365_test_hollow_economy.log
+ways2-rv2 test_hollow_lines rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235708_9821_test_hollow_lines.log
+ways2-rv2 test_hollow_words rc=1 79s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235714_9915_test_hollow_words.log
+ways2-rv2 mut rc=0 187s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235439_5815_mut.log
+ways2-rv2 test_hollow_registry rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235834_10522_test_hollow_registry.log
+ways2-rv2 test_hollow_cantor2 rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235852_10609_test_hollow_cantor2.log

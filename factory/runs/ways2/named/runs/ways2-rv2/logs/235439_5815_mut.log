@@ -1,0 +1,10 @@
+# hrun ways2-rv2 light 2400 :: python3 -B /tmp/claude-0/s/532679847384/scratchpad/mut.py
+# cwd /tmp/claude-0/s/532679847384/scratchpad/mut  root /tmp/claude-0/s/532679847384/scratchpad/mut  queued 2026-12-23T23:54:39+00:00
+# start 2026-12-23T23:55:43+00:00 on light3
+save drops the owed day -> []
+lost goods go home -> ["FAIL W3 a parcel whose way (loop3) is cut lies in its deck's gullet and has come to nobody", "FAIL W3 a parcel whose way (loop3) is gone lies in its deck's gullet and has come to nobody", 'FAIL W3 the hoist cut, its crates lie on the deck they came from']
+msg says aboard early -> ['FAIL W3 a crate is aboard when its bucket stands at the station (y -31.91), not sooner: told 0.0 m ahead']
+count keeps no gap -> ['FAIL W9 she speaks of it at most once in two hours; 37 counts (7 with a gap) are the racks that went by, gaps ']
+mlv ignored -> ['FAIL W7 points set wrong are found though he halted and started it since; once over, nothing is left of it: []']
+free ignores reserve -> ["FAIL W7 tools off a rack, one by one, and the rest of it tipped: [{'k': 'copper_hammer', 'n': 1, 'd': 140}, {'", 'FAIL W7 a store used up offers nothing to a hand']
+# rc=0  187s (after 64s in the queue)

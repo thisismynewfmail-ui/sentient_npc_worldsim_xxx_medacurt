@@ -1,0 +1,35 @@
+# hrun ways2-rv2 light 900 :: python3 -B tests/test_hollow_transit.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T13:19:30+00:00
+# start 2026-12-23T13:19:30+00:00 on light3
+ok   W1 a square with its corners rounded to the middle is a circle: 125.664 m, 62 slots
+ok   W1 every point of the ring is on it (1.1e-14 m off)
+ok   W1 no step and no kink on any way; the tangent is the line's own (5.0e-05)
+ok   W1 the shared numbers (1 sets): lengths within 0.0e+00, points within 7.7e-10 m, 0 hashes and 0 slots wrong
+ok   W1 the slot rule: 0.114 gaps, 0.125 empties, 0.751 of the weight 3 of 4
+ok   W1 a rack fills with the store: [0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+ok   W1 the metres are the speed's integral (15.75075, 15.75075)
+ok   W2 a v1 hive: neutral answers, not a byte written
+ok   W2 a factory hive without its plan: nothing written, the shaft alone decides
+[hollow] way 2 of h1 is left out: not a number: None
+[hollow] way 3 of h1 is left out: 'int' object is not subscriptable
+[hollow] way 1 of h1 is left out: a way needs 2 to 512 points
+[hollow] way 0 of h1 is left out: not a number: None
+ok   W2 300 spoilt saves and plans: nothing raised, the state always plain and finite []
+ok   W3 booked: the goods are still in the tray till the slot comes
+ok   W3 the silk is counted once at every moment, in the tray, on the rail, in the gullet and the store
+ok   W3 it was hung as its slot passed the loom (9.5 m) and set down at the gullet (54.6 m)
+ok   W3 a halted way holds what hangs on it
+ok   W3 so it does over a save
+ok   W3 cut, its goods lie in the deck's gullet
+ok   W3 a parcel whose way (loop3) is cut lies in its deck's gullet and has come to nobody
+ok   W3 a parcel whose way (loop3) is gone lies in its deck's gullet and has come to nobody
+ok   W3 a parcel whose way (ring1) is cut lies in its deck's gullet and has come to nobody
+ok   W3 a crate is aboard when its bucket stands at the station (y -31.91), not sooner: told 1.2 m ahead
+ok   W3 the hoist cut, its crates lie on the deck they came from
+ok   W3 a hand station waits for a Drone: [{'job': 'rack', 'dev': None, 'kw': {'cell': [11, 35, 71], 'way': 'loop2', 'tray': 'h1:arbour:1'}, 'cell': [11, 35, 71], 'at': [10, 35, 72], 'k': 'ways', 't': 5020.0, 'w': 0.95}]
+ok   W3 he books them a rack
+ok   W3 no Drone in an hour: the rail's own hook takes them
+ok   W4 a random year (1005 steps): made - used - spilt - taken = there, always within 0.0007 units; {'lifted': 264.0, 'mended': 83.0, 'rode': 984.0, 'jams': 15.0, 'greased': 99.0, 'taken': 37.0}
+ok   W4 and much happened in it
+ok   W5 three thousand seconds of a loom: 100.0 home near, 105.0 far
+ok   W5 thirty days in one step, in 97 s and in 1000 s steps: the same metres, wear and jams [(24213.86760752, 0.781304, 52.0), (24213.86810752, 0.781084, 52.0), (24213.86740752, 0.781087, 52.0)]

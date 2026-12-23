@@ -1,0 +1,1 @@
+ways2-rv2 test_hollow_transit rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235438_5752_test_hollow_transit.log

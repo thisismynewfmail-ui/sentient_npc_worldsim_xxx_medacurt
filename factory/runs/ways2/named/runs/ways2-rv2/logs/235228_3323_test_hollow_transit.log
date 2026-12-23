@@ -1,0 +1,73 @@
+# hrun ways2-rv2 light 900 :: python3 -B tests/test_hollow_transit.py
+# cwd /tmp/claude-0/s/532679847384/scratchpad/merge  root /tmp/claude-0/s/532679847384/scratchpad/merge  queued 2026-12-23T23:52:29+00:00
+# start 2026-12-23T23:52:29+00:00 on light3
+ok   W1 a square with its corners rounded to the middle is a circle: 125.664 m, 62 slots
+ok   W1 every point of the ring is on it (1.1e-14 m off)
+ok   W1 no step and no kink on any way; the tangent is the line's own (5.0e-05)
+ok   W1 the shared numbers (2 sets): lengths within 0.0e+00, points within 7.7e-10 m, 0 hashes and 0 slots wrong
+ok   W1 the slot rule: 0.114 gaps, 0.125 empties, 0.751 of the weight 3 of 4
+ok   W1 a rack fills with the store: [0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+ok   W1 the metres are the speed's integral (15.75075, 15.75075)
+ok   W2 a v1 hive: neutral answers, not a byte written
+ok   W2 a factory hive without its plan: nothing written, the shaft alone decides
+[hollow] way 2 of h1 is left out: not a number: None
+[hollow] way 3 of h1 is left out: 'int' object is not subscriptable
+[hollow] way 1 of h1 is left out: a way needs 2 to 512 points
+[hollow] way 0 of h1 is left out: not a number: None
+ok   W2 300 spoilt saves and plans: nothing raised, the state always plain and finite []
+ok   W3 booked: the goods are still in the tray till the slot comes
+ok   W3 the silk is counted once at every moment, in the tray, on the rail, in the gullet and the store
+ok   W3 it was hung as its slot passed the loom (9.5 m) and set down at the gullet (54.6 m)
+ok   W3 a halted way holds what hangs on it
+ok   W3 so it does over a save
+ok   W3 cut, its goods lie in the deck's gullet
+ok   W3 a parcel whose way (loop3) is cut lies in its deck's gullet and has come to nobody
+ok   W3 a parcel whose way (loop3) is gone lies in its deck's gullet and has come to nobody
+ok   W3 a parcel whose way (ring1) is cut lies in its deck's gullet and has come to nobody
+ok   W3 a crate is aboard when its bucket stands at the station (y -31.91), not sooner: told 1.2 m ahead
+ok   W3 the hoist cut, its crates lie on the deck they came from
+ok   W3 a hand station waits for a Drone: [{'job': 'rack', 'dev': None, 'kw': {'cell': [11, 35, 71], 'way': 'loop2', 'tray': 'h1:arbour:1'}, 'cell': [11, 35, 71], 'at': [10, 35, 72], 'k': 'ways', 't': 5020.0, 'w': 0.95}]
+ok   W3 he books them a rack
+ok   W3 no Drone in an hour: the rail's own hook takes them
+ok   W4 a random year (1005 steps): made - used - spilt - taken = there, always within 0.0007 units; {'lifted': 264.0, 'mended': 83.0, 'rode': 984.0, 'jams': 15.0, 'greased': 99.0, 'taken': 37.0}
+ok   W4 and much happened in it
+ok   W5 three thousand seconds of a loom: 100.0 home near, 105.0 far
+ok   W5 thirty days in one step, in 97 s and in 1000 s steps: the same metres, wear and jams [(24213.86760752, 0.781304, 52.0), (24213.86810752, 0.781084, 52.0), (24213.86740752, 0.781087, 52.0)]
+ok   W5 five days jammed or without the shaft, then two days worn through: 0 of 60 jam at once, 83 jams in all, never more than 1 a day
+ok   W6 a jam in sight stays: the trays fill and spill, the need goes 0.25 -> 0.45
+ok   W6 a Wright's job is open where one can stand: [{'job': 'unjam', 'dev': None, 'kw': {'cell': [16, 24, -11], 'way': 'loop3'}, 'cell': [16, 24, -11], 'at': [15, 28, -20], 'k': 'ways', 't': 5010.0, 'w': 1.67}]
+ok   W6 the Cantor reads it: ways 0.45
+ok   W6 the player's hand frees no jam
+ok   W6 a Wright's does
+ok   W6 the trays empty and the need is gone
+ok   W6 out of sight a Wright has it free in a game hour
+ok   W7 survival: two reels off a rack, out of the store, and the rack shows it
+ok   W7 survival: the loss is found, the jam when the Wright comes: [('loot', 0.03, 'p'), ('sabotage', 0.08, 'p')]
+ok   W7 creative: two reels off a rack, out of the store, and the rack shows it
+ok   W7 creative: no alarm, no count, no name
+ok   W7 what the hive halted the player sets going by no verb; one of the hive may
+ok   W7 his own halt undone, it goes as slowly as the hive had it
+ok   W7 a cut way is cut, whatever else is done to it
+ok   W7 points set wrong are found though he halted and started it since; once over, nothing is left of it: [('sabotage', 0.04, 'p')]
+ok   W7 tools off a rack, one by one, and the rest of it tipped: [{'k': 'copper_hammer', 'n': 1, 'd': 140}, {'k': 'copper_hammer', 'n': 1, 'd': 140}], 4
+ok   W7 a store used up offers nothing to a hand
+ok   W7 the ring's halls: ['east_gallery', 'west_gallery']
+ok   W7 a parcel of bread hangs on slot 0
+ok   W7 and came to the west gallery
+ok   W8 the first tells every way: {"t": "hollow", "kind": "ways", "hive": "h1", "w": {"ring1": [0.04, 0.854, 0.854, 2.5, "run"], "loop3": [0.03, 0.684, 0.684, 2.5, "run"], "loop2": [0.
+ok   W8 nothing while nothing changes; a halt within half a second, alone: {"loop2": [5.71, 0.452, 0.0, 1.2, "halt"]}
+ok   W8 the browser's sum from it stands where the hive's does
+ok   W8 64 ways and 40 rides: in 10 messages, the longest 1447 bytes
+ok   W8 nothing of a hive far away
+ok   W9 289 lines, 96 thoughts, none twice, all within the rules []
+ok   W9 she speaks of it at most once in two hours; 33 counts (6 with a gap) are the racks that went by, gaps left out, begun again 26 times []: ['I was a week making one skirt. They have thread there for a town.', 'Those reels are never the same twice. Somebody winds them by hand.', 'Seventy-four went by while you all slept.', 'I bet myself a day at home that the next one sways. I always lose.']
+ok   W9 the silence: calm and hope, or unease in the conditioned
+ok   W9 what she can tell of it: Over you an endless line of racks hangs from a rail like a spine, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and it is very quiet.
+ok   W9 a belt is told as a belt and a hoist as a hoist, and nobody counts racks on them: Near you a chain as thick as an arm runs up through the decks and lifts crates on its hooks.
+ok   W9 number words
+ok   W10 two stacks 1.3, a Decanter 1.2 (kinds not in the game yet)
+ok   W10 the hoist brings five crates up, seen or not, alone or beside the capsules (which take the care goods): {'near': (30.0, 4.0, 0), 'far': (30.0, 4.0, 0), 'both': (30.0, 4.0, 0)}
+ok   W10 a turn of a hive's ways: 0.913 ms
+     W11 the castes' chores are not in this tree yet
+ALL OK in 115.8 s
+# rc=0  120s (after 0s in the queue)

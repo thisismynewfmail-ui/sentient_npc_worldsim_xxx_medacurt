@@ -1,0 +1,40 @@
+# hrun ways2-rv2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/p2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T23:52:29+00:00
+# start 2026-12-23T23:52:38+00:00 on light2
+
+== free == what take gives, every stock, full and scarce, with a care reserve
+   haem 1000000.0 racks 10 shown up to 9 take != free: 0
+   ichor 1000000.0 racks 10 shown up to 9 take != free: 0
+   serum 1000000.0 racks 10 shown up to 9 take != free: 0
+   clotsilk 1000000.0 racks 10 shown up to 9 take != free: 0
+   silk 1000000.0 racks 10 shown up to 6 take != free: 0
+   plates 1000000.0 racks 10 shown up to 6 take != free: 0
+   lumen 1000000.0 racks 10 shown up to 12 take != free: 0
+   gems 1000000.0 racks 10 shown up to 6 take != free: 0
+   geodes 1000000.0 racks 10 shown up to 6 take != free: 0
+   salt 1000000.0 racks 10 shown up to 9 take != free: 0
+   resin 1000000.0 racks 10 shown up to 9 take != free: 0
+   gel 1000000.0 racks 10 shown up to 9 take != free: 0
+   bloom 1000000.0 racks 10 shown up to 9 take != free: 0
+   designs 1000000.0 racks 10 shown up to 6 take != free: 0
+   tools 1000000.0 racks 10 shown up to 6 take != free: 0
+   medicine 1000000.0 racks 10 shown up to 6 take != free: 0
+   food 1000000.0 racks 10 shown up to 6 take != free: 0
+   water 1000000.0 racks 0 shown up to 0 take != free: 0
+   crowns 1000000.0 racks 10 shown up to 6 take != free: 0
+   hoard 1000000.0 racks 10 shown up to 6 take != free: 0
+
+== a player's hand on what the hive stopped: every verb, every state
+run ['start:False->run, start:False->run', 'slow:True->slow, start:True->run', 'halt:True->halt, start:True->run', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+slow ['start:False->slow, start:False->slow', 'slow:False->slow, start:False->slow', 'halt:True->halt, start:True->slow', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+halt ['start:False->halt, start:False->halt', 'slow:False->halt, start:False->halt', 'halt:False->halt, start:False->halt', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+jam ['start:False->jam, start:False->jam', 'slow:False->jam, start:False->jam', 'halt:False->jam, start:False->jam', 'jam:False->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+cut ['start:False->cut, start:False->cut', 'slow:False->cut, start:False->cut', 'halt:False->cut, start:False->cut', 'jam:False->cut, start:False->cut', 'cut:False->cut, start:False->cut']
+
+== chains: player cannot end faster than the hive had it
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/p2.py", line 50, in <module>
+    st=W.state(h,"loop3")["st"]
+       ~~~~~~~~~~~~~~~~~~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+# rc=1  25s (after 9s in the queue)

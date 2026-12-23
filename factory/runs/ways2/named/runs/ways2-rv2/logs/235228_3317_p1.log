@@ -1,0 +1,25 @@
+# hrun ways2-rv2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/p1.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T23:52:29+00:00
+# start 2026-12-23T23:52:29+00:00 on light6
+
+== counting: passed() against brute force, any step, loop and open
+wrong 0 of 400
+
+== jams owed: many ways of standing, saved in between; most jams a way a day
+jam jam within 1 s: 0 of 240 ways; most a way a day 1 total 495
+halt jam within 1 s: 0 of 240 ways; most a way a day 1 total 495
+cut jam within 1 s: 0 of 240 ways; most a way a day 1 total 495
+torque jam within 1 s: 0 of 240 ways; most a way a day 1 total 495
+torque+save jam within 1 s: 0 of 240 ways; most a way a day 1 total 495
+flicker jam within 1 s: 0 of 240 ways; most a way a day 1 total 500
+
+== hoist crate: every deck, slow, halted/jammed/saved/removed/tipped before its bucket; conservation
+unconserved 0 (aboard, load_of has ride, msg load 0): {(False, False, False), (True, True, True)}
+
+== parcels: fate, over random events
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/p1.py", line 100, in <module>
+    df=ECO.stock_of(h,"food")-f0; lies=sum(i["n"] for i in h["vault_q"][v0:] if i["k"]=="bread"); sent=len(h["ways"]["sent"])
+                                                           ~^^^^^^^^^^^
+KeyError: 'vault_q'
+# rc=1  265s (after 0s in the queue)

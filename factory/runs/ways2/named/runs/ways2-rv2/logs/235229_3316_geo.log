@@ -1,0 +1,10 @@
+# hrun ways2-rv2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/geo.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T23:52:29+00:00
+# start 2026-12-23T23:52:29+00:00 on light5
+uses sentient.hollow.ways
+small 30 ways len off 0 apart 0 slots differ 0
+medium 33 ways len off 0 apart 0 slots differ 0
+large 33 ways len off 0 apart 0 slots differ 0
+random polygons 1500 len off 0 points+tangents off 0
+slots differ 0 of 60000
+# rc=0  19s (after 0s in the queue)

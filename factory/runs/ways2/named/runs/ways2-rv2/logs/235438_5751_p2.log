@@ -1,0 +1,67 @@
+# hrun ways2-rv2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify2/p2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-ways2  queued 2026-12-23T23:54:38+00:00
+# start 2026-12-23T23:56:43+00:00 on light5
+
+== free == what take gives, every stock, full and scarce, with a care reserve
+   haem 1000000.0 racks 10 shown up to 9 take != free: 0
+   ichor 1000000.0 racks 10 shown up to 9 take != free: 0
+   serum 1000000.0 racks 10 shown up to 9 take != free: 0
+   clotsilk 1000000.0 racks 10 shown up to 9 take != free: 0
+   silk 1000000.0 racks 10 shown up to 6 take != free: 0
+   plates 1000000.0 racks 10 shown up to 6 take != free: 0
+   lumen 1000000.0 racks 10 shown up to 12 take != free: 0
+   gems 1000000.0 racks 10 shown up to 6 take != free: 0
+   geodes 1000000.0 racks 10 shown up to 6 take != free: 0
+   salt 1000000.0 racks 10 shown up to 9 take != free: 0
+   resin 1000000.0 racks 10 shown up to 9 take != free: 0
+   gel 1000000.0 racks 10 shown up to 9 take != free: 0
+   bloom 1000000.0 racks 10 shown up to 9 take != free: 0
+   designs 1000000.0 racks 10 shown up to 6 take != free: 0
+   tools 1000000.0 racks 10 shown up to 6 take != free: 0
+   medicine 1000000.0 racks 10 shown up to 6 take != free: 0
+   food 1000000.0 racks 10 shown up to 6 take != free: 0
+   water 1000000.0 racks 0 shown up to 0 take != free: 0
+   crowns 1000000.0 racks 10 shown up to 6 take != free: 0
+   hoard 1000000.0 racks 10 shown up to 6 take != free: 0
+
+== a player's hand on what the hive stopped: every verb, every state
+run ['start:False->run, start:False->run', 'slow:True->slow, start:True->run', 'halt:True->halt, start:True->run', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+slow ['start:False->slow, start:False->slow', 'slow:False->slow, start:False->slow', 'halt:True->halt, start:True->slow', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+halt ['start:False->halt, start:False->halt', 'slow:False->halt, start:False->halt', 'halt:False->halt, start:False->halt', 'jam:True->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+jam ['start:False->jam, start:False->jam', 'slow:False->jam, start:False->jam', 'halt:False->jam, start:False->jam', 'jam:False->jam, start:False->jam', 'cut:True->cut, start:False->cut']
+cut ['start:False->cut, start:False->cut', 'slow:False->cut, start:False->cut', 'halt:False->cut, start:False->cut', 'jam:False->cut, start:False->cut', 'cut:False->cut, start:False->cut']
+
+== chains: player cannot end faster than the hive had it
+faster than the hive had it: 0 of 3000
+
+== missort: every order; found once; nothing left
+['missort'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['missort', 'halt', 'start'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['halt', 'missort', 'start'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['missort', 'slow'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['slow', 'missort', 'start'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['missort', 'jam'] [('sabotage', 0.08, 'p')] [0.0, None, None, None, 0.0, None]
+['missort', 'u:halt'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+['jam', 'missort'] [('sabotage', 0.08, 'p')] [0.0, None, None, None, 0.0, None]
+['missort', 'save'] [('sabotage', 0.04, 'p')] [0.0, None, None, None, 0.0, None]
+
+== missort by a hidden player leaves no name
+by None alarms []
+
+== words by method
+rack |  Over you an endless line of racks hangs from a rail like a spine, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and it is very quiet.
+hoist |  Near you a chain as thick as an arm runs up through the decks and lifts crates on its hooks, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and its hooks hang still in the shaft.
+bridge |  Over you a girder spans the hall, with a grab that travels along it, carrying reels of black silk and shell plates and cells of cold light. It stands still now.
+stack |  Near you a wall of bays holds what the hive has put by, carrying reels of black silk and shell plates and cells of cold light. Nothing is put in or taken out now.
+belt |  Near you a raised belt runs past on ribs of bone, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and what lies on it lies still.
+post |  Along the wall near you runs a thin pipe, and something small rushes through it now and then, carrying reels of black silk and shell plates and cells of cold light. Nothing goes through it now.
+rope |  Over you buckets go by, one after the other, on a long rope, carrying reels of black silk and shell plates and cells of cold light. It has stopped, and the buckets sway where they hang.
+auger |  Near you a great screw turns in its trough and pushes things uphill, carrying reels of black silk and shell plates and cells of cold light. It has stopped turning.
+lane |  A worn groove in the floor near you is the road the crates are walked along, carrying reels of black silk and shell plates and cells of cold light. Nothing walks there now.
+
+== lines filled in: kin and own
+  pronoun: Hey! That is my {thing}! Give it here!
+  pronoun: My {thing}. It has travelled further in here than I have.
+  pronoun: They hung my {thing} with the others. They must know whose it is.
+  pronoun: If {kin}'s {thing} is here, they were near us before.
+# rc=0  22s (after 125s in the queue)

@@ -1,10 +1,10 @@
-# worktree rv2-d3-drover on 5d1160068596a68011f5be3eae72cf5c707b1b19
-diff --git a/tools/vg_rv2.mjs b/tools/vg_rv2.mjs
+# worktree rv2-d3-drover on 5828155717b055eb7ab53bbd9d836c2461058865
+diff --git a/tools/vg_rv2b.mjs b/tools/vg_rv2b.mjs
 new file mode 100644
-index 00000000..7e8a7a3b
+index 00000000..65796f8a
 --- /dev/null
-+++ b/tools/vg_rv2.mjs
-@@ -0,0 +1,1207 @@
++++ b/tools/vg_rv2b.mjs
+@@ -0,0 +1,1208 @@
 +// The devices gallery v2 (CLIENT 10.2, plan WP-27): pictures of every Hollow device kind the browser can draw, made with
 +// the game's own modules and no game server - the real hub (hollow/index.js: the device manager v2, the crowd of stand-ins,
 +// tethers, effects) over a tiny world, people placed and posed the game's way (a held woman is a HumanModel in pose 'hold'
@@ -634,20 +634,21 @@ index 00000000..7e8a7a3b
 +
 +    if (kind === 'drover') {
 +      const N = [null,null,null,null,null,null], base = () => JSON.parse(JSON.stringify(M.demo.st));
-+      const S = (x, y, z, D0, az, el, n, l) => add(shot([so.x + x, so.y + y, so.z + z], D0, az, el, n), l);
-+      const T = (o, r) => setTile(ao, Object.assign({ st: Object.assign(base(), { w: 0, a: 0 }, o) }, r || {}));
++      const S = (x, y, z, D0, az, el, n, l) => add(shot([so.x + .5 + x, so.y + y, so.z + .5 + z], D0, az, el, n), l);
++      const T = (o, r) => setTile(ao, Object.assign({ st: Object.assign(base(), { broken: false, w: 0, a: 0, sup: 0, sat: 0, jam: 0, rest: N, louvre: 0, on: true }, o) }, r || {}));
++      const H = (m, sg, x) => { for (const e of people) if (e.hold && e.hold.k === 'drover') Object.assign(e.hold, { m }, x || {}); for (const e of people) if (e.s && e.s.hold && e.s.hold.k==='drover') Object.assign(e.s.hold,{m}); };
 +      const seat = (i, r, y) => [r * Math.sin(i * Math.PI / 3), y, -r * Math.cos(i * Math.PI / 3)];
-+
-+      const L = (n) => { const v = dev0().vis; info.notes.push(n + ' gBroken ' + dev0().gBroken + ' light ' + v.lightDv.uI.toFixed(3) + ' motes ' + v.moteDv.uI.toFixed(3) + ' web ' + v.web.uInner.toFixed(3) + ' day ' + D.U.uDaylight.value.toFixed(2)); };
++      const wait = (n) => { for (let i = 0; i < n; i += 4) { step(4); } };
++      setLight(false);
++      T({ w: 0 }); wait(200);
 +      const run = (n) => { for (let i = 0; i < n; i++) { step(1); renderer.render(scene, cam); } };
-+      setLight(false); T({ w: 0.2 }); S(0, 4.4, 0, 14, 2.6, 0.02, 200, 'day, running'); L('day running');
-+      T({ on: false, broken: true }); run(200); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'day, broken 200 frames'); L('day broken');
-+      setLight(true); step(1500); run(3); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'night, still broken after 1500 frames'); L('night broken');
-+      T({ on: true, broken: false, w: 0.2 }); step(400); run(3); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'night, mended'); L('night mended');
-+      T({ on: false, broken: true }); step(300); run(3); setLight(false); step(1500); run(3); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'broken at night, now day'); L('day, broken since night');
-+      T({ on: false, broken: true }); setLight(true);
-+      return { png: sheet(cells, 4), info, cols: 4, rows: Math.ceil(cells.length / 4), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
++      T({ on: false, broken: true }, { occ: [null,null,null,null,null,null], lk: [null,null,null,null,null,null] }); for (const e of people) { e.obj.visible = false; } hideAll(true);
++      S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'broken frame 1'); run(10); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'broken +10'); run(60); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'broken +70'); run(30); S(0, 4.4, 0, 14, 0.6, 0.02, 1, 'broken +100, other side');
++      T({ w: 0.2, broken: false, on: true }, { occ: [null,null,null,null,null,null], lk: [null,null,null,null,null,null] }); run(200); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'mended, empty');
++      setLight(true); T({ on: false, broken: true }, { occ: [null,null,null,null,null,null], lk: [null,null,null,null,null,null] }); run(150); S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'night broken');
++      return { png: sheet(cells, 5), info, cols: 5, rows: Math.ceil(cells.length / 5), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
 +    }
++
 +    // 1-3 occupied: day, night, another side at night
 +    setLight(false); step(30);
 +    add(shot(midOf(so, up), dist, az, el, 40), kind + ' occupied - day');

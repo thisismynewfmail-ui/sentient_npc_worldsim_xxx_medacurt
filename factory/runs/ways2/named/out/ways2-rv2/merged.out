@@ -1,0 +1,3 @@
+ways2-rv2 test_hollow_transit rc=0 120s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235228_3323_test_hollow_transit.log
+ways2-rv2 real rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235429_5616_real.log
+ways2-rv2 test_hollow_seams rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235519_3319_test_hollow_seams.log

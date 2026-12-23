@@ -1,0 +1,25 @@
+## transit
+ways2-rv2 test_hollow_transit rc=1 151s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235054_2467_test_hollow_transit.log
+rc 1
+## seams
+ways2-rv2 test_hollow_seams rc=0 130s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235325_4459_test_hollow_seams.log
+rc 0
+## logistics
+ways2-rv2 test_hollow_logistics rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235535_7805_test_hollow_logistics.log
+rc 0
+## economy
+ways2-rv2 test_hollow_economy rc=0 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235556_8365_test_hollow_economy.log
+rc 0
+## lines
+ways2-rv2 test_hollow_lines rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235708_9821_test_hollow_lines.log
+rc 0
+## words
+ways2-rv2 test_hollow_words rc=1 79s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235714_9915_test_hollow_words.log
+rc 1
+## registry
+ways2-rv2 test_hollow_registry rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235834_10522_test_hollow_registry.log
+rc 0
+## cantor2
+ways2-rv2 test_hollow_cantor2 rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235852_10609_test_hollow_cantor2.log
+rc 0
+## plan_msg

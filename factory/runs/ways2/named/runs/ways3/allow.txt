@@ -1,0 +1,9 @@
+web/js/hollow/ways_math.js
+web/js/hollow/vessels.js
+web/js/hollow/ways.js
+web/js/hollow/index.js
+web/js/hollow/fx.js
+tests/hollow_ways_client.mjs
+tests/test_hollow_ways_client.py
+tools/hollow_ways_gallery.mjs
+docs/hollow-kinds/ways.md
