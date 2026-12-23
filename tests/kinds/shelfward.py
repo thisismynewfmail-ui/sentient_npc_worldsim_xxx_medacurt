@@ -377,6 +377,7 @@ def _jam_full(ctx):
     ctx.check(bed.act("jam_open").ok and not bed.k.slot_ok(bed.hive, bed.dev, 2) and bed.k.slot_ok(bed.hive, bed.dev, 3),
               "the kind says which niche shuts nobody in")
     bed.run(10, hive="full", every=5.0)
+    ctx.check(bed.H.devices.free_slot(bed.dev) == 3, "... and the hive's doors ask it, beat after beat (%s)" % bed.H.devices.free_slot(bed.dev))
     her = bed.put("rested", slot=2)
     bed.run(30, hive="full", every=5.0)
     ctx.check(her.held and her.slot == 3 and not bed.dev["occ"][2], "put behind the jammed grille she is led on to the next niche (%s)" % her.slot)

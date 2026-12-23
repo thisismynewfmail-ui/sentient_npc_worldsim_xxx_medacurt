@@ -8,7 +8,7 @@ a woman here but the grille: she lies down, walks her two paces, stands at the b
   Wright's service.
 * The grilles.  A lift takes LIFT_SAP of the sap main.  Under SAP_LIFT the grille that had to rise hangs open (st.g) and
   is owed a Wright's `crank`.  A grille the player jams open (st.jam) shuts nobody in until the service: the doors are
-  told so (slot_ok, dev["res"]), and a woman set down there all the same is led on to the next sound niche by the next
+  told so (slot_ok), and a woman set down there all the same is led on to the next sound niche by the next
   beat, or walks out when there is none.
 * The spouts.  Gel and water from the hive's stock (st.sp: 1 gel, 2 water); the tendon does not work in the dark: then a
   Keeper brings bowls.  With the water line low a Drone carries water.
@@ -373,7 +373,6 @@ class Shelfward(Kind):
                 g |= 1 << int(k)
         self._owe(pr)
         st["g"] = g
-        self._bar_niche(dev)                                           # (a sweep of old reservations may have cleared it)
         # 3. what the tier sounds and smells like
         n_in = len(women)
         want = clamp(turn / n_in - calm) if n_in else 0.0
@@ -529,11 +528,6 @@ class Shelfward(Kind):
             return moved
         st, pr = dev.setdefault("st", {}), self._pr(dev)
         if st.get("bled") or st.get("jam") or pr.get("housing"):
-            res = dev.get("res")
-            if isinstance(res, list):
-                for i, r in enumerate(res):
-                    if r == JAMMED:
-                        res[i] = None
             st["bled"], st["jam"], pr["housing"] = 0, 0, False
             moved = True
         return moved
@@ -743,23 +737,8 @@ class Shelfward(Kind):
             return "Someone is in it: use the tumblers."
         dev["st"]["jam"] = _bits(dev["st"].get("jam")) | 1 << i
         dev["st"]["g"] = _bits(dev["st"].get("g")) | 1 << i
-        self._bar_niche(dev)
         self._stir(self._pr(dev), "grille", H.now(), i)
         return P.Done("The grille of niche %d leans and bites. It will not come down." % (i + 1))
-
-    @staticmethod
-    def _bar_niche(dev):
-        """A niche whose grille will not come down is kept for nobody: no hand of the hive's puts anyone there."""
-        jam, res = _bits((dev.get("st") or {}).get("jam")), dev.get("res")
-        if not jam:
-            return
-        res = (list(res) if isinstance(res, list) else []) + [None] * SLOTS
-        res = res[:SLOTS]
-        for i in range(SLOTS):
-            if jam >> i & 1 and not res[i]:
-                res[i] = JAMMED
-        if res != dev.get("res"):
-            dev["res"] = res
 
     @staticmethod
     def jam_slot(dev):
@@ -874,7 +853,6 @@ class Shelfward(Kind):
 
 NICHES = frozenset(str(i) for i in range(SLOTS))
 WORDS_HEARD = ("dark", "grille", "bowl", "call")       # what a woman hears move along the tier (proc.ev: how often, when, where)
-JAMMED = "-jammed-"        # what dev["res"] holds for a niche whose grille is jammed open: nobody's name
 HEARD = {"shelfward.whisper": "whispering to the next niche", "shelfward.sing": "humming", "shelfward.comfort": "talking a neighbour down",
          "shelfward.knock": "knocking on the rib", "soc.door": "a door that stands open", "soc.route": "a way through",
          "soc.help": "someone is coming", "soc.kin": "a name from home", "soc.strike": "when to stop", "soc.count": "how the watchers walk"}
