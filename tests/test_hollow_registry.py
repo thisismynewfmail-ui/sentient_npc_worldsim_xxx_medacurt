@@ -257,15 +257,14 @@ def rows_validate():
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
     check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
-    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
-    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
-    compiled = ("verbs", "effects")
+    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (a
+    # table writes nothing into it; that its verbs and effects are the table's is test_hollow_panel_kind.py's to judge)
     for k in FACTORY:
         raw = raw_row(k)
         row, got = K._K(**raw), K.SPECS[k]
         need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
         miss = [f for f in need + ("live", "alien") if f not in raw]
-        bad = [f for f in row if f not in compiled and row[f] != got[f]] + ["no %s" % f for f in miss]
+        bad = [f for f in row if row[f] != got[f]] + ["no %s" % f for f in miss]
         bad += ["verb %s: %s, its controls say %s" % (v, c, got["verbs"].get(v)) for v, c in row["verbs"].items()
                 if got["verbs"].get(v) != c]
         bad += ["a %s row" % ("live" if got["live"] else "stub")] if got["live"] is not (raw.get("live") is True) else []
@@ -1726,15 +1725,11 @@ def dump_roundtrip():
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     ok = p.returncode == 0 and os.path.isfile(out)
     got = json.load(open(out, encoding="utf-8")) if ok else {}
-    # (a kind's panel writes its verbs and effects into its row when its class loads, panel.compile_controls: they are in
-    # this process's rows, and not in the tool's, which reads the rows alone)
-    from sentient.hollow import devices as D
-    panels = {k for k in K.SPECS if getattr(D.KINDS.get(k), "controls", None) is not None}
+    # (a kind's panel writes nothing into its row: this process, with every class loaded, dumps what the tool reads from the files)
     off = sorted({"%s.%s" % (k, f) for k in set(got) | set(d) for f in set(got.get(k) or ()) | set(d.get(k) or ())
-                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)
-                  and not (k in panels and f in ("verbs", "effects"))})
-    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump(), but for what "
-          "%d kinds' panels add as the game loads (%s)" % (len(panels), off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
+                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)})
+    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)" % (
+        off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
     _, run = _tool("dump_kindspec")
     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
