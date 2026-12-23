@@ -359,7 +359,7 @@ if (MODE === 'all') out.reg = G(() => {
     if (slots > 0) {
       const ps = Array.isArray(M.pose) ? M.pose : [M.pose];
       for (const p of ps) if (!PO.HOLD_KINDS.includes(p) && !(PO.poseNames && PO.poseNames().includes(p)) && !M.stub && !DATA.synth.includes(k)) poses.push(k + ': ' + p);
-      if (sp && M.pose !== sp.pose) poses.push(k + ': pose ' + M.pose + ' (server ' + sp.pose + ')');
+      if (sp && String(M.pose) !== String(sp.pose)) poses.push(k + ': pose ' + M.pose + ' (server ' + sp.pose + ')');
     }
     const C = DATA.classes[M.tier], b = M.budget;
     if (!C || b.draws > C.draws || b.drawsFar > C.drawsFar || b.tris > C.tris) budgets.push(k + ': ' + JSON.stringify(b) + ' in ' + M.tier);
@@ -1182,10 +1182,10 @@ def server_geometry(specs):
     centre); for each facing f."""
     from sentient.hollow import devices as HD
     HD.load_kinds()
-    out = {}
+    out, new = {}, {row[0] for row in NEW_KINDS}
     for k, sp in specs.items():
         K = HD.KINDS.get(k)
-        if not sp["live"] or not sp["slots"] or K is None:
+        if k in new or not sp["live"] or not sp["slots"] or K is None:       # (a factory kind that is live has its own ax rule: a hub, a spire, a wheel)
             continue
         per = {}
         for f in range(4):
