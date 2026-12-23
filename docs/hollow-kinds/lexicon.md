@@ -49,7 +49,7 @@ only cost is her voice, and at most three game hours.
 5. **What it is worth in town.** `slip_factor(hive, town)` is a Mask's slips there: x (1 - 0.6 lexicon) for what was
    learned, x (1 + 0.6 lie) for what was learned wrong. `noted_slip(hive, town)` notes the woman whose answers it had
    learned from; that lowers her fitness for the Well and never makes an answer harsher. Both are for the town watch to
-   call. A town's lexicon fades by 0.05 a game day.
+   call. A town's lexicon fades by 0.05 a game day while nobody from there answers.
 
 ## Her time in it
 

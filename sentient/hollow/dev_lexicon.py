@@ -325,7 +325,7 @@ class Lexicon(Kind):
             for a, b in self._spans(H, hive, dev, pr, who, t0, now) if full > 0 else ():
                 if b > a:
                     busy = True
-                    self._learn(H, hive, dev, pr, who, full * (b - a) / GH, b)
+                    self._learn(H, hive, dev, pr, who, full * (b - a) / GH, b, b - a)
                     self._turn(H, hive, dev, pr, who, full / LEARN_H * THINGS_H / GH, a, b, drones)
         if drones:
             self._lay(hive, pr, t0, now)
@@ -370,14 +370,14 @@ class Lexicon(Kind):
         for town in list(hive["eco"]["study"].get("lexicon") or ()):
             ECO.learn(hive, "lexicon", -DECAY_D * dtc / DAY, sub=town)
 
-    def _learn(self, H, hive, dev, pr, who, gain, now):
+    def _learn(self, H, hive, dev, pr, who, gain, now, secs):
         """What the horn keeps of her answers: the town's lexicon up by what she did not hold back, and the lie share of
-        it moved toward hers by as much as is new."""
+        it moved toward hers by as much as is new.  Talk that is being talked does not fade meanwhile (_fade)."""
         silence, lie = self._will(who.get("ah"))
         town = self._town(H, who["nid"], H.s.npcs.active.get(who["nid"]))
         gain *= 1.0 - SILENCE_K * silence
         had = ECO.study(hive, "lexicon", town)
-        ECO.learn(hive, "lexicon", gain, sub=town)
+        ECO.learn(hive, "lexicon", gain + DECAY_D * secs / DAY, sub=town)
         eco = hive["eco"]
         ls = eco.setdefault("lexicon_lie", {})
         ls[town] = round(clamp((f_(ls.get(town)) * had + lie * gain) / max(1e-9, had + gain)), 9)

@@ -68,9 +68,8 @@ def checks(ctx):
     was = {k: ECO.stock_of(bed.hive, k) for k in ("food", "tools", "medicine")}
     coins = f(bed.hive.get("money"))
     bed.run(GH)
-    fade = LX.DECAY_D / 24.0
     ctx.near("an hour of willing answers teaches the hive 0.08 of her town's talk", ECO.study(bed.hive, "lexicon", "tA"),
-             0.08 - fade * 0.5, tol=0.0025)
+             0.08, tol=0.0008)
     tot = bed.dev["proc"]["tot"]
     ctx.near("ten things named and sent on in that hour", sum(tot.get(k, 0) for k in LX.ROUTES), 10, tol=1.0)
     ctx.check(all(tot.get(k) for k in LX.ROUTES), "all five mouths fed, from five sorts of loot (%s)" % tot)
@@ -82,6 +81,11 @@ def checks(ctx):
     rec = [r for r in bed.eco["stats"]["routed"] if r.get("by") == "lexicon"]
     ctx.check(rec and all(r.get("owner") for r in rec), "every thing routed is remembered with whose it was (%d)" % len(rec))
     ctx.near("the hour cost her voice 0.08", her.med["hoarse"], 0.08, rel=0.03)
+
+    lex = ECO.study(bed.hive, "lexicon", "tA")
+    her.leave() if hasattr(her, "leave") else bed.H.devices.release(her.n, "freed")
+    bed.run(24 * GH, scale=20.0)
+    ctx.near("with nobody to talk, her town's talk fades by 0.05 a game day", lex - ECO.study(bed.hive, "lexicon", "tA"), LX.DECAY_D, tol=0.002)
 
     # ---- the player's own voice through the wall
     bed = ctx.bed()
@@ -101,7 +105,7 @@ def checks(ctx):
         w.pin(**pin)
         x.run(GH)
     full = ECO.study(b.hive, "lexicon", "tB")
-    ctx.near("a held tongue: the horn learns x (1 - 0.7)", ECO.study(a.hive, "lexicon", "tB") + fade * 0.5, 0.08 * 0.3, tol=0.0025)
+    ctx.near("a held tongue: the horn learns x (1 - 0.7)", ECO.study(a.hive, "lexicon", "tB"), 0.08 * 0.3, tol=0.0008)
     ctx.check(LX.lie_share(b.hive, "tB") > 0.98 and LX.slip_factor(b.hive, "tB") > 1.5,
               "a liar's town: the lexicon grows (%.3f) and every word of it is false: a Mask's slips there x %.2f"
               % (full, LX.slip_factor(b.hive, "tB")))
