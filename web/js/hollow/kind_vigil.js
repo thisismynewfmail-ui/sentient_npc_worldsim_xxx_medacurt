@@ -264,10 +264,10 @@ function lights(D, dev, v, f) {
   v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
   v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
   v.gdv.uI += glowStep((0.18 + 0.5 * on1) * dev.glowK - v.gdv.uI);
-  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit) * dev.glowK - v.eyesDv.uI);
+  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * dev.glowK - v.eyesDv.uI);
   s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
   s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
-  s.roof += glowStep((0.6 + 0.9 * k) * on1 * sh - s.roof);
+  s.roof += glowStep(((0.6 + 0.9 * k) * on1 + 0.9 * s.ripple * dev.glowK) * sh - s.roof);
   s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
   pulseStep(dev, 0.3, f);
   // the bead: every eight seconds while the relay sends, at once when a sighting goes

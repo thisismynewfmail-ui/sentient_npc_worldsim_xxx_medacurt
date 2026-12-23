@@ -11,7 +11,7 @@ import { c01, stand, arms, flinch, kickEnv, registerPose } from './poses.js';
 
 // THE PLACE, her frame, metres (x to her right, y up from the floor she stands on, z to her back: she faces -z).
 // The kind lays its perch under her hips wherever they are.
-export const PERCH = Object.freeze({ back: 0.05, drop: 0.14, shin: 0.1 });      // perched: her hips go this far back, and down
+export const PERCH = Object.freeze({ back: 0.05, drop: 0.05, shin: 0.04 });      // perched: her hips go this far back, and down
                                                                                  // by this share of her leg; her shins' slope
 const TAU = Math.PI * 2;
 const has = (m, a, b, c) => m === a || m === b || m === c;
