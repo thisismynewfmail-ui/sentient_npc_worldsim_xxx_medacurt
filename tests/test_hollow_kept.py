@@ -458,6 +458,13 @@ def crown():
     H.devices.put(n, a["id"], None, "a1")
     H.devices.put(n, b["id"], None, "a1")
     check(n.d["ahold"]["dev"] == b["id"] and bool(n.d.get("crown")), "moved on to another crowned kind she wears it still")
+    H = HS.stand_h()
+    hive = HS.v1_hive(H)
+    n = person(H)
+    H.devices.put(n, HS.device(H, hive, "loom")["id"], None, "a1")
+    m = len(H.events)
+    H.devices.release(n, "power")
+    check(not n.d.get("crown") and len(H.events) == m, "in a hive of the first kind it comes off too, and its log is as it always was")
     check(errors.counts() == {}, "crown: no error in any of it %s" % errors.counts())
 
 

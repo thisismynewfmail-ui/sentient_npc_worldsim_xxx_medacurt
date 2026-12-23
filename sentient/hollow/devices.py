@@ -2779,7 +2779,7 @@ class Devices:
         """Let out of a crowned kind, in the world (n) or out of it (rec): the crown comes off with her, quietly, whatever
         let her go - inert, her belief gone, no prise, no scar, no alarm of its own.  Freed, rescued or set down by the
         bound: holds' own way, the crown to the hand that freed her, else at her feet (CROWN_OFF_WITH).  Every other way
-        but CROWN_STAYS: back into the hive's stock, and the hive's log says why.  A kind whose own hook took it off
+        but CROWN_STAYS: back into the hive's stock, and a factory hive's log says why.  A kind whose own hook took it off
         already leaves nothing to do here."""
         d = n.d if n is not None else rec
         nid = n.id if n is not None else (rec or {}).get("id")
@@ -2798,6 +2798,8 @@ class Devices:
             hive = hive or self.H.hives.get(ah.get("hive"))
             if hive is not None:
                 _eco().put(hive, "crowns", 1)
+            if gen_of(hive) < 2:
+                return                                      # (the first hives' log stays as it was: their beat is pinned)
             self.H.log("The crown came off %s with her release from %s: %s." % (
                 self.H.name_of(nid), (KINDS.get(ah.get("kind")) or Kind).noun, CROWN_WHY.get(why, why)), (hive or {}).get("id"))
         except Exception:
