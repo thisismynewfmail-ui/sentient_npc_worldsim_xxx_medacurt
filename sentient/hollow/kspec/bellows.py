@@ -3,8 +3,8 @@
 
 ROW = dict(
     key="bellows", name="Ichor Bellows", label="Ichor Bellows", noun="the ichor bellows",
-    describe="An open ribbed bed. Dark sleeves over bone hoops press her arms and lower legs in slow waves, over her "
-             "clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.",
+    describe="An open ribbed bed. Dark sleeves over bone hoops press her arms, and her lower legs where no long cloth is in "
+             "the way, in slow waves, over her clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.",
     alien=("Uloura-Seth", "the breathing sleeves"), gen=(2,), tier="A", module="dev_bellows",
     hooks=("restart", "collect", "retune", "scores", "feel", "body_text", "safe_circuit", "scale_session"),
     deck=(2,), hall=("lower_ward", "sanguine"),

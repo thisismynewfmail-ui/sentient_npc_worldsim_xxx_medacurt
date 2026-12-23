@@ -7,7 +7,9 @@
   * her will: a woman who holds her arms stiff costs the hive up to 0.4 of it;
   * the hand: the release sequence waits for the bladder, the puncture and the back-flush spoil the bank (and conserve every
     ml), the care verbs last, no act moves her end later, the Wright's hand undoes it all;
-  * the hive: wounded aliens never raise its ichor target.
+  * the hive: wounded aliens never raise its ichor target;
+  * the model: nothing of the machine in her, under a hem or through her clothes; a holed flask runs quite dry; what is drawn is
+    seen to leave, at the pump's pace.
 """
 import math
 
@@ -15,6 +17,7 @@ from sentient.hollow import cantor as CANTOR
 from sentient.hollow import devices as DV
 from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
+from sentient.items import clothing as CLOTHES
 
 GH = 50.0
 
@@ -211,6 +214,39 @@ def will(ctx):
     ctx.near("arms held stiff cost the hive 0.4 of its ichor", b.made("ichor") / max(1e-9, a.made("ichor")), 0.6, rel=0.03)
 
 
+def senseless(ctx):
+    """No water for a woman who cannot swallow it, by the offer and by the hand."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(5)
+    her.set(thirst=0.4)
+    ctx.check(("drip", 0) in bed.offers(0) and bed.act("drip", 0).ok, "awake and thirsty she can be given water")
+    for name, c, flag in (("deeply unconscious", 0.0, True), ("just gone, her body's next tick not yet passed", 0.1, False)):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        bed.run(5)
+        her.set(thirst=0.4)
+        her.body.consciousness, her.body.unconscious = c, flag
+        t0 = her.body.thirst
+        ctx.check(not bed.act("drip", 0).ok and her.body.thirst == t0, "%s she is given none" % name)
+        why = bed.k.do_drip(bed.H, bed.hive, bed.dev, 0, None, bed.H.s.player, None)
+        ctx.check(isinstance(why, str) and "unconscious" in why and her.body.thirst == t0, "... and the hand itself refuses, saying why (%s)" % why)
+
+
+def clothed(ctx):
+    """The panel tells what the model shows: with long cloth over her calves only the arm sleeves press."""
+    for name, wear, bare in (("a long skirt", WEAR["long skirt"], False), ("a dress", WEAR["dress"], False), ("a skirt to the knee", WEAR["short skirt"], True),
+                             ("no skirt", {}, True)):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        her.n.outfit = {k: dict(x) for k, x in wear.items()}
+        bed.dev["proc"]["s"][0]["bare"] = None              # (nobody has looked yet)
+        bed.run(5)
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+        ctx.check(v["on"] and v["l_arm"] > 0 and (v["l_leg"] > 0 and v["r_leg"] > 0) == bare and ("hang slack" in v["keeps"]) == (not bare),
+                  "%s: the leg sleeves %s, and the panel says so (%s)" % (name, "press" if bare else "hang", v["keeps"]))
+
+
 def failing(ctx):
     """Her body failing eases the bed: nothing is drawn, and the panel says so."""
     bed = ctx.bed(mind=False)
@@ -351,6 +387,7 @@ if (!boxed.includes('this.boxes = []') || !boxed.includes('g.userData.boxes')) t
 fs.writeFileSync('./js/person_boxes.js', boxed);
 const THREE = await import(/from '(file:[^']*three[^']*)'/.exec(src)[1]);
 const P = await import('./js/person_boxes.js');
+(await import('./js/reg.js')).setReg({ clothes: DATA.clothes });
 const { DeviceVisuals, kindMeta } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
 const M = kindMeta('bellows'), H = 128, Y = 40, X0 = 8, chunks = new Map(), idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
@@ -366,10 +403,10 @@ for (const c of chunks.values()) D.onChunk(c);
 const dev = D.devAt(X0, Y, X0), DT = 1 / 20, W0 = new THREE.Vector3(), HAIR = ['short', 'long_straight', 'twin_tails', 'high_ponytail'];
 cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.mid); cam.updateMatrixWorld();
 let her = null;
-function sit(h, broad, hair) {
+function sit(h, broad, hair, wear = null) {
   if (her) { game.scene.remove(her.obj); if (her.model.dispose) her.model.dispose(); }
   her = { id: 'w0', obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, h };
-  her.model = new P.HumanModel(Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: HAIR[hair] }, face: {}, outfit: {}, seed: 909, form: 'slim' },
+  her.model = new P.HumanModel(Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: HAIR[hair] }, face: {}, outfit: wear || {}, seed: 909, form: 'slim' },
     broad ? { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 } } : {}));
   her.obj.add(her.model.group); game.scene.add(her.obj); game.entities.map.set('w0', her);
 }
@@ -403,6 +440,7 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
     m.group.updateWorldMatrix(true, true); v.grp.updateWorldMatrix(true, true);
     for (const R of [v.rings, v.memb]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); if (!(Math.abs(m4.determinant()) > 1e-7)) out.flat++; }
     for (let n = 0; n < 24; n++) { v.memb.getMatrixAt(n, m4); const r = Math.hypot(...m4.elements.slice(0, 3)); inv.copy(m4).invert(); for (const s of hard) { if (s.y < 0.5) continue; q.copy(s).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1.02) out.sleeve = Math.max(out.sleeve, Math.round((1.02 - rr) * r * 1000)); } }
+    { const rl = []; for (let n = 51; n < v.rings.count; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) rl.push(x.applyMatrix4(m4)); } out.rollTop = Math.max(...rl.map((x) => x.y)); her.model.j.kneeL.localToWorld(q.set(0, -0.8, her.model.B.legD / 2)); D._toLocal(dev, q, q); out.knee = Math.max(out.knee || 0, Math.abs(q.y - out.rollTop)); }
     for (let k = 0; k < per; k++) out.lineX = Math.max(out.lineX, Math.round(TH.array[k * 3] * 1000));
     m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let w = o; w; w = w.parent) if (!w.visible) return;
       let nm = o; while (nm && !m.j[nm.name]) nm = nm.parent; const joint = nm ? nm.name : '?'; inv.copy(o.matrixWorld).invert().multiply(v.grp.matrixWorld);
@@ -415,12 +453,41 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
       } });
   });
 }
+// long clothes: nothing of the machine under a hem, in the cloth or through it. A skirt's rings are ring() quads (person.js Skirt): each
+// stretch between two of them is a six-sided block; a point is so deep in it as it is from the nearest of its four walls
+const RP = D.S.g.belRing, ringPts = sample(RP, 2); out.cloth = {}; out.limp = []; out.elbow = [];
+const inCloth = (sk, mw) => { const A = sk.geo.attributes.position, seg = [], g = (i) => new THREE.Vector3(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(mw);
+  for (let k = 0; k < sk.segs; k++) { const w = []; let mid = new THREE.Vector3(); const c = []; for (let f = 0; f < 4; f++) for (let i = 0; i < 4; i++) c.push(g((k * 8 + f * 2) * 4 + i)); for (const x of c) mid.add(x); mid.multiplyScalar(1 / 16);
+    const face = (a, b, d, wall) => { const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize(); if (n.dot(mid.clone().sub(a)) > 0) n.negate(); w.push([n, a, wall]); };
+    for (let f = 0; f < 4; f++) { face(c[f * 4], c[f * 4 + 1], c[f * 4 + 2], 1); face(c[f * 4], c[f * 4 + 2], c[f * 4 + 3], 1); }
+    face(c[0], c[1], c[4 + 1], 0); face(c[3], c[2], c[4 + 2], 0); seg.push(w); }
+  return (x) => { let best = 0; for (const w of seg) { let d = 9; for (const [n, a, wall] of w) { const e = -(n.x * (x.x - a.x) + n.y * (x.y - a.y) + n.z * (x.z - a.z)); if (e <= 0) { d = 0; break; } if (wall) d = Math.min(d, e); } if (d > best) best = d; } return best * 1000; }; };
+for (const h of DATA.heights) for (const broad of [0, 1]) for (const name in DATA.wear) for (const [mode, sg] of DATA.modes) {
+  sit(h, broad, 1, DATA.wear[name]);
+  run(mode, sg, 80, (i) => {
+    if (i < 50 || i % 13) return;
+    const m = her.model, tag = [h, broad ? 'broad' : 'slim', name, mode].join(' '); m.group.updateWorldMatrix(true, true); v.grp.updateWorldMatrix(true, true);
+    if (!m.skirts.length) throw new Error(tag + ': no cloth on her: the check would prove nothing');
+    for (const sk of m.skirts) { const deep = inCloth(sk, new THREE.Matrix4().copy(v.grp.matrixWorld).invert().multiply(sk.mesh.matrixWorld));
+      const put = (what, pt) => { const d = deep(pt); if (d > 3) worst(out.cloth, what, d, tag + ' at ' + pt.toArray().map((x) => x.toFixed(2)).join(' ')); };
+      for (const [nm, R, step] of [['ring', v.rings, 1], ['skin', v.memb, 1]]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); const w = nm === 'skin' ? 'sleeve ' + Math.floor(n / 6) : n < 28 ? 'hoop ' + Math.floor(n / 7) : n < 39 ? 'bladder' : n < 51 ? 'hose ' + Math.floor((n - 39) / 3) : 'roll'; for (const x of ringPts) put(w, q.copy(x).applyMatrix4(m4)); }
+      for (let k = 0; k < TH.count; k++) put('thread ' + Math.floor(k / per), q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]));
+      for (const x of hard) put('bone', x); for (const x of hide) put('hide', x); }
+    v.memb.getMatrixAt(15, m4); out.limp.push([name, m4.elements[12], m4.elements[13]]);
+    for (let n = 12; n < 24; n++) { v.memb.getMatrixAt(n, m4); inv.copy(m4).invert(); const r = Math.hypot(...m4.elements.slice(0, 3)); for (const x of hard) { q.copy(x).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1) out.sleeve = Math.max(out.sleeve, Math.round((1 - rr) * r * 1000)); } }
+  });
+}
+sit(1.67, 0, 0);
 // her line while it is in, the holed flask, the burst crown, the empty bed
-const levels = () => { const t = v.juice.attributes.aT.array, L = v.fluid.uLevel, n = [0, 0, 0, 0, 0]; const base = D.S.g.belFluid.attributes.aT.array; for (let i = 0; i < t.length; i++) if (t[i] <= L + 0.012) n[Math.min(4, Math.floor(base[i]))]++; return n; };
+const levels = () => { const t = v.juice.attributes.aT.array, L = v.fluid.uLevel, n = [0, 0, 0, 0, 0]; for (let i = 0; i < t.length; i++) if (t[i] <= L + 0.012) n[Math.floor(i / (t.length / 5))]++; return n; };       // (a flask is a fifth of the vertices, in order: what its aT says is the thing judged)
 const shown = (i) => { const o = i * per * 3, a = TH.array; return Math.hypot(a[o] - a[o + 3], a[o + 1] - a[o + 4], a[o + 2] - a[o + 5]) > 1e-4; };       // (has it any thickness)
 tile.st = { ...tile.st, fl: 0.9 }; dev.st = tile.st; run('endure', 0, 200); out.full = levels(); out.leak0 = shown(6);
 dev.st = { ...dev.st, punct: 1 }; run('endure', 0, 200); out.half = levels(); run('endure', 0, 300); out.holed = levels(); out.leak1 = shown(6); out.cracked = v.glass.geometry === D.S.g.belCrack;
 dev.st = { ...dev.st, punct: 0 }; run('endure', 0, 300); out.mended = levels(); out.leak2 = shown(6);
+// the beads: aT falls as they run. The vein's (7) and the threads' go with the pump and stand still without it
+{ const A = v.thread.geometry.attributes.aT.array, ran = (k, n) => { let d = 0, was = A[k * per]; run('endure', 0, n, () => { const now = A[k * per]; if (now < was) d += was - now; was = now; }); return d; };
+  const save = dev.st; run('endure', 0, 100); out.vein1 = ran(7, 40); dev.st = { ...save, wv: 0.5 }; run('endure', 0, 100); out.veinHalf = ran(7, 40); dev.st = { ...save, wv: 0, pr: 0 }; run('endure', 0, 200); out.vein0 = ran(7, 40); out.veinShown = shown(7);
+  let lo = 9; for (let k = 7 * per; k < 8 * per; k++) lo = Math.min(lo, TH.array[k * 3 + 1]); out.veinLow = lo; dev.st = save; run('endure', 0, 100); }
 D.onFx({ t: 'fx', kind: 'hollow_jam', pos: [dev.mid.x, dev.mid.y, dev.mid.z] }); out.kick = v.s.kick;
 dev.st = { ...dev.st, back: 1, wv: 0, pr: 0 }; run('endure', 0, 2); out.spill = shown(1); out.stumps = v.glass.visible && v.glass.geometry === D.S.g.belStumps; run('endure', 0, 200); out.dry = shown(1);
 // the line drawn out of her arm; no power
@@ -435,10 +502,20 @@ console.log(JSON.stringify(out));
 """
 
 
+WEAR = {
+    "long skirt": {"outer_bottom": {"k": "cloth:long_skirt", "col": "#5a3a48"}, "inner_top": {"k": "cloth:blouse", "col": "#d8d0c0"}},
+    "dress": {"outer_top": {"k": "cloth:work_dress", "col": "#4a5a3a"}},
+    "short skirt": {"outer_bottom": {"k": "cloth:SHORT", "col": "#5a3a48"}},
+}
+WEAR["short skirt"]["outer_bottom"]["k"] = "cloth:" + next(k for k, t in sorted(CLOTHES.client_templates().items())
+                                                            if (t.get("shape") or {}).get("kind") == "skirt" and (t.get("shape") or {}).get("length") == "knee")
+
+
 def model(ctx):
     """The machine and the woman in it never pass through each other; her line stays at her own side; what the hive's state says
     is to be seen on the crown."""
-    r = ctx.node(MODEL_JS, {"heights": [1.5, 1.67, 1.92], "hair": [1, 2], "modes": [["endure", 0], ["struggle", 1], ["panic", 1]]}, timeout=240)
+    r = ctx.node(MODEL_JS, {"heights": [1.5, 1.67, 1.92], "hair": [1, 2], "modes": [["endure", 0], ["struggle", 1], ["panic", 1]],
+                            "clothes": CLOTHES.client_templates(), "wear": WEAR}, timeout=400)
     if r is None:
         ctx.check(True, "(Node is not installed: the model is not looked at)")
         return
@@ -449,6 +526,15 @@ def model(ctx):
     ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
     ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))
     ctx.check(r["flat"] == 0, "every pleat and hoop is really there (%d with no size)" % r["flat"])
+    ctx.check(not r["cloth"], "in a long skirt, a dress or a skirt to the knee, at three heights, slim and broad: no hoop, pleat, hose, bone or hide under "
+              "the hem or through the cloth (%s)" % r["cloth"])
+    limp = [x for x in r["limp"] if x[0] != "short skirt"]
+    ctx.check(limp and all(abs(x[1]) > 0.62 and x[2] < 0.6 for x in limp) and all(abs(x[1]) < 0.3 for x in r["limp"] if x[0] == "short skirt"),
+              "... where cloth hides her calves the leg sleeves hang over the rails; to the knee, they are on her")
+    ctx.check(r["knee"] < 0.03, "the roll is swollen just as high as her knees, whatever her height (%.3f m off)" % r["knee"])
+    ctx.check(r["vein1"] > 0.5 and 0.35 < r["veinHalf"] / r["vein1"] < 0.65 and r["vein0"] < 0.01 and r["veinShown"] and r["veinLow"] < 0.05,
+              "the ichor is seen to leave by the vein into the floor, at the pump's pace, and stands when it stands (%.2f, %.2f, %.3f m in 2 s)"
+              % (r["vein1"], r["veinHalf"], r["vein0"]))
     ctx.check(r["full"][0] > 0 and not r["leak0"] and 0 < r["half"][0] < r["full"][0] and r["holed"][0] == 0 and r["holed"][1:4] == r["full"][1:4] and r["leak1"]
               and r["cracked"], "a holed tank: one flask split, run dry in twenty seconds, a thread falling from it; the others stand (%s %s %s)" % (r["full"], r["half"], r["holed"]))
     ctx.check(r["mended"] == r["full"] and not r["leak2"], "... and mended it fills again (%s)" % r["mended"])
@@ -460,7 +546,7 @@ def model(ctx):
 
 
 def checks(ctx):
-    for part in (numbers, out_of_her, one_rule, marks, drip, dry_mouth, fast, bladder, will, failing, hand, loot, resume, wounds, model):
+    for part in (numbers, out_of_her, one_rule, marks, drip, dry_mouth, fast, bladder, will, senseless, clothed, failing, hand, loot, resume, wounds, model):
         part(ctx)
     ctx.check(DV.KINDS["bellows"].stasis is False and not any(t[0] in ("chest", "abdomen", "pelvis") for t in DV.KINDS["bellows"].touches),
               "the sleeves touch her arms and lower legs, nothing else")

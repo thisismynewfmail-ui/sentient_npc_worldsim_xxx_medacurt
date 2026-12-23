@@ -6,8 +6,8 @@ The Hollow call it Uloura-Seth, "the breathing sleeves".
 
 ## What it is
 
-An open ribbed bed. Dark sleeves over bone hoops press her arms and lower legs in slow waves, over her clothes; a fine
-line draws plasma, the hive's ichor is filtered from it, and the rest goes back.
+An open ribbed bed. Dark sleeves over bone hoops press her arms, and her lower legs where no long cloth is in the way, in
+slow waves, over her clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.
 
 The Hollow mend in a bath of ichor - the clear fraction of human plasma, carrying a trace of lumen. Rows of women lie on
 open ribbed beds while segmented sleeves of dark membrane over bone hoops - like huge ribbed caterpillars - breathe in
@@ -25,7 +25,7 @@ Hollow never draws more from the women.
 * **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
   itself a new machine.
 * **Places and pose:** 1, lying (supine, a bolster under the knees, arms and lower legs in the sleeves over her
-  clothes).
+  clothes; in a long skirt, dress, robe or coat only her arms).
 * **Tended by:** Drones (flasks to the niches), Keepers, Wrights; wounded units at the niches.
 
 * **Where she lies:** the anchor block is the bed's head. Whatever her height, the top of her head lies at the same place
@@ -61,7 +61,7 @@ a game hour's (50 clock seconds).
 |---|---|---|
 | Pressure governor, Sleeve wave rate | care | down to 0.3 of the hive's. Slower waves draw less, and her session still ends when it would have |
 | Return the last draw | care | the bladder runs back and stays empty for the rest of her session |
-| Open the drip a little | care | her thirst down by 0.12, from the cisterns |
+| Open the drip a little | care | her thirst down by 0.12, from the cisterns; refused while she is unconscious |
 | Settle the line in her elbow | care | an align lock; the better it sits, the less it troubles her |
 | Free her | release | open the bleed valve, let the bladder empty, withdraw the line, open the four latches |
 | Spring the latches | release | the override: all of that at once, loudly |
@@ -92,19 +92,25 @@ One long-bodied thing lying on its back. A knuckled spine creeps out of the floo
 behind her head, where it splits into claws; each claw holds one of the five flasks in a dark cup. Ribs stand open along both
 sides, no two alike: some arch up to the rails, some lie splayed and low, one pair rears, one has broken and is splinted. Skin
 hangs torn between them in two places. She lies on a dry black hide in two halves, laced to each other over a gap; it ends at
-her shoulders, and behind that her head hangs free in an open cradle of thin ribs. A mound of roots covers the place where the
-thing grows out of the floor.
+her shoulders, and behind that her head hangs free in an open cradle of thin ribs. Six bony toes grip the
+floor under the crest. The roll under her knees swells until it carries them, whatever her height.
 
 The four sleeves are veined skin over bone hoops, bent with her elbow; each is fed by a black hose that comes from the bladder
 under the bed and over the rail. The wave is a squeeze that climbs each limb a quarter behind the last. With nobody in them the
-sleeves lie slack on the hide. Without power the wave stands still.
+sleeves lie slack on the hide. Nothing ever goes under a hem or round it: where cloth hides her calves the two leg sleeves hang
+over the rails by their hoses like shed skins, the roll sinks away under the cloth, and the sleeves on her arms begin where the
+cloth ends. The panel says so. Without power the wave stands still.
 
-The knot behind her head sends a hair-fine thread up to each flask. Her own line runs from the inside of her left elbow out over the
+The way of the ichor can be followed without a word: her blood goes out by the line, the clear drops climb a hair-fine thread from
+the knot behind her head to each flask, and from the crest a black vein with a cord of light on its back runs them down into the
+floor, to the hive's bank. The drops run at the pump's own pace, a large one about every breath, and stand where they are when it
+stands. (So the kind has no `in`, and its `out` is the place behind the crest where a full flask is lifted off.) Her own line runs from the inside of her left elbow out over the
 rail to a port on her left side, never over her; drawn out, it is let back to the port and hangs there. A holed tank shows on the
-crown: one flask is split, runs dry in twenty seconds, and a thread falls from it to the floor. A burst crown is five jagged
+crown: one flask is split, runs quite dry in twenty seconds, and a thread falls from it to the floor. A burst crown is five jagged
 stumps that spill until they have run out. A jam, or a flask lifted, shakes the whole animal for a moment.
 
-Near: 6 draws, under 8,000 triangles. Far: the body and the fluid of the flasks, which burn brighter with distance. Heard close
+Near: 6 draws, under 8,000 triangles. Past 24 m: one pale line (foot, rails, crest), the dark bed
+in it, and the fluid of the flasks, which burns brighter with distance: 3 draws. Heard close
 by: two reeds that breathe with the wave and a low heave from the bladder; the effects are `hollow_flask` (flasks lifted or
 burst) and `hollow_jam`.
 

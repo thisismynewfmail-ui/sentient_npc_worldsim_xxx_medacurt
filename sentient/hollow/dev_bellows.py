@@ -1,7 +1,7 @@
 """The Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): block 500, deck 2.
 
 An open ribbed bed.  Four sleeves of dark membrane on bone hoops, two for her arms and two for her lower legs, press in
-slow waves over her clothes.  One fine line in the inner elbow draws her blood through a membrane; the clear fraction it
+slow waves over her clothes; where long cloth lies over her calves the leg sleeves hang slack over the rails.  One fine line in the inner elbow draws her blood through a membrane; the clear fraction it
 keeps is the hive's ichor, and the rest goes back.
 
 One rule moves her body, the ledger and the panel: Bellows.ahead(), in closed form, so a second, a background beat and the
@@ -64,7 +64,7 @@ VIAL_ML = 50.0
 VIALS = 2                          # a player's hands are quick, not that quick
 MEND_H = 6.0                       # an unseen Wright patches a holed tank and a burst crown by then
 FRESH = {"who": None, "ichor_ml": 0.0, "bladder_ml": 0.0, "valve": False, "out": False, "short": False, "why": None,
-         "snug": 0.0}
+         "snug": 0.0, "bare": None}          # bare: no cloth over her calves (None: nobody has looked yet)
 LIMBS = (("l_arm", "Left arm"), ("r_arm", "Right arm"), ("l_leg", "Left lower leg"), ("r_leg", "Right lower leg"))
 WHY_WORDS = {"full": "the session's three hundred is drawn", "thirst": "she is too dry", "plasma": "her plasma is low",
              "pressure": "her blood pressure is low"}
@@ -78,6 +78,27 @@ ST = {"wv": 0.1, "pr": 0.1, "fl": 0.05, "punct": 0, "back": 0}
 def toward(v, to, up, down, secs):
     """v moved toward `to` in secs, at `up` or `down` a clock second."""
     return min(to, v + up * secs) if v < to else max(to, v - down * secs)
+
+
+SENSELESS = "She is unconscious. Water would go down the wrong way."
+
+
+def out_cold(n):
+    """Nobody can drink like this: unconscious, or so nearly that her body's next tick will say so."""
+    return bool(n.body.unconscious) or n.body.consciousness < 0.25
+
+
+def bare_calves(n):
+    """No long cloth over her lower legs, so the leg sleeves can go round them (kind_bellows.js clothed() reads the same off her
+    model: more than 0.3 of the calf hidden and they hang over the rails)."""
+    for inst in (getattr(n, "outfit", None) or {}).values():
+        sh = DV._shape(inst)
+        if sh.get("kind") in ("dress", "robe", "gown", "skirt", "coat") or sh.get("skirt"):
+            if sh.get("length") in DV._LONG or sh.get("length") == "capri":
+                return False
+        elif sh.get("kind") == "apron" and sh.get("waist"):
+            return False
+    return True
 
 
 @register
@@ -226,7 +247,7 @@ class Bellows(Kind):
     # ------------------------------------------------------------------------------------------------ her, in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         s = self.place(dev, slot, n.id)
-        s.update(FRESH, who=n.id)
+        s.update(FRESH, who=n.id, bare=bare_calves(n))
         ah["ichor_ml"] = 0.0
         st = dev.setdefault("st", {})
         if (dev.get("proc") or {}).get("valve") and not st.get("back"):
@@ -241,6 +262,8 @@ class Bellows(Kind):
             settle(H, n, now, now - f_(ah.get("last", now), now))
         s = self.place(dev, slot, n.id)
         s["ichor_ml"] = max(f_(s["ichor_ml"]), f_(ah.get("ichor_ml")))     # (one count, kept in two places)
+        if s.get("bare") is None:                         # (put in out of the world: read when she is first seen)
+            s["bare"] = bare_calves(n)
         ran = bool(s.get("ran"))
         held = f_(s.get("bladder_ml"))
         if not s.get("why") and s.get("ran") and b.sys_bp < SYS_STOP:
@@ -596,7 +619,8 @@ class Bellows(Kind):
         room = CAP_ML - s["ichor_ml"]
         limb = {}
         for i, (k, _) in enumerate(LIMBS):                       # (the four sleeves run a quarter wave apart)
-            limb[k] = round(clamp(press * (0.55 + 0.45 * math.sin(math.tau * (hz * now + i * 0.25)))), 2) if on else 0.0
+            slack = i > 1 and s.get("bare") is False         # (cloth over her calves: that sleeve hangs over the rail)
+            limb[k] = round(clamp(press * (0.55 + 0.45 * math.sin(math.tau * (hz * now + i * 0.25)))), 2) if on and not slack else 0.0
         if not nid:
             keeps = "Nobody lies here."
         elif s["why"]:
@@ -615,6 +639,8 @@ class Bellows(Kind):
             keeps = "She pulls against the hoops: the waves break on her arms and the flasks fill slower."
         elif sat < 0.9:
             keeps = "The cisterns are low. The drip gives back only part of what the draw takes."
+        elif s.get("bare") is False:
+            keeps = "Slow waves up her arms. The two leg sleeves hang slack over the rails: there is cloth in their way. A drop goes up the line about every breath."
         else:
             keeps = "Slow waves, wrist to shoulder and ankle to knee. A drop goes up the line about every breath."
         slow = [{"what": "Power on this deck", "share": self.pct(ECO.power_factor(hive, dev) if ECO.is_v2(hive) else 1.0)},
@@ -629,6 +655,7 @@ class Bellows(Kind):
         pts.append([12.0, pts[-1][1]] if pts[-1][0] < 12.0 else [12.01, pts[-1][1]])
         return {
             "occ": nid, "valve": s["valve"], "out": s["out"], "bladder": round(bl, 1), "short": s["short"], "why": s["why"],
+            "senseless": n is not None and out_cold(n),
             "on": on, "ml": s["ichor_ml"], "stopped": not on, "snug": round(f_(s.get("snug")), 2), "thirst": thirst,
             "limbs": limb, "l_arm": limb["l_arm"], "r_arm": limb["r_arm"], "l_leg": limb["l_leg"], "r_leg": limb["r_leg"],
             "keeps": keeps,
@@ -704,6 +731,8 @@ class Bellows(Kind):
         n = H.s.npcs.active.get(dev["occ"][slot])
         if n is None:
             return T.WHY["far"]
+        if out_cold(n):                                  # (LESSONS 120: no water for a woman who cannot swallow it)
+            return SENSELESS
         n.body.thirst = max(0.0, n.body.thirst - 0.12)
 
     def do_seat(self, H, hive, dev, slot, arg, by, conn):
@@ -757,7 +786,7 @@ class Bellows(Kind):
             "held": [
                 W.section("sleeves", "The four sleeves", [
                     W.bars("limbs", "Sleeve pressure", items=[(k, lab, "fn:" + k) for k, lab in LIMBS], scope="slot",
-                           tip="Each hoop closes a little after the one below it. They press through her clothes, never harder than this scale."),
+                           tip="They press through her clothes, never harder than this scale. A sleeve with cloth in its way hangs slack over the rail."),
                     W.wave("breath", "One wave, wrist to shoulder", src="fn:wave", shape="breath", scope="slot"),
                     W.dial("press"), W.dial("wave")]),
                 W.section("body", "Her blood", [
@@ -806,7 +835,7 @@ class Bellows(Kind):
             Verb("retlast", "care", on="slot", label="Return the last draw", tip="Her blood runs back, and the bladder stays empty after.",
                  when=lambda c: None if c.v["bladder"] > 1.0 and not c.v["short"] else "The bladder is empty." if c.v["bladder"] <= 1.0 else "It is running back."),
             Verb("drip", "care", on="slot", label="Open the drip a little", cd=100.0, draws={"water": 0.03},
-                 when=lambda c: None if c.v["thirst"] > 0.05 else "She is not thirsty."),
+                 when=lambda c: SENSELESS if c.v["senseless"] else None if c.v["thirst"] > 0.05 else "She is not thirsty."),
             Verb("seat", "care", on="slot", label="Settle the line in her elbow", when=lambda c: "The line is out." if c.v["out"] else None),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look")),
             Verb("tap", "care", on="slot", label="Tap the bed's rib", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
