@@ -89,7 +89,12 @@ class Vals(dict):
         self.tone = f_(m.get("tone"), 0.8) if isinstance(m, dict) else 0.8
 
     def get(self, key, d=None):
-        return self[key] if key in VALUES else d
+        f = VALUES.get(key)
+        if f is None:
+            return d
+        if key not in self:
+            self[key] = f(self)
+        return self[key]
 
     def __missing__(self, key):
         v = self[key] = VALUES[key](self)
@@ -615,8 +620,7 @@ class Drover(DV.Kind):
         locks=[Lock("shutter", "timing", label="The shutters' catch", verb="louvre", found=0.0),
                Lock("cuff", "align", on="slot", label="The pad under her cuff", verb="pad", found=0.0)],
         override="Spring every cuff", overload=True, hive_verbs=("unjam", "restart", "retune"),
-        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "", "fn:tone"), ("energy", "Energy", "", "fn:energy"), ("laps", "Laps", "", "fn:laps")],
-                 "names": None},
+        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "", "fn:tone"), ("energy", "Energy", "", "fn:energy")], "names": None},
         vit=("hr", "pain", "stress", "energy", "con"), states={"seated": ("they sit", 1), "ratchet": ("ratcheted", 1)},
         cos=[Cos("arms", "color", "Arm glow", "#9fe8b0"), Cos("haze", "range", "Shaft haze", 0.4, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"arms": "#9fe8b0", "haze": 0.4}, "Dawn": {"arms": "#ffd8a0", "haze": 0.6}, "Clear": {"arms": "#c8f0ff", "haze": 0.1}},
