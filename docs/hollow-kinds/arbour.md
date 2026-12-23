@@ -92,7 +92,11 @@ machine stands one cell in front of its anchor.
 * **The bands** go over the cage from hooks under the board's rim; loosened (`tie` 0) they hang from the hooks.
 * **The healer's bar** lies under her palms; two cords go from it to the ends of the cage. With nobody there it lies on the rim.
 * **The way out is seen step by step:** the bands hang, the fingers fold up, the cage opens as she is let go.
-* **The vein** along the spine and the gland on the foot rib follow the deck's power. The Looks' `Resin glow` colours them and
+* **The rack** on the foot rib shows its true number of pieces: rolls of clot-silk on a peg, splints on the hook below. What the
+  mending takes, a finger brings: it goes to the rack, carries the piece over her feet and lays it on the limb (at the arm on
+  the healer's side it holds it out to the healer). What a hand takes slides off, what a Drone brings slides on.
+* **The vein** along the spine follows the deck's power, and runs bright and quick while the resin goes from the gland on the
+  foot rib to the cage. The Looks' `Resin glow` colours the vein and
   the amber.
 
 ## What it never does
@@ -128,6 +132,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `clue` | 0 | where the two rings of the set belong |
 | `tie` | 0 | the bands drawn (1) or hanging (0) |
 | `silk` | 0 | the limb last bound in clot-silk, as `lim` |
+| `roll`, `spl` | 0 | the rolls of clot-silk (0..4) and the splints (0..2) on the rack |
 
 Its files: `sentient/hollow/kspec/arbour.py`, `sentient/hollow/dev_arbour.py`, `sentient/hollow/klines/arbour.py`,
 `web/js/hollow/kind_arbour.js`, `web/js/hollow/pose_arbour.js`, `tests/kinds/arbour.py`. The design: plan.md WP-D2.5,

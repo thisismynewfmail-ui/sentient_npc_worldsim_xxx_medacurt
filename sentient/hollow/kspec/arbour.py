@@ -21,8 +21,8 @@ ROW = dict(
     heat=0.01, mult=("hands",), tray={"medicine": 2, "clotsilk": 4},
     # lim: the limb in the cage (0 none, 1 left forearm, 2 right forearm, 3 left shin, 4 right shin); knit: her worst break;
     # cg: how far the cage has closed; fing: how busy the fingers are; tie: the cage's bands drawn (1) or hanging (0); silk: the
-    # limb last bound in clot-silk (as lim)
-    st={"lim": 0, "knit": 0.05, "cg": 0.25, "fing": 0.25, "clue": 0, "tie": 0, "silk": 0},
+    # limb last bound in clot-silk (as lim); roll, spl: the rolls of silk and the splints on the rack
+    st={"lim": 0, "knit": 0.05, "cg": 0.25, "fing": 0.25, "clue": 0, "tie": 0, "silk": 0, "roll": 0, "spl": 0},
     session={"kind": "stay"},
     exit=[([["ah.slot", "==", 0], ["ah.mended", "==", 1]], ("rest", "berth"), "mended"),
           ([["ah.slot", "==", 0], ["ah.trunk", "==", 1]], ("cradle",), "not the limbs"),

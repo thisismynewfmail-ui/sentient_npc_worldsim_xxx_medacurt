@@ -332,6 +332,19 @@ def checks(ctx):
     ctx.check(b.do("carry") is True and b.used("medicine") == m and b.tray("medicine") == 0.0, "a dressing brought is a dressing, nothing else")
     ctx.check(b.do("splint") is True, "a splint brought to the rack")
     ctx.near("the rack has it", b.tray("medicine"), 1.0, tol=1e-6)
+    b.run(2)
+    ctx.check((b.dev["st"]["roll"], b.dev["st"]["spl"]) == (int(b.tray("clotsilk")), 1), "the rack shows its true number of pieces (%s)" % b.dev["st"])
+    b = ctx.bed()
+    b.nominal()
+    b.tray("clotsilk", 3.0)
+    b.tray("medicine", 1.0)
+    b.run(2)
+    was = b.dev["st"]["roll"]
+    patient(b, "l_shin", bleed=0.2)
+    b.run(2)
+    ctx.check(was == 3 and b.dev["st"]["roll"] == 2 and b.dev["st"]["silk"] == 3, "a roll leaves the rack for the limb it binds (%d, %s)" % (was, b.dev["st"]))
+    b.run(60, until=lambda *a: rec(b)["ph"] == "knit")
+    ctx.check(b.dev["st"]["spl"] == 0, "and the splint for the break it holds (%s)" % b.dev["st"])
 
     # 12. the way out is seen on the machine step by step: the bands hang, then the fingers fold, then the cage opens with her
     b = ctx.bed()

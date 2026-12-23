@@ -562,6 +562,9 @@ class Arbour(Kind):
         st["lim"] = r["lim"] if ph != "idle" else 0
         st["knit"] = round(v[4], 3) if v and ph == "knit" else 0.0
         st["silk"] = r["silk"]
+        tray = tray_of(dev)                                   # (the rack's true number of pieces: seen coming and going)
+        st["roll"] = max(0, min(4, int(num(tray.get("clotsilk")) + 1e-6)))
+        st["spl"] = max(0, min(2, int(num(tray.get("medicine")) + 1e-6)))
         # the way out is seen step by step: the bands hang first (tie), then the fingers fold, and the cage opens with her
         st["tie"] = 1 if r["bands"] else 0
         if r["open"]:
@@ -573,7 +576,7 @@ class Arbour(Kind):
         st["fing"] = 0.0 if ph == "idle" or r["lift"] or not ECO.running(dev) else 0.25 if ph == "knit" or not r["bands"] else 1.0
         r["act"] = bool(on and ph != "idle")
         dev["proc"]["wait"] = bool(on and ph == "knit" and not r["cast"])
-        tell(H, dev, {"lim": 0, "knit": 0.05, "cg": 0.1, "fing": 0.2, "clue": 0, "tie": 0, "silk": 0})
+        tell(H, dev, {"lim": 0, "knit": 0.05, "cg": 0.1, "fing": 0.2, "clue": 0, "tie": 0, "silk": 0, "roll": 0, "spl": 0})
 
     def work(self, H, hive, dev, dtc, now):
         occ = occ_of(dev)

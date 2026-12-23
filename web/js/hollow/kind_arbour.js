@@ -55,7 +55,9 @@ const REST = [[-0.24, 1.98, -1.0], [-0.24, 1.93, -1.24]];    // the cage with no
 const HB = 0.125, LB = 0.24;                                 // (built for this half and this length; scaled a little to her limb)
 const sq = (a, h) => { const s = Math.sin(a), c = Math.cos(a); return [h * Math.sign(s) * Math.abs(s) ** 0.38, h * Math.sign(c) * Math.abs(c) ** 0.38]; };
 const HINGE = HB * 1.1;
-const SKIN = { shell: N * 3, bar: N * 3 + 2, wrap: N * 3 + 3, prop: N * 3 + 4 };
+const SKIN = { shell: N * 3, bar: N * 3 + 2, wrap: N * 3 + 3, prop: N * 3 + 4, rack: N * 3 + 5, held: N * 3 + 7 };
+// the rack: a peg of bone with the rolls of clot-silk on it, and the hook below where the splints lie; the way a finger brings one
+const PEG = [0.66, 1.14, -2.18], PITCH = 0.066, HOOK = [0.6, 0.975, -2.0], WAY = [-0.25, 1.9, -1.6], SPLINT = 0.27;
 // one finger bone: a waisted shaft between two knuckled heads (the last ends in a blunt pad: these hands set bones)
 const phalanx = (L, r, last, k, near) => sweep([[0, 0, 0], [0.016, L * 0.5, 0.01], [0, L, 0]], (t) => r * (0.66 + 0.85 * Math.exp(-(((t - 0.07) / 0.09) ** 2)) + (last ? 0.62 : 0.55) * Math.exp(-(((t - 0.94) / 0.08) ** 2))) * (t < 0.01 || t > 0.99 ? 0.6 : 1),
   { radial: near ? 5 : 4, cap: true, aK: k, profile: FLAT(0.82), ts: near ? [0, 0.05, 0.14, 0.26, 0.76, 0.93, 1] : [0, 0.1, 0.5, 1] });
@@ -83,6 +85,8 @@ function moving(near) {
   // the prop under a raised limb: a forked bone 1 high, its fork the cradle
   out.push(sweep([[0, 0, 0], [0.02, 0.5, 0], [0, 0.9, 0]], (t) => 0.034 - 0.014 * Math.sin(Math.PI * t), { radial: near ? 6 : 4, nseg: near ? 5 : 2, aK: SKIN.prop }),
     sweep([[-0.085, 0.99, 0], [-0.055, 0.945, 0], [0, 0.93, 0], [0.055, 0.945, 0], [0.085, 0.99, 0]], (t) => 0.021 * Math.sin(Math.PI * (0.16 + 0.68 * t)), { radial: 5, nseg: near ? 7 : 3, cap: true, aK: SKIN.prop }));
+  // the splints, each its own: two on the hook, one in a finger's hold or on the limb (along z from 0)
+  for (let i = 0; i < 3; i++) out.push(sweep([[-0.012, 0.008, -SPLINT / 2], [0, 0, 0], [-0.012, 0.008, SPLINT / 2]], (t) => 0.016 * Math.min(1, t * 5 + 0.2, (1 - t) * 5 + 0.2), { radial: 4, nseg: near ? 5 : 2, cap: true, profile: FLAT(0.42), aK: SKIN.rack + i }));
   return mergeX(out);
 }
 function shapes(g) {
@@ -91,8 +95,11 @@ function shapes(g) {
   // the amber: a sleeve inside the shells, lobed where it ran between the ribs
   const prof = []; for (let j = 0; j < 16; j++) prof.push(sq(-j / 16 * TAU, 1));     // (this way round its outside faces out)
   g.arbAmber = sweep([[0, 0.004, 0], [0, LB * 0.5, 0], [0, LB - 0.004, 0]], (t) => 0.112 + 0.0035 * Math.cos(t * TAU * 4.5) - 0.004 * Math.abs(2 * t - 1) ** 12, { profile: prof, nseg: 12, up: [0, 0, 1] });
-  const ring = []; for (let i = 0; i < 24; i++) { const p = sq(i / 24 * TAU, HB + 0.016); ring.push([p[0], 0, p[1]]); }
-  g.arbMark = sweep(ring, 0.0045, { closed: true, radial: 4, nseg: 28, up: [0, 1, 0] });
+  // a roll of clot-silk, wound on nothing, its axis along the peg
+  const wind = []; for (let i = 0; i <= 15; i++) { const a = i / 15 * TAU * 2.4, r = 0.026 + 0.018 * i / 15; wind.push([0, r * Math.cos(a), r * Math.sin(a)]); }
+  g.arbRoll = sweep(wind, 0.026, { radial: 4, nseg: 9, cap: true, profile: FLAT(0.3), up: [1, 0, 0] });
+  const ring = []; for (let i = 0; i < 24; i++) { const p = sq(i / 24 * TAU, HB + 0.02); ring.push([p[0], 0, p[1]]); }
+  g.arbMark = sweep(ring, 0.0075, { closed: true, radial: 4, nseg: 28, up: [0, 1, 0] });
 }
 
 const KIND = {
@@ -100,13 +107,14 @@ const KIND = {
   seats: [seat(LIE[0], LIE[1], LIE[2], Math.PI), seat(STAND[0], STAND[1], STAND[2], Math.PI / 2)], pose: ['arbour', 'healer'],
   origin: LIE.map((v, i) => (v + STAND[i]) / 2),           // (the server's tile places the model by the middle of its places: g.ax)
   standin: { on: 'endure', off: 'doze', night: 'doze', mix: [['sag', 0.2]] },
-  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, clue: { set: [[0.3, 0.75], [0.5, 0.5]] } }, occ: 2 },
-  reads: ['lim', 'knit', 'cg', 'fing', 'tie', 'silk'],
+  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2, roll: 3, spl: 1 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, roll: 3, spl: 2, clue: { set: [[0.3, 0.75], [0.5, 0.5]] } }, occ: 2 },
+  reads: ['lim', 'knit', 'cg', 'fing', 'tie', 'silk', 'roll', 'spl'],
+  in: [0.72, 1.12, -2.1],                                  // (where silk, splints and resin come in: the rack at the foot rib)
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.3, 5.2, 0.16, 0.12, 0.95], detail: [0.12, 1.0, -0.95, 1.7, 0.12, 0.6], cam: [4.8, 1.9, -0.15],
   beacons: [[0, 1.0, -1.1, 0.9, '#ffb04a', (d) => (0.25 + 0.75 * k01(d.st.knit)) * d.glowK], [-0.05, 2.35, -1.2, 0.4, 'glow']],
   pick: [[-0.6, 0.3, -1.85, 0.6, 1.1, 0.2], [-0.5, 1.75, -2.35, 0.5, 2.75, 0.4], [-1.15, 0.4, -2.0, -0.75, 2.4, 0.4]],
-  service: { resin: ['pour', [0.6, 1.5, -2.2], 'canister'], carry: ['lift', [0.62, 1.02, -2.06], 'clot_silk'], splint: ['lift', [0.62, 1.02, -2.06], null], _: ['tend', [0.57, 1.2, -2.2]] },
+  service: { resin: ['pour', [0.6, 1.5, -2.2], 'canister'], carry: ['lift', [0.82, 1.16, -2.17], 'clot_silk'], splint: ['lift', [0.62, 1.02, -2.06], null], _: ['tend', [0.57, 1.2, -2.2]] },
   sound: { r: 12, fn: 'arbour' },
 
   parts(q) {
@@ -153,16 +161,19 @@ const KIND = {
       for (const [x, z] of [[0.62, -0.74], [0.61, -1.36]]) bone.push(sweep([[x - 0.03, 0.7, z], [x + 0.045, 0.73, z], [x + 0.07, 0.785, z], [x + 0.05, 0.835, z]], (t) => 0.022 - 0.014 * t, { radial: 5, nseg: 7, cap: true }));
       for (const [z, w] of [[-0.62, 0.5], [-0.95, 0.5], [-1.28, 0.38]]) cart.push(sweep([[0.622, 0.725, z], [w, boardY(z) - 0.1, z + 0.01], [w * 0.4, boardY(z) - 0.13, z]], (t) => 0.021 + 0.012 * t, { radial: 5, nseg: 5 }));
       // the knuckles the fingers hang from; a broken rib bound; knots where rib, pillar and foot meet the spine
-      for (const p of ROOT) bone.push(boneKnot([p.x, p.y + 0.03, p.z], 0.066, { q: 0.4, seed: 60 + (p.z * -10 | 0), sx: 1.1, sy: 1.1 }));
+      // each finger hangs from a spur of the spine: a ridged blade that dives out of it and comes to a claw beside the joint
+      ROOT.forEach((p, i) => { const w = i % 2 ? 1 : -1; bone.push(sweep([[p.x - w * 0.03, p.y + 0.2, p.z + 0.09], [p.x, p.y + 0.1, p.z + 0.03], [p.x + w * 0.005, p.y, p.z - 0.005], [p.x + w * 0.05, p.y - 0.09, p.z - 0.06]], (t) => 0.056 * (1 - 0.86 * t * t) * (1 + 0.16 * Math.cos(t * 17)), { radial: 5, nseg: 4, cap: true, profile: FLAT(0.6), up: [1, 0, 0] })); });
       bone.push(boneKnot([-0.16, 2.46, -0.24], 0.1, { q: 0.5, seed: 8, sx: 1.3 }), boneKnot([-0.13, 2.08, -2.13], 0.075, { q: 0.4, seed: 18 }));
       sinew.push(tendonWrap(DEEP[3], 0.36, 0.5, 0.05, { q: 0.55, turns: 3.4 }), tendonWrap(STUB[1], 0.78, 0.97, 0.034, { q: 0.5, turns: 3 }));
       // the resin's gland on the foot rib, in its claws, its vein up the rib and along under the spine to where the cage comes down
       chitin.push(carapace([[0.57, 1.31, -2.2], [0.62, 1.4, -2.19], [0.625, 1.52, -2.19], [0.56, 1.64, -2.22]], (t) => 0.03 + 0.062 * Math.sin(Math.PI * (0.12 + 0.8 * t)), { n: 4, q: 0.6, keel: 0.1, flare: 0.3 }));
       vein.push(sweep([[0.6, 1.3, -2.15], [0.66, 1.42, -2.11], [0.665, 1.54, -2.12], [0.57, 1.72, -2.18], [0.44, 1.9, -2.19], [0.15, 2.06, -2.13], [-0.1, 1.98, -2.02], [-0.11, 2.22, -1.74], [-0.06, 2.42, -1.3], [-0.08, 2.46, -1.12]], (t) => 0.0115 - 0.005 * t, { radial: 4, nseg: 26, aT: 'metres' }));
       vein.push(sweep(DEEP[2].slice(0, 6).map((p) => [p[0] * 0.95 + 0.01, p[1] - 0.05, p[2] + 0.03]), 0.006, { radial: 3, nseg: 16, aT: 'metres' }));
-      // the rack below it: a hooked bone with two splints and a hank of silk
+      // the rack below it: a hooked bone where the splints lie
       bone.push(sweep([[0.56, 1.0, -2.17], [0.66, 0.94, -2.12], [0.68, 0.93, -1.98], [0.62, 0.95, -1.88], [0.57, 1.0, -1.88]], (t) => 0.02 * Math.min(1, (1.06 - t) * 3), { radial: 5, nseg: 11, cap: true }));
-      for (let i = 0; i < 2; i++) bone.push(sweep([[0.6 + i * 0.045, 0.97, -1.84 + i * 0.03], [0.63 + i * 0.045, 0.975, -2.0], [0.6 + i * 0.045, 0.97, -2.2]], (t) => 0.014 * Math.min(1, t * 5 + 0.2, (1 - t) * 5 + 0.2), { radial: 4, nseg: 6, cap: true, profile: FLAT(0.5) }));
+      bone.push(sweep([[0.55, 1.1, -2.21], [0.64, 1.125, -2.19], [0.8, 1.142, -2.17], [0.94, 1.16, -2.15], [0.965, 1.215, -2.15]], (t) => 0.02 - 0.013 * t, { radial: 5, nseg: 9, cap: true }));   // (the peg)
+      // the root the whole of it stands on, grown over the block it came from
+      chitin.push(latheX([[0.87, -0.03], [0.74, 0.075], [0.4, 0.1], [0, 0.12]], { seg: 10 }));
       // the healer's step, grown out of the board's root
       chitin.push(latheX([[0.27, -0.02], [0.26, 0.03], [0.21, 0.048], [0, 0.044]], { seg: 16 }).translate(STAND[0], 0, STAND[2]), sweep([[0.14, 0.1, -0.68], [0.36, 0.045, -0.82], [0.56, 0.02, -0.98], [0.8, 0.01, -1.04]], (t) => 0.05 - 0.02 * t, { radial: 5, nseg: 7, profile: FLAT(0.6) }));
     }
@@ -173,7 +184,7 @@ const KIND = {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
     v.bones = []; for (let i = 0; i < 24; i++) v.bones.push(new THREE.Matrix4());
-    v.moveDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.2, uBones: v.bones };
+    v.moveDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.06, uBones: v.bones };
     const fm = D._mesh(S.g.arbMove, S.m.mv('bone', 'SKIN'), v.moveDv, v.grp);
     fm.frustumCulled = false; D._farGeo(v, fm, S.g.arbMoveFar);
     v.sapDv = { uColor: hexCol('#ffb04a'), uI: 0, uSpeed: 0.12, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.35 };
@@ -185,6 +196,7 @@ const KIND = {
     D._mesh(S.g.arbAmber, S.m.resinF, v.amberDv, v.amber).renderOrder = 9;
     v.markDv = { uColor: hexCol('#ffe6a8'), uI: 0.001 };
     v.marks = D._inst(S.g.arbMark, S.m.glow, v.markDv, 2, v.cage); v.marks.renderOrder = 10;
+    v.rolls = D._inst(S.g.arbRoll, S.m.bone, dev.u, 5, near); v.rolls.instanceMatrix.array.fill(0);
     v.cords = D._flex(CORDS, 6, 4, S.m.sinew, dev.u, v.att);
     const V = () => new THREE.Vector3(0.5, 0.5, 0.5);
     v.a = V(); v.b = V(); v.c = V(); v.w = V(); v.e = V(); v.p = V(); v.gl = V(); v.gr = V();
@@ -193,9 +205,13 @@ const KIND = {
     v.F = new Float64Array(48);                              // frames of a place on a limb: [X, Y, Z, origin, half, length]; the cage's at 0, the wrap's at 16
     // (it comes into view as the hive has it: a cage long closed is closed, not on its way down)
     const t = dev.st || {}, e = 0.01, L = Math.min(4, Math.max(0, t.lim | 0)), B = Math.min(4, Math.max(0, t.silk | 0)), cg = k01(t.cg);
-    v.s = { fing: e + 0.98 * k01(t.fing), cg: e + 0.98 * cg, knit: e + 0.98 * k01(t.knit), fill: cg > 0.9 ? 0.99 : e, hold: L ? 0.99 : e, tie: t.tie ? 0.99 : e, wrap: B ? 0.99 : e, creak: 0.5 };
+    v.s = { fing: e + 0.98 * k01(t.fing), cg: e + 0.98 * cg, knit: e + 0.98 * k01(t.knit), fill: cg > 0.9 ? 0.99 : e, hold: L ? 0.99 : e, tie: t.tie ? 0.99 : e, wrap: B ? 0.99 : e, creak: 0.5, pass: 0.001, bead: 0.001 };
     v.at = L; v.on = B;
-    v.T = new Float64Array(16);
+    // the rack: its pieces there (0..1 each: four rolls, two splints), what a finger is bringing (1 a roll, 2 a splint)
+    const n0 = Math.min(4, Math.max(0, t.roll | 0)), n1 = Math.min(2, Math.max(0, t.spl | 0));
+    v.R = new Float64Array(6); for (let i = 0; i < 6; i++) v.R[i] = (i < 4 ? i < n0 : i - 4 < n1) ? 0.99 : 0.001;
+    v.n0 = n0; v.n1 = n1; v.sk = B; v.f0 = k01(t.fing); v.item = 0; v.kept = 0;
+    v.T = new Float64Array(24);
     const m4 = new THREE.Matrix4(); v.marks.setMatrixAt(0, m4); v.marks.setMatrixAt(1, m4);
   },
 
@@ -211,12 +227,15 @@ const KIND = {
     const go = v.at === lim && lim > 0 ? 1 : 0, st1 = dt * 0.7;
     s.hold += Math.max(-st1, Math.min(st1, go - s.hold));
     if (v.at !== lim && s.hold <= 0.02) v.at = lim;
-    const wr = v.on === silk && silk > 0 ? 1 : 0;            // (the wrap: laid on, or gone, in a second and a half)
+    const wr = v.on === silk && silk > 0 && !(v.item === 1 && s.pass < 0.85) ? 1 : 0;            // (the wrap: laid on, or gone, in a second and a half)
     s.wrap += Math.max(-st1, Math.min(st1, wr - s.wrap));
     if (v.on !== silk && s.wrap <= 0.02) v.on = silk;
     pulseStep(dev, 0.3, f);
     const T = v.T; T[9] = 0.5 + 0.5 * Math.sin(dev.ph);
-    v.sapDv.uI += glowStep(0.3 * run - v.sapDv.uI); v.sapDv.uSpeed = 0.02 + 0.16 * run;
+    // (the vein: brighter and quicker while the resin runs to the cage.  Its way is summed up, so a change of pace never jumps)
+    const pour = 4 * s.fill * (1 - s.fill), glow = (0.3 + 0.8 * pour) * run - v.sapDv.uI;
+    v.sapDv.uI += glow > 0.2 ? 0.2 : glow < -0.2 ? -0.2 : glow;
+    s.bead = (s.bead + (0.02 + 0.16 * run + 0.3 * run * pour) * dt) % 0.5; v.sapDv.uSpeed = s.bead / Math.max(0.01, f.t % 3600);
     const look = dev.cfg && typeof dev.cfg.resin === 'string' ? dev.cfg.resin : '#ffb04a';
     if (look !== v.resin) { v.resin = look; if (/^#[0-9a-f]{6}$/i.test(look)) { v.sapDv.uColor = hexCol(look); v.amberDv.uVeinC = hexCol(look); } }   // (the Looks' resin glow)
     const her = f.full ? D._model(first(f.occ, 0)) : null, h1 = first(f.occ, 1), heal = f.full ? D._model(h1) : null;
@@ -224,7 +243,7 @@ const KIND = {
     if (go || !v.at) place(D, dev, v, her, v.at, 0);         // (leaving a limb it stands still while she draws the limb out)
     place(D, dev, v, her, v.on, 16);
     T[1] = h1 ? 1 : 0;
-    cage(v); grips(D, dev, v, heal, lim);
+    cage(v); T[7] = run; stores(v, st, lim, silk); grips(D, dev, v, heal, lim);
     for (let i = 0; i < N; i++) finger(D, dev, v, i, f.full);
     if (!f.full) return;
     cords(D, dev, v); v.cords.commit();
@@ -301,6 +320,45 @@ function grips(D, dev, v, m, lim) {
   E[12] = G[0]; E[13] = G[1] - (m ? (m.B.armD * 0.5 + 0.7) * m.s : 0.14);      // (under her palms)
   E[14] = G[2];
 }
+// the rack's true number of pieces.  What the mending takes a finger brings, from the rack to the limb; what a hand takes
+// slides off, what a Drone brings slides on
+function stores(v, st, lim, silk) {
+  const s = v.s, T = v.T, F = v.F, R = v.R, dt = T[8], n0 = Math.min(4, Math.max(0, st.roll | 0)), n1 = Math.min(2, Math.max(0, st.spl | 0)), fg = k01(st.fing);
+  if (!v.item) {
+    if (n0 < v.n0 && silk > 0 && silk !== v.sk) { v.item = 1; s.pass = 0.001; R[n0] = 0.001; } else if (n1 < v.n1 && lim > 0 && v.f0 > 0.9 && fg < 0.9) { v.item = 2; v.kept = lim; s.pass = 0.001; R[4 + n1] = 0.001; }
+  }
+  v.n0 = n0; v.n1 = n1; v.sk = silk; v.f0 = fg;
+  for (let i = 0; i < 6; i++) { const to = (i < 4 ? i < n0 : i - 4 < n1) ? 0.999 : 0.001, d = to - R[i], q = dt * 1.6; R[i] = d > q ? R[i] + q : d < -q ? R[i] - q : to; }
+  if (v.item) {
+    // to the piece, up over her feet, down on the limb from her left
+    s.pass = Math.min(1, s.pass + dt * T[7] / 2.6);
+    const a = Math.min(1, Math.max(0, (s.pass - 0.32) / 0.5)), g = a * a * (3 - 2 * a), g1 = 1 - g, o = v.item === 1 ? 16 : 0, u = F[o + 13] * 0.5, up = F[o + 12] + 0.05, in_ = lim === 2 ? 0.2 : 0;      // (the limb on the healer's side: held out to her from across her patient, clear of her arms)
+    const x0 = v.item === 1 ? PEG[0] + PITCH * n0 : HOOK[0] + 0.045 * n1, y0 = v.item === 1 ? PEG[1] + 0.05 : HOOK[1] + 0.02, z0 = v.item === 1 ? PEG[2] : HOOK[2];
+    T[16] = x0 * g1 * g1 + 2 * g * g1 * (WAY[0] - 3 * in_) + g * g * (F[o + 9] + F[o + 3] * u + F[o + 6] * up - in_);
+    T[17] = y0 * g1 * g1 + 2 * g * g1 * WAY[1] + g * g * (F[o + 10] + F[o + 4] * u + F[o + 7] * up);
+    T[18] = z0 * g1 * g1 + 2 * g * g1 * WAY[2] + g * g * (F[o + 11] + F[o + 5] * u + F[o + 8] * up);
+  }
+  // the rolls on the peg (a matrix each, turned with none), the fifth in the finger's hold
+  const M = v.rolls.instanceMatrix.array, L = v.bones[11].elements, tx = L[12] + L[4] * LEN[2], ty = L[13] + L[5] * LEN[2], tz = L[14] + L[6] * LEN[2],      // (its finger's true end)
+    up = v.item && s.pass > 0.3 ? 1 : 0, b0 = Math.min(1, Math.max(0, (s.pass - 0.8) / 0.2)), lay = b0 * b0 * (3 - 2 * b0), at = 1 - lay;      // (lay: from the finger's hold onto the limb)
+  const lu = F[29] * 0.5, lz = F[28], lx = F[25] + F[19] * lu + F[22] * lz, ly = F[26] + F[20] * lu + F[23] * lz, lw = F[27] + F[21] * lu + F[24] * lz;
+  for (let i = 0; i < 5; i++) {
+    const r = i < 4 ? R[i] : v.item === 1 ? 1 - Math.min(1, Math.max(0, (s.pass - 0.88) / 0.12)) : 0, k = Math.min(1, r * 4), o = i * 16, n = i < 4 ? i : n0, off = i < 4 ? (1 - r) * (0.34 - PITCH * i) : 0, hold = i === 4 && up;
+    M[o] = k > 0.02 ? k : 0; M[o + 5] = M[o]; M[o + 10] = M[o]; M[o + 15] = 1;
+    M[o + 12] = hold ? tx * at + lx * lay : PEG[0] + PITCH * n + off; M[o + 13] = hold ? (ty - 0.045) * at + ly * lay : PEG[1] - 0.008 + 0.1 * (PITCH * n + off); M[o + 14] = hold ? tz * at + lw * lay : PEG[2] + 0.12 * (PITCH * n + off);
+  }
+  v.rolls.instanceMatrix.needsUpdate = true;
+  // the splints on the hook, and the one brought: along the hook, turned to the limb on its way, under the cage's keel after
+  for (let i = 0; i < 2; i++) { const E = v.bones[SKIN.rack + i].elements, r = R[4 + i], k = Math.min(1, r * 4); E[0] = k > 0.02 ? k : 0; E[5] = E[0]; E[10] = E[0]; E[12] = HOOK[0] + 0.045 * i; E[13] = HOOK[1] + 0.12 * (1 - r); E[14] = HOOK[2]; }
+  const E = v.bones[SKIN.held].elements, on = v.item === 2, a = Math.min(1, Math.max(0, (s.pass - 0.32) / 0.5)), h = s.hold * s.hold * (3 - 2 * s.hold), k = v.kept && v.kept === v.at ? on ? 1 : h : 0, g = on ? a : 1, l = 1 - g;
+  for (let r = 0; r < 3; r++) { E[r] = k * (g * F[r] + (r === 0 ? l : 0)); E[4 + r] = k * (g * F[6 + r] + (r === 1 ? l : 0)); E[8 + r] = -k * g * F[3 + r] + (r === 2 ? k * l : 0); }
+  if (k < 0.02 || (on && !up)) { E[12] = HOOK[0] + 0.045 * n1; E[13] = HOOK[1]; E[14] = HOOK[2]; } else {
+    const u = F[13] * 0.5, z = T[13] * (HB - 0.009), w = on ? lay : 1, q = 1 - w;
+    E[12] = (T[10] + F[3] * u + F[6] * z) * w + tx * q; E[13] = (T[11] + F[4] * u + F[7] * z) * w + (ty - 0.02) * q; E[14] = (T[12] + F[5] * u + F[8] * z) * w + tz * q;
+  }
+  if (v.kept && k < 0.02) v.kept = 0;
+  if (v.item && s.pass >= 1) v.item = 0;
+}
 function finger(D, dev, v, i, full) {
   const T = v.T, F = v.F, G = v.G, R = ROOT[i], e = T[3], h = v.s.hold, al = (i - 2) / 2, e1 = Math.min(1, Math.max(0, i === 2 ? (e - 0.05) / 0.15 : (e - 0.35) / 0.5)), w = h * e1 * e1 * (3 - 2 * e1), W = 1 - w, amp = 0.004 + 0.014 * e;
   // at work: the pad on the cage from her left side, a small figure of eight, one finger after another; with a healer there
@@ -311,6 +369,7 @@ function finger(D, dev, v, i, full) {
   let x = T[10] + F[3] * u + hx * r + F[0] * my, y = T[11] + F[4] * u + hy * r + F[1] * my, z = T[12] + F[5] * u + hz * r + F[2] * my;
   if (wch) { const g = i === 1 ? 0 : 3; x = G[g] - 0.26 + my; y = G[g + 1] + 0.1 + mx; z = G[g + 2]; hx = -0.55; hy = 0.83; hz = 0; }
   x = x * w + (R.x - 0.52 - 0.03 * i) * W; y = y * w + (R.y - 0.66 + 0.08 * (i % 3) + 0.014 * T[9]) * W + 0.8 * w * W; z = z * w + (R.z + (i % 2 ? 0.12 : -0.12)) * W;
+  if (i === 3 && v.item) { x = T[16]; y = T[17]; z = T[18]; hx = -0.35; hy = 0.93; hz = 0; }      // (it brings something from the rack)
   tip.x += (x - tip.x) * k; tip.y += (y - tip.y) * k; tip.z += (z - tip.z) * k;
   hx = hx * w + 0.35 * W; hy = hy * w + 0.94 * W; hz *= w;
   const q = LEN[2] / Math.max(1e-4, Math.sqrt(hx * hx + hy * hy + hz * hz));
@@ -355,7 +414,7 @@ function lights(dev, v) {
   v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((1.4 + 3.2 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
   // the clue of the setting: two rings of light where the bone wants to be held
   // (st.clue.set: one answer a place, the board's first, each its two rings 0..1)
-  const A = st.clue ? st.clue.set : null, C = Array.isArray(A) ? A[0] : null, on = Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;
+  const A = st.clue ? st.clue.set : null, C = Array.isArray(A) ? A[0] : null, on = !v.amber.visible && Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;
   if (on) for (let i = 0; i < 2; i++) { v.marks.instanceMatrix.array[i * 16 + 13] = LB * Math.min(1, Math.max(0, C[i])); v.marks.instanceMatrix.needsUpdate = true; }
   const u = v.markDv.uI, to = on ? 0.9 * T[6] + 0.001 : 0.001, d = to - u;      // (glowStep, written out: two kinds of number in one call are boxed)
   v.markDv.uI = d > 0.2 ? u + 0.2 : d < -0.2 ? u - 0.2 : to;
