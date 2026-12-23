@@ -84,5 +84,5 @@ ROW = dict(
     social={"adjacent": "ring", "range": 3.4, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"archive": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )

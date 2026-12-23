@@ -1,8 +1,6 @@
 # Reckoning Lattice (`lattice`)
 
-Status: planned, wave D6 (WP-D6.1). Its row (`sentient/hollow/kspec/lattice.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: built, wave D6 (WP-D6.1).
 
 The Hollow call it Kaeyrek-Tesh, "the ring that counts".
 
@@ -21,7 +19,7 @@ places the Memory Loom drew out of captives.
 ## Where and how
 
 * **Place:** deck 2 (the Sanguine Works): the Choir Crown: the Cognition Vault off the Cantor's dais (the Nexus), a
-  round room 9 across and 6 high.
+  round room 11 across and 6 high.
 * **Places and pose:** 6, seated (upright on thrones facing inward, wrists in soft cuffs, a frost-fine filament net
   resting on the hair).
 * **Tended by:** the Cantor (reads the sums), Wrights, Keepers.
@@ -30,6 +28,56 @@ places the Memory Loom drew out of captives.
 
 Not a Thrall Crown - no commands and no pulses; the filaments rest on the hair; sessions at most 4 game hours; a mind
 drops out at energy 0.15 or head pain 0.4; headache bounded.
+
+## How a sum is made
+
+A sum takes four mind-hours: the whole ring agrees one in forty game minutes, one woman alone needs her whole session.
+`st.sum` is how far the sum under way has come and `st.cons` how well the ring agrees; each finished sum bumps `st.cnt`,
+is written to the log in plain words ("Next taking: ...") and waits for the Cantor, who comes to hear it.
+
+Each hour a mind counts teaches the hive 0.05 of the study `reckon`, times the hive's own rate, times
+(1 - 0.8 dissent)(1 - 0.6 collusion). `reckon` goes out of date, 0.2 a day, while no ring counts.
+
+The sums run in `work()` in closed form between events, so three hours in one step and in thirty come out the same.
+`tick` puts the cost on a woman near a player; away from players the place's record carries it and hands it over when
+she is loaded.
+
+## What it costs her
+
+| | |
+|---|---|
+| strength | 0.06 a game hour |
+| headache | 0.08 a game hour, 0.13 for one who argues every figure; never past 0.4 |
+| her session | at most 4 game hours |
+| out early | at a headache of 0.4 or strength 0.15 the filaments lift by themselves |
+
+The ache fades by itself with rest. The machine sends nothing into her: it only listens.
+
+## What the women can do
+
+* **Collude.** When the ring's agreement on a wrong answer adds up to 1.5 minds over a sum, the sum is false. The Cantor
+  may go back over it (`cantor.cross_check`): found, the sum is thrown away and the hive watches those who agreed; not
+  found, the next mission flies on it. `st.cons` does not give a colluding ring away; the threads do, a little.
+* **Dissent.** One who argues every figure slows the ring and pulls its agreement down, and her own head aches more.
+
+## What a player can do
+
+* **Care:** pause the ring for a game hour, lift her filaments, ease her seat (her session ends), cool gel at her
+  temples, speak to her, tap the arm of her throne, dim her filaments, slow the sphere. None of them makes her stay longer.
+* **Release:** lift her filaments, then open the cuffs.
+* **Sabotage:** open the housing at the hub, set the three glyph rings to the clue, close it: the next sum is false. Hood
+  the sphere: it counts nothing until a Wright takes the hood off. Pass a wrong number round the ring.
+* **Loot:** one lumen cell from the hub in a game hour.
+
+Its chores: a Wright takes the hood off (`restart`) and lets lifted filaments down again (`relay`); the Cantor hears the
+sums (`read`). All are done from behind the throne by the door; nobody touches a captive.
+
+## The model
+
+Six claws of bone and chitin grow out of one root in the floor and close overhead without touching; each carries a
+throne on its inner side. Over the middle hangs a ball of script round a dark kernel, tied by a thread to the bud over
+each head. A steady ball is a ring that agrees; a sagging, trembling thread is a woman who does not. The seats stand
+2.72 m from the middle and 0.66 m up, so that the layout's socket blocks lie inside the thrones and the housing.
 
 ## The row
 
