@@ -1,0 +1,29 @@
+== tests/test_hollow_kind.py --kind lexicon: d6-lexicon test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fa
+== tests/test_hollow_panel_kind.py --kind lexicon: d6-lexicon test_hollow_panel_kind rc=1 8s fails=2 log=/tmp/claude-0/s/700943689241/scratch
+FAIL loot     take      never offered
+FAILED ['lexicon']: 1 kinds in 6.7 s (lexicon)
+  FAILED: loot     take      never offered
+== tests/test_hollow_lines.py: d6-lexicon test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== tests/test_hollow_words.py: d6-lexicon test_hollow_words rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/
+== tests/test_hollow_captive_mind.py --no-world: d6-lexicon test_hollow_captive_mind rc=1 2s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+Traceback (most recent call last):
+ValueError: dictionary update sequence element #0 has length 1; 2 is required
+== tests/test_hollow_minds2.py --kind lexicon: d6-lexicon test_hollow_minds2 rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/
+Traceback (most recent call last):
+ValueError: dictionary update sequence element #0 has length 1; 2 is required
+== tests/test_hollow_registry.py: d6-lexicon test_hollow_registry rc=1 7s fails=1 log=/tmp/claude-0/s/700943689241/scratchpa
+FAIL kindspec in a clean interpreter loads nothing of the game but its rows (56 modules; extra: ['sentient.core', 'sentient.core.rng', 'sentient.life', 'sentient.life.memory', 'sentient.life.mind'])
+== tests/test_hollow_panel.py: d6-lexicon test_hollow_panel rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+Traceback (most recent call last):
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+ValueError: could not convert string to float: 'boom'
+== tests/test_hollow_factory_client.py: d6-lexicon test_hollow_factory_client rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/sc
+== tests/test_hollow_people.py --no-browser: d6-lexicon test_hollow_people rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_devices.py: d6-lexicon test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_standins.py: d6-lexicon test_hollow_standins rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_panel_client.py: d6-lexicon test_hollow_panel_client rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+== tests/test_hollow_shaders.py --kinds lexicon: d6-lexicon test_hollow_shaders rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_chores.py: d6-lexicon test_hollow_chores rc=1 4s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/
+FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (3 named; [])
+FAIL given the device's near face, a job is worked at arm's length in front of it (250 of 516 cases) - no hand nor tool tip over the device's footprint (at most 0.479 m over an edge met slantwise; 0.05 allowed) - or watched ([['lexicon', 0, 'restart', 'tap', 0.9, 6, 0.099], ['lexicon', 0, 'unjam', '

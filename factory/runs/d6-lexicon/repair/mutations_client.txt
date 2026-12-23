@@ -1,0 +1,20 @@
+==  || (it && v.rt >= 0 && s.slide >= 1 && rt < 0)  ->  
+FAIL OWN  a second loaf after the first lies on the tray too (first 1, gone 0, second 0)
+== h && h.ask === 0 ? 0 : 1  ->  1
+FAIL OWN  her voice rested, the ear goes dark and turns away (asks [0.9249999999999993, 0.746930061127887] -> [0.9249999999999993, 0.7179622659827177], 0.02 rad)
+== aim[0] = 0.95 * (1 - s.ask) - nod  ->  aim[0] = -nod
+FAIL OWN  her voice rested, the ear goes dark and turns away (asks [0.9249999999999993, 0.746930061127887] -> [4.199493503029872e-05, 0.02775971133574297], 0.15 rad)
+== q - (it ? 1 : 0)  ->  q
+FAIL OWN  the thing on the tray is no parcel in the hopper (1 -> 1, 7 -> 7)
+== fall[i] = FALL * (i - v.next + 1)  ->  fall[i] = 0
+FAIL OWN  a load drops down the throat one by one, and the hopper shudders (0 still falling after 0.7 s, 0 after 5)
+== s.tip += ((jam ? 0.5 :  ->  s.tip += ((jam ? 0 :
+FAIL OWN  wedged, the tray stands halfway with the thing askew on it; freed, it lies level ([8.950978881926482e-22, 0.9999996940976796, 1], 0.00)
+== told = clue[j] | 0  ->  told = j
+FAIL OWN  the plaques light in the lock's order, one at a time ([0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0])
+== (i + sw) % GUL.length  ->  i
+FAIL OWN  swapped, every plaque wears another's glyph; then its own again ([6501, 8401, 3001, 7801, 6801], [6501, 8401, 3001, 7801, 6801])
+== aim[0] = 0.85 * run * dev.glowK  ->  aim[0] = 0.85 * dev.glowK
+FAIL OWN  stopped, no light of its own burns on ([0.6864689814505308, 0.5934492743857449, 1.11] -> [0.7337205811448453, 0, 0])
+== s.hold = 1; }  ->  }
+FAIL OWN  a load drops down the throat one by one, and the hopper shudders (5 still falling after 0.7 s, 0 after 5)
