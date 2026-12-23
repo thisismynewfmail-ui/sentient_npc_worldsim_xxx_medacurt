@@ -19,6 +19,7 @@
 //                                                               wall, where no body and no eye can be
 //   bay     (told, never a fault) the place of a planned device whose kind this build does not stamp yet
 import fs from 'node:fs';
+import inspector from 'node:inspector';
 import os from 'node:os';
 import path from 'node:path';
 import v8 from 'node:v8';
@@ -39,6 +40,20 @@ const fin = Number.isFinite;
 v8.setFlagsFromString('--expose_gc'); v8.setFlagsFromString('--no-concurrent-recompilation');
 const gc = vm.runInNewContext('gc');
 // milliseconds this process has really worked (a loaded machine stretches the clock's)
+// who makes what on the heap while f runs: ['function file:line bytes', ...], the most first (n rounds of it: bytes a round)
+function makers(f, n) {
+  const I = new inspector.Session(); let out = [];
+  I.connect();
+  I.post('HeapProfiler.startSampling', { samplingInterval: 64, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  for (let i = 0; i < n; i++) f();
+  I.post('HeapProfiler.stopSampling', (e, r) => {
+    if (e || !r) return;
+    const by = new Map(), walk = (q) => { const c = q.callFrame, k = `${c.functionName || '(top)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`; if (q.selfSize && c.url.startsWith('file:')) by.set(k, (by.get(k) || 0) + q.selfSize); q.children.forEach(walk); };
+    walk(r.profile.head); out = [...by].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / n)}`).filter((t) => !/ 0$/.test(t));
+  });
+  I.disconnect();
+  return out;
+}
 const worked = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 
 // ------------------------------------------------------------------------------------------------- the browser's code, in Node
@@ -353,15 +368,23 @@ async function judge(M, D, o) {
     views.sort((a, b) => b.draws - a.draws); const byTris = views.slice().sort((a, b) => b.tris - a.tris);
     out.build = { ms: Math.round(performance.now() - t1), meshes: meshes.length, halls, perDeck }; out.busiest = { draws: views[0] || null, tris: byTris[0] || null, limit: { draws: Math.round(40 * limit), tris: Math.round(2e5 * limit), verts: 120000 } };
     if (o.do.has('keep')) { const t2 = performance.now(); out.intrusions = intrusions(K, meshes, o); out.intrusions.ms = Math.round(performance.now() - t2); }
-    // ---- a frame standing still, and one walking: what it makes on the heap (none), what it costs
+    // ---- a frame standing still, and one walking up and down: what it makes on the heap (nothing), what it costs. The walk is
+    // measured without the part too (the camera's and the deck culling's own share)
     if (o.do.has('frame') && cams.length) {
-      const c = cams[Math.floor(cams.length / 3)]; aim(S.game.camera, c); S.part.buildNow();
-      const young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
-      const round = () => { S.hub.decks.update(S.game.camera); S.part.update(1 / 60, S.game.camera); };
-      let t = performance.now(), n = 0; while (n < 4000 && performance.now() - t < 4000) { round(); n++; }
-      let best = Infinity, ms = Infinity;
-      for (let tries = 0; tries < 12; tries++) { gc(); const a = young(), q = performance.now(); for (let i = 0; i < 500; i++) round(); const e = performance.now(), b = young(); if (b >= a) best = Math.min(best, (b - a) / 500); ms = Math.min(ms, (e - q) / 500); }
-      out.frame = { bytes: fin(best) ? +best.toFixed(1) : null, ms: +ms.toFixed(4) };
+      const c = cams[Math.floor(cams.length / 3)], cam = S.game.camera, young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
+      const cost = (round) => {
+        const t = performance.now(); let n = 0, best = Infinity, ms = Infinity; while (n < 4000 && performance.now() - t < 3000) { round(); n++; }
+        for (let tries = 0; tries < 12; tries++) { gc(); const a = young(), q = performance.now(); for (let i = 0; i < 500; i++) round(); const e = performance.now(), b = young(); if (b >= a) best = Math.min(best, (b - a) / 500); ms = Math.min(ms, (e - q) / 500); }
+        return { bytes: best, ms };
+      };
+      aim(cam, c); S.hub.decks.update(cam); S.part.buildNow();
+      const still = cost(() => S.part.update(1 / 60, cam)), dx = (c.look[0] - c.pos[0]) / 200, dz = (c.look[2] - c.pos[2]) / 200; let i = 0, d = 1;
+      for (const k of [0.25, 0.5, 0.75, 1]) { aim(cam, { pos: [c.pos[0] + dx * 60 * k, c.pos[1], c.pos[2] + dz * 60 * k], look: c.look }); S.hub.decks.update(cam); S.part.buildNow(); }
+      aim(cam, c);
+      const walk = () => { if (++i > 60) { i = 1; d = -d; } cam.position.x += dx * d; cam.position.z += dz * d; cam.updateMatrixWorld(); S.hub.decks.update(cam); };
+      const stand = () => S.part.update(1 / 60, cam), who = still.bytes > 16 ? makers(stand, 4000) : [];
+      const bare = cost(walk), with1 = cost(() => { walk(); S.part.update(1 / 60, cam); }), n1 = (v) => (fin(v) ? +Math.max(0, v).toFixed(1) : null);
+      out.frame = { bytes: n1(still.bytes), ms: +still.ms.toFixed(4), ...(who.length ? { who } : {}), walking: { bytes: n1(with1.bytes - bare.bytes), ms: +Math.max(0, with1.ms - bare.ms).toFixed(4), culling: n1(bare.bytes) } };
     }
     // ---- the hive left far behind: nothing kept; the part gone: nothing left of it anywhere
     if (o.do.has('free')) {
@@ -420,10 +443,16 @@ function junk(M, D, o) {
 const NO_LIGHT = /time|phase|eye|cam|pos|box|cell|org|origin|centre|center|map|tex|size|res$|seed|dir|floor|front|clock|^uT$|wind|atlas/i;
 function lightRule(M, D, o) {
   const S = { game: makeGame(M, D) }; Object.assign(S, makePart(M, S.game, o)); S.hub.onMsg(D.meta.plan);
-  const P = S.hub.decks.list[0], bags = { world: S.game.world.materials.shared || {}, hub: (S.hub.devices && S.hub.devices.U) || {} }, W1 = [];
+  const P = S.hub.decks.list[0], bags = { world: S.game.world.materials.shared || {}, hub: (S.hub.devices && S.hub.devices.U) || {} }, W1 = [], had = new Set();
   const flat = (v) => (typeof v === 'number' ? [v] : !v ? [] : v.isTexture ? [] : typeof v.toArray === 'function' ? v.toArray() : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(flat) : []);
-  for (const [b, U] of Object.entries(bags)) for (const k in U) if (U[k] && 'value' in U[k] && !NO_LIGHT.test(k) && flat(U[k].value).length) W1.push({ id: b + '.' + k, u: U[k], last: null, most: 0, dir: null, turns: null, ext: null, lo: null, hi: null });
+  const add = (id, u) => { if (!u || typeof u !== 'object' || !('value' in u) || had.has(u)) return; had.add(u); if (!NO_LIGHT.test(id.slice(id.lastIndexOf('.') + 1)) && flat(u.value).length) W1.push({ id, u, last: null, most: 0, dir: null, turns: null, ext: null, lo: null, hi: null }); };
+  for (const [b, U] of Object.entries(bags)) for (const k in U) add(b + '.' + k, U[k]);
   const way = ['landing_d1', 'landing_d2', 'sanguine', 'recovery', 'landing_d3', 'coil_hall', 'night_ward'].map((k) => P.halls.find((h) => h.id === k)).filter(Boolean).map((h) => [(h.box[0] + h.box[3] + 1) / 2, h.box[1] + EYE, (h.box[2] + h.box[5] + 1) / 2]);
+  // the part's own: its materials' uniforms, and the values a mesh sets for itself before it is drawn (userData.dv: bmat.js APPLY)
+  const own = () => { for (const m of meshesOf(S.part.group)) { for (const q of Array.isArray(m.material) ? m.material : [m.material]) if (q && q.uniforms) for (const k in q.uniforms) add('halls.' + k, q.uniforms[k]);
+    const v = m.userData && m.userData.dv; if (v && !had.has(v)) { had.add(v); for (const k in v) if (typeof v[k] === 'number') add((m.name || 'a mesh') + '.' + k, { get value() { return v[k]; } }); } } };
+  for (const p of way) { aim(S.game.camera, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] }); for (let i = 0; i < 3; i++) S.hub.update(1 / 60, S.game.camera); if (!S.hooked) S.part.update(1 / 60, S.game.camera); S.part.buildNow(); }
+  own();
   const SEC = 24, dt = 1 / 60; let t = 0;
   for (let i = 0; i < SEC * 60; i++, t += dt) {
     const f = Math.min(way.length - 1.001, (i / (SEC * 60)) * 1.25 * (way.length - 1)), a = Math.floor(f), u = f - a, p = way[a].map((v, j) => v + (way[a + 1][j] - v) * u);

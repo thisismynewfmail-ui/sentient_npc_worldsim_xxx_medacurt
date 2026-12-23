@@ -12,8 +12,9 @@ halls' part of any checkout over them on the real hub and holds it against:
   (b) the budgets: 40 draws and 200 k triangles in the busiest view (a third on the low level), 120 k vertices a deck, build slices
       of 3 ms a frame, 0.2 ms of script a frame;
   (c) plans broken every way a message can be, chunks that are not there, a hive dug out: nothing thrown, nothing said, no junk drawn;
-  (d) nothing made on the heap in a frame that stands still;
-  (e) the light rule: no uniform moves by more than 0.25 in a frame, none swings faster than 2 Hz;
+  (d) nothing made on the heap in a frame, standing still or walking;
+  (e) the light rule: no uniform (the world's, the devices', the halls' own) moves by more than 0.25 in a frame, none swings
+      faster than 2 Hz;
   (f) everything given back once the hive is far, and by dispose().
 
 The judge is judged first: a small thing planted in every kind of kept place is found, and things where they may stand are let be.
@@ -156,8 +157,9 @@ def judge_halls(p, low=False):
     if p.get("slices"):                              # (a loaded machine stretches a frame now and then: nine in ten hold)
         check(p["slices"]["p90"] <= SLICE * 1.5, "%s: (b) the halls are built in slices of %.0f ms a frame (%s)" % (n, SLICE, json.dumps(p["slices"])))
     if p.get("frame"):
-        check(p["frame"]["ms"] <= FRAME, "%s: (b) a frame costs at most %.1f ms of script (%.4f)" % (n, FRAME, p["frame"]["ms"]))
-        check(p["frame"]["bytes"] is not None and p["frame"]["bytes"] <= 16, "%s: (d) a frame makes nothing on the heap (%s bytes)" % (n, p["frame"]["bytes"]))
+        for what, q in (("standing still", p["frame"]), ("walking", p["frame"]["walking"])):
+            check(q["ms"] <= FRAME, "%s: (b) a frame costs at most %.1f ms of script, %s (%.4f)" % (n, FRAME, what, q["ms"]))
+            check(q["bytes"] is not None and q["bytes"] <= 16, "%s: (d) a frame makes nothing on the heap, %s (%s bytes)" % (n, what, q["bytes"]))
     f = p.get("free")
     if f:
         check(f["made"] > 0 and f["kept"] == 0 and f["undisposed"] == 0, "%s: (f) a hive left far behind gives everything back (%s)" % (n, json.dumps(f)))
