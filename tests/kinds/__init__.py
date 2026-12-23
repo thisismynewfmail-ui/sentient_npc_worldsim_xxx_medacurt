@@ -783,7 +783,9 @@ class Bed:
         return self.last
 
     def fill(self, who="rested", n=None, out=False, **over):
-        """Every free place of the device (or n of them): a list of women."""
+        """Every free place of the device (or n of them): a list of women ([] for a machine that holds nobody)."""
+        if not self.k.holds:
+            return []
         free = sum(1 for o in self.dev["occ"] if not o)
         return [self.put(who, out=out, **over) for _ in range(free if n is None else min(n, free))]
 
@@ -1253,9 +1255,9 @@ class Bed:
         return paths(a, records(self) if b is None else b)
 
 
-def together(beds, secs, scale=1.0, step=None, every=None, hive="work", seed=0, before=None):
+def together(beds, secs, scale=1.0, step=None, every=None, hive="work", seed=0, before=None, after=None):
     """Several beds through the same time, step by step, with the same dice at every step: twins differ only by what was
-    made different.  before(i): called before step i of all of them."""
+    made different.  before(i): called before step i of all of them; after(i): after it (True: stop there)."""
     was = [b.H.s.clock.scale for b in beds]
     walks = [b._walk(secs, scale, step, every, hive) for b in beds]
     i = 0
@@ -1268,7 +1270,7 @@ def together(beds, secs, scale=1.0, step=None, every=None, hive="work", seed=0, 
                 random.seed(seed * 1000003 + i)
                 done += next(w, None) is None
             i += 1
-            if done:
+            if done or (after is not None and after(i)):
                 return i
     finally:
         for b, w in zip(beds, was):
