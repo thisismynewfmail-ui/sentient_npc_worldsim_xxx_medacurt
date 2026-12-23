@@ -36,7 +36,7 @@ floor stops if anyone falls, stands still 3 s or drops under consciousness 0.6, 
 
 | | |
 |---|---|
-| block | 490 `hdev_lavage` "Lavage Colonnade", carpet, light 4 |
+| block | 568 `hdev_lavage` "Lavage Colonnade", carpet, light 4 |
 | decks, halls | 1: `lavage_lane`, `shelf_s` |
 | tier | B |
 | places | 4, pose `lavage`; not counted as room for captives |

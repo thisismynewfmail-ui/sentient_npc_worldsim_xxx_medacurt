@@ -9,7 +9,7 @@ ROW = dict(
              "string.",
     alien=("Khaessa-Iru", "the strung"), gen=(2,), tier="A", module="dev_galvanic", hooks=(),
     deck=(3,), hall=("coil_hall",),
-    block={"id": 507, "label": "Galvanic String", "shape": "stool", "rgb": (40, 60, 50), "light": 5},
+    block={"id": 585, "label": "Galvanic String", "shape": "stool", "rgb": (40, 60, 50), "light": 5},
     slots=8, holds=True, capacity=True, pose="galvanic", crowned=False, care=False, free_label="Unstrap her",
     draw=0.0, idle=0.0, shed=None,
     # a closed cell; lumen from what the decks leave over; salt and water a running string, the charge a restart
