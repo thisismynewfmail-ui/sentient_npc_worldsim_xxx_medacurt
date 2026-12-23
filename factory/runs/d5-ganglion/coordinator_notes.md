@@ -78,3 +78,6 @@ At 09:53:35 UTC the d6-mindseye builder deleted /tmp/claude-0/s/066931837401/scr
 1. Make a fresh tree in /tmp/claude-0/s/066931837401/scratchpad/d5-ganglion/, lay draft/ over it, rerun the gate there.
 2. Hand edits made in the old tree and not in draft/ are lost: redo them.
 3. tests/kinds/__init__.py and specs.json in the old tree came from d6-mindseye (wip/wp31r, unchanged).
+
+## Read also (binding)
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/from_coordinator.md
