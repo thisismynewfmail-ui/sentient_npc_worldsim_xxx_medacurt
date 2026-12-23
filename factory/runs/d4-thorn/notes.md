@@ -7,12 +7,12 @@ My seven files only (allow.txt). Out: /tmp/claude-0/s/700943689241/scratchpad/fa
 - [x] coordinator_notes, EARLY_START, decisions, plan 0-0.4 / 2.0 / D4, design rows
 - [x] kindspec.py, devices.py, Body.tick, dev_frame, dev_basic, dev_cradle
 - [x] panel.py (Controls API), panel_math (thorn), economy.py (made/put/draw/sabotage/loot), alloc/cantor press at peak
-- [ ] logistics trays, chores (units.py), captive_mind, klines loader, background, stand hive, suites
-- [ ] client: kinds_common, biomech, bmat, poses, standins, galleries
-- [ ] design.md
-- [ ] draft kspec / dev / klines / checks / client / pose / docs
-- [ ] stubs landed -> ff, lay drafts, commit step by step (signed)
-- [ ] pictures read, live=True, acceptance, owncheck, report, doc_delta, builder_report.json
+- [x] logistics trays, chores (units.py), captive_mind, klines loader, background, stand hive, suites
+- [x] client: kinds_common, biomech, bmat, poses, standins, galleries
+- [x] design.md
+- [x] draft kspec / dev / klines / checks / client / pose / docs
+- [x] stubs landed -> ff, lay drafts, commit step by step (signed)
+- [x] pictures read, live=True, acceptance, owncheck, report, doc_delta, builder_report.json
 
 ## Facts found while reading
 - `med.plasma in > 0` makes the Thorn a DRAW kind for the Cantor: its entry always holds draw_h >= 24 (alloc DRAW_RULE),
@@ -45,3 +45,5 @@ My seven files only (allow.txt). Out: /tmp/claude-0/s/700943689241/scratchpad/fa
 The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
 
 READ runs/d4-thorn/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
+
+- Checklist closed Dec 23: what was run and its result is in report.md; a tick there does not mean every shared suite is green.

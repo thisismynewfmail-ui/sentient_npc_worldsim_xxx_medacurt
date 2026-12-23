@@ -21,10 +21,10 @@
 
 - (Settled: the runner's U5 on makes by the event; green since fp/wp31r 9c9975f.)
 
-## For everyone, on factory-next edca05be (added by d4-thorn)
-- **Registry, red for every live kind with a mind**: `sentient/hollow/kindspec.py` imports `EMOTIONS` from `..life.mind` when it checks a live row's events (20e7e083); the suite says "kindspec in a clean interpreter
+## For everyone, on factory-next edca05be (added by d4-thorn; the items below this section are older: the fever scene, F-8, the runner's U5 are repaired there)
+- **Registry, red once a live row has mind events (seen with the Thorn; by the code any such row does it); the Cantor suite's "purity" check too**: `sentient/hollow/kindspec.py` imports `EMOTIONS` from `..life.mind` when it checks a live row's events (20e7e083); the suite says "kindspec in a clean interpreter
   loads nothing of the game but its rows (extra: sentient.core, sentient.life...)". Seen with the Thorn live. Not seen on factory-next without a live factory kind. Fix: let the suite allow life.mind, or read the names without importing them.
 - **The lock's key in the browser stays live when the lock's state is "none"**: `web/js/hollow/widgets.js`, the lock widget ("Try the rings"). `panel.lock_state` says `st: "none"` with a `why` while the lock verb's own `when` refuses,
-  and the browser still sends the act. Reproduction: `test_hollow_panel_kind.py --kind thorn` -> "every control pressed ... ('glyph', None, 'not offered')". Any device lock that is a later step of a sequence. Fix: grey the key and show `why` at "none".
+  and the browser still sends the act. Reproduction: `test_hollow_panel_kind.py --kind thorn` -> "every control pressed ... ('glyph', None, 'not offered')". Any device lock that is a later step of a sequence. Cause: line 1806 `['shut', 'open', 'out'].includes(v.st) ? v.st : 'shut'` turns "none" into "shut". Fix: let "none" through (the key is then disabled by line 1815) and show `why`.
 - **`tests/test_hollow_panel_kind.py` cannot reach a verb that needs a state**: `drive()` acts every release step at once, so the woman is out about 70 clock s after she sat; "never offered" follows for `gall` (a fever over 37.2),
   `skip` (its own `warm=60` lies past the prick at 45 s), `vials` (a vial in the rack), `flood` (a press). `test_hollow_kind.py` U6 acts all four through `REACH["verb:..."]`. Fix: use the same REACH.
