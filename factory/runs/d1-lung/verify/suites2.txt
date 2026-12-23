@@ -1,0 +1,4 @@
+d1-lung-v run rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113822_3935_run.log
+d1-lung-v test_hollow_shaders rc=0 68s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113822_3928_test_hollow_shaders.log
+d1-lung-v test_hollow_panel_kind rc=1 95s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113822_3929_test_hollow_panel_kind.log
+d1-lung-v test_hollow_kind rc=0 106s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113822_3930_test_hollow_kind.log
