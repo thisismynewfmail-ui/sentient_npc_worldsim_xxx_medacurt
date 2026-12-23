@@ -1,0 +1,14 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "kitm",
+   "title": "KITM All thirty-three together: the shared suites with every kind live",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/READY.md for every finished, green, signed commit.",
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKLjgRYFGwtw8PV6nH1"
+}

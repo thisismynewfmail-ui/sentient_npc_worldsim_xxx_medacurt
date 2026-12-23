@@ -16,3 +16,6 @@ tests/test_hollow_growth.py
 tests/test_hollow_background.py
 tests/test_hollow_registry.py
 tests/test_hollow_creative.py
+tests/test_hollow_econz.py
+tests/test_hollow_tools.py
+tests/test_hollow_panel_math.py

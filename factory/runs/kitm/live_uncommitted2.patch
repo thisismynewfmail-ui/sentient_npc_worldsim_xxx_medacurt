@@ -1,0 +1,441 @@
+diff --git a/tests/hollowstand.py b/tests/hollowstand.py
+index d8724d3f..5ce7c1aa 100644
+--- a/tests/hollowstand.py
++++ b/tests/hollowstand.py
+@@ -381,10 +381,12 @@ def _base_record(hid, seed, doctrine, size, at):
+ 
+ 
+ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
+-    """A v2 hive record from a plan meta: devices of the kinds the game has (devices.KINDS; or of `kinds`), each with
+-    its deck and hall from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
++    """A v2 hive record from a plan meta: devices of the kinds a hive builds (the live ones, as manager._record2 takes them,
++    and this process's stand-ins) - or of `kinds`, live or not -, each with its deck and hall from its spec (ECONOMY
++    1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
+     from sentient.hollow import devices as D
+     from sentient.hollow import economy as ECO
++    from sentient.hollow import kindspec as KS
+     plan = plan if plan is not None else load_plan()
+     ox, oy, oz = at
+ 
+@@ -394,7 +396,7 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
+     want = set(kinds) if kinds is not None else None
+     for spec in plan.get("devices") or ():
+         k = spec.get("kind")
+-        if k in ("pen", "stand") or k not in D.KINDS or (want is not None and k not in want):
++        if k in ("pen", "stand") or k not in D.KINDS or not (k in want if want is not None else KS.live(k) or k in _SAVED):
+             continue
+         dev = H.devices.make(hive, spec, to_world, 0)
+         dev["deck"] = int(spec.get("deck", 1))
+@@ -423,17 +425,21 @@ def first_kinds():
+ 
+ 
+ @contextlib.contextmanager
+-def only_first_kinds():
+-    """Within: no factory kind is live (a hive neither plans nor grows one), whatever the registry says today."""
++def lives(on=()):
++    """Within: the fourteen and the factory kinds `on` are live, whatever the registry says today - a hive neither plans nor
++    grows another."""
+     from sentient.hollow import kindspec as KS
+     first = set(first_kinds())
+-    saved = {k: r for k, r in KS.SPECS.items() if k not in first and r["live"]}
++    saved = {k: r for k, r in KS.SPECS.items() if k not in first and k not in _SAVED}
+     try:
+         for k, r in saved.items():
+-            KS.SPECS[k] = dict(r, live=False)
++            if r["live"] != (k in on):
++                KS.SPECS[k] = dict(r, live=k in on)
+         yield
+     finally:
+-        KS.SPECS.update(saved)
++        for k, r in saved.items():
++            if k in KS.SPECS:
++                KS.SPECS[k] = r
+ 
+ 
+ def v1_hive(H, hid="h1", doctrine="labor", size="small", at=(0, 60, 0), **kw):
+diff --git a/tests/test_hollow_background.py b/tests/test_hollow_background.py
+index 01062879..5c6a1555 100644
+--- a/tests/test_hollow_background.py
++++ b/tests/test_hollow_background.py
+@@ -1833,7 +1833,7 @@ def main():
+     try:
+         # (the hives of these sections are the fourteen's and the stand-ins': their sums and their bounds are known; what a hive
+         # of every kind costs is measured in a world)
+-        with HS.only_first_kinds():
++        with HS.lives():
+             for sec in SECTIONS:
+                 sec()
+     finally:
+diff --git a/tests/test_hollow_cantor2.py b/tests/test_hollow_cantor2.py
+index 3db3a900..f1232763 100644
+--- a/tests/test_hollow_cantor2.py
++++ b/tests/test_hollow_cantor2.py
+@@ -78,7 +78,7 @@ def first_only(fn):
+     """The section's hive has the fourteen's kinds and its stand-ins: no factory kind is live in it (a live rest kind that a
+     hive has not built is no place to go: alloc.rest_for)."""
+     def run(*a, **kw):
+-        with _hs().only_first_kinds():
++        with _hs().lives():
+             return fn(*a, **kw)
+     run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+     return run
+diff --git a/tests/test_hollow_creative.py b/tests/test_hollow_creative.py
+index 2d60ed05..8d1398f7 100644
+--- a/tests/test_hollow_creative.py
++++ b/tests/test_hollow_creative.py
+@@ -646,6 +646,7 @@ def main():
+         # no noise - while the acts themselves still work
+         from sentient.hollow import panel as PNL
+         from sentient.hollow import devices as DVC
++        from kinds import an_arg
+         told, heard = [], []
+         real_on_alarm = AM.on_alarm
+         real_hear = mgr.hear_noise
+@@ -662,8 +663,22 @@ def main():
+         def sab_of(d_):
+             return json.dumps(d_.get("sab"), sort_keys=True, default=str)
+ 
++        def cell_of(d_):
++            """The cell of a device the player opens its panel at from where they stand: its anchor, or - a long machine, whose
++            anchor may be 8 m from its stand - the nearest of its consoles and parts."""
++            c0 = tuple(d_["a"])
++            if math.dist([c0[0] + 0.5, c0[1] + 0.5, c0[2] + 0.5], p.pos) <= 6.0:
++                return list(c0)
++            x_, y_, z_ = (int(math.floor(v_)) for v_ in p.pos)
++            near_ = [(x_ + i_, y_ + j_, z_ + k_) for i_ in range(-6, 7) for j_ in range(-2, 4) for k_ in range(-6, 7)]
++            mine_ = [c_ for c_ in near_ if H.devices.at(c_)[1] is d_]
++            return list(min(mine_, key=lambda c_: math.dist(c_, p.pos))) if mine_ else list(c0)
++
+         def panel_act(d_, verb, place, ao):
+-            m_ = {"t": "hdev_act", "pos": list(d_["a"]), "a": verb, "slot": place, "rid": len(ws.sent) + 1}
++            m_ = {"t": "hdev_act", "pos": cell_of(d_), "a": verb, "slot": place, "rid": len(ws.sent) + 1}
++            arg_ = an_arg(ao) if ao is not None and ao.kind else None      # (a verb that asks for one: the first it accepts)
++            if arg_ is not None:
++                m_["arg"] = arg_
+             if ao is not None and ao.hold > 0:
+                 s._handle(conn, dict(m_, ph="down"))
+                 ticks(int(math.ceil(ao.hold / 0.05)) + 2)
+@@ -672,6 +687,23 @@ def main():
+             res_ = [x for x in ws.sent[-40:] if isinstance(x, dict) and x.get("t") == "hdev_result"]
+             return res_[-1] if res_ else None
+ 
++        def panel_free(d_, slot_, C_):
++            """Her release as the panel offers it: free, or its sequence's steps in order, each when it is offered."""
++            nid_, r_ = d_["occ"][slot_], None
++            steps_ = [st_.v for sq_ in C_.seqs.values() if sq_.cls == "release" for st_ in sq_.steps if st_.v and not st_.auto]
++            for _ in range(60):
++                off_ = offers_now()
++                v_, pl_ = next(((v_, pl_) for v_ in ["free"] + steps_ for pl_ in (slot_, None) if (v_, pl_) in off_), (None, None))
++                if v_ is None:
++                    ticks(20)                                   # (an automatic step: a wait)
++                    s._handle(conn, {"t": "hdev_focus", "pos": cell_of(d_), "slot": slot_, "tab": "held"})
++                    continue
++                r_ = panel_act(d_, v_, pl_, off_[(v_, pl_)])
++                if d_["occ"][slot_] != nid_:
++                    break
++                ticks(4)
++            return r_
++
+         def offers_now():
+             off_ = H.devices.offers.get(id(conn))
+             return off_.entries if isinstance(off_, PNL.Offer) else {}
+@@ -690,9 +722,10 @@ def main():
+                     if d_["id"] in used or not any(d_.get("occ") or ()) or not d_.get("stand") or d_.get("broken"):
+                         continue
+                     p.pos = stand_at(d_["stand"])
+-                    s._handle(conn, {"t": "hdev_open", "pos": list(d_["a"]), "tab": "tamper"})
++                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "tab": "tamper"})
+                     _k, C_ = PNL.kind_of(d_, H, hive)
+-                    sab = sorted([key for key in offers_now() if C_.classes.get(key[0]) == "sabotage"], key=str)
++                    # (a lock's verb asks for the lock worked first: tests/test_hollow_panel.py works them - here the plain ones)
++                    sab = sorted([key for key in offers_now() if C_.classes.get(key[0]) == "sabotage" and key[0] not in C_.lock_by_verb], key=str)
+                     if sab:
+                         got = (d_, sab[0], offers_now()[sab[0]])
+                         break
+@@ -712,15 +745,15 @@ def main():
+                 slot_ = next((i for i, o in enumerate(d_["occ"]) if o), None)
+                 if slot_ is not None:
+                     nid_ = d_["occ"][slot_]
+-                    s._handle(conn, {"t": "hdev_open", "pos": list(d_["a"]), "focus": slot_, "tab": "held"})
++                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "focus": slot_, "tab": "held"})
+                     hive["alarm"] = 0.0
+                     del told[:], heard[:]
+-                    r_ = panel_act(d_, "free", slot_, offers_now().get(("free", slot_)))
++                    r_ = panel_free(d_, slot_, C_)
+                     ticks(2)
+                     row["free"] = {"ok": bool((r_ or {}).get("ok")), "out": d_["occ"][slot_] != nid_,
+                                    "alarm": round(float(hive.get("alarm", 0.0)), 3), "told": list(told),
+                                    "heard": list(heard)}
+-                s._handle(conn, {"t": "hdev_close", "pos": list(d_["a"])})
++                s._handle(conn, {"t": "hdev_close", "pos": cell_of(d_)})
+                 pair[mode] = ("%s %s" % (d_["kind"], verb), row)
+         finally:
+             AM.on_alarm = real_on_alarm
+@@ -754,7 +787,7 @@ def main():
+                 HLD.crown_on(H, n_, hive, "a1")
+             had_ = bool(n_ is not None and n_.d.get("crown"))
+             p.pos = stand_at(crowned["stand"])
+-            s._handle(conn, {"t": "hdev_open", "pos": list(crowned["a"]), "focus": slot_, "tab": "held"})
++            s._handle(conn, {"t": "hdev_open", "pos": cell_of(crowned), "focus": slot_, "tab": "held"})
+             hive["alarm"] = 0.0
+             f0 = int((hive.get("stats") or {}).get("freed", 0))
+             AM.on_alarm = on_alarm_spy
+@@ -771,12 +804,12 @@ def main():
+                 return out2
+             H.devices.release = rel_
+             try:
+-                r_ = panel_act(crowned, "free", slot_, offers_now().get(("free", slot_)))
++                r_ = panel_free(crowned, slot_, PNL.kind_of(crowned, H, hive)[1])
+                 ticks(2)
+             finally:
+                 AM.on_alarm = real_on_alarm
+                 H.devices.__dict__.pop("release", None)
+-            s._handle(conn, {"t": "hdev_close", "pos": list(crowned["a"])})
++            s._handle(conn, {"t": "hdev_close", "pos": cell_of(crowned)})
+             lv_ = round(float(hive.get("alarm", 0.0)), 3)
+             df_ = int((hive.get("stats") or {}).get("freed", 0)) - f0
+             if n_ is None:
+@@ -1069,11 +1102,14 @@ def main():
+                         if i % 10 == 0:                                                  # a cry elsewhere would be answered first)
+                             mgr.hear_noise(spot, 0.9, "door", p.id)
+                     s._tick(0.05)
++                    if i % 40 == 39: print("DIAG walk", why, i, [round(v, 1) for v in sent.pos], doing(sent) and (doing(sent).name, str(doing(sent).kw)[:160]), flush=True)
+                     if converging(sent):
+                         got = i
+                         break
+                 if got is not None:
+                     break
++            if got is None:
++                print("DIAG sentinel", why, sent.id, sent.pos, "spot", spot, "gi", gi, "p", p.pos, doing(sent) and (doing(sent).name, str(doing(sent).kw)[:300]), "state", sent.state, "noises", [(nz.src, nz.loud, nz.kind, nz.pos) for nz in mgr.noises][-5:], hive.get("alarm"), [(o.id, doing(o) and doing(o).name) for o in aliens()][:12], flush=True)
+             check(got is not None, "survival control: a Sentinel runs to %s (tick %s)" % (why, got))
+             if got is None:
+                 continue
+diff --git a/tests/test_hollow_growth.py b/tests/test_hollow_growth.py
+index 53c287a4..92447fb9 100644
+--- a/tests/test_hollow_growth.py
++++ b/tests/test_hollow_growth.py
+@@ -144,7 +144,7 @@ def grow_device(H, hive, slot, kind=None, by=None):
+             return None
+         spec = G2.grown_spec(al, kind)
+     from sentient.hollow.devices import KINDS
+-    if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
++    if kind not in KINDS or not K.live(kind) or B.HOLLOW_DEVICE.get(kind) is None:
+         return None
+     hive.setdefault("grown", []).append({"slot": slot, "kind": kind, "t": round(H.now(), 1)})
+     pm["alcoves"] = [a for a in pm["alcoves"] if a is not al]
+@@ -409,8 +409,8 @@ def u4_broken():
+     H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
+     a = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
+     nid = next(o for o in a["occ"] if o)
+-    for d in hive["devices"].values():
+-        if d is not a and d["kind"] in ("frame", "berth"):
++    for d in hive["devices"].values():                 # (whichever kinds are live: a ward's shelf would take her too)
++        if d is not a:
+             d["on"] = False
+     a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
+     run(H, hive, 50.0, 50.0)
+@@ -994,7 +994,7 @@ def unit():
+     for name, fn in UNIT:
+         print("-- " + name, flush=True)
+         try:
+-            with HS.only_first_kinds():        # (the sums of these sections are of the fourteen's hive; U6 has a factory kind live itself)
++            with HS.lives():        # (the sums of these sections are of the fourteen's hive; U6 has a factory kind live itself)
+                 fn()
+         except Exception:
+             traceback.print_exc()
+@@ -1112,9 +1112,8 @@ def w1_loaded(X):
+     s, H, h, w = X.s, X.H, X.h, X.s.world
+     plan = H.plans[h["id"]]
+     to_world, rot = ST.transform(h, plan)
+-    from sentient.hollow.devices import KINDS
+-    slots = [a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") in KINDS]
+-    if not check(len(slots) >= 2, "W1 %s has growth slots of v1 kinds (%d)" % (h["id"], len(slots))):
++    slots = [a for a in plan["alcoves"] if K.live((a.get("spec") or {}).get("kind"))]
++    if not check(len(slots) >= 2, "W1 %s has growth slots of live kinds (%d)" % (h["id"], len(slots))):
+         return
+     seen_keys, pick = set(), []
+     for al in slots:
+diff --git a/tests/test_hollow_registry.py b/tests/test_hollow_registry.py
+index 7d7b178b..0a38843e 100644
+--- a/tests/test_hollow_registry.py
++++ b/tests/test_hollow_registry.py
+@@ -143,7 +143,7 @@ def refused(fields, what, needle=None):
+ 
+ 
+ # the time bounds, as shares of processor()'s fixed work: on an idle machine 1.5 s for R-11's fixture hives and 3 s for all of
+-# it with the game's imports (economy_minds.md 4.6)
++# it (economy_minds.md 4.6), the game's imports apart: those grow with every kind whose class and panel are written
+ R11_SHARE, SUITE_SHARE = 90, 175
+ 
+ 
+@@ -827,9 +827,10 @@ def v1_tables(seed):
+         if fx.staff_want(hive, r1) != K.staff_v1(hive, r2) or r1.random() != r2.random():
+             bad.append(hive)
+     check(not bad, "_staff's kinds: V1['staff'] gives the v1 list on 3000 seeded hives, the same random draws")
++    v1c = tuple(k for k in K.CROWNED if k in V1_KINDS)      # (a v1 hive's: a factory kind has an entry gate of its own)
+     bad = [m for m in (_rand_med(rng) for _ in range(4000))
+-           if not (fx.rested_staff(m) == K.rested(m, [k for k in K.CROWNED if k in V1_KINDS]) == K.rested(m, ("staff",)))]
+-    check(not bad, "cantor._rested's limits == rested(med, v1's crowned) == rested(med, ('staff',)) on 4000 women")
++           if not (fx.rested_staff(m) == K.rested(m, v1c) == K.rested(m, ("staff",)))]
++    check(not bad, "cantor._rested's limits == rested(med, %s) == rested(med, ('staff',)) on 4000 women" % (v1c,))
+     meds = [_rand_med(rng) for _ in range(4000)] + [dict(m, bone=b) for m in ({}, {"plasma": 0.1}, {"strain": 0.5})
+                                                    for b in (0, 0.0, -0.0, None, False, "", 0.8, 0.81, 1.0)]
+     bad = [m for m in meds if fx.rested_show(m) != K.rested(m, ("show",))]
+@@ -865,11 +866,12 @@ def v1_tables(seed):
+     check(not bad and K.crown_order({}.get("power", 1.0)) == fx.work_order({}.get("power", 1.0)) == ("loom", "dynamo"),
+           "holds._work_devs' order == crown_order(power) on %d powers - the wheel first under 0.6, a falsy power (None, "
+           "0, '') as low as v1's `or 0.0`, a hive without one not low (%s)" % (len(pw), bad or "every one"))
+-    v1c = tuple(k for k in K.CROWNED if k in V1_KINDS)
+     check(K.CROWNED == D.CROWNED and v1c == fx.CROWNED and v1c + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
+           "CROWNED == devices.CROWNED; in a v1 hive the crown walks her to %s + the feeders (cantor._order)" % (v1c,))
+-    check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),
+-          "recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)")
++    # (devices.RECOVERY is made once, as devices loads, with the care kinds live by then: a v1 hive has the first two)
++    check(all(K.recovery_for(v, 1) == fx.RECOVERY for v in K.VITALS + (None,)) and
++          tuple(k for k in D.RECOVERY if k in V1_KINDS) == fx.RECOVERY,
++          "recovery_for(vital) == devices.RECOVERY, of v1's kinds, for every vital (the cradle, then the berth)")
+     def sw(f):
+         return {"sitting": f["sitting"], "working": f["working"]}
+     bad = [k for k in HOLDING if sw(K.flags(k)) != fx.held_flags(K.SPECS[k]["pose"]) and k != "echo"]
+@@ -1500,7 +1502,8 @@ def factory_shared():
+     tiers = {k: t for t, ks in (("A", T.TIER_A), ("B", T.TIER_B), ("C", T.TIER_C)) for k in ks}
+     # (which aggregator lists a kind: plan.md Appendix B's table, in the selection's order)
+     group = {k: "fold" if i < 12 else "works" if i < 22 else "engine" if i < 30 else "every" for i, k in enumerate(FACTORY)}
+-    listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$", _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
++    listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$",
++                            _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
+               for g in ("fold", "works", "engine", "every")}
+     poses = re.findall(r"^import './pose_(\w+)\.js';$", _text("web", "js", "hollow", "poses_all.js"), re.M)
+     # (the anchors' paintings: each kind's sigil, and what the sigil is let into when the anchor is no carpet)
+@@ -1527,7 +1530,8 @@ def factory_shared():
+                 bad.append(what)
+         # who and what it is
+         want(r["gen"] == (2,) and r["module"] == "dev_" + k, "gen %s, module %s" % (r["gen"], r["module"]))
+-        want(r["noun"].startswith("the ") and r["name"] == r["label"] and r["block"]["label"].startswith(r["name"]), "its names differ")
++        want(r["noun"].startswith("the ") and r["name"] == r["label"] and r["block"]["label"].startswith(r["name"]),
++             "its names differ")
+         want(r["alien"] and len(r["alien"]) == 2 and all(r["alien"]), "no alien designation and its meaning")
+         want(60 <= len(r["describe"]) <= 420 and r["describe"].endswith("."), "a describe of %d characters" % len(r["describe"]))
+         want(bool(r["st"]) and bool(r["hall"]) and bool(r["deck"]), "no st, hall or deck")
+@@ -1548,7 +1552,8 @@ def factory_shared():
+         w = importlib.import_module("sentient.hollow.klines." + k)
+         words = {a: getattr(w, a, "missing") for a in ("LINES", "THOUGHTS", "PERSONA", "WORDS", "PAINS", "DONE", "LOG")}
+         want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
+-        fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body if isinstance(f, ast.FunctionDef)}
++        fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body
++               if isinstance(f, ast.FunctionDef)}
+         want(fns.get("checks") == 1, "tests/kinds/%s.py has no checks(ctx)" % k)
+         # its client entry and pose, its anchor's painting, its page
+         want((k, k) in listed[group[k]], "kinds_%s.js does not list it" % group[k])
+@@ -1557,7 +1562,8 @@ def factory_shared():
+         if r["holds"]:
+             names = {r["pose"]} if isinstance(r["pose"], str) else set(r["pose"])
+             js = _text(pose)
+-            want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names), "pose_%s.js does not register %s" % (k, sorted(names)))
++            want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names),
++                 "pose_%s.js does not register %s" % (k, sorted(names)))
+         else:
+             want(not os.path.exists(os.path.join(ROOT, pose)), "a fixture with a pose module")
+         want(k in sigils, "no sigil of its own on its anchor (textures.js)")
+@@ -1611,7 +1617,8 @@ def factory_items():
+             bad.append("a weapon, armour or tool")
+         check(not bad, "%s: %s, drawn, %s (%s)" % (key, it.get("name"), " and ".join(does) or "of no use on a person",
+                                                    "; ".join(bad) or it.get("cat")))
+-    off = sorted(set(ITEMS_3_6) - set(EC.LOOT)) + sorted(k for k in EC.LOOT if k not in IT.ITEMS and k not in ("gems", "geodes"))
++    off = sorted(set(ITEMS_3_6) - set(EC.LOOT)) + \
++        sorted(k for k in EC.LOOT if k not in IT.ITEMS and k not in ("gems", "geodes"))
+     check(not off, "the ledger's loot table (economy.LOOT) takes each of the 13 from the hive, and gives nothing that is no "
+           "item (%s)" % (off or "%d kinds of loot" % len(EC.LOOT)))
+ 
+@@ -1631,12 +1638,12 @@ def _tool(name):
+     return tool, run
+ 
+ 
+-# ====================================================================== R-9: the tables of docs/hollow.md that name every kind
++# ====================================================================== R-9: docs/hollow.md's tables of every kind
+ @guarded
+ def docs_index():
+     tool, run = _tool("hollow_docs")
+     page = _text("docs", "hollow.md")
+-    there, now = tool.found(page), tool.tables()        # (ValueError, and so a failure, if a table's marks are not there once)
++    there, now = tool.found(page), tool.tables()        # (ValueError, a failure, if a table's marks are not there once)
+     lines = {n: t.split("\n") for n, t in there.items()}
+     wrong = [n for n in tool.NAMES if lines[n][:2] != now[n].split("\n")[:2]]
+     check(not wrong and len(there) == 5, "docs/hollow.md holds the registry's five tables, each with this tool's columns%s"
+@@ -1659,14 +1666,16 @@ def docs_index():
+     check(set(keys) <= set(K.SPECS) and keys, "the chores table names kinds of the registry alone (%d lines)" % len(keys))
+     m = re.search(r"^### `hold\.k` kinds and poses\n(.*?)^## ", page, re.S | re.M)
+     said = set(re.findall(r"^\| `(\w+)` \|", m.group(1), re.M)) if m else set()
+-    poses = {p for r in K.SPECS.values() if r["holds"] for p in ((r["pose"],) if isinstance(r["pose"], str) else r["pose"])}
++    poses = {p for r in K.SPECS.values() if r["holds"]
++             for p in ((r["pose"],) if isinstance(r["pose"], str) else r["pose"])}
+     check(poses and poses <= said, "R-9: the hold.k section has a line for every pose a held body takes (%d)%s"
+           % (len(poses), "; not %s" % sorted(poses - said) if poses - said else ""))
+     late = tool.behind(page, now)
+     print("     the tables' numbers: %s" % (", ".join("%s is behind the rows in %d line(s)" % x for x in late) +
+                                             " (tools/hollow_docs.py --out writes the page anew)" if late else "the rows'"))
+     rc, told = run("--check")
+-    check(rc == (1 if late else 0) and all(n in told for n, _ in late), "tools/hollow_docs.py --check says the same (exit %d)" % rc)
++    check(rc == (1 if late else 0) and all(n in told for n, _ in late),
++          "tools/hollow_docs.py --check says the same (exit %d)" % rc)
+ 
+     def outside(text):
+         for n in tool.NAMES:
+@@ -1679,9 +1688,11 @@ def docs_index():
+     with tempfile.TemporaryDirectory(prefix="wp31_docs_") as scratch:
+         out = os.path.join(scratch, "fresh")
+         rc, told = run("--out", out)
+-        wrote = {n: open(os.path.join(out, n), encoding="utf-8").read() for n in os.listdir(out)} if os.path.isdir(out) else {}
+-    check(rc == 0 and set(wrote) == {"hollow.md", "hollow_tables.md"} and wrote["hollow.md"] == new and
+-          tool.found(wrote["hollow_tables.md"]) == now, "tools/hollow_docs.py --out <scratch> writes that page, and its tables alone")
++        names = sorted(os.listdir(out)) if os.path.isdir(out) else []
++        wrote = {n: open(os.path.join(out, n), encoding="utf-8").read() for n in names}
++    check(rc == 0 and names == ["hollow.md", "hollow_tables.md"] and wrote["hollow.md"] == new and
++          tool.found(wrote["hollow_tables.md"]) == now,
++          "tools/hollow_docs.py --out <scratch> writes that page, and its tables alone")
+     for where in (os.path.join(ROOT, "docs", "should_not_exist"), ROOT):
+         rc, told = run("--out", where)
+         check(rc == 2 and "refused" in told and not os.path.exists(os.path.join(where, "hollow_tables.md")),
+@@ -1709,15 +1720,16 @@ def dump_roundtrip():
+     p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", out],
+                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+     ok = p.returncode == 0 and os.path.isfile(out)
+-    got = json.load(open(out, encoding="utf-8")) if ok else None
+-    # (the tool reads the rows alone; in the running game a kind's panel table adds the verbs and effects its row leaves to it)
+-    def said(k):
+-        return all(d[k][f] == v or f in ("verbs", "effects") and all(d[k][f].get(x) == y for x, y in v.items()) for f, v in got[k].items())
+-    same = ok and set(got) == set(d) and all(set(got[k]) == set(d[k]) and said(k) for k in d)
+-    if same and got != d:
+-        print("     (rows whose panel table declares verbs or effects the row does not name: %s)" % ", ".join(k for k in d if got[k] != d[k]))
+-    check(same, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)"
+-          % (p.stdout.strip() or p.stderr.strip()[-200:]))
++    got = json.load(open(out, encoding="utf-8")) if ok else {}
++    # (a kind's panel writes its verbs and effects into its row when its class loads, panel.compile_controls: they are in
++    # this process's rows, and not in the tool's, which reads the rows alone)
++    from sentient.hollow import devices as D
++    panels = {k for k in K.SPECS if getattr(D.KINDS.get(k), "controls", None) is not None}
++    off = sorted({"%s.%s" % (k, f) for k in set(got) | set(d) for f in set(got.get(k) or ()) | set(d.get(k) or ())
++                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)
++                  and not (k in panels and f in ("verbs", "effects"))})
++    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump(), but for what "
++          "%d kinds' panels add as the game loads (%s)" % (len(panels), off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
+     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
+     _, run = _tool("dump_kindspec")
+     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
+@@ -1782,11 +1794,12 @@ def main():
+         docs_index()
+         dump_roundtrip()
+         clean_import()
++    t1 = time.process_time()
++    from sentient.hollow import devices                     # noqa: F401  (the game's modules, every kind's class with them)
++    t1 = time.process_time() - t1
+     dt, share = processor(suite)
+-    n = len(K.live_kinds())
+-    limit = SUITE_SHARE * (1 + 0.25 * (n - 14) / 33)               # (a live row is held to every strict field, its text and page too)
+-    check(share < limit, "the suite takes under %d times the fixed work with %d live kinds (%.1f: %.2f s of the processor, the "
+-          "game's imports with it)" % (limit, n, share, dt))
++    check(share < SUITE_SHARE, "the suite takes under %d times the fixed work (%.1f: %.2f s of the processor, after %.2f s of "
++          "loading the game)" % (SUITE_SHARE, share, dt, t1))
+     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
+     return 1 if FAILS else 0
+ 

@@ -10,22 +10,22 @@
   }
  },
  "id": "kitm",
- "run": "wf_7c7ca253-de9",
- "started": "2026-12-23T10:38:52.470Z",
+ "run": "wf_9f718037-f51",
+ "started": "2026-12-23T12:42:46.841Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a00a873f2a0f5655c",
+   "adf9f44a41b079dca",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/kitm",
- "head": "adf0952da1d0a13057a9a6565d1eaa1531f1406c",
+ "head": "08e2f3471ed429e22ae396ab3f2ff12adb9e573f",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
