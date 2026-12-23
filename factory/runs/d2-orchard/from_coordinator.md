@@ -6,3 +6,9 @@
    without power / off / jammed / broken; looks that do nothing; a round knob on a shaft; parts that hang on nothing; a life that differs near and far; the mode read from C.m. Two faults came from the demo itself: machines that run
    on without power (103, lines to copy) and the catch-all service row 'probe' with a wand (104).
 4. The mind gate takes a second: `python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind orchard` from your worktree.
+
+## Second message, 11:45 UTC (binding for the next build or repair round)
+1. Read LESSONS 110-138. Merge factory-next at edca05b or newer (NOT the tips 4d83f02, b7de72e, f8acb99: they do not parse). It repairs many faults you may have worked round: LESSONS 128-136.
+2. LESSON 137, the owner's demand of today: the machine is a MACHINE that has a person in it, not a seat with ornaments. Raw goods in, the making in stages and the piece leaving must be seen. A sheet that does not show this is a finding.
+3. LESSON 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming; the tray shows its true number of pieces.
+4. For this package: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/from_main/coordinator_look.md, the coordinator's notes on its pictures.

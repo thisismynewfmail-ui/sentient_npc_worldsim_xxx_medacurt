@@ -19,3 +19,6 @@
 - U-C: chores open/refuse/close, unseen fallback. U-M: every mode reached by her own scores, documented m, has words
 - G5: never touch outfit
 - all seven files done, live; see report.md
+
+## Repair round
+- all findings of verdict_server and verdict_client confirmed and repaired but the skirt's back (needs.md 8); see report.md, repair_report.json
