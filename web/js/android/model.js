@@ -114,7 +114,7 @@ export class AndroidModel extends HumanModel {
     }
     j.gripTip = J('gripTip', j.elbowR, 0, -B.lowerArm - 0.4, -0.3);
     // ---- the parts on their joints
-    this.meshes = {}; this.hinges = []; this.skirts = []; this.spins = []; this.own = []; this.worn = [];
+    this.meshes = {}; this.hinges = []; this.skirts = []; this.spins = []; this.own = []; this.worn = []; this.ties = [];
     const put = (o, geo, name) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); o.add(m); if (name) this.meshes[name] = m; return m; };
     put(j.head, H.geos.head, 'head');
     // (what hangs from what hangs: a ponytail is a chain of them)
@@ -243,7 +243,7 @@ export class AndroidModel extends HumanModel {
   // left behind on a turn and comes round after her, jumps a little at every step
   _swing(dt, s) {
     const H = this.hairs, j = this.j, mv = s.mv, vf = mv ? mv[0] : s.speed || 0, K = this.sw || (this.sw = { vf: 0, yv: 0, hy: 0, y: j.hips.position.y, dn: 0 }), h = Math.max(dt, 1e-3), e = 1 - Math.exp(-dt * 11);
-    this._spd = (this._spd || 0) + (vf - (this._spd || 0)) * e; if (!H.length) return;
+    this._spd = (this._spd || 0) + (vf - (this._spd || 0)) * e; if (!H.length && !this.ties.length) return;
     // (how the head goes: ahead, round, and down at each footfall)
     const hy = j.hips.rotation.y + j.spine.rotation.y + j.chest.rotation.y + j.neck.rotation.y + j.head.rotation.y, yv = clamp((this.yawV || 0) + clamp((hy - K.hy) / h, -8, 8), -10, 10); K.hy = hy;
     const af = clamp((vf - K.vf) * 11, -14, 14), ay = clamp((yv - K.yv) * 11, -60, 60), G = this.gait, foot = (G.L[2] < 1 ? 1 : 0) + (G.R[2] < 1 ? 2 : 0), step = foot !== K.dn && (s.speed || 0) > 0.3; K.dn = foot; K.vf += (vf - K.vf) * e; K.yv += (yv - K.yv) * e;
@@ -256,6 +256,13 @@ export class AndroidModel extends HumanModel {
       // (never through her head, or her neck)
       const x0 = up ? -0.95 : -1.5, x1 = up ? 0.8 : o.back ? 0.07 : 0.42; if (x < x0 || x > x1) { x = clamp(x, x0, x1); vx *= -0.2; } const zl = o.side < 0 ? -0.9 : o.side > 0 ? -0.07 : -0.85, zh = o.side < 0 ? 0.07 : o.side > 0 ? 0.9 : 0.85; if (z < zl || z > zh) { z = clamp(z, zl, zh); vz *= -0.2; }
       o.x = x; o.z = z; o.vx = vx; o.vz = vz; o.piv.rotation.set(x + Math.sin(this.t * 1.5 + o.k) * 0.012 * g, 0, z);
+    }
+    // (the tails of a bow: off the skirt as she hurries, back down on it when she stops)
+    const hr = j.hips.rotation.z + j.spine.rotation.z;
+    for (const o of this.ties) {
+      let { x, z, vx, vz } = o; const tx = -clamp(vf * 0.17, 0, 0.75), tz = -hr * 0.8 - yv * 0.05; if (step) vx -= 0.5 + 0.3 * Math.min(3, Math.abs(vf));
+      for (let n = Math.max(1, Math.ceil(dt / 0.022)), q = dt / n; n > 0; n--) { vx += ((tx - x) * 58 - vx * 5.2 - af * 0.5) * q; vz += ((tz - z) * 58 - vz * 5.2 - ay * 0.05) * q; x += vx * q; z += vz * q; }
+      if (x > 0.02) { x = 0.02; vx *= -0.2; } o.x = Math.max(-1.2, x); o.z = clamp(z, -0.5, 0.5); o.vx = vx; o.vz = vz; o.piv.rotation.set(o.x, 0, o.z);
     }
   }
 
