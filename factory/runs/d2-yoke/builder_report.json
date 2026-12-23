@@ -1,88 +1,114 @@
 {
  "commits": [
-  "3d93382 Hollow factory: the Twin Yoke's words (WP-D2.1)",
-  "ae158f5 Hollow factory: the Twin Yoke's row, procedure, mind and panel (WP-D2.1)",
-  "9fcfc4e Hollow factory: the Twin Yoke's own checks (WP-D2.1)",
-  "1c72078 Hollow factory: the Twin Yoke's model and pose (WP-D2.1)",
-  "d35f775 Hollow factory: the Twin Yoke's page (WP-D2.1)",
-  "422933c Hollow factory: the Twin Yoke stands in its real hall (WP-D2.1)",
-  "a200fcf Hollow factory: the Twin Yoke's fouled valve and its chore agree (WP-D2.1)",
-  "64b1187 Hollow factory: the Twin Yoke's skull is a beast's (WP-D2.1)",
-  "1ca38fe Hollow factory: the Twin Yoke is live (WP-D2.1)",
-  "f5906c6 Hollow factory: the Twin Yoke's place cards read her energy as it is (WP-D2.1)"
+  "3d933820 Hollow factory: the Twin Yoke's words (WP-D2.1)",
+  "ae158f56 Hollow factory: the Twin Yoke's row, procedure, mind and panel (WP-D2.1)",
+  "9fcfc4e3 Hollow factory: the Twin Yoke's own checks (WP-D2.1)",
+  "1c72078b Hollow factory: the Twin Yoke's model and pose (WP-D2.1)",
+  "d35f7750 Hollow factory: the Twin Yoke's page (WP-D2.1)",
+  "422933ca Hollow factory: the Twin Yoke stands in its real hall (WP-D2.1)",
+  "a200fcf2 Hollow factory: the Twin Yoke's fouled valve and its chore agree (WP-D2.1)",
+  "64b11877 Hollow factory: the Twin Yoke's skull is a beast's (WP-D2.1)",
+  "1ca38fe0 Hollow factory: the Twin Yoke is live (WP-D2.1)",
+  "f5906c60 Hollow factory: the Twin Yoke's place cards read her energy as it is (WP-D2.1)",
+  "ad342e69 Hollow factory: the Twin Yoke's look, after the coordinator's review (WP-D2.1)",
+  "069be38a Merge factory-next (d6a9bea) into fp/d2-yoke, before the acceptance run",
+  "2932c0b4 Hollow factory: the Twin Yoke's bar fits her, its row is whole (WP-D2.1)",
+  "d8c291ab Hollow factory: the Twin Yoke's row says what both of them do together (WP-D2.1)",
+  "acd491a9 Merge factory-next (c838d9c) into fp/d2-yoke, before the acceptance run",
+  "28f47c75 Hollow factory: the Twin Yoke's Looks do what they say (WP-D2.1)",
+  "b2f37f87 Merge factory-next at 1418ad4 into fp/d2-yoke (the per-kind runner)",
+  "945178dd Hollow factory: the Twin Yoke goes dark when it is switched off (WP-D2.1)",
+  "8beff04a Merge factory-next at 46b0af4b into fp/d2-yoke, before the acceptance run",
+  "6bbcdfd9 Hollow factory: what the Twin Yoke's counter does is what it says (WP-D2.1)"
  ],
- "summary": "The Twin Yoke is built in its seven files and live=True on fp/d2-yoke. Not every acceptance suite is green: seven exit 1. I traced most of those failures to suite faults or to checks already red on factory-next; two are not settled (put lets a pregnant woman through; cantor2 defy_with). The official floor suite, the runner's --world lane and the balance suite do not exist yet, so they were not run.",
+ "summary": "The Twin Yoke is built in its seven files and live=True on fp/d2-yoke, merged with factory-next 46b0af4. Not everything is green on the final head: 7 suites, the client check and check_fit exit 1. Two of those are my own misses: a 5.4 cm shin overlap in one mode at 1.92 m, and 16 bytes allocated a frame where the aim is 0. One red (cantor2 defy_with) is unproved, and the beam moving without power is a design choice for the coordinator to confirm. The rest are traced to the suites or are the same on factory-next.",
  "acceptance": [
   {
-   "name": "test_hollow_kind --kind yoke (fp/wp31r runner, scratch merge)",
-   "result": "RED: 84 ok, 7 failed. hollow_where counted as an effect (2), pins lock answered with unsolved rows (1), clue compared across opening the panel (2), pregnant woman not refused by put / put_record (2; put also lets v1 frame and loom through). All 7 modes, all events and U1-U4, U7-U9 pass."
+   "name": "test_hollow_kind --kind yoke",
+   "result": "RED: 119 ok, 3 failed, 3 skipped. U-E water and heat (the runner counts per place at full rate; the design says per beam times bond and tone; the difference is fully accounted for) and U6 miscount (the stand-in hive has no ledger entry to age; my own check proves the effect with one). Skipped: U5 fx, U-C, G4 (takeable not in the game yet)."
   },
   {
-   "name": "test_hollow_panel --kind yoke",
-   "result": "PASS"
+   "name": "test_hollow_floor2 --kind yoke",
+   "result": "PASS, 8 of 8, in a scratch merge with fp/wp28 (not in factory-next yet)"
   },
   {
-   "name": "devkit panel gate --kind yoke",
-   "result": "PASS, 3 runs of 3 on the final code"
+   "name": "test_hollow_castes2 --kind yoke --unit",
+   "result": "PASS, in the same scratch merge (fp/wp23)"
+  },
+  {
+   "name": "registry, panel, lines, words, standins, factory_client, devices, people --no-browser, shaders",
+   "result": "PASS. The browser part of people was not run."
+  },
+  {
+   "name": "devkit panel gate; check_mind",
+   "result": "PASS; 0 failures, 2 notes"
   },
   {
    "name": "test_hollow_controls_fuzz --kinds yoke",
-   "result": "RED: 2 failures (F-8 dials, S4 economy._fail), the same on factory-next"
-  },
-  {
-   "name": "test_hollow_registry",
-   "result": "RED: 6 failures (14-row counts, CROWNED, R-10), the same kinds of failure on factory-next"
+   "result": "RED: 2. S4 economy._fail is also red on factory-next; F-8 looks for dials of kinds that a one-kind run leaves out"
   },
   {
    "name": "test_hollow_minds2",
-   "result": "RED: 1 failure, 'no factory kind is live yet', which any live factory kind trips"
+   "result": "RED: 1, 'no factory kind is live yet'. Green on factory-next; any live factory kind trips it"
   },
   {
    "name": "test_hollow_captive_mind --no-world",
-   "result": "RED: 1 failure; its lone-woman scene cannot reach yoke carry, rest, defy, answer. The per-kind runner reaches them."
+   "result": "RED: 1. Green on factory-next; its lone woman cannot reach the pair modes carry, rest, defy, answer (the runner reaches them)"
   },
   {
    "name": "test_hollow_cantor2 --kind yoke",
-   "result": "RED with live=True: 1 failure, 'defy_with: no rest kind is gentler than yoke'. Passed with live=False. Probably wave order; not proved."
+   "result": "RED: 1, 'defy_with: no rest kind is gentler than yoke'. Green on factory-next. Probably wave order; NOT proved"
   },
   {
-   "name": "test_hollow_castes2 --kind yoke --unit (scratch merge with fp/wp23)",
-   "result": "PASS"
+   "name": "test_hollow_chores",
+   "result": "RED: 1. Green on factory-next; any live kind with a service row trips it (green when the row is taken out)"
   },
   {
-   "name": "test_hollow_factory_client",
-   "result": "RED: 2 failures: arbour pose (also on factory-next) and N-5b's fixed count of 40 cases (44 with yoke)"
+   "name": "test_hollow_ground",
+   "result": "RED: 2, the same failures and numbers on factory-next 46b0af4"
   },
   {
-   "name": "test_hollow_people --no-browser",
-   "result": "RED: 2 failures, the same on factory-next (module copy incomplete). The browser part was not run."
+   "name": "test_hive_gen, test_hive_gen2",
+   "result": "PASS on the final head"
   },
   {
-   "name": "test_hollow_lines, words, standins, devices, shaders",
-   "result": "PASS"
+   "name": "Client check: budgets and light",
+   "result": "14 of 14 draws, 29,586 of 30,000 triangles near, 19 % far; largest light step 0.200"
   },
   {
-   "name": "Client budgets",
-   "result": "14 of 14 draws, 29,904 of 30,000 triangles near; far within 40 %. Aim of zero allocation MISSED: 15.9 bytes a frame (shared bound 256)."
+   "name": "Client check: without power it is at rest",
+   "result": "RED by design: lights and the water's stirring stop, but the beam keeps moving, because the design's row draws no power and the server goes on counting strokes. Coordinator to confirm"
   },
   {
-   "name": "Floor (own stand-in script, not the official suite)",
-   "result": "48 runs: 12 profiles, 40x and 200x, 2 game days, in and out of the world: no death, strain never over 0.8. Energy did reach 0.00 while held, in 5 of 6 further runs; v1 loom did the same in the same 5."
+   "name": "Client check: zero allocation",
+   "result": "MISSED: 16 bytes a frame (shared bound 256). The tool prints about 4,030 because it samples while the engine re-optimises; the handbook's demo prints 2,640 there"
   },
   {
-   "name": "test_hollow_floor2, runner --world, balance suite",
-   "result": "NOT RUN: they do not exist yet"
+   "name": "check_pose",
+   "result": "PASS, 0 failures"
+  },
+  {
+   "name": "check_fit",
+   "result": "RED: 1. chitin | shin+foot 5.4 cm at (-5.91, 0.05, 0.09), 1.92 m, broad and long-haired, despair: a corner of the bent shin in the foot plate. No other part was reported over the limit"
+  },
+  {
+   "name": "Hidden (creative) player",
+   "result": "foul, latch, miscount, lamp, scale, free, both: no alarm and no record in 12 game hours (own scripts; the governor's verbs were not tried hidden)"
   },
   {
    "name": "Pictures",
-   "result": "Device sheet of the final model read cell by cell; panel, holds and stand-ins read. fx and together sheets were read before the skull changed, not after. Gallery: no browser errors, no gate failed."
+   "result": "On the final head the device sheet and the failing panel sheet were read; switched off and fouled valve were read on the previous client build, which draws the same. The other panel sheets were read on an earlier model. A broken and a jammed machine were checked on the server only, not in pictures"
+  },
+  {
+   "name": "Runner --world and the balance suite",
+   "result": "NOT RUN: not available"
   },
   {
    "name": "Ownership, signatures, worktree",
-   "result": "CLEAN (7 files); every commit signed; worktree clean"
+   "result": "CLEAN (7 files); 0 unsigned commits; worktree clean"
   }
  ],
- "deviations": "Plan mode `talk` is named `answer`, because the framework owns `talk`. The `phrase` event is left to the framework. The skull was redrawn (three pairs of sockets, a crest) to meet the binding look rule. No st keys added.",
- "blocked": "Nothing stops the branch. For others: decide whether put must refuse a pregnant woman (needs.md 11); re-run cantor2 when a gentler rest kind is live (17); run the floor, world and balance suites when they land.",
- "notes": "Energy at 0 while held: the device eases below 0.1 and the exit rule sends her to the somnarium, which is not live yet; I did not establish that this is why she stays. Suites ran on an archive of the final head (t2), or on a scratch merge with fp/wp31r, fp/wp28 and fp/wp23 for the runner, castes2 and floor script. factory-next was still 4bf2378. Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-yoke/report.md, needs.md, doc_delta.md, design.md; pictures and review.md in /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-yoke."
+ "deviations": "Plan mode `talk` is named `answer`, because the framework owns `talk`; the `phrase` event is left to the framework. The beam moves without hive power (row: needs_power False), against the handbook's general rule. No catch-all service row: only restart, repair and unjam have a point. No st keys added.",
+ "blocked": "Nothing stops the branch. For others: confirm the beam in the dark (needs.md 12); re-run cantor2 when a gentler rest kind is live (16); G4, --world and the balance suite when they land.",
+ "notes": "Fixed in this last stretch: the sockets' light setting did nothing; lights stayed up when switched off; the catch-all service row sent guiding hands to the trough with a wand; the counter's words promised something its effect does not do. In my own stand-in runs a held woman's energy could reach 0.00 (v1 loom does the same in the same runs); the official floor gate passes. Suites ran on an archive of the final head. Scratch trees under out/d2-yoke can be deleted."
 }

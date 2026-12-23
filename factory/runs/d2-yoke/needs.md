@@ -13,18 +13,24 @@
 6. A `sweep` profile is [height, across], not [x, y]: a flat section comes out on its side otherwise.
 7. A long low machine may stand over the hall's `hollow_socket` stools: no gallery shows them, so check the block list of the hall.
 
+8. The devkit client check of 11:09 (`demo/client/run.py`, PROF) samples the heap straight after it swaps in `demo.st2`, while V8 is still re-optimising `frame()`: 4,030 bytes a frame here, 2,640 for the handbook's own
+   `kind_demo.js` (which so fails its own check). With 1,200 frames between the swap and the sampling: 16 and 0.0. Proposed fix: that settling loop before `const ses = new INSP.Session()`.
+
 ## Faults in others' files (none changed by this package)
-8. `tests/test_hollow_kind.py` (fp/wp31r), U5: counts `hollow_where`, a field of the captive's `n.d`, as an effect name. 2 failures. Fix: read effect names only from the fx calls.
-9. Same runner, U6: `tests/kinds/__init__.py` `Panel.answer` answers a pins lock with the original rows, which `panel_math.pins_ok` always refuses, so `miscount` looks refused. Fix: answer with the solved rows.
-   tests/kinds/yoke.py opens the lock with solved pins.
-10. Same runner, U6: `st.clue` is reported as new because the state is taken before a panel is opened (scratch d3.py: absent before, present after opening). 2 failures. Fix: open the panel, then take the first state.
-11. Same runner, G4: "a pregnant woman is refused by put / put_record" gets None. `put` also lets the v1 `frame` and `loom` through, so it is not this kind's. Fix: whoever owns `devices.put` / `target_ok` decides whether
-    put refuses or the check asks `target_ok`. NOT settled here: please look at it, it is a floor rule.
-12. `tests/test_hollow_captive_mind.py --no-world`: its lone woman and stand-in Devices (no `get`) cannot reach a pair kind's modes (yoke carry, rest, defy, answer). U-M of the runner reaches all seven.
-13. `tests/test_hollow_minds2.py`: "no factory kind is live yet" is red for any live factory kind.
-14. `tests/test_hollow_factory_client.py` N-5b has 40 cases written in; 44 with this kind live. Its `arbour` pose failure is there on factory-next too.
-15. `tests/test_hollow_people.py`: the module copy lacks what poses_all imports (pose_carousel.js first). Same 2 failures on factory-next.
-16. `tests/test_hollow_controls_fuzz.py --kinds <one>`: F-8's dials and S4's `economy._fail`. Same 2 failures on factory-next.
-17. `tests/test_hollow_cantor2.py --kind yoke`: "defy_with: no rest kind is gentler than yoke" once the row is live. Read as wave order (no gentler rest kind is live yet); NOT proved by a run, because stub rows cannot be set live.
-    Re-run when somnarium is live.
-18. `tests/test_hollow_registry.py`: 6 failures (14-row counts, CROWNED, R-10), the same on factory-next.
+9. `tests/test_hollow_kind.py`, U-E: reads `makes` as per place and at full rate. For a kind that works only in pairs `makes` is per BEAM (economy_minds.md 5: "8 units a beam (both ends)") times bond and tone. Water: 8 x 0.7
+   (no bond in the runner's scene) x 1.0 = 5.6; the runner's 5.187 over 38 h is 5.6 less the 7.6 % of the time the beam stands level while a worn woman waits to be replaced (measured, out/d2-yoke/u.py). 2 failures
+   (water, heat). Fix: let a kind's check file state what an hour makes in the runner's scene.
+10. Same runner, U6: "`miscount` changes nothing but its record". Its effect `stale:ledger` ages the ledger entries of the women in the machine, and the stand-in hive has no ledger entries. With entries it works:
+    tests/kinds/yoke.py, "what the hive has on file of the two is out of date". Fix: the stand-in hive gives a held woman a ledger entry.
+11. `tests/test_hollow_chores.py`, "the hub's fallback (no row ...)": asks that no job at any drawn kind is a named point, so any live kind with a `KIND.service` row is red (6 named here: restart, unjam). Proved: green
+    without the row. Fix: leave the kind's own rows out of `ALL_J`.
+12. Devkit `demo/client/check.mjs`, "without power it is at rest": ignores `needs_power=False`. The Yoke draws no power by design (two women lift it), so the beam moves in a dark hall as the server's strokes say.
+    Fix: ask this only of kinds that need power. If the coordinator wants the beam to stop in the dark, that is a change of the design's row, not of the drawing.
+13. `devices.js` `_power`: a body's own glow (`u.uGlowI`) follows the power but not `st.on`, so a switched-off machine keeps it. A kind cannot override it without breaking the light rule (tried: a step of 0.333).
+14. `tests/test_hollow_captive_mind.py --no-world`: its lone woman cannot reach a pair kind's modes (yoke carry, rest, defy, answer). U-M of the runner reaches all seven. Green on factory-next, where no such kind is live.
+15. `tests/test_hollow_minds2.py`: "no factory kind is live yet" is red for any live factory kind. Green on factory-next.
+16. `tests/test_hollow_cantor2.py --kind yoke`: "defy_with: no rest kind is gentler than yoke" once the row is live. Read as wave order (no gentler rest kind is live yet); NOT proved. Re-run when somnarium is live.
+17. `tests/test_hollow_controls_fuzz.py`: S4 `economy._fail` does not exist (the same on factory-next); with `--kinds <one>` also F-8, whose dials belong to kinds that are not in such a run.
+18. `tests/test_hollow_ground.py`: "no deck's bank ever falls under 0.6" for the medium harvest and archive hives (0.12, 0.27): the same two failures and numbers on factory-next 46b0af4.
+19. The gallery's "together" sheet shows bare floor for this kind: its camera misses a machine 12 m long.
+20. The panel sheets show "72 bpm, STEADY" beside "Failing: blood loss" in the failing scene; I did not look into which side is wrong.

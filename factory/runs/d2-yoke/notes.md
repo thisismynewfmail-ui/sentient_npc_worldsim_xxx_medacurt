@@ -1,10 +1,4 @@
 # d2-yoke: working notes
-
-## State
-- [x] read coordinator notes, EARLY_START, plan (0, 2.0, D2, 4, 5, 9, A, C), decisions, integration, CONTROLS 4.3.4, CLIENT 6.26/5.3, ECONOMY R1-R8/5.7/7.2, LAYOUT 6.4
-- [x] read code: kindspec, kspec rows, devices, panel, dev_* examples, captive_mind, klines loader, poses, biomech, bmat, kinds_common
-- [x] design.md
-- [x] drafts
-- [x] stubs landed, seven files committed, live=True, reports written
-
-## Findings
+- [x] seven files, live=True, coordinator's look (5 points), LESSONS to 127 read against the machine, factory-next 46b0af4 merged
+- [x] final acceptance on 6bbcdfd9: out/d2-yoke/z.txt (suites), cg_final.txt (client), fit_final.txt (fit); pictures out/d2-yoke/zfinal, states s_off, s_foul
+- [x] report.md, needs.md, doc_delta.md, builder_report.json
