@@ -1060,6 +1060,132 @@ def test_maw():
           "maw (background): banded in her record and the index - an old 'scar' gone - and on her way")
 
 
+def table_maw():
+    from sentient.hollow import background as BG
+    from sentient.hollow import dev_cradle as CR
+    from sentient.hollow import dev_maw as MW
+    from sentient.items import items as I
+    from sentient.life.memory import GAME_HOUR
+    t = Table("maw")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    for i in (905, 906):
+        t.FZ.HS.device(H, hive, "cradle", deck=1, i=i)                 # (where it sends the frightened first)
+    at = dev["stand"] if dev.get("stand") else dev["a"]
+
+    def someone(nid, seed, age):
+        """Somebody in the world, her pockets empty."""
+        x = t.FZ.HS.woman(H, nid, seed=seed, age=age)
+        x.inv.slots[:] = [None] * len(x.inv.slots)
+        H.s.npcs.active[nid] = x
+        return x
+    keeper = someone("a_keeper", 70, 40.0)                               # (a stand-in body for the unit that brings them)
+    keeper.d["hollow"] = {"caste": "keeper", "haul": []}
+    keeper.pos = [at[0] + 0.5, float(at[1]), at[2] + 0.5]
+    hive["units"] = ["a_keeper"]
+    stored = []
+    H.deposit = lambda hv, items, money=0.0, why="haul": stored.extend(items)
+
+    def strip(n, by=None, why="contact", hive=None):
+        got = [it for it in n.inv.slots if it]
+        n.inv.slots[:] = [None] * len(n.inv.slots)
+        keeper.d["hollow"].setdefault("haul", []).extend(got)
+        return len(got)
+    H.strip = strip
+    first = t.empty()
+    first.inv.slots[:] = [None] * len(first.inv.slots)
+    first.d["med"].pop("band", None)
+    first.d["taken"].pop("band", None)
+    first.d["taken"].pop("mark", None)
+    check(K.intake(H, hive, dev, first, "a_keeper") is None and first.d["ahold"]["mw"]["ph"] == 0, "maw: a Keeper walks her in")
+    t.run(0.5)
+    v = t.vals()
+    check(v["now"] == "searching her pockets" and v["home"] == "it does not know" and v["took"] == [] and K.lamp(H, hive, dev) == "search"
+          and t.why("jaw") == "Someone is in it." and t.why("back") == "Its crop is empty.",
+          "maw's panel: a woman in the arch, her pockets searched; its jaw cannot be jammed over anybody")
+    # her band stayed: through without one
+    t.run(2.2)
+    v = t.vals()
+    check(v["now"] == "the light goes over her" and v["way"]["n"] == {"scan": 1} and v["band"].endswith(" s") and t.why("stay") is None,
+          "maw: two seconds in, the light goes over her; the band comes %s" % v["band"])
+    check(t.press("stay") == "ok" and t.why("stay") == "The band stays open for her." and t.vals()["band"].startswith("held open"),
+          "maw: the banding stayed, for her (%s)" % t.said)
+    t.run(2.0)
+    v = t.vals()
+    check(v["late"] and v["now"] == "letting her by without a band" and v["way"]["e"]["e4"] == 1.0 and v["way"]["e"]["e2"] == 0.0
+          and K.lamp(H, hive, dev) == "by" and t.why("free") is None, "maw: the light, and no band after it")
+    t.run(2.0)
+    t.run(0.2)                                                           # (moved on at the hive's next beat)
+    tk = first.d.get("taken") or {}
+    to = [b["to"] for b in dev["proc"]["book"]]
+    check(dev["occ"][0] is None and first.d.get("ahold") is not None and not first.d["med"].get("band") and not tk.get("band")
+          and not tk.get("mark") and to == ["Hush Cradle"], "maw: she went on without a band - nothing the hive could find her by (sent to %s)" % to)
+    # the next one, with something in her pockets; the Keeper has more of hers in its haul
+    w = someone("second", 71, 28.0)
+    w.inv.slots[0] = I.make("bread", 2)
+    keeper.d["hollow"]["haul"] = [dict(I.make("ring_gold", 1), name="Ilsa's ring"), I.make("bread", 1)]
+    r = K.intake(H, hive, dev, w, "a_keeper")
+    check(r is None and not keeper.d["hollow"].get("haul") and dev["occ"][0] == "second",
+          "maw: a Keeper walks the next one in; its hands are empty after (%s)" % r)
+    rows = t.vals()["took"]
+    check([(r["k"], r["n"]) for r in rows] == [("ring_gold", 1), ("bread", 1), ("bread", 2)] and rows[0]["label"] == "Ilsa's ring"
+          and len({r["i"] for r in rows}) == 3, "maw's crop: what it took off her on the way, and out of her pockets (%s)" % [r["label"] for r in rows])
+    t.run(0.1)
+    t.run(4.4)
+    check(t.why("stay") == "Too late." and w.d["med"].get("band") == MW.band_of(hive, "second") and t.vals()["band"] == "round her left wrist"
+          and t.vals()["banded"] >= 1, "maw: banded after four seconds; too late to stay it")
+    check(t.press("back", arg="ring_gold.1") == "ok" and t.pack().get("ring_gold") == 1 and len(t.vals()["took"]) == 2,
+          "maw: her ring taken back out of the crop (%s)" % t.said)
+    check(t.press("back", arg="ring_gold.1") != "ok" and t.press("back", arg="anything") != "ok" and t.press("back", arg=0) != "ok"
+          and len(t.vals()["took"]) == 2, "maw: only what lies in it")
+    slots = H.s.player.inv.slots
+    kept, slots[:] = list(slots), [I.make("stone", 64) for _ in slots]
+    full = t.press("back", arg="bread.1")
+    slots[:] = kept
+    check(full == "full" and len(t.vals()["took"]) == 2, "maw: a full pack takes nothing out of the crop")
+    check(t.press("free") == "ok" and dev["occ"][0] is None and w.d.get("ahold") is None, "maw: pulled out from under the ribs (%s)" % t.said)
+    # an hour later a unit at the arch carries the rest down; unseen, it is simply done
+    t.run(0.5 * GAME_HOUR)
+    check(len(MW.crop(dev)) == 2 and not dev["proc"].get("due"), "maw's crop: half an hour later it lies there still")
+    t.run(0.6 * GAME_HOUR)
+    check(MW.crop(dev) == [] and [it["k"] for it in keeper.d["hollow"]["haul"]] == ["bread", "bread"] and not dev["proc"].get("due") and stored == [],
+          "maw's crop: after the hour the hive's Keeper at the arch has it in its hands")
+    dev["proc"].update(items=[I.make("bread", 1)], crop_t=H.now())
+    keeper.pos = [at[0] + 40.0, float(at[1]), at[2] + 0.5]
+    t.run(1.1 * GAME_HOUR)
+    check(len(MW.crop(dev)) == 1 and dev["proc"].get("due") is True, "maw's crop: nobody at the arch and the player beside it - it waits there (a chore)")
+    was = list(H.s.player.pos)
+    H.s.player.pos = [dev["a"][0] + 300.0, 60.0, dev["a"][2]]
+    t.run(1.0)
+    check(MW.crop(dev) == [] and [it["k"] for it in stored] == ["bread"], "maw's crop: nobody looking, it was carried down to the stores")
+    H.s.player.pos = was
+    # the jaw jammed: nobody in, until the hive's own hand frees it
+    check(t.press("jaw") == "ok" and dev["jam"] is True and t.why("jaw") == "It is jammed already." and "jaw" in dev["sab"]
+          and t.vals()["now"].startswith("jammed"), "maw: the jaw jammed (%s)" % t.said)
+    n3 = someone("third", 72, 36.0)
+    check(K.intake(H, hive, dev, n3, "a_keeper") == "busy" and dev["occ"][0] is None and n3.d.get("ahold") is None,
+          "maw: jammed it takes nobody in - her Keeper waits with her before it")
+    check(K.unjam(H, hive, dev, "p") is False and dev["jam"] is True and K.unjam(H, hive, dev, "a_keeper") is True and not dev.get("jam")
+          and K.intake(H, hive, dev, n3, "a_keeper") is None, "maw: only the hive's own hand frees it, and it takes her in")
+    t.empty()
+    t.press("jaw")
+    H.s.player.pos = [dev["a"][0] + 300.0, 60.0, dev["a"][2]]
+    H.units_of = lambda hv, caste=None: ["a_keeper"]
+    H.s.clock.t += CR.WRIGHT_S + 1.0
+    K.work(H, hive, dev, 1.0, H.now())
+    check(not dev.get("jam"), "maw: nobody looking, a Wright has freed the jaw")
+    # out of the world in a factory hive: through by the background's queue
+    w = t.FZ.HS.woman(H, "maw_out", seed=73, age=45.0)
+    t.FZ.hold_with_clock(H, hive, dev, w, 0, in_world=False)
+    sm = H.s.npcs.index[w.id]
+    K.bg(H, hive, dev, 0, w.id, sm, 5.0, H.now())
+    was = BG.queued(hive, ("maw", w.id)), dev["occ"][0]
+    BG.io_step(H, hive, H.now())
+    rec = H.s.npcs.records[w.id]
+    check(was == (True, w.id) and dev["occ"][0] is None and rec["med"].get("band") == MW.band_of(hive, w.id)
+          and (sm.get("taken") or {}).get("dev", "").split(":")[1] != "maw" and dev["proc"]["book"][-1]["who"] == t.P.first_name(sm),
+          "maw (background): banded and on her way by the queue (to %s)" % dev["proc"]["book"][-1]["to"])
+
+
 def test_organ():
     from sentient.hollow import devices as D
     from sentient.hollow import dev_organ as O
@@ -1734,7 +1860,7 @@ def main():
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
                      ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ),
-                     ("memory's table", table_memory), ("echo's table", table_echo)):
+                     ("memory's table", table_memory), ("echo's table", table_echo), ("maw's table", table_maw)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()

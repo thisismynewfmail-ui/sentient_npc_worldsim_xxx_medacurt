@@ -12,7 +12,7 @@ ROW = dict(
     key="maw", name="Sorting Maw", label="Sorting Maw", noun="the sorting maw",
     describe="An arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a "
              "band of black chitin closes round her left wrist - the hive's tally of her.",
-    alien=None, gen=(1, 2), tier="old", module="dev_maw", hooks=("intake",),
+    alien=None, gen=(1, 2), tier="old", module="dev_maw", hooks=("intake", "collect"),
     deck=(0,), hall=("maw",),
     block={"id": 479, "label": "Sorting Maw", "shape": "carpet", "rgb": (200, 190, 170), "light": 5},
     slots=1, holds=True, capacity=False, pose="maw", crowned=False, recovery=None,
@@ -28,7 +28,10 @@ ROW = dict(
           "touches": (("l_hand", "pressure", 0.2), ("r_hand", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"stay": "care", "free": "release", "back": "loot", "jaw": "sabotage", "ov_open": "sabotage",
+           "ov_push": "sabotage", "unjam": "hive"},
+    effects={"stay": "-", "back": "take:hoard", "jaw": "jam", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up"},
     mind={"modes": ("terror", "struggle"), "branch": "v1", "pains": "maw", "persona": "maw", "lines": ()},
     social={"adjacent": None, "range": 0.0, "channel": None},
     amb={"sight": False, "adds": ()},
@@ -36,8 +39,11 @@ ROW = dict(
     live=True, distressing=True,
     v2={
         # (the describe is the same in both generators: the band in every hive)
-        # the jaw jammed (CONTROLS 4.4.9 `jaw`): a Wright unjams it
+        # the jaw jammed (CONTROLS 4.4.9 `jaw`): a Wright unjams it; what lay in its crop for an hour goes down to the
+        # ossuary (out of sight the arch has it done itself: dev_maw._carry)
         "chores": [{"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0,
-                    "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
+                    "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
+                   {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.proc.due", "is", True]], "w": 0.7, "dur": 4.0,
+                    "anim": "work", "needs": {}, "fn": "collect", "unseen_h": None, "claim": "dev", "ttl": 60.0}],
     },
 )
