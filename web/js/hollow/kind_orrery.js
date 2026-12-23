@@ -204,9 +204,9 @@ const KIND = {
     v.back = new THREE.Group(); v.back.position.set(HINGE[0], HINGE[1], HINGE[2]); near.add(v.back);
     D._static(dev, v, 'back', v.back);
     // the bone that moves: footrest, lap ribs, counterweight and lever (their six matrices are this device's own)
-    // (their values are the device's, read through; the matrices alone are theirs)
     v.B = []; for (let i = 0; i < 24; i++) v.B.push(new THREE.Matrix4());
-    v.limbs = D._mesh(S.g.orrLimbs, S.m.mv('bone', 'SKIN'), Object.assign(Object.create(dev.u), { uBones: v.B }), near); v.limbs.frustumCulled = false;
+    v.limbDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.001, uBones: v.B };
+    v.limbs = D._mesh(S.g.orrLimbs, S.m.mv('bone', 'SKIN'), v.limbDv, near); v.limbs.frustumCulled = false;
     const fl = (n, mode, extra) => { const w = FLUIDS[n]; return Object.assign({ uLL: dev.u.uLL, uC0: rawCol(...w[0]), uC1: rawCol(...w[1]), uC2: rawCol(...w[2]), uLevel: 0.001, uSep: 0.001, uFlow: 0.001, uBub: 0.15, uI: 0, uMode: mode, uSeed: dev.seed % 7, uAlpha: 0.9 }, extra); };
     // the rings: one geometry three times, its shader parts the cells to the outside
     v.ringDv = fl('blood', 1, { uC0: rawCol(0.3, 0.012, 0.03), uAlpha: 0.86 });
@@ -228,7 +228,7 @@ const KIND = {
     v.lines = D._flex(2, 12, 6, S.m.fluid, v.lineDv, v.att);
     v.b = new THREE.Vector3(); v.pa = D._toWorld(dev, PORTS[0].clone()); v.pb = D._toWorld(dev, PORTS[1].clone()); v.la = D._toWorld(dev, LOOPS[0].clone()); v.lb = D._toWorld(dev, LOOPS[1].clone()); v.hang = false;
     v.turn = new Float64Array(6); v.lit = new Float32Array(FL); v.foot = new Float64Array([FOOT[1], FOOT[2], LAP_Y]);
-    v.s = { sp: 0.001, bowl: 0.001, rc: 0.351, crook: 0.001, band: 0.001, drop: 1.001, fl: -1, clock: 0.001, spoke: 0.001, full: 1.001, ln: 0.001, run: 0.001 };
+    v.s = { sp: 0.001, bowl: 0.001, rc: 0.351, crook: 0.001, band: 0.001, drop: 1.001, fl: -1, clock: 0.001, spoke: 0.001, full: 1.001, ln: 0.001, run: 0.001, live: 0.001 };
     v.fy = FOOT[1] - 0.043; v.fz = FOOT[2] - 0.042;
     v.tint = null; v.tintC = new THREE.Color();
   },
@@ -310,8 +310,17 @@ const KIND = {
     }
     v.vials.instanceMatrix.needsUpdate = true;
     v.vialDv.uI += glowStep(0.22 * lit - v.vialDv.uI);
+    v.limbDv.uGlowI = dev.u.uGlowI;                     // (the seams of the moving bone glow as the body's do)
+    const m = D._model(f.occ[0]);
+    this._limbs(dev, v, m, f);
+    // 9. the two lines
+    s.live = live; this._lines(D, dev, v, f, m);
+  },
+
+  // the bone that moves (a part of its own: in one with the lights above, the engine boxes every number again)
+  _limbs(dev, v, m, f) {
+    const s = v.s, dt = f.dt, F = v.foot, B = v.B;
     // 6. the lap's ribs: shut over her lap, as high as it is, or standing open beside the couch
-    const m = D._model(f.occ[0]), F = v.foot, B = v.B;
     if (m) this._lap(m, dev, F);
     for (let i = 0; i < 2; i++) {
       K[0] = i ? -BAND[0] : BAND[0]; K[1] = BAND[1]; K[2] = BAND[2] + (i ? -0.052 : 0.052);
@@ -326,8 +335,6 @@ const KIND = {
     K[0] = 0; K[1] = v.fy; K[2] = v.fz; K[3] = Math.PI / 2 - 0.6; K[7] = 1; turnX(B[FOOT_B]);
     const uy = v.fy - 0.06 - STEM[1], uz = v.fz - 0.045 - STEM[2];
     K[0] = STEM[0]; K[1] = STEM[1]; K[2] = STEM[2]; K[3] = Math.atan2(uy, -uz); K[7] = Math.sqrt(uy * uy + uz * uz); turnX(B[SHANK]);
-    // 9. the two lines
-    this._lines(D, dev, v, f, m, live);
   },
 
   // her soles (F0 y, F1 z) and the top of her lap (F2), read off her joints
@@ -346,10 +353,10 @@ const KIND = {
   // The lines, port to the crook of each arm, as st.ln says (0 out of her, 1 in and still, 2 drawing, 3 running home): out of
   // her their tips sink to where they hang and the tubes go dark. Drawing, her blood runs up out of her right arm and what is
   // given back down into her left; running home it runs down both.
-  _lines(D, dev, v, f, m, live) {
+  _lines(D, dev, v, f, m) {
     const st = dev.st, s = v.s, dt = f.dt, L = v.lines, dv = v.lineDv, ln = typeof st.ln === 'number' ? st.ln : 2, inn = m && ln > 0 ? 1 : 0;
     s.ln += (inn - s.ln) * (1 - Math.exp(-dt * 2.2));
-    s.run += ((ln === 2 ? live : ln === 3 ? 1 : 0) - s.run) * (1 - Math.exp(-dt * 2.5));
+    s.run += ((ln === 2 ? s.live : ln === 3 ? 1 : 0) - s.run) * (1 - Math.exp(-dt * 2.5));
     v.turn[5] += 0.22 * s.run * dt;
     dv.uFlow = v.turn[5] / Math.max(1, f.t % 3600);
     const k = s.ln, a = dv.uC0, b = dv.uC1;
