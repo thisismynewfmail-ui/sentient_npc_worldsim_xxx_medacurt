@@ -1,65 +1,45 @@
 diff --git a/web/js/hollow/kind_palate.js b/web/js/hollow/kind_palate.js
-index 5f260390..f85674a4 100644
+index f85674a4..0f78a7ad 100644
 --- a/web/js/hollow/kind_palate.js
 +++ b/web/js/hollow/kind_palate.js
-@@ -142,10 +142,10 @@ function shapes(g, seg) {
+@@ -56,10 +56,10 @@ const curveOf = (path) => new THREE.CatmullRomCurve3(path.map((p) => new THREE.V
+ 
+ // the spine: from the floor behind the couch, up between the runs, over the topmost and down to the crop's collar
+ const SPINE = [[0, -0.03, 0.66], [0.02, 0.5, 0.74], [0, 1.1, 0.96], [-0.02, 1.75, 1.0], [0, 2.45, 1.06], [0.1, 2.96, 0.76], [0.36, 3.02, 0.2], [0.72, 2.72, -0.16], [0.95, 2.36, -0.2]];
+-// the four ribs that grip the coils, spread from the spine's foot like a cage broken open in front; her left outer one is
++// the four ribs that grip the coils, spread like a cage broken open in front, their tips sunk into the topmost run; her left outer one is
+ // short: it cracked once and is bound with tendon
+-const RIB_IN = [[1.0, -0.02, 0.0], [1.4, 0.5, 0.12], [1.68, 1.25, 0.17], [1.6, 2.0, 0.1], [1.34, 2.66, 0.2], [1.12, 2.92, 0.62]];
+-const RIB_OUT = [[1.72, -0.02, 0.04], [2.24, 0.5, 0.13], [2.52, 1.25, 0.17], [2.36, 2.0, 0.12], [1.98, 2.58, 0.24], [1.72, 2.76, 0.66]];
++const RIB_IN = [[1.0, -0.02, 0.0], [1.4, 0.5, 0.12], [1.68, 1.25, 0.17], [1.6, 2.0, 0.08], [1.36, 2.66, 0.24], [1.12, 2.5, 0.6]];
++const RIB_OUT = [[1.72, -0.02, 0.04], [2.24, 0.5, 0.13], [2.52, 1.25, 0.17], [2.36, 2.0, 0.1], [2.0, 2.52, 0.24], [1.74, 2.34, 0.6]];
+ const side = (p, s, k = 1) => p.map((q) => [q[0] * s, q[1] * k, q[2]]);
+ const RIBS = [[side(RIB_IN, 1), 0.085], [side(RIB_IN, -1, 0.99), 0.09], [side(RIB_OUT, 1), 0.075], [side(RIB_OUT, -1).slice(0, 3).concat([[-2.5, 1.72, 0.12]]), 0.07]];
+ 
+@@ -141,11 +141,11 @@ function shapes(g, seg) {
+ // the couch's foot and back: a fold of the same muscle as the gut, roped and ringed, close round the block in front (her
  // calves go down past it) and drawn with the gut's own wall (aW 0: no bulge rolls through it)
  function couchWall(far) {
-   const foot = [[0.52, -0.4], [0.52, 0.4], [0.38, 0.5], [-0.3, 0.5], [-0.442, 0.445], [-0.442, -0.445], [-0.3, -0.5], [0.38, -0.5]];      // [z, x]
--  const back = [[0.125, 0.3], [0.09, 0.53], [-0.09, 0.53], [-0.106, 0.3], [-0.106, -0.3], [-0.09, -0.53], [0.09, -0.53], [0.125, -0.3]];
-+  const back = [[0.125, 0.3], [0.09, 0.53], [-0.09, 0.53], [-0.1, 0.3], [-0.1, -0.3], [-0.09, -0.53], [0.09, -0.53], [0.125, -0.3]];
+-  const foot = [[0.52, -0.4], [0.52, 0.4], [0.38, 0.5], [-0.3, 0.5], [-0.442, 0.445], [-0.442, -0.445], [-0.3, -0.5], [0.38, -0.5]];      // [z, x]
++  const foot = [[0.52, -0.4], [0.52, 0.4], [0.36, 0.46], [-0.26, 0.46], [-0.385, 0.38], [-0.385, -0.38], [-0.26, -0.46], [0.36, -0.46]];      // [z, x]
+   const back = [[0.125, 0.3], [0.09, 0.53], [-0.09, 0.53], [-0.1, 0.3], [-0.1, -0.3], [-0.09, -0.53], [0.09, -0.53], [0.125, -0.3]];
    const o = { cap: true, up: [0, 0, 1], aR: true, aW: () => 0 };
-   return [sweep([[0, 0.0, 0], [0, 0.505, 0]], (t) => 1.0 + 0.2 * (1 - t) ** 2 + 0.09 * Math.abs(Math.sin(t * Math.PI * 4)) * (1 - 0.6 * t), { ...o, profile: foot, nseg: far ? 1 : 10 }),
--    sweep([[0, 0.46, 0.42], [0, 1.005, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
-+    sweep([[0, 0.46, 0.42], [0, 0.97, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
+-  return [sweep([[0, 0.0, 0], [0, 0.505, 0]], (t) => 1.0 + 0.2 * (1 - t) ** 2 + 0.09 * Math.abs(Math.sin(t * Math.PI * 4)) * (1 - 0.6 * t), { ...o, profile: foot, nseg: far ? 1 : 10 }),
+-    sweep([[0, 0.46, 0.42], [0, 0.97, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
++  return [sweep([[0, 0.0, 0], [0, 0.505, 0]], (t) => 1.0 + 0.2 * (1 - t) ** 2 + 0.09 * Math.abs(Math.sin(t * Math.PI * 4)) * (1 - 0.6 * t) - 0.42 * Math.max(0, (t - 0.55) / 0.45), { ...o, profile: foot, nseg: far ? 1 : 10 }),
++    sweep([[0, 0.3, 0.42], [0, 0.97, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
  }
  // the mesentery: thin sheets hung from run to run, gathered at their ties. (Each sheet twice, once a side: one draw)
  function webs(path) {
-@@ -225,7 +225,7 @@ const KIND = {
-     const sq = [[1, 1], [-1, 1], [-1, -1], [1, -1]], oct = [[1, 0.6], [0.6, 1], [-0.6, 1], [-1, 0.6], [-1, -0.6], [-0.6, -1], [0.6, -1], [1, -0.6]];
-     const c = far ? null : seatGeo('couch', { q: 0.42, arm: null }), H = c ? c.hinge : [0, 0, 0], lean = new THREE.Matrix4().makeRotationX(0.4).setPosition(H[0], H[1], H[2] + SEAT[2] + 0.02).scale(new THREE.Vector3(1, 0.62, 1));
-     // (its legs and tray would stand unseen inside the root; its back ends under her nape, where her head needs the room)
--    if (c) { c.frame.dispose(); bone.push(c.back.applyMatrix4(lean)); chitin.push(at(c.pad, [0, 0, SEAT[2]]), c.backPad.applyMatrix4(lean)); }
-+    if (c) { c.frame.dispose(); bone.push(c.back.applyMatrix4(lean)); chitin.push(at(c.pad.scale(1, 1, 0.74), [0, 0, SEAT[2] - 0.065]), c.backPad.applyMatrix4(lean)); }
-     // a yoke of bone behind her head, on the spine; two ribs of the fold laid round the couch's flanks, out of its foot
-     bone.push(ribBand([[-0.4, 1.2, 0.48], [-0.24, 1.15, 0.64], [0, 1.13, 0.68], [0.24, 1.15, 0.64], [0.4, 1.2, 0.48]], 0.045, { q: qb, segs: 9, radial: 5, tip: 0.5, keel: 0, up: [0, 1, 0] }));
-     if (!far) bone.push(rod([0, 1.13, 0.69], [0, 1.18, 0.9], 0.035));
-@@ -317,13 +317,13 @@ const KIND = {
-     // places and eased values (every number born a fraction)
-     v.lips = new THREE.Vector3(); v.dir = new THREE.Vector3(); v.tip = new THREE.Vector3(); v.wrist = new THREE.Vector3(); v.elbow = new THREE.Vector3();
-     v.qc = new THREE.Quaternion(); v.one = new THREE.Vector3(1, 1, 1); v.pt = new THREE.Vector3(); v.sc = new THREE.Vector3();
--    v.s = { run: 0.01, roll: (seg + 0.01) / 3, bt: 0.35, home: 0.01, sour: 0.01, gel: 0.01, salt: 0.01, live: 0.01, pour: 0.01, clock: 0.01, near: 0.01, t: 99.5, stop: CUP_SHY + 0.001, gap: 9.5 };
-+    v.s = { run: 0.01, roll: (seg + 0.01) / 3, tide: 0.01, bt: 0.35, home: 0.01, sour: 0.01, gel: 0.01, salt: 0.01, live: 0.01, pour: 0.01, clock: 0.01, near: 0.01, t: 99.5, stop: CUP_SHY + 0.001, gap: 9.5 };
-     v.passed = 0; v.offered = 0; v.half = 0;
-   },
+@@ -237,9 +237,9 @@ const KIND = {
+     // the troughs under her forearms, on struts out of the couch's flanks, a loose cuff over each wrist
+     for (const s of [-1, 1]) {
+       // (her forearm comes down to it at a slant: the board faces up along the arm; the cuff is a wide hook laid over it from outside)
+-      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.125], [0.05, 0.1], [0, 0.075], [0, -0.075], [0.05, -0.1], [0.045, -0.125], [-0.018, -0.09], [-0.018, 0.09]];
++      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.108], [0.05, 0.088], [0, 0.066], [0, -0.066], [0.05, -0.088], [0.045, -0.108], [-0.018, -0.08], [-0.018, 0.08]];
+       bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
+-      bone.push(rod([s * 0.42, 0.42, SEAT[2] + 0.2], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
++      bone.push(rod([s * 0.44, 0.4, SEAT[2] + 0.36], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
+       if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
+     }
  
-   // (in five short steps: one long function's helpers are no longer folded into it, and their numbers are boxed every frame)
-   frame(D, dev, v, f) {
--    turn(dev, v, f);
-+    roll(dev, v, f); batch(dev, v, f); offer(dev, v, f);
-     if (!f.full) return;
-     arm(D, dev, v, f); close(v, dev, f);
-   },
-@@ -331,10 +331,6 @@ const KIND = {
-   // what her pose reads: how near the cup has come, and whether it tastes of home
-   hx(D, dev, v, slot, out) { out.cup = v.s.near; out.u = v.s.home; },
- };
--function turn(dev, v, f) {
--  roll(dev, v, f); batch(dev, v, f);
--  offer(dev, v, f);
--}
- function close(v, dev, f) { shelf(v, dev, f); dish(v, dev, f); crust(v, dev); lights(dev, v, f); }
- function roll(dev, v, f) {
-   const st = dev.st, s = v.s, dt = f.dt, on = st.on === undefined || st.on ? 1 : 0;
-@@ -357,8 +353,9 @@ function roll(dev, v, f) {
-   if (hex !== v.hex) { v.hex = hex; setHex(v.want, hex, GUT_GLOW); }
-   const c1 = v.slurry.uC1, w = v.want;
-   c1.r += (w.r * 0.5 - c1.r) * 0.05; c1.g += (w.g * 0.66 - c1.g) * 0.05; c1.b += (w.b * 0.55 - c1.b) * 0.05;
--  // (a current is drawn at the clock times its speed: the speed is never eased, it is on or off)
--  v.slurry.uFlow = v.raw.uFlow = v.crop.uFlow = s.run > 0.08 ? 0.05 : 0;
-+  // (a current is drawn at the clock times its speed: the way it has come is summed here, so it slows and stands without a jump)
-+  s.tide += 0.055 * s.run * dt;
-+  v.slurry.uFlow = v.raw.uFlow = v.crop.uFlow = s.tide / Math.max(0.01, f.t % 3600);
-   v.slurry.uBub = 0.3 + 0.6 * s.run; v.raw.uBub = 0.5 + 0.5 * s.run + 0.6 * s.pour;
-   pulseStep(dev, 0.2, f);
-   v.raw.uI += glowStep(v.lit * (0.12 + 0.2 * s.run + 0.25 * s.pour) - v.raw.uI);
