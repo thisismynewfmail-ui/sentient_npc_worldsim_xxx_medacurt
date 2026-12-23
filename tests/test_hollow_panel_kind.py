@@ -172,6 +172,9 @@ def drive(W, want, rounds=40):
 
 
 def sec_verbs(k, C):
+    row = (KS.SPECS.get(KIND) or {}).get("verbs") or {}
+    other = {v: (c, C.classes.get(v)) for v, c in row.items() if C.classes.get(v) != c}
+    check(not other, "its KindSpec row names no verb its table gives another class, or has not {verb: (row, table)} (%s)" % other)
     want = {v for v, c in C.classes.items() if c in P.VERB_CLASSES and v != "dial"} | {"dial." + p for p in C.dials}
     cls = lambda v: C.classes[v.split(".")[0]]
     done, whys = {}, {}

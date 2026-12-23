@@ -12,6 +12,8 @@ goes through the real door (devices.Devices.on_message).
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
   locks      the browser counts down a lock's own tries, and says why nobody can work it
+  rows       a kind's table does not write into the registry's row
+  many       more choices than one row of chips, on keys of the kind's own
   ticks      the fuzz's clock reaches every woman, not every other one
   rekey      a kind's own work() re-keys its lock: the open panel hears the new clue
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
@@ -531,6 +533,35 @@ def sec_rekey():
     check(not P.lock_is_open(W.H, W.dev, "drum"), "... until the next round, which shuts it")
 
 
+# ====================================================================== 17. the registry's rows
+def sec_rows():
+    print("-- rows: a kind's table leaves the registry's row as its file says", flush=True)
+    from sentient.hollow import kindspec as KS
+    key = "echo"
+    was, before = DV.KINDS.get(key), copy.deepcopy(KS.SPECS[key])
+    cls = type("K_row", (DV.Kind,), dict(kind=key, slots=1, holds=True, label="Row", describe="A test kind.", controls=P.Controls(
+        verbs=[Verb("free", "release", on="slot", label="Free her", fx="free"), Verb("hush", "sabotage", label="Hush it", effect="stop")],
+        dials=[Dial("pace", "Pace")])))
+    P.compile_controls(cls)
+    check(KS.SPECS[key] == before and DV.KINDS.get(key) is was, "the row is untouched: the registry's dump is its file's")
+    check(set(cls.verbs) >= {"free", "hush", "dial"} and cls.verbs["dial"] == "care",
+          "the kind itself says what it has (%s)" % (cls.verbs,))
+
+
+# ====================================================================== 5b. more choices than one row of chips
+def sec_many():
+    print("-- many: sixteen keys of one verb, each with its own argument", flush=True)
+    done = []
+    kind("tk_many", P.Controls(verbs=[Verb("mute", "sabotage", label="Muffle", arg=ArgSpec.pick(lambda c: list(range(16))), tab="tamper",
+                                           do=lambda H, hive, dev, slot, arg, by, conn: done.append(arg))],
+                               tabs={"tamper": [W_.button("mute", label="Chime %d" % (i + 1), w="m%d" % i, arg=i) for i in range(16)]}))
+    W = World("tk_many")
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    codes = [W.act("mute", arg=i).get("code") for i in (0, 11, 12, 15)]
+    check(codes == ["ok"] * 4 and done == [0, 11, 12, 15], "the sixteenth key works like the first (%s)" % codes)
+    check(W.act("mute", arg=16).get("code") != "ok", "... and a seventeenth is no choice")
+
+
 # ====================================================================== 20. the fuzz's own clock
 def sec_ticks():
     print("-- ticks: every woman of the fuzz's hive lives through every step, whatever her name hashes to", flush=True)
@@ -637,7 +668,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_rows, sec_many, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

@@ -67,6 +67,7 @@ FIND_RATE = 4                 # finds a real second per connection
 FIND_PAGE = 10
 FIND_Q_MAX = 32
 CHIPS_MAX = 12                 # the choices of one row of chips
+CHOICES_MAX = 64               # the choices a verb accepts (more than twelve: keys of the kind's own, one a choice)
 LIST_MAX = 12
 LOG_MAX = 16
 SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
@@ -1169,6 +1170,7 @@ class Compiled:
         self.holds = bool(getattr(cls, "holds", True)) and int(getattr(cls, "slots", 1) or 0) > 0
         self.verbs, self.classes, self.effects = {}, {}, {}
         self.dials, self.seqs, self.locks, self.lock_by_verb = {}, {}, {}, {}
+        self.keyed = set()                             # (verbs with keys of the kind's own, one a choice)
         self.step_verbs = set()
         self.cos, self.cos_fields, self.cos_keys = [], [], ()
         self.presets, self.logs = {}, {}
@@ -1239,12 +1241,14 @@ def _framework_verb(v, label=None, on="device", **kw):
     return Verb(v, FRAMEWORK.get(v, "release"), on=on, label=label, **kw)
 
 
-def compile_controls(cls, write_spec=True):
+def compile_controls(cls, write_spec=None):
     """Check a kind's `controls` table and derive what the framework reads (CONTROLS 3.2): cls.verbs (wave 0's class
     map: every declared verb, "dial" with dials, "override" and the overload's two when opted in, the hive's own as
     "hive"), cls.effects (verb -> integration 3.9's key), cls.procedure, and the compiled table (cls._pv2) with its
-    structure built once for the kind's places.  The KindSpec row's verbs and effects are written from it (one truth),
-    unless write_spec is False.  A bad table raises TableError (a ValueError) naming the kind and the field."""
+    structure built once for the kind's places.  The KindSpec row stays what its file says: who wants a live kind's verbs
+    and effects asks the kind (cls.verbs, cls.effects), and a verb the row does name has the class its table gives it.
+    A bad table raises TableError (a ValueError) naming the kind and the field.  (write_spec: read no more; the row was
+    once written over, and the registry's dump then differed from its file.)"""
     t = getattr(cls, "controls", None)
     if t is None:
         return None
@@ -1259,15 +1263,6 @@ def compile_controls(cls, write_spec=True):
     cls.verbs = dict(C.classes)
     cls.effects = dict(C.effects)
     cls.procedure = tuple(s for s, _, _ in C.procedure)
-    if write_spec:
-        try:
-            from . import kindspec
-            row = kindspec.SPECS.get(kind)
-            if row is not None:
-                row["verbs"] = dict(C.classes)
-                row["effects"] = dict(C.effects)
-        except Exception:
-            errors.report("the panel: writing a kind's verbs into its KindSpec row")
     return C
 
 
@@ -1999,6 +1994,7 @@ class _Builder:
             out["hold"] = float(w.get("hold") or vb.hold or 0.0)
             if w.get("arg") is not None:
                 out["arg"] = w["arg"]
+                self.C.keyed.add(vb.v)
         elif ty == "chips":
             out["confirm"], out["hold"] = w.get("confirm") or vb.confirm, float(vb.hold or 0.0)
             if vb.arg is not None and vb.arg.kind == "pair":
@@ -3308,8 +3304,8 @@ def _value_ok(x):
     return isinstance(x, (str, int)) and not isinstance(x, bool)
 
 
-def choices(c, vb, part=0, quiet=False):
-    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most CHIPS_MAX, no value twice (part: the
+def choices(c, vb, part=0, quiet=False, most=CHIPS_MAX):
+    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most `most`, no value twice (part: the
     first or the second of a pair).  quiet: the verb is not offered - a choice that cannot be read then is no error."""
     a = vb.arg
     kind = "food" if vb.needs == "food" else a.kind if a is not None else None
@@ -3338,9 +3334,14 @@ def choices(c, vb, part=0, quiet=False):
         if not isinstance(label, str) or not label.strip():
             label = _choice_label(c, kind, value)
         out.append([value, label.strip()[:40], 1 if on else 0])
-        if len(out) >= CHIPS_MAX:
+        if len(out) >= most:
             break
     return out
+
+
+def _most(c, vb):
+    """How many choices the verb accepts: the chips the player is shown, or as many as the kind has keys for."""
+    return CHOICES_MAX if vb.v in c.C.keyed else CHIPS_MAX
 
 
 def _choice_label(c, kind, value):
@@ -3375,7 +3376,7 @@ def _arg_offer(c, vb, e=None, val=None):
     if e is not None and e.wd.get("type") == "tray":
         return ArgOffer("set", frozenset(r["i"] for r in (val or ()) if isinstance(r, dict) and r.get("en")), hold)
     if vb.needs == "food":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     a = vb.arg
     if a is None:
         return ArgOffer("none", None, hold)
@@ -3385,9 +3386,9 @@ def _arg_offer(c, vb, e=None, val=None):
     if a.kind == "keys":
         return ArgOffer("set", frozenset(a.data), hold)
     if a.kind == "pick":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     if a.kind == "pair":
-        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i)) for i in (0, 1)), hold)
+        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i, most=_most(c, vb))) for i in (0, 1)), hold)
     return ArgOffer(a.kind, a.data, hold)
 
 
