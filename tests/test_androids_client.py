@@ -56,13 +56,13 @@ let n = 0; const size = {}, px = 0.0531, share = +process.argv[3], of = +process
 for (const c of D.CLASSES) for (const [i, key] of D.KEYS[c].entries()) {
   if (i % of !== share) continue;
   for (const [q, g] of [[5, G0], [3, '0f3a5c1b28d4'], [1, 'f0c5a3e47b1d'], [0, '3b9e07d2c6a1']]) for (const s of D.SLOTS) {
-    if (c === 'tracked' && s.endsWith('leg')) continue;
+    if ((c === 'tracked' || c === 'errand') && s.endsWith('leg')) continue;
     const p = D.parseLook(D.lookOf(c, i, s, q, g) + (q === 3 ? '.a2f6d8e-l0301f4' : '')); let o;
     try { o = s === 'head' ? H.buildHead(p) : s === 'torso' ? T.buildTorso(p) : s.endsWith('arm') ? L.buildArm(p, s[0] === 'l' ? -1 : 1) : L.buildLeg(p, s[0] === 'l' ? -1 : 1); } catch (e) { note(`${key} ${s} q${q}: ${e.message}`); continue; }
     const geos = o.S.build(); n++; let v = 0;
     for (const k in geos) for (const a of ['position', 'normal', 'uv', 'aCol', 'aFx', 'aPat', 'aPt']) { const A = geos[k].attributes[a].array; v += A.length; for (let j = 0; j < A.length; j++) if (!fin(A[j])) { note(`${key} ${s} q${q}: ${k} ${a} is not a number`); break; } }
     if (!v && q > 0) note(`${key} ${s} q${q}: nothing there`);
-    if (q === 5) { const z = size[c] || (size[c] = { head: [], body: [], leg: [] }); if (s === 'head') z.head.push(o.h * px); if (s === 'torso') z.body.push((o.chestH + o.waistH + o.hipsH + o.neckH) * px); if (s === 'l_leg') z.leg.push((o.A + o.B) * px); }
+    if (q === 5) { const z = size[c] || (size[c] = { head: [], body: [], leg: [] }); if (s === 'head') z.head.push(o.h * px); if (s === 'torso') { const t = (o.chestH + o.waistH + o.hipsH + o.neckH) * px; if (c === 'errand') (out.tall = out.tall || {})[key] = +t.toFixed(3); z.body.push(c === 'errand' ? 0.6 : t); } if (s === 'l_leg') z.leg.push((o.A + o.B) * px); }
   }
 }
 out.n = n; out.size = size; done();
@@ -77,13 +77,14 @@ const run = (m, s, secs, each) => { for (let i = 0; i < secs * 30; i++) { m.upda
 const ANIMS = process.argv[3].split(',');
 // ---- everything there is to do, every kind (and two made of others)
 const kinds = [['nandroid', 0], ['fembot', 3], ['basic', 4], ['labor', 2], ['tracked', 0]].map(([c, m]) => [c, app(c, m)]);
+for (const [i, k] of D.KEYS.errand.entries()) kinds.push(['the ' + k, app('errand', i)]);
 kinds.push(['a maid with a labourer\'s arm', app('nandroid', 2, { body: D.lookOf('nandroid', 2, 'torso', 4) + '+' + D.lookOf('nandroid', 2, 'l_arm', 4) + '+' + D.lookOf('labor', 2, 'r_arm', 3) + '+' + D.lookOf('basic', 1, 'l_leg', 2) + '+' + D.lookOf('nandroid', 2, 'r_leg', 4) })]);
 let tried = 0; const low = {};
 for (const [name, a] of kinds) {
   const m = new P.HumanModel(a); if (!(m instanceof M.AndroidModel)) note(name + ' is not an android');
   for (const an of ANIMS) { run(m, { anim: an, expr: ['content', 0.5] }, 0.5); const k = ok(m); tried++; if (k) { note(`${name}, ${an}: ${k} is not a number`); break; } }
   for (const x of [{ speed: 1.3, mv: [1.3, 0], anim: 'walk' }, { speed: 3.6, mv: [3.6, 0], anim: 'run' }, { speed: 0.8, mv: [-0.8, 0], anim: 'walk' }, { speed: 0.9, mv: [0, 0.9], anim: 'walk' }, { crouch: true, speed: 0.6, mv: [0.6, 0], anim: 'walk' }, { sit: true }, { uncon: true, anim: 'unconscious' }, { dead: true }, { flinch: 1 }, { ad: { f: 'whole', c: 0.02, g: 0.9, l: 'walk' } }, { ad: { f: 'whole', c: 1, l: 'hop' }, speed: 0.7, mv: [0.7, 0], anim: 'walk' }, { ad: { f: 'whole', c: 1, l: 'crawl' }, speed: 0.4, mv: [0.4, 0], anim: 'walk' }]) { run(m, x, 0.7); const k = ok(m); tried++; if (k) note(`${name}, ${JSON.stringify(x)}: ${k} is not a number`); }
-  run(m, { anim: 'idle' }, 1.5); if (name !== 'tracked') low[name] = feet(m).map((v) => +v.y.toFixed(3)); m.dispose();
+  run(m, { anim: 'idle' }, 1.5); if (name !== 'tracked' && !name.startsWith('the ')) low[name] = feet(m).map((v) => +v.y.toFixed(3)); m.dispose();
 }
 out.tried = tried; out.low = low;
 // ---- her walk
@@ -92,10 +93,21 @@ out.tried = tried; out.low = low;
   run(m, { anim: 'walk', speed: v, mv: [v, 0] }, 2, () => { z -= v / 30; const f = feet(m), G = m.gait; [['L', 0], ['R', 1]].forEach(([s, i]) => { const down = G[s][2] < 0.7 && G[s][2] > 0.08; w.kick = Math.max(w.kick, -m.j['knee' + s].rotation.x); if (down) { w.side = Math.max(w.side, Math.abs(f[i].x)); if (was && was[i]) w.slide = Math.max(w.slide, Math.hypot(f[i].x - was[i][0], f[i].z + z - was[i][1])); w.n++; } if (!was) was = [null, null]; was[i] = down ? [f[i].x, f[i].z + z] : null; }); });
   out.walk = w; m.dispose();
 }
+// ---- the small ones that go on legs: a foot that is down stays where it is while the body goes over it; and all of them hold together
+{
+  out.small = {}; for (const [i, k] of D.KEYS.errand.entries()) {
+    const v = 1.1, m = run(new P.HumanModel(app('errand', i)), { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 1.5), legs = Object.keys(m.rig).filter((n) => /c$/.test(n) && m.rig[n.slice(0, -1) + 'a'] && m.rig[n.slice(0, -1) + 'b']), w = { legs: legs.length, slide: 0, n: 0, lo: 9, hi: -9 }, was = {}; let z = 0;
+    for (const pass of [0, 1]) run(m, { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 2, () => { z -= v / 30; m.group.updateMatrixWorld(true); for (const n of legs) { const p = new V3().setFromMatrixPosition(m.rig[n].matrixWorld); w.lo = Math.min(w.lo, p.y); w.hi = Math.max(w.hi, p.y); const at = [p.x, p.y, p.z + z], b = was[n]; if (pass && b && b[1] < w.lo + 0.004 && at[1] < w.lo + 0.004) { w.slide = Math.max(w.slide, Math.hypot(at[0] - b[0], at[2] - b[2])); w.n++; } was[n] = at; } });
+    for (const n in m.rig) { const r = m.rig[n].rotation, q = m.rig[n].position; if (![r.x, r.y, r.z, q.x, q.y, q.z].every(fin)) note(`${k}: its ${n} is not a number`); }
+    for (const x of [{ anim: 'work', ad: { f: 'whole', c: 1, l: 'track', sp: { cl: 1, um: 1, ld: 1, hp: 1 } } }, { anim: 'lick' }, { anim: 'bite' }, { anim: 'idle', uncon: true }]) run(m, { ad: { f: 'whole', c: 1, l: 'track' }, ...x }, 0.7);
+    for (const n in m.rig) { const r = m.rig[n].rotation, q = m.rig[n].position; if (![r.x, r.y, r.z, q.x, q.y, q.z].every(fin)) note(`${k}, at work or in the dark: its ${n} is not a number`); }
+    out.small[k] = w; m.dispose();
+  }
+}
 // ---- her hair
 {
   const i = D.KEYS.nandroid.indexOf('tabitha'), m = run(new P.HumanModel(app('nandroid', i)), { anim: 'idle' }, 1.5), h = m.hairs.find((q) => q.back && !q.on) || m.hairs.find((q) => !q.on); const at = h ? h.piv.rotation.x : 0; let back = 0;
-  run(m, { anim: 'walk', speed: 1.4, mv: [1.4, 0] }, 1, () => { back = Math.min(back, h.piv.rotation.x); }); run(m, { anim: 'idle' }, 4); out.hair = { still: at, setting_off: back, stopped: h.piv.rotation.x, n: m.hairs.length }; m.dispose();
+  run(m, { anim: 'walk', speed: 1.4, mv: [1.4, 0] }, 1, () => { back = Math.min(back, h.piv.rotation.x); }); run(m, { anim: 'idle' }, 3); let near = 9; run(m, { anim: 'idle' }, 2, () => { near = Math.min(near, Math.abs(h.piv.rotation.x - at)); }); out.hair = { still: at, setting_off: back, stopped: at + near, n: m.hairs.length }; m.dispose();
 }
 // ---- a head by itself: how it lies, how it is kicked, how it is picked
 {
@@ -176,7 +188,11 @@ def main():
     mc = result(node(MACHINES_JS), "machines")
     if all(rs):
         n = sum(r["n"] for r in rs)
-        check(n == (4 * 6 + 1 * 4) * 20 * 4, "%d parts of a hundred models, pristine, worn, wrecked and broken" % n)
+        check(n == (4 * 6 + 2 * 4) * 20 * 4, "%d parts of a hundred and twenty models, pristine, worn, wrecked and broken" % n)
+        from sentient.androids.catalog import CHASSIS
+        tall = {k: v for r in rs for k, v in (r.get("tall") or {}).items()}
+        odd = {k: (v, CHASSIS[k][0]) for k, v in tall.items() if abs(v - CHASSIS[k][0]) > 0.06}
+        check(len(tall) == 20 and not odd, "the twenty small bodies are as tall as the server thinks" + (": not %s" % odd if odd else ""))
         for c, want in SIZE.items():
             for k, w in zip(("head", "body", "leg"), want):
                 v = [x for r in rs for x in r["size"].get(c, {}).get(k, ())]
@@ -184,6 +200,9 @@ def main():
                 check(abs(m - w) < 0.03, "%s: a %s is %.2f m, and the server thinks %.2f" % (c, k, m, w))
     if f:
         check(f["tried"] > 300, "%d things done by six kinds of unit" % f["tried"])
+        w = {k: v for k, v in f["small"].items() if v["legs"]}
+        bad = {k: v for k, v in w.items() if k != "bintoad" and (v["slide"] > 0.016 or v["n"] < 8 or not -0.02 <= v["lo"] < 0.08 or v["hi"] < v["lo"] + 0.03)}
+        check(len(f["small"]) == 20 and len(w) >= 7 and not bad, "%d of the small ones go on legs, and their feet stay where they are put" % len(w) + (": not %s" % bad if bad else ": %s" % {k: v["legs"] for k, v in w.items()}))
         check(all(-0.02 <= y < 0.2 for v in f["low"].values() for y in v), "standing, their ankles are over the floor: %s" % f["low"])
         w = f["walk"]
         check(w["slide"] < 0.035 and w["n"] > 20, "a foot she has put down stays there (moves %.1f cm at most)" % (w["slide"] * 100))

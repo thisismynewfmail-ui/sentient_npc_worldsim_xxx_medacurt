@@ -31,6 +31,8 @@ NAMES = {
     "labor": ["Big Ron", "Tonk", "Bruno", "Moss", "Thirty-One", "Brick", "Ox", "Mungo", "Hod", "Anvil", "Boris", "Clank", "Drum", "Hector", "Iggy",
               "Knuckle", "Lug", "Magnus", "Otto", "Pike", "Rivet", "Samson", "Tug", "Ulf", "Vulcan", "Walter", "Yorick", "Bertha", "Hilda", "Gert"],
     "tracked": ["Crumb", "Rattle", "Old Scoop", "Tread", "Bumper", "Skip", "Dusty", "Trundle", "Puddle", "Snuffle", "Mudge", "Burr", "Cinders"],
+    "errand": ["Tuppence", "Mr. Pym", "Button", "Wick", "Thimble", "Fidget", "Pennyworth", "Toggle", "Nubbin", "Crumpet", "Whistle", "Bodkin", "Smudge", "Tansy", "Mr. Oddy", "Gimlet",
+               "Fern", "Pocket", "Twill", "Bobbin", "Hob", "Kettle", "Teasel", "Wimple", "Jackdaw", "Quill", "Spindle", "Cobweb", "Little Ada", "Barnaby", "Trivet", "Dibber", "Perkin", "Nettle"],
 }
 # work -> (profession the rest of the game knows it by, what it is called, how fast it wears a body: arms, legs, torso, head)
 ROLES = {
@@ -53,6 +55,7 @@ ROLES = {
     "dock": ("laborer", "dock hand", (1.6, 1.4, 1.1, 0.7)),
     "forge": ("blacksmith", "forge hand", (1.7, 0.9, 1.1, 0.9)),
     "sweep": ("laborer", "street sweeper", (0.4, 1.0, 1.1, 0.9)),
+    "errand": ("laborer", "errand robot", (0.4, 0.8, 0.9, 0.5)),
     "sale": (None, "stock", (0.0, 0.0, 0.0, 0.0)),
     "scrap": (None, "salvage", (1.3, 1.3, 1.1, 0.8)),
     "stray": (None, "stray", (1.0, 1.2, 0.9, 0.7)),
@@ -103,11 +106,13 @@ def unit(rng, nid, town, hist, cls, mdl=None, role="shop", made=None, own=None, 
         "%s %d" % (m["name"].split(" ")[0], rng.randint(2, 98))
     culture = (town or {}).get("culture") or "meridian"
     phen = AG.phenotype(g, cls, mdl)
-    limbs = {s: P.make(cls, mdl, s, q, gen, ser, made) for s in LIMBS if cls != "tracked" or s.endswith("_arm")}
+    limbs = {s: P.make(cls, mdl, s, q, gen, ser, made) for s in LIMBS if cls not in P.NO_LEGS or s.endswith("_arm")}
     torso = P.make(cls, mdl, "torso", q, gen, ser, made)
     if cls == "tracked":
         # most have no arms at all; a few came with a pair (or somebody fitted one)
         limbs = limbs if m["key"] in ("treadle", "gantry", "forkling") or rng.random() < 0.12 else {}
+    elif cls == "errand" and not K.chassis(cls, mdl)[3]:
+        limbs = {}                                                 # (it does what it does with what it is)
     torso["on"] = limbs
     ad = {"cls": cls, "mdl": mdl, "serial": ser, "maker": m["maker"], "made": made, "gen": gen, "own": own,
           "gov": round(clamp(K.CLASS[cls]["gov"] + rng.uniform(-0.12, 0.12) if gov is None else gov), 3),
@@ -279,7 +284,7 @@ def scrounged(rng, cls, slot, wealth, year=YEAR0):
     """A limb off the heap: mostly not one's own kind, never a good one."""
     w = [("basic", 3.0), ("fembot", 2.0), ("labor", 1.2), ("nandroid", 0.8), (cls, 2.0)]
     if slot.endswith("_arm"):
-        w.append(("tracked", 0.4))
+        w += [("tracked", 0.4), ("errand", 0.5)]
     x = rng.random() * sum(v for _, v in w)
     c = cls
     for k, v in w:
@@ -298,7 +303,7 @@ def scrounged(rng, cls, slot, wealth, year=YEAR0):
 def loose_part(rng, slot=None, cls=None, wealth=0.4, year=YEAR0):
     """A part on a heap, in a bin, on a counter."""
     slot = slot or rng.choice(LIMBS + LIMBS + ("torso",))
-    cls = cls or rng.choice(("basic",) * 5 + ("fembot",) * 4 + ("labor",) * 3 + ("nandroid",) * 2 + (("tracked",) if slot == "torso" else ()))
+    cls = cls or rng.choice(("basic",) * 5 + ("fembot",) * 4 + ("labor",) * 3 + ("nandroid",) * 2 + (("tracked", "errand", "errand") if slot == "torso" else ("errand",) if slot.endswith("_arm") else ()))
     p = scrounged(rng, cls, slot if slot != "torso" else "l_arm", wealth, year)
     if slot == "torso":
         i = rng.randrange(K.N_MODELS)
@@ -345,6 +350,7 @@ FIRST_OWNER = {
     "basic": ["an insurance office", "the county records", "a bus depot", "a bank's back room", "a school that needed something to hold the chalk"],
     "labor": ["a dam that was never finished", "a coal pier", "the tower on the hill", "a quarry", "a prison gate", "a fire station"],
     "tracked": ["a warehouse", "the parks department", "a road gang", "a hospital's basement"],
+    "errand": ["a street of eleven houses", "a grand hotel's back stairs", "a widower who talked to it", "the parish", "a seaside town, in season", "a school with a bell", "an arcade under a railway"],
 }
 TURNS = {
     "library": ["The {town} library bought {it} for the night desk. {It} has not had a night off since.", "{It} was put behind the library counter in {town} and found that {it} liked it there."],
@@ -366,6 +372,8 @@ TURNS = {
     "dock": ["{It} loads and unloads at {town} and has never been asked where it all goes."],
     "forge": ["{It} holds hot things in {town}."],
     "sweep": ["To save on the steering gear, somebody in the {town} works yard took {it} apart and bolted the head to a street sweeper."],
+    "errand": ["{town} has {it} out in all weathers, and sets its clocks by {it}.", "Everybody in {town} knows {it}, and nobody has ever asked {it} in.",
+               "{It} does the same few streets of {town} over and over, and each time as if they were new."],
     "scrap": ["{It} was brought in on a cart to be weighed."],
     "stray": ["One day the order to go back did not come, and {it} walked, and nobody has asked since."],
     "sale": ["{It} has never been anywhere. {It} is waiting to be."],
@@ -377,7 +385,7 @@ def story(rng, d, town, hist, role=None):
     ad = d["android"]
     m = K.model(ad["cls"], ad["mdl"])
     role = role or ad.get("role")
-    p = {"it": "it", "It": "It", "its": "its"} if ad["cls"] in ("basic", "tracked", "labor") else {"it": "she", "It": "She", "its": "hers"}
+    p = {"it": "it", "It": "It", "its": "its"} if ad["cls"] in ("basic", "tracked", "labor", "errand") else {"it": "she", "It": "She", "its": "hers"}
     obj = dict(p)
     tn = (town or {}).get("name") or "nowhere in particular"
     out = ["%s is a %s, model %s, made in %d by %s." % (d["first"], K.CLASS[ad["cls"]]["label"], m["name"], ad["made"], m["maker"])]
@@ -420,7 +428,7 @@ def give_things(rng, d, role):
     pool = {"nandroid": ["soap", "candle", "thread", "letter", "pebble", "toy_doll", "perfume", "shell_polish", "feather"],
             "fembot": ["makeup_kit", "cigarettes", "cards", "newspaper", "pendant", "shell_polish", "coolant"],
             "basic": ["paper", "ink", "nails", "wire", "newspaper", "gear"], "labor": ["nails", "gear", "rock", "rope", "coolant", "scrap_metal"],
-            "tracked": ["scrap_metal", "stick", "newspaper"]}[c]
+            "tracked": ["scrap_metal", "stick", "newspaper"], "errand": ["string", "candle", "newspaper", "gear", "stick", "pebble", "feather", "letter"]}[c]
     for _ in range(rng.choice((0, 1, 1, 2, 2, 3))):
         k = rng.choice(pool)
         if I.get(k):

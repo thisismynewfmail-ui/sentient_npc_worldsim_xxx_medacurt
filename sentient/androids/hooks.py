@@ -15,6 +15,7 @@ import math
 from ..core import errors
 from ..life.npc import NPC
 from . import is_android, HEAD, SLOT_NAMES
+from . import catalog as K
 from . import lines as X
 from . import parts as P
 from . import persona as AP
@@ -43,6 +44,10 @@ def summary(sm, d):
         sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
+        if t is not None and t.get("c") == "errand":
+            sm["chassis"] = K.model("errand", t["m"])["key"]          # (which of the small ones it goes about on)
+        else:
+            sm.pop("chassis", None)
         if ad.get("at") and not ad["at"].get("p"):
             sm["unlaid"] = 1                       # (its machine goes up with the ground it stands on: manager._lay_plants)
     return sm
@@ -101,8 +106,9 @@ def bounds(br, ctx, n, out):
 def instead(br, ctx, n, act):
     """...nor when something else tells it to (ai/brain.py switch): what it does in place of that, or None."""
     from . import bond
+    from . import errand
     try:
-        return bond.instead(n, act, ctx)
+        return errand.instead(n, bond.instead(n, act, ctx), ctx)
     except Exception:
         errors.report("whose an android is", who=n.id)
         return act
@@ -154,6 +160,8 @@ def snapshot(mgr, n, o):
         a["w"] = 1
     if ad.get("gr"):
         a["gr"] = ad["gr"]                             # (how far against its will, and in what way: bond.py)
+    if n.__dict__.get("_sp") and not n.thing:
+        a["sp"] = n._sp                                # (one of the small ones: up a wall, somebody on its back, an umbrella up: errand.py)
     pod = n.d.get("pod")
     if pod:
         a["pod"] = 1

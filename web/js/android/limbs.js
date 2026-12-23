@@ -9,8 +9,8 @@ import { nanArm, nanLeg } from './nandroid.js';
 import { femArm, femLeg } from './fembot.js';
 import * as LV from './livery.js';
 
-const REACH = { fembot: [5.0, 4.75], basic: [4.9, 4.7], labor: [6.2, 5.9], tracked: [4.6, 4.6] };
-const STRIDE = { fembot: [7.2, 7.4], basic: [6.5, 7.0], labor: [7.9, 8.4], tracked: [6.0, 6.0] };
+const REACH = { fembot: [5.0, 4.75], basic: [4.9, 4.7], labor: [6.2, 5.9], tracked: [4.6, 4.6], errand: [3.8, 3.9] };
+const STRIDE = { fembot: [7.2, 7.4], basic: [6.5, 7.0], labor: [7.9, 8.4], tracked: [6.0, 6.0], errand: [5.0, 5.0] };
 const POLY = { k: KIND.poly, gloss: 0.4 };
 
 const scale = (rings, k) => rings.map((r) => [r[0], r[1] * k, (r[2] ?? r[1]) * k, r[3] || 0, r[4] || 0, r[5] || 0]);
@@ -145,7 +145,7 @@ export function buildArm(part, side) {
     ({ H, prof } = trackArm(S, A, F, U, L, gi)); out.inset = 0.8; out.w = 1.8; out.d = 1.8;
   }
   out.H = H[0]; out.knuckle = H[1]; out.prof = prof;
-  if (c !== 'tracked' && !['strut', 'lattice', 'shield'].includes(d.arm)) { const big = c === 'labor', y = -U * (big ? 0.42 : 0.4), w2 = prof && prof.u ? at(prof.u, y) : out.w / 2; void w2; LV.markLimb(S, A, { side, y, w: (big ? 1.9 : 1.05) * gi * size, num: big ? [y - 2.0 * size, 0.7 * size] : null }); if (S.lv.brand && S.q > 1 && prof && prof.f && !big) F.lathe(band(prof.f, -L * 0.62, -L * 0.8, 0.07, 1).map((r) => [r[0], r[1], r[1]]), LV.trimOf(S), { c: prof.sq ? 0.12 : 0.5 }); }
+  if (c !== 'tracked' && c !== 'errand' && !['strut', 'lattice', 'shield'].includes(d.arm)) { const big = c === 'labor', y = -U * (big ? 0.42 : 0.4), w2 = prof && prof.u ? at(prof.u, y) : out.w / 2; void w2; LV.markLimb(S, A, { side, y, w: (big ? 1.9 : 1.05) * gi * size, num: big ? [y - 2.0 * size, 0.7 * size] : null }); if (S.lv.brand && S.q > 1 && prof && prof.f && !big) F.lathe(band(prof.f, -L * 0.62, -L * 0.8, 0.07, 1).map((r) => [r[0], r[1], r[1]]), LV.trimOf(S), { c: prof.sq ? 0.12 : 0.5 }); }
   return out;
 }
 

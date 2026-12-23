@@ -47,7 +47,7 @@ BRANDS = {
 }
 BRANDS["scrap"] = (("Reclamation Board", "#8a5a34", "#e8dcc0", "recycle", HAZARD),)
 # how often a place has its machines done over: by class (a fembot mostly keeps her own colours and wears the badge)
-SHARE = {"basic": 0.72, "labor": 0.42, "tracked": 0.5, "fembot": 0.5}
+SHARE = {"basic": 0.72, "labor": 0.42, "tracked": 0.5, "fembot": 0.5, "errand": 0.0}
 
 
 def brand(town, role):

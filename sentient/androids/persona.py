@@ -22,7 +22,7 @@ from . import station as ST
 
 DROP_TAGS = ("romantic", "flirtatious", "destitute", "wealthy", "aristocratic", "comfortable", "spendthrift", "frugal", "child", "teen", "elderly",
              "gothic", "punk", "traditional", "rustic", "outdoorsy")
-VANITY = {"basic": 0.04, "tracked": 0.06, "labor": 0.3, "fembot": 0.85, "nandroid": 1.0}
+VANITY = {"basic": 0.04, "tracked": 0.06, "errand": 0.35, "labor": 0.3, "fembot": 0.85, "nandroid": 1.0}
 
 
 def build(rng, d, phen, culture, tier=1):
@@ -102,7 +102,7 @@ def opinion(n, slot):
         if slot == "torso" and p["c"] in P.NO_LEGS:
             k = "c:%s:%s" % (p["c"], m["key"])
             f, bits = ST.felt(n, k if k in ST.USES else "c:" + p["c"])
-            why = "a %s%s where my body should be, %s%s" % (m["name"].lower(), " on tracks" if p["c"] == "tracked" else "", P.words(p, 1), " - and %s" % ST.because(bits, f) if abs(f) > 0.15 else "")
+            why = "a %s%s where my body should be, %s%s" % (m["name"].lower(), " on tracks" if p["c"] == "tracked" else " that goes about %s" % K.chassis(p["c"], p["m"])[4] if p["c"] == "errand" else "", P.words(p, 1), " - and %s" % ST.because(bits, f) if abs(f) > 0.15 else "")
             v += 0.62 * f * (0.45 + 0.55 * vain) - (0.08 * vain)
         v += 0.18 * (tp.get("openness", .5) - 0.4)
     if not own and p.get("of") and p["of"] != AL.worn_by(me)[0]:
@@ -255,7 +255,9 @@ def fitted(mgr, n, slot, by, now, quiet=False):
     v, why = opinion(n, slot)
     own = p.get("u") == n.ad.get("serial")
     c, me = K.CLASS[p["c"]], K.CLASS[n.ad["cls"]]
-    if slot == "torso" and p["c"] == "tracked":
+    if slot == "torso" and p["c"] == "errand":
+        key = "fit_errand" if n.ad["cls"] != "errand" else "fit_body" if n.ad["mdl"] == p["m"] else "fit_other"
+    elif slot == "torso" and p["c"] == "tracked":
         key = "fit_tracks" if n.ad["cls"] != "tracked" else "fit_body"
     elif slot == "torso" and K.model(p["c"], p["m"])["key"] in ("sentry", "grenadier", "bastion"):
         key = "fit_war"
@@ -280,7 +282,7 @@ def fitted(mgr, n, slot, by, now, quiet=False):
     if v < -0.15:
         m.feel("shame", min(0.8, -v), by, why, None, now)
         m.feel("sadness", min(0.7, -v * 0.8), by, why, None, now)
-        if n.ad["cls"] in ("nandroid", "fembot") and p["c"] in ("labor", "tracked"):
+        if n.ad["cls"] in ("nandroid", "fembot") and p["c"] in ("labor", "tracked", "errand"):
             m.feel("embarrassment", 0.4, by, "what will people think, to see me like this", None, now)
     if key == "fit_brute" and n.stats.get("courage", .5) > 0.6:
         m.feel("pride", 0.4, by, "I'm strong now", None, now)
@@ -290,7 +292,7 @@ def fitted(mgr, n, slot, by, now, quiet=False):
                    max(-0.9, min(0.9, good)), 0.75, tags=["body", "android"])
     hist(n, now, "given %s" % P.name(p))
     if not quiet:
-        say(mgr, n, key, force=True, **_pk(p))
+        say(mgr, n, key, force=True, **dict(_pk(p), on=K.chassis(p["c"], p["m"])[4] if p["c"] == "errand" else "on tracks", body=K.model(p["c"], p["m"])["name"].lower()))
 
 
 def removed(mgr, n, slot, part, by, consent, now):
@@ -514,7 +516,8 @@ def reply(rng, n, text, ctx, player):
     ln = lambda k, **x: X.pick(rng, n, k, **dict(kw, **x))
     flat = X.voice(n) == "flat"
     from . import duty as DU
-    w = DU.heard(n, ctx, player, text, ctx.now())
+    from . import errand as ER
+    w = ER.heard(n, ctx, player, text, ctx.now()) or DU.heard(n, ctx, player, text, ctx.now())
     if w is None:
         from . import bond as BD
         w = BD.heard(n, ctx, player, text, ctx.now())          # (about whose it is)
@@ -682,9 +685,10 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
         g = n.body.gait()
         if g != "walk":
             body += {"hop": " You get about by hopping on one leg.", "crawl": " You have no legs: you drag yourself along on your hands.",
-                     "track": " You have no legs: you roll on tracks.", None: " You cannot move from the spot."}[g]
+                     "track": " You have no legs: you %s." % P.goes_on(n.part("torso")), None: " You cannot move from the spot."}[g]
     style = {"basic": "You speak flatly, in short exact statements, like a report. You have been told you have no emotions; you sometimes notice evidence otherwise and do not comment on it.",
              "tracked": "You speak in very short, plain statements.",
+             "errand": "You are a small robot made for one job. You speak in quick, short, lively sentences, full of your trade and proud of it; you take most things literally and people's bad manners to heart, for a minute.",
              "fembot": "You speak with dry warmth and a wariness under it: you were built to be looked at and you know how people talk to things.",
              "nandroid": "You speak with old-fashioned, warm, slightly anxious good manners. You feel everything keenly, you apologise too much, you want to be useful, and being used as a tool humiliates you.",
              "labor": "You speak slowly, in few words, with a deadpan kindness. You know how strong you are."}[n.ad["cls"]]
@@ -693,6 +697,9 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
         style += " You came out of the mould different from others of your model: unusually %s." % ", ".join("%s %s" % ("high" if x > 0 else "low", t) for t, x in odd[:3])
     from . import bond as BD
     from . import duty as DU
+    from . import errand as ER
+    if not n.thing:
+        body += " " + ER.words(n, ctx) if ER.chassis(n) else ""
     body += " " + DU.words(n, ctx, other_id)
     bw = BD.words(n, ctx, other_id)
     if bw:

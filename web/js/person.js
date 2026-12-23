@@ -1610,7 +1610,7 @@ export class HumanModel {
     let tyaw = 0, tpitch = c.headX || 0;
     const upright = !fixed && !choreOn && !this.alien, bowed = -(j.spine.rotation.x + j.chest.rotation.x);
     if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look) && !(W.prone > 0.3)) {
-      const eye = ctx.worldPos.clone(); eye.y += this.dims.H * 0.9;
+      const eye = ctx.worldPos.clone(); eye.y += this.dims.eye || this.dims.H * 0.9;
       const dx = s.look[0] - eye.x, dy = s.look[1] - eye.y, dz = s.look[2] - eye.z;
       const yawTo = Math.atan2(-dx, -dz);
       tyaw = angleDiff((s.yaw || 0) + (this.spinA || 0), yawTo);

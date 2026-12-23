@@ -192,7 +192,7 @@ export class AndroidWindow {
     this._log();
     this._once('quick', [st.keeps, st.dark, st.thing, Object.values(st.parts || {}).map((p) => p && !p.own), st.activity], () => this._quick(st));
     this._once('acts', [st.acts, st.gp, (st.begged || []).includes('take')], () => this._acts(st));
-    this._once('dev', [st.why, st.at && st.at.dials, st.at && st.at.keys, st.at && st.at.k], () => this._dev(st));
+    this._once('dev', [st.why, st.at && st.at.dials, st.at && st.at.keys, st.at && st.at.k, st.trade, st.bond], () => this._dev(st));
     this.board.update(st);
     if (this.tab === 'work' && !(st.jobs || []).length) { this.tab = 'things'; this.sig.low = ''; }
     this._once('tabs', [this.tab, (st.jobs || []).length], () => {
@@ -202,14 +202,14 @@ export class AndroidWindow {
   }
 
   _chip(st) {
-    const G = { hop: 'Getting about on one leg', crawl: 'No legs: it drags itself', track: 'On tracks', walk: '' };
+    const G = { hop: 'Getting about on one leg', crawl: 'No legs: it drags itself', track: st.trade ? 'Goes about ' + st.trade.on : 'On tracks', walk: '' };
     const [cls, i, t] = st.why ? ['dark', 'power', { off: 'Switched off', flat: 'The cell is flat', broken: 'The head is broken', starting: 'Starting up again' }[st.why]] :
       st.at ? ['on', 'lantern', `Fastened into ${st.at.a || 'a ' + String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
         st.form === 'head' ? ['low', 'warn', 'Only a head'] : st.form === 'bust' ? ['low', 'warn', 'Cannot move'] : st.scared > 0.5 ? ['low', 'warn', 'Frightened'] : ['on', 'figure', titleCase(st.activity || 'standing by')];
     clear(this.chip).append(h('div', { class: 'chip ' + cls }, ic(i), h('span', {}, t)));
     const use = st.at && !st.why && st.at.use; if (use) this.chip.appendChild(h('div', { class: 'and-use' }, feelDot(use[0], use[1], use[2]), h('span', {}, titleCase(use[1]) + (Math.abs(use[0]) > 0.06 ? ': \u201c' + use[2] + '.\u201d' : ''))));
     if (st.at && st.at.note) this.chip.appendChild(h('div', { class: 'and-note' }, st.at.note));          // (how its machine stands: the gauge, the plate, the count)
-    if (G[st.gait]) this.chip.appendChild(h('div', { class: 'chip low' }, ic('warn'), h('span', {}, G[st.gait])));
+    if (G[st.gait]) this.chip.appendChild(h('div', { class: 'chip ' + (st.trade ? 'on' : 'low') }, ic(st.trade ? 'gear' : 'warn'), h('span', {}, G[st.gait])));
     if (st.why && st.dark_say) this.chip.appendChild(h('div', { class: 'muted and-dark' }, st.dark_say));
   }
 
@@ -223,10 +223,21 @@ export class AndroidWindow {
 
   // what a machine is worked by besides buttons: six screws, each with a left and a right; eight keys
   _dev(st) {
+    if (st.trade && !st.why) return this._trade(st);
     const b = clear(this.dev), at = st.at; b.style.display = at && !st.why && (at.dials || at.keys) ? '' : 'none'; if (!at || st.why) return;
     if (at.dials) b.appendChild(h('div', { class: 'and-dials' }, at.dials.map(([k, l, v, d]) => h('div', { class: 'and-dial', title: d ? `Somebody has turned this ${d > 0 ? 'up' : 'down'}` : 'As it was made' },
       h('b', {}, l), h('div', { class: 'face' }, h('i', { style: { transform: `rotate(${Math.round(-130 + 260 * v)}deg)` } })), h('div', { class: 'row' }, h('button', { class: 'btn small', title: 'To the left', onclick: () => this.op('use:dial:' + k + ':-') }, '↺'), h('span', { class: d ? 'turned' : '' }, Math.round(v * 100)), h('button', { class: 'btn small', title: 'To the right', onclick: () => this.op('use:dial:' + k + ':+') }, '↻'))))));
     if (at.keys) { const press = (i, e) => { this.op('use:note:' + i); e.classList.add('down'); setTimeout(() => e.classList.remove('down'), 160); }; b.appendChild(h('div', { class: 'and-keys', title: 'Each is tied to something that hurts. Five or more, and everything hears it' }, Array.from({ length: at.keys }, (_, i) => { const e = h('button', { class: 'and-pk', onpointerdown: () => press(i, e) }, 'CDEFGABC'[i]); return e; }))); }
+  }
+
+  // one of the small ones: what those legs are for, what it can be asked for, and what whoever is on top makes of it
+  _trade(st) {
+    const b = clear(this.dev), T = st.trade, [v, word, why] = T.feel || [0, '', ''], B = st.bond; b.style.display = '';
+    const btn = ([k, w, kind]) => h('button', { class: 'btn small ' + (T.ask && k.startsWith('ask:' + T.ask) ? 'primary' : kind === 'now' ? '' : 'on'), onclick: () => this.act(k) }, w);
+    b.appendChild(h('div', { class: 'and-trade' }, h('div', { class: 'tr-h' }, h('b', {}, T.name), h('span', { class: 'muted' }, 'goes about ' + T.on + '; ' + T.does), T.note ? h('span', { class: 'tr-n' }, T.note) : null,
+      h('span', { class: 'tr-f', title: '\u201c' + why + '.\u201d' }, feelDot(v, word, why), h('i', { style: { color: FEEL_COL(v) } }, titleCase(word) + (Math.abs(v) > 0.12 ? ': \u201c' + why + '\u201d' : '')))),
+      (T.asks || []).length ? h('div', { class: 'tr-a' }, T.asks.map(btn)) : null,
+      B ? h('div', { class: 'muted tr-b' }, ({ stolen: 'Taken from ' + B.from, found: 'Found in ' + B.from, bought: 'Bought', made: 'Made to order', won: 'Talked into leaving ' + B.from }[B.how] || 'Yours') + ', ' + (B.days < 1 ? 'today' : B.days + (B.days === 1 ? ' day ago' : ' days ago')) + ' \u2013 ' + B.word + '.') : null));
   }
 
   _keeps(st) {
@@ -259,7 +270,8 @@ export class AndroidWindow {
     if (st.dark) q.push('Can you hear me?', 'I\'ll get you out of here.');
     else {
       q.push('How are you?'); if (other) q.push(`What about your ${SLOT_NAME[other[0]]}?`); q.push('What happened to you?');
-      if (!st.thing) q.push(...(st.keeps ? { library: ['Could you find me a book?', 'Would you dust the shelves?'], tavern: ['Could you wipe the tables?', 'Would you serve the tables?'], maid: ['Could you make the beds?', 'Would you sweep the floor?'], guard: ['Would you check the doors?'], shop: ['Could you stock the shelves?'], clinic: ['Would you make the beds?'] }[st.keeps.role] || ['Could you tidy up?', 'Would you sweep the floor?'] : ['Could you tidy up?']), 'Well done.', 'Take a break.');
+      if (st.trade) q.push(...(st.trade.asks || []).slice(0, 3).map(([, w]) => (w.endsWith('?') ? w : 'Would you ' + w.charAt(0).toLowerCase() + w.slice(1).replace(/ \(.*\)$/, '') + '?')), 'What is it like, going about ' + st.trade.on + '?');
+      else if (!st.thing) q.push(...(st.keeps ? { library: ['Could you find me a book?', 'Would you dust the shelves?'], tavern: ['Could you wipe the tables?', 'Would you serve the tables?'], maid: ['Could you make the beds?', 'Would you sweep the floor?'], guard: ['Would you check the doors?'], shop: ['Could you stock the shelves?'], clinic: ['Would you make the beds?'] }[st.keeps.role] || ['Could you tidy up?', 'Would you sweep the floor?'] : ['Could you tidy up?']), 'Well done.', 'Take a break.');
     }
     clear(this.quick).append(...q.slice(0, 6).map((t) => h('button', { class: 'chipb', onclick: () => this.say(t) }, t)));
   }

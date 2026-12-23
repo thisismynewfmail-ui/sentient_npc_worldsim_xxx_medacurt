@@ -151,12 +151,12 @@ def parts():
         for lc in K.CLASSES:
             for s in LIMBS:
                 t = P.make(tc, 1, "torso")
-                p = P.make(lc, 2, s) if not (lc == "tracked" and s.endswith("leg")) else None
+                p = P.make(lc, 2, s) if not (lc in P.NO_LEGS and s.endswith("leg")) else None
                 if p is None:
                     continue
                 why = P.attach(t, s, p)
                 n += (why == "") == P.takes(t, s)
-    check(n == 5 * 5 * 4 - 5 * 2, "any limb goes on any torso (but no legs on a tracked one)")
+    check(n == 6 * (6 * 4 - 2 * 2), "any limb goes on any torso (but no legs on what goes about on something else)")
     t = P.make("nandroid", 0, "torso")
     P.attach(t, "l_arm", P.make("labor", 0, "l_arm"))
     q0 = t["q"]

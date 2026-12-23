@@ -8,8 +8,8 @@ import { Kit, KIND, PAT, fin, tintHex, shadeHex, mixHex, strSeed, clamp, lerp, T
 import { genes, Q_WEAR } from './designs.js';
 import { liveryOf } from './livery.js';
 
-const CLASS_KIND = { basic: KIND.paint, fembot: KIND.poly, nandroid: KIND.porc, labor: KIND.paint, tracked: KIND.paint };
-const CLASS_GLOSS = { basic: 0.3, fembot: 0.6, nandroid: 0.62, labor: 0.34, tracked: 0.28 };
+const CLASS_KIND = { basic: KIND.paint, fembot: KIND.poly, nandroid: KIND.porc, labor: KIND.paint, tracked: KIND.paint, errand: KIND.paint };
+const CLASS_GLOSS = { basic: 0.3, fembot: 0.6, nandroid: 0.62, labor: 0.34, tracked: 0.28, errand: 0.34 };
 const KINDS = { porc: KIND.porc, poly: KIND.poly, paint: KIND.paint, chrome: KIND.chrome };
 const JOINTS = { chrome: ['#cfd6e4', 0.95], steel: ['#9aa2ac', 0.6], brass: ['#c39a4c', 0.78], gold: ['#dcb45a', 0.9], pearl: ['#efe9f2', 0.92], wood: ['#8a5a32', 0.3] };
 // how much of a shell is gone, by quality

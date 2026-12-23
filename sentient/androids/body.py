@@ -95,7 +95,8 @@ class AndroidBody(Body):
         lock = 1.0 - min(0.85, self.glitch * 0.9)
         low = 1.0 if self.charge > 0.18 else 0.45 + self.charge * 3.0
         if not P.has_legs(t):
-            return max(0.0, K.CLASS[t["c"]]["speed"] * P.factor(t) * lock * low)
+            ch = K.chassis(t["c"], t["m"])
+            return max(0.0, K.CLASS[t["c"]]["speed"] * (ch[1] if ch else 1.0) * P.factor(t) * lock * low)
         legs = [self.part("l_leg"), self.part("r_leg")]
         on = [p for p in legs if p is not None and p["q"] > 0]
         if len(on) == 2:

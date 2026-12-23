@@ -357,7 +357,7 @@ def spot(kinds, floor=0.2, shy=True, ok=None):
 def _things(n, ctx, pl, now):
     """What lies about in it that this one would pick up: nearest first."""
     p = ctx.s.player
-    brave = n.stats.get("courage", 0.5) > 0.45 or n.ad["cls"] in ("labor", "basic", "tracked")
+    brave = n.stats.get("courage", 0.5) > 0.45 or n.ad["cls"] in ("labor", "basic", "tracked", "errand")
     out = []
     for en in pl.lying(now):
         it = en.item

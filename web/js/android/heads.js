@@ -9,6 +9,7 @@ import { at } from './limbs.js';
 import { buildHair, bow } from './hair.js';
 import { nanHead } from './nandroid.js';
 import { femHead } from './fembot.js';
+import { errandHead } from './errands.js';
 
 const POLY = { k: KIND.poly, gloss: 0.4 };
 const FACE = (f) => ({ ...f, pat: [PAT.face, 0, 0, 0], glow: 0 });
@@ -20,7 +21,7 @@ function mapFace(K, n0, W, y1, y0, cx = 0) {
 
 export function buildHead(part) {
   const S = new Shop(part), c = part.c, H = { S, swing: [] };
-  if (c === 'nandroid') nanHead(S, H); else if (c === 'fembot') femHead(S, H); else if (c === 'labor') labor(S, H); else if (c === 'tracked') tracked(S, H); else basic(S, H);
+  if (c === 'nandroid') nanHead(S, H); else if (c === 'fembot') femHead(S, H); else if (c === 'labor') labor(S, H); else if (c === 'tracked') tracked(S, H); else if (c === 'errand') errandHead(S, H); else basic(S, H);
   const K = S.J('head'), r = H.neck || (c === 'labor' ? 0.95 * (S.d.size || 1) : c === 'nandroid' ? 0.44 : c === 'fembot' ? 0.56 : 0.78);
   // the plug that goes into a collar (and what hangs out of it, when it has been pulled about)
   K.lathe([[0.3, r * 0.94], [-0.12, r], [-0.3, r * 0.92]], S.f.j, { seg: 12, bot: S.f.dk });
