@@ -575,6 +575,28 @@ try {
   R.hidden = go(W0.bare);
 } catch (e) { out.err2c = String(e.stack || e); }
 
+// ---------------------------------------------------------------------------------------------- 2d. a stopped machine's seams, the server's clock
+try {
+  const R = out.stopped = {}, TK = kindDef('tally'), frame0 = TK.frame, glow0 = TK.ownGlow, seen = [];
+  TK.frame = (D_, dev, v, f) => { seen.push(f.rt); }; TK.ownGlow = false;      // (a kind that leaves its body's glow to the manager)
+  const g = makeGame(), w = g.world, cam = g.camera;
+  w.put(5, 41, 5, idOf('hdev_tally'), 0, tileFor('tally', 1, { occ: [], st: {} }));
+  w.put(9, 41, 5, idOf('hdev_loom'), 0, tileFor('loom', 1, { occ: [null], st: { on: 1 } }));
+  const D = new DeviceVisuals(g, null);
+  for (const c of w.chunks.values()) D.onChunk(c);
+  cam.position.set(7, 43, 9); cam.lookAt(7, 41, 5); cam.updateMatrixWorld();
+  const t = D.devAt(5, 41, 5), l = D.devAt(9, 41, 5);
+  let step = 0, last = null;
+  const lights = (d) => [d.u.uGlowI, d.vis ? d.vis.gdv.uI : 0], see = () => { const v = [...lights(t), ...lights(l)]; if (last) v.forEach((x, i) => { step = Math.max(step, Math.abs(x - last[i])); }); last = v; };
+  const at = (st) => { t.st = { ...t.st, ...st }; l.st = { ...l.st, ...st }; frames(D, cam, 120, 1 / 60, see); return { tally: lights(t).map((x) => +x.toFixed(3)), loom: +l.u.uGlowI.toFixed(3) }; };
+  R.run = at({}); R.off = at({ on: false }); R.again = at({ on: true }); R.step = +step.toFixed(3);
+  delete g.entities.serverNow; frames(D, cam, 5); R.own = Math.abs(seen.at(-1) - D.time) < 1e-6;
+  g.entities.serverNow = (now) => now - 100; frames(D, cam, 5); R.server = Math.abs(seen.at(-1) - (performance.now() / 1000 - 100)) < 0.5;
+  g.entities.serverNow = () => undefined; frames(D, cam, 5); R.none = Math.abs(seen.at(-1) - D.time) < 1e-6;
+  TK.frame = frame0; TK.ownGlow = glow0; R.errs = [...D._errs.keys()];
+  D.dispose();
+} catch (e) { out.err2d = String(e.stack || e); }
+
 // ---------------------------------------------------------------------------------------------- 3. the panel
 try {
   const g = makeGame();
@@ -867,6 +889,18 @@ def main():
               "the mesher draws them as before when nothing stands in for them (%s)" % dr)
         check(hi["cube"] == 0 and hi["socket"] == 0 and hi["floor"] and hi["wall"] and hi["light"] > dr["light"] and hi["v1"] == dr["v1"] > 0,
               "... and leaves them out when it is told to: the floor under one, the wall beside it and the light through it are there; v1's cube as it was (%s)" % hi)
+
+    # 2d. a stopped machine's seams, the server's clock
+    if res.get("err2d"):
+        check(False, "a stopped machine ran (%s)" % res["err2d"][:1500])
+    else:
+        so = res["stopped"]
+        run, off, again = so["run"], so["off"], so["again"]
+        check(min(run["tally"]) > 0.3 and all(abs(b - 0.25 * a) < 0.02 for a, b in zip(run["tally"], off["tally"])) and again["tally"] == run["tally"],
+              "a stopped factory machine's seams sink to a quarter and come back with the restart (%s -> %s -> %s)" % (run["tally"], off["tally"], again["tally"]))
+        check(off["loom"] == run["loom"] > 0.3 and so["step"] <= 0.25, "... v1's `on` is that someone works there: its seams as ever; no step over the light rule (%s, %s)"
+              % (off["loom"], so["step"]))
+        check(so["own"] and so["server"] and so["none"] and not so["errs"], "a kind's frame is given the server's clock (f.rt), its own browser's before the first snapshot (%s)" % so)
 
     # 3. the panel
     if res.get("err3"):
