@@ -295,7 +295,7 @@ export const IN = Object.freeze({
   bellows: { press: R(1.0, 0.3, 1.0), wave: R(1.0, 0.3, 1.0), power: R(1.0, 0.0, 1.0), ml: R(0.0, 0.0, BELLOWS_CAP_ML), end_t: TIME, now: TIME, stopped: FLAG },
   bloom: { clamp: R(1.0, 0.3, 1.0), power: R(1.0, 0.0, 1.0), ache: R(0.0, 0.0, 1.0), collecting: FLAG },
   orchard: { warm: R(36.6, 36.6, 36.9) },
-  arbour: { cage: R(1.0, 0.5, 1.0), sed: R(0.0, 0.0, 1.0), healer: FLAG },
+  arbour: { cage: R(1.0, 0.0, 1.0), sed: R(0.0, 0.0, 1.0), healer: FLAG },
   inmost: { held_for: R(0.0, 0.0, 1e7), warm: R(36.6, 36.6, 36.9) },
   lattice: { head: R(0.0, 0.0, 1.0), energy: R(1.0, 0.0, 1.0) },
   murmur: { hoarse_rate: R(MURMUR_HOARSE, 0.0, 0.5), resting: FLAG },
