@@ -25,10 +25,11 @@ background, the machine's work and the panel's forecast):
    event `sight`, and, the more hope she has, the mode `flare`. The glass goes gold.
 3. **The relay**: 3 to 6 s x (2 - the hive's nerve) after that, the picture arrives. The hive remembers it for 60 s
    (`hive["eco"]["seen"]`), its units are told (`on_alarm`, "seen"), and the nearest Sentinel within 40 m is named in the
-   log. The same person is not reported again within 30 s.
+   log. The same person is not reported again within 30 s, by the clock and in real time; her own leap of hope comes at
+   most once in four game hours.
 4. **Unless she will not have it.** If her will turns her eyes away (`avert`) before the picture leaves, there is no
    picture. If she takes to the one in front of her, her eyes slide to the side away from the nearest unit, or toward the
-   way out (`guide`, `st.gd`). A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too.
+   way out (`guide`, `st.gd`). A hood, a looped picture, a blinded stalk, the shade or a dark glass stop the relay too, and so does a body the vital floor has eased.
 5. **What it costs her**: 0.075 eye strain and 0.05 energy a game hour. The hood gives her eyes a rest of 60 clock
    seconds at the end of every four game hours, by day; at night (20 to 6) it gives none. At eye strain 0.6, or energy
    0.15, her light goes dark by itself, the perch takes her weight and her shift is over. Eight game hours is the most.
@@ -47,7 +48,7 @@ The player hidden from the Hollow in creative mode is not seen, not reported and
   vestibule (6, 10 or 14 by size). The niche hides the stalk and the sides; at the gate it stands free.
 * **It may also grow** in an empty alcove of the lower decks.
 * **Places and pose:** one, standing, arms at her sides under the net, a rest of bone behind her head. When the perch is
-  down she half sits on it with her feet on the floor.
+  down she leans on it with her feet on the floor.
 * **Tended by:** Drones (water in her spout while the cisterns are below a quarter), Wrights (glass, stalk), Sentinels
   (sent to what she saw), Keepers (the shifts). A unit's hand works at the crown's rim and the spout's gland only.
 
