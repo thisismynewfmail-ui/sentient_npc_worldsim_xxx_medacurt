@@ -95,7 +95,7 @@ const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 
   // ---------------------------------------------------------------- the contract
   const sp = DATA.spec;
   out.meta = { tier: M.tier, budget: M.budget, lod: M.lod, seats: M.seats.length, pose: M.pose, poseKnown: (Array.isArray(M.pose) ? M.pose : [M.pose]).every((p) => p === null || PO.HOLD_KINDS.includes(p) || PO.poseNames().includes(p)), stub: M.stub, batch: M.batch, far: M.far,
-    reads: M.reads, clip: [K.view.length, K.detail.length, K.cam.length], pick: M.pick.length, service: Object.keys(K.service || {}), spec: sp };
+    reads: M.reads, demo: Object.keys({ ...st0, ...(M.demo.st2 || {}) }), clip: [K.view.length, K.detail.length, K.cam.length], pick: M.pick.length, service: Object.keys(K.service || {}), spec: sp };
   // ---------------------------------------------------------------- near, far, beacons; the static parts by material
   out.size = G(() => {
     const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera, p = place(g, 8, 8), r = {};

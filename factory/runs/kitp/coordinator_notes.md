@@ -1,0 +1,31 @@
+# Coordinator notes: KITP The control panels' shared ground (coordinator package; there is NO plan section for it)
+
+## Where you stand
+Base `factory-next`. Read first: `runs/kits/coordinator_notes.md` ("Your base", "Rules", "Common": all binding for you too, with your own package name), then `runs/devkit/02_panel.md` (the handbook's panel chapter: read all of it, it is the map of your files), CONTROLS 4.1 and integration 2.2.
+The package `kits` (coordinator's machine) is finishing two things in panel.py right now: **one lock per place, an empty place's lock answers "none", and the verb's argument on its way to the economy**. Do not touch those; `git fetch`, look at `fp/kits` before every item, keep your hunks apart from its hunks,
+and merge its branch into yours (signed, `--no-ff`) as soon as `runs/kits/READY.md` names them.
+
+## Your brief
+Thirty-three machines get their controls from this engine. The handbook's author proved each fault below; the proofs run with `cd <worktree> && PYTHONDONTWRITEBYTECODE=1 python3 -B F/runs/devkit/scratch/panel/proofs.py <name>` (or the script named). First a check that fails, then the fix at the root, then the check stays in the suite.
+Small signed commits, most useful first, one line each in `runs/kitp/READY.md` (`<item> <sha> <what a device builder can now rely on>`): the coordinator merges item by item.
+
+1. **An item is lost when an act is undone** (`undone_pack`): what `do_<verb>` took from the player's pack is not given back by `_restore` (panel.py:4255). A player who loses a tool because the monitor undid his act has been robbed.
+2. **A refused effect still counts as done** (`eco_refusal`): panel.py:3947 ignores the answer of `apply_effect`: "It is done.", the alarm, the plate used up - and nothing happened. Refused = nothing taken, nothing logged as done, the player told why.
+3. **`Done(items=...)` of a verb that is no loot verb vanishes silently** (`items_care`, panel.py:3924): give them, or refuse the table loudly.
+4. **Tap and phrase verbs never reach the kind's `do_<verb>`** (`_effect` returns after `ah["tap_ev"]`): when the kind defines one it is called too, under the same throttle, after `tap_ev` is set. No v1 kind changes; several device builders read `tap_ev` in their tick and must not then act twice (say in READY.md how).
+5. **A verb whose argument is chosen live** (a flask, a deck, a woman, a town): `ArgSpec.pick(...)`, `num`, `pair`, `food` on a plain button send nothing from the browser. Build a `chips` widget: the server sends `[[value, label, on?], ...]` (at most 12, from the pick's own choices, dimmed when not
+   offered), the browser sends the verb with the value; server and browser both (widgets.js, panel_ui.js). Fuzz it: a stale value, another place's value, junk. Readers waiting: bloom (a flask), murmur (a deck), carousel and tally (a woman), lexicon (a town).
+6. **Wrong log line when somebody sits down before a fuse ends** (`fuse_drop`, panel.py:4485; the right text `fuse_dropped` exists, panel_text.py:71).
+7. **The browser always shows three lock tries** (`tries`; widgets.js:1410, 1693, 1737): the lock's own number.
+8. **`vals()` runs once per device verb whose `when` reads a plain name** (`plain_or_dotted`: 7 runs against 0; `Ctx.at` builds a new context each time, panel.py:985): once per snapshot.
+9. **`panel.rekey` from a kind's own `work()`** when a new round begins (d6-mimic 4): make it safe, say when it is allowed.
+10. **The per-kind command of the plan checks nothing**: `tests/test_hollow_panel.py --kind <key>` prints "all checks passed" having judged only its own stand-ins (design/plan.md:978), `test_hollow_controls_fuzz.py` ignores `--kind`. Bring the handbook's gate (`runs/devkit/demo/panel/gate.py`) into the
+    repository as that per-kind mode (live kinds and, with a flag, kinds that are not live yet); the plain run goes over every live kind; keep it under two minutes for one kind.
+11. **The suites' stand-in is registered under the key `orrery`** (`shadow.py`; tests/test_hollow_panel.py:470, 915), so the real Haem Orrery is never tested: a `tk_` key. Check the other suites for the same.
+12. **A `vals()` that writes state passes unnoticed** (`writing_vals`): the gate compares the device before and after.
+13. `panel_math.IN["arbour"]["cage"]` seems clamped to >= .5 (d2-arbour 5): check the whole IN table for triples no player can reach.
+14. **Fields nobody reads**: `Dial.effect`, `Verb.take`, `Done.changed`, `Controls.variant`: use them or refuse them in the table check. `info` and `cosmetic` verbs and the design's tabs `hearing` / `board` are refused: write into the interface section of READY.md what a builder uses instead.
+15. The docstrings on the `exposure` horizon (devices.py:1435, panel.py:4076, 4094) say a game day, the suite compares a game hour: which is right for the rule that a care verb never lets her last longer? Decide with CONTROLS and decisions.md, then make code, docstring and check agree.
+
+Files: sentient/hollow/panel.py, panel_text.py, panel_math.py, web/js/hollow/widgets.js, panel_ui.js, tests/test_hollow_panel*.py, tests/test_hollow_controls_fuzz.py, tests/test_hollow_controls_py.py and their .mjs parts; anything else goes to its owner through `runs/kitp/needs.md`.
+Every control stays what decisions.md allows: inspect, care, sabotage, release, loot, cosmetic; nothing a player does starts or deepens harm.

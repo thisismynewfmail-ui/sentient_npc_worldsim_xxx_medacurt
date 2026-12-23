@@ -19,8 +19,10 @@ T = R.borrowed("test_hollow_kind", "tests/test_hollow_kind.py", "fp/wp31r")
 only = ("U-E",)
 for key in sys.argv[1:]:
     ref = WIP[key]
-    row = {}
-    exec(compile(show(ref, "sentient/hollow/kspec/%s.py" % key), key + " row", "exec"), row)
+    ks = types.ModuleType("sentient.hollow.kspec." + key); ks.__package__ = "sentient.hollow.kspec"; ks.__file__ = "wip/kspec/%s.py" % key
+    exec(compile(show(ref, "sentient/hollow/kspec/%s.py" % key), key + " row", "exec"), ks.__dict__)
+    import sentient.hollow.kspec as PK
+    sys.modules[ks.__name__] = ks; setattr(PK, key, ks); row = ks.__dict__
     KS.SPECS.pop(key, None); D.KINDS.pop(key, None)
     rw = dict(row["ROW"], live=True); rw.pop("key")
     try:
@@ -33,8 +35,16 @@ for key in sys.argv[1:]:
     try:
         exec(compile(show(ref, "sentient/hollow/dev_%s.py" % key), "dev_%s.py" % key, "exec"), m.__dict__)
     except Exception as e:
-        print("==", key, "does not load over the preview:", type(e).__name__, str(e)[:160]); continue
+        import traceback; print("==", key, "does not load over the preview:", type(e).__name__, str(e)[:160], traceback.format_exc().strip().splitlines()[-3:-1]); continue
     ECO._ROWS.clear(); R.A._PLANS.clear()
+    pk = sys.modules["kinds"]
+    if not hasattr(pk, "__path__"): pk.__path__ = []
+    own = show(ref, "tests/kinds/%s.py" % key)
+    if own:
+        m2 = types.ModuleType("kinds." + key); m2.__package__ = "kinds"; m2.__file__ = "wip/kinds/%s.py" % key
+        sys.modules["kinds." + key] = m2; setattr(pk, key, m2)
+        try: exec(compile(own, "kinds/%s.py" % key, "exec"), m2.__dict__)
+        except Exception as e: print("   its own checks do not load:", type(e).__name__, str(e)[:120])
     t0 = time.process_time()
     try:
         r = T.run_kind(key, only=only)

@@ -41,9 +41,19 @@ C.people(list, apps);
 const [up, dist, el, az, az2] = M.view || [1, 4, 0.3, 0.6, -0.8], stock = { front: { dist, az, el, up }, side: { dist: dist * 0.85, az: az2, el: el + 0.1, up }, close: { dist: dist * 0.5, az: az + 0.25, el: el * 0.6, up }, walk: { dist: Math.max(5, dist * 1.6), az: az - 0.35, el: 0, up: EYE, eye: true }, back: { dist, az: az + 2.7, el: el + 0.12, up }, high: { dist: dist * 1.5, az: az + 0.9, el: 0.75, up }, her: { dist: 1.9, az: az + 0.45, el: 0.12, up: 1.25, her: true } };
 const vs = A.views && A.views[0] === '[' ? JSON.parse(A.views) : (A.views || 'front;side;close;walk').split(';').map((n) => ({ name: n, ...stock[n] }));
 const rep = {};
+const PH = await import('file://' + web + '/js/physics.js'), solid = (x, y, z) => PH.blockBoxes(W, Math.floor(x), Math.floor(y), Math.floor(z)).length > 0;
+const roomy = (x, y, z) => !solid(x, y, z) && !solid(x + .25, y, z) && !solid(x - .25, y, z) && !solid(x, y, z + .25) && !solid(x, y, z - .25) && !solid(x, y - .3, z);
+// a camera that stands in free space and sees the machine: nearer, then turned a little, until nothing solid is between (its own cells, r0 round the middle, aside)
+function sees(p, m, r0) { const dx = m[0] - p[0], dy = m[1] - p[1], dz = m[2] - p[2], L = Math.hypot(dx, dy, dz); for (let q = 0; q < L - r0; q += .2) if (solid(p[0] + dx / L * q, p[1] + dy / L * q, p[2] + dz / L * q)) return false; return true; }
+function place(m, a0, el, d0, eyeY, r0) {
+  for (const turn of [0, .3, -.3, .6, -.6, .9, -.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.1]) for (let d = d0; d >= Math.min(d0, Math.max(1.4, d0 * .55)); d -= .25) {
+    const a = a0 + turn, c = Math.cos(el), q = [m[0] + Math.sin(a) * c * d, eyeY !== undefined ? eyeY : m[1] + Math.sin(el) * d, m[2] - Math.cos(a) * c * d];
+    if (roomy(...q) && sees(q, m, r0)) return q; }
+  return null; }
 for (const v of vs) {
-  const a = v.az + (f & 3) * Math.PI / 2, mid = v.her && list.length ? [list[0].p[0], list[0].p[1] + 1.05, list[0].p[2]] : [at[0] + 0.5, at[1] + (v.up === undefined ? up : v.up), at[2] + 0.5], c = Math.cos(v.el || 0);
-  const pos = v.pos || [mid[0] + Math.sin(a) * c * v.dist, v.eye ? at[1] + EYE : mid[1] + Math.sin(v.el || 0) * v.dist, mid[2] - Math.cos(a) * c * v.dist];
+  const her = v.her && list.length ? list[0] : null, mid = her ? [her.p[0], her.p[1] + 1.05, her.p[2]] : [at[0] + 0.5, at[1] + (v.up === undefined ? up : v.up), at[2] + 0.5];
+  const a = her ? Math.atan2(-Math.sin(her.yaw), Math.cos(her.yaw)) + .5 : v.az + (f & 3) * Math.PI / 2, r0 = her ? .9 : Math.max(1.2, v.dist * .45);
+  const pos = v.pos || place(mid, a, v.eye ? 0 : v.el || 0, v.dist, v.eye ? at[1] + EYE : undefined, r0) || [mid[0] + Math.sin(a) * v.dist, mid[1] + .5, mid[2] - Math.cos(a) * v.dist];
   const r = C.shot({ ...aim(pos, v.eye ? [mid[0], at[1] + up, mid[2]] : mid), hour: +(A.hour || 13), fov: +(v.fov || A.fov || 60) }, path.join(A.out, kind + '_' + v.name + '.png'), +(A.frames || 40)); delete r.px; rep[v.name] = r;
   console.log(kind, v.name, JSON.stringify(r));
 }

@@ -143,6 +143,8 @@ def judge(a, heap, kind):
         say(M["seats"] == sp["slots"] and (not sp["slots"] or M["pose"] == sp["pose"]), "its seats and pose are the server row's (%s slots, %s)" % (sp["slots"], sp["pose"]))
         miss, extra = sorted(set(sp["st"]) - set(M["reads"]) - gen), sorted(set(M["reads"]) - set(sp["st"]) - gen)
         say(not miss and not extra, "every published st key is in `reads`, every read key is published (unread %s, unpublished %s)" % (miss, extra))
+        odd = sorted(set(M["demo"]) - set(sp["st"]) - gen)
+        say(not odd, "demo.st and demo.st2 hold only keys the server sends (%s)" % odd)
     say(M["poseKnown"], "its pose is registered")
     say(B["draws"] <= c[0] and B["drawsFar"] <= c[1] and B["tris"] <= c[2], "the declared budget is inside its class (%s; %s)" % (B, c))
     n, f = S["near"], S["far"]
@@ -162,6 +164,8 @@ def judge(a, heap, kind):
     o = a["on"]
     if o.get("err"):
         say(False, "on: %s" % o["err"])
+    elif "on" in (sp or {}).get("st", []):
+        print("     its row declares `on` (st0 gives it from the start): a tile without it is not judged")
     else:
         say(not o["same"] or not o["absent"], "a tile without `st.on` (every machine never stopped yet) runs like `on: true` (%s)" % (
             ("differs in %s: write `st.on !== false`" % o["absent"] if o["absent"] else "%d numbers alike" % o["watched"]) if o["same"] else "not judged: two equal runs differ"))

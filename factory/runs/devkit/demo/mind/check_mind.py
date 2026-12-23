@@ -130,10 +130,10 @@ check(not set(flags) & FRAME_AH, "no will flag takes a name of the framework's i
 note(not set(flags) & set(EMOTIONS), "a will flag named like a feeling: in the kinds' runner her.set / her.pin(<name>=...) is the FLAG and feel_<name>= the feeling; a new flag gets a name of its own",
      sorted(set(flags) & set(EMOTIONS)))
 check(V1 or set(mind["bg"]) == set(flags), "a background constant for every will flag (mind.bg)", sorted(set(flags) - set(mind["bg"])))
-fac = re.compile(r"x \(1 [-+] \d*\.?\d+ (\w+)\)")
-odd = [f for f in flags if (fac.search(mind["reads"].get(f, "")) or [None, None])[1] != f]
+fac = r"x\s*\(\s*1\s*-\s*(?:(\d*\.?\d+)\s*\*?\s*)?%s\s*\)"                # (the kinds' runner's own: tests/test_hollow_kind.py FACTOR)
+odd = [f for f in flags if not re.search(fac % re.escape(f), mind["reads"].get(f, ""))]
 check(V1 or not [f for f in flags if not mind["reads"].get(f)], "mind.reads says of every will flag what it does", [f for f in flags if not mind["reads"].get(f)])
-note(V1 or not odd, "mind.reads without a factor 'x (1 - 0.35 flag)' (a full one: 1.0): the kinds' runner cannot measure it, so your own checks(ctx) must", ["%s: %r" % (f, mind["reads"].get(f)) for f in odd])
+note(V1 or not odd, "mind.reads without a factor 'x (1 - 0.35 flag)': the kinds' runner (U-W) then asks only that something changes; measure it in your own checks(ctx)", ["%s: %r" % (f, mind["reads"].get(f)) for f in odd])
 src = inspect.getsource(M["dev"]) if M["dev"] else ""
 bad = [f for f in flags if not re.search(r'(?:will\(ah,|will\(None,|ah\.get\()\s*"%s"' % f, src)]
 (note if V1 else check)(not src or not bad, "the device module reads every will flag in her hold (kindspec.will(ah, \"<flag>\", bg))", bad)

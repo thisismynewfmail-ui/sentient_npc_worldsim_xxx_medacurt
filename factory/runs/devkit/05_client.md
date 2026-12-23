@@ -325,7 +325,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 | static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1313-1325 | **not judged**: `run.py` |
 | nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
 | heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
-| a tile without `st.on` looks like one with `on: true` | equal | nobody but `run.py` (every number the device draws with, 240 frames) | `run.py` |
+| a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it) | equal | nobody but `run.py` (every number the device draws with, 240 frames) | `run.py` |
 | light | no watched glow moves > .25 a frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | same, `test_hollow_devices.py`, gallery `lightStep` | judged |
 | junk `st`, every fx, dispose, every sound node freed | no error | same, `test_hollow_devices.py` | judged |
 | programs ≤ 32, no shader error, ≥ 200 of 76,800 px near | | `tests/test_hollow_shaders.py` | judged |
@@ -348,7 +348,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 
 ## 4. Traps
 
-**0. *The new machine stands still in every hive, and runs in your gallery*: `st.on ? ... : 0`.** The tile carries no `st.on` until the first stop (proven on the server: `DK/scratch/server/st_on.py`): write `st.on !== false`, as the old kinds do, and leave `on` out of `demo.st`, or the picture hides the fault.
+**0. *The new machine stands still in every hive, and runs in your gallery*: `st.on ? ... : 0`.** The tile carries no `st.on` until the first stop (proven on the server: `DK/scratch/server/st_on.py`): write `st.on !== false`, as the old kinds do (`echo` alone reads `st.on` plainly: its row declares the key and its `st0` gives it), and leave `on` out of `demo.st`, or the picture hides the fault.
 
 **Bytes, errors, fail soft**
 1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,

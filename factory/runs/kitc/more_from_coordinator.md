@@ -27,3 +27,9 @@ two counter-turning toothed rollers under a grate, dry and dark, opening mechani
 Do this before your next item, commit it alone, tell it in READY.md (it also concerns `throatway`'s station and `halls`).
 - `fx.js _factorySound('hollow_peal')` (d3-carillon): multiply `loud` by the nearest carillon's `cfg.peal / 0.7` (its "Peal volume (what you hear)" cosmetic cannot reach the sound otherwise).
 - Beacons (d5-censer 3): it proposes `K.beaconAt(dev, i, out)`, read once when the device is made (your item 4 / B).
+
+## 10:58 UTC: the list is split. Taken off you: **the lock widget's "none" and the `chips` widget** (10:02) go to the new team **kitp** (panel engine and widgets.js, panel_ui.js; on another machine). The suites' items of your notes (N-5b, per-kind flags, G9 for registered poses) go to **kitm**. You keep everything else, first the gullet.
+New for you:
+- **N4** (wp30): `web/js/game.js` on('container') must ignore a `refresh` message when no window is open, and must not play the opening sound again on a refresh.
+- `web/js/person.js:1132`: `holdSpeed(hold)` is called without the model: with `registerPose('x', {speed: (hold, m) => .6 + m.s * 0})` the live woman stands still while the crowd figure walks (runs/devkit/06_look.md).
+- The people gallery's couch back never follows `recline` (`tools/hollow_people_gallery.mjs:342-343`).
