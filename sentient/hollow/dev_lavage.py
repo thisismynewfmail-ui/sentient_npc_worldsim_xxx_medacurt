@@ -1,6 +1,7 @@
 """The Lavage Colonnade (docs/hollow-kinds/lavage.md; plan WP-D3.5, controls 4.1.6): a moving floor of black scales under
-eight ribbed arches.  Newcomers and the unwashed walk it, four at a time, dressed exactly as they are: five arches breathe
-a warm, dry antiseptic vapour through their clothes, three breathe warm air.  Nothing here is ever anything but dry.
+a row of ribbed arches (eight; four on the short lane of a large hive).  Newcomers walk it, four at a time, dressed exactly
+as they are: the first arches breathe a warm, dry antiseptic vapour through their clothes, the last ones warm air.  Nothing
+here is ever anything but dry.
 
 One truth moves everything: proc["d"], the metres the floor has carried since it last stood empty.  Each walker has her own
 zero on it (proc["w"][slot]["o"]), so she is d - o metres along; where she stands, which arch breathes on her, how clean she
@@ -10,11 +11,12 @@ same walk as a thousand steps of a second.
 
 What a player can find out: the floor feels them.  One woman who digs in her heels stands all four still for three seconds;
 a woman who faints stops it until she is lifted; a slack line shaft leaves it dead and they walk it on foot; vented, it
-carries them through and out as they came in, and nobody notices until the hive counts who has to walk it again."""
+carries them through and out as they came in, and each of them knows it."""
 import math
 
 from ..core import errors
 from ..core.rng import clamp
+from . import background as BG
 from . import devices as DV
 from . import economy as ECO
 from . import kindspec as KS
@@ -35,8 +37,12 @@ PACE = 0.5                  # the floor at the hive's setting, m/s
 FOOT = 0.35                 # with the line shaft slack they walk it on foot, no faster than the woman before them
 TORQUE_MIN = 0.3            # below it the shaft no longer turns the floor
 GAP = 2.0                   # the least between two walkers
+FLOOR = 0.0625                    # m the moving floor's upper side lies over the deck
+CLEAR = 1.6                 # metres past the last pillars where the nearer row steps off (its ribs stand 0.6 past them)
+WAIT_X = {"long": 0.95, "short": 1.35}      # how far to a side they wait: the short lane's first ribs stand by the entry
+ROUND = 0.4                 # ... and there they step round them, this far back
 ASIDE = 1.2                 # off the last scale, a step to the side: out of the next one's way
-SPARE = 8.0                 # clock seconds a session has over the walk itself (a stop or two)
+SPARE = 6.0                 # clock seconds a session has over the walk itself
 NOBODY = -99.0              # a free place's zero, as the tile shows it
 # ---- the arches: (pillars of the lane, how many of them breathe vapour) by the length of the path
 ARCHES = {"long": (tuple(range(3, 18, 2)), 5), "short": (tuple(range(1, 8, 2)), 3)}
@@ -45,8 +51,8 @@ HALF = 1.0                  # an arch reaches one metre to either side of its pi
 CLEAN = 0.55                # hygiene a whole pass gives ...
 CLEAN_CAP = 0.95            # ... never past this
 INFECT = 0.1                # and what it takes off an infection in every part a device may touch
-OWE_H = 72.0                # game hours the machine remembers a pass walked out of the world ...
-OWE_MAX = 64                # ... and for how many women
+WASHED = 0.5                # the share of a pass from which she counts as clean: her words, and where the hive sends her
+VAP_HIVE, VAP_LIM = 35.0, 38.0      # the vapour's warmth: the hive's, and as warm as a hand on the dial makes it
 WORK_E = 0.009              # body energy a game hour of this slow walk (the panel's honest estimate)
 # ---- her will on it
 STOP_K = 0.2                # a full `stop` flag costs the floor a fifth of its pace: three seconds in every fifteen
@@ -54,12 +60,17 @@ STOP_S = 3.0
 STOP_CYCLE = STOP_S / STOP_K
 STOP_BG = 0.1               # (the row's bg: a walker out of the world)
 CON_MIN = 0.6               # under this she is not walking: the floor stands and the loop goes slack
-UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
+UNSEEN_H = {c["job"]: (c["unseen_h"], c["caste"]) for c in ROW["chores"]}
 FRESH = {"id": None, "o": 0.0, "q": 0.0, "a": 0.0, "out": None, "arch": 0}
 
 
 def _frac(v):
     return clamp(f_(v))
+
+
+def _num(v):
+    """Is it a finite number (junk in a save heals: it never raises)?"""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _curve(pillars, vap):
@@ -87,8 +98,8 @@ class Lavage(Kind):
 
     @classmethod
     def off_at(cls, dev, slot):
-        """Metres along at which the woman of `slot` steps off: past the last pillars, two rows of two."""
-        return float(cls.lane(dev)[0][-1] + 1 + (1 - ((int(slot) >> 1) & 1)))
+        """Metres along at which the woman of `slot` steps off: clear of the last ribs, two rows of two."""
+        return cls.lane(dev)[0][-1] + CLEAR + (1 - ((int(slot) >> 1) & 1))
 
     @classmethod
     def through(cls, dev, p):
@@ -113,35 +124,37 @@ class Lavage(Kind):
 
     @classmethod
     def stand_at(cls, dev, slot, p):
-        """(across, along, turn) of the woman of `slot` at p metres, in the lane's own frame: across to her right, along
-        the way the floor runs, turn in radians to her left.  Waiting (p < 0) she stands beside the entry; walking she
-        keeps to the lane, a hand's breadth left of its middle under the rail; past the last arch she steps aside.  The
+        """(across, along, turn, up) of the woman of `slot` at p metres, in the lane's own frame: across to her right,
+        along the way the floor runs, turn in radians to her left, up the height her soles are at (the deck's, or the
+        moving floor's).  Waiting (p < 0) she stands beside the entry; walking she
+        keeps to the lane's middle (the pillars leave a metre between them); past the last arch she steps aside.  The
         browser's slotFrame is this same formula (kind_lavage.js laneAt)."""
         s, row = cls.side(slot), (int(slot) >> 1) & 1
         off = cls.off_at(dev, slot)
         if p < 0.0:
             k = min(1.0, -p / 1.2)
-            return -0.06 + (s * 0.95 + 0.06) * k, -float(row) * k, 0.0
+            short = len(cls.lane(dev)[0]) < 8
+            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k)
         if p <= off:
-            return -0.06, p, 0.0
+            return 0.0, p, 0.0, FLOOR
         k = min(1.0, (p - off) / ASIDE)
-        return -0.06 + (s * 1.0 + 0.06) * k, off, s * 0.5 * math.pi * k
+        return s * k, off, s * 0.5 * math.pi * k, FLOOR * (1.0 - k)
 
     def body_at(self, dev, slot, n=None):
         """Where she is now on the floor (a free place: beside the entry, where its next walker waits)."""
         w = self.walker(dev, slot)
         p = self.along(dev, slot) if w is not None else -2.0
-        x, z, turn = self.stand_at(dev, slot, p)
+        x, z, turn, up = self.stand_at(dev, slot, p)
         f = int(dev.get("f", 0) or 0) & 3
         dx, dz = DV.DIRS[f]
         a = dev["a"]
-        return ([a[0] + 0.5 + dx * z - dz * x, a[1] + 0.0625, a[2] + 0.5 + dz * z + dx * x],
+        return ([a[0] + 0.5 + dx * z - dz * x, a[1] + up, a[2] + 0.5 + dz * z + dx * x],
                 DV.yaw_of(f) + turn)
 
     # ================================================================================================ its state
     def st0(self, dev):
         return {"d": 0.0, "v": 0.0, "o": [NOBODY] * int(dev.get("slots", self.slots) or self.slots), "vap": 0.35, "ht": 0.6,
-                "jam": False, "n": 0}
+                "vw": 0.0, "jam": False, "n": 0}
 
     @staticmethod
     def walker(dev, slot):
@@ -197,6 +210,11 @@ class Lavage(Kind):
         pf = 0.0 if why == "broken" else self.powered(hive, dev)
         return (0.0 if why == "vent" else pf), pf * clamp(f_(P.dial(dev, "air"), 0.6))
 
+    @staticmethod
+    def warmer(dev):
+        """How much warmer than the hive's own a hand has made the vapour, 0..1: softer in the nose, more of a comfort."""
+        return clamp((f_(P.dial(dev, "vap"), VAP_HIVE) - VAP_HIVE) / (VAP_LIM - VAP_HIVE))
+
     def pace(self, hive, dev):
         """(m a clock second, "floor" | "foot" | None): the floor's, before anyone's will."""
         why = self.why(dev)
@@ -206,41 +224,50 @@ class Lavage(Kind):
             return FOOT, "foot"
         return clamp(f_(P.dial(dev, "floor"), PACE), 0.0, 0.6), "floor"
 
-    def _sync(self, dev, now, joined=None):
-        """The walk records against the places: a new woman gets her zero (behind whoever is still near the entry).
-        joined(slot, nid): the clock time she came in, for one the background put there between two turns."""
-        pr = dev.setdefault("proc", {})
+    def _sync(self, dev, now):
+        """The walk records against the places, junk healed: whoever has gone is dropped; [(when, slot, what of the pass she
+        had already)] of those who are on the lane without a record yet, in the order they came."""
+        pr = dev.get("proc")
+        if not isinstance(pr, dict):
+            pr = dev["proc"] = {}
         occ = dev.get("occ") or []
         ws = pr.get("w")
         if not isinstance(ws, list) or len(ws) != len(occ):
             ws = pr["w"] = [None] * len(occ)
-        if not isinstance(pr.get("d"), (int, float)):
+        lost = not _num(pr.get("d"))                    # (nobody's zero means anything without it: they join anew)
+        if lost:
             pr["d"] = 0.0
-        if pr.get("t") is None:
+        if not _num(pr.get("t")) or pr["t"] > now + 1.0:
             pr["t"] = now
+        had = {}
         for i, nid in enumerate(occ):
-            if isinstance(ws[i], dict) and ws[i].get("id") != nid:
+            w = ws[i]
+            if w is None:
+                continue
+            if not isinstance(w, dict) or not nid or w.get("id") != nid:
                 ws[i] = None
+                continue
+            for k in ("q", "a"):
+                w[k] = clamp(f_(w.get(k)))
+            if not _num(w.get("out")):
+                w["out"] = None
+            if not isinstance(w.get("arch"), int):
+                w["arch"] = 0
+            if lost or not _num(w.get("o")):
+                had[i], ws[i] = (w["q"], w["a"]), None
+        came = pr.get("in") if isinstance(pr.get("in"), dict) else {}
+        return sorted((clamp(f_(came.get(str(i)), now), pr["t"], now), i, had.get(i, (0.0, 0.0)))
+                      for i, nid in enumerate(occ) if nid and ws[i] is None)
+
+    def _join(self, dev, slot, had):
+        """She steps up to the lane: her zero is behind whoever is still near the entry."""
+        pr = dev["proc"]
+        ws = pr["w"]
         if not any(ws):
             pr["d"] = 0.0                               # (an empty floor counts from nothing again)
-        new = [(clamp(joined(i, nid), pr["t"], now) if joined is not None else now, i)
-               for i, nid in enumerate(occ) if nid and ws[i] is None]
-        for at, i in sorted(new):
-            if not any(isinstance(w, dict) and w.get("out") is None for w in ws):
-                pr["t"] = at                            # (it lay still till she came)
-            late = max(0.0, at - pr["t"]) * f_(pr.get("v"))
-            ws[i] = dict(FRESH, id=occ[i], o=round(max(self._zero(pr, ws), pr["d"] + late), 4))
-        return pr
-
-    def _joined(self, H, hive, dev, now):
-        """When the woman of a place came in, out of the world: her session's end less its length."""
-        def at(slot, nid):
-            n = H.s.npcs.active.get(nid)
-            tk = (n.d.get("ahold") if n is not None else (H.s.npcs.index.get(nid) or {}).get("taken")) or {}
-            if tk.get("end_t") is None:
-                return now
-            return f_(tk["end_t"], now) - self.session_s(H, hive, dev, slot, None)
-        return at
+        ws[slot] = dict(FRESH, id=dev["occ"][slot], o=round(self._zero(pr, ws), 4), q=had[0], a=had[1])
+        if isinstance(pr.get("in"), dict):
+            pr["in"].pop(str(slot), None)
 
     @staticmethod
     def _zero(pr, ws):
@@ -273,9 +300,17 @@ class Lavage(Kind):
 
     def advance(self, H, hive, dev, now):
         """The floor up to clock time `now` (once for any stretch, whoever asks): its metres, what of the vapour each
-        walker has had, who is out and when.  The `stop` flag is read here."""
-        pr = self._sync(dev, now, self._joined(H, hive, dev, now))
-        t0 = f_(pr.get("t"), now)
+        walker has had, who is out and when.  Whoever came in between is met at her own moment: the floor runs to it,
+        she joins, it runs on.  The `stop` flag is read here."""
+        for at, i, had in self._sync(dev, now):
+            self._run(H, hive, dev, at)
+            self._join(dev, i, had)
+        self._run(H, hive, dev, now)
+
+    def _run(self, H, hive, dev, now):
+        """The floor from where it stood up to `now`, nobody new on it: in closed form."""
+        pr = dev["proc"]
+        t0 = pr["t"]
         dtc = now - t0
         if dtc <= 0.0:
             return
@@ -311,12 +346,22 @@ class Lavage(Kind):
 
     # ================================================================================================ her session
     def session_s(self, H, hive, dev, slot, med):
-        """The walk from where she joins the line to the step aside, at the hive's pace, and a little over (clock s)."""
-        pr = dev.get("proc") or {}
-        ws = [w for i, w in enumerate(pr.get("w") or ()) if i != slot and isinstance(w, dict) and w.get("out") is None
-              and i < len(dev.get("occ") or ()) and dev["occ"][i] == w.get("id")]
-        wait = max(0.0, self._zero(pr, ws) - f_(pr.get("d"))) if ws else 0.0
-        return (wait + self.goal(dev, slot)) / PACE + SPARE
+        """The walk from where she joins the line to the step aside (clock s), at the pace the hive gives it now - its own,
+        or a walk on foot with the shaft slack; never the player's dial - with one of them digging in her heels all the
+        way, and a little over.  Whoever is out sooner is let off then (tick, bg).  The framework asks this at the moment
+        it puts her in: the floor is brought up to it, so the line she joins is the one there is, and the moment is kept
+        for her joining (a woman put in out of the world is met by the floor only at its next turn)."""
+        now = H.now()
+        self.advance(H, hive, dev, now)
+        pr = dev["proc"]
+        if self.walker(dev, slot) is None:
+            if not isinstance(pr.get("in"), dict):
+                pr["in"] = {}
+            pr["in"][str(slot)] = round(f_(now), 3)
+        ws = [w for i, w in enumerate(pr["w"]) if i != slot and isinstance(w, dict) and w.get("out") is None]
+        wait = max(0.0, self._zero(pr, ws) - pr["d"]) if ws else 0.0
+        pace = FOOT if self.pace(hive, dev)[1] == "foot" else PACE
+        return (wait + self.goal(dev, slot)) / (pace * (1.0 - STOP_K)) + SPARE
 
     def exit_t(self, H, hive, dev, slot, n, sm):
         """When she will be off it at the pace the floor has now (None: it stands; the clock alone ends it)."""
@@ -355,15 +400,51 @@ class Lavage(Kind):
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         self.advance(H, hive, dev, now)
-        self._sync(dev, now)
         ah.update(done=False)
         self._place(dev, slot, ah)
+        self._sense(hive, dev, slot, ah)
         self._publish(hive, dev)
 
     def _place(self, dev, slot, ah):
         p, yaw = self.body_at(dev, slot)
         ah["at"] = [round(v, 3) for v in p]
         ah["yaw"] = round(yaw, 4)
+
+    def _sense(self, hive, dev, slot, ah):
+        """What she can feel of the machine now, for her words and her body: what the arch over her breathes (in: "vapour",
+        "warm", "air" - it breathes, and nothing is in it - or None), and the floor under her (fl: "wait", "aside",
+        "down" - somebody lies on it -, "still", "foot", "go")."""
+        p, pr = self.along(dev, slot), dev.get("proc") or {}
+        arch, vap = self.arch_at(dev, p), self.lane(dev)[1]
+        vapour, warm = self.breath(hive, dev)
+        out = self.out(dev, slot)
+        if arch <= 0 or out:
+            ah["in"] = None
+        elif arch > vap:
+            ah["in"] = "warm" if warm > 0.1 else None
+        else:
+            ah["in"] = "vapour" if vapour > 0.2 else "air" if self.why(dev) == "vent" else None
+        ah["fl"] = "aside" if out else "wait" if p <= 0.0 else \
+            ("down" if pr.get("down") else "still") if f_(pr.get("v")) <= 1e-6 else "foot" if pr.get("how") == "foot" else "go"
+        return arch, vap, vapour, warm
+
+    @staticmethod
+    def _washed(hive, nid, w):
+        """The Cantor's exit "washed" reads the hive's notes on her - the one thing of hers it sees near and far alike - for
+        as long as she still stands here clean (w None: she has gone)."""
+        if not ECO.is_v2(hive) or not isinstance(nid, str):
+            return
+        notes = hive.get("notes")
+        if w is not None and w.get("q", 0.0) >= WASHED:
+            if not isinstance(notes, dict):
+                notes = hive["notes"] = {}
+            if not isinstance(notes.get(nid), dict):
+                notes[nid] = {}
+            notes[nid]["washed"] = 1
+        elif isinstance(notes, dict) and isinstance(notes.get(nid), dict) and "washed" in notes[nid]:
+            del notes[nid]["washed"]
+            if not notes[nid]:
+                del notes[nid]
 
     def _give(self, w, b):
         """What of the pass she has had and not yet been given, onto her body (a live one or a saved record's)."""
@@ -400,16 +481,15 @@ class Lavage(Kind):
         self._place(dev, slot, ah)
         ev, pr = [], dev["proc"]
         p = self.along(dev, slot)
-        arch, vap = self.arch_at(dev, p), self.lane(dev)[1]
-        ah["in"] = "warm" if arch > vap else "vapour" if arch > 0 else None
+        arch, vap, vapour, warm = self._sense(hive, dev, slot, ah)
         if p > 0.0 and not ah.get("loop"):
             ah["loop"] = True
             ev.append("loop")
         if arch != w["arch"]:
             old, w["arch"] = w["arch"], arch
-            if 0 < arch <= vap and arch % 2 == 1 and self.breath(hive, dev)[0] > 0.2:
+            if 0 < arch <= vap and arch % 2 == 1 and vapour > 0.2:
                 ev.append("vapour")                     # (the first, the third, the fifth: not every breath is worth a word)
-            elif arch > vap and 0 <= old <= vap and self.breath(hive, dev)[1] > 0.1:
+            elif arch > vap and 0 <= old <= vap and warm > 0.1:
                 ev.append("warm")
         still = pr.get("v", 0.0) <= 1e-6 or (pr.get("v", 0.0) < 0.6 * self.pace(hive, dev)[0])
         if w.get("out") is None and p > 0.0:
@@ -421,8 +501,9 @@ class Lavage(Kind):
                 pr["foot"] = True
                 H.devices.log(dev, "foot")
         if w.get("out") is not None and not ah.get("done"):
-            ah["done"] = True
-            ev.append("out")
+            ah["done"], ah["clean"] = True, w["q"] >= WASHED
+            ev.append("out" if ah["clean"] else "unwashed")
+            self._washed(hive, n.id, w)
             self._passed(H, dev, n, n.body.hygiene)
             DV.lower_end(H, n.id, now)
         return ev
@@ -440,6 +521,7 @@ class Lavage(Kind):
         self.advance(H, hive, dev, now)
         if self.walker(dev, slot) is not None:
             self._place(dev, slot, ah)
+            self._sense(hive, dev, slot, ah)
         return []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -449,6 +531,7 @@ class Lavage(Kind):
         if w is not None:
             self._give(w, n.body)
             self._place(dev, slot, ah)
+            self._sense(hive, dev, slot, ah)
 
     # ---- out of the world: the same floor; her body waits in her record until her session ends
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
@@ -459,35 +542,67 @@ class Lavage(Kind):
             DV.lower_end(H, nid, w["out"])
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
-        """Her session's end: what she has walked through is hers.  Out of the world nothing is read or written for it:
-        the place keeps it, and the machine owes it her once she is off (on_free)."""
+        """Her session's end: what she has walked through is hers, and past the last arch the pass is done though she has
+        not stepped aside yet.  Out of the world nothing is read or written for it: the place keeps it, and it goes to
+        her record once she is off (on_free)."""
         w = self.walker(dev, slot)
-        if w is not None and n is not None:
-            self._give(w, n.body)
-
-    def _owe(self, dev, nid, k, now):
-        """What a woman out of the world walked through, kept by the machine till she is next in it (_settle)."""
-        owe = dev.setdefault("proc", {}).setdefault("owe", {})
-        owe[nid] = [round(min(1.0, k + f_((owe.get(nid) or [0.0])[0])), 4), round(f_(now), 1)]
-        while len(owe) > OWE_MAX:
-            del owe[min(owe, key=lambda x: owe[x][1])]
-
-    def _settle(self, H, dev, now):
-        """Whoever is owed a pass and is in the world again has it on her body now; a debt of OWE_H game hours is void."""
-        owe = (dev.get("proc") or {}).get("owe")
-        if not owe:
+        if w is None:
             return
+        if w.get("out") is None and self.arch_at(dev, self.along(dev, slot)) < 0:
+            w["out"] = now
+        if n is not None:
+            self._give(w, n.body)
+        self._washed(hive, nid, w)
+
+    @staticmethod
+    def _owed(dev):
+        """{her id: the share of a pass she walked out of the world and does not have on her body yet}, junk dropped."""
+        pr = dev.setdefault("proc", {})
+        owe = pr.get("owe")
+        if not isinstance(owe, dict):
+            if owe is not None:
+                pr.pop("owe")
+            return {}
+        for nid in [x for x in owe if not isinstance(x, str) or not _num(owe[x]) or owe[x] <= 0.0]:
+            del owe[nid]
+        if not owe:
+            pr.pop("owe")
+        return owe
+
+    def _settle(self, H, hive, dev):
+        """What she walked through out of the world goes to her: onto her body when she is in the world again, else into her
+        record, by the background's I/O queue (one read and one write inside the beat's budget).  The debt stands in the
+        machine until one of the two has paid it, however long that is - or until she is dead or gone."""
+        owe = self._owed(dev)
         for nid in list(owe):
-            k, t = owe[nid]
-            n = H.s.npcs.active.get(nid)
+            n, sm = H.s.npcs.active.get(nid), H.s.npcs.index.get(nid)
             if n is not None:
-                self._give({"q": k, "a": 0.0}, n.body)
-            if n is not None or now - t > OWE_H * GH:
+                self._give({"q": owe.pop(nid), "a": 0.0}, n.body)
+            elif sm is None or not sm.get("alive"):
                 del owe[nid]
+            else:
+                BG.io(H, hive, ("lavage", dev.get("id"), nid), self._book, H, dev.get("id"), nid, prio=0)
+        self._owed(dev)
+
+    def _book(self, H, did, nid):
+        """The queue's turn: her record read, given what she is owed, written.  -> (reads, writes)."""
+        dev = H.devices.get(did)[1]
+        owe = self._owed(dev) if dev is not None else {}
+        if nid not in owe or nid in H.s.npcs.active:
+            return 0, 0                                 # (paid, or she is here: _settle's next turn)
+        rec = H.s.npcs.load_record(nid)
+        k = owe.pop(nid)
+        self._owed(dev)
+        if rec is None or not isinstance(rec.get("body"), dict):
+            return 1, 0
+        self._give({"q": k, "a": 0.0}, rec["body"])
+        H.s.npcs._write(rec)
+        return 1, 1
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        """She is off the floor by whatever way: her loop slides back along the rail.  Taken off early out of the world,
-        what she had walked through is owed her."""
+        """She is off the floor by whatever way: her loop slides back along the rail.  Out of the world, what she had walked
+        through is owed her (her record is in other hands just now)."""
+        self._washed(hive, nid, None)
         ws = (dev.get("proc") or {}).get("w")
         if not isinstance(ws, list) or not (0 <= slot < len(ws)):
             return
@@ -496,7 +611,9 @@ class Lavage(Kind):
             if n is not None:
                 self._give(w, n.body)
             else:
-                self._owe(dev, nid, f_(w.get("q")) - f_(w.get("a")), H.now())
+                self._owed(dev)
+                owe = dev["proc"].setdefault("owe", {})
+                owe[nid] = round(min(1.0, f_(owe.get(nid)) + f_(w.get("q")) - f_(w.get("a"))), 4)
         if not any(ws):
             dev["proc"].update(d=0.0, v=0.0)
         self._publish(hive, dev)
@@ -514,13 +631,19 @@ class Lavage(Kind):
                    for i in range(len(occ))]
         st["vap"] = round(vap * (1.0 if n else 0.35), 3)
         st["ht"] = round(ht, 3)
+        st["vw"] = round(self.warmer(dev), 3)
         st["jam"] = bool(st.get("jam") or dev.get("jam"))
         st["n"] = n
 
     def work(self, H, hive, dev, dtc, now):
-        dev.setdefault("proc", {}).setdefault("t", now - max(0.0, dtc))
+        if not isinstance(dev.get("proc"), dict):
+            dev["proc"] = {}
+        dev["proc"].setdefault("t", now - max(0.0, dtc))
         self.advance(H, hive, dev, now)
-        self._settle(H, dev, now)
+        self._settle(H, hive, dev)
+        for i, nid in enumerate(dev.get("occ") or ()):
+            if self.out(dev, i):
+                self._washed(hive, nid, dev["proc"]["w"][i])
         pr, why = dev["proc"], self.why(dev)
         if pr.get("how") != "foot":
             pr.pop("foot", None)
@@ -528,8 +651,10 @@ class Lavage(Kind):
         if job is None or why == "broken":
             pr.pop("held_t", None)
         else:
-            t0 = pr.setdefault("held_t", round(now - dtc, 1))
-            if now - t0 >= UNSEEN_H[job] * GH and unseen(H, dev) and has_caste(H, hive, "wright"):
+            if not _num(pr.get("held_t")):
+                pr["held_t"] = round(now - dtc, 1)
+            hours, castes = UNSEEN_H[job]
+            if now - pr["held_t"] >= hours * GH and unseen(H, dev) and any(has_caste(H, hive, c) for c in castes):
                 getattr(self, job)(H, hive, dev, "hive", push=False)
         self._publish(hive, dev)
         return shown(dev, ROW["st"])
@@ -566,12 +691,8 @@ class Lavage(Kind):
             return False
 
     # ================================================================================================ her mind
-    def snap(self, H, dev, slot, n, ah):
-        """u: how far along the pass she is, 0..1; sp: how fast her feet go."""
-        p = self.along(dev, slot)
-        pr = dev.get("proc") or {}
-        go = self.walker(dev, slot) is not None and not self.out(dev, slot) and p > -1.2
-        return {"u": round(clamp(p / self.goal(dev, slot)), 2), "sp": round(f_(pr.get("v")) if go else 0.0, 2)}
+    # (no snap of its own: her steps, the vapour and the warm air on her are the browser's to reckon from the floor it runs
+    # between two messages - kind_lavage.js hx - and a snapshot's key would win over it)
 
     def scores(self, c, d, cm, now):
         """Walking is what the floor asks and most give it; the proud dig in, the quick count, two in step whisper."""
@@ -583,31 +704,39 @@ class Lavage(Kind):
                 "endure": 0.65 * d["endure"], "panic": d["panic"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        """The arches on her feelings: the vapour a small dry discomfort, the warm ones a comfort she may resent; out and
-        aside, the fear of the first minutes goes down."""
+        """The arches on her feelings: the vapour a small dry discomfort (less of one the warmer it is), the warm ones a
+        comfort she may resent; vented arches do nothing to her; out and aside, the fear of the first minutes goes down."""
         hive, dev = H.devices.get(ah.get("dev"))
         if dev is None:
             return
-        where, arch, vap = (hive or {}).get("name"), self.arch_at(dev, self.along(dev, ah.get("slot", 0))), self.lane(dev)[1]
-        if arch > vap:
+        where, at = (hive or {}).get("name"), ah.get("in")
+        if at == "warm":
             n.mind.approach("contentment", 0.22, 0.02, None, "warm air, and nothing asked of me but walking", where, now)
-        elif arch > 0:
-            n.mind.approach("discomfort", 0.16, 0.02, None, "a dry warmth in my nose and between the threads of my clothes",
-                            where, now)
-        elif arch < 0:
+        elif at == "vapour":
+            n.mind.approach("discomfort", 0.16 - 0.08 * self.warmer(dev), 0.02, None,
+                            "a dry warmth in my nose and between the threads of my clothes", where, now)
+        elif self.arch_at(dev, self.along(dev, ah.get("slot", 0))) < 0:
             n.mind.approach("fear", min(0.45, c["F"]), 0.02, None, "it is behind me now, whatever it was for", where, now)
 
     def body_text(self, n, now):
-        """What it is doing to her body now, for the persona."""
+        """What it is doing to her body now, for the persona: the arch over her, and the floor under her."""
         ah = n.d.get("ahold") or {}
-        at = ah.get("in")
         if ah.get("done"):
+            if not ah.get("clean", True):
+                return "You stand aside at the end of the lane exactly as you went in: nothing in those arches did anything to you."
             return "You stand aside at the end of the lane, dry and clean, your clothes warm and smelling of nothing at all."
-        if at == "warm":
-            return "Warm air moves through your sleeves and your hair; it would be pleasant anywhere else."
-        if at == "vapour":
-            return "A warm dry breath comes out of the ribs beside you; it tastes of metal and the inside of your nose prickles."
-        return "The floor slides under your shoes and the loop keeps your right hand a little ahead of you."
+        fl = ah.get("fl")
+        if fl == "wait":
+            return "You stand beside the entry of the lane; the loop has not taken your wrist yet and the ground under you is ordinary ground."
+        over = {"warm": "Warm air moves through your sleeves and your hair; it would be pleasant anywhere else.",
+                "vapour": "A warm dry breath comes out of the ribs beside you; it tastes of metal and the inside of your nose prickles.",
+                "air": "The ribs beside you sigh, and what comes out is plain air: no smell, no taste, nothing in it."}.get(ah.get("in"))
+        under = {"still": "The floor stands still under your shoes and the loop hangs slack from your right wrist.",
+                 "down": "The floor has stopped: somebody on it is down. The loop hangs slack from your right wrist.",
+                 "foot": "The floor is dead under you; you walk its scales yourself, the loop dragging along the rail beside you."}.get(fl)
+        if over is None and under is None:
+            return "The floor slides under your shoes and the loop keeps your right hand a little ahead of you."
+        return " ".join(x for x in (under, over) if x)
 
     # ================================================================================================ the panel
     def lamp(self, H, hive, dev):
@@ -647,7 +776,7 @@ class Lavage(Kind):
             where=where, q=round(q, 3), washed="%d %%" % round(100 * q), out=done,
             hyg=round(f_(b.hygiene), 3) if b is not None else None, left="%.1f m" % left if left > 0 else "none",
             eta=T.held_words(left / f_(pr.get("v"))) if left > 0 and moving else T.TEXT["dash"],
-            warmth=round(out["warm"] if arch > vap else out["vapour"] * 0.7 if arch > 0 else 0.1, 2),
+            warmth=round(out["warm"] if arch > vap else out["vapour"] * (0.6 + 0.3 * self.warmer(dev)) if arch > 0 else 0.1, 2),
             clean={"pts": CURVES[len(pillars)], "now": round(clamp(p, 0.0, float(pillars[-1] + 1)), 2)})
         return out
 
@@ -764,8 +893,8 @@ class Lavage(Kind):
                 W.seq("group")],
             "hive": [W.meter("torque", "Line shaft", src="line.torque", lo=0, hi=1,
                              marks=[(TORQUE_MIN, "below it they walk it on foot", 1)])]},
-        dials=[Dial("vap", "Vapour warmth", unit="C", hive=35.0, lim=38.0, step=0.5, dir=1,
-                    tip="A warmer vapour, never past 38 C."),
+        dials=[Dial("vap", "Vapour warmth", unit="C", hive=VAP_HIVE, lim=VAP_LIM, step=0.5, dir=1,
+                    tip="A warmer vapour, never past 38 C: it prickles less, and the throats glow deeper."),
                Dial("air", "Warm-air arches", unit="x", hive=0.6, lim=PM.LAVAGE_AIR_CAP, step=0.05, dir=1,
                     tip="Warmer air in the last arches: 40 C at most by hand."),
                Dial("floor", "Floor pace", unit="m/s", hive=PACE, lim=0.2, step=0.05, dir=-1, apply="scale_session",
@@ -804,7 +933,6 @@ class Lavage(Kind):
         cos=[Cos("hue", "color", "Vapour hue", "#cfe8d8"), Cos("arch", "range", "Arch glow", 0.6, lo=0.0, hi=1.0, step=0.05)],
         presets={"Hive": {"hue": "#cfe8d8", "arch": 0.6}, "Warm": {"hue": "#f0d8b0", "arch": 0.8},
                  "Pale": {"hue": "#e8eef0", "arch": 0.4}},
-        looks={"lk_hue": "#ff7a2a", "lk_haze": 0.5, "lk_hum": 0.5},
         logs={"still": "{name} stood still: the floor stopped", "pass": "{name} passed: hygiene {h}",
               "foot": "Torque low: they walk it on foot"},
         exposure=("energy", "heat"), procedure=("pr.v",))

@@ -1,5 +1,5 @@
 """Her words on the Lavage Colonnade (sentient/hollow/klines/__init__.py has the format): a miller's widow, a ferrywoman, a
-schoolteacher, a woman who once walked out of a wedding - they walk a black floor under eight arches in the clothes
+schoolteacher, a woman who once walked out of a wedding - they walk a black floor under a row of arches in the clothes
 they were taken in, and each has her own way of not being cleaned.  (plain, strong): strong swears, or says the thing
 she would not say aloud; the plain one is a full line of its own."""
 
@@ -15,7 +15,7 @@ LINES = {
         ("One foot, other foot. It's only a corridor with opinions.", "One foot, other foot. It's only a bloody corridor with opinions."),
         ("If I walk slower than it does I still arrive. There's a sermon in that.", "Walk slow, walk fast, the damned thing gets me there regardless."),
         ("I crossed the ferry deck like this in every weather there is.", "I crossed a ferry deck like this in hell's own weather."),
-        ("Eight arches. I've been through church doors that frightened me more.", "Eight arches. I've been through church doors that scared me worse, damn them."),
+        ("Arches. I've been through church doors that frightened me more.", "Arches. I've been through church doors that scared me worse, damn them."),
         ("Mind the join there. It lifts a little under the heel.", "Mind the join, it lifts under the heel, the bastard thing."),
         ("{town} market is longer than this. I'll pretend there's cheese at the end.", "{town} market is longer than this, and less bloody rude."),
     ],
@@ -27,8 +27,8 @@ LINES = {
         ("I wasn't dirty. Say it. I wasn't dirty.", "I wasn't dirty, damn you. Say it. I wasn't dirty."),
     ],
     "lavage.count": [
-        ("Five that hiss and three that only blow. That's not a mistake, that's a list.", "Five that hiss, three that blow. Somebody wrote a damned list."),
-        ("Forty paces, and the tall one goes by the end every ninety breaths.", "Forty paces, and that tall bastard goes by every ninety breaths."),
+        ("First the ones that hiss, then the ones that only blow. That's not a mistake, that's a list.", "First the hissers, then the blowers. Somebody wrote a damned list."),
+        ("Four paces, arch to arch, every time. Whoever built this counted too.", "Four paces, arch to arch, every time. The bastard who built this counted too."),
         ("The hiss stops for a moment before each ring. Hear it? Now.", "The hiss stops before each ring. Hear it, damn it? Now."),
         ("It slows when the lamp by the wall goes dull. They're on the same shaft.", "It slows when that lamp goes dull. Same bloody shaft, the two of them."),
     ],
@@ -82,6 +82,13 @@ LINES = {
         ("Stand over here, there's room. What do they do with clean people?", "Stand over here. What the hell do they do with clean people?"),
         ("I've paid good money to feel this tidy.", "I've paid good bloody money to feel this tidy."),
     ],
+    # ---- the vapour vented, or no power behind it: she steps off as she went in, and knows it
+    "lavage.unwashed": [
+        ("Was that it? Nothing came out of them. I've still got the ditch on my sleeve.", "Was that it? Nothing bloody came out. I've still got the ditch on my sleeve."),
+        ("They huffed at me like an old dog and that was all.", "They huffed at me like some damned old dog and that was all."),
+        ("I still smell of home. Don't say it loud.", "I still smell of home. Don't you damned well tell them."),
+        ("Somebody's let the breath out of it. It wasn't me. I'd like to shake her hand.", "Somebody's let the breath out of the bastard. I'd like to shake her hand."),
+    ],
     "lavage.phrase": [
         ("There's somebody by the wall. Somebody who talks.", "There's somebody by the wall. A person, damn it. Somebody who talks."),
         ("Say it again when the hiss stops. I lost the end.", "Say it again when the damned hiss stops. I lost the end."),
@@ -114,13 +121,14 @@ THOUGHTS = {
     "lavage.warm": ["Don't thank it.", "I could sleep standing. Don't.", "It wants me to come out grateful."],
     "lavage.still": ["So it can be stopped.", "She's braver than she looks, that one.", "Remember which of us it was."],
     "lavage.out": ["They took the smoke of my own kitchen off me.", "Next. There's always a next.", "I came out. Write that down somewhere."],
+    "lavage.unwashed": ["It didn't take. It doesn't know it didn't take.", "Same dirt. My dirt. Good.", "So it can run empty."],
     "lavage.phrase": ["That was a real voice. It had a cold.", "Don't look round. Don't point them out.", "Somebody came."],
     "sight.lavage": ["I walked that. I don't remember my feet.", "They look like washing on a line.", "Don't let them see us staring."],
 }
 
-PERSONA = ("You are walking on a moving floor of black scales in the Lavage Colonnade, under eight ribbed arches of bone. A soft loop hangs from a rail "
-           "overhead to your right wrist, over the cuff, and draws you along at a slow walk. Five of the arches breathe a warm, dry vapour that "
-           "smells of metal; the last three breathe warm air. You are dressed exactly as you came, and nothing touches you but the loop. Up to "
+PERSONA = ("You are walking on a moving floor of black scales in the Lavage Colonnade, under a row of ribbed arches of bone. A soft loop hangs from a rail "
+           "overhead to your right wrist, over the cuff, and draws you along at a slow walk. The first arches breathe a warm, dry vapour that "
+           "smells of metal; the last ones breathe warm air. You are dressed exactly as you came, and nothing touches you but the loop. Up to "
            "three other women walk the lane with you, an arm's length and a step away. You can walk with it, talk low to the woman beside you, "
            "count the arches, or dig in your heels: when you do, the whole floor stops for a few breaths, for all of you.")
 
