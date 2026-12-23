@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-spinneret",
- "run": "wf_427ae698-366",
- "started": "2026-12-23T09:39:13.189Z",
+ "run": "wf_b02e70d1-7c5",
+ "started": "2026-12-23T12:42:46.124Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "afd39d460bc7b4754",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "ad2377342c8fa9a0f",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a72994d34df1dd436",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a65990def5531e3c4",
+   "aec4f46b85dd27cda",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-spinneret",
- "head": "931d1d80573aa2bf017f691d6779d2b2117acd8e",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "0775b44b6320a53ef0f65367d844e638a78f020d",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:51Z"
 }
