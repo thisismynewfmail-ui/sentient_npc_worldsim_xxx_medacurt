@@ -87,6 +87,9 @@ STORES = {
     "arcade": dict(kind="arcade", stations=["arcade_cabinet"], label="Arcade", pref="commercial", tech=0.75),
     "museum": dict(kind="museum", stations=["curator_desk"], label="Museum", pref="civic", tech=0.35),
     "explorers_lodge": dict(kind="lodge", stations=["cartographer_table"], label="Explorers' Lodge", pref="outskirts"),
+    # the androids (sentient/androids): never in demand() - a town of a world with androids has them as services (city3.CIVIC)
+    "android_factory": dict(kind="workshop", stations=["assembly_cradle", "android_desk"], label="Android Factory", pref="industrial", tech=0.7),
+    "android_recycler": dict(kind="workshop", stations=["recycler_press"], label="Android Recycling Center", pref="industrial", tech=0.45),
 }
 
 SIZE = {

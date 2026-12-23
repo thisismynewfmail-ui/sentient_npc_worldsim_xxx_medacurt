@@ -9,7 +9,7 @@ ROW = dict(
              "again.",
     alien=("Kaeul-Nai", "the refilling grove"), gen=(2,), tier="A", module="dev_orchard", hooks=(),
     deck=(2,), hall=("recovery",),
-    block={"id": 502, "label": "Replenishment Orchard", "shape": "chair", "rgb": (160, 150, 130), "light": 4},
+    block={"id": 580, "label": "Replenishment Orchard", "shape": "chair", "rgb": (160, 150, 130), "light": 4},
     slots=6, holds=True, capacity=False, pose="orchard", crowned=False, care=True, free_label="Open the cuffs",
     draw=0.005, idle=0.004, shed=5,
     # a couch; haem a transfusion

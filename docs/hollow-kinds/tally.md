@@ -74,7 +74,7 @@ many of those held are heard), Hive (the rounds), Tamper, Looks (palette hive, e
 
 | | |
 |---|---|
-| block | 486 `hdev_tally`, a cube, light 7 |
+| block | 564 `hdev_tally`, a cube, light 7 |
 | power | 0.005 idle; let go second when a deck runs short |
 | makes | `census`: what is known, not a stock |
 | tray | 12 blank bands |
