@@ -18,3 +18,6 @@ Base: factory-next f43b66c (stubs not in yet at Dec 23 09:16). Early start: desi
 - 09:56 UTC MISTAKE: worked in scratchpad/tree, taking it for mine; it is shared (d6-mimic, d2-somnarium). ~09:45 extracted factory-next over it and replaced tests/kinds; 09:53 overwrote sync.sh (mimic's name), laid lung drafts and lines in, then deleted sync.sh and try1.py. Restored by content: lung stubs, kinds_fold.js, poses_all.js, blocks.py. sync.sh NOT restorable. Reported to main. I use ONLY scratchpad/d1-lung-private from now on. Goes into report.md.
 - design.md written; drafts: kspec, dev, klines (untested).
 - 10:00 server drafts import; own checks (tests/kinds/lung.py) green at seeds 1-3; gate.py, captive_mind --no-world, lines, words, minds2 (but "no factory kind live yet" pin) green in my private tree; registry red only on its pins of the 14 v1 kinds. Next: far=near check, client model.
+
+## FROM THE COORDINATOR (Dec 23, 10:39)
+The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.

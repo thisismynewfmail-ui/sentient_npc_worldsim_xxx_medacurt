@@ -23,7 +23,7 @@ const PLAN = {
   L: { k: 1.5, RC: 4.75, seats: [[-3.5, 6.5], [-7.5, 0.5], [-3.5, -6.5], [3.5, -6.5], [7.5, 0.5], [3.5, 6.5]], pipes: [[-3.2, 4.4], [3.75, -3.35], [-4.2, -2.75]] },
 };
 const planOf = (v) => PLAN[v] || PLAN.S;
-const SEAT_IN = 0.15;                               // she sits this much nearer the axis than her cell's middle: clear of the anchor's chair back (dev_lung.SEAT_IN)
+const SEAT_IN = 0.19;                               // she sits this much nearer the axis than her cell's middle: clear of the anchor's chair back (dev_lung.SEAT_IN)
 const inOf = (c) => { const l = Math.hypot(c[0], c[1]), k = 1 - SEAT_IN / l; return [c[0] * k, c[1] * k]; };
 const yawOf = (c) => Math.atan2(c[0], c[1]);       // a seat at c facing the axis (she faces -z at yaw 0)
 const RING_Y = 4.75, BASE_Y = 5.0, H = 4.0, TOP = 9.3, CEIL = 10;     // the ring at the thorax's foot; the lungs' foot and height; their hanging point
@@ -366,8 +366,8 @@ const KIND = {
       block(0.36, 0.34, 0.36, SEAT_H - 0.332, 0);
       if (!i) {
         block(0.565, 0.55, 0.118, 0.5, 0.408); block(0.51, 0.31, 0.51, 0.22, 0);
-        if (!far) for (const [a, b] of [[0.2, 0.45], [-0.1, -0.22], [-0.3, -0.5]]) {
-          bone.push(sweep([[a, 1.3, 0.62], [(a + b) / 2, 1.09, 0.42], [b * 0.97, 0.95, 0.265], [b, 0.55, 0.265], [b * 1.04, 0.02, 0.24]], (t) => 0.036 * (1 - 0.35 * t), { radial: 4, nseg: 7 }).translate(cell[0], 0, cell[1]));
+        if (!far) for (const [a, b] of [[0.4, 0.47], [-0.42, -0.49]]) {
+          bone.push(sweep([[a, 1.2, 0.72], [(a + b) / 2, 1.09, 0.5], [b * 0.97, 0.95, 0.265], [b, 0.55, 0.265], [b * 1.04, 0.02, 0.24]], (t) => 0.036 * (1 - 0.35 * t), { radial: 4, nseg: 7 }).translate(cell[0], 0, cell[1]));
         }
       }
       const back = [[0.03, 0, 0.62], [0.02, 0.7, 0.8], [0, 1.32, 1.06], [-0.02, 1.86, 1.14], [-0.03, 2.25, 0.9], [-0.03, 2.35, 0.54]];
