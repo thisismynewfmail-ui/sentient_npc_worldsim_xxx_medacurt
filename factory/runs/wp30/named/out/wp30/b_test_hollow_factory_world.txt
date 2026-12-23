@@ -1,0 +1,102 @@
+-- u1_beats
+ok   U1 a v1 hive's beat is the frozen one, a factory hive's its ledger, then its vaults, then who is on her way ([('v1', 'old'), ('v2', 'h0'), ('vaults', 'h0'), ('moves', 'h0')])
+ok   U1 three factory hives round the player at 1x: each beats once a real second ([30, 29, 29] in 30 s), never two in one tick
+ok   U1 ... each beat lives on from the last one's end, no clock second lost or lived twice ([30, 29, 29] of 30)
+ok   U1 three factory hives round the player at 40x: each beats once a real second ([30, 30, 30] in 30 s), never two in one tick
+ok   U1 ... each beat lives on from the last one's end, no clock second lost or lived twice ([1162, 1164, 1166] of 1200)
+ok   U1 a hive the player is far from beats every 20 clock seconds ([20.1, 20.0, 20.0])
+ok   U1 a hive the player is remote from beats every 120 clock seconds ([120.1, 120.0, 120.0])
+-- u2_gaps
+ok   U2 five and a half days without a beat (a road, a sleep): each hive lives them in day steps, one step a tick ([1200, 1200, 1200, 1200, 1200, 600])
+ok   U2 the clock set back 18 hours: the hive's ledger, its next decision, its machines and the clock of who is in them come back with it, a move keeps the time it had left (129.0 s of 129.0)
+ok   U2 ... and the hive lives on at once from the hour it now is
+ok   U2 a ledger from the future, or none: from now
+-- u3_loads
+ok   U3 a small labor hive saved without a ledger is given one, once (bloom 1 clotsilk 4 crowns 6 food 4 gel 6 gems 3 geodes 2 haem 6 ichor 300 plates 11 resin  in store, nothing past its tanks)
+ok   U3 a small harvest hive saved without a ledger is given one, once (bloom 1 clotsilk 4 crowns 6 food 4 gel 6 gems 4 geodes 2 haem 6 ichor 300 plates 8 resin 3 in store, nothing past its tanks)
+ok   U3 a large labor hive saved without a ledger is given one, once (bloom 2 clotsilk 6 crowns 12 food 9 gel 12 gems 6 geodes 3 haem 6 ichor 300 plates 22 resi in store, nothing past its tanks)
+ok   U3 a large harvest hive saved without a ledger is given one, once (bloom 2 clotsilk 6 crowns 12 food 9 gel 12 gems 9 geodes 4 haem 6 ichor 300 plates 15 resi in store, nothing past its tanks)
+ok   U3 ... each more of what its own lines make, a large one more of it than a small one (gems: labour 3.0, harvest 4.5, a large harvest 9.0; plates: labour 11.2, harvest 7.5)
+ok   U3 a v1 hive gets none
+ok   U3 an older device record has its kind's state keys again (tray), a junk one's too, an unknown kind left alone
+-- u4_people
+ok   U4 a newcomer's first station is the allocator's: berth for a newcomer
+ok   U4 ... and a place of recovery for one whose body fails (cradle, asked failing:air)
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/tests/test_hollow_factory_world.py", line 1217, in unit
+    fn()
+    ~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/tests/test_hollow_factory_world.py", line 323, in u4_people
+    M._hers(hive, [ring], "w1", "raid")
+    ^
+NameError: name 'M' is not defined
+FAIL u4_people ran to its end
+-- u5_looks
+ok   U5 an older save's nine held women: their looks worked out two a tick, each shown on her place (9 of 9)
+ok   U5 free again: no look kept, the hive's band off her wrist, no scar written
+-- u6_swap
+ok   U6 a full machine takes no move while everyone in it stays
+ok   U6 with c0 on her way out (129 s), new is promised her very place, there no sooner than it is free (129 s)
+ok   U6 ... and nobody else is promised it
+ok   U6 the beat's sweep keeps the promise while the move out stands
+ok   U6 both land in turn: c0 out first, then new in her place, nobody in two places
+ok   U6 both due in one long beat, the newcomer's the more urgent: still the place is emptied first
+-- u7_moves
+ok   U7 who is on her way: told when the list changes (once), one empty list when it ends, nothing else
+ok   U7 ... a browser joining is told how things stand, that browser alone
+ok   U7 a hive that falls silent: its walkers' list ends
+ok   U7 a factory's levels go out when they change, the belts' speed among them: 1.34 blocks a second, still when the line shaft stands ([1.35, 0.0])
+-- u8_walls_power
+ok   U8 a factory hive's broken wall goes to its Wrights' list, a v1 hive's does not ([(3, 40, 3, 454, 'h1')])
+ok   U8 the admin's power op (nobody else's): every deck's bank held at 0.1 through its beats ([0.1, 0.1, 0.1]), its own again when let go ([0.4, 0.4, 0.4])
+-- u9_minors
+ok   U9 under age: a goal inside a hive's ground refused, a silent hive's too (its zone stands); an adult's not
+ok   U9 a guard of 17 told of a culprit goes after them down a street and lets it go at a hive's pad, not a step farther; a grown one goes in ([(('g1', 'hive'), ('done', 0, True)), (('g1', 'pad'), ('done', 0, True)), (('g1', 'street'), ('run', 1, False)), (('g2', 'hive'), ('run', 1, False)), (('g2', 'pad'), ('run', 1, False)), (('g2', 'street'), ('run', 1, False))])
+-- u10_snapshot
+ok   U10 the snapshot says what a unit's hands are at and who walks a call, and nothing where neither is so
+-- u11_forget
+ok   U11 a world unloaded: nothing of its hives stays in the background's tables (3 there before)
+-- u12_use_key
+ok   U12 the server: a machine whose anchor is past a hand's reach is left to its own panel's reach (it opens, or says to step closer), one far off and any other block are not ([(5, 60, 5), (5, 60, 5)])
+ok   U12 the use key on a machine's body where no block answers: use_block at its anchor, once ([['use_block', 20, 61, 13]]; the ray [1, 61.6, 7])
+ok   U12 ... a block that answers goes first, the machine behind it is not even asked
+ok   U12 ... never through a wall ([]), up against one it does, a person before either
+ok   U12 ... with a block in hand it opens the machine and lays nothing; crouching, the block goes down ([['use_block', 20, 61, 13]], [['place', 8, 61, 9]])
+-- u13_vaults
+ok   U13 a vault's window: the opening message plain, every later one a refresh (2), the window's own browser known
+ok   U13 a click on something that is gone moves nothing else in its place ([])
+ok   U13 the hive's one ring, taken by a hand and wanted by a lure in every order: one ring, and the rope beside it neither lost nor doubled (7 ways)
+-- u14_between
+ok   U14 the hive has pens, each knows its deck
+ok   U14 before a decision the session that ends before the next one is asked for, and that one alone (0, 1, {'w0': 'done'})
+ok   U14 after the decision that found her no bed she is on her way to a pen; nobody else is (pen:h1:pen:2)
+ok   U14 ... led away so that she is there at her session's end, no sooner (106 s on; the end 100 s on)
+ok   U14 ... asked twice she is not sent twice
+ok   U14 ... and is shut in it: out of the machine 10 s after her end, never set down beside it ({'hive': 'h1', 'stage': 'pen', 'pen': 'h1:pen:2'})
+ok   U14 with deck 2 dark the pen of a deck with power is chosen (h1:pen:1)
+ok   U14 the pen filled up while she was led there: the next one took her
+ok   U14 a captive loose in the halls out of the world is met on the round (after 100 s, three hands), then led to a pen
+ok   U14 ... once
+ok   U14 ... and shut in it
+ok   U14 ... not one who got out past the walls, one the vital floor tends, one nobody is left to meet, nor anyone under age ([0, 0, 0, 0])
+ok   U14 ... that same woman, grown and in the halls, with one Keeper left: met
+ok   U14 an order to a pen by its id becomes her move, one to "a pen" stays the hive's own way
+ok   U14 no error on the way ({})
+ok   U14 a crowned worker led to a pen leaves the crown at her loom
+-- u15_pace
+ok   U15 an order for someone the player can see is the hive's people's to carry out, however long they take
+ok   U15 one for a woman out of the player's sight goes by the walk itself (90 s), she in her machine till then
+ok   U15 ... she comes back into the world only there, or where the player finds her
+ok   U15 a captive riding the hive's tube is never taken out of the world
+ok   U15 ... and lands on time between two beats, the next one's ledger told when ([(5090.0, 'h1:organ:1', 'h1:berth:1', 'a', False)])
+ok   U15 a Keeper on his way to her is waited for 90 s past the walk, beside her always, past a session's end 15 s ([0, 0, 0, 1, 0, 1])
+ok   U15 one the hive's own clock let go is met by the clock too when it runs fast - at the common pace, or freed by a hand, she is the world's ([0, 0, 0, 0, 0, 0, 1])
+ok   U15 one hive's move that cannot land yet does not keep the next one's waiting (['h1', 'h2'])
+ok   U15 the Cantor may move as many women an hour in a hive near, far and remote ([10.0, 10.0, 10.0])
+-- u16_faces
+ok   U16 a hive that has learned all there is of faces: its Mask's tell x0.6 to whoever looks at it ({'mask': 0.5}, {'mask': 0.3})
+ok   U16 ... and in the browser (0.57, 0.34)
+ok   U16 a v1 hive's Mask as it always was
+     the unit sections in 2.4 s
+1 FAILED in 2s
+  FAILED: u4_people ran to its end

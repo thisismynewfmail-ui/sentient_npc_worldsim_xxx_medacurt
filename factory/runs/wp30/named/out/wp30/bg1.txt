@@ -1,0 +1,2 @@
+wp30 batch.sh rc=1 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/125406_1668_batch.sh.log
+wp30 batch.sh rc=1 115s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/125406_1669_batch.sh.log

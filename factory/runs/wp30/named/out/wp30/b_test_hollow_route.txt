@@ -1,0 +1,79 @@
+ok   small/harvest: every walked cell has its segment (14847 cells, 295 segments, 804 portals; 0 unassigned)
+ok   small/harvest: seg_at agrees with the walk on every cell at every turn of the hive (wrong: {0: 0, 1: 0, 2: 0, 3: 0})
+ok   small/harvest: no segment below the surface longer than 24 ([])
+ok   small/harvest: every door is a segment of its own (16 doors: the gate, 5 pens, 10 seal-doors)
+ok   small/harvest: a portal is a door's exactly when it leads into or out of a door's segment
+ok   small/harvest: the Flight Works is a hall, not a stair flight
+ok   small/harvest: with the key every segment is reached from the gate's (295 of 295)
+ok   small/harvest: from the gate to every stand below the surface leg by leg, each leg within its budget (112 routes: {1: 48, 2: 35, 3: 29} by deck; 11-41 legs; worst leg 291 nodes)
+ok   small/harvest: stands reached on every deck ([1, 2, 3])
+ok   small/harvest: a 17.9-year-old walker gets no route into the hive (0 of 112 stands below; 18.0: 112), no plain search in its place either (the gate's inside refused too, the land 40 m off not), and one already inside only the way out (6 of 6 deck-3 stands)
+ok   small/harvest: ... a way out that ends outside the hive's reach (+8)
+ok   small/harvest: audit C1(c) - with the one she follows inside the hive (7 places: halls on every deck, the courtyard) a follower under 18 just outside stops where she stands (True), one far off (17.9) or already within MINOR_PAD of it waits at the gate spot (True, True) - clear of the hive and its pad, 9.0 m out from the gate (True); 18.0 follows (True); with the player 40 m out nobody waits (True)
+ok   small/harvest: every seal-door slack - a walker without the key gets out from every deck-3 stand to the gate's inside (29; 58 door legs hers to force; worst leg 26)
+ok   small/harvest: the seal-doors shut and not slack - no way out from deck 3 (0 found one)
+ok   small/harvest: shut in, she finds the first seal-door on the way out and reaches it without the key
+ok   small/harvest: every seal-door broken in the world (not slack; no cache cleared) - a walker without the key gets out from every deck-3 stand to the gate's inside through the empty doorways (29 of 29), and finds no door left to pound on (0 did)
+ok   small/harvest: the ramp's seal-door standing shut but unlocked - her way out goes through it, walked without the key (42 legs); locked again - no way out, and a door to pound on (door:8)
+ok   small/harvest: capsule legs only for a walker that rides them (4 stations; a rider's route 1)
+ok   small/harvest: a called walk never crosses a door, slack or not (210 routes)
+ok   small/harvest: near_segs - stands in one segment or two a portal joins are near (a short walk's plain search), stands on two decks never ({'same': '310/310', 'joined': '40/40', 'decks': '3072/3072'})
+ok   small/harvest: the same question is answered from the cache; a door's change clears it
+ok   small/harvest: a leg failing three times in a row marks its segments' pair bad (('stair_d1d2_w#0^-14', 'flight3')): routes go round it or there is none
+ok   small/harvest: ... for 90 clock seconds
+ok   small/harvest: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 50 s (walking 172 s)
+ok   small/harvest: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 172 s at a led pace
+     small/harvest: 4.0 s
+ok   medium/harvest: every walked cell has its segment (18159 cells, 372 segments, 962 portals; 0 unassigned)
+ok   medium/harvest: seg_at agrees with the walk on every cell at every turn of the hive (wrong: {0: 0, 1: 0, 2: 0, 3: 0})
+ok   medium/harvest: no segment below the surface longer than 24 ([])
+ok   medium/harvest: every door is a segment of its own (19 doors: the gate, 8 pens, 10 seal-doors)
+ok   medium/harvest: a portal is a door's exactly when it leads into or out of a door's segment
+ok   medium/harvest: the Flight Works is a hall, not a stair flight
+ok   medium/harvest: with the key every segment is reached from the gate's (372 of 372)
+ok   medium/harvest: from the gate to every stand below the surface leg by leg, each leg within its budget (163 routes: {1: 70, 2: 57, 3: 36} by deck; 11-41 legs; worst leg 562 nodes)
+ok   medium/harvest: stands reached on every deck ([1, 2, 3])
+ok   medium/harvest: a 17.9-year-old walker gets no route into the hive (0 of 163 stands below; 18.0: 163), no plain search in its place either (the gate's inside refused too, the land 40 m off not), and one already inside only the way out (6 of 6 deck-3 stands)
+ok   medium/harvest: ... a way out that ends outside the hive's reach (+8)
+ok   medium/harvest: audit C1(c) - with the one she follows inside the hive (7 places: halls on every deck, the courtyard) a follower under 18 just outside stops where she stands (True), one far off (17.9) or already within MINOR_PAD of it waits at the gate spot (True, True) - clear of the hive and its pad, 9.0 m out from the gate (True); 18.0 follows (True); with the player 40 m out nobody waits (True)
+ok   medium/harvest: every seal-door slack - a walker without the key gets out from every deck-3 stand to the gate's inside (36; 72 door legs hers to force; worst leg 162)
+ok   medium/harvest: the seal-doors shut and not slack - no way out from deck 3 (0 found one)
+ok   medium/harvest: shut in, she finds the first seal-door on the way out and reaches it without the key
+ok   medium/harvest: every seal-door broken in the world (not slack; no cache cleared) - a walker without the key gets out from every deck-3 stand to the gate's inside through the empty doorways (36 of 36), and finds no door left to pound on (0 did)
+ok   medium/harvest: the ramp's seal-door standing shut but unlocked - her way out goes through it, walked without the key (45 legs); locked again - no way out, and a door to pound on (door:8)
+ok   medium/harvest: capsule legs only for a walker that rides them (6 stations; a rider's route 1)
+ok   medium/harvest: a called walk never crosses a door, slack or not (210 routes)
+ok   medium/harvest: near_segs - stands in one segment or two a portal joins are near (a short walk's plain search), stands on two decks never ({'same': '306/306', 'joined': '60/60', 'decks': '3072/3072'})
+ok   medium/harvest: the same question is answered from the cache; a door's change clears it
+ok   medium/harvest: a leg failing three times in a row marks its segments' pair bad (('stair_d1d2_w#0^-14', 'flight4')): routes go round it or there is none
+ok   medium/harvest: ... for 90 clock seconds
+ok   medium/harvest: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 51 s (walking 173 s)
+ok   medium/harvest: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 173 s at a led pace
+     medium/harvest: 5.5 s
+ok   large/archive: every walked cell has its segment (19166 cells, 436 segments, 1120 portals; 0 unassigned)
+ok   large/archive: seg_at agrees with the walk on every cell at every turn of the hive (wrong: {0: 0, 1: 0, 2: 0, 3: 0})
+ok   large/archive: no segment below the surface longer than 24 ([])
+ok   large/archive: every door is a segment of its own (19 doors: the gate, 8 pens, 10 seal-doors)
+ok   large/archive: a portal is a door's exactly when it leads into or out of a door's segment
+ok   large/archive: the Flight Works is a hall, not a stair flight
+ok   large/archive: with the key every segment is reached from the gate's (436 of 436)
+ok   large/archive: from the gate to every stand below the surface leg by leg, each leg within its budget (197 routes: {1: 90, 2: 60, 3: 47} by deck; 11-41 legs; worst leg 716 nodes)
+ok   large/archive: stands reached on every deck ([1, 2, 3])
+ok   large/archive: a 17.9-year-old walker gets no route into the hive (0 of 197 stands below; 18.0: 197), no plain search in its place either (the gate's inside refused too, the land 40 m off not), and one already inside only the way out (6 of 6 deck-3 stands)
+ok   large/archive: ... a way out that ends outside the hive's reach (+8)
+ok   large/archive: audit C1(c) - with the one she follows inside the hive (7 places: halls on every deck, the courtyard) a follower under 18 just outside stops where she stands (True), one far off (17.9) or already within MINOR_PAD of it waits at the gate spot (True, True) - clear of the hive and its pad, 9.0 m out from the gate (True); 18.0 follows (True); with the player 40 m out nobody waits (True)
+ok   large/archive: every seal-door slack - a walker without the key gets out from every deck-3 stand to the gate's inside (47; 94 door legs hers to force; worst leg 232)
+ok   large/archive: the seal-doors shut and not slack - no way out from deck 3 (0 found one)
+ok   large/archive: shut in, she finds the first seal-door on the way out and reaches it without the key
+ok   large/archive: every seal-door broken in the world (not slack; no cache cleared) - a walker without the key gets out from every deck-3 stand to the gate's inside through the empty doorways (47 of 47), and finds no door left to pound on (0 did)
+ok   large/archive: the ramp's seal-door standing shut but unlocked - her way out goes through it, walked without the key (45 legs); locked again - no way out, and a door to pound on (door:8)
+ok   large/archive: capsule legs only for a walker that rides them (8 stations; a rider's route 1)
+ok   large/archive: a called walk never crosses a door, slack or not (192 routes)
+ok   large/archive: near_segs - stands in one segment or two a portal joins are near (a short walk's plain search), stands on two decks never ({'same': '346/346', 'joined': '50/50', 'decks': '3072/3072'})
+ok   large/archive: the same question is answered from the cache; a door's change clears it
+ok   large/archive: a leg failing three times in a row marks its segments' pair bad (('stair_d1d2_w#0^-14', 'flight6')): routes go round it or there is none
+ok   large/archive: ... for 90 clock seconds
+ok   large/archive: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 51 s (walking 173 s)
+ok   large/archive: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 173 s at a led pace
+     large/archive: 5.3 s
+ALL OK in 15s

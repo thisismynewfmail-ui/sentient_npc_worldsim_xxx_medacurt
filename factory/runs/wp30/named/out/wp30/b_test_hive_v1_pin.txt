@@ -1,0 +1,1 @@
+ok   v1 frozen: 34 pinned digests match (build_hive over 2 seeds x 5 doctrines x 3 sizes, compile_hive at 4 rotations)
