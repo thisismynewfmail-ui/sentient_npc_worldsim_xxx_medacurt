@@ -93,3 +93,13 @@ if mode == "dark_spouts":
             bed.run(hrs * 50, scale=5, step=2.5); h, t = w.body.hunger, w.body.thirst
             g0 = bed.dev.get("cd"); d = bed.act("spouts")
             print(what, hrs, "gh: hunger %.2f thirst %.2f ->" % (h, t), d, "-> hunger %.2f thirst %.2f sp_until %s" % (w.body.hunger, w.body.thirst, bed.dev["proc"].get("sp_until")))
+if mode == "heat":
+    for ex in (0.1, 0.08, 0.05):
+        bed0 = ctx().bed(mind=False); bed0.k.exertion = ex; KS.SPECS["shelfward"]["body"]["exertion"] = ex
+        for step in (300, 600, 900, 1200, 2400):
+            alive = 0
+            for i in range(6):
+                bed = ctx().bed(mind=False); w = bed.put(["rested", "fresh", "old", "worst", "calm", "angry"][i]); bed.run(120); n = w.n
+                bed.H.s.clock.t += step; bed.D._update_held(n, 1.0, bed.now) if False else bed.run(step, scale=60.0, step=step)
+                alive += bool(w.alive)
+            print("exertion", ex, "one body step of", step, "s: alive", alive, "of 6")
