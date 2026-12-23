@@ -142,7 +142,8 @@ const KIND = {
   view: [1.3, 9.4, 0.5, 0.42, 2.5], detail: [0, 0.95, -0.5, 2.9, 0.45, 0.14], cam: [10, 3, -0.15],
   beacons: [[0, ORB[1], ORB[2], 0.9, 'glow'], [0, 1.0, 1.0, 1.4, '#80e0c0', (d) => (0.2 + 0.6 * c01(d.st.cis)) * d.glowK]],
   pick: [[-0.85, 0, -1.45, 0.85, 1.95, 0.9], [-1.5, 0, 0.45, 1.5, 2.3, 1.5], [-6.1, 2.0, -0.2, 6.1, 2.6, 0.2]],
-  service: { restart: ['probe', [0.72, 0.5, -1.0], 'wand'], _: ['probe', [0.62, 0.42, -1.1], 'wand'] },
+  // the pump's own jobs, at the trough's rim; no catch-all: a hand that guides her has no row here, so it stands and watches
+  service: { restart: ['probe', [0.72, 0.5, -1.0], 'wand'], repair: ['thread', [0.72, 0.5, -1.0], null], unjam: ['lever', [0.72, 0.5, -1.0], null] },
   sound: { r: 22, fn: 'yoke' },
 
   parts(q) {
@@ -328,9 +329,11 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, sr = Number.isFinite(st.sr) ? Math.max(0, Math.min(24, st.sr)) : 0;
+    // `live`: 1 running, 0 switched off or without power: every light goes by it, and the water's stirring.  The beam does not:
+    // two women lift it (the row draws no power), so it moves for as long as the server counts strokes, in a dark hall too
+    const st = dev.st, s = v.s, dt = f.dt, live = st.on !== false && st.on !== 0 ? c01(dev.pw * 5) : 0, lit = (0.25 + 0.75 * live) * dev.glowK, sr = Number.isFinite(st.sr) ? Math.max(0, Math.min(24, st.sr)) : 0;
     // 1. the stroke: a heavy thing starts and stops slowly, and comes level
-    const go = !st.lock && sr > 0.2, bias = c01(st.bias);
+    const go = !st.lock && sr > 0.2 && st.on !== false && st.on !== 0, bias = c01(st.bias);
     s.amp += ((go ? 0.62 + 0.38 * bias : 0) - s.amp) * (1 - Math.exp(-dt * (go ? 0.9 : 1.8)));
     const before = s.ph;
     s.ph += dt * TAU * (go ? sr : 6) / 60;
@@ -342,15 +345,15 @@ const KIND = {
     v.beam.rotation.z = s.theta;
     // 2. the cisterns
     s.cis += (c01(st.cis) - s.cis) * (1 - Math.exp(-dt * 0.6));
-    v.water.uLevel = 0.03 + 0.95 * s.cis; v.water.uFlow = 0.05 + 0.25 * s.amp; v.water.uBub = 0.05 + 0.35 * s.amp * (st.vlv ? 0 : 1);
-    v.water.uI += glowStep((0.2 + 0.35 * s.cis) * dev.glowK - v.water.uI);
+    v.water.uLevel = 0.03 + 0.95 * s.cis; v.water.uFlow = (0.05 + 0.25 * s.amp) * live; v.water.uBub = (0.05 + 0.35 * s.amp * (st.vlv ? 0 : 1)) * live;
+    v.water.uI += glowStep((0.2 + 0.35 * s.cis) * lit - v.water.uI);
     const hex = (dev.cfg && dev.cfg.cistern) || LOOKS.cistern, eye = (dev.cfg && dev.cfg.orbit) || LOOKS.orbit, kc = 1 - Math.exp(-dt * 1.2);
     if (hex !== v.hex) { v.hex = hex; setHex(v.want, hex); }
     if (eye !== v.eyeHex) { v.eyeHex = eye; setHex(v.eyeTo, eye); }
     v.tint.r += (v.want.r - v.tint.r) * kc; v.tint.g += (v.want.g - v.tint.g) * kc; v.tint.b += (v.want.b - v.tint.b) * kc;
     v.eye.r += (v.eyeTo.r - v.eye.r) * kc; v.eye.g += (v.eyeTo.g - v.eye.g) * kc; v.eye.b += (v.eyeTo.b - v.eye.b) * kc;
     pulseStep(dev, 0.16, f);
-    v.gdv.uI += glowStep((go ? 0.85 : 0.4) * dev.glowK * (0.88 + 0.12 * Math.sin(dev.ph)) - v.gdv.uI);
+    v.gdv.uI += glowStep((go ? 0.85 : 0.4) * lit * (0.88 + 0.12 * live * Math.sin(dev.ph)) - v.gdv.uI);
     if (!f.full) return;
     // 3. the pump: the jaw twice a cycle, the piston with it; a fouled valve lets it work and brings nothing up
     const pump = 0.5 - 0.5 * Math.cos(2 * s.ph);
@@ -361,7 +364,7 @@ const KIND = {
     v.fall.visible = s.spurt > 0.03;
     const fs = v.fall.scale;
     fs.x = 0.35 + 0.65 * s.spurt; fs.y = 0.4 + 0.6 * Math.min(1, s.spurt * 1.8); fs.z = 0.5 + 0.5 * s.spurt;
-    v.fallDv.uI += glowStep(0.25 * s.spurt * dev.glowK - v.fallDv.uI);
+    v.fallDv.uI += glowStep(0.25 * s.spurt * lit - v.fallDv.uI);
     // 4. the bars: on her shoulders, or hanging from the beam's end
     const car = st.car | 0, ease = 1 - Math.exp(-dt * 6);
     for (let i = 0; i < 2; i++) {
