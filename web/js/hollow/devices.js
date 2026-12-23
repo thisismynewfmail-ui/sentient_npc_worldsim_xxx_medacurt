@@ -668,20 +668,23 @@ KIND.loom = {
 // --- memory: a bone stalk cupping the chair, the halo whose fine contact filaments rest on her hair (tether.js draws them:
 // nothing pierces her), a lens ring before her eyes, a cloud of light with memories. The halo is sized and placed from her
 // own head (WP-09's probe: a fixed ring 1.62 m up passed through the heads of women 1.72 m and taller): it hovers just over
-// her crown, round enough to clear the head and the hair of any woman 1.50-1.92 m at any turn of the head; nobody held, it
-// rests over the empty chair ABOVE every seated head and wider than any, so that when she is put in it comes down onto her
-// head - never through it. The stalk climbs behind her head and arches high over it to the knuckle the halo's arms hang
-// from, clear of the tallest (seated, any mode, in the device's frame: a 1.92 m woman's head and hair reach y 1.89 m, z
-// -0.12..0.66 m; a 1.50 m woman's y 1.59 m). D.haloOf(at) tells tether.js where the halo is.
+// her crown, round enough to clear the head and the hair of any woman 1.50-1.92 m at any turn of the head. Nobody held, it
+// rests over the empty chair ABOVE every head and wider than any: also a head still on its way in, when she is set down
+// standing on the chair and only then sits (a 1.92 m woman's top 2.15 m up then; seated 1.89 m). It comes down onto her head
+// - never through it: not before she is drawn in the chair, and over every corner of her head until it is on her; the lens and
+// its arm, which reach down before her face, unfold only then. The stalk climbs behind her head and arches high over it to the
+// knuckle the halo's arms hang from, clear of the tallest (seated, any mode, in the device's frame: a 1.92 m woman's head and
+// hair reach y 1.89 m, z -0.12..0.66 m; a 1.50 m woman's y 1.59 m) and of the halo round her head, at rest and on its way down.
+// D.haloOf(at) tells tether.js where the halo is, and whether it is on her.
 const HALO_PX = 6.85;          // the ring's radius in her head's skin pixels (the hair cap's half diagonal is 6.08)
 const HALO_UP = 8.7;           // its height over the head's base, skin pixels (the head is 8 tall, the hair cap's top 8.2)
 const POD = [[0, 0.02], [0.04, 0.0], [0.085, -0.06], [0.1, -0.13], [0.085, -0.2], [0.045, -0.245], [0, -0.26]];   // the vine's pod (lathe profile)
-const HALO_REST = [0, 2.04, 0.4];   // its place over the empty chair (local metres): its lowest point 0.1 m over the tallest head
+const HALO_REST = [0, 2.26, 0.36];  // its place over the empty chair (local metres): its lowest point 5 cm over the tallest head on its way in
 const HALO_R0 = 0.42;          // ... and its radius there: wider than any target ring (0.32-0.41 m), so it only ever narrows onto her
-const MEM_KN = [0, 2.27, 0.36];     // the knuckle its arms hang from, over her head's middle
+const MEM_KN = [0, 2.5, 0.36];      // the knuckle its arms hang from, over her head's middle
 // where the three arms hold the ring: before her brow and to the back on either side (none straight back: the stalk is there)
 const HALO_RING = [0, 1, 2].map((i) => { const a = -Math.PI / 2 + (i - 1) * TAU / 3; return new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); });
-const MEM_CLOUD = [0, 2.66, 0.22];  // the cloud of light and memories, over the knuckle
+const MEM_CLOUD = [0, 2.88, 0.22];  // the cloud of light and memories, over the knuckle
 KIND.memory = {
   at: [0, 1.25, 0],
   tier: 'hero', far: true,
@@ -689,14 +692,14 @@ KIND.memory = {
   demo: { st: { on: 1, img: ['town', 'face', 'road', 'map', 'home'] }, occ: 1 }, reads: ['on', 'img'],
   view: [1.55, 3.6, 0.15, 0.55, 2.4], detail: [0, 1.45, 0, 1.4, 0.45, 0.1], cam: [4.2, 1.8, -0.12],
   beacons: [[MEM_CLOUD[0], MEM_CLOUD[1], MEM_CLOUD[2], 1.1, BEACON.cloud, (d) => (0.25 + 0.75 * d.sm.on) * d.glowK], [HALO_REST[0], HALO_REST[1], HALO_REST[2], 0.5, 'glow']],
-  pick: [[-0.52, 0, -0.55, 0.52, 2.36, 0.96]],
+  pick: [[-0.52, 0, -0.55, 0.52, 2.62, 1.05]],
   budget: { draws: 14, drawsFar: 4, tris: 6000 },
   parts(q) {
     const far = q < 1;
     const bone = [], chitin = far ? bone : [];
-    // the stalk: up behind the chair and behind her head, then arching high over it to the knuckle (clear of the tallest)
-    bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.72], [0, 1.6, 0.86], [0, 2.08, 0.81], [0, 2.32, 0.6], [MEM_KN[0], MEM_KN[1], MEM_KN[2]]], 0.065, 0.04,
-      { knot: 0.2, radial: 8 }));
+    // the stalk: away behind the chair, up behind her head and the halo round it, then arching high over them to the knuckle
+    bone.push(tube([[0, 0.12, 0.56], [0, 0.5, 0.65], [0, 0.95, 0.85], [0, 1.32, 0.99], [0, 1.6, 0.98], [0, 2.05, 0.95], [0, 2.42, 0.86], [0, 2.58, 0.6],
+      [MEM_KN[0], MEM_KN[1], MEM_KN[2]]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
     for (const x of [-0.3, -0.1, 0.1, 0.3]) {                              // fingers cupping the chair's back: a hand
       // (the inner two end behind her head, never over or into it; the outer two curl forward beside it)
       bone.push(tube(Math.abs(x) < 0.2 ? [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.56], [x * 1.3, 1.22, 0.66], [x * 1.35, 1.33, 0.66]]
@@ -721,6 +724,8 @@ KIND.memory = {
     v.halo.scale.setScalar(HALO_R0);
     v.arms = D._flex(4, 8, 5, S.m.chitin, dev.u, v.grp);
     v.armsSet = false;
+    v.worn = false;                                                        // (it has come down onto her: her lens is before her eyes)
+    v.lensK = 0;                                                           // (how far the lens's arm has unfolded)
     const near = D._nearGroup(v, v.grp);
     // the cloud: a turning swarm of soft lights, a haze, and the panes of what is being read
     v.cloud = new THREE.Group();
@@ -759,22 +764,24 @@ KIND.memory = {
     D._face(v.haze, v.cloud, f.cam);
     // the halo: over her crown, fitted to her head (in her head's frame: the ring round it, just above the hair), or at
     // rest over the empty chair (above every head, wider than any ring: put in, she has it come down onto her head, and
-    // narrow to it, never pass through it); eased (0.4 s), never a jump
-    const m = D._model(e);
+    // narrow to it, never pass through it); eased (0.4 s; up again from the last one's head in half that: the next may be on
+    // her way in), never a jump
+    const m = D._modelIn(e);
     const wantP = D._v[8], wantQ = D._q2;
-    let wantR = HALO_R0;
+    let wantR = HALO_R0, px = 0;
     if (m && f.full) {
       const hsc = m.j.head.scale, kh = hsc && Number.isFinite(hsc.x) && hsc.x > 0 ? hsc.x : 1;   // (a true form's smaller head)
       m.j.head.localToWorld(wantP.set(0, HALO_UP, 0));
       D._toLocal(dev, wantP, wantP);
       D._worldQuat(m.j.head, wantQ);
       wantQ.premultiply(dev.qInv);                                          // (into the device's frame)
-      wantR = HALO_PX * m.s * kh;
+      px = m.s * kh;
+      wantR = HALO_PX * px;
     } else if (!m) {
       wantP.x = HALO_REST[0]; wantP.y = HALO_REST[1]; wantP.z = HALO_REST[2];   // (written one by one: no number boxed into a call)
       wantQ.identity();
     } else { wantP.copy(v.haloP); wantQ.copy(v.haloQ); wantR = v.haloR; }   // (far: it stays where it was)
-    const ea = v.armsSet ? 1 - Math.exp(-f.dt * 6) : 1;
+    const ea = v.armsSet ? 1 - Math.exp(-f.dt * (m ? 6 : 12)) : 1;
     // (eased by hand - the turn the short way round, normalised: no numbers handed to three's lerp and slerp)
     const hp = v.haloP, hq = v.haloQ;
     hp.x += (wantP.x - hp.x) * ea; hp.y += (wantP.y - hp.y) * ea; hp.z += (wantP.z - hp.z) * ea;
@@ -784,6 +791,18 @@ KIND.memory = {
     const iq = 1 / (Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1);
     hq.x = qx * iq; hq.y = qy * iq; hq.z = qz * iq; hq.w = qw * iq;
     v.haloR += (wantR - v.haloR) * ea;
+    // on its way down its plane stays over every corner of her head (4 px to a side: 5.66 to a corner), however she rises under
+    // it and however its turn lags behind hers: her head carries it. On her (within 6 cm of its place) it only follows her
+    if (!m || !f.full) v.worn = false;
+    else if (!v.worn) {
+      const nx = 2 * (hq.x * hq.y - hq.w * hq.z), ny = 1 - 2 * (hq.x * hq.x + hq.z * hq.z), nz = 2 * (hq.y * hq.z + hq.w * hq.x);   // (the ring's axis)
+      const c = Math.min(1, nx * 2 * (bx * by - bw * bz) + ny * (1 - 2 * (bx * bx + bz * bz)) + nz * 2 * (by * bz + bw * bx));       // (along her head's)
+      let dx = hp.x - wantP.x, dy = hp.y - wantP.y, dz = hp.z - wantP.z;
+      const lift = px * ((HALO_UP - 8) * (1 - c) + 5.66 * Math.sqrt(1 - c * c)) - (dx * nx + dy * ny + dz * nz);
+      if (lift > 0) { dx += nx * lift; dy += ny * lift; dz += nz * lift; hp.x = wantP.x + dx; hp.y = wantP.y + dy; hp.z = wantP.z + dz; }
+      v.worn = dx * dx + dy * dy + dz * dz < 0.0036;
+    }
+    v.lensK = v.worn ? v.lensK + (1 - v.lensK) * ea : 0;
     v.halo.position.copy(v.haloP); v.halo.quaternion.copy(v.haloQ); v.halo.scale.setScalar(v.haloR);
     v.haloW.copy(v.haloP); D._toWorld(dev, v.haloW);
     v.haloUp.set(0, 1, 0).applyQuaternion(v.haloQ); D._toWorldDir(dev, v.haloUp);
@@ -794,7 +813,7 @@ KIND.memory = {
       const rp = D._v[10].copy(HALO_RING[i]).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
       v.arms.set(i, kn, rp, 0.03, 0.012);
     }
-    if (!f.full || !m) v.arms.hide(3);
+    if (!v.worn) v.arms.hide(3);
     v.armsSet = true;
     v.cloud.visible = f.full || sm.on > 0.05;
     if (f.full) D._stepCloud(v.pts, f, 0.42, 0.22, sm);
@@ -812,13 +831,14 @@ KIND.memory = {
       D._face(p, v.cloud, f.cam);
       p.userData.dv.uI += glowStep((0.85 * sm.on * dev.pwK * (0.85 + 0.15 * Math.sin(f.t * 0.9 + i))) - p.userData.dv.uI);
     }
-    const mm = f.full && m;
-    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = !!mm;
-    if (!mm) { v.arms.commit(); return; }
+    if (m && f.full) D._raise(m, 0.25 + 0.3 * sm.on * dev.pwK);
+    // the lens before her eyes: opened with its arm once the halo is on her
+    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = v.worn;
+    if (!v.worn) { v.lensGlowDv.uI += glowStep(-v.lensGlowDv.uI); v.arms.commit(); return; }
     const q = D._q;
     D._worldQuat(m.j.head, q);
     m.j.head.localToWorld(D._v[0].set(0, 3.3, -5.1));
-    const ls = m.s / 0.053;
+    const ls = m.s / 0.053 * v.lensK;
     v.lens.position.copy(D._v[0]); v.lens.quaternion.copy(q); v.lens.scale.setScalar(ls);
     v.lensGlow.position.copy(D._v[0]); v.lensGlow.quaternion.copy(q); v.lensGlow.scale.setScalar(ls);
     v.lensGlass.position.copy(D._v[0]); v.lensGlass.quaternion.copy(q); v.lensGlass.scale.x = 0.105 * ls; v.lensGlass.scale.y = 0.06 * ls;
@@ -826,9 +846,9 @@ KIND.memory = {
     // the lens's arm: from the ring's front, down past her brow to the lens's rim (local, in the flex draw)
     const top = D._toLocal(dev, m.j.head.localToWorld(D._v[1].set(0, 5.6, -5.0)), D._v[1]);
     const front = D._v[2].set(0, 0, -1).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
+    top.x = front.x + (top.x - front.x) * v.lensK; top.y = front.y + (top.y - front.y) * v.lensK; top.z = front.z + (top.z - front.z) * v.lensK;
     v.arms.set(3, front, top, 0.01, 0.008);
     v.arms.commit();
-    D._raise(m, 0.25 + 0.3 * sm.on * dev.pwK);
   },
 };
 
@@ -2009,7 +2029,7 @@ export class DeviceVisuals {
     this._col = new THREE.Color();
     this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
-    this._halo = { c: null, r: 0, up: null };
+    this._halo = { c: null, r: 0, up: null, on: false };
     this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
     this._sigOut = { breath: NaN, beat: NaN };
     this.lodScale = 1; this._dtS = 1 / 60;
@@ -2437,13 +2457,14 @@ export class DeviceVisuals {
     }
     return best;
   }
-  // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis}
-  // (a reused object), or null - the device at `at` is not a built Memory Loom
+  // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis,
+  // on: it has come down onto the head of the woman in the chair} (a reused object), or null - the device at `at` is not a
+  // built Memory Loom
   haloOf(at) {
     const dev = Array.isArray(at) && at.length >= 3 ? this.devs.get(keyOf(at)) : null;
     const v = dev && dev.kind === 'memory' && dev.vis;
     if (!v || !v.haloW) return null;
-    this._halo.c = v.haloW; this._halo.r = v.haloR; this._halo.up = v.haloUp;
+    this._halo.c = v.haloW; this._halo.r = v.haloR; this._halo.up = v.haloUp; this._halo.on = v.worn;
     return this._halo;
   }
   // a slot's body frame: its world place into `out`, its yaw returned - the tile's g.sc (the server's body_at, exact), else
@@ -3165,6 +3186,10 @@ export class DeviceVisuals {
     if (!m.s) m.s = (m.dims && m.dims.s) || 0.056;
     return m;
   }
+  // ... of a captive once she is drawn IN her device: the newest snapshot (e.last, by which she is its occupant) runs up to
+  // 0.15 s ahead of the render clock, and entities.js draws her on her way to it meanwhile (e.holdM: the model it has placed in
+  // a hold). A figure without snapshots (a gallery's, a test's) is where it stands
+  _modelIn(e) { const m = this._model(e); return m && (!e.snaps || e.holdM === m) ? m : null; }
   // metres per skin pixel of her head (a true form's smaller head: its joint's own scale)
   _headScale(m) { const k = m.j.head.scale && Number.isFinite(m.j.head.scale.x) ? m.j.head.scale.x : 1; return m.s * (k > 0 ? k : 1); }
   // the light the device throws on its occupant (only ever raised: the world's own light is the floor)
