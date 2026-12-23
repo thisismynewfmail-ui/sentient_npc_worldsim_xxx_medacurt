@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-orrery",
+   "title": "WP-D4.1 `orrery` - Haem Orrery",
+   "device": "orrery",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d4-orrery",
+ "run": "wf_a6b0e781-d21",
+ "started": "2026-12-23T09:37:59.808Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a17b92a2e087fb8ea",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a3d05854354fbb3f1",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a415c2385ea76d1a3",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a49656234b904d2fc",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a18efe78bb7c1a6ca",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a0390fbda40f8ca38",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-orrery",
+ "head": "61c43ec0934d6c2589dbc05b59260991b75eefcd",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
