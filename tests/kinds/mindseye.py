@@ -5,6 +5,16 @@ from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
 
 
+def _planned(bed, her=None, t=0):
+    """What `apply` waits for: an upgrade planned, a slate and a plate in the vaults.  (The Lathe itself is the machine: nothing else
+    need stand in the hive.)"""
+    up = bed.eco["growth"].setdefault("up", [])
+    if not any(u.get("dev") == bed.dev["id"] for u in up):
+        up.append({"dev": bed.dev["id"], "kind": "mindseye", "t": bed.now, "by": "a1"})
+    bed.stock("designs", 1.0)
+    bed.stock("plates", 1.0)
+
+
 def _state(des=0.4, slate=1.0):
     """The slab half drawn, a slate waiting, a tool on the shelf: what most of the panel's verbs ask for."""
     def f(bed, her, t):
@@ -40,8 +50,141 @@ REACH = {
     "despair": lambda bed, her, t: her.set(sadness=1.0, grief=1.0, fear=0.1, hope=0.0, days=20.0, curious=0.0, intellectual=0.0),
     "watch": lambda bed, her, t: bed.eco["study"].update(designs_p=0.2495) if int(t) == 2 else None,
     "verb:smear": _state(), "verb:bend": _state(), "verb:slate": _state(), "verb:tool": _state(),
+    "chore:apply": _planned,
     "verb:cool": lambda bed, her, t: bed.dev["proc"]["s"][0].update(ache=0.2),
 }
+
+
+def _head(her):
+    return her.body.parts["head"]["pain"]
+
+
+def _never_more(ctx):
+    """Whatever the player does, her head is at no moment worse than it would have been without him (decisions.md boundary 6):
+    each act against an untouched twin, from the states in which something could be set going again."""
+    from sentient.hollow import devices as DV
+    worse, done, was = [], set(), dict(DV.MONOTONE)
+    for des, tray, ache in ((1.0, 1.0, 0.0), (0.93, 1.0, 0.1), (0.4, 0.0, 0.2)):
+        for verb in ("rest", "whiskers", "smear", "slate", "root", "dial", "tool"):
+            bed = ctx.bed(mind=False)
+            her = bed.put("rested")
+            bed.line("torque", 0.0)                                    # (the belts stand: nobody but the player empties the tray)
+            _state(des, tray)(bed, her, 0)
+            bed.dev["proc"]["s"][0]["ache"] = ache
+            bed.run(2)
+            twin = bed.twin()
+            hers = next(iter(twin.women.values()))
+            if not bed.act(verb, arg=["glare", 0.4] if verb == "dial" else None, slot=0 if verb == "whiskers" else None).ok:
+                continue
+            done.add(verb)
+            for i in range(5):
+                bed.run(0.5 * ctx.GH, scale=5.0)
+                twin.run(0.5 * ctx.GH, scale=5.0)
+                if _head(her) > _head(hers) + 0.004:
+                    worse.append((verb, des, tray, i, round(_head(her), 3), round(_head(hers), 3)))
+    ctx.check(done == {"rest", "whiskers", "smear", "slate", "root", "dial", "tool"} and not worse,
+              "no act of the player's leaves her head worse at any time than an untouched twin's (%d verbs, 3 states; %r)" % (len(done), worse[:4]))
+    ctx.check(dict(DV.MONOTONE) == was, "... and the monitor had nothing to undo")
+
+
+def _repaired(ctx):
+    GH = ctx.GH
+
+    def des(b):
+        return b.eco["study"]["designs_p"]
+    # the monitor's own number is the truth: nothing while the plan waits whole, and no more after a slate taken
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    _state(1.0, 1.0)(bed, her, 0)
+    bed.run(2)
+    ctx.check(P.exposure(bed.H, bed.hive, bed.dev, 0)["head"] == 0.0 and not bed.dev["proc"]["works"], "a whole plan and a full tray: nothing is coming to her")
+    bed.act("slate")
+    bed.run(2)
+    ctx.check(bed.dev["st"]["rest"] == 1 and P.exposure(bed.H, bed.hive, bed.dev, 0)["head"] == 0.0, "the slate taken: the slab stays dim for her")
+    ctx.check(bed.release(her), "she is let out")
+    bed.put("rested")
+    d = des(bed)
+    bed.run(0.5 * GH)
+    ctx.check(des(bed) != d and bed.dev["proc"]["works"], "the next woman is drawn from as ever")
+
+    # the row's stop
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(0.5 * GH)
+    her.pin(energy=0.2)
+    bed.run(2)
+    d, a = des(bed), _head(her)
+    bed.run(0.5 * GH)
+    ctx.check(des(bed) == d and _head(her) < a and bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)["slab"] == "dim",
+              "under a quarter of her strength nothing is drawn, her head eases and the panel says so")
+    her.pin(energy=0.6)
+    bed.run(5)
+    ctx.check(des(bed) > d, "rested, she is drawn from again")
+
+    # her craft: put in out of the world, it is read when she is seen
+    bed = ctx.bed(mind=False)
+    her = bed.woman("rested")
+    her.n.skills["crafting"] = 0.9
+    bed.try_put(her, out=True)
+    bed.far(10, 2)
+    bed.come(her)
+    bed.run(2)
+    ctx.near("her craft counts as soon as she is in the world", bed.dev["proc"]["s"][0]["craft"], 0.9)
+
+    # her mind reads her craft and her own head
+    c = {"st": {"on": True, "des": 0.4, "rest": 0}, "pain": 0.0, "tired": 0.0, "intellectual": 0.5, "curious": 0.5, "Cu": 0.3, "F": 0.1}
+    f = [bed.k.scores(c, {"resist": 0.5}, {"lathe": x}, 0.0) for x in ({}, {"craft": 1.0}, {"head": 0.35})]
+    ctx.near("a skilled hand is the likelier to draw it wrong", f[1]["flaw"] - f[0]["flaw"], 0.2, tol=1e-6)
+    ctx.near("an aching head sags", f[2]["strain"] - f[0]["strain"], 0.75, tol=1e-6)
+    bed = ctx.bed()
+    her = bed.put("rested")
+    her.n.skills["crafting"] = 0.8
+    bed.run(5)
+    ctx.near("... and both reach her mind", (her.n.hollow_cm.get("lathe") or {}).get("craft", -1.0), 0.8)
+
+    # a false slate taken takes its flaw along; a line the player bent is his, not hers
+    for loot in (True, False):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        bed.eco["study"]["designs_p"] = 0.98
+        bed.run(2)
+        bed.act("bend", arg=P.clue_st(bed.H, bed.hive, bed.dev)["frags"])
+        bed.run(0.4 * GH)
+        fl = list(bed.eco["growth"].get("flaws") or ())
+        ctx.check(len(fl) == 1 and fl[0]["by"] != her.nid and bed.tray("designs") == 1.0, "the bent line makes a false slate, and not in her name (%r)" % (fl,))
+        if loot:
+            ctx.check(bed.act("slate").ok and not bed.eco["growth"]["flaws"], "taken from the tray, it takes its flaw with it")
+        GR.upgrade(bed.H, bed.hive, bed.dev, bed.unit("wright"), bed.now)
+        ctx.check(bool(bed.dev.get("flaw")) is not loot, "the next machine is %s" % ("sound" if loot else "faulty"))
+
+    # the slab shows what the hive has planned, also when it is planned half way
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.eco["study"]["designs_p"] = 0.4
+    bed.run(2)
+    _planned(bed)
+    bed.run(8)
+    ctx.check((bed.dev["proc"]["what"] or {}).get("dev") == bed.dev["id"], "an upgrade planned meanwhile is what she draws now")
+
+    # junk in a save heals
+    bad = []
+    for junk in ({"what": "loom"}, {"what": 7}, {"bare_t": "a"}, {"halt_t": "a"}, {"halt_t": None}, {"hist": "abc"}, {"hist": [1, None, {"k": [1], "by": {}}]},
+                 {"shelf": "compass"}, {"ref": "x"}, {"bent": 3}, {"s": [{"nid": "?", "till": "x"}]}, {"s": [{}]}, {"g": "x"}, {"what_t": "x"}):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        if "s" in junk and "nid" in junk["s"][0]:
+            junk["s"][0]["nid"] = her.nid
+        bed.dev["proc"].update(junk)
+        bed.eco["study"]["designs_p"] = 0.995
+        if "halt_t" in junk:
+            bed.dev["st"]["on"] = False
+        try:
+            for i in range(4):
+                bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now + i)
+            bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+        except Exception as e:
+            bad.append((junk, repr(e)))
+    ctx.check(not bad, "junk in a saved record heals (%r)" % (bad[:2],))
 
 
 def checks(ctx):
@@ -52,7 +195,7 @@ def checks(ctx):
     bed = ctx.bed(mind=False)
     her = bed.put("rested")
     her.med["grade"] = {"mind": 0.9}
-    bed.dev["proc"]["s"][0]["craft"] = 0.5
+    her.n.skills["crafting"] = 0.5
     bed.run(GH)
     want = 0.15 * (0.5 + 0.9) * (1.0 + 0.3 * 0.5)
     ctx.near("a design's share drawn in a game hour: 0.15 x (0.5 + mind) x (1 + 0.3 craft)", des(bed), want, rel=0.02)
@@ -154,6 +297,8 @@ def checks(ctx):
     ctx.check(des(bed) == d and bed.do("restart") and bed.dev["st"]["on"], "nothing is drawn until a Wright restarts it")
     ctx.check(bed.release(her), "whiskers, cuffs: she is out")
     ctx.check(not bed.eco["study"]["designs_p"] > 0.2, "and the slab keeps only what was on it")
+    _repaired(ctx)
+    _never_more(ctx)
     return ctx.results
 
 
