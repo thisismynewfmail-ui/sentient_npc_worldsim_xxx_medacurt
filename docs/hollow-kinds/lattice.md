@@ -77,7 +77,9 @@ sums (`read`). All are done from behind the throne by the door; nobody touches a
 Six claws of bone and chitin grow out of one root in the floor and close overhead without touching; each carries a
 throne on its inner side. Over the middle hangs a ball of script round a dark kernel, tied by a thread to the bud over
 each head. A steady ball is a ring that agrees; a sagging, trembling thread is a woman who does not. The seats stand
-2.72 m from the middle and 0.66 m up, so that the layout's socket blocks lie inside the thrones and the housing.
+2.72 m from the middle and 0.66 m up, over the layout's cells. A padded band lies over each hand and a rail carries her
+soles; both fit women of 1.50 to 1.92 m. Hooded, the ball stands still and sinks to a quarter of its light; without power
+it goes out.
 
 ## The row
 
