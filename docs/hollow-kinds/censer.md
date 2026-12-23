@@ -66,7 +66,8 @@ root's lights). Presets: Hive, Smoke, Amber.
 * The pendulum hangs still: braked, capped, stopped, or dark.
 * Tines standing quiet: the ward is quiet, or already lulled. A blur: a breath is coming.
 * The ember behind the gills: its charge; dark, it is dry or cracked. The level in the glass belt: how many breaths are left.
-* The gills shut by black plates: capped. A dark crack across the glass, and the level sinking.
+* The gills shut by black plates: capped. The coal's glow then stands round the spine's root in the vault
+  while the hive has power. A dark crack across the glass, and the level sinking.
 * An alarm frightens the ward, and the ward's fright calls the haze: come loudly and you will find them drowsy.
 
 ## For the code
@@ -76,7 +77,7 @@ root's lights). Presets: Hive, Smoke, Amber.
 * `st`: `dq`, `hz`, `ch` 0..1, `cap`, `crack`, and `br` - the breaths so far, plus a half while the brake holds the swing.
 * Fx: `hollow_haze {pos, on}` at a breath's start and end; its exhalation is the effect's own sound (30 m). Its voice (18 m): the spine
   creaking at each end of the swing, the tines rattling with the ward.
-* Lines: the panel's answers and the log. What the women say of the haze is the ambient word `haze` (`captive_lines`): the Censer puts its
+* Lines: the panel's answers, the log and the first sight of it (`sight.censer`). What the women say of the haze is the ambient word `haze` (`captive_lines`): the Censer puts its
   hall into the deck's ambience while the haze lies there.
 * Client: `kind_censer.js`. The console, cord and root are a geometry variant by `g.h`; the pens' small body (`g.h` under 4.5 up) is the
   same one at 0.54 on a shorter spine. Everything of chitin that moves (carapace,

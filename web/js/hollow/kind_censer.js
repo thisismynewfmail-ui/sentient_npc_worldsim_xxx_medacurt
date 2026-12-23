@@ -5,7 +5,8 @@
 // WHAT EACH PART SHOWS: the swing - it works (a braked, capped, stopped or dark one hangs still); the crown of tines - the
 // ward's disquiet (st.dq); the glass belt - the resin left (st.ch) and its crack (st.crack); the ember deep in the gills -
 // charge and power; the lever's dip, the cord's shiver, the ribs drawing in and the haze - a breath (st.br, st.hz); the
-// shutters over the gills - the cap (st.cap); the small lights in the vault's root - that the hive feeds it at all.
+// shutters over the gills - the cap (st.cap); the lights in the vault's root - that the hive feeds it at all: with the gills
+// shut the coal's glow has nowhere to go but up the spine, and stands round the root instead of the body.
 //
 // THE BODY HANGS AWAY FROM ITS ANCHOR: the tile's g.h (cells, world axes) goes from the console to the cell its gills are
 // in. In the ward's galleries the vault is three cells over that cell's floor; in the deep pens (g.h less than LOW_H up) one:
@@ -265,6 +266,7 @@ const local = (dev) => { const h = hangOf(dev), c = Math.round(dev.cos), s = Mat
 // its lit glow: the panel's Light hue, which is amber until the player says otherwise (a new machine's cfg may be empty)
 const hueOf = (dev) => { const c = dev.cfg && dev.cfg.lk_hue; return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : AMBER; };
 const emberOf = (dev) => (0.25 + 0.5 * c01(dev.st.ch) + 0.4 * c01(dev.st.hz)) * (dev.st.cap || dev.st.crack ? 0.15 : 1) * dev.glowK;
+const rootOf = (dev) => (dev.st.cap ? 1 : 0.6) * dev.glowK;
 // each puff's own way: its turn from its gill, how far it reaches, a die, how wide it grows (the same for all censers)
 const WAY = new Float64Array(PUFFS * 4);
 { const r = seeded(77); for (let i = 0; i < PUFFS; i++) { WAY[i * 4] = (r() - 0.5) * 0.7; WAY[i * 4 + 1] = 2.6 + 3.6 * r(); WAY[i * 4 + 2] = r(); WAY[i * 4 + 3] = 2.6 + 1.6 * r(); } }
@@ -359,6 +361,8 @@ function draw(v) {
 // the ember: its charge, its power, a slow pulse; out when the glass is dry, shut in when it is capped
 function ember(dev, v, f) {
   const dt = f.dt, st = dev.st, s = v.s, cf = dev.cfg, lit = (0.25 + 0.75 * v.n[9]) * dev.glowK;
+  // (the root's lights: a capped machine is switched off, and still fed)
+  s.root = st.cap ? (0.25 + 0.75 * c01(dev.pw * 5)) * dev.glowK : lit;
   v.cracked = !!st.crack;
   if (typeof cf.lk_hue === 'string' && cf.lk_hue !== v.hueKey) { v.hueKey = cf.lk_hue; setHex(v.coalC, cf.lk_hue, AMBER); setHex(dev.u.uGlowC, cf.lk_hue, AMBER); }
   s.cap += ((st.cap ? 1 : 0) - s.cap) * (1 - Math.exp(-dt * 2.2));
@@ -366,15 +370,18 @@ function ember(dev, v, f) {
   s.want = v.cracked || s.ch < 0.015 ? 0 : (0.3 + 0.4 * s.ch + 0.35 * s.hz) * (0.8 + 0.2 * Math.sin(s.em)) * (0.5 + 1.4 * (Number.isFinite(cf.ember) ? c01(cf.ember) : 0.5)) * lit * (1 - 0.9 * s.cap);
   s.lit = lit;
   shine(dev, v);
-  if (v.coal.visible) { const far = 1 + 1.4 * c01((dev.dist - 20) / 28); v.coal.scale.x = 1.35 * far; v.coal.scale.y = 1.9 * far; }    // (far off its halo stands out round the body)
+  // (far off its halo stands out round the body; round the root, where it is when the gills are shut, it is wider than high)
+  if (v.coal.visible) { const far = 1 + 1.4 * c01((dev.dist - 20) / 28); v.coal.scale.x = (v.up ? 1.7 : 1.35) * far; v.coal.scale.y = (v.up ? 1.0 : 1.9) * far; }
 }
 function shine(dev, v) {
-  const s = v.s, L = dev.u.uLL, own = (0.8 + 0.4 * v.coalDv.uI) * s.lit;
-  v.coalDv.uI += glowStep(s.want - v.coalDv.uI);
+  const s = v.s, L = dev.u.uLL, own = (0.8 + 0.4 * v.coalDv.uI) * s.root, up = s.cap > 0.5 ? 1 : 0;
+  // the halo goes out where it is before it comes on where it goes
+  if (v.up !== up && v.coalDv.uI < 0.004) { v.up = up; v.coal.position.y = up ? v.rootY : GILL_Y + 0.05; }
+  v.coalDv.uI += glowStep((v.up !== up ? 0 : up ? 0.6 * s.root : s.want) - v.coalDv.uI);
   v.veinDv.uI += glowStep(0.55 * s.want - v.veinDv.uI);
-  if (v.gdv) v.gdv.uI += glowStep(0.8 * s.lit - v.gdv.uI);      // (the vault root's lights and the console's vein)
-  v.boneDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * v.n[9]) - v.boneDv.uGlowI); v.skinDv.uGlowI = v.boneDv.uGlowI;
-  v.coal.visible = v.veins.visible = v.coalDv.uI > 0.004;
+  if (v.gdv) v.gdv.uI += glowStep(0.8 * s.root - v.gdv.uI);      // (the vault root's lights and the console's vein)
+  v.boneDv.uGlowI += glowStep(0.4 * s.root - v.boneDv.uGlowI); v.skinDv.uGlowI = v.boneDv.uGlowI;
+  v.coal.visible = v.coalDv.uI > 0.004; v.veins.visible = v.veinDv.uI > 0.004;
   // its own bones stand in its own light, and in the vault root's when the ember is shut in
   v.ll.x = L.x; v.ll.y = Math.max(L.y, own); v.ll.z = Math.max(L.z, own);
 }
@@ -382,7 +389,9 @@ function shine(dev, v) {
 function glass(dev, v, f) {
   const dt = f.dt, st = dev.st, s = v.s, R = v.resin, C = v.cap, cf = dev.cfg;
   s.ch += (c01(st.ch) - s.ch) * (1 - Math.exp(-dt * (v.cracked ? 0.12 : 0.8)));
-  R.uLevel = 0.03 + 0.95 * s.ch; R.uFlow = 0.05 + 0.3 * s.pull + (v.cracked ? 0.3 * Math.min(1, s.ch * 8) : 0);
+  R.uLevel = 0.03 + 0.95 * s.ch; 
+  // (the shader draws at time * speed: how far it has run is what is kept, so a change of pace never throws the current about)
+  s.tide += (0.05 + 0.3 * s.pull + (v.cracked ? 0.3 * Math.min(1, s.ch * 8) : 0)) * dt; R.uFlow = s.tide / Math.max(0.01, f.t % 3600);
   R.uI += glowStep(0.4 * s.lit - R.uI);
   v.fluid.visible = s.ch > 0.012;
   C.position.y = -0.17 - 0.24 * s.cap; C.scale.x = C.scale.z = 0.72 + 0.28 * s.cap; C.scale.y = 0.13 + 0.87 * s.cap; C.updateMatrix();
@@ -402,15 +411,16 @@ const KIND = {
   reads: ['on', 'dq', 'hz', 'ch', 'cap', 'crack', 'br'],
   budget: { draws: 10, drawsFar: 4, tris: 14000 },
   view: [4.0, 11.5, 0.03, 0.55, 2.4], detail: [H0[0], 6.0, H0[2], 3.2, 0.5, -0.1], cam: [7, 3, 0.1],
-  beacons: [[H0[0], H0[1] + 0.1, H0[2], 1.1, 'glow', emberOf], [H0[0], H0[1] + CEIL - 0.25, H0[2], 0.5, 'glow', (d) => 0.6 * d.glowK]],
+  beacons: [[H0[0], H0[1] + 0.1, H0[2], 1.1, 'glow', emberOf], [H0[0], H0[1] + CEIL - 0.25, H0[2], 0.5, 'glow', rootOf]],
   // its two far lights follow its hang (the ember, and the root's); the hue here too: a far one is seen before it is built
   layoutOf(dev) {
     if (dev.u && dev.u.uGlowC) setHex(dev.u.uGlowC, hueOf(dev), AMBER);
     const h = local(dev);
-    return { beacons: [[h[0], h[1] + 0.1, h[2], 1.1, 'glow', emberOf], [h[0], ceilOf(h) - 0.25, h[2], 0.5, 'glow', (d) => 0.6 * d.glowK]] };
+    return { beacons: [[h[0], h[1] + 0.1, h[2], 1.1, 'glow', emberOf], [h[0], ceilOf(h) - 0.25, h[2], 0.5, 'glow', rootOf]] };
   },
   pick: [[-0.66, 0, -0.66, 0.66, 1.4, 0.66]],
   service: { refill: ['pour', [0, 1.0, -0.35], 'hush_resin'], breathe: ['lever', LEVER], restart: ['lever', LEVER], _: ['tend', [0.2, 1.08, -0.38]] },
+  in: [0, 1.0, -0.35],       // (the port on the slab: where resin goes in)
   sound: { r: 18, fn: 'censer' },
 
   parts(q, variant) {
@@ -442,7 +452,7 @@ const KIND = {
     v.hueKey = hueOf(dev); v.coalC = setHex(new THREE.Color(), v.hueKey); setHex(dev.u.uGlowC, v.hueKey);
     v.coalDv = { uColor: v.coalC, uI: 0.01 }; v.veinDv = { uColor: v.coalC, uI: 0.01 };
     v.veins = D._mesh(g.censerGlow, S.m.glow, v.veinDv, near); v.veins.renderOrder = 8;
-    v.coal = D._mesh(g.quad, S.m.glowSoft, v.coalDv, v.urn); v.coal.position.set(0, GILL_Y + 0.05, 0); v.coal.scale.set(1.35, 1.9, 1); v.coal.renderOrder = 8;
+    v.coal = D._mesh(g.quad, S.m.glowSoft, v.coalDv, v.urn); v.up = dev.st.cap ? 1 : 0; v.rootY = len - 0.3; v.coal.position.set(0, v.up ? v.rootY : GILL_Y + 0.05, 0); v.coal.scale.set(1.35, 1.9, 1); v.coal.renderOrder = 8;
     // the haze: twenty-six puffs in the world's own frame (they do not swing), turned to the camera
     v.hazeC = setHex(new THREE.Color(), VIOLET); v.tintKey = VIOLET;
     v.hazeDv = { uColor: new THREE.Color(1, 1, 1), uI: 0.01 };
@@ -455,7 +465,7 @@ const KIND = {
     const under = c01(dev.st.hz) >= 0.5;
     v.n = new Float64Array([under ? 1 : 0, c01(dev.st.hz), 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]); v.age = new Float32Array(PUFFS).fill(1); v.gill = new Float32Array(PUFFS);
     if (under) for (let i = 0; i < PUFFS; i++) { v.age[i] = ((PUFFS - i) / PUFFS) * 0.98; v.gill[i] = i % SLITS; }
-    v.s = { t: (dev.seed % 800) / 100 + 0.01, amp: 0.01, dq: 0.01 + c01(dev.st.dq), ch: 0.01 + 0.98 * c01(dev.st.ch), hz: 0.01, cap: dev.st.cap ? 0.99 : 0.01, draw: 0.01, pull: 0.01, want: 0.01, lit: 0.01, wait: 0.01, ph: 0.01, em: 0.01, end: 0.01 };
+    v.s = { t: (dev.seed % 800) / 100 + 0.01, amp: 0.01, dq: 0.01 + c01(dev.st.dq), ch: 0.01 + 0.98 * c01(dev.st.ch), hz: 0.01, cap: dev.st.cap ? 0.99 : 0.01, draw: 0.01, pull: 0.01, want: 0.01, lit: 0.01, root: 0.01, wait: 0.01, ph: 0.01, em: 0.01, end: 0.01, tide: 0.01 };
     v.br = Math.floor(num(dev.st.br)); v.creak = 0;
   },
 

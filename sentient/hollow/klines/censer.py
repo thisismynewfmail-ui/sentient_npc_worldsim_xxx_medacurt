@@ -1,8 +1,19 @@
 """The Lull Censer's words (plan.md 0.3).  It holds nobody, so nobody speaks from inside it: what the women under it say of
-the haze is the ambient word's (captive_lines "amb.haze").  Here: the panel's answers and the hive's log."""
+the haze is the ambient word's (captive_lines "amb.haze").  Here: what one says who sees it for the first
+time, the panel's answers and the hive's log."""
 
-LINES = {}
-THOUGHTS = {}
+LINES = {
+    "sight.censer": [
+        ("What is that, up there? It moves when we're frightened. Watch it.", "What the hell is that, up there? It moves when we're frightened. Watch it."),
+        ("Somebody hung a ribcage from the roof and left a fire burning in it.", "Somebody hung a damn ribcage from the roof and left a fire burning in it."),
+        ("Look at the spikes on it. They shake, and nobody has touched it.", "Look at the spikes on it. They shake, and nobody has bloody touched it."),
+        ("My grandmother's church had one of those. Hers never listened to me.", "My grandmother's church had one of those. Hers never damn well listened to me."),
+    ],
+}
+THOUGHTS = {
+    "sight.censer": ["It trembles when we do. So it can hear us.", "Whatever is burning in there, I am not going to breathe it gladly.",
+                     "If it wakes when we're afraid: slow, then. Count to ten."],
+}
 PERSONA = None
 WORDS = {}
 PAINS = None
