@@ -1,23 +1,65 @@
-"""KindSpec row: the Vigil Lantern, a stub until WP-D2.6 (sentient/hollow/kindspec.py; identity, place and block from
-integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
-and integration.md 2.3).  Plain data."""
+"""KindSpec row: the Vigil Lantern (WP-D2.6; selection 4 `vigil`, ECONOMY R1-R8 and 7.2, CONTROLS 4.3.10, CLIENT 6.32, LAYOUT 8.4;
+audit E4: the rest is behind her head).  Plain data; what it means is in dev_vigil.py and docs/hollow-kinds/vigil.md."""
 
 ROW = dict(
     key="vigil", name="Vigil Lantern", label="Vigil Lantern", noun="the vigil lantern",
-    describe="A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her "
-             "sleeves turns her into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.",
+    describe="A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves "
+             "turns her into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.",
     alien=("Ithirn-Esk", "the lamp that sees"), gen=(2,), tier="A", module="dev_vigil", hooks=(),
     deck=(0, 1, 2, 3),
     hall=("courtyard", "vestibule", "spoke1_w", "spoke1_s", "spoke_d2_n", "spoke_d2_e", "spoke_d2_s", "spoke_d2_w",
           "spoke_d3_n", "spoke_d3_e", "spoke_d3_s", "spoke_d3_w"),
     block={"id": 516, "label": "Vigil Lantern", "shape": "carpet", "rgb": (46, 96, 66), "light": 6},
-    slots=1, holds=True, capacity=True, pose="vigil", crowned=False, care=False, free_label="Open the glass",
-    draw=0.0, idle=0.0, shed=None,
-    # her light; the water is her spout's
-    makes={"light": 1.0, "seen": 0.1, "lumen": 0.125}, eats={"water": 0.005}, stores={}, heat=0.002,
-    mult=(), tray={"lumen": 1},
+    slots=1, holds=True, capacity=True, pose="vigil", crowned=False, recovery=None, care=False, passage=False,
+    free_label="Open the glass", free_s=2.0, med_drift=False,
+    # her own body is the lamp: no power at all.  A cell a shift, her spout's water, a warm grille at her feet
+    draw=0.0, idle=0.0, needs_power=False, shed=None,
+    makes={"light": 1.0, "seen": 0.1, "lumen": 0.125}, eats={"water": 0.005}, stores={}, heat=0.002, mult=(),
+    tray={"lumen": 1},
     st={"lt": 0.5, "fl": 0.1, "rel": 0, "perch": 0, "shade": 0, "hood": 0, "loop": 0, "open": 0, "gd": 0, "clue": 0},
-    body={"posture": "standing"},
-    doctrine={"wants": {}, "gate": None},
-    live=False, distressing=True,
+    session={"kind": "shift", "cap_h": 8.0},
+    entry=[["med.grade.nerve", ">=", 0.3], ["med.strain", "<", 0.5], ["med.hb", "<", 0.5]],
+    exit=[({"any": [[["ah.eye", ">=", 0.6]], [["body.energy", "<=", 0.15]]]}, ("shelfward", "somnarium", "berth"), "dark")],
+    stops=[[["ah.eye", ">=", 0.6]], [["body.energy", "<=", 0.15]]],
+    fit={"apt": (("med.grade.nerve", 1.0),)},
+    med={"body.energy": {"in": -0.05}, "ah.eye": {"in": 0.075, "cap": 0.6}},
+    body={"fed": True, "warmth": 1.1, "exertion": 0.1, "temp_band": (35.9, 37.7),
+          "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1), ("head", "pressure", 0.1)),
+          "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
+    chores=[{"job": "water", "caste": ("drone",), "when": [["hive.line.water", "<", 0.25], ["dev.occ", ">", 0], ["dev.proc.spout", "is", False]],
+             "w": 1.2, "dur": 8.0, "anim": "work", "needs": {"water": 1}, "fn": "water", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0}],
+    verbs={"perch": "care", "vent": "care", "water": "care", "hood": "care", "shade": "sabotage", "junction": "sabotage",
+           "catch": "sabotage", "seal": "sabotage", "blind": "sabotage", "seal1": "release", "seal2": "release",
+           "free": "release", "cell": "loot", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"shade": "-", "junction": "(step)", "catch": "(step)", "seal": "-", "blind": "-", "cell": "take:lumen_cell:1"},
+    harsh={"on": "up", "perch": "down", "hood": "down"},
+    mind={
+        "modes": ("watch", "avert", "guide", "flare", "doze", "despair"),
+        "hm": {"watch": "watch", "avert": "silence", "guide": "defiant", "flare": "engaged", "doze": "doze", "despair": "despair"},
+        # (sg struggle, sa sag, ey eyes, line gap, gaze, shout)
+        "spec": {"watch": (0.02, 0.05, 1.0, (16.0, 26.0), "human", None),
+                 "avert": (0.08, 0.1, 0.25, (12.0, 20.0), "down", None),
+                 "guide": (0.03, 0.05, 0.9, (10.0, 16.0), "human", None),
+                 "flare": (0.05, 0.0, 1.0, None, "human", None)},
+        "class": {"avert": "resisting", "guide": "resisting"},
+        "scores": "scores", "body_text": "body_text",
+        "events": {
+            "sight": ("flare", 3.0, "%s.sight", [("joy", 0.2, "somebody from outside, in my light"),
+                                                 ("trust", 0.05, "a face that is not theirs")],
+                      ("Somebody walked into my light who was not one of them, and the whole glass lit up with my hoping", 0.2, 0.7)),
+            "blink": (None, 0.0, "%s.blink", [("contentment", 0.05, "the hood came down and let my eyes be")], None),
+            "dark": (None, 0.0, "%s.dark", [("sadness", 0.1, "I could not keep the light"), ("contentment", 0.1, "it is dark, and I may stop")],
+                     ("My eyes gave out and the hall went dark, and I was glad of it", -0.3, 0.6)),
+        },
+        "will": {"avert": "avert", "guide": "guide"},
+        "reads": {"avert": "the charge of her light x (1 - 0.35 avert), and nothing she turns from is reported",
+                  "guide": "the side her eyes slide to (st.gd)"},
+        "readers": {"avert": "Vigil.tick", "guide": "Vigil.tick"},
+        "bg": {"avert": 0.05, "guide": 0.0},
+        "context": ("strain",), "words": {},
+        "pains": "vigil", "persona": "vigil",
+        "lines": ("enter", "watch", "avert", "guide", "flare", "doze", "despair", "panic", "sight", "blink", "dark"),
+    },
+    social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
+    doctrine={"wants": {"archive": 1.3}, "gate": None}, live=False, distressing=True,
 )
