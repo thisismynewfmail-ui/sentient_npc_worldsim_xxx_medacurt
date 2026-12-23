@@ -1,0 +1,28 @@
+# hrun d1-lung-v light 600 :: python3 -B tests/test_hollow_words.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  queued 2026-12-23T11:32:37+00:00
+# start 2026-12-23T11:32:37+00:00 on light5
+ok   server (sentient/hollow/**/*.py: string literals and comments): no forbidden word (176 files, 40481 strings, 3241 comments)
+ok   client (web/js/hollow: string literals): no forbidden word (86 files, 5659 strings, 3330 comments)
+ok   textures.js, its Hollow section (string literals): no forbidden word (1 files, 253 strings, 194 comments)
+ok   docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63030 lines)
+ok   textures.js has its Hollow banner (without it its Hollow strings go unscanned)
+ok   the allow-list reads cleanly (269 entries)
+     564 hit(s) let through by tests/data/words_allow.txt: code 18, pending 2, rules 509, superseded 35
+note 2 line(s) of v1 residue pass until the packages that own them fix them ([pending]): docs/hollow.md:530, sentient/hollow/dev_berth.py:6
+note 3 allow-list entries match nothing any more (remove when convenient): line 347 (sentient/hollow/captive_lines.py), line 349 (sentient/hollow/dev_basic.py), line 353 (web/js/hollow/devpanel.js)
+ok   self-test: the samples go to a folder outside the repository (/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d1-lung-v/hollow_words_2e5k8wsn)
+ok   self-test: sentient/hollow/dev_sample.py: exactly its 15 planted word(s) are reported
+ok   self-test: web/js/hollow/sample.js: exactly its 8 planted word(s) are reported
+ok   self-test: web/js/textures.js: exactly its 1 planted word(s) are reported
+ok   self-test: docs/hollow.md: exactly its 2 planted word(s) are reported
+ok   self-test: docs/hollow-kinds/lavage.md: exactly its 1 planted word(s) are reported
+ok   self-test: docs/factory-design/design/sample.json: exactly its 2 planted word(s) are reported
+ok   self-test: docs/factory-design/ideas/sample.md: exactly its 2 planted word(s) are reported
+ok   self-test: the Hollow section of a textures.js is found
+ok   self-test: an allow-list entry lets through exactly its line's word (30 of 31 left)
+ok   self-test: an entry that matches nothing is found stale
+ok   self-test: an entry too short to anchor a line is refused
+ok   self-test: a scan writes nothing
+
+0 failure(s)  (26.0 s)
+# rc=0  26s (after 0s in the queue)

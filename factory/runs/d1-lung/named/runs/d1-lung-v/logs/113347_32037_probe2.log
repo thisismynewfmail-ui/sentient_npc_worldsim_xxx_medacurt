@@ -1,0 +1,55 @@
+# hrun d1-lung-v light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  queued 2026-12-23T11:33:47+00:00
+# start 2026-12-23T11:34:12+00:00 on light6
+
+== sab tags after decouple only
+sab after decouple {}
+rhythm 0.331747 needs {'pneuma': 0.0, 'rhythm': 0.9093}
+
+== closed form far 1x1200 vs many
+1 {'rh': 0.3, 'per': 14.0, 'ph': 0.25493, 'sync': 1.0} mask 0 line 0.3
+12 {'rh': 0.3, 'per': 14.0, 'ph': 0.25493, 'sync': 1.0} mask 0 line 0.3
+180 {'rh': 0.3, 'per': 14.0, 'ph': 0.25493, 'sync': 1.0} mask 0 line 0.3
+1200 {'rh': 0.3, 'per': 14.0, 'ph': 0.25493, 'sync': 1.0} mask 0 line 0.3
+
+== sessions ending inside a long step
+1 {'rh': 0.30154, 'per': 13.96787, 'ph': 0.43617}
+60 {'rh': 0.30154, 'per': 13.96787, 'ph': 0.43617}
+
+== stutter storm
+stut 1 events [(5006, 'stutter'), (5006, 'stutter'), (5006, 'stutter'), (5006, 'stutter'), (5006, 'stutter'), (5007, 'stutter')] wear jolts {'lung': None}
+both pinned at 1 for 300 s: stutters 1 brk [['w0', 5006.0], ['w1', 5006.0]]
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe2.py", line 21, in go
+    try: f()
+         ~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe2.py", line 54, in stutfar
+    for h in six[:2]: h.set(strike=1.0 if i%2 else 0.0)
+                      ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server/tests/kinds/__init__.py", line 483, in set
+    raise KeyError("%s is no field of a body, a med record, a feeling or a trait (and nothing holds her)" % key)
+KeyError: 'strike is no field of a body, a med record, a feeling or a trait (and nothing holds her)'
+
+== no power, stop, jam, broken
+broken held 6 rh line 0.301023 mask 0 word The lung lies still. | maskw Off. The lung is asleep. | gives 0.000 a game hour running False on None sleep True chores ['regrow'] ph moved False
+failed held 0 rh line 0.301023 mask 0 word Nobody breathes for it: it idles. | maskw Nobody lies here. | gives 0.000 a game hour running True on None sleep False chores [] ph moved True
+stop held 6 rh line 0.301023 mask 0 word The lung lies still. | maskw Off. The lung is asleep. | gives 0.000 a game hour running False on False sleep True chores ['restart'] ph moved False
+jam held 6 rh line 0.301023 mask 0 word The lung lies still. | maskw Off. The lung is asleep. | gives 0.000 a game hour running False on False sleep True chores ['restart'] ph moved False
+empty held 0 rh line 0.301023 mask 0 word Nobody breathes for it: it idles. | maskw Nobody lies here. | gives 0.000 a game hour running True on None sleep False chores [] ph moved True
+
+== junk saves
+   ('s', 'None', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'NoneType\' has no len()")')])
+   ('s', "'x'", 35, 35, '', [('a Hollow device: the procedure', 'AttributeError("\'str\' object has no attribute \'append\'")')])
+   ('s', 'nan', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'float\' has no len()")')])
+   ('s', 'inf', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'float\' has no len()")')])
+   ('s', '-1e+308', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'float\' has no len()")')])
+   ('s', '{}', 35, 35, '', [('a Hollow device: the procedure', 'AttributeError("\'dict\' object has no attribute \'append\'")')])
+   ('s', 'True', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'bool\' has no len()")')])
+   ('s', '-5', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'int\' has no len()")')])
+   ('s', '1e+18', 35, 35, '', [('a Hollow device: the procedure', 'TypeError("object of type \'float\' has no len()")')])
+   ('s', '[None, None, None, None, None, None]', 30, 30, '', [('a Hollow device: the procedure', 'TypeError("\'NoneType\' object is not subscriptable")')])
+   ('s', '[{}, {}, {}, {}, {}, {}]', 35, 35, '', [('a Hollow device: the procedure', "KeyError('on')")])
+   ('s', "[{'on': 1}, {'on': 1}, {'on': 1}, {'on':", 35, 35, '', [('a Hollow device: the procedure', "KeyError('w')")])
+   ('s', "['a', 'a', 'a', 'a', 'a', 'a']", 30, 30, '', [('a Hollow device: the procedure', 'TypeError("string indices must be integers, not \'str\'")')])
+junk cases with errors: 13
+# rc=0  17s (after 25s in the queue)

@@ -1,0 +1,146 @@
+# hrun d1-lung-v light 900 :: python3 -B tests/test_hollow_kind.py --kind lung
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-client  queued 2026-12-23T11:38:22+00:00
+# start 2026-12-23T11:38:22+00:00 on light6
+
+== lung (seed 859545610)
+ok   U1   its own class is registered: dev_lung.Lung (the row's module: dev_lung)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['ease', 'mask', 'per', 'ph', 'pn', 'rh', 'still', 'stut']
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (47 gh in it, let out 15 times, put back 15 times)
+ok   U3   every cap holds at its peak ()
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'mask' reached her 21 times (first in fights + panics + bears it + drifts): feel:fear, mode
+ok   U4   'stutter' reached her 8 times (first in pleads + calls out + despairs + whispers): feel:surprise, memory, mode
+ok   U4   every word it sends is in the table
+ok   U5   fx hollow_strike is sent (pleads + calls out + despairs + whispers)
+ok   U5   the browser knows each of them
+ok   U6   dial (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:lung:1.p.ease (new) 0.6
+ok   U6   unmask (care) is offered in 1 states (a woman out of the world) and does what it says: hive.devices.h1:lung:1.proc.off 0 -> 1; hive.devices.h1:lung:1.proc.s[0].on true -> false; hive.devices.h1:lung:1.proc.s[0].say (new) 1
+ok   U6   free (release) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:lung:1.occ[0] "w0" -> null; hive.devices.h1:lung:1.proc.s[0].t 5001 -> 0; hive.devices.h1:lung:1.proc.s[0].why "fear" -> null
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:lung:1.occ[0] "w0" -> null; hive.devices.h1:lung:1.proc.s[0].t 5001 -> 0; hive.devices.h1:lung:1.proc.s[0].why "fear" -> null
+ok   U6   decouple (sabotage) is offered in 1 states (a woman out of the world) and does what it says: hive.devices.h1:lung:1.proc.off 0 -> 1; hive.devices.h1:lung:1.proc.s[0].on true -> false; hive.devices.h1:lung:1.proc.s[0].say (new) 1
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:lung:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   valve1 (sabotage) is offered in 11 states (empty) and does what it says: hive.devices.h1:lung:1.proc.off (new) 1; hive.devices.h1:lung:1.proc.s (new) [{"on": false, "why": null, "t": 0.0, "w": 0.0}, {"on": f...; hive.devices.h1:lung:1.proc.v (new) [1, 0, 0]
+ok   U6   valve2 (sabotage) is offered in 3 states (empty, in the sequence still) and does what it says: a step of still
+ok   U6   valve3 (sabotage) is offered in 3 states (empty, in the sequence still) and does what it says: a step of still
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['ag', 'bpm', 'mk']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 28 keys in the world and out of it
+ok   U7   vals of nobody: the same 28 keys for an empty focus
+ok   U8   one 395 s step is 395 one-second steps (rested): 82 numbers, 5 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 54 numbers, 6 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 395 s step is 395 one-second steps (worst): 94 numbers, 5 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 66 numbers, 6 of them moved
+ok   U9   7.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 5 sessions the kind itself reads 5 and writes 5 (6 out; with the framework's 5 and 5)
+ok   U-E  pneuma: 0.252 a game hour; the row says 0.042 x 6 (a place)
+ok   U-E  rhythm stands at 0.62 with its places full and at 0.30 empty (the settle's formula, not the row's number)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): pneuma 0.189
+ok   U-E  on a SHED deck it makes x 0.367 (the bank over 0.6): pneuma 0.09238
+ok   U-E  it takes 0.3 of water a game hour (what the women drink left out); the row says 0.05 x 6
+ok   U-E  with the cisterns down to their reserve it makes pneuma 0
+ok   U-E  stopped at mind.fear >= 0.6, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-E  stopped at body.nausea >= 0.4, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-E  stopped at body.spo2 < 94, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-W  strike 1.0 against 0.0 (synchrony 1 - 0.6 strike, over the ring; the rhythm never under 0.3): line rhythm 0.3 against 0.6414; change of dev.proc.brk[0][1] 5001 against 0; change of dev.proc.brk[1][1] 5001 against 0
+ok   U-W  out of the world strike is mind.bg's 0.05: line rhythm 0.6199, and 0.6222 in it at that will
+ok   U-C  chores in a factory hive: regrow, repair, restart, service
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:lung:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:lung:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:lung:1.fault true -> false; hive.devices.h1:lung:1.fault_t (gone) 5000.0; hive.devices.h1:lung:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:lung:1.proc.off (new) 0; hive.devices.h1:lung:1.proc.s (new) [{"on": false, "why": null, "t": 0.0, "w": 0.0}, {"on": f...; hive.devices.h1:lung:1.proc.v (new) [0, 0, 0]
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:lung:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 6 modes is reached by her own scores: breathe (fights + panics + bears it + drifts), strike (fights + panics + bears it + drifts), stutter (goes along + remembers + is bored + goes numb), drift (fights + panics + bears it + drifts), endure (fights + panics + bears it + drifts), despair (pleads + calls out + despairs + whispers)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   3 places it touches her, none of them intimate: ['head', 'l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  its log lines are written out: ['stilled', 'strike', 'stutter']
+ok   OWN  small hall: she sits where her throne is drawn (off by 0.000 m, 0.000 rad)
+ok   OWN  medium hall: she sits where her throne is drawn (off by 0.000 m, 0.000 rad)
+ok   OWN  large hall: she sits where her throne is drawn (off by 0.000 m, 0.000 rad)
+ok   OWN  six rested women: six masks on (bits 0b111111)
+ok   OWN  pneuma of six pacers over 6 game hours: got 1.512, want 1.512 (off by +0, allowed 0.04536)
+ok   OWN  their rhythm at nerve 0.5 and no fear: 0.4 + 0.6 x 0.5: got 0.6975, want 0.7 (off by -0.0025, allowed 0.014)
+ok   OWN  the rhythm of two pacers: half a ring's (0.7 x 2/4): got 0.347899, want 0.35 (off by -0.002101, allowed 0.0105)
+ok   OWN  fear costs the rhythm: 0.625 with six frightened pacers, 0.700 calm
+ok   OWN  one woman alone against the ring: a dent, no stutter
+ok   OWN  the synchrony with one of six striking: 1 - 0.6/6: got 0.9, want 0.9 (off by +0, allowed 0.0009)
+ok   OWN  a second 35 s after the first is no stutter
+ok   OWN  two inside 30 s: exactly one stutter and one hollow_strike (1)
+ok   OWN  the hive's rhythm falls to its floor at once: got 0.3, want 0.3 (off by +0, allowed 0.006)
+ok   OWN  a third joins while it chokes: still the one stutter, rhythm still at its floor
+ok   OWN  the log names the one who began it, not the one who joined
+ok   OWN  the two who stood together are bound by it
+ok   OWN  minutes later the ring has found its rhythm again (0.69)
+ok   OWN  fear 0.70: her mask lifts by itself
+ok   OWN  ... and lies on her face again once she is calm and well
+ok   OWN  nausea 0.45: her mask lifts by itself
+ok   OWN  ... and lies on her face again once she is calm and well
+ok   OWN  her blood oxygen sinking a quarter a second: never under 94 while masked (lowest 94.58)
+ok   OWN  unmask: her mask is off (ok)
+ok   OWN  it stays off until a Wright comes: the chore is open
+ok   OWN  a Wright lays it on again
+ok   OWN  no valve turns while the masks are coupled
+ok   OWN  still the lung: decouple (The masks lift away, all of them. The lung loses its count.)
+ok   OWN  still the lung: valve1 (The first pipe goes slack.)
+ok   OWN  still the lung: valve2 (The second pipe goes slack.)
+ok   OWN  still the lung: valve3 (The great sacs sink and lie still. All over the hive something stops to listen.)
+ok   OWN  stilled: pneuma 0.00 and rhythm 0.30 at their floors
+ok   OWN  both lines carry the player's tag (F1(1)): ['line:pneuma', 'line:rhythm']
+ok   OWN  and stay there
+ok   OWN  nobody in her throne is touched by it
+ok   OWN  a Wright starts it again
+ok   OWN  eased to 0.6: the factory's rhythm x0.9: got 0.62775, want 0.63 (off by -0.00225, allowed 0.0126)
+ok   OWN  and her own breath as it was (12.5, 13.0 a minute)
+ok   OWN  F5: no verb named follow
+ok   OWN  F5: no exposure named paced
+ok   OWN  F5: the module writes nothing at all to her body
+ok   OWN  F5: no offered verb raises her breathing (unmask, decouple, valve1, valve2, valve3)
+ok   lung (seed 859545610): 138 ok, 0 failed, 1 skipped, 14.9 s (OWN 8.71, U-W 1.67, U-E 1.44)
+# rc=0  106s (after 0s in the queue)

@@ -1,0 +1,26 @@
+# hrun d1-lung-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe1.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  queued 2026-12-23T11:32:57+00:00
+# start 2026-12-23T11:33:03+00:00 on light5
+
+== vines
+masks on: eco.pacers 6.0 worn 0b111111
+decouple True
+decoupled: eco.pacers (what the vines get) 6.0 panel vines x1.00 worn 0 beds edge 0.0
+valve1 True
+valve2 True
+valve3 True
+stilled: eco.pacers 6.0 panel vines x1.00
+
+== tags on a partial still
+before {'pneuma': 1.0, 'rhythm': 0.687}
+decouple True ok The masks lift away, all of them. The lung loses its count.
+tags after decouple: None
+8 gh.. after {'pneuma': 0.84, 'rhythm': 0.3} tags None
+
+== after a restart
+holds [{'line': 'rhythm', 'deck': None, 'src': 'h1:lung:1', 'eff': 'line_zero:rhythm:2', 'floor': 0.3, 'until': 5105.0, 'by': 'p'}, {'line': 'pneuma', 'deck': None, 'src': 'h1:lung:1', 'eff': 'line_zero:pneuma:2', 'floor': 0.0, 'until': 5105.0, 'by': 'p'}]
+restart True
+holds after a Wright [{'line': 'rhythm', 'deck': None, 'src': 'h1:lung:1', 'eff': 'line_zero:rhythm:2', 'floor': 0.3, 'until': 5105.0, 'by': 'p'}, {'line': 'pneuma', 'deck': None, 'src': 'h1:lung:1', 'eff': 'line_zero:pneuma:2', 'floor': 0.0, 'until': 5105.0, 'by': 'p'}]
+after restart: rhythm 0.3 pneuma 0.0 word It draws one breath for two of theirs, 10.2 s long. gives 0.252 a game hour rhythm0 0.6107479359406278 mask 6
+rhythm rises after 100 s; hold was 100 s
+# rc=0  10s (after 6s in the queue)

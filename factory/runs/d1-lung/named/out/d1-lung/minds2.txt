@@ -1,0 +1,1 @@
+d1-lung test_hollow_minds2 rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/logs/095622_9008_test_hollow_minds2.log

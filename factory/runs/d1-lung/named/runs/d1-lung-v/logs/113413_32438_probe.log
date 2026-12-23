@@ -1,0 +1,481 @@
+# hrun d1-lung-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-client /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/verify/probe_tail.mjs
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-client  queued 2026-12-23T11:34:13+00:00
+# start 2026-12-23T11:34:13+00:00 on light4
+{
+ "kind": "lung",
+ "small": {
+  "variant": "lung",
+  "origin": [
+   -4.5,
+   0,
+   -2.5
+  ],
+  "f": 3,
+  "wheels": [
+   [
+    -1.94,
+    1.18,
+    -0.15
+   ],
+   [
+    -6.81,
+    1.18,
+    -5.08
+   ],
+   [
+    -6.35,
+    1.18,
+    0.46
+   ]
+  ],
+  "service": {
+   "row": [
+    "valve",
+    [
+     0.17,
+     1.18,
+     -1.94
+    ]
+   ],
+   "at": [
+    -6.44,
+    1.18,
+    -2.67
+   ],
+   "stand": [
+    -1,
+    0,
+    0
+   ],
+   "offWheel0": 2.43
+  },
+  "pickThrones": [
+   2.11,
+   2.02,
+   1.98,
+   2.11,
+   2.07,
+   1.98
+  ],
+  "lungHalf": [
+   1.27,
+   2.11
+  ],
+  "pickBox": [
+   -2.6,
+   4.4,
+   -2.2,
+   2.6,
+   9.4,
+   2.2
+  ],
+  "masks": [
+   4.5,
+   5.5,
+   4.9,
+   4.5,
+   5.5,
+   4.9
+  ],
+  "near": {
+   "draws": 13,
+   "tris": 29504,
+   "batched": false,
+   "batchTris": 0
+  },
+  "nearTier": 0,
+  "tiers": [
+   [
+    20,
+    0,
+    13,
+    29504,
+    [
+     0
+    ]
+   ],
+   [
+    40,
+    0,
+    13,
+    29504,
+    [
+     0
+    ]
+   ],
+   [
+    60,
+    0,
+    13,
+    29504,
+    [
+     0
+    ]
+   ],
+   [
+    75,
+    1,
+    4,
+    3116,
+    [
+     0
+    ]
+   ],
+   [
+    100,
+    1,
+    4,
+    3116,
+    [
+     0
+    ]
+   ],
+   [
+    125,
+    1,
+    4,
+    3116,
+    [
+     0.18
+    ]
+   ],
+   [
+    140,
+    2,
+    0,
+    0,
+    [
+     0.24
+    ]
+   ],
+   [
+    170,
+    2,
+    0,
+    0,
+    [
+     0.24
+    ]
+   ]
+  ],
+  "states": {
+   "run": {
+    "phMoved": -0.8,
+    "swing": 0.2,
+    "light": [
+     1.36,
+     1.7
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "pw0": {
+    "phMoved": 0.2,
+    "swing": 0.009,
+    "light": [
+     0.04,
+     0.14
+    ],
+    "pwK": 0.1,
+    "glowK": 0.1
+   },
+   "pw01": {
+    "phMoved": 0.2,
+    "swing": 0.014,
+    "light": [
+     0.1,
+     0.21
+    ],
+    "pwK": 0.32,
+    "glowK": 0.32
+   },
+   "off": {
+    "phMoved": 0,
+    "swing": 0,
+    "light": [
+     0.34,
+     0.34
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "still": {
+    "phMoved": 0,
+    "swing": 0,
+    "light": [
+     0.34,
+     0.34
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "stutterNoPower": {
+    "phMoved": 0.118,
+    "swing": 0.2,
+    "light": [
+     0.87,
+     1.09
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "rh1": {
+    "phMoved": -0.762,
+    "swing": 0.2,
+    "light": [
+     1.63,
+     2.04
+    ],
+    "pwK": 1,
+    "glowK": 1
+   }
+  },
+  "looks": {
+   "membrane": false,
+   "breath": false,
+   "lk_hue": true,
+   "lk_light": true,
+   "lk_membrane": true
+  },
+  "errs": []
+ },
+ "large": {
+  "variant": "lung:L",
+  "origin": [
+   -6.5,
+   0,
+   -3.5
+  ],
+  "f": 3,
+  "wheels": [
+   [
+    -1.93,
+    1.18,
+    -0.17
+   ],
+   [
+    -9.96,
+    1.18,
+    -7.38
+   ],
+   [
+    -9.36,
+    1.18,
+    0.86
+   ]
+  ],
+  "service": {
+   "row": [
+    "valve",
+    [
+     0.17,
+     1.18,
+     -1.94
+    ]
+   ],
+   "at": [
+    -8.44,
+    1.18,
+    -3.67
+   ],
+   "stand": [
+    -1,
+    0,
+    0
+   ],
+   "offWheel0": 4.01
+  },
+  "pickThrones": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "lungHalf": [
+   1.76,
+   3.16
+  ],
+  "pickBox": [
+   -2.6,
+   4.4,
+   -2.2,
+   2.6,
+   9.4,
+   2.2
+  ],
+  "masks": [
+   4.5,
+   5.5,
+   4.9,
+   4.5,
+   5.5,
+   4.9
+  ],
+  "near": {
+   "draws": 13,
+   "tris": 30590,
+   "batched": false,
+   "batchTris": 0
+  },
+  "nearTier": 0,
+  "tiers": [
+   [
+    20,
+    0,
+    13,
+    30590,
+    [
+     0
+    ]
+   ],
+   [
+    40,
+    0,
+    13,
+    30590,
+    [
+     0
+    ]
+   ],
+   [
+    60,
+    0,
+    13,
+    30590,
+    [
+     0
+    ]
+   ],
+   [
+    75,
+    1,
+    4,
+    3116,
+    [
+     0
+    ]
+   ],
+   [
+    100,
+    1,
+    4,
+    3116,
+    [
+     0
+    ]
+   ],
+   [
+    125,
+    1,
+    4,
+    3116,
+    [
+     0.18
+    ]
+   ],
+   [
+    140,
+    2,
+    0,
+    0,
+    [
+     0.24
+    ]
+   ],
+   [
+    170,
+    2,
+    0,
+    0,
+    [
+     0.24
+    ]
+   ]
+  ],
+  "states": {
+   "run": {
+    "phMoved": -0.8,
+    "swing": 0.2,
+    "light": [
+     1.36,
+     1.7
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "pw0": {
+    "phMoved": 0.2,
+    "swing": 0.01,
+    "light": [
+     0.04,
+     0.14
+    ],
+    "pwK": 0.19,
+    "glowK": 0.19
+   },
+   "pw01": {
+    "phMoved": 0.2,
+    "swing": 0.015,
+    "light": [
+     0.1,
+     0.21
+    ],
+    "pwK": 0.32,
+    "glowK": 0.32
+   },
+   "off": {
+    "phMoved": 0,
+    "swing": 0,
+    "light": [
+     0.34,
+     0.34
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "still": {
+    "phMoved": 0,
+    "swing": 0,
+    "light": [
+     0.34,
+     0.34
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "stutterNoPower": {
+    "phMoved": -0.743,
+    "swing": 0.2,
+    "light": [
+     0.87,
+     1.09
+    ],
+    "pwK": 1,
+    "glowK": 1
+   },
+   "rh1": {
+    "phMoved": -0.8,
+    "swing": 0.2,
+    "light": [
+     1.63,
+     2.04
+    ],
+    "pwK": 1,
+    "glowK": 1
+   }
+  },
+  "looks": {
+   "membrane": false,
+   "breath": false,
+   "lk_hue": true,
+   "lk_light": true,
+   "lk_membrane": true
+  },
+  "errs": []
+ }
+}
+
+
+# rc=0  7s (after 0s in the queue)

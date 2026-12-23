@@ -1,0 +1,48 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:43:03.682Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {},
+ "rows": {},
+ "panels": {
+  "lung": {
+   "t_machine": {
+    "ok": true,
+    "pv": 2,
+    "state": "t_machine"
+   },
+   "t_hive": {
+    "ok": true,
+    "pv": 2,
+    "state": "t_hive"
+   },
+   "t_tamper": {
+    "ok": true,
+    "pv": 2,
+    "state": "t_tamper"
+   },
+   "t_looks": {
+    "ok": true,
+    "pv": 2,
+    "state": "t_looks"
+   }
+  }
+ },
+ "fx": null,
+ "together": null,
+ "layouts": {},
+ "summary": {
+  "programs": 41,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 37
+ }
+}

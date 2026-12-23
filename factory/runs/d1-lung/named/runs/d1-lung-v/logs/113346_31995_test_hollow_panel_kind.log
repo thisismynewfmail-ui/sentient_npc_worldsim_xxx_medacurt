@@ -1,0 +1,71 @@
+# hrun d1-lung-v light 900 :: python3 -B tests/test_hollow_panel_kind.py --kind lung
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-lung-server  queued 2026-12-23T11:33:46+00:00
+# start 2026-12-23T11:33:46+00:00 on light5
+== lung (sentient.hollow.dev_lung), seed 859545610
+ok   lung has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_lung)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 2a21ff4d, 31 widgets: {'button': 1, 'dial': 1, 'flow': 1, 'gauge': 3, 'lamp': 2, 'list': 2, 'log': 1, 'meter': 4, 'note': 2, 'readout': 3, 'ring': 1, 'section': 0, 'seq': 3, 'series': 1, 'slotmap': 1, 'spark': 2, 'vitals': 1, 'wave': 2}
+     verbs: {'care': ['dial', 'unmask'], 'hive': ['restart'], 'release': ['free', 'override'], 'sabotage': ['decouple', 'ov_open', 'ov_push', 'valve1', 'valve2', 'valve3']}
+     effects: {'decouple': '(step)', 'valve1': '(step)', 'valve2': '(step)', 'valve3': 'line_zero:pneuma:2', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.ease at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.6']
+ok   care     unmask    at 0 in held    -> ok "The mask lifts. She breathes the hall's air."
+ok   release  free      at 1 in held    -> ok 'She is free of it.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   sabotage decouple  at None in tamper  -> ok 'The masks lift away, all of them. The lung loses its count.'; record lv 0.0 fx (step)
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage valve1    at None in tamper  -> ok 'The first pipe goes slack.'; record lv 0.0 fx (step)
+ok   sabotage valve2    at None in tamper  -> ok 'The second pipe goes slack.'; record lv 0.0 fx (step)
+ok   sabotage valve3    at None in tamper  -> ok 'The great sacs sink and lie still. All over the hive something stops to listen.'; alarm +0.10; record lv 0.0 fx line_zero:pneuma:2 until +100 s; log ['The third pipe closed. The lung is still']
+[hollow] a panel verb refused on lung (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 9}))
+ok   a creative (unseen) player: 3 sabotages answered Counter({'ok': 3}), no alarm, no record
+     [verbs 1.5 s]
+-- words
+ok   I-WORDS: 585 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 10431 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.408, 6), 'machine': (0.105, 1), 'hive': (0.082, 1), 'tamper': (0.089, 1), 'looks': (0.018, 0)}
+ok   live: the message after 5 s, held tab: 1233 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 411 bytes <= 1536
+     [size 0.6 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 2.7 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 60 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.4 s]
+-- walks
+[hollow] a panel verb refused on lung (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on lung (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 859545610: {'verb': 366, 'ok': 280, 'out_offered': 2155, 'fill': 65, 'lever': 44, 'refused': 86, 'work': 181, 'junk': 117, 'quiet': 66, 'none': 61}
+     [walks 16.6 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: lung out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: lung out after 1 of its steps (['unmask']): no worse ([])
+ok   I-PREFIX: lung out after 2 of its steps (['unmask', 'free']): no worse ([])
+ok   I-PREFIX ran on 3 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: lung's release sequence driven step by step frees her (driven)
+     [prefix 1.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.2 s]
+-- care
+ok   I-CARE: 4 offered verbs against their twins over their windows: nobody worse
+     [care 7.2 s]
+-- browser
+ok   the browser draws every widget of every tab (102; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (7 acts of 5 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.8 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== lung: 1 FAILED in 33.2 s
+FAILED ['lung']: 1 kinds in 33.2 s (lung)
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.408, 6), 'machine': (0.105, 1), 'hive': (0.082, 1), 'tamper': (0.089, 1), 'looks': (0.018, 0)}
+# rc=1  38s (after 0s in the queue)

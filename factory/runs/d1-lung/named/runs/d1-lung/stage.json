@@ -1,0 +1,36 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-lung",
+   "title": "WP-D1.2 `lung` - Choir Lung",
+   "device": "lung",
+   "notes": true,
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). BINDING for builder, repairer and every verifier, read in full: runs/d1-lung/from_coordinator.md and runs/d1-lung/from_main/coordinator_look.md (the main coordinator's look at the pictures: each point is fixed, or is a finding; the mask must be an unmistakable breathing mask, never a thing put into her mouth), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137 and 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own subfolder of it (d1-lung-private/ for builder and repairers, d1-lung-v-<lens>/ or d1-lung-rv<n>/ for verifiers), never at its top level or in another agent's folder. Never push: this machine's coordinator does."
+  }
+ },
+ "id": "d1-lung",
+ "run": "wf_5e4a0809-8fd",
+ "started": "2026-12-23T12:42:53.692Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "aea2e17db9691b6ea",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-lung",
+ "head": "7b7616461f53f555e030158ec839367b0752f8fa",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:20Z"
+}

@@ -1,0 +1,8 @@
+# hrun d1-lung-v browser 900 :: node tools/hollow_people_gallery.mjs --only holds --port 8876 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/v/people
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/v/copy  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/v/copy  queued 2026-12-23T11:40:18+00:00
+# start 2026-12-23T11:40:18+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/v/people
+poses: 31 registered (carousel shelfward lavage drover consoler mimic lexicon ignition lung orrery spinneret thorn bellows bloom orchard arbour healer inmost lattice murmur galvanic stepmill galley yoke palate somnarium mindseye mirrorhands throatway vigil ganglion); kinds seating someone: 40
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/v/people/hollow_holds.png  (143 rows)
+browser console clean
+# rc=0  435s (after 1s in the queue)
