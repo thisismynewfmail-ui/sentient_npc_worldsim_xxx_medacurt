@@ -7,7 +7,7 @@ import { SEATS, c01, recline, face, gaze, flinch, kickEnv, registerPose } from '
 export const LEAN = 0.35;                                   // how far the fold's chair leans back (rad)
 // where her closed hands lie, in HER SEAT'S FRAME (x to her right, y up from the seat, z behind her): the ends of the
 // troughs. kind_palate.js grows its troughs through these same points
-export const TROUGH = Object.freeze({ x: 0.3, y: 0.29, z: -0.13 });
+export const TROUGH = Object.freeze({ x: 0.42, y: 0.335, z: -0.12 });
 export const STEP = Object.freeze({ y: -0.17, z: -0.62 });  // under her soles
 
 // ---- a hand on a point: person.js's arm (the shoulder turned Z, X, Y; the elbow bends about X) solved in closed form after
@@ -28,12 +28,12 @@ function reach(p, o, C, side) {
   if (e > 2.4) e = 2.4;
   const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
   let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 24; i++) {
     x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
     const r = x2 / wz;
     if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
     y = r > 0 ? 1.22 : -1.22;
-    z += (x2 > 0 ? 1 : -1) * 0.1;
+    z += (x2 > 0 ? 1 : -1) * 0.02;
   }
   const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;
   z = z > zMax ? zMax : z < zMin ? zMin : z;

@@ -96,7 +96,7 @@ class Palate(Kind):
 
     # ------------------------------------------------------------------------------------------------ its records
     def st0(self, dev):
-        return {"on": True, "bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0, "clue": 0}
+        return {"on": True, "bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0, "salt": 0, "clue": 0}
 
     def body_at(self, dev, slot, n=None):
         a, f = dev["a"], int(dev.get("f", 0)) & 3
@@ -197,6 +197,7 @@ class Palate(Kind):
         st["bt"] = round(p["bt"], 3)
         st["home"] = 1 if p["home"] and not st.get("sour") else 0
         st["gel"] = round(clamp(f_(hive["eco"]["stock"].get("gel")) / max(1.0, ECO.cap_of(hive, "gel"))), 2)      # (gel goes by vein: no tray)
+        st["salt"] = int(f_((dev.get("tray") or {}).get("salt")))
         st["cup"] = 1 if held and p["run"] > 0 and CUP[0] <= p["bt"] < CUP[1] and self.offers(dev, now) else 0
         return shown(dev, KS.spec(KIND)["st"])
 
