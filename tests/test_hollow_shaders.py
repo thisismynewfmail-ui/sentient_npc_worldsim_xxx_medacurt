@@ -1,7 +1,7 @@
 """The Hollow devices' shaders in a real browser (CLIENT 11.2; plan WP-10): headless Chromium on SwiftShader, the page
 serving web/ as the galleries do, every device program compiled and drawn:
 
-  * the 14 kinds of today through DeviceVisuals on materials v2 (occupied, near and far), the warm-up scene of every
+  * every kind of the tree through DeviceVisuals on materials v2 (occupied, near and far), the warm-up scene of every
     program form compiled with renderer.compileAsync, and every part of the library drawn with the material it is
     made for (lit, the BREATHE / PERI / SKIN / SWAY / GROW / BATCH variants, glass and membranes in both passes, fluids,
     veins, glyph bands and plaques, haze, corona, filaments, the crowd's boxes, points);
@@ -17,7 +17,8 @@ serving web/ as the galleries do, every device program compiled and drawn:
     alone, the lamps breathe with the Lung (+/-5 %), nothing changes above the surface's band or with the effect off,
     and one frame's step of the effect (0.02) changes a pixel by at most a few levels.
 
-    python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
+    python tests/test_hollow_shaders.py [--kinds <key>[,<key>]]     (these kinds alone: near, far, compiled, covering pixels)
+    (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
 """
 import json
 import os
@@ -43,11 +44,11 @@ PAGE_JS = r"""
 import * as THREE from 'three';
 import * as B from '/js/hollow/biomech.js';
 import * as M from '/js/hollow/bmat.js';
-import { DeviceVisuals, DEVICE_KINDS } from '/js/hollow/devices.js';
+import { DeviceVisuals, DEVICE_KINDS, V1_KINDS, kindMeta } from '/js/hollow/devices.js';
 import { glyphLine } from '/js/hollow/panel_math.js';
 import { makeChunkMaterials } from '/js/world.js';
 
-export async function run(reg) {
+export async function run(reg, only) {
   const out = { errs: [], gl: [] };
   const canvas = document.getElementById('g');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
@@ -57,7 +58,7 @@ export async function run(reg) {
   const gl = renderer.getContext();
   const glErr = (phase) => { const e = gl.getError(); if (e) out.gl.push([phase, e]); };
 
-  // ---------------------------------------------------------------- 1. the 14 kinds of today through DeviceVisuals
+  // ---------------------------------------------------------------- 1. every kind of the tree through DeviceVisuals
   const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const world = { chunks, listeners: [],
@@ -74,12 +75,16 @@ export async function run(reg) {
   const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
   const ST = { berth: { fog: 0.7, on: 1 }, frame: { gem: 0.6, gk: 'gem_emerald', flow: 0.8, on: 1 }, cocoon: { grow: 0.7, cr: 7 }, cradle: { on: 1 }, organ: { hum: 0.75, n: 3 },
     dynamo: { spin: 0.6, n: 3 }, maw: { busy: 1 }, echo: { on: 1 }, memory: { on: 1, img: ['town', 'face'] }, vine: { pods: 0.8 }, skinvat: { grow: 0.6 }, loom: { on: 1 } };
-  const placed = [];
-  DEVICE_KINDS.forEach((k, i) => {
-    const x = 2 + i * 4, z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
+  const placed = [], made = new Map();                       // (made: program -> the kind that first drew with it)
+  // (the 14 of v1 4 m apart as ever; every other kind on the tree - a machine may be 20 m long - 40 m from the next, in its
+  // own demo state; with --kinds those named and nothing else)
+  let nx = 2;
+  DEVICE_KINDS.filter((k) => !only || only.includes(k)).forEach((k) => {
+    const M = kindMeta(k), old = V1_KINDS.includes(k), x = nx + (old ? 0 : 20), z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) world.put(x + dx, 39, z + dz, idOf('hollow_deck'));
-    world.put(x, y, z, idOf('hdev_' + k), 1, { type: 'hdev', kind: k, dev: 'h1:' + k + ':1', v: 1, f: 1, occ: ['n_' + k], pw: 0.9, st: ST[k] || {}, cfg: { glow: '#5dff8a', fog: 0.5 } });
+    world.put(x, y, z, idOf('hdev_' + k), 1, { type: 'hdev', kind: k, dev: 'h1:' + k + ':1', v: 1, f: 1, occ: old ? ['n_' + k] : M.seats.map((_, s) => 'n_' + k + s), pw: 0.9, st: ST[k] || (old ? {} : (M.demo || {}).st || {}), g: old ? undefined : (M.demo || {}).g, cfg: { glow: '#5dff8a', fog: 0.5 } });
     placed.push([k, x, y, z]);
+    nx += old ? 4 : 40;
   });
   let D = null;
   try {
@@ -89,9 +94,14 @@ export async function run(reg) {
     const kinds = {}, kpix = {}, pa = new Uint8Array(320 * 240 * 4), pb = new Uint8Array(320 * 240 * 4);
     for (const [k, x, y, z] of placed) {
       kinds[k] = 0;
+      // (a big machine's middle is not its anchor: the camera on what it is, back as far as its pick boxes reach)
+      const d0 = D.devAt(x, y, z), old = V1_KINDS.includes(k), M = kindMeta(k);
+      const mx = old || !d0 ? x + 0.5 : d0.mid.x, my = old || !d0 ? y : d0.mid.y - 1, mz = old || !d0 ? z : d0.mid.z;
+      const back = old ? 0 : Math.max(0, ...(M.pick || []).map((b) => Math.max(...b.map(Math.abs)))) * 0.8;
       for (const [dist, el] of [[4, 1.6], [40, 6]]) {
-        camera.position.set(x + 0.5 + dist * 0.5, y + el, z + dist); camera.lookAt(x + 0.5, y + 1, z + 0.5); camera.updateMatrixWorld();
+        camera.position.set(mx + dist * 0.5, my + el, mz + dist + back); camera.lookAt(mx, my + 1, mz + (old ? 0.5 : 0)); camera.updateMatrixWorld();
         for (let f = 0; f < 4; f++) { D.update(1 / 30, camera); renderer.render(scene, camera); }
+        for (const p of renderer.info.programs) if (!made.has(p)) made.set(p, k);
         if (dist !== 4) continue;
         const d = D.devAt(x, y, z);
         kinds[k] = d && d.vis ? d.vis.grp.children.length : 0;
@@ -110,10 +120,15 @@ export async function run(reg) {
       }
     }
     out.kinds = kinds;
+    out.stubs = DEVICE_KINDS.filter((k) => kindMeta(k).stub);
     out.kindPix = kpix;
     out.kindErrs = [...D._errs.keys()];
+    // (what a factory kind draws with that no v1 kind does: [its key, the program's own words])
+    out.added = [...made].filter(([, k]) => !V1_KINDS.includes(k)).map(([p, k]) => [k, String(p.cacheKey).split(',').filter((w) => /[A-Za-z]/.test(w) && !/^(false|true|srgb|highp|onBefore.*)$/.test(w)).join(' ') + ' #' + String(p.cacheKey).split(',').slice(-4, -2).join(' ')]);
   } catch (e) { out.kindsFatal = String(e.stack || e).slice(0, 900); }
   glErr('kinds');
+
+  if (only) { out.only = only; out.programs = renderer.info.programs.length; out.finalGl = gl.getError(); return out; }
 
   // ---------------------------------------------------------------- 2. the warm-up scene: every program form, compiled
   const m = D ? D.S.m : M.makeMaterials(M.makeUniforms(), M.deviceTextures());
@@ -371,7 +386,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-const [ROOT, PORT, REGFILE] = process.argv.slice(2);
+const [ROOT, PORT, REGFILE, ONLY] = process.argv.slice(2);
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { console.log(JSON.stringify({ skip: 'Playwright is not installed for Node' })); process.exit(0); }
 const PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script></head>'
@@ -397,7 +412,7 @@ try {
   page.on('pageerror', (e) => out.console.push('pageerror: ' + String(e.message).slice(0, 400)));
   await page.goto('http://127.0.0.1:' + PORT + '/');
   const reg = JSON.parse(fs.readFileSync(REGFILE, 'utf8'));
-  out.res = await page.evaluate(async (r) => { const mod = await import('/__shaders.mjs'); return mod.run(r); }, reg);
+  out.res = await page.evaluate(async ([r, only]) => { const mod = await import('/__shaders.mjs'); return mod.run(r, only); }, [reg, ONLY ? ONLY.split(',') : null]);
 } catch (e) { out.fatal = String(e.stack || e).slice(0, 1500); }
 if (browser) await browser.close();
 srv.close();
@@ -427,6 +442,8 @@ def free_port():
 
 def main():
     t0 = time.time()
+    from hollowstand import kinds_asked
+    keys = kinds_asked()
     node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
     if not node:
         print("skipped: Node.js is not installed")
@@ -441,7 +458,8 @@ def main():
             f.write('{"type": "module"}')
         with open(os.path.join(tmp, "reg.json"), "w") as f:
             json.dump(registry(), f)
-        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), ROOT, str(free_port()), os.path.join(tmp, "reg.json")],
+        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), ROOT, str(free_port()), os.path.join(tmp, "reg.json")]
+                           + ([",".join(keys)] if keys else []),
                            capture_output=True, text=True, timeout=600, cwd=ROOT)
         try:
             out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -464,20 +482,28 @@ def main():
     shader_console = [l for l in out["console"] if ("shader" in l.lower() or "program" in l.lower() or "glsl" in l.lower())
                       and "KHR_parallel_shader_compile" not in l]                  # (SwiftShader compiles in turn: a note, no fault)
     check(not shader_console, "nothing about a shader or a program in the console (%s)" % shader_console[:3])
-    check(res["programs"] <= 32, "every device material and variant makes at most 32 programs (%d, over the 14 kinds, the warm-up scene and every part)"
-          % res["programs"])
+    check(res["programs"] <= 32, "every device material and variant makes at most 32 programs (%d, over %s)"
+          % (res["programs"], ", ".join(keys) if keys else "every kind of the tree, the warm-up scene and every part"))
+    if res.get("added"):
+        print("     programs first drawn by a factory kind: %s" % ", ".join("%s (%s)" % tuple(x) for x in res["added"]))
     print("     programs: %s" % ", ".join(res.get("programNames") or []))
 
-    # 2. the 14 kinds of today on materials v2
+    # 2. every kind on materials v2 (the 14 of v1 and the factory's 33; a client stub draws its placeholder)
     kinds = res.get("kinds") or {}
-    check(not res.get("kindsFatal") and len(kinds) >= 14 and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
-          "the 14 kinds of today build and draw through materials v2, near and far (%s)" % (res.get("kindsFatal") or res.get("kindErrs") or kinds))
+    least = len(keys) if keys else 14
+    check(not res.get("kindsFatal") and len(kinds) >= least and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
+          "%s build and draw through materials v2, near and far (%s)" % (", ".join(keys) if keys else "the %d kinds of the tree" % len(kinds), res.get("kindsFatal") or res.get("kindErrs") or kinds))
     kp = res.get("kindPix") or {}
     dark = {k: v for k, v in kp.items() if v["px"] < 200 or v["draws"] <= 0 or v["tris"] <= 0}
-    check(len(kp) >= 14 and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
+    check(len(kp) >= least and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
           % (dark or "least %d px" % min(v["px"] for v in kp.values())))
     print("     per kind near (pixels covered of 320 x 240, draws, triangles): %s"
           % ", ".join("%s %d/%d/%d" % (k, v["px"], v["draws"], v["tris"]) for k, v in sorted(kp.items())))
+    if [k for k in kinds if k in (res.get("stubs") or [])]:
+        print("     (still a client stub, its placeholder drawn: %s)" % ", ".join(k for k in kinds if k in res["stubs"]))
+    if keys:
+        print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs (--kinds: these kinds alone)" % (time.time() - t0))
+        return 1 if FAILS else 0
     check(not res.get("warmFatal") and res.get("warm", 0) >= 28, "the warm-up scene of every program form compiles with compileAsync (%s objects%s)"
           % (res.get("warm"), "; " + res["warmFatal"] if res.get("warmFatal") else ""))
 
