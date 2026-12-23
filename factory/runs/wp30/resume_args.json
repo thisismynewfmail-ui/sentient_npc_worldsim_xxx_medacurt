@@ -1,0 +1,14 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "wp30",
+   "title": "WP-30 Wiring and world tests (FRAME, I-E)",
+   "notes": true,
+   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md.",
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKK4N1zTca92zEzVcDN"
+}

@@ -1,0 +1,32 @@
+diff --git a/tests/test_hollow_factory_world.py b/tests/test_hollow_factory_world.py
+index 8c31b0cb..fad9a2cb 100644
+--- a/tests/test_hollow_factory_world.py
++++ b/tests/test_hollow_factory_world.py
+@@ -1226,6 +1226,7 @@ def unit(only=None):
+ SPECS = (("small", "labor"), ("large", "harvest"), ("medium", "choir"))     # what the world holds, in the order founded
+ FAST = 40.0                     # the clock of the two game days (as asleep)
+ STAFF, STOCK = 0.10, 0.15       # how near the twins must be: the share of a hive's women at work, a stock's share of its cap
++LOOSE = 0.10                    # ... and the share of its women it may leave loose in its halls, in the mean of a day
+ NEAR_MS, FAR_MS = 8.0, 12.0     # B6 (economy_minds.md 9.2): one beat of a hive the player is in, of one far off
+ 
+ 
+@@ -1614,6 +1615,8 @@ def world(seed=4242, live="v1", keep=False):
+                   "fallback, nobody dead, nobody held failing (%s)" % (size, {k: v[:3] for k, v in b.bad.items()}))
+             dark = sum(1 for r in b.rows if r["failed"])
+             check(dark <= 0.2 * len(b.rows), "W2 ... its decks lit (%d of %d samples with one dark)" % (dark, len(b.rows)))
++            check(b.mean("loose", 24.0) <= LOOSE, "W2 ... its women held, resting, on their way or in a pen, not left in the corridors "
++                  "(%.0f %% loose in the mean of the second day)" % (100 * b.mean("loose", 24.0)))
+         names = {"hollow:plan": "the plan", "hollow:levels": "the levels", "hollow:moves": "who is on her way", "hollow:bud": "a bud's growth"}
+         check(all(told.get(k) for k in names), "W2 the browser was told: %s" % ", ".join("%s %d" % (v, told.get(k, 0)) for k, v in names.items()))
+         ends = [m for m in seen_moves if not m.get("list")]
+@@ -1687,7 +1690,9 @@ def world(seed=4242, live="v1", keep=False):
+                         off_by[k] = (round(u, 2), round(v, 2))
+             check(not off_by, "W4 ... every stock within %.0f %% of its cap of the twin's (%s)" % (100 * STOCK, off_by))
+         for size, hid in ids.items():
+-            check(not other[hid].bad, "W4 the %s hive left alone keeps every rule too (%s)" % (size, {k: v[:3] for k, v in other[hid].bad.items()}))
++            b = other[hid]
++            check(not b.bad and b.mean("loose", 24.0) <= LOOSE, "W4 the %s hive left alone keeps every rule too, %.0f %% of its women loose in the "
++                  "mean (%s)" % (size, 100 * b.mean("loose", 24.0), {k: v[:3] for k, v in b.bad.items()}))
+         check(s.clock.t >= t_end - 1.0 and not errors.counts(), "W4 nothing went wrong (%s)" % (errors.counts(),))
+     except Exception:
+         traceback.print_exc()
