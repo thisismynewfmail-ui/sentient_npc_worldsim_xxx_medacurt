@@ -252,6 +252,17 @@ def _first_station2(H, hive, who, fail):
     return None
 
 
+def _hers(hive, items, nid, how):
+    """Things taken from someone keep whose they are and how they came (logistics' identity: "owner", "from") - in a
+    factory hive, whose hoard knows them by it: a stone of hers is never the hive's own product, and what is taken
+    back out of a vault is her very ring.  A v1 hive's stores: as ever."""
+    if hive is None or int(hive.get("gen", 1) or 1) < 2 or not nid:
+        return
+    for it in items:
+        it.setdefault("owner", nid)
+        it.setdefault("from", how)
+
+
 def _resumed(bp, now, holds):
     """`preg` of someone let go at a load, from where it stood: put forward by the time she was held - since its own
     stamp ("paused"), else since the last of `holds` there is (a device's or a stand's hold of her, her last release from
@@ -1460,7 +1471,7 @@ class HollowManager:
             return 0
         a = mgr.active.get(by) if by else None
         hive = hive or self.hive_of(n) or (self.hive_of(a) if a is not None else None)
-        self._hers(hive, items, n.id, (n.d.get("taken") or {}).get("how") or why)
+        _hers(hive, items, n.id, (n.d.get("taken") or {}).get("how") or why)
         if a is not None and is_hollow(a):
             h = a.d.setdefault("hollow", {})
             h.setdefault("haul", []).extend(items)
@@ -1481,19 +1492,8 @@ class HollowManager:
 
     def strip_record(self, rec):
         items, money = U.strip_items(rec)
-        self._hers(self.hive_of(rec), items, rec.get("id"), (rec.get("taken") or {}).get("how") or "contact")
+        _hers(self.hive_of(rec), items, rec.get("id"), (rec.get("taken") or {}).get("how") or "contact")
         return items, money
-
-    @staticmethod
-    def _hers(hive, items, nid, how):
-        """Things taken from someone keep whose they are and how they came (logistics' identity: "owner", "from") - in a
-        factory hive, whose hoard knows them by it: a stone of hers is never the hive's own product, and what is taken
-        back out of a vault is her very ring.  A v1 hive's stores: as ever."""
-        if hive is None or int(hive.get("gen", 1) or 1) < 2 or not nid:
-            return
-        for it in items:
-            it.setdefault("owner", nid)
-            it.setdefault("from", how)
 
     def _stow(self, hive, items, money=0.0, owner=None, frm=None, why="strip"):
         """Into the hive's stores: the vaults when they are loaded, else the vault queue (filled in when they are).  A
@@ -1614,7 +1614,7 @@ class HollowManager:
             return False
         self._unparty(nid)
         items, money = U.strip_items(rec)
-        self._hers(hive, items, nid, how)
+        _hers(hive, items, nid, how)
         self._stow(hive, items, money)
         rec["pos"] = list(sm.get("pos") or rec.get("pos") or [hive["x"], hive["y"], hive["z"]])
         self.mark_taken(rec, hive, by, how=how, stage="taken")

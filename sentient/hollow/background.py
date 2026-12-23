@@ -65,7 +65,6 @@ except through a kind's own bg hook.
     moves_msg(H, hive, now=None, pos=None)   audit 2 #5: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs:
                             [{from, to, deck, t0, t1}]}]} - the legs on the player's deck within MOVES_R of her; None
                             when there are none (manager.moves_out sends it, and one empty list when they end)
-    forget(hives)           a world unloaded: what this module kept of its hives between two beats let go
     reserve, unreserve, reserved, free_slot   a slot kept for a pending move: dev["res"][slot] = nid
 
 The records: dev["wt"] (clock s: the device last worked), dev["ws"] ({slot: [nid, t]}: an occupant whose clock out of

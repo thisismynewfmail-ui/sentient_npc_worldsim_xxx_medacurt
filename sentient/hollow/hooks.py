@@ -15,6 +15,7 @@ and not scattered through npcs.py, brain.py and the rest:
 * adults only, everywhere a hive touches: the town watch's candidates for someone under ADULT never take them into a hive
   (its reach and MINOR_PAD past it) - no rescue at a device anywhere, no fight, search or errand inside (minor_add).
 """
+import importlib
 import math
 
 from ..core import errors
@@ -285,10 +286,10 @@ def _chores():
     global _CHORES
     if _CHORES is None:
         try:
-            from . import chores as C
-            _CHORES = (getattr(C, "tend_of", None), getattr(C, "called_of", None))
+            C = importlib.import_module(__package__ + ".chores")        # (by name: a game may be without it)
         except ImportError:
-            _CHORES = (None, None)
+            C = None
+        _CHORES = (getattr(C, "tend_of", None), getattr(C, "called_of", None))
     return _CHORES
 
 

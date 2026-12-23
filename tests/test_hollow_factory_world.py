@@ -270,10 +270,11 @@ def u3_loads():
                       abs(hive["eco"]["t"] - s.clock.t) < 0.11,
                       "U3 a %s %s hive saved without a ledger is given one, once (%s in store, nothing past its tanks%s)" %
                       (size, doc, " ".join("%s %.0f" % kv for kv in sorted(st.items()) if kv[1])[:90], over or ""))
-        a, b = H.hives["h_small_labor"], H.hives["h_large_harvest"]
-        check(b["eco"]["stock"]["haem"] > a["eco"]["stock"]["haem"] and b["eco"]["stock"]["gems"] >= a["eco"]["stock"]["gems"],
-              "U3 ... a large harvest hive has more of what its frames give than a small labour hive (haem %.1f, %.1f)" %
-              (b["eco"]["stock"]["haem"], a["eco"]["stock"]["haem"]))
+        a, c, b = (H.hives[k]["eco"]["stock"] for k in ("h_small_labor", "h_small_harvest", "h_large_harvest"))
+        check(b["gems"] > c["gems"] > a["gems"] and a["plates"] > c["plates"],
+              "U3 ... each more of what its own lines make, a large one more of it than a small one (gems: labour %.1f, harvest %.1f, "
+              "a large harvest %.1f; plates: labour %.1f, harvest %.1f)" % (a["gems"], c["gems"], b["gems"], a["plates"], c["plates"]))
+        a = H.hives["h_small_labor"]
         old = HS.v1_hive(H, hid="v1")
         check(M._ledger_on_load(old, s.clock.t) is False and "eco" not in old, "U3 a v1 hive gets none")
         dev = next(iter(H.devices.devices_of(a, "loom")))
@@ -292,6 +293,7 @@ def u3_loads():
 
 def u4_people():
     from sentient.hollow import alloc as A
+    from sentient.hollow import manager as M
     with Wire() as (s, H):
         hive = v2(H, "h1")
         old = HS.v1_hive(H, hid="v1", at=(0, 60, 900))
@@ -319,8 +321,8 @@ def u4_people():
         # what is stripped
         ring = {"k": "ring", "n": 1}
         ring2 = {"k": "ring", "n": 1}
-        H._hers(hive, [ring], "w1", "raid")
-        H._hers(old, [ring2], "w1", "raid")
+        M._hers(hive, [ring], "w1", "raid")
+        M._hers(old, [ring2], "w1", "raid")
         check(ring == {"k": "ring", "n": 1, "owner": "w1", "from": "raid"} and ring2 == {"k": "ring", "n": 1},
               "U4 what a factory hive takes from her keeps whose it is and how it came; a v1 hive's things as ever")
         n0 = len(json.dumps(hive.get("eco")))
