@@ -1,7 +1,0 @@
-sentient/hollow/kspec/galley.py
-sentient/hollow/dev_galley.py
-sentient/hollow/klines/galley.py
-tests/kinds/galley.py
-web/js/hollow/kind_galley.js
-web/js/hollow/pose_galley.js
-docs/hollow-kinds/galley.md
