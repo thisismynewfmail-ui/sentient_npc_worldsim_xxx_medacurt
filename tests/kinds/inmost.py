@@ -66,8 +66,8 @@ def checks(ctx):
         her.set(fear=0.25)
         bed.run(GH)
     h = bed.dev["proc"]["her"]
-    ctx.near("flow with her in it", bed.line("flow"), 0.4 + 0.6 * 0.8 * (1 - h["fear"]) * h["rest"], rel=0.03)
-    ctx.near("temper with her in it", bed.line("temper"), 0.2 + 0.4 * h["fear"], rel=0.05)
+    ctx.near("flow with her on the couch", bed.line("flow"), 0.4 + 0.6 * 0.8 * (1 - h["fear"]) * h["rest"], rel=0.03)
+    ctx.near("temper with her on the couch", bed.line("temper"), 0.2 + 0.4 * h["fear"], rel=0.05)
     calm, scared = bed, ctx.bed(mind=False)
     s = scared.put("rested")
     scared.line("calm", 0.8)
@@ -127,7 +127,7 @@ def checks(ctx):
     ctx.near("the hive's decisions stumble for a game hour", bed.eco.get("stumble_t", 0) - t0, GH, tol=4.0)
     ctx.check("stop" in _whats(bed) and bed.tile()["st"]["stop"] == 1, "the beat stops for everyone (%s)" % _whats(bed))
     bed.run(6 * GH)
-    ctx.near("flow with nobody in it", bed.line("flow"), 0.1, tol=0.01)
+    ctx.near("flow with nobody on the couch", bed.line("flow"), 0.1, tol=0.01)
     ctx.check(not any(bed.dev["occ"]), "nobody is put in her place at once")
     AMB.update(bed.H, bed.hive, bed.now)
     ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [0, 0, 0], "no deck hears a beat (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
@@ -135,7 +135,7 @@ def checks(ctx):
     nxt = bed.put("rested")
     bed.run(2)
     ctx.check(nxt.held and "restart" in bed.open_chores() and bed.tile()["st"]["bpm"] == 40, "after a stop the muscle does not take up a new pulse by itself")
-    ctx.check(bed.do("restart") and "restart" in _whats(bed) and "restart" not in bed.open_chores(), "a Wright at the window's rim starts it")
+    ctx.check(bed.do("restart") and "restart" in _whats(bed) and "restart" not in bed.open_chores(), "a Wright at the console starts it")
     bed.run(GH)
     ctx.check(bed.line("flow") > 0.4, "and warmth moves again (flow %.2f)" % bed.line("flow"))
 
@@ -229,10 +229,10 @@ def checks(ctx):
     ctx.check(abs(bed.line("flow") - 0.25) < 0.02 and bed.gained("lumen") - n0 < 0.001 and "worn out" in _notes(bed)["word"],
               "worn out (the row's stop) she is let be: idle flow %.2f, no cells, %r" % (bed.line("flow"), _notes(bed)["word"]))
 
-    # ---- the chamber's dial is care: twin women, the same fear, one of them in a warmed chamber
+    # ---- the couch's dial is care: twin women, the same fear, one of them in a warmed couch
     a, b = ctx.beds(2)
     pair = [x.put("rested") for x in (a, b)]
-    ctx.check(bool(b.act("dial", None, ["warm", 36.9])), "a player may warm the chamber")
+    ctx.check(bool(b.act("dial", None, ["warm", 36.9])), "a player may warm the couch")
     trace = []
     for x, w in zip((a, b), pair):
         w.set(fear=0.5)
@@ -343,7 +343,7 @@ def checks(ctx):
     # ---- the browser's model: her couch where the server lays her, nothing of the refused images
     src = ctx.js("kind") + ctx.js("pose")
     low = src.lower()
-    ctx.check(not [w for w in ("ham" + "mock", "wo" + "mb", "sac(", "'sac'", " sac ") if w in low], "a chamber of ribs, valves and cables: none of the refused images")
+    ctx.check(not [w for w in ("ham" + "mock", "wo" + "mb", "sac(", "'sac'", " sac ") if w in low], "an open valve of bone, leaves and cables: none of the refused images")
     got = ctx.node("""
       import K from './js/hollow/kind_inmost.js';
       const s = K.seats[0], q = K.parts(1), names = Object.keys(q.base);

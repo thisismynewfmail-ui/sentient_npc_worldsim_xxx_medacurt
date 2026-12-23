@@ -6,8 +6,9 @@ The Hollow call it Ithouveth-Ohm, "the heart within the heart".
 
 The hive's great heart, hung in the Vital Column in the middle of deck 2. It drives the heat main: warm amber sap that
 carries the engine deck's waste heat to every hall that works warm. It beats with a woman's pulse. She reclines on a
-rigid ribbed bone couch at the root of its chamber, dressed, her feet on a rest and her wrists in two soft bands that
-only read her pulse. A window the size of a doorway stands open toward the landing, and nothing closes round her.
+rigid ribbed bone couch that stands in the heart's open valve, the front of it out before the wall, dressed, her feet on a
+rest and her wrists in two soft bands that only read her pulse. Seen from the side her whole body is in front of the wall,
+and nothing closes round her.
 
 So her state becomes the hive's. A calm, rested woman gives a full, slow pulse: warm halls and patient units. A
 frightened one makes the beat flutter: less warmth, and quicker, sharper-eared units. The hive's interest is therefore
@@ -15,11 +16,17 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 
 ## Where and how
 
-* **Place:** the middle of the Vital Column on deck 2. The landings of decks 2 and 3 look into it, and each has a console.
+* **Place:** the middle of the Vital Column on deck 2. The landings of decks 2 and 3 look onto it, and each has a console.
 * **Place and pose:** 1, `inmost`: reclined, forearms on the arms of the couch, feet on the rest. She faces the landing.
 * **The model:** an askew heart of muscle about 6 wide and 7 high, bound in chitin bands on a keel of vertebrae; four
-  vessels at the crown; a bone rim round the window; inside, ribs along the walls, valve leaflets, and two pillars whose
-  cords run up like cables. A branch of the main arches over the gap to the console on the landing. Fourteen arteries carry a front of light down with every beat.
+  vessels from its crown into the deck above, and eight cable stays from its bands to the shaft.
+* **The open valve:** an angular frame of bone about 2.4 wide and 2.6 high with three pointed cusps and bolts, the bands of
+  the heart clamped into it. Its three stiff leaves are folded back on chitin hinges like doors. The couch stands in the
+  valve's frame on a bracket of vertebrae that runs to the landing, braced to the keel. Behind it is a shallow, rigid, dark
+  back wall with bone ribs, and the chordae: taut cables from a bar on that wall to the cusps, two of them to her cuffs. A
+  bead of light runs from her wrists along each before the stroke.
+* **The rest:** a branch of the main arches over the gap to the console on the landing, and a front of light goes down the
+  arteries with every beat.
 
 ## What moves it
 
@@ -65,7 +72,7 @@ A unit's hand works at these points of the machine, never on her.
 | `free` | release | the framework's way out, the same and at the same cost |
 | `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: flow 0.2 at most for 2 game hours, or until a Wright mends it |
 | `tap` | loot | one light cell from the conduit, once a day |
-| dial `warm` | care | the chamber 36.6 to 36.9 C, up only: her fear and her stress ebb a little sooner |
+| dial `warm` | care | the couch 36.6 to 36.9 C, up only: her fear and her stress ebb a little sooner |
 
 Looks: the artery glow, how loud its beat is, and three presets (Hive, Deep, Quiet). There is no lock.
 
@@ -91,7 +98,7 @@ pulse. Glows ease and never strobe: the arteries stop swelling with the beat onc
 
 ## What it never does
 
-Nothing is shown or done to frighten her. Nothing is done to her body: the bands read a pulse. The window never closes.
+Nothing is shown or done to frighten her. Nothing is done to her body: the bands read a pulse. The valve's leaves never close.
 She is an adult, always. The shock of a stop falls on the hive alone.
 
 ## The row

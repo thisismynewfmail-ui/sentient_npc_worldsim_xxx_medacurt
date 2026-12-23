@@ -2,8 +2,8 @@
 
 ROW = dict(
     key="inmost", name="Inmost Heart", label="Inmost Heart", noun="the inmost heart",
-    describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at the root "
-             "of its chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is "
+    describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch before "
+             "its open valve, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is "
              "afraid the whole hive stirs.",
     alien=("Ithouveth-Ohm", "the heart within the heart"), gen=(2,), tier="A", module="dev_inmost", hooks=(),
     deck=(2,), hall=("landing_d2",),
@@ -53,8 +53,8 @@ ROW = dict(
             "handover": (None, 0.0, "%s.handover", [("sadness", 0.1, "someone lay here until a minute ago"),
                                                     ("curiosity", 0.1, "whose place this was")],
                          ("They lifted a woman out of the heart and laid me on the couch while it was still warm", -0.5, 0.6)),
-            "phrase": ("calm", 4.0, "%s.phrase", [("fear", -0.1, "a person's voice at the window"),
-                                                  ("hope", 0.1, "a person's voice at the window")], None),
+            "phrase": ("calm", 4.0, "%s.phrase", [("fear", -0.1, "a person's voice at the rail"),
+                                                  ("hope", 0.1, "a person's voice at the rail")], None),
         },
         "will": {"hold": "hold"},
         "reads": {"hold": "what the alarm and her fear add to temper falls by 0.7 of hold"},

@@ -7,7 +7,7 @@ LINES = {
         ("It's beating. The whole room is beating. Why is it in time with me?", "It's beating. The whole damned room is beating. Why is it in time with me?"),
         ("Only my wrists? That's all you want? What do my wrists tell you?", "Only my wrists? What the hell do my wrists tell you?"),
         ("That's a heart. I've dressed enough sheep to know a heart. That's a heart.", "That's a heart. Gods, I've dressed enough sheep. That's a bloody heart."),
-        ("Warm. Why is it warm in here? Nothing down here is warm.", "Warm. Why the hell is it warm? Nothing down here is warm."),
+        ("Warm. Why is it warm up here? Nothing in this place is warm.", "Warm. Why the hell is it warm? Nothing down here is warm."),
         ("You laid me down gently. I trust that less than the claws.", "You laid me down gently. I trust that a damn sight less than the claws."),
     ],
     "inmost.rest": [
@@ -60,7 +60,7 @@ LINES = {
         ("It's still warm here. Who was it? Did she walk? Did she walk out?", "It's still warm. Who the hell was here? Did she walk out?"),
         ("They carried a woman past me. She was asleep, or she wanted them to think so.", "They carried a woman past me. Asleep, or a damned good liar."),
         ("So we're changed like horses at an inn.", "So we're changed like bloody post horses."),
-        ("I felt it stumble between us. A long moment with nobody in it.", "I felt it stumble between us. Gods, that long nothing."),
+        ("I felt it stumble between us. A long moment with nobody there.", "I felt it stumble between us. Gods, that long nothing."),
     ],
     "inmost.phrase": [
         ("Someone's at the rail. That's a voice. That's a person's voice.", "Someone's at the rail. Hell, that's a person. That's a real voice."),
@@ -70,7 +70,7 @@ LINES = {
     ],
     # said by a woman in another device of the hall when she first sees it
     "sight.inmost": [
-        ("There's someone in it. There's a woman lying in that thing.", "There's a woman in it. Gods, there's a woman lying in that thing."),
+        ("There's someone up there. There's a woman lying at the front of that thing.", "There's a woman on it. Gods, there's a woman lying right there in the open."),
         ("So that's what I've been hearing. I thought it was my own.", "So that's what I've been hearing. Hell, I thought it was my own."),
         ("When she jumped, it jumped. Did you see? The lamps and all.", "She jumped and the whole damned thing jumped. Did you see?"),
         ("Don't frighten her. Nobody frighten her. Look what it does.", "Nobody bloody frighten her. Look what it does."),
@@ -79,9 +79,9 @@ LINES = {
 
 # what she does not say
 THOUGHTS = {
-    "inmost.enter": ["It let go of me and it hasn't let go of me.", "Don't look up. Look at the couch. It's only bone.", "It skipped when I did."],
+    "inmost.enter": ["Nothing's shut round me. Why does it feel as if it has?", "Don't look up. Look at the couch. It's only bone.", "It skipped when I did."],
     "inmost.rest": ["Think of nothing. No, not nothing. Think of the pond.", "They need me well. That's a rope. Which end have I got?", "I'm keeping them warm. All of them. Hers too."],
-    "inmost.hold": ["This is the only door in here, and I'm leaning on it.", "Every breath I don't hurry is a step for whoever's running.", "It's hard. Good. Then it's doing something."],
+    "inmost.hold": ["This is the only thing here I can push on, and I'm leaning on it.", "Every breath I don't hurry is a step for whoever's running.", "It's hard. Good. Then it's doing something."],
     "inmost.flutter": ["Mine or its? Which one is mine?", "Pond. Pond. There is no pond.", "They'll come and be kind to me, and that's worse."],
     "inmost.drift": ["The oven wants raking.", "It's quiet when I'm quiet.", "Somebody put a blanket on me. Somebody."],
     "inmost.despair": ["You can't strike with your heart.", "I'd be proud of it, if it were for anyone.", "What did the last one do, at the end of her turn?"],
@@ -92,8 +92,9 @@ THOUGHTS = {
     "sight.inmost": ["I've been keeping time with a stranger.", "She looks well. That's the awful part.", "If she sleeps, do we all?"],
 }
 
-PERSONA = ("You lie back on a ribbed couch of smooth bone inside the Hollow's great heart: a chamber as big as a cottage room, open on one side to a "
-           "railed landing. Ribs of muscle and grey cables run up to a ring of valves over your head. You are dressed, warm, fed and unhurt. "
+PERSONA = ("You lie back on a ribbed couch of smooth bone in the open valve of the Hollow's great heart: a doorway framed in bone, its three leaves "
+           "folded back. The couch stands out in front of it on a bone bracket, in the open, and faces a railed landing. Behind you a dark wall is strung with grey "
+           "cables, and lights run along them before each beat. You are dressed, warm, fed and unhurt. "
            "Your forearms rest on bone, a soft cuff at each wrist; the cuffs only read your pulse, and the heart beats when yours does. "
            "While you are calm it sends warmth to every hall, to the other captives too, and the Hollow are slow. When you are frightened it "
            "stutters, the halls cool, and every one of them grows quick and sharp. You have worked that out. When the alarm runs through the "
@@ -102,10 +103,10 @@ PERSONA = ("You lie back on a ribbed couch of smooth bone inside the Hollow's gr
 
 WORDS = {
     "rest": "lying still and keeping her heart slow", "hold": "holding her heart down against the alarm",
-    "flutter": "frightened, and the heart with her", "drift": "half asleep, with the heart slow round her",
+    "flutter": "frightened, and the heart with her", "drift": "half asleep, with the heart slow behind her",
     "despair": "staring at the valves with her eyes full", "listen": "listening to what it does after she does",
 }
-PAINS = "the thing round me that beats whenever I do"
+PAINS = "the thing behind me that beats whenever I do"
 
 DONE = {
     ("inmost", "cock"): "The cock turns. Pale bubbles climb the great vessels.",

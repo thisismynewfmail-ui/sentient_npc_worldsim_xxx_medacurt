@@ -1,5 +1,5 @@
 """The Inmost Heart (WP-D1.1; economy_minds.md 2.2 and 5.7, controls.md 4.2.8, audit A3, A8, F1(3)): the hive's heart, and the
-woman on the ribbed bone couch at the root of its chamber whose pulse it keeps.
+woman on the ribbed bone couch in its open valve whose pulse it keeps.
 
 What she is to it.  Two soft cuffs read the pulse at her wrists, and the heart beats when hers does.  Calm, fearless and rested
 she moves the engine deck's heat to every hall (the line `flow`); her fear and the alarm she hears sharpen every one of the
@@ -54,8 +54,8 @@ FOUND_S = 0.5 * GH                      # after a stop the muscle takes up a new
 STOP_ALARM = 0.30                       # a stopped heart is heard by the whole hive
 KEEP_TO, KEEP_H, KEEP_GEL = 0.2, 4.0, 0.2   # hunger and thirst after a Keeper's visit; due every so many game hours; its gel
 TIRED_ON, TIRED_OFF = 0.3, 0.35         # her energy at the row's stop, where the heart idles for her, and where it asks again
-WARM_LO, WARM_HI = 36.6, 36.9           # the chamber's dial: the hive's setting and its cap
-WARM_CALM = 0.003                       # what a fully warmed chamber takes off her fear, a share a clock second (stress: half of it)
+WARM_LO, WARM_HI = 36.6, 36.9           # the couch's dial: the hive's setting and its cap
+WARM_CALM = 0.003                       # what a fully warmed couch takes off her fear, a share a clock second (stress: half of it)
 AWAY = {"fear": 0.3, "hr": 72.0}        # out of the world nobody sees her fear: a kept woman's
 UNSEEN = {"keep": 1.0, "bleed": 1.0}    # game hours until the hive's own do it with nobody near (the row's unseen_h)
 
@@ -106,7 +106,7 @@ class Inmost(Kind):
         return PM.INMOST_S
 
     def body_at(self, dev, slot, n=None):
-        """On the couch at the root of the chamber, on the column's axis, facing the landing (the seat of kind_inmost.js)."""
+        """On the couch before the open valve, on the column's middle line, facing the landing (the seat of kind_inmost.js)."""
         dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[int(f_(dev.get("f"))) & 3]          # (it faces into the core; she faces back)
         hub = dev.get("hub")
         if isinstance(hub, (list, tuple)) and len(hub) == 3:                              # (the column's axis: a corner of the hub's cell)
@@ -534,8 +534,8 @@ class Inmost(Kind):
                         marks=[(0.2, "its rest", 0)]),
                 W.curve("tahead", "Temper, if nothing changes", src="fn:tahead", xhi=8, yhi=1, xunit="quarter hours"),
                 W.readout("care", "Kept for the hive's sake", rows=[("k", "Last water and gel", "fn:kept"), ("g", "The next heart", "fn:lead")])]},
-        dials=[Dial("warm", "Warm the chamber", unit="C", hive=WARM_LO, lim=WARM_HI, step=0.1, dir=1, effect="her fear ebbs a little sooner",
-                    tip="A warmer chamber to lie in: her fear and her stress ebb a little sooner, and the beat with them. Up only.")],
+        dials=[Dial("warm", "Warm the couch", unit="C", hive=WARM_LO, lim=WARM_HI, step=0.1, dir=1, effect="her fear ebbs a little sooner",
+                    tip="A warmer couch: her fear and her stress ebb a little sooner, and the beat with them. Up only.")],
         verbs=[
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("breathe", "hold", "name", "help"), cd=60.0, cap_gh=6,
                  when=lambda c: "Nobody lies here." if c.nid is None else None if c.n is not None else "She is beyond your sight."),
@@ -564,4 +564,4 @@ class Inmost(Kind):
         exposure=("held_s",), procedure=())
 
 
-SEAT = (1.0, 1.15)                      # the couch's top over the hub's floor, and toward the landing from the column's axis (m)
+SEAT = (1.0, 1.8)                       # the couch's top over the hub's floor, and toward the landing from the column's axis (m)
