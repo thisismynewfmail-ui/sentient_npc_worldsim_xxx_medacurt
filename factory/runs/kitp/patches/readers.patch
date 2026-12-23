@@ -1,0 +1,100 @@
+diff -ru a/sentient/hollow/kindspec.py b/sentient/hollow/kindspec.py
+--- a/sentient/hollow/kindspec.py	2026-12-23 12:14:18.359935403 +0000
++++ b/sentient/hollow/kindspec.py	2026-12-23 12:14:18.365644313 +0000
+@@ -48,6 +48,7 @@
+ import json
+ import math
+ import re
++import sys
+ 
+ GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
+ GAME_DAY = 24.0 * GAME_HOUR
+@@ -1300,7 +1301,7 @@
+ 
+ 
+ # ====================================================================== the registry
+-SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
++SPECS = {}                          # kind -> its row (its file's; a table never writes into it)
+ BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
+ _INDEX = {}
+ 
+@@ -1696,6 +1697,16 @@
+                "silk": ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")}
+ 
+ 
++def acts_of(kind):
++    """(verbs, effects) of a kind: its compiled table's where its class has one (panel.compile_controls: the framework's own
++    among them), else its row's."""
++    dv = sys.modules.get(__package__ + ".devices")
++    k = getattr(dv, "KINDS", {}).get(kind)
++    if getattr(k, "controls", None) is not None:
++        return dict(k.verbs), dict(k.effects)
++    return field(kind, "verbs", 2) or {}, field(kind, "effects", 2) or {}
++
++
+ def chores_for(kind, gen=1):
+     """The kind's ChoreSpecs in a hive of generator `gen`: its own (gen 2: with its v2 overrides) and, in a gen-2 hive,
+     the generic repair and regrow - and service for a kind with a sabotage verb or dials (G-8)."""
+@@ -1703,7 +1714,7 @@
+     if gen != 2:
+         return own
+     jobs = {c["job"] for c in own}
+-    verbs = field(kind, "verbs", 2)
++    verbs = acts_of(kind)[0]
+     for c in GENERIC_CHORES:
+         if c["job"] in jobs:
+             continue
+diff -ru a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+--- a/tests/kinds/__init__.py	2026-12-23 12:14:18.382033813 +0000
++++ b/tests/kinds/__init__.py	2026-12-23 12:14:18.385979231 +0000
+@@ -1370,7 +1370,7 @@
+     # -- effects and chores
+     def effect(self, key, arg=None, by="p"):
+         """A sabotage or loot effect without the panel: an effect key (integration 3.9) or one of the kind's own verbs."""
+-        key = (KS.field(self.kind, "effects", 2) or {}).get(key, key)
++        key = KS.acts_of(self.kind)[1].get(key, key)
+         with self._registry():
+             if key.startswith("take:"):
+                 return ECO.take_loot(self.H, self.hive, self.dev, key, by, now=self.now)
+diff -ru a/tests/test_hollow_registry.py b/tests/test_hollow_registry.py
+--- a/tests/test_hollow_registry.py	2026-12-23 12:14:18.401994754 +0000
++++ b/tests/test_hollow_registry.py	2026-12-23 12:14:18.405831184 +0000
+@@ -256,15 +256,14 @@
+         for v, c in list(row["verbs"].items()):
+             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
+     check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
+-    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
+-    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
+-    compiled = ("verbs", "effects")
++    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (a
++    # table writes nothing into it; that its verbs and effects are the table's is test_hollow_panel_kind.py's to judge)
+     for k in FACTORY:
+         raw = raw_row(k)
+         row, got = K._K(**raw), K.SPECS[k]
+         need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
+         miss = [f for f in need + ("live", "alien") if f not in raw]
+-        bad = [f for f in row if f not in compiled and row[f] != got[f]] + ["no %s" % f for f in miss]
++        bad = [f for f in row if row[f] != got[f]] + ["no %s" % f for f in miss]
+         bad += ["verb %s: %s, its controls say %s" % (v, c, got["verbs"].get(v)) for v, c in row["verbs"].items()
+                 if got["verbs"].get(v) != c]
+         bad += ["a %s row" % ("live" if got["live"] else "stub")] if got["live"] is not (raw.get("live") is True) else []
+@@ -1725,15 +1724,11 @@
+                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+     ok = p.returncode == 0 and os.path.isfile(out)
+     got = json.load(open(out, encoding="utf-8")) if ok else {}
+-    # (a kind's panel writes its verbs and effects into its row when its class loads, panel.compile_controls: they are in
+-    # this process's rows, and not in the tool's, which reads the rows alone)
+-    from sentient.hollow import devices as D
+-    panels = {k for k in K.SPECS if getattr(D.KINDS.get(k), "controls", None) is not None}
++    # (a kind's panel writes nothing into its row: this process, with every class loaded, dumps what the tool reads from the files)
+     off = sorted({"%s.%s" % (k, f) for k in set(got) | set(d) for f in set(got.get(k) or ()) | set(d.get(k) or ())
+-                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)
+-                  and not (k in panels and f in ("verbs", "effects"))})
+-    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump(), but for what "
+-          "%d kinds' panels add as the game loads (%s)" % (len(panels), off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
++                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)})
++    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)" % (
++        off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
+     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
+     _, run = _tool("dump_kindspec")
+     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")

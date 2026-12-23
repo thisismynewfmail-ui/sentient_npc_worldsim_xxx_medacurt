@@ -1,3 +1,0 @@
-sentient/hollow/alloc.py
-tests/test_hollow_cantor2.py
-tests/data/registry47_model.json

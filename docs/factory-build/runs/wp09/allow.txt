@@ -1,5 +1,0 @@
-# WP-09 v1 boundary fixes, client (plan.md section 1, WP-09 "Files")
-web/js/hollow/poses.js
-web/js/hollow/devices.js
-web/js/hollow/devpanel.js
-tests/test_hollow_people.py
