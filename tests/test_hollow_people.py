@@ -84,8 +84,8 @@ def copy_modules(tmp, stub_models=None):
                 continue
             with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
                 txt = f.read()
-            txt = re.sub(r"from '\./hollow/([a-z_]+)\.js'", r"from './hollow/\1.mjs'", txt)
-            txt = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", txt)
+            txt = re.sub(r"(from|import) '\./hollow/([a-z_]+)\.js'", r"\1 './hollow/\2.mjs'", txt)
+            txt = re.sub(r"(from|import) '(\.\.?)/([a-z_]+)\.js'", r"\1 '\2/\3.mjs'", txt)   # (poses_all.js imports for effect)
             with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % THREE))
     if stub_models:

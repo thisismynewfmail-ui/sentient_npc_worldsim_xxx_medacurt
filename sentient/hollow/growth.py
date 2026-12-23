@@ -805,7 +805,7 @@ def _dest_kinds(kind, failing):
 
 
 def _dest(H, hive, kinds, avoid, nid):
-    """A free place (dev, slot) of the first of `kinds` that has one: running, not faulted or broken, not on a dark
+    """A free place (dev, slot) of the first of `kinds` that has one: usable, not faulted or broken, not on a dark
     deck, the slot free and not reserved for anyone else."""
     from . import background as BG
     failed = ((hive.get("eco") or {}).get("power") or {}).get("failed") or (False, False, False)
@@ -813,7 +813,7 @@ def _dest(H, hive, kinds, avoid, nid):
         for dev in sorted((hive.get("devices") or {}).values(), key=lambda d: d.get("id", "")):
             if dev.get("kind") != kind or dev is avoid or dev.get("broken") or dev.get("fault"):
                 continue
-            if not ECO.running(dev):
+            if not ECO.usable(dev):
                 continue
             d = K.deck_index(dev)
             if 0 <= d < len(failed) and failed[d]:
