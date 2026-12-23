@@ -11,7 +11,7 @@
  "id": "v1txt",
  "run": "wf_f131ac77-b4b",
  "started": "2026-12-23T12:53:36.561Z",
- "now": "repair",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "PASS"
@@ -36,5 +36,5 @@
  "branch": "fp/v1txt",
  "head": "26b381b753a3815212d2ccce80ef8cc970e8b40f",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:08Z"
+ "as_of": "2026-12-23T13:34Z"
 }
