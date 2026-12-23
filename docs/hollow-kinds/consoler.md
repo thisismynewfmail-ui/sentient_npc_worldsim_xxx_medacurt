@@ -1,64 +1,86 @@
 # Consoler (`consoler`)
 
-Status: planned, wave D5 (WP-D5.2). Its row (`sentient/hollow/kspec/consoler.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
-
 The Hollow call it Nyrehhl-Nai, "the soft one".
 
 ## What it is
 
-A faceless figure of warm, clouded resin on a bench grown from the wall. It lays its hand over hers and hums in a voice
-she knows, taken by the Echo Cistern: the hive has measured that fear spoils its work.
+The hive measured that fear spoils its products (cloudy gems, broken chords, a fluttering heart, escapes) and that a
+frightened woman calms beside somebody who sits with her and hums. So it grew the somebody: a figure of warm clouded
+resin, set like candle wax over a spine, on a bench two seats wide that is rooted in the wall. It has no face. Amber
+light moves in it like blood. One long arm of its own bare bone comes out of the resin and holds a six-fingered hand a
+finger's width over the back of hers. Seven glass reeds stand in its throat and hum, and when the hive's Echo Cistern
+has kept the voice of someone she loves, they hum in that voice.
 
-The hive measured that fear spoils its products - cloudy gems, broken chords, stuttering pacers, a fluttering heart,
-escapes - and that a frightened woman calms beside someone who holds her hand and hums. It grew the someone: a faceless
-effigy of warm, cloudy resin, amber light moving inside it like blood, sits on a bench grown from the wall; its
-over-long jointed fingers rest over her hand while its throat-reeds hum in the kept voice of someone she loves, taken by
-the Echo Cistern. Comfort she knows is false - the most haunting coping in the hive: rigid at first, then sagging, at
-last leaning on it, or turned away to the end. The Cantor seats donors, pacers and the Heart's next woman here before
-their turn.
+She knows exactly what it is. It is warm all the same. That is the whole horror of it: the comfort works.
 
 ## Where and how
 
-* **Place:** deck 1 (the Fold): alcoves (2x2) at the Shelf Ward gallery heads and off the Intake Hub, one beside the
-  Choir Lung's ring.
-* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
-  itself a new machine.
-* **Places and pose:** 1, seated (on the bench, a soft cuff at the left wrist; otherwise free to turn away).
-* **Tended by:** Keepers (bring the frantic; seat donors and pacers before their turn), the Cantor (orders it).
+* **Place:** alcoves of two by two cells on deck 1 (off the Intake Hub, beside the Choir Lung's landing, along the first
+  spoke) and in Recovery on deck 2; the hive may also grow one in an empty alcove. One place; block 492.
+* **Who is brought:** the frantic (fear 0.6 and over), and a donor, a pacer or the Heart's next woman before their turn:
+  her order's `after` says where she goes next, and the panel shows it.
+* **How long:** until her fear is under 0.25, or two game hours.
 
-## What it never does
+## What it does
 
-It never grips; only her hand is touched; nothing is done to her body; she may pull away (its hand lifts and waits);
-hush fades after release; the player speaks only from a fixed list, never free text.
-
-## The row
-
-| | |
+| | a game hour, all of it working |
 |---|---|
-| block | 492 `hdev_consoler` "Consoler", stool, light 5 |
-| decks, halls | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` |
-| tier | C |
-| places | 1, pose `consoler`; not counted as room for captives |
-| release | "Open the cuff" |
-| power | 0.005 a place at work, let go first when a deck runs short |
-| makes a game hour | calm 0.05 |
-| uses a game hour | voices 0; heat 0.005 |
-| holds | a tray of voices 1 |
-| wanted most by | the choir doctrine |
+| her fear | -0.15 (never under 0.2 by its doing), her stress -0.10 |
+| under the hum, the ward call | hush +0.02, and the call itself learnt +0.02 (`med.calls["ward"]`): the Carillon draws on it |
+| for the hive | calm 0.05 on its deck; heat 0.005, power 0.005 |
 
-How the rates are read: a voice the Echo Cistern keeps is read, never used up.
+* **What she does changes it.** Her will has one flag here, `turn`. Turned from it she takes half its comfort and three
+  tenths of its call; it draws its hand back, waits ten seconds with the hand in the air, and tries again.
+* **The kept voice.** The hum draws one kept voice from the bank and grows it as a reed in its throat (`st.vc` 1). She
+  knows the voice within a quarter of a minute: grief, a memory, and a rumour of the ward's that its owner is held here.
+  The machine that quiets her has told her where to look.
+* **Far from any player** the same rules run in one step (`bg`): her fear out of the world is the record's own.
+* **Its power gone, jammed or broken** the reeds die, the resin dims, the arm hangs still.
 
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+## The panel
 
-| key | step | what it says |
+| control | class | what it does | how you know |
+|---|---|---|---|
+| The call under the hum (dial, 0 to 1) | care | the hush and the call it teaches her, in proportion; turns only down | the learnt gauge stops climbing |
+| Change to a plain hum | care | the kept voice goes; half the hush, none of the call | the reeds waver again |
+| Silence the hum | care | nothing is taught; 0.35 of the comfort goes with it | the reeds go dark |
+| Lift its hand away | care | it does not put it back while she sits here; 0.25 of the comfort | the open hand hangs in the air |
+| Seven glass reeds, three stops (lock) | care | a song of hers: up to 0.25 more comfort, the call drowned as far as it is true | the stops of the three long reeds are where the pattern wants them: read them off its throat |
+| Say something through it (five phrases) | care | your words in its voice | the reeds and the head flush violet |
+| Open the cuff | release | she stands up | |
+| Pack its throat; the throat collar (lock, or a sigil); overload | sabotage | jammed until a Wright clears it; no order finds the seat for two hours | the composite is cut in the plate under the collar |
+| Take the voice-reed | loot | one voice-reed; none grows back for six game hours | |
+| The light inside it, its hum, its veins, how clouded it is | looks | four settings, four presets | |
+
+No easing ever keeps her longer: before anything that slows it her end is lowered to the finish she had. The hive's own
+hand puts eased things back after she has left (a chore, `attune`), and clears a packed throat (`clear`).
+
+## Her mind
+
+Six modes: `rigid`, `turn`, `lean`, `weep`, `listen`, `ask`. Who she is decides: the proud and the stubborn turn away and
+pay for it in fear, the tired lean and are ashamed, the curious ask it questions it will never answer. A kept voice wounds
+less and fools less each time. Words: `klines/consoler.py`.
+
+## The browser
+
+`kind_consoler.js`, seven draws near and two of its own far in a batch. The seat is at `[-0.1, 0.64, -0.12]` of the
+anchor's floor centre (over the anchor's stool; `dev_consoler.body_at` has the same numbers), the figure at x -1.0, her
+left. What each part shows is written at the head of the file. The arm, the spine, the cuff and its cord are one skinned
+draw of 24 pieces. `pose_consoler.js` poses her: upright, knees together, her hands before her.
+
+| `tile.st` | step | what it says |
 |---|---|---|
 | `hum` | 0.1 | the hum, 0..1 |
 | `vc` | 0 | 0 its own voice, 1 a kept one |
-| `hand` | 0 | 0 lifted, 1 resting |
+| `hand` | 0 | 0 lifted, 1 over hers |
 | `ph` | 0 | phrases said through it (a counter) |
 
-Its files: `sentient/hollow/kspec/consoler.py`, `sentient/hollow/dev_consoler.py`, `sentient/hollow/klines/consoler.py`,
-`web/js/hollow/kind_consoler.js`, `web/js/hollow/pose_consoler.js`, `tests/kinds/consoler.py`. The design: plan.md
-WP-D5.2, controls.md 4.1.8, client_arch.md 6.8, integration.md 2.1-2.3 (docs/factory-design/design/).
+## What it never does
+
+It never grips and never touches her: the only thing on her is one loose cuff over her right sleeve. Nothing is done to
+her body. She may turn from it, and it lets her. Hush fades after release. The player speaks from a fixed list only.
+
+## Tests
+
+`tests/kinds/consoler.py` (run by `tests/test_hollow_kind.py --kind consoler`): the rates near and far, the turn, the
+voice and its rumour, every easing's end, the locks read off the tile, sabotage, loot, chores, minds of different women.
