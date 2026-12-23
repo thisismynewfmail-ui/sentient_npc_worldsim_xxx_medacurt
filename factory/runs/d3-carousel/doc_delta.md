@@ -7,7 +7,9 @@ record and a band with its row in the census. A reading surer than 0.5 is truste
 
 **Economy**: towndust +0.2 a newcomer; study reflex +0.04 a new subject (bell heard), anatomy +0.06 a new build (pane lit); census magazine of 12 bands. Torque below 0.3: a third of the pace, and in sight only with a Keeper at `turn`.
 
-**st keys**: k (phase), tq, act (bits of the unfolded arms), pane, mute, jam, lock.
+**st keys**: k (phase), tq, act (bits of the unfolded arms), pane, mute, jam, lock, cuf (bits: cuffs hanging open), ban (bits: bracelets with their light), mag (whole bands on the stack, 0..12).
+
+**Exit**: `ledger.fin` (the entry this visit wrote), not `ledger.t`. **Looks**: pane colour, arm glow. **KIND.out**: the tip of the bands' horn; no `in` (torque alone).
 
 **Chores**: receive, service, collect, restart, unjam, turn.
 
