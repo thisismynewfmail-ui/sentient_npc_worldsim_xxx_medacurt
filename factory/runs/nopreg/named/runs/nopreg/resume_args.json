@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "nopreg",
+   "title": "NOPREG The Hollow never takes a pregnant woman (coordinator package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"
+}
