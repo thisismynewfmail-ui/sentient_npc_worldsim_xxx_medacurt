@@ -1,9 +1,9 @@
 """The factory's device renderer in the browser (web/js/hollow/devices.js, the renderer manager v2: CLIENT 3, 11.1) run
 in Node.js on the browser's own code, with a counting three (every THREE object the device code makes is counted) and
 counting typed arrays installed before anything is imported, a stand-in world, stand-in people (a skeleton of joints like
-person.js's) and a fake clock - on the 14 kinds of today, the 33 new kinds as the stubs WP-31 will write
-(kinds_common.stubKind, added through the deck aggregators as WP-31 will add them) and synthetic kinds (a batched far kind
-with beacons, a lamp, a sound and onFx; a landmark; a carried kind):
+person.js's) and a fake clock - on v1's 14 kinds, the factory's 33 as the deck aggregators list them (a stub,
+kinds_common.stubKind, until a kind's package draws it) and synthetic kinds (a batched far kind with beacons, a lamp, a
+sound and onFx; a landmark; a carried kind):
 
   1. registry sync: every hdev_ block of the registry has a kind; every holding kind's pose is in HOLD_KINDS and its
      seats as many as the server's slots; every kind has its v2 fields and a budget inside its class (CLIENT 0.4); every
@@ -359,7 +359,7 @@ if (MODE === 'all') out.reg = G(() => {
     if (slots > 0) {
       const ps = Array.isArray(M.pose) ? M.pose : [M.pose];
       for (const p of ps) if (!PO.HOLD_KINDS.includes(p) && !(PO.poseNames && PO.poseNames().includes(p)) && !M.stub && !DATA.synth.includes(k)) poses.push(k + ': ' + p);
-      if (sp && String(M.pose) !== String(sp.pose)) poses.push(k + ': pose ' + M.pose + ' (server ' + sp.pose + ')');
+      if (sp && JSON.stringify(M.pose) !== JSON.stringify(sp.pose)) poses.push(k + ': pose ' + M.pose + ' (server ' + sp.pose + ')');
     }
     const C = DATA.classes[M.tier], b = M.budget;
     if (!C || b.draws > C.draws || b.drawsFar > C.drawsFar || b.tris > C.tris) budgets.push(k + ': ' + JSON.stringify(b) + ' in ' + M.tier);
@@ -1236,7 +1236,7 @@ def main():
                         txt = f.read().replace("from 'three'", "from '%s'" % target)
                     with open(os.path.join(tmp, tree, sub, name), "w", encoding="utf-8") as f:
                         f.write(txt)
-            # the synthetic kinds and the 33 stubs (where no real kind is listed yet), added to the aggregators as WP-31 will
+            # the synthetic kinds, added to an aggregator (and a stub for any of the 33 its aggregator should fail to list)
             hol = os.path.join(tmp, tree, "hollow")
             with open(os.path.join(hol, "kind_synth_all.js"), "w", encoding="utf-8") as f:
                 f.write(SYNTH_KINDS.replace("from 'three'", "from '%s'" % target))

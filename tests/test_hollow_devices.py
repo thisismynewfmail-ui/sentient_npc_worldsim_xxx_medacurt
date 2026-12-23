@@ -635,7 +635,8 @@ def main():
         check(False, "every kind built and ran (%s)" % res["err1"][:1500])
     else:
         k = res["kinds"]
-        check(len(k["list"]) >= 14 and not k["missing"], "a kind for every hdev_ block of the registry (%s; missing %s)" % (len(k["list"]), k["missing"]))
+        check(len(k["list"]) >= 47 and not k["missing"], "a kind for every hdev_ block of the registry: v1's 14 and the factory's 33 (%s; missing %s)"
+              % (len(k["list"]), k["missing"]))
         bad = [kk for kk, b in res["built"].items() if not (b["full"] and b["empty"] and b["meshes"] > 0)]
         check(not bad, "every kind builds, occupied and empty (%s)" % (bad or "%d kinds" % len(res["built"])))
         check(not res["errors1"], "... and animates without an error (%s)" % res["errors1"][:3])
