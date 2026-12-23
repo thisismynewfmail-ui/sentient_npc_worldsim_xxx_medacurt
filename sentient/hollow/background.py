@@ -53,7 +53,8 @@ except through a kind's own bg hook.
                             block walked, DECK_S a deck crossed at the hive's column)
     moves_msg(H, hive, now=None, pos=None)   audit 2 #5: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs:
                             [{from, to, deck, t0, t1}]}]} - the legs on the player's deck within MOVES_R of her; None
-                            when there are none (WP-30 sends it)
+                            when there are none (manager.moves_out sends it, and one empty list when they end)
+    forget(hives)           a world unloaded: what this module kept of its hives between two beats let go
     reserve, unreserve, reserved, free_slot   a slot kept for a pending move: dev["res"][slot] = nid
 
 The records: dev["wt"] (clock s: the device last worked), dev["ws"] ({slot: [nid, t]}: an occupant whose clock out of
@@ -134,6 +135,19 @@ _IOQ = {}                       # hive id -> {"hive": the record, "q": [operatio
 _SEQ = [0]
 _BUD = {}                       # hive id -> [now, loads left, writes left, the record]: the beat's I/O budget
 LAST = {}                       # hive id -> the last beat's {"worked", "landed", "loads", "writes", "ops", "t"} (tests)
+
+
+def forget(hives):
+    """A world unloaded (manager.shutdown): the runtime tables of its hives ({id: record}) let go - the I/O queue, the
+    beat's budget, the cursor's order, the last beat's record.  Another world's hive of the same id keeps its own."""
+    for hid, hive in (hives or {}).items():
+        if hid in _IOQ and _IOQ[hid]["hive"] is hive:
+            _IOQ.pop(hid)
+        if hid in _BUD and _BUD[hid][3] is hive:
+            _BUD.pop(hid)
+        if hid in _ORD and _ORD[hid][2] is hive.get("devices"):
+            _ORD.pop(hid)
+        LAST.pop(hid, None)
 
 
 # ====================================================================== small helpers
@@ -702,6 +716,37 @@ def free_slot(dev, nid=None):
     return mine if mine is not None else first
 
 
+def _leaving(hive, dev, slot):
+    """The pending move that takes the woman in this place out of the device, or None (nobody there, or she stays)."""
+    occ = dev.get("occ") or ()
+    o = occ[slot] if 0 <= slot < len(occ) else None
+    m = pending(hive, o) if o else None
+    return m if m is not None and m.get("to") != dev.get("id") else None
+
+
+def _swap_slot(H, hive, dev, nid):
+    """A place for nid in a full device: the one of a woman already on her way out of it (her own pending move), promised
+    to nobody else - of several the one free soonest; never one whose emptying waits, move by move, on nid's own place.
+    (slot, the clock time it is free) or (None, None).  The Heart's handover (5.10): one in as the other goes, planned
+    in one decision, the place never two women's."""
+    best = (None, None)
+    for i in range(len(dev.get("occ") or ())):
+        m = _leaving(hive, dev, i)
+        if m is None or reserved(dev, i) not in (None, nid) or _num(m.get("eta"), None) is None:
+            continue
+        x, seen, ring = m, set(), False
+        while x is not None and not ring:
+            _hv, d2 = H.devices.get(x.get("to")) if isinstance(x.get("to"), str) else (None, None)
+            occ, s2 = (d2 or {}).get("occ") or (), x.get("slot")
+            o2 = occ[s2] if isinstance(s2, int) and 0 <= s2 < len(occ) else None
+            ring = o2 == nid or x.get("id") in seen     # (round in a ring: nobody could go first)
+            seen.add(x.get("id"))
+            x = _leaving(hive, d2, s2) if o2 else None
+        if not ring and (best[1] is None or _num(m["eta"]) < best[1]):
+            best = (i, _num(m["eta"]))
+    return best
+
+
 def _unreserve_all(hive, nid):
     for dev in (hive.get("devices") or {}).values():
         if dev.get("res"):
@@ -716,8 +761,8 @@ def _orders(hive):
 
 
 def _sweep(H, hive):
-    """Reservations nobody stands behind any more (no pending move, no order for her to that device, or the slot taken)
-    are lifted."""
+    """Reservations nobody stands behind any more (no pending move, no order for her to that device, or the slot taken
+    by a woman who is not on her way out of it) are lifted."""
     want = set()
     for m in _mv(hive):
         want.add((m["id"], m.get("to") if isinstance(m.get("to"), str) else None))
@@ -735,7 +780,8 @@ def _sweep(H, hive):
         for i, r in enumerate(list(res)):
             if r is None:
                 continue
-            if not isinstance(r, str) or (r, dev.get("id")) not in want or (i < len(occ) and occ[i]):
+            if not isinstance(r, str) or (r, dev.get("id")) not in want or \
+                    (i < len(occ) and occ[i] and _leaving(hive, dev, i) is None):
                 res[i] = None
         if not any(res):
             dev.pop("res", None)
@@ -1114,8 +1160,9 @@ def _order(H, hive, o):
 
 def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     """Move one of the hive's women to device `to` (ECONOMY 9.4, 5.8): out of the world a pending move - legs from where
-    she is, the ETA their sum, the target slot reserved; in the world an order for a Keeper.  Returns the move (with
-    "eta") or the order, or a refusal string.  Out of the world a woman who is loose (let go, freed) is refused: no
+    she is, the ETA their sum, the target slot reserved (in a full device the place of a woman whose own move out of it
+    is under way: the ETA then no sooner than hers - _swap_slot); in the world an order for a Keeper.  Returns the move
+    (with "eta") or the order, or a refusal string.  Out of the world a woman who is loose (let go, freed) is refused: no
     pending move takes her - out of the world as in it she is the Keepers' to catch."""
     if not _v2(hive):
         return "v1 hive"
@@ -1148,7 +1195,9 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot = free_slot(dev, nid)
+    slot, free_t = free_slot(dev, nid), None
+    if slot is None:
+        slot, free_t = _swap_slot(H, hive, dev, nid)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1158,8 +1207,8 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
         t0, t = t, t + lg["est_s"]
         out.append({"kind": lg["kind"], "from": lg["from"], "to": lg["to"], "deck": lg["deck"], "t0": round(t0, 1),
                     "t1": round(t, 1)})
-    m = {"id": nid, "to": dev["id"], "slot": slot, "why": why or "move", "eta": round(t, 1), "prio": prio, "fb": fb,
-         "t": round(now, 1), "from": frm_id, "legs": out}
+    m = {"id": nid, "to": dev["id"], "slot": slot, "why": why or "move", "eta": round(max(t, free_t or t), 1), "prio": prio,
+         "fb": fb, "t": round(now, 1), "from": frm_id, "legs": out}     # (there first: she waits at it to be let in)
     if end_t is not None and math.isfinite(_num(end_t, math.nan)):
         m["end_t"] = round(_num(end_t), 1)
     reserve(dev, slot, nid)
@@ -1311,16 +1360,19 @@ def _complete(H, hive, nid, now):
 
 def _land(H, hive, now):
     """The moves whose time has come landed at the start of the beat's turn of the devices (so the places are worked to
-    each ETA before the slice), by priority then ETA, while the beat's I/O budget lasts (a put_record: one load, one
-    write); the rest wait for the next beat with their clocks stopped at their ETAs.  Returns how many landed."""
+    each ETA before the slice), by priority then ETA - but a woman whose place is another's on her way out of it only
+    after that one - while the beat's I/O budget lasts (a put_record: one load, one write); the rest wait for the next
+    beat with their clocks stopped at their ETAs.  Returns how many landed."""
     due = [m for m in _mv(hive) if _num(m.get("eta"), math.inf) <= now]
     if not due:
         return 0
     due.sort(key=lambda m: (-_prio(m), _num(m.get("eta")), str(m.get("id"))))
     n = 0
-    for m in due:
+    for m in _in_turn(H, hive, due):
         if pending(hive, m.get("id")) is not m:
             continue
+        if _waits(H, hive, m) and now - _num(m.get("eta"), now) < GAME_HOUR:
+            continue                                # (the one before her has not left yet: the next beat)
         if not _spend(hive, now, 1, 1):
             break
         try:
@@ -1331,6 +1383,30 @@ def _land(H, hive, now):
         _charge(hive, now, (1, 1), got)
         n += 1 if got == (1, 1) else 0
     return n
+
+
+def _waits(H, hive, m):
+    """The pending move her own move waits for: out of the place she is promised, of the woman still in it - or None."""
+    _hv, dev = H.devices.get(m.get("to")) if isinstance(m.get("to"), str) else (None, None)
+    slot = m.get("slot")
+    if dev is None or not isinstance(slot, int) or reserved(dev, slot) != m.get("id"):
+        return None
+    return _leaving(hive, dev, slot)
+
+
+def _in_turn(H, hive, due):
+    """The due moves in their order, each after the one it waits for where that is due too (a chain of handovers: the
+    last place emptied first)."""
+    out, done = [], set()
+    for m in due:
+        chain = []
+        while m is not None and id(m) not in done:
+            done.add(id(m))
+            chain.append(m)
+            m = _waits(H, hive, m)
+            m = m if m is not None and any(m is x for x in due) else None
+        out.extend(reversed(chain))
+    return out
 
 
 def moves(H, hive, now):
