@@ -292,8 +292,8 @@ class Drover(DV.Kind):
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """What the round does to her feelings: the light on her face, the sameness, the tired legs."""
         find = getattr(H.devices, "get", None)
-        dev = ((find(ah.get("dev")) if find is not None else None) or (None, {}))[1] or {}
-        w, sky = n.d.get("hollow_where"), self.sky(H, dev)
+        hive, dev = (find(ah.get("dev")) if find is not None else None) or (None, None)
+        w, sky = (hive or {}).get("name"), self.sky(H, dev or {})
         hope = f_(cm.get("hope"), 0.5) + HOPE_H * sky * dt / GH
         if ah.get("sky_seen") and not ah.get("sky_hope"):
             ah["sky_hope"], hope = True, hope + 0.1
@@ -407,6 +407,8 @@ class Drover(DV.Kind):
             for key in ("locked", "pin", "halt_t", "vmax", "louvre"):
                 dev.setdefault("proc", {}).pop(key, None)
             dev["st"]["jam"] = False
+            for lid in ("shutter", "cuff"):                           # (what a hand forced since the last round is keyed afresh)
+                P.rekey(H, hive, dev, lid)
             if push:
                 H.devices.touch(dev, now=True)
             return True
@@ -613,8 +615,8 @@ class Drover(DV.Kind):
         locks=[Lock("shutter", "timing", label="The shutters' catch", verb="louvre", found=0.0),
                Lock("cuff", "align", on="slot", label="The pad under her cuff", verb="pad", found=0.0)],
         override="Spring every cuff", overload=True, hive_verbs=("unjam", "restart", "retune"),
-        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "", "fn:tone"), ("energy", "Energy", "", "fn:energy"), ("laps", "Laps", "", "fn:laps"),
-                                                ("bar", "At the bar", "", "fn:bar")], "names": None},
+        slotmap={"layout": "ring6", "fields": [("tone", "Tone", "", "fn:tone"), ("energy", "Energy", "", "fn:energy"), ("laps", "Laps", "", "fn:laps")],
+                 "names": None},
         vit=("hr", "pain", "stress", "energy", "con"), states={"seated": ("they sit", 1), "ratchet": ("ratcheted", 1)},
         cos=[Cos("arms", "color", "Arm glow", "#9fe8b0"), Cos("haze", "range", "Shaft haze", 0.4, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"arms": "#9fe8b0", "haze": 0.4}, "Dawn": {"arms": "#ffd8a0", "haze": 0.6}, "Clear": {"arms": "#c8f0ff", "haze": 0.1}},
