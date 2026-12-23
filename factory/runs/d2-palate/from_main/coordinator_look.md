@@ -1,8 +1,0 @@
-# Coordinator's look at the Palate in its real place (trial tree, Dec 23, 11:07 UTC; six pictures)
-**Verdict: strong: the coils of gut round the landing with the lit windows in them, she in the middle of them. Keep that.** For your list:
-1. **The hanging bulb at her side carries a sign that reads as an angry FACE** (two slanted strokes, a ring, a bar; pictures `close`, `her`). No faces in the machinery (binding). Another sign, no eyes-and-mouth arrangement anywhere.
-2. **The landing's rail runs straight through the gut** (pictures `side`, `back`, `close`: bars stand inside the black coil). The rail stands on the ring round the column core and the gut is meant to hang in the core behind it and rise over her: either the coils stay outside the rail (their mouths dive over and under it, clear by 5 cm), or a gap in the rail is needed: then say so in needs.md
-   for `kitm`'s side (hive2/deck3.py `gut(h)`, where the place is set at rcore + 0.6), with the cells.
-3. The gut is one smooth glossy black hose between its windows: folds, a mesentery (a thin sheet of membrane with vessels that carries the loops), lengthwise bands, veins at two scales. The slurry behind the windows must be seen moving (bulges that travel, bubbles, a surface).
-4. The windows' ragged green edges are flat cut-outs: a lip of cartilage round each, stitched.
-5. Her seat is a black block: the couch grown into the gut's wall (your design), forearm troughs in pale bone, a small warm lamp on the cup so that one sees what it does; the cup is a cup on an arm at her side, it never goes INTO her mouth (it stops before her lips, as in CLIENT 6.27).
