@@ -1,5 +1,5 @@
 """Her words in the Throatway Station: a dark, ribbed car, a hatch that shuts, and the feeling of floors going by.  A carter who
-counts turnings, a dairywoman who will not be hurried, a girl from the quarries who puts her boot in every door - each knows
+counts turnings, a dairywoman who will not be hurried, a quarrywoman who puts her boot in every door - each knows
 something about being carried.  (plain, strong): the strong line is its own, or says what she would not say aloud."""
 
 LINES = {
@@ -97,7 +97,7 @@ LINES = {
 # what she does not say
 THOUGHTS = {
     "throatway.enter": ["Look for a hinge. Everything has a hinge.", "Somebody's hair is on the seat back. Fair hair.", "Don't let them see me look at the hatch."],
-    "throatway.curl": ["If I don't touch the walls there are no walls.", "Hands on my knees. They're my knees. That's something.", "I was born in a smaller room than this."],
+    "throatway.curl": ["If I don't touch the walls there are no walls.", "Hands on my knees. They're my knees. That's something.", "I've slept in a smaller room than this."],
     "throatway.count": ["Two ribs, a gap. Two ribs, a gap. Keep it.", "Left, up, left. Say it backwards for the way home.", "If I learn the way, it's a road. I know roads."],
     "throatway.wedge": ["It slowed. It felt my boot, and it slowed.", "Every second it's open I can see the lamps.", "They can pull my foot in. They'll have to bend down for it."],
     "throatway.call": ["My voice came back so small.", "Knock twice if you're a person.", "Save some breath for the next floor."],

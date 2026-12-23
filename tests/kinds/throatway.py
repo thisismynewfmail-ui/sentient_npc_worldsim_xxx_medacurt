@@ -137,6 +137,40 @@ def _alone(ctx):
     ctx.check(t is not None and t < 25.0, "ordered to this deck: the hatch opens at once (%s)" % t)
 
 
+def _idle(ctx):
+    """A Keeper stands at the station and does nothing: the car opens at its hour all the same, and long before the
+    framework's bound sets her down out of a closed one - and what the hive lets out so, it tends."""
+    for where in ("docked", "wait"):
+        w = Net(ctx, keeper=where == "docked")
+        b = w.bed
+        her = w.put()
+        if where == "docked":
+            w.until(40.0, lambda: w.ph(her) == "docked")
+        u = w.keeper or _keeper(b, her.dev)
+        s = her.dev["stand"]
+        b.H.s.npcs.active[u].pos[:] = [s[0] + 0.5, s[1], s[2] + 0.5]
+        t = w.until(120.0, lambda: w.ph(her) == "eq")
+        ctx.check(t is not None and t <= 60.0 + 1.6, "a Keeper stands idle beside a car that is %s: it takes in air after a minute (%s s)" % (where, t))
+        ctx.check(w.until(8.0, lambda: w.ph(her) == "open") is not None, "and the hatch opens on her")
+        why = []
+        real = b.D.release
+        b.D.release = lambda n, y, *a, **k: (why.append(y), real(n, y, *a, **k))[1]
+        try:
+            ctx.check(w.until(80.0, lambda: her.dev is None) is not None and w.ph(her) is None, "she climbs out of an open car")
+        finally:
+            del b.D.release
+        ctx.check(why and why[0] == "bound", "the hive's own let-out, so a failing woman is fetched: %s" % why)
+    # however little of her session is left, the car has opened before the bound takes her out of it
+    w = Net(ctx)
+    b = w.bed
+    her = w.put()
+    w.until(40.0, lambda: w.ph(her) == "docked")
+    her.ah["end_t"] = b.now
+    seen = []
+    w.until(60.0, lambda: (seen.append(w.ph(her)) and False) or her.dev is None)
+    ctx.check("open" in seen, "her session over: the hatch opens before she is set down (%s)" % sorted(set(map(str, seen))))
+
+
 def _pressure(ctx):
     w = Net(ctx)
     b = w.bed
@@ -175,14 +209,33 @@ def _hands(ctx):
     a0 = b.hive.get("alarm", 0.0)
     got = b.act("reroute", None, [cid, "here"], dev=w.st["spine_d2"])
     ctx.check(got.ok, "a car in the tubes is turned aside (%s %s)" % (got.code, got.text))
-    fx = b.fx("hollow_capsule")
-    ctx.check(len(fx) == 2 and fx[1]["id"] == cid and fx[1]["from"] is None and fx[1]["to"] == w.st["spine_d2"]["id"],
-              "the same car, from where it is, to the player's station")
-    ctx.check(her.dev is None and b.hive["stats"].get("freed") == 1, "a reroute is a release: she is free, the alarm told so")
-    s = w.st["spine_d2"]["stand"]
+    at = w.st["spine_d2"]
+    ctx.check(her.dev is not None and not b.hive["stats"].get("freed") and b.hive.get("alarm", 0.0) <= a0 + 1e-9,
+              "the lever pulled, she is still in the tube: nobody is free yet, no alarm")
     ctx.check(not any(o.get("id") == her.nid for o in b.hive["orders"]), "nobody's order stands for her")
+    b.run(1.5, step=0.5, every=0.5)
+    fx = b.fx("hollow_capsule")
+    ctx.check(len(fx) == 2 and fx[1]["id"] == cid and fx[1]["from"] is None and fx[1]["to"] == at["id"],
+              "the same car, from where it is, to the player's station")
+    ctx.check(her.dev is at and w.ph(her) == "fly" and at["st"]["who"] == 1 and at["st"]["dock"] == 0, "she rides in it, and its tile says so")
+    t, shut = b.now, []
+    got = w.until(40.0, lambda: (shut.append((w.ph(her), her.dev is at)) and False) or her.dev is None)
+    ctx.check(got is not None and got >= fx[1]["dur"] - 1.5 and [p for p, here in shut if here and p in ("fly", "eq", "open")],
+              "she is out only after her car came in (%s s; it rode %s)" % (got, fx[1]["dur"]))
+    seen = [p for k, (p, _) in enumerate(shut) if not k or shut[k - 1][0] != p]
+    ctx.check([p for p in seen if p not in ("docked", None)] == ["fly", "eq", "open"], "it rides, takes in air and opens: %s" % (seen,))
+    ctx.check(b.hive["stats"].get("freed") == 1 and b.hive.get("alarm", 0.0) > a0, "a reroute is a release: free once she is on her feet, the alarm told so then")
     ctx.check(all(o is None for d in w.st.values() for o in d["occ"]), "she is in no station")
-    ctx.check(b.hive.get("alarm", 0.0) >= a0 and s is not None, "the alarm did not fall")
+    # the station it was turned to filled while the lever moved: she comes in where she was bound for, and is free there
+    w = Net(ctx)
+    b = w.bed
+    her = w.put()
+    w.until(30.0, lambda: w.ph(her) == "fly")
+    b.beside(w.st["spine_d2"])
+    ctx.check(b.act("reroute", None, [w.k.trip(her.dev)["cid"], "here"], dev=w.st["spine_d2"]).ok, "a second car turned aside")
+    other = b.put("calm", dev=w.st["spine_d2"])
+    got = w.until(60.0, lambda: her.dev is None)
+    ctx.check(got is not None and b.hive["stats"].get("freed") == 1 and other.dev is w.st["spine_d2"], "its cradle taken meanwhile: free where it was bound for")
     # the way out of each phase: the sequence, and the override from the tube
     for ph in ("board", "wait", "docked", "fly", "coast"):
         w = Net(ctx, keeper=ph in ("docked", "fly", "coast"))
@@ -293,7 +346,7 @@ console.log(JSON.stringify({ seats: kind.seats, pose: kind.pose, low: kind.low, 
 
 
 def checks(ctx):
-    for f in (_trip, _alone, _pressure, _hands, _goods, _will, _count, _client):
+    for f in (_trip, _alone, _idle, _pressure, _hands, _goods, _will, _count, _client):
         f(ctx)
     return ctx.results
 

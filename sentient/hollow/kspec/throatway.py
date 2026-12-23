@@ -19,9 +19,10 @@ ROW = dict(
     free_label="Open the hatch", free_s=2.0, med_drift=False,
     draw=0.0, idle=0.002, needs_power=True, shed=4,
     makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.0}, stores={}, heat=0.0, mult=(), tray={},
-    # dock 0 empty, 1 closed, 2 open; ir how far the iris stands open; pn the pressure; who 0 nobody, 1 a captive, 2 goods
-    st={"dock": 0, "ir": 0.25, "pn": 0.1, "lock": 0, "bleed": 0, "who": 0, "clue": 0},
-    session={"kind": "transit", "cap_h": 2.0, "min_h": 0.0},
+    # dock 0 empty, 1 closed, 2 open; ir how far the iris stands open; pn the pressure; who 0 nobody, 1 a captive, 2 goods; hat how far the hatch
+    # stands open; jam the iris is jammed
+    st={"dock": 0, "ir": 0.25, "pn": 0.1, "lock": 0, "bleed": 0, "who": 0, "clue": 0, "hat": 0.1, "jam": 0},
+    session={"kind": "transit", "cap_h": 3.0, "min_h": 0.0},
     entry=None, exit=[], fit={},
     # moved by the launch and the docking only, never by the hour; the cap is the kind's own
     med={"body.nausea": {"in": 0.0, "cap": 0.35}},

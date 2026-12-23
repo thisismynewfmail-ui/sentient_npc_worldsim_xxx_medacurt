@@ -7,8 +7,8 @@ station.  Nothing is moved by the clock alone, everything has a cause in the hiv
     No order, no trip;
   - the car is launched only when a Keeper of the far deck is reserved for her (F3), the iris runs, the pressure carries it,
     the far cradle is bare and she is not sick;
-  - nobody comes: 60 clock seconds after the car docked (or was closed on her) the lung in its wall lets the outside air in
-    and the hatch opens by itself; she climbs out, dizzy.  Her order stands: a Keeper may still come for her;
+  - nobody takes her on: 60 clock seconds after the car docked (or was closed on her) the lung in its wall lets the outside air
+    in and the hatch opens by itself; she climbs out, dizzy.  Her order stands: a Keeper may still come for her;
   - the pressure fails (a starved Lung, a bled valve): every car in the tubes coasts to the nearest bare station and opens.
 
 One record, dev["proc"]["trip"], belongs to the station she is AT or is COMING TO, and one method, _advance, moves it on
@@ -27,7 +27,7 @@ from . import panel_text as T
 from . import route as ROUTE
 from .dev_basic import from_spec
 from .dev_cradle import f_, fear_of, fx, has_caste, shown, unseen
-from .devices import Kind, hive_hand, register, yaw_of
+from .devices import HELD_BOUND, Kind, hive_hand, register, yaw_of
 from .kspec.throatway import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
@@ -39,8 +39,9 @@ except ImportError:
 
 GH = KS.GAME_HOUR
 BOARD_S, SEAL_S, EQ_S = 8.0, 3.0, 5.0   # the hatch slides shut, the seals take, the air is let in (clock seconds)
-WAIT_S = 60.0                           # nobody at the station: it opens (F3)
-KEEP_S = 100.0                          # a Keeper stands there and does nothing: it opens all the same
+WAIT_S = 60.0                           # the car opens by itself after this, whoever stands beside it (F3)
+CLIMB_S = (8.0, 24.0)                   # how long she takes to gather herself in the open car
+KEEPER_S = 30.0                         # an open car with a Keeper beside it: this much longer for him to take her on
 WEDGE_K = 0.8                           # a foot in the hatch slows it by this share at a full flag
 PN_RUN = 0.3                            # below this pressure nothing is carried
 RIDE_NAUSEA = 0.5                       # sicker than this she is not sent
@@ -57,8 +58,8 @@ UNSEEN = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 
 NODES = {"surface_lock": ("The gate", 0, 0), "fold": ("The Fold", 0, 1), "hub_blood": ("Blood hub", 1, 1),
          "hub_works": ("Works hub", -1, 1), "spine_d2": ("Second landing", 0, 2), "recovery": ("Recovery", 1, 2),
-         "sanguine": ("The Sanguine", -1, 2), "spine_d3": ("Third landing", 0, 3), "coil": ("The Coil", 1, 3),
-         "catacomb": ("The Catacomb", -1, 3)}
+         "sanguine": ("Sanguine", -1, 2), "spine_d3": ("Third landing", 0, 3), "coil": ("The Coil", 1, 3),
+         "catacomb": ("Catacomb", -1, 3)}
 UP = {"fold": "surface_lock", "hub_blood": "fold", "hub_works": "fold", "spine_d2": "fold", "recovery": "spine_d2",
       "sanguine": "spine_d2", "spine_d3": "spine_d2", "coil": "spine_d3", "catacomb": "spine_d3"}
 TRUNK = ("surface_lock", "fold", "spine_d2", "spine_d3")
@@ -95,7 +96,7 @@ class Throatway(Kind):
         return [a[0] + 0.5 + math.sin(yaw) * 0.22, a[1] + 0.42, a[2] + 0.5 + math.cos(yaw) * 0.22], yaw
 
     def st0(self, dev):
-        return dict(ROW["st"])
+        return dict(ROW["st"], hat=1.0)               # (a bare cradle: the hatch stands open for the next)
 
     def trip(self, dev):
         t = (dev.get("proc") or {}).get("trip")
@@ -110,7 +111,7 @@ class Throatway(Kind):
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         dev.setdefault("proc", {})["trip"] = self._fresh(n.id, now)
         ah["evq"] = []
-        dev["st"].update(dock=2, who=1)               # (the hatch stands open over her: her first thought can be her foot)
+        dev["st"].update(dock=2, who=1, hat=1.0)      # (the hatch stands open over her: her first thought can be her foot)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         pr = dev.setdefault("proc", {})
@@ -254,14 +255,18 @@ class Throatway(Kind):
                 if why is None:
                     return                              # (she is on her way: the record went with her)
                 T_["why"] = why
-                end, nxt = T_["t0"] + self._patience(H, hive, dev, n, why), "eq"
+                wait = BOARD_S + SEAL_S if why == "here" else WAIT_S
+                end, nxt = min(T_["t0"] + wait, max(t, self._shut_till(ah))), "eq"
             elif ph == "fly":
+                if T_.get("turn") and n is not None and self._turn(H, hive, dev, n, T_, t):
+                    return
                 if low and n is not None and not T_["coast"] and self._coast(H, hive, dev, n, T_, t):
                     return
                 end, nxt = f_(T_["t1"], t), "docked"
             elif ph == "docked":
                 T_["why"] = None
-                end, nxt = (t if low or T_["coast"] else T_["t0"] + self._patience(H, hive, dev, n, None)), "eq"
+                end, nxt = (t if low or T_["coast"] or T_.get("turned") is not None else
+                            min(T_["t0"] + WAIT_S, max(t, self._shut_till(ah)))), "eq"
             elif ph == "eq":
                 T_["e"] = T_.get("e") or t
                 end, nxt = T_["e"] + EQ_S, "open"
@@ -270,25 +275,35 @@ class Throatway(Kind):
                     T_["t"] = round(now, 3)
                     break
                 T_["o"] = T_.get("o") or t
-                stay = clamp(8.0 + 20.0 * f_(n.body.nausea) + 6.0 * fear_of(n), 8.0, 24.0)
+                stay = clamp(8.0 + 20.0 * f_(n.body.nausea) + 6.0 * fear_of(n), *CLIMB_S)
                 stay *= 1.0 - COUNT_K * self.counted(T_)             # (she knows how long it was, and which way is up)
-                if self.keeper_at(H, hive, dev):
-                    stay += 30.0
-                if now < T_["o"] + stay:
+                by = T_.get("turned")
+                if by is None and self.keeper_at(H, hive, dev):
+                    stay += KEEPER_S
+                if now < min(T_["o"] + stay, self._last(ah) - 1.0):
                     T_["t"] = round(now, 3)
                     break
                 H.devices.log(dev, "climbs", name=_first(H, nid))
-                H.devices.release(n, "opened")          # (nobody opened it but the car: her order is left as it is)
+                if by is None:                          # (the hive's own doing, as at a session's bound: her order is left as
+                    H.devices.release(n, "bound")       #  it is, and a failing woman gets a Keeper sent)
+                else:                                   # (the hand that turned her car aside: this is where it frees her - G-17)
+                    H.devices.release(n, "freed" if by == H.s.player.id else "rescued", by, spot=dev.get("stand"))
+                    H.on_freed(hive, nid, by, dev)
                 return
             if end > now + 1e-9:
                 T_["t"] = round(now, 3)
                 break
             self._pass(H, hive, dev, n, T_, nxt, max(t, end))
 
-    def _patience(self, H, hive, dev, n, why):
-        if why == "here":
-            return BOARD_S + SEAL_S
-        return KEEP_S if n is not None and self.keeper_at(H, hive, dev) else WAIT_S
+    @staticmethod
+    def _last(ah):
+        """The moment the framework's bound would set her down out of whatever car she sits in (devices.HELD_BOUND)."""
+        end = (ah or {}).get("end_t")
+        return f_(end) + HELD_BOUND if end is not None else math.inf
+
+    def _shut_till(self, ah):
+        """The latest a car may stay shut on her: the air and her climbing out come before that bound, never after it."""
+        return self._last(ah) - EQ_S - CLIMB_S[1] - 1.0
 
     def _pass(self, H, hive, dev, n, T_, ph, t):
         """Into the phase ph at the moment t."""
@@ -391,6 +406,21 @@ class Throatway(Kind):
         T_["t1"] = round(t + dur, 3)
         self._fx(H, T_, None, dev, dur, None)
         return False
+
+    def _turn(self, H, hive, dev, n, T_, t):
+        """A player's hand turned her car aside (do_reroute): from where it is it rides to that station, with her in it.
+        True: that is another one than the one it was bound for (the record is there now).  Its cradle taken meanwhile, she
+        comes in where she was bound for - and is let out there all the same."""
+        dst = (hive.get("devices") or {}).get(T_.pop("turn"))
+        if dst is None or dst is dev or not self._bare(hive, dst, t):
+            return False
+        dur = round(clamp(_d(dst["a"], self._where(H, hive, dev, T_, t)) / SPEED + 2.0, 4.0, 12.0), 2)
+        if not self._carry(H, dev, dst, n, T_, t, dur, None, cid=T_["cid"]):
+            return False
+        dev.setdefault("proc", {}).pop("meet", None)          # (the Keeper promised to her there waits for nobody)
+        self._show(H, hive, dst, t)
+        H.devices.touch(dst, now=True)
+        return True
 
     # ------------------------------------------------------------------------------------------------- the hooks of the clock
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -496,6 +526,8 @@ class Throatway(Kind):
         crates = not T_ and self._goods(H, hive, dev, now)[0]
         st["who"] = 1 if T_ else 2 if crates else 0           # (1 with dock 0: she is on her way here)
         st["dock"] = (0 if ph == "fly" else 2 if ph in ("open", "board") else 1) if T_ else 2 if crates else 0
+        st["hat"] = round(1.0 - T_["c"], 1) if ph == "board" else 1.0 if ph in (None, "open") else 0.0
+        st["jam"] = 1 if dev.get("jam") else 0
         st["ir"] = 1.0 if ph == "fly" and f_(T_["t1"]) - now < 3.0 else 0.5 if dev.get("jam") else 0.75 if ph == "eq" else 0.25
         n = H.s.npcs.active.get(dev["occ"][0]) if T_ else None
         if n is not None and isinstance(n.d.get("ahold"), dict):
@@ -626,13 +658,13 @@ class Throatway(Kind):
         sick = f_(n.body.nausea) if n is not None else 0.0
         return {
             "ph": ph or "none", "eq": eq, "word": (PHASE[ph] if ph else "Crates stand in it" if crates else "Bare, and breathing"),
-            "why": WHY.get(T_.get("why"), "") if T_ and T_.get("why") and ph == "wait" else
+            "why": "Her boot is in the hatch." if ph == "board" and n is not None and self.wedge(n.d.get("ahold")) > 0.3 else
+                   "It was turned aside: it opens when it is in." if T_ and T_.get("turned") is not None and ph in ("fly", "docked", "eq") else
+                   WHY.get(T_.get("why"), "") if T_ and T_.get("why") and ph == "wait" else
                    "The breath went out of the tube: it stopped where it could." if T_ and T_.get("coast") else "Nothing holds it.",
             "left": "%d s" % round(left) if left > 0 else "none", "hatch": 1.0 if ph == "open" else 1.0 - T_["c"] if ph == "board" else 0.0,
-            "foot": bool(ph == "board" and n is not None and self.wedge(n.d.get("ahold")) > 0.3),
             "for": P._txt(str(to.get("label") or KS.SPECS.get(to.get("kind"), {}).get("name") or to.get("kind"))) if to else "nowhere yet",
             "meet": _first(H, meet) if meet else "nobody", "sick": round(sick, 2),
-            "fed": "%d s" % round(now - T_["t0"]) if T_ else "none",
             "map": {"tok": self._tokens(H, hive, now), "e": {}}, "rides": [str(t.get("cid")) for _, t in rides],
             "list": away, "lock": bool(st.get("lock")), "low": ECO.level(hive, "pneuma") <= PN_RUN, "pn": round(ECO.level(hive, "pneuma"), 3),
             "crates": crates, "dry": round(f_((dev.get("proc") or {}).get("dry")), 2),
@@ -659,8 +691,9 @@ class Throatway(Kind):
         self._event(n, "air")
 
     def do_reroute(self, H, hive, dev, slot, arg, by, conn):
-        """A car in the tubes turned aside: it comes in here (or at the gate) and opens.  Whoever sent for her has lost
-        her: that is a release (G-17), with a release's alarm."""
+        """A car in the tubes turned aside: it comes in here (or at the gate), lets the air in and opens, and she climbs out
+        free.  Her order is gone at once - whoever sent for her has lost her; the release and its alarm come when she
+        is on her feet (G-17), not when the lever is pulled."""
         try:
             cid, way = arg
         except (TypeError, ValueError):
@@ -669,15 +702,13 @@ class Throatway(Kind):
         if src is None:
             return "That car has come in."
         dst = dev if way == "here" else next((d for nm, d in self.stations(H, hive) if nm == "surface_lock"), None)
-        if dst is None or (dst is not src and not self._bare(hive, dst, H.now())):
+        now = H.now()
+        if dst is None or (dst is not src and not self._bare(hive, dst, now)):
             return "There is no bare cradle for it."
         nid = T_["id"]
-        n = H.s.npcs.active.get(nid)
-        if n is None:
+        if nid not in H.s.npcs.active:
             return WHY["far"]
-        self._fx(H, T_, None, dst, clamp(_d(dst["a"], self._where(H, hive, src, T_, H.now())) / SPEED + 2.0, 4.0, 12.0), None)
-        H.devices.release(n, "freed", by, conn, spot=dst.get("stand"))
-        H.on_freed(hive, nid, by, dst)
+        T_["turned"], T_["turn"] = by, dst["id"]              # (the tube turns her at its own next beat: _turn)
         hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
         H.devices.log(dst, "turned", name=_first(H, nid))
 
