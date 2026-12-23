@@ -1,9 +1,9 @@
 """The Lithic Cocoon (docs/hollow.md "cocoon"): an upright back-shell of ribbed amber resin and chitin rooted to the
-floor by tendrils, rising into two shoulder towers and a spine crowned with chitin spurs.  She stands against it in the
-open, clothed, her face and her front free, held by bands of its resin grown out of the tracks on its flanks - low round
-her hips, round her shins and round each upper arm.  The resin leaches calcium and minerals out of her bones, and over
-the days crystal clusters bud from the shell's flanks, towers and crown and grow into geodes that a Wright cracks off:
-large gems.
+floor by its tendrils, rising into a horned tower beyond each arm and a spine crowned with chitin spurs behind her head.
+She stands before it in the open, clothed, her face and her front free, held by bands of its resin grown out of the tracks
+on its flanks - low round her hips, round her shins and round each upper arm.  The resin leaches calcium and minerals out
+of her bones, and over the days crystal clusters bud from the shell's flanks, towers and crown and grow into geodes that a
+Wright cracks off: large gems.
 
 Rates are per game hour (GAME_HOUR = 50 clock seconds), applied in closed form over dtc / GAME_HOUR, so one
 background step of a game day lands where a day of seconds does.

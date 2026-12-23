@@ -936,8 +936,10 @@ KIND.cocoon = {
     resin.push(cocoonShellGeo(q));
     // its ribs of chitin (the shell's bones, holding the resin): each drapes over its back, down and out from the spine or
     // from a tower's inner edge, clasps the lip over the track and lies on the inner face as a claw, drawn to a point - a
-    // short hook low down, where a hem fills the shell; on the towers a long claw reaching back toward the notch
-    const RL = [0.03, 0.12, 0.16], half = (s, yc, x0, claw) => {               // one half of a rib: [x, y, z] from x0 out to the lip and in along the claw
+    // short hook low down, where a hem fills the shell; on the towers a long claw reaching back toward the notch. (half: one
+    // side of a rib, its points from x0 out to the lip and in along the claw)
+    const RL = [0.03, 0.12, 0.16];
+    const half = (s, yc, x0, claw) => {
       const dr = (x) => yc - coFall(x);
       let w = 0.6;
       for (let k = 0; k < 8; k++) w = coHalfW(dr(w));
