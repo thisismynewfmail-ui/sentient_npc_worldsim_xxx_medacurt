@@ -402,6 +402,15 @@ if (MODE === 'all') out.every = G(() => {
     const st0 = d.st;
     for (const extra of [{ broken: 1 }, { gr: 0.5 }, { dorm: 1 }, { fault: 1 }]) { d.st = Object.assign({}, st0, extra); frames(D, cam, 12); }
     d.st = st0; d.pw = 0.1; frames(D, cam, 15); d.pw = 0.9;
+    // what it hangs on her joints (cuffs, a mask, tendrils, a lens): kept as it breaks with her in it, gone once she is out
+    const hung = () => { let n = 0; d.vis.att.traverseVisible((o) => { if (o.isMesh) n++; }); return n; };
+    const her = [...g.entities.map.values()].filter((e) => D.devAt(...e.last.hold.at) === d);
+    d.sm.gr = 1; frames(D, cam, 20); r.hung = [hung()];                       // (grown again after the states above)
+    d.st = Object.assign({}, st0, { broken: 1 }); frames(D, cam, 6); r.hung.push(hung());
+    for (const e of her) g.entities.map.delete(e.id);
+    frames(D, cam, 3); r.hung.push(hung());
+    for (const e of her) g.entities.map.set(e.id, e);
+    d.st = st0; frames(D, cam, 6); r.hung.push(hung());
     d.occ = [null]; frames(D, cam, 12);
     r.errors = [...D._errs.keys()].filter((e) => e.includes(k));
   }
@@ -1496,6 +1505,10 @@ def judge(res):
         check(not errs, "every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier (%s)" % errs[:4])
         nb = [k for k, r in E.items() if not (r["builtNear"] and r["tierNear"] == 0 and r["tierFar"] == 1)]
         check(not nb, "every kind is built near and drawn in its far tier between its radii (%s)" % nb)
+        hung = {k: r["hung"] for k, r in E.items()}
+        hb = ["%s %s" % (k, h) for k, h in hung.items() if h[1] != h[0] or h[2] or bool(h[3]) != bool(h[0])]
+        check(not hb and sum(h[0] > 0 for h in hung.values()) >= 6, "what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in "
+              "it, is gone once she is out of it and there again when it is mended round her (%s; %s)" % (hb[:3], {k: h[0] for k, h in hung.items() if h[0]}))
         over, farbad, tris, verts, slow, impbad = [], [], [], [], [], []
         for k, r in E.items():
             meta_budget = r.get("budget")

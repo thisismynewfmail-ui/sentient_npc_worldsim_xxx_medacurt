@@ -2898,6 +2898,7 @@ export class DeviceVisuals {
     f.full = full;
     f.tier = tier;
     if (dev.gBroken || dev.sm.gr < 0.95) {
+      dev.va.visible = full && this._occOf(dev.key).length > 0;             // (cuffs, a mask, a lens: gone when she is)
       if (dev.bat) dev.bat.set(dev);
       if (this.standins && this.standins.device) this.standins.device(this, dev, f);
       return;
