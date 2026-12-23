@@ -271,9 +271,15 @@ class Interact:
             x, y, z = int(msg["x"]), int(msg["y"]), int(msg["z"])
         except (KeyError, TypeError, ValueError):
             return
-        if not self._reach(x, y, z) or not p.body.alive:
+        if not p.body.alive:
             return
         w = self.s.world
+        if not self._reach(x, y, z):
+            # (a hive's machine is picked by its body, which may stand metres from its anchor block: its panel has a reach
+            #  of its own and says when it is too far - never a key that does nothing)
+            if getattr(self.s, "hollow", None) is not None and self._reach(x, y, z, 12.0) and w.get(x, y, z) in B.DEVICE_KIND:
+                self.s.hollow.devices.open_panel(conn, (x, y, z))
+            return
         bid = w.get(x, y, z)
         if not bid:
             return

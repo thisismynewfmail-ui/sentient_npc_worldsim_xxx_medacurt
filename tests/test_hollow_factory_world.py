@@ -1024,6 +1024,7 @@ def u15_pace():
             check(r == 0 and "v" in s.npcs.active and hive["orders"], "U15 a captive riding the hive's tube is never taken out of the world")
             hive["orders"] = []
             H.devices.release(v, "power")
+            v.d["taken"]["freed"] = now                 # (out of the checks that follow: a hand's own rescue)
             # it lands in a tick between two beats, and the next beat's ledger is told when
             n0 = [H._land_between(now + walk - 1.0), H._land_between(now + walk + 0.5)]
             seen = BG._between(hive)
@@ -1129,6 +1130,31 @@ def a_witness(H):
 
 
 def u12_use_key():
+    """The server's half first: a machine's anchor out of a hand's reach (its body hangs or stands metres from it)."""
+    from sentient.sim.interact import Interact
+    from sentient.world import blocks as B
+    with Wire() as (s, H):
+        ia = Interact.__new__(Interact)
+        ia.s = s
+        asked = []
+        undo = patched(H.devices, "open_panel", lambda conn, cell, **k: asked.append(tuple(cell)))
+        s.world.get = lambda x, y, z: {(5, 60, 5): B.HOLLOW_DEVICE["cradle"], (6, 60, 5): B.bid("chest")}.get((x, y, z))
+        s._reach_ok = lambda x, y, z, r: math.dist((x + 0.5, y + 0.5, z + 0.5), (s.player.pos[0], s.player.pos[1] + 1.62, s.player.pos[2])) <= r
+        s.player.body.alive = True
+        try:
+            for y in (58.0, 53.0, 40.0):                        # (near it; its anchor out of reach; far off)
+                s.player.pos = [5.5, y, 6.5]
+                ia.use_block({"id": 1}, {"x": 5, "y": 60, "z": 5, "face": 1})
+                if y < 55.0:
+                    ia.use_block({"id": 1}, {"x": 6, "y": 60, "z": 5, "face": 1})
+        finally:
+            undo()
+        check(asked == [(5, 60, 5), (5, 60, 5)], "U12 the server: a machine whose anchor is past a hand's reach is left to its own "
+              "panel's reach (it opens, or says to step closer), one far off and any other block are not (%s)" % (asked,))
+    use_key_js()
+
+
+def use_key_js():
     import re
     import subprocess
     from sentient.items import items as I
@@ -1240,10 +1266,13 @@ def only_live(want):
 
 
 class Run:
-    """A world loaded in a headless game, somebody in it: ticked here, never by its own thread."""
+    """A world loaded in a headless game, somebody in it: ticked here, never by its own thread (not even in the moment
+    between its load and the join: what was saved can be compared with what is loaded)."""
 
     def __init__(self, data):
         from sentient.app import App
+        from sentient.sim.session import Session
+        Session.start = lambda sess: None                           # (this process's worlds alone)
         self.data = data
         self.app = App(ROOT, data)
         self.app.settings["llm"]["enabled"] = False
@@ -1359,9 +1388,10 @@ class Ledger:
                     if now - t0 > 2 * GH:
                         self.note("failing", "%s in %s for %.1f h" % (o, dev["id"], (now - t0) / GH))
         v = ECO.view(h)
+        young = float(h["eco"].get("t") or 0.0) <= float(h.get("founded") or 0.0) + 0.2      # (no beat yet: its founding stocks)
         for k, x in v["stock"].items():
             cap = v["cap"].get(k)
-            if not math.isfinite(x) or x < -1e-6 or (cap is not None and x > cap + 1e-6):
+            if not math.isfinite(x) or x < -1e-6 or (cap is not None and not young and x > cap + 1e-6):
                 self.note("stock", "%s %.3f of %s" % (k, x, cap))
         fb = v["fb"]
         for line, under, flag in (("water", 0.25, "water"), ("torque", 0.3, "wheel"), ("pneuma", 0.3, "walk"), ("sap", 0.25, "crank")):
@@ -1525,14 +1555,14 @@ def world(seed=4242, live="v1", keep=False):
                   0.30 <= n / max(1, cap) <= 0.50 and held + sum(len(q["occ"]) for q in h["pens"]) == n and len(h["units"]) >= 8,
                   "W1 the %s one (%s, %s): its ledger opened, %d women of %d places, %d in its machines, %d units" %
                   (size, hid, h["doctrine"], n, cap, held, len(h["units"])))
-        # a growth queued in the small hive, in an alcove whose kind it can grow (the world's own plan needs days)
+        # a growth in hand in the small hive, in an alcove whose kind it can grow: paid for (three flasks of bloom are more
+        # than a hive without a Root Bloom can hold: with v1's kinds alone it would save for them for ever), not yet begun
         small, large = H.hives[ids["small"]], H.hives[ids["large"]]
         al = next((a for a in H.plans[small["id"]]["alcoves"] if (a.get("spec") or {}).get("kind") in kinds), None)
         if check(al is not None, "W1 the small hive has an alcove for one of the kinds it builds"):
-            small["eco"]["stock"].update({"bloom": 6.0, "plates": 40.0, "silk": 20.0, "gems": 6.0})
-            G._g(small)["queue"].append({"slot": al["id"], "kind": al["spec"]["kind"], "t": round(s.clock.t, 1), "paid": False,
-                                         "paid_t": None, "t0": None, "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
-        s.clock.t += 0.0
+            G._g(small)["queue"].append({"slot": al["id"], "kind": al["spec"]["kind"], "t": round(s.clock.t, 1), "paid": True,
+                                         "paid_t": round(s.clock.t, 1), "t0": None, "gr": 0.0, "gr_t": None, "by": None,
+                                         "design": False, "flaw": None})
         t_start = s.clock.t
         off = aside(H)
         p.pos = list(off) if off is not None else [large["x"] + 1200.0, large["y"] + 40.0, large["z"]]
