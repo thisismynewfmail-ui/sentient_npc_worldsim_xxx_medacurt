@@ -1,0 +1,16 @@
+20 dv.uGlowI 0.054>0.032
+31 dv.uGlowI 0.054>0.032
+33 Mesh.scale.x 1.000>0.000
+35 Mesh.scale.y 1.000>0.000
+37 Mesh.scale.z 1.000>0.000
+41 Mesh.quaternion.w 1.000>0.000
+42 dv.uI 0.021>0.012
+73 dv.uGlowI 0.054>0.032
+273 dv.uGlowI 0.054>0.032
+284 dv.uGlowI 0.054>0.032
+305 dv.uGlowI 0.054>0.032
+326 dv.uGlowI 0.054>0.032
+dv.uI 0.0209 0.0125 full 0.646
+dv.uI 0.0000 0.0000 full 0.000
+dv.uI 0.0000 0.0000 full 0.000
+dv.uI 0.0000 0.0000 full 0.000
