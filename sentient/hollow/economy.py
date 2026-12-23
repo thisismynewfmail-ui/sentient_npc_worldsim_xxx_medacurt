@@ -1003,16 +1003,45 @@ def _book_debt(hive, res, amount, now=None):
     _stat(eco, "debt", res, amount)
 
 
+class Stray(ValueError):
+    """A kind put a thing no bank of the hive's keeps (put): the kind's own error."""
+
+
+UNBANKED = INSTANT + ("light", "mainspring", "power")   # lines that are what they are now: the settle sets them from the rows
+
+
+def _stray(res, dev, why):
+    """What no bank keeps, said once a kind and thing (a line in the log) and counted as an error: never a silent 0."""
+    kind = dev.get("kind") if isinstance(dev, dict) else None
+    text = "%s puts %r by, and nothing keeps it: %s" % (kind or "somebody (called without a device)", res, why)
+    errors.note(("economy.put", str(kind), str(res)), "[the Hollow (economy)] " + text)
+    try:
+        raise Stray(text)
+    except Stray:
+        errors.report("the Hollow (economy): a kind's output", who=kind)
+    return 0.0
+
+
 def put(hive, res, amount, dev=None):
     """A producer's output into the bank (2.8: logistics.put puts it in the device's tray first and calls this): a
     debt on res is paid first; the rest up to the cap, the excess spilled (counted).  A stored line (sap, pneuma,
-    charge, brine) takes it as a level 0..1.  Returns what reached the bank, the debt paid included."""
+    charge, brine) takes it as a level 0..1.  Returns what reached the bank, the debt paid included.
+
+    What no bank keeps is refused and said (_stray), once a kind and thing: a line of the moment (UNBANKED: the settle
+    sets those from the row's makes), a knowledge kept per town or skill (learn(..., sub=)), a knowledge with a home of
+    its own (the census, the ledger ...: their owners write them), a name that is no resource."""
     amount = _fin(amount)
     if amount <= 0 or not is_v2(hive):
         return 0.0
     eco = hive["eco"]
+    if res in STUDY_SUB:
+        return _stray(res, dev, "it is kept by town or by skill - economy.learn(hive, %r, amount, sub=...)" % (res,))
     if res in K.KNOWLEDGE:
+        if res not in eco["study"]:
+            return _stray(res, dev, "a knowledge with a home of its own, written there by whoever finds it (ECONOMY 2.2)")
         return learn(hive, res, amount)
+    if res in UNBANKED:
+        return _stray(res, dev, "a line of the moment - the settle sets it from the row's makes")
     if res in HIVE_COUNTERS:
         have = stock_of(hive, res)
         hive[res] = int(round(have + amount)) if res == "faces" else round(min(1.0, have + amount) if res == "reach"
@@ -1020,7 +1049,7 @@ def put(hive, res, amount, dev=None):
         _stat(eco, "made", res, amount)
         return stock_of(hive, res) - have
     if res not in K.RESOURCES and res != "water":
-        return 0.0                                      # (not a resource: nothing is banked under a stray key)
+        return _stray(res, dev, "no resource of the hive's")
     if res in EVENT_LINES:
         line = eco["line"]
         was = _fin(line.get(res), LINE0[res])
@@ -1067,15 +1096,16 @@ def study(hive, key, sub=None):
 
 def learn(hive, key, amount, sub=None):
     """A knowledge kind's gain (the Carousel's reflex, the Mimic Glass's mimic, a town's lexicon ...): study[key] (or
-    its sub) raised by amount, held 0..1.  Returns the new value (0 for a v1 hive or a key that is not study's)."""
+    its sub) raised by amount, held 0..1.  Returns the new value (0 for a v1 hive; a key that is not study's, or one kept
+    by town or skill without its sub, is the caller's error and said: _stray)."""
     if not is_v2(hive):
         return 0.0
     st = hive["eco"]["study"]
     if key not in st:
-        return 0.0
+        return _stray(key, None, "no study of the hive's (economy.STUDY0)")
     if key in STUDY_SUB:
         if sub is None:
-            return 0.0
+            return _stray(key, None, "it is kept by town or by skill: economy.learn(hive, %r, amount, sub=...)" % (key,))
         d = st.setdefault(key, {})
         d[str(sub)] = round(clamp(_fin(d.get(str(sub)), 0.0) + _fin(amount)), 6)
         return d[str(sub)]
@@ -3920,16 +3950,26 @@ def _stale(H, hive, dev, what, now):
         dev.setdefault("proc", {})["stale"] = {"what": what, "t": round(_fin(now), 1)}
 
 
+def _keeps(dev, key):
+    """Is this tile key one of dev's kind's own (its row's st)?  A kind with no row: as far as anyone knows, yes."""
+    r = K.SPECS.get(dev.get("kind"))
+    return r is None or key in (r.get("st") or {})
+
+
 def resume(dev, by=None, hive=None):
-    """A stop or a jam undone (integration 3.9: a Wright's restart, unjam): the marks the effect left cleared - st.on,
-    pr.stopped, dev["jam"] and the kind's own st.jam.  Every restart and unjam path calls it (the v1 kinds' hooks keep
+    """A stop or a jam undone (integration 3.9: a Wright's restart, unjam): the marks the effect left cleared - st.on (a
+    kind that keeps no such key of its own keeps none after it either), pr.stopped, dev["jam"] and the kind's own st.jam.
+    Every restart and unjam path calls it (the v1 kinds' hooks keep
     only their own flags: WP-21 calls this from them).  With the hive, the ledger's part of 3.9's restarts too: a
     restart at the Ganglion lifts the grounding it left (nerve_zero), one at the Somnarium the cut shift clock
     (shift_cut).  A broken device stays broken (regrowth).  True when it runs."""
     if not isinstance(dev, dict) or dev.get("broken"):
         return False
     st = dev.setdefault("st", {})
-    st["on"] = True
+    if _keeps(dev, "on"):
+        st["on"] = True
+    else:
+        st.pop("on", None)
     if st.get("jam") is True:                           # (a number is the kind's own mask of places: jammed())
         st["jam"] = False
     dev.pop("jam", None)
