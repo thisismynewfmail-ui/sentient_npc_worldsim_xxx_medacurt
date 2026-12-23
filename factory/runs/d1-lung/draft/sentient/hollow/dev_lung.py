@@ -63,6 +63,10 @@ SEAT_H = 0.64                                      # a throne's seat over the fl
 STEPS = {k: v for k, v in KS.spec("lung")["st"].items() if k != "ph"}     # (the phase is read at every push, never a reason for one)
 
 
+WHY_OFF = {"fear": "It lifted by itself: she was too frightened.", "sick": "It lifted by itself: she felt sick.",
+           "air": "The relief valve lifted it: she needed the hall's air.", "hand": "Lifted by hand. A Wright will lay it on again."}
+
+
 def _place():
     return {"on": False, "why": None, "t": 0.0, "w": 0.0}
 
@@ -444,33 +448,32 @@ class Lung(Kind):
         occ = dev.get("occ") or ()
         here = slot is not None and slot < len(occ) and bool(occ[slot])
         s = sl[slot] if here else _place()
-        on = here and s["on"] and not asleep(dev)
+        sleep = asleep(dev)
+        on = here and s["on"] and not sleep
         bpm = 0.0
         if here:
             fear = fear_of(n) if n is not None else CALM_FEAR
             work = 1.0 - f_(getattr(n.body, "energy", 1.0), 1.0) if n is not None else 0.0
             bpm = breaths(fear, work)
         ag = f_(s["w"]) > 0.5
-        worn = wearing(dev)
-        n_on = len(worn)
-        sleep = asleep(dev)
+        taken = [bool(i < len(occ) and occ[i]) for i in range(max(6, len(sl)))]
+        ring = [1 if not sleep and taken[i] and i < len(sl) and sl[i]["on"] else 0 for i in range(6)]
+        n_on = sum(ring)
         per = f_(st.get("per"), 10.0) * (EASED if st.get("ease") else 1.0)
         L = (hive["eco"]["line"] if ECO.is_v2(hive) else None) or {}
         rh, pn = clamp(f_(L.get("rhythm"), 0.6)), clamp(f_(L.get("pneuma"), 0.6))
         opened = 1.0 - sum(val) / float(VALVES)
         made = 0.0 if sleep else 0.042 * n_on * opened
-        why = {"fear": "It lifted by itself: she was too frightened.", "sick": "It lifted by itself: she felt sick.",
-               "air": "The relief valve lifted it: she needed the hall's air.", "hand": "Lifted by hand. A Wright will lay it on again."}
         return {
             "bpm": round(bpm, 1), "masked": bool(on), "against": bool(ag and on),
             "stead": 0.0 if not on else round(clamp(1.0 - f_(s["w"])), 2),
             "wave": {"hz": round(bpm / 60.0, 3), "amp": 0.75 if here else 0.0, "ph0": 0.0},
             "maskw": "Nobody lies here." if not here else "On her face. It follows her." if on
-                     else why.get(s["why"], "Off. The lung is asleep." if sleep else "Off."),
+                     else WHY_OFF.get(s["why"], "Off. The lung is asleep." if sleep else "Off."),
             "lung": {"hz": 0.0 if sleep else round(1.0 / per, 3), "amp": 0.0 if sleep else 0.9, "ph0": round(f_(st.get("ph")), 2)},
             "lbpm": 0.0 if sleep else round(60.0 / per, 1), "sync": 0.0 if not n_on else clamp(f_(pr.get("sync"), 1.0)),
-            "ring": {"cells": [0 if i >= len(occ) or not occ[i] else 1 if i in worn else 0 for i in range(6)], "angle": 0.0},
-            "worn": n_on, "anymask": any(p["on"] for i, p in enumerate(sl) if i < len(occ) and occ[i]) and not sleep,
+            "ring": {"cells": ring, "angle": 0.0},
+            "worn": n_on, "anymask": n_on > 0,
             "dec": not any(p["on"] for p in sl), "v1": bool(val[0]), "v2": bool(val[1]), "v3": bool(val[2]),
             "pipes": {"cells": [0.0 if v or sleep else round(pn, 2) for v in val]},
             "still": stilled(dev), "sleep": sleep,
