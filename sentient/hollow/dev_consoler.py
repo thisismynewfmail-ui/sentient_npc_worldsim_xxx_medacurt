@@ -659,7 +659,7 @@ class Consoler(Kind):
             "handword": "resting" if st.get("hand") else "lifted",
             "crown": {"angle": 0.0, "cells": [round(hum * (1.0 if i == beat else 0.45), 2) for i in range(7)]},
             "way": {"e": {"keep": 1.0 if reed else 0.0, "sing": round(hum, 2), "calm": round(clamp(k * w) if occ else 0.0, 2),
-                          "call": round(clamp(hush_h(dev, turn) / HUSH_H) if on else 0.0, 2), "deck": 1.0 if on else 0.0},
+                          "call": round(clamp(hush_h(dev, turn) / HUSH_H) if on else 0.0, 2), "deck": round(f_(st.get("calm")), 2) if on else 0.0},
                     "n": {"throat": 2 if not run else 0, "reed": 0 if reed else 1}},
             "ahead": {"pts": [[round(i * 0.25, 2), round(max(min(F0, FEAR_FLOOR), F0 - r * i * 0.25), 3)] for i in range(9)], "now": 0},
             "word": self._word(dev, occ, turn, vc, song, idle),

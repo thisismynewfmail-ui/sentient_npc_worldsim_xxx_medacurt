@@ -8,7 +8,9 @@
 // flush in throat and head - somebody has spoken through it (st.ph moved on); the arm - st.hand (over hers, or lifted away);
 // the head - is somebody beside it, and does she turn away; the breath, the ember and the creeping veins - it runs; stopped or
 // without power: everything still, the arm sunk to the bench; jammed (st.jam): still, the hand stuck in the air, one reed
-// left burning; the stops on the three long reeds and the sign cut in the collar - the two locks' clues (st.clue); the cord
+// left burning; the nerve that runs from its back along the long spine and into the floor - the calm it makes, on its way into
+// the deck (st.calm: a light goes down it as fast as the hive's ledger counts, and none when nothing is made); an eighth reed,
+// paler, grown at the side of the throat - a kept voice's (st.reed; lit while it sings, st.vc); the stops on the three long reeds and the sign cut in the collar - the two locks' clues (st.clue); the cord
 // and its cuff - her.
 import * as THREE from 'three';
 import { c01, rawCol, setHex, mergeX, sweep, latheX, FLAT, pathArc, pathCatenary, rootFlare, boneKnot, tendonWrap, webbing, ribBand,
@@ -34,6 +36,11 @@ const SPINE = [[EX, EY - 0.1, 0.2], [EX - 0.02, 0.9 + DY, 0.12], [EX, 1.18 + DY,
 // the hive's side of the same spine: out of the floor at her right, over them both, and down into the figure's back
 const LONG_SPINE = [[0.42, -0.04, 0.38], [0.45, 0.6, 0.39], [0.44, 1.5, 0.39], [0.4, 2.15, 0.38], [0.14, 2.6, 0.36], [-0.34, 2.74, 0.34], [-0.86, 2.6, 0.35], [-1.2, 2.24, 0.38], [-1.29, 1.7, 0.4], [-1.2, 1.2, 0.38], [EX, EY - 0.04, 0.28]];
 const LS = new THREE.CatmullRomCurve3(LONG_SPINE.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+// the nerve: out of the figure's nape, along the inner side of that spine over them both, and into the floor beside its root
+const NERVE = [[EX + 0.03, 1.3 + DY, 0.2], [-1.17, 1.72, 0.29]];
+for (const t of [0.8, 0.71, 0.62, 0.53, 0.44, 0.35, 0.26, 0.17, 0.09]) { const p = LS.getPointAt(t), dx = -0.42 - p.x, dy = 1.35 - p.y, l = Math.hypot(dx, dy); NERVE.push([p.x + 0.075 * dx / l, p.y + 0.075 * dy / l, p.z - 0.065]); }
+NERVE.push([0.4, 0.14, 0.27], [0.4, -0.03, 0.22]);
+const NERVE_L = new THREE.CatmullRomCurve3(NERVE.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal').getLength();
 // where the hood's ribs end, from her right over her to its far side: over her head by a hand at the least (a tall woman's: 2.28)
 const TIPS = [[0.475, 1.05, 0.26], [0.485, 1.55, 0.2], [0.47, 2.08, 0.06], [0.3, 2.5, -0.16], [-0.16, 2.66, -0.36], [-0.68, 2.62, -0.42], [-1.14, 2.42, -0.24], [-1.4, 1.95, 0.02], [-1.46, 1.3, 0.16]];
 const TC = new THREE.CatmullRomCurve3(TIPS.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -41,7 +48,7 @@ const TC = new THREE.CatmullRomCurve3(TIPS.map((p) => new THREE.Vector3(p[0], p[
 const BODY = [[-1.49, 0.38, 0.12], [-1.28, 0.44, 0.08], [-1.02, 0.44, 0.06], [-0.74, 0.35, 0.05], [-0.42, 0.28, 0.04]];
 const BR = (t) => 0.27 + 0.145 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + 0.86 * t)), 1.4) - 0.015 * t;
 const BC = new THREE.CatmullRomCurve3(BODY.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-const REEDS = 7, STOPS = 3, GLOWS = REEDS + STOPS + 1;   // instances: the reeds, the stops, the ember in the hood
+const REEDS = 7, STOPS = 3, KEPT = REEDS + STOPS, GLOWS = KEPT + 2;   // instances: the reeds, the stops, the kept reed, the ember in the hood
 const LONG = [1, 3, 5];                            // the reeds that carry the stops, in the panel's order
 const B_UP = 1, B_FORE = 2, B_PALM = 3, B_FING = 4, B_THUMB = 19, B_HEAD = 21, B_CUFF = 22, B_CORD = 23;
 const CORD_L = 0.4, CORD_SAG = 0.12;               // the cord as it is made (its piece is stretched to where her wrist is)
@@ -50,6 +57,7 @@ const TILT = new THREE.Matrix4().makeTranslation(-COLLAR[0], -COLLAR[1], -COLLAR
 const PLATE_Y = 1.315 + DY, PLATE_Z = -0.165;              // the plate under the collar with its sign
 
 const reedX = (i) => EX + 0.04 + (i - 3) * 0.031, reedZ = (i) => -0.135 + Math.abs(i - 3) * 0.014;
+const KX = EX + 0.145, KZ = -0.085, KL = 0.3;      // the kept reed: at the collar's rim on her side, clear of the seven and their stops
 const reedL = (i) => 0.17 + (i % 2 ? 0.075 : 0) - Math.abs(i - 3) * 0.012, REED_Y = 1.405 + DY;
 
 // ---- shapes a shader animates keep their channels (aT, aW, aK): made once for the kind, under our own names in D.S.g
@@ -102,6 +110,8 @@ function shapes(g) {
   g.conHead = headGeo(1, 18);
   g.conFar = mergeX([torsoGeo(0.5, 16), headGeo(0.5, 14).translate(NECK[0], NECK[1], NECK[2])]);
   g.conReed = sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 1 - 0.35 * t, { radial: 5, nseg: 1, cap: true });
+  // a cord of nerve with a knot in it every hand's breadth (aT in metres: the light that goes down it is a place on it)
+  g.conNerve = sweep(NERVE, (t) => (t < 0.02 || t > 0.98 ? 0.012 : 0.017) + 0.013 * Math.pow(Math.abs(Math.cos(t * 9 * Math.PI)), 8), { radial: 4, nseg: 27, aT: 'metres' });
   const b = [];
   // inside the resin (0: it does not move): the spine that was there first, and ribs that never closed
   for (const g of spine(SPINE, 10, 0.05, 0.4, 0.1)) b.push(key(g, 0));
@@ -141,10 +151,10 @@ const UPV = new THREE.Vector3(), DIR = new THREE.Vector3(), SID = new THREE.Vect
 const POLE = new THREE.Vector3(0.001, 0.001, 0.001);                            // where its elbow points (place): out before it while it reaches, down at its side else
 // the hand's three places: over the back of hers (where that is, frame by frame), in the air between them, sunk on the plates
 const HER = { ax: new THREE.Vector3(0.18, -0.62, -0.76), no: new THREE.Vector3(0.1, 0.76, -0.64) };
-const AIR = { k: new THREE.Vector3(-0.58, SEAT + 0.5, -0.58), pd: new THREE.Vector3(0.72, 0.1, -0.68), no: new THREE.Vector3(-0.05, 0.99, 0.12) };
+const AIR = { k: new THREE.Vector3(-0.65, SEAT + 0.55, -0.56), pd: new THREE.Vector3(0.6, 0.12, -0.79), no: new THREE.Vector3(-0.05, 0.99, 0.12) };
 const BED = { k: new THREE.Vector3(-0.665, 0.725, -0.25), pd: new THREE.Vector3(0.05, -0.42, -0.9), no: new THREE.Vector3(0.1, 0.9, -0.42) };
 const SLANT = 1.22, HOVER = 0.034;                  // its hand lies this much across hers, from the side it sits on (rad), and this far over it (m, the bones' middle)
-const VIOLET = rawCol(0.4, 0.1, 1.0), AMBER = '#ffbf70', EMBER = rawCol(1.0, 0.43, 0.12), COL = new THREE.Color(), MX = new THREE.Matrix4();
+const VIOLET = rawCol(0.4, 0.1, 1.0), AMBER = '#ffbf70', EMBER = rawCol(1.0, 0.43, 0.12), PALE = rawCol(0.62, 0.86, 1.0), COL = new THREE.Color(), MX = new THREE.Matrix4();
 const AWAY = new Set(['struggle', 'resist', 'defiant']);
 // a piece laid from a to b, turned so that its +z looks along UPV: it is never stretched
 function lay(M, a, b) {
@@ -167,6 +177,12 @@ function state(dev, v, f) {
   s.vc += ((st.vc ? 0.999 : 0.001) - s.vc) * (1 - Math.exp(-dt * 1.2));       // (fractions: whole numbers here are boxed each frame)
   if (st.ph !== v.ph) { v.ph = st.ph; s.said = 1; }
   s.said = Math.max(0, s.said - dt * 0.28); s.say += glowStep(s.said - s.say);
+  // the calm it makes goes down its nerve: one light after another, as fast as it is made; made none, the light fades where it is
+  s.flow += (c01(st.calm) * s.live - s.flow) * (1 - Math.exp(-dt * 1.4));
+  s.way = (s.way + dt * 0.24 * s.flow) % 1;
+  const nv = v.nerveDv;
+  nv.uFront = -0.5 + s.way * (NERVE_L + 1);
+  nv.uI += glowStep((0.05 + 0.13 * s.live) * dev.glowK - nv.uI); nv.uInner += glowStep(0.95 * c01(s.flow * 6) * dev.glowK - nv.uInner);
   s.tick = (s.tick + dt * 1.2 * TAU * (0.4 + 0.6 * s.hum) * s.run) % TAU;
 }
 function resin(dev, v, f) {
@@ -219,6 +235,16 @@ function reeds(dev, v, f) {
   COL.r = EMBER.r * e; COL.g = EMBER.g * e; COL.b = EMBER.b * e; paint(v, GLOWS - 1);
   v.reeds.instanceColor.needsUpdate = true;
 }
+// the kept reed: it grows out of the rim when the hive draws one for her, and is gone at a pull; its light is not the machine's
+// (its matrix is written where it lies: a number handed to a function each frame is boxed)
+function kept(dev, v, f) {
+  const s = v.s, am = v.amber, t = Math.min(1, s.say * 2.2), top = 1.2 - 0.62 * t, kr = dev.st.reed ? 0.999 : 0.001;
+  s.reed += (kr - s.reed) * (1 - Math.exp(-f.dt * (kr > s.reed ? 1.1 : 9)));
+  const M = v.reeds.instanceMatrix, a = M.array, o = KEPT * 16, w = 0.0115 * Math.min(1, s.reed * 5), h = KL * s.reed;
+  if (Math.abs(a[o + 5] - h) > 1e-4) { a[o] = a[o + 10] = w; a[o + 5] = h; M.needsUpdate = true; }
+  let k = 0.14 * s.live + 0.95 * s.vc * s.hum * (0.8 + 0.2 * Math.sin(s.tick)) + 0.4 * s.say; if (k > top) k = top;
+  COL.r = (PALE.r + (VIOLET.r - PALE.r) * t) * k; COL.g = (PALE.g + (VIOLET.g - PALE.g) * t) * k; COL.b = (PALE.b + (VIOLET.b - PALE.b) * t) * k; paint(v, KEPT);
+}
 function sign(dev, v) {
   const cl = dev.st.clue, glow = dev.glowK;
   // 3. the sign of the collar's order (the panel's three rings make the same composite)
@@ -245,7 +271,7 @@ function reach(w, k) {
 }
 // numbers of the arm's frame, in a typed array (a number handed from one function to another is a new heap number): how far it
 // is lifted, how far it is over her place, how far it has sunk, its way about, its hover, a finger's bend
-const NR = new Float64Array(8), UP_ = 0, BY = 1, SUNK = 2, AIRY = 3, BEND = 4, COS = Math.cos(SLANT), SIN = Math.sin(SLANT);
+const NR = new Float64Array(8), UP_ = 0, BY = 1, SUNK = 2, AIRY = 3, BEND = 4, NEED = 5, COS = Math.cos(SLANT), SIN = Math.sin(SLANT);
 const ease = (i, x) => { NR[i] = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); };
 const unit = (a) => { const l = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); if (l > 1e-9) { a.x /= l; a.y /= l; a.z /= l; } };
 // v.w, a point of her forearm in the elbow's own frame (person.js: it hangs along -y, its upper face is -z), in the device's
@@ -262,13 +288,27 @@ function hers(D, dev, v, m) {
   const c = Math.abs(NO.x * SD.x + NO.y * SD.y + NO.z * SD.z), q = Math.sqrt(Math.max(0, 1 - c * c));
   const e = ((B.armD * 0.5 + 0.3) * c + (B.armW * 0.5 + 0.3) * q) * m.s; A.x += e * NO.x; A.y += e * NO.y; A.z += e * NO.z;
 }
+// what of her comes up under the hand: her right arm (it lies in her lap, where the long fingers end), when a noise makes her
+// start. NR[NEED]: how much higher the hand must be, over AX, NO, A, to pass a thumb's width over it
+function under(D, dev, v, m) {
+  const B = m.B, j = m.j.elbowR, r = (Math.max(B.armW, B.armD) * 0.5 + 0.3) * m.s;
+  SD.crossVectors(AX, NO); NR[NEED] = 0;
+  for (let i = 0; i < 4; i++) {
+    v.w.x = 0; v.w.y = -B.lowerArm * (0.25 + 0.25 * i); v.w.z = 0; onArm(D, dev, v, j, P0); P0.sub(A);
+    const a = P0.x * AX.x + P0.y * AX.y + P0.z * AX.z, b = P0.x * SD.x + P0.y * SD.y + P0.z * SD.z, n = P0.x * NO.x + P0.y * NO.y + P0.z * NO.z;
+    const u = a * COS + b * SIN, q = Math.abs(b * COS - a * SIN) - r;         // (along its fingers, and aside of them)
+    const w = c01((0.44 - u) * 12) * c01((0.14 - q) * 12), t = (n + r + 0.03 - HOVER) * w;
+    if (t > NR[NEED]) NR[NEED] = t;
+  }
+  if (NR[NEED] > 0.2) NR[NEED] = 0.2;
+}
 function arm(D, dev, v, f, m) {
   const st = dev.st, s = v.s, dt = f.dt;
   // 4. her, or the place where she will be (a figure of the crowd sits as the middling woman does)
   const e = f.occ[0], held = !!(m || (dev.occ && dev.occ[0])), mode = e && e.last && e.last.hold ? e.last.hold.m : null, off = m !== null && AWAY.has(mode);
   s.near += ((held ? 0.999 : 0.001) - s.near) * (1 - Math.exp(-dt * 1.2 * (0.02 + s.live)));
   const want = st.hand && held && s.live > 0.05 ? 1 : 0;
-  s.h += (want - s.h) * (1 - Math.exp(-dt * (want ? 0.9 * s.run : 2.6)));   // (it leaves her quickly, and comes back slowly)
+  s.h += (want - s.h) * (1 - Math.exp(-dt * (want ? 0.9 * s.run : 4.5)));   // (it leaves her quickly, and comes back slowly)
   // ... and with nobody there, or no life in it, the hand sinks on the plates between them - not before it is off her
   const down = s.jam > 0.5 ? s.dn : held && s.live > 0.05 ? 0.001 : 0.999;
   if (s.h < 0.1 || down < s.dn) s.dn += (down - s.dn) * (1 - Math.exp(-dt * 1.1));
@@ -281,6 +321,21 @@ function arm(D, dev, v, f, m) {
   // 6. where the hand is: over the back of hers, laid along her own forearm, so that no bone of it can touch her however she
   // sits; it rises and comes down square to her arm, and only high over it does it go aside
   if (m) hers(D, dev, v, m); else { AX.copy(HER.ax); NO.copy(HER.no); A.x = HOME[0]; A.y = HOME[1]; A.z = HOME[2]; }
+  // ... and once it leaves her it follows her arm no more: straight up from where she was, however she pulls away under it
+  s.lk = want ? (s.h < 0.03 ? 0.999 : Math.min(0.999, s.lk + dt * 1.5)) : s.h < 0.03 ? 0.999 : 0.001;
+  if (want || s.h < 0.03) {
+    const k = s.lk, x = v.hAx, n = v.hNo, a = v.hA;
+    x.x += (AX.x - x.x) * k; x.y += (AX.y - x.y) * k; x.z += (AX.z - x.z) * k; unit(x);
+    n.x += (NO.x - n.x) * k; n.y += (NO.y - n.y) * k; n.z += (NO.z - n.z) * k; unit(n);
+    a.x += (A.x - a.x) * k; a.y += (A.y - a.y) * k; a.z += (A.z - a.z) * k;
+  }
+  else if (m) {                                                    // (but a start throws her arm up: it goes up before it)
+    const n = v.hNo, a = v.hA, d = (A.x - a.x) * n.x + (A.y - a.y) * n.y + (A.z - a.z) * n.z;
+    if (d > 0) { a.x += d * n.x; a.y += d * n.y; a.z += d * n.z; s.hi = Math.min(0.2, s.hi + d); }
+  }
+  AX.copy(v.hAx); NO.copy(v.hNo); A.copy(v.hA);
+  if (m && s.h > 0.03) under(D, dev, v, m); else NR[NEED] = 0;
+  s.hi += (NR[NEED] - s.hi) * (1 - Math.exp(-dt * (NR[NEED] > s.hi ? 40 : 3)));
   NR[UP_] = 1 - s.h; ease(BY, s.h * 2.2); ease(SUNK, s.dn); NR[SUNK] *= 1 - NR[BY]; NR[AIRY] = 1 - NR[SUNK];
   place(dev, s, f);
   // 7. the arm: shoulder, elbow, wrist, and five fingers and a thumb, held a finger's width over the back of her hand
@@ -298,9 +353,9 @@ function arm(D, dev, v, f, m) {
 function place(dev, s, f) {
   const up = NR[UP_], by = NR[BY], no = 1 - by, a = no * NR[AIRY], b = no * NR[SUNK], live = s.run * NR[AIRY] * (Math.sin(f.t * 5.3 + dev.seed) * 0.004 * up + 0.012 * Math.sin(dev.ph * 0.5));
   SD.crossVectors(AX, NO);                                             // (across her arm, inward: to her right)
-  const h = HOVER + 0.02 * up + 0.3 * up * up;
+  const h = HOVER + 0.02 * up + 0.3 * up * up + s.hi;
   K.x = (A.x - 0.025 * SD.x + h * NO.x) * by + AIR.k.x * a + BED.k.x * b;
-  K.y = (A.y - 0.025 * SD.y + h * NO.y) * by + AIR.k.y * a + BED.k.y * b + live * no;
+  K.y = (A.y - 0.025 * SD.y + h * NO.y) * by + AIR.k.y * a + BED.k.y * b + (live + s.hi) * no;
   K.z = (A.z - 0.025 * SD.z + h * NO.z) * by + AIR.k.z * a + BED.k.z * b;
   PD.x = (AX.x * COS + SD.x * SIN) * by + AIR.pd.x * a + BED.pd.x * b;
   PD.y = (AX.y * COS + SD.y * SIN) * by + AIR.pd.y * a + BED.pd.y * b;
@@ -355,9 +410,10 @@ const KIND = {
   tier: 'standard', at: [-0.5, 1.3, 0], far: true, batch: true,
   seats: [seat(SX, SEAT, SZ, 0)], pose: 'consoler',
   standin: { on: 'endure', off: 'watch', mix: [['calm', 0.2], ['despair', 0.15], ['defiant', 0.1]] },
-  demo: { st: { hum: 0.55, vc: 0, hand: 1, ph: 0, clue: { reeds: [0.3, 0.8, 0.55], collar: [2, 4, 1] } }, st2: { hum: 0.95, vc: 1, hand: 0, ph: 1, clue: { reeds: [0.3, 0.8, 0.55], collar: [2, 4, 1] } }, occ: 1 },
-  reads: ['hum', 'vc', 'hand', 'ph', 'jam', 'on', 'clue'],
-  budget: { draws: 7, drawsFar: 4, tris: 13500 },
+  demo: { st: { hum: 0.55, vc: 0, hand: 1, ph: 0, calm: 1, reed: 0, clue: { reeds: [0.3, 0.8, 0.55], collar: [2, 4, 1] } }, st2: { hum: 0.95, vc: 1, hand: 0, ph: 1, calm: 1, reed: 1, clue: { reeds: [0.3, 0.8, 0.55], collar: [2, 4, 1] } }, occ: 1 },
+  reads: ['hum', 'vc', 'hand', 'ph', 'jam', 'calm', 'reed', 'on', 'clue'],
+  // (no `in` and no `out`: calm has no weight, and a voice-reed rides no rail - it is not in logistics.RIDES, the machine grows it)
+  budget: { draws: 7, drawsFar: 4, tris: 13900 },
   view: [1.3, 4.3, 0.1, -0.35, 2.9], detail: [-0.5, 1.5, -0.1, 1.8, -0.2, 0.12], cam: [4.4, 1.7, -0.14],
   beacons: [[EX, 1.25 + DY, 0, 0.8, '#ffb060', (d) => (d.st.on !== false && d.st.jam !== true ? c01(d.pw * 5) : 0.1) * (0.35 + 0.5 * c01(d.st.hum)) * d.glowK]],
   pick: [[-1.48, 0, -0.42, 0.46, 0.86, 0.48], [-1.45, 0.8, -0.35, -0.72, 2.3, 0.48]],
@@ -401,7 +457,12 @@ const KIND = {
     if (far) bone.push(sweep(LONG_SPINE, 0.055, { radial: 5, nseg: 14, cap: true }));
     else {
       const sp = spineColumn(LONG_SPINE, { q: 0.3, pitch: 0.31, scale: (t) => 1.25 - 0.35 * t + 0.1 * Math.sin(t * 9), vert: { r: 0.052, h: 0.17, proc: 0.028, trans: 0.06 }, back: [0, 0.2, 1], discs: 0, seed: 4 });
-      bone.push(sp.bone); sinew.push(sp.ligament, sweep(LONG_SPINE, (t) => 0.04 - 0.012 * t, { radial: 5, nseg: 22, cap: true }));
+      bone.push(sp.bone); sinew.push(sp.ligament, sweep(LONG_SPINE, (t) => 0.04 - 0.012 * t, { radial: 4, nseg: 16, cap: true }));
+      // the sheath of its nerve: a sinew wound about it, and the two roots it goes into the floor by
+      const nf = new THREE.CatmullRomCurve3(NERVE.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), wound = [];
+      for (let k = 0; k <= 30; k++) { const u = k / 30, a = u * 11 * TAU / 3; nf.getPointAt(u, P); wound.push([P.x + 0.024 * Math.cos(a), P.y + 0.024 * Math.sin(a) * 0.8, P.z + 0.024 * Math.sin(a)]); }
+      sinew.push(sweep(wound, (t) => 0.0105 + 0.004 * Math.sin(t * 31), { radial: 3, nseg: 30 }));
+      for (const [x, z, k] of [[0.3, 0.12, 1], [0.47, 0.06, 0.8]]) sinew.push(sweep([[0.4, 0.17, 0.27], [0.4 + (x - 0.4) * 0.4, 0.05, 0.2], [x, 0.012, z]], (t) => 0.026 * k * (1 - 0.75 * t), { radial: 4, nseg: 4, cap: true }));
     }
     chitin.push(rootFlare([0.42, 0, 0.38], [0, 1, 0], 0.075, { q: far ? q : 0.4, h: 0.22, spread: 1.9, roots: 4, seed: 11 }));
     // the back between its two sides: hide sagging toward the wall, and ribs of the figure's side that lie along it: long ones
@@ -462,12 +523,16 @@ const KIND = {
     v.boneDv = Object.assign({}, dev.u, { uBones: v.bones });
     const sk = D._mesh(S.g.conBones, S.m.mv('bone', 'SKIN'), v.boneDv, near);
     sk.frustumCulled = false;
-    // the throat's reeds, the stops on them and the seam of light under the bench: one draw
+    // the nerve the calm goes down
+    v.nerveDv = { uColor: v.amber, uI: 0.01, uSpeed: 0, uAmp: 0, uFront: -0.5, uFrontW: 0.4, uInner: 0.01 };
+    D._mesh(S.g.conNerve, S.m.vein, v.nerveDv, near);
+    // the throat's reeds, the stops on them, the kept reed and the ember in the head: one draw
     v.glowDv = { uColor: rawCol(1, 1, 1), uI: 1 };
     v.reeds = D._inst(S.g.conReed, S.m.glow, v.glowDv, GLOWS, v.grp, true);
     v.reeds.renderOrder = 10; v.reeds.instanceColor.array.fill(0.01);
     for (let i = 0; i < REEDS; i++) v.reeds.setMatrixAt(i, MX.makeScale(0.0085, reedL(i), 0.0085).setPosition(reedX(i), REED_Y, reedZ(i)));
     for (let i = 0; i < STOPS; i++) v.reeds.setMatrixAt(REEDS + i, MX.makeScale(0, 0, 0));
+    v.reeds.setMatrixAt(KEPT, MX.makeScale(1e-4, 1e-4, 1e-4).setPosition(KX, REED_Y - 0.02, KZ));
     v.reeds.setMatrixAt(GLOWS - 1, MX.makeScale(0.017, 0.07, 0.013).setPosition(NECK[0] + 0.012, NECK[1] + 0.115, NECK[2] - 0.035));
     // the sign in the collar: one of the hive's composites, steady
     v.sign = { uColor: dev.u.uGlowC, uI: 0.01, uCells: 1, uTw: 0 };
@@ -475,7 +540,8 @@ const KIND = {
     const face = D._mesh(S.g.quad, S.m.glyph, v.sign, near);
     face.position.set(COLLAR[0], PLATE_Y, PLATE_Z - 0.0145); face.rotation.set(0, Math.PI, 0); face.scale.setScalar(0.085); face.renderOrder = 11;
     v.w = new THREE.Vector3(); v.cuff = new THREE.Vector3(0.2, SEAT + 0.01, -0.1); v.arm = new THREE.Vector3(0.001, 1, 0.001);
-    v.s = { h: 0.01, dn: 0.01, turn: 0.01, bow: 0.01, near: 0.01, hum: 0.11, vc: 0.01, say: 0.001, said: 0.001, cx: 0.09, cz: 0.09, creep: 0.01, tick: 0.01, live: 0.9, run: 0.5, jam: 0.01 };
+    v.s = { h: 0.01, dn: 0.01, turn: 0.01, bow: 0.01, near: 0.01, hum: 0.11, vc: 0.01, say: 0.001, said: 0.001, cx: 0.09, cz: 0.09, creep: 0.01, tick: 0.01, live: 0.9, run: 0.5, jam: 0.01, lk: 0.999, hi: 0.001, flow: 0.01, way: 0.01, reed: 0.01 };
+    v.hAx = HER.ax.clone(); v.hNo = HER.no.clone(); v.hA = new THREE.Vector3(HOME[0], HOME[1], HOME[2]);   // (her arm as the hand last had it)
     v.ph = dev.st.ph; v.hex = ''; v.m0 = [-1, -1, -1];
   },
 
@@ -483,7 +549,7 @@ const KIND = {
     state(dev, v, f);
     pulseStep(dev, 0.2 * c01(v.s.run * 4), f);              // (its breath: twelve a minute, whoever is beside it; none without power)
     resin(dev, v, f);
-    reeds(dev, v, f);
+    reeds(dev, v, f); kept(dev, v, f);
     v.boneDv.uGlowI += glowStep(dev.u.uGlowI - v.boneDv.uGlowI);
     if (!f.full) return;
     sign(dev, v);
@@ -492,8 +558,8 @@ const KIND = {
     cuff(D, dev, v, m);
   },
 
-  // her pose's extras: how far its hand lies on hers
-  hx(D, dev, v, s, out) { out.hd = dev.st.hand ? 1 : 0; },
+  // her pose's extras: is its hand over hers. She gets her arm back the moment it is clear of it (a third of a second), not before
+  hx(D, dev, v, s, out, f) { out.hd = dev.st.hand || (f.full && v.s.h > 0.2) ? 1 : 0; },
 };
 export default KIND;
 

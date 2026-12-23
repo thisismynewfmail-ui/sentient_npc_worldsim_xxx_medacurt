@@ -1,7 +1,7 @@
 // pose_consoler.js - her pose beside the Consoler (WP-D5.2): upright on the bench, knees together, her left hand open on
 // the front of her left thigh, where the long hand is held over it, her right hand in her lap in its loose cuff. She sits rigid,
 // or lets her shoulder go toward it, or turns away - and, when it has let go of her hand, takes it back to her own side.
-//   the kind's side: seats: [[-0.1, 0.64, -0.12, 0]], pose: 'consoler'; hx() fills {hd}: is its hand over hers (0, 1)
+//   the kind's side: seats: [[-0.1, 0.9, -0.12, 0]], pose: 'consoler'; hx() fills {hd}: is its hand over hers still (0, 1)
 import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 export const SEAT_H = 0.9;                        // (a saddle over the plinth; her feet are on its step, 0.26 under her)
