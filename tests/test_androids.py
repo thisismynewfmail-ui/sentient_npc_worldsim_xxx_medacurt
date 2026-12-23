@@ -326,7 +326,7 @@ def handling(h):
     d = m.create("nandroid", 3, t, "stray", [x0 + 0.5, y0 + 0.02, z0 - 1.2], own=None, form="head")
     n = m.bring(d["id"])
     h.tick(1.0)
-    check(n is not None and n.thing and n.form() == "head" and n.id not in mgr.brains and abs(n.pos[1] - y0) < 0.1, "a head on the ground: awake, and nowhere to go")
+    check(n is not None and n.thing and n.form() == "head" and type(mgr.brains[n.id]).__name__ == "StillBrain" and mgr.brains[n.id].current is None and abs(n.pos[1] - y0) < 0.1, "a head on the ground: awake, and nowhere to go")
     h.msg({"t": "npc_interact", "id": n.id})
     mm = h.last("android_menu")
     check(mm and mm["id"] == n.id and mm["parts"]["torso"] is None and mm["parts"]["l_arm"] is False and "pickup" in [a[0] for a in mm["acts"]] and len(mm["inv"]["slots"]) >= 2,

@@ -32,6 +32,8 @@ from . import machines as MC
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from .still import StillBrain
+from ..ai.brain import Brain
 
 WAKE_R = 72.0                 # as the NPC manager's own ACTIVE_RADIUS
 MAX_WHOLE, MAX_THINGS = 14, 26            # in the world at once, near the player, besides the party and what is carried
@@ -125,8 +127,8 @@ class AndroidManager:
         if aid in mgr.active:
             return mgr.active[aid]
         sm = mgr.index.get(aid)
-        if sm is None or not sm.get("alive") or sm.get("state") == "capsule":
-            return None
+        if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
+            return None                                   # (unlaid: in a street machine whose ground nobody has seen yet: _lay_plants)
         sm["pos_valid"] = True
         pos = list(at or sm.get("pos") or self.s.player.pos)
         n = mgr.activate(aid, at=pos if at is not None else None)
@@ -157,16 +159,21 @@ class AndroidManager:
                             tags=["android", "captive", "past"], src="past")
 
     def settle(self, n):
-        """Make what the NPC manager runs of it fit the shape it is in: a thing has no brain; one with legs has."""
+        """Make what the NPC manager runs of it fit the shape it is in: a thing's brain lies still; one with legs has the use of it."""
         mgr = self.mgr
         n.retune()
         if n.thing:
-            br = mgr.brains.pop(n.id, None)
-            if br is not None and br.current is not None:
-                try:
-                    br.finish(mgr, interrupted=True)
-                except Exception:
-                    pass
+            br = mgr.brains.get(n.id)
+            if not isinstance(br, StillBrain):
+                if br is not None and br.current is not None:
+                    try:
+                        br.finish(mgr, interrupted=True)
+                    except Exception:
+                        pass
+                if br is not None:
+                    n.d["habits"] = br.to_json()
+                if n.id in mgr.active:
+                    mgr.brains[n.id] = StillBrain(n)
             n.anim, n.pose, n.held, n.crouch, n.duck = "head", None, None, False, False
             n.sitting, n.sleeping, n.combat = None, False, None
             n.d.pop("kd", None)
@@ -181,8 +188,7 @@ class AndroidManager:
             n.d["party"] = False
             if mgr.index.get(n.id):
                 mgr.index[n.id]["party"] = False
-        elif n.id not in mgr.brains and n.alive and n.id in mgr.active:
-            from ..ai.brain import Brain
+        elif n.alive and n.id in mgr.active and (n.id not in mgr.brains or isinstance(mgr.brains[n.id], StillBrain)):
             mgr.brains[n.id] = Brain(n)
             n.anim = "idle"
             n.next_think = self.now() + 0.8
@@ -368,6 +374,7 @@ class AndroidManager:
         d["android"]["wired"] = False
         d["pos"] = [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5]
         self.mgr.index[aid]["pos"] = list(d["pos"])
+        self.mgr.index[aid].pop("unlaid", None)
         if aid in self.mgr.active:
             n = self.mgr.active[aid]
             n.ad["at"] = None
@@ -409,6 +416,7 @@ class AndroidManager:
                     d["android"]["work_heat"] = MC.KINDS[pl["k"]]["heat"]
                     d["pos"] = MC.neck(pl["k"], c, f["f"])
                     sm["pos"], sm["pos_valid"] = list(d["pos"]), True
+                    sm.pop("unlaid", None)
                     self.mgr._write(d)
 
     def _ground_for(self, pl):
@@ -934,7 +942,7 @@ class AndroidManager:
             if aid in mgr.active:
                 continue
             sm = mgr.index.get(aid)
-            if sm is None or not sm.get("alive") or sm.get("state") == "capsule":
+            if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
                 continue
             pos = sm.get("pos")
             if not pos:

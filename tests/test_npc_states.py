@@ -54,7 +54,7 @@ def main():
         p.body.god = True
         s.clock.t = ((s.clock.day + 11 / 24.0) - 0.25) * 1200.0           # late morning: everyone up and about
         ticks(s, 300)
-        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping]
+        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and not n.d.get("android")]
 
         def near_player(o, off=2):
             c = nav.nearest_standable(w, int(o.pos[0]) + off, int(o.pos[1]), int(o.pos[2]), 2)
@@ -93,7 +93,7 @@ def main():
             body.d["corpse"]["t"] -= 1200.0 * 8
             ticks(s, 5)
         check(did not in mgr.active and not mgr.index[did].get("corpse"), "eight days on, it's gone")
-        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and n.id != did]
+        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.sleeping and n.id != did and not n.d.get("android")]
 
         # ---- God mode for an NPC
         g = next(n for n in people if n.age >= 18)

@@ -145,7 +145,7 @@ def ticks(n, each=None):
 def grown(k=1, guard=False):
     """k grown-ups nobody has used yet, their weapons put aside."""
     m = X.mgr
-    fit = lambda n: n.alive and 18 <= n.age < 64 and not n.d.get("species") and not n.d.get("exp") and not n.body.unconscious \
+    fit = lambda n: n.alive and 18 <= n.age < 64 and not n.d.get("species") and not n.d.get("android") and not n.d.get("exp") and not n.body.unconscious \
         and (n.profession in ("guard", "soldier")) == guard and not getattr(m.brains[n.id].current, "pinned", False)
     r = [n for n in m.active.values() if n.id not in X.used and fit(n) and not n.sleeping]
     if len(r) < k:                                        # (everybody has had a turn: the first ones again, if they are well)

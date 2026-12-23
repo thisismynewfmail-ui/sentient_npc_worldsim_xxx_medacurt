@@ -43,6 +43,8 @@ def summary(sm, d):
         sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
+        if ad.get("at") and not ad["at"].get("p"):
+            sm["unlaid"] = 1                       # (its machine goes up with the ground it stands on: manager._lay_plants)
     return sm
 
 
