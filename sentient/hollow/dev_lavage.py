@@ -303,7 +303,7 @@ class Lavage(Kind):
     def advance(self, H, hive, dev, now):
         """The floor up to clock time `now` (once for any stretch, whoever asks): its metres, what of the vapour each
         walker has had, who is out and when.  Whoever came in between is met at her own moment: the floor runs to it,
-        she joins, it runs on.  The `stop` flag is read here."""
+        she joins, it runs on.  `_run` reads the `stop` flag."""
         for at, i, had in self._sync(dev, now):
             self._run(H, hive, dev, at)
             self._join(dev, i, had)
@@ -327,8 +327,8 @@ class Lavage(Kind):
         will = 0.0
         for i in walking:
             n = H.s.npcs.active.get((dev.get("occ") or ())[i])
-            ah = (n.d.get("ahold") or {}) if n is not None else {"stop": STOP_BG}
-            will = max(will, _frac(ah.get("stop")))
+            ah = (n.d.get("ahold") or {}) if n is not None else None          # (out of the world: her background share)
+            will = max(will, KS.will(ah, "stop", STOP_BG))
         run, down = self._stops(H, dev, dtc, will) if v > 0.0 else (0.0, False)
         v *= run
         pr["how"], pr["down"] = how, down

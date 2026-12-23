@@ -67,7 +67,7 @@ ROW = dict(
         },
         "will": {"stop": "stop"},
         "reads": {"stop": "the floor's pace x (1 - 0.2 stop)"},
-        "readers": {"stop": "Lavage.advance"},
+        "readers": {"stop": "Lavage._run"},
         "bg": {"stop": 0.1},
         "context": (),
         "words": {"watch": "listening for the voice outside the lane", "stop": "digging her heels in on the moving floor"},

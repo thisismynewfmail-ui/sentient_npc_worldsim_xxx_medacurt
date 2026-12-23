@@ -195,7 +195,7 @@ const KIND = {
     [0, 2.4, -7, 1.6, WARM, (d) => (isShort(d) ? 0.25 + 0.75 * c01(d.st.ht) : 0) * d.glowK]],
   pick: [[-1.1, 0, -7.7, 1.1, 3.3, 0.6]],
   // the hive's hands: only ever on the machine, at the entry and between the first arches
-  service: { put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', [0.66, 0.84, 0.4]], _: ['probe', [0.72, 1.1, -1.4], 'wand'] },
+  service: { put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', [0.66, 0.84, 0.4]], _: ['tend', [0.66, 0.84, 0.4]] },
   sound: { r: 22, fn: 'lavage' },
 
   parts(q, variant) {

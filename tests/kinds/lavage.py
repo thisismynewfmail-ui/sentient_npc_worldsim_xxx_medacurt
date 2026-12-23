@@ -10,9 +10,7 @@ REACH = {
     "still": lambda bed, her, t: her.pin(stop=1.0) if t < 1 else None,
     "stop": lambda bed, her, t: her.set(anger=1.0, fear=0.2, energy=1.0),
     "panic": lambda bed, her, t: her.set(fear=1.0, anger=0.0, anxious=1.0, courage=0.0),
-    # (the button leaves the word on her hold, where the mind takes it itself and the runner's listener never sees it: said here
-    # as the mind hears it; that the button reaches her is a check below)
-    "phrase": lambda bed, her, t: her.n.ahold_rt.setdefault("ev", []).append(("phrase", "help")) if t == 5 else None,
+    "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help") if t == 5 else None,
     "unwashed": lambda bed, her, t: bed.act("vent") if t == 1 else None,
     "count": lambda bed, her, t: her.set(fear=0.0, anger=0.0),
     "whisper": lambda bed, her, t: _beside(bed, her),
