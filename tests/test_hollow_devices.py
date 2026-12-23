@@ -362,6 +362,43 @@ try {
   for (let x = 1; x <= 4; x++) w.set(x, 40, 12, idOf('hollow_belt'), 1);
   w.set(5, 40, 12, idOf('hollow_gullet'), 0);
   frames(D, cam, 30);
+  // the intake at its end: what it is drawn from, that nothing of it ever changes its size, that it stands shut and still,
+  // opens for a thing riding in, takes it down through the open blades once the server has it, and shuts again
+  {
+    const gu = D.gullets.get('5,40,12'), gv = gu.vis, M4 = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3();
+    const mats = [], pos = gv.blades.geometry.attributes.position;
+    gv.grp.traverse((o) => { if (o.isMesh) mats.push(Object.keys(D.S.m).find((k) => D.S.m[k] === o.material) || '?'); });
+    const set = () => Array.from(gv.blades.instanceMatrix.array).map((v) => v.toFixed(5)).join();
+    const size = () => { let w1 = 0; gv.grp.traverse((o) => { for (const v of [o.scale.x, o.scale.y, o.scale.z]) w1 = Math.max(w1, Math.abs(v - 1)); });
+      for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); M4.decompose(P, Q, S3); w1 = Math.max(w1, Math.abs(S3.x - 1), Math.abs(S3.y - 1), Math.abs(S3.z - 1)); } return w1; };
+    // the widest circle about its middle no blade reaches into, and the farthest any part reaches from it
+    const hole = () => { let r = 9; for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); for (let j = 0; j < pos.count; j++) { P.fromBufferAttribute(pos, j).applyMatrix4(M4); r = Math.min(r, Math.hypot(P.x, P.z)); } } return +r.toFixed(3); };
+    const reach = () => { let r = 0; const c = gv.collar.geometry.attributes.position; for (let j = 0; j < c.count; j++) r = Math.max(r, Math.abs(c.getX(j)), Math.abs(c.getZ(j)));
+      for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); for (let j = 0; j < pos.count; j++) { P.fromBufferAttribute(pos, j).applyMatrix4(M4); r = Math.max(r, Math.abs(P.x), Math.abs(P.z)); } } return +r.toFixed(3); };
+    const R = out.intake = { mats, glow: gv.dv.uGlowI, shut: hole(), reach: reach(), far: gv.far };
+    const still = set();
+    let worst = 0, stirred = 0;
+    const watch = (n, each) => frames(D, cam, n, 1 / 60, (i) => { worst = Math.max(worst, size()); if (each) each(i); });
+    watch(600, () => { if (set() !== still) stirred++; });
+    R.stirred = stirred;
+    // a thing lying beside it opens nothing; one riding toward it does, before it is there
+    const thing = (id, x, v) => { const e = { id, last: { type: 'item', v }, pos: [x, 41, 12.5], obj: new THREE.Group(), model: { group: new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.05), new THREE.MeshBasicMaterial()) } };
+      e.obj.position.set(x, 41.3, 12.5); e.obj.add(e.model.group); g.entities.map.set(id, e); return e; };
+    thing('lies', 4.6, undefined); watch(60); R.beside = hole(); g.entities.map.delete('lies');
+    const e = thing('rides', 3.6, [1.5, 0, 0]);
+    let at = null;
+    watch(56, () => { e.pos[0] += 1.5 / 60; e.obj.position.x = e.pos[0]; if (at === null && hole() > 0.24) at = +(5.5 - e.pos[0]).toFixed(2); });
+    R.openAt = at; R.open = hole(); R.reachOpen = reach();
+    D.onFx({ kind: 'hollow_gulp', pos: [5.5, 41, 12.5] });
+    const seen = []; let twice = 0;
+    watch(6, () => { if (gu.fall && gu.fall.o.visible) twice++; });       // (the entity is still drawn: nothing of ours beside it)
+    g.entities.map.delete('rides');
+    watch(120, () => { if (gu.fall && gu.fall.o.visible) seen.push([gu.fall.o.position.x - 5.5, gu.fall.o.position.y - 41, hole()]); });
+    const thru = seen.filter((q) => q[1] < 0.1);
+    R.drop = { twice, n: seen.length, from: seen.length ? +seen[0][0].toFixed(2) : null, low: seen.length ? +Math.min(...seen.map((q) => q[1])).toFixed(2) : null,
+      off: thru.length ? +Math.max(...thru.map((q) => Math.abs(q[0]))).toFixed(3) : null, gap: thru.length ? Math.min(...thru.map((q) => q[2])) : null, left: !!gu.fall };
+    R.after = hole(); R.again = set() === still; R.size = +worst.toFixed(6);
+  }
   const bc = D.beltChunks.get('0,0');
   const n0 = bc && bc.vis ? bc.vis.mesh.count : 0;
   const sc0 = bc ? bc.scroll : 0;
@@ -598,7 +635,8 @@ def main():
         check(False, "every kind built and ran (%s)" % res["err1"][:1500])
     else:
         k = res["kinds"]
-        check(len(k["list"]) >= 14 and not k["missing"], "a kind for every hdev_ block of the registry (%s; missing %s)" % (len(k["list"]), k["missing"]))
+        check(len(k["list"]) >= 47 and not k["missing"], "a kind for every hdev_ block of the registry: v1's 14 and the factory's 33 (%s; missing %s)"
+              % (len(k["list"]), k["missing"]))
         bad = [kk for kk, b in res["built"].items() if not (b["full"] and b["empty"] and b["meshes"] > 0)]
         check(not bad, "every kind builds, occupied and empty (%s)" % (bad or "%d kinds" % len(res["built"])))
         check(not res["errors1"], "... and animates without an error (%s)" % res["errors1"][:3])
@@ -651,6 +689,15 @@ def main():
         check(bl["n0"] == 4 and bl["n1"] == 3, "a chunk's belts are one tread, read again when one is broken (%s)" % bl)
         check(bl["moved"] > 1.0 and abs(bl["stopped"]) < 0.01, "the tread runs at the belts' pace with power and stops without it (%s)" % bl)
         check(bl["gullet"] == 1 and bl["gulletBuilt"], "the gullet is drawn (%s)" % bl)
+        gi = res["intake"]
+        check(sorted(gi["mats"]) == ["bone", "chitin"] and gi["glow"] == 0, "the belts' intake is bone and chitin in two draws - no flesh, no throat, no glow (%s)" % gi["mats"])
+        check(gi["size"] < 1e-5 and gi["stirred"] == 0 and gi["shut"] < 0.02 and gi["reach"] <= 0.5 and gi["reachOpen"] <= 0.5,
+              "... nothing on it pulses or changes size; shut and still for ten seconds with nothing coming, inside its block shut and open (%s)" % gi)
+        check(gi["beside"] == gi["shut"] and gi["open"] >= 0.24 and gi["openAt"] is not None and gi["openAt"] >= 0.55,
+              "... what lies beside it opens nothing; a thing riding in finds it open before it is at the rim (%.3f m wide of its middle, at %s m)" % (gi["open"], gi["openAt"]))
+        dr = gi["drop"]
+        check(dr["twice"] == 0 and dr["n"] > 10 and dr["low"] < -0.3 and dr["off"] is not None and dr["off"] < 0.15 and dr["gap"] >= 0.24 and not dr["left"] and gi["again"],
+              "... and what the server took goes on over the rim and down through the open blades, once, and it shuts as it was (%s, then %s)" % (dr, gi["after"]))
         check(not res["errors2"], "... all without an error (%s)" % res["errors2"][:3])
 
     # 2b. sound
