@@ -71,7 +71,7 @@ class Hive2(V1._Hive):
         self.var = VR.TABLE[self.variant]     # which hall stands where, in which form (layout.md 10.5)
         self.frames = {}                      # a hall's (or a hall group's) name -> the frame it was built in; none: h
         self.sectors = {}                     # a hall group's name -> its sector's frame (the turn without the shift)
-        self.ways = {}                        # a main's name -> the cells (x, z) it runs through, for tubes.place
+        self.mains = {}                       # a main's name -> the cells (x, z) it runs through, for tubes.place
         self.throats = {}                     # deck -> its Long Throat's spans
         x0, x1, z0, z1, y0, y1 = GRID_BOX[size]
         self.g = Grid(x0, x1, z0, z1, y0, y1)

@@ -36,8 +36,13 @@ def throat_ring(h, deck, feet, top_side=5, top_mid=7):
         sp = {}
         for (x, z) in disc_cells(AX[0], AX[1], RING[1] + BEND):
             dx, dz = x + 0.5 - AX[0], z + 0.5 - AX[1]
-            t = (math.hypot(dx, dz) - rm - bend(h, deck, math.degrees(math.atan2(dz, dx)))) / hw
+            r, b = math.hypot(dx, dz), math.degrees(math.atan2(dz, dx))
+            t = (r - rm - bend(h, deck, b)) / hw
             if abs(t) <= 1.0:
+                # (the vault springs from the way's middle: where the way runs aslant its walls are nearer than along the
+                # radius, and its roof stands as high over the racks as it does over the true ring)
+                slope = (bend(h, deck, b + 1.0) - bend(h, deck, b - 1.0)) / math.radians(2.0) / rm
+                t /= math.hypot(1.0, slope)
                 sp[(x, z)] = (feet, feet + top_side - 1 + int(round((top_mid - top_side) * (1.0 - t * t))))
     h.carve_spans("throat_d%d" % deck, sp, deck=deck, rib=4, flesh=50, centre=AX, kind="throat")
     h.throats[deck] = sp

@@ -25,10 +25,13 @@ GROUPS2 = {"S": "sanguine", "R": "recovery", "W": "warm", "C": "crown"}
 GROUPS3 = {"C": "coil", "N": "sleep", "G": "galley", "L": "loom"}
 HOME2, HOME3 = "SRWC", "CNGL"
 SALT = "hollow2:variant"
-# these seeds are the first plan whatever the table holds: the pinned counts, the recorded plans and the tuned runs of the test
-# suites were made with them (1234: test_hive_gen2, test_hollow_route, test_hollow_site2, the tours; 77: test_hive_gen2's
-# second seed, the plan recorded in test_hollow_decks; 7: tests/data/plan_meta_small.json, the stand-in hive's plan; 3: the
-# game days of test_hollow_ground)
+# The first plan is no hive a player can find.  A few faults of its own stand in it that no variant has (inner seal-doors one
+# can walk round, a passage that stops a cell short of the next, a bed's foot over a vault's open air), and it stays byte for
+# byte what it is because the suites' pins stand on it.  These seeds alone are the first plan: the pinned counts, the recorded
+# plans and the tuned runs of the test suites were made with them (1234: test_hive_gen2, test_hollow_route, test_hollow_site2,
+# the tours; 77: test_hive_gen2's second seed, the plan recorded in test_hollow_decks; 7: tests/data/plan_meta_small.json, the
+# stand-in hive's plan; 3: the game days of test_hollow_ground).  A suite that pins the first plan's places from another seed
+# adds it here
 PINNED = (1234, 77, 7, 3)
 
 # (group, sector) -> size -> (dx, dz): what a hall is moved by after its turn, in the plan's cells.  East: a hall whose
@@ -176,6 +179,7 @@ TABLE = (
 
 
 def variant_of(seed):
-    """The variant a hive of this seed is built as (pure; a save holds the seed alone)."""
+    """The variant a hive of this seed is built as (pure; a save holds the seed alone): 1 to 15, the first plan for none but
+    the suites' own seeds."""
     seed = int(seed)
-    return 0 if seed in PINNED else int(hash64(SALT, seed) % len(TABLE))
+    return 0 if seed in PINNED else 1 + int(hash64(SALT, seed) % (len(TABLE) - 1))

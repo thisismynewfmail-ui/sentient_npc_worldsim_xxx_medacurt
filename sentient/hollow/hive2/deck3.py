@@ -78,9 +78,9 @@ def coil(h):
     xm = (x0 + x1) // 2
     v.carve_spans("coil_hall", vault(x0, z0, x1, z1, F3, 9, 10, axis="z"), deck=3, rib=3, flesh=40)
     s.carve_spans("coil_link", box(57, 28, 62 + max(0, v.shift()[0]), 31, F3, F3 + 4), deck=3, rib=0, kind="corridor")
-    h.ways["coil"] = s.cells((60, 29), (46, 29))
-    h.ways["heat"] = v.cells((73, 23)) + h.ways["coil"]
-    h.ways["conduit"] = v.cells((73, 20)) + s.cells((46, 30))
+    h.mains["coil"] = s.cells((60, 29), (46, 29))
+    h.mains["heat"] = v.cells((73, 23)) + h.mains["coil"]
+    h.mains["conduit"] = v.cells((73, 20)) + s.cells((46, 30))
     zs0 = 6 if long_ else 17
     strings = [(x1 - 1, zs0, WEST), (63, zs0, EAST)] + ([(x1 - 1, 25, WEST), (63, 25, EAST)] if long_ else [])
     for i, (x, zs, f) in enumerate(strings[:h.capn("galvanic")]):
@@ -195,8 +195,10 @@ def galley_ways(h, v, s, z1, zw, over):
     between the two halls, the Well Hall's own way to the Long Throat; and the cells the sap and water mains run through.
     (In the first plan the spoke's link stops a cell short of the cross corridor: every variant joins them.)"""
     gal, well = h.frames["galley_hall"], h.frames["well_hall"]
-    h.ways["sap"] = gal.cells((-8, 13)) + s.cells((-1, 29), (12, 29))
-    h.ways["water"] = well.cells((-8, 44)) + s.cells((0, 41), (7, 40))
+    # (changed over, a hall's far end is the one beside the column: its main begins there, clear of the rail loop within)
+    m = gal.room_box("galley_hall")[0] if over else -8
+    h.mains["sap"] = gal.cells((m, 13)) + s.cells((-1, 29), (12, 29))
+    h.mains["water"] = well.cells((-8, 44)) + s.cells((0, 41), (7, 40))
     link, cross = (-3 if h.var.plain else -8, 28, 2, 31), (-8, 21, -5, 33)
     if h.var.plain:
         return [("galley_link", s, link), ("galley_well_link", v, cross), ("well_link", s, (-3, 40, 6, 43)),
@@ -216,7 +218,7 @@ def galley_ways(h, v, s, z1, zw, over):
         ways = [("galley_link", s, link), ("galley_well_link", v, cross), ("well_link", s, (-3, 40, 6, 43)),
                 ("well_ring_link", s, (6, 37, 9, 43))]
     # (the water main: out by the Well Hall's own way, along the Long Throat, down the spoke)
-    h.ways["water"] = well.cells((-8, 44)) + s.cells(door) + [C.ring_cell(h, 3, bearing)] + s.cells((13, 30))
+    h.mains["water"] = well.cells((m, min(44, zw - 3))) + s.cells(door) + [C.ring_cell(h, 3, bearing)] + s.cells((13, 30))
     return ways
 
 
@@ -252,7 +254,7 @@ def mill(h):
     q = quadrant(h, "mill_hall")
     q.carve_spans("mill_hall", box(36, 12, 47, 24, F3, F3 + 6), deck=3, rib=2, flesh=60)
     q.carve_spans("mill_door", box(33, 21, 37, 25, F3, F3 + 4), deck=3, rib=0, kind="corridor")
-    h.ways["line_shaft"] = q.cells((38, 18), (35, 23))
+    h.mains["line_shaft"] = q.cells((38, 18), (35, 23))
     for k in range(h.capn("stepmill")):
         dz = 4 * k
         parts = [(x, F3, z, "hollow_socket", 0) for x in range(39, 46) for z in (17 + dz, 18 + dz) if (x, z) != (45, 17 + dz)]

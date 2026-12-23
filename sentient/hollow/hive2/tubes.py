@@ -78,9 +78,9 @@ def place(h):
                              K(315, F1), K(315, F2), K(315, F3)])
 
     def W(name, feet):
-        """The cells a main runs through between its hall and the column (h.ways: written where the ways are cut, in
+        """The cells a main runs through between its hall and the column (h.mains: written where the ways are cut, in
         whichever sector the variant has the hall)."""
-        return [P(x, z, feet) for (x, z) in h.ways[name]]
+        return [P(x, z, feet) for (x, z) in h.mains[name]]
 
     # the wing stations' branches: each station -> its way to the column -> the Spine
     ways = {"hub_blood": [P(48, 42, F1), P(38, 36, F1), P(38, 29, F1), K(315, F1)],

@@ -9,7 +9,7 @@ Every hall is written in the coordinates it has there and built through its fram
 (variants.py) stands the halls in other sectors and chooses among the forms the builders below know: the Sanguine Hall's
 side rooms behind the keepers' lane, the other way round there, or at the hall's ends; an arcade through the Recovery Wing;
 the Root Hall beside the Warm Gallery; the Crown's side rooms at either end, a choir screen between it and the Long Throat.
-The cells the mains run through (tubes.place) are written down where the ways are cut: h.ways.
+The cells the mains run through (tubes.place) are written down where the ways are cut: h.mains.
 """
 import math
 
@@ -59,11 +59,11 @@ def sanguine(h):
     Haem Orreries in a row under a catwalk (feet -20) along the west wall; the Mill Gallery and the Lower Ward behind the
     lane; the aliens' Mending Hall to the north (small hives: spinnerets and bellows in the hall itself)."""
     v, s = h.place("sanguine", "sanguine_catwalk")
-    h.ways["sanguine"] = s.cells((60, 29), (46, 29))
+    h.mains["sanguine"] = s.cells((60, 29), (46, 29))
     cap_frame, cap_orrery = h.capn("frame"), h.capn("orrery")
     nslot = max(cap_frame, (cap_orrery * 4 + 2) // 3)
     x0, x1, z0, z1 = 62, 77, 8, 11 + 3 * nslot + 3
-    h.ways["haem"] = v.cells((75, (z0 + z1) // 2)) + h.ways["sanguine"]
+    h.mains["haem"] = v.cells((75, (z0 + z1) // 2)) + h.mains["sanguine"]
     v.carve_spans("sanguine", vault(x0, z0, x1, z1, F2, 9, 10, axis="z"), deck=2, rib=3, flesh=90)
     s.carve_spans("sanguine_link", box(57, 28, 62, 31, F2, F2 + 4), deck=2, rib=0, kind="corridor")
     # the belt along x 74 flowing south into the deck's gullet
@@ -128,16 +128,17 @@ def sanguine(h):
         gal, ward = v.at(0, -13, z1 + 3 - 12), v.at(0, -13, 5 - 44)
         gal_door, ward_door = box(68, z1, 71, z1 + 3, F2, F2 + 3), box(68, 5, 71, 8, F2, F2 + 3)
         q = h.frames["mending_hall"] = h.at(h.var.sector["sanguine"] + 1).at(0, -52, 16)
-        h.ways["ichor"] = ward.cells((82, 36)) + v.cells((70, 6), (76, 20)) + s.cells((60, 29), (42, 29)) + q.cells((78, 0), (69, 1))
-        h.ways["plasma"] = gal.cells((82, 18)) + v.cells((70, z1 + 1), (70, z1 - 4))
+        h.mains["ichor"] = (ward.cells((82, 36)) + v.cells((69, 6), (67, 11), (67, 25)) + s.cells((60, 29), (42, 29))
+                            + q.cells((78, 0), (69, 1)))
+        h.mains["plasma"] = gal.cells((82, 18)) + v.cells((70, z1 + 1), (70, z1 - 4))
     else:
         # (behind the lane; changed over: the ward to the north, the gallery to the south)
         over = form == "over"
         gal, ward = (v.at(0, 0, 44 - 25), v.at(0, 0, 12 - 28)) if over else (v, v)
         gal_door = box(77, 36, 79, 38, F2, F2 + 3) if over else box(77, 17, 79, 19, F2, F2 + 3)
         ward_door = box(77, 17, 79, 19, F2, F2 + 3) if over else box(77, 33, 79, 35, F2, F2 + 3)
-        h.ways["ichor"] = ward.cells((82, 36), (78, 34)) + v.cells((76, 20), (70, 6), (70, 0))
-        h.ways["plasma"] = gal.cells((82, 18), (78, 18), (76, 18))
+        h.mains["ichor"] = ward.cells((82, 36), (78, 34)) + v.cells((76, 20), (70, 6), (70, 0))
+        h.mains["plasma"] = gal.cells((82, 18), (78, 18), (76, 18))
     h.frames["mill_gallery"], h.frames["lower_ward"] = gal, ward
     # the Mill Gallery: spinnerets in two facing rows
     gal.carve_spans("mill_gallery", vault(79, 12, 86, 25, F2, 5, 6, axis="z"), deck=2, rib=2, flesh=60)
@@ -177,7 +178,7 @@ def recovery(h):
     """The Recovery Wing (first plan: south): Replenishment Orchards (rings of six couches round a tree), the Mending Row of
     arbours in alcoves along the south wall, Hush Cradles hanging along the north wall."""
     v, s = h.place("recovery")
-    h.ways["recovery"] = s.cells((29, 59), (29, 46), (29, 37))
+    h.mains["recovery"] = s.cells((29, 59), (29, 46), (29, 37))
     small = h.size == "small"
     no = max(1, h.capn("orchard"))
     x0, x1, z0, z1 = 6, 10 + 14 * no + (0 if no == 3 else 6), 62, (72 if small else 76)
@@ -220,12 +221,14 @@ def recovery(h):
 
 def arcade(v, xs, z0, z1):
     """The wing divided into bays, one a tree: at each x a pair of bone piers (z0 + 3 and z1 - 3: the cradles' lane, the
-    trees' and the Mending Row's pass between them) under a beam that closes the vault above the fifth cell."""
+    trees' and the Mending Row's pass between them) under a beam that closes the vault above the fifth cell - broken over
+    the piers' heads, two cells wide, where the racks of the wing's rail go through (transport.md 4)."""
+    gaps = (z0 + 3, z0 + 4, z1 - 3, z1 - 2)
     for x in xs:
         for z in range(z0, z1 + 1):
             pier = z in (z0 + 3, z1 - 3)
             for y in range(F2, F2 + 9):
-                if v.block(x, y, z) == AIR and (pier or y >= F2 + 5):
+                if v.block(x, y, z) == AIR and (y < F2 + 5 and pier or y >= F2 + 5 and z not in gaps):
                     v.set(x, y, z, BONE)
 
 
@@ -310,8 +313,8 @@ def crown(h):
         v.set_undef(x, F2 - 1, zp, BONE)
         v.dev("organ", (x, F2, za), SOUTH, (x, F2, za + 1), "choir_crown", 2, built=i < h.n("organ"))
     nz = -5 if small else -8
-    h.ways["ganglion"] = v.cells((30, nz + 2)) + s.cells((29, -1), (29, 12))
-    h.ways["speaking"] = v.cells((30, nz - 2)) + s.cells((30, 5))
+    h.mains["ganglion"] = v.cells((30, nz + 2)) + s.cells((29, -1), (29, 12))
+    h.mains["speaking"] = v.cells((30, nz - 2)) + s.cells((30, 5))
     v.dev("nexus", (30, F2, nz), NORTH, (30, F2, nz + 1), "choir_crown", 2)
     for (x, z) in ((27, nz - 3), (33, nz - 3), (27, nz + 3), (33, nz + 3)):
         for y in range(F2, -16):
