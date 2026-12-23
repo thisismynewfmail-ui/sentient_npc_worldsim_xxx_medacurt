@@ -1,0 +1,3304 @@
+# worktree v-ways2-w23 on 715c40545422363b3500bccb828964d3f8884aa1
+diff --git a/docs/hollow-kinds/ways.md b/docs/hollow-kinds/ways.md
+new file mode 100644
+index 00000000..529b8438
+--- /dev/null
++++ b/docs/hollow-kinds/ways.md
+@@ -0,0 +1,45 @@
++# The ways (`ways`)
++
++Not a device: the rails, chains, belts and ropes that join the machines of a factory hive.
++
++## What they are
++
++An endless line of racks hangs from a black rail shaped like a spine. It clicks past over the women's heads, goes into the
++rock and comes out in the next hall. The racks carry what the hive has: flasks of haem, green-gold ichor, reels of silk,
++shell plates, cells of cold light, and the coats, bags and books taken from people's houses. They hang whole and
++unharmed. No person and no part of one ever hangs there.
++
++A full store shows full racks and a poor one bare hooks, so a player can read the hive's stores from the ceiling. The faster
++the shaft turns, the faster the racks go. The Marrow Hoist lifts crates from deck to deck beside the capsules.
++
++## What happens on them
++
++* A machine's goods are hung as an empty rack passes it, ride through the halls and are set down at the deck's gullet. Some
++  stations have a Drone to hang them.
++* The ways wear. A dry one binds at a bend or a station and stands with everything on it. The trays along it fill and spill,
++  the Cantor wants it mended, and a Wright walks there and frees it. Resin keeps it from happening.
++* The silence is heard. Women who still resist grow calmer and hope a little; those who have come to live by the beat grow
++  uneasy.
++
++## What a player can do (server half)
++
++| act | what follows |
++|---|---|
++| take vessels off a rack | they are gone from the store; the hive finds goods missing |
++| tip a rack | what hung there is lost, and it is loud |
++| halt or slow a way | trays fill, goods hang; found when a Wright comes |
++| start it | only what a hand has halted or slowed; never faster than the shaft runs it |
++| jam or cut it | only a Wright can mend it; a cut way lays its goods on the gullet's floor |
++| set its points wrong | goods go round once more before they come home |
++| hang a parcel | food or medicine rides to the hall you choose, and the women there know somebody thought of them |
++
++In creative mode the hive never learns whose hand it was. No act on a way harms anybody.
++
++## What the women make of them
++
++They count the racks, name them and bet on them, know the gaps, and see their own things go by: "That is mine. That coat is
++mine. They kept it." The words are in `sentient/hollow/klines/ways.py`; each is said only when it is true.
++
++## Where the code is
++
++`sentient/hollow/ways.py` (docs/hollow.md, "The ways"), its test `tests/test_hollow_transit.py`.
+diff --git a/docs/hollow.md b/docs/hollow.md
+index f210e148..aef7ec98 100644
+--- a/docs/hollow.md
++++ b/docs/hollow.md
+@@ -53,6 +53,7 @@ Server, `sentient/hollow/`:
+ | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
+ | `devices.py` | the device framework and registry; `dev_*.py` the thirteen device kinds |
+ | `logistics.py` | conveyor belts, the gullet, vaults |
++| `ways.py` | the living ways: racks, belts and the hoist as closed forms, their goods, wear, jams and doors ("The ways") |
+ | `captive_mind.py`, `captive_lines.py` | a captive's mind in any device, and her lines |
+ | `alien_mind.py`, `alien_actions.py`, `alien_lines.py` | the castes' minds (their candidates, the alarm, the hive's people out of the world), their actions (`HollowAction`, the `hollow_*` actions) and their words |
+ | `ufo.py` | harrow-ships |
+@@ -658,6 +659,42 @@ kinds) for a part, a sensation or a blow (`.parts`, `.sense(`, `.hit(`) outside
+ Hollow's own bodies and reads, each named in the test with why (the lash reading whether it landed, the Hollow mending
+ at rest - `alien_actions.mend` returns for anyone not of the Hollow - a unit reading its wounds, a unit's body made).
+ 
++### The ways (ways.py)
++
++The rails, chains, belts and ropes of a factory hive (`plan["ways"]`, laid by the plan) are alive on the server in
++`sentient/hollow/ways.py`; `docs/hollow-kinds/ways.md` says what they are and how a player meets them. A v1 hive, and a
++hive whose plan has none, is never touched: every door gives the neutral answer and goods take the old paths.
++
++* **Motion.** A way is one number, the metres `S` it has travelled; slot `k` is at `(k * pitch + S) mod len`. Speed runs up
++  to `k * (0.35 + 0.9 torque) * (0.9 + 0.1 rhythm)` m a clock second while torque is 0.3 or more, x 0.4 when slowed, 0 when
++  halted, jammed or cut; `S(t) = S0 + v1 dt + (v0 - v1) tau (1 - exp(-dt / tau))`. One step over a month gives what a
++  thousand steps give.
++* **State.** `hive["ways"]`: `w` (a record a way), `ride` (goods on named slots, at most 64), `gone` (racks somebody took
++  from, one lap long), `sent` (the last parcels), `seq`. Made sane at the first use after a load.
++* **The store hangs on them.** A slot belongs to a resource by a fixed hash (`mix32`), and shows as many vessels as the stock
++  fills. `take()` off a rack takes from the stock, never under a care reserve.
++* **Trays ride.** With the player near and no belt beside the machine, `logistics.beat` books a tray's whole units on the next
++  free slot (`load_tray`); they leave the tray when the slot passes the machine and reach the deck's gullet when it passes
++  the drop station. Out of sight they go the old closed way. `serves(hive, dev)` says whether anything fetches them; while
++  its way stands a tray waits, fills and spills. `logistics.pipeline` counts what is aboard; nothing is made or lost.
++* **Two ways up.** While the hoist runs it takes the bulk goods, a crate every 6 clock seconds; the capsules take haem, serum,
++  medicine, gel and clotsilk - and everything while it stands. Neither: the Drones' stairs.
++* **Wear and jams.** Six game days half loaded wear a way through. From 0.6 it may jam, at most once a game day, at a real
++  station or bend; the chance is drawn from the hive's seed, the way and the day. A Wright frees it (`unjam`) or greases it
++  (`grease`, 0.2 resin); out of sight the hive's hand does, after one game hour. In sight it stands until somebody comes.
++* **The hive notices.** The Cantor's need `ways` (0 to 1) rises with goods waiting on a way that stands. What a player did is
++  found when it is mended (`sabotage`), what he took at once (`loot`), through `alarm.raise_alarm`; in creative mode nothing
++  is found and nothing counted.
++* **The women.** `notice()` (from `captive_mind._ambient`): a way that stops or starts in her hearing is felt once - calm and a
++  little hope, or unease in one far gone in hush; she says a word about the racks at most once in two game hours, and only of
++  what is there: her numbers are the racks that have passed. The words: `klines/ways.py`.
++* **Message.** `{"t": "hollow", "kind": "ways", "hive", "w": {id: [S, v0, v1, tau, st]}, "q": {res: 0..20}, "ride": [[way, slot,
++  res, n, load, drop], ..]}`: what changed, at most twice a second, everything every 15 s, at most 1.5 KB. Speeds are in real
++  seconds.
++* **Doors.** `state, pos, slot_at, load_of, take, tip, halt, slow, start, jam, cut, clear, missort, serves, station_of, send,
++  near, mult, need, jobs, do_job, hall_of, msg`. None raises.
++* **Test.** `tests/test_hollow_transit.py`.
++
+ ### The Cantor and missions (cantor.py)
+ 
+ Every 30 clock seconds: stock rotation by `med` thresholds (drained frame -> cradle, leached cocoon -> cradle, rested ->
+diff --git a/sentient/hollow/cantor.py b/sentient/hollow/cantor.py
+index a109daf7..ee9c0f7b 100644
+--- a/sentient/hollow/cantor.py
++++ b/sentient/hollow/cantor.py
+@@ -1261,6 +1261,10 @@ def needs_of(H, hive, now, levels=None):
+     waiting = any(m.get("state") == "wait" for m in hive.get("missions") or () if isinstance(m, dict))
+     if waiting:
+         out["serum"] = max(_fnum(out.get("serum"), 0.0), 0.6)     # (a unit waits for its dose: the press is wanted)
++    from . import ways as WAYS
++    w = WAYS.need(hive)
++    if w > 0:
++        out["ways"] = w                                           # (a way stands and goods wait on it: a Wright is wanted)
+     return {k: round(_fnum(x, 0.0), 4) for k, x in out.items()}
+ 
+ 
+diff --git a/sentient/hollow/captive_mind.py b/sentient/hollow/captive_mind.py
+index a8a6b6c2..596dfcc5 100644
+--- a/sentient/hollow/captive_mind.py
++++ b/sentient/hollow/captive_mind.py
+@@ -1935,7 +1935,7 @@ def _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now):
+         errors.report("the Hollow: a captive hearing the factory", who=getattr(n, "id", None))
+         return False
+     if not got:
+-        return False
++        return _ways(H, n, hive, rt, cm, c, now)
+     name, row, extra = got
+     win, mode, secs, feels, dh, lkey, mem = row
+     m = n.mind
+@@ -1971,6 +1971,23 @@ def _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now):
+     return _say(H, n, _line(H, lkey, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+ 
+ 
++def _ways(H, n, hive, rt, cm, c, now):
++    """The racks over her, when nothing else asks for her ear (ways.notice): what she feels as they stop or start, now and
++    then a word or a thought of what is really there.  True when she spoke."""
++    from . import ways as WAYS
++    got = WAYS.notice(H, n, hive, cm, now, rt.get("cm"), c["hush"], bool(c["fog"])) if hive is not None else None
++    if not got:
++        return False
++    feels, dh, line, thought = got
++    for f in feels:
++        n.mind.feel(f[0], f[1] * (1.0 - c["quell"] * 0.5), None, f[2], n.d.get("hollow_where"), now)
++    if dh:
++        cm["hope"] = clamp(_hopev(cm) + dh)
++    if thought:
++        n.mind.think(now, thought)
++    return bool(line) and _can_say(cm, now, EVENT_GAP) and _say(H, n, line, now=now, cm=cm)
++
++
+ def _knows(H, n, hive, k, smin=0.3):
+     try:
+         from . import social as SOC
+@@ -2892,6 +2909,11 @@ def _persona(n, ctx):
+         rt = getattr(n, "ahold_rt", None) or {}
+         if rt.get("cm") and rt.get("cm") not in ("talk", "limp"):
+             out.append("Right now you are %s." % _words_as(mode_words(n, rt.get("mode")), "your"))
++        if H is not None and H.hives.get(ah.get("hive")) is not None:
++            from . import ways as WAYS
++            racks = WAYS.tell(H, H.hives[ah["hive"]], n)
++            if racks:
++                out.append(racks.strip())
+     elif tt:
+         holder = _p_name(ctx, tt.get("by")) or "one of them"
+         if tt.get("sling"):
+diff --git a/sentient/hollow/chores.py b/sentient/hollow/chores.py
+index 6e3e1b2e..adadc779 100644
+--- a/sentient/hollow/chores.py
++++ b/sentient/hollow/chores.py
+@@ -39,6 +39,7 @@ A hive of generator 1 never comes here (its castes read their work off the devic
+ without a ledger (economy.is_v2 False) has the chores that need none: no materials, no stock, no line.
+ """
+ import collections
++import functools
+ import inspect
+ import math
+ import random
+@@ -49,6 +50,7 @@ from . import CREW
+ from . import economy as ECO
+ from . import kindspec as KS
+ from . import logistics as LG
++from . import ways as WAYS
+ 
+ GAME_HOUR = KS.GAME_HOUR
+ GAME_DAY = KS.GAME_DAY
+@@ -66,7 +68,7 @@ FLOOR_LATE = 5.0            # clock s with no Keeper free for a failing woman: t
+ FLOOR_TRY = 12.0            # a Keeper named for her who has not taken it up by then: another
+ HOLD_R = 90.0               # clock s a promise of the far deck's Keeper holds without being renewed
+ GROWTH_JOBS = ("repair", "regrow", "grow", "wall", "apply")     # growth.step does these itself out of sight
+-HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort")
++HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort") + tuple(WAYS.CHORES)     # (and the work at the ways)
+ ASKED = ("breathe",)        # chores one of them may ask for by what it sees, whatever the machine's own rule says: a
+ #                             Keeper with a frantic woman before it (6.5; kw nid: her)
+ KEEPER, WRIGHT, DRONE, SENTINEL = "keeper", "wright", "drone", "sentinel"
+@@ -93,6 +95,8 @@ WHY = {
+     "spark": ("The deck is dark. Bring the spark.",),
+     "goods": ("The tube is empty of breath. Carry it up.",),
+     "sort": ("Their things. In rows.",),
++    "grease": ("The rail complains. Resin for it.", "Dry links. They will bind."),
++    "rack": ("Goods, and an empty hook coming.", "It passes. Hang it as it passes."),
+     "breathe": ("The ward is loud. Let the censer breathe.",),
+     "turn": ("The wheel stands. Turn it by hand.",),
+     "bowl": ("Gel. Hunger thins the yield.",),
+@@ -264,12 +268,12 @@ def _either(a, b):
+ 
+ 
+ def _tray_waits(ctx):
+-    """Goods in the tray that no belt will fetch (the shaft too slow to run them)."""
++    """Goods in the tray that nothing will fetch (the shaft too slow, or the way that serves the machine standing)."""
+     dev, hive = ctx.get("dev"), ctx.get("hive")
+     tray = dev.get("tray")
+     if not tray or not ECO.is_v2(hive) or not LG._whole(tray):
+         return False
+-    return LG.belt_speed(hive) <= 0.0
++    return not WAYS.serves(hive, dev)
+ 
+ 
+ def chore_of(kind, job, gen=2):
+@@ -851,6 +855,10 @@ EFFECTS = {"restart": _restart, "unjam": _unjam, "crack": _crack, "collect": _co
+ _WRAPS = ("restart", "unjam", "crack", "collect", "scrape", "service")     # (these call the kind's own of that name themselves)
+ 
+ 
++for _job in WAYS.CHORES:
++    EFFECTS["way_" + _job] = functools.partial(lambda job, H, hive, dev, by, now, kw: WAYS.do_job(H, hive, job, by, now, **kw), _job)
++
++
+ def _effect(kind, fn):
+     if fn in _WRAPS and fn in EFFECTS:
+         g = EFFECTS[fn]
+@@ -912,6 +920,7 @@ _HIVE_SPECS = {
+     "sort": {"job": "sort", "caste": (DRONE,), "when": None, "w": 0.45, "dur": 8.0, "anim": "work", "needs": {},
+              "fn": "sort", "unseen_h": None, "claim": "hive:sort", "ttl": 45.0, "boost": None, "score": None},
+ }
++_HIVE_SPECS.update(WAYS.CHORES)
+ 
+ 
+ def _chore_for(hive, dev, job):
+@@ -1075,6 +1084,7 @@ def hive_jobs(H, hive, caste, now):
+             if v:
+                 c = v[int(now / 30.0) % len(v)]
+                 out.append({"job": "sort", "dev": None, "kw": {}, "cell": list(c), "at": list(c), "k": "vault", "t": now})
++    out += WAYS.jobs(H, hive, caste, now)
+     return out
+ 
+ 
+@@ -1234,7 +1244,7 @@ def offer(H, ctx, n, caste, now=None, top=2, jobs=None, ask=None):
+     for j in hive_jobs(H, hive, caste, now):
+         if jobs is not None and j["job"] not in jobs:
+             continue
+-        add(j["job"], _hive_chore(j["job"]), j["dev"], j["cell"], j["at"], j["k"], j["kw"])
++        add(j["job"], _hive_chore(j["job"]), j["dev"], j["cell"], j["at"], j["k"], j["kw"], j.get("w"))
+     out.sort(key=lambda o: (-o["score"], o["key"]))
+     return out[:top] if top else out
+ 
+diff --git a/sentient/hollow/economy.py b/sentient/hollow/economy.py
+index cd495467..4bcf0285 100644
+--- a/sentient/hollow/economy.py
++++ b/sentient/hollow/economy.py
+@@ -850,7 +850,8 @@ def _caps(hive):
+     built devices bank (stores) - the device table's banking devices only, kept with their broken flags and built again
+     when one changed (a cap never goes stale)."""
+     tab = _tab(hive)
+-    fp = tuple(bool(dev.get("broken")) for dev, sp in tab.stores)
++    stacks, bottled = tab.kinds.get("stacks", ()), tab.kinds.get("decanter", ())      # (the Works: a factor, ways.cap_mult)
++    fp = tuple(bool(dev.get("broken")) for dev, sp in tab.stores) + tuple(bool(d.get("broken")) for d in (*stacks, *bottled))
+     if tab.capd is not None and tab.capfp == fp:
+         return tab.capd
+     out = dict(BASE_CAP)
+@@ -860,6 +861,11 @@ def _caps(hive):
+             continue
+         for res, n in sp["stores"].items():
+             out[res] = out.get(res, 0.0) + _fin(n)
++    if stacks or bottled:
++        from . import ways as WAYS
++        sb = [[d for d in ds if not d.get("broken")] for ds in (stacks, bottled)]
++        for res in out:
++            out[res] *= WAYS.cap_mult(res, *sb)
+     tab.capfp, tab.capd = fp, out
+     return out
+ 
+diff --git a/sentient/hollow/klines/ways.py b/sentient/hollow/klines/ways.py
+new file mode 100644
+index 00000000..ee22a6bb
+--- /dev/null
++++ b/sentient/hollow/klines/ways.py
+@@ -0,0 +1,395 @@
++"""What the held women say and think of the ways over them (sentient/hollow/ways.py: notice and tell use this table; the ways
++are no kind, so klines.KINDS does not name it and captive_lines merges nothing of it).
++
++    LINES     {key: {temper: [(plain, strong), ...]}} or {key: [(plain, strong), ...]}
++    THOUGHTS  {key: ["...", ...]}
++
++    halt, start            the racks stop, or go again, in her hearing (.own: one who lives by the beat of the place)
++    still, slow            they stand; they creep
++    listen                 only the sound of them
++    count, count.gap       she counts them: {a} {b} {c} follow on each other and are the racks that have really passed her;
++                           {gap} is the number of a hook that really hangs bare
++    count.idle             a word on the counting itself, a bet, a name for one
++    bare                   nothing on the racks now
++    load.<stock>           what is hanging there now, as she would name it who was never told
++    where                  {to}: the hall they really go to next
++    hoard, own, kin        people's things among it; hers ({thing}); {kin}'s ({thing})
++    parcel                 somebody sent something along the racks to this hall
++
++Every line is true of the way at the moment it is said.
++"""
++
++LINES = {
++    "halt": {
++        "afraid": [("It stopped. Why has it stopped?", "Oh God, it stopped. Why did it stop?"),
++                   ("Nobody move. Listen. The racks have stopped.", None),
++                   ("I hated that noise. Now I want it back.", None),
++                   ("Something is wrong up there. They will come to see.", None)],
++        "angry": [("Ha! Choke on it.", "Ha! Choke on it, you bastards."),
++                  ("Stopped. So it can be stopped.", None),
++                  ("Good. Let it hang there and rust.", "Good. Let it hang there and rot."),
++                  ("Somebody did that. I would like to shake their hand.", None)],
++        "calm": [("Quiet. When did we last have quiet?", None),
++                 ("There. You can hear people breathing.", None),
++                 ("It has stopped. Rest your ears while you can.", None),
++                 ("So it breaks, like anything that is made.", None)],
++        "curious": [("Stopped dead. Which bend has caught it, I wonder?", None),
++                    ("Look how they swing. It went all at once.", None),
++                    ("Now we learn who comes to mend it, and how long he takes.", None),
++                    ("It can fail. Remember that, all of you. It can fail.", None)],
++        "shy": [("It is so quiet. Is it all right to talk?", None),
++                ("Did it stop for us?", None),
++                ("I can hear my own heart.", None),
++                ("Please, does anyone know why it stopped?", None)],
++    },
++    "halt.own": [("The racks have stopped. That is not right.", None),
++                 ("Who is seeing to the line? Someone must see to the line.", None),
++                 ("I cannot keep time without it.", None),
++                 ("It will go again. It always goes again.", None),
++                 ("Too quiet. I do not like it so quiet.", None)],
++    "start": {
++        "afraid": [("There it goes again. I had almost forgotten it.", None),
++                   ("Oh, no. It is moving.", None),
++                   ("They have mended it. They mend everything.", None),
++                   ("I knew it would not last.", None)],
++        "angry": [("Damn. They got it going.", "Damn the thing. They got it going."),
++                  ("Go on, then. You stopped once. You will stop again.", None),
++                  ("Listen to it. As if nothing had happened.", None),
++                  ("Next time, stay broken.", None)],
++        "calm": [("And on it goes.", None),
++                 ("Well. We had our bit of quiet.", None),
++                 ("There is the noise again. We lived with it before.", None),
++                 ("It was good while it lasted.", None)],
++        "curious": [("It takes a few breaths to come up to speed. Did you see?", None),
++                    ("Moving. Now, was that quicker than the last time?", None),
++                    ("So somebody walked there and back. It is not far, then.", None),
++                    ("They start gently. They are afraid for the glass.", None)],
++        "shy": [("It is going again.", None),
++                ("I liked the quiet.", None),
++                ("I had just got used to hearing you all.", None),
++                ("Oh. Well, it was nice.", None)],
++    },
++    "start.own": [("There. That is better.", None),
++                  ("Listen, it goes again. Now I can breathe with it.", None),
++                  ("Good. The racks are going.", None),
++                  ("I knew it would come back.", None)],
++    "still": {
++        "afraid": [("It is still not moving. I keep looking up.", None),
++                   ("The longer it hangs there, the worse they will be.", None),
++                   ("I keep waiting for it to jerk.", None),
++                   ("Do not stand under those. They only hang by a hook.", None)],
++        "angry": [("Still stuck. Lovely.", None),
++                  ("All that iron, and it cannot get round a corner.", None),
++                  ("Look at them, hanging there like washing.", None),
++                  ("Stay stuck. Stay stuck until doomsday.", None)],
++        "calm": [("Still quiet. We could sing something.", None),
++                 ("The same rack has hung over me all this while. We are old friends.", None),
++                 ("Nothing goes past. The day has no end to it now.", None),
++                 ("Close your eyes. Without the racks it could be anywhere.", None)],
++        "curious": [("See the one that still sways? There must be a draught.", None),
++                    ("With the line standing, the trays will be filling up.", None),
++                    ("Nobody has come for it yet. They are short of hands.", None),
++                    ("The hooks have two claws each. I never saw that while it moved.", None)],
++        "shy": [("I keep whispering. I do not know why.", None),
++                ("I can hear water somewhere. I never could before.", None),
++                ("Will they be angry with us, do you think?", None),
++                ("It looks sad, hanging still like that.", None)],
++    },
++    "slow": [("It is creeping. It was never this slow.", None),
++             ("Slower than a hearse today.", None),
++             ("Something is dragging on it. Listen to the joints.", None),
++             ("I could walk faster than that. I could crawl faster than that.", None),
++             ("It has lost its beat. I keep counting too soon.", None)],
++    "listen": {
++        "afraid": [("Click, click, click. It never ends.", None),
++                   ("I hear it in my sleep. I hear it in my teeth.", None),
++                   ("It sounds like something walking on the ceiling.", None),
++                   ("Every click, I think it is one of them.", None)],
++        "angry": [("One drop of oil. One drop, and I could sleep.", None),
++                  ("If I ever get up there, I know which bolt goes first.", None),
++                  ("Shut up. Shut up. Shut up.", "Shut up, damn you. Shut up."),
++                  ("Tick, tick, tick. I will outlast you.", None)],
++        "calm": [("If you do not fight it, it is nearly like rain on a roof.", None),
++                 ("Breathe in for four clicks. Out for four. There.", None),
++                 ("My father's mill had a sound like that.", None),
++                 ("I tell the time by it. It is as good as a clock.", None)],
++        "curious": [("Hear that one? It has a bad wheel. It always squeaks at the bend.", None),
++                    ("When the lights burn brighter, it runs faster. Listen.", None),
++                    ("There is a pattern to the clicks. A gap makes a longer beat.", None),
++                    ("It hums before it clicks. The whole rail hums.", None)],
++        "shy": [("I talk to it sometimes. It does not mind.", None),
++                ("I made up words to go with the clicking.", None),
++                ("If I hum along, I am less afraid.", None),
++                ("Do you hear it too, or is it only me?", None)],
++    },
++    "count": {
++        "afraid": [("{a}. {b}. {c}. Do not stop counting.", None),
++                   ("{a}, {b}, {c}. While I count, nothing happens.", None),
++                   ("{a}. {b}. I must not lose my place.", None),
++                   ("{a}, {b}... please, do not talk to me now.", None)],
++        "angry": [("{a}. {b}. {c}. I will send them the bill.", None),
++                  ("{a}, {b}. Every one of them stolen from somebody.", None),
++                  ("{a}. {b}. Go on. I have all day, you saw to that.", None),
++                  ("{a}, {b}, {c}, and I hope they all fall down.", None)],
++        "calm": [("{a}. {b}. {c}. It is something to do.", None),
++                 ("{a}, {b}. I used to count sheep.", None),
++                 ("{a}. {b}. One after the other, like the days.", None),
++                 ("{a}, {b}, {c}. Join in, if you like.", None)],
++        "curious": [("{a}. {b}. When the same one comes round, I shall know how long it is.", None),
++                    ("{a}, {b}, {c}. They are all the same distance apart.", None),
++                    ("{a} so far. I am waiting for one I know.", None),
++                    ("{a}. {b}. Numbers are the only thing I can take out of here.", None)],
++        "shy": [("{a}... {b}... oh, do not mind me.", None),
++                ("{a}, {b}. I count them so I will not cry.", None),
++                ("{a}. {b}. {c}. Am I being too loud?", None),
++                ("{a} went by while you all slept.", None)],
++    },
++    "count.gap": [("{a}, {b}. The gap was the {gap}. Now you know.", None),
++                  ("{a}. {b}. Nothing hung on the {gap}. Where did that one go?", None),
++                  ("The {gap} was missing. {a}, {b}. Something took it off.", None),
++                  ("{a}, {b}. I make a wish on every gap. The {gap} was the last.", None)],
++    "count.idle": {
++        "afraid": [("If the next one squeaks, somebody is coming for us. If it does not, nobody is.", None),
++                   ("I lost count. I must begin again. I must.", None),
++                   ("They never end. Where do they all come from?", None),
++                   ("I look for the one with the bent hook. When it comes, I am still here.", None)],
++        "angry": [("I call that one the Mayor. Look at it swing. Fat and useless.", None),
++                  ("A bet: my supper that the next one creaks. Oh, wait. We have no supper.", None),
++                  ("Round and round. Not one of them ever asks where it is going.", None),
++                  ("One day I will hang one of them on that rail.", None)],
++        "calm": [("I have named them after my aunts. That one is Agatha. She never hurries.", None),
++                 ("My money is on the left hook. It always swings first.", None),
++                 ("There goes the same one again. Good evening.", None),
++                 ("You stop seeing them after a while. That is the part to watch for.", None)],
++        "curious": [("A bet? The bent one comes back before the next bell.", None),
++                    ("Why hang things in the air? Because the floor is for them to walk on.", None),
++                    ("I scratched nothing on them, I cannot reach. But I know six of them by their dents.", None),
++                    ("It goes into the wall there and comes out here. So there is a hollow behind it.", None)],
++        "shy": [("That one is mine. The one that hangs crooked. I look out for it.", None),
++                ("If I say good morning to them, will you laugh?", None),
++                ("I gave one of them a name. I will not tell you which.", None),
++                ("I bet myself a day at home that the next one sways. I always lose.", None)],
++    },
++    "bare": [("Nothing on them now. They must be running short.", None),
++             ("Empty. Empty. Empty. Good.", None),
++             ("They ran full before, didn't they? Look at them.", None),
++             ("Empty hooks. I do not know if that is good for us or bad.", None),
++             ("Whatever hung there is used up. They will want more.", None)],
++    "load.haem": {
++        "afraid": [("Those flasks. That is blood. I know it is blood.", None),
++                   ("Do not look up. Do not look at the red ones.", None),
++                   ("So much of it. How many of us are there?", None),
++                   ("They swing, and it moves in the glass. I cannot watch.", None)],
++        "angry": [("There goes ours, on hooks, like a butcher's.", None),
++                  ("Look well. That is what we are to them. A cellar.", None),
++                  ("That is mine up there, you thieves.", "That is mine up there, you thieving devils."),
++                  ("I hope it turns sour on them.", None)],
++        "calm": [("At home they would have thanked us for that, and given us tea.", None),
++                 ("It is only blood. We make more. Drink when they let you.", None),
++                 ("Some of that is mine. I hope it does somebody good.", None),
++                 ("Red ones today. Better to look at your hands.", None)],
++        "curious": [("Red flasks, eight to a rack. They are careful with those.", None),
++                    ("They keep it warm. See, the glass is misted.", None),
++                    ("The fuller the red racks, the less they will want of us. Watch them.", None),
++                    ("Where does it all go? Nobody could need so much.", None)],
++        "shy": [("I turn my head when the red ones come.", None),
++                ("Is one of those mine?", None),
++                ("I used to faint at a cut finger.", None),
++                ("Tell me when the red ones have gone past.", None)],
++    },
++    "load.ichor": [("The green ones shine by themselves. It is almost pretty, and I hate that.", None),
++                   ("Look, those vials light up the ceiling as they go.", None),
++                   ("That green stuff is what they run on. Remember it.", None),
++                   ("I would not touch the green ones. Not for a ticket home.", None)],
++    "load.gel": [("Canisters. That is supper, that is.", None),
++                 ("There goes the copper porridge.", None),
++                 ("At least they have enough of it. We will not starve today.", None),
++                 ("I would give the whole rack for one crust of bread.", None)],
++    "load.serum": [("The pale vials, there. They keep those higher than the rest.", None),
++                   ("I would like to know what is in the little white ones.", None),
++                   ("A dozen to a rack, and not one ever clinks.", None),
++                   ("Whatever that pale stuff is, they carry it like eggs.", None)],
++    "load.silk": [("Black thread, miles of it. What are they sewing?", None),
++                  ("I was a week making one skirt. They have thread there for a town.", None),
++                  ("Those reels are never the same twice. Somebody winds them by hand.", None),
++                  ("It drinks the light, that thread. You cannot see its edges.", None)],
++    "load.plates": [("Shell plates. That is what they wear. They hang there like coats.", None),
++                    ("Hear them knock together? Like oyster shells.", None),
++                    ("So that is how they are made. A piece at a time, on hooks.", None),
++                    ("Every plate up there is one more of them, or one less hurt.", None)],
++    "load.lumen": [("The little lamps are going by. Look, your face is blue.", None),
++                   ("I can see everyone when the lights go past. Hello.", None),
++                   ("If I had one of those, I would never sit in the dark again.", None),
++                   ("They carry light about in jars, and we get none of it.", None)],
++    "load.clotsilk": [("Bobbins. White ones. For bandages, I think.", None),
++                      ("Those white spools go wherever somebody is hurt.", None),
++                      ("So they do mend things. When it suits them.", None),
++                      ("My sister kept her thread like that, all in a row.", None)],
++    "load.gems": [("They hang jewels up like onions.", None),
++                  ("See them glitter? A king would weep. I would swap them for a door.", None),
++                  ("All that wealth, and not one honest shop to spend it in.", None),
++                  ("The green stone in the third row. I would have worn that.", None)],
++    "load.geodes": [("Rocks. They hang up rocks. And treat them better than us.", None),
++                    ("Those heavy ones make the whole rail groan.", None),
++                    ("Something bright inside each one. You see it when it turns.", None),
++                    ("Stones on hooks. I have stopped asking.", None)],
++    "load.tools": [("There, a hammer! A real hammer. Oh, if I could reach.", None),
++                   ("Those are good tools. Somebody is missing those.", None),
++                   ("Look what hangs there. If one should fall, sit on it, and say nothing.", None),
++                   ("My brother had a set like that. He oiled them every Sunday.", None)],
++    "load.food": [("Is that bread? Tell me I am not dreaming.", None),
++                  ("Real food. On a hook. Over my head. They have no idea what they do to us.", None),
++                  ("I can smell it. I swear I can smell it.", None),
++                  ("That came out of somebody's kitchen.", None)],
++    "load.medicine": [("Medicine. Real bottles, with writing on. From a town.", None),
++                      ("They took a whole doctor's shelf, by the look of it.", None),
++                      ("If someone here gets ill, remember: it hangs up there.", None),
++                      ("Splints and bottles. They know what we need, then. They know.", None)],
++    "load.crowns": [("Do not look at those. They are only empty hats. Only hats.", None),
++                    ("Black crowns, all in a row. Who are they for?", None),
++                    ("I count those most carefully. I want none of them missing.", None),
++                    ("Let them hang. As long as they hang, nobody is wearing them.", None)],
++    "where": [("It goes on to {to} from here. I have heard them say it.", None),
++              ("{to}, that is where it is off to next. I keep a map in my head.", None),
++              ("Next it goes through the wall to {to}. The lucky things. Out of this room.", None),
++              ("If you could ride one, you would come out in {to}.", None)],
++    "hoard": {
++        "afraid": [("Those are people's things. Where are the people?", None),
++                   ("A hat. A little bag. Oh, whose are they?", None),
++                   ("I do not want to see something I know up there.", None),
++                   ("Somebody packed that bag. She thought she was going somewhere.", None)],
++        "angry": [("Thieves. Common thieves, that is all they are.", None),
++                  ("Put it back! That belongs to someone!", None),
++                  ("They hang up our lives like hams in a smokehouse.", None),
++                  ("I am making a list. Every single thing goes back.", None)],
++        "calm": [("Somebody loved those things. Look at them kindly.", None),
++                 ("They keep them whole, at least. They can go home again.", None),
++                 ("If you see something you know, say so. We will remember it together.", None),
++                 ("I say good luck to each one. It is for whoever lost it.", None)],
++        "curious": [("Why keep them? They do not wear them. They do not use them.", None),
++                    ("They sort them, see? Bags with bags. They are trying to understand us.", None),
++                    ("You can tell a town by its things. Those are not from mine.", None),
++                    ("There was a book on that rack. I tried to read the spine.", None)],
++        "shy": [("Someone will be looking for that.", None),
++                ("I do not like to look. It is like going through a drawer.", None),
++                ("I hope she has another coat.", None),
++                ("It is only things. It is only things.", None)],
++    },
++    "own": {
++        "afraid": [("That is mine. That {thing} is mine. They kept it.", None),
++                   ("My {thing}. Oh, please, let it come round again.", None),
++                   ("I thought I had lost that {thing} for good.", None)],
++        "angry": [("Hey! That is my {thing}! Give it here!", None),
++                  ("My {thing}, on a hook. I will have that back.", None),
++                  ("They hung up my {thing} like a trophy.", None)],
++        "calm": [("Look, my {thing}. It looks well enough.", None),
++                 ("There goes my {thing}. One day I will come for you.", None),
++                 ("My {thing}. It has travelled further in here than I have.", None)],
++        "curious": [("My {thing}! So that is where they keep such things.", None),
++                    ("There is my {thing}. If I watch it, I learn where the line goes.", None),
++                    ("They hung my {thing} with the others. They must know whose it is.", None)],
++        "shy": [("Um. That {thing} is mine.", None),
++                ("My {thing}. Hello.", None),
++                ("I only want my {thing}. I would not ask for anything else.", None)],
++    },
++    "kin": {
++        "afraid": [("That {thing}. {kin} had one. It is hers. It is {kin}'s.", None),
++                   ("That is {kin}'s {thing}. Where is {kin}?", None),
++                   ("No. No, that is {kin}'s. I would know that {thing} anywhere.", None)],
++        "angry": [("That is {kin}'s {thing}! What have you done with {kin}?", None),
++                  ("You touched {kin}'s {thing}. I will not forget it.", None),
++                  ("Take it down! That {thing} is {kin}'s!", None)],
++        "calm": [("That is {kin}'s {thing}. I would know it anywhere.", None),
++                 ("{kin}'s {thing}. I will bring it home to {kin}.", None),
++                 ("There is something of {kin}'s up there. It helps, a little.", None)],
++        "curious": [("Wait. That {thing} belongs to {kin}. When did they get that?", None),
++                    ("{kin}'s {thing}. So they have been to the house.", None),
++                    ("If {kin}'s {thing} is here, they were near us before.", None)],
++        "shy": [("That is {kin}'s {thing}.", None),
++                ("I want {kin}.", None),
++                ("{kin} will be cross that they took that {thing}.", None)],
++    },
++    "parcel": {
++        "afraid": [("There is something on the rack. Is it a trap?", None),
++                   ("Somebody sent that. Somebody knows we are here.", None),
++                   ("Do not touch it yet. Oh, but look.", None),
++                   ("Quick, before one of them sees.", None)],
++        "angry": [("Ha! Their own line, and it works for us.", None),
++                  ("Somebody up there has nerve. Good.", None),
++                  ("Share it out. All of it. And not a word.", None),
++                  ("Now that is what a rail is for.", None)],
++        "calm": [("Somebody thought of us. Pass it round.", None),
++                 ("Well now. A delivery.", None),
++                 ("Bless whoever hung that there.", None),
++                 ("Those who are worst off first. There is time.", None)],
++        "curious": [("That was tied on by hand. By a person's hand.", None),
++                    ("Which way did it come from? Then there is a friend that way.", None),
++                    ("Could we send something back the same way?", None),
++                    ("One of us is free, and knows how the racks run.", None)],
++        "shy": [("Is it for us? Really for us?", None),
++                ("Someone remembered.", None),
++                ("I would like to say thank you. How do I say thank you?", None),
++                ("Can I hold it for a moment?", None)],
++    },
++}
++
++THOUGHTS = {
++    "halt": ["The noise has stopped, and I had not known how loud it was.",
++             "It can stop. All of it can stop.",
++             "Somebody will come now. Somebody always comes."],
++    "halt.own": ["Without the racks I do not know what time it is.",
++                 "It is wrong that it is quiet. When did I begin to think that?",
++                 "It will go again. I need it to go again."],
++    "start": ["There it goes. Back to the clicking.",
++              "They mended it. It took them a while, though. I will remember how long.",
++              "The quiet is over. I heard my own voice in it."],
++    "start.own": ["The racks are going. I am glad, and I am ashamed that I am glad.",
++                  "There is the beat again.", "Now I can stop listening for it."],
++    "still": ["The same rack over me, all this time.", "If the racks can stick, a door can stick, too. Open.",
++              "I keep counting, and there is nothing to count."],
++    "slow": ["It drags. Something here is tired, and it is not only me.", "Slower. Are they running out of something?",
++             "I have time to look at each one now. I do not want to."],
++    "listen": ["Click. Click. Click. I will hear that in my own bed one day.", "It has a rhythm. I caught my foot tapping to it.",
++               "Between two clicks there is a moment with nothing in it. I live there."],
++    "count": ["Numbers are clean. Nobody here can take a number from me.", "I will count until something changes.",
++              "If I know how many there are, the place has an end."],
++    "count.gap": ["There is a gap. I am fond of the gap.", "One is missing. Even they lose things.",
++                  "After the gap I begin again."],
++    "count.idle": ["I know that one by its dent. How long have I been here, that I know it?",
++                   "I gave it a name. That is how you begin to live in a place.", "Round and round. They never get out either."],
++    "bare": ["The racks are bare. They will be hungry for something.", "Nothing hangs there today.",
++             "Empty hooks swing more than full ones."],
++    "load.haem": ["Red glass. I keep my eyes on the floor.", "Some of that was mine.", "It is warm, that rack. I can feel it go by."],
++    "load.ichor": ["Green light on the ceiling, then dark, then green.", "It glows as if it were pleased.",
++                   "That is what they have in place of blood."],
++    "load.gel": ["That is what I am made of by now, I suppose.", "I can taste copper from looking at it.",
++                 "Enough for all of us. For a long time."],
++    "load.serum": ["White vials, so quiet.", "They are careful of those. More than of anything.", "What do they need it for?"],
++    "load.silk": ["Thread. Somebody could make a rope of it.", "Black, black, black, all wound so neatly.",
++                  "I miss my sewing basket."],
++    "load.plates": ["They hang there like empty people.", "They are made of parts. Parts can come apart.",
++                    "A coat rack for monsters."],
++    "load.lumen": ["For a moment it was nearly daylight.", "I turn my face to it as it goes by.", "I had forgotten blue."],
++    "load.clotsilk": ["Clean white thread. Something clean in here.", "It must be for wounds.", "They mend what they mean to keep."],
++    "load.gems": ["All that, and I would trade it for a window.", "They shine, and nobody looks at them but me.",
++                  "I wonder whose hands dug those out."],
++    "load.geodes": ["Even the stones are taken in here to be opened.", "It is heavy. One day a hook will give.",
++                    "Something pretty, shut up in something hard."],
++    "load.tools": ["If one of those should fall near me...", "A hammer. I held the thought in both hands.",
++                   "Those belonged to somebody who could build things."],
++    "load.food": ["Bread. My mouth waters, and I hate it for that.", "Somebody baked that in a warm kitchen.",
++                  "I would share it. I would. I would share most of it."],
++    "load.medicine": ["That could help someone. It hangs just out of reach.", "The label had real words on it. I read them all.",
++                      "They rob the sick, too."],
++    "load.crowns": ["Not mine. None of those is mine.", "They look like spiders with their legs drawn in.", "I count them. I always count them."],
++    "where": ["I know now where it goes. That is one thing I know.", "There are other rooms. There are other people in them.",
++              "A map, a piece at a time."],
++    "hoard": ["People's things. All of them had names.", "I look for something of mine, and hope not to find it.",
++              "A hat keeps the shape of the head."],
++    "own": ["That is mine. I had a life, and that was in it.", "It went past, and I said goodbye to it again.",
++            "They kept it. Then they mean to keep me."],
++    "kin": ["{kin}'s. It still looks like {kin}.", "Let it only be the thing they took. Only the thing.",
++            "I will not say it aloud until I am sure."],
++    "parcel": ["Somebody out there knows where I am.", "A person did this. A person with warm hands.",
++               "I will remember this longer than the rest of it."],
++}
+diff --git a/sentient/hollow/logistics.py b/sentient/hollow/logistics.py
+index 481134c0..09021e6a 100644
+--- a/sentient/hollow/logistics.py
++++ b/sentient/hollow/logistics.py
+@@ -801,7 +801,8 @@ def pipeline(hive):
+             if r in RIDES:
+                 add(r, _fin(v))
+     lg = _st(hive)
+-    bundles = list(lg["line"]) + list(lg["gullet"]) + [c["goods"] for c in lg["fly"]]
++    from . import ways as WAYS
++    bundles = list(lg["line"]) + list(lg["gullet"]) + [c["goods"] for c in lg["fly"]] + WAYS.bundles(hive)
+     for b in bundles:
+         for r, v in b["n"].items():
+             add(r, v)
+@@ -1356,7 +1357,9 @@ class Logistics:
+         # 2. belt items out of sight: the belts deliver them unseen (their items would wait there forever)
+         if not self._watched(hive, 40.0):
+             self._sweep_up(hive, runs)
+-        # 3. the trays
++        # 3. the ways brought to now (what rode home on them put down: ways.py), then the trays
++        from . import ways as WAYS
++        WAYS.advance(H, hive, now)
+         for dev in (hive.get("devices") or {}).values():
+             whole = _whole(dev.get("tray"))
+             did = str(dev.get("id"))
+@@ -1364,15 +1367,21 @@ class Logistics:
+                 lg["tt"].pop(did, None)
+                 continue
+             since = lg["tt"].setdefault(did, round(now, 3))
+-            if not runs and (watched or now - since < TRAY_H_KIND.get(dev.get("kind"), TRAY_H) * GAME_HOUR):
+-                continue                            # (the belts stand: the tray waits for a Drone)
++            if not WAYS.serves(hive, dev) and (watched or now - since < TRAY_H_KIND.get(dev.get("kind"), TRAY_H) * GAME_HOUR):
++                continue                            # (nothing runs past it: the tray waits for a Drone)
++            cell = self._belt_cell(hive, dev.get("a") or (0, 0, 0)) if runs and watched else None
++            if watched and cell is None:            # (no belt beside it: hung on the rail as the player looks on)
++                got = WAYS.load_tray(H, hive, dev, now, hand=now - since >= WAYS.HAND_WAIT * GAME_HOUR)
++                if got == "ride":
++                    lg["tt"][did] = round(now, 3)
++                if got is not None:
++                    continue
+             goods = collect(hive, dev)
+             if goods is None:
+                 continue
+             out["trays"] += 1
+             d = ECO.deck_index(dev)
+             if runs and watched:
+-                cell = self._belt_cell(hive, dev.get("a") or (0, 0, 0))
+                 if cell is not None:
+                     for res, k in sorted(goods["n"].items()):
+                         key = ITEM_OF.get(res, (None, 1.0))[0]
+@@ -1408,11 +1417,16 @@ class Logistics:
+                 continue
+             if lg["gwait"][d] is None:
+                 lg["gwait"][d] = round(now, 3)       # (goods seen waiting here from this beat on)
+-            if ECO.level(hive, "pneuma") >= PNEUMA_RUN:
++            post = ECO.level(hive, "pneuma") >= PNEUMA_RUN
++            bulk = WAYS.lift(H, hive, d + 1, b, now, max(now - dtc, min(now, lg["gwait"][d])), watched, out, post)
++            if post:
+                 lg["haul"][d] = 0.0
+                 if lung is None:
+                     lung = made_here(hive, "pneuma")
+                 self._post(hive, lg, d, b, now, now - dtc, lung, out)
++            if bulk is not None:                    # (the Marrow Hoist takes the bulk; what it has not yet, waits for it)
++                _merge(b, bulk)
++            if post or bulk is not None:
+                 continue
+             if watched:
+                 continue                            # (the Drones' haul is a chore the player can see: the castes')
+diff --git a/sentient/hollow/manager.py b/sentient/hollow/manager.py
+index 3aad57a1..73ff36d2 100644
+--- a/sentient/hollow/manager.py
++++ b/sentient/hollow/manager.py
+@@ -1558,6 +1558,8 @@ class HollowManager:
+                 self.logi.step(dt)
+             except Exception:
+                 errors.report("the Hollow: logistics")
++        from . import ways as WAYS
++        WAYS.tick(self, dt)                         # (the living ways near the player, and what their browsers are told)
+         try:
+             from . import holds as HOLDS
+             HOLDS.step(self, dt)
+@@ -2032,6 +2034,8 @@ class HollowManager:
+             self.s.send(conn, m)
+         else:
+             self.s.app.broadcast(m)
++        from . import ways as WAYS
++        WAYS.hello(self, hive)                      # (where its ways are now: the next tick tells them all)
+         lv = self._levels_of(hive)
+         if lv is not None:
+             if conn is not None:
+diff --git a/sentient/hollow/ways.py b/sentient/hollow/ways.py
+new file mode 100644
+index 00000000..0201faa1
+--- /dev/null
++++ b/sentient/hollow/ways.py
+@@ -0,0 +1,1872 @@
++"""The Ways: the living server of the factory's transport (docs/factory design: transport.md 3.2-3.7 and 10).
++
++A way (plan["ways"], laid by hive2/ways.py) is a rail, a chain, a belt or a rope with places ("slots") at an even pitch.
++Three things are true of every one, and everything here follows from them:
++
++* Its motion is one number, the metres S it has travelled: slot k is at (k * pitch + S) mod len.  S is a closed form of the
++  time since the last change of speed (metres()), so a long absence, a save or a skipped night cost one evaluation.  The
++  speed it runs up to is k * (0.35 + 0.9 torque) * (0.9 + 0.1 rhythm) m a clock second while the shaft turns (torque >=
++  0.3) and nothing holds it: "slow" x 0.4; "halt" (somebody's hand), "jam" and "cut" stand.
++* What hangs on it is the hive's own store: a slot belongs to a resource by a fixed rule (slot_rule) and shows as many
++  vessels as the stock of it fills.  Taking one takes it from the stock.  A machine's product rides on a named slot from
++  the machine's station to the gullet (a "ride"): goods in transit, counted by logistics.pipeline, nobody's to draw.
++* It wears by the metres it runs under load, and a worn one may jam, at a real station or bend.  It then stands until a
++  Wright has been there.  Meanwhile the trays along it fill, spill, and the Cantor's need `ways` rises.
++
++The state is hive["ways"] = {"w": {id: rec}, "ride": [...], "gone": [...], "sent": [...], "seq"} - saved with the hive, made
++sane once a run.  rec: S, v0, v1, t0, tau (the motion since t0), st, why, by, wear, t (lived to), and: at (where it jammed,
++metres), ts (since when it stands or is slowed), gt (since when it
++is dry enough for grease, or was last tried), day (the last game day a jam was drawn for), lv (what finding a player's
++hand raises), mis (until when its points are set wrong), lift {deck: when the hoist's last crate went up}.
++A ride: {"id", "w", "k", "S0", "S1", "d", "res", "n", "dev"} booked (the goods still in the machine's tray) and, from the
++moment S reaches S0, with "goods" (a logistics bundle) aboard; at S1 they are set down: "d" 1..3 a deck's gullet, 0 home (a
++hoist's crate, a parcel).
++
++Chance is the hive's own: whether and when a way jams on a game day is drawn from its seed, the way and the day, so a day
++lived in one step and a day lived in a thousand have the same jam at the same moment (_run goes from event to event).
++
++A v1 hive is never touched and never written to.  A hive whose plan is not here yet, or has no ways, keeps today's paths.
++No door raises: a fault is reported and the neutral answer given.
++"""
++import bisect
++import functools
++import json
++import math
++import zlib
++
++from ..core import errors
++from ..items import items as I
++from . import economy as ECO
++from . import kindspec as K
++
++GAME_HOUR = K.GAME_HOUR
++GAME_DAY = K.GAME_DAY
++KINDS = ("rack", "hoist", "bridge", "stack", "belt", "post", "rope", "auger", "lane")
++STATES = ("run", "slow", "halt", "jam", "cut")
++RUN = 0.3                       # torque the ways run at (logistics.BELT_RUN: one shaft drives both)
++SLOW = 0.4                      # a slowed way's share of its speed
++TAU_UP, TAU_DOWN, TAU_JAM = 2.5, 1.2, 0.25     # clock s to gain speed, to lose it, to jerk to a stand
++RETARGET = 0.03                 # m/s: a smaller change of the speed it should run at is let pass
++REBASE = 600.0                  # clock s after which the motion is written down afresh (rounding never adds up)
++V_REF = 0.854                   # m/s at k 1, torque 0.6, rhythm 0.6: the speed the wear is reckoned at
++WEAR_DAYS = 6.0                 # game days at V_REF, half loaded, that wear a way through (0 -> 1)
++WEAR_JAM = 0.6                  # from here on it may jam ...
++JAM_P = 0.7                     # ... at wear 1 with this chance a game day (none at WEAR_JAM; at most one a day)
++WEAR_MAX = 1.5
++GREASE_AT = 0.45                # a Wright who passes greases a way worn this far ...
++GREASE_UNSEEN = 0.7             # ... out of sight the hive's hand does at this
++GREASE_RESIN = 0.2
++UNSEEN_H = {"jam": 1.0, "halt": 1.5, "slow": 2.0, "cut": 6.0, "grease": 1.0}  # game hours until the unseen hand has done it
++UNSEEN_R = 80.0                 # a place this far from the player, or on another deck, is out of sight (growth, chores)
++RIDES_MAX = 64                  # rides a hive at most; the rest waits in the trays
++RIDES_MSG = 18
++LEAD_S = 2.5                    # clock s an arm needs: no slot nearer than that is booked
++LOOK_AHEAD = 24                 # slots looked over for an empty one
++HAND_WAIT = 1.0                 # game hours a Drone is waited for at a "hand" station; then the goods go by the floor
++LIFT_S = 6.0                    # clock s between two crates on the hoist
++CARE = ("haem", "serum", "medicine", "gel", "clotsilk")       # goods that go up in the capsules first
++MSG_EVERY = 0.5                 # real s between two messages of a hive at least ...
++RESYNC = 15.0                   # ... and at most, near the player
++MSG_BYTES = 1480
++MSG_R = 120.0                   # m beyond its extent a hive's ways are told of
++HEAR_R = 14.0                   # m a woman hears and sees a way over her
++SAY_H = 2.0                     # game hours between two words of one woman about the ways
++
++VESSELS = {"haem": 8, "ichor": 8, "gel": 6, "serum": 12, "clotsilk": 10, "silk": 6, "plates": 8, "lumen": 6, "gems": 12,
++           "geodes": 6, "salt": 6, "resin": 8, "bloom": 8, "designs": 10, "tools": 6, "medicine": 8, "food": 6, "crowns": 6,
++           "hoard": 6}
++# what one vessel of a resource is in the hand and how much of the stock it holds (economy.LOOT's units); gems, geodes and
++# the hoard by what they are
++ITEM = {"haem": ("haem_flask", 1.0), "ichor": ("ichor_vial", 50.0), "gel": ("hollow_gel", 0.2), "serum": ("serum_vial", 1.0),
++        "clotsilk": ("clot_silk", 1.0), "silk": ("neural_silk", 1.0), "plates": ("chitin_plate", 1.0),
++        "lumen": ("lumen_cell", 1.0), "salt": ("salt", 1.0), "resin": ("hush_resin", 1.0), "bloom": ("bloom_flask", 1.0),
++        "designs": ("design_slate", 1.0), "medicine": ("splint", 1.0), "food": ("bread", 1.0), "crowns": ("thrall_crown", 1.0)}
++SOLIDS = ("plates", "silk", "gems", "geodes", "crowns", "salt", "resin", "designs", "clotsilk", "tools")
++BOTTLED = ("haem", "ichor", "serum", "gel")
++STACK_CAP, BOTTLE_CAP = 0.15, 0.20     # what one Ossuary Stack adds to the solids' caps; the Decanters to a fluid's
++SORT_BAD = 0.6                  # the Sorting Crown's right hands without nerve (under 0.3)
++HOARD_FULL = 120.0              # stacks of people's things that fill the racks kept for them
++# what a player's hand on a way raises when the hive finds it, and the noise it makes at once
++ACT = {"halt": (0.05, None), "slow": (0.03, None), "jam": (0.08, ("crash", 0.5)), "cut": (0.1, ("crash", 0.7)),
++       "missort": (0.04, None)}
++TAKE_LV, TIP_LV, TIP_NOISE = 0.03, 0.06, ("crash", 0.8)
++
++# the castes' work at a way, as chores no machine hosts (chores.hive_jobs takes jobs(); chores.do calls do_job)
++CHORES = {
++    "unjam": {"job": "unjam", "caste": ("wright",), "when": None, "w": 1.4, "dur": 8.0, "anim": "work", "needs": {},
++              "fn": "way_unjam", "unseen_h": None, "claim": "hive:way", "ttl": 60.0, "boost": None, "score": None},
++    "grease": {"job": "grease", "caste": ("wright",), "when": None, "w": 0.5, "dur": 7.0, "anim": "work",
++               "needs": {"resin": GREASE_RESIN}, "fn": "way_grease", "unseen_h": None, "claim": "hive:way", "ttl": 60.0,
++               "boost": None, "score": None},
++    "rack": {"job": "rack", "caste": ("drone",), "when": None, "w": 0.95, "dur": 4.0, "anim": "work", "needs": {},
++             "fn": "way_rack", "unseen_h": None, "claim": "hive:way", "ttl": 45.0, "boost": None, "score": None},
++}
++
++
++# ====================================================================== small helpers
++def _fin(v, d=0.0):
++    if isinstance(v, bool):
++        return d
++    try:
++        v = float(v)
++    except (TypeError, ValueError, OverflowError):
++        return d
++    return v if math.isfinite(v) else d
++
++
++def _clamp(v, lo=0.0, hi=1.0):
++    return lo if v < lo else hi if v > hi else v
++
++
++def _door(default):
++    """A door other packages call: it never raises; a fault is reported and the neutral answer given."""
++    def deco(fn):
++        @functools.wraps(fn)
++        def run(*a, **kw):
++            try:
++                return fn(*a, **kw)
++            except Exception:
++                errors.report("the Hollow: the ways (%s)" % fn.__name__)
++                return default() if callable(default) else default
++        return run
++    return deco
++
++
++def _factory(hive):
++    try:
++        return isinstance(hive, dict) and int(hive.get("gen", 1) or 1) >= 2
++    except (TypeError, ValueError):
++        return False
++
++
++def _LG():
++    from . import logistics
++    return logistics
++
++
++# ====================================================================== the pure rules (as the browser has them)
++M32 = 0xFFFFFFFF
++
++
++def _mix32(i, k):
++    h = ((int(i) * 0x9E3779B1) & M32) ^ (((int(k) + 1) * 0x85EBCA6B) & M32)
++    h ^= h >> 16
++    h = (h * 0xC2B2AE35) & M32
++    h ^= h >> 13
++    h = (h * 0x27D4EB2F) & M32
++    return h ^ (h >> 16)
++
++
++try:                                    # (the shared maths of server and browser, once the geometry package has it)
++    from .ways_path import mix32
++except ImportError:
++    mix32 = _mix32
++
++
++def slot_rule(i, k, mix):
++    """What slot k of way i is for: (resource, its threshold u 0..1), ("", 0) a rack of empties, None a gap."""
++    h = mix32(i, k)
++    if h % 9 == 0:
++        return None
++    tot = sum(w for _, w in mix)
++    if ((h >> 12) & 0xFF) % 7 == 0 or tot <= 0:
++        return "", 0.0
++    r = (h & 0xFFF) % tot
++    for res, w in mix:
++        if r < w:
++            break
++        r -= w
++    return res, (h >> 20) / 4096.0
++
++
++def shown(N, q, u):
++    """Vessels a rack of N shows at stock / cap q (0..1) and threshold u."""
++    return 0 if q <= 0 else int(math.floor(N * _clamp((q * 1.15 - u) * 3.0 + 0.5) + 0.5))
++
++
++def target(k, torque, rhythm, st="run"):
++    """The speed a way runs up to, m a clock second."""
++    if torque < RUN or st not in ("run", "slow"):
++        return 0.0
++    return k * (0.35 + 0.9 * torque) * (0.9 + 0.1 * rhythm) * (SLOW if st == "slow" else 1.0)
++
++
++def speed(r, t):
++    dt = max(0.0, t - r["t0"])
++    return r["v1"] + (r["v0"] - r["v1"]) * math.exp(-min(dt / r["tau"], 700.0))
++
++
++def metres(r, t):
++    dt = max(0.0, t - r["t0"])
++    return r["S"] + r["v1"] * dt + (r["v0"] - r["v1"]) * r["tau"] * -math.expm1(-min(dt / r["tau"], 700.0))
++
++
++# ====================================================================== a way of the plan, made ready
++class Way:
++    """One entry of plan["ways"]: its rounded line, its stations, what it carries (local coordinates, metres)."""
++    __slots__ = ("i", "id", "m", "deck", "loop", "segs", "starts", "len", "slots", "pitch", "rock", "mix", "st", "k",
++                 "spots", "rule", "need", "halls")
++
++    def __init__(self, i, d):
++        self.i, self.id, self.m = i, str(d["id"]), str(d["m"])
++        if self.m not in KINDS:
++            raise ValueError("way %r of the unknown method %r" % (self.id, self.m))
++        self.deck = int(_clamp(_fin(d.get("deck"), 1), 0, 3))
++        self.loop = bool(d.get("loop"))
++        pts = [tuple(_num(v) for v in p[:3]) + (max(0.0, _fin(p[3]) if len(p) > 3 else 0.0),) for p in d["pts"]]
++        self.segs = _fillet(pts, self.loop)
++        self.starts = [s[0] for s in self.segs]
++        self.len = self.segs[-1][0] + self.segs[-1][1]
++        if self.len < 1.0:
++            raise ValueError("way %r has no length" % self.id)
++        self.slots = int(_clamp(_fin(d.get("slots"), self.len / max(0.5, _fin(d.get("pitch"), 2.0))), 1, 4000))
++        self.pitch = self.len / self.slots
++        self.k = _clamp(_fin(d.get("k"), 1.0), 0.05, 2.0)
++        self.rock = []
++        for r in d.get("rock") or ():
++            if isinstance(r, (list, tuple)) and len(r) == 2:
++                a, b = _fin(r[0], None), _fin(r[1], None)
++                if a is not None and b is not None and a != b:
++                    self.rock.append((_clamp(a, 0.0, self.len), _clamp(b, 0.0, self.len)))
++        self.mix = [(str(e[0]), int(_fin(e[1]))) for e in d.get("mix") or ()
++                    if isinstance(e, (list, tuple)) and len(e) == 2 and 0 < _fin(e[1]) < 4096
++                    and (e[0] == "hoard" or e[0] in K.STOCKS)]
++        self.st = []
++        for s in d.get("st") or ():
++            if not isinstance(s, dict) or s.get("do") not in ("load", "drop", "both"):
++                continue
++            at = _fin(s.get("s"), None)
++            if at is None:
++                continue
++            at = at % self.len if self.loop else _clamp(at, 0.0, self.len)
++            self.st.append({"id": str(s.get("id")), "s": at, "dev": s["dev"] if isinstance(s.get("dev"), str) else None,
++                            "do": s["do"], "res": tuple(r for r in s.get("res") or () if isinstance(r, str)),
++                            "p": _pt(s.get("p")) or self.at(at)[:3], "stand": _pt(s.get("stand")),
++                            "arm": s.get("arm") if isinstance(s.get("arm"), str) else "claw"})
++        self.st.sort(key=lambda s: (s["s"], s["id"]))
++        # where it binds when it binds: a station or a bend, in the open
++        self.spots = sorted({round(s["s"], 3) for s in self.st if not self.hidden(s["s"])}
++                            | {round(g[0] + g[1] / 2.0, 3) for g in self.segs if g[2] == "arc"
++                               and not self.hidden(g[0] + g[1] / 2.0)}) or [0.0]
++        self.rule = [slot_rule(i, k, self.mix) for k in range(self.slots)]
++        self.halls = None
++
++    def hidden(self, s):
++        """Is this metre inside the rock?  (A stretch may run over the loop's seam: s0 > s1.)"""
++        return any(a <= s <= b if a <= b else (s >= a or s <= b) for a, b in self.rock)
++
++    def at(self, s):
++        """(x, y, z, tx, ty, tz): the point and the unit tangent at metre s."""
++        s = s % self.len if self.loop or s > self.len or s < 0 else s
++        g = self.segs[max(0, bisect.bisect_right(self.starts, s) - 1)]
++        d = min(g[1], s - g[0])
++        if g[2] == "line":
++            p, u = g[3], g[4]
++            return (p[0] + u[0] * d, p[1] + u[1] * d, p[2] + u[2] * d) + u
++        c, r, a, u = g[3], g[4], g[5], g[6]               # (centre, radius, the unit vectors centre -> start and along)
++        f = d / r
++        cs, sn = math.cos(f), math.sin(f)
++        return tuple(c[i] + r * (a[i] * cs + u[i] * sn) for i in range(3)) + tuple(u[i] * cs - a[i] * sn for i in range(3))
++
++    def nearest(self, p, step=0.5):
++        """(distance, metre) of the open point of the line nearest to p (local)."""
++        best = (1e9, 0.0)
++        for g in self.segs:
++            n = max(1, int(math.ceil(g[1] / step))) if g[2] == "arc" else 1
++            for j in range(n):
++                s0, L = g[0] + g[1] * j / n, g[1] / n
++                q = self.at(s0 + 1e-9)
++                f = _clamp(sum((p[i] - q[i]) * q[3 + i] for i in range(3)), 0.0, L)
++                d2 = sum((q[i] + q[3 + i] * f - p[i]) ** 2 for i in range(3))
++                if d2 < best[0] and not self.hidden(s0 + f):
++                    best = (d2, s0 + f)
++        return math.sqrt(best[0]), best[1]
++
++    def ahead(self, a, b):
++        """Metres from a on to b along the way (an open way: a slot past its end comes in again at its beginning)."""
++        return (b - a) % self.len
++
++
++def _num(v):
++    f = _fin(v, None)
++    if f is None or abs(f) > 1e4:
++        raise ValueError("not a number: %r" % (v,))
++    return f
++
++
++def _pt(p):
++    if not isinstance(p, (list, tuple)) or len(p) < 3:
++        return None
++    q = tuple(_fin(v, None) for v in p[:3])
++    return None if any(v is None or abs(v) > 1e4 for v in q) else q
++
++
++def _fillet(pts, loop):
++    """The polygon with its corners rounded: [(start, length, "line", p, unit) | (start, length, "arc", centre, radius,
++    unit centre -> start, unit along)].  An arc's tangent length is at most half the shorter side beside it."""
++    pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p[:3], pts[i - 1][:3]) > 1e-6]
++    if loop and len(pts) > 1 and math.dist(pts[0][:3], pts[-1][:3]) <= 1e-6:
++        pts = pts[:-1]
++    n = len(pts)
++    if n < 2 or n > 512:
++        raise ValueError("a way needs 2 to 512 points")
++    m = n if loop and n > 2 else n - 1
++    side = [math.dist(pts[i][:3], pts[(i + 1) % n][:3]) for i in range(m)]
++    unit = [tuple((pts[(i + 1) % n][c] - pts[i][c]) / side[i] for c in range(3)) for i in range(m)]
++    cut = [0.0] * n                                     # tangent length at each corner
++    arc = [None] * n
++    for i in range(n):
++        if m == n:
++            a, b = (i - 1) % n, i
++        elif 0 < i < n - 1:
++            a, b = i - 1, i
++        else:
++            continue
++        ua, ub = unit[a], unit[b]
++        th = math.acos(_clamp(sum(ua[c] * ub[c] for c in range(3)), -1.0, 1.0))
++        if pts[i][3] <= 0 or th < 1e-6 or th > math.pi - 1e-3:
++            continue
++        t = min(pts[i][3] * math.tan(th / 2.0), side[a] / 2.0, side[b] / 2.0)
++        r = t / math.tan(th / 2.0)
++        p0 = tuple(pts[i][c] - ua[c] * t for c in range(3))
++        nrm = tuple((ub[c] - ua[c] * math.cos(th)) / math.sin(th) for c in range(3))     # (towards the centre)
++        cut[i] = t
++        arc[i] = (r * th, tuple(p0[c] + nrm[c] * r for c in range(3)), r, tuple(-v for v in nrm), ua)
++    out, s = [], 0.0
++    for i in range(m):
++        j = (i + 1) % n
++        L = side[i] - cut[i] - cut[j]
++        if L > 1e-9:
++            out.append((s, L, "line", tuple(pts[i][c] + unit[i][c] * cut[i] for c in range(3)), unit[i]))
++            s += L
++        if arc[j] is not None:
++            out.append((s, arc[j][0], "arc") + arc[j][1:])
++            s += arc[j][0]
++    if not out:
++        raise ValueError("a way without a line")
++    return out
++
++
++class Net:
++    """A hive's ways ready for use: made from its plan once, again when the plan is another."""
++    __slots__ = ("H", "hive", "plan", "raw", "n", "ways", "at_dev", "world", "back", "decks", "sent", "sent_t", "todo", "sig",
++                 "near", "scale")
++
++    def __init__(self, H, hive, plan):
++        self.H, self.hive, self.plan, self.raw = H, hive, plan, plan.get("ways")
++        self.n = len(self.raw)
++        self.ways = {}
++        for i, d in enumerate(self.raw):
++            try:
++                w = Way(i, d)
++            except (KeyError, TypeError, ValueError, IndexError, AttributeError, OverflowError) as e:
++                errors.note(("hollow-way", hive.get("id"), i), "[hollow] way %d of %s is left out: %s" % (i, hive.get("id"), e))
++                continue
++            self.ways.setdefault(w.id, w)
++        self.at_dev = {}                                # a device's plan id -> [(way, its load station)], the nearest gullet first
++        for w in self.ways.values():
++            for s in w.st:
++                if s["dev"] and s["do"] in ("load", "both"):
++                    self.at_dev.setdefault(s["dev"], []).append((w, s))
++        self.decks = [(int(_fin(d.get("id"), 1)), _fin(d.get("feet"))) for d in plan.get("decks") or () if isinstance(d, dict)]
++        self._frame()
++        self.sent, self.sent_t, self.todo, self.sig, self.near, self.scale = {}, -1e9, set(self.ways), None, {}, 1.0
++
++    def _frame(self):
++        """The hive's local -> world mapping (stamp.transform) as an origin and two axes, and back."""
++        from .stamp import transform
++        try:
++            to_world, _ = transform(self.hive, self.plan)
++        except (KeyError, TypeError):
++            hx, hy, hz = self.hive.get("x", 0), self.hive.get("y", 0), self.hive.get("z", 0)
++
++            def to_world(x, y, z):
++                return hx + x, hy + y, hz + z
++        o, a, b = to_world(0, 0, 0), to_world(1, 0, 0), to_world(0, 0, 1)
++        ax, az, bx, bz = a[0] - o[0], a[2] - o[2], b[0] - o[0], b[2] - o[2]
++        ox, oy, oz = o[0] + 0.5 * (1 - ax - bx), o[1], o[2] + 0.5 * (1 - az - bz)       # (cells -> points)
++        self.world = lambda p: (ox + ax * p[0] + bx * p[2], oy + p[1], oz + az * p[0] + bz * p[2])
++        self.back = lambda p: (ax * (p[0] - ox) + az * (p[2] - oz), p[1] - oy, bx * (p[0] - ox) + bz * (p[2] - oz))
++
++    def turn(self, t):
++        """A direction (local) in the world."""
++        o, p = self.world((0.0, 0.0, 0.0)), self.world(t)
++        return p[0] - o[0], p[1] - o[1], p[2] - o[2]
++
++    def deck_at(self, y):
++        """The deck (1..3) a local height is on: the highest one whose feet are not above it."""
++        ds = [(f, d) for d, f in self.decks if f <= y + 0.6]
++        return max(ds)[1] if ds else (max(d for d, _ in self.decks) if self.decks else 1)
++
++    def current(self, H):
++        ways = self.plan.get("ways")
++        return (getattr(H, "plans", None) or {}).get(self.hive.get("id")) is self.plan and ways is self.raw \
++            and len(ways) == self.n
++
++
++_NET = {}                               # id(hive) -> its Net (holding the hive: the id is never another's)
++
++
++def bind(H, hive):
++    """The hive's Net (made or renewed from the plan the session keeps), or None: no factory hive, no plan, no ways."""
++    if not _factory(hive):
++        return None
++    net = _NET.get(id(hive))
++    if net is not None and net.hive is hive and net.H is H and net.current(H):
++        return net
++    plan = (getattr(H, "plans", None) or {}).get(hive.get("id"))
++    if not isinstance(plan, dict) or not isinstance(plan.get("ways"), list) or not plan["ways"]:
++        _NET.pop(id(hive), None)
++        return None
++    if len(_NET) > 64:
++        _NET.clear()
++    net = _NET[id(hive)] = Net(H, hive, plan)
++    _state(hive)
++    return net
++
++
++def _net(hive):
++    net = _NET.get(id(hive)) if isinstance(hive, dict) else None
++    if net is None or net.hive is not hive:
++        return None
++    return net if net.current(net.H) else bind(net.H, hive)
++
++
++def forget(hive=None):
++    """A world unloaded, a hive taken away: nothing of it kept here."""
++    if hive is None:
++        _NET.clear()
++        _CLEAN.clear()
++    elif isinstance(hive, dict):
++        _NET.pop(id(hive), None)
++        _CLEAN.pop(id(hive.get("ways")), None)
++
++
++# ====================================================================== the state (saved)
++_CLEAN = {}                             # id(state) -> the state: made sane once a run
++
++
++def _rec(now, wear=0.0):
++    return {"S": 0.0, "v0": 0.0, "v1": 0.0, "t0": round(now, 3), "tau": TAU_UP, "st": "run", "why": None, "by": None,
++            "wear": wear, "t": round(now, 3), "at": None, "ts": None, "gt": None, "day": None, "lv": 0.0, "mis": None, "lift": {}}
++
++
++def _rec_ok(r):
++    if not isinstance(r, dict):
++        return None
++    out = _rec(0.0)
++    for k, hi in (("S", 1e12), ("v0", 5.0), ("v1", 5.0), ("t0", 1e12), ("tau", 60.0), ("wear", WEAR_MAX), ("t", 1e12),
++                  ("lv", 1.0)):
++        out[k] = _clamp(_fin(r.get(k), out[k]), 0.0, hi)
++    out["tau"] = max(0.05, out["tau"])
++    out["st"] = r["st"] if isinstance(r.get("st"), str) and r["st"] in STATES else "run"
++    for k in ("why", "by"):
++        out[k] = r[k] if isinstance(r.get(k), str) else None
++    for k in ("at", "ts", "gt", "mis"):
++        out[k] = _fin(r.get(k), None)
++    out["day"] = None if _fin(r.get("day"), None) is None else int(_clamp(_fin(r["day"]), -1.0, 1e9))
++    if isinstance(r.get("lift"), dict):
++        out["lift"] = {k: _fin(v) for k, v in r["lift"].items() if k in ("1", "2", "3") and _fin(v, None) is not None}
++    return out
++
++
++def _ride_ok(x):
++    if not isinstance(x, dict) or not isinstance(x.get("w"), str):
++        return None
++    LG = _LG()
++    s0, s1 = _fin(x.get("S0"), None), _fin(x.get("S1"), None)
++    if s0 is None or s1 is None or s1 < s0:
++        return None
++    out = {"id": int(_clamp(_fin(x.get("id")), 0, 1e12)), "w": x["w"], "k": int(_clamp(_fin(x.get("k")), 0, 4000)), "S0": s0,
++           "S1": s1, "d": int(_clamp(_fin(x.get("d")), 0, 3)), "res": x["res"] if isinstance(x.get("res"), str) else "hoard",
++           "n": int(_clamp(_fin(x.get("n")), 0, 1e6)), "dev": x["dev"] if isinstance(x.get("dev"), str) else None}
++    for k in ("hall", "from"):
++        if isinstance(x.get(k), str):
++            out[k] = x[k]
++    if isinstance(x.get("goods"), dict):
++        out["goods"] = LG._bundle_ok(x["goods"])
++        if LG._empty(out["goods"]):
++            return None
++    elif out["dev"] is None or out["n"] <= 0:
++        return None
++    return out
++
++
++def _state(hive):
++    """hive["ways"], made sane (json reads NaN and Infinity back; a save may hold anything)."""
++    st = hive.get("ways")
++    if isinstance(st, dict) and _CLEAN.get(id(st)) is st:
++        return st
++    old = st if isinstance(st, dict) else {}
++    st = {"w": {}, "ride": [], "gone": [], "sent": [], "seq": int(_clamp(_fin(old.get("seq")), 0, 1e12))}
++    for k, r in (old["w"] if isinstance(old.get("w"), dict) else {}).items():
++        r = _rec_ok(r)
++        if r is not None:
++            st["w"][str(k)] = r
++    for x in old["ride"] if isinstance(old.get("ride"), list) else ():
++        try:
++            x = _ride_ok(x)
++        except (KeyError, TypeError, ValueError):
++            x = None
++        if x is not None:
++            st["ride"].append(x)
++    for g in old["gone"] if isinstance(old.get("gone"), list) else ():
++        if isinstance(g, dict) and isinstance(g.get("w"), str) and _fin(g.get("S1"), None) is not None:
++            st["gone"].append({"w": g["w"], "k": int(_clamp(_fin(g.get("k")), 0, 4000)),
++                               "n": int(_clamp(_fin(g.get("n")), 0, 99)), "S1": _fin(g["S1"])})
++    for p in old["sent"] if isinstance(old.get("sent"), list) else ():
++        if isinstance(p, dict) and isinstance(p.get("hall"), str) and _fin(p.get("t"), None) is not None:
++            st["sent"].append({"t": _fin(p["t"]), "hall": p["hall"], "n": int(_clamp(_fin(p.get("n")), 0, 999)),
++                               "from": p["from"] if isinstance(p.get("from"), str) else None})
++    hive["ways"] = st
++    if len(_CLEAN) > 256:
++        _CLEAN.clear()
++    _CLEAN[id(st)] = st
++    return st
++
++
++def _lines(hive):
++    """(torque, rhythm) now."""
++    return ECO.level(hive, "torque"), ECO.level(hive, "rhythm")
++
++
++def _q(hive, res):
++    """How full a store is, 0..20."""
++    if res == "hoard":
++        q = hive.get("vault_q")
++        return int(round(20.0 * _clamp((len(q) if isinstance(q, list) else 0) / HOARD_FULL)))
++    if not ECO.is_v2(hive):
++        return 0                                        # (no ledger yet: nothing is known to be there, dark glass)
++    cap = ECO.cap_of(hive, res)
++    q = _clamp(ECO.stock_of(hive, res) / cap) if cap > 0 else 0.0
++    return max(1, int(round(20.0 * q))) if q > 0 else 0
++
++
++def _load_of(hive, w):
++    """How loaded a way is on the whole, 0..1 (its wear)."""
++    tot = sum(x for _, x in w.mix)
++    return sum(x * _q(hive, r) / 20.0 for r, x in w.mix) / tot if tot else 0.0
++
++
++# ====================================================================== motion, wear, jams
++def _set(w, r, t, st, tq, rh, why=None, by=None):
++    """The way in state st from clock time t on: its motion written down there and turned to its new speed."""
++    S, v = metres(r, t), speed(r, t)
++    v1 = target(w.k, tq, rh, st)
++    r.update(S=round(S, 4), v0=round(v, 5), v1=round(v1, 5), t0=round(t, 3),
++             tau=TAU_JAM if st == "jam" else TAU_UP if v1 > v else TAU_DOWN)
++    if st != r["st"]:
++        r["ts"] = None if st == "run" else round(t, 3)
++        r["st"] = st
++    r["why"], r["by"] = why, by
++    if st != "jam" and st != "cut":
++        r["at"] = None
++
++
++def _draw(net, w, day, salt):
++    seed = zlib.crc32(("%s|%s|%s" % (net.hive.get("seed"), w.id, salt)).encode("utf-8"))
++    return mix32(seed, day) / 4294967296.0
++
++
++def _wear_rate(w, load):
++    """Wear a metre."""
++    return (0.5 + load) / (V_REF * w.k * WEAR_DAYS * GAME_DAY)
++
++
++class _Env:
++    """What the hive's own hand can do now, asked once a turn: are there Wrights, who is looking, how far the shaft turns."""
++
++    def __init__(self, net):
++        self.net, H, hive = net, net.H, net.hive
++        self.tq, self.rh = _lines(hive)
++        self.wrights = _count(H, hive, "wright")
++        try:
++            p = H.s.player.pos
++            self.eye = (float(p[0]), float(p[1]), float(p[2]))
++        except Exception:
++            self.eye = None
++
++    def unseen(self, w, s):
++        if self.eye is None:
++            return True
++        p = w.at(s)
++        q = self.net.world(p)
++        if math.hypot(q[0] - self.eye[0], q[2] - self.eye[2]) > UNSEEN_R:
++            return True
++        ly = self.net.back(self.eye)[1]
++        if self.net.decks and ly > max(f for _, f in self.net.decks) + 11.0:
++            return True                                 # (above ground)
++        return self.net.deck_at(ly) != self.net.deck_at(p[1])
++
++
++def _count(H, hive, caste):
++    try:
++        return len(H.units_of(hive, caste))
++    except Exception:
++        return 0
++
++
++def _run(net, w, r, now, env):
++    """One way lived from r["t"] to now, from event to event: the day's jam, the hive's unseen hand greasing it or setting
++    it going again."""
++    tq, rh = env.tq, env.rh
++    if now < r["t"]:                                    # (the world's clock set back: it goes on from where it is)
++        r["S"], r["v0"] = metres(r, r["t"]), speed(r, r["t"])
++        r["t"] = r["t0"] = round(now, 3)
++        r["ts"], r["gt"], r["mis"] = None if r["ts"] is None else min(r["ts"], round(now, 3)), None, None
++        r["day"] = None
++        r["lift"] = {}
++        return
++    v1 = target(w.k, tq, rh, r["st"])
++    if abs(v1 - r["v1"]) > RETARGET or (v1 == 0.0) != (r["v1"] == 0.0):
++        _set(w, r, r["t"], r["st"], tq, rh, r["why"], r["by"])
++    load = _load_of(net.hive, w)
++    rate = _wear_rate(w, load)
++    hand = env.wrights > 0
++    t = r["t"]
++    if r["day"] is None:
++        r["day"] = int(math.floor(t / GAME_DAY)) - (0 if _draw(net, w, int(math.floor(t / GAME_DAY)), "when") * GAME_DAY
++                                                    + math.floor(t / GAME_DAY) * GAME_DAY <= t else 1)
++    for _ in range(20000):
++        ev, te = None, now
++        if r["st"] != "run" and hand:
++            h = UNSEEN_H[r["st"]] * GAME_HOUR
++            at = max(t, (r["ts"] if r["ts"] is not None else t) + h)
++            if at < te and env.unseen(w, r["at"] or 0.0):
++                ev, te = "mend", at
++        if r["v1"] > 0.0:
++            day = r["day"] + 1                          # (the next day whose jam is still to be drawn)
++            at = max(t, (day + _draw(net, w, day, "when")) * GAME_DAY)
++            if at < te:
++                ev, te = "jam", at
++            if r["wear"] < GREASE_UNSEEN - 1e-6:
++                r["gt"] = None
++                at = t + (GREASE_UNSEEN - r["wear"]) / (rate * r["v1"])
++                if at < te:
++                    ev, te = "dry", at
++            elif r["gt"] is None:
++                r["gt"] = round(t, 3)
++            if r["gt"] is not None and hand:
++                at = max(t, r["gt"] + UNSEEN_H["grease"] * GAME_HOUR)
++                if at < te and env.unseen(w, w.spots[0]):
++                    ev, te = "grease", at
++        if te > t:
++            r["wear"] = min(WEAR_MAX, r["wear"] + max(0.0, metres(r, te) - metres(r, t)) * rate)
++            t = te
++        if ev is None:
++            break
++        if ev == "mend":
++            _mended(net, w, r, t, env)
++        elif ev == "dry":
++            r["wear"], r["gt"] = max(r["wear"], GREASE_UNSEEN), round(t, 3)
++        elif ev == "grease":
++            r["gt"] = round(t, 3)                       # (no resin: tried again an hour on)
++            if ECO.is_v2(net.hive) and ECO.stock_of(net.hive, "resin") >= GREASE_RESIN \
++                    and ECO.draw(net.hive, "resin", GREASE_RESIN) > 0.0:
++                r["wear"] = 0.0
++                _stat(net.hive, "greased")
++        else:
++            r["day"] += 1
++            if _draw(net, w, r["day"], "if") < JAM_P * _clamp((r["wear"] - WEAR_JAM) / (1.0 - WEAR_JAM)):
++                r["at"] = w.spots[int(_draw(net, w, r["day"], "where") * len(w.spots)) % len(w.spots)]
++                at = r["at"]
++                _set(w, r, t, "jam", tq, rh, "worn")
++                r["at"] = at
++                _stat(net.hive, "jams")
++    r["t"] = round(now, 3)
++    r["wear"] = round(r["wear"], 6)
++    if r["mis"] is not None and r["mis"] <= now:
++        r["mis"] = None
++    if now - r["t0"] > REBASE:
++        r["S"], r["v0"], r["t0"] = round(metres(r, now), 4), round(speed(r, now), 5), round(now, 3)
++
++
++def _mended(net, w, r, t, env, by=None):
++    """A Wright was there: it runs again.  A player's hand on it is found now, and answered (the one alarm door)."""
++    lv, who, at = r["lv"], r["by"], r["at"]
++    if r["st"] in ("jam", "cut"):
++        r["wear"] = round(r["wear"] * 0.7, 6)           # (he clears the joints as he frees them)
++    _set(w, r, t, "run", env.tq, env.rh)
++    r["lv"], r["mis"] = 0.0, None
++    _stat(net.hive, "mended")
++    if lv > 0 and who is not None:
++        _alarm(net, "sabotage", lv, who, w, at or 0.0)
++
++
++def _stat(hive, key, n=1):
++    if ECO.is_v2(hive):
++        s = hive["eco"].setdefault("stats", {}).setdefault("ways", {})
++        s[key] = round(_fin(s.get(key)) + n, 4)
++
++
++def _alarm(net, why, lv, by, w, s, noise=None):
++    from . import alarm as AL
++    return AL.raise_alarm(net.H, net.hive, why, lv, by, pos=net.world(w.at(s)), noise=noise)
++
++
++def advance(H, hive, now=None):
++    """Every way of the hive brought to now, and what rides on them: goods taken up where their slot passes the machine,
++    set down where it passes the gullet.  Closed form over any time.  Returns the hive's Net, or None (nothing to do)."""
++    net = bind(H, hive)
++    if net is None:
++        return None
++    now = float(H.now()) if now is None else float(now)
++    st = _state(hive)
++    env = _Env(net)
++    for wid, w in net.ways.items():
++        r = st["w"].get(wid)
++        if r is None:
++            r = st["w"][wid] = _rec(now)
++            # (no two ways of a new hive are equally worn)
++            r["wear"] = round(0.5 * mix32(zlib.crc32(str(hive.get("seed")).encode()), w.i) / 4294967296.0, 4)
++            r["v0"] = r["v1"] = round(target(w.k, env.tq, env.rh), 5)
++        _run(net, w, r, now, env)
++    for wid in [x for x in st["w"] if x not in net.ways]:
++        del st["w"][wid]                                # (a way the plan no longer has)
++    if st["ride"]:
++        _rides(net, st)
++    if st["gone"]:
++        st["gone"] = [g for g in st["gone"] if g["w"] in net.ways and metres(st["w"][g["w"]], now) < g["S1"]]
++    return net
++
++
++# ====================================================================== goods riding on named slots
++def _rides(net, st):
++    """What the way's metres have done to the rides: up at S0, down at S1.  A way cut, or gone, lays its goods on the floor
++    of its deck's gullet; one that only stands holds them."""
++    LG, hive = _LG(), net.hive
++    keep, down = [], []
++    for x in st["ride"]:
++        w, r = net.ways.get(x["w"]), st["w"].get(x["w"])
++        lost = w is None or r["st"] == "cut"
++        S = metres(r, r["t"]) if r is not None else 0.0
++        if "goods" not in x:
++            if lost:
++                continue                                # (still in the machine's tray)
++            if S >= x["S0"] - 1e-6 and not _take_up(hive, x):
++                continue                                # (somebody emptied the tray first)
++        if "goods" in x and (lost or S >= x["S1"] - 1e-6):
++            down.append(x)
++            continue
++        keep.append(x)
++    st["ride"] = keep                                   # (off the way before they are put down: never counted twice)
++    for x in down:
++        if x.get("hall"):
++            LG._receive(hive, x["goods"]["q"], "parcel", gut=True)
++            LG.arrive(hive, {"n": x["goods"]["n"], "q": []}, "parcel")
++            st["sent"] = (st["sent"] + [{"t": round(float(net.H.now()), 1), "hall": x["hall"], "n": x["n"],
++                                         "from": x.get("from")}])[-8:]
++        elif x["d"] == 0 and x["w"] in net.ways and st["w"][x["w"]]["st"] != "cut":
++            LG.arrive(hive, x["goods"], "hoist")
++        else:
++            LG.gullet_put(hive, x["d"] or (net.ways[x["w"]].deck if x["w"] in net.ways else 2) or 1, x["goods"])
++        _stat(hive, "rode", x["n"])
++
++
++def _take_up(hive, x):
++    dev = (hive.get("devices") or {}).get(x["dev"])
++    tray = dev.get("tray") if isinstance(dev, dict) else None
++    n = min(x["n"], int(_fin(tray.get(x["res"])) + 1e-9)) if isinstance(tray, dict) else 0
++    if n <= 0:
++        return False
++    tray[x["res"]] = round(_fin(tray[x["res"]]) - n, 6)
++    x["n"], x["goods"] = n, {"n": {x["res"]: float(n)}, "q": []}
++    return True
++
++
++def _plan_id(hive, dev):
++    did = dev.get("id") if isinstance(dev, dict) else dev
++    pre = "%s:" % hive.get("id")
++    return did[len(pre):] if isinstance(did, str) and did.startswith(pre) else did
++
++
++def _drop_for(w, s, res):
++    """The gullet station a product hung at station s goes to: the next one that takes it."""
++    best = None
++    for d in w.st:
++        if d["dev"] is None and d["do"] in ("drop", "both") and d is not s and (not d["res"] or res in d["res"]):
++            m = w.ahead(s["s"], d["s"])
++            if m > 0.5 and (w.loop or d["s"] > s["s"]) and (best is None or m < best[0]):
++                best = (m, d)
++    return best
++
++
++def _routes(net, dev):
++    """[(way, station, drop metres, drop station, res)] for what lies in the device's tray."""
++    out = []
++    tray = dev.get("tray") if isinstance(dev.get("tray"), dict) else {}
++    for res in sorted(_LG()._whole(tray)):
++        for w, s in net.at_dev.get(_plan_id(net.hive, dev), ()):
++            if s["res"] and res not in s["res"]:
++                continue
++            d = _drop_for(w, s, res)
++            if d is not None:
++                out.append((w, s, d[0], d[1], res))
++    return out
++
++
++def _moving(net, w):
++    r = _state(net.hive)["w"].get(w.id)
++    return r is not None and r["v1"] > 0.0 and r["st"] in ("run", "slow")
++
++
++def _next_slot(net, st, w, r, s, now, res):
++    """(slot, S at which it passes metre s): the next one in time for an arm that carries nothing now - an empties rack, one
++    whose own store does not fill it - else one of the same goods, else the next rack."""
++    S, v = metres(r, now), speed(r, now)
++    base = (s - S) / w.pitch
++    k0 = int(math.floor(base))
++    first = (base - k0) * w.pitch                       # (metres until slot k0 is there; each before it a pitch more)
++    busy = {x["k"] for x in st["ride"] if x["w"] == w.id}
++    skip = int(math.ceil(max(0.0, LEAD_S * max(v, r["v1"]) - first) / w.pitch))
++    same = any_ = None
++    for j in range(skip, skip + min(LOOK_AHEAD, w.slots)):
++        k = (k0 - j) % w.slots
++        rule = w.rule[k]
++        if rule is None or k in busy:
++            continue
++        at = S + first + j * w.pitch
++        if not rule[0] or shown(VESSELS.get(rule[0], 8), _q(net.hive, rule[0]) / 20.0, rule[1]) == 0:
++            return k, at
++        if rule[0] == res and same is None:
++            same = (k, at)
++        any_ = any_ or (k, at)
++    return same or any_
++
++
++def _book(net, st, w, r, s, res, n, metres_on, d, now, **kw):
++    if len(st["ride"]) >= RIDES_MAX:
++        return None
++    got = _next_slot(net, st, w, r, s["s"], now, res)
++    if got is None:
++        return None
++    k, at = got
++    if _astray(net, r, st["seq"], now):
++        metres_on += w.len                              # (hung wrong: it goes round once more)
++    st["seq"] += 1
++    x = {"id": st["seq"], "w": w.id, "k": k, "S0": round(at, 4), "S1": round(at + metres_on, 4), "d": d, "res": res,
++         "n": int(n), "dev": None}
++    x.update(kw)
++    st["ride"].append(x)
++    return x
++
++
++def _astray(net, r, seq, now):
++    if r["mis"] is not None and r["mis"] > now:
++        return True
++    good = mult(net.hive, "sort")
++    return good < 1.0 and mix32(net.n, seq) / 4294967296.0 >= good
++
++
++@_door(None)
++def load_tray(H, hive, dev, now=None, hand=False):
++    """The device's tray onto the rail, for a player to see: "ride" (slots are named for its whole units), "wait" (its way
++    stands, the rail is full, or a Drone has to hang them), None (no station: today's path).  hand: a Drone does it."""
++    net = _net(hive) or bind(H, hive)
++    if net is None or not ECO.is_v2(hive):
++        return None
++    now = float(H.now()) if now is None else float(now)
++    routes = _routes(net, dev)
++    if not routes:
++        return None
++    st = _state(hive)
++    whole = _LG()._whole(dev.get("tray"))
++    for x in st["ride"]:
++        if x["dev"] == dev.get("id") and "goods" not in x and x["res"] in whole:
++            whole[x["res"]] -= x["n"]
++    out = "wait" if any(v > 0 for v in whole.values()) else "ride"
++    for w, s, on, d, res in routes:
++        if not _moving(net, w) or (s["arm"] == "hand" and not hand and _drones(H, hive)):
++            continue
++        while whole.get(res, 0) > 0:
++            n = min(whole[res], VESSELS.get(res, 8))
++            if _book(net, st, w, st["w"][w.id], s, res, n, on, net.deck_at(d["p"][1]), now, dev=dev["id"]) is None:
++                return "wait"
++            whole[res] -= n
++            out = "ride"
++    # (what no station of its takes goes today's way, once the rest has been hung)
++    if set(whole) - {x[4] for x in routes} and all(whole[x[4]] <= 0 for x in routes) \
++            and not any(x["dev"] == dev["id"] and "goods" not in x for x in st["ride"]):
++        return None
++    return out
++
++
++def _drones(H, hive):
++    """Can a Drone hang the goods (the castes' chores are in the game and one lives here)?"""
++    global _CASTES
++    if _CASTES is None:
++        import importlib.util
++        _CASTES = importlib.util.find_spec("sentient.hollow.chores") is not None
++    return _CASTES and _count(H, hive, "drone") > 0
++
++
++_CASTES = None
++
++
++def _belt_by(hive, dev):
++    a = dev.get("a") or (0, 0, 0)
++    return any((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2 + 4 * (b[1] - a[1]) ** 2 < _LG().RIDE_D2
++               for b in (hive.get("a") or {}).get("belts") or ())
++
++
++def serves(hive, dev):
++    """Does anything carry this device's goods away now: its way running, or a belt beside it turning?  A device without a
++    station on a way (and any hive without ways): the shaft alone, as ever."""
++    try:
++        on = ECO.level(hive, "torque") >= RUN
++        net = _net(hive)
++        if net is None or not on or not isinstance(dev, dict):
++            return on
++        sts = [w for w, s in net.at_dev.get(_plan_id(hive, dev), ()) if any(_drop_for(w, s, r) for r in s["res"] or ("",))]
++        return not sts or any(_moving(net, w) for w in sts) or _belt_by(hive, dev)
++    except Exception:
++        errors.report("the Hollow: the ways (serves)")
++        return True
++
++
++@_door(None)
++def station_of(hive, dev):
++    """(way id, station) where the device's goods are hung, or None."""
++    net = _net(hive)
++    got = net.at_dev.get(_plan_id(hive, dev)) if net is not None else None
++    return (got[0][0].id, dict(got[0][1])) if got else None
++
++
++def bundles(hive):
++    """The goods aboard (logistics.pipeline)."""
++    if not _factory(hive) or not isinstance(hive.get("ways"), dict):
++        return []
++    try:
++        return [x["goods"] for x in _state(hive)["ride"] if "goods" in x]
++    except Exception:
++        errors.report("the Hollow: the ways (goods aboard)")
++        return []
++
++
++# ---------------------------------------------------------------------- the hoist: bulk crates up beside the capsules
++def _hoist(net, deck):
++    """(way, load station, metres up to the Fold) of a hoist that runs and takes on at this deck, or None."""
++    for dev in (net.hive.get("devices") or {}).values():
++        if isinstance(dev, dict) and dev.get("kind") == "hoist" and (dev.get("broken") or not ECO.running(dev)):
++            return None
++    for w in net.ways.values():
++        if w.m != "hoist" or not _moving(net, w):
++            continue
++        for s in w.st:
++            if s["dev"] is None and s["do"] in ("load", "both") and net.deck_at(s["p"][1]) == deck:
++                up = [w.ahead(s["s"], d["s"]) for d in w.st if d["dev"] is None and d["do"] in ("drop", "both")
++                      and net.deck_at(d["p"][1]) <= 1]
++                if up and min(up) > 0.5:
++                    return w, s, min(up)
++    return None
++
++
++@_door(None)
++def lift(H, hive, deck, b, now, t0, watched, out=None, post=True):
++    """The bulk of a gullet's goods (bundle b, in place) up the Marrow Hoist: a crate every LIFT_S clock seconds of (t0,
++    now].  In sight each crate rides on a bucket of its own; out of sight it is up within the beat.  Returns the bulk still
++    waiting, taken out of b (the caller puts it back once the capsules have had the care goods), or None: no hoist runs, the
++    capsules take everything.  post False: no capsule flies, the hoist takes the care goods too."""
++    net = _net(hive)
++    LG = _LG()
++    got = _hoist(net, deck) if net is not None else None
++    if got is None:
++        return None
++    w, s, up = got
++    st = _state(hive)
++    r = st["w"][w.id]
++    bulk = {"n": {k: b["n"].pop(k) for k in [k for k in b["n"] if not post or k not in CARE]}, "q": b["q"][:]}
++    b["q"][:] = []
++    every = LIFT_S / (SLOW if r["st"] == "slow" else 1.0)
++    t = t0 if watched is False else max(t0, now - every)
++    last = r["lift"].get(str(deck))
++    if last is not None and last <= now:
++        t = max(t, last + every)
++    crates = 0
++    while t <= now + 1e-9 and not LG._empty(bulk) and crates < LG.CRATES_BEAT:
++        load = LG._split(bulk, LG.CRATE_N)
++        if watched:
++            res, n = _main(load)
++            if _book(net, st, w, r, s, res, n, up, 0, now, goods=load) is None:
++                LG._merge(bulk, load)
++                break
++        else:
++            LG.arrive(hive, load, "hoist")
++        crates += 1
++        r["lift"][str(deck)] = round(t, 3)
++        t += every
++    if crates:
++        _stat(hive, "lifted", crates)
++        if out is not None:
++            out["lifted"] = out.get("lifted", 0) + crates
++    return bulk
++
++
++def _main(goods):
++    """(resource, vessels) a crate shows: what there is most of; people's things as "hoard"."""
++    n = {r: v / ITEM.get(r, (None, 1.0))[1] for r, v in goods["n"].items()}
++    q = sum(int(_fin(it.get("n"), 1)) for it in goods["q"])
++    if q:
++        n["hoard"] = n.get("hoard", 0) + q
++    res = max(sorted(n), key=lambda x: n[x])
++    return res, max(1, int(math.ceil(n[res] - 1e-9)))
++
++
++# ====================================================================== the doors
++def _way(hive, way_id):
++    """(net, way, its record) - the record brought to nothing new (advance does that) - or (None, None, None)."""
++    net = _net(hive)
++    w = net.ways.get(way_id) if net is not None and isinstance(way_id, str) else None
++    if w is None:
++        return None, None, None
++    st = _state(hive)
++    r = st["w"].get(way_id)
++    if r is None:
++        advance(net.H, hive)
++        r = st["w"][way_id]
++    return net, w, r
++
++
++@_door(None)
++def state(hive, way_id):
++    """{"st", "v", "v1", "S", "why", "by", "wear", "at", "len", "pitch", "slots", "m", "deck"} of a way now, or None."""
++    net, w, r = _way(hive, way_id)
++    if w is None:
++        return None
++    now = float(net.H.now())
++    return {"st": r["st"], "v": speed(r, now), "v1": r["v1"], "S": metres(r, now), "why": r["why"], "by": r["by"],
++            "wear": r["wear"], "at": r["at"], "len": w.len, "pitch": w.pitch, "slots": w.slots, "m": w.m, "deck": w.deck}
++
++
++@_door(None)
++def pos(hive, way_id, slot, now=None):
++    """(x, y, z, tx, tz): where a slot is in the world and which way it goes, or None."""
++    net, w, r = _way(hive, way_id)
++    if w is None:
++        return None
++    now = float(net.H.now()) if now is None else float(now)
++    p = w.at((int(slot) % w.slots * w.pitch + metres(r, now)) % w.len)
++    q, t = net.world(p[:3]), net.turn(p[3:])
++    return q[0], q[1], q[2], t[0], t[2]
++
++
++@_door(None)
++def slot_at(hive, way_id, s):
++    """The slot nearest metre s of the way now, or None."""
++    net, w, r = _way(hive, way_id)
++    if w is None:
++        return None
++    return int(round((float(s) - metres(r, float(net.H.now()))) / w.pitch)) % w.slots
++
++
++def _shows(net, st, w, r, slot, now):
++    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
++    if x is not None:
++        return {"res": x["res"], "n": x["n"], "N": max(x["n"], VESSELS.get(x["res"], 8)), "ride": x["goods"]}
++    rule = w.rule[slot]
++    if rule is None:
++        return {"res": None, "n": 0, "N": 0, "ride": None}
++    if not rule[0]:
++        return {"res": None, "n": 0, "N": 8, "ride": None}
++    N = VESSELS.get(rule[0], 8)
++    n = shown(N, _q(net.hive, rule[0]) / 20.0, rule[1])
++    if st["gone"] and n:
++        S = metres(r, now)
++        n = max(0, n - sum(g["n"] for g in st["gone"] if g["w"] == w.id and g["k"] == slot and S < g["S1"]))
++    return {"res": rule[0], "n": n, "N": N, "ride": None}
++
++
++@_door(lambda: {"res": None, "n": 0, "N": 0, "ride": None})
++def load_of(hive, way_id, slot):
++    """{"res", "n", "N", "ride"}: what hangs on a slot now - n of N vessels of res (None: empties, or, with N 0, no rack);
++    ride: the goods in transit it carries instead of the store."""
++    net, w, r = _way(hive, way_id)
++    if w is None:
++        return {"res": None, "n": 0, "N": 0, "ride": None}
++    return _shows(net, _state(hive), w, r, int(slot) % w.slots, float(net.H.now()))
++
++
++def _items(hive, res, n):
++    """n vessels of a store out of it as items: only what a hand that is not care's may take (logistics' rule)."""
++    LG, out = _LG(), []
++    if res == "hoard":
++        LG.take(hive, "hoard", n, "rack", out)
++    elif res in ("gems", "geodes"):
++        for _ in range(n):
++            mix = LG._mix(hive, res)
++            if not mix or LG._free(hive, res) < 1.0 or ECO.draw(hive, res, 1.0) < 1.0 - 1e-9:
++                break
++            key = max(sorted(mix), key=lambda x: mix[x])
++            LG._mix_take(hive, res, key, 1)
++            LG._st(hive)["dirty"] = True
++            out.append(I.make(key, 1, geode=1) if res == "geodes" else I.make(key, 1))
++    elif res in ITEM and I.get(ITEM[res][0]) is not None:
++        key, unit = ITEM[res]
++        k = min(n, int(math.floor(LG._free(hive, res) / unit + 1e-9)))
++        if k > 0:
++            ECO.draw(hive, res, k * unit)
++            LG._st(hive)["dirty"] = True
++            out.append(I.make(key, k))
++    return out
++
++
++def _off_ride(st, x, n):
++    """n vessels off a ride, as items."""
++    LG = _LG()
++    unit = {r: ITEM.get(r, (None, 1.0))[1] for r in x["goods"]["n"]}
++    out = []
++    while n > 0 and x["goods"]["q"]:
++        got = LG._split({"n": {}, "q": x["goods"]["q"]}, n)["q"]
++        out += got
++        n -= sum(int(it["n"]) for it in got)
++        if not got:
++            break
++    for r in sorted(unit):
++        key = ITEM.get(r, (None,))[0]
++        if r in ("gems", "geodes"):
++            key = LG.GEM0
++        k = min(n, int(_fin(x["goods"]["n"][r]) / unit[r] + 1e-9))
++        if key is None or I.get(key) is None or k <= 0:
++            continue
++        x["goods"]["n"][r] = round(x["goods"]["n"][r] - k * unit[r], 6)
++        if x["goods"]["n"][r] <= 1e-9:
++            del x["goods"]["n"][r]
++        out.append(I.make(key, k, geode=1) if r == "geodes" else I.make(key, k))
++        n -= k
++    if LG._empty(x["goods"]):
++        st["ride"].remove(x)
++    else:
++        x["res"], x["n"] = _main(x["goods"])
++    return out
++
++
++def _hidden(H, by):
++    from . import alarm as AL
++    return AL.hidden(H, by)
++
++
++@_door(list)
++def take(H, hive, way_id, slot, n, by):
++    """Up to n vessels off a rack: item dicts, debited from exactly what hung there - the goods in transit, or the store the
++    rack is part of (never under a care reserve).  The rack hangs so much emptier until it has been round.  By the player:
++    goods are missing, and the hive finds it (never in creative mode)."""
++    net, w, r = _way(hive, way_id)
++    n = int(_clamp(_fin(n), 0, 99))
++    if w is None or n <= 0 or not ECO.is_v2(hive):
++        return []
++    st, slot, now = _state(hive), int(slot) % w.slots, float(net.H.now())
++    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
++    s = (slot * w.pitch + metres(r, now)) % w.len
++    if x is not None:
++        out, res, before = _off_ride(st, x, n), None, 0.0
++    else:
++        ld = _shows(net, st, w, r, slot, now)
++        res = ld["res"]
++        before = ECO.stock_of(hive, res) if res and res != "hoard" else 0.0
++        out = _items(hive, res, min(n, ld["n"])) if res else []
++        got = sum(int(it.get("n", 1)) for it in out)
++        if got:
++            st["gone"] = (st["gone"] + [{"w": w.id, "k": slot, "n": got, "S1": round(metres(r, now) + w.len, 3)}])[-64:]
++    if out and by is not None and not _hidden(H, by):
++        _stat(hive, "taken", sum(int(it.get("n", 1)) for it in out))
++        if res:
++            _LG()._tag_loot(hive, res, by, before, now)
++        if by == getattr(getattr(H.s, "player", None), "id", None):
++            _alarm(net, "loot", TAKE_LV, by, w, s)
++    return out
++
++
++@_door(0)
++def tip(H, hive, way_id, slot, by):
++    """A rack tipped off its hooks: what it carried is lost, and it is heard.  Returns how many vessels broke."""
++    net, w, r = _way(hive, way_id)
++    if w is None or not ECO.is_v2(hive):
++        return 0
++    st, slot, now = _state(hive), int(slot) % w.slots, float(net.H.now())
++    s = (slot * w.pitch + metres(r, now)) % w.len
++    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
++    if x is not None:
++        lost = x["n"]
++        st["ride"].remove(x)
++        goods = x["goods"]
++    else:
++        ld = _shows(net, st, w, r, slot, now)
++        got = _items(hive, ld["res"], ld["n"]) if ld["res"] else []
++        lost = sum(int(it.get("n", 1)) for it in got)
++        goods = {"n": {ld["res"]: lost * ITEM.get(ld["res"], (None, 1.0))[1]} if lost else {}, "q": []}
++        if lost:
++            st["gone"] = (st["gone"] + [{"w": w.id, "k": slot, "n": lost, "S1": round(metres(r, now) + w.len, 3)}])[-64:]
++    for res, v in goods["n"].items():
++        _LG()._stat(hive, "tipped", res, v)
++    for it in goods["q"]:
++        _LG()._stat(hive, "tipped", "hoard", int(_fin(it.get("n"), 1)))
++    if lost:
++        _alarm(net, "loot", TIP_LV, by, w, s, TIP_NOISE)
++    return lost
++
++
++def _act(H, hive, way_id, st, by, why, s=None):
++    """A hand on a way: the player's is found when a Wright comes to it (and then answered); creative mode leaves no trace
++    of whose it was."""
++    net, w, r = _way(hive, way_id)
++    if w is None or r["st"] == st or (r["st"] in ("jam", "cut") and st in ("halt", "slow")):
++        return False
++    now = float(net.H.now())
++    env = _Env(net)
++    _run(net, w, r, now, env)
++    lv, noise = ACT[st]
++    mine = by is not None and by == getattr(getattr(H.s, "player", None), "id", None)
++    _set(w, r, now, st, env.tq, env.rh, why if isinstance(why, str) else "hand", None if _hidden(H, by) else by)
++    r["at"] = _clamp(_fin(s), 0.0, w.len) if s is not None else (_near_open(net, w, env.eye) if mine else w.spots[0])
++    r["lv"] = max(r["lv"], lv) if mine and r["by"] is not None else 0.0
++    if noise is not None and mine:
++        from . import alarm as AL
++        AL.noise(H, net.world(w.at(r["at"])), noise[1], noise[0], by)
++    return True
++
++
++def _near_open(net, w, eye):
++    return w.nearest(net.back(eye))[1] if eye is not None else w.spots[0]
++
++
++@_door(False)
++def halt(H, hive, way_id, by, why="hand"):
++    """The way brought to a stand.  It holds what hangs on it."""
++    return _act(H, hive, way_id, "halt", by, why)
++
++
++@_door(False)
++def slow(H, hive, way_id, by, why="hand"):
++    """The way slowed to 0.4 of what the shaft runs it at."""
++    return _act(H, hive, way_id, "slow", by, why)
++
++
++@_door(False)
++def jam(H, hive, way_id, s, by):
++    """The way wedged at metre s: it jerks to a stand, and only a Wright frees it."""
++    return _act(H, hive, way_id, "jam", by, "wedged", s)
++
++
++@_door(False)
++def cut(H, hive, way_id, by, why="cut"):
++    """The way's line cut: its rides are laid on the gullet's floor; a Wright splices it."""
++    ok = _act(H, hive, way_id, "cut", by, why)
++    if ok:
++        _rides(_net(hive), _state(hive))
++    return ok
++
++
++@_door(False)
++def start(H, hive, way_id, by):
++    """Set going again: by one of the hive any halted or slowed way, by the player only one a hand has stopped or slowed -
++    never faster than the shaft runs it, never a jam (clear)."""
++    net, w, r = _way(hive, way_id)
++    if w is None or r["st"] not in ("halt", "slow"):
++        return False
++    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and r["by"] not in (None, by):
++        return False
++    now, env = float(net.H.now()), _Env(net)
++    _run(net, w, r, now, env)
++    _set(w, r, now, "run", env.tq, env.rh)
++    r["lv"] = 0.0
++    return True
++
++
++@_door(False)
++def clear(H, hive, way_id, by):
++    """Whatever holds the way undone, by one of the hive at the place (or "hive", its unseen hand).  Never the player."""
++    from . import devices as D
++    net, w, r = _way(hive, way_id)
++    if w is None or r["st"] == "run" and r["mis"] is None or not (by == "hive" or D.hive_hand(H, hive, by)):
++        return False
++    now, env = float(net.H.now()), _Env(net)
++    _run(net, w, r, now, env)
++    _mended(net, w, r, now, env, by)
++    return True
++
++
++@_door(False)
++def missort(H, hive, way_id, by, hours=6.0):
++    """Its points set wrong for a while: what is hung on it goes round once more before it comes home."""
++    net, w, r = _way(hive, way_id)
++    if w is None:
++        return False
++    now = float(net.H.now())
++    r["mis"] = round(now + _clamp(_fin(hours, 6.0), 0.1, 24.0) * GAME_HOUR, 1)
++    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and not _hidden(H, by):
++        r["by"], r["lv"] = by, max(r["lv"], ACT["missort"][0])
++    return True
++
++
++@_door(None)
++def send(H, hive, way_id, slot, items, to_hall, by):
++    """A parcel on a rack for a hall the way passes: the things ride there and are the ward's.  Returns the ride's id, or
++    None (nothing taken: the way stands, the rack is not free, it does not go there)."""
++    net, w, r = _way(hive, way_id)
++    LG = _LG()
++    goods = LG._bundle_ok({"n": {}, "q": list(items or ())})
++    if w is None or not goods["q"] or not ECO.is_v2(hive) or not _moving(net, w):
++        return None
++    st, slot, now = _state(hive), int(slot) % w.slots, float(net.H.now())
++    if len(st["ride"]) >= RIDES_MAX or w.rule[slot] is None or any(x["w"] == w.id and x["k"] == slot for x in st["ride"]):
++        return None
++    S = metres(r, now)
++    here = (slot * w.pitch + S) % w.len
++    ons = [w.ahead(here, s) for s, hall in _hall_marks(net, w) if hall == to_hall]
++    ons = [m for m in ons if m > 1.0]
++    if not ons:
++        return None
++    st["seq"] += 1
++    n = sum(int(it["n"]) for it in goods["q"])
++    x = {"id": st["seq"], "w": w.id, "k": slot, "S0": round(S, 4), "S1": round(S + min(ons), 4), "d": 0,
++         "res": klass_of(goods["q"][0]), "n": n, "dev": None, "goods": goods, "hall": str(to_hall)}
++    if isinstance(by, str) and not _hidden(H, by):
++        x["from"] = by
++    st["ride"].append(x)
++    return x["id"]
++
++
++def klass_of(it):
++    """What a thing is shown as on a rack."""
++    LG = _LG()
++    p = LG.product(it)
++    if p is not None:
++        return p[0]
++    c = LG.klass(it)
++    return c if c in ("food", "tools", "medicine") else "hoard"
++
++
++@_door(1.0)
++def mult(hive, what):
++    """What the Works give: "cap:<stock>" the factor on its cap (a standing Ossuary Stack 0.15 more for the solids, the
++    Decanters 0.2 for what they bottle), "sort" the share of racks hung right (1; a Sorting Crown without nerve 0.6)."""
++    devs = [d for d in (hive.get("devices") or {}).values() if isinstance(d, dict) and not d.get("broken")] \
++        if _factory(hive) else []
++    if what == "sort":
++        c = [d for d in devs if d.get("kind") == "sorter"]
++        return SORT_BAD if c and all(ECO.level(hive, "nerve", d) < 0.3 for d in c) else 1.0
++    if isinstance(what, str) and what.startswith("cap:"):
++        return cap_mult(what[4:], [d for d in devs if d.get("kind") == "stacks"], [d for d in devs if d.get("kind") == "decanter"])
++    return 1.0
++
++
++def cap_mult(res, stacks, decanters):
++    """(economy._caps' form: the standing devices already picked out)"""
++    if res in SOLIDS:
++        return 1.0 + STACK_CAP * len(stacks)
++    return 1.0 + BOTTLE_CAP if res in BOTTLED and decanters else 1.0
++
++
++# ====================================================================== where a way goes
++def _hall_marks(net, w):
++    """[(metre, hall)] along the way, every two metres in the open: which hall of the plan it is in."""
++    if w.halls is None:
++        rooms = []
++        for key, rm in (net.plan.get("rooms") or {}).items():
++            b = rm.get("box") if isinstance(rm, dict) else None
++            if isinstance(b, (list, tuple)) and len(b) >= 6:
++                v = abs((b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]))
++                rooms.append((v, key, b))
++        rooms.sort(key=lambda x: (x[0], x[1]))          # (the smallest box a point lies in names it)
++        out = []
++        for j in range(int(w.len / 2.0) + 1):
++            s = j * 2.0
++            if s >= w.len or w.hidden(s):
++                continue
++            p = w.at(s)
++            key = next((k for _, k, b in rooms if b[0] - 0.5 <= p[0] <= b[3] + 1.5 and b[1] - 1 <= p[1] <= b[4] + 2
++                        and b[2] - 0.5 <= p[2] <= b[5] + 1.5), None)
++            if key is not None:
++                out.append((s, key))
++        w.halls = out
++    return w.halls
++
++
++@_door(list)
++def hall_of(hive, way_id):
++    """The halls the way passes, in its order, each once."""
++    net, w, r = _way(hive, way_id)
++    return list(dict.fromkeys(h for _, h in _hall_marks(net, w))) if w is not None else []
++
++
++@_door(list)
++def near(H, pos, r=HEAR_R, hive=None):
++    """The ways in the open within r metres of a place, nearest first: [{"hive", "way", "m", "d", "s", "v", "st", "why", "slot",
++    "res", "n", "N"}] (the slot passing there now)."""
++    p = (float(pos[0]), float(pos[1]), float(pos[2]))
++    out = []
++    for h in (hive,) if hive is not None else tuple(H.hives.values()):
++        net = _net(h) if isinstance(h, dict) else None
++        if net is None or h.get("dead"):
++            continue
++        q = net.back(p)
++        key = (round(q[0], 1), round(q[1], 1), round(q[2], 1), round(float(r), 1))
++        got = net.near.get(key)                         # (the held do not move: worked out once a place)
++        if got is None:
++            got = []
++            dk = net.deck_at(q[1])
++            for w in net.ways.values():
++                d, s = w.nearest(q)
++                if d <= r and (net.deck_at(w.at(s)[1]) == dk or not net.decks):
++                    got.append((d, s, w))
++            got.sort(key=lambda x: (x[0], x[2].i))
++            if len(net.near) > 512:
++                net.near.clear()
++            net.near[key] = got
++        st, now = _state(h), float(net.H.now())
++        for d, s, w in got:
++            rec = st["w"].get(w.id)
++            if rec is None:
++                continue
++            k = int(round((s - metres(rec, now)) / w.pitch)) % w.slots
++            ld = _shows(net, st, w, rec, k, now)
++            out.append({"hive": h.get("id"), "way": w.id, "m": w.m, "d": d, "s": s, "v": speed(rec, now), "st": rec["st"],
++                        "why": rec["why"], "slot": k, "res": ld["res"], "n": ld["n"], "N": ld["N"]})
++    out.sort(key=lambda x: x["d"])
++    return out
++
++
++# ====================================================================== the hive notices: the Cantor's need, the castes' work
++@_door(0.0)
++def need(hive):
++    """The Cantor's need `ways`, 0..1: goods waiting because a way stands - in the trays along it and hanging on it - and a
++    little for the standing itself.  0 while the shaft is the reason (that is the need of torque)."""
++    net = _net(hive)
++    if net is None or not ECO.is_v2(hive):
++        return 0.0
++    st = _state(hive)
++    down = {i for i, r in st["w"].items() if r["st"] in ("jam", "halt", "cut")}
++    if not down:
++        return 0.0
++    wait = cap = 0.0
++    LG = _LG()
++    for did, sts in net.at_dev.items():
++        if not any(w.id in down for w, _ in sts) or any(w.id not in down for w, _ in sts):
++            continue
++        dev = (hive.get("devices") or {}).get("%s:%s" % (hive.get("id"), did))
++        if dev is None:
++            continue
++        wait += sum(LG._whole(dev.get("tray")).values())
++        cap += sum(_fin(v) for v in LG._row_tray(dev).values())
++    ride = sum(x["n"] for x in st["ride"] if x["w"] in down and "goods" in x)
++    return round(_clamp(0.15 + 0.1 * min(3, len(down)) + 0.6 * (wait / cap if cap else 0.0) + ride / 60.0), 4)
++
++
++@_door(list)
++def jobs(H, hive, caste, now=None):
++    """The castes' open work at the ways, as chores.hive_jobs lists it: [{"job", "dev": None, "kw", "cell" (where the unit
++    stands), "at" (what its hands are at), "k": "ways", "t" (since when), "w" (its weight)}]."""
++    net = _net(hive)
++    if net is None or not ECO.is_v2(hive) or caste not in ("wright", "drone"):
++        return []
++    now = float(H.now()) if now is None else float(now)
++    st, out = _state(hive), []
++    if caste == "drone":
++        for did, sts in sorted(net.at_dev.items()):
++            dev = (hive.get("devices") or {}).get("%s:%s" % (hive.get("id"), did))
++            if dev is None or not _LG()._whole(dev.get("tray")):
++                continue
++            for w, s in sts:
++                if s["arm"] == "hand" and s["stand"] and _moving(net, w) and not any(
++                        x["dev"] == dev["id"] and "goods" not in x for x in st["ride"]):
++                    cell = _cell(net.world(s["stand"]))
++                    out.append({"job": "rack", "dev": None, "kw": {"cell": cell, "way": w.id, "tray": dev["id"]}, "cell": cell,
++                                "at": _cell(net.world(s["p"])), "k": "ways", "t": now, "w": CHORES["rack"]["w"]})
++                    break
++        return out
++    nd = need(hive)
++    for wid, r in sorted(st["w"].items()):
++        w = net.ways.get(wid)
++        job = "unjam" if r["st"] != "run" or r["mis"] is not None else "grease" if r["wear"] >= GREASE_AT else None
++        if w is None or job is None:
++            continue
++        at = r["at"] if r["at"] is not None else w.spots[0]
++        got = _stand(w, at)
++        if got is None:
++            continue
++        cell = _cell(net.world(got["stand"]))
++        out.append({"job": job, "dev": None, "kw": {"cell": cell, "way": wid}, "cell": cell, "at": _cell(net.world(w.at(at))),
++                    "k": "ways", "t": r["ts"] if r["ts"] is not None else now,
++                    "w": CHORES["unjam"]["w"] + 0.6 * nd if job == "unjam" else CHORES["grease"]["w"] + 0.6 * _clamp(r["wear"])})
++    return out
++
++
++def _stand(w, s):
++    """The station with a place to stand nearest metre s."""
++    best = None
++    p = w.at(s)
++    for x in w.st:
++        if x["stand"] is not None:
++            d = math.dist(p[:3], x["p"])
++            if best is None or d < best[0]:
++                best = (d, x)
++    return best[1] if best is not None else None
++
++
++def _cell(p):
++    return [int(math.floor(p[0] + 1e-6)), int(math.floor(p[1] + 1e-6)), int(math.floor(p[2] + 1e-6))]
++
++
++@_door(False)
++def do_job(H, hive, job, by, now=None, way=None, tray=None, **kw):
++    """The work of jobs() done by one of the hive who stands there (chores.do has judged the hand and takes the resin)."""
++    net, w, r = _way(hive, way)
++    if w is None:
++        return False
++    now = float(H.now()) if now is None else float(now)
++    if job == "unjam":
++        return clear(H, hive, way, by)
++    if job == "grease":
++        if r["wear"] < GREASE_AT * 0.5:
++            return False
++        r["wear"] = 0.0
++        _stat(hive, "greased")
++        return True
++    if job == "rack":
++        dev = (hive.get("devices") or {}).get(tray)
++        return dev is not None and load_tray(H, hive, dev, now, hand=True) == "ride"
++    return False
++
++
++# ====================================================================== the browser
++def _entry(w, r, now, k):
++    """[S, v0, v1, tau, st] as the browser reads it: metres round the way, and real seconds (k: clock seconds in one)."""
++    kk = k if k > 0 else 0.0
++    return [round(metres(r, now) % w.len, 2), round(speed(r, now) * kk, 3), round(r["v1"] * kk, 3),
++            round(r["tau"] / kk, 2) if kk else 1.0, r["st"]]
++
++
++@_door(None)
++def msg(hive, only=None):
++    """The `ways` message of a hive: every way (or `only` those), how full each store is, what rides where.  None for a v1
++    hive or one without ways."""
++    net = _net(hive)
++    if net is None or hive.get("dead"):
++        return None
++    st, now = _state(hive), float(net.H.now())
++    w = {i: _entry(net.ways[i], st["w"][i], now, net.scale) for i in net.ways if i in st["w"] and (only is None or i in only)}
++    res = sorted({r for x in net.ways.values() for r, _ in x.mix})
++    return {"t": "hollow", "kind": "ways", "hive": hive.get("id"), "w": w, "q": {r: _q(hive, r) for r in res},
++            "ride": _ride_list(net, st, now)}
++
++
++def _ride_list(net, st, now):
++    rows = []
++    try:
++        eye = net.back(net.H.s.player.pos)
++    except Exception:
++        eye = None
++    for x in st["ride"]:
++        w = net.ways.get(x["w"])
++        if w is None:
++            continue
++        S = metres(st["w"][w.id], now)
++        p = w.at((x["k"] * w.pitch + S) % w.len)
++        rows.append((math.dist(p[:3], eye) if eye else 0.0, x["id"],
++                     [w.id, x["k"], x["res"], x["n"], round(max(0.0, x["S0"] - S), 1) if "goods" not in x else 0,
++                      round(max(0.0, x["S1"] - S), 1)]))
++    for g in st["gone"]:                                # (a rack somebody took from shows what is left on it)
++        w = net.ways.get(g["w"])
++        if w is None or any(x["w"] == g["w"] and x["k"] == g["k"] for x in st["ride"]) \
++                or any(row[2][0] == g["w"] and row[2][1] == g["k"] for row in rows):
++            continue
++        ld = _shows(net, st, w, st["w"][w.id], g["k"], now)
++        if ld["res"]:
++            p = w.at((g["k"] * w.pitch + metres(st["w"][w.id], now)) % w.len)
++            rows.append((math.dist(p[:3], eye) if eye else 0.0, 0, [w.id, g["k"], ld["res"], ld["n"], 0, 0]))
++    rows.sort(key=lambda x: (x[0], x[1]))
++    return [x[2] for x in rows[:RIDES_MSG]]
++
++
++def _size(m):
++    return len(json.dumps(m, separators=(",", ":")))
++
++
++def _near_hive(H, hive):
++    try:
++        p = H.s.player.pos
++        b = hive.get("extent") or hive.get("bounds")
++        if not (isinstance(b, (list, tuple)) and len(b) >= 4):
++            r = _fin(hive.get("r"), 80.0)
++            b = (hive["x"] - r, hive["z"] - r, hive["x"] + r, hive["z"] + r)
++        return b[0] - MSG_R <= p[0] <= b[2] + MSG_R and b[1] - MSG_R <= p[2] <= b[3] + MSG_R
++    except Exception:
++        return False
++
++
++def tick(H, dt=0.05):
++    """Every game tick (HollowManager.step): twice a real second the hives near the player are brought to now and what has
++    changed is told: a speed, a state, a store's step, a ride; everything every RESYNC."""
++    try:
++        t = H.s.tick_n * 0.05
++        last = getattr(H, "_ways_t", None)
++        if last is not None and 0.0 <= t - last < MSG_EVERY:
++            return
++        H._ways_t = t
++        for hive in list(H.hives.values()):
++            if not _factory(hive) or hive.get("dead") or not _near_hive(H, hive):
++                continue
++            try:
++                net = advance(H, hive)
++                if net is not None:
++                    _tell(H, hive, net, t)
++            except Exception:
++                errors.report("the Hollow: a hive's ways", who=hive.get("id"))
++    except Exception:
++        errors.report("the Hollow: the ways")
++
++
++def _tell(H, hive, net, t):
++    st = _state(hive)
++    c = H.s.clock
++    scale = 0.0 if getattr(c, "paused", False) else _fin(getattr(c, "scale", 1.0), 1.0)
++    full = t - net.sent_t >= RESYNC or t < net.sent_t or abs(scale - net.scale) > 1e-6
++    net.scale = scale
++    if full:
++        net.todo = set(net.ways)
++        net.sent_t = t
++    for i in net.ways:
++        r = st["w"][i]
++        key = (r["st"], r["v1"], r["tau"])
++        if net.sent.get(i) != key:
++            net.todo.add(i)
++    q = {r: _q(hive, r) for r in {r for w in net.ways.values() for r, _ in w.mix}}
++    sig = (tuple(sorted(q.items())), tuple((x["id"], x["n"], "goods" in x) for x in st["ride"]),
++           tuple((g["w"], g["k"], g["n"]) for g in st["gone"]))
++    if not net.todo and sig == net.sig:
++        return
++    m = msg(hive, only=())
++    size = _size(m)
++    while size > MSG_BYTES and m["ride"]:
++        m["ride"].pop()
++        size = _size(m)
++    now = float(H.now())
++    for i in sorted(net.todo, key=lambda i: (net.sent.get(i, ("",))[0] == st["w"][i]["st"], net.ways[i].i)):
++        e = _entry(net.ways[i], st["w"][i], now, scale)
++        k = _size({i: e})
++        if size + k > MSG_BYTES:
++            break                                       # (the rest half a second on)
++        m["w"][i] = e
++        size += k
++        net.todo.discard(i)
++        r = st["w"][i]
++        net.sent[i] = (r["st"], r["v1"], r["tau"])
++    net.sig = sig
++    H.s.app.broadcast(m)
++
++
++def hello(H, hive):
++    """The browsers have (another) plan of this hive: everything is told afresh at the next tick."""
++    net = bind(H, hive) if isinstance(hive, dict) else None
++    if net is not None:
++        net.sent, net.todo, net.sig, net.sent_t = {}, set(net.ways), None, -1e9
++
++
++# ====================================================================== the women under the rails
++QUIET = ("count", "listen", "endure", "watch", "watch_gems", "work", "walk", "silence", "drift", "numb", "calm", "hum", "cold",
++         "whisper", "muffled")          # the modes of hers with room for it
++
++
++def notice(H, n, hive, cm, now, mode=None, hush=0.0, dim=False):
++    """What a woman makes of the way over her now: (feelings [(name, amount, why)], hope, line or None, thought or None), or
++    None.  A way that stops or starts again in her hearing is felt once, whatever else; a word about the ways at most once
++    in SAY_H game hours, and only of what is really there."""
++    try:
++        return _notice(H, n, hive, cm, float(now), mode, _fin(hush), bool(dim))
++    except Exception:
++        errors.report("the Hollow: a woman and the ways", who=getattr(n, "id", None))
++        return None
++
++
++def _notice(H, n, hive, cm, now, mode, hush, dim):
++    if _net(hive) is None or now - _fin(cm.get("way_l"), -1e9) < 1.0:
++        return None
++    cm["way_l"] = round(now, 1)
++    got = near(H, n.pos, hive=hive)
++    if not got:
++        return None
++    e = got[0]
++    net, w, r = _way(hive, e["way"])
++    going = r["v1"] > 0.0
++    was = cm.get("way")
++    was = was if isinstance(was, list) and len(was) == 3 else None
++    S = metres(r, now)
++    if was is None or was[0] != w.id:
++        cm["way"] = [w.id, going, round(S, 1)]
++        return None                                     # (new to her: she has nothing to compare it with yet)
++    since = now - _fin(cm.get("way_t"), -1e9)
++    told = since >= SAY_H * GAME_HOUR and not dim
++    own = hush >= 0.5                                   # (one who lives by the beat of the place)
++    key, feels, hope, fmt = None, [], 0.0, {}
++    if was[1] != going:
++        cm["way"] = [w.id, going, round(S, 1)]
++        if going:
++            key = "start.own" if own else "start"
++            feels = [("calm", 0.03, "the racks go again")] if own else [("sadness", 0.04, "the racks go again")]
++            hope = 0.0 if own else -0.01
++        else:
++            key = "halt.own" if own else "halt"
++            feels = [("surprise", 0.15, "the racks over me stopped")]
++            feels.append(("anxiety", 0.08, "the racks over me stopped") if own else ("calm", 0.02, "the racks over me stopped"))
++            hope = 0.0 if own else 0.02
++    elif told and _parcel(net, hive, n, cm, now):
++        key, hope = "parcel", 0.05
++        feels = [("surprise", 0.1, "something came on the racks for us"), ("joy", 0.05, "something came on the racks for us")]
++    elif told and mode in QUIET:
++        key, fmt = _sees(net, hive, n, w, r, e, S - _fin(was[2]), now, mode)
++        if key in ("own", "kin"):
++            feels = [("sadness", 0.1, "our things on their racks"), ("anger", 0.08, "our things on their racks")]
++    if key is None:
++        return None
++    line = thought = None
++    if told:
++        cm["way_t"] = round(now, 1)
++        line, thought = _words(H, n, key, fmt)
++    return feels, hope, line, thought
++
++
++def _sees(net, hive, n, w, r, e, went, now, mode):
++    """What there is to say of a way that does what it did: (key of klines/ways.py, what fills it)."""
++    LG = _LG()
++    if r["v1"] <= 0.0:
++        return ("still", {})
++    st = _state(hive)
++    rng = net.H.s.npcs.rng if hasattr(net.H.s.npcs, "rng") else None
++    roll = rng.random() if rng is not None else 0.5
++    # what passes in the next breaths, in the order it comes
++    S = metres(r, now)
++    k0 = int(round((e["s"] - S) / w.pitch))
++    row = [_shows(net, st, w, r, (k0 - j) % w.slots, now) for j in range(8)]
++    if any(x["res"] == "hoard" and x["n"] > 0 for x in row):
++        fam = n.d.get("family") if isinstance(n.d.get("family"), dict) else {}
++        kin = set()
++        for v in fam.values():
++            kin.update(v if isinstance(v, (list, tuple)) else (v,))
++        for it in hive.get("vault_q") or ():
++            who = it.get("owner") if isinstance(it, dict) else None
++            if who is not None and (who == n.id or who in kin):
++                thing = (I.get(it.get("k")) or {}).get("name")
++                if thing:
++                    f = {"thing": str(thing).lower()}
++                    if who == n.id:
++                        return "own", f
++                    name = (net.H.s.npcs.index.get(who) or {}).get("first")
++                    if name:
++                        return "kin", dict(f, kin=name)
++        return "hoard", {}
++    if r["st"] == "slow":
++        return "slow", {}
++    count = int(went / w.pitch)
++    if mode in ("listen", "silence", "hum", "muffled", "drift") and roll > 0.45:
++        return "listen", {}
++    if roll < (0.8 if mode == "count" else 0.45) and count >= 12:
++        # the count is what has really gone by since she first looked, and the gaps in it are real
++        c = 12 + count % 80
++        back = next((j for j in range(1, 11) if w.rule[(k0 + j) % w.slots] is None), None)
++        if back is not None and roll < 0.25:
++            return "count.gap", {"a": number(c).capitalize(), "b": number(c + 1), "gap": ordinal(c - back)}
++        return "count", {"a": number(c).capitalize(), "b": number(c + 1), "c": number(c + 2)}
++    full = [x for x in row if x["res"] and x["n"] >= x["N"] * 0.6]
++    if not any(x["n"] for x in row):
++        return "bare", {}
++    if full and "load." + full[0]["res"] in _table():
++        return "load." + full[0]["res"], {}
++    marks = _hall_marks(net, w)
++    if len({h for _, h in marks}) > 1:
++        ahead = sorted((w.ahead(e["s"], s), h) for s, h in marks)
++        here = min(marks, key=lambda x: abs(x[0] - e["s"]))[1]
++        to = next((h for _, h in ahead if h != here), None)
++        if to is not None:
++            return "where", {"to": _hall_name(to)}
++    return "count.idle", {}
++
++
++def _parcel(net, hive, n, cm, now):
++    """Did a parcel come lately for the hall she is in (once each)?"""
++    sent = _state(hive)["sent"]
++    if not sent or now - sent[-1]["t"] > GAME_HOUR or cm.get("way_p") == sent[-1]["t"]:
++        return False
++    q = net.back(n.pos)
++    b = ((net.plan.get("rooms") or {}).get(sent[-1]["hall"]) or {}).get("box")
++    if not b or not (b[0] - 1 <= q[0] <= b[3] + 2 and b[1] - 1 <= q[1] <= b[4] + 2 and b[2] - 1 <= q[2] <= b[5] + 2):
++        return False
++    cm["way_p"] = sent[-1]["t"]
++    return True
++
++
++def _hall_name(key):
++    try:
++        from .hive2 import room_title
++        t = str(room_title(key))
++    except Exception:
++        t = str(key).replace("_", " ")
++    return t if t.lower().startswith("the ") else "the " + t
++
++
++def _table():
++    from .klines import ways as W
++    return W.LINES
++
++
++def _words(H, n, key, fmt):
++    from . import captive_lines as CL
++    from .klines import ways as W
++    line = CL.fill(CL.choose_line(W.LINES, H.s.npcs, key, n), n, CL.NAMES, fmt) if key in W.LINES else None
++    th = W.THOUGHTS.get(key)
++    thought = CL.fill(CL.random.choice(th), n, CL.NAMES, fmt) if th else None
++    return line, thought
++
++
++ONES = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
++        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
++TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
++ORD = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
++
++
++def number(n):
++    n = int(n)
++    if n < 20:
++        return ONES[max(0, n)]
++    if n >= 100:
++        return "a hundred and " + number(n - 100) if n > 100 else "a hundred"
++    return TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
++
++
++def ordinal(n):
++    head, sep, last = number(n).rpartition("-")
++    last = ORD.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
++    return head + sep + last
++
++
++@_door("")
++def tell(H, hive, n):
++    """What a held woman knows of the ways over her, for the language model that speaks for her: where they come from and go
++    to, what they carry, whether they stand - all of it true.  "" where there are none."""
++    got = near(H, n.pos, hive=hive)
++    if not got:
++        return ""
++    e = got[0]
++    net, w, r = _way(hive, e["way"])
++    halls = list(dict.fromkeys(h for _, h in _hall_marks(net, w)))
++    here = min(_hall_marks(net, w), key=lambda x: abs(x[0] - e["s"]), default=(0, None))[1]
++    others = [h for h in halls if h != here]
++    out = " Over you an endless line of racks hangs from a rail like a spine"
++    if others:
++        i = halls.index(here) if here in halls else 0
++        ring = halls[i + 1:] + halls[:i]
++        out += "; it comes from %s and goes on to %s" % (_hall_name(ring[-1]), _hall_name(ring[0])) if len(ring) > 1 \
++            else "; it goes to %s and back" % _hall_name(ring[0])
++    carries = [WORD[x] for x, _ in w.mix if x in WORD and _q(hive, x) > 0][:3]
++    out += ", carrying %s." % " and ".join(carries) if carries else ", and its racks hang nearly bare."
++    if r["v1"] <= 0.0:
++        out += " It has stopped, and it is very quiet."
++    elif r["st"] == "slow":
++        out += " It goes slower than it did."
++    return out
++
++
++WORD = {"haem": "flasks of blood", "ichor": "gold-green flasks", "gel": "canisters of the gel they feed you", "serum": "pale vials",
++        "clotsilk": "bobbins", "silk": "reels of black silk", "plates": "shell plates", "lumen": "cells of cold light",
++        "gems": "cut gems", "geodes": "raw stones", "salt": "salt", "resin": "lumps of amber", "bloom": "dark flasks",
++        "designs": "slates", "tools": "tools", "medicine": "medicine", "food": "food", "crowns": "their crowns",
++        "hoard": "things that belonged to people"}
+diff --git a/tests/test_hollow_transit.py b/tests/test_hollow_transit.py
+new file mode 100644
+index 00000000..871ef787
+--- /dev/null
++++ b/tests/test_hollow_transit.py
+@@ -0,0 +1,643 @@
++"""The living ways (sentient/hollow/ways.py; transport.md 3.2-3.7) on the stand-in hive and a small plan of four ways laid
++here: a ring on deck 1, a hall loop on deck 2 (a Drone's hand station) and on deck 3 (two looms), one hoist.
++
++  W1  the line: length, points, tangents; the slot rule; the motion's closed form (a day in one step = in a thousand)
++  W2  a v1 hive, a hive without ways and junk (plans, saves, arguments): neutral answers, nothing raised or written
++  W3  rides: a tray's goods up at the station, home at the gullet, counted once in between; the halt that holds them
++  W4  conservation: a random year of jams, halts, cuts, loot, tipped racks, saves, power failures, near and far
++  W5  the far course and the near one agree within 5 %; wear and jams the same in one step and in many
++  W6  a jam is felt: trays fill, the Cantor's need rises, a Wright's job is open; mended, all falls again
++  W7  the player's hand: take, tip, halt, start, alarm; creative mode leaves no trace; a parcel to a hall
++  W8  the message: what changed only, never over 1.5 KB, nothing to a far hive, none for v1
++  W9  the women: true counts, the halt felt by temper, one word in two hours; every line within the Hollow's rules
++  W10 the Works' factors; the hoist beside the capsules; the time it all takes
++  W11 the castes' chores at the ways (where chores.py has them)
++
++    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_transit.py
++"""
++import copy
++import json
++import math
++import os
++import random
++import sys
++import time
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
++sys.path.insert(0, os.path.join(ROOT, "tests"))
++sys.dont_write_bytecode = True
++
++import hollowstand as HS                                    # noqa: E402
++import test_hollow_logistics as TL                          # noqa: E402
++from sentient.hollow import economy as ECO                  # noqa: E402
++from sentient.hollow import logistics as L                  # noqa: E402
++from sentient.hollow import ways as W                       # noqa: E402
++from sentient.items import items as I                       # noqa: E402
++
++FAILS = []
++GH, DAY = ECO.GAME_HOUR, W.GAME_DAY
++FAR = (4000.5, 61.0, 4000.5)
++LOOMS = (16.5, 25.0, -9.5)                  # beside the looms on deck 3 (the hive stands at 0, 60, 0)
++
++
++def check(ok, what):
++    print(("ok   " if ok else "FAIL ") + what)
++    if not ok:
++        FAILS.append(what)
++    return ok
++
++
++def guarded(fn):
++    def run():
++        try:
++            fn()
++        except Exception as e:
++            import traceback
++            traceback.print_exc()
++            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
++    return run
++
++
++def st(i, s, do, p, dev=None, res=(), stand=None, arm="claw"):
++    return {"id": i, "s": s, "dev": dev, "do": do, "res": list(res), "p": p, "stand": stand, "arm": arm}
++
++
++WAYS = [
++    {"id": "ring1", "m": "rack", "deck": 1, "loop": True, "k": 1.0, "pitch": 2.0,
++     "pts": [[10, -6, 10, 20], [50, -6, 10, 20], [50, -6, 50, 20], [10, -6, 50, 20]], "rock": [[30, 40]],
++     "mix": [["haem", 4], ["serum", 2], ["hoard", 2], ["silk", 2]],
++     "st": [st("a", 5.0, "load", [30, -14, 50], "censer:1", ["resin"], [30, -14, 48]),
++            st("home", 60.0, "drop", [10, -14, 30], stand=[12, -14, 30])]},
++    {"id": "loop3", "m": "rack", "deck": 3, "loop": True, "k": 0.8, "pitch": 1.6,
++     "pts": [[4, -32, -20, 2], [30, -32, -20, 2], [30, -32, -10, 2], [4, -32, -10, 2]],
++     "mix": [["silk", 3], ["plates", 3], ["lumen", 1]],
++     "st": [st("l1", 9.0, "load", [13, -36, -14], "loom:1", ["plates", "silk", "lumen"], [13, -36, -11]),
++            st("l2", 12.0, "load", [16, -36, -14], "loom:2", ["plates", "silk", "lumen"], [16, -36, -11]),
++            st("g3", 55.0, "drop", [9, -36, -12])]},
++    {"id": "loop2", "m": "belt", "deck": 2, "loop": True, "k": 0.6, "pitch": 1.2,
++     "pts": [[4, -21, 60, 2], [24, -21, 60, 2], [24, -21, 76, 2], [4, -21, 76, 2]], "mix": [["clotsilk", 1]],
++     "st": [st("arb", 30.0, "load", [10, -25, 72], "arbour:1", ["clotsilk", "medicine"], [11, -25, 71], "hand"),
++            st("g2", 60.0, "drop", [6, -25, 62])]},
++    {"id": "lift", "m": "hoist", "deck": 0, "decks": [1, 2, 3], "loop": True, "k": 0.5, "pitch": 2.0,
++     "pts": [[60, -34, 30, 1], [60, -8, 30, 1], [62, -8, 30, 1], [62, -34, 30, 1]], "mix": [],
++     "st": [st("d3", 1.0, "load", [60, -35, 30]), st("d2", 11.0, "load", [60, -24, 30]), st("d1", 27.0, "drop", [61, -13, 30])]},
++]
++ROOMS = {"west_gallery": {"box": [5, -14, 5, 25, -4, 55], "deck": 1}, "east_gallery": {"box": [35, -14, 5, 55, -4, 55], "deck": 1},
++         "loom_gallery": {"box": [2, -36, -22, 34, -28, -6], "deck": 3}}
++
++
++def rig(player=FAR, ways=WAYS, torque=0.6, units=("wright", "drone"), pneuma=0.0):
++    """The stand-in hive with the plan's ways, no belts, a set of lines held where they are."""
++    H, hive = TL.rig(player=player)
++    hive["a"]["belts"], hive["a"]["belt_lines"] = [], []
++    plan = HS.load_plan()
++    plan["ways"], plan["rooms"] = copy.deepcopy(ways), ROOMS
++    H.plans = {hive["id"]: plan}
++    H.units_of = lambda h, caste=None: [caste] if caste in units else []
++    hive["x"], hive["z"] = plan["w"] // 2, plan["d"] // 2            # (stamp.transform is then the devices' own cells)
++    lines(hive, torque=torque, pneuma=pneuma)
++    W.forget()
++    return H, hive
++
++
++def lines(hive, **kw):
++    hive["eco"]["line"].update(kw)
++
++
++def dev_of(hive, d):
++    return hive["devices"]["%s:%s" % (hive["id"], d)]
++
++
++def go(H, hive, secs, step=1.0):
++    t1 = H.s.clock.t + secs
++    while H.s.clock.t < t1 - 1e-9:
++        H.s.clock.t = min(t1, H.s.clock.t + step)
++        H.logi.beat(hive)
++
++
++def flat(x):
++    if isinstance(x, (dict, list)):
++        for v in x.values() if isinstance(x, dict) else x:
++            yield from flat(v)
++    elif isinstance(x, float):
++        yield x
++
++
++def in_transit(hive, res):
++    return L.pipeline(hive).get(res, 0.0)
++
++
++def total(hive, res):
++    return ECO.stock_of(hive, res) + in_transit(hive, res)
++
++
++@guarded
++def w1():
++    H, hive = rig()
++    net = W.bind(H, hive)
++    r = net.ways["ring1"]
++    check(abs(r.len - 40 * math.pi) < 1e-6 and r.slots == round(r.len / 2.0) or abs(r.len - 2 * math.pi * 20) < 1e-6,
++          "W1 a square with its corners rounded to the middle is a circle: %.3f m, %d slots" % (r.len, r.slots))
++    worst = max(abs(math.hypot(r.at(s / 7.0)[0] - 30, r.at(s / 7.0)[2] - 30) - 20) for s in range(int(r.len * 7)))
++    check(worst < 1e-6, "W1 every point of the ring is on it (%.1e m off)" % worst)
++    bad = 0.0
++    for w in net.ways.values():
++        for j in range(400):
++            s = w.len * j / 400.0
++            a, b = w.at(s), w.at(s + 1e-4)
++            d = [(b[i] - a[i]) / 1e-4 for i in range(3)]
++            bad = max(bad, math.dist(d, a[3:]))
++    check(bad < 1e-2, "W1 no step and no kink on any way; the tangent is the line's own (%.1e)" % bad)
++    gaps = sum(x is None for x in r.rule) / len(r.rule)
++    many = [W.slot_rule(3, k, [("haem", 3), ("silk", 1)]) for k in range(20000)]
++    g = sum(x is None for x in many) / 20000.0
++    e = sum(x is not None and x[0] == "" for x in many) / 20000.0
++    h = sum(x is not None and x[0] == "haem" for x in many) / float(sum(x is not None and x[0] != "" for x in many))
++    check(abs(g - 1 / 9) < 0.01 and abs(e - 8 / 63) < 0.012 and abs(h - 0.75) < 0.015 and 0 <= gaps < 0.4,
++          "W1 the slot rule: %.3f gaps, %.3f empties, %.3f of the weight 3 of 4" % (g, e, h))
++    seq = [W.shown(8, q / 20.0, 0.5) for q in range(21)]
++    check(seq == sorted(seq) and seq[0] == 0 and seq[-1] == 8, "W1 a rack fills with the store: %s" % seq)
++    a, b = W._rec(0.0), None
++    a.update(v0=0.0, v1=0.9, tau=2.5)
++    num, v, dt = 0.0, 0.0, 0.001
++    for j in range(20000):
++        num += W.speed(a, (j + 0.5) * dt) * dt
++    check(abs(num - W.metres(a, 20.0)) < 1e-4, "W1 the metres are the speed's integral (%.5f, %.5f)" % (num, W.metres(a, 20.0)))
++
++
++@guarded
++def w2():
++    H = HS.stand_h()
++    v1 = HS.v1_hive(H, vault_q=[])
++    was = json.dumps(v1, sort_keys=True, default=str)
++    H.plans = {v1["id"]: {"ways": WAYS}}
++    H.s.tick_n = 1000
++    W.tick(H)
++    ok = (W.state(v1, "ring1") is None and W.msg(v1) is None and W.need(v1) == 0.0 and W.advance(H, v1) is None
++          and not W.halt(H, v1, "ring1", "player") and W.take(H, v1, "ring1", 0, 3, "player") == [] and W.near(H, [0, 60, 0]) == [])
++    check(ok and json.dumps(v1, sort_keys=True, default=str) == was, "W2 a v1 hive: neutral answers, not a byte written")
++    H, hive = rig()
++    H.plans = {}
++    W.forget()
++    dev = dev_of(hive, "loom:1")
++    check(W.advance(H, hive) is None and "ways" not in hive and W.serves(hive, dev) and W.msg(hive) is None,
++          "W2 a factory hive without its plan: nothing written, the shaft alone decides")
++    rng = random.Random(4)
++    junk = [None, True, -1, 1e308, float("nan"), float("inf"), "x", [], {}, [[1]], {"w": 3}, "ring1", "run", 7]
++
++    def spoil(x, p):
++        if rng.random() < p:
++            return rng.choice(junk)
++        if isinstance(x, dict):
++            return {k: spoil(v, p) for k, v in x.items()}
++        if isinstance(x, list):
++            return [spoil(v, p) for v in x]
++        return x
++    H, hive = rig(player=LOOMS)
++    L.put(hive, "silk", 4, dev_of(hive, "loom:1"))
++    go(H, hive, 20)
++    base = copy.deepcopy(hive["ways"])
++    from sentient.core import errors
++    seen = []
++    keep, errors.report = errors.report, lambda *a, **k: seen.append((a, sys.exc_info()[1]))
++    try:
++        fine = True
++        for j in range(300):
++            hive["ways"] = spoil(base, 0.12)
++            plan = H.plans[hive["id"]] = dict(H.plans[hive["id"]], ways=spoil(copy.deepcopy(WAYS), 0.04) or [])
++            H.s.clock.t += rng.choice((1.0, 60.0, 5000.0, -500.0))
++            H.logi.beat(hive)
++            H.s.tick_n += 40
++            W.tick(H)
++            for wid in ("ring1", "lift", 5, None):
++                W.state(hive, wid), W.load_of(hive, wid, rng.choice((0, 5, -3))), W.pos(hive, wid, 2)
++                W.halt(H, hive, wid, "x", None), W.start(H, hive, wid, None), W.hall_of(hive, wid)
++            W.jobs(H, hive, "wright"), W.need(hive), W.msg(hive), W.near(H, H.s.player.pos)
++            if W._net(hive) and any(v != v or v in (math.inf, -math.inf) for v in flat(hive["ways"])):
++                fine = False
++        check(fine and not seen, "W2 300 spoilt saves and plans: nothing raised, the state always plain and finite %s" % seen[:2])
++    finally:
++        errors.report = keep
++
++
++@guarded
++def w3():
++    H, hive = rig(player=LOOMS)
++    dev = dev_of(hive, "loom:1")
++    go(H, hive, 30)
++    s0 = total(hive, "silk")
++    L.put(hive, "silk", 3, dev)
++    H.logi.beat(hive)
++    x = hive["ways"]["ride"][0]
++    check(x["n"] == 3 and "goods" not in x and dev["tray"]["silk"] == 3, "W3 booked: the goods are still in the tray till the slot comes")
++    seen, aboard, ok = [], None, True
++    for j in range(200):
++        H.s.clock.t += 1.0
++        H.logi.beat(hive)
++        ok = ok and abs(total(hive, "silk") - s0 - 3) < 1e-6
++        r = [x for x in hive["ways"]["ride"] if x["w"] == "loop3"]
++        if r and "goods" in r[0]:
++            aboard = aboard or (H.s.clock.t, W.load_of(hive, "loop3", r[0]["k"]))
++            net = W._net(hive)
++            w = net.ways["loop3"]
++            seen.append((r[0]["k"] * w.pitch + W.metres(hive["ways"]["w"]["loop3"], H.s.clock.t)) % w.len)
++        if aboard and not r:
++            break
++    check(ok, "W3 the silk is counted once at every moment, in the tray, on the rail, in the gullet and the store")
++    check(aboard and aboard[1]["n"] == 3 and aboard[1]["res"] == "silk" and seen and abs(seen[0] - 9.0) < 1.2 and abs(seen[-1] - 55.0) < 1.2,
++          "W3 it was hung as its slot passed the loom (%.1f m) and set down at the gullet (%.1f m)" % (seen[0], seen[-1]))
++    L.put(hive, "plates", 2, dev)
++    while not any("goods" in x for x in hive["ways"]["ride"]):
++        go(H, hive, 1)
++    W.halt(H, hive, "loop3", "someone")
++    go(H, hive, 40)
++    check(len(hive["ways"]["ride"]) == 1 and W.state(hive, "loop3")["v"] < 1e-3, "W3 a halted way holds what hangs on it")
++    hive["ways"] = json.loads(json.dumps(hive["ways"]))
++    W.forget()
++    go(H, hive, 5)
++    check(len(hive["ways"]["ride"]) == 1 and in_transit(hive, "plates") >= 2, "W3 so it does over a save")
++    before = total(hive, "plates")
++    W.cut(H, hive, "loop3", "someone")
++    check(all(x["w"] == "lift" for x in hive["ways"]["ride"]) and abs(total(hive, "plates") - before) < 1e-6, "W3 cut, its goods lie in the deck's gullet")
++    # the hand station: a Drone hangs them; without one the rail takes them after an hour
++    H, hive = rig(player=(10.5, 36.0, 68.5))
++    W._CASTES = True
++    arb = dev_of(hive, "arbour:1")
++    L.put(hive, "clotsilk", 3, arb)
++    go(H, hive, 20)
++    j = W.jobs(H, hive, "drone")
++    check(not hive["ways"]["ride"] and j and j[0]["job"] == "rack" and j[0]["cell"] == [11, 35, 71], "W3 a hand station waits for a Drone: %s" % j[:1])
++    check(W.do_job(H, hive, "rack", "u1", None, **j[0]["kw"]) and hive["ways"]["ride"] and not W.jobs(H, hive, "drone"), "W3 he books them a rack")
++    go(H, hive, 150)
++    L.put(hive, "clotsilk", 3, arb)
++    go(H, hive, 45)
++    waits = not hive["ways"]["ride"]
++    go(H, hive, 15)
++    check(waits and hive["ways"]["ride"], "W3 no Drone in an hour: the rail's own hook takes them")
++    W._CASTES = None
++
++
++CONS = {"silk": "loom:1", "plates": "loom:2", "clotsilk": "arbour:1", "resin": "censer:1", "lumen": "loom:1"}
++
++
++@guarded
++def w4():
++    rng = random.Random(11)
++    H, hive = rig(pneuma=0.6)
++    for r in CONS:
++        ECO.put(hive, r, 20.0)
++    made = {r: total(hive, r) + hive['eco']['stats'].get('spill', {}).get(r, 0) for r in CONS}
++    out = {r: 0.0 for r in CONS}
++    inv = {k: r for r, k in ((r, W.ITEM[r][0]) for r in CONS)}
++    mine = [d for d in H.plans[hive["id"]]["ways"]]
++    n = worst = 0
++    places = [FAR, FAR, LOOMS, (10.5, 36.0, 68.5), (30.5, 46.0, 45.5)]
++    t_end = H.s.clock.t + 365 * DAY
++    counts = {}
++    player = H.s.player.id
++    while H.s.clock.t < t_end:
++        n += 1
++        H.s.clock.t += rng.choice((1.0, 3.0, 8.0, 20.0, 60.0, 200.0, 700.0, 2500.0)) * rng.uniform(0.5, 1.5)
++        for r, d in CONS.items():
++            if rng.random() < 0.5:
++                a = rng.uniform(0.2, 3.0)
++                L.put(hive, r, a, dev_of(hive, d))
++                made[r] += a
++            if ECO.stock_of(hive, r) > 60:
++                out[r] += ECO.draw(hive, r, 30.0)
++        g0 = hive["eco"]["stats"].get("ways", {}).get("greased", 0)
++        k = rng.random()
++        wid = rng.choice([d["id"] for d in mine])
++        if k < 0.10:
++            H.s.player.pos = list(rng.choice(places))
++        elif k < 0.14:
++            lines(hive, torque=rng.choice((0.0, 0.2, 0.5, 0.9)), pneuma=rng.choice((0.0, 0.6)))
++        elif k < 0.20:
++            hive["ways"] = json.loads(json.dumps(hive.get("ways")))
++            hive["eco"] = json.loads(json.dumps(hive["eco"]))
++            W.forget()
++        elif k < 0.24:
++            W.halt(H, hive, wid, rng.choice((player, "u1")))
++        elif k < 0.28:
++            W.jam(H, hive, wid, rng.uniform(0, 50), player)
++        elif k < 0.30:
++            W.cut(H, hive, wid, player)
++        elif k < 0.34:
++            W.clear(H, hive, wid, "hive")
++        elif k < 0.44:
++            slot = rng.choice([x["k"] for x in hive["ways"]["ride"]] or [3]) if hive.get("ways") else 3
++            for it in W.take(H, hive, wid, slot, rng.randint(1, 5), player):
++                if it["k"] in inv:
++                    out[inv[it["k"]]] += it["n"] * W.ITEM[inv[it["k"]]][1]
++        elif k < 0.47:
++            was = json.loads(json.dumps(hive["eco"]["stats"].get("tipped", {})))
++            W.tip(H, hive, wid, rng.randrange(20), player)
++            for r, v in hive["eco"]["stats"].get("tipped", {}).items():
++                if r in out:
++                    out[r] += v - was.get(r, 0)
++        elif k < 0.49:
++            H.plans[hive["id"]] = dict(H.plans[hive["id"]], ways=[d for d in mine if rng.random() < 0.8] or mine[:1])
++        H.logi.beat(hive)
++        out["resin"] += W.GREASE_RESIN * (hive["eco"]["stats"].get("ways", {}).get("greased", 0) - g0)
++        spilt = hive['eco']['stats'].get('spill', {})
++        e = max(abs(made[r] - out[r] - spilt.get(r, 0) - total(hive, r)) for r in CONS)
++        worst = max(worst, e)
++    counts = hive["eco"]["stats"]["ways"]
++    check(worst < 0.02, "W4 a random year (%d steps): made - used - spilt - taken = there, always within %.4f units; %s" % (n, worst, counts))
++    check(counts.get("rode", 0) > 20 and counts.get("mended", 0) > 5 and counts.get("taken", 0) > 5, "W4 and much happened in it")
++
++
++@guarded
++def w5():
++    got = {}
++    for name, where, step in (("near", LOOMS, 1.0), ("far", FAR, 10.0)):
++        H, hive = rig(player=where, units=("wright",))
++        go(H, hive, 5)
++        b0 = ECO.stock_of(hive, "silk")
++        for k in range(300):
++            L.put(hive, "silk", 0.35, dev_of(hive, "loom:1"))
++            go(H, hive, 10, step)
++            if ECO.stock_of(hive, "silk") > 60:
++                b0 -= ECO.draw(hive, "silk", 40)
++        got[name] = ECO.stock_of(hive, "silk") - b0
++    check(abs(got["near"] - got["far"]) <= 0.05 * got["far"], "W5 three thousand seconds of a loom: %.1f home near, %.1f far" % (got["near"], got["far"]))
++    res = []
++    for step in (30 * DAY, 97.0, 1000.0):
++        H, hive = rig(player=FAR)
++        H.logi.beat(hive)
++        ECO.put(hive, "silk", 40)
++        ECO.put(hive, "resin", 0.0)
++        ECO.draw(hive, "resin", 1e9)                       # (no grease: they wear and jam)
++        t1 = H.s.clock.t + 30 * DAY
++        while H.s.clock.t < t1 - 1e-6:
++            H.s.clock.t = min(t1, H.s.clock.t + step)
++            W.advance(H, hive)
++        res.append((hive["ways"]["w"]["loop3"]["S"] and W.metres(hive["ways"]["w"]["loop3"], t1),
++                    hive["ways"]["w"]["loop3"]["wear"], hive["eco"]["stats"]["ways"]["jams"]))
++    ok = all(abs(r[0] / res[0][0] - 1) < 0.001 and abs(r[1] - res[0][1]) < 0.01 and r[2] == res[0][2] for r in res)
++    check(ok and res[0][2] >= 3, "W5 thirty days in one step, in 97 s and in 1000 s steps: the same metres, wear and jams %s" % res)
++
++
++@guarded
++def w6():
++    H, hive = rig(player=LOOMS)
++    go(H, hive, 10)
++    n0 = W.need(hive)
++    W.jam(H, hive, "loop3", 9.0, "someone")
++    trays = []
++    for k in range(12):
++        L.put(hive, "silk", 0.6, dev_of(hive, "loom:1"))
++        L.put(hive, "plates", 0.6, dev_of(hive, "loom:2"))
++        go(H, hive, 20)
++        trays.append((round(dev_of(hive, "loom:1")["tray"].get("silk", 0), 2), W.need(hive)))
++    needs = [t[1] for t in trays]
++    check(n0 == 0 and needs == sorted(needs) and needs[-1] > needs[0] and trays[-1][0] >= 4 and
++          hive["eco"]["stats"].get("spill", {}).get("silk", 0) > 0, "W6 a jam in sight stays: the trays fill and spill, the need goes %s -> %s" % (needs[0], needs[-1]))
++    j = [x for x in W.jobs(H, hive, "wright") if x["job"] == "unjam"]
++    check(j and j[0]["kw"]["way"] == "loop3" and j[0]["cell"] == [16, 24, -11], "W6 a Wright's job is open where one can stand: %s" % j[:1])
++    from sentient.hollow import cantor as C
++    nd = C.needs_of(H, hive, H.now())
++    check(nd.get("ways", 0) == needs[-1], "W6 the Cantor reads it: ways %.2f" % nd.get("ways", 0))
++    check(not W.clear(H, hive, "loop3", H.s.player.id) and W.state(hive, "loop3")["st"] == "jam", "W6 the player's hand frees no jam")
++    hive["units"].append("a9")
++    check(W.do_job(H, hive, "unjam", "a9", None, **j[0]["kw"]) and W.state(hive, "loop3")["st"] == "run", "W6 a Wright's does")
++    go(H, hive, 120)
++    check(W.need(hive) == 0 and dev_of(hive, "loom:1")["tray"].get("silk", 0) < 1 and in_transit(hive, "silk") < 8, "W6 the trays empty and the need is gone")
++    H, hive = rig()
++    go(H, hive, 10)
++    W.jam(H, hive, "loop3", 9.0, "someone")
++    go(H, hive, 45, 5)
++    st1 = W.state(hive, "loop3")["st"]
++    go(H, hive, 10, 5)
++    check(st1 == "jam" and W.state(hive, "loop3")["st"] == "run", "W6 out of sight a Wright has it free in a game hour")
++
++
++@guarded
++def w7():
++    from sentient.hollow import alarm as AL
++    H, hive = rig(player=LOOMS)
++    pid = H.s.player.id
++    calls = []
++    keep, AL.raise_alarm = AL.raise_alarm, lambda H, hive, why, lv, by, **k: calls.append((why, round(lv, 3), by))
++    try:
++        for mode in ("survival", "creative"):
++            H, hive = rig(player=LOOMS)
++            calls.clear()
++            if mode == "creative":
++                hid, AL.hidden = AL.hidden, lambda H, by: True
++            ECO.put(hive, "silk", 90)
++            go(H, hive, 5)
++            slot = next(k for k in range(50) if W.load_of(hive, "loop3", k)["res"] == "silk" and W.load_of(hive, "loop3", k)["n"] >= 4)
++            n0, s0 = W.load_of(hive, "loop3", slot)["n"], ECO.stock_of(hive, "silk")
++            it = W.take(H, hive, "loop3", slot, 2, pid)
++            ok = it and it[0]["k"] == "neural_silk" and it[0]["n"] == 2 and abs(s0 - ECO.stock_of(hive, "silk") - 2) < 1e-6
++            check(ok and W.load_of(hive, "loop3", slot)["n"] <= n0 - 2, "W7 %s: two reels off a rack, out of the store, and the rack shows it" % mode)
++            W.halt(H, hive, "loop3", pid)
++            stood = W.state(hive, "loop3")["st"] == "halt"
++            W.start(H, hive, "loop3", pid)
++            W.jam(H, hive, "loop3", 9.0, pid)
++            W.clear(H, hive, "loop3", "hive")
++            whys = [c[0] for c in calls]
++            taken = hive["eco"]["stats"]["ways"].get("taken", 0)
++            if mode == "survival":
++                check(stood and whys == ["loot", "sabotage"] and taken == 2, "W7 survival: the loss is found, the jam when the Wright comes: %s" % calls)
++            else:
++                AL.hidden = hid
++                check(stood and not calls and taken == 0 and hive["ways"]["w"]["loop3"]["by"] is None, "W7 creative: no alarm, no count, no name")
++    finally:
++        AL.raise_alarm = keep
++    H, hive = rig(player=(48.5, 47.0, 30.5))
++    go(H, hive, 5)
++    check(set(W.hall_of(hive, "ring1")) == {"west_gallery", "east_gallery"}, "W7 the ring's halls: %s" % W.hall_of(hive, "ring1"))
++    sid = None
++    for k in range(60):
++        sid = W.send(H, hive, "ring1", k, [I.make("bread", 3)], "west_gallery", pid)
++        if sid:
++            break
++    check(sid and W.load_of(hive, "ring1", k)["res"] == "food", "W7 a parcel of bread hangs on slot %d" % k)
++    go(H, hive, 200)
++    check(not hive["ways"]["ride"] and hive["ways"]["sent"][-1]["hall"] == "west_gallery", "W7 and came to the west gallery")
++
++
++@guarded
++def w8():
++    H, hive = rig(player=LOOMS)
++    hive["extent"] = [-20, -30, 90, 90]
++    sent = []
++    H.s.app.broadcast = lambda m: sent.append(m)
++    H.logi.beat(hive)
++
++    def ticks(n):
++        for _ in range(n):
++            H.s.tick_n += 1
++            H.s.clock.t += 0.05
++            W.tick(H)
++    ticks(20)
++    m = [x for x in sent if x.get("kind") == "ways"]
++    check(m and set(m[0]["w"]) == {"ring1", "loop3", "loop2", "lift"}, "W8 the first tells every way: %s" % json.dumps(m[0])[:150])
++    sent.clear()
++    ticks(200)
++    q = len(sent)
++    W.halt(H, hive, "loop2", "someone")
++    sent.clear()
++    ticks(12)
++    check(q <= 1 and len(sent) == 1 and list(sent[0]["w"]) == ["loop2"] and sent[0]["w"]["loop2"][4] == "halt" and sent[0]["w"]["loop2"][2] == 0,
++          "W8 nothing while nothing changes; a halt within half a second, alone: %s" % json.dumps(sent[-1]["w"]))
++    e = sent[0]["w"]["loop2"]
++    ticks(100)
++    S = W.metres({"S": e[0], "v0": e[1], "v1": e[2], "tau": e[3], "t0": 0.0}, 5.0)
++    check(abs(S - W.state(hive, "loop2")["S"] % W.state(hive, "loop2")["len"]) < 0.05 + 0.02 * 25, "W8 the browser's sum from it stands where the hive's does")
++    big = copy.deepcopy(WAYS)
++    for j in range(60):
++        big.append(dict(copy.deepcopy(WAYS[2]), id="loop_more_%d" % j, st=[]))
++    H.plans[hive["id"]] = dict(H.plans[hive["id"]], ways=big)
++    for k in range(40):
++        W.advance(H, hive)
++        W._state(hive)["ride"].append({"id": 1000 + k, "w": "loop3", "k": k, "S0": 0.0, "S1": 1e9, "d": 3, "res": "silk", "n": 2, "dev": None,
++                                       "goods": {"n": {"silk": 2.0}, "q": []}})
++    sent.clear()
++    ticks(400)
++    size = max(len(json.dumps(x, separators=(",", ":"))) for x in sent)
++    told = set()
++    for x in sent:
++        told |= set(x["w"])
++    check(size <= 1500 and len(told) == len(big), "W8 64 ways and 40 rides: in %d messages, the longest %d bytes" % (len(sent), size))
++    H.s.player.pos = [900.0, 60.0, 900.0]
++    sent.clear()
++    ticks(400)
++    check(not sent, "W8 nothing of a hive far away")
++
++
++@guarded
++def w9():
++    from sentient.hollow.klines import ways as KW
++    import test_hollow_lines as TLN
++    flat = []
++    for k, v in KW.LINES.items():
++        for cat, rows in (v.items() if isinstance(v, dict) else (("", v),)):
++            flat += [(k, cat, a, b) for a, b in rows]
++    texts = [x for _, _, a, b in flat for x in (a, b) if x] + [x for v in KW.THOUGHTS.values() for x in v]
++    words = [w for x in texts for w in TLN.WORD.findall(x.lower())]
++    bad = [w for w in words if w in TLN.SEXUAL + TLN.NOT_GIRLS + TLN.MODERN]
++    bad += [x for x in texts if TLN.BIRTH.search(x) or TLN.STRIP.search(x) or TLN.NO_MARK.search(x) or len(x) > 110 or "*" in x]
++    plain = [a for _, _, a, _ in flat]
++    check(not bad and len(set(plain)) == len(plain) and set(KW.LINES) == set(KW.THOUGHTS),
++          "W9 %d lines, %d thoughts, none twice, all within the rules %s" % (len(plain), len(texts) - len(plain), bad[:4]))
++    H, hive = rig(player=LOOMS)
++    go(H, hive, 5)
++    ECO.put(hive, "silk", 60)
++    n = HS.woman(H, "n1")
++    n.pos = [16.5, 26.0, -10.5]
++    cm = {}
++    r = [W.notice(H, n, hive, cm, H.now(), "count", 0.0, False)]
++    spoke, true = [], True
++    rec = hive["ways"]["w"]["loop3"]
++    s_first = W.metres(rec, H.now())
++    w = W._net(hive).ways["loop3"]
++    nums = {W.number(k): k for k in range(1, 200)}
++    for j in range(4000):
++        H.s.clock.t += 1.0
++        W.advance(H, hive)
++        g = W.notice(H, n, hive, cm, H.now(), "count", 0.0, False)
++        if g and g[2]:
++            spoke.append((H.now(), g[2]))
++            a = g[2].split(".")[0].split(",")[0].lower()
++            if a in nums and cm:
++                c = int((W.metres(rec, H.now()) - s_first) / w.pitch)
++                true = true and nums[a] == 12 + c % 80
++    gaps = [b[0] - a[0] for a, b in zip(spoke, spoke[1:])]
++    check(r == [None] and len(spoke) > 10 and min(gaps) >= W.SAY_H * GH and true,
++          "W9 she speaks of it at most once in two hours, her numbers follow the racks: %s" % [s[1] for s in spoke[:4]])
++    W.clear(H, hive, "loop3", "hive")
++    H.s.clock.t += 2
++    W.notice(H, n, hive, cm, H.now(), "endure", 0.0, False)
++    W.jam(H, hive, "loop3", 9.0, "someone")
++    H.s.clock.t += 2
++    a = W.notice(H, n, hive, dict(cm), H.now(), "endure", 0.0, False)
++    b = W.notice(H, n, hive, dict(cm), H.now(), "endure", 0.9, False)
++    check(a[1] == 0.02 and ("calm", 0.02) == a[0][1][:2] and b[1] == 0 and b[0][1][0] == "anxiety", "W9 the silence: calm and hope, or unease in the conditioned")
++    t = W.tell(H, hive, n)
++    check("stopped" in t and "silk" in t, "W9 what she can tell of it:%s" % t)
++    H, hive = rig(player=LOOMS)
++    hive["vault_q"] = [dict(I.make("bread", 1), owner="n1")]
++    check(W.number(41) == "forty-one" and W.ordinal(20) == "twentieth" and W.ordinal(33) == "thirty-third", "W9 number words")
++
++
++@guarded
++def w10():
++    H, hive = rig()
++    a = ECO.cap_of(hive, "plates"), ECO.cap_of(hive, "haem")
++    base = dict(next(iter(hive["devices"].values())))
++    for i, k in enumerate(("stacks", "stacks", "decanter")):
++        hive["devices"]["h1:x%d" % i] = dict(base, id="h1:x%d" % i, kind=k, broken=False, occ=[], tray={})
++    if ECO.row("stacks") is None:
++        check(abs(W.mult(hive, "cap:plates") - 1.3) < 1e-9 and abs(W.mult(hive, "cap:haem") - 1.2) < 1e-9, "W10 two stacks 1.3, a Decanter 1.2 (kinds not in the game yet)")
++    else:
++        b = ECO.cap_of(hive, "plates"), ECO.cap_of(hive, "haem")
++        hive["devices"]["h1:x0"]["broken"] = True
++        check(abs(b[0] / a[0] - 1.3) < 1e-6 and abs(b[1] / a[1] - 1.2) < 1e-6 and abs(ECO.cap_of(hive, "plates") / a[0] - 1.15) < 1e-6, "W10 the caps follow the Works")
++    out = {}
++    for name, where, pn in (("near", LOOMS, 0.0), ("far", FAR, 0.0), ("both", LOOMS, 0.6)):
++        H, hive = rig(player=where, pneuma=pn, units=("wright",))
++        go(H, hive, 5)
++        s0 = ECO.stock_of(hive, "plates"), ECO.stock_of(hive, "clotsilk")
++        L.gullet_put(hive, 3, {"n": {"plates": 30.0, "clotsilk": 4.0}, "q": []})
++        go(H, hive, 25)
++        flew = sum(c["goods"]["n"].get("plates", 0) for c in L._st(hive)["fly"])
++        go(H, hive, 175)
++        out[name] = (ECO.stock_of(hive, "plates") - s0[0], ECO.stock_of(hive, "clotsilk") - s0[1], flew)
++    check(all(abs(v[0] - 30) < 1e-6 and abs(v[1] - 4) < 1e-6 and v[2] == 0 for v in out.values()),
++          "W10 the hoist brings five crates up, seen or not, alone or beside the capsules (which take the care goods): %s" % out)
++    H, hive = rig(player=LOOMS)
++    go(H, hive, 5)
++    t = time.perf_counter()
++    for _ in range(500):
++        H.s.clock.t += 0.5
++        H.s.tick_n += 10
++        W.tick(H)
++    ms = (time.perf_counter() - t) * 2.0
++    check(ms < 2.0, "W10 a turn of a hive's ways: %.3f ms" % ms)
++
++
++@guarded
++def w11():
++    try:
++        from sentient.hollow import chores as CH
++    except ImportError:
++        print("     W11 the castes' chores are not in this tree yet")
++        return
++    if "rack" not in CH.HIVE_JOBS:
++        print("     W11 chores.py does not take the ways' work yet (its seam: runs/ways2/chores_seam.patch)")
++        return
++    H, hive = rig(player=LOOMS)
++    ECO.put(hive, "resin", 5)
++    hive["units"].append("a9")
++    go(H, hive, 5)
++    dev = dev_of(hive, "loom:1")
++    L.put(hive, "silk", 3, dev)
++    waits = CH._tray_waits({"dev": dev, "hive": hive})
++    W.jam(H, hive, "loop3", 9.0, "someone")
++    check(not waits and CH._tray_waits({"dev": dev, "hive": hive}), "W11 a tray whose way stands waits for a Drone's hands")
++    j = [x for x in CH.hive_jobs(H, hive, "wright", H.now()) if x["k"] == "ways" and x["job"] == "unjam"]
++    ok = j and not CH.do(H, hive, None, "unjam", H.s.player.id, **j[0]["kw"]) and CH.do(H, hive, None, "unjam", "a9", **j[0]["kw"])
++    check(ok and W.state(hive, "loop3")["st"] == "run" and hive["eco"]["stats"]["chores"]["unjam"] == 1, "W11 a Wright's chore frees it, the player's hand never")
++    hive["ways"]["w"]["loop2"]["wear"] = 0.6
++    r0 = ECO.stock_of(hive, "resin")
++    j = [x for x in CH.hive_jobs(H, hive, "wright", H.now()) if x["job"] == "grease"]
++    ok = j and CH.do(H, hive, None, "grease", "a9", **j[0]["kw"])
++    check(ok and W.state(hive, "loop2")["wear"] == 0 and abs(r0 - ECO.stock_of(hive, "resin") - 0.2) < 1e-6, "W11 greased for 0.2 resin")
++    H.s.player.pos = [10.5, 36.0, 68.5]
++    L.put(hive, "clotsilk", 3, dev_of(hive, "arbour:1"))
++    go(H, hive, 3)
++    j = [x for x in CH.hive_jobs(H, hive, "drone", H.now()) if x["job"] == "rack"]
++    ok = j and CH.do(H, hive, None, "rack", "a9", **j[0]["kw"])
++    check(ok and any(x["res"] == "clotsilk" for x in hive["ways"]["ride"]), "W11 a Drone hangs the arbour's goods")
++
++
++if __name__ == "__main__":
++    t0 = time.time()
++    for f in (w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11):
++        f()
++    print("%s in %.1f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
++    sys.exit(1 if FAILS else 0)
