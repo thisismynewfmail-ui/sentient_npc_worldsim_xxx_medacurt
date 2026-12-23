@@ -5,6 +5,14 @@ import math
 GH = 50.0
 
 
+def _one_session(bed, her, t):
+    """U-W reads the calm line after seven game hours, her session is three: at the change the seat stands empty for a beat in
+    one world and not in the other, and the slow line carries that gap.  Here one sitting lasts the whole reading, in both."""
+    for d in (her.ah, her.sm.get("taken")):                 # (the hold and its mirror in the index: the earlier of the two counts)
+        if isinstance(d, dict):
+            d["end_t"] = bed.now + 24 * GH
+
+
 def _flags(her, **kw):
     """Her will flags (ah.hope, ah.silence) as they are read; written into her hold itself: Her.set(hope=) is her feeling."""
     her.ah.update(kw)
@@ -65,6 +73,7 @@ REACH = {
     "listen": lambda bed, her, t: her.set(curiosity=1.0, curious=1.0, intellectual=1.0, anger=0.0, fear=0.0, courage=0.2, willpower=0.2,
                                           hoarse=0.0),
     "hoarse": lambda bed, her, t: her.set(hoarse=0.58, fear=0.1, anger=0.0),
+    "U-W": _one_session,
 }
 
 
