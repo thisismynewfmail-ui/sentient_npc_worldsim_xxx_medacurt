@@ -7,12 +7,12 @@
    "title": "WP-D6.5 `mirrorhands` - Mirror Hands",
    "device": "mirrorhands",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/from_coordinator.md right after the coordinator notes, its newest entry first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d6-mirrorhands",
- "run": "wf_7b58ec9d-a66",
- "started": "2026-12-23T12:43:16.887Z",
+ "run": "wf_b9026a38-3ac",
+ "started": "2026-12-23T23:49:27.193Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "a849dff396f7effc5",
+   "a9783367ffff33cfa",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-mirrorhands",
- "head": "541c626e3486df843c654e4711dc1be9e97b1e3c",
+ "head": "39a9673e120055edd25ce47da1b5b57f9d315bc0",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:04Z"
+ "as_of": "2026-12-23T23:58Z"
 }

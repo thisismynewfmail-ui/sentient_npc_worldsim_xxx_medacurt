@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:20:30.279Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "mirrorhands": {
+   "label": "Mirror Hands",
+   "live": true,
+   "kind": "mirrorhands",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "mirrorhands occupied - day",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands empty - night",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands close look - day",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands close look - night",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "mirrorhands a chore: wright, install (crank)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "mirrorhands_p0",
+     "k": "mirrorhands",
+     "m": "work",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0846,
+    "hue": 120,
+    "n": 25988,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13546,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13546
+    }
+   },
+   "staticVerts": 5695,
+   "farVerts": 1749,
+   "far": {
+    "draws": 4,
+    "tris": 3118,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 3118
+    }
+   },
+   "lightStep": 0.19,
+   "lightOk": true,
+   "chore": {
+    "job": "install",
+    "style": "crank",
+    "prop": "hand_spool",
+    "chorePose": true,
+    "tendT": {
+     "style": "crank",
+     "fwd": 0.6,
+     "up": 0.95
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 270.6,
+    "withKg": true
+   },
+   "mergeMs": 226.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13546 tris <= 14000 (alone: 9 draws, 13546 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3118 <= 40 % of near 13546"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 5695 <= 20000, far 1749 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 8.46 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 120 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.19 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (mirrorhands/work)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 270.6 ms (with its geometry merge); merges 226.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.087,
+  "updateP95": 0.2,
+  "frameMs": 0.098,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 6060,
+  "programs": 44
+ },
+ "layouts": {
+  "mirrorhands.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "mirrorhands occupied - day",
+    "mirrorhands occupied - hive night",
+    "mirrorhands occupied - night, another side",
+    "mirrorhands empty - night",
+    "mirrorhands working state, close (demo.st2)",
+    "mirrorhands stand-ins at night (1/1 figures)",
+    "mirrorhands occupied - 30 m (tier 0)",
+    "mirrorhands occupied - 70 m (tier 1, 1 beacons)",
+    "mirrorhands close look - day",
+    "mirrorhands close look - night",
+    "mirrorhands hive power failing (pw 0.1)",
+    "mirrorhands a chore: wright, install (crank)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 44,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 7
+ }
+}

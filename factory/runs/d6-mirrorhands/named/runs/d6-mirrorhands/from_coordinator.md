@@ -19,3 +19,13 @@
 ## 12:42 UTC
 8. LESSONS 110 to 147 hold (143 and later are new). A new factory-next follows within the hour (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge it before your last tests.
    Mirror Hands: no sleeve or band may cut into torso or face (the coordinator, from the pictures).
+
+## Dec 23, 23:50 UTC: GO ON (binding; the newest entry, it wins over what stands above)
+a. FIRST finish or drop the unfinished edits in the worktree (uncommitted.patch, last_steps.md), then merge the newest factory-next into fp/d6-mirrorhands (git merge --no-edit factory-next: signed, never rebased or forced). It is now the owner's main plus all
+   merged work (arsenal, androids). Block numbers moved: the 14 first machines 472-485, the factory's 33 kinds 563-595, the socket 596, new blocks only after it (ways0: 597-605): no number of your own anywhere.
+b. `hollow.takeable` refuses whoever is not dressed: a stand-in needs an outfit (make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files.
+c. F/design/dark.md is binding: content rules v2, the register, speed. Open findings whose ONLY ground was the old "no gore, no lasting harm, no skulls": strike them. All others stand, above all the seven rules of its section 2.
+   The 33 farm machines keep their vital floor and their safe verbs.
+d. Only findings of kind bug or boundary are repaired now; minors go into runs/d6-mirrorhands/later.md, one line each.
+e. Test runs that the pauses cut off are no results: run them again.
+f. Read runs/d6-mirrorhands/from_main/ too (the coordinator's newer copies: coordinator_look.md and others, where they exist).
