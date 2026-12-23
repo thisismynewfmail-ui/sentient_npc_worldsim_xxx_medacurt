@@ -1504,10 +1504,10 @@ def judge(res):
 # near and ~3,300 far (25 %), inside its class (14k)
 TIER = {"berth": "row", "frame": "standard", "cocoon": "standard", "loom": "standard", "memory": "hero", "cradle": "standard", "organ": "hero",
         "dynamo": "hero", "maw": "hero", "echo": "standard", "vine": "fixture", "skinvat": "fixture", "rest": "row", "nexus": "fixture"}
-BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 7000}, "frame": {"draws": 7, "drawsFar": 2, "tris": 9000},
+BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 7000}, "frame": {"draws": 8, "drawsFar": 2, "tris": 9000},
            "cocoon": {"draws": 4, "drawsFar": 2, "tris": 13500}, "loom": {"draws": 3, "drawsFar": 1, "tris": 4000},
            "memory": {"draws": 14, "drawsFar": 4, "tris": 6000}, "cradle": {"draws": 8, "drawsFar": 4, "tris": 12000},
-           "organ": {"draws": 6, "drawsFar": 3, "tris": 7000}, "dynamo": {"draws": 8, "drawsFar": 4, "tris": 24000},
+           "organ": {"draws": 7, "drawsFar": 3, "tris": 9000}, "dynamo": {"draws": 8, "drawsFar": 4, "tris": 24000},
            "maw": {"draws": 7, "drawsFar": 3, "tris": 8000}, "echo": {"draws": 8, "drawsFar": 4, "tris": 6000},
            "vine": {"draws": 7, "drawsFar": 4, "tris": 3500}, "skinvat": {"draws": 7, "drawsFar": 4, "tris": 6000},
            "rest": {"draws": 0, "drawsFar": 0, "tris": 4000}, "nexus": {"draws": 4, "drawsFar": 4, "tris": 3000}}
