@@ -3,7 +3,7 @@ browser's own code with a stand-in world, stand-in people (a skeleton of joints 
 page with a fake clock:
 
   * every device kind builds (empty, and with someone held at each of its seats, whose joints the cuffs, sleeves, masks
-    and the cocoon's opening follow - the kinds on a grid by their widths, in the shown states they declare: kindMeta's
+    and the cocoon's bands follow - the kinds on a grid by their widths, in the shown states they declare: kindMeta's
     demo), animates and disposes without an error; every hdev_<kind> block of the registry has a kind;
   * a live hdev_state is taken only if its v is not older than what this browser has, and is written back into the
     chunk's tiles; a chunk payload older than the live state never undoes it;
@@ -111,7 +111,7 @@ globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => 
 
 const ROOTDIR = process.argv[2];
 const THREE = await import(process.argv[3]);
-const { DeviceVisuals, DEVICE_KINDS, kindMeta } = await import(ROOTDIR + '/js/hollow/devices.js');
+const { DeviceVisuals, DEVICE_KINDS, kindMeta, cocoonBands } = await import(ROOTDIR + '/js/hollow/devices.js');
 const { devicePanel } = await import(ROOTDIR + '/js/hollow/devpanel.js');
 const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
@@ -249,12 +249,15 @@ try {
   pe.obj.updateMatrixWorld(true);
   const wrist = pe.model.j.elbowL.localToWorld(new THREE.Vector3(0, -pe.model.B.lowerArm + 1.6, 0));
   out.cuff = { visible: fd.vis.cuffs.visible, off: +p.distanceTo(wrist).toFixed(4), raised: Math.max(...pe.model.lights) };
-  // the cocoon leaves her face open (the opening at her head), and an empty one stands split open
+  // the cocoon (content gate: no shell round her) holds her by bands at her hips, her shins and her upper arms, fitted to the
+  // heights of her joints; it buds seven clusters; an empty one has its bands drawn back into its tracks
   const co = placed.find((pp) => pp[0] === 'cocoon');
   const cd = D.devAt(co[1], co[2], co[3]), ce = D.devAt(GRID2.cocoon[0], 40, GRID2.cocoon[1]);
-  const head = g.entities.map.get('n_cocoon').model.j.head.getWorldPosition(new THREE.Vector3());
-  out.cocoon = { face: cd.vis.resDv.uFace.toArray().map((v) => +v.toFixed(3)), head: head.toArray().map((v) => +v.toFixed(3)), crystals: cd.vis.crystals.count,
-    emptyHole: ce && ce.vis ? ce.vis.resDv.uHole.toArray() : null };
+  const cm = g.entities.map.get('n_cocoon').model, cw = (j) => +(cm.j[j].getWorldPosition(new THREE.Vector3()).y - co[2]).toFixed(3);
+  const cb = cocoonBands(cd), cbe = ce && ce.vis ? cocoonBands(ce) : null;
+  const zMin = (b) => { if (!b) return null; let z = 1e9; for (let i = 2; i < b.pos.length; i += 3) z = Math.min(z, b.pos[i]); return +z.toFixed(3); };
+  out.cocoon = { crystals: cd.vis.crystals.count, reach: cb && cb.reach, emptyReach: cbe && cbe.reach, front: zMin(cb), emptyFront: zMin(cbe),
+    slabs: cb && cb.bands.map((b) => b.slab.map((v) => +v.toFixed(3))), joints: { hips: cw('hips'), knee: cw('kneeL'), shoulder: cw('shoulderL') }, s: cm.s };
   out.built = built;
   out.errors1 = [...D._errs.keys()];
   // nothing new is made while they animate (materials and geometries carry a running id)
@@ -602,10 +605,19 @@ def main():
         c = res["cuff"]
         check(c["visible"] and c["off"] < 0.02, "the frame's cuffs follow her wrists (%s)" % c)
         check(c["raised"] > 0.2, "... and the gland's light falls on her (%s)" % c["raised"])
+        # (WP-V1IMG, the content gate: the cocoon is no longer a pod with an opening for her face that stands split open when
+        # empty - the coordinator's decision on WP-18's note 12; its bands are fitted to her joints, round her front)
         co = res["cocoon"]
-        fd = sum((a - b) ** 2 for a, b in zip(co["face"][:3], co["head"])) ** 0.5
-        check(co["face"][3] == 1 and fd < 0.45 and co["crystals"] == 28, "the cocoon leaves her face open and buds seven clusters (%s, %.2f m)" % (co, fd))
-        check(co["emptyHole"] and co["emptyHole"][1] > 0.5, "... an empty cocoon stands split open (%s)" % co["emptyHole"])
+        j, sc = co["joints"], co["s"]
+        want = [(j["hips"] + 1.4 * sc, j["hips"] + 2.7 * sc), (j["knee"] - 3.8 * sc, j["knee"] - 2.6 * sc), (j["shoulder"] - 3.3 * sc, j["shoulder"] - 2.2 * sc),
+                (j["shoulder"] - 3.3 * sc, j["shoulder"] - 2.2 * sc)]
+        off = [round(max(abs(a - w[0]), abs(b - w[1])), 3) for (a, b), w in zip(co["slabs"] or [], want)]
+        check(co["reach"] == 1 and len(off) == 4 and max(off) < 0.005 and co["front"] < -0.08 and co["crystals"] == 28,
+              "the cocoon holds her by bands round her front at her hips, her shins and her upper arms, at the heights of her joints "
+              "(off by %s m; reach %s; their front at z %s), and buds seven clusters (%s crystals)" % (off, co["reach"], co["front"], co["crystals"]))
+        check(co["emptyReach"] == 0 and co["emptyFront"] is not None and co["emptyFront"] >= 0.1,
+              "... an empty cocoon has its bands drawn back into its tracks: nothing of them in front of where she would stand (z %s; reach %s)"
+              % (co["emptyFront"], co["emptyReach"]))
         a = res["alloc"]
         check(a["materials"] == 0 and a["geometries"] == 0, "no material or geometry is made while devices animate (%s)" % a)
         fl = res["flash"]

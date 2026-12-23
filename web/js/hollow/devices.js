@@ -1,10 +1,10 @@
 // The Hollow's devices in the browser (docs/hollow.md "Device tiles"; CLIENT 3, the renderer manager v2): every hive
 // device near the camera, drawn from its anchor block's `hdev` tile - the living parts the block mesh cannot show: glass
-// lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, resin cocoons budding crystals, the
+// lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, the cocoons' resin bands and geodes, the
 // loom's tendrils, the memory cloud and the halo fitted to her head, the open Hush Cradle, the organ's pipes, the great
 // wheel, the Maw's jaw, the bell, the vine, the skin vat, the niche and the dais - plus the treads of the hive's conveyor
 // belts and the swallowing gullets. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
-// masks, the cocoon's opening and the throat sac follow their joints (the hub calls update after the people are posed).
+// masks, the cocoon's bands and the throat sac follow their joints (the hub calls update after the people are posed).
 //
 // The manager (CLIENT 3.2-3.12): a record per device (dist, tier, deck, the looks, the slots), and one frame in a fixed
 // order - distances and tiers, the build queue, then each built device. Four tiers by the kind's own radii with 2 m of
@@ -34,11 +34,13 @@
 // kind module shares.
 import * as THREE from 'three';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
-  xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips } from './biomech.js';
+  xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips,
+  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
-  GLAND_C, GLAND_R, COCOON, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+  GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
+import { Figure, parseLook, lookString } from './standins.js';
 import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowStep } from './kinds_common.js';
 import * as FOLD from './kinds_fold.js';
 import * as WORKS from './kinds_works.js';
@@ -427,58 +429,581 @@ KIND.frame = {
   onFx(D, dev, v, m) { if (m.kind === 'hollow_gem') dev.sm.kick = 1; },
 };
 
-// --- cocoon: a man-high shell of amber resin round her, an opening for the face, crystals budding
+// --- cocoon: the Lithic Cocoon (no pod round her: the coordinator's content-gate decision on WP-18's note 12, audit A3/A4).
+// An upright back-shell of ribbed amber resin and chitin behind her, a deep U open at its front and rooted to the floor by
+// its tendrils: low behind her legs (a long skirt's flare stands clear in front of it), rising at its sides into two
+// shoulder towers beyond her arms, its lips turned forward outside her. Its spine climbs out of the low middle and arches
+// back behind her head - clear of it however she tips it back or turns it, and of her hair however it swings - its ribs
+// reaching out to the towers, and it ends in a crown of chitin spurs above and behind her head. She stands in the open in
+// front of it, her front and her face free and clothed, held by flat resin bands that grow out of the segmented chitin
+// tracks on its lips: one low round her hips, one round her shins, and a clamp round each upper arm from the towers -
+// each fitted to her (her live model's own geometry, a stand-in's boxes), never through her, never across her chest.
+// Nothing of its static body comes near her, her clothes or her hair, at any height, build, mode or feeling her snapshot
+// carries (the people suite measures it against person.js's figures and the crowd's). Empty, the bands lie retracted in the
+// tracks. The geodes bud from the flanks, the towers and the crown and grow with st.grow and st.cr; the mineral the resin
+// draws from her bones creeps over the shell and up the spine in pale veins as they grow; a crack dims its light for a
+// moment.
+const CO_NOTCH = 0.72;          // the shell's top at its middle: under the lowest a braid or a tail swings behind her
+const CO_TOP = 1.88;            // the towers' tops (above the tallest woman's shoulders, beside her head)
+const CO_TH = 0.11;             // the shell's thickness
+const CO_ZE = 0.2;              // the depth of its lips, where its inner face has turned forward outside her
+const CO_TZ = CO_ZE + 0.024;    // the depth of the tracks running up the lips (the bands grow out of them)
+const coSS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// the outline's half-width: at its foot outside the widest hem, with room for the lips to turn forward round it; narrowing
+// to the hips; widening above into the towers beyond the broadest arms
+const coHalfW = (y) => 0.585 - 0.085 * coSS(0.05, 0.72, y) + 0.13 * coSS(0.72, 1.12, y) - 0.02 * coSS(1.5, 1.86, y);
+// where she can be (every woman 1.50-1.92 m, slim to the broadest, a long skirt's or a dress's flare, her arms and
+// shoulders, with the body language her snapshot carries - measured on person.js's figures): how far to each side the
+// inner face stands flat behind her before it turns forward to the lips, and how far back it stands (behind a hem's
+// flare below; above, behind her shoulders and arms and the tails or braids that swing back from the sides of a bowed head)
+const coClearW = (y) => 0.565 - 0.2 * y + (0.02 + 0.2 * y) * coSS(0.75, 1.1, y);
+const coBack = (y) => { const a = 0.455 - 0.196 * y, d = a - 0.39; return 0.5 * (a + 0.39 + Math.sqrt(d * d + 0.0009)); };
+// the inner face (toward her) and the outer face
+const coZin = (x, y) => { const b = coBack(y); return b - (b - CO_ZE) * coSS(coClearW(y), coHalfW(y), Math.abs(x)); };
+const coZout = (x, y) => { const u = x / coHalfW(y); return coZin(x, y) + CO_TH + 0.04 * (1 - Math.min(1, u * u)); };
+// the notch between the towers: the shell's top at |x|. Its walls lean out as they rise - clear of a head turning or tipped
+// back and of a tail or a braid swinging behind her, at every height; the towers' tops rounded, lower at their outer edges
+const CO_WALL = [[0, CO_NOTCH], [0.2, CO_NOTCH], [0.225, 0.8], [0.245, 0.9], [0.27, 1.0], [0.29, 1.12], [0.31, 1.25], [0.33, 1.34],
+  [0.355, 1.42], [0.38, 1.52], [0.405, 1.6], [0.43, 1.68], [0.45, 1.76], [0.47, 1.83], [0.5, 1.87], [0.53, CO_TOP], [0.57, CO_TOP],
+  [0.61, 1.84], [0.66, 1.74]];
+const coTop = (x) => {
+  const a = Math.abs(x), W = CO_WALL;
+  for (let i = 1; i < W.length; i++) if (a <= W[i][0]) { const p = W[i - 1], q = W[i]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); }
+  return W[W.length - 1][1];
+};
+// where a tower's inner wall stands at height y (the notch's half-width there)
+const coWallX = (y) => { let a = 0.2, b = 0.53; for (let i = 0; i < 26; i++) { const m = 0.5 * (a + b); if (coTop(m) < y) a = m; else b = m; } return b; };
+// the spine's path: up the low middle's back, out of it at the notch and arching back behind her head (a 1.92 m woman's
+// head tipped back in fear reaches 0.61 m behind her; a bowed head swings a braid or a tail 0.54 m back), to the crest
+const CO_SPINE = [[0, 0.24, 0.6], [0, 0.55, 0.555], [0, 0.8, 0.575], [0, 1.0, 0.645], [0, 1.15, 0.685], [0, 1.4, 0.72], [0, 1.65, 0.755],
+  [0, 1.86, 0.77], [0, 2.0, 0.745]];
+const CO_CROWN = [0, 2.04, 0.725];
+// the spine path's depth at height y (its centre line, piecewise straight between its points)
+const coSpineZ = (y) => {
+  const P = CO_SPINE;
+  if (y <= P[0][1]) return P[0][2];
+  for (let i = 1; i < P.length; i++) if (y <= P[i][1]) { const a = P[i - 1], b = P[i]; return a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1]); }
+  return P[P.length - 1][2];
+};
+// the spine's ribs out to the towers' backs (behind her head and hair: bowed backward, never nearer her than the spine)
+const CO_COSTAE = [[1.22, 0.36, 1.16], [1.55, 0.44, 1.49], [1.86, 0.52, 1.8]];
+// the crest: seven chitin spurs fanned from the spine's end above and behind her head [dx, dy, dz] of each tip
+const CO_SPURS = [[-0.52, 0.2, 0.06], [-0.4, 0.38, 0.03], [-0.2, 0.5, 0.0], [0, 0.56, -0.02], [0.2, 0.5, 0.0], [0.4, 0.38, 0.03], [0.52, 0.2, 0.06]];
+// the towers' horns: on from the tracks' tops, up, out and back (far outside her head)
+const coHorn = (s) => [[s * 0.636, 1.72, CO_TZ], [s * 0.645, 1.86, 0.26], [s * 0.67, 1.98, 0.34], [s * 0.7, 2.03, 0.46], [s * 0.71, 1.97, 0.55]];
+// the geodes' nine sites [x, y, z, out x, out y, out z]: the low flanks and the towers' flanks (on the outer face, budding
+// outward and back), the towers' tops and the crest (seeded order: a cocoon's clusters bud where its own seed says)
+const coSite = (x, y, ox, oy, oz) => [x, y, coZout(x, y) + 0.005, ox, oy, oz];
+const CO_SITES = [coSite(-0.49, 0.4, -0.75, 0.2, 0.6), coSite(0.49, 0.48, 0.75, 0.2, 0.6), coSite(-0.6, 1.08, -1, 0.25, 0.4),
+  coSite(0.6, 1.16, 1, 0.25, 0.4), [-0.55, CO_TOP + 0.01, 0.45, -0.45, 0.9, 0.15], [0.55, CO_TOP + 0.01, 0.45, 0.45, 0.9, 0.15],
+  [0, 2.11, 0.765, 0, 1, 0.15], [-0.13, 2.09, 0.75, -0.6, 0.75, 0], [0.14, 2.1, 0.76, 0.6, 0.75, 0.05]];
+// the pale veins of drawn mineral (bone, revealed with the growth: aT 0 at their roots .. 1 at the geodes): over the
+// inner face up the low flanks and the towers, and over the low middle and up the spine's front to the crest
+// (a point [x, y] on the inner face, or [x, y, 's'] on the spine's front)
+const coVein = (pts) => pts.map((p) => [p[0], p[1], p[2] === 's' ? coSpineZ(p[1]) - 0.062 : coZin(p[0], p[1]) + 0.004]);
+const CO_VEINS = [
+  coVein([[-0.45, 0.14], [-0.47, 0.4], [-0.5, 0.68], [-0.555, 0.98], [-0.57, 1.33], [-0.56, 1.72]]),
+  coVein([[0.43, 0.18], [0.46, 0.45], [0.5, 0.74], [0.56, 1.04], [0.57, 1.4], [0.56, 1.76]]),
+  coVein([[-0.14, 0.3], [-0.1, 0.55], [-0.045, 0.7], [-0.02, 0.8, 's'], [-0.03, 1.2, 's'], [-0.05, 1.65, 's'], [-0.09, 1.98, 's']]),
+  coVein([[0.13, 0.36], [0.09, 0.6], [0.04, 0.705], [0.02, 0.82, 's'], [0.03, 1.4, 's'], [0.05, 1.8, 's'], [0.1, 2.0, 's']]),
+];
+// the sheet's columns across (fractions of its half-width): close where the notch's walls rise into the towers and where
+// the lips turn forward
+const CO_U = [-1, -0.96, -0.91, -0.86, -0.8, -0.74, -0.68, -0.62, -0.56, -0.5, -0.45, -0.415, -0.39, -0.2, 0,
+  0.2, 0.39, 0.415, 0.45, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.86, 0.91, 0.96, 1];
+const CO_UF = [-1, -0.94, -0.86, -0.76, -0.66, -0.56, -0.47, -0.415, -0.39, -0.2, 0, 0.2, 0.39, 0.415, 0.47, 0.56, 0.66, 0.76, 0.86, 0.94, 1];
+// the top of the sheet's column u: the height where it meets the outline (y = coTop(u * coHalfW(y)))
+function coColTop(u) {
+  let a = 0, b = 2.2;
+  for (let i = 0; i < 40; i++) { const m = 0.5 * (a + b); if (coTop(u * coHalfW(m)) > m) a = m; else b = m; }
+  return 0.5 * (a + b);
+}
+// a thick curved sheet of the shell: its inner face (toward her), its outer face, its sides and its notched top; uv in
+// metres (the resin's ribs run across it, one every 0.11 m of height)
+function cocoonShellGeo(q = 1) {
+  const U = q < 1 ? CO_UF : CO_U, nu = U.length - 1, nv = Math.max(6, Math.round(16 * q)), pos = [], uv = [], idx = [];
+  const tops = U.map(coColTop);
+  const at = (i, v, outer) => {
+    const y = v * tops[i], x = U[i] * coHalfW(y);
+    return [x, y, outer ? coZout(x, y) : coZin(x, y)];
+  };
+  const sheet = (outer) => {
+    const o = pos.length / 3;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i, j / nv, outer); pos.push(p[0], p[1], p[2]); uv.push(p[0], p[1]); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = o + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+      if (outer) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+    }
+  };
+  sheet(false); sheet(true);
+  // the rims: the two sides (u -1, u 1) and the top (v 1), inner edge to outer edge
+  const rim = (n, P, flip) => {
+    const o = pos.length / 3;
+    for (let k = 0; k <= n; k++) { const a = P(k, false), b = P(k, true); pos.push(a[0], a[1], a[2], b[0], b[1], b[2]); uv.push(k / n * 2, 0, k / n * 2, CO_TH); }
+    for (let k = 0; k < n; k++) { const a = o + k * 2, b = a + 1, c = a + 2, d = a + 3; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+  };
+  rim(nv, (k, outer) => at(0, k / nv, outer), false);
+  rim(nv, (k, outer) => at(nu, k / nv, outer), true);
+  rim(nu, (k, outer) => at(k, 1, outer), false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// a point on the shell's outer face, lifted off it by `lift`
+const coOn = (x, y, lift) => [x, y, coZout(x, y) + lift];
+
+// ---- the bands: one owned geometry of four flat resin ribbons (the hip band, the shin band, the left and the right arm
+// clamps), each swept along its path in the device's frame and rewritten in place when the fit or the reach changes
+const CO_NB = 4;
+const CO_RINGS = [28, 26, 16, 16];
+// the band's section [out, up] (units of its half-thickness and half-height): a flat strap, a bead along each edge
+const CO_PROF = [[1, 0], [0.9, 0.86], [0.25, 1], [-0.65, 0.92], [-1, 0.45], [-1, -0.45], [-0.65, -0.92], [0.25, -1], [0.9, -0.86]];
+const CO_NP = CO_PROF.length;
+const CO_PN = CO_PROF.map((p, j) => {                                  // the section's outward normals
+  const a = CO_PROF[(j + CO_NP - 1) % CO_NP], b = CO_PROF[(j + 1) % CO_NP], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+  return [ty / l, -tx / l];
+});
+const CO_PER = (() => { let l = 0; for (let j = 0; j < CO_NP; j++) { const a = CO_PROF[j], b = CO_PROF[(j + 1) % CO_NP]; l += Math.hypot(b[0] - a[0], b[1] - a[1]); } return l; })();
+// each band's path runs from where it grows (its root) toward its tip; K: which way its outward side turns from its
+// tangent (the hip band and the left clamp go round her clockwise seen from above, the shin band and the right clamp
+// the other way)
+const CO_K = [-1, 1, -1, 1];
+const CO_DENSE = 64;            // points of a band's whole path
+const CO_TB = 0.011;            // a band's half-thickness
+const CO_GAP = 0.009;           // how far a band keeps off her
+const CO_STUB = 0.035;          // what shows of a band retracted into its track
+const CO_BEND = 0.12;           // metres of ring spacing a radian of a band's turn is worth
+const CO_REACH = [2.2, 1.6];    // seconds for the bands to reach round her / to draw back
+// where each band holds her, in skin pixels from her joints: the hips (low on the pelvis, under the elbows of the
+// broadest arms), the shins (mid-shin) and the upper arms (below the deltoid, under the lowest a bowed head reaches)
+const CO_SLAB = [[1.4, 2.7], [-3.8, -2.6], [-3.3, -2.2], [-3.3, -2.2]];
+// scratch for the fit (made once: a fit runs when her figure changes, never in steady state)
+const CO_Q = new THREE.Vector3(), CO_M4 = new THREE.Matrix4();
+const CO_CA = new Float64Array(36), CO_CB = new Float64Array(36);     // a clipped polygon (12 points)
+let CO_VB = new Float32Array(3 * 4096);                               // a mesh's vertices in the device's frame
+const CO_BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+const CO_FACES = [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [3, 2, 6], [3, 6, 7], [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2]];
+const CO_HOLD = { k: 'cocoon', m: 'endure', sg: 0, sa: 0, ey: 1, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
+
+// the bands' geometry for a device (its own: freed with it)
+function coBandGeo() {
+  let nv = 0, ni = 0;
+  for (let b = 0; b < CO_NB; b++) { nv += CO_RINGS[b] * (CO_NP + 1); ni += (CO_RINGS[b] - 1) * CO_NP * 6; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint16Array(ni);
+  let o = 0, ii = 0;
+  for (let b = 0; b < CO_NB; b++) {
+    const R = CO_RINGS[b], ring = CO_NP + 1, flip = CO_K[b] > 0;
+    for (let i = 0; i + 1 < R; i++) for (let j = 0; j < CO_NP; j++) {
+      const a = o + i * ring + j, bb = a + 1, c = a + ring, d = c + 1;
+      if (flip) { idx[ii++] = a; idx[ii++] = c; idx[ii++] = bb; idx[ii++] = bb; idx[ii++] = c; idx[ii++] = d; }
+      else { idx[ii++] = a; idx[ii++] = bb; idx[ii++] = c; idx[ii++] = bb; idx[ii++] = d; idx[ii++] = c; }
+    }
+    o += R * ring;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
+  return g;
+}
+// Sutherland-Hodgman: the points of polygon A (n of them) on the kept side of a plane (axis 0 x, 1 y, 2 z; sg 1 keeps
+// >= v, -1 keeps <= v) into B; their count
+function coClip(A, n, B, axis, sg, v) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, ai = i * 3, aj = j * 3, da = sg * (A[ai + axis] - v), db = sg * (A[aj + axis] - v);
+    if (da >= 0 && m < 12) { B[m * 3] = A[ai]; B[m * 3 + 1] = A[ai + 1]; B[m * 3 + 2] = A[ai + 2]; m++; }
+    if ((da >= 0) !== (db >= 0) && m < 12) {
+      const t = da / (da - db);
+      B[m * 3] = A[ai] + (A[aj] - A[ai]) * t; B[m * 3 + 1] = A[ai + 1] + (A[aj + 1] - A[ai + 1]) * t; B[m * 3 + 2] = A[ai + 2] + (A[aj + 2] - A[ai + 2]) * t;
+      m++;
+    }
+  }
+  return m;
+}
+// one triangle (three points of P from offsets i0, i1, i2) into each band's slab (the bands in `mask`, a bit a band):
+// the extents of what lies in it
+function coTri(Bd, P, i0, i1, i2, mask) {
+  const y0 = Math.min(P[i0 + 1], P[i1 + 1], P[i2 + 1]), y1 = Math.max(P[i0 + 1], P[i1 + 1], P[i2 + 1]);
+  for (let b = 0; b < CO_NB; b++) {
+    const s0 = Bd.sy0[b], s1 = Bd.sy1[b];
+    if (!(mask & (1 << b)) || y1 < s0 || y0 > s1) continue;
+    const A = CO_CA, C = CO_CB;
+    A[0] = P[i0]; A[1] = P[i0 + 1]; A[2] = P[i0 + 2]; A[3] = P[i1]; A[4] = P[i1 + 1]; A[5] = P[i1 + 2]; A[6] = P[i2]; A[7] = P[i2 + 1]; A[8] = P[i2 + 2];
+    let n = coClip(A, 3, C, 1, 1, s0);
+    if (n < 1) continue;
+    n = coClip(C, n, A, 1, -1, s1);
+    if (n < 1) continue;
+    let Q = A;
+    if (b >= 2) { n = coClip(A, n, C, 0, b === 2 ? -1 : 1, b === 2 ? -Bd.xin : Bd.xin); Q = C; if (n < 1) continue; }
+    const o = b * 4, E = Bd.ext;
+    for (let k = 0; k < n; k++) {
+      const x = Q[k * 3], z = Q[k * 3 + 2];
+      if (x < E[o]) E[o] = x; if (x > E[o + 1]) E[o + 1] = x; if (z < E[o + 2]) E[o + 2] = z; if (z > E[o + 3]) E[o + 3] = z;
+    }
+    Bd.cnt[b]++;
+  }
+}
+// her live model's every mesh, triangle by triangle, in the device's frame (a fit's scan: module state, no closure made)
+let CO_SD = null, CO_SDEV = null, CO_SBD = null;
+function coScanMesh(o) {
+  if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+  const pa = o.geometry.attributes.position, n = pa.count, ix = o.geometry.index;
+  if (CO_VB.length < n * 3) CO_VB = new Float32Array(n * 3 + 3072);
+  const P = CO_VB, D = CO_SD, dev = CO_SDEV;
+  for (let i = 0; i < n; i++) {
+    CO_Q.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+    D._toLocal(dev, CO_Q, CO_Q);
+    P[i * 3] = CO_Q.x; P[i * 3 + 1] = CO_Q.y; P[i * 3 + 2] = CO_Q.z;
+  }
+  const nt = ix ? ix.count / 3 : n / 3;
+  for (let t = 0; t < nt; t++) {
+    const a = ix ? ix.getX(t * 3) : t * 3, b = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, c = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
+    coTri(CO_SBD, P, a * 3, b * 3, c * 3, 15);
+  }
+}
+// a stand-in's boxes (standins.js's Figure, posed in the cocoon at the seat) into the slabs in `only` (a bit a band)
+function coScanFigure(Bd, F, only) {
+  const T = F.boxes, P = CO_VB;
+  for (let k = 0; k < T.length / 7; k++) {
+    const j = T[k * 7], M = F.J[j];
+    if (!M || j === 5) continue;                                       // (the head and its hair: never in a band's way)
+    for (let c = 0; c < 8; c++) {
+      const s = CO_BOX[c];
+      CO_Q.set(T[k * 7 + 1] + s[0] * T[k * 7 + 4] / 2, T[k * 7 + 2] + s[1] * T[k * 7 + 5] / 2, T[k * 7 + 3] + s[2] * T[k * 7 + 6] / 2).applyMatrix4(M);
+      P[c * 3] = CO_Q.x; P[c * 3 + 1] = CO_Q.y; P[c * 3 + 2] = CO_Q.z;
+    }
+    for (let f = 0; f < 12; f++) { const q = CO_FACES[f]; coTri(Bd, P, q[0] * 3, q[1] * 3, q[2] * 3, only); }
+  }
+}
+// standins.js's Figure posed in the cocoon at the seat (the tile's g.sc when it has one), for the look `str` (a tile look,
+// or null: the default woman)
+function coPose(Bd, dev, str) {
+  const F = Bd.fig, sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc[0] : null, st = KIND.cocoon.seats[0];
+  F.reset(parseLook(str, dev.key + '#0'), 0);
+  if (Array.isArray(sc) && sc.length >= 4 && Number.isFinite(sc[1])) F.world.makeTranslation(0, sc[1], 0);
+  else F.world.makeTranslation(st[0], st[1], st[2]);
+  F.pose(CO_HOLD, 0);
+  return F;
+}
+// a quadratic Bezier (or a line: the control at its middle) from (ax, az) by (cx, cz) to (bx, bz) into the dense path
+// from point k0 to k1 (inclusive)
+function coBez(Bd, b, k0, k1, ax, az, cx, cz, bx, bz) {
+  const D = Bd.dense, y = Bd.y[b];
+  for (let k = k0; k <= k1; k++) {
+    const t = k1 > k0 ? (k - k0) / (k1 - k0) : 1, u = 1 - t, o = (b * CO_DENSE + k) * 3;
+    D[o] = u * u * ax + 2 * u * t * cx + t * t * bx; D[o + 1] = y; D[o + 2] = u * u * az + 2 * u * t * cz + t * t * bz;
+  }
+}
+// a quarter circle about (cx, cz), radius r, from angle a0 to a1 (radians from +x toward +z)
+function coArc(Bd, b, k0, k1, cx, cz, r, a0, a1) {
+  const D = Bd.dense, y = Bd.y[b];
+  for (let k = k0; k <= k1; k++) {
+    const t = k1 > k0 ? (k - k0) / (k1 - k0) : 1, a = a0 + (a1 - a0) * t, o = (b * CO_DENSE + k) * 3;
+    D[o] = cx + r * Math.cos(a); D[o + 1] = y; D[o + 2] = cz + r * Math.sin(a);
+  }
+}
+// a band's path from its fitted extents: a wrap round her (the hip and shin bands) from one track to the other, or a clamp
+// from its tower round the outside and the front of her upper arm to a tip short of her chest - each kept GAP + its half-
+// thickness off her section's box, its corners rounded by exactly that (so nothing of her is ever inside it)
+function coPath(Bd, b) {
+  const E = Bd.ext, o4 = b * 4, off = CO_GAP + CO_TB, x0 = E[o4], x1 = E[o4 + 1], z0 = E[o4 + 2], z1 = E[o4 + 3];
+  const F = z0 - off, r = off;
+  if (b < 2) {
+    // from the left track (the hip band) or the right one (the shin band): out along the flank, forward down her side,
+    // across her front, back up the other side into the other track
+    const tw = coHalfW(Bd.y[b]) + 0.014, L = x0 - off, R = x1 + off, xa = Math.min(-tw, L), xb = Math.max(tw, R);
+    const za = CO_TZ, zs = za - Math.min(0.09, 0.45 * (za - F - r));
+    const n = CO_DENSE;   // 0..9 bezier, 10..17 side, 18..23 corner, 24..39 front, 40..45 corner, 46..53 side, 54..63 bezier
+    if (b === 0) {
+      coBez(Bd, b, 0, 9, xa, za, L, za, L, zs); coBez(Bd, b, 10, 17, L, zs - (zs - F - r) / 8, L, (zs + F + r) / 2, L, F + r);
+      coArc(Bd, b, 18, 23, L + r, F + r, r, Math.PI, Math.PI * 1.5); coBez(Bd, b, 24, 39, L + r + (R - L - 2 * r) / 16, F, (L + R) / 2, F, R - r, F);
+      coArc(Bd, b, 40, 45, R - r, F + r, r, Math.PI * 1.5, Math.PI * 2); coBez(Bd, b, 46, 53, R, F + r + (zs - F - r) / 8, R, (zs + F + r) / 2, R, zs);
+      coBez(Bd, b, 54, n - 1, R, zs + 0.001, R, za, xb, za);
+    } else {
+      coBez(Bd, b, 0, 9, xb, za, R, za, R, zs); coBez(Bd, b, 10, 17, R, zs - (zs - F - r) / 8, R, (zs + F + r) / 2, R, F + r);
+      coArc(Bd, b, 18, 23, R - r, F + r, r, 0, -Math.PI / 2); coBez(Bd, b, 24, 39, R - r - (R - L - 2 * r) / 16, F, (L + R) / 2, F, L + r, F);
+      coArc(Bd, b, 40, 45, L + r, F + r, r, -Math.PI / 2, -Math.PI); coBez(Bd, b, 46, 53, L, F + r + (zs - F - r) / 8, L, (zs + F + r) / 2, L, zs);
+      coBez(Bd, b, 54, n - 1, L, zs + 0.001, L, za, xa, za);
+    }
+  } else {
+    // from its tower: forward round the outside of her upper arm, across its front, inward to a tip clear of her chest
+    const s = b === 2 ? -1 : 1, O = s > 0 ? x1 + off : x0 - off, I = s * Bd.xin;
+    const xr = s * Math.max(coHalfW(Bd.y[b]) + 0.002, s * O), zr = CO_TZ, zs = zr - Math.min(0.08, 0.45 * (zr - F - r));
+    const n = CO_DENSE;   // 0..15 bezier, 16..27 side, 28..35 corner, 36..63 front to the tip
+    coBez(Bd, b, 0, 15, xr, zr, O, zr, O, zs);
+    coBez(Bd, b, 16, 27, O, zs - (zs - F - r) / 12, O, (zs + F + r) / 2, O, F + r);
+    if (s > 0) coArc(Bd, b, 28, 35, O - r, F + r, r, 0, -Math.PI / 2); else coArc(Bd, b, 28, 35, O + r, F + r, r, Math.PI, Math.PI * 1.5);
+    const xf = O - s * r, step = (xf - I) / 28;
+    coBez(Bd, b, 36, n - 1, xf - step, F, (xf - step + I) / 2, F, I, F);
+  }
+  // its length along the way, and a length weighted by how much it turns (the rings are spaced evenly in that: close in
+  // its bends, so the ribbon follows a corner rounded only GAP + its half-thickness off her and never cuts it)
+  const D = Bd.dense, C = Bd.cum, Wc = Bd.wcum, o = b * CO_DENSE;
+  let L = 0, Wt = 0;
+  C[o] = 0; Wc[o] = 0;
+  for (let k = 1; k < CO_DENSE; k++) {
+    const a = (o + k - 1) * 3, c = a + 3, ds = Math.hypot(D[c] - D[a], D[c + 2] - D[a + 2]);
+    let turn = 0;
+    if (k >= 2) {
+      const z = a - 3, ux = D[a] - D[z], uz = D[a + 2] - D[z + 2], vx = D[c] - D[a], vz = D[c + 2] - D[a + 2];
+      if ((ux * ux + uz * uz) > 1e-12 && ds > 1e-6) turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
+    }
+    L += ds; Wt += ds + CO_BEND * turn;
+    C[o + k] = L; Wc[o + k] = Wt;
+  }
+  Bd.len[b] = L;
+}
+// the fit: who the bands hold - her live model (its own triangles, every piece she wears), or a stand-in's boxes (the
+// tile's look: standins.js's Figure in the cocoon pose), or (empty, never fitted) the default woman - her joints for the
+// bands' heights, her section in each band's slab, the four paths
+function coFit(D, dev, v, m, lk) {
+  const Bd = v.bands;
+  let s, hipsY, kneeY, shY, chestW;
+  if (m) {
+    const j = m.j;
+    s = m.s; chestW = m.B.chestW;
+    hipsY = D._toLocal(dev, j.hips.getWorldPosition(CO_Q), CO_Q).y;
+    kneeY = j.kneeL ? D._toLocal(dev, j.kneeL.getWorldPosition(CO_Q), CO_Q).y : hipsY - m.B.thighLen * s;
+    shY = j.shoulderL ? D._toLocal(dev, j.shoulderL.getWorldPosition(CO_Q), CO_Q).y : hipsY + (m.B.hipsH + m.B.waistH + m.B.chestH - 1.5) * s;
+    Bd.hx = j.hips.matrixWorld.elements[12]; Bd.hy = j.hips.matrixWorld.elements[13]; Bd.hz = j.hips.matrixWorld.elements[14];
+  } else {
+    const F = coPose(Bd, dev, typeof lk === 'string' ? lk : null);
+    s = F.M.s; chestW = F.M.B.chestW;
+    hipsY = F.J[1].elements[13]; kneeY = F.J[12].elements[13]; shY = (F.J[6].elements[13] + F.J[7].elements[13]) / 2;
+  }
+  for (let b = 0; b < CO_NB; b++) {
+    const hy = b === 0 ? hipsY : b === 1 ? kneeY : shY;
+    Bd.sy0[b] = hy + CO_SLAB[b][0] * s; Bd.sy1[b] = hy + CO_SLAB[b][1] * s;
+    Bd.y[b] = (Bd.sy0[b] + Bd.sy1[b]) / 2; Bd.hb[b] = (Bd.sy1[b] - Bd.sy0[b]) / 2;
+    Bd.ext[b * 4] = Infinity; Bd.ext[b * 4 + 1] = -Infinity; Bd.ext[b * 4 + 2] = Infinity; Bd.ext[b * 4 + 3] = -Infinity;
+    Bd.cnt[b] = 0;
+  }
+  Bd.xin = (chestW / 2 + 0.6) * s;                                       // her chest's side and its clothes, and a little more
+  if (m && m.group) {
+    CO_SD = D; CO_SDEV = dev; CO_SBD = Bd;
+    m.group.traverse(coScanMesh);
+    CO_SD = CO_SDEV = CO_SBD = null;
+  }
+  let missing = 0;
+  for (let b = 0; b < CO_NB; b++) if (!Bd.cnt[b]) missing |= 1 << b;
+  if (missing) {
+    // (no triangles of hers in a slab - a stand-in, or a model with no meshes: the Figure's boxes, of her height when the
+    // model has one)
+    const F = m ? coPose(Bd, dev, lookString({ skin: 0, hair: 0, hl: 0, top: 0, sl: 2, bot: 0, bk: 0, shoe: 0, b: 0, seed: 0,
+      h: Math.round(cl(fin(m.dims && m.dims.H, 1.65), 1.4, 2.0) * 100) })) : Bd.fig;
+    coScanFigure(Bd, F, missing);
+  }
+  for (let b = 0; b < CO_NB; b++) {
+    const o = b * 4;
+    if (!(Bd.ext[o] < Bd.ext[o + 1])) { Bd.ext[o] = b === 3 ? Bd.xin : -0.2; Bd.ext[o + 1] = b === 2 ? -Bd.xin : 0.2; Bd.ext[o + 2] = -0.12; Bd.ext[o + 3] = 0.12; }
+    coPath(Bd, b);
+  }
+  Bd.fitted = true;
+  Bd.wrote = -1;
+}
+// the four ribbons written along their paths as far as they reach (ext 0: retracted, a stub at the track; 1: round her)
+function coWrite(Bd, ext) {
+  const P = Bd.pos, N = Bd.nor, U = Bd.uvA, Dn = Bd.dense, C = Bd.cum;
+  let v = 0;
+  for (let b = 0; b < CO_NB; b++) {
+    const R = CO_RINGS[b], L = Bd.len[b], hb = Bd.hb[b], k = CO_K[b], base = b * CO_DENSE, Wc = Bd.wcum;
+    const reach = CO_STUB + (L - CO_STUB) * ext, dock = b < 2 ? coSS(0.93, 1, ext) : 0;
+    // the weighted length at its reach; each ring at its share of that, back to a length along the path
+    let kr = 0;
+    while (kr < CO_DENSE - 2 && C[base + kr + 1] < reach) kr++;
+    const cr0 = C[base + kr], cr1 = C[base + kr + 1];
+    const wReach = Wc[base + kr] + (Wc[base + kr + 1] - Wc[base + kr]) * (cr1 > cr0 ? cl((reach - cr0) / (cr1 - cr0), 0, 1) : 0);
+    let seg = 0, sw = 0;
+    for (let i = 0; i < R; i++) {
+      const wt = wReach * i / (R - 1);
+      while (sw < CO_DENSE - 2 && Wc[base + sw + 1] < wt) sw++;
+      const w0 = Wc[base + sw], w1 = Wc[base + sw + 1];
+      const sv = Math.min(reach, C[base + sw] + (C[base + sw + 1] - C[base + sw]) * (w1 > w0 ? cl((wt - w0) / (w1 - w0), 0, 1) : 0));
+      while (seg < CO_DENSE - 2 && C[base + seg + 1] < sv) seg++;
+      const c0 = C[base + seg], c1 = C[base + seg + 1], t = c1 > c0 ? cl((sv - c0) / (c1 - c0), 0, 1) : 0;
+      const a = (base + seg) * 3, bq = a + 3;
+      const px = Dn[a] + (Dn[bq] - Dn[a]) * t, py = Dn[a + 1], pz = Dn[a + 2] + (Dn[bq + 2] - Dn[a + 2]) * t;
+      let tx = Dn[bq] - Dn[a], tz = Dn[bq + 2] - Dn[a + 2];
+      const tl = Math.sqrt(tx * tx + tz * tz) || 1;
+      tx /= tl; tz /= tl;
+      const nx = -tz * k, nz = tx * k;                                  // its outward side, level
+      // flared where it grows out of the track (and, reaching all the way, where it docks in the other one); tapering to
+      // its tip while it grows round her (a clamp always ends in a tip)
+      const fromRoot = sv, toTip = reach - sv;
+      // (its inner face, toward her, keeps to the path less its half-thickness - only the tip's taper moves it; the flares
+      // and a ridge every 7.5 cm swell its outer face alone: a segmented strap)
+      const taper = (1 - dock) * (0.3 + 0.7 * coSS(0, 0.05, toTip)) + dock;
+      const flare = 1 + 0.45 * (1 - coSS(0, 0.06, fromRoot)) + dock * 0.45 * (1 - coSS(0, 0.06, toTip));
+      const rid = Math.cos(TAU * sv / 0.075), ridge = rid > 0 ? rid * rid * rid * rid * rid * rid : 0;
+      const tb = CO_TB * taper, to = tb * flare * (1 + 0.32 * ridge), hh = hb * (0.75 + 0.25 * taper);
+      for (let j = 0; j <= CO_NP; j++) {
+        const p = CO_PROF[j % CO_NP], q = CO_PN[j % CO_NP], o3 = v * 3, o2 = v * 2, t = p[0] > 0 ? to : tb;
+        P[o3] = px + nx * p[0] * t; P[o3 + 1] = py + p[1] * hh; P[o3 + 2] = pz + nz * p[0] * t;
+        const ny = q[1] * tb / Math.max(1e-4, hh), nl = Math.sqrt(q[0] * q[0] + ny * ny) || 1;
+        N[o3] = nx * q[0] / nl; N[o3 + 1] = ny / nl; N[o3 + 2] = nz * q[0] / nl;
+        U[o2] = j / CO_NP * CO_PER * (CO_TB + hb); U[o2 + 1] = sv;
+        v++;
+      }
+    }
+  }
+  const g = Bd.geo;
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+  Bd.wrote = ext;
+}
+// is the cocoon holding someone (a live woman, or the tile's stand-in)?
+const coHeld = (dev, e) => !!e || (dev.occ.length > 0 && dev.occ[0] !== null && dev.occ[0] !== undefined && dev.occ[0] !== false);
+// the bands' frame: whom they hold (a fit when that changes, again as her pose settles, and when she has moved), how far
+// they reach (growing round her as she is put in, drawing back into the tracks when she is gone), rewritten as they move
+function coBands(D, dev, v, f, e) {
+  const Bd = v.bands, held = coHeld(dev, e);
+  const m = held ? D._model(e) : null;
+  if (m) {
+    const mw = m.j.hips.matrixWorld.elements;
+    Bd.settle += f.dt;
+    const moved = Math.abs(mw[12] - Bd.hx) + Math.abs(mw[13] - Bd.hy) + Math.abs(mw[14] - Bd.hz) > 0.03;
+    if (Bd.src !== m || Bd.srcB !== m.B) { Bd.src = m; Bd.srcB = m.B; Bd.srcLk = null; Bd.settle = 0; Bd.n = 0; coFit(D, dev, v, m, null); }
+    else if ((Bd.n === 0 && Bd.settle > 0.5) || (Bd.n === 1 && Bd.settle > 1.2) || moved) { Bd.n++; coFit(D, dev, v, m, null); }
+  } else if (held) {
+    const lk = dev.lk.length && typeof dev.lk[0] === 'string' ? dev.lk[0] : '';
+    if (Bd.src !== null || Bd.srcLk !== lk || Bd.srcF !== dev.f || !Bd.fitted) { Bd.src = null; Bd.srcB = null; Bd.srcLk = lk; Bd.srcF = dev.f; coFit(D, dev, v, null, lk || null); }
+  } else if (!Bd.fitted) coFit(D, dev, v, null, null);
+  // how far they reach: eased both ways (seconds CO_REACH), the first frame of a device built round her already there
+  const want = held ? 1 : 0;
+  if (Bd.first) { Bd.first = false; Bd.ph = want; }
+  else if (Bd.ph !== want) Bd.ph = want > Bd.ph ? Math.min(1, Bd.ph + f.dt / CO_REACH[0]) : Math.max(0, Bd.ph - f.dt / CO_REACH[1]);
+  const ext = coSS(0, 1, Bd.ph);
+  if (Bd.wrote !== ext) coWrite(Bd, ext);
+  return m;
+}
 KIND.cocoon = {
-  at: [0, 1.0, 0],
-  tier: 'standard', batch: true, far: true,
+  at: [0, 1.05, 0.12],
+  tier: 'standard', batch: true, far: true, ownGlow: true,
   seats: [[0, 0.0625, 0, 0]], pose: 'cocoon', standin: { on: 'endure', off: 'endure', night: 'doze', mix: [['claustro', 0.2], ['despair', 0.1]] },
   demo: { st: { grow: 0.7, cr: 7 }, occ: 1 }, reads: ['grow', 'cr'],
-  view: [1.1, 3.6, 0.1, 0.55, 2.4], detail: [0, 1.55, 0, 1.6, 0.25, 0.05], cam: [4.2, 1.6, -0.1],
-  beacons: [[0, 1.05, 0, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK]],
-  pick: [[-0.5, 0, -0.46, 0.5, 2.42, 0.46]],
-  budget: { draws: 5, drawsFar: 2, tris: 4000 },
+  view: [1.15, 3.9, 0.1, 0.55, 2.4], detail: [0, 1.0, 0.02, 2.0, 0.35, 0.1], cam: [4.4, 1.6, -0.1],
+  beacons: [[0, 1.0, 0.42, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK], [0, 2.2, 0.76, 0.6, BEACON.resin, (d) => 0.5 * d.sm.grow * d.glowK]],
+  pick: [[-0.7, 0, -0.4, 0.7, 2.62, 0.92]],
+  budget: { draws: 4, drawsFar: 2, tris: 13500 },
   parts(q) {
-    const chitin = [], flesh = q < 1 ? chitin : [];
-    chitin.push(torus(0.4, 0.06, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 24));
-    for (let k = 0; k < 7; k++) {
-      const a = k / 7 * TAU + 0.3, c = Math.cos(a), s = Math.sin(a);
-      (k % 2 ? flesh : chitin).push(tube([[c * 0.36, 0.16, s * 0.3], [c * 0.55, 0.07, s * 0.46], [c * 0.72, 0.02, s * 0.62], [c * 0.86, 0.0, s * 0.78]],
-        0.05, 0.012, { radial: 6 }));
+    const far = q < 1, hero = q >= 0.7;
+    const resin = [], chitin = [], bone = [], cart = far ? bone : [], sinew = far ? chitin : [], glow = [];
+    // the back-shell: one thick sheet of ribbed resin behind her, a U open at its front, its foot on the floor
+    resin.push(cocoonShellGeo(q));
+    // ribs of chitin round its back, clasping its lips (the shell's bones, holding the resin): three round the low middle,
+    // three round each tower
+    const rib = (y, x0, x1, endL, endR) => {
+      const pts = [];
+      if (endL) pts.push([x0 + 0.03, y + 0.01, coZin(x0 + 0.03, y) - 0.006], [x0 - 0.016, y + 0.006, CO_ZE + 0.03]);
+      for (let k = 0; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8; pts.push(coOn(x, y - 0.012 * Math.sin(k / 8 * Math.PI), 0.012)); }
+      if (endR) pts.push([x1 + 0.016, y + 0.006, CO_ZE + 0.03], [x1 - 0.03, y + 0.01, coZin(x1 - 0.03, y) - 0.006]);
+      chitin.push(sweep(pts, (t) => 0.034 * (0.78 + 0.22 * Math.sin(Math.PI * t)), { profile: FLAT(0.32), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 10 : 5, cap: true, q }));
+    };
+    for (const y of [0.2, 0.42, 0.62]) rib(y, -coHalfW(y), coHalfW(y), true, true);
+    for (const y of far ? [1.1, 1.55] : [1.05, 1.35, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y), x0 = coWallX(y) + 0.012; rib(y, s < 0 ? -w : x0, s < 0 ? -x0 : w, s < 0, s > 0); }
+    // the tracks: a knuckled chitin conduit up each lip (the bands' roots in it), running on into the tower's horn; a seam
+    // of the hive's light in the groove beside it, on the inner face
+    for (const s of [-1, 1]) {
+      const pts = [];
+      for (let k = 0; k <= 10; k++) { const y = 0.05 + 1.67 * k / 10; pts.push([s * (coHalfW(y) + 0.014), y, CO_TZ]); }
+      chitin.push(tube(pts, 0.029, 0.025, { radial: 7, knot: 0.11, cap: true }));
+      chitin.push(sweep(coHorn(s), (t) => 0.028 * (1 - 0.82 * Math.pow(t, 0.9)), { radial: hero ? 8 : 5, segs: hero ? 12 : 5, cap: true, q, knot: hero ? 0.09 : 0 }));
+      if (!far) glow.push(tube(pts.map((p) => { const x = p[0] - s * 0.026; return [x, p[1], coZin(x, p[1]) - 0.003]; }), 0.0045, 0.0045, { radial: 3, cap: true }));
+      // the tower's crest: a knot of bone where the track turns into the horn
+      bone.push(boneKnot([s * 0.625, 1.75, 0.25], 0.05, { seed: s > 0 ? 7 : 9, lobes: 5, q: q * 0.6 }));
+      // the foot: the low middle's root flaring into the floor behind her
+      chitin.push(rootFlare([s * 0.3, 0, 0.53], [0, 1, 0], 0.07, { h: 0.22, spread: 2.4, roots: 0, seg: 12, nv: 6, q }));
+      // spines down the tower's outer edge, raking back (the shell's own dorsal row)
+      for (let k = 0; k < (far ? 2 : 4); k++) {
+        const y = 0.95 + 0.21 * k * (far ? 2 : 1), w = coHalfW(y), z = CO_ZE + 0.07, len = 0.09 + 0.03 * Math.sin(k * 1.7);
+        chitin.push(sweep([[s * (w + 0.02), y, z], [s * (w + 0.06), y + 0.02, z + len * 0.6], [s * (w + 0.08), y + 0.035, z + len]], (t) => 0.016 * (1 - 0.85 * t),
+          { radial: hero ? 5 : 3, segs: hero ? 4 : 2, cap: true, q }));
+      }
     }
-    for (let k = 0; k < 3; k++) {                                          // tendrils binding the crown of the shell
-      const a = k / 3 * TAU;
-      flesh.push(tube([[Math.cos(a) * 0.2, 1.98, Math.sin(a) * 0.17], [Math.cos(a) * 0.12, 2.18, Math.sin(a) * 0.1], [Math.cos(a + 0.6) * 0.15, 2.4, Math.sin(a + 0.6) * 0.15]],
-        0.035, 0.01, { radial: 5 }));
+    // the spine: a dark ringed core of chitin threaded through vertebrae of bone (their processes raking back, away from
+    // her; the vertebrae, not the core, are what the eye reads), a ligament of sinew down their backs; where it leaves the
+    // low middle at the notch a flat plate of bone welds it to the notch's floor (seen through the open notch it reads as a
+    // joint, not a bulb), clamped where it rises free and again higher (the clamps' lugs to its sides)
+    chitin.push(ribTube(CO_SPINE, (t) => 0.048 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q, cap: true }));
+    bone.push(vertebralArch(CO_SPINE, { pitch: 0.28, vert: { r: 0.086 }, scale: (t) => 1.1 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
+    sinew.push(sweep(CO_SPINE.map((p) => [p[0], p[1], p[2] + 0.11]), 0.012, { radial: 4, segs: hero ? 10 : 4, cap: true, q }));
+    bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.53], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
+    if (!far) bone.push(boneClamp(CO_SPINE, 0.32, 0.06, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    bone.push(boneClamp(CO_SPINE, 0.62, 0.05, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    if (hero) sinew.push(tendonWrap(CO_SPINE, 0.06, 0.16, 0.06, { turns: 2, q }));
+    // its ribs: flat bands of bone leaving the spine's sides, drooping and bowing back behind her head and hair as a
+    // ribcage's do, curving forward at last into the towers' backs and grown into them
+    for (const [ys, xt, yt] of CO_COSTAE) for (const s of [-1, 1]) {
+      const zs = coSpineZ(ys), zt = coZout(s * xt, yt);
+      const pts = [[s * 0.05, ys, zs], [s * 0.16, ys - 0.025, zs + 0.035], [s * 0.55 * xt, ys - 0.07, zs + 0.02], [s * (xt - 0.05), yt - 0.02, zt + 0.05],
+        [s * (xt + 0.02), yt - 0.03, zt - 0.02]];
+      bone.push(sweep(pts, (t) => 0.022 * (1 - 0.45 * t), { profile: FLAT(0.42), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 12 : 4, cap: true, q }));
     }
-    return { base: { chitin, flesh } };
+    // the crest: the spine's end splayed into seven chitin spurs fanned above and behind her head, a web of cartilage
+    // between their roots, a plate of bone where they meet (flat: no knob)
+    bone.push(boneKnot(CO_CROWN, 0.06, { seed: 21, lobes: 6, sx: 1.7, sy: 0.6, sz: 0.7, q: q * 0.7 }));
+    const c = CO_CROWN, spur = [];
+    CO_SPURS.forEach(([dx, dy, dz], k) => {
+      const p = [[c[0] + dx * 0.12, c[1] + dy * 0.12, c[2]], [c[0] + dx * 0.5, c[1] + dy * 0.55, c[2] + 0.04 + dz * 0.5], [c[0] + dx, c[1] + dy, c[2] + 0.06 + dz]];
+      spur.push(p);
+      chitin.push(sweep(p, (t) => (k === 3 ? 0.04 : 0.036) * (1 - 0.9 * Math.pow(t, 0.8)), { radial: hero ? 6 : 4, segs: hero ? 9 : 4, cap: true, q, aK: k }));
+    });
+    if (!far) for (let k = 0; k + 1 < spur.length; k++) {
+      const a = spur[k], b = spur[k + 1], cut = (p) => [p[0][0], p[0][1], p[0][2]], mid = (p) => [p[0][0] + (p[1][0] - p[0][0]) * 0.9, p[0][1] + (p[1][1] - p[0][1]) * 0.9, p[0][2] + (p[1][2] - p[0][2]) * 0.9];
+      cart.push(webbing([cut(a), mid(a)], [cut(b), mid(b)], { nu: 5, nv: 3, sag: 0.025, sagDir: [0, -0.3, 1] }));
+    }
+    // the floor: tendrils from the low middle's foot gripping the deck round it, behind and beside her (never under her feet
+    // or a hem)
+    for (let k = 0; k < (far ? 3 : 6); k++) {
+      const a = Math.PI * (0.08 + 0.84 * k / ((far ? 3 : 6) - 1)), r0 = 0.3, ca = -Math.cos(a), sa = Math.sin(a);
+      const pts = [[ca * r0 * 0.9, 0.05, 0.47 + sa * 0.06], [ca * (r0 + 0.2), 0.03, 0.49 + sa * 0.18], [ca * (r0 + 0.42), 0.012, 0.47 + sa * 0.34], [ca * (r0 + 0.55), 0.004, 0.45 + sa * 0.44]];
+      (k % 2 ? sinew : chitin).push(sweep(pts, (t) => 0.034 * (1 - 0.8 * t), { radial: hero ? 6 : 4, segs: hero ? 8 : 4, cap: true, q, up: [0, 1, 0] }));
+    }
+    return { base: { resin, chitin, bone, cart, sinew, glow } };
   },
   build(D, dev, v) {
     const S = D.S;
     const near = D._nearGroup(v, v.grp);
-    v.resDv = { uLL: dev.u.uLL, uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.155, 0.12), uGrow: 0, uSeed: dev.seed % 23,
-      uI: 1, uVeinC: rawCol(0.78, 1.0, 0.86) };
-    for (const [mat, ro] of [[S.m.resinB, 8], [S.m.resinF, 9]]) {
-      const m = D._mesh(S.g.cocoon, mat, v.resDv, ro === 8 ? near : v.grp);
-      m.renderOrder = ro;
-    }
-    // nine cluster sites on the shell, each of four crystals (seeded: the same cocoon in every browser)
+    v.gdv.uI = 0;
+    // the bands (one draw for the four; near only: beyond the full detail a crowd figure stands in for her); their geometry
+    // is this device's own
+    const geo = coBandGeo();
+    if (D._own) D._own.push(geo);
+    const bands = D._mesh(geo, S.m.resin, dev.u, near);
+    bands.frustumCulled = false;
+    v.bands = { geo, mesh: bands, pos: geo.attributes.position.array, nor: geo.attributes.normal.array, uvA: geo.attributes.uv.array,
+      dense: new Float32Array(CO_NB * CO_DENSE * 3), cum: new Float32Array(CO_NB * CO_DENSE), wcum: new Float32Array(CO_NB * CO_DENSE), len: new Float32Array(CO_NB),
+      ext: new Float64Array(CO_NB * 4), cnt: new Int32Array(CO_NB), sy0: new Float64Array(CO_NB), sy1: new Float64Array(CO_NB),
+      y: new Float64Array(CO_NB), hb: new Float64Array(CO_NB), xin: 0.22,
+      fig: new Figure(), src: null, srcB: null, srcLk: null, srcF: -1, settle: 0, n: 0, hx: 0, hy: 0, hz: 0, fitted: false, first: true, ph: 0, wrote: -1 };
+    // the veins of drawn mineral, revealed up the shell as the geodes grow (their geometry shared by every cocoon)
+    if (!S.g.cocoonVeins) S.g.cocoonVeins = mergeX(CO_VEINS.map((p, k) => sweep(p, (t) => 0.011 * (1 - 0.55 * t), { radial: 5, segs: 14, cap: true, aK: k })));
+    v.veinDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.2, uGrow: 0 };
+    D._mesh(S.g.cocoonVeins, S.m.mv('bone', 'GROW'), v.veinDv, near);
+    // nine cluster sites on the flanks, the towers and the crown, each of four crystals (seeded: the same cocoon in every
+    // browser), in an order of the cocoon's own
     const r = seeded(dev.seed);
     v.crystals = D._inst(S.g.crystal, S.m.cryst, { uLL: dev.u.uLL, uColor: rawCol(1, 1, 1), uI: 0.8 }, 36, near, true);
     v.sites = [];
-    const n = new THREE.Vector3(), p = new THREE.Vector3();
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    const n = new THREE.Vector3();
     for (let k = 0; k < 9; k++) {
-      const y = 0.35 + r() * 1.25, az = r() * TAU;
-      let rad = 0.44;
-      for (let i = 1; i < COCOON.length; i++) if (COCOON[i][1] >= y) { const a = COCOON[i - 1], b = COCOON[i]; rad = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); break; }
-      p.set(Math.cos(az) * rad, y, Math.sin(az) * rad * 0.88);
-      n.set(Math.cos(az), 0.25, Math.sin(az)).normalize();
+      const S9 = CO_SITES[order[k]];
+      const p = new THREE.Vector3(S9[0] + (r() - 0.5) * 0.03, S9[1] + (r() - 0.5) * 0.06, S9[2] + (r() - 0.5) * 0.03);
+      n.set(S9[3], S9[4], S9[5]).normalize();
       const col = setHex(new THREE.Color(), GEODE[Math.floor(r() * GEODE.length)]);
       const xs = [];
       for (let c = 0; c < 4; c++) {
         const d = new THREE.Vector3(n.x + (r() - 0.5) * 0.9, n.y + (r() - 0.3) * 0.8, n.z + (r() - 0.5) * 0.9).normalize();
         xs.push({ q: new THREE.Quaternion().setFromUnitVectors(UP, d), s: 0.55 + r() * 0.6, w: 0.7 + r() * 0.5 });
       }
-      v.sites.push({ p: p.clone(), xs, col });
+      v.sites.push({ p, xs, col });
     }
     v.crystals.count = 0;
     v.crN = -1; v.crG = -1;
@@ -487,8 +1012,11 @@ KIND.cocoon = {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     sm.grow += (cl(fin(st.grow, 0), 0, 1) - sm.grow) * (1 - Math.exp(-f.dt * 1.5));
     sm.kick = Math.max(0, sm.kick - f.dt * 0.7);                            // (the shell cracked: its light dips, then comes back)
-    v.resDv.uGrow = sm.grow;
-    v.resDv.uI += glowStep(((0.55 + 0.45 * (e ? 1 : 0)) * dev.glowK * (1 - 0.5 * sm.kick)) - v.resDv.uI);
+    // the light in its tracks: brighter while it holds someone, a slow swell (0.3 Hz), dimming with the hive's power
+    pulseStep(dev, 0.3, f);
+    const held = coHeld(dev, e);
+    v.gdv.uI += glowStep(((0.3 + 0.45 * (held ? 1 : 0)) * dev.glowK * (1 - 0.5 * sm.kick) * (0.86 + 0.14 * Math.sin(dev.ph))) - v.gdv.uI);
+    v.veinDv.uGrow = sm.grow < 0.01 ? 0 : 0.04 + 0.96 * sm.grow;
     const ncr = cl(Math.round(fin(st.cr, 0)), 0, 9), gq = Math.round(sm.grow * 100);
     if (ncr !== v.crN || gq !== v.crG) {                                   // the crystals: as many clusters as st.cr, as big as the growth
       v.crN = ncr; v.crG = gq;
@@ -507,22 +1035,26 @@ KIND.cocoon = {
       v.crystals.instanceMatrix.needsUpdate = true;
       if (v.crystals.instanceColor) v.crystals.instanceColor.needsUpdate = true;
     }
-    // her face shows through an opening in the resin (an empty cocoon stands split open)
-    const m = D._model(e);
-    if (m) {
-      m.j.head.localToWorld(D._v[0].set(0, 3.3, -4.3));
-      const uf = v.resDv.uFace, uh = v.resDv.uHole, hs = m.s / 0.053;
-      uf.x = D._v[0].x; uf.y = D._v[0].y; uf.z = D._v[0].z; uf.w = 1;
-      uh.x = 0.2 * hs; uh.y = 0.24 * hs; uh.z = 0.2 * hs;
-      D._raise(m, 0.2 * dev.pwK);
-    } else {
-      const c = D._toWorld(dev, D._v[0].set(0, 1.05, -0.42)), uf = v.resDv.uFace;
-      uf.x = c.x; uf.y = c.y; uf.z = c.z; uf.w = 1;
-      v.resDv.uHole.set(0.3, 0.8, 0.3);
-    }
+    // the bands round her (or drawn back into the tracks); the light the shell throws on her
+    const m = coBands(D, dev, v, f, e);
+    if (m) D._raise(m, 0.2 * dev.pwK);
   },
   onFx(D, dev, v, m) { if (m.kind === 'hollow_crack') dev.sm.kick = 1; },
 };
+// the bands of a cocoon device as drawn (for the tests): each band's height, half-height, length, slab and fitted extents
+// [x0, x1, z0, z1] in the device's frame and its path's points; how far they reach; and the ribbons as written (pos: the
+// device-frame vertices, band after band, `rings` rings of np + 1 points each - the last a copy of the first)
+export function cocoonBands(dev) {
+  const Bd = dev && dev.vis && dev.vis.bands;
+  if (!Bd) return null;
+  const out = [];
+  for (let b = 0; b < CO_NB; b++) {
+    const pts = [];
+    for (let k = 0; k < CO_DENSE; k++) { const o = (b * CO_DENSE + k) * 3; pts.push([Bd.dense[o], Bd.dense[o + 1], Bd.dense[o + 2]]); }
+    out.push({ y: Bd.y[b], hb: Bd.hb[b], len: Bd.len[b], ext: Array.from(Bd.ext.slice(b * 4, b * 4 + 4)), slab: [Bd.sy0[b], Bd.sy1[b]], pts });
+  }
+  return { bands: out, reach: Bd.wrote, xin: Bd.xin, fitted: Bd.fitted, rings: CO_RINGS.slice(), np: CO_NP, pos: Bd.pos };
+}
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
 const CUFFS = ['elbowL', 'elbowR', 'kneeL', 'kneeR'];                   // wrists and ankles: the joints above them
@@ -2093,7 +2625,6 @@ export class DeviceVisuals {
     S.g.halo = merge([torus0(1, 0.08, [0, 0, 0], [Math.PI / 2, 0, 0], 6, 40),
       ...Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return sph0(0.073, [Math.cos(a), -0.035, Math.sin(a)], [1, 1.4, 1], 6, 5); })]);
     S.g.haloFar = torus0(1, 0.08, [0, 0, 0], [Math.PI / 2, 0, 0], 4, 20);
-    S.g.cocoon = xf(lathe0(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
     S.g.canopy = canopyGeo(1);
     S.g.bell = lathe0(BELL, 28);
     S.g.pod = lathe0(POD, 12);
