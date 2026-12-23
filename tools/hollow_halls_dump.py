@@ -128,10 +128,10 @@ def registry():
     return {"blocks": B.client_registry(), "stations": stations, "items": I.client_registry(), "clothes": C.client_templates()}
 
 
-def dump(out, size, doctrine, seed, at=AT, rot=0):
+def dump(out, size, doctrine, seed, at=AT, rot=0, plan=None):
     from sentient.hollow import hive_gen2 as G2
     t0 = time.time()
-    plan = G2.build_hive2(seed, doctrine, size)
+    plan = plan or G2.build_hive2(seed, doctrine, size)
     t1 = time.time()
     hive = hive_record(plan, seed, doctrine, size, at, rot)
     chunks = chunks_of(plan, hive)
