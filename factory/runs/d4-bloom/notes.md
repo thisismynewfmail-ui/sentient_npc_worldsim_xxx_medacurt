@@ -15,4 +15,5 @@
 - [x] pictures read, iterated (commit)
 - [x] docs page (commit)
 - [x] gates, owncheck, report, doc_delta, builder_report.json
-- [ ] live=True: NOT set (report.md, "Why live is still False")
+- [x] live=True (repair)
+- [x] repair: server findings, client remodel, page, gates, needs, report

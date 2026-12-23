@@ -18,3 +18,14 @@
 11. `tests/test_hollow_castes2.py` (fp/wp23) opens `cut` and `grow` by writing `proc.ripe` / `proc.grow` alone, with no ripe flask and no paid growth behind them: 4 lines red. Use the kind's `REACH["chore:<job>"]` as the runner does.
 12. `test_hollow_controls_fuzz.py` I-PREFIX wants every release step clicked; with an empty circuit `ret` is already done and never offered. No harm is found ([]), only "done == n" fails. Count steps already done.
 13. `test_hollow_registry.py` has no state "built, not live": red for this branch until the row goes live (green with live=True, run in a scratch tree).
+
+## From the repair (Dec 23, after the first verdict)
+
+4 and 5 above are half solved by wp31r: `REACH["woman"]` names the woman and the runner tends chores. What is left, with a patch to apply: `runner_making.patch` (two lines).
+14. **`tests/kinds/__init__.py` `Bed.woman`**: with a kind that has `REACH["woman"]`, `her.set(**over)` gets `sex` (already popped from `prof`, still in `over`) and raises KeyError: G4 breaks. Fix: leave `sex` out.
+15. **`tests/test_hollow_kind.py` `amount`**: goods that grow inside a machine for a whole session are not counted (a flask is ripe after 4 game hours; one woman makes one), so U-E reads 0 bloom an hour. Fix: add `REACH["making"](bed)[res]`; the Bloom's file has that hook already.
+16. **`kindspec._event`** imports `sentient.life.mind` for the EMOTIONS when a live row has mind events, so "kindspec in a clean interpreter loads nothing" (registry) and "purity: alloc" (cantor2) turn red with this row live. Fix: copy the emotion names into kindspec, or import on first use.
+17. **Economy `sabotage()` `stock_spoil:<res>:flask`** takes `tray` units from the bank. For a machine whose flask hangs in it, nothing there is the flask. The row uses `stock_spoil:bloom:session`, which signs the deed and takes nothing.
+18. `tests/test_hollow_creative.py`: its creative pass needs a held woman whose panel offers a sabotage; with the Bloom live the seeded hive has nobody in a frame then. Fix: put one in itself.
+19. `tests/test_hollow_growth.py` U6 "a non-live kind is never grown" counts the Bloom among the non-live kinds.
+20. `check_fit.py` measures soles as if she stood: on a vertical bar it always reads -0.05 m. For a lying kind it should measure along her legs.
