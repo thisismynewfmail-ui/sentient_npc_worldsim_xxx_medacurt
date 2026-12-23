@@ -3,7 +3,7 @@
 // lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, the cocoons' resin bands and geodes, the
 // loom's tendrils, the memory cloud and the halo fitted to her head, the open Hush Cradle, the organ's pipes, the great
 // wheel, the Maw's jaw, the bell, the vine, the skin vat, the niche and the dais - plus the treads of the hive's conveyor
-// belts and the swallowing gullets. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
+// belts and the intakes they end in. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
 // masks, the cocoon's bands and the throat sac follow their joints (the hub calls update after the people are posed).
 //
 // The manager (CLIENT 3.2-3.12): a record per device (dist, tier, deck, the looks, the slots), and one frame in a fixed
@@ -35,7 +35,7 @@
 import * as THREE from 'three';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
   xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips,
-  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing } from './biomech.js';
+  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing, pathArc } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
@@ -2513,6 +2513,76 @@ for (const k in KIND) KIND[k]._bcol = beaconCols(KIND[k].beacons);
 // what a kind's layoutOf may give for a device, each in the form of the kind's own field (the first n of each row numbers)
 const rowsOk = (A, n) => Array.isArray(A) && A.every((b) => Array.isArray(b) && b.length >= n && b.slice(0, n).every(Number.isFinite));
 
+// ------------------------------------------------------------------------------------------------- the belts' intake
+// What a belt ends in (block hollow_gullet), a machine let into the floor: a collar of old bone - a rim on four braces, a
+// second, inner rim, eighteen spokes leaning from one to the other over the works, each ending in a tooth over the opening
+// - and under it nine blades of black chitin, each turning on a pin in the collar: shut they lie over each other and meet
+// in the middle, open they lie back under the spokes and leave a shaft 0.49 m across (the block's own painting). Dry, hard
+// and still: it moves only when something comes in (_updateGullet). Metres, from the middle of the block's top; two draws
+const INTAKE = Object.freeze({ n: 9, pin: 0.34, r: 0.245, w: 0.2, span: 1.25, back: 0.14, turn: 0.78 });
+// one blade lying open, from its root past the pin (at angle 0) round to its point: a sector of a ring, a little hollow, a
+// keel along it, its inner edge the higher - so each blade's edge rides over the next one's back as they turn
+function intakeBlade(far = false) {
+  const { r: R, w, span, back } = INTAKE, nu = far ? 3 : 10, pos = [], nor = [], uv = [], idx = [];
+  // across it: a skirt, a bevel, the keel, a bevel, a skirt (the share of its width, the height there)
+  const sec = far ? [[0, 0], [0.46, 0.012], [1, -0.002]] : [[0, -0.006], [0, 0.002], [0.14, 0.0065], [0.46, 0.012], [0.86, 0.0055], [1, 0.001], [1, -0.006]];
+  const ang = (t) => -back + t * (span + back);
+  const at = (t, [u, h]) => {
+    const r = R + 0.01 * t * t + w * Math.sqrt(Math.max(0, 1 - t)) * (0.4 + 0.6 * Math.sin(Math.min(1, t / 0.24) * Math.PI / 2)) * u;
+    return [Math.cos(ang(t)) * r, 0.01 + 0.016 * (1 - u) + h * (1 - 0.5 * t) + 0.006 * t * t, Math.sin(ang(t)) * r];
+  };
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (d, e) => [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+  const V = (i) => pos.slice(i * 3, i * 3 + 3);
+  for (let j = 0; j < sec.length - 1; j++) {
+    const base = pos.length / 3, side = far ? 0 : j === 0 ? -1 : j === sec.length - 2 ? 1 : 0;
+    for (let i = 0; i <= nu; i++) {
+      const t = i / nu, tt = cl(t, 0.03, 0.96), a = ang(t), n = cross(sub(at(tt + 0.02, sec[j]), at(tt - 0.02, sec[j])), sub(at(tt, sec[j + 1]), at(tt, sec[j])));
+      const out = side ? [side * Math.cos(a), 0, side * Math.sin(a)] : [0, 1, 0], l = Math.hypot(...n) || 1, k = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 / l : 1 / l;
+      for (const e of [sec[j], sec[j + 1]]) { pos.push(...at(t, e)); nor.push(n[0] * k, n[1] * k, n[2] * k); uv.push(t * 0.45, e[0] * w); }
+    }
+    for (let i = 0; i < nu; i++) for (const T of [[0, 1, 2], [1, 3, 2]]) {
+      const [a, b, c] = T.map((v) => base + i * 2 + v), n = cross(sub(V(b), V(a)), sub(V(c), V(a)));
+      if (n[0] * nor[a * 3] + n[1] * nor[a * 3 + 1] + n[2] * nor[a * 3 + 2] < 0) idx.push(a, c, b); else idx.push(a, b, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+function intakeCollar(far = false) {
+  const { n, pin } = INTAKE, parts = [], P = (r, y, a) => [Math.cos(a) * r, y, Math.sin(a) * r];
+  const rim = (r, y, t, k, seg) => sweep(pathArc([0, y, 0], r, 0, TAU, 32), t, { closed: true, radial: far ? 3 : 6, nseg: far ? 18 : seg, profile: far ? undefined : FLAT(k) });
+  parts.push(rim(0.452, 0.01, 0.03, 0.72, 36), rim(0.264, 0.046, 0.012, 0.8, 32));
+  // two spokes between every two pins (the pins stand clear between them), thick at the rim, a claw at the inner end
+  for (let i = 0; i < 2 * n; i++) {
+    const a = (i + 0.5) / (2 * n) * TAU;
+    parts.push(sweep([P(0.455, 0.013, a + 0.03), P(0.415, 0.043, a), P(0.335, 0.056, a - 0.07), P(0.264, 0.052, a - 0.13), P(0.21, 0.04, a - 0.17)],
+      (t) => (t < 0.72 ? 0.0165 - 0.0065 * Math.sin(Math.min(1, t / 0.62) * Math.PI) : 0.0165 * (1 - (t - 0.72) / 0.28) + 0.0012),
+      { ts: far ? [0, 0.4, 1] : [0, 0.18, 0.4, 0.6, 0.72, 0.86, 1], radial: far ? 3 : 5, cap: !far, profile: far ? undefined : FLAT(0.75), up: [0, 1, 0] }));
+  }
+  if (!far) for (let i = 0; i < n; i++) parts.push(cyl0(0.0095, 0.0135, 0.022, 7, P(pin, 0.036, i / n * TAU)));
+  // the braces that carry it, out to the block's corners, a knot of bone at the end of each
+  for (let i = 0; i < 4; i++) {
+    const a = (i + 0.5) / 4 * TAU;
+    parts.push(sweep([P(0.44, 0.01, a), P(0.54, 0.02, a + 0.02), P(0.645, 0.009, a)], (t) => 0.024 - 0.01 * t, { ts: far ? [0, 1] : [0, 0.3, 0.65, 1], radial: far ? 3 : 6, profile: far ? undefined : FLAT(0.7), up: [0, 1, 0] }));
+    if (!far) parts.push(boneKnot(P(0.634, 0.004, a), 0.028, { seed: 11 + i, q: 0.6 }));
+  }
+  return mergeX(parts);
+}
+// the nine blades o of the way open (0 shut, 1 lying back under the spokes), each turned about its pin: nothing grows,
+// shrinks or bends
+function intakeSet(mesh, o, M) {
+  const { n, pin, turn } = INTAKE;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, A = a + turn * (1 - o), c = Math.cos(A), s = Math.sin(A);
+    mesh.setMatrixAt(i, M.set(c, 0, -s, pin * (Math.cos(a) - c), 0, 1, 0, 0, s, 0, c, pin * (Math.sin(a) - s), 0, 0, 0, 1));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
 // ------------------------------------------------------------------------------------------------- the manager
 const LIGHT_OFF = [0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1, 0];    // the six cells a device's light is sampled at
 // the Looks every kind gets (panel.LOOKS_COMMON, audit 2 #4): what the player sees and hears of the device, from its cfg -
@@ -2541,7 +2611,8 @@ export class DeviceVisuals {
     this.devs = new Map();             // 'x,y,z' -> a device as this browser knows it (and its visuals once built)
     this._list = [];                   // the same devices in an array (the frame walks it: no iterator a frame)
     this.beltChunks = new Map();       // 'cx,cz' -> the belts of a chunk and their tread
-    this.gullets = new Map();          // 'x,y,z' -> a gullet
+    this.gullets = new Map();          // 'x,y,z' -> an intake at a belt's end
+    this._items = []; this._nItems = 0;     // the things lying or riding about, as entities.js draws them (listed only where there are intakes)
     this.time = 0;
     this.frameN = 0;
     this._valT = 0;
@@ -2592,6 +2663,7 @@ export class DeviceVisuals {
     this._gulletValEach = (gu) => {
       const w = this.game.world, p = this.game.player, id = w.get(gu.pos[0], gu.pos[1], gu.pos[2]);
       if (id === -1 ? (p && p.pos && Math.hypot(gu.pos[0] - p.pos[0], gu.pos[2] - p.pos[2]) > 200) : id !== this.gulletId) this._removeGullet(gu.key);
+      else if (gu.vis) { const L = this._lightAt(gu.pos[0], gu.pos[1] + 1, gu.pos[2], gu.vis.light); gu.vis.dv.uLL.set(L[0], L[1], this.powerNear(gu.pos[0], gu.pos[1], gu.pos[2])); }
     };
     this._cutY = Infinity;
     this._onBlock = this._onBlock.bind(this);
@@ -2670,8 +2742,8 @@ export class DeviceVisuals {
     S.g.glyphBand = cyl0(1.05, 1.05, 0.3, 48, [0, 0, 0], [0, 0, 0], true);
     S.g.glyphDisc = new THREE.RingGeometry(0.42, 0.82, 48, 1).rotateX(-Math.PI / 2);
     S.g.tread = new THREE.PlaneGeometry(0.96, 1).rotateX(-Math.PI / 2);
-    S.g.lips = torus0(0.33, 0.085, [0, 0, 0], [Math.PI / 2, 0, 0], 8, 24);
-    S.g.throatDisc = new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2);
+    S.g.intake = intakeCollar(); S.g.intakeFar = intakeCollar(true);
+    S.g.intakeBlade = intakeBlade(); S.g.intakeBladeFar = intakeBlade(true);
     S.g.ember = new THREE.PlaneGeometry(0.5, 0.5);
     S.g.rod = cyl0(0.018, 0.018, 0.09, 6, [0, 0, 0]);
     // the panes' and glyphs' cells in texture space: a pane is 1/8 of the atlas; the band wraps three glyph strips round
@@ -2920,7 +2992,7 @@ export class DeviceVisuals {
           dev.miss = dev.gone = 0;
           if (!dev.fSet) this._place(dev);
         } else if (cl === 2) belts.push([x, y, z, c.meta[i] & 3]);
-        else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, ph: Math.random() * TAU }); }
+        else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
       }
       this._setBelts(c.cx, c.cz, belts);
     } catch (err) { this._fail('chunk', err); }
@@ -2932,7 +3004,7 @@ export class DeviceVisuals {
     try {
       const cl = this.cls[id] || 0, co = this.cls[old] || 0, key = x + ',' + y + ',' + z;
       if (cl === 2 || co === 2) this._beltsDirty(x >> 4, z >> 4);
-      if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, ph: Math.random() * TAU }); }
+      if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
       else if (this.gullets.has(key)) this._removeGullet(key);
       if (cl === 1) {
         const kind = this.kindOf.get(id), t = this.game.world.getTile(x, y, z);
@@ -3079,6 +3151,7 @@ export class DeviceVisuals {
     const at = fxPlaces(m);
     if (!at.length) return;
     if (m.kind === 'hollow_heart') this.sig.shock = 1;                    // (the hub signal: the Heart's shock, CLIENT 3.3)
+    else if (m.kind === 'hollow_gulp') this._gulletGulp(at[0]);           // (an intake has taken what a belt brought)
     const told = [];
     for (const [x, y, z] of at) {
       let best = null, bd = 16;
@@ -3222,11 +3295,14 @@ export class DeviceVisuals {
   // lists kept per anchor and stamped with the frame (nothing made once each anchor has its list); and the Hollow at work
   _indexOcc() {
     const ents = this.game.entities;
+    this._nItems = 0;
     if (!ents || !ents.map) return;
     ents.map.forEach(this._occEach);
+    for (let i = this._nItems; i < this._items.length && this._items[i]; i++) this._items[i] = null;     // (none kept past its time)
   }
   _occEach(e) {
     const s = e.last;
+    if (s && s.type === 'item' && this.gullets.size) { this._items[this._nItems++] = e; return; }
     const h = s && s.hold;
     if (h && Array.isArray(h.at) && h.at.length >= 3) this._index(this._occ, e, h.at, fin(h.s, 0));
     const td = s && s.tend;
@@ -3916,6 +3992,10 @@ export class DeviceVisuals {
     bc.vis = null;
   }
 
+  // an intake: shut and still but for what comes in. A thing riding toward it opens it as it draws near (gu.item); the
+  // server takes the thing at the rim (hollow_gulp: _gulletGulp), and from there its own mesh goes on: into the middle, down
+  // through the open blades, gone below the floor; then it shuts. Each blade turns on its pin, a third of a second to open,
+  // half of one to shut; nothing here glows, breathes or changes its size
   _updateGullet(gu, f, cam) {
     const [x, y, z] = gu.pos;
     const dist = Math.hypot(x + 0.5 - cam.position.x, y + 1 - cam.position.y, z + 0.5 - cam.position.z);
@@ -3925,24 +4005,80 @@ export class DeviceVisuals {
       if (dist > 64 || !this.game.world || this.game.world.get(x, y, z) !== this.gulletId) return;
       const g = new THREE.Group();
       g.position.set(x + 0.5, y + 1, z + 0.5);
-      const pw = this.powerNear(x, y, z);
-      const L = this._lightAt(x, y + 1, z, [0, 0]);
-      const dv = { uLL: new THREE.Vector3(L[0], L[1], pw), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 };
-      const lips = this._mesh(this.S.g.lips, this.S.m.flesh, dv, g);
-      const throat = this._mesh(this.S.g.throatDisc, this.S.m.throat, dv, g);
-      throat.position.y = 0.006;
+      const light = this._lightAt(x, y + 1, z, [0, 0]);
+      const dv = { uLL: new THREE.Vector3(light[0], light[1], this.powerNear(x, y, z)), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 };
+      const far = dist > 24, collar = this._mesh(far ? this.S.g.intakeFar : this.S.g.intake, this.S.m.bone, dv, g);
+      const blades = new THREE.InstancedMesh(far ? this.S.g.intakeBladeFar : this.S.g.intakeBlade, this.S.m.chitin, INTAKE.n);
+      blades.userData.dv = dv; blades.onBeforeRender = APPLY; blades.frustumCulled = false;
+      g.add(blades);
       this.group.add(g);
-      gu.vis = { grp: g, lips, dv };
+      gu.open = 0;
+      intakeSet(blades, 0, this._m);
+      gu.vis = { grp: g, collar, blades, dv, light, far };
     }
-    const adm = this.game.admin;
-    gu.vis.grp.visible = dist <= 72 && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
-    // a slow swallow: the lips close a little and open again every four seconds or so
-    gu.ph = (gu.ph + f.dt * TAU / 4.2) % TAU;
-    const sq = Math.max(0, Math.sin(gu.ph)) ** 2;
-    gu.vis.lips.scale.set(1 - 0.08 * sq, 1 + 0.3 * sq, 1 - 0.08 * sq);
+    const v = gu.vis, adm = this.game.admin;
+    v.grp.visible = dist <= 72 && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
+    if (v.far ? dist < 22 : dist > 26) { v.far = !v.far; v.collar.geometry = v.far ? this.S.g.intakeFar : this.S.g.intake; v.blades.geometry = v.far ? this.S.g.intakeBladeFar : this.S.g.intakeBlade; }
+    if (dist < 40) {
+      // the nearest thing on its way here (one that lies still beside it opens nothing: only what moves carries its speed)
+      let it = null, bd = 1.35;
+      for (let i = 0; i < this._nItems; i++) {
+        const e = this._items[i], p = e.pos, u = e.last.v;
+        if (!Array.isArray(p) || !Array.isArray(u) || Math.abs(p[1] - y - 1) > 1.3) continue;
+        const dx = x + 0.5 - p[0], dz = z + 0.5 - p[2], d = Math.hypot(dx, dz);
+        if (d < bd && u[0] * dx + u[2] * dz > 0.05) { bd = d; it = e; }
+      }
+      if (it) { gu.item = it; gu.hold = 0.5; }
+    }
+    if (gu.fall) this._gulletFall(gu, f.dt);
+    if (gu.fall) gu.hold = 0.25;
+    gu.hold = Math.max(0, gu.hold - f.dt);
+    if (gu.hold <= 0) gu.item = null;
+    const o = cl(gu.open + (gu.hold > 0 ? f.dt / 0.33 : -f.dt / 0.5), 0, 1);
+    if (o !== gu.open) { gu.open = o; intakeSet(v.blades, o * o * (3 - 2 * o), this._m); }
+  }
+  // hollow_gulp: the server has taken what rode onto the intake here (or within a cell of it) - the thing's own mesh is
+  // borrowed (its shapes are shared, not copied) to be drawn on from where it is once the entity is gone
+  _gulletGulp(p) {
+    let gu = null, bd = 1.6;
+    this.gullets.forEach((q) => { const d = Math.hypot(q.pos[0] + 0.5 - p[0], q.pos[2] + 0.5 - p[2]); if (q.vis && d < bd && Math.abs(q.pos[1] + 1 - p[1]) < 1.6) { bd = d; gu = q; } });
+    if (!gu) return;
+    gu.hold = Math.max(gu.hold, 0.5);
+    const e = gu.item, m = e && e.obj && e.model && e.model.group;
+    if (!m || gu.fall) return;
+    const o = new THREE.Group();
+    o.add(m.clone());
+    o.visible = false;
+    o.position.copy(e.obj.position); o.quaternion.copy(e.obj.quaternion);
+    this.group.add(o);
+    gu.fall = { o, e, t: 0, vy: 0, on: false };
+  }
+  _gulletFall(gu, dt) {
+    const F = gu.fall, E = this.game.entities, p = F.o.position, cx = gu.pos[0] + 0.5, cy = gu.pos[1] + 1, cz = gu.pos[2] + 0.5;
+    F.t += dt;
+    if (!F.on) {
+      // the entity still stands (the snapshot without it is a tenth of a second behind the effect): follow it, unseen
+      if (E && E.map && E.map.get(F.e.id) === F.e && F.t < 0.6) { p.copy(F.e.obj.position); F.o.quaternion.copy(F.e.obj.quaternion); return; }
+      if (F.t >= 0.6) { this._gulletDrop(gu); return; }
+      F.on = true; F.o.visible = true;
+    }
+    // over the rim at the belt's pace, then down
+    const dx = cx - p.x, dz = cz - p.z, d = Math.hypot(dx, dz), go = Math.min(d, 1.5 * dt);
+    if (d > 1e-4) { p.x += dx / d * go; p.z += dz / d * go; }
+    if (d < 0.14) F.vy -= 9.8 * dt;
+    p.y += F.vy * dt;
+    F.o.rotation.y += 1.5 * dt;
+    if (p.y < cy - 0.45 || F.t > 2.5) this._gulletDrop(gu);
+  }
+  _gulletDrop(gu) {
+    const F = gu.fall;
+    gu.fall = null;
+    if (!F) return;
+    this.group.remove(F.o);
+    F.o.traverse((q) => { if (q.geometry) q.geometry.dispose(); });      // (the item's own shapes, drawn a moment past it: let go of again)
   }
   _removeGullet(key) { const gu = this.gullets.get(key); if (!gu) return; this.gullets.delete(key); this._freeGullet(gu); }
-  _freeGullet(gu) { if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis = null; }
+  _freeGullet(gu) { this._gulletDrop(gu); if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis.blades.dispose(); gu.vis = null; gu.open = 0; }
 
   // ---------------------------------------------------------------------------------------------- lamps (CLIENT 2.5)
   // the six nearest lamps (kinds with `lamp(D, dev, out)`: the Vigils) within 40 m light every device surface (uLamps):

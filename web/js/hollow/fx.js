@@ -466,6 +466,9 @@ export class HollowFx {
       this._sparks(at, 26, col, 1.7, 0.7, [0, 1.2, 0], 0.9, 2.5);
       this._sparks(at, 8, 0xffffff, 0.5, 1.3, [0, 1, 0], 0.6, -0.4, 0.05);
       if (snd && au.hollowGem) au.hollowGem(loud, pitch);
+    } else if (k === 'hollow_gulp') {
+      // a belt's intake takes a thing: the dry clicks of its blades (devices.js draws it: the iris, the thing going down)
+      if (snd && au.hollowIris) au.hollowIris(loud * 0.5);
     } else if (k === 'hollow_beam') {
       // the sweep (once, whether this or the ship's own eyes saw the beam open first: ufo.js)
       const ship = this.hub && this.hub.ufos && this.hub.ufos.find ? this.hub.ufos.find(m.ufo) : null;
