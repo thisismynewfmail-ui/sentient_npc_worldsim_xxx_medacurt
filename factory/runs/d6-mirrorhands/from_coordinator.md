@@ -11,3 +11,7 @@
 5. LESSONS 110-138. 137: a machine that has a person in it, not a seat with ornaments: raw goods in, making in stages, the piece leaving must be SEEN. 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the
    loading arms that are coming; the tray shows its true number of pieces.
 6. Merge factory-next edca05b or newer; NOT 4d83f02, b7de72e, f8acb99 (they did not parse). Faults you worked round may be repaired there: LESSONS 128-136.
+
+## Dec 23, 12:05 UTC (binding)
+7. factory-next is at ecde7dd. The blocks under the factory's models are no longer drawn (kitc ead6726): a seat, cushion, back or step must be the MODEL's own: see the end of F/runs/kitc/READY.md, and look at the pictures again after
+   merging. New too: f.rt (the server's clock), D.wave (a wave of light through the deck's conduits); seams of a stopped machine go down by themselves.
