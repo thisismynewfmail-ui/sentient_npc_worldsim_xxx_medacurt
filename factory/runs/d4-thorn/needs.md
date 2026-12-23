@@ -19,7 +19,12 @@
   the woman in the world never ticks at all, and I-PREFIX says "out after 1 of its steps ... no worse ([])". Reproduction: `PYTHONHASHSEED=0..3 python3 -B tests/test_hollow_controls_fuzz.py --kinds thorn`.
   Fix: in `Walker.__init__`/`advance` set `w.ahold_rt["par"] = H.s.tick_n & 1`, or add 1 to `tick_n` and call `update_held` twice.
 
-- `tests/test_hollow_kind.py` `u5` (wp31r): "it makes <res>" asks every stock in `makes` for a whole unit within 48 game hours of a new, undosed woman. A row that says 0.0 (by the event: U-E
-  treats it so, `records_made` skips it) can need longer: the Thorn's first press is due five days after the first dose, so `FAIL U5 it makes serum: 0.000 in 48 game hours` is red by design.
-  Reproduction: `test_hollow_kind.py --kind thorn --only U5`. Proposed fix: skip where `makes[res] == 0.0`, or call `REACH["makes:<res>"]` first. The Thorn's own check `_press` counts the serum
-  from the press to the rack (3 x titre doses, within 2 %).
+- (Settled: the runner's U5 on makes by the event; green since fp/wp31r 9c9975f.)
+
+## For everyone, on factory-next edca05be (added by d4-thorn)
+- **Registry, red for every live kind with a mind**: `sentient/hollow/kindspec.py` imports `EMOTIONS` from `..life.mind` when it checks a live row's events (20e7e083); the suite says "kindspec in a clean interpreter
+  loads nothing of the game but its rows (extra: sentient.core, sentient.life...)". Seen with the Thorn live. Not seen on factory-next without a live factory kind. Fix: let the suite allow life.mind, or read the names without importing them.
+- **The lock's key in the browser stays live when the lock's state is "none"**: `web/js/hollow/widgets.js`, the lock widget ("Try the rings"). `panel.lock_state` says `st: "none"` with a `why` while the lock verb's own `when` refuses,
+  and the browser still sends the act. Reproduction: `test_hollow_panel_kind.py --kind thorn` -> "every control pressed ... ('glyph', None, 'not offered')". Any device lock that is a later step of a sequence. Fix: grey the key and show `why` at "none".
+- **`tests/test_hollow_panel_kind.py` cannot reach a verb that needs a state**: `drive()` acts every release step at once, so the woman is out about 70 clock s after she sat; "never offered" follows for `gall` (a fever over 37.2),
+  `skip` (its own `warm=60` lies past the prick at 45 s), `vials` (a vial in the rack), `flood` (a press). `test_hollow_kind.py` U6 acts all four through `REACH["verb:..."]`. Fix: use the same REACH.
