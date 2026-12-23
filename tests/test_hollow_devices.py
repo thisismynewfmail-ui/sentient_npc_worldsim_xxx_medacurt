@@ -272,8 +272,8 @@ try {
     if (!d.vis) continue;
     for (const o of [...d.vis.grp.children, ...d.vis.att.children, ...d.vis.grp.children.flatMap((c) => c.children || [])]) {
       const dv = o.userData && o.userData.dv;
-      if (dv) for (const key of ['uI', 'uGlowI', 'uInner']) if (typeof dv[key] === 'number') watch.push([d.kind + '.' + key, dv, key]);
-      if (o.isInstancedMesh && o.instanceColor && o.material.blending === THREE.AdditiveBlending) watch.push([d.kind + '.instances', o.instanceColor.array, null]);
+      if (dv) for (const key of ['uI', 'uGlowI', 'uInner']) if (typeof dv[key] === 'number') watch.push([d.kind + '.' + key, dv, key, d]);
+      if (o.isInstancedMesh && o.instanceColor && o.material.blending === THREE.AdditiveBlending) watch.push([d.kind + '.instances', o.instanceColor.array, null, d, dv]);
     }
   }
   const prev = watch.map(([, ref, key, , dv]) => (key ? ref[key] : Float32Array.from(ref, (v) => v * (dv && typeof dv.uI === 'number' ? dv.uI : 1))));
@@ -710,6 +710,13 @@ def main():
         check(a["materials"] == 0 and a["geometries"] == 0, "no material or geometry is made while devices animate (%s)" % a)
         fl = res["flash"]
         check(fl["watched"] > 30 and fl["maxDelta"] <= 0.25, "no glow changes by more than 0.25 in a frame, even as the hive's power fails (%s)" % fl)
+        dk = res["dark"]
+        check(dk["n"] > 40 and dk["lit"] > 20 and not dk["left"] and dk["lamps"] > 0.2 and dk["lampsBroken"] <= 0.1,
+              "broken, a machine goes dark: none of the %d lights its meshes carry (%d lit) is left above a tenth, nor its lamps (%s, then %s; left %s)"
+              % (dk["n"], dk["lit"], dk["lamps"], dk["lampsBroken"], dk["left"][:4]))
+        check(not dk["lost"], "... mended, it has them all back (%s)" % dk["lost"][:4])
+        check(dk["beacon"] > 0.8 and dk["beaconBroken"] <= 0.1, "... so do its far lights, whatever its kind says they should be (%s, then %s)" % (dk["beacon"], dk["beaconBroken"]))
+        check(dk["dead"]["built"] and dk["dead"]["most"] <= 0.1, "... and one that is come upon broken was never lit (%s)" % dk["dead"])
         d = res["dispose"]
         check(d["groupGone"] and d["devs"] == 0 and not d["errors"], "everything is disposed (%s)" % d)
 
@@ -756,6 +763,7 @@ def main():
     else:
         so = res["sound"]
         check(so["voices"] == 3 and so["gain"] > 0, "the organ sounds a chord of one voice per singer (%s voices, gain %s)" % (so["voices"], so["gain"]))
+        check(so["brokenGain"] == 0, "... and falls silent when it is broken (gain %s)" % so["brokenGain"])
         check(so["sounding"] == so["nearest"] and len(so["sounding"]) == 3, "only the nearest three devices sound (%s of %s)" % (so["sounding"], so["nearest"]))
         check(so["shots"]["burst"] > 10 and so["shots"]["tone"] > 1 and so["shots"]["creak"] == 0 and 1 <= so["creaks"] <= 3,
               "the gland's slow pulse, the wheel's ratchet and the cocoon's creak play (%s, %s creaks)" % (so["shots"], so["creaks"]))
@@ -784,13 +792,6 @@ def main():
         check(a["expired"] == {"label": "Unclamp her", "sent": 0}, "... a first click forgotten after 3 s (%s)" % a["expired"])
         check(a["jamSent"] == 0, "a disabled action sends nothing")
         c = res["panelCfg"]
-        dk = res["dark"]
-        check(dk["n"] > 40 and dk["lit"] > 20 and not dk["left"] and dk["lamps"] > 0.2 and dk["lampsBroken"] <= 0.1,
-              "broken, a machine goes dark: none of the %d lights its meshes carry (%d lit) is left above a tenth, nor its lamps (%s, then %s; left %s)"
-              % (dk["n"], dk["lit"], dk["lamps"], dk["lampsBroken"], dk["left"][:4]))
-        check(not dk["lost"], "... mended, it has them all back (%s)" % dk["lost"][:4])
-        check(dk["beacon"] > 0.8 and dk["beaconBroken"] <= 0.1, "... so do its far lights, whatever its kind says they should be (%s, then %s)" % (dk["beacon"], dk["beaconBroken"]))
-        check(dk["dead"]["built"] and dk["dead"]["most"] <= 0.1, "... and one that is come upon broken was never lit (%s)" % dk["dead"])
         msgs = c["msgs"]
         check(2 <= c["times"] <= 4 and msgs[0] == [0.55, False, "10,40,10"] and msgs[-1] == [0.85, True, "10,40,10"] and all(not m[1] for m in msgs[:-1]),
               "a dragged setting: sent at once, then at most every 160 ms, and a final one on release (%s)" % msgs)
@@ -832,4 +833,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-        check(so["brokenGain"] == 0, "... and falls silent when it is broken (gain %s)" % so["brokenGain"])
