@@ -396,16 +396,15 @@ async function main() {
       await page.evaluate(() => { window.__notes.length = 0; });
       await page.evaluate((m) => window.__boot.game.link.send(m), { t: 'hollow_admin', op: 'hive_found', pos: tr.pos, here: tr.here, size: size || undefined, doctrine: doctrine || undefined });
       const tf = Date.now();
-      for (;;) {
-        const d = await dbg();
-        hive = d.hives.find((h) => !before.has(h.id)) || null;
-        if (hive) break;
-        const ns = await page.evaluate(() => window.__notes.map((x) => x[1]));
-        const refused = ns.find((t) => /No hive (can|could) grow/.test(t));
-        if (refused) { notes.push(`founding ${tr.where} refused: ${refused}`); break; }
-        if (Date.now() - tf > 300000) { notes.push(`founding ${tr.where} did not finish in 300 s`); break; }
-        await sleep(2000);
+      let a = null;
+      while (!a) {
+        const said = await page.evaluate(() => window.__notes.map((x) => x[1]));
+        a = C.foundAnswer(said, (await dbg()).hives.filter((h) => !before.has(h.id)), FOUND, Date.now() - tf);
+        if (!a) await sleep(2000);
       }
+      if (a.error) throw new Error(`founding ${tr.where}: ${a.error}\n` + log.slice(-2000));
+      if (a.refused) notes.push(`founding ${tr.where} refused: ${a.refused}`);
+      hive = a.hive || null;
       console.log(hive ? `founded ${tr.where} in ${Math.round((Date.now() - tf) / 1000)} s` : notes[notes.length - 1]);
       if (hive) { found = { size, doctrine, here: tr.here, where: tr.where, tries: tries.indexOf(tr) + 1, seconds: Math.round((Date.now() - tf) / 1000), got: { size: hive.size, doctrine: hive.doctrine } }; break; }
     }

@@ -394,6 +394,9 @@ o.content = C.CONTENT_GATE;
 o.gpuWords = [undefined, true, 'auto', 'on', 'off', 'yes'].map((v) => C.parseGpu(v));
 const S = ['small', 'medium', 'large'], D = ['harvest', 'labor'];
 o.found = ['medium:labor', 'medium', ':labor', true, 'huge:labor', 'medium:labour', 'medium:labor:x', 'labor'].map((v) => { const f = C.parseFound(v, S, D); return f.error ? 'refused' : [f.size, f.doctrine]; });
+const H1 = { id: 'h1', name: 'the Still Choir', size: 'large', doctrine: 'harvest' }, H2 = { id: 'h2', name: 'the Low Loom', size: 'medium', doctrine: 'labor' };
+o.answers = [[[], [], 400], [[], [H1], 10], [[], [H1, H2], 10], [['The Still Choir grew near Domona.'], [H2, H1], 10], [['No hive could grow there.'], [H1], 10], [[], [H1], 1801]]
+  .map(([said, fresh, sec]) => { const a = C.foundAnswer(said, fresh, { size: 'medium', doctrine: 'labor' }, sec * 1000); return a && (a.hive ? a.hive.id : a.refused || (a.error ? 'error' : '?')); });
 // ---- a sheet's rows on readable pictures: the holds' rows of this tree and with every wave's, pairs over a last row, few wide rows
 o.pages = [[19, 660, 316], [95, 660, 316], [2, 880, 316], [40, 480, 276, 276], [3, 3000, 2400], [0, 660, 316]].map(([n, w, h, foot]) => { const p = C.pagesOf(n, w, h, foot);
   return { n, across: p.across, pages: p.pages, w: p.across * w, h: Math.max(0, ...p.pages.map(([a, b]) => Math.ceil((b - a) / p.across) * h)) + (foot || 0) }; });
@@ -535,6 +538,9 @@ def units_checks(o):
     check([w.get("gpu", "refused") for w in o["gpuWords"]] == ["auto", "on", "auto", "on", "off", "refused"], "--gpu: none is auto, a bare one on, a word it does not know refused (%s)" % o["gpuWords"])
     check(o["found"] == [["medium", "labor"], ["medium", None], [None, "labor"], [None, None], "refused", "refused", "refused", "refused"],
           "--found: size:doctrine, either alone, or neither (the server's roll); any other word refused (%s)" % o["found"])
+    check(o["answers"] == [None, None, "h2", "h1", "No hive could grow there.", "error"],
+          "a founding: waited for while the server has not answered (6 min 40 s), the world's own roll not taken for it, the hive asked for taken, or the one its "
+          "notice names; a refusal told, no answer in half an hour an error (%s)" % o["answers"])
     pg = o["pages"]
     check(all([i for a, b in p["pages"] for i in range(a, b)] == list(range(p["n"])) for p in pg) and all(p["w"] <= o["read"] and p["h"] <= o["read"] for p in pg if p["w"] < 3000)
           and [(p["across"], len(p["pages"])) for p in pg] == [(3, 1), (3, 5), (1, 1), (4, 2), (1, 3), (1, 0)],

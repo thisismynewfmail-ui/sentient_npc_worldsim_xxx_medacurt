@@ -251,6 +251,16 @@ export function foundWords(root) {
   const [sizes, doctrines] = JSON.parse(r.stdout);
   return { sizes, doctrines };
 }
+// What has come of a founding the server was asked for: {hive}, {refused: its reason}, {error} (nothing in `limit` ms), or null:
+// the job is still in hand. Every job ends in one notice ("... grew near ...", or "No hive can grow there: ..."), and its work
+// is a few milliseconds of each tick (manager.py), so a busy machine needs minutes for it: to give it up after a few and ask
+// beside another town only grows a second hive behind it. fresh: the hives the world has now that it had not when it was
+// asked - one of another size or doctrine that no notice names is the world's own roll at work, not the answer.
+export function foundAnswer(notices, fresh, { size, doctrine }, ms, limit = 1800000) {
+  const said = (re) => notices.find((t) => re.test(t)), grew = (said(/ grew near /) || '').toLowerCase(), no = said(/No hive (can|could) grow/);
+  const hive = (grew && fresh.find((h) => grew.startsWith(String(h.name).toLowerCase()))) || fresh.find((h) => (!size || h.size === size) && (!doctrine || h.doctrine === doctrine));
+  return hive ? { hive } : no ? { refused: no } : ms > limit ? { error: `the server gave no answer in ${Math.round(limit / 60000)} min` } : null;
+}
 
 // ---------------------------------------------------------------------------------------------- a unit in the picture
 // Where the unit of a chore picture stands and what it does there (CLIENT 10.2: "a true-form unit at the kind's first
