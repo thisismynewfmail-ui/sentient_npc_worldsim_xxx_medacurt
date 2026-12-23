@@ -1,15 +1,15 @@
 // The Shelf Ward (docs/hollow-kinds/shelfward.md; WP-D3.3, CLIENT 6.3): one tier of the ward, twenty metres of it, one animal lying
-// along the wall: a rib cage on its side. Eleven vertebral piers root in the floor and send their ribs over the ten niches
-// the hall has cut in its stone (LAYOUT 4.8: two metres apart, a metre wide, two high, two deep), so that every niche is a
-// pointed arch of two half ribs that meet in a knot; a feed tendon crawls along under the catwalk above and a slow bulge
+// along the wall: a rib cage on its side. Eleven spines root in the floor and close their ribs on the frames of the ten niches
+// the hall has cut in its stone (LAYOUT 4.8: two metres apart, a metre wide, two high, two deep), every one a pointed
+// arch, black, tied at its tip in a knot of bone; a feed tendon crawls along under the catwalk above and a slow bulge
 // travels in it. In the middle of the tier one pier is hollow, and the mainspring lies open in it like a snail in its shell.
 //
 // WHAT EACH PART SHOWS: a grille's bars - st.g, its lean - st.jam; the spring's ribs drawn in or splayed, the beads lit round
 // it - st.w, st.bled; the embers under the lip and high in each niche - st.lamp; the beads that fall in a niche - st.sp; the
-// tremble of the shut bars - st.dq; the glyph over each niche - st.clue; a sprung floor gives under the feet of a woman who
-// walks on it. No part is there that shows nothing or holds nothing.
+// tremble of the shut bars - st.dq; the glyph over each niche - st.clue; the ratchet's twitch - how many of
+// them walk. No part is there that shows nothing or holds nothing.
 import * as THREE from 'three';
-import { c01, sweep, box, mergeX, webbing, ribBand, rootFlare, boneKnot, tendonWrap, pathArc } from './biomech.js';
+import { c01, sweep, box, mergeX, webbing, boneKnot, tendonWrap, pathArc } from './biomech.js';
 import { TAU } from './anchors.js';
 import { glowStep, pulseStep, rowSeats } from './kinds_common.js';
 
@@ -25,20 +25,22 @@ const px = (j) => X0 - 1 + j * PITCH;                        // pier j (0..10) s
 const bend = (j) => 0.05 * Math.sin(j * 2.3 + 1);
 const MID = 5;                                               // the hollow pier
 const pier = (j) => [[px(j) + bend(j) * 0.5, 0, FACE - 0.1], [px(j) + bend(j), 0.55, FACE - 0.15], [px(j) - bend(j) * 0.6, 1.15, FACE - 0.13], [px(j) - bend(j), 1.7, FACE - 0.13]];
-// a rib from pier j over niche i: out of the spine, round the mouth, to the tip
-function rib(j, i) {
-  const s = i < j ? -1 : 1, T = tip(i), h = ARCH[i][2], x = px(j);
-  return [[x + s * 0.06, h - 0.2, FACE - 0.13], [x + s * 0.3, h + 0.02, FACE - 0.2], [x + s * 0.52, h + 0.26, FACE - 0.2], [x + s * 0.8, TOP - 0.3, FACE - 0.17], T];
+// the frame of a mouth, one side of it: black, from the lip up its edge and over to the tip
+function frame(j, i) {
+  const s = i < j ? -1 : 1, x = nx(i), h = ARCH[i][2], T = tip(i);
+  return [[x - s * 0.53, 0, FACE - 0.05], [x - s * 0.5, 0.55, FACE - 0.1], [x - s * 0.52, h, FACE - 0.13], [x - s * 0.36, h + 0.5 * (T[1] - h), FACE - 0.15], T];
 }
-// the mouth's jamb under it, from the floor to the rib
-function jamb(j, i) {
-  const s = i < j ? -1 : 1, x = px(j), h = ARCH[i][2];
-  return [[x + s * 0.44, 0, FACE - 0.05], [x + s * 0.5, 0.5, FACE - 0.1], [x + s * 0.47, h + 0.18, FACE - 0.13]];
+// where the ribs of pier j leave its spine and how far down the frame each one closes: [at the spine, on the frame]
+const RIBS = [[0.6, 0.2], [0.98, 0.6], [1.34, 0.98], [1.72, 1.36]];
+function rib(j, i, k) {
+  const s = i < j ? -1 : 1, x = px(j), [y0, y1] = RIBS[k], w = 0.03 * ((i * 3 + j + k) % 3);
+  const h = ARCH[i][2], T = tip(i), over = Math.max(0, (y1 - h) / (T[1] - h)), xe = nx(i) - s * (0.51 - 0.4 * over * over);
+  return [[x + s * 0.03, y0, FACE - 0.17], [x + s * 0.2, y0 + 0.07 + w, FACE - 0.3], [(x + xe) / 2 + s * 0.17, y0 - 0.06 + w, FACE - 0.31], [xe, y1 + w, FACE - 0.15]];
 }
 const BAR_Z = FACE + 0.06, RISE = 1.86;                      // the grille's plane, a hand behind the wall's face
 const BAR_X = [-0.44, -0.265, -0.1, 0.1, 0.265, 0.44];        // (wide enough in the middle for a face, at the sides for a hand)
 const HUB = [0, 1.02, FACE - 0.2], SPRING = 14, BEADS = 12;   // the mainspring's shell, on the hollow pier
-const NG = N, ND = BEADS + N * 2;
+const NG = N, SLITS = BEADS + N * 2, ND = SLITS + N * 2;   // (beads: round the shell, falling in the niches, the slits of light)
 
 function shapes(g) {
   if (g.shwGrille) return;
@@ -49,17 +51,16 @@ function shapes(g) {
       const x = BAR_X[b], top = 1.84 - Math.abs(b - 2.5) * 0.09;
       out.push(sweep([[x, 0, 0], [x * 1.04, 0.62, -0.02], [x * 0.98, 1.24, -0.02], [x * 0.9, top, 0]], (t) => 0.019 + 0.013 * Math.sin(t * Math.PI * 4 + b) ** 2, { radial: 3, nseg: far ? 1 : 3 }));
     }
-    for (const y of far ? [0.7] : [0.42, 1.06]) out.push(sweep([[-0.44, y + 0.1, -0.02], [0, y - 0.06, -0.045], [0.44, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 4 }));
+    for (const y of far ? [0.7] : [0.42, 1.06]) out.push(sweep([[-0.44, y + 0.1, -0.02], [0, y - 0.06, -0.045], [0.44, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 3 }));
     return mergeX(out);
   };
   g.shwGrille = grille(false); g.shwGrilleFar = grille(true);
   g.shwSpring = sweep([[0, 0, 0], [0.12, 0.4, -0.1], [0.05, 0.75, -0.1], [-0.18, 1, 0]], (t) => 0.13 * (1 - 0.75 * t) + 0.02, { radial: 4, nseg: 4 });   // (one rib of the mainspring, a metre long)
-  g.shwFloor = mergeX([box(0.86, 0.03, 0.56, [0, -0.015, -0.1]), box(0.86, 0.03, 0.56, [0, -0.02, 0.5]), box(0.86, 0.03, 0.62, [0, -0.012, 1.13])]);       // (the treadle: three plates on one spring)
   g.shwBead = new THREE.OctahedronGeometry(0.02, 0).scale(1, 1.5, 0.7);
   // the feed tendon: over the tips and down to the piers; its bulge is the shader's (aT in fractions of its length)
   const path = [[-10, TOP - 0.2, FACE - 0.12]];
   for (let i = 0; i < N; i++) { const T = tip(i); path.push([T[0], TOP - 0.03, FACE - 0.1], [nx(i) + 1, TOP - 0.13 - 0.03 * (i % 3), FACE - 0.17]); }
-  g.shwFeed = sweep(path, (t) => 0.045 + 0.007 * Math.sin(t * 190), { radial: 5, nseg: 54 });
+  g.shwFeed = sweep(path, (t) => 0.032 + 0.008 * Math.sin(t * 190), { radial: 4, nseg: 38 });
 }
 
 // one instance's matrix from IN: x, y, z, the turn about z, and three scales (numbers in a typed array: nothing boxed in a frame)
@@ -81,7 +82,7 @@ const KIND = {
     st2: { g: 36, w: 0, sp: 0, lamp: 0.9, dq: 0.8, bled: 1, jam: 4, clue: { grille: [0, 3, 4] } }, occ: 10 },
   reads: ['g', 'w', 'sp', 'lamp', 'dq', 'bled', 'jam', 'clue'],
   budget: { draws: 7, drawsFar: 4, tris: 8000 },
-  view: [1.25, 6.2, 0.06, 0.55, 2.6], detail: [0, 1.25, -0.6, 2.2, 0.35, 0.05], cam: [5, 1.7, -0.08],
+  view: [1.0, 6.4, 0.1, 0.42, -0.5], detail: [0, 1.25, -0.6, 2.2, 0.35, 0.05], cam: [5, 1.7, -0.08],
   beacons: [[-7, 0.35, FACE - 0.2, 0.55, 'glow'], [-2, 0.35, FACE - 0.2, 0.55, 'glow'], [3, 0.35, FACE - 0.2, 0.55, 'glow'], [8, 0.35, FACE - 0.2, 0.55, 'glow']],
   pick: [[-10, 0, FACE - 0.3, 10, TOP, FACE + 0.1]],
   // hands go to the hollow pier beside the anchor's niche: the shell's crank, the feed's cock over it, the chute at its foot
@@ -91,38 +92,40 @@ const KIND = {
   parts(q) {
     const far = q < 0.7, bone = [], chitin = [], glow = [];
     for (let j = 0; j <= N; j++) {
-      const P = pier(j), hollow = j === MID;
-      // the pier: a knuckled spine, thick at the foot, waisted, rooted in the floor
-      if (!hollow) bone.push(sweep(P, (t) => (0.135 - 0.05 * Math.sin(t * Math.PI)) * (far ? 1 : 0.86 + 0.2 * Math.sin(t * Math.PI * 4.5) ** 2), { radial: far ? 4 : 5, nseg: far ? 3 : 8 }));
-      if (!far && j % 2 === 0) bone.push(rootFlare([P[0][0], 0, P[0][2]], [0, 1, 0], 0.13, { q: 0.4, roots: 2, seg: 8, nv: 3, seed: j }));
+      const P = pier(j);
+      // the pier: a spine seen from behind, its vertebrae flared, rooted in the floor (the hollow one is the mainspring's, below)
+      if (j !== MID) bone.push(sweep(P, (t) => (far ? 0.12 - 0.04 * Math.sin(t * Math.PI) : (0.1 + 0.09 * Math.exp(-t * 9) + 0.02 * t) * (Math.round(t * 12) % 2 ? 0.64 : 1.1)), { radial: 4, nseg: far ? 3 : 12 }));
       for (const i of [j - 1, j]) {
         if (i < 0 || i >= N) continue;
-        const R = rib(j, i), J = jamb(j, i);
-        bone.push(ribBand(R, 0.085, { q: far ? 0.3 : 0.5, segs: far ? 2 : 6, radial: far ? 4 : 8, tip: 0.55, keelSide: i < j ? -1 : 1, up: [0, 0, -1], twist: 0.25 }));
-        if (!far) {
-          bone.push(ribBand(J, 0.05, { q: 0.4, segs: 3, radial: 4, tip: 0.6, up: [0, 0, -1], twist: 0.3 }));
-          // dark hide from the spine to the jamb: it closes the metre of wall between two mouths
-          chitin.push(webbing(P, J, { q: 0.5, nu: 4, nv: 2, sag: 0.06, sagDir: [0, 0, 1], flip: i >= j }));
+        chitin.push(sweep(frame(j, i), (t) => 0.055 - 0.018 * t + (far ? 0 : 0.012 * (Math.round(t * 5) % 2)), { radial: far ? 3 : 4, nseg: far ? 3 : 5 }));
+        // its ribs, hooked forward and closed on the frame; round the mainspring's shell only the lowest and the highest
+        for (let k = 0; k < RIBS.length; k++) {
+          if (j === MID && (k === 1 || k === 2) || far && k % 2) continue;
+          bone.push(sweep(rib(j, i, k), (t) => (0.05 + 0.006 * ((i + k) % 3)) * (1 - 0.78 * t * t), { radial: 3, nseg: far ? 2 : 4 }));
         }
+        if (far) continue;
+        // dark hide from the spine to the jamb: it closes the metre of wall between two mouths
+        chitin.push(webbing(P, frame(j, i).slice(0, 4), { q: 0.5, nu: 2, nv: 2, sag: 0.06, sagDir: [0, 0, 1], flip: i >= j }));
       }
     }
     for (let i = 0; i < N; i++) {
       const x = nx(i), T = tip(i);
-      if (!far) { bone.push(boneKnot([T[0], T[1] - 0.01, T[2]], 0.07, { q: 0.4, seed: i + 3 })); chitin.push(box(0.21, 0.21, 0.03, [T[0], T[1] - 0.05, T[2] - 0.085], [0, 0, 0.785])); }
-      glow.push(box(0.62, 0.014, 0.014, [x, 0.085, FACE - 0.105]));
-      if (i !== 3) glow.push(box(0.045, 0.1, 0.014, [x + 0.36 * (i % 2 ? 1 : -1), 1.62, FACE + 0.2], [0, 0, 0.3]));         // (an ember high in each niche; one is out)
+      if (!far) { bone.push(sweep([[T[0] - 0.13, T[1] - 0.05, T[2]], [T[0], T[1] + 0.01, T[2] - 0.01], [T[0] + 0.13, T[1] - 0.05, T[2]]], (t) => 0.035 + 0.05 * Math.sin(t * Math.PI), { radial: 5, nseg: 3 })); chitin.push(box(0.21, 0.21, 0.03, [T[0], T[1] - 0.05, T[2] - 0.085], [0, 0, 0.785])); }
+      // the sprung floor: a treadle of two plates over the springs
+      for (let k = 0; k < (far ? 1 : 2); k++) chitin.push(box(0.9, 0.05, far ? 1.9 : 0.94, [x, FLOOR - 0.025 - 0.006 * k, far ? 0.5 : 0.04 + 0.97 * k]));
+      if (far) glow.push(box(0.62, 0.014, 0.014, [x, 0.085, FACE - 0.105]));
     }
     // the long lip along the floor, thick, uneven
     const lip = []; for (let i = 0; i <= N; i++) lip.push([-10 + i * PITCH, 0.02 + 0.012 * (i % 3), FACE - 0.05 - 0.03 * (i % 2)]);
-    chitin.push(sweep(lip, (t) => 0.07 + 0.012 * Math.sin(t * 61), { radial: far ? 4 : 5, nseg: far ? 10 : 24 }));
-    if (!far) chitin.push(tendonWrap(pier(3), 0.42, 0.56, 0.1, { q: 0.5, turns: 2.2 }));                                   // (one pier broken once, and bound)
-    // the hollow pier: a rim, uneven, grown out of the wall; a stalk of tendon below it and above
-    bone.push(sweep(pathArc([HUB[0], HUB[1], HUB[2] + 0.05], 0.33, 0, TAU, 14, 'z'), (t) => 0.036 + 0.016 * Math.sin(t * TAU * 2 + 0.6), { closed: true, radial: far ? 4 : 5, nseg: far ? 9 : 18 }));
+    chitin.push(sweep(lip, (t) => 0.07 + 0.012 * Math.sin(t * 61), { radial: 4, nseg: far ? 10 : 20 }));
+    if (!far) chitin.push(tendonWrap(pier(3), 0.42, 0.56, 0.12, { q: 0.5, turns: 2.2 }));                                  // (one pier broken once, and bound)
+    // the hollow pier: a rim, uneven, grown out of the wall; a stalk of bone below it and above
+    bone.push(sweep(pathArc([HUB[0], HUB[1], HUB[2] + 0.05], 0.33, 0, TAU, 14, 'z'), (t) => 0.036 + 0.016 * Math.sin(t * TAU * 2 + 0.6), { closed: true, radial: 4, nseg: far ? 9 : 16 }));
     chitin.push(box(0.44, 0.44, 0.05, [HUB[0], HUB[1], HUB[2] + 0.1], [0, 0, 0.6]));
     if (!far) bone.push(boneKnot([HUB[0], HUB[1], HUB[2] - 0.03], 0.08, { q: 0.4, seed: 31 }));
-    bone.push(sweep([[0, 0, FACE - 0.1], [0.05, 0.35, FACE - 0.13], [-0.02, 0.74, HUB[2] + 0.05]], (t) => 0.14 - 0.06 * t, { radial: 5, nseg: far ? 1 : 6 }),
-      sweep([[0.02, 1.3, HUB[2] + 0.05], [-0.04, 1.6, FACE - 0.14], [0, 1.86, FACE - 0.13]], (t) => 0.08 - 0.02 * t, { radial: 5, nseg: far ? 1 : 3 }));
-    return { base: { bone, chitin, glow } };
+    bone.push(sweep([[0, 0, FACE - 0.1], [0.05, 0.35, FACE - 0.13], [-0.02, 0.74, HUB[2] + 0.05]], (t) => (0.16 - 0.06 * t) * (far || Math.round(t * 7) % 2 === 0 ? 1.04 : 0.7), { radial: 5, nseg: far ? 1 : 7 }),
+      sweep([[0.02, 1.3, HUB[2] + 0.05], [-0.04, 1.6, FACE - 0.14], [0, 1.84, FACE - 0.13]], (t) => (0.1 - 0.02 * t) * (far || Math.round(t * 5) % 2 === 0 ? 1.04 : 0.7), { radial: 5, nseg: far ? 1 : 5 }));
+    return { base: far ? { bone, chitin, glow } : { bone, chitin } };
   },
 
   build(D, dev, v) {
@@ -131,7 +134,6 @@ const KIND = {
     v.bars = D._inst(S.g.shwGrille, S.m.chitin, dev.u, N, v.grp);
     D._farGeo(v, v.bars, S.g.shwGrilleFar);
     v.spring = D._inst(S.g.shwSpring, S.m.bone, dev.u, SPRING, near);
-    v.floor = D._inst(S.g.shwFloor, S.m.chitin, dev.u, N, near);
     v.glyph = D._inst(S.g.quad, S.m.glyph, v.glyphDv = { uColor: dev.u.uGlowC, uI: 0.001, uCells: 1, uTw: 0 }, NG, near, true);
     v.beads = D._inst(S.g.shwBead, S.m.glow, v.beadDv = { uColor: dev.u.uGlowC, uI: 0.001 }, ND, near, true);
     v.feedDv = Object.assign(Object.create(dev.u), { uBT: 0.001, uBT2: -1.001, uBA: 0.05, uBW: 0.012 });
@@ -139,8 +141,8 @@ const KIND = {
     const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)), P = new THREE.Vector3(), Z = new THREE.Vector3(0.19, 0.19, 0.19);
     for (let i = 0; i < NG; i++) { const T = tip(i); v.glyph.setMatrixAt(i, Mx.compose(P.set(T[0], T[1] - 0.05, T[2] - 0.104), Q, Z)); }
     v.glyph.instanceMatrix.needsUpdate = true;
-    v.open = new Float64Array(N); v.drip = new Float64Array(N * 2); v.lit = new Float64Array(BEADS); v.dip = new Float64Array(N);
-    v.s = { w: 0.501, sag: 0.001, dq: 0.101, sp: 0.001, last: -1.5, clue: 1, ev: 0.501, tick: 0.001, heard: 0 };
+    v.open = new Float64Array(N); v.drip = new Float64Array(N * 2); v.lit = new Float64Array(BEADS);
+    v.s = { lamp: 0.501, w: 0.501, sag: 0.001, dq: 0.101, sp: 0.001, last: -1.5, clue: 1, ev: 0.501, tick: 0.001, heard: 0, walk: 0.001, turn: 0.001 };
     v.map = new Int8Array(N).fill(-1); v.tok = new Int16Array(N); v.clue0 = 0; v.g0 = null;
     for (let k = 0; k < N * 2; k++) v.drip[k] = (k * 0.37) % 1;
     v.first = true; v.shook = false;
@@ -153,7 +155,6 @@ const KIND = {
     grilles(dev, v, f);
     if (!f.full) return;
     mainspring(dev, v, f);
-    floors(dev, v, f);
     glyphs(dev, v, f);
     beads(dev, v, f);
     feed(dev, v, f);
@@ -233,30 +234,23 @@ function mainspring(dev, v, f) {
   // 3. the mainspring: wound, its ribs are drawn in and lie round like a shell; spent, they stand out loose; bled, they sag
   s.w += (c01(st.w) - s.w) * (1 - Math.exp(-dt * 0.9));
   s.sag += (bled - s.sag) * (1 - Math.exp(-dt * 1.4));
-  if (Math.abs(s.w - s.last) > 0.002 || Math.abs(bled - s.sag) > 0.004) {
+  // every step on the sprung floors goes into the ratchet: the more of them walk, the faster it ticks round and eases back
+  let feet = 0;
+  for (let i = 0; i < N; i++) { const e = dev.slots[i], m = e && e.last && e.last.hold ? e.last.hold.m : null; if (m === 'walk' || m === 'work') feet++; }
+  s.walk += (feet / N - s.walk) * (1 - Math.exp(-dt * 1.5));
+  s.turn = (s.turn + dt * (0.35 + 6 * s.walk) * (1 - bled)) % 1000;
+  const u0 = s.turn - Math.floor(s.turn), click = (u0 < 0.12 ? u0 / 0.12 : Math.exp(-(u0 - 0.12) * 5)) * 0.09 * Math.min(1, s.walk * 6);
+  if (click > 0.001 || Math.abs(s.w - s.last) > 0.002 || Math.abs(bled - s.sag) > 0.004) {
     s.last = s.w + 0;
     const A = v.spring.instanceMatrix.array;
     for (let k = 0; k < SPRING; k++) {
-      const u = k / SPRING, a = u * TAU + s.w * 2.4, r = 0.07 + 0.05 * u;
+      const u = k / SPRING, a = u * TAU + s.w * 2.4 + click, r = 0.07 + 0.05 * u;
       IN[0] = HUB[0] + Math.cos(a) * r; IN[1] = HUB[1] + Math.sin(a) * r - s.sag * 0.05 * (1 + Math.sin(a)); IN[2] = HUB[2] - 0.01 - 0.02 * (k % 2);
       IN[3] = a - Math.PI / 2 + 0.3 + 0.95 * s.w - 0.6 * s.sag; IN[4] = IN[5] = IN[6] = 0.24 - 0.05 * s.w + 0.05 * (k % 3) / 3;
       put(A, k);
     }
     v.spring.instanceMatrix.needsUpdate = true;
   }
-}
-function floors(dev, v, f) {
-  const dt = Math.min(f.dt, 0.05);
-  // 4. the sprung floors: a woman who walks in her niche treads hers down, step by step; the shell takes it up
-  const FA = v.floor.instanceMatrix.array;
-  for (let i = 0; i < N; i++) {
-    const e = dev.slots[i], m = e && e.last && e.last.hold ? e.last.hold.m : null;
-    const want = !e ? 0 : m === 'walk' || m === 'work' ? 0.55 + 0.45 * Math.sin(f.t * 3.4 + i * 1.7) : 0.35;
-    v.dip[i] += (want - v.dip[i]) * (1 - Math.exp(-dt * 6));
-    IN[0] = nx(v.map[i]); IN[1] = FLOOR - 0.018 * v.dip[i]; IN[2] = 0; IN[3] = 0; IN[4] = IN[5] = IN[6] = 1;
-    put(FA, i);
-  }
-  v.floor.instanceMatrix.needsUpdate = true;
 }
 function glyphs(dev, v, f) {
   const st = dev.st, s = v.s;
@@ -288,6 +282,17 @@ function beads(dev, v, f) {
     put(BA, k);
     col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = v.lit[k];
   }
+  // the slit of light under each lip, and an ember high in each niche (one is out): the floor lamps, as warm as they are set
+  s.lamp += (c01(st.lamp) - s.lamp) * (1 - Math.exp(-dt * 1.5));
+  const warm = (0.3 + 0.7 * s.lamp) * (0.88 + 0.12 * Math.sin(dev.ph));
+  for (let i = 0; i < N; i++) {
+    let o = SLITS + i;
+    IN[0] = nx(i); IN[1] = 0.085; IN[2] = FACE - 0.11; IN[3] = 0; IN[4] = 16; IN[5] = 0.3; IN[6] = 0.6; put(BA, o);
+    o *= 3; col[o] = col[o + 1] = col[o + 2] = warm;
+    o = SLITS + N + i;
+    IN[0] = nx(i) + (i % 2 ? 0.37 : -0.37); IN[1] = 1.6; IN[2] = FACE + 0.2; IN[3] = 0.3; IN[4] = 1.2; IN[5] = 1.9; IN[6] = 1; put(BA, o);
+    o *= 3; col[o] = col[o + 1] = col[o + 2] = i === 3 ? 0 : warm;
+  }
   s.sp += ((st.sp ? 1 : 0) - s.sp) * (1 - Math.exp(-dt * 1.5));
   for (let k = 0; k < N * 2; k++) {
     v.drip[k] += dt * (0.42 + 0.07 * (k % 5)); if (v.drip[k] > 1) v.drip[k] -= 1;
@@ -304,5 +309,5 @@ function feed(dev, v, f) {
   s.ev = (s.ev + dt / 20 * run * s.sp) % 1.1;
   v.feedDv.uBT = s.ev - 0.04;
   // the ratchet clicks as fast as the tier walks (its voice, below)
-  s.tick = (s.tick + dt * (0.35 + 2.2 * s.dq) * (1 - bled)) % 1000;
+  s.tick = s.turn + 0;
 }
