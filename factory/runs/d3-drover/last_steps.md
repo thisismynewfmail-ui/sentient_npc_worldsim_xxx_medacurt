@@ -1,63 +1,7 @@
-# d3-drover: the last steps of the agent that had not finished (stage: repair 1; run wf_76558a85-ae4; written 2026-12-23T12:51Z)
+# d3-drover: the last steps of the agent that had not finished (stage: repair 1; run wf_76558a85-ae4; written 2026-12-23T13:04Z)
 
 ## agent aa2c84d146a48cbca
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cut -c1-330 web/js/hollow/kind_drover.js; cut -c1-300 web/js/hollow/pose_drover.js
-- GOT   == acc.sh / F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; export PYTHONDONTWRITEBYTECODE=1 / r(){ lane=$1; t=$2; shift 2; $F/plan/bin/hrun d3-drover $lane $t "$@" 2>&1 | tail -1 
-- GOT   <persisted-output> / Output too large (49.7KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/bmgxbrgec.txt /  / Preview (start and end): / // kind_drover.js - the Drover's 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cd $W; python3 -B - <<'E'
-p="sentient/hollow/dev_drover.py"; s=open(p).read()
-a="""            p[key] = d
-    return True"""
-assert s.count(a)==1
-s=s.replace(a,"""            p[key] = d
-    if "at" in p and not (type(p["at"]) in (int, float) and math.isfinite(p["at"])):
-        p.pop("at")
-    return True""")
-open(p,"w").write(s)
-E
-bash $F/tmp/d3-drover/acc.sh > $F/out/d3-drover/acc_r2.out 2>&1
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; sed -n 1,200p web/js/hollow/kind_drover.js | cut -c1-330
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; sed -n 200,520p web/js/hollow/kind_drover.js | cut -c1-330
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cat web/js/hollow/pose_drover.js; sed -n 2042,2200p tests/test_hollow_people.py | cut -c1-240
-- GOT   Command running in background with ID: bvxu0xwzz. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks/bvxu0xwzz.output. If it exits while you are still working you will be notified,
-- GOT   H[12] = d * tz; H[13] = ty; H[14] = c * tz; /   } /   // the lap wheel: a tooth for every arm that goes by the desk /   const w = B[WHEEL].elements, wc = Math.cos(s[A] * 6), ws = Math.sin(s[A] * 6); /   w[5] = wc; w[6] = ws; w[9] = -ws; w[10] = wc; w[12] = LAP[0]; w[1
-- GOT   // kind_drover.js - the Drover's Ring: a harvestman of bone hanging in the only daylight below ground, holding six women by the / // wrist. Three spines come down out of the vault round the light shaft and meet in a socket; a ball turns in it like a shoulder; / //
-- GOT   // pose_drover.js - how she is held at the Drover's Ring: walking the round, her cuffed right wrist lifted a little toward its cord; / // at the bar, her forearms on the pad before her; sitting on the kerb with her feet on the floor. The arm that leads her is on
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; git diff 2bf58033..HEAD -- tests/test_hollow_people.py | head -40; cp $F/tmp/d3-drover/fitp.py /tmp/claude-0/s/532679847384/scratchpad/fitp.py; sed -i 's#\["tests","."\]#["/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover/tests","/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover"]#' /tmp/claude-0/s/532679847384/scratchpad/fitp.py; time timeout 590 $F/plan/bin/hrun d3-drover light 580 /tmp/claude-0/s/532679847384/scratchpad/fitp.py | tail -2; cat $(ls -t $F/runs/d3-drover/logs/*fitp*.log|head -1) | cut -c1-260
-- GOT   diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py / index abd89815..d67fc018 100644 / --- a/tests/test_hollow_people.py / +++ b/tests/test_hollow_people.py / @@ -90,9 +90,10 @@ def copy_modules(tmp, stub_models=None): /                  continue /    
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; git diff 2bf58033..HEAD -- tests/test_hollow_panel.py tests/test_hollow_panel_kind.py | cut -c1-260; grep -n "end:\|def.*twin\|I-CARE" tests/*.py sentient/hollow/panel*.py | cut -c1-220 | head -40
-- GOT   diff --git a/tests/test_hollow_panel.py b/tests/test_hollow_panel.py / index 27e31786..5988afe9 100644 / --- a/tests/test_hollow_panel.py / +++ b/tests/test_hollow_panel.py / @@ -73,7 +73,9 @@ the legacy adapter. /      python tests/test_hollow_panel.py --sig      (prin
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; grep -n "tone" tests/hivetwin.py tests/test_hollow_panel.py tests/test_hollow_controls_fuzz.py | cut -c1-240; sed -n 1075,1300p tests/test_hollow_controls_fuzz.py | cut -c1-230; grep -n "against their twins" -B75 tests/test_hollow_panel.py | cut -c1-200; F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -32 $F/out/d3-drover/acc_r2.out | cut -c1-330
-- GOT   tests/hivetwin.py:13:        hoarse, hb, plt, hush, bone, tone, memgap), in the world her body (blood lost, temperature off 37 C, thirst, / tests/hivetwin.py:48:MED_DOWN = ("bone", "tone")                                            # lower is worse / tests/hivetwi
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/logs; grep -h "I-CARE" $(ls -t $L/*panel_kind.log $L/*hollow_panel.log $L/*fuzz.log | head -14) | cut -c1-420; sed -n 485,535p tests/test_hollow_panel_kind.py; sed -n 60,200p tests/hivetwin.py
-- GOT   -- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too / ok   I-CARE (the verb's own effect, the hive's decisions held): 5 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere wor
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; grep -n "def run_seed" -A14 tests/test_hollow_controls_fuzz.py; grep -n "def twin_ready" -A55 tests/test_hollow_controls_fuzz.py|cut -c1-200; for s in "" 1 2 3 4 5; do echo "seed [$s]"; FUZZ_SEED=$s PYTHONDONTWRITEBYTECODE=1 timeout 200 python3 -B tests/test_hollow_panel_kind.py --kind drover --only care 2>&1 | grep I-CARE | cut -c1-330|head -1; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; git diff 2bf58033..HEAD -- tests/hivetwin.py tests/hollowstand.py | cut -c1-240 | head -260; tail -22 /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/acc_r2.out | cut -c1-400
-- GOT   116:def run_seed(kind): / 117-    """The walk seed of a kind for this run: FUZZ_SEED (fixed: a failure reproduced), else hash(kind, today) - rotating / 118-    per kind per run date (plan 5.6), printed.""" / 119-    fixed = os.environ.get("FUZZ_SEED") / 120-    if fix
-- GOT   diff --git a/tests/hivetwin.py b/tests/hivetwin.py / index a00aafda..c997a83d 100644 / --- a/tests/hivetwin.py / +++ b/tests/hivetwin.py / @@ -22,8 +22,10 @@ there (through the economy, the Cantor's answer, a mover, a shortage). /      check(H, hid, lever, secs, ...) ->
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; sed -n 953,1016p tests/test_hollow_controls_fuzz.py | cut -c1-200; sed -n 200,262p tests/hivetwin.py; python3 -B - <<'E'
-p="tests/test_hollow_panel_kind.py"
-s=open(p).read().replace("        if worse:\n            bad.append((label, log[:1], worse[:2]))","        print('LV',label,place,round(span/50/20,2),log[:2],worse[:8])\n        if worse:\n            bad.append((label, log[:1], worse[:2]))")
-s=s.replace("os.path.dirname(os.path.dirname(os.path.abspath(__file__)))","'/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover'")
-open("/tmp/claude-0/s/532679847384/scratchpad/pk.py","w").write
-- GOT   def twin_levers(H, hive, kinds): /     """Every verb of every class offered on every live kind's devices (one device a kind, every occupied place and every /     tab): (label, dev id, verb, place, tab, the effect window in clock s).""" /     out = [] /     W = type("T
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/out/d3-drover/prof3.py | head -60; grep -n "0.3 ms" -B22 tests/test_hollow_panel_kind.py | cut -c1-200; tail -30 $F/out/d3-drover/acc_r2.out | grep -v "\^" | cut -c1-300
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; grep -n "^def values" -A110 sentient/hollow/panel.py | cut -c1-200; grep -n "^def q(\|^def round_d" -A28 sentient/hollow/panel*.py | cut -c1-180
-- GOT   import sys,os,cProfile,pstats / T=os.getcwd(); sys.path[:0]=[T,T+"/tests",os.environ["GD"]] / sys.argv=["gate.py","--kind","drover","--tree",T] / import gate as G, test_hollow_controls_fuzz as FZ / from sentient.hollow import panel as P / k=G.load(); W=G.world(pack=G.PA
-- GOT   2627:def values(H, hive, dev, focus=0, tab="held", D=None, ws=None): / 2628-    """The values of every widget the browser can see (CONTROLS 2.5-2.6): the header, the visible tab, the focused / 2629-    place - each quantised, JSON-safe; ws: only these widget ids."
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cat > /tmp/claude-0/s/532679847384/scratchpad/prof.py <<'E'
-import sys,os,time,cProfile,pstats
-T="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover"; sys.path[:0]=[T,T+"/tests"]
-sys.argv=["test_hollow_panel_kind.py","--kind","drover"]
-import importlib.util
-spec=importlib.util.spec_from_file_location("pk",T+"/tests/test_hollow_panel_kind.py"); G=importlib.util.module_from_spec(spec); spec.loader.exec_module(G)
-from sentient.hollow import panel as P
-W=G.world(warm=60.0); H,hive,dev=W.H,W.hive,W.dev
-k,C=P.kind_of(dev,H,hive); S=P.struct(C,dev["slots"],None)
-def ms(f,n=150):
-    b=9
-    fo
 - GOT   Traceback (most recent call last): /   File "/tmp/claude-0/s/532679847384/scratchpad/prof.py", line 7, in <module> /     W=G.world(warm=60.0); H,hive,dev=W.H,W.hive,W.dev /   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover/tests/te
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; sed -i 's/^from sentient.hollow import panel as P/from sentient.hollow import panel as P; G.KIND="drover"/' /tmp/claude-0/s/532679847384/scratchpad/prof.py
 X=-p PYTHONDONTWRITEBYTECODE=1 python3 -B /tmp/claude-0/s/532679847384/scratchpad/prof.py | grep -v "^$" | cut -c1-700; grep -n "slotmap\|def _slot" sentient/hollow/panel.py | head -30; tail -16 /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/acc_r2.out | cut -c1-300
@@ -110,3 +54,99 @@ panel's values are looked up once.
 
 Co-Authored-By: Claude Opus 5.6 <<address>>
 Claude-Session: https://claude.ai/code/session_0
+- GOT   1 / tests/hivetwin.py:19:    compare(base, other, tol=TOL) -> [(who, field, base value, lever value)]   every way the lever's run is worse: a / tests/hivetwin.py:48:MED_DOWN = ("bone", "tone")                                            # lower is worse / tests/hivet
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/m1/drover.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/m2/drover.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/m3/drover.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/m4/drover.png
+- GOT   
+- GOT   
+- GOT   
+- GOT   
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cd $F/runs/d3-drover/verify/look; bash $F/tmp/d3-drover/fit.sh 2>&1 | cut -c1-230; head -30 go.py; grep -n "argv" *.mjs *.py | head; grep -n "anchor\|hdev_\|undrawn\|hidden" $W/tools/hollow_devices_gallery.mjs | head -8 | cut -c1-200; tail -22 $F/out/d3-drover/acc_r2.out | cut -c1-300
+- GOT   == walk  /      ATT att:bone (instanced) | forearm 2.2 cm [0.27, 1.13, -3.69] [1.92, 'broad and long-haired', 'walk'] 14700 /      ATT att:bone (instanced) | hand (holds on) 1.1 cm [0.37, 1.1, -3.61] [1.92, 'slim', 'sag'] 7242 /      ATT att:bone (instanced) | torso
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cd $W; cat $(ls -t $F/runs/d3-drover/logs/*factory_client*.log|head -1) | tail -25 | cut -c1-300; grep -n "function seatLow" -A32 web/js/hollow/poses.js | cut -c1-220; grep -rn "KERB\|SEAT_H\|0\.31\|0\.03" sentient/hollow/dev_drover.py web/js/hollow/*drover.js docs/hollow-kinds/drover.md | cut -c1-160 | head -20; tail -8 $F/out/d3-drover/acc_r2.out | cut -c1-300
+- GOT   ok   every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier ([]) / ok   every kind is built near and drawn in its far tier between its radii ([]) / ok   every kind near (occupied, with her attachment
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; cd $W; cp web/js/hollow/kind_drover.js web/js/hollow/pose_drover.js /tmp/claude-0/s/532679847384/scratchpad/
+sed -i "s/out.p.x = r \* Math.sin(g); out.p.y = 0.03;/out.p.x = r * Math.sin(g); out.p.y = 0.03 * (1 - e);/" web/js/hollow/kind_drover.js
+sed -i "s/^export const KERB = 0.31;  /export const KERB = 0.34;  /" web/js/hollow/pose_drover.js
+git diff --stat; grep -n "slotFrame" $F/runs/d3-drover/verify/look/check_fit.mjs | head -4 | cut -c1-200
+sed -i 's/^f walk/#f walk/;s/^f bar/#f bar/' <(true); bash <(sed '/^f walk/d;/^f bar/d' $F/tmp/d3-drover/fit.sh)|cut -c
+- GOT   web/js/hollow/kind_drover.js | 2 +- /  web/js/hollow/pose_drover.js | 2 +- /  2 files changed, 2 insertions(+), 2 deletions(-) / sed: couldn't edit /dev/fd/63: not a regular file / == sit  / FAIL no solid part of the machine deeper than 20 mm inside her body /        bone
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; cp $S/kind_drover.js $S/pose_drover.js web/js/hollow/; git status --short; git log --oneline -4 factory-next -- tests/test_hollow_factory_client.py; git show factory-next:tests/test_hollow_factory_client.py | grep -n "\bONLY\b\|a.kind\|--kind" | head
+# patched copies of two shared suites, outside the repo
+mkdir -p $S/pt; cp -r tests $S/pt/; ln -sfn $W/sentient $S/pt/sentient; ln -sfn $W/web $S/pt/web; for x in tools docs node_modules run.py; do ln -sfn $W/$x $S/pt/$x; done
+python3 -B - <<'E'
+p="/tmp/claude-0/s/532
+- GOT   2a6ff4c4 Hollow suites: what proves a mechanism proves it on a hive of the first kinds, whatever is live / d29f0c79 Merge factory-next (edca05b: the per-kind runner, layoutOf, one lock a place) into fp/kitm / 5987082d Factory client suite: a heap bound a kind, fra
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1
+sed -i 's/"fit": 0.0, "loose": 0.0, "e": 0.8, "leg"/"fit": 0.0, "loose": 0.0, "e": UNSEEN_E, "leg"/' sentient/hollow/dev_drover.py
+python3 -B - <<'E'
+p="tests/kinds/drover.py"; s=open(p).read()
+a="        ok = bed.act(verb, x.slot).ok\n        was"
+assert a in s
+s=s.replace(a,"        undone = sum(DR.P.MONOTONE.values())\n        ok = bed.act(verb, x.slot).ok and sum(DR.P.MONOTONE.values()) == undone      # (nor may her record's beginning read as a slower round)\n        was")
+open
+- GOT   69:FRESH = {"rest": None, "bar": False, "trips": 0, "lap": 0.0, "trip": 0.0, "fit": 0.0, "loose": 0.0, "e": UNSEEN_E, "leg": 1.0, "owe": 0.0, "will": 0.0, / 704:            out.append({"id": "t%d" % i, "e": "e%d" % (int(u) % 6), "t": round(u % 1.0, 2), "tone": 1
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1
+python3 -B - <<'E'
+import re
+p="sentient/hollow/dev_drover.py"; s=open(p).read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)
+i=s.index("    def known(self, H, dev):"); j=s.index("    def do_ease(")
+s=s[:i]+'''    def hers(self, dev, slot):
+        """The place's record for a player's hand: marked as this woman's at once, so that the first beat to see her keeps what was done for
+        her.  Nothing the panel reads changes by it: her stren
+- GOT   for i in self.held(dev): /             nid = dev["occ"][i] /             p = self.place(dev, i) /             if p.get("nid") != nid or p.get("met") is False: /                 if p.pop("met", True): /                     self.fresh(dev, i, nid) /                 else:   
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1
+python3 -B - <<'E'
+p="sentient/hollow/dev_drover.py"; s=open(p).read()
+a='''                if p.pop("met", True):
+                    self.fresh(dev, i, nid)
+                else:                                                 # (the player's hand was here first: only what it could not know is new)
+                    dev["proc"].pop("vmax", None)
+'''
+assert a in s
+s=s.replace(a,'''                if p.pop("met", True):                                # (else the player's hand was
+- GOT   d3-drover test_hollow_panel_kind rc=1 14s fails=5 /    ^ tests/test_hollow_panel_kind.py --kind drover /   FAILED: I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care0', 'worst:ton
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1
+cat >> $S/prof.py <<'E'
+import math
+P10=[10**i for i in range(10)]
+q0=P.q
+def q(v,dec=2):
+    if type(v) is float and type(dec) is int and 0<=dec<=9:
+        if v-v!=0.0: return None
+        t=v*P10[dec]+0.5
+        if t-t==0.0:
+            return math.floor(t)/P10[dec]+0.0
+    return q0(v,dec)
+import random
+assert all(repr(q(x,d))==repr(q0(x,d)) for d in range(10) for x in [0.0,-0.0,-0.001,float('nan'),float('inf'),1e300,1e308]+[random.uniform(-50,50) for _ in range(20000)])
+f=lam
+- GOT   Q held 0.317 -> 0.269 / Q held 0.302 -> 0.304 / Q held 0.351 -> 0.469 / Q held 0.566 -> 0.536 / def _curve(c): /     """Her tone over the next four hours at this pace: straight lines, so only their corners are sent.""" /     at, r, bar = c["tone"], c["rate"], c.p["bar"] /  
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1; uptime
+for i in 1 2 3; do $F/plan/bin/hrun d3-drover timed 200 tests/test_hollow_panel_kind.py --kind drover >/dev/null 2>&1; grep "^FAIL\|^ok   values" $(ls -t $F/runs/d3-drover/logs/*panel_kind.log|head -1) | cut -c1-260; done
+FUZZ_SEED=3 python3 -B tests/test_hollow_kind.py --kind drover 2>&1 | grep -E "FAIL|failed"
+# how do the finished kinds fare?
+for k in tally carillon; do $F/plan/bin/hrun d3-drover timed 200 tests/test_hollow_panel_kind.py --kind $k >/dev/null 2>&1; grep "
+- GOT   12:59:09 up  3:21,  0 user,  load average: 6.14, 9.01, 7.94 / ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.264, 7), 'machine': (0.213, 2), 'hive': (0.047, 1), 'tamper': (0.066, 2), 'looks': (0.037, 1)} / FAIL I-CARE: 10 offer
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; cd $W; export PYTHONDONTWRITEBYTECODE=1
+git add sentient/hollow/dev_drover.py tests/kinds/drover.py; git commit -qm "WP-D3.6: a hand at the Drover's Ring before its first beat changes nothing but what it does
+
+The record is only marked as hers; her strength and the round's pace wait for the beat. (Estimating them in the act itself read
+as a slower round, and the panel's monitor undid the act.) A new record begins with the strength the entry gate promises.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Se
+- GOT   1 / 1 / d3-drover test_hollow_people rc=1 166s fails=1 /    ^ tests/test_hollow_people.py --kind drover / FAIL nothing of drover inside her body or through her skirt, at every seat (6; 714872 points of it within her reach) / d3-drover test_hollow_standins rc=0 8s fails=
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover; S=/tmp/claude-0/s/532679847384/scratchpad; R=$F/runs/d3-drover; cd $W; export PYTHONDONTWRITEBYTECODE=1
+git log --stat HEAD..factory-next | tail -12
+git merge -q --no-ff factory-next -m "Merge factory-next into fp/d3-drover: the last gate's base
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKHdKN6vpL9YxWHKqxX"; git cat-file -p HEAD | grep -c ^gpgsig
+grep -n "ONLY" tests/test_hollow_factory_client.py | head -4
+python3 -B $F/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --ba
