@@ -244,6 +244,147 @@ def checks(ctx):
     ctx.check(v["word"] == "eased" and v["drain_x"] == 0.0 and v["eye_x"] == 0.0, "eased, the panel says that nothing runs (%s)" % v["word"])
     her.n.d["ahold"].pop("ease")
 
+    # ---- 10. the junction can be looped again and again: each time the hive shuts it, it is keyed anew
+    bed = ctx.bed()
+    bed.put("calm")
+    bed.run(3)
+    for n, how in enumerate(("its two hours over", "a Wright's round", "once more")):
+        got = [bed.act(v) for v in ("junction", "catch", "close")]
+        ctx.check(all(r.ok for r in got) and bed.dev["st"]["loop"] == 1, "loop %d (%s): junction, frame, seal (%s)" % (n + 1, how, [r.text for r in got]))
+        if n == 1:
+            k.service(bed.H, bed.hive, bed.dev)
+        bed.run(2.2 * GH, scale=5.0)
+        bed.wait(40)
+        bed.run(1)
+
+    # ---- 11. one life, near or far: her strength too, and the panel's forecast is the hour she really goes dark
+    def shift(e0, far, secs=395):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        her = bed.put("calm")
+        her.n.percepts = []
+        her.n.body.energy = e0
+        bed.run(1)
+        t0, says = bed.now, k.left(bed.dev, k.look(bed.H, bed.dev), bed.now, 8 * GH)[2]
+        if far:
+            bed.leave(her)
+            bed.away()
+        s = bed.dev["proc"]["s"][0]
+        for _ in range(secs):
+            bed.run(1)
+            if s["dark"] is not None or s["nid"] is None:
+                break
+        return says, (s["dark"] or bed.now) - t0, s["en"]
+    a, b = shift(0.45, False), shift(0.45, True)
+    ctx.check(abs(a[0] - a[1]) < 3.0 and abs(b[0] - b[1]) < 3.0, "the panel's forecast against the clock: near %.0f s and %.0f, far %.0f and %.0f" % (a[0], a[1], b[0], b[1]))
+    a, b = shift(0.9, False, 300), shift(0.9, True, 300)
+    ctx.check(abs(a[2] - b[2]) < 0.005, "what six hours leave her, near and far: %.3f, %.3f" % (a[2], b[2]))
+
+    # ---- 12. the hive's own captives are no news: only one who is loose
+    from sentient.hollow import hooks as HK
+    for stage in ("pen", "taken", "gallery", "loose"):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        her = bed.put("calm")
+        bed.run(5)
+        her.pin(avert=0.0)
+        o = bed.woman("rested")
+        o.n.d["taken"]["stage"] = stage
+        o.sm.setdefault("taken", {})["stage"] = stage
+        if stage == "gallery":
+            o.n.d["display"] = {"by": "hive"}
+        if stage == "taken":
+            bed.hive.setdefault("orders", []).append({"id": o.nid})
+        o.n.pos = [her.n.pos[0], her.n.pos[1], her.n.pos[2] - 6.0]
+        for _ in range(20):
+            pc = {"kind": "person", "id": o.nid, "pos": tuple(o.n.pos), "dist": 6.0}
+            HK.percept(bed.H.s.npcs, her.n, o.n, pc)
+            her.n.percepts = [pc]
+            bed.run(1)
+        sent, what = len(bed.fx("hollow_seen")), [x["what"] for x in k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["sees"]]
+        ctx.check((sent > 0 and what == ["a runaway"]) if stage == "loose" else (sent == 0 and "sight" not in bed.words() and what == ["held"]),
+                  "a captive (%s) in her light: %d sightings, the panel calls her %s" % (stage, sent, what))
+
+    # ---- 13. she always learns that her light went out, whichever clock finds it first; and only once
+    for first in ("tick", "work"):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        her = bed.put("calm")
+        bed.run(5)
+        s, H, got = bed.dev["proc"]["s"][0], bed.H, []
+        s["eye"] = 0.5995
+        for _ in range(3):
+            H.s.clock.t += 1.0
+            if first == "work":
+                k.work(H, bed.hive, bed.dev, 1.0, H.now())
+            got += k.tick(H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, H.now())
+        ctx.check(got.count("dark") == 1, "%s first at the dark moment: she is told %d time(s)" % (first, got.count("dark")))
+
+    # ---- 14. asleep or out cold: her eyes are shut and rest, nothing is sent, the panel says so; no water for her then
+    bed = ctx.bed()
+    _at(bed, 21.0)
+    her = bed.put("calm")
+    bed.run(5)
+    H, s = bed.H, bed.dev["proc"]["s"][0]
+    s["eye"] = her.ah["eye"] = e = 0.3
+    for _ in range(20):
+        H.s.clock.t += 1.0
+        her.ah["m"] = "doze"
+        _stranger(bed, her)
+        k.tick(H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, H.now())
+    v = k.vals(H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(s["eye"] < e and v["word"] == "asleep" and bed.dev["st"]["rel"] == 3 and not bed.fx("hollow_seen"),
+              "dozing: her eyes rest (%.3f), the relay is blank (%s, rel %s)" % (s["eye"], v["word"], bed.dev["st"]["rel"]))
+    her.n.body.thirst, her.n.body.unconscious, her.n.body.consciousness = 0.4, True, 0.1
+    r = bed.act("water", 0)
+    k.water(H, bed.hive, bed.dev)
+    ctx.check(not r.ok and her.n.body.thirst == 0.4, "out cold: no water, from the player or a Drone (%s)" % (r.text or r.code))
+
+    # ---- 15. a blink-rest is shown: the lids are down on the machine too, and lift by themselves; the player's hood is another
+    bed = ctx.bed()
+    _at(bed, 12.0)
+    her = bed.put("rested")
+    her.n.percepts = []
+    bed.run(1)
+    bed.dev["proc"]["s"][0]["t0"] = bed.now - (V.BLOCK_S - V.REST_S) + 2.0
+    a = bed.dev["st"]["hood"]
+    bed.run(5)
+    v = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(a == 0 and bed.dev["st"]["hood"] == 1 and v["word"] == "resting" and not v["by_hand"], "the hive's blink-rest: lids down, %s" % v["word"])
+    bed.run(60)
+    ctx.check(bed.dev["st"]["hood"] == 0 and not any("lids" in str(x) for x in bed.dev.get("log") or ()), "and up again")
+
+    # ---- 16. a stopped lantern: no light, no strain, nothing sent; a fresh one shows her light at once
+    bed = ctx.bed()
+    _at(bed, 7.0)
+    her = bed.put("calm")
+    v = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(v["lt"] == 11.0, "she has just stepped in: her light reads %.1f" % v["lt"])
+    bed.run(5)
+    bed.dev["st"]["on"] = False
+    e = bed.dev["proc"]["s"][0]["eye"]
+    for _ in range(12):
+        _stranger(bed, her)
+        bed.run(1)
+    ctx.check(bed.dev["st"]["lt"] == 0.0 and bed.dev["proc"]["s"][0]["eye"] <= e and not bed.fx("hollow_seen"), "stopped: dark, no strain, nothing sent")
+
+    # ---- 17. a record half written in a save is made whole
+    from sentient.core import errors
+    for junk in ({}, {"t0": "x", "at": None, "eye": "no", "rep": None, "dark": "x", "sg": {"id": "p"}}, {"rep": [], "seal": None, "at": 5}):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        her = bed.put("calm")
+        bed.run(3)
+        bed.dev["proc"]["s"] = [dict(junk, nid=her.nid)]
+        said, was = [], errors.report
+        errors.report = lambda *a, **kw: said.append(a)
+        try:
+            bed.run(10)
+            r = bed.act("perch", 0)
+        finally:
+            errors.report = was
+        ctx.check(not said and r.ok and bed.dev["st"]["lt"] > 5.0, "junk in her record (%s): %d errors, the perch %s" % (sorted(junk), len(said), r.ok))
+
     # ---- 9. the light rule: the picture of her light moves by steps the eye can bear
     vals, d = [], 0.0
     for i in range(1, len(lit)):

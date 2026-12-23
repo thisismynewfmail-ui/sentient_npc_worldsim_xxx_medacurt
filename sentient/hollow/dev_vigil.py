@@ -11,11 +11,12 @@ Watching strains her eyes (ah.eye, EYE_H a game hour).  The hood gives a blink-r
 BLOCK_S, by day; at night (20-06 h) it gives none, so a whole night's shift ends at exactly EYE_STOP.  There, or at ENERGY_STOP of
 her energy, her light goes dark by itself, the perch takes her weight and her session is over.  Nobody is ever kept awake.
 
-One integral (`advance`) runs her eyes and her light from the moment they were last reckoned to any later one; tick, bg, work and
-the panel's exposure all use it, so a watched and an unwatched woman live the same shift, whatever the step.
+One integral (`advance`) runs her eyes, her light and her strength from the moment they were last reckoned to any later one; tick,
+bg, work and the panel's forecast all use it, so a watched and an unwatched woman live the same shift, whatever the step.  One rule
+(`held_up`) says when nothing runs at all: her body failing, the machine stopped.  Eyes that are shut (the hood, a blink-rest, sleep) rest.
 
-dev["proc"]:  s [her place's record: FRESH], sees_t, jn (the junction: 0 shut, 1 open, 2 the frame caught), loop_t, hood_t, open_t,
-spout / spout_t (its water poured by a Drone), lt / lt_t (her light, unrounded).
+dev["proc"]:  s [her place's record: FRESH], jn (the junction: 0 shut, 1 open, 2 the frame caught), loop_t, hood_t (the player's
+hood; st.hood shows the hive's own blink-rest too), open_t, spout / spout_t (its water poured by a Drone), lt / lt_t (her light, unrounded).
 """
 import math
 import random
@@ -49,6 +50,7 @@ EYE_STOP = 0.6
 ENERGY_H = 0.05               # her energy a game hour
 ENERGY_STOP = 0.15
 PERCH_K, VENT_K = 0.6, 0.9    # what sitting, and warm air at her feet, leave of that
+LIVE_H = 0.045 * (1.0 + 0.8 * ROW["body"]["exertion"])     # and what waking hours cost anyone (Body.tick takes it itself)
 AVERT_K = 0.35                # what a full `avert` takes off the charge of her light (the row's `reads`)
 AVERT_BG, GUIDE_BG = 0.05, 0.0
 FLAG_ON = 0.3                 # a will flag this strong is an act: eyes turned away, eyes that point
@@ -59,13 +61,15 @@ OPEN_S = 40.0                 # the glass stands open this long once she is out
 SEEN_S = 60.0                 # a sighting is news to the hive this long
 AGAIN_S = 30.0                # and nobody is reported twice within this: clock seconds and real ones (at 60x a clock minute is one)
 WORDS_S = {"sight": (4.0 * GH, 60.0), "blink": (REST_S, 60.0)}   # her event words: at most once in (clock seconds, real seconds)
+OUT_COLD = "She cannot swallow now."
 GATE_S = 0.5 * GH             # this long at the gate and she knows the way out
 CALM, ASLEEP, DESPAIR, LO, HI = 11.0, 7.0, 6.0, 8.0, 14.0
 LT_RATE = 4.0                 # how fast her light can move, levels a clock second (8 levels in 2 s)
 
 # her place's record; en: her energy when it was last known (None: never seen in the world)
 FRESH = {"nid": None, "t0": 0.0, "at": 0.0, "eye": 0.0, "dark": None, "en": None, "av": AVERT_BG, "seal": 0, "vent": False,
-         "blank": 0.0, "want": CALM, "fl": 0.0, "sg": None, "rep": {}, "lit": 0.0, "end": None}
+         "blank": 0.0, "want": CALM, "fl": 0.0, "sg": None, "rep": {}, "lit": 0.0, "end": None, "shut": False, "say": False}
+TIMES = ("t0", "at")          # (no default can stand for these: a lost one begins now)
 HALLS = {"courtyard": "the courtyard", "vestibule": "the vestibule", "spoke1_w": "the west throat", "spoke1_s": "the south throat"}
 for _d, _n in ((2, "second"), (3, "third")):
     for _k, _w in (("n", "north"), ("e", "east"), ("s", "south"), ("w", "west")):
@@ -74,6 +78,32 @@ for _d, _n in ((2, "second"), (3, "third")):
 
 def num(v, d=0.0):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else d
+
+
+def mend(s, now=None):
+    """A place's record made whole (a save half written, a value of another type): in place, what is sound stays."""
+    for k, d in FRESH.items():
+        v = s.get(k)
+        if k == "nid":
+            ok = v is None or isinstance(v, str)
+        elif k in TIMES:
+            if now is None or num(v, None) is not None:
+                continue
+            s[k] = now
+            continue
+        elif k == "sg":
+            p = v.get("p") if isinstance(v, dict) else None
+            ok = v is None or isinstance(v, dict) and v.get("id") is not None and num(v.get("due"), None) is not None and isinstance(p, (list, tuple)) \
+                and len(p) == 3 and all(num(x, None) is not None for x in p)
+        elif isinstance(d, dict):
+            ok = isinstance(v, dict)
+        elif isinstance(d, bool):
+            ok = isinstance(v, bool)
+        else:
+            ok = num(v, None) is not None or d is None and v is None
+        if k not in s or not ok:
+            s[k] = {} if isinstance(d, dict) else d
+    return s
 
 
 def night(t):
@@ -140,27 +170,39 @@ class Vigil(Kind):
         s, nid = P._place(dev, 0), (dev.get("occ") or [None])[0]
         if nid and s.get("nid") != nid:
             return dict(FRESH, nid=nid, t0=H.now(), at=H.now())
-        return dict(FRESH, **s)
+        return mend(dict(s), H.now())
 
-    def place(self, dev):
+    def place(self, dev, now=None):
         pr = dev.setdefault("proc", {})
         if not (isinstance(pr.get("s"), list) and pr["s"] and isinstance(pr["s"][0], dict)):
             pr["s"] = [dict(FRESH, rep={})]
-        return pr["s"][0]
+        return mend(pr["s"][0], now)
 
     def seat(self, dev, nid, now):
         """Her record, begun anew at `now` when she is somebody else than the last."""
-        s = self.place(dev)
+        s = self.place(dev, now)
         if s.get("nid") != nid:
             s.clear()
             s.update(dict(FRESH, rep={}, nid=nid, t0=now, at=now))
+            dev["proc"]["lt_t"] = now                          # (her light begins to rise now, however long the step that finds her)
+        s["at"] = max(s["at"], s["t0"])
         return s
+
+    def held_up(self, H, dev, nid):
+        """Why the glass asks nothing of her now: "eased" (her body failing: the vital floor holds the machine off her), "stopped"
+        (switched off, jammed, broken), or None.  Everything that takes from her, sends or lights asks here."""
+        n = H.s.npcs.active.get(nid)
+        if n is not None and (n.d.get("ahold") or {}).get("ease") or n is None and (H.s.npcs.index.get(nid) or {}).get("failing"):
+            return "eased"
+        return None if ECO.running(dev) else "stopped"
 
     def drain_h(self, dev, s):
         return ENERGY_H * (PERCH_K if (dev.get("st") or {}).get("perch") else 1.0) * (VENT_K if s.get("vent") else 1.0)
 
     def hooded_to(self, dev):
-        return num((dev.get("proc") or {}).get("hood_t"), -1e18) + BLANK_S if (dev.get("st") or {}).get("hood") else -1.0
+        """The clock time until which the player's hood is down; -1.0: it is not (st.hood shows the hive's blink-rests as well)."""
+        t = num((dev.get("proc") or {}).get("hood_t"), None)
+        return t + BLANK_S if t is not None else -1.0
 
     def end_of(self, H, nid):
         n = H.s.npcs.active.get(nid)
@@ -173,32 +215,44 @@ class Vigil(Kind):
         t = num(s.get("at"))
         if to <= t:
             return
-        rate = self.drain_h(dev, s)
-        if s.get("dark") is not None:
+        rate, up = self.drain_h(dev, s), self.held_up(H, dev, s["nid"])
+        if s.get("dark") is not None or up:
             s["eye"] = max(0.0, num(s["eye"]) - REST_OFF * (to - t) / REST_S)
             lit = 0.0
         else:
-            left = None if s.get("en") is None else t + max(0.0, s["en"] - ENERGY_STOP) * GH / rate
-            s["eye"], dark, _ = watch(num(s["eye"]), t, to, num(s["t0"]), self.hooded_to(dev), left)
+            left = None if s.get("en") is None else t + max(0.0, s["en"] - ENERGY_STOP) * GH / (rate + LIVE_H)
+            s["eye"], dark, _ = watch(num(s["eye"]), t, to, num(s["t0"]), to if s.get("shut") else self.hooded_to(dev), left)
             lit = (to if dark is None else dark) - t
             if dark is not None:
                 self.go_dark(H, dev, s, dark)
         s["lit"] = num(s.get("lit")) + lit * (1.0 - AVERT_K * num(s.get("av"), AVERT_BG))      # (what charges the cell)
         if s.get("en") is not None and body is None:
-            s["en"] = max(0.0, s["en"] - rate * lit / GH)
+            s["en"] = max(0.0, s["en"] - (rate * lit + LIVE_H * (to - t)) / GH)
         s["at"] = to
 
     def go_dark(self, H, dev, s, t):
-        s["dark"] = round(t, 2)
+        """Her light is out, whoever found it (tick, work, bg, a verb): the log has it here, she says it at her next tick."""
+        s["dark"], s["say"], s["sg"] = round(t, 2), True, None
         st = dev["st"]
         st["perch"], st["gd"] = 1, 0
+        self.blank(st, 3)
+        H.devices.log(dev, "dark", 1, name=self.first(H, s["nid"]))
         DV.lower_end(H, s["nid"], t)                       # (her shift is over: the hive is asked to move her on)
+
+    @staticmethod
+    def blank(st, why):
+        """The relay carries nothing for a reason of hers (0: it does): 1 her eyes turned away, 3 shut.  A cut one (2) stays cut."""
+        if st.get("rel") != 2:
+            st["rel"] = why
 
     # =========================================================================================== her, in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         s = self.seat(dev, n.id, now)
         s["en"] = num(getattr(n.body, "energy", 1.0), 1.0)
         ah["eye"] = 0.0
+        pr = dev["proc"]                                        # (the net takes her light as she steps under it)
+        pr["lt"], pr["lt_t"] = CALM, now
+        self.settle(H, dev, now)
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         s = self.seat(dev, n.id, now - dtc)
@@ -206,24 +260,26 @@ class Vigil(Kind):
         avert, guide = clamp(num(ah.get("avert"), 0.0)), clamp(num(ah.get("guide"), 0.0))
         if s["at"] < now - dtc - 1.0:
             self.advance(H, dev, s, now - dtc)
-        was_dark, t0 = s["dark"] is not None, now - dtc
-        s["av"], s["en"] = avert, num(n.body.energy, 1.0)
+        t0 = now - dtc
+        s["av"], s["shut"] = avert, bool(n.body.unconscious or ah.get("m") in ("doze", "limp"))
+        s["en"] = num(n.body.energy, 1.0) + LIVE_H * dtc / GH   # (as it was at t0: her body has already lived this step)
         s["eye"] = max(num(s["eye"]), num(ah.get("eye")))       # (a strain somebody else wrote on her counts as hers: it can only stop her sooner)
         rested = resting(t0, num(s["t0"]))
-        rate = self.drain_h(dev, s)
+        rate, up = self.drain_h(dev, s), self.held_up(H, dev, n.id)
         lit0 = s["dark"]
         self.advance(H, dev, s, now, body=n.body)
-        if lit0 is None:
+        if lit0 is None and not up:
             span = dtc if s["dark"] is None else clamp(s["dark"] - t0, 0.0, dtc)
             n.body.energy = max(0.0, n.body.energy - rate * span / GH)
-            s["en"] = n.body.energy
             if s["dark"] is None and n.body.energy <= ENERGY_STOP:
                 self.go_dark(H, dev, s, now)
+        s["en"] = num(n.body.energy, 1.0)
         ah["eye"] = round(num(s["eye"]), 6)
-        if s["dark"] is not None and not was_dark:
-            H.devices.log(dev, "dark", 1, name=self.first(H, n.id))
-            evs.append("dark")
-        elif s["dark"] is None and resting(now, num(s["t0"])) and not rested and self.word(H, n, ah, "blink", now):
+        if s["say"]:
+            s["say"] = False
+            if now - s["dark"] < BLANK_S:                       # (what went out hours ago, far from anyone, is no news to her)
+                evs.append("dark")
+        elif s["dark"] is None and not up and not s["shut"] and resting(now, num(s["t0"])) and not rested and self.word(H, n, ah, "blink", now):
             evs.append("blink")
         try:
             evs += self.see(H, hive, dev, n, ah, s, avert, guide, now, dtc)
@@ -263,6 +319,7 @@ class Vigil(Kind):
         s["eye"] = max(0.0, num(s["eye"]) - REST_OFF * dtc / REST_S)
         s["at"], s["sg"] = now, None
         ah["eye"] = round(s["eye"], 6)
+        self.blank(dev["st"], 3)
         s["want"], s["fl"] = ASLEEP, 0.0
         dev["st"]["gd"] = 0
         return []
@@ -289,15 +346,26 @@ class Vigil(Kind):
         """How far she sees: her light's level, in blocks."""
         return max(0.0, num((dev.get("st") or {}).get("lt")))
 
+    @staticmethod
+    def owned(H, pc):
+        """Is she in this percept the hive's already: in a machine, led, crowned, penned, on a stand, set down for a Keeper?"""
+        if pc.get("held") or pc.get("displayed"):
+            return True
+        if not pc.get("taken"):
+            return False
+        o = H.s.npcs.active.get(pc.get("id"))
+        from . import alien_actions as AA
+        return o is None or AA.stage_of(H, o) != "loose"
+
     def strangers(self, H, n):
         """[(id, metres, is she a runaway, does she know them)] nearest first: anyone in her sight who is not the hive's.  The player
         hidden from the Hollow is not there."""
         out = []
         for pc in getattr(n, "percepts", None) or ():
             oid = pc.get("id")
-            if pc.get("kind") != "person" or oid in (None, n.id) or pc.get("hollow") or pc.get("mask") is not None or pc.get("held"):
+            if pc.get("kind") != "person" or oid in (None, n.id) or pc.get("hollow") or pc.get("mask") is not None:
                 continue
-            if AL.hidden(H, oid):
+            if AL.hidden(H, oid) or self.owned(H, pc):
                 continue
             r = (getattr(n.mind, "rel", None) or {}).get(oid) or {}
             out.append((oid, num(pc.get("dist"), 99.0), bool(pc.get("taken")), bool(r.get("kin")) or num(r.get("like")) > 0.4))
@@ -310,6 +378,8 @@ class Vigil(Kind):
             return "blind"
         if s.get("dark") is not None:
             return "dark"
+        if s.get("shut"):
+            return "asleep"
         if st.get("loop"):
             return "loop"
         if st.get("hood") or resting(num(s["at"]), num(s["t0"])):
@@ -319,16 +389,16 @@ class Vigil(Kind):
     def see(self, H, hive, dev, n, ah, s, avert, guide, now, dtc):
         st, evs = dev["st"], []
         far = self.reach(dev) if s["dark"] is None and not st.get("shade") else 0.0
-        blind = n.body.unconscious or ah.get("m") == "doze" or st.get("hood") or resting(now, num(s["t0"])) or s["dark"] is not None
+        off = s["shut"] or s["dark"] is not None or self.held_up(H, dev, n.id) is not None      # (nobody looks, or nothing runs)
+        blind = off or st.get("hood") or resting(now, num(s["t0"]))
         who = [] if blind else [x for x in self.strangers(H, n) if x[1] <= far]
         near = who[0] if who else None
         from . import captive_mind as CM
         cm = CM._cm(n)
         cm["vg"] = {"d": near[1], "run": near[2], "dear": near[3], "you": near[0] == H.s.player.id} if near else None
-        away = avert >= FLAG_ON
+        away = avert >= FLAG_ON and not off
         # her eyes turned from a stranger: the relay goes blank, and after an hour of blank glass somebody else stands here
-        if st["rel"] != 2:
-            st["rel"] = 1 if away else 0
+        self.blank(st, 3 if off else 1 if away else 0)
         s["blank"] = num(s["blank"]) + dtc if away else 0.0
         if s["blank"] >= BLANK_S and not s.get("told"):
             s["told"] = True
@@ -349,6 +419,8 @@ class Vigil(Kind):
             if away:
                 H.devices.log(dev, "averted", name=self.first(H, n.id))
                 s["rep"][g["id"]], s["sg"] = round(now, 1), None
+            elif off:
+                s["sg"] = None
             elif now >= num(g.get("due")):
                 s["rep"][g["id"]], s["sg"] = round(now, 1), None
                 if self.dumb(dev, s) is None:
@@ -410,7 +482,8 @@ class Vigil(Kind):
     # ======================================================================================= out of the world, and back
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         s = self.seat(dev, nid, now - dtc)
-        s["av"], s["want"], s["fl"], s["sg"], s["blank"] = AVERT_BG, CALM, 0.0, None, 0.0
+        s["av"], s["want"], s["fl"], s["sg"], s["blank"], s["shut"] = AVERT_BG, CALM, 0.0, None, 0.0, False
+        self.blank(dev["st"], 0 if s["dark"] is None and self.held_up(H, dev, nid) is None else 3)
         end = (sm.get("taken") or {}).get("end_t") if isinstance(sm, dict) else None
         s["end"] = float(end) if num(end, None) is not None else None
         self.advance(H, dev, s, now)
@@ -433,8 +506,8 @@ class Vigil(Kind):
         s.update(dict(FRESH, rep={}))
         pr["open_t"] = round(min([H.now()] + ends), 1)
         st.update(open=1, perch=0, hood=0, gd=0, fl=0.0, lt=0.0)
-        if st.get("rel") == 1:
-            st["rel"] = 0
+        pr["hood_t"] = None
+        self.blank(st, 0)
         pr["lt"] = 0.0
 
     # ================================================================================================ the machine
@@ -449,13 +522,13 @@ class Vigil(Kind):
                 q = ECO.made(H, hive, dev, "lumen", lit / GH, occ=BG.occ_of(H, dev))
                 if q > 0:
                     LG.put(hive, "lumen", q, dev)
-        if st.get("hood") and now >= num(pr.get("hood_t"), now) + BLANK_S:
-            st["hood"] = 0                                 # (a blank eye, noticed: the hive draws the lids up again)
+        if num(pr.get("hood_t"), None) is not None and now >= pr["hood_t"] + BLANK_S:
+            pr["hood_t"] = None                            # (a blank eye, noticed: the hive draws the lids up again)
             H.devices.log(dev, "lids", 1)
+        lids = bool(nid) and s["dark"] is None and resting(now, num(s["t0"])) and self.held_up(H, dev, nid) is None
+        st["hood"] = 1 if lids or self.hooded_to(dev) > now else 0
         if st.get("loop") and now >= num(pr.get("loop_t"), now) + LOOP_S:
-            st["loop"], pr["jn"] = 0, 0
-        if not st.get("clue"):
-            P.ensure_clues(H, hive, dev)                   # (the junction's ring breathes for whoever looks up, panel or no panel)
+            self.shut_junction(H, hive, dev)
         if st.get("open") and (nid or now >= num(pr.get("open_t"), now) + OPEN_S):
             st["open"] = 0
         if pr.get("spout") and now >= num(pr.get("spout_t"), now) + SPOUT_S:
@@ -463,13 +536,21 @@ class Vigil(Kind):
         self.settle(H, dev, now)
         return shown(dev, ROW["st"])
 
+    def shut_junction(self, H, hive, dev):
+        """The picture lives again, the junction is whole - and re-keyed: who comes back finds a new ring to catch."""
+        dev["st"]["loop"] = 0
+        if int(num(dev["proc"].get("jn"))):
+            P.rekey(H, hive, dev, "loop")
+        dev["proc"]["jn"] = 0
+
     def settle(self, H, dev, now):
         """What the tile shows of her light: the level she wants, reached at LT_RATE; nothing from an empty, dark or shaded glass."""
         st, pr = dev["st"], dev.setdefault("proc", {})
         s = self.place(dev)
-        on = bool((dev.get("occ") or [None])[0]) and s.get("dark") is None and not dev.get("broken")
+        nid = (dev.get("occ") or [None])[0]
+        on = bool(nid) and s.get("dark") is None and self.held_up(H, dev, nid) != "stopped"
         want = 0.0 if not on or st.get("shade") else num(s.get("want"), CALM)
-        dt = max(0.0, now - num(pr.get("lt_t"), now - 1.0))
+        dt = max(0.0, now - num(pr.get("lt_t"), now))
         cur = num(pr.get("lt"))
         cur = want if abs(want - cur) <= LT_RATE * dt else cur + math.copysign(LT_RATE * dt, want - cur)
         pr["lt"], pr["lt_t"] = cur, now
@@ -486,16 +567,17 @@ class Vigil(Kind):
 
     def drink(self, H, dev):
         n = H.s.npcs.active.get((dev.get("occ") or [None])[0])
-        if n is not None:
+        if n is not None and not n.body.unconscious:          # (nothing is poured into a woman who cannot swallow)
             n.body.thirst = max(0.0, n.body.thirst - 0.3)
 
     def service(self, H, hive, dev, by=None):
         """A Wright's round: the shade up, the picture live, the junction shut, the stalk grown together."""
         st, pr = dev["st"], dev.setdefault("proc", {})
-        st.update(shade=0, loop=0, hood=0)
+        st.update(shade=0, hood=0)
         if st.get("rel") == 2:
             st["rel"] = 0
-        pr["jn"] = 0
+        pr["hood_t"] = None
+        self.shut_junction(H, hive, dev)
         return True
 
     # ============================================================================================ the hooks of her mind
@@ -537,22 +619,25 @@ class Vigil(Kind):
             return "empty"
         if s.get("dark") is not None:
             return "dark"
-        n = H.s.npcs.active.get(occ) if H is not None else None
-        if n is not None and (n.d.get("ahold") or {}).get("ease"):
-            return "eased"                                   # (the vital floor holds the machine off her: nothing runs, nothing is sent)
+        up = self.held_up(H, dev, occ) if H is not None else None
+        if up:
+            return up                                        # (nothing runs, nothing is sent)
         if st.get("rel") == 2:
             return "blind"
         if st.get("loop"):
             return "looped"
-        if st.get("hood"):
+        if self.hooded_to(dev) > num(s["at"]):
             return "hooded"
+        if s.get("shut"):
+            return "asleep"
         return "averted" if st.get("rel") == 1 else "resting" if resting(num(s["at"]), num(s["t0"])) else "sending"
 
     def left(self, dev, s, now, secs):
-        """(eye strain, seconds watched, seconds her light still burns) over the next secs."""
+        """(eye strain, seconds watched, seconds her light still burns) over the next secs - her own waking hours counted, and a
+        sleeper's eyes taken as open: she may wake at any moment."""
         if s.get("nid") is None or s.get("dark") is not None or secs <= 0:
             return num(s.get("eye")), 0.0, 0.0
-        gone = None if s.get("en") is None else now + max(0.0, s["en"] - ENERGY_STOP) * GH / self.drain_h(dev, s)
+        gone = None if s.get("en") is None else now + max(0.0, s["en"] - ENERGY_STOP) * GH / (self.drain_h(dev, s) + LIVE_H)
         eye, dark, saw = watch(num(s["eye"]), now, now + secs, num(s["t0"]), self.hooded_to(dev), gone)
         return eye, saw, secs if dark is None else dark - now
 
@@ -563,7 +648,7 @@ class Vigil(Kind):
         if s.get("nid") is None or s.get("dark") is not None or secs <= 0:
             return {"eye": 0.0, "energy": 0.0}
         # (each as if the other never stopped it, and no blink-rest counted: neither a kindness nor a second's waiting reads as more)
-        return {"eye": 0.0 if (dev.get("st") or {}).get("hood") else EYE_H * secs / GH, "energy": self.drain_h(dev, s) * secs / GH}
+        return {"eye": 0.0 if self.hooded_to(dev) > now else EYE_H * secs / GH, "energy": self.drain_h(dev, s) * secs / GH}
 
     def vals(self, H, hive, dev, slot, n, sm):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
@@ -577,14 +662,14 @@ class Vigil(Kind):
         eye, saw, lit = self.left(dev, s, now, shift) if occ else (0.0, 0.0, 0.0)
         nerve, water = ECO.level(hive, "nerve", dev), ECO.level(hive, "water", dev)
         c = (now - num(s["t0"])) % BLOCK_S if occ else 0.0
-        hooded = bool(st.get("hood")) or word in ("dark", "resting", "empty", "eased")
+        hooded = bool(st.get("hood")) or bool(s.get("shut")) or word in ("dark", "resting", "empty", "eased", "stopped")
         k = lt / HI
         sees = []
         if n is not None and not hooded:
             for oid, d, run, dear in self.strangers(H, n)[:4]:
                 sees.append({"who": self.first(H, oid), "what": "a runaway" if run else "a stranger", "d": "%d m" % round(d)})
             for pc in (getattr(n, "percepts", None) or ()):
-                if len(sees) < 8 and pc.get("kind") == "person" and (pc.get("hollow") or pc.get("held")):
+                if len(sees) < 8 and pc.get("kind") == "person" and (pc.get("hollow") or self.owned(H, pc)):
                     sees.append({"who": self.first(H, pc.get("id")), "what": str(pc.get("hollow") or "held"), "d": "%d m" % round(num(pc.get("dist")))})
         eyes = []
         if occ and s.get("dark") is None:
@@ -595,12 +680,13 @@ class Vigil(Kind):
         lamps = self.lamps(H, hive, dev)
         return {
             "word": word, "lt": round(lt, 1), "light": round(lt, 1) if occ else None, "hooded": hooded, "eye": round(num(s["eye"]), 3), "jn": int(num(pr.get("jn"))),
-            "eye_x": 0.0 if hooded else 1.0, "drain_x": self.drain_h(dev, s) / ENERGY_H if occ and word not in ("dark", "eased") else 0.0,
+            "eye_x": 0.0 if hooded else 1.0, "drain_x": self.drain_h(dev, s) / ENERGY_H if occ and word not in ("dark", "eased", "stopped") else 0.0,
+            "by_hand": self.hooded_to(dev) > now, "out_cold": bool(n is not None and n.body.unconscious),
             "seal": int(num(s.get("seal"))), "vent": bool(s.get("vent")), "charge": round(charge, 3), "full": charge >= 1.0 - 1e-6,
             "sees": sees, "eyes": {"pts": eyes or [[0, 0.0]], "now": 0},
             "face": {"brow": round(num(st.get("fl")), 2), "eyes": 0.1 if hooded or st.get("rel") == 1 else 0.9, "mouth": 0.3},
             "burn": T.held_words(lit) if lit > 0 else "no longer", "saw": T.held_words(saw) if saw > 0 else "nothing more",
-            "rest": "under the hood now" if word in ("resting", "hooded") else "none by night" if occ and night(now)
+            "rest": "under the hood now" if st.get("hood") else "none by night" if occ and night(now)
                     else T.held_words(max(0.0, BLOCK_S - REST_S - c)) if occ and s.get("dark") is None else "nobody to rest",
             "reach": "%d m" % round(lt), "after": "%.0f to %.0f s" % (3.0 * (2.0 - nerve), 6.0 * (2.0 - nerve)),
             "wave": {"hz": round(0.3 + 0.7 * num(st.get("fl")), 2), "amp": round(k * (0.25 + 0.6 * num(st.get("fl"))), 2), "ph0": 0.0},
@@ -619,6 +705,8 @@ class Vigil(Kind):
             "loop_left": T.held_words(max(0.0, num(pr.get("loop_t")) + LOOP_S - now)) if st.get("loop") else "a live picture",
             "said": {"empty": "Nobody stands in the glass. The hall is as dark as the hall is.",
                      "eased": "Her body is failing. The glass asks nothing of her until somebody comes.",
+                     "stopped": "The machine stands still. She is a woman in a glass, and nothing more.",
+                     "asleep": "She sleeps on her feet. The light is low, and the lenses see nothing.",
                      "dark": "Her eyes gave out. The perch has her weight, and somebody will come for her.",
                      "blind": "She sees. The stalk carries nothing.", "looped": "The Cantor is looking at an empty hall.",
                      "hooded": "Under the hood her eyes are shut. The glass still burns.",
@@ -666,6 +754,8 @@ class Vigil(Kind):
         n = H.s.npcs.active.get(dev["occ"][slot])
         if n is None:
             return T.WHY["far"]
+        if n.body.unconscious:
+            return OUT_COLD
         self.drink(H, dev)
         self.comfort(H, dev, "somebody gave me water")
 
@@ -717,7 +807,8 @@ class Vigil(Kind):
         head=[W.gauge("light", "Her light", src="fn:light", lo=0, hi=14, dec=1, marks=[(6, "despair", 2), (11, "calm", 0)],
                       bands=[(0, 6, 2), (6, 8, 1)], tip="What she feels is how bright the hall is, and how far she sees."),
               W.lamp("relay", "The relay", {"sending": ("Sending", 0), "averted": ("Averted", 1), "blind": ("Blind", 2), "hooded": ("Hooded", 1),
-                                            "looped": ("Looped", 1), "resting": ("Blinking", 0), "dark": ("Dark", 2), "empty": ("Empty", 1)},
+                                            "looped": ("Looped", 1), "resting": ("Blinking", 0), "dark": ("Dark", 2), "empty": ("Empty", 1),
+                                            "asleep": ("Asleep", 1), "eased": ("Eased", 1), "stopped": ("Stopped", 2)},
                      src="fn:word")],
         tabs={
             "held": [
@@ -759,8 +850,8 @@ class Vigil(Kind):
         verbs=[
             Verb("perch", "care", on="slot", label="Lower the perch", when=lambda c: "She is seated." if c.v["st.perch"] else None),
             Verb("vent", "care", on="slot", label="Open the warm vent", when=lambda c: "The vent is open." if c.v["vent"] else None),
-            Verb("water", "care", on="slot", label="Give her water", cd=20.0 / 60.0 * GH),
-            Verb("hood", "care", on="slot", label="Hood her eyes", when=lambda c: "Her eyes are hooded." if c.v["st.hood"] else None,
+            Verb("water", "care", on="slot", label="Give her water", cd=20.0 / 60.0 * GH, when=lambda c: OUT_COLD if c.v["out_cold"] else None),
+            Verb("hood", "care", on="slot", label="Hood her eyes", when=lambda c: "Her eyes are hooded." if c.v["by_hand"] else None,
                  tip="She rests and reports nothing. The hive notices a blank eye after an hour."),
             Verb("latch1", "release", on="slot", label="Break the first seal", hold=1.0, when=lambda c: T.WHY["latched"] if c.v["seal"] >= 1 else None),
             Verb("latch2", "release", on="slot", label="Break the second seal", hold=1.0,
@@ -768,7 +859,8 @@ class Vigil(Kind):
             Verb("free", "release", on="slot", label="Open the glass", hold=1.0, fx="free", when=lambda c: None if c.v["seal"] >= 2 else "Break the seals first."),
             Verb("shade", "sabotage", label="Lower the shade", alarm=Alarm(found=0.03), effect="-", when=lambda c: "The shade is down." if c.v["st.shade"] else None),
             Verb("junction", "sabotage", label="Open the junction", hold=2.0, effect="(step)", when=lambda c: T.WHY["lock_open"] if c.v["jn"] >= 1 else None),
-            Verb("catch", "sabotage", label="Catch the frame", effect="(step)"),      # (do_catch says why not: a lock shows no reason of its own)
+            Verb("catch", "sabotage", label="Catch the frame", effect="(step)",
+                 when=lambda c: "Open the junction first." if c.v["jn"] < 1 else T.WHY["lock_open"] if c.v["jn"] >= 2 else None),
             Verb("close", "sabotage", label="Seal the junction", effect="-", alarm=Alarm(found=0.05),
                  when=lambda c: "Catch the frame first." if c.v["jn"] < 2 else T.WHY["latched"] if c.v["st.loop"] else None),
             Verb("blind", "sabotage", label="Blind the relay", effect="-", alarm=Alarm(now=0.10, why="blind"),
@@ -788,7 +880,8 @@ class Vigil(Kind):
         logs={"seen": "Seen: {who} at {place}", "sent": "Sentinel {unit} sent", "averted": "She looked away", "dark": "Her light is out",
               "lids": "A blank eye. The lids are drawn up", "replaced": "Blank an hour. Another will stand here"},
         states={"sending": ("sending", 0), "averted": ("averted", 1), "blind": ("blind", 2), "hooded": ("hooded", 1), "looped": ("looped", 1),
-                "resting": ("blinking", 0), "dark": ("dark", 2), "eased": ("eased", 1), "empty": ("empty", 0)},
+                "resting": ("blinking", 0), "dark": ("dark", 2), "eased": ("eased", 1), "empty": ("empty", 0),
+                "asleep": ("asleep", 1), "stopped": ("stopped", 2)},
         toll={"eye": "fn:eye_x", "drain": "fn:drain_x", "hooded": "fn:hooded"}, exposure=("eye", "energy"), procedure=("dev.occ",))
 
 
