@@ -7,7 +7,7 @@ ROW = dict(
              "mend with, and two spindles that wind it into silk.",
     alien=("Thyssa-Kael", "the binding thread"), gen=(2,), tier="A", module="dev_spinneret", hooks=("restart", "unjam"),
     deck=(2,), hall=("mill_gallery", "sanguine"),
-    block={"id": 498, "label": "Clot Spinneret", "shape": "carpet", "rgb": (150, 110, 100), "light": 4},
+    block={"id": 576, "label": "Clot Spinneret", "shape": "carpet", "rgb": (150, 110, 100), "light": 4},
     slots=1, holds=True, capacity=True, pose="spinneret", crowned=False, recovery=None, care=False, passage=False,
     free_label="Release the spars", free_s=2.5, med_drift=False,
     # ---- the economy: a bobbin each 1.5 game hours, 20 ml of ichor to a bobbin

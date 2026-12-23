@@ -20,9 +20,17 @@ import { SignBoards } from './signs.js';
 import { signEditor } from './signedit.js';
 import { DisplayFields } from './display.js';
 import { displayMenu } from './displaymenu.js';
+import { BreederMachines } from './breeder.js';
+import { breederMenu } from './breedermenu.js';
 import { matureAck } from './mature.js';
 import { Hollow } from './hollow/index.js';
+import { Androids } from './android/index.js';
+import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
+import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
+
+// what the server says of weapons, and of bodies under them: weapons/index.js shows it
+const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'cough', 'bash', 'scoop', 'thrown', 'scrub']);
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -36,6 +44,8 @@ export class Game extends Emitter {
     this.renderer = boot.renderer;
     this.link = new Link();
     this.inv = { slots: [], outfit: {}, hotbar: 0, wallet: 0, grid: [null, null, null, null] };
+    this.arsenal = new Arsenal(this);       // weapon specs, and the effects of every shot and blow (weapons/index.js)
+    setArsenal(this.arsenal);
     this.hud = null;
     this.tags = {};
     this.journal = [];
@@ -57,6 +67,7 @@ export class Game extends Emitter {
     this.env.init(scene, this.camera);
     this.entities = new Entities(this);
     this.entities.init(scene);
+    this.arsenal.init(scene);
     this.ui = boot_ui(this);
     this.player = new Player(this);
     this.player.init(this.camera);
@@ -67,7 +78,9 @@ export class Game extends Emitter {
     this.travel = new TravelOverlay(this);
     this.beacon = new MarkerBeacon(this);         // the map marker in the world and on the compass (beacon.js)
     this.displays = new DisplayFields(this);      // NPC Display Stands: their fields, cuffs, glow and effects (display.js)
+    this.breeders = new BreederMachines(this);    // the Breeder machine: its canister, frame and accent light (breeder.js)
     this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
+    this.androids = new Androids(this);           // androids: machines with heads in them, parts, their windows (android/index.js)
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
@@ -122,7 +135,9 @@ export class Game extends Emitter {
       () => { for (const c of (this.chains || new Map()).values()) c.dispose(); this.chains = new Map(); this.leash = null; for (const id of [...(this.hooks || new Map()).keys()]) this._hookMesh(id, null); },
       () => { if (this._wpm) { this.scene.remove(this._wpm.grp); this._wpm.label.remove(); this._wpm.tex.dispose(); this._wpm = null; } this.waypoint = null; },
       () => { if (this.displays) this.displays.dispose(); this.displays = null; },
+      () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
+      () => { if (this.androids) this.androids.dispose(); this.androids = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -164,6 +179,7 @@ export class Game extends Emitter {
     });
     on('inv', (m) => {
       this.inv.slots = m.inv.slots;
+      this.arsenal.learnInventory(m.inv.slots);
       this.inv.outfit = m.outfit || {};
       // (an inventory sent before the server heard of a slot you just picked would put the old one back - and Q would
       // then drop the wrong thing: a choice made in the last second stands)
@@ -175,6 +191,7 @@ export class Game extends Emitter {
       this.player.setOutfitColor(this.inv.outfit);
       for (const k of ['inventory', 'container', 'station', 'shop']) { const w = this.ui.find(k); if (w && w.obj) w.obj.refresh(); }
       if (this.admin && this.admin.active && this.admin.refreshPlayerInv) this.admin.refreshPlayerInv();
+      if (this.androids) this.androids.onInv();
     });
     // the waypoint: where it stands (null: none set) - its marker is drawn through the world while shown (O)
     on('waypoint', (m) => { this.waypoint = m.pos || null; });
@@ -234,9 +251,20 @@ export class Game extends Emitter {
     on('npc_reply', (m) => {
       this.entities.say(m.id, m.text);
       const w = this.ui.find('npc');
+      if (this.androids && this.androids.onReply(m)) { if (!m.dark) this.audio.voice(m.id, m.text, 2); return; }
       if (w && w.obj.id === m.id) w.obj.refresh(m); else this.ui.say(this.entities.map.get(m.id)?.last?.name || '', m.text);
       this.audio.voice(m.id, m.text, 2);
     });
+    // androids: their own window (android/panel.js) - who it is, its parts in their sockets, what it carries, what can be done
+    on('android_menu', (m) => { if (this.androids) this.androids.onMenu(m); });
+    on('android_state', (m) => { if (this.androids) this.androids.onState(m); });
+    on('android_close', (m) => { if (this.androids) this.androids.onClose(m); });
+    on('android_picked', (m) => { if (this.androids) this.androids.onPicked(m); });
+    on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
+    // the factory and the recycler (android/works.js)
+    on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
+    on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
+    on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
     on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
@@ -269,6 +297,12 @@ export class Game extends Emitter {
     });
     on('display_state', (m) => { if (this.displays) this.displays.onState(m); const w = this.ui.find('display'); if (w && w.obj) w.obj.onState(m); });
     on('display_presets', (m) => { const w = this.ui.find('display'); if (w && w.obj) w.obj.onPresets(m.list); });
+    // the Breeder: its control panel (docked on the right, the world still seen) and its live state (breedermenu.js)
+    on('breeder_open', (m) => {
+      const w = this.ui.find('breeder');
+      if (w && w.obj && w.obj.samePos(m.pos)) w.obj.refresh(m); else this.openWin(breederMenu(this, m), { sticky: true, dim: false });
+    });
+    on('breeder_state', (m) => { if (this.breeders) this.breeders.onState(m); });
     // the Hollow (hollow/index.js): a device's live state, its panel, and the faction's own messages
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
@@ -300,7 +334,25 @@ export class Game extends Emitter {
       if (w) w.obj.refresh(m); else if (this._wantParty) { this._wantParty = false; this.openWin(new P.PartyWindow(this, m)); }
     });
     on('crafted', () => this.audio.craft());
-    on('reload', (m) => { this.ui.notify('combat', 'Reloading (' + m.n + ')'); this.audio.reload(); });
+    on('reload', (m) => {
+      if (m.w) {
+        // the arsenal: the reload played for its time (nothing fires until it is done)
+        this.player.reloadUntil = performance.now() / 1000 + (m.time || 1.5);
+        if (this.player.wvm) this.player.wvm.reload(m.time, null, m.n);
+        const hw = this.player.heldItem();
+        if (hw && hw.w && hw.w.id === m.w) hw.ld = m.ld;
+        this.ui.updateHotbar(this.inv);
+        return;
+      }
+      this.ui.notify('combat', 'Reloading (' + m.n + ')'); this.audio.reload();
+    });
+    // the arsenal: a weapon's magazine after a shot, a jam, a dry pull; the specs asked for; hits taken and given
+    on('ammo', (m) => { const it = this.inv.slots[m.slot]; if (it && it.w) { it.ld = m.ld; if (m.d !== undefined && m.d !== null) it.d = m.d; this.ui.updateHotbar(this.inv); } });
+    on('jam', () => { weaponSound(this.audio, 'jam', 0); if (this.player.wvm) this.player.wvm.jam(); });
+    on('dry', () => weaponSound(this.audio, 'dry', 0));
+    on('wspec', (m) => this.arsenal.onSpecs(m));
+    on('hit', (m) => this.arsenal.onHit(m));
+    on('stains', (m) => this.arsenal.stains.on(m));
     on('sleep', (m) => {
       if (m.on) { this.player.sleeping = { head: m.head, pos: m.pos }; this.ui.sleepOverlay(true); this.ui.closeAll(); }
       else { this.player.sleeping = null; this.ui.sleepOverlay(false); }
@@ -319,7 +371,7 @@ export class Game extends Emitter {
     });
     on('news', (m) => this.ui.notify('news', m.item.text));
     on('news_all', (m) => { for (const n of m.news.slice(-3)) this.journal.push({ kind: 'news', text: n.text, t: Date.now() }); });
-    on('pickup', (m) => { this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
+    on('pickup', (m) => { if (this.arsenal && this.arsenal.lifted) this.arsenal.lifted(m); this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
     on('close', () => {});
   }
 
@@ -343,6 +395,18 @@ export class Game extends Emitter {
         this.link.send({ t: 'capsule', op: 'display', x: hit.x, y: hit.y, z: hit.z, id: sel ? sel.id : null });
       } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
       else this.ui.notify('system', 'Catch someone with J first - then J at the stand puts them in its field.');
+      return;
+    }
+    // the Breeder, same gesture: the machine under the crosshair (the slot their sex fits: the man the canister, the
+    // woman the frame; sim/breeder.py place_from_capsule)
+    if (hit && this.breeders && hit.id === this.breeders.blockId) {
+      const st = this.breeders.machineAt(hit.x, hit.y, hit.z);
+      const occ = (st && (st.male || st.female)) || null;
+      if (this.capsules && this.capsules.length) {
+        const sel = this.capsules[this.capSel ?? this.capsules.length - 1];
+        this.link.send({ t: 'capsule', op: 'breeder', x: hit.x, y: hit.y, z: hit.z, id: sel ? sel.id : null });
+      } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
+      else this.ui.notify('system', 'Catch someone with J first - then J at the machine puts them in the slot their sex fits.');
       return;
     }
     // the Hollow's devices, same gesture: the device under the crosshair (the person in it is the crosshair's first,
@@ -404,6 +468,7 @@ export class Game extends Emitter {
   _fx(m) {
     if (m.kind === 'capsule_in' || m.kind === 'capsule_out') { if (m.pos) this._capsuleFx(m.pos, m.kind === 'capsule_in'); return; }
     if (typeof m.kind === 'string' && m.kind.startsWith('hollow_')) { if (this.hollow) this.hollow.onFx(m); return; }
+    if (m.kind === 'andr') { if (this.androids) this.androids.onFx(m); return; }
     if (typeof m.kind === 'string' && m.kind.startsWith('display_')) {
       // a Display Stand's field coming up, collapsing, breaking, pried at (display.js) - with the capsule's own burst
       // where someone comes out of one or is set down (not when they are caught out of it, nor for a death)
@@ -411,6 +476,10 @@ export class Game extends Emitter {
       const burst = m.kind === 'display_in' || (m.kind === 'display_out' && m.why !== 'capture' && m.why !== 'death');
       const at = m.pos || (Array.isArray(m.at) ? [m.at[0] + 0.5, m.at[1], m.at[2] + 0.5] : null);
       if (burst && at) this._capsuleFx(at, false);
+      return;
+    }
+    if (ARSENAL_FX.has(m.kind) && (m.w || m.kind !== 'shot')) {
+      this.arsenal.onFx(m);
       return;
     }
     if (m.kind === 'shot') {
@@ -560,6 +629,9 @@ export class Game extends Emitter {
           break;
         }
         case 'thoughts': {
+          // with a gun (or a prod) of the arsenal in hand, R reloads it instead
+          const hw = this.player.heldItem();
+          if (hw && hw.w && hw.w.st && hw.w.st.ammo && !open) { this.link.send({ t: 'reload' }); break; }
           const t = this.player.targetEnt || this._nearestLooked();
           if (t && t.last.type === 'npc') this.link.send({ t: 'npc_action', id: t.id, a: 'thoughts' });
           else this.ui.notify('system', 'Look at someone to read their thoughts.');
@@ -568,6 +640,7 @@ export class Game extends Emitter {
         case 'admin': this.admin.toggle(); break;
         case 'debug': this.debug.toggle(); break;
         case 'npc_debug': this.debug.setNpcDebug(!this.debug.npcDebug); this.ui.notify('system', 'Full NPC debug ' + (this.debug.npcDebug ? 'on' : 'off')); break;
+        case 'touch_zones': this.debug.setTouchZones(!this.debug.touchZones); this.ui.notify('system', 'Touch-zone highlight ' + (this.debug.touchZones ? 'on' : 'off')); break;
         case 'screenshot': this._screenshot(); break;
         case 'pause': {
           // one press of Escape does one thing: close the window on top, leave the admin view, or pause - never two
@@ -652,8 +725,11 @@ export class Game extends Emitter {
     const view = this.admin.camOn ? this.admin.camera : this.camera;
     this.env.update(dt, view.position);
     this.entities.update(dt, view);
+    this.arsenal.update(dt);
     this._chains(dt);
     if (this.displays) this.displays.update(dt);     // (after the people are posed: the cuffs follow their joints)
+    if (this.breeders) this.breeders.update(dt);     // (the frame's accent and the canister's lid follow the machine)
+    if (this.androids) this.androids.update(dt, view);
     if (this.hollow) this.hollow.update(dt, view);   // (after the people: tethers, tubes and sleeves follow their joints)
     this._waypointMarker();
     if (this.beacon) this.beacon.update(dt);
