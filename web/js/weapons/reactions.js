@@ -91,7 +91,8 @@ export function skinAt(B, part, f, u, v, out = S_) {
     case 'head': return boxPlace('head', 0, 4, 0, 8.4, 8, 8.4, f, u, v, out);
     case 'neck': return boxPlace('chest', 0, B.chestH + 0.3, 0, 5, 1.6, B.chestD, f, u, v, out);
     case 'chest': return boxPlace('chest', 0, B.chestH / 2, 0, B.chestW, B.chestH, B.chestD, f, u, v, out);
-    case 'back': return boxPlace('chest', 0, B.chestH / 2 - 0.6, 0, B.chestW, B.chestH + 1, B.chestD, 1, u, v, out);
+    case 'back': return v < 0.6 ? boxPlace('chest', 0, B.chestH / 2, 0, B.chestW, B.chestH, B.chestD, 1, u, v / 0.6, out)
+      : boxPlace('spine', 0, B.waistH / 2, 0, B.waistW, B.waistH, B.waistD, 1, u, (v - 0.6) / 0.4, out);
     case 'abdomen': return boxPlace('spine', 0, B.waistH / 2, 0, B.waistW, B.waistH + 1, B.waistD, f, u, v, out);
     case 'pelvis': case 'buttocks': return boxPlace('hips', 0, B.hipsH / 2, B.hipsZ, B.hipsW, B.hipsH, B.hipsD, part === 'buttocks' ? 1 : f, u, v, out);
     case 'l_upper_arm': case 'r_upper_arm': return boxPlace('shoulder' + s, 0, 1.5 - B.upperArm / 2, 0, B.armW, B.upperArm, B.armD, f, u, v, out);
@@ -102,6 +103,16 @@ export function skinAt(B, part, f, u, v, out = S_) {
     case 'l_foot': case 'r_foot': return boxPlace('knee' + s, 0, -B.shinLen * 0.92, 0, B.shinW, B.shinLen * 0.16, B.shinD, f, u, v, out);
     default: return boxPlace('chest', 0, B.chestH / 2, 0, B.chestW, B.chestH, B.chestD, f, u, v, out);
   }
+}
+
+// ... and the other way round: how far along its part a place on a limb is (y in the joint's frame; the cubes that fill a bent
+// elbow or knee reach past the end of it): [whether it is the hand or the foot, v]
+export function limbAt(B, joint, y) {
+  const A = B.lowerArm, L = B.shinLen;
+  if (joint.startsWith('shoulder')) return [false, (1.5 - y) / B.upperArm];
+  if (joint.startsWith('elbow')) return y < 0.1 - 0.65 * A ? [true, (-0.66 * A - y) / (0.34 * A)] : [false, (0.2 - 0.02 * A - y) / (0.62 * A)];
+  if (joint.startsWith('knee')) return y < -0.83 * L ? [true, (-0.84 * L - y) / (0.16 * L)] : [false, (-0.02 * L - y) / (0.8 * L)];
+  return [false, (0.35 - y) / B.thighLen];
 }
 
 // named places: (B, h: this hand's side -1/1, n: the struck side -1/1, out)
@@ -117,6 +128,7 @@ const PLACES = {
   face: (B, h, n, o) => put(o, 'head', h * 1.9, 3.2, -4.2),
   eyes: (B, h, n, o) => put(o, 'head', h * 2, 4.6, -4.2),
   mouth: (B, h, n, o) => put(o, 'head', h * 0.7, 1.7, -4.2),
+  nose: (B, h, n, o) => put(o, 'head', h * 0.6, 2.4, -4.4),
   jaw: (B, h, n, o) => put(o, 'head', h * 3.4, 1.4, -2.6, h * 0.8, 0, -0.7),
   brow: (B, h, n, o) => put(o, 'head', h * 1.8, 6.4, -4.2),
   temple: (B, h, n, o) => put(o, 'head', h * 4.2, 5, -1.4, h, 0, -0.1),
@@ -159,7 +171,7 @@ const PLACES = {
 };
 // where the elbow goes for each: up and out for the head, back for the back, down and out for the rest
 const POLES = {
-  face: [0.9, -0.5, 0], eyes: [0.9, -0.4, 0], mouth: [0.9, -0.7, 0], jaw: [1, -0.7, 0.2], brow: [1, -0.2, 0.1], temple: [1, -0.1, 0.1], ear: [1, 0, 0.3],
+  face: [0.9, -0.5, 0], eyes: [0.9, -0.4, 0], mouth: [0.9, -0.7, 0], nose: [0.9, -0.7, 0], jaw: [1, -0.7, 0.2], brow: [1, -0.2, 0.1], temple: [1, -0.1, 0.1], ear: [1, 0, 0.3],
   crown: [1, 0.3, 0.2], backhead: [1, 0.5, -0.2], nape: [1, 0.4, -0.1], overback: [0.8, 1, -0.2], throat: [0.8, -0.8, 0.1], collar: [0.7, -0.8, 0.3],
   lowback: [1, 0.1, 0.9], seat: [1, 0.2, 1], back: [0.6, 0, 1], ribs: [1, -0.4, 0.9], hipbone: [1, 0, 0.8], armpit: [0.6, -1, 0.1], out: [0, -1, 0.4], outlow: [0.3, -0.6, 1],
   guard: [1, -0.8, 0], ward: [0.8, -1, 0.1], thigh: [1, 0, 0.6], knee: [1, 0, 0.5], nthigh: [1, 0, 0.5], nknee: [1, 0, 0.4], nshin: [1, 0.1, 0.3], nfoot: [1, 0.2, 0.2],
@@ -348,6 +360,28 @@ export class BodyReact {
     this.n++;
   }
 
+  // a fit of coughing (at: when, seconds from now; k: how bad): a fist at the mouth, the shoulders jerked and the head going
+  // down with each, the other hand on the chest if it is bad.  Something wet in it: they take the hand away and look
+  cough(at, k = 0.5, wet = false) {
+    this.t = this.m.t;
+    const n = this._rnd() < 0.5 ? -1 : 1, e = at[at.length - 1] + 0.3, T = e + (wet ? 1.9 : 0.8), armed = !!(this.m.arms && this.m.arms.w);
+    const c = { bow: [], nod: [], shrug: [], hy: [] }, put = (q, x, v) => c[q].push(x, v);
+    at.forEach((t, i) => {
+      const a = Math.max(0.04, t - 0.12), q = (0.55 + 0.45 * k) * (1 - i * 0.07);
+      put('bow', a, 0.08 + 0.14 * k * Math.min(1, i)); put('nod', a, i ? 0.08 : -0.14); put('shrug', a, 0.55 * q); put('hy', a, -0.3);
+      put('bow', t + 0.045, 0.48 * q); put('nod', t + 0.03, 0.46 * q); put('shrug', t + 0.03, 1.05 * q); put('hy', t + 0.05, -1.3 * q);
+    });
+    put('bow', e + 0.4, wet ? 0.12 : 0.05); put('nod', e + 0.4, wet ? 0.3 : 0.05); put('hy', e + 0.5, 0); put('shrug', e + 0.4, 0.1);
+    if (wet) { put('nod', e + 1.2, 0.3); c.wl = [e, 0.8, e + 1.2, 0.8, T - 0.1, 0]; }
+    const P = { T, c, face: [[0, 'winded', 0.9], [e, wet ? 'worried' : 'pain', 0.7]], n: [[0.02, 'mouth', null, 0.11], ...(wet ? [[e + 0.2, 'look', null, 0.24]] : []), [T - 0.55, null]],
+      f: k > 0.45 ? [[0.12, 'chestmid', 'press', 0.2], [e + 0.35, null]] : [], see: wet ? [[e + 0.25, 'hand'], [T - 0.6, null]] : [] };
+    for (const p of this.progs) p.out = true;
+    if (armed) { if (n > 0) { P.n = []; P.see = []; } else P.f = []; }
+    this.progs.push({ P, t: 0, w: 1, q: { n, s: 0.35, g: 0.3, part: 'chest', f: 0, u: 0.5, v: 0.4, cls: 'blunt', armed, ev: [] }, amp: 1 });
+    if (this.progs.length > 3) this.progs.shift();
+    this.n++;
+  }
+
   // ---------------------------------------------------------------------------------------------- per frame
   // the springs, the moves, the aftermath: one step (before any of the hooks below). free: on their own feet or seated -
   // held in a device, or lying, a body only jerks as it is struck
@@ -496,7 +530,8 @@ export class BodyReact {
       const p = j.hips.position;
       p.x += (o[IX.hx] + S('hx') * st + this._sway(0)) * (gw > 0.5 ? 0.5 : 1);
       const toe = Math.max(0, o[IX.toes]) * 0.55 * st;                                   // (up on their toes: all of them that much higher)
-      p.y += o[IX.hy] * st + S('hy') * (gw > 0.5 ? 0.5 : 1) - ks * k - (A.dip || 0) * st - this.stoop * 3.4 * st * (1 - k) + toe;
+      // (on a knee the floor is the floor: they sink no further)
+      p.y += o[IX.hy] * st * (o[IX.hy] < 0 ? 1 - k : 1) + S('hy') * (gw > 0.5 ? 0.5 : 1) - ks * k - (A.dip || 0) * st - this.stoop * 3.4 * st * (1 - k) + toe;
       p.z += (o[IX.hz] + S('hz') * st) * (gw > 0.5 ? 0.4 : 1);
       if (p.y < B.shinD * 0.5 + 0.5) p.y = B.shinD * 0.5 + 0.5;
       j.hips.rotation.x -= o[IX.ht] + S('ht');

@@ -133,6 +133,9 @@ function dayWheelSvg() {
 </svg>`;
 }
 
+// the icon for each thing that can be hurt inside
+const INSIDE = { artery: 'bleeding', inside: 'bleeding', heart: 'health', throat: 'air', lung: 'air', head: 'spark', legs: 'pain', jaw: 'pain', eyes: 'eye' };
+
 export class UI {
   constructor(game) {
     this.game = game;
@@ -696,6 +699,8 @@ export class UI {
     const list = [];
     if ((u.pain || 0) > 0.02) list.push(['pain', 'pain', 'Pain ' + pct(u.pain), '#ff8a4a', u.pain > 0.6]);
     if ((u.bleed || 0) > 0.05) list.push(['bleed', 'bleeding', u.bleed > 0.6 ? 'Bleeding badly' : 'Bleeding', '#ff5a48', u.bleed > 0.6]);
+    // what is hurt inside (life/anatomy.py signs)
+    for (const [k, words, bad] of u.inside || []) list.push(['in:' + k, INSIDE[k] || 'pulse', words, bad ? '#ff5a48' : '#ffb27a', !!bad]);
     if ((u.breath ?? 1) < 0.995) list.push(['air', 'air', 'Air ' + pct(u.breath ?? 1), '#7fd0ee', (u.breath ?? 1) < 0.3]);
     if ((u.shock || 0) > 0) list.push(['shock', 'pulse', 'Shock ' + ['', 'I', 'II', 'III'][Math.min(3, u.shock)], '#ff7a64', u.shock >= 2]);
     if ((u.conscious ?? 1) < 0.8) list.push(['daze', 'spark', 'Dazed', '#ffd36a', (u.conscious ?? 1) < 0.4]);

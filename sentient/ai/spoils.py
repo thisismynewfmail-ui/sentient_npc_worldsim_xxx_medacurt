@@ -191,7 +191,10 @@ def _grabbing(act, n, mgr, g, dt, tp, d, now):
         mgr.draw_weapon(n, d, upto=max(act.bout.far, ML.harm_of(inst) if inst is not None else 0), foe=act.target)
         act.cool, act.aim = max(act.cool, 0.4), 0.0
         if random.random() < 0.75:
-            _word(mgr, n, "sp_armed", by=act.target, now=now, loud=True)
+            if mgr.is_creature(act.target):
+                ML.words(mgr, n, "more", now, act.bout, sure=1.0)      # (what one says to a hound)
+            else:
+                _word(mgr, n, "sp_armed", by=act.target, now=now, loud=True)
     if r == "done":
         act.grab, act.grab_t = None, now + 1.0
         return False

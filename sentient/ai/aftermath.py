@@ -27,6 +27,7 @@ import random
 
 from ..core.rng import clamp
 from ..items import weapongen as WG
+from ..life import anatomy as AN
 from . import actions as A
 from . import gunpoint as GP
 from . import handling as HD
@@ -49,6 +50,50 @@ SPOT = {"head": "head", "neck": "neck", "chest": "chest", "back": "back", "abdom
         "l_shin": "leg", "r_shin": "leg", "l_foot": "foot", "r_foot": "foot"}
 
 GL.LINES.update({
+    # ---- what is hurt inside, and who can do something about it (life/anatomy.py)
+    # (on the ground, wide awake: the legs do nothing)
+    "h_legs": {"any": ["I can't feel my legs!", "My legs! Why won't my legs move?", "Somebody! I can't get up!", "I can't move them! Help me!", "Don't leave me lying here! Please!"],
+               "kid": ["My legs are gone to sleep! They won't wake up!", "I can't get up! I can't get up!"], "old": ["My legs... I've no legs under me. Somebody!"],
+               "proud": ["I... I can't stand. Somebody. Please."], "uniform": ["Man down! I can't feel my legs!"]},
+    "h_ill": {"any": ["Help me... somebody...", "Something's wrong inside...", "I'm so cold. Why am I so cold?", "Please... a doctor...", "It won't stop."],
+              "kid": ["It hurts inside!", "I feel all funny..."], "old": ["This is it, then, is it? Somebody...", "Fetch a doctor, would you. Quick, now."], "pious": ["Watch over me. Please. Not yet."]},
+    # (with somebody beside them)
+    "h_by": {"any": ["Don't go. Don't go away.", "Is it bad? Tell me it isn't bad.", "Am I dying?", "Talk to me. Say something. Anything.", "I'm cold."],
+             "legs": ["I can't feel them. I can't feel them at all.", "Will I walk again?", "Pinch it. Go on. ... Nothing."], "kid": ["Don't go away.", "Is it bad?"],
+             "kin": ["{who}... I'm sorry. I'm so sorry.", "Stay here, {who}."], "proud": ["Don't look at me like that."]},
+    # (on their way to a doctor; and there)
+    "s_off": {"any": ["I need a doctor.", "Doctor. I have to get to the doctor.", "Just as far as the doctor. One foot. Then the other."], "rough": ["Damn it. Doctor. Now."]},
+    "s_doc": {"any": ["Doctor! Help me!", "Doctor... I need you to look at this.", "Doctor! Have you got a minute? I'm bleeding to death."],
+              "shot": ["Doctor! I've been shot!", "Doctor - it went right in. It's still in there."], "cut": ["Doctor! They cut me!", "It's deep, doctor. It's really deep."],
+              "blow": ["Doctor, something's broken. I felt it go.", "Doctor... I can't see straight."], "proud": ["Doctor. I would not trouble you for nothing."],
+              "rough": ["Hey! Doctor! Over here!"], "calm": ["Doctor? I think I ought to sit down."]},
+    # (what a doctor says it is)
+    "a_in": {"lungs": ["The lung's gone down. Sit up. Small breaths. Small ones.", "Hear that? It's sucking air. I need to seal it."],
+             "heart": ["That's the heart. Nobody talk to me.", "The pulse is all over the place. Hold on. Hold on."],
+             "brain": ["Look at me. Follow my finger. ... No.", "One pupil's wide. That's pressure. I have to let it out."],
+             "throat": ["Don't talk. It's the windpipe. Breathe slowly.", "Head back. I have to keep this open."],
+             "spine": ["Don't move. Can you feel this? And this? ... No.", "Nobody lift them! It's the back."],
+             "liver": ["The belly's hard as a board. They're bleeding inside.", "That's the liver. It bleeds like nothing else."],
+             "gut": ["It's been through the bowel. I can smell it.", "Nothing to eat, nothing to drink. Do you hear me?"],
+             "bleeding": ["White as a sheet, and hardly any blood on the floor. It's inside.", "The pulse is running away from me. It's bleeding in there."],
+             "eyes": ["Don't touch it. Don't rub it. Let me see.", "Close the other one. How many fingers?"],
+             "knock": ["Follow my finger. ... And the other way. ... Hm.", "What day is it? ... No. Try again."],
+             "jaw": ["That's the jaw. Don't talk. Nod.", "Don't open it. I can see from here."]},
+    "a_in_done": {"lungs": ["There. Hear that? That's you, breathing.", "It's sealed. It'll come up again by itself."],
+                  "heart": ["It's beating. Don't ask me how.", "Still going. Stubborn thing."],
+                  "brain": ["I've let the pressure off. Now we wait.", "No sleeping alone tonight. Somebody wakes them every hour."],
+                  "throat": ["There. And no talking for three days. That's an order."],
+                  "spine": ["It's swollen, not cut. The legs will come back. Not today.", "You'll walk. Slowly. Ask me again tomorrow."],
+                  "liver": ["Tied off. You'll be white as milk for a week.", "It's stopped. You were lucky it's a big one."],
+                  "gut": ["Sewn up. If there's a fever tomorrow, you come to me. Tomorrow, not the day after."],
+                  "bleeding": ["Tied off. There. Your colour's coming back.", "Found it. It's stopped."],
+                  "eyes": ["Keep the patch on. We'll see what it sees next week."],
+                  "knock": ["A knock on the brain. Dark room, no work, no drink.", "You'll be sick, and you'll be cross. Both will pass."],
+                  "jaw": ["Tied up. It's soup for a month, I'm afraid."]},
+    # (somebody else has done what they can, and it is not enough)
+    "a_notme": {"any": ["That's all I can do. It's inside. We need a doctor!", "Why are they so white? There's hardly any blood! Get a doctor!", "This isn't something I can tie up. Doctor! We need a doctor!"],
+                "kin": ["{who}'s getting worse! Somebody get a doctor!"], "uniform": ["Doctor! On the double!"]},
+    "a_lie": {"any": ["Don't. Don't try to stand.", "Lie still. Just lie still.", "You stay down there. I've got you.", "Don't move your back. Look at me."], "medic": ["You don't move until I say so. Not a finger."]},
     # ---- on the way
     "a_coming": {"any": ["Hold on! I'm coming!", "Stay there! Don't move!", "I've got you! Hold on!", "Somebody's hurt!"],
                  "medic": ["Let me through! I'm a doctor!", "Doctor coming through!", "I'm a doctor! I'm on my way!"], "uniform": ["Stay where you are! I'm coming to you!"],
@@ -217,17 +262,24 @@ def need(mgr, v, now):
         if v.sleeping:
             return None
     s = getattr(v, "struck", None)
-    if s is None or now - s[0] > LONG:
-        return None
     seen = _state(mgr).get(v.id)
     done = seen["done"] if seen is not None else -1e9
+    # (hurt inside: they go white, they can't get their breath - it goes on being somebody's business until a doctor has been)
+    inside = AN.grave(b) if b.inner else 0.0
+    ill = (min(0.9, 0.45 + inside * 0.5), "ill") if inside > 0.25 and not (seen is not None and seen["medic"] and (s is None or done > s[0])) else None
+    if s is None or now - s[0] > LONG:
+        return ill if ill is None or not b.unconscious else (1.0, "out")
     if b.unconscious:
         return (1.0, "out")
-    if v is not mgr.s.player and v.d.get("kd") is not None:
-        return (0.75, "down")
     bleed = b.bleeding()
     if done > s[0]:
-        return (0.6, "bleed") if bleed > 0.6 and now - done > 20.0 else None
+        if v is not mgr.s.player and v.d.get("kd") is not None and not b.inner:
+            return (0.75, "down")
+        return (0.6, "bleed") if bleed > 0.6 and now - done > 20.0 else ill
+    if v is not mgr.s.player and v.d.get("kd") is not None:
+        return (0.75, "down")
+    if ill is not None and bleed <= 0.12:
+        return ill
     if bleed > 0.12:
         return (min(0.9, 0.45 + bleed * 0.25), "bleed")
     if now - s[0] < 75.0 and (s[2] > 0.22 or s[1] in ("shock", "neural", "burn", "plasma", "whip")):
@@ -314,6 +366,16 @@ def voice(mgr, n, src, now):
 def candidates(mgr, n, add):
     """Somebody here needs seeing to."""
     now = mgr.now()
+    if n.body.parts and n.age >= ADULT:
+        k = sick(n, now)
+        doc = doctor(mgr, n) if k > 0.2 else None
+        if doc is not None:
+            add(1.15 + 0.5 * k, Seek, "I need a doctor", doc=doc.id)
+        elif not n.d.get("species"):
+            k = weak(n) if now - getattr(n, "laid_t", -1e9) > 400.0 else 0.0
+            bed = mgr.my_bed(n) if k > 0.18 else None
+            if bed is not None:
+                add(1.05 + 0.5 * k, LaidUp, "I have to lie down", anchor=bed)
     if n.age < 4 or not fit(mgr, n, now):
         return
     best = None
@@ -353,7 +415,7 @@ def candidates(mgr, n, add):
         if wild and not (near and bad > 0.7):
             continue                                    # (whatever bit them is about still: those who stand up to such things, and their own)
         busy = r["by"] not in (None, n.id) and now - r["t"] < 3.0
-        if busy or (how == "out" and s[0] < r["done"] and now - r["done"] < 90.0):
+        if busy or (how == "out" and (s is None or s[0] < r["done"]) and now - r["done"] < 90.0):
             # somebody is at it, or has done what there was to do
             o = mgr.active.get(r["by"]) if busy else None
             if medic and how != "dead" and not r["medic"] and (o is None or o.profession not in MEDIC):
@@ -364,14 +426,16 @@ def candidates(mgr, n, add):
                 role = "ask"
             else:
                 continue
-        elif now - was < 45.0 and bad < 0.6:
+        elif now - was < 45.0 and (bad < 0.6 or how == "ill") and not (medic and not r["medic"]):
             continue
+        elif how == "ill" and not medic and r["done"] > (s[0] if s is not None else -1e9):
+            continue                                    # (somebody has bound it; the rest is a doctor's business)
         elif how == "dead" and r["found"] and not (near and vid not in n.__dict__.setdefault("af_wept", {})):
             continue
         k = care(mgr, n, vid, how)
         if vid == pid:
             # the player: only somebody who knows them, or whose work it is
-            if (rel.get("like", 0.0) < 0.15 and not medic and not uni) or rel.get("like", 0.0) < -0.1 or v.body.health() > 0.85 and how == "hurt" or now - s[0] < 1.2:
+            if (rel.get("like", 0.0) < 0.15 and not medic and not uni) or rel.get("like", 0.0) < -0.1 or v.body.health() > 0.85 and how == "hurt" or s is not None and now - s[0] < 1.2:
                 continue
         if k < 0.45:
             continue
@@ -383,7 +447,7 @@ def candidates(mgr, n, add):
         if best is None or sc > best[0]:
             best = (sc, vid, role, how)
     if best is not None:
-        why = {"dead": "Is that... %s?", "out": "%s isn't moving", "down": "%s is down", "bleed": "%s is bleeding"}.get(best[3], "%s is hurt") % mgr.name_of(best[1])
+        why = {"dead": "Is that... %s?", "out": "%s isn't moving", "down": "%s is down", "bleed": "%s is bleeding", "ill": "%s has gone white"}.get(best[3], "%s is hurt") % mgr.name_of(best[1])
         add(best[0], Aid, why, target=best[1], role=best[2])
 
 
@@ -453,6 +517,8 @@ def treat(mgr, n, v, part, sort, now):
         p["pain"] *= 0.7
     for p in b.parts.values():
         p["pain"] *= 0.6 if medic else 0.8
+    if medic and b.inner:
+        AN.cared(b)                                     # (and what is going on inside: tied off, drained, kept open)
     if hasattr(b, "mark_v"):
         b.mark_v = int(b.mark_v or 0) + 1               # (a dressing is on it: the browser is told)
     who = mgr.name_of(n.id)
@@ -503,6 +569,151 @@ def won_t(mgr, v, n):
         return True
     k = 0.03 + GP.lean(v, "anxious", "shy") * 0.16 + GP.lean(v, "proud") * 0.08 + min(0.25, TR.level(v) * 0.35) + max(0.0, v.mind.emotions.get("fear", 0.0) - 0.4) * 0.35
     return random.random() < k * (0.3 if n.profession in MEDIC else 1.0)
+
+
+# ================================================================== hurt inside (life/anatomy.py)
+def sick(n, now):
+    """0..1: how much they want a doctor, for something in there, or a broken bone."""
+    if now - getattr(n, "cared_t", -1e9) < 150.0 or n.d.get("species"):
+        return 0.0
+    k = AN.grave(n.body) if n.body.inner else 0.0
+    if k < 0.35 and getattr(n, "struck", None) is not None and n.body.pain > 0.12 and any(p["frac"] and not p["dressed"] for p in n.body.parts.values()):
+        k = 0.35
+    return k
+
+
+def doctor(mgr, n):
+    """The doctor they would go to: awake, about, and nobody they have a quarrel with."""
+    if n.profession in MEDIC:
+        return None                                     # (physician, heal thyself)
+    best = None
+    for o in mgr.active.values():
+        if o is n or o.profession not in MEDIC or o.age < 16 or o.town != n.town or not GP._can(o) or o.sleeping or o.d.get("species"):
+            continue
+        if (n.mind.rel.get(o.id) or {}).get("like", 0.0) < -0.4 or getattr(o, "struck", None) is not None and mgr.now() - o.struck[0] < 30.0:
+            continue
+        d = math.dist(o.pos, n.pos)
+        if d < 95.0 and (best is None or d < best[0]):
+            best = (d, o)
+    return best[1] if best else None
+
+
+@A.register
+class Seek(A.Action):
+    """Somebody hurt inside, or with a broken bone, who goes to the doctor on their own feet: slowly, a hand on it; they call out
+    when they see them, and stand there until the doctor has come (Aid, from the other side)."""
+    name = "seek_care"
+    label = "going to the doctor"
+    group = "safety"
+
+    def start(self, npc, ctx):
+        self.doc = self.kw.get("doc")
+        o = getattr(ctx, "active", {}).get(self.doc)
+        if o is None or not hasattr(ctx, "gp_covering"):
+            return False
+        self.called = self.lost = self.there = 0.0
+        self.sort = wound(npc)[4]
+        npc.held = npc.pose = None
+        npc.wdrawn = False
+        if math.dist(o.pos, npc.pos) > 7.0:
+            _word(ctx, npc, "s_off", now=ctx.now())
+        return self._way(npc, ctx, o)
+
+    def _way(self, npc, ctx, o):
+        self.at = tuple(o.pos)
+        self.plan_t = self.t
+        return self.go(npc, ctx, A._cell_of(o.pos), near=1.5, max_nodes=4000)
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        now = ctx.now()
+        o = ctx.active.get(self.doc)
+        if o is None or not GP._can(o) or o.sleeping or self.t > 180.0:
+            npc.cared_t = now - 100.0                   # (no doctor to be had: they try again in a while)
+            return "done"
+        d = math.dist(o.pos, npc.pos)
+        if d < 9.0 and now - self.called > 9.0 and P.raycast_visibility(ctx.world, (npc.pos[0], npc.pos[1] + 1.5, npc.pos[2]), (o.pos[0], o.pos[1] + 1.5, o.pos[2])) > 0.4:
+            first, self.called = self.called == 0.0, now
+            _word(ctx, npc, "s_doc", by=o.id, sort=self.sort, loud=first, now=now)
+            if first:
+                ctx.hear_noise(npc.pos, 0.9, "help", npc.id)
+            o.d.setdefault("aware", {})[npc.id] = 1.0
+            if o.look is None:
+                o.look, o.look_t = ("ent", npc.id), now
+        if d < 2.3:
+            # there: they stand and wait, or go down on their knees
+            self.there += dt
+            self.mover = self.search = None
+            npc.vel[0] = npc.vel[2] = 0.0
+            npc.anim, npc.look = "idle", ("ent", o.id)
+            GP._turn(npc, math.atan2(-(o.pos[0] - npc.pos[0]), -(o.pos[2] - npc.pos[2])), min(1.0, dt * 5.0))
+            if self.there > 24.0:
+                npc.cared_t = now - 60.0
+                return "done"
+            return "run"
+        if math.dist(o.pos, self.at) > 2.5 and self.t - self.plan_t > 1.5 and not self._way(npc, ctx, o):
+            return "fail"
+        r = self.move(npc, ctx, dt)
+        npc.anim = "walk"
+        if r in ("stuck", "arrived"):
+            self.lost += 1.0
+            if self.lost > 5.0 or not self._way(npc, ctx, o):
+                npc.cared_t = now - 90.0
+                return "fail"
+        return "run"
+
+
+def weak(n):
+    """0..1: how little they are fit for, with what they have been through."""
+    b = n.body
+    # (a wound that is more than a scratch, a broken bone, blood lost)
+    w = max([(1.0 - p["hp"] / p["max"]) * 0.9 - 0.1 for p in b.parts.values() if p["dressed"] or p["bleed"] > 0.05 or p["frac"]] or (0.0,))
+    return max(AN.grave(b) if b.inner else 0.0, (0.7 - b.health()) * 1.5, (b.pain - 0.25) * 0.9, w, (b.blood_loss - 0.05) * 2.0)
+
+
+class LaidUp(A.Sleep):
+    """Badly hurt, and bound up as well as may be: home, and to bed, until it is better."""
+    label = "laid up in bed"
+
+    def perform(self, npc, ctx, dt):
+        b = npc.body
+        b.energy = min(1.0, b.energy + dt * 0.0035 * ctx.time_scale)
+        for p in b.parts.values():
+            p["pain"] = max(0.0, p["pain"] - dt * 0.0006)
+        if weak(npc) < 0.1 and not ctx.is_night() or self.t > 420.0 or b.thirst > 0.85 or b.hunger > 0.9:
+            npc.laid_t = ctx.now()
+            dress = getattr(ctx, "get_dressed", None)
+            if dress is not None:
+                dress(npc)
+            return "done"
+        return "run"
+
+
+def helpless(mgr, n, now):
+    """On the ground and wide awake, and the legs do nothing - or they feel the rest of it going: they say so, loud enough for
+    somebody to come; and quietly, once there is somebody."""
+    b = n.body
+    legs = AN.legs_back(b) > 0.0
+    if n.age < 4 or not legs and AN.grave(b) < 0.5 or getattr(n, "gp", None) is not None:
+        return
+    t = getattr(n, "helpless_t", None)
+    if t is None or now - t[0] > 200.0:
+        n.helpless_t = [now + random.uniform(1.0, 2.2), 0]
+        return
+    if now < t[0]:
+        return
+    if n.speech and now - getattr(n, "speech_t", -1e9) < 3.0:
+        t[0] = now + 1.0
+        return
+    r = _state(mgr).get(n.id)
+    by = r["by"] if r is not None and r["by"] in mgr.active and now - r["t"] < 3.0 and math.dist(mgr.active[r["by"]].pos, n.pos) < 2.4 else None
+    if by is not None:
+        _word(mgr, n, "h_by", by=by, sort="legs" if legs else None, now=now)
+    else:
+        _word(mgr, n, "h_legs" if legs else "h_ill", loud=t[1] < 6, now=now)
+        mgr.hear_noise(n.pos, 1.0, "help", n.id)
+    t[1] += 1
+    t[0] = now + random.uniform(7.0, 11.0) * (1.0 + 0.3 * min(8, t[1]))
 
 
 # ================================================================== who did it
@@ -1014,7 +1225,11 @@ class Aid(A.Action):
             _word(ctx, npc, {"out": "a_out", "down": "a_down"}.get(self.how, "a_look"), by=self.vid, sort=self.sort, now=now)
             if not self.me and not v.body.unconscious and random.random() < 0.75:
                 _later(ctx, random.uniform(1.2, 1.7), v, _where, to=npc.id, part=SPOT.get(self.part, "body"), sort="broken" if broken(v, self.part) else self.sort)
-        if self.pt > (3.4 if self.how == "out" else 2.9):
+        inside = AN.worst(v.body) if v.body.inner and npc.profession in MEDIC else None
+        if inside and self._once("in", 2.4):
+            _word(ctx, npc, "a_in", by=self.vid, sort=inside, now=now)
+        if self.pt > (3.4 if self.how == "out" else 2.9) + (1.4 if inside else 0.0):
+            self.inside = inside
             self._plans(npc, v)
             self._to("tend")
         return "run"
@@ -1025,7 +1240,7 @@ class Aid(A.Action):
         # (the same thing done kneeling by them, or standing before them: poses.js)
         press, bind, rub, see, by = ("press", "bind", "chafe", "kneelby", "kneelby") if lying else ("staunch", "dress", "rub", "letsee", "steadying")
         p = []
-        if v.body.bleeding() > 0.12:
+        if v.body.bleeding() > 0.12 or self.inside:
             p = [press, bind]
         elif broken(v, self.part):
             p = [bind]
@@ -1048,13 +1263,24 @@ class Aid(A.Action):
         if not self._hold(npc, ctx, v, dt):
             return self._lost()
         if self.i >= len(self.plan):
+            medic = npc.profession in MEDIC
+            inside = v.body.inner and AN.grave(v.body) > 0.25
+            treat(ctx, npc, v, self.part, self.sort, now)
             if not self.me and v.body.unconscious:
-                treat(ctx, npc, v, self.part, self.sort, now)
+                if inside and not medic:
+                    self._fetch(npc, ctx, now)
                 self._to("stay")
                 return "run"
-            treat(ctx, npc, v, self.part, self.sort, now)
-            _word(ctx, npc, "a_done" if self.plan[-1] in ("bind", "dress") else "a_eased", by=self.vid, sort=self.sort, now=now)
-            self._to("up" if low(v) and not self.me else "after")
+            if not self.me:
+                v.cared_t = now if medic or not inside else -1e9
+            lame = not self.me and low(v) and AN.legs_back(v.body) > 0.0
+            if inside and not medic:
+                self._fetch(npc, ctx, now)
+            elif self.inside:
+                _word(ctx, npc, "a_in_done", by=self.vid, sort=self.inside, now=now)
+            else:
+                _word(ctx, npc, "a_done" if self.plan[-1] in ("bind", "dress") else "a_eased", by=self.vid, sort=self.sort, now=now)
+            self._to("stay" if lame else "up" if low(v) and not self.me else "after")
             return "run"
         self._pose(npc, self.plan[self.i], now)
         if self.i == len(self.plan) - 1 and self._once("tend", 0.9):
@@ -1063,6 +1289,14 @@ class Aid(A.Action):
             self.i += 1
             self.pt = 0.0
         return "run"
+
+    inside = None                # (what a doctor has found to be hurt in there: AN.worst)
+    lead = 1
+
+    def _fetch(self, npc, ctx, now):
+        """They have done what they can, and it is not enough."""
+        _word(ctx, npc, "a_notme", by=self.vid, loud=True, now=now)
+        ctx.hear_noise(npc.pos, 1.0, "help", npc.id)
 
     # ---- a hand up
     def _up(self, npc, ctx, v, dt, now):
@@ -1186,10 +1420,11 @@ class Aid(A.Action):
             if self._once("doctor", 0.8) and not medic and not any(o.profession in MEDIC and math.dist(o.pos, npc.pos) < 5.0 for o in ctx.active.values() if o is not npc and o.alive):
                 _word(ctx, npc, "a_doctor", now=now)
                 ctx.hear_noise(npc.pos, 1.0, "help", npc.id)
+        lame = not self.me and not v.body.unconscious and AN.legs_back(v.body) > 0.0
         if self._once("stay", 3.8):
-            _word(ctx, npc, "a_stay", by=self.vid, now=now)
-        if not v.body.unconscious and v.body.alive:
-            self.how = "down"                           # (they have come round)
+            _word(ctx, npc, "a_lie" if lame else "a_stay", by=self.vid, now=now)
+        if not v.body.unconscious and v.body.alive and not lame:
+            self.how = "down"                           # (they have come round, or can get up again)
             self._to("up" if self.role == "tend" else "after")
             return "run"
         if self.pt > (14.0 if self.role == "tend" else 18.0):

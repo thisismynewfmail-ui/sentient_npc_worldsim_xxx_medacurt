@@ -39,10 +39,10 @@ import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOL
 import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
-import { BodyReact, skinAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
+import { BodyReact, skinAt, limbAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
 import { Fall, rayJoints } from './weapons/fall.js';                    // going down, lying there, getting up again
 import { ablazePose, weaponPose, pronePose } from './weapons/poses.js';            // what else a body does about weapons
-import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
+import { paintMarks, PARTS as MARKED } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -427,7 +427,8 @@ class Skirt {
     const k1 = this.segs === 3 ? (p.topY + thigh) / total : 1;
     const [w1, d1] = flare(k1);
     const legHalf = B.legD / 2 + 0.45;
-    const fz = -Math.max(d1 - p.z, thigh * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
+    // (round the front of the knee, not the thigh's end: bent, the kneecap stands out past it)
+    const fz = -Math.max(d1 - p.z, (thigh + (thigh < below + 0.01 && thigh >= B.thighLen ? legHalf * 0.8 : 0)) * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
     const fy = -thigh * Math.cos(fwd) + (p.tight ? 0 : 0);
     const flat = clamp(a.lie || 0);
     const bz = lerp(Math.max(d1 + p.z, thigh * Math.sin(back) + legHalf + 0.2 + p.z), Math.max(d0, legHalf + 0.2) + p.z, flat);
@@ -525,6 +526,7 @@ function seedPhase(app, salt = 0) {
 }
 
 // a mesh of the body (by joint) and the body part it is, for aimed shots (partAt) - and back (partPoint)
+const SKULL = new THREE.Box3(new THREE.Vector3(-4.2, 0, -4.2), new THREE.Vector3(4.2, 8, 4.2));      // (reactions.js skinAt)
 const JOINT_PART = { head: 'head', chest: 'chest', spine: 'abdomen', hips: 'pelvis', shoulderL: 'l_upper_arm', shoulderR: 'r_upper_arm',
   elbowL: 'l_forearm', elbowR: 'r_forearm', hipL: 'l_thigh', hipR: 'r_thigh', kneeL: 'l_shin', kneeR: 'r_shin' };
 const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', abdomen: 'spine', pelvis: 'hips', buttocks: 'hips',
@@ -1251,8 +1253,10 @@ export class HumanModel {
       this.fidgetT = (this.fidgetT ?? 4 + Math.random() * 6) - dt;
       if (this.fidgetT <= 0) {
         // (with a weapon in the right hand it is the left that goes to the face, and nobody stretches with it)
-        const kinds = s.hw ? ['look', 'face', 'shift', 'tilt', 'look'] : ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
-        if (fem > 0.5) kinds.push('hair', 'tilt', 'sway');
+        // (nor for a while after a blow: whoever is hurt looks about them and shifts their weight)
+        const R = this.rx, sore = !!s.bd || (R && (R.live || this.t - (R.hits[R.hits.length - 1] ?? -99) < 25));
+        const kinds = sore ? ['look', 'shift', 'look'] : s.hw ? ['look', 'face', 'shift', 'tilt', 'look'] : ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
+        if (fem > 0.5 && !sore) kinds.push('hair', 'tilt', 'sway');
         this.fidget = { kind: kinds[Math.floor(Math.random() * kinds.length)], t: 0 };
         this.fidgetT = 6 + Math.random() * 9;
       }
@@ -1648,7 +1652,8 @@ export class HumanModel {
     if (!ctx.far) {
       const g = [clamp(this.eyeYaw / 0.22, -1, 1), clamp(this.eyePitch / 0.22, -1, 1)];
       // (eyes shut in the field keep the face's feeling - a pained squeeze reads as shut - rather than a sleepy face)
-      this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead });
+      if (s.bd || !s.dead) this.hurtF = s.bd || null;                    // (the dead keep the face they died with)
+      this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead, hurt: this.hurtF });
     }
     // ---- hair, tails and capes sway with movement (a true form's dorsal tubes drift on their own, slowly)
     // (they stream out behind someone running, hang straight down from a back that is bent - lying on it, never through it -
@@ -1738,6 +1743,8 @@ export class HumanModel {
     const key = v === null ? null : JSON.stringify(list);
     if (key === this._marksKey) return;
     this._marksKey = key;
+    this.marks = list; this.marksV = v;                                  // (for the portrait of them: panels.js)
+    this.open = (list || []).filter((m) => m[8] && !m[9]).map((m) => ({ part: MARKED[m[0]], f: m[3], u: m[4], v: m[5], k: m[2] }));       // (still bleeding: bleed.js)
     const sk = this.skin;
     if (!sk || !sk.canvas || !sk.texture) return;
     const g = sk.canvas.getContext('2d');
@@ -1746,6 +1753,8 @@ export class HumanModel {
     try { paintMarks(img.data, sk.under, sk.canvas.width, list || [], this.B.slimTex, (this.app && this.app.seed) || 1); } catch (e) { console.warn('marks', e); }
     g.putImageData(img, 0, 0);
     sk.texture.needsUpdate = true;
+    if (!sk.brow && sk.under) { sk.brow = new Uint8ClampedArray(1024); for (let y = 0; y < 16; y++) sk.brow.set(sk.under.subarray(((y + 16) * sk.canvas.width + 16) * 4, ((y + 16) * sk.canvas.width + 32) * 4), y * 64); }
+    if (this.face && this.face.setMarks) this.face.setMarks(list, sk.brow);
   }
 
   // the body part under a ray from the eye (an aimed shot, a prod): {part, face, u, v} or null
@@ -1763,17 +1772,40 @@ export class HumanModel {
     if (!hit) return null;
     const joint = Object.keys(this.meshes).find((k) => this.meshes[k] === hit.object);
     let part = JOINT_PART[joint];
-    const loc = hit.object.worldToLocal(hit.point.clone());
-    const bb = hit.object.geometry.boundingBox || (hit.object.geometry.computeBoundingBox(), hit.object.geometry.boundingBox);
-    const n = hit.face ? hit.face.normal : new THREE.Vector3(0, 0, -1);
+    let loc = hit.object.worldToLocal(hit.point.clone());
+    let bb = hit.object.geometry.boundingBox || (hit.object.geometry.computeBoundingBox(), hit.object.geometry.boundingBox);
+    let n = hit.face ? hit.face.normal : new THREE.Vector3(0, 0, -1);
+    if (joint === 'head') {
+      // (the head itself, not the hair or the hat on it: where the line comes into the skull)
+      bb = SKULL;
+      const o = hit.object.worldToLocal(origin.clone()), d = hit.object.worldToLocal(origin.clone().add(dir)).sub(o);
+      let near = -Infinity, far = Infinity, ax = 'z';
+      for (const k of ['x', 'y', 'z']) {
+        const a = (bb.min[k] - o[k]) / (d[k] || 1e-9), b = (bb.max[k] - o[k]) / (d[k] || 1e-9);
+        if (Math.min(a, b) > near) { near = Math.min(a, b); ax = k; }
+        far = Math.min(far, Math.max(a, b));
+      }
+      if (near > 0 && near < far) { loc = o.addScaledVector(d, near); n = new THREE.Vector3(); n[ax] = d[ax] > 0 ? -1 : 1; }
+      if (ax === 'y' || Math.abs(n.y) > 0.5) n = Math.abs(d.x) > Math.abs(d.z) ? new THREE.Vector3(d.x > 0 ? -1 : 1, 0, 0) : new THREE.Vector3(0, 0, d.z > 0 ? -1 : 1);
+    }
     const face = n.z < -0.5 ? 0 : n.z > 0.5 ? 1 : n.x > 0.5 ? 3 : n.x < -0.5 ? 2 : 0;
     let v = (bb.max.y - loc.y) / Math.max(0.01, bb.max.y - bb.min.y);
     let u = face === 0 ? (bb.max.x - loc.x) / (bb.max.x - bb.min.x) : face === 1 ? (loc.x - bb.min.x) / (bb.max.x - bb.min.x)
       : face === 3 ? (bb.max.z - loc.z) / (bb.max.z - bb.min.z) : (loc.z - bb.min.z) / (bb.max.z - bb.min.z);
-    if (joint === 'elbowL' || joint === 'elbowR') { if (v > 0.66) { part = joint === 'elbowL' ? 'l_hand' : 'r_hand'; v = (v - 0.66) / 0.34; } else v /= 0.66; }
-    if (joint === 'kneeL' || joint === 'kneeR') { if (v > 0.84) { part = joint === 'kneeL' ? 'l_foot' : 'r_foot'; v = (v - 0.84) / 0.16; } else v /= 0.84; }
-    if (joint === 'head' && v > 0.92) part = 'neck';
-    if (face === 1 && (joint === 'chest' || joint === 'spine')) part = 'back';
+    if (joint === 'chest' && (face === 2 || face === 3)) u = 0.5 + (face === 3 ? -loc.z : loc.z) / this.B.chestD;     // (its depth without the bust)
+    if (/^(shoulder|elbow|hip|knee)[LR]$/.test(joint)) {
+      const [end, w] = limbAt(this.B, joint, loc.y);
+      if (end) part = (joint.endsWith('L') ? 'l_' : 'r_') + (joint.startsWith('elbow') ? 'hand' : 'foot');
+      v = w;
+    }
+    if (joint === 'head' && loc.y < (face === 0 ? 0.5 : 1.3)) {
+      // (what there is to be seen of the neck: under the chin, and behind the jaw)
+      part = 'neck'; v = (1.1 - loc.y) / 1.6;
+      const w = 2.5, e = this.B.chestD / 2;
+      u = face === 0 ? (w - loc.x) / (2 * w) : face === 1 ? (loc.x + w) / (2 * w) : face === 3 ? (e - loc.z) / (2 * e) : (loc.z + e) / (2 * e);
+    }
+    // (the back is both: the chest's six tenths of it, then the waist's - life/anatomy.py, sim/combat.py faced)
+    if (face === 1 && (joint === 'chest' || joint === 'spine')) { part = 'back'; v = joint === 'chest' ? clamp(v) * 0.6 : 0.6 + clamp(v) * 0.4; }
     if (face === 1 && joint === 'hips') part = 'buttocks';
     return { part, face, u: Math.round(clamp(u) * 100) / 100, v: Math.round(clamp(v) * 100) / 100 };
   }

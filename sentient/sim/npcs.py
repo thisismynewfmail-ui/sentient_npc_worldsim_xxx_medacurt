@@ -48,6 +48,7 @@ from ..ai import outofreach as OOR           # ... somebody behind a fence, up o
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
+from ..life import anatomy as AN             # ... and what lies under the skin
 from . import beasts as BEASTS               # an animal struck: what has it, what it makes of it, what is left of it
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
@@ -1234,6 +1235,8 @@ class NPCManager:
             if e == "vomit":
                 n.anim = "vomit"
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
+            if e == "cough":
+                STRUCK.cough(self, n)
         n.mind.decay(dt)
         # ageing (toggle: with ageing off people still grow up to 25, then stop)
         if self.s.aging or n.age < 25.0:
@@ -1280,6 +1283,11 @@ class NPCManager:
                 n.pos, n.vel, n.on_ground = p, v, og
                 STRUCK.settle(self, n, dt, now)
                 self._feel_all(n, now)
+                if n.body.inner:
+                    AF.helpless(self, n, now)         # (awake, and going nowhere: they call out)
+                return
+            if n.body.inner and AN.legs_back(n.body) > 0.0:
+                STRUCK.down(self, n, now, 1.0)        # (the legs don't carry them yet)
                 return
             n.d.pop("kd", None)
             n.anim = "idle"
@@ -5031,6 +5039,8 @@ class NPCManager:
 
     # -- speech, conversation ---------------------------------------------------------
     def say(self, n, text):
+        if text and n.body.inner:
+            text = AN.voiced(n.body, text)            # (a windpipe, a lung, a broken jaw: life/anatomy.py)
         n.speech = text
         n.speech_t = self.now()
         if text:
@@ -5671,6 +5681,8 @@ class NPCManager:
             res["wdesc"] = WG.describe(inst)
         if target_id not in self.active and target_id != self.s.player.id:
             self.s.creatures.attacked(target_id, a["id"], res)      # an animal struck at fights back or runs
+            if not res.get("hit"):
+                BEASTS.missed(self, self.s.creatures.get(target_id), a["id"], now)
         elif res.get("why") in ("parried", "dodged") and self.is_creature(a["id"]):
             BEASTS.foiled(self, self.s.creatures.get(a["id"]), target_id, res["why"], now)
         # ---- what everyone sees and hears

@@ -824,11 +824,13 @@ class AtAnchor(Action):
             if r == "arrived":
                 if not self._anchor_still_there(npc, ctx):
                     return "fail"
-                # use things standing beside them, never from across the room
+                # use things standing beside them, never from across the room (a bed is as long as two of them: either end will do -
+                # it was only ever measured from the pillow, and whoever came to a stop short of the middle of the last step
+                # turned round and went away again)
                 p = self.a["p"]
-                dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
-                dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
-                if math.hypot(dx, dz) > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
+                gap = min(math.hypot(max(q[0] - npc.pos[0], 0.0, npc.pos[0] - (q[0] + 1)), max(q[2] - npc.pos[2], 0.0, npc.pos[2] - (q[2] + 1)))
+                          for q in (p, self.a.get("ft") or p))
+                if gap > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
                     self.retries = getattr(self, "retries", 0) + 1
                     stand = self.a.get("s") or p
                     if self.retries > 2 or not self.go(npc, ctx, stand, near=0.0):
@@ -2133,8 +2135,9 @@ class Hide(Action):
             return True
         # no way there: anywhere else they can get to - or, in a yard or a room with no way out of it, down where they are, as
         # small as they can make themselves, for a little (and then something else gets its turn: calling out, the door)
-        if goal:
-            self.spots.append(tuple(goal))
+        if goal or self.reason != "shame":
+            if goal:
+                self.spots.append(tuple(goal))
             goal = ctx.flee_spot(npc)
             if goal and self.go(npc, ctx, goal, near=0.8, run=True):
                 self.spots.append(tuple(goal))

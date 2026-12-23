@@ -18,6 +18,7 @@ import random
 from ..items import items as I
 from ..items import clothing as C
 from ..items import weapongen as WG
+from ..life import anatomy as AN
 from ..ai.perception import raycast_visibility
 
 ARMOR = {
@@ -223,6 +224,26 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
     return _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, darkness, aim, aim_part, face, now, rng)
 
 
+def faced(target, part, face, v):
+    """(part, v) as it is called from that side: the chest and the belly of a person, from behind, are the back - and the back of
+    somebody who has turned round is the chest and the belly (person.js partAt has it so; an animal has its own: sim/beasts.py)."""
+    if target.get("half") is not None or getattr(target.get("body"), "other", False):
+        return part, v
+    y = 0.5 if v is None else v
+    if face == 1:
+        if part == "chest":
+            return "back", round(y * 0.6, 3)
+        if part == "abdomen":
+            return "back", round(0.6 + y * 0.4, 3)
+        if part == "pelvis":
+            return "buttocks", v
+    elif part == "back":
+        return ("chest", round(y / 0.6, 3)) if y < 0.6 else ("abdomen", round((y - 0.6) / 0.4, 3))
+    elif part == "buttocks":
+        return "pelvis", v
+    return part, v
+
+
 def _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng):
     """Each projectile that met the body: its wound where it met (and an element's extra harm)."""
     if True:
@@ -230,6 +251,7 @@ def _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng):
         body = target["body"]
         events, total = [], 0.0
         reacts = []
+        hits = [(p1, u1, v1, f1) for p0, u1, v0, f1 in hits for p1, v1 in (faced(target, p0, f1, v0),)]
         for (part, fu, fv, fface) in hits:
             dmg = w["dmg"] * attacker.get("dmg_scale", 1.0) * rng.uniform(0.85, 1.15)
             if dist > rng_eff:
@@ -343,16 +365,20 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
     if dt == "shock" and shk is None:
         shk = st.get("shk", 0.5)
     body = target["body"]
-    arm = armor_for(target.get("outfit"), part)
     fu = (aim or {}).get("u") if aim and aim.get("part") == part else None
     fv = (aim or {}).get("v") if aim and aim.get("part") == part else None
     at = fu is not None
     if fu is None or fv is None:
         fu, fv = round(rng.uniform(0.25, 0.75), 3), round(rng.uniform(0.2, 0.8), 3)      # (the mark, and where it is seen to land: one place)
+    if at:
+        face = (aim or {}).get("face", face)
+    part, fv = faced(target, part, face, fv)
+    res["face"] = face
+    arm = armor_for(target.get("outfit"), part)
     ang = None
     if dt in ("whip", "cut", "chop"):
         ang = rng.uniform(0.2, 1.2) if rng.random() < 0.5 else rng.uniform(1.9, 2.9)   # the stroke's line across the skin
-    ev = body.hit(part, dmg, dt, attacker.get("id"), rng, armor=arm, now=now, face=(aim or {}).get("face", face) if at else face,
+    ev = body.hit(part, dmg, dt, attacker.get("id"), rng, armor=arm, now=now, face=face,
                   u=fu, v=fv, ang=ang, shk=shk, bleed_k=st.get("bleed", 1.0), stun=st.get("stun", 0.0), pen=st.get("pen", 0.0))
     rr = body.last_react or {"r": "flinch", "sev": 0.3}
     res.update({"hit": True, "part": part, "dmg": round(rr.get("dmg", dmg), 1), "events": ev, "armor": round(arm, 2), "dt": dt,
@@ -377,9 +403,10 @@ def describe(res, a_name, t_name):
     verb = {"shock": "shocks", "whip": "lashes", "bullet_lo": "shoots", "bullet_hi": "shoots", "pellet": "blasts", "kinetic": "shoots",
             "plasma": "burns", "burn": "burns", "cut": "slashes", "chop": "hacks", "pierce": "stabs", "blunt": "strikes", "fist": "punches",
             "cryo": "freezes", "toxin": "sears", "neural": "lashes"}.get(dt, "hits")
-    extra = ""
-    if any(e.startswith("fracture") for e in ev):
-        extra = " Bone cracks!"
+    inside = AN.tells(ev)                                  # (the worst of what it met in there)
+    extra = " " + inside if inside else ""
+    if any(e.startswith("fracture") for e in ev) and inside not in ("The jaw is broken.", "The skull cracks."):
+        extra += " Bone cracks!"
     if "drop" in ev:
         extra += " %s's hand flies open." % t_name
     if "knockdown" in ev:

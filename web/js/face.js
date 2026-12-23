@@ -6,11 +6,13 @@
 import * as THREE from 'three';
 import { hexToRgb, clamp, mix, shade } from './util.js';
 import { U } from './skin.js';
+import { paintFace } from './weapons/marks.js';
 
 const SKIN_FRONT = [8, 8];           // head front on the skin (skin pixels)
 const WHITE = [246, 246, 250];
 const WHITE_SH = [214, 214, 226];
 
+const NONE = {};
 // expression -> eye shape, brow [raise, inner tilt], mouth shape, extra
 const EXPR = {
   neutral: ['open', [0, 0], 'neutral'],
@@ -83,11 +85,25 @@ export class FaceRig {
     this.makeup = !!app.makeup && fem > 0.6;
     this.lip = this.makeup ? [[176, 40, 64], [200, 70, 110], [150, 40, 70], [190, 90, 100]][(app.seed || 0) % 4] : mix(shade(this.skin, 0.72), [190, 90, 96], 0.42);
     this.blushBase = this.makeup ? 0.22 : fem > 0.5 || kid ? 0.08 : 0;
+    this.seed = (app.seed || 7) % 1000;
+    this.worn = null; this.over = null; this.mn = 0;      // what a blow has left on it (setMarks): on the skin, and over eyes and mouth
     this.key = '';
     this.draw({ shape: 'open', gx: 0, gy: 0, lid: 0, brow: [0, 0], mouth: 'neutral', blush: 0, tears: false });
   }
 
-  // st: { open 0..1, gaze [x, y] (-1..1, image space: +x right, +y down), expr name, ei 0..1, talk 0..1, blush 0..1, closed }
+  // the marks on the front of the head (weapons/marks.js; under: the bare skin there, before hair and beard)
+  setMarks(list, under) {
+    const mine = (list || []).filter((m) => m[0] === 0 && !m[3]);
+    if (!mine.length && !this.worn) return;
+    this.mn++;
+    if (!mine.length) { this.worn = this.over = null; return; }
+    this.worn = new Uint8ClampedArray(this.base);
+    this.over = paintFace(this.worn, under, mine, this.seed, { T: this.top, H: this.eyeH, W: this.eyeW, xL: 8 - this.gapH - this.eyeW, xR: 8 + this.gapH, mouth: this.mouthRow });
+  }
+
+  // st: { open 0..1, gaze [x, y] (-1..1, image space: +x right, +y down), expr name, ei 0..1, talk 0..1, blush 0..1, closed,
+  //       hurt: what blows have done to it (sim/struck.py bd): {e: the eyes that are shut - 'l', 'r', their own -, j: the jaw is
+  //       broken, f: blood from the nose 'n', at the mouth 'm'} }
   update(st) {
     const [en, ei0] = st.expr || ['neutral', 0];
     const ei = clamp(ei0 * 1.4);
@@ -105,10 +121,12 @@ export class FaceRig {
     if (st.talk > 0.15) mouth = st.talk > 0.6 ? 'talk2' : 'talk1';
     if (st.closed && st.dead) mouth = 'flat';
     const blush = Math.round(clamp((st.blush || 0)) * 3);
-    const key = `${shape}|${lid}|${gx}|${gy}|${ex[1]}|${mouth}|${blush}|${en === 'crying' && ei > 0.3 ? 1 : 0}`;
+    const hu = st.hurt || NONE, shut = hu.e || '', jaw = hu.j ? 1 : 0, wet = hu.f || '';
+    if (jaw) mouth = /scream|gasp|o$|talk2/.test(mouth) ? 'gape' : 'hang';           // (it does not close, nor open, as it should)
+    const key = `${shape}|${lid}|${gx}|${gy}|${ex[1]}|${mouth}|${blush}|${en === 'crying' && ei > 0.3 ? 1 : 0}|${shut}|${wet}|${this.mn}`;
     if (key === this.key) return;
     this.key = key;
-    this.draw({ shape, lid, gx, gy, brow: ei >= 0.25 ? ex[1] : [0, 0], mouth, blush: blush / 3, tears: en === 'crying' && ei > 0.3 });
+    this.draw({ shape, lid, gx, gy, brow: ei >= 0.25 ? ex[1] : [0, 0], mouth, blush: blush / 3, tears: en === 'crying' && ei > 0.3, shut, wet });
   }
 
   // ------------------------------------------------------------------ drawing
@@ -120,7 +138,7 @@ export class FaceRig {
   }
 
   draw(s) {
-    this.img.data.set(this.base);
+    this.img.data.set(this.worn || this.base);
     const W = this.eyeW, H = this.eyeH, T = this.top;
     const xL = 8 - this.gapH - W, xR = 8 + this.gapH;
     const skinLid = shade(this.skin, 0.94);
@@ -129,6 +147,7 @@ export class FaceRig {
       // side: -1 image-left eye (outer corner on the left), +1 image-right eye
       const outer = side < 0 ? x0 : x0 + W - 1;
       const inner = side < 0 ? x0 + W - 1 : x0;
+      if (s.shut && s.shut.includes(side < 0 ? 'r' : 'l')) { this._swollen(x0, side, s.shape); continue; }
       let shape = s.shape;
       if (shape === 'wink' && side > 0) shape = 'smile';
       else if (shape === 'wink') shape = 'soft';
@@ -213,8 +232,40 @@ export class FaceRig {
     }
     if (s.tears) for (const x of [xL + W - 1, xR]) { this._set(x, T + H, [170, 214, 250], 0.85); this._set(x, T + H + 1, [170, 214, 250], 0.6); }
     this._mouth(s.mouth);
+    if (s.wet) this._blood(s.wet);
+    if (this.over) for (const [x, y, c, a] of this.over) this._set(x, y, c, a);
     this.g.putImageData(this.img, 0, 0);
     this.tex.needsUpdate = true;
+  }
+
+  // an eye swollen shut (or gone): the lids puffed out over it, a slit between them, the light on the swelling
+  _swollen(x0, side, shape) {
+    const W = this.eyeW, H = this.eyeH, T = this.top, D = this.worn || this.base;
+    const slit = T + Math.max(2, Math.round(H * 0.6)), at = (x, y) => { const i = (y * 16 + x) * 4; return [D[i], D[i + 1], D[i + 2]]; };
+    for (let y = T; y < T + H; y++) for (let x = x0; x < x0 + W; x++) {
+      const c = at(x, y), edge = x === x0 || x === x0 + W - 1;
+      this._set(x, y, mix(c, y < slit ? [206, 120, 122] : [132, 52, 74], y < slit ? 0.3 : 0.38));
+      if (y === T + 1 && !edge) this._set(x, y, mix(c, [255, 226, 220], 0.32));
+    }
+    for (let x = x0; x < x0 + W; x++) this._set(x, slit + ((x === (side < 0 ? x0 : x0 + W - 1)) ? 1 : 0), this.lash);
+    if (shape === 'squeeze' || shape === 'closed') this._set(side < 0 ? x0 + W : x0 - 1, slit, this.lash, 0.7);
+  }
+
+  // blood: out of the nose, over the lip and off the chin ('n'); at the corners of the mouth and down from there ('m')
+  _blood(w) {
+    const y = this.mouthRow, n = this.seed % 2 ? 7 : 8, red = [142, 8, 14], dark = [106, 4, 10];
+    if (w.includes('n')) {
+      const out = n === 7 ? -1 : 1;
+      this._set(n, y - 2, dark, 0.95); this._set(15 - n, y - 2, dark, 0.6);
+      this._set(n, y - 1, red, 0.95); this._set(n + out, y - 1, red, 0.45);
+      this._set(n + out, y, red, 0.9); this._set(n + out, y + 1, red, 0.8); this._set(n + out, y + 2, dark, 0.6);
+    }
+    if (w.includes('m')) {
+      const a = n === 7 ? 6 : 9;
+      for (let x = 6; x <= 9; x++) this._set(x, y, red, 0.5);
+      this._set(a, y, dark, 0.95); this._set(a, y + 1, red, 0.95); this._set(a, y + 2, red, 0.85);
+      this._set(15 - a, y + 1, red, 0.7); this._set(7, y + 1, dark, 0.5);
+    }
   }
 
   _mouth(m) {
@@ -235,6 +286,9 @@ export class FaceRig {
         for (let x = 6; x <= 9; x++) { S(x, y - 1, x % 2 ? teeth : shade(teeth, 0.82)); S(x, y, x % 2 ? shade(teeth, 0.86) : shade(teeth, 0.7)); }
         S(5, y - 1, lip); S(5, y, lip); S(10, y - 1, lip); S(10, y, lip); break;
       case 'gasp': for (let k = -1; k <= 1; k++) { S(7, y + k, dark); S(8, y + k, shade(dark, k > 0 ? 1.4 : 1)); } S(6, y, lip, 0.8); S(9, y, lip, 0.8); break;
+      // a broken jaw: down and across to one side, shut and open
+      case 'hang': { const k = this.seed % 2 ? 1 : -1, a = k > 0 ? 6 : 9; S(a, y - 1, lip); S(a + k, y, dark); S(a + 2 * k, y, dark); S(a + 3 * k, y + 1, dark); S(a + 4 * k, y + 1, lip); S(a + 2 * k, y + 1, lip); break; }
+      case 'gape': { const k = this.seed % 2 ? 1 : -1, a = k > 0 ? 6 : 9; for (let i = 0; i < 4; i++) { const x = a + i * k, d = i > 1 ? 1 : 0; S(x, y - 1 + d, i === 0 ? lip : teeth, i === 0 ? 1 : 0.9); S(x, y + d, dark); S(x, y + 1 + d, i > 2 ? lip : tongue); } break; }
       case 'slack': S(6, y, lip, 0.8); S(7, y, dark); S(8, y, dark); S(9, y, lip, 0.8); S(7, y + 1, lip); S(8, y + 1, lip); break;
       case 'frown': S(6 - w, y + 1, lip); S(7, y, lip); S(8, y, lip); S(9 + w, y + 1, lip); break;
       case 'cry': S(6, y + 1, lip); S(7, y, dark); S(8, y, dark); S(9, y + 1, lip); S(7, y + 1, lip, 0.6); S(8, y + 1, lip, 0.6); break;
@@ -278,7 +332,7 @@ export class AlienFace extends FaceRig {
     }
     const hue = this.hue || this.glow || [93, 255, 138];
     const d = this.img.data, gd = this.gimg.data;
-    d.set(this.base);
+    d.set(this.worn || this.base);
     gd.fill(0);
     for (let i = 3; i < gd.length; i += 4) gd[i] = 255;
     const glow = (x, y, k) => {
@@ -315,6 +369,7 @@ export class AlienFace extends FaceRig {
       const rows = m === 'talk1' ? [13] : [12, 13, 14];
       for (const y of rows) for (let x = 6; x <= 9; x++) { this._set(x, y, [10, 8, 10]); if (y === 13 && (x === 7 || x === 8)) glow(x, y, 0.3); }
     }
+    if (this.over) for (const [x, y, c, a] of this.over) this._set(x, y, c, a);
     this.g.putImageData(this.img, 0, 0);
     this.gg.putImageData(this.gimg, 0, 0);
     this.tex.needsUpdate = true;
