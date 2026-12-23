@@ -1229,6 +1229,7 @@ export class HumanModel {
       const o = this._gaitO;
       o.f = !moving ? 0 : mv ? mv[0] : speed; o.r = moving && mv ? mv[1] : 0; o.drop = this.dropS || 0; o.short = called ? 0.7 : 1;
       o.fem = fem; o.turn = turns ? this.yawV : 0;
+      if (andr && andr.style) andr.style(o);
       if (this.rx) { o.limpL = this.rx.af.limpL; o.limpR = this.rx.af.limpR; o.weary = this.rx.af.wind; }
       G.step(dt, B, S, o);
       this.phase = G.ph * Math.PI * 2 + Math.PI / 2;

@@ -227,7 +227,27 @@ export class AndroidModel extends HumanModel {
     for (const [n, sx] of [['L', -1], ['R', 1]]) { const h = H[n], o = j['hand' + n]; o.rotation.x = lerp(o.rotation.x, h[0], k); o.rotation.y = lerp(o.rotation.y, h[1], k); o.rotation.z = lerp(o.rotation.z, h[2], k); const q = j['fingers' + n]; q.rotation.z = lerp(q.rotation.z, -sx * (this.power < 0.06 ? 0.7 : n === 'L' ? H.cL : H.cR), k); }
     M.after(j, dt, s, ad);
     this._prop(M.prop);
-    void ctx;
+    if (!ctx.far) this._swing(dt, s);
+  }
+
+  // ---- what hangs from the head: each lock a weight on a thread.  It streams out behind her as she sets off and drops as she stops, is
+  // left behind on a turn and comes round after her, jumps a little at every step
+  _swing(dt, s) {
+    const H = this.hairs, j = this.j, mv = s.mv, vf = mv ? mv[0] : s.speed || 0, K = this.sw || (this.sw = { vf: 0, yv: 0, hy: 0, y: j.hips.position.y, dn: 0 }), h = Math.max(dt, 1e-3), e = 1 - Math.exp(-dt * 11);
+    this._spd = (this._spd || 0) + (vf - (this._spd || 0)) * e; if (!H.length) return;
+    // (how the head goes: ahead, round, and down at each footfall)
+    const hy = j.hips.rotation.y + j.spine.rotation.y + j.chest.rotation.y + j.neck.rotation.y + j.head.rotation.y, yv = clamp((this.yawV || 0) + clamp((hy - K.hy) / h, -8, 8), -10, 10); K.hy = hy;
+    const af = clamp((vf - K.vf) * 11, -14, 14), ay = clamp((yv - K.yv) * 11, -60, 60), G = this.gait, foot = (G.L[2] < 1 ? 1 : 0) + (G.R[2] < 1 ? 2 : 0), step = foot !== K.dn && (s.speed || 0) > 0.3; K.dn = foot; K.vf += (vf - K.vf) * e; K.yv += (yv - K.yv) * e;
+    const nape = j.spine.rotation.x + j.chest.rotation.x + j.neck.rotation.x + j.head.rotation.x, roll = j.hips.rotation.z + j.spine.rotation.z + j.chest.rotation.z + j.head.rotation.z, tilt = Math.abs(this.root.rotation.x), lie = tilt > 0.6;
+    for (const o of H) {
+      const g = o.sway / 0.5, b = o.back ? 1 : o.side ? 0.4 : 0.25, up = o.on; let x = o.x, z = o.z, vx = o.vx, vz = o.vz;
+      const stream = clamp(vf * 0.34, -0.12, 0.95) * b * g, tx = up ? Math.abs(up.x) * 0.34 - stream * 0.12 : (lie ? 0 : -nape * 0.92) - stream, tz = up ? 0 : (lie ? 0 : -roll * 0.9) - yv * 0.11 * b * g, w0 = up ? 8.5 : 7.2, dm = up ? 3.4 : 4.4;
+      const fx = -af * 0.75 * b * g - (o.side ? o.side * ay * 0.05 * g : 0) + (up ? -up.vx * 1.6 : 0), fz = -ay * 0.075 * b * g + (up ? -up.vz * 1.6 : 0); if (step) vx -= (0.55 + 0.35 * Math.min(3, Math.abs(vf))) * b * g * (up ? 1.3 : 1);
+      for (let n = Math.max(1, Math.ceil(dt / 0.022)), q = dt / n; n > 0; n--) { vx += ((tx - x) * w0 * w0 - vx * dm + fx) * q; vz += ((tz - z) * w0 * w0 - vz * dm + fz) * q; x += vx * q; z += vz * q; }
+      // (never through her head, or her neck)
+      const x0 = up ? -0.95 : -1.5, x1 = up ? 0.8 : o.back ? 0.07 : 0.42; if (x < x0 || x > x1) { x = clamp(x, x0, x1); vx *= -0.2; } const zl = o.side < 0 ? -0.9 : o.side > 0 ? -0.07 : -0.85, zh = o.side < 0 ? 0.07 : o.side > 0 ? 0.9 : 0.85; if (z < zl || z > zh) { z = clamp(z, zl, zh); vz *= -0.2; }
+      o.x = x; o.z = z; o.vx = vx; o.vz = vz; o.piv.rotation.set(x + Math.sin(this.t * 1.5 + o.k) * 0.012 * g, 0, z);
+    }
   }
 
   // ---- a broom, a duster, a book: what the work wants in the hand
@@ -314,6 +334,10 @@ function makeProp(name) {
   if (name === 'broom') { K.push(0, 0, 0, -0.95, 0, -0.35); K.rod([0, 10, 0], [0, -14, 0], 0.24, wood, { seg: 7 }); K.lathe([[-13.4, 0.5], [-14.4, 0.8], [-17.4, 1.9, 1.0]], straw('#c9a860'), { seg: 12, bot: true }); K.ring(0, -14.3, 0, 0.8, 0.12, fin('#a8392c', { k: KIND.cloth })); K.pop(); return { at: [['grip', K.build()]], g: [] }; }
   if (name === 'duster') { K.push(0, 0, 0, -0.5, 0, 0); K.rod([0, 1.4, 0], [0, -3.0, 0], 0.16, wood, { seg: 6 }); for (let i = 0; i < 9; i++) { const a = i * 2.4; K.ball(Math.sin(a) * 0.36, -3.4 - i * 0.24, Math.cos(a) * 0.36, [0.66, 0.6, 0.66], straw(i % 2 ? '#e9c9d2' : '#f2dfe4'), { seg: 8, n: 5 }); } K.pop(); return { at: [['grip', K.build()]], g: [] }; }
   if (name === 'book') { const c = fin('#7a2f34', { k: KIND.cloth, gloss: 0.2, pat: [PAT.leather, 0, 0, 0] }), pg = fin('#f0e8d4', { k: KIND.cloth, gloss: 0.05 }); K.push(-1.6, 0.4, -1.1, -1.1, 0, 0); for (const s of [-1, 1]) { K.push(0, 0, 0, 0, s * 0.3, 0); K.box(s * 1.25, 0, 0.08, 2.4, 3.3, 0.14, c, { ch: 0.03 }); K.box(s * 1.2, 0, -0.1, 2.25, 3.1, 0.26, { ...pg, pat: [PAT.rib, 0.36, 0.16, 0] }, { ch: 0.02 }); K.pop(); } K.pop(); return { at: [['grip', K.build()]], g: [] }; }
+  if (name === 'cloth') { const c = fin('#e8e2d0', { k: KIND.cloth, gloss: 0.05, pat: [PAT.checker, 1, 0, 0xb8483a] }); K.push(0, -1.3, 0.75, -1.32, 0, 0); K.box(0, 0, 0, 3.4, 0.36, 2.8, c, { ch: 0.1 }); K.box(0.7, -0.1, -1.7, 2.2, 0.24, 1.6, c, { ch: 0.06, r: [0.3, 0.2, 0.1] }); K.box(-0.9, 0.24, 0.5, 1.6, 0.3, 1.5, c, { ch: 0.06, r: [-0.1, 0.4, 0] }); K.pop(); return { at: [['grip', K.build()]], g: [] }; }
+  if (name === 'stamp') { const b = fin('#c39a4c', { k: KIND.chrome, gloss: 0.6 }); K.push(0, -0.5, 0.2, -1.5, 0, 0); K.lathe([[1.5, 0.5], [1.0, 0.62], [0.2, 0.34], [-1.0, 0.3], [-1.4, 0.7]], wood, { cap: true }); K.box(0, -1.75, 0, 1.7, 0.6, 1.2, b, { ch: 0.1 }); K.box(0, -2.12, 0, 1.5, 0.16, 1.0, fin('#a8283a', { k: KIND.rubber })); K.pop(); return { at: [['grip', K.build()]], g: [] }; }
+  if (name === 'poker') { const b = fin('#2e3034', { k: KIND.paint, gloss: 0.25 }); K.push(0, 0, 0, -1.1, 0, 0); K.rod([0, 2.2, 0], [0, -13, 0], 0.22, b); K.rod([0, -11.6, 0], [1.2, -12.6, 0], 0.18, b); K.ball(0, 2.6, 0, 0.5, fin('#c39a4c', { k: KIND.chrome, gloss: 0.6 })); K.rod([0, -12.2, 0], [0, -13.1, 0], 0.26, fin('#ff7a30', { glow: 0.8, paint: 0 })); K.pop(); return { at: [['grip', K.build()]], g: [] }; }
+  if (name === 'can') { const c = fin('#4f8a86', { k: KIND.paint, gloss: 0.4 }), d = fin('#3a6a66', { k: KIND.paint, gloss: 0.4 }); K.push(0, -0.4, 1.3, -1.34, 0, 0); K.lathe([[-0.6, 1.5], [-1.0, 1.9], [-4.2, 2.1]], c, { bot: true, top: fin('#16201f') }); K.lathe([[-1.9, 2.0], [-2.3, 2.02]], d); K.tube([[0, -3.4, -1.8], [0, -2.4, -3.8], [0, -0.6, -5.4]], 0.42, c, { seg: 4 }); K.lathe([[0.5, 0.9], [0, 0.5]].map(([y, r]) => [y - 0.5, r, r, 0, -5.6]), d, { top: fin('#c9d6d2', { k: KIND.chrome }) }); K.tube([[0, -0.7, -1.2], [0, 1.0, -0.6], [0, 1.1, 0.8], [0, -0.6, 1.5], [0, -2.4, 2.4], [0, -3.4, 1.9]], 0.26, d, { seg: 4 }); K.pop(); return { at: [['grip', K.build()]], g: [] }; }
   return { at: [], g: [] };
 }
 
