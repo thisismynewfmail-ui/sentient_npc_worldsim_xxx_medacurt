@@ -289,6 +289,17 @@ def _edges(ctx):
     pts = dict(map(tuple, k.vals(bed.H, bed.hive, bed.dev, None, None, None)["dry"]["pts"]))
     bed.run(6 * GH, every=10.0)
     near("'if every beam stood still', six hours on", pts[6], bed.eco["line"]["water"], tol=0.015)
+    # ---- a robbed socket is dark for a game day, and the model is told
+    bed = ctx.bed(mind=False)
+    bed.run(1.0)
+    c0 = bed.dev["st"]["cell"]
+    ok = bed.act("lamp").ok
+    c1, again = bed.dev["st"]["cell"], bed.act("lamp").ok
+    bed.run(23.5 * GH, every=25.0)
+    c2 = bed.dev["st"]["cell"]
+    bed.run(GH, every=25.0)
+    check((c0, ok, c1, again, c2, bed.dev["st"]["cell"]) == (0, True, 1, False, 1, 0), "the light taken from a socket: st.cell says so at once, for a game day (%s)" % ((c0, ok, c1, again, c2, bed.dev["st"]["cell"]),))
+    check("f.occ" not in ctx.js("kind").replace("(by her place: f.occ is", ""), "the bars ask who is at their own end, never who is first in the list")
     # ---- junk in a save heals
     bad, rep = [], errors.report
     errors.report = lambda what, *a, **kw: bad.append(what)
@@ -313,4 +324,4 @@ def _edges(ctx):
 
 def world(ctx, w):
     st = w.dev["st"]
-    ctx.check(set(st) >= {"sr", "lock", "car", "cis", "vlv", "bias"}, "the beam publishes its state in the real hive")
+    ctx.check(set(st) >= {"sr", "lock", "car", "cis", "vlv", "bias", "cell"}, "the beam publishes its state in the real hive")

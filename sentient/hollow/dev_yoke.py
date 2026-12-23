@@ -108,7 +108,7 @@ class Yoke(Kind):
         return [a[0] + 0.5 - END * dx, a[1] + 0.0625, a[2] + 0.5 - END * dz], yaw_of(turn)
 
     def st0(self, dev):
-        return {"sr": 0.0, "lock": 1, "car": 0, "cis": 0.0, "vlv": 0, "bias": 1.0}
+        return {"sr": 0.0, "lock": 1, "car": 0, "cis": 0.0, "vlv": 0, "bias": 1.0, "cell": 0}
 
     # ------------------------------------------------------------------------------------------------ the beam
     def proc(self, dev):
@@ -366,6 +366,7 @@ class Yoke(Kind):
         st["car"] = 0 if e <= 0.0 or max(a["c"], b["c"]) < BOTH else 1 if a["c"] >= b["c"] else 2
         st["vlv"] = 1 if st.get("vlv") else 0
         st["bias"] = round(self._bias(dev), 2)
+        st["cell"] = 0 if self._socket(pr, now) else 1
         line = ((hive.get("eco") or {}).get("line") or {}) if isinstance(hive.get("eco"), dict) else {}
         st["cis"] = round(clamp(f_(line.get("water"))), 2)
         if was is not None and why != was:
@@ -597,7 +598,7 @@ class Yoke(Kind):
             "piston": "still" if why else "lifting",
             "defied": round(f_((pr.get("defy") or {}).get("s")) / GH, 2),
             "left": T.held_words(max(0.0, f_(pr.get("hand_to")) - now)) if why == "hand" else "-",
-            "lampcell": not (pr.get("cell_t") is not None and now - f_(pr["cell_t"]) < 24 * GH),
+            "lampcell": self._socket(pr, now),
         }
 
     # -------------------------------------------------------------------------------------- the player's verbs
@@ -634,8 +635,15 @@ class Yoke(Kind):
     def do_miscount(self, H, hive, dev, slot, arg, by, conn):
         return None                                    # (its effect: what the ledger holds of the two is out of date)
 
+    @staticmethod
+    def _socket(pr, now):
+        """The left socket has its light (a taken cell grows again in a game day)."""
+        return pr.get("cell_t") is None or not 0.0 <= now - f_(pr["cell_t"]) < 24 * GH
+
     def do_lamp(self, H, hive, dev, slot, arg, by, conn):
         self.proc(dev)["cell_t"] = round(H.now(), 1)
+        self._beam(H, hive, dev, H.now())
+        H.devices.touch(dev, now=True)
 
     # ================================================================================================ the table
     controls = P.Controls(
@@ -712,6 +720,6 @@ class Yoke(Kind):
         states={"level": ("Level", 1)},
         cos=[Cos("cistern", "color", "Cistern glow", "#80e0c0"), Cos("orbit", "color", "Light in the sockets", "#6fd08a"),
              Cos("sway", "range", "Swing you see", 1.0, lo=0.2, hi=1.0, step=0.1), Cos("creak", "range", "Creak volume (what you hear)", 0.6, lo=0, hi=1, step=0.1)],
-        presets={"Hive": {"cistern": "#80e0c0"}, "Deep": {"cistern": "#4090a0"}},
+        presets={"Hive": {"cistern": "#80e0c0"}, "Deep": {"cistern": "#2456b0"}},
         looks={"lk_hum": 0.4},
         exposure=("strain", "energy"), procedure=("pr.e",))

@@ -13,8 +13,8 @@ ROW = dict(
     draw=0.0, idle=0.0, needs_power=False, shed=None,                 # (two women lift it: no power, never shed)
     makes={"water": 8.0, "heat": 0.08}, eats={}, stores={"water": 20.0}, heat=0.0, mult=("rhythm",), tray={},
     # sr strokes a minute; lock the beam level; car who carries for both (0 nobody, 1, 2); cis the cisterns 0..1;
-    # vlv the check valve fouled; bias the pivot's bias (1 the hive's)
-    st={"sr": 1, "lock": 0, "car": 0, "cis": 0.05, "vlv": 0, "bias": 0.25},
+    # vlv the check valve fouled; bias the pivot's bias (1 the hive's); cell the left socket robbed of its light
+    st={"sr": 1, "lock": 0, "car": 0, "cis": 0.05, "vlv": 0, "bias": 0.25, "cell": 0},
     session={"kind": "shift", "cap_h": 8.0},
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],     # (and a tie: alloc's pairs)
     exit=[({"any": [[["body.energy", "<", 0.1]], [["med.strain", ">=", 0.6]]]}, ("somnarium",), "spent")],
