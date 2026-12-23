@@ -381,10 +381,12 @@ def _base_record(hid, seed, doctrine, size, at):
 
 
 def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
-    """A v2 hive record from a plan meta: devices of the kinds the game has (devices.KINDS; or of `kinds`), each with
-    its deck and hall from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
+    """A v2 hive record from a plan meta: devices of the kinds a hive builds (the live ones, as manager._record2 takes them,
+    and this process's stand-ins) - or of `kinds`, live or not -, each with its deck and hall from its spec (ECONOMY
+    1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
     from sentient.hollow import devices as D
     from sentient.hollow import economy as ECO
+    from sentient.hollow import kindspec as KS
     plan = plan if plan is not None else load_plan()
     ox, oy, oz = at
 
@@ -394,7 +396,7 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     want = set(kinds) if kinds is not None else None
     for spec in plan.get("devices") or ():
         k = spec.get("kind")
-        if k in ("pen", "stand") or k not in D.KINDS or (want is not None and k not in want):
+        if k in ("pen", "stand") or k not in D.KINDS or not (k in want if want is not None else KS.live(k) or k in _SAVED):
             continue
         dev = H.devices.make(hive, spec, to_world, 0)
         dev["deck"] = int(spec.get("deck", 1))
@@ -423,17 +425,21 @@ def first_kinds():
 
 
 @contextlib.contextmanager
-def only_first_kinds():
-    """Within: no factory kind is live (a hive neither plans nor grows one), whatever the registry says today."""
+def lives(on=()):
+    """Within: the fourteen and the factory kinds `on` are live, whatever the registry says today - a hive neither plans nor
+    grows another."""
     from sentient.hollow import kindspec as KS
     first = set(first_kinds())
-    saved = {k: r for k, r in KS.SPECS.items() if k not in first and r["live"]}
+    saved = {k: r for k, r in KS.SPECS.items() if k not in first and k not in _SAVED}
     try:
         for k, r in saved.items():
-            KS.SPECS[k] = dict(r, live=False)
+            if r["live"] != (k in on):
+                KS.SPECS[k] = dict(r, live=k in on)
         yield
     finally:
-        KS.SPECS.update(saved)
+        for k, r in saved.items():
+            if k in KS.SPECS:
+                KS.SPECS[k] = r
 
 
 def v1_hive(H, hid="h1", doctrine="labor", size="small", at=(0, 60, 0), **kw):

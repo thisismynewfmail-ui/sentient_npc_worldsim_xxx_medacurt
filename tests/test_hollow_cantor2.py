@@ -78,7 +78,7 @@ def first_only(fn):
     """The section's hive has the fourteen's kinds and its stand-ins: no factory kind is live in it (a live rest kind that a
     hive has not built is no place to go: alloc.rest_for)."""
     def run(*a, **kw):
-        with _hs().only_first_kinds():
+        with _hs().lives():
             return fn(*a, **kw)
     run.__name__, run.__doc__ = fn.__name__, fn.__doc__
     return run

@@ -1833,7 +1833,7 @@ def main():
     try:
         # (the hives of these sections are the fourteen's and the stand-ins': their sums and their bounds are known; what a hive
         # of every kind costs is measured in a world)
-        with HS.only_first_kinds():
+        with HS.lives():
             for sec in SECTIONS:
                 sec()
     finally:
