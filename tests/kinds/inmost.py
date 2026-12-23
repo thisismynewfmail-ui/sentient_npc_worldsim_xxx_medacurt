@@ -10,6 +10,7 @@ from sentient.hollow import panel as P
 from sentient.hollow.klines.inmost import LINES
 
 REACH = {
+    "chore:keep": lambda bed, her, t: bed.dev["proc"].update(unkept_h=4.5),
     "phrase": lambda bed, her, t: bed.act("speak", 0, "breathe") if t < 1 else None,
     "alarm": lambda bed, her, t: bed.hive.update(alarm=0.0 if t < 2 else 0.8),
     "handover": lambda bed, her, t: her.ah.update(came="handover") if t < 1 else None,
@@ -143,6 +144,16 @@ def checks(ctx):
     AMB.update(bed.H, bed.hive, bed.now)
     ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [2, 2, 2], "and every deck hears it, calm (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
     ctx.check(abs(bed.tile()["st"]["bpm"] - her.body.hr) <= 8, "the tile's beat is her own (%d against %.0f)" % (bed.tile()["st"]["bpm"], her.body.hr))
+
+    # ---- the conduit's cells: the row's 0.125 a game hour at a full flow, so 0.125 x what the heart really passes
+    bed = ctx.bed(mind=False)
+    bed.put("rested")
+    bed.run(6 * GH, scale=5.0)
+    n0, flow, n = bed.gained("lumen"), 0.0, 0
+    for _ in range(20):
+        bed.run(0.2 * GH, scale=5.0)
+        flow, n = flow + bed.dev["proc"]["flow"], n + 1
+    ctx.near("light cells a game hour against 0.125 x flow x its rate", (bed.gained("lumen") - n0) / 4.0, 0.125 * flow / n * bed.rate(), rel=0.03)
 
     # ---- the player's words reach her, and she answers them with the kind's own lines
     bed = ctx.bed()
