@@ -9,22 +9,22 @@
   }
  },
  "id": "wp23",
- "run": "wf_d80cc0d7-715",
- "started": "2026-12-23T12:53:36.488Z",
+ "run": "wf_bb9ac04d-a41",
+ "started": "2026-12-23T23:48:41.178Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a0c011a5a88dcc7f3",
+   "adbcd1d8ed5b655ce",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp23",
- "head": "1411eefe3000063aad59208193bd9354d373515c",
- "uncommitted": 4,
- "as_of": "2026-12-23T13:19Z"
+ "head": "dbd2154ba2aa6922e759da9802293d05ef2cbee4",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:57Z"
 }
