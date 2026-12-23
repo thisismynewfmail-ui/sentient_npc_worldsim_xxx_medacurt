@@ -1,144 +1,16 @@
-diff --git a/sentient/hollow/dev_cradle.py b/sentient/hollow/dev_cradle.py
-index 6a3225ed..0d11f1e6 100644
---- a/sentient/hollow/dev_cradle.py
-+++ b/sentient/hollow/dev_cradle.py
-@@ -397,7 +397,7 @@ IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
- CLEAR_S = 30.0             # clock seconds: the vapour purged, her sedation thins away over this
- CLEAN = 0.5                # in clean air the cradle mends at this much of its rate ...
- # ... never slower than she would mend outside, and her hush falls as it does there
--IN_CLEAN = {k: v if k == "hush" else (max if v > 0 else min)(v, IN_CRADLE[k] * CLEAN) for k, v in OUT.items()}
-+IN_CLEAN = {k: v if k == "hush" else (max if v > 0 else min)(v, dict(IN_CRADLE).get(k, v) * CLEAN) for k, v in OUT.items()}
- IN_CLEAN_BODY = {k: v for k, v in IN_CLEAN.items() if k != "bone"}
- AWAKE_SED = 0.3            # sedation under this: she can climb down herself
- # the rows of "When she is moved on": the Cantor's own marks (the row's `exit`), in her panel's words
-diff --git a/sentient/hollow/dev_frame.py b/sentient/hollow/dev_frame.py
-index 63ff7b87..34a1198c 100644
---- a/sentient/hollow/dev_frame.py
-+++ b/sentient/hollow/dev_frame.py
-@@ -423,10 +423,9 @@ class Frame(dev_basic.Frame):
-         if not isinstance(sm, dict):
-             return
-         med = sm_med(sm)
--        loss = blood_now(med, now)
--        if loss is not None:
--            blood_mark(med, max(0.0, loss - fill / max(1000.0, f_(med.get("bmax"), BMAX0))), now)
--            stamp(med, now)
-+        # (told off the mark as it stands, at its own time: whichever beat finds her gone, she has the same blood after)
-+        if blood_now(med, now) is not None:
-+            blood_mark(med, max(0.0, f_(med.get("bl")) - fill / max(1000.0, f_(med.get("bmax"), BMAX0))), f_(med.get("bl_t")))
- 
-     # -- an occupant in the world -------------------------------------------------------------------------------------
-     def on_enter(self, H, hive, dev, slot, n, ah, now):
-diff --git a/tests/test_hollow_background.py b/tests/test_hollow_background.py
-index 763ac2fe..82fa519c 100644
---- a/tests/test_hollow_background.py
-+++ b/tests/test_hollow_background.py
-@@ -508,8 +508,8 @@ def sec_b2():
-           "B2: a game day of 1 s beats, %d of %d devices a beat, = every device every beat within 1 %% - %d values "
-           "(stocks, outputs, sessions, banks, lines, bodies); worst: %s (%.1f plates made; %.2f s vs %.2f s)"
-           % (int(math.ceil(n / BG.CURSOR_FULL)), n, len(A), fmt(ws), made, ta, tb))
--    # where the stub is off: the loom's and the Dynamo's strain, rounded to 1e-4 at each 1 s call, lose the drift's
--    # fraction; the slices keep the closed form ((0.05 - 0.2 / 24) a game hour on the loom)
-+    # the loom's strain has a closed form ((0.05 - 0.2 / 24) a game hour): the slices keep it, and so do 1 s calls now that
-+    # its record is kept to 1e-6 (WP-21; at v1's 1e-4 a call each lost the drift's fraction, 4 % of the day's)
-     H1, hive1, ids1 = small_hive(n=30, seed=5)
-     outlast(H1, 700.0)                              # (her 8 gh shift would end the closed form at 8 gh)
-     loom = sorted(H1.devices.devices_of(hive1, "loom"), key=lambda d: d["id"])[0]
-@@ -527,10 +527,9 @@ def sec_b2():
-                 HS.run(H, H.hives["h1"], 600.0, dt=1.0)
-         BG.flush(H, H.hives["h1"], H.now())
-         got.append(H.s.npcs.index[nid]["med"]["strain"])
--    check(abs(got[0] - exact) <= 0.01 * exact and abs(got[1] - exact) > 0.02 * exact,
--          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh); the stub's 1 s "
--          "calls lose the drift's fraction to the loom's rounding (%.4f) - why B2 compares the kinds the stub gets "
--          "right" % (got[0], exact, hrs, got[1]))
-+    check(abs(got[0] - exact) <= 0.01 * exact and abs(got[1] - exact) <= 0.01 * exact,
-+          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh), and so do calls of "
-+          "1 s each (%.4f): nothing of the drift lost to rounding" % (got[0], exact, hrs, got[1]))
-     # a long turn (a device worked after a gap: one-day steps, flush, ECONOMY 9.1's remote beat) is worked in steps so
-     # a kind's own decisions on her (the loom's pace from her strain, the Dynamo's walkers) come at close to the 20 s
-     # granularity: with the ledger held still (no settle between), every device's 120 s turns = six turns of 20 s each
-@@ -873,6 +872,7 @@ def activate(H, nid):
- def sec_b3():
-     print("-- B3 the I/O queue: 4 loads and 4 writes a hive a beat; queued moves keep their slot")
-     H, hive, ids = large_hive(n=60)
-+    outlast(H, DAY)                             # (the sessions' own let-outs are no landings)
-     presses = sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])
-     movers = sorted(nid for nid in ids if (where(H, nid) or "").split(":")[1:2] == ["berth"])[:30]
-     t = H.now()
-@@ -957,6 +957,7 @@ def sec_b3():
-     # the kinds' own bg hooks do inside the cursor's turn (the memory loom's and the echo's _finish_record, ...) and
-     # the v1 Cantor's out-of-world moves are not routed through the queue yet - counted beside it
-     H2, hive2, ids2 = large_hive(n=110)
-+    outlast(H2, 2.0 * DAY)
-     H2.s.player.pos = [hive2["x"] + 400.0, 61.0, hive2["z"]]
-     berths2 = [nid for nid in ids2 if (where(H2, nid) or "").split(":")[1:2] == ["berth"]][:20]
-     presses2 = sorted(H2.devices.devices_of(hive2, "bx_press"), key=lambda d: d["id"])
-diff --git a/tests/test_hollow_body_devices.py b/tests/test_hollow_body_devices.py
-index 1d2c0f6c..a8b599b7 100644
---- a/tests/test_hollow_body_devices.py
-+++ b/tests/test_hollow_body_devices.py
-@@ -542,6 +542,7 @@ def t_frame():
- def t_cocoon():
-     from sentient.items import items as I
-     from sentient.hollow import dev_cocoon as CO
-+    from sentient.hollow import devices as D
-     print("-- the Lithic Cocoon")
-     random.seed(12)
-     H = FakeH()
-@@ -644,6 +645,32 @@ def t_cocoon():
-     check(not k5.soured(d5) and [x[1] for x in H5.devices.said] == ["water", "scored", "prised", "soured", "poured"],
-           "far from the player a Wright pours it again after three game hours (the log: %s)" % [x[1] for x in H5.devices.said])
-     check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
-+    # ... so on a dark deck past the care reserve, where the care and comfort kinds let their women go to warmth
-+    # (economy.let_out_cold; test_hollow_econz.py Z6 and Z9), she stays until the dark decks' pass finds her a lit place: and
-+    # here is why she may.  Three game days with no power at all, put in already chilled, hungry and dry: the resin keeps her
-+    # core in its band, she is fed, her bones stop at the floor and nothing else of her is worse
-+    H7, hv7, d7, n7 = FakeH(), a_hive(), a_device("cocoon"), woman(33, "c7")
-+    H7.s.clock.scale = 20.0
-+    hv7["power"] = 0.0
-+    b7 = n7.body
-+    b7.temp, b7.hunger, b7.thirst, b7.bone = 35.2, 0.7, 0.7, 0.7
-+    k7, ah7 = put(H7, hv7, d7, n7)
-+    m7 = D.body_mark(b7)
-+    seen = {"temp": [], "need": [], "bone": [], "blood": []}
-+
-+    def look(i):
-+        seen["temp"].append(b7.temp)
-+        seen["need"].append(max(b7.hunger, b7.thirst))
-+        seen["bone"].append(b7.bone)
-+        seen["blood"].append(b7.blood)
-+    held(H7, hv7, d7, n7, ah7, int(3 * 1200 / 20), each=look)
-+    lo7, hi7 = D.temp_band("cocoon", 2)
-+    worse = [w for w in D.body_worse(m7, b7) if "bone" not in str(w)]
-+    check(n7.alive and min(seen["temp"]) >= lo7 - 1e-9 and max(seen["temp"]) <= hi7 + 1e-9 and lo7 >= 35.9
-+          and max(seen["need"]) <= D.FED_MAX + 0.01 and min(seen["bone"]) >= 0.6 - 1e-9 and min(seen["blood"]) >= 0.99 and not worse,
-+          "three game days with no power: her core %.2f-%.2f C, hunger and thirst never over %.2f, bone %.2f (the floor), blood %.2f, "
-+          "nothing else worse (%s) - the shell's own warmth and feeding need no deck" % (min(seen["temp"]), max(seen["temp"]),
-+          max(seen["need"]), min(seen["bone"]), min(seen["blood"]), worse))
- 
- 
- def t_cradle():
-diff --git a/tests/test_hollow_creative.py b/tests/test_hollow_creative.py
-index 2319b59b..bc68ea2e 100644
---- a/tests/test_hollow_creative.py
-+++ b/tests/test_hollow_creative.py
-@@ -709,6 +709,10 @@ def main():
-             return off_.entries if isinstance(off_, PNL.Offer) else {}
-         AM.on_alarm = on_alarm_spy
-         mgr.hear_noise = hear_spy
-+        # (a woman on the hive's organ who fights the chord makes the hive uneasy herself (dev_organ._break, 0.05), whoever
-+        #  is by: not the player's doing, so held off while the player's two acts are weighed)
-+        ORGAN = type(DVC.KINDS["organ"])
-+        real_break, ORGAN._break = ORGAN._break, lambda *a_, **kw_: None
-         used, pair = set(), {}
-         try:
-             for mode in ("survival", "creative"):
-@@ -758,6 +762,7 @@ def main():
-         finally:
-             AM.on_alarm = real_on_alarm
-             mgr.hear_noise = real_hear
-+            ORGAN._break = real_break
-             creative(True)
-         sv, cr = (pair.get("survival") or ("?", {}))[1], (pair.get("creative") or ("?", {}))[1]
-         ss, sf, cs, cf = sv.get("sabotage") or {}, sv.get("free") or {}, cr.get("sabotage") or {}, cr.get("free") or {}
+diff --git a/tests/test_hollow_cantor2.py b/tests/test_hollow_cantor2.py
+index f6d4f30a..edf30273 100644
+--- a/tests/test_hollow_cantor2.py
++++ b/tests/test_hollow_cantor2.py
+@@ -2819,7 +2819,10 @@ def w_draw_clock():
+     C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
+                  [A.Move(nid, fr["id"], "frame", "need:frame", 1, ("frame",), "bg", None)], H.now())
+     t_move = (cs.get("draw") or {}).get(nid)
+-    land(400.0)
++    for _ in range(20):                                  # (looked at as she lands: 800 ml on, her session there is over)
++        if (sm.get("taken") or {}).get("dev") == fr["id"]:
++            break
++        land(20.0)
+     at_frame = (sm.get("taken") or {}).get("dev") == fr["id"]
+     t_look = round(H.now(), 1)
+     offered()                                            # (a decision sees her in the frame: her draw is now)
