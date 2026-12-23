@@ -38,6 +38,7 @@ O(the hive's devices) once every SCAN_S clock s (the sights and the ward disquie
     word(H, n, hive, dev, kd, ah, cm, c, now) -> (word, row, extra) or None
     loose_word(H, n, hive, cm, now) -> (word, row, None) or None     (a loose or penned woman: hope and fear only)
     on_return(H, n, hive, dev, away, now) -> True when she remembered something
+    forget(hid=None)                                 (a dropped hive's records and tables, or every hive's: the manager calls it)
 """
 import math
 
@@ -75,6 +76,16 @@ STALE_RS = 10.0                 # real s: a record not brought up to date for lo
 KEEP = ("stop_t", "strike_t", "scream_t", "bpm", "steady", "breath", "stutter_t", "bell", "haze", "murmur")
 _V1 = {}                        # hive id -> a v1 hive's record (runtime: built when a mind asks)
 _DECKS = {}                     # hive id -> [key, {deck: [dev ids]}, {deck: [ids of kinds that add]}, last scan] (runtime)
+
+
+def forget(hid=None):
+    """What is kept of hive hid (a hive dropped) - or of every hive (None: a world unloaded) - let go.  Runtime only, and
+    rebuilt when next asked for; a hive nothing is kept of is no error."""
+    for kept in (_V1, _DECKS):
+        if hid is None:
+            kept.clear()
+        else:
+            kept.pop(hid, None)
 
 
 def _f(v, d=None):
