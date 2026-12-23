@@ -191,6 +191,7 @@ def checks(ctx):
     _pour(ctx)
     _owed(ctx)
     _reach(ctx)
+    _arms(ctx)
     _looks(ctx)
     return ctx.results
 
@@ -391,6 +392,29 @@ def _reach(ctx):
             near = min(math.hypot(x - p[0], z - p[2]) for p in pt.values())
             ctx.check(near > 0.45, "%s: the unit does not stand in the cup (%.2f m)" % (size, near))
     ctx.check(n > 0 and worst <= 0.95, "the root's cup and tap are within a unit's arm of the hive's own stand (%d trees, at most %.2f m)" % (n, worst))
+
+
+def _arms(ctx):
+    """Where the loading arms will put in and take out: over the cup, over the rack; clear of every woman from above."""
+    js = ctx.js("kind")
+    cup = [float(x) for x in re.search(r"const CUP = \[([-\d., ]+)\]", js).group(1).split(",")]
+    row = [[float(x) for x in f.split(",")] for f in re.findall(r"\[([-\d., ]+)\]", re.search(r"const FLASKS = \[(.+)\];", js).group(1))]
+    m = re.search(r"\n  in: \[CUP\[0\], CUP\[1\] \+ ([\d.]+), CUP\[2\]\], out: \[FLASKS\[1\]\[0\], FLASKS\[1\]\[1\] \+ ([\d.]+), FLASKS\[1\]\[2\]\],", js)
+    ctx.check(m and 0.0 < float(m.group(1)) <= 0.3 and 0.0 < float(m.group(2)) <= 0.3 and len(row) == 3,
+              "the arms put in over the cup and take out over the rack's middle flask")
+    seats, far = [O.Orchard().body_at({"a": [0, 0, 0], "f": 0}, i)[0] for i in range(6)], []      # (the ring as the browser draws it)
+    cx, cz = sum(p[0] for p in seats) / 6, sum(p[2] for p in seats) / 6
+    for p in (cup, row[1]):
+        for s in seats:
+            x, z = s[0] - cx, s[2] - cz             # (she lies along the ray from the trunk, feet to it: 0.8 m either way)
+            r = math.hypot(x, z)
+            along = (p[0] * x + p[2] * z) / r
+            far.append(math.hypot(p[0] - x / r * clamp_(along, r - 0.8, r + 0.8), p[2] - z / r * clamp_(along, r - 0.8, r + 0.8)))
+    ctx.check(min(far) >= 0.8, "an arm that comes down there stays half a metre clear of every woman's sides (%.2f m from her middle)" % min(far))
+
+
+def clamp_(v, lo, hi):
+    return max(lo, min(hi, v))
 
 
 def _looks(ctx):

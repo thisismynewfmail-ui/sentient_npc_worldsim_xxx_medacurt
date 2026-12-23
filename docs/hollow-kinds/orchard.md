@@ -7,8 +7,10 @@ The Hollow call it Kaeul-Nai, "the refilling grove". Deck 2, the Recovery Wing; 
 One tree of twisted vertebrae. Its roots are six couches, its boughs an umbrella over them, its fruit the lamps they lie
 under: furrowed amber pods in bone sepals, the amber settled bright in the lower half, a glass slung under each on three
 sinews. One more root, roofed in pointed scutes, runs out between two couches to the hive's stand and comes up as a bone
-cup: a valve with three hooked keys beside it, a rack of flasks, a crust of salt at its foot. Every half minute the trunk swallows a mouthful of broth and lifts it to the crown; from
-each fruit it comes down again, a drop at a time, through a glass and a line into a left forearm. Women drained on the
+cup: a valve with three hooked keys beside it, a rack of flasks in nets of cord with broth in them, a crust of salt at its
+foot. The hive's own supply comes up through the floor in a hoop of bone claws: water and salt in two lean lines, the
+broth in a thick amber one between them. Every half minute a mouthful of it comes in there, runs along the floor and
+climbs the trunk to the crown; from each fruit it comes down again, a drop at a time, through a glass and a line into a left forearm. Women drained on the
 frames and the Orrery, starved, dry or cold are filled here, so that they can give again. It is the gentlest place in
 the factory, and nobody in it is under any illusion about why.
 
@@ -21,7 +23,7 @@ the factory, and nobody in it is under any illusion about why.
 | a fruit gone dark red, and the red running down its line | a unit of blood is going back to the woman under it (`st.tx`, bit k) |
 | a line hooked over the rest's claw instead of in her arm | somebody has drawn it out (`st.ln`, bit k) |
 | the ember seams along the roots | how warm the couches are set (`st.warm`) |
-| a swell climbing the amber vessel up the trunk, every half minute | the trunk is lifting broth (`st.up`): somebody lies here, the deck has power, and the hive owes no gel |
+| a swell in the amber vessel, in at the floor and up the trunk, every half minute | the trunk is lifting broth (`st.up`): somebody lies here, the deck has power, and the hive owes no gel |
 | one more swell, at once | somebody poured food into the cup (`st.po` counts the pours) |
 
 ## How it works

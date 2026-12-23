@@ -825,7 +825,7 @@ class Orchard(Kind):
             Verb("free", "release", on="slot", label="Open the cuffs", fx="free",
                  when=lambda c: "Ease the line out first." if c.v["line"] else None),
             Verb("dripflask", "loot", label="Take a Drip Flask", effect="take:drip_flask:1", tip="Food and water, for someone too weak to eat.",
-                 when=lambda c: None if spare(c.hive, gel=0.2, water=0.3) else "The rack is empty."),
+                 when=lambda c: None if spare(c.hive, gel=0.2, water=0.3) else "No broth to spare: the flasks stay in the rack."),
             Verb("salt", "loot", label="Take salt", effect="take:salt:1", when=lambda c: None if spare(c.hive, salt=1.0) else "No spare salt.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
             Step("close", done=lambda v: not v["valve"], label="Close the valve"),
