@@ -1,15 +1,7 @@
-# nopreg: the last steps of the agent that had not finished (stage: build; run wf_952f9b13-c93; written 2026-12-23T12:59Z)
+# nopreg: the last steps of the agent that had not finished (stage: build; run wf_952f9b13-c93; written 2026-12-23T13:14Z)
 
 ## agent a0425610b1d103dfb
 
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg; cat $R/for_wp23.md $R/doc_delta.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-nopreg; git log --oneline HEAD..factory-next | head -30; git log --oneline --first-parent factory-next..HEAD; M=$(git merge-base HEAD factory-next); git diff --stat $M HEAD; git status --short | head; ps aux | grep -c hrun
-- GOT   <persisted-output> / Output too large (31.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tool-results/bcqk240j8.txt /  / Preview (first 2KB): / === last_steps.md / # nopreg: the last 
-- GOT   # For WP-23, from NOPREG: where `hollow.takeable` goes in your three files /  / Decision (decisions.md, "No pregnancy and no birth anywhere in the Hollow"): the Hollow never takes a pregnant woman, / checked at the moment of taking. The function is committed on fp/n
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg; cd $R; tail -c 7000 last_steps.md; for f in notes.md allow.txt stage.json resume_args.json needs.md; do echo "=== $f"; cat $f; done; ls -la from_main; head -c 3000 from_main/*
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg; cat $R/report.md; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/nopreg | tail -40; cd /home/user/sentient_npc_worldsim_xxx_medacurt; git branch -a --contains 8844bb80 | head -40; git log --oneline -3 fp/wp23; git log --oneline -3 factory-next; git merge-base --is-ancestor fp/wp23 factory-next && echo wp23merged
-- GOT   <persisted-output> / Output too large (35.2KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tool-results/b99ot093x.txt /  / Preview (first 2KB): /  n.age, n.alive): / sentient/hollow/m
-- GOT   Exit code 1 / # NOPREG - the Hollow never takes a pregnant woman (fp/nopreg) /  / Brief: runs/nopreg/coordinator_notes.md (no plan section) and decisions.md, "No pregnancy and no birth anywhere in the / Hollow". Base factory-next f43b66c, merged up to 3e7bfb4. Line nu
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg; cd $R; grep -n "## 3" report.md; sed -n '/^Outside what/,/^## 7/p' report.md; grep -n "@@" *.md
 - DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg; cd $R; for f in notes.md allow.txt stage.json resume_args.json needs.md; do echo "=== $f"; cat $f; done; ls -la from_main; tail -c 5000 last_steps.md
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-nopreg; ls /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out 2>&1 | head; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun | head -60; git log --format='%h %G? %s' 8844bb80 --author='' -- tests/test_hollow_nopreg.py | cat; git diff --stat 8844bb80 factory-next -- sentient/hollow/{__init__,ufo,manager,devices,background,cantor}.py tests/test_hollow_nopreg.py tests/test_hollow_saves.py tests/test_hollow_safety.py
 - GOT   77:## 3. Words and pictures / report.md:112:@@RESULTS@@ / report.md:153:- @@SAFETY@@
@@ -89,3 +81,19 @@ python3 -B $F/plan/bin/owncheck.py --repo $R --base factory-next --head fp/nopre
 - DID   Monitor: nopreg acceptance suites finishing | S=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/logs; p=0; while :; do n=$(grep -c . $S/summary.txt); if [ "$n" -gt "$p" ]; then tail -n +$((p+1)) $S/summary.txt; p=$n; fi; grep -q test_hollow_creative $S/summary.txt && break; sleep 10; done
 - GOT   Monitor started (task b7ocl53lp, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/logs; until grep -q test_hollow_creative $S/summary.txt; do sleep 5; [ $SECONDS -gt 585 ] && break; done; cat $S/summary.txt; ls -t $S | head -3
+- GOT   nopreg test_hollow_nopreg rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/logs/125408_2077_test_hollow_nopreg.log / nopreg mutate rc=1 103s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/logs/125431_2563_m
+- SAID  Four suites are green; `test_hollow.py` has one failure to look at.
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs; grep -nE "FAIL|Trace|Error|FAILED" -A6 $L/nopreg/logs/125413*; tail -12 $L/nopreg/logs/125413*; for l in 130055 130118 125948 130300; do echo "== $l"; tail -4 $L/nopreg/logs/$l*; grep -c '^ *ok' $L/nopreg/logs/$l*; done
+- GOT   91:FAIL one of the hive walks from the gate to a deck-3 stand by its own action (cocoon, 37 m below; arrived after None s of game time, 17 legs) / 92-ok   ... its legs' searches never given more than the world's 500 path nodes a tick (at most 400), no leg's over
+- DID   Bash:  | SP=/tmp/claude-0/s/866776802114/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-nopreg; cd $W
+git diff --quiet HEAD factory-next && echo identical-tree
+rm -rf $SP/off; mkdir $SP/off; git archive HEAD | tar x -C $SP/off
+sed -i 's/    return not preg and target_ok(sex, age, alive)/    return target_ok(sex, age, alive)/' $SP/off/sentient/hollow/__init__.py
+sed -i 's/^        self._heal_let_go()$/        pass/' $SP/off/sentient/hollow/manager.py; diff -rq sentient $SP/off/sentient | grep -v pyc
+cat > $SP/th.sh <<'E'
+cd "$1" && PYTHONHASHSEED=$2 python3 -B tests/test_hollow.py
+E
+(for a in "$W 0" "$SP/off 0" "$W 1"
+- DID   Bash:  | SP=/tmp/claude-0/s/866776802114/scratchpad; until grep -q '^done' $SP/th.out; do sleep 5; [ $SECONDS -gt 590 ] && break; done; cat $SP/th.out
+- DID   Bash:  | SP=/tmp/claude-0/s/866776802114/scratchpad; until grep -q '^done' $SP/th.out; do sleep 5; [ $SECONDS -gt 590 ] && break; done; cat $SP/th.out; grep -h "deck-3 stand" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/logs/*bash.log | head -3) | cut -c1-220
+- GOT   identical-tree / Files sentient/hollow/__init__.py and /tmp/claude-0/s/866776802114/scratchpad/off/sentient/hollow/__init__.py differ / Files sentient/hollow/manager.py and /tmp/claude-0/s/866776802114/scratchpad/off/sentient/hollow/manager.py differ / /tmp/claude-0
