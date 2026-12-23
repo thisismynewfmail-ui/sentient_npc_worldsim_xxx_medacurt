@@ -1,0 +1,5 @@
+# hrun wp19-v browser 600 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/verify/tools/v_sheet.mjs /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp19-v/sheet_front
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  start 2026-12-18T05:30:31+00:00
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp19-v/sheet_front/v_sheet.png
+errors: []
+# rc=0  574s

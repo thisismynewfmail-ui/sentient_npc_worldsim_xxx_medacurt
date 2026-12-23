@@ -1,0 +1,18 @@
+--- a/tests/test_hollow_registry.py
++++ b/tests/test_hollow_registry.py
+@@ -836,7 +836,6 @@
+ 
+ # ====================================================================== R-1, R-2, R-10: the registered kinds are the rows'
+ @guarded
+-@guarded
+ def gallery_rested():
+     """gallery._rested itself (the gallery's call of the registry's "show" mark, not only the accessor) against its v1
+     form at 76526d4, on a woman with a healthy, awake body: a grid just short of, at and past each show mark (plasma 0.2,
+@@ -875,6 +874,7 @@
+     check(ok_body and not failing and not fainted, "gallery._rested: a rested woman is shown; failing or fainted, never")
+ 
+ 
++@guarded
+ def r1_r2_r10():
+     from sentient.world import blocks as B
+     from sentient.hollow import devices as D

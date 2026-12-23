@@ -1,0 +1,20 @@
+# hrun wp19-v light 600 :: python3 -B tests/test_client_state.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  start 2026-12-18T05:07:46+00:00
+ok   forty people in view: the looks of thirty are asked for, the nearest first ({'n': 30, 'nearest': True})
+ok   ... and the other ten a moment later ({'n': 10, 'rest': True})
+ok   the forty walk off unanswered and five people further along are asked for at once - nobody who left holds the queue ({'asked': ['b0', 'b1', 'b2', 'b3', 'b4'], 'waiting': 5, 'stale': 0, 'askedMap': 0})
+ok   an answer takes them off the queue, a look or null ({'b0': True, 'b0pending': False, 'b1pending': False})
+ok   someone answered with null and still in view is asked for again (['b1'])
+ok   an unanswered request is asked again after two seconds, not before (None, then ['b2', 'b3', 'b4'])
+ok   a person whose look changed is asked for again (['b0'])
+ok   a new world forgets everyone, their looks and every question about them
+ok   the looks of people long gone are trimmed, never those in view ({'size': 600, 'kept': True})
+ok   the same notice three times is one line with a count ({'lines': 1, 'count': '×3', 'shown': True, 'journal': 1, 'jtext': 'A rad hound bites you! (×3)'})
+ok   another notice beside it, and the repeated one moves to the bottom ({'lines': 2, 'last': 'A rad hound bites you!', 'count': '×4'})
+ok   a repeat keeps it up while the others fade and go ({'lines': 1, 'text': 'A rad hound bites you!', 'opacity': '1'})
+ok   once quiet it goes ({'lines': 0, 'live': 0})
+ok   ... and the same notice after that starts afresh, a new line in the journal too ({'lines': 1, 'hidden': True, 'journal': 3})
+ok   at most seven lines; one pushed off the top comes back as a new line ({'lines': 7, 'first': 'Notice 2', 'again': 7, 'lastCount': True})
+
+ALL OK in 0s
+# rc=0  0s

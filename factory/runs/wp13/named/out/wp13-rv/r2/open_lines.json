@@ -1,0 +1,1 @@
+{"FZFIX": "", "MUTRV3": "Tried: all nine mutations turn it red (attack/mut_rv3.py), and it is green on 40 seeds. ", "SEEDS": "", "PROPOSALS": "with 1 + 3 + 4: framework2, devices and saves rc 0, mut_rv3 14 of 14 caught, lost_guard 16 of 16 sections run; with 2: framework2 and saves rc 0"}

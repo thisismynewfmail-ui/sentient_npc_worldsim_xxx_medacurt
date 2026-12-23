@@ -1,0 +1,11 @@
+# hrun halls-b light 420 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/shootb.mjs --world /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/wLH --shots sang_door,sang_long,sang_cat --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/before --halls off
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T09:53:02+00:00
+# start 2026-12-23T09:55:41+00:00 on light1
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 5.4s errs THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+sang_door 21.5s {"mean":0.069,"p5":0.008,"p50":0.039,"p95":0.216,"sat":0.33,"draws":175,"tris":586963,"programs":57,"ms":[6260,3078],"err":0}
+sang_long 24.5s {"mean":0.058,"p5":0.008,"p50":0.035,"p95":0.192,"sat":0.358,"draws":209,"tris":589184,"programs":58,"ms":[301,1647],"err":0}
+sang_cat 26.7s {"mean":0.071,"p5":0.008,"p50":0.039,"p95":0.231,"sat":0.371,"draws":195,"tris":582904,"programs":58,"ms":[578,1629],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 26.7s
+# rc=0  28s (after 159s in the queue)

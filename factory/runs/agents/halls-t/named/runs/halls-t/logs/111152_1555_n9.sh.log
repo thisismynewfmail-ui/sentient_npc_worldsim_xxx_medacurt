@@ -1,0 +1,22 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n9.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T11:11:52+00:00
+# start 2026-12-23T11:12:56+00:00 on browser3
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_native
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 4 shots
+deck2_hall_recovery  13.37s  luma 0.076 (0.01..0.18)  89 draws 370k tris  halls 13 draws 27k tris built in 1756 ms
+deck2_corner_recovery  9.43s  luma 0.118 (0.01..0.28)  193 draws 566k tris  halls 13 draws 27k tris built in 625 ms
+deck0_through_masks_stair  4.72s  luma 0.081 (0.01..0.30)  166 draws 532k tris  halls 0 draws 0k tris built in 755 ms
+deck0_back_masks_stair  4.09s  luma 0.071 (0.02..0.16)  236 draws 574k tris  halls 0 draws 0k tris built in 1933 ms
+4 of 4 shots, mean luma 0.087, 31 hub programs of 32 (0 new), 58 programs in all (14 compiled twice), 0 browser errors, 0 shader errors; 51.47 s, 8.67 s of work (the first shot at 28.8 / 5.11): {"dump":0.06,"open":1.58,"init":13.77,"first":28.8,"cpuFirst":5.11,"sheets":4.21,"cpu":8.67,"all":51.47}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_native/sheet_deck0.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_native/sheet_compare_deck0.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_native/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_native/sheet_compare_deck2.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_browser
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 1 shots
+deck2_hall_recovery  42.39s  luma 0.076 (0.01..0.18)  90 draws 371k tris  halls 14 draws 28k tris built in 2134 ms
+1 of 1 shots, mean luma 0.076, 31 hub programs of 32 (0 new), 53 programs in all (9 compiled twice), 0 browser errors, 0 shader errors; 72.85 s, 11.78 s of work (the first shot at 71.85 / 11.73): {"dump":0.09,"open":5.3,"init":24.06,"first":71.85,"cpuFirst":11.73,"sheets":0.11,"cpu":11.78,"all":72.85}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/check_browser/sheet_deck2.jpg
+== rc 0
+# rc=0  126s (after 64s in the queue)

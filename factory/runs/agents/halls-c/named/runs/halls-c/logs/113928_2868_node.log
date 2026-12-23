@@ -1,0 +1,2 @@
+# hrun halls-c light 240 :: node /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/medium --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/web_judge_2139 --report --do budget,frame,slices --samples 8
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T11:39:28+00:00

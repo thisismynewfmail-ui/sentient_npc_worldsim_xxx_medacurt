@@ -1,0 +1,133 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "browser",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4091.5,
+    40.62,
+    4129.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.068,
+   "twice": 9,
+   "draws": 90,
+   "tris": 371149,
+   "programs": 53,
+   "luma": {
+    "mean": 0.0756,
+    "p5": 0.012,
+    "p50": 0.055,
+    "p95": 0.184
+   },
+   "arch": {
+    "draws": 14,
+    "tris": 28202,
+    "verts": 13312,
+    "deckVerts": 13312,
+    "meshes": 14,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.518,
+     "max": 12.5
+    }
+   ],
+   "ms": {
+    "mesh": 4988,
+    "chunks": 27,
+    "build": 2134,
+    "frames": 1465,
+    "draw": 32090,
+    "save": 564
+   },
+   "lowLevel": false,
+   "seconds": 42.39,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 584,
+   "paint": 8531,
+   "world": 4497,
+   "chunks": 2608,
+   "conduits": 7615,
+   "halls": 191
+  },
+  "build": {
+   "halls.js": 191
+  },
+  "parts": [
+   "halls.js"
+  ]
+ },
+ "timing": {
+  "dump": 0.09,
+  "open": 5.3,
+  "init": 24.06,
+  "first": 71.85,
+  "cpuFirst": 11.73,
+  "sheets": 0.11,
+  "cpu": 11.78,
+  "all": 72.85
+ },
+ "errors": [],
+ "ignored": [
+  "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "error: Failed to load resource: the server responded with a status of 404 (Not Found) /js/hollow/halls_great.js",
+  "warning: [.WebGL-0xcdc003bba00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0xcdc003bba00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "verts": 13312,
+ "programs": 53,
+ "twice": 9,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.0756
+}

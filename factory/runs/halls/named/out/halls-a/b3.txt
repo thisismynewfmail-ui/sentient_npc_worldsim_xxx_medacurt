@@ -1,0 +1,5 @@
+s3|i3|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_i3.json --size 960x540 --frames 80 --probe '1274,66,1520;1274,72,1520;1274,77,1520;1270,65,1516'
+s3|i3h|cap|--halls landing_d1,shelf_n,coil_hall,hub,well_hall,recovery,flight_works,lavage_lane --size 960x540 --frames 80
+s3|i3v1|v1|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_v1b.json --size 960x540 --frames 70
+web_base|town_b2|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360 --settings '{"graphics":{"weather_particles":false,"ambient_particles":false}}'
+s3|town_s3|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360 --settings '{"graphics":{"weather_particles":false,"ambient_particles":false}}'

@@ -1,0 +1,6 @@
+# hrun wp18-rv light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p3b_contract.mjs all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:32+00:00
+# start 2026-12-23T08:59:32+00:00 on light3
+{"p3":{"partsCalls":[{"q":1,"rest":["0"]},{"q":0.45,"rest":["0"]},{"q":1,"rest":["2"]},{"q":0.45,"rest":["2"]}],"bkeys":["batchy:0|0","batchy:0|0","batchy:2|0","batchy:2|0"],"batches":[{"key":"batchy:0|0|base","count":2,"kv":"batchy:0","sameGeo":[true,true,true]},{"key":"batchy:2|0|base","count":2,"kv":"batchy:2","sameGeo":[true,true,true]}],"landmark":{"mid":[8.5,41,340.5],"dist":2,"tier":0,"built":true}}}
+
+# rc=0  2s (after 0s in the queue)

@@ -1,0 +1,35 @@
+# hrun wp10b-rv light 300 :: python3 -B tests/test_hud.py --no-browser
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T08:57:48+00:00
+# start 2026-12-23T08:57:48+00:00 on light1
+ok   230 icons, every one a well-formed SVG ([])
+ok   every gradient an icon paints with is defined in it ([])
+ok   every icon the code names is one (80 named; missing: {})
+ok   every kind of notice has its icon ([])
+ok   every weather the server describes has its icon, by day and by night (11: ['Blizzard', 'Clear', 'Cloudy', 'Fog', 'Heavy rain', 'Heavy snow', 'Overcast', 'Rain', 'Sleet', 'Snowfall', 'Thunderstorm'])
+ok   ... and they differ (['blizzard', 'cloud_moon', 'cloud_sun', 'fog', 'heavy_rain', 'heavy_snow', 'moon', 'overcast', 'rain', 'sleet', 'snow', 'storm', 'sun'])
+ok   a clear or cloudy night shows the moon, not the sun
+ok   the four seasons have theirs (['spring', 'summer', 'autumn', 'winter'])
+ok   the Hollow's icons are all there, and its notices ({kind: 'hollow'}) wear the hive (missing [])
+ok   every kind of settlement the world makes has its medallion and a line in the key (13; missing [])
+ok   every site of the lost age has its plaque and a line in the key (missing [])
+ok   every road material is drawn its own way and keyed (['asphalt', 'cobble_road', 'gravel', 'path'])
+ok   every state and kind of explorers away from home is keyed (['camping', 'exploring', 'resting', 'returning', 'travelling', 'working'])
+ok   people, companions, animals and hostile creatures are keyed
+ok   every map picture draws for every kind and state (4242 strokes; [])
+ok   the key measures a road's length (11)
+ok   the map draws an alien hive and a harrow-ship in every state (HIVE_R 10.5)
+ok   every texture of the Hollow's blocks has a painter of its own and paints the same every time (53; {})
+ok   the Seal-Door's halves are not named like a door's (door_*_lower would be painted as a wooden door)
+ok   your portrait: beneath it all your mood - thriving happy, content, struggling sad, miserable in tears (['happy', 'content', 'sad', 'crying'])
+ok   ... hungry or thirsty sad, tired heavy-lidded, each need its bubble ({'hungry': ('sad', 'food'), 'thirsty': ('sad', 'water'), 'tired': ('sleepy', 'energy'), 'bladder': ('worried', 'bladder'), 'dirty': ('disgusted', 'hygiene')})
+ok   ... cold - worried, shivering, the cameo frosted (and soaked) - and hot (['cold', 'wet'], ['hot'])
+ok   ... in pain (hunched), bleeding badly or drowning afraid, the cameo pulsing red in danger
+ok   ... sick, drunk (swaying, heavy-lidded), a weapon drawn, seated (['disgusted', 'dreamy', 'angry'])
+ok   ... out of breath panting, dazed with a hand to the head ([5.28, 0.028], dizzy)
+ok   ... asleep or out cold the eyes shut and the head bowed (upright), dead grey
+ok   ... two close feelings: the one shown keeps its place (no flicker) unless the other is clearly stronger (['worried', 'sleepy', 'sleepy'])
+ok   ... every thought bubble's icon is a real one ([])
+ok   the scale bar picks a round length for any zoom, shorter as you zoom in ([10000, 1000, 100, 20])
+
+0 failure(s)  (1 s)
+# rc=0  2s (after 0s in the queue)

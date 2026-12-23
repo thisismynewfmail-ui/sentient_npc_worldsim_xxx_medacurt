@@ -1,0 +1,58 @@
+--- a/web/js/hollow/standins.js
++++ b/web/js/hollow/standins.js
+@@ -686,6 +686,8 @@
+     this.managed = false;                    // (driven by the manager's hook: device, hide, flush)
+     this._hid = new Set();                   // anchor keys of the devices the manager hides now (managed: drawn by nobody)
+     this._mFrame = -1;
++    this._drv = new Set();                   // anchor keys of the devices the manager drives now (device() seen, no hide() since)
++    this._D = null;
+     this._bind();
+   }
+ 
+@@ -773,6 +775,7 @@
+   device(D, dev, f) {
+     if (this.disposed || !dev) return;
+     if (this._hid.size && this._hid.has(dev.key)) this._hid.delete(dev.key);
++    if (!this._drv.has(dev.key)) this._drv.add(dev.key);
+     this._frameOf(D, f);
+     this._dtDev = f && f.dt > 0 ? Math.min(0.3, f.dt) : this._dt;
+     try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); }
+@@ -780,6 +783,7 @@
+   }
+   hide(D, dev) {
+     if (this.disposed || !dev || typeof dev.key !== 'string') return;
++    this._drv.delete(dev.key);
+     if (!this._hid.has(dev.key)) {
+       this._hid.add(dev.key);
+       // a live woman the crowd was drawing at a device the manager now hides goes back to her model this very frame (from
+@@ -796,10 +800,13 @@
+     this._forgetDev(dev.key);                         // (hidden every frame: after the first, one lookup)
+   }
+   // whether the crowd draws the occupants of the device at this anchor key (managed: not while the manager hides it)
+-  drawsAt(key) { return !this.disposed && !(this.managed && this._hid.has(key)); }
++  drawsAt(key) { return !this.disposed && (!this.managed || this._drv.has(key)); }
+   flush(D) {
+     if (this.disposed) return;
+     this._frameOf(D, null);
++    // a live woman handed to the crowd since her device's last frame (its cadence: every third far off) is drawn this very
++    // frame; with no figure left for her (the cap) her model takes her back
++    this._D = D; this._occ.forEach(this._handOver); this._D = null;
+     this._sweep(D, 120);                              // (a device gone from the manager's map without a hide: two seconds)
+   }
+   // the manager's frame begins at its first call (its frame number; its time when it has none)
+@@ -857,6 +864,15 @@
+   _mark(key, source) { this.drawn.set(key, source); this._at.set(key, this.frame); }
+   // (made once: the callbacks the frame's sweeps run, so nothing is made per frame)
+   _bind() {
++    this._handOver = (a, key) => {
++      if (!this._drv.has(key)) return;
++      let late = 0;
++      for (let q = 0; q < a.length; q++) { const e = a[q]; if (e && e._crowd && !this.figs.has(this._slotKey(key, q))) late++; }
++      if (!late) return;
++      const dev = this._D && this._D.devs ? this._D.devs.get(key) : null;
++      if (dev) { this._dtDev = 0; this._device(dev); this._dtDev = -1; }
++      for (let q = 0; q < a.length; q++) { const e = a[q]; if (e && e._crowd && e.model && !this.figs.has(this._slotKey(key, q))) { e._crowd = false; e._shown = true; if (e.model.group) e.model.group.visible = true; } }
++    };
+     this._gone = [];
+     this._eachDev = (dev) => { try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); } };
+     this._sweepAt = (at, key) => {

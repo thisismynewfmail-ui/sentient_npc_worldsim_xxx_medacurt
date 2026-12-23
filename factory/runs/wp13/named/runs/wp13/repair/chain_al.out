@@ -1,0 +1,33 @@
+hash 1 tree fp-wp13 2aecf38
+wp13-al test_hollow_aliens rc=1 280s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/035538_17546_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+hash 1 tree wp13r_fac 4ea8086
+wp13-al test_hollow_aliens rc=0 345s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/040018_20332_test_hollow_aliens.log
+hash 1 tree wp13r_b76 76526d4
+wp13-al test_hollow_aliens rc=1 408s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/040603_22636_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+    FAIL one of the hive went after her with a sting (a None)
+    FAIL and she is held again (loose)
+hash 2 tree fp-wp13 2aecf38
+wp13-al test_hollow_aliens rc=1 146s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041251_24771_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+    FAIL the Drone's haul is put away
+    FAIL the plates are in a vault (4 -> 6)
+    FAIL a Sentinel on the surface
+hash 2 tree wp13r_fac 4ea8086
+wp13-al test_hollow_aliens rc=0 155s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041517_25492_test_hollow_aliens.log
+hash 2 tree wp13r_b76 76526d4
+wp13-al test_hollow_aliens rc=1 150s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041752_26426_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+    FAIL a screech (0)
+    FAIL a Sentinel fights the intruder
+    FAIL and strikes at the player
+DONE

@@ -1,0 +1,152 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4092.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.062,
+   "draws": 110,
+   "tris": 447719,
+   "programs": 56,
+   "luma": {
+    "mean": 0.0644,
+    "p5": 0.012,
+    "p50": 0.043,
+    "p95": 0.212
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "meshes": 0
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 5055,
+    "chunks": 26,
+    "frames": 3081,
+    "draw": 30055,
+    "save": 438
+   },
+   "lowLevel": false,
+   "seconds": 39.55,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    40.62,
+    4075.6
+   ],
+   "yaw": -2.78,
+   "pitch": -0.008,
+   "draws": 153,
+   "tris": 491441,
+   "programs": 58,
+   "luma": {
+    "mean": 0.0649,
+    "p5": 0.012,
+    "p50": 0.039,
+    "p95": 0.208
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "meshes": 0
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 3074,
+    "chunks": 44,
+    "frames": 1274,
+    "draw": 8064,
+    "save": 714
+   },
+   "lowLevel": false,
+   "seconds": 13.14,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 530,
+   "paint": 6596,
+   "world": 4780,
+   "chunks": 5200,
+   "conduits": 7156,
+   "halls": 0
+  },
+  "build": {},
+  "parts": []
+ },
+ "timing": {
+  "dump": 12.36,
+  "browser": 2.86,
+  "init": 24.39,
+  "first": 80.56,
+  "sheets": 0.12,
+  "all": 94.17
+ },
+ "errors": [],
+ "ignored": [
+  "warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "warning: [.WebGL-0x1cd4003b5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x1cd4003b5400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "verts": 0,
+ "programs": 58,
+ "meanLuma": 0.0646
+}

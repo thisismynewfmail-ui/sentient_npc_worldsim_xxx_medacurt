@@ -1,0 +1,17 @@
+diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -2883,7 +2883,12 @@
+     // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
+     // it is nearly grown
+     dev.acc += f.dt0;
+-    if (dev.gBroken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
++    const still = dev.gBroken || dev.sm.gr < 0.95;
++    if (still || (!full && (this.frameN + (dev.seed & 3)) % 3)) {
++      if (dev.bat) dev.bat.set(dev);
++      if (still && this.standins && this.standins.device) { f.dt = 0; this.standins.device(this, dev, f); }
++      return;
++    }
+     let stut = 1;
+     if (fault) { flick(this, 0.5, dev.seed); stut = 0.55 + 0.45 * FLK[0]; }
+     f.dt = Math.min(0.3, dev.acc) * stut;

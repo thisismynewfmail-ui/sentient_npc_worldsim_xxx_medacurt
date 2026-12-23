@@ -1,0 +1,182 @@
+# hrun halls-t light 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/j3.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:39:31+00:00
+# start 2026-12-23T10:44:01+00:00 on light5
+ok   the sheet tool takes a folder outside, prints it, and a dry run makes nothing and needs no browser (rc 0 )
+ok   the sheet tool refuses an out folder inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/ho)
+ok   the sheet tool refuses a cache folder inside the repository (rc 2 hollow_halls_gallery: refused: the cache dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/)
+ok   the sheet tool refuses a folder spelled with '..' inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/web/x lies inside the repository (/home/user)
+ok   the dump refuses a folder inside the repository (rc 2 hollow_halls_dump: refused - /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe is inside a repository (/home/user/sentient_n)
+ok   small labor 4242 rot 1: the walkers reach 14838 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (81)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 81 devices of 15 kinds stand in it, 47 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+ok   medium harvest 1234 rot 0: the walkers reach 18148 cells
+ok   medium harvest 1234 rot 0: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   medium harvest 1234 rot 0: every stamped device's and console's stand is walked (111)
+ok   medium harvest 1234 rot 0: every door is gone through (19)
+ok   medium harvest 1234 rot 0: 111 devices of 15 kinds stand in it, 75 more are planned
+ok   medium harvest 1234 rot 0: the plan's frame turns every device's place into its world cell
+FAIL small labor 4242 rot 1: (a) nothing of 52955 vertices and 68980 faces stands in a kept place - 26 do: {"sanguine": {"body": 5, "tank": 2, "run": 11, "head": 8}}: sanguine body (frame:1) by sanguine:glowSoft at [75.68, -23, 10.99]; sanguine body (frame:2) by sanguine:glowSoft at [75.32, -23, 14.01]; sanguine body (frame:4) by sanguine:glowSoft at [75.32, -23, 20.01]; sanguine tank (tank:haem) by sanguine:glowSoft at [63.11, -21.87, 30]; sanguine body (frame:2) by sanguine:glowSoft at [74.78, -22.01, 15.19]; sanguine body (frame:4) by sanguine:glowSoft at [74.78, -22.01, 21.19]
+     (small labor 4242 rot 1: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 416}})
+ok   small labor 4242 rot 1: 35 meshes are built
+ok   small labor 4242 rot 1: (b) at most 40 draws in view (35, from choir_crown)
+ok   small labor 4242 rot 1: (b) at most 200000 triangles in view (68980, from choir_crown)
+ok   small labor 4242 rot 1: (b) at most 120000 vertices a deck ([0, 0, 13196, 0])
+ok   small labor 4242 rot 1: (b) at most 32 programs with the devices' own 31 (every one a device's)
+FAIL small labor 4242 rot 1: (b) the halls are built in slices of 3 ms a frame ({"frames": 14, "p50": 3.12, "p90": 8.49, "p99": 11.8, "most": 11.8})
+FAIL small labor 4242 rot 1: (b) and no one piece of the work is much longer than a slice (11.8 ms)
+ok   small labor 4242 rot 1: (b) a frame costs at most 0.2 ms of script, standing still (0.0004)
+FAIL small labor 4242 rot 1: (d) a frame makes nothing on the heap, standing still (285.2 bytes)
+ok   small labor 4242 rot 1: (b) a frame costs at most 0.2 ms of script, walking (0.0005)
+FAIL small labor 4242 rot 1: (d) a frame makes nothing on the heap, walking (280 bytes)
+ok   small labor 4242 rot 1: (f) a hive left far behind gives everything back ({"made": 35, "kept": 0, "undisposed": 0, "again": 35, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   small labor 4242 rot 1: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   small labor 4242 rot 1: nothing is said on the console
+FAIL medium harvest 1234 rot 0: (a) nothing of 90295 vertices and 115808 faces stands in a kept place - 56 do: {"sanguine": {"run": 36, "body": 9, "head": 8, "tank": 3}}: sanguine run (run ichor) by sanguine:flesh:shell at [77.22, -17.93, 23.6]; sanguine run (run ichor) by sanguine:flesh:shell at [77.22, -17.87, 23.2]; sanguine run (run ichor) by sanguine:flesh:shell at [77.29, -18.03, 24]; sanguine run (run ichor) by sanguine:flesh:shell at [77.33, -18.29, 25.4]; sanguine run (run plasma) by sanguine:sinew:loom at [76.49, -17.96, 18.5]; sanguine run (run plasma) by sanguine:sinew:loom at [76.53, -18.14, 18.5]
+     (medium harvest 1234 rot 0: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 2243}})
+ok   medium harvest 1234 rot 0: 35 meshes are built
+ok   medium harvest 1234 rot 0: (b) at most 40 draws in view (35, from choir_crown)
+ok   medium harvest 1234 rot 0: (b) at most 200000 triangles in view (115808, from choir_crown)
+ok   medium harvest 1234 rot 0: (b) at most 120000 vertices a deck ([0, 0, 18620, 0])
+ok   medium harvest 1234 rot 0: (b) at most 32 programs with the devices' own 31 (every one a device's)
+ok   medium harvest 1234 rot 0: (b) the halls are built in slices of 3 ms a frame ({"frames": 179, "p50": 0.01, "p90": 0.81, "p99": 6.61, "most": 10.24})
+ok   medium harvest 1234 rot 0: (b) and no one piece of the work is much longer than a slice (6.6 ms)
+ok   medium harvest 1234 rot 0: (b) a frame costs at most 0.2 ms of script, standing still (0.0003)
+FAIL medium harvest 1234 rot 0: (d) a frame makes nothing on the heap, standing still (283.2 bytes)
+ok   medium harvest 1234 rot 0: (b) a frame costs at most 0.2 ms of script, walking (0.0002)
+FAIL medium harvest 1234 rot 0: (d) a frame makes nothing on the heap, walking (280 bytes)
+ok   medium harvest 1234 rot 0: (f) a hive left far behind gives everything back ({"made": 35, "kept": 0, "undisposed": 0, "again": 35, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   medium harvest 1234 rot 0: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   medium harvest 1234 rot 0: nothing is said on the console
+FAIL small labor 4242 rot 1, the low level: (a) nothing of 29524 vertices and 37140 faces stands in a kept place - 46 do: {"sanguine": {"head": 36, "tank": 2, "run": 8}}: sanguine head by sanguine:bone at [62.39, -17.01, 12.56]; sanguine head by sanguine:bone at [62.39, -17.01, 12.56]; sanguine head by sanguine:bone at [62.39, -17.01, 12.47]; sanguine head by sanguine:bone at [62.39, -17.01, 12.44]; sanguine tank (tank:haem) by sanguine:glowSoft at [63.11, -21.87, 30]; sanguine tank (tank:haem) by sanguine:glowSoft at [62.93, -21.32, 30]
+     (small labor 4242 rot 1, the low level: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 298}})
+ok   small labor 4242 rot 1, the low level: 23 meshes are built
+FAIL small labor 4242 rot 1, the low level: (b) at most 13 draws in view (23, from choir_crown)
+ok   small labor 4242 rot 1, the low level: (b) at most 66667 triangles in view (37140, from choir_crown)
+ok   small labor 4242 rot 1, the low level: (b) at most 120000 vertices a deck ([0, 0, 8853, 0])
+ok   small labor 4242 rot 1, the low level: (b) at most 32 programs with the devices' own 31 (every one a device's)
+ok   small labor 4242 rot 1, the low level: nothing is said on the console
+ok   (c) junk, null: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a string: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no wells: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no column: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls of junk: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, boxes turned round: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, boxes past every size: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, one cell halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls moved into the rock: nothing thrown, nothing said, 22 meshes
+ok   (c) junk, decks as words: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, runs of junk: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, a column a mile off: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a surface that is no number: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, rot of junk: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, five hundred halls of one name: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every other chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every block dug out: nothing thrown, nothing said, 0 meshes
+ok   (e) the look's uniforms are watched
+ok   (e) 171 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+ok   (e) none moves by more than 0.25 in a frame of a walk through seven halls (at most 0.020)
+ok   (e) none swings faster than 2 Hz (at most 0.00)
+
+10 FAILED in 119.5s
+== rc 0
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":1561,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":1239}
+   48 meshes built in 514 ms; vertices a deck [0,33481,49887,39690] (at most 120000)
+     sanguine            35 draws   115808 tris   18620 vertices
+     landing_d1           3 draws    49378 tris   33481 vertices
+     landing_d3           3 draws    47622 tris   32150 vertices
+     landing_d2           3 draws    46074 tris   31267 vertices
+     column_core          4 draws    11460 tris    7540 vertices
+   the busiest view: {"draws":{"hall":"landing_d1","draws":48,"tris":270342,"verts":123058},"tris":{"hall":"landing_d1","draws":48,"tris":270342,"verts":123058},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   build slices (ms a frame): {"frames":113,"p50":3.2,"p90":5.12,"p99":8.99,"most":9.13}; the first time, the code cold: {"frames":165,"p50":3.77,"p90":10.79,"p99":21.16,"most":25.95}
+   a frame standing still: {"bytes":284.8,"ms":0.0003,"who":["setFromProjectionMatrix three.module.min.js:6 148","update halls.js:607 73","length three.module.min.js:6 64"],"walking":{"bytes":280,"ms":0.0004,"culling":5.2}}
+   freed: {"made":48,"kept":0,"undisposed":0,"again":48,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 155 of 194733 vertices and 270342 faces in a kept place (4141 ms)
+     landing_d1         {"run":6}
+     landing_d2         {"run":26}
+     landing_d3         {"run":66,"sight":1}
+     sanguine           {"run":36,"body":9,"head":8,"tank":3}
+       landing_d1 run (run conduit): landing_d1:bone, a vertex at local [33.97,-13.04,31.38]
+       landing_d1 run (run conduit): landing_d1:bone, a vertex at local [33.97,-13.03,31.45]
+       landing_d1 run (run conduit): landing_d1:bone, a vertex at local [33.97,-13.04,31.38]
+       landing_d1 run (run conduit): landing_d1:bone, a vertex at local [33.97,-12.65,31.38]
+       landing_d2 run (run conduit): landing_d2:bone, a vertex at local [33.97,-17.14,31.32]
+       landing_d2 run (run conduit): landing_d2:bone, a vertex at local [33.97,-17.14,31.32]
+       landing_d2 run (run conduit): landing_d2:bone, a vertex at local [33.94,-17.08,31.31]
+       landing_d2 run (run conduit): landing_d2:bone, a vertex at local [33.94,-17.08,31.31]
+       landing_d2 run (run water): landing_d2:bone, a vertex at local [26.45,-25.29,31.17]
+       landing_d2 run (run water): landing_d2:bone, a vertex at local [26.46,-25.29,31.19]
+       landing_d2 run (run water): landing_d2:bone, a vertex at local [25.96,-21.54,31.35]
+       landing_d2 run (run water): landing_d2:bone, a vertex at local [25.96,-21.54,31.35]
+       landing_d2 run (run speaking): landing_d2:bone, a vertex at local [29.99,-20.76,25.48]
+       landing_d2 run (run speaking): landing_d2:bone, a vertex at local [30.01,-20.76,25.48]
+       landing_d2 run (run speaking): landing_d2:bone, a vertex at local [30.01,-20.76,25.52]
+       landing_d2 run (run speaking): landing_d2:bone, a vertex at local [29.99,-20.76,25.52]
+       landing_d3 run (run conduit): landing_d3:chitin, a vertex at local [34.37,-31.88,31.17]
+       landing_d3 run (run conduit): landing_d3:chitin, a vertex at local [34.42,-31.88,31.18]
+       landing_d3 run (run conduit): landing_d3:chitin, a vertex at local [34.37,-31.88,31.17]
+       landing_d3 run (run heat): landing_d3:chitin, a vertex at local [31.41,-32.3,34.24]
+       landing_d3 run (run heat): landing_d3:chitin, a vertex at local [31.41,-32.3,34.24]
+       landing_d3 run (run heat): landing_d3:chitin, a vertex at local [31.43,-32.16,34.29]
+       landing_d3 run (run heat): landing_d3:chitin, a vertex at local [31.43,-32.16,34.29]
+       landing_d3 run (run water): landing_d3:chitin, a vertex at local [23.14,-32.6,33.03]
+       landing_d3 run (run water): landing_d3:chitin, a vertex at local [23.04,-32.6,33.07]
+       landing_d3 run (run water): landing_d3:chitin, a vertex at local [23.06,-32.6,33.12]
+       landing_d3 run (run water): landing_d3:chitin, a vertex at local [23.16,-32.6,33.08]
+       landing_d3 run (run conduit): landing_d3:chitin, a face at local [34.68,-32.16,31.19]
+       landing_d3 run (run line_shaft): landing_d3:bone, a face at local [32.5,-27.36,33.31]
+       landing_d3 run (run line_shaft): landing_d3:bone, a face at local [32.52,-27.39,33.32]
+       landing_d3 run (run line_shaft): landing_d3:bone, a face at local [32.53,-27.41,33.32]
+       landing_d3 run (run line_shaft): landing_d3:bone, a face at local [32.54,-27.47,33.3]
+       landing_d3 sight (the look at plaque mill_hall by mill_door from 8 m): landing_d3:bone, a face at local [32.9,-32.68,23.08]
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.22,-17.93,23.6]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.22,-17.87,23.2]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.29,-18.03,24]
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.33,-18.29,25.4]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.53,-18.14,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.59,-18.3,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine body (frame:1): sanguine:glowSoft, a vertex at local [75.68,-23,10.99]
+       sanguine body (frame:2): sanguine:glowSoft, a vertex at local [75.32,-23,14.01]
+       sanguine body (frame:4): sanguine:glowSoft, a vertex at local [75.32,-23,20.01]
+       sanguine body (frame:6): sanguine:glowSoft, a vertex at local [75.32,-23,26.01]
+       sanguine body (frame:8): sanguine:glowSoft, a vertex at local [75.32,-23,32.01]
+       sanguine body (frame:2): sanguine:glowSoft, a face at local [74.78,-22.01,15.19]
+       sanguine body (frame:4): sanguine:glowSoft, a face at local [74.78,-22.01,21.19]
+       sanguine body (frame:6): sanguine:glowSoft, a face at local [74.78,-22.01,27.19]
+       sanguine body (frame:8): sanguine:glowSoft, a face at local [74.78,-22.01,33.19]
+       sanguine head: sanguine:chitin, a face at local [67.3,-20.63,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.35,-20.53,13.7]
+       sanguine head: sanguine:chitin, a face at local [67.38,-20.45,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.31,-20.27,13.7]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [62.9,-21.27,41.96]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [63.01,-21.23,41.96]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [62.9,-21.27,41.96]
+     (standing where a planned device will, its kind not stamped yet: {"column_core":{"bay":13199},"landing_d1":{"bay":126},"landing_d2":{"bay":30},"landing_d3":{"bay":113},"sanguine":{"bay":2243}})
+   junk, null: quiet, 0 meshes
+   junk, a string: quiet, 0 meshes
+   junk, no halls: quiet, 0 meshes
+   junk, no wells: quiet, 0 meshes
+   junk, no column: quiet, 0 meshes
+   junk, halls of junk: quiet, 0 meshes
+   junk, boxes turned round: quiet, 48 meshes
+   junk, boxes past every size: quiet, 0 meshes
+   junk, one cell halls: quiet, 4 meshes
+   junk, halls moved into the rock: quiet, 28 meshes
+   junk, decks as words: quiet, 45 meshes
+   junk, runs of junk: quiet, 48 meshes
+   junk, a column a mile off: quiet, 0 meshes
+   junk, a surface that is no number: quiet, 0 meshes
+   junk, rot of junk: quiet, 48 meshes
+   junk, five hundred halls of one name: quiet, 0 meshes
+   junk, no chunk there: quiet, 0 meshes
+   junk, every other chunk there: quiet, 0 meshes
+   junk, every block dug out: quiet, 4 meshes
+== rc 1
+# rc=0  177s (after 270s in the queue)

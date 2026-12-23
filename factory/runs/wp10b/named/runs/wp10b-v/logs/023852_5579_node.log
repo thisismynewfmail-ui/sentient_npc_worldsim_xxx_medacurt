@@ -1,0 +1,16 @@
+# hrun wp10b-v browser 1500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/tools10/parts_gallery.mjs --wt /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b --out /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10 --sheets bones,soft,glass,light,seats,hall --times 0.6,3.1 --port 8871
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  start 2026-12-19T02:38:52+00:00
+bones 0.6 {"cells":6,"programs":2,"shaderErrs":[],"glError":0,"tris":37180,"calls":24,"ms":583,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/bones_t0_6.png"} 583ms
+bones 3.1 {"cells":6,"programs":2,"shaderErrs":[],"glError":0,"tris":37180,"calls":24,"ms":214,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/bones_t3_1.png"} 214ms
+soft 0.6 {"cells":6,"programs":11,"shaderErrs":[],"glError":0,"tris":41290,"calls":54,"ms":1010,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/soft_t0_6.png"} 1010ms
+soft 3.1 {"cells":6,"programs":11,"shaderErrs":[],"glError":0,"tris":41290,"calls":54,"ms":280,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/soft_t3_1.png"} 280ms
+glass 0.6 {"cells":6,"programs":14,"shaderErrs":[],"glError":0,"tris":26506,"calls":70,"ms":388,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/glass_t0_6.png"} 388ms
+glass 3.1 {"cells":6,"programs":14,"shaderErrs":[],"glError":0,"tris":26506,"calls":70,"ms":251,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/glass_t3_1.png"} 251ms
+light 0.6 {"cells":6,"programs":18,"shaderErrs":[],"glError":0,"tris":22684,"calls":32,"ms":454,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/light_t0_6.png"} 454ms
+light 3.1 {"cells":6,"programs":18,"shaderErrs":[],"glError":0,"tris":22684,"calls":32,"ms":197,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/light_t3_1.png"} 197ms
+seats 0.6 {"cells":8,"programs":18,"shaderErrs":[],"glError":0,"tris":49714,"calls":26,"ms":299,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/seats_t0_6.png"} 299ms
+seats 3.1 {"cells":8,"programs":18,"shaderErrs":[],"glError":0,"tris":49714,"calls":26,"ms":273,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/seats_t3_1.png"} 273ms
+hall 0.6 {"cells":1,"programs":18,"shaderErrs":[],"glError":0,"tris":109944,"calls":72,"ms":352,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/hall_t0_6.png"} 352ms
+hall 3.1 {"cells":1,"programs":18,"shaderErrs":[],"glError":0,"tris":109944,"calls":72,"ms":352,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_new10/hall_t3_1.png"} 352ms
+console problems: none
+# rc=0  6s

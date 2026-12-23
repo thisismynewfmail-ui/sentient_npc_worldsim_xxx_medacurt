@@ -1,0 +1,4 @@
+web_base|shim|cap|shimmer: --pos 1319.5,54.62,1480.2 --look 1318,55.62,1515 --name base_long
+s3|shim|cap|shimmer: --pos 1319.5,54.62,1480.2 --look 1318,55.62,1515 --name s3_long
+web_base|shim|cap|shimmer: --pos 1317,54.62,1487.5 --look 1324,55.42,1487.5 --name base_6m
+s3|shim|cap|shimmer: --pos 1317,54.62,1487.5 --look 1324,55.42,1487.5 --name s3_6m

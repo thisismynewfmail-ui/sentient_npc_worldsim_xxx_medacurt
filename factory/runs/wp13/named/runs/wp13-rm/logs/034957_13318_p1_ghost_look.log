@@ -1,0 +1,9 @@
+# hrun wp13-rm light 120 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/repair/p1_ghost_look.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/wp13r_merge  root /tmp/claude-0/s/700943689241/scratchpad/wp13r_merge  start 2026-12-19T03:49:57+00:00
+a_heal : {'put': None, 'look_before': True, 'err': None, 'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+a2_heal_gone : {'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+b_bare_occ_write : {'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+c_background_work_one : {'err': None, 'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+d_devices_work : {'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+GHOSTS: []
+# rc=0  0s

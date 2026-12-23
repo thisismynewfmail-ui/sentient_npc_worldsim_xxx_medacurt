@@ -32,6 +32,7 @@ for i in $OWN $EXTRA; do                  # reports: this machine's own, saved w
   d=$F/runs/$i; mkdir -p "$d"; t=refs/remotes/wip/$i-notes; case " $OWN " in *" $i "*) ;; *) t=refs/remotes/wip/farm-$N;; esac
   if { [ $fresh = 1 ] || [ ! -f "$d/stage.json" ]; } && git cat-file -e "$t:factory/runs/$i" 2>/dev/null; then rm -f "$d"/{stage.json,last_steps.md,uncommitted.patch,uncommitted_base.txt}; git archive "$t" "factory/runs/$i" 2>/dev/null | tar -x --strip-components=3 -C "$d" 2>/dev/null && echo "$i: reports back from GitHub"; fi
 done
+python3 -B "$F/plan/tools/named.py" restore      # (trial patches and probes that the notes name, back at their paths)
 bash "$F/plan/tools/clean_trees.sh" $OWN $EXTRA      # (a stopped verifier's trees: its successor makes them again under the same names)
 [ $fresh = 1 ] || { python3 -B "$F/plan/tools/stage.py" --write; bash "$F/plan/tools/save_edits.sh" $OWN $EXTRA; }      # (the container is still there: its own records are the newest)
 grep -q '^https://claude.ai/code/session_' "$F/farm_session.txt" 2>/dev/null || echo "FIRST write this session's own URL (https://claude.ai/code/<session id>) into $F/farm_session.txt, one line, then run this again"

@@ -1,0 +1,30 @@
+# hrun halls-b light 560 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/gal.mjs --native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/mix_k3/web --halls coil_hall,loom_hall,galley_hall,well_hall,night_ward,deep_rock,mill_hall,gut_annex,quarters_d3,atelier_hands,wright_studio --size large --doctrine harvest --seed 4242 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/k3 --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/cache
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T11:05:00+00:00
+# start 2026-12-23T11:19:36+00:00 on light2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/k3
+the drawn hive: large harvest 4242 (dump cached), architecture: halls.js; 22 shots
+deck3_hall_atelier_hands  51.6s  luma 0.103 (0.02..0.31)  134 draws 479k tris  halls 12 draws 56k tris built in 2608 ms
+deck3_corner_atelier_hands  21.9s  luma 0.127 (0.02..0.35)  217 draws 633k tris  halls 13 draws 62k tris built in 7697 ms  OVER BUDGET: 145k vertices a deck of 120k
+deck3_hall_coil_hall  6.93s  luma 0.155 (0.04..0.41)  170 draws 648k tris  halls 9 draws 95k tris built in 890 ms  OVER BUDGET: 145k vertices a deck of 120k
+deck3_corner_coil_hall  5.91s  luma 0.137 (0.04..0.36)  216 draws 690k tris  halls 14 draws 109k tris built in 681 ms  OVER BUDGET: 154k vertices a deck of 120k
+deck3_hall_deep_rock  8.49s  luma 0.116 (0.02..0.40)  167 draws 594k tris  halls 11 draws 37k tris built in 572 ms  OVER BUDGET: 162k vertices a deck of 120k
+deck3_corner_deep_rock  3.73s  luma 0.088 (0.02..0.26)  182 draws 628k tris  halls 11 draws 52k tris built in 402 ms  OVER BUDGET: 162k vertices a deck of 120k
+deck3_hall_galley_hall  3.76s  luma 0.176 (0.04..0.42)  172 draws 591k tris  halls 17 draws 59k tris built in 753 ms  OVER BUDGET: 183k vertices a deck of 120k
+deck3_corner_galley_hall  2.83s  luma 0.221 (0.05..0.52)  191 draws 622k tris  halls 19 draws 70k tris  OVER BUDGET: 183k vertices a deck of 120k
+deck3_hall_gut_annex  6.04s  luma 0.163 (0.03..0.46)  245 draws 962k tris  halls 20 draws 128k tris built in 3169 ms  OVER BUDGET: 183k vertices a deck of 120k
+deck3_corner_gut_annex  2.72s  luma 0.170 (0.03..0.51)  258 draws 1049k tris  halls 27 draws 213k tris built in 709 ms  OVER BUDGET: 213k triangles of 200k, 183k vertices a deck of 120k
+deck3_hall_loom_hall  2.72s  luma 0.157 (0.03..0.46)  168 draws 600k tris  halls 10 draws 52k tris built in 142 ms  OVER BUDGET: 188k vertices a deck of 120k
+deck3_corner_loom_hall  3.13s  luma 0.131 (0.02..0.40)  235 draws 726k tris  halls 22 draws 145k tris built in 188 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_hall_mill_hall  2.24s  luma 0.108 (0.02..0.28)  263 draws 1079k tris  halls 39 draws 261k tris built in 236 ms  OVER BUDGET: 261k triangles of 200k, 194k vertices a deck of 120k
+deck3_corner_mill_hall  3.45s  luma 0.134 (0.02..0.37)  259 draws 866k tris  halls 36 draws 248k tris built in 10 ms  OVER BUDGET: 248k triangles of 200k, 194k vertices a deck of 120k
+deck3_hall_night_ward  2.71s  luma 0.067 (0.01..0.19)  166 draws 598k tris  halls 11 draws 37k tris built in 112 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_corner_night_ward  2.71s  luma 0.074 (0.02..0.21)  204 draws 680k tris  halls 17 draws 87k tris  OVER BUDGET: 194k vertices a deck of 120k
+deck3_hall_quarters_d3  2.6s  luma 0.077 (0.01..0.22)  242 draws 959k tris  halls 33 draws 167k tris built in 567 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_corner_quarters_d3  2.6s  luma 0.087 (0.01..0.25)  274 draws 900k tris  halls 47 draws 279k tris  OVER BUDGET: 47 draws of 40, 279k triangles of 200k, 194k vertices a deck of 120k
+deck3_hall_well_hall  2.41s  luma 0.148 (0.04..0.37)  164 draws 586k tris  halls 16 draws 53k tris built in 168 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_corner_well_hall  2.96s  luma 0.153 (0.04..0.36)  166 draws 610k tris  halls 11 draws 67k tris built in 62 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_hall_wright_studio  1.91s  luma 0.155 (0.02..0.45)  155 draws 570k tris  halls 14 draws 66k tris built in 83 ms  OVER BUDGET: 194k vertices a deck of 120k
+deck3_corner_wright_studio  2.25s  luma 0.119 (0.02..0.36)  234 draws 647k tris  halls 14 draws 66k tris  OVER BUDGET: 194k vertices a deck of 120k
+22 of 22 shots, mean luma 0.130, 32 hub programs of 32 (1 new), 62 in all (17 compiled twice), 0 browser errors, 0 shader errors; 174.2 s, 34.13 s of work (the first shot at 75.38 / 15.97): {"dump":0.05,"open":1.46,"init":22.24,"first":75.38,"cpuFirst":15.97,"sheets":4.55,"cpu":34.13,"all":174.2}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/k3/sheet_deck3.jpg
+# rc=2  175s (after 876s in the queue)

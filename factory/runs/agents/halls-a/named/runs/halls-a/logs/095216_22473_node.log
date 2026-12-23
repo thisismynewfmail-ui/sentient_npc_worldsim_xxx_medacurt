@@ -1,0 +1,19 @@
+# hrun halls-a light 900 :: node --max-old-space-size=1100 --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/shoot.mjs --place /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/hive1.bin --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/data1.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/before_v1 --size 960x540 --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_v1.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T09:52:16+00:00
+# start 2026-12-23T09:53:46+00:00 on light4
+atlas 644 7.3s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 9.8s
+v1_factory {"mean":0.072,"p5":0.008,"p50":0.043,"p95":0.22,"sat":0.344,"draws":239,"tris":782421,"programs":59,"ms":[4456,4089],"err":0}
+v1_factory_corner {"mean":0.067,"p5":0.008,"p50":0.043,"p95":0.204,"sat":0.356,"draws":405,"tris":845806,"programs":59,"ms":[805,1597],"err":0}
+v1_organ {"mean":0.107,"p5":0.008,"p50":0.055,"p95":0.267,"sat":0.444,"draws":178,"tris":751800,"programs":59,"ms":[541,1028],"err":0}
+v1_cradles {"mean":0.079,"p5":0.012,"p50":0.047,"p95":0.216,"sat":0.411,"draws":243,"tris":759583,"programs":59,"ms":[401,1561],"err":0}
+v1_racks {"mean":0.082,"p5":0.008,"p50":0.043,"p95":0.278,"sat":0.371,"draws":331,"tris":751034,"programs":59,"ms":[262,1438],"err":0}
+v1_vestibule {"mean":0.05,"p5":0.008,"p50":0.035,"p95":0.141,"sat":0.312,"draws":319,"tris":610573,"programs":59,"ms":[431,1439],"err":0}
+v1_gallery {"mean":0.075,"p5":0.008,"p50":0.039,"p95":0.259,"sat":0.339,"draws":234,"tris":706470,"programs":59,"ms":[304,1218],"err":0}
+v1_court_day {"mean":0.442,"p5":0.055,"p50":0.506,"p95":0.992,"sat":0.398,"draws":262,"tris":695298,"programs":59,"ms":[216,1016],"err":0}
+v1_court_night {"mean":0.314,"p5":0.027,"p50":0.106,"p95":0.941,"sat":0.514,"draws":262,"tris":695298,"programs":59,"ms":[166,1043],"err":0}
+v1_wall_1m {"mean":0.079,"p5":0.012,"p50":0.086,"p95":0.149,"sat":0.538,"draws":313,"tris":770832,"programs":59,"ms":[440,1160],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 42.8s
+# rc=0  44s (after 90s in the queue)

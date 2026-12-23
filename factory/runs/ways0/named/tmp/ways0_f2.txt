@@ -1,0 +1,8 @@
+sentient/hollow/cantor.py
+sentient/hollow/captive_mind.py
+sentient/hollow/economy.py
+sentient/hollow/klines/ways.py
+sentient/hollow/logistics.py
+sentient/hollow/manager.py
+sentient/hollow/ways.py
+tests/test_hollow_transit.py

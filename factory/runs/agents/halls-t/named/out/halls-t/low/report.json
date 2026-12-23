@@ -1,0 +1,116 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "low",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4092.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.062,
+   "draws": 110,
+   "tris": 447719,
+   "programs": 56,
+   "luma": {
+    "mean": 0.0385,
+    "p5": 0.008,
+    "p50": 0.024,
+    "p95": 0.106
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 7209,
+    "chunks": 26,
+    "build": 0,
+    "frames": 1405,
+    "draw": 3031,
+    "save": 237
+   },
+   "lowLevel": false,
+   "seconds": 11.88,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 75,
+   "paint": 4935,
+   "world": 2436,
+   "chunks": 440,
+   "conduits": 4729,
+   "halls": 0
+  },
+  "build": {},
+  "parts": []
+ },
+ "timing": {
+  "dump": 0.04,
+  "open": 0.88,
+  "init": 12.62,
+  "first": 25.44,
+  "cpuFirst": 5.37,
+  "sheets": 1.1,
+  "cpu": 5.57,
+  "all": 26.74
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 0,
+ "programs": 56,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.0385
+}

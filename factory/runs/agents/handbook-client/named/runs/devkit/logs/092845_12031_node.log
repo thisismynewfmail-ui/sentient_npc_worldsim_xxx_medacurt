@@ -1,0 +1,8 @@
+# hrun devkit browser 420 :: node tools/hollow_people_gallery.mjs --only holds --zoom .6 --out /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/sheets/people_demo
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-look  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-look  queued 2026-12-23T09:28:45+00:00
+# start 2026-12-23T09:28:45+00:00 on browser3
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/sheets/people_demo
+poses: 1 registered (demo); kinds seating someone: 10
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/sheets/people_demo/hollow_holds.png  (21 rows)
+browser console clean
+# rc=0  100s (after 0s in the queue)

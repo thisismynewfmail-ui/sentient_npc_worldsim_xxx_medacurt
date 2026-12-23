@@ -1,0 +1,10 @@
+# hrun wp10b-r2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/mutlib.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/mut_f82.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T13:04:29+00:00
+# start 2026-12-23T13:05:42+00:00 on light5
+green as it is                                     
+green a comment only                               
+RED   cartilage's rings turned into streaks along  ['cartilage is painted ribbed: its relief is rings round the part, not streaks along it (mean step round and along: [24, 4.8])']
+RED   cartilage smooth, its furrows gone           ["the lit detail layers carry their height in alpha, a relief of at least 120 of 255 ({'bio_cart': 45})", 'cartilage is painted ribbed: its relief is rings round the part, not streaks along it (mean step round and along: [6, 2])']
+RED   cartilage glossy again                       ['what must read as dry stays dry: bone is matte ivory, flesh dull, fibrous tissue, cartilage dull and ribbed, never a glossy membra']
+RED   cartilage's surface a mirror again           ['what must read as dry stays dry: bone is matte ivory, flesh dull, fibrous tissue, cartilage dull and ribbed, never a glossy membra']
+# rc=0  101s (after 73s in the queue)

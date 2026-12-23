@@ -1,0 +1,332 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_corner_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4109.4,
+    40.62,
+    4129.6
+   ],
+   "yaw": 1.889,
+   "pitch": -0.008,
+   "twice": 13,
+   "draws": 172,
+   "tris": 469637,
+   "programs": 58,
+   "luma": {
+    "mean": 0.129,
+    "p5": 0.012,
+    "p50": 0.051,
+    "p95": 0.557
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 12,
+    "tris": 12336
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 4525,
+    "chunks": 41,
+    "build": 0,
+    "frames": 1550,
+    "draw": 2333,
+    "save": 191
+   },
+   "lowLevel": false,
+   "seconds": 8.6,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    40.62,
+    4075.6
+   ],
+   "yaw": -2.78,
+   "pitch": -0.008,
+   "twice": 14,
+   "draws": 248,
+   "tris": 579217,
+   "programs": 59,
+   "luma": {
+    "mean": 0.0769,
+    "p5": 0.012,
+    "p50": 0.039,
+    "p95": 0.227
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 10,
+    "tris": 11736
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 2534,
+    "chunks": 44,
+    "build": 0,
+    "frames": 298,
+    "draw": 497,
+    "save": 94
+   },
+   "lowLevel": false,
+   "seconds": 3.42,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_throat_d2",
+   "deck": 2,
+   "hall": "throat_d2",
+   "title": "The Long Throat (second deck), along its curve",
+   "view": "corner",
+   "notes": [],
+   "pos": [
+    4070.89,
+    40.62,
+    4083.61
+   ],
+   "yaw": -0.758,
+   "pitch": 0.06,
+   "twice": 15,
+   "draws": 255,
+   "tris": 586091,
+   "programs": 60,
+   "luma": {
+    "mean": 0.0866,
+    "p5": 0.012,
+    "p50": 0.035,
+    "p95": 0.627
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 12,
+    "tris": 12192
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 993,
+    "chunks": 50,
+    "build": 0,
+    "frames": 438,
+    "draw": 602,
+    "save": 124
+   },
+   "lowLevel": false,
+   "seconds": 2.16,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_loom_hall",
+   "deck": 3,
+   "hall": "loom_hall",
+   "title": "The Loom Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4075.6,
+    29.62,
+    4047.6
+   ],
+   "yaw": -1.923,
+   "pitch": -0.008,
+   "twice": 17,
+   "draws": 253,
+   "tris": 551596,
+   "programs": 62,
+   "luma": {
+    "mean": 0.1389,
+    "p5": 0.012,
+    "p50": 0.075,
+    "p95": 0.443
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 14,
+    "tris": 13200
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 16,
+    "chunks": 54,
+    "build": 0,
+    "frames": 222,
+    "draw": 585,
+    "save": 78
+   },
+   "lowLevel": false,
+   "seconds": 0.9,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_throat_d3",
+   "deck": 3,
+   "hall": "throat_d3",
+   "title": "The Long Throat (third deck), along its curve",
+   "view": "corner",
+   "notes": [],
+   "pos": [
+    4070.89,
+    29.62,
+    4083.61
+   ],
+   "yaw": -0.758,
+   "pitch": 0.06,
+   "twice": 17,
+   "draws": 231,
+   "tris": 559330,
+   "programs": 62,
+   "luma": {
+    "mean": 0.0628,
+    "p5": 0.012,
+    "p50": 0.031,
+    "p95": 0.251
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 12,
+    "tris": 12192
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 50,
+    "build": 0,
+    "frames": 258,
+    "draw": 558,
+    "save": 76
+   },
+   "lowLevel": false,
+   "seconds": 0.89,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg",
+  "sheet_deck3.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 46,
+   "paint": 2332,
+   "world": 2070,
+   "chunks": 375,
+   "conduits": 3082,
+   "halls": 0,
+   "racks": 0
+  },
+  "build": {},
+  "parts": [],
+  "racks": "ways.js"
+ },
+ "timing": {
+  "dump": 7.68,
+  "open": 1.55,
+  "init": 7.91,
+  "first": 25.76,
+  "cpuFirst": 10.18,
+  "sheets": 1.1,
+  "cpu": 14.08,
+  "all": 34.34
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 0,
+ "programs": 62,
+ "twice": 17,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.0988
+}

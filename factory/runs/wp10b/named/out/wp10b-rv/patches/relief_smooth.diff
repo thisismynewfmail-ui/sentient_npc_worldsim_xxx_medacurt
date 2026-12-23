@@ -1,0 +1,15 @@
+--- trunk/web/js/hollow/bmat.js	2026-12-19 11:46:04.000000000 +0000
++++ relB/web/js/hollow/bmat.js	2026-12-23 09:56:31.837205342 +0000
+@@ -274,7 +274,11 @@
+   vec3 base = uBase * vCol;
+   // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
+   vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
+-  float hgt = tx.a;
++  vec2 st = vUv * uTexS * 32.0 - 0.5, si = floor(st), sf = st - si, gx = dFdx(vUv * uTexS), gy = dFdy(vUv * uTexS);
++  vec2 w0 = (1.0 - sf) * (1.0 - sf) * (1.0 - sf) / 6.0, w1 = (4.0 - 6.0 * sf * sf + 3.0 * sf * sf * sf) / 6.0, w3 = sf * sf * sf / 6.0, w2 = 1.0 - w0 - w1 - w3;
++  vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (si - 0.5 + w1 / g0) / 32.0, h1 = (si + 1.5 + w3 / g1) / 32.0;
++  float hgt = g0.y * (g0.x * textureGrad(uBio, vec3(h0.x, h0.y, uLayer), gx, gy).a + g1.x * textureGrad(uBio, vec3(h1.x, h0.y, uLayer), gx, gy).a)
++    + g1.y * (g0.x * textureGrad(uBio, vec3(h0.x, h1.y, uLayer), gx, gy).a + g1.x * textureGrad(uBio, vec3(h1.x, h1.y, uLayer), gx, gy).a);
+   base = mix(base, base * tx.rgb * 2.2, uTexK);
+   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
+   vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);

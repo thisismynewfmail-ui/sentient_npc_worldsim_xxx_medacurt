@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp10b",
+   "title": "WP-10b Biomech parts (CLIENT, I-B)",
+   "branch": "fp/wp10b",
+   "merge": "see git log --merges factory",
+   "focus": true
+  }
+ },
+ "id": "wp10b",
+ "run": "wf_ae91cad9-070",
+ "started": "2026-12-23T12:53:26.177Z",
+ "now": "fix",
+ "have": {
+  "rv": "FAIL"
+ },
+ "agents": [
+  [
+   "fix",
+   null,
+   "add74d0ed4c737da0",
+   "open",
+   null
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp10b-r2",
+ "head": "aa85b3240055cbfd3e3f34a658c00d147a59a570",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T13:20Z"
+}

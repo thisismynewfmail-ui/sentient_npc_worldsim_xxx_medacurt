@@ -1,0 +1,1 @@
+for t in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/tree_next /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/tree_g1; do echo "== $t"; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/still_diag.py $t; done

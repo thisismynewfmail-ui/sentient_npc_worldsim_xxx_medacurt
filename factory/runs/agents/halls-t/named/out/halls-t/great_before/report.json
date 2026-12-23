@@ -1,0 +1,974 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck1_column_in",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": -0.031,
+   "twice": 14,
+   "draws": 265,
+   "tris": 749530,
+   "programs": 58,
+   "luma": {
+    "mean": 0.1015,
+    "p5": 0.016,
+    "p50": 0.055,
+    "p95": 0.314
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 16137,
+    "chunks": 52,
+    "build": 0,
+    "frames": 4272,
+    "draw": 5891,
+    "save": 241
+   },
+   "lowLevel": false,
+   "seconds": 26.54,
+   "over": []
+  },
+  {
+   "name": "deck1_column_up",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": 1.15,
+   "twice": 14,
+   "draws": 217,
+   "tris": 749174,
+   "programs": 58,
+   "luma": {
+    "mean": 0.0893,
+    "p5": 0.016,
+    "p50": 0.063,
+    "p95": 0.235
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 12,
+    "chunks": 81,
+    "build": 0,
+    "frames": 446,
+    "draw": 2650,
+    "save": 220
+   },
+   "lowLevel": false,
+   "seconds": 3.35,
+   "over": []
+  },
+  {
+   "name": "deck1_column_down",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": -1.15,
+   "twice": 14,
+   "draws": 222,
+   "tris": 750590,
+   "programs": 58,
+   "luma": {
+    "mean": 0.1088,
+    "p5": 0.012,
+    "p50": 0.047,
+    "p95": 0.404
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 74,
+    "build": 0,
+    "frames": 194,
+    "draw": 2671,
+    "save": 265
+   },
+   "lowLevel": false,
+   "seconds": 3.13,
+   "over": []
+  },
+  {
+   "name": "deck2_throat",
+   "deck": 2,
+   "hall": "throat_d2",
+   "title": "The Long Throat (second deck)",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4067,
+    40.62,
+    4096
+   ],
+   "yaw": -1.571,
+   "pitch": -0.005,
+   "twice": 15,
+   "draws": 206,
+   "tris": 545041,
+   "programs": 59,
+   "luma": {
+    "mean": 0.094,
+    "p5": 0.012,
+    "p50": 0.047,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 64,
+    "build": 0,
+    "frames": 368,
+    "draw": 1828,
+    "save": 201
+   },
+   "lowLevel": false,
+   "seconds": 2.4,
+   "over": []
+  },
+  {
+   "name": "deck2_column_in",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -0.031,
+   "twice": 16,
+   "draws": 261,
+   "tris": 736228,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1045,
+    "p5": 0.02,
+    "p50": 0.059,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 49,
+    "build": 0,
+    "frames": 803,
+    "draw": 3309,
+    "save": 471
+   },
+   "lowLevel": false,
+   "seconds": 4.58,
+   "over": []
+  },
+  {
+   "name": "deck2_column_up",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": 1.15,
+   "twice": 16,
+   "draws": 233,
+   "tris": 710986,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1006,
+    "p5": 0.016,
+    "p50": 0.067,
+    "p95": 0.263
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 85,
+    "build": 0,
+    "frames": 427,
+    "draw": 3090,
+    "save": 299
+   },
+   "lowLevel": false,
+   "seconds": 3.82,
+   "over": []
+  },
+  {
+   "name": "deck2_column_down",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -1.15,
+   "twice": 16,
+   "draws": 217,
+   "tris": 701504,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1061,
+    "p5": 0.012,
+    "p50": 0.051,
+    "p95": 0.455
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 13,
+    "chunks": 67,
+    "build": 0,
+    "frames": 293,
+    "draw": 1826,
+    "save": 225
+   },
+   "lowLevel": false,
+   "seconds": 2.36,
+   "over": []
+  },
+  {
+   "name": "deck3_throat",
+   "deck": 3,
+   "hall": "throat_d3",
+   "title": "The Long Throat (third deck)",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4067,
+    29.62,
+    4096
+   ],
+   "yaw": -1.571,
+   "pitch": -0.005,
+   "twice": 16,
+   "draws": 213,
+   "tris": 550838,
+   "programs": 60,
+   "luma": {
+    "mean": 0.0976,
+    "p5": 0.012,
+    "p50": 0.047,
+    "p95": 0.29
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 64,
+    "build": 0,
+    "frames": 505,
+    "draw": 1656,
+    "save": 202
+   },
+   "lowLevel": false,
+   "seconds": 2.36,
+   "over": []
+  },
+  {
+   "name": "deck3_column_in",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": -0.031,
+   "twice": 17,
+   "draws": 236,
+   "tris": 792834,
+   "programs": 61,
+   "luma": {
+    "mean": 0.09,
+    "p5": 0.012,
+    "p50": 0.051,
+    "p95": 0.271
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 48,
+    "build": 0,
+    "frames": 466,
+    "draw": 2459,
+    "save": 427
+   },
+   "lowLevel": false,
+   "seconds": 3.35,
+   "over": []
+  },
+  {
+   "name": "deck3_column_up",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": 1.15,
+   "twice": 17,
+   "draws": 249,
+   "tris": 780286,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1065,
+    "p5": 0.016,
+    "p50": 0.075,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 86,
+    "build": 0,
+    "frames": 392,
+    "draw": 3170,
+    "save": 497
+   },
+   "lowLevel": false,
+   "seconds": 4.06,
+   "over": []
+  },
+  {
+   "name": "deck3_column_down",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": -1.15,
+   "twice": 17,
+   "draws": 214,
+   "tris": 763034,
+   "programs": 61,
+   "luma": {
+    "mean": 0.043,
+    "p5": 0.008,
+    "p50": 0.035,
+    "p95": 0.098
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 54,
+    "build": 0,
+    "frames": 417,
+    "draw": 1379,
+    "save": 309
+   },
+   "lowLevel": false,
+   "seconds": 2.1,
+   "over": []
+  },
+  {
+   "name": "deck1_through_light_shaft",
+   "deck": 1,
+   "hall": "light_shaft",
+   "title": "The Light-Shaft, through",
+   "view": "through",
+   "notes": [
+    "nowhere to stand in it: from the floor below"
+   ],
+   "pos": [
+    4099.5,
+    51.62,
+    4116
+   ],
+   "yaw": 1.571,
+   "pitch": 1.272,
+   "twice": 17,
+   "draws": 196,
+   "tris": 468161,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0505,
+    "p5": 0.012,
+    "p50": 0.031,
+    "p95": 0.176
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 25,
+    "chunks": 79,
+    "build": 0,
+    "frames": 450,
+    "draw": 1409,
+    "save": 324
+   },
+   "lowLevel": false,
+   "seconds": 2.21,
+   "over": []
+  },
+  {
+   "name": "deck1_back_light_shaft",
+   "deck": 1,
+   "hall": "light_shaft",
+   "title": "The Light-Shaft, back",
+   "view": "back",
+   "notes": [
+    "nowhere to stand in it: from its top down"
+   ],
+   "pos": [
+    4096,
+    62.5,
+    4116
+   ],
+   "yaw": -1.571,
+   "pitch": -1.457,
+   "twice": 17,
+   "draws": 188,
+   "tris": 444899,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0606,
+    "p5": 0.012,
+    "p50": 0.051,
+    "p95": 0.129
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 90,
+    "build": 0,
+    "frames": 185,
+    "draw": 1805,
+    "save": 196
+   },
+   "lowLevel": false,
+   "seconds": 2.19,
+   "over": []
+  },
+  {
+   "name": "deck1_through_lock_shaft",
+   "deck": 1,
+   "hall": "lock_shaft",
+   "title": "The Lock Shaft, through",
+   "view": "through",
+   "notes": [
+    "nowhere to stand in it: from the floor below"
+   ],
+   "pos": [
+    4121,
+    51.62,
+    4093.5
+   ],
+   "yaw": 0,
+   "pitch": 1.272,
+   "twice": 17,
+   "draws": 205,
+   "tris": 516435,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0619,
+    "p5": 0.012,
+    "p50": 0.031,
+    "p95": 0.2
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 17,
+    "chunks": 80,
+    "build": 0,
+    "frames": 271,
+    "draw": 2802,
+    "save": 350
+   },
+   "lowLevel": false,
+   "seconds": 3.44,
+   "over": []
+  },
+  {
+   "name": "deck1_back_lock_shaft",
+   "deck": 1,
+   "hall": "lock_shaft",
+   "title": "The Lock Shaft, back",
+   "view": "back",
+   "notes": [
+    "nowhere to stand in it: from its top down"
+   ],
+   "pos": [
+    4121,
+    62.5,
+    4090
+   ],
+   "yaw": -1.571,
+   "pitch": -1.482,
+   "twice": 17,
+   "draws": 168,
+   "tris": 439472,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0836,
+    "p5": 0.012,
+    "p50": 0.039,
+    "p95": 0.322
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 70,
+    "build": 0,
+    "frames": 244,
+    "draw": 1732,
+    "save": 213
+   },
+   "lowLevel": false,
+   "seconds": 2.19,
+   "over": []
+  },
+  {
+   "name": "deck1_through_ramp",
+   "deck": 1,
+   "hall": "ramp",
+   "title": "The Maw's Ramp, through",
+   "view": "through",
+   "notes": [],
+   "pos": [
+    4121.5,
+    69.62,
+    4099.5
+   ],
+   "yaw": 1.997,
+   "pitch": -0.259,
+   "twice": 17,
+   "draws": 213,
+   "tris": 514231,
+   "programs": 61,
+   "luma": {
+    "mean": 0.2758,
+    "p5": 0.027,
+    "p50": 0.149,
+    "p95": 0.643
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 195,
+    "chunks": 67,
+    "build": 0,
+    "frames": 489,
+    "draw": 1805,
+    "save": 231
+   },
+   "lowLevel": false,
+   "seconds": 2.72,
+   "over": []
+  },
+  {
+   "name": "deck1_back_ramp",
+   "deck": 1,
+   "hall": "ramp",
+   "title": "The Maw's Ramp, back",
+   "view": "back",
+   "notes": [],
+   "pos": [
+    4110.5,
+    66.62,
+    4104.5
+   ],
+   "yaw": -1.144,
+   "pitch": 0.228,
+   "twice": 17,
+   "draws": 182,
+   "tris": 507369,
+   "programs": 61,
+   "luma": {
+    "mean": 0.3346,
+    "p5": 0.031,
+    "p50": 0.227,
+    "p95": 0.761
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 25,
+    "chunks": 45,
+    "build": 0,
+    "frames": 282,
+    "draw": 1223,
+    "save": 259
+   },
+   "lowLevel": false,
+   "seconds": 1.79,
+   "over": []
+  },
+  {
+   "name": "deck1_through_stair_d1d2_se",
+   "deck": 1,
+   "hall": "stair_d1d2_se",
+   "title": "The South-East Stair, through",
+   "view": "through",
+   "notes": [],
+   "pos": [
+    4126.5,
+    53.62,
+    4114.5
+   ],
+   "yaw": 2.962,
+   "pitch": -0.633,
+   "twice": 17,
+   "draws": 196,
+   "tris": 622908,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0509,
+    "p5": 0.008,
+    "p50": 0.031,
+    "p95": 0.176
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 24,
+    "chunks": 49,
+    "build": 0,
+    "frames": 407,
+    "draw": 1550,
+    "save": 201
+   },
+   "lowLevel": false,
+   "seconds": 2.18,
+   "over": []
+  },
+  {
+   "name": "deck1_back_stair_d1d2_se",
+   "deck": 1,
+   "hall": "stair_d1d2_se",
+   "title": "The South-East Stair, back",
+   "view": "back",
+   "notes": [],
+   "pos": [
+    4124.5,
+    45.62,
+    4125.5
+   ],
+   "yaw": -0.18,
+   "pitch": 0.609,
+   "twice": 17,
+   "draws": 318,
+   "tris": 834196,
+   "programs": 61,
+   "luma": {
+    "mean": 0.035,
+    "p5": 0.008,
+    "p50": 0.027,
+    "p95": 0.078
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 45,
+    "chunks": 72,
+    "build": 0,
+    "frames": 561,
+    "draw": 2301,
+    "save": 184
+   },
+   "lowLevel": false,
+   "seconds": 3.09,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck1.jpg",
+  "sheet_deck2.jpg",
+  "sheet_deck3.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 124,
+   "paint": 7649,
+   "world": 3560,
+   "chunks": 647,
+   "conduits": 6664,
+   "halls": 0
+  },
+  "build": {},
+  "parts": []
+ },
+ "timing": {
+  "dump": 0.08,
+  "open": 1.57,
+  "init": 18.65,
+  "first": 46.87,
+  "cpuFirst": 7.13,
+  "sheets": 6.31,
+  "cpu": 15.35,
+  "all": 104.67
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 0,
+ "programs": 61,
+ "twice": 17,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.105
+}

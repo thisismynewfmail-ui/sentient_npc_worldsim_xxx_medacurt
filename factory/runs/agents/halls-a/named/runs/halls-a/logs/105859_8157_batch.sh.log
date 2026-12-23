@@ -1,0 +1,48 @@
+# hrun halls-a light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/b3t.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T10:58:59+00:00
+# start 2026-12-23T12:19:53+00:00 on light3
+== s10 yard cap --halls yard,assay_hall --alias coil_hall=yard,sanguine=assay_hall --size 960x540
+atlas 696 13.6s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 18.0s
+yard {"mean":0.12,"p5":0.035,"p50":0.098,"p95":0.282,"sat":0.507,"draws":190,"tris":632014,"programs":57,"ms":[14808,5101],"err":0}
+assay_hall {"mean":0.128,"p5":0.027,"p50":0.09,"p95":0.345,"sat":0.378,"draws":215,"tris":704707,"programs":60,"ms":[1816,2552],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 65.7s
+-- done rc=0
+== s10 after cap --halls coil_hall,sanguine,shelf_n,hub,paddock,throat_d2,lavage_lane,landing_d1 --size 960x540
+atlas 696 11.6s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 16.4s
+coil_hall {"mean":0.147,"p5":0.039,"p50":0.114,"p95":0.373,"sat":0.656,"draws":190,"tris":632014,"programs":57,"ms":[13483,6429],"err":0}
+sanguine {"mean":0.12,"p5":0.031,"p50":0.086,"p95":0.318,"sat":0.771,"draws":215,"tris":704707,"programs":60,"ms":[2428,2471],"err":0}
+shelf_n {"mean":0.164,"p5":0.047,"p50":0.125,"p95":0.396,"sat":0.135,"draws":294,"tris":657934,"programs":60,"ms":[1504,2149],"err":0}
+hub {"mean":0.09,"p5":0.02,"p50":0.055,"p95":0.275,"sat":0.577,"draws":208,"tris":594354,"programs":60,"ms":[678,1983],"err":0}
+paddock {"mean":0.113,"p5":0.02,"p50":0.071,"p95":0.341,"sat":0.436,"draws":242,"tris":885838,"programs":61,"ms":[957,2588],"err":0}
+throat_d2 {"mean":0.087,"p5":0.016,"p50":0.059,"p95":0.243,"sat":0.753,"draws":268,"tris":755837,"programs":62,"ms":[1061,3000],"err":0}
+lavage_lane {"mean":0.133,"p5":0.047,"p50":0.106,"p95":0.31,"sat":0.384,"draws":210,"tris":589692,"programs":62,"ms":[897,1946],"err":0}
+landing_d1 {"mean":0.113,"p5":0.02,"p50":0.071,"p95":0.337,"sat":0.397,"draws":275,"tris":947603,"programs":62,"ms":[755,4430],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 84.0s
+-- done rc=0
+== mix10 mix10 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_rk9b.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --size 960x540 --frames 260
+atlas 696 12.0s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 21.8s
+racks 244
+rk_throat_d2 {"mean":0.046,"p5":0.008,"p50":0.035,"p95":0.118,"sat":0.748,"draws":1110,"tris":1261539,"programs":58,"ms":[31250,20312],"err":0}
+rk_sang2 {"mean":0.164,"p5":0.027,"p50":0.106,"p95":0.514,"sat":0.679,"draws":793,"tris":1245769,"programs":60,"ms":[4453,5851],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 103.8s
+-- done rc=0
+== s10 after_v1 v1 --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_v1.json --size 960x540
+atlas 696 12.0s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 16.9s
+v1_factory {"mean":0.148,"p5":0.027,"p50":0.102,"p95":0.412,"sat":0.444,"draws":239,"tris":782741,"programs":59,"ms":[5626,6830],"err":0}
+v1_factory_corner {"mean":0.105,"p5":0.02,"p50":0.075,"p95":0.29,"sat":0.451,"draws":405,"tris":846126,"programs":59,"ms":[1940,3384],"err":0}
+v1_organ {"mean":0.101,"p5":0.024,"p50":0.067,"p95":0.271,"sat":0.814,"draws":178,"tris":752120,"programs":59,"ms":[839,1446],"err":0}
+v1_cradles {"mean":0.14,"p5":0.031,"p50":0.106,"p95":0.337,"sat":0.51,"draws":243,"tris":759903,"programs":59,"ms":[574,1742],"err":0}
+v1_racks {"mean":0.103,"p5":0.016,"p50":0.071,"p95":0.286,"sat":0.436,"draws":331,"tris":751354,"programs":59,"ms":[329,909],"err":0}
+v1_vestibule {"mean":0.063,"p5":0.012,"p50":0.039,"p95":0.184,"sat":0.545,"draws":319,"tris":610893,"programs":59,"ms":[114,907],"err":0}
+v1_gallery {"mean":0.113,"p5":0.024,"p50":0.075,"p95":0.318,"sat":0.791,"draws":234,"tris":706790,"programs":59,"ms":[156,700],"err":0}

@@ -1,0 +1,2091 @@
+diff --git a/tests/test_placement.py b/tests/test_placement.py
+index 1bc70177..1a79e077 100644
+--- a/tests/test_placement.py
++++ b/tests/test_placement.py
+@@ -291,12 +291,15 @@ def node_check(laid=None):
+     tmp = tempfile.mkdtemp(prefix="placement_js_")
+     try:
+         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+-        # every client module (only those the run imports are loaded; models.js is the stub below)
+-        for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):
+-            with open(os.path.join(ROOT, "web", "js", name + ".js"), "r", encoding="utf-8") as f:
+-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+-            with open(os.path.join(tmp, name + ".mjs"), "w", encoding="utf-8") as f:
+-                f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
++        # every client module (only those the run imports are loaded; models.js is the stub below), web/js/hollow too:
++        # world.js reads the hive's light from hollow/mood.js
++        for sub in ("", "hollow"):
++            os.makedirs(os.path.join(tmp, sub), exist_ok=True)
++            for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
++                with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:
++                    txt = re.sub(r"from '(\.\.|\.|\./hollow)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
++                with open(os.path.join(tmp, sub, name + ".mjs"), "w", encoding="utf-8") as f:
++                    f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
+         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
+             f.write(MODELS_STUB.replace("from 'three'", "from 'file://%s'" % three))
+         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
+diff --git a/tests/test_weather_v2.py b/tests/test_weather_v2.py
+index 63f01464..c8654fe1 100644
+--- a/tests/test_weather_v2.py
++++ b/tests/test_weather_v2.py
+@@ -1144,10 +1144,11 @@ def node_check():
+         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+         for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
+                           ("particles.mjs", "particles.js"), ("util.mjs", "util.js"), ("world.mjs", "world.js"), ("net.mjs", "net.js"),
+-                          ("cloudfield.mjs", "cloudfield.js")):
++                          ("cloudfield.mjs", "cloudfield.js"), ("hollow/mood.mjs", "hollow/mood.js")):
+             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
+-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
++                txt = re.sub(r"from '(\.\.?/(?:[a-z_]+/)?)([a-z_]+)\.js'", r"from '\1\2.mjs'", f.read())
+             txt = txt.replace("from 'three'", "from 'file://%s'" % three)
++            os.makedirs(os.path.dirname(os.path.join(tmp, name)), exist_ok=True)
+             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                 f.write(txt)
+         with open(os.path.join(tmp, "particles_run.mjs"), "w", encoding="utf-8") as f:
+diff --git a/web/js/entities.js b/web/js/entities.js
+index c9cd8d33..4c3aef4f 100644
+--- a/web/js/entities.js
++++ b/web/js/entities.js
+@@ -726,7 +726,13 @@ export class Entities {
+     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
+     const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
+     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
+-    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
++    // in a hive's hall: its own lamps' colour and dim light (hollow/mood.js)
++    const mood = this.game.hollow && this.game.hollow.mood, hall = mood && mood.on > 0 && mood.lit(st.pos[0], st.pos[1] + 1.0, st.pos[2], L[1] / 15, this._hall || (this._hall = [0, 0, 0, 0])) ? this._hall : null;
++    if (hall) {
++      const s = Math.max(hall[3], bright ? 0.5 : 0.18), day = Math.min(1, Math.pow(L[0] / 15, 6) * 1.4) * (0.12 + daylight * 0.98);
++      e.model.setLight && e.model.setLight(clamp(Math.max(day * 1.12, s), 0.06, 1.15), clamp(s / (s + day * 1.3)), hall);
++    }
++    else e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
+     if (e.model.setRot) e.model.setRot(e.last && e.last.dead ? (e.last.rot || 0) : 0);
+     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
+     if (e.model.setCollar) e.model.setCollar(!!(e.last && e.last.collar));
+diff --git a/web/js/glow.js b/web/js/glow.js
+index 11925706..704707eb 100644
+--- a/web/js/glow.js
++++ b/web/js/glow.js
+@@ -3,16 +3,27 @@
+ // at night (and indoors, where it is dim, by day as well).  Lamps come from the mesher's emitter lists (emitters.js),
+ // nearest first; the halos are camera-facing quads in one InstancedBufferGeometry, pulled a little toward the
+ // camera so a lamp's own faces don't cut them, flickering for flames.  Settings > Graphics "Lamp glow".
++//
++// A hive's lamps are set flush in its floors, vaults and walls: a camera-facing halo there sinks half into the face it
++// shines from and is cut off along a straight line. So each of them gets two quads: a soft pool lying on that face, no
++// wider than the face runs on, and a halo standing off it that fades out toward the face's plane; both in the colour of
++// the hall they light (hollow/mood.js), failing with its power.
+ import * as THREE from 'three';
+ import { EK, EMIT_STRIDE } from './emitters.js';
++import { T, visualBoxes } from './shapes.js';
++import { moodUniforms } from './hollow/mood.js';
+ 
+-const MAX = 360;
++const MAX = 520;                      // quads in all; the ordinary lamps have one each, a hive's lamp two or more
++const PLAIN = 360;
+ const RANGE = 72;
++const FACES = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+ 
+ const VERT = /* glsl */`
+ in vec3 iPos;
+ in vec4 iColor;
+ in vec3 iInfo;
++in vec4 iFace;                       // a hive's lamp: the face it shines from, 1 its halo, 2 its pool (0: any other lamp)
++uniform vec4 uMoodA, uMoodY, uMoodP;
+ uniform float uTime;
+ uniform float uDark;
+ uniform float uFogNear;
+@@ -21,7 +32,28 @@ uniform float uHaze;
+ out vec2 vQ;
+ out vec3 vColor;
+ out float vA;
++out float vH;
+ void main() {
++  vH = 1.0;
++  if (iFace.w > 0.5) {
++    vec3 n = iFace.xyz;
++    vec4 mv;
++    if (iFace.w > 1.5) {
++      vec3 a = abs(n.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
++      mv = viewMatrix * vec4(iPos + (a * position.x + cross(n, a) * position.y) * iInfo.x, 1.0);
++    } else {
++      mv = viewMatrix * vec4(iPos, 1.0);
++      mv.xyz += normalize(-mv.xyz) * iInfo.y;
++      mv.xy += position.xy * iInfo.x;
++      if (iInfo.z > 0.0) vH = dot(mat3(viewMatrix) * n, mv.xyz - (viewMatrix * vec4(iPos - n * iInfo.z, 1.0)).xyz);
++    }
++    gl_Position = projectionMatrix * mv;
++    vQ = position.xy * 2.0;
++    vColor = iColor.rgb;
++    float pw = iPos.y >= uMoodY.x ? uMoodP.x : (iPos.y >= uMoodY.y ? uMoodP.y : uMoodP.z);
++    vA = mix(0.8, uDark, fract(iColor.a)) * mix(0.16, 1.0, smoothstep(0.05, 0.6, pw)) * (1.0 - 0.95 * uMoodP.w) * exp(-length(mv.xyz) * uMoodA.w * 0.04 * uMoodY.w);
++    return;
++  }
+   vec4 mv = viewMatrix * vec4(iPos, 1.0);
+   // pulled toward the camera so the lamp's own faces don't cut the halo
+   vec3 toCam = normalize(-mv.xyz);
+@@ -45,13 +77,14 @@ uniform float uStrength;
+ in vec2 vQ;
+ in vec3 vColor;
+ in float vA;
++in float vH;
+ out vec4 fragColor;
+ void main() {
+   float r = length(vQ);
+   if (r > 1.0) discard;
+   float core = pow(1.0 - r, 3.0);
+   float halo = pow(1.0 - r, 1.4) * 0.35;
+-  fragColor = vec4(vColor * (core + halo) * vA * uStrength, 1.0);
++  fragColor = vec4(vColor * (core + halo) * vA * uStrength * smoothstep(0.0, 0.5, vH), 1.0);
+ }`;
+ 
+ export class Glow {
+@@ -67,13 +100,15 @@ export class Glow {
+     g.setAttribute('iPos', this.pos);
+     g.setAttribute('iColor', this.color);
+     g.setAttribute('iInfo', this.info);
++    this.face = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
++    g.setAttribute('iFace', this.face);
+     g.instanceCount = 0;
+     this.geo = g;
+     this.mat = new THREE.ShaderMaterial({
+       glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
+       blending: THREE.AdditiveBlending,
+       uniforms: { uTime: { value: 0 }, uDark: { value: 1 }, uStrength: { value: 0.9 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
+-        uHaze: { value: 0.002 } },
++        uHaze: { value: 0.002 }, uMoodA: moodUniforms().uMoodA, uMoodY: moodUniforms().uMoodY, uMoodP: moodUniforms().uMoodP },
+     });
+     this.mesh = new THREE.Mesh(g, this.mat);
+     this.mesh.frustumCulled = false;
+@@ -102,7 +137,8 @@ export class Glow {
+       if (/campfire|brazier/.test(n)) size = 2.4;
+       if (/led_panel|lamp_block|neon/.test(n)) size = 2.6;
+       if (/crystal|mushroom|lichen/.test(n)) size = 1.2;
+-      return { col, size, push: cube ? 0.62 : 0.3, fire: fire ? 1 : 0, strength: /crystal|mushroom|lichen|waypoint/.test(n) ? 0.5 : 1 };
++      // (a hive's landing field: a hundred lamps side by side, each only a breath of light)
++      return { col, size, push: cube ? 0.62 : 0.3, fire: fire ? 1 : 0, strength: /crystal|mushroom|lichen|waypoint/.test(n) ? 0.5 : n === 'hollow_pad' ? 0.12 : 1, flush: /^hollow_(lamp|vein)$/.test(n), vine: b.shape === 'vine', hive: /^hollow_/.test(n) };
+     });
+   }
+ 
+@@ -110,7 +146,7 @@ export class Glow {
+     const w = this.game.world;
+     const ccx = Math.floor(cam.x) >> 4, ccz = Math.floor(cam.z) >> 4;
+     const R = Math.ceil(RANGE / 16);
+-    const cand = [];
++    const cand = [], hub = this.game.hollow, decks = hub && hub.decks, mood = hub && hub.mood;
+     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
+       const c = w.chunk(ccx + dx, ccz + dz);
+       if (!c || !c.emit) continue;
+@@ -123,12 +159,56 @@ export class Glow {
+         const x = c.cx * 16 + e[i] + 0.5, y = e[i + 1] + (k === EK.glow ? 0.5 : 0.45), z = c.cz * 16 + e[i + 2] + 0.5;
+         const d2 = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2;
+         if (d2 > RANGE * RANGE) continue;
++        if (L.flush) {
++          if (decks && decks.hides && decks.hides(x, y, z)) continue;
++          if (!L.vine) { this._flush(cand, w, mood, L, x, y, z, d2, null); continue; }
++          // (a vein on a wall: the light of the wall's face behind it)
++          const B = visualBoxes(e[i + 4], w.getMeta(Math.floor(x), Math.floor(y), Math.floor(z)), null), b = B && B[0];
++          if (b) { const a = b[0] + b[3] - 1, q = b[2] + b[5] - 1, nx = Math.abs(a) > Math.abs(q) ? -Math.sign(a) : 0, nz = nx ? 0 : -Math.sign(q); if (nx || nz) this._flush(cand, w, mood, L, x - nx, y, z - nz, d2, [nx, 0, nz]); }
++          continue;
++        }
+         const sky = w.lightAt(x, y, z)[0] / 15;
+-        cand.push({ x, y, z, d2, L, open: sky * sky, seed: (e[i] * 7 + e[i + 2] * 13 + e[i + 1]) % 97 });
++        cand.push({ x, y, z, d2, L, open: sky * sky, seed: (e[i] * 7 + e[i + 2] * 13 + e[i + 1]) % 97, col: L.hive && mood ? this._hue(mood.at(x, y, z)) : null });
+       }
+     }
+     cand.sort((a, b) => a.d2 - b.d2);
+-    this.cand = cand.slice(0, MAX);
++    let n = 0;
++    this.cand = cand.filter((c) => c.face || n++ < PLAIN).slice(0, MAX);
++  }
++  // a hall's colour as its lamps' halos have it, a little paler (null outside one)
++  _hue(S) {
++    if (!S) return null;
++    const m = Math.max(S[0], S[1], S[2], 1e-3);
++    return [(S[0] / m) * 0.88 + 0.12, (S[1] / m) * 0.88 + 0.12, (S[2] / m) * 0.88 + 0.12];
++  }
++  // a lamp set flush in a hive's wall, vault or floor: for each of its open faces (or the one given) a pool lying on it, as
++  // wide as the face runs on round it (1.5 to 5 m across), and one halo
++  _flush(cand, w, mood, L, x, y, z, d2, only) {
++    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), solid = (i, j, k) => T.opaque[Math.max(0, w.get(i, j, k))] === 1;
++    let n = 0, sx = 0, sy = 0, sz = 0, sky = 0;
++    const seed = (X * 7 + Z * 13 + Y) % 97, out = [];
++    for (const [a, b, c] of FACES) {
++      if (only ? a !== only[0] || b !== only[1] || c !== only[2] : solid(X + a, Y + b, Z + c)) continue;
++      n++; sx += a; sy += b; sz += c;
++      sky = Math.max(sky, w.lightAt(X + a, Y + b, Z + c)[0] / 15);
++      const ux = a ? 0 : 1, uy = a ? 1 : 0, vy = c ? 1 : 0, vz = c ? 0 : 1;        // two axes along the face
++      let r = 0;
++      for (let q = 1; q <= 2 && r === q - 1; q++) {
++        let ok = true;
++        for (let i = -q; i <= q && ok; i += q) for (let k = -q; k <= q && ok; k += q) {
++          const dx = i * ux, dy = i * uy + k * vy, dz = k * vz;
++          ok = solid(X + dx, Y + dy, Z + dz) && !solid(X + dx + a, Y + dy + b, Z + dz + c);
++        }
++        if (ok) r = q;
++      }
++      out.push([a, b, c, r === 2 ? 5 : r === 1 ? 3 : 1.5]);
++    }
++    if (!n) return;
++    const col = (mood && this._hue(mood.at(x + sx * 0.8, y + sy * 0.8, z + sz * 0.8))) || L.col;
++    const open = sky * sky, l = Math.hypot(sx, sy, sz);
++    for (const f of out) cand.push({ x: x + f[0] * 0.515, y: y + f[1] * 0.515, z: z + f[2] * 0.515, d2, L, open, seed, col, k: (f[1] > 0 ? 0.6 : 0.45) * (only ? 0.75 : 1), face: [f[0], f[1], f[2], 2], info: [f[3], 0, 0] });
++    if (l > 0.5) { sx /= l; sy /= l; sz /= l; }
++    cand.push({ x: x + sx * 0.8, y: y + sy * 0.8, z: z + sz * 0.8, d2, L, open, seed, col, k: only ? 0.4 : 0.5, face: [sx, sy, sz, 1], info: [only ? 1.5 : 1.9, 0.1, n === 1 ? 0.3 : 0] });
+   }
+ 
+   setFog(near, far, haze) {
+@@ -144,25 +224,34 @@ export class Glow {
+     this.mesh.visible = on;
+     if (!on) return;
+     const w = this.game.world;
+-    const key = (Math.floor(cam.x) >> 3) + ',' + (Math.floor(cam.y) >> 3) + ',' + (Math.floor(cam.z) >> 3);
++    const hub = this.game.hollow, md = hub && hub.mood, D = hub && hub.decks;
++    // (a hive's lamps are gathered for the decks and wells that are seen: again when those change)
++    let seen = 0;
++    if (D && D.cur && D.see) {
++      for (let i = 0; i < 4; i++) if (D.see[i]) seen |= 1 << i;
++      const L = D.cur.wells;
++      for (let i = 0; i < L.length && i < 24; i++) if (L[i].seen) seen |= 16 << i;
++    }
++    const key = (Math.floor(cam.x) >> 3) + ',' + (Math.floor(cam.y) >> 3) + ',' + (Math.floor(cam.z) >> 3) + (md && md.on > 0 ? md.key + '/' + seen : '');
+     this.t -= dt;
+     if ((w.emitVersion !== this.version || key !== this.center) && this.t <= 0) {
+       this.version = w.emitVersion;
+       this.center = key;
+       this.t = 0.35;
+       this._gather(cam);
+-      const pos = this.pos.array, col = this.color.array, info = this.info.array;
++      const pos = this.pos.array, col = this.color.array, info = this.info.array, face = this.face.array;
+       let n = 0;
+       for (const c of this.cand) {
+-        const L = c.L;
++        const L = c.L, F = c.face, C = c.col || L.col, k = L.strength * (c.k || 1);
+         pos[n * 3] = c.x; pos[n * 3 + 1] = c.y; pos[n * 3 + 2] = c.z;
+-        col[n * 4] = L.col[0] * L.strength; col[n * 4 + 1] = L.col[1] * L.strength; col[n * 4 + 2] = L.col[2] * L.strength;
++        col[n * 4] = C[0] * k; col[n * 4 + 1] = C[1] * k; col[n * 4 + 2] = C[2] * k;
+         col[n * 4 + 3] = c.seed + Math.min(0.999, c.open);
+-        info[n * 3] = L.size; info[n * 3 + 1] = L.push; info[n * 3 + 2] = L.fire;
++        if (c.info) { info[n * 3] = c.info[0]; info[n * 3 + 1] = c.info[1]; info[n * 3 + 2] = c.info[2]; } else { info[n * 3] = L.size; info[n * 3 + 1] = L.push; info[n * 3 + 2] = L.fire; }
++        for (let i = 0; i < 4; i++) face[n * 4 + i] = F ? F[i] : 0;
+         n++;
+       }
+       this.geo.instanceCount = n;
+-      this.pos.needsUpdate = true; this.color.needsUpdate = true; this.info.needsUpdate = true;
++      this.pos.needsUpdate = true; this.color.needsUpdate = true; this.info.needsUpdate = true; this.face.needsUpdate = true;
+     }
+     this.mat.uniforms.uTime.value = this.time;
+     this.mat.uniforms.uDark.value = dark;
+diff --git a/web/js/hollow/bmat.js b/web/js/hollow/bmat.js
+index a4656ab6..73fa31d0 100644
+--- a/web/js/hollow/bmat.js
++++ b/web/js/hollow/bmat.js
+@@ -23,6 +23,7 @@ import { TAU, HIVE_GLOW } from './anchors.js';
+ import { rawCol, hexCol, seeded, toward, c01 } from './biomech.js';
+ import { GLYPHS, glyphStrokes } from './panel_math.js';
+ import { bioLayers, GLYPH_TEX, BIO_LAYERS } from '../textures.js';
++import { MOOD_GLSL, moodUniforms } from './mood.js';
+ 
+ // ------------------------------------------------------------------------------------------------- shaders
+ export const GL_COMMON = /* glsl */`
+@@ -40,6 +41,13 @@ float cNoise(vec2 p) {
+   return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x), u.y);
+ }
+ float fogAmt(float d) { return max((1.0 - exp(-d * uHaze)) * 0.88, smoothstep(uFogNear, uFogFar, d)); }
++${MOOD_GLSL}
++// the air between the eye and this surface laid over its colour: in a hive the hall's own (mood.js), read by its light
++vec3 airOver(vec3 c) {
++  float d = length(vWorld - cameraPosition);
++  vec3 o = mix(c, uFogColor, fogAmt(d));
++  return mOn > 0.0 ? mix(o, mix(moodHaze(c, vWorld, d), moodAir(), smoothstep(uFogNear, uFogFar, d)), mOn) : o;
++}
+ // the light on a surface, as the terrain's blocks are lit: the sky's (with the sun) and the lamps' - which in a hive are its
+ // green lumen nodes, failing with its power (ll: sky 0..1, block light 0..1, power 0..1); wrap lets the sun's light reach
+ // round soft tissue's edges (0: as the blocks are lit, exactly)
+@@ -50,8 +58,14 @@ vec3 worldLightW(vec3 N, vec3 ll, float wrap) {
+   vec3 hive = vec3(0.62, 0.95, 0.72) * (0.45 + 0.55 * ll.z);
+   vec3 light = outdoor * skyF * uDaylight + hive * blkF * (1.0 - 0.45 * skyF * uDaylight);
+   light += vec3(uMinLight) * (0.35 + 0.65 * ll.x);
+-  float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
+-  return light * mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
++  float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0), form = mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
++  moodAt(vWorld + N * 0.4);
++  if (mOn > 0.0) {
++    vec3 m = moodLight(vWorld, N, ll.y, wrap) + moodUp(vWorld, N);
++    m /= 1.0 + 0.4 * max(vec3(0.0), m - 0.9);              // (pale bone right over a lamp keeps its drawing)
++    light = mix(light, outdoor * min(2.4, moodSky(ll.x)) * uDaylight + m + vec3(max(0.0, uMinLight - 0.035)) * (0.35 + 0.65 * ll.x), mOn);
++  }
++  return light * form;
+ }
+ vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
+ // the hall's grade (uTone 0..1, shared; 0.4 unless the hub writes it - the factory's look): toward a cold, dark, nearly
+@@ -60,12 +74,14 @@ vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
+ uniform float uTone;
+ vec3 tone(vec3 c) {
+   if (uTone <= 0.0) return c;
++  vec3 hue = mix(vec3(1.0), max(mHue, vec3(0.22)), mOn);      // (the grade takes the matter, never the colour of the hall's light on it)
++  c /= hue;
+   float l = dot(c, vec3(0.3, 0.56, 0.14));
+   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+   float warm = clamp((c.r - max(c.g, c.b)) * 5.0, 0.0, 1.0);
+   vec3 g = mix(vec3(l), c, 0.1 + 0.28 * smoothstep(0.08, 0.5, sat) + 0.4 * warm) * vec3(0.86, 0.97, 1.04);
+   g *= 0.62 + 0.38 * smoothstep(0.0, 0.35, l);
+-  return mix(c, g, clamp(uTone, 0.0, 1.0));
++  return mix(c, g, clamp(uTone, 0.0, 1.0)) * hue;
+ }`;
+ // the six Vigils nearest the camera (the hub writes uLamps: xyz and strength, uLampC: colour): their light on a surface,
+ // stronger on the faces turned to them, and their glints (gloss) added into `glint`
+@@ -130,7 +146,7 @@ uniform float uSheen;
+ vec3 envAt(vec3 R, float lod) {
+   if (uSheen <= 0.0) return vec3(0.0);
+   vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
+-  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
++  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0)) * mix(vec3(1.0), mHue * 1.25, mOn);
+ }
+ // the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
+ vec3 envSky(vec3 R, float lod, float sky) {
+@@ -394,7 +410,7 @@ void main() {
+ #endif
+   col = uPat > 0.5 && uPat < 1.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory)
+   col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, 1.0);
+ }`;
+ // light that adds itself (additive): flat (uSoft 0), a soft disc on a quad (1), a corona of soft streaks (2), a slow swell
+@@ -472,7 +488,7 @@ void main() {
+   col = mix(col, uMistC * (0.55 + 0.45 * light), clamp(mist, 0.0, 1.0));
+   float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.9 + edge * 0.3 + etch * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
+   col = tone(col);
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, a);
+ }`;
+ // a membrane: translucent, veined (big veins in object space, fine capillaries from bio_memb when uVein > 0), lit from
+@@ -510,7 +526,7 @@ void main() {
+   col += glint * 0.8 + env;
+   float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)) + dot(env, vec3(0.3, 0.5, 0.2)) * 0.8, 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
+   col = tone(col) + inner * (1.0 - vein * 0.85) * (1.0 - vein * back * 0.6);
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, a);
+ }`;
+ // the Lumen Gland's fluid: blood swirling, gold plasma separating upward (faster while it draws), glowing of itself
+@@ -568,7 +584,7 @@ void main() {
+   col += envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * (0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 5.0)) * (1.0 - lip);
+   float a = clamp(0.78 + fres * 0.2 + vein * 0.2 + lip * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.75 : 1.0);
+   col = tone(col);
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, a);
+ }`;
+ // crystals and gems: flat facets, lit, glowing a little of themselves
+@@ -587,7 +603,7 @@ void main() {
+   float spec = pow(max(0.0, dot(N, normalize(L + V))), 24.0);
+   vec3 col = c * (0.15 + 0.85 * light) * facet + c * 0.45 * uI + spec * (0.2 + light) * 0.8;
+   col = mix(col, tone(col), 0.5);
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, 1.0);
+ }`;
+ // a belt's tread: chitin slats carried the way the belt goes (uScroll), a dim chevron of light on every other slat
+@@ -609,7 +625,7 @@ void main() {
+   float ch = fract(vUv.y - uScroll);
+   float chev = (1.0 - smoothstep(0.012, 0.03, abs(ch - 0.62 + cx * 0.9))) * (1.0 - smoothstep(0.17, 0.19, cx));
+   vec3 col = tone(base * light + spec * (light * 0.8 + 0.02)) + uGlowC * chev * uGlowI;
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, 1.0);
+ }`;
+ // a drawing of light: memory panes (a cell of the picture atlas), the dais's glyph rings
+@@ -697,7 +713,7 @@ void main() {
+   vec3 env = envSky(reflect(-V, N), 0.6, pow(uLL.x, 1.7) * uDaylight) * (0.04 + 0.96 * pow(1.0 - nv, 5.0));
+   col += env;
+   col = mix(col, tone(col), 0.5) + c * uI * 0.55;                       // (its own glow kept out of the grade)
+-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col);
+   fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.5, 0.0, 0.97));
+ }`;
+ // VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow (uI), soft beads riding along it (aT
+@@ -868,7 +884,7 @@ void main() {
+   col *= 0.85 + 0.15 * (vObj.y + 0.5);
+   vec3 glint = vec3(0.0);
+   vec3 light = worldLight(N, vec3(vP.z, vP.w, 1.0)) + lampLight(vWorld, N, V, 0.0, glint);
+-  col = mix(col * light, uFogColor, fogAmt(length(vWorld - cameraPosition)));
++  col = airOver(col * light);
+   fragColor = vec4(col, 1.0);
+ }`;
+ 
+@@ -935,7 +951,7 @@ export function makeUniforms() {
+   return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
+     uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
+     uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 },
+-    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 } };
++    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 }, ...moodUniforms() };
+ }
+ // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
+ // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it
+diff --git a/web/js/hollow/index.js b/web/js/hollow/index.js
+index 0daa3d1c..1a10de6b 100644
+--- a/web/js/hollow/index.js
++++ b/web/js/hollow/index.js
+@@ -28,6 +28,7 @@ import { Standins, standinSpec, CROWD_R } from './standins.js';
+ import { KICKS, KICK_S, holdLying } from './poses_all.js';
+ import { Decks } from './decks.js';
+ import { Conduits } from './conduits.js';
++import { Mood } from './mood.js';
+ import { stepSheen, stepTone } from './bmat.js';
+ 
+ const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
+@@ -54,12 +55,13 @@ export class Hollow {
+     if (this.devices && this.decks && 'decks' in this.devices) this.devices.decks = this.decks;
+     this.standins = this._make(() => new Standins(game, this, { uniforms: this.devices && this.devices.U }));
+     this._wireStandins();
++    this.mood = this._make(() => new Mood(game, this));             // the halls' light and air (blocks, devices, people, halos)
+     this.conduits = this._make(() => new Conduits(game, this));
+     this.ufos = this._make(() => new UfoView(game, this));
+     this.tethers = this._make(() => new Tethers(game, this));
+     this.fx = this._make(() => new HollowFx(game, this));
+     // (the conduits after the device manager: they read its signals and the deck culling it has just updated)
+-    this.parts = [this.devices, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
++    this.parts = [this.devices, this.mood, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+     this._sheenT = 0; this._sheenLow = false;
+     // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
+     // own records (CLIENT 3.2): it rewrites a chunk's tile without them
+diff --git a/web/js/hollow/mood.js b/web/js/hollow/mood.js
+new file mode 100644
+index 00000000..9d541faa
+--- /dev/null
++++ b/web/js/hollow/mood.js
+@@ -0,0 +1,588 @@
++// The halls' own light and air. Every hall of a hive has a mood: the colour of its lamps, the dim light that fills it
++// between them, how thick its air stands, and here and there something moving in the light. The blocks (world.js), the
++// devices and the architecture (bmat.js), the people (person.js) and the lamps' halos (glow.js) all stand in it, read
++// from one small volume laid over the hive, one cell a metre: painted from the plan's halls through the cells that are
++// open in the world, then left to flow - so the next hall's light spills through its doorway and dies away over a few
++// metres, a passage glows of what lies at its two ends, and nothing leaks through a wall. The volume is built once a
++// hive, a few milliseconds a frame, and never touched again unless more of the hive has loaded.
++//
++// Nothing of it is drawn, nothing is picked or aimed at. Outside a hive every shader skips it in one comparison
++// (uMoodO.w is 0, or the point lies outside the volume). Its colours follow the power of each deck and fade to a cold
++// grey in a dead hive, every value easing over a second or more.
++import * as THREE from 'three';
++import { T } from '../shapes.js';
++
++// ------------------------------------------------------------------------------------------------ the shaders' part
++// After any float declarations of the shader's own: needs cameraPosition. moodAt(p) reads the hall at p (a point in the
++// open air just off a surface) into the globals; mOn is 0 where there is none. moodLight is what its lamps (blk: their
++// flood there, 0..1) and its own dim light give a surface; moodHaze lays its air over a colour d metres away.
++export const MOOD_GLSL = /* glsl */`
++uniform highp sampler3D uMoodTex;     // two halves along z: the lamps' colour (at half strength) and the air's density; the fill and the effect
++uniform vec4 uMoodO;                  // the volume's corner, how much of it is on
++uniform vec4 uMoodS;                  // 1 / its size; the margin of a half along z
++uniform vec4 uMoodA;                  // the air at the camera: its colour, its density
++uniform vec4 uMoodY;                  // the bounds between decks 1-2 and 2-3, the top, how much of the fog setting is on
++uniform vec4 uMoodP;                  // the power of the three decks, how dead the hive is
++uniform vec4 uMoodC;                  // the column's middle (x, z), the time, the Lung's breath
++uniform vec3 uMoodF;                  // the three decks' floors
++vec4 mLamp = vec4(0.0), mFill = vec4(0.0);
++vec3 mHue = vec3(1.0);
++float mOn = 0.0, mFx = 0.0, mPw = 1.0, mFloor = 0.0, mGain = 1.0, mBlk = 0.0, mHigh = 1.0;
++float mUp = 1.0;                     // how much of moodUp a surface takes (a shader may lower it before it asks for its light: ribs and vaults, which are to stay dark)
++void moodAt(vec3 p) {
++  mOn = 0.0;
++  if (uMoodO.w <= 0.0) return;
++  vec3 q = (p - uMoodO.xyz) * uMoodS.xyz;
++  if (min(q.x, min(q.y, q.z)) <= 0.0 || max(q.x, max(q.y, q.z)) >= 1.0) return;
++  q.z = clamp(q.z * 0.5, uMoodS.w, 0.5 - uMoodS.w);
++  mFill = textureLod(uMoodTex, vec3(q.xy, q.z + 0.5), 0.0);
++  mOn = uMoodO.w * (1.0 - smoothstep(uMoodY.z - 3.0, uMoodY.z, p.y)) * min(1.0, (mFill.r + mFill.g + mFill.b) * 40.0);
++  if (mOn <= 0.0) return;
++  mLamp = textureLod(uMoodTex, q, 0.0);
++  mFx = 0.0;
++  if (mFill.a > 0.02) {
++    ivec3 sz = textureSize(uMoodTex, 0);
++    mFx = floor(texelFetch(uMoodTex, ivec3(clamp(vec3(q.xy, q.z + 0.5) * vec3(sz), vec3(0.0), vec3(sz) - 1.0)), 0).a * 9.107 + 0.5);      // (28 a code)
++  }
++  bool tall = mFx == 8.0;                                                                    // (two decks high: its light and its power are the lower one's)
++  mPw = tall ? uMoodP.z : (p.y >= uMoodY.x ? uMoodP.x : (p.y >= uMoodY.y ? uMoodP.y : uMoodP.z));
++  mFloor = tall ? uMoodF.z : (p.y >= uMoodY.x ? uMoodF.x : (p.y >= uMoodY.y ? uMoodF.y : uMoodF.z));
++  mHigh = tall ? 1.0 - 0.7 * smoothstep(4.0, 17.0, p.y - mFloor) : 1.0 - 0.7 * smoothstep(2.4, 8.0, p.y - mFloor);     // (the dim light lies low: vaults sink into the dark)
++  float up = smoothstep(0.05, 0.6, mPw), t = uMoodC.z;
++  mLamp.rgb *= 2.0;
++  // low power: the lamps brown out to embers and the fill sinks; a dead hive: no colour left, a grey ghost of the light
++  mLamp.rgb *= mix(vec3(0.3, 0.2, 0.16) * (0.85 + 0.15 * sin(t * 1.7 + p.x * 0.21 + p.z * 0.17)), vec3(1.0), up);
++  mFill.rgb *= 0.42 + 0.58 * up;
++  if (uMoodP.w > 0.0) {
++    mLamp.rgb = mix(mLamp.rgb, vec3(0.13, 0.15, 0.165) * dot(mLamp.rgb, vec3(0.4)), uMoodP.w);
++    mFill.rgb = mix(mFill.rgb, vec3(0.062, 0.07, 0.078), uMoodP.w);
++  }
++  mGain = 1.0;
++  if (mFx > 0.0) {
++    float k = smoothstep(0.0, 0.08, mFill.a);
++    if (mFx == 1.0) mGain = 1.0 + 0.32 * k * sin(length(p.xz - uMoodC.xy) * 0.42 - t * 1.5);                  // out from the column, along spoke and ring
++    else if (mFx == 3.0) { float s = fract((p.x + p.z * 0.35) / 24.0 - t / 7.0) - 0.5; mGain = 1.0 + k * (1.3 * exp(-s * s * 220.0) - 0.12); }   // the counting light
++    else if (mFx == 5.0) mGain = mix(1.0, 0.34 + 0.9 * exp(-max(0.0, p.y - mFloor - 1.8) * 0.42), k);        // low from the sides
++  }
++}
++// (moving light on a vault over water)
++float moodRipple(vec3 p) {
++  vec2 q = p.xz + p.y * vec2(0.6, 0.45);
++  float t = uMoodC.z, a = sin(q.x * 1.7 + t * 0.8 + 1.7 * sin(q.y * 1.2 - t * 0.45)), b = sin(q.y * 1.9 - t * 0.62 + 1.6 * sin(q.x * 1.05 + t * 0.53));
++  float r = 1.0 - 0.5 * abs(a + b);
++  return r * r * r * r;
++}
++// the daylight that comes down a ramp or a shaft (sky: 0..1): a pool under its mouth, gone a few metres from it. In the
++// Paddock it stands as eyes used to the dark see it: blinding on the black floor
++float moodSky(float sky) { float s = sky * sky; return s * s * s * (mFx == 7.0 ? 8.0 : 1.5); }
++vec3 moodLight(vec3 p, vec3 N, float blk, float wrap) {
++  mBlk = blk;
++  float near = smoothstep(0.5, 0.82, blk), k = blk * blk * blk * blk * 5.5 * mGain;       // (steep: a pool round each lamp, the dark between)
++  vec3 lamp = mix(mLamp.rgb, vec3(max(mLamp.r, max(mLamp.g, mLamp.b))), 0.35 * near);
++  if (mFx == 5.0) k *= 1.25 - 0.6 * abs(N.y);
++  vec3 s = lamp * k + mFill.rgb * 1.9 * mHigh * (0.7 + (mFx == 8.0 ? -0.45 : 0.3) * mix(N.y, 1.0, wrap * 0.5));      // (in the Yard it comes from below)
++  if (mFx == 4.0) s += mLamp.rgb * moodRipple(p) * 0.42 * (0.6 - 0.4 * N.y);
++  mHue = s / max(1e-3, max(s.r, max(s.g, s.b)));
++  return s;
++}
++// what hangs in the air between a hall's lamps and its vault - racks on their rails, capsules, hooks, the upper works of a
++// device - catches the lamps' light thrown up from the floor, most of all from below, and more of it in the ways between the
++// halls, where the racks pass right overhead; the vault's blocks behind it do not, and stay dark
++vec3 moodUp(vec3 p, vec3 N) {
++  float h = p.y - mFloor, top = mFx == 8.0 ? 1.0 - smoothstep(12.0, 17.0, h) : 1.0 - smoothstep(6.2, 8.5, h);
++  return mix(mLamp.rgb, vec3(max(mLamp.r, max(mLamp.g, mLamp.b))), 0.2) * mGain * (mUp * (mFx == 1.0 ? 0.24 : 0.15) * smoothstep(2.4, 3.6, h) * top * (0.8 - 0.6 * N.y));
++}
++// (the air of a hall in its light: the thicker it stands, the paler)
++vec3 moodAir() { return (mFill.rgb * (0.45 + 0.85 * mLamp.a) + mLamp.rgb * mGain * (0.024 + 0.1 * mBlk * mBlk)) * (mFx == 6.0 ? 1.8 : 1.0); }
++// (what lies right by a lamp keeps its drawing: a shoulder instead of white)
++vec3 moodSoft(vec3 c) { return c / (1.0 + 0.5 * max(vec3(0.0), c - 0.45)); }
++float moodThick(vec3 p, float d) {
++  float k = (uMoodA.w + mLamp.a) * 0.5 * 0.05;
++  if (mFx == 6.0) {                                    // it lies low: the mean of exp(-h / 0.7) along the way to it
++    float a = max(0.0, cameraPosition.y - mFloor) / 0.7, b = max(0.0, p.y - mFloor) / 0.7, e = b - a;
++    k += 0.16 * (abs(e) < 0.02 ? exp(-a) : (exp(-a) - exp(-b)) / e);
++  }
++  return (1.0 - exp(-k * d)) * uMoodY.w;
++}
++vec3 moodHaze(vec3 c, vec3 p, float d) { return mix(c, mix(uMoodA.rgb, moodAir(), smoothstep(0.5, 9.0, d)), moodThick(p, d)); }
++`;
++
++// one set of uniform objects for every program (world.js makeChunkMaterials and bmat.js makeUniforms spread it); plain
++// arrays, so that writing them every frame leaves nothing behind
++const F4 = (...v) => ({ value: Float32Array.of(...v) });
++const UNI = { uMoodTex: { value: null }, uMoodO: F4(0, 0, 0, 0), uMoodS: F4(1, 1, 1, 0), uMoodA: F4(0, 0, 0, 0), uMoodY: F4(-1e4, -1e4, -1e4, 1),
++  uMoodP: F4(1, 1, 1, 0), uMoodC: F4(0, 0, 0, 0), uMoodF: F4(0, 0, 0) };
++const put = (u, a, b, c, d) => { const v = u.value; v[0] = a; v[1] = b; v[2] = c; if (d !== undefined) v[3] = d; };
++export const moodUniforms = () => UNI;
++
++// ------------------------------------------------------------------------------------------------ the moods
++// the lamps' colour, their strength, the fill (the dark between them: never the lamps' own hue, so that light and shadow
++// differ in colour as well), the air's density (0..1), what moves in it (PULSE...)
++const PULSE = 1, GLINT = 2, SWEEP = 3, RIPPLE = 4, SIDE = 5, LOW = 6, DUST = 7, BELOW = 8;
++const CODE = 28;                     // (an effect in the volume's last byte: 28 a code, so nine fit)
++export const MOODS = Object.freeze({
++  // the column and its three landings: the hive's cold breath above, warmer and heavier toward the Heart below
++  landing1: [[0.62, 1.0, 0.86], 1.15, [0.045, 0.105, 0.12], 0.36, PULSE],
++  landing2: [[0.82, 0.93, 0.68], 1.15, [0.085, 0.075, 0.06], 0.4, PULSE],
++  landing3: [[1.0, 0.74, 0.47], 1.2, [0.12, 0.055, 0.045], 0.44, PULSE],
++  gate: [[0.45, 0.95, 0.68], 0.66, [0.02, 0.042, 0.045], 0.42, 0],               // the ramp's foot and the vestibule: nearly dark
++  steel: [[0.8, 0.92, 1.08], 1.65, [0.05, 0.072, 0.125], 0.24, 0],               // Flight Works
++  parchment: [[1.0, 0.83, 0.56], 1.55, [0.11, 0.07, 0.052], 0.32, 0],            // the Atelier, the Vault Hall
++  bile: [[0.86, 1.0, 0.34], 1.4, [0.062, 0.092, 0.042], 0.44, 0],                // the Intake
++  haze: [[1.0, 0.9, 0.76], 1.6, [0.27, 0.212, 0.175], 0.95, 0],                  // the Lavage lane: a pale warm haze, dry
++  count: [[0.5, 1.0, 0.55], 1.3, [0.022, 0.078, 0.062], 0.36, SWEEP],            // the Hub, the count-room
++  paddock: [[0.55, 0.72, 1.0], 0.95, [0.045, 0.068, 0.135], 0.5, DUST],          // its daylight comes down the shaft from the sky
++  bone: [[0.92, 0.97, 1.0], 1.4, [0.05, 0.066, 0.092], 0.34, LOW],               // the Shelf Wards
++  niche: [[0.95, 0.98, 1.0], 1.4, [0.34, 0.365, 0.4], 0.3, LOW],                 // the shelves cut into their walls, glowing of themselves
++  bronze: [[1.0, 0.69, 0.34], 1.05, [0.068, 0.044, 0.036], 0.44, 0],             // the Bell-Well
++  moss: [[0.62, 0.86, 0.46], 1.0, [0.034, 0.054, 0.038], 0.4, 0],                // racks, pens, the Keepers
++  blood: [[1.0, 0.5, 0.2], 1.7, [0.205, 0.034, 0.04], 0.46, 0],                  // the Sanguine Hall: amber lamps in red air
++  gentle: [[1.0, 0.76, 0.55], 1.5, [0.18, 0.108, 0.1], 0.32, 0],                 // Recovery, Mending
++  ember: [[1.0, 0.5, 0.16], 1.65, [0.155, 0.046, 0.034], 0.44, 0],                // the Warm Gallery, the Root Hall
++  violet: [[0.78, 0.56, 1.0], 1.6, [0.055, 0.03, 0.17], 0.44, 0],                // the Choir Crown, Cognition
++  murk: [[0.72, 0.63, 0.66], 1.05, [0.055, 0.04, 0.06], 0.38, 0],                // the Lower Ward
++  arc: [[0.45, 0.95, 1.15], 1.7, [0.018, 0.058, 0.15], 0.38, 0],                 // the Coil Hall
++  brass: [[1.0, 0.73, 0.35], 1.95, [0.125, 0.05, 0.027], 0.66, SIDE],             // the Mill Hall
++  lilac: [[0.82, 0.77, 1.0], 1.6, [0.07, 0.058, 0.15], 0.28, 0],                 // the Looms, the Hands, the Wrights
++  amber: [[1.0, 0.65, 0.26], 1.6, [0.125, 0.052, 0.028], 0.42, 0],               // the Galley
++  water: [[0.42, 0.95, 0.9], 1.4, [0.016, 0.082, 0.12], 0.44, RIPPLE],           // the Well Hall
++  night: [[0.4, 0.54, 0.98], 0.95, [0.022, 0.042, 0.125], 0.38, 0],              // the Night Ward
++  rock: [[0.72, 0.8, 0.88], 0.8, [0.032, 0.038, 0.05], 0.36, GLINT],             // the Deep Rock
++  sump: [[0.76, 0.9, 0.38], 1.1, [0.06, 0.064, 0.03], 0.46, 0],                  // the Gut Annex
++  yard: [[1.0, 0.5, 0.18], 1.5, [0.085, 0.135, 0.21], 0.46, BELOW],              // the Marshalling Yard, two decks high: cold light from below, a few deep warm lamps
++  // a hall nobody has given a mood: a plain working light with a breath of its deck's accent in it
++  plain1: [[0.78, 1.0, 0.84], 1.4, [0.042, 0.075, 0.07], 0.34, 0],
++  plain2: [[1.0, 0.82, 0.68], 1.4, [0.09, 0.056, 0.056], 0.36, 0],
++  plain3: [[0.74, 0.92, 1.0], 1.4, [0.042, 0.062, 0.088], 0.36, 0],
++  // the ways between, each deck's accent: green, red, cyan, a slow pulse running out along them
++  way1: [[0.45, 1.0, 0.6], 1.25, [0.03, 0.08, 0.07], 0.42, PULSE],
++  way2: [[1.0, 0.4, 0.26], 1.45, [0.185, 0.055, 0.06], 0.44, PULSE],
++  way3: [[0.38, 0.85, 1.0], 1.3, [0.022, 0.068, 0.112], 0.44, PULSE],
++});
++const NAMES = Object.keys(MOODS);
++// a hall's mood by its id; what is not named takes the light of what it opens to
++const HALLS = [
++  [/^landing_d1/, 'landing1'], [/^landing_d2/, 'landing2'], [/^landing_d3/, 'landing3'], [/^(ramp_foot|vestibule)/, 'gate'], [/^flight_works/, 'steel'],
++  [/^(atelier|vault_hall)(?!_)/, 'parchment'], [/^intake(?!_lane)/, 'bile'], [/^(lavage|intake_lane)/, 'haze'], [/^(hub$|tally)/, 'count'], [/^(paddock|light_shaft)/, 'paddock'],
++  [/^shelf_[ns]_/, 'niche'], [/^shelf_[ns]/, 'bone'], [/^bell_well/, 'bronze'], [/^(racks|pens|keepers_hall)/, 'moss'], [/^sanguine/, 'blood'], [/^(recovery|mending)/, 'gentle'],
++  [/^(warm_gallery|root_)/, 'ember'], [/^(choir_crown|cognition|murmur)/, 'violet'], [/^lower_ward/, 'murk'], [/^coil_hall/, 'arc'], [/^mill_/, 'brass'],
++  [/^(loom_hall|atelier_hands|wright)/, 'lilac'], [/^galley_hall/, 'amber'], [/^well_hall/, 'water'], [/^(night_ward|quarters_d3)/, 'night'],
++  [/^deep_rock/, 'rock'], [/^gut_/, 'sump'], [/^arbour/, 'ember'], [/^(yard|marshal)/, 'yard'],
++];
++const PLAIN = ['plain1', 'plain2', 'plain3'], WAYS = /^(throat|corridor|spoke|alcove|stair|shaft)$/, TALL = 12;      // (TALL: metres; a hall that high goes through two decks)
++// the halls of a first-generation hive (its layout is one frozen square of 60 x 60 turned as a whole, so no plan is sent
++// for it): [x0, y0, z0, x1, y1, z1] in it, y from its courtyard's floor, and the mood
++const V1 = [
++  ['way1', 0.12, [6, -14, 17, 8, -10, 18]], ['way1', 0.12, [28, -14, 17, 30, -9, 18]], ['way1', 0.12, [46, -14, 17, 48, -9, 18]], ['way1', 0.12, [12, -14, 39, 14, -10, 40]],
++  ['way1', 0.12, [44, -14, 39, 46, -10, 40]], ['gate', 0.5, [53, -13, 30, 55, 2, 44]],
++  ['landing1', 1, [6, -14, 19, 50, -7, 38]], ['blood', 1, [22, -14, 3, 36, -4, 16]], ['ember', 1, [40, -14, 3, 55, -8, 16]], ['gentle', 1, [3, -14, 3, 20, -4, 16]],
++  ['moss', 1, [4, -14, 41, 21, -9, 56]], ['violet', 1, [23, -14, 41, 27, -10, 47]], ['violet', 1, [33, -14, 41, 36, -10, 47]], ['violet', 1, [29, -14, 39, 31, -10, 48]],
++  ['night', 1, [23, -14, 49, 36, -11, 55]], ['gate', 1, [38, -14, 41, 56, -8, 56]],
++];
++const V1_SIZE = 60, V1_LOW = -15, V1_TOP = 1;
++
++const SLICE = 1.6;                   // ms a frame while a volume is built
++const MAX_CELLS = 2600000;           // (a wild plan: no moods rather than a stall)
++const NEAR = 28;                     // a hive's moods are made ready this far outside its extent
++const A = 0.62;                      // how far light flows on from cell to cell
++const EASE = 0.02;                   // at most this much of a mood comes or goes in a frame
++const toward = (v, t, k) => (Math.abs(t - v) <= k ? t : v + (t > v ? k : -k));
++const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
++const ON = 0, PW = 1, DEAD = 4, TIME = 5, WAIT = 6, DUSTY = 7, IN = 8;      // (Mood.f)
++const MOTES = 220, SHAFT = 120, BOX = 13;     // specks of dust, how many of them hang in the Paddock's shaft, the metres their cloud repeats in
++// (a device material's per-draw values, as bmat.js APPLY sets them: written here so that this module needs none of it)
++function apply(renderer, scene, camera, geometry, material) {
++  const u = material.uniforms, d = this.userData.dv;
++  for (const k in d) if (u[k]) u[k].value = d[k];
++  material.uniformsNeedUpdate = true;
++}
++
++// ---- the volume's loops, each over a range of cells (st: 1 an open cell; cell: the open cells in order, at: a cell's place in it;
++// V: eight numbers a cell - the lamps' colour, the air, the fill's colour, the weight)
++function sources(st, src, wt, cell, at, V, table, i0, i1, j) {
++  for (let i = i0; i < i1; i++) {
++    if (!st[i]) continue;
++    cell[j] = i; at[i] = j;
++    if (src[i]) { const m = table[src[i] - 1], k = wt[i] / 255, o = j * 8; for (let c = 0; c < 8; c++) V[o + c] = m[c] * k; }
++    j++;
++  }
++  return j;
++}
++// the open cell before each along an axis (-1: none): a 0 x, 1 z, 2 y
++function links(from, cell, at, st, step, a, w, WH, j0, j1) {
++  for (let j = j0; j < j1; j++) {
++    const i = cell[j];
++    from[j] = i < step || !st[i - step] || (a === 0 ? i % w === 0 : a === 2 && i % WH < w) ? -1 : at[i - step];
++  }
++}
++function flow(V, from, j0, j1) {
++  for (let j = j0; j < j1; j++) {
++    if (from[j] < 0) continue;
++    const a = j * 8, b = from[j] * 8;
++    V[a] += (V[b] - V[a]) * A; V[a + 1] += (V[b + 1] - V[a + 1]) * A; V[a + 2] += (V[b + 2] - V[a + 2]) * A; V[a + 3] += (V[b + 3] - V[a + 3]) * A;
++    V[a + 4] += (V[b + 4] - V[a + 4]) * A; V[a + 5] += (V[b + 5] - V[a + 5]) * A; V[a + 6] += (V[b + 6] - V[a + 6]) * A; V[a + 7] += (V[b + 7] - V[a + 7]) * A;
++  }
++}
++function flowBack(V, from, j0, j1) {
++  for (let j = j1 - 1; j >= j0; j--) {
++    if (from[j] < 0) continue;
++    const b = j * 8, a = from[j] * 8;
++    V[a] += (V[b] - V[a]) * A; V[a + 1] += (V[b + 1] - V[a + 1]) * A; V[a + 2] += (V[b + 2] - V[a + 2]) * A; V[a + 3] += (V[b + 3] - V[a + 3]) * A;
++    V[a + 4] += (V[b + 4] - V[a + 4]) * A; V[a + 5] += (V[b + 5] - V[a + 5]) * A; V[a + 6] += (V[b + 6] - V[a + 6]) * A; V[a + 7] += (V[b + 7] - V[a + 7]) * A;
++  }
++}
++function pack(D, V, cell, st, src, half, j0, j1) {
++  for (let j = j0; j < j1; j++) {
++    const i = cell[j] * 4, o = j * 8, k = V[o + 7];
++    if (!(k > 1e-6)) { st[cell[j]] = 0; continue; }
++    const g = 255 / k, h = half + i, m = src[cell[j]];
++    D[i] = Math.min(255, V[o] * g * 0.5); D[i + 1] = Math.min(255, V[o + 1] * g * 0.5); D[i + 2] = Math.min(255, V[o + 2] * g * 0.5); D[i + 3] = Math.min(255, V[o + 3] * g);
++    D[h] = Math.min(255, V[o + 4] * g + 0.5); D[h + 1] = Math.min(255, V[o + 5] * g + 0.5); D[h + 2] = Math.min(255, V[o + 6] * g + 0.5); D[h + 3] = m ? MOODS[NAMES[m - 1]][4] * CODE : 0;
++  }
++}
++function spread(D, st, step, pass, half, i0, i1) {
++  for (let i = i0; i < i1; i++) {
++    if (st[i]) continue;
++    const u = st[i - step], v = st[i + step], a = u && u !== pass, b = v && v !== pass;
++    if (!a && !b) continue;
++    const p = (a ? i - step : i + step) * 4, q = (b ? i + step : i - step) * 4, o = i * 4;
++    for (let c = 0; c < 4; c++) { D[o + c] = (D[p + c] + D[q + c]) >> 1; D[half + o + c] = c < 3 ? (D[half + p + c] + D[half + q + c]) >> 1 : D[half + p + c]; }
++    st[i] = pass;
++  }
++}
++
++export class Mood {
++  constructor(game, hub) {
++    this.game = game;
++    this.hub = hub;
++    this.key = '';                   // the hive whose volume is laid (its id and its plan's version)
++    this.id = '';
++    this.vol = null;                 // {o: corner, w, h, d, data, y: [bounds, top], c: column, f: floors, seen}
++    this._gen = null;                // the volume being built
++    this._job = null;
++    this._fails = 0;
++    this.f = new Float64Array(9);    // what moves every frame: how much is on, the decks' power (3), how dead, the time, the rest till a rebuild, the dust, how far inside
++    this.f[1] = this.f[2] = this.f[3] = 1;
++    this._s = new Float32Array(8);   // (at's reading)
++    this._air = new Float32Array(4);
++    this.motes = null;               // dust in the air (one draw, only in the halls that have it)
++  }
++
++  get on() { return this.f[ON]; }
++  get dead() { return this.f[DEAD]; }
++  get time() { return this.f[TIME]; }
++  get inside() { return this.f[IN]; }
++
++  // ---------------------------------------------------------------------------------------------- the frame
++  update(dt, camera) {
++    const cam = camera || this.game.camera, p = cam && cam.position, w = this.game.world, f = this.f;
++    if (!p || !w || !w.materials) return;
++    const step = dt > 0 ? dt : 0;
++    f[TIME] = (f[TIME] + step) % 7200;
++    const job = this._nearest(p), key = job ? job.key : '';
++    if (this._gen && key !== this._job.key) { this._gen = null; this._job = null; }      // (another hive while one is built)
++    // laid over another hive (or none): faded out first, then the new one built and laid
++    if (key === '' || key !== this.key) {
++      f[ON] = toward(f[ON], 0, EASE);
++      if (f[ON] <= 0 && key && !this._gen && this._fails < 3) this._start(job);
++    } else if (this.vol) {
++      f[ON] = toward(f[ON], 1, EASE);
++      // more of the hive has loaded since: built again in the background, and swapped in
++      if (this.vol.unseen > 0 && !this._gen) {
++        f[WAIT] += step;
++        if (f[WAIT] > 4) { f[WAIT] = 0; if (this._loaded(this.vol) > this.vol.seen) this._start(job); }
++      }
++    }
++    if (this._gen) this._build1step();
++    this._power(step);
++    this._write(p, w);
++    this._motes(step, p);
++  }
++  // a frame's share of the building
++  _build1step() {
++    try {
++      const t0 = performance.now();
++      let r;
++      do r = this._gen.next(); while (!r.done && performance.now() - t0 < SLICE);
++      if (r.done) { this._gen = null; if (r.value) this._lay(r.value, this._job); this._job = null; }
++    } catch (e) { this._gen = null; this._job = null; this._fails++; console.warn('hollow mood:', e); }
++  }
++
++  // the hive to light: the planned one whose extent (grown) holds the camera, else a first-generation one near it
++  _nearest(p) {
++    const D = this.hub && this.hub.decks, P = D && D.planAt ? D.planAt(p.x, p.z, NEAR) : null;
++    if (P) { const k = P._moodKey || (P._moodKey = P.id + '/' + P.v); const J = this._j || (this._j = {}); J.key = k; J.plan = P; J.v1 = null; return J; }
++    const L = this.game.hives;
++    if (Array.isArray(L)) for (let i = 0; i < L.length; i++) {
++      const h = L[i];
++      if (!h || typeof h.x !== 'number' || typeof h.z !== 'number' || typeof h.y !== 'number' || (D && D.plan && D.plan(h.id))) continue;
++      if (Math.abs(p.x - h.x) > 30 + NEAR || Math.abs(p.z - h.z) > 30 + NEAR || p.y > h.y + 40) continue;
++      const J = this._j || (this._j = {});
++      J.key = h._moodKey || (h._moodKey = h.id + '/1'); J.plan = null; J.v1 = h;
++      return J;
++    }
++    return null;
++  }
++  _start(job) {
++    this._job = { key: job.key, plan: job.plan, v1: job.v1 };
++    this._gen = job.plan ? this._build(this._room2(job.plan)) : this._build1(job.v1);
++  }
++  _lay(v, job) {
++    const old = UNI.uMoodTex.value;
++    const tx = new THREE.Data3DTexture(v.data, v.w, v.h, v.d * 2);
++    tx.format = THREE.RGBAFormat; tx.type = THREE.UnsignedByteType; tx.minFilter = tx.magFilter = THREE.LinearFilter;
++    tx.wrapS = tx.wrapT = tx.wrapR = THREE.ClampToEdgeWrapping; tx.generateMipmaps = false; tx.unpackAlignment = 4; tx.needsUpdate = true;
++    UNI.uMoodTex.value = tx;
++    if (old) old.dispose();
++    this.vol = v; this.key = job.key; this.id = String((job.plan || job.v1).id); this.v1 = !job.plan; this.f[WAIT] = 0;
++    put(UNI.uMoodS, 1 / v.w, 1 / v.h, 1 / v.d, 0.5 / (v.d * 2)); put(UNI.uMoodY, v.y[0], v.y[1], v.y[2]); put(UNI.uMoodF, v.f[0], v.f[1], v.f[2]);
++    UNI.uMoodC.value[0] = v.c[0]; UNI.uMoodC.value[1] = v.c[1];
++  }
++  // each deck's power and the hive's life, never faster than a full change in a second and a bit
++  _power(dt) {
++    const f = this.f, k = Math.min(EASE, dt * 0.8), C = this.hub && this.hub.conduits, L = C && C.levels && this.id ? C.levels.get(this.id) : null;
++    for (let i = 0; i < 3; i++) f[PW + i] = toward(f[PW + i], L && L.pw && typeof L.pw[i] === 'number' ? c01(L.pw[i]) : 1, k);
++    let alive = true;
++    const H = this.game.hives;
++    if (Array.isArray(H)) for (let i = 0; i < H.length; i++) if (H[i] && H[i].alive === false && String(H[i].id) === this.id) alive = false;
++    f[DEAD] = toward(f[DEAD], alive ? 0 : 1, k * 0.5);
++  }
++  _write(p, w) {
++    const f = this.f, v = this.vol, on = v ? f[ON] * f[ON] * (3 - 2 * f[ON]) : 0;
++    put(UNI.uMoodO, v ? v.o[0] : 0, v ? v.o[1] : 0, v ? v.o[2] : 0, on);
++    f[IN] = 0;
++    if (!on) return;
++    put(UNI.uMoodP, f[PW], f[PW + 1], f[PW + 2], f[DEAD]);
++    const sg = this.hub && this.hub.devices && this.hub.devices.sig;
++    UNI.uMoodC.value[2] = f[TIME]; UNI.uMoodC.value[3] = sg ? c01(sg.breath || 0) : 0;
++    const sh = w.materials.shared, fog = sh.uHaze ? Math.min(1, sh.uHaze.value * 600) : 1;
++    UNI.uMoodY.value[3] = fog;
++    // the air where the camera is, easing (a jump from hall to hall never cuts)
++    const S = this.at(p.x, p.y, p.z), a = this._air, q = UNI.uMoodA.value, first = q[3] === 0;
++    const k = first ? 1 : 0.06;
++    if (S) { const h = 0.45 + 0.85 * S[3]; a[0] = S[4] * h + S[0] * 0.04; a[1] = S[5] * h + S[1] * 0.04; a[2] = S[6] * h + S[2] * 0.04; a[3] = S[3]; }
++    for (let i = 0; i < 3; i++) q[i] += (a[i] - q[i]) * k;
++    q[3] = Math.max(1e-4, q[3] + (a[3] - q[3]) * k);
++    // the programs that only fade into the shared fog colour (sparks, tethers, motes) fade into this air down here
++    const inn = S ? on * c01((v.y[2] - p.y) / 3) : 0, U = this.hub && this.hub.devices && this.hub.devices.U;
++    f[IN] = inn;
++    if (inn > 0 && U && U.uFogColor && U.uHaze) {
++      const c = U.uFogColor.value;
++      c.r += (q[0] - c.r) * inn; c.g += (q[1] - c.g) * inn; c.b += (q[2] - c.b) * inn;
++      U.uHaze.value += (q[3] * 0.05 * fog - U.uHaze.value) * inn;
++    }
++  }
++
++  // the effect of the cell a point lies in (PULSE...)
++  _fx(x, y, z) {
++    const v = this.vol, ix = Math.floor(x) - v.o[0], iy = Math.floor(y) - v.o[1], iz = Math.floor(z) - v.o[2];
++    return ix < 0 || iy < 0 || iz < 0 || ix >= v.w || iy >= v.h || iz >= v.d ? 0 : Math.round(v.data[(v.w * v.h * v.d + ix + v.w * (iy + v.h * iz)) * 4 + 3] / CODE);
++  }
++  // dust hanging in the light of the Mill Hall and the Paddock: a cloud of specks that goes with the camera, each keeping its own
++  // place in the world (a box of BOX metres that repeats), drifting, in the colour of the lamps. In the Paddock most of them
++  // hang in the shaft its daylight comes down, in the sky's own light: bright at noon, a few blue sparks at night
++  _motes(dt, p) {
++    const F = this.f;
++    if (!this.vol || F[ON] <= 0) { if (this.motes) this.motes.o.visible = false; return; }
++    const fx = this._fx(p.x, p.y, p.z), G = this.game.settings && this.game.settings.graphics;
++    F[DUSTY] = toward(F[DUSTY], (fx === SIDE || fx === DUST) && !(G && G.ambient_particles === false) ? 1 : 0, 0.02);
++    if (F[DUSTY] <= 0) { if (this.motes) this.motes.o.visible = false; return; }
++    if (!this.motes) {
++      const D = this.hub && this.hub.devices, mat = D && D.S && D.S.m && D.S.m.imp;
++      if (!mat || !D.group) return;
++      const g = new THREE.BufferGeometry(), a = new Float32Array(MOTES * 3), c = new Float32Array(MOTES * 3), z = new Float32Array(MOTES), q = new Float32Array(MOTES * 4);
++      let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
++      for (let i = 0; i < MOTES; i++) { z[i] = 0.008 + rnd() * rnd() * 0.02; q[i * 4] = rnd() * BOX; q[i * 4 + 1] = rnd() * BOX; q[i * 4 + 2] = rnd() * BOX; q[i * 4 + 3] = rnd() * 6.28; }
++      g.setAttribute('position', new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
++      g.setAttribute('color', new THREE.BufferAttribute(c, 3).setUsage(THREE.DynamicDrawUsage));
++      g.setAttribute('size', new THREE.BufferAttribute(z, 1));
++      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
++      const o = new THREE.Points(g, mat);
++      o.name = 'hollow-dust'; o.frustumCulled = false; o.renderOrder = 12; o.onBeforeRender = apply;
++      o.userData.dv = { uColor: new THREE.Color(1, 1, 1), uI: 1, uSize: 1 }; o.userData.air = true;
++      D.group.add(o);
++      this.motes = { o, q, a, c };
++    }
++    const M = this.motes, t = F[TIME], S = this.at(p.x, p.y, p.z);
++    M.o.visible = !!S;
++    if (!S) return;
++    const Y = fx === DUST ? this.vol.sky : null, n0 = Y ? SHAFT : 0, low = Y ? 0.45 : 1;
++    const m = Math.max(S[0], S[1], S[2], 1e-3), k0 = F[DUSTY] * Math.min(1, m) * 0.55 * F[ON] * low, cr = (S[0] / m) * k0, cg = (S[1] / m) * k0, cb = (S[2] / m) * k0, q = M.q, a = M.a, c = M.c;
++    if (Y) {
++      const U = this.game.world.materials.shared, dl = U.uDaylight.value, A0 = U.uAmbColor.value, S0 = U.uSunColor.value, k = F[DUSTY] * F[ON], h = Y[3] - Y[2];
++      const r = ((A0.r * 0.5 + S0.r * 0.6) * dl + 0.05) * k, g = ((A0.g * 0.5 + S0.g * 0.6) * dl + 0.08) * k, b = ((A0.b * 0.5 + S0.b * 0.6) * dl + 0.16) * k;
++      for (let i = 0; i < SHAFT; i++) {
++        const o = i * 3, f = q[i * 4 + 3], u = q[i * 4 + 1] / BOX - t * 0.0035, y = (u - Math.floor(u)) * h, w = 1.05 + (h - y) * 0.05;       // (it widens a little on its way down)
++        a[o] = Y[0] + (q[i * 4] / BOX - 0.5) * 2 * w + Math.sin(t * 0.17 + f) * 0.12; a[o + 1] = Y[2] + y; a[o + 2] = Y[1] + (q[i * 4 + 2] / BOX - 0.5) * 2 * w + Math.cos(t * 0.13 + f * 3) * 0.12;
++        const e = c01(y / 1.5) * (0.6 + 0.4 * Math.sin(t * 0.8 + f * 5));
++        c[o] = r * e; c[o + 1] = g * e; c[o + 2] = b * e;
++      }
++    }
++    for (let i = n0; i < MOTES; i++) {
++      const f = q[i * 4 + 3], o = i * 3;
++      let x = q[i * 4] + Math.sin(t * 0.13 + f) * 0.7 + t * 0.05 - p.x, y = q[i * 4 + 1] - t * 0.035 + Math.sin(t * 0.21 + f * 2) * 0.25 - p.y, z = q[i * 4 + 2] + Math.cos(t * 0.11 + f * 3) * 0.7 - p.z;
++      x -= Math.floor(x / BOX + 0.5) * BOX; y -= Math.floor(y / BOX + 0.5) * BOX; z -= Math.floor(z / BOX + 0.5) * BOX;
++      const d = Math.sqrt(x * x + y * y + z * z), e = c01((BOX * 0.5 - d) / 2) * c01((d - 0.35) / 0.5) * (0.65 + 0.35 * Math.sin(t * 0.9 + f * 5));
++      a[o] = p.x + x; a[o + 1] = p.y + y; a[o + 2] = p.z + z; c[o] = cr * e; c[o + 1] = cg * e; c[o + 2] = cb * e;
++    }
++    M.o.geometry.attributes.position.needsUpdate = true; M.o.geometry.attributes.color.needsUpdate = true;
++  }
++
++  // the hall at a point, for what is lit in script (people, halos): [the lamps' r, g, b, the air's density, the fill's r, g, b,
++  // the effect], with the hive's power and life in them; null where there is no mood. One array, overwritten each call
++  at(x, y, z) {
++    const v = this.vol, s = this._s;
++    if (!v || this.f[ON] <= 0) return null;
++    const fx = x - v.o[0] - 0.5, fy = y - v.o[1] - 0.5, fz = z - v.o[2] - 0.5;
++    if (fx < 0 || fy < 0 || fz < 0 || fx >= v.w - 1 || fy >= v.h - 1 || fz >= v.d - 1 || y >= v.y[2]) return null;
++    const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz), tx = fx - ix, ty = fy - iy, tz = fz - iz, d = v.data, half = v.w * v.h * v.d * 4;
++    for (let c = 0; c < 8; c++) s[c] = 0;
++    for (let q = 0; q < 8; q++) {
++      const k = (q & 1 ? tx : 1 - tx) * (q & 2 ? ty : 1 - ty) * (q & 4 ? tz : 1 - tz);
++      if (k <= 0) continue;
++      const i = ((ix + (q & 1)) + v.w * ((iy + ((q >> 1) & 1)) + v.h * (iz + (q >> 2)))) * 4;
++      s[0] += d[i] * k; s[1] += d[i + 1] * k; s[2] += d[i + 2] * k; s[3] += d[i + 3] * k;
++      s[4] += d[half + i] * k; s[5] += d[half + i + 1] * k; s[6] += d[half + i + 2] * k;
++    }
++    if (s[4] + s[5] + s[6] < 1) return null;
++    const pw = this.f[this._fx(x, y, z) === BELOW ? PW + 2 : y >= v.y[0] ? PW : y >= v.y[1] ? PW + 1 : PW + 2], u = c01((pw - 0.05) / 0.55), up = u * u * (3 - 2 * u), f = (0.42 + 0.58 * up) / 255;
++    s[0] *= (0.26 + 0.74 * up) * 2 / 255; s[1] *= (0.17 + 0.83 * up) * 2 / 255; s[2] *= (0.14 + 0.86 * up) * 2 / 255; s[3] /= 255; s[4] *= f; s[5] *= f; s[6] *= f;
++    if (this.f[DEAD] > 0) {
++      const l = (s[0] + s[1] + s[2]) * 0.4, k = this.f[DEAD];
++      s[0] += (l * 0.13 - s[0]) * k; s[1] += (l * 0.15 - s[1]) * k; s[2] += (l * 0.165 - s[2]) * k;
++      s[4] += (0.062 - s[4]) * k; s[5] += (0.07 - s[5]) * k; s[6] += (0.078 - s[6]) * k;
++    }
++    return s;
++  }
++  // how a person stands in it: out = [r, g, b, strength], the colour's strongest part 1 (blk: the lamps' flood there, 0..1)
++  lit(x, y, z, blk, out) {
++    const s = this.at(x, y, z);
++    if (!s) return false;
++    const k = blk * blk * blk * blk * 5.5;                       // (moodLight's own curve)
++    const r = s[0] * k + s[4] * 1.9, g = s[1] * k + s[5] * 1.9, b = s[2] * k + s[6] * 1.9, m = Math.max(r, g, b, 1e-3);
++    out[0] = r / m; out[1] = g / m; out[2] = b / m; out[3] = m * this.f[ON];
++    return true;
++  }
++
++  // ---------------------------------------------------------------------------------------------- the volume
++  // what is painted: a planned hive's halls, the faint first (the ways between), the named halls over them
++  _room2(P) {
++    const e = P.ext, list = [], push = (m, k, b, ring) => { const i = NAMES.indexOf(m); if (i >= 0) list.push({ i, k, b, ring }); };
++    let col = null, sky = null;
++    for (const W of P.wells) { if (W.id === 'column') col = W.box; if (W.id === 'light') sky = W.box; }
++    const cx = col ? (col[0] + col[3] + 1) / 2 : (e[0] + e[2] + 1) / 2, cz = col ? (col[2] + col[5] + 1) / 2 : (e[1] + e[3] + 1) / 2;
++    const b1 = P.byDeck[1] && P.byDeck[2] ? P.bound[1] : -1e4, b2 = P.byDeck[2] && P.byDeck[3] ? P.bound[2] : -1e4;
++    const cut = (names, k, b) => {                          // a box through several decks: each part in its own deck's
++      const at = [[1e4, b1], [b1, b2], [b2, -1e4]];
++      at.forEach(([hi, lo], i) => { const y0 = Math.max(b[1], Math.ceil(lo)), y1 = Math.min(b[4], Math.ceil(hi) - 1); if (y0 <= y1) push(names[i], k, [b[0], y0, b[2], b[3], y1, b[5]]); });
++    };
++    const ways = ['way1', 'way2', 'way3'], H = P.halls;
++    for (const h of H) if (h.kind === 'throat') push(ways[h.deck - 1] || 'way1', 0.6, h.box, 24);
++    for (const h of H) {
++      if (h.deck < 1) continue;
++      const w = ways[h.deck - 1] || 'way1';
++      if (h.kind === 'corridor') push(w, 0.1, h.box); else if (h.kind === 'spoke') push(w, 0.6, h.box); else if (h.kind === 'alcove') push(w, 0.03, h.box);
++      else if (h.kind === 'stair') cut(ways, 0.4, h.box);
++    }
++    for (const Q of P.portals) if (Q.a === 0 || Q.b === 0) cut(['gate', 'way2', 'way3'], 0.4, Q.box);
++    for (const h of H) {
++      if (h.deck < 1) continue;
++      const g = HALLS.find((q) => q[0].test(h.id));
++      if (g) push(g[1], h.kind === 'corridor' || (h.kind === 'alcove' && g[1] !== 'niche') ? 0.3 : 1, h.box);
++      else if (!WAYS.test(h.kind)) push(h.deck > 1 && h.box[4] - h.box[1] >= TALL ? 'yard' : PLAIN[h.deck - 1] || 'plain1', 1, h.box);
++    }
++    if (col) cut(['landing1', 'landing2', 'landing3'], 1, col);
++    const f = [1, 2, 3].map((k) => (P.byDeck[k] ? P.byDeck[k].y0 : P.low));
++    return { list, x0: e[0] - 1, x1: e[2] + 1, z0: e[1] - 1, z1: e[3] + 1, y0: P.low - 2, y1: P.surf - 1, y: [b1, b2, P.surf - 2], c: [cx, cz], f, sky: sky ? [(sky[0] + sky[3] + 1) / 2, (sky[2] + sky[5] + 1) / 2, f[0], sky[4] + 1] : null };
++  }
++  // a first-generation hive: which way its square is turned is read from the world (its halls open, the rock between them not)
++  *_build1(h) {
++    const w = this.game.world, X = Math.floor(h.x) - V1_SIZE / 2, Z = Math.floor(h.z) - V1_SIZE / 2, y = Math.floor(h.y), n = V1_SIZE - 1;
++    const turn = [(x, z) => [x, z], (x, z) => [n - z, x], (x, z) => [n - x, n - z], (x, z) => [z, n - x]];
++    const open = (r, lx, ly, lz) => { const q = turn[r](lx, lz), id = w.get(X + q[0], y + ly, Z + q[1]); return id < 0 ? -1 : T.opaque[id] ? 0 : 1; };
++    let best = -1, bs = 0;
++    for (let r = 0; r < 4; r++) {
++      let ok = 0, all = 0;
++      for (const [, k, b] of V1) if (k === 1) for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) {
++        const o = open(r, Math.round(b[0] + ((b[3] - b[0]) * i) / 4), b[1] + 3, Math.round(b[2] + ((b[5] - b[2]) * j) / 4));
++        if (o >= 0) { all++; ok += o; }
++      }
++      for (const [lx, lz] of [[1, 1], [38, 8], [1, 30], [52, 24], [21, 9], [37, 48], [2, 48], [58, 58]]) { const o = open(r, lx, -11, lz); if (o >= 0) { all++; ok += 1 - o; } }
++      if (all > 30 && ok / all > bs) { bs = ok / all; best = r; }
++      yield;
++    }
++    if (best < 0 || bs < 0.7) return null;
++    const list = V1.map(([m, k, b]) => {
++      const a = turn[best](b[0], b[2]), c = turn[best](b[3], b[5]);
++      return { i: NAMES.indexOf(m), k, b: [X + Math.min(a[0], c[0]), y + b[1], Z + Math.min(a[1], c[1]), X + Math.max(a[0], c[0]), y + b[4], Z + Math.max(a[1], c[1])] };
++    });
++    const c = turn[best](28, 28);
++    return yield* this._build({ list, x0: X, x1: X + n, z0: Z, z1: Z + n, y0: y + V1_LOW, y1: y + V1_TOP, y: [-1e4, -1e4, y + V1_TOP - 1], c: [X + c[0], Z + c[1]], f: [y - 14, y - 14, y - 14] });
++  }
++  // how many chunks of a volume are here
++  _loaded(v) {
++    let n = 0;
++    for (let cx = v.o[0] >> 4; cx <= (v.o[0] + v.w - 1) >> 4; cx++) for (let cz = v.o[2] >> 4; cz <= (v.o[2] + v.d - 1) >> 4; cz++) { const c = this.game.world.chunk(cx, cz); if (c && c.ids) n++; }
++    return n;
++  }
++  *_build(R) {
++    const w = R.x1 - R.x0 + 1, h = R.y1 - R.y0 + 1, d = R.z1 - R.z0 + 1, N = w * h * d, WH = w * h, world = this.game.world;
++    if (!(N > 0) || N > MAX_CELLS) return null;
++    const out = { o: [R.x0, R.y0, R.z0], w, h, d, data: null, y: R.y, c: R.c, f: R.f, sky: R.sky || null, seen: 0, unseen: 0 };
++    out.seen = this._loaded(out);
++    out.unseen = ((R.x1 >> 4) - (R.x0 >> 4) + 1) * ((R.z1 >> 4) - (R.z0 >> 4) + 1) - out.seen;
++    // the open cells: the world's own where its chunk is here, the halls' boxes where it is not
++    const st = new Uint8Array(N), src = new Uint8Array(N), wt = new Uint8Array(N), opq = T.opaque;
++    yield;
++    for (let z = 0; z < d; z++) {
++      for (let x = 0; x < w; x++) {
++        const X = R.x0 + x, Z = R.z0 + z, c = world.chunk(X >> 4, Z >> 4);
++        if (!c || !c.ids) continue;
++        const H = c.ids.length >> 8, base = (((X & 15) << 4) | (Z & 15)) * H, o = x + WH * z;
++        for (let y = 0; y < h; y++) { const Y = R.y0 + y; if (Y >= 0 && Y < H && !opq[c.ids[base + Y]]) st[o + y * w] = 1; }
++      }
++      if ((z & 3) === 3) yield;
++    }
++    for (const q of R.list) {
++      const b = q.b, k = Math.max(1, Math.round(q.k * 255));
++      for (let z = Math.max(0, b[2] - R.z0); z <= Math.min(d - 1, b[5] - R.z0); z++) for (let x = Math.max(0, b[0] - R.x0); x <= Math.min(w - 1, b[3] - R.x0); x++) {
++        if (q.ring && Math.hypot(R.x0 + x + 0.5 - R.c[0], R.z0 + z + 0.5 - R.c[1]) < q.ring) continue;
++        const here = world.loadedAt(R.x0 + x, R.z0 + z);
++        for (let y = Math.max(0, b[1] - R.y0); y <= Math.min(h - 1, b[4] - R.y0); y++) {
++          const i = x + w * y + WH * z;
++          if (!here && !q.ring) st[i] = 1;
++          if (st[i]) { src[i] = q.i + 1; wt[i] = k; }
++        }
++      }
++      yield;
++    }
++    // the light: each open cell's own mood by its weight, then let run along x, z and y through what is open, twice
++    let n = 0;
++    for (let i = 0; i < N; i++) n += st[i];
++    const cell = new Int32Array(n), at = new Int32Array(N), V = new Float32Array(n * 8), from = [new Int32Array(n), new Int32Array(n), new Int32Array(n)], steps = [1, WH, w], table = NAMES.map((q) => { const m = MOODS[q]; return Float32Array.of(m[0][0] * m[1], m[0][1] * m[1], m[0][2] * m[1], m[3], m[2][0], m[2][1], m[2][2], 1); });
++    yield;
++    let j = 0;
++    for (let i0 = 0; i0 < N; i0 += 16384) { j = sources(st, src, wt, cell, at, V, table, i0, Math.min(N, i0 + 16384), j); yield; }
++    for (let a = 0; a < 3; a++) for (let j0 = 0; j0 < n; j0 += 8192) { links(from[a], cell, at, st, steps[a], a, w, WH, j0, Math.min(n, j0 + 8192)); yield; }
++    for (let round = 0; round < 2; round++) for (let a = 0; a < 3; a++) {
++      for (let j0 = 0; j0 < n; j0 += 4096) { flow(V, from[a], j0, Math.min(n, j0 + 4096)); yield; }
++      for (let j1 = n; j1 > 0; j1 -= 4096) { flowBack(V, from[a], Math.max(0, j1 - 4096), j1); yield; }
++    }
++    // packed; the rock's outermost cells take their open neighbours' light, so a face blends with nothing black beside it
++    const D = out.data = new Uint8Array(N * 8);
++    yield;
++    for (let j0 = 0; j0 < n; j0 += 8192) { pack(D, V, cell, st, src, N * 4, j0, Math.min(n, j0 + 8192)); yield; }
++    [1, w, WH].forEach((q, i) => { steps[i] = q; });
++    for (let a = 0; a < 3; a++) for (let i0 = steps[a]; i0 < N - steps[a]; i0 += 32768) { spread(D, st, steps[a], a + 11, N * 4, i0, Math.min(N - steps[a], i0 + 32768)); yield; }
++    return out;
++  }
++
++  dispose() {
++    this._gen = null; this._job = null; this.vol = null; this.f[ON] = 0; this.key = '';
++    UNI.uMoodO.value[3] = 0;
++    if (this.motes) { this.motes.o.removeFromParent(); this.motes.o.geometry.dispose(); this.motes = null; }
++    const t = UNI.uMoodTex.value;
++    UNI.uMoodTex.value = null;
++    if (t) t.dispose();
++  }
++}
+diff --git a/web/js/mesher_worker.js b/web/js/mesher_worker.js
+index 4b2900d6..eb4aecb3 100644
+--- a/web/js/mesher_worker.js
++++ b/web/js/mesher_worker.js
+@@ -16,6 +16,10 @@ let LEAVESMASK = null;
+ let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters.js), 0 nothing
+ let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
+ let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
++// the hive's grown matter (textures.js HIVE_BIG): per block what it is (0 none, 1 chitin, 2 flesh, 3 deck, 4 bone), and per
++// atlas layer its great painting [first cut, blocks wide, blocks high, paintings, what it is]; null without any
++let HIVE = null, BIG = null;
++const HIVE_KIND = { hollow_carapace: 1, hollow_flesh: 2, hollow_deck: 3, hollow_bone: 4 };
+ const BIO = packBiomes();
+ const BS = BIOME_STRIDE;
+ const LEAF_EMITTERS = 40, GLOW_EMITTERS = 64;     // at most per chunk
+@@ -46,6 +50,14 @@ self.onmessage = (ev) => {
+     FACES = m.faces;
+     FRONT = m.front;
+     COLOR = m.colors;
++    HIVE = BIG = null;
++    if (m.big) for (let i = 0; i < T.n; i++) {
++      const g = HIVE_KIND[T.name[i]] ? m.big[T.name[i]] : null;
++      if (!g || T.shape[i] !== 'cube') continue;
++      if (!HIVE) { HIVE = new Uint8Array(T.n); BIG = new Map(); }
++      HIVE[i] = HIVE_KIND[T.name[i]]; BIG.set(FACES[i * 6 + 2], [...g, HIVE[i]]);
++      if (HIVE[i] === 4) { BIG.set(FACES[i * 6], [...g, 4]); BIG.set(FACES[i * 6 + 1], [...g, 4]); }      // (a beam's spine shows from above and below)
++    }
+     self.postMessage({ type: 'ready' });
+     return;
+   }
+@@ -437,9 +449,52 @@ function meshChunk(m) {
+       const L = lights[k];
+       lights[k] = [L[0], L[1], L[2] | (e << 2), snowAt(LC, o, lx, lz)];
+     }
++    if (HIVE && HIVE[id] && flag === 0) { grownFace(b, id, mt, f, x, y, z, lx, lz, cs, uvs, lights, flip); return; }
+     b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], faceLayer(id, mt, f), tints, flag, lights, flip, seas);
+   }
+ 
++  // A face of the hive's grown matter. Its layer is the cut of the great painting where it stands: a wall's bays lie side by
++  // side along it (each turned left to right, slid up or down and chosen of the paintings by its own lot, the same from
++  // foot to head), a floor's likewise, along z. And each corner carries (all four on every vertex, so the shader has them
++  // whole: the tint's three bytes and the season's, in uv order) which blocks round it are flesh (3 bits: the next one along
++  // u, along v, and the one across the corner), and how far below it the floor and above it the ceiling is in the air in
++  // front (0..3 blocks, 2 bits each). The red byte stays under 128, which tells the shader what it is (a plain face has 128).
++  function grownFace(b, id, mt, f, x, y, z, lx, lz, cs, uvs, lights, flip) {
++    const d = FD[f], X = m.cx * 16 + lx, Z = m.cz * 16 + lz, g = BIG.get(faceLayer(id, mt, f));
++    let layer = faceLayer(id, mt, f), mu = false, turn = false;
++    if (g) {
++      const [first, w, h, n] = g, wall = f >= 2;
++      // (a bone beam seen from above or below: its spine runs along it, whichever way it lies)
++      if (!wall && g[4] === 4) turn = (HIVE[getId(x + 1, y, z)] === 4 || HIVE[getId(x - 1, y, z)] === 4) && HIVE[getId(x, y, z + 1)] !== 4 && HIVE[getId(x, y, z - 1)] !== 4;
++      const along = turn ? false : f === 2 || f === 3 || !wall;
++      const a = along ? X : Z, depth = along ? Z : X, down = wall ? -y : turn ? X : f === 1 ? Z : -Z, bay = Math.floor(a / w);
++      const lots = Math.floor(hash(bay, wall ? depth : f === 1 ? y : y + 64, wall ? (along ? 1 : 2) : 3) * 4096);
++      let col = ((a % w) + w) % w;
++      if (f === 2 || f === 5) col = w - 1 - col;                       // (these faces run the other way along their axis)
++      if (lots & 1) { mu = true; col = w - 1 - col; }
++      layer = first + ((n > 1 && ((lots >> 4) & 15) < 6 ? h : 0) + ((((down + ((lots >> 1) & 7)) % h) + h) % h)) * w + col;
++    }
++    const q = [0, 0, 0, 0], out = [], corners = FACE_CORNERS[f];
++    const fleshAt = (i, j, k) => (HIVE[getId(i, j, k)] === 2 ? 1 : 0);
++    for (let k = 0; k < 4; k++) {
++      const c = corners[k], su = c[3], sv = c[4], u0 = uvs[k][turn ? 1 : 0], u = mu ? 16 - u0 : u0, v = uvs[k][turn ? 0 : 1];
++      const ux = d.u[0] * su, uy = d.u[1] * su, uz = d.u[2] * su, vx = d.v[0] * sv, vy = d.v[1] * sv, vz = d.v[2] * sv;
++      const a1 = fleshAt(x + ux, y + uy, z + uz), b1 = fleshAt(x + vx, y + vy, z + vz);
++      let code = (turn ? b1 | (a1 << 1) : a1 | (b1 << 1)) | (fleshAt(x + ux + vx, y + uy + vy, z + uz + vz) << 2);
++      let lo = 3, hi = 3;
++      if (f >= 2) {
++        const ox = x + d.n[0], oz = z + d.n[2], yy = y + c[1];
++        for (lo = 0; lo < 3 && !isOpq(ox, yy - 1 - lo, oz); lo++);
++        for (hi = 0; hi < 3 && !isOpq(ox, yy + hi, oz); hi++);
++      }
++      code |= (lo << 3) | (hi << 5);
++      q[(u > 0 ? 1 : 0) + (v > 0 ? 2 : 0)] = code;
++      out.push([u, v]);
++    }
++    const tn = [q[0], q[1], q[2]];
++    b.quad(cs, out, d.n[0], d.n[1], d.n[2], layer, tn, 0, lights, flip, q[3]);
++  }
++
+   function rotUV(uvs, id, mt, f) {
+     // beds: orient the pillow towards the head
+     if (T.shape[id] === 'bed' && f === 1) {
+diff --git a/web/js/person.js b/web/js/person.js
+index bed10bf5..489bad9d 100644
+--- a/web/js/person.js
++++ b/web/js/person.js
+@@ -30,6 +30,7 @@
+ // (this.chore: the style, the cycle) is what a device's frame times its reaction to. A hushed woman walking a Carillon
+ // call (s.called) walks dazed: shorter steps, arms close, the head bowed, the eyes half-lidded.
+ import * as THREE from 'three';
++import { moodUniforms } from './hollow/mood.js';
+ import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
+ import { FaceRig, AlienFace } from './face.js';
+ import { makeItemMesh } from './itemmesh.js';
+@@ -55,22 +56,26 @@ export const PERSON_LIGHT = {
+   uAmbColor: { value: new THREE.Color(0.78, 0.84, 0.95) },
+   uDirect: { value: 0.75 },
+ };
++const TORCH = [1.08, 0.86, 0.6];         // the lamps' and fires' colour on a person, anywhere but in a hive's halls
+ export function shadedMaterial(params) {
+   const m = new THREE.MeshBasicMaterial(Object.assign({ alphaTest: 0.5 }, params));
+-  const uLight = { value: 1 }, uTorch = { value: 0 }, uRot = { value: 0 };
++  const uLight = { value: 1 }, uTorch = { value: 0 }, uRot = { value: 0 }, uTorchC = { value: new THREE.Vector4(...TORCH, 0) };
+   m.userData.uLight = uLight;
++  m.userData.uTorchC = uTorchC;
+   m.userData.uTorch = uTorch;
+   m.userData.uRot = uRot;
+   m.onBeforeCompile = (sh) => {
+     sh.uniforms.uLight = uLight;
+     sh.uniforms.uTorch = uTorch;
+     sh.uniforms.uRot = uRot;
++    sh.uniforms.uTorchC = uTorchC;
++    sh.uniforms.uMoodA = moodUniforms().uMoodA;
+     Object.assign(sh.uniforms, PERSON_LIGHT);
+     sh.vertexShader = sh.vertexShader
+       .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;')
+       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = normalize( mat3( modelMatrix ) * normal );\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+     sh.fragmentShader = sh.fragmentShader
+-      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;\nuniform float uLight;\nuniform float uTorch;\nuniform float uRot;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform vec3 uAmbColor;\nuniform float uDirect;')
++      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;\nuniform float uLight;\nuniform float uTorch;\nuniform float uRot;\nuniform vec4 uTorchC;\nuniform vec4 uMoodA;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform vec3 uAmbColor;\nuniform float uDirect;')
+       .replace('#include <map_fragment>', `#include <map_fragment>
+       {
+         // a body after death: the colour drains to a dull grey over the days (skin and clothes alike)
+@@ -91,13 +96,16 @@ export function shadedMaterial(params) {
+         float form = 0.9 + 0.1 * max( dot( n, normalize( v + vec3( 0.0, 0.6, 0.0 ) ) ), 0.0 );
+         vec3 lit = ( sky * ( 1.0 - 0.45 * uDirect ) + sun * 0.85 ) * form;
+         // lit by lamps and fires: warm light from all round instead of sky and sun
+-        lit = mix( lit, vec3( 1.08, 0.86, 0.6 ) * ( 0.8 + 0.2 * hemi ) * form, uTorch );
++        lit = mix( lit, uTorchC.rgb * ( 0.8 + 0.2 * hemi ) * form, uTorch );
+         float rim = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 ) * 0.22 * ( 0.4 + 0.6 * uDirect );
+         diffuseColor.rgb = diffuseColor.rgb * min( lit, vec3( 1.25 ) ) * uLight + rim * uSunColor * uLight * 0.6;
++        if ( uTorchC.a > 0.0 ) diffuseColor.rgb -= rim * uSunColor * uLight * 0.6 * ( 1.0 - uTorchC.rgb * 0.7 ) * uTorchC.a;
+         diffuseColor.rgb = diffuseColor.rgb / ( 1.0 + 0.22 * max( diffuseColor.rgb - 0.62, 0.0 ) );
++        // in a hive: the hall's own air between her and the eye (hollow/mood.js)
++        if ( uTorchC.a > 0.0 ) diffuseColor.rgb = mix( diffuseColor.rgb, uMoodA.rgb, ( 1.0 - exp( - uMoodA.w * 0.05 * distance( vWP, cameraPosition ) ) ) * uTorchC.a );
+       }`);
+   };
+-  m.customProgramCacheKey = () => 'person-shaded-v3';
++  m.customProgramCacheKey = () => 'person-shaded-v4';
+   return m;
+ }
+ 
+@@ -137,7 +145,7 @@ export function glowShadedMaterial(params, glowTex, look) {
+         diffuseColor.a *= mix( 1.0, 0.05 + 0.75 * fr * wave, uCloak );
+       }`);
+   };
+-  m.customProgramCacheKey = () => 'person-shaded-v3-glow';
++  m.customProgramCacheKey = () => 'person-shaded-v4-glow';
+   return m;
+ }
+ export function setPersonOptions(o) { Object.assign(PERSON_OPTS, o || {}); }
+@@ -857,16 +865,23 @@ export class HumanModel {
+     this.heldMesh = m;
+   }
+ 
+-  setLight(f, torch = 0) {
+-    if (Math.abs(f - this.lightF) < 0.02 && Math.abs(torch - (this.torchF || 0)) < 0.04) return;
++  // f the light's strength, torch the share of it from lamps and fires; hall: a hive's hall round her ([r, g, b, strength],
++  // Mood.lit), whose lamps then have its colour - null anywhere else
++  setLight(f, torch = 0, hall = null) {
++    const c = this.torchC, on = hall ? 1 : 0;
++    const same = !on ? !c || c[3] === 0 : !!c && c[3] > 0 && Math.abs(c[0] - hall[0]) + Math.abs(c[1] - hall[1]) + Math.abs(c[2] - hall[2]) < 0.03;
++    if (same && Math.abs(f - this.lightF) < 0.02 && Math.abs(torch - (this.torchF || 0)) < 0.04) return;
+     this.lightF = f;
+     this.torchF = torch;
++    if (on || c) { const t = c || (this.torchC = [0, 0, 0, 0]); if (on) { t[0] = hall[0]; t[1] = hall[1]; t[2] = hall[2]; } t[3] = on; }
+     this._applyLight();
+   }
+   _applyLight() {
+     for (const m of this.gearMats ? this.materials.concat(this.gearMats) : this.materials) {
+       m.userData.uLight.value = this.lightF;
+       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
++      const c = this.torchC;                                      // (skin and cloth keep a little white under any lamp)
++      if (c && m.userData.uTorchC) { if (c[3]) m.userData.uTorchC.value.set(c[0] * 0.76 + 0.24, c[1] * 0.76 + 0.24, c[2] * 0.76 + 0.24, 1); else m.userData.uTorchC.value.set(TORCH[0], TORCH[1], TORCH[2], 0); }
+     }
+   }
+ 
+diff --git a/web/js/textures.js b/web/js/textures.js
+index c452c975..8ce1deeb 100644
+--- a/web/js/textures.js
++++ b/web/js/textures.js
+@@ -3845,8 +3845,8 @@ P.awning = (t, p) => {
+ // (hiveGlow), never a lone speck. The device anchors (hdev_*) wear their kind's sigil; the living parts of a device are
+ // meshes (web/js/hollow/devices.js), not textures.
+ const HGREEN = C('#5dff8a'), HDARK = C('#030605');
+-const CHITIN = R('#040706', '#090e0c', '#0f1714', '#16211c', '#1e2c26', '#2a3c33', '#3a5145', '#52705e', '#80a08c');
+-const HBONE = R('#7f745e', '#958a72', '#aaa087', '#bdb49b', '#cec6ae', '#ddd6c1', '#eae5d3', '#f5f2e6');
++const CHITIN = R('#050706', '#0a0d0c', '#111614', '#191f1d', '#222a27', '#2f3934', '#414d47', '#5b6b61', '#899b90');       // (black with a breath of green: the hall's own light colours it)
++const HBONE = R('#383027', '#534839', '#706250', '#8b7d69', '#a59782', '#bcae98', '#d2c6b0', '#e2d9c5');
+ const FLESH = R('#18070f', '#250b18', '#341021', '#45152b', '#561b35', '#6a2340', '#802d4c', '#9c3d5c');
+ const AMBER = R('#4e2004', '#6e3208', '#8e4810', '#b0621a', '#cc7e26', '#e29c38', '#f2bc58', '#fdd98e');
+ const LAVENDER = C('#b69cff');
+@@ -3899,6 +3899,64 @@ function branches(r, o = {}) {
+ // the seams between chitin plates: near black, glowing a faint green where the field (0..1) runs high
+ const seamCol = (s) => mixc(HDARK, mul(HGREEN, 0.42), clamp((s - 0.56) * 2.4));
+ 
++// Grown matter (WP-33): the hive's walls are relief first - ducts, cables, scutes, vertebrae and tendons fused side by side
++// in one height field (pixels), lit once by hiveShade - so chitin, bone and flesh share their light, their depth and the
++// lines they run along, and one patch flows into the next. Every tile runs in its own direction (up a wall), wraps, and
++// may be drawn mirrored left to right: its edge columns match themselves.
++//
++// one upright strand: its middle x, width w and height h (pixels); sway (pixels) with k turns a tile; rings (a tile) as
++// deep as `cut` (0..1), bowed by `bow` pixels toward its edges; flat (0..1) a flatter crown. F: { h, id, u, v } drawn into
++function strand(F, e, i) {
++  for (let y = 0; y < S; y++) {
++    const cx = e.x + (e.sway || 0) * Math.sin((y / S) * Math.PI * 2 * (e.k || 1) + (e.ph || 0)), w = (e.w / 2) * (1 + (e.swell || 0) * Math.sin((y / S) * Math.PI * 2 * (e.kw || 1) + (e.pw || 0)));
++    for (let x = Math.floor(cx - w - 1); x <= Math.ceil(cx + w + 1); x++) {
++      const u = (x + 0.5 - cx) / w;
++      if (u <= -1 || u >= 1) continue;
++      let q = Math.sqrt(1 - u * u);
++      if (e.flat) q = Math.min(1, q * (1 + e.flat));
++      const yy = ((y + 0.5 + (e.bow || 0) * u * u + (e.y || 0)) * (e.rings || 1)) / S, v = yy - Math.floor(yy);
++      let hh = e.h * q;
++      if (e.rings) hh *= 1 - (e.cut ?? 0.35) * (e.saw ? Math.max(0, 1 - v * e.saw) + smooth((v - 0.86) / 0.14) * 0.6 : 0.5 + 0.5 * Math.cos(v * Math.PI * 2));
++      const j = y * S + (x & W);
++      if (hh > F.h[j]) { F.h[j] = hh; F.id[j] = i; F.u[j] = u; F.v[j] = v; }
++    }
++  }
++}
++const relf = () => ({ h: new Float32Array(N), id: new Int16Array(N).fill(-1), u: new Float32Array(N), v: new Float32Array(N) });
++// light a height field as smooth, polished matter: the light from the upper left, a tight highlight where a form turns to
++// it, a broad one round it, the hollows sinking to black. alb: (k, x, y) -> colour. o: k (steepness), amb, dif, gl
++// (highlight), p (its tightness), sc (its colour), ao, floor (the light left in the deepest hollow)
++function hiveShade(t, h, alb, o = {}) { shadeField(h, S, S, alb, o, (k, r, g, b) => { const i = k * 4; t.d[i] = r; t.d[i + 1] = g; t.d[i + 2] = b; t.d[i + 3] = 255; }); return t; }
++// a box blur of a w x h field (both powers of two), wrapping round its edges
++function blurBig(f, w, h, r) {
++  const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = 2 * r + 1, X = w - 1, Y = h - 1;
++  for (let y = 0; y < h; y++) {
++    const o = y * w; let q = 0;
++    for (let k = -r; k <= r; k++) q += f[o + (k & X)];
++    for (let x = 0; x < w; x++) { tmp[o + x] = q / n; q += f[o + ((x + r + 1) & X)] - f[o + ((x - r) & X)]; }
++  }
++  for (let x = 0; x < w; x++) {
++    let q = 0;
++    for (let k = -r; k <= r; k++) q += tmp[(k & Y) * w + x];
++    for (let y = 0; y < h; y++) { out[y * w + x] = q / n; q += tmp[((y + r + 1) & Y) * w + x] - tmp[((y - r) & Y) * w + x]; }
++  }
++  return out;
++}
++function shadeField(h, w, hgt, alb, o, put) {
++  const k0 = o.k ?? 0.8, amb = o.amb ?? 0.34, dif = o.dif ?? 0.86, gl = o.gl ?? 0.5, p = o.p ?? 20, sc = o.sc || [196, 222, 214], aoK = o.ao ?? 1, fl = o.floor ?? 0.06;
++  const b1 = blurBig(h, w, hgt, 1), b2 = blurBig(h, w, hgt, 3), X = w - 1, Y = hgt - 1;
++  for (let y = 0; y < hgt; y++) for (let x = 0; x < w; x++) {
++    const j = y * w + x;
++    let nx = (h[y * w + ((x - 1) & X)] - h[y * w + ((x + 1) & X)]) * 0.5 * k0, ny = (h[((y - 1) & Y) * w + x] - h[((y + 1) & Y) * w + x]) * 0.5 * k0;
++    const l = 1 / Math.sqrt(nx * nx + ny * ny + 1);
++    nx *= l; ny *= l;
++    const d = Math.max(0, nx * -0.42 + ny * -0.58 + l * 0.698), hs = Math.max(0, nx * -0.228 + ny * -0.315 + l * 0.921);
++    const ao = Math.max(fl, 1 - (Math.max(0, b1[j] - h[j]) * 0.55 + Math.max(0, b2[j] - h[j]) * 0.34) * aoK);
++    const c = alb(j, x, y), sp = (hs ** p * gl + hs ** 5 * gl * 0.12) * ao, e = (amb + dif * d) * ao;
++    put(j, c[0] * e + sc[0] * sp, c[1] * e + sc[1] * sp, c[2] * e + sc[2] * sp);
++  }
++}
++
+ // hive deck: black metal in hexagonal plates, each bevelled (lit along its upper left), a fine brushed grain; o: v (tone),
+ // n (cells across), pins (a few pinholes of green light)
+ function hiveDeck(t, o = {}) {
+@@ -3919,76 +3977,372 @@ function hiveDeck(t, o = {}) {
+ }
+ 
+ // -- the materials
+-P.hollow_carapace = (t) => { // black chitin in overlapping bands like the plates of an insect's back: finely ribbed, glossy along each
+-  // band's raised edge, the seams between them faintly green, a split here and there where one plate meets the next
+-  const r = t.r, f = fbm(r, 3, 3), gl = fbm(r, 2, 2), fine = vnoise(r, 16), seam = fbm(r, 2, 3), ph = r() * 6.3;
+-  const splits = [];
+-  for (let b = 0; b < 4; b++) splits.push(r.int(0, W));
+-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+-    const k = y * S + x, yy = y + Math.sin((x / S) * Math.PI * 2 + ph) * 1.2 + Math.sin((x / S) * Math.PI * 4 + ph * 1.7) * 0.5 + 0.5;
+-    const band = Math.floor(yy / 8) & 3, v = (((yy / 8) % 1) + 1) % 1;
+-    if (v > 0.885) { t.px(x, y, seamCol(seam[k])); continue; }
+-    if (x === splits[band] && v > 0.25) { t.px(x, y, HDARK); continue; }
+-    const dome = Math.sin(Math.PI * (0.08 + 0.92 * v)), spec = Math.exp(-(((v - 0.16) / 0.1) ** 2)) * (0.35 + gl[k] * 0.75);
+-    const rib = Math.sin(((x + band * 1.5) / 4) * Math.PI * 2);
+-    t.px(x, y, gloss(CHITIN, 0.13 + dome * 0.2 + spec * 0.55 + rib * 0.045 * (1 - v) + (f[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.04));
++// the hive wall's own anatomy, the same in chitin and in flesh so the one runs on into the other: a ringed duct, a column of
++// long scutes lapping each other, a smaller hose and cables, fused side by side. soft (0..1) rounds and swells it
++function hiveWall(f, soft = 0) {
++  const F = relf(), sw = (e, i) => strand(F, Object.assign({ sway: 1.1, ph: 1.1 }, e), i), hard = 1 - soft;
++  for (let j = 0; j < N; j++) F.h[j] = 0.3 + (f[j] - 0.5) * 0.8;
++  sw({ x: 4.6, w: 8.6 + soft, h: 3.9, rings: 9, cut: 0.26 * hard, bow: 1.8, swell: 0.1 * soft }, 0);
++  sw({ x: 10.6, w: 3.6 + soft, h: 2.0 + soft * 0.4, sway: 1.5, ph: 0.6 }, 1);
++  const lens = [12, 8, 12];
++  for (let y = 0; y < S; y++) {
++    const cx = 18.2 + 1.1 * Math.sin((y / S) * Math.PI * 2 + 1.1);
++    for (let x = Math.floor(cx - 7); x <= Math.ceil(cx + 7); x++) {
++      const u = (x + 0.5 - cx) / 6.2;
++      if (Math.abs(u) >= 1) continue;
++      let v = (((y + 0.5 - 3.2 * (1 - u * u)) % S) + S) % S, n = 0;
++      while (v >= lens[n]) { v -= lens[n]; n++; }
++      const s = v / lens[n], cut = 1 - 0.55 * soft;
++      const hh = (2.3 + 1.7 * soft * 0.6 + 1.7 * cut * smooth(s * 1.25) - 1.5 * cut * smooth((s - 0.9) / 0.1)) * Math.min(1, Math.sqrt(1 - u * u) * 1.2) + (Math.abs(u) < 0.16 ? 0.5 * s * hard : 0), j = y * S + (x & W);
++      if (hh > F.h[j]) { F.h[j] = hh; F.id[j] = 2; F.v[j] = s; }
++    }
+   }
+-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { // the lip over each seam takes a little of its green
+-    const k = y * S + x, kd = ((y + 1) & W) * S + x;
+-    if (t.d[k * 4] > 3 && lum(t.get(x, y + 1)) < 30 && lum(t.get(x, y)) > 18) t.over(x, y, HGREEN, clamp((seam[kd] - 0.56) * 2.4) * 0.16);
++  sw({ x: 27.0, w: 5.0 + soft, h: 2.7, rings: 13, cut: 0.22 * hard, bow: 1.0, sway: 1.3, ph: 2.2 }, 3);
++  sw({ x: 30.7, w: 2.8 + soft * 0.6, h: 1.7, sway: 1.3, ph: 2.2 }, 4);
++  return F;
++}
++P.hollow_carapace = (t, cut) => {
++  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_carapace', +cut, chitinBays);
++  // black chitin grown like machinery, running up the wall under one lacquered skin
++  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), F = hiveWall(f);
++  hiveShade(t, F.h, (j) => gloss(CHITIN, 0.34 + (f[j] - 0.5) * 0.24 + (fine[j] - 0.5) * 0.06 + (F.id[j] === 2 ? (F.v[j] - 0.5) * 0.1 : F.id[j] < 0 ? -0.1 : 0.02)), { gl: 0.36, k: 0.7, amb: 0.3, dif: 0.74 });
++  return t;
++};
++// Great paintings: what one tile cannot hold - a duct as thick as a thigh, plates half a metre long, cables slung from one to
++// the next - is painted several blocks large, wrapping all round, and cut into the layers `name:k`, row by row. The mesher
++// picks a block's layer by where it stands (mesher_worker.js), turning a great cell left to right and sliding it up or
++// down from one bay to the next, so a long wall never repeats evenly. [blocks wide, blocks high, how many paintings];
++// flesh is the wall's own two paintings again, alive - layer for layer, so a sheet of it runs on into the chitin
++export const HIVE_BIG = Object.freeze({ hollow_carapace: [2, 4, 2], hollow_flesh: [2, 4, 2], hollow_deck: [4, 4, 1], hollow_bone: [1, 4, 1] });
++export const hiveBigNames = () => Object.entries(HIVE_BIG).flatMap(([n, [w, h, k]]) => Array.from({ length: w * h * k }, (_, i) => n + ':' + i));
++class Big {
++  constructor(w, h, r) {
++    this.w = w * S; this.hh = h * S; this.r = r; this.X = this.w - 1; this.Y = this.hh - 1;
++    const n = this.w * this.hh;
++    this.h = new Float32Array(n); this.id = new Uint8Array(n); this.v = new Float32Array(n);
++  }
++  put(x, y, h, id, v = 0) { const j = (y & this.Y) * this.w + (x & this.X); if (h > this.h[j]) { this.h[j] = h; this.id[j] = id; this.v[j] = v; } }
++  // value noise of cx x cy cells over the painting, oct octaves of it: 0..1
++  noise(cx, cy, oct = 1) {
++    const w = this.w, H = this.hh, out = new Float32Array(w * H);
++    let amp = 1, tot = 0;
++    for (let q = 0; q < oct; q++) {
++      const g = new Float32Array(cx * cy);
++      for (let i = 0; i < g.length; i++) g[i] = this.r();
++      for (let y = 0; y < H; y++) {
++        const fy = (y / H) * cy, iy = Math.floor(fy), ty = fy - iy, uy = ty * ty * (3 - 2 * ty), r0 = (iy % cy) * cx, r1 = ((iy + 1) % cy) * cx;
++        for (let x = 0; x < w; x++) {
++          const fx = (x / w) * cx, ix = Math.floor(fx), tx = fx - ix, ux = tx * tx * (3 - 2 * tx), i0 = ix % cx, i1 = (ix + 1) % cx;
++          const a = g[r0 + i0], b = g[r0 + i1], c = g[r1 + i0], d = g[r1 + i1];
++          out[y * w + x] += amp * (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy);
++        }
++      }
++      tot += amp; amp *= 0.5; cx = Math.min(w, cx * 2); cy = Math.min(H, cy * 2);
++    }
++    for (let j = 0; j < out.length; j++) out[j] /= tot;
++    return out;
++  }
++  // an upright strand: x, w (width), h (height), sway (pixels; k turns), rings (over the painting; cut 0..1 deep, bowed by
++  // bow pixels), swell (kw turns), flat, y0..y1 (a stretch of it, its ends rounded), z (raised), id
++  tube(e) {
++    const w2 = Math.PI * 2 / this.hh, y0 = e.y0 ?? 0, y1 = e.y1 ?? this.hh, part = e.y0 !== undefined;
++    for (let y = y0; y < y1; y++) {
++      const cx = e.x + (e.sway || 0) * Math.sin(y * w2 * (e.k || 1) + (e.ph || 0)), hw = (e.w / 2) * (1 + (e.swell || 0) * Math.sin(y * w2 * (e.kw || 1) + (e.pw || 0)));
++      const end = part ? Math.min(1, Math.min(y + 0.5 - y0, y1 - y - 0.5) / (e.er || 3)) : 1, ek = part ? Math.sqrt(1 - (1 - end) ** 2) : 1;
++      const lift = (e.z || 0) + (e.wz ? e.wz * Math.cos(y * w2 * (e.k || 1) + (e.ph || 0)) : 0);
++      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
++        const u = (x + 0.5 - cx) / hw;
++        if (u <= -1 || u >= 1) continue;
++        let q = Math.sqrt(1 - u * u), v = 0;
++        if (e.flat) q = Math.min(1, q * (1 + e.flat));
++        let h = e.h * q;
++        if (e.rings) { const yy = ((y + 0.5 + (e.bow || 0) * u * u) * e.rings) / this.hh; v = yy - Math.floor(yy); h *= 1 - (e.cut ?? 0.3) * (0.5 + 0.5 * Math.cos(v * Math.PI * 2)); }
++        this.put(x, y, h * ek + lift, e.id, v);
++      }
++    }
+   }
+-  return t;
+-};
+-P.hollow_carapace_top = (t) => { // the same chitin from above: domed plates of every shape, glossy, ringed with growth ribs
+-  const r = t.r, L = cellsLayout(r, 3, 1.15, 0.8), d = edgeDist(L.id, 5), f = fbm(r, 3, 3), seam = fbm(r, 2, 3);
+-  const h = new Float32Array(N);
+-  for (let k = 0; k < N; k++) h[k] = L.id[k] < 0 ? 0 : smooth(Math.min(1, d[k] / 4));
+-  const lit = relief(h, { light: 1.7, shadow: 0.45, cavity: 0.5, len: 2 });
+-  const tone = L.pieces.map(() => (r() - 0.5) * 0.1);
+-  for (let k = 0; k < N; k++) {
+-    const x = k & W, y = k >> 5, p = L.id[k];
+-    if (p < 0) { t.px(x, y, seamCol(seam[k])); continue; }
+-    const pc = L.pieces[p];
+-    let dx = x + 0.5 - pc.cx, dy = y + 0.5 - pc.cy;
+-    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
+-    const spec = Math.max(0, lit[k] - 0.04) ** 1.3 * 1.5;
+-    t.px(x, y, gloss(CHITIN, 0.17 + tone[p] + h[k] * 0.12 + lit[k] * 0.3 + spec + Math.sin(Math.hypot(dx, dy) * 1.5) * 0.03 + (f[k] - 0.5) * 0.08));
++  // a column of long scutes lapping each other: lens (pixels, adding up to the painting's height), the lower edge bowed
++  scutes(e) {
++    const w2 = Math.PI * 2 / this.hh, n = e.lens.length;
++    for (let y = 0; y < this.hh; y++) {
++      const cx = e.x + (e.sway || 0) * Math.sin(y * w2 + (e.ph || 0)), hw = e.w / 2;
++      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
++        const u = (x + 0.5 - cx) / hw;
++        if (u <= -1 || u >= 1) continue;
++        let v = (((y + 0.5 - e.bow * (1 - u * u)) % this.hh) + this.hh) % this.hh, i = 0;
++        while (i < n - 1 && v >= e.lens[i]) { v -= e.lens[i]; i++; }
++        const L = e.lens[i], s = v / L, tip = (L - v) / 2.6;
++        const h = e.h * (0.52 + 0.48 * smooth(s * 1.2)) * Math.min(1, Math.sqrt(1 - u * u) * 1.25) * (tip < 1 ? 0.55 + 0.45 * smooth(tip) : 1)
++          + (Math.abs(u) < 0.1 ? 0.7 * smooth(s * 2) : 0) - 0.22 * (0.5 + 0.5 * Math.cos(((v - 3 * u * u) / 3.7) * Math.PI * 2)) * smooth(s * 3);
++        this.put(x, y, h, e.id, s);
++      }
++    }
++  }
++  // a cable slung from (x0, y0) to (x1, y1), sagging: r thick, lying at height z
++  sling(x0, y0, x1, y1, sag, r, z, id) {
++    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2 + sag * 3);
++    for (let i = 0; i <= n; i++) {
++      const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t), zz = z * smooth(Math.min(t, 1 - t) * 6 + 0.25);
++      for (let b = Math.floor(y - r); b <= Math.ceil(y + r); b++) for (let a = Math.floor(x - r); a <= Math.ceil(x + r); a++) {
++        const d2 = (a + 0.5 - x) ** 2 + (b + 0.5 - y) ** 2;
++        if (d2 < r * r) this.put(a, b, zz + Math.sqrt(r * r - d2), id, t * n / 6 % 1);
++      }
++    }
++  }
++  // a plate: a rounded box with a bevel, curved across like a shield (cv), ribbed across its height (ribs: how many)
++  plate(x0, y0, x1, y1, e) {
++    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, R = e.r ?? 5, B = e.b ?? 2.4;
++    for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) {
++      const ax = Math.abs(x + 0.5 - cx), ay = Math.abs(y + 0.5 - cy), qx = ax - hx + R, qy = ay - hy + R;
++      const d = -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R);        // inside: how far from its edge
++      if (d <= 0) continue;
++      const u = ax / hx, s = (y + 0.5 - y0) / (y1 - y0);
++      let h = (e.z || 0) + e.h * (1 - (e.cv ?? 0.4) * u * u) * smooth(Math.min(1, d / B) * 0.8 + 0.2);
++      let v = 0;
++      if (e.ribs && d > B) { const q = (s + 0.05 * (1 - u * u) * (e.bow ?? 1)) * e.ribs; v = q - Math.floor(q); h += (e.rh ?? 1) * (Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)) - 0.55) * smooth((d - B) / 2.5); }
++      if (e.keel && u < 0.09) h += e.keel;
++      this.put(x, y, h, e.id, v);
++    }
++  }
++  // a flat-headed bolt
++  stud(x, y, r, z, id = 6) {
++    for (let b = Math.floor(y - r); b <= Math.ceil(y + r); b++) for (let a = Math.floor(x - r); a <= Math.ceil(x + r); a++) {
++      const d = Math.hypot(a + 0.5 - x, b + 0.5 - y);
++      if (d < r) this.put(a, b, z + 1.3 * Math.min(1, (r - d) / 0.9), id, 0);
++    }
++  }
++}
++const _big = new Map();
++// a great painting's cut k: its layers painted once, handed out one by one
++function bigCut(t, name, k, make) {
++  let P0 = _big.get(name);
++  if (!P0) _big.set(name, P0 = make());
++  const [w, h, n] = HIVE_BIG[name.split('/')[0]], q = ((k % (w * h * n)) + w * h * n) % (w * h * n), pic = P0[Math.floor(q / (w * h))], c = q % w, r = Math.floor((q % (w * h)) / w), Wp = w * S;
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
++    const i = ((r * S + y) * Wp + c * S + x) * 3, j = (y * S + x) * 4;
++    t.d[j] = pic[i]; t.d[j + 1] = pic[i + 1]; t.d[j + 2] = pic[i + 2]; t.d[j + 3] = 255;
+   }
+   return t;
+-};
+-P.hollow_bone = (t) => { // pale ribs fused in rows, like a ribcage turned to stone: each rounded and finely ridged, dark crevices between
+-  const r = t.r, warp = fbm(r, 2, 2), f = fbm(r, 2, 3), streak = vnoise(r, 16, 0.25, 2), phase = r() * 6.3;
++}
++// one great relief lit: rgb bytes
++function bigLit(B, alb, o) {
++  const out = new Uint8ClampedArray(B.w * B.hh * 3);
++  shadeField(B.h, B.w, B.hh, alb, o, (k, r, g, b) => { out[k * 3] = r; out[k * 3 + 1] = g; out[k * 3 + 2] = b; });
++  return out;
++}
++// what every bay of the wall shares along its edges, so any two stand side by side whichever way they are turned or slid: a
++// groove with one straight cable in it
++const bayEdge = (B) => B.tube({ x: 0, w: 3.6, h: 1.7, id: 2 });
++// the wall's two bays. The first, the service bay: a great ringed duct gripped by collars, a twisted pair, a column of
++// scutes, a hose, a stack of fins, cables slung across them
++function wallBay0(r) {
++  const B = new Big(2, 4, r), f = B.noise(4, 8, 3);
++  for (let j = 0; j < f.length; j++) B.h[j] = 0.2 + (f[j] - 0.5) * 0.9;
++  bayEdge(B);
++  B.tube({ x: 12, w: 17, h: 6, rings: 21, cut: 0.24, bow: 2.6, sway: 1.1, ph: 0.4, id: 1 });
++  B.tube({ x: 24.2, w: 4, h: 2.4, sway: 1.7, k: 3, wz: 0.8, id: 2 });
++  B.tube({ x: 24.2, w: 3.6, h: 2.4, sway: 1.7, k: 3, ph: Math.PI, wz: 0.8, id: 2 });
++  B.scutes({ x: 38.5, w: 20, h: 5.2, bow: 4.6, lens: [25, 16, 31, 19, 22, 15], sway: 0.9, ph: 2, id: 3 });
++  B.tube({ x: 52, w: 5.4, h: 3.2, rings: 34, cut: 0.2, bow: 1, sway: 0.8, ph: 2.6, id: 4 });
++  for (let i = 0; i < 9; i++) B.plate(55.6, 18 + i * 5, 62.4, 21.2 + i * 5, { h: 2.6, r: 1.2, b: 1, cv: 0.2, id: 5 });
++  B.tube({ x: 59, w: 5, h: 2, y0: 70, y1: 112, er: 4, rings: 9, cut: 0.35, id: 4 });
++  for (const y of [34, 101]) {                                                       // the collars, bolted
++    B.tube({ x: 12, w: 20.5, h: 7.4, y0: y, y1: y + 8, er: 2, flat: 0.35, id: 6 });
++    B.stud(5.6, y + 4, 1.7, 5.6); B.stud(18.4, y + 4, 1.7, 5.6);
++  }
++  B.plate(47.5, 60, 62, 67, { h: 4.4, r: 2, b: 1.6, cv: 0.3, id: 6 }); B.stud(51, 63.5, 1.4, 4.2); B.stud(58.5, 63.5, 1.4, 4.2);
++  B.sling(20, 39, 51, 27, 17, 1.7, 5.4, 2); B.sling(21, 40, 52, 61, 13, 1.3, 5.2, 2); B.sling(21, 106, 58, 113, 10, 1.6, 5, 2);
++  return { B, f };
++}
++// the second, the plated bay: two smooth tendons with shields between them, ribbed across like a breastplate, each lapped
++// over the next, a pair of cables slung in the gaps
++function wallBay1(r) {
++  const B = new Big(2, 4, r), f = B.noise(4, 8, 3), fib = B.noise(32, 6);
++  for (let j = 0; j < f.length; j++) B.h[j] = 0.2 + (f[j] - 0.5) * 0.8;
++  bayEdge(B);
++  B.tube({ x: 8.5, w: 11, h: 4.6, swell: 0.12, kw: 2, sway: 0.7, id: 7 });
++  B.tube({ x: 55.5, w: 11, h: 4.6, swell: 0.12, kw: 3, pw: 1.4, sway: 0.7, ph: 2, id: 7 });
++  for (let j = 0; j < f.length; j++) if (B.id[j] === 7) B.h[j] += (fib[j] - 0.5) * 1.1;
++  B.tube({ x: 17, w: 4, h: 2.2, rings: 40, cut: 0.3, id: 4 }); B.tube({ x: 47, w: 4, h: 2.2, id: 2 });
++  for (let y = 0; y < 128; y += 4) B.plate(20, y, 44, y + 3, { h: 1.5, r: 1, b: 1, cv: 0.3, id: 2 });       // the ribs behind them, seen in the gaps
++  B.plate(16.5, 3, 47.5, 49, { h: 5.4, z: 0.4, r: 7, b: 3, cv: 0.45, ribs: 8, rh: 1.1, keel: 0.7, id: 3 });
++  B.plate(18.5, 61, 45.5, 88, { h: 4.8, z: 0.4, r: 6, b: 2.6, cv: 0.45, ribs: 5, rh: 1.1, id: 3 });
++  B.plate(17.5, 97, 46.5, 125, { h: 5.2, z: 0.4, r: 7, b: 3, cv: 0.45, ribs: 5, rh: 1.1, keel: 0.7, id: 3 });
++  for (const [x, y] of [[21, 7.5], [43, 7.5], [21.5, 44], [42.5, 44], [22.5, 65], [41.5, 65], [22, 101.5], [42, 101.5]]) B.stud(x, y, 1.6, 4.2);
++  B.sling(9, 50, 55, 48, 8, 1.9, 4.4, 2); B.sling(9, 53, 55, 53, 6, 1.3, 4, 2); B.sling(9, 92, 55, 86, 9, 1.7, 4.2, 2);
++  for (const [x, y] of [[8.5, 50], [55.5, 49], [8.5, 91], [55.5, 86]]) B.tube({ x, w: 12.4, h: 5.6, y0: y - 3, y1: y + 4, er: 1.6, flat: 0.3, id: 6 });
++  return { B, f };
++}
++let _bays = null;
++const wallBays = () => _bays || (_bays = [wallBay0(rng('hive:bay0')), wallBay1(rng('hive:bay1'))]);
++const RUBBER = R('#050403', '#0d0b09', '#171310', '#231c17', '#33291f', '#4a3b2c', '#6a563f', '#8f7859');
++// chitin: black-green where it is plate, browner where it is hose and cable, worn paler along what stands proudest
++function chitinBays() {
++  return wallBays().map(({ B, f }) => {
++    const fine = B.noise(64, 128), big = B.noise(2, 4, 2);
++    return bigLit(B, (j) => {
++      const id = B.id[j], v = 0.33 + (f[j] - 0.5) * 0.26 + (big[j] - 0.5) * 0.14 + (fine[j] - 0.5) * 0.06 + clamp((B.h[j] - 4.6) / 5) * 0.12;
++      if (id === 2 || id === 4) return gloss(RUBBER, v + 0.06);
++      if (id === 6) return mixc(gloss(CHITIN, v + 0.06), gloss(RUBBER, v + 0.1), 0.45);
++      if (id === 0) return mul(gloss(RUBBER, v - 0.06), 0.9);
++      return gloss(CHITIN, v + (id === 3 ? (B.v[j] - 0.5) * 0.07 : 0));
++    }, { gl: 0.34, k: 0.62, amb: 0.3, dif: 0.74 });
++  });
++}
++// the same bays alive: hoses arteries, plates bellies of dark muscle with their fibres lengthwise, a skin taut over it all
++function fleshBays() {
++  const RD = C('#4c161c'), DK = C('#15070a'), PL = C('#7a4a4c'), VN = C('#291022');
++  return wallBays().map(({ B, f }) => {
++    const F = new Big(2, 4, B.r), fib = F.noise(32, 5), fine = F.noise(64, 128), b1 = blurBig(B.h, B.w, B.hh, 1), b2 = blurBig(B.h, B.w, B.hh, 3);
++    for (let j = 0; j < F.h.length; j++) F.h[j] = b1[j] * 0.3 + b2[j] * 0.75 + (fib[j] - 0.5) * 0.9;
++    return bigLit(F, (j) => {
++      let c = mixc(DK, RD, smooth(clamp(F.h[j] / 5) * 1.35));
++      c = mixc(c, PL, clamp((fib[j] - 0.62) * 1.6) * 0.45);
++      if (B.id[j] === 2) c = mixc(c, VN, 0.6);
++      return mul(c, 0.94 + (f[j] - 0.5) * 0.55 + (fine[j] - 0.5) * 0.1);
++    }, { gl: 0.2, p: 22, sc: [255, 206, 200], k: 0.66, amb: 0.3, dif: 0.74 });
++  });
++}
++// the floor and the vaults: the segmented back of something vast, four blocks across - down its middle broad bands lapping
++// each other like a lobster's tail, from each band a pair of ribs swept out and back over the flanks to a bolted keel, a
++// hose in the furrow on either side; satin black, low, so nothing on it trips the eye
++function deckBig() {
++  const r = rng('hive:deck'), B = new Big(4, 4, r), w = B.w, H = B.hh, f = B.noise(8, 8, 3), big = B.noise(3, 3, 2), fine = B.noise(128, 128), wob = B.noise(6, 6, 2), wx = B.noise(4, 4, 2);
++  const lens = [23, 14, 27, 17, 12, 21, 14], tone = lens.map(() => r()), n = lens.length, seg = new Uint8Array(w * H), mid = 45, half = 38;
++  // one long back of lapping plates, no two of a length, and beside it a hollow where hoses and a chain of small joints run
++  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
++    const j = y * w + x, sx = x + 0.5 - mid - (wx[j] - 0.5) * 5, u = Math.abs(sx);
++    B.h[j] = 0.1 + (f[j] - 0.5) * 0.7;
++    if (u >= half) continue;
++    // each plate's edge bows back over the next, a little askew, and dips where the keel runs
++    const t = u / half, back = 9 * (1 - t * t) - sx * 0.05 - 1.6 * Math.exp(-((u / 3.2) ** 2)) + (wob[j] - 0.5) * 3.4;
++    let v = (((y + 0.5 - back) % H) + H) % H, i = 0;
++    while (i < n - 1 && v >= lens[i]) { v -= lens[i]; i++; }
++    const L = lens[i], s = v / L, edge = (L - v) / 1.8, dome = Math.sqrt(1 - t ** 4);
++    seg[j] = i;
++    let h = 0.9 + 1.9 * dome + 1.35 * s;
++    if (edge < 1) h -= 1.5 * (1 - edge);
++    if (L > 16) h -= 0.34 * Math.exp(-(((v - L * 0.42) / 0.9) ** 2)) + 0.34 * Math.exp(-(((v - L * 0.42 - 3.4) / 0.9) ** 2));       // two growth lines on the long ones
++    h += 0.75 * Math.exp(-((u / 1.9) ** 2)) * smooth(s * 2) - 0.4 * Math.exp(-(((u - half * 0.62) / 1.2) ** 2)) * smooth(s * 3) * smooth(edge);        // the keel, and a seam down each side
++    B.put(x, y, h * smooth(0.2 + (half - u) / 2.6), 3, s);
++  }
++  B.tube({ x: 90, w: 8.5, h: 2.5, rings: 34, cut: 0.26, bow: 1.6, sway: 1.2, k: 1, id: 4 });                              // the ribbed hose
++  B.tube({ x: 99.5, w: 5, h: 1.9, sway: 1.2, k: 1, ph: 0.3, id: 2 });
++  B.tube({ x: 105.5, w: 4, h: 1.7, sway: 1.4, k: 2, ph: 1.2, id: 2 });
++  for (let k = 0; k < 11; k++) {                                                                                        // the chain of joints: small plates, each a little turned
++    const y0 = (k * H) / 11, l = H / 11, e = 0.85 + r() * 0.3;
++    for (let y = Math.floor(y0); y < y0 + l; y++) for (let x = 109; x < 127; x++) {
++      const a = (y + 0.5 - y0 - l / 2) / (l / 2 - 0.4), c = (x + 0.5 - 118) / (8.2 * e), q = Math.max(Math.abs(c) ** 2.6 + Math.abs(a) ** 2.6, 0);
++      if (q < 1) B.put(x, y, 0.4 + 2.2 * Math.min(1, (1 - q) * 2.2) - 0.55 * Math.exp(-((c / 0.16) ** 2)) + 0.4 * a, 5, a);
++    }
++  }
++  for (const [x0, y0, x1, y1] of [[84, 14, 126, 22], [82, 71, 112, 78], [97, 101, 127, 95]]) B.sling(x0, y0, x1, y1, 3, 1.5, 2.2, 2);        // ties across the hollow
++  return [bigLit(B, (j) => {
++    const id = B.id[j], v = 0.24 + (f[j] - 0.5) * 0.2 + (big[j] - 0.5) * 0.16 + (tone[seg[j]] - 0.5) * 0.08 + (fine[j] - 0.5) * 0.04;
++    if (id === 2 || id === 4) return gloss(RUBBER, v + 0.05);
++    if (id === 0) return mul(gloss(RUBBER, v), 0.6);
++    return mixc(gloss(CHITIN, v), gloss(RUBBER, v), id === 5 ? 0.45 : 0.2);
++  }, { gl: 0.55, p: 34, k: 0.85, amb: 0.34, dif: 0.62, ao: 0.85, floor: 0.06 })];       // (polished: dark, and bright only where an edge catches the light)
++}
++// a spine four blocks tall: eight vertebrae, no two alike - one cracked with a rib snapped short, two grown together under a
++// callus - their ribs sinking into the wall on both sides
++function boneBig() {
++  const r = rng('hive:bone'), B = new Big(1, 4, r), w = B.w, H = B.hh, f = B.noise(2, 8, 3), fib = B.noise(16, 16), fine = B.noise(32, 128), ta = B.noise(4, 32, 2);
++  const L = [17, 15, 18, 14, 16, 19, 14, 15], n = L.length, crack = 2, fused = 5;
++  let top = 0;
++  const vs = L.map((l, i) => { const c = top + l / 2; top += l; return { c, l, k: 0.92 + r() * 0.2, ln: 0.86 + r() * 0.3, rn: 0.86 + r() * 0.3, i }; });
++  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
++    const j = y * w + x, side = x + 0.5 < 16 ? 0 : 1, u = Math.abs(x + 0.5 - 16);
++    let h = 0.4 + (f[j] - 0.5) * 0.9 + (fib[j] - 0.5) * 0.6, m = 0;
++    const put = (q, i) => { if (q > h) { h = q; m = i; } };
++    for (const q of vs) {
++      let V = y + 0.5 - q.c;
++      if (V > H / 2) V -= H; if (V < -H / 2) V += H;
++      if (V < -q.l || V > q.l * 1.6) continue;
++      const hl = q.l / 2, len = side ? q.rn : q.ln, sink = 1 - smooth((u - 11.5 * len) / 3.6);
++      const back = (V - hl + 0.4 - 0.042 * u * u) / 2.3;                                       // an older pair of ribs behind, half a joint lower
++      if (back > -1 && back < 1) put(1.5 * Math.sqrt(1 - back * back) * sink, 1);
++      const snapped = q.i === crack && side === 0;
++      const ry = -hl + 1.6 + 0.03 * Math.max(0, u - 4) ** 2.25, rw = (3.5 - u * 0.03) * (q.l / 16), qq = (V - ry) / rw;
++      if (u > 4 && qq > -1 && qq < 1 && !(snapped && u > 7.6 + ta[j] * 3)) put(((3.3 - u * 0.035) * Math.min(1, 1.25 * Math.sqrt(1 - qq * qq)) - 0.3 * Math.exp(-(((qq - 0.1) / 0.22) ** 2))) * sink + (snapped && u > 6 ? 0.5 : 0), 2);
++      const e = Math.abs(V), half = (6.2 + 2.3 * smooth((e - hl * 0.3) / (hl * 0.33))) * q.k, uu = u / half;
++      if (e < hl - 1.4 && uu < 1) put((3.2 + 1.1 * smooth((e - hl * 0.33) / 2)) * Math.min(1, 1.12 * Math.sqrt(1 - uu * uu)) * (1 - 0.35 * smooth((e - hl + 2.4) / 1)), 3);
++      if (V >= hl - 1.4 && V < hl + 1.4 && u < 6.6) put((q.i === fused ? 3.7 : 2.2) * Math.sqrt(1 - (u / 6.6) ** 2), q.i === fused ? 3 : 4);          // the disc, or the callus
++      if (q.i === fused && Math.abs(V - hl) < 5 && Math.hypot((u - 6.5) / 3.4, (V - hl) / 5) < 1) put(3.4 * Math.sqrt(1 - Math.hypot((u - 6.5) / 3.4, (V - hl) / 5) ** 2) + 0.6, 3);
++      if (e < hl - 2 && u < 1.3) put(4.6 - u * 0.5 - 0.35 * smooth((3 - e) / 3), 3);                          // a low keel down it
++    }
++    B.h[j] = h; B.id[j] = m;
++  }
++  // the crack: one line that wanders down through the broken vertebra
++  { const q = vs[crack]; let x = 12 + r() * 2; for (let y = Math.ceil(q.c - q.l / 2 + 1); y < q.c + q.l / 2 - 1; y++) { const x0 = Math.floor(x); x += (r() - 0.32) * 2.6; const x1 = Math.floor(clamp(x, 9, 22)); for (let a = Math.min(x0, x1); a <= Math.max(x0, x1); a++) { const j = y * w + a; if (B.id[j] === 3) { B.h[j] *= 0.55; B.id[j] = 5; } } } }
++  const IV = C('#d8cfba'), TB = C('#877b66'), DP = C('#2e2720'), DS = C('#272321'), tone = vs.map(() => r());
++  const lit = bigLit(B, (j) => {
++    const id = B.id[j];
++    if (id === 5) return mul(DP, 0.8);
++    if (id === 0) return mul(DS, 0.8 + f[j] * 0.5);
++    let k = 0, acc = 0; const y = Math.floor(j / w);
++    while (k < n - 1 && y >= acc + L[k]) { acc += L[k]; k++; }
++    const v = clamp(B.h[j] / 4.6 + (fib[j] - 0.5) * 0.3 + (f[j] - 0.5) * 0.5 - (id === 4 ? 0.3 : 0) - (id === 1 ? 0.08 : 0) + (tone[k] - 0.5) * 0.36);
++    return mul(mixc(mixc(DP, TB, clamp(v * 2)), IV, smooth((v - 0.3) / 0.6)), 0.94 + (fine[j] - 0.5) * 0.14);
++  }, { gl: 0.12, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.27, dif: 0.68, floor: 0.07 });
++  for (let i = 0; i < 34; i++) { const x = Math.floor(r() * w), y = Math.floor(r() * H), j = y * w + x; if (B.id[j] >= 1 && B.id[j] < 5) { const q = 0.5 + r() * 0.2; lit[j * 3] *= q; lit[j * 3 + 1] *= q; lit[j * 3 + 2] *= q; } }     // pores
++  return [lit];
++}
++P.hollow_carapace_top = (t) => { // the same chitin from above and below: broad ribs side by side, each lapped by the next, a cord sunk between
++  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), wob = vnoise(r, 2), h = new Float32Array(N), id = new Uint8Array(N);
+   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+-    const k = y * S + x;
+-    const yy = y + Math.sin((x / S) * Math.PI * 2 + phase) * 0.8 + (warp[k] - 0.5) * 1.7;
+-    const ph = (((yy / 8) % 1) + 1) % 1, prof = Math.sin(ph * Math.PI);
+-    if (prof < 0.33) { t.px(x, y, mixc(C('#352c21'), C('#5a4d3c'), prof / 0.33)); continue; }
+-    const v = 0.24 + prof * 0.62 - Math.max(0, ph - 0.5) * 0.9 + (f[k] - 0.5) * 0.2 + (streak[k] - 0.5) * 0.16;
+-    t.px(x, y, HBONE[Math.max(0, Math.min(HBONE.length - 1, Math.round(clamp(v) * (HBONE.length - 1) + dith(x, y) * 0.45)))]);
++    const k = y * S + x, v = (((y + 0.5 + (wob[k] - 0.5) * 3 + 0.9 * Math.sin((x / S) * Math.PI * 2)) % S) + S) % S;
++    const n = v < 13 ? 0 : 1, l = n ? 19 : 13, q = (n ? v - 13 : v) / l, u = q * 2 - 1;
++    id[k] = n;
++    h[k] = 0.3 + 2.6 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) + 0.7 * q - 0.35 * Math.exp(-(((q - 0.62) / 0.05) ** 2)) + (f[k] - 0.5) * 0.7;
++    if (Math.abs(u) > 0.94) { h[k] = 0.9 - 0.4 * Math.cos((x / 4) * Math.PI * 2); id[k] = 2; }
++  }
++  return hiveShade(t, h, (k) => (id[k] === 2 ? gloss(RUBBER, 0.42) : mixc(gloss(CHITIN, 0.32 + (f[k] - 0.5) * 0.24 + (fine[k] - 0.5) * 0.06), gloss(RUBBER, 0.34), 0.25)), { gl: 0.28, k: 0.7, amb: 0.32, dif: 0.66 });
++};
++P.hollow_bone = (t, cut) => {
++  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_bone', +cut, boneBig);
++  // bone as a spine grows it: broad low vertebrae one on the other up the middle, waisted between their end
++  // plates; from each joint a pair of ribs sweeping out and down to knit with the next spine's, a second, older layer of
++  // them sunk in the sinew behind; ivory where it is worn, tobacco where it sinks
++  const r = t.r, f = fbm(r, 2, 3), fib = vnoise(r, 16, 1, 0.25), fine = vnoise(r, 16), h = new Float32Array(N), id = new Uint8Array(N);
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
++    const j = y * S + x, u = Math.abs(x + 0.5 - 16);
++    let H = 0.4 + (f[j] - 0.5) * 0.8 + (fib[j] - 0.5) * 0.5, m = 0;
++    const put = (q, i) => { if (q > H) { H = q; m = i; } };
++    for (let n = -1; n <= 2; n++) {
++      const V = y + 0.5 - n * 16 - 8;                                      // from this vertebra's middle, down
++      const back = (V - 7.6 - 0.042 * u ** 2) / 2.4;                        // the older ribs behind, half a joint lower
++      if (back > -1 && back < 1) put(1.35 * Math.sqrt(1 - back * back), 1);
++      const ry = -6.4 + 0.03 * Math.max(0, u - 4) ** 2.25, rw = 3.5 - u * 0.03, q = (V - ry) / rw;     // the ribs, thick and flat-backed
++      if (u > 4 && q > -1 && q < 1) put((3.0 - u * 0.035) * Math.min(1, 1.25 * Math.sqrt(1 - q * q)) - 0.3 * Math.exp(-(((q - 0.1) / 0.22) ** 2)), 2);
++      const e = Math.abs(V), half = 6.2 + 2.3 * smooth((e - 2.4) / 2.6), q2 = u / half;                 // the body: twice as broad as it is tall
++      if (e < 6.6 && q2 < 1) put((3.2 + 1.1 * smooth((e - 2.6) / 2)) * Math.min(1, 1.12 * Math.sqrt(1 - q2 * q2)) * (1 - 0.35 * smooth((e - 5.6) / 1)), 3);
++      if (e >= 6.6 && e < 9.4 && u < 6.6) put(2.2 * Math.sqrt(1 - (u / 6.6) ** 2), 4);                     // the disc between two
++      if (e < 6 && u < 1.3) put(4.6 - u * 0.5 - 0.35 * smooth((3 - e) / 3), 3);                             // a low keel down it
++    }
++    h[j] = H; id[j] = m;
+   }
+-  for (const [x, y] of scatter(r, 6)) { if (lum(t.get(x, y)) < 110) continue; t.pw(x, y, C('#5c5140')); t.over(x + 1, y + 1, HBONE[7], 0.5); }
++  const IV = C('#d8cfba'), TB = C('#877b66'), DP = C('#2e2720'), DS = C('#272321');
++  hiveShade(t, h, (j) => {
++    if (id[j] === 0) return mul(DS, 0.8 + f[j] * 0.5);
++    const w = clamp(h[j] / 4.6 + (fib[j] - 0.5) * 0.3 + (f[j] - 0.5) * 0.5 - (id[j] === 4 ? 0.3 : 0) - (id[j] === 1 ? 0.08 : 0));
++    return mul(mixc(mixc(DP, TB, clamp(w * 2)), IV, smooth((w - 0.3) / 0.6)), 0.94 + (fine[j] - 0.5) * 0.14);
++  }, { gl: 0.12, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.27, dif: 0.68, floor: 0.07 });
++  for (const [x, y, z] of scatter(r, 9)) { const X = Math.floor(x), Y = Math.floor(y); if (id[Y * S + X] < 1) continue; t.mul(X, Y, 0.5 + z * 0.2); }      // pores
+   return t;
+ };
+-P.hollow_bone_top = (t) => { // the ribs cut across: rings of compact bone round spongy marrow, a dark marrow hole in each, a pale matrix between
+-  const r = t.r, pts = [];
+-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) pts.push([(i + 0.5 + (j % 2) * 0.5) * 16 + (r() - 0.5) * 2, (j + 0.5) * 16 + (r() - 0.5) * 2, r()]);
+-  const w = worleyPts(pts), pore = worley(r, 10, 0.9), f = fbm(r, 3, 2);
+-  for (let k = 0; k < N; k++) {
+-    const x = k & W, y = k >> 5, p = w.pts[w.id[k]];
+-    let dx = x + 0.5 - p[0], dy = y + 0.5 - p[1];
+-    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
+-    const d = Math.hypot(dx, dy), R0 = 6 + p[2] * 1.3, hole = 1.5 + p[2] * 0.8, lit = (-dx - dy) / (R0 * 2.8);
+-    let c;
+-    if (w.f2[k] - w.f1[k] < 1) c = C('#4a4032');
+-    else if (d < hole) c = mixc(C('#241a14'), C('#5a4634'), clamp(d / hole));                                        // the marrow
+-    else if (d < R0 - 1.4) c = pore.f1[k] < 1.15 ? C('#6a5e48') : HBONE[Math.max(1, Math.min(5, Math.round(3 + lit * 3 + (f[k] - 0.5) * 2 + dith(x, y) * 0.5)))];
+-    else if (d < R0) c = HBONE[Math.max(3, Math.min(7, Math.round(5.5 + lit * 4 + dith(x, y) * 0.4)))];             // the compact rim
+-    else c = HBONE[Math.max(0, Math.min(5, Math.round(2.2 + (f[k] - 0.5) * 3 - (d - R0) * 0.15 + dith(x, y) * 0.5)))];
+-    t.px(x, y, c);
++P.hollow_bone_top = (t) => { // the bone from above and below: ribs lying side by side in their sinew, bowed, worn and pitted
++  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 3, 1, 5), pore = worley(r, 6, 0.95), wob = vnoise(r, 2), h = new Float32Array(N), nr = new Float32Array(N), tone = [r(), r(), r(), r()], ed = [0, 9, 17, 24, 32];
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
++    const k = y * S + x, v = (((y + 0.5 + (wob[k] - 0.5) * 2 + 2.2 * Math.cos((x / S) * Math.PI * 2)) % S) + S) % S, i = v < 9 ? 0 : v < 17 ? 1 : v < 24 ? 2 : 3, q = (v - ed[i]) / (ed[i + 1] - ed[i]), u = Math.min(1, Math.abs(q * 2 - 1) * 1.16);
++    h[k] = 0.3 + 3 * Math.sqrt(Math.max(0, 1 - u * u)) + (fib[k] - 0.5) * 0.35;
++    nr[k] = (tone[i] - 0.5) * 0.2;
+   }
+-  return t;
++  const IV = C('#c4b492'), TB = C('#7c6747'), DP = C('#33271b');
++  return hiveShade(t, h, (k) => { const v = clamp(h[k] / 4.4 + nr[k] + (f[k] - 0.5) * 0.34 - (pore.f1[k] < 0.8 ? 0.22 : 0)); return mixc(mixc(DP, TB, clamp(v * 2)), IV, smooth((v - 0.45) / 0.55)); },
++    { gl: 0.1, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.3, dif: 0.6, floor: 0.1 });
+ };
+-P.hollow_flesh = (t) => { // a living wall: dark red-purple tissue in soft swollen lobes, veined, glistening where the lobes catch the light
++const fleshLobes = (t) => { // a living wall: dark red-purple tissue in soft swollen lobes, veined, glistening where the lobes catch the light
+   const r = t.r, w = worley(r, 5, 0.9), f = fbm(r, 3, 4), fine = vnoise(r, 16);
+   const h = new Float32Array(N), v = new Float32Array(N);
+   for (let k = 0; k < N; k++) h[k] = (1 - smooth(w.f1[k] / 5.5)) * 0.7 + f[k] * 0.4;
+@@ -4005,6 +4359,22 @@ P.hollow_flesh = (t) => { // a living wall: dark red-purple tissue in soft swoll
+   for (let k = 0; k < N; k++) if (lit[k] > 0.3 && h[k] > 0.5 && fine[k] > 0.5 && !vein.m[k]) t.over(k & W, k >> 5, C('#ffd2de'), 0.7);   // wet glints
+   return t;
+ };
++P.hollow_flesh = (t, cut) => {
++  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_flesh', +cut, fleshBays);
++  // the same wall where it is still alive: its ducts arteries, its scutes bundles of dark red muscle, fibred along
++  // their length, a vein or two over them, taut and half wet
++  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16), F = hiveWall(f, 1);
++  const vein = branches(r, { n: 2, len: 26, wiggle: 0.35, fork: 0.12, a: Math.PI / 2 });
++  for (let j = 0; j < N; j++) { F.h[j] += (fib[j] - 0.5) * 1.0; if (vein.m[j]) F.h[j] += 0.6; }
++  const RD = C('#641a24'), DK = C('#1c080d'), PL = C('#94595e'), VN = C('#30122a');
++  hiveShade(t, F.h, (j) => {
++    let c = mixc(DK, RD, smooth(clamp(F.h[j] / 4.2) * 1.4));
++    c = mixc(c, PL, clamp((fib[j] - 0.66) * 1.5) * 0.45);
++    if (vein.m[j]) c = mixc(c, VN, 0.65);
++    return mul(c, 0.92 + (f[j] - 0.5) * 0.5 + (fine[j] - 0.5) * 0.1);
++  }, { gl: 0.22, p: 24, sc: [255, 206, 200], k: 0.7, amb: 0.28, dif: 0.76 });
++  return t;
++};
+ P.hollow_resin = (t) => { // amber resin, half clear: a slow swirl of honey and rust, bubbles caught in it, dark threads of root
+   const r = t.r, f = fbm(r, 2, 4), sw = fbm(r, 3, 3);
+   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+@@ -4025,7 +4395,26 @@ P.hollow_resin = (t) => { // amber resin, half clear: a slow swirl of honey and
+   }
+   return t;
+ };
+-P.hollow_deck = (t) => { hiveDeck(t); return t; };
++P.hollow_deck = (t, cut) => {
++  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_deck', +cut, deckBig);
++  // the deck where it is a step, a slab or a thing's plinth: everything runs along it - a broad polished lip, two cables
++  // lying in the hollow under it, two laminae lapping over the next lip. No joint crosses them: it is drawn out, not laid
++  const r = t.r, f = fbm(r, 2, 3), fine = vnoise(r, 16), h = new Float32Array(N), z = new Uint8Array(N), ph = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28], turn = Math.PI * 2 / S;
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
++    const k = y * S + x, sw = (n, a) => a * Math.sin((x + 0.5) * turn + ph[n]), at = y + 0.5;          // (each layer sways by itself, so no crest stands over another)
++    const e0 = sw(0, 0.45), e1 = 12.5 + sw(1, 0.5), e2 = 21 + sw(2, 0.45), v = at < e0 ? at + S : at;
++    if (v < e1) { const u = (v - e0) / (e1 - e0); z[k] = 0; h[k] = 0.6 + 2.0 * Math.sin(Math.PI * Math.pow(clamp(u), 0.8)) ** 0.75; }
++    else if (v < e2) {
++      const q = (v - e1) / (e2 - e1) * 2, n = q < 1 ? 0 : 1, u = (q - n) * 2 - 1;
++      z[k] = 1; h[k] = 0.1 + 1.6 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.1 * Math.cos((x + 0.5 + n * 3) * turn * 4));
++    } else { const q = (v - e2) / (S + e0 - e2) * 2 + sw(3, 0.05), n = q < 1 ? 0 : 1, u = clamp(q - n); z[k] = 2; h[k] = 0.6 + 1.3 * Math.sin(u * 1.75) - 1.0 * (1 - clamp((1 - u) * 5.5 / 1.3)); }
++    h[k] += (f[k] - 0.5) * 0.5;
++  }
++  return hiveShade(t, h, (k) => {
++    const v = (z[k] === 1 ? 0.18 : 0.215) + (f[k] - 0.5) * 0.17 + (fine[k] - 0.5) * 0.03;
++    return z[k] === 1 ? mixc(gloss(CHITIN, v), gloss(RUBBER, v + 0.05), 0.55) : mixc(gloss(CHITIN, v), gloss(RUBBER, v), 0.2);
++  }, { gl: 0.4, p: 26, k: 0.72, amb: 0.44, dif: 0.46, ao: 0.7, floor: 0.08 });
++};
+ P.hollow_grate = (t) => { // a catwalk grate: chitin-black bars in hexagons, open between them
+   t.clearAll();
+   const w = hexCells(4, t.r), fine = vnoise(t.r, 16), m = new Uint8Array(N);
+@@ -4043,43 +4432,41 @@ P.hollow_glass = (t) => { // dark green glass in a thin chitin frame, smoky, a f
+   }
+   return t;
+ };
+-P.hollow_lamp = (t) => { // a lumen node: a bulb of green light gripped by four black chitin claws, brightest at its heart
+-  hiveDeck(t, { v: 0.22 });
+-  const vein = branches(t.r, { n: 3, len: 10, wiggle: 0.8, fork: 0.2, x: 16, y: 16 });
++P.hollow_lamp = (t) => { // a lumen lamp: a tube of light sunk in a socket of ribbed chitin, behind a cage of five hoops
++  const r = t.r, f = fbm(r, 3, 3), h = new Float32Array(N), glow = new Float32Array(N), cage = new Uint8Array(N);
+   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+-    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16);
+-    if (d < 10.5) {
+-      let c = mixc(mixc(C('#f4fff6'), HGREEN, clamp((d - 1.5) / 5)), C('#1c7a40'), clamp((d - 6.5) / 4));
+-      if (vein.m[y * S + x] && d > 3) c = mul(c, 0.78);
+-      t.px(x, y, c);
+-    } else if (d < 15) t.over(x, y, HGREEN, (15 - d) / 4.5 * 0.42);
+-  }
+-  const claws = shape();
+-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+-    for (let s = 0; s <= 12; s++) { const k = s / 12, a = 0.7 * k; claws.disc(16 + sx * (14.5 - k * 8.5 + Math.sin(a) * 2), 16 + sy * (14.5 - k * 8.5 - Math.sin(a) * 2), 2.2 - k * 1.4, 1); }
++    const k = y * S + x, dx = x + 0.5 - 16, dy = Math.max(0, Math.abs(y + 0.5 - 16) - 7), d = Math.hypot(dx, dy);          // from the tube's axis
++    const collar = clamp(1 - Math.abs(d - 7.6) / 2.6), rib = 0.5 + 0.5 * Math.cos(((dy > 0 ? Math.atan2(dy, Math.abs(dx)) * 7.6 : y + 0.5) / 3) * Math.PI * 2);
++    h[k] = 0.6 + (f[k] - 0.5) * 0.8 + 3.4 * Math.sqrt(1 - (1 - collar) ** 2) * (0.82 + 0.18 * rib) + 1.3 * Math.exp(-(((d - 13) / 1.2) ** 2));
++    if (d < 5) { h[k] = 0.5; glow[k] = d < 3 ? 1 - 0.18 * (d / 3) ** 2 : 0.82 * (1 - (d - 3) / 2) + 0.12; }
++    else glow[k] = 0.3 * Math.exp(-(d - 5) / 2.4);
++    if (d < 5.6 && (y === 5 || y === 10 || y === 15 || y === 16 || y === 21 || y === 26)) { cage[k] = 1; h[k] = 3.2 * Math.sqrt(1 - (d / 6) ** 2) + 0.8; }
++  }
++  hiveShade(t, h, (k) => gloss(CHITIN, 0.3 + (f[k] - 0.5) * 0.2), { gl: 0.3, k: 0.6, amb: 0.3, dif: 0.7 });
++  for (let k = 0; k < N; k++) {
++    if (glow[k] <= 0) continue;
++    const x = k & W, y = k >> 5, g = glow[k] * (cage[k] ? 0.22 : 1);
++    if (glow[k] > 0.35 && !cage[k]) t.px(x, y, mixc(mixc(C('#0f4a26'), HGREEN, smooth(clamp(g * 1.35))), C('#f2fff5'), smooth(clamp((g - 0.72) / 0.26))));
++    else t.over(x, y, HGREEN, g);
+   }
+-  t.fillShape(claws, (x, y) => gloss(CHITIN, 0.3 + ((32 - x - y) / 32) * 0.25));
+-  rimW(t, claws.m, 1.6, 0.6);
+-  t.shadowShape(claws, 0.55);
+   return t;
+ };
+-P.hollow_vein = (t) => { // a lumen vein on the wall: a glowing trunk branching as it climbs, a dark green sheath round its light
++P.hollow_vein = (t) => { // a lumen vein on the wall: a short spine whose marrow is light, between two flat collars, a cable from vein to vein
+   t.clearAll();
+-  const r = t.r, sh = shape(), ph = r() * 6.3;
+-  const trunk = (y) => 15.5 + Math.sin((y / S) * Math.PI * 2 + ph) * 4 + Math.sin((y / S) * Math.PI * 4 + ph * 2) * 1.5;   // (wraps: it meets the vein above and below)
+-  for (let y = 0; y < S; y++) sh.discw(trunk(y + 0.5), y + 0.5, 1.5, 1);
+-  for (let i = 0; i < 4; i++) {
+-    let y = 3 + i * 8 + r() * 3, x = trunk(y), a = (i % 2 ? 0 : Math.PI) + (r() - 0.5) * 0.6 - 0.5 * (i % 2 ? 1 : -1);
+-    for (let s = 0; s < 12 + r() * 8; s++) { sh.pw(x, y, 1); x += Math.cos(a); y += Math.sin(a) * 0.8; a += (r() - 0.5) * 0.5; if (r() < 0.12) { const b = a + (r() < 0.5 ? 0.8 : -0.8); for (let q = 0; q < 4; q++) sh.pw(x + Math.cos(b) * q, y + Math.sin(b) * q, 1); } }
+-  }
+-  const sheath = new Uint8Array(N);
+-  for (let k = 0; k < N; k++) {
+-    if (sh.m[k]) continue;
+-    const x = k & W, y = k >> 5;
+-    if (hasW(sh.m, x - 1, y) || hasW(sh.m, x + 1, y) || hasW(sh.m, x, y - 1) || hasW(sh.m, x, y + 1)) sheath[k] = 1;
++  const r = t.r, f = fbm(r, 4, 2);
++  const chit = (x, y, v) => t.px(x, y, gloss(CHITIN, clamp(v + (f[(y & W) * S + (x & W)] - 0.5) * 0.2)));
++  for (let y = 0; y < S; y++) { const x = 15 + Math.round(Math.sin((y / S) * Math.PI * 2) * 0.8); chit(x, y, 0.42); chit(x + 1, y, 0.14); }             // the cable (it meets the next vein's)
++  for (let y = 4; y < 28; y++) for (let x = 11; x < 21; x++) {
++    const d = Math.abs(x + 0.5 - 16), j = (y - 4) % 6, c = Math.abs(j - 2) / 2;                     // four joints of six rows, waisted in the middle
++    if (d > (j === 5 ? 4 : 2.2 + 1.8 * c * c)) continue;
++    const l = j === 5 ? (d > 2 ? 0.1 : 0.22) : clamp(1.12 - 0.16 * c - d * 0.24);
++    t.px(x, y, l > 0.85 ? mixc(HGREEN, C('#f4fff6'), clamp((l - 0.8) * 4)) : mixc(C('#0c2a17'), HGREEN, l));
+   }
+-  for (let k = 0; k < N; k++) if (sheath[k]) t.px(k & W, k >> 5, C('#0f3a1f'));
+-  hiveGlow(t, sh, { halo: 0, hot: true });
++  for (let q = 1; q <= 4; q++) for (const e of [-1, 1]) for (let i = 0; i < 6; i++) {                // the ribs at each joint, swept down and drawn to a point
++    const y = 3 + q * 6 + Math.round((i / 5) ** 1.7 * 3) - 1, x = e < 0 ? 12 - i : 19 + i;
++    chit(x, y, 0.7 - i * 0.05); if (i < 4) chit(x, y + 1, 0.12);
++  }
++  for (const y0 of [1, 28]) for (let y = y0; y < y0 + 3; y++) for (let x = 11; x < 21; x++) chit(x, y, (y === y0 ? 0.66 : y === y0 + 2 ? 0.08 : 0.34) - Math.abs(x - 15.5) * 0.02);   // the collars
+   return t;
+ };
+ P.hollow_conduit = (t) => { // a lumen conduit (the pipe's box shows columns 10-21): ribbed black chitin round a channel of green light
+@@ -4093,22 +4480,14 @@ P.hollow_conduit = (t) => { // a lumen conduit (the pipe's box shows columns 10-
+   }
+   return t;
+ };
+-P.hollow_bars = (t) => { // cage bars: ribbed black spines like vertebrae, a knuckle every few inches, open between them
++P.hollow_bars = (t) => { // a rail or a cage, open enough to look through: two slender rods a block, jointed like a spine, one cord along the top
+   t.clearAll();
+-  const m = new Uint8Array(N);
+-  for (const cx of [6, 14, 22, 30]) for (let y = 0; y < S; y++) {
+-    const knuckle = (y & 3) === 1 || (y & 3) === 2;
+-    for (let x = cx - (knuckle ? 1 : 0); x <= cx + (knuckle ? 2 : 1); x++) {
+-      const u = (x - cx + 1) / 3;
+-      t.pw(x, y, gloss(CHITIN, 0.16 + Math.max(0, Math.cos((u - 0.25) * Math.PI * 0.9)) * 0.32 + (knuckle ? 0.08 : 0) - ((y & 3) === 0 ? 0.06 : 0)));
+-      m[(y & W) * S + (x & W)] = 1;
+-    }
+-  }
+-  for (const y0 of [3, 27]) for (let x = 0; x < S; x++) {     // two rails across, a green seam along each
+-    t.pw(x, y0 - 1, gloss(CHITIN, 0.5)); t.pw(x, y0, mixc(C('#0d2a18'), HGREEN, 0.5)); t.pw(x, y0 + 1, gloss(CHITIN, 0.12));
+-    m[(y0 - 1) * S + x] = 1; m[y0 * S + x] = 1; m[(y0 + 1) * S + x] = 1;
++  const DP = C('#17140f'), TB = C('#4e4334'), IV = C('#97896d');
++  for (const cx of [8, 24]) for (let y = 0; y < S; y++) {
++    const j = (y + (cx === 8 ? 0 : 8)) & 15, k = j === 7 || j === 8 ? 1 : 0;
++    for (let x = cx - 1 - k; x <= cx + k; x++) t.pw(x, y, x === cx - 1 - k ? (k ? IV : TB) : k && x < cx ? TB : DP);
+   }
+-  rimW(t, m, 1.25, 0.75);
++  for (let x = 0; x < S; x++) { const tw = ((x >> 1) + 0) % 3; t.pw(x, 1, tw === 0 ? TB : C('#6b5d48')); t.pw(x, 2, tw === 2 ? DP : C('#2c251c')); }
+   return t;
+ };
+ // the Seal-Door: black ribs fused edge to edge in a chitin frame, red-black membrane between them (its halves are
+@@ -5062,7 +5441,7 @@ export function bioLayers(o = {}) {
+   put('bio_glyph3', glyphCarving(tex('bio_glyph3'), g));
+   for (let k = 0; k < 4; k++) put('bio_face' + k, bioFace(tex('bio_face' + k), k));
+   const vein = P.hollow_vein(tex('bio_vein')), ground = tex('bio_vein_ground');
+-  P.hollow_flesh(ground);
++  fleshLobes(ground);
+   for (let k = 0; k < N; k++) { const i = k * 4, a = vein.d[i + 3] / 255; for (let c = 0; c < 3; c++) vein.d[i + c] = ground.d[i + c] * (1 - a) + vein.d[i + c] * a; }
+   put('bio_vein', bioDetail(vein, 0.6, 0.7));
+   put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5, 0.8));
+@@ -5090,6 +5469,8 @@ export function buildBlockTextures(blocks, stations) {
+   for (const b of blocks) for (const k in b.tex) add(b.tex[k], b.color);
+   // extra textures used by entities/particles
+   add('cracks_1'); add('cracks_2'); add('cracks_3'); add('cracks_4'); add('snow_cover');
++  // the hive's great paintings, cut into layers (HIVE_BIG; the mesher picks among them)
++  for (const n of hiveBigNames()) { const b = n.slice(0, n.indexOf(':')); if (index.has(b)) add(n, colorOf.get(b)); }
+   const count = names.length;
+   const data = new Uint8Array(N * 4 * count);
+   const avg = [];
+@@ -5101,7 +5482,10 @@ export function buildBlockTextures(blocks, stations) {
+     for (let k = 0; k < N; k++) { if (tex.d[k * 4 + 3] > 40) { r += tex.d[k * 4]; g += tex.d[k * 4 + 1]; bb += tex.d[k * 4 + 2]; n++; } }
+     avg.push(n ? [r / n, g / n, bb / n] : [128, 128, 128]);
+   }
+-  return { names, index, data, count, avg, size: S };
++  // where the hive's great paintings lie among the layers: name -> [first layer, blocks wide, blocks high, paintings]
++  const big = {};
++  for (const n in HIVE_BIG) if (index.has(n + ':0')) big[n] = [index.get(n + ':0'), ...HIVE_BIG[n]];
++  return { names, index, data, count, avg, size: S, big };
+ }
+ 
+ export function paint(name, color) {
+diff --git a/web/js/world.js b/web/js/world.js
+index 674adb4a..53dfca78 100644
+--- a/web/js/world.js
++++ b/web/js/world.js
+@@ -2,6 +2,7 @@
+ // the chunk shader (day/night, seasons, biome colours, snow cover, wetness, cloud shadows, haze and fog) and voxel
+ // raycasting.
+ import * as THREE from 'three';
++import { MOOD_GLSL, moodUniforms } from './hollow/mood.js';
+ import { fetchChunk } from './net.js';
+ import { T, collisionBoxes, visualBoxes } from './shapes.js';
+ import { hexToRgb } from './util.js';
+@@ -156,6 +157,8 @@ uniform vec4 uHiveY;
+ uniform vec4 uHiveLive;
+ uniform vec3 uHivePw;
+ uniform int uLive[8];
++// the hive's grown matter: the first atlas layer of the cuts of its chitin and of its flesh, how many each has (0: none)
++uniform ivec3 uGrown;
+ in vec3 vSign;
+ in vec3 vUv;
+ in vec4 vTint;
+@@ -228,8 +231,54 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
+   float s = mix(smoothstep(0.0, 1.0, c), c, smoothstep(1.0, 2.0, fp));
+   return vec2(mix(s, 0.1, smoothstep(4.0, 10.0, fp)), c);
+ }
++${MOOD_GLSL}
++// The hive's grown matter (faces the mesher marks: flag 0, the tint's red under 128; its four bytes are the four corners'
++// codes): flesh as one taut hide over the blocks it lies in, clamped to the chitin with cartilage; a wall's foot stained and
++// its head dark with soot; a slow change of tone and wear over metres. All of it on the texels' own grid.
++vec3 grown(vec3 c, vec3 N, vec2 gx, vec2 gy, out bool flesh) {
++  ivec4 q = ivec4(vec4(vTint.xyz, vExtra.w * 100.0) + 0.5);
++  vec2 t = (floor(vUv.xy * 32.0) + 0.5) / 32.0;
++  vec4 w = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
++  vec3 p = (floor((vWorld - N * 0.02) * 32.0) + 0.5) / 32.0;
++  vec2 s = abs(N.y) > 0.5 ? p.xz : vec2(p.x + p.z + N.x * 5.0 + N.z * 3.0, p.y);
++  int L = int(vUv.z + 0.5);
++  bool isF = L >= uGrown.y && L < uGrown.y + uGrown.z;
++  flesh = isF;
++  if (isF) {
++    // a hide stretched over its blocks: pinned by a clamp of cartilage at each metre of its edge, the edge drawn in between
++    // them; where a neighbour is flesh too it simply goes on
++    bvec4 un = notEqual(q & 1, ivec4(0)), vn = notEqual(q & 2, ivec4(0));
++    vec2 o = 1.0 - t;
++    float nz = (vnoise(s * 6.3 + 7.0) - 0.5) * 0.035, sv = 0.1 + 0.6 * t.y * o.y + nz, su = 0.1 + 0.6 * t.x * o.x + nz, e = 1.0;
++    if (!un.x) e = min(e, t.x - sv);
++    if (!un.y) e = min(e, o.x - sv);
++    if (!vn.x) e = min(e, t.y - su);
++    if (!vn.z) e = min(e, o.y - su);
++    // the nearest corner: is it one of the hide's own, and where does its clamp sit
++    bool r = t.x > 0.5, d = t.y > 0.5;
++    int k = (r ? 1 : 0) + (d ? 2 : 0);
++    vec2 g = vec2(r ? o.x : t.x, d ? o.y : t.y);
++    bool ku = un[k], kv = vn[k], kd = (q[k] & 4) != 0;
++    vec2 pc = ku && kv ? (g.x > g.y ? vec2(0.11, 0.0) : vec2(0.0, 0.11)) : vec2(ku ? 0.0 : 0.11, kv ? 0.0 : 0.11);
++    float pin = ku && kv && kd ? 9.0 : length(g - pc);
++    flesh = e > 0.0;
++    if (!flesh) c = textureGrad(uAtlas, vec3(vUv.xy, vUv.z + float(uGrown.x - uGrown.y)), gx, gy).rgb * mix(0.4, 1.0, smoothstep(0.0, 0.16, -e));
++    else {
++      float pull = 1.0 - smoothstep(0.1, 0.62, pin);                                // folds running out from the clamp
++      c *= mix(0.55, 1.18, smoothstep(0.02, 0.22, e)) * (1.0 + pull * 0.3 * cos(atan(g.y - pc.y, g.x - pc.x) * 13.0 + s.x + s.y));
++    }
++    if (abs(e) < 0.03) c = vec3(0.3, 0.215, 0.18) * (0.75 + 0.35 * step(0.4, fract((s.x - s.y) * 8.0)));       // the hem
++    if (pin < 0.085) { flesh = false; c = vec3(0.5, 0.42, 0.33) * (pin > 0.06 ? 0.42 : 0.7 + 3.0 * (g.x + g.y - 0.1)); }
++  }
++  float foot = 1.0 - dot(vec4((q >> 3) & 3), w) / 3.0, head = 1.0 - dot(vec4((q >> 5) & 3), w) / 3.0;
++  float n1 = vnoise(s * 0.29 + 3.0), n2 = vnoise(s * 1.13 + 11.0);
++  c *= (0.72 + 0.5 * n1) * (0.86 + 0.28 * n2) * (1.0 - 0.42 * foot * foot) * (1.0 - 0.5 * head * head);
++  float stain = smoothstep(0.5, 0.95, foot + (n2 - 0.5) * 0.7) * 0.6 + smoothstep(0.55, 0.85, n1) * 0.35;
++  return mix(c, dot(c, vec3(0.3, 0.59, 0.11)) * vec3(1.32, 0.98, 0.66), clamp(stain, 0.0, 0.7));
++}
+ void main() {
+   if (vWorld.y > uCut) discard;
++  vec2 gx = dFdx(vUv.xy), gy = dFdy(vUv.xy);
+   vec4 tex = texture(uAtlas, vUv);
+   float flag = vFlag;
+   vec2 signFw = fwidth(vSign.xy);
+@@ -240,6 +289,8 @@ void main() {
+     tex = mix(tex, t2, 0.5);
+   }
+   if (tex.a < uAlphaTest) discard;
++  bool flesh = false;
++  if (flag == 0.0 && vTint.x < 127.5) tex.rgb = grown(tex.rgb, normalize(vNormal), gx, gy, flesh);
+   vec3 col = tex.rgb;
+   // inside the living hall's box and band (never the surface, never above it): which of its layers this is, and its deck's
+   // power - nothing here moves geometry (a neighbouring face would open a seam), only light and colour
+@@ -251,6 +302,7 @@ void main() {
+     hivePw = vWorld.y >= uHiveY.z ? uHivePw.x : (vWorld.y >= uHiveY.w ? uHivePw.y : uHivePw.z);
+     int L = int(vUv.z + 0.5);
+     for (int i = 0; i < 7; i++) if (uLive[i] >= 0 && L == uLive[i]) hiveL = i;
++    if (flesh) hiveL = 0;
+     // flesh and lumen veins: the brighter (vein) texels gain a little of their own colour with each beat, the whole a
+     // faint swell with the breath
+     if (hiveL == 0 || hiveL == 1) {
+@@ -345,7 +397,20 @@ void main() {
+   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
+   float dirShade = mix(fixedShade, 1.0, direct * 0.85);
+   float aoF = 0.38 + 0.62 * ao;
+-  col *= light * dirShade * aoF;
++  // in a hive the hall's own lamps and dim light (hollow/mood.js) take the place of the world's torchlight: deeper corners,
++  // and the hall mirrored faintly where chitin is polished and seen along its surface
++  moodAt(vWorld + N * 0.5);
++  vec3 lit = light * dirShade * aoF;
++  if (mOn > 0.0) {
++    vec3 m = outdoor * moodSky(sky) * uDaylight + moodLight(vWorld, N, blk, 0.0) + vec3(max(0.0, uMinLight - 0.035)) * (0.35 + 0.65 * sky);
++    m *= mix(mix(fixedShade, 1.0, 0.25), 1.0, direct * 0.85) * (0.16 + 0.84 * ao * (0.55 + 0.45 * ao));
++    if (mFx == 2.0) m += mLamp.rgb * 5.0 * step(0.9935, h2(floor(vWorld.xz * 16.0 + vWorld.y * 7.0) + floor(vWorld.yy * 16.0))) * (0.5 + 0.5 * sin(vWorld.x * 3.0 + vWorld.z * 2.0 + dot(cameraPosition, vec3(1.7, 1.3, 1.9))));
++    float gz = 1.0 - max(0.0, dot(N, normalize(cameraPosition - vWorld)));
++    gz *= gz; gz *= gz;
++    lit = mix(lit, m, mOn);
++    col = mix(col * lit, moodSoft(col * lit), mOn);
++    col += mOn * gz * smoothstep(0.03, 0.2, dot(tex.rgb, vec3(0.3, 0.59, 0.11))) * (mFill.rgb * 0.8 + mLamp.rgb * blk * blk * (N.y > 0.5 ? 0.5 : 0.16)) * (0.3 + 0.7 * ao);
++  } else col *= lit;
+   // a sign's glowing letters light themselves; gilt glints where the sun falls on it
+   col += signEmit + signGold * (0.05 + 0.5 * sunF * uDaylight);
+   // snow: lies where the regional depth (times how snowy this biome is, and deeper up high) passes the column's
+@@ -383,7 +448,15 @@ void main() {
+     col *= 1.0 - 0.3 * wet;
+     if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
+   }
+-  if (flag == 6.0) col = max(col, tex.rgb * 0.92);
++  if (flag == 6.0) {
++    vec3 own = tex.rgb * 0.92;
++    if (mOn > 0.0) {                                     // a hall's lamps burn in its own colour, white at the core, and fail with its power
++      float l = dot(tex.rgb, vec3(0.3, 0.59, 0.11)), top = max(mLamp.r, max(mLamp.g, mLamp.b));
++      own = mix(own, mix(mLamp.rgb / max(top, 1e-3), vec3(1.0), smoothstep(0.55, 1.0, l) * 0.75) * l * 1.2 * min(1.0, 0.15 + top * mGain), mOn);
++      col = mix(col, l * 0.7 * lit, mOn);
++    }
++    col = max(col, own);
++  }
+   // the lumen lamps and conduits breathe with the Lung: a slow swell of their light along every ceiling (+/-5 %)
+   if (hiveL == 2 || hiveL == 3) col *= 1.0 + hiveOn * (0.1 * uHiveLive.x - 0.05);
+   float alpha = tex.a;
+@@ -403,7 +476,9 @@ void main() {
+   float haze = (1.0 - exp(-vDist * uHaze)) * 0.88;
+   float fog = max(haze, smoothstep(uFogNear, uFogFar, vDist));
+   vec3 fogC = uFogColor + uFogSun * pow(max(0.0, dot(vdir, uHazeDir)), 5.0);
++  vec3 dry = col;
+   col = mix(col, fogC, fog);
++  if (mOn > 0.0) col = mix(col, mix(moodHaze(dry, vWorld, vDist), moodAir(), smoothstep(uFogNear, uFogFar, vDist)), mOn);
+   fragColor = vec4(col, alpha);
+ }`;
+ 
+@@ -429,6 +504,8 @@ export function makeChunkMaterials(atlasTex) {
+     uHiveBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uHiveY: { value: new THREE.Vector4(0, 0, -1e4, -1e4) },
+     uHiveLive: { value: new THREE.Vector4(0, 0, 1, 0) }, uHivePw: { value: new THREE.Vector3(1, 1, 1) },
+     uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
++    uGrown: { value: new THREE.Vector3(-1, -1, 0) },
++    ...moodUniforms(),
+     ...cloudUniforms(),
+   };
+   const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({
+@@ -491,6 +568,9 @@ export class World {
+     this.reg = reg;
+     const aniso = this.game.renderer && this.game.renderer.capabilities ? this.game.renderer.capabilities.getMaxAnisotropy() : 4;
+     this.materials = makeChunkMaterials(makeAtlas(tex, aniso));
++    // the hive's great paintings (textures.js): where the cuts of its chitin and flesh lie in the atlas
++    const big = tex.big || null, gc = big && big.hollow_carapace, gf = big && big.hollow_flesh;
++    if (gc && gf) this.materials.shared.uGrown.value.set(gc[0], gf[0], gc[1] * gc[2] * gc[3]);
+     scene.add(this.group);
+     const n = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+     const faces = new Uint16Array(reg.blocks.length * 6);
+@@ -511,7 +591,7 @@ export class World {
+       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
+       w.onmessage = (ev) => this._onWorker(w, ev.data);
+       w.onerror = (e) => console.error('mesher worker', e.message || e);
+-      w.postMessage({ type: 'init', blocks, faces, front, colors });
++      w.postMessage({ type: 'init', blocks, faces, front, colors, big });
+       w.idle = true;
+       this.workers.push(w);
+     }

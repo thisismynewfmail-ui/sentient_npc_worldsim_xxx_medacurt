@@ -1,0 +1,9 @@
+# hrun wp18-r2 timed 1500 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/timed_jobs.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T13:05:31+00:00
+# start 2026-12-23T13:05:31+00:00 on heavy01
+## 40_clip_suite start 2026-12-23T13:05:31+00:00 (in 500)
+## 40_clip_suite rc=0 95s
+## 41_next_suite start 2026-12-23T13:07:06+00:00 (in 500)
+## 41_next_suite rc=0 107s
+## 2 jobs
+# rc=0  202s (after 0s in the queue)

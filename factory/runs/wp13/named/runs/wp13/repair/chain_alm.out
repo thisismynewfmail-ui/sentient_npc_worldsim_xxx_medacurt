@@ -1,0 +1,9 @@
+hash 1 merged
+wp13-alm test_hollow_aliens rc=0 137s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-alm/logs/041819_27079_test_hollow_aliens.log
+hash 2 merged
+wp13-alm test_hollow_aliens rc=1 177s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-alm/logs/042036_27377_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+    FAIL a Keeper fed the pen (a bowl of gel inside it)
+DONE

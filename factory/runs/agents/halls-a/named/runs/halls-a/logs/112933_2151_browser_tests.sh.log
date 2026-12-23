@@ -1,0 +1,10 @@
+# hrun halls-a browser 1500 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/browser_tests.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T11:29:33+00:00
+# start 2026-12-23T11:31:57+00:00 on browser1
+test_hollow_shaders rc=0 132s ok=22 fail=0
+test_signs rc=124 700s ok=40 fail=0
+ok   its owner's line comes later and reaches the browser the same way
+ok   a chunk saved before the sign went up gets it with its words when it loads ({'type': 'sign', 'text': 'Bakery', 'plot': 't8:e1'})
+ok   a save and a reload keep the player's words (and that they are theirs) and the shop's line
+-- the browser
+# rc=0  834s (after 144s in the queue)

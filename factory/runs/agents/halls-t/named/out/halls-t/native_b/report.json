@@ -1,0 +1,186 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4092.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.062,
+   "draws": 150,
+   "tris": 570553,
+   "programs": 58,
+   "luma": {
+    "mean": 0.0764,
+    "p5": 0.012,
+    "p50": 0.047,
+    "p95": 0.247
+   },
+   "arch": {
+    "draws": 35,
+    "tris": 115808,
+    "verts": 18620,
+    "deckVerts": 18620,
+    "meshes": 35,
+    "programs": 8,
+    "fresh": 4,
+    "all": 35,
+    "forms": []
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.372,
+     "max": 28.06
+    }
+   ],
+   "ms": {
+    "mesh": 7294,
+    "chunks": 28,
+    "build": 1360,
+    "frames": 1734,
+    "draw": 2970,
+    "save": 151
+   },
+   "lowLevel": false,
+   "seconds": 13.51,
+   "over": [
+    "35 programs of 32 (no device has: 4)"
+   ]
+  },
+  {
+   "name": "deck2_corner_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    40.62,
+    4075.6
+   ],
+   "yaw": -2.78,
+   "pitch": -0.008,
+   "draws": 226,
+   "tris": 698151,
+   "programs": 58,
+   "luma": {
+    "mean": 0.0721,
+    "p5": 0.012,
+    "p50": 0.043,
+    "p95": 0.208
+   },
+   "arch": {
+    "draws": 35,
+    "tris": 115808,
+    "verts": 18620,
+    "deckVerts": 18620,
+    "meshes": 35,
+    "programs": 8,
+    "fresh": 4,
+    "all": 35,
+    "forms": []
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.015,
+     "max": 0.03
+    }
+   ],
+   "ms": {
+    "mesh": 5070,
+    "chunks": 62,
+    "build": 0,
+    "frames": 450,
+    "draw": 1665,
+    "save": 247
+   },
+   "lowLevel": false,
+   "seconds": 7.43,
+   "over": [
+    "35 programs of 32 (no device has: 4)"
+   ]
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg",
+  "sheet_compare_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 88,
+   "paint": 4383,
+   "world": 2323,
+   "chunks": 385,
+   "conduits": 4834,
+   "halls": 2
+  },
+  "build": {
+   "halls.js": 2
+  },
+  "parts": [
+   "halls.js"
+  ]
+ },
+ "timing": {
+  "dump": 0.04,
+  "open": 1.18,
+  "init": 12.02,
+  "first": 26.75,
+  "cpuFirst": 5.32,
+  "sheets": 1.63,
+  "cpu": 7.23,
+  "all": 35.91
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 18620,
+ "programs": 58,
+ "hubPrograms": 35,
+ "newPrograms": 4,
+ "meanLuma": 0.0742
+}

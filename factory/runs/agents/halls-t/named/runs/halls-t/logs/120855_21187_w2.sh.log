@@ -1,0 +1,19 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/w2.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T12:08:55+00:00
+# start 2026-12-23T12:09:23+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_ring
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js, the racks: ways.js; 2 shots
+deck2_corner_throat_d2  57.21s  luma 0.117 (0.01..0.63)  180 draws 614k tris  halls 6 draws 51k tris built in 6946 ms  racks 8 draws 8k tris
+deck3_corner_throat_d3  12.32s  luma 0.109 (0.01..0.58)  181 draws 577k tris  halls 7 draws 45k tris built in 4138 ms  racks 8 draws 8k tris
+2 of 2 shots, mean luma 0.113, 31 hub programs of 32 (0 new), 60 programs in all (15 compiled twice), 0 browser errors, 0 shader errors; 97.01 s, 14.8 s of work (the first shot at 82.5 / 12.43): {"dump":0.03,"open":1.69,"init":23.53,"first":82.5,"cpuFirst":12.43,"sheets":1.86,"cpu":14.8,"all":97.01}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_ring/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_ring/sheet_deck3.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_none
+no racks: this plan has no ways (a fixture: --ways <file or folder>)
+the drawn hive: small labor 4242 (dump 12.25 s), architecture: halls.js; 1 shots
+deck2_corner_throat_d2  31.45s  luma 0.058 (0.01..0.18)  152 draws 485k tris  halls 7 draws 36k tris built in 5565 ms
+1 of 1 shots, mean luma 0.058, 31 hub programs of 32 (0 new), 56 programs in all (12 compiled twice), 0 browser errors, 0 shader errors; 61.58 s, 9.76 s of work (the first shot at 60.22 / 9.59): {"dump":12.25,"open":1.32,"init":15.18,"first":60.22,"cpuFirst":9.59,"sheets":1.01,"cpu":9.76,"all":61.58}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_none/sheet_deck2.jpg
+== rc 0
+# rc=0  160s (after 28s in the queue)

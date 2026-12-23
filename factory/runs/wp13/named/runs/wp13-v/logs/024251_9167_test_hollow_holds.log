@@ -1,0 +1,56 @@
+# hrun wp13-v heavy 2400 :: python3 -B tests/test_hollow_holds.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  start 2026-12-19T02:42:51+00:00
+ok   a hive with a free loom seat or wheel place and a Nutrient Vine (1 hives)
+ok   an adult woman of a town comes into the world outside the hive's gate
+ok   one of the hive's Reapers is in the world
+ok   the tow tether clamps on: held by the Reaper, a 4.2 m cord, awake ({'by': 'n957', 't': 7.6, 'len': 4.2, 'sling': False, 'hive': 'h1', 'm': 'resist'})
+ok   she is on it: the 'tethered' action (tethered, resist)
+ok   everything she carried is stripped at once (['berries', 'pocket_watch', 'bread', 'apple'] -> [], purse 0) and her clothes are kept
+ok   and she is the hive's now (taken: taken)
+ok   the hold's gate: nothing else starts while the cord holds (a stroll is refused, the tether's action allowed)
+ok   the snapshot's lead: [holder, length, sling] = ['n957', 4.2, 0]
+ok   the browser hears of the tether (fx hollow_tether)
+ok   the holder's walk is long and has turns (129 points, 13 turns)
+ok   led behind the walking holder she is never more than the cord and its slack away (5.69 m, at (167, [1237.3, 61.25, 440.78], [1231.65, 64.91, 441.5]))
+ok   and never inside a wall (0 of 1100 ticks)
+ok   on the tether's action all the way (0 ticks off it; moods ['panic', 'resist'])
+ok   she speaks (9 lines, e.g. ['Break it, cut it, smash it - just get me out of this thing!']), thinks and remembers it
+ok   out cold on the cord: she is slung (sling True)
+ok   slung behind the walking holder: 1.00 m behind (0.11-1.00), 1.12 m up (1.06-1.89)
+ok   the snapshot: lead ['n957', 4.2, 1], hold {'k': 'sling', 'm': 'limp', 'sg': 0.0, 'sa': 1.0, 'ey': 0.0}
+ok   she comes round still slung ("I can see the cord - it's towing me like a sack of meal.")
+ok   awake a while, she is set down and led again (160 ticks after she came round; tethered)
+ok   set down on her feet, not in the ground
+ok   a locked door on the way, shut behind the holder: it opens for her and she is pulled through (True; 3.06 m past it; never more than 3.51 m behind)
+ok   and it is shut and locked again once she is through ([True, True])
+ok   dragged through the hive's gate behind it she is inside (True), never far (4.74 m), the gate shut behind her
+ok   the holder dead: the tether is off and she is her own again (flee, 'Stay away from me!')
+ok   loose (the hive lost her) and it left its mark on her (hollow_scar {'sev': 0.284, 't': 105.9, 'hive': 'h1', 'kinds': ['tether'], 'since': 7.6, 'pk': 0.704})
+ok   and the snapshot has no lead
+ok   a place in the hall some metres from a free loom seat
+ok   the Thrall Crown clamps on (grip 0.85, her will 0.37 from her willpower and courage)
+ok   under it: the 'crowned' action, and nothing else can start (crowned)
+ok   the snapshot's crown: [grip, pulse] [0.85, 1.0] (it flares as it takes hold)
+ok   the browser hears of it (fx hollow_crown)
+ok   the crown walks her 9 m to a free loom and it takes her, the crown kept on (hollow_held, after 10 s)
+ok   hungry and thirsty under the crown: it walks her to the Nutrient Vine ({'k': 'vine', 'dev': 'h1:vine:3', 'prev': None})
+ok   she is fed at the vine (hunger 0.41, thirst 0.27 after 50 s)
+ok   and then on to whatever the hive wants of her ({'k': 'device', 'dev': 'h1:dynamo:1'})
+ok   her will outgrows the crown's grip: she breaks through (['clawing at the crown', 'standing under the crown', 'walking under the crown'])
+ok   until a pulse seizes her (fx hollow_pulse; crown[1] 0.97, faded to 0.00; her will knocked back to 0.32)
+ok   the pulse hurts (head pain 0.35)
+ok   prised off: she convulses and is dazed (disoriented), sedated (0.40), a headache (0.90): "You prise the crown off Mio's head. She convulses, then sags, dazed."
+ok   the inert crown goes to the player's pack, and she is her own again
+ok   loose, with the crown's mark on her ({'sev': 0.328, 't': 184.4, 'hive': 'h1', 'kinds': ['crown']})
+ok   the hive's power gone: the crown goes slack and she wakes from it, dazed (disoriented, sedated 0.25)
+ok   and the snapshot has no crown
+ok   lifted in a beam she stays where the beam has her, struggles and cries out (["Somebody grab my hand - for gods' sake, I'm up here!"])
+ok   and hangs limp once out cold
+ok   out of the world and back: still on the tether, waiting a moment for its holder
+ok   and led again once her holder is back (tethered)
+ok   after a save and reload she is back on her tether and led (tethered)
+ok   and the crowned one is back under her crown (crowned)
+ok   no errors in the holds (0; 0 elsewhere)
+ok   no errors anywhere else either (0)
+ALL OK in 49s
+# rc=0  50s

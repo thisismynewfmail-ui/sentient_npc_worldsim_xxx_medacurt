@@ -1,0 +1,11 @@
+sentient/hollow/manager.py
+sentient/hollow/hooks.py
+sentient/hollow/hive_gen2.py
+sentient/hollow/background.py
+sentient/hollow/route.py
+sentient/sim/interact.py
+sentient/sim/society.py
+sentient/ai/actions.py
+web/js/player.js
+tests/test_hollow_factory_world.py
+tests/test_hive_gen2.py

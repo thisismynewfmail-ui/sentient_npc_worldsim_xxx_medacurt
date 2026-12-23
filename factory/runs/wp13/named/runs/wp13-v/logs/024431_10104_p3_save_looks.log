@@ -1,0 +1,7 @@
+# hrun wp13-v heavy 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/p3_save_looks.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  start 2026-12-19T02:44:31+00:00
+load: done
+load: done
+/usr/local/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 10 leaked semaphore objects to clean up at shutdown: {'/mp-2m80qmur', '/mp-tttj9dsn', '/mp-hdczhmxm', '/mp-r0pz3001', '/mp-yuzj23kl', '/mp-ps9bqgo8', '/mp-q0k3clvh', '/mp-5rp3c0bq', '/mp-atfzpcpj', '/mp-k0bihlvj'}
+  warnings.warn(
+# rc=143  674s

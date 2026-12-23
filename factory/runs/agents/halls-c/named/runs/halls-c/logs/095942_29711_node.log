@@ -1,0 +1,19 @@
+# hrun halls-c light 500 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/look.mjs --hv /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i1 --shots col1_*
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T09:59:42+00:00
+# start 2026-12-23T10:06:16+00:00 on light5
+atlas 644 5.3s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 7.7s
+meshed 15.1s
+hall column_core {"draws":4,"tris":5488,"verts":3561,"inst":0,"dropped":0,"ms":402,"why":{},"steps":6} why {}
+hall landing_d1 {"draws":3,"tris":40076,"verts":27786,"inst":0,"dropped":81,"ms":1081,"why":{"1":32,"4":49},"steps":45} why {"1":32,"4":49}
+hall landing_d2 {"draws":3,"tris":37696,"verts":26348,"inst":0,"dropped":101,"ms":694,"why":{"1":32,"4":69},"steps":45} why {"1":32,"4":69}
+hall landing_d3 {"draws":3,"tris":35762,"verts":25034,"inst":0,"dropped":121,"ms":363,"why":{"1":66,"4":55},"steps":43} why {"1":66,"4":55}
+built 4 halls 2541ms 21.4s 
+26.0s col1_door luma 0.083 p5/50/95 0.008 0.043 0.251 draws 244 tris 853782 prog 58 ms 798/3807 HALLS 12 117998 {"column_core":5488,"landing_d1":40076,"landing_d2":37696,"landing_d3":34738}
+29.2s col1_rail luma 0.072 p5/50/95 0.008 0.043 0.22 draws 243 tris 855251 prog 58 ms 485/2669 HALLS 10 115822 {"column_core":2288,"landing_d1":40076,"landing_d2":37696,"landing_d3":35762}
+31.5s col1_up luma 0.092 p5/50/95 0.012 0.059 0.255 draws 244 tris 821245 prog 58 ms 150/2130 HALLS 9 82556 {"column_core":5488,"landing_d1":40076,"landing_d2":36992}
+33.3s col1_ring luma 0.061 p5/50/95 0.008 0.035 0.18 draws 254 tris 824378 prog 58 ms 110/1759 HALLS 9 82556 {"column_core":5488,"landing_d1":40076,"landing_d2":36992}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 33.3s
+# rc=0  34s (after 394s in the queue)

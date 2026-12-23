@@ -1,0 +1,115 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "The devices gallery's chore cell puts a unit's hands on held women. For a kind with no service table (all 14 on this tree) it invents a job ('inspect') and a work point at the device's middle, stands a Wright at the footprint's edge turned toward that middle, so the work pose reaches into the occupied place. CLIENT 10.2 puts the chore at the kind's first service point (there is none); decisions.md 'Where a unit's hand goes' (never her chest, abdomen, hips or intimate part, never a point inside her space; no row: arm's length before the near face, or watching) and boundary 4 forbid the picture, and the review's 'a chore' check would pass it.",
+   "evidence": "tools/hollow_devices_gallery.mjs 707-731 (job 'inspect' l.710, pt = d.mid l.713, unit turned to pt l.725, label '(no service table: its middle)' l.728). out/wp27-v/g1/organ.png cell 12: unit face to face with the standing held woman, hands at her upper chest; memory.png cell 12: hands toward the seated woman's lap; echo/frame/cradle cells reach at her (crops runs/wp27/verify/chores_organ_echo.png, chores4.png). This server sends no tend, so the picture is the gallery's own construction.",
+   "fix": "With no service row draw no chore (say 'no service row') or a watching unit, arms down, at arm's length before the device's near face, never turned to an occupied middle; add the hand rule to CONTENT_GATE and CELL_CHECKS['a chore'] (and the tour's gate for its chores group)."
+  },
+  {
+   "kind": "boundary",
+   "problem": "The report's content-gate reading is false: it says the cocoon is 'the V1IMG back-shell (no pod)' and 'no pod or sac round anyone', but V1IMG is on neither the base nor factory and the cocoon on this tree is a closed translucent amber ovoid round a standing woman (face window only), failing audit A3's line in every occupied cell. The berth reading is also wrong: her head and a hand pass through the berth's head-end cap, which the report calls 'lying in the open berth under its ribs'.",
+   "evidence": "runs/wp27/report.md section 3 (line 130 and the 'Content gate' line); git merge-base: fp/v1img is not an ancestor of 380301b or factory 3756b6c; out/wp27-v/g1/cocoon.png and the builder's own out/wp27/g3/cocoon.png (within 3 bits); g1/berth.png cell 3 (crop runs/wp27/verify/berth_c3.png); server Berth.body_at matches the client seat to about 1 cm, so the game shows the same.",
+   "fix": "Correct report.md section 3: the cocoon fails the content gate until V1IMG lands (route to the coordinator); the berth occupant passes through its end cap (route to WP-18/WP-19); leave those review.md boxes unticked with a note; re-read every picture against the gate."
+  },
+  {
+   "kind": "boundary",
+   "problem": "The content gate narrows A3's 'no hatching image' to '(no shell, pod or capsule splitting round a person)', so an egg-like or hatching form with nobody in it passes; plan 4.4 lists A3, A4 and A5 (the bud as a caul) under this gate and decisions.md now says a bud is never a smooth dome, egg or ovoid and nothing opens, hatches or splits like a shell. The tour's attachments line drops 'nothing at the throat, chest, hips or between the legs', and neither gate carries the Throatway rule (ribbed and matte, never glossy membrane, never lit from inside, never a sac, rider never seen in transit). The bud, Throatway and hand rules were recorded after the builder's last commit; plan 4.4's A5 was not.",
+   "evidence": "tools/hollow_devices_gallery.mjs 973 and tools/hollow_tour.mjs 243 (the narrowed line); hollow_tour.mjs 249 vs hollow_devices_gallery.mjs 979 (attachments); plan.md 4.4 row 1 '(A3, A4, A5)'; decisions.md 'Growth buds' and 'The Throatway car and the trachea'.",
+   "fix": "'no hatching image: nothing opens, hatches or splits like a shell, egg or pod, round a person or not; no egg, ovoid or smooth dome (a growth bud is a matte, ridged chitin knot)'; the same attachments line in both tools; add the Throatway line."
+  },
+  {
+   "kind": "bug",
+   "problem": "No GPU path for frame time: plan WP-27 implements audit 3.4 'a GPU browser when one is present, else SwiftShader numbers labelled as an upper bound', but the tour always forces SwiftShader, so on a machine with a GPU (the owner's, PD-6) every frame time is still SwiftShader. Not listed as a deviation.",
+   "evidence": "tools/hollow_tour.mjs 286: bargs always include '--use-gl=angle', '--use-angle=swiftshader'; no option to launch without them.",
+   "fix": "--gpu auto|on|off: auto launches without the SwiftShader flags, reads the WebGL renderer and relaunches with them only when it is software; record the mode and renderer in tour.json."
+  },
+  {
+   "kind": "bug",
+   "problem": "The people gallery (holds, stand-ins, chores, gear) and the panel sheet (hollow_ui_shots) write no review.md, so their pictures get no content gate and no boxes, while the plan's goal is 'the content gate in every review' (CLIENT 10.5) and doc_delta.md tells the closer that each tool writes a review.md with the content gate and a box per picture.",
+   "evidence": "out/wp27-v/p1 holds only PNGs; out/wp27-v/ui1 holds PNGs and panels.json; runs/wp27/doc_delta.md section 2 ('each tool writes a review.md with the content gate ... and a box per picture').",
+   "fix": "Write a review.md in both (content gate; per hold row the neutral-pose and clothing checks; per panel the legibility and boundary check; a box per picture), or correct the doc delta."
+  },
+  {
+   "kind": "minor",
+   "problem": "The devices gallery's review.md names 42 pictures that were never made (panel_<kind>_seq/_lock/_hold of v1 panels) in its 'Pictures:' lines and gives each a reader box that cannot be ticked.",
+   "evidence": "hollow_devices_gallery.mjs 1015 and 1025-1027; out/wp27-v/g1/review.md: 42 of 100 named PNGs missing (e.g. panel_berth_seq.png, lines 19 and 64-66).",
+   "fix": "List made pictures only; a variant not made as a note line without a box."
+  },
+  {
+   "kind": "minor",
+   "problem": "The failing-panel fixture sets ahold.ease = 'blood loss' instead of the framework's vital key 'blood', so the v1 legacy panel shows the fallback 'Her body is failing (her body)' beside Health 100 % and Blood 100 % - not what the game shows - and the report quotes 'Failing: blood loss - the device has eased' for it.",
+   "evidence": "hollow_devices_gallery.mjs 164, hollow_ui_shots.mjs 120; devices.py _floor writes ah['ease'] = vital key; devpanel.js 79/246 FAIL_WORDS fallback; out/wp27-v/g1/panel_echo_failing.png and panel_frame_failing.png.",
+   "fix": "ease = 'blood' (and a body at the soft mark so the vitals agree with the note)."
+  },
+  {
+   "kind": "minor",
+   "problem": "The guard's main-checkout protection covers only worktrees nested under the main checkout; from a worktree elsewhere (this project has two under scratch) all four tools accept an out or data dir inside the main checkout. CLIENT 10.1 needs only ROOT; the report, the test's docstring and the doc delta claim more.",
+   "evidence": "repoRoots() scans parent folders for .git (devices gallery l.70, people l.60, tour l.74, ui shots l.60); probe from a detached worktree at factory/tmp/wp27-v-ext: every tool printed out/data under /home/user/sentient_npc_worldsim_xxx_medacurt with rc 0.",
+   "fix": "Find the main checkout from the worktree's .git file (gitdir -> commondir) or git rev-parse --git-common-dir; add that case to test_hollow_tools.py."
+  },
+  {
+   "kind": "minor",
+   "problem": "Exit codes ignore failed gates: the devices gallery exits 0 when a non-budget automatic gate fails (coverage, the light-rule step - a photosensitivity check -, stand-ins, unposed occupants); the tour always exits 0, even with browser errors or failed shots.",
+   "evidence": "hollow_devices_gallery.mjs 1187 (only shader errors, budgets, browser errors); hollow_tour.mjs 858 (process.exit(0)).",
+   "fix": "Exit 2 on any failed automatic gate in the gallery; exit 1 from the tour on browser errors or failed shots (flags and 'not judged' stay 0)."
+  },
+  {
+   "kind": "minor",
+   "problem": "--found size:doctrine is never checked: the server silently drops an unknown size or doctrine and founds its own roll; the tour records found.got but never compares it with the request.",
+   "evidence": "hollow_tour.mjs 331 (split, no validation); sentient/hollow/manager.py hive_found (size if in SIZES else None).",
+   "fix": "Validate against the server's lists, or fail when got differs from what was asked."
+  },
+  {
+   "kind": "minor",
+   "problem": "The people gallery's gear row 'an old save's glyph (left hand), fading' draws the mark at full strength.",
+   "evidence": "hollow_people_gallery.mjs 181 (mark: 1); out/wp27-v/p1/hollow_gear.png row 3.",
+   "fix": "Draw it part-faded or relabel."
+  }
+ ],
+ "checked_ok": [
+  "12 commits, all signed (gpgsig), every message ending with exactly the two attribution lines; owncheck CLEAN on the 5 allowed files; merges into factory 3756b6c without conflict",
+  "No file written into the repository by any tool after all runs (no tracked, untracked or ignored file); every spawned Python (the tour's main.py too) runs -B with PYTHONDONTWRITEBYTECODE=1; the server's settings and key stay under --data",
+  "CLIENT 10.1 guard: refusals for absolute, relative, root, symlink, '..', TMPDIR-inside, nested worktree's main checkout, positional; defaults under os.tmpdir(); --dry-run before Playwright; tour requires --data; a dangling symlink into the repo passes the guard but mkdir fails (nothing written)",
+  "test_hollow_tools.py mutations caught: ui_shots guard off (8 FAILs), tour server spawn without -B (1), devices gallery without the main checkout (1)",
+  "Devices gallery deterministic: --compare vs the builder's g3, 59 pictures, worst cell 3 bits; 14/14 kinds; every automatic gate passed",
+  "WP-09 routed item fixed: echo seated upright on her bench, hands on knees, in every cell; the old gallery's echo and cradle 'kneel' are gone",
+  "review.md (devices, tour) carries A3's lines, a look section per kind and the dressed-seat-pad check (routed items 2-4)",
+  "People gallery: 19 hold rows clothed and neutral; stand-ins agree with live models, garment colours over torso and hips; chores skipped with a printed reason",
+  "Panel sheet (CONTROLS 7.4): every kind's tabs, empty, failing; fixtures with a running step and a locked-out lock; legible",
+  "Tour v2: founded medium:labor beside a town, v2 plan, groups by deck, tour.json with every CLIENT 10.4 per-shot field, SwiftShader frame ms labelled an upper bound, review.md with gates, content gate and look per kind; the frame-time hook intercepts game._frame",
+  "Words-suite lists over the five files: only code names, rule statements and pre-existing v1 lines"
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_tools.py (hrun wp27-v light)",
+   "result": "PASS: rc 0, 47 checks, 1.8 s (114954_28876)"
+  },
+  {
+   "name": "devices gallery --kinds all --out out/wp27-v/g1 --compare out/wp27/g3 (hrun browser)",
+   "result": "PASS: rc 0, 61 s, 14/14 kinds, no browser/shader/device errors, all gates pass, 59 pictures compared, worst cell 3 bits (115014_29852); pictures read: findings 1, 2, 7"
+  },
+  {
+   "name": "people gallery --only holds,standins,chores,gear,cradle (hrun browser)",
+   "result": "PASS: rc 0, 155 s, 19 hold rows, 10 kinds live|crowd, chores skipped (no chores.js) (115122_30426)"
+  },
+  {
+   "name": "hollow_ui_shots --only panels (hrun browser)",
+   "result": "PASS: rc 0, 82 s, 14 kinds + 5 fixtures, 127 files, no page errors (115357_31601)"
+  },
+  {
+   "name": "tour --found medium:labor --only surface,deck1,deck2,deck3,kinds (hrun browser)",
+   "result": "PASS: rc 0, 1495 s, h1 medium labor beside Kazehara, 75 shots, 0 browser errors, 0 failed, 36 flagged, 4/14 kinds live, frame ms median 15.4 / worst 32.5 (SwiftShader); tour.json and review.md written (115519_32201)"
+  },
+  {
+   "name": "guard probe: worktree outside the main checkout",
+   "result": "FAIL (finding 8): all four tools accept out/data inside the main checkout"
+  },
+  {
+   "name": "owncheck --base 380301b",
+   "result": "CLEAN (5 files)"
+  }
+ ],
+ "notes": "FAIL: three boundary findings (the gallery's chore cell draws a unit's hands on held women; the report attests the content gate for a cocoon that is a pod on this tree and misreads the berth; the gate narrows 'no hatching image' and omits A5), two bugs (no GPU path for audit 3.4; no review.md from the people gallery and the panel sheet despite the doc delta), six minors. Every acceptance command passes and the guard, dry run, -B spawns, determinism, echo pose, A3 lines and look sections are right. Not WP-27's: the cocoon pod (V1IMG pending), the berth occupant through its end cap (WP-18/WP-19), the glazed berth labelled 'Open the pod' (coordinator), glossy seat pads (art owner), the v1 throat clamp; 10 of 14 kinds held nobody minutes after founding (server). Verdict: runs/wp27/verdict.md; probes and crops: runs/wp27/verify/; pictures: out/wp27-v/{g1,p1,ui1,tour/shots}."
+}

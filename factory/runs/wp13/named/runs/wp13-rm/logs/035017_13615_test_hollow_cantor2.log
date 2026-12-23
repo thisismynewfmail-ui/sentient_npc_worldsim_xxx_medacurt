@@ -1,0 +1,232 @@
+# hrun wp13-rm light 600 :: python3 -B tests/test_hollow_cantor2.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/wp13r_merge  root /tmp/claude-0/s/700943689241/scratchpad/wp13r_merge  start 2026-12-19T03:50:17+00:00
+seed 20261218
+ok   A1 stock: (T - (S + 0.8 x pipeline)) / T = 0.55 (0.55)
+ok   A1 stock: a debt -> need 1.0 (1.0)
+ok   A1 stock: at 90 % of its cap -> 0 (0.0)
+ok   A1 stock: a full pipeline covers the target -> 0 (0.0)
+ok   A1 power: the worst deck (0.75 - 0.3) / 0.75 = 0.6 (0.6)
+ok   A1 power: the anticipation (need - gen) / need x (0.35 + 0.65 x (24 - lumen) / 24) = 0.54 (0.54)
+ok   A1 power: lumen over 24 keeps the anticipation at x0.35 (0.28)
+ok   A1 torque: (0.5 - 0.25) / 0.5 by day, x0.2 by night (0.5, 0.1)
+ok   A1 sap: T 0.6, 0.8 while the alarm is 0.4 (0.5, 0.625)
+ok   A1 water: (0.55 - level) / 0.4, x2 under 0.25 (0.5, 0.625, 1.0)
+ok   A1 pneuma, rhythm, reach: their formulas give 0.5 at the fixtures ([0.5, 0.5, 0.5])
+ok   A1 flow: 1.0 with no heart, else (0.7 - flow) / 0.5 (1.0, 0.5)
+ok   A1 charge: a launch in 12 gh (x1.5), a dark deck (T 1.0), else (0.4 - c) / 0.4 x 0.4 ([0.75, 0.6, 0.2])
+ok   A1 per deck: calm[d] = disquiet - calm, heat (0.8 - h) / 0.8, nerve only where crowned work runs ({'calm:1': 0.3, 'calm:2': 0.0, 'calm:3': 0.0, 'heat:1': 0.5, 'heat:2': 0.0, 'heat:3': 0.0, 'nerve:1': 0.0, 'nerve:2': 0.5, 'nerve:3': 0.0})
+ok   A1 light: the dark share on decks in alarm, low power or night, x0.4 by day ([0.5, 0.2, 0.08])
+ok   A1 knowledge: reckon, mimic, lexicon, gel_q, hands, medicine, reflex, ledger ({'reckon': 0.6, 'mimic': 1.0, 'lexicon': 0.5, 'gel_q': 0.4, 'hands': 0.3, 'medicine': 0.3, 'reflex': 0.1, 'anatomy': 0.1, 'ledger': 1.0})
+ok   A1 a line the levels do not give needs nothing (['water'])
+ok   A1 modelled: only the lines the hive makes (['water'])
+ok   A1 junk tables (a list, a word, None, a number) read as empty: no need, no error ({})
+ok   A1 junk reads as defaults: every need a number in 0..1, None or a string -> {} (17 keys)
+ok   A2 main product x doctrine weight: orrery 0.5 x 1.3 (0.65)
+ok   A2 a by-product counts 0.6: thorn max(0.2, 0.5 x 0.6) x 1.3 (0.39)
+ok   A2 another doctrine's kind weighs 1.0: lattice 0.6 (0.6)
+ok   A2 the identity floor: a doctrine kind under 90 % of its cap wants 0.3, above it 0 (0.3, 0.0)
+ok   A2 the floor reads the levels' stock / cap (7.5 / 8 > 0.9: no floor) (0.0)
+ok   A2 never wanted: shift kinds while the rosters run, recovery, holding, fixtures, transit, the Maw ([])
+ok   A2 with no Somnarium the shift kinds are wants (5.6: orders only) (['dynamo', 'galley', 'galvanic', 'loom', 'stepmill', 'yoke'])
+ok   A2 a cut shift clock: labour staffed as wants
+ok   A2 a per-deck line reads the kind's deck (thorn: heat:2) (0.39)
+ok   A2 an archive hive's own kinds that make nothing scarce keep the floor (memory, echo 0.3)
+ok   A3 a 17.9-year-old woman and a man are never given a place in any kind, by allocate, appointments, exits, rosters or place_one (60 seeded hives; [])
+ok   A3 an 18.0-year-old woman is a woman the gates may take (60 picks)
+ok   A3 fit is 0 for every kind for the minor, the man and the dead
+ok   A3 one somehow held is let go, never moved on ([Move(nid='minor2', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None)])
+ok   A3 the entry gate: plasma 0.05 may give to the frame, 0.2 never (0.941, 0.0)
+ok   A3 her body past one of the kind's stops (SpO2 93 < 94): refused (0.493, 0.0)
+ok   A3 a gate on her live body is False out of the world (kindspec), one on her med is read
+ok   A3 a bar (med.dose.bar) refuses the Thorn; without it she may be dosed
+ok   A3 a collusion bar (notes.sus_t) refuses the Lattice until it passes
+ok   A3 a woman of a roster's working group: no need move
+ok   A3 the off group: a light pass (the Carousel) yes, a draw or another kind no
+ok   A3 a woman in an appointment: no need move
+ok   A3 a woman in a session is never moved for a need (only exits, the floor, re-assignment)
+ok   A3 never moved twice for a need within 2 gh
+ok   A4 greedy: she goes to the higher want x fit ([Move(nid='a', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 x0.85 a pick down to the 0.08 threshold: 8 moves (expected 8)
+ok   A4 a want under 0.08: no move
+ok   A4 no move for a score under 0.08 (0.5 x apt 0.1)
+ok   A4 the movers' budget: 2 free Keepers -> 2 moves
+ok   A4 out of the world: the background's I/O moves (3)
+ok   A4 the hushed walk to a call (6 a call) before a Keeper takes one (['calls', 'calls', 'calls', 'calls', 'calls', 'calls', 'world'])
+ok   A4 hysteresis: x1.15 at her own device beats a small gain elsewhere - renewed in place, no mover ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   A4 ... a large gain moves her ([Move(nid='d', dest='mind1', kind='mindseye', why='need:mindseye', prio=1, fb=('mindseye', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the floor's ask (prio 3) goes with no budget left - its mover named; an exit (prio 2) waits ([Move(nid='r', dest='orc1', kind='orchard', why='failing:blood', prio=3, fb=('arbour', 'cradle', 'berth'), via='world', end_t=None)])
+ok   A4 the floor first, then the exit rules to their first free destination ([Move(nid='r', dest='orc1', kind='orchard', why='failing:blood', prio=3, fb=('arbour', 'cradle', 'berth'), via='world', end_t=None), Move(nid='q', dest='orc1', kind='orchard', why='drained', prio=2, fb=('cradle', 'berth', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 a finished session no want takes: to rest ([Move(nid='s', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A4 a session past its end_t, or asked done, is a finished one (F-1) ([Move(nid='s2', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='s3', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A4 ... and may be renewed in place ([Move(nid='s2', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   A4 re-assignment: out of a jammed galley to the other, the session's end kept ([Move(nid='t', dest='gal2', kind='galley', why='reassign:galley', prio=1, fb=('galley',), via='world', end_t=400150.0)])
+ok   A4 never out of a session before its min_h (the Lung's 1 gh), not even to re-assign ([])
+ok   A4 the Lung's unsteady exit: to a Consoler she qualifies for ([Move(nid='u', dest='con1', kind='consoler', why='unsteady', prio=2, fb=('shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 ... the Consoler full: her next destination ([Move(nid='v', dest='shelf1', kind='shelfward', why='unsteady', prio=2, fb=('consoler', 'somnarium'), via='world', end_t=None)])
+ok   R1 a finished Memory Loom session no need took: to rest, never a draw (the orrery) ([Move(nid='m', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R1 ... and while a tag lasts to rest too: never left held past her end ([Move(nid='m', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R2 a cradle stay done, not rested: to rest - never straight onto a draw ([Move(nid='c', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)]; exits [(2, 'c', ('shelfward', 'somnarium'), 'done')])
+ok   R3 a finished Echo session in a labor hive: to rest, not onto the String or the crowned Stair ([Move(nid='e', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R3 ... with no String and no Somnarium either ([Move(nid='e', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   an exit to the doctrine's labour while the rosters run: rest - the rosters staff labour, never an exit ([Move(nid='e', dest='shelf1', kind='shelfward', why='voice kept', prio=2, fb=('galvanic', 'stepmill', 'galley', 'yoke', 'loom', 'dynamo', 'somnarium'), via='world', end_t=None)])
+ok   ... with no rosters (no Somnarium) the exit's own destination, through its full gate ([Move(nid='e', dest='gv1', kind='galvanic', why='voice kept', prio=2, fb=('stepmill', 'galley', 'yoke', 'loom', 'dynamo', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   every exit has rest last: the recovery wing full, a drained woman leaves the Orrery for a niche ([Move(nid='q', dest='shelf1', kind='shelfward', why='drained', prio=2, fb=('orchard', 'cradle', 'berth', 'somnarium'), via='world', end_t=None)])
+ok   A4 an appointment never takes her out of a session before its min_h (0.2 gh of the Lattice's 0.5: no; 0.6: the press)
+ok   A4 a roster's woman: no appointment in her working or sleeping shift; off shift a light pass only, never a draw ({('work', 'thorn'): [], ('work', 'carousel'): [], ('sleep', 'thorn'): [], ('sleep', 'carousel'): [], ('off', 'thorn'): [], ('off', 'carousel'): ['car1']})
+ok   A4 out of a jammed Lung: past its nausea stop (0.5 >= 0.4) to rest, never into the other Lung; below it re-assigned ([Move(nid='s', dest='shelf1', kind='shelfward', why='eased', prio=2, fb=('somnarium',), via='world', end_t=None)], [Move(nid='s', dest='lu2', kind='lung', why='reassign:lung', prio=1, fb=('lung',), via='world', end_t=400200.0)])
+ok   A4 ... and one barred from the kind (a collusion bar) is not re-assigned either: rest
+ok   A4 the allocate path floors a care-critical apt at 0.3: 0.3 x 0.3 >= 0.08 picks her (unfloored 0.3 x 0.25 would not) ([Move(nid='t', dest='pal1', kind='palate', why='need:palate', prio=1, fb=('palate', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the stay factor decides: the same apt (0.6) and place (her hall) in both, 0.5 x 1.15 at her own kind beats 0.55 elsewhere, not 0.6 ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)], [Move(nid='d', dest='mind1', kind='mindseye', why='need:mindseye', prio=1, fb=('mindseye', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 ([0.95, 0.8800000000000001, 0.75])
+ok   A4 the needs weigh the move term: the one place goes to the woman in its hall (0.60) over a better one a deck away (0.62 x 0.88) ({('near',)})
+ok   A5 three releases within 4 gh against two free places: x0.3 at once, even on the Orrery (a 5-gh draw the loop does not count): 0.5 x 0.3 x 0.48 < 0.08 ([], [Move(nid='o', dest='ory1', kind='orrery', why='need:orrery', prio=1, fb=('orrery', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a jam device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a broken device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a fault device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) ([Move(nid='m1', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None), Move(nid='m2', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None), Move(nid='m3', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None)])
+ok   A3 an appointment for a minor the hive does not hold: no move ([])
+ok   guard: the cradle's 'rested' exit to the doctrine's draw only through its full gate (hb 0.1: the next destination, a niche; hb 0.02: the Orrery) ([Move(nid='a', dest='shelf1', kind='shelfward', why='rested', prio=2, fb=('orrery', 'spinneret', 'thorn', 'bellows', 'bloom', 'frame', 'cocoon', 'somnarium'), via='world', end_t=None)], [Move(nid='b', dest='ory1', kind='orrery', why='rested', prio=2, fb=('spinneret', 'thorn', 'bellows', 'bloom', 'frame', 'cocoon', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   guard: an appointment for the Heart through its full gate (held 10 h: no move; 100 h: inm1) ([], [Move(nid='h', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   guard: the working group sent only through the galley's gate (strain 0.1 yes; 0.3, 0.5 no)
+ok   guard: in the hive's own sap drought relaxed to rested-lite (strain 0.3 yes), never below it (0.5 no), never while a tag lasts
+ok   guard: a want for the galley gives no need move while the rosters run ([]); with no Somnarium it does ([Move(nid='p1', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None), Move(nid='p2', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None), Move(nid='p0', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A5 two free recovery places: two draws start, a third would leave a release with no place - x0.3, and 0.5 x 0.85^2 x 0.3 x 0.5 < 0.08 (2)
+ok   A5 three draws ending within 4 gh against two free places: x0.3 at once, no new draw (0)
+ok   A5 x0.3, not a bar: a want of 1.0 still draws while 0.3 x 0.85^n x 0.5 >= 0.08 (4, expected 4)
+ok   A5 releases beyond 4 gh do not count (2)
+ok   A5 the reserve touches the draws only (the Lattice staffed: 6)
+ok   A6 her strain 0.3 fails the Palate's entry (rested) normally
+ok   A6 a care debt of gel older than a day (the hive's own): relaxed to the Palate's stops (0.300)
+ok   A6 ... and her apt floors at 0.3 (no cooking, home known: apt 0.25 -> 0.3; fit 0.300)
+ok   A6 never past the kind's own stops (nausea 0.5 > 0.4)
+ok   A6 never below rested-lite: energy 0.45 refused
+ok   A6 never below rested-lite: strain 0.45 refused
+ok   A6 never below rested-lite: a draw 10 gh ago refused
+ok   A6 never below rested-lite: out of the world refused
+ok   A6 never while an attribution tag lasts (F1(1))
+ok   A6 ... a tag past its window no longer bars it
+ok   A6 never a woman of a roster's sleeping group
+ok   A6 ... in a decision beside a woman the drought may take: she goes, the sleeper stays ([('g2', 'palate')])
+ok   A6 only the kinds making the drought's resource (not the Lattice)
+ok   A6 a lumen care debt relaxes a lumen maker (the Vigil) ...
+ok   A6 ... but never the Heart, though it makes lumen: a replacement passes the full gate (F1(3))
+ok   A6 a deck in RELEASE (the hive's own): the power makers relaxed to their stops
+ok   A7 the hive's hour is the game clock's (day 0 begins at 06:00)
+ok   A7 the shift number: one every 8 gh, changing at 00:00, 08:00 and 16:00 hive time (1000; [(1000, 999, 8.0), (1001, 1000, 16.0), (1002, 1001, 0.0)])
+ok   A7 shift A (n % 3 == 0) begins at midnight
+ok   A7 sap 0.4: rowers min(8, ceil((T + 0.15 - sap) / 0.22)) = 2 (2)
+ok   A7 last shift's workers go to sleep ([('c1', 'somnarium')])
+ok   A7 a Somnarium bed a sleeper while beds last, then holding (['somnarium'])
+ok   A7 this shift's group goes to work, filled from the pool by fit up to the target (['a1', 'a2'])
+ok   A7 the roster keeps the filled group ([['c1'], ['a1', 'a2'], []])
+ok   A7 the group letter (B)
+ok   A7 the clock cut: no rosters, orders only
+ok   A7 no Somnarium built: no rosters
+ok   A7 power: walkers min(3 x dynamos, ceil(lump / 0.3)) = 3, cells = 9 ({'dynamo': 3, 'galvanic': 9, 'stepmill': 4, 'galley': 0, 'yoke': 2, 'loom': 5})
+ok   A7 by day 4 climbers; sap 0.9 no rowers; water 0.5 one pair; looms 1 + 2 labour + 2 plates ({'dynamo': 3, 'galvanic': 9, 'stepmill': 4, 'galley': 0, 'yoke': 2, 'loom': 5})
+ok   A7 by night 2 climbers in an alarm; water 0.2 every beam; a harvest hive's looms ({'dynamo': 3, 'galvanic': 9, 'stepmill': 2, 'galley': 2, 'yoke': 4, 'loom': 3})
+ok   A7 lumen over 30 and every deck over 0.8: x0.75
+ok   A7 the hive's own water drought: the Yoke filled from the pool relaxed to rested-lite (not below it) (['ty'])
+ok   A7 under a tag the cap is the clock's last shift (1), whatever n the record still holds (1)
+ok   A7 a short group is filled from the pool - never while a tag lasts (['p1'], [])
+ok   A7 under a tag: no more workers than last shift's (1 <= 1), none from the pool (['a1'])
+ok   A7 rosters(snap, rng, now): the tagged cap read at the argument's now (last shift worked 1: [1, 1, 1] to work; targets {'galley': 1})
+ok   A7 shift_targets(snap, now) == shift_targets with now in the snapshot ({'galley': 1})
+ok   A7 the shift's orders go with their mover named, budget {'world': 0, 'calls': 0, 'bg': 0} (a Keeper, the background) ([('a1', 'to work', 'world'), ('b1', 'to sleep', 'world'), ('o1', 'to sleep', 'bg')])
+ok   A7 the shift's orders go with their mover named, budget {'world': 1, 'calls': 0, 'bg': 1} (a Keeper, the background) ([('a1', 'to work', 'world'), ('b1', 'to sleep', 'world'), ('o1', 'to sleep', 'bg')])
+ok   A11 strike: the Lung's fit x0.65 a count
+ok   A11 ... two strikes: the Lung's own gate refuses her (strike history < 2)
+ok   A11 open: the String's fit x0.65 a count, x0.3 from two
+ok   A11 collude: the Lattice x0.65 after the bar
+ok   A11 lie: the Lexicon x0.65
+ok   A11 flaw: the Lathe x0.5
+ok   A11 scream: relays x0.5
+ok   A11 restless: the Murmur x0.7
+ok   A11 best: x1.15 at the kind she yielded best in, nowhere else
+ok   A11 a kind's own history keys: 1 - 0.35 x min(2, n) each
+ok   A11 an answer touches only its own kinds
+ok   A11 replaced and parted: to rest (her niche first) ([Move(nid='r1', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='r2', dest='shelf1', kind='shelfward', why='parted', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A11 defy_with: never paired again, either way round
+ok   F-10 a confident fresh grade is read (0.9 against the mean 0.5)
+ok   F-10 confidence 0.4 < 0.5: the population mean
+ok   F-10 older than 3 game days: the population mean
+ok   F-10 a stale:ledger effect (t = 0): the population mean
+ok   F-10 an archive hive's ledgers are stale after 2 days
+ok   F-10 stale:alloc: every grade the mean
+ok   F-10 falter: her ledger trusted x0.8 a count (0.7 x 0.8 = 0.56 read; x0.64 = 0.45 the mean)
+ok   F-10 the mean is the fresh confident readings' (0.2, 0.4 -> 0.3; the 0.3-confidence one left out); no noise
+ok   F-10 the Orrery's hb reading at confidence 0.2: the population mean, as unknown (0.4800 = 0.4800; a confident 0.0 reads 0.9600)
+ok   F-10 the Thorn's titre at confidence 0.1: the mean (0.7125 = 0.7125)
+ok   F-10 falter lowers the readings' trust too (0.7 x 0.64 < 0.5: the mean)
+ok   F-10 the one Orrery place goes to the confident donor, not the uncertain 'best' reading ([('v', 'orrery')])
+ok   F-10 the readings' mean leaves out an unconfident entry too (donor grades 0.8, 0.6 -> 0.7; 0.6720 = 0.6720)
+ok   F1(2) without a tag the same hives start need sessions (520) - the test is not idle
+ok   F1(2) while a tag lasts: no need session, no working destination, re-assignments keep kind and end_t (40 seeded hives; [])
+ok   F1(2) an exit's working destination (the Lung's unsteady -> a Consoler) only without a tag; with one, rest (['consoler'], ['shelfward'])
+ok   F1(2) while a tag lasts an appointment goes only as a real swap: the outgoing woman out to rest, the incoming into her own place ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)], [], [])
+ok   F1(2) a swap named by kind under a tag: into the outgoing woman's own place (inm1, not the free inm2), she to rest - one held before, one after ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   F1(2) ... the same at the Orrery ([Move(nid='out', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='inc', dest='ory1', kind='orrery', why='press', prio=2, fb=('orrery',), via='world', end_t=None)])
+ok   F1(2) a swap naming herself is refused under a tag: no fresh session for a woman in one ([])
+ok   F1(2) a swap naming herself is refused (no tag): no fresh session for a woman in one ([])
+ok   F1(2) ... the outgoing woman with nowhere to rest: the swap waits, nobody added ([])
+ok   F1(2) ... one Keeper for two moves: both or neither ([])
+ok   a swap is one in for one out with no tag too ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   F1(2) place_one: a newcomer to the Lavage - to holding while a tag lasts (lavage, shelfward)
+ok   F1(2) a finished session is not renewed while a tag lasts: to rest ([Move(nid='d', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   F1(2) a tag past its window: renewed as usual ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   F2 every answer gentler than the kind it answers, on the 47-kind model ([])
+skip F2 on the live registry: none of the 9 answer kinds (carousel, galvanic, ganglion, lattice, lexicon, lung, mindseye, murmur, yoke) is live yet - the check is vacuous until they go live (the model above is the proof); it runs by itself once one does
+ok   F2 rest is never a working kind or a crown, from any kind (the Stair included) ([])
+ok   F2 every rest an answer sends her to has an exposure profile <= the source's, and no crown (6 pairs: [('ganglion', 'shelfward'), ('ganglion', 'somnarium'), ('murmur', 'shelfward'), ('murmur', 'somnarium'), ('yoke', 'shelfward'), ('yoke', 'somnarium')])
+ok   F2 answer(key): the normalised answer, None for a note that answers nothing ({'kinds': ('lattice',), 'fit': 0.35, 'max': 1, 'bar': 'sus_t', 'bar_h': 72.0, 'rest': False, 'part': False, 'trust': 1.0})
+ok   F2 no answer names a destination, a session or a crown (only fit, bar, part, trust, rest)
+ok   F2 the deleted 'to crowned labour' is refused by the registry test (['strike: sent to stepmill puts a crown on her', 'strike: sent from lung to stepmill is harsher (crowned, exertion, med:body.energy, med:strain)'])
+ok   F2 the registry test refuses a fit above 1
+ok   F2 the registry test refuses a longer session
+ok   F2 the registry test refuses more trust
+ok   F2 the registry test refuses a harsher rest
+ok   F2 exposure: the Endless Stair is harsher than the Choir Lung (['crowned', 'exertion', 'med:body.energy', 'med:strain'])
+ok   F2 exposure: a niche imposes nothing; the Somnarium's bed less than the Lung
+ok   F2 a returned escapee goes back to a niche like anyone (shelfward)
+ok   F2 place_one: a returned (or freed, or any other) woman goes to a niche (prio 2) - never the stepmill, the galley, the orrery or any kind of the doctrine's, with every kind built ([])
+ok   F2 ... the niche full: she waits (None) - no working kind, no draw and no restraint (berth) instead (None)
+ok   F2 ... rest no harsher than her last place: from an Orrery a Somnarium bed may do; with no known place only a niche (somnarium, None)
+ok   audit 3.4: the compiled gates (bitmasks over the women) equal kindspec.test on 10000 seeded rules x women, junk, out-of-world and waived paths included ([])
+ok   audit 3.4: every entry gate of the 47-kind model compiled equals kindspec.test ([])
+ok   determinism: allocate leaves the global random untouched
+ok   determinism: the same seed and snapshot give the same moves, whatever the order of women and devices (24 moves)
+ok   determinism: seeds only break ties (6 distinct allocations over 6 seeds)
+ok   purity: alloc.py reads no clock, no global random, no file ([])
+ok   purity: alloc in a clean interpreter loads nothing of the game but kindspec and its rows ([])
+ok   5.10 movers: free Keepers a deck, a call of 6, 6 I/O moves ({'world': 3, 'calls': 6, 'bg': 6})
+ok   5.10 the Carillon calls only with sap 0.25 or more
+ok   5.10 a wedged Carillon: no call
+ok   5.12 the view's needs: the top six, worst first ([('water', 0.9), ('haem', 0.6), ('reckon', 0.6), ('power', 0.2)])
+ok   5.12 the view's decks: staffed [held, places], short kinds, band, Keepers ({'P': 0.5, 'band': 'dim', 'staffed': {'orrery': [1, 2], 'lattice': [0, 6]}, 'short': ['orrery', 'lattice'], 'keepers': 2})
+ok   5.12 the view's shift and queue ({'n': 1000, 'group': 'B', 'next_t': 400100.0}, {'moves': 2, 'orders': 2})
+ok   5.5 step 0: an exit rule's destinations, then rest no harsher than the kind (the niche, the beds) ([(2, 'a', ('orchard', 'cradle', 'berth', 'shelfward', 'somnarium'), 'drained')])
+ok   ECONOMY 4.5 place_one: no Lavage built - a newcomer to the Carousel (Move(nid='nw', dest='car1', kind='carousel', why='intake', prio=2, fb=('lavage', 'shelfward', 'berth'), via=None, end_t=None))
+ok   8.2 place_one: a failing body to the recovery kind treating it first (Move(nid='nw', dest='orc1', kind='orchard', why='failing:cold', prio=3, fb=('cradle', 'berth'), via=None, end_t=None))
+ok   junk: no entry point raises on a junk snapshot - the verifier's five and 960 fuzzed calls ([])
+     A12 no Somnarium round 1: 40 decisions; CPU ms median 2.223 p90 2.345; wall ms median 2.224
+     A12 a Somnarium round 1: 40 decisions; CPU ms median 2.112 p90 2.218; wall ms median 2.121
+     A12 no Somnarium round 2: 40 decisions; CPU ms median 2.243 p90 2.349; wall ms median 2.244
+     A12 a Somnarium round 2: 40 decisions; CPU ms median 2.040 p90 2.167; wall ms median 2.041
+     A12 no Somnarium round 3: 40 decisions; CPU ms median 2.196 p90 2.298; wall ms median 2.197
+     A12 a Somnarium round 3: 40 decisions; CPU ms median 2.068 p90 2.211; wall ms median 2.069
+     A12 no Somnarium round 4: 40 decisions; CPU ms median 2.300 p90 2.700; wall ms median 2.302
+     A12 a Somnarium round 4: 40 decisions; CPU ms median 2.097 p90 2.193; wall ms median 2.098
+     A12 no Somnarium round 5: 40 decisions; CPU ms median 2.324 p90 3.044; wall ms median 2.328
+     A12 a Somnarium round 5: 40 decisions; CPU ms median 2.165 p90 2.522; wall ms median 2.169
+     A12 no Somnarium round 6: 40 decisions; CPU ms median 2.295 p90 2.477; wall ms median 2.297
+     A12 a Somnarium round 6: 40 decisions; CPU ms median 2.065 p90 2.131; wall ms median 2.068
+     A12 no Somnarium round 7: 40 decisions; CPU ms median 2.243 p90 2.372; wall ms median 2.244
+     A12 a Somnarium round 7: 40 decisions; CPU ms median 2.070 p90 2.151; wall ms median 2.072
+ok   A12 the worst case (no Somnarium): 47 kinds, 60 women weighed, 24 kinds with women through their gates, 23 moves a decision
+ok   A12 a decision at 60 candidates x 47 kinds (no Somnarium): 2.243 ms <= 3.0 ms (the median of 7 rounds' medians: 2.223, 2.243, 2.196, 2.300, 2.324, 2.295, 2.243; wall 2.244 ms)
+ok   A12 the worst case (a Somnarium): 47 kinds, 60 women weighed, 24 kinds with women through their gates, 23 moves a decision
+ok   A12 a decision at 60 candidates x 47 kinds (a Somnarium): 2.070 ms <= 3.0 ms (the median of 7 rounds' medians: 2.112, 2.040, 2.068, 2.097, 2.165, 2.065, 2.070; wall 2.072 ms)
+ok   the suite runs in under 3 s (1.70 s)
+
+0 failure(s)  (1.7 s)
+# rc=0  2s

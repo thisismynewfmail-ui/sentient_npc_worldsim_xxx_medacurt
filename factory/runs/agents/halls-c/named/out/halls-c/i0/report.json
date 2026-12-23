@@ -1,0 +1,100 @@
+{
+ "info": {
+  "t": {
+   "textures": 2659,
+   "env": 3079,
+   "meshed": 23356,
+   "hub": 29568
+  },
+  "cached": 0,
+  "faces": 0,
+  "hubErr": null,
+  "halls": null,
+  "hb": null
+ },
+ "rep": {
+  "col1_door": {
+   "lum": {
+    "mean": 0.092,
+    "black": 0.26,
+    "bright": 0.005
+   },
+   "calls": 263,
+   "tris": 590614,
+   "halls": null,
+   "cond": {
+    "draws": 41,
+    "tris": 310224,
+    "verts": 143665
+   },
+   "programs": 57,
+   "stepMs": 25.92,
+   "hallMs": null,
+   "renderMs": 35104
+  },
+  "col1_rail": {
+   "lum": {
+    "mean": 0.077,
+    "black": 0.32,
+    "bright": 0.006
+   },
+   "calls": 226,
+   "tris": 594770,
+   "halls": null,
+   "cond": {
+    "draws": 43,
+    "tris": 310498,
+    "verts": 144103
+   },
+   "programs": 57,
+   "stepMs": 11.91,
+   "hallMs": null,
+   "renderMs": 3449
+  },
+  "col1_up": {
+   "lum": {
+    "mean": 0.091,
+    "black": 0.26,
+    "bright": 0.004
+   },
+   "calls": 276,
+   "tris": 598942,
+   "halls": null,
+   "cond": {
+    "draws": 36,
+    "tris": 307570,
+    "verts": 140921
+   },
+   "programs": 57,
+   "stepMs": 9.76,
+   "hallMs": null,
+   "renderMs": 3763
+  },
+  "col1_ring": {
+   "lum": {
+    "mean": 0.118,
+    "black": 0.19,
+    "bright": 0.013
+   },
+   "calls": 236,
+   "tris": 600306,
+   "halls": null,
+   "cond": {
+    "draws": 39,
+    "tris": 308804,
+    "verts": 142139
+   },
+   "programs": 57,
+   "stepMs": 7.18,
+   "hallMs": null,
+   "renderMs": 2404
+  }
+ },
+ "fin": {
+  "programs": 57,
+  "names": "                                                        ",
+  "geos": 242,
+  "errors": [],
+  "stats": null
+ }
+}

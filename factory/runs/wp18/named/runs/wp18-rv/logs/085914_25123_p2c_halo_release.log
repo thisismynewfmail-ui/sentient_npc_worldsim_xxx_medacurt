@@ -1,0 +1,9 @@
+# hrun wp18-rv light 1200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p2c_halo_release.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:14+00:00
+# start 2026-12-23T08:59:14+00:00 on light6
+{'releasedFramesInside': 0, 'releasedWorstPx': -6.73, 'h': 1.5, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.63, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'releasedFramesInside': 0, 'releasedWorstPx': -4.12, 'h': 1.67, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.6, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'releasedFramesInside': 0, 'releasedWorstPx': -3.35, 'h': 1.72, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.59, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'releasedFramesInside': 0, 'releasedWorstPx': -1.98, 'h': 1.8, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.63, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'releasedFramesInside': 23, 'releasedWorstPx': 0.02, 'h': 1.92, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.58, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+# rc=0  3s (after 0s in the queue)

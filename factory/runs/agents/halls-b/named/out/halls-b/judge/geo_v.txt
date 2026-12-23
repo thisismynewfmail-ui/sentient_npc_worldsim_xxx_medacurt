@@ -1,0 +1,257 @@
+WAYS 41 arbour_alcove1     draws   2 tris  44678 verts  34225 inst 0 cut 319 cpu 454 step 35.3  {"3":157,"4":13,"5":11,"7":8,"10":115,"12":3,"13":12}
+    lit                    v 34097 x 1 tris 44534
+    glowSoft               v 128 x 1 tris 144
+atelier            draws  10 tris  21932 verts   9550 inst 3 cut 126 cpu 66 step 6.7  {"1":58,"2":67,"10":1}
+    glowSoft               v 216 x 1 tris 204
+    glowSoft:door0         v 33 x 1 tris 24
+    lit                    v 6064 x 1 tris 6944
+    lit:arch               v 591 x 1 tris 692
+    lit:door0              v 374 x 1 tris 344
+    lit:corner             v 120 x 3 tris 504
+    lit:pil                v 213 x 15 tris 4560
+    lit:bay0               v 1169 x 4 tris 4808
+    lit:bay1               v 679 x 5 tris 3420
+    lit:lamp               v 91 x 3 tris 432
+WAYS 28 atelier_door       draws   1 tris  23230 verts  20028 inst 0 cut 359 cpu 135 step 12.0  {"1":51,"2":2,"3":183,"4":8,"5":6,"10":105,"12":4}
+    lit                    v 20028 x 1 tris 23230
+atelier_hands      draws   2 tris   4342 verts   3807 inst 0 cut 7 cpu 13 step 5.3  {"3":2,"5":5}
+    glowSoft               v 110 x 1 tris 78
+    lit                    v 3697 x 1 tris 4264
+WAYS 26 atelier_hands_door draws   1 tris  31130 verts  24750 inst 0 cut 332 cpu 117 step 6.2  {"1":33,"3":246,"4":12,"5":1,"10":37,"12":3}
+    lit                    v 24750 x 1 tris 31130
+cognition_vault    draws   6 tris  22939 verts   6660 inst 0 cut 27 cpu 49 step 8.9  {"1":19,"3":4,"5":2,"10":2}
+    glowSoft               v 131 x 1 tris 103
+    lit                    v 5506 x 1 tris 7548
+    lit:rib                v 252 x 14 tris 5600
+    lit:pipes0             v 257 x 10 tris 3460
+    lit:pipes1             v 257 x 8 tris 2768
+    lit:pipes2             v 257 x 10 tris 3460
+coil_hall          draws  17 tris  88024 verts  15546 inst 0 cut 46 cpu 99 step 13.6  {"1":17,"4":17,"7":6,"10":6}
+    glowSoft:trunk         v 10 x 4 tris 32
+    glowSoft:ring          v 336 x 1 tris 484
+    glowSoft:gable         v 37 x 2 tris 64
+    glowSoft               v 66 x 1 tris 48
+    glowSoft:door1         v 33 x 1 tris 24
+    lit                    v 5815 x 1 tris 7784
+    lit:arch               v 1127 x 11 tris 20328
+    lit:hang               v 646 x 5 tris 4820
+    lit:vee                v 564 x 6 tris 5400
+    lit:trunk              v 112 x 4 tris 384
+    lit:ring               v 2170 x 1 tris 3640
+    lit:gable              v 2769 x 2 tris 9168
+    lit:pan                v 184 x 10 tris 2120
+    lit:door1              v 444 x 1 tris 420
+    lit:pil                v 338 x 38 tris 12692
+    lit:bay0               v 564 x 17 tris 15096
+    lit:bay1               v 331 x 15 tris 5520
+deep_rock          draws   7 tris  13938 verts   8408 inst 8 cut 0 cpu 36 step 5.3  {}
+    glowSoft               v 645 x 1 tris 586
+    lit:rib                v 445 x 3 tris 2208
+    lit                    v 6806 x 1 tris 5000
+    lit:pil                v 95 x 27 tris 3456
+    lit:bay0               v 120 x 8 tris 480
+    lit:bay1               v 120 x 8 tris 480
+    lit:lamp               v 177 x 8 tris 1728
+flight_works       draws   6 tris  32408 verts  11240 inst 9 cut 170 cpu 47 step 6.7  {"1":18,"2":74,"3":48,"10":30}
+    glowSoft               v 321 x 1 tris 222
+    lit                    v 9505 x 1 tris 11800
+    lit:girder             v 882 x 9 tris 10332
+    lit:hull0              v 225 x 18 tris 4392
+    lit:hull1              v 225 x 19 tris 4636
+    lit:hook               v 82 x 9 tris 1026
+galley_hall        draws  10 tris  35630 verts   9988 inst 34 cut 41 cpu 62 step 7.5  {"1":2,"3":6,"6":18,"10":15}
+    glowSoft               v 920 x 1 tris 904
+    lit                    v 5545 x 1 tris 5526
+    lit:frame              v 602 x 8 tris 5088
+    lit:strake             v 176 x 7 tris 924
+    lit:stern              v 1338 x 2 tris 4144
+    lit:pil                v 248 x 23 tris 6302
+    lit:bay0               v 308 x 9 tris 3222
+    lit:bay1               v 616 x 7 tris 5432
+    lit:arch               v 58 x 22 tris 1496
+    lit:lamp               v 177 x 12 tris 2592
+gut_annex          draws   7 tris  23088 verts   7026 inst 4 cut 19 cpu 44 step 20.0  {"2":4,"6":15}
+    glowSoft               v 208 x 1 tris 192
+    lit                    v 4472 x 1 tris 6970
+    lit:tie                v 216 x 3 tris 936
+    lit:pil                v 279 x 11 tris 4180
+    lit:bay0               v 1247 x 4 tris 8448
+    lit:bay1               v 472 x 3 tris 1722
+    lit:lamp               v 132 x 4 tris 640
+hub                draws   5 tris  26050 verts   9428 inst 0 cut 127 cpu 41 step 4.4  {"1":14,"3":42,"4":34,"10":37}
+    glowSoft               v 795 x 1 tris 600
+    lit                    v 7338 x 1 tris 9358
+    lit:spine              v 1131 x 8 tris 11808
+    lit:wall0              v 76 x 27 tris 2700
+    lit:wall1              v 88 x 18 tris 1584
+intake             draws  12 tris  24992 verts  16884 inst 1 cut 106 cpu 34 step 6.6  {"1":8,"3":15,"4":83}
+    glowSoft               v 52 x 1 tris 48
+    glowSoft:door0         v 33 x 1 tris 24
+    glowSoft:door1         v 33 x 1 tris 24
+    lit                    v 12655 x 1 tris 17196
+    lit:ringa              v 819 x 1 tris 1368
+    lit:ringb              v 819 x 1 tris 1368
+    lit:skin               v 117 x 3 tris 456
+    lit:door0              v 349 x 1 tris 548
+    lit:door1              v 349 x 1 tris 548
+    lit:pil                v 279 x 3 tris 1140
+    lit:bay0               v 1247 x 1 tris 2112
+    lit:lamp               v 132 x 1 tris 160
+keepers_hall       draws   2 tris   6702 verts   5240 inst 0 cut 120 cpu 19 step 3.3  {"2":107,"3":4,"5":2,"10":7}
+    glowSoft               v 209 x 1 tris 208
+    lit                    v 5031 x 1 tris 6494
+lavage_lane        draws   4 tris  14016 verts   5918 inst 0 cut 11 cpu 12 step 2.5  {"10":4,"12":7}
+    glowSoft:door0         v 33 x 1 tris 24
+    lit                    v 5319 x 1 tris 5456
+    lit:leap               v 365 x 8 tris 4672
+    lit:pil                v 201 x 14 tris 3864
+loom_hall          draws  14 tris  60780 verts  17383 inst 16 cut 42 cpu 44 step 4.1  {"1":21,"3":5,"5":4,"10":12}
+    glowSoft:fan           v 4 x 2 tris 4
+    glowSoft               v 1218 x 1 tris 1138
+    glowSoft:door0         v 33 x 1 tris 24
+    glowSoft:bay1          v 8 x 11 tris 66
+    lit                    v 11848 x 1 tris 15782
+    lit:arch               v 1118 x 7 tris 12208
+    lit:harp               v 501 x 14 tris 5712
+    lit:fan                v 764 x 2 tris 2048
+    lit:door0              v 583 x 1 tris 772
+    lit:pil                v 213 x 37 tris 11248
+    lit:bay0               v 424 x 10 tris 4500
+    lit:bay1               v 154 x 11 tris 924
+    lit:bay2               v 424 x 9 tris 4050
+    lit:lamp               v 91 x 16 tris 2304
+lower_ward         draws   6 tris  23554 verts   6578 inst 0 cut 9 cpu 15 step 1.5  {"3":2,"5":3,"10":4}
+    glowSoft               v 401 x 1 tris 362
+    lit                    v 4545 x 1 tris 6564
+    lit:arch               v 477 x 7 tris 5264
+    lit:duct               v 490 x 4 tris 3240
+    lit:hose               v 386 x 6 tris 3564
+    lit:pil                v 279 x 12 tris 4560
+mending_hall       draws   4 tris  13182 verts   5908 inst 0 cut 13 cpu 11 step 1.2  {"2":7,"3":1,"5":2,"10":3}
+    glowSoft               v 289 x 1 tris 280
+    lit                    v 4855 x 1 tris 6510
+    lit:pil                v 279 x 12 tris 4560
+    lit:bay1               v 485 x 4 tris 1832
+mill_gallery       draws   4 tris  14212 verts   4708 inst 0 cut 23 cpu 14 step 3.9  {"1":15,"5":3,"10":5}
+    glowSoft               v 133 x 1 tris 118
+    lit                    v 3544 x 1 tris 3942
+    lit:arch               v 818 x 4 tris 4984
+    lit:pil                v 213 x 17 tris 5168
+mill_hall          draws   8 tris  21744 verts   8713 inst 6 cut 11 cpu 24 step 4.4  {"3":4,"7":2,"10":5}
+    glowSoft               v 236 x 1 tris 136
+    lit                    v 3841 x 1 tris 3888
+    lit:arch               v 1074 x 2 tris 2296
+    lit:teeth              v 148 x 10 tris 1080
+    lit:wheels             v 1776 x 3 tris 4434
+    lit:pil                v 338 x 13 tris 4342
+    lit:bay0               v 629 x 4 tris 2208
+    lit:cog                v 671 x 6 tris 3360
+night_ward         draws   7 tris  40516 verts   7680 inst 0 cut 12 cpu 31 step 6.8  {"3":12}
+    glowSoft               v 627 x 1 tris 372
+    lit                    v 4263 x 1 tris 6204
+    lit:rib                v 498 x 7 tris 5432
+    lit:cord               v 1056 x 7 tris 7392
+    lit:pil                v 279 x 26 tris 9880
+    lit:bay0               v 472 x 10 tris 5740
+    lit:bay1               v 485 x 12 tris 5496
+pens_d1            draws   5 tris  13940 verts   4439 inst 0 cut 18 cpu 8 step 0.3  {"1":7,"3":8,"5":1,"10":2}
+    glowSoft               v 29 x 1 tris 22
+    lit                    v 3387 x 1 tris 4400
+    lit:pil                v 338 x 17 tris 5678
+    lit:bay0               v 441 x 6 tris 3024
+    lit:bay1               v 244 x 6 tris 816
+quarters_d3        draws   3 tris   9008 verts   5998 inst 0 cut 178 cpu 13 step 2.0  {"1":6,"2":166,"3":1,"5":2,"10":3}
+    glowSoft               v 273 x 1 tris 272
+    lit                    v 5524 x 1 tris 6528
+    lit:pil                v 201 x 8 tris 2208
+racks              draws   6 tris  17464 verts   6480 inst 45 cut 13 cpu 20 step 6.1  {"1":11,"10":2}
+    glowSoft               v 501 x 1 tris 456
+    lit                    v 5092 x 1 tris 5614
+    lit:cross              v 367 x 6 tris 3168
+    lit:knee               v 127 x 11 tris 1980
+    lit:pil                v 338 x 9 tris 3006
+    lit:hook               v 55 x 45 tris 3240
+recovery           draws  13 tris  39638 verts  15798 inst 8 cut 129 cpu 49 step 4.9  {"1":42,"2":20,"3":13,"4":14,"7":8,"10":32}
+    glowSoft               v 642 x 1 tris 592
+    glowSoft:door1         v 33 x 1 tris 24
+    glowSoft:door2         v 33 x 4 tris 96
+    glowSoft:bay1          v 4 x 9 tris 18
+    lit                    v 12202 x 1 tris 16584
+    lit:arch               v 839 x 2 tris 2752
+    lit:canopy             v 240 x 1 tris 350
+    lit:door1              v 349 x 1 tris 548
+    lit:door2              v 349 x 4 tris 2192
+    lit:pil                v 279 x 22 tris 8360
+    lit:bay0               v 258 x 8 tris 2976
+    lit:bay1               v 485 x 9 tris 4122
+    lit:lamp               v 85 x 8 tris 1024
+root_hall          draws   8 tris  44056 verts  17917 inst 1 cut 109 cpu 33 step 2.9  {"1":56,"3":38,"10":15}
+    glowSoft               v 2327 x 1 tris 2892
+    glowSoft:rib           v 68 x 12 tris 1152
+    glowSoft:wall0         v 72 x 4 tris 360
+    lit                    v 14041 x 1 tris 20812
+    lit:rib                v 658 x 12 tris 13152
+    lit:wall0              v 636 x 4 tris 3936
+    lit:wall1              v 65 x 21 tris 1680
+    lit:knuckle            v 50 x 1 tris 72
+sanguine           draws  25 tris 137418 verts  32622 inst 736 cut 192 cpu 145 step 7.6  {"1":132,"2":5,"3":21,"5":10,"6":1,"7":11,"10":12}
+    glowSoft               v 1101 x 1 tris 1004
+    fluid:red              v 2860 x 1 tris 4640
+    glass                  v 330 x 1 tris 580
+    fluid:amber            v 2877 x 1 tris 4656
+    glowSoft:door0         v 33 x 1 tris 24
+    lit                    v 20511 x 1 tris 26030
+    lit:shell              v 490 x 13 tris 8736
+    lit:loom               v 252 x 10 tris 3600
+    lit:claw               v 376 x 11 tris 5016
+    lit:arm                v 55 x 9 tris 720
+    lit:pier               v 495 x 7 tris 5656
+    lit:soffit             v 343 x 12 tris 6336
+    lit:arcade             v 194 x 11 tris 3080
+    lit:door0              v 1217 x 1 tris 1444
+    lit:pil                v 213 x 35 tris 10640
+    lit:bay0               v 472 x 14 tris 8036
+    lit:bay1               v 331 x 13 tris 4784
+    lit:arch               v 58 x 301 tris 20468
+    lit:vert               v 77 x 65 tris 5850
+    lit:band               v 24 x 144 tris 4032
+    lit:knuckle            v 50 x 29 tris 2088
+    lit:stud               v 18 x 16 tris 320
+    lit:plate              v 32 x 75 tris 3150
+    lit:flank              v 36 x 93 tris 3720
+    lit:lamp               v 177 x 13 tris 2808
+tally_room         draws   5 tris  18928 verts   3470 inst 252 cut 11 cpu 13 step 1.2  {"1":6,"10":5}
+    glowSoft               v 16 x 1 tris 8
+    lit                    v 2941 x 1 tris 3800
+    lit:bay0               v 441 x 6 tris 3024
+    lit:bead               v 36 x 168 tris 8064
+    lit:beadb              v 36 x 84 tris 4032
+vault_hall         draws   1 tris     60 verts     24 inst 0 cut 33 cpu 3 step 0.4  {"2":28,"10":5}
+    lit:pil                v 24 x 2 tris 60
+warm_gallery       draws  10 tris  43524 verts   9896 inst 6 cut 9 cpu 74 step 16.2  {"1":4,"5":1,"10":4}
+    glowSoft:arch          v 128 x 5 tris 930
+    glowSoft               v 1326 x 1 tris 1486
+    lit:arch               v 1306 x 5 tris 10880
+    lit                    v 4096 x 1 tris 5756
+    lit:limb               v 524 x 4 tris 3040
+    lit:pil                v 252 x 19 tris 7296
+    lit:bay0               v 636 x 4 tris 3936
+    lit:bay1               v 636 x 5 tris 4920
+    lit:bay2               v 860 x 3 tris 4320
+    lit:lamp               v 132 x 6 tris 960
+well_hall          draws  10 tris  32938 verts   9847 inst 9 cut 38 cpu 29 step 3.1  {"1":5,"3":17,"6":14,"10":2}
+    glowSoft               v 432 x 1 tris 416
+    glowSoft:groin         v 128 x 4 tris 624
+    glowSoft:aisle         v 144 x 3 tris 378
+    lit                    v 6137 x 1 tris 7924
+    lit:groin              v 1453 x 4 tris 7872
+    lit:aisle              v 468 x 3 tris 2304
+    lit:pil                v 338 x 22 tris 7348
+    lit:bay0               v 267 x 8 tris 2384
+    lit:bay1               v 244 x 7 tris 952
+    lit:valve              v 236 x 9 tris 2736
+wright_studio      draws   3 tris   8556 verts   4806 inst 0 cut 10 cpu 18 step 3.9  {"5":3,"10":3,"12":4}
+    glowSoft               v 241 x 1 tris 172
+    lit                    v 4227 x 1 tris 5044
+    lit:pil                v 338 x 10 tris 3340
+32 halls {"draws":224,"tris":952617,"verts":350965} decks {"1":{"verts":92701,"halls":11},"2":{"verts":134312,"halls":9},"3":{"verts":123952,"halls":12}}

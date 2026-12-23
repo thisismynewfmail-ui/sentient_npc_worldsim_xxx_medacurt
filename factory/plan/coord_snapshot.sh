@@ -5,13 +5,15 @@ set -eu
 S=${HRUN_S:-/tmp/claude-0/s/700943689241/scratchpad}; F=$S/factory; OUT=$1
 WJ=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/workflows
 rm -rf "$OUT"; mkdir -p "$OUT/factory"
-EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv|cc)$|^runs/devkit/(scratch/[a-z]+/[^/]+\.log|pictures/[^/]+\.jpg)$'
+EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv|cc)$|^runs/devkit/(scratch/[a-z]+/[^/]+\.log|pictures/[^/]+\.jpg)$|^runs/([^/]+|agents/[^/]+)/named/'
 cd "$F"
 {
   find runs -maxdepth 1 -type f || true
   find runs -mindepth 2 -maxdepth 2 -type f || true
   find runs -mindepth 3 -maxdepth 3 -type f -regextype posix-extended \
        -regex 'runs/[^/]+/(verify|repair|tools|director|explore_a|explore_b|mutations?)/[^/]+' || true
+  find runs -mindepth 3 -maxdepth 3 -type f -path 'runs/*/other_trees/*.patch' || true      # unsaved edits of trial trees and of the hall agents' trees (tools/save_edits.sh)
+  find runs -mindepth 4 -type f -path 'runs/*/named/*' || true                              # what the notes name outside the report folders (tools/named.py)
   find runs/PAUSE -type f || true
   if [ -d runs/PAUSE2 ]; then find runs/PAUSE2 -type f || true; fi
   if [ -d runs/PAUSE3 ]; then find runs/PAUSE3 -type f || true; fi
@@ -25,7 +27,7 @@ cd "$F"
   find design -type f || true      # the design documents too: the build farm's machines have no other copy at this path (Dec 23)
 } | sort -u | grep -E "$EXT|/hrun$|/TOOL_READY$|/STATUS.md$|backup.log$|/FIXTURE_READY$|/prio.txt$" | grep -v '__pycache__' | while read -r f; do
   z=$(stat -c %s "$f" 2>/dev/null) || continue
-  [ "$z" -le 1048576 ] || continue
+  [ "$z" -le 1048576 ] || case "$f" in runs/*/other_trees/*.patch) [ "$z" -le 4000000 ] || continue;; *) continue;; esac
   mkdir -p "$OUT/factory/$(dirname "$f")"; cp "$f" "$OUT/factory/$f" 2>/dev/null || true      # (a file that has just gone is no reason to lose all that follow)
 done
 mkdir -p "$OUT/factory/runs/PAUSE/journals"

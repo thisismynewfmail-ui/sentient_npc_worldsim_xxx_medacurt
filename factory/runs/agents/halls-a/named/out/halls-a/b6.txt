@@ -1,0 +1,2 @@
+s6|i6|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_i6.json --size 960x540 --frames 50
+s6|i6r|cap|--halls atelier,vault_hall,intake,tally_room,bell_well,racks,pens_d1,keepers_hall,galley_hall,root_hall,cognition_vault,lower_ward,gut_annex,atelier_hands,wright_studio,quarters_d3,landing_d2,landing_d3,throat_d3,mending_hall,mill_gallery --size 640x360 --frames 45

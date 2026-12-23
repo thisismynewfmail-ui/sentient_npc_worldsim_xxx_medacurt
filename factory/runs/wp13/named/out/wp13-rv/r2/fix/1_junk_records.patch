@@ -1,0 +1,92 @@
+--- a/sentient/hollow/devices.py
++++ b/sentient/hollow/devices.py
+@@ -354,6 +354,11 @@
+ TILE_V2 = False
+ 
+ 
++def _is_num(v):
++    """A finite number (a saved coordinate): no bool, no NaN, no infinity."""
++    return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e9
++
++
+ def _is_xyz(v):
+     return isinstance(v, (list, tuple)) and len(v) >= 3 and all(isinstance(c, (int, float)) and not isinstance(c, bool)
+                                                                for c in v[:3])
+@@ -1237,15 +1242,16 @@
+ 
+     def _consoles(self, hive):
+         """hive["consoles"] as {(x, y, z): dev id} (integration G-15: "x,y,z" -> the device's id; a plan's list of
+-        {"cell", "dev"} and a local id "kind:n" are read too)."""
++        {"cell", "dev"} and a local id "kind:n" are read too; anything else in the record is no map: a load goes on)."""
+         out = {}
+         devs = hive.get("devices") or {}
+-        raw = hive.get("consoles") or {}
+-        items = raw.items() if isinstance(raw, dict) else ((e.get("cell"), e.get("dev")) for e in raw if isinstance(e, dict))
++        raw = hive.get("consoles")
++        items = raw.items() if isinstance(raw, dict) else \
++            ((e.get("cell"), e.get("dev")) for e in (raw if isinstance(raw, (list, tuple)) else ()) if isinstance(e, dict))
+         for cell, did in items:
+             try:
+                 c = tuple(int(v) for v in (cell.split(",") if isinstance(cell, str) else cell))
+-            except (TypeError, ValueError, AttributeError):
++            except (TypeError, ValueError, AttributeError, OverflowError):
+                 continue
+             if len(c) != 3 or not isinstance(did, str):
+                 continue
+@@ -1403,6 +1409,19 @@
+                          max(p0[0], p1[0]), max(p0[1], p1[1]), max(p0[2], p1[2])]
+ 
+     # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
++    @staticmethod
++    def _frame(dev, i):
++        """Place i's body frame in the record ([x, y, z, yaw]); one that is not four finite numbers (junk or a hole in a
++        save) is the kind's own body_at for the place, else None.  Never raises."""
++        b = dev["body"][i]
++        if not (isinstance(b, (list, tuple)) and len(b) >= 4 and all(map(_is_num, b[:4]))):
++            try:
++                p, yaw = KINDS[dev["kind"]].body_at(dev, i)
++                b = [p[0], p[1], p[2], yaw]
++            except Exception:
++                return None
++        return b if all(map(_is_num, b[:4])) else None
++
+     def geometry(self, hive, dev):
+         """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
+         anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, gut,
+@@ -1413,10 +1432,11 @@
+         a = dev.get("a") or [0, 0, 0]
+         ox, oy, oz = a[0] + 0.5, a[1], a[2] + 0.5
+         g = {}
+-        body = dev.get("body") or []
+-        if body:
+-            g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
+-                       if isinstance(b, (list, tuple)) and len(b) >= 4]
++        body = dev.get("body")
++        if isinstance(body, (list, tuple)) and body:
++            # (an entry a place, whatever the record holds: slot s's seat is sc[s])
++            g["sc"] = [None if b is None else [_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)]
++                       for b in (self._frame(dev, i) for i in range(len(body)))]
+         org = None
+         for key in ("hub", "gut", "spire"):
+             v = dev.get(key)
+@@ -1428,8 +1448,9 @@
+         if org is not None:
+             g["ax"] = [_r3(org[0] - ox), _r3(org[1] - oy), _r3(org[2] - oz)]
+         elif len(g.get("sc") or ()) > 1:
+-            n = float(len(g["sc"]))
+-            g["ax"] = [_r3(sum(e[i] for e in g["sc"]) / n) for i in range(3)]
++            sc = [e for e in g["sc"] if e is not None]
++            if sc:
++                g["ax"] = [_r3(sum(e[i] for e in sc) / float(len(sc))) for i in range(3)]
+         if "var" in dev:
+             g["var"] = dev["var"]
+         kind = dev.get("kind")
+@@ -1482,7 +1503,7 @@
+         idx = getattr(getattr(self.s, "npcs", None), "index", None) or {}
+         for i, nid in enumerate(occ):
+             has = i < len(lk) and isinstance(lk[i], str)
+-            if nid and not has:
++            if isinstance(nid, str) and nid and not has:
+                 hl = (idx.get(nid) or {}).get("hl")
+                 if isinstance(hl, str) and LOOK_RE.match(hl):
+                     self._look_slot(dev, i, hl)              # (a place filled where no look was written: the cache)

@@ -1,0 +1,30 @@
+halls-c node rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/113656_12296_node.lo
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":1046}
+   59 meshes built in 17408 ms; vertices a deck [5316,71766,61180,50800] (at most 120000)
+     choir_crown          3 draws    31510 tris   10034 vertices
+     landing_d2           3 draws    28790 tris   17247 vertices
+     landing_d1           3 draws    27654 tris   17151 vertices
+     landing_d3           3 draws    27140 tris   15982 vertices
+     atelier_hands_door   2 draws    25474 tris   18216 vertices
+     shelf_n              4 draws    23568 tris    7964 vertices
+     shelf_s              4 draws    23544 tris    7936 vertices
+     arbour_alcove1       2 draws    21554 tris   15446 vertices
+     throat_d3            4 draws    16260 tris    7129 vertices
+     throat_d2            4 draws    15586 tris    6622 vertices
+     column_core          4 draws    14452 tris    9473 vertices
+     paddock              3 draws    11820 tris    8080 vertices
+     stair_d1d2_w         2 draws     9290 tris    6269 vertices
+     stair_d1d2_se        2 draws     8912 tris    6018 vertices
+     stair_d2d3_w         2 draws     8902 tris    5968 vertices
+     stair_d2d3_se        2 draws     8748 tris    5863 vertices
+     light_shaft          2 draws     8212 tris    4964 vertices
+     bell_well            2 draws     8002 tris    5382 vertices
+     masks_stair          2 draws     7922 tris    5316 vertices
+     atelier_door         2 draws     6182 tris    4470 vertices
+     ramp                 2 draws     3416 tris    2290 vertices
+     vestibule            2 draws     1828 tris    1242 vertices
+   the busiest view: {"draws":{"hall":"landing_d2","draws":27,"tris":177562,"verts":111817},"tris":{"hall":"landing_d2","draws":26,"tris":198342,"verts":114641},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   clear: 0 of 236322 vertices and 338766 faces in a kept place (2771 ms)
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":27},"atelier_door":{"bay":54},"atelier_hands_door":{"pipe":77},"bell_well":{"bay":266},"column_core":{"bay":640,"pipe":5},"landing_d1":{"pipe":156,"bay":63},"landing_d2":{"pipe":266,"bay":72},"landing_d3":{"pipe":252,"bay":35},"light_shaft":{"bay":4},"paddock":{"bay":442},"shelf_n":{"bay":124},"shelf_s":{"bay":124},"throat_d3":{"pipe":10}})
+done

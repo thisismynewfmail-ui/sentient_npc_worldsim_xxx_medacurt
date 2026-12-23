@@ -1,0 +1,117 @@
+# hrun halls-t light 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/j1.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:13:21+00:00
+# start 2026-12-23T10:14:11+00:00 on light6
+ok   small labor 4242 rot 1: the walkers reach 14838 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (81)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 81 devices of 15 kinds stand in it, 47 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+ok   medium harvest 1234 rot 0: the walkers reach 18148 cells
+ok   medium harvest 1234 rot 0: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   medium harvest 1234 rot 0: every stamped device's and console's stand is walked (111)
+ok   medium harvest 1234 rot 0: every door is gone through (19)
+ok   medium harvest 1234 rot 0: 111 devices of 15 kinds stand in it, 75 more are planned
+ok   medium harvest 1234 rot 0: the plan's frame turns every device's place into its world cell
+ok   the judge, small rot 1: head
+ok   the judge, small rot 1: head: at the ankles
+ok   the judge, small rot 1: head: just under three metres
+ok   the judge, small rot 1: free: the skin of a wall
+ok   the judge, small rot 1: head: past the skin of a wall
+ok   the judge, small rot 1: free: over the headroom
+ok   the judge, small rot 1: free: a seam in the floor
+ok   the judge, small rot 1: free: inside the rock
+ok   the judge, small rot 1: body
+ok   the judge, small rot 1: device
+ok   the judge, small rot 1: reach
+ok   the judge, small rot 1: door
+ok   the judge, small rot 1: run
+ok   the judge, small rot 1: tank
+ok   the judge, small rot 1: bud
+ok   the judge, small rot 1: plaque
+ok   the judge, small rot 1: part
+ok   the judge, small rot 1: free: a bay whose kind is not stamped yet, but told
+ok   the judge, small rot 1: run: 0.95 m from a capsule line
+ok   the judge, small rot 1: free: 1.5 m from a capsule line
+ok   the judge, small rot 1: head: in a placed and turned group
+ok   the judge, small rot 1: head: the second copy of a kit
+ok   the judge, small rot 1: free: a copy past the count
+ok   the judge, small rot 1: head: one long face through it
+ok   the judge, small rot 1: free: air in the headroom
+ok   the judge, small rot 1: air in a device
+ok   the judge, small rot 1: frame
+ok   the judge, medium rot 0: head
+ok   the judge, medium rot 0: head: at the ankles
+ok   the judge, medium rot 0: head: just under three metres
+ok   the judge, medium rot 0: free: the skin of a wall
+ok   the judge, medium rot 0: head: past the skin of a wall
+ok   the judge, medium rot 0: free: over the headroom
+ok   the judge, medium rot 0: free: a seam in the floor
+ok   the judge, medium rot 0: free: inside the rock
+ok   the judge, medium rot 0: body
+ok   the judge, medium rot 0: device
+ok   the judge, medium rot 0: reach
+ok   the judge, medium rot 0: door
+ok   the judge, medium rot 0: run
+ok   the judge, medium rot 0: tank
+ok   the judge, medium rot 0: bud
+FAIL the judge, medium rot 0: plaque - wanted ['plaque'], got ['plaque', 'run'] [{"hall": "lower_ward_door", "why": "plaque", "of": "plaque sanguine by lower_ward_door", "mesh": "Mesh", "how": "vertex", "at": [78.24, -21.41, 34.51]}, {"hall": "lower_ward_door", "why": "plaque", "of": "plaque sanguine by lower_ward_door", "mesh": "Mesh", "how": "vertex", "at": [78.26, -21.39, 34
+ok   the judge, medium rot 0: part
+ok   the judge, medium rot 0: free: a bay whose kind is not stamped yet, but told
+ok   the judge, medium rot 0: run: 0.95 m from a capsule line
+ok   the judge, medium rot 0: free: 1.5 m from a capsule line
+ok   the judge, medium rot 0: head: in a placed and turned group
+ok   the judge, medium rot 0: head: the second copy of a kit
+ok   the judge, medium rot 0: free: a copy past the count
+ok   the judge, medium rot 0: head: one long face through it
+ok   the judge, medium rot 0: free: air in the headroom
+ok   the judge, medium rot 0: air in a device
+ok   the judge, medium rot 0: frame
+skip (a)-(d) and (f): no web/js/hollow/halls.js in this checkout
+ok   (e) the look's uniforms are watched
+ok   (e) 51 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+ok   (e) none moves by more than 0.25 in a frame of a walk through seven halls (at most 0.020)
+ok   (e) none swings faster than 2 Hz (at most 0.00)
+
+1 FAILED in 40.6s
+== rc 1
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/medium - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/medium --web web --report
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":75,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":1561,"tank":12,"bud":48,"plaque":60,"ms":630}
+   36 meshes built in 316 ms; vertices a deck [0,0,13368,0] (at most 120000)
+     sanguine            36 draws   108174 tris   13368 vertices
+   the busiest view: {"draws":{"hall":"choir_crown","draws":36,"tris":108174,"verts":13368},"tris":{"hall":"choir_crown","draws":36,"tris":108174,"verts":13368},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   build slices (ms a frame): {"frames":242,"p50":0.01,"p90":22.19,"p99":59.68,"most":87.7}
+   a frame standing still: {"bytes":325.2,"ms":0.0006,"gc":false}
+   freed: {"made":36,"kept":0,"undisposed":0,"again":36,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 77 of 85043 vertices and 108174 faces in a kept place (1960 ms)
+     sanguine           {"run":58,"body":8,"tank":3,"head":8}
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.22,-17.93,23.6]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.22,-17.87,23.2]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.29,-18.03,24]
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.33,-18.29,25.4]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.53,-18.14,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.59,-18.3,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine body (frame:1): sanguine:glowSoft, a vertex at local [75.68,-23,10.99]
+       sanguine body (frame:2): sanguine:glowSoft, a vertex at local [75.32,-23,14.01]
+       sanguine body (frame:4): sanguine:glowSoft, a vertex at local [75.32,-23,20.01]
+       sanguine run (run haem): sanguine:glowSoft, a vertex at local [75.5,-16.47,26.35]
+       sanguine body (frame:6): sanguine:glowSoft, a vertex at local [75.32,-23,26.01]
+       sanguine body (frame:8): sanguine:glowSoft, a vertex at local [75.32,-23,32.01]
+       sanguine run (run haem): sanguine:glowSoft, a vertex at local [62.01,-21.32,29.45]
+       sanguine body (frame:4): sanguine:glowSoft, a face at local [74.78,-22.01,21.19]
+       sanguine run (run haem): sanguine:glowSoft, a face at local [70.02,-18.56,27.5]
+       sanguine run (run haem): sanguine:glowSoft, a face at local [69.5,-18.56,27.81]
+       sanguine body (frame:6): sanguine:glowSoft, a face at local [74.78,-22.01,27.19]
+       sanguine body (frame:8): sanguine:glowSoft, a face at local [74.78,-22.01,33.19]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [62.9,-21.27,41.96]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [63.01,-21.23,41.96]
+       sanguine tank (tank:haem): sanguine:flesh:soffit, a vertex at local [62.9,-21.27,41.96]
+       sanguine head: sanguine:chitin, a face at local [67.3,-20.63,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.35,-20.53,13.7]
+       sanguine head: sanguine:chitin, a face at local [67.38,-20.45,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.31,-20.27,13.7]
+     (standing where a planned device will, its kind not stamped yet: {"sanguine":{"bay":2001}})
+== rc 1
+# rc=0  63s (after 50s in the queue)

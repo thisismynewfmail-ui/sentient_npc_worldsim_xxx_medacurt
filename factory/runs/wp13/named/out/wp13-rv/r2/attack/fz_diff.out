@@ -1,0 +1,70 @@
+cases trunk 26040, base 26040, common 26040
+dev    a          chunk          RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev    a          held           errors reported on the trunk only (none at the base): ['TypeError at devices.py in geometry']
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev    a          push           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev    a          release        errors reported on the trunk only (none at the base): ['TypeError at devices.py in geometry']
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev    body       chunk          RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev    body       join           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev    body       push           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev    body       release        errors reported on the trunk only (none at the base): ['TypeError at devices.py in geometry']
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev    id         bg             RAISES on the trunk only: TypeError in devices.py:touch
+        junk: [], {}, [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], {'a':1}, [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    id         held           errors reported on the trunk only (none at the base): ['TypeError at devices.py in touch']
+        junk: [], {}, [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], {'a':1}, [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    kind       bg             RAISES on the trunk only: TypeError in background.py:work_one
+        junk: [], {}, [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], {'a':1}, [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    occ        bg             RAISES on the trunk only: RuntimeError in background.py:work_one
+        junk: {'a':1}
+dev    occ        bg             RAISES on the trunk only: TypeError in background.py:work_one
+        junk: 5, -1, True, 2.5, nan, 'x', [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    occ        chunk          RAISES on the trunk only: TypeError in devices.py:state
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    occ        held           errors reported on the trunk only (none at the base): ['TypeError at devices.py in state']
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    occ        join           RAISES on the trunk only: TypeError in devices.py:state
+        junk: [[1,2,3,4]]*3
+dev    occ        push           RAISES on the trunk only: TypeError in devices.py:state
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    occ        release        errors reported on the trunk only (none at the base): ['TypeError at devices.py in state']
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    v          bg             RAISES on the trunk only: TypeError in devices.py:touch
+        junk: None, [], {}, [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], {'a':1}, [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    v          bg             RAISES on the trunk only: ValueError in devices.py:touch
+        junk: nan, 'x'
+dev    v          held           errors reported on the trunk only (none at the base): ['TypeError at devices.py in touch']
+        junk: None, [], {}, [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], {'a':1}, [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    v          held           errors reported on the trunk only (none at the base): ['ValueError at devices.py in touch']
+        junk: nan, 'x'
+dev    ws         bg             RAISES on the trunk only: AttributeError in background.py:work_one
+        junk: 5, -1, True, 2.5, nan, 'x', [1], ['x'], [None], [['x',0,0,0]], [[nan..]], [[1,2]], [1.5,2.5,'z'], [nan,1,2], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev    wt         bg             RAISES on the trunk only: ValueError in background.py:work_one
+        junk: nan
+dev2   a          chunk          RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev2   a          push           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: [1.5,2.5,'z'], [[1,2,3,4]]*3
+dev2   body       chunk          RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev2   body       join           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev2   body       push           RAISES on the trunk only: TypeError in devices.py:geometry
+        junk: 5, -1, True, 2.5, nan, [['x',0,0,0]]
+dev2   occ        chunk          RAISES on the trunk only: TypeError in devices.py:state
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+dev2   occ        join           RAISES on the trunk only: TypeError in devices.py:state
+        junk: [[1,2,3,4]]*3
+dev2   occ        push           RAISES on the trunk only: TypeError in devices.py:state
+        junk: [['x',0,0,0]], [[nan..]], [[1,2]], [{'cell':5,'dev':'x'}], [[1,2,3,4]]*3
+hive   consoles   index          RAISES on the trunk only: TypeError in devices.py:_consoles
+        junk: 5, -1, True, 2.5, nan
+hive2  consoles   index          RAISES on the trunk only: TypeError in devices.py:_consoles
+        junk: 5, -1, True, 2.5, nan
+groups 34; {'raise both': 716, 'raise base only': 185}

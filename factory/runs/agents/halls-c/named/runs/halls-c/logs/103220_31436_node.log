@@ -1,0 +1,24 @@
+# hrun halls-c light 500 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/look.mjs --hv /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i3 --shots col1_*
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T10:32:20+00:00
+# start 2026-12-23T10:34:08+00:00 on light6
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/web/js/hollow/mood.js' imported from /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/web/js/world.js
+    at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolve (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs:5:164)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/web/js/hollow/mood.js'
+}
+
+Node.js v22.23.5
+# rc=1  2s (after 108s in the queue)

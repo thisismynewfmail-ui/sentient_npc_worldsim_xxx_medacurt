@@ -1,0 +1,33 @@
+# hrun wp10b-r2 browser 1500 :: bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/t/run_dump2.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T13:13:54+00:00
+# start 2026-12-23T13:13:54+00:00 on browser2
+trunk fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [2, 0.72], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.44], "step0": [3, 0.42], "full": [51, 5.75], "tone": [2, 0.61]}, "flesh": {"step1": [3, 0.28], "step0": [3, 0.25], "full": [59, 3.29], "tone": [2, 1.35]}}
+h82 fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [2, 0.72], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.44], "step0": [3, 0.42], "full": [51, 5.75], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.18], "full": [33, 2.01], "tone": [2, 1.38]}}
+c10 fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [2, 0.72], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_veins fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.72], "step0": [21, 0.99], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.45], "step0": [12, 0.53], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_pores fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [9, 0.96], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_trail fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [28, 3.74], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_mirror fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.71], "step0": [10, 1.06], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [2, 0.02], "step0": [51, 5.65], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [0, 0], "step0": [34, 2.03], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_age fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [3, 0.34], "step0": [19, 9.13], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}
+m_once fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [2, 0.72], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.18], "step0": [2, 0.18], "full": [33, 2.02], "tone": [2, 1.36]}}
+m_steps fatal None errs [] gl [] bf None 
+   look null 
+   sheen {"bone": {"step1": [2, 0.73], "step0": [2, 0.72], "full": [32, 9.43], "tone": [1, 0.86]}, "chitin": {"step1": [3, 0.46], "step0": [3, 0.44], "full": [51, 5.72], "tone": [2, 0.61]}, "flesh": {"step1": [2, 0.17], "step0": [2, 0.19], "full": [34, 2.03], "tone": [2, 1.4]}}

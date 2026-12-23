@@ -1,0 +1,9 @@
+# hrun wp10b-rv browser 3000 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_dry.json --trees base,trunk,relD --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dry --port 8941 --w 1300 --h 1100
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T10:05:31+00:00
+# start 2026-12-23T10:05:37+00:00 on browser3
+dry_day {"errs":[],"gl":0} 9947ms
+dry_hall {"errs":[],"gl":0} 5141ms
+notch {"errs":[],"gl":0} 2514ms
+shine_dry {"flesh | base":{"median":0.1069,"p99":0.2462,"ratio99":2.3,"p999":0.3788,"ratio999":3.5,"rgb":[1,0.79,0.68]},"bone | base":{"median":0.1262,"p99":0.5297,"ratio99":4.2,"p999":0.6229,"ratio999":4.9,"rgb":[1,1.25,0.87]},"flesh | trunk":{"median":0.1275,"p99":0.4326,"ratio99":3.4,"p999":0.9429,"ratio999":7.4,"rgb":[1,0.91,0.8]},"bone | trunk":{"median":0.1529,"p99":0.4374,"ratio99":2.9,"p999":0.5418,"ratio999":3.5,"rgb":[1,1.09,0.82]},"flesh | relD":{"median":0.1259,"p99":0.3414,"ratio99":2.7,"p999":0.5318,"ratio999":4.2,"rgb":[1,0.89,0.78]},"bone | relD":{"median":0.1529,"p99":0.4374,"ratio99":2.9,"p999":0.5418,"ratio999":3.5,"rgb":[1,1.09,0.82]}} 7216ms
+console problems: none
+# rc=0  35s (after 6s in the queue)

@@ -1,0 +1,62 @@
+# hrun wp18-rv light 3600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/mutate.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/mut
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T09:15:31+00:00
+# start 2026-12-23T09:15:58+00:00 on light5
+control                                                        rc 1,  1 FAIL, 37.3 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.0710 ms', 'cradle 0.1198 ms', 'organ 0.1775 ms', 'echo 0.0972 ms', 'nexus 0.1072 ms'])
+RIGHT wheel seats alone (test must not go red for them)        rc 1,  2 FAIL, 38.7 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['frame 0.0807 ms', 'loom 0.0519 ms', 'echo 0.0656 ms'])
+        FAIL ... its own seats where the server holds her (the kind's seats against g.sc, the I-6 agreement: worst 1.9000 m, 0.0000 rad; ['dynamo f0 s0 1.900 m 0.000 rad', 'dynamo f0 s2 1.900 m 0.000 rad', 'dynamo f1 s0 1.900 m 0.000 rad', 'dynamo f1 s2 1.900 m 0.000 rad'])
+wrong wheel seats, real walk cells in the test                 rc 1,  2 FAIL, 42.0 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['frame 0.0534 ms', 'loom 0.0910 ms', 'memory 0.2123 ms', 'cradle 0.1590 ms', 'echo 0.0625 ms'])
+        FAIL ... its own seats where the server holds her (the kind's seats against g.sc, the I-6 agreement: worst 1.9000 m, 0.0000 rad; ['dynamo f0 s0 1.900 m 0.000 rad', 'dynamo f0 s2 1.900 m 0.000 rad', 'dynamo f1 s0 1.900 m 0.000 rad', 'dynamo f1 s2 1.900 m 0.000 rad'])
+right wheel seats and real walk cells in the test (the fix)    rc 1,  1 FAIL, 32.5 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1285 ms'])
+warm merge always after a cold one                             rc 1,  2 FAIL, 39.2 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['cocoon 0.0709 ms', 'memory 0.2668 ms', 'cradle 0.1584 ms'])
+        FAIL ... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built ({'maxMerges': 2, 'frames': 26, 'built': 47, 'devices': 47, 'errs': []}; where merges are cheap at most 2 a frame)
+origin ignored                                                 rc 1,  3 FAIL, 37.5 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.0946 ms'])
+        FAIL N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g the server makes (sc its body frames; ax by integration 3.8's rule, for ['dynamo']) - its origin and middle from the anchor unchanged (40 cases; moved ['dynamo f0 3.000 m', 'dynamo f1 3.000 m', 'dynamo f2 3.000 m', 'dynamo f3 3.000 m'
+        FAIL ... the v1 dynamo built with WP-20's g: its static body where it is without it (from the anchor [-1.17, -6.326, -1.263, 2.165, -2.226, 2.263]; without [-1.17, -3.326, -1.263, 2.165, 0.774, 2.263])
+origin turned the wrong way                                    rc 1,  1 FAIL, 34.8 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['cradle 0.0542 ms'])
+variant not given to parts                                     rc 1,  2 FAIL, 36.5 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['frame 0.0716 ms', 'loom 0.0621 ms', 'memory 0.2929 ms', 'cradle 0.2166 ms', 'organ 0.0509 ms'])
+        FAIL variant (CLIENT 3.1): devices keyed kind:variant from their tile's g, each variant its own geometry (parts(q, variant)) and its own batch ({'kv': ['batchy', 'batchy', 'batchy:seg2', 'batchy:seg2'], 'tops': [1.229, 1.229], 'batches': ['batchy:seg2|0|base x2', 'batchy|0|base x2'], 'own': [True, True, True, True]})
+atOf not called                                                rc 1,  2 FAIL, 39.7 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1595 ms', 'cradle 0.1924 ms', 'dynamo 0.1049 ms'])
+        FAIL atOf: a kind's middle from its tile's g (40 m off its anchor) - its distance, tier and light go by it ({'mid': [0.5, 1.4, 0.5], 'dist': 42, 'tier': 0, 'built': True, 'lightAt': [0, 1, 0], 'errs': []})
+variant change not rebuilt                                     rc 1,  3 FAIL, 33.5 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['frame 0.0852 ms', 'cradle 0.0513 ms'])
+        FAIL variant (CLIENT 3.1): devices keyed kind:variant from their tile's g, each variant its own geometry (parts(q, variant)) and its own batch ({'kv': ['batchy', 'batchy', 'batchy', 'batchy'], 'tops': [1.229, None], 'batches': ['batchy|0|base x4'], 'own': [True, True, True, True]})
+        FAIL ... a device whose g turns to another variant leaves its batch and is built again with that variant's geometry; the one left alone draws itself ({'kv': 'batchy', 'built': True, 'bat': 'batchy|0|base', 'lone': 'batchy|0|base', 'batches': ['batchy|0|base x4'], 'own': True}; [])
+halo rests lower (1.90 m)                                      rc 1,  1 FAIL, 36.9 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['loom 0.0707 ms', 'memory 0.0685 ms', 'cradle 0.0768 ms'])
+halo rests at 1.70 m                                           rc 1,  1 FAIL, 34.1 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.0625 ms'])
+halo rests narrow (0.30)                                       rc 1,  1 FAIL, 40.3 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1157 ms', 'cradle 0.0915 ms', 'echo 0.0655 ms'])
+knuckle at the old height                                      rc 1,  2 FAIL, 41.3 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.2533 ms', 'organ 0.0943 ms', 'echo 0.0915 ms', 'vine 0.0681 ms'])
+        FAIL ... nothing of it in her head when she is put into a loom already built - the halo coming down from its rest over every head and narrowing onto hers, then settled: the stalk, the knuckle, the arms, the halo, the lens; relive, panic, despair (2 of 21 cases deeper than 0.6 px: [(1.92, 'relive', [0, 0.59, 'chitin'], [27, 0.61,
+halo ring too tight                                            rc 1,  3 FAIL, 42.1 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['loom 0.0817 ms', 'memory 0.1648 ms', 'organ 0.1049 ms'])
+        FAIL the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([{'h': 1.5, 'tilt': 0, 'inside': 6, 'deep': 0.01, 'minY': 7.93, 'minR': 5.15, 'maxR': 6.05, 'radiusM': 0.262, 'haloOf': True, 'tier': 0, 'errs': []}, {'h': 1.5, 'tilt': -0.3, 'inside': 6, 'deep': 0.01, 'minY': 7.93, 'minR': 5.1
+        FAIL ... a ring just over her crown, sized from her head (1.50 m 0.26, 1.60 m 0.28, 1.67 m 0.29, 1.72 m 0.30, 1.80 m 0.32, 1.85 m 0.32, 1.92 m 0.34)
+canopy as low as before                                        rc 1,  3 FAIL, 42.9 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1439 ms'])
+        FAIL its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the bed up to her highest point (-2.72 m) (0 of 123; 89)
+        FAIL ... the canopy's rim at least 0.2 m over her highest point at the head end (rim -2.772 m, her highest -2.737 m: 1.92 m drift), nothing of her through the canopy (0)
+light through lightAt                                          rc 1,  2 FAIL, 46.7 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1530 ms'])
+        FAIL the JS heap's new space grows at most 256 bytes a frame in the steady state (1568.1 B a frame over 10 windows, worst 1573; 1567.6 measured, the harness's own -0.5)
+hx never called                                                rc 1,  2 FAIL, 40.5 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.0862 ms'])
+        FAIL hx: a kind's per-slot extras for her pose, filled after its frame and handed out by holdExtras ({}; {})
+signals never move                                             rc 1,  2 FAIL, 35.0 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['frame 0.0508 ms', 'memory 0.2438 ms', 'cradle 0.1382 ms', 'dynamo 0.0771 ms', 'echo 0.1479 ms'])
+        FAIL the hub signals (CLIENT 3.3): breath and beat from the nearest kind that gives them, moved at most 0.05 a frame; the Heart's shock on hollow_heart, gone in a second ({'breath': 0, 'beat': 0.3, 'maxStep': 0, 'shock0': 1, 'shockAfter': 0, 'errs': []})
+sound.fn ignored                                               rc 1,  2 FAIL, 38.8 s
+        FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['echo 0.0619 ms'])
+        FAIL sound.fn: a kind sounding through another kind's sound ({'soundFn': None, 'sounding': False, 'loud': []})
+# rc=0  771s (after 27s in the queue)

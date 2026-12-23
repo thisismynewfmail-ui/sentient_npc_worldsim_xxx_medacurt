@@ -1,0 +1,14 @@
+# hrun halls-c light 500 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/look.mjs --hv /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i2 --shots col1_*
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T10:24:08+00:00
+# start 2026-12-23T10:27:56+00:00 on light2
+atlas 696 8.3s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 11.0s
+meshed 23.5s
+51.3s col1_door luma 0.061 p5/50/95 0.012 0.039 0.173 draws 244 tris 947276 prog 58 ms 8124/15639 HALLS 12 154328 {"landing_d1":"4d 46.7k v31.4k -86","landing_d2":"4d 55.9k v37.4k -113","landing_d3":"4d 51.7k v34.7k -149"}
+54.4s col1_rail luma 0.083 p5/50/95 0.012 0.051 0.227 draws 245 tris 950921 prog 58 ms 229/2899 HALLS 12 154328 {"landing_d1":"4d 46.7k v31.4k -86","landing_d2":"4d 55.9k v37.4k -113","landing_d3":"4d 51.7k v34.7k -149"}
+56.8s col1_up luma 0.076 p5/50/95 0.012 0.035 0.255 draws 239 tris 842565 prog 58 ms 60/2327 HALLS 4 46712 {"landing_d1":"4d 46.7k v31.4k -86"}
+58.7s col1_ring luma 0.071 p5/50/95 0.008 0.043 0.2 draws 253 tris 901572 prog 58 ms 98/1774 HALLS 8 102586 {"landing_d1":"4d 46.7k v31.4k -86","landing_d2":"4d 55.9k v37.4k -113"}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 58.7s last build 0 ms
+# rc=0  59s (after 228s in the queue)

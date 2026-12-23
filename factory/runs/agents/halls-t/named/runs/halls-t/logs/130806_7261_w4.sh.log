@@ -1,0 +1,116 @@
+# hrun halls-t browser 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/w4.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T13:08:06+00:00
+# start 2026-12-23T13:08:06+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all
+the drawn hive: medium harvest 1234 (dump 14.85 s), architecture: halls.js, the racks: ways.js; 93 shots
+deck1_hall_atelier: t.vertexAttrib2fv is not a function
+deck1_corner_atelier: t.vertexAttrib2fv is not a function
+deck1_hall_bell_well  55.9s  luma 0.117 (0.02..0.31)  326 draws 662k tris  halls 19 draws 57k tris built in 1005 ms  racks 0 draws 0k tris
+deck1_corner_bell_well  9.11s  luma 0.115 (0.02..0.28)  296 draws 723k tris  halls 24 draws 80k tris built in 367 ms  racks 0 draws 0k tris
+deck1_hall_flight_works: t.vertexAttrib2fv is not a function
+deck1_corner_flight_works  8.21s  luma 0.129 (0.02..0.39)  309 draws 638k tris  halls 29 draws 71k tris built in 68 ms  racks 0 draws 0k tris
+deck1_hall_hub  6.57s  luma 0.110 (0.02..0.33)  203 draws 532k tris  halls 15 draws 35k tris built in 415 ms  racks 0 draws 0k tris
+deck1_corner_hub  4.96s  luma 0.051 (0.01..0.19)  241 draws 535k tris  halls 15 draws 35k tris built in 571 ms  racks 0 draws 0k tris
+deck1_hall_intake: t.vertexAttrib2fv is not a function
+deck1_corner_intake  10.84s  luma 0.210 (0.04..0.49)  264 draws 992k tris  halls 19 draws 36k tris built in 1098 ms  racks 8 draws 118k tris
+deck1_hall_keepers_hall  3.55s  luma 0.101 (0.02..0.29)  260 draws 523k tris  halls 4 draws 6k tris  racks 0 draws 0k tris
+deck1_corner_keepers_hall  4.48s  luma 0.091 (0.02..0.23)  326 draws 682k tris  halls 26 draws 66k tris built in 58 ms  racks 0 draws 0k tris
+deck1_hall_landing_d1  7.51s  luma 0.175 (0.02..0.60)  308 draws 1028k tris  halls 32 draws 105k tris built in 1705 ms  racks 7 draws 73k tris
+deck1_corner_landing_d1  3.96s  luma 0.116 (0.01..0.42)  320 draws 1047k tris  halls 30 draws 96k tris built in 378 ms  racks 5 draws 94k tris
+deck1_hall_lavage_lane  0.89s  luma 0.148 (0.05..0.35)  168 draws 469k tris  halls 10 draws 22k tris  racks 0 draws 0k tris
+deck1_corner_lavage_lane  3.35s  luma 0.193 (0.06..0.44)  220 draws 525k tris  halls 19 draws 36k tris built in 39 ms  racks 0 draws 0k tris
+deck1_hall_paddock  3.95s  luma 0.139 (0.02..0.45)  226 draws 931k tris  halls 3 draws 7k tris built in 206 ms  racks 8 draws 105k tris
+deck1_corner_paddock  2.83s  luma 0.109 (0.02..0.33)  215 draws 553k tris  halls 5 draws 15k tris  racks 0 draws 0k tris
+deck1_hall_pens_d1  2.99s  luma 0.098 (0.02..0.31)  208 draws 530k tris  halls 13 draws 28k tris built in 112 ms  racks 0 draws 0k tris
+deck1_corner_pens_d1  3.77s  luma 0.107 (0.02..0.32)  291 draws 637k tris  halls 6 draws 13k tris  racks 0 draws 0k tris
+deck1_hall_racks: t.vertexAttrib2fv is not a function
+deck1_corner_racks: t.vertexAttrib2fv is not a function
+deck1_hall_ramp_foot  3.49s  luma 0.063 (0.02..0.16)  271 draws 1042k tris  halls 12 draws 40k tris built in 123 ms  racks 8 draws 112k tris
+deck1_corner_ramp_foot  3.85s  luma 0.046 (0.01..0.11)  273 draws 1057k tris  halls 21 draws 72k tris built in 6 ms  racks 8 draws 89k tris
+deck1_hall_shelf_n  2.77s  luma 0.165 (0.04..0.41)  301 draws 583k tris  halls 8 draws 26k tris  racks 0 draws 0k tris
+deck1_corner_shelf_n  3.76s  luma 0.142 (0.02..0.49)  321 draws 685k tris  halls 8 draws 26k tris  racks 0 draws 0k tris
+deck1_hall_shelf_s  3.69s  luma 0.189 (0.05..0.47)  273 draws 520k tris  halls 8 draws 25k tris built in 224 ms  racks 0 draws 0k tris
+deck1_corner_shelf_s  2.84s  luma 0.151 (0.03..0.42)  219 draws 636k tris  halls 8 draws 25k tris built in 165 ms  racks 0 draws 0k tris
+deck1_hall_tally_room  3.54s  luma 0.146 (0.02..0.38)  171 draws 490k tris  halls 15 draws 35k tris built in 117 ms  racks 0 draws 0k tris
+deck1_corner_tally_room  3.05s  luma 0.122 (0.02..0.34)  170 draws 487k tris  halls 15 draws 35k tris  racks 0 draws 0k tris
+deck1_hall_vault_hall  1.45s  luma 0.149 (0.01..0.48)  170 draws 486k tris  halls 8 draws 20k tris built in 35 ms  racks 0 draws 0k tris
+deck1_corner_vault_hall: t.vertexAttrib2fv is not a function
+deck1_hall_vestibule  2.41s  luma 0.131 (0.02..0.42)  259 draws 992k tris  halls 21 draws 61k tris built in 63 ms  racks 7 draws 112k tris
+deck1_corner_vestibule  2.47s  luma 0.123 (0.02..0.55)  275 draws 1007k tris  halls 27 draws 83k tris built in 25 ms  racks 7 draws 84k tris
+deck1_column_in  4.56s  luma 0.154 (0.02..0.52)  373 draws 1057k tris  halls 43 draws 132k tris built in 599 ms  racks 5 draws 77k tris  OVER BUDGET: 43 draws of 40
+deck1_column_up  2.02s  luma 0.133 (0.02..0.54)  272 draws 929k tris  halls 42 draws 100k tris  racks 0 draws 0k tris  OVER BUDGET: 42 draws of 40
+deck1_column_down  1.89s  luma 0.180 (0.03..0.49)  296 draws 1007k tris  halls 37 draws 121k tris  racks 5 draws 48k tris
+deck2_hall_choir_crown  2.1s  luma 0.095 (0.02..0.27)  191 draws 655k tris  halls 19 draws 81k tris built in 320 ms  racks 0 draws 0k tris
+deck2_corner_choir_crown  1.7s  luma 0.115 (0.02..0.33)  283 draws 701k tris  halls 14 draws 67k tris built in 120 ms  racks 7 draws 8k tris
+deck2_hall_cognition_vault  1.95s  luma 0.111 (0.02..0.33)  162 draws 577k tris  halls 11 draws 50k tris built in 38 ms  racks 0 draws 0k tris
+deck2_corner_cognition_vault  3.51s  luma 0.121 (0.02..0.38)  288 draws 654k tris  halls 15 draws 43k tris  racks 5 draws 4k tris
+deck2_hall_landing_d2  4.02s  luma 0.192 (0.02..0.66)  333 draws 1023k tris  halls 42 draws 159k tris built in 117 ms  racks 7 draws 33k tris  OVER BUDGET: 42 draws of 40
+deck2_corner_landing_d2  2.39s  luma 0.126 (0.02..0.39)  359 draws 947k tris  halls 17 draws 76k tris built in 19 ms  racks 5 draws 46k tris
+deck2_hall_lower_ward  1.42s  luma 0.126 (0.02..0.40)  140 draws 538k tris  halls 9 draws 22k tris built in 117 ms  racks 0 draws 0k tris
+deck2_corner_lower_ward  3.01s  luma 0.139 (0.02..0.38)  177 draws 618k tris  halls 9 draws 22k tris built in 15 ms  racks 0 draws 0k tris
+deck2_hall_mending_hall  5.24s  luma 0.197 (0.04..0.54)  199 draws 677k tris  halls 28 draws 101k tris built in 109 ms  racks 7 draws 3k tris
+deck2_corner_mending_hall  5.02s  luma 0.209 (0.04..0.58)  323 draws 780k tris  halls 28 draws 101k tris  racks 0 draws 0k tris
+deck2_hall_mill_gallery  4.45s  luma 0.219 (0.05..0.56)  125 draws 550k tris  halls 4 draws 13k tris built in 115 ms  racks 0 draws 0k tris
+deck2_corner_mill_gallery  4.6s  luma 0.155 (0.03..0.40)  324 draws 772k tris  halls 27 draws 102k tris built in 26 ms  racks 8 draws 13k tris
+deck2_hall_recovery: t.vertexAttrib2fv is not a function
+deck2_corner_recovery: t.vertexAttrib2fv is not a function
+deck2_hall_root_hall: t.vertexAttrib2fv is not a function
+deck2_corner_root_hall: t.vertexAttrib2fv is not a function
+deck2_hall_sanguine: t.vertexAttrib2fv is not a function
+deck2_corner_sanguine: t.vertexAttrib2fv is not a function
+deck2_hall_sanguine_catwalk: t.vertexAttrib2fv is not a function
+deck2_corner_sanguine_catwalk  2.75s  luma 0.187 (0.02..0.54)  323 draws 865k tris  halls 34 draws 122k tris  racks 15 draws 91k tris
+deck2_hall_warm_gallery  1.92s  luma 0.118 (0.03..0.32)  193 draws 579k tris  halls 24 draws 67k tris built in 33 ms  racks 7 draws 7k tris
+deck2_corner_warm_gallery  1.71s  luma 0.112 (0.03..0.31)  238 draws 663k tris  halls 24 draws 67k tris  racks 11 draws 54k tris
+deck2_throat: t.vertexAttrib2fv is not a function
+deck2_corner_throat_d2: t.vertexAttrib2fv is not a function
+deck2_column_in  5.71s  luma 0.229 (0.03..0.72)  363 draws 1002k tris  halls 33 draws 132k tris built in 7 ms  racks 7 draws 44k tris
+deck2_column_up  4.95s  luma 0.136 (0.02..0.45)  279 draws 881k tris  halls 24 draws 86k tris built in 2 ms  racks 7 draws 8k tris
+deck2_column_down  3.19s  luma 0.189 (0.03..0.75)  260 draws 876k tris  halls 21 draws 90k tris built in 2 ms  racks 5 draws 7k tris
+deck3_hall_atelier_hands: t.vertexAttrib2fv is not a function
+deck3_corner_atelier_hands  3.02s  luma 0.168 (0.02..0.48)  251 draws 562k tris  halls 4 draws 3k tris  racks 7 draws 10k tris
+deck3_hall_coil_hall  4.15s  luma 0.172 (0.04..0.44)  185 draws 636k tris  halls 12 draws 83k tris built in 468 ms  racks 7 draws 52k tris
+deck3_corner_coil_hall  3.3s  luma 0.148 (0.04..0.38)  223 draws 663k tris  halls 12 draws 83k tris built in 2 ms  racks 8 draws 36k tris
+deck3_hall_deep_rock  9.82s  luma 0.122 (0.02..0.41)  173 draws 547k tris  halls 17 draws 47k tris built in 152 ms  racks 0 draws 0k tris
+deck3_corner_deep_rock  2.58s  luma 0.094 (0.02..0.27)  176 draws 527k tris  halls 8 draws 13k tris built in 110 ms  racks 0 draws 0k tris
+deck3_hall_galley_hall  2.99s  luma 0.164 (0.03..0.40)  177 draws 554k tris  halls 18 draws 55k tris built in 66 ms  racks 0 draws 0k tris
+deck3_corner_galley_hall  2.8s  luma 0.198 (0.04..0.46)  200 draws 564k tris  halls 18 draws 55k tris  racks 4 draws 3k tris
+deck3_hall_gut_annex  3.77s  luma 0.184 (0.03..0.53)  246 draws 899k tris  halls 5 draws 22k tris built in 432 ms  racks 7 draws 36k tris
+deck3_corner_gut_annex  3.35s  luma 0.187 (0.03..0.56)  246 draws 905k tris  halls 7 draws 27k tris built in 2 ms  racks 7 draws 36k tris
+deck3_hall_landing_d3  4.55s  luma 0.205 (0.02..0.65)  302 draws 1008k tris  halls 25 draws 112k tris built in 246 ms  racks 5 draws 39k tris
+deck3_corner_landing_d3  3.87s  luma 0.150 (0.03..0.43)  314 draws 1005k tris  halls 21 draws 78k tris built in 160 ms  racks 5 draws 63k tris
+deck3_hall_loom_hall  2.38s  luma 0.172 (0.03..0.47)  187 draws 625k tris  halls 18 draws 62k tris built in 59 ms  racks 12 draws 49k tris
+deck3_corner_loom_hall: t.vertexAttrib2fv is not a function
+deck3_hall_mill_hall  2.56s  luma 0.136 (0.04..0.35)  245 draws 885k tris  halls 10 draws 20k tris  racks 7 draws 36k tris
+deck3_corner_mill_hall  2.83s  luma 0.159 (0.04..0.42)  249 draws 629k tris  halls 14 draws 45k tris built in 3 ms  racks 3 draws 2k tris
+deck3_hall_night_ward  3.87s  luma 0.071 (0.02..0.20)  176 draws 570k tris  halls 17 draws 47k tris built in 78 ms  racks 0 draws 0k tris
+deck3_corner_night_ward  4.26s  luma 0.095 (0.02..0.25)  223 draws 606k tris  halls 13 draws 42k tris  racks 0 draws 0k tris
+deck3_hall_quarters_d3  3.08s  luma 0.081 (0.02..0.22)  233 draws 832k tris  halls 7 draws 14k tris built in 48 ms  racks 7 draws 11k tris
+deck3_corner_quarters_d3  3.26s  luma 0.108 (0.02..0.36)  266 draws 605k tris  halls 7 draws 14k tris  racks 0 draws 0k tris
+deck3_hall_well_hall: t.vertexAttrib2fv is not a function
+deck3_corner_well_hall  4.88s  luma 0.165 (0.04..0.38)  185 draws 613k tris  halls 9 draws 30k tris built in 146 ms  racks 14 draws 73k tris
+deck3_hall_wright_studio  2.3s  luma 0.163 (0.02..0.46)  166 draws 540k tris  halls 20 draws 64k tris built in 61 ms  racks 3 draws 1k tris
+deck3_corner_wright_studio  2.6s  luma 0.136 (0.02..0.40)  279 draws 624k tris  halls 19 draws 63k tris  racks 6 draws 3k tris
+deck3_throat  2.6s  luma 0.112 (0.02..0.30)  277 draws 685k tris  halls 17 draws 98k tris built in 109 ms  racks 10 draws 20k tris
+deck3_corner_throat_d3  2.68s  luma 0.079 (0.01..0.24)  242 draws 600k tris  halls 8 draws 25k tris built in 3 ms  racks 11 draws 11k tris
+deck3_column_in  4.77s  luma 0.168 (0.02..0.50)  298 draws 1019k tris  halls 23 draws 85k tris built in 176 ms  racks 5 draws 59k tris
+deck3_column_up  4.58s  luma 0.135 (0.02..0.48)  307 draws 1056k tris  halls 32 draws 130k tris built in 2 ms  racks 5 draws 68k tris
+deck3_column_down  1.67s  luma 0.121 (0.02..0.35)  235 draws 881k tris  halls 10 draws 43k tris built in 2 ms  racks 0 draws 0k tris
+74 of 93 shots, mean luma 0.140, 31 hub programs of 32 (0 new), 65 programs in all (21 compiled twice), 19 browser errors, 0 shader errors; 467.42 s, 95.4 s of work (the first shot at 75.39 / 17.53): {"dump":14.85,"open":1.57,"init":22.77,"first":75.39,"cpuFirst":17.53,"sheets":17.64,"cpu":95.4,"all":467.42}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_all/sheet_deck3.jpg
+FAIL browser: deck1_hall_atelier: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_corner_atelier: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_hall_flight_works: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_hall_intake: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_hall_racks: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_corner_racks: t.vertexAttrib2fv is not a function
+FAIL browser: deck1_corner_vault_hall: t.vertexAttrib2fv is not a function
+FAIL browser: deck2_hall_recovery: t.vertexAttrib2fv is not a function
+FAIL browser: deck2_corner_recovery: t.vertexAttrib2fv is not a function
+FAIL browser: deck2_hall_root_hall: t.vertexAttrib2fv is not a function
+FAIL browser: deck2_corner_root_hall: t.vertexAttrib2fv is not a function
+FAIL browser: deck2_hall_sanguine: t.vertexAttrib2fv is not a function
+== rc 2
+# rc=0  469s (after 0s in the queue)

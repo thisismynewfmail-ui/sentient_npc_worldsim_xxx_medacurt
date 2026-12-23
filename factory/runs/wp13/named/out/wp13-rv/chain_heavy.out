@@ -1,0 +1,12 @@
+start 2026-12-19T12:10:33+00:00
+wp13-rv pa_roundtrip rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122219_13231_pa_roundtrip.log
+wp13-rv pb_junk_load rc=0 36s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122235_13479_pb_junk_load.log
+wp13-rv test_hollow rc=0 153s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122311_13761_test_hollow.log
+wp13-rv test_hollow_safety rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122544_15242_test_hollow_safety.log
+wp13-rv test_hollow_body_devices rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122647_15741_test_hollow_body_devices.log
+wp13-rv test_hollow_work_devices rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122717_16086_test_hollow_work_devices.log
+wp13-rv test_hollow_holds rc=0 51s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122738_16238_test_hollow_holds.log
+wp13-rv test_hollow_aliens rc=1 206s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/122829_16517_test_hollow_aliens.log
+done 2026-12-19T12:31:55+00:00
+wp13-rv pb_junk_load_base rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/123200_17427_pb_junk_load_base.log
+base done 2026-12-19T12:32:29+00:00

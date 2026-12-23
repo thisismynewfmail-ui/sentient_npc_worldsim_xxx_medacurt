@@ -1,0 +1,24 @@
+WAYS0: a hive grows another store when its stores lie full, another Shunt while ways stand
+
+growth.ANSWERS (the kinds that make nothing and are wanted all the same) had
+the Ossuary Stacks and the Decanter answer the hive's want of plates, silk,
+haem and the rest. They make none of it: they widen what the bank can hold.
+A hive short of plates would have grown a wall of empty bays, and one whose
+stores ran over none, because a need is 0 from 90 % of a stock's cap.
+
+The bottleneck's memory now also holds how little room is left ("room:<stock>",
+0 up to 3/4 of its cap, 1 at the cap) for what each kind of STORES keeps, and
+the ways that stand (ways.need - it is only in the Cantor's own vector, so the
+Shunt would never have been grown). Each is sampled only while the kind that
+answers it is live: today nothing changes in any hive.
+
+An upgrade is given only to a kind that makes something. It lifts a device's
+output (economy.mult, where a row names it) and nothing else: a standing Stacks
+with full stores took every design, twice each, and held back every growth.
+
+tests/test_hollow_growth.py U6w runs the real sampler and the real plan; it is
+red on the old growth.py, with the stores answering shortness, and with the
+upgrades open to every kind.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx

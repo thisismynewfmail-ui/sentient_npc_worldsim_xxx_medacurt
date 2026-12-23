@@ -1,0 +1,13 @@
+wp19-v test_hollow_standins rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050450_29680_test_hollow_standins.log
+wp19-v test_hollow_people rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050729_30900_test_hollow_people.log
+wp19-v test_hollow_ufo_client rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050733_30982_test_hollow_ufo_client.log
+wp19-v test_hollow_devices rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050734_31014_test_hollow_devices.log
+wp19-v test_motion_client rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050735_31043_test_motion_client.log
+wp19-v test_placement rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050735_31072_test_placement.log
+wp19-v test_client_state rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050746_31152_test_client_state.log
+wp19-v test_hollow_biomech rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050746_31181_test_hollow_biomech.log
+wp19-v test_hollow_words rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/050747_31212_test_hollow_words.log
+wp19-v test_hollow_people rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/051351_2167_test_hollow_people.log
+wp19-v node rc=0 167s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/051831_5396_node.log
+wp19-v node rc=0 467s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/052212_7604_node.log
+wp19-v node rc=0 574s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19-v/logs/053031_10359_node.log

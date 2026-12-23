@@ -1,0 +1,22 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n8.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:57:59+00:00
+# start 2026-12-23T11:02:36+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/a_day
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 6 shots
+deck2_hall_recovery  41.69s  luma 0.121 (0.03..0.35)  75 draws 337k tris
+deck2_hall_sanguine  12.04s  luma 0.106 (0.02..0.31)  138 draws 478k tris
+deck2_column_in  13.26s  luma 0.112 (0.02..0.37)  224 draws 712k tris
+deck2_column_up  6.03s  luma 0.085 (0.02..0.33)  220 draws 725k tris
+deck2_column_down  2.29s  luma 0.171 (0.04..0.52)  208 draws 718k tris
+deck3_hall_mill_hall  2.11s  luma 0.103 (0.02..0.26)  209 draws 749k tris
+6 of 6 shots, mean luma 0.116, 60 in all (16 compiled twice), 0 browser errors, 0 shader errors; 101.71 s, 16.95 s of work (the first shot at 63.78 / 10.89): {"dump":0.09,"open":1.31,"init":20.69,"first":63.78,"cpuFirst":10.89,"sheets":2.03,"cpu":16.95,"all":101.71}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/a_day/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/a_day/sheet_deck3.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/a_dead
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 1 shots
+deck2_hall_sanguine  14.19s  luma 0.024 (0.01..0.05)  111 draws 448k tris
+1 of 1 shots, mean luma 0.024, 56 in all (13 compiled twice), 0 browser errors, 0 shader errors; 34.03 s, 5.71 s of work (the first shot at 33.32 / 5.61): {"dump":0.04,"open":1.07,"init":18.01,"first":33.32,"cpuFirst":5.61,"sheets":0.55,"cpu":5.71,"all":34.03}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/a_dead/sheet_deck2.jpg
+== rc 0
+# rc=0  137s (after 277s in the queue)

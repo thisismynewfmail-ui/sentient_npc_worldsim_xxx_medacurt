@@ -1,0 +1,33 @@
+--- a/web/js/hollow/index.js
++++ b/web/js/hollow/index.js
+@@ -258,7 +258,7 @@
+   // stand-ins alike
+   kickAt(pos, slot, name) {
+     if (!KICKS.includes(name) || !okAt(pos)) return 0;
+-    const key = keyOf(pos), E = this.game && this.game.entities;
++    const key = this._deviceKey(pos), E = this.game && this.game.entities;
+     let n = 0;
+     if (E && E.map) {
+       for (const e of E.map.values()) {
+@@ -271,6 +271,21 @@
+     if (this.standins) n += this.standins.kickAt(key, slot, name);
+     return n;
+   }
++  // the anchor key of the device a place means: the one whose anchor cell it is in, else the one whose own effect the manager
++  // would start there (devices.js onFx: the nearest within 4 m of its middle or its anchor) - the women start with the machine
++  _deviceKey(pos) {
++    const at = keyOf(pos), D = this.devices, devs = D && D.devs;
++    if (!devs || !devs.forEach || !devs.has || devs.has(at)) return at;
++    const x = +pos[0], y = +pos[1], z = +pos[2];
++    let key = at, bd = 16;
++    devs.forEach((d) => {
++      if (!d || !okAt(d.pos) || !(d.K && typeof d.K.onFx === 'function')) return;
++      const m = d.mid || d.pos;
++      const dd = Math.min(((m.x ?? m[0]) - x) ** 2 + ((m.y ?? m[1]) - y) ** 2 + ((m.z ?? m[2]) - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
++      if (dd < bd) { bd = dd; key = keyOf(d.pos); }
++    });
++    return key;
++  }
+   _fxKicks(m) {
+     if (!m || typeof m.kind !== 'string') return;
+     if (Object.prototype.hasOwnProperty.call(FX_KICK, m.kind) && okAt(m.pos)) {

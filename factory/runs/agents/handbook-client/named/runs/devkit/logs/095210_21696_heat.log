@@ -1,0 +1,7 @@
+# hrun devkit light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/heat.py demo 300
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:52:10+00:00
+# start 2026-12-23T09:53:17+00:00 on light4
+usage: heat.py [-h] [--kind KIND] [--tree TREE] [--walks WALKS] [--only ONLY]
+               [--dump DUMP]
+heat.py: error: unrecognized arguments: demo 300
+# rc=2  1s (after 67s in the queue)

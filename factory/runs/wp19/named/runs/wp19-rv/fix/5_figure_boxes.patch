@@ -1,0 +1,20 @@
+--- a/web/js/hollow/standins.js
++++ b/web/js/hollow/standins.js
+@@ -226,7 +226,7 @@
+   const hl = [0, 4, 9, 15][L.hl | 0] || 0;
+   const put = (i, j, x, y, z, w, h, d) => { const o = i * 7; t[o] = j; t[o + 1] = x; t[o + 2] = y; t[o + 3] = z; t[o + 4] = w; t[o + 5] = h; t[o + 6] = d; };
+   put(0, 5, 0, 4, 0, 8, 8, 8);
+-  put(1, 5, 0, 6.6, 0.3, 8.6, 3.2, 8.6);
++  put(1, 5, 0, 6.6, 0, 8.6, 3.2, 8.6);
+   put(2, 5, 0, 8 - hl / 2, 4.4, 8.2, hl, 1.6);
+   put(3, 3, 0, 3, 0, B.chestW, 6, B.chestD);
+   put(4, 2, 0, 1, 0, B.waistW, 2, B.waistD);
+@@ -235,7 +235,7 @@
+   put(8, 8, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2); put(9, 9, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2);
+   put(10, 10, 0, -3, 0, B.legW, 6, B.legW); put(11, 11, 0, -3, 0, B.legW, 6, B.legW);
+   put(12, 12, 0, -3, 0, B.shinW, 6, B.shinW); put(13, 13, 0, -3, 0, B.shinW, 6, B.shinW);
+-  put(14, 14, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8); put(15, 15, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8);
++  put(14, 14, 0, 0.5, -0.8, B.shinW + 0.3, 1.4, B.shinW + 1.8); put(15, 15, 0, 0.5, -0.8, B.shinW + 0.3, 1.4, B.shinW + 1.8);
+   put(16, 5, 0, 8.4, 0, 8.8, 0.8, 8.8);
+   return t;
+ }

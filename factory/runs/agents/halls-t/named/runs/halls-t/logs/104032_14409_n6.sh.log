@@ -1,0 +1,65 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n6.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:40:32+00:00
+# start 2026-12-23T10:40:32+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_before
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 19 shots
+deck1_column_in  26.54s  luma 0.102 (0.02..0.31)  265 draws 750k tris
+deck1_column_up  3.35s  luma 0.089 (0.02..0.23)  217 draws 749k tris
+deck1_column_down  3.13s  luma 0.109 (0.01..0.40)  222 draws 751k tris
+deck2_throat  2.4s  luma 0.094 (0.01..0.28)  206 draws 545k tris
+deck2_column_in  4.58s  luma 0.104 (0.02..0.28)  261 draws 736k tris
+deck2_column_up  3.82s  luma 0.101 (0.02..0.26)  233 draws 711k tris
+deck2_column_down  2.36s  luma 0.106 (0.01..0.46)  217 draws 702k tris
+deck3_throat  2.36s  luma 0.098 (0.01..0.29)  213 draws 551k tris
+deck3_column_in  3.35s  luma 0.090 (0.01..0.27)  236 draws 793k tris
+deck3_column_up  4.06s  luma 0.106 (0.02..0.28)  249 draws 780k tris
+deck3_column_down  2.1s  luma 0.043 (0.01..0.10)  214 draws 763k tris
+deck1_through_light_shaft  2.21s  luma 0.051 (0.01..0.18)  196 draws 468k tris  (nowhere to stand in it: from the floor below)
+deck1_back_light_shaft  2.19s  luma 0.061 (0.01..0.13)  188 draws 445k tris  (nowhere to stand in it: from its top down)
+deck1_through_lock_shaft  3.44s  luma 0.062 (0.01..0.20)  205 draws 516k tris  (nowhere to stand in it: from the floor below)
+deck1_back_lock_shaft  2.19s  luma 0.084 (0.01..0.32)  168 draws 439k tris  (nowhere to stand in it: from its top down)
+deck1_through_ramp  2.72s  luma 0.276 (0.03..0.64)  213 draws 514k tris
+deck1_back_ramp  1.79s  luma 0.335 (0.03..0.76)  182 draws 507k tris
+deck1_through_stair_d1d2_se  2.18s  luma 0.051 (0.01..0.18)  196 draws 623k tris
+deck1_back_stair_d1d2_se  3.09s  luma 0.035 (0.01..0.08)  318 draws 834k tris
+19 of 19 shots, mean luma 0.105, 61 in all (17 compiled twice), 0 browser errors, 0 shader errors; 104.67 s, 15.35 s of work (the first shot at 46.87 / 7.13): {"dump":0.08,"open":1.57,"init":18.65,"first":46.87,"cpuFirst":7.13,"sheets":6.31,"cpu":15.35,"all":104.67}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_before/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_before/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_before/sheet_deck3.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 19 shots
+deck1_column_in  37.29s  luma 0.126 (0.02..0.43)  278 draws 973k tris  halls 13 draws 155k tris built in 5295 ms
+deck1_column_up  4.65s  luma 0.096 (0.01..0.33)  224 draws 879k tris  halls 7 draws 61k tris
+deck1_column_down  5.11s  luma 0.126 (0.02..0.46)  235 draws 974k tris  halls 13 draws 155k tris
+deck2_throat  2.69s  luma 0.072 (0.02..0.18)  209 draws 619k tris  halls 3 draws 46k tris
+deck2_column_in  7.8s  luma 0.146 (0.02..0.42)  309 draws 1075k tris  halls 48 draws 270k tris built in 1167 ms  OVER BUDGET: 48 draws of 40, 270k triangles of 200k
+deck2_column_up  4.04s  luma 0.112 (0.02..0.35)  278 draws 1002k tris  halls 45 draws 223k tris  OVER BUDGET: 45 draws of 40, 223k triangles of 200k
+deck2_column_down  3.3s  luma 0.132 (0.02..0.44)  227 draws 875k tris  halls 10 draws 105k tris
+deck3_throat  2.81s  luma 0.076 (0.02..0.20)  220 draws 613k tris  halls 7 draws 59k tris
+deck3_column_in  5.58s  luma 0.130 (0.02..0.40)  281 draws 1082k tris  halls 45 draws 221k tris  OVER BUDGET: 45 draws of 40, 221k triangles of 200k
+deck3_column_up  6s  luma 0.122 (0.02..0.39)  297 draws 1119k tris  halls 48 draws 270k tris  OVER BUDGET: 48 draws of 40, 270k triangles of 200k
+deck3_column_down  1.9s  luma 0.066 (0.02..0.18)  221 draws 891k tris  halls 7 draws 59k tris
+deck1_through_light_shaft  2.15s  luma 0.044 (0.02..0.10)  199 draws 555k tris  halls 3 draws 49k tris  (nowhere to stand in it: from the floor below)
+deck1_back_light_shaft  2.14s  luma 0.079 (0.02..0.17)  191 draws 532k tris  halls 3 draws 49k tris  (nowhere to stand in it: from its top down)
+deck1_through_lock_shaft  2.19s  luma 0.050 (0.02..0.13)  208 draws 604k tris  halls 3 draws 49k tris  (nowhere to stand in it: from the floor below)
+deck1_back_lock_shaft  1.62s  luma 0.088 (0.01..0.32)  168 draws 439k tris  halls 0 draws 0k tris  (nowhere to stand in it: from its top down)
+deck1_through_ramp  2.48s  luma 0.282 (0.03..0.63)  216 draws 602k tris  halls 3 draws 49k tris
+deck1_back_ramp  1.58s  luma 0.335 (0.06..0.76)  182 draws 545k tris  halls 0 draws 0k tris
+deck1_through_stair_d1d2_se  1.65s  luma 0.049 (0.01..0.11)  196 draws 688k tris  halls 0 draws 0k tris
+deck1_back_stair_d1d2_se  2.44s  luma 0.043 (0.01..0.10)  363 draws 1125k tris  halls 45 draws 223k tris  OVER BUDGET: 45 draws of 40, 223k triangles of 200k
+19 of 19 shots, mean luma 0.114, 31 hub programs of 32 (0 new), 61 in all (17 compiled twice), 0 browser errors, 0 shader errors; 134.64 s, 21.5 s of work (the first shot at 60.29 / 9.03): {"dump":0.08,"open":1.8,"init":21.03,"first":60.29,"cpuFirst":9.03,"sheets":13.9,"cpu":21.5,"all":134.64}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_compare_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_compare_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_deck3.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/great_c/sheet_compare_deck3.jpg
+== rc 2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cheap
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 1 shots
+deck2_hall_sanguine  22s  luma 0.073 (0.01..0.23)  151 draws 516k tris  halls 35 draws 62k tris built in 1607 ms  OVER BUDGET: 35 draws of 13
+1 of 1 shots, mean luma 0.073, 31 hub programs of 32 (0 new), 58 in all (14 compiled twice), 0 browser errors, 0 shader errors; 43.64 s, 6.7 s of work (the first shot at 42.11 / 6.51): {"dump":0.25,"open":1.3,"init":18.56,"first":42.11,"cpuFirst":6.51,"sheets":1.15,"cpu":6.7,"all":43.64}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cheap/sheet_deck2.jpg
+== rc 2
+# rc=0  286s (after 0s in the queue)

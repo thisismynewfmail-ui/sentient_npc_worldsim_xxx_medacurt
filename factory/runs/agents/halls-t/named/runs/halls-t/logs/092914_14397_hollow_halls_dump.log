@@ -1,0 +1,5 @@
+# hrun halls-t light 300 :: python3 -B tools/hollow_halls_dump.py --size medium --doctrine harvest --seed 1234 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cache/try_medium
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T09:29:14+00:00
+# start 2026-12-23T09:30:12+00:00 on light3
+dump: medium harvest 1234 - 144 chunks, 165 halls, 108 devices, plan 5.3 s, all 8.2 s -> /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cache/try_medium
+# rc=0  9s (after 58s in the queue)

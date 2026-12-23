@@ -1,0 +1,16 @@
+# hrun halls-c browser 560 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/great.mjs --world /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/w_medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i0 --shots col1_* --size 960x540
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T09:32:30+00:00
+# start 2026-12-23T09:41:19+00:00 on browser2
+5.0s error: Failed to load resource: the server responded with a status of 404 (Not Found)
+6.0s warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+7.8s warning: [.WebGL-0x30400366400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+31.4s ready {"t":{"textures":2659,"env":3079,"meshed":23356,"hub":29568},"cached":0,"faces":0,"hubErr":null,"halls":null,"hb":null}
+68.0s col1_door {"lum":{"mean":0.092,"black":0.26,"bright":0.005},"calls":263,"tris":590614,"halls":null,"cond":{"draws":41,"tris":310224,"verts":143665},"programs":57,"stepMs":25.92,"hallMs":null,"renderMs":35104}
+68.2s warning: [.WebGL-0x30400366400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+68.2s warning: [.WebGL-0x30400366400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+72.3s col1_rail {"lum":{"mean":0.077,"black":0.32,"bright":0.006},"calls":226,"tris":594770,"halls":null,"cond":{"draws":43,"tris":310498,"verts":144103},"programs":57,"stepMs":11.91,"hallMs":null,"renderMs":3449}
+72.3s warning: [.WebGL-0x30400366400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+76.7s col1_up {"lum":{"mean":0.091,"black":0.26,"bright":0.004},"calls":276,"tris":598942,"halls":null,"cond":{"draws":36,"tris":307570,"verts":140921},"programs":57,"stepMs":9.76,"hallMs":null,"renderMs":3763}
+79.7s col1_ring {"lum":{"mean":0.118,"black":0.19,"bright":0.013},"calls":236,"tris":600306,"halls":null,"cond":{"draws":39,"tris":308804,"verts":142139},"programs":57,"stepMs":7.18,"hallMs":null,"renderMs":2404}
+79.7s final {"programs":57,"names":"                                                        ","geos":242,"errors":[],"stats":null}
+# rc=0  82s (after 529s in the queue)

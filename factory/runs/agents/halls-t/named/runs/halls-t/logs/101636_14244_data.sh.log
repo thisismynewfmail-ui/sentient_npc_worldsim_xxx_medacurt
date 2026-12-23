@@ -1,0 +1,53 @@
+# hrun halls-t light 400 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/data.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:16:36+00:00
+# start 2026-12-23T10:19:25+00:00 on light4
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/small - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/small --web web --report
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/large - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/large --web web --report
+== small labor 4242 rot 1: kept places {"head":14838,"bay":47,"part":88,"device":13,"body":84,"reach":148,"door":41,"run":1211,"tank":12,"bud":22,"plaque":56,"ms":714}
+   35 meshes built in 102 ms; vertices a deck [0,0,10401,0] (at most 120000)
+     sanguine            35 draws    64704 tris   10401 vertices
+   the busiest view: {"draws":{"hall":"choir_crown","draws":35,"tris":64704,"verts":10401},"tris":{"hall":"choir_crown","draws":35,"tris":64704,"verts":10401},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   build slices (ms a frame): {"frames":44,"p50":0.04,"p90":7.53,"p99":15.25,"most":15.2}
+   a frame standing still: {"bytes":356.8,"ms":0.0004}
+   freed: {"made":35,"kept":0,"undisposed":0,"again":35,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 15 of 50160 vertices and 64704 faces in a kept place (1464 ms)
+     sanguine           {"body":5,"tank":2,"head":8}
+       sanguine body (frame:1): sanguine:glowSoft, a vertex at local [75.68,-23,10.99]
+       sanguine body (frame:2): sanguine:glowSoft, a vertex at local [75.32,-23,14.01]
+       sanguine body (frame:4): sanguine:glowSoft, a vertex at local [75.32,-23,20.01]
+       sanguine tank (tank:haem): sanguine:glowSoft, a vertex at local [63.11,-21.87,30]
+       sanguine body (frame:2): sanguine:glowSoft, a face at local [74.78,-22.01,15.19]
+       sanguine body (frame:4): sanguine:glowSoft, a face at local [74.78,-22.01,21.19]
+       sanguine tank (tank:haem): sanguine:glowSoft, a face at local [62.93,-21.32,30]
+       sanguine head: sanguine:chitin, a face at local [67.3,-20.64,11.01]
+       sanguine head: sanguine:chitin, a face at local [67.33,-20.57,13.98]
+       sanguine head: sanguine:chitin, a face at local [67.38,-20.45,11.01]
+       sanguine head: sanguine:chitin, a face at local [67.32,-20.32,13.98]
+     (standing where a planned device will, its kind not stamped yet: {"sanguine":{"bay":416}})
+== large choir 77 rot 2: kept places {"head":19151,"bay":93,"part":149,"device":24,"body":142,"reach":252,"door":44,"run":1759,"tank":12,"bud":59,"plaque":62,"ms":997}
+   36 meshes built in 199 ms; vertices a deck [0,0,12749,0] (at most 120000)
+     sanguine            36 draws   123250 tris   12749 vertices
+   the busiest view: {"draws":{"hall":"choir_crown","draws":36,"tris":123250,"verts":12749},"tris":{"hall":"choir_crown","draws":36,"tris":123250,"verts":12749},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   build slices (ms a frame): {"frames":15,"p50":1.65,"p90":3.18,"p99":5.31,"most":5.3}
+   a frame standing still: {"bytes":397.2,"ms":0.0003}
+   freed: {"made":36,"kept":0,"undisposed":0,"again":36,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 49 of 96999 vertices and 123250 faces in a kept place (1149 ms)
+     sanguine           {"run":37,"body":4,"head":8}
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.22,-17.93,23.6]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.22,-17.87,23.2]
+       sanguine run (run ichor): sanguine:flesh:shell, a face at local [77.29,-18.03,24]
+       sanguine run (run ichor): sanguine:flesh:shell, a vertex at local [77.33,-18.29,25.4]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.53,-18.14,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.59,-18.3,18.5]
+       sanguine run (run plasma): sanguine:sinew:loom, a vertex at local [76.49,-17.96,18.5]
+       sanguine body (frame:2): sanguine:glowSoft, a vertex at local [75.32,-23,14.01]
+       sanguine body (frame:6): sanguine:glowSoft, a vertex at local [75.32,-23,26.01]
+       sanguine body (frame:2): sanguine:glowSoft, a face at local [74.78,-22.01,15.19]
+       sanguine body (frame:6): sanguine:glowSoft, a face at local [74.78,-22.01,27.19]
+       sanguine head: sanguine:chitin, a face at local [67.3,-20.64,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.35,-20.52,13.71]
+       sanguine head: sanguine:chitin, a face at local [67.38,-20.45,11.03]
+       sanguine head: sanguine:chitin, a face at local [67.3,-20.26,13.71]
+     (standing where a planned device will, its kind not stamped yet: {"sanguine":{"bay":1652}})
+# rc=1  57s (after 169s in the queue)

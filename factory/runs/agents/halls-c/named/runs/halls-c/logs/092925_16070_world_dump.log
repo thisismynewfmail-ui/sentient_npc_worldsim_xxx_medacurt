@@ -1,0 +1,5 @@
+# hrun halls-c light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/world_dump.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/w_medium medium harvest 4242
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T09:29:25+00:00
+# start 2026-12-23T09:29:59+00:00 on light5
+hive medium harvest 4242 extent [134, 141, 249, 243] chunks 196 devices 108 halls 165 runs 23
+# rc=0  12s (after 34s in the queue)

@@ -28,3 +28,5 @@ git -C "$R" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r
     cmp -s "$T/patch.$n.$$" "$d/$n.patch" 2>/dev/null || { mv "$T/patch.$n.$$" "$d/$n.patch"; echo "other tree $n: $(grep -c '^diff --git' "$d/$n.patch") files, beside $o"; }
   fi; rm -f "$ix" "$T/patch.$n.$$"
 done
+# what the notes name outside the report folders (trial patches, probes): kept beside each package
+python3 -B "$F/plan/tools/named.py" save "$@"

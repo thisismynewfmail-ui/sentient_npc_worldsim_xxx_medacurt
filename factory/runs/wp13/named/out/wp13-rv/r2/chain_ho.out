@@ -1,0 +1,9 @@
+wp13-rv wheel_client rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/090811_21753_wheel_client.log
+wp13-rv test_hollow_framework2 rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091158_6999_test_hollow_framework2.log
+wp13-rv test_hollow_devices rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091204_7474_test_hollow_devices.log
+wp13-rv test_hollow_safety rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091229_9803_test_hollow_safety.log
+wp13-rv test_hollow_standins rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091245_11214_test_hollow_standins.log
+wp13-rv test_hollow_factory_client rc=1 36s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091300_12485_test_hollow_factory_client.log
+wp13-rv test_hollow_panel rc=1 9s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091336_17263_test_hollow_panel.log
+wp13-rv test_hollow_words rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/091345_18785_test_hollow_words.log
+done

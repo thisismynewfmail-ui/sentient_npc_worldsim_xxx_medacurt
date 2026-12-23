@@ -1,0 +1,7 @@
+# hrun wp10b-rv browser 3000 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_gullet.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/gullet --port 8937 --w 1500 --h 1000
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:59:56+00:00
+# start 2026-12-23T09:59:56+00:00 on browser2
+gullet_day {"errs":[],"gl":0} 12099ms
+gullet_hall {"errs":[],"gl":0} 6027ms
+console problems: none
+# rc=0  25s (after 0s in the queue)

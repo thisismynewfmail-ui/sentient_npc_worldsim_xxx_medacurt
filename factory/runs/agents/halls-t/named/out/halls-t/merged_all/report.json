@@ -1,0 +1,4512 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_tree",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck1_hall_atelier",
+   "deck": 1,
+   "hall": "atelier",
+   "title": "The Atelier of Faces",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_corner_atelier",
+   "deck": 1,
+   "hall": "atelier",
+   "title": "The Atelier of Faces, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_hall_bell_well",
+   "deck": 1,
+   "hall": "bell_well",
+   "title": "The Bell-Well",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4074.4,
+    51.62,
+    4096.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.102,
+   "twice": 15,
+   "draws": 326,
+   "tris": 662077,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1166,
+    "p5": 0.024,
+    "p50": 0.082,
+    "p95": 0.306
+   },
+   "arch": {
+    "draws": 19,
+    "tris": 56806,
+    "verts": 98276,
+    "deckVerts": 98276,
+    "meshes": 107,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 1.124,
+     "max": 32.37
+    }
+   ],
+   "ms": {
+    "mesh": 152,
+    "chunks": 37,
+    "build": 1005,
+    "frames": 852,
+    "draw": 53547,
+    "save": 343
+   },
+   "lowLevel": false,
+   "seconds": 55.9,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_bell_well",
+   "deck": 1,
+   "hall": "bell_well",
+   "title": "The Bell-Well, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4066.6,
+    51.62,
+    4091.6
+   ],
+   "yaw": -2.469,
+   "pitch": -0.024,
+   "twice": 16,
+   "draws": 296,
+   "tris": 723339,
+   "programs": 60,
+   "luma": {
+    "mean": 0.115,
+    "p5": 0.02,
+    "p50": 0.094,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 24,
+    "tris": 80340,
+    "verts": 98276,
+    "deckVerts": 98276,
+    "meshes": 107,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.541,
+     "max": 18.91
+    }
+   ],
+   "ms": {
+    "mesh": 7,
+    "chunks": 61,
+    "build": 367,
+    "frames": 621,
+    "draw": 7767,
+    "save": 348
+   },
+   "lowLevel": false,
+   "seconds": 9.11,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_flight_works",
+   "deck": 1,
+   "hall": "flight_works",
+   "title": "The Flight Works",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_corner_flight_works",
+   "deck": 1,
+   "hall": "flight_works",
+   "title": "The Flight Works, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 2.5,
+   "pos": [
+    4089.37,
+    51.62,
+    4073.37
+   ],
+   "yaw": -2.356,
+   "pitch": -0.018,
+   "twice": 16,
+   "draws": 309,
+   "tris": 638461,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1291,
+    "p5": 0.02,
+    "p50": 0.078,
+    "p95": 0.388
+   },
+   "arch": {
+    "draws": 29,
+    "tris": 70794,
+    "verts": 158344,
+    "deckVerts": 98276,
+    "meshes": 164,
+    "programs": 3,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.163,
+     "max": 10.27
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 59,
+    "build": 68,
+    "frames": 784,
+    "draw": 6406,
+    "save": 950
+   },
+   "lowLevel": false,
+   "seconds": 8.21,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_hub",
+   "deck": 1,
+   "hall": "hub",
+   "title": "The Intake Hub",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4114.5,
+    51.62,
+    4109.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.058,
+   "twice": 16,
+   "draws": 203,
+   "tris": 531861,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1103,
+    "p5": 0.024,
+    "p50": 0.075,
+    "p95": 0.325
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 35036,
+    "verts": 158344,
+    "deckVerts": 98276,
+    "meshes": 164,
+    "programs": 3,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.404,
+     "max": 28.34
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 41,
+    "build": 415,
+    "frames": 823,
+    "draw": 4611,
+    "save": 718
+   },
+   "lowLevel": false,
+   "seconds": 6.57,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_hub",
+   "deck": 1,
+   "hall": "hub",
+   "title": "The Intake Hub, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4121.4,
+    52.62,
+    4109.6
+   ],
+   "yaw": 2.356,
+   "pitch": -0.015,
+   "twice": 16,
+   "draws": 241,
+   "tris": 534557,
+   "programs": 60,
+   "luma": {
+    "mean": 0.0508,
+    "p5": 0.008,
+    "p50": 0.027,
+    "p95": 0.188
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 35036,
+    "verts": 158344,
+    "deckVerts": 98276,
+    "meshes": 164,
+    "programs": 3,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 1.342,
+     "max": 103.59
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 49,
+    "build": 571,
+    "frames": 940,
+    "draw": 3185,
+    "save": 263
+   },
+   "lowLevel": false,
+   "seconds": 4.96,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_intake",
+   "deck": 1,
+   "hall": "intake",
+   "title": "The Intake Hall",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_corner_intake",
+   "deck": 1,
+   "hall": "intake",
+   "title": "The Intake Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4107.6,
+    51.62,
+    4089.6
+   ],
+   "yaw": -2.138,
+   "pitch": -0.018,
+   "twice": 17,
+   "draws": 264,
+   "tris": 992480,
+   "programs": 61,
+   "luma": {
+    "mean": 0.2096,
+    "p5": 0.035,
+    "p50": 0.169,
+    "p95": 0.49
+   },
+   "arch": {
+    "draws": 19,
+    "tris": 36226,
+    "verts": 229623,
+    "deckVerts": 98276,
+    "meshes": 240,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 118374
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.045,
+     "max": 0.58
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 60,
+    "build": 1098,
+    "frames": 198,
+    "draw": 9341,
+    "save": 202
+   },
+   "lowLevel": false,
+   "seconds": 10.84,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_keepers_hall",
+   "deck": 1,
+   "hall": "keepers_hall",
+   "title": "The Keepers' Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4085.4,
+    51.62,
+    4078.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.165,
+   "twice": 17,
+   "draws": 260,
+   "tris": 523345,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1013,
+    "p5": 0.02,
+    "p50": 0.067,
+    "p95": 0.286
+   },
+   "arch": {
+    "draws": 4,
+    "tris": 5742,
+    "verts": 229623,
+    "deckVerts": 98276,
+    "meshes": 240,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.119,
+     "max": 6.96
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 51,
+    "build": 1,
+    "frames": 318,
+    "draw": 2740,
+    "save": 486
+   },
+   "lowLevel": false,
+   "seconds": 3.55,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_keepers_hall",
+   "deck": 1,
+   "hall": "keepers_hall",
+   "title": "The Keepers' Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4080.6,
+    51.62,
+    4070.6
+   ],
+   "yaw": -2.847,
+   "pitch": -0.018,
+   "twice": 17,
+   "draws": 326,
+   "tris": 681847,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0912,
+    "p5": 0.02,
+    "p50": 0.067,
+    "p95": 0.227
+   },
+   "arch": {
+    "draws": 26,
+    "tris": 65658,
+    "verts": 229623,
+    "deckVerts": 98276,
+    "meshes": 240,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.044,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 67,
+    "build": 58,
+    "frames": 646,
+    "draw": 3410,
+    "save": 369
+   },
+   "lowLevel": false,
+   "seconds": 4.48,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_landing_d1",
+   "deck": 1,
+   "hall": "landing_d1",
+   "title": "The Breath Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4096,
+    51.62,
+    4089.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.062,
+   "twice": 17,
+   "draws": 308,
+   "tris": 1027576,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1751,
+    "p5": 0.02,
+    "p50": 0.114,
+    "p95": 0.596
+   },
+   "arch": {
+    "draws": 32,
+    "tris": 104990,
+    "verts": 286483,
+    "deckVerts": 100180,
+    "meshes": 286,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 72836
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.213,
+     "max": 12.11
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 69,
+    "build": 1705,
+    "frames": 781,
+    "draw": 4593,
+    "save": 431
+   },
+   "lowLevel": false,
+   "seconds": 7.51,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_landing_d1",
+   "deck": 1,
+   "hall": "landing_d1",
+   "title": "The Breath Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4089.6,
+    51.62,
+    4089.6
+   ],
+   "yaw": -2.356,
+   "pitch": -0.017,
+   "twice": 17,
+   "draws": 320,
+   "tris": 1046960,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1155,
+    "p5": 0.012,
+    "p50": 0.063,
+    "p95": 0.416
+   },
+   "arch": {
+    "draws": 30,
+    "tris": 95700,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 93708
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.05,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 60,
+    "build": 378,
+    "frames": 502,
+    "draw": 2978,
+    "save": 99
+   },
+   "lowLevel": false,
+   "seconds": 3.96,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_lavage_lane",
+   "deck": 1,
+   "hall": "lavage_lane",
+   "title": "The Lavage Lane",
+   "view": "tour",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4126.25,
+    51.62,
+    4101
+   ],
+   "yaw": -1.571,
+   "pitch": -1.012,
+   "twice": 17,
+   "draws": 168,
+   "tris": 468773,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1482,
+    "p5": 0.047,
+    "p50": 0.11,
+    "p95": 0.353
+   },
+   "arch": {
+    "draws": 10,
+    "tris": 21752,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.027,
+     "max": 0.09
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 43,
+    "build": 1,
+    "frames": 111,
+    "draw": 708,
+    "save": 66
+   },
+   "lowLevel": false,
+   "seconds": 0.89,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_lavage_lane",
+   "deck": 1,
+   "hall": "lavage_lane",
+   "title": "The Lavage Lane, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4125.25,
+    51.62,
+    4091.25
+   ],
+   "yaw": -3.014,
+   "pitch": -0.015,
+   "twice": 17,
+   "draws": 220,
+   "tris": 524835,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1925,
+    "p5": 0.059,
+    "p50": 0.145,
+    "p95": 0.443
+   },
+   "arch": {
+    "draws": 19,
+    "tris": 36226,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.281,
+     "max": 8.53
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 49,
+    "build": 39,
+    "frames": 197,
+    "draw": 2727,
+    "save": 384
+   },
+   "lowLevel": false,
+   "seconds": 3.35,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_paddock",
+   "deck": 1,
+   "hall": "paddock",
+   "title": "The Paddock",
+   "view": "tour",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4096,
+    52.62,
+    4109.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.215,
+   "twice": 17,
+   "draws": 226,
+   "tris": 931440,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1394,
+    "p5": 0.024,
+    "p50": 0.09,
+    "p95": 0.447
+   },
+   "arch": {
+    "draws": 3,
+    "tris": 6938,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 105482
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.648,
+     "max": 28.08
+    }
+   ],
+   "ms": {
+    "mesh": 29,
+    "chunks": 63,
+    "build": 206,
+    "frames": 942,
+    "draw": 2219,
+    "save": 553
+   },
+   "lowLevel": false,
+   "seconds": 3.95,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_paddock",
+   "deck": 1,
+   "hall": "paddock",
+   "title": "The Paddock, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4090.31,
+    51.62,
+    4110.31
+   ],
+   "yaw": -2.356,
+   "pitch": -0.018,
+   "twice": 17,
+   "draws": 215,
+   "tris": 552553,
+   "programs": 61,
+   "luma": {
+    "mean": 0.109,
+    "p5": 0.024,
+    "p50": 0.071,
+    "p95": 0.325
+   },
+   "arch": {
+    "draws": 5,
+    "tris": 15150,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.781,
+     "max": 40.13
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 41,
+    "build": 0,
+    "frames": 585,
+    "draw": 1856,
+    "save": 390
+   },
+   "lowLevel": false,
+   "seconds": 2.83,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_pens_d1",
+   "deck": 1,
+   "hall": "pens_d1",
+   "title": "The Deep Pens",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4055.4,
+    51.62,
+    4102.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.074,
+   "twice": 17,
+   "draws": 208,
+   "tris": 530265,
+   "programs": 61,
+   "luma": {
+    "mean": 0.098,
+    "p5": 0.016,
+    "p50": 0.059,
+    "p95": 0.314
+   },
+   "arch": {
+    "draws": 13,
+    "tris": 28088,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.074,
+     "max": 2.54
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 24,
+    "build": 112,
+    "frames": 550,
+    "draw": 2139,
+    "save": 187
+   },
+   "lowLevel": false,
+   "seconds": 2.99,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_pens_d1",
+   "deck": 1,
+   "hall": "pens_d1",
+   "title": "The Deep Pens, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4044.6,
+    51.62,
+    4100.6
+   ],
+   "yaw": -1.909,
+   "pitch": -0.026,
+   "twice": 17,
+   "draws": 291,
+   "tris": 636751,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1067,
+    "p5": 0.02,
+    "p50": 0.067,
+    "p95": 0.318
+   },
+   "arch": {
+    "draws": 6,
+    "tris": 12922,
+    "verts": 291869,
+    "deckVerts": 100180,
+    "meshes": 296,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.039,
+     "max": 0.11
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 64,
+    "build": 0,
+    "frames": 404,
+    "draw": 3014,
+    "save": 348
+   },
+   "lowLevel": false,
+   "seconds": 3.77,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_racks",
+   "deck": 1,
+   "hall": "racks",
+   "title": "The Transport Racks",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_corner_racks",
+   "deck": 1,
+   "hall": "racks",
+   "title": "The Transport Racks, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_hall_ramp_foot",
+   "deck": 1,
+   "hall": "ramp_foot",
+   "title": "The Ramp's Foot",
+   "view": "tour",
+   "notes": [],
+   "moved": 2,
+   "pos": [
+    4108.8,
+    53.62,
+    4103.5
+   ],
+   "yaw": -1.571,
+   "pitch": -1.488,
+   "twice": 17,
+   "draws": 271,
+   "tris": 1042450,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0628,
+    "p5": 0.016,
+    "p50": 0.047,
+    "p95": 0.161
+   },
+   "arch": {
+    "draws": 12,
+    "tris": 40362,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 111756
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.649,
+     "max": 28.09
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 80,
+    "build": 123,
+    "frames": 662,
+    "draw": 2475,
+    "save": 228
+   },
+   "lowLevel": false,
+   "seconds": 3.49,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_ramp_foot",
+   "deck": 1,
+   "hall": "ramp_foot",
+   "title": "The Ramp's Foot, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4109.2,
+    51.62,
+    4102.8
+   ],
+   "yaw": 2.863,
+   "pitch": -0.203,
+   "twice": 17,
+   "draws": 273,
+   "tris": 1057338,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0456,
+    "p5": 0.012,
+    "p50": 0.035,
+    "p95": 0.106
+   },
+   "arch": {
+    "draws": 21,
+    "tris": 71586,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 88896
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.056,
+     "max": 0.15
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 64,
+    "build": 6,
+    "frames": 1101,
+    "draw": 2509,
+    "save": 228
+   },
+   "lowLevel": false,
+   "seconds": 3.85,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_shelf_n",
+   "deck": 1,
+   "hall": "shelf_n",
+   "title": "The North Shelf Ward",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4074.4,
+    51.62,
+    4078.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.102,
+   "twice": 17,
+   "draws": 301,
+   "tris": 583429,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1647,
+    "p5": 0.039,
+    "p50": 0.125,
+    "p95": 0.412
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 25848,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.23,
+     "max": 15.47
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 35,
+    "build": 1,
+    "frames": 427,
+    "draw": 1924,
+    "save": 414
+   },
+   "lowLevel": false,
+   "seconds": 2.77,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_shelf_n",
+   "deck": 1,
+   "hall": "shelf_n",
+   "title": "The North Shelf Ward, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4066.6,
+    51.62,
+    4067.6
+   ],
+   "yaw": -2.798,
+   "pitch": -0.013,
+   "twice": 17,
+   "draws": 321,
+   "tris": 685045,
+   "programs": 61,
+   "luma": {
+    "mean": 0.142,
+    "p5": 0.024,
+    "p50": 0.082,
+    "p95": 0.49
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 25848,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.646,
+     "max": 48.15
+    }
+   ],
+   "ms": {
+    "mesh": 37,
+    "chunks": 66,
+    "build": 1,
+    "frames": 618,
+    "draw": 2824,
+    "save": 281
+   },
+   "lowLevel": false,
+   "seconds": 3.76,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_shelf_s",
+   "deck": 1,
+   "hall": "shelf_s",
+   "title": "The South Shelf Ward",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4074.4,
+    51.62,
+    4114.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.102,
+   "twice": 17,
+   "draws": 273,
+   "tris": 519701,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1889,
+    "p5": 0.047,
+    "p50": 0.149,
+    "p95": 0.467
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 25126,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.241,
+     "max": 16.14
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 35,
+    "build": 224,
+    "frames": 515,
+    "draw": 2699,
+    "save": 254
+   },
+   "lowLevel": false,
+   "seconds": 3.69,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_shelf_s",
+   "deck": 1,
+   "hall": "shelf_s",
+   "title": "The South Shelf Ward, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4066.6,
+    51.62,
+    4103.6
+   ],
+   "yaw": -2.798,
+   "pitch": -0.013,
+   "twice": 17,
+   "draws": 219,
+   "tris": 636483,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1511,
+    "p5": 0.027,
+    "p50": 0.118,
+    "p95": 0.424
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 25126,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.112,
+     "max": 7.01
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 48,
+    "build": 165,
+    "frames": 290,
+    "draw": 2094,
+    "save": 292
+   },
+   "lowLevel": false,
+   "seconds": 2.84,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_tally_room",
+   "deck": 1,
+   "hall": "tally_room",
+   "title": "The Tally's Count-Room",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4114.5,
+    51.62,
+    4125.25
+   ],
+   "yaw": 3.142,
+   "pitch": -0.31,
+   "twice": 17,
+   "draws": 171,
+   "tris": 489961,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1465,
+    "p5": 0.024,
+    "p50": 0.114,
+    "p95": 0.376
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 35036,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.026,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 36,
+    "build": 117,
+    "frames": 288,
+    "draw": 2701,
+    "save": 437
+   },
+   "lowLevel": false,
+   "seconds": 3.54,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_tally_room",
+   "deck": 1,
+   "hall": "tally_room",
+   "title": "The Tally's Count-Room, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4113.25,
+    51.62,
+    4125.25
+   ],
+   "yaw": -2.356,
+   "pitch": -0.085,
+   "twice": 17,
+   "draws": 170,
+   "tris": 486563,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1221,
+    "p5": 0.02,
+    "p50": 0.09,
+    "p95": 0.345
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 35036,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.045,
+     "max": 0.14
+    }
+   ],
+   "ms": {
+    "mesh": 5,
+    "chunks": 26,
+    "build": 0,
+    "frames": 556,
+    "draw": 2220,
+    "save": 272
+   },
+   "lowLevel": false,
+   "seconds": 3.05,
+   "over": []
+  },
+  {
+   "name": "deck1_hall_vault_hall",
+   "deck": 1,
+   "hall": "vault_hall",
+   "title": "The Vault Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4122,
+    57.62,
+    4073.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.381,
+   "twice": 17,
+   "draws": 170,
+   "tris": 485575,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1487,
+    "p5": 0.012,
+    "p50": 0.094,
+    "p95": 0.478
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 20234,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.474,
+     "max": 36.1
+    }
+   ],
+   "ms": {
+    "mesh": 11,
+    "chunks": 39,
+    "build": 35,
+    "frames": 203,
+    "draw": 1031,
+    "save": 164
+   },
+   "lowLevel": false,
+   "seconds": 1.45,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_vault_hall",
+   "deck": 1,
+   "hall": "vault_hall",
+   "title": "The Vault Hall, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck1_hall_vestibule",
+   "deck": 1,
+   "hall": "vestibule",
+   "title": "The Vestibule",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4103.5,
+    51.62,
+    4103
+   ],
+   "yaw": -1.571,
+   "pitch": -0.261,
+   "twice": 17,
+   "draws": 259,
+   "tris": 992156,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1307,
+    "p5": 0.016,
+    "p50": 0.071,
+    "p95": 0.416
+   },
+   "arch": {
+    "draws": 21,
+    "tris": 61216,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 111680
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.063,
+     "max": 0.14
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 65,
+    "build": 63,
+    "frames": 715,
+    "draw": 1437,
+    "save": 195
+   },
+   "lowLevel": false,
+   "seconds": 2.41,
+   "over": []
+  },
+  {
+   "name": "deck1_corner_vestibule",
+   "deck": 1,
+   "hall": "vestibule",
+   "title": "The Vestibule, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4103.5,
+    51.62,
+    4099.5
+   ],
+   "yaw": -2.737,
+   "pitch": -0.039,
+   "twice": 17,
+   "draws": 275,
+   "tris": 1007436,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1232,
+    "p5": 0.016,
+    "p50": 0.051,
+    "p95": 0.549
+   },
+   "arch": {
+    "draws": 27,
+    "tris": 82716,
+    "verts": 296574,
+    "deckVerts": 100180,
+    "meshes": 301,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 84238
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.052,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 61,
+    "build": 25,
+    "frames": 638,
+    "draw": 1447,
+    "save": 362
+   },
+   "lowLevel": false,
+   "seconds": 2.47,
+   "over": []
+  },
+  {
+   "name": "deck1_column_in",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": -0.031,
+   "twice": 17,
+   "draws": 373,
+   "tris": 1057380,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1537,
+    "p5": 0.02,
+    "p50": 0.082,
+    "p95": 0.522
+   },
+   "arch": {
+    "draws": 43,
+    "tris": 132064,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 77064
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.658,
+     "max": 20.17
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 66,
+    "build": 599,
+    "frames": 496,
+    "draw": 3171,
+    "save": 294
+   },
+   "lowLevel": false,
+   "seconds": 4.56,
+   "over": [
+    "43 draws of 40"
+   ]
+  },
+  {
+   "name": "deck1_column_up",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": 1.15,
+   "twice": 17,
+   "draws": 272,
+   "tris": 929306,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1334,
+    "p5": 0.016,
+    "p50": 0.051,
+    "p95": 0.541
+   },
+   "arch": {
+    "draws": 42,
+    "tris": 100022,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.244,
+     "max": 16.11
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 82,
+    "build": 1,
+    "frames": 357,
+    "draw": 1568,
+    "save": 88
+   },
+   "lowLevel": false,
+   "seconds": 2.02,
+   "over": [
+    "42 draws of 40"
+   ]
+  },
+  {
+   "name": "deck1_column_down",
+   "deck": 1,
+   "hall": "column_d1",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4102.06,
+    51.62,
+    4093.93
+   ],
+   "yaw": 1.9,
+   "pitch": -1.15,
+   "twice": 17,
+   "draws": 296,
+   "tris": 1006538,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1799,
+    "p5": 0.027,
+    "p50": 0.137,
+    "p95": 0.486
+   },
+   "arch": {
+    "draws": 37,
+    "tris": 121456,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 48260
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.043,
+     "max": 0.23
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 78,
+    "build": 1,
+    "frames": 270,
+    "draw": 1445,
+    "save": 177
+   },
+   "lowLevel": false,
+   "seconds": 1.89,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_choir_crown",
+   "deck": 2,
+   "hall": "choir_crown",
+   "title": "The Choir Crown",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4096,
+    40.62,
+    4066.4
+   ],
+   "yaw": 0,
+   "pitch": -0.045,
+   "twice": 18,
+   "draws": 191,
+   "tris": 654763,
+   "programs": 62,
+   "luma": {
+    "mean": 0.0949,
+    "p5": 0.02,
+    "p50": 0.067,
+    "p95": 0.267
+   },
+   "arch": {
+    "draws": 19,
+    "tris": 80912,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.57,
+     "max": 24.17
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 56,
+    "build": 320,
+    "frames": 378,
+    "draw": 1223,
+    "save": 185
+   },
+   "lowLevel": false,
+   "seconds": 2.1,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_choir_crown",
+   "deck": 2,
+   "hall": "choir_crown",
+   "title": "The Choir Crown, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 2.5,
+   "pos": [
+    4104.5,
+    40.62,
+    4050.23
+   ],
+   "yaw": 2.279,
+   "pitch": -0.012,
+   "twice": 18,
+   "draws": 283,
+   "tris": 701325,
+   "programs": 62,
+   "luma": {
+    "mean": 0.1145,
+    "p5": 0.02,
+    "p50": 0.082,
+    "p95": 0.329
+   },
+   "arch": {
+    "draws": 14,
+    "tris": 67194,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 8322
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.031,
+     "max": 0.07
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 69,
+    "build": 120,
+    "frames": 167,
+    "draw": 1251,
+    "save": 158
+   },
+   "lowLevel": false,
+   "seconds": 1.7,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_cognition_vault",
+   "deck": 2,
+   "hall": "cognition_vault",
+   "title": "The Cognition Vault",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4077,
+    40.62,
+    4060.4
+   ],
+   "yaw": 0,
+   "pitch": -0.117,
+   "twice": 18,
+   "draws": 162,
+   "tris": 577103,
+   "programs": 62,
+   "luma": {
+    "mean": 0.1108,
+    "p5": 0.016,
+    "p50": 0.078,
+    "p95": 0.333
+   },
+   "arch": {
+    "draws": 11,
+    "tris": 49900,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.039,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 38,
+    "frames": 152,
+    "draw": 1370,
+    "save": 388
+   },
+   "lowLevel": false,
+   "seconds": 1.95,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_cognition_vault",
+   "deck": 2,
+   "hall": "cognition_vault",
+   "title": "The Cognition Vault, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4073.6,
+    40.62,
+    4053.6
+   ],
+   "yaw": -2.356,
+   "pitch": -0.031,
+   "twice": 19,
+   "draws": 288,
+   "tris": 654315,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1206,
+    "p5": 0.02,
+    "p50": 0.078,
+    "p95": 0.38
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 42548,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 3902
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.03,
+     "max": 0.07
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 72,
+    "build": 1,
+    "frames": 189,
+    "draw": 2953,
+    "save": 365
+   },
+   "lowLevel": false,
+   "seconds": 3.51,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_landing_d2",
+   "deck": 2,
+   "hall": "landing_d2",
+   "title": "The Second Landing",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4096,
+    40.62,
+    4089.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.062,
+   "twice": 19,
+   "draws": 333,
+   "tris": 1022608,
+   "programs": 63,
+   "luma": {
+    "mean": 0.192,
+    "p5": 0.024,
+    "p50": 0.122,
+    "p95": 0.655
+   },
+   "arch": {
+    "draws": 42,
+    "tris": 158954,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 33414
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.052,
+     "max": 0.13
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 68,
+    "build": 117,
+    "frames": 400,
+    "draw": 3320,
+    "save": 179
+   },
+   "lowLevel": false,
+   "seconds": 4.02,
+   "over": [
+    "42 draws of 40"
+   ]
+  },
+  {
+   "name": "deck2_corner_landing_d2",
+   "deck": 2,
+   "hall": "landing_d2",
+   "title": "The Second Landing, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4089.6,
+    41.62,
+    4089.6
+   ],
+   "yaw": -2.356,
+   "pitch": -0.017,
+   "twice": 19,
+   "draws": 359,
+   "tris": 946786,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1256,
+    "p5": 0.016,
+    "p50": 0.071,
+    "p95": 0.388
+   },
+   "arch": {
+    "draws": 17,
+    "tris": 75634,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 46372
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.031,
+     "max": 0.09
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 60,
+    "build": 19,
+    "frames": 186,
+    "draw": 2034,
+    "save": 153
+   },
+   "lowLevel": false,
+   "seconds": 2.39,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_lower_ward",
+   "deck": 2,
+   "hall": "lower_ward",
+   "title": "The Lower Ward",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4146.6,
+    40.62,
+    4102.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.165,
+   "twice": 19,
+   "draws": 140,
+   "tris": 537857,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1262,
+    "p5": 0.016,
+    "p50": 0.082,
+    "p95": 0.404
+   },
+   "arch": {
+    "draws": 9,
+    "tris": 22066,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.286,
+     "max": 20.17
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 18,
+    "build": 117,
+    "frames": 207,
+    "draw": 809,
+    "save": 287
+   },
+   "lowLevel": false,
+   "seconds": 1.42,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_lower_ward",
+   "deck": 2,
+   "hall": "lower_ward",
+   "title": "The Lower Ward, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4146.6,
+    40.62,
+    4095.6
+   ],
+   "yaw": -2.807,
+   "pitch": -0.021,
+   "twice": 19,
+   "draws": 177,
+   "tris": 617509,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1385,
+    "p5": 0.016,
+    "p50": 0.102,
+    "p95": 0.38
+   },
+   "arch": {
+    "draws": 9,
+    "tris": 22066,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.273,
+     "max": 16.12
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 60,
+    "build": 15,
+    "frames": 135,
+    "draw": 2344,
+    "save": 517
+   },
+   "lowLevel": false,
+   "seconds": 3.01,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_mending_hall",
+   "deck": 2,
+   "hall": "mending_hall",
+   "title": "The Mending Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4131.6,
+    40.62,
+    4067
+   ],
+   "yaw": -1.571,
+   "pitch": -0.074,
+   "twice": 19,
+   "draws": 199,
+   "tris": 677081,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1972,
+    "p5": 0.039,
+    "p50": 0.141,
+    "p95": 0.537
+   },
+   "arch": {
+    "draws": 28,
+    "tris": 101056,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 3080
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.031,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 12,
+    "chunks": 27,
+    "build": 109,
+    "frames": 260,
+    "draw": 4678,
+    "save": 179
+   },
+   "lowLevel": false,
+   "seconds": 5.24,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_mending_hall",
+   "deck": 2,
+   "hall": "mending_hall",
+   "title": "The Mending Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0.5,
+   "pos": [
+    4141.98,
+    40.62,
+    4063.87
+   ],
+   "yaw": 2.133,
+   "pitch": -0.024,
+   "twice": 19,
+   "draws": 323,
+   "tris": 779635,
+   "programs": 63,
+   "luma": {
+    "mean": 0.2087,
+    "p5": 0.039,
+    "p50": 0.133,
+    "p95": 0.584
+   },
+   "arch": {
+    "draws": 28,
+    "tris": 101056,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.096,
+     "max": 5.93
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 74,
+    "build": 1,
+    "frames": 109,
+    "draw": 4149,
+    "save": 760
+   },
+   "lowLevel": false,
+   "seconds": 5.02,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_mill_gallery",
+   "deck": 2,
+   "hall": "mill_gallery",
+   "title": "The Mill Gallery",
+   "view": "tour",
+   "notes": [],
+   "moved": 1,
+   "pos": [
+    4146.6,
+    41.62,
+    4085
+   ],
+   "yaw": -1.571,
+   "pitch": -0.528,
+   "twice": 19,
+   "draws": 125,
+   "tris": 549527,
+   "programs": 63,
+   "luma": {
+    "mean": 0.219,
+    "p5": 0.047,
+    "p50": 0.169,
+    "p95": 0.557
+   },
+   "arch": {
+    "draws": 4,
+    "tris": 13324,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.868,
+     "max": 64.68
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 115,
+    "frames": 896,
+    "draw": 3003,
+    "save": 439
+   },
+   "lowLevel": false,
+   "seconds": 4.45,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_mill_gallery",
+   "deck": 2,
+   "hall": "mill_gallery",
+   "title": "The Mill Gallery, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4151.4,
+    40.62,
+    4079.6
+   ],
+   "yaw": 2.723,
+   "pitch": -0.025,
+   "twice": 19,
+   "draws": 324,
+   "tris": 772303,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1546,
+    "p5": 0.031,
+    "p50": 0.118,
+    "p95": 0.396
+   },
+   "arch": {
+    "draws": 27,
+    "tris": 102454,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 12608
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.034,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 63,
+    "build": 26,
+    "frames": 420,
+    "draw": 3824,
+    "save": 328
+   },
+   "lowLevel": false,
+   "seconds": 4.6,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_corner_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_hall_root_hall",
+   "deck": 2,
+   "hall": "root_hall",
+   "title": "The Root Hall",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_corner_root_hall",
+   "deck": 2,
+   "hall": "root_hall",
+   "title": "The Root Hall, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_corner_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_hall_sanguine_catwalk",
+   "deck": 2,
+   "hall": "sanguine_catwalk",
+   "title": "The Sanguine Catwalk",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_corner_sanguine_catwalk",
+   "deck": 2,
+   "hall": "sanguine_catwalk",
+   "title": "The Sanguine Catwalk, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    45.62,
+    4075.6
+   ],
+   "yaw": -2.972,
+   "pitch": -0.009,
+   "twice": 19,
+   "draws": 323,
+   "tris": 865441,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1867,
+    "p5": 0.024,
+    "p50": 0.118,
+    "p95": 0.537
+   },
+   "arch": {
+    "draws": 34,
+    "tris": 121680,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 15,
+    "tris": 91128
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.03,
+     "max": 0.15
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 62,
+    "build": 1,
+    "frames": 116,
+    "draw": 2368,
+    "save": 262
+   },
+   "lowLevel": false,
+   "seconds": 2.75,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_warm_gallery",
+   "deck": 2,
+   "hall": "warm_gallery",
+   "title": "The Warm Gallery",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4063.4,
+    40.62,
+    4096
+   ],
+   "yaw": 1.571,
+   "pitch": -0.068,
+   "twice": 19,
+   "draws": 193,
+   "tris": 578791,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1178,
+    "p5": 0.027,
+    "p50": 0.082,
+    "p95": 0.322
+   },
+   "arch": {
+    "draws": 24,
+    "tris": 67420,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 7410
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.028,
+     "max": 0.07
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 33,
+    "frames": 150,
+    "draw": 1530,
+    "save": 204
+   },
+   "lowLevel": false,
+   "seconds": 1.92,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_warm_gallery",
+   "deck": 2,
+   "hall": "warm_gallery",
+   "title": "The Warm Gallery, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4063.4,
+    40.62,
+    4088.6
+   ],
+   "yaw": 2.469,
+   "pitch": -0.016,
+   "twice": 19,
+   "draws": 238,
+   "tris": 662955,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1122,
+    "p5": 0.027,
+    "p50": 0.078,
+    "p95": 0.31
+   },
+   "arch": {
+    "draws": 24,
+    "tris": 67420,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 11,
+    "tris": 53966
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.02,
+     "max": 0.06
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 58,
+    "build": 1,
+    "frames": 101,
+    "draw": 1503,
+    "save": 109
+   },
+   "lowLevel": false,
+   "seconds": 1.71,
+   "over": []
+  },
+  {
+   "name": "deck2_throat",
+   "deck": 2,
+   "hall": "throat_d2",
+   "title": "The Long Throat (second deck)",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_corner_throat_d2",
+   "deck": 2,
+   "hall": "throat_d2",
+   "title": "The Long Throat (second deck), along its curve",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck2_column_in",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -0.031,
+   "twice": 19,
+   "draws": 363,
+   "tris": 1001842,
+   "programs": 63,
+   "luma": {
+    "mean": 0.2292,
+    "p5": 0.027,
+    "p50": 0.153,
+    "p95": 0.718
+   },
+   "arch": {
+    "draws": 33,
+    "tris": 132144,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 43772
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.049,
+     "max": 0.12
+    }
+   ],
+   "ms": {
+    "mesh": 23,
+    "chunks": 62,
+    "build": 7,
+    "frames": 518,
+    "draw": 4777,
+    "save": 380
+   },
+   "lowLevel": false,
+   "seconds": 5.71,
+   "over": []
+  },
+  {
+   "name": "deck2_column_up",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": 1.15,
+   "twice": 19,
+   "draws": 279,
+   "tris": 880560,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1356,
+    "p5": 0.02,
+    "p50": 0.078,
+    "p95": 0.447
+   },
+   "arch": {
+    "draws": 24,
+    "tris": 86142,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 7670
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.043,
+     "max": 0.09
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 86,
+    "build": 2,
+    "frames": 248,
+    "draw": 4324,
+    "save": 376
+   },
+   "lowLevel": false,
+   "seconds": 4.95,
+   "over": []
+  },
+  {
+   "name": "deck2_column_down",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -1.15,
+   "twice": 19,
+   "draws": 260,
+   "tris": 876068,
+   "programs": 63,
+   "luma": {
+    "mean": 0.189,
+    "p5": 0.031,
+    "p50": 0.118,
+    "p95": 0.749
+   },
+   "arch": {
+    "draws": 21,
+    "tris": 90468,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 7468
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.268,
+     "max": 9.97
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 71,
+    "build": 2,
+    "frames": 312,
+    "draw": 2620,
+    "save": 255
+   },
+   "lowLevel": false,
+   "seconds": 3.19,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_atelier_hands",
+   "deck": 3,
+   "hall": "atelier_hands",
+   "title": "The Atelier of Hands",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck3_corner_atelier_hands",
+   "deck": 3,
+   "hall": "atelier_hands",
+   "title": "The Atelier of Hands, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4114.25,
+    29.62,
+    4051.25
+   ],
+   "yaw": -2.634,
+   "pitch": -0.058,
+   "twice": 20,
+   "draws": 251,
+   "tris": 562270,
+   "programs": 64,
+   "luma": {
+    "mean": 0.1678,
+    "p5": 0.02,
+    "p50": 0.114,
+    "p95": 0.482
+   },
+   "arch": {
+    "draws": 4,
+    "tris": 3478,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 9504
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.108,
+     "max": 5.77
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 66,
+    "build": 0,
+    "frames": 289,
+    "draw": 2478,
+    "save": 248
+   },
+   "lowLevel": false,
+   "seconds": 3.02,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_coil_hall",
+   "deck": 3,
+   "hall": "coil_hall",
+   "title": "The Coil Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    29.62,
+    4090
+   ],
+   "yaw": -1.571,
+   "pitch": -0.038,
+   "twice": 20,
+   "draws": 185,
+   "tris": 636044,
+   "programs": 64,
+   "luma": {
+    "mean": 0.1725,
+    "p5": 0.039,
+    "p50": 0.133,
+    "p95": 0.443
+   },
+   "arch": {
+    "draws": 12,
+    "tris": 83094,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 52462
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.176,
+     "max": 11.22
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 468,
+    "frames": 414,
+    "draw": 2860,
+    "save": 408
+   },
+   "lowLevel": false,
+   "seconds": 4.15,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_coil_hall",
+   "deck": 3,
+   "hall": "coil_hall",
+   "title": "The Coil Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    29.62,
+    4071.6
+   ],
+   "yaw": -2.627,
+   "pitch": -0.007,
+   "twice": 20,
+   "draws": 223,
+   "tris": 662676,
+   "programs": 64,
+   "luma": {
+    "mean": 0.1478,
+    "p5": 0.035,
+    "p50": 0.106,
+    "p95": 0.384
+   },
+   "arch": {
+    "draws": 12,
+    "tris": 83094,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 8,
+    "tris": 35568
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.027,
+     "max": 0.07
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 61,
+    "build": 2,
+    "frames": 211,
+    "draw": 2702,
+    "save": 382
+   },
+   "lowLevel": false,
+   "seconds": 3.3,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_deep_rock",
+   "deck": 3,
+   "hall": "deep_rock",
+   "title": "The Deep Rock",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4110,
+    29.62,
+    4129.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.051,
+   "twice": 21,
+   "draws": 173,
+   "tris": 546572,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1219,
+    "p5": 0.02,
+    "p50": 0.071,
+    "p95": 0.408
+   },
+   "arch": {
+    "draws": 17,
+    "tris": 47382,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.025,
+     "max": 0.06
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 152,
+    "frames": 252,
+    "draw": 9079,
+    "save": 339
+   },
+   "lowLevel": false,
+   "seconds": 9.82,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_deep_rock",
+   "deck": 3,
+   "hall": "deep_rock",
+   "title": "The Deep Rock, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4100.6,
+    29.62,
+    4129.6
+   ],
+   "yaw": -2.27,
+   "pitch": -0.012,
+   "twice": 21,
+   "draws": 176,
+   "tris": 526744,
+   "programs": 65,
+   "luma": {
+    "mean": 0.0938,
+    "p5": 0.016,
+    "p50": 0.063,
+    "p95": 0.271
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 13086,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.082,
+     "max": 4.26
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 56,
+    "build": 110,
+    "frames": 167,
+    "draw": 2058,
+    "save": 242
+   },
+   "lowLevel": false,
+   "seconds": 2.58,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_galley_hall",
+   "deck": 3,
+   "hall": "galley_hall",
+   "title": "The Galley Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4062.4,
+    29.62,
+    4080
+   ],
+   "yaw": 1.571,
+   "pitch": -0.043,
+   "twice": 21,
+   "draws": 177,
+   "tris": 554090,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1643,
+    "p5": 0.031,
+    "p50": 0.133,
+    "p95": 0.404
+   },
+   "arch": {
+    "draws": 18,
+    "tris": 55384,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.017,
+     "max": 0.09
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 66,
+    "frames": 162,
+    "draw": 2435,
+    "save": 330
+   },
+   "lowLevel": false,
+   "seconds": 2.99,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_galley_hall",
+   "deck": 3,
+   "hall": "galley_hall",
+   "title": "The Galley Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4062.4,
+    29.62,
+    4073.6
+   ],
+   "yaw": 2.169,
+   "pitch": -0.013,
+   "twice": 21,
+   "draws": 200,
+   "tris": 564340,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1977,
+    "p5": 0.039,
+    "p50": 0.161,
+    "p95": 0.459
+   },
+   "arch": {
+    "draws": 18,
+    "tris": 55384,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 4,
+    "tris": 2518
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.03,
+     "max": 0.07
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 56,
+    "build": 0,
+    "frames": 233,
+    "draw": 2121,
+    "save": 444
+   },
+   "lowLevel": false,
+   "seconds": 2.8,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_gut_annex",
+   "deck": 3,
+   "hall": "gut_annex",
+   "title": "The Gut Annex",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4108,
+    29.62,
+    4104.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.117,
+   "twice": 21,
+   "draws": 246,
+   "tris": 898852,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1842,
+    "p5": 0.031,
+    "p50": 0.122,
+    "p95": 0.529
+   },
+   "arch": {
+    "draws": 5,
+    "tris": 21956,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 35534
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.563,
+     "max": 21.37
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 60,
+    "build": 432,
+    "frames": 606,
+    "draw": 2322,
+    "save": 410
+   },
+   "lowLevel": false,
+   "seconds": 3.77,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_gut_annex",
+   "deck": 3,
+   "hall": "gut_annex",
+   "title": "The Gut Annex, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4104.6,
+    29.62,
+    4104.6
+   ],
+   "yaw": -2.356,
+   "pitch": -0.031,
+   "twice": 21,
+   "draws": 246,
+   "tris": 904710,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1872,
+    "p5": 0.027,
+    "p50": 0.122,
+    "p95": 0.561
+   },
+   "arch": {
+    "draws": 7,
+    "tris": 26788,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 35790
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.476,
+     "max": 20.09
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 58,
+    "build": 2,
+    "frames": 416,
+    "draw": 2580,
+    "save": 355
+   },
+   "lowLevel": false,
+   "seconds": 3.35,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_landing_d3",
+   "deck": 3,
+   "hall": "landing_d3",
+   "title": "The Third Landing",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4096,
+    29.62,
+    4089.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.062,
+   "twice": 21,
+   "draws": 302,
+   "tris": 1008222,
+   "programs": 65,
+   "luma": {
+    "mean": 0.2054,
+    "p5": 0.024,
+    "p50": 0.145,
+    "p95": 0.647
+   },
+   "arch": {
+    "draws": 25,
+    "tris": 111584,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 39080
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.045,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 68,
+    "build": 246,
+    "frames": 481,
+    "draw": 3463,
+    "save": 360
+   },
+   "lowLevel": false,
+   "seconds": 4.55,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_landing_d3",
+   "deck": 3,
+   "hall": "landing_d3",
+   "title": "The Third Landing, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4102.4,
+    29.62,
+    4089.6
+   ],
+   "yaw": 2.356,
+   "pitch": -0.017,
+   "twice": 21,
+   "draws": 314,
+   "tris": 1005020,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1504,
+    "p5": 0.027,
+    "p50": 0.11,
+    "p95": 0.427
+   },
+   "arch": {
+    "draws": 21,
+    "tris": 78354,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 63448
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.782,
+     "max": 24.1
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 60,
+    "build": 160,
+    "frames": 598,
+    "draw": 2835,
+    "save": 271
+   },
+   "lowLevel": false,
+   "seconds": 3.87,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_loom_hall",
+   "deck": 3,
+   "hall": "loom_hall",
+   "title": "The Loom Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4093,
+    29.62,
+    4060.4
+   ],
+   "yaw": 0,
+   "pitch": -0.062,
+   "twice": 21,
+   "draws": 187,
+   "tris": 625046,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1715,
+    "p5": 0.027,
+    "p50": 0.122,
+    "p95": 0.467
+   },
+   "arch": {
+    "draws": 18,
+    "tris": 61514,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 12,
+    "tris": 48652
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.195,
+     "max": 13.8
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 59,
+    "frames": 195,
+    "draw": 1760,
+    "save": 361
+   },
+   "lowLevel": false,
+   "seconds": 2.38,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_loom_hall",
+   "deck": 3,
+   "hall": "loom_hall",
+   "title": "The Loom Hall, from a corner",
+   "view": "corner",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck3_hall_mill_hall",
+   "deck": 3,
+   "hall": "mill_hall",
+   "title": "The Mill Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4103.6,
+    29.62,
+    4084.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.091,
+   "twice": 21,
+   "draws": 245,
+   "tris": 885096,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1363,
+    "p5": 0.039,
+    "p50": 0.106,
+    "p95": 0.353
+   },
+   "arch": {
+    "draws": 10,
+    "tris": 20110,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 35708
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.029,
+     "max": 0.06
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 62,
+    "build": 1,
+    "frames": 260,
+    "draw": 1916,
+    "save": 383
+   },
+   "lowLevel": false,
+   "seconds": 2.56,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_mill_hall",
+   "deck": 3,
+   "hall": "mill_hall",
+   "title": "The Mill Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4103.6,
+    29.62,
+    4079.6
+   ],
+   "yaw": -2.41,
+   "pitch": -0.023,
+   "twice": 21,
+   "draws": 249,
+   "tris": 629110,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1585,
+    "p5": 0.035,
+    "p50": 0.114,
+    "p95": 0.416
+   },
+   "arch": {
+    "draws": 14,
+    "tris": 45360,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 3,
+    "tris": 2024
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.03,
+     "max": 0.66
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 61,
+    "build": 3,
+    "frames": 259,
+    "draw": 2232,
+    "save": 338
+   },
+   "lowLevel": false,
+   "seconds": 2.83,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_night_ward",
+   "deck": 3,
+   "hall": "night_ward",
+   "title": "The Night Ward",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4083,
+    29.62,
+    4129.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.081,
+   "twice": 21,
+   "draws": 176,
+   "tris": 569626,
+   "programs": 65,
+   "luma": {
+    "mean": 0.0715,
+    "p5": 0.016,
+    "p50": 0.047,
+    "p95": 0.2
+   },
+   "arch": {
+    "draws": 17,
+    "tris": 47382,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.915,
+     "max": 24.59
+    }
+   ],
+   "ms": {
+    "mesh": 48,
+    "chunks": 27,
+    "build": 78,
+    "frames": 176,
+    "draw": 3137,
+    "save": 424
+   },
+   "lowLevel": false,
+   "seconds": 3.87,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_night_ward",
+   "deck": 3,
+   "hall": "night_ward",
+   "title": "The Night Ward, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4073.6,
+    29.62,
+    4129.6
+   ],
+   "yaw": -2.051,
+   "pitch": -0.014,
+   "twice": 21,
+   "draws": 223,
+   "tris": 605868,
+   "programs": 65,
+   "luma": {
+    "mean": 0.0948,
+    "p5": 0.02,
+    "p50": 0.071,
+    "p95": 0.251
+   },
+   "arch": {
+    "draws": 13,
+    "tris": 41670,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.037,
+     "max": 0.12
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 61,
+    "build": 0,
+    "frames": 390,
+    "draw": 3499,
+    "save": 370
+   },
+   "lowLevel": false,
+   "seconds": 4.26,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_quarters_d3",
+   "deck": 3,
+   "hall": "quarters_d3",
+   "title": "The Lower Quarters",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4083.5,
+    29.62,
+    4086.4
+   ],
+   "yaw": 0,
+   "pitch": -0.117,
+   "twice": 21,
+   "draws": 233,
+   "tris": 831790,
+   "programs": 65,
+   "luma": {
+    "mean": 0.0812,
+    "p5": 0.016,
+    "p50": 0.059,
+    "p95": 0.224
+   },
+   "arch": {
+    "draws": 7,
+    "tris": 14238,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 7,
+    "tris": 10956
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.041,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 61,
+    "build": 48,
+    "frames": 455,
+    "draw": 2237,
+    "save": 337
+   },
+   "lowLevel": false,
+   "seconds": 3.08,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_quarters_d3",
+   "deck": 3,
+   "hall": "quarters_d3",
+   "title": "The Lower Quarters, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4079.6,
+    29.62,
+    4079.6
+   ],
+   "yaw": -2.288,
+   "pitch": -0.029,
+   "twice": 21,
+   "draws": 266,
+   "tris": 605466,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1083,
+    "p5": 0.016,
+    "p50": 0.067,
+    "p95": 0.357
+   },
+   "arch": {
+    "draws": 7,
+    "tris": 14238,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.378,
+     "max": 17.24
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 62,
+    "build": 1,
+    "frames": 279,
+    "draw": 2545,
+    "save": 435
+   },
+   "lowLevel": false,
+   "seconds": 3.26,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_well_hall",
+   "deck": 3,
+   "hall": "well_hall",
+   "title": "The Well Hall",
+   "view": "tour",
+   "error": "t.vertexAttrib2fv is not a function"
+  },
+  {
+   "name": "deck3_corner_well_hall",
+   "deck": 3,
+   "hall": "well_hall",
+   "title": "The Well Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4062.4,
+    29.62,
+    4101.6
+   ],
+   "yaw": 2.356,
+   "pitch": -0.011,
+   "twice": 21,
+   "draws": 185,
+   "tris": 613430,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1653,
+    "p5": 0.043,
+    "p50": 0.137,
+    "p95": 0.384
+   },
+   "arch": {
+    "draws": 9,
+    "tris": 30396,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 14,
+    "tris": 72610
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.519,
+     "max": 28.49
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 55,
+    "build": 146,
+    "frames": 317,
+    "draw": 3983,
+    "save": 435
+   },
+   "lowLevel": false,
+   "seconds": 4.88,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_wright_studio",
+   "deck": 3,
+   "hall": "wright_studio",
+   "title": "The Wrights' Studio",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4069.5,
+    29.62,
+    4057.4
+   ],
+   "yaw": 0,
+   "pitch": -0.102,
+   "twice": 21,
+   "draws": 166,
+   "tris": 539960,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1634,
+    "p5": 0.024,
+    "p50": 0.102,
+    "p95": 0.463
+   },
+   "arch": {
+    "draws": 20,
+    "tris": 63522,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 3,
+    "tris": 788
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.036,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 27,
+    "build": 61,
+    "frames": 256,
+    "draw": 1674,
+    "save": 306
+   },
+   "lowLevel": false,
+   "seconds": 2.3,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_wright_studio",
+   "deck": 3,
+   "hall": "wright_studio",
+   "title": "The Wrights' Studio, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4067.6,
+    29.62,
+    4049.6
+   ],
+   "yaw": -2.688,
+   "pitch": -0.035,
+   "twice": 21,
+   "draws": 279,
+   "tris": 624160,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1357,
+    "p5": 0.02,
+    "p50": 0.086,
+    "p95": 0.404
+   },
+   "arch": {
+    "draws": 19,
+    "tris": 63230,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 6,
+    "tris": 2920
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.262,
+     "max": 18.26
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 73,
+    "build": 0,
+    "frames": 229,
+    "draw": 2078,
+    "save": 296
+   },
+   "lowLevel": false,
+   "seconds": 2.6,
+   "over": []
+  },
+  {
+   "name": "deck3_throat",
+   "deck": 3,
+   "hall": "throat_d3",
+   "title": "The Long Throat (third deck)",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4067,
+    29.62,
+    4096
+   ],
+   "yaw": -1.571,
+   "pitch": -0.005,
+   "twice": 21,
+   "draws": 277,
+   "tris": 685162,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1124,
+    "p5": 0.02,
+    "p50": 0.082,
+    "p95": 0.298
+   },
+   "arch": {
+    "draws": 17,
+    "tris": 98474,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 10,
+    "tris": 19876
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.428,
+     "max": 23.12
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 71,
+    "build": 109,
+    "frames": 284,
+    "draw": 1996,
+    "save": 206
+   },
+   "lowLevel": false,
+   "seconds": 2.6,
+   "over": []
+  },
+  {
+   "name": "deck3_corner_throat_d3",
+   "deck": 3,
+   "hall": "throat_d3",
+   "title": "The Long Throat (third deck), along its curve",
+   "view": "corner",
+   "notes": [],
+   "pos": [
+    4070.89,
+    29.62,
+    4083.61
+   ],
+   "yaw": -0.758,
+   "pitch": 0.06,
+   "twice": 21,
+   "draws": 242,
+   "tris": 599920,
+   "programs": 65,
+   "luma": {
+    "mean": 0.0794,
+    "p5": 0.012,
+    "p50": 0.055,
+    "p95": 0.239
+   },
+   "arch": {
+    "draws": 8,
+    "tris": 25392,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 11,
+    "tris": 10912
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.028,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 63,
+    "build": 3,
+    "frames": 310,
+    "draw": 2065,
+    "save": 299
+   },
+   "lowLevel": false,
+   "seconds": 2.68,
+   "over": []
+  },
+  {
+   "name": "deck3_column_in",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": -0.031,
+   "twice": 21,
+   "draws": 298,
+   "tris": 1019160,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1676,
+    "p5": 0.02,
+    "p50": 0.114,
+    "p95": 0.498
+   },
+   "arch": {
+    "draws": 23,
+    "tris": 85368,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 59026
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.043,
+     "max": 0.11
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 62,
+    "build": 176,
+    "frames": 401,
+    "draw": 3890,
+    "save": 304
+   },
+   "lowLevel": false,
+   "seconds": 4.77,
+   "over": []
+  },
+  {
+   "name": "deck3_column_up",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": 1.15,
+   "twice": 21,
+   "draws": 307,
+   "tris": 1056430,
+   "programs": 65,
+   "luma": {
+    "mean": 0.1346,
+    "p5": 0.016,
+    "p50": 0.063,
+    "p95": 0.482
+   },
+   "arch": {
+    "draws": 32,
+    "tris": 129996,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 5,
+    "tris": 67740
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.304,
+     "max": 20.14
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 87,
+    "build": 2,
+    "frames": 488,
+    "draw": 3738,
+    "save": 350
+   },
+   "lowLevel": false,
+   "seconds": 4.58,
+   "over": []
+  },
+  {
+   "name": "deck3_column_down",
+   "deck": 3,
+   "hall": "column_d3",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.48,
+    29.62,
+    4101.34
+   ],
+   "yaw": -0.583,
+   "pitch": -1.15,
+   "twice": 21,
+   "draws": 235,
+   "tris": 881178,
+   "programs": 65,
+   "luma": {
+    "mean": 0.121,
+    "p5": 0.016,
+    "p50": 0.09,
+    "p95": 0.349
+   },
+   "arch": {
+    "draws": 10,
+    "tris": 43252,
+    "verts": 312483,
+    "deckVerts": 109098,
+    "meshes": 324,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.769,
+     "max": 42.37
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 59,
+    "build": 2,
+    "frames": 332,
+    "draw": 1188,
+    "save": 144
+   },
+   "lowLevel": false,
+   "seconds": 1.67,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck1.jpg",
+  "sheet_deck2.jpg",
+  "sheet_deck3.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 128,
+   "paint": 6607,
+   "world": 10166,
+   "chunks": 409,
+   "conduits": 4922,
+   "halls": 384,
+   "racks": 150
+  },
+  "build": {
+   "halls.js": 384
+  },
+  "parts": [
+   "halls.js"
+  ],
+  "racks": "ways.js"
+ },
+ "timing": {
+  "dump": 14.85,
+  "open": 1.57,
+  "init": 22.77,
+  "first": 75.39,
+  "cpuFirst": 17.53,
+  "sheets": 17.64,
+  "cpu": 95.4,
+  "all": 467.42
+ },
+ "errors": [
+  "deck1_hall_atelier: t.vertexAttrib2fv is not a function",
+  "deck1_corner_atelier: t.vertexAttrib2fv is not a function",
+  "deck1_hall_flight_works: t.vertexAttrib2fv is not a function",
+  "deck1_hall_intake: t.vertexAttrib2fv is not a function",
+  "deck1_hall_racks: t.vertexAttrib2fv is not a function",
+  "deck1_corner_racks: t.vertexAttrib2fv is not a function",
+  "deck1_corner_vault_hall: t.vertexAttrib2fv is not a function",
+  "deck2_hall_recovery: t.vertexAttrib2fv is not a function",
+  "deck2_corner_recovery: t.vertexAttrib2fv is not a function",
+  "deck2_hall_root_hall: t.vertexAttrib2fv is not a function",
+  "deck2_corner_root_hall: t.vertexAttrib2fv is not a function",
+  "deck2_hall_sanguine: t.vertexAttrib2fv is not a function",
+  "deck2_corner_sanguine: t.vertexAttrib2fv is not a function",
+  "deck2_hall_sanguine_catwalk: t.vertexAttrib2fv is not a function",
+  "deck2_throat: t.vertexAttrib2fv is not a function",
+  "deck2_corner_throat_d2: t.vertexAttrib2fv is not a function",
+  "deck3_hall_atelier_hands: t.vertexAttrib2fv is not a function",
+  "deck3_corner_loom_hall: t.vertexAttrib2fv is not a function",
+  "deck3_hall_well_hall: t.vertexAttrib2fv is not a function"
+ ],
+ "ignored": [],
+ "verts": 312483,
+ "programs": 65,
+ "twice": 21,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.1401
+}

@@ -1,0 +1,6 @@
+# hrun halls-c light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/dump_hive.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3 /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_large --size large --doctrine harvest --seed 4242
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T09:49:46+00:00
+# start 2026-12-23T09:50:38+00:00 on light1
+plan + compile 8.4s, 55 chunks
+done 12.6s, 99 chunks written
+# rc=0  14s (after 52s in the queue)

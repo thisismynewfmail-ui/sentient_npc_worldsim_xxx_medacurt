@@ -1,0 +1,69 @@
+# hrun devkit light 280 :: bash /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/economy/one_checks.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt  root /home/user/sentient_npc_worldsim_xxx_medacurt  queued 2026-12-23T10:03:10+00:00
+# start 2026-12-23T10:08:36+00:00 on light5
+== E10
+-- E10 no dead ends (ECONOMY 2.12)
+ok   E10: the full table, 47 kinds, from the registry (47 rows)
+ok   E10: every key is a resource of integration 3.6 ([])
+ok   E10: every resource a tier-A kind uses is made by a tier-A kind or the hive's own hands, and every one it makes is used (by a kind, the units, the castes, the Cantor) - 53 resources
+ok   E10: every tier-B and tier-C kind's resources are made and used within a large hive ([])
+ok   E10: no resource a tier-A kind needs is made only by kinds a small hive may not build, but with a fallback ([]; the fallbacks: {'gel': 'vine', 'salt': 'palate', 'designs': "the Cantor's own plan", 'food': 'raids'})
+ok   E10: every old dead end has a sink now ({'gems': ['repairs', 'growth'], 'geodes': ['arbour', 'growth'], 'hoard': ['lexicon', 'lexicon'], 'known_places': ['lattice', 'lattice'], 'money': ['masks'], 'plates': ['throatway', 'repairs'], 'silk': ['crowns', 'repairs']})
+ok   E10: the live registry's makes and eats are all in the table ([] [])
+== cantor2
+ok   F2 the deleted 'to crowned labour' is refused by the registry test (['strike: sent to stepmill puts a crown on her', 'strike: sent from lung to stepmill is harsher (crowned, exertion, med:body.energy, med:strain)'])
+ok   F2 the registry test refuses a fit above 1
+ok   F2 the registry test refuses a longer session
+ok   F2 the registry test refuses more trust
+ok   F2 the registry test refuses a harsher rest
+ok   F2 exposure: the Endless Stair is harsher than the Choir Lung (['crowned', 'exertion', 'med:body.energy', 'med:strain'])
+ok   F2 exposure: a niche imposes nothing; the Somnarium's bed less than the Lung
+ok   F2 a returned escapee goes back to a niche like anyone (shelfward)
+ok   F2 place_one: a returned (or freed, or any other) woman goes to a niche (prio 2) - never the stepmill, the galley, the orrery or any kind of the doctrine's, with every kind built ([])
+ok   F2 ... the niche full: she waits (None) - no working kind, no draw and no restraint (berth) instead (None)
+ok   F2 ... rest no harsher than her last place: from an Orrery a Somnarium bed may do; with no known place only a niche (somnarium, None)
+ok   A12 on the real registry (14 live kinds, 60 women weighed, 18 moves a decision): 1.212 ms <= 3.0 ms (round medians 1.242, 1.170, 1.241, 1.631, 1.205, 1.212, 0.976)
+== demo
+== flows: one bench, two women, one game hour
+  lines: torque 0.578 rhythm 0.699 heat[2] 0.984 water 0.508; bank[2] 1.000 (full)
+  sat {'salt': 1.0, 'water': 1.0, 'torque': 1.0}, mx 1.0181, power factor 1.000 -> rate 1.0181; working units (tone) 1.880
+  water used by the whole hive: 0.936 a gh (the bench 0.2 x 1.880, the Lung 0.05 x 4, 12 women drinking 0.03)
+  power it draws: 0.01 pu x 2 women + 0.004 idle = 0.024 pu (a lumen cell is 0.05 pu-gh: 0.48 cells a gh)
+== bg: one 1200 s step = 1200 steps of 1 s (U8)
+== equal: a game day at 1 s, 20 s and 120 s beats (the gate's EQ measures and tolerances)
+  fed      near   silk +23.109 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.34960 (0.98 s CPU)
+  fed      far    silk +23.110 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.35002 (0.10 s CPU)
+  fed      remote silk +23.115 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.35001 (0.04 s CPU)
+  starving near   silk +33.759 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9357 strain 0.10361 (1.39 s CPU)
+  starving far    silk +33.865 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9440 strain 0.10463 (0.12 s CPU)
+  starving remote silk +33.881 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9520 strain 0.10461 (0.05 s CPU)
+== watched: her tick in the world = her bg out of it (6 game hours)
+  out of the world (0 in it): silk +5.671 strain 0.13790 pneuma 1.0000 salt 6.744
+  in  of the world (2 in it): silk +5.671 strain 0.13970 pneuma 1.0000 salt 6.744
+== starve: what stops it, how softly, and that nobody is harmed by it
+== power: the bands on its deck (its row: shed 2; a hive whose doctrine wants it sheds it one band later)
+  bank 0.80 full    (harvest): eff_shed 2, rate 1.018, idle False held 2 -> 2 after 10 clock s
+  bank 0.45 dim     (harvest): eff_shed 2, rate 0.763, idle False held 2 -> 2 after 10 clock s
+  bank 0.22 shed    (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 2 after 10 clock s
+  bank 0.22 shed    (labor): eff_shed 3, rate 0.373, idle False held 2 -> 2 after 10 clock s
+  bank 0.10 release (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 0 after 10 clock s
+  bank 0.02 failed  (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 0 after 10 clock s
+== sabotage: the row's effects through the economy, their tags, the hive's repair
+  halt -> stop tags ['deck:2', 'stock:silk', 'line:pneuma', 'line:heat']
+== loot: a tray, and what the care reserve keeps back
+  tray {'silk': 4.0}; put again 2.0 -> 0.00 goes in, the rest is spilled {'haem': 2.0, 'ichor': 100.0, 'silk': 2.0025}
+== chores: the row's jobs and the generic ones, read by the castes' own index (chores.py)
+  restart  by wright        w 1.25 dur  4.0 s needs {}                             fn restart  unseen 3.0 gh
+  unjam    by wright        w 1.60 dur  5.0 s needs {}                             fn unjam    unseen 2.0 gh
+  string   by wright        w 0.90 dur  6.0 s needs {'resin': 1}                   fn string   unseen 2.0 gh
+  repair   by wright        w 1.30 dur  6.0 s needs {'clotsilk': 1, 'plates': 1}   fn repair   unseen 1.0 gh
+  regrow   by wright        w 1.20 dur 20.0 s needs {'bloom': 1, 'clotsilk': 2}    fn regrow   unseen 2.0 gh
+  service  by wright        w 0.50 dur  6.0 s needs {}                             fn service  unseen 4.0 gh
+  collect  by drone/wright  w 0.90 dur  4.0 s needs {}                             fn collect  unseen None gh
+== cantor: the need draws a woman to the bench, its gate, her session's end, her exit
+  alloc reads: main product 'silk', session session cap 30.0 gh min 2.0 gh, wantable True
+  her session ends at +30.0 gh (cap_h)
+== twin: halting the bench harms nobody, anywhere in the hive
+
+ALL OK  (5.0 s CPU)
+# rc=0  30s (after 326s in the queue)

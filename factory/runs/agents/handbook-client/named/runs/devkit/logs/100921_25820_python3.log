@@ -1,0 +1,34 @@
+# hrun devkit light 170 :: python3 -B /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-mind/tests/test_hollow_kind.py --kind demo --only U1,U4,U-M,U7,own
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-mind  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-mind  queued 2026-12-23T10:09:21+00:00
+# start 2026-12-23T10:28:40+00:00 on lightP1
+
+== demo (seed 566643409): its row is not live; run as if it were
+FAIL U1   its row is not live: no hive builds one; a live row must declare crowned, care, draw, idle, needs_power, shed, makes, eats, stores, heat, mult, tray, verbs, effects, chores, doctrine, recovery, passage, free_label, free_s, med_drift, session, exit, entry, fit, med, stops, harsh
+ok   U1   its own class is registered: dev_demo.Demo (the row's module: dev_demo)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['err', 'sy']
+skip U1   hive_gen2 places no demo: only a plain spec was tried
+ok   U4   'catch' reached her 1 times (first in REACH['catch']): feel:fear, memory, mode
+ok   U4   'chime' reached her 8 times (first in a day of it): feel:surprise, mode
+ok   U4   'cramp' reached her 12 times (first in counts + looks about + is worn out + faints): feel:discomfort, mode, out cold
+ok   U4   'lull' reached her 30 times (first in fights + panics + bears it + drifts): feel:contentment
+ok   U4   'phrase' reached her 1 times (first in REACH['phrase']): feel:trust, mode
+ok   U4   'step' reached her 1 times (first in REACH['step']): feel:affection, memory
+ok   U4   every word it sends is in the table
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 0 keys in the world and out of it
+ok   U7   vals of nobody: the same 0 keys for an empty focus
+ok   U-M  each of its 7 modes is reached by her own scores: endure (fights + panics + bears it + drifts), press (fights + panics + bears it + drifts), falter (fights + panics + bears it + drifts), skew (fights + panics + bears it + drifts), whisper (REACH['whisper']), panic (fights + panics + bears it + drifts), despair (pleads + calls out + despairs + whispers)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   OWN  falter 1 against 0, her beats: got 0.5, want 0.5 (off by +0, allowed 0.025)
+ok   OWN  skew 1 against 0, how true the beat runs: got 0.2001, want 0.2 (off by +0.0001, allowed 0.01)
+ok   OWN  out of the world, her hands' strain in ten game hours: got 0.2775, want 0.2775 (off by +0, allowed 0.00555)
+ok   OWN  every seat feels it when the machine catches her at it once the error has gathered (catch, lull; st.err 1.00)
+ok   OWN  refusing costs her nothing: she is awake and rested
+ok   OWN  and she will tell of it at home
+FAIL demo (seed 566643409): 23 ok, 1 failed, 1 skipped, 1.7 s (U4 1.23, OWN 0.32, U1 0.12)
+     its row is not live: no hive builds one yet; before it may be: kindspec demo: a live row must declare crowned, care, draw, idle, needs_power, shed, makes, eats, stores, heat, mult, tray, verbs, effects, chores, doctrine, recovery, passage, free_label, free_s, med_drift, session, exit, entry, fit, med, stops, harsh
+     again: FUZZ_SEED=566643409 python3 -B tests/test_hollow_kind.py --kind demo --only U1
+# rc=1  13s (after 1159s in the queue)

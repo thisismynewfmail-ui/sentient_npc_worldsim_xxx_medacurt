@@ -1,0 +1,22 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n4.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:29:47+00:00
+# start 2026-12-23T10:29:47+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/warm_as_is
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 1 shots
+deck2_hall_sanguine  40.93s  luma 0.065 (0.01..0.21)  110 draws 448k tris
+1 of 1 shots, mean luma 0.065, 56 in all (13 compiled twice), 0 browser errors, 0 shader errors; 59.35 s, 10.26 s of work (the first shot at 58.58 / 10.14): {"dump":0.05,"open":1.45,"init":16.11,"first":58.58,"cpuFirst":10.14,"sheets":0.6,"cpu":10.26,"all":59.35}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/warm_as_is/sheet_deck2.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/warm_fixed
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 1 shots
+deck2_hall_sanguine  35.23s  luma 0.065 (0.01..0.21)  110 draws 448k tris
+1 of 1 shots, mean luma 0.065, 43 in all, 0 browser errors, 0 shader errors; 53.3 s, 9.18 s of work (the first shot at 52.1 / 9.01): {"dump":0.04,"open":1.29,"init":15.53,"first":52.1,"cpuFirst":9.01,"sheets":0.97,"cpu":9.18,"all":53.3}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/warm_fixed/sheet_deck2.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b3
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 1 shots
+deck2_hall_sanguine  17.06s  luma 0.076 (0.01..0.25)  150 draws 571k tris  halls 35 draws 116k tris built in 1813 ms
+1 of 1 shots, mean luma 0.076, 31 hub programs of 32 (0 new), 58 in all (14 compiled twice), 0 browser errors, 0 shader errors; 33.92 s, 4.76 s of work (the first shot at 32.97 / 4.65): {"dump":0.03,"open":1.11,"init":14.72,"first":32.97,"cpuFirst":4.65,"sheets":0.8,"cpu":4.76,"all":33.92}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b3/sheet_deck2.jpg
+== rc 0
+# rc=0  149s (after 0s in the queue)

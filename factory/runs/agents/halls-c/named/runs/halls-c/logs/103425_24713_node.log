@@ -1,0 +1,16 @@
+# hrun halls-c light 500 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/look.mjs --hv /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i3 --shots col1_*
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T10:34:25+00:00
+# start 2026-12-23T10:56:14+00:00 on light4
+atlas 696 8.2s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 11.0s
+meshed 22.5s
+41.3s col1_door luma 0.091 p5/50/95 0.016 0.051 0.329 draws 245 tris 959016 prog 58 ms 8104/6132 HALLS 13 154680 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81","landing_d2":"3d 46.1k v31.3k -113","landing_d3":"3d 47.8k v32.3k -144"}
+46.4s col1_rail luma 0.126 p5/50/95 0.012 0.067 0.439 draws 246 tris 962661 prog 58 ms 687/4418 HALLS 13 154680 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81","landing_d2":"3d 46.1k v31.3k -113","landing_d3":"3d 47.8k v32.3k -144"}
+50.0s col1_up luma 0.093 p5/50/95 0.012 0.043 0.341 draws 242 tris 868079 prog 58 ms 236/3333 HALLS 7 60838 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81"}
+52.6s col1_ring luma 0.08 p5/50/95 0.012 0.051 0.275 draws 255 tris 917286 prog 58 ms 186/2356 HALLS 10 106912 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81","landing_d2":"3d 46.1k v31.3k -113"}
+55.1s col1_boss luma 0.092 p5/50/95 0.008 0.047 0.31 draws 194 tris 866078 prog 58 ms 154/2338 HALLS 7 60838 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81"}
+58.0s col1_down luma 0.119 p5/50/95 0.016 0.067 0.396 draws 204 tris 960895 prog 58 ms 49/2849 HALLS 13 154680 {"column_core":"4d 11.5k v7.5k -0","landing_d1":"3d 49.4k v33.5k -81","landing_d2":"3d 46.1k v31.3k -113","landing_d3":"3d 47.8k v32.3k -144"}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 58.0s last build 0 ms
+# rc=0  59s (after 1309s in the queue)

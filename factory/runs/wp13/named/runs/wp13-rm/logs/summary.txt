@@ -1,0 +1,10 @@
+wp13-rm p1_ghost_look rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/034957_13318_p1_ghost_look.log
+wp13-rm test_hollow_framework2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/034957_13351_test_hollow_framework2.log
+wp13-rm test_hollow_registry rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/034959_13376_test_hollow_registry.log
+wp13-rm test_hollow_background rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035001_13427_test_hollow_background.log
+wp13-rm test_hollow_cantor2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035017_13615_test_hollow_cantor2.log
+wp13-rm test_hollow_economy rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035019_13645_test_hollow_economy.log
+wp13-rm test_hollow_logistics rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035020_13763_test_hollow_logistics.log
+wp13-rm test_hollow_saves rc=0 74s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035520_17275_test_hollow_saves.log
+wp13-rm test_hollow rc=0 381s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/035634_18460_test_hollow.log
+wp13-rm test_hollow_safety rc=0 260s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rm/logs/040255_21810_test_hollow_safety.log

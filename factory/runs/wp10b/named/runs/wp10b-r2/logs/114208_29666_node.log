@@ -1,0 +1,16 @@
+# hrun wp10b-r2 browser 1500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/serve.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/jobs3.json --trees trunk,c5 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/pics/r3 --port 8943 --w 1400 --h 1100
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T11:42:08+00:00
+# start 2026-12-23T11:45:51+00:00 on browser1
+a_flesh_hall {"errs":[],"gl":0} 17127ms
+a_floor_hall {"errs":[],"gl":0} 9246ms
+a_cart_hall {"errs":[],"gl":0} 7832ms
+a_forms_hall {"errs":[],"gl":0} 39609ms
+a_flesh_day {"errs":[],"gl":0} 15418ms
+a_floor_day {"errs":[],"gl":0} 8572ms
+a_cart_day {"errs":[],"gl":0} 9461ms
+a_forms_day {"errs":[],"gl":0} 30405ms
+a_lines_hall {"errs":[],"gl":0} 12468ms
+shine {"flesh | trunk":{"median":0.1275,"p99":0.4326,"ratio99":3.4,"p999":0.9429,"ratio999":7.4,"rgb":[1,0.91,0.8]},"cart | trunk":{"median":0.1662,"p99":0.6323,"ratio99":3.8,"p999":0.7949,"ratio999":4.8,"rgb":[1,1.17,1.03]},"chitin | trunk":{"median":0.1251,"p99":0.3512,"ratio99":2.8,"p999":0.7666,"ratio999":6.1,"rgb":[1,1.21,1]},"bone | trunk":{"median":0.1529,"p99":0.4374,"ratio99":2.9,"p999":0.5418,"ratio999":3.5,"rgb":[1,1.09,0.82]},"sinew | trunk":{"median":0.1318,"p99":0.5318,"ratio99":4,"p999":1.2718,"ratio999":9.6,"rgb":[1,1.22,0.99]},"flesh | c5":{"median":0.1251,"p99":0.2986,"ratio99":2.4,"p999":0.4128,"ratio999":3.3,"rgb":[1,0.88,0.77]},"cart | c5":{"median":0.1618,"p99":0.4906,"ratio9 25616ms
+spark {"flesh | trunk":{"px":88775,"mean255":99.5,"sdMean":1.48,"sd99":19.3,"swing99":52,"swing999":101.3,"over40":1.68},"flesh | c5":{"px":88775,"mean255":96.4,"sdMean":1.19,"sd99":15.4,"swing99":40.4,"swing999":70.9,"over40":1.03},"chitin | trunk":{"px":88775,"mean255":91.3,"sdMean":1.58,"sd99":18.3,"swing99":49.3,"swing999":102.2,"over40":1.43},"chitin | c5":{"px":88775,"mean255":91.2,"sdMean":1.57,"sd99":18.7,"swing99":50,"swing999":101.6,"over40":1.43},"sinew | trunk":{"px":88775,"mean255":103.6,"sdMean":1.96,"sd99":18.9,"swing99":49.8,"swing999":107.9,"over40":1.64},"sinew | c5":{"px":88775,"mean255":103.6,"sdMean":1.93,"sd99":18.9,"swing99":49.8,"swing999":107.9,"over40":1.64},"bone | trunk 47883ms
+console problems: none
+# rc=0  234s (after 223s in the queue)

@@ -1,0 +1,12 @@
+# hrun halls-a light 900 :: node --max-old-space-size=1100 --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/shoot.mjs --place /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/town.bin --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/data1.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/before_town --size 960x540 --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T09:52:16+00:00
+# start 2026-12-23T09:56:57+00:00 on light3
+atlas 644 4.7s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 6.2s
+town_day {"mean":0.424,"p5":0.141,"p50":0.431,"p95":0.678,"sat":0.364,"draws":77,"tris":259928,"programs":42,"ms":[120,1493],"err":0}
+town_night {"mean":0.244,"p5":0.027,"p50":0.212,"p95":0.537,"sat":0.556,"draws":77,"tris":259932,"programs":42,"ms":[129,769],"err":0}
+town_air {"mean":0.354,"p5":0.118,"p50":0.322,"p95":0.576,"sat":0.352,"draws":77,"tris":259854,"programs":42,"ms":[106,793],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 12.5s
+# rc=0  13s (after 281s in the queue)

@@ -1,0 +1,106 @@
+# hrun wp13-v light 120 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/p2_v1_parity.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  start 2026-12-19T02:43:58+00:00
+ok   flags gen1 berth == v1 (echo excepted: seated)
+ok   flags gen1 frame == v1 (echo excepted: seated)
+ok   flags gen1 cocoon == v1 (echo excepted: seated)
+ok   flags gen1 loom == v1 (echo excepted: seated)
+ok   flags gen1 memory == v1 (echo excepted: seated)
+ok   flags gen1 cradle == v1 (echo excepted: seated)
+ok   flags gen1 organ == v1 (echo excepted: seated)
+ok   flags gen1 dynamo == v1 (echo excepted: seated)
+ok   flags gen1 maw == v1 (echo excepted: seated)
+ok   flags gen1 vine == v1 (echo excepted: seated)
+   flags differ echo gen1: old {'sitting': False, 'working': False, 'lies': False} new {'sitting': True, 'working': False, 'lies': False}
+   flags differ echo gen2: old {'sitting': False, 'working': False, 'lies': False} new {'sitting': True, 'working': False, 'lies': False}
+ok   flags gen1 echo == v1 (echo excepted: seated)
+ok   flags gen1 skinvat == v1 (echo excepted: seated)
+ok   flags gen1 rest == v1 (echo excepted: seated)
+ok   flags gen1 nexus == v1 (echo excepted: seated)
+   echo flags gen1: {'sitting': True, 'working': False, 'lies': False}
+ok   recovery_kinds('blood', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('water', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('food', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('air', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('cold', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('heat', 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds(None, 1) == (cradle, berth): ('cradle', 'berth')
+ok   recovery_kinds('junk', 1) == (cradle, berth): ('cradle', 'berth')
+   recovery_kinds('blood', 2) = ('cradle', 'berth')
+   recovery_kinds('water', 2) = ('cradle', 'berth')
+   recovery_kinds('food', 2) = ('cradle', 'berth')
+   recovery_kinds('air', 2) = ('cradle',)
+   recovery_kinds('cold', 2) = ('cradle', 'berth')
+   recovery_kinds('heat', 2) = ('cradle', 'berth')
+   recovery_kinds(None, 2) = ('cradle', 'berth')
+ok   temp_band(berth, 1) == hall band: (35.9, 37.7)
+ok   temp_band(berth, 2) == hall band: (35.9, 37.7)
+ok   temp_band(frame, 1) == hall band: (35.9, 37.7)
+ok   temp_band(frame, 2) == hall band: (35.9, 37.7)
+ok   temp_band(cocoon, 1) == hall band: (35.9, 37.7)
+ok   temp_band(cocoon, 2) == hall band: (35.9, 37.7)
+ok   temp_band(loom, 1) == hall band: (35.9, 37.7)
+ok   temp_band(loom, 2) == hall band: (35.9, 37.7)
+ok   temp_band(memory, 1) == hall band: (35.9, 37.7)
+ok   temp_band(memory, 2) == hall band: (35.9, 37.7)
+ok   temp_band(cradle, 1) == hall band: (35.9, 37.7)
+ok   temp_band(cradle, 2) == hall band: (35.9, 37.7)
+ok   temp_band(organ, 1) == hall band: (35.9, 37.7)
+ok   temp_band(organ, 2) == hall band: (35.9, 37.7)
+ok   temp_band(dynamo, 1) == hall band: (35.9, 37.7)
+ok   temp_band(dynamo, 2) == hall band: (35.9, 37.7)
+ok   temp_band(maw, 1) == hall band: (35.9, 37.7)
+ok   temp_band(maw, 2) == hall band: (35.9, 37.7)
+ok   temp_band(vine, 1) == hall band: (35.9, 37.7)
+ok   temp_band(vine, 2) == hall band: (35.9, 37.7)
+ok   temp_band(echo, 1) == hall band: (35.9, 37.7)
+ok   temp_band(echo, 2) == hall band: (35.9, 37.7)
+ok   temp_band(skinvat, 1) == hall band: (35.9, 37.7)
+ok   temp_band(skinvat, 2) == hall band: (35.9, 37.7)
+ok   temp_band(rest, 1) == hall band: (35.9, 37.7)
+ok   temp_band(rest, 2) == hall band: (35.9, 37.7)
+ok   temp_band(nexus, 1) == hall band: (35.9, 37.7)
+ok   temp_band(nexus, 2) == hall band: (35.9, 37.7)
+   session_s(berth, gen1) = None   row session: {'kind': 'hold'}
+   session_s(berth, gen2) = None   row session: {'kind': 'hold'}
+   session_s(frame, gen1) = None   row session: {'kind': 'session', 'cap_vol': {'ml': 800.0}}
+   session_s(frame, gen2) = None   row session: {'kind': 'session', 'cap_vol': {'ml': 800.0}}
+   session_s(cocoon, gen1) = 2400.0   row session: {'kind': 'session', 'cap_h': 48.0}
+   session_s(cocoon, gen2) = 2400.0   row session: {'kind': 'session', 'cap_h': 48.0}
+   session_s(loom, gen1) = None   row session: {'kind': 'session'}
+   session_s(loom, gen2) = 400.0   row session: {'kind': 'shift'}
+   session_s(memory, gen1) = 50.0   row session: {'kind': 'session', 'cap_h': 1.0}
+   session_s(memory, gen2) = 50.0   row session: {'kind': 'session', 'cap_h': 1.0}
+   session_s(cradle, gen1) = None   row session: {'kind': 'stay'}
+   session_s(cradle, gen2) = None   row session: {'kind': 'stay'}
+   session_s(organ, gen1) = None   row session: {'kind': 'session'}
+   session_s(organ, gen2) = None   row session: {'kind': 'session'}
+   session_s(dynamo, gen1) = None   row session: {'kind': 'session'}
+   session_s(dynamo, gen2) = 400.0   row session: {'kind': 'shift'}
+   session_s(maw, gen1) = None   row session: {'kind': 'pass'}
+   session_s(maw, gen2) = None   row session: {'kind': 'pass'}
+   session_s(vine, gen1) = None   row session: None
+   session_s(vine, gen2) = None   row session: None
+   session_s(echo, gen1) = 50.0   row session: {'kind': 'session', 'cap_h': 1.0}
+   session_s(echo, gen2) = 50.0   row session: {'kind': 'session', 'cap_h': 1.0}
+   session_s(skinvat, gen1) = None   row session: None
+   session_s(skinvat, gen2) = None   row session: None
+   session_s(rest, gen1) = None   row session: None
+   session_s(rest, gen2) = None   row session: None
+   session_s(nexus, gen1) = None   row session: None
+   session_s(nexus, gen2) = None   row session: None
+ok   store_kinds(1) == (berth,): ('berth',)
+   store_kinds(2) = ('berth',)  mend_kinds(2) = ('cradle',)  staff_sources(2) = ('berth', 'cradle')
+ok   mend_kinds(1) == (cradle,)
+ok   staff_sources(1) == (berth, cradle)
+ok   kinds_with_hook(serve) == (vine,): ('vine',)
+ok   crowned + feeders
+   staff gate junk {}: new True old True
+   staff gate junk {'plasma': None}: new True old raises TypeError
+   staff gate junk {'bone': None}: new True old raises TypeError
+   staff gate junk {'bone': 0}: new False old False
+   staff gate junk {'strain': 'x'}: new True old raises TypeError
+   staff gate grid: 1728 cases
+   exits compared on 32000 seeded women
+
+RESULT: 0 BAD
+# rc=0  1s

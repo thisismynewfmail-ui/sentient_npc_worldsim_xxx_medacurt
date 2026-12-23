@@ -1,0 +1,15 @@
+# hrun halls-t light 500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gallery_new.mjs --worktree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls --halls sanguine --size medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native1 --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cache --native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T09:51:10+00:00
+# start 2026-12-23T10:11:57+00:00 on light5
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native1
+Error: ENOENT: no such file or directory, open '/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/tools/hollow_halls_dump.py'
+    at Object.openSync (node:fs:560:18)
+    at Object.readFileSync (node:fs:444:35)
+    at sourceHash (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gallery_new.mjs:123:75)
+    at hiveDump (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gallery_new.mjs:127:87)
+    at main (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gallery_new.mjs:685:16)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gallery_new.mjs:766:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# rc=1  0s (after 1247s in the queue)

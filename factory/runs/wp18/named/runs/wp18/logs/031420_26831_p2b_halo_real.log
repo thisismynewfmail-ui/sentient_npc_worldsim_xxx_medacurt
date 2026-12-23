@@ -1,0 +1,15 @@
+# hrun wp18 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/repair/p2b_halo_real.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18  start 2026-12-19T03:14:20+00:00
+{'h': 1.5, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.54, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.5, 'mode': 'engaged', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.54, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.67, 'mode': 'relive', 'enteringFramesInside': 1, 'enteringFramesDeeper06': 0, 'enteringWorstPx': 0, 'lastClipFrame': 0, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'h': 1.67, 'mode': 'engaged', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': 0, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.72, 'mode': 'relive', 'enteringFramesInside': 4, 'enteringFramesDeeper06': 0, 'enteringWorstPx': 0.35, 'lastClipFrame': 3, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.72, 'mode': 'engaged', 'enteringFramesInside': 4, 'enteringFramesDeeper06': 0, 'enteringWorstPx': 0.35, 'lastClipFrame': 3, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.8, 'mode': 'relive', 'enteringFramesInside': 5, 'enteringFramesDeeper06': 2, 'enteringWorstPx': 1.06, 'lastClipFrame': 4, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.8, 'mode': 'engaged', 'enteringFramesInside': 5, 'enteringFramesDeeper06': 2, 'enteringWorstPx': 1.05, 'lastClipFrame': 4, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.85, 'mode': 'relive', 'enteringFramesInside': 6, 'enteringFramesDeeper06': 3, 'enteringWorstPx': 1.45, 'lastClipFrame': 5, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'h': 1.85, 'mode': 'engaged', 'enteringFramesInside': 6, 'enteringFramesDeeper06': 3, 'enteringWorstPx': 1.49, 'lastClipFrame': 5, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.92, 'mode': 'relive', 'enteringFramesInside': 8, 'enteringFramesDeeper06': 4, 'enteringWorstPx': 1.96, 'lastClipFrame': 7, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.92, 'mode': 'engaged', 'enteringFramesInside': 8, 'enteringFramesDeeper06': 4, 'enteringWorstPx': 1.92, 'lastClipFrame': 7, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+# rc=0  1s

@@ -1,0 +1,39 @@
+# hrun halls-a light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/b3s.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T10:53:38+00:00
+# start 2026-12-23T10:56:37+00:00 on light6
+== web_base shim cap shimmer: --pos 1319.5,54.62,1480.2 --look 1318,55.62,1515 --name base_long
+node:fs:560
+  return binding.open(
+                 ^
+
+Error: ENOENT: no such file or directory, open '/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_web_base/web/lib/three.module.min.js'
+    at Object.openSync (node:fs:560:18)
+    at Object.readFileSync (node:fs:444:35)
+    at getSourceSync (node:internal/modules/esm/load:45:17)
+    at defaultLoadSync (node:internal/modules/esm/load:161:34)
+    at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:846:12)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at load (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs:6:69)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at loadWithHooks (node:internal/modules/customization_hooks:374:18)
+    at #loadSync (node:internal/modules/esm/loader:865:14) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_web_base/web/lib/three.module.min.js'
+}
+
+Node.js v22.23.5
+== s3 shim cap shimmer: --pos 1319.5,54.62,1480.2 --look 1318,55.62,1515 --name s3_long
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+s3_long {"side":{"mean":0.01987,"relative":0.2208,"p99":0.212,"over01":"3.564 %","luma":0.09},"forward":{"mean":0.01897,"relative":0.2141,"p99":0.173,"over01":"2.788 %","luma":0.0886}}
+messages THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+== web_base shim cap shimmer: --pos 1317,54.62,1487.5 --look 1324,55.42,1487.5 --name base_6m
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+base_6m {"side":{"mean":0.01881,"relative":0.2851,"p99":0.192,"over01":"4.329 %","luma":0.066},"forward":{"mean":0.02189,"relative":0.3244,"p99":0.2,"over01":"4.93 %","luma":0.0675}}
+messages THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+== s3 shim cap shimmer: --pos 1317,54.62,1487.5 --look 1324,55.42,1487.5 --name s3_6m
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+s3_6m {"side":{"mean":0.02374,"relative":0.3135,"p99":0.243,"over01":"6.359 %","luma":0.0757},"forward":{"mean":0.02497,"relative":0.3189,"p99":0.243,"over01":"6.551 %","luma":0.0783}}
+messages THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+# rc=0  209s (after 179s in the queue)

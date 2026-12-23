@@ -1,0 +1,67 @@
+# hrun devkit light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py --kind frame --walks 20
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-panel  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-panel  queued 2026-12-23T09:59:50+00:00
+# start 2026-12-23T10:05:14+00:00 on light2
+panel gate: frame (sentient.hollow.dev_frame) in /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-panel, seed 1702742727
+ok   frame has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_frame)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig e8c7ee87, 29 widgets
+     widget types: {'button': 4, 'dial': 1, 'gauge': 2, 'lamp': 2, 'list': 1, 'log': 1, 'meter': 6, 'note': 1, 'readout': 4, 'section': 2, 'seq': 2, 'spark': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['dial', 'rinse'], 'hive': ['restart', 'retune'], 'loot': ['gem'], 'release': ['free', 'override'], 'sabotage': ['choke', 'halt', 'ov_open', 'ov_push']}
+     effects: {'halt': 'stop', 'choke': 'stop', 'gem': 'take:gem:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.pumps at None in held    -> ok 'The pumps slow; the pull in her arms eases.'; log ['A dial was turned down to 0.3']
+ok   care     rinse     at 0 in held    -> ok 'The gland tips and lets go: her blood runs back down the lines, warm.'
+ok   loot     gem       at None in machine -> ok 'It comes away from the gland half grown, still warm.'; record lv 0.03 fx None
+ok   release  free      at 0 in held    -> ok 'The clamps open rib by rib; she steps down on her own feet.'
+ok   release  override  at 0 in held    -> ok 'The clamps spring; the gland gives back what it held and she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   sabotage choke     at None in tamper  -> ok 'Its feed is pinched shut. Nothing will set here until a Wright clears it.'; record lv 0.05 fx stop; log ['The gland has nothing to set']
+ok   sabotage halt      at 0 in held    -> ok 'The pumps stop; the lines hang still in her arms.'; alarm +0.05; record lv 0.0 fx stop; log ['The pumps fell still']
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+[hollow] a panel verb refused on frame (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 10}))
+ok   a creative (unseen) player: 2 sabotages answered Counter({'ok': 2}), no alarm, no record
+     [verbs 2.2 s]
+-- words
+ok   I-WORDS: 191 strings of the panel pass the content scans []
+     [words 0.5 s]
+-- size
+ok   spec size: 8604 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {'held': ['gland', 'session']}
+ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.111, 1), 'machine': (0.061, 2), 'hive': (0.057, 1), 'tamper': (0.088, 4), 'looks': (0.034, 1)}
+ok   live: the message after 5 s, held tab: 408 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 248 bytes <= 1536
+     [size 0.6 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason, 02_panel.md 4.6) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on frame (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on frame (hold out of order): 'choke' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 20 walks of 30 steps, seed 1702742727: {'junk': 60, 'out_offered': 378, 'quiet': 43, 'fill': 156, 'lever': 15, 'verb': 220, 'ok': 187, 'work': 103, 'refused': 33, 'none': 3}
+     [walks 10.3 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: frame out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: frame out after 1 of its steps (['halt']): no worse ([])
+ok   I-PREFIX: frame out after 2 of its steps (['halt', 'rinse']): no worse ([])
+ok   I-PREFIX: frame out after 3 of its steps (['halt', 'rinse', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes (a table with a release sequence is among the kinds)
+ok   I-OUT's search: frame's release sequence driven step by step frees her (driven)
+     [prefix 0.3 s]
+-- uexp
+     projected for the next game hour: {'draw_ml': 448.424}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 4 offered verbs against their twins over their windows: nobody worse
+     [care 5.0 s]
+-- browser
+ok   the browser draws every widget of every tab (88; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (8 acts of 5 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.5 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+ALL OK in 20.5 s
+# rc=0  25s (after 324s in the queue)

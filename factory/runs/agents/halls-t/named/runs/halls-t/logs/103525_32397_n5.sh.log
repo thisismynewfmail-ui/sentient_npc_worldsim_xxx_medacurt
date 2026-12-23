@@ -1,0 +1,40 @@
+# hrun halls-t browser 500 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n5.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:35:25+00:00
+# start 2026-12-23T10:35:25+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 18 shots
+deck1_through_stair_d1d2_se  18.39s  luma 0.051 (0.01..0.18)  195 draws 622k tris
+deck1_back_stair_d1d2_se  4.26s  luma 0.035 (0.01..0.08)  313 draws 830k tris
+deck1_through_stair_d1d2_w  3.57s  luma 0.042 (0.01..0.10)  317 draws 852k tris
+deck1_back_stair_d1d2_w  2.18s  luma 0.075 (0.01..0.25)  231 draws 701k tris
+deck2_through_stair_d2d3_se  2.12s  luma 0.055 (0.01..0.14)  292 draws 783k tris
+deck2_back_stair_d2d3_se  1.24s  luma 0.046 (0.01..0.10)  199 draws 713k tris
+deck2_through_stair_d2d3_w  1.92s  luma 0.070 (0.01..0.28)  259 draws 816k tris
+deck2_back_stair_d2d3_w  1.12s  luma 0.054 (0.01..0.14)  236 draws 743k tris
+deck1_through_ramp  1.54s  luma 0.275 (0.03..0.63)  214 draws 514k tris
+deck1_back_ramp  1.29s  luma 0.333 (0.03..0.76)  182 draws 507k tris
+deck2_through_spoke_d2_e  1.42s  luma 0.126 (0.01..0.30)  222 draws 612k tris
+deck2_back_spoke_d2_e  1.13s  luma 0.139 (0.01..0.32)  246 draws 743k tris
+deck1_through_light_shaft  1.07s  luma 0.050 (0.01..0.12)  186 draws 463k tris  (nowhere to stand in it)
+deck1_back_light_shaft  0.73s  luma 0.050 (0.01..0.12)  185 draws 463k tris  (nowhere to stand in it)
+deck1_through_lock_shaft  1.78s  luma 0.071 (0.01..0.26)  161 draws 426k tris  (nowhere to stand in it)
+deck1_back_lock_shaft  2.36s  luma 0.071 (0.01..0.26)  160 draws 426k tris  (nowhere to stand in it)
+deck3_through_coil_link  2.28s  luma 0.118 (0.01..0.30)  217 draws 555k tris
+deck3_back_coil_link  1.64s  luma 0.102 (0.01..0.27)  168 draws 504k tris
+18 of 18 shots, mean luma 0.098, 62 in all (18 compiled twice), 0 browser errors, 0 shader errors; 69.69 s, 11.51 s of work (the first shot at 32.43 / 5.45): {"dump":0.04,"open":0.97,"init":13.03,"first":32.43,"cpuFirst":5.45,"sheets":5.44,"cpu":11.51,"all":69.69}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways/sheet_deck3.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/corners
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 5 shots
+deck2_corner_recovery  15.36s  luma 0.083 (0.01..0.30)  135 draws 449k tris
+deck2_corner_sanguine  4.07s  luma 0.065 (0.01..0.21)  186 draws 551k tris
+deck2_corner_warm_gallery  1.83s  luma 0.078 (0.01..0.23)  151 draws 464k tris
+deck3_corner_galley_hall  2.92s  luma 0.100 (0.01..0.31)  136 draws 456k tris
+deck3_corner_well_hall  1.7s  luma 0.086 (0.01..0.28)  132 draws 462k tris
+5 of 5 shots, mean luma 0.082, 60 in all (16 compiled twice), 0 browser errors, 0 shader errors; 45.81 s, 7.68 s of work (the first shot at 32.66 / 5.61): {"dump":0.09,"open":1.59,"init":15.55,"first":32.66,"cpuFirst":5.61,"sheets":2.47,"cpu":7.68,"all":45.81}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/corners/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/corners/sheet_deck3.jpg
+== rc 0
+# rc=0  117s (after 0s in the queue)

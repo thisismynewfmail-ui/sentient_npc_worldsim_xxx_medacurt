@@ -1,0 +1,1460 @@
+{
+ "tool": "hollow_tour",
+ "when": "2026-12-19T10:23:34.745Z",
+ "world": "HollowTour",
+ "hive": {
+  "id": "h1",
+  "size": "medium",
+  "doctrine": "labor",
+  "devices": 107,
+  "plan": true
+ },
+ "found": null,
+ "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "frameNote": "SwiftShader (software rendering): every frame ms is an upper bound for a GPU",
+ "fps": 6,
+ "weather": "clear",
+ "worldSeconds": 3,
+ "notes": [],
+ "shots": [
+  {
+   "name": "kind_vine",
+   "group": "kinds",
+   "what": "vine with its occupant live",
+   "file": "kind_vine.png",
+   "pos": [
+    1266.5,
+    68.4,
+    1505.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "vine",
+   "dev": "h1:vine:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 896,
+   "tris": 840494,
+   "programs": 81,
+   "tiers": {
+    "0": 48,
+    "1": 59,
+    "2": 0,
+    "3": 0
+   },
+   "batchRows": 88,
+   "crowd": 12,
+   "impostors": 24,
+   "liveModels": 1,
+   "held": 13,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 21.4,
+   "frameP90": 34.4,
+   "frames": 30,
+   "seconds": 45.8,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_memory",
+   "group": "kinds",
+   "what": "memory with its occupant live",
+   "file": "kind_memory.png",
+   "pos": [
+    1243.5,
+    65.8,
+    1477.3
+   ],
+   "yaw": 3.142,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "memory",
+   "dev": "h1:memory:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 685,
+   "tris": 1050732,
+   "programs": 82,
+   "tiers": {
+    "0": 64,
+    "1": 34,
+    "2": 9,
+    "3": 0
+   },
+   "batchRows": 79,
+   "crowd": 8,
+   "impostors": 80,
+   "liveModels": 1,
+   "held": 5,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 17.8,
+   "frameP90": 23.8,
+   "frames": 30,
+   "seconds": 28.5,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_echo",
+   "group": "kinds",
+   "what": "echo with its occupant live",
+   "file": "kind_echo.png",
+   "pos": [
+    1250.5,
+    65.8,
+    1477
+   ],
+   "yaw": 3.142,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "echo",
+   "dev": "h1:echo:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 701,
+   "tris": 1057290,
+   "programs": 81,
+   "tiers": {
+    "0": 63,
+    "1": 35,
+    "2": 9,
+    "3": 0
+   },
+   "batchRows": 79,
+   "crowd": 9,
+   "impostors": 80,
+   "liveModels": 0,
+   "held": 6,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 19.2,
+   "frameP90": 26.6,
+   "frames": 30,
+   "seconds": 23.8,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_skinvat",
+   "group": "kinds",
+   "what": "skinvat with its occupant live",
+   "file": "kind_skinvat.png",
+   "pos": [
+    1254.5,
+    66.2,
+    1476.5
+   ],
+   "yaw": 3.142,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "skinvat",
+   "dev": "h1:skinvat:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 693,
+   "tris": 1047688,
+   "programs": 81,
+   "tiers": {
+    "0": 60,
+    "1": 35,
+    "2": 12,
+    "3": 0
+   },
+   "batchRows": 76,
+   "crowd": 7,
+   "impostors": 83,
+   "liveModels": 0,
+   "held": 6,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 20.1,
+   "frameP90": 28.4,
+   "frames": 30,
+   "seconds": 20.1,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_berth",
+   "group": "kinds",
+   "what": "berth with its occupant live",
+   "file": "kind_berth.png",
+   "pos": [
+    1251.5,
+    65.6,
+    1552.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.2,
+   "hour": 13,
+   "notes": [],
+   "kind": "berth",
+   "activate": {
+    "code": 200,
+    "ok": true,
+    "active": true,
+    "pending": false,
+    "hold": "h1:berth:1",
+    "nid": "n1449"
+   },
+   "dev": "h1:berth:1",
+   "live": true,
+   "people": {
+    "built": true,
+    "live": [
+     "n1449"
+    ],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 1,
+    "occ": 1
+   },
+   "draws": 694,
+   "tris": 863482,
+   "programs": 83,
+   "tiers": {
+    "0": 32,
+    "1": 34,
+    "2": 4,
+    "3": 0
+   },
+   "batchRows": 52,
+   "crowd": 2,
+   "impostors": 114,
+   "liveModels": 9,
+   "held": 11,
+   "aliens": 9,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 13.2,
+   "frameP90": 21.7,
+   "frames": 30,
+   "seconds": 31,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_frame",
+   "group": "kinds",
+   "what": "frame with its occupant live",
+   "file": "kind_frame.png",
+   "pos": [
+    1249.5,
+    54.8,
+    1458
+   ],
+   "yaw": 0,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "frame",
+   "dev": "h1:frame:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 342,
+   "tris": 834490,
+   "programs": 84,
+   "tiers": {
+    "0": 44,
+    "1": 36,
+    "2": 1,
+    "3": 0
+   },
+   "batchRows": 63,
+   "crowd": 1,
+   "impostors": 143,
+   "liveModels": 1,
+   "held": 2,
+   "aliens": 13,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 11.6,
+   "frameP90": 15.3,
+   "frames": 30,
+   "seconds": 24.3,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "kind_rest",
+   "group": "kinds",
+   "what": "rest with its occupant live",
+   "file": "kind_rest.png",
+   "pos": [
+    1239.5,
+    54.6,
+    1463.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "rest",
+   "dev": "h1:rest:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 666,
+   "tris": 878312,
+   "programs": 85,
+   "tiers": {
+    "0": 45,
+    "1": 35,
+    "2": 0,
+    "3": 0
+   },
+   "batchRows": 63,
+   "crowd": 2,
+   "impostors": 89,
+   "liveModels": 0,
+   "held": 2,
+   "aliens": 14,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 16.6,
+   "frameP90": 24.8,
+   "frames": 30,
+   "seconds": 19.5,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_cradle",
+   "group": "kinds",
+   "what": "cradle with its occupant live",
+   "file": "kind_cradle.png",
+   "pos": [
+    1306,
+    55.9,
+    1519.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [],
+   "kind": "cradle",
+   "activate": {
+    "code": 200,
+    "ok": true,
+    "active": true,
+    "pending": false,
+    "hold": "h1:cradle:1",
+    "nid": "n1451"
+   },
+   "dev": "h1:cradle:1",
+   "live": true,
+   "people": {
+    "built": true,
+    "live": [
+     "n1451"
+    ],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 1,
+    "occ": 1
+   },
+   "draws": 958,
+   "tris": 996388,
+   "programs": 87,
+   "tiers": {
+    "0": 10,
+    "1": 43,
+    "2": 20,
+    "3": 0
+   },
+   "batchRows": 41,
+   "crowd": 4,
+   "impostors": 186,
+   "liveModels": 8,
+   "held": 12,
+   "aliens": 10,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 17.4,
+   "frameP90": 26.5,
+   "frames": 30,
+   "seconds": 30.4,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_organ",
+   "group": "kinds",
+   "what": "organ with its occupant live",
+   "file": "kind_organ.png",
+   "pos": [
+    1231.5,
+    56,
+    1507.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "organ",
+   "dev": "h1:organ:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 585,
+   "tris": 829136,
+   "programs": 87,
+   "tiers": {
+    "0": 39,
+    "1": 64,
+    "2": 4,
+    "3": 0
+   },
+   "batchRows": 85,
+   "crowd": 12,
+   "impostors": 36,
+   "liveModels": 1,
+   "held": 12,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 15.5,
+   "frameP90": 26.6,
+   "frames": 30,
+   "seconds": 25.7,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "kind_nexus",
+   "group": "kinds",
+   "what": "nexus with its occupant live",
+   "file": "kind_nexus.png",
+   "pos": [
+    1224.5,
+    55.4,
+    1498.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.25,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "nexus",
+   "dev": "h1:nexus:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 831,
+   "tris": 1144764,
+   "programs": 87,
+   "tiers": {
+    "0": 38,
+    "1": 62,
+    "2": 4,
+    "3": 0
+   },
+   "batchRows": 85,
+   "crowd": 9,
+   "impostors": 96,
+   "liveModels": 1,
+   "held": 10,
+   "aliens": 14,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 17.3,
+   "frameP90": 22.7,
+   "frames": 30,
+   "seconds": 22.5,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_dynamo",
+   "group": "kinds",
+   "what": "dynamo with its occupant live",
+   "file": "kind_dynamo.png",
+   "pos": [
+    1271.5,
+    46.5,
+    1443.5
+   ],
+   "yaw": 3.142,
+   "pitch": -0.05,
+   "hour": 13,
+   "notes": [
+    "framed from its side (a wall where its front view would be)"
+   ],
+   "kind": "dynamo",
+   "activate": {
+    "code": 200,
+    "ok": true,
+    "active": true,
+    "pending": false,
+    "hold": "h1:dynamo:2",
+    "nid": "n1463"
+   },
+   "dev": "h1:dynamo:2",
+   "live": true,
+   "people": {
+    "built": true,
+    "live": [
+     "n1463"
+    ],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 1,
+    "occ": 1
+   },
+   "draws": 804,
+   "tris": 1118590,
+   "programs": 89,
+   "tiers": {
+    "0": 18,
+    "1": 46,
+    "2": 14,
+    "3": 0
+   },
+   "batchRows": 51,
+   "crowd": 1,
+   "impostors": 157,
+   "liveModels": 1,
+   "held": 2,
+   "aliens": 11,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 17.7,
+   "frameP90": 22.8,
+   "frames": 30,
+   "seconds": 35.6,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "kind_loom",
+   "group": "kinds",
+   "what": "loom with its occupant live",
+   "file": "kind_loom.png",
+   "pos": [
+    1220.5,
+    43.8,
+    1511.5
+   ],
+   "yaw": 3.142,
+   "pitch": -0.2,
+   "hour": 13,
+   "notes": [
+    "framed from its side (a wall where its front view would be)",
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "loom",
+   "dev": "h1:loom:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 496,
+   "tris": 794100,
+   "programs": 87,
+   "tiers": {
+    "0": 23,
+    "1": 72,
+    "2": 6,
+    "3": 0
+   },
+   "batchRows": 82,
+   "crowd": 9,
+   "impostors": 93,
+   "liveModels": 0,
+   "held": 9,
+   "aliens": 13,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 12.8,
+   "frameP90": 17.8,
+   "frames": 30,
+   "seconds": 27.4,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "kind_cocoon",
+   "group": "kinds",
+   "what": "cocoon with its occupant live",
+   "file": "kind_cocoon.png",
+   "pos": [
+    1300.3,
+    43.6,
+    1491.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "cocoon",
+   "dev": "h1:cocoon:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 363,
+   "tris": 807808,
+   "programs": 87,
+   "tiers": {
+    "0": 9,
+    "1": 67,
+    "2": 16,
+    "3": 0
+   },
+   "batchRows": 61,
+   "crowd": 2,
+   "impostors": 183,
+   "liveModels": 3,
+   "held": 4,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 10.8,
+   "frameP90": 15.8,
+   "frames": 30,
+   "seconds": 23.3,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "kind_maw",
+   "group": "kinds",
+   "what": "maw with its occupant live",
+   "file": "kind_maw.png",
+   "pos": [
+    1275.5,
+    81.4,
+    1474.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "empty: none of the kind holds anyone now"
+   ],
+   "kind": "maw",
+   "dev": "h1:maw:1",
+   "live": false,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "draws": 1302,
+   "tris": 986034,
+   "programs": 87,
+   "tiers": {
+    "0": 36,
+    "1": 37,
+    "2": 16,
+    "3": 0
+   },
+   "batchRows": 58,
+   "crowd": 4,
+   "impostors": 138,
+   "liveModels": 0,
+   "held": 4,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": null,
+   "wells": null,
+   "frameMs": 20.5,
+   "frameP90": 36.6,
+   "frames": 30,
+   "seconds": 19.3,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_memory",
+   "group": "standins",
+   "what": "memory: its occupants drawn by the crowd",
+   "file": "standin_memory.png",
+   "pos": [
+    1243.5,
+    65.8,
+    1475.62
+   ],
+   "yaw": 3.142,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "nobody held in any memory built near here: nothing for the crowd to draw"
+   ],
+   "kind": "memory",
+   "dev": "h1:memory:1",
+   "kindPeople": {
+    "devices": 1,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 810,
+   "tris": 1084784,
+   "programs": 88,
+   "tiers": {
+    "0": 55,
+    "1": 28,
+    "2": 12,
+    "3": 0
+   },
+   "batchRows": 64,
+   "crowd": 4,
+   "impostors": 81,
+   "liveModels": 1,
+   "held": 4,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 18.7,
+   "frameP90": 28.9,
+   "frames": 30,
+   "seconds": 27.1,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_echo",
+   "group": "standins",
+   "what": "echo: its occupants drawn by the crowd",
+   "file": "standin_echo.png",
+   "pos": [
+    1250.5,
+    65.8,
+    1475.2
+   ],
+   "yaw": 3.142,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "nobody held in any echo built near here: nothing for the crowd to draw"
+   ],
+   "kind": "echo",
+   "dev": "h1:echo:1",
+   "kindPeople": {
+    "devices": 1,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 894,
+   "tris": 1088146,
+   "programs": 89,
+   "tiers": {
+    "0": 54,
+    "1": 29,
+    "2": 12,
+    "3": 0
+   },
+   "batchRows": 64,
+   "crowd": 3,
+   "impostors": 81,
+   "liveModels": 2,
+   "held": 5,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 25,
+   "frameP90": 38.2,
+   "frames": 30,
+   "seconds": 24.7,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_berth",
+   "group": "standins",
+   "what": "berth: its occupants drawn by the crowd",
+   "file": "standin_berth.png",
+   "pos": [
+    1254.9,
+    66.6,
+    1546.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.2,
+   "hour": 13,
+   "notes": [
+    "every berth occupant near here is in the snapshot (9 live of 9 places): the server brings the hive's people within 72 m into the world, so no stand-in to draw"
+   ],
+   "kind": "berth",
+   "dev": "h1:berth:23",
+   "kindPeople": {
+    "devices": 24,
+    "places": 9,
+    "live": 9,
+    "crowd": 0,
+    "standin": 0
+   },
+   "allLive": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 763,
+   "tris": 1038184,
+   "programs": 89,
+   "tiers": {
+    "0": 38,
+    "1": 29,
+    "2": 22,
+    "3": 0
+   },
+   "batchRows": 52,
+   "crowd": 2,
+   "impostors": 110,
+   "liveModels": 9,
+   "held": 11,
+   "aliens": 12,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 1,
+   "wells": null,
+   "frameMs": 20.3,
+   "frameP90": 29.7,
+   "frames": 30,
+   "seconds": 34.6,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_frame",
+   "group": "standins",
+   "what": "frame: its occupants drawn by the crowd",
+   "file": "standin_frame.png",
+   "pos": [
+    1264.5,
+    54.8,
+    1459.8
+   ],
+   "yaw": 0,
+   "pitch": -0.12,
+   "hour": 13,
+   "notes": [
+    "nobody held in any frame built near here: nothing for the crowd to draw"
+   ],
+   "kind": "frame",
+   "dev": "h1:frame:6",
+   "kindPeople": {
+    "devices": 6,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 372,
+   "tris": 882094,
+   "programs": 90,
+   "tiers": {
+    "0": 43,
+    "1": 40,
+    "2": 0,
+    "3": 0
+   },
+   "batchRows": 64,
+   "crowd": 3,
+   "impostors": 139,
+   "liveModels": 1,
+   "held": 4,
+   "aliens": 14,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 16.2,
+   "frameP90": 24.1,
+   "frames": 30,
+   "seconds": 27,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "standin_cradle",
+   "group": "standins",
+   "what": "cradle: its occupants drawn by the crowd",
+   "file": "standin_cradle.png",
+   "pos": [
+    1307.8,
+    55.9,
+    1519.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "no cradle near here drawn by the crowd (2 occupied places built, 1 live)",
+    "no crowd figure drawn at this device"
+   ],
+   "kind": "cradle",
+   "dev": "h1:cradle:1",
+   "kindPeople": {
+    "devices": 3,
+    "places": 2,
+    "live": 1,
+    "crowd": 1,
+    "standin": 0
+   },
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 915,
+   "tris": 997628,
+   "programs": 89,
+   "tiers": {
+    "0": 11,
+    "1": 41,
+    "2": 18,
+    "3": 0
+   },
+   "batchRows": 40,
+   "crowd": 4,
+   "impostors": 193,
+   "liveModels": 7,
+   "held": 11,
+   "aliens": 7,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 18.2,
+   "frameP90": 31.9,
+   "frames": 30,
+   "seconds": 23.9,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_organ",
+   "group": "standins",
+   "what": "organ: its occupants drawn by the crowd",
+   "file": "standin_organ.png",
+   "pos": [
+    1235.5,
+    56,
+    1498.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "nobody held in any organ built near here: nothing for the crowd to draw"
+   ],
+   "kind": "organ",
+   "dev": "h1:organ:4",
+   "kindPeople": {
+    "devices": 4,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 786,
+   "tris": 846944,
+   "programs": 90,
+   "tiers": {
+    "0": 50,
+    "1": 57,
+    "2": 0,
+    "3": 0
+   },
+   "batchRows": 88,
+   "crowd": 13,
+   "impostors": 64,
+   "liveModels": 2,
+   "held": 15,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 2,
+   "wells": null,
+   "frameMs": 16.9,
+   "frameP90": 24.5,
+   "frames": 30,
+   "seconds": 21.3,
+   "flagged": true,
+   "errors": []
+  },
+  {
+   "name": "standin_dynamo",
+   "group": "standins",
+   "what": "dynamo: its occupants drawn by the crowd",
+   "file": "standin_dynamo.png",
+   "pos": [
+    1271.5,
+    46.5,
+    1472.3
+   ],
+   "yaw": 0,
+   "pitch": -0.05,
+   "hour": 13,
+   "notes": [
+    "framed from its side (a wall where its front view would be)",
+    "every dynamo occupant near here is in the snapshot (2 live of 2 places): the server brings the hive's people within 72 m into the world, so no stand-in to draw"
+   ],
+   "kind": "dynamo",
+   "dev": "h1:dynamo:2",
+   "kindPeople": {
+    "devices": 2,
+    "places": 2,
+    "live": 2,
+    "crowd": 0,
+    "standin": 0
+   },
+   "allLive": true,
+   "people": {
+    "built": true,
+    "live": [
+     "n1463"
+    ],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 1,
+    "occ": 1
+   },
+   "standins": 0,
+   "draws": 483,
+   "tris": 985384,
+   "programs": 90,
+   "tiers": {
+    "0": 29,
+    "1": 54,
+    "2": 7,
+    "3": 0
+   },
+   "batchRows": 64,
+   "crowd": 4,
+   "impostors": 126,
+   "liveModels": 2,
+   "held": 6,
+   "aliens": 15,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 14.7,
+   "frameP90": 22.2,
+   "frames": 30,
+   "seconds": 26,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "standin_loom",
+   "group": "standins",
+   "what": "loom: its occupants drawn by the crowd",
+   "file": "standin_loom.png",
+   "pos": [
+    1220.5,
+    43.8,
+    1488.9
+   ],
+   "yaw": 3.142,
+   "pitch": -0.2,
+   "hour": 13,
+   "notes": [
+    "framed from its side (a wall where its front view would be)",
+    "every loom occupant near here is in the snapshot (1 live of 1 places): the server brings the hive's people within 72 m into the world, so no stand-in to draw"
+   ],
+   "kind": "loom",
+   "dev": "h1:loom:6",
+   "kindPeople": {
+    "devices": 6,
+    "places": 1,
+    "live": 1,
+    "crowd": 0,
+    "standin": 0
+   },
+   "allLive": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 546,
+   "tris": 867756,
+   "programs": 90,
+   "tiers": {
+    "0": 22,
+    "1": 56,
+    "2": 6,
+    "3": 0
+   },
+   "batchRows": 62,
+   "crowd": 3,
+   "impostors": 92,
+   "liveModels": 4,
+   "held": 7,
+   "aliens": 12,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 15.8,
+   "frameP90": 22,
+   "frames": 30,
+   "seconds": 32.6,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "standin_cocoon",
+   "group": "standins",
+   "what": "cocoon: its occupants drawn by the crowd",
+   "file": "standin_cocoon.png",
+   "pos": [
+    1304.5,
+    43.6,
+    1475.62
+   ],
+   "yaw": 3.142,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "framed from its side (a wall where its front view would be)",
+    "nobody held in any cocoon built near here: nothing for the crowd to draw"
+   ],
+   "kind": "cocoon",
+   "dev": "h1:cocoon:3",
+   "kindPeople": {
+    "devices": 3,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 456,
+   "tris": 905238,
+   "programs": 89,
+   "tiers": {
+    "0": 10,
+    "1": 60,
+    "2": 7,
+    "3": 0
+   },
+   "batchRows": 55,
+   "crowd": 4,
+   "impostors": 190,
+   "liveModels": 1,
+   "held": 5,
+   "aliens": 10,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": 3,
+   "wells": null,
+   "frameMs": 11.4,
+   "frameP90": 18,
+   "frames": 30,
+   "seconds": 31.5,
+   "flagged": false,
+   "errors": []
+  },
+  {
+   "name": "standin_maw",
+   "group": "standins",
+   "what": "maw: its occupants drawn by the crowd",
+   "file": "standin_maw.png",
+   "pos": [
+    1278.7,
+    81.4,
+    1474.5
+   ],
+   "yaw": 1.571,
+   "pitch": -0.1,
+   "hour": 13,
+   "notes": [
+    "nobody held in any maw built near here: nothing for the crowd to draw"
+   ],
+   "kind": "maw",
+   "dev": "h1:maw:1",
+   "kindPeople": {
+    "devices": 1,
+    "places": 0,
+    "live": 0,
+    "crowd": 0,
+    "standin": 0
+   },
+   "nobody": true,
+   "people": {
+    "built": true,
+    "live": [],
+    "standin": 0,
+    "crowd": 0,
+    "liveSlots": 0,
+    "occ": 0
+   },
+   "standins": 0,
+   "draws": 1139,
+   "tris": 998926,
+   "programs": 89,
+   "tiers": {
+    "0": 37,
+    "1": 36,
+    "2": 4,
+    "3": 0
+   },
+   "batchRows": 58,
+   "crowd": 5,
+   "impostors": 140,
+   "liveModels": 0,
+   "held": 5,
+   "aliens": 14,
+   "tend": 0,
+   "hiddenByDecks": 0,
+   "deckCulling": false,
+   "deck": null,
+   "wells": null,
+   "frameMs": 30.2,
+   "frameP90": 39.9,
+   "frames": 30,
+   "seconds": 23.4,
+   "flagged": true,
+   "errors": []
+  }
+ ],
+ "errors": [],
+ "ignored": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found) (http://127.0.0.1:8792/favicon.ico)"
+ ],
+ "seconds": 661,
+ "gates": [
+  {
+   "ok": true,
+   "text": "browser errors: 0"
+  },
+  {
+   "ok": true,
+   "text": "shots that failed: 0"
+  },
+  {
+   "ok": "flag",
+   "text": "shots over 650 draws or 1.2 M triangles: 16 (kind_vine 896/840k, kind_memory 685/1051k, kind_echo 701/1057k, kind_skinvat 693/1048k, kind_berth 694/863k, kind_rest 666/878k, kind_cradle 958/996k, kind_nexus 831/1145k, kind_dynamo 804/1119k, kind_maw 1302/986k, standin_memory 810/1085k, standin_echo 894/1088k, standin_berth 763/1038k, standin_cradle 915/998k, standin_organ 786/847k, standin_maw 1139/999k)"
+  },
+  {
+   "ok": null,
+   "text": "kinds with the occupant live: 3 of 14; empty at the shot (none of the kind held anyone): vine, memory, echo, skinvat, frame, rest, organ, nexus, loom, cocoon, maw"
+  },
+  {
+   "ok": false,
+   "text": "stand-in shots showing crowd figures: 0 of 1 (not judged: 3 with every occupant near live (the server brings the hive's people within 72 m into the world, up to 88), 6 with nobody held near)"
+  },
+  {
+   "ok": null,
+   "text": "frame ms: median 17.4, worst 30.2 (SwiftShader (software rendering): every frame ms is an upper bound for a GPU)"
+  }
+ ]
+}

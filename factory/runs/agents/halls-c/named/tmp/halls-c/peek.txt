@@ -1,0 +1,14 @@
+main glassb  1 1368
+main glassf  1 1368
+main shaft  1 656
+main shaft  1 272
+main fluid  1 384
+main fluid  1 384
+main fluid  1 384
+main  hollow-matte-knot 18 1008
+main   18 735
+main   18 80
+main   19 84
+main   74 2
+col1_ring blocks 13.4 all 22.5 faces 18925 tris 14452 luma 0.186
+cpu s 3.2

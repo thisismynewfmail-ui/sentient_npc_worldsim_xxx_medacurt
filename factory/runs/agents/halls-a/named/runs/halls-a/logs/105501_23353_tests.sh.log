@@ -1,0 +1,36 @@
+# hrun halls-a light 1700 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/tests.sh s3 test_hollow_biomech test_hollow_decks test_signs test_weather_v2 test_hollow_standins test_motion_client test_client_state test_hollow_devices test_hollow_factory_client test_hollow_chores
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T10:55:01+00:00
+# start 2026-12-23T11:02:09+00:00 on light6
+test_hollow_biomech rc=0 21s ok=41 fail=0
+test_hollow_decks rc=1 24s ok=87 fail=2
+FAIL every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point ({'ok': 56, 'all': 56, 'miss': [], 'maxMs': 112.4})
+FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 0.89, 'p90': 23.61, 'max': 263.7} ms)
+ok   no part of the hub failed ([])
+ok   the new files pass the word scans and never reach for gestation ([])
+
+2 FAILED in 23.2s
+test_signs rc=1 695s ok=45 fail=2
+FAIL the browser checks ran: page.waitForFunction: Timeout 60000ms exceeded.
+FAIL no console errors: NotAllowedError: A user gesture is required to request Pointer Lock.
+    at /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-a/signs_browser_sevuhrt7/run.mjs:101:16
+FAIL no console errors: NotAllowedError: A user gesture is required to request Pointer Lock.
+     (screenshots: run with --keep to keep them)
+2 FAILED in 693s
+test_weather_v2 rc=1 349s ok=63 fail=1
+FAIL the browser's world ran in Node (esm/loader:747:20)
+ok   walls in the open get wet (and carry the snow on top), walls under a roof do not ([3] / [0])
+ok   grass takes its biome's colour (desert [221, 159, 117], jungle [80, 159, 62])
+ok   the browser shows no snow on desert ground even beside a snowy biome, and snow beyond the border fades in (desert 0, tundra 15 at the border .. 24 further in)
+1 FAILED in 345s
+test_hollow_standins rc=0 23s ok=69 fail=0
+test_motion_client rc=0 3s ok=27 fail=0
+test_client_state rc=0 2s ok=15 fail=0
+test_hollow_devices rc=0 15s ok=57 fail=0
+test_hollow_factory_client rc=1 66s ok=58 fail=1
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1368 ms', 'cradle 0.1152 ms'])
+ok   hx: a kind's per-slot extras for her pose, filled after its frame and handed out by holdExtras ({'u': 0.053333333333333365, 'st': 1}; {'u': 0.5533333333333333, 'st': 2})
+ok   sound.fn: a kind sounding through another kind's sound ({'soundFn': 'batchy', 'sounding': True, 'loud': ['carrier']})
+
+1 FAILED in 66.0s
+test_hollow_chores rc=0 39s ok=71 fail=0
+# rc=1  1238s (after 428s in the queue)

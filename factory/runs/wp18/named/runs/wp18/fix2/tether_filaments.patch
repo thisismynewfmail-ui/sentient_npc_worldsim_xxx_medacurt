@@ -1,0 +1,96 @@
+--- a/web/js/hollow/tether.js
++++ b/web/js/hollow/tether.js
+@@ -472,14 +472,16 @@
+   }
+ 
+   // ------------------------------------------------------------------------------------- memory filaments
+-  // ten fine contact filaments from the halo resting on her hair: each from its place on the ring straight above its
+-  // point on her scalp's crown (the top of her head: never into it)
++  // ten fine contact filaments from the halo resting on her hair: each from its place on the ring nearest its point on her
++  // hair's crown (never into it). The ring is where devices.js has it now (haloOf: it follows her head, and is fitted to it);
++  // they are let down once it has come down onto her (on), not while it rests over the chair she is still on her way to
+   _filaments(it, e, m, dt) {
+     const S = this.S, v = this._v, h = e.last.hold;
+     const dev = this._dev(h);
+     if (!dev) { this._hide(it); return; }
+-    const { c, d } = dev;
+-    const ctr = v[0].set(c.x - d[0] * 0.05, c.y + 1.62, c.z - d[1] * 0.05);
++    const D = this.hub && this.hub.devices, H = D && D.haloOf ? D.haloOf(h.at) : null;
++    if (!H || !H.on) { this._hide(it); return; }
++    const ctr = v[0].copy(H.c), up = H.up;
+     const N = 10;
+     if (!it.chains.length) {
+       for (let i = 0; i < N; i++) {
+@@ -489,15 +491,16 @@
+     }
+     for (let i = 0; i < N; i++) {
+       const a = (i / N) * TAU;
+-      const scalp = m.j.head.localToWorld(v[1].set(4 * Math.cos(a), 8, 4 * Math.sin(a)));
+-      // its place on the halo: straight above its point on the scalp (round the ring's centre)
+-      let ox = scalp.x - ctr.x, oz = scalp.z - ctr.z;
+-      const l = Math.hypot(ox, oz);
+-      if (l < 0.02) { ox = Math.cos(a); oz = Math.sin(a); } else { ox /= l; oz /= l; }
+-      const top = v[2].set(ctr.x + ox * 0.3, ctr.y, ctr.z + oz * 0.3);
++      const scalp = m.j.head.localToWorld(v[1].set(4 * Math.cos(a), 8.4, 4 * Math.sin(a)));
++      // its place on the halo: out from the ring's centre toward its point on her hair, in the ring's plane
++      let ox = scalp.x - ctr.x, oy = scalp.y - ctr.y, oz = scalp.z - ctr.z;
++      const du = ox * up.x + oy * up.y + oz * up.z;
++      ox -= du * up.x; oy -= du * up.y; oz -= du * up.z;
++      const l = Math.hypot(ox, oy, oz) || 1, k = H.r / l;
++      const top = v[2].set(ctr.x + ox * k, ctr.y + oy * k, ctr.z + oz * k);
+       const ch = it.chains[i];
+       const span = top.distanceTo(scalp);
+-      if (Math.abs(ch.L - span * 1.03) > 0.02) ch.setLength(Math.max(0.05, span * 1.03));
++      if (Math.abs(ch.L - span * 1.01) > 0.004) ch.setLength(Math.max(0.05, span * 1.01));
+       ch.mesh.visible = true;
+       ch.update(dt, top, scalp);
+     }
+--- a/tests/test_hollow_ufo_client.py
++++ b/tests/test_hollow_ufo_client.py
+@@ -512,6 +512,9 @@
+   // (it follows her along the rail: local x) and a galley whose socket sits on the keel by her bench (local z)
+   const SOCK = { stepmill: { at: [0, 2.1, -0.6], follow: 'x', n: 1, slack: 1.08 }, galley: { at: [0, 0.9, 0], follow: 'z', n: 1, slack: 1.08 } };
+   const g = mockGame(true), hub = { crownOf: (h) => (h && Object.prototype.hasOwnProperty.call(SOCK, h.k) ? SOCK[h.k] : null) };
++  // the memory loom's ring as devices.js gives it (DeviceVisuals.haloOf), tilted a little, round and over her head
++  const RING = { c: new THREE.Vector3(-4.5, G + 1.94, 8.5), r: 0.364, up: new THREE.Vector3(0.1, 1, 0.2).normalize(), on: true };
++  hub.devices = { haloOf: (at) => (at[0] === -5 && at[2] === 8 ? RING : null) };
+   const T = new Tethers(g, hub);
+   const E = g.entities.map;
+   const add = (e) => { E.set(e.id, e); return e; };
+@@ -536,6 +539,16 @@
+   const step = (n) => { for (let i = 0; i < n; i++) { tick(1 / 60); alien.pos[2] = Math.sin(NOW) * 0.2; for (const e of E.values()) { e.obj.position.set(...e.pos); e.dist = Math.hypot(e.pos[0] - g.camera.position.x, e.pos[2] - g.camera.position.z); } g.scene.updateMatrixWorld(true); T.update(1 / 60, g.camera); } };
+   step(90);
+   const first = { keys: [...T.items.keys()].sort(), names: names() };
++  // the memory filaments: how far their hung ends are off the ring (m), and their deepest point in her head (skin pixels);
++  // none while the ring has not come down onto her
++  const fil = { off: 0, deep: -9, n: 0 };
++  { const it = T.items.get('c8:filaments'), inv = new THREE.Matrix4().copy(memo.model.j.head.matrixWorld).invert(), q = new THREE.Vector3();
++    for (const c of it ? it.chains : []) {
++      q.set(c.p[0], c.p[1], c.p[2]).sub(RING.c); const a = q.dot(RING.up); q.addScaledVector(RING.up, -a); fil.n++;
++      fil.off = Math.max(fil.off, Math.abs(a), Math.abs(q.length() - RING.r));
++      for (let k = 0; k < c.p.length; k += 3) { q.set(c.p[k], c.p[k + 1], c.p[k + 2]).applyMatrix4(inv); fil.deep = Math.max(fil.deep, Math.min(4 - Math.abs(q.x), q.y, 8 - q.y, 4 - Math.abs(q.z))); }
++    }
++    RING.on = false; step(1); fil.waiting = names()['memory-filament'] || 0; RING.on = true; step(1); }
+   // where the new kinds' cables end: the socket (the rope's first end) against the declared one, her crown (its last end)
+   const ends = (id) => { const it = T.items.get(id + ':crown'); if (!it || !it.chains.length) return null; const c = it.chains[0].p, n = c.length;
+     const c2 = it.chains[1] ? it.chains[1].p : null;
+@@ -568,7 +581,7 @@
+   const groupKids = T.group.children.length;
+   T.dispose();
+   out.tethers = { first, flash, later, gone, back, bad, groupKids, after: T.group.children.length, inScene: !!T.group.parent, items: T.items.size, crowns, G,
+-    crowdHid, crowdBack };
++    crowdHid, crowdBack, fil };
+ } catch (e) { out.tethersError = String(e && e.stack || e); }
+ 
+ // ================================================================== every effect, with and without sound
+@@ -743,6 +756,10 @@
+         check(n.get("tow-tether") == 3 and n.get("feed-tube") == 2 and n.get("crown-cable") == 5 and n.get("memory-filament") == 10 and "memory-needle" not in n,
+               "three tow tethers, two feed tubes, two crown cables to the loom, one to the axle, one each to the stair's and the galley's "
+               "sockets, ten contact filaments on the memory loom and no needle (%s)" % n)
++        fl = T["fil"]
++        check(fl["n"] == 10 and fl["off"] < 0.005 and fl["deep"] <= 0.05 and fl["waiting"] == 0,
++              "the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has "
++              "not come down onto her (audit D4) (%s)" % fl)
+         cw, g0 = T["crowns"], T["G"]
+         st, ro = cw.get("stair"), cw.get("rower")
+         # the stair (anchor 16,G,8 facing +x: local x runs along +z): the socket over her stall - at y G+2.1, 0.6 m in front

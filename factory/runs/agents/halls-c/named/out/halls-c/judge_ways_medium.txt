@@ -1,0 +1,54 @@
+mix: both kept in js/hollow/index.js (B)
+mix: both kept in js/hollow/index.js (ways3)
+halls-c node rc=1 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/130501_14665_node.lo
+== medium harvest 1234 rot 0: kept places {"head":17956,"part":372,"device":103,"body":118,"reach":386,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"way":1233,"sight":200,"ms":579}
+   rails: 10 rack, 1243 m (the plan message)
+   81 meshes built in 8323 ms; vertices a deck [5316,59061,51576,37464] (at most 120000)
+     choir_crown          3 draws    30766 tris    9578 vertices
+     landing_d1           7 draws    27808 tris   10270 vertices
+     landing_d2           6 draws    27546 tris   10769 vertices
+     shelf_n              8 draws    25848 tris    7862 vertices
+     atelier_hands_door   2 draws    25474 tris   18216 vertices
+     landing_d3           4 draws    25250 tris    7982 vertices
+     shelf_s              8 draws    25126 tris    7602 vertices
+     throat_d3            7 draws    24370 tris    4170 vertices
+     throat_d2            7 draws    23234 tris    3952 vertices
+     arbour_alcove1       2 draws    21554 tris   15446 vertices
+     column_core          4 draws    10988 tris    7096 vertices
+     stair_d1d2_w         2 draws     9290 tris    6269 vertices
+     stair_d1d2_se        2 draws     8912 tris    6018 vertices
+     stair_d2d3_w         2 draws     8902 tris    5968 vertices
+     stair_d2d3_se        2 draws     8748 tris    5863 vertices
+     light_shaft          2 draws     8212 tris    4964 vertices
+     masks_stair          2 draws     7922 tris    5316 vertices
+     paddock              3 draws     6938 tris    4890 vertices
+     atelier_door         2 draws     5930 tris    4302 vertices
+     bell_well            2 draws     4866 tris    3352 vertices
+     ramp                 2 draws     3416 tris    2290 vertices
+     vestibule            2 draws     1828 tris    1242 vertices
+   the busiest view: {"draws":{"hall":"landing_d2","draws":35,"tris":151108,"verts":84313},"tris":{"hall":"landing_d2","draws":35,"tris":151108,"verts":84313},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   REFUSED: 398 of 243553 vertices and 335728 faces in a kept place (2188 ms)
+     shelf_n, device: 124 - of censer:2 124
+         shelf_n:lit 124: vertex [4.5,-6.7,13.45] in censer:2; vertex [4.62,-6.63,13.45] in censer:2; vertex [4.58,-6.52,13.45] in censer:2
+     landing_d2, part: 84 - of throatway:3 84
+         landing_d2:lit:pier 19: vertex [31.35,-24.63,26.07] in throatway:3; vertex [31.28,-24.63,26.05] in throatway:3; vertex [31.3,-24.97,26.19] in throatway:3
+         landing_d2:lit 65: vertex [31.45,-24.79,26.14] in throatway:3; vertex [31.5,-24.83,26.1] in throatway:3; vertex [31.5,-24.97,26.1] in throatway:3
+     landing_d1, device: 80 - of lung:1 80
+         landing_d1:lit 80: vertex [34.1,-11.98,31.93] in lung:1; vertex [34.1,-11.98,31.93] in lung:1; vertex [33.91,-11.92,32.16] in lung:1
+     landing_d3, part: 52 - of throatway:4 52
+         landing_d3:lit 52: vertex [31.35,-35.63,26.07] in throatway:4; vertex [31.28,-35.63,26.05] in throatway:4; vertex [31.3,-35.97,26.19] in throatway:4
+     column_core, part: 16 - of throatway:3 8, throatway:4 8
+         column_core:vein:2 10: vertex [31.19,-23.63,26.49] in throatway:3; vertex [31.18,-23.63,26.52] in throatway:3; vertex [31.14,-23.63,26.51] in throatway:3
+         column_core:glowSoft 5: vertex [31.45,-23.8,26.61] in throatway:3; face [31.03,-24.88,26.47] in throatway:3; face [31.01,-24.88,26.47] in throatway:3
+         column_core:haze 1: face [32.01,-34,27.36] in throatway:4
+     column_core, device: 31 - of lung:1 19, inmost:1 11, palate:2 1
+         column_core:glowSoft 4: vertex [33.39,-12.2,31.45] in lung:1; vertex [26.61,-12.2,31.45] in lung:1; vertex [26.61,-12.2,28.55] in lung:1
+         column_core:haze 27: vertex [34.5,-12,32.6] in lung:1; vertex [25.5,-12,27.4] in lung:1; vertex [25.5,-12,32.6] in lung:1
+     paddock, device: 6 - of drover:1 6
+         paddock:haze 6: face [30.08,-8.71,50.02] in drover:1; face [28.18,-8.71,49.44] in drover:1; face [30.02,-8.71,50.08] in drover:1
+     light_shaft, device: 4 - of drover:1 4
+         light_shaft:glowSoft 4: vertex [30.92,-7.1,50.39] in drover:1; vertex [29.08,-7.1,49.61] in drover:1; vertex [29.61,-7.1,50.92] in drover:1
+     throat_d3, way: 1 - of a wheel of way d3.ring 1
+         throat_d3:lit:haunch 1: face [3.22,-31.3,27.45] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":27},"atelier_hands_door":{"pipe":77},"column_core":{"pipe":2},"landing_d1":{"pipe":150},"landing_d2":{"pipe":267},"landing_d3":{"pipe":234},"throat_d3":{"pipe":37}})

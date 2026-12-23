@@ -1,0 +1,24 @@
+# hrun halls-a timed 1500 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/b5c.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T11:42:02+00:00
+# start 2026-12-23T11:42:02+00:00 on heavy01
+== base fc cap fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_fc.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_base.json
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+coil_long {"cpu_ms":199,"min":193,"draws":196,"tris":636643,"mean":0.082}
+z_wall_1m {"cpu_ms":104,"min":95,"draws":156,"tris":652639,"mean":0.102}
+d1_column_in {"cpu_ms":412,"min":407,"draws":295,"tris":892403,"mean":0.098}
+== s7 fc cap fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_fc.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_s7.json
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+coil_long {"cpu_ms":315,"min":236,"draws":196,"tris":636963,"mean":0.148}
+z_wall_1m {"cpu_ms":139,"min":124,"draws":156,"tris":652959,"mean":0.09}
+d1_column_in {"cpu_ms":497,"min":484,"draws":295,"tris":892723,"mean":0.139}
+== base fc town fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_town_base.json
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+town_day {"cpu_ms":116,"min":113,"draws":77,"tris":259924,"mean":0.424}
+town_night {"cpu_ms":105,"min":96,"draws":77,"tris":259930,"mean":0.244}
+town_air {"cpu_ms":117,"min":102,"draws":77,"tris":259850,"mean":0.354}
+== s7 fc town fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_town_s7.json
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+town_day {"cpu_ms":127,"min":101,"draws":77,"tris":259924,"mean":0.424}
+town_night {"cpu_ms":78,"min":74,"draws":77,"tris":259930,"mean":0.244}
+town_air {"cpu_ms":128,"min":113,"draws":77,"tris":259850,"mean":0.354}
+# rc=0  339s (after 0s in the queue)

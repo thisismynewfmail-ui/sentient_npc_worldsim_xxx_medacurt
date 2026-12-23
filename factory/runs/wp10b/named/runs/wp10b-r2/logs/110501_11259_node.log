@@ -1,0 +1,15 @@
+# hrun wp10b-r2 browser 1500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/serve.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/jobs1.json --trees base,trunk,f2a,f2b,f2c,c1 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/pics/r1 --port 8941 --w 1300 --h 1100
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T11:05:02+00:00
+# start 2026-12-23T11:11:29+00:00 on browser3
+flesh_day {"errs":[],"gl":0} 12898ms
+flesh_hall {"errs":[],"gl":0} 3632ms
+cart_hall {"errs":[],"gl":0} 7896ms
+cart_day {"errs":[],"gl":0} 3757ms
+wall_hall {"errs":[],"gl":0} 5905ms
+wall_day {"errs":[],"gl":0} 4609ms
+relief_hall {"errs":[],"gl":0} 4269ms
+relief_day {"errs":[],"gl":0} 2647ms
+ends {"errs":[],"gl":0} 4873ms
+shine {"flesh | base":{"median":0.1069,"p99":0.2462,"ratio99":2.3,"p999":0.3788,"ratio999":3.5,"rgb":[1,0.79,0.68]},"cart | base":{"median":0.1263,"p99":0.5576,"ratio99":4.4,"p999":0.6547,"ratio999":5.2,"rgb":[1,1.33,1.06]},"chitin | base":{"median":0.1037,"p99":0.2962,"ratio99":2.9,"p999":0.5467,"ratio999":5.3,"rgb":[1,1.44,1.12]},"bone | base":{"median":0.1262,"p99":0.5297,"ratio99":4.2,"p999":0.6229,"ratio999":4.9,"rgb":[1,1.25,0.87]},"flesh | trunk":{"median":0.1275,"p99":0.4326,"ratio99":3.4,"p999":0.9429,"ratio999":7.4,"rgb":[1,0.91,0.8]},"cart | trunk":{"median":0.1662,"p99":0.6323,"ratio99":3.8,"p999":0.7949,"ratio999":4.8,"rgb":[1,1.17,1.03]},"chitin | trunk":{"median":0.1251,"p99":0.3512 23449ms
+console problems: none
+# rc=0  86s (after 387s in the queue)

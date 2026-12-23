@@ -1,0 +1,55 @@
+diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -676,7 +676,7 @@
+ const HALO_PX = 6.85;          // the ring's radius in her head's skin pixels (the hair cap's half diagonal is 6.08)
+ const HALO_UP = 8.7;           // its height over the head's base, skin pixels (the head is 8 tall, the hair cap's top 8.2)
+ const POD = [[0, 0.02], [0.04, 0.0], [0.085, -0.06], [0.1, -0.13], [0.085, -0.2], [0.045, -0.245], [0, -0.26]];   // the vine's pod (lathe profile)
+-const HALO_REST = [0, 2.04, 0.4];   // its place over the empty chair (local metres): its lowest point 0.1 m over the tallest head
++const HALO_REST = [0, 2.2, 0.4];   // its place over the empty chair (local metres): its lowest point 0.1 m over the tallest head
+ const HALO_R0 = 0.42;          // ... and its radius there: wider than any target ring (0.32-0.41 m), so it only ever narrows onto her
+ const MEM_KN = [0, 2.27, 0.36];     // the knuckle its arms hang from, over her head's middle
+ // where the three arms hold the ring: before her brow and to the back on either side (none straight back: the stalk is there)
+@@ -760,7 +760,7 @@
+     // the halo: over her crown, fitted to her head (in her head's frame: the ring round it, just above the hair), or at
+     // rest over the empty chair (above every head, wider than any ring: put in, she has it come down onto her head, and
+     // narrow to it, never pass through it); eased (0.4 s), never a jump
+-    const m = D._model(e);
++    const m0 = D._model(e), m = m0 && (!e.snaps || e.holdM === m0) ? m0 : null;
+     const wantP = D._v[8], wantQ = D._q2;
+     let wantR = HALO_R0;
+     if (m && f.full) {
+@@ -778,12 +778,15 @@
+     // (eased by hand - the turn the short way round, normalised: no numbers handed to three's lerp and slerp)
+     const hp = v.haloP, hq = v.haloQ;
+     hp.x += (wantP.x - hp.x) * ea; hp.y += (wantP.y - hp.y) * ea; hp.z += (wantP.z - hp.z) * ea;
++    if (m && f.full && hp.y < wantP.y) hp.y = wantP.y;
+     let bx = wantQ.x, by = wantQ.y, bz = wantQ.z, bw = wantQ.w;
+     if (hq.x * bx + hq.y * by + hq.z * bz + hq.w * bw < 0) { bx = -bx; by = -by; bz = -bz; bw = -bw; }
+     const qx = hq.x + (bx - hq.x) * ea, qy = hq.y + (by - hq.y) * ea, qz = hq.z + (bz - hq.z) * ea, qw = hq.w + (bw - hq.w) * ea;
+     const iq = 1 / (Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1);
+     hq.x = qx * iq; hq.y = qy * iq; hq.z = qz * iq; hq.w = qw * iq;
+     v.haloR += (wantR - v.haloR) * ea;
++    const hdx = hp.x - wantP.x, hdy = hp.y - wantP.y, hdz = hp.z - wantP.z;
++    const onHer = !!(m && f.full) && hdx * hdx + hdy * hdy + hdz * hdz < 0.0036;
+     v.halo.position.copy(v.haloP); v.halo.quaternion.copy(v.haloQ); v.halo.scale.setScalar(v.haloR);
+     v.haloW.copy(v.haloP); D._toWorld(dev, v.haloW);
+     v.haloUp.set(0, 1, 0).applyQuaternion(v.haloQ); D._toWorldDir(dev, v.haloUp);
+@@ -794,7 +797,7 @@
+       const rp = D._v[10].copy(HALO_RING[i]).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
+       v.arms.set(i, kn, rp, 0.03, 0.012);
+     }
+-    if (!f.full || !m) v.arms.hide(3);
++    if (!onHer) v.arms.hide(3);
+     v.armsSet = true;
+     v.cloud.visible = f.full || sm.on > 0.05;
+     if (f.full) D._stepCloud(v.pts, f, 0.42, 0.22, sm);
+@@ -812,7 +815,7 @@
+       D._face(p, v.cloud, f.cam);
+       p.userData.dv.uI += glowStep((0.85 * sm.on * dev.pwK * (0.85 + 0.15 * Math.sin(f.t * 0.9 + i))) - p.userData.dv.uI);
+     }
+-    const mm = f.full && m;
++    const mm = onHer && m;
+     v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = !!mm;
+     if (!mm) { v.arms.commit(); return; }
+     const q = D._q;

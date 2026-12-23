@@ -1,0 +1,151 @@
+# hrun halls-t light 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/j6.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T11:19:22+00:00
+# start 2026-12-23T11:25:32+00:00 on light6
+== B high
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":764}
+   187 meshes built in 12596 ms; vertices a deck [0,91274,99092,110301] (at most 120000)
+     sanguine            23 draws   116014 tris   29362 vertices
+     coil_hall           10 draws    97712 tris   12229 vertices
+     loom_hall           12 draws    49404 tris   13687 vertices
+     warm_gallery         7 draws    40004 tris    9755 vertices
+     arbour_alcove1       2 draws    37154 tris   25109 vertices
+     recovery            13 draws    35596 tris   11913 vertices
+     night_ward           5 draws    34648 tris    7988 vertices
+     well_hall            7 draws    30072 tris    8893 vertices
+     atelier_hands_door   1 draws    27996 tris   21478 vertices
+     hub                  5 draws    27510 tris    8565 vertices
+     atelier_door         1 draws    27406 tris   21810 vertices
+     lower_ward           6 draws    26122 tris    6649 vertices
+     flight_works         5 draws    25184 tris   12948 vertices
+     galley_hall          7 draws    22586 tris    9714 vertices
+     cognition_vault      6 draws    21295 tris    5229 vertices
+     atelier             10 draws    20812 tris    9557 vertices
+     gut_annex            4 draws    19126 tris    4951 vertices
+     intake              10 draws    18826 tris   11842 vertices
+     tally_room           5 draws    18352 tris    2939 vertices
+     racks                5 draws    17396 tris    7000 vertices
+     mill_hall            5 draws    16864 tris    8452 vertices
+     mending_hall         4 draws    16524 tris    6124 vertices
+     lavage_lane          4 draws    14430 tris    6266 vertices
+     pens_d1              5 draws    14148 tris    4077 vertices
+     deep_rock            7 draws    13938 tris    8408 vertices
+     mill_gallery         4 draws    13308 tris    4951 vertices
+     quarters_d3          5 draws    11188 tris    5676 vertices
+     keepers_hall         3 draws     9328 tris    5906 vertices
+     wright_studio        3 draws     8876 tris    4830 vertices
+     atelier_hands        2 draws     4558 tris    3995 vertices
+     vault_hall           1 draws      452 tris     364 vertices
+   the busiest view: {"draws":{"hall":"landing_d2","draws":46,"tris":263386,"verts":123004},"tris":{"hall":"landing_d2","draws":46,"tris":263386,"verts":123004},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   build slices (ms a frame): {"frames":257,"p50":3.09,"p90":6.95,"p99":13.31,"most":17.39}; the first time, the code cold: {"frames":244,"p50":3.21,"p90":8.26,"p99":19,"most":19.72}
+   a frame standing still: {"bytes":44.6,"ms":0.0041,"who":["update halls.js:311 40"],"walking":{"bytes":40,"ms":0.0042,"culling":5.1}}
+   freed: {"made":187,"kept":0,"undisposed":0,"again":163,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 30 of 640830 vertices and 836829 faces in a kept place (5308 ms)
+     recovery, part: 10 - of cradle:3 4, cradle:2 3, cradle:1 3
+         recovery:lit 10: vertex [40.96,-18.19,63.63] in cradle:3; vertex [40.96,-18.27,63.69] in cradle:3; vertex [40.04,-18.19,63.63] in cradle:3
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.26]; vertex [-1,-10.68,27.26]; vertex [-1,-10.68,27.26]
+     atelier_hands_door, head: 8
+         atelier_hands_door:lit 8: vertex [62,-33.26,34.26]; vertex [62,-33.16,34.26]; vertex [62,-33.16,34.26]
+     sanguine, body: 4 - of frame:2 1, frame:4 1, frame:6 1, frame:8 1
+         sanguine:glowSoft 4: face [74.68,-21.95,15.16] in frame:2; face [74.68,-21.95,21.16] in frame:4; face [74.68,-21.95,27.16] in frame:6
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"bay":1831},"atelier_door":{"bay":2076},"atelier_hands":{"bay":168},"atelier_hands_door":{"bay":766},"cognition_vault":{"bay":97},"coil_hall":{"pipe":8},"flight_works":{"bay":2225},"galley_hall":{"pipe":30},"hub":{"bay":1617},"lavage_lane":{"bay":1638},"lower_ward":{"pipe":10},"mill_gallery":{"bay":72},"mill_hall":{"bay":31,"pipe":12},"pens_d1":{"bay":574},"recovery":{"bay":13},"sanguine":{"pipe":199,"bay":3340},"tally_room":{"bay":1305},"warm_gallery":{"bay":958},"well_hall":{"pipe":1},"wright_studio":{"bay":5}})
+   said: hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+   said: dress root_hall: Cannot read properties of undefined (reading 'x')
+   junk, null: quiet, 0 meshes
+   junk, a string: quiet, 0 meshes
+   junk, no halls: quiet, 0 meshes
+   junk, no wells: quiet, 0 meshes
+   junk, no column: quiet, 0 meshes
+   junk, halls of junk: quiet, 0 meshes
+   junk, boxes turned round: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.distanceToSquared (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:40452)\n    at Jh.getPoint (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:516429)\n    at Jh.getPointAt (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/we
+   junk, boxes past every size: quiet, 0 meshes
+   junk, one cell halls: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.distanceToSquared (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:40452)\n    at Jh.getPoint (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:516429)\n    at Jh.getPointAt (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/we
+   junk, halls moved into the rock: BAD {"threw":null,"warns":["hollow halls dress gut_annex: TypeError: Cannot read properties of undefined (reading 'u0')\n    at walls (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-judge-jLU7Iy/js/hollow/halls_rooms.js:122:23)\n    at walls.next (<anonymous>)\n    at gutAnnex (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-judge-jLU7Iy/js/hollow/halls_rooms.js:1163:97)\n    at gutAnnex.next (<anonymous>)\n    at Halls._dress (file:///tmp/claude-0/
+   junk, decks as words: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.distanceToSquared (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:40452)\n    at Jh.getPoint (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:516429)\n    at Jh.getPointAt (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/we
+   junk, runs of junk: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.distanceToSquared (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:40452)\n    at Jh.getPoint (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:516429)\n    at Jh.getPointAt (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/we
+   junk, a column a mile off: quiet, 0 meshes
+   junk, a surface that is no number: quiet, 0 meshes
+   junk, rot of junk: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.distanceToSquared (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:40452)\n    at Jh.getPoint (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/web/lib/three.module.min.js:6:516429)\n    at Jh.getPointAt (file:///home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2/we
+   junk, five hundred halls of one name: quiet, 1 meshes
+   junk, no chunk there: quiet, 0 meshes
+   junk, every other chunk there: quiet, 5 meshes
+   junk, every block dug out: quiet, 48 meshes
+   the light rule, 449 m on foot through 7 halls in 89.8 s: world.uHiveLive 0.02 (part 2, 8 s) 0.17Hz, world.uHivePw 0.02 (part 0, 8 s) 0.17Hz, arbour_alcove1:lit.uGlowI 0.0192 0.17Hz, atelier_door:lit.uGlowI 0.8242 (part 0, 47.45 s) 0.17Hz, atelier_hands_door:lit.uGlowI 0.828 (part 0, 10.07 s) 0.17Hz, flight_works:lit.uGlowI 0.7667 (part 0, 47.9 s) 0.17Hz, flight_works:lit:hull0.uGlowI 0.7667 (part 0, 47.9 s) 0.17Hz, flight_works:lit:hull1.uGlowI 0.7667 (part 0, 47.9 s) 0.17Hz, flight_works:lit:hook.uGlowI 0.7667 (part 0, 47.9 s) 0.17Hz, gut_annex:lit.uGlowI 0.828 (part 0, 10.07 s) 0.17Hz, gut_annex:lit:pil.uGlowI 0.828 (part 0, 10.07 s) 0.17Hz, gut_annex:lit:bay0.uGlowI 0.828 (part 0, 10.07 s) 0.17Hz, intake:lit.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:ringa.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:ringb.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:skin.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:door0.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:pil.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:bay0.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, intake:lit:lamp.uGlowI 0.8242 (part 0, 47.25 s) 0.17Hz, lower_ward:lit.uGlowI 0.828 (part 0, 10.52 s) 0.17Hz, lower_ward:lit:arch.uGlowI 0.828 (part 0, 10.52 s) 0.17Hz, lower_ward:lit:duct.uGlowI 0.828 (part 0, 10.52 s) 0.17Hz, lower_ward:lit:hose.uGlowI 0.828 (part 0, 10.52 s) 0.17Hz, lower_ward:lit:pil.uGlowI 0.828 (part 0, 10.52 s) 0.17Hz, mill_gallery:lit.uGlowI 0.92 (part 0, 19.32 s) 0.17Hz, mill_gallery:lit:arch.uGlowI 0.92 (part 0, 19.32 s) 0.17Hz, mill_gallery:lit:pil.uGlowI 0.92 (part 0, 19.32 s) 0.17Hz, mill_hall:lit.uGlowI 0.828 (part 0, 10.28 s) 0.17Hz, mill_hall:lit:pil.uGlowI 0.828 (part 0, 10.28 s) 0.17Hz, mill_hall:lit:bay0.uGlowI 0.828 (part 0, 10.28 s) 0.17Hz, mill_hall:lit:cog.uGlowI 0.828 (part 0, 10.28 s) 0.17Hz, recovery:lit.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:arch.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:canopy.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:door1.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:door2.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:pil.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:bay0.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:bay1.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, recovery:lit:lamp.uGlowI 0.828 (part 0, 11.4 s) 0.17Hz, sanguine:fluid:red.uI 0.1001 (part 0, 8.3 s) 0.17Hz, sanguine:fluid:amber.uI 0.091 (part 0, 8.3 s) 0.17Hz, sanguine:lit.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:shell.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:loom.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:claw.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:arm.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:pier.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:soffit.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:arcade.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:pil.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:bay0.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:bay1.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:arch.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:vert.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:band.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:knuckle.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:stud.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:plate.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:flank.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz, sanguine:lit:lamp.uGlowI 0.1821 (part 0, 8.3 s) 0.17Hz
+   said: hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+== rc 1
+== B low
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":1139}
+   250 meshes built in 20639 ms; vertices a deck [0,57272,56956,55852] (at most 120000)
+     sanguine            20 draws    61220 tris   17438 vertices
+     coil_hall           17 draws    47146 tris    6404 vertices
+     loom_hall           14 draws    33752 tris    6823 vertices
+     arbour_alcove1       2 draws    22714 tris   15885 vertices
+     atelier_hands_door   1 draws    20174 tris   14186 vertices
+     recovery            13 draws    19538 tris    8615 vertices
+     hub                  5 draws    18280 tris    7083 vertices
+     night_ward           7 draws    18252 tris    3024 vertices
+     atelier_door         1 draws    18066 tris   13837 vertices
+     well_hall           15 draws    17622 tris    4440 vertices
+     galley_hall         13 draws    15990 tris    4479 vertices
+     intake              10 draws    15948 tris   10649 vertices
+     warm_gallery        10 draws    14226 tris    3947 vertices
+     lower_ward           8 draws    13634 tris    2921 vertices
+     flight_works         5 draws    13106 tris    8213 vertices
+     cognition_vault      6 draws    12437 tris    2646 vertices
+     mill_hall            9 draws    12224 tris    3464 vertices
+     lavage_lane          7 draws    12100 tris    3159 vertices
+     racks               11 draws    11216 tris    3426 vertices
+     mill_gallery         8 draws    11010 tris    2951 vertices
+     atelier             10 draws    10870 tris    4334 vertices
+     pens_d1              6 draws     9096 tris    1798 vertices
+     tally_room           6 draws     8844 tris    1294 vertices
+     gut_annex            5 draws     7978 tris    2394 vertices
+     quarters_d3          8 draws     7730 tris    3388 vertices
+     deep_rock            7 draws     7464 tris    3550 vertices
+     mending_hall         6 draws     7228 tris    2553 vertices
+     keepers_hall         7 draws     6724 tris    3199 vertices
+     wright_studio        8 draws     5594 tris    2290 vertices
+     atelier_hands        4 draws     3124 tris    1410 vertices
+     vault_hall           1 draws      332 tris     280 vertices
+   the busiest view: {"draws":{"hall":"landing_d2","draws":48,"tris":158324,"verts":77853},"tris":{"hall":"landing_d2","draws":48,"tris":158324,"verts":77853},"limit":{"draws":13,"tris":66667,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   a frame standing still: {"bytes":4.6,"ms":0.0028,"walking":{"bytes":0,"ms":0.0028,"culling":5.1}}
+   REFUSED: 28 of 373305 vertices and 483639 faces in a kept place (5089 ms)
+     recovery, part: 12 - of cradle:3 4, cradle:2 4, cradle:1 4
+         recovery:lit 12: vertex [40.96,-18.19,63.63] in cradle:3; vertex [40.96,-18.27,63.69] in cradle:3; vertex [40.04,-18.19,63.63] in cradle:3
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.26]; vertex [-1,-10.68,27.26]; vertex [-1,-10.68,27.26]
+     atelier_hands_door, head: 8
+         atelier_hands_door:lit 8: vertex [62,-33.26,34.26]; vertex [62,-33.16,34.26]; vertex [62,-33.16,34.26]
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"bay":1157},"atelier_door":{"bay":1566},"atelier_hands":{"bay":40},"atelier_hands_door":{"bay":318},"cognition_vault":{"bay":40},"coil_hall":{"pipe":8},"flight_works":{"bay":1856},"galley_hall":{"pipe":6},"hub":{"bay":1116},"lavage_lane":{"bay":1638},"lower_ward":{"pipe":3},"mill_gallery":{"bay":57},"mill_hall":{"pipe":6},"pens_d1":{"bay":342},"sanguine":{"pipe":118,"bay":1753},"tally_room":{"bay":749},"warm_gallery":{"bay":304},"well_hall":{"pipe":1},"wright_studio":{"bay":2}})
+   said: hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+   said: dress root_hall: Cannot read properties of undefined (reading 'x')
+== rc 1
+== A
+(no web/js/hollow/halls.js in this checkout)
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":1103}
+   no part to judge
+   a frame of the mood standing still: {"bytes":133.1,"ms":0.0004,"who":["_motes mood.js:365 97","_write mood.js:331 34"],"walking":{"bytes":159.7,"ms":0.0004,"culling":5.1}}
+   junk, null: quiet, 0 meshes
+   junk, a string: quiet, 0 meshes
+   junk, no halls: quiet, 0 meshes
+   junk, no wells: quiet, 0 meshes
+   junk, no column: quiet, 0 meshes
+   junk, halls of junk: quiet, 0 meshes
+   junk, boxes turned round: quiet, 0 meshes
+   junk, boxes past every size: quiet, 0 meshes
+   junk, one cell halls: quiet, 0 meshes
+   junk, halls moved into the rock: quiet, 0 meshes
+   junk, decks as words: quiet, 0 meshes
+   junk, runs of junk: quiet, 0 meshes
+   junk, a column a mile off: quiet, 0 meshes
+   junk, a surface that is no number: quiet, 0 meshes
+   junk, rot of junk: quiet, 0 meshes
+   junk, five hundred halls of one name: quiet, 0 meshes
+   junk, no chunk there: quiet, 0 meshes
+   junk, every other chunk there: quiet, 0 meshes
+   junk, every block dug out: quiet, 0 meshes
+   the light rule, 449 m on foot through 7 halls in 89.8 s: world.uHiveLive 0.02 (part 2, 8 s) 0.17Hz, world.uHivePw 0.02 (part 0, 8 s) 0.17Hz, world.uMoodA 0.0039 0.33Hz, world.uMoodP 0.0133 0.17Hz, world.uMoodC 0.0167 0Hz, hub.uHaze 0.0001 0Hz, hub.uFogColor 0.0039 0.33Hz
+== rc 0
+# rc=0  214s (after 370s in the queue)

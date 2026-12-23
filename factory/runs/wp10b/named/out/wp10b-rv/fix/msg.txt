@@ -1,0 +1,19 @@
+Hollow parts: no vertebra and no rib heavier than WP-10's at any quality, however small the cage (WP-10b post-merge fix, finding 6)
+
+The library said so and the suite checked it at the two qualities 1 and 0.45
+only; between them, where the kinds ask (0.3 to 0.7), a vertebra cost up to
+8 % more than WP-10's, the default cage 9 %, a cage without its spine 25 %, a
+tiny one a third.
+
+The vertebra's body takes as many sides as WP-10's triangles pay for. ribBand
+takes a bound (most: [sides, bands], a capped tube's cost): its rings give way
+first, then its sides; ribCage passes each rib the round rib's it replaces.
+Same places, sizes and reach; the cage's default falls from 5442 to 5280
+vertices.
+
+The suite sweeps 36 qualities from 0.3 to 1 for a vertebra, a spar and the
+ribs of the standard cage, of a small and of a tiny one (red with either bound
+taken away). Outside it: 34 forms, 0.1 to 1.5: none heavier anywhere.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx

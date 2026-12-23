@@ -1,0 +1,21 @@
+loom_hall          draws  14 tris  60780 verts  17383 inst 16 cut 42 cpu 44 step 4.1  {"1"
+    glowSoft:fan           v 4 x 2 tris 4
+    glowSoft               v 1218 x 1 tris 1138
+    glowSoft:door0         v 33 x 1 tris 24
+    glowSoft:bay1          v 8 x 11 tris 66
+    lit                    v 11848 x 1 tris 15782
+    lit:arch               v 1118 x 7 tris 12208
+    lit:harp               v 501 x 14 tris 5712
+    lit:fan                v 764 x 2 tris 2048
+    lit:door0              v 583 x 1 tris 772
+    lit:pil                v 213 x 37 tris 11248
+    lit:bay0               v 424 x 10 tris 4500
+    lit:bay1               v 154 x 11 tris 924
+    lit:bay2               v 424 x 9 tris 4050
+    lit:lamp               v 91 x 16 tris 2304
+lower_ward         draws   6 tris  23554 verts   6578 inst 0 cut 9 cpu 15 step 1.5  {"3":2
+    glowSoft               v 401 x 1 tris 362
+    lit                    v 4545 x 1 tris 6564
+    lit:arch               v 477 x 7 tris 5264
+    lit:duct               v 490 x 4 tris 3240
+    lit:hose               v 386 x 6 tris 3564

@@ -1,0 +1,7 @@
+hash 2 fac sample 1
+wp13-alx-fac test_hollow_aliens rc=1 205s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-alx-fac/logs/042357_28015_test_hollow_aliens.log
+    FAIL by a Seeker's own sight (memory, n1007)
+    FAIL and she is held again (loose)
+hash 2 fac sample 2
+wp13-alx-fac test_hollow_aliens rc=0 301s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-alx-fac/logs/042722_28964_test_hollow_aliens.log
+DONE

@@ -1,0 +1,19 @@
+# hrun wp13-vm heavy 1200 :: python3 -B tests/test_hollow_saves.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged  root /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged  start 2026-12-19T03:01:24+00:00
+ok   the fixture holds v1 hives only (1; no gen)
+ok   the fixture holds women in devices (16)
+ok   the fixture holds one woman with the old Maw's scar (['n1451'])
+ok   the old save loads (done)
+ok   every hive is back, still v1 (no gen): ['h1']
+ok   every device record is back
+ok   every held woman is in her place after the load (16 of 16)
+ok   the old records carry none of the framework v2 records (['proc'])
+ok   an old record's tile is read as it is (published keys only) and its geometry made from its bodies
+ok   the held women in the world: a session end on their first touch, ahead of the load - never 0 (16 live, 4 with a time cap: [2379.9, 2379.9, 29.9, 29.9])
+ok   nobody is rotated by the load: after 10 s 0 of 16 held women let go (only the Cantor's own decisions may move one: [])
+ok   the old scar reads faded: no glow, no snapshot mark (in the world, scar)
+ok   the first write migrates the record: a transfer into an old record writes its looks (a:ecc8a9:342216:2:1a4a2a:1:1a4a2a:1:e070a0:165:0:11825)
+ok   every hold names a hive that exists
+
+0 failure(s)  (9.8 s)
+# rc=0  304s

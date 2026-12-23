@@ -1,0 +1,5 @@
+base|town_base|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360
+s1|town_s1|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360
+s1|i1|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_a.json --size 960x540 --frames 40
+s1|i1h|cap|--halls sanguine,choir_crown,lavage_lane,landing_d1,shelf_n --size 960x540 --frames 40
+s1|i1v1|v1|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_v1a.json --size 960x540 --frames 40

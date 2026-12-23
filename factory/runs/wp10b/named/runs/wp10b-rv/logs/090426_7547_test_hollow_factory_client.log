@@ -1,0 +1,2 @@
+# hrun wp10b-rv timed 300 :: python3 -B tests/test_hollow_factory_client.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:04:26+00:00

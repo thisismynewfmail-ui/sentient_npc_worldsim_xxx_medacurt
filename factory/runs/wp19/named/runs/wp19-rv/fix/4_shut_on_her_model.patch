@@ -1,0 +1,20 @@
+--- a/web/js/hollow/poses.js
++++ b/web/js/hollow/poses.js
+@@ -473,7 +473,7 @@
+           o.lids = fin(ey) ? (ey < 0 ? 0 : ey > 1 ? 1 : ey) : md.lids;
+           m.poseBroken = k;
+           def = null;
+-        } else m.poseBroken = null;
++        } else { m.poseBroken = null; if (def.shut) shutFace(o, o.expr || (s && s.expr)); }
+       } else {
+         // a kind this browser does not know yet: standing still, arms at the sides
+         stand(p); arms(p, 0.08, 0.1); o.follow = true;
+@@ -491,7 +491,7 @@
+     const q = Math.sin(t * 57 + ph) * 0.02 * md.tremble;
+     p.chestX = (p.chestX || 0) + q * 0.5; p.elL = (p.elL || 0) + q; p.elR = (p.elR || 0) - q;
+   }
+-  if (md.hum && !o.expr && k !== 'berth') o.expr = HUMMING_07;
++  if (md.hum && !o.expr && k !== 'berth' && !(def && def.shut)) o.expr = HUMMING_07;
+   return o;
+ }
+ 

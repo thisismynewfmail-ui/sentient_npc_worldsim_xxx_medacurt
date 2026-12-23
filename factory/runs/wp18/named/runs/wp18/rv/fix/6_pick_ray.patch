@@ -1,0 +1,14 @@
+diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -2506,8 +2506,8 @@
+   // the anchor of the nearest built device whose pick boxes the ray meets within `max` metres (big, high or hanging
+   // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor)
+   pickDevice(ray, max = 7) {
+-    if (!ray || !ray.origin || !ray.direction) return null;
+-    const o = ray.origin, d = ray.direction, L = this._list;
++    if (!ray || !ray.origin || !(ray.direction || ray.dir)) return null;   // (THREE's ray, or player.js's own { origin, dir })
++    const o = ray.origin, d = ray.direction || ray.dir, L = this._list;
+     let best = null, bt = max;
+     for (let i = 0; i < L.length; i++) {
+       const dev = L[i], B = dev.K.pick;

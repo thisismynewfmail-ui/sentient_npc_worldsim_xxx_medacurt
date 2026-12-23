@@ -1,0 +1,25 @@
+# hrun halls-a light 900 :: node --max-old-space-size=1100 --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/shoot.mjs --place /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/hive2.bin --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap/data.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/before --size 960x540 --halls landing_d1,hub,paddock,shelf_n,flight_works,vestibule,sanguine,choir_crown,warm_gallery,recovery,coil_hall,well_hall,night_ward,loom_hall,lavage_lane,throat_d2
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T09:50:27+00:00
+# start 2026-12-23T09:50:52+00:00 on light1
+atlas 644 6.0s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 8.2s
+landing_d1 {"mean":0.1,"p5":0.012,"p50":0.055,"p95":0.302,"sat":0.352,"draws":255,"tris":908829,"programs":57,"ms":[7133,7113],"err":0}
+hub {"mean":0.056,"p5":0.008,"p50":0.039,"p95":0.157,"sat":0.349,"draws":207,"tris":593012,"programs":57,"ms":[510,1317],"err":0}
+paddock {"mean":0.091,"p5":0.02,"p50":0.067,"p95":0.263,"sat":0.323,"draws":240,"tris":884421,"programs":57,"ms":[572,994],"err":0}
+shelf_n {"mean":0.043,"p5":0.004,"p50":0.031,"p95":0.114,"sat":0.356,"draws":304,"tris":664432,"programs":58,"ms":[326,1043],"err":0}
+flight_works {"mean":0.063,"p5":0.008,"p50":0.035,"p95":0.208,"sat":0.341,"draws":225,"tris":881174,"programs":58,"ms":[219,1208],"err":0}
+vestibule {"mean":0.083,"p5":0.008,"p50":0.043,"p95":0.263,"sat":0.403,"draws":246,"tris":907036,"programs":58,"ms":[347,1218],"err":0}
+sanguine {"mean":0.064,"p5":0.008,"p50":0.043,"p95":0.204,"sat":0.343,"draws":215,"tris":704391,"programs":60,"ms":[979,1175],"err":0}
+choir_crown {"mean":0.076,"p5":0.008,"p50":0.043,"p95":0.239,"sat":0.402,"draws":196,"tris":706663,"programs":61,"ms":[484,2123],"err":0}
+warm_gallery {"mean":0.082,"p5":0.008,"p50":0.043,"p95":0.259,"sat":0.402,"draws":172,"tris":580939,"programs":61,"ms":[378,1098],"err":0}
+recovery {"mean":0.054,"p5":0.008,"p50":0.039,"p95":0.153,"sat":0.319,"draws":176,"tris":602803,"programs":61,"ms":[415,1163],"err":0}
+coil_hall {"mean":0.073,"p5":0.008,"p50":0.047,"p95":0.224,"sat":0.326,"draws":191,"tris":631900,"programs":62,"ms":[1298,1413],"err":0}
+well_hall {"mean":0.075,"p5":0.008,"p50":0.043,"p95":0.255,"sat":0.347,"draws":178,"tris":598293,"programs":62,"ms":[572,954],"err":0}
+night_ward {"mean":0.062,"p5":0.008,"p50":0.039,"p95":0.208,"sat":0.346,"draws":190,"tris":637527,"programs":63,"ms":[778,2544],"err":0}
+loom_hall {"mean":0.07,"p5":0.008,"p50":0.039,"p95":0.224,"sat":0.346,"draws":174,"tris":630542,"programs":64,"ms":[347,977],"err":0}
+lavage_lane {"mean":0.094,"p5":0.004,"p50":0.051,"p95":0.247,"sat":0.496,"draws":211,"tris":589374,"programs":64,"ms":[364,641],"err":0}
+throat_d2 {"mean":0.093,"p5":0.008,"p50":0.043,"p95":0.278,"sat":0.44,"draws":271,"tris":761107,"programs":64,"ms":[236,1164],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 63.1s
+# rc=0  63s (after 25s in the queue)

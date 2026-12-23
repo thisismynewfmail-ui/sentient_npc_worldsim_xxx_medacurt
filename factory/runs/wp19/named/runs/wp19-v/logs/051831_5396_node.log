@@ -1,0 +1,6 @@
+# hrun wp19-v browser 900 :: node tools/hollow_people_gallery.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp19-v/gallery --only holds,cradle
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  start 2026-12-18T05:18:31+00:00
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp19-v/gallery/hollow_cradle.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp19-v/gallery/hollow_holds.png
+browser console clean
+# rc=0  167s

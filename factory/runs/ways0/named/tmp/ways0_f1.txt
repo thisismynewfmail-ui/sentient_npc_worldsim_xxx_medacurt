@@ -1,0 +1,7 @@
+sentient/hollow/hive2/__init__.py
+sentient/hollow/hive2/ways.py
+sentient/hollow/hive_gen2.py
+sentient/hollow/manager.py
+sentient/hollow/ways_path.py
+tests/test_hollow_ways.py
+tests/ways_vectors.json

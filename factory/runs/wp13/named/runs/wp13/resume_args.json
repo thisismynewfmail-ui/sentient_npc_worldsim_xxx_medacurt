@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "items": [
+  {
+   "id": "wp13",
+   "title": "WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)",
+   "branch": "fp/wp13",
+   "merge": "f5c259a",
+   "focus": true,
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# hrun devkit light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:53:46+00:00
+# start 2026-12-23T09:55:09+00:00 on light2
+== care_st
+  care `damp` sets st.damp 0 -> 1                            ('ok', 'The tick sinks to a soft pat.')  st.damp now  1  (harsh: {'on': 'up'})
+== open_locks
+  align lock, right twice                                    ['ok', 'ok']  state  shut  record  {'t': 5000.0, 'by': 'p', 'lv': 0.0, 'fx': None, 'until': None, 'lk': ['pad']}
+  order lock, right twice                                    ['ok', 'not offered']  state  open  record  {'t': 5000.0, 'by': 'p', 'lv': 0.03, 'fx': 'stock_spoil:salt:tray', 'until': None, 'lk': ['toggles']}
+  ... after the hive found it (rekey)                        [2, 0, 1]  ->  [2, 0, 1]  state  shut  alarm 0.03
+  timing lock, right twice                                   ['ok', 'not offered']  state  open  record  {'t': 5000.0, 'by': 'p', 'lv': 0.03, 'fx': 'false_sum', 'until': None, 'lk': ['beat']}
+== rounding
+  200 ends lowered through DV.lower_end: later than asked    98
+== phrase_do
+[hollow] a panel verb refused on tk_phr (bad arg): 'speak' - and any more like it, counted in devices.REFUSED
+  phrase                                                     ('bad', 'That cannot be set so.')  do_speak ran  0  ahold.phrase_ev =  None
+== two_browsers
+  A sees tamper, B place 1 of held; offered to A only        ['cams', 'catch', 'cover', 'order', 'sigil', 'turn', 'wedge']
+  A answers wrong three times                                ['wrong', 'wrong', 'locked_out']  offered to B now:  False
+[hollow] a panel verb refused on demo (not offered): 'cover' - and any more like it, counted in devices.REFUSED
+  both hold `cover`; B a second verb; both let go            holding  holding  busy  |  ok  stale  The panel had changed: look again.
+== creative
+  creative: a jam                                            ('ok', 'The pendulum stops against the wedge and hangs there.')  alarm +0.00  record  None  st.on  False  jam  True
+  creative: the override                                     ('ok', 'The restraints spring open with a clatter; she is out.')  alarm +0.00  place 1 now  None
+== alarms
+  free_all of 3                                              ('ok', 'It gives.')  alarm +0.00 (0.35 + 2 x 0.10)  freed through  StandH
+== step_place
+  a device verb as a step at place 1                         ('ok', 'It gives.')  do_vent got slot  [1]
+== do_answers
+  do_ returns None                                           ('ok', 'It is done.')  st.x  5  st.on  False  alarm +0.10
+  do_ returns 'The lid is hot.'                              ('precondition', 'The lid is hot.')  st.x  None  st.on  None  alarm +0.00
+  do_ returns False                                          ('nothing', 'Nothing changes.')  st.x  None  st.on  None  alarm +0.00
+  do_ returns "Done(code='nothing')"                         ('nothing', 'Not enough steam.')  st.x  None  st.on  None  alarm +0.00
+== other_place
+  still at place 1 while place 0 is in view                  ('stale', 'The panel had changed: look again.')
+== bad_table
+  DV.register raises                                         TableError  panel table of tk_bad, verb go_faster: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the
+# rc=0  5s (after 83s in the queue)

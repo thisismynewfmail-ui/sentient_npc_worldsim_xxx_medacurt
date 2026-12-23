@@ -1,0 +1,25 @@
+--- trunk/web/js/hollow/biomech.js	2026-12-19 11:46:04.000000000 +0000
++++ relD/web/js/hollow/biomech.js	2026-12-23 10:04:52.883941942 +0000
+@@ -1334,7 +1334,21 @@
+   const ts = [0, e * 0.06, e * 0.2, e * 0.4, e * 0.65, e], mids = qn(o.segs || 9, q, 3);
+   for (let i = 1; i < mids; i++) ts.push(e + (1 - 2 * e) * i / mids);
+   ts.push(1 - e, 1 - e * 0.65, 1 - e * 0.4, 1 - e * 0.2, 1 - e * 0.06, 1);
+-  return tubeGrid([a, mid, b], rad, { ts, radial: o.radial || 10, minRadial: 6, q, aK: o.aK || 0, grain: o.grain, aW: () => 0 });
++  const g = tubeGrid([a, mid, b], rad, { ts, radial: o.radial || 10, minRadial: 6, q, aK: o.aK || 0, grain: o.grain, aW: () => 0 });
++  // (scratch, re-verifier) a groove across each head: two knobs side by side along the head's wide axis
++  const P = g.attributes.position, V = new THREE.Vector3();
++  for (const t of [0, 1]) {
++    const F = frameAt([a, mid, b], t), end = t < 0.5 ? -1 : 1, ca = c0 + twist * t + Math.PI / 2 + 0.25 * end;
++    const W = F.N.clone().multiplyScalar(Math.cos(ca)).add(F.B.clone().multiplyScalar(Math.sin(ca)));
++    for (let i = 0; i < P.count; i++) {
++      V.fromBufferAttribute(P, i).sub(F.P); const out = V.dot(F.T) * end, s = V.dot(W);      // out: 0 at the tip, negative down the shaft
++      if (out < -1.6 * R || out > 0.6 * R) continue;
++      const k = 0.5 * R * Math.exp(-((s / (0.42 * R)) ** 2)) * Math.max(0, 1 + out / (1.6 * R));
++      P.setXYZ(i, P.getX(i) - F.T.x * end * k, P.getY(i) - F.T.y * end * k, P.getZ(i) - F.T.z * end * k);
++    }
++  }
++  g.computeVertexNormals();
++  return g;
+ }
+ 
+ // A conduit or hose that reads as grown: cartilage rings (o.ribs a metre), the soft wall between them swelling in segments

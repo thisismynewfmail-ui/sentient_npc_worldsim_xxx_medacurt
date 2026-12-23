@@ -1,0 +1,21 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n1.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:23:13+00:00
+# start 2026-12-23T10:23:19+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native1
+the drawn hive: medium harvest 1234 (dump cached), architecture: none; 5 shots
+deck2_hall_sanguine  35.55s  luma 0.065 (0.01..0.21)  110 draws 448k tris
+deck2_corner_sanguine  10.93s  luma 0.065 (0.01..0.21)  153 draws 491k tris
+deck2_column_in  7.58s  luma 0.104 (0.02..0.28)  223 draws 711k tris
+deck2_column_up  6.76s  luma 0.101 (0.02..0.26)  220 draws 725k tris
+deck2_column_down  1.97s  luma 0.106 (0.01..0.46)  208 draws 718k tris
+5 of 5 shots, mean luma 0.088, 59 in all, 0 browser errors, 0 shader errors; 88.94 s, 15.24 s of work (the first shot at 60.12 / 10.23): {"dump":0.04,"open":1.82,"init":22.69,"first":60.12,"cpuFirst":10.23,"sheets":1.44,"cpu":15.24,"all":88.94}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native1/sheet_deck2.jpg
+== rc 0
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 2 shots
+deck2_hall_sanguine  20.85s  luma 0.076 (0.01..0.25)  151 draws 571k tris  halls 36 draws 116k tris  OVER BUDGET: 35 programs of 32 (4 no device has)
+deck2_corner_sanguine  11.68s  luma 0.071 (0.01..0.21)  227 draws 698k tris  halls 36 draws 116k tris  OVER BUDGET: 35 programs of 32 (4 no device has)
+2 of 2 shots, mean luma 0.074, 35 hub programs of 32 (4 new), 58 in all, 0 browser errors, 0 shader errors; 51.58 s, 7.82 s of work (the first shot at 38.42 / 5.95): {"dump":0.05,"open":1.35,"init":16.14,"first":38.42,"cpuFirst":5.95,"sheets":1.29,"cpu":7.82,"all":51.58}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b/sheet_deck2.jpg
+== rc 2
+# rc=0  142s (after 6s in the queue)

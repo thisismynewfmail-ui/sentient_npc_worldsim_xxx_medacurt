@@ -1,0 +1,30 @@
+  89 dev_cradle.py             61 | def f_(v, d=0.0):
+  89 dev_cradle.py            266 | def shown(dev, steps):
+ 110 beat2.py                  54 | def run(H, hive, dtc, now):
+ 112 background.py            101 | NEAR_PAD = 60.0                 # near: the player within the hive's bounds + this many blocks, horizontally (
+ 112 background.py            117 | CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
+ 120 logistics.py            1303 | def after_beat(self, hive):
+ 120 logistics.py            1330 | def beat(self, hive, now=None):
+ 144 economy.py               145 | LINE0 = {"torque": 0.5, "sap": 0.7, "water": 0.6, "pneuma": 0.6, "rhythm": 0.6, "flow": 0.7, "temper": 0.3,
+ 147 economy.py               147 | STOCK0 = {"haem": 8.0, "clotsilk": 6.0, "ichor": 400.0, "serum": 6.0, "towndust": 2.0, "bloom": 1.0, "salt": 6
+ 147 economy.py               152 | "gems": 99.0, "geodes": 99.0, "crowns": 99.0, "tools": 99.0, "medicine": 99.0}
+ 172 logistics.py             122 | FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt, a crate of
+ 173 economy.py               996 | def reserve_of(hive, res):
+ 179 economy.py              1617 | dev, sp, es, comf, pwd = e
+ 179 economy.py              1629 | x = sp["draw"] * nw * (1.0 if running(dev) else 0.0) + sp["idle"]
+ 246 devices.py               827 | def row_session_s(kind, hive):
+ 274 beat2.py                 121 | def drift_and_escapes(H, hive, dtc, now, since=None):
+ 294 panel.py                3970 | def apply_effect(H, hive, dev, key, by, arg=None):
+ 312 devices.py               972 | def hive_hand(H, hive, by):
+ 313 economy.py               158 | LOOT = {
+ 318 alloc.py                 736 | kd.key = key
+ 318 alloc.py                 811 | h for h in kd.hist if h not in {nk for nk, a in kd.answers})
+ 326 alloc.py                 148 | DRAW_RULE = [["med.draw_h", ">=", DRAW_GAP_H]]
+ 349 cantor.py               1310 | def _plan_hearts(D, snap, cs, now):
+ 349 cantor.py               1641 | 
+ 365 table.py                  26 | BASE = {
+ 380 test_hollow_background.py   548 | EQ_KINDS = ("bx_press", "frame", "loom", "cocoon", "organ", "memory", "echo", "dynamo", "cradle", "berth")
+ 391 economy.py              2682 | def _demand(H, hive, occ, h, devs, win=None):
+ 393 economy.py              1129 | def _modelled(hive, res):
+ 393 economy.py              2438 | if up:
+29 citations, 1 bad

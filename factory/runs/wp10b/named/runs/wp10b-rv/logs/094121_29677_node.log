@@ -1,0 +1,12 @@
+# hrun wp10b-rv browser 3000 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_gate2.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/gate2 --port 8934 --w 1500 --h 1000
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:41:22+00:00
+# start 2026-12-23T09:47:17+00:00 on browser2
+p_throne_hall {"errs":[],"gl":0} 15969ms
+p_throne_day {"errs":[],"gl":0} 7829ms
+p_seats_all {"errs":[],"gl":0} 6469ms
+b_long {"errs":[],"gl":0} 3590ms
+b_long_day {"errs":[],"gl":0} 1345ms
+a_iris {"errs":[],"gl":0} 4898ms
+a_chitin {"errs":[],"gl":0} 4236ms
+console problems: none
+# rc=0  53s (after 355s in the queue)

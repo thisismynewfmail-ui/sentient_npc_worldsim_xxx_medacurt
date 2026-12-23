@@ -1,0 +1,14 @@
+# hrun halls-t browser 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/w1.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T12:04:45+00:00
+# start 2026-12-23T12:06:47+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_try
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js, the racks: ways.js; 4 shots
+deck2_hall_recovery  17.3s  luma 0.120 (0.01..0.42)  97 draws 389k tris  halls 15 draws 41k tris built in 2660 ms  racks 6 draws 5k tris
+deck2_corner_recovery  9.1s  luma 0.162 (0.01..0.42)  205 draws 590k tris  halls 15 draws 41k tris built in 542 ms  racks 10 draws 9k tris
+deck2_throat  2.97s  luma 0.133 (0.01..0.72)  208 draws 557k tris  halls 1 draws 8k tris built in 214 ms  racks 10 draws 9k tris
+deck3_throat  5.25s  luma 0.124 (0.01..0.56)  214 draws 586k tris  halls 1 draws 30k tris built in 3213 ms  racks 10 draws 9k tris
+4 of 4 shots, mean luma 0.135, 31 hub programs of 32 (0 new), 60 programs in all (15 compiled twice), 0 browser errors, 0 shader errors; 52.75 s, 8.01 s of work (the first shot at 33.36 / 4.98): {"dump":0.07,"open":1.39,"init":14.6,"first":33.36,"cpuFirst":4.98,"sheets":1.78,"cpu":8.01,"all":52.75}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_try/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_try/sheet_deck3.jpg
+== rc 0
+# rc=0  54s (after 122s in the queue)

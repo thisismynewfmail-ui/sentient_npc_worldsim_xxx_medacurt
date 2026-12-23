@@ -1,0 +1,19 @@
+# hrun halls-a timed 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/timed_fc.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T11:29:33+00:00
+# start 2026-12-23T11:29:39+00:00 on heavy23
+test_hollow_factory_client rc=1 86s ok=58 fail=1
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.2521 ms', 'cradle 0.1232 ms'])
+ok   hx: a kind's per-slot extras for her pose, filled after its frame and handed out by holdExtras ({'u': 0.053333333333333365, 'st': 1}; {'u': 0.5533333333333333, 'st': 2})
+ok   sound.fn: a kind sounding through another kind's sound ({'soundFn': 'batchy', 'sounding': True, 'loud': ['carrier']})
+
+1 FAILED in 85.5s
+test_hollow_factory_client rc=1 82s ok=58 fail=1
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.0649 ms'])
+ok   hx: a kind's per-slot extras for her pose, filled after its frame and handed out by holdExtras ({'u': 0.053333333333333365, 'st': 1}; {'u': 0.5533333333333333, 'st': 2})
+ok   sound.fn: a kind sounding through another kind's sound ({'soundFn': 'batchy', 'sounding': True, 'loud': ['carrier']})
+
+1 FAILED in 81.0s
+test_hollow_devices rc=0 13s ok=57 fail=0
+test_hollow_biomech rc=0 23s ok=41 fail=0
+test_hollow_ufo_client rc=0 8s ok=61 fail=0
+# rc=1  213s (after 6s in the queue)

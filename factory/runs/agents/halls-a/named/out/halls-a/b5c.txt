@@ -1,0 +1,4 @@
+base|fc|cap|fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_fc.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_base.json
+s7|fc|cap|fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_fc.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_s7.json
+base|fc|town|fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_town_base.json
+s7|fc|town|fcost:--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/fc_town_s7.json

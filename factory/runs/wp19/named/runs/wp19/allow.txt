@@ -1,0 +1,9 @@
+web/js/hollow/standins.js
+web/js/hollow/poses.js
+web/js/hollow/poses_all.js
+web/js/entities.js
+web/js/hollow/index.js
+web/js/hollow/tether.js
+tests/test_hollow_standins.py
+tests/test_hollow_people.py
+tests/test_hollow_ufo_client.py

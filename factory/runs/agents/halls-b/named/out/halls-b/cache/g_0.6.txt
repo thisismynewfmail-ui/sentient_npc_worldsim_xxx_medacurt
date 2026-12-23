@@ -1,0 +1,33 @@
+WAYS 41 arbour_alcove1     draws   9 tris  37724 verts   8007 inst 0 cut 262 cpu 463 step 26.3  {"3":104,"4":10,"5":10,"7":8,"10":115,"12":3,"13":12}
+atelier            draws   9 tris  20828 verts   5697 inst 3 cut 123 cpu 84 step 7.6  {"1":55,"2":67,"10":1}
+WAYS 28 atelier_door       draws   8 tris  18848 verts   9007 inst 0 cut 323 cpu 134 step 7.8  {"1":51,"2":2,"3":148,"4":7,"5":6,"10":105,"12":4}
+atelier_hands      draws   3 tris   3598 verts   2029 inst 0 cut 7 cpu 11 step 1.2  {"3":2,"5":5}
+WAYS 26 atelier_hands_door draws   8 tris  21304 verts  10237 inst 0 cut 251 cpu 89 step 4.1  {"1":33,"3":168,"4":9,"5":1,"10":37,"12":3}
+cognition_vault    draws   9 tris  18935 verts   4656 inst 0 cut 27 cpu 38 step 4.6  {"1":19,"3":4,"5":2,"10":2}
+coil_hall          draws  15 tris  86364 verts  11936 inst 0 cut 46 cpu 99 step 10.9  {"1":17,"4":17,"7":6,"10":6}
+deep_rock          draws   9 tris  13086 verts   7086 inst 8 cut 0 cpu 44 step 4.6  {}
+flight_works       draws  13 tris  29392 verts   5814 inst 9 cut 170 cpu 52 step 7.6  {"1":18,"2":74,"3":48,"10":30}
+galley_hall        draws  14 tris  33290 verts   6677 inst 34 cut 41 cpu 64 step 6.4  {"1":2,"3":6,"6":18,"10":15}
+gut_annex          draws   6 tris  21956 verts   6587 inst 4 cut 19 cpu 56 step 18.5  {"2":4,"6":15}
+hub                draws  10 tris  22706 verts   5806 inst 0 cut 127 cpu 68 step 9.0  {"1":14,"3":42,"4":34,"10":37}
+intake             draws   7 tris  18088 verts   9423 inst 1 cut 101 cpu 42 step 5.0  {"1":13,"3":10,"4":78}
+keepers_hall       draws   3 tris   5742 verts   3739 inst 16 cut 120 cpu 28 step 4.7  {"2":107,"3":4,"5":2,"10":7}
+lavage_lane        draws   7 tris  14472 verts   4121 inst 28 cut 12 cpu 34 step 4.1  {"10":4,"12":8}
+loom_hall          draws  19 tris  65432 verts   7760 inst 124 cut 42 cpu 119 step 8.5  {"1":21,"3":5,"5":4,"10":12}
+lower_ward         draws   9 tris  22066 verts   4249 inst 0 cut 9 cpu 20 step 2.0  {"3":2,"5":3,"10":4}
+mending_hall       draws   6 tris  11926 verts   3711 inst 0 cut 13 cpu 21 step 2.9  {"2":7,"3":1,"5":2,"10":3}
+mill_gallery       draws   4 tris  12368 verts   4152 inst 0 cut 23 cpu 30 step 7.2  {"1":15,"5":3,"10":5}
+mill_hall          draws  11 tris  20146 verts   5446 inst 6 cut 12 cpu 38 step 7.3  {"3":4,"7":3,"10":5}
+night_ward         draws  10 tris  38924 verts   5395 inst 0 cut 12 cpu 69 step 7.8  {"3":12}
+pens_d1            draws   6 tris  13664 verts   2890 inst 0 cut 18 cpu 17 step 3.7  {"1":7,"3":8,"5":1,"10":2}
+quarters_d3        draws   7 tris   9406 verts   3703 inst 22 cut 178 cpu 25 step 4.4  {"1":6,"2":166,"3":1,"5":2,"10":3}
+racks              draws   9 tris  16928 verts   4085 inst 54 cut 13 cpu 22 step 2.8  {"1":11,"10":2}
+recovery           draws  13 tris  34990 verts   7207 inst 8 cut 129 cpu 55 step 3.9  {"1":42,"2":20,"3":13,"4":14,"7":8,"10":32}
+root_hall          draws  13 tris  38478 verts   5562 inst 1 cut 109 cpu 42 step 5.6  {"1":56,"3":38,"10":15}
+sanguine           draws  30 tris 119140 verts  16388 inst 868 cut 191 cpu 302 step 25.8  {"1":132,"2":5,"3":21,"5":10,"6":1,"7":10,"10":12}
+tally_room         draws   6 tris  18680 verts   1679 inst 252 cut 11 cpu 15 step 3.3  {"1":6,"10":5}
+vault_hall         draws   1 tris     60 verts     48 inst 0 cut 33 cpu 7 step 3.7  {"2":28,"10":5}
+warm_gallery       draws  14 tris  42432 verts   7415 inst 74 cut 9 cpu 135 step 14.8  {"1":4,"5":1,"10":4}
+well_hall          draws  12 tris  32332 verts   7139 inst 9 cut 38 cpu 94 step 9.5  {"1":5,"3":17,"6":14,"10":2}
+wright_studio      draws   5 tris   7660 verts   3148 inst 8 cut 10 cpu 23 step 4.3  {"5":3,"10":3,"12":4}
+32 halls {"draws":305,"tris":870965,"verts":190799} decks {"1":{"verts":52309,"halls":11},"2":{"verts":61347,"halls":9},"3":{"verts":77143,"halls":12}}

@@ -1,0 +1,39 @@
+== large choir 77 rot 2: kept places {"head":18934,"part":434,"device":123,"body":145,"reach":468,"door":44,"run":418,"pipe":1341,"tank":12,"bud":59,"plaque":62,"way":1254,"sight":209,"ms":467}
+   rails: 10 rack, 1295 m (the plan message)
+   267 meshes built in 13227 ms; vertices a deck [0,57929,79507,93427] (at most 120000)
+     sanguine            27 draws   101894 tris   19863 vertices
+     coil_hall           14 draws    81898 tris   12913 vertices
+     loom_hall           20 draws    67676 tris   12362 vertices
+     warm_gallery        16 draws    40730 tris    9849 vertices
+     night_ward          10 draws    38924 tris    5395 vertices
+     root_hall           10 draws    38462 tris    6585 vertices
+     galley_hall         11 draws    36038 tris    8585 vertices
+     recovery            15 draws    35926 tris   10737 vertices
+     arbour_alcove1       5 draws    31646 tris   13149 vertices
+     well_hall           10 draws    30388 tris    9534 vertices
+     flight_works        12 draws    25550 tris    6833 vertices
+     lower_ward           9 draws    22522 tris    4627 vertices
+     gut_annex            5 draws    21956 tris    6983 vertices
+     mill_hall           10 draws    20102 tris    5562 vertices
+     atelier              7 draws    19842 tris    5395 vertices
+     intake               7 draws    19372 tris    9871 vertices
+     hub                  8 draws    18674 tris    6607 vertices
+     cognition_vault      7 draws    18316 tris    4954 vertices
+     atelier_hands_door   3 draws    17618 tris   13350 vertices
+     racks                7 draws    16550 tris    6300 vertices
+     atelier_door         2 draws    16190 tris   13082 vertices
+     deep_rock            8 draws    15494 tris    8526 vertices
+     tally_room           6 draws    15302 tris    1603 vertices
+     mill_gallery         4 draws    13140 tris    5062 vertices
+     pens_d1              5 draws    12584 tris    1854 vertices
+     mending_hall         5 draws    12470 tris    4681 vertices
+     lavage_lane          6 draws     9666 tris    2831 vertices
+     quarters_d3          5 draws     9502 tris    4768 vertices
+     keepers_hall         5 draws     8150 tris    3505 vertices
+     wright_studio        4 draws     7002 tris    3582 vertices
+     atelier_hands        3 draws     3186 tris    1867 vertices
+     vault_hall           1 draws       60 tris      48 vertices
+   the busiest view: {"draws":{"hall":"sanguine","draws":48,"tris":167886,"verts":46726},"tris":{"hall":"sanguine","draws":48,"tris":167886,"verts":46726},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   clear: 0 of 663506 vertices and 795830 faces in a kept place (2859 ms)
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"coil_hall":{"pipe":10},"galley_hall":{"pipe":4},"lower_ward":{"pipe":10},"sanguine":{"pipe":168},"well_hall":{"pipe":1}})

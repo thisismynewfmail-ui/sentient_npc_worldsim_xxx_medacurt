@@ -1,0 +1,15 @@
+2026-12-23T08:53:34+00:00 start tests/test_hollow_saves.py
+wp13-rv test_hollow_saves rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/085334_10629_test_hollow_saves.log
+2026-12-23T08:54:18+00:00 start tests/test_hollow_body_devices.py
+wp13-rv test_hollow_body_devices rc=0 129s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/085418_12421_test_hollow_body_devices.log
+2026-12-23T08:56:27+00:00 start tests/test_hollow_work_devices.py
+wp13-rv test_hollow_work_devices rc=0 84s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/085627_19083_test_hollow_work_devices.log
+2026-12-23T08:57:51+00:00 start tests/test_hollow_safety.py
+wp13-rv test_hollow_safety rc=0 284s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/085751_22295_test_hollow_safety.log
+2026-12-23T09:02:35+00:00 start tests/test_hollow_holds.py
+wp13-rv test_hollow_holds rc=0 304s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/090235_2572_test_hollow_holds.log
+2026-12-23T09:09:21+00:00 start tests/test_hollow.py
+wp13-rv test_hollow rc=0 1123s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/090921_27641_test_hollow.log
+2026-12-23T09:28:04+00:00 start tests/test_hollow_aliens.py
+wp13-rv test_hollow_aliens rc=0 1243s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/092804_8607_test_hollow_aliens.log
+2026-12-23T09:48:48+00:00 CHAIN DONE

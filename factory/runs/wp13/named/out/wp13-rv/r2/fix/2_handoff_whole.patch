@@ -1,0 +1,67 @@
+--- a/sentient/world/chunk.py
++++ b/sentient/world/chunk.py
+@@ -70,9 +70,15 @@
+         pw = float(t.get("pw", 1.0))
+     except (TypeError, ValueError):
+         f, v, pw = 0, 0, 1.0
+-    return {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
+-            "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
+-            "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
++    out = {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
++           "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
++           "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
++    # the tile v2's looks a place and static geometry (integration 3.8: Devices.state) - copied when the device has them
++    if isinstance(t.get("lk"), list):
++        out["lk"] = [x if isinstance(x, str) else None for x in t["lk"]]
++    if isinstance(t.get("g"), dict):
++        out["g"] = {k: cp(x) for k, x in t["g"].items()}
++    return out
+ 
+ 
+ class Chunk:
+--- a/sentient/hollow/devices.py
++++ b/sentient/hollow/devices.py
+@@ -351,7 +351,7 @@
+ # chunk.hdev_tile copies them into chunk payloads (sentient/world/chunk.py: no package's file; the hand-off
+ # runs/wp13/handoff_chunk_hdev_tile.patch sets this True with it).  Until then every tile is chunk.hdev_tile's fields, so
+ # a payload, a push and a join stay field for field the same, and Devices.state() gives the whole tile v2.
+-TILE_V2 = False
++TILE_V2 = True
+ 
+ 
+ def _is_xyz(v):
+--- a/tests/test_hollow_framework2.py
++++ b/tests/test_hollow_framework2.py
+@@ -153,17 +153,10 @@
+     check(H.s.npcs.index[n.id].get("hl") == look, "... and cached in her index mirror (sm['hl'])")
+     from sentient.world.chunk import client_tile
+     t = H.devices.tile(hive, frame)
+-    check(not D.TILE_V2 and "lk" not in t and "g" not in t and client_tile(t) == t and
+-          set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"},
+-          "until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); "
+-          "state() is the whole tile v2 (%s)" % sorted(t))
+-    D.TILE_V2 = True
+-    try:
+-        t2 = H.devices.tile(hive, frame)
+-    finally:
+-        D.TILE_V2 = False
+-    check(t2 == H.devices.state(hive, frame) and t2["lk"] == [look] and isinstance(t2["g"].get("sc"), list),
+-          "with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it")
++    check(D.TILE_V2 and t == H.devices.state(hive, frame) and t["lk"] == [look] and isinstance(t["g"].get("sc"), list) and
++          client_tile(t) == t and set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"},
++          "every tile is the whole tile v2, lk and g on it, and chunk.hdev_tile copies it whole: a payload, a push and a "
++          "join are the same (%s)" % sorted(t))
+     why = H.devices.transfer(n, cradle["id"], None, by="a1")
+     check(why is None and frame["looks"][0] is None and cradle["looks"][0] == look and
+           H.devices.state(hive, frame)["lk"] == [None] and H.devices.state(hive, cradle)["lk"] == [look],
+--- a/tests/test_hollow_saves.py
++++ b/tests/test_hollow_saves.py
+@@ -155,7 +155,7 @@
+             if keys is None or not set(d.get("st") or {}) <= keys or t["st"] != want:
+                 st_bad.append(d["id"])
+         tiles_ok = all(set(H.devices.tile(H.hives[H.devices.where[d["id"]]], d)) ==
+-                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} for d in devs)
++                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} for d in devs)
+         geo = [H.devices.state(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
+         check(not st_bad and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
+                                               for g, d in zip(geo, devs)),

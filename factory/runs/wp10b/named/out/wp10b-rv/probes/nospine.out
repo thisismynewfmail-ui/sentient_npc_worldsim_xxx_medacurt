@@ -1,0 +1,18 @@
+default, spine:false                             q 1    tris WP-10 1920 verified 3072 trunk 2080 (x1.083) | verts 1312 1968 1410 (x1.075)   <-- heavier
+default, spine:false                             q 0.45 tris WP-10 468 verified 1104 trunk 432 (x0.923) | verts 432 836 414 (x0.958) 
+h2.2 w1.9 d1.3 n8 (a lung part), spine:false     q 1    tris WP-10 4368 verified 6912 trunk 4736 (x1.084) | verts 2804 4208 2984 (x1.064)   <-- heavier
+h2.2 w1.9 d1.3 n8 (a lung part), spine:false     q 0.45 tris WP-10 1056 verified 2472 trunk 928 (x0.879) | verts 864 1698 772 (x0.894) 
+lung 6.12, spine:false                           q 1    tris WP-10 14640 verified 23360 trunk 7200 (x0.492) | verts 8828 13500 4410 (x0.500) 
+lung 6.12, spine:false                           q 0.45 tris WP-10 3348 verified 7968 trunk 1440 (x0.430) | verts 2412 4936 1116 (x0.463) 
+small w0.5 d0.4 (a chest-size cage)              q 1    tris WP-10 3054 verified 3870 trunk 3100 (x1.015) | verts 2271 2970 2310 (x1.017)   <-- heavier
+small w0.5 d0.4 (a chest-size cage)              q 0.45 tris WP-10 1110 verified 1570 trunk 1074 (x0.968) | verts 1040 1352 1029 (x0.989) 
+small, spine:false                               q 1    tris WP-10 984 verified 1600 trunk 1120 (x1.138) | verts 766 1140 870 (x1.136)   <-- heavier
+small, spine:false                               q 0.45 tris WP-10 360 verified 720 trunk 384 (x1.067) | verts 360 612 384 (x1.067)   <-- heavier
+tiny w0.25 d0.2 n5, spine:false                  q 1    tris WP-10 600 verified 800 trunk 800 (x1.333) | verts 510 650 650 (x1.275)   <-- heavier
+tiny w0.25 d0.2 n5, spine:false                  q 0.45 tris WP-10 300 verified 600 trunk 320 (x1.067) | verts 300 510 320 (x1.067)   <-- heavier
+sternum, spine:false                             q 1    tris WP-10 2148 verified 3300 trunk 2308 (x1.074) | verts 1461 2117 1559 (x1.067)   <-- heavier
+sternum, spine:false                             q 0.45 tris WP-10 522 verified 1158 trunk 486 (x0.931) | verts 478 882 460 (x0.962) 
+default + sternum                                q 1    tris WP-10 7944 verified 9656 trunk 7852 (x0.988) | verts 5675 7241 5591 (x0.985) 
+default + sternum                                q 0.45 tris WP-10 2622 verified 3538 trunk 2418 (x0.922) | verts 2382 2954 2266 (x0.951) 
+trough 6.17, spine:false                         q 1    tris WP-10 1632 verified 2592 trunk 1760 (x1.078) | verts 1208 1778 1310 (x1.084)   <-- heavier
+trough 6.17, spine:false                         q 0.45 tris WP-10 480 verified 960 trunk 512 (x1.067) | verts 480 816 512 (x1.067)   <-- heavier

@@ -1,0 +1,13 @@
+# hrun halls-b light 420 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/shootb.mjs --world /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/wLH --shots sang_door,sang_long,sang_cat,sang_mid --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/i1 --sheet sheet.png --only sanguine
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T10:04:50+00:00
+# start 2026-12-23T10:31:48+00:00 on light2
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 9.2s errs THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+sang_door 32.1s {"mean":0.079,"p5":0.008,"p50":0.047,"p95":0.243,"sat":0.337,"draws":210,"tris":724269,"programs":58,"ms":[1120,5633],"err":0,"halls":{"halls":{"sanguine":{"draws":35,"tris":137306,"verts":20991,"inst":973,"dropped":273,"why":{"1":189,"3":35,"4":37,"5":2,"7":10},"ms":0}},"draws":35,"tris":137306,"verts":20991,"ms":{"build":0,"frame":0,"most":0}}}
+sang_long 36.5s {"mean":0.095,"p5":0.012,"p50":0.051,"p95":0.286,"sat":0.351,"draws":238,"tris":732618,"programs":59,"ms":[495,2900],"err":0,"halls":{"halls":{"sanguine":{"draws":35,"tris":137306,"verts":20991,"inst":973,"dropped":273,"why":{"1":189,"3":35,"4":37,"5":2,"7":10},"ms":0}},"draws":35,"tris":137306,"verts":20991,"ms":{"build":0,"frame":0,"most":0}}}
+sang_cat 39.8s {"mean":0.088,"p5":0.008,"p50":0.055,"p95":0.239,"sat":0.346,"draws":226,"tris":725360,"programs":59,"ms":[308,3011],"err":0,"halls":{"halls":{"sanguine":{"draws":35,"tris":137306,"verts":20991,"inst":973,"dropped":273,"why":{"1":189,"3":35,"4":37,"5":2,"7":10},"ms":0}},"draws":35,"tris":137306,"verts":20991,"ms":{"build":0,"frame":0,"most":0}}}
+sang_mid 44.9s {"mean":0.101,"p5":0.016,"p50":0.055,"p95":0.318,"sat":0.343,"draws":216,"tris":748908,"programs":59,"ms":[630,4393],"err":0,"halls":{"halls":{"sanguine":{"draws":35,"tris":137306,"verts":20991,"inst":973,"dropped":273,"why":{"1":189,"3":35,"4":37,"5":2,"7":10},"ms":0}},"draws":35,"tris":137306,"verts":20991,"ms":{"build":0,"frame":0,"most":0}}}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+halls errors []
+all 46.6s
+# rc=0  48s (after 1618s in the queue)

@@ -1,0 +1,10 @@
+10:FAIL every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier (["device berth Cannot read properties of undefined (reading 'head')", "device frame Cannot read properties of undefined (reading 'head')", "device loom Cannot read properties of undefined (reading 'head')", "device organ Cannot read properties of undefined (reading 'head')"])
+16:FAIL frame() at most 0.05 ms a device (the middle of 600 frames of the warm scene; the same frames' fixed piece of work, 0.05 ms on a quiet machine, took 0.0937) (['frame 0.1208 ms', 'loom 0.1586 ms', 'organ 0.1642 ms', 'echo 0.1500 ms'])
+19:     frame() ms a device (warm): berth 0.0013, frame 0.1208, cocoon 0.0035, loom 0.1586, memory 0.0332, cradle 0.0119, organ 0.1642, dynamo 0.0074, maw 0.0014, echo 0.1500, vine 0.0042, skinvat 0.0018, rest 0.0004, nexus 0.0016
+22:FAIL the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state ({'frame': 676.4, 'loom': 672.4, 'organ': 1352.8, 'echo': 1344.8}; the most: organ 1352.8, echo 1344.8, frame 676.4, loom 672.4, memory 48, cradle 32)
+26:FAIL ... without an error (["device loom Cannot read properties of undefined (reading 'head')", "device frame Cannot read properties of undefined (reading 'head')", "device organ Cannot read properties of undefined (reading 'head')", "device echo Cannot read properties of undefined (reading 'head')"])
+39:FAIL every hollow_* effect at every kind and junk ones go through onFx without an error (1632; ["device organ Cannot read properties of undefined (reading 'head')", "device frame Cannot read properties of undefined (reading 'head')", "device echo Cannot read properties of undefined (reading 'head')"])
+42:FAIL walking away stops and lets go of every node ({'live': 0, 'sounding': 0})
+46:ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+48:ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+69:6 FAILED in 100.1s

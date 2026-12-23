@@ -1,0 +1,23 @@
+# hrun wp10b-rv browser 3000 :: node tools/hollow_devices_gallery.mjs --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base --port 8942
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/baselib  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/baselib  queued 2026-12-23T09:56:53+00:00
+# start 2026-12-23T09:56:53+00:00 on browser2
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/berth.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/frame.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/cocoon.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/loom.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/memory.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/cradle.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/organ.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/dynamo.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/maw.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/echo.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/vine.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/skinvat.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/rest.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/nexus.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/belts.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/panel_full.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/panel_armed.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/dev_base/panel_empty.png
+no browser errors
+# rc=0  74s (after 0s in the queue)

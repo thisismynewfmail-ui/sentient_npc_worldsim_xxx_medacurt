@@ -1,0 +1,15 @@
+halls-b world_dump rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/093700_27665_world_dump.log
+halls-b node rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/095302_32296_node.log
+halls-b hulls rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/095557_28878_hulls.log
+halls-b node rc=0 121s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/101521_32668_node.log
+halls-b node rc=0 48s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/100450_15239_node.log
+halls-b node rc=2 153s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/104714_28890_node.log
+halls-b node rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/110455_9304_node.log
+halls-b node rc=2 129s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/111057_21833_node.log
+halls-b node rc=2 175s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/110500_10775_node.log
+halls-b world_dump rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130133_18028_world_dump.log
+halls-b test_hollow_halls rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130238_22257_test_hollow_halls.log
+halls-b test_hollow_halls rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130340_26397_test_hollow_halls.log
+halls-b test_hollow_halls rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130350_26961_test_hollow_halls.log
+halls-b hulls rc=1 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130439_7642_hulls.log
+halls-b node rc=1 119s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/131444_11899_node.log

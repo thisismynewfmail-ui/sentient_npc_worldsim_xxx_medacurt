@@ -1,0 +1,56 @@
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":600}
+   173 meshes built in 10595 ms; vertices a deck [0,85023,103215,124315] (at most 120000)
+     coil_hall            9 draws    96628 tris   31139 vertices
+     sanguine            15 draws    92432 tris   36491 vertices
+     loom_hall           10 draws    45950 tris   13374 vertices
+     warm_gallery        11 draws    39116 tris   13459 vertices
+     well_hall            7 draws    27952 tris    8791 vertices
+     hub                  5 draws    27548 tris    8491 vertices
+     flight_works         5 draws    25160 tris   12915 vertices
+     recovery            12 draws    24354 tris   11706 vertices
+     night_ward           4 draws    22462 tris    8267 vertices
+     arbour_alcove1       2 draws    21374 tris   15461 vertices
+     cognition_vault      6 draws    21293 tris    5225 vertices
+     galley_hall          9 draws    20924 tris   11207 vertices
+     atelier_door         1 draws    20136 tris   16937 vertices
+     atelier_hands_door   1 draws    20026 tris   15937 vertices
+     atelier              8 draws    19416 tris    9382 vertices
+     lower_ward           6 draws    18416 tris    7713 vertices
+     tally_room           5 draws    17632 tris    2444 vertices
+     intake               8 draws    17282 tris   11542 vertices
+     racks                5 draws    16420 tris    6826 vertices
+     mill_hall            5 draws    15464 tris    8284 vertices
+     lavage_lane          4 draws    14426 tris    6258 vertices
+     deep_rock            7 draws    13406 tris    8529 vertices
+     gut_annex            3 draws    12968 tris    4825 vertices
+     pens_d1              4 draws    12494 tris    3962 vertices
+     quarters_d3          5 draws    11186 tris    5672 vertices
+     mill_gallery         4 draws    11154 tris    6842 vertices
+     mending_hall         3 draws    10804 tris    6318 vertices
+     keepers_hall         3 draws     9326 tris    5902 vertices
+     wright_studio        3 draws     7914 tris    4740 vertices
+     atelier_hands        2 draws     4062 tris    3550 vertices
+     vault_hall           1 draws      452 tris     364 vertices
+   the busiest view: {"draws":{"hall":"throat_d2","draws":73,"tris":390993,"verts":172706},"tris":{"hall":"throat_d2","draws":73,"tris":390993,"verts":172706},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   build slices (ms a frame): {"frames":251,"p50":3.05,"p90":6.09,"p99":14.87,"most":26.93}; the first time, the code cold: {"frames":246,"p50":3.19,"p90":8.7,"p99":15.81,"most":27.06}
+   a frame standing still: {"bytes":44.8,"ms":0.0021,"who":["update halls.js:305 40","makers hollow_halls_judge.mjs:49 2"],"walking":{"bytes":40,"ms":0.0035,"culling":5.2}}
+   freed: {"made":173,"kept":0,"undisposed":0,"again":151,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 27 of 561446 vertices and 718177 faces in a kept place (5774 ms)
+     recovery, part: 10 - of cradle:3 4, cradle:2 3, cradle:1 3
+         recovery:lit 10: vertex [40.96,-18.19,63.63] in cradle:3; vertex [40.96,-18.27,63.69] in cradle:3
+     sanguine, body: 9 - of frame:2 2, frame:4 2, frame:6 2, frame:8 2, frame:1 1
+         sanguine:glowSoft 9: vertex [75.68,-23.05,10.99] in frame:1; vertex [75.32,-23.05,14.01] in frame:2
+     racks, part: 2 - of berth:9 1, berth:6 1
+         racks:glowSoft 2: vertex [-19.4,-11.11,9.5] in berth:9; vertex [-21.6,-11.11,9.5] in berth:6
+     racks, body: 2 - of berth:21 1, berth:18 1
+         racks:glowSoft 2: vertex [-19.4,-11.11,21.5] in berth:21; vertex [-21.6,-11.11,21.5] in berth:18
+     gut_annex, body: 2 - of vine:3 1, vine:4 1
+         gut_annex:glowSoft 2: vertex [40.6,-31.66,40.6] in vine:3; vertex [44.4,-31.66,44.4] in vine:4
+     loom_hall, plaque: 1 - of plaque loom_hall by atelier_hands_door 1
+         loom_hall:glowSoft 1: face [46.18,-32.14,-7.6] in plaque loom_hall by atelier_hands_door
+     quarters_d3, body: 1 - of rest:16 1
+         quarters_d3:glowSoft 1: face [15.5,-33.42,21.6] in rest:16
+     (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"bay":1028},"atelier_door":{"bay":2076},"atelier_hands":{"bay":168},"atelier_hands_door":{"bay":728},"cognition_vault":{"bay":97},"flight_works":{"bay":2225},"hub":{"bay":1660},"lavage_lane":{"bay":1638},"mill_gallery":{"bay":45},"pens_d1":{"bay":521},"recovery":{"bay":13},"sanguine":{"pipe":1,"bay":3624},"tally_room":{"bay":1269},"warm_gallery":{"bay":1204},"wright_studio":{"bay":5}})
+   said: hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+   said: dress root_hall: Cannot read properties of undefined (reading 'x')

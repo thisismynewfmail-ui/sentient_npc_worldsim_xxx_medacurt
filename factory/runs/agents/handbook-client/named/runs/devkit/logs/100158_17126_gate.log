@@ -1,0 +1,60 @@
+# hrun devkit light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py --only verbs,offers,browser
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T10:01:58+00:00
+# start 2026-12-23T10:15:52+00:00 on light6
+panel gate: demo (dev_demo) in /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next, seed 566643409
+ok   demo has a panel table of its own (`controls = P.Controls(...)` in its class; class from dev_demo)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks', 'find'], sig e8bda854, 56 widgets
+     widget types: {'bars': 1, 'bones': 1, 'button': 10, 'curve': 1, 'dial': 3, 'face': 1, 'find': 1, 'flow': 1, 'gauge': 1, 'lamp': 3, 'list': 2, 'lock': 5, 'log': 1, 'map': 1, 'meter': 3, 'note': 2, 'phrases': 2, 'pins': 1, 'readout': 2, 'ring': 1, 'section': 2, 'seq': 3, 'series': 1, 'slotmap': 1, 'spark': 1, 'strip': 1, 'toggle': 1, 'tray': 1, 'vitals': 1, 'wave': 1}
+ok   the demo uses every widget type the engine knows (30; missing [])
+     verbs: {'care': ['damp', 'dial', 'fill', 'guide', 'rest', 'salve', 'speak', 'tap'], 'hive': ['rekey', 'restart', 'retune'], 'loot': ['cell', 'scoop', 'take'], 'release': ['free', 'lift', 'override', 'rise', 'sigil', 'still'], 'sabotage': ['cams', 'catch', 'cover', 'dimband', 'haul', 'order', 'ov_open', 'ov_push', 'slip', 'turn', 'wedge']}
+     effects: {'sigil': 'lockout:2', 'cover': '(step)', 'slip': 'line_zero:mainspring@dev:0', 'wedge': 'jam', 'haul': 'stop', 'turn': 'lockout:2', 'order': 'stock_spoil:salt:tray', 'catch': 'false_sum', 'cams': 'stale:ledger', 'cell': 'take:lumen_cell:1', 'scoop': 'take:salt:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     damp      at None in machine -> ok 'The tick sinks to a soft pat.'
+ok   care     dial.grip at 0 in held    -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.3']
+ok   care     dial.pace at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.5']
+ok   care     dial.warm at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned up to 36']
+ok   care     fill      at None in held    -> ok 'It eases.'
+ok   care     guide     at 0 in held    -> ok 'It eases.'; record lv 0.0 fx None
+ok   care     rest      at 0 in held    -> ok 'You hold her hand still a moment. The ache goes out of it.'; log ['Nera let her hand lie still']
+ok   care     salve     at 0 in held    -> ok 'Cool gel, worked into the palm.'; log ['Nera let her hand lie still']
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   loot     cell      at None in machine -> ok 'You take it.'
+ok   loot     scoop     at None in machine -> ok 'You take it.'
+ok   loot     take      at None in machine -> ok 'It is warm from the press, and smells of the sea.'
+ok   release  free      at 0 in held    -> ok 'She stands, a little unsteady, and flexes her hand.'
+ok   release  lift      at 0 in held    -> ok 'The band swings up off her wrist.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   release  rise      at None in held    -> ok 'It gives.'
+FAIL release  sigil     never offered
+ok   release  still     at 0 in held    -> ok 'The grip lets go of its count. Her fingers open.'
+ok   sabotage cams      at None in tamper  -> ok 'It is done.'; record lv 0.03 fx stale:ledger; log ['A lock was opened']
+ok   sabotage catch     at None in tamper  -> ok 'It is done.'; record lv 0.03 fx false_sum; log ['A lock was opened']
+ok   sabotage cover     at None in tamper  -> ok 'Bone creaks. The leaves of the spring lie open.'; record lv 0.0 fx (step)
+ok   sabotage dimband   at None in find    -> ok 'It is done.'; record lv 0.05 fx None
+ok   sabotage haul      at None in tamper  -> ok 'It is done.'; record lv 0.0 fx stop
+ok   sabotage order     at None in tamper  -> ok 'It is done.'; record lv 0.03 fx stock_spoil:salt:tray; log ['A lock was opened']
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage slip      at None in tamper  -> ok 'The spring lets go all at once, with a long falling note.'; alarm +0.05; record lv 0.05 fx line_zero:mainspring@dev:0
+ok   sabotage turn      at None in tamper  -> ok 'The tumblers drop: the bench will take nobody for two hours.'; record lv 0.03 fx lockout:2 until +100 s; log ['A lock was opened']
+ok   sabotage wedge     at None in tamper  -> ok 'The pendulum stops against the wedge and hangs there.'; alarm +0.10; record lv 0.05 fx jam; log ['The pendulum hangs crooked']
+[hollow] a panel verb refused on demo (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 11}))
+ok   a creative (unseen) player: 8 sabotages answered Counter({'ok': 8}), no alarm, no record
+     [verbs 4.4 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 36 views (0 differ)
+     known, until kits (LESSONS.md 30): a lock per place answers "shut" at an EMPTY place while its verb is refused: [('guide', 0), ('guide', 1), ('guide', 2)]
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason, 02_panel.md 4.6) []
+     [offers 0.3 s]
+-- browser
+ok   the browser draws every widget of every tab (150; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (41 acts of 22 verbs) []
+     known, until kits (LESSONS.md 30): the key of a lock at an empty place sends, and the server refuses it: ['guide']
+ok   every offered verb has a control that sends it (none for [])
+     [browser 2.8 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+1 FAILED in 7.7 s
+# rc=1  12s (after 834s in the queue)

@@ -1,0 +1,11 @@
+import { makeCanvas } from './webgl2.mjs';
+import { writePng } from './png.mjs';
+import * as THREE from 'three';
+const { canvas, gl } = await makeCanvas(320, 200, { samples: 4 });
+const r = new THREE.WebGLRenderer({ canvas, context: gl });
+r.setSize(320, 200, false);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x223344);
+const c = new THREE.PerspectiveCamera(60, 1.6, 0.1, 50); c.position.set(1.5, 1.2, 2); c.lookAt(0, 0, 0);
+s.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xcc8844 })), new THREE.DirectionalLight(0xffffff, 3), new THREE.AmbientLight(0xffffff, 0.5));
+s.children[1].position.set(1, 2, 3);
+r.render(s, c); writePng(process.argv[2], 320, 200, gl.grab()); console.log('err', gl.getError(), gl._stats); process.exit(0);

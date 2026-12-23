@@ -1,0 +1,124 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "The Memory Loom's ten contact filaments go INTO her head instead of resting on her hair (audit D4, a MUST; errata D-6: nothing in her head). web/js/hollow/tether.js:482 still hangs them from the old fixed ring (1.62 m up, radius 0.30 m), while WP-18's ring now follows her head. The line is older than WP-18 (44f1afe) and tether.js is not in WP-18's file list, but WP-18 passes it on (doc_delta note 1) only as threads that 'still hang from a fixed ring', without saying that they enter her head. STATUS.md does not list it, no branch changes it and nobody owns it.",
+   "evidence": "Trunk, with the real entities.js, hub, tether.js and person.js (rv/p_filament.mjs, rv/p_filament2.mjs). Settled: the hung ends are 0.24-0.40 m off the drawn ring at every height; thread points inside her head box, of 80: 0 at 1.50 m, 7 at 1.60, 17 at 1.67, 45 at 1.72, 68 at 1.80, 70 at 1.85 and 1.92 m, up to 2.15 skin pixels (13 cm) deep. While she is put in: up to 3.64 px deep, for 5-15 frames at 1.50-1.67 m and the whole time from 1.80 m on. Pictures /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/shots/loom_trunk_close.png and loom_trunk.png: at 1.55-1.65 m the threads stand in the crown of her head like glass stumps hanging from nothing; from 1.72 m they have vanished into it. No test looks at where they are drawn.",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/1_boundary_filaments.patch (tether.js and tests/test_hollow_ufo_client.py): hang the threads from the ring devices.js reports (this.hub.devices.haloOf(h.at): centre, axis, radius), end them on top of her hair (8.4 px, not 8) and give them 1 % slack. Result: 0.000 m off the ring and, settled, no point in her head at any height (nearest 0.18 px outside). While she is put in, women of 1.80 m and more still get up to 1.5 px for 2 frames until finding 3's patch is in too; with both, no point enters at any time. Note 1's recipe as written is not enough: it turns test_hollow_ufo_client.py red (its mock hub has no haloOf, so the filaments hide) and lets a thread sag 0.36 px into her head. The patch gives the mock a ring and adds the missing check: red on the trunk's tether.js (0.39 m off, 0.69 px deep), green with the fix. tether.js needs an owner (it was WP-19's, which is closed)."
+  },
+  {
+   "kind": "bug",
+   "problem": "Focus 1: the dynamo's KIND.seats (devices.js:1138) are the wrong way round, and 0.1 m short, against the server's walker cells. Without the tile's g, which is what the trunk sends today (sentient/hollow/devices.py:354, TILE_V2 = False), the stand-ins of walkers 0 and 2 are drawn in each other's places. The package's test cannot see it: its server_geometry() makes devices without walker cells and so compares with a fallback that no real hive uses. WP-19's claim is right; STATUS.md:190-192 'CHECK AT WP-18's MERGE' was not acted on.",
+   "evidence": "68 dynamos of real blueprints (v1 and v2, 3 sizes, 2 doctrines, 4 turns) through Devices.make: the server holds walkers 0, 1, 2 at [1,-3,0], [0,-3,0], [-1,-3,0]; KIND.dynamo.seats say [-0.9,-3,0], [0,-3,0], [0.9,-3,0]. Without g the stand-ins and DeviceVisuals.seatOf are 1.90 m off for slots 0 and 2 at every facing; with g 0.00 m. Every other holding v1 kind agrees within 1 mm. In the live client (rv/p_walk_live.mjs) a real walker in slot 0 stands right, near and far, but slot 2's stand-in is drawn 0.1 m from her (two women in one place) and the cell [-1,-3,0] stays empty.",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/2_wheel_seats.patch: devices.js seats: [[1, -3, 0, 0], [0, -3, 0, 0], [-1, -3, 0, 0]] (origin stays [0, -3, 0]), and the dynamo's real walker cells in the test's server_geometry(); better still, take every holding kind's record from real blueprints through Devices.make (rv/p_seats_data.py shows how). Proven: either half alone turns the seat check red (1.900 m), both together are green and 0.00 m on all 68. Outside WP-18's files: the fallback in sentient/hollow/dev_basic.py:134 (-0.9, 0, 0.9) runs the other way along the axle, and CLIENT 6.34 repeats it."
+  },
+  {
+   "kind": "bug",
+   "problem": "Focus 2, first finding 1: the Memory Loom is fixed for a woman sitting in it and leaving it, but NOT for one being put in the way the game does it. entities.js slides her from the floor up into the seat within one 0.1 s snapshot while she still stands, so the top of her head reaches up to 2.15 m, above the resting ring (2.04 m); and the ring, its arms and the lens arm reach for her as soon as the newest snapshot holds her. They pass through her head. A refill (another woman into the same chair) is worse: the ring rises through the taller newcomer. The package's test puts women at the seat already posed, so it cannot see this.",
+   "evidence": "rv/p_loom_live.mjs, 224 cases (7 heights x 32 modes, all facings; real entities.js, hub, devices.js, person.js; 60 fps; the suite's own tolerance of 0.6 px): settled 0 of 224 over it (nearest 0.54 px outside), leaving 1 of 224 (0.65 px, one frame), ENTERING 222 of 224, for 1-8 frames, worst 1.04 px at 1.50 m, 1.55 at 1.72, 1.98 at 1.85, 2.53 px (15 cm) at 1.92 m. From the v2 stand cell 12 of 28 cases, 2.07 px; slung 7 of 7, 2.39 px; at 144 fps 2.75 px for 12 frames; refill 1.50 -> 1.92 m 3.8 px for 20 frames, 1.92 -> 1.50 m 3.6 px for 10. Before the repair entering was 3.8 px for 10-14 frames: improved, not cured.",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/3_loom_entering.patch (devices.js, KIND.memory only): follow her only once entities.js draws her in the hold (e.holdM === her model); keep the ring from ever being lower than its place over her head; show the lens and its arm only once the ring is within 6 cm of that place; rest the ring at 2.20 m. With it: entering 0 of 224 (worst 0.11 px), v2 stand 0 of 28, refills and swaps clear, slung 2 of 7 at 0.69 px for one frame, settled and leaving as before, the lens never blinks (0 of 96 cases). Add to the test: women put in and refilled through entities.js from both stand cells, 1.50-1.92 m (rv/p_loom_live.mjs and rv/p_loom_from.mjs have the cases)."
+  },
+  {
+   "kind": "minor",
+   "problem": "A broken device keeps drawing women who are no longer in it. DeviceVisuals._updateDev returns early for a broken or barely grown device, before standins.device runs, so the last stand-ins stay. Latent today (the server sets `broken` only when the block itself is gone); it shows as soon as WP-16's or a `break` effect's broken devices arrive. It is the second half of WP-19's note to WP-18 (STATUS.md:192), not acted on either.",
+   "evidence": "rv/p_broken.mjs, emptied and broken in one push: berth, frame, memory and echo still draw 1 woman, the dynamo 3, 4.5 s later. Emptied alone, or emptied while regrowing: clear.",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/4_broken_standins.patch: in that early return still call standins.device with f.dt = 0. Every kind then draws none. Add 'emptied and broken' for each holding kind to the test."
+  },
+  {
+   "kind": "minor",
+   "problem": "The package's own suite goes red on a busy machine: 'frame() at most 0.05 ms a device' compares a wall-clock mean, so every pause of the machine counts as the code's cost. A suite that is red most of the time hides real reds.",
+   "evidence": "My three runs in the timed lane (load 25-30): rc 1 each time, for this check only, with different kinds and numbers (memory 0.088, 0.516, 0.122 ms). All logs of this suite: 3 of 61 runs red with it on Dec 19, 17 of 23 on Dec 23, 16 of them with nothing else red. Ten 60-frame windows at load 29-33: memory's mean 0.27-0.44 ms, its lowest window 0.013-0.021 ms. Older than the repair (50b4ea0).",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/5_wall_clock_check.patch: take each kind's lowest of ten 60-frame windows, same 0.05 ms bound. Proven: rc 0 with 59 of 59 checks twice at load 45 (memory 0.010-0.011 ms), and still red when the loom's frame() really gets slower."
+  },
+  {
+   "kind": "minor",
+   "problem": "Two behaviours the repair added are guarded by no test (the code itself is right): a kind's HORIZONTAL `origin` at the four facings, and a batched device whose row must move when its g.ax or its facing changes. The device waves will rely on both.",
+   "evidence": "24 mutations on a scratch copy: 18 caught, 6 survive. Two of the six matter: the origin turned the wrong way (only the dynamo has an origin, and it is vertical), and `if (dev.bat) dev.bat.setMatrix(dev);` removed from _place. The other four are single halves of the ring's resting place, which guard each other. rv/p_contract2.mjs and rv/p_rowmove.mjs show the code right in both cases, alone and batched.",
+   "fix": "Add a synthetic kind with a horizontal origin (e.g. [0.5, 0, -1]) at four facings, alone and batched, its drawn vertices checked against g.ax; and one batched device whose g.ax and f change. The two probes hold the cases."
+  },
+  {
+   "kind": "minor",
+   "problem": "Focus 4: the picking seam is written (doc_delta note 6, STATUS.md:200), but not exactly enough. Followed as written it silently never picks anything, and nothing says that a wall or a person in front must win. The player.js half is on no branch and has no owner; the index.js half is done on fp/wp25 (8b7ae75).",
+   "evidence": "rv/p_pick.mjs: pickDevice with player.js's own ray returns null without an error, because player.js:320 builds { origin, dir } and devices.js:2509 reads ray.direction. With `direction` the dynamo is found at 3.67 m. With a wall of hollow_deck 2 m in front of the player the device behind it is still picked.",
+   "fix": "Tested patch /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/6_pick_ray.patch: pickDevice also accepts ray.dir. Complete the note: in player.js use the hit only when `!this.targetEnt && !(this.target && this.target.t < hit.dist)` and send { t: 'use_block', x, y, z } with hit.pos. Give player.js an owner."
+  }
+ ],
+ "checked_ok": [
+  "First finding 2 (N-5b origins): fixed at the root. With g the dynamo is drawn exactly where it is without it; g.ax is [0,-3,0] in all 68 real dynamos, the same as KIND.origin; horizontal origins are right at 4 facings, alone and batched.",
+  "First finding 3 (KIND v2 contract): fixed. atOf, variant, sig, hx and sound.fn are honoured; 13 hostile variant results and 7 hostile atOf functions are contained; a variant change is rebuilt cleanly at every tier; no needless rebuild in 50 pushes; dispose frees everything.",
+  "First finding 4 (heap and light): fixed. In a world whose lightAt allocates like world.js's: at most 251 B a frame steady (303 before), no lightAt call, and the same light as lightAt in 54 of 54 places. Deviation 1 (900 warm frames and V8 flags) is sound on its merits; its amendment of CLIENT 11.1 #4 is still open for the closer (STATUS.md:202).",
+  "First finding 5 (Hush Cradle): fixed. 224 live cases (1.50-1.92 m, 32 modes, 4 facings): the bed at least 11.6 mm under her, the canopy's rim 0.225 m over her, nothing through it; the cradle is open.",
+  "First finding 7 (merges): fixed. At most one costly merge a frame; 188 devices in 36 frames; mutants with two merges are caught.",
+  "First findings 8 and 9 (test fidelity, doc_delta): fixed; the bed is measured live against person.js's women, and the missing items are in doc_delta.md.",
+  "First finding 1, settled: 224 of 224 live cases clear, with 19 hairstyles piece by piece and 120 stand-ins (only space buns at 1.92 m touch an arm, 0.65 px).",
+  "Seats: every other holding v1 kind agrees with the server's body_at within 1 mm on real blueprints; with g the walkers agree too.",
+  "Merge 48f0ae0 is clean: its tree is fp/wp18's own tip, and the package's files on the trunk are byte-identical to it. The only file outside the list is tests/test_hollow_standins.py in 5af4673, the coordinator's own commit (doc_delta note 13).",
+  "All ten repair commits read in full: no check weakened, no tolerance loosened, attribution lines and a signature on every commit.",
+  "Content boundaries in WP-18's own files: words, comments and pictures of the loom, cradle and dynamo are clean (women clothed, adult, neutral poses, the cradle open, nothing enclosing).",
+  "No other holding seat is nearer than 7 m to a Memory Loom in any real blueprint, so no transfer slides a woman through its chair."
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_factory_client.py (timed lane, 3 runs, load 25-30)",
+   "result": "rc 1 each time: 58 ok, 1 FAIL, only the wall-clock check of finding 5; heap 224.1 B a frame every time"
+  },
+  {
+   "name": "test_hollow_devices.py",
+   "result": "rc 0, 57 ok"
+  },
+  {
+   "name": "test_hollow_standins.py",
+   "result": "rc 0, 69 ok"
+  },
+  {
+   "name": "test_hollow_ufo_client.py",
+   "result": "rc 0, 51 ok"
+  },
+  {
+   "name": "test_hollow_panel_client.py",
+   "result": "rc 0, 122 ok"
+  },
+  {
+   "name": "test_hollow_biomech.py",
+   "result": "rc 0, 41 ok"
+  },
+  {
+   "name": "test_hollow_words.py",
+   "result": "rc 0, 19 ok"
+  },
+  {
+   "name": "test_hollow_people.py, full (browser)",
+   "result": "rc 0, 122 ok"
+  },
+  {
+   "name": "test_hollow_shaders.py (browser)",
+   "result": "rc 0, 14 ok"
+  },
+  {
+   "name": "test_hud.py --no-browser",
+   "result": "rc 0, 29 ok"
+  },
+  {
+   "name": "test_hollow_registry.py (2 runs)",
+   "result": "rc 1: 358 ok, 2 FAIL, both its own time limits on the busy machine (1.5 s and 3 s); not WP-18's"
+  },
+  {
+   "name": "Picture gallery of memory, cradle and dynamo (browser)",
+   "result": "rc 0, no browser errors; pictures read"
+  },
+  {
+   "name": "The first verifier's probes, re-run on the trunk",
+   "result": "all clean (its loom probe puts women at the seat already posed, so it cannot show finding 3)"
+  },
+  {
+   "name": "24 mutations on a scratch copy",
+   "result": "18 caught, 6 survive, 2 of them matter (finding 6)"
+  },
+  {
+   "name": "All six patches together on a scratch copy (load 39-46)",
+   "result": "factory_client rc 0, 59 ok, twice. With patches 1-4: devices rc 0 (57 ok), standins rc 0 (69 ok), ufo_client rc 0 (52 ok)"
+  }
+ ],
+ "notes": "Trunk `factory` at 3756b6c, which holds the economy closer (e5e65e2), WP-15's post-merge fix (3756b6c) and the Dec 19 decisions; none of them touches WP-18's files. Nothing was fixed or committed: the patches are proposals in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/fix/ (1-6 and all.patch), each tested on scratch copies; the extra test cases that findings 3, 4 and 6 ask for are described, not written. The patches also apply cleanly to factory-next 4bf2378, fp/integ, fp/clip and fp/wp25. Every branch that contains WP-18, all the device-wave branches included, still has these faults, so the fixes are best landed before the waves merge. Outside WP-18's files: (1) entities.js (WP-25's) slides a woman through furniture when she is put in or taken out; lifted limp out of the loom towards v1's stand cell her head passes the chair's side ribs by 1.5-3.7 px for 2-3 frames. (2) 'chrysalis' is still said of the open cradle in sentient/hollow/dev_cradle.py:1, web/js/hollow/devpanel.js:37 and web/js/textures.js:4383 on every branch, and 'Cut her down' in dev_cradle.py:27; docs/hollow.md's cradle and needle lines are already corrected on fp/docz. (3) At 2.20 m the resting ring still touches its own stalk by 9 mm (43 mm today) and brushes it on the way down, behind her: cosmetic. (4) Below about 12 frames a second a hard struggle in the cradle dips up to 23 mm into the bed. Limits: Node probes and headless Chromium on a machine at load 20-46; nobody has looked at the running game. Full report: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/postverdict.md; probes and notes: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/."
+}

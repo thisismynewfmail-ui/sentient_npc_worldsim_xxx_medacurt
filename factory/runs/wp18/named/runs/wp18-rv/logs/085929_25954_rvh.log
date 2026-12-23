@@ -1,0 +1,6 @@
+# hrun wp18-rv light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p3_contract.mjs all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:29+00:00
+# start 2026-12-23T08:59:29+00:00 on light3
+{"p3":{"err":"TypeError: Cannot read properties of undefined (reading 'base')\n    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18-rv/wp18rv_4jhfjldb/run.mjs:209:180\n    at Array.map (<anonymous>)\n    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18-rv/wp18rv_4jhfjldb/run.mjs:209:119\n    at Array.map (<anonymous>)\n    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18-rv/wp18rv_4jhfjldb/run.mjs:209:59\n    at G (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18-rv/wp18rv_4jhfjldb/run.mjs:41:34)\n    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18-rv/wp18rv_4jhfjldb/run.mjs:190:10"}}
+
+# rc=0  2s (after 0s in the queue)

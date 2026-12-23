@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "items": [
+  {
+   "id": "wp19",
+   "title": "WP-19 People v2: looks, stand-ins, crowd, poses v2, carried holds, kicks (CLIENT, I-C)",
+   "branch": "fp/wp19",
+   "merge": "29d15fa",
+   "focus": true,
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

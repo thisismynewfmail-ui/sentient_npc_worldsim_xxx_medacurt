@@ -1,0 +1,196 @@
+cases 6072 bad 530
+
+tubeGrid
+  arg1               NaN: THROWS rad is not a function | str: THROWS rad is not a function | nul: THROWS rad is not a function | neg: THROWS rad is not a function | zero: THROWS rad is not a function | inf: THROWS rad is not a function | ninf: THROWS rad is not a function | obj: THROWS rad is not a function | arr: THROWS rad is not a function | tru: THROWS rad is not a function | nanpt: THROWS rad is not a function | small: THROWS rad is
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Invalid typed array length: Infinity | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  ts                 str: THROWS Cannot read properties of undefined (reading 'x') | neg: THROWS ts is not iterable | inf: THROWS ts is not iterable | ninf: THROWS ts is not iterable | obj: THROWS ts is not iterable | arr: THROWS Cannot read properties of undefined (reading 'x') | tru: THROWS ts is not iterable | nanpt: THROWS Cannot read properties of undefined (reading 'x') | small: THROWS ts is not iterable
+  ts (far)           str: THROWS Cannot read properties of undefined (reading 'x') | neg: THROWS ts is not iterable | inf: THROWS ts is not iterable | ninf: THROWS ts is not iterable | obj: THROWS ts is not iterable | arr: THROWS Cannot read properties of undefined (reading 'x') | tru: THROWS ts is not iterable | nanpt: THROWS Cannot read properties of undefined (reading 'x') | small: THROWS ts is not iterable
+  nseg               str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  nseg (far)         str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  segs               str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  segs (far)         str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  maxSegs            neg: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | arr: THROWS Cannot read properties of undefined (reading 'x')
+  maxSegs (far)      neg: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | arr: THROWS Cannot read properties of undefined (reading 'x')
+  up                 str: NONFINITE x1134 | nanpt: NONFINITE x1134
+  up (far)           str: NONFINITE x300 | nanpt: NONFINITE x300
+  roll               str: NONFINITE x1134 | inf: NONFINITE x1134 | ninf: NONFINITE x1134 | obj: NONFINITE x1134 | nanpt: NONFINITE x1134
+  roll (far)         str: NONFINITE x300 | inf: NONFINITE x300 | ninf: NONFINITE x300 | obj: NONFINITE x300 | nanpt: NONFINITE x300
+  radial             inf: THROWS Invalid typed array length: Infinity
+  radial (far)       inf: THROWS Invalid typed array length: Infinity
+  minRadial          inf: THROWS Invalid typed array length: Infinity
+  minRadial (far)    inf: THROWS Invalid typed array length: Infinity
+  twist              str: NONFINITE x1134 | inf: NONFINITE x1134 | ninf: NONFINITE x1134 | obj: NONFINITE x1134 | nanpt: NONFINITE x1134
+  twist (far)        str: NONFINITE x300 | inf: NONFINITE x300 | ninf: NONFINITE x300 | obj: NONFINITE x300 | nanpt: NONFINITE x300
+  aK                 str: NONFINITE x189 | inf: NONFINITE x189 | ninf: NONFINITE x189 | obj: NONFINITE x189 | nanpt: NONFINITE x189
+  aK (far)           str: NONFINITE x50 | inf: NONFINITE x50 | ninf: NONFINITE x50 | obj: NONFINITE x50 | nanpt: NONFINITE x50
+  aW                 str: THROWS o.aW is not a function | neg: THROWS o.aW is not a function | inf: THROWS o.aW is not a function | ninf: THROWS o.aW is not a function | obj: THROWS o.aW is not a function | arr: THROWS o.aW is not a function | tru: THROWS o.aW is not a function | nanpt: THROWS o.aW is not a function | small: THROWS o.aW is not a function
+  aW (far)           str: THROWS o.aW is not a function | neg: THROWS o.aW is not a function | inf: THROWS o.aW is not a function | ninf: THROWS o.aW is not a function | obj: THROWS o.aW is not a function | arr: THROWS o.aW is not a function | tru: THROWS o.aW is not a function | nanpt: THROWS o.aW is not a function | small: THROWS o.aW is not a function
+
+conduit
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  radial             inf: THROWS Invalid typed array length: Infinity
+  radial (far)       inf: THROWS Invalid typed array length: Infinity
+  up                 str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  up (far)           str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  aK                 str: NONFINITE x1012 | inf: NONFINITE x1012 | ninf: NONFINITE x1012 | obj: NONFINITE x1012 | nanpt: NONFINITE x1012
+  aK (far)           str: NONFINITE x217 | inf: NONFINITE x217 | ninf: NONFINITE x217 | obj: NONFINITE x217 | nanpt: NONFINITE x217
+  collarW            str: NONFINITE x3036 | inf: NONFINITE x3036 | ninf: NONFINITE x3036 | obj: NONFINITE x3036 | nanpt: NONFINITE x3036
+  collarW (far)      str: NONFINITE x924 | inf: NONFINITE x924 | ninf: NONFINITE x924 | obj: NONFINITE x924 | nanpt: NONFINITE x924
+
+collarAt
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  up                 str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  up (far)           str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  w                  str: NONFINITE x1518 | inf: NONFINITE x1518 | ninf: NONFINITE x1518 | obj: NONFINITE x1518 | nanpt: NONFINITE x1518
+  w (far)            str: NONFINITE x462 | inf: NONFINITE x462 | ninf: NONFINITE x462 | obj: NONFINITE x462 | nanpt: NONFINITE x462
+  a0                 NaN: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | inf: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | ninf: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | obj: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Canno
+  a0 (far)           NaN: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | inf: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | ninf: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | obj: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Canno
+
+rootFlare
+  q                  inf: HANG (no end in 12 s)
+  h                  str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  h (far)            str: NONFINITE x390 | inf: NONFINITE x390 | ninf: NONFINITE x390 | obj: NONFINITE x390 | nanpt: NONFINITE x390
+  spread             str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  spread (far)       str: NONFINITE x390 | inf: NONFINITE x390 | ninf: NONFINITE x390 | obj: NONFINITE x390 | nanpt: NONFINITE x390
+  roots              inf: HANG (no end in 12 s)
+  nv                 inf: HANG (no end in 12 s)
+  nv (far)           inf: OUT OF MEMORY (350 MB)
+  seg                inf: OUT OF MEMORY (350 MB)
+  seg (far)          inf: OUT OF MEMORY (350 MB)
+
+tendonWrap
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  up                 str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  up (far)           str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  a0                 str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  a0 (far)           str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  aK                 str: NONFINITE x275 | inf: NONFINITE x275 | ninf: NONFINITE x275 | obj: NONFINITE x275 | nanpt: NONFINITE x275
+  aK (far)           str: NONFINITE x135 | inf: NONFINITE x135 | ninf: NONFINITE x135 | obj: NONFINITE x135 | nanpt: NONFINITE x135
+
+boneClamp
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  up                 str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+  up (far)           str: THROWS Cannot read properties of undefined (reading 'distanceToSquared') | nanpt: THROWS Cannot read properties of undefined (reading 'distanceToSquared')
+
+boneKnot
+  q                  inf: HANG (no end in 12 s)
+
+longBone
+  q                  inf: OUT OF MEMORY (350 MB)
+  knobs              inf: OUT OF MEMORY (350 MB)
+  knobs (far)        inf: HANG (no end in 12 s)
+  segs               inf: OUT OF MEMORY (350 MB)
+  segs (far)         inf: OUT OF MEMORY (350 MB)
+  radial             inf: THROWS Invalid typed array length: Infinity
+  radial (far)       inf: THROWS Invalid typed array length: Infinity
+  aK                 str: NONFINITE x220 | inf: NONFINITE x220 | ninf: NONFINITE x220 | obj: NONFINITE x220 | nanpt: NONFINITE x220
+  aK (far)           str: NONFINITE x105 | inf: NONFINITE x105 | ninf: NONFINITE x105 | obj: NONFINITE x105 | nanpt: NONFINITE x105
+
+spineColumn
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  back               str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  back (far)         str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  roll               str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  roll (far)         str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+ribBand
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Invalid typed array length: Infinity | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  segs               str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  segs (far)         str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  maxSegs            str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  maxSegs (far)      str: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  up                 str: NONFINITE x1440 | nanpt: NONFINITE x1440
+  up (far)           str: NONFINITE x320 | nanpt: NONFINITE x320
+  aK                 str: NONFINITE x245 | inf: NONFINITE x245 | ninf: NONFINITE x245 | obj: NONFINITE x245 | nanpt: NONFINITE x245
+  aK (far)           str: NONFINITE x57 | inf: NONFINITE x57 | ninf: NONFINITE x57 | obj: NONFINITE x57 | nanpt: NONFINITE x57
+
+flask
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  seg                inf: THROWS Invalid typed array length: Infinity
+  seg (far)          inf: THROWS Invalid typed array length: Infinity
+
+spinePiston
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  r                  small: HANG (no end in 12 s)
+  r (far)            small: HANG (no end in 12 s)
+
+ribBellows
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+knuckles
+  q                  inf: OUT OF MEMORY (350 MB)
+  out                str: NONFINITE x9960 | nanpt: NONFINITE x9960
+  out (far)          str: NONFINITE x4320 | nanpt: NONFINITE x4320
+  seg                inf: OUT OF MEMORY (350 MB)
+  seg (far)          inf: OUT OF MEMORY (350 MB)
+
+plateX
+  q                  inf: OUT OF MEMORY (350 MB)
+
+cableBundle
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  up                 str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  up (far)           str: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  bindEvery          small: HANG (no end in 12 s)
+  bindEvery (far)    small: HANG (no end in 12 s)
+  clampEvery         small: HANG (no end in 12 s)
+  clampEvery (far)   small: HANG (no end in 12 s)
+  to                 str: THROWS o.to is not a function | neg: THROWS o.to is not a function | inf: THROWS o.to is not a function | ninf: THROWS o.to is not a function | obj: THROWS o.to is not a function | arr: THROWS o.to is not a function | tru: THROWS o.to is not a function | nanpt: THROWS o.to is not a function | small: THROWS o.to is not a function
+  to (far)           str: THROWS o.to is not a function | neg: THROWS o.to is not a function | inf: THROWS o.to is not a function | ninf: THROWS o.to is not a function | obj: THROWS o.to is not a function | arr: THROWS o.to is not a function | tru: THROWS o.to is not a function | nanpt: THROWS o.to is not a function | small: THROWS o.to is not a function
+
+webbing
+  q                  inf: HANG (no end in 12 s)
+  aK                 str: NONFINITE x119 | inf: NONFINITE x119 | ninf: NONFINITE x119 | obj: NONFINITE x119 | nanpt: NONFINITE x119
+  aK (far)           str: NONFINITE x32 | inf: NONFINITE x32 | ninf: NONFINITE x32 | obj: NONFINITE x32 | nanpt: NONFINITE x32
+
+carapace
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  radial             inf: THROWS Invalid typed array length: Infinity
+  radial (far)       inf: THROWS Invalid typed array length: Infinity
+  up                 str: NONFINITE x10080 | nanpt: NONFINITE x10080
+  up (far)           str: NONFINITE x3024 | nanpt: NONFINITE x3024
+
+vertebra
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+vertebralArch
+  arg0               NaN: THROWS path.map is not a function | str: THROWS path.map is not a function | nul: THROWS Cannot read properties of null (reading 'map') | neg: THROWS path.map is not a function | zero: THROWS path.map is not a function | inf: THROWS path.map is not a function | ninf: THROWS path.map is not a function | obj: THROWS path.map is not a function | arr: THROWS Cannot read properties of undefined (reading 'x') | tru: T
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  pitch              str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | arr: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  pitch (far)        str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | arr: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  scale              str: THROWS scale is not a function | neg: THROWS scale is not a function | inf: THROWS scale is not a function | ninf: THROWS scale is not a function | obj: THROWS scale is not a function | arr: THROWS scale is not a function | tru: THROWS scale is not a function | nanpt: THROWS scale is not a function | small: THROWS scale is not a function
+  scale (far)        str: THROWS scale is not a function | neg: THROWS scale is not a function | inf: THROWS scale is not a function | ninf: THROWS scale is not a function | obj: THROWS scale is not a function | arr: THROWS scale is not a function | tru: THROWS scale is not a function | nanpt: THROWS scale is not a function | small: THROWS scale is not a function
+  back               str: NONFINITE x19008 | nanpt: NONFINITE x19008
+  back (far)         str: NONFINITE x8514 | nanpt: NONFINITE x8514
+  roll               str: NONFINITE x19008 | inf: NONFINITE x19008 | ninf: NONFINITE x19008 | obj: NONFINITE x19008 | nanpt: NONFINITE x19008
+  roll (far)         str: NONFINITE x8514 | inf: NONFINITE x8514 | ninf: NONFINITE x8514 | obj: NONFINITE x8514 | nanpt: NONFINITE x8514
+
+ribCage
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+ribArch
+  arg0               NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  arg1               NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | arr: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read propertie
+  arg2               NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: THROWS Cannot read properties of undefined (reading 'x') | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  n                  str: NONFINITE x3744 | inf: HANG (no end in 12 s) | ninf: NONFINITE x3744 | obj: NONFINITE x3744 | tru: THROWS Cannot read properties of undefined (reading 'x') | nanpt: NONFINITE x3744
+  n (far)            str: NONFINITE x1677 | inf: HANG (no end in 12 s) | ninf: NONFINITE x1677 | obj: NONFINITE x1677 | tru: THROWS Cannot read properties of undefined (reading 'x') | nanpt: NONFINITE x1677
+  r0                 str: THROWS Cannot read properties of undefined (reading 'x') | inf: NONFINITE x21622 | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  r0 (far)           str: THROWS Cannot read properties of undefined (reading 'x') | inf: NONFINITE x6334 | ninf: THROWS Cannot read properties of undefined (reading 'x') | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+  r1                 str: NONFINITE x17766 | inf: NONFINITE x17766 | ninf: NONFINITE x17766 | obj: NONFINITE x17766 | arr: NONFINITE x2478 | nanpt: NONFINITE x17766
+  r1 (far)           str: NONFINITE x4776 | inf: NONFINITE x4776 | ninf: NONFINITE x4776 | obj: NONFINITE x4776 | arr: NONFINITE x648 | nanpt: NONFINITE x4776
+
+iris
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: OUT OF MEMORY (350 MB) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+seatGeo
+  q                  NaN: THROWS Cannot read properties of undefined (reading 'x') | str: THROWS Cannot read properties of undefined (reading 'x') | inf: HANG (no end in 12 s) | obj: THROWS Cannot read properties of undefined (reading 'x') | nanpt: THROWS Cannot read properties of undefined (reading 'x')
+
+seatRow
+  arg1               inf: HANG (no end in 12 s)
+  arg2               NaN: NONFINITE x21783 | str: NONFINITE x21783 | inf: NONFINITE x21783 | ninf: NONFINITE x21783 | obj: NONFINITE x21783 | nanpt: NONFINITE x21783
+
+real	8m41.576s
+user	2m3.352s
+sys	0m20.768s
+done

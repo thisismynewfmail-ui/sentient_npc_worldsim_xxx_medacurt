@@ -1,0 +1,6 @@
+# hrun wp18-rv light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p6_ax.mjs all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T09:00:32+00:00
+# start 2026-12-23T09:00:32+00:00 on light2
+{"p6":{"noG":{"origin":[8.5,50,8.5],"mid":[8.5,49,8.5],"boxMinY":46.65,"boxMaxY":54.35,"anchorY":50,"seatFromG":[8.5,47,8.5],"modelSeat":[8.5,47,8.5],"walkerAt":[8.5,47,8.5]},"withG":{"origin":[8.5,50,8.5],"mid":[8.5,49,8.5],"boxMinY":46.65,"boxMaxY":54.35,"anchorY":50,"seatFromG":[8.5,47,8.5],"modelSeat":[8.5,47,8.5],"walkerAt":[8.5,47,8.5]}}}
+
+# rc=0  2s (after 1s in the queue)

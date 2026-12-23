@@ -1,0 +1,14 @@
+# hrun halls-a light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/capture.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1 /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/cap harvest medium
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T09:36:56+00:00
+# start 2026-12-23T09:41:39+00:00 on light6
+ 136.2 world True None
+ 167.7 dump town 64 chunks
+ 180.1 v2 h1
+ 182.0 v1 h2
+ 228.0 inside [1281.4, 64.0, 1501.0] people sent 87
+ 241.9 inside [1281.4, 53.0, 1501.0] people sent 87
+ 258.0 inside [1281.4, 42.0, 1501.0] people sent 87
+ 260.4 dump hive2 144 chunks
+ 313.1 dump hive1 72 chunks
+ 313.3 states 113 109 levels False people 203
+# rc=0  326s (after 283s in the queue)

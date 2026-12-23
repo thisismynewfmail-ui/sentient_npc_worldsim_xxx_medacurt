@@ -1,0 +1,244 @@
+diff --git a/sentient/hollow/background.py b/sentient/hollow/background.py
+index 08e159e9..b994ad7e 100644
+--- a/sentient/hollow/background.py
++++ b/sentient/hollow/background.py
+@@ -565,9 +565,10 @@ def ready(H, hive, dtc, now):
+     (economy_minds.md 2.4.1 in closed form within the beat; plan WP-ECONZ (a)): the orders of women who left the world
+     adopted as pending moves, and the moves due by now landed at their ETAs (each place worked to its ETA: the cursor's
+     own landing, done first).  Returns the record economy.settle reads: {"t0", "land": [(eta, from device id or None,
+-    to device id or None, nid, failing, her session's end there or None)], "turns": True} - its window counts each woman in her old place until her ETA and in
+-    the new one after it, and takes the turns of the power makers and the makers of cells at their times (turn_steps;
+-    this beat's cursor then passes over them).  A v1 hive, or a beat of no time: None."""
++    to device id or None, nid, failing, her session's end there or None, the seat she left or None)], "turns": True} -
++    its window counts each woman in her old place until her ETA and in the new one after it, and takes the turns of the
++    power makers and the makers of cells at their times (turn_steps; this beat's cursor then passes over them).  A v1
++    hive, or a beat of no time: None."""
+     if not _v2(hive):
+         return None
+     dtc = _clip(dtc)
+@@ -602,8 +603,8 @@ def _bounds(H, hive, now):
+     """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
+     under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
+     bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
+-    failing, her session's end) - the window counts her in her place until t, her work until its end).  So the bound falls at its clock time at every cadence, as
+-    a landing does at its ETA.  Returns how many were set down."""
++    failing, her session's end, her seat) - the window counts her in her place until t, her work until its end).  So the
++    bound falls at its clock time at every cadence, as a landing does at its ETA.  Returns how many were set down."""
+     from . import devices as D
+     fn = getattr(H.devices, "bounds_due", None)
+     if not callable(fn):
+@@ -616,11 +617,12 @@ def _bounds(H, hive, now):
+         if dev is None or hv is not hive or did in stepped:
+             continue
+         fl = bool(D.failing(H, nid))
+-        end = _num(((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t"), None)
++        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
++        end, slot = _num(tk.get("end_t"), None), tk.get("slot")
+         work_to(H, hive, dev, t)
+         tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+         if tk.get("dev") != did:
+-            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl, end))      # (end: as _complete notes it)
++            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl, end, slot))    # (as _complete notes it)
+             n += 1
+     return n
+ 
+@@ -1363,8 +1365,8 @@ def _complete(H, hive, nid, now):
+     rec = LAST.setdefault(hive.get("id"), {})
+     rec["landed"] = rec.get("landed", 0) + 1
+     rec.setdefault("land", []).append((round(min(now, t_sw), 3), d0.get("id") if d0 is not None else None, d2["id"],
+-                                       nid, bool(D.failing(H, nid)), end))      # (end: her session's there - over before
+-    return 1, 1                                     #  her Keeper came, the ledger counts her work up to it)
++                                       nid, bool(D.failing(H, nid)), end, s0))  # (end: her session's there - over before
++    return 1, 1                                     #  her Keeper came, the ledger counts her work up to it; s0: her seat)
+ 
+ 
+ def _land(H, hive, now):
+diff --git a/sentient/hollow/economy.py b/sentient/hollow/economy.py
+index 321e2830..831204c7 100644
+--- a/sentient/hollow/economy.py
++++ b/sentient/hollow/economy.py
+@@ -814,13 +814,13 @@ def workers(H, hive, dev, sp, res, occ):
+     """The device's working units for a resource it makes or eats, each weighed by the per-worker factors its mult
+     names (tone, grip: 2.7, inside the output sum) and by the share of the span her session ran.  A fixture (no slots)
+     counts 1 while it runs; a kind module may answer itself (Kind.eco_units(hive, dev, res, occ_list) -> a number, None
+-    for this default; it weighs each entry's "stop" and "w" as it likes) - asked only while the machine runs: a stopped
+-    or jammed one makes nothing, whatever it holds, unless its kind says it answers for that too (Kind.eco_idle True)."""
++    for this default; occ_list: the women who work - _own_count) - asked only while the machine runs: a stopped or
++    jammed one makes nothing, whatever it holds, unless its kind says it answers for that too (Kind.eco_idle True)."""
+     lst = occ.get(dev["id"]) or ()
+     k = _kind(dev.get("kind"))
+     runs = running(dev)
+     if runs or getattr(k, "eco_idle", False):
+-        v = _asked(k, "eco_units", dev, hive, dev, res, lst)
++        v = _own_count(k, "eco_units", dev, lst, hive, dev, res)
+         if v is not None:
+             return max(0.0, _fin(v))
+     if not runs:
+@@ -859,6 +859,24 @@ def _asked(k, hook, dev, *args):
+         return None
+ 
+ 
++def _own_count(k, hook, dev, lst, *args):
++    """What a kind that counts its women itself (eco_units, eco_power: their last argument) says for the span: asked with
++    those who work in it - nobody past one of its row's stops, nobody whose session is over; the failing are in the list,
++    marked - and, where a session ends within the span, asked again without her for the rest of it, each answer weighed
++    by its share.  So no kind has to know of either rule, and its own count says the same at every cadence."""
++    if getattr(k, hook, None) is None:
++        return None
++    on = [o for o in lst if not o.get("stop") and o.get("w", 1.0) > 0.0]
++    x, total = 0.0, 0.0
++    for w in sorted({o["w"] for o in on if o.get("w", 1.0) < 1.0}) + [1.0]:
++        v = _asked(k, hook, dev, *args, [o for o in on if o.get("w", 1.0) > x] if x > 0.0 else on)
++        if v is None:
++            return None
++        total += max(0.0, _fin(v)) * (w - x)
++        x = w
++    return total
++
++
+ _KINDS_REF = []
+ 
+ 
+@@ -1553,7 +1571,7 @@ def power_of(H, hive, dev, occ=None):
+     if occ is None:                                     # (as its last turn left it)
+         occ = occ_of(H, dev, hive, _fin(dev.get("wt"), _clock(H)))
+     k = _kind(dev.get("kind"))
+-    g = _asked(k, "eco_power", dev, hive, dev, occ.get(dev["id"]) or ()) \
++    g = _own_count(k, "eco_power", dev, occ.get(dev["id"]) or (), hive, dev) \
+         if running(dev) or getattr(k, "eco_idle", False) else None
+     if g is None:
+         g = _fin(sp["makes"]["power"]) * workers(H, hive, dev, sp, "power", occ) * _fin(dev.get("mx"), 1.0)
+@@ -1696,17 +1714,18 @@ class _Window:
+                 eta, frm, to, nid, fl = _fin(e[0]), e[1], e[2], e[3], bool(e[4])
+             except (TypeError, IndexError):
+                 continue
++            slot = e[6] if len(e) > 6 and isinstance(e[6], int) else None
+             if self.t0 < eta <= self.t1 + T_EPS and isinstance(nid, str) and (isinstance(to, str) or isinstance(frm, str)):
+                 self.land.append((eta, frm if isinstance(frm, str) else None, to if isinstance(to, str) else None, nid,
+-                                  fl))                 # (to None: she left her place for none - the session clock's bound)
++                                  fl, slot))           # (to None: she left her place for none - the session clock's bound)
+         self.land.sort(key=lambda x: x[0])
+         self.li = 0
+         self.pin, self.pout = {}, {}
+-        for eta, frm, to, nid, fl in self.land:
++        for eta, frm, to, nid, fl, slot in self.land:
+             if to:
+                 self.pin.setdefault(to, {})[nid] = eta
+             if frm:
+-                self.pout.setdefault(frm, {})[nid] = fl
++                self.pout.setdefault(frm, {})[nid] = (fl, slot)
+         devices = hive.get("devices") or {}
+         for did in set(self.pin) | set(self.pout):     # (the occupants the heat target and RELEASE's order read: as
+             dev = devices.get(did)                     #  the draws count them, each in her old place until her ETA)
+@@ -1774,7 +1793,7 @@ class _Window:
+                 nw += 1
+         pout = self.pout.get(dev["id"])
+         if pout:
+-            for nid, fl in pout.items():
++            for nid, (fl, _slot) in pout.items():
+                 n += 1
+                 nw += 0 if fl else 1
+         return n, nw
+@@ -1807,17 +1826,18 @@ class _Window:
+ 
+     def _set_occ(self, dev):
+         """dev's occupants at the loop's clock into self.occ, as _occ_list reads them: the arrivals still ahead taken
+-        out, the departures still ahead put back (each counts in her old place until her ETA - as _n counts them)."""
++        out, the departures still ahead put back (each counts in her old place, the very seat she had, until her ETA - as
++        _n counts them)."""
+         lst = _occ_list(self.mgr, dev, self.hive, self.t1, self.dtc)
+         pin, pout = self.pin.get(dev.get("id")), self.pout.get(dev.get("id"))
+         if pin:
+             lst = [o for o in lst if o["nid"] not in pin]
+         if pout:
+             mgr = self.mgr
+-            for nid, fl in pout.items():
++            for nid, (fl, slot) in pout.items():
+                 sm = (mgr.index.get(nid) or {}) if mgr is not None else {}
+-                lst.append({"slot": None, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
+-                            "failing": bool(fl)})
++                lst.append({"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
++                            "failing": bool(fl), "stop": False, "w": 1.0})
+         if lst:
+             self.occ[dev["id"]] = lst
+         else:
+@@ -2400,7 +2420,7 @@ class _Window:
+         t = self.t
+         touched = []
+         while self.li < len(self.land) and self.land[self.li][0] <= t + T_EPS:
+-            eta, frm, to, nid, fl = self.land[self.li]
++            eta, frm, to, nid, fl, _slot = self.land[self.li]
+             self.li += 1
+             self.pin.get(to, {}).pop(nid, None)
+             if frm:
+diff --git a/tests/test_hollow_ground.py b/tests/test_hollow_ground.py
+index 32ed71c6..4c1dd001 100644
+--- a/tests/test_hollow_ground.py
++++ b/tests/test_hollow_ground.py
+@@ -703,8 +703,65 @@ def hooks(seed=1):
+               and "tk_hum.eco_reach" in text,
+               "hooks: eco_reach: calm on the decks it names %s; raising, on its own deck alone %s (as a kind without it: %s), "
+               "said and counted (%d)" % (a, b, c, n1 - n0))
++        unbench("tk_hum")
++
++        # who sits where: a kind that weighs its seats is told the seat of a woman who has left within the beat, too
++        from sentient.hollow import background as BG
++        heard = []
++
++        def seats(self, hive, dev, res, occ):
++            heard.extend(o for o in occ)
++            return float(sum(3.0 if o["slot"] == 1 else 1.0 for o in occ))
++        for how in ("fetched", "set down"):
++            out = {}
++            for dt in (1.0, 20.0, 120.0):
++                H, hive, dev = bench("tk_seats", 1, hooks={"eco_units": seats}, slots=2, makes={"charge": 0.2}, st={"on": 0})
++                HS.standin_kind("tk_seat", slots=1, deck=(1,), shed=None, needs_power=False)
++                seat = HS.device(H, hive, "tk_seat", deck=1, i=95, slots=1)
++                dev["occ"] = [None, "b0"]                       # (the seat that counts three times)
++                tk = H.s.npcs.index["b0"]["taken"]
++                tk["slot"] = 1
++                t0 = H.now()
++                hive["eco"]["line"]["charge"] = 0.0
++                hive["eco"]["cantor_t"] = t0 + 1e6
++                if how == "fetched":
++                    m = BG.move(H, hive, "b0", seat["id"], why="needed", now=t0)
++                    m["eta"] = round(t0 + 200.0, 1)
++                else:
++                    tk["end_t"] = round(t0 + 200.0 - D.HELD_BOUND, 1)
++                m0 = hive["eco"]["stats"]["made"].get("charge", 0.0)
++                HS.run(H, hive, 240.0, dt=dt)
++                out[dt] = round(hive["eco"]["stats"]["made"].get("charge", 0.0) - m0, 4)
++                if any(dev["occ"]) or (how == "fetched" and seat["occ"][0] != "b0"):
++                    out[dt] = "she never left"
++                unbench("tk_seats", "tk_seat")
++            ok = all(isinstance(v, float) for v in out.values()) and max(out.values()) - min(out.values()) <= 2e-3 * max(out.values())
++            per = 3.0 * 0.2 * (200.0 if how == "fetched" else 200.0 - D.HELD_BOUND) / GH
++            check(ok and abs(out[1.0] / per - 1.0) <= 0.02, "hooks: a woman in the seat that counts three times, %s after 200 s of "
++                  "240%s: %s at beats of 1, 20 and 120 s (%.3f)" % (how, "" if how == "fetched" else ", her session over %d s before"
++                                                                    % D.HELD_BOUND, out, per))
++        odd = [o for o in heard if o["slot"] != 1 or not {"slot", "nid", "med", "ah", "world", "failing", "stop", "w"} <= set(o)]
++        check(heard and not odd, "hooks: every occupant a kind's eco_units is given has her seat and the other keys (%d looks, %s)"
++              % (len(heard), odd[:1] or "all whole"))
++
++        # a kind that knows neither of its row's stops nor of a session's end is asked with the women who work alone
++        count = lambda self, hive, dev, *a: 0.5 * len(a[-1])                                      # noqa: E731
++        for what, mk, read in (("eco_units", {"salt": 1.0}, lambda: ECO.made(H, hive, dev, "salt", 1.0)),
++                               ("eco_power", {"power": 0.3}, lambda: ECO.power_of(H, hive, dev))):
++            H, hive, dev = bench("tk_seats", 3, hooks={what: count}, makes=mk, st={"on": 0}, stops=((("med.strain", ">=", 0.8),),))
++            idx = H.s.npcs.index
++            a = read()
++            idx["b0"]["med"] = dict(idx["b0"].get("med") or {}, strain=0.9)
++            b = read()
++            idx["b1"]["taken"]["end_t"] = round(H.now() - 60.0, 1)     # (before the hour asked for began)
++            dev["wt"] = round(H.now(), 3)
++            c = read()
++            check(a > 0 and abs(b / a - 2.0 / 3.0) < 1e-9 and abs(c / a - 1.0 / 3.0) < 1e-9,
++                  "hooks: %s of a kind that counts everyone it is given: %.3f with three women, %.3f with one past the row's stop, "
++                  "%.3f with another's session over" % (what, a, b, c))
++            unbench("tk_seats")
+     finally:
+-        unbench("tk_salter", "tk_strides", "tk_hum")
++        unbench("tk_salter", "tk_strides", "tk_hum", "tk_seats", "tk_seat")
+ 
+ 
+ @guarded

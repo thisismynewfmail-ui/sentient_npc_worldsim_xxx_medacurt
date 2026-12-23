@@ -1,0 +1,1472 @@
+{
+ "world": "SaveV1",
+ "hive": "h1",
+ "scar": "n1451",
+ "held": [
+  [
+   "n1451",
+   "frame",
+   0,
+   true
+  ],
+  [
+   "n1441",
+   "frame",
+   0,
+   true
+  ],
+  [
+   "n1452",
+   "frame",
+   0,
+   true
+  ],
+  [
+   "n1440",
+   "frame",
+   0,
+   true
+  ],
+  [
+   "n1456",
+   "loom",
+   0,
+   true
+  ],
+  [
+   "n1445",
+   "loom",
+   0,
+   true
+  ],
+  [
+   "n1443",
+   "dynamo",
+   0,
+   true
+  ],
+  [
+   "n1453",
+   "dynamo",
+   1,
+   true
+  ],
+  [
+   "n1449",
+   "organ",
+   0,
+   true
+  ],
+  [
+   "n1455",
+   "cradle",
+   0,
+   true
+  ],
+  [
+   "n1444",
+   "cradle",
+   0,
+   true
+  ],
+  [
+   "n1447",
+   "cocoon",
+   0,
+   true
+  ],
+  [
+   "n1448",
+   "cocoon",
+   0,
+   true
+  ],
+  [
+   "n1446",
+   "berth",
+   0,
+   true
+  ],
+  [
+   "n1450",
+   "memory",
+   0,
+   true
+  ],
+  [
+   "n1439",
+   "echo",
+   0,
+   true
+  ]
+ ],
+ "clock": 23.100000000000193,
+ "devices": {
+  "h1:vine:1": {
+   "kind": "vine",
+   "occ": [
+    null
+   ],
+   "st": {
+    "pods": 1.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:1": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:2": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:3": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:4": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:5": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:6": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:7": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:8": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:9": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:10": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:11": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:rest:12": {
+   "kind": "rest",
+   "occ": [
+    null
+   ],
+   "st": {},
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:skinvat:1": {
+   "kind": "skinvat",
+   "occ": [
+    null
+   ],
+   "st": {
+    "grow": 0.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:maw:1": {
+   "kind": "maw",
+   "occ": [
+    null
+   ],
+   "st": {
+    "busy": false
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:1": {
+   "kind": "frame",
+   "occ": [
+    null
+   ],
+   "st": {
+    "gem": 0.0,
+    "gk": null,
+    "flow": 0.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:2": {
+   "kind": "frame",
+   "occ": [
+    "n1451"
+   ],
+   "st": {
+    "gem": 0.4224,
+    "gk": "gem_quartz",
+    "flow": 1.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:3": {
+   "kind": "frame",
+   "occ": [
+    null
+   ],
+   "st": {
+    "gem": 0.0,
+    "gk": null,
+    "flow": 0.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:4": {
+   "kind": "frame",
+   "occ": [
+    "n1441"
+   ],
+   "st": {
+    "gem": 0.4224,
+    "gk": "gem_quartz",
+    "flow": 1.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:5": {
+   "kind": "frame",
+   "occ": [
+    "n1452"
+   ],
+   "st": {
+    "gem": 0.4212,
+    "gk": "gem_quartz",
+    "flow": 1.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:frame:6": {
+   "kind": "frame",
+   "occ": [
+    "n1440"
+   ],
+   "st": {
+    "gem": 0.4224,
+    "gk": "gem_sapphire",
+    "flow": 1.0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "proc",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:loom:1": {
+   "kind": "loom",
+   "occ": [
+    null
+   ],
+   "st": {
+    "tray": 0,
+    "on": false
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "prog",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:loom:2": {
+   "kind": "loom",
+   "occ": [
+    "n1456"
+   ],
+   "st": {
+    "tray": 0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "prog",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:loom:3": {
+   "kind": "loom",
+   "occ": [
+    "n1445"
+   ],
+   "st": {
+    "tray": 0,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "prog",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:dynamo:1": {
+   "kind": "dynamo",
+   "occ": [
+    "n1443",
+    "n1453",
+    null
+   ],
+   "st": {
+    "spin": 0.457,
+    "n": 2,
+    "jam": false
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v",
+    "walk"
+   ]
+  },
+  "h1:vine:2": {
+   "kind": "vine",
+   "occ": [
+    null
+   ],
+   "st": {
+    "pods": 1.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:organ:1": {
+   "kind": "organ",
+   "occ": [
+    "n1449"
+   ],
+   "st": {
+    "hum": 0.3219,
+    "n": 1,
+    "brk": 0.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "chord_t",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:organ:2": {
+   "kind": "organ",
+   "occ": [
+    null
+   ],
+   "st": {
+    "hum": 0.3219,
+    "n": 1,
+    "brk": 0.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:organ:3": {
+   "kind": "organ",
+   "occ": [
+    null
+   ],
+   "st": {
+    "hum": 0.3219,
+    "n": 1,
+    "brk": 0.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:nexus:1": {
+   "kind": "nexus",
+   "occ": [
+    null
+   ],
+   "st": {
+    "glyphs": 0.0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cradle:1": {
+   "kind": "cradle",
+   "occ": [
+    "n1455"
+   ],
+   "st": {
+    "on": true,
+    "pulse": 0.55
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cradle:2": {
+   "kind": "cradle",
+   "occ": [
+    "n1444"
+   ],
+   "st": {
+    "on": true,
+    "pulse": 0.55
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cocoon:1": {
+   "kind": "cocoon",
+   "occ": [
+    null
+   ],
+   "st": {
+    "grow": 0.0,
+    "cr": 0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cocoon:2": {
+   "kind": "cocoon",
+   "occ": [
+    null
+   ],
+   "st": {
+    "grow": 0.0,
+    "cr": 0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cocoon:3": {
+   "kind": "cocoon",
+   "occ": [
+    "n1447"
+   ],
+   "st": {
+    "grow": 0.007525,
+    "cr": 0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:cocoon:4": {
+   "kind": "cocoon",
+   "occ": [
+    "n1448"
+   ],
+   "st": {
+    "grow": 0.007525,
+    "cr": 0
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:1": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:2": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:3": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:4": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:5": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:6": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:7": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:8": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:9": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:10": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:11": {
+   "kind": "berth",
+   "occ": [
+    "n1446"
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:berth:12": {
+   "kind": "berth",
+   "occ": [
+    null
+   ],
+   "st": {
+    "fog": 0.6,
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "shown",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:memory:1": {
+   "kind": "memory",
+   "occ": [
+    "n1450"
+   ],
+   "st": {
+    "on": true,
+    "img": [
+     "road",
+     "town"
+    ]
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "sess",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  },
+  "h1:echo:1": {
+   "kind": "echo",
+   "occ": [
+    "n1439"
+   ],
+   "st": {
+    "on": true
+   },
+   "keys": [
+    "a",
+    "body",
+    "cfg",
+    "f",
+    "id",
+    "kind",
+    "occ",
+    "on",
+    "out",
+    "room",
+    "sess",
+    "slots",
+    "st",
+    "stand",
+    "t",
+    "v"
+   ]
+  }
+ }
+}

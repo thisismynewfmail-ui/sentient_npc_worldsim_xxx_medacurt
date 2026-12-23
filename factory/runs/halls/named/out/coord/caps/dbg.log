@@ -1,0 +1,41 @@
+ok   the world was made (None)
+ok   the world has hives (1)
+ok   a device with a free place (berth)
+ok   a device that holds nobody (vine)
+ok   creative mode on
+DBG capture n1019 active True alive True dist 0.00999999999999801 [1254.5, 46.01, 485.5] [1254.5, 46, 485.5] max 6 0
+DBG said ['Brisa Brambleward is in a capsule.']
+ok   Brisa is in a capsule
+ok   J at the device puts her in (ahold, its place 0)
+ok   the canister is empty now
+ok   the canister is sent after
+ok   the browser hears of it (fx hollow_hold)
+ok   the index mirror knows she is held
+ok   she runs the held action (hollow_held)
+DBG at {'dev': 'h1:berth:1', 'kind': 'berth', 'slot': 0, 'by': 'player', 'hive': 'h1', 't': 12.4, 'last': 13.5, 'how': 'capsule', 'at': [1252.635, 46.12, 485.5], 'yaw': 1.5708, 'm': 'struggle', 'fl': ['hive']} pos [1252.7149, 46.0625, 485.5] dev berth [1252, 46, 485] 1
+FAIL pinned exactly where the device holds her
+DBG capture n1025 active True alive True dist 0.00999999999999801 [1254.5, 46.01, 485.5] [1254.5, 46, 485.5] max 6 0
+DBG said ['Nell Copperwick is in a capsule.']
+ok   Nell is in a capsule
+ok   J there says: no free place (['It has no free place for her.'])
+ok   she stays in the canister
+ok   the panel offers to free her
+ok   freed: out of the device, which is empty again
+ok   the second one is in and out of the canister
+DBG capture n1025 active True alive True dist 1.872848365458261 [1252.631, 46.12, 485.5] [1254.5, 46, 485.5] max 6 0
+DBG said ['Nell Copperwick is in a capsule.']
+ok   Nell is in a capsule
+ok   J there says: holds nobody (['It holds nobody.'])
+ok   the canister keeps her
+DBG capture n1031 active True alive True dist 0.00999999999999801 [1254.5, 46.01, 485.5] [1254.5, 46, 485.5] max 6 1
+DBG said ['Jory Copperman is in a capsule.']
+ok   Jory is in a capsule
+ok   J there says: adult women only (['The device takes adult women only.'])
+ok   the canister keeps him
+DBG capture n1037 active True alive True dist 52.07137025275982 [1231.5, 64.26, 442.5] [1254.5, 46, 485.5] max 6 2
+DBG said ['Nobody within reach to catch.']
+FAIL Edda is in a capsule
+ok   J there says: adult women only (['The device takes adult women only.'])
+FAIL the canister keeps her
+ok   no errors anywhere
+3 check(s) failed (24 s)

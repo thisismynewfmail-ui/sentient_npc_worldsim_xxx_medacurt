@@ -1,0 +1,8 @@
+# hrun wp10b-rv browser 3000 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --trees trunk,relA,relB,relC --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_rel.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/rel --port 8936 --w 1500 --h 1000
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:58:37+00:00
+# start 2026-12-23T09:58:37+00:00 on browser2
+rel_chitin {"errs":[],"gl":0} 15611ms
+rel_sinew_flesh {"errs":[],"gl":0} 6640ms
+spark_rel {"mats:chitin | trunk":{"px":88775,"mean255":91.3,"sdMean":1.58,"sd99":18.3,"swing99":49.3,"swing999":102.2,"over40":1.43},"mats:chitin | relA":{"px":88775,"mean255":91.3,"sdMean":1.69,"sd99":19.5,"swing99":51.7,"swing999":103.3,"over40":1.56},"mats:chitin | relB":{"px":88775,"mean255":91.5,"sdMean":1.5,"sd99":18.1,"swing99":48.4,"swing999":102.5,"over40":1.36},"mats:chitin | relC":{"px":88775,"mean255":91.3,"sdMean":1.58,"sd99":18.3,"swing99":49.3,"swing999":102.2,"over40":1.43},"carapace | trunk":{"px":111453,"mean255":93,"sdMean":1.08,"sd99":11,"swing99":29.1,"swing999":52.3,"over40":0.28},"carapace | relA":{"px":111453,"mean255":93,"sdMean":1.16,"sd99":11.2,"swing99":29.5,"swing999":56.8 47083ms
+console problems: none
+# rc=0  78s (after 0s in the queue)

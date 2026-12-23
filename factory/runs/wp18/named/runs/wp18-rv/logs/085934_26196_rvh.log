@@ -1,0 +1,6 @@
+# hrun wp18-rv light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p4_junk.mjs all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:34+00:00
+# start 2026-12-23T08:59:34+00:00 on light3
+{"p4":{"thrown":[],"nThrown":0,"nan":["uI hdev nexus 14,40,30","uI hdev batchy 22,40,30","uI hdev carousel 30,40,30","uI hdev echo 14,40,22","uI hdev-att 14,40,22","uInner near","uInner ","uI near","uI ","uI hdev rest 6,40,30","uI hdev-att 14,40,6","uI hdev maw 6,40,22"],"devNaN":[],"errs":[],"nErrs":0,"kmProto":[true,true,true]}}
+
+# rc=0  5s (after 0s in the queue)

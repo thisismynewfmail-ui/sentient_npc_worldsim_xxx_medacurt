@@ -1,0 +1,140 @@
+# hrun devkit light 900 :: python3 -B tests/test_hollow_people.py --no-browser
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-look  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-look  queued 2026-12-23T09:25:00+00:00
+# start 2026-12-23T09:27:54+00:00 on light3
+ok   face.js's expressions read (22; the open-mouthed: happy, surprised, scared, crying, playful, humming)
+ok   a true form builds and walks for every caste, the Stalker, an unknown caste and junk fields (cantor, drone, junk, keeper, mask, pilot, reaper, seeker, sentinel, stalker, unknown, wright)
+ok   the same skeleton as a person's (every animation and pose still works)
+ok   taller than the man its look was grown from (1.82 m), the Cantor tallest, the Drone shortest: {'cantor': 2.18, 'pilot': 1.95, 'seeker': 2.0, 'reaper': 2.04, 'keeper': 1.93, 'wright': 1.89, 'sentinel': 2.04, 'drone': 1.69, 'mask': 1.93, 'stalker': 2.04, 'unknown': 1.69, 'junk': 1.89}
+ok   longer limbs, a narrower build and a smaller head than the man's
+ok   the whole figure (cranium included) stands about as tall as its height says: {'cantor': 2.24, 'pilot': 1.99, 'seeker': 2.01, 'reaper': 2.05, 'keeper': 1.92, 'wright': 1.89, 'sentinel': 2.05, 'drone': 1.71, 'mask': 1.92, 'stalker': 2.05, 'unknown': 1.71, 'junk': 1.89}
+ok   every true form has its cranium and dorsal tubes, every caste its own pieces (crest, plates, apron, tendrils, hood, hump)
+ok   a glow map for the carapace and an AlienFace with glowing eyes
+ok   the glow material has a program cache key of its own ({'person-shaded-v3-glow'} vs person-shaded-v3)
+ok   a cloaking Stalker is drawn translucent (cloak 0.99), an uncloaked one is not
+ok   the glow material patches three.js's own shader at anchors that exist (the person's lighting, then the glow map): {'glowMap': True, 'light': True, 'decl': True, 'lit': True, 'vert': True, 'uniforms': True, 'key': 'person-shaded-v3-glow'}
+ok   every hold kind poses without a NaN
+ok   berth: lying supine, arms at the sides, legs straight (lie 1.00)
+ok   berth: a struggle in slow motion while lying (elbow range 0.157)
+ok   frame: upright, the wrists clamped a little out from the sides (shLZ -0.24, shRZ 0.24)
+ok   frame: a struggle pulls at the cuffs (elbow range 0.50, still 0.000)
+ok   frame: sagging, the head lolls and the knees give (pitch 0.55 / 0.28)
+ok   cocoon: upright with the arms crossed over the chest
+ok   loom: seated, forearms forward into the sleeves (hips 1.50, shLX 0.89)
+ok   loom: the hands worked in turn (correlation -1.00)
+ok   memory: seated, reclined, the head held back, the eyes held open (never a blink in 12 s: lids [0])
+ok   cradle: curled (hips 2.00, knees -2.30, arms round the knees) and turned on her side (1.40 rad)
+ok   cradle: the figure is put back upright when the hold ends
+ok   organ: the head tilted back, the mouth open on the hum (pitch -0.43, mouths ['o'])
+ok   wheel: walking in place at the step speed (phase 14.2, thigh range 0.80)
+ok   maw: rigid, arms a little out, trembling (shLZ -0.38, tremble 0.019)
+ok   echo: seated upright, never kneeling - the thighs about level (1.59 rad), the soles on the floor (0.000 m), the knees 0.31 m above it, the hips 5.8 px up (12.0 standing)
+ok   echo: she sits on the low bench's top (her thighs' undersides 0.197 m over her soles; the bench 0.20 m)
+ok   echo: the head about level (pitch -0.07), the mouth working as she is made to speak (['talk1', 'talk2', 'wavy'])
+ok   echo: a look target high above her neither lifts nor turns her head (pitch -0.07 .. -0.07, -0.07 without one; turned at most 0.000 rad)
+ok   echo: a look target at her side neither lifts nor turns her head (pitch -0.07 .. -0.07, -0.07 without one; turned at most 0.000 rad)
+ok   echo: silent, her mouth stays closed - afraid, crying, surprised or on a hum, never held open ({'echoQuiet': ['wavy'], 'echoCry': ['frown'], 'echoHum': ['small']})
+ok   echo, a 1.50 m woman: seated on the bench as well (the soles 0.000 m, the knees 0.28 m up, the thighs 1.50 rad, their undersides 0.202 m)
+ok   echo, a 1.92 m woman: seated on the bench as well (the soles 0.000 m, the knees 0.36 m up, the thighs 1.69 rad, their undersides 0.191 m)
+ok   beam: floating limp, turning slowly (turned 0.86 rad, head 0.60)
+ok   sling: floating limp and reclined (0.45 rad), upright again after
+ok   unknown kinds and modes, junk numbers and a hold that is not an object are harmless: ['zzz/watch', 'frame/__proto__', 'frame/constructor', 'loom/7', 'beam/null', 'organ/toString', '7/struggle', 'wheel/walk']
+ok   berth and cradle are lying holds, others (and '__proto__') are not
+ok   a Display Stand's field still poses its person as before (arms out -1.40, never lying, holding nothing); a hold beside it is ignored
+ok   G9: the echo stays inside the neutral envelope over the 32 modes and unknown ones x struggle and sag 0 or 1 x 8 moments x three heights (3456 poses; outside it: [])
+ok   G9: the echo always seated - the soles on the floor (within 0.000 m), never a knee near it (the knees at least 0.28 m up), the thighs within 0.12 rad of level
+ok   G9: the echo's head never tipped back (headX -0.15 .. 0.45)
+ok   G9: her mouth moves only in the talking modes - made to speak, pleading, calling, talking, counting ([])
+ok   G9: never an open-mouthed face, whatever she feels (2592 faces; [])
+ok   G9: the echo's figure is never turned (0)
+ok   the echo's resonator plate rests at the side of her jaw - women of 1.50, 1.67 and 1.92 m in every mode her snapshot carries (despair, limp, silence, speak, struggle, talk; 24 cases, twelve moments each): in her head's frame x 4.40..4.40, y 1.25..1.25, z -1.90..-1.90 px, on its right side at the jaw line
+ok   ... the plate and its arm clear of her mouth (0.20 m at the nearest: 1.50 m, despair) and her throat (0.20 m: 1.50 m, limp); nothing of the cistern inside her head beyond her hair (0 vertices at the worst: 1.50 m, speak; the deepest 0.00 px)
+ok   the echo's low bench: its top 0.262 m over the floor (the seat 0.20 m over her soles), her thighs' undersides on it (0.009 m off at the worst: 1.92 m, speak), her soles on the carpet (0.000 m)
+ok   ... and it stands under her, in her own frame: her hips over its slab (at least 0.12 m inside its edges: 1.50 m, speak; the slab x -0.27..0.27, z -0.18..0.12 m), her shins clear of it (0 points of a shin inside it at the worst)
+ok   the Sorting Maw: none of its solid parts within 0.3 m of her trunk and limbs - no feeler on her (the nearest, BufferGeometry, 0.36 m; 3871 vertices)
+ok   the Memory Loom, a 1.67 m woman: nothing of it inside her head, at most resting on her hair - no needle, no finger into it (0 of 1770 vertices deeper than 0.6 px; the deepest 0.00 px)
+ok   the Memory Loom, a 1.50 m woman: nothing of it inside her head, at most resting on her hair - no needle, no finger into it (0 of 1917 vertices deeper than 0.6 px; the deepest 0.00 px)
+ok   ... drawn without an error ([])
+ok   the Thrall Crown, its cable plug at the nape (0.26 m behind the head's middle)
+ok   the hive mark: the glowing sigil, then the scar
+ok   the throat clamp, the tether fixed at its front (collarPoint -0.27 m in front)
+ok   gripPoint: at the right hand (0.026 m from it)
+ok   crown and clamp come off with the snapshot (no points left)
+ok   a steel collar taken off leaves no ring for collarPoint
+ok   a punishing crown brightens over a moment, never in a jump (its glow 0.45 -> 0.93, the first second 0.83; largest step 0.071)
+ok   the crown's throb is the same in every run (its phase from her appearance, not chance)
+ok   the crown's throb: 1.50 Hz, +-12 % (at most 2 Hz, +-22 %)
+ok   at work (anim 'work'), wright: standing, legs together (hips 0.09/0.09, knees -0.14/-0.14)
+ok   ... both hands forward at the work, elbows bent, the head bent to it (shoulders 1.05/0.99, 0.14 idle; elbows 0.87/1.19; head 0.11, -0.21 idle)
+ok   ... busy in small motions, never a sweep (elbows move 0.31, shoulders 0.20)
+ok   at work (anim 'work'), keeper: standing, legs together (hips 0.06/0.06, knees -0.11/-0.11)
+ok   ... both hands forward at the work, elbows bent, the head bent to it (shoulders 0.84/0.87, 0.11 idle; elbows 1.01/0.91; head 0.17, -0.15 idle)
+ok   ... busy in small motions, never a sweep (elbows move 0.31, shoulders 0.19)
+ok   at work (anim 'work'), drone: standing, legs together (hips 0.15/0.15, knees -0.22/-0.22)
+ok   ... both hands forward at the work, elbows bent, the head bent to it (shoulders 1.11/1.05, 0.20 idle; elbows 0.87/1.19; head -0.03, -0.35 idle)
+ok   ... busy in small motions, never a sweep (elbows move 0.31, shoulders 0.20)
+ok   at work (anim 'work'), woman: standing, legs together (hips 0.00/0.00, knees 0.00/0.00)
+ok   ... both hands forward at the work, elbows bent, the head bent to it (shoulders 0.93/0.89, 0.03 idle; elbows 0.86/1.18; head 0.32, 0.00 idle)
+ok   ... busy in small motions, never a sweep (elbows move 0.31, shoulders 0.20)
+ok   at work (anim 'work'), man: standing, legs together (hips 0.00/0.00, knees 0.00/0.00)
+ok   ... both hands forward at the work, elbows bent, the head bent to it (shoulders 0.80/0.70, 0.03 idle; elbows 1.16/0.98; head 0.32, 0.00 idle)
+ok   ... busy in small motions, never a sweep (elbows move 0.31, shoulders 0.20)
+ok   a Mask's glint shows in the dark (night 0.68, pitch dark 0.68), never in daylight or a lit room
+ok   the glint fades in and out slowly, never a jump (largest step a frame 0.014)
+ok   a Mask blinks after long stares, slowly or in a flutter ({'n': 42, 'longGaps': 23, 'quick': 18})
+ok   a person still blinks every few seconds (18 a minute)
+ok   a true form's glowing eyes blink slowly after long stares, never in a flutter ({'n': 19, 'quick': 0})
+ok   the true form's glow breathes slowly: 0.20 Hz, +-14 %
+ok   the cloak: transparent while cloaked (the program switched), opaque again after; a Stalker's faint shimmer ({'on': True, 'value': 1, 'depthWrite': False, 'bumped': True, 'shim': 0.3, 'offAgain': True})
+ok   a person never cloaks
+ok   dispose (alien): frees all 23 of its own geometries, materials and textures (left: []) and none of the 0 shared
+ok   dispose (captive): frees all 24 of its own geometries, materials and textures (left: []) and none of the 6 shared
+ok   dispose (mask): frees all 18 of its own geometries, materials and textures (left: []) and none of the 3 shared
+ok   (the Mask's glint was built before it was freed)
+ok   the device panel, echo: as her mode changes it says what the server says, for every mode of hers (speak, silence, rage shown as struggle, despair)
+ok   the device panel, echo: no words of its own under a mode her snapshot never carries there (none)
+ok   the device panel, maw: as her mode changes it says what the server says, for every mode of hers (terror, struggle)
+ok   the device panel, maw: no words of its own under a mode her snapshot never carries there (none)
+ok   the device panel, memory: as her mode changes it says what the server says, for every mode of hers (shield, panic, plead, relive, drift, despair)
+ok   the device panel, memory: no words of its own under a mode her snapshot never carries there (none)
+ok   G9: the ten device poses stay inside the neutral envelope over the 32 modes and unknown ones x struggle and sag 0 or 1 x every kick at seven ages and none x seven moments, their figure's turn included (715680 targets; none outside)
+ok   the arc's jolt never sags a device pose: no knee bends further, the head never drops, the hips never sink (none)
+ok   no fasciculation: a 'fasc' kick moves no pose (audit E3)
+ok   registerPose takes a kind's pose module, refuses a built-in name, a bad name, a second pose of a taken name and a pose without its function ([False, False, False, False, False])
+ok   HOLD_KINDS is derived: the built-in kinds, then every registered pose once (['demo', 'zz_good', 'zz_spread', 'zz_lies', 'zz_sags', 'zz_bed', 'zz_walk', 'zz_pace', 'zz_lie_some', 'zz_curl', 'zz_curl_undeclared', 'zz_throw', 'zz_nan'])
+ok   G9 over the registry: a registered couch pose (with a flinch at the jolt), a bed by mode and a walker stay inside the envelope ([[], [], []])
+ok   G9 judges lying hold by hold: a pose that declares lying only dozing or enduring but lies in every mode is caught in the 34 others, never in those two (['doze', 'endure'])
+ok   a registered pose that declares `curl` may turn her on her side (its group turn) without lying; one that does not declare it is caught ([], 8 caught)
+ok   ... and it catches a registered pose with the legs apart (8), one lying though it is no lying kind (8) and one that sags at the jolt (6)
+ok   a pose module that throws or writes NaN leaves her standing still, every value finite; the error is kept ({'zz_throw': {'finite': True, 'lie': 0, 'follow': True, 'shLZ': -0.08, 'hipLX': 0}, 'zz_nan': {'finite': True, 'lie': 0, 'follow': True, 'shLZ': -0.08, 'hipLX': 0}})
+ok   a pose module that bends her, turns her head and sets her carriage before it breaks (a throw, NaN in a joint, NaN in its carriage) keeps nothing of it: she is drawn exactly as a pose that broke before writing anything, inside G9, the figure not turned (its recline or group off while it is broken) - 5 modes x 2 moments each ({'zz_bend_throw': 'same', 'zz_bend_nan': 'same', 'zz_bend_carriage': 'same'})
+ok   a registered pose's own checks run through the suite ({'demo': [[True, 'demo: she sits upright, not leaned back, not lying (0.000)'], [True, 'demo: her hand lies on its plate at the top of the stroke (off by 0.0 mm)']], 'zz_good': [[True, 'the couch leans her back 0.4 rad (0.400)']]})
+ok   holdGroupMath: a recline about the seated hips (pivot 0.103 m); the device's rc wins, clamped to 0.65 ({'rec': {'rx': 0.4, 'pivot': 0.1034078125}, 'rc': 0.55, 'rcMax': 0.65, 'nul': [0, 0, 0, 0, 0, 0], 'turned': [0.399865814948839, 0.008157507304311876, -0.040256118120894656], 'back': [0, 0, 0, 0, 0, 0, None], 'seatH': 0.1034078125})
+ok   holdGroup turns the figure for a reclining pose and puts it back to exact zeros when the hold ends ([0, 0, 0, 0, 0, 0, None])
+ok   holdLying: the berth and the cradle, a registered pose that declares it (by its mode, for one that lies in some); never a pose that does not declare it, whatever it draws ({'bed': True, 'bedWatch': False, 'lies': False, 'good': False, 'cradle': True, 'berth': True, 'junk': False})
+ok   holdSpeed: a registered walker's pace (hold.sp wins), a pace by its hold, none for a seated pose, the wheel's ({'walk': 0.6, 'walkSp': 1.4, 'walkJunk': 0.6, 'pace': 0.9, 'paceSat': 0, 'good': None, 'wheel': 1.1, 'wheelSp': 3})
+ok   SEATS and biomech's SEAT_DEFS are one table: every seat the same height, back and arm rests; no hammock (audit A3); the car's seat 0.11 m ({'chair': 'same', 'throne': 'same', 'stool': 'same', 'bench': 'same', 'seatN': 'same', 'couch': 'same', 'deep': 'same', 'bed': 'same', 'trough': 'same', 'board': 'same', 'capsule': 'same'})
+ok   the crowd agreement: a live woman and her crowd figure, posed by the same hold, within 2 cm at 12 joints for every v1 stand-in pose and mood at 1.52, 1.67 and 1.86 m (48 cases; worst 0.0002 m at shoulderL; all within)
+ok   ... the same scale and her own phase (from her seed) in both
+ok   the Lithic Cocoon built round women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long dress - at every facing, its bands reaching round each ([]; [])
+ok   G9: no band passes through her - her surface (every mesh: body, clothes, hair; sampled 6 mm apart in each band's height) never inside a band's solid deeper than 1 mm, hips, shins and both upper arms, every woman ([]; at the nearest 6.4 mm clear of her; [])
+ok   ... and with the body language her snapshot carries - fear, anxiety, sadness, shame and boredom at their strongest, in the modes they come with, 1.50-1.92 m, every build and outfit - as fitted and two seconds on (66 cases; []; at the nearest 6.4 mm clear)
+ok   ... and each band holds her: its front 4-50 mm in front of hers in its height (hips, shins; a clamp in front of her upper arm) ([])
+ok   the bands at her own joints' heights: low round her hips (under her elbows), mid-shin, round her upper arms below the deltoid - fitted to each woman ([])
+ok   nothing of any band across her chest: no band in front of it between her chest and neck joints within her chest's width, with or without her body language ([])
+ok   no shell round her: nothing of the cocoon's static body in front of her middle (every vertex of its back-shell, towers, spine, ribs, crest, tracks, roots and tendrils at z >= 0.08 m in its frame; the nearest 0.190 m)
+ok   the cocoon's static body voxelised as drawn: every part of kindDef('cocoon').parts(1) and its veins (62 parts; 53 closed and filled by ray parity - the whole back-shell, its tracks, horns, ribs, spurs, roots and tendrils, the spine's core and ribs; marked by their surfaces only, the vertebrae, the clamps and the crest's webbing: ['bone37', 'bone39', 'bone40', 'cart48', 'cart49', 'cart50', 'cart51', 'cart52', 'cart53']; 1892338 voxels of 5 mm)
+ok   her body, clothes and hair never inside the cocoon's static body nor within a centimetre of it - its back-shell, towers, lips, tracks, spine, ribs, crest, roots and veins, and its crystals - women of 1.50, 1.67 and 1.92 m, slim, broad, a long skirt, a long dress, braided and long-haired, at every facing (her surface sampled 8 mm apart wherever it comes within 4 cm of the cocoon, four times in two seconds: 24624 of her triangles, 88 sampled, 400008 samples; [])
+ok   ... nor in any mode a cocoon captive shows (claustro's thrashing, calling with the head thrown back, despair's bowed head swinging a braid or a tail behind her), with fear, anxiety, sadness, shame and boredom at their strongest, nor with a ponytail, twin braids, a hime cut, long waves or buns, through two seconds of each (80 cases; 998 triangles near it, 3471792 samples; [])
+ok   ... nor the crowd's figure of her (a woman held out of the world: 1.50, 1.67 and 1.92 m, the slightest and the broadest, her back hair long) in every mode the crowd shows her in - enduring, dozing, in a panic, in despair - through two seconds of each (48960 box faces, 381 near it, 2133156 samples; [])
+ok   her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries (fear and anxiety throwing her head back as she calls, sadness and shame bowing it) (80 cases; []; at the nearest 1.40 px clear of her head's box)
+ok   ... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest and the broadest build), its bands reach round the figure and never into its boxes ([(150, -3, 1, 0, -0.007), (167, 0, 1, 0, -0.0069), (192, 3, 1, 0, -0.0076), (150, 3, 1, 0, -0.0072), (192, -3, 1, 0, -0.0066)])
+ok   empty, its bands lie drawn back into the tracks - no shell standing open, nothing of it in front of the place where she would stand (the bands' nearest point z 0.206 m; reach 0); its geodes as grown (28 crystals)
+ok   the wheel: the gait driven at hold.sp while the body stays put ([1.3, 1.3, 1.3])
+ok   the hold hook: holdPlace every frame of the hold, and once with null when it ends ({'first': ['cradle', 'cradle', 'cradle'], 'last': ['cradle', 'cradle', None], 'nulls': 1, 'held': 130})
+ok   a harrow-ship with no model yet is asked for again about once a second, not every frame (3 asks)
+ok   the harrow-ship updated every frame with {dist, cam, now, rt}, no label
+ok   picking: never the ship; a berth captive as lying, a frame captive out cold as standing ({'ufo': 'w1', 'berthLow': 'h1', 'frameChest': 'w3'})
+ok   a true form's name tag: its designation and caste, in green (Vex-7 of the Choir Reaper, #9dffbe)
+
+0 failure(s)  (131 s)
+# rc=0  132s (after 174s in the queue)

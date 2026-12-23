@@ -1,0 +1,4 @@
+s7|i7low|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_low.json --size 960x540
+s7|i7v1low|v1|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_v1low.json --size 960x540
+s7|i7br|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_bright.json --size 960x540 --settings '{"gameplay":{"bright_night":true}}'
+s7|i7fog|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_bright.json --size 960x540 --settings '{"graphics":{"fog":false,"glow":false,"ambient_particles":false}}'

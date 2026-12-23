@@ -1,0 +1,54 @@
+# hrun halls-b light 90 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/hulls.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T13:04:39+00:00
+# start 2026-12-23T13:05:34+00:00 on light4
+large harvest 244
+large labor 238
+large archive 237
+large transport 248
+large choir 236
+medium harvest 194
+small harvest 133
+arbour 25 [-1.5, 0, -2.5, 1.5, 4, 0.5] 1 ['recovery']
+bellows 51 [-0.5, 0, -1.5, 0.5, 3, 0.5] 1 ['lower_ward', 'sanguine']
+bloom 25 [-0.5, 0, -0.5, 0.5, 4, 1.5] 1 ['root_hall', 'warm_gallery']
+carillon 7 [-1.5, 4, -1.5, 1.5, 8, 1.5] 1 ['bell_well']
+carousel 7 [-4.5, 0, -4.5, 4.5, 9, 4.5] 1 ['hub']
+censer 19 [-9.5, 2, -6.5, 5.5, 8, -0.5] 3 ['pens_d1', 'shelf_n', 'shelf_s']
+cocoon 44 [-0.5, 1, -0.5, 0.5, 3, 0.5] 1 ['deep_rock']
+consoler 37 [-1.5, 0, -1.5, 1.5, 3, 0.5] 3 ['hub', 'intake', 'landing_d1', 'recovery']
+drover 7 [-3.5, 5, -10.5, 4.5, 9, -2.5] 1 ['paddock']
+dynamo 13 [-3.5, -3, -3.5, 3.5, 4, 3.5] 1 ['coil_hall']
+frame 76 [-0.5, 1, -0.5, 0.5, 4, 0.5] 1 ['sanguine']
+galley 12 [-4.5, 0, -2.5, 0.5, 4, 11.5] 2 ['galley_hall']
+galvanic 25 [-15.5, 0, -1.5, 15.5, 3, 0.5] 2 ['coil_hall']
+ganglion 43 [-0.5, 0, -0.5, 0.5, 3, 0.5] 1 ['coil_hall', 'galley_hall', 'landing_d1', 'landing_d2']
+ignition 12 [-5.5, 0, -9.5, 5.5, 9, 1.5] 2 ['flight_works']
+inmost 7 [-4.5, -6, -9.5, 3.5, 4, -1.5] 1 ['landing_d2']
+lattice 7 [-3.5, 2, -6.5, 2.5, 5, -0.5] 1 ['cognition_vault']
+lavage 12 [-1.5, 0, -19.5, 1.5, 6, -0.5] 2 ['lavage_lane', 'shelf_s']
+lexicon 7 [-0.5, 0, -1.5, 0.5, 5, 1.5] 1 ['atelier']
+loom 63 [-0.5, 1, -1.5, 0.5, 3, -0.5] 1 ['loom_hall']
+lung 7 [-2.5, 2, -11.5, 8.5, 10, 0.5] 2 ['landing_d1']
+mimic 18 [-0.5, 0, -2.5, 0.5, 3, 0.5] 1 ['atelier']
+mindseye 7 [-1.5, 0, -2.5, 1.5, 4, -0.5] 1 ['wright_studio']
+mirrorhands 7 [-1.5, 1, -1.5, 1.5, 3, -0.5] 1 ['atelier_hands']
+murmur 18 [-1.5, 0, -1.5, 0.5, 3, 0.5] 1 ['choir_crown']
+orchard 18 [-2.5, 0, -5.5, 4.5, 5, 1.5] 1 ['recovery']
+orrery 37 [-1.5, 1, -1.5, 1.5, 4, 2.5] 1 ['sanguine']
+palate 18 [-0.5, 0, -0.5, 0.5, 3, 0.5] 1 ['landing_d3']
+shelfward 62 [-10.5, 0, -0.5, 10.5, 2, 1.5] 2 ['shelf_n', 'shelf_s']
+skinvat 7 [-1.5, 0, -1.5, 1.5, 4, 1.5] 1 ['atelier']
+somnarium 36 [-6.5, 0, -1.5, 0.5, 4, 0.5] 1 ['night_ward']
+spinneret 26 [-1.5, 1, -0.5, 1.5, 4, 0.5] 1 ['mill_gallery', 'sanguine']
+stepmill 13 [-2.5, 0, -7.5, 2.5, 4, 1.5] 1 ['mill_hall']
+tally 7 [-1.5, 0, -1.5, 1.5, 8, 1.5] 1 ['tally_room']
+thorn 37 [-2.5, 3, -1.5, 2.5, 7, 2.5] 1 ['warm_gallery']
+throatway 62 [-1.5, 0, -0.5, 1.5, 4, 1.5] 3 ['bell_well', 'coil_hall', 'courtyard', 'hub']
+vigil 110 [-0.5, 0, -0.5, 0.5, 3, 0.5] 1 ['courtyard', 'spoke1_s', 'spoke1_w', 'spoke_d2_e']
+yoke 19 [-6.5, 0, -1.5, 6.5, 4, 1.5] 1 ['well_hall']
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/hulls.py", line 37, in <module>
+    json.dump(res, open(sys.argv[1], "w"), indent=0)
+                        ~~~~~~~~^^^
+IndexError: list index out of range
+# rc=1  28s (after 55s in the queue)

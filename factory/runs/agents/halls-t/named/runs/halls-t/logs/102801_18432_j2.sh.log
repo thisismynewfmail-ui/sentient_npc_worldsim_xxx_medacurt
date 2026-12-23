@@ -1,0 +1,258 @@
+# hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/j2.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:28:01+00:00
+# start 2026-12-23T10:32:57+00:00 on light1
+ok   the sheet tool takes a folder outside, prints it, and a dry run makes nothing and needs no browser (rc 0 )
+ok   the sheet tool refuses an out folder inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/ho)
+ok   the sheet tool refuses a cache folder inside the repository (rc 2 hollow_halls_gallery: refused: the cache dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/)
+ok   the sheet tool refuses a folder spelled with '..' inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/web/x lies inside the repository (/home/user)
+ok   the dump refuses a folder inside the repository (rc 2 hollow_halls_dump: refused - /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe is inside a repository (/home/user/sentient_n)
+ok   small labor 4242 rot 1: the walkers reach 14838 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (81)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 81 devices of 15 kinds stand in it, 47 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+ok   medium harvest 1234 rot 0: the walkers reach 18148 cells
+ok   medium harvest 1234 rot 0: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   medium harvest 1234 rot 0: every stamped device's and console's stand is walked (111)
+ok   medium harvest 1234 rot 0: every door is gone through (19)
+ok   medium harvest 1234 rot 0: 111 devices of 15 kinds stand in it, 75 more are planned
+ok   medium harvest 1234 rot 0: the plan's frame turns every device's place into its world cell
+ok   large choir 77 rot 2: the walkers reach 19151 cells
+ok   large choir 77 rot 2: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   large choir 77 rot 2: every stamped device's and console's stand is walked (135)
+ok   large choir 77 rot 2: every door is gone through (19)
+ok   large choir 77 rot 2: 135 devices of 15 kinds stand in it, 93 more are planned
+ok   large choir 77 rot 2: the plan's frame turns every device's place into its world cell
+ok   the judge, small rot 1: head
+ok   the judge, small rot 1: head: at the ankles
+ok   the judge, small rot 1: head: just under three metres
+ok   the judge, small rot 1: free: the skin of a wall
+ok   the judge, small rot 1: head: past the skin of a wall
+ok   the judge, small rot 1: free: over the headroom
+ok   the judge, small rot 1: free: a seam in the floor
+ok   the judge, small rot 1: free: inside the rock
+ok   the judge, small rot 1: body
+ok   the judge, small rot 1: device
+ok   the judge, small rot 1: reach
+ok   the judge, small rot 1: door
+ok   the judge, small rot 1: run
+ok   the judge, small rot 1: tank
+ok   the judge, small rot 1: bud
+ok   the judge, small rot 1: plaque
+ok   the judge, small rot 1: part
+ok   the judge, small rot 1: free: a bay whose kind is not stamped yet, but told
+ok   the judge, small rot 1: run: 0.95 m from a capsule line
+ok   the judge, small rot 1: free: 1.5 m from a capsule line
+ok   the judge, small rot 1: head: in a placed and turned group
+ok   the judge, small rot 1: head: the second copy of a kit
+ok   the judge, small rot 1: free: a copy past the count
+ok   the judge, small rot 1: head: one long face through it
+ok   the judge, small rot 1: free: air in the headroom
+ok   the judge, small rot 1: free: air before a console
+ok   the judge, small rot 1: air in a device
+ok   the judge, small rot 1: frame
+ok   the judge, medium rot 0: head
+ok   the judge, medium rot 0: head: at the ankles
+ok   the judge, medium rot 0: head: just under three metres
+ok   the judge, medium rot 0: free: the skin of a wall
+ok   the judge, medium rot 0: head: past the skin of a wall
+ok   the judge, medium rot 0: free: over the headroom
+ok   the judge, medium rot 0: free: a seam in the floor
+ok   the judge, medium rot 0: free: inside the rock
+ok   the judge, medium rot 0: body
+ok   the judge, medium rot 0: device
+ok   the judge, medium rot 0: reach
+ok   the judge, medium rot 0: door
+ok   the judge, medium rot 0: run
+ok   the judge, medium rot 0: tank
+ok   the judge, medium rot 0: bud
+ok   the judge, medium rot 0: plaque
+ok   the judge, medium rot 0: part
+ok   the judge, medium rot 0: free: a bay whose kind is not stamped yet, but told
+ok   the judge, medium rot 0: run: 0.95 m from a capsule line
+ok   the judge, medium rot 0: free: 1.5 m from a capsule line
+ok   the judge, medium rot 0: head: in a placed and turned group
+ok   the judge, medium rot 0: head: the second copy of a kit
+ok   the judge, medium rot 0: free: a copy past the count
+ok   the judge, medium rot 0: head: one long face through it
+ok   the judge, medium rot 0: free: air in the headroom
+ok   the judge, medium rot 0: free: air before a console
+ok   the judge, medium rot 0: air in a device
+ok   the judge, medium rot 0: frame
+ok   the judge, large rot 2: head
+ok   the judge, large rot 2: head: at the ankles
+ok   the judge, large rot 2: head: just under three metres
+ok   the judge, large rot 2: free: the skin of a wall
+ok   the judge, large rot 2: head: past the skin of a wall
+ok   the judge, large rot 2: free: over the headroom
+ok   the judge, large rot 2: free: a seam in the floor
+ok   the judge, large rot 2: free: inside the rock
+ok   the judge, large rot 2: body
+ok   the judge, large rot 2: device
+ok   the judge, large rot 2: reach
+ok   the judge, large rot 2: door
+ok   the judge, large rot 2: run
+ok   the judge, large rot 2: tank
+ok   the judge, large rot 2: bud
+ok   the judge, large rot 2: plaque
+ok   the judge, large rot 2: part
+ok   the judge, large rot 2: free: a bay whose kind is not stamped yet, but told
+ok   the judge, large rot 2: run: 0.95 m from a capsule line
+ok   the judge, large rot 2: free: 1.5 m from a capsule line
+ok   the judge, large rot 2: head: in a placed and turned group
+ok   the judge, large rot 2: head: the second copy of a kit
+ok   the judge, large rot 2: free: a copy past the count
+ok   the judge, large rot 2: head: one long face through it
+ok   the judge, large rot 2: free: air in the headroom
+ok   the judge, large rot 2: free: air before a console
+ok   the judge, large rot 2: air in a device
+ok   the judge, large rot 2: frame
+skip (a)-(d) and (f): no web/js/hollow/halls.js in this checkout
+ok   (e) the look's uniforms are watched
+ok   (e) 51 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+ok   (e) none moves by more than 0.25 in a frame of a walk through seven halls (at most 0.020)
+ok   (e) none swings faster than 2 Hz (at most 0.00)
+
+ALL OK in 71.1s
+== rc 0
+ok   the sheet tool takes a folder outside, prints it, and a dry run makes nothing and needs no browser (rc 0 )
+ok   the sheet tool refuses an out folder inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/ho)
+ok   the sheet tool refuses a cache folder inside the repository (rc 2 hollow_halls_gallery: refused: the cache dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/)
+ok   the sheet tool refuses a folder spelled with '..' inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/web/x lies inside the repository (/home/user)
+ok   the dump refuses a folder inside the repository (rc 2 hollow_halls_dump: refused - /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe is inside a repository (/home/user/sentient_n)
+ok   small labor 4242 rot 1: the walkers reach 14838 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (81)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 81 devices of 15 kinds stand in it, 47 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+ok   medium harvest 1234 rot 0: the walkers reach 18148 cells
+ok   medium harvest 1234 rot 0: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   medium harvest 1234 rot 0: every stamped device's and console's stand is walked (111)
+ok   medium harvest 1234 rot 0: every door is gone through (19)
+ok   medium harvest 1234 rot 0: 111 devices of 15 kinds stand in it, 75 more are planned
+ok   medium harvest 1234 rot 0: the plan's frame turns every device's place into its world cell
+ok   the judge, small rot 1: head
+ok   the judge, small rot 1: head: at the ankles
+ok   the judge, small rot 1: head: just under three metres
+ok   the judge, small rot 1: free: the skin of a wall
+ok   the judge, small rot 1: head: past the skin of a wall
+ok   the judge, small rot 1: free: over the headroom
+ok   the judge, small rot 1: free: a seam in the floor
+ok   the judge, small rot 1: free: inside the rock
+ok   the judge, small rot 1: body
+ok   the judge, small rot 1: device
+ok   the judge, small rot 1: reach
+ok   the judge, small rot 1: door
+ok   the judge, small rot 1: run
+ok   the judge, small rot 1: tank
+ok   the judge, small rot 1: bud
+ok   the judge, small rot 1: plaque
+ok   the judge, small rot 1: part
+ok   the judge, small rot 1: free: a bay whose kind is not stamped yet, but told
+ok   the judge, small rot 1: run: 0.95 m from a capsule line
+ok   the judge, small rot 1: free: 1.5 m from a capsule line
+ok   the judge, small rot 1: head: in a placed and turned group
+ok   the judge, small rot 1: head: the second copy of a kit
+ok   the judge, small rot 1: free: a copy past the count
+ok   the judge, small rot 1: head: one long face through it
+ok   the judge, small rot 1: free: air in the headroom
+ok   the judge, small rot 1: free: air before a console
+ok   the judge, small rot 1: air in a device
+ok   the judge, small rot 1: frame
+ok   the judge, medium rot 0: head
+ok   the judge, medium rot 0: head: at the ankles
+ok   the judge, medium rot 0: head: just under three metres
+ok   the judge, medium rot 0: free: the skin of a wall
+ok   the judge, medium rot 0: head: past the skin of a wall
+ok   the judge, medium rot 0: free: over the headroom
+ok   the judge, medium rot 0: free: a seam in the floor
+ok   the judge, medium rot 0: free: inside the rock
+ok   the judge, medium rot 0: body
+ok   the judge, medium rot 0: device
+ok   the judge, medium rot 0: reach
+ok   the judge, medium rot 0: door
+ok   the judge, medium rot 0: run
+ok   the judge, medium rot 0: tank
+ok   the judge, medium rot 0: bud
+ok   the judge, medium rot 0: plaque
+ok   the judge, medium rot 0: part
+ok   the judge, medium rot 0: free: a bay whose kind is not stamped yet, but told
+ok   the judge, medium rot 0: run: 0.95 m from a capsule line
+ok   the judge, medium rot 0: free: 1.5 m from a capsule line
+ok   the judge, medium rot 0: head: in a placed and turned group
+ok   the judge, medium rot 0: head: the second copy of a kit
+ok   the judge, medium rot 0: free: a copy past the count
+ok   the judge, medium rot 0: head: one long face through it
+ok   the judge, medium rot 0: free: air in the headroom
+ok   the judge, medium rot 0: free: air before a console
+ok   the judge, medium rot 0: air in a device
+ok   the judge, medium rot 0: frame
+FAIL small labor 4242 rot 1: (a) nothing of 52955 vertices and 68980 faces stands in a kept place - 26 do: {"sanguine": {"body": 5, "tank": 2, "run": 11, "head": 8}}: sanguine body (frame:1) by sanguine:glowSoft at [75.68, -23, 10.99]; sanguine body (frame:2) by sanguine:glowSoft at [75.32, -23, 14.01]; sanguine body (frame:4) by sanguine:glowSoft at [75.32, -23, 20.01]; sanguine tank (tank:haem) by sanguine:glowSoft at [63.11, -21.87, 30]; sanguine body (frame:2) by sanguine:glowSoft at [74.78, -22.01, 15.19]; sanguine body (frame:4) by sanguine:glowSoft at [74.78, -22.01, 21.19]
+     (small labor 4242 rot 1: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 416}})
+ok   small labor 4242 rot 1: 35 meshes are built
+ok   small labor 4242 rot 1: (b) at most 40 draws in view (35, from choir_crown)
+ok   small labor 4242 rot 1: (b) at most 200000 triangles in view (68980, from choir_crown)
+ok   small labor 4242 rot 1: (b) at most 120000 vertices a deck ([0, 0, 13196, 0])
+FAIL small labor 4242 rot 1: (b) the halls are built in slices of 3 ms a frame ({"frames": 23, "p50": 4.05, "p90": 11.11, "p99": 14.03, "most": 14})
+ok   small labor 4242 rot 1: (b) a frame costs at most 0.2 ms of script, standing still (0.0003)
+FAIL small labor 4242 rot 1: (d) a frame makes nothing on the heap, standing still (357.2 bytes)
+ok   small labor 4242 rot 1: (b) a frame costs at most 0.2 ms of script, walking (0.0003)
+FAIL small labor 4242 rot 1: (d) a frame makes nothing on the heap, walking (352 bytes)
+ok   small labor 4242 rot 1: (f) a hive left far behind gives everything back ({"made": 35, "kept": 0, "undisposed": 0, "again": 35, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   small labor 4242 rot 1: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   small labor 4242 rot 1: nothing is said on the console
+FAIL medium harvest 1234 rot 0: (a) nothing of 90295 vertices and 115808 faces stands in a kept place - 56 do: {"sanguine": {"run": 36, "body": 9, "head": 8, "tank": 3}}: sanguine run (run ichor) by sanguine:flesh:shell at [77.22, -17.93, 23.6]; sanguine run (run ichor) by sanguine:flesh:shell at [77.22, -17.87, 23.2]; sanguine run (run ichor) by sanguine:flesh:shell at [77.29, -18.03, 24]; sanguine run (run ichor) by sanguine:flesh:shell at [77.33, -18.29, 25.4]; sanguine run (run plasma) by sanguine:sinew:loom at [76.49, -17.96, 18.5]; sanguine run (run plasma) by sanguine:sinew:loom at [76.53, -18.14, 18.5]
+     (medium harvest 1234 rot 0: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 2243}})
+ok   medium harvest 1234 rot 0: 35 meshes are built
+ok   medium harvest 1234 rot 0: (b) at most 40 draws in view (35, from choir_crown)
+ok   medium harvest 1234 rot 0: (b) at most 200000 triangles in view (115808, from choir_crown)
+ok   medium harvest 1234 rot 0: (b) at most 120000 vertices a deck ([0, 0, 18620, 0])
+ok   medium harvest 1234 rot 0: (b) the halls are built in slices of 3 ms a frame ({"frames": 10, "p50": 3.1, "p90": 3.75, "p99": 3.75, "most": 3.8})
+ok   medium harvest 1234 rot 0: (b) a frame costs at most 0.2 ms of script, standing still (0.0004)
+FAIL medium harvest 1234 rot 0: (d) a frame makes nothing on the heap, standing still (395.2 bytes)
+ok   medium harvest 1234 rot 0: (b) a frame costs at most 0.2 ms of script, walking (0.0005)
+FAIL medium harvest 1234 rot 0: (d) a frame makes nothing on the heap, walking (392 bytes)
+ok   medium harvest 1234 rot 0: (f) a hive left far behind gives everything back ({"made": 35, "kept": 0, "undisposed": 0, "again": 35, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   medium harvest 1234 rot 0: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   medium harvest 1234 rot 0: nothing is said on the console
+FAIL small labor 4242 rot 1, the low level: (a) nothing of 29524 vertices and 37140 faces stands in a kept place - 46 do: {"sanguine": {"head": 36, "tank": 2, "run": 8}}: sanguine head by sanguine:bone at [62.39, -17.01, 12.56]; sanguine head by sanguine:bone at [62.39, -17.01, 12.56]; sanguine head by sanguine:bone at [62.39, -17.01, 12.47]; sanguine head by sanguine:bone at [62.39, -17.01, 12.44]; sanguine tank (tank:haem) by sanguine:glowSoft at [63.11, -21.87, 30]; sanguine tank (tank:haem) by sanguine:glowSoft at [62.93, -21.32, 30]
+     (small labor 4242 rot 1, the low level: standing where a planned device will, its kind not stamped yet: {"sanguine": {"bay": 298}})
+ok   small labor 4242 rot 1, the low level: 23 meshes are built
+FAIL small labor 4242 rot 1, the low level: (b) at most 13 draws in view (23, from choir_crown)
+ok   small labor 4242 rot 1, the low level: (b) at most 66667 triangles in view (37140, from choir_crown)
+ok   small labor 4242 rot 1, the low level: (b) at most 120000 vertices a deck ([0, 0, 8853, 0])
+ok   small labor 4242 rot 1, the low level: nothing is said on the console
+ok   (c) junk, null: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a string: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no wells: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no column: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls of junk: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, boxes turned round: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, boxes past every size: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, one cell halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls moved into the rock: nothing thrown, nothing said, 22 meshes
+ok   (c) junk, decks as words: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, runs of junk: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, a column a mile off: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a surface that is no number: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, rot of junk: nothing thrown, nothing said, 35 meshes
+ok   (c) junk, five hundred halls of one name: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every other chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every block dug out: nothing thrown, nothing said, 0 meshes
+ok   (e) the look's uniforms are watched
+ok   (e) 157 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+ok   (e) none moves by more than 0.25 in a frame of a walk through seven halls (at most 0.020)
+ok   (e) none swings faster than 2 Hz (at most 0.00)
+
+9 FAILED in 92.1s
+== rc 1
+ok   self-test: an entry that matches nothing is found stale
+ok   self-test: an entry too short to anchor a line is refused
+ok   self-test: a scan writes nothing
+
+0 failure(s)  (39.6 s)
+# rc=0  205s (after 296s in the queue)

@@ -1,0 +1,20 @@
+loom_hall          draws  18 tris  67476 verts  11458 inst 124 cut 42 cpu 259 step 10.8  {
+    glowSoft:fan           v 4 x 2 tris 4
+    glowSoft               v 1160 x 1 tris 1094
+    glowSoft:door0         v 33 x 1 tris 24
+    glowSoft:door1~0       v 29 x 2 tris 44
+    glowSoft:bay1          v 8 x 11 tris 66
+    lit:arch~0             v 1086 x 6 tris 9312
+    lit                    v 4292 x 1 tris 5118
+    lit:arch               v 1118 x 7 tris 12208
+    lit:harp               v 501 x 14 tris 5712
+    lit:fan                v 764 x 2 tris 2048
+    lit:door0              v 583 x 1 tris 772
+    lit:door1~0            v 520 x 2 tris 1352
+    lit:pil                v 213 x 37 tris 11248
+    lit:bay0               v 424 x 10 tris 4500
+    lit:bay1               v 154 x 11 tris 924
+    lit:bay2               v 424 x 9 tris 4050
+    lit:lamp               v 91 x 16 tris 2304
+    lit:small              v 54 x 108 tris 6696
+1 halls {"draws":18,"tris":67476,"verts":11458} decks {"3":{"verts":11458,"halls":1}}

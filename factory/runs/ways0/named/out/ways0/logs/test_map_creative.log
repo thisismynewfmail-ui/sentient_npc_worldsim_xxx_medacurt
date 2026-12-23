@@ -1,0 +1,122 @@
+ok   a generation-2 world is made (None)
+home Kettenwerk; unvisited Serapis; hidden Selaeeshar; site the Ziggurat of Rasunandis; 9 sites
+ok   two parties of explorers are out on the land far away ([('e1', 'resting', [1565, 69, 1747]), ('e2', 'resting', [920, 53, 1768])])
+ok   a right-click on the map sets the marker (with the ground's height by the map: {'x': 1428.5, 'z': 625.5, 'y': 56}) and every client hears of it
+ok   survival: an unvisited town is refused ("You haven't been to Serapis yet: you can only travel to towns you have visited.")
+ok   survival: there is no arriving at once
+ok   survival: a site of the lost age is refused ('You can only travel to towns you have visited (in creative mode, F4, anywhere on the map).')
+ok   survival: a party of explorers is refused ('You can only travel to towns you have visited (in creative mode, F4, anywhere on the map).')
+ok   survival: the marker is refused ('You can only travel to towns you have visited (in creative mode, F4, anywhere on the map).')
+ok   survival: a hidden town nobody has found is unknown ('You know of no such place.')
+ok   survival: the map lists no unfound site and no hidden town
+ok   survival: a site explorers have found is on the map
+ok   survival: your map has the towns you have been to (Kettenwerk) - not every town (2 of 44 known)
+ok   survival: come within sight of Serapacia (40 blocks from its edge) and it is on your map, announced (['You can see Serapacia from here, a village: it is on your map now.']) - not visited
+ok   ... once
+ok   survival: a site of the lost age you come upon yourself is on your map (the Ziggurat of Rasunandis), announced
+ok   ... what you have found is saved with you (3 towns, 1 sites)
+ok   ... a save from before has only its visited towns (the first look about fills the rest in, quietly)
+ok   the address book: your town bookmarked - its name and place from the world, not the message - and every client hears of it ({'id': 't8', 'kind': 'town', 'name': 'Kettenwerk', 'x': 1288, 'z': 600, 'sub': 'fishing', 'at': 3752.0})
+ok   ... in survival a town you have not seen, a site not found, or no place at all is not bookmarked (1)
+ok   ... the marker kept as a spot of its own, its name cleaned ('Old well by the ford')
+ok   ... the same spot again is still one bookmark (renamed, newest first)
+ok   ... a site you have found, bookmarked (the Ziggurat of Rasunandis)
+ok   ... and taken out again
+ok   ... at most 40 kept, damaged entries and repeats dropped from a save
+ok   ... GET /api/travel lists the book (3)
+ok   F4: creative mode
+ok   creative: the map lists every site of the lost age (9) and the hidden town
+ok   creative: an unvisited town, the hidden town, a site, both parties and the marker are open ({})
+ok   creative: ... and each journey takes its time ({'town': '1 h 56 min', 'marker': '43 min', 'hidden': '8 h 23 min', 'site': '10 h 11 min', 'e1': '9 h 51 min', 'e2': '10 h 19 min'})
+ok   creative: 'arrive at once' takes no time (at once)
+ok   creative keeps the physical refusals: seated
+ok   creative skips the survival ones: bleeding, danger close by (None)
+ok   creative: already there ('You are already in Kettenwerk.')
+ok   creative: a marker on open water: nowhere to stand ("There's nowhere to stand there: nothing but water all round.")
+ok   creative: a marker on the water near a shore takes you to the shore (on the shore nearest your marker)
+ok   creative: the journey to Serapis, never visited, is made (1738 ticks)
+ok   ... the clock moved on by exactly the journey (96.7 of 96.8 s, 1 h 56 min)
+ok   Serapis: a clean place to stand (outside the Serapis Forum Basilica; node (54.0, 3.0), feet air, ground cobble_road, embedded False, loaded True, roofed False, building None)
+ok   Serapis: ... one can walk away from (no pit, no roof, no closed yard)
+ok   Serapis: ... near the place (1.0 blocks)
+ok   Serapis: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+ok   ... and it is visited now
+ok   Serapis: the people there woke up (8 about)
+ok   Serapis: ... each of them once, nobody inside a wall ([])
+ok   creative: to the hidden town Selaeeshar, arriving at once (5958 ticks)
+ok   ... no time passed (0.00 s)
+FAIL Selaeeshar: a clean place to stand (in Selaeeshar; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+ok   Selaeeshar: ... one can walk away from (no pit, no roof, no closed yard)
+ok   Selaeeshar: ... near the place (0.0 blocks)
+ok   Selaeeshar: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+FAIL Selaeeshar: the people there woke up (0 about)
+ok   Selaeeshar: ... each of them once, nobody inside a wall ([])
+ok   ... being there finds it (and marks it visited)
+ok   creative: to the Ziggurat of Rasunandis, a site of the lost age (7279 ticks, 7 h 49 min)
+ok   ... the clock moved on by the journey (7 h 49 min)
+FAIL the site: a clean place to stand (at the Ziggurat of Rasunandis; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+ok   the site: ... one can walk away from (no pit, no roof, no closed yard)
+ok   the site: ... near the place (0.7 blocks)
+ok   the site: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+ok   ... and once there, already there ('You are already at the Ziggurat of Rasunandis.')
+ok   the site: the wild animals about are back in the world (0 live within 96 m; still folded: [])
+ok   creative: to Tamu's expedition (8616 ticks, 9 h 26 min)
+ok   ... the clock moved on by the journey
+ok   ... they walked on while you travelled and you found them there (413 blocks on)
+ok   the party: a clean place to stand (with Tamu's expedition; node (60.0, 3.0), feet air, ground cracked_earth, embedded False, loaded True, roofed False, building None)
+ok   the party: ... one can walk away from (no pit, no roof, no closed yard)
+ok   the party: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+ok   the party walking by day: its members are in the world (3)
+ok   the party walking by day: ... brought in exactly once (materialized 0 -> 1)
+ok   the party walking by day: ... each of them once in what the browser is sent
+ok   the party walking by day: ... on the ground beside their leader - not in a wall, a tree or the water ([])
+ok   the party walking by day: ... in step with the live icon on the map ([1464.5, 1815.5])
+ok   the party walking by day: you stand a few steps from them (3.0 m)
+ok   the party: the wild animals about are back in the world (7 live within 96 m; still folded: [])
+ok   ... and they go on with their journey (36.9 m in 25 s)
+ok   a party far away is on the road at nightfall (e3, camping)
+ok   creative: at once to a party camping for the night (916 ticks)
+ok   the camp: a clean place to stand (with Ryo's expedition; node (55.0, 3.0), feet tall_grass, ground grass, embedded False, loaded True, roofed False, building None)
+ok   the camp: ... one can walk away from (no pit, no roof, no closed yard)
+ok   the camp: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+ok   the camping party: its members are in the world (3)
+ok   the camping party: ... brought in exactly once (materialized 1 -> 2)
+ok   the camping party: ... each of them once in what the browser is sent
+ok   the camping party: ... on the ground beside their leader - not in a wall, a tree or the water ([])
+ok   the camping party: ... in step with the live icon on the map ([407.5, 1415.5])
+ok   the camping party: you stand a few steps from them (3.3 m)
+ok   ... with their camp: the fire laid ([406, 54, 1414]) and 3 bedrolls
+ok   ... you are not set down in their fire
+ok   ... and none of them stands in it (it once went into the leader's own spot: [])
+ok   creative: to the marker (7819 ticks)
+FAIL the marker: a clean place to stand (at your marker; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+ok   the marker: ... one can walk away from (no pit, no roof, no closed yard)
+ok   the marker: ... near the place (0.7 blocks)
+ok   the marker: the browser is moved and its clock set ('correct', 'arrive', 'hud')
+ok   ... already there now ('You are already at your marker.')
+ok   the map's view is kept with the player ({'cx': 1000.5, 'cz': 900.2, 'scale': 1.7})
+ok   ... and nonsense is not ({'cx': 1000.5, 'cz': 900.2, 'scale': 1.7})
+ok   ... a zoom out of bounds is kept within them (8.0)
+ok   the view and the marker are saved in player.json ({'cx': 1000.5, 'cz': 900.2, 'scale': 1.7}, {'x': 777.7, 'z': 888.8, 'y': 59})
+ok   a view sent just before the world stops is kept ({'cx': 1234.5, 'cz': 432.1, 'scale': 0.9})
+ok   ... and the other messages still wait in the inbox (1)
+ok   after Save & quit and loading the world again: the same view and marker ({'cx': 1234.5, 'cz': 432.1, 'scale': 0.9}, {'x': 777.7, 'z': 888.8, 'y': 59})
+ok   ... creative mode kept, flight not (a reload starts on your feet)
+ok   ... and the address book as it was (3 places)
+ok   ... and they are sent to the browser on joining ('map_state'), the address book with them
+ok   ... and with GET /api/travel
+ok   a right-click again takes the marker away
+ok   an older save (no view, no marker) loads: the map opens on you, no marker
+ok   ... and damaged values are dropped
+ok   creative: the browser's double-press of Space flies (the input's fly flag counts)
+ok   creative: a flight ended in mid-air and a long fall never hurt
+ok   leaving creative mode lands you
+ok   survival: the fly flag counts for nothing
+ok   survival: a long fall still hurts (1.00 -> 0.98)
+
+4 failure(s) in 317 s
+  FAIL Selaeeshar: a clean place to stand (in Selaeeshar; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+  FAIL Selaeeshar: the people there woke up (0 about)
+  FAIL the site: a clean place to stand (at the Ziggurat of Rasunandis; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+  FAIL the marker: a clean place to stand (at your marker; node None, feet air, ground air, embedded True, loaded False, roofed False, building None)
+rc=1  320 s

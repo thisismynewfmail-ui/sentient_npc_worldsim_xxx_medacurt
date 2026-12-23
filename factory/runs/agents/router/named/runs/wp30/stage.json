@@ -1,0 +1,31 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp30",
+   "title": "WP-30 Wiring and world tests (FRAME, I-E)",
+   "notes": true,
+   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md."
+  }
+ },
+ "id": "wp30",
+ "run": "wf_d829ff15-570",
+ "started": "2026-12-23T09:04:35.101Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a23147cdb95e87374",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp30",
+ "head": "6108e34a76cf1d33e0646916ca537842f78ea341",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

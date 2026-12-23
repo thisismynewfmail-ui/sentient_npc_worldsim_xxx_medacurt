@@ -1,0 +1,5 @@
+# hrun halls-b light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/world_dump.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/wLH large harvest 4242 0
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T09:37:00+00:00
+# start 2026-12-23T09:49:02+00:00 on light5
+hive large harvest 4242 extent [129, 141, 249, 243] chunks 196 devices 133 halls 181 runs 29
+# rc=0  13s (after 722s in the queue)

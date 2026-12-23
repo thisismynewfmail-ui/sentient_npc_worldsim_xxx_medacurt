@@ -1,0 +1,31 @@
+ok   the world was made (None)
+ok   the world has hives (1)
+ok   a device with a free place (berth)
+ok   a device that holds nobody (vine)
+ok   creative mode on
+ok   Brisa is in a capsule
+ok   J at the device puts her in (ahold, its place 0)
+ok   the canister is empty now
+ok   the canister is sent after
+ok   the browser hears of it (fx hollow_hold)
+ok   the index mirror knows she is held
+ok   she runs the held action (hollow_held)
+FAIL pinned exactly where the device holds her
+ok   Nell is in a capsule
+ok   J there says: no free place (['It has no free place for her.'])
+ok   she stays in the canister
+ok   the panel offers to free her
+ok   freed: out of the device, which is empty again
+ok   the second one is in and out of the canister
+ok   Nell is in a capsule
+ok   J there says: holds nobody (['It holds nobody.'])
+ok   the canister keeps her
+ok   Jory is in a capsule
+ok   J there says: adult women only (['The device takes adult women only.'])
+ok   the canister keeps him
+FAIL Edda is in a capsule
+ok   J there says: adult women only (['The device takes adult women only.'])
+FAIL the canister keeps her
+ok   no errors anywhere
+3 check(s) failed (58 s)
+rc=1

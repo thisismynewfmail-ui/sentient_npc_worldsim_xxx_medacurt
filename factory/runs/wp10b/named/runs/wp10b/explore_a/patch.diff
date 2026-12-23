@@ -1,0 +1,707 @@
+diff --git a/tests/test_hollow_biomech.py b/tests/test_hollow_biomech.py
+index b47467b..f7d2e0a 100644
+--- a/tests/test_hollow_biomech.py
++++ b/tests/test_hollow_biomech.py
+@@ -12,9 +12,10 @@
+   * flex tubes and ribbons rewrite their own buffers in place: 600 frames of moving ends make no THREE object and no
+     typed array (a counting three and counting typed arrays), nor do spanMatrix, ik2 and the lamps' stepLamp; ik2
+     reaches what it can and keeps its bones' lengths;
+-  * the bio layers: 20 layers in the order bmat.js reads them, painted the same every time, the detail layers' mean
+-    brightness 0.45, each zone glyph's field 255 on its stroke and 0 at its strip's edges (so a composite joins clean),
+-    the faces dark marks on nothing;
++  * the bio layers: 21 layers in the order bmat.js reads them (WP-10b added bio_env, the hall the glossy surfaces
++    mirror, as the 21st), painted the same every time, the detail layers' mean brightness 0.45 and their height in
++    alpha (the lit shader's relief and crevices), each zone glyph's field 255 on its stroke and 0 at its strip's edges
++    (so a composite joins clean), the faces dark marks on nothing, the hall picture dark but for its lamps;
+   * the materials, made in Node: every lit material and variant, a variant's defines and per-device defaults, an
+     unknown define giving the material itself, the program forms within 32, the lamps' light rule (a strength moves
+     at most 0.2 a frame; a slot changing lamps fades out before it moves).
+@@ -383,7 +384,17 @@ out.bio = G(() => {
+   const plain = TX.bioLayers({});
+   let plainGlyph = 0;
+   for (const v of plain.data.subarray(g.L0 * N * 4, (g.L0 + 3) * N * 4)) plainGlyph = Math.max(plainGlyph, v);
+-  return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph };
++  const relief = {};                                                   // the height a lit detail layer carries in alpha
++  for (const n of ['bio_chitin', 'bio_bone', 'bio_flesh', 'bio_sinew', 'bio_cart']) {
++    const d = layer(L1.index.get(n)); let lo = 255, hi = 0;
++    for (let i = 3; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
++    relief[n] = hi - lo;
++  }
++  const ev = layer(L1.index.get('bio_env'));
++  let eMean = 0, eMax = 0;
++  for (let k = 0; k < N; k++) { const l = ev[k * 4] * 0.299 + ev[k * 4 + 1] * 0.587 + ev[k * 4 + 2] * 0.114; eMean += l / N / 255; eMax = Math.max(eMax, l / 255); }
++  return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph,
++    relief, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
+ });
+ 
+ // ---------------------------------------------------------------------------------------------- 6. the materials in Node
+@@ -423,7 +434,7 @@ out.mats = G(() => {
+   const healed = L3[5].w === 1 && L3[5].x === 1 && L3[1].w === 1 && L3[1].x === 9;
+   return { lit: Object.keys(M.LIT).every((k) => m[k] && m[k].isShaderMaterial), names, variant: !!v && v === v2 && 'BREATHE' in v.defines && v.userData.per.uAmp === 0.02,
+     skin: !!sk && 'SKIN' in sk.defines && sk.userData.per.uBones.length === 24, sameUniforms: v.uniforms.uTime === m.flesh.uniforms.uTime && v.uniforms.uTime === U.uTime,
+-    unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 20 && U.uBio.value === tex.bio,
++    unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 21 && U.uBio.value === tex.bio,
+     forms: M.PROGRAM_FORMS.length, warm: w.scene.children.length, warmForms: w.made.length, jump: +jump.toFixed(3), atA: +atA.toFixed(2), fadeFirst, litAgain: seq[seq.length - 1][0] > 0 && seq[seq.length - 1][1] === 9,
+     junkOk, junkJump: +junkJump.toFixed(3), healed, lampsNow: L3.map((v) => +v.w.toFixed(2)),
+     hidden: !Object.keys(m).includes('mv') && typeof m.mv === 'function' };
+@@ -574,9 +585,15 @@ def main():
+     # 5. the bio layers
+     bio = res["bio"]
+     names = ["bio_chitin", "bio_bone", "bio_flesh", "bio_resin", "bio_memb", "bio_sinew", "bio_cart", "bio_scale", "bio_coral", "bio_glyph0",
+-             "bio_glyph1", "bio_glyph2", "bio_glyph3", "bio_face0", "bio_face1", "bio_face2", "bio_face3", "bio_vein", "bio_conduit", "bio_noise"]
+-    check(not bio.get("err") and bio["names"] == names and bio["count"] == 20 and bio["size"] == 32 and bio["same"],
+-          "20 bio layers of 32 x 32 in the order the materials read them, painted the same every time (%s)" % (bio.get("err") or bio["names"][:4]))
++             "bio_glyph1", "bio_glyph2", "bio_glyph3", "bio_face0", "bio_face1", "bio_face2", "bio_face3", "bio_vein", "bio_conduit", "bio_noise",
++             "bio_env"]
++    check(not bio.get("err") and bio["names"] == names and bio["count"] == 21 and bio["size"] == 32 and bio["same"],
++          "21 bio layers of 32 x 32 in the order the materials read them, painted the same every time (%s)" % (bio.get("err") or bio["names"][:4]))
++    flat = {k: v for k, v in (bio.get("relief") or {}).items() if v < 120}
++    check(not bio.get("err") and bio.get("relief") and not flat,
++          "the lit detail layers carry their height in alpha, a relief of at least 120 of 255 (%s)" % (flat or bio.get("relief")))
++    env = bio.get("env") or [1, 0]
++    check(not bio.get("err") and env[0] < 0.2 and env[1] > 0.4, "the hall the glossy surfaces mirror is dark but for its lamps (mean %s, brightest %s)" % tuple(env))
+     far = {k: v for k, v in (bio.get("detail") or {}).items() if not 0.38 <= v <= 0.5}
+     check(not bio.get("err") and not far, "the detail layers' mean brightness is 0.45, so a material keeps its colour (%s)" % (far or bio.get("detail")))
+     zones = bio.get("zones") or []
+diff --git a/web/js/hollow/bmat.js b/web/js/hollow/bmat.js
+index e438ead..477c77b 100644
+--- a/web/js/hollow/bmat.js
++++ b/web/js/hollow/bmat.js
+@@ -22,7 +22,7 @@ import * as THREE from 'three';
+ import { TAU, HIVE_GLOW } from './anchors.js';
+ import { rawCol, hexCol, seeded, toward, c01 } from './biomech.js';
+ import { GLYPHS, glyphStrokes } from './panel_math.js';
+-import { bioLayers, GLYPH_TEX } from '../textures.js';
++import { bioLayers, GLYPH_TEX, BIO_LAYERS } from '../textures.js';
+ 
+ // ------------------------------------------------------------------------------------------------- shaders
+ export const GL_COMMON = /* glsl */`
+@@ -53,7 +53,19 @@ vec3 worldLightW(vec3 N, vec3 ll, float wrap) {
+   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
+   return light * mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
+ }
+-vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }`;
++vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
++// the hall's grade (uTone 0..1, shared): toward a cold, dark, nearly monochrome steel - colour kept only where it is strong
++// (flesh keeps a little of its red); the device's own lights and glyphs are drawn by programs that never call it
++uniform float uTone;
++vec3 tone(vec3 c) {
++  if (uTone <= 0.0) return c;
++  float l = dot(c, vec3(0.3, 0.56, 0.14));
++  float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
++  float warm = clamp((c.r - max(c.g, c.b)) * 5.0, 0.0, 1.0);
++  vec3 g = mix(vec3(l), c, 0.1 + 0.28 * smoothstep(0.08, 0.5, sat) + 0.4 * warm) * vec3(0.86, 0.97, 1.04);
++  g *= 0.62 + 0.38 * smoothstep(0.0, 0.35, l);
++  return mix(c, g, clamp(uTone, 0.0, 1.0));
++}`;
+ // the six Vigils nearest the camera (the hub writes uLamps: xyz and strength, uLampC: colour): their light on a surface,
+ // stronger on the faces turned to them, and their glints (gloss) added into `glint`
+ export const GL_LAMPS = /* glsl */`
+@@ -72,6 +84,23 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float gloss, inout vec3 glint) {
+   }
+   return s;
+ }
++// lampLight, also gathering into thru the lamps' light reaching the surface from behind (one loop for both), each glint
++// with a crisp core antialiased by aw (how much a highlight's cosine changes across the pixel: one fwidth for all six)
++vec3 lampLightT(vec3 p, vec3 N, vec3 V, float gloss, float aw, inout vec3 glint, inout vec3 thru) {
++  vec3 s = vec3(0.0);
++  for (int i = 0; i < 6; i++) {
++    vec3 d = uLamps[i].xyz - p;
++    float dd = max(dot(d, d), 1e-4);
++    float k = uLamps[i].w * 0.9 / (1.0 + dd * 0.35);
++    vec3 L = d * inversesqrt(dd);
++    float nl = dot(N, L);
++    s += uLampC[i] * k * (0.45 + 0.55 * max(0.0, nl));
++    thru += uLampC[i] * k * max(0.0, -nl);
++    float h = max(0.0, dot(N, normalize(L + V)));
++    glint += uLampC[i] * k * (smoothstep(0.975 - aw, 0.996 + aw, h) * 1.1 + pow(h, 64.0) * 0.8 + 0.15 * pow(h, 10.0)) * gloss;
++  }
++  return s;
++}
+ // the lamps' light coming through a thin surface from behind it (membranes glow where a lamp stands beyond them)
+ vec3 lampThrough(vec3 p, vec3 N) {
+   vec3 s = vec3(0.0);
+@@ -83,8 +112,26 @@ vec3 lampThrough(vec3 p, vec3 N) {
+   return s;
+ }`;
+ // the bio texture array (bioLayers, textures.js): every lit device material samples this one texture
++export const ENV_LAYER = BIO_LAYERS.indexOf('bio_env');
+ export const GL_BIO = /* glsl */`
+ uniform sampler2DArray uBio;`;
++// WP-10b: the hall as a glossy surface mirrors it (after GL_COMMON and GL_BIO): the bio_env layer - every bearing round,
++// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; whole levels: one level read, not two
++// blended), painted at half strength. uSheen (shared, 0..1) scales it, and at 0 skips it - the cheap level: no
++// reflection read, and the lit surfaces skip their curvature, the hive's veins and the bone's age (LIT_FRAG)
++export const GL_ENV = /* glsl */`
++uniform float uSheen;
++vec3 envAt(vec3 R, float lod) {
++  if (uSheen <= 0.0) return vec3(0.0);
++  vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
++  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), floor(lod + 0.5)).rgb * (2.0 * min(uSheen, 1.0));
++}
++// the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
++vec3 envSky(vec3 R, float lod, float sky) {
++  vec3 e = envAt(R, lod);
++  if (sky > 0.002) e = mix(e, (R.y > 0.0 ? mix(uFogColor, uAmbColor * 1.4 + uSunColor * 0.3, R.y) : uAmbColor * 0.25) * min(max(uSheen, 0.0), 1.0), clamp(sky, 0.0, 1.0));
++  return e;
++}`;
+ // VERT2 (CLIENT 2.3): the vertex program of every device material, plus optional attributes and deformations by define.
+ // Without a define it is the v1 program exactly.
+ export const VERT2 = /* glsl */`
+@@ -194,9 +241,12 @@ in vec3 vGC;
+ export const LIT_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
+ ${GL_BIO}
++${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uBase, uLL, uGlowC;
+ uniform float uPat, uRib, uGloss, uGlowI, uLayer, uTexS, uTexK, uBump, uWrap, uIri;
++uniform vec4 uSurf;
++uniform float uFloorY;
+ #ifdef GROW
+ uniform float uGrow;
+ #endif
+@@ -213,49 +263,73 @@ void main() {
+   vec3 LL = uLL, GC = uGlowC;
+   float GI = uGlowI;
+ #endif
+-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
++  vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+   vec3 V = normalize(cameraPosition - vWorld);
+   vec3 base = uBase * vCol;
+-  // the wall's own painting, tiled uTexS a metre, over the procedural base, and a relief from its brightness
++  // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
+   vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
+-  float lum = dot(tx.rgb, vec3(0.299, 0.587, 0.114));
++  float hgt = tx.a;
+   base = mix(base, base * tx.rgb * 2.2, uTexK);
+   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
+-  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx);
++  vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);
+   float det = dot(dpx, r1);
+-  vec3 grad = sign(det) * (dFdx(lum) * r1 + dFdy(lum) * r2);
+-  N = normalize(abs(det) * N - uBump * 0.012 * grad);
++  vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
++  vec3 N = normalize(abs(det) * Ng - uBump * 0.012 * grad);
++  // the form's own curvature, from how its normal turns across the pixel (per metre: > 0 a ridge or an edge, < 0 a crease),
++  // and the hive's veins in the world's own space, running on from part to part (what touches looks grown together) -
++  // both skipped at the cheap level (uSheen 0)
++  float near = 1.0 - smoothstep(10.0, 28.0, length(vWorld - cameraPosition));   // (far off, a pixel spans too much of the form)
++  float curv = 0.0, vnet = 0.0;
++  if (uSheen > 0.0) {
++    curv = dot(dFdx(Ng), dpx) / max(dot(dpx, dpx), 1e-12) + dot(dFdy(Ng), dpy) / max(dot(dpy, dpy), 1e-12);
++    float wv = 1.0 - abs(cNoise(vec2(vWorld.x * 3.1 + vWorld.z * 2.3, vWorld.y * 3.3 + vWorld.z * 0.7)) * 2.0 - 1.0);
++    float wv2 = 1.0 - abs(cNoise(vec2(vWorld.z * 3.7 - vWorld.x * 1.9, vWorld.y * 2.9 - vWorld.x * 0.8) + 11.0) * 2.0 - 1.0);
++    vnet = pow(max(wv, wv2 * 0.92), 30.0) * near;
++  }
++  float crease = smoothstep(-0.5, -9.0, curv) * near, ridge = smoothstep(5.0, 30.0, curv) * near;
++  float cav = 1.0 - smoothstep(0.06, 0.5, hgt);                       // the painting's crevices
+   float n = cNoise(vWorld.xz * 9.0 + vWorld.y * 7.0) * 0.6 + cNoise(vec2(vWorld.z, vWorld.y) * 23.0 + 1.3) * 0.4;
+   float t = fract(vUv.y * uRib);
+   float plate = smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t);     // 1 on a rib, 0 in the groove between
+-  float sh = 1.0, seam = 0.0, gloss = uGloss;
+-  if (uPat < 0.5) {                                                  // chitin
+-    sh = 0.5 + 0.5 * plate;
++  float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y;
++  if (uPat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
+     base *= 0.8 + 0.4 * n;
+-    seam = (1.0 - smoothstep(0.0, 0.05, min(t, 1.0 - t))) * smoothstep(0.42, 0.62, n);
+-    gloss *= 0.35 + 0.65 * plate;
+-  } else if (uPat < 1.5) {                                           // bone: fine ribs, pores, yellowing in the grooves
+-    sh = 0.72 + 0.28 * plate;
+-    base = mix(base * vec3(0.86, 0.8, 0.62), base, plate);
+-    base *= 1.0 - 0.35 * smoothstep(0.72, 0.8, cNoise(vWorld.xz * 61.0 + vWorld.y * 47.0));
+-    base *= 0.9 + 0.2 * n;
+-  } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening
++    seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * 0.45);   // and the hive's lumen veins in it
++    gloss *= 0.55 + 0.45 * smoothstep(0.1, 0.5, hgt);
++    rough *= 0.7 + 1.1 * cav;
++  } else if (uPat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
++    float age = 0.3, trail = 0.0;
++    if (uSheen > 0.0) {
++      age = smoothstep(0.4, 0.8, cNoise(vWorld.xz * 1.7 + vWorld.y * 1.3 + 3.1) * 0.65 + cNoise(vWorld.zy * 4.3 - 1.7) * 0.35);
++      trail = smoothstep(0.55, 0.85, cNoise(vec2((vWorld.x + vWorld.z) * 9.0, vWorld.y * 0.9 + 7.0))) * near;   // grime run down it
++    }
++    float stain = clamp(cav * 0.7 + crease * 0.85 + (0.55 - n) * 0.35 + age * 0.6 + trail * 0.35, 0.0, 1.0);
++    base *= mix(vec3(0.98, 0.94, 0.83), vec3(0.55, 0.4, 0.23), stain);
++    base = mix(base, base * vec3(0.42, 0.2, 0.17), vnet * 0.55);
++    base *= 1.0 + 0.14 * ridge;
++    gloss *= 0.9 + 1.2 * ridge + 0.6 * (1.0 - cav) + 0.5 * trail;
++    rough *= 1.15 - 0.55 * ridge;
++    cav *= 0.6;
++  } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening on the lobes, dark in the creases
+     float v1 = 1.0 - abs(cNoise(vec2(vWorld.x + vWorld.z, vWorld.y) * 6.0) * 2.0 - 1.0);
+     float v2 = 1.0 - abs(cNoise(vec2(vWorld.z - vWorld.x, vWorld.y) * 11.0 + 5.0) * 2.0 - 1.0);
+     float vein = pow(max(v1, v2 * 0.9), 7.0);
+-    base = mix(base * (0.8 + 0.3 * n), base * vec3(1.5, 0.6, 0.75), vein);
+-    sh = 0.85 + 0.15 * vein;
+-  } else if (uPat < 3.5) {                                           // black metal: plates and scratches
++    base = mix(base * (0.8 + 0.3 * n), base * vec3(1.35, 0.55, 0.8), vein * 0.7);
++    gloss *= 0.5 + 0.9 * smoothstep(0.35, 0.75, hgt);
++    rough *= 0.6 + 1.0 * cav;
++  } else if (uPat < 3.5) {                                           // gunmetal: plates and scratches
+     vec2 g = fract(vUv * 5.0);
+     float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+     sh = 0.75 + 0.25 * smoothstep(0.0, 0.06, edge);
+     base *= 0.85 + 0.3 * n;
+     seam = (1.0 - smoothstep(0.0, 0.025, edge)) * 0.35 * smoothstep(0.5, 0.7, n);
++    rough *= 0.7 + 0.6 * n;
+   } else if (uPat < 4.5) {                                           // sinew: twisted glistening strands
+     float s = fract(vUv.y * uRib + vUv.x * 5.0);
+     float strand = smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s);
+     sh = 0.55 + 0.45 * strand;
+     base *= 0.85 + 0.3 * n;
++    gloss *= 0.6 + 0.6 * strand;
+   } else if (uPat < 5.5) {                                           // a throat: rings closing inward, dark at its heart
+     float r = length(vUv - 0.5) * 2.0;
+     float ring = 0.5 + 0.5 * sin(r * 30.0 + uTime * 1.4);
+@@ -263,26 +337,41 @@ void main() {
+   } else if (uPat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
+     sh = 0.7 + 0.3 * plate;
+     base *= 0.85 + 0.3 * n;
+-  } else {                                                           // cartilage: pale rings
+-    sh = 0.8 + 0.2 * plate;
+-    base *= 0.92 + 0.16 * n;
++  } else {                                                           // cartilage: pale rings, pearly, light passing through
++    sh = 0.82 + 0.18 * plate;
++    base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
++    base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
++    gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
+   }
+-  vec3 glint = vec3(0.0);
+-  vec3 light = worldLightW(N, LL, uWrap) + lampLight(vWorld, N, V, gloss, glint);
+-  float ll = dot(light, vec3(0.3, 0.5, 0.2));
++  float occ = 1.0 - uSurf.z * clamp(cav * 0.5 + crease * 0.75, 0.0, 0.85);
++  occ *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.5, vWorld.y - uFloorY)) * (1.0 - smoothstep(0.4, 0.9, Ng.y));   // dark where it meets its floor
+   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
+-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 34.0) * gloss;
+-  float fres = 1.0 - max(0.0, dot(N, V));
++  float nh = max(0.0, dot(N, normalize(L + V)));
++  float aw = min(fwidth(nh) * 1.5, 0.03);                             // (a crisp highlight's edge, a pixel wide)
++  vec3 glint = vec3(0.0), thru = vec3(0.0);
++  float hemi = 0.5 + 0.5 * smoothstep(-0.85, 0.7, N.y);               // what faces down gets less of the hall's light
++  vec3 light = worldLightW(N, LL, uWrap) * hemi + lampLightT(vWorld, N, V, gloss, aw, glint, thru);
++  float ll = dot(light, vec3(0.3, 0.5, 0.2));
++  float nv = max(0.0, dot(N, V)), fres = 1.0 - nv;
++  float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7) * gloss;   // a broad sheen and a crisp, glassy highlight in it
+   float rim = pow(fres, 3.0) * gloss * 0.3;
+-  vec3 col = base * sh * light + (spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint;
++  // the hall in the surface: mirrored by what is glossy, blurred by its roughness, stronger toward grazing (Schlick)
++  float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0), ro = clamp(rough, 0.0, 1.0);
++  vec3 film = vec3(1.0);
++  if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + fres * 1.2 + n * 0.35)), clamp(uIri * 3.0, 0.0, 1.0));
++  vec3 env = envSky(reflect(-V, N), ro * 5.0, pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0));
++  vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
+   col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
+-  col += uIri * fres * fres * mix(vec3(0.1, 0.5, 0.35), vec3(0.45, 0.25, 0.6), 0.5 + 0.5 * sin(fres * 9.0 + lum * 3.0)) * (0.15 + ll);
++  col += uSurf.w * thru * base * vec3(1.3, 0.75, 0.65) * (0.6 + 0.4 * fres);       // light through thin tissue from behind
++  if (uPat > 0.5 && uPat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.07, 1.0, 0.88), 0.42);   // bone stays ivory under green light
+   if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
+   if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
+-  col += GC * (seam * GI + pow(fres, 3.0) * 0.16 * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z));
++  if (uPat > 1.5 && uPat < 2.5) col += vec3(0.3, 0.72, 0.6) * pow(fres, 4.0) * 0.22 * (0.35 + ll);    // cold light on warm flesh
+ #ifdef GROW
+   col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
+ #endif
++  col = tone(col);                                                   // (the grade takes the surface, never the device's own glow)
++  col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, 1.0);
+ }`;
+@@ -311,11 +400,12 @@ void main() {
+     k *= 0.8 + 0.17 * sin(vT * 12.0 - uTime * 2.0);
+ #endif
+   } else if (uSoft > 1.5) {
+-    float a = atan(c.y, c.x);
++    float a = atan(c.y, c.x), q = clamp(1.0 - r, 0.0, 1.0);
+     float st = cNoise(vec2(a * 4.0 + 7.0, r * 3.0 - uTime * 0.25)) * 0.5 + 0.5;
+-    k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.2) * (0.45 + 0.55 * st);
++    k *= pow(q, 1.5) * (0.5 + 0.35 * st) + exp(-r * r * 9.0) * 0.45 * q;     // a hot heart in a soft, faintly streaked halo
+   } else if (uSoft > 0.5) {
+-    k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.7);
++    float q = clamp(1.0 - r, 0.0, 1.0);
++    k *= pow(q, 2.4) * 0.6 + exp(-r * r * 16.0) * 0.55 * q;
+   }
+   k *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92;
+   fragColor = vec4(C * vCol * k, 1.0);
+@@ -323,9 +413,11 @@ void main() {
+ // glass: lids, the bell, vessels - smoky, a fresnel sheen, glints of the lamps; mist drifting inside (world space: no
+ // seams). One program for both passes: uSide 0 keeps the far faces (drawn first), 1 the near ones
+ export const GLASS_FRAG = /* glsl */`${FRAG_IN}
++${GL_BIO}
++${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uLL, uTint, uMistC;
+-uniform float uAlpha, uMist, uSide;
++uniform float uAlpha, uMist, uSide, uEtch;
+ void main() {
+   if (vWorld.y > uCut) discard;
+   if ((uSide < 0.5) == gl_FrontFacing) discard;
+@@ -339,9 +431,24 @@ void main() {
+   float mist = uMist * smoothstep(0.28, 0.78, n);
+   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
+   float spec = pow(max(0.0, dot(N, normalize(L + V))), 60.0);
+-  vec3 col = uTint * (0.3 + light * 0.8) + vec3(0.55, 0.72, 0.64) * fres * (0.1 + light * 0.6) + spec * (0.12 + light) + glint * 1.2;
++  // the hall mirrored in the glass (Schlick), and the glass's thickness catching the light along its silhouette
++  float nv = abs(dot(N, V)), F = 0.04 + 0.96 * pow(1.0 - nv, 5.0), edge = smoothstep(0.7, 0.97, 1.0 - nv);
++  vec3 env = envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * F * (0.45 + 0.55 * clamp(dot(light, vec3(0.3, 0.5, 0.2)) * 1.5, 0.0, 1.0));
++  vec3 col = uTint * (0.3 + light * 0.8) + vec3(0.55, 0.72, 0.64) * fres * (0.1 + light * 0.6) + spec * (0.12 + light) + glint * 1.2 + env * 1.2;
++  col += vec3(0.6, 0.75, 0.68) * edge * (0.08 + 0.4 * light);
++  // a vessel's etching (uEtch, per device; 0 none): a graduated scale up one side - a fine ring every 2.5 cm round a
++  // narrow window, every fourth longer - frosted into the glass
++  float etch = 0.0;
++  if (uEtch > 0.0) {
++    float gy = abs(fract(vObj.y * 40.0) - 0.5), major = step(0.5, fract(vObj.y * 10.0 + 0.0625) ) ;
++    float win = 1.0 - smoothstep(0.16 + 0.14 * major, 0.2 + 0.14 * major, abs(atan(vObj.z, vObj.x) + 1.9));
++    etch = smoothstep(0.38, 0.47, gy) * win * clamp(uEtch, 0.0, 1.0);
++    etch = max(etch, (1.0 - smoothstep(0.004, 0.012, abs(atan(vObj.z, vObj.x) + 1.9) * length(vObj.xz) - 0.0)) * 0.6 * clamp(uEtch, 0.0, 1.0));
++  }
++  col += vec3(0.72, 0.86, 0.8) * etch * (0.18 + 0.6 * light);
+   col = mix(col, uMistC * (0.55 + 0.45 * light), clamp(mist, 0.0, 1.0));
+-  float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
++  float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.9 + edge * 0.3 + etch * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
++  col = tone(col);
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, a);
+ }`;
+@@ -350,6 +457,7 @@ void main() {
+ export const MEMB_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
+ ${GL_BIO}
++${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uLL, uTint, uVeinC, uInnerC;
+ uniform float uAlpha, uVein, uInner, uSide, uSeed;
+@@ -366,15 +474,19 @@ void main() {
+   float capil = texture(uBio, vec3(vUv * 2.2 + uSeed * 0.37, 4.0)).a;
+   vein = max(vein, capil * 0.6 * step(0.001, uVein));
+   float n = cNoise(vec2(p.x * 3.0 + p.y, p.z * 3.0 - p.y) + uSeed);
+-  vec3 glint = vec3(0.0);
+-  vec3 light = worldLightW(N, uLL, 0.4) + lampLight(vWorld, N, V, 0.6, glint);
++  vec3 glint = vec3(0.0), thru = vec3(0.0);
++  vec3 light = worldLightW(N, uLL, 0.4) + lampLightT(vWorld, N, V, 0.6, 0.01, glint, thru);
+   vec3 col = uTint * (light * 0.9 + 0.05) * (0.8 + 0.4 * n);
+-  col += uInnerC * uInner * (1.0 - fres * 0.75);
+-  col += lampThrough(vWorld, N) * uTint * vec3(1.0, 0.62, 0.5) * 0.55 * (1.0 - fres * 0.6);
++  vec3 inner = uInnerC * uInner * (1.0 - fres * 0.75);                   // its own light (added after the grade)
++  col += thru * uTint * vec3(1.0, 0.58, 0.45) * 0.75 * (1.0 - fres * 0.6);
+   col = mix(col, uVeinC * (0.35 + 0.65 * uVein) + uVeinC * light * 0.3, vein * 0.85);
+-  col = mix(col, col * 0.35, vein * clamp(uInner, 0.0, 1.0) * 0.5);
+-  col += glint * 0.8;
+-  float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)), 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
++  float back = clamp(uInner + dot(thru, vec3(0.33)) * 1.2, 0.0, 1.0);            // lit from within or behind: the veins dark on it
++  col = mix(col, col * 0.3, vein * back * 0.6);
++  float F = 0.03 + 0.97 * pow(1.0 - abs(dot(N, V)), 5.0);
++  vec3 env = envSky(reflect(-V, N), 1.0, pow(uLL.x, 1.7) * uDaylight) * F * (0.4 + 0.6 * clamp(dot(light, vec3(0.3, 0.5, 0.2)) * 1.5, 0.0, 1.0));
++  col += glint * 0.8 + env;
++  float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)) + dot(env, vec3(0.3, 0.5, 0.2)) * 0.8, 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
++  col = tone(col) + inner * (1.0 - vein * 0.85) * (1.0 - vein * back * 0.6);
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, a);
+ }`;
+@@ -398,6 +510,8 @@ void main() {
+ // amber resin round a cocoon's occupant: an opening for her face (uFace), mineral veins creeping with the growth; one
+ // program for both passes (uSide)
+ export const RESIN_FRAG = /* glsl */`${FRAG_IN}
++${GL_BIO}
++${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uLL, uHole, uVeinC;
+ uniform vec4 uFace;
+@@ -427,7 +541,9 @@ void main() {
+   vec3 col = amber * (light * 0.85 + 0.14 * uI) + spec * (0.1 + light * 0.8) + vec3(1.0, 0.75, 0.35) * fres * 0.12 * uI + glint;
+   col = mix(col, uVeinC * (0.5 + 0.5 * uI), vein * 0.8);
+   col = mix(col, amber * 0.28 * (light + 0.1), lip * 0.7);
++  col += envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * (0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 5.0)) * (1.0 - lip);
+   float a = clamp(0.78 + fres * 0.2 + vein * 0.2 + lip * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.75 : 1.0);
++  col = tone(col);
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, a);
+ }`;
+@@ -446,6 +562,7 @@ void main() {
+   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
+   float spec = pow(max(0.0, dot(N, normalize(L + V))), 24.0);
+   vec3 col = c * (0.15 + 0.85 * light) * facet + c * 0.45 * uI + spec * (0.2 + light) * 0.8;
++  col = mix(col, tone(col), 0.5);
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, 1.0);
+ }`;
+@@ -467,7 +584,7 @@ void main() {
+   float cx = abs(vUv.x - 0.5);
+   float ch = fract(vUv.y - uScroll);
+   float chev = (1.0 - smoothstep(0.012, 0.03, abs(ch - 0.62 + cx * 0.9))) * (1.0 - smoothstep(0.17, 0.19, cx));
+-  vec3 col = base * light + spec * (light * 0.8 + 0.02) + uGlowC * chev * uGlowI;
++  vec3 col = tone(base * light + spec * (light * 0.8 + 0.02)) + uGlowC * chev * uGlowI;
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+   fragColor = vec4(col, 1.0);
+ }`;
+@@ -520,6 +637,8 @@ void main() {
+ // seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
+ export const FLUID_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
++${GL_BIO}
++${GL_ENV}
+ ${GL_LAMPS}
+ uniform vec3 uLL, uC0, uC1, uC2;
+ uniform float uLevel, uSep, uFlow, uBub, uI, uMode, uSeed, uAlpha;
+@@ -550,9 +669,12 @@ void main() {
+   c *= mix(1.2, 0.82, nv);
+   vec3 glint = vec3(0.0);
+   vec3 light = worldLight(N, uLL) + lampLight(vWorld, N, V, 1.0, glint);
+-  vec3 col = c * (0.22 + 0.78 * light) + c * uI * 0.55 + vec3(0.55, 0.7, 0.62) * fres * (0.12 + light * 0.5) + men * 0.2 + glint;
++  vec3 col = c * (0.22 + 0.78 * light) + vec3(0.55, 0.7, 0.62) * fres * (0.12 + light * 0.5) + men * 0.2 + glint;
++  vec3 env = envSky(reflect(-V, N), 0.6, pow(uLL.x, 1.7) * uDaylight) * (0.04 + 0.96 * pow(1.0 - nv, 5.0));
++  col += env;
++  col = mix(col, tone(col), 0.5) + c * uI * 0.55;                       // (its own glow kept out of the grade)
+   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+-  fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2, 0.0, 0.97));
++  fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.5, 0.0, 0.97));
+ }`;
+ // VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow (uI), soft beads riding along it (aT
+ // in metres) and one travelling front (the Heart's beat, a phrase, a relay's scream) at uFront metres, uFrontW wide, of
+@@ -759,14 +881,21 @@ export const CONDUIT_TYPES = Object.freeze(Object.keys(CONDUITS));
+ // more from behind: their parts are closed)
+ export const LIT = Object.freeze({
+   chitin: [0, [0.06, 0.07, 0.065], 9, 1.0, 0, 2.0, 0.35, 0.6, 0, 0.12],          // CHITIN[2]
+-  bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.4, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
+-  flesh: [2, [0.38, 0.12, 0.17], 6, 0.55, 2, 1.5, 0.4, 0.35, 0.5, 0],           // FLESH[6]
++  bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.5, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
++  flesh: [2, [0.38, 0.12, 0.17], 6, 0.8, 2, 1.5, 0.4, 0.35, 0.5, 0],            // FLESH[6] (glistening: uGloss 0.8)
+   metal: [3, [0.085, 0.095, 0.1], 4, 0.6, 18, 2.0, 0.3, 0.4, 0, 0.04],          // CHITIN[1], cooled
+   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
+   throat: [5, [0.32, 0.1, 0.13], 1, 0.6, 2, 1.5, 0.25, 0.2, 0.4, 0],            // FLESH[5]
+   resin: [6, [0.5, 0.3, 0.09], 9, 0.7, 3, 2.0, 0.4, 0.3, 0.3, 0],               // AMBER[3]
+   cart: [7, [0.62, 0.66, 0.68], 6, 0.45, 6, 2.5, 0.5, 0.3, 0.4, 0],             // HBONE[5], cooled
+ });
++// WP-10b: each lit material's surface as the hall's light finds it (uSurf): [F0 - how much of the hall it mirrors seen
++// face on (it mirrors all of it at grazing), rough - 0 a mirror .. 1 a blur (also how much it mirrors), crease - how
++// dark its crevices and creases go, through - light passing through it from behind (cartilage, flesh)]
++export const SURF = Object.freeze({
++  chitin: [0.1, 0.15, 0.8, 0], bone: [0.035, 0.55, 0.9, 0.06], flesh: [0.03, 0.2, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
++  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.035, 0.32, 0.6, 0.45],
++});
+ 
+ // ------------------------------------------------------------------------------------------------- the shared uniforms
+ export const LAMPS = 6;
+@@ -778,7 +907,7 @@ export function makeUniforms() {
+   return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
+     uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
+     uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 },
+-    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC } };
++    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0 }, uSheen: { value: 1 } };
+ }
+ // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
+ // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it
+@@ -853,15 +982,16 @@ export function makeMaterials(U, tex) {
+   const ll = () => new THREE.Vector3(1, 0, 1);
+   for (const name in LIT) {
+     const [pat, base, rib, gloss, layer, texS, texK, bump, wrap, iri] = LIT[name];
+-    m[name] = mk(LIT_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 }, { family: 'lit', side: THREE.DoubleSide, fixed: {
++    m[name] = mk(LIT_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0, uFloorY: -1e4 }, { family: 'lit', side: THREE.DoubleSide, fixed: {
+       uBase: { value: rawCol(...base) }, uPat: { value: pat }, uRib: { value: rib }, uGloss: { value: gloss }, uLayer: { value: layer },
+-      uTexS: { value: texS }, uTexK: { value: texK }, uBump: { value: bump }, uWrap: { value: wrap }, uIri: { value: iri } } });
++      uTexS: { value: texS }, uTexK: { value: texK }, uBump: { value: bump }, uWrap: { value: wrap }, uIri: { value: iri },
++      uSurf: { value: new THREE.Vector4(...(SURF[name] || [0.04, 0.4, 0.7, 0])) } } });
+   }
+   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+   const glow = (soft) => mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 },
+     Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
+   m.glow = glow(0); m.glowSoft = glow(1); m.corona = glow(2); m.filament = glow(3); m.haze = glow(4);
+-  const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0 });
++  const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0, uEtch: 0 });
+   m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
+   m.glassF = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.DoubleSide });
+   const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
+diff --git a/web/js/textures.js b/web/js/textures.js
+index 014a179..e65e3d1 100644
+--- a/web/js/textures.js
++++ b/web/js/textures.js
+@@ -4452,7 +4452,7 @@ P.hdev_side = (t, kind) => {
+ // names the layer each material reads by its index here, and the tests check the order):
+ export const BIO_LAYERS = Object.freeze(['bio_chitin', 'bio_bone', 'bio_flesh', 'bio_resin', 'bio_memb', 'bio_sinew', 'bio_cart',
+   'bio_scale', 'bio_coral', 'bio_glyph0', 'bio_glyph1', 'bio_glyph2', 'bio_glyph3', 'bio_face0', 'bio_face1', 'bio_face2', 'bio_face3',
+-  'bio_vein', 'bio_conduit', 'bio_noise']);
++  'bio_vein', 'bio_conduit', 'bio_noise', 'bio_env']);
+ // The glyph script's layers (CONTROLS 2.13, integration P-6: the strokes are web/js/hollow/panel_math.js's GLYPHS, handed in
+ // by bmat.js - this file imports nothing of the Hollow). A composite glyph overlays a top, a middle and a bottom zone glyph
+ // on a 5 x 5 grid (y down), and each zone keeps to its own rows, so each of the 18 zone glyphs is painted alone into a
+@@ -4466,11 +4466,22 @@ export const GLYPH_TEX = Object.freeze({ U: 5.5, MX: 5, MY: 5.25, SPREAD: 4.5, S
+ const BIO_DARK = C('#0a0405');
+ // a layer a lit material multiplies into its own colour (the shader takes base * tex * 2.2): its mean brightness made
+ // 0.45, keeping `chroma` of its own hue (the material's colour is the material's; the layer brings its relief and grain)
++// The alpha of a detail layer is its height (0 deepest .. 255 highest): the painter's own (t.h, 0..1) where it left one,
++// else the painting's brightness smoothed (the wall painters light their reliefs, so what is bright stands up) - the lit
++// shader takes its relief and its crevices from it
+ function bioDetail(t, chroma = 0.35, contrast = 1) {
+   const d = t.d, L = new Float32Array(N);
+   let mean = 0;
+   for (let k = 0; k < N; k++) { const i = k * 4; L[k] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; mean += L[k]; }
+   mean /= N;
++  let hgt = t.h;
++  if (!hgt) {
++    const bl = blur(L, 1);
++    let lo = 1e9, hi = -1e9;
++    for (let k = 0; k < N; k++) { lo = Math.min(lo, bl[k]); hi = Math.max(hi, bl[k]); }
++    hgt = new Float32Array(N);
++    for (let k = 0; k < N; k++) hgt[k] = (bl[k] - lo) / Math.max(1, hi - lo);
++  }
+   const lc = new Float32Array(N);                                       // (contrast < 1: the painting's relief kept, its banding softened)
+   for (let k = 0; k < N; k++) lc[k] = mean + (L[k] - mean) * contrast;
+   let g = (0.45 * 255) / Math.max(10, mean);
+@@ -4482,7 +4493,7 @@ function bioDetail(t, chroma = 0.35, contrast = 1) {
+   for (let k = 0; k < N; k++) {
+     const i = k * 4, l = L[k];
+     for (let c = 0; c < 3; c++) d[i + c] = (lc[k] + (d[i + c] - l) * chroma) * g;
+-    d[i + 3] = 255;
++    d[i + 3] = Math.round(clamp(hgt[k]) * 255);
+   }
+   return t;
+ }
+@@ -4543,6 +4554,126 @@ function bioCoral(t) {
+   }
+   return t;
+ }
++// ---- the lit layers the devices wear (WP-10b): colour and height only, no light painted in - the shader lights them
++// (a relief from the height, crevices dark, ridges polished, the hall mirrored in what is glossy). t.h: the height 0..1
++// bone as it grows: fine lamellae along the part (v runs along every part), a little wavy; pores in loose clusters;
++// hairline cracks running with the grain; tobacco staining in every pit and crack and in soft clouds - no bands
++function bioBone(t) {
++  const r = t.r, cloud = fbm(r, 2, 3), fib = vnoise(r, 8, 2, 0.25), fib2 = vnoise(r, 16, 2, 0.25), grain = vnoise(r, 16), por = fbm(r, 4, 2);
++  const h = new Float32Array(N), st = new Float32Array(N);
++  for (let k = 0; k < N; k++) {
++    h[k] = 0.62 + (fib[k] - 0.5) * 0.26 + (fib2[k] - 0.5) * 0.14 + (grain[k] - 0.5) * 0.05 + Math.sin(((k & W) / S) * Math.PI * 6 + cloud[k] * 1.5) * 0.07;   // (shallow flutes along it)
++    st[k] = clamp((cloud[k] - 0.42) * 1.4) * 0.55;
++  }
++  for (let i = 0; i < 30; i++) {                                         // pores: fine pits, thicker where `por` runs high
++    const x = r.int(0, W), y = r.int(0, W);
++    if (por[y * S + x] < 0.5 && r() < 0.8) continue;
++    const big = r() < 0.15;
++    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
++      const m = Math.abs(dx) + Math.abs(dy), w = m === 0 ? 1 : big ? (m === 1 ? 0.35 : 0.1) : 0;
++      if (!w) continue;
++      const k = ((y + dy) & W) * S + ((x + dx) & W);
++      h[k] -= 0.3 * w; st[k] = Math.max(st[k], 0.6 * w);
++    }
++  }
++  for (let c = 0; c < 5; c++) {                                          // hairline cracks along the grain
++    let x = r() * S, y = r() * S, a = Math.PI / 2 + (r() - 0.5) * 0.6 + (r() < 0.5 ? Math.PI : 0);
++    const len = 5 + r.int(0, 11);
++    for (let s2 = 0; s2 < len; s2++) {
++      const k = (Math.floor(y) & W) * S + (Math.floor(x) & W);
++      h[k] -= 0.26; st[k] = Math.max(st[k], 0.62);
++      x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; a += (r() - 0.5) * 0.55;
++    }
++  }
++  const IVORY = C('#f3ead4'), BONE = C('#d2c29d'), TOBACCO = C('#8c6838'), DEEP = C('#4c3420');
++  for (let k = 0; k < N; k++) {
++    const hk = clamp(h[k]);
++    let c = mixc(BONE, IVORY, smooth(clamp((hk - 0.45) / 0.35)));
++    c = mixc(c, TOBACCO, clamp(st[k]) * 0.75);
++    if (st[k] > 0.75) c = mixc(c, DEEP, (st[k] - 0.75) * 1.2);
++    t.px(k & W, k >> 5, c);
++    h[k] = hk;
++  }
++  t.h = h;
++  return t;
++}
++// chitin as the devices wear it: smooth black plates of every size, each domed a little and ringed with fine growth
++// lines, their seams sunk deep (the shader lights a seam's depth hive-green here and there)
++function bioChitin(t) {
++  // fine soft ribs round the part (v runs along it: a ring every 4 px), every fourth a deeper segment seam, the ribs
++  // wandering a little and swelling and thinning; between the segments the faintest swell
++  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), wob = vnoise(r, 4, 1, 1);
++  const h = new Float32Array(N);
++  for (let k = 0; k < N; k++) {
++    const x = k & W, y = k >> 5, yy = y + (wob[k] - 0.5) * 2.2 + Math.sin((x / S) * Math.PI * 2) * 0.6;
++    const ph = (((yy / 4) % 1) + 1) % 1, seg = Math.floor(yy / 4) & 3;
++    const rib = Math.sin(ph * Math.PI);
++    const deep = seg === 0 && ph < 0.22;
++    h[k] = deep ? 0.05 : 0.38 + rib * 0.36 + (f[k] - 0.5) * 0.1 + (fine[k] - 0.5) * 0.03;
++    t.px(x, y, deep ? CHITIN[0] : gloss(CHITIN, 0.17 + rib * 0.08 + (f[k] - 0.5) * 0.1 + (fine[k] - 0.5) * 0.04));
++  }
++  t.h = h;
++  return t;
++}
++// flesh as the devices wear it: the wall's own living tissue (P.hollow_flesh: swollen lobes, veins, the creases between)
++// without the glints the wall paints in - the shader lights it wet - and with the lobes' own height
++function bioFlesh(t) {
++  const r = t.r, w = worley(r, 3, 1.0), w2 = worley(r, 6, 1.0), f = fbm(r, 3, 4), fine = vnoise(r, 16);
++  const h = new Float32Array(N), v = new Float32Array(N);
++  for (let k = 0; k < N; k++) h[k] = Math.max(1 - smooth(w.f1[k] / 8), 0.75 * (1 - smooth(w2.f1[k] / 4.5))) * 0.7 + f[k] * 0.4;   // lobes of two sizes
++  const lit = relief(h, { light: 1.8, shadow: 0.35, cavity: 0.9, len: 2 });
++  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.45 + (fine[k] - 0.5) * 0.06 - (w.f2[k] - w.f1[k] < 1.6 ? 0.2 : 0);
++  t.mapc(v, FLESH, 0.35);
++  const vein = branches(r, { n: 3, len: 24, wiggle: 0.55, fork: 0.1 });
++  for (let k = 0; k < N; k++) {
++    if (!vein.m[k]) continue;
++    const x = k & W, y = k >> 5;
++    t.px(x, y, mixc(C('#1a0c2a'), C('#3a1c4c'), fine[k]));
++    h[k] += 0.12;
++  }
++  let lo = 1e9, hi = -1e9;
++  for (let k = 0; k < N; k++) { if (w.f2[k] - w.f1[k] < 1.6) h[k] -= 0.15; lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); }
++  for (let k = 0; k < N; k++) h[k] = (h[k] - lo) / Math.max(1e-6, hi - lo);
++  t.h = h;
++  return t;
++}
++// the hall round a device, as its glossy surfaces mirror it: a picture of every bearing (x, all the way round) and height
++// (y: straight down at 0 .. straight up at 31, linear in the height of the direction). A black floor with the faint green
++// ring of a glyph band; the red flesh walls glowing low, lobed, a hotter glow here and there; pale ribs of bone arching
++// up into the dark between them; lumen lamps hanging green-white among the ribs. Painted at half strength (the shader
++// doubles it), so a lamp's reflection may be brighter than white; blurred a pixel, it tiles round (x wraps)
++function bioEnv(t) {
++  const r = t.r, f = fbm(r, 4, 3), lobe = worley(r, 6, 0.9), fine = vnoise(r, 16);
++  const R3 = new Float32Array(N), G3 = new Float32Array(N), B3 = new Float32Array(N);
++  const lamps = [];
++  for (let i = 0; i < 5; i++) lamps.push([((i + 0.5 + (r() - 0.5) * 0.5) * S) / 5, 21 + r() * 6, i === 2 ? 1 : 0]);
++  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
++    const k = y * S + x, ey = ((y + 0.5) / S) * 2 - 1;
++    let c;
++    if (ey < -0.1) {                                                     // the floor
++      const ring = Math.exp(-(((ey + 0.32) / 0.09) ** 2)) * (0.5 + 0.5 * fine[k]);
++      c = mixc([4, 7, 6], [10, 16, 13], f[k] * 0.7);
++      c = mixc(c, mul(HGREEN, 0.32), ring * 0.55);
++    } else if (ey < 0.36) {                                              // the flesh walls, low and red
++      const lb = 1 - smooth(lobe.f1[k] / 6), glow = Math.exp(-(((ey - 0.06) / 0.2) ** 2));
++      c = mixc([26, 4, 7], [70, 12, 16], clamp(lb * 0.7 + f[k] * 0.4) * (0.55 + 0.45 * glow));
++      if (lobe.f2[k] - lobe.f1[k] < 1.2) c = mul(c, 0.55);
++    } else {                                                             // ribs of bone over the dark
++      const rib = Math.max(0, Math.cos(((x + 0.5) / S) * Math.PI * 2 * 8 + Math.sin(ey * 3) * 0.6));
++      const up = clamp((ey - 0.36) / 0.6);
++      c = mixc([3, 5, 5], [44, 46, 38], smooth(clamp((rib - 0.35) / 0.5)) * (1 - up * 0.55));
++    }
++    R3[k] = c[0]; G3[k] = c[1]; B3[k] = c[2];
++  }
++  for (const [lx, ly, cold] of lamps) for (let y = 0; y < S; y++) for (let dx = -4; dx <= 4; dx++) {   // the lamps
++    const x = Math.floor(lx) + dx, k = y * S + (x & W), d2 = (x + 0.5 - lx) ** 2 + ((y + 0.5 - ly) * 1.3) ** 2;
++    const g = Math.exp(-d2 / 2.2) * 1.0 + Math.exp(-d2 / 9) * 0.25, col = cold ? [200, 225, 255] : [120, 255, 160];
++    R3[k] += col[0] * g; G3[k] += col[1] * g; B3[k] += col[2] * g;
++  }
++  const br = blur(R3, 1), bg = blur(G3, 1), bb = blur(B3, 1);
++  for (let k = 0; k < N; k++) t.px(k & W, k >> 5, [Math.min(255, br[k]), Math.min(255, bg[k]), Math.min(255, bb[k])], 255);
++  return t;
++}
+ // the distance (grid units) from a point to one of CONTROLS 2.13's strokes: a polyline, {ring: [x, y, r]} or {dot: [x, y, r]}
+ function strokeDist(s, gx, gy) {
+   if (Array.isArray(s)) {
+@@ -4619,9 +4750,9 @@ export function bioLayers(o = {}) {
+   const data = new Uint8Array(N * 4 * count), g = o.glyphs && o.glyphs.top && o.glyphs.mid && o.glyphs.bot ? o.glyphs : null;
+   const tex = (name) => new Tex(rng('bio:' + name));
+   const put = (name, t) => data.set(t.d, index.get(name) * N * 4);
+-  put('bio_chitin', bioDetail(P.hollow_carapace(tex('bio_chitin')), 0.45, 0.75));
+-  put('bio_bone', bioDetail(P.hollow_bone(tex('bio_bone')), 0.35, 0.5));
+-  put('bio_flesh', bioDetail(P.hollow_flesh(tex('bio_flesh')), 0.3, 0.6));
++  put('bio_chitin', bioDetail(bioChitin(tex('bio_chitin')), 0.45, 0.8));
++  put('bio_bone', bioDetail(bioBone(tex('bio_bone')), 0.6, 0.85));
++  put('bio_flesh', bioDetail(bioFlesh(tex('bio_flesh')), 0.3, 0.6));
+   put('bio_resin', bioDetail(P.hollow_resin(tex('bio_resin')), 0.4, 0.8));
+   put('bio_memb', bioMemb(tex('bio_memb')));
+   put('bio_sinew', bioDetail(bioSinew(tex('bio_sinew')), 0.35, 0.8));
+@@ -4640,6 +4771,7 @@ export function bioLayers(o = {}) {
+   put('bio_vein', bioDetail(vein, 0.6, 0.7));
+   put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5, 0.8));
+   put('bio_noise', bioNoise(tex('bio_noise')));
++  put('bio_env', bioEnv(tex('bio_env')));
+   return { names, index, data, count, size: S, glyph: GLYPH_TEX };
+ }
+ 

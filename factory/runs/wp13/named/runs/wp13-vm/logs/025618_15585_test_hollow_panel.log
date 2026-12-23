@@ -1,0 +1,476 @@
+# hrun wp13-vm light 300 :: python3 -B tests/test_hollow_panel.py --unit
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged  root /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged  start 2026-12-19T02:56:18+00:00
+ok   I-DECL orrery compiles
+ok   I-DECL orrery: every class is one of the six or hive
+ok   I-DECL orrery: Kind.verbs is derived from its table
+ok   I-DECL orrery: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) orrery: free is release
+ok   I-DECL tk_brk compiles
+ok   I-DECL tk_brk: every class is one of the six or hive
+ok   I-DECL tk_brk: Kind.verbs is derived from its table
+ok   I-DECL tk_brk: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_brk: free is release
+ok   I-DECL tk_brk_safe compiles
+ok   I-DECL tk_brk_safe: every class is one of the six or hive
+ok   I-DECL tk_brk_safe: Kind.verbs is derived from its table
+ok   I-DECL tk_brk_safe: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_brk_safe: free is release
+ok   I-DECL tk_census compiles
+ok   I-DECL tk_census: every class is one of the six or hive
+ok   I-DECL tk_census: Kind.verbs is derived from its table
+ok   I-DECL tk_census: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-DECL tk_lab compiles
+ok   I-DECL tk_lab: every class is one of the six or hive
+ok   I-DECL tk_lab: Kind.verbs is derived from its table
+ok   I-DECL tk_lab: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_lab: free is release
+ok   I-DECL tk_walk compiles
+ok   I-DECL tk_walk: every class is one of the six or hive
+ok   I-DECL tk_walk: Kind.verbs is derived from its table
+ok   I-DECL tk_walk: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_walk: free is release
+ok   I-DECL tk_walkbad compiles
+ok   I-DECL tk_walkbad: every class is one of the six or hive
+ok   I-DECL tk_walkbad: Kind.verbs is derived from its table
+ok   I-DECL tk_walkbad: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_walkbad: free is release
+ok   I-DECL tk_ward compiles
+ok   I-DECL tk_ward: every class is one of the six or hive
+ok   I-DECL tk_ward: Kind.verbs is derived from its table
+ok   I-DECL tk_ward: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_ward: free is release
+ok   I-DECL orrery: the framework's verbs derived (dial care, override release, the overload's two sabotage), the hive's levers 'hive'
+ok   I-DECL orrery: effect keys (integration 3.1's example) {'weight': 'jam', 'flask': 'take:haem_flask:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+ok   I-DECL a bad table is refused: a step whose verb is not declared (panel table of tk_bad_step, seq out step 1: the step's verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a widget whose verb is not declared (panel table of tk_bad_widget, widget a.nope: its verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a verb of no class (panel table of tk_bad_class, verb tinker: class 'harm' is none of info, care, sabotage, release, loot, cosmetic)
+ok   I-DECL a bad table is refused: an info verb (values, not verbs) (panel table of tk_bad_info, verb tinker: info and cosmetics are values, not verbs (CONTROLS 0): no info verb)
+ok   I-DECL a bad table is refused: a cosmetic verb (cfg, not acts) (panel table of tk_bad_cosmetic, verb tinker: info and cosmetics are values, not verbs (CONTROLS 0): no cosmetic verb)
+ok   I-DECL a bad table is refused: a care verb named for harm (panel table of tk_bad_harm, verb draw_more: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: a dial whose limit lies past the hive's setting the harsh way (panel table of tk_bad_lim, dial g.lim: the limit lies on the safe side of the hive's setting (1.5 <= 1.0))
+ok   I-DECL a bad table is refused: a hold shorter than half a second (panel table of tk_bad_hold, verb tinker.hold: a hold lasts 0.5-5.0 real s)
+ok   I-DECL a bad table is refused: a procedure with no exposure (panel table of tk_bad_expo, exposure: a kind with a procedure says what it does to her (CONTROLS 6.1))
+ok   I-DECL a bad table is refused: two widgets with one id (panel table of tk_bad_dup, widget x: two widgets share this id)
+ok   I-DECL a bad table is refused: an unknown value source (panel table of tk_bad_src, widget x: unknown value source 'nonsense.k')
+ok   I-DECL a bad table is refused: a pm: source naming no panel_math function (panel table of tk_bad_pm, widget x: pm:nope(1) names no panel_math function call)
+ok   I-DECL a bad table is refused: a label over 40 characters (panel table of tk_bad_label, verb tinker.label: a plain line of 1-40 characters, not 'LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL')
+ok   I-DECL a bad table is refused: a cosmetic pulse over 2 Hz (panel table of tk_bad_pulse, cos lk2_pulse: no cosmetic pulses faster than 2.0 Hz (the light rule))
+ok   I-DECL a bad table is refused: a sound not labelled what the player hears (panel table of tk_bad_sound, cos vol.label: a sound is what the player hears: say '(what you hear)' (CONTROLS 0 #10))
+ok   I-DECL a bad table is refused: a built-in preset with an unknown key (panel table of tk_bad_preset, preset Odd: a cfg of the kind's own cosmetic keys)
+ok   I-DECL a bad table is refused: a phrase not in panel_text (panel table of tk_bad_phrase, verb say.arg: ArgSpec.keys of panel_text's PHRASES)
+ok   I-DECL a bad table is refused: a verb with no effect (panel table of tk_bad_noeffect, verb idle: no effect: give it do (or a do_idle method), fx, effect, gives or draws)
+ok   I-DECL a bad table is refused: a lock whose verb is not declared (panel table of tk_bad_lockverb, lock g.verb: the lock's input verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a kind's own field reusing a common look's key (panel table of tk_bad_looks, cos lk_hue: a common look: set its default with looks= instead)
+ok   I-DECL a bad table is refused: a mark of no tone (panel table of tk_bad_tone, widget g.marks: (value, label, tone 0-3))
+ok   I-DECL a bad table is refused: a bones diagram of the torso (panel table of tk_bad_bones, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'torso' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of abdomen (limbs and the skull only) (panel table of tk_bad_bones_abdomen, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'abdomen' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of back (limbs and the skull only) (panel table of tk_bad_bones_back, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'back' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of neck (limbs and the skull only) (panel table of tk_bad_bones_neck, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'neck' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of ribs (limbs and the skull only) (panel table of tk_bad_bones_ribs, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'ribs' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of spine (limbs and the skull only) (panel table of tk_bad_bones_spine, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'spine' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of chest (limbs and the skull only) (panel table of tk_bad_bones_chest, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'chest' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of l_hip (limbs and the skull only) (panel table of tk_bad_bones_l_hip, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'l_hip' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of buttocks (limbs and the skull only) (panel table of tk_bad_bones_buttocks, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'buttocks' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of pelvis (limbs and the skull only) (panel table of tk_bad_bones_pelvis, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'pelvis' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bones diagram of limb bones and the skull compiles
+ok   I-DECL a bad table is refused: a break with neither the device empty nor her circuit safe (needs=) (panel table of tk_bad_break, verb crack.needs: a break only with the device empty or her circuit safe: needs='empty' or 'safe_circuit' (CONTROLS 3.5, integration 3.9))
+ok   I-DECL a bad table is refused: a break that needs only a sigil (panel table of tk_bad_breaksigil, verb crack.needs: a break only with the device empty or her circuit safe: needs='empty' or 'safe_circuit' (CONTROLS 3.5, integration 3.9))
+ok   I-DECL a bad table is refused: a holding kind with no way out (free guarded, no release sequence ending in it, no override) (panel table of tk_bad_noout, verb free: no way out: free has a precondition, but no release sequence ends in it and there is no override (I-OUT))
+ok   I-DECL a bad table is refused: a release step on her place that needs the device empty (never ready while she is in) (panel table of tk_bad_ioutempty, seq out step 1: a step of her release (unbolt) that needs the device empty - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: a release step that is a trap stop (an empty carrier only) (panel table of tk_bad_iouttrap, seq out step 1: a step of her release (unbolt) that is a trap stop, offered only on an empty carrier - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: a release step that needs a safe circuit on a kind with no safe_circuit (the default: empty) (panel table of tk_bad_ioutcircuit, seq out step 1: a step of her release (unbolt) that needs a safe circuit the kind has no safe_circuit to vouch for while she is in it - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: her free itself needs the device empty (panel table of tk_bad_ioutfree, verb free: her free needs the device empty - never offered while she is held: no way out (I-OUT))
+ok   I-OUT (static): a release step that needs a safe circuit compiles on a kind whose own safe_circuit can say so while she is in it
+ok   I-DECL a bad table is refused: restart as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm0, verb restart: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: start as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm1, verb start: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: unjam as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm2, verb unjam: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: resume as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm3, verb resume: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: tighten as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm4, verb tighten: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: put as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm5, verb put: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: insert as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm6, verb insert: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: more as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm7, verb more: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: go_faster as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm8, verb go_faster: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: boost as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm9, verb boost: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: shock as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm10, verb shock: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: retune as a care verb (named for harm or a hive lever) (panel table of tk_bad_harm11, verb retune: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: rekey as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm12, verb rekey: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: regrow as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm13, verb regrow: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: rebalance as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm14, verb rebalance: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: lock as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm15, verb lock: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: clamp as a care verb (named for harm or a hive lever) (panel table of tk_bad_harm16, verb clamp: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: drain as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm17, verb drain: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: seal as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm18, verb seal: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: bleed_more as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm19, verb bleed_more: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: unlock_more as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm20, verb unlock_more: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL the device's own lock, clamp and seal (release) and seal, drain and bleed (sabotage) stay player verbs - CONTROLS' tables name them so
+ok   I-DECL every verb of CONTROLS' 258 table rows passes the harm-name rule in its class []
+ok   I-DECL an overload on a care kind is refused (panel table of orchard, overload: a care kind, the vine, the palate, the cocoon, the heart and the dais are never overloaded (CONTROLS 3.6))
+ok   sources: every kind of value source reads its record (27 sources) {}
+ok   sources: the deck's own bank and band (deck 1: 0.25, shed)
+ok   sources: out of the world her vitals are unknown (a dash), her med read from the index
+ok   sources: unknown sources are refused at compile time
+ok   sources: values are JSON-safe (NaN and Infinity a dash, quantised)
+ok   I-WORDS: 1627 player-facing strings gathered (labels, tips, whys, texts, templates, phrases, presets, Looks, values)
+ok   I-WORDS: every one passes the content scans []
+ok   sig: stable across calls (9 structures)
+ok   sig: a new structure (another kind, more places) has a new sig
+ok   sig: unchanged by values - cosmetics, vitals, an act, an empty device (baa2207c baa2207c baa2207c baa2207c)
+ok   sig: the same in another process with another hash seed
+ok   spec size: the largest, every place occupied, 10963 bytes (tk_lab/tamper) <= 16 KB
+ok   values: a pass <= 0.3 ms - the slowest tk_ward/held at 0.078 ms (orrery/held 0.066, orrery/machine 0.023, tk_lab/held 0.073, tk_lab/machine 0.065, tk_walk/held 0.025, tk_walk/machine 0.012, tk_ward/held 0.078, tk_ward/machine 0.017)
+ok   act: a dial act end to end, monitor and live update included, median 0.279 ms <= 1.1 ms
+ok   live: a message with every place changed is 1100 bytes <= 1.5 KB
+ok   offers: exactly the enabled verbs in view, in 85 views (every kind, tab and place) - 0 differ
+ok   offers: never a verb of another tab []
+ok   offers: a place's dial is offered on the focused place (Held), the device's on the device's own place (None, Machine: a multi-place kind)
+ok   offers: a per-place verb only for the focused place, never another's or the device's
+ok   offers: an Offer reads as wave 0's (anchor, frozenset((verb, place))) pair
+[hollow] a panel verb refused on orrery (no panel of this device open): 'clamp' - and any more like it, counted in devices.REFUSED
+ok   refusal: a declared verb with no panel open -> stale, counted (step 2)
+[hollow] a panel verb refused on orrery (not a declared player's verb): 'drain_more' - and any more like it, counted in devices.REFUSED
+ok   refusal: junk with no panel -> refused (step 1 comes first)
+ok   refusal: a junk word -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a number for a verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a list for a verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: no verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: an empty word -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: another kind's verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: the hive's own lever -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: the hive's re-key -> refused, counted in devices.REFUSED (got refused)
+[hollow] a panel verb refused on orrery (not offered): 'clamp' - and any more like it, counted in devices.REFUSED
+ok   refusal: a step of another place -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a per-place verb asked of the device -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a junk place -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a step not ready -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a verb of another tab -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a verb not offered now (the circuit open) -> stale, counted in devices.REFUSED (got stale)
+[hollow] a panel verb refused on orrery (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+ok   refusal: a dial: NaN -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: Infinity -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a string number -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a boolean -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: no such dial -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: nested junk -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a dict -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: past its floor -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: an argument to a verb that takes none -> bad, counted in devices.REFUSED (got bad)
+[hollow] a panel verb refused on orrery (hold out of order): 'override' - and any more like it, counted in devices.REFUSED
+ok   refusal: tap on a hold verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: down on a tap verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: up without a down -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: cancel without a down -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a junk phase -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a phase of junk type -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a bad argument and a bad phase (step 4 first) -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a stale verb with a bad argument (step 3 first) -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: none of 31 refusals at steps 1-5 reached the kind's when or do
+ok   refusal: nothing changed in the device
+ok   refusal: the state changed since the offer -> precondition with the verb's why, not counted (step 6)
+ok   refusal: the offered step works (ok, the kind's do ran once)
+ok   refusal: beyond 9 m an act is ignored (no answer, nothing done)
+ok   refusal: a dead player's act is ignored
+ok   refusal: a malformed pos is swallowed
+ok   holds: withdraw offered as a 1 s hold once the draw is clamped and the bowl back
+ok   holds: down -> holding, need 1 s
+ok   holds: a second down while one runs -> busy
+ok   holds: up after 0.5 s -> hold_short, nothing done
+ok   holds: up after 0.9 s (the margin) -> the effect, with the kind's own line
+ok   holds: cancel -> cancelled, nothing done
+ok   holds: walked beyond 9 m -> hdev_close, the hold cancelled, the offers dropped
+ok   holds: the verb withdrawn mid-hold -> cancelled, 'The panel changed under your hand.'
+ok   holds: a noisy hold is heard from its down (hear_noise and the hollow_hold_noise fx)
+ok   holds: an up for another verb than its down (the override after a 1 s withdraw) -> refused, counted, she is still in, the withdraw still held
+ok   holds: ... and its own up still completes it
+ok   sequences: CONTROLS 2.15's states exactly {'st': [['ready', None, 0.0], ['locked', 'Clamp the draw first.', 0.0], ['locked', 'Return the bowl first.', 0.0], ['locked', 'Withdraw the lines first.', 0.0]]}
+ok   sequences: clamped -> the bowl's step ready [['done', None, 1.0], ['ready', None, 0.0], ['locked', 'Return the bowl first.', 0.0], ['locked', 'Withdraw the lines first.', 0.0]]
+ok   sequences: the hive undid a step - the later ones relock by themselves, and leave the offers
+ok   sequences: nothing about a sequence is stored on the device (only the device's own state) []
+ok   sequences: clamp -> ok
+ok   sequences: ret -> ok
+ok   sequences: the release end to end (clamp, return, withdraw, free) - she is out, freed +0.35
+ok   sequences: an automatic step runs with its gauge, the next waits behind it [['done', None, 1.0], ['run', None, 0.5], ['locked', 'Wait for the vent first.', 0.0]]
+ok   sequences: the wait over, the next step is ready and offered
+ok   sequences: seq_states on scripted values
+[hollow] a panel predicate failed (x.free): read as false
+ok   sequences: a failing predicate reads as not done (never enables what it guards: the step's own ready still holds)
+ok   locks: CONTROLS 2.10's worked example through the twin
+ok   locks: the pattern is panel_math's from the hive's seed; the panel's clue and the tile's st.clue agree [3, 5, 3]
+ok   locks: three wrong -> locked out for 30 real s ['wrong', 'wrong', 'locked_out'] {'st': 'out', 'tries': 3, 'until': 30.0, 'clue': [3, 5, 3], 't0': None}
+ok   locks: the lockout's dry clack is heard (0.15)
+ok   locks: a locked-out lock's input is not offered
+ok   locks: after 30 s it is shut again, its tries reset, offered
+ok   locks: the right answer opens it, runs the verb, and records the lock as forced {'t': 5000.0, 'by': 'p', 'lv': 0.05, 'fx': None, 'until': None, 'lk': ['grille']}
+ok   locks: found by the hive -> re-keyed (epoch 1, a new pattern and clue), shut again
+ok   locks: an order lock opens to its permutation [1, 2, 0]
+ok   locks: a timing lock - wrong at phase 0, right at 0.5 (judged on the server's own time)
+ok   locks: a pins lock - the original rows wrong, two pins moved in each row right
+ok   locks: an align lock is no gate - right on the line the quality is 1 (1.0)
+ok   locks: no sigil -> need_item
+ok   locks: a sigil opens the grille with a 1 s hold, the sigil kept, the rings no longer offered
+ok   dials: the governor at the hive's setting, its safe sweep 0.3..1.0 {'cur': 1.0, 'range': [0.3, 1.0], 'en': True, 'why': None}
+ok   dials: 0.6 -> the session's remaining volume scaled, her end unchanged, the draw down (174.0 -> 104.4 ml), the sweep now 0.3..0.6
+ok   dials: back up (the wrong side of now) -> clamped to now, 'nothing', not counted
+ok   dials: past the floor -> bad, counted
+ok   dials: snapped to the step (0.43 -> 0.45)
+ok   dials: at its floor it is no longer offered; the device is marked off the hive's setting (p_low) for the Wright's service
+ok   dials: the player cannot retune
+ok   dials: the hive's retune puts it back
+[hollow] a panel verb refused on tk_lab (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+ok   dials: an up dial turns only up, never past its cap
+[hollow] a panel verb refused on tk_lab (not offered): 'dial' - and any more like it, counted in devices.REFUSED
+ok   dials: a place's dial moves that place only (another place: stale; asked as a device dial: bad); a device dial snaps to its step (0.73 -> 0.7)
+[hollow] the player's 'misstep' on tk_rogue_breaks raised broken with her inside: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_dial_up raised dial lamp against its way: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that turns a down-only dial up (her exposure unmoved) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_inf raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to infinity is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_nan raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to NaN is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_new raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that rebuilds her hold without its end is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_pop raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that takes her session's end away (no clock: unbounded) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_str raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to words is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_goal_later raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that moves a goal session's end later (her projected exit unchanged, held_s unmoved) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_huge raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that overflows her pain exposure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_inf raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes her pain exposure infinite is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_inf_before raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that acts while her pain exposure is already unbounded (no rise can be ruled out) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_later raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that moves her session's end later is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_listy raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes the kind's exposure() answer no dict is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_nan raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes her pain exposure NaN is undone, refused and counted in MONOTONE (refused)
+[error in a Hollow device panel: measuring after misstep (h1:tk_rogue_occ_junk:54)] 2026-12-19 02:56:19
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged/sentient/hollow/panel.py", line 3818, in _run
+    breach = _breaches(c, m0, _measure(c))
+                              ~~~~~~~~^^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged/sentient/hollow/panel.py", line 4141, in _measure
+    occ = list(dev.get("occ") or ())
+TypeError: 'int' object is not iterable
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] the player's 'misstep' on tk_rogue_occ_junk raised her state not measurable after the act: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that corrupts the device's places (the measurement after the act fails) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_pain raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that raises her pain exposure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_putin raised someone put in: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that puts someone in is undone, refused and counted in MONOTONE (refused)
+[error in a Hollow device: exposure (h1:tk_rogue_raises:57)] 2026-12-19 02:56:19
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged/sentient/hollow/panel.py", line 4110, in exposure
+    raw = f(H, hive, dev, slot, n, sm)
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/merged/tests/test_hollow_panel.py", line 931, in exposure
+    return {"pain": float(pr.get("pain", 0.1))}
+                    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'boom'
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] the player's 'misstep' on tk_rogue_raises raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes the kind's exposure() raise is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_raises_before raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that acts while the kind's exposure() already fails (nothing can be measured) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_start raised started pr.working: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that starts its procedure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_switch raised switched on: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that switches the device on is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_wound raised her blood worse: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that draws her blood is undone, refused and counted in MONOTONE (refused)
+ok   monitor: a component given as infinite reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as NaN reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as words reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as a bool reads as unbounded (inf), never as nothing (inf)
+ok   monitor: the kind's own exposure again {'pain': 0.1, 'held_s': 150.0, 'held_after': 25.0}
+ok   monitor: an end_t that is there but not a time (inf) is unbounded
+ok   monitor: an end_t that is there but not a time (nan) is unbounded
+ok   monitor: an end_t that is there but not a time ('later') is unbounded
+ok   monitor: an end_t that is there but not a time (None) is unbounded
+ok   monitor: no end_t at all is no session clock (None)
+ok   monitor: an unbounded end holds her a game day (held_s capped, held_after finite) {'pain': 0.1, 'held_s': 1200.0, 'held_after': 25.0}
+[hollow] the player's 'tangle' on tk_walk raised held_after rose, held_after rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor F3: a sabotage that raises held_after (5.0 s past her end) is refused, undone, unrecorded
+ok   monitor F3: a quiet sabotage that keeps nobody longer passes, recorded with its attribution {'t': 5000.0, 'by': 'p', 'lv': 0.03, 'fx': 'stale:hands', 'until': None, 'lk': []}
+ok   monitor F4: a slower pace on a goal session ends it at the finish projected at the hive's rate (held_s 100.0 -> 100.0), less strain
+[hollow] the player's 'dial' on tk_walkbad raised held_s rose, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor F4: the same dial without the rule would stretch her session to its cap (measured to the projected exit, not an hour ahead): refused, the dial put back
+ok   monitor F4: horizon_s - the span a kind's exposure integrates over - runs to her projected exit (100 s, beyond one game hour)
+ok   monitor: exposure gives the framework's held_s and held_after beside the kind's own ['held_after', 'held_s', 'strain']
+[hollow] the player's 'free' on tk_pair raised strain rose: her release stands (nobody is put back) - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a release it flags stands and is answered as done (ok: 'She is free of it.'), counted, the panel updated
+ok   alarm: raise_alarm moves the level, the noise and the minds
+ok   alarm: a junk level raises nothing
+ok   alarm: the level is capped at 1
+ok   alarm: creative mode - nothing raised, heard, told or recorded (F-6)
+ok   alarm: creative mode hides the player only (a unit's alarm still rises)
+ok   alarm: a trap stop is never offered with people on it (I-TRAP: 'Only with nobody on it.')
+ok   alarm: a sabotage in creative mode works, records nothing and raises nothing
+ok   alarm: creative mode - a noisy hold and a lock's clack are heard by no one (['wrong', 'wrong', 'locked_out'], 0 noises)
+ok   alarm F1(1): a sabotage's record says who, the effect and until when ({'t': 5000.0, 'by': 'p', 'lv': 0.06, 'fx': 'line_zero:sap:2', 'until': 5100.0, 'lk': []})
+ok   alarm: the player's hand never finds (raises) a record
+ok   alarm: found raises each record's level (why sabotage, by the recorded player), pops them all
+ok   overload: open the housing first {'st': [['ready', None, 0.0], ['locked', 'Open the governor housing first.', 0.0], ['locked', 'Open the governor housing first.', 0.0]]}
+ok   overload: the housing open - a partial state the hive's service can find ({'t': 5000.0, 'by': 'p', 'lv': 0.05, 'fx': '(step)', 'until': None, 'lk': []})
+ok   overload: pushed past its stop (a rising whine from the down), the fuse burns
+ok   overload: nothing breaks before the fuse ends
+ok   overload: the fuse ends on an empty device - broken, +0.15, a bang, sparks without a flash
+ok   overload: someone put in during the fuse - the governor drops back, nothing breaks
+ok   overload: never offered with anyone in it
+ok   override: a hold let go is heard by no one (no noisy hold: CONTROLS 2.8)
+ok   override: one clatter, when the restraints spring (1)
+ok   override: a 3 s hold - her circuit closed at once, she is out, loud (+0.35 freed +0.05, a clatter), the device stopped until a Wright restarts it
+ok   override: the stop is attributed to the player (F1(1))
+ok   mass release: a 3 s hold with a sigil frees all ten (the alarm at its cap)
+[hollow] a panel verb refused on tk_brk (not offered): 'crack' - and any more like it, counted in devices.REFUSED
+ok   break: never offered with her in it when the kind cannot say her circuit is safe (the default: only empty) {'en': False, 'why': 'Only with her circuit closed.', 'cd': 0.0}
+ok   break: empty, offered and done (the device broken)
+ok   break: a broken device offers it no more
+ok   break: her circuit open (the kind says so) - not offered
+ok   break: judged again at receipt - her circuit opened meanwhile: precondition, nothing broken
+ok   break: with her circuit safe the break stands with her inside (CONTROLS 3.5's 'after a safe release'), the monitor content
+ok   break: a broken device - no care verb, phrase or dial; free still offered
+ok   break: ... its tray still offered (loot), not its latch or its dials [{'i': 0, 'k': 'chitin_plate', 'label': 'Chitin Plate', 'n': 3, 'en': True}]
+ok   break: ... and no sabotage, no step, no lock input - only the sigil's release [] ['locked', 'locked', 'locked']
+ok   items D3: with no care reserve known, lumen loot is never offered
+ok   items D3: above the reserve (5 cells, 4 kept) a lumen cell is offered and taken into the pack
+ok   items D3: at the reserve (4 cells, 4 kept) it is not offered
+ok   items D3: nor while the hive owes a care debt in lumen
+ok   items: a full pack -> full, the rack untouched (the kind's own taking put back)
+ok   items: with room the plate is taken from the rack into the pack
+ok   items: a tray row that is not there -> bad
+ok   items: no metal tool -> need_item
+ok   items: a metal tool works the verb and is kept
+ok   items: metal or a plate - the plate is used up (stays in the bypass), the knife kept
+ok   items: carrying no food, the feed verb's argument set is empty
+ok   items: food is chosen from what is carried (anything else is a bad argument) and used up
+ok   items: the spouts' water would dip under the reserve - not offered
+ok   items: above it, offered, and drawn as a non-care consumer
+ok   items D3: a loot named by its take:<item>:<n> key alone is not offered at the reserve (n = every unit ready counts as one at least), offered above it
+[hollow] the player's 'grab' on tk_grab raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] the player's 'smudge' on tk_grab raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a sabotage it undoes leaves the census, the ledger and the alarm as they were
+ok   find: a census kind has the Find tab
+ok   find: one letter -> 'Type at least two letters.'
+[hollow] a panel verb refused on tk_census (bad arg): 'find' - and any more like it, counted in devices.REFUSED
+ok   find: too long or unprintable -> bad, counted
+ok   find: case and accents folded ('elise' finds Élise)
+ok   find: only what the bands report - a woman without a band is not found
+ok   find: the kin of a name ('kin of Mara Holt')
+ok   find: ten a page, sorted by name (23 rows: page 3 holds 3)
+ok   find: each row offers the row verbs its state allows (dim for a held woman, silence for one not held)
+ok   find: a row verb acts on a row of the page only (another band: bad)
+ok   find: at most four a real second (['ok', 'ok', 'ok', 'ok', 'busy'])
+ok   presets: the kind's built-in presets in the spec ['Hive', 'Garnet', 'Smoked']
+ok   presets: load a built-in
+ok   presets: save the current looks under a name of her own
+ok   presets: a built-in name is refused
+ok   presets: at most 8 a kind
+ok   presets: a name of 1-24 printable characters
+ok   presets: reset puts every field back
+ok   presets: load her own
+ok   presets: from 20 m away a look, a preset (reset, load, save) and a focus are ignored, nothing answered
+ok   presets: delete needs no device and no distance
+ok   presets: 64 in all (63 kept)
+ok   presets: clean_hdev_presets - unknown kinds, built-in and bad names dropped, 8 a kind, cfg cleaned
+ok   Looks: orrery has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_lab has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_walk has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_census has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_ward has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: a kind sets its own defaults over the common ones
+ok   Looks: lk_pulse at most 2 Hz (the light rule)
+ok   Looks: lk_hum is what the player hears
+ok   Looks: hdev_cfg cleans to the declared keys - colours lowercased, the pulse capped at 2 Hz, junk dropped, a bad colour kept
+ok   I-QUIET: the Looks change dev['cfg'] alone - not the hive, the device's state, her hold, her med or her body
+ok   Looks: a message of more than 32 keys changes nothing
+ok   legacy: the 14 v1 kinds
+ok   legacy: berth opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: cocoon opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: cradle opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: dynamo opens a v2 panel from its hooks, offering only ['free', 'jam']
+ok   legacy: echo opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: frame opens a v2 panel from its hooks, offering only ['free', 'halt']
+ok   legacy: loom opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: maw opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: memory opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: nexus opens a v2 panel from its hooks, offering only []
+ok   legacy: organ opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: rest opens a v2 panel from its hooks, offering only []
+ok   legacy: skinvat opens a v2 panel from its hooks, offering only []
+ok   legacy: vine opens a v2 panel from its hooks, offering only []
+ok   legacy: the frame's own field (gland glow) is a cosmetic
+ok   legacy: the frame's halt works through the engine (wave 0's act and guard)
+[hollow] a panel verb refused on frame (not a declared player's verb): 'restart' - and any more like it, counted in devices.REFUSED
+ok   legacy: the hive's own lever is refused
+ok   legacy: free her through the engine
+[hollow] a panel verb refused on dynamo (not offered): 'jam' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'unjam' - and any more like it, counted in devices.REFUSED
+ok   legacy: the dynamo's jam once, then not offered; unjam the hive's own
+[hollow] the player's 'halt' on tk_v1press went past what a panel verb may do (st.flow): put back - the kind's bug
+ok   legacy: wave 0's guard round a v1 act is kept - the halt stands, the harsh lever it also moved is put back (flow 0.5) and counted; a v1 verb named for harm is never offered {'halt'}
+ok   phrases: the fixed list from panel_text (never free text)
+ok   phrases: heard as her next tick's event
+ok   phrases: 60 clock s before the next ({'t': 'hdev_result', 'pos': [2, 60, 0], 'rid': 2, 'a': 'speak', 'slot': 0, 'ok': False, 'code': 'cooldown', 'text': 'Not yet.', 'need': 60.0})
+ok   phrases: words not on the list are a bad argument
+ok   phrases: 60 clock s at the device - the woman beside her in the same second -> cooldown (cooldown)
+ok   phrases: ... and a minute later she hears
+ok   taps: the table gave no cooldown - the framework's 60 clock s holds (['ok', 'cooldown'])
+ok   phrases: every phrase and tap verb gets CONTROLS 2.14's 60 clock s and 6 a game hour, a stricter table keeps its own (the tap's cap of 2)
+[hollow] a panel verb refused on tk_capd (not offered): 'calm' - and any more like it, counted in devices.REFUSED
+ok   caps: at most its cap a game hour, then not offered until the hour has passed
+ok   phrases: a phrase verb with no limits of its own gets 60 s and 6 a game hour; a stricter one keeps its 120 s and 3
+ok   phrases: out of the world she cannot hear you
+ok   klines: a kind's DONE and LOG merged from its text module
+ok   klines: an act answers with its kind's line
+ok   klines: a key of another kind is refused
+ok   klines: a template field that is no name is refused
+ok   klines: two lines is refused
+ok   klines: no package yet -> nothing loaded
+ok   life: beyond 7 m it does not open ('Step closer to it.')
+ok   life: hdev_open pv 2, the alien name in glyphs ([103, 18], CONTROLS 2.13)
+ok   live: nothing changed - nothing sent
+ok   live: only what changed (her pulse) ['vit']
+ok   live: at most every 0.5 real s
+ok   live: at once after an act, its consequences
+ok   live: the telemetry - in glyphs with its translation - whole when the Hive tab shows, then only what is new {'add': [{'t': 5000.0, 'g': [194, 145, 165, 222, 217, 221], 'text': 'The draw stopped at her floor (Hb 11)', 'tone': 0, 'n': 1}]}
+ok   live: hdev_focus to another tab - its values, its offers
+ok   live: a focus on a place or tab that does not exist keeps the view
+ok   live: the sparkline samples while the player is near, sent as additions
+ok   life: a new structure -> hdev_open again (refresh), the tab kept
+ok   life: hdev_close drops the offers
+ok   life: a reopen after a reconnect from 8.5 m is answered; from past 9 m the browser is told to close
+ok   life: death closes the panel
+ok   life: the device gone closes the panel
+ok   text: a v1 kind's describe line is its KindSpec row's
+ok   text: fail words and game time in words
+ok   text: the fifteen result codes, three counted (CONTROLS 2.7)
+ok   text: a template renders plainly (a missing field a dash, a value never formatted again)
+ok   text: a template's field must be a plain name
+[hollow] a panel verb refused on tk_walk (not a declared player's verb): 'restart' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on ? (no panel of this device open): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (not a declared player's verb): 'flask' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_census (not a declared player's verb): 'None' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (not a declared player's verb): 'None' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (no panel of this device open): 'ov_push' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_census (no panel of this device open): 'dim' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on orrery (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+ok   junk: 2500 junk messages of every type - no exception, nothing reported []
+ok   junk: nobody freed or put in, no alarm, by junk ([])
+ok   reload: the dials, the sabotage records and an overload in progress are plain JSON in the device record
+ok   reload: the panel opens on the same sig, the dial kept, the lock's tries (runtime) reset
+ok   reload: an overload's fuse burning at the save ends after the load
+ok   economy: the engine finds the economy module
+ok   economy: hive.power and hive.band read the device's deck bank through the economy (F-7)
+ok   economy D3: above the economy's care reserve (0.00 cells) a cell is offered and taken from the battery through ECO.take_loot
+ok   economy D3: at the economy's reserve it is not offered
+ok   economy F1(1): a line sabotage through ECO.sabotage - the device's record and the economy's tag both name the player ['deck:1', 'deck:2', 'deck:3', 'line:power', 'line:sap', 'stock:lumen']
+all checks passed in 1.7 s
+# rc=0  2s

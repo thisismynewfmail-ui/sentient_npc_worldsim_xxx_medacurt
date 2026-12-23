@@ -1,0 +1,5 @@
+# hrun halls-b light 190 :: python3 -B /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tests/test_hollow_halls.py --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/data/medium --size medium --doctrine harvest --seed 1234 --rot 0
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T13:02:38+00:00
+# start 2026-12-23T13:03:27+00:00 on light5
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/data/medium - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/data/medium --web web --report
+# rc=0  12s (after 49s in the queue)

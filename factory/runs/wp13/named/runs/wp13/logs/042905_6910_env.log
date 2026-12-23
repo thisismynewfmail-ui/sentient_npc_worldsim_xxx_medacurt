@@ -1,0 +1,107 @@
+# hrun wp13 heavy 2400 :: env PYTHONHASHSEED=2 python3 -B tests/test_hollow_aliens.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13/base76  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13/base76  start 2026-12-18T04:29:05+00:00
+ok   the world was made (None)
+ok   the world has hives (2)
+     1200 ticks: 9.6 s (7.98 ms a tick); the aliens' own minds 0.055 ms per alien per tick (22800 alien-ticks)
+     cantor    hollow_post 120
+     drone     hollow_tend 233, hollow_post 7
+     keeper    hollow_order 353, hollow_lead 7
+     mask      hollow_post 236, None 4
+     pilot     hollow_post 119, None 1
+     reaper    hollow_patrol 358, None 2
+     seeker    hollow_seek 120, hollow_post 119, None 1
+     sentinel  hollow_patrol 360
+     wright    hollow_tend 240
+ok   the sentinels take up their caste's work (hollow_patrol/hollow_post: 360 of 360 looks)
+ok   the keepers take up their caste's work (hollow_post/hollow_order/hollow_feed/hollow_lead: 360 of 360 looks)
+ok   the wrights take up their caste's work (hollow_tend: 240 of 240 looks)
+ok   the drones take up their caste's work (hollow_post/hollow_haul/hollow_deposit/hollow_tend: 240 of 240 looks)
+ok   the cantors take up their caste's work (hollow_post: 120 of 120 looks)
+ok   the pilots take up their caste's work (hollow_post: 119 of 120 looks)
+ok   the seekers take up their caste's work (hollow_seek/hollow_post: 239 of 240 looks)
+ok   the reapers take up their caste's work (hollow_patrol/hollow_post: 358 of 360 looks)
+ok   the masks take up their caste's work (hollow_post: 236 of 240 looks)
+ok   Sentinels walk the perimeter
+ok   Wrights tend the machines
+ok   an alien's mind costs little (0.055 ms per alien per tick)
+ok   a captive in a harvest frame, and a cradle with room
+     (the Keeper: hollow_lead lead h2:memory:1 at [962.7, 55.1, 329.4] goal [986.5, 40.0, 323.5]; she: {'by': 'n990', 't': 539.4, 'len': 4.2, 'sling': False, 'hive': 'h2', 'm': 'comply'} at [959.2, 53.0, 328.6]; the cradle holds ['n1001']; orders [{'id': 'n1009', 'to': 'stand:987,40,326', 'why': 'gallery', 't': 250.7, 't0': 250.7}, {'id': 'n1002', 'to': 'stand:975,40,326', 'why': 'gallery', 't': 250.7, 't0': 250.7}, {'id': 'n1008', 'to': 'h2:cradle:1', 'why': 'test', 't': 313.0, 't0': 313.0, 'by': 'n990', 'bt': 535.0}, {'id': 'n1017', 'to': 'h2:cradle:1', 'why': 'drained', 't': 400.8, 't0': 400.8, 'by': 'n991', 'bt': 611.9}, {'id': 'n1013', 'to': 'h2:cradle:2', 'why': 'drained', 't': 400.8, 't0': 400.8, 'by': 'n992', 'bt': 545.0}, {'id': 'n1015', 'to': 'h2:memory:1', 'why': 'rested', 't': 585.8, 't0': 585.8}])
+ok   a Keeper took up the order (n990)
+ok   she was led on its tether (n990)
+FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+FAIL the order is done with
+FAIL off the tether once put in
+ok   a held captive and one of the hive free for the strip reflex
+     the keeper 1.00 m from her
+ok   the unit within arm's reach took everything she carried
+ok   and not one thing she wears
+ok   her pockets and purse are empty
+ok   the items went to its haul (and on to the stores: 2 in it now)
+ok   a Drone in the world
+ok   the Drone's haul is put away
+ok   the plates are in a vault (4 -> 11)
+ok   a Wright frees the jammed axle of the dynamo (after 1200 ticks)
+ok   a Sentinel on the surface
+FAIL a screech (0)
+ok   the hive's alarm rose (0.99 -> 1.00)
+FAIL a Sentinel fights the intruder
+FAIL and strikes at the player
+ok   a Seeker in the world
+ok   the Seeker learned Snowstad, in plain sight (['t20', 't45'])
+ok   by a Seeker's own sight (seeker, n985)
+ok   a Reaper in the world
+ok   a man, a woman and a girl of Kohlfurt in the world
+ok   it leaves the man alone
+ok   it leaves the girl alone (8)
+     (attempt 1: not yet)
+     (attempt 2: not yet)
+     (attempt 3: not yet)
+FAIL it took the woman alone in the dark (after None ticks; None [])
+     (the Reaper at [1111.5, 66.0, 678.5]: None tid None freeze 0.0; she at [1115.5, 66.4, 676.5], 4.5 m off, idle; watchers []; percepts [])
+FAIL stunned senseless by the lash
+FAIL slung on its tether ({})
+FAIL taken on a raid
+FAIL everything she carried is gone
+ok   and she is alive and unharmed but for the blow (1.00)
+FAIL the raid turns home with her
+FAIL the lash's flash (fx hollow_stun)
+FAIL it carries her home (None)
+ok   never a man, never a girl
+ok   a Mask in the world
+ok   two women of Kohlfurt for the Mask
+     the Mask: ['Well met. Well met. That is what one says, yes?', 'My mother has fallen near the woods. She asks for a woman. Only a woman will do.', 'Forgive me. Fear is... not useful. Not yet.']
+     she (the one placed): ["I can't. Not now, not at this hour."]
+ok   she would not go: the Mask takes no for an answer
+ok   nobody taken who said no
+ok   it will try someone else another evening
+     the Mask: ["Good evening. Don't be frightened. I am only a man.", 'You hear the singing in the hills at night? I know where it comes from. I can take you.', 'Good. This way. Stay beside me. Do not stray.', 'I would not ask twice. I am asking twice. Come now.', 'Please. Only a little time. You have so much of it.', 'No one else will do. Only you. It must be you.', 'Of course. Another time. There is always another time.']
+     she: ["They're real. Gods help us, they're real!", 'Gods - yes. Show me where.']
+ok   she agreed and followed it
+     (the Mask at [1193.4, 66.0, 744.6]: hollow_mingle stay, scores [(0.849, 'hollow_mingle', 'Fine weather for the season.'), (0.102, 'idle', 'A quiet town. I like a quiet town.')]; she at [1191.3, 66.0, 746.7] 2.9 m off, public, follow, asleep False; watchers []; hour 23.2; lure_next 4150.0)
+FAIL out past the edge it took her (None)
+FAIL on its tether
+FAIL beyond the town's edge (49 m from its middle, r 92)
+ok   it spoke to her (greeting, the lure, the slip)
+FAIL everything she carried is gone
+ok   a Mask in the street
+ok   the torn face came away
+ok   everyone near saw it (fx hollow_shed)
+ok   its name over its head is its designation (Kheiul-Kael)
+ok   a Mask answers like a man (Good day, madam. We are both walking. How nice. / I am Tiberius Aurimus. And you are? No - don't tell me. I will learn it myself. / That is kind. But no.)
+ok   and turns aside anything like courting (That is kind. But no.)
+ok   with the name its face goes by
+ok   its persona: conceal what it is, never flirt
+ok   a true form answers in the Choir's words (Hush. You are valued. ...valued... As a well is valued.)
+ok   its persona: the Choir's voice
+ok   struck, it fights back
+ok   the hive's Keepers hear of it (the alarm)
+ok   and the hive's alarm rose
+FAIL one of the hive went after her with a sting (a None)
+FAIL and she is held again (loose)
+     (she at [947.5, 29.0, 330.5], awake, tether None; its holder doing None None; orders [{'id': 'n1017', 'to': 'h2:memory:2', 'why': 'voice kept', 't': 3295.9, 't0': 3295.9, 'bt': 3571.8, 'by': 'n990'}, {'id': 'n1004', 'to': 'h2:memory:2', 'why': 'needed', 't': 3295.9, 't0': 3295.9, 'bt': 3551.3}, {'id': 'n1014', 'to': 'h2:frame:2', 'why': 'read', 't': 3325.9, 't0': 3325.9, 'by': 'n992', 'bt': 3569.6}, {'id': 'n1000', 'to': 'h2:memory:1', 'why': 'needed', 't': 3385.9, 't0': 3385.9}, {'id': 'n1013', 'to': 'h2:memory:1', 'why': 'needed', 't': 3445.9, 't0': 3445.9}])
+ok   a Keeper fed the pen (a bowl of gel inside it)
+ok   no action of theirs broke ([])
+ok   no errors from the alien minds
+ok   the errors log has nothing of ours
+20 check(s) failed (245 s)
+# rc=1  542s

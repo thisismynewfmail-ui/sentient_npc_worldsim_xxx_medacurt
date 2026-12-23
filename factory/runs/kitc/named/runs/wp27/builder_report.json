@@ -1,0 +1,50 @@
+{
+ "commits": [
+  "9d572ed The picture tools write nothing into the repository (CLIENT 10.1): path guard, --dry-run, tests/test_hollow_tools.py",
+  "4b31bff The devices gallery v2 (CLIENT 10.2): the game's hub and poses, 12-cell sheets, rows, effects, panels, report, review",
+  "1a8371d The people gallery v2 (CLIENT 10.3): every hold kind on its real seat, the crowd beside the live, every chore style",
+  "0070305 hollow_ui_shots: the panel sheet (CONTROLS 7.4) and --only groups",
+  "400fb63 test_hollow_tools: the Python-spawn check reads each call's options over the next lines",
+  "b085be1 The tour v2 (CLIENT 10.4): a founded hive of a size and doctrine, groups by deck, every shot's numbers and frame time",
+  "e6948fa hollow_tour: a device's camera in a wall tries the device's other sides before moving in",
+  "4076745 hollow_tour: the kinds gate tells a kind held by nobody at the shot from one that never came live",
+  "d95ee7a hollow_devices_gallery: the --compare line says how many pictures were compared and that nothing moved",
+  "7dba451 hollow_tour: a device is framed on its model, where its geometry stands it off its anchor cell",
+  "9e1f5da hollow_tour: a stand-in shot turns to a device the crowd draws far off instead of flying in to it",
+  "a13da2c hollow_tour: a device's camera spot must be clear of the people and devices round it, not only of blocks"
+ ],
+ "summary": "WP-27 visual tooling v2 on fp/wp27 (base 380301b, 12 signed commits, owncheck CLEAN on the 5 allowed files, worktree clean). (1) CLIENT 10.1: all four Hollow picture tools refuse with exit 2 any out/data path inside the repository (this checkout or the main checkout, resolved through symlinks), default to os.tmpdir()/hollow_<tool> (the tour requires --data), and print paths with --dry-run before Playwright loads; tests/test_hollow_tools.py (Node only, about 2 s) proves it and checks every python3 spawn is PYTHONDONTWRITEBYTECODE=1 python3 -B. (2) The devices gallery v2 runs on the game's own hub with occupants posed the way entities.js poses them; WP-09's routed item is fixed (the echo is seated upright on her bench, no kneel). It writes 12-cell sheets per kind, rows for batched kinds, fx, panels from Devices.panel_spec, report.json with budgets, gates and exit codes, index.html, review.md (the content gate with audit A3's additions, a look section per kind including the dressed-seat-pad check) and --compare. (3) The people gallery adds holds on real seatGeo seats, live and crowd figures side by side, and the chores sheet when chores.js is present. (4) hollow_ui_shots adds the panel sheet (CONTROLS 7.4): every registered kind's panel v2 spec, with tabs, empty, failing, sequence step, lockout and test fixtures. (5) The tour v2 supports --found size:doctrine (falling back to other towns), --hive, the groups surface, kinds, deck1-3, standins, night, dark, column, chores and ufo, frame time per shot (audit 3.4: SwiftShader marked as an upper bound), the automatic gates, tour.json, review.md and --compare.",
+ "acceptance": [
+  {
+   "name": "tests/test_hollow_tools.py (hrun wp27 light)",
+   "result": "PASS: rc 0 in 2 s, all checks passed (104339_23189 at a13da2c; also passed after every commit). Mutation proofs: disabling the guard in the devices gallery gives 7 FAILs, in the tour 5 FAILs; removing -B from the people gallery gives 1 FAIL"
+  },
+  {
+   "name": "devices gallery on the 14 kinds into scratch (hrun wp27 browser; out/wp27/g3 --compare out/wp27/g2)",
+   "result": "PASS: rc 0 in 56 s (094851_29760). 14/14 kinds built, no browser, shader or device errors, no gate failed (budgets, coverage 1.3-19.5 %, light step max 0.2, stand-ins, poses, first builds 2.8-22.6 ms). Together: D.update 0.348 ms mean, 64 draws, 69k tris, 58 programs. --compare: 59 pictures, every cell 0-1 bits apart. Pictures read: the echo seated upright on her bench; the cradle open with no pod"
+  },
+  {
+   "name": "people gallery: holds, standins, chores into scratch (out/wp27/p1)",
+   "result": "PASS: rc 0 in 17 s (083544_22201). 19 hold rows on their seats, 10 kinds live beside crowd, chores skipped with the printed reason (no chores.js on this base), console clean. Pictures read"
+  },
+  {
+   "name": "panel sheet, CONTROLS 7.4 (hollow_ui_shots --only panels, out/wp27/ui1)",
+   "result": "PASS: rc 0 in 72 s (083850_24451). 14 registry kinds plus 5 fixtures, 127 files, panels.json. Pictures read (echo tabs, empty and failing; tk_lab step and lockout)"
+  },
+  {
+   "name": "tour --found medium:labor --only surface,deck1,deck2,deck3,kinds on a v2 hive with v1 kinds writes tour.json and review.md (with the content gate) into scratch",
+   "result": "PASS: rc 0 in 1532 s (093934_25850, out/wp27/tour2/shots, at b085be1). Hive h1, medium labor, founded beside Claudona in 2 s (the start's town refused: its own rolled hive was there); 107 devices, 165 rooms, 3 decks. 75 shots; tour.json, review.md (gates, content gate with A3, look for each of the 14 kinds, 75 boxes) and index.html written. 0 browser errors; frame ms median 16.8, worst 38.1 (SwiftShader upper bound); 36 shots flagged over 650 draws (no deck culling on this base); 4 of 14 kinds live, 10 empty at their shot"
+  },
+  {
+   "name": "tour kinds/stand-ins at the final commits (same world)",
+   "result": "PASS: shots_final rc 0, 30 shots (100716_5539); shots_final2 rc 0, 24 shots (102109_13769); shots_final3 at a13da2c rc 0, 14 kinds in 377 s (103517_19165), 0 browser errors, 5 live, the loom framed clear from its side. Pictures read"
+  },
+  {
+   "name": "owncheck (base 380301b, allow.txt)",
+   "result": "CLEAN (5 files)"
+  }
+ ],
+ "deviations": "1) --found sites the hive beside a town (here:false, then the next towns by distance) rather than here:true at the camera's spot, which is inside the start town and refused as changed ground; --found-here tries the exact spot first. 2) Halls are shot from inside the edge nearest the Vital Column, because the plan message names no doors. 3) The kinds group runs right after the surface, re-reads the devices at each shot and follows the device the server says holds her, because a fresh hive moves its people within minutes; kinds holding nobody say 'empty'. 4) Stand-in shots are 'not judged' when everyone nearby is live (the server activates the hive within 72 m, up to 88) or nobody is held. 5) dark has no hollow_admin power op on this server, chores has no tend in snapshots, and deck culling (decks.js) is absent; all three are reported as such. 6) Gallery panels are Devices.panel_spec, the v1 legacy spec on this base; the ui_shots panel sheet uses the v2 panel.spec. 7) Glow hue is judged only against a declared KIND.palette (none exist yet), so it is measured but not judged. 8) Added beyond 10.x: clear weather, re-setting the hour until the clock matches, the camera at eye height kept out of walls, models framed at their own origin, ceiling-hung kinds framed from their middle, and test coverage for hollow_ui_shots. 9) 8.2 fx and the chores sheet only draw where WP-26's code exists.",
+ "blocked": "Nothing blocks WP-27. Others own these: the dark group needs a hollow_admin power op (ECONOMY G-14); the chores group needs tend in snapshots (WP-26 / server); the deck gate needs WP-25's decks.js.",
+ "notes": "Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27/report.md, doc_delta.md, builder_report.json. Pictures: out/wp27/g3, p1, ui1, tour2/shots, tour2/shots_final3. Routed items: (1) WP-09's echo kneel is fixed in the devices gallery. (2) Audit A3's gate lines are in every review.md. (3) Seat pads still read as glossy pink or red quilted upholstery in both galleries (the cradle bed pad and the biomech.seatGeo pads). review.md now checks for a dressed pad, but the fix belongs to the art owner in biomech.js and the pad material, not WP-27. (4) Each review.md has a look section per kind. Observations: a fresh medium labor hive empties its memory, echo, frame, organ and cocoon devices within minutes of founding; one tour2 stand-in shot showed a cradle place drawn neither live nor by the crowd (possibly transient, for WP-19's owner); racked berths are framed from above by their cam (devices.js owner); deck shots draw 650-1200 calls without deck culling. Known reds outside this package were not touched; no shared docs were edited (see doc_delta.md)."
+}

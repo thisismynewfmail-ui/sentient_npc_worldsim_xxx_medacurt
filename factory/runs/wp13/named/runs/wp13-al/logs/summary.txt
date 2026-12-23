@@ -1,0 +1,6 @@
+wp13-al test_hollow_aliens rc=1 280s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/035538_17546_test_hollow_aliens.log
+wp13-al test_hollow_aliens rc=0 345s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/040018_20332_test_hollow_aliens.log
+wp13-al test_hollow_aliens rc=1 408s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/040603_22636_test_hollow_aliens.log
+wp13-al test_hollow_aliens rc=1 146s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041251_24771_test_hollow_aliens.log
+wp13-al test_hollow_aliens rc=0 155s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041517_25492_test_hollow_aliens.log
+wp13-al test_hollow_aliens rc=1 150s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-al/logs/041752_26426_test_hollow_aliens.log

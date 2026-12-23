@@ -1,0 +1,66 @@
+# hrun halls-t light 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/j5.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T11:18:40+00:00
+# start 2026-12-23T11:22:47+00:00 on light6
+ok   the sheet tool takes a folder outside, prints it, and a dry run makes nothing and needs no browser (rc 0 )
+ok   the sheet tool refuses an out folder inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/ho)
+ok   the sheet tool refuses a cache folder inside the repository (rc 2 hollow_halls_gallery: refused: the cache dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe lies inside the repository (/)
+ok   the sheet tool refuses a folder spelled with '..' inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/web/x lies inside the repository (/home/user)
+ok   the dump refuses a folder inside the repository (rc 2 hollow_halls_dump: refused - /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/.halls_probe is inside a repository (/home/user/sentient_n)
+ok   small labor 4242 rot 1: the walkers reach 14838 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (81)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 81 devices of 15 kinds stand in it, 47 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+FAIL small labor 4242 rot 1: (a) nothing of 456084 vertices and 584761 faces stands in a kept place - 164 do: {"cognition_vault": {"head": 70}, "flight_works": {"head": 42}, "hub": {"head": 32}, "loom_hall": {"head": 8}, "recovery": {"part": 10}, "sanguine": {"body": 2}}: cognition_vault head by cognition_vault:lit:pipes0 at [14.73, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes0 at [14.86, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes0 at [14.78, -24.5, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.14, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.27, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.11, -24.5, -6]
+     (small labor 4242 rot 1, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"atelier_door": {"bay": 984}, "atelier_hands": {"bay": 168}, "atelier_hands_door": {"bay": 608}, "cognition_door": {"bay": 384}, "cognition_vault": {"bay": 97}, "coil_hall": {"pipe": 16}, "flight_works": {"bay": 2225}, "galley_hall": {"pipe": 38}, "hub": {"bay": 1614}, "lavage_lane": {"bay": 1638}, "mill_hall": {"bay": 32, "pipe": 12}, "recovery": {"bay": 289}, "sanguine": {"pipe": 1, "bay": 631}, "tally_room": {"bay": 1269}, "warm_gallery": {"bay": 213}, "well_hall": {"bay": 12}, "wright_studio": {"bay": 5}})
+ok   small labor 4242 rot 1: 148 meshes are built
+ok   small labor 4242 rot 1: (b) at most 40 draws in view (27, from sanguine)
+ok   small labor 4242 rot 1: (b) at most 200000 triangles in view (137350, from column_core)
+ok   small labor 4242 rot 1: (b) at most 120000 vertices a deck ([0, 84307, 59097, 100558])
+ok   small labor 4242 rot 1: (b) at most 32 programs with the devices' own 31 (every one a device's)
+FAIL small labor 4242 rot 1: (b) the halls are built in slices of 3 ms a frame ({"frames": 243, "p50": 3.11, "p90": 6.79, "p99": 12.48, "most": 13.84})
+FAIL small labor 4242 rot 1: (b) and no one piece of the work is much longer than a slice (12.5 ms)
+ok   small labor 4242 rot 1: (b) a frame of the halls costs at most 0.2 ms of script, standing still (0.0044)
+ok   small labor 4242 rot 1: (d) a frame of the halls makes nothing on the heap, standing still (76.6 bytes, by update halls.js:311 40; _where halls.js:349 33)
+FAIL small labor 4242 rot 1: (b) a frame of the halls costs at most 0.2 ms of script, walking (0.2051)
+ok   small labor 4242 rot 1: (d) a frame of the halls makes nothing on the heap, walking (78.1 bytes, by update halls.js:311 40; _where halls.js:349 33)
+ok   small labor 4242 rot 1: (f) a hive left far behind gives everything back ({"made": 148, "kept": 0, "undisposed": 0, "again": 148, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   small labor 4242 rot 1: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   small labor 4242 rot 1: nothing is said on the console
+FAIL small labor 4242 rot 1, the low level: (a) nothing of 255637 vertices and 330965 faces stands in a kept place - 162 do: {"cognition_vault": {"head": 70}, "flight_works": {"head": 42}, "hub": {"head": 32}, "loom_hall": {"head": 8}, "recovery": {"part": 10}}: cognition_vault head by cognition_vault:lit:pipes0 at [14.73, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes0 at [14.86, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes0 at [14.78, -24.5, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.14, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.27, -24.58, -6]; cognition_vault head by cognition_vault:lit:pipes1 at [7.11, -24.5, -6]
+     (small labor 4242 rot 1, the low level, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"atelier_door": {"bay": 744}, "atelier_hands": {"bay": 40}, "atelier_hands_door": {"bay": 190}, "cognition_door": {"bay": 324}, "cognition_vault": {"bay": 40}, "coil_hall": {"pipe": 2}, "flight_works": {"bay": 1856}, "galley_hall": {"pipe": 10}, "hub": {"bay": 1152}, "lavage_lane": {"bay": 1638}, "mill_hall": {"pipe": 6}, "recovery": {"bay": 137}, "sanguine": {"pipe": 1, "bay": 328}, "tally_room": {"bay": 733}, "warm_gallery": {"bay": 75}, "well_hall": {"bay": 12}, "wright_studio": {"bay": 2}})
+ok   small labor 4242 rot 1, the low level: 189 meshes are built
+FAIL small labor 4242 rot 1, the low level: (b) at most 13 draws in view (32, from sanguine)
+FAIL small labor 4242 rot 1, the low level: (b) at most 66667 triangles in view (75898, from landing_d2)
+ok   small labor 4242 rot 1, the low level: (b) at most 120000 vertices a deck ([0, 52362, 30993, 47491])
+ok   small labor 4242 rot 1, the low level: (b) at most 32 programs with the devices' own 31 (every one a device's)
+ok   small labor 4242 rot 1, the low level: nothing is said on the console
+ok   (c) junk, null: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a string: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no wells: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no column: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls of junk: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, boxes turned round: nothing thrown, nothing said, 148 meshes
+ok   (c) junk, boxes past every size: nothing thrown, nothing said, 0 meshes
+FAIL (c) junk, one cell halls: {"threw": null, "warns": [], "meshes": 40, "nan": 2}
+FAIL (c) junk, halls moved into the rock: {"threw": null, "warns": ["hollow halls dress mill_hall: TypeError: Cannot read properties of undefined (reading 'u0')\n    at walls (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-judge-XCBwtp/js/hollow/halls_rooms.js:122:23)\n    at walls.next (<anonymous>)\n    at millHall (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-judge-XCBwtp/js/hollow/halls_rooms.js:1111:43)\n    at millHall.next (<anonymous>)\n    at Halls._dress (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-judge-XCBwtp/js/hollow/halls.js:211:12)\n    at _dress.next (<anonymous>)\n    at Halls._make (file:///tmp/claude-0/s/700943689241/scratchpad/fac
+ok   (c) junk, decks as words: nothing thrown, nothing said, 93 meshes
+ok   (c) junk, runs of junk: nothing thrown, nothing said, 144 meshes
+ok   (c) junk, a column a mile off: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a surface that is no number: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, rot of junk: nothing thrown, nothing said, 146 meshes
+ok   (c) junk, five hundred halls of one name: nothing thrown, nothing said, 10 meshes
+ok   (c) junk, no chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every other chunk there: nothing thrown, nothing said, 0 meshes
+FAIL (c) junk, every block dug out: {"threw": null, "warns": [], "meshes": 43, "nan": 0}
+ok   (e) the look's uniforms are watched
+ok   (e) 216 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+FAIL (e) none moves by more than 0.25 in a frame of 445 m on foot through 7 halls, the power failing on the way - [{"id": "atelier_door:lit.uGlowI", "most": 0.6325, "at": 31.57, "part": 0, "hz": 0.17, "range": [0.288, 0.92]}, {"id": "atelier_hands_door:lit.uGlowI", "most": 0.8242, "at": 31.02, "part": 0, "hz": 0.17, "range": [0.096, 0.92]}, {"id": "mending_hall:lit.uGlowI", "most": 0.92, "at": 18.08, "part": 0, "hz": 0.17, "range": [0, 0.92]}, {"id": "mending_hall:lit:bay1.uGlowI", "most": 0.92, "at": 18.08, "part": 0, "hz": 0.17, "range": [0, 0.92]}]
+ok   (e) nothing is said on the console on the way
+ok   (e) none swings faster than 2 Hz (at most 0.17)
+
+11 FAILED in 164.5s
+== rc 1
+# rc=0  165s (after 247s in the queue)

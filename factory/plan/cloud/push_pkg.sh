@@ -18,7 +18,7 @@ for id in "$@"; do
   fi
   [ -d "$S/factory/runs/$id" ] || continue
   out=$(mktemp -d); mkdir -p "$out/factory/runs/$id"
-  (cd "$S/factory/runs/$id" && find . -type f -size -1024k \( -name '*.md' -o -name '*.json' -o -name '*.txt' -o -name '*.py' -o -name '*.mjs' -o -name '*.js' -o -name '*.patch' \) ! -path './logs/*' -print0 | tar -c --null -T - | tar -x -C "$out/factory/runs/$id")
+  (cd "$S/factory/runs/$id" && find . -type f -size -1024k \( -name '*.md' -o -name '*.json' -o -name '*.txt' -o -name '*.py' -o -name '*.mjs' -o -name '*.js' -o -name '*.patch' -o -name '*.diff' -o -name '*.sh' -o -path '*/named/*' \) ! -path './logs/*' -print0 | tar -c --null -T - | tar -x -C "$out/factory/runs/$id")
   if grep -rIlE '[A-Za-z0-9._%+-]+@(gmail|outlook|hotmail|yahoo)\.' "$out" | head -1 | grep -q .; then echo "$id: an e-mail address is in the notes: not pushed"; rm -rf "$out"; continue; fi
   idx=$(mktemp -u); GIT_INDEX_FILE=$idx git --git-dir="$REPO/.git" --work-tree="$out" add -A .; tree=$(GIT_INDEX_FILE=$idx git --git-dir="$REPO/.git" write-tree); rm -rf "$out" "$idx"
   par=; git fetch -q origin "+refs/heads/$W/$id-notes:refs/remotes/wip/$id-notes" 2>/dev/null && par="-p refs/remotes/wip/$id-notes"

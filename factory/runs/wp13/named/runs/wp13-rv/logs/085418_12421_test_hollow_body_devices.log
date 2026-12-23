@@ -1,0 +1,110 @@
+# hrun wp13-rv heavy 2400 :: python3 -B tests/test_hollow_body_devices.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  queued 2026-12-23T08:54:18+00:00
+# start 2026-12-23T08:54:18+00:00 on heavy01
+-- the kinds load, whichever module is imported first
+ok   dev_cradle imported first: all four kinds registered
+ok   dev_frame imported first: all four kinds registered
+ok   dev_cocoon imported first: all four kinds registered
+ok   dev_berth imported first: all four kinds registered
+ok   devices imported first: all four kinds registered
+     (3.4 s)
+-- Body.bone
+ok   a new body's bone is sound (1.0) and saved
+ok   at bone 1.0 every hit is exactly what the old code did: events, body, random stream (400/400 bodies, 4800 hits)
+ok   a lower bone breaks more easily (falls on the shin: 0.29 at 1.0, 0.47 at 0.8, 0.77 at 0.6)
+ok   the bone density survives to_json / from_json
+ok   it comes back by itself at about 0.05 a game day (0.6500 after a day)
+ok   a sound bone stays exactly 1.0 through the ticks
+ok   a nonsense value reads as sound bone (no error)
+     (1.1 s)
+-- the Harvest Frame
+ok   the frame kind is registered and set going
+ok   the draw lowers her blood (peak loss 0.232)
+ok   a session draws up to 800 ml and ends (800 ml)
+ok   it raises med.plasma to the Cantor's rotation (0.588 at the session's end)
+ok   a gem for every 250 ml: 3 gems for 800 ml, the next 0.20 grown
+ok   only existing gem items: ['gem_quartz', 'gem_topaz', 'gem_sapphire']
+ok   the hive counts them (stats 3, lumen 13)
+ok   each gem drops with its effect (hollow_gem with pos and k)
+ok   her mind hears of it: ['dizzy', 'gem', 'tingle']
+ok   the gland's blood runs back when the session ends
+ok   snap {'flow': 0.0, 'gem': 0.2}, vitals {'plasma_ml': 800, 'deficit': 0.57, 'flow': 0.0}
+     a session: 800 ml in 220 clock s, 0.84 ms per held second
+ok   the draw never takes her past 0.32 blood loss (peak 0.3200, alive)
+ok   past 0.2 blood loss the draw slows (flow 0.54 at most, 1.0 at full speed)
+ok   dizzy and cold, low on blood: ['cold', 'dizzy', 'faint', 'gem', 'tingle']
+ok   the panel offers only 'Halt the draw'
+ok   halt: the draw stops (st.on False)
+ok   no more is drawn while halted (200 ml)
+ok   the gland's blood runs back into her
+ok   halted, the action is off (The draw is stopped.)
+ok   no other lever: an unknown action does nothing
+ok   the hive's Wright restarts it
+ok   and the draw goes on
+ok   far from the player a halted frame is started again after 3 game hours
+ok   fields: glow (a colour, cleaned)
+ok   quartz commonly (0.48), diamond rarely (0.018)
+     (1.7 s)
+-- the Lithic Cocoon
+ok   two game days take her bone down to the floor of 0.6 and no further (body 0.600, med 0.600)
+ok   the leached calcium sickens her (nausea 0.35), but she lives
+ok   the geodes grow (grow 0.521, 5 crystals)
+ok   crack() gives large gems: [{'k': 'gem_sapphire', 'n': 1}]
+ok   into the vault; the shell starts over
+ok   the hive counts them (1)
+ok   with its effect (hollow_crack)
+ok   she hears it at her next tick
+ok   nothing ripe: nothing to crack
+ok   more the more grown (4 at full, 1 at half)
+ok   cut out, the ripe geodes fall at its stand (2 gems)
+ok   snap {'grow': 0.0, 'cr': 0}, vitals {'bone': 0.7, 'growth': 0.0}
+ok   the resin holds without power; 'Cut her out' (8 s)
+     (0.1 s)
+-- the Hush Cradle
+ok   the vapour sedates without knocking her out (consciousness 0.44, never below 0.44)
+ok   a frantic woman is out cold for her first 40 s, then drowsy (0.24, 0.44; ['wake'])
+ok   in half a game day plasma, strain and hoarseness fall at three times the outside rate (0.175 0.300 0.300)
+ok   the hush builds 0.04 an hour (0.480 after 12 h)
+ok   energy 0.82, blood loss 0.000, the forearm 29.1/30, bone 0.865
+ok   a long stay keeps her alive and drowsy (consciousness 0.44)
+ok   cut down, she comes out groggy ([['sedation', 0.5, 75.54050950292842]])
+ok   half a day in a cradle against half a day outside: plasma 0.225 vs 0.475, hush 0.98 vs 0.42, bone 0.945 vs 0.825
+     (0.4 s)
+-- the Transport Rack's berth
+ok   two game days change nothing in her body but a drowsy mind (['consciousness']; consciousness 0.55)
+ok   the mist stays thick ({'fog': 0.6, 'on': True})
+ok   low power thins the mist and she wakes, once (['wake'], fog 0.30, consciousness 0.95)
+ok   power back, the mist thickens again
+ok   vitals {'stasis': True, 'since': 51.6} (51.6 game hours in the pod; out of the world too: {'stasis': True, 'since': 51.6})
+ok   fields: fog 0.3 (range), glow #5dff8a (colour)
+ok   settings are cleaned
+ok   stasis, needs power, snap {fog}
+     (0.0 s)
+-- out of the world
+ok   frame: a day in one step lands where 1200 one-second steps do {'plasma': (0.368, 0.368), 'hush': (0.35, 0.35), 'strain': (0.4, 0.4), 'draw': (800.0, 799.8)}, st {'gem': (0.2, 0.198), 'gk': ('gem_sapphire', 'gem_sapphire'), 'flow': (0.0, 0.0), 'on': (True, True)}
+ok   cocoon: a day in one step lands where 1200 one-second steps do {'bone': (0.6, 0.6), 'hush': (0.35, 0.35)}, st {'grow': (0.347222, 0.3475), 'cr': (3, 3)}
+ok   cradle: a day in one step lands where 1200 one-second steps do {'hush': (1.0, 1.0), 'strain': (0.0, 0.0), 'hoarse': (0.1, 0.1)}, st {'on': (True, True), 'pulse': (0.55, 0.55)}
+ok   berth: a day in one step lands where 1200 one-second steps do {'plasma': (0.0, 0.0), 'hush': (0.5, 0.5), 'strain': (0.6, 0.6), 'bone': (1.0, 1.0)}, st {'fog': (0.6, 0.6), 'on': (True, True)}
+ok   background days from a 0.3 loss never pass the stop (worst loss 0.316, deficit 0.598; 2022 ml in day steps, 2022 in 10 s steps)
+ok   frame: back in the world her blood takes the background's draw (loss 0.078 -> 0.068, 620 ml drawn away)
+ok   cocoon: her bone follows the background's (0.803)
+ok   cradle: the hush built while away (0.26), she comes back drowsy (0.44)
+ok   berth: nothing moved, drowsy in the mist
+ok   halted out of the world, the gland's 350 ml come back to her (loss 0.186 -> 0.083)
+ok   an old blood clock never refills a wound (loss 0.25, an hour later 0.230)
+     (0.5 s)
+-- in a world with hives
+     world made and hives founded in 72.5 s: [('h1', 'small', 'choir'), ('h2', 'medium', 'archive')]
+ok   the hive h1 holds women in frames and cocoons
+ok   the woman in the frame and the woman in the cocoon are in the world
+ok   her snapshot's hold carries the frame's flow and gem ({'k': 'frame', 'm': 'struggle', 'sg': 0.75, 'sa': 0.14, 'ey': 0.93, 'at': [1260, 35, 394], 'f': 2, 's': 0, 'flow': 0.83, 'gem': 0.13})
+     30 s of the hive at ten times speed (300 clock s) in 21.4 s (35.7 ms a tick, 28 people in the world)
+ok   her blood falls (peak loss 0.199) and her plasma deficit rises (0.52)
+ok   gems set and come down the line or go to a vault (12 made, 12 found)
+ok   the cocoon takes her bone down (0.996 -> 0.831)
+ok   the panel: ['free', 'halt'], vitals ['blood', 'bone', 'conscious', 'deficit', 'energy', 'fear', 'flow', 'hp', 'hush', 'plasma', 'plasma_ml']
+ok   'Halt the draw' from the panel stops it (11 ml)
+ok   saved and loaded, 20 body devices keep their state (frame {'gem': 0.375, 'gk': 'gem_amethyst', 'flow': 0.0, 'on': False}, cocoon {'grow': 0.132992, 'cr': 1})
+     the world part took 116 s
+ALL OK in 124s
+# rc=0  129s (after 0s in the queue)

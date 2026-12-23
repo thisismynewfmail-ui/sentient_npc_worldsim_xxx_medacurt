@@ -1,0 +1,2 @@
+# hrun wp10b-rv browser 1500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_view.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/view --port 8932 --w 1500 --h 1000
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:13:07+00:00

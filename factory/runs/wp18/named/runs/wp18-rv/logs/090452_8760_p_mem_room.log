@@ -1,0 +1,4 @@
+# hrun wp18-rv heavy23 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/p_mem_room.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T09:04:52+00:00
+hrun: mode must be light, heavy, timed or browser
+# rc=2  0s (after 0s in the queue)

@@ -1,0 +1,4 @@
+s2|i2h|cap|--halls sanguine,landing_d1,shelf_n,choir_crown,lavage_lane,coil_hall,warm_gallery,hub,paddock,well_hall,night_ward,vestibule,loom_hall,recovery --size 960x540 --frames 90
+s2|i2|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_long.json --size 960x540 --frames 70
+s2|dev2|cap|device: --kind cradle --hall hub --size 960x540 --views 'front;close'
+s2|town_s2|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360

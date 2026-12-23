@@ -1,0 +1,4 @@
+s7|after_v1|v1|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_v1.json --size 960x540
+s7|town_s7|town|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_town.json --size 640x360 --settings '{"graphics":{"weather_particles":false,"ambient_particles":false}}'
+s7|shim|cap|shimmer: --pos 1319.5,54.62,1480.2 --look 1318,55.62,1515 --name s7_long
+s7|shim|cap|shimmer: --pos 1317,54.62,1487.5 --look 1324,55.42,1487.5 --name s7_6m

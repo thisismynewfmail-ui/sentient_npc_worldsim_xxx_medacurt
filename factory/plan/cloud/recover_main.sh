@@ -34,6 +34,7 @@ for p in sorted(glob.glob(F + "/runs/*/stage.json")):
     d = json.load(open(p))
     if mine(d["id"]) and d["id"] not in closed and d["now"] not in ("finished", "in the trunk"): print(d["branch"])
 PY
+python3 -B "$F/plan/tools/named.py" restore      # (trial patches and probes that the notes name, back at their paths)
 [ $fresh = 1 ] || { python3 -B "$F/plan/tools/stage.py" --write; bash "$F/plan/tools/save_edits.sh"; python3 -B "$F/plan/tools/agents_state.py"; bash "$F/plan/tools/gate_state.sh"; }
 bash "$F/plan/tools/clean_trees.sh" $(python3 -B "$F/plan/cloud/who.py" $(ls "$F/runs"))
 touch "$F/.main_container"

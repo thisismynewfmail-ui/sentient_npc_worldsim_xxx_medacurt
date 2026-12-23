@@ -1,0 +1,52 @@
+# hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/m1.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T12:57:36+00:00
+# start 2026-12-23T13:00:33+00:00 on light6
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/medium - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/medium --web web --report
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/small - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/small --web web --report
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/large - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/large --web web --report
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/harvest_small - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/harvest_small --web web --report
+data: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/harvest_large - node tests/hollow_halls_judge.mjs --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/harvest_large --web web --report
+rooms: 165 here, 165 in the fixture, 0 differ []
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/ways_medium: 10 ways
+rooms: 128 here, 128 in the fixture, 0 differ []
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/ways_small: 10 ways
+rooms: 181 here, 181 in the fixture, 0 differ []
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data90/ways_large: 10 ways
+(no web/js/hollow/halls.js in this checkout)
+   SELF small rot 0 head: just under three metres: wanted head, got head,way
+== self rc 1
+== small harvest 1234: 10 ways
+  d2.ring: 379.4 m, at least 3.35 m over a floor (4,-25,43), free
+  d3.ring: 330.5 m, at least 3.35 m over a floor (27,-36,1), free
+  d2.sanguine: 37.0 m, at least 4.08 m over a floor (69,-22,12), free
+  d2.recovery: 44.3 m, at least 5.20 m over a floor (9,-25,65), free
+  d2.warm: 67.3 m, at least 4.25 m over a floor (-16,-25,29), free
+  d3.loom: 47.3 m, at least 4.35 m over a floor (11,-36,-14), free
+  d3.coil: 41.3 m, at least 3.85 m over a floor (76,-36,16), free
+  d3.well: 21.3 m, at least 4.45 m over a floor (-14,-36,35), free
+  d1.fold: 35.3 m, at least 4.16 m over a floor (51,-13.8,4), free
+  d1.racks: 41.3 m, at least 2.85 m over a floor (-13,-14,12), free
+== medium harvest 1234: 10 ways
+  d2.ring: 379.4 m, at least 3.35 m over a floor (4,-25,43), free
+  d3.ring: 330.5 m, at least 3.35 m over a floor (27,-36,1), free
+  d2.sanguine: 60.3 m, at least 4.08 m over a floor (69,-22,12), free
+  d2.recovery: 83.3 m, at least 5.20 m over a floor (9,-25,65), free
+  d2.warm: 81.3 m, at least 4.15 m over a floor (-2,-25,30), free
+  d3.loom: 85.3 m, at least 4.35 m over a floor (11,-36,-18), free
+  d3.coil: 79.3 m, at least 4.85 m over a floor (79,-36,5), free
+  d3.well: 59.3 m, at least 4.45 m over a floor (-21,-36,35), free
+  d1.fold: 35.3 m, at least 4.16 m over a floor (51,-13.8,4), free
+  d1.racks: 49.3 m, at least 2.85 m over a floor (-19,-14,12), free
+== large harvest 1234: 10 ways
+  d2.ring: 379.4 m, at least 3.35 m over a floor (4,-25,43), free
+  d3.ring: 330.5 m, at least 3.35 m over a floor (27,-36,1), free
+  d2.sanguine: 72.3 m, at least 4.08 m over a floor (69,-22,12), free
+  d2.recovery: 99.3 m, at least 5.20 m over a floor (9,-25,65), free
+  d2.warm: 93.3 m, at least 4.15 m over a floor (-2,-25,30), free
+  d3.loom: 97.3 m, at least 4.35 m over a floor (11,-36,-18), free
+  d3.coil: 79.3 m, at least 4.85 m over a floor (79,-36,5), free
+  d3.well: 59.3 m, at least 4.45 m over a floor (-21,-36,35), free
+  d1.fold: 35.3 m, at least 4.16 m over a floor (51,-13.8,4), free
+  d1.racks: 49.3 m, at least 2.85 m over a floor (-19,-14,12), free
+== rails rc 0
+# rc=0  62s (after 177s in the queue)

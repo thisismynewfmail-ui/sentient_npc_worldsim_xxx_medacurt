@@ -1,0 +1,32 @@
+# hrun wp19-v light 600 :: python3 -B tests/test_motion_client.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  start 2026-12-18T05:07:35+00:00
+ok   the render clock learns how fast the server's game time runs (0.861 at 86%, 1.000 at real time)
+ok   86%, 60 fps: drawn inside the snapshots - past the newest one in 0 of 414 frames, near the cap in 0
+ok   86%, 60 fps: the walker is drawn at an even speed (spread 0.025, mean 1.52 m/s)
+ok   86%, 60 fps: legs move when the body does - no slide with still legs (0), nobody walks on the spot (0)
+ok   86%, 60 fps: a thrown item falls smoothly - never up again (0), never hangs (0), never back (0), lands where the server has it (60.000 / 60.001)
+ok   86%, 9 fps with 400 ms frames: drawn inside the snapshots - past the newest one in 0 of 34 frames, near the cap in 0
+ok   86%, 9 fps with 400 ms frames: the walker is drawn at an even speed (spread 0.035, mean 1.52 m/s)
+ok   86%, 9 fps with 400 ms frames: legs move when the body does - no slide with still legs (0), nobody walks on the spot (0)
+ok   86%, 9 fps with 400 ms frames: a thrown item falls smoothly - never up again (0), never hangs (0), never back (0), lands where the server has it (60.000 / 60.001)
+ok   real time, 60 fps: drawn inside the snapshots - past the newest one in 0 of 434 frames, near the cap in 0
+ok   real time, 60 fps: the walker is drawn at an even speed (spread 0.013, mean 1.79 m/s)
+ok   real time, 60 fps: legs move when the body does - no slide with still legs (0), nobody walks on the spot (0)
+ok   real time, 60 fps: a thrown item falls smoothly - never up again (0), never hangs (0), never back (0), lands where the server has it (60.000 / 60.001)
+ok   Q (86%, 60 fps): the item leaves the hand at once and the server's item takes it over (3 frames before)
+ok   Q (86%, 60 fps): no jump up or back at the handover, and it ends where the server has it (3.090,60.000 / 3.086,60.001)
+ok   Q (real time, 9 fps): the item leaves the hand at once and the server's item takes it over (1 frames before)
+ok   Q (real time, 9 fps): no jump up or back at the handover, and it ends where the server has it (3.090,60.000 / 3.086,60.001)
+ok   a stalled server whose walker turns out to have stopped: blended back, no jump (largest step 0.080 m, carried on 0.36 m, ends 0.000 from the truth)
+ok   a 3 s stall of the server: from a second after it the walker is drawn at its own speed again (1.78 m/s, spread 0.066) and the clock keeps the server's rate (lowest 1.000)
+ok   a janky browser (1-2 s frames) or snapshots held back 2.5 s then all at once: the learnt rate stays near the server's (lowest, highest: {'frames90': [0.882, 0.928], 'frames100': [0.988, 1.027], 'hold90': [0.877, 0.93], 'hold100': [0.99, 1.024]})
+ok   a predicted drop lands where the server's does: on a slab's top 59.501, a block's 60.001, after a long fall 60.001
+ok   thirty looks in one message: no model built there and then, at most 2 a frame, all of them in 16 frames
+ok   ... the nearest first (['p29', 'p28', 'p27', 'p26', 'p25'])
+ok   a changed look keeps the old body drawn until the new one is built
+ok   a person far off is animated by all the time gone by (3.00 s of 3)
+ok   Q, then the browser stalls 2 s: the server's item read after the stall takes over the prediction, no second throw from the hand ({'claimed': True, 'y': 60.001, 'ghostY': 60.001})
+ok   a drop that never comes: the predicted item vanishes ({'shown': True, 'left': 0, 'inScene': 0})
+
+ALL OK in 0s
+# rc=0  0s

@@ -1,0 +1,19 @@
+Hollow surfaces: cartilage is ribbed and matte, never a glossy membrane (WP-10b post-merge fix, finding 8, part 2)
+
+The library's cartilage was pearly blue-white, half glossy (uGloss 0.45,
+roughness 0.32) and painted smooth with streaks along it: a trachea or a hose
+of it read as a wet membrane, against decisions.md ("ribbed and matte, never a
+smooth glossy membrane").
+
+bio_cart is painted anew: horn-grey, five broad growth rings a tile round the
+part with narrow, wandering furrows between them, short fibres along it.
+LIT.cart: greyed base, uGloss 0.14, the relief up (uBump 0.75); SURF.cart
+[0.02, 0.72, 0.85, 0.2]: it mirrors next to nothing. The veins under it are
+brown instead of red.
+
+The suite holds it: cartilage joins the surfaces that must read as dry, and its
+painted relief must run in rings (red with the rings turned to streaks, with
+the furrows gone, with the gloss or the surface of before).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx

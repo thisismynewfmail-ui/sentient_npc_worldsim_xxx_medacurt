@@ -1,0 +1,23 @@
+MISSED  vnet not scaled by ks                      | 
+MISSED  trail not scaled by ks                     | 
+MISSED  pore not scaled by ks                      | 
+CAUGHT  age switches                               | FAIL the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0)
+CAUGHT  curv not scaled by ks                      | FAIL the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0)
+MISSED  curv not faded by fwidth(Ng)               | 
+CAUGHT  env level by the pixel again               | FAIL the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0)
+MISSED  env level fractional, no floor in envAt    | 
+MISSED  envAt not scaled by uSheen                 | 
+CAUGHT  SURF_STEP 1 (jumps)                        | FAIL the shared grade and sheen keep the light rule: stepSheen and stepTone move them at most 0.05 a frame (the cheap level reached over 20 frames, never switched), junk wants count as the default, a poisoned value is set back, no
+CAUGHT  SURF_STEP 0.5                              | FAIL the shared grade and sheen keep the light rule: stepSheen and stepTone move them at most 0.05 a frame (the cheap level reached over 20 frames, never switched), junk wants count as the default, a poisoned value is set back, no
+MISSED  highlight width capped                     | 
+MISSED  core not faded                             | 
+MISSED  bump not faded                             | 
+MISSED  strands not to their mean                  | 
+MISSED  bone glossy again (0.035/0.55)             | 
+MISSED  ribBand radial 10                          | 
+CAUGHT  ribBand rings by length                    | FAIL vertex counts at full quality within 25 % of their pinned counts ({'ribArchBand': (8499, 6789)})
+CAUGHT  vertebraX body 14                          | FAIL the art pass's defaults cost no more than WP-10's at either quality - triangles and vertices of the new vertebra, spines, band-ribbed cages (the Choir Lung's, the Root Bloom's trough), arches and spined seats ({'vertebra': ([
+CAUGHT  ribArch v1 style ignored                   | FAIL WP-10's shapes stay reachable exactly: vertebra and vertebralArch {style: 'v1'}, ribCage {style: 'tube'} (its round ribs on WP-10's spine, axis z and the lung's cage too), ribArch {style: 'v1'} and seatGeo / seatRow {style: '
+CAUGHT  solidPath returns its input                | FAIL the art pass's forms fail soft (CLIENT 0.2 #5): fed paths of no length, one point, none or a NaN point, and sizes of 0, NaN, negative or a string, every one of 77 cases makes finite geometry and none throws ({'tubeGrid P1': "
+MISSED  knuckles: a row of equal pegs              | 
+MUTDONE

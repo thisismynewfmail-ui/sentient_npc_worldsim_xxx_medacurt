@@ -1,0 +1,354 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4091.5,
+    40.62,
+    4129.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.068,
+   "twice": 8,
+   "draws": 75,
+   "tris": 336869,
+   "programs": 52,
+   "luma": {
+    "mean": 0.121,
+    "p5": 0.031,
+    "p50": 0.078,
+    "p95": 0.349
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 8243,
+    "chunks": 26,
+    "build": 0,
+    "frames": 4908,
+    "draw": 28164,
+    "save": 376
+   },
+   "lowLevel": false,
+   "seconds": 41.69,
+   "over": []
+  },
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4092.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.062,
+   "twice": 13,
+   "draws": 138,
+   "tris": 478441,
+   "programs": 57,
+   "luma": {
+    "mean": 0.1059,
+    "p5": 0.024,
+    "p50": 0.071,
+    "p95": 0.306
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 4519,
+    "chunks": 26,
+    "build": 0,
+    "frames": 863,
+    "draw": 6263,
+    "save": 399
+   },
+   "lowLevel": false,
+   "seconds": 12.04,
+   "over": []
+  },
+  {
+   "name": "deck2_column_in",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -0.031,
+   "twice": 15,
+   "draws": 224,
+   "tris": 712242,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1122,
+    "p5": 0.024,
+    "p50": 0.063,
+    "p95": 0.373
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 2612,
+    "chunks": 49,
+    "build": 0,
+    "frames": 566,
+    "draw": 9409,
+    "save": 670
+   },
+   "lowLevel": false,
+   "seconds": 13.26,
+   "over": []
+  },
+  {
+   "name": "deck2_column_up",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": 1.15,
+   "twice": 15,
+   "draws": 220,
+   "tris": 725392,
+   "programs": 59,
+   "luma": {
+    "mean": 0.0848,
+    "p5": 0.016,
+    "p50": 0.043,
+    "p95": 0.333
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 2922,
+    "chunks": 85,
+    "build": 0,
+    "frames": 339,
+    "draw": 2484,
+    "save": 289
+   },
+   "lowLevel": false,
+   "seconds": 6.03,
+   "over": []
+  },
+  {
+   "name": "deck2_column_down",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -1.15,
+   "twice": 15,
+   "draws": 208,
+   "tris": 718470,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1709,
+    "p5": 0.035,
+    "p50": 0.118,
+    "p95": 0.518
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 25,
+    "chunks": 67,
+    "build": 0,
+    "frames": 447,
+    "draw": 1597,
+    "save": 217
+   },
+   "lowLevel": false,
+   "seconds": 2.29,
+   "over": []
+  },
+  {
+   "name": "deck3_hall_mill_hall",
+   "deck": 3,
+   "hall": "mill_hall",
+   "title": "The Mill Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4103.6,
+    29.62,
+    4084.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.091,
+   "twice": 16,
+   "draws": 209,
+   "tris": 749270,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1034,
+    "p5": 0.024,
+    "p50": 0.078,
+    "p95": 0.263
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 13,
+    "chunks": 43,
+    "build": 0,
+    "frames": 650,
+    "draw": 1167,
+    "save": 280
+   },
+   "lowLevel": false,
+   "seconds": 2.11,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg",
+  "sheet_deck3.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 114,
+   "paint": 7609,
+   "world": 7270,
+   "chunks": 604,
+   "conduits": 5072,
+   "halls": 0
+  },
+  "build": {},
+  "parts": []
+ },
+ "timing": {
+  "dump": 0.09,
+  "open": 1.31,
+  "init": 20.69,
+  "first": 63.78,
+  "cpuFirst": 10.89,
+  "sheets": 2.03,
+  "cpu": 16.95,
+  "all": 101.71
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 0,
+ "programs": 60,
+ "twice": 16,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.1164
+}

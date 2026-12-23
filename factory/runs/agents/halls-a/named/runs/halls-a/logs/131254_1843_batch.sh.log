@@ -1,0 +1,25 @@
+# hrun halls-a light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/w.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt  root /home/user/sentient_npc_worldsim_xxx_medacurt  queued 2026-12-23T13:12:54+00:00
+# start 2026-12-23T13:12:54+00:00 on light2
+== full2 wy2n hvm --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --size 960x540 --frames 220
+atlas 764 4.8s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 11.2s
+d2_ring_a {"mean":0.073,"p5":0.012,"p50":0.043,"p95":0.212,"sat":0.751,"draws":234,"tris":738977,"programs":58,"ms":[22243,31870],"err":0}
+d2_ring_b {"mean":0.055,"p5":0.008,"p50":0.039,"p95":0.141,"sat":0.721,"draws":277,"tris":774968,"programs":60,"ms":[4933,1939],"err":0}
+d3_ring_a {"mean":0.064,"p5":0.008,"p50":0.039,"p95":0.208,"sat":0.639,"draws":234,"tris":704460,"programs":62,"ms":[4020,12431],"err":0}
+d3_ring_b {"mean":0.074,"p5":0.012,"p50":0.051,"p95":0.204,"sat":0.631,"draws":240,"tris":795693,"programs":63,"ms":[2457,3337],"err":0}
+d2_sanguine {"mean":0.165,"p5":0.024,"p50":0.106,"p95":0.494,"sat":0.71,"draws":281,"tris":881421,"programs":63,"ms":[2564,3800],"err":0}
+d2_recovery {"mean":0.176,"p5":0.031,"p50":0.125,"p95":0.451,"sat":0.435,"draws":230,"tris":760729,"programs":63,"ms":[1805,2573],"err":0}
+d2_warm {"mean":0.098,"p5":0.024,"p50":0.067,"p95":0.271,"sat":0.803,"draws":246,"tris":742048,"programs":63,"ms":[1549,2628],"err":0}
+d3_loom {"mean":0.173,"p5":0.024,"p50":0.114,"p95":0.498,"sat":0.277,"draws":234,"tris":761306,"programs":63,"ms":[1617,2277],"err":0}
+d3_coil {"mean":0.125,"p5":0.02,"p50":0.086,"p95":0.353,"sat":0.636,"draws":199,"tris":694942,"programs":63,"ms":[2197,4072],"err":0}
+d3_well {"mean":0.192,"p5":0.035,"p50":0.137,"p95":0.58,"sat":0.599,"draws":184,"tris":616628,"programs":63,"ms":[1436,2826],"err":0}
+d1_fold {"mean":0.16,"p5":0.024,"p50":0.102,"p95":0.482,"sat":0.462,"draws":266,"tris":618952,"programs":64,"ms":[3408,10948],"err":0}
+d1_racks {"mean":0.109,"p5":0.02,"p50":0.071,"p95":0.318,"sat":0.439,"draws":264,"tris":726701,"programs":65,"ms":[2054,5757],"err":0}
+d2_ring_c {"mean":0.076,"p5":0.012,"p50":0.051,"p95":0.227,"sat":0.715,"draws":289,"tris":792023,"programs":65,"ms":[873,2325],"err":0}
+d3_ring_c {"mean":0.095,"p5":0.012,"p50":0.063,"p95":0.286,"sat":0.609,"draws":229,"tris":681785,"programs":65,"ms":[1751,1509],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 160.8s
+-- done rc=0
+# rc=0  162s (after 0s in the queue)

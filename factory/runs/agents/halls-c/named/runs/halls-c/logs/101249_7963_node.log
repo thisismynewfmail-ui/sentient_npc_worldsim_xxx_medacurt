@@ -1,0 +1,75 @@
+# hrun halls-c light 300 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/probe.mjs --hv /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/hv_medium --halls column_core,landing_d*,vestibule,ramp_foot,ramp,spoke1_e,spoke_d2_e,throat_d2,stair_d1d2_se,shelf_n,bell_well,choir_crown,paddock,light_shaft
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3  queued 2026-12-23T10:12:50+00:00
+# start 2026-12-23T10:18:40+00:00 on light3
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+column_core column_core shaft box 25,-36,25,34,-4,34 axis z round false feet -36 top -3 pitch 3 u 25 35 s 25 35
+  bays 
+  doors 
+  prof -5 -3 -3 -3 -3 -3 -3 -3 -3 -5
+landing_d* landing_d1 landing box 22,-14,22,37,-5,37 axis z round false feet -14 top -4 pitch 5 u 22 38 s 22 38
+  bays 29.5 34.5
+  doors u0[28,34] y-14..-8  u1[28,38] y-14..-7  s0[28,32] y-14..-8  s1[28,32] y-14..-8  s1[36,38] y-14..-7
+  prof -6 -5 -5 -5 -4 -4 -4 -4 -4 -4 -4 -4 -5 -5 -5 -7
+landing_d* landing_d2 landing box 22,-25,22,37,-16,37 axis o round true feet -25 top -15 pitch undefined u 22 38 s 22 38
+  bays 22.5deg 45deg 67.5deg 112.5deg 135deg 160.31deg 199.69deg 225deg 250.31deg 289.69deg 315deg 337.5deg
+  doors o@90.01deg half14.06 y-25..-20  o@180.01deg half14.06 y-25..-20  o@225.02deg half5.63 y-25..-22  o@270.02deg half14.06 y-25..-20  o@360.03deg half14.06 y-25..-20
+  prof -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15
+landing_d* landing_d3 landing box 22,-36,22,37,-27,37 axis z round false feet -36 top -26 pitch 3 u 22 38 s 22 38
+  bays 22.5 25.5 27.5 32.5
+  doors u0[28,32] y-36..-31  u1[22,25] y-36..-29  u1[28,32] y-36..-31  u1[33,38] y-36..-31  s0[22,23] y-36..-31  s0[28,32] y-36..-31  s0[33,38] y-36..-31  s1[28,32] y-36..-31  s1[33,38] y-36..-31
+  prof -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -26 -31
+vestibule vestibule hall box 36,-14,32,41,-8,41 axis z round false feet -14 top -7 pitch 4 u 36 42 s 32 42
+  bays 36.5 40.5
+  doors u0[32,38] y-14..-5  u0[39,40] y-14..-11  u1[32,34] y-14..-5  u1[36,39] y-14..-10
+  prof -7 -7 -7 -7 -7 -7
+ramp_foot ramp_foot landing box 42,-14,36,43,-11,38 axis z round false feet -14 top -10 pitch 3 u 42 44 s 36 39
+  bays 
+  doors 
+  prof -10 -10
+ramp ramp stair box 44,-13,30,55,4,38 axis x round false feet -13 top 5 pitch 3 u 30 39 s -56 -44
+  bays 
+  doors s0[30,34] y-13..-4  s1[30,34] y-13..-4  s1[36,39] y-13..-10
+  prof 5 5 5 5 5 5 5 5 5
+spoke1_e spoke1_e spoke box 36,-14,28,41,-9,31 axis x round false feet -14 top -8 pitch 3 u 28 32 s -42 -36
+  bays -37.5
+  doors u0[-42,-40] y-14..-6  u0[-37,-36] y-14..-6
+  prof -8 -8 -8 -8
+spoke_d2_e spoke_d2_e spoke box 36,-25,28,57,-21,31 axis x round false feet -25 top -20 pitch 3 u 28 32 s -58 -36
+  bays -55.5 -51.5 -48.5 -45.5 -42.5 -39.5 -37.5
+  doors u0[-58,-56] y-25..-18  u0[-37,-36] y-25..-18  u1[-58,-56] y-25..-18  u1[-37,-36] y-25..-18
+  prof -20 -20 -20 -20
+throat_d2 throat_d2 throat box 0,-25,0,59,-19,59 axis o round true feet -25 top -18 pitch undefined u 0 60 s 0 60
+  bays 22.5deg 45deg 67.5deg 112.5deg 135deg 157.5deg 202.5deg 225deg 247.5deg 292.5deg 315deg 337.5deg
+  doors o@32.35deg half4.22 y-25..-21  o@67.5deg half2.81 y-25..-21  o@90.01deg half2.81 y-25..-20  o@157.51deg half2.81 y-25..-21  o@180.01deg half2.81 y-25..-20  o@247.52deg half2.81 y-25..-21  o@270.02deg half14.06 y-25..-16  o@337.52deg half2.81 y-25..-21  o@360.03deg half2.81 y-25..-20
+  prof -19 -18 -18 -18 -18 -18 -20 -20 -19 -19 -20 -20 -20 -18 -18 -18 -18 -18 -18 -18 -19 -20 -18 -18 -18 -18 -18 -18 -20 -20 -20 -20 -18 -18 -18 -18 -18 -18 -20 -19 -19 -20 -19 -20 -19 -20 -18 -20 -20 -20 -19 -19 -20 -20 -18 -18 -18 -18 -18 -21
+stair_d1d2_se stair_d1d2_se stair box 58,-25,48,64,-11,59 axis z round false feet -25 top -10 pitch 3 u 58 65 s 48 60
+  bays 
+  doors u0[48,49] y-25..-21
+  prof -10 -10 -10 -22 -21 -21 -21
+shelf_n shelf_n hall box -1,-14,0,9,-6,24 axis z round false feet -14 top -5 pitch 2 u -1 10 s 0 25
+  bays 0.5 2.5 4.5 6.5 8.5 10.5 12.5 14.5 16.5 18.5 20.5 22.5 24.5
+  doors u0[6,7] y-14..-12  u0[8,9] y-14..-12  u0[10,11] y-14..-12  u0[12,13] y-14..-12  u0[14,15] y-14..-12  u0[16,17] y-14..-12  u0[18,19] y-14..-12  u0[20,21] y-14..-12  u0[22,23] y-14..-12  u0[24,25] y-14..-12  u1[6,7] y-14..-12  u1[8,9] y-14..-12  u1[10,11] y-14..-12  u1[12,13] y-14..-12  u1[14,15] y-14..-12  u1[16,17] y-14..-12  u1[18,19] y-14..-12  u1[20,21] y-14..-12  u1[22,23] y-14..-12  u1[24,25] y-14..-12
+  prof -6 -6 -5 -5 -5 -5 -5 -5 -5 -6 -6
+bell_well bell_well hall box -1,-14,24,9,-6,36 axis o round true feet -14 top -5 pitch undefined u -1 10 s 24 37
+  bays 30.94deg 154.69deg 213.75deg 323.44deg
+  doors o@90.01deg half59.07 y-14..-12  o@247.52deg half81.57 y-14..-12  o@355.81deg half18.28 y-14..-8
+  prof -5 -5 -5 -5 -5 -5 -5 -5 -5 -5 -5
+choir_crown choir_crown hall box 18,-25,-19,41,-16,1 axis z round false feet -25 top -15 pitch 5 u 18 42 s -19 2
+  bays -14.5 -9.5 -4.5
+  doors u0[-10,-7] y-25..-21  u0[-1,2] y-25..-21  u1[-12,-10] y-25..-22  u1[-7,-5] y-25..-22
+  prof -18 -18 -17 -16 -16 -16 -16 -15 -15 -15 -15 -15 -15 -15 -15 -15 -15 -16 -16 -16 -16 -17 -18 -18
+paddock paddock hall box 22,-14,42,37,-5,57 axis o round true feet -14 top -4 pitch undefined u 22 38 s 42 58
+  bays 30.94deg 64.69deg 104.06deg 135deg 165.94deg 194.06deg 225deg 295.31deg 329.06deg
+  doors o@270.02deg half14.06 y-14..-8
+  prof -7 -6 -5 -5 -5 -5 -4 -4 -4 -4 -5 -5 -5 -5 -6 -7
+light_shaft light_shaft shaft box 29,-5,49,30,-1,50 axis z round false feet -5 top 0 pitch 3 u 29 31 s 49 51
+  bays 
+  doors 
+  prof 0 0
+runs trachea 4x 139m, nerve 1x 67m, shaft 1x 38m, sap 1x 67m, water 1x 49m, heat 1x 71m, power 1x 65m, speak 1x 70m, optic 9x 102m, haem 1x 54m, ichor 1x 41m, plasma 1x 9m
+  trachea spine 0.45 54.5,-2.5,24.5 > 54.5,-8.5,24.5 > 46.5,-5.5,25.5 > 40.5,-5.5,29.5 > 38.5,-9.5,29.5 > 32.83,-9.5,27.17 > 32.83,-20.5,27.17 > 32.83,-31.5,27.17
+  trachea branch_recovery 0.45 24.5,-19.5,62.5 > 29.5,-20.5,59.5 > 29.5,-21.5,46.5 > 29.5,-16.5,37.5 > 32.83,-20.5,27.17
+  trachea branch_hub_blood 0.45 43.5,-7.5,55.5 > 48.5,-9.5,42.5 > 38.5,-8.5,36.5 > 38.5,-9.5,29.5 > 32.83,-9.5,27.17
+  nerve ganglion 0.15 30.5,-16.5,-5.5 > 29.5,-17.5,-0.5 > 29.5,-21.5,12.5 > 27.17,-20.5,27.17 > 27.17,-9.5,27.17 > 27.17,-31.5,27.17
+  trachea chute 0.45 56.5,-8.5,10.5 > 56.5,-10.5,10.5
+# rc=0  11s (after 350s in the queue)

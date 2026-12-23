@@ -1,0 +1,39 @@
+# hrun devkit light 170 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/server/runner_try.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt  root /home/user/sentient_npc_worldsim_xxx_medacurt  queued 2026-12-23T10:01:09+00:00
+# start 2026-12-23T10:03:34+00:00 on light6
+
+== demo (seed 566643409)
+ok   U1   its own class is registered: dev_demo.Demo (the row's module: dev_demo)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['beat', 'loop', 'on']
+ok   U2   body.blood_loss moved +0.0000 in 1.00 gh (moved by events: only its cap 0.012 is promised)
+ok   U2   body.energy moved -0.0300 a gh (the mean of 2 women); the row says -0.0300 (off by -0.0000, allowed 0.0050)
+ok   U2   med.strain moved +0.0400 a gh (the mean of 2 women); the row says +0.0400 (off by +0.0000, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 2 women live two game days at scale 20 (46 gh in it, let out 20 times, put back 20 times)
+ok   U3   every cap holds at its peak (body.blood_loss 0.286, body.energy 0.298, med.strain 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 25 numbers, 5 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 29 numbers, 7 of them moved
+ok   U9   3.6 game hours out of the world: 0 record reads, 0 writes
+ok   U9   at the end of 1 session: 1 reads, 1 writes (2 out)
+ok   G1   3 places it touches her, none of them intimate: ['back', 'l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+skip G4   hollow.takeable is not in the game yet: the rule about a pregnant woman has nothing to ask
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+FAIL OWN  there is no tests/kinds/demo.py
+demo: 29 ok, 1 failed, 1 skipped, 0.85 s of CPU {'U1': 0.124, 'U2': 0.183, 'U3': 0.32, 'U8': 0.095, 'U9': 0.044, 'G1': 0.021, 'G4': 0.035, 'G5': 0.03, 'OWN': 0.0}
+     again: FUZZ_SEED=566643409 python3 -B tests/test_hollow_kind.py --kind demo --only OWN
+# rc=1  10s (after 145s in the queue)

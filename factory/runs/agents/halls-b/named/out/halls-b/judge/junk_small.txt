@@ -1,0 +1,52 @@
+== small labor 4242 rot 1: kept places {"head":14838,"bay":53,"part":88,"device":13,"body":84,"reach":148,"door":41,"run":119,"pipe":1092,"tank":12,"bud":22,"plaque":56,"sight":189,"ms":1088}
+   166 meshes built in 27396 ms; vertices a deck [0,92238,67732,114995] (at most 120000)
+     sanguine            18 draws    72794 tris   19136 vertices
+     coil_hall            9 draws    59010 tris   13242 vertices
+     warm_gallery         8 draws    45778 tris    9858 vertices
+     flight_works         6 draws    32408 tris   11240 vertices
+     night_ward           7 draws    32384 tris    7712 vertices
+     loom_hall           10 draws    31898 tris   12103 vertices
+     atelier_hands_door   1 draws    30502 tris   24023 vertices
+     hub                  5 draws    28154 tris    8824 vertices
+     intake              10 draws    24004 tris   16161 vertices
+     cognition_door       2 draws    23410 tris   17640 vertices
+     recovery             5 draws    23128 tris    8530 vertices
+     gut_annex            7 draws    23088 tris    7026 vertices
+     galley_hall          7 draws    23004 tris    9757 vertices
+     cognition_vault      6 draws    22939 tris    6660 vertices
+     atelier_door         1 draws    22850 tris   19784 vertices
+     atelier             10 draws    21932 tris    9550 vertices
+     mill_hall            8 draws    21748 tris    8721 vertices
+     well_hall            6 draws    20072 tris    9917 vertices
+     tally_room           5 draws    18928 tris    3470 vertices
+     racks                5 draws    15654 tris    6885 vertices
+     lavage_lane          4 draws    14016 tris    5918 vertices
+     mending_hall         4 draws    13182 tris    5908 vertices
+     deep_rock            6 draws    12810 tris    8754 vertices
+     pens_d1              4 draws    11732 tris    4740 vertices
+     quarters_d3          3 draws     9008 tris    5998 vertices
+     wright_studio        3 draws     8556 tris    4806 vertices
+     keepers_hall         2 draws     7254 tris    5642 vertices
+     atelier_hands        3 draws     5440 tris    2936 vertices
+     vault_hall           1 draws       60 tris      24 vertices
+   the busiest view: {"draws":{"hall":"column_core","draws":35,"tris":166246,"verts":65115},"tris":{"hall":"column_core","draws":35,"tris":166246,"verts":65115},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   junk, null: quiet, 0 meshes
+   junk, a string: quiet, 0 meshes
+   junk, no halls: quiet, 0 meshes
+   junk, no wells: quiet, 0 meshes
+   junk, no column: quiet, 0 meshes
+   junk, halls of junk: quiet, 0 meshes
+   junk, boxes turned round: quiet, 166 meshes
+   junk, boxes past every size: quiet, 0 meshes
+   junk, one cell halls: quiet, 0 meshes
+   junk, halls moved into the rock: quiet, 40 meshes
+   junk, decks as words: quiet, 96 meshes
+   junk, runs of junk: quiet, 162 meshes
+   junk, a column a mile off: quiet, 0 meshes
+   junk, a surface that is no number: quiet, 0 meshes
+   junk, rot of junk: quiet, 167 meshes
+   junk, five hundred halls of one name: quiet, 10 meshes
+   junk, no chunk there: quiet, 0 meshes
+   junk, every other chunk there: quiet, 0 meshes
+   junk, every block dug out: quiet, 37 meshes

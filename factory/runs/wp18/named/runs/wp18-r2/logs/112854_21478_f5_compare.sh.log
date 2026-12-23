@@ -1,0 +1,8 @@
+# hrun wp18-r2 timed 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/f5_compare.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T11:28:54+00:00
+# start 2026-12-23T11:28:54+00:00 on heavy01
+F5 {"share":0.22,"median":[["memory",0.0133],["cradle",0.0052],["loom",0.0026],["organ",0.0024]],"R":{"mean of 600":{"trials":85,"red":73,"worst":0.1935,"kinds":{"memory":66,"loom":1,"organ":7,"cradle":22,"echo":4,"vine":4}},"best of 6 x 100":{"trials":85,"red":0,"worst":0.0257,"kinds":{}},"best of 10 x 60":{"trials":85,"red":0,"worst":0.023,"kinds":{}}}}
+ended: KeyError('all')
+F5 {"share":0.205,"median":[["memory",0.017],["cradle",0.0067],["loom",0.0039],["organ",0.0032]],"R":{"mean of 600":{"trials":85,"red":77,"worst":0.1659,"kinds":{"loom":9,"frame":8,"memory":64,"echo":16,"cradle":23}},"best of 6 x 100":{"trials":85,"red":0,"worst":0.0206,"kinds":{}},"best of 10 x 60":{"trials":85,"red":0,"worst":0.0203,"kinds":{}}}}
+ended: KeyError('all')
+# rc=0  56s (after 0s in the queue)

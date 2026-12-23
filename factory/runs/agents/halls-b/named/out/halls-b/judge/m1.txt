@@ -1,0 +1,102 @@
+== medium harvest 1234 rot 0: kept places {"head":18148,"bay":81,"part":123,"device":22,"body":115,"reach":206,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"sight":203,"ms":774}
+   359 meshes built in 10001 ms; vertices a deck [0,86410,101658,124135] (at most 120000)
+     coil_hall           18 draws    96644 tris   31171 vertices
+     sanguine            28 draws    93514 tris   37190 vertices
+     loom_hall           29 draws    46142 tris   13500 vertices
+     warm_gallery        22 draws    39116 tris   13459 vertices
+     well_hall           11 draws    28000 tris    9351 vertices
+     hub                 10 draws    27580 tris    8787 vertices
+     flight_works         5 draws    26248 tris   13925 vertices
+     recovery            18 draws    25418 tris   11163 vertices
+     night_ward           6 draws    22462 tris    8492 vertices
+     galley_hall         13 draws    22118 tris    9374 vertices
+     cognition_vault     11 draws    21453 tris    6133 vertices
+     arbour_alcove1       9 draws    21068 tris   14058 vertices
+     atelier_door        10 draws    20502 tris   14567 vertices
+     atelier             15 draws    19584 tris    9382 vertices
+     atelier_hands_door  12 draws    19258 tris   15037 vertices
+     lower_ward          11 draws    19256 tris    7039 vertices
+     tally_room           7 draws    17680 tris    3830 vertices
+     intake              12 draws    17282 tris   11542 vertices
+     racks               11 draws    16420 tris    6418 vertices
+     mill_hall            7 draws    15464 tris    8392 vertices
+     lavage_lane          8 draws    14656 tris    5793 vertices
+     deep_rock           10 draws    13742 tris    8690 vertices
+     quarters_d3         20 draws    13450 tris    7227 vertices
+     gut_annex            7 draws    12968 tris    4489 vertices
+     pens_d1              8 draws    12542 tris    4856 vertices
+     mill_gallery         7 draws    11706 tris    6441 vertices
+     keepers_hall        10 draws    11650 tris    6946 vertices
+     mending_hall         9 draws    10804 tris    6175 vertices
+     wright_studio        6 draws     8006 tris    4862 vertices
+     atelier_hands        7 draws     4062 tris    3550 vertices
+     vault_hall           2 draws      452 tris     364 vertices
+   the busiest view: {"draws":{"hall":"throat_d2","draws":159,"tris":392639,"verts":169282},"tris":{"hall":"throat_d2","draws":159,"tris":392639,"verts":169282},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   build slices (ms a frame): {"frames":244,"p50":3.05,"p90":4.95,"p99":14.15,"most":16.81}; the first time, the code cold: {"frames":264,"p50":3.16,"p90":8.44,"p99":16.87,"most":27.59}
+   a frame standing still: {"bytes":44.8,"ms":0.0026,"who":["update halls.js:297 40","makers hollow_halls_judge.mjs:49 2"],"walking":{"bytes":40,"ms":0.0018,"culling":5.2}}
+   freed: {"made":359,"kept":0,"undisposed":0,"again":324,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 4639 of 568682 vertices and 729247 faces in a kept place (6071 ms)
+     quarters_d3, body: 1389 - of rest:11 331, rest:17 313, rest:14 253, rest:15 243, rest:12 107, rest:16 106 and 2 more
+         quarters_d3:bone 297: vertex [18.96,-35.7,12] in rest:14; vertex [18.94,-35.7,12.08] in rest:14; vertex [18.88,-35.7,12.14] in rest:14
+         quarters_d3:metal 465: vertex [13.23,-33.47,21.92] in rest:15; vertex [13.26,-33.5,21.92] in rest:15; vertex [13.23,-33.53,21.92] in rest:15
+         quarters_d3:glowSoft 1: face [15.5,-33.42,21.6] in rest:16
+         quarters_d3:sinew 104: vertex [13.53,-33.49,21.8] in rest:15; vertex [13.55,-33.5,21.79] in rest:15; vertex [13.58,-33.51,21.8] in rest:15
+         quarters_d3:chitin:bay0 7: vertex [18.91,-35.95,12.24] in rest:14; vertex [18.91,-35.84,12.28] in rest:14; vertex [18.91,-35.73,12.24] in rest:14
+         quarters_d3:bone:bay0 24: vertex [18.95,-35.07,12.11] in rest:14; vertex [18.95,-34.92,12.11] in rest:14; vertex [18.95,-34.92,12.11] in rest:14
+         quarters_d3:metal:bay0 105: vertex [20.09,-33.47,12.08] in rest:14; vertex [20.06,-33.5,12.08] in rest:14; vertex [20.09,-33.53,12.08] in rest:14
+         quarters_d3:sinew:bay0 98: vertex [20.13,-33.49,12.2] in rest:14; vertex [20.11,-33.5,12.21] in rest:14; vertex [20.08,-33.51,12.2] in rest:14
+         quarters_d3:chitin 288: vertex [14.94,-35.61,12.08] in rest:12; vertex [14.9,-35.61,12.08] in rest:12; vertex [14.94,-35.57,12.08] in rest:12
+     quarters_d3, part: 1 - of rest:14 1
+         quarters_d3:chitin:bay0 1: face [19.73,-35.99,12.13] in rest:14
+     atelier_door, door: 1166 - of door:2 door 1092, door:3 door 74
+         atelier_door:bone:pil 1092: vertex [45.97,-13.68,5] in door:2 door; vertex [45.95,-13.68,5.14] in door:2 door; vertex [45.83,-13.68,5.21] in door:2 door
+         atelier_door:metal 69: vertex [13.27,-13.6,32.8] in door:3 door; vertex [13.27,-13.6,32.8] in door:3 door; vertex [13.15,-13.6,32.8] in door:3 door
+         atelier_door:bone 5: vertex [13.24,-13.48,32.84] in door:3 door; vertex [13.24,-13.48,32.84] in door:3 door; vertex [13.24,-13.48,32.74] in door:3 door
+     flight_works, body: 838 - of rest:48 238, rest:45 224, rest:49 224, rest:44 152
+         flight_works:metal 838: vertex [20.92,-12.7,4.89] in rest:44; vertex [20.92,-12.67,4.87] in rest:44; vertex [20.92,-12.68,4.83] in rest:44
+     keepers_hall, body: 826 - of rest:44 328, rest:38 259, rest:48 54, rest:39 37, rest:41 37, rest:43 37 and 2 more
+         keepers_hall:bone 165: vertex [13.19,-12.52,3.87] in rest:38; vertex [13.16,-12.45,3.86] in rest:38; vertex [13.13,-12.52,3.85] in rest:38
+         keepers_hall:chitin 218: vertex [13.14,-13.7,3.88] in rest:38; vertex [13.08,-13.7,3.94] in rest:38; vertex [13,-13.7,3.96] in rest:38
+         keepers_hall:metal 339: vertex [20.77,-12.9,16.54] in rest:48; vertex [20.77,-12.87,16.51] in rest:48; vertex [20.77,-12.88,16.47] in rest:48
+         keepers_hall:sinew 104: vertex [13.2,-11.49,4.53] in rest:38; vertex [13.21,-11.5,4.55] in rest:38; vertex [13.2,-11.51,4.58] in rest:38
+     galley_hall, head: 113
+         galley_hall:bone 20: face [-5.73,-33.16,6.33]; face [-5.73,-33.16,6.33]; face [-5.71,-33.16,6.34]
+         galley_hall:bone:frame 93: face [-3.73,-33.16,6.33]; face [-3.73,-33.16,6.33]; face [-3.71,-33.16,6.34]
+     recovery, part: 24 - of cradle:3 10, cradle:2 7, cradle:1 7
+         recovery:cart 8: vertex [40.04,-18.19,63.63] in cradle:3; vertex [40.04,-18.27,63.69] in cradle:3; vertex [13.58,-18.19,63.63] in cradle:2
+         recovery:flesh 11: vertex [40.04,-18.78,63.2] in cradle:3; vertex [40.04,-18.27,63.69] in cradle:3; vertex [40.04,-18.19,63.63] in cradle:3
+         recovery:flesh:canopy 3: vertex [40.96,-18.78,63.2] in cradle:3; vertex [40.96,-18.27,63.69] in cradle:3; vertex [40.96,-18.19,63.63] in cradle:3
+         recovery:cart:canopy 2: vertex [40.96,-18.19,63.63] in cradle:3; vertex [40.96,-18.27,63.69] in cradle:3
+     recovery, head: 83
+         recovery:cart 60: face [40.32,-22.12,62.3]; face [40.32,-22.12,62.3]; face [40.36,-22.12,62.33]
+         recovery:cart:arch 23: face [44.32,-22.12,62.3]; face [44.32,-22.12,62.3]; face [44.36,-22.12,62.33]
+     lower_ward, head: 45
+         lower_ward:cart 3: face [86.69,-22.12,34.66]; face [86.69,-22.12,34.34]; face [86.69,-22.12,34.48]
+         lower_ward:cart:arch 42: face [79.31,-22.12,28.56]; face [79.31,-22.12,28.51]; face [79.31,-22.12,28.44]
+     mill_gallery, head: 40
+         mill_gallery:bone 4: face [86.67,-22.04,18.68]; face [86.67,-22.04,18.32]; face [86.67,-22.04,18.32]
+         mill_gallery:bone:arch 36: face [79.33,-22.04,12.57]; face [79.33,-22.04,12.57]; face [79.33,-22.04,12.51]
+     deep_rock, head: 35
+         deep_rock:chitin:rib 35: face [39.32,-33.07,62.3]; face [39.32,-33.07,62.3]; face [39.36,-33.07,62.33]
+     well_hall, tank: 35 - of tank:cistern 35
+         well_hall:bone 12: face [-23.74,-35.49,35.26] in tank:cistern; face [-23.74,-35.45,36.91] in tank:cistern; face [-23.74,-35.39,35.26] in tank:cistern
+         well_hall:metal 11: face [-23.94,-35.63,35.2] in tank:cistern; face [-23.92,-35.62,36.93] in tank:cistern; face [-23.89,-35.61,35.2] in tank:cistern
+         well_hall:chitin 12: face [-23.81,-35.97,35.2] in tank:cistern; face [-23.81,-35.97,36.93] in tank:cistern; face [-23.76,-35.95,35.2] in tank:cistern
+     hub, bud: 16 - of grow:throatway:1 16
+         hub:chitin 16: face [54.01,-13.71,57] in grow:throatway:1; face [54.04,-13.71,56.92] in grow:throatway:1; face [54.05,-13.71,56.92] in grow:throatway:1
+     tally_room, head: 12
+         tally_room:bone 12: face [50.47,-11.01,58.08]; face [46.53,-11.01,58.08]; face [50.47,-11.07,58.08]
+     sanguine, body: 9 - of frame:2 2, frame:4 2, frame:6 2, frame:8 2, frame:1 1
+         sanguine:glowSoft 9: vertex [75.68,-23.05,10.99] in frame:1; vertex [75.32,-23.05,14.01] in frame:2; vertex [75.32,-23.05,20.01] in frame:4
+     racks, part: 2 - of berth:9 1, berth:6 1
+         racks:glowSoft 2: vertex [-19.4,-11.11,9.5] in berth:9; vertex [-21.6,-11.11,9.5] in berth:6
+     racks, body: 2 - of berth:21 1, berth:18 1
+         racks:glowSoft 2: vertex [-19.4,-11.11,21.5] in berth:21; vertex [-21.6,-11.11,21.5] in berth:18
+     gut_annex, body: 2 - of vine:3 1, vine:4 1
+         gut_annex:glowSoft 2: vertex [40.6,-31.66,40.6] in vine:3; vertex [44.4,-31.66,44.4] in vine:4
+     loom_hall, plaque: 1 - of plaque loom_hall by atelier_hands_door 1
+         loom_hall:glowSoft 1: face [46.18,-32.14,-7.6] in plaque loom_hall by atelier_hands_door
+     (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"bay":1055},"atelier_door":{"bay":1350},"atelier_hands":{"bay":168},"atelier_hands_door":{"bay":638},"cognition_vault":{"bay":97},"flight_works":{"bay":2225},"hub":{"bay":1660},"lavage_lane":{"bay":1638},"mill_gallery":{"bay":45},"pens_d1":{"bay":521},"recovery":{"bay":13},"sanguine":{"bay":3624,"pipe":1},"tally_room":{"bay":1269},"warm_gallery":{"bay":1204},"wright_studio":{"bay":5}})
+   said: hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+   said: dress root_hall: Cannot read properties of undefined (reading 'x')

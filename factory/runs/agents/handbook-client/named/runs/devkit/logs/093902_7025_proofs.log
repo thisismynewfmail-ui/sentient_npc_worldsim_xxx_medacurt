@@ -1,0 +1,100 @@
+# hrun devkit light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:39:02+00:00
+# start 2026-12-23T09:39:20+00:00 on light3
+== eco_refusal
+  v1 hive, ECO.sabotage nerve_zero says                      {'ok': False, 'why': 'a v1 hive keeps no ledger', 'eff': 'nerve_zero:@deck:1', 'tags': []}
+  v1 hive, the panel's answer to the same verb               ('ok', 'It is done.')  alarm +0.10  record  {'numb': {'t': 5000.0, 'by': 'p', 'lv': 0.0, 'fx': 'nerve_zero:@deck:1', 'until': 5050.0, 'lk': []}}  plates left  0
+  v2 hive, ECO.sabotage line_zero:mainspring@dev:0           {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage stock_spoil:salt:tray                {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage stock_spoil:salt:all                 {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage stale:ledger                         {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage stale:hands                          {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage lockout:2                            {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage false_sum                            {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage shift_cut                            {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage freeze:census:1                      {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage nerve_zero:2:0.5                     {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage line_zero:sap:2                      {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage line_zero:nerve@deck:0               {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage jam                                  {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage stop                                 {'ok': True, 'why': None}
+  v2 hive, ECO.sabotage break                                {'ok': False, 'why': 'occupied'}
+== browser_args
+ok   the browser draws every widget of every tab (52; missing []; warnings [])
+FAIL every control pressed sends an act the server accepts (11 acts of 5 verbs) [('feed', None, "sends None: not an argument of ArgOffer('set', frozenset({'bread'}), 0.0)"), ('mute', None, "sends None: not an argument of ArgOffer('set', frozenset({0, 1, 2}), 0.0)"), ('tag', None, "sends None: not an argument of ArgOffer('num', (0.0, 5.0, 1.0, 0), 0.0)"), ('feed', None, "sends None: not an argument of ArgOffer('set', frozenset({'bread'}), 0.0)")]
+ok   every offered verb has a control that sends it (none for [])
+== widget_holds
+ok   the browser draws every widget of every tab (40; missing []; warnings [])
+FAIL every control pressed sends an act the server accepts (5 acts of 3 verbs) [('latch', None, 'sent as tap, the verb holds 1.0 s'), ('quick', None, 'sent as down, the verb holds 0.0 s'), ('latch', None, 'sent as tap, the verb holds 1.0 s'), ('quick', None, 'sent as down, the verb holds 0.0 s')]
+ok   every offered verb has a control that sends it (none for [])
+== slot_lock
+  the answer at every place                                  [4, 2, 4]
+  opened at place 0; the lock's state at 0, 1, 2             ('ok', 'It gives.')  ['open', 'open', 'open']
+  three wrong at place 0; the state at 0, 1, 2               ['wrong', 'wrong', 'locked_out', 'not offered']  ['out', 'out', 'out']
+== goal_stop
+[hollow] the player's 'still' on tk_naive raised held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+  still without keep_ends                                    ('refused', 'Nothing happens.')  {('tk_naive', 'still'): 1}
+[hollow] the player's 'dial' on tk_naive raised held_s rose, held_s rose, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+  the dial pace without scale_session's end                  ('refused', 'Nothing happens.')  {('tk_naive', 'still'): 1, ('tk_naive', 'dial'): 1}
+[hollow] the player's 'wedge' on tk_naive raised held_s rose, held_s rose, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+  a jam without it                                           ('refused', 'Nothing happens.')  {('tk_naive', 'still'): 1, ('tk_naive', 'dial'): 1, ('tk_naive', 'wedge'): 1}
+  the demo's own still                                       ('ok', 'The grip lets go of its count. Her fingers open.')
+== writing_vals
+[hollow] a panel verb refused on tk_writes (bad arg): 'sigil' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_writes (not a declared player's verb): "['free']" - and any more like it, counted in devices.REFUSED
+[hollow] the player's 'override' on tk_writes raised held_s rose: her release stands (nobody is put back) - the kind's bug (counted in panel.MONOTONE)
+[hollow] a panel verb refused on tk_writes (hold out of order): 'still' - and any more like it, counted in devices.REFUSED
+[hollow] the player's 'still' on tk_writes raised held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+  12 walks of a kind whose vals() writes                     Counter({'I-MS': 5, 'MONOTONE': 4})  ["I-MS: tk_writes 'override' at 2 -> ok: h1:tk_writes:901 tk_wri_w1: held_s rose 150 -> 197"]
+== broken_exposure
+[error in a Hollow device: exposure (h1:tk_broken:901)] 2026-12-23 09:39:35
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/panel.py", line 4115, in exposure
+    raw = f(H, hive, dev, slot, n, sm)
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py", line 177, in exposure
+    raise KeyError("oops")
+KeyError: 'oops'
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] the player's 'damp' on tk_broken raised her exposure not measurable, her exposure not measurable, her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+  a care verb with a raising exposure()                      ('refused', 'Nothing happens.')  {('tk_broken', 'damp'): 1}
+== items_care
+  Done(items=...) from a care verb                           ('ok', 'You are given bread.')  in the pack:  []
+== placed_alone
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py", line 271, in <module>
+    fn()
+    ~~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py", line 207, in placed_alone
+    W = world(mk(tabs))
+              ~~^^^^^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py", line 200, in mk
+    kind(k, do_one=lambda self, H, hive, dev, *x: dev["st"].update(x=1), do_two=lambda self, H, hive, dev, *x: dev["st"].update(x=2))
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/proofs.py", line 21, in kind
+    HS.standin_kind(key, cls=cls, slots=slots, st={"on": 0, "x": 0})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/hollowstand.py", line 453, in standin_kind
+    spec = KS._K(**fields)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 1121, in _K
+    row[f] = chk("%s.%s" % (where, f), v, fields)
+             ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 1040, in <lambda>
+    else _fail(w, "dev_<name>, not %r" % (v,))),
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 550, in _fail
+    raise _Bad("kindspec %s: %s" % (where, msg))
+sentient.hollow.kindspec._Bad: kindspec tk_alone0.module: dev_<name>, not 'dev_tk_alone0'
+== limits
+  cd=60: place 0 twice, then place 1                         ['ok', 'cooldown', 'ok']
+  cap_gh=2: places 0, 1, 2                                   ['ok', 'ok', 'not offered']
+== fuse_drop
+  open, push                                                 ('ok', 'The housing comes away; the governor lies bare.')  ('ok', 'The governor grinds past its stop. Stand clear.')
+  someone sat down before it went: broken?                   False  the log:  ['The governor housing was opened', 'The governor is past its stop', 'The governor is past its stop']
+== words
+  Done(text) / klines DONE / class line                      ('ok', "The kind's own words.")  ('ok', 'klines b')  ('ok', 'It is done.')
+== variants
+  structures of var None and 'tall'                          [('5fa1a966', ['h.power', 'h.who', 'n']), ('452c5f89', ['h.who', 'n', 'h'])]
+== commands
+  fuzz: --kind lung read as --kinds                          None
+  panel: is 'lung' (the word after --kind) a section?        False  -> no section runs
+# rc=0  16s (after 18s in the queue)

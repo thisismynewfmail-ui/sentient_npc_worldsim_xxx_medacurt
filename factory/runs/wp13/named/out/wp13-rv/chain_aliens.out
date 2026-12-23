@@ -1,0 +1,14 @@
+start 2026-12-19T12:32:51+00:00
+== rv-wp13 PYTHONHASHSEED=0
+wp13-rv test_hollow_aliens rc=1 233s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/123251_17849_test_hollow_aliens.log
+== rv-wp13-base PYTHONHASHSEED=0
+wp13-rv test_hollow_aliens rc=1 217s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/123644_18865_test_hollow_aliens.log
+== rv-wp13 PYTHONHASHSEED=1
+wp13-rv test_hollow_aliens rc=0 138s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/124021_20313_test_hollow_aliens.log
+== rv-wp13-base PYTHONHASHSEED=1
+wp13-rv test_hollow_aliens rc=1 210s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/124239_21647_test_hollow_aliens.log
+== rv-wp13 PYTHONHASHSEED=2
+wp13-rv test_hollow_aliens rc=1 164s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/124609_23618_test_hollow_aliens.log
+== rv-wp13-base PYTHONHASHSEED=2
+wp13-rv test_hollow_aliens rc=1 172s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/124853_25091_test_hollow_aliens.log
+done 2026-12-19T12:51:45+00:00

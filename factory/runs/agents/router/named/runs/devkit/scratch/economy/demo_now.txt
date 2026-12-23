@@ -1,0 +1,191 @@
+== flows: one bench, two women, one game hour
+  lines: torque 0.578 rhythm 0.699 heat[2] 0.984 water 0.508; bank[2] 1.000 (full)
+  sat {'salt': 1.0, 'water': 1.0, 'torque': 1.0}, mx 1.0181, power factor 1.000 -> rate 1.0181; working units (tone) 1.880
+  ok   rate = min(sat) x power factor x mult = 1 x 1.000 x 1.0181 = 1.0181 (ECO.rate 1.0181)
+  ok   silk: 0.5 x units 1.880 x rate 1.0181 = 0.9570 a gh (made 0.9595; the tray holds {'silk': 0.521506})
+  ok   salt: 0.1 x units 1.880 = 0.1880 a gh, whatever the rate (used 0.1880)
+  water used by the whole hive: 0.936 a gh (the bench 0.2 x 1.880, the Lung 0.05 x 4, 12 women drinking 0.03)
+  power it draws: 0.01 pu x 2 women + 0.004 idle = 0.024 pu (a lumen cell is 0.05 pu-gh: 0.48 cells a gh)
+  ok   her strain: +0.02 a gh by the row - 0.2 a day mended by the beat (med_drift False) = +0.01167 (+0.01167)
+  ok   a faulted bench: mx 1.0181 x 0.5 clamped to 0.60 (never under 0.6)
+== bg: one 1200 s step = 1200 steps of 1 s (U8)
+  ok   strain 0.580000 = 0.580000 (0.1 + 0.02 x 24 gh)
+== equal: a game day at 1 s, 20 s and 120 s beats (the gate's EQ measures and tolerances)
+  fed      near   silk +23.109 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.34960 (1.07 s CPU)
+  fed      far    silk +23.110 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.35002 (0.10 s CPU)
+  fed      remote silk +23.115 (spilled 0.00) salt 4.360 water 0.5439 pneuma 1.0000 strain 0.35001 (0.04 s CPU)
+  ok   fed: near = far at the day's end; worst med.e1_10.strain 0.3496 vs 0.35; line.heat.0 0.9999 vs 1
+  ok   fed: near = far every 120 s along the day; worst stock 0.04 of its 15 %
+  ok   fed: near = remote at the day's end; worst stock.silk 36.71 vs 36.72; med.e1_10.strain 0.3496 vs 0.35
+  ok   fed: near = remote every 120 s along the day; worst stock 0.04 of its 15 %
+  starving near   silk +33.759 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9357 strain 0.10361 (1.06 s CPU)
+  starving far    silk +33.865 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9440 strain 0.10463 (0.08 s CPU)
+  starving remote silk +33.881 (spilled 0.00) salt 0.000 water 0.1500 pneuma 0.9520 strain 0.10461 (0.04 s CPU)
+  ok   starving: near = far at the day's end; worst line.pneuma 0.9357 vs 0.944; med.e1_14.strain 0.1029 vs 0.1046
+  ok   starving: near = far every 120 s along the day; worst stock 0.06 of its 15 %
+  ok   starving: near = remote at the day's end; worst line.pneuma 0.9357 vs 0.952; stock.silk 58.57 vs 58.69
+  ok   starving: near = remote every 120 s along the day; worst stock 0.06 of its 15 %
+== watched: her tick in the world = her bg out of it (6 game hours)
+  out of the world (0 in it): silk +5.671 strain 0.13790 pneuma 1.0000 salt 6.744
+  in  of the world (2 in it): silk +5.671 strain 0.13970 pneuma 1.0000 salt 6.744
+  ok   the same life, seen or not: silk 5.671 / 5.671, strain 0.1379 / 0.1397
+== starve: what stops it, how softly, and that nobody is harmed by it
+  ok   no salt: silk 0.000 a gh (fed: 0.959), sat {'salt': 0.0, 'water': 1.0, 'torque': 1.0} - the bench is on, she only sits (strain 0.0900 -> 0.0733)
+  ok   both Stairs stopped: torque 0.078 < 0.3 -> sat.torque 0.0, silk 0.000 a gh; the fallback flags ['trays', 'wheel']
+  ok   the spool stands: no salt is eaten either (eco_units gives 0; by the row alone the settle would take on: 0.226 in 1.2 gh)
+  ok   started again: silk back to 0.959 a gh within 2 gh
+  ok   one woman at her stop: silk 0.482 a gh of 0.959, salt 0.1880 eaten of 0.3760, her strain 0.7467 -> 0.7300
+== power: the bands on its deck (its row: shed 2; a hive whose doctrine wants it sheds it one band later)
+  bank 0.80 full    (harvest): eff_shed 2, rate 1.018, idle False held 2 -> 2 after 10 clock s
+  ok   a bank of 0.80 reads full
+  bank 0.45 dim     (harvest): eff_shed 2, rate 0.763, idle False held 2 -> 2 after 10 clock s
+  ok   a bank of 0.45 reads dim
+  ok   DIM: rate = bank / 0.6 x mx = 0.764
+  bank 0.22 shed    (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 2 after 10 clock s
+  ok   a bank of 0.22 reads shed
+  ok   SHED with eff_shed 2: it idles (rate 0) and she stays
+  bank 0.22 shed    (labor): eff_shed 3, rate 0.373, idle False held 2 -> 2 after 10 clock s
+  ok   a bank of 0.22 reads shed
+  ok   SHED with eff_shed 3 (labor wants it): it runs on at bank / 0.6
+  bank 0.10 release (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 0 after 10 clock s
+  ok   a bank of 0.10 reads release
+  ok   RELEASE: its women are let go (own shed 2 <= 4; one device a clock second in RELEASE)
+  bank 0.02 failed  (harvest): eff_shed 2, rate 0.000, idle True  held 2 -> 0 after 10 clock s
+  ok   a bank of 0.02 reads failed
+  ok   FAILED: its women are let go (own shed 2 <= 4; one device a clock second in RELEASE)
+== sabotage: the row's effects through the economy, their tags, the hive's repair
+  halt -> stop tags ['deck:2', 'stock:silk', 'line:pneuma', 'line:heat']
+  ok   halted: nothing made, the shortfall is the player's work (tag stock:silk by 'p') - past its half hour, it stands
+  ok   the player's hand restarts nothing
+  ok   a Wright's does (chores.do -> ECO.resume)
+  ok   1.2 gh later the tag has lapsed and it makes 0.963 a gh again
+  ok   wedge -> jam: dev.jam and st.on False; the row's `restart` is closed, `unjam` is open
+  ok   unjam undoes it
+  ok   pinch -> line_zero:pneuma@dev:4, tags ['line:pneuma', 'deck:2']: the bench's own 0.0578 a gh is off (the hive +0.1440, before +0.2018), the cord goes on
+  ok   a Wright's service (ECO.mend) lifts it
+== loot: a tray, and what the care reserve keeps back
+  tray {'silk': 4.0}; put again 2.0 -> 0.00 goes in, the rest is spilled {'haem': 2.0, 'ichor': 100.0, 'silk': 2.0025}
+  ok   take:tray gives whole units ([{'k': 'neural_silk', 'n': 4}]), leaves {'silk': 0.0} and tags stock:silk for a game day
+  ok   the care reserve is 1.20 cells: with 1 in the hive a take is refused ('reserve'), with 5 it gives [{'k': 'lumen_cell', 'n': 3}]
+== chores: the row's jobs and the generic ones, read by the castes' own index (chores.py)
+  restart  by wright        w 1.25 dur  4.0 s needs {}                             fn restart  unseen 3.0 gh
+  unjam    by wright        w 1.60 dur  5.0 s needs {}                             fn unjam    unseen 2.0 gh
+  string   by wright        w 0.90 dur  6.0 s needs {'resin': 1}                   fn string   unseen 2.0 gh
+  repair   by wright        w 1.30 dur  6.0 s needs {'clotsilk': 1, 'plates': 1}   fn repair   unseen 1.0 gh
+  regrow   by wright        w 1.20 dur 20.0 s needs {'bloom': 1, 'clotsilk': 2}    fn regrow   unseen 2.0 gh
+  service  by wright        w 0.50 dur  6.0 s needs {}                             fn service  unseen 4.0 gh
+  collect  by drone/wright  w 0.90 dur  4.0 s needs {}                             fn collect  unseen None gh
+  ok   its own three, then repair, regrow, service (it has a sabotage verb) and collect (it has a tray)
+  ok   nothing is open at a sound bench
+  ok   halted: `restart` is open
+  ok   4.8 gh later still halted: no Wright lives in this hive
+  ok   with a Wright in the hive and nobody near: the hive's own hand restarted it
+  ok   the last reeds wind 0.8 of a cord (0.800), then nothing is made and no salt is eaten; `string` is open
+  ok   new reeds fitted unseen: resin 4.0 -> 3.0, reeds 1.00
+  ok   test_hollow_castes2.kind_chores('demo'): 52 checks, 0 failed []
+== cantor: the need draws a woman to the bench, its gate, her session's end, her exit
+  alloc reads: main product 'silk', session session cap 30.0 gh min 2.0 gh, wantable True
+  ok   within 4.4 gh the two rested women sit at the bench (['e4_12', 'e4_11']), the tired one does not
+  her session ends at +30.0 gh (cap_h)
+  ok   strain 0.58 >= 0.55: her exit rule moves her to cradle in 1.2 gh
+  ok   session_done notes best: {'best': 'demo'}
+== twin: halting the bench harms nobody, anywhere in the hive
+  ok   nothing worse in the halted twin (0 differences); strain 0.0233 -> base 0.0933, halted 0.0000
+== own: kinds_demo.py (a kind's tests/kinds/<key>.py) on the runner's library
+  ok   cord a game hour: got 1, want 1 (off by +0, allowed 0.02)
+  ok   salt a game hour: got 0.2, want 0.2 (off by +1.388e-16, allowed 0.004)
+  ok   torque under 0.3: no cord
+  ok   DIM: the bank's share of the cord: got 0.75, want 0.75 (off by +0, allowed 0.015)
+  ok   no reeds left: `string` is open (['string'])
+  ok   no reeds left: `string` is open (['string'])
+  ok   the last reeds wind 4 cords in one step: got 4, want 4 (off by +0, allowed 0.08)
+  ok   ... and in 1200: got 4, want 4 (off by +0, allowed 0.004)
+  ok   a Wright strings it for one resin; the player does not
+  ok   halted for six game hours her strain is no higher: 0.0000, running 0.1417
+== runner: test_hollow_kind.py's checks of the row and the class
+
+== demo (seed 566643409)
+ok   U1   its own class is registered: dev_demo.Demo (the row's module: dev_demo)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['reed', 'run', 'tray']
+skip U1   hive_gen2 places no demo: only a plain spec was tried
+ok   U2   med.strain moved +0.0200 a gh (the mean of 2 women); the row says +0.0200 (off by +0.0000, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 2 women live two game days at scale 20 (48 gh in it, let out 2 times, put back 2 times)
+ok   U3   every cap holds at its peak (med.strain 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U5   it makes silk: 1.896 in 2 game hours
+ok   U5   its tray holds 1.896 of silk (at most 4)
+ok   U5   silk goes out as 'neural_silk', a thing of the game
+ok   U5   and nothing of it is lost or made on the way home: 9.8959 before, 9.8959 after; the bank 8.000 -> 9.000
+ok   U5   the ledger counts 1.0000 of it made, and 1.0000 came home
+ok   U5   the 1 whole units of its tray have left it
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 22 numbers, 6 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 24 numbers, 0 of them moved
+ok   U9   29.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (2 out; with the framework's 1 and 1)
+ok   U-E  heat: 0.04 a game hour; the row says 0.02 x 2 (a place)
+ok   U-E  pneuma: 0.06 a game hour; the row says 0.03 x 2 (a place)
+ok   U-E  silk: 1 a game hour; the row says 0.5 x 2 (a place)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): pneuma 0.045, silk 0.75
+ok   U-E  on a SHED deck it makes x 0.367 (the bank over 0.6): pneuma 0.022, silk 0.3667
+ok   U-E  it eats 0.2 of salt a game hour; the row says 0.1 x 2
+ok   U-E  with half the salt it needs it makes half (pneuma 0.0306, silk 0.5)
+ok   U-E  with torque at 0.15, under the 0.30 it needs, it makes pneuma 0, silk 0
+ok   U-E  it takes 0.4 of water a game hour (what the women drink left out); the row says 0.2 x 2
+ok   U-E  with the cisterns down to their reserve it makes pneuma 0, silk 0
+ok   U-E  stopped at med.strain >= 0.6, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-C  chores in a factory hive: collect, regrow, repair, restart, service, string, unjam
+ok   U-C  collect: not to be done at a machine just made
+ok   U-C  collect: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  collect: done by a drone: hive.devices.h1:demo:1.tray.silk 4 -> 0; hive.eco.logi.gullet[1].n.silk (new) 4.0; hive.eco.stats.chores (new) {"collect": 1}
+ok   U-C  collect: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:demo:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:demo:1.st.gr (new) 0.0; hive.eco.logi.dirty (new) true
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:demo:1.fault true -> false; hive.devices.h1:demo:1.fault_t (gone) 5000.0; hive.devices.h1:demo:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:demo:1.proc.stopped (gone) true; hive.devices.h1:demo:1.st.on false -> true; hive.eco.stats.chores (new) {"restart": 1}
+ok   U-C  restart: closed when it is done
+ok   U-C  restart: out of sight the hive does it itself after 3 game hours
+ok   U-C  restart: left to the caste while somebody could see it
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:demo:1.p_low true -> false; hive.eco.stats.chores (new) {"service": 1}
+ok   U-C  service: closed when it is done
+ok   U-C  service: out of sight the hive does it itself after 4 game hours
+ok   U-C  service: left to the caste while somebody could see it
+ok   U-C  string: not to be done at a machine just made
+ok   U-C  string: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  string: not without its 1 of resin, and nothing is spent
+ok   U-C  string: done by a wright: hive.devices.h1:demo:1.proc.reed (new) 1.0; hive.devices.h1:demo:1.st.reed 0.249999 -> 1; hive.eco.logi.dirty (new) true
+ok   U-C  string: spends exactly 1 resin
+ok   U-C  string: closed when it is done
+ok   U-C  string: out of sight the hive does it itself after 2 game hours
+ok   U-C  string: left to the caste while somebody could see it
+ok   U-C  unjam: not to be done at a machine just made
+ok   U-C  unjam: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  unjam: done by a wright: hive.devices.h1:demo:1.jam (gone) true; hive.devices.h1:demo:1.proc.stopped (gone) true; hive.devices.h1:demo:1.st.on false -> true
+ok   U-C  unjam: closed when it is done
+ok   U-C  unjam: out of sight the hive does it itself after 2 game hours
+ok   U-C  unjam: left to the caste while somebody could see it
+  ok   79 of the runner's lines ok, 0 failed, 1 skipped
+  ok   no error was reported by the engine
+
+ALL OK  (6.5 s CPU)

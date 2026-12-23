@@ -1,0 +1,19 @@
+# hrun halls-b browser 500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/great.mjs --world /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/wLH --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/i2 --shots sang_door,sang_long,sang_cat,sang_north,sang_vert,sang_west --size 960x540
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T10:15:21+00:00
+# start 2026-12-23T10:15:21+00:00 on browser1
+5.1s error: Failed to load resource: the server responded with a status of 404 (Not Found)
+6.4s warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+7.8s warning: [.WebGL-0x1304003b7200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+35.6s ready {"t":{"textures":3132,"env":3394,"meshed":26720,"hub":33962},"cached":0,"faces":0,"hubErr":null,"halls":{"halls":{"sanguine":{"draws":36,"tris":127790,"verts":14425,"inst":973,"dropped":134,"why":{"1":73,"3":17,"4":36,"5":2,"7":6},"ms":1006}},"draws":36,"tris":127790,"verts":14425,"ms":{"build":1005.2999999988824,"frame":40.01690640628155,"most":72}},"buildMs":1035}
+35.7s error: Failed to load resource: the server responded with a status of 404 (Not Found)
+94.9s sang_door {"lum":{"mean":0.079,"black":0.28,"bright":0.013},"calls":242,"tris":581477,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":12,"tris":150355,"verts":68462},"programs":57,"stepMs":23.54,"hallMs":0.005,"renderMs":58014}
+95.1s warning: [.WebGL-0x1304003b7200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+95.1s warning: [.WebGL-0x1304003b7200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+99.6s sang_long {"lum":{"mean":0.094,"black":0.22,"bright":0.012},"calls":289,"tris":601895,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":13,"tris":150357,"verts":68466},"programs":58,"stepMs":14.69,"hallMs":0.007,"renderMs":3776}
+99.7s warning: [.WebGL-0x1304003b7200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+105.8s sang_cat {"lum":{"mean":0.083,"black":0.27,"bright":0.007},"calls":272,"tris":592653,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":13,"tris":150357,"verts":68466},"programs":58,"stepMs":12.89,"hallMs":0.003,"renderMs":4991}
+108.2s sang_north {"lum":{"mean":0.093,"black":0.24,"bright":0.012},"calls":236,"tris":594031,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":11,"tris":147623,"verts":66906},"programs":58,"stepMs":10.68,"hallMs":0,"renderMs":1772}
+114.5s sang_vert {"lum":{"mean":0.111,"black":0.2,"bright":0.017},"calls":263,"tris":618913,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":15,"tris":151127,"verts":68938},"programs":58,"stepMs":8.39,"hallMs":0.003,"renderMs":5578}
+118.5s sang_west {"lum":{"mean":0.092,"black":0.23,"bright":0.01},"calls":267,"tris":615259,"halls":{"draws":36,"tris":127790,"verts":14425},"cond":{"draws":15,"tris":151209,"verts":69448},"programs":58,"stepMs":4.13,"hallMs":0.037,"renderMs":3573}
+118.6s final {"programs":58,"names":"                                                         ","geos":272,"errors":[],"stats":{"halls":{"sanguine":{"draws":36,"tris":127790,"verts":14425,"inst":973,"dropped":134,"why":{"1":73,"3":17,"4":36,"5":2,"7":6},"ms":1006}},"draws":36,"tris":127790,"verts":14425,"ms":{"build":1005.2999999988824,"frame":0.05569613159414536,"most":72}}}
+# rc=0  121s (after 0s in the queue)

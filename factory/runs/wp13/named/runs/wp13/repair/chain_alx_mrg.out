@@ -1,0 +1,6 @@
+hash 2 mrg sample 1
+wp13-alx-mrg test_hollow_aliens rc=1 359s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-alx-mrg/logs/042357_28028_test_hollow_aliens.log
+    FAIL she is in the cradle at the end - or, someone else put in it first, wherever there was room (None, after None ticks)
+    FAIL the order is done with
+    FAIL off the tether once put in
+hash 2 mrg sample 2

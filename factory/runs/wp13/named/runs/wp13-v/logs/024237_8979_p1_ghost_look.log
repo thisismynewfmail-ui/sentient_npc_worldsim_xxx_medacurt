@@ -1,0 +1,9 @@
+# hrun wp13-v light 120 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/verify2/p1_ghost_look.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  start 2026-12-19T02:42:37+00:00
+a_heal : {'put': None, 'look_before': True, 'err': None, 'occ': [None], 'looks': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:42962'], 'state_lk': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:42962'], 'ghost': True}
+a2_heal_gone : {'occ': [None], 'looks': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:17527'], 'state_lk': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:17527'], 'ghost': True}
+b_bare_occ_write : {'occ': [None], 'looks': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:90960'], 'state_lk': ['a:f9dfca:624028:3:e070a0:2:3a4a3a:1:6a4a2a:167:0:90960'], 'ghost': True}
+c_background_work_one : no background.work_one on this tree
+d_devices_work : {'occ': [None], 'looks': [None], 'state_lk': [None], 'ghost': False}
+GHOSTS: ['a2_heal_gone', 'a_heal', 'b_bare_occ_write']
+# rc=0  1s

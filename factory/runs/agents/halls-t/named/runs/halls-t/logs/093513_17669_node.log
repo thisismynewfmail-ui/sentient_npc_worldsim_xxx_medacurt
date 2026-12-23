@@ -1,0 +1,10 @@
+# hrun halls-t browser 400 :: node tools/hollow_halls_gallery.mjs --halls sanguine --size medium --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/first --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cache
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T09:35:14+00:00
+# start 2026-12-23T09:48:00+00:00 on browser3
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/first
+the drawn hive: medium harvest 1234 (dump 12.36 s), architecture: none; 2 shots
+deck2_hall_sanguine  39.55s  luma 0.064 (0.01..0.21)  110 draws 448k tris
+deck2_corner_sanguine  13.14s  luma 0.065 (0.01..0.21)  153 draws 491k tris
+2 of 2 shots, mean luma 0.065, 58 programs (over 32), 0 browser errors, 0 shader errors; 94.17 s (first shot at 80.56 s): {"dump":12.36,"browser":2.86,"init":24.39,"first":80.56,"sheets":0.12,"all":94.17}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/first/sheet_deck2.jpg
+# rc=2  95s (after 766s in the queue)

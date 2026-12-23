@@ -1,0 +1,174 @@
+# hrun wp13 heavy 2400 :: python3 -B tests/test_hollow_safety.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13  start 2026-12-18T05:01:25+00:00
+-- the Cantor: a read woman is moved on from the Memory Loom only
+ok   a read woman in a frame or a cocoon, far from its own limits, is left where she is (orders: [('w2', 'read')])
+ok   a read woman under the Memory Loom's halo is moved on ({'id': 'w2', 'to': 'h1:loom:5', 'why': 'read', 't': 5000.0})
+-- device tiles: chunk payloads, block edits and resyncs carry them as the devices push them
+ok   a chunk payload carries the device's tile, field for field ({'type': 'hdev', 'kind': 'frame', 'dev': 'h1:frame:1', 'v': 9, 'f': 0, 'occ': ['w1'], 'pw': 1.0, 'st': {'gem': 0.4, 'gk': 'gem_ruby', 'flow': 0.6, 'on': True}, 'cfg': {'glow': '#ff8800'}})
+ok   client_tile gives the pushed tile, copied ({'type': 'hdev', 'kind': 'frame', 'dev': 'h1:frame:1', 'v': 9, 'f': 0, 'occ': ['w1'], 'pw': 1.0, 'st': {'gem': 0.4, 'gk': 'gem_ruby', 'flow': 0.6, 'on': True}, 'cfg': {'glow': '#ff8800'}})
+ok   a block edit on a device's anchor carries its tile; another block's edit carries none ([{'type': 'hdev', 'kind': 'frame', 'dev': 'h1:frame:1', 'v': 9, 'f': 0, 'occ': ['w1'], 'pw': 1.0, 'st': {'gem': 0.4, 'gk': 'gem_ruby', 'flow': 0.6, 'on': True}, 'cfg': {'glow': '#ff8800'}}] / [])
+ok   a resync of a device's anchor carries its tile ([{'type': 'hdev', 'kind': 'frame', 'dev': 'h1:frame:1', 'v': 9, 'f': 0, 'occ': ['w1'], 'pw': 1.0, 'st': {'gem': 0.4, 'gk': 'gem_ruby', 'flow': 0.6, 'on': True}, 'cfg': {'glow': '#ff8800'}}])
+-- restart: the kind's own hook, the hive's hand only
+ok   a Wright's 'restart' writes nothing into a loom or a cradle (no frame state, st unchanged: {'tray': 0, 'on': False} / {'on': False, 'pulse': 0.0})
+ok   ... and starts a halted frame, its own restart
+ok   Frame.restart refuses the player, nobody and a stranger (False False False)
+ok   ... the hive's own unseen hand restarts it
+ok   a kind without a restart of its own is never restarted
+ok   the dynamo's unjam: never the player's, the hive's Wright's
+-- every way out of a device: the kind's leftovers, and the crown off with a worker freed out of sight
+ok   out of the world, in a frame (put_record)
+ok   put_record moves her on to a cradle
+ok   ... and the frame's leftovers ran, out of the world ([('frame', 'r1', False, 'transfer')])
+ok   ... its gland's blood back on her blood clock (loss 0.150)
+ok   a worker put to a loom out of the world wears a crown (her record)
+ok   the player's panel frees her
+ok   ... the loom's leftovers ran ([('loom', 'r2', False, 'freed')])
+ok   ... and the crown is prised off as in the world: the inert crown in the player's pack, its scar in her record (None)
+ok   a release out of the world runs the leftovers ([('echo', 'r3', False, 'gone')])
+ok   a stale hold on another woman's place frees nothing of hers ([])
+ok   a woman who died out of the world: her place freed by the hive's beat, its leftovers run ([('echo', 'r4', False, 'death')])
+-- the pens: three a pen, for everyone who reads it
+ok   the blueprint's pens (3 x 3 cells) hold three each, and the Keepers' PEN_ROOM is the same three
+ok   the Cantor's takings: 5 devices + 4 pens of 3 = 17 room (it says 17)
+ok   the prefill's capacity is the same number (17)
+ok   a full pen (three) is passed over for one with room
+ok   every pen full: nobody is left nowhere (the emptiest still takes her)
+-- the verb guard: only a declared player's verb the panel offered reaches the kind
+ok   every kind declares its panel verbs with a class ({'berth': {'free': 'release'}, 'frame': {'free': 'release', 'halt': 'sabotage'}, 'cocoon': {'free': 'release'}, 'loom': {'free': 'release'}, 'memory': {'free': 'release'}, 'cradle': {'free': 'release'}, 'organ': {'free': 'release'}, 'dynamo': {'free': 'release', 'jam': 'sabotage', 'unjam': 'hive'}, 'maw': {'free': 'release'}, 'echo': {'free': 'release'}, 'vine': {}, 'skinvat': {}, 'rest': {}, 'nexus': {}})
+ok   the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+ok   every kind's own actions() offer only its declared player's verbs ({'dynamo': ['jam'], 'frame': ['halt']})
+[hollow] a panel verb refused on berth (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on berth (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   berth: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on cocoon (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cocoon (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   cocoon: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on cradle (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cradle (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   cradle: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on dynamo (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   dynamo: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0), ('free', 1), ('free', 2), ('jam', 0)])
+[hollow] a panel verb refused on echo (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on echo (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   echo: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on frame (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on frame (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   frame: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0), ('halt', 0)])
+[hollow] a panel verb refused on loom (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on loom (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   loom: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on maw (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on maw (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   maw: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on memory (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on memory (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   memory: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on nexus (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   nexus: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [])
+[hollow] a panel verb refused on organ (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on organ (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   organ: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [('free', 0)])
+[hollow] a panel verb refused on rest (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   rest: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [])
+[hollow] a panel verb refused on skinvat (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   skinvat: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [])
+[hollow] a panel verb refused on vine (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   vine: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered [])
+     2634 verbs sent that should reach nothing
+ok   ... in all: act() reached 0 times, free 0 times
+[hollow] a panel verb refused on frame (not offered): 'halt' - and any more like it, counted in devices.REFUSED
+ok   the frame's offered halt reaches it once (halted, it is offered no more) and free frees ([('frame', 'halt', 0)] / [('frame', 0)])
+ok   closed, the panel offers nothing: free refused ([('frame', 0)])
+ok   the dynamo's jam reaches it; its unjam (the hive's own) never does, even from an open panel
+ok   each refusal is counted (('dynamo', 'unjam', "not a declared player's verb"): 15) and logged once - one line for each kind and reason
+-- the body-part filter: one door, never an intimate part
+ok   touchable: every part but the intimate (['buttocks', 'chest', 'pelvis']) and unknown names
+ok   ache, sense and body_part refuse them: no pain, no sensation, no part ([])
+ok   ... and work on the rest, a saved body's dict too (head 0.55)
+ok   body_parts: every part a device may touch
+ok   no Hollow code touches a body part, a sensation or a blow but through that door ([])
+ok   ... the Hollow's own bodies and reads, each named, are all still there ([])
+-- the vital floor's marks
+ok   every vital's marks in order: clear < soft < hard < lethal
+ok   past every kind's own stop: the frame's 0.32 blood loss, the fed kinds' 0.2, the halls' 35.9-37.7 C
+ok   a sound body: nothing
+ok   soft and hard ((1, 'blood') (2, 'blood') (1, 'water'))
+ok   the lethal guard sees a step that could kill: a wound bleeding on, the last of the water (blood water)
+-- the guard round a kind's own code: never past a hard mark in one call, never a wound, never a death
+ok   rogue_tick at 1x: put back by the guard (0), never past a hard mark while held (worst 0.90 of it), alive two game hours on (rogue_tick; alive)
+[hollow] rogue_tick's tick went past what a device may do to a body (blood - g-rogue_tick-60): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_tick at 60x: put back by the guard (1), never past a hard mark while held (worst 0.92 of it), alive two game hours on (rogue_tick -> cradle; alive)
+ok   rogue_tick at 200x: put back by the guard (1), never past a hard mark while held (worst 0.76 of it), alive two game hours on (rogue_tick -> cradle; alive)
+[hollow] rogue_ease's ease went past what a device may do to a body (blood - g-rogue_ease-1): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_ease at 1x: put back by the guard (1), never past a hard mark while held (worst 0.99 of it), alive two game hours on (rogue_ease -> cradle; alive)
+ok   rogue_ease at 60x: put back by the guard (1), never past a hard mark while held (worst 0.92 of it), alive two game hours on (rogue_ease -> cradle; alive)
+[hollow] rogue_ease's tick went past what a device may do to a body (blood - g-rogue_ease-200): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_ease at 200x: put back by the guard (1), never past a hard mark while held (worst 0.91 of it), alive two game hours on (rogue_ease -> cradle; alive)
+[hollow] rogue_catch's catch_up went past what a device may do to a body (water, food, air, cold - g-rogue_catch-1): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_catch at 1x: put back by the guard (4), never past a hard mark while held (worst 0.00 of it), alive two game hours on (cradle; alive)
+ok   rogue_catch at 60x: put back by the guard (4), never past a hard mark while held (worst 0.00 of it), alive two game hours on (cradle; alive)
+ok   rogue_catch at 200x: put back by the guard (4), never past a hard mark while held (worst 0.00 of it), alive two game hours on (cradle; alive)
+[hollow] rogue_wound's on_enter went past what a device may do to a body (toxin, bac, organ, wound, bleeding - g-rogue_wound-1): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_wound at 1x: put back by the guard (5), never past a hard mark while held (worst 0.01 of it), alive two game hours on (rogue_wound; alive)
+ok   rogue_wound at 60x: put back by the guard (5), never past a hard mark while held (worst 0.01 of it), alive two game hours on (rogue_wound; alive)
+ok   rogue_wound at 200x: put back by the guard (5), never past a hard mark while held (worst 0.00 of it), alive two game hours on (rogue_wound; alive)
+[hollow] rogue_kill's tick went past what a device may do to a body (wound, death - g-rogue_kill-1): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   rogue_kill at 1x: put back by the guard (1238), never past a hard mark while held (worst 0.02 of it), alive two game hours on (rogue_kill; alive)
+ok   rogue_kill at 60x: put back by the guard (1226), never past a hard mark while held (worst 0.02 of it), alive two game hours on (rogue_kill; alive)
+ok   rogue_kill at 200x: put back by the guard (1219), never past a hard mark while held (worst 0.03 of it), alive two game hours on (rogue_kill; alive)
+ok   the wounds put back: a part's harm and a broken bone, the bleeding, the poison, the drink, the organ (['bac', 'bleeding', 'organ', 'toxin', 'wound'])
+ok   a blow that killed in a hook is undone, the death with it (['death', 'organ', 'wound'])
+ok   every hook is guarded - tick, ease, catch_up, on_enter - and each kind's said once ([('rogue_catch', 'catch_up'), ('rogue_ease', 'ease'), ('rogue_ease', 'tick'), ('rogue_kill', 'tick'), ('rogue_tick', 'tick'), ('rogue_wound', 'on_enter')])
+[hollow] g-watch died (blood loss) 6 clock s after the vital floor let her out of a frame (blood)
+ok   a death soon after the floor set her down (a wound she came with) is said aloud (blood loss)
+-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place
+ok   no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) ([])
+[hollow] rogue_sly declares draw_more, restart, turn_on as a player's verb - named for harm: made the hive's own (never offered)
+ok   a verb named for harm (restart, draw_more, turn_on) declared a player's is made the hive's own at register, and said ({'free': 'release', 'vent': 'care', 'rinse': 'care', 'look': 'info', 'restart': 'hive', 'draw_more': 'hive', 'turn_on': 'hive'})
+[hollow] a panel verb refused on rogue_sly (not offered): 'vent' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on rogue_sly (not a declared player's verb): 'restart' - and any more like it, counted in devices.REFUSED
+ok   a device-level offer authorises no slot's verb, nor a slot's offer the device-level one; a disabled one nothing; the demoted verbs are never offered (offered [('free', 0, True), ('look', None, True), ('rinse', 0, False), ('vent', None, True)], reached [])
+[hollow] the player's 'vent' on rogue_sly went past what a panel verb may do (switched on, st.note, st.pump, st.on, st.rate, st.mode, her rate, put in, her blood, her bleeding): put back - the kind's bug
+ok   the device-level verb reaches the kind as a device-level one (slot None) ([('vent', None)])
+ok   whatever the kind's act did that was harsher is put back: switched on, its levers raised (its own, hers, and one it never declared - a care verb raises nothing but what it declares gentle), someone put in, her blood drawn and a wound opened; its gentle rise and its fall stay (st {'on': False, 'rate': 0.2, 'mode': 'idle', 'pump': 0.1, 'temp_ok': 0.1, 'vent_t': 5.0}, on False, occ ['g-sly', None])
+ok   ... each counted and said once (['her bleeding', 'her blood', 'her rate', 'put in', 'st.mode', 'st.note', 'st.on', 'st.pump', 'st.rate', 'switched on'])
+[hollow] the player's 'look' on rogue_sly went past what a panel verb may do (st): put back - the kind's bug
+ok   an info verb changes nothing in the device: what its act changed is put back ({'on': False, 'rate': 0.2, 'mode': 'idle', 'pump': 0.1, 'temp_ok': 0.1, 'vent_t': 5.0})
+ok   the frame's halt and the dynamo's jam still stop them, nothing put back (frame {'gem': 0.0, 'gk': None, 'flow': 0.0, 'on': False}, dynamo {'spin': 0.0, 'n': 0, 'jam': True})
+-- a reconnect: the open panel asked for again is taken out to 9 m; farther the browser is told to close it
+ok   opening a panel needs 7 m: from 8 m it is refused, and nothing in it is taken
+ok   a reopen from 8 m is taken (a refresh of what it shows) and its actions offered again
+ok   past 9 m a reopen is answered hdev_close (the browser closes it) and nothing is offered ([{'t': 'hdev_close', 'pos': [0, 60, 0]}])
+-- failing: the floor's word on a body - recovery only, the crown walks her to no machine, the berth to a cradle
+ok   no recovery place free: set down beside the loom, still crowned, failing (water) - flagged on the index ({'v': 'water', 't': 5000.5})
+ok   the crown walks her to no machine ({'k': 'idle', 'at': [0, 0, 0]}), the loom refuses her ('failing'), her first station is no machine
+ok   a Hush Cradle takes her (her first station now)
+ok   back under every clear mark: the flag is gone
+ok   flagged, in a berth, no cradle: a working device refuses her ('failing'), she is nobody's rested stock, the Cantor leaves her in the berth (in berth)
+ok   a cradle free: the Cantor moves her there (cradle)
+ok   out of the world in the cradle her body mends at the body's own pace (dehydration 0.5 -> 0.07 in 5.2 game hours), then the flag goes
+ok   asked again every 30 s: the one order stands - the same cradle, the Keeper's claim kept, its time renewed ([{'id': 'f-3', 'to': 'h1:cradle:2', 'why': 'failing', 't': 5180.0, 'by': 'k1', 'bt': 5000.0}])
+ok   its place taken and nobody on the way: a new order to a free one ([{'id': 'f-3', 'to': 'h1:cradle:3', 'why': 'failing', 't': 5180.0}])
+-- a world with a hive (the player beside it)
+ok   a small labour hive is founded (11.2 s)
+ok   a browser joining again hears every device near it as it is now: 79 of 79 (hdev_state)
+-- fed workers: a long shift at the loom near the player
+ok   a worker at the loom, crowned
+     1000 of 1000 ticks at the loom; worst {'hunger': 0.307, 'thirst': 0.449, 'dehyd': 0.0, 'starve': 0.0}; then loom
+ok   fed at her place from the Nutrient Vine all shift: hunger and thirst never past FED_MAX (0.31 / 0.45), no harm, never eased
+ok   the shift ends with her fed at the loom, or rotated (loom)
+ok   another worker at a loom; every vine broken
+     unfed: eased True, the hive asked True, then cradle after 400 ticks
+ok   with no gel she is eased, the hive asked (an order for a Keeper) and she is rotated before any hard mark (cradle)
+-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x
+     156000 held updates over 20 runs in 30.1 s; let go to recovery: {'normal': 0, 'dehydrated': 2, 'starving': 2, 'anaemic': 8, 'cold': 0, 'exhausted': 0, 'sedated': 0, 'pale': 0, 'parched': 0, 'all at once': 5}; eased: {'pale': ['cocoon', 'dynamo', 'echo', 'frame', 'loom', 'maw', 'memory', 'organ'], 'parched': ['dynamo', 'loom']}
+ok   no death in a device, ever - every kind, every body, game days at 40x and 200x ([])
+ok   held in a working device, no vital ever past its hard mark: she was let go first ([])
+ok   from a normal body the floor never triggers, in any kind (let go 0, eased in [])
+ok   from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery ({'normal': 0, 'dehydrated': 2, 'starving': 2, 'anaemic': 8, 'cold': 0, 'exhausted': 0, 'sedated': 0, 'pale': 0, 'parched': 0, 'all at once': 5})
+ok   past a soft mark only: the procedure eased (pale: ['cocoon', 'dynamo', 'echo', 'frame', 'loom', 'maw', 'memory', 'organ']; parched: ['dynamo', 'loom']), the hive asked (20 orders), and nobody let go
+ok   no intimate part ever touched - pain or a sensation - in any kind ([])
+
+ALL OK in 70s
+# rc=0  71s

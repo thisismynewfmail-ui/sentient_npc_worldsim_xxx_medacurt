@@ -1,0 +1,5 @@
+halls-b node rc=0 121s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/101521_32668_node.log
+
+real	2m1.632s
+user	0m1.166s
+sys	0m0.445s

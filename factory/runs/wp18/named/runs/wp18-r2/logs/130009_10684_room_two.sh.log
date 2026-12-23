@@ -1,0 +1,48 @@
+# hrun wp18-r2 timed 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/room_two.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T13:00:09+00:00
+# start 2026-12-23T13:00:09+00:00 on heavy01
+== fa
+ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+ok   the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([]; [])
+MIN 1.5 1.92 relive {'in': 0.0611, 'seated': 0.0566, 'out/next': 0.0716}
+MIN 1.5 1.92 plead {'in': 0.0598, 'seated': 0.0436, 'out/next': 0.0855}
+MIN 1.6 1.85 panic {'in': 0.031, 'seated': 0.0269, 'out/next': 0.0688}
+MIN 1.6 1.85 shield {'in': 0.0614, 'seated': 0.0564, 'out/next': 0.1393}
+MIN 1.67 1.8 despair {'in': 0.0614, 'seated': 0.0657, 'out/next': 0.0678}
+MIN 1.67 1.8 drift {'in': 0.0524, 'seated': 0.0359, 'out/next': 0.1017}
+ROOM in 1.72 1.72 plead beside [0.0181, [0.12, 1.31, 0.68], [0.01, 1.59, 0.42], [0.02, 0.75, 0.66]]
+ROOM seated 1.72 1.72 plead beside [0.0037, [0.12, 1.31, 0.68], [0.01, 1.58, 0.42], [0.02, 0.74, 0.67]]
+ROOM out/next 1.72 1.72 plead beside [0.014, [0.12, 1.31, 0.68], [0, 1.59, 0.42], [0, 0.75, 0.66]]
+MIN 1.72 1.72 plead {'in': 0.0181, 'seated': 0.0037, 'out/next': 0.014}
+ROOM seated 1.72 1.72 terror before [0.0115, [0.12, 1.31, 0.68], [0.01, 1.59, 0.42], [0.01, 0.75, 0.66]]
+ROOM out/next 1.72 1.72 terror before [0.0031, [-0.12, 1.31, 0.69], [-0.01, 1.58, 0.43], [-0.01, 0.74, 0.67]]
+MIN 1.72 1.72 terror {'in': 0.0235, 'seated': 0.0115, 'out/next': 0.0031}
+MIN 1.8 1.67 shield {'in': 0.0614, 'seated': 0.1218, 'out/next': 0.0648}
+MIN 1.8 1.67 relive {'in': 0.0614, 'seated': 0.0752, 'out/next': 0.031}
+MIN 1.85 1.6 drift {'in': 0.0614, 'seated': 0.1258, 'out/next': 0.0383}
+MIN 1.85 1.6 panic {'in': 0.0614, 'seated': 0.069, 'out/next': 0.0252}
+MIN 1.92 1.5 terror {'in': 0.0614, 'seated': 0.1202, 'out/next': 0.0541}
+MIN 1.92 1.5 despair {'in': 0.0614, 'seated': 0.1423, 'out/next': 0.0923}
+FAIL ... and the halo touches none of the loom's own bones, at rest, coming down onto her, round her head and rising again (metres of room, and whose: the least [(0.003, 1.72, 1.72, 'terror'), (0.004, 1.72, 1.72, 'plead')])
+== fb
+ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+ok   the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([]; [])
+MIN 1.5 1.92 relive {'in': 0.0614, 'seated': 0.0713, 'out/next': 0.0716}
+MIN 1.5 1.92 plead {'in': 0.0613, 'seated': 0.0595, 'out/next': 0.0939}
+MIN 1.6 1.85 panic {'in': 0.0516, 'seated': 0.045, 'out/next': 0.0521}
+MIN 1.6 1.85 shield {'in': 0.0614, 'seated': 0.0663, 'out/next': 0.132}
+MIN 1.67 1.8 despair {'in': 0.0614, 'seated': 0.0697, 'out/next': 0.0677}
+MIN 1.67 1.8 drift {'in': 0.0568, 'seated': 0.0562, 'out/next': 0.0886}
+MIN 1.72 1.72 plead {'in': 0.0325, 'seated': 0.0232, 'out/next': 0.0243}
+ROOM seated 1.72 1.72 terror before [0.0091, [0.12, 1.33, 0.71], [0.01, 1.58, 0.42], [0.01, 0.74, 0.67]]
+MIN 1.72 1.72 terror {'in': 0.0354, 'seated': 0.0091, 'out/next': 0.0241}
+MIN 1.8 1.67 shield {'in': 0.0614, 'seated': 0.097, 'out/next': 0.0613}
+MIN 1.8 1.67 relive {'in': 0.0614, 'seated': 0.0656, 'out/next': 0.0343}
+MIN 1.85 1.6 drift {'in': 0.0614, 'seated': 0.1137, 'out/next': 0.0633}
+MIN 1.85 1.6 panic {'in': 0.0614, 'seated': 0.0513, 'out/next': 0.0336}
+MIN 1.92 1.5 terror {'in': 0.0614, 'seated': 0.0878, 'out/next': 0.0591}
+MIN 1.92 1.5 despair {'in': 0.0614, 'seated': 0.1546, 'out/next': 0.1034}
+ok   ... and the halo touches none of the loom's own bones, at rest, coming down onto her, round her head and rising again (metres of room, and whose: the least [(0.009, 1.72, 1.72, 'terror'), (0.023, 1.72, 1.72, 'plead')])
+# rc=0  76s (after 0s in the queue)

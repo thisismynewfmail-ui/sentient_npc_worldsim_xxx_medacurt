@@ -1,0 +1,10 @@
+# hrun halls-a light 200 :: node --import /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl/three_hook.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/shoot.mjs --place /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/hv2/world.bin --data /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/hv2/data.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/t0 --halls sanguine --size 960x540
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T09:43:13+00:00
+# start 2026-12-23T09:43:13+00:00 on light2
+atlas 644 6.4s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 13.6s
+sanguine {"mean":0.065,"p5":0.008,"p50":0.043,"p95":0.204,"sat":0.342,"draws":164,"tris":564453,"programs":57,"ms":[7991,29356],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 58.7s
+# rc=0  60s (after 0s in the queue)

@@ -1,0 +1,64 @@
+# hrun wp18-rv heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/p_mem_room.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T09:05:05+00:00
+# start 2026-12-23T09:08:31+00:00 on heavy01
+blocks type <class 'dict'> [((0, 0, 0), (456, 0)), ((0, 0, 1), (456, 0)), ((0, 0, 2), (456, 0))]
+bp keys ['w', 'd', 'skirt', 'seed', 'doctrine', 'size', 'blocks', 'columns', 'tiles', 'devices', 'pens', 'belts', 'gullet', 'vaults', 'pad', 'gate', 'ramp', 'nexus', 'rest', 'skinvat', 'patrol', 'spawn', 'rooms', 'capacity', 'gallery_cfg', 'anchors']
+spec {'id': 'memory:1', 'kind': 'memory', 'a': [25, -14, 44], 'f': 1, 'slots': 1, 'stand': [25, -14, 43], 'room': 'memory'}
+v2 small harvest 7 ERR KeyError('blocks')
+v2 small study 7 ERR KeyError('blocks')
+v2 medium harvest 7 ERR KeyError('blocks')
+v2 medium study 7 ERR KeyError('blocks')
+v2 large harvest 7 ERR KeyError('blocks')
+v2 large study 7 ERR KeyError('blocks')
+{'_types': 1, 'dynamo': 6, 'cradle': 18, 'memory': 6}
+== memory stands (device frame) {(-1, 0, 0): 6}
+  y+0 z-1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+0 z+0  x-1 {'0': 6} | x+0 {'475': 6} | x+1 {'0': 6}
+  y+0 z+1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+0 z+2  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+1 z-1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+1 z+0  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+1 z+1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+1 z+2  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+2 z-1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+2 z+0  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+2 z+1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+2 z+2  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+3 z-1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+3 z+0  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+3 z+1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+3 z+2  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+4 z-1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+4 z+0  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+4 z+1  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+  y+4 z+2  x-1 {'0': 6} | x+0 {'0': 6} | x+1 {'0': 6}
+== cradle stands (device frame) {(0, -5, 0): 18}
+  y-5 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-5 z+0  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-5 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-5 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-4 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-4 z+0  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-4 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-4 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-3 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-3 z+0  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-3 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-3 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-2 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-2 z+0  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-2 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-2 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-1 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-1 z+0  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-1 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y-1 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+0 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+0 z+0  x-1 {'0': 18} | x+0 {'476': 18} | x+1 {'0': 18}
+  y+0 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+0 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+1 z-1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+1 z+0  x-1 {'0': 18} | x+0 {'453': 18} | x+1 {'0': 18}
+  y+1 z+1  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+  y+1 z+2  x-1 {'0': 18} | x+0 {'0': 18} | x+1 {'0': 18}
+# rc=0  32s (after 206s in the queue)

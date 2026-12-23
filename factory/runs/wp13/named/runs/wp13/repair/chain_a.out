@@ -1,0 +1,5 @@
+head 2aecf38
+wp13 test_hollow rc=0 139s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035042_14003_test_hollow.log
+wp13 test_hollow_safety rc=0 64s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035301_16500_test_hollow_safety.log
+wp13 test_hollow_holds rc=0 47s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035405_16674_test_hollow_holds.log
+DONE

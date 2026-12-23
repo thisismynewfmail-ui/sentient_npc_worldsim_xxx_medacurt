@@ -1,0 +1,10 @@
++ fp/halls-a: rc 0, tree 70175c559
++ fp/halls-b: rc 0, tree b55bf527b
++ 25e0d58554e583ff591fbe0499d9eee576f90e7b: rc 0, tree b788ed23e
++ fp/ways3: rc 1, tree c32790ac3
+web/js/hollow/index.js
+Auto-merging web/js/hollow/index.js
+CONFLICT (content): Merge conflict in web/js/hollow/index.js
++ fp/ways1: rc 0, tree 803266fab
++ fp/ways0: rc 0, tree dd145d4bb
+web: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/_web  (commit 32f16d0a8 in /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/objs)

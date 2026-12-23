@@ -1,0 +1,21 @@
+# hrun wp10b-v browser 900 :: python3 -B tests/test_hollow_shaders.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  start 2026-12-19T02:38:17+00:00
+ok   no device shader fails to compile or link (none)
+ok   gl.getError() is 0 after every phase (0)
+ok   nothing about a shader or a program in the console ([])
+ok   every device material and variant makes at most 32 programs (31, over the 14 kinds, the warm-up scene and every part)
+     programs: :8, :2, :1, :5, :3, :2, :1, :2, :1, :1, :2, :2, :1, :8, :8, :8, :8, :8, :8, :1, :5, :5, :2, :1, :1, :1, :1, :1, :1, :1, :1
+ok   the 14 kinds of today build and draw through materials v2, near and far ({'berth': 8, 'frame': 3, 'cocoon': 5, 'loom': 5, 'memory': 3, 'cradle': 1, 'organ': 3, 'dynamo': 3, 'maw': 7, 'echo': 5, 'vine': 3, 'skinvat': 7, 'rest': 3, 'nexus': 4})
+ok   every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; least 641 px)
+     per kind near (pixels covered of 320 x 240, draws, triangles): berth 7187/10/5474, cocoon 4754/5/2958, cradle 641/2/2550, dynamo 59269/6/21312, echo 8705/5/4232, frame 3396/7/5862, loom 3538/5/2634, maw 21299/7/6516, memory 1598/4/2294, nexus 9671/4/2096, organ 3739/3/4744, rest 5129/3/3292, skinvat 6825/12/4836, vine 790/4/2054
+ok   the warm-up scene of every program form compiles with compileAsync (119 objects)
+ok   every part of the library covers pixels with the material it is made for (67 parts; all drawn)
+ok   a glyph plaque draws its own token: two tokens, two pictures; the same token, the same picture ({'lit37': 908, 'lit81': 818, 'diff': 486, 'same': 0})
+ok   a vessel's fluid shows nothing above its level ({'full': 990, 'low': 329})
+ok   a coral shows only what has grown ({'grown': 255, 'young': 65})
+ok   a stand-in's face darkens the front of her head ({'plain': 654111, 'afraid': 623990})
+ok   a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m wide, and it shows (pixel sums {'max': 167781, 'huge': 167781, 'none': 46320, 'diff': 0})
+     (skipped by name: the world's terrain shader with the living-hall uniforms - WP-25's world.js)
+
+ALL OK in 5 s
+# rc=0  5s

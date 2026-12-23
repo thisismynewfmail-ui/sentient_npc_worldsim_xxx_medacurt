@@ -1,0 +1,7 @@
+# hrun halls-a light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/w.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt  root /home/user/sentient_npc_worldsim_xxx_medacurt  queued 2026-12-23T13:17:00+00:00
+# start 2026-12-23T13:17:44+00:00 on light1
+== full3 wy3 hvm --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --ways 15 --size 960x540 --frames 220
+atlas 764 22.1s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 45.4s

@@ -1,0 +1,7 @@
+# hrun wp10b-v browser 1500 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/toolsD/parts_gallery.mjs --wt /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/patched_lod --out /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_patchedLod --sheets seats,hall,mats --times 3.1 --port 8875
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp10b  start 2026-12-19T02:48:13+00:00
+seats 3.1 {"cells":8,"programs":1,"shaderErrs":[],"glError":0,"tris":52462,"calls":28,"ms":596,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_patchedLod/seats_t3_1.png"} 596ms
+hall 3.1 {"cells":1,"programs":10,"shaderErrs":[],"glError":0,"tris":619796,"calls":193,"ms":1461,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_patchedLod/hall_t3_1.png"} 1461ms
+mats 3.1 {"cells":8,"programs":10,"shaderErrs":[],"glError":0,"tris":35384,"calls":34,"ms":254,"file":"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/verify/sheets_patchedLod/mats_t3_1.png"} 254ms
+console problems: none
+# rc=0  2s

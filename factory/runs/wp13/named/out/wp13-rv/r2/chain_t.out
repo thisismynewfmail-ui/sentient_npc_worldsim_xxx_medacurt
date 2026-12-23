@@ -1,0 +1,17 @@
+load 42.00
+wp13-rv test_hollow_registry rc=1 16s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101628_12939_test_hollow_registry.log
+load 41.94
+wp13-rv test_hollow_registry rc=1 19s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101812_5761_test_hollow_registry.log
+load 41.55
+wp13-rv test_hollow_registry rc=1 13s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101831_8854_test_hollow_registry.log
+load 38.78
+wp13-rv test_hollow_economy rc=1 15s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101844_11061_test_hollow_economy.log
+load 37.83
+wp13-rv test_hollow_panel_math rc=1 20s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101859_13746_test_hollow_panel_math.log
+load 40.53
+wp13-rv test_hollow_factory_client rc=1 63s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/101919_17259_test_hollow_factory_client.log
+load 40.73
+wp13-rv test_hollow_background rc=1 131s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/102022_26965_test_hollow_background.log
+load 37.43
+wp13-rv test_hollow_cantor2 rc=1 17s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13-rv/logs/102234_19777_test_hollow_cantor2.log
+donet

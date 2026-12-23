@@ -1,0 +1,109 @@
+# hrun halls-a light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/batch.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/b7a.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T11:28:15+00:00
+# start 2026-12-23T11:55:33+00:00 on light3
+== s8 rk8 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_racks.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --size 960x540
+atlas 696 8.9s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 16.6s
+racks 244
+rk_throat_d2 {"mean":0.052,"p5":0.008,"p50":0.035,"p95":0.153,"sat":0.764,"draws":1084,"tris":1125511,"programs":58,"ms":[11098,41833],"err":0}
+rk_throat_d3 {"mean":0.048,"p5":0.008,"p50":0.031,"p95":0.133,"sat":0.627,"draws":1054,"tris":1081678,"programs":61,"ms":[3156,13174],"err":0}
+rk_sanguine {"mean":0.093,"p5":0.02,"p50":0.071,"p95":0.216,"sat":0.781,"draws":1755,"tris":1456021,"programs":62,"ms":[828,4250],"err":0}
+rk_coil_hall {"mean":0.124,"p5":0.027,"p50":0.094,"p95":0.298,"sat":0.641,"draws":1709,"tris":1377954,"programs":62,"ms":[756,4416],"err":0}
+rk_hub {"mean":0.096,"p5":0.02,"p50":0.071,"p95":0.243,"sat":0.548,"draws":495,"tris":710438,"programs":62,"ms":[654,2109],"err":0}
+rk_night_ward {"mean":0.047,"p5":0.012,"p50":0.035,"p95":0.11,"sat":0.653,"draws":1760,"tris":1418819,"programs":62,"ms":[612,3943],"err":0}
+rk_well_hall {"mean":0.142,"p5":0.031,"p50":0.106,"p95":0.373,"sat":0.624,"draws":2053,"tris":1527546,"programs":62,"ms":[290,3437],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 126.1s
+-- done rc=0
+== s8 rk8own cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_racks4.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --least 0.46 --size 960x540
+atlas 696 7.7s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 10.8s
+racks 244
+rk_throat_d2 {"mean":0.054,"p5":0.008,"p50":0.035,"p95":0.161,"sat":0.765,"draws":1084,"tris":1125511,"programs":58,"ms":[9973,5694],"err":0}
+rk_throat_d3 {"mean":0.05,"p5":0.008,"p50":0.035,"p95":0.137,"sat":0.626,"draws":1054,"tris":1081678,"programs":61,"ms":[2280,3793],"err":0}
+rk_sanguine {"mean":0.093,"p5":0.02,"p50":0.071,"p95":0.216,"sat":0.781,"draws":1755,"tris":1456021,"programs":62,"ms":[535,3245],"err":0}
+rk_night_ward {"mean":0.048,"p5":0.012,"p50":0.039,"p95":0.11,"sat":0.651,"draws":1759,"tris":1418817,"programs":62,"ms":[334,3091],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 57.5s
+-- done rc=0
+== mix mix8 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_racks4.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --size 960x540
+atlas 696 8.2s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 15.7s
+racks 244
+rk_throat_d2 {"mean":0.052,"p5":0.008,"p50":0.035,"p95":0.153,"sat":0.764,"draws":1108,"tris":1266153,"programs":58,"ms":[24214,18468],"err":0}
+rk_throat_d3 {"mean":0.048,"p5":0.008,"p50":0.031,"p95":0.133,"sat":0.627,"draws":1096,"tris":1254818,"programs":61,"ms":[2926,8492],"err":0}
+rk_sanguine {"mean":0.114,"p5":0.024,"p50":0.086,"p95":0.31,"sat":0.76,"draws":1803,"tris":1710489,"programs":62,"ms":[2104,5485],"err":0}
+hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+    at Ci.distanceToSquared (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:40452)
+    at Jh.getPoint (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:516429)
+    at Jh.getPointAt (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:511442)
+    at Jh.getSpacedPoints (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:511604)
+    at curve (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls_core.js:643:12)
+    at rootHall (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls_rooms.js:641:159)
+    at rootHall.next (<anonymous>)
+    at Halls._dress (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls.js:229:12)
+    at _dress.next (<anonymous>)
+    at Halls._make (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls.js:205:29)
+rk_night_ward {"mean":0.061,"p5":0.012,"p50":0.047,"p95":0.145,"sat":0.626,"draws":1791,"tris":1616811,"programs":62,"ms":[1452,4869],"err":0}
+messages: 2 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+---
+hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')
+    at Ci.distanceToSquared (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:40452)
+    at Jh.getPoint (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:516429)
+    at Jh.getPointAt (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:511442)
+    at Jh.getSpacedPoints (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/lib/three.module.min.js:6:511604)
+    at curve (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls_core.js:643:12)
+    at rootHall (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls_rooms.js:641:159)
+    at rootHall.next (<anonymous>)
+    at Halls._dress (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls.js:229:12)
+    at _dress.next (<anonymous>)
+    at Halls._make (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/web_mix/web/js/hollow/halls.js:205:29)
+all 103.5s
+-- done rc=0
+== s7 rk7 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_racks4.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --size 960x540
+atlas 696 11.8s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 19.8s
+racks 244
+rk_throat_d2 {"mean":0.05,"p5":0.008,"p50":0.031,"p95":0.149,"sat":0.764,"draws":1084,"tris":1125511,"programs":58,"ms":[10645,32343],"err":0}
+rk_throat_d3 {"mean":0.046,"p5":0.008,"p50":0.031,"p95":0.129,"sat":0.632,"draws":1054,"tris":1081678,"programs":61,"ms":[1989,7406],"err":0}
+rk_sanguine {"mean":0.093,"p5":0.02,"p50":0.071,"p95":0.212,"sat":0.781,"draws":1755,"tris":1456021,"programs":62,"ms":[751,4836],"err":0}
+rk_night_ward {"mean":0.046,"p5":0.012,"p50":0.035,"p95":0.11,"sat":0.656,"draws":1759,"tris":1418817,"programs":62,"ms":[417,3380],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 97.9s
+-- done rc=0
+== s9 rk9 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_rk9.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --size 960x540
+atlas 696 8.2s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 16.1s
+racks 244
+rk_throat_d2 {"mean":0.054,"p5":0.008,"p50":0.035,"p95":0.157,"sat":0.763,"draws":1084,"tris":1125511,"programs":58,"ms":[10302,43439],"err":0}
+rk_throat_d3 {"mean":0.05,"p5":0.008,"p50":0.035,"p95":0.137,"sat":0.624,"draws":1054,"tris":1081678,"programs":61,"ms":[2446,12732],"err":0}
+rk_sang2 {"mean":0.107,"p5":0.024,"p50":0.075,"p95":0.275,"sat":0.74,"draws":734,"tris":974219,"programs":63,"ms":[805,4400],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 108.5s
+-- done rc=0
+== s9 rk9own cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_rk9b.json --racks /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/racks.json --least 0.5 --size 960x540
+atlas 696 9.4s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 13.9s
+racks 244
+rk_throat_d2 {"mean":0.057,"p5":0.008,"p50":0.035,"p95":0.173,"sat":0.763,"draws":1084,"tris":1125511,"programs":58,"ms":[10622,7116],"err":0}
+rk_sang2 {"mean":0.134,"p5":0.024,"p50":0.082,"p95":0.455,"sat":0.708,"draws":734,"tris":974217,"programs":60,"ms":[1326,3604],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 58.2s
+-- done rc=0
+== s9 stairs9 cap --shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_stairs.json --size 960x540
+atlas 696 9.5s
+THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+open 13.4s
+stair_up {"mean":0.084,"p5":0.008,"p50":0.039,"p95":0.286,"sat":0.693,"draws":362,"tris":989677,"programs":60,"ms":[13616,5952],"err":0}
+stair_down {"mean":0.056,"p5":0.008,"p50":0.039,"p95":0.165,"sat":0.447,"draws":257,"tris":812073,"programs":60,"ms":[1421,2123],"err":0}
+sang_stair {"mean":0.116,"p5":0.02,"p50":0.075,"p95":0.345,"sat":0.744,"draws":271,"tris":788195,"programs":62,"ms":[811,2345],"err":0}
+messages: 1 THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+all 61.5s
+-- done rc=0
+# rc=0  621s (after 1638s in the queue)

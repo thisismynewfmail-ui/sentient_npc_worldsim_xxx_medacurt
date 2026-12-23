@@ -1,0 +1,301 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4092.5
+   ],
+   "yaw": -1.571,
+   "pitch": -0.062,
+   "draws": 110,
+   "tris": 447719,
+   "programs": 56,
+   "luma": {
+    "mean": 0.0646,
+    "p5": 0.012,
+    "p50": 0.043,
+    "p95": 0.212
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 9067,
+    "chunks": 26,
+    "build": 0,
+    "frames": 2724,
+    "draw": 23525,
+    "save": 230
+   },
+   "lowLevel": false,
+   "seconds": 35.55,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_sanguine",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4129.6,
+    40.62,
+    4075.6
+   ],
+   "yaw": -2.78,
+   "pitch": -0.008,
+   "draws": 153,
+   "tris": 491441,
+   "programs": 58,
+   "luma": {
+    "mean": 0.065,
+    "p5": 0.012,
+    "p50": 0.039,
+    "p95": 0.208
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 4106,
+    "chunks": 44,
+    "build": 0,
+    "frames": 743,
+    "draw": 5834,
+    "save": 241
+   },
+   "lowLevel": false,
+   "seconds": 10.93,
+   "over": []
+  },
+  {
+   "name": "deck2_column_in",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "the column landing, looking in",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -0.031,
+   "draws": 223,
+   "tris": 711126,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1044,
+    "p5": 0.02,
+    "p50": 0.059,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 2297,
+    "chunks": 49,
+    "build": 0,
+    "frames": 561,
+    "draw": 4400,
+    "save": 326
+   },
+   "lowLevel": false,
+   "seconds": 7.58,
+   "over": []
+  },
+  {
+   "name": "deck2_column_up",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking up",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": 1.15,
+   "draws": 220,
+   "tris": 725070,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1008,
+    "p5": 0.016,
+    "p50": 0.067,
+    "p95": 0.263
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 3439,
+    "chunks": 85,
+    "build": 0,
+    "frames": 495,
+    "draw": 2533,
+    "save": 294
+   },
+   "lowLevel": false,
+   "seconds": 6.76,
+   "over": []
+  },
+  {
+   "name": "deck2_column_down",
+   "deck": 2,
+   "hall": "column_d2",
+   "title": "looking down",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4092.08,
+    40.62,
+    4090.94
+   ],
+   "yaw": -2.483,
+   "pitch": -1.15,
+   "draws": 208,
+   "tris": 718148,
+   "programs": 59,
+   "luma": {
+    "mean": 0.1061,
+    "p5": 0.012,
+    "p50": 0.051,
+    "p95": 0.459
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 0,
+    "deckVerts": 0,
+    "meshes": 0,
+    "programs": 0,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [],
+   "ms": {
+    "mesh": 0,
+    "chunks": 67,
+    "build": 0,
+    "frames": 345,
+    "draw": 1409,
+    "save": 218
+   },
+   "lowLevel": false,
+   "seconds": 1.97,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 134,
+   "paint": 7090,
+   "world": 8168,
+   "chunks": 602,
+   "conduits": 6684,
+   "halls": 0
+  },
+  "build": {},
+  "parts": []
+ },
+ "timing": {
+  "dump": 0.04,
+  "open": 1.82,
+  "init": 22.69,
+  "first": 60.12,
+  "cpuFirst": 10.23,
+  "sheets": 1.44,
+  "cpu": 15.24,
+  "all": 88.94
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 0,
+ "programs": 59,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.0882
+}

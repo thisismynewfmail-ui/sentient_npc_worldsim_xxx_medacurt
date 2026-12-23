@@ -1,0 +1,4 @@
+# hrun wp13-v light 120 :: python3 -B tests/test_hive_v1_pin.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp13  start 2026-12-19T02:40:42+00:00
+ok   v1 frozen: 34 pinned digests match (build_hive over 2 seeds x 5 doctrines x 3 sizes, compile_hive at 4 rotations)
+# rc=0  2s

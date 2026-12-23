@@ -1,0 +1,241 @@
+# hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/m4.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T13:08:06+00:00
+# start 2026-12-23T13:08:06+00:00 on light5
+ok   the sheet tool takes a folder outside, prints it, and a dry run makes nothing and needs no browser (rc 0 )
+ok   the sheet tool refuses an out folder inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_tree/.halls_probe lies inside the repository (/tmp)
+ok   the sheet tool refuses a cache folder inside the repository (rc 2 hollow_halls_gallery: refused: the cache dir /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_tree/.halls_probe lies inside the repository (/t)
+ok   the sheet tool refuses a folder spelled with '..' inside the repository (rc 2 hollow_halls_gallery: refused: the out dir /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/merged_tree/web/x lies inside the repository (/tmp/claude)
+ok   the sheet tool compares no run with itself (rc 2 hollow_halls_gallery: --compare /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-test-u0yde8ew/sheets is the out dir: its pictures would be dra)
+ok   the sheet tool wants an earlier run to compare with (rc 2 hollow_halls_gallery: --compare /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/halls-t/halls-test-u0yde8ew: no report.json there, it is no out dir of an ea)
+FAIL the dump refuses a folder inside the repository (rc 0 )
+ok   small labor 4242 rot 1: the walkers reach 14689 cells
+ok   small labor 4242 rot 1: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   small labor 4242 rot 1: every stamped device's and console's stand is walked (143)
+ok   small labor 4242 rot 1: every door is gone through (16)
+ok   small labor 4242 rot 1: 128 devices of 48 kinds stand in it, 0 more are planned
+ok   small labor 4242 rot 1: the plan's frame turns every device's place into its world cell
+ok   medium harvest 1234 rot 0: the walkers reach 17956 cells
+ok   medium harvest 1234 rot 0: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   medium harvest 1234 rot 0: every stamped device's and console's stand is walked (206)
+ok   medium harvest 1234 rot 0: every door is gone through (19)
+ok   medium harvest 1234 rot 0: 186 devices of 48 kinds stand in it, 0 more are planned
+ok   medium harvest 1234 rot 0: the plan's frame turns every device's place into its world cell
+ok   large choir 77 rot 2: the walkers reach 18934 cells
+ok   large choir 77 rot 2: every surface lies in its own cell (0.00..0.19 over its floor)
+ok   large choir 77 rot 2: every stamped device's and console's stand is walked (249)
+ok   large choir 77 rot 2: every door is gone through (19)
+ok   large choir 77 rot 2: 228 devices of 48 kinds stand in it, 0 more are planned
+ok   large choir 77 rot 2: the plan's frame turns every device's place into its world cell
+ok   the judge, small rot 1: free: the skin of a wall
+ok   the judge, small rot 1: free: over the headroom
+ok   the judge, small rot 1: free: a seam in the floor
+ok   the judge, small rot 1: free: inside the rock
+ok   the judge, small rot 1: door
+ok   the judge, small rot 1: run
+ok   the judge, small rot 1: tank
+ok   the judge, small rot 1: bud
+ok   the judge, small rot 1: plaque
+ok   the judge, small rot 1: way
+ok   the judge, small rot 1: free: inside another pipe, but told
+ok   the judge, small rot 1: a device in the well is round
+ok   the judge, small rot 1: run: 0.95 m from a capsule line
+ok   the judge, small rot 1: free: 1.5 m from a capsule line
+ok   the judge, small rot 1: way: just inside, beside
+ok   the judge, small rot 1: free: just outside a rack's room, beside
+ok   the judge, small rot 1: way: just inside, under
+ok   the judge, small rot 1: free: just outside a rack's room, under
+ok   the judge, small rot 1: way: just inside, over
+ok   the judge, small rot 1: free: just outside a rack's room, over
+ok   the judge, small rot 1: a ring is round and comes back to where it starts
+ok   the judge, small rot 1: two arcs share a side too short for both
+ok   the judge, small rot 1: a way in the rock is let be
+ok   the judge, small rot 1: a slant way
+ok   the judge, small rot 1: free: a copy past the count
+ok   the judge, small rot 1: free: air in the headroom
+ok   the judge, small rot 1: free: a beam of light the racks go through
+ok   the judge, small rot 1: free: air before a console
+ok   the judge, small rot 1: air in a device
+ok   the judge, small rot 1: sight
+ok   the judge, small rot 1: free: air before a plate
+ok   the judge, small rot 1: free: beside the look at a plate
+ok   the judge, small rot 1: light: a jump in sight
+ok   the judge, small rot 1: free: a jump out of sight
+ok   the judge, small rot 1: light: three turns a second
+ok   the judge, small rot 1: free: a turn in two seconds
+ok   the judge, small rot 1: frame
+ok   the judge, medium rot 0: free: the skin of a wall
+ok   the judge, medium rot 0: free: over the headroom
+ok   the judge, medium rot 0: free: a seam in the floor
+ok   the judge, medium rot 0: free: inside the rock
+ok   the judge, medium rot 0: door
+ok   the judge, medium rot 0: run
+ok   the judge, medium rot 0: tank
+ok   the judge, medium rot 0: bud
+ok   the judge, medium rot 0: plaque
+ok   the judge, medium rot 0: way
+ok   the judge, medium rot 0: free: inside another pipe, but told
+ok   the judge, medium rot 0: a device in the well is round
+ok   the judge, medium rot 0: run: 0.95 m from a capsule line
+ok   the judge, medium rot 0: free: 1.5 m from a capsule line
+ok   the judge, medium rot 0: way: just inside, beside
+ok   the judge, medium rot 0: free: just outside a rack's room, beside
+ok   the judge, medium rot 0: way: just inside, under
+ok   the judge, medium rot 0: free: just outside a rack's room, under
+ok   the judge, medium rot 0: way: just inside, over
+ok   the judge, medium rot 0: free: just outside a rack's room, over
+ok   the judge, medium rot 0: a ring is round and comes back to where it starts
+ok   the judge, medium rot 0: two arcs share a side too short for both
+ok   the judge, medium rot 0: a way in the rock is let be
+ok   the judge, medium rot 0: a slant way
+ok   the judge, medium rot 0: free: a copy past the count
+ok   the judge, medium rot 0: free: air in the headroom
+ok   the judge, medium rot 0: free: a beam of light the racks go through
+ok   the judge, medium rot 0: free: air before a console
+ok   the judge, medium rot 0: air in a device
+ok   the judge, medium rot 0: sight
+ok   the judge, medium rot 0: free: air before a plate
+ok   the judge, medium rot 0: free: beside the look at a plate
+ok   the judge, medium rot 0: light: a jump in sight
+ok   the judge, medium rot 0: free: a jump out of sight
+ok   the judge, medium rot 0: light: three turns a second
+ok   the judge, medium rot 0: free: a turn in two seconds
+ok   the judge, medium rot 0: frame
+ok   the judge, large rot 2: free: the skin of a wall
+ok   the judge, large rot 2: free: over the headroom
+ok   the judge, large rot 2: free: a seam in the floor
+ok   the judge, large rot 2: free: inside the rock
+ok   the judge, large rot 2: door
+ok   the judge, large rot 2: run
+ok   the judge, large rot 2: tank
+ok   the judge, large rot 2: bud
+ok   the judge, large rot 2: plaque
+ok   the judge, large rot 2: way
+ok   the judge, large rot 2: free: inside another pipe, but told
+ok   the judge, large rot 2: a device in the well is round
+ok   the judge, large rot 2: run: 0.95 m from a capsule line
+ok   the judge, large rot 2: free: 1.5 m from a capsule line
+ok   the judge, large rot 2: way: just inside, beside
+ok   the judge, large rot 2: free: just outside a rack's room, beside
+ok   the judge, large rot 2: way: just inside, under
+ok   the judge, large rot 2: free: just outside a rack's room, under
+ok   the judge, large rot 2: way: just inside, over
+ok   the judge, large rot 2: free: just outside a rack's room, over
+ok   the judge, large rot 2: a ring is round and comes back to where it starts
+ok   the judge, large rot 2: two arcs share a side too short for both
+ok   the judge, large rot 2: a way in the rock is let be
+ok   the judge, large rot 2: a slant way
+ok   the judge, large rot 2: free: a copy past the count
+ok   the judge, large rot 2: free: air in the headroom
+ok   the judge, large rot 2: free: a beam of light the racks go through
+ok   the judge, large rot 2: free: air before a console
+ok   the judge, large rot 2: air in a device
+ok   the judge, large rot 2: sight
+ok   the judge, large rot 2: free: air before a plate
+ok   the judge, large rot 2: free: beside the look at a plate
+ok   the judge, large rot 2: light: a jump in sight
+ok   the judge, large rot 2: free: a jump out of sight
+ok   the judge, large rot 2: light: three turns a second
+ok   the judge, large rot 2: free: a turn in two seconds
+ok   the judge, large rot 2: frame
+FAIL small labor 4242 rot 1: (a) nothing of 657740 vertices and 786310 faces stands in a kept place - 1707 do: {"atelier_door": {"head": 8}, "cognition_vault": {"head": 70}, "column_core": {"device": 111, "part": 9, "body": 2}, "flight_works": {"head": 42}, "hub": {"head": 32, "device": 76}, "landing_d1": {"device": 154}, "landing_d3": {"part": 35}, "lavage_lane": {"device": 1064}, "light_shaft": {"device": 4}, "loom_hall": {"way": 51, "head": 8}, "paddock": {"device": 6}, "recovery": {"way": 18}, "sanguine": {"body": 2, "way": 7}, "throat_d3": {"way": 1}, "warm_gallery": {"way": 7}}: atelier_door head by atelier_door:lit at [-1, -10.78, 27.27]; atelier_door head by atelier_door:lit at [-1, 
+     (small labor 4242 rot 1, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"atelier_hands_door": {"pipe": 33}, "cognition_door": {"pipe": 19}, "coil_hall": {"pipe": 23}, "column_core": {"pipe": 1}, "galley_hall": {"pipe": 54}, "landing_d1": {"pipe": 29}, "landing_d2": {"pipe": 106}, "landing_d3": {"pipe": 49}, "sanguine": {"pipe": 1}, "throat_d2": {"pipe": 43}, "throat_d3": {"pipe": 37}})
+ok   small labor 4242 rot 1: 1045 m of rails, each as long as the plan says (the plan message)
+ok   small labor 4242 rot 1: 283 meshes are built
+FAIL small labor 4242 rot 1: (b) at most 40 draws in view (48, from landing_d1)
+ok   small labor 4242 rot 1: (b) at most 200000 triangles in view (170082, from column_core)
+ok   small labor 4242 rot 1: (b) at most 120000 vertices a deck ([5316, 99152, 91467, 114173])
+ok   small labor 4242 rot 1: (b) at most 32 programs with the devices' own 31 (every one a device's)
+FAIL small labor 4242 rot 1: (b) the halls are built in slices of 3 ms a frame ({"frames": 244, "p50": 3.66, "p90": 8.48, "p99": 19.5, "most": 30.8, "slow": {"sanguine": 30.8, "atelier": 25.6, "atelier_door": 19.5, "cognition_door": 16, "column_core": 13.5, "throat_d2": 12.9}})
+FAIL small labor 4242 rot 1: (b) and no one piece of the work is much longer than a slice (19.5 ms)
+ok   small labor 4242 rot 1: (b) a frame of the halls costs at most 0.2 ms of script, standing still (0.0031)
+ok   small labor 4242 rot 1: (d) a frame of the halls makes nothing on the heap, standing still (76.6 bytes, by update halls.js:370 40; _where halls.js:427 32)
+ok   small labor 4242 rot 1: (b) a frame of the halls costs at most 0.2 ms of script, walking (0.0216)
+ok   small labor 4242 rot 1: (d) a frame of the halls makes nothing on the heap, walking (78.1 bytes, by update halls.js:370 40; _where halls.js:427 32)
+ok   small labor 4242 rot 1: (b) a frame of the mood costs at most 0.2 ms of script, standing still (0.0005)
+ok   small labor 4242 rot 1: (d) a frame of the mood makes nothing on the heap, standing still (197.1 bytes, by _motes mood.js:384 96; _write mood.js:350 64; _nearest mood.js:312 3; toward mood.js:189 2)
+ok   small labor 4242 rot 1: (b) a frame of the mood costs at most 0.2 ms of script, walking (0.0008)
+ok   small labor 4242 rot 1: (d) a frame of the mood makes nothing on the heap, walking (159.9 bytes, by _motes mood.js:384 96; _write mood.js:350 64; _nearest mood.js:312 3; toward mood.js:189 2)
+ok   small labor 4242 rot 1: (f) a hive left far behind gives everything back ({"made": 283, "kept": 0, "undisposed": 0, "again": 283, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   small labor 4242 rot 1: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   small labor 4242 rot 1: nothing is said on the console
+FAIL medium harvest 1234 rot 0: (a) nothing of 857332 vertices and 1037098 faces stands in a kept place - 2555 do: {"atelier_door": {"head": 8}, "coil_hall": {"way": 121}, "column_core": {"part": 16, "device": 31}, "hub": {"device": 81}, "landing_d1": {"device": 80}, "landing_d2": {"part": 84}, "landing_d3": {"part": 52}, "lavage_lane": {"device": 1064}, "light_shaft": {"device": 4}, "loom_hall": {"way": 70}, "paddock": {"device": 6}, "pens_d1": {"device": 621}, "recovery": {"way": 175}, "sanguine": {"body": 4, "way": 11}, "shelf_n": {"device": 124}, "throat_d3": {"way": 1}, "warm_gallery": {"way": 2}}: atelier_door head by atelier_door:lit at [-1, -10.78, 27.27]; atelier_door head by atelie
+     (medium harvest 1234 rot 0, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1": {"pipe": 27}, "atelier_hands_door": {"pipe": 77}, "coil_hall": {"pipe": 10}, "column_core": {"pipe": 2}, "galley_hall": {"pipe": 52}, "landing_d1": {"pipe": 150}, "landing_d2": {"pipe": 267}, "landing_d3": {"pipe": 234}, "lower_ward": {"pipe": 10}, "sanguine": {"pipe": 176}, "throat_d3": {"pipe": 37}, "well_hall": {"pipe": 1}})
+ok   medium harvest 1234 rot 0: 1243 m of rails, each as long as the plan says (the plan message)
+ok   medium harvest 1234 rot 0: 346 meshes are built
+FAIL medium harvest 1234 rot 0: (b) at most 40 draws in view (68, from landing_d2)
+FAIL medium harvest 1234 rot 0: (b) at most 200000 triangles in view (250666, from landing_d2)
+FAIL medium harvest 1234 rot 0: (b) at most 120000 vertices a deck ([5316, 111064, 124410, 122748])
+ok   medium harvest 1234 rot 0: (b) at most 32 programs with the devices' own 31 (every one a device's)
+FAIL medium harvest 1234 rot 0: (b) the halls are built in slices of 3 ms a frame ({"frames": 267, "p50": 3.16, "p90": 6.24, "p99": 12.52, "most": 14.63, "slow": {"sanguine": 14.6, "atelier_door": 14.1, "paddock": 12.5, "atelier": 12.1, "arbour_alcove1": 10.8, "masks_stair": 10.7}})
+FAIL medium harvest 1234 rot 0: (b) and no one piece of the work is much longer than a slice (12.5 ms)
+ok   medium harvest 1234 rot 0: (b) a frame of the halls costs at most 0.2 ms of script, standing still (0.0053)
+ok   medium harvest 1234 rot 0: (d) a frame of the halls makes nothing on the heap, standing still (45.1 bytes)
+ok   medium harvest 1234 rot 0: (b) a frame of the halls costs at most 0.2 ms of script, walking (0.0038)
+ok   medium harvest 1234 rot 0: (d) a frame of the halls makes nothing on the heap, walking (40 bytes)
+ok   medium harvest 1234 rot 0: (b) a frame of the mood costs at most 0.2 ms of script, standing still (0.0006)
+ok   medium harvest 1234 rot 0: (d) a frame of the mood makes nothing on the heap, standing still (147.3 bytes, by _motes mood.js:384 95; _write mood.js:350 49)
+ok   medium harvest 1234 rot 0: (b) a frame of the mood costs at most 0.2 ms of script, walking (0.0003)
+ok   medium harvest 1234 rot 0: (d) a frame of the mood makes nothing on the heap, walking (49.6 bytes, by _motes mood.js:384 95; _write mood.js:350 49)
+ok   medium harvest 1234 rot 0: (f) a hive left far behind gives everything back ({"made": 346, "kept": 0, "undisposed": 0, "again": 302, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   medium harvest 1234 rot 0: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   medium harvest 1234 rot 0: nothing is said on the console
+FAIL large choir 77 rot 2: (a) nothing of 906250 vertices and 1114100 faces stands in a kept place - 4107 do: {"bell_well": {"head": 1648}, "cognition_vault": {"head": 126}, "coil_hall": {"way": 121}, "column_core": {"part": 15, "device": 32}, "flight_works": {"head": 96}, "hub": {"head": 72, "device": 81}, "landing_d1": {"device": 80}, "landing_d2": {"part": 75}, "landing_d3": {"part": 52}, "lavage_lane": {"device": 1098}, "light_shaft": {"device": 4}, "loom_hall": {"way": 82, "head": 12}, "paddock": {"device": 6}, "recovery": {"way": 221}, "root_hall": {"way": 2}, "sanguine": {"body": 2, "way": 9}, "shelf_n": {"device": 240, "head": 28}, "shelf_s": {"head": 2}, "throat_d3": {"way": 1}, "wa
+     (large choir 77 rot 2, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1": {"pipe": 27}, "atelier_hands_door": {"pipe": 27}, "coil_hall": {"pipe": 10}, "column_core": {"pipe": 2}, "galley_hall": {"pipe": 4}, "landing_d1": {"pipe": 150}, "landing_d2": {"pipe": 267}, "landing_d3": {"pipe": 235}, "lower_ward": {"pipe": 10}, "sanguine": {"pipe": 170}, "well_hall": {"pipe": 1}})
+ok   large choir 77 rot 2: 1295 m of rails, each as long as the plan says (the plan message)
+ok   large choir 77 rot 2: 359 meshes are built
+FAIL large choir 77 rot 2: (b) at most 40 draws in view (70, from landing_d2)
+FAIL large choir 77 rot 2: (b) at most 200000 triangles in view (250896, from landing_d2)
+FAIL large choir 77 rot 2: (b) at most 120000 vertices a deck ([5316, 112689, 123196, 123298])
+ok   large choir 77 rot 2: (b) at most 32 programs with the devices' own 31 (every one a device's)
+FAIL large choir 77 rot 2: (b) the halls are built in slices of 3 ms a frame ({"frames": 253, "p50": 3.09, "p90": 4.7, "p99": 9.71, "most": 11.59, "slow": {"landing_d2": 11.6, "intake": 9.7, "keepers_hall": 8.7, "arbour_alcove1": 8.6, "atelier": 7.4, "hub": 7.3}})
+FAIL large choir 77 rot 2: (b) and no one piece of the work is much longer than a slice (9.7 ms)
+ok   large choir 77 rot 2: (b) a frame of the halls costs at most 0.2 ms of script, standing still (0.0041)
+ok   large choir 77 rot 2: (d) a frame of the halls makes nothing on the heap, standing still (45.1 bytes)
+ok   large choir 77 rot 2: (b) a frame of the halls costs at most 0.2 ms of script, walking (0.0034)
+ok   large choir 77 rot 2: (d) a frame of the halls makes nothing on the heap, walking (39.9 bytes)
+ok   large choir 77 rot 2: (b) a frame of the mood costs at most 0.2 ms of script, standing still (0.0006)
+ok   large choir 77 rot 2: (d) a frame of the mood makes nothing on the heap, standing still (147.3 bytes, by _motes mood.js:384 49; _write mood.js:350 49; _fx mood.js:377 2; stand hollow_halls_judge.mjs:548 1)
+ok   large choir 77 rot 2: (b) a frame of the mood costs at most 0.2 ms of script, walking (0.0005)
+ok   large choir 77 rot 2: (d) a frame of the mood makes nothing on the heap, walking (48 bytes, by _motes mood.js:384 49; _write mood.js:350 49; _fx mood.js:377 2; stand hollow_halls_judge.mjs:548 1)
+ok   large choir 77 rot 2: (f) a hive left far behind gives everything back ({"made": 359, "kept": 0, "undisposed": 0, "again": 313, "afterDispose": 0, "inScene": false, "listeners": [2, 1]})
+ok   large choir 77 rot 2: (f) it is built again on coming back, and dispose() leaves nothing: no geometry, no group, no listener
+ok   large choir 77 rot 2: nothing is said on the console
+FAIL small labor 4242 rot 1, the low level: (a) nothing of 345883 vertices and 391941 faces stands in a kept place - 1572 do: {"atelier_door": {"head": 8}, "cognition_vault": {"head": 60}, "column_core": {"device": 111, "part": 3, "body": 2}, "flight_works": {"head": 42}, "hub": {"head": 32, "device": 46}, "landing_d1": {"device": 77}, "landing_d3": {"part": 31}, "lavage_lane": {"device": 1080}, "light_shaft": {"device": 4}, "loom_hall": {"way": 27}, "paddock": {"device": 6}, "recovery": {"way": 18}, "sanguine": {"way": 6}, "shelf_s": {"head": 12}, "throat_d3": {"way": 3}, "warm_gallery": {"way": 4}}: atelier_door head by atelier_door:lit at [-1, -10.78, 27.27]; atelier_door head by atelier_
+     (small labor 4242 rot 1, the low level, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"atelier_hands_door": {"pipe": 11}, "cognition_door": {"pipe": 15}, "coil_hall": {"pipe": 12}, "column_core": {"pipe": 1}, "galley_hall": {"pipe": 15}, "landing_d1": {"pipe": 15}, "landing_d2": {"pipe": 63}, "landing_d3": {"pipe": 33}, "mill_hall": {"pipe": 4}, "sanguine": {"pipe": 1}, "throat_d2": {"pipe": 48}, "throat_d3": {"pipe": 42}})
+ok   small labor 4242 rot 1, the low level: 253 meshes are built
+FAIL small labor 4242 rot 1, the low level: (b) at most 13 draws in view (38, from column_core)
+FAIL small labor 4242 rot 1, the low level: (b) at most 66666 triangles in view (87540, from column_core)
+FAIL small labor 4242 rot 1, the low level: (b) at most 40000 vertices a deck ([2404, 64568, 60156, 70996])
+ok   small labor 4242 rot 1, the low level: (b) at most 32 programs with the devices' own 31 (every one a device's)
+ok   small labor 4242 rot 1, the low level: nothing is said on the console
+ok   (c) junk, null: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a string: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no halls: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no wells: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, no column: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, halls of junk: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, boxes turned round: nothing thrown, nothing said, 283 meshes
+ok   (c) junk, boxes past every size: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, one cell halls: nothing thrown, nothing said, 5 meshes
+ok   (c) junk, halls moved into the rock: nothing thrown, nothing said, 93 meshes
+ok   (c) junk, decks as words: nothing thrown, nothing said, 178 meshes
+ok   (c) junk, runs of junk: nothing thrown, nothing said, 281 meshes
+ok   (c) junk, ways of junk: nothing thrown, nothing said, 284 meshes
+ok   (c) junk, a column a mile off: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, a surface that is no number: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, rot of junk: nothing thrown, nothing said, 272 meshes
+ok   (c) junk, a hall of a new name and kind: nothing thrown, nothing said, 284 meshes
+ok   (c) junk, a hall of a new name in the rock, two decks tall: nothing thrown, nothing said, 283 meshes
+ok   (c) junk, five hundred halls of one name: nothing thrown, nothing said, 7 meshes
+ok   (c) junk, no chunk there: nothing thrown, nothing said, 0 meshes
+ok   (c) junk, every other chunk there: nothing thrown, nothing said, 2 meshes
+ok   (c) junk, every block dug out: nothing thrown, nothing said, 48 meshes
+ok   (e) the look's uniforms are watched
+ok   (e) 107 of them hold light (world.uDaylight, world.uSkyColor, world.uTorchColor, world.uFogColor, world.uFogNear, world.uFogFar, world.uSnow, world.uWet, world.uGrass, world.uLeaf, world.uMinLight, world.uSunColor, world.uAmbColor, world.uFlash, world.uCut, world.uFogSun, world.uHaze, world.uSnowField, world.uSnowWin, world.uS)
+ok   (e) none moves by more than 0.25 in a frame of 447 m on foot through 7 halls, the power failing on the way (at most 0.020)
+ok   (e) nothing is said on the console on the way
+ok   (e) none swings faster than 2 Hz (at most 0.33)
+
+21 FAILED in 551.9s
+== test rc 1
+# rc=0  553s (after 0s in the queue)

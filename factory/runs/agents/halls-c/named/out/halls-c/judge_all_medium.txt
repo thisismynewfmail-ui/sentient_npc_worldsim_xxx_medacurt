@@ -1,0 +1,67 @@
+mix: both kept in js/hollow/index.js (B)
+mix: both kept in js/hollow/index.js (ways3)
+halls-c node rc=1 70s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/131551_18785_node.lo
+== medium harvest 1234 rot 0: kept places {"head":17956,"part":372,"device":103,"body":118,"reach":386,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"way":1233,"sight":200,"ms":579}
+   rails: 10 rack, 1243 m (the plan message)
+   343 meshes built in 48272 ms; vertices a deck [5316,113475,123070,129611] (at most 120000)
+     sanguine            22 draws    87574 tris   19875 vertices
+     coil_hall           12 draws    83094 tris   12236 vertices
+     loom_hall           17 draws    56370 tris    9567 vertices
+     arbour_alcove1      11 draws    44898 tris   21296 vertices
+     atelier_hands_door   8 draws    43392 tris   29049 vertices
+     warm_gallery        12 draws    36666 tris    9712 vertices
+     night_ward           9 draws    34296 tris    5483 vertices
+     choir_crown          3 draws    30766 tris    9578 vertices
+     well_hall           10 draws    30388 tris    9534 vertices
+     root_hall           11 draws    29828 tris    8787 vertices
+     landing_d3           5 draws    29268 tris   10615 vertices
+     galley_hall         11 draws    28676 tris    6991 vertices
+     landing_d1           7 draws    27658 tris   10176 vertices
+     recovery            12 draws    27466 tris    9103 vertices
+     landing_d2           7 draws    26682 tris   10487 vertices
+     flight_works        12 draws    25550 tris    6833 vertices
+     shelf_n              8 draws    25458 tris    7868 vertices
+     shelf_s              8 draws    24622 tris    7402 vertices
+     throat_d3            7 draws    24370 tris    4170 vertices
+     throat_d2            7 draws    22946 tris    3752 vertices
+     lower_ward           9 draws    22066 tris    4249 vertices
+     atelier_door         7 draws    22036 tris   13462 vertices
+     gut_annex            5 draws    21956 tris    6983 vertices
+     mill_hall           10 draws    20102 tris    5562 vertices
+     atelier              7 draws    19564 tris    5172 vertices
+     hub                  8 draws    19442 tris    6816 vertices
+     cognition_vault      7 draws    18316 tris    4954 vertices
+     intake               6 draws    17176 tris    8564 vertices
+     column_core          5 draws    16874 tris   11518 vertices
+     tally_room           6 draws    15302 tris    1603 vertices
+     racks                7 draws    15158 tris    5772 vertices
+     mill_gallery         4 draws    13324 tris    5187 vertices
+     deep_rock            8 draws    13086 tris    7686 vertices
+     mending_hall         5 draws    11926 tris    4259 vertices
+     paddock              3 draws    11826 tris    8092 vertices
+     pens_d1              6 draws    11398 tris    2697 vertices
+     quarters_d3          5 draws     9502 tris    4768 vertices
+     stair_d1d2_w         2 draws     9290 tris    6269 vertices
+     stair_d1d2_se        2 draws     8912 tris    6018 vertices
+     stair_d2d3_w         2 draws     8902 tris    5968 vertices
+     stair_d2d3_se        2 draws     8748 tris    5863 vertices
+     lavage_lane          6 draws     8326 tris    1816 vertices
+     light_shaft          2 draws     8212 tris    4964 vertices
+     masks_stair          2 draws     7922 tris    5316 vertices
+     wright_studio        4 draws     7002 tris    3582 vertices
+     keepers_hall         4 draws     5742 tris    3019 vertices
+     bell_well            2 draws     4866 tris    3352 vertices
+     ramp                 2 draws     3416 tris    2290 vertices
+     atelier_hands        3 draws     3186 tris    1867 vertices
+     vestibule            2 draws     1828 tris    1242 vertices
+     vault_hall           1 draws       60 tris      48 vertices
+   the busiest view: {"draws":{"hall":"landing_d2","draws":71,"tris":258348,"verts":143941},"tris":{"hall":"landing_d2","draws":71,"tris":258348,"verts":143941},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   REFUSED: 531 of 856396 vertices and 1037752 faces in a kept place (16751 ms)
+     paddock, device: 527 - of drover:1 527
+         paddock:lit 527: vertex [33.98,-5.31,50.74] in drover:1; vertex [33.96,-5.31,50.84] in drover:1; vertex [33.85,-5.02,50.63] in drover:1
+     column_core, part: 3 - of throatway:3 3
+         column_core:haze 3: vertex [32.15,-25.17,26.86] in throatway:3; face [32.26,-25.6,26.48] in throatway:3; face [32.13,-25.6,26.97] in throatway:3
+     throat_d3, way: 1 - of a wheel of way d3.ring 1
+         throat_d3:lit:haunch 1: face [3.22,-31.3,27.45] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":27},"atelier_hands_door":{"pipe":77},"coil_hall":{"pipe":10},"column_core":{"pipe":31},"galley_hall":{"pipe":52},"landing_d1":{"pipe":135},"landing_d2":{"pipe":249},"landing_d3":{"pipe":239},"lower_ward":{"pipe":10},"sanguine":{"pipe":173},"throat_d3":{"pipe":37},"well_hall":{"pipe":1}})

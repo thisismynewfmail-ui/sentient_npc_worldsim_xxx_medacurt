@@ -1,0 +1,93 @@
+# hrun wp13-rv light 300 :: python3 -B tests/test_hollow_framework2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  queued 2026-12-23T08:53:40+00:00
+# start 2026-12-23T08:53:40+00:00 on light4
+seed 20261218
+ok   look grammar: nothing worn listed: the default top and hips (a:c08a6a:2a1a10:1:6b6458:2:4a4038:0:2a2420:162:0:4242)
+ok   look grammar: a knee dress: its colour over the hips, to the knee (a:c08a6a:2a1a10:1:aa3344:0:aa3344:1:2a2420:162:0:4242)
+ok   look grammar: a jacket over a gown: the jacket's colour on the torso, the gown's to the ankle (a:c08a6a:2a1a10:1:665544:2:223355:2:2a2420:162:0:4242)
+ok   look grammar: a blouse (puff sleeves) over a long skirt (a:c08a6a:2a1a10:1:f0f0f8:1:8a6a3a:2:2a2420:162:0:4242)
+ok   look grammar: a short skirt: to the knee (a:c08a6a:2a1a10:1:ffffff:1:101010:1:2a2420:162:0:4242)
+ok   look grammar: shorts: to the knee (a:c08a6a:2a1a10:1:ffffff:1:3355aa:1:2a2420:162:0:4242)
+ok   look grammar: overalls: full length (a:c08a6a:2a1a10:1:ffffff:1:3355aa:0:2a2420:162:0:4242)
+ok   look grammar: the clamps (a:c08a6a:2a1a10:3:6b6458:2:4a4038:0:2a2420:200:3:56789)
+ok   look grammar: the low clamps (a:c08a6a:2a1a10:0:6b6458:2:4a4038:0:2a2420:140:-3:77)
+ok   look grammar: junk colours: the defaults (a:c9a27e:3a2a1a:2:6b6458:2:4a4038:0:2a2420:162:0:4242)
+ok   the look reads nothing but colours, hair, height, build and the seed (eyes, face, makeup, age: nothing)
+ok   put: her look written in the record and published as lk (a:f9dfca:624028:1:5a6a4a:1:4a3a2a:0:5a6a4a:163:0:47994)
+ok   ... and cached in her index mirror (sm['hl'])
+ok   until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); state() is the whole tile v2 (['cfg', 'dev', 'f', 'kind', 'occ', 'pw', 'st', 'type', 'v'])
+ok   with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it
+ok   transfer: cleared at the old place, written at the new
+ok   release: cleared
+ok   put_record: her look made once from the record, then read from the index's cache (no record needed: 1 made)
+ok   release_record: cleared
+ok   a place filled where no look was written: the index's cached look, written on the way
+ok   a place freed by a bare occ write: lk null, and the record's look cleared on the way (3.8)
+ok   put_record from one device to another: cleared at the old place, written at the new
+ok   a place freed by the device's work: its look cleared
+ok   the manager's _heal frees the place of a dead woman: her look goes with her
+ok   the manager's _heal frees the place of a record gone: her look goes with her
+ok   Devices._leftovers for someone else never clears the look of the woman in the place
+ok   the background cursor frees a dead woman's place: her look goes with her
+ok   her first touch in the world writes her live look on a place held without one, and caches it (sm['hl'])
+ok   ... and replaces a stale look with her live one
+ok   a place her hold names, found empty, is re-occupied with her look
+ok   a malformed look is never written (None)
+ok   tile.g.sc == body_at frames minus the anchor's floor centre within 1 mm, every slot of 97 devices at four turns (652 slots; worst 0.0005 m)
+ok   a stand-in kind's bodies sit on its spec's slot cells (Kind.body_at: each cell's floor centre, facing its f): 304 bodies, 52 devices of several places spread over their cells (every one)
+ok   spec v2 moved as the anchor is: slot cells (facings turned), paths, walks, shafts, gates, boxes re-normalised, the wheel and the peal as points; f, deck, hall, var kept (every turn)
+ok   CLIENT I-3: censer h, carillon c, lung land/R, heart win, spark sp, palate seg and one chute, lavage len, ax from the hub and the wheel (all)
+ok   ax for a row kind with no hub: the centroid of its slots
+ok   ax omitted for a one-slot kind without a hub
+ok   geometry ran in 3.5 s
+ok   pw is the device's deck bank - deck 0 reads deck 1's (F-7): {0: 0.9, 1: 0.9, 2: 0.6, 3: 0.3}
+ok   pw == economy.power_at
+ok   pw 0 while it is off
+ok   a v1 hive: its power
+ok   st: the published keys and the generic ones (gr, clue), fault from the record, a private key never shown (N-7, F-14): ['clue', 'fault', 'flow', 'gem', 'gk', 'gr', 'on']
+ok   broken from the record
+ok   occ and lk keep at most 16 places
+ok   temp_band: the kind's own band, else the halls' (35.9-37.7)
+ok   a held body is kept in her kind's band: a warm kind lets 38.3 stand and clamps at 38.5 (under the floor's 39.5); the frame clamps at the halls' 37.7 ({'tk_warm': (38.3, 38.5), 'frame': (37.7, 37.7)})
+ok   Devices.at on a console cell: its device (hive['consoles'], a local id read as the hive's)
+ok   a console naming no device, an empty cell and junk: nothing
+ok   the anchor, and the cell above it, as before
+ok   Devices.at on a socket whose tile is {'type': 'hpart', 'dev': id}: its device (an unknown id: nothing)
+ok   a forgotten hive's consoles go with it
+ok   hold.k a slot from the row's pose tuple (P-5): the Devices snapshot and hooks.snapshot ([('arbour', 'arbour'), ('healer', 'healer')])
+ok   a v1 kind's hold.k as before (the wheel's walkers: 'wheel')
+ok   Devices.sent: runtime state (never saved)
+ok   Devices.holding: runtime state (never saved)
+ok   Devices.traces: runtime state (never saved)
+ok   Devices.logs: runtime state (never saved)
+ok   Devices.lockrt: runtime state (never saved)
+ok   Devices.say: runtime state (never saved)
+ok   Devices.by_console: runtime state (never saved)
+ok   Devices.panels: runtime state (never saved)
+ok   Devices.offers: runtime state (never saved)
+ok   a new record carries proc, p, locks, sab (empty), looks a slot, its deck and hall
+ok   say: the last 8 lines heard at a device (G-9)
+ok   the runtime state is never in the saved hive
+ok   an older record's private st key: read (private), never published; a published key is not private
+ok   the first write moves it to proc
+ok   migrate_record: every private key moved, the records made, looks a slot
+ok   every kind's own shown(dev, steps) passes its row's st steps - stepped(dev) reads the same (agree; berth, cocoon, cradle, frame)
+ok   stepped(dev) == dev_cradle.shown(dev, the row's st) on 1200 seeded steps of a frame
+ok   a kind without a row: its st shown as it is
+ok   a hold without end_t: now + what is left of her session (40.0, cap 50.0)
+ok   set once: never moved again here
+ok   held past her session: a short grace, never 0, never past, spread by her id ([20.8, 24.6, 18.4, 17.1, 6.2, 9.9])
+ok   a hold with no time cap (the berth's store): no end_t
+ok   a junk start: still a session end ahead (5050.0)
+ok   her first update in the world sets it (5030.0)
+ok   update_held's flags from the row's posture through _update_held: sitting ['echo', 'loom', 'memory'], working ['dynamo', 'loom'], no other v1 kind (the v1 table)
+ok   a faint through _update_held: rest (idle) where her body already lies (berth, cradle), a collapse elsewhere (every kind)
+ok   a factory kind's flags and faint by its row's posture in a v2 hive ({'lying': ((False, False), 'idle'), 'seated': ((True, False), 'unconscious'), 'working': ((False, True), 'unconscious'), 'standing': ((False, False), 'unconscious')})
+ok   the flags and the faint read in the hive's own generator (a v2 override of the posture: (((True, False), 'unconscious'), ((False, False), 'idle')))
+ok   the vital floor's let-out by the hive's generator: v1 air -> the berth when the cradle is full; v2 air -> the cradle, else set down (its berth takes no air); v2 plasma -> the berth ({'1 air True': 'berth', '2 air True': 'set down', '2 plasma True': 'berth', '2 air False': 'cradle'})
+ok   a v1 hive: 60 m exactly (44 + 16), as before
+ok   the alien that brought her first
+ok   a v2 hive: its reach + 16 (90 + 16 = 106 m) - its deep halls past the old 60 m are the hive's
+
+0 failure(s)  (4.6 s)
+# rc=0  6s (after 0s in the queue)

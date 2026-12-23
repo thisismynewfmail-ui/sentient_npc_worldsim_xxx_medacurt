@@ -1,0 +1,19 @@
+# hrun devkit light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py --only verbs,words,size,offers
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:32:49+00:00
+# start 2026-12-23T09:37:12+00:00 on light5
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 401, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 374, in main
+    k = load()
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 50, in load
+    T.load_klines("demo_klines", ["demo"])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/panel_text.py", line 418, in load_klines
+    done_new.update(_check_kline(key, getattr(mod, "DONE", None), "DONE"))
+                    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/panel_text.py", line 391, in _check_kline
+    raise ValueError("klines/%s.py: %s key %r must be (%r, <key>)" % (mod_key, what, k, mod_key))
+ValueError: klines/demo.py: DONE key 'still' must be ('demo', <key>)
+# rc=1  4s (after 263s in the queue)

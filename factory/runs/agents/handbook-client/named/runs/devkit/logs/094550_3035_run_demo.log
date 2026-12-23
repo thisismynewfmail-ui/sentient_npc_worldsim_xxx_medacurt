@@ -1,0 +1,21 @@
+# hrun devkit light 120 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/server/run_demo.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/server  root /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/server  queued 2026-12-23T09:45:50+00:00
+# start 2026-12-23T09:46:06+00:00 on light2
+FAIL  the row passes the strict check, and the table compiled by @register left it as written (verbs {'halt': 'sabotage', 'free': 'release', 'dial': 'care', 'retune': 'hive', 'restart': 'hive'}, effects {'halt': 'stop'})
+ok    the class is its row's copy
+ok    bg is wrapped by the session clock
+ok    17.9 years and a man refused
+ok    put in: slot 0, her session ends in 4 game hours (200 clock s)
+FAIL  held on her own cell (sc), her look on the place
+ok    a taken place refused
+ok    the tile: {"type": "hdev", "kind": "demo", "dev": "h1:dm0", "v": 2, "f": 0, "occ": ["w1", null], "pw": 1.0, "st": {"on": true, "beat": 0.0, "loop": 0.0}, "cfg": {}}
+FAIL  an hour at 1x against the twin: strain +0.0396, energy -0.0297, blood +0.0 ml (loop 40.0), salt 0.419
+FAIL  an hour at 40x against the twin: strain +0.0352, energy -0.0264, blood -33.6 ml (loop 40.0), salt 0.500
+ok    out of the world 150 s in one step == 150 steps: plasma 0.0000/0.0000, bone 1.0000/1.0000, hush 0.0000/0.0000, strain 0.1200/0.1200, hoarse 0.0000/0.0000, bl 0.0000/0.0000, salt 1.4212/1.4212
+FAIL  a real minute at 60x (72 game hours): 1 tallies, 1 stiff
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/server/run_demo.py", line 124, in <module>
+    check(n.d["ahold"]["ease"] == "blood" and dev["proc"]["loop"][0]["ml"] == 0 and n.body.blood > b0 + 38, "35 %% blood loss: eased (ah.ease %r), the loop's 40 ml back in her" % n.d["ahold"]["ease"])
+          ~~~~~~~~~~~~^^^^^^^^
+KeyError: 'ease'
+# rc=1  4s (after 16s in the queue)

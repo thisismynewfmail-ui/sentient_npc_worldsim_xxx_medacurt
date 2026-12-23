@@ -1,0 +1,17 @@
+# hrun wp10b-rv browser 3000 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/rv_server.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/tools/jobs_view.json --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/pics/view --port 8932 --w 1500 --h 1000
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp10b  queued 2026-12-23T09:30:04+00:00
+# start 2026-12-23T09:30:04+00:00 on browser1
+g_knuckles {"errs":[],"gl":0} 8061ms
+g_flask {"errs":[],"gl":0} 8337ms
+g_piston {"errs":[],"gl":0} 7146ms
+g_iris {"errs":[],"gl":0} 4315ms
+g_soft {"errs":[],"gl":0} 6604ms
+g_bone {"errs":[],"gl":0} 2758ms
+g_struct {"errs":[],"gl":0} 4692ms
+g_day {"errs":[],"gl":0} 6446ms
+g_day_base {"errs":[],"gl":0} 6705ms
+e_balls {"errs":[],"gl":0} 4729ms
+e_floor {"errs":[],"gl":0} 1237ms
+e_balls_top {"errs":[],"gl":0} 3132ms
+console problems: none
+# rc=0  71s (after 0s in the queue)

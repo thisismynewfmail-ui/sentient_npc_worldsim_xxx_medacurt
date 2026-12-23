@@ -1,0 +1,15 @@
+# hrun devkit browser 300 :: node tools/hollow_devices_gallery.mjs --kinds demo --sheets device --out /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1 --port 8871
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client  queued 2026-12-23T09:39:09+00:00
+# start 2026-12-23T09:44:57+00:00 on browser2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1
+1 kinds: demo; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1/demo.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1/together.png  {"kinds":1,"built":1,"updateMs":0.146,"updateP95":0.1,"frameMs":0.183,"crowdFigures":1,"draws":3,"tris":408,"programs":46}
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1/report.json
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal1/review.md
+no browser errors
+gates failed:
+  demo: near (L0, occupied): 9 draws <= 9, 14656 tris <= 13000 (alone: 9 draws, 14656 tris)
+  demo: far (L1, tier 1): 4 draws <= 2
+done in 37 s
+# rc=2  38s (after 348s in the queue)

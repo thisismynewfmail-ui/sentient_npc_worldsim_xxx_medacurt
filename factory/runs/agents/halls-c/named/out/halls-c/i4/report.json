@@ -1,0 +1,861 @@
+{
+ "col1_door": {
+  "mean": 0.115,
+  "p5": 0.016,
+  "p50": 0.063,
+  "p95": 0.376,
+  "sat": 0.418,
+  "draws": 271,
+  "tris": 961844,
+  "programs": 58,
+  "ms": [
+   8404,
+   7770
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 39,
+   "tris": 157188,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_w_d2": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "col1_up": {
+  "mean": 0.14,
+  "p5": 0.02,
+  "p50": 0.055,
+  "p95": 0.549,
+  "sat": 0.379,
+  "draws": 259,
+  "tris": 891949,
+  "programs": 58,
+  "ms": [
+   256,
+   2368
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 24,
+   "tris": 84388,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "light_shaft": "3d 5.5k v3.4k -0",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "col1_ring": {
+  "mean": 0.102,
+  "p5": 0.012,
+  "p50": 0.063,
+  "p95": 0.329,
+  "sat": 0.439,
+  "draws": 296,
+  "tris": 1019448,
+  "programs": 58,
+  "ms": [
+   157,
+   2235
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 51,
+   "tris": 208756,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "light_shaft": "3d 5.5k v3.4k -0",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "spoke_d3_w": "4d 10.9k v7.2k -3",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "throat_d3": "6d 33.8k v21.9k -42",
+    "tower_w_d2": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "col1_boss": {
+  "mean": 0.111,
+  "p5": 0.012,
+  "p50": 0.039,
+  "p95": 0.459,
+  "sat": 0.414,
+  "draws": 207,
+  "tris": 873500,
+  "programs": 58,
+  "ms": [
+   223,
+   2581
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 20,
+   "tris": 67938,
+   "by": {
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "paddock": "3d 11.6k v7.3k -0",
+    "ramp": "3d 4.5k v3k -0",
+    "ramp_foot": "3d 1.3k v0.9k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "col1_down": {
+  "mean": 0.165,
+  "p5": 0.012,
+  "p50": 0.078,
+  "p95": 0.659,
+  "sat": 0.39,
+  "draws": 257,
+  "tris": 1076431,
+  "programs": 58,
+  "ms": [
+   82,
+   3102
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 67,
+   "tris": 269898,
+   "by": {
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "landing_d3": "3d 31.8k v21.7k -192",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_e": "4d 12.5k v8.3k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "spoke_d3_e": "4d 11.4k v7.5k -7",
+    "spoke_d3_n": "4d 8.5k v5.6k -13",
+    "spoke_d3_s": "4d 11.6k v7.7k -0",
+    "spoke_d3_w": "4d 10.9k v7.2k -3",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "throat_d3": "6d 33.8k v21.9k -42",
+    "tower_w_d2": "0d 0k v0k -0",
+    "tower_w_d3": "3d 1k v0.6k -1",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "vest_in": {
+  "mean": 0.105,
+  "p5": 0.012,
+  "p50": 0.055,
+  "p95": 0.388,
+  "sat": 0.464,
+  "draws": 313,
+  "tris": 1028829,
+  "programs": 58,
+  "ms": [
+   231,
+   1940
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 35,
+   "tris": 142840,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "ramp": "3d 4.5k v3k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "throat_d2": "6d 30.7k v20k -50",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "vest_view": {
+  "mean": 0.165,
+  "p5": 0.02,
+  "p50": 0.102,
+  "p95": 0.58,
+  "sat": 0.451,
+  "draws": 288,
+  "tris": 959348,
+  "programs": 58,
+  "ms": [
+   45,
+   2136
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 35,
+   "tris": 149944,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "throat_d2": "6d 30.7k v20k -50",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "spoke1e": {
+  "mean": 0.114,
+  "p5": 0.016,
+  "p50": 0.067,
+  "p95": 0.357,
+  "sat": 0.478,
+  "draws": 298,
+  "tris": 1033497,
+  "programs": 58,
+  "ms": [
+   160,
+   2327
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 39,
+   "tris": 157188,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_w_d2": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "ramp_top": {
+  "mean": 0.134,
+  "p5": 0.02,
+  "p50": 0.125,
+  "p95": 0.259,
+  "sat": 0.292,
+  "draws": 195,
+  "tris": 597140,
+  "programs": 58,
+  "ms": [
+   179,
+   1027
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 16,
+   "tris": 49574,
+   "by": {
+    "landing_d1": "3d 35k v24k -90",
+    "light_shaft": "3d 5.5k v3.4k -0",
+    "ramp": "3d 4.5k v3k -0",
+    "ramp_foot": "3d 1.3k v0.9k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "ramp_turn": {
+  "mean": 0.064,
+  "p5": 0.008,
+  "p50": 0.035,
+  "p95": 0.165,
+  "sat": 0.436,
+  "draws": 198,
+  "tris": 588956,
+  "programs": 58,
+  "ms": [
+   103,
+   1288
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 17,
+   "tris": 50948,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "landing_d1": "3d 35k v24k -90",
+    "ramp": "3d 4.5k v3k -0",
+    "ramp_foot": "3d 1.3k v0.9k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "ramp_low": {
+  "mean": 0.079,
+  "p5": 0.012,
+  "p50": 0.051,
+  "p95": 0.251,
+  "sat": 0.59,
+  "draws": 214,
+  "tris": 597246,
+  "programs": 58,
+  "ms": [
+   79,
+   1082
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 17,
+   "tris": 50948,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "landing_d1": "3d 35k v24k -90",
+    "ramp": "3d 4.5k v3k -0",
+    "ramp_foot": "3d 1.3k v0.9k -0",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "stair_top": {
+  "mean": 0.068,
+  "p5": 0.004,
+  "p50": 0.035,
+  "p95": 0.227,
+  "sat": 0.436,
+  "draws": 221,
+  "tris": 822081,
+  "programs": 58,
+  "ms": [
+   795,
+   2892
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 15,
+   "tris": 82760,
+   "by": {
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "stair_d2d3_w": "3d 9.8k v6.4k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_w_join_d2": "0d 0k v0k -0"
+   }
+  }
+ },
+ "stair_turn": {
+  "mean": 0.097,
+  "p5": 0.004,
+  "p50": 0.051,
+  "p95": 0.333,
+  "sat": 0.681,
+  "draws": 356,
+  "tris": 1225457,
+  "programs": 61,
+  "ms": [
+   683,
+   2443
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 70,
+   "tris": 289026,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "landing_d3": "3d 31.8k v21.7k -192",
+    "spoke1_e": "0d 0k v0k -0",
+    "spoke1_w": "0d 0k v0k -0",
+    "spoke_d2_e": "4d 12.5k v8.3k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "spoke_d3_e": "4d 11.4k v7.5k -7",
+    "spoke_d3_w": "4d 10.9k v7.2k -3",
+    "stair_d1d2_se": "3d 11.2k v7.3k -0",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "stair_d2d3_se": "3d 9.8k v6.4k -0",
+    "stair_d2d3_w": "3d 9.8k v6.4k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_se_d2": "3d 0.4k v0.3k -1",
+    "tower_se_link_d2": "1d 0k v0k -0",
+    "tower_w_d2": "0d 0k v0k -0",
+    "tower_w_d3": "3d 1k v0.6k -1",
+    "tower_w_join_d2": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "stair_foot": {
+  "mean": 0.059,
+  "p5": 0.008,
+  "p50": 0.035,
+  "p95": 0.173,
+  "sat": 0.693,
+  "draws": 289,
+  "tris": 1141210,
+  "programs": 62,
+  "ms": [
+   515,
+   2110
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 45,
+   "tris": 199674,
+   "by": {
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d1": "3d 35k v24k -90",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "ramp": "3d 4.5k v3k -0",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "stair_d1d2_se": "3d 11.2k v7.3k -0",
+    "stair_d1d2_w": "3d 10k v6.5k -0",
+    "stair_d2d3_se": "3d 9.8k v6.4k -0",
+    "stair_d2d3_w": "3d 9.8k v6.4k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "throat_d3": "6d 33.8k v21.9k -42",
+    "tower_w_d2": "0d 0k v0k -0",
+    "tower_w_join_d2": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "thr2_a": {
+  "mean": 0.043,
+  "p5": 0.004,
+  "p50": 0.024,
+  "p95": 0.114,
+  "sat": 0.753,
+  "draws": 215,
+  "tris": 693752,
+  "programs": 62,
+  "ms": [
+   142,
+   1451
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 21,
+   "tris": 125792,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "spoke_d2_e": "4d 12.5k v8.3k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "throat_d2": "6d 30.7k v20k -50"
+   }
+  }
+ },
+ "thr2_b": {
+  "mean": 0.044,
+  "p5": 0.004,
+  "p50": 0.024,
+  "p95": 0.129,
+  "sat": 0.768,
+  "draws": 207,
+  "tris": 702080,
+  "programs": 62,
+  "ms": [
+   98,
+   1427
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 23,
+   "tris": 90224,
+   "by": {
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "stair_d2d3_se": "3d 9.8k v6.4k -0",
+    "stair_d2d3_w": "3d 9.8k v6.4k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_se_d2": "3d 0.4k v0.3k -1",
+    "tower_se_join_d2": "0d 0k v0k -0",
+    "tower_se_link_d2": "1d 0k v0k -0",
+    "tower_w_join_d2": "0d 0k v0k -0"
+   }
+  }
+ },
+ "thr3_a": {
+  "mean": 0.043,
+  "p5": 0.004,
+  "p50": 0.024,
+  "p95": 0.102,
+  "sat": 0.567,
+  "draws": 192,
+  "tris": 637119,
+  "programs": 63,
+  "ms": [
+   58,
+   1172
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 21,
+   "tris": 97618,
+   "by": {
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d3": "3d 31.8k v21.7k -192",
+    "spoke_d3_e": "4d 11.4k v7.5k -7",
+    "spoke_d3_n": "4d 8.5k v5.6k -13",
+    "throat_d3": "6d 33.8k v21.9k -42"
+   }
+  }
+ },
+ "spoke2e": {
+  "mean": 0.067,
+  "p5": 0.004,
+  "p50": 0.043,
+  "p95": 0.184,
+  "sat": 0.724,
+  "draws": 219,
+  "tris": 774643,
+  "programs": 63,
+  "ms": [
+   85,
+   1857
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 32,
+   "tris": 152312,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "landing_d2": "3d 32.3k v22.2k -124",
+    "spoke_d2_e": "4d 12.5k v8.3k -0",
+    "spoke_d2_n": "4d 8.5k v5.7k -20",
+    "spoke_d2_s": "4d 7.2k v4.9k -18",
+    "spoke_d2_w": "4d 9.5k v6.3k -3",
+    "stair_d2d3_w": "3d 9.8k v6.4k -0",
+    "throat_d2": "6d 30.7k v20k -50",
+    "tower_w_d2": "0d 0k v0k -0",
+    "tower_w_join_d2": "0d 0k v0k -0"
+   }
+  }
+ },
+ "spoke3n": {
+  "mean": 0.079,
+  "p5": 0.008,
+  "p50": 0.051,
+  "p95": 0.22,
+  "sat": 0.51,
+  "draws": 219,
+  "tris": 664571,
+  "programs": 63,
+  "ms": [
+   124,
+   1767
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 35,
+   "tris": 123374,
+   "by": {
+    "column_core": "4d 12.2k v8k -0",
+    "landing_d3": "3d 31.8k v21.7k -192",
+    "spoke_d3_e": "4d 11.4k v7.5k -7",
+    "spoke_d3_n": "4d 8.5k v5.6k -13",
+    "spoke_d3_s": "4d 11.6k v7.7k -0",
+    "spoke_d3_w": "4d 10.9k v7.2k -3",
+    "throat_d3": "6d 33.8k v21.9k -42",
+    "tower_se_d3": "3d 2.4k v1.6k -0",
+    "tower_w_d3": "3d 1k v0.6k -1"
+   }
+  }
+ },
+ "shelf_a": {
+  "mean": 0.116,
+  "p5": 0.008,
+  "p50": 0.09,
+  "p95": 0.353,
+  "sat": 0.181,
+  "draws": 162,
+  "tris": 611117,
+  "programs": 63,
+  "ms": [
+   92,
+   1628
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 8,
+   "tris": 44106,
+   "by": {
+    "shelf_s": "8d 44.1k v11.3k -68"
+   }
+  }
+ },
+ "shelf_cat": {
+  "mean": 0.168,
+  "p5": 0.016,
+  "p50": 0.078,
+  "p95": 0.588,
+  "sat": 0.199,
+  "draws": 165,
+  "tris": 623221,
+  "programs": 63,
+  "ms": [
+   50,
+   1874
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 8,
+   "tris": 44106,
+   "by": {
+    "shelf_s": "8d 44.1k v11.3k -68"
+   }
+  }
+ },
+ "bell_a": {
+  "mean": 0.106,
+  "p5": 0.027,
+  "p50": 0.09,
+  "p95": 0.22,
+  "sat": 0.32,
+  "draws": 285,
+  "tris": 700679,
+  "programs": 63,
+  "ms": [
+   40,
+   1088
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 20,
+   "tris": 96086,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "shelf_n": "8d 45.1k v11.3k -68",
+    "shelf_s": "8d 44.1k v11.3k -68",
+    "spoke1_w": "0d 0k v0k -0"
+   }
+  }
+ },
+ "bell_up": {
+  "mean": 0.15,
+  "p5": 0.024,
+  "p50": 0.098,
+  "p95": 0.722,
+  "sat": 0.428,
+  "draws": 177,
+  "tris": 686191,
+  "programs": 63,
+  "ms": [
+   97,
+   976
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 20,
+   "tris": 96086,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "shelf_n": "8d 45.1k v11.3k -68",
+    "shelf_s": "8d 44.1k v11.3k -68",
+    "spoke1_w": "0d 0k v0k -0"
+   }
+  }
+ },
+ "bell_bal": {
+  "mean": 0.093,
+  "p5": 0.02,
+  "p50": 0.067,
+  "p95": 0.239,
+  "sat": 0.376,
+  "draws": 286,
+  "tris": 681401,
+  "programs": 63,
+  "ms": [
+   69,
+   1513
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 20,
+   "tris": 96086,
+   "by": {
+    "bell_well": "4d 6.9k v4.5k -14",
+    "shelf_n": "8d 45.1k v11.3k -68",
+    "shelf_s": "8d 44.1k v11.3k -68",
+    "spoke1_w": "0d 0k v0k -0"
+   }
+  }
+ },
+ "crown_a": {
+  "mean": 0.089,
+  "p5": 0.016,
+  "p50": 0.051,
+  "p95": 0.271,
+  "sat": 0.542,
+  "draws": 168,
+  "tris": 644198,
+  "programs": 63,
+  "ms": [
+   68,
+   1157
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 10,
+   "tris": 72514,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "throat_d2": "6d 30.7k v20k -50"
+   }
+  }
+ },
+ "crown_b": {
+  "mean": 0.106,
+  "p5": 0.016,
+  "p50": 0.059,
+  "p95": 0.341,
+  "sat": 0.536,
+  "draws": 181,
+  "tris": 685088,
+  "programs": 63,
+  "ms": [
+   50,
+   1133
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 10,
+   "tris": 72514,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "throat_d2": "6d 30.7k v20k -50"
+   }
+  }
+ },
+ "crown_up": {
+  "mean": 0.139,
+  "p5": 0.012,
+  "p50": 0.059,
+  "p95": 0.522,
+  "sat": 0.496,
+  "draws": 174,
+  "tris": 676079,
+  "programs": 63,
+  "ms": [
+   102,
+   1072
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 10,
+   "tris": 72514,
+   "by": {
+    "choir_crown": "4d 41.8k v10.8k -4",
+    "throat_d2": "6d 30.7k v20k -50"
+   }
+  }
+ },
+ "pad_a": {
+  "mean": 0.081,
+  "p5": 0.02,
+  "p50": 0.047,
+  "p95": 0.224,
+  "sat": 0.457,
+  "draws": 239,
+  "tris": 549212,
+  "programs": 63,
+  "ms": [
+   49,
+   1200
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 13,
+   "tris": 55354,
+   "by": {
+    "landing_d1": "3d 35k v24k -90",
+    "light_shaft": "3d 5.5k v3.4k -0",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_n": "0d 0k v0k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ },
+ "pad_up": {
+  "mean": 0.042,
+  "p5": 0.016,
+  "p50": 0.027,
+  "p95": 0.098,
+  "sat": 0.502,
+  "draws": 175,
+  "tris": 547271,
+  "programs": 63,
+  "ms": [
+   75,
+   1150
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 13,
+   "tris": 55354,
+   "by": {
+    "landing_d1": "3d 35k v24k -90",
+    "light_shaft": "3d 5.5k v3.4k -0",
+    "paddock": "3d 11.6k v7.3k -0",
+    "spoke1_s": "0d 0k v0k -0",
+    "vestibule": "4d 3.3k v2.1k -13"
+   }
+  }
+ }
+}

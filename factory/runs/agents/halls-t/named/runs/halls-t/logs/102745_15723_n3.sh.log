@@ -1,0 +1,108 @@
+# hrun halls-t browser 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/n3.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T10:27:45+00:00
+# start 2026-12-23T10:27:45+00:00 on browser3
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b2
+the drawn hive: medium harvest 1234 (dump cached), architecture: halls.js; 1 shots
+deck2_corner_sanguine  27.03s  luma 0.072 (0.01..0.21)  220 draws 696k tris  halls 35 draws 116k tris  OVER BUDGET: 35 programs of 32 (no device has 4: as a device's but numDirLights 1 for 0, numHemiLights 1 for 0; as a device's but numDirLights 1 for 0, numHemiLights 1 for 0; as a device's but numDirLights 1 for 0, numHemiLights 1 for 0; as a device's but numDirLights 1 for 0, numHemiLights 1 for 0)
+1 of 1 shots, mean luma 0.072, 35 hub programs of 32 (4 new), 58 in all, 0 browser errors, 0 shader errors; 47.16 s, 7.2 s of work (the first shot at 46.05 / 7.03): {"dump":0.08,"open":1.34,"init":17.58,"first":46.05,"cpuFirst":7.03,"sheets":0.94,"cpu":7.2,"all":47.16}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/native_b2/sheet_deck2.jpg
+== rc 2
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/large_all
+the drawn hive: large choir 77 (dump 15.7 s), architecture: none; 91 shots
+deck1_hall_atelier  19.02s  luma 0.093 (0.01..0.29)  170 draws 560k tris
+deck1_corner_atelier  2.6s  luma 0.095 (0.01..0.33)  223 draws 500k tris
+deck1_hall_bell_well  3.14s  luma 0.050 (0.01..0.18)  342 draws 659k tris
+deck1_corner_bell_well  1.57s  luma 0.058 (0.01..0.22)  206 draws 654k tris
+deck1_hall_flight_works  1.31s  luma 0.059 (0.01..0.20)  202 draws 816k tris
+deck1_corner_flight_works  1.55s  luma 0.073 (0.01..0.23)  223 draws 546k tris
+deck1_hall_hub  1.04s  luma 0.059 (0.01..0.17)  168 draws 471k tris
+deck1_corner_hub  1.6s  luma 0.097 (0.01..0.25)  184 draws 465k tris
+deck1_hall_intake  1.24s  luma 0.075 (0.01..0.26)  213 draws 902k tris
+deck1_corner_intake  1.11s  luma 0.083 (0.01..0.28)  209 draws 821k tris
+deck1_hall_keepers_hall  1.44s  luma 0.079 (0.01..0.26)  263 draws 530k tris
+deck1_corner_keepers_hall  2.07s  luma 0.098 (0.01..0.27)  221 draws 614k tris
+deck1_hall_landing_d1  2.92s  luma 0.119 (0.02..0.35)  221 draws 827k tris
+deck1_corner_landing_d1  2.3s  luma 0.054 (0.01..0.15)  233 draws 834k tris
+deck1_hall_lavage_lane  1.34s  luma 0.093 (0.01..0.25)  153 draws 429k tris
+deck1_corner_lavage_lane  1.61s  luma 0.114 (0.01..0.30)  178 draws 461k tris
+deck1_hall_paddock  2.08s  luma 0.097 (0.02..0.29)  197 draws 804k tris
+deck1_corner_paddock  1.94s  luma 0.096 (0.02..0.28)  184 draws 516k tris
+deck1_hall_pens_d1  1.76s  luma 0.068 (0.01..0.20)  213 draws 567k tris
+deck1_corner_pens_d1  1.34s  luma 0.073 (0.01..0.21)  214 draws 633k tris
+deck1_hall_racks  2.21s  luma 0.096 (0.01..0.31)  315 draws 605k tris
+deck1_corner_racks  2.35s  luma 0.095 (0.01..0.31)  331 draws 619k tris
+deck1_hall_ramp_foot  2.5s  luma 0.063 (0.02..0.13)  225 draws 904k tris
+deck1_corner_ramp_foot  1.83s  luma 0.048 (0.01..0.14)  213 draws 899k tris
+deck1_hall_shelf_n  2.04s  luma 0.043 (0.00..0.11)  337 draws 631k tris
+deck1_corner_shelf_n  2.38s  luma 0.046 (0.00..0.14)  231 draws 666k tris
+deck1_hall_shelf_s  2.12s  luma 0.062 (0.01..0.24)  277 draws 528k tris
+deck1_corner_shelf_s  1.67s  luma 0.084 (0.01..0.25)  306 draws 526k tris
+deck1_hall_tally_room  1.2s  luma 0.060 (0.01..0.15)  142 draws 427k tris
+deck1_corner_tally_room  0.92s  luma 0.064 (0.01..0.22)  142 draws 424k tris
+deck1_hall_vault_hall  0.74s  luma 0.084 (0.01..0.27)  158 draws 448k tris
+deck1_corner_vault_hall  1.08s  luma 0.075 (0.01..0.26)  212 draws 494k tris
+deck1_hall_vestibule  1.54s  luma 0.079 (0.01..0.26)  206 draws 811k tris
+deck1_corner_vestibule  1.52s  luma 0.077 (0.01..0.28)  214 draws 823k tris
+deck1_column_in  2.7s  luma 0.117 (0.02..0.34)  293 draws 830k tris
+deck1_column_up  3.07s  luma 0.097 (0.02..0.26)  222 draws 829k tris
+deck1_column_down  2.45s  luma 0.138 (0.01..0.57)  226 draws 830k tris
+deck2_hall_choir_crown  3.06s  luma 0.088 (0.01..0.28)  177 draws 594k tris
+deck2_corner_choir_crown  1.96s  luma 0.087 (0.01..0.28)  197 draws 605k tris
+deck2_hall_cognition_vault  1.3s  luma 0.104 (0.01..0.27)  151 draws 541k tris
+deck2_corner_cognition_vault  1.85s  luma 0.122 (0.01..0.30)  226 draws 615k tris
+deck2_hall_landing_d2  2.05s  luma 0.124 (0.02..0.35)  261 draws 826k tris
+deck2_corner_landing_d2  2.25s  luma 0.153 (0.02..0.40)  275 draws 809k tris
+deck2_hall_lower_ward  0.65s  luma 0.094 (0.01..0.27)  125 draws 508k tris
+deck2_corner_lower_ward  1.69s  luma 0.089 (0.01..0.28)  160 draws 594k tris
+deck2_hall_mending_hall  1.69s  luma 0.078 (0.01..0.29)  154 draws 569k tris
+deck2_corner_mending_hall  2.14s  luma 0.085 (0.01..0.29)  264 draws 687k tris
+deck2_hall_mill_gallery  0.84s  luma 0.093 (0.01..0.27)  122 draws 521k tris
+deck2_corner_mill_gallery  1.19s  luma 0.101 (0.01..0.29)  197 draws 623k tris
+deck2_hall_recovery  1.14s  luma 0.065 (0.01..0.21)  149 draws 520k tris
+deck2_corner_recovery  3.28s  luma 0.154 (0.09..0.29)  220 draws 598k tris
+deck2_hall_root_hall  1.73s  luma 0.074 (0.01..0.22)  121 draws 466k tris
+deck2_corner_root_hall  1.74s  luma 0.074 (0.01..0.22)  204 draws 574k tris
+deck2_hall_sanguine  1.75s  luma 0.085 (0.01..0.27)  184 draws 603k tris
+deck2_corner_sanguine  1.71s  luma 0.070 (0.01..0.22)  233 draws 649k tris
+deck2_hall_sanguine_catwalk  1.73s  luma 0.066 (0.01..0.22)  184 draws 603k tris
+deck2_corner_sanguine_catwalk  1.57s  luma 0.067 (0.01..0.23)  236 draws 650k tris
+deck2_hall_warm_gallery  1.55s  luma 0.086 (0.01..0.28)  146 draws 506k tris
+deck2_corner_warm_gallery  3.26s  luma 0.126 (0.07..0.22)  219 draws 591k tris
+deck2_throat  1.69s  luma 0.115 (0.01..0.33)  225 draws 595k tris
+deck2_column_in  3.58s  luma 0.118 (0.02..0.31)  275 draws 814k tris
+deck2_column_up  2.68s  luma 0.138 (0.02..0.41)  241 draws 781k tris
+deck2_column_down  1.54s  luma 0.145 (0.01..0.65)  223 draws 771k tris
+deck3_hall_atelier_hands  0.95s  luma 0.089 (0.01..0.25)  127 draws 429k tris
+deck3_corner_atelier_hands  1.24s  luma 0.094 (0.01..0.26)  212 draws 581k tris
+deck3_hall_coil_hall  1.5s  luma 0.076 (0.01..0.25)  162 draws 551k tris
+deck3_corner_coil_hall  1.44s  luma 0.083 (0.01..0.28)  206 draws 581k tris
+deck3_hall_deep_rock  4.7s  luma 0.085 (0.01..0.27)  153 draws 538k tris
+deck3_corner_deep_rock  1.3s  luma 0.086 (0.01..0.29)  166 draws 557k tris
+deck3_hall_galley_hall  1.03s  luma 0.080 (0.01..0.28)  156 draws 530k tris
+deck3_corner_galley_hall  2.61s  luma 0.160 (0.01..0.46)  218 draws 575k tris
+deck3_hall_gut_annex  1.76s  luma 0.094 (0.01..0.27)  221 draws 824k tris
+deck3_corner_gut_annex  1.48s  luma 0.099 (0.02..0.30)  228 draws 827k tris
+deck3_hall_landing_d3  2.58s  luma 0.097 (0.01..0.30)  250 draws 850k tris
+deck3_corner_landing_d3  2.07s  luma 0.129 (0.01..0.31)  252 draws 853k tris
+deck3_hall_loom_hall  0.93s  luma 0.086 (0.01..0.26)  157 draws 553k tris
+deck3_corner_loom_hall  1.35s  luma 0.094 (0.01..0.24)  213 draws 587k tris
+deck3_hall_mill_hall  1.48s  luma 0.092 (0.01..0.29)  220 draws 825k tris
+deck3_corner_mill_hall  1.59s  luma 0.106 (0.01..0.31)  223 draws 617k tris
+deck3_hall_night_ward  1.07s  luma 0.071 (0.01..0.25)  151 draws 543k tris
+deck3_corner_night_ward  1.56s  luma 0.088 (0.01..0.29)  184 draws 575k tris
+deck3_hall_quarters_d3  1.17s  luma 0.070 (0.01..0.23)  208 draws 800k tris
+deck3_corner_quarters_d3  2.03s  luma 0.101 (0.01..0.35)  228 draws 620k tris
+deck3_hall_well_hall  0.96s  luma 0.083 (0.01..0.28)  147 draws 531k tris
+deck3_corner_well_hall  2.25s  luma 0.136 (0.02..0.42)  206 draws 564k tris
+deck3_hall_wright_studio  0.92s  luma 0.113 (0.01..0.28)  140 draws 509k tris
+deck3_corner_wright_studio  1.87s  luma 0.097 (0.01..0.28)  221 draws 586k tris
+deck3_throat  1.91s  luma 0.102 (0.01..0.29)  222 draws 593k tris
+deck3_column_in  2.21s  luma 0.094 (0.01..0.29)  238 draws 853k tris
+deck3_column_up  2.73s  luma 0.120 (0.02..0.29)  250 draws 840k tris
+deck3_column_down  1.03s  luma 0.043 (0.01..0.10)  215 draws 822k tris
+91 of 91 shots, mean luma 0.090, 63 in all, 0 browser errors, 0 shader errors; 230.21 s, 39.35 s of work (the first shot at 49.36 / 8.82): {"dump":15.7,"open":1.28,"init":13.34,"first":49.36,"cpuFirst":8.82,"sheets":17.06,"cpu":39.35,"all":230.21}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/large_all/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/large_all/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/large_all/sheet_deck3.jpg
+== rc 0
+# rc=0  279s (after 0s in the queue)

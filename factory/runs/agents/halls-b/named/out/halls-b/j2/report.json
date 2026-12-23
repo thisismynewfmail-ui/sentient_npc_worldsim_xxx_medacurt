@@ -1,0 +1,443 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2",
+ "size": "large",
+ "doctrine": "harvest",
+ "seed": 4242,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4033,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "sang_long",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4137.6,
+    40.62,
+    4109.69
+   ],
+   "yaw": -0.027,
+   "pitch": 0.083,
+   "twice": 15,
+   "draws": 240,
+   "tris": 799273,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1682,
+    "p5": 0.027,
+    "p50": 0.114,
+    "p95": 0.478
+   },
+   "arch": {
+    "draws": 29,
+    "tris": 204578,
+    "verts": 110880,
+    "deckVerts": 110880,
+    "meshes": 44,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.958,
+     "max": 84.12
+    }
+   ],
+   "ms": {
+    "mesh": 17539,
+    "chunks": 63,
+    "build": 8038,
+    "frames": 7635,
+    "draw": 40846,
+    "save": 428
+   },
+   "lowLevel": false,
+   "seconds": 74.49,
+   "over": [
+    "205k triangles of 200k"
+   ]
+  },
+  {
+   "name": "sang_door",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4129.6,
+    40.62,
+    4096.36
+   ],
+   "yaw": -1.273,
+   "pitch": 0.167,
+   "twice": 15,
+   "draws": 223,
+   "tris": 831203,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1462,
+    "p5": 0.031,
+    "p50": 0.106,
+    "p95": 0.408
+   },
+   "arch": {
+    "draws": 39,
+    "tris": 234148,
+    "verts": 110880,
+    "deckVerts": 110880,
+    "meshes": 44,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.745,
+     "max": 36.47
+    }
+   ],
+   "ms": {
+    "mesh": 163,
+    "chunks": 56,
+    "build": 347,
+    "frames": 735,
+    "draw": 3721,
+    "save": 390
+   },
+   "lowLevel": false,
+   "seconds": 5.36,
+   "over": [
+    "234k triangles of 200k"
+   ]
+  },
+  {
+   "name": "sang_cat",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4130.24,
+    45.62,
+    4110.98
+   ],
+   "yaw": -0.264,
+   "pitch": -0.014,
+   "twice": 15,
+   "draws": 253,
+   "tris": 823949,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1416,
+    "p5": 0.02,
+    "p50": 0.086,
+    "p95": 0.459
+   },
+   "arch": {
+    "draws": 35,
+    "tris": 217262,
+    "verts": 110880,
+    "deckVerts": 110880,
+    "meshes": 44,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.038,
+     "max": 0.1
+    }
+   ],
+   "ms": {
+    "mesh": 1,
+    "chunks": 61,
+    "build": 299,
+    "frames": 642,
+    "draw": 4911,
+    "save": 359
+   },
+   "lowLevel": false,
+   "seconds": 6.21,
+   "over": [
+    "217k triangles of 200k"
+   ]
+  },
+  {
+   "name": "sang_corner",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4142.88,
+    40.62,
+    4076.15
+   ],
+   "yaw": 2.799,
+   "pitch": 0.121,
+   "twice": 15,
+   "draws": 259,
+   "tris": 816283,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1542,
+    "p5": 0.02,
+    "p50": 0.09,
+    "p95": 0.502
+   },
+   "arch": {
+    "draws": 22,
+    "tris": 176888,
+    "verts": 128571,
+    "deckVerts": 128571,
+    "meshes": 58,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.142,
+     "max": 8.62
+    }
+   ],
+   "ms": {
+    "mesh": 975,
+    "chunks": 67,
+    "build": 596,
+    "frames": 338,
+    "draw": 5204,
+    "save": 364
+   },
+   "lowLevel": false,
+   "seconds": 7.48,
+   "over": [
+    "129k vertices a deck of 120k"
+   ]
+  },
+  {
+   "name": "sang_up",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4137.92,
+    40.62,
+    4088.19
+   ],
+   "yaw": -2.968,
+   "pitch": 0.815,
+   "twice": 15,
+   "draws": 249,
+   "tris": 845011,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1636,
+    "p5": 0.024,
+    "p50": 0.102,
+    "p95": 0.498
+   },
+   "arch": {
+    "draws": 32,
+    "tris": 211106,
+    "verts": 128571,
+    "deckVerts": 128571,
+    "meshes": 58,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.208,
+     "max": 14.06
+    }
+   ],
+   "ms": {
+    "mesh": 133,
+    "chunks": 68,
+    "build": 1,
+    "frames": 343,
+    "draw": 5297,
+    "save": 412
+   },
+   "lowLevel": false,
+   "seconds": 6.19,
+   "over": [
+    "211k triangles of 200k",
+    "129k vertices a deck of 120k"
+   ]
+  },
+  {
+   "name": "sang_west",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4136.8,
+    40.62,
+    4099.8
+   ],
+   "yaw": 0.979,
+   "pitch": 0.176,
+   "twice": 15,
+   "draws": 246,
+   "tris": 842789,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1522,
+    "p5": 0.024,
+    "p50": 0.106,
+    "p95": 0.439
+   },
+   "arch": {
+    "draws": 29,
+    "tris": 204578,
+    "verts": 133208,
+    "deckVerts": 133208,
+    "meshes": 60,
+    "programs": 7,
+    "fresh": 1,
+    "all": 32,
+    "forms": [
+     "throat_d2:vein:2 (instanced, USE_T, see-through, both sides)"
+    ],
+    "why": [
+     "with instanced"
+    ]
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.343,
+     "max": 24.51
+    }
+   ],
+   "ms": {
+    "mesh": 205,
+    "chunks": 74,
+    "build": 189,
+    "frames": 368,
+    "draw": 4124,
+    "save": 372
+   },
+   "lowLevel": false,
+   "seconds": 5.26,
+   "over": [
+    "205k triangles of 200k",
+    "133k vertices a deck of 120k"
+   ]
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 155,
+   "paint": 7820,
+   "world": 2881,
+   "chunks": 414,
+   "conduits": 6660,
+   "halls": 327
+  },
+  "build": {
+   "halls.js": 327
+  },
+  "parts": [
+   "halls.js"
+  ]
+ },
+ "timing": {
+  "dump": 0.1,
+  "open": 1.7,
+  "init": 18.26,
+  "first": 94.55,
+  "cpuFirst": 16.16,
+  "sheets": 2.14,
+  "cpu": 22.44,
+  "all": 127.39
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 133208,
+ "programs": 60,
+ "twice": 15,
+ "hubPrograms": 32,
+ "newPrograms": 1,
+ "meanLuma": 0.1543
+}

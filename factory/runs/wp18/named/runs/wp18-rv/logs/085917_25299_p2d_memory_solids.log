@@ -1,0 +1,13 @@
+# hrun wp18-rv light 1200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p2d_memory_solids.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:17+00:00
+# start 2026-12-23T08:59:17+00:00 on light6
+{'h': 1.5, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.61, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+{'h': 1.5, 'mode': 'engaged', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.64, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.5, 'mode': 'despair', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.64, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.67, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.62, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.67, 'mode': 'engaged', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.65, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.67, 'mode': 'despair', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.64, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.92, 'mode': 'relive', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.63, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.62, 'errs': []}
+{'h': 1.92, 'mode': 'engaged', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.64, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.64, 'errs': []}
+{'h': 1.92, 'mode': 'despair', 'enteringFramesInside': 0, 'enteringFramesDeeper06': 0, 'enteringWorstPx': -0.64, 'lastClipFrame': -1, 'settledFramesInside': 0, 'settledWorstPx': -0.63, 'errs': []}
+# rc=0  5s (after 0s in the queue)

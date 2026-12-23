@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "items": [
+  {
+   "id": "wp10b",
+   "title": "WP-10b Biomech parts (CLIENT, I-B)",
+   "branch": "fp/wp10b",
+   "merge": "see git log --merges factory",
+   "focus": true,
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

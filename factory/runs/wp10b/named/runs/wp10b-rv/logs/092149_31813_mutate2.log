@@ -1,0 +1,4 @@
+# hrun wp10b-rv light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/probes/mutate2.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/mut  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/mut  queued 2026-12-23T09:21:49+00:00
+# start 2026-12-23T09:24:03+00:00 on light2
+# rc=0  361s (after 134s in the queue)

@@ -1,0 +1,4 @@
+# hrun wp10b-rv browser 3000 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/probes/mutate_browser.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/mut  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/trees/mut  queued 2026-12-23T09:48:11+00:00
+# start 2026-12-23T09:48:11+00:00 on browser2
+# rc=0  434s (after 0s in the queue)

@@ -1,0 +1,13 @@
+# hrun devkit light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/heat.py lung
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:51:09+00:00
+# start 2026-12-23T09:55:06+00:00 on light2
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/panel/heat.py", line 34, in <module>
+    bad = FZ.walk(KIND, base + i, FZ.STEPS, collections.Counter())
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/test_hollow_controls_fuzz.py", line 598, in walk
+    W = Walker(kind, seed)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/test_hollow_controls_fuzz.py", line 186, in __init__
+    k = DV.KINDS[kind]
+        ~~~~~~~~^^^^^^
+KeyError: 'lung'
+# rc=1  3s (after 237s in the queue)

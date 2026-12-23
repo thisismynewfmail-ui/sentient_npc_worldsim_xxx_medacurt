@@ -1,0 +1,502 @@
+{
+ "col1_door": {
+  "mean": 0.177,
+  "p5": 0.024,
+  "p50": 0.102,
+  "p95": 0.561,
+  "sat": 0.392,
+  "draws": 351,
+  "tris": 1025494,
+  "programs": 61,
+  "ms": [
+   9268,
+   10585
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 28,
+   "tris": 94566,
+   "by": {
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "column_core": "3d 10.9k v7.1k -72",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "thr3_a": {
+  "mean": 0.099,
+  "p5": 0.012,
+  "p50": 0.059,
+  "p95": 0.294,
+  "sat": 0.607,
+  "draws": 230,
+  "tris": 596876,
+  "programs": 62,
+  "ms": [
+   1030,
+   1107
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 14,
+   "tris": 66216,
+   "by": {
+    "atelier_hands_door": "8d 46.8k v29.1k -255",
+    "throat_d3": "6d 19.4k v3k -67"
+   }
+  }
+ },
+ "thr2_a": {
+  "mean": 0.097,
+  "p5": 0.012,
+  "p50": 0.067,
+  "p95": 0.251,
+  "sat": 0.709,
+  "draws": 250,
+  "tris": 646843,
+  "programs": 63,
+  "ms": [
+   517,
+   1441
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 17,
+   "tris": 68138,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "throat_d2": "6d 18.3k v2.5k -82"
+   }
+  }
+ },
+ "thr2_b": {
+  "mean": 0.078,
+  "p5": 0.012,
+  "p50": 0.051,
+  "p95": 0.216,
+  "sat": 0.734,
+  "draws": 255,
+  "tris": 703059,
+  "programs": 63,
+  "ms": [
+   292,
+   1030
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 17,
+   "tris": 68138,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "throat_d2": "6d 18.3k v2.5k -82"
+   }
+  }
+ },
+ "wheel2": {
+  "mean": 0.071,
+  "p5": 0.008,
+  "p50": 0.047,
+  "p95": 0.208,
+  "sat": 0.689,
+  "draws": 269,
+  "tris": 735144,
+  "programs": 63,
+  "ms": [
+   127,
+   1304
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 29,
+   "tris": 95604,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "recovery": "12d 27.5k v9.1k -226",
+    "throat_d2": "6d 18.3k v2.5k -82"
+   }
+  }
+ },
+ "hatch3": {
+  "mean": 0.079,
+  "p5": 0.008,
+  "p50": 0.051,
+  "p95": 0.259,
+  "sat": 0.604,
+  "draws": 240,
+  "tris": 650298,
+  "programs": 63,
+  "ms": [
+   556,
+   1259
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 14,
+   "tris": 66216,
+   "by": {
+    "atelier_hands_door": "8d 46.8k v29.1k -255",
+    "throat_d3": "6d 19.4k v3k -67"
+   }
+  }
+ },
+ "gap3": {
+  "mean": 0.1,
+  "p5": 0.016,
+  "p50": 0.063,
+  "p95": 0.322,
+  "sat": 0.627,
+  "draws": 239,
+  "tris": 649752,
+  "programs": 63,
+  "ms": [
+   184,
+   1158
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 23,
+   "tris": 96612,
+   "by": {
+    "atelier_hands_door": "8d 46.8k v29.1k -255",
+    "throat_d3": "6d 19.4k v3k -67",
+    "well_hall": "9d 30.4k v9.7k -96"
+   }
+  }
+ },
+ "col1_ring": {
+  "mean": 0.164,
+  "p5": 0.02,
+  "p50": 0.106,
+  "p95": 0.51,
+  "sat": 0.406,
+  "draws": 379,
+  "tris": 1053077,
+  "programs": 63,
+  "ms": [
+   299,
+   1967
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 53,
+   "tris": 170558,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "col1_up": {
+  "mean": 0.135,
+  "p5": 0.016,
+  "p50": 0.047,
+  "p95": 0.518,
+  "sat": 0.388,
+  "draws": 365,
+  "tris": 964293,
+  "programs": 63,
+  "ms": [
+   200,
+   1562
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 44,
+   "tris": 115980,
+   "by": {
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "keepers_hall": "4d 5.7k v3k -120",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "paddock": "3d 6.9k v4.9k -58",
+    "stair_d1d2_w": "2d 9.3k v6.3k -1",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "rim_over": {
+  "mean": 0.128,
+  "p5": 0.012,
+  "p50": 0.063,
+  "p95": 0.447,
+  "sat": 0.371,
+  "draws": 401,
+  "tris": 1103355,
+  "programs": 63,
+  "ms": [
+   130,
+   2557
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 58,
+   "tris": 195086,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "landing_d3": "5d 24.5k v7.5k -102",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "rim_up": {
+  "mean": 0.14,
+  "p5": 0.016,
+  "p50": 0.071,
+  "p95": 0.463,
+  "sat": 0.332,
+  "draws": 269,
+  "tris": 926434,
+  "programs": 63,
+  "ms": [
+   218,
+   1912
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 49,
+   "tris": 163864,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80"
+   }
+  }
+ },
+ "col1_down": {
+  "mean": 0.181,
+  "p5": 0.02,
+  "p50": 0.102,
+  "p95": 0.682,
+  "sat": 0.376,
+  "draws": 315,
+  "tris": 1089760,
+  "programs": 63,
+  "ms": [
+   157,
+   2072
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 74,
+   "tris": 257128,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "atelier_hands_door": "8d 46.8k v29.1k -255",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "landing_d3": "5d 24.5k v7.5k -102",
+    "mill_hall": "10d 20.1k v5.4k -30",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "col2_door": {
+  "mean": 0.143,
+  "p5": 0.02,
+  "p50": 0.09,
+  "p95": 0.463,
+  "sat": 0.466,
+  "draws": 346,
+  "tris": 1052333,
+  "programs": 63,
+  "ms": [
+   188,
+   1984
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 69,
+   "tris": 247336,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "column_core": "3d 10.9k v7.1k -72",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "landing_d3": "5d 24.5k v7.5k -102",
+    "root_hall": "11d 29.8k v8.8k -174",
+    "throat_d2": "6d 18.3k v2.5k -82",
+    "warm_gallery": "12d 37k v9.9k -91"
+   }
+  }
+ },
+ "col3_door": {
+  "mean": 0.133,
+  "p5": 0.016,
+  "p50": 0.067,
+  "p95": 0.471,
+  "sat": 0.355,
+  "draws": 306,
+  "tris": 1045745,
+  "programs": 63,
+  "ms": [
+   154,
+   1706
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 54,
+   "tris": 228482,
+   "by": {
+    "arbour_alcove1": "11d 49.9k v21.5k -321",
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "atelier_hands_door": "8d 46.8k v29.1k -255",
+    "column_core": "3d 10.9k v7.1k -72",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "landing_d3": "5d 24.5k v7.5k -102",
+    "throat_d3": "6d 19.4k v3k -67"
+   }
+  }
+ },
+ "shelf_a": {
+  "mean": 0.17,
+  "p5": 0.016,
+  "p50": 0.122,
+  "p95": 0.451,
+  "sat": 0.159,
+  "draws": 201,
+  "tris": 615216,
+  "programs": 63,
+  "ms": [
+   120,
+   1060
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 8,
+   "tris": 24622,
+   "by": {
+    "shelf_s": "8d 24.6k v7.4k -77"
+   }
+  }
+ },
+ "shelf_cat": {
+  "mean": 0.167,
+  "p5": 0.024,
+  "p50": 0.086,
+  "p95": 0.58,
+  "sat": 0.182,
+  "draws": 205,
+  "tris": 625297,
+  "programs": 63,
+  "ms": [
+   75,
+   817
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 8,
+   "tris": 24622,
+   "by": {
+    "shelf_s": "8d 24.6k v7.4k -77"
+   }
+  }
+ },
+ "bell_a": {
+  "mean": 0.154,
+  "p5": 0.012,
+  "p50": 0.11,
+  "p95": 0.431,
+  "sat": 0.205,
+  "draws": 374,
+  "tris": 710420,
+  "programs": 63,
+  "ms": [
+   86,
+   1143
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 25,
+   "tris": 77420,
+   "by": {
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "shelf_n": "8d 25.5k v7.6k -71",
+    "shelf_s": "8d 24.6k v7.4k -77"
+   }
+  }
+ },
+ "vest_view": {
+  "mean": 0.198,
+  "p5": 0.02,
+  "p50": 0.122,
+  "p95": 0.635,
+  "sat": 0.424,
+  "draws": 401,
+  "tris": 1093634,
+  "programs": 63,
+  "ms": [
+   184,
+   1798
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 52,
+   "tris": 143610,
+   "by": {
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "bell_well": "2d 4.9k v3.4k -46",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "intake": "6d 17.2k v8.6k -94",
+    "keepers_hall": "4d 5.7k v3k -120",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ },
+ "vest_port": {
+  "mean": 0.083,
+  "p5": 0.004,
+  "p50": 0.039,
+  "p95": 0.31,
+  "sat": 0.466,
+  "draws": 398,
+  "tris": 1042502,
+  "programs": 63,
+  "ms": [
+   219,
+   1661
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 46,
+   "tris": 133002,
+   "by": {
+    "atelier_door": "7d 22.5k v13.5k -412",
+    "column_core": "3d 10.9k v7.1k -72",
+    "flight_works": "14d 26.1k v6k -383",
+    "intake": "6d 17.2k v8.6k -94",
+    "landing_d1": "7d 27.8k v10.3k -46",
+    "landing_d2": "7d 26.7k v10.5k -80",
+    "vestibule": "2d 1.8k v1.2k -5"
+   }
+  }
+ }
+}

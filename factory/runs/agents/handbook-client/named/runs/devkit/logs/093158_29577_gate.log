@@ -1,0 +1,33 @@
+# hrun devkit light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py --only verbs,words,size,offers
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T09:31:58+00:00
+# start 2026-12-23T09:32:26+00:00 on light2
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 401, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 374, in main
+    k = load()
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/panel/gate.py", line 47, in load
+    HS.standin_kind("demo", cls=dev_demo.Demo, label="Slow Bench", name="Slow Bench", noun="the slow bench", slots=3, deck=(1,), pose="demo",
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    describe=dev_demo.Demo.describe, alien={"name": dev_demo.Demo.alien[0], "tr": dev_demo.Demo.alien[1]},
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    makes={"salt": 1.0}, st={"on": 0, "w": 0.05, "cover": 0, "slipped": 0, "damp": 0})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/hollowstand.py", line 453, in standin_kind
+    spec = KS._K(**fields)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 1121, in _K
+    row[f] = chk("%s.%s" % (where, f), v, fields)
+             ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 1036, in <lambda>
+    "alien": (None, lambda w, v, r: _alien(w, v)),
+                                    ~~~~~~^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 1007, in _alien
+    t = _tup(where, v, _str)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 639, in _tup
+    _fail(where, "a tuple is needed, not %r" % (v,))
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/sentient/hollow/kindspec.py", line 550, in _fail
+    raise _Bad("kindspec %s: %s" % (where, msg))
+sentient.hollow.kindspec._Bad: kindspec demo.alien: a tuple is needed, not {'name': 'Ohm-Tesh', 'tr': 'the slow counting'}
+# rc=1  4s (after 28s in the queue)

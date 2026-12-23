@@ -1,0 +1,295 @@
+--- a/sentient/hollow/devices.py
++++ b/sentient/hollow/devices.py
+@@ -354,6 +354,11 @@
+ TILE_V2 = False
+ 
+ 
++def _is_num(v):
++    """A finite number (a saved coordinate): no bool, no NaN, no infinity."""
++    return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e9
++
++
+ def _is_xyz(v):
+     return isinstance(v, (list, tuple)) and len(v) >= 3 and all(isinstance(c, (int, float)) and not isinstance(c, bool)
+                                                                for c in v[:3])
+@@ -1237,15 +1242,16 @@
+ 
+     def _consoles(self, hive):
+         """hive["consoles"] as {(x, y, z): dev id} (integration G-15: "x,y,z" -> the device's id; a plan's list of
+-        {"cell", "dev"} and a local id "kind:n" are read too)."""
++        {"cell", "dev"} and a local id "kind:n" are read too; anything else in the record is no map: a load goes on)."""
+         out = {}
+         devs = hive.get("devices") or {}
+-        raw = hive.get("consoles") or {}
+-        items = raw.items() if isinstance(raw, dict) else ((e.get("cell"), e.get("dev")) for e in raw if isinstance(e, dict))
++        raw = hive.get("consoles")
++        items = raw.items() if isinstance(raw, dict) else \
++            ((e.get("cell"), e.get("dev")) for e in (raw if isinstance(raw, (list, tuple)) else ()) if isinstance(e, dict))
+         for cell, did in items:
+             try:
+                 c = tuple(int(v) for v in (cell.split(",") if isinstance(cell, str) else cell))
+-            except (TypeError, ValueError, AttributeError):
++            except (TypeError, ValueError, AttributeError, OverflowError):
+                 continue
+             if len(c) != 3 or not isinstance(did, str):
+                 continue
+@@ -1403,6 +1409,19 @@
+                          max(p0[0], p1[0]), max(p0[1], p1[1]), max(p0[2], p1[2])]
+ 
+     # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
++    @staticmethod
++    def _frame(dev, i):
++        """Place i's body frame in the record ([x, y, z, yaw]); one that is not four finite numbers (junk or a hole in a
++        save) is the kind's own body_at for the place, else None.  Never raises."""
++        b = dev["body"][i]
++        if not (isinstance(b, (list, tuple)) and len(b) >= 4 and all(map(_is_num, b[:4]))):
++            try:
++                p, yaw = KINDS[dev["kind"]].body_at(dev, i)
++                b = [p[0], p[1], p[2], yaw]
++            except Exception:
++                return None
++        return b if all(map(_is_num, b[:4])) else None
++
+     def geometry(self, hive, dev):
+         """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
+         anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, gut,
+@@ -1413,10 +1432,11 @@
+         a = dev.get("a") or [0, 0, 0]
+         ox, oy, oz = a[0] + 0.5, a[1], a[2] + 0.5
+         g = {}
+-        body = dev.get("body") or []
+-        if body:
+-            g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
+-                       if isinstance(b, (list, tuple)) and len(b) >= 4]
++        body = dev.get("body")
++        if isinstance(body, (list, tuple)) and body:
++            # (an entry a place, whatever the record holds: slot s's seat is sc[s])
++            g["sc"] = [None if b is None else [_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)]
++                       for b in (self._frame(dev, i) for i in range(len(body)))]
+         org = None
+         for key in ("hub", "gut", "spire"):
+             v = dev.get(key)
+@@ -1428,8 +1448,9 @@
+         if org is not None:
+             g["ax"] = [_r3(org[0] - ox), _r3(org[1] - oy), _r3(org[2] - oz)]
+         elif len(g.get("sc") or ()) > 1:
+-            n = float(len(g["sc"]))
+-            g["ax"] = [_r3(sum(e[i] for e in g["sc"]) / n) for i in range(3)]
++            sc = [e for e in g["sc"] if e is not None]
++            if sc:
++                g["ax"] = [_r3(sum(e[i] for e in sc) / float(len(sc))) for i in range(3)]
+         if "var" in dev:
+             g["var"] = dev["var"]
+         kind = dev.get("kind")
+@@ -1482,7 +1503,7 @@
+         idx = getattr(getattr(self.s, "npcs", None), "index", None) or {}
+         for i, nid in enumerate(occ):
+             has = i < len(lk) and isinstance(lk[i], str)
+-            if nid and not has:
++            if isinstance(nid, str) and nid and not has:
+                 hl = (idx.get(nid) or {}).get("hl")
+                 if isinstance(hl, str) and LOOK_RE.match(hl):
+                     self._look_slot(dev, i, hl)              # (a place filled where no look was written: the cache)
+--- a/tests/test_hollow_framework2.py
++++ b/tests/test_hollow_framework2.py
+@@ -4,9 +4,9 @@
+   * the looks (G-1): written at every put, put_record and transfer, cleared at every release, cached in the index mirror
+     (sm["hl"]), published as the tile's lk (state()) for an occupied place only; cleared on every way out - the
+     framework's own, the manager's _heal at a load, the background cursor (Devices._leftovers), a bare occ write - and
+-    never another woman's; a held woman's first touch in the world writes her live look (a place held without one: an
+-    older save's, a restore's, an activation's; a stale one replaced), and a place her hold names, found empty, is
+-    re-occupied with it; CLIENT 4.1's grammar, derived as the browser's lookOfApp derives it (crafted appearances:
++    never another woman's, on devices of several places too (looks_places); a held woman's first touch in the world
++    writes her live look (a place held without one: an older save's, a restore's, an activation's; a stale one
++    replaced), and a place her hold names, found empty, is re-occupied with it; CLIENT 4.1's grammar, derived as the browser's lookOfApp derives it (crafted appearances:
+     dresses, skirts, trousers, shorts, sleeves, hair lengths, clamps), from clothing and hair colours, height and build
+     only;
+   * the static geometry (3.8): tile.g.sc equal to the body_at frames minus the anchor's floor centre within 1 mm, for
+@@ -278,6 +278,160 @@
+     check(frame["looks"][0] is None, "a malformed look is never written (None)")
+ 
+ 
++@guarded
++def looks_places(seed):
++    """The looks on devices of several places (the wheel's three, a stand-in's six): each woman's own on her own place, in
++    the record and on the tile, whoever comes and goes beside her.  Her neighbours' index caches are taken away before a
++    way out: state() mends a lost look from them, and would hide a place cleared by mistake."""
++    from sentient.hollow.manager import HollowManager
++    H = HS.stand_h()
++    index = H.s.npcs.index
++    look = {None: None}
++
++    def shows(hive, dev, who):
++        rec = list(dev.get("looks") or ())             # (before the tile is made: state() mends the record)
++        want = [look[w] for w in who]
++        return dev["occ"] == list(who) and rec == want and H.devices.state(hive, dev)["lk"] == want
++
++    def no_cache(ids):
++        for x in ids:
++            index[x].pop("hl", None)
++    hive = HS.v1_hive(H, hid="lp", doctrine="labor")
++    wheel = HS.device(H, hive, "dynamo", i=1, a=[3, 46, 0])
++    ws = [live(H, HS.woman(H, "lp%d" % i, seed=seed + 40 + i)) for i in range(3)]
++    look.update((w.id, D.look_of(w)) for w in ws)
++    a, b, c = [w.id for w in ws]
++    ok = [H.devices.put(w, wheel["id"], i, by="a1") is None and shows(hive, wheel, [a, b, c][:i + 1] + [None] * (2 - i))
++          for i, w in enumerate(ws)]
++    check(ok == [True] * 3 and len({look[x] for x in (a, b, c)}) == 3,
++          "three women put in a wheel: each look on her own place, her neighbours' as they were (%s)" % ok)
++    no_cache((a, c))
++    H.devices.release(ws[1], "admin")
++    check(shows(hive, wheel, [a, None, c]), "the middle one released: her look goes with her, the others keep theirs")
++    H.devices.transfer(ws[2], wheel["id"], 1, by="a1")
++    check(shows(hive, wheel, [a, c, None]), "moved to another place of the same device: her look moves with her")
++    stale = "a:000000:000000:0:000000:0:000000:0:000000:150:0:1"
++    D.Devices._look_slot(wheel, 0, stale)
++    D.Devices._look_slot(wheel, 1, stale)
++    ws[2].ahold_rt = None
++    v0 = wheel["v"]
++    H.devices._update_held(ws[2], 0.1, H.now())
++    check(wheel["looks"] == [stale, look[c], None] and wheel["v"] > v0,
++          "her first touch writes her own place only, and the browsers hear of it")
++    D.Devices._look_slot(wheel, 0, look[a])
++    wheel["occ"][1] = None
++    D.Devices._look_slot(wheel, 1, None)
++    v0 = wheel["v"]
++    H.devices._update_held(ws[2], 0.1, H.now())
++    check(wheel["v"] > v0 and shows(hive, wheel, [a, c, None]),
++          "a place found empty and taken again: her look on it, nobody else's touched, and the browsers hear of it")
++    # out of the world, six places: a record's short list grows, an old record's places are filled each from her own cache
++    HS.standin_kind("tksix", slots=6, holds=True, pose="tksix", body={"posture": "standing"})
++    try:
++        six = HS.device(H, hive, "tksix", i=2, a=[9, 46, 0], slots=6)
++        frame = HS.device(H, hive, "frame", i=3, a=[12, 46, 0])
++        six["looks"] = [None]
++        ids = []
++        for i in range(6):
++            HS.woman(H, "lq%d" % i, seed=seed + 60 + i)
++            ids.append("lq%d" % i)
++            look[ids[i]] = D.look_of(H.s.npcs.records[ids[i]])
++        ok = [H.devices.put_record(x, six["id"], i, by="a1") is None for i, x in enumerate(ids)]
++        check(all(ok) and len({look[x] for x in ids}) == 6 and shows(hive, six, ids),
++              "six women put in from their records: each look on her own place, a short list grown")
++        six.pop("looks")
++        lk = H.devices.state(hive, six)["lk"]
++        check(lk == [look[x] for x in ids] and six["looks"] == lk,
++              "an old record's six places without looks: each filled from her own cache")
++        who = list(ids)
++        ok = []
++        for i, way in ((1, "release_record"), (4, "_heal"), (2, "work"), (3, "moved")):
++            no_cache(x for x in who if x and x != who[i])
++            x, who[i] = who[i], None
++            if way == "release_record":
++                H.devices.release_record(x, "admin")
++            elif way == "moved":
++                H.devices.put_record(x, frame["id"], 0, by="a1")
++                ok.append(shows(hive, frame, [x]) or way)
++            else:
++                index[x]["alive"] = False
++                HollowManager._heal(H) if way == "_heal" else H.devices.work(hive, 1.0, H.now())
++            ok.append(shows(hive, six, who) or way)
++        check(ok == [True] * 5, "every way out of a middle place clears that place only (%s)" % ok)
++    finally:
++        HS.forget_kind("tksix")
++
++
++@guarded
++def junk_records():
++    """What framework v2 reads of a saved record that v1 did not (the consoles map; a body frame, for the tile's g): junk or
++    a hole there never stops a load, a tile, a join or a rescue, and slot s's seat stays g.sc[s]."""
++    from sentient.core import errors as ERR
++    from sentient.world import blocks as B
++    H = HS.stand_h()
++    hive = HS.v1_hive(H, hid="jr", doctrine="labor")
++    bad = []
++    wheel = HS.device(H, hive, "dynamo", i=1, a=[3, 46, 0])
++    frame = HS.device(H, hive, "frame", i=2, a=[9, 46, 0])
++    for v in (5, True, 2.5, "x", [7], [None], {"1,2": "x"}, [{"cell": 5, "dev": "frame:2"}],
++              [{"cell": [float("inf"), 0, 0], "dev": "frame:2"}]):
++        hive["consoles"] = v
++        try:
++            H.devices.index_hive(hive)
++            if H.devices.by_console:
++                bad.append("%r gave %r" % (v, H.devices.by_console))
++        except Exception as e:
++            bad.append("%r: %s" % (v, e))
++    check(not bad, "consoles that are no map: none, and the hive's lookups are made (%s)" % (bad[:2] or "9 kinds of junk"))
++    hive["consoles"] = {}
++    bad = []
++    k = D.KINDS["dynamo"]
++
++    def frames(dev):
++        return [[*p, yaw] for p, yaw in (k.body_at(dev, i) for i in range(3))]
++    wheel["body"] = frames(wheel)
++    want = H.devices.geometry(hive, wheel)
++    junk = (None, 5, [], [1, 2], ["x", 0, 0, 0], [None, 0.0, 0.0, 0.0], [float("nan"), 0.0, 0.0, 0.0])
++    for i in range(3):
++        for v in junk:
++            wheel["body"] = frames(wheel)
++            wheel["body"][i] = v
++            try:
++                g = H.devices.geometry(hive, wheel)
++                if g != want:
++                    bad.append("place %d %r: %r" % (i, v, g.get("sc")))
++            except Exception as e:
++                bad.append("place %d %r: %s" % (i, v, e))
++    for v in (5, "x", {"a": 1}, True):
++        wheel["body"] = v
++        try:
++            if H.devices.geometry(hive, wheel).get("sc"):
++                bad.append("body %r" % (v,))
++        except Exception as e:
++            bad.append("body %r: %s" % (v, e))
++    check(not bad, "a body frame that is junk or missing: the kind's own for that place, every other place's as it was, the "
++          "origin too (%s)" % (bad[:2] or "%d cases" % (3 * len(junk) + 4)))
++    # a join sends the devices after it, and a woman held in it is let go whole
++    blocks = {tuple(d["a"]): B.HOLLOW_DEVICE[d["kind"]] for d in (wheel, frame)}
++    H.s.world.get = lambda x, y, z: blocks.get((x, y, z))
++    H.s.player.pos = [0.5, 47.0, 0.5]
++    sent = []
++    H.s.send = lambda conn, m: sent.append(m["tile"]["dev"])
++    w = live(H, HS.woman(H, "jr1", seed=31))
++    HS.hold_in(H, hive, wheel, w, 0)
++    wheel["body"] = [["x", 0, 0, 0]] + frames(wheel)[1:]
++    wheel.pop("g", None)
++    e0 = dict(ERR.counts())
++    try:
++        n = H.devices.send_states(None)
++    except Exception as e:
++        n = str(e)
++    check(n == 2 and sorted(sent) == sorted((wheel["id"], frame["id"])), "a join is sent every device all the same (%s)" % n)
++    H.devices.release(w, "freed", by="player")
++    check(wheel["occ"][0] is None and not w.d.get("ahold") and w.d["taken"]["stage"] == "loose" and ERR.counts() == e0,
++          "... and the woman held in it is let go: loose, nothing reported (%s)" % w.d["taken"].get("stage"))
++
++
+ # ====================================================================== the geometry (3.8) and spec v2 (layout.md 8.1)
+ G2_KINDS = ("carousel", "censer", "carillon", "lung", "inmost", "ignition", "palate", "lavage", "galvanic", "shelfward",
+             "orchard", "arbour", "somnarium", "yoke", "stepmill", "galley")
+@@ -793,6 +947,8 @@
+     t0 = time.time()
+     look_grammar()
+     looks_written(seed)
++    looks_places(seed)
++    junk_records()
+     geometry()
+     power_and_state()
+     temp_band()
+--- a/tests/test_hollow_registry.py
++++ b/tests/test_hollow_registry.py
+@@ -836,7 +836,6 @@
+ 
+ # ====================================================================== R-1, R-2, R-10: the registered kinds are the rows'
+ @guarded
+-@guarded
+ def gallery_rested():
+     """gallery._rested itself (the gallery's call of the registry's "show" mark, not only the accessor) against its v1
+     form at 76526d4, on a woman with a healthy, awake body: a grid just short of, at and past each show mark (plasma 0.2,
+@@ -875,6 +874,7 @@
+     check(ok_body and not failing and not fainted, "gallery._rested: a rested woman is shown; failing or fainted, never")
+ 
+ 
++@guarded
+ def r1_r2_r10():
+     from sentient.world import blocks as B
+     from sentient.hollow import devices as D

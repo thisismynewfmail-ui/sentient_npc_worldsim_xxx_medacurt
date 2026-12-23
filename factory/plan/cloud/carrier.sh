@@ -21,7 +21,7 @@ for id in "$@"; do
   [ -n "$h" ] && { echo "$id $h" >> "$out/factory/refs.txt"; case " $par " in *" $h "*) ;; *) par="$par -p $h";; esac; }
   [ -d "$S/factory/runs/$id" ] || continue
   mkdir -p "$out/factory/runs/$id"
-  (cd "$S/factory/runs/$id" && find . -type f -size -1024k \( -name '*.md' -o -name '*.json' -o -name '*.txt' -o -name '*.py' -o -name '*.mjs' -o -name '*.js' -o -name '*.patch' -o -name 'FIXTURE_READY' \) ! -path './logs/*' -print0 | tar -c --null -T - | tar -x -C "$out/factory/runs/$id")
+  (cd "$S/factory/runs/$id" && find . -type f -size -1024k \( -name '*.md' -o -name '*.json' -o -name '*.txt' -o -name '*.py' -o -name '*.mjs' -o -name '*.js' -o -name '*.patch' -o -name '*.diff' -o -name '*.sh' -o -path '*/named/*' -o -name 'FIXTURE_READY' \) ! -path './logs/*' -print0 | tar -c --null -T - | tar -x -C "$out/factory/runs/$id")
 done
 if grep -rIlE '[A-Za-z0-9._%+-]+@(gmail|outlook|hotmail|yahoo)\.' "$out" | head -1 | grep -q .; then echo "an e-mail address is in the notes: not pushed"; rm -rf "$out"; exit 3; fi
 idx=$(mktemp -u); GIT_INDEX_FILE=$idx git --git-dir="$(g rev-parse --absolute-git-dir)" --work-tree="$out" add -A .; tree=$(GIT_INDEX_FILE=$idx g write-tree); rm -rf "$out" "$idx"

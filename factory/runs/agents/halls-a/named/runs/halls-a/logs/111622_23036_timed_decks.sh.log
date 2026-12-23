@@ -1,0 +1,18 @@
+# hrun halls-a timed 600 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/timed_decks.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h1  queued 2026-12-23T11:16:22+00:00
+# start 2026-12-23T11:16:22+00:00 on heavy01
+test_hollow_decks rc=1 26s ok=87 fail=2
+FAIL every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point ({'ok': 56, 'all': 56, 'miss': [], 'maxMs': 88.9})
+FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 1.01, 'p90': 23.78, 'max': 277.8} ms)
+ok   no part of the hub failed ([])
+ok   the new files pass the word scans and never reach for gestation ([])
+
+2 FAILED in 25.8s
+test_hollow_decks rc=1 25s ok=87 fail=2
+FAIL every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point ({'ok': 56, 'all': 56, 'miss': [], 'maxMs': 80.5})
+FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 1.22, 'p90': 24.29, 'max': 242.7} ms)
+ok   no part of the hub failed ([])
+ok   the new files pass the word scans and never reach for gestation ([])
+
+2 FAILED in 24.4s
+# rc=0  52s (after 0s in the queue)

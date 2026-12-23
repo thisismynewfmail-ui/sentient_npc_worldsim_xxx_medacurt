@@ -1,0 +1,14 @@
+# hrun halls-b light 560 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/gal.mjs --native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/mixa/web --halls sang_long,sang_door,sang_cat,sang_corner,sang_up,sang_west --size large --doctrine harvest --seed 4242 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/j1 --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/cache --cams /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/cams.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T10:47:14+00:00
+# start 2026-12-23T10:57:13+00:00 on light4
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/j1
+the drawn hive: large harvest 4242 (dump 16.46 s), architecture: halls.js; 6 shots
+sang_long  75.72s  luma 0.103 (0.02..0.29)  275 draws 803k tris  halls 65 draws 208k tris built in 4404 ms  OVER BUDGET: 65 draws of 40, 208k triangles of 200k
+sang_door  4.8s  luma 0.143 (0.04..0.35)  246 draws 759k tris  halls 62 draws 162k tris built in 221 ms  OVER BUDGET: 62 draws of 40
+sang_cat  5.58s  luma 0.168 (0.03..0.50)  280 draws 769k tris  halls 62 draws 162k tris built in 153 ms  OVER BUDGET: 62 draws of 40
+sang_corner  8.95s  luma 0.162 (0.03..0.53)  293 draws 836k tris  halls 56 draws 197k tris built in 575 ms  OVER BUDGET: 56 draws of 40
+sang_up  5.29s  luma 0.146 (0.03..0.45)  270 draws 785k tris  halls 53 draws 151k tris  OVER BUDGET: 53 draws of 40
+sang_west  4.57s  luma 0.151 (0.04..0.42)  264 draws 815k tris  halls 47 draws 177k tris  OVER BUDGET: 47 draws of 40
+6 of 6 shots, mean luma 0.145, 31 hub programs of 32 (0 new), 59 in all (15 compiled twice), 0 browser errors, 0 shader errors; 151.4 s, 24.08 s of work (the first shot at 119.6 / 19.18): {"dump":16.46,"open":1.4,"init":26.02,"first":119.6,"cpuFirst":19.18,"sheets":1.89,"cpu":24.08,"all":151.4}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/j1/sheet_deck2.jpg
+# rc=2  153s (after 599s in the queue)

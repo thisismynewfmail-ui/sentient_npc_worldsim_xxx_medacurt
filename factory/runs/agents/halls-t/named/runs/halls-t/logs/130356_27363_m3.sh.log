@@ -1,0 +1,255 @@
+# hrun halls-t light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/jobs/m3.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls  queued 2026-12-23T13:03:56+00:00
+# start 2026-12-23T13:03:56+00:00 on light6
+B 50c74f48 , C 4adce052 +
+== medium harvest 1234 rot 0: kept places {"head":17956,"part":372,"device":103,"body":118,"reach":386,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"way":1233,"sight":200,"ms":433}
+   rails: 10 rack, 1243 m (the plan message)
+   346 meshes built in 9966 ms; vertices a deck [5316,111064,124382,122720] (at most 120000)
+   the busiest view: {"draws":{"hall":"landing_d2","draws":68,"tris":247174,"verts":137346},"tris":{"hall":"landing_d2","draws":68,"tris":247174,"verts":137346},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   build slices (ms a frame): {"frames":279,"p50":3.46,"p90":9.29,"p99":15.61,"most":22.55,"slow":{"throat_d2":22.5,"atelier_door":18.8,"arbour_alcove1":15.6,"flight_works":15.3,"landing_d1":14.9,"paddock":12.9}}; the first time, the code cold: {"frames":256,"p50":3.98,"p90":9.79,"p99":19.6,"most":21.03,"slow":{"arbour_alcove1":21,"atelier":19.6,"landing_d1":17,"atelier_door":16.2,"masks_stair":13.5,"choir_crown":12.
+   a frame standing still: {"bytes":44.6,"ms":0.0034,"who":["update halls.js:370 41"],"walking":{"bytes":40,"ms":0.0035,"culling":5.1}}
+   freed: {"made":346,"kept":0,"undisposed":0,"again":302,"afterDispose":0,"inScene":false,"listeners":[2,1]}
+   REFUSED: 2555 of 851844 vertices and 1030042 faces in a kept place (3107 ms)
+     lavage_lane, device: 1064 - of lavage:1 1064
+         lavage_lane:lit 824: vertex [60.02,-10.98,35.02] in lavage:1; vertex [60.02,-10.98,33.98] in lavage:1
+         lavage_lane:lit:leap 160: vertex [60.03,-8.91,28.56] in lavage:1; vertex [60.13,-8.93,28.52] in lavage:1
+         lavage_lane:lit:leap~1 80: vertex [60.02,-10.5,34.52] in lavage:1; vertex [60.02,-10.5,34.48] in lavage:1
+     pens_d1, device: 621 - of censer:3 621
+         pens_d1:lit 145: vertex [-15.22,-10.54,35.33] in censer:3; vertex [-15.22,-10.32,35.33] in censer:3
+         pens_d1:lit:cross 148: vertex [-14.2,-10.1,34.2] in censer:3; vertex [-14.2,-10.15,34.2] in censer:3
+         pens_d1:lit:pil 155: vertex [-14.14,-11.15,33.11] in censer:3; vertex [-14.14,-11.15,33.11] in censer:3
+         pens_d1:lit:bay0 173: vertex [-15.05,-11.58,33.11] in censer:3; vertex [-15.05,-11.42,33.11] in censer:3
+     recovery, way: 175 - of way d2.recovery 175
+         recovery:lit 175: vertex [39.98,-17.82,74.29] in way d2.recovery; vertex [39.96,-17.97,74.22] in way d2.recovery
+     shelf_n, device: 124 - of censer:2 124
+         shelf_n:lit 124: vertex [4.5,-6.7,13.45] in censer:2; vertex [4.62,-6.63,13.45] in censer:2
+     coil_hall, way: 121 - of way d3.coil 121
+         coil_hall:lit 121: vertex [83.18,-28.62,9.85] in way d3.coil; vertex [83.18,-28.62,9.15] in way d3.coil
+     landing_d2, part: 84 - of throatway:3 84
+         landing_d2:lit:pier 19: vertex [31.35,-24.63,26.07] in throatway:3; vertex [31.28,-24.63,26.05] in throatway:3
+         landing_d2:lit 65: vertex [31.45,-24.79,26.14] in throatway:3; vertex [31.5,-24.83,26.1] in throatway:3
+     hub, device: 81 - of consoler:1 81
+         hub:lit 26: vertex [54.21,-11.1,43.08] in consoler:1; vertex [54.13,-11.1,43.12] in consoler:1
+         hub:lit:wall0 37: vertex [54.73,-13.7,43.11] in consoler:1; vertex [54.66,-13.7,43.2] in consoler:1
+         hub:lit:wall1 18: vertex [54.06,-12.6,43.05] in consoler:1; vertex [54.11,-12.6,43.11] in consoler:1
+     landing_d1, device: 80 - of lung:1 80
+         landing_d1:lit 80: vertex [34.1,-11.98,31.93] in lung:1; vertex [34.1,-11.98,31.93] in lung:1
+     loom_hall, way: 70 - of way d3.loom 70
+         loom_hall:lit 70: vertex [42.35,-29.21,-17.43] in way d3.loom; vertex [42.42,-29.34,-17.34] in way d3.loom
+     landing_d3, part: 52 - of throatway:4 52
+         landing_d3:lit 52: vertex [31.35,-35.63,26.07] in throatway:4; vertex [31.28,-35.63,26.05] in throatway:4
+     column_core, part: 16 - of throatway:3 8, throatway:4 8
+         column_core:vein:2 10: vertex [31.19,-23.63,26.49] in throatway:3; vertex [31.18,-23.63,26.52] in throatway:3
+         column_core:glowSoft 5: vertex [31.45,-23.8,26.61] in throatway:3; face [31.03,-24.88,26.47] in throatway:3
+         column_core:haze 1: face [32.01,-34,27.36] in throatway:4
+     column_core, device: 31 - of lung:1 19, inmost:1 11, palate:2 1
+         column_core:glowSoft 4: vertex [33.39,-12.2,31.45] in lung:1; vertex [26.61,-12.2,31.45] in lung:1
+         column_core:haze 27: vertex [34.5,-12,32.6] in lung:1; vertex [25.5,-12,27.4] in lung:1
+     sanguine, body: 4 - of frame:2 1, frame:4 1, frame:6 1, frame:8 1
+         sanguine:glowSoft 4: face [74.68,-21.95,15.16] in frame:2; face [74.68,-21.95,21.16] in frame:4
+     sanguine, way: 11 - of way d2.sanguine 11
+         sanguine:fluid:red 6: vertex [72.98,-19.81,23.51] in way d2.sanguine; vertex [72.98,-19.85,23.59] in way d2.sanguine
+         sanguine:lit 1: vertex [73.4,-15.85,38.99] in way d2.sanguine
+         sanguine:lit:hoop:bone 4: vertex [73,-18.32,33.31] in way d2.sanguine; vertex [73,-18.32,33.31] in way d2.sanguine
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.27]; vertex [-1,-10.68,27.27]
+     paddock, device: 6 - of drover:1 6
+         paddock:haze 6: face [30.08,-8.71,50.02] in drover:1; face [28.18,-8.71,49.44] in drover:1
+     light_shaft, device: 4 - of drover:1 4
+         light_shaft:glowSoft 4: vertex [30.92,-7.1,50.39] in drover:1; vertex [29.08,-7.1,49.61] in drover:1
+     warm_gallery, way: 2 - of way d2.warm 2
+         warm_gallery:lit:small 2: face [-1.5,-18.26,29.17] in way d2.warm; face [-1.5,-18.26,29.17] in way d2.warm
+     throat_d3, way: 1 - of a wheel of way d3.ring 1
+         throat_d3:lit:haunch 1: face [3.22,-31.3,27.45] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":27},"atelier_hands_door":{"pipe":77},"coil_hall":{"pipe":10},"column_core":{"pipe":2},"galley_hall":{"pipe":52},"landing_d1":{"pipe":150},"landing_d2":{"pipe":267},"landing_d3":{"pipe":234},"lower_ward":{"pipe":10},"sanguine":{"pipe":176},"throat_d3":{"pipe":37},"well_hall":{"pipe":1}
+   junk, null: quiet, 0 meshes
+   junk, a string: quiet, 0 meshes
+   junk, no halls: quiet, 0 meshes
+   junk, no wells: quiet, 0 meshes
+   junk, no column: quiet, 0 meshes
+   junk, halls of junk: quiet, 0 meshes
+   junk, boxes turned round: quiet, 346 meshes
+   junk, boxes past every size: quiet, 0 meshes
+   junk, one cell halls: quiet, 9 meshes
+   junk, halls moved into the rock: BAD {"threw":null,"warns":["hollow halls dress root_hall: TypeError: Cannot read properties of undefined (reading 'x')\n    at Ci.subVectors (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/mix/lib/three.module.min.js:6:36689)\n    at Jh.getPoint (file:///tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/mix/lib/three.module.min.js:6:516161)\n    at Jh.g
+   junk, decks as words: quiet, 230 meshes
+   junk, runs of junk: quiet, 338 meshes
+   junk, ways of junk: quiet, 338 meshes
+   junk, a column a mile off: quiet, 0 meshes
+   junk, a surface that is no number: quiet, 0 meshes
+   junk, rot of junk: quiet, 346 meshes
+   junk, a hall of a new name and kind: quiet, 347 meshes
+   junk, a hall of a new name in the rock, two decks tall: quiet, 346 meshes
+   junk, five hundred halls of one name: quiet, 1 meshes
+   junk, no chunk there: quiet, 0 meshes
+   junk, every other chunk there: quiet, 6 meshes
+   junk, every block dug out: quiet, 55 meshes
+   the light rule, 449 m on foot through 7 halls in 89.8 s: world.uHiveLive 0.02 (part 2, 8 s) 0.17Hz, world.uHivePw 0.02 (part 0, 8 s) 0.17Hz, halls.uTq 0.02 (part 2, 8 s) 0.17Hz
+== medium rc 1
+== small harvest 1234 rot 0: kept places {"head":14689,"part":271,"device":66,"body":87,"reach":262,"door":41,"run":119,"pipe":1092,"tank":12,"bud":22,"plaque":56,"way":1104,"sight":187,"ms":297}
+   rails: 10 rack, 1045 m (the plan message)
+   283 meshes built in 10291 ms; vertices a deck [5316,99152,91439,114145] (at most 120000)
+   the busiest view: {"draws":{"hall":"landing_d1","draws":48,"tris":117330,"verts":75724},"tris":{"hall":"column_core","draws":41,"tris":170082,"verts":70705},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   REFUSED: 1555 of 651282 vertices and 764864 faces in a kept place (3138 ms)
+     lavage_lane, device: 1064 - of lavage:1 1064
+         lavage_lane:lit 824: vertex [60.02,-10.98,35.02] in lavage:1; vertex [60.02,-10.98,33.98] in lavage:1
+         lavage_lane:lit:leap 160: vertex [60.03,-8.91,28.56] in lavage:1; vertex [60.13,-8.93,28.52] in lavage:1
+         lavage_lane:lit:leap~1 80: vertex [60.02,-10.5,34.52] in lavage:1; vertex [60.02,-10.5,34.48] in lavage:1
+     landing_d1, device: 154 - of lung:1 154
+         landing_d1:lit:pier 154: vertex [32.67,-12.52,31.68] in lung:1; vertex [32.72,-12.52,31.56] in lung:1
+     column_core, device: 111 - of inmost:1 74, lung:1 35, throatway:4 1, ganglion:3 1
+         column_core:glowSoft 92: vertex [31.74,-12.2,30.69] in lung:1; vertex [31.43,-8.8,31.21] in lung:1
+         column_core:haze 19: face [27.78,-5,27.78] in lung:1; face [26.72,-5,29.26] in lung:1
+     column_core, part: 9 - of lung:1 6, throatway:3 2, inmost:1 1
+         column_core:glowSoft 2: vertex [31.21,-23.8,28.57] in throatway:3; vertex [31.43,-23.8,28.79] in throatway:3
+         column_core:haze 7: face [25.5,-13.85,27.4] in lung:1; face [25.5,-14,27.4] in lung:1
+     column_core, body: 2 - of vine:1 2
+         column_core:haze 2: face [25.46,-9.5,25.46] in vine:1; face [25.46,-9.5,25.46] in vine:1
+     hub, device: 76 - of consoler:1 76
+         hub:lit 21: vertex [54.08,-11.1,43.05] in consoler:1; vertex [54.12,-11.1,43.13] in consoler:1
+         hub:lit:wall0 37: vertex [54.11,-13.7,43.27] in consoler:1; vertex [54.2,-13.7,43.34] in consoler:1
+         hub:lit:wall1 18: vertex [54.47,-12.6,43.06] in consoler:1; vertex [54.42,-12.6,43.1] in consoler:1
+     loom_hall, way: 51 - of way d3.loom 51
+         loom_hall:lit:arch 48: face [27.48,-29.08,-13.44] in way d3.loom; face [27.48,-29.08,-13.44] in way d3.loom
+         loom_hall:lit 3: face [10.7,-29.08,-7.9] in way d3.loom; face [10.7,-29.07,-7.91] in way d3.loom
+     landing_d3, part: 35 - of throatway:4 35
+         landing_d3:lit 35: vertex [31.98,-35.09,28.11] in throatway:4; vertex [32,-34.83,28.19] in throatway:4
+     recovery, way: 18 - of way d2.recovery 18
+         recovery:lit 18: vertex [24.01,-17.38,65.56] in way d2.recovery; vertex [23.99,-17.53,65.6] in way d2.recovery
+     sanguine, body: 2 - of frame:2 1, frame:4 1
+         sanguine:glowSoft 2: face [74.68,-21.95,15.16] in frame:2; face [74.68,-21.95,21.16] in frame:4
+     sanguine, way: 7 - of way d2.sanguine 7
+         sanguine:fluid:amber 3: vertex [72.9,-19.27,17.51] in way d2.sanguine; vertex [72.9,-19.32,17.6] in way d2.sanguine
+         sanguine:lit 4: vertex [73,-18.32,15.69] in way d2.sanguine; vertex [73,-18.32,15.69] in way d2.sanguine
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.27]; vertex [-1,-10.68,27.27]
+     warm_gallery, way: 7 - of way d2.warm 7
+         warm_gallery:lit 7: face [-14.51,-18.16,34.3] in way d2.warm; face [-14.51,-18.16,34.3] in way d2.warm
+     paddock, device: 6 - of drover:1 6
+         paddock:haze 6: face [30.08,-8.71,50.02] in drover:1; face [28.18,-8.71,49.44] in drover:1
+     light_shaft, device: 4 - of drover:1 4
+         light_shaft:glowSoft 4: vertex [30.92,-7.1,50.39] in drover:1; vertex [29.08,-7.1,49.61] in drover:1
+     throat_d3, way: 1 - of a wheel of way d3.ring 1
+         throat_d3:lit:haunch 1: face [3.22,-31.3,27.45] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"atelier_hands_door":{"pipe":33},"cognition_door":{"pipe":19},"coil_hall":{"pipe":23},"column_core":{"pipe":1},"galley_hall":{"pipe":54},"landing_d1":{"pipe":29},"landing_d2":{"pipe":106},"landing_d3":{"pipe":49},"sanguine":{"pipe":1},"throat_d2":{"pipe":43},"throat_d3":{"pipe":37}})
+== large harvest 1234 rot 0: kept places {"head":18921,"part":457,"device":133,"body":145,"reach":486,"door":44,"run":430,"pipe":1369,"tank":12,"bud":51,"plaque":62,"way":1254,"sight":208,"ms":853}
+   rails: 10 rack, 1295 m (the plan message)
+   358 meshes built in 10831 ms; vertices a deck [5316,109934,122641,119769] (at most 120000)
+   the busiest view: {"draws":{"hall":"landing_d2","draws":72,"tris":249954,"verts":134432},"tris":{"hall":"landing_d2","draws":72,"tris":249954,"verts":134432},"limit":{"draws":40,"tris":200000,"verts":120000}}
+   programs: 31 of 32, every one a device's
+   REFUSED: 4378 of 881703 vertices and 1073080 faces in a kept place (2323 ms)
+     bell_well, head: 1648
+         bell_well:lit 1648: vertex [7.41,-5.3,31.96]; vertex [7.4,-5.3,31.95]
+     lavage_lane, device: 1064 - of lavage:1 1064
+         lavage_lane:lit 824: vertex [60.02,-10.98,35.02] in lavage:1; vertex [60.02,-10.98,33.98] in lavage:1
+         lavage_lane:lit:leap 160: vertex [60.03,-8.91,28.56] in lavage:1; vertex [60.13,-8.93,28.52] in lavage:1
+         lavage_lane:lit:leap~1 80: vertex [60.02,-10.5,34.52] in lavage:1; vertex [60.02,-10.5,34.48] in lavage:1
+     pens_d1, device: 621 - of censer:3 621
+         pens_d1:lit 145: vertex [-15.22,-10.54,35.33] in censer:3; vertex [-15.22,-10.32,35.33] in censer:3
+         pens_d1:lit:cross 148: vertex [-14.2,-10.1,34.2] in censer:3; vertex [-14.2,-10.15,34.2] in censer:3
+         pens_d1:lit:pil 155: vertex [-14.14,-11.15,33.11] in censer:3; vertex [-14.14,-11.15,33.11] in censer:3
+         pens_d1:lit:bay0 173: vertex [-15.05,-11.58,33.11] in censer:3; vertex [-15.05,-11.42,33.11] in censer:3
+     shelf_n, device: 240 - of censer:2 240
+         shelf_n:lit 240: vertex [4.5,-6.7,13.45] in censer:2; vertex [4.62,-6.63,13.45] in censer:2
+     recovery, way: 221 - of way d2.recovery 221
+         recovery:lit 221: vertex [47.98,-17.82,74.29] in way d2.recovery; vertex [47.96,-17.97,74.22] in way d2.recovery
+     coil_hall, way: 121 - of way d3.coil 121
+         coil_hall:lit 121: vertex [83.18,-28.62,9.85] in way d3.coil; vertex [83.18,-28.62,9.15] in way d3.coil
+     landing_d2, part: 84 - of throatway:3 84
+         landing_d2:lit:pier 19: vertex [31.35,-24.63,26.07] in throatway:3; vertex [31.28,-24.63,26.05] in throatway:3
+         landing_d2:lit 65: vertex [31.45,-24.79,26.14] in throatway:3; vertex [31.5,-24.83,26.1] in throatway:3
+     loom_hall, way: 82 - of way d3.loom 82
+         loom_hall:lit 82: vertex [48.35,-29.21,-17.43] in way d3.loom; vertex [48.42,-29.34,-17.34] in way d3.loom
+     hub, device: 81 - of consoler:1 81
+         hub:lit 26: vertex [54.21,-11.1,43.08] in consoler:1; vertex [54.13,-11.1,43.12] in consoler:1
+         hub:lit:wall0 37: vertex [54.73,-13.7,43.11] in consoler:1; vertex [54.66,-13.7,43.2] in consoler:1
+         hub:lit:wall1 18: vertex [54.06,-12.6,43.05] in consoler:1; vertex [54.11,-12.6,43.11] in consoler:1
+     landing_d1, device: 80 - of lung:1 80
+         landing_d1:lit 80: vertex [34.1,-11.98,31.93] in lung:1; vertex [34.1,-11.98,31.93] in lung:1
+     landing_d3, part: 52 - of throatway:4 52
+         landing_d3:lit 52: vertex [31.35,-35.63,26.07] in throatway:4; vertex [31.28,-35.63,26.05] in throatway:4
+     column_core, part: 15 - of throatway:3 8, throatway:4 7
+         column_core:vein:2 10: vertex [31.19,-23.63,26.49] in throatway:3; vertex [31.18,-23.63,26.52] in throatway:3
+         column_core:glowSoft 5: vertex [31.45,-23.8,26.61] in throatway:3; face [31.03,-24.88,26.47] in throatway:3
+     column_core, device: 32 - of lung:1 19, inmost:1 11, palate:3 1, palate:2 1
+         column_core:glowSoft 4: vertex [33.39,-12.2,31.45] in lung:1; vertex [26.61,-12.2,31.45] in lung:1
+         column_core:haze 28: vertex [34.5,-12,32.6] in lung:1; vertex [25.5,-12,27.4] in lung:1
+     sanguine, body: 5 - of frame:2 1, frame:4 1, frame:6 1, frame:8 1, frame:10 1
+         sanguine:glowSoft 5: face [74.68,-21.95,15.16] in frame:2; face [74.68,-21.95,21.16] in frame:4
+     sanguine, way: 9 - of way d2.sanguine 9
+         sanguine:fluid:red 2: face [73,-20.07,32.51] in way d2.sanguine; face [73,-20.07,32.51] in way d2.sanguine
+         sanguine:fluid:amber 4: face [73,-20.07,26.51] in way d2.sanguine; face [73,-20.1,26.55] in way d2.sanguine
+         sanguine:lit:arch 2: vertex [73.34,-16.03,24.5] in way d2.sanguine; vertex [73.37,-15.92,24.28] in way d2.sanguine
+         sanguine:lit:flank 1: vertex [73.4,-15.85,44.99] in way d2.sanguine
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.27]; vertex [-1,-10.68,27.27]
+     paddock, device: 6 - of drover:1 6
+         paddock:haze 6: face [30.08,-8.71,50.02] in drover:1; face [28.18,-8.71,49.44] in drover:1
+     light_shaft, device: 4 - of drover:1 4
+         light_shaft:glowSoft 4: vertex [30.92,-7.1,50.39] in drover:1; vertex [29.08,-7.1,49.61] in drover:1
+     root_hall, way: 2 - of way d2.warm 2
+         root_hall:lit 2: face [-25.49,-18.28,29.71] in way d2.warm; face [-25.49,-18.28,29.71] in way d2.warm
+     warm_gallery, way: 2 - of way d2.warm 2
+         warm_gallery:lit:small 2: face [-1.5,-18.26,29.17] in way d2.warm; face [-1.5,-18.26,29.17] in way d2.warm
+     throat_d3, way: 1 - of a wheel of way d3.ring 1
+         throat_d3:lit:haunch 1: face [3.22,-31.3,27.45] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":27},"atelier_hands_door":{"pipe":27},"coil_hall":{"pipe":10},"column_core":{"pipe":2},"galley_hall":{"pipe":4},"landing_d1":{"pipe":170},"landing_d2":{"pipe":267},"landing_d3":{"pipe":235},"lower_ward":{"pipe":10},"sanguine":{"pipe":170},"well_hall":{"pipe":1}})
+== small, large rc 1
+== medium harvest 1234 rot 0: kept places {"head":17956,"part":372,"device":103,"body":118,"reach":386,"door":44,"run":280,"pipe":1281,"tank":12,"bud":48,"plaque":60,"way":1233,"sight":200,"ms":633}
+   rails: 10 rack, 1243 m (the plan message)
+   289 meshes built in 13516 ms; vertices a deck [2404,81359,85790,80971] (at most 40000)
+   the busiest view: {"draws":{"hall":"landing_d2","draws":49,"tris":141720,"verts":112091},"tris":{"hall":"landing_d2","draws":49,"tris":141720,"verts":112091},"limit":{"draws":13,"tris":66666,"verts":40000}}
+   programs: 31 of 32, every one a device's
+   REFUSED: 2096 of 460885 vertices and 528928 faces in a kept place (3753 ms)
+     lavage_lane, device: 1080 - of lavage:1 1080
+         lavage_lane:lit 824: vertex [60.02,-10.98,35.02] in lavage:1; vertex [60.02,-10.98,33.98] in lavage:1; vertex [60.02,-10.98,33.98] in lavage:1
+         lavage_lane:lit:leap 80: vertex [60.02,-10.5,34.52] in lavage:1; vertex [60.02,-10.5,34.48] in lavage:1; vertex [60.07,-9.32,34.52] in lavage:1
+         lavage_lane:lit:leap~1 176: vertex [60.03,-8.91,28.56] in lavage:1; vertex [60.13,-8.93,28.52] in lavage:1; vertex [60.13,-8.93,28.48] in lavage:1
+     pens_d1, device: 334 - of censer:3 334
+         pens_d1:lit 78: vertex [-15.22,-10.54,35.33] in censer:3; vertex [-15.22,-10.32,35.33] in censer:3; vertex [-15.22,-10.14,35.22] in censer:3
+         pens_d1:lit:cross 68: vertex [-14.2,-10.1,34.2] in censer:3; vertex [-14.2,-10.15,34.2] in censer:3; vertex [-14.06,-10.18,34.2] in censer:3
+         pens_d1:lit:pil 80: vertex [-14.14,-11.15,33.11] in censer:3; vertex [-14.3,-11.15,33.11] in censer:3; vertex [-14.3,-11.15,33.19] in censer:3
+         pens_d1:lit:bay0 108: vertex [-15.05,-11.58,33.11] in censer:3; vertex [-15.05,-11.42,33.11] in censer:3; vertex [-15.05,-11.42,33.11] in censer:3
+     recovery, way: 143 - of way d2.recovery 143
+         recovery:lit 143: vertex [39.98,-17.82,74.29] in way d2.recovery; vertex [39.96,-17.97,74.22] in way d2.recovery; vertex [40.07,-18.1,74.16] in way d2.recovery
+     coil_hall, way: 121 - of way d3.coil 121
+         coil_hall:lit 121: vertex [83.18,-28.62,9.85] in way d3.coil; vertex [83.18,-28.62,9.15] in way d3.coil; vertex [83.18,-28.62,9.85] in way d3.coil
+     landing_d1, device: 80 - of lung:1 80
+         landing_d1:lit 80: vertex [34.1,-11.98,31.93] in lung:1; vertex [34.1,-11.98,31.93] in lung:1; vertex [33.91,-11.92,32.16] in lung:1
+     landing_d2, part: 80 - of throatway:3 80
+         landing_d2:lit 80: vertex [31.45,-24.79,26.14] in throatway:3; vertex [31.5,-24.83,26.1] in throatway:3; vertex [31.5,-24.97,26.1] in throatway:3
+     loom_hall, way: 70 - of way d3.loom 70
+         loom_hall:lit 70: vertex [42.35,-29.21,-17.43] in way d3.loom; vertex [42.42,-29.34,-17.34] in way d3.loom; vertex [42.48,-29.43,-17.28] in way d3.loom
+     landing_d3, part: 48 - of throatway:4 48
+         landing_d3:lit 48: vertex [31.34,-35.86,26.07] in throatway:4; vertex [31.31,-35.74,26.18] in throatway:4; vertex [31.25,-35.74,26.16] in throatway:4
+     hub, device: 47 - of consoler:1 47
+         hub:lit 18: vertex [54.21,-11.1,43.08] in consoler:1; vertex [54.13,-11.1,43.12] in consoler:1; vertex [54.05,-11.1,43.08] in consoler:1
+         hub:lit:wall0 19: vertex [54.68,-13.7,43.18] in consoler:1; vertex [54.5,-13.7,43.26] in consoler:1; vertex [54.32,-13.7,43.18] in consoler:1
+         hub:lit:wall1 10: vertex [54.1,-12.6,43.08] in consoler:1; vertex [54.1,-12.6,43.2] in consoler:1; vertex [54.11,-11.05,43.07] in consoler:1
+     column_core, part: 20 - of throatway:3 10, throatway:4 10
+         column_core:vein:2 10: vertex [31.19,-24.39,26.49] in throatway:3; vertex [31.18,-24.39,26.52] in throatway:3; vertex [31.14,-24.39,26.51] in throatway:3
+         column_core:glowSoft 5: vertex [31.45,-23.8,26.61] in throatway:3; face [31.03,-24.88,26.47] in throatway:3; face [31.01,-24.88,26.47] in throatway:3
+         column_core:haze 5: face [32.01,-34,27.36] in throatway:4; face [32.3,-25,27.7] in throatway:3; face [32.99,-25,27.01] in throatway:3
+     column_core, device: 21 - of lung:1 12, inmost:1 8, palate:2 1
+         column_core:glowSoft 4: vertex [33.39,-12.2,31.45] in lung:1; vertex [26.61,-12.2,31.45] in lung:1; vertex [26.61,-12.2,28.55] in lung:1
+         column_core:haze 17: face [27.78,-5,27.78] in lung:1; face [26.72,-5,29.26] in lung:1; face [27.78,-9.5,27.78] in lung:1
+     shelf_n, head: 12
+         shelf_n:lit 12: face [2.02,-12,4.82]; face [2.02,-12,8.49]; face [2.02,-12,12.15]
+     shelf_s, head: 12
+         shelf_s:lit 12: face [2.02,-12,39.82]; face [2.02,-12,43.49]; face [2.02,-12,47.15]
+     atelier_door, head: 8
+         atelier_door:lit 8: vertex [-1,-10.78,27.27]; vertex [-1,-10.68,27.27]; vertex [-1,-10.68,27.27]
+     sanguine, way: 7 - of way d2.sanguine 7
+         sanguine:fluid:red 3: vertex [73.06,-19.8,23.51] in way d2.sanguine; vertex [73.06,-19.8,23.51] in way d2.sanguine; face [72.83,-19.85,23.6] in way d2.sanguine
+         sanguine:lit:hoop:bone 4: vertex [73,-18.32,33.31] in way d2.sanguine; vertex [73,-18.32,33.31] in way d2.sanguine; vertex [73,-18.32,33.31] in way d2.sanguine
+     paddock, device: 6 - of drover:1 6
+         paddock:haze 6: face [30.08,-8.71,50.02] in drover:1; face [28.18,-8.71,49.44] in drover:1; face [30.02,-8.71,50.08] in drover:1
+     light_shaft, device: 4 - of drover:1 4
+         light_shaft:glowSoft 4: vertex [30.92,-7.1,50.39] in drover:1; vertex [29.08,-7.1,49.61] in drover:1; vertex [29.61,-7.1,50.92] in drover:1
+     throat_d3, way: 3 - of a wheel of way d3.ring 3
+         throat_d3:lit 3: face [6.57,-30.13,45.35] in a wheel of way d3.ring; face [6.57,-30.13,45.35] in a wheel of way d3.ring; face [6.57,-30.13,45.34] in a wheel of way d3.ring
+   (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: {"arbour_alcove1":{"pipe":8},"atelier_hands_door":{"pipe":39},"coil_hall":{"pipe":10},"column_core":{"pipe":2},"galley_hall":{"pipe":17},"landing_d1":{"pipe":117},"landing_d2":{"pipe":188},"landing_d3":{"pipe":146},"lower_ward":{"pipe":3},"mill_hall":{"pipe":4},"sanguine":{"pipe":95},"throat_d3":{"pipe":45},"w
+== low rc 1
+# rc=0  145s (after 0s in the queue)

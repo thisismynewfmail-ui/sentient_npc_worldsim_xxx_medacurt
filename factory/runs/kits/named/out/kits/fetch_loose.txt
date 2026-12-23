@@ -1,0 +1,2 @@
+kits test_hollow_ground rc=1 5s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs/110712_4638_test_hollow_ground.log
+kits test_hollow_ground rc=1 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs/110850_4636_test_hollow_ground.log

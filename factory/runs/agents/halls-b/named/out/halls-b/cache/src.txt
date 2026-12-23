@@ -1,0 +1,46 @@
+LAID arch              verts  17052 tris  21802 bone,metal,resin,cart,chitin,sinew
+LAID join              verts  10423 tris  12298 lit
+LAID rib               verts   8884 tris  10814 cart,metal,sinew,chitin,bone,glowSoft
+M 62<425               verts   4923 tris   8544 flesh
+LAID ?                 verts   4889 tris   6946 flesh,sinew,bone
+M 1358                 verts   4608 tris   5340 cart,metal,sinew,chitin
+? verts   4116 tris   5600 metal
+LAID door0             verts   3850 tris   4106 bone,sinew,chitin,flesh,glowSoft,metal,cart
+M 109<556              verts   3708 tris   4120 metal
+LAID spine             verts   3529 tris   4558 chitin,bone,metal
+M 1319                 verts   3310 tris   5940 flesh
+LAID bay0              verts   2868 tris   3744 metal,sinew,cart
+LAID ringa             verts   2814 tris   3552 cart
+M 1356<151             verts   2730 tris   4320 cart,bone,metal,chitin
+LAID door1             verts   2473 tris   3016 bone,sinew,chitin,flesh,glowSoft,cart
+LAID coffer            verts   2448 tris   2922 bone,chitin
+M 62<232               verts   2424 tris   3030 cart,bone,metal
+M 358<134              verts   2400 tris   2880 metal
+M 470<1356             verts   2394 tris   3384 cart,bone,metal,chitin
+M 64<243               verts   2376 tris   1980 metal
+1294<1295 verts   2310 tris   1540 resin
+LAID pier              verts   2214 tris   2888 bone
+M 360<134              verts   2100 tris   2688 sinew
+LAID ringb             verts   1974 tris   2504 cart
+M 109<244              verts   1944 tris   2160 metal
+LAID bay2              verts   1943 tris   2552 bone,sinew,resin,flesh,chitin,metal
+LAID girder            verts   1933 tris   2606 metal
+M 275<134              verts   1920 tris   2304 bone
+M 109<306              verts   1908 tris   2120 metal
+M 494<1149             verts   1813 tris   3024 resin
+1009<956 verts   1794 tris   2630 fluid:red,chitin,fluid:amber
+M 561<540              verts   1740 tris   2880 cart
+M 66<305               verts   1696 tris   1908 chitin
+1290 verts   1680 tris    840 chitin
+LAID wall0             verts   1678 tris   2388 chitin,sinew,glowSoft
+M 64<238               verts   1584 tris   2560 bone
+M 378<379              verts   1584 tris   1464 bone,cart
+LAID groin             verts   1575 tris   2012 bone,metal,glowSoft
+M 691                  verts   1557 tris   2592 chitin,sinew
+LAID door2             verts   1545 tris   1754 metal,glowSoft,bone,sinew,chitin,flesh
+LAID aisle             verts   1496 tris   1888 bone,glowSoft,metal
+771 verts   1419 tris   1728 metal
+M 288<134              verts   1389 tris   1616 metal,sinew,chitin,bone,cart
+M 109<569              verts   1386 tris   1540 metal
+789 verts   1386 tris   2240 bone
+1358 verts   1328 tris   1560 metal

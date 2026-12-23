@@ -1,0 +1,17 @@
+halls-c world_dump rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/092925_16070_world_dump.log
+halls-c node rc=0 82s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/093230_723_node.log
+halls-c dump_hive rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/094911_31807_dump_hive.log
+halls-c dump_hive rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/094946_5614_dump_hive.log
+halls-c dump_hive rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/095052_12626_dump_hive.log
+halls-c node rc=0 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/095942_29711_node.log
+halls-c node rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/101249_7963_node.log
+halls-c node rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/102408_7328_node.log
+halls-c node rc=1 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/103220_31436_node.log
+halls-c node rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/103425_24713_node.log
+halls-c node rc=0 116s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/110136_7410_node.log
+halls-c node rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/113656_12296_node.log
+halls-c node rc=0 149s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/111844_29125_node.log
+halls-c node rc=1 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/130429_3321_node.log
+halls-c node rc=1 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/130501_14665_node.log
+halls-c node rc=0 95s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/130921_19844_node.log
+halls-c node rc=1 70s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/131551_18785_node.log

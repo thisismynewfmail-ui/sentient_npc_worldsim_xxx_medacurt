@@ -1,0 +1,6 @@
+# hrun wp18-rv light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rerun/p4b_nan.mjs all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp18  queued 2026-12-23T08:59:39+00:00
+# start 2026-12-23T08:59:39+00:00 on light3
+{"p4b":{}}
+
+# rc=0  21s (after 0s in the queue)

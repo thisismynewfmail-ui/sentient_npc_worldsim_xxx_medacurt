@@ -1,0 +1,291 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2",
+ "size": "medium",
+ "doctrine": "harvest",
+ "seed": 1234,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4038,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "deck2_hall_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing",
+   "view": "tour",
+   "notes": [],
+   "pos": [
+    4091.5,
+    40.62,
+    4129.6
+   ],
+   "yaw": 3.142,
+   "pitch": -0.068,
+   "twice": 9,
+   "draws": 89,
+   "tris": 369821,
+   "programs": 53,
+   "luma": {
+    "mean": 0.0765,
+    "p5": 0.012,
+    "p50": 0.055,
+    "p95": 0.184
+   },
+   "arch": {
+    "draws": 13,
+    "tris": 26874,
+    "verts": 13537,
+    "deckVerts": 13537,
+    "meshes": 13,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 1.89,
+     "max": 56.16
+    }
+   ],
+   "ms": {
+    "mesh": 6035,
+    "chunks": 27,
+    "build": 1756,
+    "frames": 2258,
+    "draw": 3048,
+    "save": 268
+   },
+   "lowLevel": false,
+   "seconds": 13.37,
+   "over": []
+  },
+  {
+   "name": "deck2_corner_recovery",
+   "deck": 2,
+   "hall": "recovery",
+   "title": "The Recovery Wing, from a corner",
+   "view": "corner",
+   "notes": [],
+   "moved": 0,
+   "pos": [
+    4109.4,
+    40.62,
+    4129.6
+   ],
+   "yaw": 1.889,
+   "pitch": -0.008,
+   "twice": 13,
+   "draws": 193,
+   "tris": 566017,
+   "programs": 57,
+   "luma": {
+    "mean": 0.1176,
+    "p5": 0.012,
+    "p50": 0.086,
+    "p95": 0.282
+   },
+   "arch": {
+    "draws": 13,
+    "tris": 26874,
+    "verts": 27012,
+    "deckVerts": 27012,
+    "meshes": 28,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.336,
+     "max": 12.56
+    }
+   ],
+   "ms": {
+    "mesh": 5276,
+    "chunks": 61,
+    "build": 625,
+    "frames": 426,
+    "draw": 2697,
+    "save": 410
+   },
+   "lowLevel": false,
+   "seconds": 9.43,
+   "over": []
+  },
+  {
+   "name": "deck0_through_masks_stair",
+   "deck": 0,
+   "hall": "masks_stair",
+   "title": "The Masks' Stair, through",
+   "view": "through",
+   "notes": [],
+   "pos": [
+    4105.5,
+    60.62,
+    4079.5
+   ],
+   "yaw": 0.124,
+   "pitch": 0.624,
+   "twice": 14,
+   "draws": 166,
+   "tris": 531653,
+   "programs": 58,
+   "luma": {
+    "mean": 0.081,
+    "p5": 0.008,
+    "p50": 0.039,
+    "p95": 0.298
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 49350,
+    "deckVerts": 27012,
+    "meshes": 43,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 1.008,
+     "max": 65.85
+    }
+   ],
+   "ms": {
+    "mesh": 1348,
+    "chunks": 59,
+    "build": 755,
+    "frames": 944,
+    "draw": 1503,
+    "save": 166
+   },
+   "lowLevel": false,
+   "seconds": 4.72,
+   "over": []
+  },
+  {
+   "name": "deck0_back_masks_stair",
+   "deck": 0,
+   "hall": "masks_stair",
+   "title": "The Masks' Stair, back",
+   "view": "back",
+   "notes": [],
+   "pos": [
+    4104.5,
+    66.62,
+    4071.5
+   ],
+   "yaw": -3.017,
+   "pitch": -0.656,
+   "twice": 14,
+   "draws": 236,
+   "tris": 573903,
+   "programs": 58,
+   "luma": {
+    "mean": 0.0715,
+    "p5": 0.016,
+    "p50": 0.059,
+    "p95": 0.157
+   },
+   "arch": {
+    "draws": 0,
+    "tris": 0,
+    "verts": 98541,
+    "deckVerts": 71529,
+    "meshes": 72,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.791,
+     "max": 37.19
+    }
+   ],
+   "ms": {
+    "mesh": 259,
+    "chunks": 76,
+    "build": 1933,
+    "frames": 335,
+    "draw": 1430,
+    "save": 130
+   },
+   "lowLevel": false,
+   "seconds": 4.09,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck0.jpg",
+  "sheet_compare_deck0.jpg",
+  "sheet_deck2.jpg",
+  "sheet_compare_deck2.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 145,
+   "paint": 5783,
+   "world": 2621,
+   "chunks": 737,
+   "conduits": 4298,
+   "halls": 183
+  },
+  "build": {
+   "halls.js": 183
+  },
+  "parts": [
+   "halls.js"
+  ]
+ },
+ "timing": {
+  "dump": 0.06,
+  "open": 1.58,
+  "init": 13.77,
+  "first": 28.8,
+  "cpuFirst": 5.11,
+  "sheets": 4.21,
+  "cpu": 8.67,
+  "all": 51.47
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 98541,
+ "programs": 58,
+ "twice": 14,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.0867
+}

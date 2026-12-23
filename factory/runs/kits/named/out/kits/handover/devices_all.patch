@@ -1,0 +1,211 @@
+diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py
+index 96c964f..108dc38 100644
+--- a/sentient/hollow/devices.py
++++ b/sentient/hollow/devices.py
+@@ -158,11 +158,27 @@ def register(cls):
+                     % (getattr(cls, "kind", "?"), ", ".join(bad)))
+     rb = getattr(cls, "bg", None)                   # (its own, an unregistered base's, or Kind's no-op: every one)
+     if callable(rb) and not getattr(rb, "_session", False):
+-        cls.bg = _session_bg(rb)                    # (on this class only: Kind itself is never changed)
++        cls.bg = _session_bg(_dated_bg(rb))         # (on this class only: Kind itself is never changed)
+     KINDS[cls.kind] = cls()
+     return cls
+ 
+ 
++def _dated_bg(fn):
++    """A kind's bg, and the date on what it leaves on her med record: sm["med"]["mt"], the clock time of its last write
++    (dev_cradle.stamp - the body kinds write it themselves).  Back in the world, by it the first update of her place sees
++    that the index knows more of her than her record does, however short she was away (_update_held)."""
++    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
++        out = fn(self, H, hive, dev, slot, nid, sm, dtc, now)
++        med = sm.get("med") if isinstance(sm, dict) else None
++        if isinstance(med, dict) and _num(med.get("mt"), -math.inf) < _num(now, 0.0):
++            med["mt"] = round(_num(now, 0.0), 1)
++        return out
++    bg.__name__ = getattr(fn, "__name__", "bg")
++    bg.__doc__ = getattr(fn, "__doc__", None)
++    bg.__wrapped__ = fn
++    return bg
++
++
+ def _session_bg(fn):
+     """A kind's bg held to the session clock out of the world (integration F-1, audit F3): her procedure runs only up to
+     her session's end (sm["taken"]["end_t"]; a kind of recovery is never held to it - its stay is the care); past it
+@@ -233,6 +249,18 @@ DONE_EVERY = 30.0                                   # clock s between two "done"
+ # at the stand by the session clock's bound (audit F3: the restraints open) - "bound".  Either way the crown comes off
+ # inert and her belief goes, with no prise: no head pain, no sedation, no scar, no alarm of its own.
+ CROWN_OFF_WITH = {"freed": "released", "rescued": "released", "bound": "bound"}
++# In a factory hive the crown comes off so whenever its machine lets her go - its floor, a dark deck, a machine that is no
++# more -, or it would walk a failing woman, or one the hive has no power to hold, straight back to work.  (A hive of the
++# first generator: as ever, she keeps it.)
++CROWN_OFF_WITH2 = dict(CROWN_OFF_WITH, floor="released", power="released", gone="released", admin="admin")
++
++
++def crown_off_why(hive, ah, why):
++    """The reason (holds') her crown comes off with, let out of a crowned kind (ah: the hold she had) for `why` - or None:
++    it stays on her."""
++    if (ah or {}).get("kind") not in CROWNED:
++        return None
++    return (CROWN_OFF_WITH2 if gen_of(hive) >= 2 else CROWN_OFF_WITH).get(why)
+ 
+ 
+ def metal_tool(item):
+@@ -678,6 +706,7 @@ def lower_end(H, nid, t, now=None):
+     f = _num(t, None)
+     if f is None or not nid:
+         return None
++    low = math.floor(f * 10.0 + 1e-6) / 10.0        # (kept to 0.1 s: the one below - rounded up it would hold her longer)
+     try:
+         npcs = H.s.npcs
+     except Exception:
+@@ -688,12 +717,12 @@ def lower_end(H, nid, t, now=None):
+     ah = n.d.get("ahold") if n is not None else None
+     if isinstance(ah, dict) and ah.get("end_t") is not None:
+         if f < _num(ah["end_t"], math.inf):
+-            ah["end_t"] = round(f, 1)
++            ah["end_t"] = low
+         out = ah["end_t"]
+     tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
+     if tk is not None and tk.get("end_t") is not None:
+         if f < _num(tk["end_t"], math.inf):
+-            tk["end_t"] = round(f, 1)
++            tk["end_t"] = low
+         out = tk["end_t"] if out is None else min(out, tk["end_t"])
+     return out
+ 
+@@ -1244,6 +1273,27 @@ def mend_saved_body(body, secs):
+     return body
+ 
+ 
++def settle_saved_body(rec, med, ah, now):
++    """A hold that ends out of the world (let out, moved on): what the devices did to her since her body's last second in
++    the world is her saved body's too, as it is a live one's when she comes back held (dev_cradle.settle) - or what a
++    device drew would never have left her, and what it gave back would never reach her.  Her blood: what her blood clock
++    says when a device marked it since then (`ah`["last"]) - never past the frame's stop, nor past the loss she already
++    had; her bone: med.bone.  rec: her record; med: the index's med record of her."""
++    from . import dev_cradle as DCR
++    body = rec.get("body") if isinstance(rec, dict) else None
++    if not isinstance(body, dict) or not isinstance(med, dict):
++        return
++    last = _num((ah or {}).get("last"), math.inf)
++    if _num(med.get("mt"), -math.inf) > last and med.get("bone") is not None and body.get("bone") is not None:
++        body["bone"] = round(clamp(_f(med["bone"], 1.0), DCR.BONE_FLOOR, 1.0), 6)
++    loss = DCR.blood_now(med, now)
++    if loss is None or _num(med.get("bl_t"), -math.inf) <= last:
++        return
++    b = _SavedBody(body)
++    body["blood"] = round(b.blood_max * (1.0 - clamp(min(loss, max(DCR.STOP_LOSS, b.blood_loss)))), 2)
++    med.pop("draw", None)
++
++
+ class _SavedBody:
+     """A saved body's dict seen as a Body for vital_needs (blood, blood_max, dehyd, starve, spo2, temp)."""
+     def __init__(self, d):
+@@ -1846,6 +1896,11 @@ class Devices:
+             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
+         except Exception:
+             pw = round(clamp(_num((hive or {}).get("power", 1.0), 1.0)), 2) if on else 0.0
++        if hive is not None and (dev.get("st") or {}).get("clue") is None:
++            try:
++                PANEL.ensure_clues(self.H, hive, dev)        # (a lock's clue is cut into the device, its panel ever opened or not)
++            except Exception:
++                errors.report("a Hollow device: its locks' clues", who=dev.get("id"))
+         st = published(dev)
+         if dev.get("fault"):
+             st["fault"] = 1
+@@ -2178,6 +2233,7 @@ class Devices:
+                     d2["occ"][old["slot"]] = None
+                     self._leftovers(h2, d2, old["slot"], nid, None, by, "transfer")    # (moved on: the old one's leftovers)
+                     self.touch(d2)
++                settle_saved_body(rec, sm.get("med"), old, self._now())
+             items, money = self.H.strip_record(rec)
+             self.H.deposit(hive, items, money, why="intake")
+             now = self._now()
+@@ -2412,13 +2468,14 @@ class Devices:
+         except Exception:
+             pass
+         n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+-        if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and n.d.get("crown"):
++        off = crown_off_why(hive or self._hive_of(ah), ah, why)
++        if off and n.d.get("crown"):
+             # freed from the loom or the wheel, or set down at its stand by the session clock's bound: the crown comes
+             # off with her, quietly (holds' "released" / "bound": inert, her belief gone - no prise, no alarm of its own)
+             # - else it would only walk her straight back to work
+             try:
+                 from . import holds as HOLDS
+-                HOLDS.crown_off(self.H, n, why=CROWN_OFF_WITH[why], by=by, conn=conn)
++                HOLDS.crown_off(self.H, n, why=off, by=by, conn=conn)
+             except Exception:
+                 errors.report("a Hollow device: the crown off with her release", who=n.id)
+         if m0 is not None:
+@@ -2462,12 +2519,13 @@ class Devices:
+                 if mine:
+                     self._leftovers(hive, dev, s, nid, None, by, why)
+                 self.touch(dev)
+-            if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and rec.get("crown"):
++            off = crown_off_why(hive or self._hive_of(ah), ah, why)
++            if off and rec.get("crown"):
+                 # freed from the loom or the wheel out of sight, or set down by the bound: the crown comes off quietly
+                 # with her, as in the world (_release)
+                 try:
+                     from . import holds as HOLDS
+-                    HOLDS.crown_off_record(self.H, rec, why=CROWN_OFF_WITH[why], by=by, conn=conn)
++                    HOLDS.crown_off_record(self.H, rec, why=off, by=by, conn=conn)
+                 except Exception:
+                     errors.report("a Hollow device: the crown off with her release (background)", who=nid)
+             spot = (dev or {}).get("stand") or ah.get("at")
+@@ -2476,6 +2534,7 @@ class Devices:
+             rec["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+             if isinstance(rec.get("taken"), dict):
+                 rec["taken"]["stage"] = "loose"
++            settle_saved_body(rec, sm.get("med"), ah, self._now())
+             if isinstance(sm.get("med"), dict):
+                 rec["med"] = dict(sm["med"])
+             bp = (rec.get("body") or {}).get("pregnant")
+@@ -2555,6 +2614,13 @@ class Devices:
+             n.ahold_rt = rt
+         return rt
+ 
++    def _worked_away(self, n):
++        """Has the background worked on her since her record was written (the index's med record is the newer one:
++        _dated_bg)?"""
++        from . import dev_cradle as DCR
++        med = n.d.get("med")
++        return DCR.fresher(self.H, n, med if isinstance(med, dict) else {})
++
+     def _update_held(self, n, dt, now):
+         mgr = self.s.npcs
+         ah = n.d["ahold"]
+@@ -2587,21 +2653,24 @@ class Devices:
+                 self.touch(dev)
+             end = session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
+             away = now - float(ah.get("last", now))
+-            if away > GAME_HOUR * 0.5:
++            long = away > GAME_HOUR * 0.5
++            if long or self._worked_away(n):
+                 # (what the device did to her while she was away - up to her session's end only: out of the world its
+-                #  procedure stopped there too, F-1)
+-                busy = away
++                #  procedure stopped there too, F-1 - however short it was: else the next second here would write her
++                #  older record over it)
++                busy = away if long else max(0.0, away - max(0.0, dt) * self.s.clock.scale)     # (this step's own: below)
+                 if end is not None and not getattr(k, "recovery", False):
+-                    busy = max(0.0, min(away, _num(end, now) - float(ah.get("last", now))))
++                    busy = max(0.0, min(busy, _num(end, now) - float(ah.get("last", now))))
+                 try:
+                     if busy > 0.0:
+                         run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, busy, now)
+                 except Exception:
+                     errors.report("a Hollow device: catching up", who=n.id)
+-                try:
+-                    self.CM.on_return(self.H, n, hive, dev, k, ah, away)
+-                except Exception:
+-                    errors.report("a Hollow device: the mind coming back", who=n.id)
++                if long:
++                    try:
++                        self.CM.on_return(self.H, n, hive, dev, k, ah, away)
++                    except Exception:
++                        errors.report("a Hollow device: the mind coming back", who=n.id)
+         # 1. the body, as the device holds it (the vital floor may let her go here: then this update is over)
+         self._body(n, k, hive, dev, ah, rt, dt, now)
+         if n.d.get("ahold") is not ah:

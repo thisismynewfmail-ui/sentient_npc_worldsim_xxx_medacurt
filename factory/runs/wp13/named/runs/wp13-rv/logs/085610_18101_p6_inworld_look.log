@@ -1,0 +1,8 @@
+# hrun wp13-rv light 1200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes/p6_inworld_look.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv-wp13  queued 2026-12-23T08:56:10+00:00
+# start 2026-12-23T08:56:10+00:00 on light5
+first touch done: True
+dev looks: ['a:f8dfca:624028:2:e8e4dc:1:5a6a4a:2:8a6a3a:161:0:10073']  state lk: ['a:f8dfca:624028:2:e8e4dc:1:5a6a4a:2:8a6a3a:161:0:10073']  sm.hl: a:f8dfca:624028:2:e8e4dc:1:5a6a4a:2:8a6a3a:161:0:10073
+end_t set: None (frame has no time cap: None expected)
+NO LOOK FOR A LIVE HELD WOMAN: False
+# rc=0  1s (after 0s in the queue)

@@ -1,0 +1,38 @@
+{"origin":{"bad":[],"n":8},"hostile":{"throws":{"built":[true,true],"kv":"batchy","rows":2,"batches":2,"errs":1,"builds":2,"merges":1},"nan":{"built":[true,true],"kv":"batchy:NaN","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"number":{"built":[true,true],"kv":"batchy:7","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"zero":{"built":[true,true],"kv":"batchy:0","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"object":{"built":[true,true],"kv":"batchy:[object Object]","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"nul":{"built":[true,true],"kv":"batchy","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"undef":{"built":[true,true],"kv":"batchy","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"bar":{"built":[true,true],"kv":"batchy:a|b","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"colon":{"built":[true,true],"kv":"batchy:x:0|1","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"proto":{"built":[true,true],"kv":"batchy:__proto__","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"ctor":{"built":[true,true],"kv":"batchy:constructor","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"long":{"built":[true,true],"kv":"batchy:qqqqqqqqqqqqqqqqq","rows":2,"batches":2,"errs":0,"builds":2,"merges":1},"flips":{"built":[true,true],"kv":"batchy:n2","rows":2,"batches":2,"errs":0,"builds":8,"merges":3},"atOf throws":{"mid":[40.5,41.4,40.5],"built":true,"errs":1},"atOf nan":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"atOf far":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"atOf returns":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"atOf wipes":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"atOf inf":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"atOf nothing":{"mid":[40.5,41.4,40.5],"built":true,"errs":0},"partsBroken":{"built":[true,true,true],"callsIn2s":121,"errs":["build no segment 2","device batchy no segment 2","merge batchy:seg2 no segment 2"]}},"tiers":{"L0":{"tier":0,"before":["batchy:seg1",1.23],"after":["batchy:seg2",1.64,true,0],"batches":[["batchy:seg1|0|base",2]],"rows":["24.5 batchy:seg1|0|base","32.5 batchy:seg1|0|base"],"errs":0},"L1":{"tier":1,"before":["batchy:seg1",1.23],"after":["batchy:seg2",1.64,true,0],"batches":[["batchy:seg1|0|base",2]],"rows":["24.5 batchy:seg1|0|base","32.5 batchy:seg1|0|base"],"errs":0},"L2":{"tier":2,"before":["batchy:seg1",1.23],"after":["batchy:seg2",1.64,true,0],"batches":[["batchy:seg1|0|base",2]],"rows":["24.5 batchy:seg1|0|base","32.5 batchy:seg1|0|base"],"errs":0},"L3":{"tier":3,"before":["batchy:seg1",1.23],"after":["batchy:seg2",1.64,true,0],"batches":[["batchy:seg1|0|base",2]],"rows":["24.5 batchy:seg1|0|base","32.5 batchy:seg1|0|base"],"errs":0}},"stable":{"rebuilt":0,"merged":0,"sameVis":true,"noG":["batchy",true],"deck":{"bkey":"batchy:seg1|2","rows":[],"built":true},"dispose":{"total":10,"alive":0},"errs":0}}
+
+STDERR    at DeviceVisuals._kg (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2145:31)
+    at DeviceVisuals._static (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2996:21)
+    at DeviceVisuals._buildVis (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2982:12)
+    at DeviceVisuals._builds (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2804:12)
+    at DeviceVisuals.update (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2559:16)
+    at frames (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:118:97)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:259:43
+hollow devices: device batchy failed Error: no segment 2
+    at B.parts (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:257:78)
+    at one (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2155:23)
+    at DeviceVisuals._mergeKind (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2169:5)
+    at DeviceVisuals._kg (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2145:31)
+    at DeviceVisuals._applyStatics (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2921:57)
+    at DeviceVisuals._updateDev (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2863:12)
+    at DeviceVisuals.update (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2564:18)
+    at frames (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:118:97)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:259:43
+    at G (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:41:34)
+hollow devices: merge batchy:seg2 failed Error: no segment 2
+    at B.parts (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:257:78)
+    at one (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2155:23)
+    at DeviceVisuals._mergeKind (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2169:5)
+    at DeviceVisuals._builds (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2816:30)
+    at DeviceVisuals.update (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2559:16)
+    at frames (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:118:97)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:259:43
+    at G (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:41:34)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:230:15
+hollow devices: device batchy failed TypeError: Cannot set properties of null (setting 'visible')
+    at DeviceVisuals._updateDev (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2875:16)
+    at DeviceVisuals.update (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/js/hollow/devices.js:2564:18)
+    at frames (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:118:97)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:259:43
+    at G (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:41:34)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp18rv_z8feg906/run.mjs:230:15
+

@@ -1,0 +1,7 @@
+head 2aecf38
+wp13 test_hollow_body_devices rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035042_14015_test_hollow_body_devices.log
+wp13 test_hollow_work_devices rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035109_14419_test_hollow_work_devices.log
+wp13 test_hollow_saves rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035131_15086_test_hollow_saves.log
+wp13 test_hollow_aliens rc=1 144s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035144_15525_test_hollow_aliens.log
+wp13 test_hollow_creative rc=0 120s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035408_16717_test_hollow_creative.log
+DONE

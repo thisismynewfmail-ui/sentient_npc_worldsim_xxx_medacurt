@@ -1,0 +1,59 @@
+# hrun wp19-v light 600 :: python3 -B tests/test_placement.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp19  start 2026-12-18T05:07:35+00:00
+ok   a block is refused while your feet are still in its cell (feet at y + 0.85)
+ok   and the client is told the cell is still empty (it drew the block already)
+ok   feet at y + 1.0: the block goes under them
+ok   a pillar of eight more, a block under you at the top of every jump (1 left)
+ok   the position sent with the request counts (the last 'input' was a moment earlier)
+ok   a position far from the last one known is ignored (you are still in the cell)
+ok   a block right beside you goes in (0.3 half-width, not 0.8)
+ok   but not one your body reaches into
+ok   not into your head
+ok   standing on a slab, the block above is in your head
+ok   crouched on it, it fits above you
+ok   bridging: crouched at the edge, a block goes in beside and below your feet
+ok   never into someone standing there (and the client is told)
+ok   out of reach: refused, and the client is told
+ok   nothing in hand: the client hears the cell is as it was
+ok   a block on the floor
+ok   and one on top of it
+ok   against the side of a wall
+ok   under a ceiling
+ok   a slab on the floor is a bottom half
+ok   against the top of a wall it is a top half
+ok   stairs
+ok   a door (both halves)
+ok   a bed (both halves)
+ok   a torch on a wall
+ok   in creative mode too
+ok   a dig out of reach: the block stays and the client is told
+ok   a broken block drops an item (['b:cobblestone'])
+ok   walking over it picks it up (broadcast at once)
+ok   and it is in no snapshot after that (3 snapshots)
+ok   Q drops one, the whole stack goes too
+ok   both picked up again (5 apples)
+ok   and gone from the snapshots
+ok   part of a stack is picked up, the rest stays (3 apples)
+ok   and the new inventory is sent
+ok   no room: it stays, and the pack is said to be full once (1)
+websocket: a message 'test' carried NaN or infinity; sent as null
+ok   a NaN or an infinity in a message goes out as null (readable by JSON.parse)
+ok   and ordinary messages are unchanged
+ok   /tp with nan is ignored
+ok   a place request with bread in hand places nothing, the bread is not eaten, and the browser hears what is there
+ok   a jump rises at least 1.25 blocks at any frame rate (fps: apex {'8': 1.26, '10': 1.26, '20': 1.26, '30': 1.26, '60': 1.261, '144': 1.262})
+ok   holding jump and use while looking down builds a pillar and stands on it (60 fps, server 30 ms late): 18 blocks high, risen 18.00, 18 placed, 0 refused
+ok   holding jump and use while looking down builds a pillar and stands on it (20 fps, server 100 ms late): 16 blocks high, risen 16.00, 16 placed, 0 refused
+ok   holding jump and use while looking down builds a pillar and stands on it (8 fps, server 60 ms late): 13 blocks high, risen 13.00, 13 placed, 0 refused
+ok   holding jump and use while looking down builds a pillar and stands on it (60 fps, server 200 ms late): 18 blocks high, risen 18.00, 18 placed, 0 refused
+ok   a block waiting for your feet to clear its cell is dropped if the hand changed meanwhile (0 sent; with the block still in hand: 1)
+ok   use held down with a torch puts one torch, not more against it (1); with a block it goes on placing (4)
+ok   a log and a slab are drawn at once the way the server lays them (browser [0, 0, 2, 2, 1, 1, 1, 0, 0, 1, 1, 0], server [0, 0, 2, 2, 1, 1, 1, 0, 0, 1, 1, 0])
+ok   four dropped items are drawn (4)
+ok   three leave the snapshot - one of them failing to free its model - and all three leave the scene (['i3'], 1 drawn)
+ok   the failure is logged, not swallowed
+ok   a 'pickup' takes the item away at once
+ok   an item on the ground between the crosshair and a person doesn't catch the crosshair (picked n1)
+
+0 failure(s)  (11 s)
+# rc=0  11s

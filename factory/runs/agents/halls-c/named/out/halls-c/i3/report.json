@@ -1,0 +1,147 @@
+{
+ "col1_door": {
+  "mean": 0.091,
+  "p5": 0.016,
+  "p50": 0.051,
+  "p95": 0.329,
+  "sat": 0.376,
+  "draws": 245,
+  "tris": 959016,
+  "programs": 58,
+  "ms": [
+   8104,
+   6132
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 13,
+   "tris": 154680,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81",
+    "landing_d2": "3d 46.1k v31.3k -113",
+    "landing_d3": "3d 47.8k v32.3k -144"
+   }
+  }
+ },
+ "col1_rail": {
+  "mean": 0.126,
+  "p5": 0.012,
+  "p50": 0.067,
+  "p95": 0.439,
+  "sat": 0.347,
+  "draws": 246,
+  "tris": 962661,
+  "programs": 58,
+  "ms": [
+   687,
+   4418
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 13,
+   "tris": 154680,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81",
+    "landing_d2": "3d 46.1k v31.3k -113",
+    "landing_d3": "3d 47.8k v32.3k -144"
+   }
+  }
+ },
+ "col1_up": {
+  "mean": 0.093,
+  "p5": 0.012,
+  "p50": 0.043,
+  "p95": 0.341,
+  "sat": 0.3,
+  "draws": 242,
+  "tris": 868079,
+  "programs": 58,
+  "ms": [
+   236,
+   3333
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 7,
+   "tris": 60838,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81"
+   }
+  }
+ },
+ "col1_ring": {
+  "mean": 0.08,
+  "p5": 0.012,
+  "p50": 0.051,
+  "p95": 0.275,
+  "sat": 0.363,
+  "draws": 255,
+  "tris": 917286,
+  "programs": 58,
+  "ms": [
+   186,
+   2356
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 10,
+   "tris": 106912,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81",
+    "landing_d2": "3d 46.1k v31.3k -113"
+   }
+  }
+ },
+ "col1_boss": {
+  "mean": 0.092,
+  "p5": 0.008,
+  "p50": 0.047,
+  "p95": 0.31,
+  "sat": 0.328,
+  "draws": 194,
+  "tris": 866078,
+  "programs": 58,
+  "ms": [
+   154,
+   2338
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 7,
+   "tris": 60838,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81"
+   }
+  }
+ },
+ "col1_down": {
+  "mean": 0.119,
+  "p5": 0.016,
+  "p50": 0.067,
+  "p95": 0.396,
+  "sat": 0.357,
+  "draws": 204,
+  "tris": 960895,
+  "programs": 58,
+  "ms": [
+   49,
+   2849
+  ],
+  "err": 0,
+  "halls": {
+   "draws": 13,
+   "tris": 154680,
+   "by": {
+    "column_core": "4d 11.5k v7.5k -0",
+    "landing_d1": "3d 49.4k v33.5k -81",
+    "landing_d2": "3d 46.1k v31.3k -113",
+    "landing_d3": "3d 47.8k v32.3k -144"
+   }
+  }
+ }
+}

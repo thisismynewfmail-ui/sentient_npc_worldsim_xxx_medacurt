@@ -1,0 +1,18 @@
+Hollow surfaces: a wall of flesh no longer stands in rows of equal scales (WP-10b post-merge fix, finding 8, part 1)
+
+The flesh painting was a pavement of bundles that begin and end inside its
+tile; 32 texels repeated every 0.67 m, they stood on a wall as rows of the same
+scales.
+
+bio_flesh is painted anew: long strands of unequal width running on along the
+part from tile to tile, their furrows never ending, fibres in them, a vein or
+two. The lit shader reads flesh's painting twice, the second time larger,
+shifted and leaning over the first (one more fetch for flesh only): one tile on
+it is not the same picture again.
+
+The library suite measures the grain (red with the strands cut in rows or
+turned round the part), the shader suite how much a wall is its own copy one
+tile on: 0.89 before, 0.65 now, at most 0.78 (0.92 with one reading).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
