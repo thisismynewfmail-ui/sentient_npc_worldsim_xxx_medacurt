@@ -10,7 +10,9 @@ REACH = {
     "still": lambda bed, her, t: her.pin(stop=1.0) if t < 1 else None,
     "stop": lambda bed, her, t: her.set(anger=1.0, fear=0.2, energy=1.0),
     "panic": lambda bed, her, t: her.set(fear=1.0, anger=0.0, anxious=1.0, courage=0.0),
-    "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help") if t == 5 else None,
+    # (the button leaves the word on her hold, where the mind takes it itself and the runner's listener never sees it: said here
+    # as the mind hears it; that the button reaches her is a check below)
+    "phrase": lambda bed, her, t: her.n.ahold_rt.setdefault("ev", []).append(("phrase", "help")) if t == 5 else None,
     "unwashed": lambda bed, her, t: bed.act("vent") if t == 1 else None,
     "count": lambda bed, her, t: her.set(fear=0.0, anger=0.0),
     "whisper": lambda bed, her, t: _beside(bed, her),
@@ -324,6 +326,29 @@ for (const c of DATA) {
 console.log(JSON.stringify(rows));
 """
 
+# what stands in a woman's way: the machine's own points between her knees and well over her shoulders, in her lane (how far off its
+# middle the nearest is, and where) and round every place she waits or steps aside at; and what the Looks' two dials do to the lights
+BODY_JS = """
+import * as M from './js/hollow/kind_lavage.js';
+const K = M.default, out = {};
+for (const [name, short, last] of [['long', false, 17], ['short', true, 7]]) {
+  const base = K.parts(1, name === 'short' ? 'short' : '').base, r = { lane: [9], by: [9] }, at = [];
+  for (let s = 0; s < 4; s++) for (const p of [-3, 40]) { const w = M.laneAt(short, s, p, [0, 0, 0, 0]); at.push([w[0], -w[1], s, p]); }
+  for (const k in base) {
+    for (const g of [].concat(base[k])) for (let i = 0, P = g.attributes.position; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (y < 0.4 || y > 1.85) continue;
+      if (z < 0.4 && z > -(last + 1.1) && Math.abs(x) < r.lane[0]) r.lane = [Math.abs(x), k, x, y, z];
+      for (const a of at) { const d = Math.max(Math.abs(x - a[0]) - 0.1, Math.abs(z - a[1])); if (d < r.by[0]) r.by = [d, k, x, y, z, a[2], a[3]]; }
+    }
+  }
+  out[name] = r;
+}
+const look = (cfg, vw) => { const v = { hue: '', vw: -1, arch: -1, s: { arch: 1 }, deepDv: { uColor: {} }, hazeDv: { uColor: {} } }; M.tint({ cfg, st: { vw } }, v); const c = v.deepDv.uColor, h = v.hazeDv.uColor; return [c.r, c.g, c.b, h.r, h.g, h.b, v.s.arch]; };
+out.looks = [look({}, 0), look({ hue: '#ff0000', arch: 0 }, 0), look({ hue: 7, arch: 'x' }, 'y'), look({}, 1), look({ arch: 1 }, 0)];
+console.log(JSON.stringify(out));
+"""
+
 
 def _browser(ctx):
     """The browser's half: the same place on the floor, and what the machine is made of."""
@@ -338,6 +363,14 @@ def _browser(ctx):
     got = ctx.node(SLOT_JS, cases)
     worst = max(abs(a - b) for g, w in zip(got, want) for a, b in zip(g, w)) if got and len(got) == len(want) else 99.0
     ctx.check(worst < 1e-6, "slotFrame stands her where the server does, at every metre (off by %.6f)" % worst)
+    got = ctx.node(BODY_JS, [])
+    for var in ("long", "short"):
+        r = (got or {}).get(var) or {"lane": [0], "by": [0]}
+        ctx.check(r["lane"][0] > 0.45, "%s: nothing stands nearer the lane's middle than the hall's own pillars do (%s)" % (var, r["lane"]))
+        ctx.check(r["by"][0] > 0.3, "%s: nor within arm's reach of the places she waits and steps aside at (%s)" % (var, r["by"]))
+    lk = (got or {}).get("looks") or [[0] * 7] * 5
+    ctx.check(lk[1][:6] == [1, 0, 0] * 2 and lk[1][6] == 0 and lk[4][6] > 1.5 and lk[0] == lk[2] and lk[3][2] < lk[0][2],
+              "the Looks' own two reach the light: the vapour's colour and the arches' glow; junk is the usual (%s)" % lk)
     ctx.check("fluid" not in re.sub(r"//.*", "", src), "no fluid material anywhere in it")
     ctx.check(not re.search(r"grate|drain", src, re.I), "no opening in the floor")
     m = re.search(r"HAZE_MAX\s*=\s*([0-9.]+)", src)

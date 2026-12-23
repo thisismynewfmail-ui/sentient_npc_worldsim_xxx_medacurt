@@ -37,9 +37,11 @@ PACE = 0.5                  # the floor at the hive's setting, m/s
 FOOT = 0.35                 # with the line shaft slack they walk it on foot, no faster than the woman before them
 TORQUE_MIN = 0.3            # below it the shaft no longer turns the floor
 GAP = 2.0                   # the least between two walkers
-FLOOR = 0.0625                    # m the moving floor's upper side lies over the deck
+FLOOR = 0.085                     # m the moving floor's upper side lies over the deck
+STEP = 0.06                       # ... and how much higher she lifts herself over its bank, stepping on
+OUT_X = 1.1                       # m off the lane's middle: where they stand aside
 CLEAR = 1.6                 # metres past the last pillars where the nearer row steps off (its ribs stand 0.6 past them)
-WAIT_X = {"long": 0.95, "short": 1.35}      # how far to a side they wait: the short lane's first ribs stand by the entry
+WAIT_X = {"long": 1.1, "short": 1.5}      # how far to a side they wait: the short lane's first ribs stand by the entry
 ROUND = 0.4                 # ... and there they step round them, this far back
 ASIDE = 1.2                 # off the last scale, a step to the side: out of the next one's way
 SPARE = 6.0                 # clock seconds a session has over the walk itself
@@ -134,11 +136,11 @@ class Lavage(Kind):
         if p < 0.0:
             k = min(1.0, -p / 1.2)
             short = len(cls.lane(dev)[0]) < 8
-            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k)
+            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k) + STEP * 4.0 * k * (1.0 - k)
         if p <= off:
             return 0.0, p, 0.0, FLOOR
         k = min(1.0, (p - off) / ASIDE)
-        return s * k, off, s * 0.5 * math.pi * k, FLOOR * (1.0 - k)
+        return s * OUT_X * k, off, s * 0.5 * math.pi * k, FLOOR * (1.0 - k)
 
     def body_at(self, dev, slot, n=None):
         """Where she is now on the floor (a free place: beside the entry, where its next walker waits)."""

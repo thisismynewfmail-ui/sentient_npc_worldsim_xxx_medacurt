@@ -21,7 +21,8 @@ registerPose('lavage', {
     // 1. the legs: an easy, even step; heels dug in, knees a little bent and her weight back; else simply standing
     if (still) stand(p); else walkLegs(p, C.m, 0.2, 0.55);
     p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestZ = 0;
-    arms(p, 0.07, 0.12);
+    // (on the floor her elbows keep to her sides: the pillars leave a metre between them)
+    arms(p, out ? 0.07 : -0.03, 0.12);
     if (!still) { const s = Math.sin(C.m.phase || 0); p.shLX -= 0.1 * s; }
     if (heels) {
       p.hipLX = 0.46; p.hipRX = 0.2; p.knL = -0.3; p.knR = -0.42; p.anL = -0.1; p.anR = 0.16; p.spineX += 0.1; p.chestX += 0.03;
@@ -30,7 +31,7 @@ registerPose('lavage', {
     // 2. the right arm: the loop's hand rides before her chest, drawn on by the rail; waiting or aside both arms hang
     if (!out) {
       const sway = Math.sin(C.t * 0.9 + C.ph) * 0.03;
-      p.shRX = 0.42 + sway + (heels ? 0.5 : 0); p.shRZ = 0.12; p.shRY = 0.16; p.elR = heels ? 0.55 : 1.25 - sway;
+      p.shRX = 0.42 + sway + (heels ? 0.5 : 0); p.shRZ = -0.03; p.shRY = 0.16; p.elR = heels ? 0.55 : 1.25 - sway;
     }
     // 3. the vapour: she lifts her left sleeve to her mouth and nose and bows her head a little; the warm air opens her
     //    again. Eased by the arch itself (u rises and falls over a metre), so nothing here jumps

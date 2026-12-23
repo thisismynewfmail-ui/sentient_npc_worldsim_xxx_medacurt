@@ -3,8 +3,9 @@
 // the floor along beneath. The first arches breathe a warm, dry vapour out of ten throats, the last ones a warm air past
 // cores that glow like coals. Everything here is dry, and nobody on it is anything but dressed.
 //
-// WHAT EACH PART SHOWS: the scales run by st.d and st.v (still: nobody, a stop, a jam); the wave through the ribs and the
-// throats' light - st.vap; the cores - st.ht; the four loops on the rail - each round the right wrist of the woman in that
+// WHAT EACH PART SHOWS: the scales run by st.d and st.v (still: nobody, a stop, a jam - then one of them stands up by the
+// entry); the wave through the ribs runs while the floor does; the throats' light and the haze - st.vap, warmer in colour with
+// st.vw; the cores - st.ht; the four loops on the rail - each round the right wrist of the woman in that
 // place (st.o: her own zero on the floor), or hanging free at the entry; the lights - the deck's power and the Looks.
 //
 // The lane's frame: x to a walker's right, y up, -z the way the floor runs; p metres along is z = -p.
@@ -17,17 +18,19 @@ import { glowStep, pulseStep } from './kinds_common.js';
 // ---- the server's lane (sentient/hollow/dev_lavage.py stand_at): the same numbers, the same formula
 const SHORT = { pil: [1, 3, 5, 7], vap: 3 }, LONG = { pil: [3, 5, 7, 9, 11, 13, 15, 17], vap: 5 };
 const laneOf = (short) => (short ? SHORT : LONG);
-const ASIDE = 1.2, FREE = -2, PITCH = 0.36;               // (a step aside past the last scale; a place nobody has; the scales' pitch)
+const ASIDE = 1.2, FREE = -2, PITCH = 0.36;               // (a step aside past the last ribs; a place nobody has; the scales' pitch)
+const CLEAR = 1.6, ROUND = 0.4;                           // (how far past the last pillars they step off; how far round the first ribs of the short lane)
+const lastOf = (L) => L.pil[L.pil.length - 1];
 export function laneAt(short, slot, p, out) {
-  const L = short ? SHORT : LONG, s = slot % 2 === 0 ? -1 : 1, row = (slot >> 1) & 1, off = L.pil[L.pil.length - 1] + 1 + (1 - row);
-  if (p < 0) { const k = Math.min(1, -p / 1.2); out[0] = -0.06 + (s * 0.95 + 0.06) * k; out[1] = -row * k; out[2] = 0; }
-  else if (p <= off) { out[0] = -0.06; out[1] = p; out[2] = 0; }
-  else { const k = Math.min(1, (p - off) / ASIDE); out[0] = -0.06 + (s + 0.06) * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; }
+  const s = slot % 2 === 0 ? -1 : 1, row = (slot >> 1) & 1, off = lastOf(short ? SHORT : LONG) + CLEAR + (1 - row);
+  if (p < 0) { const k = Math.min(1, -p / 1.2); out[0] = s * (short ? 1.5 : 1.1) * k; out[1] = -row * k - (short ? ROUND * 4 * k * (1 - k) : 0); out[2] = 0; out[3] = FLOOR_Y * (1 - k) + 0.06 * 4 * k * (1 - k); }
+  else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
+  else { const k = Math.min(1, (p - off) / ASIDE); out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = FLOOR_Y * (1 - k); }
   return out;
 }
-const HAZE_MAX = 0.1;                                     // a thin, dry haze: her clothes and her face are always plain to see
-const WARM = '#ff7a2a', PALE = '#e8e0d0';
-const FLOOR_Y = 0.0625;                                   // the scales' upper side: where the server stands her
+const HAZE_MAX = 0.12;                                    // a thin, dry haze: her clothes and her face are always plain to see
+const WARM = '#ff7a2a', HUE = '#cfe8d8', ARCH = 0.6;           // (the Looks' own defaults: dev_lavage's Cos)
+const FLOOR_Y = 0.085;                                    // the scales' upper side: where they carry her
 const RAIL_Y = 2.62, RAIL_X = 0.1;
 
 // ---- the body's plan
@@ -42,6 +45,34 @@ const at = (path, t) => { const p = new THREE.CatmullRomCurve3(path.map((a) => n
 // a spur of bone: thick where it grows, thinning to a blunt tip
 const spur = (path, r, radial, nseg = 8) => sweep(path, (t) => r * (0.12 + 0.88 * Math.pow(1 - t, 0.8)), { radial, nseg, cap: true, q: 1 });
 const SPREAD = 0.6;                                       // a pair straddles its pillar: this far before and behind its middle
+
+// between the two ribs of a pair, wrapped round the hall's own pillar (a metre square, its face half a metre from the lane's
+// middle): overlapping black lames, each a pointed scute whose lip rides over the one below. Nothing of them nearer the lane
+// than FACE: the ribs bow out, and what a woman has to pass is the pillar's own metre
+const FACE = 0.478;
+function lames(s, z, L, i, n, half) {
+  const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), pos = [], uv = [], idx = [], top = 2.42, h = top / n, m = half.length;
+  const C = [SPREAD, -SPREAD].map((d) => new THREE.CatmullRomCurve3(ribPath(s, z + d, L, i * 2 + (d > 0 ? 1 : 0)).map(V), false, 'centripetal')), P = new THREE.Vector3();
+  const ribX = (c, y) => { let a = 0, b = 1; for (let k = 0; k < 14; k++) { const t = (a + b) / 2; c.getPoint(t, P); if (P.y < y) a = t; else b = t; } return Math.abs(P.x) - 0.03; };
+  for (let j = 0; j < n; j++) for (let r = 0; r < 3; r++) {
+    const f = [0, 0.16, 1.22][r], off = [0.004, 0, 0.018][r];           // (the lip, the swell over it, the edge tucked under the next)
+    for (let c = 0; c < m * 2 - 1; c++) {
+      const back = c >= m, e = half[back ? m * 2 - 2 - c : c], y0 = Math.max(0.015, (j + f) * h - (r < 2 ? 0.13 * (1 - Math.abs(e[1]) / 0.6) : 0)), y = Math.min(top + 0.05, y0);
+      const x = e[0] === 0 ? Math.max(FACE + 0.05, ribX(C[back ? 1 : 0], y)) : FACE + e[0] - 0.001 + off * (e[0] > 0.05 ? 3 : 1);
+      pos.push(s * x, y, z + (back ? -e[1] : e[1])); uv.push(c / (m * 2 - 2) * 1.4, (j + f) * h);
+    }
+  }
+  const w = m * 2 - 1;
+  for (let j = 0; j < n; j++) for (let r = 0; r < 2; r++) for (let c = 0; c < w - 1; c++) {
+    const a = (j * 3 + r) * w + c, b = a + w;
+    if (s < 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// (half a lame's outline from the rib to the middle of the pillar's face: how far off FACE - 0: at the rib itself - and how far before the pillar's middle)
+const HALF = [[0, 0.57], [0.1, 0.55], [0.008, 0.515], [0.001, 0]], HALF_FAR = [[0, 0.57], [0.012, 0.515], [0.001, 0]];
 
 // ---- shapes the shaders move, or the frame does: made once for the kind (a name a lane), given to the manager's store
 function tag(g, aT, aW) {                                 // (the wave's coordinates: metres along the lane, and how far a point gives)
@@ -89,17 +120,17 @@ function scales(z0, z1, q) {
 const NOZ = (p, s, L) => { const y = spineY(-p, L); return [[s * 0.05, y - 0.06, -p], [s * 0.3, y - 0.12, -p + 0.04], [s * 0.47, y - 0.42, -p + 0.03], [s * 0.4, y - 0.74, -p]]; };
 const nozEnd = (p, s, L) => [s * 0.385, spineY(-p, L) - 0.79, -p];
 const NOZ_DIR = 0.36;                                     // (a throat hangs, turned this far in toward the lane)
-const corePath = (p, s, L) => { const y = spineY(-p, L); return [[s * 0.47, 1.62, -p], [s * 0.475, 2.0, -p], [s * 0.4, 2.42, -p], [s * 0.24, y - 0.38, -p]]; };
+const corePath = (p, s, L) => { const y = spineY(-p, L); return [[s * 0.44, 1.93, -p], [s * 0.435, 2.14, -p], [s * 0.38, 2.45, -p], [s * 0.24, y - 0.38, -p]]; };
 function shapes(g, short) {
   const L = laneOf(short), K = short ? 'S' : 'L', e = ends(L);
   if (g['lavRibs' + K]) return;
   g['lavRibs' + K] = ribs(L, 1);
-  g['lavScales' + K] = scales(0.34, -(L.pil[L.pil.length - 1] + 2.3), 1);
+  g['lavScales' + K] = scales(0.34, -(lastOf(L) + CLEAR + 1.35), 1);
   // the webs: old skin between the two ribs of a pair, high up, where the pair closes over the lane
   const webs = [];
   L.pil.forEach((p, i) => { for (const s of [-1, 1]) {
     const cut = (d) => { const rp = ribPath(s, -p + d, L, i * 2 + (d > 0 ? 1 : 0)), o = []; for (let j = 0; j <= 5; j++) o.push(at(rp, 0.62 + 0.35 * j / 5)); return o; };
-    webs.push(webbing(cut(SPREAD), cut(-SPREAD), { nu: 6, nv: 4, sag: 0.1, sagDir: [s * 0.5, 0.86, 0], ties: 2, flip: s > 0, aK: i }));
+    webs.push(webbing(cut(SPREAD), cut(-SPREAD), { nu: 5, nv: 4, sag: 0.1, sagDir: [s * 0.5, 0.86, 0], ties: 2, flip: s > 0, aK: i }));
   } });
   g['lavWebs' + K] = mergeX(webs);
   // the cores: a coal-bright cord inside each warm arch, on either side
@@ -111,12 +142,27 @@ function shapes(g, short) {
   for (let i = 0; i < L.vap; i++) for (const s of [-1, 1]) { const a = nozEnd(L.pil[i], s, L), d = new THREE.CircleGeometry(0.062, 12); d.rotateX(Math.PI / 2); d.rotateZ(-s * NOZ_DIR); d.translate(a[0] + s * 0.012, a[1] + 0.05, a[2]); deep.push(d); }
   g['lavDeep' + K] = mergeX(deep);
   if (g.lavLoop) return;
+  g.lavJam = jammed();
   // a loop: two leaves of sinew-bound cartilage that lie round a wrist; a slider: a small vertebra riding the rail
   g.lavLoop = mergeX([sweep(pathArc([0, 0, 0], 0.052, 0, TAU, 14), 0.0095, { closed: true, radial: 4, nseg: 12 }), boneKnot([0, 0, -0.056], 0.016, { q: 0.4, seed: 3 })]);
   g.lavSlider = mergeX([sweep(pathArc([0, 0, 0], 0.046, 0, TAU, 12, 'z'), 0.015, { closed: true, radial: 4, nseg: 8 }), boneKnot([0, -0.062, 0], 0.024, { q: 0.4, seed: 8 })]);
 }
 
-const WANT = new Float64Array(3);
+// the scale that will not lie down: the same scute, a hand's thickness of it, hinged at its leading edge (the origin), and the
+// shard of chitin wedged under it
+function jammed() {
+  const W = 0.335 * 0.97, n = SCUTE.length, up = [], dn = [], tri = [];
+  for (const p of SCUTE) { const z = (p[1] + 0.66) * PITCH; up.push([p[0] * W, 0.012, z]); dn.push([p[0] * W, -0.012, z]); }
+  const c = [0, 0.024, 0.66 * PITCH], d = [0, -0.014, 0.66 * PITCH];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri.push(up[i], up[j], c, dn[j], dn[i], d, up[j], up[i], dn[i], up[j], dn[i], dn[j]); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap((a) => [a[0] / W + 0.5, a[2] / PITCH]), 2)); g.computeVertexNormals();
+  const shard = spur([[0.17, -0.05, 0.36], [0.05, -0.07, 0.3], [-0.09, -0.045, 0.21]], 0.034, 5, 3).toNonIndexed();
+  return mergeX([g, shard]);
+}
+const JAM_AT = [0.3, FLOOR_Y + 0.016, -0.06], JAM_TILT = 0.46;          // (by the entry, where the hook that frees it reaches: service.unjam)
+
+const WANT = new Float64Array(4);
 // how far along the floor has come now (between two pushes it runs on by its own pace)
 const floorD = (dev) => (dev.vis && dev.vis.s ? dev.vis.s.d : num(dev.st.d));
 const num = (v) => (typeof v === 'number' && v - v === 0 ? v : 0);
@@ -127,23 +173,23 @@ const KIND = {
   tier: 'hero',
   at: [0, 1.4, -10],
   atOf(dev, out, D) { if (D) D._toWorld(dev, out.set(0, 1.4, isShort(dev) ? -4 : -10)); },
-  origin: [0, FLOOR_Y, 0.5],                              // (tile.g.ax: the middle of the four places beside the entry)
+  origin: [0, 0, 0.5],                                    // (tile.g.ax: the middle of the four places beside the entry)
   far: true,
   variant: (dev) => (isShort(dev) ? 'short' : ''),
   lod: { build: 96, full: 56 },
-  seats: [[-0.95, FLOOR_Y, 0, 0], [0.95, FLOOR_Y, 0, 0], [-0.95, FLOOR_Y, 1, 0], [0.95, FLOOR_Y, 1, 0]], pose: 'lavage',
+  seats: [[-1.1, 0, 0, 0], [1.1, 0, 0, 0], [-1.1, 0, 1, 0], [1.1, 0, 1, 0]], pose: 'lavage',
   standin: { on: 'walk', off: 'watch', night: 'walk', mix: [['endure', 0.25], ['talk', 0.1]] },
   carried: true,
   // where a walker is this frame: the server's own formula at the metre the floor has brought her to
   slotFrame(D, dev, s, out) {
     laneAt(isShort(dev), s, alongOf(dev, s), WANT);
-    out.p.set(WANT[0], FLOOR_Y, -WANT[1]);
+    out.p.set(WANT[0], WANT[3], -WANT[1]);
     if (D && D._toWorld) D._toWorld(dev, out.p);
     out.yaw = num(dev.yaw) + WANT[2];
   },
-  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 13.4], vap: 1, ht: 1, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 3.1, 6.2, -99], vap: 0, ht: 0.3, jam: 1, n: 3 }, occ: 4 },
-  reads: ['d', 'v', 'o', 'vap', 'ht', 'jam', 'n'],
-  budget: { draws: 12, drawsFar: 4, tris: 30000 },
+  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 13.4], vap: 1, ht: 1, vw: 0, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 3.1, 6.2, -99], vap: 0, ht: 0.3, vw: 0, jam: 1, n: 3 }, occ: 4 },
+  reads: ['d', 'v', 'o', 'vap', 'ht', 'vw', 'jam', 'n'],
+  budget: { draws: 13, drawsFar: 4, tris: 30000 },
   view: [1.4, 10, 0.1, 2.75, 0.3], detail: [0, 1.75, -7.4, 2.5, 0.1, 0.02], cam: [6, 2.2, -0.12],
   beacons: [[0, 2.4, -5, 2, 'glow', (d) => (0.25 + 0.75 * c01(d.st.vap)) * d.glowK], [0, 2.4, -13, 2, WARM, (d) => (isShort(d) ? 0 : 0.25 + 0.75 * c01(d.st.ht)) * d.glowK],
     [0, 2.4, -7, 1.6, WARM, (d) => (isShort(d) ? 0.25 + 0.75 * c01(d.st.ht) : 0) * d.glowK]],
@@ -154,7 +200,7 @@ const KIND = {
 
   parts(q, variant) {
     const L = laneOf(variant === 'short'), far = q < 0.7, bone = [], chitin = [], glow = [], n = L.pil.length, e = ends(L), qk = far ? q : 0.6;
-    const last = L.pil[n - 1], exit = -(last + 2.35);
+    const last = lastOf(L), exit = -(last + CLEAR + 1.4);
     // the spine: one, from the first portal to the last, thick over the vapour arches, thinning to the end
     const line = []; for (let i = 0; i <= 10; i++) { const z = e[0] + (e[1] - e[0]) * i / 10; line.push([0, spineY(z, L) + 0.03, z]); }
     if (far) bone.push(sweep(line, (t) => 0.12 - 0.04 * t, { radial: 5, nseg: 12, q: 1 }));
@@ -172,29 +218,32 @@ const KIND = {
     const rail = [[0.03, h0[1] - 0.08, h0[2] - 0.1], [RAIL_X, RAIL_Y + 0.16, h0[2] + 0.18], [RAIL_X, RAIL_Y, h0[2] - 0.12]];
     for (let i = 1; i < 6; i++) rail.push([RAIL_X, RAIL_Y, h0[2] + (h1[2] - h0[2]) * i / 6]);
     rail.push([RAIL_X, RAIL_Y, h1[2] + 0.12], [RAIL_X, RAIL_Y + 0.14, h1[2] - 0.16], [0.03, h1[1] - 0.06, h1[2] + 0.06]);
-    chitin.push(sweep(rail, 0.021, { radial: far ? 4 : 6, nseg: far ? 14 : 40, q: 1, knot: far ? 0 : 0.5 }));
+    chitin.push(sweep(rail, 0.021, { radial: far ? 4 : 5, nseg: far ? 14 : 34, q: 1, knot: far ? 0 : 0.5 }));
     L.pil.forEach((p, i) => {
       const z = -p, y = spineY(z, L);
       if (far) {
-        for (const s of [-1, 1]) for (const d of [-SPREAD, SPREAD]) bone.push(ribBand(ribPath(s, z + d, L, i * 2 + (d > 0 ? 1 : 0)), 0.125, { q: 0.4, segs: 3, radial: 4, k: 0.5, up: [0, 0, 1], tip: 0.62 }));
-        for (const s of [-1, 1]) chitin.push(webbing([0.03, 0.22, 0.42, 0.63].map((t) => at(ribPath(s, z - SPREAD, L, i * 2), t)), [0.03, 0.22, 0.42, 0.63].map((t) => at(ribPath(s, z + SPREAD, L, i * 2 + 1), t)), { q: 0.45, nu: 8, nv: 4, sag: 0.3, sagDir: [-s, 0, 0], flip: s < 0 }));
+        for (const s of [-1, 1]) for (const d of [-SPREAD, SPREAD]) bone.push(ribBand(ribPath(s, z + d, L, i * 2 + (d > 0 ? 1 : 0)), 0.14, { q: 0.4, segs: 3, radial: 4, k: 0.5, up: [0, 0, 1], tip: 0.95 }));
+        for (const s of [-1, 1]) {
+          chitin.push(lames(s, z, L, i, 3, HALF_FAR));
+          const cut = (d) => [0.62, 0.8, 0.96].map((t) => at(ribPath(s, z + d, L, i * 2 + (d > 0 ? 1 : 0)), t));
+          chitin.push(webbing(cut(SPREAD), cut(-SPREAD), { q: 1, nu: 3, nv: 2, sag: 0.1, sagDir: [s * 0.5, 0.86, 0], flip: s > 0 }));
+          if (i < L.vap) { const c = NOZ(p, s, L), e = nozEnd(p, s, L); chitin.push(sweep([c[0], c[1], c[2], e], (t) => 0.06 + 0.045 * Math.pow(t, 6), { radial: 4, nseg: 5, q: 1, cap: true })); }
+        }
         return;
       }
       bone.push(sweep([[0.02, y - 0.05, z + 0.26], [RAIL_X + 0.03, (y + RAIL_Y) / 2, z + 0.24], [RAIL_X, RAIL_Y + 0.01, z + 0.2]], (t) => 0.016 + 0.05 * Math.pow(Math.abs(2 * t - 1), 4) * (t < 0.5 ? 1 : 0.4), { radial: 5, nseg: 7, q: 1 }));
       for (const d of [-SPREAD, SPREAD]) for (const s of [-1, 1]) {
         const k = i * 2 + (d > 0 ? 1 : 0), rp = ribPath(s, z + d, L, k);
         // where a rib roots in the floor: black chitin gripping it, never a peg
-        if ((k + (s > 0 ? 1 : 0)) % 2 === 0 || i === 0) chitin.push(rootFlare([rp[0][0], 0, rp[0][2]], [0, 1, 0], 0.085, { q: 0.62, seed: 30 + k * 2 + s, spread: 1.9, h: 0.3, roots: 3, nv: 4, seg: 9 }));
-        else chitin.push(rootFlare([rp[0][0], 0, rp[0][2]], [0, 1, 0], 0.085, { q: 0.45, seed: 30 + k, spread: 1.8, h: 0.24, nv: 4, seg: 9 }));
+        if ((k + (s > 0 ? 1 : 0)) % 2 === 0 || i === 0) chitin.push(rootFlare([rp[0][0], 0, rp[0][2]], [0, 1, 0], 0.085, { q: 0.62, seed: 30 + k * 2 + s, spread: 1.9, h: 0.3, roots: 3, nv: 4, seg: 8 }));
+        else chitin.push(rootFlare([rp[0][0], 0, rp[0][2]], [0, 1, 0], 0.085, { q: 0.45, seed: 30 + k, spread: 1.8, h: 0.24, nv: 4, seg: 8 }));
       }
-      // between the two ribs of a pair: a black, bellied plate laid over the pillar's face, and thin bowed bones that hold it,
-      // never the same on both sides
+      // round the pillar's face: the lames, and the claws of bone that hold them, out of either rib, never the same on both sides
       for (const s of [-1, 1]) {
-        const cut = (d) => { const rp = ribPath(s, z + d, L, i * 2 + (d > 0 ? 1 : 0)), o = []; for (let j = 0; j <= 6; j++) { const b = at(rp, 0.03 + 0.6 * j / 6); b[0] -= s * 0.03; o.push(b); } return o; };
-        chitin.push(webbing(cut(-SPREAD + 0.03), cut(SPREAD - 0.03), { nu: 8, nv: 6, sag: 0.4, sagDir: [-s, 0, 0], ties: 3, flip: s < 0 }));
-        for (const t of s < 0 ? [0.36, 0.55] : [0.28, 0.47, 0.62]) {
-          const a = at(ribPath(s, z - SPREAD, L, i * 2), t), b = at(ribPath(s, z + SPREAD, L, i * 2 + 1), t + 0.03), m = Math.abs(a[0]) - 0.415;
-          bone.push(sweep([a, [s * (m + 0.06), a[1] + 0.05, z - 0.3], [s * m, a[1] + 0.05, z], [s * (m + 0.05), a[1] + 0.03, z + 0.3], b], (u) => 0.034 - 0.014 * Math.sin(Math.PI * u), { radial: 4, nseg: 4, q: 1 }));
+        chitin.push(lames(s, z, L, i, 6, HALF));
+        for (const [d, t] of s < 0 ? [[1, 0.26], [-1, 0.47]] : [[-1, 0.33], [1, 0.55]]) {
+          const a = at(ribPath(s, z + d * SPREAD, L, i * 2 + (d > 0 ? 1 : 0)), t), y = a[1];
+          bone.push(sweep([a, [s * 0.56, y + 0.05, z + d * 0.575], [s * 0.492, y + 0.075, z + d * 0.46], [s * 0.488, y + 0.05, z + d * 0.28], [s * 0.492, y - 0.02, z + d * 0.08]], (u) => 0.042 * Math.pow(1 - u, 0.75) + 0.004, { radial: 4, nseg: 5, q: 1, cap: true }));
         }
       }
       if (i < L.vap) for (const s of [-1, 1]) {
@@ -202,20 +251,20 @@ const KIND = {
         const c = conduit(NOZ(p, s, L), 0.05, { q: 0.3, collarEvery: 0, ribs: 5, flare: [0.5, 0.2], seed: 3 + i, flutes: 0 });
         chitin.push(c.sheath); if (c.collars) bone.push(c.collars);
         const a = nozEnd(p, s, L), turn = new THREE.Matrix4().makeRotationZ(-s * NOZ_DIR).setPosition(a[0], a[1], a[2]);
-        chitin.push(latheX([[0.056, 0.09], [0.075, 0.05], [0.1, 0.0], [0.094, -0.02], [0.07, 0.02], [0.05, 0.06]], { seg: 9, q: 1 }).applyMatrix4(turn));
-        bone.push(mergeX(around(8, (j) => spur([[0.088, 0.0, 0], [0.082, -0.03, 0], [0.05, -0.05 - 0.008 * (j % 3), 0]], 0.02, 3, 2))).applyMatrix4(turn));
+        chitin.push(latheX([[0.056, 0.09], [0.075, 0.05], [0.1, 0.0], [0.094, -0.02], [0.07, 0.02], [0.05, 0.06]], { seg: 8, q: 1 }).applyMatrix4(turn));
+        bone.push(mergeX(around(6, (j) => spur([[0.088, 0.0, 0], [0.082, -0.03, 0], [0.05, -0.05 - 0.008 * (j % 3), 0]], 0.02, 3, 2))).applyMatrix4(turn));
       } else for (const s of [-1, 1]) {
         // a warm arch: the cage its core burns in
         const cp = corePath(p, s, L);
         bone.push(boneKnot(cp[0], 0.05, { q: 0.4, seed: 40 + i }), sweep([[cp[3][0], cp[3][1] - 0.02, z], [s * 0.14, y - 0.2, z], [s * 0.04, y - 0.05, z]], (t) => 0.034 - 0.02 * Math.sin(Math.PI * t), { radial: 5, nseg: 5, q: 1, cap: true }));
-        for (let j = 0; j < 3; j++) { const c = at(cp, 0.22 + j * 0.27); chitin.push(sweep([[c[0] + s * 0.03, c[1] - 0.02, z - 0.13], [c[0] - s * 0.05, c[1], z], [c[0] + s * 0.03, c[1] + 0.02, z + 0.13]], 0.011, { radial: 4, nseg: 4, q: 1, cap: true })); }
+        for (let j = 0; j < 3; j++) { const c = at(cp, 0.22 + j * 0.27); chitin.push(sweep([[c[0] + s * 0.03, c[1] - 0.02, z - 0.13], [c[0] - s * 0.05, c[1], z], [c[0] + s * 0.03, c[1] + 0.02, z + 0.13]], 0.011, { radial: 3, nseg: 4, q: 1, cap: true })); }
       }
     });
     // the floor's banks: two low, plated flanks the scales run between, open past the last arch where they step aside
     for (const s of [-1, 1]) {
-      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.02, 0.5 + (-(last + 0.75) - 0.5) * i / 8]);
-      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.85), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.09, { q: 0.4, seed: 72 + s }));
-      glow.push(sweep([[s * 0.507, 0.066, 0.3], [s * 0.509, 0.066, -last / 2], [s * 0.507, 0.066, -(last + 0.6)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
+      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.036, 0.5 + (-(last + 1.0) - 0.5) * i / 8]);
+      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.75), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.09, { q: 0.4, seed: 72 + s }));
+      glow.push(sweep([[s * 0.507, 0.088, 0.3], [s * 0.509, 0.088, -last / 2], [s * 0.507, 0.088, -(last + 0.85)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
     }
     // the bed under the scales, and the two lips they come out of and go under
     chitin.push(new THREE.BoxGeometry(1.02, 0.03, 0.5 - exit).translate(0, 0.016, (0.5 + exit) / 2));
@@ -245,15 +294,17 @@ const KIND = {
     D._mesh(S.g['lavRibs' + K], S.m.mv('bone', 'PERI'), v.ribDv, near);
     v.floor = new THREE.Group(); near.add(v.floor);
     D._mesh(S.g['lavScales' + K], S.m.chitin, v.ribDv, v.floor);
+    v.jamDv = { uLL: new THREE.Vector3(1, 0.75, 1), uGlowC: dev.u.uGlowC, uGlowI: 0.001 };          // (what is wrong shows by night too)
+    v.jam = D._mesh(S.g.lavJam, S.m.chitin, v.jamDv, near); v.jam.position.set(JAM_AT[0], JAM_AT[1], JAM_AT[2]); v.jam.visible = false;
     v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.13, 0.1, 0.075), uAlpha: 0.8, uVeinC: rawCol(0.42, 0.16, 0.1), uVein: 0.7, uInnerC: rawCol(1, 0.55, 0.25), uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0.01, uK: 2 });
     D._mesh(S.g['lavWebs' + K], S.m.mv('membF', 'BREATHE'), v.webDv, near).renderOrder = 9;
     v.coreDv = { uColor: rawCol(1, 0.2, 0.03), uI: 0 };
     D._mesh(S.g['lavCores' + K], S.m.glow, v.coreDv, v.grp).renderOrder = 10;
-    v.deepDv = { uColor: rawCol(0.9, 0.78, 0.55), uI: 0 };
+    v.deepDv = { uColor: rawCol(0.81, 0.91, 0.85), uI: 0 };
     D._mesh(S.g['lavDeep' + K], S.m.glow, v.deepDv, near).renderOrder = 10;
-    // the haze: two slow puffs under each throat, sinking and thinning out, turned to the eye
-    v.puffs = L.vap * 4;
-    v.hazeDv = { uColor: rawCol(0.91, 0.88, 0.82), uI: 0 };
+    // the haze: PUFFS small ones out of each throat, close together at its mouth, widening and thinning out as they sink
+    v.puffs = L.vap * 2 * PUFFS;
+    v.hazeDv = { uColor: rawCol(0.81, 0.91, 0.85), uI: 0 };
     v.haze = D._inst(S.g.quad, S.m.haze, v.hazeDv, v.puffs, near, true); v.haze.renderOrder = 11;
     // the loops (world space: they follow her wrists): cords, the bands themselves, the sliders on the rail
     v.cords = D._flex(4, 7, 4, S.m.sinew, dev.u, v.att);
@@ -262,49 +313,66 @@ const KIND = {
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.M = new THREE.Matrix4(); v.Q = new THREE.Quaternion(); v.one = new THREE.Vector3(1, 1, 1);
     v.qY = new THREE.Quaternion().setFromAxisAngle(UP, dev.yaw);
     v.p = new Float64Array(4).fill(FREE); v.x = new Float64Array(16);
-    v.py = Float64Array.from(L.pil, (p) => spineY(-p, L) - 0.9); v.pz = Float64Array.from(L.pil, (p) => -p);
+    v.py = Float64Array.from(L.pil, (p) => spineY(-p, L) - 0.86); v.pz = Float64Array.from(L.pil, (p) => -p);
     v.haze.instanceColor.array.fill(0);
     v.w = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     v.wOn = new Float64Array(4);
-    v.s = { d: num(dev.st.d) + 1e-7, base: num(dev.st.d) + 1e-7, since: 0.0001, pace: 0.0001, vap: 0.0001, ht: 0.0001, wave: 0.0001, kick: 0.0001, strain: 0.0001, heard: 0.0001 };
+    v.hue = ''; v.vw = -1; v.arch = -1;          // (the colour of the vapour's light: the Looks' and st.vw's)
+    v.s = { d: num(dev.st.d) + 1e-7, base: num(dev.st.d) + 1e-7, since: 0.0001, pace: 0.0001, vap: 0.0001, ht: 0.0001, wave: 0.0001, go: 0.0001, jam: 0.0001, arch: 1.0001, puff: 0.0001, kick: 0.0001, strain: 0.0001, heard: 0.0001 };
+    v.live = 1.0001;
     v.st = null;
   },
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, L = v.lane, jam = c01(st.jam);
+    // (switched off, or no power at all: everything comes to rest and the lights sink to a quarter; an absent `on` is on)
+    const live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
+    v.live = live;
     // 1. the floor: what the server last said it has carried, run on by its pace; a small difference is taken up unseen
     if (v.st !== st) { v.st = st; s.base = num(st.d); s.since = 0; }
     s.since += dt;
-    const pace = num(st.v), want = s.base + pace * Math.min(6, s.since);
+    const pace = num(st.v) * live, want = s.base + pace * Math.min(6, s.since);
     if (want < s.d - 3 || want > s.d + 6) s.d = want;
     else if (want >= s.d) s.d += Math.min(want - s.d, dt * (pace + 0.6));
     else if (pace <= 0) s.d += Math.max(want - s.d, -dt * 0.3);
     s.pace += (pace - s.pace) * (1 - Math.exp(-dt * 5));
     // 2. the breath: a wave from the entry to the last arch every four seconds; the arches' strength never jumps
-    s.vap += (c01(st.vap) * dev.pwK - s.vap) * (1 - Math.exp(-dt * 0.8));
-    s.ht += (c01(st.ht) * dev.pwK - s.ht) * (1 - Math.exp(-dt * 0.8));
+    // (standing still it all but stops with the floor; jammed, it holds its breath)
+    const go = jam > 0.5 ? 0 : pace > 0.02 ? 1 : 0.3 * live;
+    s.go += (go - s.go) * (1 - Math.exp(-dt * 1.4));
+    s.vap += (c01(st.vap) * (jam > 0.5 ? 0.25 : 1) * run - s.vap) * (1 - Math.exp(-dt * 0.8));
+    s.ht += (c01(st.ht) * run - s.ht) * (1 - Math.exp(-dt * 0.8));
     s.kick *= Math.exp(-dt * 4);
-    s.wave += dt / 4;
+    s.wave += dt / 4 * s.go;
     if (s.wave > 1) s.wave -= 1;
     const len = L.pil[L.pil.length - 1] + 5;
     v.ribDv.uBT = -2 + s.wave * len; v.ribDv.uBT2 = v.ribDv.uBT - len;
-    v.ribDv.uBA = 0.012 + 0.03 * s.vap;
-    const rl = v.ribDv.uLL, ul = dev.u.uLL, own = (0.4 + 0.4 * (s.vap > s.ht ? s.vap : s.ht)) * dev.glowK, dl = (ul.y > own ? ul.y : own) - rl.y;
+    v.ribDv.uBA = (0.012 + 0.03 * s.vap) * (0.15 + 0.85 * s.go);
+    const rl = v.ribDv.uLL, ul = dev.u.uLL, own = (0.4 + 0.4 * (s.vap > s.ht ? s.vap : s.ht)) * lit, dl = (ul.y > own ? ul.y : own) - rl.y;
     rl.x = ul.x; rl.z = ul.z; rl.y += dl > 0.1 ? 0.1 : dl < -0.1 ? -0.1 : dl;
-    v.ribDv.uGlowI += glowStep(dev.u.uGlowI - v.ribDv.uGlowI);
-    pulseStep(dev, 0.2, f);
+    v.ribDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * live) - v.ribDv.uGlowI);
+    v.jamDv.uGlowI += glowStep(1.2 * lit * jam - v.jamDv.uGlowI);
+    v.jamDv.uLL.x = ul.x; v.jamDv.uLL.z = ul.z; v.jamDv.uLL.y = rl.y > 1.6 * lit ? rl.y : 1.6 * lit;
+    pulseStep(dev, 0.2 * live, f);
     const slow = 0.85 + 0.15 * Math.sin(dev.ph), quick = 0.8 + 0.2 * Math.sin(dev.ph * 1.25);
-    v.webDv.uPh = dev.ph; v.webDv.uAmp = 0.008 + 0.022 * s.vap;
-    v.webDv.uInner += glowStep(0.25 * s.ht * dev.glowK - v.webDv.uInner);
-    v.coreDv.uI += glowStep((0.15 + 1.5 * s.ht) * slow * dev.glowK - v.coreDv.uI);
-    v.deepDv.uI += glowStep((0.08 + 1.3 * s.vap) * quick * dev.glowK - v.deepDv.uI);
+    v.webDv.uPh = dev.ph; v.webDv.uAmp = (0.008 + 0.022 * s.vap) * (0.2 + 0.8 * s.go);
+    tint(dev, v);
+    const arch = v.s.arch;
+    v.webDv.uInner += glowStep(0.25 * s.ht * arch * lit - v.webDv.uInner);
+    v.coreDv.uI += glowStep((0.15 + 1.5 * s.ht) * slow * arch * lit - v.coreDv.uI);
+    v.deepDv.uI += glowStep((0.08 + 1.3 * s.vap) * quick * arch * lit - v.deepDv.uI);
     walkers(dev, v);
     if (!f.full) return;
     // 3. the scales: one pitch, over and over (jammed, they strain against whatever holds them)
-    v.floor.position.z = -(s.d % PITCH) - 0.012 * s.kick + (jam > 0.5 ? 0.004 * dev.pwK * Math.sin(f.t * 27) : 0);
+    const strain = jam > 0.5 ? run * Math.sin(f.t * 27) : 0;
+    v.floor.position.z = -(s.d % PITCH) - 0.012 * s.kick + 0.004 * strain;
+    s.jam += ((jam > 0.5 ? 1 : 0) - s.jam) * (1 - Math.exp(-dt * 6));
+    v.jam.visible = s.jam > 0.02;
+    if (v.jam.visible) v.jam.rotation.x = -(JAM_TILT + 0.03 * strain) * s.jam;
     // 4. the haze under the throats, 5. the loops
-    v.hazeDv.uI += glowStep(HAZE_MAX * s.vap * dev.look.hazeK * dev.pwK - v.hazeDv.uI);
+    v.hazeDv.uI += glowStep(HAZE_MAX * s.vap * dev.look.hazeK - v.hazeDv.uI);
     v.haze.visible = v.hazeDv.uI > 0.002;
+    if (v.live > 0) s.puff = (s.puff + dt * 0.25 * (0.4 + 0.6 * s.go) * v.live) % 1;
     if (v.haze.visible) puffs(D, dev, v, f);
     loops(D, dev, v, f, jam > 0.5 || s.pace < 0.05);
   },
@@ -317,30 +385,41 @@ const KIND = {
 
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_jam') v.s.kick = 1; },
 };
+// the vapour's light: the Looks' hue, drawn toward amber as a hand on the dial makes the vapour warmer (only when either changes)
+export function tint(dev, v) {
+  const h = dev.cfg && typeof dev.cfg.hue === 'string' && /^#[0-9a-f]{6}$/i.test(dev.cfg.hue) ? dev.cfg.hue : HUE, w = c01(dev.st.vw), a = dev.cfg && typeof dev.cfg.arch === 'number' ? dev.cfg.arch : ARCH;
+  if (a !== v.arch) { v.arch = a; v.s.arch = c01(a) / ARCH; }           // (the glow of the arches, against its usual)
+  if (h === v.hue && w === v.vw) return;
+  v.hue = h; v.vw = w;
+  const n = parseInt(h.slice(1), 16), k = 0.75 * w, r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  v.deepDv.uColor.r = v.hazeDv.uColor.r = r + (1 - r) * k; v.deepDv.uColor.g = v.hazeDv.uColor.g = g + (0.62 - g) * k; v.deepDv.uColor.b = v.hazeDv.uColor.b = b + (0.3 - b) * k;
+}
 // what each walker's pose is told (v.x: on, sp, u, w a place) and how far along she is (v.p)
 function walkers(dev, v) {
-  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
+  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, z1 = L.pil[n - 1] + CLEAR, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
   for (let i = 0; i < 4; i++) {
-    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = c + (1 - ((i >> 1) & 1)), on = p >= 0 && p <= off;
+    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = z1 + (1 - ((i >> 1) & 1)), on = p >= 0 && p <= off;
     P[i] = p;
     let e = (p - a) / 0.8, g = (b + 0.2 - p) / 0.8, h = (p - b) / 0.8, k = (c + 0.6 - p) / 0.8;
     e = e < 0 ? 0 : e > 1 ? 1 : e; g = g < 0 ? 0 : g > 1 ? 1 : g; h = h < 0 ? 0 : h > 1 ? 1 : h; k = k < 0 ? 0 : k > 1 ? 1 : k;
-    X[j] = on ? 1 : 0; X[j + 1] = on ? 0.5 * s.pace : p > off && p < off + ASIDE ? 0.25 : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
+    X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? 0.25 : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
   }
 }
-// two slow puffs a throat, sinking and thinning out, turned to the eye
+// the puffs: each sinks four seconds, thick and narrow at the mouth, wide and thin over her head; thicker as the wave passes its arch
+const PUFFS = 14;
 function puffs(D, dev, v, f) {
-  const M = v.M.elements, n = v.puffs, a = v.haze.instanceColor.array, im = v.haze.instanceMatrix.array, drift = v.s.pace > 0.05 ? 0.35 : 0.1;
+  const M = v.M.elements, n = v.puffs, a = v.haze.instanceColor.array, im = v.haze.instanceMatrix.array, len = lastOf(v.lane) + 5, drift = v.s.pace > 0.05 ? 0.35 : 0.1, T = v.s.puff;
   D._face(v.haze, v.grp, f.cam);
   M.fill(0); M[15] = 1;
   const q = v.haze.quaternion, x = q.x, y = q.y, z = q.z, w = q.w;
   const r0 = 1 - 2 * (y * y + z * z), r1 = 2 * (x * y + w * z), r2 = 2 * (x * z - w * y), r4 = 2 * (x * y - w * z), r5 = 1 - 2 * (x * x + z * z), r6 = 2 * (y * z + w * x);
   v.haze.quaternion.identity();
   for (let i = 0; i < n; i++) {
-    const j = i * 16, u = (f.t * 0.16 + i * 0.37 + ((i >> 1) & 1) * 0.5) % 1, k = 0.5 + 0.75 * u, sd = i & 1 ? 1 : -1;
+    const j = i * 16, at = Math.floor(i / (2 * PUFFS)), u = (T + (i % PUFFS) / PUFFS + (i % 7) * 0.031) % 1, k = 0.24 + 0.5 * u, sd = i % (2 * PUFFS) < PUFFS ? -1 : 1;
     im[j] = r0 * k; im[j + 1] = r1 * k; im[j + 2] = r2 * k; im[j + 4] = r4 * k; im[j + 5] = r5 * k; im[j + 6] = r6 * k; im[j + 10] = 1; im[j + 15] = 1;
-    im[j + 12] = sd * (0.36 - 0.16 * u); im[j + 13] = v.py[i >> 2] - 1.15 * u; im[j + 14] = v.pz[i >> 2] - drift * u;
-    let d = 4 * u * (1 - u) - a[i * 3];
+    im[j + 12] = sd * (0.36 - 0.2 * u); im[j + 13] = v.py[at] - 1.05 * u * (0.5 + 0.5 * u) - 0.1 * u; im[j + 14] = v.pz[at] - drift * u * u;
+    const swell = 0.65 + 0.35 * Math.sin((v.s.wave * len + v.pz[at] - 2) * 0.9);
+    let d = (u < 0.12 ? u / 0.12 : (1 - u) / 0.88) * swell - a[i * 3];
     d = d > 0.1 ? 0.1 : d < -0.1 ? -0.1 : d;
     a[i * 3] += d; a[i * 3 + 1] += d; a[i * 3 + 2] += d;
   }
@@ -348,9 +427,9 @@ function puffs(D, dev, v, f) {
 }
 // the loops: round each walker's right wrist from her first scale to her last; a free one hangs at the rail's start
 function loops(D, dev, v, f, slack) {
-  const L = v.lane, last = L.pil[L.pil.length - 1], zA = -(L.pil[0] - 1.05), zB = -(last + 0.75), T = v.cords, W = v.wOn, P = v.p, glow = 0.22 * dev.glowK * Math.max(v.s.vap, v.s.ht);
+  const L = v.lane, last = lastOf(L), zA = -(L.pil[0] - 1.05), zB = -(last + 0.75), T = v.cords, W = v.wOn, P = v.p, glow = 0.22 * dev.glowK * Math.max(v.s.vap, v.s.ht);
   for (let i = 0; i < 4; i++) {
-    const off = last + 1 + (1 - ((i >> 1) & 1)), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
+    const off = last + CLEAR + (1 - ((i >> 1) & 1)), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
     const d = (m ? 1 : 0) - W[i], st = f.dt * 1.6;
     W[i] += d > st ? st : d < -st ? -st : d;
     const x = W[i], k = x * x * (3 - 2 * x);
@@ -359,7 +438,7 @@ function loops(D, dev, v, f, slack) {
     let zs = -P[i] - 0.3;
     zs = zs > zA ? zA : zs < zB ? zB : zs;
     v.a.x = RAIL_X; v.a.y = RAIL_Y; v.a.z = zi + (zs - zi) * k; D._toWorld(dev, v.a);
-    v.b.x = RAIL_X + 0.02; v.b.y = RAIL_Y - 0.62 - 0.05 * i; v.b.z = zi + 0.03 * Math.sin(f.t * 0.7 + i); D._toWorld(dev, v.b);
+    v.b.x = RAIL_X + 0.02; v.b.y = RAIL_Y - 0.62 - 0.05 * i; v.b.z = zi + 0.03 * Math.sin(dev.ph + i); D._toWorld(dev, v.b);
     if (m) {
       const w = v.w[i];
       w.x = 0; w.y = -m.B.lowerArm + 1.9; w.z = 0; m.j.elbowR.localToWorld(w);
