@@ -515,10 +515,11 @@ def release_steps(C, place):
     return out
 
 
-def way_out(W, dev, slot, budget=30.0, search=False, override=True):
+def way_out(W, dev, slot, budget=30.0, search=False, override=True, proven=None):
     """I-OUT: free or the override offered for her place at once - else, on a twin of the hive, the offered release
     verbs driven in order with waits of up to `budget` real s (the kind's runs simulated) reach her freedom.  Returns
-    (True, how) or (False, why)."""
+    (True, how) or (False, why).  proven: the moments of a walk already driven out of (the same woman at the same place,
+    the same offers, the same steps ready): not driven again - a device of ten places would copy its hive ten times a step."""
     H = W.H
     k, C = P.kind_of(dev, H, W.hive)
     S = P.struct(C, dev.get("slots", 0), dev.get("var"))
@@ -528,6 +529,10 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
     entries = off.entries if off is not None else {}
     if not search and (("free", slot) in entries or (override and ("override", slot) in entries)):
         return True, "offered"
+    now = (slot, dev["occ"][slot], tuple(sorted(entries, key=str)), str([[x[0] for x in v["st"]] for w, v in sorted(vals.items())
+                                                                        if w.startswith("seq.") and v]))
+    if proven is not None and now in proven:
+        return True, "driven before"
     T = copy.copy(W)
     T.H = HS.clone(H)
     T.H.devices.__dict__.pop("free_slot_by", None)      # (the spy's closure frees in the original world: never in a twin)
@@ -542,7 +547,11 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
     for _ in range(60):
         if tdev["occ"][slot] != nid:
             sm = T.H.s.npcs.index.get(nid) or {}
-            return (True, "driven") if sm.get("alive", True) else (False, "dead")
+            if not sm.get("alive", True):
+                return False, "dead"
+            if proven is not None:
+                proven.add(now)
+            return True, "driven"
         ent = view(T, conn, tdev, slot, "held")
         pick = None
         for v in ["free"] + (["override"] if override else []) + steps:
@@ -637,7 +646,7 @@ def walk(kind, seed, steps=STEPS, stats=None):
     spies = Spies(W)
     conn = Conn("p")
     tabs = tabs_of(W, dev)
-    bad = []
+    bad, proven = [], set()
     mon0 = dict(P.MONOTONE)
     try:
         for step in range(steps):
@@ -752,7 +761,7 @@ def walk(kind, seed, steps=STEPS, stats=None):
             # I-OUT after every step
             for slot, nid in enumerate(dev.get("occ") or ()):
                 if nid:
-                    ok, how = way_out(W, dev, slot)
+                    ok, how = way_out(W, dev, slot, proven=proven)
                     stats["out_" + how.split(" ")[0]] += 1
                     if not ok:
                         bad.append("I-OUT: %s place %d (%s): %s" % (kind, slot, nid, how))
