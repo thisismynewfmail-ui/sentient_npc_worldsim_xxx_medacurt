@@ -135,11 +135,11 @@ function shapes(g, short) {
   g['lavWebs' + K] = mergeX(webs);
   // the cores: a coal-bright cord inside each warm arch, on either side
   const cores = [];
-  for (let i = L.vap; i < L.pil.length; i++) for (const s of [-1, 1]) cores.push(sweep(corePath(L.pil[i], s, L), (t) => 0.036 - 0.018 * Math.abs(2 * t - 1), { radial: 5, nseg: 8, cap: true }));
+  for (let i = L.vap; i < L.pil.length; i++) for (const s of [-1, 1]) cores.push(sweep(corePath(L.pil[i], s, L), (t) => 0.036 - 0.018 * Math.abs(2 * t - 1), { radial: 5, nseg: 6, cap: true }));
   g['lavCores' + K] = mergeX(cores);
   // the light deep in the throats
   const deep = [];
-  for (let i = 0; i < L.vap; i++) for (const s of [-1, 1]) { const a = nozEnd(L.pil[i], s, L), d = new THREE.CircleGeometry(0.062, 12); d.rotateX(Math.PI / 2); d.rotateZ(-s * NOZ_DIR); d.translate(a[0] + s * 0.012, a[1] + 0.05, a[2]); deep.push(d); }
+  for (let i = 0; i < L.vap; i++) for (const s of [-1, 1]) { const a = nozEnd(L.pil[i], s, L), d = new THREE.CircleGeometry(0.062, 9); d.rotateX(Math.PI / 2); d.rotateZ(-s * NOZ_DIR); d.translate(a[0] + s * 0.012, a[1] + 0.05, a[2]); deep.push(d); }
   g['lavDeep' + K] = mergeX(deep);
   if (g.lavLoop) return;
   g.lavJam = jammed();
@@ -187,7 +187,7 @@ const KIND = {
     if (D && D._toWorld) D._toWorld(dev, out.p);
     out.yaw = num(dev.yaw) + WANT[2];
   },
-  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 13.4], vap: 1, ht: 1, vw: 0, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 3.1, 6.2, -99], vap: 0, ht: 0.3, vw: 0, jam: 1, n: 3 }, occ: 4 },
+  demo: { st: { d: 15.6, v: 0.5, o: [0, 4.2, 8.4, 13.4], vap: 1, ht: 0.9, vw: 0, jam: 0, n: 4 }, st2: { d: 9.6, v: 0, o: [0, 3.1, 6.2, -99], vap: 0, ht: 0.3, vw: 0, jam: 1, n: 3 }, occ: 4 },
   reads: ['d', 'v', 'o', 'vap', 'ht', 'vw', 'jam', 'n'],
   budget: { draws: 13, drawsFar: 4, tris: 30000 },
   view: [1.4, 10, 0.1, 2.75, 0.3], detail: [0, 1.75, -7.4, 2.5, 0.1, 0.02], cam: [6, 2.2, -0.12],
@@ -270,7 +270,7 @@ const KIND = {
     chitin.push(new THREE.BoxGeometry(1.02, 0.03, 0.5 - exit).translate(0, 0.016, (0.5 + exit) / 2));
     if (far) chitin.push(new THREE.BoxGeometry(1.0, 0.03, 0.4 - exit).translate(0, 0.04, (0.4 + exit) / 2));
     for (const [z, r] of [[0.42, 0.055], [exit + 0.02, 0.05]]) {
-      chitin.push(carapace([[-0.6, 0.035, z], [-0.2, 0.045, z + 0.02], [0.2, 0.045, z + 0.02], [0.6, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 10, flare: 0.2 }));
+      chitin.push(carapace([[-0.6, 0.035, z], [-0.2, 0.045, z + 0.02], [0.2, 0.045, z + 0.02], [0.6, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 }));
       bone.push(boneKnot([-0.62, 0.035, z], 0.07, { q: 0.4, seed: 81 }), boneKnot([0.62, 0.035, z], 0.07, { q: 0.4, seed: 82 }));
     }
     // the entry's lever: a short hip of bone out of the first lip, on her right (the hands that start the floor)
@@ -295,7 +295,7 @@ const KIND = {
     v.floor = new THREE.Group(); near.add(v.floor);
     D._mesh(S.g['lavScales' + K], S.m.chitin, v.ribDv, v.floor);
     v.jamDv = { uLL: new THREE.Vector3(1, 0.75, 1), uGlowC: dev.u.uGlowC, uGlowI: 0.001 };          // (what is wrong shows by night too)
-    v.jam = D._mesh(S.g.lavJam, S.m.chitin, v.jamDv, near); v.jam.position.set(JAM_AT[0], JAM_AT[1], JAM_AT[2]); v.jam.visible = false;
+    v.jam = D._mesh(S.g.lavJam, S.m.chitin, v.jamDv, near); v.jam.matrixAutoUpdate = false; v.jam.matrix.setPosition(JAM_AT[0], JAM_AT[1], JAM_AT[2]); v.jam.visible = false;
     v.webDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.13, 0.1, 0.075), uAlpha: 0.8, uVeinC: rawCol(0.42, 0.16, 0.1), uVein: 0.7, uInnerC: rawCol(1, 0.55, 0.25), uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0.01, uK: 2 });
     D._mesh(S.g['lavWebs' + K], S.m.mv('membF', 'BREATHE'), v.webDv, near).renderOrder = 9;
     v.coreDv = { uColor: rawCol(1, 0.2, 0.03), uI: 0 };
@@ -353,7 +353,7 @@ const KIND = {
     v.ribDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * live) - v.ribDv.uGlowI);
     v.jamDv.uGlowI += glowStep(1.2 * lit * jam - v.jamDv.uGlowI);
     v.jamDv.uLL.x = ul.x; v.jamDv.uLL.z = ul.z; v.jamDv.uLL.y = rl.y > 1.6 * lit ? rl.y : 1.6 * lit;
-    pulseStep(dev, 0.2 * live, f);
+    if (live > 0) pulseStep(dev, 0.2, f);
     const slow = 0.85 + 0.15 * Math.sin(dev.ph), quick = 0.8 + 0.2 * Math.sin(dev.ph * 1.25);
     v.webDv.uPh = dev.ph; v.webDv.uAmp = (0.008 + 0.022 * s.vap) * (0.2 + 0.8 * s.go);
     tint(dev, v);
@@ -368,7 +368,11 @@ const KIND = {
     v.floor.position.z = -(s.d % PITCH) - 0.012 * s.kick + 0.004 * strain;
     s.jam += ((jam > 0.5 ? 1 : 0) - s.jam) * (1 - Math.exp(-dt * 6));
     v.jam.visible = s.jam > 0.02;
-    if (v.jam.visible) v.jam.rotation.x = -(JAM_TILT + 0.03 * strain) * s.jam;
+    if (v.jam.visible) {
+      const a = -(JAM_TILT + 0.03 * strain) * s.jam, m = v.jam.matrix.elements;          // (its hinge written straight into the matrix: rotation.x makes numbers)
+      m[5] = m[10] = Math.cos(a); m[6] = Math.sin(a); m[9] = -m[6];
+      v.jam.matrixWorldNeedsUpdate = true;
+    }
     // 4. the haze under the throats, 5. the loops
     v.hazeDv.uI += glowStep(HAZE_MAX * s.vap * dev.look.hazeK - v.hazeDv.uI);
     v.haze.visible = v.hazeDv.uI > 0.002;
