@@ -1,0 +1,87 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-carillon",
+   "title": "WP-D3.4 `carillon` - Calling Carillon",
+   "device": "carillon",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d3-carillon",
+ "run": "wf_9f2e7e8f-f25",
+ "started": "2026-12-23T09:39:20.636Z",
+ "now": "finished",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "PASS"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "afd440a198c12f261",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a7b0aa38fabee6768",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "ac6a35e677ced9ed2",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a9f13da2331426102",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "ac5fcafcb2c4754e2",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "ae5de0fb567434b8b",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a51cfc0834e3d0014",
+   "done",
+   "PASS"
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-carillon",
+ "head": "fe46b6db039bf7467da5e4e40fbee3af93e09bec",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
