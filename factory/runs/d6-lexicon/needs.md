@@ -6,13 +6,10 @@
 * In `frame()`, a computed number given to `Quaternion.setFromAxisAngle`, `Vector3.setScalar`, `D._raise` or a small helper of your own is a new heap number (16 bytes a call). Write quaternions and scales in place from a `Float64Array`.
 * The devices gallery never calls `initSprites`: every item picture is a blue lump there. My scratch copy calls it after `setReg(...)`; without that no kind that shows items can be judged.
 
-## Suites that turn red for a live kind (base factory-next 46b0af4; none proves a fault of the Well)
-1. `tests/test_hollow_safety.py` "lexicon: nothing undeclared ... reaches it": the only difference is `st.clue` ({'plaques': [...]}), written by the panel engine when a panel is first opened; no act, no free, occ the same (printed by a patched copy). Fix: leave `st.clue` out of the comparison, as test_hollow_kind now does.
-2. The same suite, "each refusal is counted (('dynamo','unjam',...): 0)": `devices.REFUSED` is bounded at 500 and held 569 keys by then, so the refusal is counted under ('dynamo','...'). One more live kind's junk words fill it. Fix: clear `D.REFUSED` before that section.
-3. `tests/test_hollow_chores.py` "the hub's fallback ... watched (3 named)": takes kinds with `service` rows for kinds without. Fix: leave out jobs the kind's `service` names.
-4. `tests/test_hollow_minds2.py` "no factory kind is live yet" (kits item U).
-5. `tests/test_hollow_controls_fuzz.py --kinds lexicon`: five suite lines (LESSONS 43).
-Repaired since my first list: registry, factory_client N-5b, people, test_hollow_kind.
+## Suites (factory-next d219a82a; none proves a fault of the Well)
+1. `tests/test_hollow_controls_fuzz.py --kind lexicon`, S4: "the twin world offers verbs to judge (0)" and "I-CARE: 0 verbs". `twin_world` builds a hive in which no Lexicon Well stands (`devices_of(hive, "lexicon")` is empty, so `twin_levers` skips it). `--kind carillon`, a kind already passed, gives the same two lines. Fix: put one device of each asked kind into the twin hive, or skip S4 as S2 does when there is none. `test_hollow_panel_kind.py` does judge the Well's verbs (7 against their twins, nobody worse).
+2. `tools/hollow_devices_gallery.mjs` still draws a stand-in for the anchor block (`anchorMesh`): a grey slab through every new seat, which the game no longer draws (kitc ead6726). Fix: skip it where the registry says `bare`. The same tool never calls `initSprites`, so item pictures are blue lumps.
+Gone since the first list: safety, chores, minds2, registry, factory_client, people, the fuzz's `_fail`.
 
 ## fp/wp23 (castes), seen in my real-session run on factory-next + fp/wp23
 * `sentient/hollow/chores.py:838` `_sort`: `LG.hoard_route(...) > 0` compares a list with an int: TypeError at the first `sort` chore, every time. Fix: `return bool(LG.hoard_route(...))`.
