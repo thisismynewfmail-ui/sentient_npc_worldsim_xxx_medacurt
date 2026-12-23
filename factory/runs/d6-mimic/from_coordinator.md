@@ -8,3 +8,7 @@
 5. The owner today: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!! A FACTORY MEANS FACTORY!" LESSONS 137: the machine is a machine that has a person in it, not a seat with ornaments: raw goods going in, making in stages, the piece leaving must be SEEN. A verifier who cannot see that in the pictures reports it as a finding.
 6. LESSONS 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming (design/transport.md; read only), and the tray shows its true number of pieces.
 7. Read LESSONS 110-138. Many faults you worked round are repaired in factory-next edca05b (128-136): merge it, remove the work-rounds. The tips 4d83f02, b7de72e, f8acb99 did not parse.
+
+# Added 13:12 UTC (binding)
+9. kitd 12:18b: your row's exit[0] reads `dev.st.rec`, which the Cantor cannot see, so that exit never works for its plan. An exit may read med.*, notes.*, held_h, hive.* and of the machine only `dev.on jam fault broken slots deck`; an entry nothing of the machine (LESSONS 140). Put what the exit needs into her med or notes, and prove the exit on the compiled row, in the world and out of it. The next step of kitd refuses such a row at registration.
+   WITHDRAWN (13:14): the branch already has exit=[]; nothing to do for point 9.
