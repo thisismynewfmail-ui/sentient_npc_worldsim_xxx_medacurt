@@ -1,106 +1,238 @@
-diff --git a/docs/hollow-kinds/carousel.md b/docs/hollow-kinds/carousel.md
-index 8dee8674..d707a2bc 100644
---- a/docs/hollow-kinds/carousel.md
-+++ b/docs/hollow-kinds/carousel.md
-@@ -12,32 +12,35 @@ What it learns of a woman decides which hall she goes to.
- The factory's sorting brain, made visible. Every newcomer - and every captive again after three game days in rotation
- (two in archive hives) - stands on one of six cradle-plates near the rim of a black disc six metres across. A mast of
- vertebrae goes up through its middle and never turns; six long bone arms hang folded from the mast's crown, and each
--unfolds only over a plate with a woman on it. The disc turns sixty degrees at a time, 6 swings a game hour (times the
-+unfolds only over a plate with a woman on it: up over her head, down outside her, and then in to her hand or her face,
-+and back the same way before the disc moves. A rail of bone runs from plate to plate. The disc turns sixty degrees at a time, 6 swings a game hour (times the
- Lung's rhythm and the deck's power): six swings are one grading.
+diff --git a/sentient/hollow/dev_carousel.py b/sentient/hollow/dev_carousel.py
+index b548d6f7..b6e596a3 100644
+--- a/sentient/hollow/dev_carousel.py
++++ b/sentient/hollow/dev_carousel.py
+@@ -37,6 +37,7 @@ SLOW, TORQUE_MIN = 1.0 / 3.0, 0.3       # hand-turned: a third of the pace, when
+ HAND_S = 60.0                           # clock s a Keeper's lean on the capstan lasts
+ LONGEST_GH = 3.5                        # no grading is planned longer than this
+ SWING_S = 4.0                           # clock s the wheel takes to swing to rest once the ratchet is locked
++SPO2_STOP = 94.0                        # (the row's stop: from here on this visit asks nothing more of her)
+ SPO2_LOW, SPO2_DROP = 94.6, 3.4         # the breath horn: how far her oxygen may dip (it opens by itself at the row's 94)
+ STRAIN = ROW["med"]["strain"]           # the grip bulb
+ FALTER_K, FALTER_BG = 0.35, ROW["mind"]["bg"]["falter"]
+@@ -64,7 +65,7 @@ AT = ("at the plate", "at the lancets", "at the horn", "at the bell", "at the pa
+ SPARED = "The floor is sparing her: the wheel carries her on, and the arms stay folded while she passes."
+ GUESS_CF = 0.3                          # how sure a reading is that nobody could take (no record of her): under a half, so none
+ PH_MAX = 1e9                            # (no wheel has turned this far: a phase past it is junk)
+-FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False}
++FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False, "sp": False}
+ # the halls a reading speaks for, the best first
+ WAYS = {"build": ("orrery", "frame"), "stamina": ("stepmill", "dynamo"), "voice": ("lung", "organ"), "nerve": ("inmost", "vigil"),
+         "mind": ("lattice", "loom")}
+@@ -194,7 +195,7 @@ VALUES = {
+     "aged": lambda v: v["entry"][1] is None,
+     "bands": lambda v: int(f_((v.dev.get("tray") or {}).get("census"))),
+     "halt": lambda v: bool((v.dev.get("proc") or {}).get("halt")),
+-    "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._eased(v.H, v.nid, v.n, v.sm),
++    "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._spared(v.H, v.p, v.nid, v.n, v.sm),
+     "stn": _at,
+     "bound": lambda v: v.k.bound(v.H, v.hive, v.nid) if v.nid else ("shelfward", False),
+     "gate": lambda v: "for the %s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
+@@ -227,6 +228,16 @@ class Carousel(Kind):
+         ah = n.d.get("ahold") if n is not None else (sm or H.s.npcs.index.get(nid) or {}).get("taken")
+         return bool(isinstance(ah, dict) and ah.get("ease"))
  
- | station | what happens | what the hive reads |
- |---|---|---|
--| plate | the disc under her feet dips and settles | build |
-+| plate | the treadle under her soles goes down two centimetres | build |
- | lancets | five drops climb five glass threads | blood type, haemoglobin, platelets, titre, marrow |
- | horn and grip | one long breath, one squeeze of a bulb | stamina, voice |
- | bell | a clapper behind her says when it likes | nerve |
- | pane | lines of light on glass beside her | mind; the anatomy study |
--| bander | a soft bracelet over her sleeve | her place in the Tally |
-+| bander | a soft bracelet over her sleeve, a small light on it | her place in the Tally |
++    @staticmethod
++    def _at_stop(b):
++        """Is she past one of the row's own stops (kspec stops: her breath, her senses)?"""
++        return bool(f_(getattr(b, "spo2", 98.0), 98.0) <= SPO2_STOP or getattr(b, "unconscious", False))
++
++    def _spared(self, H, p, nid, n=None, sm=None):
++        """Does nothing ask anything of her now: the floor spares her, or she came to a stop on this visit (place.sp: it holds
++        until she leaves - whoever fainted here is not handed the horn again because she has opened her eyes)."""
++        return bool(p.get("sp")) or self._eased(H, nid, n, sm)
++
+     # ------------------------------------------------------------------------------------------------ its state
+     def st0(self, dev):
+         dev.setdefault("tray", {}).setdefault("census", 9.0)
+@@ -297,7 +308,7 @@ class Carousel(Kind):
+         if type(t) is dict and all(_ok(t.get(k)) for k in KS.GRADES):
+             out["tru"] = dict(t)
+         gone = min(6.0, sum(out["dw"]))
+-        out.update(id=nid, p0=ph - gone, p=ph, cuff=r.get("cuff") is not False, done=r.get("done") is True)
++        out.update(id=nid, p0=ph - gone, p=ph, cuff=r.get("cuff") is not False, done=r.get("done") is True, sp=r.get("sp") is True)
+         return out
  
- A reading is as sure as the dial and the dwell that took it. Where it is too unsure the Cantor takes the middle of all
--women instead. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
-+women instead. Out of the world her own record is opened once, when the grading ends; until it has been, her entry is
-+marked unsure and nothing is guessed. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
+     def look(self, dev, slot, ph=None):
+@@ -438,7 +449,8 @@ class Carousel(Kind):
+         k = int(pr["ph"]) % 6
+         act = pane = 0
+         for i, nid in enumerate(dev.get("occ") or ()):
+-            if nid and not self.look(dev, i)["done"] and not self._eased(H, nid):      # (no arm unfolds over a woman the floor spares)
++            p = self.look(dev, i) if nid else None
++            if nid and not p["done"] and not self._spared(H, p, nid):      # (no arm unfolds over a woman who is spared)
+                 s = (i + k) % 6
+                 act |= 1 << s
+                 pane = 1 if s == PANE else pane
+@@ -479,6 +491,9 @@ class Carousel(Kind):
+         p = self.place(dev, slot, nid)
+         if p["done"]:
+             return []
++        if p.get("sp"):                                         # (she came to a stop: the wheel carries her on, unread)
++            p["p"] = max(p["p"], min(self.phase(dev, t), p["p0"] + 6.0))
++            return []
+         e = (hive.get("ledger") or {}).get(nid)
+         if isinstance(e, dict) and e.get("fin"):                # (a mark of another visit: she is not read yet)
+             e.pop("fin")
+@@ -519,20 +534,22 @@ class Carousel(Kind):
+         ah["st"] = (slot + int(pr["ph"])) % 6
  
- ## The chain behind it
+     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
++        if self._at_stop(n.body):
++            self.place(dev, slot, n.id)["sp"] = True
+         self.advance(H, hive, dev, now)
+         pr, b, ev = self._proc(dev), n.body, []
+         for i in self._press(H, hive, dev, slot, n.id, n, med_of(n), ah, now):
+             ev += self._arrive(H, hive, dev, slot, n, i, now)
+         s = self._carry(dev, slot, n, ah)
+         p = self.place(dev, slot)
+-        if s == HORN and pr["rate"] > 0 and not p["done"]:
++        if s == HORN and pr["rate"] > 0 and not p["done"] and not p.get("sp"):
+             low = max(SPO2_LOW, 98.0 - SPO2_DROP * self._dials(dev)["horn"])
+             if b.spo2 > low:
+                 b.spo2 = max(low, b.spo2 - 0.5 * dtc)
+         still = pr["why"] in ("halt", "lock", "idle", "faint")
+         if still and not ah.get("still") and not p["done"]:
+             ev.append("still")
+-        ah["still"] = still
++        ah["still"], ah["spare"] = still, bool(p.get("sp"))
+         if not p["done"] and p["p"] - p["p0"] >= 6.0 - 1e-6:
+             self._finish(H, hive, dev, slot, n.id, n, n.d.setdefault("med", {}), self._done_t(dev, p, now))
+             lower_end(H, n.id, math.floor(now * 10.0) / 10.0)
+@@ -891,7 +908,10 @@ class Carousel(Kind):
+             n.mind.approach("curiosity", 0.25, 0.02, None, "six gates, and I do not know which is mine", w, now)
  
- Climbers on the Endless Stair turn the line shaft; the shaft turns the disc. Under a torque of 0.3 the disc moves at a
- third of the pace, and only with a Keeper leaning on the long lever at its edge (chore `turn`); in the player's sight with no Keeper
--there it stands. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
-+there it stands. The finished bands stand on a horn at the bed's near edge, as many as the tray holds. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
- subject a reflex (only if the bell rang for her) and a line of anatomy (only if the pane was lit).
+     def body_text(self, n, now):
+-        s = (n.d.get("ahold") or {}).get("st")
++        ah = n.d.get("ahold") or {}
++        s = ah.get("st")
++        if ah.get("ease") or ah.get("spare"):
++            return "The plate carries you past one folded arm after another. None of them comes down to you."
+         return ("The plate under your feet dips by a finger's breadth as it weighs you.",
+                 "Five fingertips sting a little; five threads of glass hold a drop each.",
+                 "The horn's rim is cold in front of your mouth, the bulb in your hand pushes back.",
+@@ -919,7 +939,7 @@ class Carousel(Kind):
+         out = {"lancet": 0.0, "spo2": 0.0, "grip": 0.0, "fear": 0.0}
+         r, _ = self.pace(H, hive, dev)
+         nid = p["id"]
+-        if p["done"] or r <= 0 or nid and self._eased(H, nid, n, sm):       # (spared by the floor: nothing is asked of her)
++        if p["done"] or r <= 0 or nid and self._spared(H, p, nid, n, sm):       # (spared: nothing is asked of her)
+             return out
+         a = self.phase(dev)
+         stop = min(p["p0"] + 6.0, a + r * P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)
+diff --git a/tests/kinds/carousel.py b/tests/kinds/carousel.py
+index b7c7c7d3..ee941acb 100644
+--- a/tests/kinds/carousel.py
++++ b/tests/kinds/carousel.py
+@@ -32,9 +32,16 @@ def _known(bed, her, t):
+ REACH = {"still": _still, "verb:restart": _busy, "verb:turn": _busy, "verb:cloud": _known}
  
- ## What she can do
  
- Falter: shallow breath, a slack grip, a stare at the wrong lamp. Stamina, voice and nerve then read low, times
--(1 - 0.35 falter), and she goes somewhere gentler. A second reading that disagrees with the first is noted in her entry.
-+(1 - 0.35 falter), and she goes somewhere gentler. A reading that disagrees with the last sure one is noted in her entry.
-+While the floor spares her she rides on and no arm comes to her.
- Women on neighbouring plates whisper it to each other over the rail. Her other modes: endure, watch, plead, panic.
++def _new(b, who="rested", **kw):
++    """Put in as somebody the hive has never read (the bed itself keeps everyone's entry on file)."""
++    her = b.put(who, **kw)
++    b.hive["ledger"].pop(her.nid, None)
++    return her
++
++
+ def _graded(ctx, act=(), dials=(), out=False, pins=None, **bed_kw):
+     b = ctx.bed(**bed_kw)
+-    her = b.put("rested", out=out)
++    her = _new(b, out=out)
+     if pins:
+         her.pin(**pins)
+     for v in act:
+@@ -108,7 +115,7 @@ def _far_truth(ctx, c):
+         her = b.woman("rested")
+         her.n.stats.update(endurance=0.2 + 0.2 * i, intelligence=0.9 - 0.2 * i)
+         true = CAR.truths(her.n, None, her.nid)
+-        b.put(her, out=True)
++        _new(b, her, out=True)
+         b.run(GH * 1.1, every=5.0)
+         g = b.hive["ledger"][her.nid]["g"]
+         guess = guess and g["c"] < 0.5 and all(g[k] is None for k in KS.GRADES)
+@@ -152,6 +159,27 @@ def _spared(ctx, c):
+     c(asks == 0.0 and said == {"spared"}, "and the board promises no lancet, horn, bulb or fright (%.2f, %s)" % (asks, sorted(said)))
  
- ## What a player can do
-@@ -50,7 +53,8 @@ Women on neighbouring plates whisper it to each other over the rail. Her other m
- * **Cloud** her entry: the hive no longer trusts what it knew of her. **Jam** the empty wheel: nobody in the hive is
-   graded until a Wright has cleared it. **Take a band:** a spare, four a game day.
  
--Clues: beads of amber at the pawl are the lock, red ones a jam; the bell's clapper hangs wrapped when it is muted; the
-+Clues: a ring of amber round the ratchet is the lock; an ember under a raised pawl, with every arm stuck half out, a
-+jam; arms folded tight mean it is switched off, arms hanging slack that it has no power; the bell's clapper hangs wrapped when it is muted; the
- seam under the rim is the deck's power; a slow, even swing means somebody is pushing.
++def _stopped(ctx, c):
++    """She fainted on the plate, or ran short of breath: whatever she does after, this visit asks no more of her."""
++    for name, pin in (("short of breath", {"spo2": 93.5}), ("in a faint", {"unconscious": True})):
++        b = ctx.bed()
++        her = _new(b, slot=0)
++        b.run(1.0)
++        her.pin(**pin)
++        b.run(2.0)
++        her.unpin() if hasattr(her, "unpin") else her.pins.clear()
++        her.set(spo2=98.0, unconscious=False)
++        s0, low, act = her.med.get("strain", 0.0), 99.0, 0
++        for _ in range(58):
++            b.run(1.0)
++            if not her.held:
++                break
++            low, act = min(low, her.n.body.spo2), act | b.dev["st"]["act"]
++        g = (b.hive["ledger"].get(her.nid) or {}).get("g") or {}
++        c(her.med.get("strain", 0.0) <= s0 and low > 97.0 and act == 0, "%s once, no horn, bulb or arm comes to her again (spo2 %.1f, act %d)" % (name, low, act))
++        c(g.get("c", 1.0) < 0.5 and g.get("voice") is None, "and what was not asked is not written as read (%s)" % (g,))
++
++
+ JUNK = (None, "x", float("nan"), float("inf"), -float("inf"), [], {}, True, 1e300)
  
- ## Where and how
-@@ -79,13 +83,14 @@ replaces the Maw's burned mark in every hive (never a burn; an old mark fades wi
- | places | 6, pose `carousel`; not counted as room for captives |
- | release | "Lower her plate" |
- | power | 0.01 a place at work, let go second when a deck runs short |
--| makes a game hour | ledger 1, grade 1, census 1, towndust 0.2, reflex 0.04, anatomy 0.06 |
-+| makes a game hour | ledger 1, grade 1, census 1 |
-+| makes once from each new woman | towndust 0.2, reflex 0.04 (bell heard), anatomy 0.06 (pane lit) |
- | uses a game hour | torque 0.3 |
- | holds | a tray of census 12 |
- | wanted most by | the transport doctrine |
  
--How the rates are read: a woman graded: an entry in the ledger, a grade, a band; town-dust a newcomer, reflex and
--anatomy a new subject. Under torque 0.3 a Keeper turns it at a third of the pace.
-+How the rates are read: a woman graded: an entry in the ledger, a grade, a band. She leaves for a gate once the entry of
-+this visit is written (`ledger.fin`); an older entry is only why she came. Under torque 0.3 a Keeper turns it at a third of the pace.
+@@ -217,6 +245,7 @@ def checks(ctx):
+     _returning(ctx, c)
+     _far_truth(ctx, c)
+     _spared(ctx, c)
++    _stopped(ctx, c)
+     _heals(ctx, c)
+     _shown(ctx, c)
+     b, her = _graded(ctx)
+@@ -264,7 +293,7 @@ def checks(ctx):
  
- The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
- 
-@@ -98,6 +103,9 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
- | `pane` | 0 | the lantern pane lit |
- | `jam` | 0 | the ratchet jammed |
- | `lock` | 0 | the ratchet locked |
-+| `cuf` | 0 | the plates whose cuffs hang open (6 bits) |
-+| `ban` | 0 | the women whose bracelet has its light (6 bits) |
-+| `mag` | 0 | whole bands on the bander's stack, 0..12 |
- 
- Its files: `sentient/hollow/kspec/carousel.py`, `sentient/hollow/dev_carousel.py`, `sentient/hollow/klines/carousel.py`,
- `web/js/hollow/kind_carousel.js`, `web/js/hollow/pose_carousel.js`, `tests/kinds/carousel.py`. The design: plan.md
+     # moving hold: her place goes round with the plate
+     b5 = ctx.bed()
+-    h5 = b5.put("rested", slot=0)
++    h5 = _new(b5, slot=0)
+     at0 = list(h5.ah["at"])
+     b5.run(12.0)
+     c(b5.dev["st"]["k"] == 1 and abs(h5.ah["at"][0] - at0[0]) + abs(h5.ah["at"][2] - at0[2]) > 1.0, "after one swing she stands at the next station")
 diff --git a/web/js/hollow/kind_carousel.js b/web/js/hollow/kind_carousel.js
-index ac5077dd..7e14b615 100644
+index 7e14b615..74049c61 100644
 --- a/web/js/hollow/kind_carousel.js
 +++ b/web/js/hollow/kind_carousel.js
-@@ -31,7 +31,7 @@ const REST = [[0, 2.66, 1.2], [0.1, 2.58, 1.28], [-0.08, 2.72, 1.16], [0.04, 2.6
- const HIGH = [2.66, 3.0, 2.82, 2.64, 3.0, 2.72], VIA = [[0, 0.34], [1.2, 0.12], [0.62, -1.02], [0, 0.82], [-1.26, -0.24], [1.2, 0.02]];
- // where an instrument stands from her right wrist: the cup under her fingertips, the clamp round the sleeve. WRIST: a woman of
- // 1.67 m, for whom WORK is written
--const AT_CUP = [0.52, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
-+const AT_CUP = [0.56, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
- const GOES = [LANCET, BAND, HORN], REACH = new Float32Array([...AT_CUP, 0.3, ...AT_BAND, 0.28, 0, 0, 0, 0]);      // (the last of each: how far outside it comes down)
- const PAWL = 18, WRAP = 19, BULB = 20;
- const PANE_AT = [0.2, -0.52, -0.2], PANE_YAW = -0.95, PW = 0.27, PH = 0.37;      // the pane's middle from its arm's tip, its turn, its half sizes
-@@ -89,7 +89,7 @@ function plate(q, k, bone, chitin) {
-   for (const [y, r, w] of far ? [[0.5, 0.53, 0.05], [1.06, 0.49, 0.05]] : [[0.44, 0.54, 0.046], [0.8, 0.51, 0.05], [1.2, 0.51, 0.04]]) rib(y, r, w);
-   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.58], [0, 0.95, 0.52], [0, 1.36, 0.6], [0, 1.68 + tall, 0.82]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
-   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
--  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.78, 0.41], [s * 0.135, 0.92, PAD], [s * 0.145, 1.1, PAD + 0.05], [s * 0.16, 1.28, 0.49]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
-+  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.02], [s * 0.155, 1.14, 0.46]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
-   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
-   put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
-   if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
+@@ -263,7 +263,7 @@ function ease(dev, v, f) {
+   if (gd) gd.uI += glowStep((0.42 + 0.3 * v.moving + 0.05 * Math.sin(dev.ph)) * (1 - 0.6 * s.jam) * v.lit - gd.uI);
+   v.s.armK += ((typeof dev.cfg.arms === 'number' ? (dev.cfg.arms < 0 ? 0 : dev.cfg.arms > 1 ? 1 : dev.cfg.arms) : 0.6) / 0.6 - v.s.armK) * (1 - Math.exp(-dt * 3));      // (Looks: Arm glow)
+   v.armDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * live) * v.s.armK - v.armDv.uGlowI);
+-  v.beadDv.uI += glowStep(0.2 + 0.8 * v.lit - v.beadDv.uI);
++  v.beadDv.uI += 0.25 * glowStep(0.2 + 0.8 * v.lit - v.beadDv.uI);      // (a bead's light is this times its own: the two steps together stay under the bound)
+ }
+ // the treadles: down two centimetres while the weigher asks, down for good when her bracelets are open and she may step off
+ function treadles(dev, v, f) {
+@@ -344,7 +344,7 @@ function beads(D, dev, v, f) {
+   for (let i = 0; i < NBEAD; i++) {
+     let want = 0, kind = 0;                                    // kind: 0 the hive's colour, 1 the heart's, 2 amber to ember, 3 pale
+     if (i >= LR) { want = 0.95 * s.warm * (1 - s.hot); if (want < 0.004 && bk[i] < 0.004) break; kind = 2; }   // (they stand still, placed in build; dark, they cost nothing)
+-    else if (i >= LM && i < LC) { if (v.odd) continue; want = 0.34 + 0.08 * Math.sin(dev.ph + i * 1.3); kind = 3; }
++    else if (i >= LM && i < LC) { if (v.odd) continue; want = 0.62 + 0.1 * Math.sin(dev.ph + i * 1.3); kind = 3; }
+     else {
+       z.x = z.y = z.z = 0.014;
+       if (i < N) { p.copy(BEAD0).applyMatrix4(B[12 + i]); want = (0.15 + 0.9 * v.un[i]) * v.s.armK; }
+@@ -359,7 +359,7 @@ function beads(D, dev, v, f) {
+       const m = i * 16;
+       A[m] = z.x; A[m + 5] = z.y; A[m + 10] = z.z; A[m + 12] = p.x; A[m + 13] = p.y; A[m + 14] = p.z; A[m + 15] = 1;
+     }
+-    bk[i] += glowStep(want * v.lit - bk[i]);
++    bk[i] += 0.75 * glowStep(want * v.lit - bk[i]);
+     const c = i * 3, b = bk[i];
+     if (kind === 0) { C[c] = g.r * b; C[c + 1] = g.g * b; C[c + 2] = g.b * b; }
+     else if (kind === 1) { C[c] = b; C[c + 1] = 0.13 * b; C[c + 2] = 0.08 * b; }
+@@ -525,7 +525,7 @@ const KIND = {
+     // two rows of scutes down the hub like the shoulders of a thistle, the upper row's points over the lower row's roots
+     if (!far) for (let i = 0; i < 22; i++) {
+       const low = i % 2, a = i / 22 * TAU + 0.05 * Math.sin(i * 1.9);
+-      wc.push(low ? scute(a, (t) => [0.79 + 0.05 * Math.sin(t * 1.6) + 0.06 * t * t, 0.95 - 0.3 * t], 0.2, 0.04) : scute(a, (t) => [0.46 + 0.42 * Math.sin(t * 1.45), 1.12 - 0.2 * t * t], 0.21, 0.05));
++      wc.push(low ? scute(a, (t) => [0.79 + 0.05 * Math.sin(t * 1.6) + 0.06 * t * t, 0.95 - 0.3 * t], 0.235, 0.085) : scute(a, (t) => [0.46 + 0.52 * Math.sin(t * 1.45), 1.12 - 0.17 * t * t + 0.03 * Math.sin(i * 2.3) * t], 0.17, 0.09));
+     }
+     if (!far) for (let i = 0; i < TEETH; i++) {
+       const a = i / TEETH * TAU, w = i === 5 || i === 6 || i === 21 ? 0.3 : 1, at = (r, d, y) => [Math.cos(a + d) * r, y, Math.sin(a + d) * r];

@@ -1,0 +1,7 @@
+sentient/hollow/kspec/carousel.py
+sentient/hollow/dev_carousel.py
+sentient/hollow/klines/carousel.py
+tests/kinds/carousel.py
+web/js/hollow/kind_carousel.js
+web/js/hollow/pose_carousel.js
+docs/hollow-kinds/carousel.md

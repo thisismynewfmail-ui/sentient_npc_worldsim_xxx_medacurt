@@ -11,8 +11,8 @@
   }
  },
  "id": "d3-carousel",
- "run": "wf_cac67c3f-a22",
- "started": "2026-12-23T09:39:03.180Z",
+ "run": "wf_5f6ea140-b5b",
+ "started": "2026-12-23T12:43:16.887Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a7d82402ff39fe2da",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "ac0048815581e61fa",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a4aa06212eac491e4",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a9b21a98733959936",
+   "ae3967c2e5e030452",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-carousel",
- "head": "33ad5fcd851825f6e8dfd4bfef1f5eddfca5d2b5",
- "uncommitted": 2,
- "as_of": "2026-12-23T12:38Z"
+ "head": "cec931850212ff6d93eb6672824aa00d47c8c348",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:51Z"
 }
