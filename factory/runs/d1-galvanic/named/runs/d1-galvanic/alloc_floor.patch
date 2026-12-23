@@ -1,0 +1,32 @@
+diff --git a/sentient/hollow/alloc.py b/sentient/hollow/alloc.py
+index bbc88a5..6aff5dd 100644
+--- a/sentient/hollow/alloc.py
++++ b/sentient/hollow/alloc.py
+@@ -113,6 +113,7 @@ DIMINISH = 0.85                     # a kind's want after each woman given to it
+ STAY = 1.15                         # her own device's kind: she is not moved for a small gain (5.4)
+ RECENT_H = 2.0                      # never moved twice for a need within this many game hours (5.5)
+ APT_FLOOR = 0.3                     # a care-critical kind's apt floors here (5.4)
++SHIFT_FLOOR = 1.0
+ WANT_FLOOR = 0.3                    # the identity floor of a doctrine's own kinds (5.3) ...
+ FLOOR_FILL = 0.9                    # ... while their product is under this share of its cap
+ BYPRODUCT = 0.6                     # a by-product's share in a want (5.3)
+@@ -1639,6 +1640,10 @@ def wants(needs, snap=None):
+     doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
+     shifts = not rosters_run(snap)
+     out = {}
++    targets, busy = shift_targets(snap) if shifts else {}, {}
++    for c in snap.get("cands") or () if shifts else ():
++        if isinstance(c, dict) and c.get("st") == "sess":
++            busy[c.get("kind")] = busy.get(c.get("kind"), 0) + 1
+     for k in plan.order:
+         kd = plan.kinds[k]
+         if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.slots > 0)):
+@@ -1654,6 +1659,8 @@ def wants(needs, snap=None):
+             w = max(w, WANT_FLOOR)
+         elif W > 1.0 and kd.main is None:
+             w = max(w, WANT_FLOOR)
++        if shifts and kd.shift and targets.get(k) and not busy.get(k):
++            w = max(w, SHIFT_FLOOR)                       # (no rosters: the first of a labour line comes before the eighth of another)
+         out[k] = round(clamp(w, 0.0, 2.0), 6)
+     return out
+ 

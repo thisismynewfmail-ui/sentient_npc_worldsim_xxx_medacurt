@@ -1,0 +1,24 @@
+d1-galvanic test_hollow_registry rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105032_16155_test_hollow_registry.log
+d1-galvanic test_hollow_factory_client rc=1 25s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105041_16256_test_hollow_factory_client.log
+d1-galvanic test_hollow_devices rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105106_16564_test_hollow_devices.log
+d1-galvanic test_hollow_panel rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105111_16613_test_hollow_panel.log
+d1-galvanic test_hollow_panel_math rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105115_16648_test_hollow_panel_math.log
+d1-galvanic test_hollow_panel_client rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105119_16691_test_hollow_panel_client.log
+d1-galvanic test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105124_16738_test_hollow_lines.log
+d1-galvanic test_hollow_captive_mind rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105125_16772_test_hollow_captive_mind.log
+d1-galvanic test_hollow_words rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105129_16817_test_hollow_words.log
+d1-galvanic test_hollow_decks rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105140_16857_test_hollow_decks.log
+d1-galvanic test_hollow_economy rc=1 6s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105145_16899_test_hollow_economy.log
+d1-galvanic test_hollow_econz rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105151_16939_test_hollow_econz.log
+d1-galvanic test_hollow_saves rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105157_17035_test_hollow_saves.log
+d1-galvanic test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105214_17302_test_hollow_standins.log
+d1-galvanic test_hollow_biomech rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105218_17366_test_hollow_biomech.log
+d1-galvanic test_hollow_chores rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105220_17406_test_hollow_chores.log
+d1-galvanic test_hollow_cantor2 rc=1 5s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105226_17491_test_hollow_cantor2.log
+d1-galvanic test_hollow_minds2 rc=1 59s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105231_17583_test_hollow_minds2.log
+d1-galvanic test_hollow_people rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105330_18447_test_hollow_people.log
+d1-galvanic test_hive_gen2 rc=1 174s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105358_18662_test_hive_gen2.log
+d1-galvanic test_hollow_controls_fuzz rc=1 78s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105652_19979_test_hollow_controls_fuzz.log
+d1-galvanic test_hollow_shaders rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105810_20732_test_hollow_shaders.log
+d1-galvanic test_hollow rc=0 224s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/105827_20925_test_hollow.log
+BATCH DONE

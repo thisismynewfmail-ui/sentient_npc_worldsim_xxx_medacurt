@@ -1,0 +1,26 @@
+light tests/test_hive_gen.py
+light tests/test_hive_gen2.py
+light tests/test_hollow_registry.py
+light tests/test_hollow_factory_client.py
+light tests/test_hollow_devices.py
+light tests/test_hollow_panel.py
+light tests/test_hollow_panel_math.py
+light tests/test_hollow_panel_client.py
+light tests/test_hollow_lines.py
+light tests/test_hollow_captive_mind.py --no-world
+light tests/test_hollow_words.py
+light tests/test_hollow_decks.py
+light tests/test_hollow_economy.py
+light tests/test_hollow_econz.py
+light tests/test_hollow_saves.py
+light tests/test_hollow_standins.py
+light tests/test_hollow_biomech.py
+light tests/test_hollow_chores.py
+light tests/test_hollow_cantor2.py
+light tests/test_hollow_holds.py
+light tests/test_hollow_work_devices.py
+light tests/test_hollow_minds2.py
+heavy tests/test_hollow.py
+heavy tests/test_hollow_controls_fuzz.py --kind galvanic
+browser tests/test_hollow_shaders.py
+light tests/test_hollow_people.py

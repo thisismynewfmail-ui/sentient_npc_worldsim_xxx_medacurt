@@ -1,0 +1,96 @@
+{
+ "commits": [
+  "118b0763295ee93af337fedb47716ae513f932b1",
+  "eacf343029257ae0db034bf7f52e081c64f1e002",
+  "4872233b999bb9c46332cff8a0e9009cb691bb8c",
+  "6197211b1c23f62df9b7dde59849ebfee842bddc",
+  "6686f0fad7996f58f4a8ba4162d635895cf7eca6",
+  "842bd993bd75ab5e842cc51c15bcc3076896953d"
+ ],
+ "summary": "All 19 findings were checked. 16 are repaired or confirmed on the branch. The looms (2) and the shared suites (6) lie in other packages' files: tried or traced, and handed over in needs.md. Finding 14 is half fixed: her body is clear, but her long skirt still meets the seat, because the world draws a solid cube there. Finding 9 had already been put right by factory-next edca05b; I confirmed it. The kind's own checks (OWN) pass, but acceptance is not all green: kind, panel_kind, controls_fuzz, registry, chores, work_devices, safety and ground still have red lines, each put down to a suite, the framework or the allocator, and economy's wall-clock line was red twice on the loaded machine.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind galvanic",
+   "result": "RED: 176 ok, 5 failed (U-E heat, power, salt, water; U-C KeyError water). OWN section green. With runner.patch in a private tree: 0 failed (run before the last two small server commits)"
+  },
+  {
+   "name": "test_hollow_kind --world",
+   "result": "NOT RUN: the option is in the help text but the parser refuses it"
+  },
+  {
+   "name": "test_hollow_panel_kind --kind galvanic",
+   "result": "RED: 5 failed (4 I-PREFIX, 1 I-OUT). The 0.3 ms line failed twice on the loaded machine, once in the timed lane; after 842bd993 it passes at 0.256 ms"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kind galvanic",
+   "result": "RED: 6 failed (the same 5, and economy._fail does not exist)"
+  },
+  {
+   "name": "test_hollow_registry",
+   "result": "RED: 1 (kindspec imports life.mind for any live row with mind events); green on factory-next"
+  },
+  {
+   "name": "test_hollow_chores",
+   "result": "RED: 1 (the suite assumes no kind names a service point); green on factory-next"
+  },
+  {
+   "name": "test_hollow_work_devices",
+   "result": "RED: 8, all in the gallery section; green on factory-next"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "RED: 4; factory-next has 3 of them. The extra one is 'each refusal is counted': devices.REFUSED is full at 500 words (needs.md 15). Run before 6686f0fa and 842bd993"
+  },
+  {
+   "name": "test_hollow_ground (heavy)",
+   "result": "RED: 4 (bank and looms of the medium harvest and archive hives), finding 2"
+  },
+  {
+   "name": "test_hollow.py (heavy)",
+   "result": "green, before the last two small server commits"
+  },
+  {
+   "name": "test_hollow_economy",
+   "result": "RED on its wall-clock line only: 3.19 s, then 3.12 s in the timed lane, for 3 s allowed; green once earlier. The machine was loaded"
+  },
+  {
+   "name": "devices, captive_mind --no-world, minds2 --kind, saves",
+   "result": "green on the final commit"
+  },
+  {
+   "name": "panel, panel_math, panel_client, lines, standins, holds, factory_client, people --no-browser",
+   "result": "green, before 6686f0fa and 842bd993"
+  },
+  {
+   "name": "words",
+   "result": "green with the final texts"
+  },
+  {
+   "name": "shaders (browser)",
+   "result": "green"
+  },
+  {
+   "name": "device gallery (browser)",
+   "result": "all gates pass: 11 draws, 29,942 of 30,000 triangles, glow step 0.126"
+  },
+  {
+   "name": "check_mind",
+   "result": "0 failures"
+  },
+  {
+   "name": "check_pose",
+   "result": "0 failures"
+  },
+  {
+   "name": "check_fit",
+   "result": "RED on one line: body clear in endure, share, slump, open, panic, despair; skirt cloth 128 cm2 side and 105 cm2 back"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN, 7 files; every new commit carries a signature"
+  }
+ ],
+ "deviations": "The seat keeps a block-shaped hull instead of the narrow stalk the check asked for, because the world draws a solid 0.625 m cube at the seat. A cable colour left at its default follows the device's own glow. The third bar of her tab is now 'Bears' (I first renamed it 'Carries', which ran into 'Quality' in the picture). A woman's hand height on the plate follows her height by up to 3 cm.",
+ "blocked": "Nothing stops the package itself. Decisions needed from others: alloc.py (looms), the runner (runner.patch), the fuzz walker's empty pack, kindspec._event, the chores and work_devices suites, and a carpet-shaped block if the skirt is to be clear. All are in needs.md 1-27.",
+ "notes": "1 refusal ended after a second: real, fixed. The refuser no longer gets her own drop/run; refusals now last 11 s at the median (were 1 s). Mutation red.\n2 looms unstaffed: real, NOT fixed (alloc.py is not mine). Two changes tried in private trees; alloc_floor.patch gives looms 13 and 22 of 37 looks and turns the archive hive green, but the harvest hive's lowest bank goes from 0.23 to 0.09.\n3 energy of women let out of the world: real, fixed by a debt settled when she is met. Mutation red. Loom and dynamo look the same by reading only.\n4 water: real, fixed: a factor of the power, dry under 5 %, wet again over 30 %. Mutations red.\n5 restart chore offered when it cannot catch: real, fixed. Checked shut and open.\n6 shared suites: real as facts, not mine to edit; needs.md brought up to date. The panel_kind and fuzz lines are put down to the walker's empty pack: that proof is the builder's earlier one, I did not repeat it.\n7 crack heard only at one seat: real, fixed (pos). Mutation red.\n8 empty string lit: real, fixed. The new check also found an empty pile faintly lit; fixed.\n9 broken stays lit: already fixed by factory-next edca05b; nothing done twice. Picture and check.\n10 cable and arc colours unread: real, fixed. Mutations red.\n11 switch up leaves the tail lit: real, fixed. Mutation red.\n12 forearms on nothing: real, fixed: a bone arm with a quilted cushion, mostly within 2 cm of the forearm at 1.50, 1.67 and 1.92 m; under the elbow of a tall woman the gap is wider.\n13 loose ends: real, fixed: arms, cord, tail, claws, pile foot, root.\n14 fit: body part real, fixed. The skirt part cannot be cleared: the bare cube alone gives 351 and 118 cm2, mine 128 and 105.\n15 cheap near parts: real, improved within the budget. The seat is still the plainest part.\n16 open and share not posed: real, fixed. In the gallery the women look at the camera, so the share turn was measured on the model (47 degrees toward the weaker neighbour).\n17 beacon and outline at both ends: real, fixed with layoutOf. Removing it breaks the check script, so that mutation is red by a crash, not by its own line.\n18 shots tool ignored the power: real; replaced with the checker's tool. New sheets in sheets/repair.\n19 label: real, fixed, seen in a panel picture.\nOpen point of the coordinator: bridging a woman who shares still raises her neighbour's draw by what she carried. LESSON 21's form is kept.\n118b0763 is a merge of factory-next edca05b."
+}

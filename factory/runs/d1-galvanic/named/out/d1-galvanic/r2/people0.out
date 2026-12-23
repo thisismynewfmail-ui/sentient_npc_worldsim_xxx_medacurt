@@ -1,0 +1,5 @@
+d1-galvanic test_hollow_people rc=1 110s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/131622_28701_test_hollow_people.log
+
+real	1m50.231s
+user	0m55.032s
+sys	0m2.482s

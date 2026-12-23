@@ -1,0 +1,14 @@
+d1-galvanic test_hollow_background rc=1 35s fails=12 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/102746_2131_test_hollow_background.log
+d1-galvanic test_hollow_chores rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/102821_2265_test_hollow_chores.log
+d1-galvanic test_hollow_holds rc=0 116s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/102830_2345_test_hollow_holds.log
+d1-galvanic test_hollow_words rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103026_3363_test_hollow_words.log
+d1-galvanic test_hollow_decks rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103036_3452_test_hollow_decks.log
+d1-galvanic test_hollow_framework2 rc=1 2s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103040_3516_test_hollow_framework2.log
+d1-galvanic test_hollow_logistics rc=1 2s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103042_3546_test_hollow_logistics.log
+d1-galvanic test_hollow_econz rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103044_3587_test_hollow_econz.log
+d1-galvanic test_hollow_cantor2 rc=1 6s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103050_3640_test_hollow_cantor2.log
+d1-galvanic test_hollow_panel_client rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103056_3673_test_hollow_panel_client.log
+d1-galvanic test_hollow_biomech rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103104_3755_test_hollow_biomech.log
+d1-galvanic test_hollow_work_devices rc=0 65s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103110_3794_test_hollow_work_devices.log
+d1-galvanic test_hollow_body_devices rc=0 77s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/103215_4438_test_hollow_body_devices.log
+BATCH DONE

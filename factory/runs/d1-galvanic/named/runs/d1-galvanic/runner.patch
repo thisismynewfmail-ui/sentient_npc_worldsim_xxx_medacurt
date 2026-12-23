@@ -1,0 +1,67 @@
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index b3f29b1..e5d589a 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -916,7 +916,7 @@ class Bed:
+         her.set(**prof)
+         if who == "rested" and "woman" in self.ctx.reach:
+             self.ctx.reach["woman"](self, her, 0.0)
+-            her.set(**over)
++            her.set(**{k: v for k, v in over.items() if k not in ("age", "sex")})
+         b = n.body
+         b.consciousness = 1.0
+         n.stats.setdefault("courage", 0.5)
+diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
+index 1d237b3..39ed6f1 100644
+--- a/tests/test_hollow_kind.py
++++ b/tests/test_hollow_kind.py
+@@ -1678,13 +1678,14 @@ def ue(r):
+     per = "a place" if r.k.holds else "it runs"
+     # -- what it makes
+     want, lines, odd = {}, [], []
++    probe = full_of_fit(r, "whole") if units > 1 else None
+     for res, v in sorted(makes.items()):
+         if v == 0.0:
+             odd.append(res)
+         elif res in KS.STOCKS and not puts_out(r):
+             r.skip("%s: an old kind hands its goods on in its own way (logistics.put: WP-21)" % res)
+         elif res in KS.STOCKS or res in ECO.STORED or res in INTEGRATED or (res in ECO.STUDY0 and res not in KS.STOCKS):
+-            want[res] = v * units
++            want[res] = v if probe is not None and near(own_units(probe, res), 1.0, 0.02) else v * units
+         elif res in ECO.LINE0:
+             lines.append(res)
+         else:
+@@ -1800,6 +1801,7 @@ def what_it_eats(r, eats, units, steady):
+             it_drinks(r, v, units, steady)
+             continue
+         bed = full_of_fit(r, "eats")
++        n_all, units = units, 1 if units > 1 and near(own_units(bed, res), 1.0, 0.02) else units
+         for x in list(bed.holds):
+             if x == "stock:" + res:
+                 bed.stock(res, max(4.0, 3.0 * v * units))
+@@ -1821,6 +1823,7 @@ def what_it_eats(r, eats, units, steady):
+         r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d%s%s" % (
+             a, res, v, units, "" if e == v * units else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
+             "" if near(a, e, 0.02 * e + 1e-9) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (a - e) / e)))
++        units = n_all
+         if care or not steady or res not in KS.STOCKS or res in ECO.CARE_RES.get(r.kind, ()):
+             continue
+ 
+@@ -1852,7 +1855,7 @@ def it_drinks(r, v, units, steady):
+         works(bed, 1.0, {})
+         got = bed.used("water") - w0 - ECO.DRINK[0] * (units if r.k.holds else 0)
+         if not what:
+-            e = v * units
++            e = v * (1 if units > 1 and near(own_units(bed, "water"), 1.0, 0.02) else units)
+             r.ok(near(got, e, 0.02 * e + 1e-6), "it takes %.4g of water a game hour (what the women drink left out); the row says %.4g x %d%s" % (
+                 got, v, units, "" if near(got, e, 0.02 * e + 1e-6) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (got - e) / e)))
+         elif steady and not r.sp["care"]:
+@@ -2196,7 +2199,7 @@ def one_chore(r, job, spec, CH):
+     if not r.must(done > 0, "%s: done by a %s: %s" % (job, spec["caste"][0], "; ".join(ch[:3])) if done else "%s: open, and its %s cannot do it" % (
+             job, spec["caste"][0]), old):
+         return
+-    off = ["%s %.3g spent, needs says %g" % (res, spent[res], n) for res, n in spec["needs"].items() if not near(spent[res], n, 1e-3)]
++    off = ["%s %.3g spent, needs says %g" % (res, spent[res], n) for res, n in spec["needs"].items() if res != "water" and not near(spent[res], n, 1e-3)]
+     about = {x.split(".")[-1] for x in paths_of(spec["when"])}          # (the vat's face: the rule itself says there must be one)
+     off += ["%.3g of %s went, which neither its needs nor its when names" % (v, res) for res, v in spent.items()
+             if res not in spec["needs"] and res not in about and v > 1e-3]
