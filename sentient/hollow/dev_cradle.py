@@ -11,8 +11,11 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
   ["sedation", 0.95, ...] effect knocks her out (consciousness about 0.24).  The tick returns "wake" once when that
   window ends.  When she leaves the cradle the vapour lingers: ["sedation", 0.5, 60-120 s] (groggy, about 0.6).
 * Conditioning.  med.hush rises by 0.04 an hour, up to 1.0.  From nothing to the Cantor's 0.35 takes about 9 hours.
-* Recovery, at three times the outside rate:
+  A call the bells rang on her cradle's deck (the ambient record's "bell": a Calling Carillon's pattern) goes on in the
+  haze for a shift: med.calls[pattern] rises by 0.04 an hour meanwhile (_hear).
+* Recovery, at three times the outside rate (twice, for the factory's slower fields):
   - med.plasma falls 0.75 a game day; med.strain and med.hoarse fall 0.6 a game day.
+  - med.hb (anaemia) falls 0.12 a game day and med.plt (platelets) 0.5; her muscle tone 0.1 (she lies still).
   - med.bone rises 0.01 an hour, on top of the body's own 0.05 a day (Body.tick).
   - energy rises 0.098 an hour, which is 0.05 net of the body's own drain.
   - Wounds mend half again as fast as the body mends them: part hp rises by 0.015 * max * (0.5 + immune) an hour,
@@ -33,9 +36,14 @@ Shared: every body device of this family keeps these fields in med (n.d["med"] i
 * "bmax", her full blood volume in ml.
 * "mt", the clock time of the last write.  An index mirror newer than her record is copied in (settle).
 * "draw", the ml the frame drew while she was out of the world, applied (through the blood clock) when she comes back.
-Outside a cradle or a pod, drift(med, hours) moves med at the outside rates (OUT, per game day): plasma -0.25,
-strain -0.2, hoarse -0.2, hush -0.15, bone +0.05.  The frame and the cocoon call it themselves.  A kind with
-`med_drift = True` (the four here) needs nobody else to apply it.
+Outside a cradle or a pod, drift(med, hours) moves med at the outside rates (OUT, per game day: economy_minds.md 8.3):
+plasma -0.25, strain -0.2, hoarse -0.2, bone +0.05, hb -0.06, plt -0.25; what the hive taught her - the hush and each
+learned call - -0.35, so that it is gone within three game days of her release (audit D7); her muscle tone falls at the
+rate of the place that holds her (tone_r, which the framework keeps there: devices._place) or -0.05 in a niche; the
+Fever Thorn's titre runs its course (_titre).  The frame and the cocoon call it themselves.  A kind with
+`med_drift = True` (the four here) needs nobody else to apply it.  Free again she is brought up to date in closed form
+(fade: FREE's rates, her tone coming back too), whether the world saw the days between or not; taken again, up to that
+moment (retaken).  Nothing the hive's machines left in a body lasts.
 A hive glyph on the back of her hand (med["mark"] True: no Maw sets one now - it bands - but an older save may hold one)
 is not drifted with the rest - drift runs only while the hive holds her, and the glyph fades after she got away:
 mark_glows(d, now) reckons that fade in closed form from her release - it glows while she is the hive's and is gone
@@ -54,8 +62,17 @@ STOP_LOSS = 0.32           # no device of the Hollow ever takes her blood past t
 BONE_FLOOR = 0.6           # bone density never falls below this
 BMAX0 = 4000.0             # ml: a woman's full blood volume when her own is not known (70 ml/kg, ~57 kg)
 UNSEEN_R = 80.0            # a device this far from the player is out of anyone's sight: the hive's chores happen unseen
-OUT = {"plasma": -0.25, "strain": -0.2, "hoarse": -0.2, "hush": -0.15, "bone": 0.05}      # a game day, outside
+# a game day, outside (economy_minds.md 8.3; the hush and the learned calls at audit D7's rate)
+OUT = {"plasma": -0.25, "strain": -0.2, "hoarse": -0.2, "hush": -0.35, "bone": 0.05,
+       "hb": -0.06, "plt": -0.25, "tone": -0.05, "calls": -0.35, "titre": -0.05}
 OUT_BODY = {k: v for k, v in OUT.items() if k != "bone"}      # (in the world Body.tick moves the bone itself)
+TONE0 = 0.8                # her muscle tone when she was taken (kindspec.MED_DEFAULTS): what it comes back to
+FREE = dict(OUT_BODY, tone=0.2)      # after her release: as outside, her tone coming back on her own feet
+TITRE = ((0.5, 5.0), (0.9, 3.0))     # the Fever Thorn's course (panel_math.thorn_titre): (top, days to it) of the first
+                                     # dose and of a booster; past its peak it falls at OUT's titre rate
+MARROW_D = 5.0             # game days after a tonic a marrow nobody collected has settled again (fade)
+V1_KEYS = ("plasma", "strain", "hoarse", "hush", "bone")     # the first generation's fields: kept to 6 digits
+FINE = 9                   # digits kept of the factory's slower ones (a second's drift of her tone is 1e-5)
 
 
 def f_(v, d=0.0):
@@ -102,12 +119,17 @@ def occupied(dev):
 
 def drift(med, hours, rates=None):
     """Move med over `hours` game hours by `rates` (per game day; OUT by default): each value straight toward its
-    bound, never past it (plasma, strain, hoarse and hush toward 0 or up to 1, bone up to 1).  A key a falling rate
-    would move that med does not have is left out."""
+    bound, never past it (a deficit, strain, hoarse and hush toward 0 or up to 1, bone up to 1).  A key a falling rate
+    would move that med does not have is left out.  Her tone, the learned calls and the Thorn's titre move by their own
+    rules (_tone, _calls, _titre).  Closed form: one long step lands where many short ones do."""
     days = max(0.0, f_(hours)) / 24.0
     if days <= 0:
         return
     for k, per_day in (OUT if rates is None else rates).items():
+        own = _OWN.get(k)
+        if own is not None:
+            own(med, days, per_day)
+            continue
         if k not in med:
             if per_day <= 0 or k == "bone":
                 continue
@@ -115,7 +137,123 @@ def drift(med, hours, rates=None):
         v = f_(med.get(k), 1.0 if k == "bone" else 0.0)
         v += per_day * days
         lo = BONE_FLOOR if k == "bone" else 0.0
-        med[k] = round(clamp(v, lo, 1.0), 6)
+        med[k] = round(clamp(v, lo, 1.0), 6 if k in V1_KEYS else FINE)
+
+
+def _tone(med, days, per_day):
+    """Her muscle tone (0..1).  Held, it falls at the rate of the place that holds her (med["tone_r"], a game day - the
+    framework sets it there and takes it off with her: devices._place; a wheel or a bench keeps her muscle, a machine
+    that holds her still wastes it), else at the table's.  A rising rate (FREE: she is on her own feet again) brings it
+    back to TONE0 and no further; one trained past it settles there as slowly as it wastes in a niche.  A med without a
+    tone (a v1 hive's) stays without."""
+    if med.get("tone") is None:
+        return
+    v = clamp(f_(med["tone"], TONE0))
+    if per_day > 0:
+        v = min(TONE0, v + per_day * days) if v <= TONE0 else max(TONE0, v + OUT["tone"] * days)
+    else:
+        r = med.get("tone_r")
+        v = max(0.0, v + (per_day if r is None else min(0.0, f_(r, per_day))) * days)
+    med["tone"] = round(v, FINE)
+
+
+def _calls(med, days, per_day):
+    """The learned calls ({pattern: 0..1}): each fades straight to nothing and is forgotten there."""
+    c = med.get("calls")
+    if not isinstance(c, dict) or not c:
+        return
+    out = {}                                         # (a new dict: the index's mirror shares the old one)
+    for p, v in c.items():
+        v = min(1.0, f_(v) + per_day * days)
+        if v > 1e-9:
+            out[p] = round(v, FINE)
+    med["calls"] = out
+
+
+def _titre(med, days, per_day):
+    """The Fever Thorn's titre on its course, wherever she is: from a dose it climbs straight from where it stood to the
+    dose's top (TITRE: the first 0.5 in 5 days, a booster 0.9 in 3; to med.dose.peak when the Thorn set one), and past
+    its peak falls per_day a day - panel_math.thorn_titre's curve, but by the days her body lived (a drift knows no
+    clock, and none run in stasis): med.dose keeps them ("days", of the dose given at "of").  The Thorn only writes the
+    dose ({n, t, peak, ...}): a new "t" starts the course again."""
+    dose = med.get("dose")
+    t = f_(dose.get("t"), None) if isinstance(dose, dict) else None
+    v = clamp(f_(med.get("titre")))
+    if t is None:
+        if med.get("titre") is not None:
+            med["titre"] = round(max(0.0, v + per_day * days), FINE)
+        return
+    top, rise = TITRE[0 if f_(dose.get("n"), 1.0) <= 1 else 1]
+    peak = f_(dose.get("peak"), None)
+    if peak is not None and peak > t:
+        rise = (peak - t) / GAME_DAY
+    age = max(0.0, f_(dose.get("days"))) if dose.get("of") == dose.get("t") else 0.0
+    left = days
+    if age < rise:
+        up = min(left, rise - age)
+        v += (max(v, top) - v) * up / (rise - age)
+        left -= up
+    if left > 0:
+        v = max(0.0, v + per_day * left)
+    med["dose"] = dict(dose, of=dose.get("t"), days=round(age + days, FINE))
+    med["titre"] = round(clamp(v), FINE)
+
+
+_OWN = {"tone": _tone, "calls": _calls, "titre": _titre}
+
+
+def lingers(med):
+    """Does anything the hive's machines did to her still linger in med (what fade brings back to nothing)?"""
+    if any(f_(med.get(k)) > 0 for k in ("plasma", "hb", "plt", "strain", "hoarse", "hush", "titre")):
+        return True
+    if med.get("calls") or (med.get("tone") is not None and abs(f_(med["tone"], TONE0) - TONE0) > 1e-9):
+        return True
+    mob = med.get("mob")
+    return isinstance(mob, dict) and mob.get("t") is not None
+
+
+def _freed(med, s, now):
+    """med over s clock seconds of her own freedom, up to clock time `now`: FREE's rates, and a marrow nobody collected
+    settled again."""
+    if s > 0:
+        drift(med, s / GAME_HOUR, FREE)
+    mob = med.get("mob")
+    if isinstance(mob, dict) and mob.get("t") is not None and f_(now) - f_(mob["t"], f_(now)) >= MARROW_D * GAME_DAY:
+        med["mob"] = {k: v for k, v in mob.items() if k != "t"}
+
+
+def fade(med, now, back=None):
+    """What the hive left in a woman it no longer holds, brought up to clock time `now` in closed form at FREE's rates:
+    every deficit made good, the hush and the calls forgotten, the titre's course run out, her tone back.  med["ft"]
+    keeps how far it has been reckoned - the days between two looks count whole, whether she was in the world or not;
+    the first time it is reckoned from her release (back; one nobody dated: from this look).  True while something
+    lingers; then nothing is left to reckon and "ft" goes too."""
+    if not isinstance(med, dict):
+        return False
+    med.pop("tone_r", None)
+    if not lingers(med):
+        med.pop("ft", None)
+        return False
+    now = f_(now)
+    t = f_(med.get("ft"), f_(back, now))
+    _freed(med, now - t, now)
+    if not lingers(med):
+        med.pop("ft", None)
+        return False
+    med["ft"] = round(max(t, now), 1)
+    return True
+
+
+def retaken(med, t):
+    """A hive holds her again since clock time t: what the last one left is reckoned up to then, once, and closed (the
+    hive's own drift has her from there).  True when there was something to close."""
+    ft = f_(med.get("ft"), None) if isinstance(med, dict) else None
+    if ft is None:
+        return False
+    t = f_(t, ft)
+    _freed(med, t - ft, t)
+    med.pop("ft", None)
+    return True
 
 
 MARK_FADE_D = 3.0          # game days: a hive glyph on her hand is gone this long after her release
@@ -321,6 +459,7 @@ def unsedate(b, *mags):
 #  above from this module - defined before devices.py can come looking for them, whichever module is imported first)
 from .devices import register, body_parts      # noqa: E402
 from . import dev_basic            # noqa: E402
+from . import kindspec as KS       # noqa: E402  (the per-kind contract: imports nothing of the game)
 
 SED = 0.7                  # the vapour: drowsy, never out cold (consciousness ~0.44)
 SED_S = 30.0               # clock seconds each dose lasts (refreshed every tick)
@@ -338,8 +477,15 @@ BODY_MEND = 0.03           # (... the body's own rate: catch_up mends at both fo
 FEED = 0.1                 # hunger and thirst ease toward FED_TO an hour
 FED_TO = 0.25
 VAPOUR_MIN = 0.1           # hive power the vapour needs
+CALL_UP = 0.04             # a learned call an hour, for the pattern last rung on her cradle's deck ...
+CALL_H = 8.0               # ... while it goes on in the haze: a shift (the Carillon rings the next one then)
+# a game day in the vapour: the five fields of v1 (what the row declares: kspec/cradle.py's rates, checked equal) ...
 IN_CRADLE = {"plasma": -0.75, "strain": -0.6, "hoarse": -0.6, "hush": HUSH_UP * 24.0, "bone": OUT["bone"] + BONE_UP * 24.0}
 IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
+# ... and the factory's (economy_minds.md 8.3); the learned calls do not fade here (_hear raises them)
+IN_CRADLE_V2 = {"hb": -0.12, "plt": -0.5, "tone": -0.1, "titre": OUT["titre"]}
+_VAPOUR = dict(IN_CRADLE, **IN_CRADLE_V2)
+_VAPOUR_BODY = dict(IN_CRADLE_BODY, **IN_CRADLE_V2)
 
 
 @register
@@ -397,7 +543,8 @@ class Cradle(dev_basic.Cradle):
             if b.thirst > FED_TO:
                 b.thirst = max(FED_TO, b.thirst - FEED * h)
             b.bone = min(1.0, b.bone_density() + BONE_UP * h)
-            drift(med, h, IN_CRADLE_BODY)
+            drift(med, h, _VAPOUR_BODY)
+            self._hear(hive, dev, med, dtc, now)
         else:
             ah.pop("deep_on", None)
             drift(med, h, OUT_BODY)
@@ -407,6 +554,22 @@ class Cradle(dev_basic.Cradle):
         st["pulse"] = (0.95 if ah.get("deep_on") else 0.55) if on else 0.15
         tell(H, dev, {"on": 0, "pulse": 0.1})
         return evs
+
+    def _hear(self, hive, dev, med, dtc, now):
+        """The bells in the haze: the pattern a Calling Carillon last rang on this deck (the ambient record's "bell") goes
+        on in her sleep for CALL_H after it - her knowing it (med.calls[pattern]) rises CALL_UP an hour of that; the
+        others she keeps.  A hive without a Carillon rings nothing."""
+        amb = ((hive or {}).get("eco") or {}).get("amb")
+        rec = amb[KS.deck_index(dev)] if isinstance(amb, list) and len(amb) == 3 else None
+        bell = rec.get("bell") if isinstance(rec, dict) else None
+        t = f_(bell.get("t"), None) if isinstance(bell, dict) else None
+        pat = bell.get("pat") if t is not None else None
+        if not isinstance(pat, str) or not pat:
+            return
+        dt = min(f_(now), t + CALL_H * GAME_HOUR) - max(f_(now) - max(0.0, f_(dtc)), t)
+        if dt > 0:
+            c = med.get("calls") if isinstance(med.get("calls"), dict) else {}
+            med["calls"] = dict(c, **{pat: round(min(1.0, f_(c.get(pat)) + CALL_UP * dt / GAME_HOUR), FINE)})
 
     def _mend(self, b, k):
         if k <= 0:
@@ -434,7 +597,11 @@ class Cradle(dev_basic.Cradle):
         med = sm_med(sm)
         since(dev, slot, nid, now)
         h = max(0.0, f_(dtc)) / GAME_HOUR
-        drift(med, h, IN_CRADLE if self.vapour(hive, dev) else OUT)
+        if self.vapour(hive, dev):
+            drift(med, h, _VAPOUR)
+            self._hear(hive, dev, med, dtc, now)
+        else:
+            drift(med, h, OUT)
         stamp(med, now)
 
     # -- the cradle itself -------------------------------------------------------------------------------------------
