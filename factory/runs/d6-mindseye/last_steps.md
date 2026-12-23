@@ -1,9 +1,7 @@
-# d6-mindseye: the last steps of the agent that had not finished (stage: repair 3; run wf_3fcb6b11-8ad; written 2026-12-23T13:17Z)
+# d6-mindseye: the last steps of the agent that had not finished (stage: repair 3; run wf_3fcb6b11-8ad; written 2026-12-23T13:19Z)
 
 ## agent a8ad15b485bd44564
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mindseye; sed -n 2755,3000p sentient/hollow/economy.py; sed -n 1015,1050p sentient/hollow/economy.py; sed -n 1210,1275p sentient/hollow/economy.py; grep -n "def rate\b" -A45 sentient/hollow/economy.py; sed -n 3655,3710p sentient/hollow/economy.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mindseye; grep -n "def records_made" -A75 tests/test_hollow_kind.py; grep -n "def what_it_eats" -A75 tests/test_hollow_kind.py; sed -n 1045,1080p sentient/hollow/growth.py; sed -n 1625,1690p sentient/hollow/alloc.py; grep -n '"tray"\|need_of\|makes_set\|kd.main' sentient/hollow/alloc.py | head -20
 - DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 225,330p $R/runs/devkit/demo/client/check.mjs; sed -n 120,240p $R/runs/devkit/demo/client/run.py; ls -t $R/out/d6-mindseye-rv3b $R/out/d6-mindseye $R/out/d6-mindseye/r2 | head -60; ls -t $R/runs/d6-mindseye/logs | head -20; grep -l "gallery" $R/runs/d6-mindseye/logs/* | tail -3; cat $R/runs/d6-mindseye/verify4/s2.py | head -5
 - GOT   tab = _tab(hive) /     if _modelled(hive, "haem"):                           # perfusion: the flesh devices and the vines drink haem /         for dev, sp in tab.perfd: /             if not dev.get("broken"): /                 if sp["slots"]: /                     n_end
 - GOT   1835:def records_made(r, names): / 1836-    """What is no amount (a census band, a known town, a voice) or comes by the event: something of that name is new in the / 1837-    hive's records after the day of it - else the kind's own checks have to count it.""" / 1838
@@ -89,3 +87,5 @@ M=[("none",None,"",""),
         return shown''','''        return shown'''),
 ("work() leaves st.tray",D,'
 - DID   Read:  | /tmp/claude-0/s/066931837401/scratchpad/d6-mindseye/mot.png
+- GOT   d6-mindseye mut rc=0 123s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye/logs/131705_27878_mut.log / # hrun d6-mindseye light 900 :: python3 -B /tmp/claude-0/s/066931837401/scratchpad/d6-mindseye/mut.py /home/user/sentient_npc_world
+- GOT   
