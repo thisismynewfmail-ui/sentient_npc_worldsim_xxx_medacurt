@@ -49,7 +49,6 @@ SILENT_K, LIFT_K, SONG_K = 0.35, 0.25, 0.25        # comfort lost without the hu
 TURN_HAND = 0.4                                    # she has pulled her hand away past this much of `turn`
 HAND_S, VOICE_S, WAIT_S = 6, 14, 10                # real seconds: the hand comes down, the voice is known, the hand waits
 VOICE_AGAIN_S, VOICE_AGAIN_REAL = 60.0, 75.0       # the voice strikes her again no sooner than this (clock s, real s)
-HUM_TAU = 6.0                                      # clock s in which the hum follows what it should be
 REED_BACK_H = 6.0                                  # game hours before another reed is grown into a robbed throat
 SONG_MIN = 0.35                                    # reeds set worse than this only whistle
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
@@ -345,9 +344,9 @@ class Consoler(Kind):
         else:
             st["vc"] = st["hand"] = 0
         want = 0.0 if not runs or pr.get("silent") else 0.1 if not nid else 0.75 if st["vc"] or f_(pr.get("song")) > 0 else 0.55
-        hum = f_(pr.get("hum"), f_(st.get("hum"), 0.1))
-        pr["hum"] = hum = want + (hum - want) * math.exp(-max(0.0, dtc) / HUM_TAU)
-        st["hum"] = round(hum, 2)
+        st["hum"] = want                                    # (the browser lets it swell and sink)
+        if "clue" not in st:                                # (the stops of its reeds stand right before anyone opens a panel)
+            P.ensure_clues(H, hive, dev)
         # a stop or a pithed throat, and what the player eased: a Wright's hand, unseen after a while
         self._unseen(H, hive, dev, now, dtc, "off_t", not runs and not dev.get("broken"), "clear", self.restart)
         eased = not nid and self.is_eased(dev)
@@ -413,9 +412,14 @@ class Consoler(Kind):
                 "listen": 0.1 + 0.35 * hum + 0.25 * c["Cu"] + 0.25 * c["curious"] + 0.2 * c["intellectual"] + 0.2 * voice * used,
                 "ask": 0.15 + 0.35 * c["outgoing"] + 0.25 * c["kind"] + 0.3 * met - 0.5 * F - 0.2 * c["Ag"]}
 
+    def _place(self, H, ah):
+        """The hive she is in, by its name (what her feelings are about)."""
+        got = H.devices.get(ah.get("dev"))
+        return (got[0] or {}).get("name") if got else None
+
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """The false comfort, both ways: warmth and the shame of it; pride and the cold of it."""
-        w, st, mode = n.d.get("hollow_where"), c.get("st") or {}, rt.get("cm")
+        w, st, mode = self._place(H, ah), c.get("st") or {}, rt.get("cm")
         if mode == "lean":
             n.mind.approach("contentment", 0.3, 0.02, None, "it is warm, and I am tired", w, now)
             n.mind.approach("shame", 0.15 + 0.3 * c["stub"], 0.015, None, "I leaned on the thing they made to keep me quiet", w, now)
