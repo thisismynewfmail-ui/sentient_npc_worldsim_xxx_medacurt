@@ -1366,7 +1366,6 @@ def sec_sig():
 
 
 # ====================================================================== sizes and costs
-@guarded
 def pass_ms(fn, limit):
     """What one call of fn costs, in ms of this thread's CPU time: the least of up to 25 averages of 40 calls (whatever else
     the shared machine does only ever adds to it), and no more of them once it is within its limit."""
@@ -1382,6 +1381,7 @@ def pass_ms(fn, limit):
     return best
 
 
+@guarded
 def sec_budget():
     r = Rig()
     conn = Conn("budget")
