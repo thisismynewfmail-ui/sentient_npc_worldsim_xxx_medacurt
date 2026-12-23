@@ -1609,12 +1609,28 @@ def well_stocked(bed):
     return bed
 
 
+def share_due(r, bed, res):
+    """How much of the row's rate is due now: 1, or what RATE = {res: fn(bed)} of the kind's file says - the design gives the number
+    times something of the hive ("0.125 lumen x flow")."""
+    f = (getattr(r.mod, "RATE", None) or {}).get(res)
+    return 1.0 if f is None else max(0.0, float(f(bed)))
+
+
 def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
     """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
-    a step (look(): called at each)."""
+    a step (look(): called at each).  Of a rate the design scales (share_due) what came is counted over the share that was due: a
+    machine that gives what is due reads the row's number."""
     acc = {} if acc is None else acc
-    out = [(0.0, {x: amount(bed, x, acc) for x in want})]
-    t0 = bed.now
+    scaled = [x for x in want if x in (getattr(r.mod, "RATE", None) or {})]
+
+    def count():
+        now = {x: amount(bed, x, acc) for x in want}
+        for x in scaled:
+            was = acc.setdefault("due:" + x, [now[x], now[x]])                  # [what came so far, that over its share]
+            was[:] = now[x], was[1] + (now[x] - was[0]) / max(1e-6, share_due(r, bed, x))
+            now[x] = was[1]
+        return now
+    out, t0 = [(0.0, count())], bed.now
     for dt in bed._walk(gh * GH, scale=scale, step=max(0.5, 0.5 * scale), every=max(1.0, 0.5 * scale)):
         for w in list(bed.women.values()):
             if not w.held and w.alive:
@@ -1627,7 +1643,7 @@ def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
             acc["power"] = acc.get("power", 0.0) + ECO.power_of(bed.H, bed.hive, bed.dev) * dt / GH
         if "heat" in want:
             acc["heat"] = acc.get("heat", 0.0) + float(bed.eco.get("heat_made") or 0.0) * dt / GH
-        out.append(((bed.now - t0) / GH, {x: amount(bed, x, acc) for x in want}))
+        out.append(((bed.now - t0) / GH, count()))
     return out
 
 
@@ -1749,8 +1765,9 @@ def ue(r):
         for res, e in sorted(want.items()):
             g, how = got[res]
             (u, of), said = times[res], own_units(bed, res)
-            text = "%s: %s a game hour%s; the row says %.4g x %d (%s)" % (
-                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of)
+            text = "%s: %s a game hour%s; the row says %.4g x %d (%s)%s" % (
+                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of,
+                "" if res not in (getattr(r.mod, "RATE", None) or {}) else ", counted over the share its RATE says is due (%.3g now)" % share_due(r, bed, res))
             good = g is not None and near(g, e, 0.02 * e + 1e-9)
             r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now%s%s" % (
                 "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0),

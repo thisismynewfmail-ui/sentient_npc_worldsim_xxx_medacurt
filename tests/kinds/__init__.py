@@ -426,10 +426,14 @@ class Her:
     # -- changing her
     def set(self, **kw):
         """Set her once: body fields, med fields, feelings, traits, or anything the kind keeps in her hold (ah).  A name that is
-        one of the kind's will flags is the flag; the feeling of the same name is feel_<name>."""
+        one of the kind's will flags is the flag; the feeling of the same name is feel_<name>.  What is pinned is held at the new
+        value from now on."""
         n = self.n
         b = self.body
         flags = self.bed.flags
+        held = self.bed.pins.get(self.nid)
+        if held and held is not kw:
+            held.update({k: v for k, v in kw.items() if k in held})
         for key, v in kw.items():
             if key == "blood_loss":
                 if b is not None:

@@ -179,13 +179,13 @@ def _keeps_a_garment(base):
     return {"on_enter": on_enter}
 
 
-def _spinner(f=lambda v: v):
-    """A loom that gives its silk to the ledger as a factory kind does (its tray, the belts); f: what becomes of what lies in
-    the tray after every beat, and nobody says so."""
+def _spinner(f=lambda v: v, share=1.0):
+    """A loom that gives its silk to the ledger as a factory kind does (its tray, the belts), this share of the row's rate; f: what
+    becomes of what lies in the tray after every beat, and nobody says so."""
     def make(base):
         def work(self, H, hive, dev, dtc, now):
             dev["st"]["on"] = True                          # (the switch: an old loom's says that somebody works at it)
-            LG.put(hive, "silk", ECO.made(H, hive, dev, "silk", dtc / GH), dev)
+            LG.put(hive, "silk", share * ECO.made(H, hive, dev, "silk", dtc / GH), dev)
             tray = dev.setdefault("tray", {})
             tray["silk"] = f(float(tray.get("silk") or 0.0))
             return True
@@ -474,6 +474,9 @@ CASES = [
     ("U-E", "loom", "the Wright who cuts its flask down spills half", r"^silk: .*off by -", {"methods": _flask(0.5), "row": dict(_SILK, chores=_cut_row),
         "whole": {"methods": _flask(), "row": dict(_SILK, chores=_cut_row)}}),
     ("U-E", "dynamo", "half the rate its row gives the whole string", r"power: .*off by -", {"methods": _string(0.5), "whole": {"methods": _string()}}),
+    ("U-E", "loom", "its file says that half of the rate is due, and it gives all of it", r"^silk: .*its RATE says .*off by \+", {
+        "methods": _spinner(), "row": _SILK, "file": _file(RATE={"silk": lambda bed: 0.5}),
+        "whole": {"methods": _spinner(share=0.5), "row": _SILK, "file": _file(RATE={"silk": lambda bed: 0.5})}}),
     ("U-E", "vine", "it drinks half of what its row says", r"of water a game hour.*off by", {"methods": lambda base: {
         "eco_units": lambda self, hive, dev, res, occ: 0.5 if res == "water" else 1.0}}),
     ("U-E", "loom", "a tenth of its rack is spilled as it is cut down", r"^haem: .*off by -", {"methods": _rack(0.9), "row": _HAEM,
@@ -531,6 +534,8 @@ SOUND = [
     ("U5", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
     ("U-E", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
     ("U-E", "loom", "it works an hour and rests a quarter, at the row's rate over a session", {"methods": _rests(1.0, 0.25), "row": _SILK}),
+    ("U-E", "loom", "it gives half while half is due, and its file says when", {"methods": _spinner(share=0.5), "row": _SILK, "file": _file(
+        RATE={"silk": lambda bed: 0.5})}),
     ("U-E", "loom", "a Wright brings its silk down", {"methods": _flask(), "row": dict(_SILK, chores=_cut_row)}),
     ("U-E", "dynamo", "its row gives the rate of the whole string", {"methods": _string()}),
     ("U-E", "loom", "its flasks stand in its own rack until a Wright cuts them down", {"methods": _rack(), "row": _HAEM}),
