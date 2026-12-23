@@ -188,25 +188,26 @@ const KIND = {
     // the two sleeves: a glass each (their matrices are written each frame), the bone on both and the filaments in both one draw each
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.06, 0.085, 0.1), uAlpha: 0.13 };
     v.glass = [0, 1].map(() => { const m = D._mesh(S.g.mhGlass, S.m.glassF, v.glassDv, near); m.renderOrder = 9; m.matrixAutoUpdate = false; m.frustumCulled = false; return m; });
-    v.cuff = D._inst(S.g.mhCuff, S.m.bone, dev.u, 2, near);
+    v.liveDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.21, uGrow: 0 };             // (the moving parts' own veins: they go down when it is stopped)
+    v.cuff = D._inst(S.g.mhCuff, S.m.bone, v.liveDv, 2, near);
     v.col = new THREE.Color(); setHex(v.col, '#c0f0ff'); v.hex = '';
     v.thrDv = { uColor: v.col, uI: 0.01 };
     v.thr = D._inst(S.g.mhThread, S.m.filament, v.thrDv, 2, v.grp, true);
     v.thr.renderOrder = 8; v.lit = [0.01, 0.01]; v.thr.instanceColor.array.fill(0.01);
     D._farGeo(v, v.thr, S.g.mhThreadFar);
     // the reel: two claw wheels and the crank's, one draw; what is wound on it and the spool in the cradle, another
-    v.wheel = D._inst(S.g.mhWheel, S.m.bone, dev.u, 3, near);
+    v.wheel = D._inst(S.g.mhWheel, S.m.bone, v.liveDv, 3, near);
     v.reelDv = { uColor: new THREE.Color(0.75, 0.94, 1), uI: 0.01 };
     v.wind = D._inst(S.g.mhWind, S.m.glow, v.reelDv, 2, v.grp, true); v.wind.renderOrder = 7; v.wind.instanceColor.array.fill(0.01);
     // what is strung (world space, near only): 0, 1 the threads to the reel; 2-5 the sleeves' tendons to the horns; 6, 7 loose turns
-    v.cord = D._flex(8, 8, 4, S.m.sinew, dev.u, v.att);
+    v.cord = D._flex(8, 8, 4, S.m.sinew, v.liveDv, v.att);
     v.taut = new THREE.Vector3(0, 1, 0); v.hang = new THREE.Vector3(0, 0.01, 0);
     v.p = [new THREE.Vector3(-HX, HY, HZ), new THREE.Vector3(HX, HY, HZ)];        // each sleeve's place and way, eased, device frame
     v.d = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)];
     v.h0 = [new THREE.Vector3(), new THREE.Vector3()]; v.h1 = new THREE.Vector3(); v.wp = new THREE.Vector3(); v.wd = new THREE.Vector3();
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.up = new THREE.Vector3(); v.q = new THREE.Quaternion(); v.M = new THREE.Matrix4();
     v.grip = new THREE.Vector3(0, -4.9, -0.3);
-    v.s = { act: 0.01, hold: 0.01, rec: 0.01, scr: 0.01, turn: 0.01, crank: 0.01, mv0: 0.01, mv1: 0.01, spin: 0.01, cup: 0.01, clk: 0.01 };
+    v.s = { act: 0.01, hold: 0.01, rec: 0.01, scr: 0.01, turn: 0.01, crank: 0.01, mv0: 0.01, mv1: 0.01, spin: 0.01, cup: 0.01, clk: 0.01, live: 0.99 };
     v.busy = false; v.seen = false; v.note = 0; v.heard = 0;
   },
 
@@ -215,7 +216,8 @@ const KIND = {
     const some = !!(dev.occ && dev.occ[0]) || !!e;
     if (dev.cfg.sleeve !== v.hex) { v.hex = dev.cfg.sleeve; setHex(v.col, v.hex, '#c0f0ff'); }
     // 1. is she being copied? (her own record says so when she is here: her hands may be spent, or she out cold)
-    v.busy = some && !st.rest && !st.fault && pw > 0.12 && !(h && h.wk === 0);
+    const on = st.on !== false;                                             // (absent: it has never been stopped)
+    v.busy = on && some && !st.rest && !st.fault && pw > 0.12 && !(h && h.wk === 0);
     const act = v.busy ? 1 : 0, fd = h && Number.isFinite(h.fd) ? h.fd : 1;
     s.act += (act - s.act) * (1 - Math.exp(-dt * 2.5));
     s.hold += (act - s.hold) * (1 - Math.exp(-dt * 3.5));
@@ -224,9 +226,13 @@ const KIND = {
     s.scr += ((st.scr ? 1 : 0) - s.scr) * (1 - Math.exp(-dt * 1.2));
     s.spin += (s.act * pw * (0.35 + 0.65 * fd) - s.spin) * (1 - Math.exp(-dt * 1.4));
     s.turn = (s.turn + s.spin * 1.5 * dt) % TAU;
-    s.clk = (s.clk + dt) % 1000;
+    if (on) s.clk = (s.clk + dt) % 1000;
     if (h && h.sp !== undefined) s.cup += ((h.sp ? 1 : 0) - s.cup) * (1 - Math.exp(-dt * 2));
-    pulseStep(dev, 0.12, f);
+    const run = on ? (dev.pw > 0.2 ? 1 : dev.pw * 5) : 0;
+    s.live += (run - s.live) * (1 - Math.exp(-dt * 2));
+    const lit = (0.25 + 0.75 * s.live) * dev.glowK;
+    if (on) pulseStep(dev, 0.12, f);
+    g = 0.4 * lit - v.liveDv.uGlowI; v.liveDv.uGlowI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     // 2. the sleeves: round her forearms where they are (near), at her hands' home (far), or drawn back and tipped up, waiting
     const m = f.full && e ? D._model(e) : null, breath = 0.006 * Math.sin(dev.ph);
     for (let i = 0; i < 2; i++) {
@@ -265,14 +271,14 @@ const KIND = {
     }
     v.seen = !!(m && v.busy);
     v.thr.instanceMatrix.needsUpdate = true; v.thr.instanceColor.needsUpdate = true;
-    g = 1.05 * dev.glowK - v.thrDv.uI; v.thrDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
+    g = 1.05 * lit - v.thrDv.uI; v.thrDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     // 3. what is wound on the reel, and the finished spool in the cradle: light held on a dark bobbin. Spoiled, it sags and greys
     const na = v.wind.instanceMatrix.array, nc = v.wind.instanceColor.array, r = 0.04 + 0.088 * s.rec, c = s.cup > 0.001 ? s.cup : 0.001;
     P.a = -s.turn; P.x = 0; P.y = REEL[1]; P.z = REEL[2]; P.sx = REEL_W * (0.94 - 0.1 * s.scr); P.ry = r * (1 + 0.1 * s.scr); P.rz = r * (1 - 0.14 * s.scr); spinAt(na, 0);
     P.x = CUP[0]; P.y = CUP[1]; P.z = CUP[2]; P.a = 0.4; P.sx = 0.075 * c; P.ry = 0.055 * c; P.rz = 0.055 * c; spinAt(na, 1);
     const gy = 0.85 * s.scr, rc = v.reelDv.uColor, vc = v.col;
     rc.r = vc.r + (GREY.r - vc.r) * gy; rc.g = vc.g + (GREY.g - vc.g) * gy; rc.b = vc.b + (GREY.b - vc.b) * gy;
-    g = (0.12 + 0.88 * dev.glowK) * 0.62 - v.reelDv.uI; v.reelDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
+    g = (0.12 * s.live + 0.88 * lit) * 0.62 - v.reelDv.uI; v.reelDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     for (let i = 0; i < 2; i++) {
       const want = i ? c * 0.8 : (0.35 + 0.35 * s.act + 0.3 * s.rec) * (1 - 0.6 * s.scr);
       let n = want - nc[i * 3]; n = nc[i * 3] + (n > STEP ? STEP : n < -STEP ? -STEP : n);
