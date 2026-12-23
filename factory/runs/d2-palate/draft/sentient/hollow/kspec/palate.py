@@ -16,7 +16,7 @@ ROW = dict(
     eats={"food": 4.0, "water": 0.05},
     stores={"salt": 6.0, "gel": 10.0}, heat=0.0, mult=("heat",), tray={"gel": 4, "salt": 10},
     # bt: how far the batch in the crop is, home: it tastes of a town, cup: held out to her, gel: how full the gel tray is,
-    # sour: the crop's valves turned, clue: the order its glyphs pulse in
+    # sour: the crop's valves turned ; clue: the order its glyphs pulse in (the panel engine writes it)
     st={"bt": 0.1, "home": 0, "cup": 0, "gel": 0.1, "sour": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0, "min_h": 0.5},
@@ -24,7 +24,7 @@ ROW = dict(
     exit=[([["body.nausea", ">=", 0.4]], ("shelfward",), "sated")],
     stops=[[["body.nausea", ">", 0.4]]],
     fit={"apt": (("skill.cooking", 0.5), ("low.study.home", 0.5))},
-    med={"body.nausea": {"in": 0.05, "cap": 0.4}, "hush": {"in": 0.04, "cap": 0.6}},
+    med={"body.nausea": {"in": 0.05, "cap": 0.4}, "hush": {"in": 0.0, "cap": 0.6}},
     body={"fed": True, "warmth": 1.0, "exertion": 0.02, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "reclined"},

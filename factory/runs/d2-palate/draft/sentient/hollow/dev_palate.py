@@ -26,7 +26,7 @@ from . import logistics as LG
 from . import panel as P
 from .dev_basic import from_spec
 from .dev_cradle import every, f_, med_of, sm_med, shown
-from .devices import Kind, hive_hand, register
+from .devices import DIRS, Kind, hive_hand, register, yaw_of
 from .panel import Alarm, ArgSpec, Cos, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -49,6 +49,7 @@ HUSH_BATCH, HUSH_CAP = 0.02, 0.6
 HOME_MIN = 0.1              # the least of a town's flavour that can be tasted
 CUP = (0.1, 0.35)           # the stretch of a batch in which the cup is held out
 GOLD = 0.6180339887
+SEAT_H, SEAT_FWD = 0.55, 0.08   # the couch: its height, and how far before the block's own back (kind_palate.js SEAT)
 CUP_REAL, HOME_REAL, FOUL_REAL = 45.0, 90.0, 60.0           # real seconds between two words of the same kind
 FED_MOUTH = 0.004           # gel_q for each nutrition point of a stranger's fresh food
 FRESH = {"q": 0.0, "pts": PTS0, "foul": 0.0, "b": 0, "bt": 0.0, "run": 0.0, "notes": "", "home": None, "nau": 0.0,
@@ -93,7 +94,12 @@ class Palate(Kind):
 
     # ------------------------------------------------------------------------------------------------ its records
     def st0(self, dev):
-        return {"bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0}
+        return {"bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0, "clue": 0}
+
+    def body_at(self, dev, slot, n=None):
+        a, f = dev["a"], int(dev.get("f", 0)) & 3
+        dx, dz = DIRS[f]
+        return [a[0] + 0.5 + dx * SEAT_FWD, a[1] + SEAT_H, a[2] + 0.5 + dz * SEAT_FWD], yaw_of(f)
 
     def look(self, dev):
         """The process for reading (a copy with the defaults: the panel never writes)."""
@@ -120,15 +126,16 @@ class Palate(Kind):
         water = clamp(f_((dev.get("sat") or {}).get("water"), 1.0))
         return clamp(water * ECO.power_factor(hive, dev) * f_(dev.get("mx"), 1.0), 0.0, 1.4)
 
-    def swallow(self, dev, n, pts, foul):
-        """n items into the queue, their points and their state mixed into what lies there.  Returns what went in."""
+    def swallow(self, dev, n, pts, foul, ate=0.0):
+        """n items into the queue, their points and their state mixed into what lies there, `ate` of it all digested over
+        the same hours.  Returns what went in."""
         p = self.pr(dev)
         q = max(0.0, f_(p["q"]))
-        n = max(0.0, min(n, Q_MAX - q))
+        n = max(0.0, min(n, Q_MAX - q + ate))
         if n > 0:
             p["pts"] = (f_(p["pts"], PTS0) * q + pts * n) / (q + n)
             p["foul"] = (f_(p["foul"]) * q + foul * n) / (q + n)
-            p["q"] = q + n
+        p["q"] = max(0.0, q + n - ate)
         return n
 
     def work(self, H, hive, dev, dtc, now):
@@ -138,20 +145,25 @@ class Palate(Kind):
         h = dtc / GH
         pace = self.pace(hive, dev)
         pts, foul, names = larder(hive)
-        if not dev.get("broken"):                       # (what the ledger gave it since the last look)
-            came = f_((dev.get("pend") or {}).get("food")) * clamp(f_((dev.get("sat") or {}).get("food"), 1.0)) * h
-            self.swallow(dev, came, pts, foul)
-        ate = min(p["q"], FOOD_H * pace * h)
-        p["q"] = max(0.0, p["q"] - ate)
+        held = bool((dev.get("occ") or [None])[0])
+        came = 0.0
+        if not dev.get("broken"):                       # what the ledger gave it over these hours (before it ever asked: the row's own)
+            ask = (dev.get("pend") or {}).get("food")
+            came = (FOOD_H if held else 0.0) if ask is None else f_(ask)
+            came *= clamp(f_((dev.get("sat") or {}).get("food"), 1.0)) * h
+        ate = min(max(0.0, f_(p["q"])) + came, FOOD_H * pace * h)
+        self.swallow(dev, came, pts, foul, ate)         # (it comes in while it is digested: one long step is many short ones)
         p["run"] = clamp(ate / (FOOD_H * h), 0.0, 1.4)
         belts = clamp(f_((hive["eco"].get("line") or {}).get("torque"), 1.0) / 0.3)    # (slow belts: the Drones carry the rest)
         room = clamp((Q_MAX - p["q"]) / 2.0)
         dev["pend"] = {"food": round(FOOD_H * pace * (0.4 + 0.6 * belts) * room, 6)}
-        held = bool((dev.get("occ") or [None])[0])
+        for res, n in sorted((p.pop("owe", None) or {}).items()):       # what her hours in the fold added (taste, bg)
+            LG.put(hive, res, f_(n), dev)
+        p["last"] = [round(h, 6), round(ate / h * p["pts"], 6)]
         if ate > 0:
             q = ECO.study(hive, "gel_q")
             LG.put(hive, "gel", ate * p["pts"] * GEL_PT * (1.0 + GEL_Q * q), dev)
-            LG.put(hive, "salt", SALT_H * h * min(1.0, p["run"]) * (1.0 if held else NO_TASTER) + SALT_ITEM * ate, dev)
+            LG.put(hive, "salt", SALT_H * h * min(1.0, p["run"]) * NO_TASTER + SALT_ITEM * ate, dev)
             p["bt"] = f_(p["bt"]) + ate / BATCH
             if p["bt"] >= 1.0:
                 k = int(p["bt"])
@@ -205,6 +217,7 @@ class Palate(Kind):
         """THE rule of the cup over h game hours, for the watched and the unwatched alike."""
         p, st = self.pr(dev), dev["st"]
         run, nau = min(1.0, p["run"]), f_(p["nau"])
+        self.owe(p, "salt", SALT_H * h * run * (1.0 - NO_TASTER))
         on = self.offers(dev, now) and run > 0
         if on:
             ECO.learn(hive, "gel_q", Q_GAIN * h * run * (1.0 - REFUSE_Q * refuse) * (1.0 - FEIGN_Q * feign))
@@ -224,6 +237,13 @@ class Palate(Kind):
             p["sick"] = True
         elif nau < NAUSEA_BACK:
             p["sick"] = False
+
+    @staticmethod
+    def owe(p, res, n):
+        """What her own hours add to the gut's work: the next beat of the machine puts it."""
+        if n > 0:
+            o = p.setdefault("owe", {})
+            o[res] = f_(o.get(res)) + n
 
     def hush_h(self, H, hive, dev, ahead=0.0):
         """What home in the cup hushes her a game hour (ahead: at the flavour it may have reached by then)."""
@@ -275,7 +295,10 @@ class Palate(Kind):
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         refuse, feign = self.wills(None)
-        self.taste(H, hive, dev, sm_med(sm), dtc / GH, refuse, feign, now)
+        h, q0 = dtc / GH, ECO.study(hive, "gel_q")
+        self.taste(H, hive, dev, sm_med(sm), h, refuse, feign, now)
+        long, points = self.look(dev).get("last") or (0.0, 0.0)         # (the beat just worked used the quality it began with)
+        self.owe(self.pr(dev), "gel", points * GEL_PT * GEL_Q * (ECO.study(hive, "gel_q") - q0) * max(0.0, long - h / 2.0))
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         super().catch_up(H, hive, dev, slot, n, ah, dtc, now)
@@ -351,10 +374,6 @@ class Palate(Kind):
         crop = 0.0 if p["shut"] else 1.0
         return {"nausea": crop * min(NAUSEA_STOP, NAUSEA_H * h * (1.0 + p["foul"])),
                 "hush": crop * self.hush_h(H, hive, dev, HOME_GAIN * h) * h}
-
-    def snap(self, H, dev, slot, n, ah):
-        st = dev.get("st") or {}
-        return {"cup": 1 if st.get("cup") else 0, "u": 1.0 if st.get("home") else 0.0}
 
     def lamp(self, H, hive, dev):
         return "resting" if self.look(dev)["sick"] else None
@@ -461,7 +480,7 @@ class Palate(Kind):
             return "Your pack is full."
         if not ECO.take_loot(H, hive, dev, "take:home_gel:1", by).get("ok"):
             return "It makes no home flavour."
-        return P.Done("It smells of her mother's kitchen.", items=[item])
+        return P.Done("It smells of her own kitchen.", items=[item])
 
     # ================================================================================================ the table
     controls = P.Controls(

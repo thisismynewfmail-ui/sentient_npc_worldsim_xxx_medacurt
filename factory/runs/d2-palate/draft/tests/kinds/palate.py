@@ -1,0 +1,92 @@
+"""Palate (block 511): what is this kind's alone - the gel an item gives by its own nutrition, the salt crust with and
+without a taster, the cup that goes away from a queasy woman and never comes nearer than 0.04 m, the home flavour and the
+lock that sours it."""
+import re
+
+
+def _made(ctx, held, study=0.0, secs=100.0):
+    """(items digested, gel, salt) over secs, no mind."""
+    bed = ctx.bed(mind=False)
+    if held:
+        bed.put("rested")
+    bed.eco["study"]["gel_q"] = study
+    bed.run(50.0)                                       # (the queue fills)
+    p = bed.dev["proc"]
+    salt = lambda: bed.made("salt") + float((bed.dev.get("tray") or {}).get("salt") or 0.0)      # noqa: E731
+    a = (2.0 * (p["b"] + p["bt"]), bed.made("gel"), salt(), bed.eco["study"]["gel_q"])
+    bed.run(secs)
+    p = bed.dev["proc"]
+    return (2.0 * (p["b"] + p["bt"]) - a[0], bed.made("gel") - a[1], salt() - a[2],
+            (a[3] + bed.eco["study"]["gel_q"]) / 2.0, p["pts"])
+
+
+def checks(ctx):
+    from sentient.hollow import dev_palate as M
+    # ---- the ledger: by the item, not by the hour
+    for held in (True, False):
+        ate, gel, salt, q, pts = _made(ctx, held)
+        who = "with a taster" if held else "with nobody in the fold"
+        ctx.near("items digested in two game hours " + who, ate, 8.0)
+        ctx.near("gel of those items at 0.04 a nutrition point " + who, gel, ate * pts * 0.04 * (1.0 + 0.5 * q))
+        ctx.near("salt crust " + who, salt, 2.0 * 0.03 * (1.0 if held else 0.5) + 0.03 * ate)
+    ate, gel, _, q, pts = _made(ctx, False, study=0.8)
+    ctx.near("gel at a quality of 0.8", gel, ate * pts * 0.04 * (1.0 + 0.5 * q))
+
+    # ---- the cup: withdrawn at 0.4, back under 0.3, and never while she is failing or it was sent away
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(20.0)
+    k, dev = bed.k, bed.dev
+    ctx.check(k.offers(dev, bed.now), "the cup is offered to a woman who is well")
+    dev["proc"]["nau"] = her.body.nausea = 0.4
+    bed.run(2.0)
+    ctx.check(dev["proc"]["sick"] and not k.offers(dev, bed.now) and not dev["st"]["cup"], "at a nausea of 0.4 the cup goes away by itself")
+    high = her.body.nausea
+    bed.run(10.0)
+    ctx.check(her.body.nausea < high, "her stomach settles while it is away (%.2f -> %.2f)" % (high, her.body.nausea))
+    bed.run(30.0)
+    ctx.check(not dev["proc"]["sick"], "it comes round again once she is under 0.3")
+    got = bed.act("cup")
+    q0 = bed.eco["study"]["gel_q"]
+    bed.run(50.0)
+    ctx.check(got.ok and not dev["st"]["cup"] and bed.eco["study"]["gel_q"] <= q0,
+              "the player's hand sends it away for the whole session, and the gut learns nothing more from her")
+
+    # ---- the taste of home, and the order lock that sours it
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    town = k.town_of(bed.H, bed.dev)
+    if town is None:
+        her.n.d["town"] = town = "t1"
+    bed.eco["study"]["home"] = {town: 1.0}
+    seen = 0
+    for _ in range(10):
+        bed.run(25.0)
+        seen += bed.dev["st"]["home"]
+    ctx.check(5 <= seen <= 10, "a gut that knows her town well makes most batches taste of it (%d of 10)" % seen)
+    ctx.check(0.0 < her.med["hush"] <= 0.6, "it hushes her, under its cap (%.3f)" % her.med["hush"])
+    ctx.check(bed.act("valves", arg=[0, 1, 2]).code == "not offered" or not bed.dev["st"]["sour"], "the valves do not turn while the crop is open")
+    ctx.check(bed.act("crop").ok and bed.dev["proc"]["shut"], "the crop valve closes")
+    order = (bed.dev["st"].get("clue") or {}).get("sour")
+    ctx.check(isinstance(order, (list, tuple)) and sorted(order) == [0, 1, 2], "the lock's clue is an order of three (%r)" % (order,))
+    if order:
+        bad = bed.act("valves", arg=list(reversed(order)))
+        ctx.check(not bed.dev["st"]["sour"], "the wrong order turns nothing (%s)" % bad.text)
+        gel0 = bed.made("gel")
+        ctx.check(bed.act("valves", arg=list(order)).ok and bed.dev["st"]["sour"] == 1 and not bed.dev["st"]["home"], "the right one sours the homecoming")
+        bed.run(50.0)
+        ctx.check(bed.made("gel") - gel0 > 0.5 and not bed.dev["st"]["home"], "the gel still comes, and tastes of nobody's home")
+    ctx.check(bed.do("service") and not bed.dev["st"]["sour"] and not bed.dev["proc"]["shut"], "a Wright puts the crop back as it was")
+
+    # ---- she sits where the model has its seat
+    js = ctx.js("kind")
+    s = [float(v) for v in re.search(r"const SEAT = \[([^\]]+)\]", js).group(1).split(",")]
+    ctx.check(s == [0.0, M.SEAT_H, -M.SEAT_FWD], "her place on the server is the model's seat %s" % (s,))
+    air = float(re.search(r"CUP_AIR = ([\d.]+)", js).group(1))
+    ctx.check(air >= 0.04, "the cup is held no nearer than %.2f m" % air)
+    return ctx.results
+
+
+def world(ctx, w):
+    st = w.dev.get("st") or {}
+    ctx.check(set(st) >= {"bt", "home", "cup", "gel", "sour"}, "the fold publishes its state in the real hive")
