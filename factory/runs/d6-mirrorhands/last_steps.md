@@ -1,18 +1,7 @@
-# d6-mirrorhands: the last steps of the agent that had not finished (stage: repair 1; run wf_7b58ec9d-a66; written 2026-12-23T13:04Z)
+# d6-mirrorhands: the last steps of the agent that had not finished (stage: repair 1; run wf_7b58ec9d-a66; written 2026-12-23T13:17Z)
 
 ## agent a849dff396f7effc5
 
-- SAID  Now the verifier's own probes on the repaired tree.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mirrorhands; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; V=$F/runs/d6-mirrorhands/verify; H="$F/plan/bin/hrun d6-mirrorhands"
-for i in 1 2 3 6; do echo "##### probe$i"; $H light 100 $V/probe$i.py >/dev/null 2>&1; cut -c1-260 $(ls -t $F/runs/d6-mirrorhands/logs/*probe$i.log | head -1) | head -75; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mirrorhands; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; V=$F/runs/d6-mirrorhands/verify; H="$F/plan/bin/hrun d6-mirrorhands"
-R=/tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep; rm -rf $R/mut; mkdir $R/mut; git archive HEAD | tar x -C $R/mut
-cat > $R/muts.sh <<'EOF'
-m(){ bash /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/mut.sh "$@"; }
-D=sentient/hollow/dev_mirrorhands.py; K=web/js/hollow/kind_mirrorhands.js; P=web/js/hollow/pose_mirrorhands.js
-m "none" $D "SPOOL_H" "SPOOL_H"
-m "1 rest dropped in work" $D 't, guard = now - dtc, 0' '[w["p"].update(off=None) 
-- GOT   ##### probe1 / # hrun d6-mirrorhands light 100 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/verify/probe1.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mirrorhands  root /home/user/sentient_np
 - GOT   # hrun d6-mirrorhands light 580 :: bash /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/muts.sh / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mirrorhands  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/workt
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mirrorhands; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep
 cat > $R/fitp.py <<'EOF'
@@ -87,3 +76,14 @@ grep -rn "Lines\b" sentient/hollow/panel*.py sentient/hollow/econ_panel*.py 2>/d
 - GOT   sentient/hollow/panel.py:123:VEINS = ("haem", "plasma", "silk", "ichor", "heat", "sap", "water", "pneuma", "nerve", "power", "torque", "calm") / 2120:            H.devices.power_fail(hive, devs) / 900 tests/test_hollow_devices.py :: d6-mirrorhands test_hollow_devi
 - GOT   Monitor started (task bs887tdrf, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - DID   Bash:  | until grep -q "ACC DONE" /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/acc2.out; do read -t 5 < <(:) ; sleep 2 & wait $!; done & P=$!; for i in $(seq 1 290); do kill -0 $P 2>/dev/null || break; sleep 2 & wait $!; done; tail -5 /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/acc2.out | cut -c1-200; kill $P 2>/dev/null; cat /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/fit2.out
+- GOT   [2]+  Done                    sleep 2 / [2]+  Done                    sleep 2 / [2]+  Done                    sleep 2 / [2]+  Done                    sleep 2 / [2]+  Done                    sleep 2 / [2]+  Done                    sleep 2 / [2]+  Done                    sl
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+cat > needs.md <<'EOF'
+# d6-mirrorhands: needs (faults in files of others; none edited). State: repair round 1, factory-next d219a82a merged
+
+**For everyone**
+- A number passed to a function that V8 does not inline is boxed, and so is one it returns (`glowStep`, `c01`, `Color.lerp`, a `dt` argument): 16 bytes a call. Write it out, or pass the record.
+- A node check that runs person.js is not repeatable by itself: her fidgets and blinks use Math.random. Seed it from `ctx.seed` (tests/kinds/mirrorhands.py, first lines of FIT).
+- The scratchpad's top folder is shared (LESSON
+- DID   Bash:  | timeout 585 bash -c 'until grep -q "ACC DONE" /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/acc2.out; do sleep 3; done'; tail -6 /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/acc2.out|cut -c1-150;  cat /tmp/claude-0/s/225170488610/scratchpad/d6-mirrorhands/rep/fit2.out
+- GOT   1200 tests/test_hollow_controls_fuzz.py --kinds mirrorhands :: d6-mirrorhands test_hollow_controls_fuzz rc=0 46s fails=0 log=/tmp/claude-0/s/700943689 / 1800 tests/test_hollow_cantor2.py :: d6-mirrorhands test_hollow_cantor2 rc=0 21s fails=0 log=/tmp/claude-0/s/
