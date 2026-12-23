@@ -355,7 +355,7 @@ function whiskers(D, dev, v, f) {
 const pad = (c, r, a, q, y = 0) => sac({ r, seg: 14, ring: 8, stalk: 0, sq: [0.35, 0.45], q }).rotateX(a).rotateY(y).translate(c[0], c[1], c[2]);
 const SHOWN = ['iron_hoe', 'iron_shovel', 'iron_pickaxe', 'compass'];
 const KIND = {
-  tier: 'standard', at: [0, 1.3, -0.7], far: true,
+  tier: 'standard', at: [0, 1.3, -0.7], far: true, ownGlow: true,
   seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye', palette: SLATE,
   standin: { on: 'engaged', off: 'doze', mix: [['endure', 0.2]] },
   demo: { st: { on: 1, des: 0.84, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [1, 0, 2] } },
