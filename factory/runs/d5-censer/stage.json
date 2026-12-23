@@ -1,0 +1,86 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-censer",
+   "title": "WP-D5.1 `censer` - Lull Censer",
+   "device": "censer",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-censer",
+ "run": "wf_138adb89-00d",
+ "started": "2026-12-23T09:39:11.422Z",
+ "now": "re-verify 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a81ec22eb363631cc",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a1ab8beb7eefb253f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a3e9a1d91fa2ed330",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "aff2d3f555c777f31",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "aa0bcee9d45ec5dbd",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a970ef531095bf36c",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a596bcb3ddb08316d",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-censer",
+ "head": "b78790c6d6ac72d65d6b226d0ea0ae40e68f2e0a",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:37Z"
+}
