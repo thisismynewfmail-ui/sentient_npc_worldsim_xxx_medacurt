@@ -11,9 +11,16 @@ goes through the real door (devices.Devices.on_message).
   fuse       a fuse that drops back because somebody sat down says so in the device's log
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
-  locks      the browser counts down a lock's own tries
+  locks      the browser counts down a lock's own tries, and says why nobody can work it
+  tone       a rested woman is never shown worse than steady; asleep, unheard; a lock's glow
+  rows       a kind's table does not write into the registry's row
+  many       more choices than one row of chips, on keys of the kind's own
+  ticks      the fuzz's clock reaches every woman, not every other one
+  rekey      a kind's own work() re-keys its lock: the open panel hears the new clue
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
+  gate       the per-kind gate fails a KindSpec row that lacks what its table has, a way out or a dial never offered, and
+             asks a filled hive only while somebody is in it
   writes     the per-kind gate names a hook (vals, when, exposure, exit_t, lamp, a source) that writes
   fields     no field of a table is silently ignored: what nobody reads is refused by name or does something
 
@@ -480,6 +487,198 @@ console.log(JSON.stringify(out2));
     check(ok and "seizes" not in said["set"][0], "the browser: one try, five, the usual three; an align lock never seizes (%s)" % said)
 
 
+    # a place with nobody, and a lock whose verb is refused: no live control, and the reason in its words
+    said = KG.in_page([m], """
+const g = makeGame(), Pn = openP(g, F[0]), out2 = {};
+frames(Pn, 3);
+for (const l of ['one', 'five', 'usual', 'set']) {
+  const w = Pn.widgets['lk.' + l], n0 = g.sent.length;
+  live(Pn, { ['lk.' + l]: { st: 'none', tries: 0, until: 0, clue: null, t0: null, why: 'Nobody is held there.' } });
+  frames(Pn, 3);
+  const b = w.el.querySelector('.hv-lsubmit');
+  b.click();
+  out2[l] = [w.el.textContent.includes('Nobody is held there.'), b.disabled === true, g.sent.length - n0];
+}
+closeAll();
+console.log(JSON.stringify(out2));
+""")
+    check(isinstance(said, dict) and all(x == [True, True, 0] for x in said.values()),
+          "the browser: a lock nobody can work now says why, and its key is dead (%s)" % (said,))
+
+
+# ====================================================================== 9. a lock re-keyed by its kind
+def sec_rekey():
+    print("-- rekey: from a kind's own work()", flush=True)
+    hits = []
+
+    def work(self, H, hive, dev, *a, **kw):
+        hits.append(P.rekey(H, hive, dev, "drum"))
+
+    kind("tk_reel", P.Controls(verbs=[Verb("open", "sabotage", label="Open", do=lambda *x: None)],
+                               locks=[Lock("drum", "match", verb="open", tab="tamper")]), work=work)
+    W = World("tk_reel")
+    lk, D = P.compiled("tk_reel").locks["drum"], W.H.devices
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    last, told, dead = P.lock_answer(W.hive, W.dev, lk), 0, 0
+    for i in range(12):
+        n0 = len(W.H.s.sent)
+        DV.KINDS["tk_reel"].work(W.H, W.hive, W.dev)
+        now = P.lock_answer(W.hive, W.dev, lk)
+        P.on_push(D, W.dev)
+        got = [x["vals"]["lk.drum"] for _c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_live" and "lk.drum" in x["vals"]]
+        told += bool(got) and got[-1]["clue"] == now == W.dev["st"]["clue"]["drum"]
+        dead += W.act("open", arg=last).get("code") == ("ok" if now == last else "wrong")
+        last = now
+    check(hits == list(range(1, 13)), "twelve new rounds: epoch + 1 each time (%s)" % hits)
+    check(told == 12 and dead == 12, "an open panel and the device show the new clue each time (%d), the old answer is wrong (%d)" % (told, dead))
+    check(W.act("open", arg=last).get("code") == "ok", "... and the new clue's answer opens it")
+    DV.KINDS["tk_reel"].work(W.H, W.hive, W.dev)
+    check(not P.lock_is_open(W.H, W.dev, "drum"), "... until the next round, which shuts it")
+
+
+# ====================================================================== 16, 23. her tone, and the machine's pace
+def sec_tone():
+    print("-- tone: the card says how she is, the gauge how hard the machine works", flush=True)
+    working = {"pressing": True, "collecting": True}
+    bad = {}
+    for k in sorted(PM.IN):
+        for x in (None, {n: v for n, v in working.items() if n in PM.IN[k]}):
+            b = PM.band("load", PM.pace(k, x))
+            if b is None or b[0] > 0 or b[1] not in ("Idle", "Light", "Steady"):
+                bad[k] = (PM.pace(k, x), b)
+    check(not bad, "every kind of the registry at the hive's ordinary pace, a rested woman: steady or less (%s)" % bad)
+    check(PM.band("load", PM.pace("stepmill", {"rate": 2.0})) == (2, "At the limit") and PM.pace("stepmill", {"drum": 0.4}) == 0.2,
+          "... twice the pace is the limit, a dial turned down shows")
+    check(all(t < 3 for _u, t, _w in PM.BANDS["load"]), "the load is never red: red is hers alone")
+    # a kind's own reading called temp is not hers
+    kind("tk_tone", P.Controls(verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")],
+                               slotmap={"layout": "row6", "names": ["Couch 1", "Couch 2"]}), slots=2)
+    was = DV.KINDS.get("thorn")
+    cls = type("K_thorn", (DV.Kind,), dict(kind="thorn", slots=1, holds=True, label="Bath", describe="A test kind.",
+                                          vals=lambda self, *a: {"temp": 41.0, "hunger": 1.0}, controls=P.Controls(
+        verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")])))
+    C = P.compile_controls(cls)
+    W = World("tk_tone")
+    n = W.H.s.npcs.active[W.dev["occ"][0]]
+    c = P.Ctx(W.H, W.hive, W.dev, cls(), C, 0, W.H.devices)
+    check(DV.KINDS.get("thorn") is was and c.tollx()["temp"] == n.body.temp, "the bath's 41 degrees are not her fever (%s)" % c.tollx()["temp"])
+
+    def tone():
+        S = P.struct(P.compiled("tk_tone"), 2, None)
+        c = P.Ctx(W.H, W.hive, W.dev, DV.KINDS["tk_tone"], P.compiled("tk_tone"), 0, W.H.devices)
+        return P._values(c, S, "held")["slots"][0]["tone"]
+    b, got = n.body, {}
+    b.energy, b.thirst, b.hunger, b.blood, n.mind.stress = 0.9, 0.0, 0.0, b.blood_max, 0.0
+    got["rested"] = tone()
+    b.pain = 1.0
+    got["in pain"] = tone()
+    b.pain, b.temp = 0.0, 34.8
+    got["cold, past the soft mark"] = tone()
+    b.temp = 33.9
+    got["cold, past the hard mark"] = tone()
+    b.temp = 37.0
+    check(got == {"rested": 0, "in pain": 2, "cold, past the soft mark": 2, "cold, past the hard mark": 3},
+          "her card: red only near the floor (%s)" % got)
+    # asleep: by her mode as captive_mind sets it (the mind's own cm, the hold.m shown), and a tired woman is the one who sleeps
+    from sentient.hollow import captive_mind as CM
+    kd, rt, got = "tk_tone", W.H.devices._rt(n, W.H.now()), {}
+    CM.KSPEC[(kd, "nap")] = ("doze", 0.0, 0.6, 0.0, None, None, None)        # (a kind's own sleeping mode, as the Somnarium's)
+    CM.KSPEC[(kd, "lie")] = ("doze", 0.0, 0.55, 0.3, None, None, None)       # (lies like a sleeper with her eyes open, as the Shelf Ward's)
+    try:
+        for m in ("doze", "dream", "nap", "lie", "endure", "limp"):
+            rt["cm"], rt["mode"] = m, CM._hm(kd, m)
+            for word, energy, thirst, pain in (("rested", 0.9, 0.0, 0.0), ("tired", 0.44, 0.0, 0.0), ("thirsty", 0.9, 0.35, 0.0), ("in pain", 0.9, 0.0, 1.0)):
+                b.energy, b.thirst, b.pain = energy, thirst, pain
+                got.setdefault(m, []).append(tone())
+    finally:
+        del CM.KSPEC[(kd, "nap")], CM.KSPEC[(kd, "lie")]
+        b.energy, b.thirst, b.pain, rt["cm"], rt["mode"] = 0.9, 0.0, 0.0, None, None
+    want = {m: [4, 4, 4, 2] if m in ("doze", "dream", "nap") else [0, 1, 1, 2] for m in got}
+    check(got == want, "her card: a sleeper reads asleep, rested, tired or thirsty, never over a pain; the waking do not (%s)" % got)
+    m = P.spec(W.H, W.hive, W.dev, W.conn, 0, "held", W.H.devices)
+    said = KG.in_page([m], """
+const g = makeGame(), Pn = openP(g, F[0]), w = Pn.widgets.slots;
+const card = (tone) => ({ name: 'Ada Moss', tone, f: {}, fail: null, town: null, kin: [] });
+const W3 = await import(process.argv[2] + '/js/hollow/widgets.js');
+const before = W3.lockGlow(0.7) === null || Number.isFinite(W3.lockGlow(0.7));
+w.set([card(4), card(5)]); frames(Pn, 2);
+const txt = [...w.el.querySelectorAll('.hv-place')].map((x) => x.textContent);
+Pn.onLive({ pos: Pn.pos, sig: Pn.sig, focus: 0, tab: 'held', v: 9, rt: Pn.rtNow(), vals: {} });
+const glow = W3.lockGlow(0.7), rt = W3.serverRt();
+closeAll();
+console.log(JSON.stringify({ txt, before, same: Math.abs(rt - Pn.rtNow()) < 0.05, glow }));
+""")
+    if said is None:
+        return print("skip  the browser half: no Node.js")
+    ok = isinstance(said, dict)
+    check(ok and "asleep" in said["txt"][0] and "unheard" in said["txt"][1], "the slot map says asleep and unheard in words (%s)" % (said,))
+    check(ok and said["txt"][0].count("1") == 1, "a place whose name has its number shows it once (%s)" % (ok and said["txt"][0]))
+    check(ok and said["same"] and 0.55 <= said["glow"] <= 1.0, "a kind's frame reads the server's time and a timing lock's glow (%s)" % (ok and said["glow"]))
+
+
+# ====================================================================== 17. the registry's rows
+def sec_rows():
+    print("-- rows: a kind's table leaves the registry's row as its file says", flush=True)
+    from sentient.hollow import kindspec as KS
+    key = "echo"
+    was, before = DV.KINDS.get(key), copy.deepcopy(KS.SPECS[key])
+    cls = type("K_row", (DV.Kind,), dict(kind=key, slots=1, holds=True, label="Row", describe="A test kind.", controls=P.Controls(
+        verbs=[Verb("free", "release", on="slot", label="Free her", fx="free"), Verb("hush", "sabotage", label="Hush it", effect="stop")],
+        dials=[Dial("pace", "Pace")])))
+    P.compile_controls(cls)
+    check(KS.SPECS[key] == before and DV.KINDS.get(key) is was, "the row is untouched: the registry's dump is its file's")
+    check(set(cls.verbs) >= {"free", "hush", "dial"} and cls.verbs["dial"] == "care",
+          "the kind itself says what it has (%s)" % (cls.verbs,))
+
+
+# ====================================================================== 5b. more choices than one row of chips
+def sec_many():
+    print("-- many: sixteen keys of one verb, each with its own argument", flush=True)
+    done = []
+    kind("tk_many", P.Controls(verbs=[Verb("mute", "sabotage", label="Muffle", arg=ArgSpec.pick(lambda c: list(range(16))), tab="tamper",
+                                           do=lambda H, hive, dev, slot, arg, by, conn: done.append(arg))],
+                               tabs={"tamper": [W_.button("mute", label="Chime %d" % (i + 1), w="m%d" % i, arg=i) for i in range(16)]}))
+    W = World("tk_many")
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    codes = [W.act("mute", arg=i).get("code") for i in (0, 11, 12, 15)]
+    check(codes == ["ok"] * 4 and done == [0, 11, 12, 15], "the sixteenth key works like the first (%s)" % codes)
+    check(W.act("mute", arg=16).get("code") != "ok", "... and a seventeenth is no choice")
+    # its choices fall away while its keys stand there: the dead keys say so, and are no act to refuse
+    left, asked = [[0, 1]], []
+    kind("tk_gone", P.Controls(verbs=[Verb("mute", "sabotage", label="Muffle", arg=ArgSpec.pick(lambda c: asked.append(1) or left[0]), tab="tamper",
+                                           do=lambda *a: None)],
+                               tabs={"tamper": [W_.button("mute", label="Chime %d" % (i + 1), w="m%d" % i, arg=i) for i in range(16)]}))
+    W = World("tk_gone")
+
+    def keys():
+        v = P.values(W.H, W.hive, W.dev, 0, "tamper", W.H.devices)
+        return [i for i in range(16) if v["m%d" % i]["en"]], {v["m%d" % i]["why"] for i in range(16)}
+    asked.clear()
+    live, why = keys()
+    check(live == [0, 1] and why == {None, T.WHY["choice_gone"]}, "a key whose choice is gone is dead and says why (%s, %s)" % (live, why))
+    check(len(asked) == 1, "... the choices read once a pass for all sixteen keys (%d times)" % len(asked))
+    left[0] = []
+    check(keys()[0] == [] and W.offered("mute") is None, "... and with no choice left the verb is not offered at all")
+
+
+# ====================================================================== 20. the fuzz's own clock
+def sec_ticks():
+    print("-- ticks: every woman of the fuzz's hive lives through every step, whatever her name hashes to", flush=True)
+    kind("tk_ticks", P.Controls(verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")]), slots=1)
+    lived = []
+    for par in (0, 1):
+        W = FZ.Walker("tk_ticks", 5, witness=False)
+        n = W.H.s.npcs.active[W.dev["occ"][0]]
+        W.advance(2.0)
+        n.ahold_rt["par"], n.ahold_rt["dt"] = par, 0.0
+        got, real = [], W.H.devices._update_held
+        W.H.devices._update_held = lambda n2, dt, now: (got.append(dt), real(n2, dt, now))[1]
+        for secs in (2.0, 2.0, 0.5, 60.0):
+            W.advance(secs)
+        lived.append(round(sum(got), 6))
+    check(lived == [64.5, 64.5], "64.5 s of the clock are 64.5 s of her life, on an even tick or an odd one (%s)" % lived)
+
+
 # ====================================================================== 8. a kind's vals() once a pass
 def sec_passes():
     print("-- passes: a kind's vals() runs once a place in a pass over the panel", flush=True)
@@ -568,8 +767,65 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_fuse, sec_fields, sec_passes, sec_horizon,
-            sec_writes]
+def judged(key, fn):
+    """The per-kind gate's judgement of a throwaway kind: (what it failed, everything it said)."""
+    import contextlib
+    import io
+    KG.KIND, had, said = key, len(KG.FAILS), io.StringIO()
+    with contextlib.redirect_stdout(said):
+        fn(DV.KINDS[key], P.compiled(key))
+    out = KG.FAILS[had:]
+    del KG.FAILS[had:]
+    return out, said.getvalue()
+
+
+def sec_gate():
+    print("-- gate: the per-kind gate fails a row that says less than its table, and a way out or a dial never offered", flush=True)
+    from sentient.hollow import kindspec as KS
+
+    def table(**kw):
+        return P.Controls(verbs=[Verb("free", "release", on="slot", label="Free her", fx="free"),
+                                 Verb("hush", "sabotage", label="Hush it", effect="stop", when=lambda c: "It is quiet.")] + kw.pop("more", []), **kw)
+
+    def whole(key):
+        C = P.compiled(key)
+        KS.SPECS[key].update(verbs=dict(C.classes), effects=dict(C.effects))
+    # the row: every entry, no other
+    kind("tk_g_row", table(dials=[Dial("pace", "Pace", lim=0.4)]))
+    whole("tk_g_row")
+    bad, said = judged("tk_g_row", KG.sec_verbs)
+    check(not bad and "NOT JUDGED" in said and "It is quiet." in said, "a whole row and a table that works pass; the sabotage without its moment is named (%s)" % bad)
+    for f, v in (("verbs", "dial"), ("effects", "hush")):
+        was = KS.SPECS["tk_g_row"][f].pop(v)
+        bad, _ = judged("tk_g_row", KG.sec_verbs)
+        check(len(bad) == 1 and "KindSpec row" in bad[0] and "'%s'" % v in bad[0], "a row that lacks %r in its %s fails (%s)" % (v, f, bad))
+        KS.SPECS["tk_g_row"][f][v] = was
+    # never offered: a way out, a dial
+    kind("tk_g_dead", table(more=[Verb("lid", "release", on="slot", label="Lift the lid", do=lambda *a: None, when=lambda c: "It is stuck.")],
+                            dials=[Dial("pace", "Pace", lim=0.4, when=lambda c: "It is rusted.")]))
+    whole("tk_g_dead")
+    bad, _ = judged("tk_g_dead", KG.sec_verbs)
+    check(len(bad) == 2 and "dial.pace" in bad[0] and "rusted" in bad[0] and "lid" in bad[1] and "stuck" in bad[1],
+          "a dial and a release verb that are never offered fail, each with its own reason (%s)" % bad)
+    real, KG.own_moments = KG.own_moments, lambda: {"lid"}
+    try:
+        bad, said = judged("tk_g_dead", KG.sec_verbs)
+    finally:
+        KG.own_moments = real
+    check(len(bad) == 1 and "dial.pace" in bad[0] and "test_hollow_kind.py" in said, "... unless the kind's own file brings the moment on and its runner acts it (%s)" % bad)
+    # a session shorter than the warm-up: she is out by then, and somebody sits there all the same
+    kind("tk_g_short", table(), session_s=lambda self, H, hive, dev, slot, med: 10.0)
+    whole("tk_g_short")
+    KG.KIND = "tk_g_short"
+    W = FZ.Walker("tk_g_short", 7)
+    W.advance(60.0)
+    check(not any(W.dev["occ"]) and all(KG.world(warm=60.0).dev["occ"]), "a session over before the warm-up: the gate's hive has somebody in it")
+    bad, said = judged("tk_g_short", KG.sec_verbs)
+    check(not bad and "release  free      at 0" in said, "... and her way out is judged (%s)" % bad)
+
+
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_tone, sec_rows, sec_many, sec_fuse, sec_fields, sec_passes, sec_horizon,
+            sec_writes, sec_gate]
 
 
 def main():

@@ -9,7 +9,8 @@ devices in the hive's record): "today" - the parts of the live kinds (kindspec.l
 package is done); every other planned placement an empty bay, listed in plan["reserved"] - and "full": every built device's
 parts, whether its kind is live or not (the factory as it will be once every kind is).  For each:
 
-  a  determinism: two builds identical (grid, meta, tiles, plan); a build well under 1.5 s
+  a  determinism: two builds identical (grid, meta, tiles, plan); a build well under 1.5 s on an idle machine, measured
+     against a fixed piece of work done beside it (a machine busy with other suites slows both alike)
   b  header gen 2, w 60, d 60, skirt 6, seed, doctrine, size; all but grid/tiles/columns JSON-friendly
   c  extent: every defined cell inside EXTENT_BOX, plan["extent"] the tight box, y in [-39, 20], every room in its deck's
      band, outside the core and skirt nothing defined above -8 (the land covers the halls: siting's contract)
@@ -39,6 +40,7 @@ Seed 77 differs from seed 1234 only in dressing (the lining's flesh, the gallery
 checked to be seed 1234's but for flesh/carapace/bone (so every walk proof holds for it) and its own points walked.
 """
 import collections
+import copy
 import json
 import math
 import os
@@ -70,6 +72,7 @@ OLD_COUNTED = ("frame", "cocoon", "loom", "organ", "cradle", "dynamo", "stand", 
 DRESS = {B.HOLLOW_FLESH, B.HOLLOW_CARAPACE, B.HOLLOW_BONE}
 FIXTURES = ("tally", "censer", "carillon")
 CPU = time.process_time        # budgets in the process's own CPU time: another job on the same cores is no slowness of ours
+BUILD_SHARE = 84               # a full build in under 1.5 s on an idle machine (layout.md 21.2 a), as times fixed_work()
 
 
 def fail(key, what):
@@ -198,7 +201,8 @@ def check_static(plan, tag, today_grid, today_cells):
         check(st not in parts_of, "a device's stand on a part (its own or another's)", "%s %s %s" % (tag, d["id"], st))
         if d["kind"] in T.NEW_KINDS:
             row = KS.SPECS[d["kind"]]
-            check(d["deck"] in row["deck"] and d["hall"] in row["hall"], "a placement on a deck or in a hall its row does not name",
+            check(d["deck"] in row["deck"] and d["hall"] in row["hall"],
+                  "a placement on a deck or in a hall its row does not name",
                   "%s %s: deck %s, %s (its row: %s, %s)" % (tag, d["id"], d["deck"], d["hall"], row["deck"], row["hall"]))
         a = d["a"]
         bid = B.HOLLOW_DEVICE.get(d["kind"]) if KS.live(d["kind"]) else None        # (a stub has a block, and no hive builds it)
@@ -207,10 +211,12 @@ def check_static(plan, tag, today_grid, today_cells):
               and t.get("occ") == [None] * d["slots"] and t.get("v") == 1 and t.get("pw") == 1.0 and t.get("st") == {}
               and t.get("cfg") == {}, "an hdev tile that doesn't match its device", "%s %s %s" % (tag, d["id"], t))
         if bid is not None:
-            check((today_grid.get(*a), today_grid.get_meta(*a)) == (bid, d["f"]), "a device of a live kind without its block",
+            check((today_grid.get(*a), today_grid.get_meta(*a)) == (bid, d["f"]),
+                  "a device of a live kind without its block",
                   "%s %s" % (tag, d["id"]))
         else:
-            check(today_grid.get(*a) in (AIR, None) or tuple(a) not in today_cells, "a placement of a kind no hive builds stamped",
+            check(today_grid.get(*a) in (AIR, None) or tuple(a) not in today_cells,
+                  "a placement of a kind no hive builds stamped",
                   "%s %s" % (tag, d["id"]))
         fp = d.get("fp")
         if fp:
@@ -711,22 +717,42 @@ def same_but_dressing(a, b):
     return True, ""
 
 
+def fixed_work():
+    """Processor seconds of a fixed piece of plain work, done just before and after what is measured: a machine busy with
+    other suites runs everything in up to twice the processor time, this too.  (17.8 ms or less on an idle machine: the
+    same work's mean in a run of tests/test_hollow_registry.py among other suites.)"""
+    t0 = CPU()
+    rows = [{"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}} for i in range(6000)]
+    n = 0
+    for r in range(4):
+        for i, d in enumerate(rows):
+            d["v"] = d.get("v", 0.0) * 0.5 + (d["st"]["a"] * 7 + r) % 11
+            n += d["v"] > 5.0
+        rows.sort(key=lambda d: d["v"])
+        n += len(json.dumps(rows[:1500])) + len(copy.deepcopy(rows[:300]))
+    return CPU() - t0
+
+
 def run_pair(size, doctrine, quick=False):
     """Every check of one size and doctrine (both seeds).  Returns (fails, examples, row)."""
     FAILS.clear()
     EXAMPLES.clear()
     tag = "%s/%s" % (size, doctrine)
+    work = [fixed_work()]
     t0 = CPU()
     p = G2.build_hive2(SEEDS[0], doctrine, size, strict=True)
     tb = CPU() - t0
+    work.append(fixed_work())
     t0 = CPU()
     p2 = G2.build_hive2(SEEDS[0], doctrine, size)
     tb = min(tb, CPU() - t0)                                  # (the faster of the two builds)
+    work.append(fixed_work())
+    share = tb * len(work) / max(1e-6, sum(work))
     same = p["grid"].ids == p2["grid"].ids and p["grid"].meta == p2["grid"].meta and p["tiles"] == p2["tiles"]
     m1 = {k: v for k, v in p.items() if k not in ("grid", "tiles", "columns", "stats")}
     m2 = {k: v for k, v in p2.items() if k not in ("grid", "tiles", "columns", "stats")}
     check(same and json.dumps(m1, sort_keys=True) == json.dumps(m2, sort_keys=True), "not deterministic", tag)
-    check(tb < 1.5, "build_hive2 too slow", "%s %.2f s" % (tag, tb))
+    check(share < BUILD_SHARE, "build_hive2 too slow", "%s %.0f times the fixed work (%.2f s)" % (tag, share, tb))
     check_header(p, tag, SEEDS[0], doctrine, size)
     check_extent(p, tag)
     cf = configs(p)
@@ -762,7 +788,7 @@ def run_pair(size, doctrine, quick=False):
     by = info["full"].get("by", {})
     new33 = sum(1 for k in T.NEW_KINDS if p["counts"].get(k, 0) >= 1)
     check(q["counts"] == p["counts"], "PD-1: seed 77's plan builds other counts than seed 1234's", tag)
-    row = (tag, tb, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
+    row = (tag, tb, share, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
            len(info["full"].get("R", ())), info["full"].get("nav_s", 0), info["full"].get("wc_s", 0),
            [by.get(k, 0) for k in range(4)], p["stats"]["cells"])
     return dict(FAILS), dict(EXAMPLES), row
@@ -794,7 +820,8 @@ def main():
         fails.update(f)
         for k, v in ex.items():
             examples.setdefault(k, v)
-        print("ok   %-17s build %.2fs  %3d devices (%d of the 33 new kinds)  %2d growth slots  capacity %3d  walked today "
+        print("ok   %-17s build %.2fs (%.0f fixed works)  %3d devices (%d of the 33 new kinds)  %2d growth slots  "
+              "capacity %3d  walked today "
               "%5d full %5d (nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % row)
     FAILS.clear()
     EXAMPLES.clear()
