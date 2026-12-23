@@ -143,10 +143,10 @@ WORDS = {
 PAINS = "the horn that keeps asking and the voice I have nearly used up"
 
 DONE = {
-    ("lexicon", "rest"): "The horn turns its bell to the wall. For an hour it asks nothing.",
+    ("lexicon", "rest"): "The ear turns away from her and goes dark. For an hour it asks nothing.",
     ("lexicon", "water"): "She drinks it slowly, and nods.",
     ("lexicon", "salt"): "The horn coughs and goes grey. An hour of words is mud.",
-    ("lexicon", "plug"): "The bell chokes shut. It has stopped asking.",
+    ("lexicon", "plug"): "The horn chokes shut and the lights go down. It has stopped asking.",
     ("lexicon", "wedge"): "The tray sticks halfway. Things begin to pile up behind it.",
     ("lexicon", "take"): "It comes up off the tray into your hand.",
 }

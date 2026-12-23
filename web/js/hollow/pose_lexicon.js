@@ -8,7 +8,7 @@ import { c01, seat, flinch, kickEnv, gaze, registerPose } from './poses.js';
 // 0.5 high, its front at z -0.44) and far enough forward that her shins hang clear of it.
 export const SEAT_Y = 0.56, SEAT_Z = -0.28;
 // The plates under her hands in HER SEAT'S frame, metres: kind_lexicon.js draws them from these numbers.
-export const PLATE = Object.freeze({ x: 0.32, y: 0.455, z: -0.37 });
+export const PLATE = Object.freeze({ x: 0.335, y: 0.495, z: -0.39 });
 
 // a hand on a point: closed form for person.js's arm, after the torso is set. HAND[0..2] the point for the grip (seat frame,
 // m), HAND[3] how far the elbow stands out (rad); side -1 her left, 1 her right; HAND[4] how far the grip stays off (m).
