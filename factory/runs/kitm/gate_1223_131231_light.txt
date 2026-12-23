@@ -25,3 +25,20 @@ SKIP (not there yet) tests/test_hollow_castes2.py --unit
 [tests/test_compat.py] test_compat rc=0 110s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24348_test_compat.log
 [tests/test_hollow_panel.py --kind carillon] test_hollow_panel rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24354_test_hollow_panel.log
 [tests/test_hollow_work_devices.py --unit] test_hollow_work_devices rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24311_test_hollow_work_devices.log
+[tests/test_hollow_factory_client.py --kind carousel] test_hollow_factory_client rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24387_test_hollow_factory_client.log
+[tests/test_hollow_panel.py --kind carousel] test_hollow_panel rc=0 98s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24382_test_hollow_panel.log
+[tests/test_hollow_factory_client.py --kind lung] test_hollow_factory_client rc=1 36s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131232_24765_test_hollow_factory_client.log
+[tests/test_hollow_framework2.py] test_hollow_framework2 rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24302_test_hollow_framework2.log
+[tests/test_hollow_kind.py --kind carillon] test_hollow_kind rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24377_test_hollow_kind.log
+[tests/test_hollow_kind.py --kind palate] test_hollow_kind rc=0 57s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131232_25181_test_hollow_kind.log
+[tests/test_hollow_kind.py --kind carousel] test_hollow_kind rc=1 129s fails=10 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24369_test_hollow_kind.log
+[tests/test_hollow_factory_client.py --kind ignition] test_hollow_factory_client rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24675_test_hollow_factory_client.log
+[tests/test_hollow_factory_client.py --kind inmost] test_hollow_factory_client rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24682_test_hollow_factory_client.log
+[tests/test_hollow_minds2.py --unit] test_hollow_minds2 rc=1 61s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24295_test_hollow_minds2.log
+[tests/test_hollow_factory_client.py --kind galvanic] test_hollow_factory_client rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24566_test_hollow_factory_client.log
+[tests/test_hollow_panel.py --kind galvanic] test_hollow_panel rc=0 76s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24573_test_hollow_panel.log
+[tests/test_hollow_background.py] test_hollow_background rc=0 235s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24252_test_hollow_background.log
+[tests/test_hollow_factory_client.py --kind carillon] test_hollow_factory_client rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24363_test_hollow_factory_client.log
+[tests/test_hollow_lines.py] test_hollow_lines rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24214_test_hollow_lines.log
+[tests/test_hollow_tools.py] test_hollow_tools rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131231_24337_test_hollow_tools.log
+[tests/test_hollow_factory_client.py --kind vigil] test_hollow_factory_client rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131233_25424_test_hollow_factory_client.log
