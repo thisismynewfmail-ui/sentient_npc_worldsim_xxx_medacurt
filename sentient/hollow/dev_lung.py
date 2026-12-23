@@ -44,7 +44,7 @@ from .panel import Alarm, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
 GH = PM.GAME_HOUR
-FEAR_OFF, SICK_OFF, AIR_OFF = 0.6, 0.4, 94.5       # her mask lifts by itself at these ...
+FEAR_OFF, SICK_OFF, AIR_OFF = 0.59, 0.39, 94.5     # her mask lifts by itself at these, a hair before the row's stops ...
 FEAR_ON, SICK_ON, AIR_ON = 0.45, 0.25, 96.0        # ... and is laid on again under these,
 REST_S = 20.0                                      # ... no sooner than this (clock s)
 CALM_FEAR = 0.2                                    # a pacer's fear out of the world (nobody reads her there)

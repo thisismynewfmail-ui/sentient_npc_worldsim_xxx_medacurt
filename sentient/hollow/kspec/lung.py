@@ -28,7 +28,7 @@ ROW = dict(
           "stasis": False, "conscious_floor": 0.0, "posture": "reclined"},
     # a Wright opens the valves, lays the masks on again and starts a stilled lung; unseen the hive does it in 3 h
     chores=[{"job": "restart", "caste": ("wright",),
-             "when": {"any": [[["dev.st.still", "==", 1]], [["dev.proc.off", ">=", 1]], [["dev.st.on", "is", False]]]},
+             "when": {"any": [[["dev.st.still", "==", 1]], [["dev.proc.off", ">=", 1]], [["dev.proc.stopped", "is", True]]]},
              "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0}],
     verbs={"dial": "care", "unmask": "care", "decouple": "sabotage", "valve1": "sabotage", "valve2": "sabotage",
            "valve3": "sabotage", "free": "release", "restart": "hive"},
@@ -48,7 +48,7 @@ ROW = dict(
             "mask": ("calm", 3.0, "%s.mask", [("fear", -0.05, "the mask came off and I had the air to myself")], None),
         },
         "will": {"strike": "strike"},
-        "reads": {"strike": "sync x (1 - 0.6 strike)"},
+        "reads": {"strike": "synchrony 1 - 0.6 strike, over the ring; the rhythm never under 0.3"},
         "readers": {"strike": "Lung.tick"},
         "bg": {"strike": 0.05},
         "context": ("tone",),
