@@ -5,6 +5,8 @@
     aT in 0..1 (metres, >= 0, where the generator says so), aW in 0..1, aR in -1..1 on tubes, indices in range, every
     triangle wound with its normals, vertex counts within 25 % of the counts pinned here and fewer at 0.45, the same
     geometry every time (nothing random but the seeds);
+  * no free shaft ends in a smooth round head: a long bone's, a spar's, an arm's and a lamp stalk's ends, seen from every
+    side, are knobs with a groove between them, no triangle of them folded, where and as wide as they were asked for;
   * the sweep's frames on an S-curve never flip (successive normals' dot > 0.7) and a closed ring meets itself; mergeX
     keeps every custom attribute (0 where a part lacks it);
   * the transit car is opaque - a hull, a hatch sliding over its side opening, a padded seat, no glass (audit A4); the
@@ -102,6 +104,11 @@ WP10_FP = {
     'seat_trough_frame': [7187, 29478, 900.9402, 3597.9589, 419.365, 1632.1229, 1711.4214, 6836.0533, 3593.5, 14371.2501, 6061, 24245, 0, 0, 107268, 429058, 316075538],
     'seat_trough_frameFar': [3184, 10350, 386.1018, 1539.05, 251.5698, 1014.8558, 687.1752, 2749.0624, 1592, 6368.3889, 2414, 9654, 0, 0, 48192, 192743, 49595893],
     'seatRowThrone': [27420, 107262, 43954.3487, 175810.9657, 2562.9369, 10275.3706, 6495.3725, 25986.7187, 14454.5324, 57817.7921, 22902, 91609, 0, 0, 351252, 1404956, 4415863668],
+    # (the round ends by {end: 'plain'}: for a shaft whose ends another part buries)
+    'spar': [152, 756, 104.8494, 419.7105, -13.7266, -55.8963, 90.0198, 357.7682, 76, 302.7622, 152, 603, None, 0, 0, 171226],
+    'sparFar': [56, 234, 39.0295, 158.8129, -8.777, -32.4111, 33.3173, 135.0577, 28, 115.699, 56, 224, None, 0, 0, 19303],
+    'lampStalk': [476, 1908, 51.3357, 205.0964, 15.1587, 83.2571, 69.4839, 278.0232, 237.5161, 955.962, 392, 1568, None, 660, 2632, 1437625],
+    'armSeg': [152, 756, 76.0796, 306.03, 15.3142, 79.9122, 90.9719, 361.5345, 76, 302.8145, 152, 603, None, 0, 0, 171226],
 }
 # WP-10's triangles and vertices (full / far quality) for the parts the art pass changed by default, measured from
 # WP-10's code at 8214747 (CLIENT 0.4's budgets are the kinds', built of these): no default of the art pass's may cost
@@ -259,6 +266,8 @@ out.v1 = G(() => {
     seat_throne_frameFar: () => B.seatGeo('throne', { q: 0.45, style: 'v1' }).frame, seat_seatN_frame: () => B.seatGeo('seatN', { style: 'v1' }).frame,
     seat_trough_frame: () => B.seatGeo('trough', { style: 'v1' }).frame, seat_trough_frameFar: () => B.seatGeo('trough', { q: 0.45, style: 'v1' }).frame,
     seatRowThrone: () => B.seatRow('throne', 3, 0.9, { style: 'v1' }).frame,
+    spar: () => B.spar([0, 0, 0], [0.3, 1, 0.1], { end: 'plain' }), sparFar: () => B.spar([0, 0, 0], [0.3, 1, 0.1], { q: 0.45, seed: 9, ends: 1.4, end: 'plain' }),
+    lampStalk: () => B.lamp({ stalk: 0.35, end: 'plain' }).cage, armSeg: () => B.armChain(2, 1, { end: 'plain' }).seg,
   })) fps[k] = G(() => fp(f()));
   // the tube style and the new vertebrae mix (o.vert): a cage of round ribs on the art pass's spine is not WP-10's
   fps.mixed = G(() => fp(B.ribCage({ style: 'tube', vert: { style: 'x' } })))[0];
@@ -278,6 +287,64 @@ out.v1 = G(() => {
     });
   }
   return { fps, cost };
+});
+
+// ---------------------------------------------------------------------------------------------- 1c. the ends of a bone
+// (WP-10b's post-merge fix) each end of a bone standing along y, seen from twelve sides: the top edge of its outline (a ray
+// up every column against every triangle), in head radii R - how far it falls short of a line drawn tight over it (a
+// dome's falls short nowhere) and its deepest dip between two higher places (two knobs); the triangles of a head that are
+// turned from the head's own centre (folded over); how far its tallest knob is from the plane it was asked to end in
+out.ends = G(() => {
+  const N = 24, h = new Float64Array(2 * N + 1), left = new Float64Array(2 * N + 1);
+  const look = (g, az, R, sg) => {
+    const p = g.attributes.position.array, ix = g.index.array, lx = -Math.sin(az), lz = Math.cos(az), half = 1.25 * R, u = [0, 0, 0], v = [0, 0, 0];
+    h.fill(-1e9);
+    for (let i = 0; i < ix.length; i += 3) {
+      for (let k = 0; k < 3; k++) { const j = ix[i + k] * 3; u[k] = p[j] * lx + p[j + 2] * lz; v[k] = p[j + 1] * sg; }
+      for (let k = 0; k < 3; k++) {
+        const m = (k + 1) % 3, lo = Math.min(u[k], u[m]), hi = Math.max(u[k], u[m]);
+        if (hi - lo < 1e-9) continue;
+        for (let j = Math.max(-N, Math.ceil(lo / half * N)); j <= Math.min(N, Math.floor(hi / half * N)); j++) h[j + N] = Math.max(h[j + N], v[k] + (j / N * half - u[k]) / (u[m] - u[k]) * (v[m] - v[k]));
+      }
+    }
+    const top = Math.max(...h), pts = [];
+    for (let j = 0; j <= 2 * N; j++) if (h[j] > top - 1.1 * R) pts.push([j, h[j] / R]);
+    let dip = 0, short = 0, mx = -1e9;
+    pts.forEach((q, i) => { left[i] = mx; mx = Math.max(mx, q[1]); });
+    mx = -1e9;
+    for (let i = pts.length - 1; i >= 0; i--) { dip = Math.max(dip, Math.min(left[i], mx) - pts[i][1]); mx = Math.max(mx, pts[i][1]); }
+    for (let i = 0; i < pts.length; i++) for (let j = i + 2; j < pts.length; j++) for (let k = i + 1; k < j; k++) short = Math.max(short, pts[i][1] + (pts[j][1] - pts[i][1]) * (pts[k][0] - pts[i][0]) / (pts[j][0] - pts[i][0]) - pts[k][1]);
+    return [dip, short];
+  };
+  const r = {};
+  for (const [name, make, R, L, both, seeds, q] of [
+    ['longBone', (s, k) => B.longBone([0, 0, 0], [0, 0.75, 0], { seed: s, q: k }), 0.035 * 1.7, 0.75, true, 16, [1, 0.7, 0.45]],
+    ['longBone slim', (s, k) => B.longBone([0, 0, 0], [0, 0.75, 0], { seed: s, q: k, ends: 1.3, condyles: 0 }), 0.035 * 1.3, 0.75, true, 8, [1, 0.45]],
+    ['spar', (s, k) => B.spar([0, 0, 0], [0, 0.75, 0], { seed: s, q: k }), 0.035 * 1.7, 0.75, true, 16, [1, 0.7, 0.45]],
+    ['armSeg', (s, k) => B.armChain(2, 1, { q: k }).seg, 0.075, 1, true, 1, [1, 0.45]],
+    ['lampStalk', (s, k) => B.lamp({ stalk: 0.35, q: k }).cage, 0.09 * 0.24, 0.09 * 1.3 + 0.35, false, 1, [1, 0.45]],
+  ]) for (const k of q) {
+    const c = { views: 0, two: 0, round: 0, least: 9, folded: 0, off: 0, wide: 0 };
+    for (let s = 1; s <= seeds; s++) {
+      const g = make(s, k), p = g.attributes.position.array, ix = g.index.array;
+      for (const sg of both ? [1, -1] : [1]) {
+        const end = sg > 0 ? L : 0, cy = end - sg * R * 0.9; let tip = -1e9;
+        for (let i = 0; i < p.length; i += 3) if ((p[i + 1] - cy) * sg > 0) { tip = Math.max(tip, (p[i + 1] - end) * sg); c.wide = Math.max(c.wide, Math.hypot(p[i], p[i + 2]) / R); }
+        c.off = Math.max(c.off, Math.abs(tip) / R);
+        for (let i = 0; i < ix.length; i += 3) {
+          const [a, b, d] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
+          if ((Math.min(p[a + 1] * sg, p[b + 1] * sg, p[d + 1] * sg) - cy * sg) < 0) continue;
+          const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[d] - p[a], vy = p[d + 1] - p[a + 1], vz = p[d + 2] - p[a + 2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          if (Math.hypot(nx, ny, nz) > 1e-12 && nx * p[a] + ny * (p[a + 1] - cy) + nz * p[a + 2] <= 0) c.folded++;
+        }
+        for (let a = 0; a < 12; a++) { const [dip, short] = look(g, a * Math.PI / 12, R, sg); c.views++; if (dip > 0.1) c.two++; if (short < 0.03) c.round++; c.least = Math.min(c.least, short); }
+      }
+    }
+    for (const x of ['least', 'off', 'wide']) c[x] = +c[x].toFixed(3);
+    r[name + ' q ' + k] = c;
+  }
+  return r;
 });
 
 // ---------------------------------------------------------------------------------------------- 2. frames, mergeX
@@ -704,7 +771,8 @@ def main():
     check(not v1.get("err") and not differ and fps.get("mixed") not in (None, WP10_FP["ribCage"][0]),
           "WP-10's shapes stay reachable exactly: vertebra and vertebralArch {style: 'v1'}, ribCage {style: 'tube'} (its round ribs on WP-10's "
           "spine, axis z and the lung's cage too), ribArch {style: 'v1'} and seatGeo / seatRow {style: 'v1'} (the throne's, seatN's and "
-          "trough's frames) make WP-10's geometry again, every attribute (%d fingerprints from 8214747; %s)" % (len(WP10_FP), differ or "all equal"))
+          "trough's frames), and spar, lamp and armChain {end: 'plain'}, make WP-10's geometry again, every attribute (%d fingerprints from "
+          "8214747; %s)" % (len(WP10_FP), differ or "all equal"))
     cost = v1.get("cost") or {}
     heavier = {}
     for k, (tris, verts) in WP10_COST.items():
@@ -714,6 +782,22 @@ def main():
     check(not heavier, "the art pass's defaults cost no more than WP-10's at either quality - triangles and vertices of the new vertebra, "
           "spines, band-ribbed cages (the Choir Lung's, the Root Bloom's trough), arches and spined seats (%s)"
           % (heavier or ", ".join("%s %d/%d tris (WP-10 %d/%d)" % (k, cost[k][0][0], cost[k][0][1], t[0], t[1]) for k, (t, _) in WP10_COST.items())))
+
+    # 1c. the ends of a bone: knobs and a groove from most sides, and from none a smooth round head. Where the two knobs stand
+    # in line the outline is an uneven one; a far spar's four or five sides are its two knobs only, in line a gable
+    en = res["ends"]
+    if en.get("err"):
+        check(False, "a bone's ends (%s)" % en["err"])
+    else:
+        far = lambda k: not k.startswith("longBone") and not k.endswith("q 1")
+        dome = {k: v for k, v in en.items() if v["two"] < 0.6 * v["views"] or v["round"] > (v["views"] / 8 if far(k) else 0)}
+        check(len(en) == 12 and not dome, "no free shaft ends in a smooth round head: a long bone's, a spar's, an arm's and a lamp stalk's ends show two knobs with a "
+              "dip deeper than a tenth of the head's radius between them from most sides, and from none a dome (sides with two knobs: %s)"
+              % (dome or ", ".join("%s %d of %d" % (k, v["two"], v["views"]) for k, v in en.items())))
+        bent = {k: v for k, v in en.items() if v["folded"] or v["off"] > 0.08 or v["wide"] > 1.3}
+        check(not bent, "their heads are where and as wide as they were asked for and nothing of them folds over: the tallest knob within 0.08 head radii of the "
+              "end's plane, no point farther than 1.3 from the axis, no triangle turned inward (%s)"
+              % (bent or "worst %.3f and %.2f" % (max(v["off"] for v in en.values()), max(v["wide"] for v in en.values()))))
 
     # 2. frames and mergeX
     fr = res["frames"]

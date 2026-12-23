@@ -679,8 +679,10 @@ export function plates(path, o = {}) {
   }
   return mergeX(list);
 }
-// a long bone from a to b: radius r swelling to r * ends in rounded heads at both ends, `knobs` small seeded bumps along
-// the shaft and the faint bow of a real bone; aT along it. (A plain tube of bone: the factory's kinds use longBone)
+// a long bone from a to b: radius r swelling to r * ends at both ends, `knobs` small seeded bumps along the shaft and the
+// faint bow of a real bone; aT along it. (A plain tube of bone: the factory's kinds use longBone.) It ends in small joints,
+// two uneven knobs and the groove between them (longBone's heads, narrower): a free shaft never ends in a smooth round
+// head. o.end 'plain': WP-10's rounded ends exactly, for an end that another part buries
 export function spar(a, b, o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = o.r || 0.035, ends = o.ends || 1.7, rnd = seeded(o.seed || 5);
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-3;
@@ -695,12 +697,21 @@ export function spar(a, b, o = {}) {
     if (t >= e && t <= 1 - e) for (const k of knobs) v += r * k[1] * Math.exp(-(((t - k[0]) / 0.03) ** 2));
     return Math.max(v, 1e-4);
   };
-  const ts = [0, e * 0.12, e * 0.35, e * 0.65, e];
-  const mids = qn(o.segs || 10, q, 3);
+  // (three sides cannot show a groove: a joint has four then, and fewer rings - never more triangles than the plain end's)
+  const plain = o.end === 'plain', n = qn(o.radial || 7, q, 3), few = n < 4 && !plain, us = few ? [0, 0.2, 1] : [0, 0.12, 0.35, 0.65, 1], ts = us.map((u) => u * e);
+  const mids = Math.min(qn(o.segs || 10, q, 3), few ? 8 : Infinity);
   for (let i = 1; i < mids; i++) ts.push(e + (1 - 2 * e) * i / mids);
-  ts.push(1 - e, 1 - e * 0.65, 1 - e * 0.35, 1 - e * 0.12, 1);
-  return sweep([a, mid, b], rad, { ts, radial: o.radial || 7, q, aK: o.aK || 0 });
+  for (let i = us.length - 1; i >= 0; i--) ts.push(1 - us[i] * e);
+  if (plain) return sweep([a, mid, b], rad, { ts, radial: o.radial || 7, q, aK: o.aK || 0 });
+  const H = boneHeads(us, few ? 4 : n, R, e * L, 0.88, rnd);
+  return tubeGrid([a, mid, b], (t, g) => {
+    const x = Math.min(t, 1 - t);
+    if (x <= e * 1.0001) return H.at(t, g, x / e);
+    H.lift = 0;
+    return rad(t) * (1 + 0.2 * Math.exp(-((x / (e * 1.5)) ** 2)) * Math.cos(2 * (g + H.p0)));               // (the neck flattens into the joint)
+  }, { ts, radial: few ? 4 : n, minRadial: 3, aK: o.aK || 0, lift: () => H.lift, roll: rnd() * TAU });
 }
+const sparAny = (a, b, o) => spar(a, b, o), sparPlain = (a, b, o) => spar(a, b, Object.assign({}, o, { end: 'plain' }));   // (seatGeo's two)
 // a nerve cable: `strands` strands braided round the path (one turn every `pitch` metres), aT in metres along it; with
 // o.sheath > 0 it returns {strands, sheath} - a translucent sleeve that much wider than the braid
 export function cable(path, o = {}) {
@@ -737,7 +748,7 @@ export function glyphBand(R, h, o = {}) {
   return toGeo(a);
 }
 // a lumen lamp: {bulb (a glass teardrop), core (its glowing heart), cage (bone ribs gripping it from a collar)}; with
-// o.stalk > 0 the cage's collar rises on a stalk that long
+// o.stalk > 0 the cage's collar rises on a stalk that long (a spar: o.end 'plain' for a stalk whose ends are buried)
 export function lamp(o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = o.r || 0.09, nc = o.cage === undefined ? 6 : o.cage, stalk = o.stalk || 0;
   const bulb = latheX([[0, -r * 1.05], [r * 0.45, -r * 0.92], [r * 0.85, -r * 0.5], [r, 0], [r * 0.86, r * 0.55], [r * 0.5, r * 0.95], [r * 0.32, r * 1.15]], { seg: 18, q });
@@ -748,7 +759,7 @@ export function lamp(o = {}) {
     parts.push(sweep([[cx * r * 0.48, r * 1.2, cz * r * 0.48], [cx * r * 1.12, r * 0.45, cz * r * 1.12], [cx * r * 1.1, -r * 0.4, cz * r * 1.1], [cx * r * 0.3, -r * 1.12, cz * r * 0.3]],
       (t) => r * (0.11 - 0.06 * t), { radial: 5, segs: Math.max(8, 30 * r), cap: true, aK: i, q }));
   }
-  if (stalk > 0) parts.push(spar([0, r * 1.3, 0], [0, r * 1.3 + stalk, 0], { r: r * 0.16, ends: 1.5, knobs: 1, q }));
+  if (stalk > 0) parts.push(spar([0, r * 1.3, 0], [0, r * 1.3 + stalk, 0], { r: r * 0.16, ends: 1.5, knobs: 1, q, end: o.end }));
   return { bulb, core, cage: mergeX(parts.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0))) };
 }
 // The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
@@ -891,6 +902,7 @@ export const SEAT_DEFS = Object.freeze({
 export function seatGeo(type, o = {}) {
   const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9), v1 = o.style === 'v1' || o.style === 'tube';
   const h = num(o.h, def.h), bk = num(o.back, def.back || 0), arm = Array.isArray(o.arm) && o.arm.length > 1 ? [num(o.arm[0], 0.6), num(o.arm[1], 0.3)] : def.arm;
+  const spar = v1 ? sparPlain : sparAny;                                    // (WP-10's frames: rounded ends)
   const W = pos(o.w, def.w || 0.52), D = pos(o.d, def.d || 0.5), frame = [], pad = [], backs = [];
   // a leg: a knuckled bone curving out from under the seat to a splayed foot
   const leg = (x, z, top) => {
@@ -1169,11 +1181,11 @@ export function ik2(root, target, l1, l2, pole, outElbow, outEnd = null) {
   return Math.min(1, dc / d);
 }
 // an arm of bone: {seg (one unit bone standing on +y, 0..1 - instance it nSeg times with spanMatrix between the joints
-// ik2 finds), knuckle (a joint's ball), lens (each segment's length, summing to len)}
+// ik2 finds; a spar, o.end as spar's), knuckle (a joint's ball), lens (each segment's length, summing to len)}
 export function armChain(nSeg = 2, len = 1, o = {}) {
   const q = o.q === undefined ? 1 : o.q, lens = new Float32Array(nSeg);
   for (let i = 0; i < nSeg; i++) lens[i] = len / nSeg * (1 - 0.12 * (i - (nSeg - 1) / 2) / Math.max(1, nSeg - 1));
-  return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
+  return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q, end: o.end }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
 }
 // n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
 // a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
@@ -1204,7 +1216,7 @@ export function ribArch(span, rise, depth, o = {}) {
   const kk = keystone.attributes.aK.array;
   for (let i = 0; i < kk.length; i++) kk[i] += n;
   list.push(keystone);
-  for (const sx of [-1, 1]) list.push(spar([sx * span / 2, 0.04, -depth / 2 - 0.05], [sx * span / 2, 0.04, depth / 2 + 0.05], { r: r0 * 0.7, ends: 1.4, knobs: 3, q, seed: 3 + sx }));
+  for (const sx of [-1, 1]) list.push(spar([sx * span / 2, 0.04, -depth / 2 - 0.05], [sx * span / 2, 0.04, depth / 2 + 0.05], { r: r0 * 0.7, ends: 1.4, knobs: 3, q, seed: 3 + sx, end: o.style === 'v1' ? 'plain' : o.end }));
   return mergeX(list.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aR', 0)));
 }
 
@@ -1241,7 +1253,8 @@ export function pathLength(path, closed = false) { return new THREE.CatmullRomCu
 // are shaped. o: ts | nseg | segs (rings a metre, 12), radial (8), minRadial, cap, closed, up, roll, twist (radians a
 // metre), aT ('frac' | 'metres'), aW ((t, a) => weight, 1), aK, grain ('along': u runs along the part and v round it -
 // the texture turned a quarter; by default u runs round and v along, as the sweep's, which the bio layers are painted
-// for: bone's lamellae and fibres run along v)
+// for: bone's lamellae and fibres run along v), lift ((t, a, s) => metres a point stands forward along the path from its
+// ring's plane, asked right after rad for the same point: knobs and hollows on a tube's end)
 export function tubeGrid(path, rad, o = {}) {
   const q = o.q === undefined ? 1 : o.q, closed = !!o.closed;
   path = openClosed(solidPath(path), closed);
@@ -1261,6 +1274,7 @@ export function tubeGrid(path, rad, o = {}) {
     for (let j = 0; j < nc; j++) {
       const a = (j % radial) / radial * TAU, r = Math.max(0, num(rad(t, a, s), 0)), aa = a + tw * s, c = Math.cos(aa), sn = Math.sin(aa), k = (i * nc + j) * 3;
       P[k] = C.x + (N.x * c + B.x * sn) * r; P[k + 1] = C.y + (N.y * c + B.y * sn) * r; P[k + 2] = C.z + (N.z * c + B.z * sn) * r;
+      if (o.lift) { const up = num(o.lift(t, a, s), 0), T = F.T[i]; P[k] += T.x * up; P[k + 1] += T.y * up; P[k + 2] += T.z * up; }
       rsum += r; rn++;
     }
   }
@@ -1277,7 +1291,7 @@ export function tubeGrid(path, rad, o = {}) {
       n.crossVectors(dA, dT);
       if (dA.lengthSq() < 1e-12 || n.lengthSq() < 1e-16) {                      // a point (a tip): out from the path, or along it
         n.subVectors(at(i, j, p0), F.P[i]);
-        if (n.lengthSq() < 1e-12) n.copy(F.T[i]).multiplyScalar(i === 0 && !closed ? -1 : 1);
+        if (o.lift || n.lengthSq() < 1e-12) n.copy(F.T[i]).multiplyScalar(i === 0 && !closed ? -1 : 1);
       }
       n.normalize();
       at(i, j, p0);
@@ -1304,37 +1318,70 @@ export function tubeGrid(path, rad, o = {}) {
 // a point, tangent and frame at the length fraction t of a path ({P, T, N, B} as THREE vectors)
 export function frameAt(path, t, o = {}) { const F = frames(solidPath(path), [clamp(num(t, 0.5))], o); return { P: F.P[0], T: F.T[0], N: F.N[0], B: F.B[0], len: F.len }; }
 
+// The head of a bone, as its own centre sees it: how far it reaches along a direction (x across the bone, y through it, z out
+// along it; in head radii). Its lobes, ellipsoids [centre x, y, z, half-axes x, y, z], are melted into one by a power mean.
+// Along every direction the surface is met once, so however few rings and sides sample it no triangle folds over another,
+// and a groove between two knobs may be as deep as it likes
+function reach(lobes, x, y, z) {
+  let s = 0;
+  for (const [cx, cy, cz, ax, ay, az] of lobes) {
+    const a = (x / ax) ** 2 + (y / ay) ** 2 + (z / az) ** 2, b = x * cx / ax ** 2 + y * cy / ay ** 2 + z * cz / az ** 2, d = b * b - a * ((cx / ax) ** 2 + (cy / ay) ** 2 + (cz / az) ** 2 - 1);
+    if (d > 0) s += Math.max(0, (b + Math.sqrt(d)) / a) ** 9;
+  }
+  return s ** (1 / 9);
+}
+// (the core the shaft grows into; two unequal condyles; behind the groove between them a lesser process)
+const CONDYLES = [[0.02, -0.01, -0.03, 1.01, 0.64, 0.76], [-0.64, -0.25, 0.57, 0.53, 0.52, 0.68], [0.58, -0.23, 0.5, 0.46, 0.44, 0.57], [0.06, 0.5, 0.42, 0.44, 0.34, 0.46]];
+// The two ends of a bone sampled by rings at `us` (0 the tip .. 1 the plane of the head's centre) and n sides: at(t, g, u) is
+// a ring point's distance from the bone's axis at the grid's angle g (tubeGrid's rad), .lift how far it stands out along the
+// bone (its lift). R the head's radius, len its length along the bone, wide its breadth's share. The grid's angle 0 is p0 of
+// the head's own, so a column of points runs down the groove (with an odd n, one on either side of it); the tallest knob's
+// point lies in the plane of the bone's end at any quality; the two ends are each other's mirror image. The lesser knobs'
+// sizes are seeded (rnd: six draws)
+function boneHeads(us, n, R, len, wide, rnd) {
+  const all = CONDYLES.map((l, i) => (i < 2 ? l : l.map((v, k) => (k < 3 ? v : v * (0.92 + 0.16 * rnd()))))), lobes = n < 6 ? all.slice(0, 3) : all;
+  const p0 = n & 1 ? Math.PI / n : -Math.PI / 2, H = { p0, lift: 0 }; let top = 1e-6;
+  for (const u of us) for (let j = 0; j < n; j++) { const c = 1 - u, s = Math.sqrt(1 - c * c), p = p0 + j / n * TAU; top = Math.max(top, reach(lobes, Math.cos(p) * s, Math.sin(p) * s, c) * c); }
+  H.at = (t, g, u) => {
+    const end = t < 0.5 ? -1 : 1, c = 1 - Math.min(1, u), s = Math.sqrt(1 - c * c), X = Math.cos(g + p0), Y = Math.sin(g + p0), p = reach(lobes, X * s, Y * s, c);
+    H.lift = end * len * (p / top - 1) * c;
+    return R * p * s * Math.hypot(X * wide, Y);
+  };
+  return H;
+}
 // A long bone of the Hollow's own (never a human's): a bowed shaft whose section is a rounded triangle with a crest that
-// turns along it, swelling at each end into a pair of condyles (the head wide across, a notch between its two knobs),
-// tuberosities on the shaft; uv as the sweep's (v along it, the way bone's grain runs in bio_bone). o: r (0.035), ends
-// (1.7: the heads over the shaft), crest (0.16), twist (0.7 rad end to end), condyles (0.32), knobs (2), bow (0.025),
-// seed, aK, grain (tubeGrid's)
+// turns along it, flaring at each end into a head of two unequal condyles with a groove between them and a lesser process
+// behind it (knobs from every side, never a round end); tuberosities on the shaft; uv as the sweep's (v along it, the way
+// bone's grain runs in bio_bone). The grid turns with the crest: the crest is an edge, the groove a row of points. o: r
+// (0.035), ends (1.7: the heads over the shaft), crest (0.16), twist (0.7 rad end to end), condyles (0.32, 0..1: how much
+// wider the heads are across than through), knobs (2), bow (0.025), seed, aK, grain (tubeGrid's)
 export function longBone(a, b, o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.035), ends = pos(o.ends, 1.7), rnd = seeded(o.seed || 5);
   a = fin3(a); b = fin3(b);
   if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 1e-4) b = [a[0], a[1] + 1e-3, a[2]];
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-3;
-  const side = Math.abs(d[1]) / L < 0.9 ? [0, 1, 0] : [1, 0, 0], bow = (o.bow === undefined ? 0.025 : o.bow) * L * (rnd() < 0.5 ? -1 : 1);
+  const side = Math.abs(d[1]) / L < 0.9 ? [0, 1, 0] : [1, 0, 0], bow = num(o.bow, 0.025) * L * (rnd() < 0.5 ? -1 : 1);
   const mid = [a[0] + d[0] / 2 + side[0] * bow, a[1] + d[1] / 2 + side[1] * bow, a[2] + d[2] / 2 + side[2] * bow];
-  const R = r * ends, e = Math.min(0.42, R * 1.25 / L), crest = o.crest === undefined ? 0.16 : o.crest, twist = o.twist === undefined ? 0.7 : o.twist;
-  const cond = o.condyles === undefined ? 0.32 : o.condyles, c0 = rnd() * TAU, knobs = [];
-  for (let i = 0; i < (o.knobs === undefined ? 2 : o.knobs); i++) knobs.push([0.22 + rnd() * 0.56, 0.1 + rnd() * 0.14, rnd() * TAU]);
-  const rad = (t, ang) => {
-    const ac = c0 + twist * t, x = Math.min(t, 1 - t), end = t < 0.5 ? -1 : 1;
-    let v;
-    if (x < e) { const u = (e - x) / e; v = R * Math.sqrt(Math.max(0, 1 - u * u)) * (0.86 + 0.14 * Math.sqrt(Math.max(0, 1 - u))); }
-    else v = r + (R - r) * (Math.exp(-((t / (e * 2.2)) ** 2)) + Math.exp(-(((1 - t) / (e * 2.2)) ** 2)));
-    const hw = Math.exp(-((x / (e * 1.5)) ** 2));                              // 1 at the heads, 0 along the shaft
-    const ca = ac + Math.PI / 2 + 0.25 * end;
-    v *= 1 + hw * cond * Math.cos(2 * (ang - ca)) - hw * 0.12 * bumpA(ang, ca + Math.PI / 2, 0.35) * (x < e ? 1 : 0.4);   // the condyles and the notch between
-    v *= 1 + (1 - hw) * (crest * bumpA(ang, ac, 0.42) - 0.05 * Math.cos(3 * (ang - ac)));                                // the crest; a rounded triangle
-    for (const k of knobs) v += r * k[1] * Math.exp(-(((t - k[0]) / 0.035) ** 2)) * bumpA(ang, k[2], 0.6);
+  const R = r * ends, e = Math.min(0.42, R * 1.25 / L), crest = num(o.crest, 0.16), twist = num(o.twist, 0.7), cond = clamp(num(o.condyles, 0.32)), c0 = rnd() * TAU, knobs = [];
+  for (let i = cnt(o.knobs, 2, 0, 24); i > 0; i--) knobs.push([0.22 + rnd() * 0.56, 0.1 + rnd() * 0.14, rnd() * TAU]);
+  // the grid turns by `turn` from end to end, from c0 at its middle: the groove at its first and its opposite column
+  const us = [0, 0.11, 0.26, 0.46, 0.7, 1], n = 2 * Math.floor(qn(cnt(o.radial, 10, 3, 64), q, 6) / 2), turn = twist + 0.5, ts = us.map((u) => u * e);
+  const H = boneHeads(us, n, R, e * L, (1 + cond) / 1.32, rnd);
+  const rad = (t, g) => {
+    const x = Math.min(t, 1 - t);
+    if (x <= e * 1.0001) return H.at(t, g, x / e);
+    H.lift = 0;
+    const hw = Math.exp(-((x / (e * 1.5)) ** 2)), ca = g + (t - 0.5) * 0.5;       // hw: 1 at the heads, 0 along the shaft; ca: the angle from the crest
+    let v = r + (R - r) * (Math.exp(-((t / (e * 2.2)) ** 2)) + Math.exp(-(((1 - t) / (e * 2.2)) ** 2)));
+    v *= 1 - hw * (cond * Math.cos(2 * g) + 0.08 * bumpA(g, Math.PI, 0.5));                                 // flaring to the condyles, the groove running out between them
+    v *= 1 + (1 - hw) * (crest * bumpA(ca, 0, 0.42) - 0.05 * Math.cos(3 * ca));                             // the crest; a rounded triangle
+    for (const k of knobs) v += r * k[1] * Math.exp(-(((t - k[0]) / 0.035) ** 2)) * bumpA(g + (t - 0.5) * turn + c0, k[2], 0.6);
     return v;
   };
-  const ts = [0, e * 0.06, e * 0.2, e * 0.4, e * 0.65, e], mids = qn(o.segs || 9, q, 3);
+  const mids = qn(cnt(o.segs, 9, 1, 96), q, 3);
   for (let i = 1; i < mids; i++) ts.push(e + (1 - 2 * e) * i / mids);
-  ts.push(1 - e, 1 - e * 0.65, 1 - e * 0.4, 1 - e * 0.2, 1 - e * 0.06, 1);
-  return tubeGrid([a, mid, b], rad, { ts, radial: o.radial || 10, minRadial: 6, q, aK: o.aK || 0, grain: o.grain, aW: () => 0 });
+  for (let i = us.length - 1; i >= 0; i--) ts.push(1 - us[i] * e);
+  return tubeGrid([a, mid, b], rad, { ts, radial: n, minRadial: 4, aK: o.aK || 0, grain: o.grain, aW: () => 0, lift: () => H.lift, roll: c0 - turn / 2, twist: turn / L });
 }
 
 // A conduit or hose that reads as grown: cartilage rings (o.ribs a metre), the soft wall between them swelling in segments
