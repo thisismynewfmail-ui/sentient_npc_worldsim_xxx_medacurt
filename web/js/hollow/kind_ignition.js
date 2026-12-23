@@ -260,7 +260,7 @@ const KIND = {
     }
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.w = new THREE.Vector3(); v.q = new THREE.Quaternion(); v.n = new Int8Array(4).fill(-1);
     v.rt = randTable(dev.seed + 5, 256);
-    v.s = new Float64Array(17); v.gb = new Int32Array(1); v.stS = null; v.cfgS = null; v.s[S_HORN] = 1;                         // (see S_CH ...)
+    v.s = new Float64Array(16); v.gb = new Int32Array(1); v.stS = null; v.cfgS = null; v.s[S_HORN] = 1;                         // (see S_CH ...)
     v.fk = new Float64Array(4); v.gd = new Float64Array(4); v.dr = new Float64Array(4); v.gw = new Uint8Array(4); v.gs = new Float64Array(4).fill(-1);
     v.s[S_ARC] = 9; v.s[S_LIVE] = 1; v.s[S_CH] = c01(dev.st.ch);
     v.px = 1e9; v.odd = false; v.hx = 0.5; v.hz = 0.5;
@@ -316,9 +316,8 @@ const KIND = {
       im[o] = xx * c; im[o + 1] = xy * c; im[o + 2] = xz * c; im[o + 4] = yx * c; im[o + 5] = yy * c; im[o + 6] = yz * c; im[o + 8] = zx * c; im[o + 9] = zy * c; im[o + 10] = zz * c;
       ic[q] = ic[q + 1] = ic[q + 2] = v.ck[i];
     }
-    v.coreDv.uI = s[S_LIVE];
-    const ds = 0.8 * K - s[S_SEAM];
-    s[S_SEAM] += ds > 0.2 ? 0.2 : ds < -0.2 ? -0.2 : ds; v.seamDv.uI = s[S_SEAM];
+    v.coreDv.uI += glowStep(s[S_LIVE] - v.coreDv.uI);      // (from where it is: a broken machine's lights were put down for it)
+    v.seamDv.uI += glowStep(0.8 * K - v.seamDv.uI);
     v.core.instanceMatrix.needsUpdate = true; v.core.instanceColor.needsUpdate = true;
     // ---- the belt
     v.beltDv.uScroll = s[S_ROLL];
@@ -357,8 +356,8 @@ const KIND = {
 export default KIND;
 
 // ---- the places of v.s
-const S_CH = 0, S_BS = 1, S_ARC = 2, S_AK = 3, S_ROLL = 4, S_T = 5, S_SEED = 6, S_PH = 7, S_LIVE = 8, S_ON = 9, S_SEAM = 10,
-  S_PILE = 11, S_PACE = 12, S_SLIP = 13, S_BLEED = 14, S_OFF = 15, S_HORN = 16;      // (what the tile last said)
+const S_CH = 0, S_BS = 1, S_ARC = 2, S_AK = 3, S_ROLL = 4, S_T = 5, S_SEED = 6, S_PH = 7, S_LIVE = 8, S_ON = 9,
+  S_PILE = 10, S_PACE = 11, S_SLIP = 12, S_BLEED = 13, S_OFF = 14, S_HORN = 15;      // (what the tile last said)
 
 // a fixed table of random numbers: a strike draws its bends from it, so a frame makes nothing
 function randTable(seed, n) { const r = seeded(seed), t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = r(); return t; }

@@ -119,6 +119,15 @@ class Ignition(Kind):
         """The belt turns hard enough to gather: not stopped, not jammed, not a dark or shed deck, torque enough."""
         return ECO.running(dev) and ECO.power_factor(hive, dev) > 0.0 and ECO.level(hive, "torque", dev) >= TORQUE_MIN
 
+    def spared(self, n, sm=None):
+        """Why nothing is asked of whoever stands there, whatever the belt does: "hot" (a heart over 130), "eased" (her body
+        is failing), else None.  The field, the strain, the charge and the panel all go by it."""
+        if n is None:
+            return "eased" if (sm or {}).get("failing") else None
+        if ((n.d.get("ahold") or {}).get("ease")):
+            return "eased"
+        return "hot" if f_(getattr(n.body, "hr", 0.0)) > HOT else None
+
     def gathers(self, hive, dev, slot, hot=False):
         """Does this pedestal gather now (it is what the field, the strain and the charge all go by)?"""
         return not hot and not self.grounded(dev, slot) and self.turning(hive, dev)
@@ -195,8 +204,9 @@ class Ignition(Kind):
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         p = self.place(dev, slot)
         p.pop("ev", None)                                           # (nobody there to be told)
-        self.steer(hive, dev, slot, now)
-        if self.gathers(hive, dev, slot):
+        spare = bool(self.spared(None, sm))
+        self.steer(hive, dev, slot, now, spare)
+        if self.gathers(hive, dev, slot, spare):
             self.on_her(sm_med(sm), min(1.0, ECO.power_factor(hive, dev)) * dtc / GH)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
@@ -276,7 +286,7 @@ class Ignition(Kind):
         for i in range(int(dev.get("slots") or ROW["slots"])):
             nid = (dev.get("occ") or [None] * 8)[i]
             n = H.s.npcs.active.get(nid) if nid else None
-            self.steer(hive, dev, i, now, n is not None and f_(getattr(n.body, "hr", 0.0)) > HOT)
+            self.steer(hive, dev, i, now, bool(self.spared(n)))
         # 3. a dark deck to light, for the `spark` chore; the chores' unseen fallback
         failed = ((hive.get("eco") or {}).get("power") or {}).get("failed") if v2 else None
         pr["dark"] = next((i + 1 for i, x in enumerate(failed or ()) if x), 0)
@@ -372,7 +382,7 @@ class Ignition(Kind):
         if self.grounded(dev, slot):
             return {"field": 0.0, "strain": 0.0}
         now, p = H.now(), self.look(dev, slot)
-        if not self.gathers(hive, dev, slot):
+        if not self.gathers(hive, dev, slot, bool(self.spared(n, sm))):
             return {"field": round(ramp(p, now), 3), "strain": 0.0}
         v = f_((med_of(n) if n is not None else (sm or {}).get("med") or {}).get("strain"))
         h = min(1.0, P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)
@@ -392,6 +402,9 @@ class Ignition(Kind):
         own = isinstance(slot, int) and 0 <= slot < len(occ)
         p = self.look(dev, slot) if own else dict(NOTHING)
         gnd = self.grounded(dev, slot) if own else False
+        spare = self.spared(n, sm) if own and occ[slot] else None
+        gword = ("grounded" if gnd else {"eased": "sparing her", "hot": "waiting for her heart"}[spare] if spare
+                 else "gathering" if own and occ[slot] and self.gathers(hive, dev, slot) else "still")
         rings = self.rings(hive, dev)
         pend = any((d.get("proc") or {}).get("arc") for d in rings)
         wait = ARC_GAP - (now - f_((dev.get("proc") or {}).get("arc_t"), -1e9))
@@ -403,7 +416,7 @@ class Ignition(Kind):
         ch = ECO.level(hive, "charge", dev)
         return {
             "charge": round(ch, 3), "belt": f_(st.get("bs")), "torque": round(ECO.level(hive, "torque", dev), 2),
-            "field": round(ramp(p, now), 3), "grounded": gnd, "gword": "grounded" if gnd else "gathering" if own and occ[slot] and self.gathers(hive, dev, slot) else "still",
+            "field": round(ramp(p, now), 3), "grounded": gnd, "gword": gword,
             "bits": int(f_(st.get("gnd"))), "slip": bool(st.get("slip")), "off": not ECO.running(dev), "bleed": bool(st.get("bleed")),
             "chains": {"cells": [1.0 if self.grounded(dev, i) else 0.0 for i in range(CHAINS)]},
             "globes": {"cells": [round(ramp(self.look(dev, i), now), 2) for i in range(CHAINS)]},

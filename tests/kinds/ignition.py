@@ -101,6 +101,18 @@ def checks(ctx):
     again = bed.put("rested", slot=2)
     ctx.check(again.held and not bed.k.grounded(bed.dev, 2), "the hive winds that chain up when it stands the next woman there")
 
+    # ---- while the floor spares a failing woman nothing is asked of her, in any beat, and the panel says so
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", slot=1)
+    bed.run(40)
+    her.ah["ease"] = "energy"
+    now = bed.H.now()
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, now)
+    p, e = bed.k.place(bed.dev, 1), bed.k.exposure(bed.H, bed.hive, bed.dev, 1, her.n, her.sm)
+    ctx.check(p["tgt"] == 0.0 and e["strain"] == 0.0 and _units(bed) == 0.0,
+              "a failing woman: her field sinks, no strain, no charge from her")
+    ctx.check(bed.k.vals(bed.H, bed.hive, bed.dev, 1, her.n, her.sm)["gword"] == "sparing her", "her globe reads: sparing her")
+
     # ---- the spire's rules: a launch's 0.6 is a bolt; none while a heart races; ninety seconds between two
     bed = ctx.bed()
     four = bed.fill("calm")
