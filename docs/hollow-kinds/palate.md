@@ -67,7 +67,7 @@ service opens the crop and sets the valves back.
 
 | | |
 |---|---|
-| block | 511 `hdev_palate` "Palate", chair, light 4 |
+| block | 589 `hdev_palate` "Palate", chair, light 4 |
 | tier, places | A, 1 (pose `palate`) |
 | release | "Open the cuffs", 2 s |
 | power | 0.005 a place at work, let go second when a deck runs short |

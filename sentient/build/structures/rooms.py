@@ -22,11 +22,13 @@ PRIVACY3 = dict(PRIVACY)
 PRIVACY3.update({"cells": "staff", "dormitory": "private", "suite": "private", "guest": "private", "capsules": "private",
                  "briefing": "staff", "kitchen_pro": "staff", "pantry": "staff", "server": "staff", "control": "staff",
                  "lab": "staff", "loading": "staff", "boardroom": "staff", "studio": "staff", "engine_bay": "staff",
-                 "chamber": "staff"})
+                 "chamber": "staff", "android_showroom": "public", "android_works": "staff", "android_intake": "public", "android_yard": "public",
+                 "android_shop": "public"})
 
 # room kinds that are big public spaces (the zone splitter gives them more room, lights come in grids)
 BIG = {"lobby", "showroom", "market", "ballroom", "courtroom", "chamber", "engine_bay", "gym", "baths", "cinema", "platform",
-       "atrium", "restaurant", "machine_hall", "loading", "greenhouse", "waiting", "dormitory", "capsules", "throne"}
+       "atrium", "restaurant", "machine_hall", "loading", "greenhouse", "waiting", "dormitory", "capsules", "throne",
+       "android_showroom", "android_works", "android_intake", "android_yard", "android_shop"}
 
 
 def _put_station(eng, plan, st, x0, z0, x1, z1, y, stations):
@@ -110,6 +112,7 @@ def furnish(eng, name, x0, z0, x1, z1, y, k, plan, stations):
         fn(eng, plan, x0, z0, x1, z1, y, k, stations)
     else:
         eng._furnish(name, x0, z0, x1, z1, y, k, plan, stations)
+    android_touch(eng, name, x0, z0, x1, z1, y, plan)
     # the finish of the room: plants, pictures, shelves - only where nothing is in anyone's way
     if name in ("living", "lounge", "lobby", "office", "suite", "waiting", "atrium") and area >= 12:
         if p.get("plant"):
@@ -483,6 +486,172 @@ def r_classroom(eng, plan, x0, z0, x1, z1, y, k, stations):
     _wall_board(eng, x0, z0, x1, z1, y, "Lessons")
 
 
+# ------------------------------------------------------------------------------------------------ androids
+# (sentient/androids: the machines and bins are blocks whose tile says what is in them; who that is, androids/populate.py)
+def _amount(eng, plan, x0, z0, x1, z1, y, mk, n=1, stand=True):
+    """n of the androids' machines along the walls of a room, each with a place to stand before it."""
+    out = 0
+    for _ in range(n):
+        r = eng._place_item(plan, x0, z0, x1, z1, y, b(mk), kind="amount", need_stand=stand, mk=mk)
+        if not r:
+            break
+        bid = b(mk)
+        eng.bp.tile(r[0], y + 1, r[1], {"type": "chest", "bin": mk, "inv": [None] * B.CONTAINER[bid], "f": r[2]} if B.CONTAINER[bid] else
+                    {"type": "amount", "k": mk, "occ": None, "look": None, "name": None, "f": r[2], "on": True})
+        out += 1
+    return out
+
+
+def r_android_showroom(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where they are sold: a counter with the desk behind it, and pods along the walls with somebody standing in each."""
+    cz = _front_desk(eng, plan, x0, z0, x1, z1, y, [])
+    _put_station(eng, plan, "android_desk", x0, (cz + 1) if cz else z0, x1, z1, y, stations)
+    front = (cz - 1) if cz else z1
+    _amount(eng, plan, x0, z0, x1, front, y, "android_pod", 4 if (x1 - x0) >= 9 else 3)
+    eng._place_item(plan, x0, z0, x1, front, y, b("sofa") if eng.tech > 0.5 else b("bench"), kind="seat", block_kind="sofa")
+    _decor(eng, plan, x0, z0, x1, front, y, b("potted_plant"))
+    _wall_board(eng, x0, z0, x1, z1, y, "New units in stock. Repairs while you wait.")
+
+
+def r_android_works(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """The factory floor: the cradle, bodies on their rails, bins of new limbs, heads waiting for theirs, a dock."""
+    for st in list(stations):
+        _put_station(eng, plan, st, x0, z0, x1, z1, y, stations)
+    _amount(eng, plan, x0, z0, x1, z1, y, "body_stand", 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "limb_bin", 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "android_rack", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "charge_dock", 1)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("lab_bench"))
+    _decor(eng, plan, x0, z0, x1, z1, y, b("server_rack") if eng.tech > 0.6 else b("gear_block"))
+
+
+def r_android_intake(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """The recycler's front: a counter, racks of heads with their tags on - those a buyer might still want."""
+    cz = _front_desk(eng, plan, x0, z0, x1, z1, y, [])
+    front = (cz - 1) if cz else z1
+    _amount(eng, plan, x0, z0, x1, front, y, "android_rack", 4 if (x1 - x0) >= 9 else 3)
+    _amount(eng, plan, x0, (cz + 1) if cz else z0, x1, z1, y, "limb_bin", 1)
+    _wall_board(eng, x0, z0, x1, z1, y, "Bought by weight. Heads: ask.")
+
+
+def r_android_shop(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """A town's body shop: the counter, the cradle, a unit or two in the light, a bin of limbs."""
+    cz = _front_desk(eng, plan, x0, z0, x1, z1, y, [])
+    for st in list(stations):
+        _put_station(eng, plan, st, x0, (cz + 1) if cz else z0, x1, z1, y, stations)
+    front = (cz - 1) if cz else z1
+    _amount(eng, plan, x0, z0, x1, front, y, "android_pod", 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "limb_bin", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "body_stand", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "android_rack", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "charge_dock", 1)
+
+
+def r_android_yard(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """The yard: the press, heaps of limbs nobody has sorted, bins of the ones somebody has, bodies on their rails."""
+    for st in list(stations):
+        _put_station(eng, plan, st, x0, z0, x1, z1, y, stations)
+    big = (x1 - x0 + 1) * (z1 - z0 + 1) >= 60
+    _amount(eng, plan, x0, z0, x1, z1, y, "limb_heap", 5 if big else 3, stand=False)
+    _amount(eng, plan, x0, z0, x1, z1, y, "limb_bin", 3 if big else 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "body_stand", 3 if big else 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "android_rack", 2)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("scrap_heap"), n=2)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("gear_block"))
+
+
+# ---- a house on the edge of the works.  Nobody in the town can tell you what is processed there (sentient/androids/dark_table.py)
+def r_house_intake(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where they come in: wipe your feet, take a number, sit; under the arch; and a garden, painted, with a light on."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_scraper", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_grader", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_judas", 1)
+    for _ in range(3):
+        eng._place_item(plan, x0, z0, x1, z1, y, b("bench"), kind="seat", block_kind="bench")
+    _wall_board(eng, x0, z0, x1, z1, y, "Please take a number. Please wipe your feet. You will be called.")
+
+
+def r_house_hall(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where they are kept in the meantime: something hot, somebody counting, and two boxes for the ones who think."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_trough", 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_overseer", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_minute", 2)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("iron_bars"), n=3)
+    _wall_board(eng, x0, z0, x1, z1, y, "Supper is at six. Do not ask what is for supper.")
+
+
+def r_house_vats(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """What it is for, so far as anybody has said."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_vat", 3)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_breather", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_loom", 1)
+    _wall_board(eng, x0, z0, x1, z1, y, "Staff are reminded: it is only skin. Do not give them names.")
+
+
+def r_house_chapel(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where it ends: a door, somebody who says the name, and three who used to be three."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_furnace", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_litany", 3)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_loyal", 1)
+    for _ in range(2):
+        eng._place_item(plan, x0, z0, x1, z1, y, b("pew") if eng.tech < 0.7 else b("bench"), kind="seat", block_kind="bench")
+    _wall_board(eng, x0, z0, x1, z1, y, "Every name is read. We are not animals.")
+
+
+def r_house_records(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Upstairs, with a carpet: where the ones who mind are seen to."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_tuner", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_lethe", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_copy", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_still", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_numbers", 1)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("bookshelf"), n=2)
+    _wall_board(eng, x0, z0, x1, z1, y, "Seven, four, four, one, nine. Seven, four, four, one, nine.")
+
+
+# what the androids' machines are doing in the rooms of everybody else: (room, machine, how many at most, how likely at full level)
+ANDROID_TOUCH = {
+    "library": (("cortex_terminal", 1, 0.8), ("charge_dock", 1, 0.8)), "gallery": (("head_plinth", 2, 0.7),), "archive": (("cortex_terminal", 1, 0.6),),
+    "taproom": (("head_jukebox", 1, 0.6),), "restaurant": (("head_jukebox", 1, 0.3), ("charge_dock", 1, 0.3)), "cafe": (("charge_dock", 1, 0.4),),
+    "lobby": (("charge_dock", 1, 0.6), ("head_vendor", 1, 0.45)), "waiting": (("head_vendor", 1, 0.6), ("charge_dock", 1, 0.4)),
+    "server": (("cortex_server", 3, 0.95),), "control": (("cortex_server", 1, 0.6),), "studio": (("cortex_terminal", 1, 0.4),),
+    "office": (("cortex_terminal", 1, 0.22),), "ward": (("charge_dock", 1, 0.8),), "classroom": (("cortex_terminal", 1, 0.3),),
+    "trading": (("cortex_server", 1, 0.6),), "banking": (("cortex_server", 1, 0.4),), "machine_hall": (("charge_dock", 1, 0.7), ("cortex_server", 1, 0.3)),
+    "market": (("head_vendor", 1, 0.5),), "konbini": (("head_vendor", 1, 0.5), ("charge_dock", 1, 0.4)), "arcade": (("head_jukebox", 1, 0.5),),
+    "briefing": (("charge_dock", 1, 0.7),), "loading": (("charge_dock", 1, 0.6), ("limb_bin", 1, 0.3)), "ballroom": (("head_jukebox", 1, 0.5),),
+}
+
+
+from ...androids.device_table import DEVICES as _DEVICES                                   # noqa: E402  (each says which rooms want one)
+for _k, _d in _DEVICES.items():
+    for _r, _p in _d["rooms"]:
+        ANDROID_TOUCH[_r] = ANDROID_TOUCH.get(_r, ()) + ((_k, 1, _p),)
+
+
+POSH = ("head_proxy", "head_dreamer", "head_ear", "head_trophy", "head_threnody", "head_understudy", "head_saint", "head_judge")      # (and those that a good house has, behind a curtain)
+
+
+def android_touch(eng, name, x0, z0, x1, z1, y, plan):
+    """In a town with androids: the machines they, or their heads, serve in - last of all, and only where there is room to spare."""
+    lvl = float((eng.spec or {}).get("androids") or 0.0) if hasattr(eng, "spec") else 0.0
+    if lvl <= 0 or (x1 - x0 + 1) * (z1 - z0 + 1) < 16:
+        return
+    h = ((x0 * 73856093) ^ (z0 * 19349663) ^ (x1 * 83492791) ^ (y * 2971215073) ^ (int((eng.spec or {}).get("seed") or 0) * 2654435761)) & 0x7FFFFFFF
+    want = []
+    cold = float((eng.spec or {}).get("cold") or 0.7)          # (how little the town asks: the ones nobody advertises go by that)
+    for j, (mk, n, p_) in enumerate(ANDROID_TOUCH.get(name, ())):
+        if _DEVICES.get(mk, {}).get("dark") and mk not in POSH:
+            p_ *= cold
+        for q in range(n):
+            h = (h * 1103515245 + 12345 + j) & 0x7FFFFFFF
+            if (h >> 8) % 1000 < 1000 * min(0.98, p_ * min(1.4, 0.35 + lvl * 0.65)):
+                want.append(((h >> 4) % 97, mk))
+    # (a room is a room first: so many of them as it has space for, whichever the town came by)
+    most = 1 + (x1 - x0 + 1) * (z1 - z0 + 1) // 34
+    for _, mk in sorted(want)[:most] if len(want) > most else want:
+        _amount(eng, plan, x0, z0, x1, z1, y, mk, 1)
+
+
 def r_bakery(eng, plan, x0, z0, x1, z1, y, k, stations):
     r_showroom(eng, plan, x0, z0, x1, z1, y, k, stations)
 
@@ -504,4 +673,6 @@ ROOMS = {
     "throne": r_throne, "boardroom": r_boardroom, "salon": r_salon, "machine_hall": r_machine_hall, "loading": r_loading,
     "control": r_control, "atrium": r_atrium, "suite": r_suite, "guest": r_suite, "lecture": r_classroom,
     "bakery_shop": r_bakery, "nave": r_nave,
+    "android_showroom": r_android_showroom, "android_works": r_android_works, "android_intake": r_android_intake, "android_yard": r_android_yard,
+    "android_shop": r_android_shop, "house_intake": r_house_intake, "house_hall": r_house_hall, "house_vats": r_house_vats, "house_chapel": r_house_chapel, "house_records": r_house_records,
 }

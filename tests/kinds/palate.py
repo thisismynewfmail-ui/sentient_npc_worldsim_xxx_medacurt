@@ -1,4 +1,4 @@
-"""Palate (block 511): what is this kind's alone - the gel an item gives by its own nutrition, the salt crust with and
+"""Palate (block 589): what is this kind's alone - the gel an item gives by its own nutrition, the salt crust with and
 without a taster, the cup that goes away from a queasy woman and never comes nearer than 0.04 m, the home flavour and the
 lock that sours it."""
 import re

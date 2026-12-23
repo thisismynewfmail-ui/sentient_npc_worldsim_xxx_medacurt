@@ -1,4 +1,4 @@
-"""KindSpec row: the Palate (block 511, deck 3's Gut Hall): a fold of the hive's gut with a seat grown into it, where one
+"""KindSpec row: the Palate (block 589, deck 3's Gut Hall): a fold of the hive's gut with a seat grown into it, where one
 woman tastes what the gut makes of stolen food (economy_minds.md 2.2, 6.2, 7.2; controls.md 4.3.5).  Plain data."""
 
 ROW = dict(
@@ -7,7 +7,7 @@ ROW = dict(
              "face teaches the gut what people will eat.",
     alien=("Ulehhssa-Oss", "the tasting fold"), gen=(2,), tier="A", module="dev_palate", hooks=(),
     deck=(3,), hall=("landing_d3",),
-    block={"id": 511, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
+    block={"id": 589, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
     slots=1, holds=True, capacity=True, pose="palate", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
     # ---- the economy: gel is 4 food items a game hour x 6 points (a loaf) x 0.04 a point; the items' own points count

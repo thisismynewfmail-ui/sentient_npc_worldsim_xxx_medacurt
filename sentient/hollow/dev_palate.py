@@ -1,4 +1,4 @@
-"""The Palate (block 511, deck 3's Gut Hall; economy_minds.md 2.2, 6.2, 7.2; controls.md 4.3.5): a fold of the hive's gut
+"""The Palate (block 589, deck 3's Gut Hall; economy_minds.md 2.2, 6.2, 7.2; controls.md 4.3.5): a fold of the hive's gut
 that digests stolen food into gel, and a seat grown into its wall where one woman tastes what comes of it.
 
   food     the belts bring it (dev["pend"]: what the ledger may give this device a game hour, with or without a taster)
