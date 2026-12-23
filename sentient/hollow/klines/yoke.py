@@ -95,12 +95,6 @@ LINES = {
         ("I'll find you! Do you hear? I'll find you!", "I'll find you! Damn them all, I'll find you!"),
         ("It was my idea. Tell them it was mine.", "It was my bloody idea. Tell them it was mine."),
     ],
-    "yoke.phrase": [
-        ("Did you hear that? At your end, did you hear it?", "Did you bloody hear that? At your end, did you hear?"),
-        ("Say it to her too. Walk along and say it to her.", "Say it to her too, damn it. Walk along and say it."),
-        ("I'll hold the beam. You hold your promise.", "I'll hold the damned beam. You hold your promise."),
-        ("That was a voice from above ground.", "Gods. That was a voice from above ground."),
-    ],
     "sight.yoke": [
         ("Two women on one long bone. When one goes down the other goes up.", "Two women on one damned long bone, up and down, up and down."),
         ("They keep looking at each other. The whole way along it.", "They keep looking at each other. All the bloody way along it."),
@@ -125,7 +119,6 @@ THOUGHTS = {
     "yoke.carried": ["I should tell her no.", "Her knees are shaking and she's still doing it.", "I'll remember which stroke this was."],
     "yoke.drink": ["Slowly. Make it last.", "Kind hands. Whose?", "It came from us, that cup."],
     "yoke.parted": ["Which door? Watch which door.", "Say her name so I don't lose it.", "We nearly had it."],
-    "yoke.phrase": ["Someone is walking about loose in here.", "Don't look round.", "Hold on to the words like a grip."],
     "sight.yoke": ["They breathe together.", "I couldn't do that with a stranger.", "Long arms, that thing had. Once."],
 }
 

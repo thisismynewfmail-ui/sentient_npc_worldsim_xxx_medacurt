@@ -143,7 +143,7 @@ class Yoke(Kind):
 
     def _runs(self, dev):
         from . import economy as ECO
-        return ECO.running(dev)
+        return ECO.running(dev) and not (dev.get("st") or {}).get("vlv")
 
     def _worked(self, dev, t0, t1):
         """Game hours of lifting between two clock times (closed form: the lock's end and the wear are clock times)."""
@@ -337,7 +337,7 @@ class Yoke(Kind):
         """A Wright clears the valve (the chore's fn; the unseen fallback's): never the player's hand."""
         from . import economy as ECO
         try:
-            if not hive_hand(H, hive, by) or dev.get("broken") or ECO.running(dev):
+            if not hive_hand(H, hive, by) or dev.get("broken") or self._runs(dev):
                 return False
             ECO.resume(dev, by, hive=hive)
             dev["st"]["vlv"] = 0

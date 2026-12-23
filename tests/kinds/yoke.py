@@ -89,11 +89,17 @@ def _sworn(bed, her, t):
     her.set(anger=1.0, fear=0.2, energy=0.9)
 
 
+def _both_level(bed, her, t):
+    if None in bed.dev["occ"]:
+        bed.put("rested")
+    bed.act("level")
+
+
 REACH = {
+    "verb:both": _both_level,
     "lock": _raise_beam, "alone": _alone, "joined": _joined, "parted": _parted, "carried": _with(carry=1.0),
     "dry": lambda bed, her, t: (bed.put("rested") if None in bed.dev["occ"] else bed.act("foul") if t > 2.0 else None),
     "drink": lambda bed, her, t: bed.act("drink", slot=her.slot),
-    "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help"),
     "carry": _tired_pair, "rest": _worn_out, "defy": _sworn, "answer": _with(), "lift": _with(),
 }
 
@@ -147,6 +153,12 @@ def checks(ctx):
     check(dry[2] < 0.2 and dry[0] < 0.002 and bed.dev["st"]["vlv"] == 1, "it lifts nothing and strains nobody while fouled (%.3f)" % dry[2])
     check(not bed.k.restart(bed.H, bed.hive, bed.dev, "p"), "the player's hand cannot clear it")
     check(bed.do("restart") and ECO.running(bed.dev) and bed.dev["st"]["vlv"] == 0, "a Wright clears it, and it runs")
+    # ---- the counter's cam (a pins lock): every row two pins off its own, no two alike, none nearly bare
+    bed, a, b = _pair(ctx)
+    rows = bed.k.pins(bed.H, bed.hive, bed.dev, "counter")
+    grid = [[(i + j) % 3 != 0 for j in range(6)] for i in range(3)]
+    grid = [g if sum(x != y for x, y in zip(g, o)) >= 2 else [not x for x in o] for g, o in zip(grid, rows)]
+    check(not bed.act("miscount", arg=rows).ok and bed.act("miscount", arg=grid).ok, "the counter's cam takes a new pattern, and refuses its own")
     # ---- a pair that refuses for an hour is parted, and never yoked together again; nothing harsher
     bed, a, b = _pair(ctx, {"defy": 1.0}, {"defy": 1.0}, tie=0.8)
     ends = a.ah["end_t"], b.ah["end_t"]

@@ -26,7 +26,7 @@ ROW = dict(
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[{"job": "restart", "caste": ("wright",),
              "when": {"any": [[["dev.st.vlv", "==", 1], ["dev.broken", "is", False]],
-                              [["dev.st.on", "is", False], ["dev.broken", "is", False]]]},
+                              [["dev.st.on", "==", False], ["dev.broken", "is", False]]]},
              "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
     verbs={"free": "release"}, effects={},                            # (written from the panel's table at registration)
     harsh={"on": "up", "lock": "down", "bias": "up", "sr": "up"},
@@ -52,7 +52,6 @@ ROW = dict(
             "drink": (None, 0.0, "%s.drink", [("trust", 0.1, "someone held a cup of water for me")], None),
             "parted": ("despair", 8.0, "%s.parted", [("grief", 0.3, "they took her from the other end of the beam")],
                        ("They took her from the other end of the beam", -0.8, 0.8)),
-            "phrase": ("wait", 4.0, "%s.phrase", [("trust", 0.1, "words from outside")], None),
         },
         "will": {"carry": "carry", "rest": "rest", "defy": "defy"},
         "reads": {"carry": "her strain x (1 + 0.5 carry)", "rest": "the stroke x (1 - 0.5 rest)",
@@ -65,7 +64,7 @@ ROW = dict(
                   "despair": "weeping at the bar"},
         "pains": "yoke", "persona": "yoke",
         "lines": ("enter", "lift", "carry", "rest", "defy", "answer", "wait", "despair", "lock", "alone", "joined", "dry",
-                  "carried", "drink", "parted", "phrase"),
+                  "carried", "drink", "parted"),
     },
     social={"adjacent": "pair", "range": 13.0, "channel": None},      # (the beam is twelve metres: they call along it)
     amb={"sight": True, "adds": ()},
