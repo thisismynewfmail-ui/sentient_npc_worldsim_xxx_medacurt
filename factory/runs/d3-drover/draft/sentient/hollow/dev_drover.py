@@ -37,7 +37,6 @@ GH = KS.GAME_HOUR
 TAU = math.tau
 R_WALK = 4.0                # m: the track's middle (LAYOUT 4.7: cells r 3.5..4.5; w x 4.0 = m/s)
 R_SIT = 3.2                 # m: the inner kerb's middle, where she sits facing the light
-SEAT_H = 0.34               # m: the kerb's top over the floor (the browser's kerb and pose say the same)
 CAP = 1.1                   # m/s: no walker's pace is over this
 PACE = 0.9                  # m/s: the hive's lever
 TONE_H = 0.08               # med.tone a game hour at PACE ...
@@ -118,7 +117,7 @@ class Drover(DV.Kind):
         rest = st.get("rest") or ()
         sat = slot < len(rest) and rest[slot] is not None
         f = f_(rest[slot]) if sat else self.arm(st, slot)
-        r, y = (R_SIT, SEAT_H) if sat else (R_WALK, 0.03)
+        r, y = (R_SIT if sat else R_WALK), 0.03                       # (her own floor: the pose sits her on the kerb)
         x, z = r * math.sin(f), -r * math.cos(f)                       # (the model's frame; the device's facing turns it)
         dy = -(int(dev.get("f", 0)) & 3) * math.pi / 2.0
         yaw = dy - f + (math.pi if sat else -math.pi / 2.0)            # (seated she faces the light, walking along the track)
@@ -279,14 +278,10 @@ class Drover(DV.Kind):
         p = self.place(dev, slot)
         if p["rest"] in ("will", "rise"):                             # (nobody near: the constant of the row speaks for her)
             p["rest"] = None
-        v, h, sit = self.speed(hive, dev), dtc / GH, self.refusal(None)
-        cost = ENERGY_H * v / PACE * (1.0 - sit) * (0.5 if p["bar"] else 1.0)
-        left = p["e"] - p["owe"] - REST_E
-        if cost > 0.0 and cost * h >= left:                           # (too tired within this step: she sits then)
-            h = max(0.0, left / cost)
-        p["owe"] += self.step(dev, slot, sm_med(sm), v, h, sit)
-        if p["rest"] is None and p["e"] - p["owe"] <= REST_E + 1e-9:
+        if p["e"] < REST_E:
             p["rest"] = "body"
+        p["owe"] += self.step(dev, slot, sm_med(sm), self.speed(hive, dev), dtc / GH, self.refusal(None))
+        p["owe"] = min(p["owe"], max(0.0, p["e"] - REST_E))           # (a session far away never walks her under the row's stop)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         super().catch_up(H, hive, dev, slot, n, ah, dtc, now)
@@ -297,7 +292,7 @@ class Drover(DV.Kind):
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """What the round does to her feelings: the light on her face, the sameness, the tired legs."""
         find = getattr(H.devices, "get", None)
-        dev = (find(ah.get("dev")) if find is not None else None) or {}
+        dev = ((find(ah.get("dev")) if find is not None else None) or (None, {}))[1] or {}
         w, sky = n.d.get("hollow_where"), self.sky(H, dev)
         hope = f_(cm.get("hope"), 0.5) + HOPE_H * sky * dt / GH
         if ah.get("sky_seen") and not ah.get("sky_hope"):
@@ -356,11 +351,10 @@ class Drover(DV.Kind):
 
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev["st"], dev.setdefault("proc", {})
-        want = self.speed(hive, dev, now) / R_WALK
-        w0, k = f_(st.get("w")), math.exp(-max(0.0, dtc) / EASE_S)
-        st["a"] = (f_(st.get("a")) + want * dtc + (w0 - want) * EASE_S * (1.0 - k)) % TAU
-        w = want + (w0 - want) * k
-        st["w"] = round(w, 5) if w > 1e-4 else 0.0
+        want, dtc = self.speed(hive, dev, now) / R_WALK, max(0.0, f_(dtc))
+        walk = min(dtc, max(0.0, self.last_end(H, dev) - (now - dtc)))
+        self.turn(st, want, walk)                                     # (a long step far away is cut where the last of them goes)
+        self.turn(st, 0.0, dtc - walk)
         self.bits(dev)
         if ECO.running(dev) or dev.get("broken"):
             pr.pop("halt_t", None)
@@ -376,6 +370,27 @@ class Drover(DV.Kind):
             dev["shown"] = dict(st, rest=list(st["rest"]))
             return True
         return False
+
+    @staticmethod
+    def turn(st, want, dt):
+        """The boom for dt clock seconds toward `want` rad/s: closed form."""
+        if dt <= 0.0:
+            return
+        w0, k = f_(st.get("w")), math.exp(-dt / EASE_S)
+        st["a"] = (f_(st.get("a")) + want * dt + (w0 - want) * EASE_S * (1.0 - k)) % TAU
+        w = want + (w0 - want) * k
+        st["w"] = w if w > 1e-4 else 0.0
+
+    def last_end(self, H, dev):
+        """When the last of them leaves the round (inf: one is here in the world, or has no session's end)."""
+        t = -math.inf
+        for i in self.held(dev):
+            nid = dev["occ"][i]
+            end = None if nid in H.s.npcs.active else ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t")
+            if end is None:
+                return math.inf
+            t = max(t, f_(end))
+        return t
 
     def unjam(self, H, hive, dev, by=None, push=True):
         return self._start(H, hive, dev, by, push, True)

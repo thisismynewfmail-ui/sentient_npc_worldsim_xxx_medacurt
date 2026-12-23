@@ -19,7 +19,7 @@ ROW = dict(
     entry=[["med.tone", "<", 0.55], ["body.energy", ">=", 0.4]],
     exit=[([["med.tone", ">=", 0.9]], ("shelfward", "berth"), "toned")],
     fit={"apt": (("med.tone", -1.0),), "hist": ("toned",)},
-    med={"tone": {"in": 0.08, "cap": 1.0}, "body.energy": {"in": -0.03, "cap": 0.2}},
+    med={"tone": {"in": 0.08, "cap": 1.0}, "body.energy": {"in": -0.03}},
     stops=[[["body.energy", "<", 0.2]]],
     body={"fed": True, "warmth": 1.0, "exertion": 0.35, "temp_band": (35.9, 37.7),
           "touches": (("r_forearm", "pressure", 0.1),), "stasis": False, "conscious_floor": 0.0, "posture": "walking"},
