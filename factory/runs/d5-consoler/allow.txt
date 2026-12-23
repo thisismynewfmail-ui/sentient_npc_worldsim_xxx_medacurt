@@ -1,7 +1,0 @@
-sentient/hollow/kspec/consoler.py
-sentient/hollow/dev_consoler.py
-sentient/hollow/klines/consoler.py
-tests/kinds/consoler.py
-web/js/hollow/kind_consoler.js
-web/js/hollow/pose_consoler.js
-docs/hollow-kinds/consoler.md

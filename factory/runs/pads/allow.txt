@@ -1,6 +1,0 @@
-web/js/hollow/biomech.js
-web/js/hollow/bmat.js
-web/js/hollow/devices.js
-tests/test_hollow_biomech.py
-tests/test_hollow_devices.py
-tests/test_hollow_factory_client.py

@@ -1,7 +1,0 @@
-sentient/hollow/kspec/tally.py
-sentient/hollow/dev_tally.py
-sentient/hollow/klines/tally.py
-tests/kinds/tally.py
-web/js/hollow/kind_tally.js
-web/js/hollow/pose_tally.js
-docs/hollow-kinds/tally.md

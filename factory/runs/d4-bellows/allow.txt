@@ -1,7 +1,0 @@
-sentient/hollow/kspec/bellows.py
-sentient/hollow/dev_bellows.py
-sentient/hollow/klines/bellows.py
-tests/kinds/bellows.py
-web/js/hollow/kind_bellows.js
-web/js/hollow/pose_bellows.js
-docs/hollow-kinds/bellows.md

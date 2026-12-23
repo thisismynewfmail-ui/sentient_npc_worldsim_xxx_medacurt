@@ -1,7 +1,0 @@
-sentient/hollow/kspec/orrery.py
-sentient/hollow/dev_orrery.py
-sentient/hollow/klines/orrery.py
-tests/kinds/orrery.py
-web/js/hollow/kind_orrery.js
-web/js/hollow/pose_orrery.js
-docs/hollow-kinds/orrery.md

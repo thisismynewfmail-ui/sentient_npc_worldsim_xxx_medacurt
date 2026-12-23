@@ -1,1 +1,0 @@
-docz-v test_hollow_biomech rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/docz-v/logs/103236_2356_test_hollow_biomech.log

@@ -1,7 +1,0 @@
-sentient/hollow/kspec/yoke.py
-sentient/hollow/dev_yoke.py
-sentient/hollow/klines/yoke.py
-tests/kinds/yoke.py
-web/js/hollow/kind_yoke.js
-web/js/hollow/pose_yoke.js
-docs/hollow-kinds/yoke.md

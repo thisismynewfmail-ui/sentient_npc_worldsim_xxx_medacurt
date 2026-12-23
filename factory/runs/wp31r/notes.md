@@ -18,3 +18,12 @@ Files of mine: tests/test_hollow_kind.py, tests/kinds/__init__.py, tests/kinds/s
 - The runner puts nothing per kind in itself; what only a kind can say (how to bring on a rare event) is REACH in its own module.
 - Skips are the runner's alone and always print their reason; a module cannot skip a generic check.
 - U2's "documented" = the row's med table; what the body model itself draws from those fields is computed on a halted twin that is given them.
+
+## 11:10 (after c6ac9db, merge 7adb5dd)
+- [x] runner fixes 1-12 (REACH woman/bed, tended machines, whole-machine rates, tables, water, find rows, session ends, settled lines)
+- [ ] SOUND / CASES for them in _broken.py; --self-test whole
+- [ ] --world: tests/kinds/_world.py (F6, prefill/Cantor, 30 s, chore, away and back, release, own world()), its own broken copies
+- [ ] LESSONS 110/111: at her stop (and eased) her load never rises, and no player's verb sets it going again: generic check (U2/U-E)
+- [ ] check_mind.py: decide
+- [ ] interface.md, report.md, doc_delta.md, builder_report.json
+- Direct quick runs before 11:01 went past hrun (nice 5, a few s each): say so in the report; everything through hrun since.

@@ -1,1 +1,0 @@
-devkit bash rc=1 75s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100954_1402_bash.log

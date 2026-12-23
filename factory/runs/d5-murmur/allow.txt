@@ -1,7 +1,0 @@
-sentient/hollow/kspec/murmur.py
-sentient/hollow/dev_murmur.py
-sentient/hollow/klines/murmur.py
-tests/kinds/murmur.py
-web/js/hollow/kind_murmur.js
-web/js/hollow/pose_murmur.js
-docs/hollow-kinds/murmur.md

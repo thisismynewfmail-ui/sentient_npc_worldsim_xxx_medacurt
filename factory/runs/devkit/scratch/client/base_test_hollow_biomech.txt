@@ -1,1 +1,0 @@
-devkit test_hollow_biomech rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/092422_14636_test_hollow_biomech.log

@@ -1,7 +1,0 @@
-sentient/hollow/kspec/arbour.py
-sentient/hollow/dev_arbour.py
-sentient/hollow/klines/arbour.py
-tests/kinds/arbour.py
-web/js/hollow/kind_arbour.js
-web/js/hollow/pose_arbour.js
-docs/hollow-kinds/arbour.md
