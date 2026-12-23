@@ -1,0 +1,118 @@
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index 37ce4a86..c0f863dc 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -426,10 +426,14 @@ class Her:
+     # -- changing her
+     def set(self, **kw):
+         """Set her once: body fields, med fields, feelings, traits, or anything the kind keeps in her hold (ah).  A name that is
+-        one of the kind's will flags is the flag; the feeling of the same name is feel_<name>."""
++        one of the kind's will flags is the flag; the feeling of the same name is feel_<name>.  What is pinned is held at the new
++        value from now on."""
+         n = self.n
+         b = self.body
+         flags = self.bed.flags
++        held = self.bed.pins.get(self.nid)
++        if held and held is not kw:
++            held.update({k: v for k, v in kw.items() if k in held})
+         for key, v in kw.items():
+             if key == "blood_loss":
+                 if b is not None:
+diff --git a/tests/kinds/_broken.py b/tests/kinds/_broken.py
+index b0397c11..74286b30 100644
+--- a/tests/kinds/_broken.py
++++ b/tests/kinds/_broken.py
+@@ -179,13 +179,13 @@ def _keeps_a_garment(base):
+     return {"on_enter": on_enter}
+ 
+ 
+-def _spinner(f=lambda v: v):
+-    """A loom that gives its silk to the ledger as a factory kind does (its tray, the belts); f: what becomes of what lies in
+-    the tray after every beat, and nobody says so."""
++def _spinner(f=lambda v: v, share=1.0):
++    """A loom that gives its silk to the ledger as a factory kind does (its tray, the belts), this share of the row's rate; f: what
++    becomes of what lies in the tray after every beat, and nobody says so."""
+     def make(base):
+         def work(self, H, hive, dev, dtc, now):
+             dev["st"]["on"] = True                          # (the switch: an old loom's says that somebody works at it)
+-            LG.put(hive, "silk", ECO.made(H, hive, dev, "silk", dtc / GH), dev)
++            LG.put(hive, "silk", share * ECO.made(H, hive, dev, "silk", dtc / GH), dev)
+             tray = dev.setdefault("tray", {})
+             tray["silk"] = f(float(tray.get("silk") or 0.0))
+             return True
+@@ -474,6 +474,9 @@ CASES = [
+     ("U-E", "loom", "the Wright who cuts its flask down spills half", r"^silk: .*off by -", {"methods": _flask(0.5), "row": dict(_SILK, chores=_cut_row),
+         "whole": {"methods": _flask(), "row": dict(_SILK, chores=_cut_row)}}),
+     ("U-E", "dynamo", "half the rate its row gives the whole string", r"power: .*off by -", {"methods": _string(0.5), "whole": {"methods": _string()}}),
++    ("U-E", "loom", "its file says that half of the rate is due, and it gives all of it", r"^silk: .*its RATE says .*off by \+", {
++        "methods": _spinner(), "row": _SILK, "file": _file(RATE={"silk": lambda bed: 0.5}),
++        "whole": {"methods": _spinner(share=0.5), "row": _SILK, "file": _file(RATE={"silk": lambda bed: 0.5})}}),
+     ("U-E", "vine", "it drinks half of what its row says", r"of water a game hour.*off by", {"methods": lambda base: {
+         "eco_units": lambda self, hive, dev, res, occ: 0.5 if res == "water" else 1.0}}),
+     ("U-E", "loom", "a tenth of its rack is spilled as it is cut down", r"^haem: .*off by -", {"methods": _rack(0.9), "row": _HAEM,
+@@ -531,6 +534,8 @@ SOUND = [
+     ("U5", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
+     ("U-E", "loom", "it hands its silk on by its tray", {"methods": _spinner(), "row": _SILK}),
+     ("U-E", "loom", "it works an hour and rests a quarter, at the row's rate over a session", {"methods": _rests(1.0, 0.25), "row": _SILK}),
++    ("U-E", "loom", "it gives half while half is due, and its file says when", {"methods": _spinner(share=0.5), "row": _SILK, "file": _file(
++        RATE={"silk": lambda bed: 0.5})}),
+     ("U-E", "loom", "a Wright brings its silk down", {"methods": _flask(), "row": dict(_SILK, chores=_cut_row)}),
+     ("U-E", "dynamo", "its row gives the rate of the whole string", {"methods": _string()}),
+     ("U-E", "loom", "its flasks stand in its own rack until a Wright cuts them down", {"methods": _rack(), "row": _HAEM}),
+diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
+index 9e5f18a4..1003caf8 100644
+--- a/tests/test_hollow_kind.py
++++ b/tests/test_hollow_kind.py
+@@ -1609,12 +1609,28 @@ def well_stocked(bed):
+     return bed
+ 
+ 
++def share_due(r, bed, res):
++    """How much of the row's rate is due now: 1, or what RATE = {res: fn(bed)} of the kind's file says - the design gives the number
++    times something of the hive ("0.125 lumen x flow")."""
++    f = (getattr(r.mod, "RATE", None) or {}).get(res)
++    return 1.0 if f is None else max(0.0, float(f(bed)))
++
++
+ def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
+     """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
+-    a step (look(): called at each)."""
++    a step (look(): called at each).  Of a rate the design scales (share_due) what came is counted over the share that was due: a
++    machine that gives what is due reads the row's number."""
+     acc = {} if acc is None else acc
+-    out = [(0.0, {x: amount(bed, x, acc) for x in want})]
+-    t0 = bed.now
++    scaled = [x for x in want if x in (getattr(r.mod, "RATE", None) or {})]
++
++    def count():
++        now = {x: amount(bed, x, acc) for x in want}
++        for x in scaled:
++            was = acc.setdefault("due:" + x, [now[x], now[x]])                  # [what came so far, that over its share]
++            was[:] = now[x], was[1] + (now[x] - was[0]) / max(1e-6, share_due(r, bed, x))
++            now[x] = was[1]
++        return now
++    out, t0 = [(0.0, count())], bed.now
+     for dt in bed._walk(gh * GH, scale=scale, step=max(0.5, 0.5 * scale), every=max(1.0, 0.5 * scale)):
+         for w in list(bed.women.values()):
+             if not w.held and w.alive:
+@@ -1627,7 +1643,7 @@ def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
+             acc["power"] = acc.get("power", 0.0) + ECO.power_of(bed.H, bed.hive, bed.dev) * dt / GH
+         if "heat" in want:
+             acc["heat"] = acc.get("heat", 0.0) + float(bed.eco.get("heat_made") or 0.0) * dt / GH
+-        out.append(((bed.now - t0) / GH, {x: amount(bed, x, acc) for x in want}))
++        out.append(((bed.now - t0) / GH, count()))
+     return out
+ 
+ 
+@@ -1749,8 +1765,9 @@ def ue(r):
+         for res, e in sorted(want.items()):
+             g, how = got[res]
+             (u, of), said = times[res], own_units(bed, res)
+-            text = "%s: %s a game hour%s; the row says %.4g x %d (%s)" % (
+-                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of)
++            text = "%s: %s a game hour%s; the row says %.4g x %d (%s)%s" % (
++                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of,
++                "" if res not in (getattr(r.mod, "RATE", None) or {}) else ", counted over the share its RATE says is due (%.3g now)" % share_due(r, bed, res))
+             good = g is not None and near(g, e, 0.02 * e + 1e-9)
+             r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now%s%s" % (
+                 "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0),
