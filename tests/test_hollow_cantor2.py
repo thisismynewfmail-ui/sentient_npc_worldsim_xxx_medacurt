@@ -2999,8 +2999,15 @@ def w_heart_oow():
         check(m is not None and m.get("to") == hd["id"],
               "finding 4: a vacant Heart refilled out of the world (her pending move %r)" % (m and m.get("to")))
 
+        seated, ways = [], []                             # (who sat in the Heart, in turn; the next heart's way to it)
+
         def land(secs):
             for _ in range(int(secs // 10.0)):
+                w = (BG.pending(hive, "hM") or {}).get("to")
+                if hd["occ"][0] and seated[-1:] != [hd["occ"][0]]:
+                    seated.append(hd["occ"][0])
+                if w == hd["id"] and w not in ways:
+                    ways.append(w)
                 H.s.clock.t += 10.0
                 BG.moves(H, hive, H.now())
                 BG.cursor(H, hive, 10.0, H.now())
@@ -3026,16 +3033,13 @@ def w_heart_oow():
             etas.append(m2 and (m2.get("why"), m2.get("eta")))
         land(400.0)
         _decide(C, H, hive)
-        inc = BG.pending(hive, "hM")
         land(400.0)
         h = cs["heart"].get(hd["id"]) or {}
         check(in_heart and out1 is not None and out1.get("why") == "handover" and len(set(etas)) == 1
-              and inc is not None and inc.get("to") == hd["id"] and not h.get("stop_t")
-              and hive["eco"].get("stumble_t") is None
-              and (H.s.npcs.index["hM"].get("taken") or {}).get("dev") == hd["id"],
+              and seated[:2] == ["hN", "hM"] and ways == [hd["id"]] and not h.get("stop_t")
+              and hive["eco"].get("stumble_t") is None,
               "finding 8: out of the world the handover goes in turn - the outgoing heart's move once (%r), the next "
-              "heart's after the Heart empties (%r), now the Heart (%r); no stop (%r)"
-              % (etas, inc and inc.get("to"), (H.s.npcs.index["hM"].get("taken") or {}).get("dev"), h))
+              "heart by her own legs (%r), one after the other the Heart (%r); no stop (%r)" % (etas, ways, seated, h))
     finally:
         forget_live("sx_heart")
 
