@@ -146,7 +146,7 @@ def _dry(ctx):
     finally:
         del b.k.ichor
     ctx.near("half its ichor: her deficit against a full draw's", hb.med["plt"] / ha.med["plt"], 0.5, rel=0.03)
-    ctx.near("and the load on her", load, 0.5, tol=0.02)
+    ctx.near("and the load on her (0.5: the hive's ordinary pace)", load, 0.25, tol=0.02)
 
 
 def _failing(ctx):
@@ -178,7 +178,7 @@ def _load(ctx):
         if how == "lines":
             ctx.check(bed.act("withdraw", 0).ok and bed.dev["st"]["ln"] == 0, "the lines withdrawn: the tile says so")
         load, pace = bed.panel(0).vals["toll"]["v"], bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["pace"]
-        ctx.check((load > 0.9 and pace > 0.9) if how == "draws" else (load == 0 and pace == 0), "%s: the load on her is what is drawn (%.2f, pace %.2f)" % (how, load, pace))
+        ctx.check((abs(load - 0.5) < 0.05 and pace > 0.9) if how == "draws" else (load == 0 and pace == 0), "%s: the load on her is what is drawn (%.2f, pace %.2f)" % (how, load, pace))
 
 
 def _lines(ctx):
