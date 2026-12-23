@@ -86,7 +86,7 @@ THOUGHTS = {
     "sight.ignition": ["Their hair is floating.", "Is that where they put you if you stand well?", "Four women and a storm in a room."],
 }
 
-PERSONA = ("You stand on a low pedestal of dark resin, one of four round a tall spire of bone and glass, straps at your waist and "
+PERSONA = ("You stand on a low pedestal of dark resin, one of four round a tall spire of bone and glass, straps "
            "over your boots, both hands resting on a globe. A belt hums through the columns. Something gathers in the air: your "
            "hair lifts, your fingers prickle, the globe brightens. Every so often a bolt cracks up the spire, an arm's length "
            "off. It goes up; it never goes through anybody, though no one has told you so. The spire waits while one of you is "
@@ -98,7 +98,7 @@ WORDS = {
     "unrest": "shifting and stamping to spoil the charge", "watch": "studying the belt and the spire",
 }
 
-PAINS = "straps at the waist and boots, arms held out for hours, skin prickling, the crack of the arc close by"
+PAINS = "straps over the boots, arms held out for hours, skin prickling, the crack of the arc close by"
 
 DONE = {
     ("ignition", "ground"): "The chain drops onto her globe. Its light runs out.",

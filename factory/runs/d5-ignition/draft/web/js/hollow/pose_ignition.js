@@ -59,7 +59,7 @@ registerPose('ignition', {
     p.chestX = (p.chestX || 0) - 0.05 - 0.05 * sa;
     p.spineX = (p.spineX || 0) - 0.03 - 0.05 * sa;
     p.chestY = 0.13 * sg * Math.sin(C.t * 2.3 + C.ph);
-    p.headX = (p.headX || 0) + 0.06 + 0.1 * sa;
+    p.headX = (p.headX || 0) - 0.12 + 0.1 * sa;
     // the hands, last: on the glass; fighting, she plucks one off it, then the other, and it comes back
     const wL = Math.sin(C.t * 1.9 + C.ph), wR = Math.sin(C.t * 1.6 + C.ph + 2.3);
     let off = wL > 0 ? sg * wL : 0;
