@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-ignition",
+   "title": "WP-D5.5 `ignition` - Spark Gallery",
+   "device": "ignition",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d5-ignition",
+ "run": "wf_837d0841-87e",
+ "started": "2026-12-23T09:11:37.375Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a44b81ed928d0ece9",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-ignition",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}

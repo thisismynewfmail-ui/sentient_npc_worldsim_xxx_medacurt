@@ -11,8 +11,8 @@
   }
  },
  "id": "d5-ignition",
- "run": "wf_24f7d3c2-319",
- "started": "2026-12-23T09:39:20.637Z",
+ "run": "wf_654515f7-806",
+ "started": "2026-12-23T12:42:55.389Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a867704b2740d2876",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a2425232202119eca",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a1cd9ccd21959bb9f",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "ab31421d5537ce37f",
+   "a6386d71777a6e066",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-ignition",
- "head": "fed412e6cb0d321e62804bfdd7ec4e10b5678134",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "27f592141e7415df798948ed4ca1c839d744abbb",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:51Z"
 }
