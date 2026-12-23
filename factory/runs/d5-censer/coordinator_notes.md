@@ -73,3 +73,10 @@ the builders before you found out; read it before you code and again before your
 ## Added Dec 23, 10:40 (binding: corrections by the main coordinator)
 Re-read `F/runs/devkit/LESSONS.md` 1, 2, 42 (all three CORRECTED: earlier text was wrong) and 50-59, and the new handbook chapters 01-06. In short: stocks, trays and knowledge are put by the kind's own `work()` (the settle books only lines, water and `eats`);
 a new tile has no `st.on` until its first stop, so the browser tests `st.on !== false`, and a rule `["dev.st.on","is",False]` is true on every new device; positive `lean` / `spineX` / `chestX` lean her BACK. Builder, verifier and repairer: check the code against these.
+
+## Added Dec 23, 11:00 (binding, from the main coordinator)
+1. The per-kind runner is in factory-next (1418ad4): merge factory-next (signed), run `tests/test_hollow_kind.py --kind <key>`, remove work-rounds it made needless. Only G4 (pregnant woman refused) stays red until `kitd` lands. `--world` follows.
+2. factory-next also has: service points in the MODEL's frame + `layoutOf`, one effect for several galleries (`also: [...]`), `economy.usable` and "a machine at rest is a place", entry rules out of the world (LESSONS 81-88).
+3. Go through `F/runs/devkit/LESSONS.md` 60-105 line by line before you report: head or skirt through the machine, tall and broad women, pictures without power / off / jammed / broken, looks that do nothing, parts that hang on nothing, near and far
+   that differ, the mode read from C.m, a machine that runs on without power (103), a catch-all service row `probe` with a wand (104).
+4. The mind gate: `python3 -B F/runs/devkit/demo/mind/check_mind.py --kind <key>`; fix what it names. Content boundary first: no captive is ever compared to a child or children, in any string.

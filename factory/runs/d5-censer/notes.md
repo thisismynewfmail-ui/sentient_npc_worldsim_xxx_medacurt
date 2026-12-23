@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d5-censer/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
+
 # d5-censer builder notes (checklist)
 - [x] coordinator notes, EARLY_START, decisions, plan 2.0 + D5.1, integration, economy, controls, client sections
 - [x] framework read (devices.Kind, panel, economy, ambient)

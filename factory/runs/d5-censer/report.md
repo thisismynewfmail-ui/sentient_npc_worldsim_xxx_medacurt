@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d5-censer/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
+
 # WP-D5.1 censer: report
 
 The Lull Censer is built and its row is live: the ward's unrest wakes its tines, and it breathes a bounded haze (sedation at most 0.35, 0.4 with all else, six breaths a game day, never over anyone weak or not adult). Panel, chores, model, checks and page are done, in signed commits on fp/d5-censer. Its own checks pass on the per-kind and castes runners. Some shared suites stay red: two new lines come from the kind going live, the rest are on factory-next too. It has not been run in a real world session.
