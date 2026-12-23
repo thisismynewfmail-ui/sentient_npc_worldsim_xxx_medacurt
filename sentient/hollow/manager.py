@@ -37,6 +37,7 @@ from ..world.chunk import H as CHUNK_H
 from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
+from . import kindspec as KS
 from . import site as SITE
 from . import route as ROUTE
 from .stamp import Stamper, ChunkWrites, compile_hive, compile_hive2, transform, world_meta
@@ -164,7 +165,6 @@ def _ledger_on_load(hive, now):
     if int(hive.get("gen", 1) or 1) < 2:
         return False
     from . import economy as ECO
-    from . import kindspec as KS
     eco = hive.get("eco")
     if isinstance(eco, dict) and isinstance(eco.get("stock"), dict):
         ECO.ensure(hive)
@@ -853,7 +853,7 @@ class HollowManager:
 
     def _make_record(self, hive, plan, gen=1):
         """A hive's record from its plan (world coordinates): its bounds, the anchors the minds and devices read, its rooms,
-        devices (only the kinds the game has: devices.KINDS) and pens - and a v2 hive's own fields (_record2)."""
+        devices (only of the live kinds: kindspec.live) and pens - and a v2 hive's own fields (_record2)."""
         hid = hive["id"]
         to_world, rot = transform(hive, plan)
         w, d, sk = plan["w"], plan["d"], plan.get("skirt", 6)
@@ -900,7 +900,7 @@ class HollowManager:
             if k == "stand":
                 hive["stands"].append(wv(spec["a"]))
                 continue
-            if k == "pen" or k not in KINDS:
+            if k == "pen" or k not in KINDS or not KS.live(k):      # (a stub's place stays an empty bay)
                 continue
             dev = self.devices.make(hive, spec, to_world, rot)
             hive["devices"][dev["id"]] = dev
@@ -973,7 +973,7 @@ class HollowManager:
         ramp's ends, the nexus, the skin vat, the rest niches surface first, the surface patrol, every spawn point, deck 1's
         vaults and gullet, every belt line's cells, every room) so the old kinds and minds work as in a v1 hive; the decks'
         own (belt lines, gullets, decks, doors, patrols, posts, spawn points and rest niches by deck, stations) are added;
-        the reach, extent and zones.  Devices are made only for kinds the game has (devices.KINDS): every other placement
+        the reach, extent and zones.  Devices are made only of the live kinds (kindspec.live): every other placement
         is an empty bay."""
         def wv(c):
             return list(to_world(*c)) if c else None
@@ -1065,7 +1065,6 @@ class HollowManager:
             else:
                 self._fills[hive["id"]] = fill
             return
-        from . import kindspec as KS
         mgr = self.s.npcs
         cap = self.capacity_of(hive)
         want = int(round(cap * rng.uniform(*PREFILL)))
@@ -1149,7 +1148,6 @@ class HollowManager:
         generator, one woman a step."""
         from . import alloc as A
         from . import background as BG
-        from . import kindspec as KS
         from .devices import session_s
         mgr = self.s.npcs
         want = int(round(self.capacity_of(hive) * rng.uniform(*PREFILL2)))
@@ -1633,7 +1631,6 @@ class HollowManager:
             fail = DEV.failing(self, rec_or_n)
         except Exception:
             errors.report("the Hollow: is she failing", who=d.get("id"))
-        from . import kindspec as KS
         gen = int(hive.get("gen", 1) or 1)
         if gen >= 2 and isinstance(hive.get("eco"), dict):
             try:
@@ -2599,7 +2596,7 @@ class HollowManager:
         follows; the device record (Devices.make, index_hive) and its consoles; its blocks and tiles in the published stamp
         (a chunk generated afresh) and through place_blocks (a loaded chunk now, a saved one when it loads); its tile pushed
         to the browsers.  Returns the record, or None: a v1 hive, no meta here, no such slot or one grown already, a kind the
-        slot does not take, or a kind the game has no device for (devices.KINDS - only those can be grown)."""
+        slot does not take, or a kind no hive builds yet (kindspec.live - only the live ones can be grown)."""
         if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
             return None
         plan = self.plans.get(hive["id"])
@@ -2620,7 +2617,7 @@ class HollowManager:
             if kind not in (al.get("kinds") or ()):
                 return None
             spec = G2.grown_spec(al, kind)
-        if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
+        if kind not in KINDS or not KS.live(kind) or B.HOLLOW_DEVICE.get(kind) is None:
             return None
         hid = hive["id"]
         hive.setdefault("grown", []).append({"slot": alcove_id, "kind": kind, "t": round(self.now(), 1)})
