@@ -58,7 +58,9 @@ def main():
             time.sleep(0.2)
         s, conn, ws = join(app, 2)
         p, w, cr, npcs = s.player, s.world, s.creatures, s.npcs
-        town = next(t for t in s.towns if t["name"] == tname and not t["destroyed"])
+        town = next((t for t in s.towns if t["name"] == tname and not t["destroyed"]), None)
+        if town is None:                       # (each generation of worlds has its own towns: any middling one will do)
+            town = min((t for t in s.towns if t["type"] in ("village", "town") and not t["destroyed"]), key=lambda t: (abs(t["r"] - 60), t["id"]))
         edge = town["r"] * 1.1
         tx, tz = town["x"], town["z"]
         sx, sy, sz = s.townreg.spawn_point(town)

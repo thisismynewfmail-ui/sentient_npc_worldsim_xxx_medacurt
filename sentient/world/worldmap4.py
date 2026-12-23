@@ -7,7 +7,7 @@ A subclass: whatever is not said here is generation 2's.  Pure functions of (see
 import math
 
 from ..core.noise import Perlin
-from ..core.rng import hash64, smoothstep
+from ..core.rng import clamp, hash64, smoothstep
 from .chunk import H as TOP
 from .lie import Lie, survey, lie_of
 from .worldmap import SEA, WATER, BIOME_ID as B
@@ -51,10 +51,73 @@ class WorldMap4(WorldMap2):
     def __init__(self, seed, size_blocks=4096, opts=None):
         self._town_idx4 = {}
         self._lies = {}
+        self._rots = None
         super().__init__(seed, size_blocks, opts)
         self.v_karst = Perlin(hash64(self.seed, "v4karst"))
         self.v_crag = Perlin(hash64(self.seed, "v4crag"))
         self.v_rot = Perlin(hash64(self.seed, "v4blight"))
+
+    # ================================================================== the slow fields
+    def _plain(self, x, z):
+        """Generation 2's climate and continents - but the sea keeps nearer to the edge of the map, and there is more land."""
+        if self.P is not None:
+            from .landforms import fields
+            return fields(self, x, z)
+        W = self.size
+        wx = x + self.v_warp.fbm2(x / 1100.0, z / 1100.0, 3) * 260.0
+        wz = z + self.v_warp.fbm2(x / 1100.0 + 77.0, z / 1100.0 - 33.0, 3) * 260.0
+        dx, dz = (wx / W - 0.5) * 2.0, (wz / W - 0.5) * 2.0
+        e = (dx ** 4 + dz ** 4) ** 0.25 + self.v_cliff.fbm2(x / 520.0 + 61.0, z / 520.0 - 23.0, 3) * 0.16
+        land = self.v_cont.fbm2(wx / 1500.0, wz / 1500.0, 5) * 0.62 + 0.39 - smoothstep(0.82, 1.06, e) * 1.15
+        belt = 1.0 - abs(self.v_range.fbm2(wx / 1250.0 + 31.0, wz / 1250.0 - 17.0, 3))
+        mm = smoothstep(0.895, 0.985, belt)
+        mm *= 0.35 + 0.65 * smoothstep(-0.18, 0.2, self.v_massif.fbm2(x / 420.0 - 55.0, z / 420.0 + 91.0, 2))
+        mm = max(mm, smoothstep(0.30, 0.52, self.v_massif.fbm2(x / 650.0, z / 650.0, 2)) * 0.85)
+        mm *= smoothstep(0.03, 0.2, land)
+        temp = clamp(z / W * 0.74 + self.v_temp.fbm2(wx / 1200.0, wz / 1200.0, 3) * 0.34 + 0.13)
+        hum = clamp(0.5 + self.v_hum.fbm2(wx / 950.0 + 500.0, wz / 950.0 - 300.0, 3) * 0.84)
+        blight = self.v_blight.fbm2(x / 1400.0 + 900.0, z / 1400.0 + 900.0, 3)
+        hilly = clamp(0.5 + self.v_hilly.fbm2(x / 820.0, z / 820.0, 2) * 1.1)
+        mesa = smoothstep(0.18, 0.42, self.v_mesa.fbm2(x / 760.0, z / 760.0, 2)) * (0.35 + 0.65 * smoothstep(0.55, 0.8, temp))
+        uplift = smoothstep(0.15, 0.55, self.v_uplift.fbm2(x / 1700.0 + 300.0, z / 1700.0, 2)) * smoothstep(0.1, 0.3, land)
+        return (land, mm, temp, hum, blight, hilly, mesa, uplift)
+
+    def _fields_raw(self, x, z):
+        f = self._plain(x, z)
+        if self._rots is None:
+            self._rots = self._where_it_fell()
+        for (cx, cz, r) in self._rots:
+            dx, dz = x - cx, z - cz
+            if dx * dx + dz * dz < r * r * 2.2:
+                d = math.sqrt(dx * dx + dz * dz) / r + self.v_rot.fbm2(x / 130.0 + 40.0, z / 130.0, 3) * 0.55
+                w = smoothstep(1.12, 0.62, d) if d < 1.12 else 0.0
+                if w > 0.0:
+                    f = f[:4] + (max(f[4], f[4] + (0.56 - f[4]) * w),) + f[5:]
+        return f
+
+    def _where_it_fell(self):
+        """No world is free of the machine blight.  Where the slow noise leaves less than a twelfth of the land to it, it has fallen
+        in patches on the country it came nearest to: [(x, z, radius)]."""
+        W, n = self.size, 44
+        step = W / float(n)
+        pts, have = [], 0
+        for i in range(2, n - 2):
+            for j in range(2, n - 2):
+                x, z = (i + 0.5) * step, (j + 0.5) * step
+                f = self._plain(x, z)
+                if f[0] > 0.05:
+                    have += f[4] > 0.36
+                    pts.append((f[4] - f[1] * 0.5 - (0.5 if f[0] < 0.2 else 0.0), x, z))
+        want = 0.085 * len(pts) * step * step - have * step * step
+        r = clamp(W * 0.1, 160.0, 380.0)
+        k = int(math.ceil(want / (math.pi * r * r * 0.8)))
+        out = []
+        for _s, x, z in sorted(pts, reverse=True):
+            if len(out) >= min(60, k):
+                break
+            if all((x - a) ** 2 + (z - c) ** 2 > (r * 4.2) ** 2 for a, c, _r in out):
+                out.append((x, z, r * (0.86 + 0.3 * ((hash64(self.seed, "rot", int(x), int(z)) % 1000) / 1000.0))))
+        return out
 
     # ================================================================== the shape of the land
     def base_height(self, x, z, fields=None):
@@ -116,10 +179,10 @@ class WorldMap4(WorldMap2):
                     h += w * t * (20.0 + 26.0 * (self.v_karst.noise2(x / 90.0 + 50.0, z / 90.0) * 0.5 + 0.5)) + w * t * (k - 0.4) * 14.0
         if blight > 0.36:
             w = smoothstep(0.36, 0.44, blight)
-            low = h * 0.72 + (SEA + 6.0) * 0.28
-            c = self.v_rot.ridged2(x / 70.0, z / 70.0, 3)
-            low += smoothstep(0.62, 0.9, c) * 17.0 - smoothstep(0.42, 0.62, self.v_rot.noise2(x / 38.0 + 9.0, z / 38.0)) * 6.0
-            low += self.n_misc.noise2(x / 18.0, z / 18.0) * 2.0
+            low = SEA + 8.0 + (h - SEA) * 0.3                  # long dead flats...
+            c = self.v_rot.ridged2(x / 110.0, z / 110.0, 3)
+            low += smoothstep(0.80, 0.97, c) * 24.0 - smoothstep(0.5, 0.68, self.v_rot.noise2(x / 38.0 + 9.0, z / 38.0)) * 6.0      # ... torn up in combs, sunk in pits
+            low += self.n_misc.noise2(x / 22.0, z / 22.0) * 1.3
             h += (max(low, SEA + 0.8) - h) * w
         return min(self.top - 20.0, max(7.0, soft_top4(h)))
 
@@ -168,6 +231,38 @@ class WorldMap4(WorldMap2):
         finally:
             gd["base"] = base
             self.opts = opts
+        self._sites_in_the_waste(rng)
+
+    def _sites_in_the_waste(self, rng):
+        """Somebody always comes back to live off what lies in the blight: a site in every patch of it that has none."""
+        if self._rots is None:
+            self._fields_raw(self.size / 2.0, self.size / 2.0)
+        for (cx, cz, r) in self._rots:
+            if any((s["x"] - cx) ** 2 + (s["z"] - cz) ** 2 < (r * 1.05) ** 2 for s in self.sites):
+                if any(self._waste(s["x"], s["z"]) for s in self.sites if (s["x"] - cx) ** 2 + (s["z"] - cz) ** 2 < (r * 1.05) ** 2):
+                    continue
+            best = None
+            for _ in range(46):
+                a, q = rng.random() * math.tau, r * rng.uniform(0.0, 0.62)
+                x, z = int(cx + math.cos(a) * q), int(cz + math.sin(a) * q)
+                if not self._waste(x, z):
+                    continue
+                gap = min([math.hypot(s["x"] - x, s["z"] - z) for s in self.sites] or [9999.0])
+                if gap < 176:
+                    continue
+                hs = [self.base_height(x + dx, z + dz) for dx in (-34, 0, 34) for dz in (-34, 0, 34)]
+                if min(hs) < SEA + 2:
+                    continue
+                score = max(hs) - min(hs) - min(gap, 260) * 0.02
+                if best is None or score < best[0]:
+                    best = (score, x, z, hs[4])
+            if best is not None:
+                self.sites.append({"x": best[1], "z": best[2], "h": int(best[3]), "r": 40, "river": False, "coast": False, "lake": False, "enclosure": 0.0, "remote": 0.35, "waste": True})
+
+    def _waste(self, x, z):
+        f = self.slow_fields(x, z)
+        h = self.base_height(x, z, f)
+        return h > SEA + 1 and self.biome_from(h, f, False, x, z) == B["wasteland"]
 
     def rebuild_index(self):
         sites, self.sites = self.sites, []

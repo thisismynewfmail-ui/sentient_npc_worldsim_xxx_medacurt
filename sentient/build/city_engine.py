@@ -760,6 +760,10 @@ class TownPlanner:
             return ["pawn_counter", "gunsmith_bench"]
         return ["grocer_stall", "general_counter", "fishmonger_table" if self.t.get("coast") else "butcher_block"]
 
+    def _mega_side(self, bl, rot):
+        """The side of its block a great building fronts, given the one toward the middle of the town."""
+        return rot
+
     def _mega_block(self, bl, kind, extra):
         """Place a megastructure (or open structure) centred in a block, door facing the nearest avenue side."""
         rng = self.rng
@@ -775,6 +779,8 @@ class TownPlanner:
             rot = E_ if dx > 0 else W_
         else:
             rot = S_ if dz > 0 else N_
+        if kind != "plaza":
+            rot = self._mega_side(bl, rot)
         sb = 2
         if kind in ("plaza", "graveyard", "garden", "field"):
             sb = 0

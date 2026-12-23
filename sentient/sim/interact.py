@@ -49,6 +49,8 @@ DIRT = B.bid("dirt")
 SHAPE = B.SHAPE
 SEAT_H = {"chair": 0.5, "pew": 0.5, "sofa": 0.45, "stool": 0.62, "bench": 0.5, "toilet": 0.72, "throne": 1.0}
 DIRS = B.DIRS
+WRECK = ("scrap_metal", "scrap_metal", "scrap_metal", "gear", "gear", "spring", "wire", "wire", "lens", "bolt", "android_part", "android_part", "servo_core",
+         "battery_pack", "cell_core", "copper_nugget", "steel_ingot", "ammo_scrap", "chitin_plate")      # (a "wreck" container: _loot)
 
 
 def _maxs(item):
@@ -468,6 +470,13 @@ class Interact:
             for _ in range(rng.randint(2, 5)):
                 add(rng.choice(["gold_nugget", "gold_nugget", "gem_sapphire", "gem_emerald", "gem_ruby", "gem_amethyst",
                                 "glyph_tablet", "ring_gold", "necklace", "map_scroll", "ancient_relic", "book"]))
+            return out
+        if loot == "wreck":
+            # out of the great dead things of the blight (world/blight4.py): what a machine was made of, and now and then what it carried
+            for _ in range(rng.randint(2, 5)):
+                add(rng.choice(WRECK), rng.randint(1, 3))
+            if rng.random() < 0.18:
+                add(rng.choice(["gem_ruby", "gold_nugget", "ring_silver", "map_scroll", "lockpick", "pocket_watch"]))
             return out
         if furn == "wardrobe":
             wealth = min(4, tier)

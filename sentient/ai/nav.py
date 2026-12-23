@@ -27,7 +27,7 @@ HOP_V = 8.1        # take-off speed of a hop onto a ledge of up to a block (apex
 
 _BOXCACHE = {}
 _FULL = ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
-_PASS_SHAPES = {"door"}   # doors handled separately
+_PASS_SHAPES = {"door", "gate"}   # what a hand opens and closes again behind it: doors, and the gates in fences
 
 
 def block_boxes(world, x, y, z, bid=None, meta=None, doors_open=False):
@@ -40,7 +40,7 @@ def block_boxes(world, x, y, z, bid=None, meta=None, doors_open=False):
     sh = B.SHAPE[bid]
     if meta is None:
         meta = world.get_meta(x, y, z)
-    if sh == "door" and doors_open:
+    if doors_open and sh in _PASS_SHAPES:
         return ()
     if B.IS_FENCE_LIKE[bid] and sh != "gate":
         def nb(dx, dz):
@@ -315,7 +315,7 @@ def door_locked(world, x, y, z):
 
 def _door_at(world, x, y, z):
     bid = world.get(x, y, z)
-    return bool(bid) and B.SHAPE[bid] == "door"
+    return bool(bid) and B.SHAPE[bid] in _PASS_SHAPES
 
 
 def column_clear(world, x, z, lo, hi):
@@ -578,10 +578,10 @@ class PathSearch:
                         cost += 0.6
                         flag = (flag + " duck").strip()
                     b_feet = world.get(nx, ny, nz)
-                    if b_feet and B.SHAPE[b_feet] == "door":
+                    if b_feet and B.SHAPE[b_feet] in _PASS_SHAPES:
                         if not self.can_open_doors:
                             continue
-                        if world.get_meta(nx, ny, nz) & LOCKED and not (self.keys and self.keys(nx, ny, nz)):
+                        if B.SHAPE[b_feet] == "door" and world.get_meta(nx, ny, nz) & LOCKED and not (self.keys and self.keys(nx, ny, nz)):
                             continue
                         cost += 1.5
                         flag = (flag + " door").strip()
@@ -860,7 +860,7 @@ class Mover:
                         return "stuck"
                 for yy in (py, py + 1):
                     bid = world.get(px, yy, pz)
-                    if bid and B.SHAPE[bid] == "door":
+                    if bid and B.SHAPE[bid] in _PASS_SHAPES:
                         m = world.get_meta(px, yy, pz)
                         if not (m & 4):
                             if m & LOCKED:
@@ -876,7 +876,7 @@ class Mover:
             if math.hypot(d[0] + 0.5 - ent.pos[0], d[2] + 0.5 - ent.pos[2]) > 1.6 and getattr(ent, "closes_doors", True) \
                     and not (door_occupied and door_occupied(d[0], d[1], d[2], ent)):
                 bid = world.get(*d)
-                if bid and B.SHAPE[bid] == "door":
+                if bid and B.SHAPE[bid] in _PASS_SHAPES:
                     m = world.get_meta(*d)
                     if m & 4:
                         world.set(d[0], d[1], d[2], bid, (m & ~4) | (LOCKED if d in self.relock else 0), ("npc", getattr(ent, "id", None)))
@@ -944,7 +944,7 @@ class Mover:
     def release_doors(self, world, ent=None):
         for d in self.opened:
             bid = world.get(*d)
-            if bid and B.SHAPE[bid] == "door":
+            if bid and B.SHAPE[bid] in _PASS_SHAPES:
                 m = world.get_meta(*d)
                 if m & 4:
                     world.set(d[0], d[1], d[2], bid, (m & ~4) | (LOCKED if d in self.relock else 0), ("npc", getattr(ent, "id", None)))

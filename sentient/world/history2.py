@@ -180,6 +180,8 @@ class History2(History):
         if n_civs is None:
             n_civs = 6 if worldmap.size < 4096 else (9 if worldmap.size <= 4096 else (11 if worldmap.size <= 8192 else
                                                                                       (13 if worldmap.size <= 16384 else 15)))
+            if int(getattr(worldmap, "worldgen", 2) or 2) >= 4:
+                n_civs += 1                                    # (generation 4: more land, and more peoples on it)
         super().__init__(seed, worldmap, years, n_civs)
         from .options import hist_opts
         self.opts = hist_opts(opts) if opts else {}       # world options the history depends on (none: as before options)
@@ -386,6 +388,11 @@ class History2(History):
             r.shuffle(tail)
             order = head + tail
         terrain = (getattr(self.wm, "opts", None) or {}).get("terrain")
+        if int(getattr(self.wm, "worldgen", 2) or 2) >= 4 and self.era == "mixed":
+            # generation 4: every world has its scavengers in the blight and its two modern peoples; who else rises is its own story
+            new, old = order[:2], [c for c in order[2:] if c != "ashen"]
+            r.shuffle(old)
+            order = new + (["ashen"] if any(t["biome"] == "wasteland" for t in towns) else []) + old
         if terrain and terrain != "continents":
             # a world of one kind of land (ice, canyons, islands...): the peoples at home in it rise first
             fit = {c: sum(1 for t in towns if t["biome"] in V2_CULTURE_BIOMES.get(c, ())) / float(max(1, len(towns))) for c in order}

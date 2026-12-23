@@ -541,6 +541,9 @@ class TownPlanner3(TownPlanner):
             out.append(nb)
         return out
 
+    def _mega_setback(self, bl, a):
+        return 2
+
     def _mega_block3(self, bl, a, extra):
         """An archetype of the library centred in a whole block, its door toward the town centre."""
         rng = self.rng
@@ -554,7 +557,8 @@ class TownPlanner3(TownPlanner):
             rot = E_ if dx > 0 else W_
         else:
             rot = S_ if dz > 0 else N_
-        sb = 2
+        rot = self._mega_side(bl, rot)
+        sb = self._mega_setback(bl, a)
         (wl, wh), (dl, dh) = a.size
         for r_ in [rot] + [q for q in (N_, E_, S_, W_) if q != rot]:
             avail_w = (bw if r_ in (N_, S_) else bd) - 2

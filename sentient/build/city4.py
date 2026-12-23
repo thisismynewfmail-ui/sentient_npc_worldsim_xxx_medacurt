@@ -26,7 +26,7 @@ from ..world import blocks as B, kit as K
 from ..world.chunk import H
 from ..world.lie import lie_of
 from . import city3
-from .city3 import TownPlanner3, HOMES
+from .city3 import TownPlanner3, HOMES, SIZE_OF
 from .city_engine import TownPlanner, STORES, FIELD_CROPS, N_, E_, S_, W_, _street_material
 from .structures import catalogue as CAT
 
@@ -67,9 +67,16 @@ class TownPlanner4(TownPlanner3):
         self.arch_rng = random.Random(hash64(seed, "townarch4", town["id"]))
         self.lie = lie_of(town)
         self.R = max(16, int(town.get("r", 40) * 0.9))
+        # a town hemmed in by its neighbours is laid out as the smaller place it has the room for
+        self.lay = self.type
+        for kind, room, less in (("metropolis", 132, "city"), ("city", 98, "town"), ("industrial", 76, "mining"), ("fortress", 54, "village"), ("town", 66, "village")):
+            if self.lay == kind and town.get("r", 40) < room:
+                self.lay = less
+        self.size = min(self.size, SIZE_OF.get(self.lay, 1))
         self.y = self.lie.y(self.cx, self.cz)
         self.sy = {}
         self.bridge = set()
+        self._on = ({}, {})                 # the street a cell lies on along x and along z: the two edges of it
         self._lots = []
         self._packed = False
         self._want = []
@@ -85,6 +92,7 @@ class TownPlanner4(TownPlanner3):
         else:
             self._plan_grid()
         self._roads_in()
+        self._approaches()
         self._levels()
         self._stand_plots()
         self._party()
@@ -120,9 +128,13 @@ class TownPlanner4(TownPlanner3):
         return s // 2 if s is not None else self.lie.y(x, z)
 
     # ================================================================== streets and blocks
-    def _paint_street(self, x0, z0, x1, z1, level):
+    def _paint_street(self, x0, z0, x1, z1, level, axis=None):
         mat = _street_material(self.tech, self.culture, level, self.ruined)
-        lim = (self.R + 10) ** 2
+        lim = (self.R + 14 if self.R < 60 else self.R + 10) ** 2
+        w, d = abs(x1 - x0) + 1, abs(z1 - z0) + 1
+        if axis is None:                                     # (a lane is long; a green belongs to both its streets)
+            axis = 2 if min(w, d) * 2 > max(w, d) else 0 if w > d else 1
+        edges = ((min(z0, z1), max(z0, z1)), (min(x0, x1), max(x0, x1)))
         for x in range(min(x0, x1), max(x0, x1) + 1):
             for z in range(min(z0, z1), max(z0, z1) + 1):
                 if (x - self.cx) ** 2 + (z - self.cz) ** 2 > lim or (level < 2 and self.lie.wet(x, z)):
@@ -131,6 +143,10 @@ class TownPlanner4(TownPlanner3):
                     self.streets[(x, z)] = mat
                     self.street_level[(x, z)] = level
                 self.occ[(x, z)] = "street"
+                for ax in ((axis,) if axis < 2 else (0, 1)):
+                    had = self._on[ax].get((x, z))
+                    if had is None or had[1] - had[0] < edges[ax][1] - edges[ax][0]:
+                        self._on[ax][(x, z)] = edges[ax]
 
     def _split(self, x0, z0, x1, z1, lines, prm, out, depth=0):
         """Split a quarter by streets until its parts are blocks.  lines: the streets round it (west, east, north, south) as
@@ -172,7 +188,7 @@ class TownPlanner4(TownPlanner3):
         if size < 2 * 14 + lane:
             out.append({"x0": x0, "z0": z0, "x1": x1, "z1": z1, "lines": lines})
             return
-        big = max(w, d) > long_ * 1.9 and self.type in ("city", "metropolis", "industrial")
+        big = max(w, d) > long_ * 1.9 and self.lay in ("city", "metropolis", "industrial")
         if big:
             sw, lvl = max(street, avenue - 4), 2
         elif rng.random() < lanes and depth > 1:
@@ -205,7 +221,7 @@ class TownPlanner4(TownPlanner3):
         """A square with a street round it and four main streets leaving its corners, turned like a mill's arms."""
         (bmin, bmax, long_), a, street, lane, lanes = prm
         rng = self.rng
-        S = {"village": 17, "farm": 17, "fishing": 17, "mining": 17, "monastery": 19, "ruins": 17, "fortress": 21, "town": 21, "industrial": 23, "city": 27, "metropolis": 35}.get(self.type, 19)
+        S = {"village": 17, "farm": 17, "fishing": 17, "mining": 17, "monastery": 19, "ruins": 17, "fortress": 21, "town": 21, "industrial": 23, "city": 27, "metropolis": 35}.get(self.lay, 19)
         sw, sd = S + rng.randint(-2, 3), S + rng.randint(-2, 3)
         sx0, sz0 = self.cx - sw // 2, self.cz - sd // 2
         sx1, sz1 = sx0 + sw - 1, sz0 + sd - 1
@@ -243,8 +259,8 @@ class TownPlanner4(TownPlanner3):
         return out
 
     def _plan_grid(self):
-        prm = PARAMS.get(self.type, PARAMS["town"])
-        rule = self.culture in GRID and self.type in ("town", "city", "metropolis", "industrial", "fortress")
+        prm = PARAMS.get(self.lay, PARAMS["town"])
+        rule = self.culture in GRID and self.lay in ("town", "city", "metropolis", "industrial", "fortress")
         if self.size >= 2 and not rule:
             k = {2: 0.0, 3: 0.35, 4: 1.0}.get(self.size, 0.0)
             kinds = {q[0] for q in self._megas([])[0]}
@@ -292,10 +308,10 @@ class TownPlanner4(TownPlanner3):
     def _lay(self, x0, z0, x1, z1, level, jetty=False):
         """Lay a street: a lesser one stops at the water; a main one goes over a river on a bridge, but into a lake or the sea only as
         far as a jetty goes, where people fish or trade by water."""
-        if level < 2:
-            self._paint_street(x0, z0, x1, z1, level)
-            return
         along_x = x1 - x0 > z1 - z0
+        if level < 2:
+            self._paint_street(x0, z0, x1, z1, level, 0 if along_x else 1)
+            return
         mid = (z0 + z1) // 2 if along_x else (x0 + x1) // 2
         lo, hi = (x0, x1) if along_x else (z0, z1)
         wet = [bool(self.lie.wet(q, mid) if along_x else self.lie.wet(mid, q)) for q in range(lo, hi + 1)]
@@ -321,9 +337,9 @@ class TownPlanner4(TownPlanner3):
                 else:
                     continue
             if along_x:
-                self._paint_street(lo + a, z0, lo + e, z1, level)
+                self._paint_street(lo + a, z0, lo + e, z1, level, 0)
             else:
-                self._paint_street(x0, lo + a, x1, lo + e, level)
+                self._paint_street(x0, lo + a, x1, lo + e, level, 1)
 
     def _joined(self, blocks):
         """What water cuts off from the square is not built on: streets no one can walk to are taken up again."""
@@ -461,34 +477,83 @@ class TownPlanner4(TownPlanner3):
             self.districts.append({"id": k, "type": bl["district"], "tier": bl["tier"], "x0": bl["x0"], "z0": bl["z0"], "x1": bl["x1"], "z1": bl["z1"], "variant": bl["variant"],
                                    "quarter": q, "name": name})
 
-    def _mega_block3(self, bl, a, extra):
-        """A great building stands at the end of its block nearer the square; what it leaves of the block is built on like any other."""
+    def _streets_by(self, bl):
+        """How much street runs along each side of a block (N, E, S, W)."""
+        out = [0, 0, 0, 0]
+        for x in range(bl["x0"], bl["x1"] + 1):
+            out[N_] += any(self.street_level.get((x, bl["z0"] - k), -1) >= 0 for k in (1, 2, 3))
+            out[S_] += any(self.street_level.get((x, bl["z1"] + k), -1) >= 0 for k in (1, 2, 3))
+        for z in range(bl["z0"], bl["z1"] + 1):
+            out[W_] += any(self.street_level.get((bl["x0"] - k, z), -1) >= 0 for k in (1, 2, 3))
+            out[E_] += any(self.street_level.get((bl["x1"] + k, z), -1) >= 0 for k in (1, 2, 3))
+        return out
+
+    def _mega_side(self, bl, rot):
+        """Toward the square if a street runs there; else the side with the widest, longest street before it."""
+        by = self._streets_by(bl)
+        span = [bl["x1"] - bl["x0"] + 1, bl["z1"] - bl["z0"] + 1] * 2
+        if by[rot] >= span[rot] * 0.7:
+            return rot
+        lv = [q[2] for q in (bl["lines"][2], bl["lines"][1], bl["lines"][3], bl["lines"][0])] if bl.get("lines") else [0] * 4
+        return max((N_, E_, S_, W_), key=lambda r: (by[r] >= span[r] * 0.7, by[r] / float(span[r]) + 0.2 * lv[r], r == rot))
+
+    def _mega_setback(self, bl, a):
+        """Halls of the state and the temple stand back behind their steps."""
+        if a.role in ("civic", "temple") and min(bl["x1"] - bl["x0"], bl["z1"] - bl["z0"]) >= max(a.min_size) + 9:
+            return 5
+        return 2
+
+    def _cut(self, bl, need):
+        """Take the end of a block nearer the square for a great building that needs so much of its length; returns what is left of
+        the block, built on like any other (None: it takes the whole)."""
+        if bl.get("reserved_for") or bl.get("square"):
+            return None
         x0, z0, x1, z1 = bl["x0"], bl["z0"], bl["x1"], bl["z1"]
         bw, bd = x1 - x0 + 1, z1 - z0 + 1
-        rest = None
-        if not bl.get("reserved_for") and not bl.get("square"):
-            (wl, wh), (dl, dh) = a.size
-            need = max(wh, dh) + 6
-            Wl, El, Nl, Sl = bl["lines"]
-            if bw >= bd and bw - need >= 17:
-                cut = x0 + need if abs(x0 - self.cx) < abs(x1 - self.cx) else x1 - need
-                if cut < (x0 + x1) // 2 or (cut == x0 + need):
-                    bl["x1"], rest = cut - 1, dict(bl, x0=cut + 1, x1=x1, lines=((cut, cut, -1), El, Nl, Sl))
-                else:
-                    bl["x0"], rest = cut + 1, dict(bl, x0=x0, x1=cut - 1, lines=(Wl, (cut, cut, -1), Nl, Sl))
-            elif bd > bw and bd - need >= 17:
-                cut = z0 + need if abs(z0 - self.cz) < abs(z1 - self.cz) else z1 - need
-                if cut == z0 + need:
-                    bl["z1"], rest = cut - 1, dict(bl, z0=cut + 1, z1=z1, lines=(Wl, El, (cut, cut, -1), Sl))
-                else:
-                    bl["z0"], rest = cut + 1, dict(bl, z0=z0, z1=cut - 1, lines=(Wl, El, Nl, (cut, cut, -1)))
-        ok = super()._mega_block3(bl, a, extra)
+        Wl, El, Nl, Sl = bl["lines"]
+        wall = lambda v: (v, v, -1)                                                                  # noqa: E731
+        if bw >= bd and bw - need >= 15:
+            if abs(x0 - self.cx) < abs(x1 - self.cx):
+                cut = x0 + need
+                rest = dict(bl, x0=cut + 1, lines=(wall(cut), El, Nl, Sl))
+                bl["x1"], bl["lines"] = cut - 1, (Wl, wall(cut), Nl, Sl)
+            else:
+                cut = x1 - need
+                rest = dict(bl, x1=cut - 1, lines=(Wl, wall(cut), Nl, Sl))
+                bl["x0"], bl["lines"] = cut + 1, (wall(cut), El, Nl, Sl)
+        elif bd > bw and bd - need >= 15:
+            if abs(z0 - self.cz) < abs(z1 - self.cz):
+                cut = z0 + need
+                rest = dict(bl, z0=cut + 1, lines=(Wl, El, wall(cut), Sl))
+                bl["z1"], bl["lines"] = cut - 1, (Wl, El, Nl, wall(cut))
+            else:
+                cut = z1 - need
+                rest = dict(bl, z1=cut - 1, lines=(Wl, El, Nl, wall(cut)))
+                bl["z0"], bl["lines"] = cut + 1, (Wl, El, wall(cut), Sl)
+        else:
+            return None
+        rest.pop("mega", None)
+        return rest
+
+    def _great(self, bl, need, place):
+        """Place a great building at the end of its block nearer the square, and leave the rest to others."""
+        was = {k: bl.get(k) for k in ("x0", "z0", "x1", "z1", "lines")}
+        rest = self._cut(bl, need)
+        ok = place()
         if not ok:
-            bl.update({"x0": x0, "z0": z0, "x1": x1, "z1": z1})
+            bl.update(was)
         elif rest is not None:
-            rest.pop("mega", None)
             self._left.append(rest)
         return ok
+
+    def _mega_block3(self, bl, a, extra):
+        (wl, wh), (dl, dh) = a.size
+        return self._great(bl, max(wh, dh) + 5 + self._mega_setback(bl, a), lambda: super(TownPlanner4, self)._mega_block3(bl, a, extra))
+
+    def _mega_block(self, bl, kind, extra):
+        need = {"graveyard": 17, "garden": 19, "field": 21, "market_hall": 25, "windmill": 13, "lighthouse": 13, "mine": 15, "deep_hall": 15, "warehouse_big": 21, "longhall": 27,
+                "stables": 17, "barracks": 28, "hospital": 29, "apartment": 28, "office": 28, "bank_hq": 28, "hotel": 28, "factory": 29, "cathedral": 32, "palace": 28}.get(kind, 30)
+        return self._great(bl, need, lambda: super(TownPlanner4, self)._mega_block(bl, kind, extra) is not False)
 
     # ================================================================== lots
     def _dense(self, bl):
@@ -584,7 +649,7 @@ class TownPlanner4(TownPlanner3):
                 row("w", W_, zz0, zz1 - zz0 + 1)
                 row("e", E_, zz0, zz1 - zz0 + 1)
         out = []
-        lim = (self.R * 1.2) ** 2
+        lim = (self.R * 1.2 + (7 if self.R < 60 else 0)) ** 2
         for p in plots:
             if any((px - self.cx) ** 2 + (pz - self.cz) ** 2 > lim for px in (p["x0"], p["x1"]) for pz in (p["z0"], p["z1"])):
                 continue
@@ -839,6 +904,81 @@ class TownPlanner4(TownPlanner3):
             for z in range(pl["z0"], pl["z1"] + 1):
                 self.occ[(x, z)] = "plot"
 
+    def _approaches(self):
+        """The way from the street to every door that has none yet: a flight before a great building as wide as its middle, a footpath
+        to what stands off the streets, a footbridge where a stream runs past the front."""
+        lvl = self.street_level
+        for pl in self.plots:
+            spec = pl.get("spec")
+            if not spec or spec.get("kind") == "plaza":
+                continue
+            rot = pl["rot"]
+            front = self._front_cells(pl, 1)
+            if any(lvl.get(c, -1) >= 0 for c in front[len(front) // 2 - 1:len(front) // 2 + 2]):
+                continue
+            dx, dz = NEIGH[rot]
+            path = pl.get("path") or []
+            if not path:
+                w = spec.get("w", len(front))
+                dl = w // 2
+                door = {N_: (pl["x0"] + dl, pl["z0"] - 1), S_: (pl["x1"] - dl, pl["z1"] + 1), E_: (pl["x1"] + 1, pl["z0"] + dl), W_: (pl["x0"] - 1, pl["z1"] - dl)}[rot]
+                for k in range(26):
+                    c = (door[0] + dx * k, door[1] + dz * k)
+                    if lvl.get(c, -1) >= 0 or self.occ.get(c) == "plot":
+                        break
+                    path.append(c)
+                else:
+                    c = None
+                if c is None or lvl.get(c, -1) < 0:
+                    path = self._way_out(door)
+                pl["path"] = path
+                mat = self._path_mat(pl)
+                for c in path:
+                    if c not in self.streets:
+                        self.streets[c] = mat
+                        lvl[c] = -1
+                    if self.lie.wet(*c):
+                        self.bridge.add(c)
+            if not pl.get("mega") or len(path) < 2 or len(path) > 9 or path[0][0] != path[-1][0] and path[0][1] != path[-1][1]:
+                continue
+            # the whole middle of the front opens on the street
+            half = int(clamp(len(front) * 0.3, 1, 9))
+            mat = self._path_mat(pl)
+            court = []
+            for o in range(-half, half + 1):
+                if o == 0:
+                    continue
+                col = [(c[0] + dz * o, c[1] + dx * o) for c in path]
+                e = (col[-1][0] + dx, col[-1][1] + dz)
+                if lvl.get(e, -1) < 0 or any(c in self.streets or self.occ.get(c) == "plot" or self.lie.wet(*c) for c in col):
+                    continue
+                for c in col:
+                    self.streets[c] = mat
+                    lvl[c] = -1
+                court.append(col)
+            pl["court"] = court
+
+    def _way_out(self, door):
+        """The shortest way from a door to a street, round whatever is built on."""
+        prev = {door: None}
+        dq = deque([door])
+        lvl = self.street_level
+        while dq and len(prev) < 9000:
+            c = dq.popleft()
+            for dx, dz in NEIGH:
+                q = (c[0] + dx, c[1] + dz)
+                if lvl.get(q, -1) >= 0:
+                    out = []
+                    while c is not None:
+                        out.append(c)
+                        c = prev[c]
+                    return out[::-1]
+                if q in prev or self.occ.get(q) == "plot":
+                    continue
+                prev[q] = c
+                dq.append(q)
+        return []
+
     def _path_mat(self, pl):
         c, t = self.culture, pl.get("tier", 1)
         if self.ruined:
@@ -853,53 +993,158 @@ class TownPlanner4(TownPlanner3):
 
     # ================================================================== levels
     def _levels(self):
-        """The level of every street cell, in half blocks: the lie of the land, bridges over the water, never a step nobody can climb."""
+        """The level of every street cell, in half blocks.  A street climbs along its own middle line in steps that lie square across
+        it; crossings and squares are flat; bridges stand over the water, and nowhere is there a step nobody can climb."""
         lie, sy = self.lie, self.sy
-        up = deque()
-        for c, lvl in self.street_level.items():
-            if lvl < 0:
+        cells = {c for c, q in self.street_level.items() if q >= 0}
+        on = self._on
+        # the crossings: every stretch of ground two streets share, all of it at one whole level
+        cross = {}
+        both = {c for c in cells if c in on[0] and c in on[1]}
+        for c0 in sorted(both):
+            if c0 in cross:
                 continue
-            w = lie.wet(*c)
-            s = lie.half(*c)
+            part, dq = [c0], deque([c0])
+            cross[c0] = None
+            while dq:
+                x, z = dq.popleft()
+                for dx, dz in NEIGH:
+                    n = (x + dx, z + dz)
+                    if n in both and n not in cross:
+                        cross[n] = None
+                        part.append(n)
+                        dq.append(n)
+            mx, mz = sum(c[0] for c in part) / len(part), sum(c[1] for c in part) / len(part)
+            v = 2 * lie.y(mx, mz)
+            w = max(lie.wet(*c) for c in part)
             if w:
-                s = max(s, 2 * (w + 2))
+                v = max(v, 2 * (w + 2))
+            for c in part:
+                cross[c] = v
+        # the streets between them, each a row of rungs from kerb to kerb
+        lines = {}
+        for ax in (0, 1):
+            for c, ln in on[ax].items():
+                if c in cells:
+                    lines.setdefault((ax,) + ln, {}).setdefault(c[ax], []).append(c)
+        for (ax, a, e), rungs in sorted(lines.items()):
+            mid = (a + e) / 2.0
+            pos = sorted(rungs)
+            k = 0
+            while k < len(pos):
+                m = k
+                while m + 1 < len(pos) and pos[m + 1] == pos[m] + 1:
+                    m += 1
+                self._climb(ax, mid, pos[k:m + 1], rungs, cross)
+                k = m + 1
+        sy.update(cross)
+        # what is no straight street (the country roads' last stretch, a camp's trodden ground) comes up to them step by step
+        dq = deque(sorted(c for c in sy))
+        if not dq and cells:
+            c0 = min(cells, key=lambda c: ((c[0] - self.cx) ** 2 + (c[1] - self.cz) ** 2, c))
+            sy[c0] = lie.half(*c0)
+            dq.append(c0)
+        while dq:
+            x, z = dq.popleft()
+            for dx, dz in NEIGH:
+                n = (x + dx, z + dz)
+                if n in cells and n not in sy:
+                    sy[n] = int(clamp(lie.half(*n), sy[(x, z)] - 1, sy[(x, z)] + 1))
+                    dq.append(n)
+        up = deque()
+        for c in cells:
+            w = lie.wet(*c)
+            if c not in sy:
+                sy[c] = lie.half(*c)
+            if w:
+                sy[c] = max(sy[c], 2 * (w + 2))
                 self.bridge.add(c)
-                up.append(c)
-            sy[c] = s
-        while up:                                            # the ground comes up to the bridges
+            up.append(c)
+        while up:                                            # the ground comes up to whatever stands higher beside it
             x, z = up.popleft()
             s = sy[(x, z)]
             for dx, dz in NEIGH:
                 n = (x + dx, z + dz)
-                if n in sy and sy[n] < s - 1:
+                if n in cells and sy[n] < s - 1:
                     sy[n] = s - 1
                     up.append(n)
 
+    def _climb(self, ax, mid, pos, rungs, cross):
+        """One unbroken stretch of a street: its rungs follow the land from crossing to crossing."""
+        lie, sy, n = self.lie, self.sy, len(pos)
+        t = [2.0 * (lie.at(p, mid) if ax == 0 else lie.at(mid, p)) for p in pos]
+        fix = [next((cross[c] for c in rungs[p] if c in cross), None) for p in pos]
+        lo, hi = [-9999] * n, [9999] * n
+        off = [0.0] * n
+        for way in (1, -1):
+            v = d = None
+            for i in (range(n) if way == 1 else range(n - 1, -1, -1)):
+                if fix[i] is not None:
+                    v, d, miss = fix[i], 0, fix[i] - t[i]
+                elif v is not None:
+                    d += 1
+                    lo[i], hi[i] = max(lo[i], v - d), min(hi[i], v + d)
+                    off[i] += miss * max(0.0, 1.0 - d / 10.0)
+        s = [fix[i] if fix[i] is not None else int(clamp(math.floor(t[i] + off[i] + 0.5), lo[i], max(lo[i], hi[i]))) for i in range(n)]
+        i = 0
+        while i < n:                                         # no single odd rung, up and down again
+            k = i
+            while k + 1 < n and s[k + 1] == s[i]:
+                k += 1
+            if 0 < i and k < n - 1 and k - i < 3 and s[i - 1] == s[k + 1] and all(f is None for f in fix[i:k + 1]):
+                for q in range(i, k + 1):
+                    s[q] = s[i - 1]
+            i = k + 1
+        for i, p in enumerate(pos):                          # over water: the whole width of it, and a ramp on either side
+            w = max(lie.wet(*c) for c in rungs[p])
+            if w:
+                s[i] = max(s[i], 2 * (w + 2))
+        for i in range(1, n):
+            s[i] = max(s[i], s[i - 1] - 1)
+        for i in range(n - 2, -1, -1):
+            s[i] = max(s[i], s[i + 1] - 1)
+        for i, p in enumerate(pos):
+            for c in rungs[p]:
+                if c not in cross:
+                    sy[c] = max(s[i], sy.get(c, -9999))
+
     def _stand_plots(self):
         """Every plot takes its level from the street before its door; the path to it climbs what is left."""
-        lie, sy = self.lie, self.sy
+        lie, sy, lvl = self.lie, self.sy, self.street_level
         for pl in self.plots:
             x0, z0, x1, z1 = pl["x0"], pl["z0"], pl["x1"], pl["z1"]
             rot = pl.get("rot", 0)
             mean = (lie.at(x0, z0) + lie.at(x1, z0) + lie.at(x0, z1) + lie.at(x1, z1) + 2.0 * lie.at((x0 + x1) / 2.0, (z0 + z1) / 2.0)) / 6.0
             path = pl.get("path") or []
             dx, dz = NEIGH[rot]
+            wl = max([lie.wet(x, z) for x in (x0, x1) for z in (z0, z1)] + [lie.wet(*c) for c in path] + [0])
             if path:
-                e = (path[-1][0] + dx, path[-1][1] + dz)
+                end = path[-1]
+                e = (end[0] + dx, end[1] + dz)
+                if lvl.get(e, -1) < 0:                       # (a path that turned: whichever street it came out on)
+                    e = next(((end[0] + ax, end[1] + az) for ax, az in NEIGH if lvl.get((end[0] + ax, end[1] + az), -1) >= 0), e)
                 s = sy.get(e, lie.half(*e))
                 n = len(path)
-                room = max(0, (n - 2) // 2)
-                y = int(clamp(int(math.floor(mean + 0.5)), s // 2, s // 2 + room))
-                for i, c in enumerate(path):
-                    v = 2 * y + int(round((s - 2 * y) * i / float(n)))
-                    if self.street_level.get(c, -1) < 0:
-                        sy[c] = v
+                room = max(0, (n - 1) // 2)
+                low = s // 2
+                if pl.get("mega") and room and pl.get("court") and pl.get("spec", {}).get("kind") in ("townhall", "temple", "palace", "library", "museum", "court", "cathedral"):
+                    low += min(2, room)                      # (steps lead up to it)
+                y = int(clamp(int(math.floor(mean + 0.5)), low, max(low, s // 2 + room)))
+                y = max(y, wl + 1)
+                for col in [path] + (pl.get("court") or []):
+                    q = (col[-1][0] + dx, col[-1][1] + dz)
+                    r = s if col is path else sy.get(q, s)
+                    for i, c in enumerate(col):
+                        v = 2 * y + int(round((r - 2 * y) * i / float(n)))
+                        if lie.wet(*c):
+                            v = max(v, 2 * (lie.wet(*c) + 1))
+                        if lvl.get(c, -1) < 0:
+                            sy[c] = v
             else:
                 y = int(math.floor(mean + 0.5))
                 near = [sy[c] for c in self._front_cells(pl, 1) if c in sy]
                 if near and pl.get("spec"):
                     y = sorted(near)[len(near) // 2] // 2
-            wl = max([lie.wet(x, z) for x in (x0, x1) for z in (z0, z1)] + [0])
             pl["y"] = max(y, wl + 1)
             if not pl.get("spec"):
                 continue

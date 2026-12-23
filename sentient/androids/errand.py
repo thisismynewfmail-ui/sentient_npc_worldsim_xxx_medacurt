@@ -2472,7 +2472,7 @@ class Errands:
         n.look, n.look_t = ("ent", got[0]), now
         for _, o in people(self.mgr, n.pos, 30.0):
             lk = o.d.setdefault("lkp", {})
-            lk[got[0]] = [[round(v, 1) for v in got[1]], round(now, 1)]
+            lk[got[0]] = [[round(v, 1) for v in got[1]], round(now, 1), False]      # (told of it, not seen: npcs.known_pos)
         if n.ad.get("own") == p.id and math.dist(p.pos, n.pos) < 60.0:
             words = "%s: %s, %s, %d paces." % (n.d["first"], got[2], w, d)
             if p.sleeping:
