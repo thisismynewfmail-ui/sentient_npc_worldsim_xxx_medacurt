@@ -9,7 +9,7 @@
 //             hoist   the hoist                                                 night    the ring with the power failing
 //             halt    a halted line in the dark                                 jam      a jam, half a second after it
 //             loads   every load at 2 m (one sheet)                             film     eight pictures 0.25 s apart (one sheet)
-//   --hide    meshes left out (ways.js's names without 'ways-': light, seam, rack ...; all: none of them)
+//   --hide    meshes left out (ways.js's names without 'ways-': light, hatch, rack ...; all: none of them)
 //             rail    the rail and a trolley close by                           time     seconds of script a frame, budgets (no picture)
 //   --synth   lay the tool's own lines (both rings, a hall loop, a hoist) even where the plan has ways; without ways in the
 //             plan they are laid anyway
@@ -105,7 +105,7 @@ function hive() {
 }
 
 // ------------------------------------------------------------------------------------------------- the tool's own lines
-// both rings on decks 2 and 3, a loop in the largest high hall of deck 2 that goes out through its wall and comes back, a hoist in it
+// both rings on decks 2 and 3, a loop in the largest high hall that goes out through its wall and comes back, a hoist in it
 function synth(meta) {
   const [mx, , mz] = meta.mid, P = meta.plan, ways = [], fy = (d) => P.decks.find((q) => q.id === d).y0;
   const ring = (id, d, r, dir, mix) => {
@@ -114,16 +114,16 @@ function synth(meta) {
   };
   const A = [['haem', 5], ['ichor', 2], ['serum', 3], ['clotsilk', 3], ['silk', 2], ['lumen', 3], ['gel', 2], ['food', 2]], B = [['plates', 3], ['gems', 2], ['geodes', 2], ['salt', 3], ['resin', 3], ['designs', 2], ['lumen', 2], ['crowns', 1], ['hoard', 2], ['tools', 2], ['medicine', 2], ['bloom', 2]];
   ring('d2.ring.out', 2, 28.85, 1, A); ring('d2.ring.back', 2, 27.15, -1, B); ring('d3.ring.out', 3, 28.85, 1, B); ring('d3.ring.back', 3, 27.15, -1, A);
-  const hall = P.halls.filter((h) => h.deck === 2 && h.box[4] - h.box[1] >= 6 && h.kind !== 'stair').sort((a, b) => (b.box[3] - b.box[0]) * (b.box[5] - b.box[2]) - (a.box[3] - a.box[0]) * (a.box[5] - a.box[2]))[0];
+  const hall = P.halls.filter((h) => h.deck >= 2 && h.kind === 'hall' && h.box[4] - h.box[1] >= 7 && !/sanguine|night|crown|recovery/.test(h.id)).sort((a, b) => (b.box[3] - b.box[0]) * (b.box[5] - b.box[2]) - (a.box[3] - a.box[0]) * (a.box[5] - a.box[2]))[0];
   if (hall) {
-    const b = hall.box, y = Math.min(fy(2) + 6.2, b[4] + 1 - 0.55), x0 = b[0] + 3, x1 = b[3] + 6, z0 = b[2] + 3, z1 = b[5] - 2;
-    const w = { id: 'd2.hall.loop', m: 'rack', deck: 2, decks: [2], loop: true, pts: [[x0, y, z0, 1.7], [x1, y, z0, 1.7], [x1, y, z1, 1.7], [x0, y, z1, 1.7]], pitch: 2, rock: [], mix: A.concat(B.slice(0, 5)), st: [], k: 0.7 };
+    const b = hall.box, dk = hall.deck, y = Math.min(fy(dk) + 6.2, b[4] + 1 - 0.55), x0 = b[0] + 3, x1 = b[3] + 6, z0 = b[2] + 3, z1 = b[5] - 2;
+    const w = { id: 'hall.loop', m: 'rack', deck: dk, decks: [dk], loop: true, pts: [[x0, y, z0, 1.7], [x1, y, z0, 1.7], [x1, y, z1, 1.7], [x0, y, z1, 1.7]], pitch: 2, rock: [], mix: A.concat(B.slice(0, 5)), st: [], k: 0.7 };
     const F = fillet(w.pts, true); let a = null;
     for (let s = 0; s < F.len; s += 0.01) { const inn = at(F, s)[0] > b[3] + 1; if (inn && a === null) a = s; if (!inn && a !== null) { w.rock.push([a, s]); a = null; } }
     if (a !== null) w.rock.push([a, F.len]);
     ways.push(w);
-    const hx = b[0] + 6, hz = (b[2] + b[5]) / 2, lo = fy(2) + 2.5, hi = b[4] - 0.4;
-    ways.push({ id: 'marrow', m: 'hoist', deck: 2, decks: [2], loop: true, pts: [[hx, lo, hz - 1, 0.95], [hx, hi, hz - 1, 0.95], [hx, hi, hz + 1, 0.95], [hx, lo, hz + 1, 0.95]], pitch: 2.6, rock: [], mix: A, st: [], k: 0.6 });
+    const hx = b[0] + 6, hz = (b[2] + b[5]) / 2, lo = fy(dk) + 2.5, hi = b[4] - 0.4;
+    ways.push({ id: 'marrow', m: 'hoist', deck: dk, decks: [dk], loop: true, pts: [[hx, lo, hz - 1, 0.95], [hx, hi, hz - 1, 0.95], [hx, hi, hz + 1, 0.95], [hx, lo, hz + 1, 0.95]], pitch: 2.6, rock: [], mix: A, st: [], k: 0.6 });
     meta.hall = hall;
   }
   return ways;
@@ -201,11 +201,11 @@ window.film = () => window.sheet('film', 8, 2, 640, 360, () => window.run(15, 1 
 // every load, 2 m away, from the corridor's middle
 window.loads = async () => {
   const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring.out', A = W.way(hv, id), K = A.slots, o = new Float64Array(6);
-  let k = 3;
+  let k = 3; W.way(hv, 'd2.ring.back') && W.way(hv, 'd2.ring.back').use.fill(-1);        // (the other line out of the way)
   return window.sheet('loads', LOADS.length, 7, 270, 400, async (i) => {
     do k = (k + 1) % K; while (A.use[k] < 0);
     W.setLoad(hv, id, k, LOADS[i] === 'empty' ? null : LOADS[i], 12);
-    W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.75 / l;
+    W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.8 / l;
     look([m[0] + dx * q + o[3] * 0.75, o[1] - 0.95, m[2] + dz * q + o[5] * 0.75], [o[0], o[1] - 1.22, o[2]]); window.run(3, 1 / 60);
   }, (i) => LOADS[i]);
 };
@@ -245,11 +245,11 @@ async function main() {
     page.setDefaultTimeout(600000);
     console.log(JSON.stringify(await call('init', { W, H, ways, hide: String(args.hide || '').split(',') })));
     const [mx, , mz] = meta.mid, fy = meta.plan.decks.find((d) => d.id === 2).y0, ringP = (a, r, y) => [mx + Math.cos(a) * r, fy + y, mz + Math.sin(a) * r];
-    const h = own.find((w) => w.id === 'd2.hall.loop'), hb = meta.hall && meta.hall.box, hy = h && h.pts[0][1];
+    const h = own.find((w) => w.id === 'hall.loop'), hb = meta.hall && meta.hall.box, hy = h && h.pts[0][1], hf = hb && hb[1];
     const V = {
       ring: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], gallery: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], rail: [ringP(0.62, 28.0, 4.9), ringP(0.68, 28.75, 5.55)],
       night: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], halt: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], jam: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], film: [ringP(0.6, 27.9, 2.4), ringP(0.98, 28.15, 4.3)], time: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], loads: [ringP(0.6, 28, 4), ringP(1, 28, 4)],
-      hall: hb && [[hb[0] + 5, fy + 1.62, hb[5] - 5], [hb[3] - 1, hy - 1.6, hb[2] + 4]], hatch: hb && [[hb[3] - 4.2, fy + 2.4, hb[2] + 6.2], [hb[3] + 1, hy - 1.1, hb[2] + 3]], hoist: hb && [[hb[0] + 11, fy + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, fy + 4.6, (hb[2] + hb[5]) / 2]],
+      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], hatch: hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
     };
     for (const v of VIEWS) {
       if (!V[v]) { console.log(v + ': no place for it in this hive'); continue; }

@@ -8,20 +8,20 @@
 // changes only where nobody sees it: inside the rock, behind a wall, outside the picture.
 //
 // One set of instanced meshes for every way of every hive, refilled each frame from typed arrays (nothing is made in a frame):
-// at most 14 draws of racks and loads - trolleys, near racks, middle racks, lights, two middle vessels, eight near kinds - and four
-// of rail (near, far, blades, seam; the hoist's wheels one more where there is a hoist). Every material is one of bmat.js's own.
+// at most 14 draws of racks and loads - trolleys, near racks, middle racks, lights (the seam's too), two middle vessels, eight near
+// kinds - and four of rail (near, far, blades, hatches; the hoist's wheels one more where there is a hoist). Every material is one of bmat.js's own.
 // Sight: the camera's decks (decks.js), its picture, and per stretch of a way a ray over the deck's floor plan (Net.wall).
 import * as THREE from 'three';
 import { APPLY, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
 import { T as BLOCKS } from '../shapes.js';
 import { atI, fillet, metres, mix32, shown, slotRes, slotU, speed, wrap } from './ways_math.js';
-import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, seamGeo, vesselGeo, wheelGeo } from './vessels.js';
+import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, hatchGeo, vesselGeo, wheelGeo } from './vessels.js';
 
 const TAU = Math.PI * 2, H = 128;
 export const LOD = Object.freeze({ near: 12, mid: 28, far: 72, rail: 17, chain: 15 });
 export const DRAWN = Object.freeze({ rack: 1, bridge: 1, hoist: 2 });             // the modes this file draws (2: upright, on a chain)
 const MAX_WAYS = 96, MAX_SLOTS = 4000, MAX_LEN = 6000, NK = LOADS.length, KINDS = 8;
-const NEAR_CAP = 20, MID_CAP = 96, RACK_CAP = 420, VES_CAP = NEAR_CAP * 12, MIDV_CAP = 1500, SEG_NEAR = 170, SEG_FAR = 900, BLADES = 1100, WHEELS = 24, LIGHTS = 1300;
+const NEAR_CAP = 20, MID_CAP = 96, RACK_CAP = 420, VES_CAP = NEAR_CAP * 12, MIDV_CAP = 1500, SEG_NEAR = 170, SEG_FAR = 900, BLADES = 1100, WHEELS = 24, HATCHES = 32, LIGHTS = 2400;
 const NEAR_R = 160, FREE_R = 230, BUILD_MS = 2.5, BIN = 2, INSIDE = 0.72;         // (INSIDE: a rack this far past a hatch is all in the rock)
 const WAVE = 12;                                                                  // m/s: how fast a lurch runs down a line
 const W0 = 2.55, DAMP = 0.34, G = 9.8;                                            // the pendulum: its rate, its damping
@@ -157,9 +157,9 @@ class Net {
     const N = A.sinN = bl.length, B = A.sin = new Float32Array(N * 12); A.sinBin = new Uint16Array(N);
     bl.forEach((q, j) => {
       const [b, x, y, z, rx, rz, fx, fz, sd, top] = q, o = 0.07 + 0.3 * top, lean = ((j * 7) % 5 - 2) * 0.05;
-      const tx = x + rx * sd * o + fx * lean, tz = z + rz * sd * o + fz * lean, ty = y + top + 0.06, bx = x + rx * sd * 0.05, bz = z + rz * sd * 0.05, by = y + 0.22;
+      const tx = x + rx * sd * o + fx * lean, tz = z + rz * sd * o + fz * lean, ty = y + top + 0.06, bx = x + rx * sd * 0.06, bz = z + rz * sd * 0.06, by = y + 0.2;
       const dx = tx - bx, dy = ty - by, dz = tz - bz;
-      B.set([rx * 0.05, 0, rz * 0.05, dx, dy, dz, fx * 0.032, 0, fz * 0.032, tx, ty, tz], j * 12); A.sinBin[j] = b;
+      B.set([rx * 0.085, 0, rz * 0.085, dx, dy, dz, fx * 0.05, 0, fz * 0.05, tx, ty, tz], j * 12); A.sinBin[j] = b;
     });
     // an upright way's wheels: at every bend of its chain
     A.wheels = [];
@@ -182,17 +182,6 @@ class Net {
       const blade = (x, y, d, dx, dy, dd, w, t, dark) => st.push(rx * w * 1, 0, rz * w * 1, -(rx * dx + fx * n * dd), -dy, -(rz * dx + fz * n * dd), fx * t, 0, fz * t, px + rx * x + fx * n * d, py + y, pz + rz * x + fz * n * d, dark);
       // the dark behind the curtain, in three overlapping leaves
       for (const x of [-0.36, 0, 0.36]) blade(x, 0.36, 0.03, 0, -2.62, 0, 0.56, 0.03, 0);
-      // the frame: ribs set side by side round a mouth 1.4 wide and 2.65 high, each rooted in the wall and hooked in over the edge
-      const ring = [];
-      for (let i = 0; i <= 9; i++) for (const sd of [-1, 1]) ring.push([sd * 0.72, 0.28 - i * 0.262, sd, 0]);
-      for (let i = 0; i < 6; i++) ring.push([-0.55 + i * 0.22, 0.4, 0, 1], [-0.55 + i * 0.22, -2.28, 0, -1]);
-      ring.forEach(([x, y, ax, ay], i) => {
-        const k = 0.34 + 0.09 * ((i * 5) % 3), out = 0.02;
-        // (a rib: its root out on the wall, its tip over the mouth's edge and off the wall)
-        const wx = ax ? 0.055 : 0.2, dx = -ax * k * 0.82, dy = -ay * k * 0.82;
-        if (ax) st.push(0, 0.2, 0, -(rx * dx + fx * n * 0.15), -dy - 0.03, -(rz * dx + fz * n * 0.15), fx * 0.1, 0, fz * 0.1, px + rx * (x + ax * k * 0.6) + fx * n * out, py + y, pz + rz * (x + ax * k * 0.6) + fz * n * out, 1);
-        else st.push(rx * wx, 0, rz * wx, -(fx * n * 0.15), -dy, -(fz * n * 0.15), fx * 0.1, 0, fz * 0.1, px + rx * x + fx * n * out, py + y + ay * k * 0.6, pz + rz * x + fz * n * out, 1);
-      });
       A.hat.push({ s: s1[0], n, f: [fx, fz], p: [px, py, pz], bin: Math.min(A.nb - 1, Math.floor(wrap(s1[0] - into * 0.6, A.len, A.loop) / A.bl)), st: Float32Array.from(st), a: new Float32Array(2) });
       yield;
     }
@@ -238,7 +227,7 @@ export class Ways {
     this.ear = new Float64Array(8); this.ear[0] = 1e9; this.ear[6] = 1e9; this.jolt = [];
     // the frame's scratch
     this._v = new Float64Array(24); this._p = new Float64Array(8); this._s1 = new Float64Array(1); this._fr = new Float64Array(16);
-    this._M = new Float64Array(16); this._k = new Float32Array(NK); this._sel = new Int8Array(NK); this._near = new Float64Array(1); this._near[0] = LOD.near;
+    this._M = new Float64Array(16); this._g = new Float64Array(8); this._k = new Float32Array(NK); this._sel = new Int8Array(NK); this._near = new Float64Array(1); this._near[0] = LOD.near;
     this._rw = new Int32Array(RACK_CAP); this._rk = new Int32Array(RACK_CAP); this._rd = new Float32Array(RACK_CAP); this._rn = 0; this._flat = [];
     this._make();
   }
@@ -267,7 +256,7 @@ export class Ways {
     return { m, M: m.instanceMatrix.array, A, C: B, cap: n, up, n: 0 };
   }
   _make() {
-    const m = this.m, bone = m.mv('bone', 'BATCH'), chitin = m.mv('chitin', 'BATCH'), horn = m.mv('sinew', 'BATCH') || bone, glow = m.mv('glow', 'BATCH'), soft = m.mv('glowSoft', 'BATCH'), R = rackGeo();
+    const m = this.m, bone = m.mv('bone', 'BATCH'), chitin = m.mv('chitin', 'BATCH'), horn = m.mv('sinew', 'BATCH') || bone, soft = m.mv('glowSoft', 'BATCH'), R = rackGeo();
     this.vLL = new THREE.Vector3(0.1, 0.4, 1);
     const cr = { uLL: this.vLL, uColor: new THREE.Color(1, 1, 1), uI: 1 }, dv = {};
     this.trolley = this._inst(R.trolley, chitin, dv, NEAR_CAP, 'batch', 'trolley');
@@ -283,10 +272,9 @@ export class Ways {
     this.rail = this._inst(railGeo(), bone, dv, SEG_NEAR, 'batch', 'rail');
     this.railM = this._inst(railMid(), bone, dv, SEG_FAR, 'batch', 'rail-far');
     this.blade = this._inst(bladeGeo(), horn, dv, BLADES, 'batch', 'blade');
-    this.seam = this._inst(seamGeo(), glow, dv, SEG_FAR, 'batch', 'seam');
-    this.seam.m.renderOrder = 2;
+    this.gate = this._inst(hatchGeo(), chitin, dv, HATCHES, 'batch', 'hatch');
     this.wheel = this._inst(wheelGeo(), bone, dv, WHEELS, 'batch', 'wheel');
-    this.sets = [this.trolley, this.rack, this.mid, this.midT, this.midB, ...this.kind, this.light, this.rail, this.railM, this.blade, this.seam, this.wheel];
+    this.sets = [this.trolley, this.rack, this.mid, this.midT, this.midB, ...this.kind, this.light, this.rail, this.railM, this.blade, this.gate, this.wheel];
   }
 
   // ---------------------------------------------------------------------------------------------- messages
@@ -548,7 +536,7 @@ export class Ways {
   }
   // the frame's racks drawn: near ones whole, middle ones plain, far ones a shape and its light
   _racks() {
-    const N = this._rn, D = this._rd, K = this._k, sel = this._sel, st = this.stat, T = this._t[2], f = this._fr, M = this._M, p = this._p, s1 = this._s1;
+    const N = this._rn, D = this._rd, K = this._k, sel = this._sel, st = this.stat, T = this._t[2], f = this._fr, M = this._M, p = this._p, s1 = this._s1, g = this._g;
     // the near distance drawn in while more are near than NEAR_CAP allows; the eight near kinds are those whose first rack is nearest
     let nr = 0;
     const nd = this._near[0];
@@ -583,8 +571,8 @@ export class Ways {
         const Q = this.trolley, q = Q.n++, B = Q.M, u = q * 16;
         B[u] = rx; B[u + 1] = 0; B[u + 2] = rz; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = fx; B[u + 9] = 0; B[u + 10] = fz; B[u + 11] = 0; B[u + 12] = p[0]; B[u + 13] = p[1]; B[u + 14] = p[2]; B[u + 15] = 1;
         Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.25 * z[WK]; Q.C[q * 3] = z[WR]; Q.C[q * 3 + 1] = z[WG]; Q.C[q * 3 + 2] = z[WB];
-        this._put(this.rack, L0, L1, pw, gk * 0.3, l);
-      } else if (lod === 2) { mid++; this._put(this.mid, L0, L1, pw, gk * 0.3, l); } else far++;
+        g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; this._put(this.rack, l);
+      } else if (lod === 2) { mid++; g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; this._put(this.mid, l); } else far++;
       // the vessels
       const n = l >= 0 ? L_N[l] : 0, P = PLACES[n], back = L_BACK[l] === 1, whole = l === EMPTY, step = this.low ? 2 : 1;
       if (lod < 3 && P) {
@@ -609,44 +597,45 @@ export class Ways {
         }
       } else if (lod === 3 && this.midB.n + 1 < MIDV_CAP) {
         // far off: the rack's dark shape, and in it the body of what it carries
-        this._slab(0.44, 1.42, 1.1, RACK.foot, 0.055, 0.052, 0.045);
-        if (l >= 0 && l !== EMPTY && cn > 0) this._slab(0.5, 0.95 * (0.35 + 0.65 * full), 0.94, RACK.shelf[2] + 0.02, L_COL[l * 3] * 0.75, L_COL[l * 3 + 1] * 0.75, L_COL[l * 3 + 2] * 0.75);
+        g[0] = 0.44; g[1] = 1.42; g[2] = 1.1; g[3] = RACK.foot; g[4] = 0.055; g[5] = 0.052; g[6] = 0.045; this._slab();
+        if (l >= 0 && l !== EMPTY && cn > 0) { g[0] = 0.5; g[1] = 0.95 * (0.35 + 0.65 * full); g[2] = 0.94; g[3] = RACK.shelf[2] + 0.02; g[4] = L_COL[l * 3] * 0.75; g[5] = L_COL[l * 3 + 1] * 0.75; g[6] = L_COL[l * 3 + 2] * 0.75; this._slab(); }
       }
       // the light it gives, drawn a little toward the eye so nothing cuts it; the trolley's lamp, fore and aft
       const Q = this.light;
       if (gk > 0.01 && Q.n < Q.cap) {
         const e = d > 1 ? 0.55 / d : 0.5, gx = M[12] + M[4] * -1.35, gy = M[13] + M[5] * -1.35, gz = M[14] + M[6] * -1.35;
         p[0] = gx + (f[0] - gx) * e; p[1] = gy + (f[1] - gy) * e; p[2] = gz + (f[2] - gz) * e;
-        this._glow(1.9 + 0.5 * full, 2.4, gk * 0.42 * smooth(1.2, 5, d), gr, gg, gb);
+        { g[0] = 2.3 + 0.7 * full; g[1] = 2.7; g[2] = gk * 0.95 * smooth(1.2, 6, d); g[3] = gr; g[4] = gg; g[5] = gb; this._glow(); }
       }
       if (d < 45 && Q.n < Q.cap) {
         const sd = (f[0] - M[12]) * fx + (f[2] - M[14]) * fz > 0 ? 1 : -1;
         p[0] = M[12] + fx * 0.39 * sd; p[1] = M[13] - 0.165; p[2] = M[14] + fz * 0.39 * sd;
-        this._glow(0.2, 0.06, z[WK] * 1.5, z[WR], z[WG], z[WB]);
-        this._glow(0.55, 0.4, z[WK] * 0.32, z[WR], z[WG], z[WB]);
+        { g[0] = 0.2; g[1] = 0.06; g[2] = z[WK] * 1.5; g[3] = z[WR]; g[4] = z[WG]; g[5] = z[WB]; this._glow(); }
+        { g[0] = 0.55; g[1] = 0.4; g[2] = z[WK] * 0.32; g[3] = z[WR]; g[4] = z[WG]; g[5] = z[WB]; this._glow(); }
       }
     }
     if (lw > 0) { const q = this.vLL, a = light0 / lw, b = light1 / lw; q.x += Math.max(-0.02, Math.min(0.02, a - q.x)); q.y += Math.max(-0.02, Math.min(0.02, b - q.y)); if (N) { const pz = this._flat[0].z[PW]; q.z += Math.max(-0.02, Math.min(0.02, pz - q.z)); } }
     st[0] = near; st[1] = mid; st[2] = far; st[3] = vn; st[4] = this.midT.n + this.midB.n; st[7] = this.light.n;
   }
   // the scratch matrix as one more instance of a lit batch, its seams lit in load l's colour
-  _put(Q, L0, L1, pw, g, l) {
+  // (what these take in numbers comes in the scratch _g: a number handed to a call is made on the heap)
+  _put(Q, l) {
     if (Q.n >= Q.cap) return;
-    const q = Q.n++, u = q * 16, B = Q.M, M = this._M;
+    const g = this._g, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
     for (let i = 0; i < 15; i++) B[u + i] = M[i];
     B[u + 3] = B[u + 7] = B[u + 11] = 0; B[u + 15] = 1;
-    Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = g;
+    Q.A[q * 4] = g[0]; Q.A[q * 4 + 1] = g[1]; Q.A[q * 4 + 2] = g[2]; Q.A[q * 4 + 3] = g[3];
     Q.C[q * 3] = L_GLOW[l * 4]; Q.C[q * 3 + 1] = L_GLOW[l * 4 + 1]; Q.C[q * 3 + 2] = L_GLOW[l * 4 + 2];
   }
-  _slab(w, h, d, y, r, g, b) {
-    const Q = this.midB, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
+  _slab() {
+    const a = this._g, w = a[0], h = a[1], d = a[2], y = a[3], r = a[4], g = a[5], b = a[6], Q = this.midB, q = Q.n++, u = q * 16, B = Q.M, M = this._M;
     B[u] = M[0] * w; B[u + 1] = M[1] * w; B[u + 2] = M[2] * w; B[u + 3] = 0; B[u + 4] = M[4] * h; B[u + 5] = M[5] * h; B[u + 6] = M[6] * h; B[u + 7] = 0; B[u + 8] = M[8] * d; B[u + 9] = M[9] * d; B[u + 10] = M[10] * d; B[u + 11] = 0;
     B[u + 12] = M[12] + M[4] * y; B[u + 13] = M[13] + M[5] * y; B[u + 14] = M[14] + M[6] * y; B[u + 15] = 1;
     Q.C[q * 3] = r; Q.C[q * 3 + 1] = g; Q.C[q * 3 + 2] = b;
   }
   // a soft light at _p, w by h, facing the eye
-  _glow(w, h, k, r, g, b) {
-    const Q = this.light;
+  _glow() {
+    const a = this._g, w = a[0], h = a[1], k = a[2], r = a[3], g = a[4], b = a[5], Q = this.light;
     if (Q.n >= Q.cap || !(k > 0.004)) return;
     const q = Q.n++, u = q * 16, B = Q.M, f = this._fr, p = this._p;
     B[u] = f[3] * w; B[u + 1] = f[4] * w; B[u + 2] = f[5] * w; B[u + 3] = 0; B[u + 4] = f[6] * h; B[u + 5] = f[7] * h; B[u + 6] = f[8] * h; B[u + 7] = 0; B[u + 8] = f[9]; B[u + 9] = f[10]; B[u + 10] = f[11]; B[u + 11] = 0;
@@ -654,23 +643,32 @@ export class Ways {
     Q.A[q * 4 + 3] = k; Q.C[q * 3] = r; Q.C[q * 3 + 1] = g; Q.C[q * 3 + 2] = b;
   }
 
+  // a stretch of the seam along a rail's back: a soft streak turned about the rail to face the eye
+  _seam(X, o) {
+    const Q = this.light, q = Q.n++, u = q * 16, B = Q.M, f = this._fr, k = this._g[0], x = X[o + 9] + X[o + 3] * 0.13, y = X[o + 10] + X[o + 4] * 0.13, z = X[o + 11] + X[o + 5] * 0.13;
+    const ax = X[o + 6], ay = X[o + 7], az = X[o + 8], ex = f[0] - x, ey = f[1] - y, ez = f[2] - z, w = ex * ex + ez * ez < 400 ? 0.11 : 0.18;
+    let nx = ay * ez - az * ey, ny = az * ex - ax * ez, nz = ax * ey - ay * ex; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx *= w / l; ny *= w / l; nz *= w / l;
+    B[u] = ax * 1.15; B[u + 1] = ay * 1.15; B[u + 2] = az * 1.15; B[u + 3] = 0; B[u + 4] = nx; B[u + 5] = ny; B[u + 6] = nz; B[u + 7] = 0; B[u + 8] = 0; B[u + 9] = 1; B[u + 10] = 0; B[u + 11] = 0;
+    B[u + 12] = x; B[u + 13] = y; B[u + 14] = z; B[u + 15] = 1;
+    Q.A[q * 4 + 3] = k; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.95; Q.C[q * 3 + 2] = 0.55;
+  }
   // a blade: three columns and a place from X at o (12 numbers), lit L0 L1 pw
-  _blade(X, o, L0, L1, pw, tone) {
-    const Q = this.blade;
+  _blade(X, o) {
+    const Q = this.blade, g = this._g;
     if (Q.n >= Q.cap) return;
     const q = Q.n++, u = q * 16, B = Q.M;
     B[u] = X[o]; B[u + 1] = X[o + 1]; B[u + 2] = X[o + 2]; B[u + 3] = 0; B[u + 4] = X[o + 3]; B[u + 5] = X[o + 4]; B[u + 6] = X[o + 5]; B[u + 7] = 0; B[u + 8] = X[o + 6]; B[u + 9] = X[o + 7]; B[u + 10] = X[o + 8]; B[u + 11] = 0;
     B[u + 12] = X[o + 9]; B[u + 13] = X[o + 10]; B[u + 14] = X[o + 11]; B[u + 15] = 1;
-    Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = tone; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.8; Q.C[q * 3 + 2] = 0.5;
+    Q.A[q * 4] = g[0]; Q.A[q * 4 + 1] = g[1]; Q.A[q * 4 + 2] = g[2]; Q.A[q * 4 + 3] = 0; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.8; Q.C[q * 3 + 2] = 0.5;
   }
   // the rails in sight: segments near and far, their seam, the chain that runs in them, sinews, hatches, the hoist's wheels
   _rails(net) {
-    const f = this._fr, p = this._p, X = this._v, T = this._t[2];
+    const f = this._fr, p = this._p, X = this._v, g = this._g;
     for (let i = 0; i < net.ways.length; i++) {
       const A = net.ways[i], z = A.z, S_ = A.seg, n = A.segN, up = A.up, pw = z[PW];
       if (!A.on || !S_) continue;
       // the seam: dim, dying with the deck's power, breathing with nothing
-      const glow = (0.1 + 0.9 * pw) * pw * 0.55, run = z[S] / A.segL, slip = (run - Math.floor(run)) * A.segL;
+      const glow = (0.1 + 0.9 * pw) * pw * 0.8, run = z[S] / A.segL, slip = (run - Math.floor(run)) * A.segL;
       for (let j = 0; j < n; j++) {
         const b = A.segBin[j];
         if (b === 0xffff || A.vis[b] === 0) continue;
@@ -686,22 +684,17 @@ export class Ways {
             B[u + 12] = x; B[u + 13] = y; B[u + 14] = zz; B[u + 15] = 1;
             Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.1 * pw; Q.C[q * 3] = 0.36; Q.C[q * 3 + 1] = 1; Q.C[q * 3 + 2] = 0.6;
           }
-          const G_ = this.seam;
-          if (glow > 0.004 && G_.n < G_.cap) {
-            const q = G_.n++, u = q * 16, B = G_.M;
-            for (let c = 0; c < 3; c++) { B[u + c * 4] = S_[o + c * 3]; B[u + c * 4 + 1] = S_[o + c * 3 + 1]; B[u + c * 4 + 2] = S_[o + c * 3 + 2]; B[u + c * 4 + 3] = 0; }
-            B[u + 12] = x; B[u + 13] = y; B[u + 14] = zz; B[u + 15] = 1;
-            G_.A[q * 4 + 3] = glow; G_.C[q * 3] = 0.3; G_.C[q * 3 + 1] = 0.95; G_.C[q * 3 + 2] = 0.55;
-          }
+          if (glow > 0.004 && this.light.n < LIGHTS - 700) { g[0] = glow; this._seam(S_, o); }
         }
         // the chain: two links a segment, one flat, one on edge, carried on by the way's own metres
         if (dd < (up ? 2500 : LOD.chain * LOD.chain)) {
           const kx = S_[o + 6], ky = S_[o + 7], kz = S_[o + 8], wide = up ? 0.2 : 0.075, deep = up ? 0.1 : 0.035, y0 = up ? 0 : 0.06;
+          g[0] = L0; g[1] = L1; g[2] = pw;
           for (let c = 0; c < 2; c++) {
             const t = (c * 0.5 + slip / A.segL - 0.5) * SEG, l = SEG * 0.6, r = c === 0 ? wide : deep, h = c === 0 ? deep : wide;
             X[0] = S_[o] * r; X[1] = S_[o + 1] * r; X[2] = S_[o + 2] * r; X[3] = -kx * l; X[4] = -ky * l; X[5] = -kz * l; X[6] = S_[o + 3] * h; X[7] = S_[o + 4] * h; X[8] = S_[o + 5] * h;
             X[9] = x + kx * t + S_[o + 3] * y0; X[10] = y + ky * t + S_[o + 4] * y0; X[11] = zz + kz * t + S_[o + 5] * y0;
-            this._blade(X, 0, L0, L1, pw, 0);
+            this._blade(X, 0);
           }
         }
       }
@@ -711,9 +704,9 @@ export class Ways {
         p[0] = A.sin[o + 9]; p[1] = A.sin[o + 10]; p[2] = A.sin[o + 11];
         const dx = p[0] - f[0], dz = p[2] - f[2];
         if (dx * dx + dz * dz > 900 || !this._inView()) continue;
-        this._blade(A.sin, o, A.bL[b * 2], A.bL[b * 2 + 1], pw, 0);
+        g[0] = A.bL[b * 2]; g[1] = A.bL[b * 2 + 1]; g[2] = pw; this._blade(A.sin, o);
       }
-      for (let j = 0; j < A.hat.length; j++) { const h = A.hat[j]; if (A.vis[h.bin] !== 0) this._hatch(A, h, X, T); }
+      for (let j = 0; j < A.hat.length; j++) { const h = A.hat[j]; if (A.vis[h.bin] !== 0) this._hatch(A, h, X); }
       if (up) for (let j = 0; j < A.wheels.length; j++) {
         const w = A.wheels[j], Q = this.wheel;
         if (Q.n >= Q.cap || A.vis[w.bin] === 0) continue;
@@ -726,8 +719,8 @@ export class Ways {
     this.stat[5] = this.rail.n + this.railM.n; this.stat[6] = this.blade.n;
   }
   // a hatch: its frame, and nine leaves of baleen that a rack pushes aside and that fall back after it
-  _hatch(A, h, X, T) {
-    const p = this._p, z = A.z, f = this._fr, st = h.st, b = h.bin, L0 = A.bL[b * 2], L1 = A.bL[b * 2 + 1], pw = z[PW], dt = Math.min(0.05, this._t[1]);
+  _hatch(A, h, X) {
+    const p = this._p, g = this._g, T = this._t[2], z = A.z, f = this._fr, st = h.st, b = h.bin, L0 = A.bL[b * 2], L1 = A.bL[b * 2 + 1], pw = z[PW], dt = Math.min(0.05, this._t[1]);
     p[0] = h.p[0]; p[1] = h.p[1] - 1; p[2] = h.p[2];
     // the nearest slot to the wall and how far it is (slots stand a pitch apart: no search)
     let r = (h.s - z[S]) / A.pitch, k = Math.floor(r + 0.5), d = (r - k) * A.pitch;
@@ -735,17 +728,25 @@ export class Ways {
     const on = A.use[k] >= 0 || A.rl[k] !== RIDE_NONE ? 1 : 0, want = on * (1 - smooth(0.45, 1.05, d < 0 ? -d : d)), a = h.a, dir = z[V] < 0 ? -1 : 1;
     a[1] += (-60 * (a[0] - want) - 7 * a[1]) * dt; a[0] += a[1] * dt;
     if (!this._inView()) return;
-    for (let o = 0; o < st.length; o += 13) { const lit = st[o + 12]; this._blade(st, o, L0 * lit, L1 * lit, pw * lit, 0.05 * pw * lit); }
+    const Q = this.gate;
+    if (Q.n < Q.cap) {
+      const q = Q.n++, u = q * 16, B = Q.M, nx = h.f[0] * h.n, nz = h.f[1] * h.n;
+      B[u] = nz; B[u + 1] = 0; B[u + 2] = -nx; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = nx; B[u + 9] = 0; B[u + 10] = nz; B[u + 11] = 0;
+      B[u + 12] = h.p[0]; B[u + 13] = h.p[1]; B[u + 14] = h.p[2]; B[u + 15] = 1;
+      Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.12 * pw; Q.C[q * 3] = 0.3; Q.C[q * 3 + 1] = 0.9; Q.C[q * 3 + 2] = 0.5;
+    }
+    for (let o = 0; o < st.length; o += 13) { const lit = st[o + 12]; g[0] = L0 * lit; g[1] = L1 * lit; g[2] = pw * lit; this._blade(st, o); }
     const fx = h.f[0], fz = h.f[1], rx = fz, rz = -fx, dx = f[0] - p[0], dz = f[2] - p[2];
     if (dx * dx + dz * dz > 1600) return;
+    g[0] = L0 * 0.55; g[1] = L1 * 0.55; g[2] = pw;
     for (let i = 0; i < 9; i++) {
-      const u = (i - 4) / 4, g = a[0] * (1.05 - 0.2 * Math.abs(u)) + Math.sin(T * 0.9 + i * 1.7) * 0.012, sw = g * dir, out = a[0] * u * 0.16;
+      const u = (i - 4) / 4, w = a[0] * (1.05 - 0.2 * Math.abs(u)) + Math.sin(T * 0.9 + i * 1.7) * 0.012, sw = w * dir, out = a[0] * u * 0.16;
       const l = 2.0 - 0.12 * ((i * 5) % 3), sn = Math.sin(sw), cs = Math.cos(sw), t = 0.2 * h.n;
-      X[0] = rx * 0.135; X[1] = 0; X[2] = rz * 0.135;
+      X[0] = rx * 0.15; X[1] = 0; X[2] = rz * 0.15;
       X[3] = -(fx * sn + rx * out) * l; X[4] = cs * l; X[5] = -(fz * sn + rz * out) * l;
       X[6] = fx * 0.03 * cs; X[7] = 0.03 * sn; X[8] = fz * 0.03 * cs;
       X[9] = h.p[0] + rx * u * 0.6 + fx * t; X[10] = h.p[1] - 0.26 + 0.05 * (i & 1); X[11] = h.p[2] + rz * u * 0.6 + fz * t;
-      this._blade(X, 0, L0 * 0.8, L1 * 0.8, pw, 0);
+      this._blade(X, 0);
     }
   }
   _send() {
@@ -764,7 +765,7 @@ export class Ways {
   }
   // what the frame draws: {racks, rails: draw calls, tris: of racks and loads, railTris} (tests, the gallery)
   budget() {
-    const R = { racks: 0, rails: 0, tris: 0, railTris: 0 }, rails = new Set([this.rail, this.railM, this.blade, this.seam, this.wheel]);
+    const R = { racks: 0, rails: 0, tris: 0, railTris: 0 }, rails = new Set([this.rail, this.railM, this.blade, this.gate, this.wheel]);
     for (const Q of this.sets) { if (!Q.n) continue; const t = Q.n * Q.m.geometry.index.count / 3; if (rails.has(Q)) { R.rails++; R.railTris += t; } else { R.racks++; R.tris += t; } }
     return R;
   }

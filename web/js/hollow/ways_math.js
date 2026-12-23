@@ -78,10 +78,7 @@ export function wrap(s, len, loop) {
 // the point and the unit tangent at sArr[k] metres: out[o .. o + 5] = x, y, z, tx, ty, tz (the frame's way: every number in
 // an array). Returns the piece it lies on
 export function atI(F, sArr, k, out, o) {
-  let s = sArr[k];
-  const len = F.len;
-  if (!(s - s === 0)) s = 0;
-  if (F.loop) { s %= len; if (s < 0) s += len; if (s >= len) s = 0; } else if (s < 0) s = 0; else if (s > len) s = len;
+  const len = F.len, s0 = sArr[k], s1 = s0 - s0 === 0 ? s0 : 0.0, s2 = F.loop ? s1 - Math.floor(s1 / len) * len : s1, s = s2 < 0 ? 0.0 : s2 > len ? len : s2;
   let lo = 0, hi = F.n - 1;
   const S = F.s0;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (S[m] <= s) lo = m; else hi = m - 1; }
@@ -96,9 +93,9 @@ export function atI(F, sArr, k, out, o) {
   }
   return lo;
 }
-const _s = new Float64Array(1);
+const _s = new Float64Array(1), _o = new Float64Array(6);          // (typed arrays only: one plain array handed to atI, and every later call boxes its numbers)
 // the same for tools and tests: [x, y, z, tx, ty, tz]
-export function at(F, s) { const o = [0, 0, 0, 0, 0, 0]; if (!F) return o; _s[0] = s; atI(F, _s, 0, o, 0); return o; }
+export function at(F, s) { if (!F) return [0, 0, 0, 0, 0, 0]; _s[0] = s; atI(F, _s, 0, _o, 0); return Array.from(_o); }
 
 // ------------------------------------------------------------------------------------------------- the motion
 // dt seconds after a target was set: the speed, and the metres travelled (S0 at dt = 0). A closed form: a frame or a year

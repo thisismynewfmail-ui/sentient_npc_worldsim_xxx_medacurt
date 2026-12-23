@@ -96,7 +96,7 @@ function caseOf(w, h, d, c, band, ribs) {
 const RED = [0.62, 0.02, 0.035], GOLD = [1.0, 1.2, 0.3];
 const make = {
   haem: () => flaskOf({ r: 0.112, h: 0.33, lo: [0.2, 0.004, 0.012], hi: [1.25, 0.05, 0.06], turns: 1.2 }),
-  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.5, 0.72, 0.1], hi: [1.7, 1.9, 0.5], seg: 7, claws: 4, turns: 0.8 }),
+  ichor: () => flaskOf({ r: 0.094, h: 0.345, lo: [0.3, 0.32, 0.035], hi: [1.25, 1.12, 0.2], seg: 7, claws: 4, turns: 0.8 }),
   serum: () => {                                                      // a comb of five pale vials between two bars
     const P = new Paint(), v = [1.5, 1.12, 0.66];
     P.block(0.1, 0.022, 0.31, 0, 0, 0, HORN).block(0.085, 0.018, 0.3, 0, 0.15, 0, BONE);
@@ -105,7 +105,7 @@ const make = {
     return P;
   },
   clotsilk: () => {                                                   // a bobbin: ivory cheeks, thread wound rust over ivory
-    const P = new Paint(), a = [0.62, 0.17, 0.06], b = [0.72, 0.6, 0.42], R = [[0.001, 0, BONE], [0.105, 0, b], [0.105, 0.024, b], [0.05, 0.03, BONE]];
+    const P = new Paint(), a = [0.4, 0.085, 0.025], b = [0.5, 0.39, 0.24], R = [[0.001, 0, BONE], [0.105, 0, b], [0.105, 0.024, b], [0.05, 0.03, BONE]];
     for (let i = 0; i <= 7; i++) R.push([0.062 + 0.034 * Math.sin(Math.PI * i / 7), 0.04 + 0.19 * i / 7, i % 3 === 1 ? b : hot(a, i % 2 ? 1 : 0.65)]);
     R.push([0.05, 0.24, BONE], [0.105, 0.246, b], [0.105, 0.27, b], [0.026, 0.274, HORN], [0.02, 0.33, HORN], [0.001, 0.33, HORN]);
     return P.turn(R, 9, 0, 0, 0, 0.12);
@@ -129,16 +129,16 @@ const make = {
     return P;
   },
   lumen: () => {                                                      // a cell of blue-white light in six black ribs
-    const P = new Paint(), l = [1.7, 2.35, 2.9];
-    P.turn([[0.001, 0, BLACK], [0.082, 0, BLACK], [0.086, 0.045, HORN], [0.058, 0.055, hot(l, 0.6)], [0.064, 0.15, l], [0.058, 0.245, hot(l, 0.6)], [0.086, 0.255, HORN], [0.07, 0.3, BLACK], [0.028, 0.305, HORN], [0.026, 0.33, HORN], [0.001, 0.33, HORN]], 6);
+    const P = new Paint(), l = [0.62, 1.25, 2.1];
+    P.turn([[0.001, 0, BLACK], [0.082, 0, BLACK], [0.086, 0.045, HORN], [0.058, 0.055, hot(l, 0.6)], [0.064, 0.15, [1.3, 1.95, 2.5]], [0.058, 0.245, hot(l, 0.6)], [0.086, 0.255, HORN], [0.07, 0.3, BLACK], [0.028, 0.305, HORN], [0.026, 0.33, HORN], [0.001, 0.33, HORN]], 6);
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, x = Math.cos(a), z = Math.sin(a); P.rod([[x * 0.082, 0.03, z * 0.082], [x * 0.093, 0.15, z * 0.093], [x * 0.082, 0.27, z * 0.082]], 0.011, BLACK); }
     return P;
   },
   gems: () => {                                                       // a tray of cut stones in their cups
-    const P = new Paint(), C = [[1.0, 0.1, 0.2], [0.15, 0.95, 0.5], [0.25, 0.45, 1.4], [1.3, 0.75, 0.15], [0.85, 0.3, 1.25], [0.95, 1.2, 1.3]], r = seeded(9);
+    const P = new Paint(), C = [[0.55, 0.02, 0.07], [0.03, 0.42, 0.2], [0.06, 0.15, 0.75], [0.7, 0.34, 0.03], [0.36, 0.08, 0.6], [0.4, 0.52, 0.58]], r = seeded(9);
     P.block(0.3, 0.05, 0.42, 0, 0, 0, HORN, -0.12);
     for (const s of [-1, 1]) P.block(0.024, 0.075, 0.44, s * 0.165, 0, 0, BONE);
-    for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1.5) * 0.1, k = 0.8 + r() * 0.5; P.gem(x, 0.045, z, 0.04 * k, 0.09 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3); }
+    for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1.5) * 0.1, k = 0.8 + r() * 0.5; P.gem(x, 0.05, z, 0.034 * k, 0.075 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3); }
     P.rod([[-0.16, 0.06, -0.2], [0, 0.24, -0.21], [0.16, 0.06, -0.2]], 0.013, BONE).rod([[-0.16, 0.06, 0.2], [0, 0.24, 0.21], [0.16, 0.06, 0.2]], 0.013, BONE);
     return P;
   },
@@ -147,10 +147,9 @@ const make = {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) P.block(0.02, 0.035, 0.42, s * 0.16, 0.02 + i * 0.062, 0, BONE);
     for (const s of [-1, 1]) for (const x of [-0.16, 0, 0.16]) P.rod([[x, 0, s * 0.21], [x, 0.21, s * 0.21]], 0.014, BONE);
     P.block(0.32, 0.02, 0.42, 0, 0, 0, HORN);
-    [[-0.05, -0.1, 0.105, 0.3], [0.05, 0.09, 0.115, 1.7], [-0.07, 0.13, 0.07, 2.6]].forEach(([x, z, R, a], i) => {
+    [[-0.05, -0.1, 0.105, 0.3], [0.05, 0.09, 0.115, 1.7], [-0.07, 0.13, 0.07, 2.6]].forEach(([x, z, R, a]) => {
       P.turn([[R * 0.5, 0.02, rock], [R, 0.02 + R * 0.6, hot(rock, 1.4)], [R * 0.93, 0.02 + R * 1.25, rock], [R * 0.8, 0.02 + R * 1.4, [0.5, 0.48, 0.5]], [R * 0.55, 0.02 + R * 1.15, hot(hrt, 0.6)], [0.001, 0.02 + R * 0.95, hrt]], 7, x, z, a);
-      for (let k = 0; k < 4; k++) { const b = a + k * 1.6; P.gem(x + Math.cos(b) * R * 0.36, 0.02 + R * 1.0, z + Math.sin(b) * R * 0.36, R * 0.15, R * 0.55, hrt, k); }
-      if (i === 0) return;
+      for (let k = 0; k < 3; k++) { const b = a + k * 2.1; P.gem(x + Math.cos(b) * R * 0.36, 0.02 + R * 1.0, z + Math.sin(b) * R * 0.36, R * 0.15, R * 0.55, hrt, k); }
     });
     return P;
   },
@@ -162,9 +161,9 @@ const make = {
     return P.turn(R, 9);
   },
   resin: () => {                                                      // a cast block of amber with something of the forest in it
-    const P = new Paint(), a = [1.15, 0.5, 0.08];
-    P.block(0.19, 0.12, 0.23, 0, 0.012, 0, hot(a, 0.6), -0.05, 0.05, a).block(0.2, 0.11, 0.24, 0.004, 0.13, 0, a, 0.16, 0.05, hot(a, 1.35));
-    P.gem(0.03, 0.17, 0.05, 0.03, 0.05, [0.2, 0.05, 0.01], 1);
+    const P = new Paint(), a = [0.8, 0.27, 0.025], lit = [1.7, 0.78, 0.12], q = 0.785;
+    P.turn([[0.001, 0.01, hot(a, 0.4)], [0.115, 0.01, hot(a, 0.4)], [0.135, 0.05, hot(a, 0.6)], [0.13, 0.13, (j) => (j % 2 ? lit : a)], [0.138, 0.2, a], [0.1, 0.25, (j) => (j % 2 ? a : lit)], [0.001, 0.235, hot(a, 1.2)]], 8, 0, 0, q / 2, 0.05, 0.85, 1);
+    P.gem(0.06, 0.1, 0.09, 0.035, 0.06, [0.1, 0.02, 0.005], 1);
     for (const z of [-0.07, 0.07]) P.rod([[-0.112, 0, z], [-0.116, 0.2, z], [0, 0.262, z], [0.116, 0.2, z], [0.112, 0, z]], 0.01, HORN);
     return P;
   },
@@ -247,16 +246,16 @@ const make = {
 const V = (n, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, mid, size, col, glow, k, turn, back });
 export const VESSELS = Object.freeze({
   haem: V(9, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
-  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.95, 1.12, 0.24], [0.8, 1, 0.25], 0.6, -0.28, 1),
+  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.72, 0.68, 0.11], [1, 0.92, 0.25], 0.6, -0.28, 1),
   serum: V(9, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
   clotsilk: V(9, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
   silk: V(6, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
   plates: V(6, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
-  lumen: V(12, 0, [0.078, 0.33, 0.078], [1.2, 1.7, 2.1], [0.52, 0.82, 1], 1.0),
+  lumen: V(12, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
   gems: V(6, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
   geodes: V(6, 1, [0.32, 0.21, 0.43], [0.27, 0.19, 0.36], [0.75, 0.4, 1], 0.32),
   salt: V(9, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
-  resin: V(9, 1, [0.2, 0.25, 0.24], [0.85, 0.37, 0.07], [1, 0.5, 0.1], 0.5),
+  resin: V(9, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
   gel: V(9, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
   bloom: V(9, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
   designs: V(6, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
@@ -295,17 +294,21 @@ export function midVessels() {
 // closing round the load to a keel below, a strut at each end, three shelves
 export function rackGeo(low = false) {
   const L = RACK.len / 2, W = RACK.half, q = low ? 0.4 : 0.7, ch = [], bo = [];           // (ch: the trolley, bo: the rack)
-  for (let i = 0; i < 3; i++) {
-    const z = (i - 1) * 0.2, h = i === 1 ? 0.13 : 0.1;
-    ch.push(tubeGrid([[0, -0.15 - h * 0.35, z - 0.17], [0, -0.13 - h * 0.2, z], [0, -0.17 - h * 0.35, z + 0.17]], (t, a) => (0.05 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))) * (1 + 0.35 * Math.abs(Math.cos(a))), { nseg: 5, radial: 8, q: 1, cap: true, up: [0, 1, 0] }));
-  }
+  // (a low, keeled back in four lapping plates, narrowing to a wedge at each end; a brow over the lamp)
+  const shell = (z0, z1, w, h) => ch.push(tubeGrid([[0, -0.15, z0], [0, -0.15, (z0 + z1) / 2], [0, -0.15, z1]], (t, a) => {
+    const c = Math.cos(a), sn = Math.sin(a), g = w * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.25))) * (1 + 0.1 * Math.exp(-(((t - 0.93) / 0.07) ** 2)));
+    return g / Math.pow(Math.pow(Math.abs(sn > 0 ? sn * w / h : sn * w / (h * 0.55)), 1.6) + Math.pow(Math.abs(c), 1.6), 1 / 1.6);
+  }, { nseg: 6, radial: 10, q: 1, cap: true, up: [0, 1, 0] }));
+  shell(-0.4, -0.12, 0.085, 0.05); shell(-0.2, 0.04, 0.125, 0.085); shell(0.2, -0.04, 0.125, 0.085); shell(0.4, 0.12, 0.085, 0.05);
+  for (const sd of [-1, 1]) ch.push(ribBand([[-0.085, -0.135, sd * 0.36], [0, -0.112, sd * 0.43], [0.085, -0.135, sd * 0.36]], 0.022, { q: 0.6, k: 0.5, tip: 0.7, twist: 0, maxSegs: 8, radial: 5, up: [0, 1, 0] }));
   for (const sx of [-1, 1]) for (const z of [-0.23, 0.23]) ch.push(sweep([[sx * 0.09, -0.2, z * 0.8], [sx * 0.255, -0.13, z], [sx * 0.225, 0.075, z * 1.1], [sx * 0.12, 0.085, z * 1.12], [sx * 0.1, 0.045, z * 1.12]], (t) => 0.026 * (1 - 0.72 * t), { radial: 5, nseg: 7, q: 1, cap: true }));
   for (const s of [-1, 1]) {
     bo.push(sweep([[0, -0.24, s * 0.16], [s * 0.02, -0.42, s * 0.25], [0, RACK.top, s * 0.36]], (t) => 0.02 + 0.016 * Math.abs(t - 0.5) * 2, { radial: 5, nseg: 5, q: 1 }));
     bo.push(sweep([[0.02, -0.25, s * 0.13], [-s * 0.02, -0.44, s * 0.3], [-0.02, RACK.top, s * 0.4]], 0.011, { radial: 4, nseg: 4, q: 1 }));
   }
   for (const y of RACK.shelf) {
-    bo.push(box(W * 1.3, 0.018, L * 1.86, [0, y, 0]));
+    for (let i = -2; i <= 2; i++) bo.push(box(0.036, 0.014, L * (1.9 - 0.05 * i * i), [i * W * 0.29, y, 0]));                 // (slats: the load's light falls through)
+    for (const z of [-0.66, 0, 0.66]) bo.push(box(W * 1.42, 0.014, 0.03, [0, y - 0.012, z * L]));
     for (const sx of [-1, 1]) bo.push(sweep([[sx * W * 0.7, y + 0.012, -L * 0.98], [sx * W * 0.76, y + 0.02, 0], [sx * W * 0.7, y + 0.012, L * 0.98]], 0.016, { radial: 4, nseg: 4, q: 1 }));
   }
   bo.push(tubeGrid([[0, RACK.top - 0.05, -L - 0.03], [0, RACK.top, -L * 0.4], [0, RACK.top, L * 0.4], [0, RACK.top - 0.05, L + 0.03]], (t, a) => 0.034 * (1 + 0.45 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 6)) * (1 + 0.3 * Math.max(0, Math.sin(a))), { nseg: 28, radial: 6, q: 1, cap: true, up: [0, 1, 0] }));
@@ -325,7 +328,7 @@ export function rackMid() {
   const L = RACK.len / 2, W = RACK.half, g = [box(0.24, 0.14, 0.56, [0, -0.17, 0]), box(0.05, 0.05, L * 2, [0, RACK.top, 0]), box(0.045, 0.045, L * 2, [0, RACK.foot, 0])];
   for (const s of [-1, 1]) g.push(sweep([[0, -0.2, s * 0.16], [0, RACK.top, s * 0.38]], 0.022, { radial: 3, nseg: 1, q: 1 }));
   for (const y of RACK.shelf) g.push(box(W * 1.5, 0.02, L * 1.9, [0, y, 0]));
-  for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 1.06, -0.98, z], [sx * W * 1.06, -1.66, z], [0, RACK.foot, z]], 0.02, { radial: 3, nseg: 3, q: 1 })); }
+  for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 0.75, RACK.top - 0.12, z], [sx * W * 1.1, -1.18, z], [sx * W * 1.02, -1.7, z], [0, RACK.foot, z]], 0.021, { radial: 3, nseg: 6, q: 1 })); }
   return mergeX(g);
 }
 // ... and far off: two crossed leaves of dark
@@ -341,8 +344,8 @@ export function railGeo() {
   const g = [], h = SEG / 2;
   for (const sx of [-1, 1]) {
     g.push(tubeGrid([[sx * 0.13, 0, -h], [sx * 0.132, -0.004, 0], [sx * 0.13, 0, h]], (t, a) => 0.036 * (1 + 0.42 * Math.exp(-(((t - 0.5) / 0.11) ** 2)) + 0.13 * Math.exp(-((Math.min(t, 1 - t) / 0.06) ** 2)) + 0.2 * Math.max(0, Math.cos(a))), { ts: [0, 0.12, 0.38, 0.5, 0.62, 0.88, 1], radial: 6, q: 1, up: [0, 1, 0] }));
-    g.push(ribBand([[sx * 0.03, 0.24, 0], [sx * 0.13, 0.27, 0.01], [sx * 0.23, 0.17, 0.02], [sx * 0.225, 0.02, 0.01], [sx * 0.15, -0.035, 0]], 0.034, { q: 0.6, k: 0.45, tip: 0.5, twist: 0, maxSegs: 11, radial: 6, up: [0, 0, 1] }));
-    g.push(ribBand([[sx * 0.02, 0.22, h * 0.98], [sx * 0.12, 0.225, h * 0.96], [sx * 0.185, 0.13, h * 0.95], [sx * 0.15, 0.02, h * 0.95]], 0.019, { q: 0.45, k: 0.5, tip: 0.4, twist: 0, maxSegs: 8, radial: 5, up: [0, 0, 1] }));
+    g.push(ribBand([[sx * 0.03, 0.24, 0], [sx * 0.13, 0.27, 0.01], [sx * 0.23, 0.17, 0.02], [sx * 0.225, 0.02, 0.01], [sx * 0.15, -0.035, 0]], 0.034, { q: 0.8, k: 0.45, tip: 0.5, twist: 0, maxSegs: 18, radial: 6, up: [0, 0, 1] }));
+    g.push(ribBand([[sx * 0.02, 0.22, h * 0.98], [sx * 0.12, 0.225, h * 0.96], [sx * 0.185, 0.13, h * 0.95], [sx * 0.15, 0.02, h * 0.95]], 0.019, { q: 0.7, k: 0.5, tip: 0.4, twist: 0, maxSegs: 13, radial: 5, up: [0, 0, 1] }));
   }
   g.push(vertebra({ r: 0.062, h: 0.17, proc: 0.075, trans: 0.09, q: 0.6 }).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 0.205, 0));
   g.push(sweep([[0, 0.2, -h], [0, 0.205, 0], [0, 0.2, h]], (t) => 0.026 + 0.018 * Math.abs(t - 0.5), { radial: 5, nseg: 4, q: 1 }));
@@ -354,8 +357,24 @@ export function railMid() {
   g.push(box(0.09, 0.09, SEG, [0, 0.2, 0]));
   return mergeX(g);
 }
-// the seam of light along the rail's back, seen between its ribs (two leaves)
-export function seamGeo() { return mergeX([box(0.012, 0.03, SEG, [0, 0.135, 0]), box(0.03, 0.008, SEG, [0, 0.135, 0])]); }
+// A hatch's frame about the rail's line where it meets the wall (+z out of the wall): a mouth 1.44 wide and 2.66 high, square in
+// its shoulders, its rim a rope of black horn, ribs rooted in the wall all round it that arch out and close over the rim, a row of
+// vertebrae for a lintel. What the curtain hangs from
+export const MOUTH = Object.freeze({ w: 0.72, top: 0.4, foot: -2.26 });
+export function hatchGeo() {
+  const g = [], { w, top, foot } = MOUTH, c = 0.26, rim = [], r = seeded(23);
+  for (const [x, y, a0] of [[w - c, top - c, 0], [-w + c, top - c, 0.25], [-w + c, foot + c, 0.5], [w - c, foot + c, 0.75]]) for (let i = 0; i <= 3; i++) { const a = (a0 + i / 12) * TAU; rim.push([x + Math.cos(a) * c, y + Math.sin(a) * c, 0.07]); }
+  g.push(tubeGrid(rim, (t, a, s) => 0.06 * (1 + 0.16 * Math.sin(a * 2 + s * 14)), { closed: true, nseg: 64, radial: 6, q: 1, up: [0, 0, 1] }));
+  const rib = (x, y, nx, ny, k) => {
+    const j = 0.8 + 0.4 * r(), l = 0.34 * k * j;
+    g.push(ribBand([[x + nx * l, y + ny * l, -0.02], [x + nx * l * 0.72, y + ny * l * 0.72, 0.1 * j], [x + nx * 0.06, y + ny * 0.06, 0.2 * j], [x - nx * 0.05, y - ny * 0.05, 0.16], [x - nx * 0.1, y - ny * 0.1, 0.06]], 0.05, { q: 0.6, k: 0.55, head: 1.5, tip: 0.35, twist: 0, maxSegs: 12, radial: 6, up: [ny, -nx, 0] }));
+  };
+  for (let i = 0; i < 11; i++) for (const sd of [-1, 1]) rib(sd * w, top - c - 0.02 - i * (top - foot - 2 * c) / 10.4, sd, 0, 1);
+  for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 2 * (w - c); rib(x, top, x * 0.5, 0.87, 1.15); rib(x, foot, x * 0.5, -0.87, 0.8); }
+  for (const sx of [-1, 1]) { rib(sx * (w - c * 0.35), top - c * 0.35, sx * 0.72, 0.7, 1.1); rib(sx * (w - c * 0.35), foot + c * 0.35, sx * 0.72, -0.7, 0.9); }
+  for (let i = 0; i < 5; i++) g.push(vertebra({ r: 0.07, h: 0.2, proc: 0.09, trans: 0.1, q: 0.5 }).rotateZ(Math.PI / 2).translate((i - 2) * 0.22, top + 0.36 - 0.02 * (i - 2) * (i - 2), 0.12));
+  return mergeX(g);
+}
 // A blade of horn from (0, 0, 0) down to (0, -1, 0), one across and one deep, a ridge down each face: a link of the tendon chain,
 // a sinew to the vault, a leaf of baleen, a tooth of a hatch - whatever its matrix stretches it to
 export function bladeGeo() {
