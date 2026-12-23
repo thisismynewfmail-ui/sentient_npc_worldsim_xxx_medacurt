@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-consoler",
+   "title": "WP-D5.2 `consoler` - Consoler",
+   "device": "consoler",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-consoler",
+ "run": "wf_be3c07e6-a92",
+ "started": "2026-12-23T09:39:20.638Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a2e5bc4f35a498906",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a8615b436159339cb",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "abeae5f5af3ab86fb",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a71a9370562395381",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a8796efde99384bbf",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a2795f3490ed21e98",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-consoler",
+ "head": "942b118792bd5566f4a22a5a83617289b3c874b2",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T12:38Z"
+}
