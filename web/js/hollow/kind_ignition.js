@@ -326,7 +326,9 @@ const KIND = {
       im[o] = xx * c; im[o + 1] = xy * c; im[o + 2] = xz * c; im[o + 4] = yx * c; im[o + 5] = yy * c; im[o + 6] = yz * c; im[o + 8] = zx * c; im[o + 9] = zy * c; im[o + 10] = zz * c;
       ic[q] = ic[q + 1] = ic[q + 2] = v.ck[i];
     }
-    v.coreDv.uI += glowStep(s[S_LIVE] - v.coreDv.uI);      // (from where it is: a broken machine's lights were put down for it)
+    // (from where it is, for a broken machine's lights were put down for it; slowly, for each heart has steps of its own on top)
+    const dc = s[S_LIVE] - v.coreDv.uI;
+    v.coreDv.uI += dc > 0.03 ? 0.03 : dc < -0.03 ? -0.03 : dc;
     v.seamDv.uI += glowStep(0.8 * K - v.seamDv.uI);
     v.core.instanceMatrix.needsUpdate = true; v.core.instanceColor.needsUpdate = true;
     // ---- the belt

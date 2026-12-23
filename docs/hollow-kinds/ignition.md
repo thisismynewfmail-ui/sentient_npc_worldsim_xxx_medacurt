@@ -10,7 +10,7 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
 ## What a player sees
 
 * **The spire**: three strands of bone winding out of the floor round a dark waisted column; the third was broken once and
-  ends short, bound to its neighbour. The strands cage a great globe in a crown of black horns and go on up the hall's
+  ends short in splinters, bound to its neighbour. The strands cage a great globe in a crown of black horns and go on up the hall's
   shaft. Amber insulators sit on a mast inside them and light **from the bottom up as the pile grows**; the great globe
   brightens with them.
 * **The belt** on one side runs as fast as the torque allows. Slipped, it hangs slack off its lower drum.
@@ -24,9 +24,8 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
 
 The ring has two plans, told by the tile's `g.var`. `inner` has the pedestals on the diagonals, 2.83 m out. `outer`, the
 second gallery, has them on the axes, 4 m out, with a belt and four horns of its own: the column, the spire, the great globe
-and the bolt are the inner one's, and it draws none of them. One spire sends one bolt: it
-waits for the hearts of both rings, and all eight start at it.
-`g.sp` is the height of the spire.
+and the bolt are the inner one's, and it draws none of them. One spire sends one bolt: it waits for the hearts of both rings,
+and all eight start at it. `g.sp` is the height of the spire.
 
 ## How it works
 
@@ -43,7 +42,8 @@ A frightened woman gathers less, and one who will not stand easy gathers half. H
 
 **The arc.** `work` looks at the pile once a beat. A fall of 0.15 that the leak does not explain was a launch, a black start or
 a restart, and the bolt goes up for it. Two rules hold it back: ninety seconds since the last one, and nobody in the world
-there with a heart over 130 (a racing heart also stops her own globe gathering). It lowers every field by the way.
+there with a heart over 130 (a racing heart also stops her own globe gathering). A woman the floor spares, because her body is
+failing, gathers nothing either, and the panel says so. It lowers every field by the way.
 
 **Her field** is a ramp, `{f, t, tgt, r}` in `dev["proc"]`: 0.05 a second up, 0.02 down with the belt off, 0.2 down when
 grounded. The straps, over her boots only, come up once it is under 0.05.
