@@ -68,11 +68,13 @@ def checks(ctx):
     ctx.check(100.0 < total <= 290.5, "a whole session never takes more than its measure (%.0f ml of 290)" % total)
     ctx.check(not her.held or _rec(bed)["bowl"] <= 1.0, "at the session's end the bowl is home")
 
-    # the ladder: the device's stop, then the hive's exit at the same mark, both before the soft mark
+    # the ladder: the device's stop, then the hive's exit, both before the soft mark
     k = bed.k
     x = {str(c) for r_ in KS.SPECS["orrery"]["exit"] for c in r_[0]["any"]}
     ctx.check(any("med.hb" in c for c in x) and any("blood_loss" in c for c in x) and PM.ORRERY_HB_STOP <= 0.25 and 0.12 < SOFT_LOSS,
-              "the stops (Hb 11.0, loss 0.12) are the hive's exits and lie before the soft mark (loss %.2f)" % SOFT_LOSS)
+              "the stops (Hb 11.0, loss 0.12) come first, then the hive's exits, then the soft mark (loss %.2f)" % SOFT_LOSS)
+    out_at = min(c[2] for r_ in KS.SPECS["orrery"]["exit"] for alt in r_[0]["any"] for c in alt if c[0] == "body.blood_loss")
+    ctx.check(0.12 < out_at < SOFT_LOSS, "her exit for blood loss (%.2f) lies between the stop and the soft mark" % out_at)
     b2 = ctx.bed(mind=False)
     h2 = b2.put("rested", hb=0.245)
     b2.run(20.0)

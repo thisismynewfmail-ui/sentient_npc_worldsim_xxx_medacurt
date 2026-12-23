@@ -20,7 +20,8 @@ ROW = dict(
     mult=("rhythm", "perfusion", "calm", "anatomy"), tray={"haem": 3},
     st={"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1},
     session={"kind": "session", "cap_h": 5.0, "min_h": 0.5, "cap_vol": {"haem": 2.9}},
-    exit=[({"any": [[["ah.drawn", ">=", 2.9]], [["med.hb", ">=", 0.25]], [["body.blood_loss", ">=", 0.12]],
+    # (the machine stops itself at a loss of 0.12 and gives the bowl back; the Cantor takes her out if she loses more)
+    exit=[({"any": [[["ah.drawn", ">=", 2.9]], [["med.hb", ">=", 0.25]], [["body.blood_loss", ">=", 0.14]],
                     [["body.consciousness", "<", 0.6]], [["ah.hr130_s", ">=", 60]]]},
            ("orchard", "cradle", "berth"), "drained")],
     entry=[["med.hb", "<", 0.06], ["med.plasma", "<", 0.25], ["body.hunger", "<", 0.4], ["med.draw_h", ">=", 24]],
