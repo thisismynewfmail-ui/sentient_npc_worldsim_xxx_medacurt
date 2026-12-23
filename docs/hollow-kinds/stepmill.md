@@ -50,7 +50,7 @@ Her shift ends at strain 0.6 or energy 0.12 (then the Somnarium), and after 8 ga
 ## Her mind
 
 Seven ways of bearing it: climb, count, resist, whisper, stumble, slump, despair. She whispers only when somebody climbs past
-one of her partitions. If she resists hard the crown pulses, a warning at most once in 40 s. Two women climbing side by side
+one of her partitions. If she resists hard the crown pulses, at most once in 8 s; it frightens, it does not wound. Two women climbing side by side
 without fighting it fall into step, and both remember it kindly.
 
 ## The model (`kind_stepmill.js`)

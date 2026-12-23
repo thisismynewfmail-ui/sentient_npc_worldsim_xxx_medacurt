@@ -19,7 +19,8 @@ ROW = dict(
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
     stops=[[["body.energy", "<", 0.08]]],
     fit={"apt": (("med.grade.stamina", 1.0), ("med.tone", 1.0)), "hist": ("spent",)},
-    med={"strain": {"in": 0.07, "cap": 0.6}, "body.energy": {"in": -0.06, "cap": 0.0}},
+    med={"strain": {"in": 0.07, "cap": 0.6}, "body.energy": {"in": -0.06, "cap": 0.0},
+         "body.pain": {"in": 0.0, "cap": 0.34}},       # (her feet: 0.1 + 0.4 strain, a level and no rate)
     body={"fed": True, "warmth": 0.9, "exertion": 0.55, "temp_band": (35.9, 37.7),
           "touches": (("l_hand", "pressure", 0.15), ("r_hand", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "walking"},
