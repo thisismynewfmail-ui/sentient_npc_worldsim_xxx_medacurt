@@ -160,8 +160,7 @@ export class BreederMachines {
     const s = st && st.s, d = s && s.disp;
     if (!d || !Array.isArray(d.at) || d.at.length < 3) return;
     const at = d.at;
-    const machine = this.machines.get(this._machineKeyOf(at)) || this._machineAtStand(at);
-    const cfg = machine ? (machine.poseCfg || BP.FEMALE_POSE) : BP.FEMALE_POSE;
+    const cfg = BP.FEMALE_POSE;                              // the frame's fixed pose (the machine's own, not a setting)
     // the turn on the server's clock (the frame never spins: w is 0, so this is simply her facing)
     let yaw = Number.isFinite(st.yaw) ? st.yaw : 0;
     const sn = e.snaps, last = sn && sn.length ? sn[sn.length - 1] : null;
@@ -187,17 +186,6 @@ export class BreederMachines {
     m.group.rotation.x = tilt;
     m.group.position.set(0, pv - pv * Math.cos(tilt), -pv * Math.sin(tilt));
   }
-
-  // the woman's disp.at is her standing cell (the frame cell); find the machine that owns it
-  _machineKeyOf(at) {
-    for (const st of this.machines.values()) {
-      if (st.female === undefined) continue;
-      const f = this._frameCell(st);
-      if (f[0] === Math.floor(at[0]) && f[1] === Math.floor(at[1]) && f[2] === Math.floor(at[2])) return st.key;
-    }
-    return null;
-  }
-  _machineAtStand(at) { return null; }
 
   // the frame's cell: one cell to the machine's right (the server's _stand_cell, same rounding)
   _frameCell(st) {
@@ -290,10 +278,9 @@ export class BreederMachines {
   _buildVis(st) {
     const [x, y, z] = st.pos;
     const face = st.cfg.face;
-    this._faceNow = face;                                   // (the frame cell is worked out from it, below)
     const grp = new THREE.Group();
     grp.position.set(x + 0.5, y, z + 0.5);
-    grp.rotation.y = -Math.PI * face / 180;                   // the machine's own frame: forward is -z at face 0
+    grp.rotation.y = Math.PI * face / 180;                   // the machine's own frame: local +x is its right (the server's right vector)
     this.group.add(grp);
     const accent = new THREE.MeshStandardMaterial({ color: 0x101418, roughness: 0.4, metalness: 0.3,
       emissive: new THREE.Color(st.cfg.color), emissiveIntensity: 0.6 });
@@ -336,12 +323,12 @@ export class BreederMachines {
     this._updateMachineColors(st);
   }
 
-  // the frame cell in the machine's own frame (the group is already turned to the facing, so this is the server's
-  // right-offset UNROTATED back into local space: 1.35 * (cos 2*face, -sin 2*face)).  The frame stands exactly where
-  // the server pins the woman (breeder.py _spot with the FRAME offset)
+  // the frame in the machine's own frame.  The group is already turned to the facing, so local +x IS the machine's
+  // right: the frame cell is one cell right (1, 0) and the woman is pinned 1.35 further along that same right axis
+  // (breeder.py FRAME).  No face term here — the group's own rotation carries the facing, and double-counting it is
+  // exactly the 90-degree spin that put her on the machine's flank instead of in the frame.
   _frameCellLocal() {
-    const a = 2 * Math.PI * this._faceNow / 180;
-    return [1.35 * Math.cos(a), -1.35 * Math.sin(a)];
+    return [1, 0];
   }
 
   // the accent materials follow the machine's colour (the panel changes it live)

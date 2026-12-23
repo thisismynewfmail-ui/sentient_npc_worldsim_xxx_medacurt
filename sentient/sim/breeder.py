@@ -206,6 +206,9 @@ class Breeders:
         if st is not None:
             st["male"] = nt.get("male")
             st["female"] = nt.get("female")
+            # the settings ride with the tile: without this the panel's switch never reaches the registry state, so a
+            # running machine keeps reading its stale (off) cfg and never starts until a re-register re-reads it
+            st["cfg"] = clean_cfg(nt.get("cfg"))[0]
         if broadcast:
             self._broadcast_state((x, y, z), nt)
 
