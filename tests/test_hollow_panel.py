@@ -2319,8 +2319,9 @@ def _items():
     check(res["code"] == "ok" and inv.count("chitin_plate") == 1 and inv.count("iron_knife") == 1,
           "items: metal or a plate - the plate is used up (stays in the bypass), the knife kept")
     open_panel(H, conn, dev, tab="held")
-    check(offers(H, conn).entries[("feed", None)].data == frozenset(), "items: carrying no food, the feed verb's "
-          "argument set is empty")
+    v = P.values(H, r.hive, dev, 0, "held", H.devices)["a.feed"]
+    check(("feed", None) not in offers(H, conn).entries and v["en"] is False and v["why"] == T.NEED["food"], "items: "
+          "carrying no food, the feed verb has nothing to choose: not offered, and it says why (%s)" % v)
     inv.add(I.make("bread", 2))
     open_panel(H, conn, dev, tab="held")
     res0 = go(H, conn, t="hdev_act", pos=pos, a="feed", arg="apple", rid=9)

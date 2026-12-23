@@ -66,6 +66,7 @@ TRACE_R, TRACE_DROP = 32.0, 48.0
 FIND_RATE = 4                 # finds a real second per connection
 FIND_PAGE = 10
 FIND_Q_MAX = 32
+CHIPS_MAX = 12                 # the choices of one row of chips
 LIST_MAX = 12
 LOG_MAX = 16
 SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
@@ -109,7 +110,7 @@ ITEM_RES = {"lumen_cell": {"lumen": 1.0}, "haem_flask": {"haem": 1.0}, "hollow_g
 NO_OVERLOAD = ("shelfward", "orchard", "arbour", "somnarium", "cradle", "berth", "vine", "palate", "cocoon", "inmost",
                "nexus")
 TYPES = ("section", "slotmap", "gauge", "meter", "bars", "vitals", "spark", "wave", "curve", "flow", "map", "log",
-         "readout", "list", "lamp", "dial", "button", "toggle", "phrases", "seq", "lock", "tray", "find", "face", "bones",
+         "readout", "list", "lamp", "dial", "button", "chips", "toggle", "phrases", "seq", "lock", "tray", "find", "face", "bones",
          "pins", "strip", "series", "ring", "note")
 LAYOUTS = ("ring6", "row3", "row4", "row6", "strip4", "tier10", "series8", "rows2x4", "pair")
 WAVES = ("breath", "beat", "tremor", "sine")
@@ -339,6 +340,13 @@ class Wd:
                   _ref=("verb", a))
 
     @staticmethod
+    def chips(a, label=None, w=None, tip=None, confirm=None, labels=None):
+        """A row of choices for a verb whose argument the player picks live (ArgSpec.pick, num, keys, needs="food"; two
+        rows for a pair, labels=(first, second)): each chip sends the verb with its value."""
+        return _w(w or "a." + a, "chips", label, None, tip, None, None, a=a, confirm=confirm,
+                  labels=list(labels) if labels else None, _ref=("verb", a))
+
+    @staticmethod
     def toggle(a, label=None, w=None, on="On", off="Off", latch=True, src=None, tip=None):
         return _w(w or "a." + a, "toggle", label, src, tip, None, None, a=a, on=on, off=off, latch=latch,
                   _ref=("verb", a))
@@ -422,7 +430,11 @@ class Dial:
 
 class ArgSpec:
     """What an act's argument may be (CONTROLS 3.2): none, num(lo, hi, step, dec), pick(fn: c -> the allowed values,
-    computed live), glyphs(n, k), order(n), grid(r, c), align(n), pair(fa, fb)."""
+    computed live), glyphs(n, k), order(n), grid(r, c), align(n), pair(fa, fb).
+
+    A pick's fn (and each of a pair's) answers a list, the first 12 of it shown as chips and offered: a value (a string or
+    a whole number), or [value, label], or [value, label, on] - on: it is so now, lit.  A bare value is shown by the name
+    of the person it is the id of, else as it is written.  A num's chips are its steps (12 at most, evenly over them)."""
 
     def __init__(self, kind, data=None):
         self.kind, self.data = kind, data
@@ -1500,6 +1512,9 @@ def _compile(cls, t, kind, holds, legacy=False):
                     _fail(kind, w2, "a per-place step in a device sequence")
                 st.label = _str(kind, w2 + ".label", st.label if st.label is not None else vb.label)
                 C.step_verbs.add(st.v)
+                if _chooses(C.verbs[st.v]):
+                    _fail(kind, "seq %s" % sq.s, "the step %r takes an argument the player chooses, and a step has no "
+                          "chips: give the choice a verb of its own before it" % (st.v,))
             if st.id in ids:
                 _fail(kind, w2, "two steps named %r" % st.id)
             ids.add(st.id)
@@ -1666,6 +1681,9 @@ def _compile(cls, t, kind, holds, legacy=False):
             if vb is None or vb.on != "row":
                 _fail(kind, "find.acts", "%r is not a declared row verb" % (a,))
         C.find = {"modes": modes, "acts": acts}
+    for vb in C.verbs.values():
+        if vb.arg is not None and vb.arg.kind in ("glyphs", "order", "grid", "align") and vb.v not in C.lock_by_verb:
+            _fail(kind, "verb %s.arg" % vb.v, "an answer of kind %s is a lock's, and no lock has this verb" % vb.arg.kind)
     # --- toll, vitals, lamps
     if kind in PM.IN:
         C.toll_kind = kind
@@ -1958,6 +1976,17 @@ class _Builder:
     def verbw(self, vb, tab, w=None):
         w = w or {}
         ty = w.get("type") or ("phrases" if vb.fx in ("phrase", "tap") else "button")
+        if ty == "button" and w.get("arg") is None and _chooses(vb):
+            ty = "chips"                               # (a plain key would send no argument, and be refused every time)
+        if ty == "chips" and not _chooses(vb):
+            self.fail("widget %s" % (w.get("w") or "a." + vb.v), "chips choose an argument: %r takes none that is chosen" % vb.v)
+        if ty == "toggle" and _chooses(vb):
+            self.fail("widget %s" % (w.get("w") or "a." + vb.v), "a latch sends no argument: Wd.chips(%r)" % vb.v)
+        if ty in ("toggle", "phrases", "tray") and vb.hold:
+            self.fail("widget %s" % (w.get("w") or "a." + vb.v), "a %s is not held: %r needs a key (Wd.button) or no "
+                      "hold" % (ty, vb.v))
+        if ty == "button" and w.get("hold") and float(w["hold"]) != float(vb.hold or 0.0):
+            self.fail("widget %s" % (w.get("w") or "a." + vb.v), "the hold is the verb's own: Verb(%r, hold=...)" % vb.v)
         wid = w.get("w") or ("a." + vb.v)
         scope = "slot" if vb.on in ("slot", "pair") else "device"
         out = {"w": wid, "type": ty, "a": vb.v, "label": w.get("label") or vb.label, "cls": vb.cls, "scope": scope}
@@ -1968,6 +1997,12 @@ class _Builder:
             out["hold"] = float(w.get("hold") or vb.hold or 0.0)
             if w.get("arg") is not None:
                 out["arg"] = w["arg"]
+        elif ty == "chips":
+            out["confirm"], out["hold"] = w.get("confirm") or vb.confirm, float(vb.hold or 0.0)
+            if vb.arg is not None and vb.arg.kind == "pair":
+                out["two"] = [str(x) for x in (w.get("labels") or ("Which", "Where"))][:2]
+                for x in out["two"]:
+                    _str(self.kind, "widget %s.labels" % wid, x)
         elif ty == "toggle":
             out["on"], out["off"], out["latch"] = w.get("on", "On"), w.get("off", "Off"), bool(w.get("latch", True))
         elif ty == "phrases":
@@ -2397,6 +2432,13 @@ def _v_verb(c, e):
                 rows.append(row)
         return rows
     out = {"en": why is None, "why": why, "cd": q(_cd_left(cp, vb, place), 0)}
+    if ty == "chips":
+        two = vb.arg is not None and vb.arg.kind == "pair"
+        out["c"] = choices(cp, vb, 0, quiet=why is not None)
+        if two:
+            out["c2"] = choices(cp, vb, 1, quiet=why is not None)
+        if why is None and not (out["c"] and (out["c2"] if two else True)):
+            out["en"], out["why"] = False, T.NEED["food"] if vb.needs == "food" else T.WHY["no_choice"]
     if ty == "toggle":
         try:
             out["on"] = bool(e.src(cp)) if e.src is not None else False
@@ -3163,6 +3205,69 @@ def _food_keys(p):
     return frozenset(out)
 
 
+def _chooses(vb):
+    """Is the verb's argument one the player chooses on its control (chips), rather than a phrase, a lock's answer, a
+    tray's row or a find row's band?"""
+    if vb.on == "row" or vb.fx in ("phrase", "tap"):
+        return False
+    return vb.needs == "food" or (vb.arg is not None and vb.arg.kind in ("pick", "num", "pair", "keys"))
+
+
+def _value_ok(x):
+    return isinstance(x, (str, int)) and not isinstance(x, bool)
+
+
+def choices(c, vb, part=0, quiet=False):
+    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most CHIPS_MAX, no value twice (part: the
+    first or the second of a pair).  quiet: the verb is not offered - a choice that cannot be read then is no error."""
+    a = vb.arg
+    kind = "food" if vb.needs == "food" else a.kind if a is not None else None
+    raw = ()
+    if kind == "food":
+        raw = sorted(_food_keys(c.player))
+    elif kind == "keys":
+        raw = [[x, T.PHRASES.get(x) or T.TAPS.get(x) or x.replace("_", " ").capitalize()] for x in a.data]
+    elif kind == "num":
+        lo, hi, step, dec = a.data
+        n = int(math.floor((hi - lo) / step + 1e-9)) if step else CHIPS_MAX - 1
+        at = range(n + 1) if n < CHIPS_MAX else sorted({int(round(i * n / (CHIPS_MAX - 1.0))) for i in range(CHIPS_MAX)})
+        raw = [[PM.round_d(lo + i * (step or (hi - lo) / n), dec), None] for i in at] if n > 0 else [[PM.round_d(lo, dec), None]]
+    elif kind in ("pick", "pair"):
+        try:
+            raw = (a.data if kind == "pick" else a.data[part])(c) or ()
+        except Exception:
+            if not quiet:
+                errors.report("a Hollow device panel: the choices of %s" % vb.v, who=c.dev.get("id"))
+    out, seen = [], set()
+    for x in raw if isinstance(raw, (list, tuple, set, frozenset, dict, range)) else ():
+        value, label, on = (list(x) + [None, None])[:3] if isinstance(x, (list, tuple)) and x else (x, None, None)
+        if not (_value_ok(value) or kind == "num") or (type(value), value) in seen:
+            continue
+        seen.add((type(value), value))
+        if not isinstance(label, str) or not label.strip():
+            label = _choice_label(c, kind, value)
+        out.append([value, label.strip()[:40], 1 if on else 0])
+        if len(out) >= CHIPS_MAX:
+            break
+    return out
+
+
+def _choice_label(c, kind, value):
+    if kind == "num":
+        return ("%g" % value)
+    if not isinstance(value, str):
+        return str(value)
+    if kind == "food":
+        from ..items import items as I
+        return str((I.get(value) or {}).get("name") or value.replace("_", " ").capitalize())
+    try:
+        if value in c.H.s.npcs.index or value in c.H.s.npcs.active:
+            return str(c.H.name_of(value) or "Someone")
+    except Exception:
+        pass
+    return value.replace("_", " ")
+
+
 def _arg_offer(c, vb, e=None, val=None):
     hold = float(vb.hold or 0.0)
     lk = c.C.lock_by_verb.get(vb.v)
@@ -3179,7 +3284,7 @@ def _arg_offer(c, vb, e=None, val=None):
     if e is not None and e.wd.get("type") == "tray":
         return ArgOffer("set", frozenset(r["i"] for r in (val or ()) if isinstance(r, dict) and r.get("en")), hold)
     if vb.needs == "food":
-        return ArgOffer("set", _food_keys(c.player), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
     a = vb.arg
     if a is None:
         return ArgOffer("none", None, hold)
@@ -3189,18 +3294,9 @@ def _arg_offer(c, vb, e=None, val=None):
     if a.kind == "keys":
         return ArgOffer("set", frozenset(a.data), hold)
     if a.kind == "pick":
-        try:
-            vals = frozenset(x for x in (a.data(c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
-        except Exception:
-            vals = frozenset()
-        return ArgOffer("set", vals, hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
     if a.kind == "pair":
-        try:
-            fa = frozenset(x for x in (a.data[0](c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
-            fb = frozenset(x for x in (a.data[1](c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
-        except Exception:
-            fa = fb = frozenset()
-        return ArgOffer("pair", (fa, fb), hold)
+        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i)) for i in (0, 1)), hold)
     return ArgOffer(a.kind, a.data, hold)
 
 
@@ -3625,6 +3721,9 @@ def _precondition(c, vb, a, place, arg):
         lk = C.lock_by_verb.get(a)
         if lk is not None and vb.opens is None and lock_state(c, lk)["st"] == "open":
             why = T.WHY["lock_open"]
+    if why is None and vb.arg is not None and vb.arg.kind in ("pick", "pair") and a not in C.lock_by_verb \
+            and not arg_check(_arg_offer(c, vb), arg)[0]:
+        why = T.WHY["choice_gone"]                     # (the panel's chips are a moment old: the choice is made on what is)
     return ("precondition", why) if why is not None else (None, None)
 
 

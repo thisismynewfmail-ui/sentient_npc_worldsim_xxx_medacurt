@@ -180,15 +180,14 @@ class Demo(DV.Kind):
         dev["st"]["damp"] = 1
 
     def do_fill(self, H, hive, dev, slot, arg, by, conn):
-        key = next(iter(sorted(P._food_keys(H.s.player))), None)   # (not needs="food": no control can choose the food)
-        if key is None:
-            return "You carry no food."
         for nid in dev["occ"]:
             n = H.s.npcs.active.get(nid) if nid else None
             if n is not None:
                 n.body.hunger = max(0.0, n.body.hunger - 0.1)
-        H.s.player.inv.remove(key, 1)
-        H.s.push_inventory(conn)
+        # (arg is the food's key; needs="food" takes one of it out of the pack once the act stands)
+
+    def do_mark(self, H, hive, dev, slot, arg, by, conn):
+        dev["st"]["mark"] = arg
 
     def do_still(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev, slot)             # first her end, then the stop
@@ -268,7 +267,9 @@ class Demo(DV.Kind):
             Verb("salve", "care", on="slot", label="Salve her palm", draws={"gel": 0.2}, cap_gh=2, tip="A little of the hive's gel: never offered at its care reserve."),
             Verb("guide", "care", on="slot", label="Set the pad true"),                          # the align lock's input
             Verb("damp", "care", label="Lay felt on the tick", when=lambda c: T.WHY["latched"] if c.v["st.damp"] else None),
-            Verb("fill", "care", label="Fill the trough", when=lambda c: None if P._food_keys(c.player) else "You carry no food."),
+            Verb("fill", "care", label="Fill the trough", needs="food"),                         # (chips: one a food she carries)
+            Verb("mark", "care", label="Call the time from", arg=ArgSpec.pick(lambda c: [[i, "Seat %d" % (i + 1), c.v["st.mark"] == i] for i, o in enumerate(c.dev["occ"]) if o]),
+                 when=lambda c: "Nobody sits here." if c.empty else None),                       # (chips: the choices as they are now)
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name")),
             Verb("tap", "care", on="slot", label="Tap the bench", fx="tap", arg=ArgSpec.keys("hope", "wait")),
             # her way out

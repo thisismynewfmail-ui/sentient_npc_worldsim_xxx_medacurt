@@ -9,6 +9,8 @@ goes through the real door (devices.Devices.on_message).
   items      Done(items=...) hands its items over from a verb of any class, or says the pack is full and does nothing
   speech     a phrase or a tap reaches her mind AND the kind's do_<verb>, under the one throttle
   fuse       a fuse that drops back because somebody sat down says so in the device's log
+  chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
+             again when it arrives; a table whose control could never send its verb's argument or hold is refused
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
   writes     the per-kind gate names a hook (vals, when, exposure, exit_t, lamp, a source) that writes
@@ -351,6 +353,101 @@ def sec_fields():
           and W.act("b").get("code") == "nothing", "Done(changed=False): nothing changed, nothing used up, no wait (%s, %s)" % (brief(r), brief(r2)))
 
 
+# ====================================================================== 5. an argument the player chooses
+def sec_chips():
+    print("-- chips: a verb whose argument the player chooses shows its choices, and sends the one pressed", flush=True)
+    did = []
+
+    def do(self, H, hive, dev, slot, arg, by, conn):
+        did.append((slot, arg))
+    seat = lambda c: [] if c.nid is None else [["seat%d" % c.slot, "This seat"], [c.nid, None], 7 + c.slot]
+    kind("tk_chips", P.Controls(verbs=[
+        Verb("flask", "care", label="Turn the flask", do="do_it", arg=ArgSpec.pick(lambda c: c.dev["st"].get("fl") or [])),
+        Verb("seat", "care", on="slot", label="Ask her", do="do_it", hold=1.0, arg=ArgSpec.pick(seat)),
+        Verb("deck", "sabotage", label="Send it astray", do="do_it", arg=ArgSpec.num(1, 3, 1, 0), confirm="arm"),
+        Verb("fine", "sabotage", label="Fine", do="do_it", arg=ArgSpec.num(0.0, 1.0, 0.05, 2)),
+        Verb("feed", "care", on="slot", label="Feed her", do="do_it", needs="food"),
+        Verb("send", "care", label="Send a ride", do="do_it", arg=ArgSpec.pair(lambda c: c.dev["st"].get("rides") or [], lambda c: [["here", "To here"], ["lock", "To the lock"]])),
+        Verb("shut", "care", label="Shut", do="do_it", arg=ArgSpec.pick(lambda c: ["a", "b"]), when=lambda c: "It is shut.")]),
+        slots=2, do_it=do)
+
+    def world(rides=(1, 2)):
+        W = World("tk_chips", pack=(("bread", 2), ("lumen_cell", 1), ("berries", 1)))
+        W.dev["st"].update(fl=[["red", "Red"], ["blue", "Blue", 1], ["red", "Red again"], 3, True, None, 2.5, ["x" * 60, "y" * 60]] + ["k%d" % i for i in range(20)],
+                           rides=[[i, "Ride %d" % i] for i in rides])
+        return W
+    W = world()
+    v = {}
+    for tab in FZ.tabs_of(W, W.dev):
+        v.update(P.values(W.H, W.hive, W.dev, 0, tab, W.H.devices))
+    c = v["a.flask"]["c"]
+    check(len(c) == P.CHIPS_MAX and c[:4] == [["red", "Red", 0], ["blue", "Blue", 1], [3, "3", 0], ["x" * 60, "y" * 40, 0]],
+          "at most twelve [value, label, on], no value twice, junk left out (%s)" % c[:5])
+    name = W.H.name_of(W.dev["occ"][0])
+    check(v["a.seat"]["c"] == [["seat0", "This seat", 0], [W.dev["occ"][0], name, 0], [7, "7", 0]], "  ... a bare id is shown by her name (%s)" % v["a.seat"]["c"])
+    check([x[0] for x in v["a.deck"]["c"]] == [1, 2, 3] and len(v["a.fine"]["c"]) == 12 and v["a.fine"]["c"][0][0] == 0 and v["a.fine"]["c"][-1][0] == 1,
+          "  ... a number's own steps, twelve over a long range (%s; %s)" % (v["a.deck"]["c"], [x[1] for x in v["a.fine"]["c"]]))
+    check(v["a.feed"]["c"] == [["berries", I.get("berries")["name"], 0], ["bread", "Bread", 0]], "  ... the foods she carries (%s)" % v["a.feed"]["c"])
+    check(v["a.send"]["c"][0] == [1, "Ride 1", 0] and [x[0] for x in v["a.send"]["c2"]] == ["here", "lock"], "  ... both rows of a pair")
+    check(v["a.shut"] == {"en": False, "why": "It is shut.", "cd": 0.0, "c": [["a", "a", 0], ["b", "b", 0]]}, "  ... shown dim, with the why, while it is not offered")
+    W2 = world(rides=())
+    vals = {}
+    for tab in FZ.tabs_of(W2, W2.dev):
+        vals.update(P.values(W2.H, W2.hive, W2.dev, 0, tab, W2.H.devices))
+    check(vals["a.send"]["en"] is False and vals["a.send"]["why"] == T.WHY["no_choice"] and W2.offered("send") is None, "nothing to choose from: not offered, and it says so")
+    for verb, place, arg in (("flask", None, "blue"), ("flask", None, 3), ("seat", 0, 7), ("deck", None, 2), ("feed", 0, "bread"), ("send", None, [2, "lock"])):
+        r = W.act(verb, place, arg=arg)
+        check(r.get("code") == "ok" and did[-1:] == [(place, arg)], "%s %r reaches do_it (%s)" % (verb, arg, brief(r)))
+    check(W.inv.count("bread") == 1, "  ... the food given is used up, one of it")
+    # refused: another place's value, one past the twelve, junk; a value that has gone since the panel showed it
+    n = len(did)
+    junk = [None, "", "blue ", "Red", True, False, 1.5, float("nan"), float("inf"), [], ["red"], {"red": 1}, {}, [1, "here", 0], -1, 10 ** 30, "x" * 5000]
+    bad = [("seat", 0, x) for x in ("seat1", 8, W.dev["occ"][1])] + [("flask", None, "k19")]
+    bad += [(vb, pl, x) for vb, pl in (("flask", None), ("seat", 0), ("deck", None), ("feed", 0), ("send", None)) for x in junk]
+    bad += [("send", None, x) for x in ([1], [9, "here"], [1, "away"], ["here", 1], [[1], "here"], [None, None])] + [("deck", None, x) for x in (0, 4, 1.5, "2")]
+    codes = {}
+    for verb, place, arg in bad:
+        off = W.offered(verb, place)
+        r = FZ.act(W, W.conn, W.dev, verb, place, off[1], arg, 2) or {}
+        codes.setdefault(r.get("code"), []).append((verb, arg))
+    check(set(codes) == {"bad"} and len(did) == n, "junk, another place's choice, one nobody was shown: refused, nothing done (%s)" % {k: (len(x), str(x[:1])[:80]) for k, x in codes.items()})
+    for verb, place, arg, gone in (("flask", None, "blue", dict(fl=["red"])), ("send", None, [2, "here"], dict(rides=[1]))):
+        W = world()
+        off = W.offered(verb, place)
+        W.dev["st"].update(gone)
+        r = FZ.act(W, W.conn, W.dev, verb, place, off[1], arg, 3) or {}
+        check(brief(r) == ("precondition", T.WHY["choice_gone"]) and len(did) == n, "a choice that is gone when the act arrives (%s): not done, and it says so (%s)" % (verb, brief(r)))
+    # what no control can send is refused when the table is read
+    pk, no = ArgSpec.pick(lambda c: [1]), lambda *x: None
+    for why, t in (("chips", dict(verbs=[Verb("a", "care", label="A", do=no, arg=pk)], tabs={"machine": [W_.toggle("a")]})),
+                   ("chips", dict(verbs=[Verb("a", "care", label="A", do=no)], tabs={"machine": [W_.chips("a")]})),
+                   ("no chips", dict(verbs=[Verb("a", "care", label="A", do=no, arg=pk)], seqs=[Seq("s", "care", label="S", steps=[Step("a", done=lambda v: False)])])),
+                   ("no lock", dict(verbs=[Verb("a", "care", label="A", do=no, arg=ArgSpec.order(3))])),
+                   ("held", dict(verbs=[Verb("a", "care", label="A", do=no, hold=1.0)], tabs={"machine": [W_.toggle("a")]})),
+                   ("the verb's own", dict(verbs=[Verb("a", "care", label="A", do=no)], tabs={"machine": [W_.button("a", hold=1.0)]}))):
+        said = refused(P.Controls(**t))
+        check(why in said, "a table whose control could never send it is refused (%s)" % said)
+    # the browser: the real panel in Node presses every key of it; the server's own check judges what it sends
+    KG.KIND, had = "tk_chips", len(KG.FAILS)
+    real, KG.world = KG.world, lambda fill=True, **kw: world() if fill else W2
+    try:
+        C = KG.table(W)
+        sent = KG.sec_browser(DV.KINDS["tk_chips"], C, P.struct(C, 2, None))
+    finally:
+        KG.world = real
+    FAILS.extend(KG.FAILS[had:])
+    del KG.FAILS[had:]
+    if sent is None:
+        return
+    got = {}
+    for m in sent:
+        got.setdefault(m["a"], []).append((m["arg"], m["ph"]))
+    check([a for a, _ in got["deck"]][:3] == [1, 2, 3] and [a for a, _ in got["seat"]][:1] == ["seat0"] and {p for _, p in got["seat"]} == {"down"}
+          and [a for a, _ in got["send"]][:2] == [[1, "here"], [1, "lock"]] and [a for a, _ in got["flask"]][:3] == ["red", "blue", 3] and "shut" not in got
+          and [a for a, _ in got["feed"]][:2] == ["berries", "bread"],
+          "the browser: every chip sends its own value, a held verb's by the hold, a pair's both (%s)" % {k: x[:3] for k, x in got.items()})
+
+
 # ====================================================================== 8. a kind's vals() once a pass
 def sec_passes():
     print("-- passes: a kind's vals() runs once a place in a pass over the panel", flush=True)
@@ -439,7 +536,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

@@ -502,6 +502,7 @@ def sec_browser(k, C, S):
     if known:
         print("     known: the key of a lock at an empty place sends, and the server refuses it: %s" % sorted(known))
     check(can <= set(sent), "every offered verb has a control that sends it (none for %s)" % sorted(can - set(sent)))
+    return [m for acts in res["acts"] for m in acts]
 
 
 PRESS_JS = r"""
@@ -531,6 +532,8 @@ for (const m of F) {
       const v = m.vals[id];
       if (v && v.en) { w.dragTo(v.range[0] === v.cur ? v.range[1] : v.range[0]); w.release(); }
     } else {
+      const one = w.el.querySelector('.hv-chip');                                    // (a pair: the first of it chosen, then its keys)
+      if (one && !one.disabled) one.click();
       for (const b of w.el.querySelectorAll('button[data-a]')) {
         if (b.disabled) continue;
         const k = acts(g).length;

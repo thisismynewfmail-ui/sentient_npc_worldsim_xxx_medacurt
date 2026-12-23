@@ -93,6 +93,8 @@ WHY = {
     "nothing_left": "There is nothing to take.",
     "no_rows": "Search first.",
     "cap": "Not again so soon.",
+    "no_choice": "There is nothing to choose now.",
+    "choice_gone": "That is no longer there to choose.",
     "no_ledger": "This hive keeps nothing it would reach.",
 }
 NEED = {
