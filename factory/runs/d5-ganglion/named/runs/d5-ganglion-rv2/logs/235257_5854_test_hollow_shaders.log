@@ -1,0 +1,15 @@
+# hrun d5-ganglion-rv2 browser 900 :: python3 -B tests/test_hollow_shaders.py --kinds ganglion
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T23:52:57+00:00
+# start 2026-12-23T23:52:57+00:00 on browser1
+ok   no device shader fails to compile or link (none)
+ok   gl.getError() is 0 after every phase (0)
+ok   nothing about a shader or a program in the console ([])
+ok   every device material and variant makes at most 32 programs (31, over ganglion)
+     programs first drawn by a factory kind: ganglion ( #1 133120), ganglion ( #3 133120), ganglion (BATCH #3 133120), ganglion (BREATHE #1 133120), ganglion (PERI #1 133120), ganglion (SKIN #1 133120), ganglion (GROW #1 133120), ganglion (SWAY #1 133120), ganglion (USE_T #1 2048), ganglion (USE_T #3 2048), ganglion (USE_T #7 2048), ganglion (USE_T BATCH #3 2048), ganglion (USE_T SWAY #1 2048), ganglion ( #1 2048), ganglion ( #1 2048), ganglion ( #7 2048), ganglion (BREATHE #1 2048), ganglion (USE_T USE_R #1 2048), ganglion (USE_T USE_R #3 2048), ganglion (USE_T USE_R PERI #1 2048), ganglion (USE_T #1 2048), ganglion ( #1 2048), ganglion ( #7 2048), ganglion ( #1 131072), ganglion ( #7 131072), ganglion ( #1 131072), ganglion ( #1 2048), ganglion ( #1 0), ganglion ( #3 131072), ganglion ( #1 2048), ganglion ( #1 0)
+     programs: 
+ok   ganglion build and draw through materials v2, near and far ({'ganglion': 7})
+ok   every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; least 2745 px)
+     per kind near (pixels covered of 320 x 240, draws, triangles): ganglion 2745/10/13622
+
+ALL OK in 5s (--kinds: these kinds alone)
+# rc=0  6s (after 0s in the queue)

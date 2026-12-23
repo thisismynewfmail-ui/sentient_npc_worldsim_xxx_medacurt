@@ -1,0 +1,68 @@
+# hrun d5-ganglion-rv2 light 900 :: python3 -B tests/test_hollow_panel_kind.py --kind ganglion
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T23:50:55+00:00
+# start 2026-12-23T23:50:55+00:00 on light2
+== ganglion (sentient.hollow.dev_ganglion), seed 1841992059
+ok   ganglion has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_ganglion)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 1e33f2fa, 39 widgets: {'bars': 3, 'curve': 1, 'dial': 1, 'face': 1, 'flow': 1, 'gauge': 2, 'lamp': 4, 'list': 3, 'log': 1, 'map': 1, 'meter': 5, 'note': 2, 'phrases': 1, 'readout': 3, 'section': 4, 'seq': 3, 'spark': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['dial', 'shunt', 'tap'], 'hive': ['rejoin', 'restart'], 'release': ['filaments', 'free'], 'sabotage': ['cap', 'ov_open', 'ov_push', 'rod']}
+     effects: {'cap': '(step)', 'rod': 'nerve_zero:@deck:1', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   care     dial.damp at None in held    -> ok 'It turns, and the machine eases.'; log ['A dial was turned up to 1']
+ok   care     shunt     at 0 in held    -> ok 'A vein lights up round the outside of the knot. The knot itself goes dim, and her shoulders come down.'; log ['The junction is shunted']
+ok   care     tap       at 0 in held    -> ok 'Her fingers go still on the plate. Then one of them answers.'
+ok   release  filaments at 0 in held    -> ok 'They lift off her hair one by one and curl up under the brow, still faintly lit.'
+ok   release  free      at 0 in held    -> ok 'Her palms come up off the plates. She looks at them as if they had been lent out.'
+ok   sabotage cap       at None in tamper  -> ok 'The cap turns, turns again, and swings back on its hinge. The core under it is black glass, and its light is going out.'; record lv 0.0 fx (step); log ['The core stands bare']
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage rod       at None in tamper  -> ok 'The rod meets the core. Along the whole deck, a silence with edges.'; alarm +0.15; record lv 0.2 fx nerve_zero:@deck:1 until +50 s; log ['The nerve is in the floor']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 10}))
+ok   a creative (unseen) player: 2 of 2 sabotages answered Counter({'ok': 2}), no alarm, no record
+     [verbs 0.2 s]
+-- words
+ok   I-WORDS: 278 strings of the panel pass the content scans []
+     [words 0.1 s]
+-- size
+ok   spec size: 11795 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.121, 1), 'machine': (0.065, 1), 'hive': (0.063, 1), 'tamper': (0.112, 2), 'looks': (0.009, 0)}
+ok   live: the message after 5 s, held tab: 639 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 390 bytes <= 1536
+     [size 0.1 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.1 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.0 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1841992059: {'quiet': 59, 'out_driven': 714, 'junk': 98, 'work': 196, 'lever': 42, 'verb': 424, 'ok': 200, 'refused': 224, 'fill': 81, 'out_offered': 101}
+     [walks 4.7 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: ganglion out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: ganglion out after 1 of its steps (['shunt']): no worse ([])
+ok   I-PREFIX: ganglion out after 2 of its steps (['shunt', 'filaments']): no worse ([])
+ok   I-PREFIX: ganglion out after 3 of its steps (['shunt', 'filaments', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: ganglion's release sequence driven step by step frees her (driven)
+     [prefix 0.1 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 3 offered verbs against their twins over their windows: nobody worse
+     [care 0.7 s]
+-- browser
+ok   the browser draws every widget of every tab (106; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (9 acts of 5 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.3 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== ganglion: all ok in 6.4 s
+ALL OK: 1 kinds in 6.4 s (ganglion)
+# rc=0  7s (after 0s in the queue)

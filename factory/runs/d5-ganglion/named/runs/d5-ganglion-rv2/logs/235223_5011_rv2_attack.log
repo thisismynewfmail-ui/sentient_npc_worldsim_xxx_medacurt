@@ -1,0 +1,39 @@
+# hrun d5-ganglion-rv2 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/rv2_attack.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T23:52:23+00:00
+# start 2026-12-23T23:52:29+00:00 on light3
+===== mixed_broken
+first of two broken: 0.85 -> 0.5 both broken -> 0.5
+second of two broken: 0.85 -> 0.55 both broken -> 0.5
+broken with her in it 0.5 mended 0.5
+===== fast
+x 1.0 4 knots 60 real s: shrieks 8 max in 3 s 4 logs 0 events Counter({'scream': 8, 'glimpse': 4})
+x 20.0 4 knots 60 real s: shrieks 8 max in 3 s 4 logs 0 events Counter({'order': 16, 'glimpse': 12, 'scream': 8})
+x 60.0 4 knots 60 real s: shrieks 4 max in 3 s 4 logs 0 events Counter({'order': 16, 'glimpse': 12, 'scream': 4})
+x 200.0 4 knots 60 real s: shrieks 9 max in 3 s 3 logs 0 events Counter({'order': 16, 'glimpse': 12, 'scream': 9})
+===== reload_rt
+after a reload with later stamps 2 -> 4
+===== quiet_states
+shunt {'hush': 164, 'shaken': 29, 'drift': 47} | The signal goes round her by the outer vein. She rests. | The plates have gone dull under your palms and something light rests on your hair; the orders run past outside you.
+    ['I had a letter for my sister in here. They took the letter.', "Don't cheer. They'll hear it's gone quiet in here.", 'Is it only me in here now? Hello? Only me?', "My hands won't stop. It's quiet, and they won't stop."]
+rod {'hush': 144, 'shaken': 32, 'drift': 64} | The plates are dark. Nothing passes. | The plates are dark and cold under your palms and something light rests on your hair. Nothing speaks.
+    ['Four, five, six. Still my own counting. Good.', 'They stopped. Why did they stop? What do they want instead?', "My hands won't stop. It's quiet, and they won't stop.", 'Five more minutes, Maren. The bread will keep.']
+broken {'hush': 168, 'shaken': 32, 'drift': 40} | The trunk is quiet. | The plates are dark and cold under your palms and something light rests on your hair. Nothing speaks.
+    ["My purse... it's gone. Everything's gone.", 'They stopped. Why did they stop? What do they want instead?', "My hands won't stop. It's quiet, and they won't stop.", "Yes, yes. The left-hand door. I'll tell him in the morning."]
+off {'hush': 168, 'shaken': 32, 'drift': 40} | The trunk is quiet. | The plates are dark and cold under your palms and something light rests on your hair. Nothing speaks.
+    ["My purse... it's gone. Everything's gone.", 'They stopped. Why did they stop? What do they want instead?', "My hands won't stop. It's quiet, and they won't stop.", "Yes, yes. The left-hand door. I'll tell him in the morning."]
+fearshunt {'hush': 126, 'shaken': 103, 'drift': 11} | The signal goes round her by the outer vein. She rests. | The plates have gone dull under your palms and something light rests on your hair; the orders run past outside you.
+    ["Every pocket's empty. Even my thread and needle.", "Don't cheer. They'll hear it's gone quiet in here.", 'Is it only me in here now? Hello? Only me?', 'They stopped. Why did they stop? What do they want instead?']
+===== owed
+{'w0': [0.36, 5300.0]}
+reloaded, back 0.95 -> 0.592 None
+rested ten hours beyond sight: None
+===== junk_hold
+107 cases; raised [] 0 reported Counter()
+===== spent_then
+spent word She has given enough. The signal passes her by until they come to change her. load 0.0 hush st {'nv': 0.5, 'fe': 1, 'fid': 0.0, 'sh': 0, 'gnd': 0, 'damp': 0.0, 'sig': 0}
+0 load 0.15 rate 1.0; damped load 0.15
+0.1 load 0.17 rate 1.0; damped load 0.17
+0.3 load 0.5 rate 1.0; damped load 0.5
+0.45 load 0.75 rate 1.0; damped load 0.75
+0.59 load 0.99 rate 1.0; damped load 0.99
+# rc=0  16s (after 6s in the queue)

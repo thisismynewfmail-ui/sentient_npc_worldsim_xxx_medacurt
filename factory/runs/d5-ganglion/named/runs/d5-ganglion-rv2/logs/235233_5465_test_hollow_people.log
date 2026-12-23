@@ -1,0 +1,19 @@
+# hrun d5-ganglion-rv2 browser 900 :: python3 -B tests/test_hollow_people.py --kind ganglion
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T23:52:33+00:00
+# start 2026-12-23T23:52:33+00:00 on browser1
+ok   every kind's pose module registers what it means to and none breaks (1 poses; none refused)
+ok   G9: ganglion stays inside the neutral envelope (858816 targets, 2 sets of extras, 1.50, 1.67 and 1.92 m)
+ok   ganglion brings its own checks (3)
+ok   ganglion, its own: ganglion: she sits upright, not leaned back, not lying (0.000)
+ok   ganglion, its own: ganglion: her palm lies on its plate (off by 0.0 mm)
+ok   ganglion, its own: ganglion: a unit works in the open whichever side of the seat is rock
+ok   ganglion: the crowd's figure within 2 cm of the live woman (worst 0.0 mm endure 1.52 wristR {})
+FAIL nothing of ganglion inside her body or through her skirt, at every seat (1; 192753 points of it within her reach)
+       seat 0: through her skirt: bone | front, e.g. at (-0.30, 0.89, -0.45) (1.67 m, dress, endure)
+       seat 0: through her skirt: chitin | side, e.g. at (-0.33, 0.85, -0.42) (1.67 m, long skirt, endure)
+       seat 0: through her skirt: bone | side, e.g. at (-0.38, 0.85, -0.40) (1.92 m, long skirt, endure)
+       seat 0: through her skirt: cart | side, e.g. at (-0.41, 0.59, 0.08) (1.92 m, long skirt, endure)
+       seat 0: through her skirt: metal (moving) | front, e.g. at (-0.30, 0.93, -0.50) (1.92 m, dress, endure)
+
+1 failure(s)  (24 s; --kind: the poses and the fit alone)
+# rc=1  24s (after 0s in the queue)

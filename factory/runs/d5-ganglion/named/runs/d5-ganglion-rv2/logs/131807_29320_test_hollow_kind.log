@@ -1,0 +1,184 @@
+# hrun d5-ganglion-rv2 light 1200 :: python3 -B tests/test_hollow_kind.py --kind ganglion
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T13:18:07+00:00
+# start 2026-12-23T13:18:07+00:00 on light4
+
+== ganglion (seed 1841992059)
+ok   U1   its own class is registered: dev_ganglion.Ganglion (the row's module: dev_ganglion)
+ok   U1   made by Devices.make from the layout's own specs (5), st = ['damp', 'fe', 'fid', 'gnd', 'nv', 'sh', 'sig']
+ok   U2   body.energy moved -0.0600 a gh; the row says -0.0600 (off by +0.0000, allowed 0.0060)
+ok   U2   body.head_pain moved +0.0313 in 1.00 gh (moved by events: only its cap 0.25 is promised)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (47 gh in it, let out 5 times, put back 5 times)
+ok   U3   every cap holds at its peak (ah.ns 0.600, body.energy 0.302, body.head_pain 0.250)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'dark' reached her 1 times (first in REACH['dark']): awake, feel:surprise, mode
+ok   U4   'eased' reached her 2 times (first in a woman in it: shunt): awake, feel:contentment
+ok   U4   'glimpse' reached her 4 times (first in a day of it): awake, feel:surprise, memory, mode
+ok   U4   'order' reached her 7 times (first in a day of it): awake, feel:fear, memory
+ok   U4   'scream' reached her 12 times (first in fights): awake, feel:anger, feel:hope, memory
+ok   U4   'tap' reached her 1 times (first in a woman in it: tap): awake, feel:trust, memory, mode
+ok   U4   every word it sends is in the table
+ok   U5   fx hollow_scream is sent (fights)
+ok   U5   the browser knows each of them
+ok   U6   dial (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:ganglion:1.p.damp (new) 1.0
+ok   U6   shunt (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:ganglion:1.proc.ev (new) ["eased"]; hive.devices.h1:ganglion:1.proc.sh_t (new) 5005.0; hive.devices.h1:ganglion:1.st.sh 0 -> 1
+ok   U6   tap (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   filaments (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   cap (sabotage) is offered in 9 states (empty) and does what it says: hive.devices.h1:ganglion:1.proc.cap_t (new) 5000.01; hive.devices.h1:ganglion:1.st.gnd 0 -> 1
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:ganglion:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   rod (sabotage) is offered in 1 states (empty, in the sequence ground) and does what it says: a step of ground
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 10 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['fl', 'nz']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 38 keys in the world and out of it
+ok   U7   vals of nobody: the same 38 keys for an empty focus
+ok   U8   one 395 s step is 395 one-second steps (rested): 28 numbers, 3 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 9 numbers, 1 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 395 s step is 395 one-second steps (worst): 30 numbers, 3 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 11 numbers, 1 of them moved
+ok   U9   7.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (1 out; with the framework's 1 and 1)
+ok   U-E  nerve stands at 0.99 with its places full and at 0.50 empty (the settle's formula, not the row's number)
+ok   U-S  at its stop, ah.ns >= 0.6, it takes her no further (ah.ns, body.energy)
+ok   U-S  at its stop, ah.ns >= 0.6, none of the 3 things a hand can do there sets it on her again (dial damp, shunt, tap)
+ok   U-S  while the floor eases her, it takes her no further (ah.ns, body.energy)
+ok   U-S  while the floor eases her, none of the 3 things a hand can do there sets it on her again (dial damp, shunt, tap)
+ok   U-S  once a player's hand has stopped it, it takes her no further (ah.ns, body.energy)
+ok   U-S  once a player's hand has stopped it, none of the 3 things a hand can do there sets it on her again (dial damp, shunt, tap)
+ok   U-W  scream 1.0 against 0.0: change of dev.st.fid 0.601 against 0.925, x 0.650; reads says x (1 - 0.35 scream), x 0.65
+ok   U-W  out of the world scream is mind.bg's 0.02: change of dev.st.fid 0.909, and 0.909 in it at that will
+ok   U-W  tap 1.0 against 0.0: change of dev.st.fid 0.832 against 0.925, x 0.899; reads says x (1 - 0.1 tap), x 0.9
+ok   U-W  out of the world tap is mind.bg's 0.10: change of dev.st.fid 0.909, and 0.909 in it at that will
+ok   U-C  chores in a factory hive: regrow, rejoin, repair, restart, service
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:ganglion:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:ganglion:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  rejoin: not to be done at a machine just made
+ok   U-C  rejoin: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  rejoin: done by a wright: hive.devices.h1:ganglion:1.proc.rejoin (gone) true; hive.devices.h1:ganglion:1.st.sh 1 -> 0
+ok   U-C  rejoin: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: not without its 1 of silk, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:ganglion:1.fault true -> false; hive.devices.h1:ganglion:1.fault_t (gone) 5000.0; hive.devices.h1:ganglion:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates, 1 silk
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:ganglion:1.st.gnd 1 -> 0
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:ganglion:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 8 modes is reached by her own scores: relay (panics), tap (bears it), scream (fights), drift (drifts), hush (faints), fear (fights), shaken (REACH['shaken']), despair (despairs)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   MIND the words suite finds nothing in its 6 files (0 words let through by the allow-list)
+ok   MIND its row is what the mind's tables hold: 9 modes, 6 events, their lines, hooks and will flags
+ok   MIND what is said first in it, and at the sight of it, is there; mind.lines names every key of its words
+ok   MIND 71 lines, 43 thoughts, its modes' words, the pains and the persona pass the lines and the minds suites
+ok   MIND what is said of her there is said of this machine
+ok   MIND her will (scream, tap) has names, background numbers and readings of its own
+ok   G1   3 places it touches her, none of them intimate: ['head', 'l_hand', 'r_hand']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  the deck's nerve with nobody at the plates: got 0.5, want 0.5 (off by +0, allowed 0.005)
+ok   OWN  nerve with two knots: the mean of alert x (1 - noise): got 0.6, want 0.6 (off by +1.11e-16, allowed 0.012)
+ok   OWN  a woman who has fainted carries nothing (0.00): nothing keeps her awake
+ok   OWN  nerve strain of an hour at the hive's setting: got 0.075, want 0.075 (off by +4.163e-17, allowed 0.00225)
+ok   OWN  damped to the end she takes no more strain (projected 0.525 -> 0.000)
+ok   OWN  ... and carries half as true: got 0.462, want 0.4625 (off by -0.0005, allowed 0.03)
+ok   OWN  shunted she rests: strain 0.075 -> 0.000, the knot carries nothing
+ok   OWN  ... and the deck runs at the half of it: got 0.488706, want 0.5 (off by -0.01129, allowed 0.03)
+ok   OWN  the hive has not noticed the shunt yet
+ok   OWN  after a game hour it has: the Wright's job stands open
+ok   OWN  the player's hand cannot close the junction on her
+ok   OWN  a Wright's can
+ok   OWN  shunt, filaments, palms: she is out
+ok   OWN  one scream alone: the crowns hold (nerve 0.82)
+ok   OWN  the scream is heard and seen (one fx)
+ok   OWN  the hive notes it (she is rested, never punished)
+ok   OWN  a second one on another deck does not add up
+ok   OWN  two on one deck within 20 s: its nerve lies at nothing
+ok   OWN  the crowned woman walking there feels her own will come up (0.30 -> 0.55)
+ok   OWN  an order given then is lost at this deck's knots
+ok   OWN  after 49 s still slack (0.00), after 89 s it is coming back (0.54)
+ok   OWN  two screams 21 s apart are two screams
+ok   OWN  a tap on her plate: hope + 0.10 ([(True, 0.088), (True, 0.087)])
+ok   OWN  she remembers that somebody tapped, and that it was not one of them
+ok   OWN  out of the world there is nobody to feel it
+ok   OWN  the cap comes off with a metal tool; the rod must wait for the plates (ok, not offered)
+ok   OWN  with the plates dark nothing goes through her
+ok   OWN  the rod grounds the knot and not her: no part of her hurts more
+ok   OWN  the deck's nerve is silent
+ok   OWN  a Wright's job, never the player's hand
+ok   OWN  the core capped again, the nerve comes back (0.72)
+ok   OWN  whole, the junction is shunted first; broken, she still gets out (not offered, They lift off her hair one by one and curl up under the brow, still faintly lit., Her palms come up off the plates. She looks at them as if they had been lent out.)
+ok   OWN  her palms are free of a broken knot
+ok   OWN  at the mark she is done (strain 0.600)
+ok   OWN  two hours on she carries nothing and hears no order
+ok   OWN  ... and the deck does without her: got 0.499817, want 0.5 (off by -0.000183, allowed 0.03)
+ok   OWN  the panel says why (She has given enough. The signal passes her by until they come to change her.)
+ok   OWN  rested by a shunt and joined again, she is still let be (0.240, then 0.240)
+ok   OWN  a failing body: the framework spares her
+ok   OWN  spared, she carries nothing and the panel says so (Her body is failing. The knot has let go of her by itself.)
+ok   OWN  the roll call goes through her each game hour, in one long step as in 300 short ones (6, 6)
+ok   OWN  a shift out of the world in one step and in 400: strain: got 0.6, want 0.6 (off by +3.22e-15, allowed 0.012)
+ok   OWN  ... at the rotation mark after eight hours: got 0.6, want 0.6 (off by +0, allowed 0.012)
+ok   OWN  ... and what she has spent, given back to her body when she returns: got 0.48, want 0.48 (off by +4.441e-16, allowed 0.0096)
+ok   OWN  back in the world after four hours she has their strain: got 0.303, want 0.3 (off by +0.003, allowed 0.01)
+ok   OWN  ... and is as tired as they made her (0.24 less)
+ok   OWN  let go out of the world after four hours: as tired, once (0.24 less, 0.24 five seconds on)
+ok   OWN  shunted: her mind is at rest from it ({'hush': 80, 'shaken': 20, 'drift': 20})
+ok   OWN  ... and she recites no order (13 lines)
+ok   OWN  ... her body says so (The plates have gone dull under your palms and nothing rests on your hair any more; the orders run past outside you.)
+ok   OWN  joined again, the voices are back (relay)
+ok   OWN  dark: her mind is at rest from it ({'watch': 6, 'hush': 83, 'shaken': 24, 'drift': 7})
+ok   OWN  ... and she recites no order (10 lines)
+ok   OWN  ... her body says so (The plates are dark and cold under your palms and something light rests on your hair. Nothing speaks.)
+ok   OWN  spent: her mind is at rest from it ({'hush': 62, 'shaken': 28, 'drift': 30})
+ok   OWN  ... and she recites no order (11 lines)
+ok   OWN  ... her body says so (The plates have let go of your thoughts and something light rests on your hair; you are only sitting here now.)
+ok   OWN  x1: 14 shrieks of two knots in 300 real seconds
+ok   OWN  ... 0 fronts of light, 0 orders felt
+ok   OWN  x60: 10 shrieks of two knots in 60 real seconds
+ok   OWN  ... 15 fronts of light, 8 orders felt
+ok   OWN  an order through her moves st.sig (0 -> 1); one that goes round her does not
+ok   OWN  the load on her: small as she sits down, near its limit near the mark, none shunted ([0.15, 0.76, 0.0])
+ok   OWN  the panel's crowned work is the ledger's own number: got 0.93, want 0.93205 (off by -0.00205, allowed 0.01864)
+ok   OWN  the deck's only knot broken, others whole: the nerve: got 0.5, want 0.5 (off by +0, allowed 0.02)
+ok   OWN  the hive's only knot broken while its line lay at nothing: got 0.499977, want 0.5 (off by -2.3e-05, allowed 0.02)
+ok   OWN  352 kinds of damage: none raises, each heals ([] [])
+ok   ganglion (seed 1841992059): 176 ok, 0 failed, 1 skipped, 10.4 s (OWN 4.38, U4 2.08, U-W 1.08)
+# rc=0  32s (after 0s in the queue)

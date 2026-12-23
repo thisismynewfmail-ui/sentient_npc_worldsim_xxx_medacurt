@@ -1,0 +1,17 @@
+# hrun d5-ganglion-rv2 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/p1.py junk farnear grip reload midleave
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T13:19:35+00:00
+# start 2026-12-23T13:19:35+00:00 on light2
+===== farnear
+1 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16 0.24 {'nv': 0.983, 'fe': 0, 'fid': 0.393, 'sh': 0, 'gnd': 0, 'damp': 0.0, 'sig': 1} 0.98307
+7 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16 0.24 {'nv': 0.477, 'fe': 0, 'fid': 0.0, 'sh': 0, 'gnd': 0, 'damp': 0.0, 'sig': 1} 0.477491
+400 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16000000000000072 0.23999999999999996 {'nv': 0.395, 'fe': 0, 'fid': 0.0, 'sh': 0, 'gnd': 0, 'damp': 0.0, 'sig': 1} 0.394703
+released out of the world True
+energy 0.95 -> 0.95 head 0.0
+came back: energy 0.95 -> 0.46812799999999993
+===== midleave
+ns 0.1500000000000001 e 0.7363999999999973
+ns after 4h 0.3015000000000001 e 0.6142639999999973 [{'nid': 'w0', 'ns': 0.3015000000000001, 'en': 0.0, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 0, 'tp': 0}]
+===== reload
+roundtrip equal True {'s': [{'nid': 'w0', 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 0, 'tp': 0}], 'seen': [], 'rt': {'glimpse': 44.0, 'order_log': 50.0, 'sig': 50.0, 'order': 51.0}, 'ord': [[5050.0, 'the roll call: 1 held']], 'ord_n': 1, 'sh_t': 5060.0, 'rejoin': True} {'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1, 'sig': 1} {'damp': 0.1}
+{'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1, 'sig': 1} {'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1, 'sig': 1}
+===== junk

@@ -1,0 +1,10 @@
+# hrun d5-ganglion-rv2 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/p4.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion  queued 2026-12-23T23:53:09+00:00
+# start 2026-12-23T23:53:09+00:00 on light2
+rested as built screams in 350 s, 3 knots: [14, 3, 15, 13, 5, 5, 8, 7] 8.75
+rested nobody hears screams in 350 s, 3 knots: [8, 5, 5, 3, 8, 3, 5, 4] 5.125
+angry as built screams in 350 s, 3 knots: [17, 13, 15, 19, 18, 3, 12, 15] 14.0
+angry nobody hears screams in 350 s, 3 knots: [13, 6, 16, 14, 11, 7, 10, 12] 11.125
+modes over 40 s shunted, 8 women Counter({'hush': 179, 'shaken': 89, 'drift': 52})
+["My hands won't stop. It's quiet, and they won't stop.", "My hands won't stop. It's quiet, and they won't stop.", "Someone's counting. Let them count. I'm counting sheep.", 'Funny. You miss the noise for about one breath.', 'They stopped. Why did they stop? What do they want instead?', 'I can hear a drip somewhere. A real one. In this room.', 'Funny. You miss the noise for about one breath.', "Someone's counting. Let them count. I'm counting sheep.", 'I can hear a drip somewhere. A real one. In this room.', 'I can hear a drip somewhere. A real one. In this room.', 'Is it only me in here now? Hello? Only me?', 'Five more minutes, Maren. The bread will keep.', 'They stopped. Why did they stop? What do they want instead?', 'I can hear a drip somewhere. A real one. In this room.', 'I was at the ford. Then I was a corridor.', 'They stopped. Why did they stop? What do they want instead?', 'They stopped. Why did they stop? What do they want instead?', "Mm. Lift the third one. No... that wasn't me.", "Don't cheer. They'll hear it's gone quiet in here.", 'Is it only me in here now? Hello? Only me?', "Get me up. Now, while it isn't looking through me. Please.", 'Is it only me in here now? Hello? Only me?', "Yes, yes. The left-hand door. I'll tell him in the morning.", 'Four, five, six. Still my own counting. Good.']
+# rc=0  56s (after 0s in the queue)
