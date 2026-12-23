@@ -1226,6 +1226,7 @@ def unit(only=None):
 SPECS = (("small", "labor"), ("large", "harvest"), ("medium", "choir"))     # what the world holds, in the order founded
 FAST = 40.0                     # the clock of the two game days (as asleep)
 STAFF, STOCK = 0.10, 0.15       # how near the twins must be: the share of a hive's women at work, a stock's share of its cap
+LOOSE = 0.10                    # ... and the share of its women it may leave loose in its halls, in the mean of a day
 NEAR_MS, FAR_MS = 8.0, 12.0     # B6 (economy_minds.md 9.2): one beat of a hive the player is in, of one far off
 
 
@@ -1614,6 +1615,8 @@ def world(seed=4242, live="v1", keep=False):
                   "fallback, nobody dead, nobody held failing (%s)" % (size, {k: v[:3] for k, v in b.bad.items()}))
             dark = sum(1 for r in b.rows if r["failed"])
             check(dark <= 0.2 * len(b.rows), "W2 ... its decks lit (%d of %d samples with one dark)" % (dark, len(b.rows)))
+            check(b.mean("loose", 24.0) <= LOOSE, "W2 ... its women held, resting, on their way or in a pen, not left in the corridors "
+                  "(%.0f %% loose in the mean of the second day)" % (100 * b.mean("loose", 24.0)))
         names = {"hollow:plan": "the plan", "hollow:levels": "the levels", "hollow:moves": "who is on her way", "hollow:bud": "a bud's growth"}
         check(all(told.get(k) for k in names), "W2 the browser was told: %s" % ", ".join("%s %d" % (v, told.get(k, 0)) for k, v in names.items()))
         ends = [m for m in seen_moves if not m.get("list")]
@@ -1636,7 +1639,7 @@ def world(seed=4242, live="v1", keep=False):
         check(not any(short.values()), "W2 no vault ever offered what the hive no longer had (%s)" % short)
 
         print("-- W3 three factory hives side by side at the common pace: what a beat costs", flush=True)
-        rounds = []
+        rounds, pace = [], HS.Pace(8)                   # (how fast this machine is meanwhile: a slow one fails no bound)
         for k in range(3):
             h = H.hives[ids["large"]]
             way = tour(h)
@@ -1644,18 +1647,20 @@ def world(seed=4242, live="v1", keep=False):
             if not k:
                 run.around(h["x"], h["z"], 4)
             beats, undo = timed_beats(run)
-            run.ticks(500, flight(run, way, 3.0))
+            fly = flight(run, way, 3.0)
+            run.ticks(500, lambda i: (fly(i), pace.tick() if i % 20 == 0 else None))
             undo()
             rounds.append({t: (sum(v) / len(v), max(v), len(v)) for t, v in beats.items()})
-            if max((v[1] for t, v in rounds[-1].items() if t == "near"), default=0) <= NEAR_MS and \
-                    max((v[1] for t, v in rounds[-1].items() if t != "near"), default=0) <= FAR_MS:
+            if max((v[1] for t, v in rounds[-1].items() if t == "near"), default=0) <= pace.bound(NEAR_MS) and \
+                    max((v[1] for t, v in rounds[-1].items() if t != "near"), default=0) <= pace.bound(FAR_MS):
                 break
         best = min(rounds, key=lambda r: r.get("near", (0, 0, 0))[1])
         print("     a beat (mean, longest ms of CPU, how many): %s" % [{t: (round(v[0], 1), round(v[1], 1), v[2]) for t, v in r.items()} for r in rounds])
-        check(best.get("near", (0, 99, 0))[2] >= 20 and best["near"][1] <= NEAR_MS,
-              "W3 the hive the player is in: a beat of %.1f ms at the longest (<= %.0f)" % (best["near"][1], NEAR_MS))
+        slow = "on a quiet machine, this one %.2f times as slow" % pace.slow()
+        check(best.get("near", (0, 1e9, 0))[2] >= 20 and best["near"][1] <= pace.bound(NEAR_MS),
+              "W3 the hive the player is in: a beat of %.1f ms at the longest (<= %.0f %s)" % (best.get("near", (0, 1e9))[1], NEAR_MS, slow))
         rest = [min(r[t][1] for r in rounds if t in r) for t in sorted({t for r in rounds for t in r}) if t != "near"]
-        check(rest and max(rest) <= FAR_MS, "W3 the others: %s ms (<= %.0f)" % ([round(x, 1) for x in rest], FAR_MS))
+        check(rest and max(rest) <= pace.bound(FAR_MS), "W3 the others: %s ms (<= %.0f %s)" % ([round(x, 1) for x in rest], FAR_MS, slow))
         check(not errors.counts(), "W3 nothing went wrong so far (%s)" % (errors.counts(),))
         t_end = t_start + 48 * GH
         run.unload()
@@ -1687,7 +1692,9 @@ def world(seed=4242, live="v1", keep=False):
                         off_by[k] = (round(u, 2), round(v, 2))
             check(not off_by, "W4 ... every stock within %.0f %% of its cap of the twin's (%s)" % (100 * STOCK, off_by))
         for size, hid in ids.items():
-            check(not other[hid].bad, "W4 the %s hive left alone keeps every rule too (%s)" % (size, {k: v[:3] for k, v in other[hid].bad.items()}))
+            b = other[hid]
+            check(not b.bad and b.mean("loose", 24.0) <= LOOSE, "W4 the %s hive left alone keeps every rule too, %.0f %% of its women loose in the "
+                  "mean (%s)" % (size, 100 * b.mean("loose", 24.0), {k: v[:3] for k, v in b.bad.items()}))
         check(s.clock.t >= t_end - 1.0 and not errors.counts(), "W4 nothing went wrong (%s)" % (errors.counts(),))
     except Exception:
         traceback.print_exc()

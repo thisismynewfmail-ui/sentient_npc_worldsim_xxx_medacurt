@@ -60,6 +60,7 @@ except through a kind's own bg hook.
                             beats alone can land, at most IO_MOVES
     land_between(H, hive, now), next_due(hive, now)   one of the moves due lands in a tick without a beat / since when
                             one is due (the manager's step)
+    barred(H, hive, o)      why an order for a captive in the world cannot be carried out any more, or None
     legs(H, hive, frm, to)  LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate (BLOCK_S a
                             block walked, DECK_S a deck crossed at the hive's column)
     moves_msg(H, hive, now=None, pos=None)   audit 2 #5: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs:
@@ -1323,6 +1324,20 @@ def order_eta(H, hive, o, now=None):
     frm = list(n.pos) if n is not None else _place_pos(H, hive, nid, sm)[0]
     t = _num(o.get("t"), _num(now, _num(H.now())))
     return round(t + sum(lg["est_s"] for lg in legs(H, hive, frm, at)), 1)
+
+
+def barred(H, hive, o):
+    """Why the order for a captive in the world cannot be carried out as things stand - no such machine any more, one she
+    may not enter now (_refuse), every place in it another's - or None: it can (and one to a pen, the Maw or a stand)."""
+    to = o.get("to")
+    if not isinstance(to, str) or to not in (hive.get("devices") or {}):
+        return None
+    dev, sm = hive["devices"][to], H.s.npcs.index.get(o.get("id"))
+    why = _refuse(H, hive, o.get("id"), sm, dev)
+    if why or free_slot(dev, o.get("id"), hive, sm) is not None or _swap_slot(H, hive, dev, o.get("id"), sm)[0] is not None:
+        return why
+    going = {x.get("id") for x in _orders(hive) if x.get("to") != to}
+    return None if any(x in going for x in dev.get("occ") or ()) else "full"      # (someone in it is fetched first)
 
 
 def _foreseen(sm, why, now):
