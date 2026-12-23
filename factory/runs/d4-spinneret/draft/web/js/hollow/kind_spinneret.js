@@ -124,6 +124,148 @@ function along(D, M, a, b) {
   e[4] *= l; e[5] *= l; e[6] *= l; e[12] = a.x; e[13] = a.y; e[14] = a.z;
 }
 
+// what the server says, eased (the parts of a frame are functions of their own: V8 compiles each whole, and nothing is boxed)
+function easing(D, dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, seal = st.seal ? 1 : 0, snarl = st.snarl ? 1 : 0;
+  // 1. the state, eased: a wheel this heavy starts slowly and winds down; a tangle bites it
+  s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (snarl ? 3 : 0.9)));
+  s.bob += (c01(st.bob) - s.bob) * (1 - Math.exp(-dt * 1.2));
+  s.ten += (c01(st.ten) - s.ten) * (1 - Math.exp(-dt * 2.2));
+  s.rest += ((st.rest ? 1 : 0) - s.rest) * (1 - Math.exp(-dt * 1.6));
+  s.seal += (seal - s.seal) * (1 - Math.exp(-dt * 1.5));
+  s.snarl += (snarl - s.snarl) * (1 - Math.exp(-dt * 2.5));
+  s.drip += (c01(st.drip) * run * (1 - seal) - s.drip) * (1 - Math.exp(-dt * 1.5));
+  s.shake *= Math.exp(-dt * 4);
+  pulseStep(dev, 0.16, f);
+  s.breath = Math.sin(dev.ph); s.live = s.sp > 0.015 ? 1 : s.sp / 0.015;
+}
+// what turns: the wheel with its rod and rocker, the spindles with what is wound on them
+function turning(D, dev, v, f) {
+  const s = v.s, dt = f.dt, B = v.bones;
+  // 2. the wheel, its rod and its rocker: one chain
+  s.wheel += s.sp * 1.5 * dt; if (s.wheel > TAU) s.wheel -= TAU;
+  const wa = s.wheel + 0.03 * s.shake * Math.sin(f.t * 40);
+  let e1 = M1.identity().elements; e1[0] = e1[5] = Math.cos(wa); e1[1] = Math.sin(wa); e1[4] = -e1[1];
+  B[B_WHEEL].copy(TILTED).multiply(M1);
+  v.veil.matrix.copy(B[B_WHEEL]); v.veil.matrixWorldNeedsUpdate = true;
+  v.veilDv.uPh = dev.ph; v.veilDv.uAmp = 0.012 + 0.02 * s.sp; v.veilDv.uInner += glowStep(0.3 * s.sp * dev.glowK - v.veilDv.uInner);
+  PIN.set(CRANK, 0, -0.11).applyMatrix4(B[B_WHEEL]);
+  D._ik(PIV, PIN, ROCKER, ROD, POLE, JOINT);
+  along(D, B[B_ROCK], PIV, JOINT); along(D, B[B_ROD], JOINT, PIN);
+  // 3. the two live spindles, against each other, and what is wound on them
+  s.spin += (6 + 2 * s.sp) * s.live * dt; if (s.spin > TAU * 64) s.spin -= TAU * 64;
+  for (let i = 0; i < 2; i++) {
+    const sa = i ? -s.spin * 1.13 : s.spin;
+    e1 = M1.identity().elements; e1[0] = e1[10] = Math.cos(sa); e1[8] = Math.sin(sa); e1[2] = -e1[8];
+    B[B_SPIN + i].copy(v.foot[i]).multiply(M1);
+    const r = 0.018 + 0.056 * s.bob * (i ? 0.72 : 1);
+    const M = B[B_BOB + i], e = v.foot[i].elements;
+    M.copy(B[B_SPIN + i]); S1.set(r, 0.95, r); M.scale(S1); M.elements[12] += e[4] * 0.075; M.elements[13] += e[5] * 0.075; M.elements[14] += e[6] * 0.075;
+    v.bobAt[i].copy(TOOTH[i].p).addScaledVector(TOOTH[i].d, 0.15 + 0.045 * Math.sin(s.spin * 0.21 + i * 2)); v.bobAt[i].z -= r;
+  }
+}
+// the rack, the spars, the machine's own light
+function racking(D, dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt, B = v.bones;
+  // 4. the rack: a full bobbin on each peg the hive has not fetched; the newest rolls over from the spindles
+  const rk = st.rk | 0;
+  s.roll -= dt / 1.5; if (s.roll < 0.01) s.roll = 0.01;
+  for (let i = 0; i < PEGS; i++) {
+    const on = i < rk - (s.roll > 0.02 ? 1 : 0) ? 1 : 0;
+    v.rk[i] += (on - v.rk[i]) * (1 - Math.exp(-dt * 7));
+    const k = 0.07 * v.rk[i] * (0.94 + 0.06 * Math.sin(i * 5.1)), M = B[B_BOB + 2 + i];
+    M.copy(v.foot[2 + i]); S1.set(k, 0.95 * v.rk[i] + 0.001, k); M.scale(S1);
+    const e = v.foot[2 + i].elements; M.elements[12] += e[4] * 0.07; M.elements[13] += e[5] * 0.07; M.elements[14] += e[6] * 0.07;
+  }
+  if (s.roll > 0.02 && f.full) {
+    const k = 1 - s.roll, to = 2 + (rk > 0 ? (rk > PEGS ? PEGS : rk) - 1 : 0), e = k * k * (3 - 2 * k), M = B[B_ROLL];
+    P1.copy(TOOTH[0].p).addScaledVector(TOOTH[0].d, 0.075); W1.copy(TOOTH[to].p).addScaledVector(TOOTH[to].d, 0.07); P1.lerp(W1, e);
+    const arc = 0.3 * Math.sin(Math.PI * e); P1.x -= 0.5 * arc; P1.y += arc; P1.z -= 0.35 * arc;
+    Q1.setFromUnitVectors(UP, W1.copy(TOOTH[0].d).lerp(TOOTH[to].d, e).normalize()); S1.set(0.07, 0.95, 0.07); M.compose(P1, Q1, S1);
+  } else B[B_ROLL].makeScale(0, 0, 0);
+  // 5. the spars slide on their rails; the palps draw the strand off, one after another
+  const drop = s.at = -GRIP.drop * s.rest + 0.004 * s.breath;
+  B[B_SPAR].elements[13] = drop; B[B_SPAR + 1].elements[13] = drop;
+  // 6. the lights (at most 0.2 a frame): the gland and the trough; dark when it is sealed
+  const cg = dev.cfg.gland, gk = 0.4 + 1.2 * (cg >= 0 && cg <= 1 ? cg : 0.5);
+  v.gdv.uI += glowStep((0.12 + 0.5 * s.sp + 0.08 * (0.5 + 0.5 * s.breath)) * gk * dev.glowK * (1 - 0.85 * s.seal) - v.gdv.uI);
+}
+// near only: the palps, the thread, the drip
+function spinning(D, dev, v, f) {
+  const s = v.s, dt = f.dt, B = v.bones;
+  s.palp += (0.6 + 4.4 * s.sp) * s.live * dt; if (s.palp > TAU * 64) s.palp -= TAU * 64;
+  for (let i = 0; i < 4; i++) {
+    const a = (0.12 + 0.1 * Math.sin(s.palp + i * 1.57)) * (i % 2 ? 1 : -1), M = B[B_PALP + i], e = M.elements;
+    e[0] = e[5] = Math.cos(a); e[1] = Math.sin(a); e[4] = -e[1]; M.elements[12] = v.palp[i].x; M.elements[13] = v.palp[i].y + 0.02 * Math.sin(s.palp + i * 1.57); M.elements[14] = v.palp[i].z;
+  }
+  const cg = dev.cfg.gland, gk = 0.4 + 1.2 * (cg >= 0 && cg <= 1 ? cg : 0.5);
+  // 7. the thread: taut or sagging; its glint runs with the draw; a tangle sits on the hook in loops
+  const cs = dev.cfg.sheen;
+  if (typeof cs === 'string' && cs !== v.sheenHex) { v.sheenHex = cs; setHex(v.sheen, cs, SHEEN); }
+  const T = v.thread, sag = 0.12 * (1 - s.ten) + 0.3 * s.snarl, a = v.a, b = v.b, c = v.c;
+  v.up.set(0.45 * sag, 0.36 * sag, 0.12 * sag);                                 // (how far it hangs is in the vector: a number handed over is made anew)
+  T.set(0, LIP_V, GUIDE_V, 1, 0.0042, v.up);
+  v.up.set(0.7 * sag, 0.56 * sag, 0.2 * sag);
+  T.set(1, GUIDE_V, v.bobAt[0], 1, 0.0036, v.up); T.set(2, GUIDE_V, v.bobAt[1], 0.8, 0.0036, v.up);
+  for (let i = 0; i < 4; i++) {
+    if (s.snarl < 0.05) { T.hide(4 + i); continue; }
+    const h = i * 1.9, l = 0.05 * s.snarl;
+    a.set(GUIDE[0] + l * Math.cos(h), GUIDE[1] - 0.03 + 0.7 * l * Math.sin(h * 1.7), GUIDE[2] - 0.02 + 0.6 * l * Math.sin(h));
+    b.set(GUIDE[0] - l * Math.cos(h * 1.3), GUIDE[1] - 0.05 - 0.8 * l * Math.sin(h), GUIDE[2] - 0.02 - 0.6 * l * Math.sin(h * 2.1));
+    c.set(l * Math.sin(h * 2.3), l * Math.cos(h * 1.1), l * Math.cos(h * 2.9));
+    T.set(4 + i, a, b, 1, 0.004, c);
+  }
+  // the drip: a drop leaves the thorn, falls, is gone in the trough (the faster it draws, the oftener)
+  const was = s.drop;
+  if (s.drip > 0.02) s.drop += dt * (0.25 + 0.95 * s.drip);
+  if (s.drop >= 1) s.drop -= 1;
+  if (s.drop < was && s.drip > 0.02) v.drops++;
+  const fall = s.drop > 0.72 ? (s.drop - 0.72) / 0.28 : 0, y = THORN_V.y - 0.012 - 0.17 * fall * fall, len = fall > 0 ? 0.012 + 0.03 * fall : 0.004 + 0.016 * s.drop;
+  if (s.drip > 0.02) { a.set(THORN_V.x, y, THORN_V.z); b.set(THORN_V.x, y - len, THORN_V.z); T.set(3, a, b, 0, 0.0055); } else T.hide(3);
+  T.commit();
+  v.threadDv.uSpeed = 0.25 + 1.2 * s.sp;
+  v.threadDv.uI += glowStep((0.34 + 0.42 * s.sp) * dev.glowK * (0.75 + 0.5 * gk * 0.5) - v.threadDv.uI);
+}
+// near only: the lock's clue
+function marking(D, dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt;
+  // 8. the lock's clue on the comb's shoulder: its three marks in the order that seals the gland, 0.8 s each, 1.6 s dark
+  const clue = st.clue ? st.clue[LOCK] : null, n = Array.isArray(clue) ? Math.min(TOGGLES, clue.length) : 0;
+  s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.6) : 0.01;
+  const i = Math.floor(s.clock / 0.8), lit = i < n && s.clock - i * 0.8 > 0.08 && s.clock - i * 0.8 < 0.68;
+  if (i < n && v.clue.uI < 0.02) { const mark = v.marks[clue[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
+  v.clue.uI += glowStep((lit && v.word[0] === v.marks[clue[i]] ? 1.4 * dev.glowK : 0) - v.clue.uI);
+}
+// near only: what holds her
+function holding(D, dev, v, f) {
+  const s = v.s, B = v.bones, a = v.a, b = v.b;
+  const drop = s.at;
+  // 9. what holds her: an open band at each wrist, and the two lines from the inner elbows to the rails. Nobody there: the
+  //    bands lie on the spars' knobs, the lines hang to them, empty
+  const m = D._model(f.occ[0]);
+  if (m) D._raise(m, 0.5);                                                    // (the silk's light on her face)
+  for (let k = 0; k < 2; k++) {
+    const sd = k ? 1 : -1, M = B[B_CUFF + k], e = M.elements;
+    if (m) {
+      // the forearm's own frame, brought into the device's; along it to the wrist, the band a little wider than the sleeve
+      // (a joint's units are her skin's pixels: written out, so that nothing is made)
+      const j = m.j[ELBOW[k]], y = 1.6 - m.B.lowerArm, w = (m.B.armW > m.B.armD ? m.B.armW : m.B.armD) / 2 + 0.45;
+      M.multiplyMatrices(v.inv, j.matrixWorld);
+      e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
+      for (let i = 0; i < 11; i++) e[i] *= w;
+      a.set(-sd * 0.4, 0.4, -m.B.armD * 0.5 - 0.25).applyMatrix4(j.matrixWorld);
+    } else {
+      P1.set(sd * (GRIP.x - 0.002), GRIP.y + drop + 0.02, GRIP.z + 0.13); S1.set(0.055, 0.055, 0.055); M.compose(P1, v.flat, S1);
+      D._toWorld(dev, a.set(sd * 0.41, GRIP.y + drop + 0.03, 0.06));
+    }
+    D._toWorld(dev, b.set(sd * 0.41, GRIP.y + drop + 0.06, 0.27));
+    v.blood.set(k, a, b, 0.07, 0.0065);
+  }
+  v.blood.commit();
+  v.bloodDv.uSpeed = 0.1 + 0.8 * s.sp;
+  v.bloodDv.uI += glowStep((m ? 0.28 + 0.4 * s.sp : 0.05) * (0.4 + 0.6 * dev.glowK) - v.bloodDv.uI);
+}
+
 const KIND = {
   tier: 'standard', at: [0, 1.6, 0.1], far: true, batch: true, ownGlow: true,
   seats: [seat(0, 0.06, 0)], pose: 'spinneret',
@@ -148,7 +290,7 @@ const KIND = {
     } else {
       bone.push(vertebralArch(SPINE, { q: 0.5, pitch: 0.35, scale: (t) => 1.15 - 0.35 * t, vert: { r: 0.09, h: 0.19, proc: 0.15, trans: 0.09 }, back: [0.75, 0, 0.6] }));
       bone.push(vertebralArch(NECK, { q: 0.5, pitch: 0.5, scale: (t) => 0.86 - 0.2 * t, vert: { r: 0.085, h: 0.3, proc: 0.17, trans: 0.07 }, back: [0, 1, 0.2] }));
-      chitin.push(sweep(SPINE, (t) => 0.086 - 0.026 * t, { radial: 7, segs: 7 }), sweep(NECK, 0.056, { radial: 6, segs: 7 }));          // the dark cord they ride on
+      chitin.push(sweep(SPINE, (t) => 0.056 - 0.018 * t, { radial: 6, segs: 6 }), sweep(NECK, 0.034, { radial: 5, segs: 6 }));          // the dark cord they ride on
     }
     bone.push(rootFlare([0.4, 0, 0.36], [0, 1, 0], 0.1, { q: far ? q : 0.72, seed: 5, spread: 2.2, h: 0.3, roots: 4 }), boneKnot([0.45, 2.02, 0.45], 0.12, { q: qb, seed: 9, sx: 1.2 }), boneKnot([HUB[0], HUB[1] - 0.02, HUB[2] + 0.13], 0.11, { q: qb, seed: 3 }));
     // ---- the board at her back: a flat slab, and over it seven pairs of pointed scutes raking out and up from its keel, each riding over
@@ -179,7 +321,7 @@ const KIND = {
     }
     // ---- the comb: a jawbone bent out of the neck, eight sockets, six pegs (the other two turn: build's)
     bone.push(ribBand([[-0.58, 2.3, 0.26], ...COMB], 0.074, { q: far ? q : 0.7, k: 0.6, head: 1.2, tip: 0.75, keel: 0.4, segs: 14, radial: 9, up: [0, 0, 1] }));
-    chitin.push(carapace([[-0.58, 2.21, 0.27], [-0.76, 2.09, 0.17], [-0.91, 1.92, 0.11], [-1.0, 1.75, 0.07], [-1.06, 1.6, 0.03]], (t) => 0.072 + 0.022 * Math.sin(t * Math.PI), { q: far ? 0.45 : 0.6, n: far ? 3 : 5, radial: 10, keel: 0.2, flare: 0.22 }));
+    chitin.push(carapace([[-0.58, 2.21, 0.27], [-0.76, 2.09, 0.17], [-0.91, 1.92, 0.11], [-1.01, 1.74, 0.06], [-1.11, 1.53, -0.02]], (t) => (0.072 + 0.022 * Math.sin(t * Math.PI)) * (1 - 0.6 * t * t * t), { q: far ? 0.45 : 0.6, n: far ? 3 : 5, radial: 10, keel: 0.2, flare: 0.22 }));
     TOOTH.forEach((T, i) => {
       if (i > 1) { const e = T.p.clone().addScaledVector(T.d, SPIN_L), m = T.p.clone().addScaledVector(T.d, 0.12); bone.push(sweep([T.p.toArray(), m.toArray(), e.toArray()], (t) => 0.018 * (1 - 0.75 * t) + 0.034 * Math.exp(-((t / 0.11) ** 2)), { radial: far ? 3 : 6, ts: far ? [0, 0.2, 1] : [0, 0.08, 0.18, 0.5, 1] })); }
     });
@@ -221,7 +363,7 @@ const KIND = {
     for (const [a, b] of [[[0.6, 0.3, 0.42], [1.12, 0.42, 0.2]], [[0.62, 0.62, 0.45], [1.1, 0.47, 0.18]]]) sinew.push(sweep([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2], b], (t) => 0.016 + 0.018 * Math.sin(Math.PI * t), { q, radial: 6, segs: 14 }));
     // the band from the wheel's rim to the two live spindles, and a tendon stay from the neck to the hub
     if (!far) {
-      for (const [i, y] of [[0, 0.32], [1, 0.16]]) { const T = TOOTH[i].p.clone().addScaledVector(TOOTH[i].d, 0.04); sinew.push(sweep([[HUB[0] - 0.9, HUB[1] - y, 0.24], [(HUB[0] - 0.9 + T.x) / 2, (HUB[1] - y + T.y) / 2 + 0.01, 0.2], T.toArray()], 0.007, { radial: 4, segs: 8 })); }
+      for (const [i, an] of [[0, 3.55], [1, 3.32]]) { const T = TOOTH[i].p.clone().addScaledVector(TOOTH[i].d, 0.04), E = new THREE.Vector3(Math.cos(an) * R * 0.95, Math.sin(an) * R * 0.95, 0.03).applyMatrix4(TILTED); sinew.push(sweep([E.toArray(), E.clone().lerp(T, 0.5).toArray(), T.toArray()], 0.008, { radial: 4, segs: 4 })); }
       sinew.push(sweep([[-0.18, 2.36, 0.44], [0.14, 2.62, 0.42], [0.44, 2.86, 0.34]], (t) => 0.014 + 0.008 * Math.sin(Math.PI * t), { radial: 5, segs: 12 }));
       // the scute the clue's mark stands on
       const sc = plateX(0.19, 0.19, { q: 0.4, th: 0.03, bevel: 0.05, seams: [0, 0], dome: 0.01 }); if (sc.studs) sc.studs.dispose();
@@ -238,7 +380,7 @@ const KIND = {
     v.boneDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: v.bones };
     const mb = D._mesh(S.g.spinBone, S.m.mv('bone', 'SKIN'), v.boneDv, v.grp);
     mb.frustumCulled = false; D._farGeo(v, mb, S.g.spinBoneFar);
-    v.veilDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.62, 0.42, 0.36), uAlpha: 0.5, uVeinC: rawCol(0.8, 0.5, 0.42), uVein: 0.5, uInnerC: hexCol('#f2b48e'), uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0, uK: 1.5 });
+    v.veilDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.62, 0.42, 0.36), uAlpha: 0.5, uVeinC: rawCol(0.8, 0.5, 0.42), uVein: 0.5, uInnerC: hexCol('#f2b48e'), uInner: 0.001, uSeed: dev.seed % 13, uPh: 0.001, uAmp: 0.001, uK: 1.5 });
     v.veil = D._mesh(S.g.spinVeil, S.m.mv('membF', 'BREATHE'), v.veilDv, near);
     v.veil.matrixAutoUpdate = false; v.veil.renderOrder = 9;
     // where the turning things stand, once: each spindle's frame, each tooth's
@@ -246,12 +388,12 @@ const KIND = {
     v.palp = [0, 1, 2, 3].map((i) => new THREE.Vector3(LIP[0] - 0.05 + 0.03 * Math.cos(i * TAU / 4), LIP[1] - 0.07, LIP[2] + 0.03 * Math.sin(i * TAU / 4)));
     // the thread and the drip (one draw): 0 trough -> hook, 1, 2 hook -> the two bobbins, 3 the drop, 4..7 the tangle's loops
     v.sheen = hexCol(SHEEN); v.sheenHex = SHEEN;
-    v.threadDv = { uColor: v.sheen, uI: 0, uSpeed: 0.6, uSpacing: 1, uWidth: 0.16, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0 };
+    v.threadDv = { uColor: v.sheen, uI: 0.001, uSpeed: 0.6, uSpacing: 1, uWidth: 0.16, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0 };
     v.thread = D._flex(8, 7, 3, S.m.vein, v.threadDv, near);
-    v.bloodDv = { uColor: rawCol(0.62, 0.05, 0.07), uI: 0, uSpeed: 0.5, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0 };
+    v.bloodDv = { uColor: rawCol(0.62, 0.05, 0.07), uI: 0.001, uSpeed: 0.5, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0 };
     v.blood = D._flex(2, 8, 4, S.m.vein, v.bloodDv, v.att);
     v.gdv.uColor = hexCol('#f2b48e');                                            // (the silk's own light: the gland, the trough)
-    v.clue = { uColor: dev.u.uGlowC, uI: 0, uCells: 1, uTw: 0 };
+    v.clue = { uColor: dev.u.uGlowC, uI: 0.001, uCells: 1, uTw: 0 };
     v.word = [0]; setWord(v.clue, v.word);
     v.marks = []; for (let i = 0; i < TOGGLES; i++) v.marks.push(glyphWord('order:' + LOCK + ':' + i)[0]);
     if (new Set(v.marks).size < TOGGLES) v.marks = v.marks.map((x, i) => GLYPH_NUM0 + (i + 1) % 6);
@@ -259,127 +401,16 @@ const KIND = {
     face.position.set(MARK[0], MARK[1], MARK[2] - 0.012); face.rotation.set(0, Math.PI, 0); face.scale.setScalar(0.17);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.up = new THREE.Vector3(); v.q = new THREE.Quaternion();
     v.bobAt = [new THREE.Vector3(), new THREE.Vector3()];
-    v.s = { sp: 0.01, wheel: 0.41, spin: 0.01, bob: 0.01, ten: 0.5, rest: 0.01, seal: 0.01, snarl: 0.01, drip: 0.01, drop: 0.01, roll: 0.01, palp: 0.01, clock: 0.01, shake: 0.01, cuff: 0.01 };
+    v.s = { sp: 0.01, wheel: 0.41, spin: 0.01, bob: 0.01, ten: 0.5, rest: 0.01, seal: 0.01, snarl: 0.01, drip: 0.01, drop: 0.01, roll: 0.01, palp: 0.01, clock: 0.01, shake: 0.01, at: 0.01, breath: 0.01, live: 0.01 };
     v.rk = [0.01, 0.01, 0.01, 0.01, 0.01, 0.01];
-    v.unyaw = new THREE.Quaternion().setFromAxisAngle(UP, -dev.yaw); v.flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+    v.inv = new THREE.Matrix4().makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert(); v.flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
     v.drops = 0; v.heard = 0;
     for (let s = 0; s < 2; s++) v.bones[B_CUFF + s].makeScale(0, 0, 0);
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, seal = st.seal ? 1 : 0, snarl = st.snarl ? 1 : 0, B = v.bones;
-    // 1. the state, eased: a wheel this heavy starts slowly and winds down; a tangle bites it
-    s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (snarl ? 3 : 0.9)));
-    s.bob += (c01(st.bob) - s.bob) * (1 - Math.exp(-dt * 1.2));
-    s.ten += (c01(st.ten) - s.ten) * (1 - Math.exp(-dt * 2.2));
-    s.rest += ((st.rest ? 1 : 0) - s.rest) * (1 - Math.exp(-dt * 1.6));
-    s.seal += (seal - s.seal) * (1 - Math.exp(-dt * 1.5));
-    s.snarl += (snarl - s.snarl) * (1 - Math.exp(-dt * 2.5));
-    s.drip += (c01(st.drip) * run * (1 - seal) - s.drip) * (1 - Math.exp(-dt * 1.5));
-    s.shake *= Math.exp(-dt * 4);
-    pulseStep(dev, 0.16, f);
-    const breath = Math.sin(dev.ph), live = s.sp > 0.015 ? 1 : s.sp / 0.015;
-    // 2. the wheel, its rod and its rocker: one chain
-    s.wheel += s.sp * 1.5 * dt; if (s.wheel > TAU) s.wheel -= TAU;
-    const wa = s.wheel + 0.03 * s.shake * Math.sin(f.t * 40);
-    let e1 = M1.identity().elements; e1[0] = e1[5] = Math.cos(wa); e1[1] = Math.sin(wa); e1[4] = -e1[1];
-    B[B_WHEEL].copy(TILTED).multiply(M1);
-    v.veil.matrix.copy(B[B_WHEEL]); v.veil.matrixWorldNeedsUpdate = true;
-    v.veilDv.uPh = dev.ph; v.veilDv.uAmp = 0.012 + 0.02 * s.sp; v.veilDv.uInner += glowStep(0.3 * s.sp * dev.glowK - v.veilDv.uInner);
-    PIN.set(CRANK, 0, -0.11).applyMatrix4(B[B_WHEEL]);
-    D._ik(PIV, PIN, ROCKER, ROD, POLE, JOINT);
-    along(D, B[B_ROCK], PIV, JOINT); along(D, B[B_ROD], JOINT, PIN);
-    // 3. the two live spindles, against each other, and what is wound on them
-    s.spin += (6 + 2 * s.sp) * live * dt; if (s.spin > TAU * 64) s.spin -= TAU * 64;
-    for (let i = 0; i < 2; i++) {
-      const sa = i ? -s.spin * 1.13 : s.spin;
-      e1 = M1.identity().elements; e1[0] = e1[10] = Math.cos(sa); e1[8] = Math.sin(sa); e1[2] = -e1[8];
-      B[B_SPIN + i].copy(v.foot[i]).multiply(M1);
-      const r = 0.018 + 0.056 * s.bob * (i ? 0.72 : 1);
-      const M = B[B_BOB + i], e = v.foot[i].elements;
-      M.copy(B[B_SPIN + i]); S1.set(r, 0.95, r); M.scale(S1); M.elements[12] += e[4] * 0.075; M.elements[13] += e[5] * 0.075; M.elements[14] += e[6] * 0.075;
-      v.bobAt[i].copy(TOOTH[i].p).addScaledVector(TOOTH[i].d, 0.15 + 0.045 * Math.sin(s.spin * 0.21 + i * 2)); v.bobAt[i].z -= r;
-    }
-    // 4. the rack: a full bobbin on each peg the hive has not fetched; the newest rolls over from the spindles
-    const rk = st.rk | 0;
-    s.roll -= dt / 1.5; if (s.roll < 0.01) s.roll = 0.01;
-    for (let i = 0; i < PEGS; i++) {
-      const on = i < rk - (s.roll > 0.02 ? 1 : 0) ? 1 : 0;
-      v.rk[i] += (on - v.rk[i]) * (1 - Math.exp(-dt * 7));
-      const k = 0.07 * v.rk[i] * (0.94 + 0.06 * Math.sin(i * 5.1)), M = B[B_BOB + 2 + i];
-      M.copy(v.foot[2 + i]); S1.set(k, 0.95 * v.rk[i] + 0.001, k); M.scale(S1);
-      const e = v.foot[2 + i].elements; M.elements[12] += e[4] * 0.07; M.elements[13] += e[5] * 0.07; M.elements[14] += e[6] * 0.07;
-    }
-    if (s.roll > 0.02 && f.full) {
-      const k = 1 - s.roll, to = 2 + (rk > 0 ? (rk > PEGS ? PEGS : rk) - 1 : 0), e = k * k * (3 - 2 * k), M = B[B_ROLL];
-      P1.copy(TOOTH[0].p).addScaledVector(TOOTH[0].d, 0.075); W1.copy(TOOTH[to].p).addScaledVector(TOOTH[to].d, 0.07); P1.lerp(W1, e);
-      const arc = 0.3 * Math.sin(Math.PI * e); P1.x -= 0.5 * arc; P1.y += arc; P1.z -= 0.35 * arc;
-      Q1.setFromUnitVectors(UP, W1.copy(TOOTH[0].d).lerp(TOOTH[to].d, e).normalize()); S1.set(0.07, 0.95, 0.07); M.compose(P1, Q1, S1);
-    } else B[B_ROLL].makeScale(0, 0, 0);
-    // 5. the spars slide on their rails; the palps draw the strand off, one after another
-    const drop = -GRIP.drop * s.rest + 0.004 * breath;
-    B[B_SPAR].elements[13] = drop; B[B_SPAR + 1].elements[13] = drop;
-    // 6. the lights (at most 0.2 a frame): the gland and the trough; dark when it is sealed
-    const cg = dev.cfg.gland, gk = 0.4 + 1.2 * (cg >= 0 && cg <= 1 ? cg : 0.5);
-    v.gdv.uI += glowStep((0.12 + 0.5 * s.sp + 0.08 * (0.5 + 0.5 * breath)) * gk * dev.glowK * (1 - 0.85 * s.seal) - v.gdv.uI);
-    if (!f.full) return;
-    s.palp += (0.6 + 4.4 * s.sp) * live * dt; if (s.palp > TAU * 64) s.palp -= TAU * 64;
-    for (let i = 0; i < 4; i++) {
-      const a = (0.12 + 0.1 * Math.sin(s.palp + i * 1.57)) * (i % 2 ? 1 : -1), M = B[B_PALP + i], e = M.elements;
-      e[0] = e[5] = Math.cos(a); e[1] = Math.sin(a); e[4] = -e[1]; M.elements[12] = v.palp[i].x; M.elements[13] = v.palp[i].y + 0.02 * Math.sin(s.palp + i * 1.57); M.elements[14] = v.palp[i].z;
-    }
-    // 7. the thread: taut or sagging; its glint runs with the draw; a tangle sits on the hook in loops
-    const cs = dev.cfg.sheen;
-    if (typeof cs === 'string' && cs !== v.sheenHex) { v.sheenHex = cs; setHex(v.sheen, cs, SHEEN); }
-    const T = v.thread, sag = 0.12 * (1 - s.ten) + 0.3 * s.snarl, a = v.a, b = v.b, c = v.c;
-    v.up.set(0.45 * sag, 0.36 * sag, 0.12 * sag);                                 // (how far it hangs is in the vector: a number handed over is made anew)
-    T.set(0, LIP_V, GUIDE_V, 1, 0.0042, v.up);
-    v.up.set(0.7 * sag, 0.56 * sag, 0.2 * sag);
-    T.set(1, GUIDE_V, v.bobAt[0], 1, 0.0036, v.up); T.set(2, GUIDE_V, v.bobAt[1], 0.8, 0.0036, v.up);
-    for (let i = 0; i < 4; i++) {
-      if (s.snarl < 0.05) { T.hide(4 + i); continue; }
-      const h = i * 1.9, l = 0.05 * s.snarl;
-      a.set(GUIDE[0] + l * Math.cos(h), GUIDE[1] - 0.03 + 0.7 * l * Math.sin(h * 1.7), GUIDE[2] - 0.02 + 0.6 * l * Math.sin(h));
-      b.set(GUIDE[0] - l * Math.cos(h * 1.3), GUIDE[1] - 0.05 - 0.8 * l * Math.sin(h), GUIDE[2] - 0.02 - 0.6 * l * Math.sin(h * 2.1));
-      c.set(l * Math.sin(h * 2.3), l * Math.cos(h * 1.1), l * Math.cos(h * 2.9));
-      T.set(4 + i, a, b, 1, 0.004, c);
-    }
-    // the drip: a drop leaves the thorn, falls, is gone in the trough (the faster it draws, the oftener)
-    const was = s.drop;
-    if (s.drip > 0.02) s.drop += dt * (0.25 + 0.95 * s.drip);
-    if (s.drop >= 1) s.drop -= 1;
-    if (s.drop < was && s.drip > 0.02) v.drops++;
-    const fall = s.drop > 0.72 ? (s.drop - 0.72) / 0.28 : 0, y = THORN_V.y - 0.012 - 0.17 * fall * fall, len = fall > 0 ? 0.012 + 0.03 * fall : 0.004 + 0.016 * s.drop;
-    if (s.drip > 0.02) { a.set(THORN_V.x, y, THORN_V.z); b.set(THORN_V.x, y - len, THORN_V.z); T.set(3, a, b, 0, 0.0055); } else T.hide(3);
-    T.commit();
-    v.threadDv.uSpeed = 0.25 + 1.2 * s.sp;
-    v.threadDv.uI += glowStep((0.34 + 0.42 * s.sp) * dev.glowK * (0.75 + 0.5 * gk * 0.5) - v.threadDv.uI);
-    // 8. the lock's clue on the comb's shoulder: its three marks in the order that seals the gland, 0.8 s each, 1.6 s dark
-    const clue = st.clue ? st.clue[LOCK] : null, n = Array.isArray(clue) ? Math.min(TOGGLES, clue.length) : 0;
-    s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.6) : 0.01;
-    const i = Math.floor(s.clock / 0.8), lit = i < n && s.clock - i * 0.8 > 0.08 && s.clock - i * 0.8 < 0.68;
-    if (i < n && v.clue.uI < 0.02) { const mark = v.marks[clue[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
-    v.clue.uI += glowStep((lit && v.word[0] === v.marks[clue[i]] ? 1.4 * dev.glowK : 0) - v.clue.uI);
-    // 9. what holds her: an open band at each wrist, and the two lines from the inner elbows to the rails. Nobody there: the
-    //    bands lie on the spars' knobs, the lines hang to them, empty
-    const m = D._model(f.occ[0]), C = m ? D._cuffPoints(m, v) : null;
-    if (m) D._raise(m, 0.5);                                                    // (the silk's light on her face)
-    for (let k = 0; k < 2; k++) {
-      const sd = k ? 1 : -1, M = B[B_CUFF + k];
-      if (C) {
-        const p = C[k]; D._toLocal(dev, p.pos, P1);
-        Q1.copy(v.unyaw).multiply(p.quat); S1.set(p.r, p.r, p.r); M.compose(P1, Q1, S1);
-        m.j[ELBOW[k]].localToWorld(a.set(-sd * 0.4, 0.4, -m.B.armD * 0.5 - 0.25));
-      } else {
-        P1.set(sd * (GRIP.x - 0.002), GRIP.y + drop + 0.02, GRIP.z + 0.13); S1.set(0.055, 0.055, 0.055); M.compose(P1, v.flat, S1);
-        D._toWorld(dev, a.set(sd * 0.41, GRIP.y + drop + 0.03, 0.06));
-      }
-      D._toWorld(dev, b.set(sd * 0.41, GRIP.y + drop + 0.06, 0.27));
-      v.blood.set(k, a, b, 0.07, 0.0065);
-    }
-    v.blood.commit();
-    v.bloodDv.uSpeed = 0.1 + 0.8 * s.sp;
-    v.bloodDv.uI += glowStep((C ? 0.28 + 0.4 * s.sp : 0.05) * (0.4 + 0.6 * dev.glowK) - v.bloodDv.uI);
+    easing(D, dev, v, f); turning(D, dev, v, f); racking(D, dev, v, f);
+    if (f.full) { spinning(D, dev, v, f); marking(D, dev, v, f); holding(D, dev, v, f); }
   },
   // what her pose needs of the machine: how far down the spars are now
   hx(D, dev, v, slot, out) { out.sd = v && v.s ? v.s.rest : dev.st.rest ? 1 : 0; },
