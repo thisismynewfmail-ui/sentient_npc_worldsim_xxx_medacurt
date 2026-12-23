@@ -53,8 +53,9 @@ to go to, or was past moving. LOOSE (H12.loose) are the women set down beside th
 long over and nobody had come (audit F3): the page draws them, counts those taken up again, and names the first who
 stood a day in the halls. TORN (H12.mend) are the machines that wore through or broke and stand so because a part to
 mend them with is not there: with nobody live who makes it a hive lives on what it was founded with, and falls still
-when that is gone. A machine a shift's roster staffs tells what kept the women out of it at each change of the shift,
-one the wants staff at each decision.
+when that is gone. GROUNDED (H10.grounded) are the missions a hive planned and gave up after a day of waiting for a dose
+at home. A machine a shift's roster staffs tells what kept the women out of it at each change of the shift, one the
+wants staff at each decision.
 
 --as-live KINDS runs kinds that are not live yet on their registry rows alone (what they make and eat, their places,
 entry, power; wave2: those of the first two waves), the gaps their builders have still to fill - her session, its gate,
@@ -748,7 +749,7 @@ class Meter:
         self.refused, self.offer, self.late, self.long = {}, 0, {}, {}
         self.wait, self.t_wait = {}, 0.0    # nid -> [gh due out, prio, why, to, what she waits for, gh lost to the movers]
         self.n = {k: 0 for k in ("decisions", "ran out", "offered", "made", "short", "landed", "dosed", "undosed", "planned",
-                                 "flown", "loose", "met")}
+                                 "flown", "loose", "met", "lapsed")}
         self.most = 0                                   # the most moves under way at once
         self.trip, self.why, self.seen, self.plan = [0.0, 0, 0.0], {}, {}, None     # (plan: the launch waited for)
         self.down, self.dorm = {}, None
@@ -1157,8 +1158,16 @@ class Meter:
                 self.wrong("late", gh, lambda: "the move of %s (%s) not landed %.1f gh past its time" % (
                     m["id"], m.get("why"), (now - m["eta"]) / GH))
         # the missions
+        home = {m.get("id") for m in hive.get("missions") or ()}
+        for i, e in self.seen.items():                  # (planned, never out of the door, and given up: 5.9's day of waiting)
+            if e["home"] and i not in home:
+                e["home"] = False
+                self.count("lapsed")
+                self.wrong("lapsed", gh, lambda: "a %s given up at %.1f gh, planned at %.1f gh: no dose to leave with; serum %s" % (
+                    e["kind"], gh, e["t"], self.why_stock("serum")))
         for m in hive.get("missions") or ():
             e = self.seen.setdefault(m.get("id"), {"kind": m.get("kind"), "t": round(gh, 1), "dosed": None})
+            e["home"] = m.get("state") == "wait"
             if e["dosed"] is None and m.get("dosed") is not None:
                 e["dosed"] = bool(m["dosed"])
                 self.count("dosed" if m["dosed"] else "undosed")
@@ -1203,7 +1212,7 @@ class Meter:
                  exits_waiting=len(self.wait), oldest_exit=round(max([gh - e[0] for e in self.wait.values()] or [0.0]), 2),
                  missions=len(hive.get("missions") or ()), reach=round(float(hive.get("reach", 0.0)), 3),
                  alarm=round(float(hive.get("alarm", 0.0)), 3), fb=",".join(sorted(fb)))
-        for k in ("offered", "made", "short", "landed", "dosed", "undosed", "planned", "flown"):
+        for k in ("offered", "made", "short", "landed", "dosed", "undosed", "lapsed", "planned", "flown"):
             r["moves_" + k if k in ("offered", "made", "short", "landed") else k] = self.hour.get(k, 0)
         for k in sorted(occ):
             r["occ_" + k] = occ[k]
@@ -1689,6 +1698,10 @@ def report(res, run, side=None):
     else:
         c("H10.dosed", "no live press: the founding serum, doses left", tot["serum"]["end"], "-", True, basis="fallback",
           info=True)
+    k = n["dosed"] + n["undosed"] + n["lapsed"]         # (the hive is patient: 5.9 - but a mission that waits for good is none)
+    c("H10.grounded", "missions given up at home for want of a dose, of all planned", round(n["lapsed"] / max(1, k), 3),
+      "<= 0.30", n["lapsed"] <= 0.3 * k, ["lapsed"], basis="live" if makes.get("serum") else "fallback",
+      info=not makes.get("serum"))
     if makes.get("charge"):
         c("H10.flown", "planned launches flown", round(n["flown"] / max(1, n["planned"]), 3), ">= 0.70",
           not n["planned"] or n["flown"] >= 0.7 * n["planned"], ["launch"])
@@ -1715,7 +1728,7 @@ def report(res, run, side=None):
     res["moves"] = dict({k: n[k] for k in ("decisions", "ran out", "offered", "made", "short", "landed")}, why=m.why,
                         late=len(m.late), most=m.most,
                         trip_gh=[round(m.trip[0] / max(1, m.trip[1]), 2), round(m.trip[2], 2)])
-    res["missions"] = dict({k: n[k] for k in ("dosed", "undosed", "planned", "flown")}, taken=hive["stats"].get(
+    res["missions"] = dict({k: n[k] for k in ("dosed", "undosed", "lapsed", "planned", "flown")}, taken=hive["stats"].get(
         "taken", 0) - m.taken0, lost=hive["stats"].get("lost", 0) - m.lost0, known=len(hive.get("known") or {}),
         kinds={k: sum(1 for e in m.seen.values() if e["kind"] == k) for k in sorted({e["kind"] for e in m.seen.values()})})
     res["built"] = built
@@ -2085,9 +2098,9 @@ def page(res, width=118, plain=False):
             "%s %s gh" % (k, _f(v)) for k, v in res["hand"].items() if k != "still")), width, 2, 6)
     if res["blind"]:
         out += _wrap("why a place stays empty cannot be read from alloc.py any more: %s" % res["blind"], width, 2, 6)
-    out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
+    out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d, given up at home for want of a dose %d" % (
         ", ".join("%s %d" % x for x in sorted(ms["kinds"].items())) or "none", ms["known"], ms["planned"], ms["flown"],
-        ms["dosed"], ms["undosed"]), width, 2, 6)
+        ms["dosed"], ms["undosed"], ms["lapsed"]), width, 2, 6)
     good = []
     for e in sorted(res["checks"], key=lambda e: not e["decides"]):
         star = "*" if e["decides"] else " "

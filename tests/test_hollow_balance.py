@@ -477,6 +477,7 @@ def sec_can_fail(cell):
         ("H9.load", lambda m, st, p: m.n.update(short=int(m.n["offered"])), {}),
         ("H9.late", lambda m, st, p: m.late.__setitem__(("n1", 3.0), "drained"), {}),
         ("H10.dosed", both(maker("frame", "serum"), lambda m, st, p: m.n.update(dosed=6, undosed=4)), {}),
+        ("H10.grounded", lambda m, st, p: m.n.update(dosed=6, undosed=0, lapsed=3), {}),
         ("H10.flown", both(maker("frame", "charge"), lambda m, st, p: m.n.update(planned=10, flown=6)), {}),
         ("H11", mean("holding", 0.66), {}), ("H11", mean("holding", 0.34), {}),
         ("H12", lambda m, st, p: m.down.__setitem__("torque", 1.0), {}),
