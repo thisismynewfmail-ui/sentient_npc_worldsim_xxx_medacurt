@@ -1,0 +1,11 @@
+sentient/hollow/devices.py
+sentient/hollow/background.py
+sentient/hollow/kindspec.py
+sentient/hollow/captive_mind.py
+sentient/hollow/alloc.py
+tests/test_hollow_framework2.py
+tests/test_hollow_safety.py
+tests/test_hollow_devices.py
+tests/test_hollow_ground.py
+sentient/hollow/__init__.py
+tests/test_hollow_kept.py
