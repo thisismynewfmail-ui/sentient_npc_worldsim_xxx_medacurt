@@ -82,11 +82,10 @@ class Vine(_Vine):
                         "n": {"pods": 2 if pods < POD - 1e-6 else 1 if pods < KEEP else 0, "vine": 1 if r < 0.5 else 0}}}
 
     def do_bowl(self, H, hive, dev, slot, arg, by, conn):
-        """A pod into a bowl: a factory's gel out of the hive's own stock (take_loot, which may refuse it), a v1 hive's out
-        of the vine itself."""
+        """A pod into a bowl: its gel comes out of the hive's own stock (economy.take_loot, which may refuse it: all of this
+        is put back then).  A v1 hive keeps no ledger of what its captives need, so nobody is offered a bowl there."""
         self._take(H, dev)
         P.logged(H, dev, "bowl", 0)
-        return None if ECO.is_v2(hive) else P.Done(items=[I.make("hollow_gel", 1)])
 
     def _take(self, H, dev):
         """A meal's worth out of its pods."""

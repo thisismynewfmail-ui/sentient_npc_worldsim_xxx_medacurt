@@ -230,6 +230,7 @@ def fake_h():
         pen_capacity = getattr(HollowManager, "pen_capacity", None)
         pen_for = getattr(HollowManager, "pen_for", None)
         first_station = getattr(HollowManager, "first_station", None)
+        deck_of = getattr(HollowManager, "deck_of", None)
 
         def __init__(self):
             self.s = S()
@@ -597,164 +598,287 @@ def _tabs_of(panel):
     return [t.get("id") for t in (panel or {}).get("tabs") or () if isinstance(t, dict)]
 
 
+# What a player may do at each of the fourteen machines of the first generation, by class (their own panels: CONTROLS 4.4;
+# what is the hive's own after them).  Pinned by name: a verb that is new, gone or of another class is a decision, and it is
+# seen here first.  A factory kind's verbs are its own suite's to pin; everything else here is asked of it too.
+V14 = {
+    "berth": {"release": "wake free", "sabotage": "drain", "hive": "restart"},
+    "frame": {"release": "free override", "care": "dial rinse", "loot": "gem", "sabotage": "halt choke ov_open ov_push",
+              "hive": "restart retune"},
+    "cocoon": {"release": "score free", "care": "dial water", "loot": "geode", "sabotage": "sour", "hive": "restart"},
+    "loom": {"release": "still crown free override", "care": "dial rest", "loot": "tray", "sabotage": "snap ov_open ov_push",
+             "hive": "restart retune unjam"},
+    "memory": {"release": "free", "care": "dial still", "sabotage": "scramble ov_open ov_push"},
+    "cradle": {"release": "free", "care": "purge", "loot": "resin"},
+    "organ": {"release": "free", "care": "rest water", "sabotage": "crack ov_open ov_push", "hive": "restart unjam"},
+    "dynamo": {"release": "brake crown free override", "care": "dial", "sabotage": "jam ov_open ov_push",
+               "hive": "restart retune unjam"},
+    "maw": {"release": "free", "care": "stay", "loot": "back", "sabotage": "jaw ov_open ov_push", "hive": "unjam"},
+    "vine": {"loot": "bowl"},
+    "echo": {"release": "free", "care": "dial", "sabotage": "reed ov_open ov_push"},
+    "skinvat": {"sabotage": "spoil ov_open ov_push"},
+    "rest": {"sabotage": "foul ov_open ov_push", "hive": "restart"},
+    "nexus": {"sabotage": "smear"},
+}
+
+
+# (as a night's work leaves them, so that their panels offer what depends on it: a half-grown gem, a ripe shell)
+WORKED = {"frame": {"gem": 0.6}, "cocoon": {"grow": 1.0, "cr": 3}}
+
+
+def _doors(H, kinds, reached, freed):
+    """A spy on every door a player's verb has to a machine or to her: the engine's one effect call, each kind's own
+    do_<verb> hooks (and a v1 kind's act), the lasting effects on the hive, a place's release (which frees nobody here).
+    Returns what puts them all back."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
+    real = (P._effect, P.apply_effect)
+
+    def effect(D_, conn, c, vb, a, place, arg):
+        reached.append((c.C.kind, a, place))
+        return real[0](D_, conn, c, vb, a, place, arg)
+
+    def lasting(H_, hive_, dev_, key, by, arg=None):
+        reached.append((dev_["kind"], "effect", key))
+        return real[1](H_, hive_, dev_, key, by, arg)
+    P._effect, P.apply_effect = effect, lasting
+    put = []
+    for kd in kinds:
+        k = D.KINDS[kd]
+        for name in [x for x in dir(type(k)) if x.startswith("do_") or x == "act"]:
+            f = getattr(k, name)
+
+            def spy(*a_, _kd=kd, _name=name, _f=f, **kw):
+                reached.append((_kd, _name, None))
+                return _f(*a_, **kw)
+            setattr(k, name, spy)
+            put.append((k, name))
+    free = H.devices.free_slot_by
+
+    def let_out(hive_, dev_, slot_, by_, conn_=None, level=None):
+        freed.append((dev_["kind"], slot_))
+        return True
+    H.devices.free_slot_by = let_out
+
+    def back():
+        P._effect, P.apply_effect = real
+        H.devices.free_slot_by = free
+        for k, name in put:
+            k.__dict__.pop(name, None)
+    return back
+
+
+def _state(H, hive, dev):
+    """Everything a player's verb can change at a machine: the machine, its hive's stores, ledger and alarm, whoever it
+    holds (her body, her records), what he carries."""
+    from sentient.hollow import devices as D
+    held = []
+    for o in dev["occ"]:
+        n, sm = H.s.npcs.active.get(o), H.s.npcs.index.get(o) or {}
+        held.append((o, sm.get("med"), sm.get("taken"), None if n is None else
+                     (D.body_mark(n.body), n.d.get("med"), n.d.get("ahold"), n.d.get("crown"), n.d.get("taken"))))
+    inv = getattr(H.s.player, "inv", None)
+    return copy.deepcopy(({k: v for k, v in dev.items() if k != "g"},      # (g: the tile's geometry, worked out when shown)
+                          {k: v for k, v in hive.items() if k not in ("devices", "_rt")}, held,
+                          getattr(inv, "slots", None) if inv is not None else None))
+
+
+def _junk_pass(H, hive, kinds, devs, reached, freed, said):
+    """Every view of every machine's panel, and to each: words that are no player's, other kinds' verbs, the verbs of
+    other places, of other views, of a browser that opened nothing, and the offered ones with an argument or a phase that
+    does not fit.  None of it may reach anything or change anything.  Returns how many were sent."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
+    sent = H.s.sent
+    classes = {kd: P.kind_of(devs[kd], H, hive)[1].classes for kd in kinds}
+    safe_of = {kd: sorted(v for v, c in classes[kd].items() if c in D.VERB_CLASSES) for kd in kinds}
+    declared = {v for kd in kinds for v in classes[kd]}
+    tries, bad, views, shown = 0, [], 0, 0
+    for kd in kinds:
+        dev, safe, seen = devs[kd], safe_of[kd], set()
+        a = dev["a"]
+        H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] - 2.0]
+        # (each browser one object throughout: the server knows a connection by its identity, and a name built anew for every
+        #  message would be a browser that never opened anything)
+        me, cold, other = "c-" + kd, "cold-" + kd, "other-" + kd
+        places = list(range(-1, dev["slots"] + 2)) + [None, "0", 0.5, True, "x", float("nan"), [0], 10 ** 9]
+        n0, f0 = len(reached), len(freed)
+        st0, occ0 = copy.deepcopy(dev["st"]), list(dev["occ"])
+
+        def send(conn, **m):
+            H.devices.on_message(conn, dict({"t": "hdev_act", "pos": a}, **m))
+        for verb in safe:                               # never opened: nothing is offered to this browser
+            for sl in places:
+                send(cold, a=verb, slot=sl)
+                tries += 1
+        H.devices.on_message(me, {"t": "hdev_open", "pos": a})
+        panel = [m for c, m in sent if c == me and m.get("t") == "hdev_open"][-1]
+        if not (panel.get("pv") == 2 and isinstance(panel.get("sig"), str) and "actions" not in panel):
+            bad.append((kd, "its panel is not v2"))
+        was = _state(H, hive, dev)                      # (opened once: a lock's clue is laid when its panel is first read)
+        for tab in _tabs_of(panel) + [None]:
+            if tab is not None:
+                H.devices.on_message(me, {"t": "hdev_focus", "pos": a, "slot": 0, "tab": tab})
+            offered = dict(getattr(H.devices.offers.get(id(me)), "entries", None) or {})
+            views += 1
+            seen.update(offered)
+            for verb in list(HARM) + sorted(declared - set(safe)):
+                for sl in places:                       # undeclared: harmful words, junk, others' verbs, the hive's own
+                    send(me, a=verb, slot=sl)
+                    tries += 1
+            for verb in safe:                           # declared, but not offered in this view or to this browser
+                for sl in places:
+                    if (verb, P.verb_slot(sl)) not in offered:
+                        send(me, a=verb, slot=sl)
+                        tries += 1
+                    send(other, a=verb, slot=sl)
+                    tries += 1
+            for (verb, pl), entry in sorted(offered.items(), key=lambda e: str(e[0])):
+                for junk in JUNK_ARGS:                  # offered, with what does not fit (steps 4 and 5)
+                    if P.arg_check(entry, junk)[0]:
+                        continue                        # (a fitting answer is no junk: a lock's wrong one is a try of his)
+                    send(me, a=verb, slot=pl, arg=junk)
+                    tries += 1
+                for ph in JUNK_PH:                      # (a hold begun and let go at once is none: "down", "up")
+                    if ph == "down" and entry.hold <= 0 or ph != "down" or P.arg_check(entry, None)[0]:
+                        send(me, a=verb, slot=pl, ph=ph)
+                        tries += 1
+        now = _state(H, hive, dev)
+        if reached[n0:] or freed[f0:]:
+            bad.append((kd, "reached", reached[n0:][:4], freed[f0:][:4]))
+        if dev["st"] != st0 or dev["occ"] != occ0 or now != was:
+            bad.append((kd, "changed", [k for x, y in zip(was, now) if isinstance(x, dict) for k in x if x[k] != y.get(k)]))
+        shown += len({v for v, _ in seen})
+        # (a hive with no ledger says nothing of what its captives' care needs: what is taken of that is never offered there)
+        kept = not isinstance(hive.get("eco"), dict) and all(P._res_of(P.compiled(kd).verbs[v]) for v in safe if P.compiled(kd))
+        if safe and not seen and not kept:
+            bad.append((kd, "offered nothing in any view: the pass proved nothing"))
+        H.devices.on_message(me, {"t": "hdev_close", "pos": a})
+    check(not bad, "%s: in %d views of %d machines nothing undeclared, unoffered, ill-argued or out of phase reaches one - no "
+          "act, no hook, no lasting effect, no release, nothing changed in it, its hive, her or his pack (%s)" % (
+              said, views, len(kinds), bad[:4]))
+    print("     %s: %d verbs sent that should reach nothing, %d of the %d a player has offered in some view meanwhile" % (
+        said, tries, shown, sum(map(len, safe_of.values()))))
+    return tries
+
+
 @guarded
 def sec_verbs():
     from sentient.hollow import devices as D
     from sentient.hollow import kindspec as KS
     from sentient.hollow import panel as P
     from sentient.core import errors
+    import hollowstand as HS
     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
           "reaches the kind")
     classes = set(D.VERB_CLASSES) | {D.HIVE_VERB}
-    decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
+    kinds = sorted(D.KINDS)
+    decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in kinds}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
-          "every kind declares its panel verbs with a class (%s)" % decl)
-    # (pinned by name: wave 0's kinds, the ones a v1 hive builds; a factory kind, live or still a stub, answers to its own
-    #  table - and to everything else here)
-    v1 = [kd for kd in decl if 1 in ((KS.SPECS.get(kd) or {}).get("gen") or ())]
-    check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
-          and all(decl[kd] == {"free": "release"} for kd in v1 if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
-          and all(decl[kd] == {} for kd in v1 if not D.KINDS[kd].holds),
-          "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
-          "the dynamo's unjam the hive's own, nothing on the fixtures")
-    # the v2 tables the guard reads: every v1 kind through the legacy adapter (CONTROLS 2.16) - its classes are wave 0's,
-    # the framework's free on every holding kind, nothing invented
+          "every kind declares its panel verbs with a class (%d kinds, %d verbs)" % (len(decl), sum(map(len, decl.values()))))
+    v1 = [kd for kd in kinds if 1 in ((KS.SPECS.get(kd) or {}).get("gen") or ())]
+    want = {kd: {v: c for c, vs in V14[kd].items() for v in vs.split()} for kd in V14}
+    check(sorted(V14) == v1 and all(decl[kd] == want[kd] for kd in V14),
+          "the fourteen machines' verbs, by class, are the ones agreed on (%s)" % {
+              kd: sorted(set(decl.get(kd, {}).items()) ^ set(want[kd].items())) for kd in V14 if decl.get(kd) != want[kd]})
+    check(all(want[kd].get("free") == "release" for kd in V14 if D.KINDS[kd].holds)
+          and not any("free" in want[kd] for kd in V14 if not D.KINDS[kd].holds)
+          and all(c == D.HIVE_VERB for kd in V14 for v, c in want[kd].items() if v in ("restart", "unjam", "retune")),
+          "every machine that holds someone lets her out by a player's hand, and what sets one going again is the hive's own")
+    # a hive of the first generation with its fourteen kinds, whoever they hold beyond sight (her panel from the index)...
     H = fake_h()
     hive = a_hive(H)
-    kinds = sorted(D.KINDS)
     devs = {}
-    for i, kd in enumerate(kinds):
-        dev = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
+    for i, kd in enumerate(v1):
+        dev = devs[kd] = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
         if D.KINDS[kd].holds:
             for s_ in range(dev["slots"]):
                 nid = "%s-w%d" % (kd, s_)
                 H.s.npcs.index[nid] = {"id": nid, "name": "Wren %s" % nid, "first": "Wren", "alive": True, "med": {}}
-                dev["occ"][s_] = nid                # (beyond sight: the panel shows her from the index)
-        devs[kd] = dev
+                dev["occ"][s_] = nid
     H.devices.index_hive(hive)
-    v2 = {}
-    for kd in kinds:
-        k, C = P.kind_of(devs[kd], H, hive)
-        v2[kd] = {v: c for v, c in C.classes.items() if c in D.VERB_CLASSES}
-    # (a stub declares nothing yet: whoever a holding kind has, the framework's free is still offered her)
-    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} | ({"free"} if D.KINDS[kd].holds else set())
-              for kd in kinds)
-          and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
-          "every v2 table (the legacy adapter's) offers only its kind's declared player's verbs, free on every holding kind "
-          "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
-    offered_any = {}
-    for kd in kinds:
-        acts = D.KINDS[kd].actions(H, hive, devs[kd], "p") or []
-        offered_any[kd] = sorted({x["a"] for x in acts})
+    # ... and a factory hive with every kind of the tree - a machine not built yet through the legacy adapter - and in each
+    # that holds people a woman in the world, where her panel offers the most
+    H2 = HS.stand_h()
+    hive2 = HS.v2_hive(H2, kinds=())
+    devs2 = {}
+    for i, kd in enumerate(kinds):
+        dev = devs2[kd] = HS.device(H2, hive2, kd, deck=min(KS.SPECS[kd]["deck"] or (1,)) if kd in KS.SPECS else 1,
+                                    a=(i * 12, 60, 0), i=900 + i)
+        if D.KINDS[kd].holds:
+            HS.hold_in(H2, hive2, dev, HS.woman(H2, "%s-w" % kd, seed=100 + i, age=24.0 + i % 20), 0)
+    H2.devices.index_hive(hive2)
+    for kd, st in WORKED.items():
+        for d_ in (devs, devs2):
+            d_[kd]["st"].update(st)
+    for h_, hv_, dv_, ks_ in ((H, hive, devs, v1), (H2, hive2, devs2, kinds)):
+        got = {}
+        for kd in ks_:
+            C = P.kind_of(dv_[kd], h_, hv_)[1]
+            got[kd] = {v for v, c in C.classes.items() if c in D.VERB_CLASSES}
+        # (a stub declares nothing yet: whoever a holding kind has, the framework's free is still offered her)
+        check(all(got[kd] <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} | ({"free"} if D.KINDS[kd].holds else set())
+                  and ("free" in got[kd]) == bool(D.KINDS[kd].holds) for kd in ks_),
+              "%s: a panel offers only its kind's declared player's verbs, free on every holding kind" % hv_["name"])
+    offered_any = {kd: sorted({x["a"] for x in D.KINDS[kd].actions(H, hive, devs.get(kd) or devs2[kd], "p") or []}) for kd in kinds}
     check(all(D.safe_verb(D.KINDS[kd], a) for kd in kinds for a in offered_any[kd]),
-          "every kind's own actions() offer only its declared player's verbs (%s)" % {k: v for k, v in offered_any.items() if v})
+          "a kind's own actions(), where it still has them, offer only its declared player's verbs (%s)" % {
+              k: v for k, v in offered_any.items() if v})
     reached, freed = [], []
-    for kd in kinds:
-        k = D.KINDS[kd]
-
-        def spy(H_, hive_, dev_, a_, slot_, by_, conn_, _kd=kd, _k=k, _f=type(k).act):
-            reached.append((_kd, a_, slot_))
-            return _f(_k, H_, hive_, dev_, a_, slot_, by_, conn_)
-        k.act = spy
-    real_free = H.devices.free_slot_by
-
-    def fake_free(hive_, dev_, slot_, by_, conn_=None, level=None):
-        freed.append((dev_["kind"], slot_))
-        return True
-    H.devices.free_slot_by = fake_free
-    sent = H.s.sent
+    back = _doors(H, kinds, reached, freed)
     try:
-        declared = {v for kd in kinds for v in decl[kd]}
-        tries = 0
-        for kd in kinds:
-            k, dev = D.KINDS[kd], devs[kd]
-            a = dev["a"]
-            H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] - 2.0]
-            safe = sorted(v2[kd])
-            places = list(range(-1, dev["slots"] + 2)) + [None, "0", 0.5, True]
-            st0, occ0, n0 = copy.deepcopy(dev["st"]), list(dev["occ"]), len(reached)
-            # never opened: nothing offered to this browser
-            for verb in safe:
-                for sl in places:
-                    H.devices.on_message("cold-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                    tries += 1
-            H.devices.on_message("c-" + kd, {"t": "hdev_open", "pos": a})
-            panel = [m for c, m in sent if c == "c-" + kd and m.get("t") == "hdev_open"][-1]
-            check(panel.get("pv") == 2 and isinstance(panel.get("sig"), str) and "actions" not in panel,
-                  "%s: the panel it sends is v2 (pv 2, a sig, no v1 actions list)" % kd)
-            for tab in _tabs_of(panel) + [None]:
-                if tab is not None:
-                    H.devices.on_message("c-" + kd, {"t": "hdev_focus", "pos": a, "slot": 0, "tab": tab})
-                offered = _v2_offers(H, "c-" + kd)
-                # undeclared: harmful words, junk, other kinds' verbs, the hive's own
-                for verb in list(HARM) + sorted(declared - set(safe)):
-                    for sl in places:
-                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                        tries += 1
-                # declared, but not offered in this view: another place's, another tab's, from another browser
-                for verb in safe:
-                    for sl in places:
-                        if (verb, D.verb_slot(sl)) not in offered or isinstance(sl, (str, float)) or sl is True:
-                            H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                            tries += 1
-                        H.devices.on_message("other-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                        tries += 1
-                # offered, with an argument or a phase that does not fit (steps 4 and 5): never reaches it
-                for (verb, pl) in sorted(offered, key=str):
-                    for junk in JUNK_ARGS:
-                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "arg": junk})
-                        tries += 1
-                    for ph in JUNK_PH:
-                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "ph": ph})
-                        tries += 1
-            hits = [r for r in reached[n0:] if r[0] == kd]
-            check(not hits and not [f for f in freed if f[0] == kd] and dev["st"] == st0 and dev["occ"] == occ0,
-                  "%s: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed"
-                  % kd)
-        print("     %d verbs sent that should reach nothing" % tries)
-        check(not reached and not freed, "... in all: act() reached %d times, free %d times" % (len(reached), len(freed)))
+        tries = _junk_pass(H, hive, v1, devs, reached, freed, "a hive of the first generation")
+        H2.devices.free_slot_by, real2 = H.devices.free_slot_by, H2.devices.free_slot_by
+        tries += _junk_pass(H2, hive2, kinds, devs2, reached, freed, "a factory hive")
+        H2.devices.free_slot_by = real2
+        check(not reached and not freed, "... in all: an effect reached %d times, a release %d times" % (len(reached), len(freed)))
         check(tries >= 2622, "at least as many junk verbs as wave 0's suite sent (2622): %d" % tries)
-        # what was offered works: the frame's halt and the dynamo's jam on their Tamper tab (device-level: slot None),
-        # free on the Held tab for the focused place - and offered no more once used
+        # what is offered works, once: the frame's halt on its Tamper tab, then - her gland empty - free on the Held tab;
+        # the dynamo's jam; and the hive's own never
+        sent = H.s.sent
         fr, dy = devs["frame"], devs["dynamo"]
+
+        def press(conn, dev, a, slot, rid, tab=None):
+            if tab is not None:
+                H.devices.on_message(conn, {"t": "hdev_focus", "pos": dev["a"], "slot": 0, "tab": tab})
+            H.devices.on_message(conn, {"t": "hdev_act", "pos": dev["a"], "a": a, "slot": slot, "rid": rid})
+            return ([m for c, m in sent if c == conn and m.get("t") == "hdev_result" and m.get("rid") == rid] or [{}])[-1]
         H.s.player.pos = [fr["a"][0] + 0.5, fr["a"][1] + 0.5, fr["a"][2] - 2.0]
-        H.devices.on_message("c-frame", {"t": "hdev_open", "pos": fr["a"], "tab": "tamper"})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": None, "rid": 1})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": None, "rid": 2})
-        res = {m.get("rid"): m for c, m in sent if c == "c-frame" and m.get("t") == "hdev_result"}
-        H.devices.on_message("c-frame", {"t": "hdev_focus", "pos": fr["a"], "slot": 0, "tab": "held"})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0, "rid": 3})
-        check(reached == [("frame", "halt", None)] and fr["st"]["on"] is False and freed == [("frame", 0)]
-              and (res.get(1) or {}).get("ok") is True and (res.get(2) or {}).get("code") == "stale",
-              "the frame's offered halt reaches it once (halted, it is offered no more: stale) and free frees (%s / %s)"
-              % (reached, freed))
-        H.devices.on_message("c-frame", {"t": "hdev_close", "pos": fr["a"]})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
+        H.devices.on_message("p-frame", {"t": "hdev_open", "pos": fr["a"]})
+        r0 = press("p-frame", fr, "free", 0, 1, "held")
+        r1 = press("p-frame", fr, "halt", None, 2, "tamper")
+        r2 = press("p-frame", fr, "halt", None, 3)
+        acts = [r for r in reached if r[0] == "frame"]
+        r3 = press("p-frame", fr, "free", 0, 4, "held")
+        check(r0.get("code") == "stale" and r1.get("ok") is True and r2.get("code") == "stale" and fr["st"]["on"] is False
+              and [r for r in acts if r[1] == "halt"] == [("frame", "halt", None)] and ("frame", "effect", "stop") in acts
+              and r3.get("ok") is True and freed == [("frame", 0)],
+              "the frame: nobody is unclamped while it draws; its halt reaches it once and is offered no more; then she is let "
+              "out (%s, %s, %s, %s; %s / %s)" % (r0.get("code"), r1.get("code"), r2.get("code"), r3.get("code"), acts, freed))
+        H.devices.on_message("p-frame", {"t": "hdev_close", "pos": fr["a"]})
+        H.devices.on_message("p-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
         check(freed == [("frame", 0)], "closed, the panel offers nothing: free refused (%s)" % freed)
         H.s.player.pos = [dy["a"][0] + 0.5, dy["a"][1] + 0.5, dy["a"][2] - 2.0]
-        H.devices.on_message("c-dyn", {"t": "hdev_open", "pos": dy["a"], "tab": "tamper"})
-        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "jam", "slot": None})
-        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "unjam", "slot": None})
-        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "unjam", "slot": 0})
-        check(reached[-1] == ("dynamo", "jam", None) and dy["st"]["jam"] is True
-              and not [r for r in reached if r[1] == "unjam"],
-              "the dynamo's jam reaches it; its unjam (the hive's own) never does, even from an open panel")
+        H.devices.on_message("p-dyn", {"t": "hdev_open", "pos": dy["a"]})
+        r1 = press("p-dyn", dy, "jam", None, 1, "tamper")
+        r2 = [press("p-dyn", dy, "unjam", sl, 2 + j) for j, sl in enumerate((None, 0))]
+        check(r1.get("ok") is True and dy["st"]["jam"] is True and ("dynamo", "effect", "jam") in reached
+              and all(r.get("code") == "refused" for r in r2) and not [r for r in reached if r[1] in ("unjam", "restart", "retune")],
+              "the dynamo's jam reaches it; its unjam (the hive's own) never does, even from an open panel (%s, %s)" % (
+                  r1.get("code"), [r.get("code") for r in r2]))
         key = ("dynamo", "unjam", "not a declared player's verb")
         nk = ("hollow-verb", "dynamo", "not a declared player's verb")
         check(D.REFUSED.get(key, 0) >= 2 and errors._notes.get(nk, 0) >= 2 and not errors.note(nk, "again"),
               "each refusal is counted (%s: %d) and logged once - one line for each kind and reason" % (key, D.REFUSED.get(key, 0)))
         # wave 0's first three steps, kept as devices.verb_refusal on the v2 offers
-        conn = "c-dyn"
+        conn = "p-dyn"
         check(H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "unjam", None) == "not a declared player's verb"
               and H.devices.verb_refusal("nobody", dy, D.KINDS["dynamo"], "free", 0) == "no panel of this device open"
               and H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "free", 2) == "not offered"
               and H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "jam", None) in (None, "not offered"),
               "devices.verb_refusal keeps the guard's first three steps on the v2 offers")
     finally:
-        H.devices.free_slot_by = real_free
-        for kd in kinds:
-            D.KINDS[kd].__dict__.pop("act", None)
-
+        back()
 
 
 # ====================================================================== the body-part filter
