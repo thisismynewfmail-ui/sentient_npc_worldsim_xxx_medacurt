@@ -34,3 +34,10 @@
 18. `tests/test_hollow_ground.py`: "no deck's bank ever falls under 0.6" for the medium harvest and archive hives (0.12, 0.27): the same two failures and numbers on factory-next 46b0af4.
 19. The gallery's "together" sheet shows bare floor for this kind: its camera misses a machine 12 m long.
 20. The panel sheets show "72 bpm, STEADY" beside "Failing: blood loss" in the failing scene; I did not look into which side is wrong.
+
+## Added by the repair round (some items above are outdated: 8, 9 and 10 are answered by newer kits, 14 and 15 are green now, 16 is proved to be wave order)
+21. `tests/test_hollow_kind.py`, U-E: `ue()` waits for `v*units` in `rates()`, but its own whole-machine rule compares with `v`; it so never stops at the first hour and reports the 38 h mean (7.284). Fix: wait for the same number it compares with. With it U-E is green (8.000, 0.08).
+22. The runner's `REACH["woman"]` breaks G4 (KeyError 'sex'), because `Bed.woman` sets `over` twice; `REACH["bed"]` is the way round it.
+23. `tests/test_hollow_safety.py`, "nothing undeclared ... reaches it": compares `dev.st` whole, but the panel engine itself writes `st.clue` when a panel with a clue lock is opened. Red for any live kind with such a lock. Fix: leave `clue` out of the comparison.
+24. Same suite, "each refusal is counted": `devices.REFUSED` holds 500 distinct words; the live kind's junk verbs fill it before the dynamo's turn. Fix: clear it before that section.
+25. `kindspec._event` imports `life.mind` for any live row with events, so registry and cantor2 are red on "a clean interpreter loads nothing of the game".

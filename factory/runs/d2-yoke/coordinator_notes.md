@@ -79,3 +79,5 @@ the builders before you found out; read it before you code and again before your
 
 - NEW (11:45, binding, verifiers too): the last section of F/runs/d2-yoke/from_coordinator.md (the factory demand, LESSONS 110-138, in/out points).
 - Yoke, boundary: NO thought or line anywhere with the idea of a child under the bar or in the yoke; no drink to an unconscious woman, by offer or by do_drink.
+
+- NEW (12:05, binding): last section of F/runs/d2-yoke/from_coordinator.md (blocks no longer drawn).
