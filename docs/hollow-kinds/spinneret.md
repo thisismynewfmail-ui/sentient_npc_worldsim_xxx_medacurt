@@ -1,8 +1,6 @@
 # Clot Spinneret (`spinneret`)
 
-Status: planned, wave D4 (WP-D4.2). Its row (`sentient/hollow/kspec/spinneret.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: built and live, wave D4 (WP-D4.2).
 
 The Hollow call it Thyssa-Kael, "the binding thread".
 
@@ -31,6 +29,59 @@ are the hive's best place to plan an escape, and the plan spreads.
 
 Draw-and-return; a 200 ml circuit rinsed back on any stop; it stops at a platelet floor so her own clotting stays safe,
 at any open bleed, at blood loss 0.1 or consciousness 0.7.
+
+## How it works
+
+**The machine.** One spine of vertebrae stands off to her right and carries a great leaning wheel of claw-shaped rim
+pieces and ten spokes: one is lost, one is splinted, and torn silk hangs between three pairs. A neck of the same vertebrae bends over
+the back-board into a comb of eight teeth, two of them turning spindles and six the pegs of the rack; the comb ends in
+the gland, five bone claws round a dark core with short rungs of light. Under it, at her left, a trough of split bone
+catches what drips. The thread runs trough, guide hook, spindles. A crank on the wheel drives a rod down to an armoured
+mass by her right foot. The cell before her is always free: that is where a Wright or a visitor stands.
+
+**The draw.** Two lines at the inner elbows lend 200 ml of her blood to the lines and the trough within a minute. The
+platelets are kept, everything else comes back, colder. What an hour of it does, at the hive's full pace:
+
+| | |
+|---|---|
+| her platelet deficit (`med.plt`) | +0.08 an hour; it stops at 0.35 (195 of 300) and asks nothing again until she is back under 0.30 |
+| silk | 0.667 of a bobbin (one in an hour and a half) for 13.3 ml of ichor |
+| the circuit | 200 ml lent, never spent: back in her within 15 s of any stop |
+
+The numbers of a stretch of time are worked out in one closed form (`Spinneret.course`), so an hour in one step, an hour
+in 1200 steps, and an hour out of the world on her index record all agree. Pace is the draw clamp times the power
+factor; the silk also follows the ichor in reach.
+
+**It stops by itself** at the platelet floor, at an open wound, at blood loss 0.1, at consciousness 0.7, in a dark deck,
+when her session is over or her body is failing. A Wright's hand is needed only after a stop somebody made.
+
+**Her will is in the thread.** A woman who jerks the lines makes the silk snarl: up to 40 % less of it, and the strand
+hangs slack where anyone can see it (`ten`). It costs her nothing extra in blood. Women who stand it out feed the hive;
+women who fight it make it repair slower.
+
+**Her mind.** What she does is weighed from what she is and what is near: watching the thread (curious women, while it turns), jerking the
+lines, talking low to the woman at the next wheel (the whirr covers it, less so with one of them close by), light-headedness as
+her platelets fall, despair. She notices a full bobbin, a chill as blood comes back, and the quiet when it stops.
+
+## What a player can do
+
+Only easing, freeing, taking and sabotage: nothing on the panel makes it draw harder.
+
+* **For her:** lower the spars (her arms rest), turn the draw clamp down (0.3 to 1; her stay does not grow), brake the
+  spindles (the strand in the air is lost, a tenth of a bobbin at most).
+* **Free her:** rinse and return, withdraw the lines, release the spars. Or spring the spars at once (the override):
+  the circuit still goes back into her.
+* **Take the bobbins** from the rack; the hive is short of them.
+* **Snarl the spool:** the bobbin and the rack are ruined, and nothing is drawn until a Wright threads it again.
+* **Seal the gland:** a scute on the comb's shoulder lights three glyphs in turn; throw the toggles in that order. A
+  wrong order only gels the trough. A sealed gland costs the hive one bloom to regrow, and then has a new order.
+
+## What the hive does
+
+Wrights thread, regrow and restart it at the trough, the wheel's rocker and the gland; Drones and Wrights take the
+bobbins from the end of the rack. Their hands work on the machine, never on her. With nobody near, a restart is done
+after three game hours, a repair or a collection after two, and only if a unit of the right caste lives. Silk mends the hive's faulted
+machines, so a hive short of silk stays broken longer.
 
 ## The row
 
@@ -63,7 +114,12 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `rest` | 0 | the spars lowered |
 | `clue` | 0 | the gland's order |
 
+The look (`cfg`): `sheen`, the thread's colour; `gland`, how bright the rungs are.
+
 Its files: `sentient/hollow/kspec/spinneret.py`, `sentient/hollow/dev_spinneret.py`,
 `sentient/hollow/klines/spinneret.py`, `web/js/hollow/kind_spinneret.js`, `web/js/hollow/pose_spinneret.js`,
 `tests/kinds/spinneret.py`. The design: plan.md WP-D4.2, controls.md 4.2.2, client_arch.md 6.14, integration.md 2.1-2.3
 (docs/factory-design/design/).
+
+Its checks: `python3 -B tests/test_hollow_kind.py --kind spinneret`. The pictures:
+`node tools/hollow_devices_gallery.mjs --kinds spinneret` and `node tools/hollow_people_gallery.mjs --only holds,standins`.

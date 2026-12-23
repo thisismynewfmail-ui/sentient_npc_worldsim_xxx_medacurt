@@ -98,7 +98,7 @@ THOUGHTS = {
 }
 
 PERSONA = ("You stand with your back against a curved board of bone, your forearms resting out and down on two long spars, in the Clot Spinneret. A "
-           "line in the crook of each elbow carries your blood to a glass trough below a great slow wheel; a gland above drips into it, something "
+           "line in the crook of each elbow carries your blood to a trough of split bone below a great slow wheel; a gland above drips into it, something "
            "in it sets, and two quick spindles draw it out into a rose-coloured thread while the rest comes back into your arms, cold. The thread "
            "is what would have closed your cuts. The hive ties its own machines together with it, and everything around you that was ever broken "
            "is bound up in somebody. It never takes so much that a cut of yours would not close. Your legs, your voice and your eyes are your "

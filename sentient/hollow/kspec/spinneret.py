@@ -74,5 +74,5 @@ ROW = dict(
     social={"adjacent": "row", "range": 4.0, "channel": "facing"},          # two rows face each other: whispers cross twice as well
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"harvest": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )

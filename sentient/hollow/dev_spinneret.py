@@ -1,6 +1,6 @@
 """The Clot Spinneret (docs/hollow-kinds/spinneret.md; controls.md 4.2.2, economy_minds.md R1-R8, client_arch.md 6.14).
 She stands with her back to a curved board of bone, her forearms on two spars held low and out.  A line in each inner
-elbow leads her blood to a glass trough, where what it would mend a wound with settles out; a gland over her head drips a
+elbow leads her blood to a trough of split bone, where what it would mend a wound with settles out; a gland over her head drips a
 broth of ichor into it, the settled part sets into a thread, and two spindles wind the thread into clot-silk.  The rest of
 her blood goes back.  Every repair the hive makes is tied with it.
 
