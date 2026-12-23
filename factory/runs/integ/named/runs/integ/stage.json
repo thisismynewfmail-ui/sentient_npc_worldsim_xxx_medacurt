@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "integ",
+   "title": "INTEG The integrator of the preview branch (coordinator package)",
+   "notes": true
+  }
+ },
+ "id": "integ",
+ "run": "wf_10feb818-667",
+ "started": "2026-12-23T12:53:37.524Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "ad3b1caf7c39cf601",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/integ",
+ "head": "a6a77a1dd6cfa17d23e96a10fc8d4eee27c99e43",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:14Z"
+}
