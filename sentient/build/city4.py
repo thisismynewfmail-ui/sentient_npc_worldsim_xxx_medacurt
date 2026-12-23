@@ -765,6 +765,20 @@ class TownPlanner4(TownPlanner3):
         pl["assigned"] = True
 
     # ------------------------------------------------------------------ rows wall to wall
+    def _assign_stores(self, plots, demand):
+        """Where androids are made and where they end stand first, in every city that has any: whatever else there is room for."""
+        if self.t.get("androids") and not self.ruined and self.type in ("city", "metropolis", "industrial") and self.tech >= 0.7:
+            for store, aid in (("android_factory", "android_body_shop"), ("android_recycler", "android_breaker")):
+                a = self.cat.get(aid) or CAT.ARCHETYPES.get(aid)
+                if a is None or any(p.get("store") == store for p in self.plots + plots):
+                    continue
+                pl = self._pick_plot(plots, "industrial", a.min_size[0], a.min_size[1])
+                if pl is None or not self._fits_lot(pl, a):
+                    pl = max((p for p in plots if not p.get("assigned") and not p.get("merged")), key=lambda p: min(p["front_w"] - 2 - a.min_size[0], p["front_d"] - 3 - a.min_size[1]), default=None)
+                if pl is not None and self._fits_lot(pl, a):
+                    self._take(pl, a, store=store, label=STORES[store]["label"], stations=list(STORES[store]["stations"]))
+        super()._assign_stores(plots, demand)
+
     def _pack(self):
         """Close up the rows of the dense quarters: houses move together, what is left over becomes a passage to the court or a
         broader house."""

@@ -668,7 +668,7 @@ def around(h):
         h.goto([o[0] + 0.5, o[1] + 0.05, o[2] + 0.5])
         h.tick(6.0)
         near = [n for n in mgr.active.values() if n.d.get("android")]
-        bins = [a for a in e["anchors"] if a.get("mk") in ("limb_bin", "limb_heap", "body_stand")]
+        bins = [a for a in e["anchors"] if a.get("mk") in ("limb_bin", "limb_heap", "body_stand") and s.world.get(*a["p"])]      # (those its stock runs to: works.py "amount")
         full = 0
         for a in bins:
             t = s.world.get_tile(*a["p"])

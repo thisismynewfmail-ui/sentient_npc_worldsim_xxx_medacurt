@@ -307,11 +307,17 @@ class UseProp(AtAnchor):
     label = "using something"
     group = "leisure"
 
+    d = 14.0
+    kit = None
+
+    @property
+    def verb(self):
+        return (self.kw.get("anchor") or {}).get("u")              # (also of one taken up again after a load: npcs._resume)
+
     def anchor_target(self, npc, ctx):
         a = self.kw.get("anchor")
         if a is None:
             return None
-        self.verb = a.get("u")
         u = USES.get(self.verb)
         b = ctx.world.get(*(int(v) for v in a["p"]))
         kd = B.BLOCKS[b].get("kit") if b else None
@@ -325,6 +331,10 @@ class UseProp(AtAnchor):
         w = ctx.world
         c = tuple(int(v) for v in self.a["p"])
         v = w.get_meta(*c) >> 2
+        if self.kit is None:
+            b = w.get(*c)
+            self.kit = B.BLOCKS[b].get("kit") if b else None
+        self.label = USES.get(self.verb, ("",))[0] or self.label
         if self.verb in ("drink", "eat"):
             npc.held = (K.DRINKS if self.verb == "drink" else K.FOODS)[min(v, (len(K.DRINKS) if self.verb == "drink" else len(K.FOODS)) - 1)][0]
         elif self.verb in ("read", "browse", "news"):
@@ -357,7 +367,7 @@ class UseProp(AtAnchor):
         b = w.get(*c)
         meta = w.get_meta(*c)
         by = ("npc", npc.id)
-        if self.verb in ("drink", "eat") and b == KID[self.kit]:
+        if self.verb in ("drink", "eat") and self.kit and b == KID[self.kit]:
             k = (K.DRINKS if self.verb == "drink" else K.FOODS)[meta >> 2][0]
             npc.body.consume((I.get(k) or {}).get("food"))
             under = w.get(c[0], c[1] - 1, c[2])
@@ -365,7 +375,7 @@ class UseProp(AtAnchor):
             st = w.get_meta(c[0], c[1] - 1, c[2]) >> 2 if kd and K.BY_KIND[kd]["vt"] == "style" else 0
             w.set(c[0], c[1], c[2], KID["cup_empty" if self.verb == "drink" else "dish_empty"], K.meta(meta & 3, st), by)
             ctx.s.interact.growth["%d,%d,%d" % c] = {"kind": "kit", "t": ctx.now(), "after": 700.0, "k": self.kit, "m": meta}
-        elif self.verb == "clear" and b == KID[self.kit]:
+        elif self.verb == "clear" and self.kit and b == KID[self.kit]:
             w.set(c[0], c[1], c[2], 0, 0, by)
         elif self.verb in ("brew", "brew_coffee", "tea"):
             npc.body.consume((I.get("tea" if self.verb != "brew_coffee" else "coffee") or {}).get("food"))

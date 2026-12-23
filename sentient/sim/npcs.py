@@ -579,6 +579,11 @@ class NPCManager:
         now and then during play - so nothing about them is ever older on disk than in the world."""
         n.d["loc"] = self._loc_of(n)
         n.d["ctx"] = self._context(n)
+        # (somebody whose place is partly inside something - an android in its dock, one leaning over a counter - stood there: activate)
+        if nav.embedded(self.s.world, n.pos):
+            n.d["emb"] = True
+        else:
+            n.d.pop("emb", None)
         n.to_json(full=False)
         sm = self.index.get(n.id)
         if sm is None:
@@ -814,6 +819,20 @@ class NPCManager:
             seen.add(nid)
             self.activate(nid)
 
+    def _in_fixture(self, d, pos):
+        """Does an android stand in what it belongs in - its dock, a display pod, a cradle - rather than stuck in a wall?"""
+        if not d.get("android"):
+            return False
+        if d.get("pod") or d["android"].get("carried"):
+            return True                                          # (in somebody's arms: wherever those are)
+        x, y, z = (int(math.floor(v)) for v in pos)
+        for dy in (0, 1, -1):
+            for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                v = self.s.world.get(x + dx, y + dy, z + dz)
+                if v and "android" in B.BLOCKS[v]["tags"]:
+                    return True
+        return False
+
     def activate(self, nid, at=None, ground=False):
         """Bring someone into the world: where they were when last seen (exactly), at `at`, or where their background
         life puts them - on the nearest safe place to stand (ground: only on the ground itself, never up a tree or in
@@ -860,7 +879,7 @@ class NPCManager:
         ctx = d.get("ctx") if exact else None
         resting = bool(ctx and (ctx.get("sleeping") or ctx.get("sitting")))
         # land on a safe standable cell - unless this is exactly where they stood (or lay) when last seen
-        if not exact or (not resting and nav.embedded(self.s.world, pos)):
+        if not exact or (not resting and nav.embedded(self.s.world, pos) and not (d.get("emb") and exact) and not self._in_fixture(d, pos)):
             cell = nav.nearest_standable(self.s.world, int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2])), 3,
                                          ground=ground)
             if cell:
