@@ -39,7 +39,7 @@ External splints and dressings only - nothing cuts, nothing is set into the body
 
 | | |
 |---|---|
-| block | 503 `hdev_arbour` "Mending Arbour", carpet, light 5 |
+| block | 581 `hdev_arbour` "Mending Arbour", carpet, light 5 |
 | decks, halls | 2: `recovery` |
 | tier | A |
 | places | 2, pose `arbour`, `healer`; not counted as room for captives |

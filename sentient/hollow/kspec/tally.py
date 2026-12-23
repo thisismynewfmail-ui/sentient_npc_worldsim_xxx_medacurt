@@ -7,7 +7,7 @@ ROW = dict(
              "she fares: green well, amber hungry or cold, red hurt or drained, violet asleep, dim out of reach.",
     alien=("Nyrouss-Esk", "the count that does not sleep"), gen=(2,), tier="A", module="dev_tally", hooks=("find",),
     deck=(1,), hall=("tally_room",),
-    block={"id": 486, "label": "Tally Spindle", "shape": "cube", "rgb": (70, 90, 80), "light": 7},
+    block={"id": 564, "label": "Tally Spindle", "shape": "cube", "rgb": (70, 90, 80), "light": 7},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.005, needs_power=True, shed=2,
     # the count itself (dev_tally.Tally.work reads the bands: an event, no rate), and the blank bands it buds

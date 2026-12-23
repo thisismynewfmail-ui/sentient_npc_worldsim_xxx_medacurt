@@ -6,7 +6,7 @@ ROW = dict(
     describe="A vat of cloudy fluid where a human face is grown for a Mask.",
     alien=None, gen=(1, 2), tier="old", module="dev_fixtures", hooks=("start", "finish"),
     deck=(1,), hall=("atelier",),
-    block={"id": 482, "label": "Skin Vat", "shape": "cube", "rgb": (120, 90, 80), "light": 7},
+    block={"id": 483, "label": "Skin Vat", "shape": "cube", "rgb": (120, 90, 80), "light": 7},
     slots=0, holds=False, capacity=False, pose="skinvat", crowned=False, care=False,
     draw=0.0, idle=0.01, needs_power=True, shed=1,
     # a face read by the Memory Loom (hive["faces"]) and a lumen cell grown into a Mask's face over a game day

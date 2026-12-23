@@ -8,7 +8,7 @@ ROW = dict(
              "ward's unrest, and when they quiver hard enough it breathes a pale haze that dulls fear.",
     alien=("Vohra-Iru", "the slow breath"), gen=(2,), tier="A", module="dev_censer", hooks=(),
     deck=(1,), hall=("shelf_s", "shelf_n", "pens_d1"),
-    block={"id": 488, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
+    block={"id": 566, "label": "Lull Censer", "shape": "cube", "rgb": (60, 50, 70), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.005, shed=2,
     # while it breathes; a charge of resin is four breaths

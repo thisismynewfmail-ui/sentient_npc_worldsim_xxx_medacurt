@@ -331,7 +331,7 @@ export class Admin {
       h('label', { style: { marginLeft: '10px' } }, god, ' God mode'),
       h('label', { style: { marginLeft: '10px' }, title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
       h('label', { style: { marginLeft: '10px' }, title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
-    if (d.sex === 'f' && (d.age ?? 0) >= 18 && d.alive !== false) {
+    if (d.sex === 'f' && !d.android && (d.age ?? 0) >= 18 && d.alive !== false) {
       // pregnancy (adult women): on/off and how far along; the belly, gait and the birth at term all follow
       const month = (f) => (f === null || f === undefined ? '' : 'month ' + Math.min(9, Math.floor(f * 9) + 1) + ' of 9');
       const preg = h('input', { type: 'checkbox', checked: d.preg !== null && d.preg !== undefined });
@@ -370,6 +370,7 @@ export class Admin {
     this.ufoRow = h('div', { class: 'adm-ufo' }, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, this.ufoBtn), this.ufoWhy);
     b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '8px' } },
       h('button', { class: 'btn small', onclick: () => send('heal') }, icon('heal'), 'Heal'), h('button', { class: 'btn small', onclick: () => send('teleport_player') }, icon('portal'), 'Bring to me'),
+      h('button', { class: 'btn small', title: 'They stay where they stand, facing you, for half a minute', onclick: () => send('hold_still', { secs: 30 }) }, icon('pause'), 'Hold still'),
       h('button', { class: 'btn small', onclick: () => { const e = g.entities.map.get(d.id); if (e && e.pos) this.focus.set(e.pos[0], e.pos[1] + 1, e.pos[2]); } }, icon('target'), 'Focus'),
       h('button', { class: 'btn small danger', onclick: async () => { if (await uiConfirm('Kill ' + d.name + '? They die, and the world goes on without them.', { title: 'Kill', ok: 'Kill', okIcon: 'skull', danger: true, icon: 'skull' })) send('kill'); } }, icon('skull'), 'Kill')));
     b.appendChild(this.ufoRow);
@@ -389,6 +390,17 @@ export class Admin {
     const b = clear(this.live);
     b.appendChild(h('div', { class: 'muted' }, `${titleCase(d.profession || '')} • ${d.town || ''} • ${d.activity || ''}`));
     const minor = (d.age ?? 30) < 18;
+    if (d.android && g.androids) {
+      // an android: its sockets (android/panel.js LimbBoard) - from here any part comes off or goes on, whoever and wherever it is
+      const A = d.android, op = (o) => g.link.send({ t: 'android_op', id: d.id, op: o, f6: 1 });
+      b.appendChild(h('h3', {}, 'Body (drag parts off and on; double-click takes one off)'));
+      b.appendChild(h('div', { class: 'muted' }, `${A.model} · ${A.label} · ${A.maker}, ${A.made} · No. ${A.serial}` + (A.keeps ? ` · keeps ${A.keeps.name}` : '')));
+      b.appendChild(g.androids.board(A, { f6: true }));
+      b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px' } }, h('button', { class: 'btn small', onclick: () => op('power') }, icon('power'), A.off ? 'Switch on' : 'Switch off'),
+        h('button', { class: 'btn small', onclick: () => op('mend') }, icon('heal'), 'Mend everything'), h('button', { class: 'btn small', onclick: () => op('charge') }, icon('spark'), 'Fill the cell'),
+        h('button', { class: 'btn small', onclick: () => op('window') }, icon('chat'), 'Talk / open its window')));
+      if ((A.pulls || []).length) b.appendChild(h('div', { class: 'muted', style: { marginTop: '4px' } }, 'What pulls at it: ' + A.pulls.map(([l, v, w]) => `${l} ${Math.round(v * 100)} (${w.join(', ')})`).join(' · ')));
+    }
     b.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
       h('button', { class: 'btn small', title: 'Everything they carry and everything they wear, straight into your pack', onclick: () => send('take_everything') }, icon('hand'), 'Take everything')));
     b.appendChild(h('h3', {}, minor ? 'Clothing (children\'s clothing can\'t be changed)' : 'Clothing (drag to or from your own; double-click to take off / put on; the hat slot shows or hides the hair under it)'));
