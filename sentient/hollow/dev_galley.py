@@ -310,7 +310,6 @@ class Galley(Kind):
         ah["pulse_t"] = round(now, 1)
         hurt = (0.25 + 0.3 * clamp(f_(cr.get("grip"), 0.85))) * (0.5 if s["pad"] else 1.0)
         cr["pulse"] = 1.0
-        ah["resist"] = 0.0                                # (her hands close before she can stop them; her will starts again from there)
         ache(n.body, "head", hurt)
         sense(n.body, "head", "pain", hurt, source=cr.get("by"))
         H.s.app.broadcast({"t": "fx", "kind": "hollow_pulse", "id": n.id})
