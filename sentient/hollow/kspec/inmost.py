@@ -26,12 +26,12 @@ ROW = dict(
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)), "stasis": False,
           "conscious_floor": 0.0, "posture": "reclined"},
     chores=[
-        {"job": "keep", "caste": ("keeper",), "when": [["dev.proc.unkept_h", ">=", 4.0], ["dev.proc.who", "==", 1]],
+        {"job": "keep", "caste": ("keeper",), "when": [["dev.proc.unkept_h", ">=", 4.0], ["dev.occ", ">=", 1]],
          "w": 0.7, "dur": 6.0, "anim": "work", "needs": {"gel": 0.2}, "fn": "keep", "unseen_h": 1.0, "claim": "dev",
          "ttl": 60.0},
         {"job": "bleed", "caste": ("wright",), "when": [["dev.st.bleed", ">=", 1]], "w": 0.95, "dur": 6.0, "anim": "work",
          "needs": {}, "fn": "close_main", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
-        {"job": "restart", "caste": ("wright",), "when": [["dev.proc.halt", "==", 1], ["dev.proc.who", "==", 1]],
+        {"job": "restart", "caste": ("wright",), "when": [["dev.proc.halt", "==", 1], ["dev.occ", ">=", 1]],
          "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 0.5, "claim": "dev",
          "ttl": 60.0},
     ],
@@ -69,5 +69,5 @@ ROW = dict(
     amb={"sight": True, "adds": ("bpm", "steady")},
     doctrine={"wants": {"choir": 1.3}, "gate": None},
     distressing=True,
-    live=True,
+    live=False,
 )

@@ -8,9 +8,13 @@ Hollow's own (the line `temper`).  When she hears the alarm and holds her calm o
     flow   -> 0.4 + 0.6 x calm x (1 - her fear) x how rested she is        (30 clock s)
     temper -> 0.2 + 0.4 x (her fear + the alarm) x (1 - 0.7 hold)          (120 clock s)
     empty:    flow 0.25 for 60 clock s after a handover, else 0.1 (cantor.heart_flow); temper falls to its rest
+    eased:    flow 0.25 and no cells while she is worn out (the row's stop) or her body is failing (the vital floor); her pulse,
+              her fear and her will are read all the while
 
 The two lines are this device's own numbers, kept in closed form in proc (`flow`, `temper`) and written to the ledger's lines after
 each settle: the settle knows neither her fear nor her will (needs.md).  A line a sabotage holds down is left where it is held.
+One long step is cut at every event that falls inside it (she comes, she is set down, the muscle takes up her beat, the main runs
+full again, a Keeper's visit): it ends where as many short ones do.
 
 A stop (she is lifted out with no handover arranged) goes through cantor.heart_stop: the hive freezes, stumbles, and the next woman
 is chosen through the full gate or not at all.  When she lies there the muscle does not take up her beat at once: a Wright braces it
@@ -48,7 +52,10 @@ FROTH_S = 8.0                           # an open air cock froths the main in th
 BLED_S = 2.0 * GH                       # and a bled main carries little for this long
 FOUND_S = 0.5 * GH                      # after a stop the muscle takes up a new pulse by itself in this long
 STOP_ALARM = 0.30                       # a stopped heart is heard by the whole hive
-KEEP_TO = 0.2                           # hunger and thirst after a Keeper's visit
+KEEP_TO, KEEP_H, KEEP_GEL = 0.2, 4.0, 0.2   # hunger and thirst after a Keeper's visit; due every so many game hours; its gel
+TIRED_ON, TIRED_OFF = 0.3, 0.35         # her energy at the row's stop, where the heart idles for her, and where it asks again
+WARM_LO, WARM_HI = 36.6, 36.9           # the chamber's dial: the hive's setting and its cap
+WARM_CALM = 0.003                       # what a fully warmed chamber takes off her fear, a share a clock second (stress: half of it)
 AWAY = {"fear": 0.3, "hr": 72.0}        # out of the world nobody sees her fear: a kept woman's
 UNSEEN = {"keep": 1.0, "bleed": 1.0}    # game hours until the hive's own do it with nobody near (the row's unseen_h)
 
@@ -57,9 +64,30 @@ def _toward(x, want, dtc, tau):
     return want + (x - want) * math.exp(-max(0.0, dtc) / tau)
 
 
-def _mean(x, want, dtc, tau):
-    """The mean over dtc of a value easing from x to want: a 1200 s step moves as much warmth as 1200 one-second steps."""
-    return want + (x - want) * tau / dtc * (1.0 - math.exp(-dtc / tau)) if dtc > 1e-9 else x
+def _flowed(x, want, dtc, tau, cap=None):
+    """(where a value easing from x to want is after dtc, its sum over dtc), never over `cap`: a 1200 s step moves as much
+    warmth as 1200 one-second steps."""
+    if cap is not None:
+        x = min(x, cap)
+        if want > cap:
+            t = tau * math.log(max(1.0, (want - x) / (want - cap)))       # (when it reaches the cap and stays there)
+            if t < dtc:
+                return cap, _flowed(x, want, t, tau)[1] + cap * (dtc - t)
+    y = _toward(x, want, dtc, tau)
+    return y, want * dtc + tau * (x - y)
+
+
+def _reading(pr):
+    """Her last reading as clean numbers, or None (nobody read yet, or a damaged record)."""
+    h = pr.get("her") if isinstance(pr, dict) else None
+    if not isinstance(h, dict):
+        return None
+    v = [f_(h.get(k), None) for k in ("fear", "rest", "hold", "hr")]
+    if None in v:
+        return None
+    easy = h.get("easy")
+    return {"fear": clamp(v[0]), "rest": clamp(v[1]), "hold": clamp(v[2]), "hr": clamp(v[3], 40.0, 140.0),
+            "easy": easy if easy in ("tired", "failing") else ""}
 
 
 def _given(name):
@@ -88,10 +116,10 @@ class Inmost(Kind):
         return [x - SEAT[1] * dx, y + SEAT[0], z - SEAT[1] * dz], math.atan2(dx, dz)
 
     # ------------------------------------------------------------------------------------------------ her, as it reads her
-    def _read(self, dev, fear, rest, hold, hr):
+    def _read(self, dev, fear, rest, hold, hr, easy=""):
         pr = dev.setdefault("proc", {})
         pr["her"] = {"fear": round(clamp(fear), 4), "rest": round(clamp(rest), 4), "hold": round(clamp(hold), 4),
-                     "hr": round(clamp(hr, 40.0, 140.0), 1)}
+                     "hr": round(clamp(hr, 40.0, 140.0), 1), "easy": easy}
         pr["who"] = 1
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
@@ -104,13 +132,22 @@ class Inmost(Kind):
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her pulse read, and what reaches her through it.  Nothing is done to her body."""
+        energy = f_(n.body.energy, 1.0)
+        was = (_reading(dev.get("proc")) or {}).get("easy")
+        tired = energy < (TIRED_OFF if was == "tired" else TIRED_ON)
         hold = KS.will(ah, "hold", HOLD_BG) if ah.get("hold") else 0.0
+        return self._listen(H, hive, dev, n, ah, dtc, now, hold, "tired" if tired else "")
+
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Her body is failing: the heart idles (wants) and makes nothing of her, and goes on reading her - a frightened woman's
+        pulse is never shown as a calm one's."""
+        hold = KS.will(ah, "hold", HOLD_BG) if ah.get("hold") else 0.0
+        return self._listen(H, hive, dev, n, ah, dtc, now, hold, "failing")
+
+    def _listen(self, H, hive, dev, n, ah, dtc, now, hold, easy):
         fear, strain = fear_of(n), f_(med_of(n).get("strain"))
-        self._read(dev, fear, n.body.energy * (1.0 - strain), hold, n.body.hr)
+        self._read(dev, fear, f_(n.body.energy, 1.0) * (1.0 - strain), hold, n.body.hr, easy)
         ah["fear_h"] = round(f_(ah.get("fear_h")) + dtc / GH, 4) if fear > FEAR_H else 0.0
-        warm = f_(P.dial(dev, "warm"), 36.6)
-        if warm > 36.6 + 1e-6 and n.body.temp < warm:                     # (a warmed chamber: toward it, never past it)
-            n.body.temp = min(warm, n.body.temp + 0.002 * dtc)
         ev = []
         if ah.get("came") == "handover":
             ah["came"] = ""
@@ -125,7 +162,7 @@ class Inmost(Kind):
         if fear >= FLUTTER_ON and not ah.get("fl_on"):
             ah["fl_on"] = True
             if every(ah, "flutter", now, GH):
-                why = "the alarm" if al >= ALARM_ON else "a bled main" if (dev.get("st") or {}).get("bleed") else "her own fear"
+                why = "the alarm" if al >= ALARM_ON else "her own fear"
                 H.devices.log(dev, "flutter", 1, why=why)
                 self._fx(H, dev, "shock")
         elif fear < FLUTTER_OFF:
@@ -136,97 +173,126 @@ class Inmost(Kind):
         self._read_away(dev, sm)
 
     def _read_away(self, dev, sm):
-        self._read(dev, AWAY["fear"], 1.0 - f_(sm_med(sm).get("strain")), KS.will(None, "hold", HOLD_BG), AWAY["hr"])
+        self._read(dev, AWAY["fear"], 1.0 - f_(sm_med(sm).get("strain")), KS.will(None, "hold", HOLD_BG), AWAY["hr"],
+                   "failing" if (sm or {}).get("failing") else "")
 
     def eco_units(self, hive, dev, res, occ):
-        """The conduit's cells come with the warmth that passes: 0.125 a game hour x flow."""
+        """The conduit's cells come with the warmth that passes: 0.125 a game hour x flow; none while it idles for her."""
         if res != "lumen":
             return None
-        return clamp(f_((dev.get("proc") or {}).get("flow"), STOP_FLOW)) if occ and ECO.running(dev) else 0.0
+        pr = dev.get("proc") or {}
+        her = _reading(pr)
+        idle = pr.get("halt") or (her or {}).get("easy") or all(isinstance(o, dict) and o.get("failing") for o in occ or ())
+        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW))
 
     # ------------------------------------------------------------------------------------------------------- the machine
     def wants(self, hive, dev, now):
         """(flow, temper) the heart is easing toward now."""
         pr = dev.get("proc") or {}
-        her = pr.get("her") if pr.get("who") else None
+        her = _reading(pr) if pr.get("who") else None
         al = clamp(f_(hive.get("alarm")))
         if not her or not ECO.running(dev):
             idle = CANTOR.heart_flow(hive, dev, now)
             return (STOP_FLOW if idle is None else idle), REST_TEMPER
         temper = REST_TEMPER + 0.4 * (her["fear"] + al) * (1.0 - HOLD_K * her["hold"])
-        if pr.get("halt"):
+        if pr.get("halt") or her["easy"]:
             return IDLE_FLOW, temper
         return 0.4 + 0.6 * ECO.level(hive, "calm", dev) * (1.0 - her["fear"]) * her["rest"], temper
 
-    def _gone(self, H, hive, dev, dtc, now):
-        """How much of a long step out of the world is left after the framework has set her down (HELD_BOUND past her end)."""
-        nid = next((x for x in dev.get("occ") or () if x), None)
-        if nid is None or nid in H.s.npcs.active or any(isinstance(m, dict) and m.get("id") == nid for m in hive.get("moves") or ()):
-            return 0.0
-        end = ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t")
-        return clamp(now - f_(end) - HELD_BOUND, 0.0, dtc) if end is not None else 0.0
+    def _stay(self, H, hive, dev, nid, t0, now):
+        """(when she came, when she is set down), both within the step t0..now: the framework opens the cuffs of a woman out of the
+        world HELD_BOUND past her end if nobody has fetched her."""
+        n = H.s.npcs.active.get(nid)
+        sm = H.s.npcs.index.get(nid) or {}
+        if n is not None:
+            came, end = f_((n.d.get("ahold") or {}).get("t"), t0), None
+        else:
+            end = f_((sm.get("taken") or {}).get("end_t"), None)
+            came = t0 if end is None else end - PM.INMOST_S                # (her session is a whole one, or she kept an earlier end)
+        if (dev.get("proc") or {}).get("nid") == nid:
+            came = t0
+        if end is None or any(isinstance(m, dict) and m.get("id") == nid for m in hive.get("moves") or ()):
+            return clamp(came, t0, now), now
+        return clamp(came, t0, now), clamp(end + HELD_BOUND, t0, now)
+
+    def _main_full(self, H, hive, dev, pr, st):
+        """When a bled or open main runs full again: the sap has settled, or a Wright nobody sees has shut the cock."""
+        t = f_(pr.get("bled_until"), -1e18) if st.get("bleed") == 2 else math.inf
+        if st.get("bleed") and unseen(H, dev) and has_caste(H, hive, "wright"):
+            t = min(t, f_(pr.get("cock_t"), -1e18) + UNSEEN["bleed"] * GH)
+        return t
 
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
-        there = any(dev.get("occ") or ())
-        pr["who"] = 1 if there else 0
-        if not there:
+        nid = next((x for x in dev.get("occ") or () if x), None)
+        v2, on, t0 = ECO.is_v2(hive), ECO.running(dev), now - max(0.0, f_(dtc))
+        flow, temper = clamp(f_(pr.get("flow"), STOP_FLOW)), clamp(f_(pr.get("temper"), REST_TEMPER))
+        pr["who"] = 1 if nid else 0
+        came, gone = self._stay(H, hive, dev, nid, t0, now) if nid else (now, now)
+        if nid is None:
             pr.pop("her", None)
+            pr.pop("nid", None)
+            pr.pop("halt_t", None)
             pr["unkept_h"] = 0.0
         else:
-            pr["unkept_h"] = round(f_(pr.get("unkept_h")) + dtc / GH, 6)
-            if not pr.get("her"):                                         # (carried in out of the world, not read yet)
-                nid = next(x for x in dev["occ"] if x)
+            pr["nid"] = nid
+            pr["unkept_h"] = f_(pr.get("unkept_h"))
+            if pr.get("halt"):
+                pr["halt_t"] = round(f_(pr.get("halt_t"), came), 1)       # (from when she lay down, not from the end of this step)
+            if _reading(pr) is None:                                      # (carried in out of the world, not read yet)
                 self._read_away(dev, H.s.npcs.index.get(nid))
-        want_f, want_t = self.wants(hive, dev, now)
-        flow = f_(pr.get("flow"), STOP_FLOW)
-        temper = f_(pr.get("temper"), REST_TEMPER)
-        here = dtc - self._gone(H, hive, dev, dtc, now) if there else dtc
-        mean = _mean(flow, want_f, here, FLOW_TAU)
-        flow, temper = _toward(flow, want_f, here, FLOW_TAU), _toward(temper, want_t, here, TEMPER_TAU)
-        if here < dtc:                                                    # (she is set down inside this step: it stops then)
-            flow = _toward(flow, STOP_FLOW, dtc - here, FLOW_TAU)
-            temper = _toward(temper, REST_TEMPER, dtc - here, TEMPER_TAU)
-        if ECO.is_v2(hive):
-            L = hive["eco"]["line"]
-            held = [x for x in ECO._live_holds(hive["eco"], now) if x.get("line") == "flow"]
-            if held:
-                flow = min(flow, ECO.level(hive, "flow"))
-                mean = min(mean, flow)
-            L["flow"], L["temper"] = round(clamp(flow), 6), round(clamp(temper), 6)
-            if there and ECO.running(dev) and not pr.get("halt"):
-                q = KS.field(self.kind, "makes", 2)["lumen"] * ECO.rate(hive, dev) * clamp(mean) * here / GH
-                if q > 0:
-                    LG.put(hive, "lumen", q, dev)
-        pr["flow"], pr["temper"] = flow, temper
-        self._own_hands(H, hive, dev, pr, st, now)
-        self._show(hive, dev, pr, st, there, now)
-        return shown(dev, KS.field(self.kind, "st", 2))
-
-    def _own_hands(self, H, hive, dev, pr, st, now):
-        """What the hive's own do when nobody is near to see it, and what heals by itself."""
-        if pr.get("halt") and pr.get("who"):
-            t0 = pr.setdefault("halt_t", round(now, 1))
-            if now - t0 >= FOUND_S:
+        kept = nid is not None and unseen(H, dev) and has_caste(H, hive, "keeper")
+        cells, t, full = 0.0, t0, KEEP_H + UNSEEN["keep"]
+        while True:
+            # what has come due by now ...
+            if nid and pr.get("halt") and t >= pr["halt_t"] + FOUND_S - 1e-6:
                 self.restart(H, hive, dev, "hive", push=False)            # (the muscle finds her pulse by itself)
-        elif not pr.get("who"):
-            pr.pop("halt_t", None)
-        if st.get("bleed") == 2 and now >= f_(pr.get("bled_until")):
-            self.close_main(H, hive, dev, "hive")                         # (the sap has settled)
-        elif st.get("bleed") and unseen(H, dev) and has_caste(H, hive, "wright") \
-                and now - f_(pr.get("cock_t"), now) >= UNSEEN["bleed"] * GH:
-            self.close_main(H, hive, dev, "hive")
-        if pr.get("who") and f_(pr.get("unkept_h")) >= 4.0 + UNSEEN["keep"] and unseen(H, dev) and has_caste(H, hive, "keeper") \
-                and ECO.stock_of(hive, "gel") >= 0.2:
-            if self.keep(H, hive, dev, "hive"):
-                ECO.draw(hive, "gel", 0.2)
+            if st.get("bleed") and t >= self._main_full(H, hive, dev, pr, st) - 1e-6:
+                self.close_main(H, hive, dev, "hive")
+            if kept and pr["unkept_h"] >= full - 1e-6 and ECO.stock_of(hive, "gel") >= KEEP_GEL and self.keep(H, hive, dev, "hive"):
+                ECO.draw(hive, "gel", KEEP_GEL)
+            if t >= now - 1e-9:
+                break
+            # ... then an even stretch, to whatever comes due next
+            here = nid is not None and came - 1e-6 <= t < gone - 1e-6
+            holds = [x for x in ECO._live_holds(hive["eco"], t) if x.get("line") == "flow"] if v2 else []
+            cuts = [came, gone, self._main_full(H, hive, dev, pr, st)] + [f_(x.get("until"), now) for x in holds]
+            if here and pr.get("halt"):
+                cuts.append(pr["halt_t"] + FOUND_S)
+            if here and kept:
+                cuts.append(t + (full - pr["unkept_h"]) * GH)
+            if nid is None:
+                cuts.append(f_(pr.get("handover_t"), -1e18) + CANTOR.HANDOVER_S)
+            b = min([now] + [c for c in cuts if t + 1e-6 < c < now])
+            if here:
+                want_f, want_t = self.wants(hive, dev, now)
+            else:                                                         # (before she came, or after she was set down)
+                idle = CANTOR.heart_flow(hive, dev, b) if nid is None else None
+                want_f, want_t = STOP_FLOW if idle is None else idle, REST_TEMPER
+            caps = [f_(x.get("floor"), 1.0) for x in holds] + ([ECO.SAB_FLOOR["flow"]] if st.get("bleed") == 2 else [])
+            flow, moved = _flowed(flow, want_f, b - t, FLOW_TAU, min(caps) if caps else None)
+            temper = _toward(temper, want_t, b - t, TEMPER_TAU)
+            if here:
+                pr["unkept_h"] = round(pr["unkept_h"] + (b - t) / GH, 6)
+                if on and not pr.get("halt") and not (_reading(pr) or {}).get("easy"):
+                    cells += moved
+            t = b
+        if v2:
+            L = hive["eco"]["line"]
+            L["flow"], L["temper"] = round(clamp(flow), 6), round(clamp(temper), 6)
+            q = KS.field(self.kind, "makes", 2)["lumen"] * ECO.rate(hive, dev) * cells / GH
+            if q > 0:
+                LG.put(hive, "lumen", q, dev)
+        pr["flow"], pr["temper"] = flow, temper
+        self._show(hive, dev, pr, st, nid is not None, now)
+        return shown(dev, KS.field(self.kind, "st", 2))
 
     def _show(self, hive, dev, pr, st, there, now):
         idle = CANTOR.heart_flow(hive, dev, now)
         ho = not there and idle is not None and idle > STOP_FLOW
         st["ho"] = 1 if ho or (there and pr.get("halt")) else 0
         st["stop"] = 0 if there or ho else 1
-        her = pr.get("her")
+        her = _reading(pr)
         hr = her["hr"] if there and her and not pr.get("halt") else IDLE_BPM
         st["bpm"] = int(2 * round(clamp(hr, 40.0, 140.0) / 2.0))
         fl = ECO.level(hive, "flow") if ECO.is_v2(hive) else pr["flow"]
@@ -235,7 +301,7 @@ class Inmost(Kind):
     def amb(self, H, hive, dev, rec, now):
         """The beat in the walls (economy_minds.md 7.5): 0 none, 1 slow, 2 calm, 3 quick, 4 racing; steady 0..1.  Every deck
         hears it (a kind is asked for its own deck's record alone, so the other two are written here)."""
-        st, her = dev.get("st") or {}, (dev.get("proc") or {}).get("her") or {}
+        st, her = dev.get("st") or {}, _reading(dev.get("proc")) or {}
         b = f_(st.get("bpm"), IDLE_BPM)
         band = 0 if st.get("stop") else 1 if b < CALM_LO else 2 if b <= CALM_HI else 3 if b <= 115 else 4
         steady = 0.0 if st.get("stop") else round(1.0 - 0.8 * f_(her.get("fear")), 2)
@@ -251,18 +317,23 @@ class Inmost(Kind):
         fx(H, {"t": "fx", "kind": "hollow_heart", "pos": pos, "what": what}, pos)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        """Every way out.  A departure the Cantor arranged is a handover; any other stops the heart."""
+        """Every way out.  Only the hive's own carrying of a woman the Cantor ordered away is a handover.  Its order stands for as
+        long as a Keeper walks to her: if anyone or anything else takes her first, the heart stops, whatever was arranged."""
         now, pr = H.now(), dev.setdefault("proc", {})
         pr["who"] = 0
         pr.pop("her", None)
         pr["unkept_h"] = 0.0
         if not ECO.is_v2(hive):
             return
-        if (CANTOR._cs(hive)["heart"].get(dev.get("id")) or {}).get("released"):
+        pr.pop("nid", None)
+        rec = CANTOR._cs(hive)["heart"].get(dev.get("id")) or {}
+        if rec.get("released") and how == "transfer":
             CANTOR.heart_released(hive, dev, nid, now)
             dev.setdefault("st", {}).update(ho=1, stop=0, bpm=int(IDLE_BPM))
             self._fx(H, dev, "handover")
-        elif CANTOR.heart_stop(H, hive, dev, nid, "cut", now):
+            return
+        rec.pop("released", None)
+        if CANTOR.heart_stop(H, hive, dev, nid, "cut", now):
             pr["halt"] = 1
             pr.pop("halt_t", None)
             dev.setdefault("st", {}).update(ho=0, stop=1, bpm=int(IDLE_BPM))
@@ -277,7 +348,8 @@ class Inmost(Kind):
     def restart(self, H, hive, dev, by=None, push=True):
         """A Wright braced against the console's horns: the muscle takes up her beat.  Never a player's hand."""
         pr = dev.setdefault("proc", {})
-        if not hive_hand(H, hive, by) or dev.get("broken") or not pr.get("who") or not (pr.get("halt") or not ECO.running(dev)):
+        if not hive_hand(H, hive, by) or dev.get("broken") or not any(dev.get("occ") or ()) \
+                or not (pr.get("halt") or not ECO.running(dev)):
             return False
         pr.pop("halt", None)
         pr.pop("halt_t", None)
@@ -316,20 +388,24 @@ class Inmost(Kind):
 
     # ------------------------------------------------------------------------------------------------------------ her mind
     def scores(self, c, d, cm, now):
-        """The calm the hive wants of her, and what else she may do with it."""
-        hear = f_((c.get("amb") or {}).get("alarm")) >= ALARM_ON
+        """The calm the hive wants of her, and what else she may do with it.  Holding on against the alarm takes an alarm: in a quiet
+        hive there is nothing to hold down, and she rests, listens, drifts."""
+        hear = bool(cm.get("inmost_al")) or f_((c.get("amb") or {}).get("alarm")) >= ALARM_ON
         night = 0.15 if c.get("night") else 0.0
         return {"rest": 0.45 + 0.35 * c["calm"] + 0.2 * c["selfc"] - 0.7 * c["F"] - 0.3 * c["Ag"],
-                # (with the alarm in the walls she sets herself to it; a strong will does, now and then, of itself)
-                "hold": (0.55 if hear else 0.22) + 0.6 * d["resist"] + 0.55 * c["will"] - 0.4 * c["F"],
+                "hold": 0.55 + 0.6 * d["resist"] + 0.55 * c["will"] - 0.4 * c["F"] if hear else -1.0,
                 "flutter": 0.9 * d["panic"] + 0.35 * c["F"] + 0.3 * clamp(1.0 - c["held_d"] / GH),        # (the first hour, it races)
                 "drift": 0.6 * c["tired"] + night + 0.2 * d["numb"] - 0.5 * c["F"] - (0.3 if hear else 0.0),
                 "listen": 0.25 + 0.4 * c["curious"] + 0.25 * c["intellectual"] + 0.2 * c["Cu"] - 0.35 * c["F"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        warm = clamp((f_(P.dial(c["dev"], "warm") if isinstance(c.get("dev"), dict) else None, 36.6) - 36.6) / 0.3)
-        if warm > 0:
-            n.mind.approach("fear", 0.15, 0.004 * warm, None, "it is warmer in here than it was", None, now)
+        cm["inmost_al"] = bool(ah.get("al_on"))                           # (what the cuffs bring her: scores has no hold record)
+        dev = H.devices.get(ah.get("dev"))[1]
+        warm = clamp((f_(P.dial(dev, "warm"), WARM_LO) - WARM_LO) / (WARM_HI - WARM_LO)) if dev else 0.0
+        if warm > 0:                                                      # (a warm place to lie: it only ever takes fear away)
+            k = math.exp(-WARM_CALM * warm * max(0.0, f_(dt)))
+            n.mind.emotions["fear"] = f_(n.mind.emotions.get("fear")) * k
+            n.mind.stress = f_(n.mind.stress) * math.sqrt(k)
         if c["held_d"] > 6.0 * GH:
             n.mind.approach("boredom", 0.3, 0.006, None, "the same beat, hour after hour, and it is mine", None, now)
 
@@ -346,11 +422,12 @@ class Inmost(Kind):
 
     def lamp(self, H, hive, dev):
         st = dev.get("st") or {}
-        return "stilled" if st.get("stop") else "idling" if st.get("ho") else "frothing" if st.get("bleed") else None
+        easy = (_reading(dev.get("proc")) or {}).get("easy")
+        return "stilled" if st.get("stop") else "idling" if st.get("ho") or easy == "tired" else "frothing" if st.get("bleed") else None
 
     def vals(self, H, hive, dev, slot, n, sm):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
-        there, her = any(dev.get("occ") or ()), pr.get("her") or {}
+        there, her = any(dev.get("occ") or ()), _reading(pr) or {}
         L = hive["eco"]["line"] if ECO.is_v2(hive) else ECO.LINE0
         flow, temper = f_(L.get("flow")), f_(L.get("temper"))
         heat = [clamp(f_(x)) for x in (L["heat"] if isinstance(L.get("heat"), list) else [f_(L.get("heat"))] * 3)]
@@ -362,6 +439,8 @@ class Inmost(Kind):
         given = clamp(flow / 0.6)
         said = ("Nothing beats here. The hive's lamps keep its wards warm." if st.get("stop") else
                 "It beats by itself, slowly, and waits for a pulse." if st.get("ho") else
+                "Her body is failing. It asks nothing of her now, and idles." if her.get("easy") == "failing" else
+                "She is worn out. It idles for her, and wants a rested woman." if her.get("easy") else
                 "It beats when she does." if bpm <= CALM_HI else "Her heart is racing, and the whole hive hears it.")
         fear, rest, hold = f_(her.get("fear")), f_(her.get("rest"), 1.0), f_(her.get("hold"))
         tapped = now - f_(pr.get("tap_t"), -1e18) < DAY
@@ -372,7 +451,7 @@ class Inmost(Kind):
         ah = (n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}
         t0 = ah.get("t")
         return {
-            "there": there, "bleed": st.get("bleed", 0), "froth": round(froth, 2), "tapped": tapped, "cell": cell,
+            "there": there, "bleed": int(clamp(f_(st.get("bleed")), 0, 2)), "froth": round(froth, 2), "tapped": tapped, "cell": cell,
             "head": [round(flow, 2), round(temper, 2)],
             "wave": {"hz": round(bpm / 60.0, 2) if beat else 0.0, "amp": round(0.35 + 0.5 * flow, 2) if beat else 0.0, "ph0": 0.0},
             "bpm": "%d a minute" % bpm if beat else "none",
@@ -381,8 +460,10 @@ class Inmost(Kind):
             "w_calm": round(ECO.level(hive, "calm", dev), 2), "w_nofear": round(1.0 - fear, 2) if her else None,
             "w_rest": round(rest, 2) if her else None,
             "hold": round(hold, 2),
-            "holds": "none in the chamber" if not there else "She is keeping her breath slow against the alarm." if hold > 0.4 else
-                     "Her pulse goes where her feelings go.",
+            "holds": "Nobody lies here." if not there else
+                     "No alarm: there is nothing for her to hold down." if f_(hive.get("alarm")) < ALARM_OFF else
+                     "She is keeping her breath slow against the alarm." if hold > 0.4 else
+                     "The alarm is in her wrists, and her pulse goes with it.",
             "word": said,
             "main": {"e": {"lift": round(given, 2), "d1": round(heat[0] * given, 2), "d2": round(heat[1] * given, 2),
                            "d3": round(heat[2] * given, 2), "pulse": round(clamp(bpm / 100.0), 2) if there else 0.0, "cells": round(0.5 * flow, 2)},
@@ -395,9 +476,10 @@ class Inmost(Kind):
             "lead": "a full gate: rested, fed, warm, steady, two days held",
             "left": T.held_words(left) if left > 0 else "it runs full",
             "main_s": "bled" if st.get("bleed") == 2 else "frothing" if st.get("bleed") else "full",
-            "taken": "waiting for the muscle to take up her beat" if there and pr.get("halt") else "in step with her" if there else "nobody lies here",
-            "cost": "Lift her out and the heart stops: the Hollow freeze for a few breaths, then stumble for an hour. The wards go over to "
-                    "lamps. Nobody else is laid here before she is rested, fed, warm and steady.",
+            "taken": "nobody lies here" if not there else "waiting for the muscle to take up her beat" if pr.get("halt") else
+                     "idling, and only listening to her" if her.get("easy") else "in step with her",
+            "cost": "The heart stops with her: the Hollow freeze for a few breaths, then stumble for an hour. The wards go over to lamps.",
+            "after": "Nobody is laid here in her place until one is rested, fed, warm and steady.",
             "held_h": round(max(0.0, now - f_(t0, now)) / GH, 2) if there and t0 is not None else None}
 
     def do_cock(self, H, hive, dev, slot, arg, by, conn):
@@ -424,13 +506,14 @@ class Inmost(Kind):
                             marks=[(55, "calm from", 0), (90, "calm to", 0)]),
                     W.readout("cuffs", "At the cuffs", rows=[("bpm", "Pulse", "fn:bpm"), ("band", "It is", "fn:band"), ("in", "The heart is", "fn:taken")])]),
                 W.section("moves", "What moves the heart", [
-                    W.bars("why", "Of her and round her", items=[("calm", "The deck's calm", "fn:w_calm"), ("nofear", "Without fear", "fn:w_nofear"), ("rest", "Rested", "fn:w_rest")],
-                           tip="The three multiplied give the flow above its floor of 0.4."),
+                    W.bars("why", "Of her and round her", items=[("calm", "Calm", "fn:w_calm"), ("nofear", "No fear", "fn:w_nofear"), ("rest", "Rested", "fn:w_rest")],
+                           tip="The deck's calm, how far she is from fear, how rested she is: the three multiplied give the flow above its floor of 0.4."),
                     W.meter("hold", "Holding the calm", src="fn:hold", lo=0, hi=1, tip="Hers alone to do: it keeps the hive's temper down when the alarm goes."),
                     W.note("holds", "Her will", src="fn:holds")]),
                 W.readout("temper", "Temper", rows=[("hears", "Their ears", "fn:hears"), ("decide", "Their wits", "fn:decide")]),
                 W.meter("session", "Session", src="fn:held_h", lo=0, hi=12, dec=1, unit="h", marks=[(11, "the next is chosen", 1), (12, "handover", 1)], scope="slot"),
-                W.dial("warm"), W.phrases("speak"), W.note("cost", "If you lift her out", src="fn:cost")],
+                W.dial("warm"), W.phrases("speak"), W.note("cost", "If you lift her out", src="fn:cost"),
+                W.note("after", "And after her", src="fn:after")],
             "machine": [
                 W.flow("main", "The heat main", src="fn:main",
                        nodes=[{"id": "eng", "label": "Engine halls", "x": 0.0, "y": 0.75, "kind": "bone"}, {"id": "heart", "label": "Heart", "x": 0.42, "y": 0.5, "kind": "gland"},
@@ -451,8 +534,8 @@ class Inmost(Kind):
                         marks=[(0.2, "its rest", 0)]),
                 W.curve("tahead", "Temper, if nothing changes", src="fn:tahead", xhi=8, yhi=1, xunit="quarter hours"),
                 W.readout("care", "Kept for the hive's sake", rows=[("k", "Last water and gel", "fn:kept"), ("g", "The next heart", "fn:lead")])]},
-        dials=[Dial("warm", "Warm the chamber", unit="C", hive=36.6, lim=36.9, step=0.1, dir=1, effect="the chamber warms her toward this",
-                    tip="A little warmth eases her fear, and with it the beat. Up only.")],
+        dials=[Dial("warm", "Warm the chamber", unit="C", hive=WARM_LO, lim=WARM_HI, step=0.1, dir=1, effect="her fear ebbs a little sooner",
+                    tip="A warmer chamber to lie in: her fear and her stress ebb a little sooner, and the beat with them. Up only.")],
         verbs=[
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("breathe", "hold", "name", "help"), cd=60.0, cap_gh=6,
                  when=lambda c: "Nobody lies here." if c.nid is None else None if c.n is not None else "She is beyond your sight."),

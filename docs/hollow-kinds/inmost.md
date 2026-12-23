@@ -26,15 +26,18 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 * **Flow** eases (30 s) toward `0.4 + 0.6 x the deck's calm x (1 - her fear) x how rested she is`.
 * **Temper** eases (120 s) toward `0.2 + 0.4 x (her fear + the alarm) x (1 - 0.7 x her hold)`. Sentinels hear at
   `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
-* Both are in closed form, so a long step out of the world equals many short ones, also where her stay ends inside it.
+* Both are in closed form, and a long step out of the world is cut at whatever falls due inside it (she comes, she is set
+  down, the muscle takes up her beat, the main runs full, a Keeper's visit), so it equals many short ones.
 * Its conduit gives light cells: 0.125 a game hour at full flow, one kept in the tray.
+* **It idles for her** at flow 0.25, and gives no cells, while she is worn out (energy under 0.3, until 0.35) or her body
+  is failing. It goes on reading her: the beat, the temper and the panel stay true to her.
 
 ## Her stay
 
 * **In:** only through the full gate: rested, fed, warm, nerve 0.5 or more, held two days.
 * **Session:** at most 12 game hours, or until the Cantor hands her over. Two game hours of high fear also ask for it.
-* **A handover:** the muscle beats alone at 40 a minute for 60 s and flow stays at 0.25 until the next woman is in.
-* **Lifted out by anyone else:** the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths and then decide
+* **A handover:** the muscle beats alone at 40 a minute for 60 s and flow eases toward 0.25, until the next woman is in.
+* **Taken out by anyone or anything else**, also while a Keeper is on the way to her: the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths and then decide
   more slowly (x1.2) for a game hour, and the alarm rises. No captive is touched by it. The comfort lamps warm the
   wards. Nobody is laid here "at once": the next woman passes the same gate.
 * **After a stop** a Wright braces the muscle, or in half a game hour it takes up the new pulse by itself.
@@ -60,18 +63,18 @@ A unit's hand works at these points of the machine, never on her.
 | `speak` | care | four phrases; she hears a person's voice and is less afraid |
 | `cut` | release | "Lift her out of the heart", a 3 s hold: the heart stops with her |
 | `free` | release | the framework's way out, the same and at the same cost |
-| `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: no flow for 2 game hours |
+| `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: flow 0.2 at most for 2 game hours, or until a Wright mends it |
 | `tap` | loot | one light cell from the conduit, once a day |
-| dial `warm` | care | the chamber 36.6 to 36.9 C, up only |
+| dial `warm` | care | the chamber 36.6 to 36.9 C, up only: her fear and her stress ebb a little sooner |
 
-Looks: the artery glow, how strongly it beats, and three presets (Hive, Deep, Quiet). There is no lock.
+Looks: the artery glow, how loud its beat is, and three presets (Hive, Deep, Quiet). There is no lock.
 
 ## Her mind
 
 | mode | reads as | she |
 |---|---|---|
 | `rest` | calm | lies still and lets it follow her |
-| `hold` | resisting | keeps her breath slow on purpose; the only will flag, and what it keeps off the temper is on the panel |
+| `hold` | resisting | only with the alarm in her wrists: keeps her breath slow on purpose; the only will flag, and what it keeps off the temper is on the panel |
 | `flutter` | urgent | hears her own fear come back from the walls |
 | `drift` | quiet | half asleep to the beat |
 | `listen` | calm | works out what it does after she does something |
