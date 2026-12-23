@@ -3,6 +3,8 @@
 --write: F/runs/<id>/stage.json for each: {"have": {...}} is what fp_packages.js (v4) takes to go on right there, "run" the workflow run (resumeFromRunId while this session's container lives), "head" and "uncommitted" the branch.
 Written on every backup pass (backup_wip.sh, push_pkg.sh, carrier.sh), so that GitHub always knows it.  Works on every machine of the farm."""
 import glob, json, os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cloud")); sys.dont_write_bytecode = True
+from who import mine
 S = os.environ.get("S", "/tmp/claude-0/s/700943689241/scratchpad"); F = S + "/factory"; R = os.environ.get("REPO", "/home/user/sentient_npc_worldsim_xxx_medacurt")
 LAB = re.compile(r"^(build|verify|repair|re-verify|fix|check fix)(\d*) (\S+)(?: (\S+))?$")
 def git(*a):
@@ -48,9 +50,16 @@ def runs():
             if not x[5]: x[5], x[6] = written(d, x[4], x[2], x[0], x[1], x[3], post)
         if st: out.append((first_time(d, ev), os.path.basename(d), [tuple(x) for x in st], post, d))
     return sorted(out, key=lambda r: r[:2])
+def begun_with(i, t):
+    """the stages that were finished before this run: the earlier run's on this machine, else what the run was launched with (resume_args.json)"""
+    if i in t: return t[i]["have"]
+    try: return next(q for q in (lambda a: a.get("packages") or a.get("items") or [])(json.load(open(f"{F}/runs/{i}/resume_args.json"))) if q["id"] == i).get("have") or {}
+    except Exception: return {}
 def post_have(evs):
     """the same for post_reverify.js: re-verify (rv) -> fix (fx) -> check fix"""
     h = {}
+    if any(e[0] in ("fix", "check fix") for e in evs): h["rv"] = "FAIL"          # (a fix runs only after a verdict with findings; a run may begin there)
+    if any(e[0] == "check fix" for e in evs): h["fx"] = True
     for s, _, _, _, _, d, v in evs:
         if s == "re-verify" and d: h["rv"] = v
         if s == "fix" and d: h["fx"] = True
@@ -78,7 +87,7 @@ def last_steps(d, agents, n=40):
         out.append(f"## agent {a}\n\n" + "\n".join("- " + re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]+", "<address>", q) for q in steps[-n:]))
     return "\n\n".join(out)
 def full(n): return [{"repair": True, "verdict": "FAIL"} for _ in range(n)]
-def have_of(evs):
+def have_of(evs, before):
     """what is finished before the stage that runs (or after the last finished one), and the running stage's name"""
     stage, n, _, lens, _, done, v = evs[-1]
     if stage == "build": return ({"build": True}, "verify") if done else ({}, "build")
@@ -86,6 +95,8 @@ def have_of(evs):
         ls = {}
         for s, _, _, l, _, d, w in evs:
             if s == "verify": ls[l or ""] = w if d else None
+        if not any(s[0] == "build" for s in evs):                                       # (begun after a stop: the other checker's verdict is from before)
+            for l, w in (before.get("lens") or {}).items(): ls.setdefault(l, w)
         if all(ls.values()): return {"build": True, "verdict": "FAIL" if "FAIL" in ls.values() else "PASS"}, "repair"
         h = {"build": True}
         if any(ls.values()): h["lens"] = {k: w for k, w in ls.items() if w and k}
@@ -107,7 +118,7 @@ def table():
         a = a if isinstance(a, dict) else {}
         for i in {s[2] for s in st}:
             evs = [s for s in st if s[2] == i]
-            h, now = post_have(evs) if post else have_of(evs)
+            h, now = post_have(evs) if post else have_of(evs, begun_with(i, t))
             launch = next(({"script": "post_reverify.js" if post else "fp_packages.js", "base": a.get("base"), "item": {k: v for k, v in q.items() if k not in ("have", "resume")}} for q in (a.get("packages") or a.get("items") or []) if q.get("id") == i), None)
             if launch is None and i in t: launch = t[i].get("launch")
             t[i] = {"dir": d, "launch": launch, "id": i, "run": run, "started": when, "now": now, "have": h, "agents": [[s[0] + (str(s[1]) if s[1] else ""), s[3], s[4], "done" if s[5] else "open", s[6]] for s in evs], "post": post}
@@ -115,7 +126,7 @@ def table():
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]; t = table()
     for i, d in sorted(t.items()):
-        if a and i not in a: continue
+        if (a and i not in a) or (not a and not mine(i)): continue
         where = d.pop("dir"); b = f"fp/{i}-r2" if d["post"] and git("rev-parse", "-q", "--verify", f"fp/{i}-r2") else f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"
         d["branch"] = b; d["head"] = git("rev-parse", "-q", "--verify", b)
         d["uncommitted"] = len([l for l in subprocess.run(["git", "-C", w, "status", "--porcelain"], capture_output=True, text=True, timeout=60).stdout.splitlines() if ".pyc" not in l]) if os.path.isdir(w) else 0

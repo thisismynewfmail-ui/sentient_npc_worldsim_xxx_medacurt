@@ -28,7 +28,7 @@ for i in $EXTRA; do                       # packages that travel in the carrier:
 done
 for i in $OWN $EXTRA; do                  # reports: this machine's own, saved with the package; a file that is newer here stays
   d=$F/runs/$i; mkdir -p "$d"; t=refs/remotes/wip/$i-notes; case " $OWN " in *" $i "*) ;; *) t=refs/remotes/wip/farm-$N;; esac
-  if [ $fresh = 1 ] || [ ! -f "$d/stage.json" ]; then git archive "$t" "factory/runs/$i" 2>/dev/null | tar -x --strip-components=3 -C "$d" && echo "$i: reports back from GitHub"; fi
+  if { [ $fresh = 1 ] || [ ! -f "$d/stage.json" ]; } && git cat-file -e "$t:factory/runs/$i" 2>/dev/null; then rm -f "$d"/{stage.json,last_steps.md,uncommitted.patch,uncommitted_base.txt}; git archive "$t" "factory/runs/$i" 2>/dev/null | tar -x --strip-components=3 -C "$d" && echo "$i: reports back from GitHub"; fi
 done
 [ $fresh = 1 ] || { python3 -B "$F/plan/tools/stage.py" --write; bash "$F/plan/tools/save_edits.sh" $OWN $EXTRA; }      # (the container is still there: its own records are the newest)
 grep -q '^https://claude.ai/code/session_' "$F/farm_session.txt" 2>/dev/null || echo "FIRST write this session's own URL (https://claude.ai/code/<session id>) into $F/farm_session.txt, one line, then run this again"

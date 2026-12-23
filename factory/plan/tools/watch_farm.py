@@ -4,6 +4,7 @@ a package's first commits, a build report, a verdict, a repair report, a new or 
 import hashlib, io, json, os, re, subprocess, sys, tarfile, time
 F = "/tmp/claude-0/s/700943689241/scratchpad/factory"; R = "/home/user/sentient_npc_worldsim_xxx_medacurt"; W = "claude/bold-tesla-5qkxg2-wip/"
 OUT, STATE = F + "/farm", F + "/farm/.state.json"
+GIVEN = {i for l in json.load(open(F + "/plan/cloud/machines.json")).values() for i in l}
 STAGE = re.compile(r"^(builder_report|verdict\w*|repair\w*|reverdict\w*)\.json$")
 def git(*a, raw=False):
     r = subprocess.run(["git", "-C", R, *a], capture_output=True, timeout=170)
@@ -19,7 +20,7 @@ def take(t, only=None):
         i, rel = parts[2], "/".join(parts[3:])
         if only and i not in only: continue
         b = t.extractfile(m).read(); to = [f"{OUT}/{i}/{rel}"]
-        if MIRROR.match(rel) and re.match(r"^(ways[1-9]|kit[dpmw]|d[1-7]-)", i): to.append(f"{F}/runs/{i}/{rel}")
+        if MIRROR.match(rel) and (i in GIVEN or re.match(r"^(ways[1-9]|kit[dpmw]|d[1-7]-)", i)): to.append(f"{F}/runs/{i}/{rel}")
         for q in to:
             os.makedirs(os.path.dirname(q), exist_ok=True)
             with open(q, "wb") as fh: fh.write(b)
@@ -49,7 +50,8 @@ fails = 0
 while True:
     try:
         heads = {}
-        for l in git("ls-remote", "origin", f"refs/heads/{W}d[1-7]-*", f"refs/heads/{W}ways*", f"refs/heads/{W}kitp*", f"refs/heads/{W}kitd*", f"refs/heads/{W}kitm*", f"refs/heads/{W}kitw*", f"refs/heads/{W}farm-*").splitlines():
+        given = {i for l in json.load(open(F + "/plan/cloud/machines.json")).values() for i in l}
+        for l in git("ls-remote", "origin", f"refs/heads/{W}farm-*", f"refs/heads/{W}ways*", *[f"refs/heads/{W}{i}{x}" for i in sorted(given) for x in ("", "-b[2-9]", "-notes") if i + x != "wp28"]).splitlines():
             h, r = l.split(); heads[r.split(W, 1)[1]] = h
         new = [n for n, h in heads.items() if st["heads"].get(n) != h]
         if new: git("fetch", "-q", "origin", *[f"+refs/heads/{W}{n}:refs/remotes/wip/{n}" for n in new])
@@ -66,6 +68,7 @@ while True:
                 for i, sha in refs.items(): package(i, sha)
                 if names:
                     with tarfile.open(fileobj=io.BytesIO(git("archive", h, "factory", raw=True))) as t: take(t)
+            elif not re.match(r"^(d[1-7]-|ways|kit)", n): pass                       # (a package handed over half-way: its commits are nothing new; its reports are)
             elif not st["began"].get(n):
                 c = git("rev-list", "--count", f"refs/remotes/wip/{n}", "--not", "factory-next")
                 if c != "0": st["began"][n] = heads[n]; print(f"{n}: first commits on its branch ({c})", flush=True)

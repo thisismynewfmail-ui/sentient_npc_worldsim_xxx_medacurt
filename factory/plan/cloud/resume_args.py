@@ -27,6 +27,7 @@ def one(i):
     closed = load(f"{F}/plan/cloud/closed.json") or {}
     if i in closed: return f"{i}: closed by the coordinator: {closed[i]}"
     if item is None: return f"{i}: NO launch file and no stage.json: nothing to go on with"
+    if script == "fp_packages.js" and git("rev-parse", "-q", "--verify", f"fp/{i}") and subprocess.run(["git", "-C", R, "merge-base", "--is-ancestor", f"fp/{i}", "factory"], capture_output=True).returncode == 0 and git("rev-list", "--count", f"fp/{i}") != "0" and item.get("notes") is None: return f"{i}: in the trunk already"
     if st and st["now"] == "finished": return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
     if st is None:                                     # given to this machine, never started: a first run, no note
         a = {"base": base, "packages": [item]}
@@ -35,14 +36,15 @@ def one(i):
         return f"{i}: goes on with [build, its first run]  script {script}  args {d}/resume_args.json"
     b = (st or {}).get("branch") or f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"; have = (st or {}).get("have") or {}
     dirty = [l[3:] for l in git("status", "--porcelain", w=w).splitlines() if ".pyc" not in l] if os.path.isdir(w) else []
-    patch = os.path.exists(f"{d}/uncommitted.patch"); base_sha = (open(f"{d}/uncommitted_base.txt").read().strip() if os.path.exists(f"{d}/uncommitted_base.txt") else "")
+    e = f"{F}/runs/{b[3:]}" if os.path.exists(f"{F}/runs/{b[3:]}/uncommitted.patch") else d
+    patch = os.path.exists(f"{e}/uncommitted.patch"); base_sha = (open(f"{e}/uncommitted_base.txt").read().strip() if os.path.exists(f"{e}/uncommitted_base.txt") else "")
     note = [f"# {i}: you go on where another agent was stopped", "",
             f"It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **{(st or {}).get('now', 'build')}** (state of {(st or {}).get('as_of', '?')}).",
             f"- Branch {b}: {git('log', '-1', '--format=%h %s', b)[:140]}. Everything committed there is its work: keep it, do nothing twice.",
             f"- Its last steps: {d}/last_steps.md (read them first: they end in the middle of something)." if os.path.exists(f"{d}/last_steps.md") else "- No record of its last steps.",
             f"- Finished stages have their reports in {d}/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist."]
     if dirty: note.append(f"- UNFINISHED EDITS are still in its worktree {w} ({len(dirty)} files: {', '.join(dirty[:8])}): `git -C {w} diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.")
-    elif patch: note.append(f"- UNFINISHED EDITS were saved as {d}/uncommitted.patch (made on {base_sha[:9]}): read it, then `git -C {w} apply --3way {d}/uncommitted.patch` and keep what is right. One hunk may be a trial change it made to prove a test.")
+    elif patch: note.append(f"- UNFINISHED EDITS were saved as {e}/uncommitted.patch (made on {base_sha[:9]}): read it, then `git -C {w} apply --3way {e}/uncommitted.patch` and keep what is right. One hunk may be a trial change it made to prove a test.")
     else: note.append("- It left no uncommitted edits.")
     note += ["- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.", "- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/<id>/verify*/ and may be used, its judgement may not.".replace("<id>", i), ""]
     old = f"{d}/resume_note.md"
@@ -56,4 +58,7 @@ def one(i):
 ids = [a for a in sys.argv[1:] if not a.startswith("--")]
 if "--all" in sys.argv or not ids:
     ids = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(f"{F}/runs/*/stage.json")) if not os.path.exists(f"{F}/farm_packages.txt") else open(f"{F}/farm_packages.txt").read().split() + (open(f"{F}/farm_extra.txt").read().split()[1:] if os.path.exists(f"{F}/farm_extra.txt") else [])
-for i in dict.fromkeys(ids): print(one(i))
+sys.path.insert(0, f"{F}/plan/cloud"); sys.dont_write_bytecode = True
+from who import mine
+for i in dict.fromkeys(ids):
+    if mine(i) or i in sys.argv[1:]: print(one(i))

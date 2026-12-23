@@ -1,1 +1,108 @@
-{"1": ["d1-inmost", "d2-yoke", "d4-orrery", "d5-murmur", "kitw"], "2": ["d1-lung", "d2-somnarium", "d4-thorn", "d6-mimic", "kitd"], "3": ["d1-galvanic", "d2-palate", "d4-bloom", "d6-lexicon", "ways3"], "4": ["d1-stepmill", "d2-vigil", "d3-lavage", "d5-censer", "kitp"], "5": ["d1-galley", "d2-arbour", "d3-carousel", "d6-mirrorhands", "ways1", "z6"], "6": ["d1-throatway", "d4-spinneret", "d6-lattice", "d3-tally", "kitm"], "7": ["d2-orchard", "d3-shelfward", "d5-ganglion", "d6-mindseye", "ways4"], "8": ["d3-drover", "d3-carillon", "d5-ignition", "d4-bellows", "d5-consoler", "ways2"]}
+{
+ "1": [
+  "d1-inmost",
+  "d2-yoke",
+  "d4-orrery",
+  "d5-murmur",
+  "kitw"
+ ],
+ "2": [
+  "d1-lung",
+  "d2-somnarium",
+  "d4-thorn",
+  "d6-mimic",
+  "kitd"
+ ],
+ "3": [
+  "d1-galvanic",
+  "d2-palate",
+  "d4-bloom",
+  "d6-lexicon",
+  "ways3"
+ ],
+ "4": [
+  "d1-stepmill",
+  "d2-vigil",
+  "d3-lavage",
+  "d5-censer",
+  "kitp"
+ ],
+ "5": [
+  "d1-galley",
+  "d2-arbour",
+  "d3-carousel",
+  "d6-mirrorhands",
+  "ways1",
+  "z6"
+ ],
+ "6": [
+  "d1-throatway",
+  "d4-spinneret",
+  "d6-lattice",
+  "d3-tally",
+  "kitm"
+ ],
+ "7": [
+  "d2-orchard",
+  "d3-shelfward",
+  "d5-ganglion",
+  "d6-mindseye",
+  "ways4"
+ ],
+ "8": [
+  "d3-drover",
+  "d3-carillon",
+  "d5-ignition",
+  "d4-bellows",
+  "d5-consoler",
+  "ways2"
+ ],
+ "9": [
+  "wp14r3",
+  "wp22",
+  "wp16",
+  "d7-shunt"
+ ],
+ "10": [
+  "wp25",
+  "wp26",
+  "wp31r",
+  "d7-hoist"
+ ],
+ "11": [
+  "wp21a",
+  "wp24",
+  "wp21b",
+  "d7-reacher"
+ ],
+ "12": [
+  "v1img",
+  "wp27",
+  "clip",
+  "d7-stacks"
+ ],
+ "13": [
+  "wp30",
+  "wp29",
+  "d7-decanter"
+ ],
+ "14": [
+  "nopreg",
+  "integ",
+  "docz",
+  "wp31s",
+  "d7-sorter"
+ ],
+ "15": [
+  "wp23",
+  "wp28",
+  "d7-packer",
+  "d7-press"
+ ],
+ "16": [
+  "pads",
+  "v1txt",
+  "wp15r3",
+  "d7-litter"
+ ]
+}

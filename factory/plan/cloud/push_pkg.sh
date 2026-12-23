@@ -12,6 +12,7 @@ for id in "$@"; do
   if [ -n "$bad" ]; then echo "$id: unsigned commits, not pushed: $bad"
   elif [ "$(git rev-parse "fp/$id")" != "$(git rev-parse -q --verify "refs/remotes/wip/$id")" ]; then
     for n in "" -b2 -b3 -b4 -b5 -b6 -b7 -b8 -b9; do
+      [ "$id$n" = wp28 ] && continue                    # (wip/wp28 is the owner's own unrelated branch: ours is wp28-b2, always)
       git push -q origin "fp/$id:refs/heads/$W/$id$n" 2>/dev/null && { echo "$id: branch pushed $(git rev-parse --short "fp/$id") $n"; [ -z "$n" ] && git update-ref "refs/remotes/wip/$id" "fp/$id"; break; }
     done
   fi

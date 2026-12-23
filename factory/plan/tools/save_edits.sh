@@ -4,7 +4,7 @@
 # whoever goes on reads the patch and takes what is good. A worktree without edits has no patch file. Runs on every backup pass, on every machine of the farm.
 set -u
 S="${S:-/tmp/claude-0/s/700943689241/scratchpad}"; F="$S/factory"; R="${REPO:-/home/user/sentient_npc_worldsim_xxx_medacurt}"; T="$F/tmp"; mkdir -p "$T"
-[ $# -gt 0 ] || set -- $(ls -d "$R"/.claude/worktrees/fp-* 2>/dev/null | sed 's|.*/fp-||')
+[ $# -gt 0 ] || set -- $(python3 -B "$F/plan/cloud/who.py" $(ls -d "$R"/.claude/worktrees/fp-* 2>/dev/null | sed 's|.*/fp-||'))
 for id in "$@"; do
   w="$R/.claude/worktrees/fp-$id"; d="$F/runs/$id"; [ -d "$w" ] && [ -d "$d" ] || continue
   if [ -z "$(git -C "$w" status --porcelain -- . ':(exclude)*.pyc' 2>/dev/null | head -1)" ]; then rm -f "$d/uncommitted.patch" "$d/uncommitted_base.txt"; continue; fi

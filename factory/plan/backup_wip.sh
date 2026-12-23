@@ -10,6 +10,7 @@ R=${FACTORY_REPO:-/home/user/sentient_npc_worldsim_xxx_medacurt}
 P=claude/bold-tesla-5qkxg2-wip
 LOG=${BACKUP_LOG:-/tmp/claude-0/s/700943689241/scratchpad/factory/runs/backup.log}
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+T0=$(dirname "$0")/tools; timeout 200 python3 -B "$T0/stage.py" --write >> "$LOG" 2>&1; timeout 200 bash "$T0/save_edits.sh" > /dev/null 2>&1      # where each package stands, its last steps, its unfinished edits (they go out with the coordinator's folder)
 pairs="factory:factory"
 if git -C "$R" rev-parse -q --verify refs/heads/factory-next >/dev/null; then pairs="$pairs factory-next:factory-next"; fi   # the integration preview (Dec 23)
 if git -C "$R" rev-parse -q --verify refs/heads/factory-gen >/dev/null && \
@@ -17,7 +18,7 @@ if git -C "$R" rev-parse -q --verify refs/heads/factory-gen >/dev/null && \
 for b in $(git -C "$R" for-each-ref --format='%(refname:short)' refs/heads/fp/); do
   git -C "$R" merge-base --is-ancestor "$b" factory 2>/dev/null && continue    # merged (or untouched): the trunk holds it
   [ "$b" = fp/wp28 ] && { pairs="$pairs $b:wp28-b2"; continue; }     # (wip/wp28 is the owner's own unrelated branch: never push there)
-  case "$b" in fp/d[1-6]-*) [ -f "$(dirname "$0")/cloud/FARM_ON" ] && continue;; esac     # (the build farm owns the device branches on GitHub)
+  [ -n "$(python3 -B "$(dirname "$0")/cloud/who.py" "${b#fp/}")" ] || continue     # (a helper machine has it: cloud/machines.json - its branch on GitHub is that machine's alone, ours here may be old)
   pairs="$pairs $b:${b#fp/}"
 done
 refspecs=()

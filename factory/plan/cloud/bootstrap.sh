@@ -30,6 +30,7 @@ if [ -d .claude/worktrees/factory-next ]; then git -C .claude/worktrees/factory-
 else git branch -q -f factory-next refs/remotes/wip/factory-next; git worktree add -q .claude/worktrees/factory-next factory-next; fi
 for r in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/wip/); do
   case "$r" in coord|factory|factory-next|farm-*|*-notes) continue;; esac
+  [ "$r" = wp28 ] && continue
   b=${r%-b[2-9]}                    # an amended branch is backed up as <id>-b2, -b3 ...: the highest one is the package's newest state (they sort after <id>).
   case "$OWN" in *" $b "*) continue;; esac                    # wip/wp28 itself is NOT ours: the owner's own unrelated work has that name; the package is wp28-b2
   git update-ref "refs/heads/fp/$b" "refs/remotes/wip/$r"
@@ -48,7 +49,7 @@ done
 # 3. this machine's packages
 for id in $OWN; do
   [ -d ".claude/worktrees/fp-$id" ] && continue
-  if git rev-parse -q --verify "refs/remotes/wip/$id" >/dev/null; then from=refs/remotes/wip/$id; else from=factory-next; fi
+  from=factory-next; for n in "" -b2 -b3 -b4 -b5 -b6 -b7 -b8 -b9; do [ "$id$n" = wp28 ] && continue; if git rev-parse -q --verify "refs/remotes/wip/$id$n" >/dev/null; then from=refs/remotes/wip/$id$n; fi; done      # (the newest of an amended branch; wip/wp28 itself is the owner's)
   git worktree add -q -B "fp/$id" ".claude/worktrees/fp-$id" "$from"; echo "$id: $(git log --oneline -1 "fp/$id" | cut -c1-70)"
 done
 [ "$(git config --get commit.gpgsign)" = true ] || echo "WARNING: commit signing is not on here"
