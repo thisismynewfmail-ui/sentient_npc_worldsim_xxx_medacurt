@@ -23,7 +23,7 @@ gates again from a report's own numbers and prints the checklist), and the share
   8. A panel's sequence under way, its lock half set or seized and its key half held are that in the browser's real panel
      (the page of tests/test_hollow_panel_client.py), on the tab they are on, with the server's values for it; a state it
      does not come to is no picture. Every effect of the contract (integration 3.5) is sent with the fields it names there;
-     whether it drew anything is told from what the stage does by itself, and its light may not flicker. What a tour's shot
+     whether anything is seen of it is told from what the stage does by itself, and its light may not flicker. What a tour's shot
      says of the deck culling is read from the real decks.js, and held against the plan.
   9. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
@@ -234,7 +234,7 @@ def gallery_report():
             "layouts": {"organ.png": dict(lay, labels=cells), "rows_organ.png": dict(lay, labels=["organ row down the row from 4 m"])},
             "panels": {"organ": {"full": {"ok": True}, "failing": {"ok": True}, "empty": {"ok": True}, "seq": {"ok": False, "why": "no sequence in this panel"}},
                        "maw": {"full": {"ok": True}, "empty": {"ok": True}, "failing": {"ok": False, "why": "the vital floor never eases this kind"}}},
-            "fx": [{"fx": "hollow_arc", "kind": "ignition", "drawn": False}, {"fx": "hollow_chord", "kind": "organ", "drawn": True, "rises": 1}],
+            "fx": [{"fx": "hollow_arc", "kind": "ignition", "seen": False}, {"fx": "hollow_chord", "kind": "organ", "seen": True, "rises": 1}],
             "together": {"built": 2, "kinds": 2, "inView": 2, "frameMs": 30, "stepMs": 1, "updateMs": 0.3}, "lost": [], "compare": None, "errors": [],
             "summary": {"frameNote": "SwiftShader", "shaderErrors": [], "notes": [], "seconds": 1}}
 
@@ -455,7 +455,7 @@ const laid = (rx, rz) => {
 o.lying = [laid(-Math.PI / 2, 0), laid(Math.PI / 2, 0), laid(0, Math.PI / 2), laid(0, -Math.PI / 2)];
 // ---- the effects the gallery sends
 o.effects = C.EFFECTS.map(([fx, kind, send, secs, dist]) => ({ fx, kind, send, secs, dist }));
-// ---- whether an effect drew anything: pictures of a stage that moves by itself (a ring's glow going up and down over 6 s, a
+// ---- whether anything is seen of an effect: pictures of a stage that moves by itself (a ring's glow going up and down over 6 s, a
 // part creeping a pixel further than it had when it was watched), and of what is drawn over it
 globalThis.window = globalThis;
 C.installLooks();
@@ -546,11 +546,11 @@ def units_checks(o):
     check(len({e["fx"] for e in o["effects"]}) == len(o["effects"]) and all(not {"t", "kind"} & set(e["send"]) and 0 < e["secs"] <= 30 and 2 <= e["dist"] <= 12 for e in o["effects"]),
           "an effect's own name is never overwritten by a field (%s)" % [e["fx"] for e in o["effects"] if {"t", "kind"} & set(e["send"])])
     k = o["looks"]
-    check(k["nothing"]["how"] is None and k["nothing"]["best"]["strong"] == 0, "nothing drawn over a stage that moves by itself, its glow and its part no effect (%s)" % k["nothing"])
+    check(k["nothing"]["how"] is None and k["nothing"]["best"]["strong"] == 0, "nothing seen over a stage that moves by itself, its glow and its part no effect (%s)" % k["nothing"])
     check(k["restless"] == [None, "faint", None], "... nor what it goes past that by, sent nothing or not, nor a lone pixel (%s)" % k["restless"])
     check(k["glint"]["how"] == "faint" and k["glint"]["best"]["strong"] == 3 and k["haze"]["how"] == k["dark"]["how"] == "faint" and k["haze"]["best"]["strong"] == 0,
           "a glint of three pixels, a haze of eight steps and a shadow are told, and called faint (%s, %s, %s)" % (k["glint"], k["haze"], k["dark"]))
-    check(k["burst"]["how"] == "drawn" and k["glow"]["how"] == "drawn", "a burst is drawn, and a glow going past what it does by itself (%s, %s)" % (k["burst"], k["glow"]))
+    check(k["burst"]["how"] == "plain" and k["glow"]["how"] == "plain", "a burst is plain to see, and a glow going past what it does by itself (%s, %s)" % (k["burst"], k["glow"]))
     check(abs(k["light"] - 50 * 200 / (160 * 120.0)) < 1e-6 and k["rises"] == {"ramp": 1, "strobe": 5, "pulse": 2, "sparks": 0, "slow": 1, "falls": 0},
           "an effect's light: a ramp rises once, a pulse of 2 Hz twice in a second, five flashes a second are counted, a few sparks are none (%s)" % k["rises"])
     out = [t for t, ok in o["trees"] if not ok]
@@ -604,8 +604,8 @@ const only = (m, keep) => { const c = clone(m); for (const t of c.tabs) t.kids =
 o.picks = { seq: pick(F.lab, 'seq'), lock: pick(F.lab, 'lock'), lockout: pick(F.lab, 'lockout'), hold: pick(F.lab, 'hold'),
   offered: pick(F.lab, 'hold', Object.assign({}, F.lab.vals, { 'a.override': { en: false, why: 'Not now.' } })), timing: pick(only(F.lab, (w) => w.ltype === 'timing'), 'lock'),
   seized: pick(only(F.lab, (w) => w.ltype === 'timing'), 'lockout'), none: pick(only(F.lab, () => false), 'lock'), v1: C.panelPart(Object.assign(clone(F.lab), { pv: 1 }), 'seq', {}) };
-const bring = async (id, state, before) => {
-  const g = makeGame(), m = clone(F.lab), w = findW(m, id) || { w: id, type: 'lock' };
+const bring = async (id, state, before, from = F.lab) => {
+  const g = makeGame(), m = clone(from), w = findW(m, id) || { w: id, type: 'lock' };
   m.tab = (m.tabs.find((t) => t.kids.some((x) => x.w === id || (x.kids || []).some((y) => y.w === id))) || {}).id;
   const P = openP(g, m), el = P.widgets[id] && P.widgets[id].el;
   if (before) before(P, m);
@@ -619,6 +619,7 @@ const bring = async (id, state, before) => {
   return q;
 };
 for (const [id, state] of [['seq.tamp', 'seq'], ['lk.grille', 'lock'], ['lk.seal', 'lock'], ['lk.drum', 'lock'], ['lk.set', 'lock'], ['lk.loop', 'lockout'], ['a.override', 'hold']]) o.states[id] = await bring(id, state);
+o.states.own = await bring('seq.out', 'seq', null, F.orrery);
 o.not.gone = (await bring('lk.nowhere', 'lock')).why;
 o.not.seized = (await bring('lk.grille', 'lock', (P) => live(P, { 'lk.grille': { st: 'out', tries: 3, until: 30, clue: [3, 5, 3] } }))).why;
 o.not.refused = (await bring('a.override', 'hold', (P) => live(P, { 'a.override': { en: false, why: 'Not now.' } }))).why;
@@ -670,8 +671,9 @@ def states_checks(o, tabs):
           "... a key not offered passed over, no tumblers looked for on a lock of timing, nothing on a panel without one or a v1 panel (%s)" % k)
     s = o["states"]
     q = s["seq.tamp"]
-    check(q.get("set") == "step 2 of 3 under way" and q["steps"] == ["done", "run", "locked"] and "Crack the housing first." in q["waits"] and q["shown"] == "run",
-          "in the real panel a sequence stands mid-way, the server's own reason on the step that waits, the running step in view (%s)" % q)
+    check(q.get("set") == "step 2 of 3 under way" and q["steps"] == ["done", "run", "locked"] and "Wait for the vent first." in q["waits"] and q["shown"] == "run"
+          and s["own"]["steps"] == ["done", "run", "locked", "locked"] and "Withdraw the lines first." in s["own"]["waits"],
+          "in the real panel a sequence stands mid-way, the running step in view, the step that waits with the reason the server gives then: its own, or the running step first (%s, %s)" % (q, s["own"]["waits"]))
     got = [(s[n].get("set"), s[n]["answer"], s[n]["on"]) for n in ("lk.grille", "lk.seal", "lk.drum", "lk.set")]
     drum = [[False, True, True, False, True, False], [True, False, False, True, False, True], [True, True, False, False, True, True]]
     check(got == [("2 of 3 tumblers set", [2, 2, 0], 0), ("2 of 3 tumblers set", None, 2), ("2 of 3 tumblers set", drum, sum(map(sum, drum))), ("1 of 2 tumblers set", [0.7, 0.5], 0)],

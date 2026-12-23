@@ -364,12 +364,12 @@ export const EFFECTS = Object.freeze([
   ['hollow_vent', null, { k: 'sap' }, 1.5, 6], ['hollow_jam', 'stepmill', {}, 0.8, 4], ['hollow_grow', null, { k: 'carousel' }, 1.2, 5], ['hollow_overload', 'galvanic', {}, 1.2, 5],
   ['hollow_gem', 'frame', { k: 'gem_emerald' }, 1, 5], ['hollow_chord', 'organ', { n: 3 }, 1.2, 7], ['hollow_crack', 'cocoon', {}, 0.8, 5],
 ]);
-// In the page: whether an effect drew anything, and what its light does. The stage moves by itself too (a glow's pulse, a
-// breathing part), so window.__looks() first learns: learn(px) keeps the range every pixel goes through with nothing sent.
+// In the page: whether anything is seen of an effect, and what its light does. The stage moves by itself too (a glow's pulse,
+// a breathing part), so window.__looks() first learns: learn(px) keeps the range every pixel goes through with nothing sent.
 // out(px) then counts the pixels of a picture that leave it, their neighbours' within 2 px counted in: `strong` by more than
 // 24 of 255 steps in a colour, `soft` by more than 4. light(px): the picture's mean brightness (0..255).
-//   shown(best, floor, all): 'drawn'; 'faint', fewer than 1 in 2,000 of the picture's pixels changed much (easily missed by
-//     night); or null, nothing - best: its brightest look; floor: the most of a watch with nothing sent; all: the pixels
+//   shown(best, floor, all): 'plain'; 'faint', fewer than 1 in 2,000 of the picture's pixels changed much (easily missed by
+//     night); or null, nothing seen of it - best: its brightest look; floor: the most of a watch with nothing sent; all: the pixels
 //   rises(light, fps): how often its light rises within one second, at most (the light rule: more than twice is a strobe). A
 //     rise is one by half a step of the whole picture's brightness: a flash is one, a few sparks are none
 export function installLooks() {
@@ -400,7 +400,7 @@ export function installLooks() {
       light(px) { let n = 0; for (let i = 0; i < px.length; i += 4) n += Math.max(px[i], px[i + 1], px[i + 2]); return n / (px.length / 4); },
       shown(best, floor, all) {
         if (best.strong <= floor.strong * 1.5 + 2 && best.soft <= floor.soft * 1.5 + 11) return null;
-        return best.strong - floor.strong >= all * 0.0005 ? 'drawn' : 'faint';
+        return best.strong - floor.strong >= all * 0.0005 ? 'plain' : 'faint';
       },
       rises(light, fps) {
         const at = [];
@@ -445,9 +445,11 @@ export function installPanelStates() {
     const live = (x) => P.onLive({ pos: P.pos, sig: P.sig, focus: P.focus, tab: P.tab, vals: { [w.w]: Object.assign({}, v, x) } });
     let at = () => el, stands = () => false, set = null;
     if (state === 'seq') {
-      // its first step done, the next under way, the rest waiting for the server's own reasons
-      const n = (w.steps || []).length, k = n > 1 ? 1 : 0, was = (v && v.st) || [];
-      live({ st: Array.from({ length: n }, (_, i) => (i < k ? ['done', null, 1] : i === k ? ['run', null, 0.45] : ['locked', (was[i] || [])[1] || 'An earlier step first.', 0])) });
+      // its first step done, the next under way, the rest waiting - each for its own reason, or as the server words it
+      // (panel.py seq_states): "<the first step not done> first.", which is now the one under way
+      const S = w.steps || [], n = S.length, k = n > 1 ? 1 : 0, was = (v && v.st) || [], first = (i) => `${(S[i] || {}).label} first.`, then = first(was.findIndex((s) => s[0] !== 'done'));
+      const why = (i) => { const own = (was[i] || [])[1]; return own && own !== then ? own : first(k); };
+      live({ st: S.map((_, i) => (i < k ? ['done', null, 1] : i === k ? ['run', null, 0.45] : ['locked', why(i), 0])) });
       at = () => el.querySelector('[data-state="run"]');
       stands = () => !!at();
       set = `step ${k + 1} of ${n} under way`;

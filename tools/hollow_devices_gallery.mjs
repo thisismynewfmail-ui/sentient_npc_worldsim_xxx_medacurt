@@ -24,7 +24,8 @@
 //   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place), sent through the hub's onFx with the
 //                       fields the server sends (hollow_shots_common.mjs EFFECTS): the frame it changes most of all that it
 //                       plays, its time in the label, and at the cell's foot its light over the whole of it; a cell in which
-//                       nothing was drawn says so, one whose effect hardly shows says faint
+//                       nothing is seen of it - nobody draws it here, or it goes no further than the device
+//                       does by itself - says so, one whose effect hardly shows says faint
 //   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
 //                       (tests/hollowstand.py) with a woman held in every place; _failing (bled to the vital floor's soft
 //                       mark, the device eased by the framework itself; none for a kind the floor never eases), _empty, and
@@ -126,7 +127,7 @@ function judge(R) {
   g(!bare.length, `the browser's modules and the server's stand-ins (hive, units, panels): ${bare.length ? bare.join('; ') : 'all there'}`, 1);
   if (R.fx) {
     const threw = R.fx.filter((f) => f.error), faint = R.fx.filter((f) => f.faint);
-    g(!threw.length, `effects: ${R.fx.length} sent, ${R.fx.filter((f) => f.drawn).length} drawn on this tree${threw.length ? '; failed: ' + threw.map((f) => f.fx + ' (' + f.error + ')').join('; ') : ''}`);
+    g(!threw.length, `effects: ${R.fx.length} sent, ${R.fx.filter((f) => f.seen).length} seen on this tree${threw.length ? '; failed: ' + threw.map((f) => f.fx + ' (' + f.error + ')').join('; ') : ''}`);
     if (faint.length) g('flag', `effects that hardly show at their brightest, by night: ${faint.map((f) => f.fx).join(', ')}`);
     const timed = R.fx.filter((f) => typeof f.rises === 'number'), quick = timed.filter((f) => f.rises > 2);
     if (timed.length) g(!quick.length, `the light rule, effects: the light of none rises more than twice in a second${quick.length ? ' - but ' + quick.map((f) => f.fx + "'s, " + f.rises + ' times').join('; ') : ''}`);
@@ -200,7 +201,7 @@ function reviewMd(R) {
     L.push('## The effects (`fx.png`)', '');
     for (const f of R.fx) {
       const what = `${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}`;
-      L.push(f.drawn ? C.box(`${what}${f.faint ? ', which hardly shows' : ''}: it reads as what it is, soft, nowhere clipped to white; its light (the line at the foot of its cell) goes up and down as a ramp; within the content gate`) : `- nothing drawn on this tree: ${what}`);
+      L.push(f.seen ? C.box(`${what}${f.faint ? ', which hardly shows' : ''}: it reads as what it is, soft, nowhere clipped to white; its light (the line at the foot of its cell) goes up and down as a ramp; within the content gate`) : `- nothing seen of it on this tree: ${what}`);
     }
     L.push('');
   }
@@ -1031,9 +1032,9 @@ async function pageSetup({ data, opt }) {
       g.strokeStyle = '#7dffb0'; g.beginPath(); light.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
       g.fillStyle = '#e8f0e8'; g.fillRect((best.t / S.secs) * W - 1, Hh - FOOT, 1, FOOT);
       g.fillStyle = '#9ab0a4'; g.font = '10px monospace'; g.fillText(`its light over ${S.secs} s`, 5, Hh - FOOT + 10);
-      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + (how ? ` @${best.t.toFixed(2)} s${how === 'faint' ? ' - faint' : ''}` : ` - nothing drawn in ${S.secs} s`);
+      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + (how ? ` @${best.t.toFixed(2)} s${how === 'faint' ? ' - faint' : ''}` : ` - nothing seen of it in ${S.secs} s`);
       cells.push({ c: best.c, label, bad: !!err });
-      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: +best.t.toFixed(2), watched: S.secs, strong: best.strong, soft: best.soft, floor, light: [+low.toFixed(2), +high.toFixed(2)], rises: every === 1 ? Lk.rises(light, 30) : null, drawn: !!how, faint: how === 'faint', error: err });
+      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: +best.t.toFixed(2), watched: S.secs, strong: best.strong, soft: best.soft, floor, light: [+low.toFixed(2), +high.toFixed(2)], rises: every === 1 ? Lk.rises(light, 30) : null, seen: !!how, faint: how === 'faint', error: err });
     }
     hideAll(false);
     return { png: sheet(cells, 4), info, cols: 4, rows: Math.ceil(cells.length / 4), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
@@ -1187,7 +1188,7 @@ async function main() {
     if (wantSheet('row')) await sheet('rows_' + k + '.png', (kind) => window.__G.rows(kind), k, (info) => { report.rows[k] = info; });
   }
   if (wantSheet('device') && setup.kinds.length) await sheet('together.png', () => window.__G.together(), null, (info) => { report.together = info; });
-  if (wantSheet('fx')) await sheet('fx.png', () => window.__G.fx(), null, (info) => { report.fx = info; console.log('effects drawn: ' + info.filter((x) => x.drawn).map((x) => x.fx).join(' ')); });
+  if (wantSheet('fx')) await sheet('fx.png', () => window.__G.fx(), null, (info) => { report.fx = info; console.log('effects seen: ' + info.filter((x) => x.seen).map((x) => x.fx).join(' ')); });
   if (wantSheet('panel')) {
     for (const k of setup.kinds) {
       if (!data.panels || !data.panels[k]) continue;
