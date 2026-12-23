@@ -1,0 +1,49 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp14",
+   "title": "WP-14 Generator v2 completion (GEN, I-C)",
+   "branch": "fp/wp14",
+   "merge": "ad2652b",
+   "focus": "(1) Audit C1 is a hard content boundary (adults only): verify, by attack, that no one under 18 is ever routed into, set down in, teleported into, carried into or left standing in a hive or its pad - fast travel (sim/travel.py's _place_companions and the out-of-world party member: the coordinator applied WP-14's runs/wp14/handoff_travel.patch as commit 4ac9485 on fp/wp14, outside WP-14's file list - review that commit as part of the package), walking to a noise or a call for help (Action.go, long-trip waypoints, Investigate from the generic brain incl. guards and soldiers of any age), following the player (follow_hold, gate_spot), pursuit (ai/actions.py Pursue), npcs.teleport_near, npcs._minors_out every tick. Try followers of 15, 17 and 17.99 years, a party of several, a hive founded beside the town, travel to a visited hive, a gate broken open, a save and reload while she waits. (2) tests/test_hollow_plan_msg.py's sec_place check 'place_blocks into a loaded chunk still waiting for its stamp' FAILS INTERMITTENTLY on the merged code (2 of ~5 runs, the same values each time: chunk (80, 95), block 476, before 2, write 453). The coordinator's diagnostic copy (runs/PAUSE2/README.md): passing runs choose a cell whose stamp block is 480 and the write reports now=1; failing runs choose a cell whose stamp block is 476 and the write reports now=0, queued=0, stamp=0 - the target cell already held bone when place_blocks ran (place_blocks writes only where the world does not hold the block). Find whether the Stamper applies a chunk's cells in another order than the published stamp's last-wins (a real inconsistency, and WP-16's growth builds on place_blocks) or the test must choose the cell from the world after the stamp; fix it on the follow-up branch. (3) The growth API (grow_device, _stamp_more, send_bud) and the plan message (manager.plan_msg) as later packages will use them."
+  }
+ },
+ "id": "wp14",
+ "run": "wf_22e8f99c-456",
+ "started": "2026-12-19T04:33:30.307Z",
+ "now": "finished",
+ "have": {
+  "rv": "FAIL",
+  "fx": true
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "ae4f8374518fcb682",
+   "done",
+   "FAIL"
+  ],
+  [
+   "fix",
+   null,
+   "aa6ebee15864077d7",
+   "done",
+   null
+  ],
+  [
+   "check fix",
+   null,
+   "a5daf998f31ac604f",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp14-r2",
+ "head": "8b5c1c30824d06dcdcbb4d5c6cf1b67d839cd9b8",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
