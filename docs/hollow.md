@@ -53,6 +53,7 @@ Server, `sentient/hollow/`:
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
 | `devices.py` | the device framework and registry; `dev_*.py` the thirteen device kinds |
 | `logistics.py` | conveyor belts, the gullet, vaults |
+| `ways.py` | the living ways: racks, belts and the hoist as closed forms, their goods, wear, jams and doors ("The ways") |
 | `captive_mind.py`, `captive_lines.py` | a captive's mind in any device, and her lines |
 | `alien_mind.py`, `alien_actions.py`, `alien_lines.py` | the castes' minds (their candidates, the alarm, the hive's people out of the world), their actions (`HollowAction`, the `hollow_*` actions) and their words |
 | `ufo.py` | harrow-ships |
@@ -657,6 +658,42 @@ runs; that nothing goes round it is a rule, checked by a scan of every module of
 kinds) for a part, a sensation or a blow (`.parts`, `.sense(`, `.hit(`) outside `devices.py`: the only ones are the
 Hollow's own bodies and reads, each named in the test with why (the lash reading whether it landed, the Hollow mending
 at rest - `alien_actions.mend` returns for anyone not of the Hollow - a unit reading its wounds, a unit's body made).
+
+### The ways (ways.py)
+
+The rails, chains, belts and ropes of a factory hive (`plan["ways"]`, laid by the plan) are alive on the server in
+`sentient/hollow/ways.py`; `docs/hollow-kinds/ways.md` says what they are and how a player meets them. A v1 hive, and a
+hive whose plan has none, is never touched: every door gives the neutral answer and goods take the old paths.
+
+* **Motion.** A way is one number, the metres `S` it has travelled; slot `k` is at `(k * pitch + S) mod len`. Speed runs up
+  to `k * (0.35 + 0.9 torque) * (0.9 + 0.1 rhythm)` m a clock second while torque is 0.3 or more, x 0.4 when slowed, 0 when
+  halted, jammed or cut; `S(t) = S0 + v1 dt + (v0 - v1) tau (1 - exp(-dt / tau))`. One step over a month gives what a
+  thousand steps give.
+* **State.** `hive["ways"]`: `w` (a record a way), `ride` (goods on named slots, at most 64), `gone` (racks somebody took
+  from, one lap long), `sent` (the last parcels), `seq`. Made sane at the first use after a load.
+* **The store hangs on them.** A slot belongs to a resource by a fixed hash (`mix32`), and shows as many vessels as the stock
+  fills. `take()` off a rack takes from the stock, never under a care reserve.
+* **Trays ride.** With the player near and no belt beside the machine, `logistics.beat` books a tray's whole units on the next
+  free slot (`load_tray`); they leave the tray when the slot passes the machine and reach the deck's gullet when it passes
+  the drop station. Out of sight they go the old closed way. `serves(hive, dev)` says whether anything fetches them; while
+  its way stands a tray waits, fills and spills. `logistics.pipeline` counts what is aboard; nothing is made or lost.
+* **Two ways up.** While the hoist runs it takes the bulk goods, a crate every 6 clock seconds; the capsules take haem, serum,
+  medicine, gel and clotsilk - and everything while it stands. Neither: the Drones' stairs.
+* **Wear and jams.** Six game days half loaded wear a way through. From 0.6 it may jam, at most once a game day, at a real
+  station or bend; the chance is drawn from the hive's seed, the way and the day. A Wright frees it (`unjam`) or greases it
+  (`grease`, 0.2 resin); out of sight the hive's hand does, after one game hour. In sight it stands until somebody comes.
+* **The hive notices.** The Cantor's need `ways` (0 to 1) rises with goods waiting on a way that stands. What a player did is
+  found when it is mended (`sabotage`), what he took at once (`loot`), through `alarm.raise_alarm`; in creative mode nothing
+  is found and nothing counted.
+* **The women.** `notice()` (from `captive_mind._ambient`): a way that stops or starts in her hearing is felt once - calm and a
+  little hope, or unease in one far gone in hush; she says a word about the racks at most once in two game hours, and only of
+  what is there: her numbers are the racks that have passed. The words: `klines/ways.py`.
+* **Message.** `{"t": "hollow", "kind": "ways", "hive", "w": {id: [S, v0, v1, tau, st]}, "q": {res: 0..20}, "ride": [[way, slot,
+  res, n, load, drop], ..]}`: what changed, at most twice a second, everything every 15 s, at most 1.5 KB. Speeds are in real
+  seconds.
+* **Doors.** `state, pos, slot_at, load_of, take, tip, halt, slow, start, jam, cut, clear, missort, serves, station_of, send,
+  near, mult, need, jobs, do_job, hall_of, msg`. None raises.
+* **Test.** `tests/test_hollow_transit.py`.
 
 ### The Cantor and missions (cantor.py)
 
