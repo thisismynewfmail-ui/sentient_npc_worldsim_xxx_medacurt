@@ -1,0 +1,7 @@
+d4-thorn run rc=1 6s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105345_23592_run.log
+d4-thorn test_hollow_factory_client rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105351_23792_test_hollow_factory_client.log
+d4-thorn test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105402_23982_test_hollow_devices.log
+d4-thorn test_hollow_shaders rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105404_24026_test_hollow_shaders.log
+d4-thorn node rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105417_24355_node.log
+d4-thorn node rc=0 152s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/105434_24786_node.log
+done

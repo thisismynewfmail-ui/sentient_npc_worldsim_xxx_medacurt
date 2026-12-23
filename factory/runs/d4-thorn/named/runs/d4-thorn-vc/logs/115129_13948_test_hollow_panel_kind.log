@@ -1,0 +1,88 @@
+# hrun d4-thorn-vc light 900 :: python3 -B tests/test_hollow_panel_kind.py --kind thorn
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  queued 2026-12-23T11:51:29+00:00
+# start 2026-12-23T11:51:42+00:00 on light1
+== thorn (sentient.hollow.dev_thorn), seed 250196226
+ok   thorn has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_thorn)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 93982ff3, 58 widgets: {'bars': 1, 'button': 7, 'curve': 2, 'dial': 1, 'face': 1, 'flow': 1, 'gauge': 2, 'lamp': 4, 'list': 2, 'lock': 1, 'log': 1, 'map': 1, 'meter': 7, 'note': 2, 'phrases': 2, 'readout': 4, 'section': 8, 'seq': 3, 'series': 3, 'spark': 1, 'strip': 1, 'vitals': 1, 'wave': 2}
+     verbs: {'care': ['dial', 'fan', 'gall', 'skip', 'speak', 'tap'], 'hive': ['elute', 'refill', 'restart', 'retune', 'unjam'], 'loot': ['vials'], 'release': ['free', 'override', 'ret', 'withdraw'], 'sabotage': ['drain', 'flood', 'glyph', 'latch', 'ov_open', 'ov_push', 'pin']}
+     effects: {'latch': '(step)', 'pin': '(step)', 'glyph': 'jam', 'drain': 'stock_spoil:towndust:2', 'flood': 'stock_spoil:serum:session', 'vials': 'take:serum_vial:3', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.flow at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     fan       at 0 in held    -> ok 'The whole crown turns its leaves to her and beats. Dry, clean air.'
+FAIL care     gall      never offered
+ok   care     skip      at 0 in held    -> ok 'You turn the amber drop aside. The boughs go still, and wait their three days.'; log ['Nera passed over: the course waits']
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+FAIL loot     vials     never offered
+FAIL release  free      never offered
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   release  ret       at 0 in held    -> ok 'The column in the glass sinks. It is going home.'
+FAIL release  withdraw  never offered
+ok   sabotage drain     at None in tamper  -> ok 'Amber beads run down the glass and into the floor. The thorns are clear and empty.'; record lv 0.05 fx stock_spoil:towndust:2
+FAIL sabotage flood     never offered
+ok   sabotage glyph     at None in tamper  -> ok 'The glyph turns over. The boughs lock where they hang.'; record lv 0.05 fx jam; log ['A lock was opened']
+ok   sabotage latch     at None in tamper  -> ok "The bough's bone latch drops. It strains once, like a dog on a chain."; record lv 0.0 fx (step)
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage pin       at None in tamper  -> ok 'The pin goes home through black chitin. Somewhere above, leaves flinch.'; record lv 0.0 fx (step)
+[hollow] a panel verb refused on thorn (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 13}))
+ok   a creative (unseen) player: 4 sabotages answered Counter({'ok': 4}), no alarm, no record
+     [verbs 3.6 s]
+-- words
+ok   I-WORDS: 313 strings of the panel pass the content scans []
+     [words 0.9 s]
+-- size
+ok   spec size: 14621 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.231, 1), 'machine': (0.168, 2), 'hive': (0.071, 1), 'tamper': (0.153, 2), 'looks': (0.05, 1)}
+ok   live: the message after 5 s, held tab: 724 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 214 bytes <= 1536
+     [size 2.2 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 4.3 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.3 s]
+-- walks
+[hollow] a panel verb refused on thorn (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on thorn (hold out of order): 'fan' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 250196226: {'junk': 99, 'out_offered': 628, 'work': 158, 'verb': 386, 'ok': 294, 'lever': 41, 'refused': 92, 'fill': 166, 'quiet': 50}
+     [walks 32.0 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: thorn out after 0 of its steps ([]): no worse ([])
+FAIL I-PREFIX: thorn out after 1 of its steps (['ret']): no worse ([])
+FAIL I-PREFIX: thorn out after 2 of its steps (['ret', 'withdraw']): no worse ([])
+FAIL I-PREFIX: thorn out after 3 of its steps (['ret', 'withdraw', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: thorn's release sequence driven step by step frees her (driven)
+     [prefix 1.0 s]
+-- uexp
+     projected for the next game hour: {}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 6 offered verbs against their twins over their windows: nobody worse
+     [care 6.0 s]
+-- browser
+ok   the browser draws every widget of every tab (140; missing []; warnings [])
+FAIL every control pressed sends an act the server accepts (20 acts of 10 verbs) [('glyph', None, 'not offered'), ('glyph', None, 'not offered')]
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.1 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== thorn: 9 FAILED in 53.9 s
+FAILED ['thorn']: 1 kinds in 53.9 s (thorn)
+  FAILED: care     gall      never offered
+  FAILED: loot     vials     never offered
+  FAILED: release  free      never offered
+  FAILED: release  withdraw  never offered
+  FAILED: sabotage flood     never offered
+  FAILED: every control pressed sends an act the server accepts (20 acts of 10 verbs) [('glyph', None, 'not offered'), ('glyph', None, 'not offered')]
+  FAILED: I-PREFIX: thorn out after 1 of its steps (['ret']): no worse ([])
+  FAILED: I-PREFIX: thorn out after 2 of its steps (['ret', 'withdraw']): no worse ([])
+  FAILED: I-PREFIX: thorn out after 3 of its steps (['ret', 'withdraw', 'free']): no worse ([])
+# rc=1  72s (after 13s in the queue)

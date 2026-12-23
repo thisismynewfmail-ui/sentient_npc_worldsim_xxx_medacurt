@@ -1,0 +1,15 @@
+# hrun d4-thorn-vc light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify/client_probe.py /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify/client_probe.mjs
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  queued 2026-12-23T11:52:01+00:00
+# start 2026-12-23T11:52:35+00:00 on light3
+file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d4-thorn-vc/vthorn_rgk69269/p.mjs:9
+function lineIn(m){const a=v.a.clone(),e=v.inner.clone();a.set(-0.46,0.52,0.78);D._toWorld(dev,a);const parts={};let len=0;const N=300,L=a.distanceTo(e);for(let i=0;i<=N;i++){A.lerpVectors(a,e,i/N);A.y-=0.1*0*Math.sin(Math.PI*i/N);const q=depth(m,A);if(q.d>0.003){parts[q.n]=parts[q.n]||{cm:0,max:0};parts[q.n].cm+=L/N*100;parts[q.n].max=Math.max(parts[q.n].max,q.d*100);}}
+                             ^
+
+TypeError: Cannot read properties of null (reading 'a')
+    at lineIn (file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d4-thorn-vc/vthorn_rgk69269/p.mjs:9:30)
+    at file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d4-thorn-vc/vthorn_rgk69269/p.mjs:12:84
+
+Node.js v22.24.0
+
+ list index out of range
+# rc=0  1s (after 34s in the queue)

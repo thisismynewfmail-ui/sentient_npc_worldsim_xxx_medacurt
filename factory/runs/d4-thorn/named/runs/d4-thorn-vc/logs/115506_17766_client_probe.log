@@ -1,0 +1,12 @@
+# hrun d4-thorn-vc light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify/client_probe.py /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify/client_probe3.mjs
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  queued 2026-12-23T11:55:06+00:00
+# start 2026-12-23T11:55:06+00:00 on light2
+
+["gall", 1, "gap cm of each gall to the nearest machine surface", [[0.2, "bone3"], [0.1, "bone5"], [3.7, "chitin35"]]]
+["gall", 0, "gap cm of each gall to the nearest machine surface", [[0, "bone3"], [0, "bone5"], [8.5, "chitin35"]]]
+["wheel gap", [0.4, "chitin37"]]
+["pin gap unbound", [0.7, "chitin0"]]
+["pin gap bound", [1.2, "bone0"]]
+["pad part", 10, "size", [0.43, 0.06, 0.36], "centre", [0, 0.51, -0.23], "nearest other part cm", 0.7, "chitin8"]
+["pad part", 11, "size", [0.42, 0.39, 0.28], "centre", [0, 0.87, 0.38], "nearest other part cm", 27.1, "bone9"]
+# rc=0  2s (after 0s in the queue)

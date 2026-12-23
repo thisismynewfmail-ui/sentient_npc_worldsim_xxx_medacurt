@@ -1,0 +1,12 @@
+-- edca05be live thorn: 0
+== tests/test_hollow_registry.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/114332_8102_test_hollow_registry.log
+== tests/test_hollow_controls_fuzz.py --kinds frame rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/114346_8238_test_hollow_controls_fuzz.log
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+== tests/test_hollow_cantor2.py rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/114404_8458_test_hollow_cantor2.log
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 6.191 ms <= 3.0 ms (the median of 7 rounds' medians: 6.332, 5.916, 6.191, 6.251, 5.918, 7.117, 4.945; wall 18.013 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 5.802 ms <= 3.0 ms (the median of 7 rounds' medians: 5.750, 5.582, 5.802, 5.856, 5.697, 6.022, 5.972; wall 14.128 ms)
+FAIL the pure sections run in under 3 s (13.78 s)
+== tests/test_hollow_economy.py rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/114425_8742_test_hollow_economy.log
+FAIL the suite ran in 12.50 s (< 3 s)
+ALLDONE4

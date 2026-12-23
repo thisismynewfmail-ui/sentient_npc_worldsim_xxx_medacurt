@@ -1,0 +1,14 @@
+sketch rc=0 d4-thorn-vc sketch rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/114824_11791_sketch.log
+pose rc=0 d4-thorn-vc check_pose rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/114824_11787_check_pose.log
+fit rc=0 d4-thorn-vc check_fit rc=0 185s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/114824_11786_check_fit.log
+gal rc=0 d4-thorn-vc node rc=0 41s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13945_node.log
+fclient rc=0 d4-thorn-vc test_hollow_factory_client rc=0 65s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13943_test_hollow_factory_client.log
+client rc=1 d4-thorn-vc run rc=1 70s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13946_run.log
+registry rc=1 d4-thorn-vc test_hollow_registry rc=1 53s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13949_test_hollow_registry.log
+words rc=0 d4-thorn-vc test_hollow_words rc=0 84s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13951_test_hollow_words.log
+panel rc=1 d4-thorn-vc test_hollow_panel_kind rc=1 72s fails=10 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13948_test_hollow_panel_kind.log
+people rc=0 d4-thorn-vc test_hollow_people rc=0 122s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115129_13947_test_hollow_people.log
+galp rc=0 d4-thorn-vc node rc=0 207s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115210_15616_node.log
+dev rc=0 d4-thorn-vc test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115537_17934_test_hollow_devices.log
+shd rc=0 d4-thorn-vc test_hollow_shaders rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn-vc/logs/115541_18021_test_hollow_shaders.log
+ALL

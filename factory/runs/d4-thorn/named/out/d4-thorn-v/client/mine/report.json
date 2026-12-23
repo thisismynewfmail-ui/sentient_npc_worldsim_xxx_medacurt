@@ -1,0 +1,244 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:54:31.904Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "thorn": {
+   "label": "Fever Thorn",
+   "live": true,
+   "kind": "thorn",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "line in, her left side"
+    },
+    {
+     "label": "line in, from front left above"
+    },
+    {
+     "label": "the tap (11 s), front"
+    },
+    {
+     "label": "the tap, close, left arm"
+    },
+    {
+     "label": "vial wheel, 6 vials"
+    },
+    {
+     "label": "galls spent"
+    },
+    {
+     "label": "crown from below"
+    },
+    {
+     "label": "behind"
+    },
+    {
+     "label": "night, hottest, pressing"
+    },
+    {
+     "label": "night, roots and lap"
+    },
+    {
+     "label": "night, 10 m"
+    },
+    {
+     "label": "bound"
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "thorn_p0",
+     "k": "thorn",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0474,
+    "hue": 12,
+    "n": 14564,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13968,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13968
+    }
+   },
+   "staticVerts": 6882,
+   "farVerts": 2350,
+   "far": {
+    "draws": 4,
+    "tris": 3402,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 3402
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "refill",
+    "style": "reach_up",
+    "prop": "canister",
+    "chorePose": true,
+    "tendT": {
+     "style": "reach_up",
+     "fwd": 0.6,
+     "up": 2.94
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 513.1,
+    "withKg": true
+   },
+   "mergeMs": 444.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13968 tris <= 14000 (alone: 9 draws, 13968 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3402 <= 40 % of near 13968"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 6882 <= 20000, far 2350 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.74 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 12 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (thorn/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 513.1 ms (with its geometry merge); merges 444.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.069,
+  "updateP95": 0.2,
+  "frameMs": 0.079,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 13986,
+  "programs": 47
+ },
+ "layouts": {
+  "thorn.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "line in, her left side",
+    "line in, from front left above",
+    "the tap (11 s), front",
+    "the tap, close, left arm",
+    "vial wheel, 6 vials",
+    "galls spent",
+    "crown from below",
+    "behind",
+    "night, hottest, pressing",
+    "night, roots and lap",
+    "night, 10 m",
+    "bound"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 47,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 16
+ }
+}

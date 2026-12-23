@@ -1,0 +1,15 @@
+seed 1
+== tests/test_hollow_kind.py --kind thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113033_28167_test_hollow_kind.log
+seed 2
+== tests/test_hollow_kind.py --kind thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113042_28555_test_hollow_kind.log
+seed 3
+== tests/test_hollow_kind.py --kind thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113050_28722_test_hollow_kind.log
+== tests/test_hollow_kind.py --kind thorn --world rc=2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113058_28910_test_hollow_kind.log
+test_hollow_kind.py: error: unrecognized arguments: --world
+== tests/test_hollow_ground.py --unit rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113059_28950_test_hollow_ground.log
+== /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113101_28992_check_mind.log
+== /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_pose.py web/js/hollow/pose_thorn.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113102_29033_check_pose.log
+== node tools/hollow_people_gallery.mjs --only holds,standins --kinds thorn --port 8842 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn/finalp rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113116_29137_node.log
+ 5 files changed, 5232 insertions(+), 132 deletions(-)
+== tests/test_hollow_castes2.py --kind thorn --unit rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113608_1681_test_hollow_castes2.log
+ALLDONE2

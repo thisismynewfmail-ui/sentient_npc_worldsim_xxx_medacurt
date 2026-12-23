@@ -1,0 +1,15 @@
+# hrun d4-thorn-vc light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/sketch.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/draft/kind_thorn.js web/js/hollow/pose_thorn.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client --size 640x480 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/sketch_left.png --heights 1.92,1.5,1.67 --looks broad and long-haired,dress,long skirt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  queued 2026-12-23T11:53:50+00:00
+# start 2026-12-23T11:53:50+00:00 on light2
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/sketch_left.png
+  1 view, day
+  2 view, hive night
+  3 the other side, night
+  4 from her right, level
+  5 from behind
+  6 from above
+  7 30 m by night, x4
+  8 value map: black, middle, bone, light (blue: not the machine)
+  9 detail, demo.st2, day
+the machine's pixels in cell 1: dark 76 %, middle 1 %, bone 20 %, light 2.6 %   (6.3: 60-70, 20-30, <= 10-15, <= 3)
+# rc=0  8s (after 0s in the queue)

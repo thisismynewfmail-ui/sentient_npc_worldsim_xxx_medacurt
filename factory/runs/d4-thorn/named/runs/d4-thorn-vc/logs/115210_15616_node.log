@@ -1,0 +1,9 @@
+# hrun d4-thorn-vc browser 900 :: node tools/hollow_people_gallery.mjs --only holds,standins --kinds thorn --port 8894 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/galp
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-thorn-client  queued 2026-12-23T11:52:10+00:00
+# start 2026-12-23T11:52:10+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/galp
+poses: 31 registered (carousel shelfward lavage drover consoler mimic lexicon ignition lung orrery spinneret thorn bellows bloom orchard arbour healer inmost lattice murmur galvanic stepmill galley yoke palate somnarium mindseye mirrorhands throatway vigil ganglion); kinds seating someone: 40
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/galp/hollow_holds.png  (142 rows)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn-v/client/galp/hollow_standins.png  (40 kinds)
+browser console clean
+# rc=0  207s (after 0s in the queue)

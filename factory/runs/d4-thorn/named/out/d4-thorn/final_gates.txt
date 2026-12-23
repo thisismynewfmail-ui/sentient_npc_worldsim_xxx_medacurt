@@ -1,0 +1,36 @@
+== tests/test_hollow_kind.py --kind thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112436_23689_test_hollow_kind.log
+== tests/test_hollow_kind.py --kind thorn --seed 3 rc=2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112504_24038_test_hollow_kind.log
+== tests/test_hollow_kind.py --kind thorn --seed 11 rc=2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112507_24131_test_hollow_kind.log
+== tests/test_hollow_registry.py rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112509_24173_test_hollow_registry.log
+FAIL kindspec in a clean interpreter loads nothing of the game but its rows (56 modules; extra: ['sentient.core', 'sentient.core.rng', 'sentient.life', 'sentient.life.memory', 'sentient.life.mind'])
+== tests/test_hollow_words.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112518_24274_test_hollow_words.log
+== tests/test_hollow_lines.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112538_24591_test_hollow_lines.log
+== tests/test_hollow_captive_mind.py --no-world rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112539_24633_test_hollow_captive_mind.log
+== tests/test_hollow_minds2.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112547_24745_test_hollow_minds2.log
+== tests/test_hollow_panel.py --kind thorn rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112754_26297_test_hollow_panel.log
+FAIL care     gall      never offered
+FAIL care     skip      never offered
+FAIL loot     vials     never offered
+FAIL sabotage flood     never offered
+FAIL every control pressed sends an act the server accepts (20 acts of 10 verbs) [('glyph', None, 'not offered'), ('glyph', None, 'not offered')]
+FAILED ['thorn']: 1 kinds in 9.6 s (thorn)
+  FAILED: care     gall      never offered
+  FAILED: care     skip      never offered
+  FAILED: loot     vials     never offered
+  FAILED: sabotage flood     never offered
+  FAILED: every control pressed sends an act the server accepts (20 acts of 10 verbs) [('glyph', None, 'not offered'), ('glyph', None, 'not offered')]
+== tests/test_hollow_controls_fuzz.py --kinds thorn rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112806_26367_test_hollow_controls_fuzz.log
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+== tests/test_hollow_cantor2.py --kind thorn rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112822_26497_test_hollow_cantor2.log
+FAIL purity: alloc in a clean interpreter loads nothing of the game but kindspec and its rows (['sentient.core', 'sentient.core.rng', 'sentient.life', 'sentient.life.memory', 'sentient.life.mind'])
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 5.868 ms <= 3.0 ms (the median of 7 rounds' medians: 6.309, 7.055, 5.868, 5.148, 5.194, 4.292, 6.086; wall 9.799 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 5.459 ms <= 3.0 ms (the median of 7 rounds' medians: 6.405, 6.371, 5.725, 4.737, 3.543, 3.705, 5.459; wall 9.447 ms)
+FAIL the pure sections run in under 3 s (7.63 s)
+== tests/test_hollow_devices.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112833_26699_test_hollow_devices.log
+== tests/test_hollow_factory_client.py rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112838_26750_test_hollow_factory_client.log
+== tests/test_hollow_people.py --no-browser rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112901_27094_test_hollow_people.log
+== tests/test_hollow_economy.py rc=1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/112959_27691_test_hollow_economy.log
+FAIL the suite ran in 5.45 s (< 3 s)
+== tests/test_hollow_shaders.py --kinds thorn rc=0 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/113005_27742_test_hollow_shaders.log
+ALLDONE

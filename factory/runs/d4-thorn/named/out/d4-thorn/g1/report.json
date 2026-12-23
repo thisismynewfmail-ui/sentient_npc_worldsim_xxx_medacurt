@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:21:07.783Z",
+ "size": [
+  480,
+  360
+ ],
+ "kinds": {
+  "thorn": {
+   "label": "Fever Thorn",
+   "live": true,
+   "kind": "thorn",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "thorn occupied - day",
+     "bad": false
+    },
+    {
+     "label": "thorn occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "thorn occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "thorn empty - night",
+     "bad": false
+    },
+    {
+     "label": "thorn working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "thorn stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "thorn occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "thorn occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "thorn close look - day",
+     "bad": false
+    },
+    {
+     "label": "thorn close look - night",
+     "bad": false
+    },
+    {
+     "label": "thorn hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "thorn a chore: wright, refill (reach_up)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "thorn_p0",
+     "k": "thorn",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0513,
+    "hue": 79,
+    "n": 8867,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 14586,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 14586
+    }
+   },
+   "staticVerts": 7090,
+   "farVerts": 2594,
+   "far": {
+    "draws": 4,
+    "tris": 3682,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 3682
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "refill",
+    "style": "reach_up",
+    "prop": "canister",
+    "chorePose": true,
+    "tendT": {
+     "style": "reach_up",
+     "fwd": 0.6,
+     "up": 3.4
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 481.5,
+    "withKg": true
+   },
+   "mergeMs": 400.3,
+   "gates": [
+    {
+     "ok": false,
+     "what": "near (L0, occupied): 9 draws <= 9, 14586 tris <= 14000 (alone: 9 draws, 14586 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3682 <= 40 % of near 14586"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7090 <= 20000, far 2594 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 5.13 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 79 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (thorn/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 481.5 ms (with its geometry merge); merges 400.3 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.08,
+  "updateP95": 0.1,
+  "frameMs": 0.09,
+  "crowdFigures": 1,
+  "draws": 8,
+  "tris": 13824,
+  "programs": 47
+ },
+ "layouts": {
+  "thorn.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 480,
+   "ch": 360,
+   "labels": [
+    "thorn occupied - day",
+    "thorn occupied - hive night",
+    "thorn occupied - night, another side",
+    "thorn empty - night",
+    "thorn working state, close (demo.st2)",
+    "thorn stand-ins at night (1/1 figures)",
+    "thorn occupied - 30 m (tier 0)",
+    "thorn occupied - 70 m (tier 1, 2 beacons)",
+    "thorn close look - day",
+    "thorn close look - night",
+    "thorn hive power failing (pw 0.1)",
+    "thorn a chore: wright, refill (reach_up)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 480,
+   "ch": 360,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 47,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 9
+ }
+}
