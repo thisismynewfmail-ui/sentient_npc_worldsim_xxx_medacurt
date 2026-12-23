@@ -100,7 +100,7 @@ const KIND = {
   seats: [seat(LIE[0], LIE[1], LIE[2], Math.PI), seat(STAND[0], STAND[1], STAND[2], Math.PI / 2)], pose: ['arbour', 'healer'],
   origin: LIE.map((v, i) => (v + STAND[i]) / 2),           // (the server's tile places the model by the middle of its places: g.ax)
   standin: { on: 'endure', off: 'doze', night: 'doze', mix: [['sag', 0.2]] },
-  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, clue: { set: [0.3, 0.75] } }, occ: 2 },
+  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, clue: { set: [[0.3, 0.75], [0.5, 0.5]] } }, occ: 2 },
   reads: ['lim', 'knit', 'cg', 'fing', 'tie', 'silk'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.3, 5.2, 0.16, 0.12, 0.95], detail: [0.12, 1.0, -0.95, 1.7, 0.12, 0.6], cam: [4.8, 1.9, -0.15],
@@ -354,7 +354,8 @@ function lights(dev, v) {
   v.amber.visible = fill > 0.02; v.amber.scale.y = fill > 0.02 ? fill : 0.02;
   v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((1.4 + 3.2 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
   // the clue of the setting: two rings of light where the bone wants to be held
-  const C = st.clue ? st.clue.set : null, on = Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;
+  // (st.clue.set: one answer a place, the board's first, each its two rings 0..1)
+  const A = st.clue ? st.clue.set : null, C = Array.isArray(A) ? A[0] : null, on = Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;
   if (on) for (let i = 0; i < 2; i++) { v.marks.instanceMatrix.array[i * 16 + 13] = LB * Math.min(1, Math.max(0, C[i])); v.marks.instanceMatrix.needsUpdate = true; }
   const u = v.markDv.uI, to = on ? 0.9 * T[6] + 0.001 : 0.001, d = to - u;      // (glowStep, written out: two kinds of number in one call are boxed)
   v.markDv.uI = d > 0.2 ? u + 0.2 : d < -0.2 ? u - 0.2 : to;

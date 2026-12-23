@@ -351,6 +351,18 @@ def checks(ctx):
     ctx.check(two["fing"] == 0.0 and two["cg"] == was["cg"], "the fingers lifted: they fold (%s)" % two)
     ctx.check(her.dev is None and st["cg"] <= 0.25 and st["lim"] == 0, "she is out: the cage stands open (%s)" % st)
 
+    # ... and the override opens it all at once, while she is still in it
+    b = ctx.bed()
+    plain(b)
+    patient(b, "l_shin")
+    to_knit(b)
+    st = b.dev["st"]
+    ctx.check(isinstance(st["clue"]["set"][0], (list, tuple)) and len(st["clue"]["set"][0]) == 2,
+              "the two rings lit on her limb are the board's own answer, st.clue.set[0] (%s)" % st["clue"])
+    b.k.emergency(b.H, b.hive, b.dev, 0)
+    b.run(1)
+    ctx.check(st["cg"] <= 0.1 and st["tie"] == 0 and st["fing"] == 0.0, "the override: bands, fingers and cage at once (%s)" % st)
+
     # 13. whatever a damaged save holds, the arbour reads it and goes on
     rnd = random.Random(99)
     junk = [None, [], {}, "x", -1, 1e9, float("nan"), float("inf"), True, [[]], {"a": 1}, [1, 2], {"l_shin": None}, {"l_shin": [1]}, {(1, 2): 3},
