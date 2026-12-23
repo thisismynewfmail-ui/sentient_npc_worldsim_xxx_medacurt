@@ -249,10 +249,10 @@ any). What a factory kind's keys say is on its page (docs/hollow-kinds/):
 | `rest` | - |
 | `nexus` | `glyphs` 0 |
 | [`carousel`](hollow-kinds/carousel.md) | `k` 0, `tq` 0.1, `act` 0, `mute` 0, `pane` 0, `jam` 0, `lock` 0 |
-| [`tally`](hollow-kinds/tally.md) | `c` 0.05, `sort` 0, `tg` 0, `dimv` 0 |
+| [`tally`](hollow-kinds/tally.md) | `c` 0.05, `sort` 0, `tg` 0, `dimv` 0, `bd` 0 |
 | [`shelfward`](hollow-kinds/shelfward.md) | `g` 0, `w` 0.1, `sp` 0, `lamp` 0.25, `dq` 0.1, `bled` 0, `jam` 0, `clue` 0 |
 | [`censer`](hollow-kinds/censer.md) | `dq` 0.1, `hz` 0.25, `ch` 0.1, `cap` 0, `crack` 0, `br` 0 |
-| [`carillon`](hollow-kinds/carillon.md) | `wedge` 0, `muf` 0, `scr` 0, `call` 0, `clue` 0 |
+| [`carillon`](hollow-kinds/carillon.md) | `wedge` 0, `muf` 0, `scr` 0, `call` 0, `still` 0, `clue` 0 |
 | [`lavage`](hollow-kinds/lavage.md) | `d` 0.1, `v` 0.02, `vap` 0.25, `ht` 0.25, `jam` 0, `n` 0 |
 | [`drover`](hollow-kinds/drover.md) | `a` 0.01, `w` 0.01, `sup` 0, `sat` 0, `jam` 0, `slip` 0 |
 | [`consoler`](hollow-kinds/consoler.md) | `hum` 0.1, `vc` 0, `hand` 0, `ph` 0 |
@@ -1169,10 +1169,10 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 | `rest` | Rest Niche | - | 483 carpet | 0, 1, 2, 3: `quarters`, `keepers_hall`, `mending_hall`, `quarters_d3` | none | by room | - | build it |
 | `nexus` | Cantor's Dais | - | 484 carpet | 2: `choir_crown` | none | 1 / 1 / 1 | - | build it |
 | [`carousel`](hollow-kinds/carousel.md) | Grading Carousel | Ithaerek-Varr | 485 cube | 1: `hub` | 6 (passing) | 1 / 1 / 1 | transport | planned |
-| [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 486 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | planned |
+| [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 486 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | build it |
 | [`shelfward`](hollow-kinds/shelfward.md) | Shelf Ward | Azoul-Oss | 487 carpet | 1: `shelf_s`, `shelf_n` | 10 | 2 / 4-6 / 6-8 | transport | planned |
 | [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 488 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | planned |
-| [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 489 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | planned |
+| [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 489 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | build it |
 | [`lavage`](hollow-kinds/lavage.md) | Lavage Colonnade | Sseithl-Rau | 490 carpet | 1: `lavage_lane`, `shelf_s` | 4 (passing) | 1 / 1 / 2 | - | planned |
 | [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 491 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | - | planned |
 | [`consoler`](hollow-kinds/consoler.md) | Consoler | Nyrehhl-Nai | 492 stool | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` | 1 (passing) | 2 / 3-5 / 4-6 | choir | planned |
@@ -1282,6 +1282,10 @@ kind of a factory hive by themselves, and a Wright's service to one with dials o
 | `skinvat` | `skin` | wright | 10 s | `hive.faces > 0 and not dev.mask` | - | never |
 | `rest` | `restart` (factory) | wright | 4 s | `dev.st.on == False and dev.proc.stopped and hive.band <= 1` | - | 3 h |
 | `nexus` | `wall` (factory) | wright | 8 s | `hive.walls > 0` | plates 1 | 2 h |
+| [`tally`](hollow-kinds/tally.md) | `read` | keeper | 5 s | `dev.proc.due > 0` | - | 0.5 h |
+| [`tally`](hollow-kinds/tally.md) | `collect` | drone | 4 s | `dev.tray.census >= 8` | - | 6 h |
+| [`carillon`](hollow-kinds/carillon.md) | `restart` | wright | 4 s | `dev.st.on == False and not dev.broken` | - | 3 h |
+| [`carillon`](hollow-kinds/carillon.md) | `tune` | wright | 5 s | `dev.st.muf > 0 and not dev.broken` | - | 6 h |
 <!-- /chores -->
 
 What the kinds of the first hives do:
