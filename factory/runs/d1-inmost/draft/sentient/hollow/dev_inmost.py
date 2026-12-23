@@ -30,7 +30,7 @@ from . import panel_math as PM
 from . import panel_text as T
 from .dev_basic import from_spec
 from .dev_cradle import every, f_, fear_of, fx, has_caste, med_of, shown, sm_med, unseen
-from .devices import Kind, hive_hand, register
+from .devices import HELD_BOUND, Kind, hive_hand, register
 from .panel import Alarm, ArgSpec, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -131,6 +131,9 @@ class Inmost(Kind):
         return ev
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        self._read_away(dev, sm)
+
+    def _read_away(self, dev, sm):
         self._read(dev, AWAY["fear"], 1.0 - f_(sm_med(sm).get("strain")), KS.will(None, "hold", HOLD_BG), AWAY["hr"])
 
     def eco_units(self, hive, dev, res, occ):
@@ -153,6 +156,14 @@ class Inmost(Kind):
             return IDLE_FLOW, temper
         return 0.4 + 0.6 * ECO.level(hive, "calm", dev) * (1.0 - her["fear"]) * her["rest"], temper
 
+    def _gone(self, H, hive, dev, dtc, now):
+        """How much of a long step out of the world is left after the framework has set her down (HELD_BOUND past her end)."""
+        nid = next((x for x in dev.get("occ") or () if x), None)
+        if nid is None or nid in H.s.npcs.active or any(isinstance(m, dict) and m.get("id") == nid for m in hive.get("moves") or ()):
+            return 0.0
+        end = ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t")
+        return clamp(now - f_(end) - HELD_BOUND, 0.0, dtc) if end is not None else 0.0
+
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
         there = any(dev.get("occ") or ())
@@ -162,11 +173,18 @@ class Inmost(Kind):
             pr["unkept_h"] = 0.0
         else:
             pr["unkept_h"] = round(f_(pr.get("unkept_h")) + dtc / GH, 6)
+            if not pr.get("her"):                                         # (carried in out of the world, not read yet)
+                nid = next(x for x in dev["occ"] if x)
+                self._read_away(dev, H.s.npcs.index.get(nid))
         want_f, want_t = self.wants(hive, dev, now)
         flow = f_(pr.get("flow"), STOP_FLOW)
         temper = f_(pr.get("temper"), REST_TEMPER)
-        mean = _mean(flow, want_f, dtc, FLOW_TAU)
-        flow, temper = _toward(flow, want_f, dtc, FLOW_TAU), _toward(temper, want_t, dtc, TEMPER_TAU)
+        here = dtc - self._gone(H, hive, dev, dtc, now) if there else dtc
+        mean = _mean(flow, want_f, here, FLOW_TAU)
+        flow, temper = _toward(flow, want_f, here, FLOW_TAU), _toward(temper, want_t, here, TEMPER_TAU)
+        if here < dtc:                                                    # (she is set down inside this step: it stops then)
+            flow = _toward(flow, STOP_FLOW, dtc - here, FLOW_TAU)
+            temper = _toward(temper, REST_TEMPER, dtc - here, TEMPER_TAU)
         if ECO.is_v2(hive):
             L = hive["eco"]["line"]
             held = [x for x in ECO._live_holds(hive["eco"], now) if x.get("line") == "flow"]
@@ -175,7 +193,7 @@ class Inmost(Kind):
                 mean = min(mean, flow)
             L["flow"], L["temper"] = round(clamp(flow), 6), round(clamp(temper), 6)
             if there and ECO.running(dev) and not pr.get("halt"):
-                q = KS.field(self.kind, "makes", 2)["lumen"] * ECO.rate(hive, dev) * clamp(mean) * dtc / GH
+                q = KS.field(self.kind, "makes", 2)["lumen"] * ECO.rate(hive, dev) * clamp(mean) * here / GH
                 if q > 0:
                     LG.put(hive, "lumen", q, dev)
         pr["flow"], pr["temper"] = flow, temper
@@ -300,8 +318,9 @@ class Inmost(Kind):
         hear = f_((c.get("amb") or {}).get("alarm")) >= ALARM_ON
         night = 0.15 if c.get("night") else 0.0
         return {"rest": 0.45 + 0.35 * c["calm"] + 0.2 * c["selfc"] - 0.7 * c["F"] - 0.3 * c["Ag"],
-                "hold": 0.25 + 0.6 * d["resist"] + 0.5 * c["will"] - 0.4 * c["F"] if hear else -1.0,
-                "flutter": 0.9 * d["panic"] + 0.35 * c["F"],
+                # (with the alarm in the walls she sets herself to it; a strong will does, now and then, of itself)
+                "hold": (0.55 if hear else 0.22) + 0.6 * d["resist"] + 0.55 * c["will"] - 0.4 * c["F"],
+                "flutter": 0.9 * d["panic"] + 0.35 * c["F"] + 0.3 * clamp(1.0 - c["held_d"] / GH),        # (the first hour, it races)
                 "drift": 0.6 * c["tired"] + night + 0.2 * d["numb"] - 0.5 * c["F"] - (0.3 if hear else 0.0),
                 "listen": 0.25 + 0.4 * c["curious"] + 0.25 * c["intellectual"] + 0.2 * c["Cu"] - 0.35 * c["F"]}
 

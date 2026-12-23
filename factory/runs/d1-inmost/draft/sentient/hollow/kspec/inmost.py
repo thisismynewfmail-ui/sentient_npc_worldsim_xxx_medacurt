@@ -1,7 +1,7 @@
 """KindSpec row of `inmost`, the Inmost Heart (WP-D1.1): economy_minds.md R1-R8, audit A3, A8, F1(3).  Plain data."""
 
 ROW = dict(
-    key="inmost", name="Inmost Heart", label="Inmost Heart", noun="the Inmost Heart",
+    key="inmost", name="Inmost Heart", label="Inmost Heart", noun="the inmost heart",
     describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at the root "
              "of its chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is "
              "afraid the whole hive stirs.",

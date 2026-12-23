@@ -103,7 +103,7 @@ PERSONA = ("You lie back on a ribbed couch of smooth bone inside the Hollow's gr
 WORDS = {
     "rest": "lying still and keeping her heart slow", "hold": "holding her heart down against the alarm",
     "flutter": "frightened, and the heart with her", "drift": "half asleep, with the heart slow round her",
-    "despair": "staring at the valves with wet eyes", "listen": "listening to what it does after she does",
+    "despair": "staring at the valves with her eyes full", "listen": "listening to what it does after she does",
 }
 PAINS = "the thing round me that beats whenever I do"
 
