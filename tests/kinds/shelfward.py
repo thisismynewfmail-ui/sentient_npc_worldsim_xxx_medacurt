@@ -106,6 +106,16 @@ out.hue = [null, '#ff7a3a', '#e8e0c8'].map((h) => { const d = make({}, h ? { hue
     Math.max(...Array.from(b.slice(12 * 16)).filter((x, i) => i % 16 === 0).map(Math.abs)), d.vis.beadDv.uI / bead]; }
 { const p = K.parts(1).base; let top = -9; for (const k in p) for (const q of [].concat(p[k])) { q.computeBoundingBox(); top = Math.max(top, q.boundingBox.max.y); } out.top = top; }
 out.service = Object.keys(K.service);
+// where their steps go: heels, rods, spring; an empty niche's blanket and tag (rods 18, heels 10, tags 10, blankets 2 x 10)
+{ const who = (m) => new Array(10).fill(0).map(() => (m ? { last: { hold: { m } } } : null)), S = (d, i) => Array.from(d.vis.scutes.instanceMatrix.array.slice(i * 16, i * 16 + 16));
+  // (the way the rods of both sides have gone toward the spring in s seconds: the smallest of each step, whichever rod it was)
+  const go = (m, st, s = 6) => { const d = make(st); d.slots = who(m); run(d, 4); const way = [0, 0]; for (let i = 0; i < s * 30; i++) { const a = [4, 5].map((k) => S(d, k)[12]); run(d, 1 / 30); [4, 5].forEach((k, j) => { const b = S(d, k)[12]; if (Math.abs(b - a[j]) < 1) way[j] += Math.abs(a[j]) - Math.abs(b); }); } return way; };
+  const w = { w: 0.5, bled: 0 };
+  out.drive = { walk: go('walk', w), still: go('endure', w), rest: go('doze', w), none: go(null, w), bled: go('walk', { w: 0.5, bled: 1 }), full: go('walk', { w: 1, bled: 0 }) };
+  { const d = make(w); run(d, 1); out.sides = [0, 1].map((o) => { let lo = 99, hi = -99; for (let k = o; k < 18; k += 2) { const x = S(d, k)[12]; lo = Math.min(lo, x); hi = Math.max(hi, x); } return [lo, hi]; }); }
+  const e = make(w); run(e, 3); const f = make(w); f.occ = ['a:1']; f.slots[1] = { last: { hold: { m: 'walk' } } }; run(f, 3); const size = (d, i) => S(d, i)[0];
+  out.room = [0, 1, 2].map((n) => [38, 48].map((o) => size(f, o - 10 + n) > 0 ? 1 : 0)); out.bare = [size(e, 28), size(e, 38), size(e, 48)].map((x) => x > 0 ? 1 : 0);
+  let lo = 9, hi = -9; for (let i = 0; i < 90; i++) { run(f, 1 / 30); const y = S(f, 19)[13]; lo = Math.min(lo, y); hi = Math.max(hi, y); } out.heel = [hi - lo, S(f, 18)[13], S(f, 20)[13]]; }
 { const cry = [], node = () => ({ gain: { value: 0, setTargetAtTime() {} }, frequency: {}, connect() {}, start() {}, type: '' }), c = { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node };
   const au = { ctx: c, master: {}, vol: { effects: 1 }, _burst: (f) => cry.push(f), _tone: (f) => cry.push(-f) }, d = make({ dq: 0.1, g: 0 }); run(d, 1);
   const hear = (s) => { cry.length = 0; for (let i = 0; i < s * 30; i++) { c.currentTime += 1 / 30; run(d, 1 / 30); M.sound(D, d, au, 1, F); } return cry.length; };
@@ -163,6 +173,12 @@ def _model(ctx):
               "without power the lamps are out, nothing trembles, drips or feeds and no drop hangs %s" % R["dead"])
     ctx.check(R["top"] <= 1.95, "nothing of it rises above 1.95 m (%.3f)" % R["top"])
     ctx.check(set(R["service"]) == {"water", "bowl", "crank", "service"}, "hands go to the four named points only: putting in, taking out and the round are watched %s" % R["service"])
+    d = R["drive"]
+    ctx.check(min(d["walk"]) > 0.5 and max(d["still"]) < -0.5 and 0.05 < min(d["rest"]) < 0.5 * min(d["walk"]) and all(abs(x) < 0.001 for k in ("none", "bled", "full") for x in d[k]),
+              "the push rods carry their steps in to the spring from both ends, out again when they lie still on purpose, and stand for nobody, a bled pawl or a full spring %s" % d)
+    ctx.check(R["sides"][0][1] <= 0 <= R["sides"][1][0] and R["sides"][0][0] < -8 and R["sides"][1][1] > 8, "... the rods of either side along the whole tier %s" % R["sides"])
+    ctx.check(R["heel"][0] > 0.015 and R["heel"][1] < R["heel"][2], "a heel dips as she treads, sits lower under a weight than over an empty niche %s" % R["heel"])
+    ctx.check(R["bare"] == [0, 1, 1] and R["room"] == [[1, 0], [1, 0], [0, 1]], "an empty niche has a folded blanket and no tag, hers a tag and no blanket on the boards %s %s" % (R["bare"], R["room"]))
     s = R["sound"]
     ctx.check(s["calm"] == 0 and s["up"] >= 6 and s["jam"] >= 3 and 1.0 <= s["taps"] <= 2.0, "a grille rattles as it moves or sticks, and a tier beside itself knocks 1-2 times a second %s" % s)
 

@@ -90,14 +90,18 @@ lips, the embers in the niches and the tier's light seen from afar; the glyphs a
 One rib cage on its side, twenty metres long, never higher than 1.95 (the next tier's catwalk lies on its head). Eleven spines,
 their ribs closed on the black frames of ten pointed mouths, and a feed tendon with a slow bulge along the top; from it a short
 bone spout comes over each arch's shoulder, and under it a dry dish of bone grows out of the jamb. The middle spine is
-hollow: the mainspring lies open in it. Server places map to the model's through `g.sc`, so one model serves both walls.
+hollow: the mainspring lies open in it, and what the tier makes ends there: steps, heel, rods, spring, grilles. Food and
+medicine from the rails are put in at the feed's cock over it (`in`); nothing leaves the tier, so it has no `out`. Server places map to the model's through `g.sc`, so one model serves both walls.
 
 | what is seen | reads |
 |---|---|
 | a grille's four bars are drawn up like claws into the knot over the arch, and gone; or stick half way, askew | `st.g`; `st.jam` |
 | the spring's ribs draw in or splay; the beads lit round it | `st.w`, `st.bled` |
 | its ratchet twitches | how many of them are walking |
-| embers under the lip and in each niche | `st.lamp`, and the power; the hue is the player's |
+| a heel under each lip dips | she treads her boards; it sits lower under a weight than over an empty niche |
+| push rods along the lip go in, a step at a time, from both ends to the root of the hollow pier | what the ten give the spring now; out again when they lie still on purpose; they stand when it is full or its pawl is pulled |
+| embers under the lip and in each niche, and their light on the stone behind her | `st.lamp`, and the power; the hue is the player's |
+| a folded blanket on the boards; a tag on the jamb | nobody is in that niche; somebody is |
 | drops from a niche's spout to its basin | `st.sp` |
 | the shut bars tremble | `st.dq` |
 | the glyphs over a niche | `st.clue` |

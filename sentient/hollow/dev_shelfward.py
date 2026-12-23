@@ -19,6 +19,7 @@ a woman here but the grille: she lies down, walks her two paces, stands at the b
 
 Out of the world the same rules run in closed form with the flags' constants (the row's mind.bg).
 """
+import importlib.util
 import math
 
 from ..core import errors
@@ -857,10 +858,5 @@ HEARD = {"shelfward.whisper": "whispering to the next niche", "shelfward.sing": 
          "shelfward.knock": "knocking on the rib", "soc.door": "a door that stands open", "soc.route": "a way through",
          "soc.help": "someone is coming", "soc.kin": "a name from home", "soc.strike": "when to stop", "soc.count": "how the watchers walk"}
 UNSEEN = {c["job"]: c["unseen_h"] for c in KS.SPECS["shelfward"]["chores"]}
-try:
-    from . import chores as CHORES
-except ImportError:
-    CHORES = None
-except Exception:
-    errors.report("the Shelf Ward: the hive's chores")
-    CHORES = None
+# (the castes' chores work this tier too, once the hive has them: then the unseen hand below keeps out of it)
+CHORES = importlib.util.find_spec(__package__ + ".chores") is not None
