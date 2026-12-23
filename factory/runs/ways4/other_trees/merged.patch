@@ -1260,6 +1260,19 @@ index 7d92b842..51e3c22b 100644
 +            end = b
 +    return total
 +
+diff --git a/sentient/hollow/dev_mindseye.py b/sentient/hollow/dev_mindseye.py
+index e93f9be1..33e766cf 100644
+--- a/sentient/hollow/dev_mindseye.py
++++ b/sentient/hollow/dev_mindseye.py
+@@ -46,7 +46,7 @@ from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
+ from .panel import Wd as W
+ 
+ GH = ECO.GAME_HOUR
+-RATE = ROW["makes"]["designs"]            # a design's share a game hour
++RATE = 0.15            # a design's share a game hour
+ SESSION_H = ROW["session"]["cap_h"]
+ ACHE, ACHE_CAP = ROW["med"]["body.head_pain"]["in"], ROW["med"]["body.head_pain"]["cap"]
+ ACHE_EASE = 0.1                           # what an unasked head loses a game hour (Body.tick's own pace)
 diff --git a/sentient/hollow/dev_tally.py b/sentient/hollow/dev_tally.py
 index a27d88a9..196f0e4e 100644
 --- a/sentient/hollow/dev_tally.py
@@ -2889,6 +2902,19 @@ index 68d87cb3..0f2a8ae0 100644
 -    live=False, distressing=False,
 +    live=True, distressing=False,
  )
+diff --git a/sentient/hollow/kspec/mindseye.py b/sentient/hollow/kspec/mindseye.py
+index cf97f473..17131add 100644
+--- a/sentient/hollow/kspec/mindseye.py
++++ b/sentient/hollow/kspec/mindseye.py
+@@ -16,7 +16,7 @@ ROW = dict(
+     # 0.15 of a design a game hour x (0.5 + grade.mind) x (1 + 0.3 craft) (Mindseye.eco_units); the tool worn at the same
+     # pace: one a design
+     draw=0.02, idle=0.0, needs_power=True, shed=1,
+-    makes={"designs": 0.15}, eats={"tools": 0.15}, stores={"designs": 3.0}, heat=0.0, mult=("rhythm",), tray={"designs": 1},
++    makes={"designs": 0.0, "_how": "_finish"}, eats={"tools": 0.0}, stores={"designs": 3.0}, heat=0.0, mult=("rhythm",), tray={"designs": 1},
+     st={"des": 0.05, "rest": 0, "smear": 0, "tools": 0, "kind": 0},
+     session={"kind": "session", "cap_h": 3.0},
+     entry=[["body.energy", ">=", 0.4], ["med.strain", "<", 0.45], ["body.head_pain", "<", 0.15]],
 diff --git a/sentient/hollow/kspec/tally.py b/sentient/hollow/kspec/tally.py
 index d3a84872..043052a2 100644
 --- a/sentient/hollow/kspec/tally.py

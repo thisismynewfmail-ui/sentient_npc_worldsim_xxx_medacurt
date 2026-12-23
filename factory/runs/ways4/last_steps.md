@@ -1,138 +1,143 @@
-# ways4: the last steps of the agent that had not finished (stage: build; run wf_07e00d28-aeb; written 2026-12-23T12:52Z)
+# ways4: the last steps of the agent that had not finished (stage: build; run wf_07e00d28-aeb; written 2026-12-23T13:05Z)
 
 ## agent a2a2820dc2362297f
 
-- GOT   62:RIDES_MSG = 18 / 63:LEAD_S = 2.5                    # clock s an arm needs: no slot nearer than that is booked / 64:LOOK_AHEAD = 24                 # slots looked over for an empty one / 75:VESSELS = {"haem": 8, "ichor": 8, "gel": 6, "serum": 12, "clotsilk": 10, 
-- GOT   """The Ways: where the factory's transport runs (docs/factory-design/design/transport.md 3.1, 4; the path rule: ways_path.py). /  /     place(h) -> plan["ways"]          called after tubes.place(h): a pure function of the finished plan /     prove(sp, way) -> [fault
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; python3 -B - <<'E'
-import json
-v=json.load(open('/tmp/claude-0/s/066931837401/scratchpad/ways4/w1/tests/ways_vectors.json'))
-for k,x in v.items():
-    print(k, json.dumps(x)[:420] if k!='paths' else [(p['name'],p['loop'],p['len'],len(p['at'])) for p in x])
-E
-cat /tmp/claude-0/s/066931837401/scratchpad/ways4/w1/sentient/hollow/hive2/ways.py | sed -n 505,600p
-sed -n '/^  onMsg/,/^  }/p;/^  update(/,/^  }/p' web/js/hollow/index.js | head -80
-grep -n "hollow.update\|hollow && " web/js/main.js web/js/*.js | head
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; grep -n "kind_dynamo\|@\|KINDS\[\|^register\|registerKind(" web/js/hollow/devices.js | head -40; ls web/js/hollow; for k in cradle dynamo echo skinvat vine rest; do echo "== $k"; grep -n "'$k'\|\b$k:" web/js/hollow/devices.js | head -8 | cut -c1-200; done; cat /tmp/claude-0/s/066931837401/scratchpad/ways4/reach.mjs /tmp/claude-0/s/066931837401/scratchpad/ways4/load.mjs | head -80; sed -n '/service/,+3p' /tmp/claude-0/s/066931837401/scratchpad/ways4/svc.mjs | head -40
-- GOT   note "sentient/hollow/ways_path.py is the rule; at: [s, x, y, z, tx, ty, tz]; a point within 1 mm, len within 1e-6" / paths [('circle', True, 188.49555921538757, 26), ('hall', True, 35.25309649148734, 26), ('climb', True, 44.04435705816765, 26), ('greedy', True,
-- GOT   alien.js / anchors.js / biomech.js / bmat.js / chores.js / conduits.js / decks.js / devices.js / devpanel.js / fx.js / index.js / kind_arbour.js / kind_bellows.js / kind_bloom.js / kind_carillon.js / kind_carousel.js / kind_censer.js / kind_consoler.js / kind_drover.js / kind_galley.js / kind_galvan
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; cat > /tmp/claude-0/s/066931837401/scratchpad/ways4/e1.py <<'E'
-p='web/js/hollow/ways_movers.js'; s=open(p).read()
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/b/arm_spinneret_strip.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/b/arm_palate_strip.png
+- GOT   { ribs: 32, limbs: 282, carriers: 200, flasks: 140, cases: 36 } / static bone 21854 / static cartilage 8444 / static glass 1500 / hall ribs:177 limbs:20 carriers:25 flasks:19 cases:65 21304 / rope_far ribs:200 limbs:14 carriers:28 flasks:19 cases:68 21056 / rope_near ribs
+- GOT   
+- GOT   
+- GOT   
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; cat tests/test_hollow_movers_client.py; cat $S/kinds.py; python3 -B $S/kinds.py 2>&1 | tail -50; sed -n 1,140p web/js/hollow/ways_arms.js | cut -c1-260; ls $S/w1 $S/w1/tests 2>/dev/null | grep -i ways; head -c 600 $S/w1/tests/ways_vectors.json; cat $S/vec.mjs | head -40; cat $S/arms.mjs
+- GOT   """The Ways' other movers and the loading arms in the browser (design/transport.md sections 2 and 8; web/js/hollow/ / ways_movers.js, ways_arms.js), run in Node.js on the browser's own code by tests/hollow_movers_client.mjs: /  /   1. the path (3.2): a square rounde
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+grep -n "NONE" web/js/hollow/*.js tools/ways_scenes_movers.mjs tests/hollow_movers_client.mjs | cut -c1-120
+python3 -B - <<'E'
+p='web/js/hollow/ways_arms.js'; s=open(p).read()
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-# --- fillet by ways_path.py's rule
-rep("// the polygon of a way with its corners rounded: straight stretches and arcs, each eight numbers and its start. A corner's\n// arc has the radius its point asks, less where half the shorter of its two sides cannot hold it",
-"""// the polygon of a way with its corners rounded, by the server's own rule (sentient/hollow/ways_path.py; tests/ways_vectors.json
-// holds both 
-- GOT   468:  // a way's points every `d` metres from s0 to s1, shifted: side metres across, up over it / 469:  _line(W, s0, s1, d, side = 0, up = 0, bob = null) { / 470:    const n = Math.max(1, Math.ceil((s1 - s0) / d)), out = []; / 472:      const s = s0 + (s1 - s0) * i 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; sed -i 's/Q\[0\]=p.loop?r\[0\]%f.len:Math.min(f.len,r\[0\])/Q[0]=p.loop?((r[0]%f.len)+f.len)%f.len:Math.max(0,Math.min(f.len,r[0]))/' $S/vec.mjs;  VEC=$S/w1/tests/ways_vectors.json node $S/vec.mjs | head -6
-grep -n "deck\b.*f\b\|\"f\":" $S/w1/sentient/hollow/devices.py | head -5; grep -n "def model_yaw\|cos = \|\.cos =" web/js/hollow/devices.js | head; sed -n 300,325p $S/w1/tests/test_hollow_ways.py; sed -n 2935,2998p web/js/hollow/devices.js | cut -c1-200
-- GOT   circle 0 3.552713678800501e-14 / hall 0 7.105427357601002e-15 / climb 0 7.105427357601002e-15 / greedy 0 4.052314039881821e-15 / open 0 3.552713678800501e-15 / straight 0 0 / 20:    {"id": "h1:frame:3", "kind": "frame", "a": [x, y, z] anchor cell, "f": 0..3 facing, "stand
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; ls tools; sed -n 1955,2040p sentient/hollow/devices.py; sed -n 2095,2150p sentient/hollow/devices.py; sed -n 270,300p /tmp/claude-0/s/066931837401/scratchpad/ways4/w1/tests/test_hollow_ways.py; grep -n "def message" -A22 /tmp/claude-0/s/066931837401/scratchpad/ways4/w1/tests/test_hollow_ways.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; sed -n 2870,2934p web/js/hollow/devices.js; grep -n "layoutOf" web/js/hollow/kind*.js | head -20
-- GOT   this._list.push(dev); /     return dev; /   } /   // its geometry key: the kind, or kind:variant when the kind has a variant (KIND.variant(dev), from tile.g: the palate's /   // segment, a size) - its static geometry, its warm-up and its batch go by it /   _kvOf(dev) { / 
-- GOT   atlas_preview.mjs / build_windows.py / build_windows.sh / creature_gallery.mjs / dump_kindspec.py / dump_registry.py / find_spots.py / hive_plans.py / hollow_devices_gallery.mjs / hollow_docs.py / hollow_economy.py / hollow_people_gallery.mjs / hollow_tour.mjs / hollow_ufo_gallery.mjs / 
-- DID   Bash:  | cd /tmp/claude-0/s/066931837401/scratchpad/ways4; cat > real.py <<'E'
-import sys,json
-sys.path.insert(0,sys.argv[1]); sys.path.insert(0,sys.argv[1]+'/tests')
-from sentient.hollow import hive_gen2 as G2, devices as D
-import test_hollow_ways as T
-M=[c for c in vars(D).values() if isinstance(c,type) and hasattr(c,'make') and hasattr(c,'geometry')][0]
-class S: pass
-for size in ('small','medium','large'):
-  for rot in ((0,1) if size=='medium' else (0,)):
-    plan=G2.build_hive2(1234,'harvest',size,blocks=False)
-    m=T.message(plan,rot)
-    o=object.__new__(M); o._now=lambda:0.0
-    hive={"id":"h1","size":size,"x":2000,"y":72,"z":3000,"rot":rot,"gen":2}
-    def tw(x,y,z):
-        u,v=x-30,z-30
-  
-- GOT   small 0 133 missing [] {'id': 'h1:lung:1', 'kind': 'lung', 'pos': [2004, 58, 3002], 'f': 3, 'g': {'sc': [[0.0, 0.062, 0.0, 1.5708], [-4.0, 0.062, 3.0, 0.0], [-9.0, 0.062, 0.0, -1.5708], [-9.0, 0.062, -5.0, -1.5708], [-4.0, 0.062, -8.0, 3.1416], [0.0, 0.062, -5
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; mkdir -p $S/fin
-for b in $(git branch | tr -d ' +*' | grep '^fp/d[1-6]-'); do k=${b#fp/d?-}; for f in kind_$k.js pose_$k.js; do git show $b:web/js/hollow/$f > $S/fin/$f 2>/dev/null || rm -f $S/fin/$f; done; done; ls $S/fin | wc -l; wc -l $S/fin/kind_*.js | sort -n | head -4
+rep("carousel: row(['census'],","carousel: row(['census', 'towndust'],")
+rep("bellows: row(['ichor'],","bellows: row(['ichor', 'lumen'],")
+rep("arbour: row(['clotsilk', 'resin'],","arbour: row(['clotsilk', 'resin', 'geodes', 'medicine'],")
+i=s.index("// the kinds whose row names a good"); j=s.index("// 
+- GOT   web/js/hollow/devices.js:76:const NONE = []; / web/js/hollow/devices.js:1347:    const imgs = Array.isArray(st.img) ? st.img : NONE; / web/js/hollow/devices.js:2649:    this._f = { dt0: 0, dt: 0, t: 0, rt: 0.5, full: true, occ: NONE, cam: null, tier: 0, t / web/js/h
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+S=$S node $S/table.mjs 2>/dev/null > $S/rows.txt; wc $S/rows.txt
+python3 -B - <<'E'
+import json
+v=json.load(open('/tmp/claude-0/s/066931837401/scratchpad/ways4/w1/tests/ways_vectors.json'))
+print([ (p['name'],len(p['pts']),len(p['at'])) for p in v['paths']]); g=[p for p in v['paths'] if p['name']=='greedy'][0]
+print(json.dumps(g['pts']),g['loop'],g['len'],json.dumps(g['at'][len(g['at'])//2]),json.dumps(g['at'][-3])); print(v['mix32']); print(v['slot_mix'],v['slot'][:6])
+E
+sed -n '/export function scenes/,/^}/p' tools/ways_scenes_movers.mjs | cut -c1-330; grep -n "expor
+- GOT   47  423 2946 /tmp/claude-0/s/066931837401/scratchpad/ways4/rows.txt / [('circle', 4, 26), ('hall', 4, 26), ('climb', 6, 26), ('greedy', 4, 26), ('open', 5, 26), ('straight', 3, 26)] / [[0, 0, 0, 9], [6, 0, 0, 2], [6, 0, 4, 5], [-3, 0, 8, 1]] True 23.66462740875854
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+cat > $S/e6.py <<'E'
+S='/tmp/claude-0/s/066931837401/scratchpad/ways4/'
+p='tests/hollow_movers_client.mjs'; s=open(p).read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
+i=s.index("  let vec = null; try"); j=s.index("  for (const j of [null, 7, [], [[0, 0, 0]]",i)
+s=s[:i]+"""  // the server's own rule (sentient/hollow/ways_path.py): a few of its vectors by heart, and all of them where the file is
+  const G = MV.fillet([[0, 0, 0, 9], [6, 0, 0, 2], [6, 0, 4, 5], [-3, 0, 8, 1]], true), g = [13.375658970167875, -2.171557554
+- GOT   ways4 test_hollow_movers_client rc=1 43s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/logs/125836_14167_test_hollow_movers_client.log / # hrun ways4 light 400 :: python3 -B tests/test_hollow_movers_client.py / # cwd /home/user/sentient_np
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+python3 -B - <<'E'
+import json,glob
+S='/tmp/claude-0/s/066931837401/scratchpad/ways4/'
+for z in ('small_0','medium_1'):
+    J=json.load(open(S+f'real_{z}.json')); by={d['id']:d for d in J['devs']}
+    for w in J['plan']['ways']:
+        for s in w['st']:
+            if s.get('dev') and 'galvanic' in s['dev']: print(json.dumps(by[s['dev']]),json.dumps(s),w['pts'],w['loop'])
+E
+cat > $S/hall.mjs <<'E'
+E
+python3 -B - <<'E'
+S='/tmp/claude-0/s/066931837401/scratchpad/ways4/'
+t=open('tests/hollow_movers_client.mjs').read()
+head=t[:t.index("// ---------------------------------
+- GOT   {"id": "h1:galvanic:1", "kind": "galvanic", "pos": [2046, 36, 2987], "f": 3, "g": {"sc": [[0.0, 0.062, 0.0, 1.5708], [0.0, 0.062, 2.0, 1.5708], [0.0, 0.062, 4.0, 1.5708], [0.0, 0.062, 6.0, 1.5708], [0.0, 0.062, 8.0, 1.5708], [0.0, 0.062, 10.0, 1.5708], [0.0, 0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+python3 -B - <<'E'
+p='tests/hollow_movers_client.mjs'; s=open(p).read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
+import re
+s,n=re.subn(r"  \['galvanic', 'claw', 'both', .*\n","",s); assert n==3
+rep("  check(!less.length && n > 40,","""  // (the string of eight combs lies as its hive laid it: its own middle, its own way round)
+  for (const g of [{ pos: [2046, 36, 2987], f: 3, ax: [0, 0.062, 7], p: [2045, 42, 2991.5], t: [0, 0, -1] }, { pos: [2024, 36, 3054], f: 0, ax: [-7, 0.062, 0], p: [2019.5, 43, 3053], t: [-1, 0,
+- GOT   ways4 test_hollow_movers_client rc=1 33s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/logs/130012_15383_test_hollow_movers_client.log / ok   261 arms at 26 kinds: none ever enters the space of the person in the machine  / note  no arm at 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+python3 -B - <<'E'
+p='tests/hollow_movers_client.mjs'; s=open(p).read()
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
+rep("oz: g.pos[2] + 0.5 + g.ax[2] - (-o[0] * s + o[2] * c) });\n","""oz: g.pos[2] + 0.5 + g.ax[2] - (-o[0] * s + o[2] * c) });
+    dev.g = { ax: g.ax, sc: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [g.ax[0] / 3.5 * i, 0.062, g.ax[2] / 3.5 * i, -a]) }; dev.slots = 8;
+    if (typeof K.layoutOf === 'function') { const L = K.layoutOf(dev, (q) => { const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[
+- GOT   all 239 239 239 251 252 253 617 1483 3385 / without _run 47 47 47 47 47 683 1598 2770 18248 / without _arms 239 239 239 239 239 239 705 825 1420 / without _pumps 233 233 233 233 233 466 529 529 529 / without _people 239 239 239 239 239 385 535 535 535 / without _racks 1
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; grep -n "  _run(H, W) {" -A52 web/js/hollow/ways_movers.js; grep -n "export function metres\|export const metres" -A4 web/js/hollow/ways_movers.js; grep -n "  _seen(" -A8 web/js/hollow/ways_movers.js;  grep -n "_hidden(W" web/js/hollow/ways_movers.js
+- GOT   699:  _run(H, W) { / 700-    const L = W.L, F = this.F, dt = F[3], was = L[L_S]; / 701-    if (L[L_AT] > 0) L[L_AGE] = F[19] - L[L_AT]; / 702-    const x = Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x; / 703-    L[L_A] = -(L[L_V0] - L[L_V1]) *
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4;F=/tmp/claude-0/s/700943689241/scratchpad/factory
 python3 -B - <<'E'
 p='web/js/hollow/ways_movers.js'; s=open(p).read()
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-i=s.index("  _device(A) {"); j=s.index("  _arms(H) {",i)
-s=s[:i]+"""  // the machine a station names: the server writes `hive:kind:n`,
-- GOT   63 /     293 /tmp/claude-0/s/066931837401/scratchpad/ways4/fin/kind_throatway.js /     312 /tmp/claude-0/s/066931837401/scratchpad/ways4/fin/kind_stepmill.js /     342 /tmp/claude-0/s/066931837401/scratchpad/ways4/fin/kind_lattice.js /     363 /tmp/claude-0/s/06693183
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; cat $S/svc.mjs | head -30; cat > $S/svc2.mjs <<'E'
-import './load.mjs'; const D=await import(process.cwd()+'/web/js/hollow/devices.js');
-for(const k of process.argv.slice(2)){const K=D.kindDef(k);console.log('==',k,'at',K.at,'origin',K.origin,'seats',JSON.stringify(K.seats),'pose',JSON.stringify(K.pose),'\n pick',JSON.stringify(K.pick),'\n out',K.out,'in',K.in);for(const j in K.service||{})console.log('   ',j,JSON.stringify(K.service[j]));}
-E
-OV=$S/fin node $S/svc2.mjs cradle dynamo echo skinvat vine rest stepmill galley galvanic orrery bellows thorn arbour spinneret;
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; sed -n 1470,1530p web/js/hollow/devices.js | cut -c1-220; grep -n "class.*Skinvat\|skinvat" web/js/hollow/*.js | head; grep -n "\"cradle\"" -A3 sentient/hollow/kspec/*.py | head -20; grep -n "tray\|resin" sentient/hollow/dev_cradle.py | head -20; grep -n "echo.*tray\|voices" sentient/hollow/dev_echo.py | head; for k in stepmill galley; do grep -n "crown" /tmp/claude-0/s/066931837401/scratchpad/ways4/fin/kind_$k.js | head -5 | cut -c1-240; done; sed -n 1675,1700p web/js/hollow/devices.js | cut -c1-200; sed -n 1881,1965p web/js/hollow/devices.js | cut -c1-170 | grep -n "tray\|slate\|voice\|shell\|plate" 
-- GOT   import './load.mjs'; / const D = await import(process.cwd() + '/web/js/hollow/devices.js'); / for (const k of (process.argv[2]||'').split(',')) { /   const K = D.kindDef(k); if (!K) { console.log(k,'none'); continue; } /   const P=(v)=>JSON.stringify(v,(a,x)=>typeof x
-- GOT   pick: [[-1.3, -3.92, -0.98, 0.5, CAN_C[1] + CAN_R + 0.04, 0.48], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]], /   budget: { draws: 8, drawsFar: 4, tris: 12000 }, /   parts(q) { /     const far = q < 1; /     // the root in the ceiling: a boss of chitin with its r
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; sed -n 2060,2100p web/js/hollow/devices.js | cut -c1-190; for k in orrery thorn bellows arbour galvanic inmost mirrorhands lexicon; do echo "== $k"; grep -nE "const (RACK|FEED|COMB|TRAY|SHELF|CELL|PEG|PORT|SALT|BOX|VIAL|DISH|CUP|FLASK|STAND|HOOK|TANK|BRINE)[A-Z_0-9]* *=" $S/fin/kind_$k.js | cut -c1-220 | head -12; done; grep -n "TAKE_S\|GIVE_S\|MEET_" web/js/hollow/*.js tests/hollow_movers_client.mjs | grep -v "^web/js/hollow/ways_arms.js"
-cat > $S/reach2.mjs <<'E'
-import './load.mjs'; const R=process.cwd()+'/web/js/hollow/',THREE=await import('three'),SI=await import
-- GOT   pos.needsUpdate = col.needsUpdate = true; /   }, / }; /  / // --- skin vat: a vat of murky fluid on the anchor, a pale empty husk hanging in it, growing (indistinct: no detail) / KIND.skinvat = { /   at: [0, 2.0, 0], /   tier: 'fixture', far: true, /   seats: [], pose: null, / 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; cat > /tmp/claude-0/s/066931837401/scratchpad/ways4/e2.py <<'E'
-p='web/js/hollow/ways_arms.js'; s=open(p).read()
+rep("const x = Math.exp(-L[L_AGE] / L[L_TAU]), v =","// (a way that runs even, and one whose last correction is spent, reckon no powers)\n    const x = L[L_V0] === L[L_V1] || L[L_AGE] > 30 * L[L_TAU] ? 0 : Math.exp(-L[L_AGE] / L[L_TAU]), v =")
+rep("    L[L_ERR] *= Math.exp(-dt * 0.8);\n","    if (L[L_ERR] !== 0) { if (L[L_ERR] < 1e-4 && L[L_ERR] > -1e-4) L[L
+- GOT   all 239 239 239 251 252 253 833 1483 3981 / without _run 47 47 47 47 154 762 1863 4070 8434 / ways4 test_hollow_movers_client rc=1 45s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/logs/130159_16934_test_hollow_movers_client.log / FAIL no al
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+python3 -B - <<'E'
+S='/tmp/claude-0/s/066931837401/scratchpad/ways4/'
+s=open(S+'al2.mjs').read(); i=s.index("for(const m of ['_run'")
+open(S+'al3.mjs','w').write(s[:i]+"""
+const ins=await import('node:inspector'),ss=new ins.Session();ss.connect();const post=(m,p)=>new Promise((r,j)=>ss.post(m,p,(e,x)=>e?j(e):r(x)));
+await post('HeapProfiler.startSampling',{samplingInterval:64,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});
+for(let i=0;i<3000;i++)T.M.update(0.016,T.cam);
+const {profile}=await post('HeapProfiler.stopSampling');const acc={};
+- GOT   all 239 239 239 251 252 252 253 1510 4871 / _run:698 141.7 / update:651 95.4 / _pump:1127 7.1 / post:117 1.1 / :68 0.2 / #onMessage:86 0.2 / Promise:-1 0.1 / :0 0.1 / wrappedFn:534 0.1 / delete:-1 0.1 / 652:  update(dt, camera) { / 653-    const F = this.F; / 654-    F[3] = dt > 0 ? dt
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+grep -no "F\[1[0-9]\]\|F\[2[0-9]\]" web/js/hollow/ways_movers.js | awk -F: '{print $3}' | sort | uniq -c
+python3 -B - <<'E'
+p='web/js/hollow/ways_movers.js'; s=open(p).read()
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-# --- times by the way each arm has to go
-rep("""  [PIN, PIN, 0.15, 0], [PIN, VIN, 0.35, 0], [VIN, REST, 0.6, 1]];
-const at = (M, n) => { let s = 0; for (let i = 0; i < n; i++) s += M[i][2]; return s; };
-export const MEET_OUT = at(MOVE_OUT, 6), MEET_IN = at(MOVE_IN, 2);      // from its start to the moment it is at the slot
-export const TAKE_S = at(MOVE_OUT, 7), GIVE_S = at(MOVE_IN, 7);         // the whole move
-- GOT   == small_0 / frame claw load | claw+out hull94, claw+out hull40, claw+out hull40, claw+out hull49 / bellows claw load | claw+out+in hull62, claw+out+in hull62 / orrery pump both | pump+out+in hull62 / spinneret hook both | hook+out+in hull396 / cradle chute load | NONE 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; cat > $S/dbg.mjs <<'E'
-import fs from 'node:fs'; const {device}=await import('./arms.mjs'); const R=process.cwd()+'/web/js/hollow/',A=await import(R+'ways_arms.js'),M=await import(R+'ways_movers.js');
-const J=JSON.parse(fs.readFileSync(process.env.Z)),by=new Map(J.devs.map(d=>[d.id,d])),Q=new Float64Array(8);
-for(const w of J.plan.ways)for(const s of w.st){if(!s.dev||!s.dev.includes(process.env.K))continue;const p=M.fillet(w.pts,w.loop);Q[0]=s.s;M.pathAtQ(p,Q);const v=device(by.get(s.dev));const L=(x,z)=>{const dx=x-v.ox,dz=z-v.oz;return[(dx*v.cos-dz*v.sin).toFixed(2)
-- GOT   h1:arbour:1 rail in model frame [ '0.53', '-6.00' ] 7.64 tan -1 0 /  out {"res":["medicine"],"p":[0.78,0.96,-1.92],"via":[1.35,1.7,-2.45],"a":"claw"} in {"res":["clotsilk","resin"],"p":[0.72,1.12,-2.1],"via":[1.35,1.7,-2.45],"a":"claw"} /     out.p 0 [ false, true
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; python3 -B - <<'E'
-p='web/js/hollow/ways_arms.js'; s=open(p).read()
+i=s.index("    let S = NaN;\n    if (this.env.S)"); j=s.index("    F[18] = L[L_S] - was;",i)
+s=s[:i]+"""    // (its metres: said from outside, the racks' own, or by the message; into typed arrays at once - a number that may also be
+    // something else is an object to the engine)
+    F[21] = L[L_S0] + L
+- GOT   52  / all 239 239 239 251 251 252 253 1243 4943 / _run:698 135.9 / update:651 95.6 / _pump:1129 6.6
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+sed 's/^meas(.all.);/const st=()=>["_run","update","_riders","_arms"].map(n=>n+":"+%GetOptimizationStatus(Object.getPrototypeOf(T.M)[n]).toString(2)).join(" ");console.log(st());meas("a");for(let q=0;q<6;q++){T.step(4000);console.log(st());meas("b");}process.exit(0);/' $S/al2.mjs > $S/al4.mjs
+node --expose-gc --allow-natives-syntax $S/al4.mjs | grep -v "^ok"
+node --expose-gc --trace-deopt --allow-natives-syntax $S/al4.mjs | grep -E "bailout|reason" | grep -E "_run|update|_people" | tail -12 | cut -c1-260
+- GOT   _run:1010001 update:1010001 _riders:1010001 _arms:1010001 / a 239 239 239 251 252 252 253 933 3226 / _run:1010001 update:1010001 _riders:1010001 _arms:1010001 / b 239 239 239 239 239 239 239 239 240 / _run:1010001 update:1010001 _riders:1010001 _arms:1010001 / b 239 239
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4
+grep -no "\bW\.[a-zA-Z]* = \|\bA\.[a-zA-Z]* = \|\bH\.[a-zA-Z]* = " web/js/hollow/ways_movers.js | awk -F: '{print $3" "$2}' | sort | awk '{a[$1]=a[$1]" "$3" "$2}END{for(k in a)print k,a[k]}'; grep -n "^class Way" -A60 web/js/hollow/ways_movers.js | grep -n "this\." | cut -c1-200
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; grep -n "H.arms.push\|arms.push\|hives.set(\|const H = {" -B2 -A6 web/js/hollow/ways_movers.js | cut -c1-260
+- GOT   A.near   = / H.built   =  = / A.has   =  = / A.arm   =  = / W.near   = / A.ceil   =  = / H.tick   = / H.step   =  =  =  =  = / W.twin   = / A.look   = / A.feed   =  = / A.gen   =  =  = / A.big   = / W.mark   =  = / W.ax   = / H.heard   = / H.last   = / H.near   = / W.st   = / W.spans   = / H.ext   =
+- GOT   355-    if (old) { this._free(old); this.hives.delete(id); } / 356-    if (!Array.isArray(m.ways) && !P) return; / 357:    const H = { id, P: P || { id, halls: [], decks: [], ext: null }, ways: [], by: new Map(), q: new Uint8Array(GN), arms: [], g: null, step: nul
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4;F=/tmp/claude-0/s/700943689241/scratchpad/factory
+python3 -B - <<'E'
+p='web/js/hollow/ways_movers.js'; s=open(p).read()
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-rep("[0.66, -3.52, -0.25], [1.25, -2.95, -0.25]","[0.76, -3.5, -0.25], [1.35, -2.9, -0.25]")
-rep("""// (layers of LAYER m from""","""// the places of a kind whose people come and go at the very rack an arm serves (a healer reaching for his splints): the arm
-// keeps no way round them - it hangs back, drawn up, for as long as somebody has the place, and works while it is free
-export const WAITS = Object.freez
-- GOT   == small_0 / cradle chute load | claw+out hull22, claw+out hull22 / arbour claw both | claw+out+in hull44 / galvanic claw both | hook+in hull508 / ms 1081 / == medium_1 / cradle chute load | claw+out hull22, claw+out hull31, claw+out hull22 / arbour claw both | claw+out+in 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; sed 's/a:s.arm/a:process.env.FORCE||s.arm/' $S/arms.mjs > $S/arms3.mjs; for f in claw hook; do for z in small_0 medium_1; do echo "== $f $z"; FORCE=$f OV=$S/fin node $S/arms3.mjs $S/real_$z.json | cut -c1-150; done; done; OV=$S/fin node $S/svc2.mjs bloom | head -5
-- GOT   == claw small_0 / frame claw load | claw+out hull94, claw+out hull40, claw+out hull40, claw+out hull49 / bellows claw load | claw+out+in hull62, claw+out+in hull62 / orrery pump both | claw+out+in hull62 / spinneret hook both | claw+out+in hull88 / cradle chute load | c
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; python3 -B - <<'E'
-p='web/js/hollow/ways_arms.js'; s=open(p).read()
-def rep(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-rep("  thorn: row(['empty', 'towndust'], [0.62, 1.98, 0.6], [1.25, 2.4, 0.8], 'pump'),","  thorn: row(['empty'], [-0.8, 1.2, 0.46], [-1.45, 1.8, 0.6], 'pump'),                   // (clean vials to the comb; the dust of the towns is poured by a Drone, under the crown of spines)")
-i=s.index("  let done = false;\n"); j=s.index("const POLES =",i)
-s=s[:i]+"""  // (the chute's line, or the arm's carriages; a hook 
-- GOT   340:  const builtFor = a; / == small_0 / frame claw load | claw+out hull94, claw+out hull40, claw+out hull40, claw+out hull49 / bellows claw load | claw+out+in hull62, claw+out+in hull62 / orrery pump both | pump+out+in hull62 / spinneret hook both | hook+out+in hull396
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; python3 -B - <<'E'
-p='web/js/hollow/ways_arms.js'; s=open(p).read()
-def rep(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-rep("const carriage = (b) => {","const carriage = (b, part) => {")
-rep("Math.max(low + climb * 0.5 + 0.7, top + 2.4)","Math.max(low + climb * part + 0.7, top + 1.5 + part * 1.8)")
-rep("  for (const b of builtFor === 'chute' ? ['chute', 'claw', 'hook'] : builtFor === 'hook' ? ['hook', 'claw'] : [builtFor, 'hook']) {","""  const tries = builtFor === 'chute' ? ['chute', 'claw', 'hook'] : builtFor === 'hook' ? [
-- GOT   == small_0 / spinneret hook both | hook+out+in hull396 / thorn hook load | claw+out+in hull1138 / bloom hook both | claw+out+in hull44 / loom claw both | claw+out+in hull296, claw+out+in hull296, claw+out+in hull296 / galvanic claw both | hook+in hull508 / ms 968 / == mediu
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; python3 -B - <<'E'
-p='web/js/hollow/ways_arms.js'; s=open(p).read()
-def rep(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-rep("const carriage = (b, part) => {","const carriage = (b) => {")
-rep("Math.max(low + climb * part + 0.7, top + 1.5 + part * 1.8)","Math.max(low + climb * 0.5 + 0.7, top + 2.4)")
-rep("""  const tries = builtFor === 'chute' ? ['chute', 'claw', 'hook'] : builtFor === 'hook' ? ['hook', 'claw'] : [builtFor, 'hook'];
-  tries.push(tries.includes('pump') ? 'pump' : 'claw');                 // (last: its root hung 
-- GOT   diff --git a/web/js/hollow/index.js b/web/js/hollow/index.js / index 0daa3d1c..1c7e1a40 100644 / --- a/web/js/hollow/index.js / +++ b/web/js/hollow/index.js / @@ -28,6 +28,7 @@ import { Standins, standinSpec, CROWD_R } from './standins.js'; /  import { KICKS, KICK_S, ho
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; python3 -B - <<'E'
-import re
-t=open('tests/hollow_movers_client.mjs').read()
-head=t[:t.index("// ---------------------------------------------------------------------------------------------- 1. the path")].replace("path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')","process.cwd()")
-a=t.index("const mats = {}, MADE"); b=t.index("{\n  const T = stand();",a)
-open('/tmp/claude-0/s/066931837401/scratchpad/ways4/alloc.mjs','w').write(head+t[a:b]+"""
-const T=stand();T.M.onMsg(T.S.plan);T.M.onMsg(T.S.live);T.M.buildNow();T.cam.position.set(20,T.S.floor+3,14);T
-- GOT   all 47 47 47 58 59 59 59 59 61 / without _run 47 47 47 343 400 531 1009 1799 19023 / without _arms 47 47 47 47 47 239 251 471 6063 / without _pumps 42 42 42 42 80 234 234 7804 22275 / without _people 49 49 49 49 49 241 242 3936 18242 / without _racks 9 9 9 9 60 305 305 
+rep("    this.loop = !!m.loop; this.len = this.path.len;\n","""    // (every field from the start: ways of one shape are read without a detour)
+    this.loop = !!m.loop; this.len = this.path.len; this.near = false; this.far = false; this.twin = null; this.mark = null; this.ax = null; this.spans = null;
+""")
+rep("ext: null, decks: [null, null, null, null], li
+- GOT   160:    this.loop = !!m.loop; this.len = this.path.len; this.near = false; this.far = false; this.twin = null; this.mark = null; this.ax = null; this.spans = nu / 380:    H.last = m; / 491:    H.built = true; / 593:  _sag(W, s) { const n = W.spans || (W.spans = Math
+- SAID  That was a real allocation: the ways had different object shapes, so every length read boxed a number. It's gone now. I'll rerun the suite.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+$F/plan/bin/hrun ways4 light 400 tests/test_hollow_movers_client.py | tail -1; grep -E "^FAIL|allocation|all passed" $(ls -t $F/runs/ways4/logs/*movers_client.log | head -1) | cut -c1-300
+git status --short | grep -v "\.pyc" ; git status --short | grep -c pyc
+- GOT   ways4 test_hollow_movers_client rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/logs/130436_18653_test_hollow_movers_client.log / ok   no allocation a frame: 47 bytes (the measuring's own in it) / all passed /  M tests/hollow_movers_c

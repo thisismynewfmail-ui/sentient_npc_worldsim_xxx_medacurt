@@ -1,7 +1,283 @@
+diff --git a/tests/hollow_movers_client.mjs b/tests/hollow_movers_client.mjs
+index 823ab5b3..4217e9a4 100644
+--- a/tests/hollow_movers_client.mjs
++++ b/tests/hollow_movers_client.mjs
+@@ -31,8 +31,19 @@ console.warn = (...a) => warned.push(a.map((x) => (x && x.stack) || String(x)).j
+   }
+   check(jump < 1e-4, 'the scene\'s ways are without a break: a centimetre along is a centimetre moved');
+   const h = 1e-4; check(Math.abs((MV.metres(3, 0.2, 0.9, 2.5, 1 + h) - MV.metres(3, 0.2, 0.9, 2.5, 1 - h)) / (2 * h) - (0.9 - 0.7 * Math.exp(-1 / 2.5))) < 1e-6, 'the metres run are the integral of the speed');
+-  let vec = null; try { vec = JSON.parse(fs.readFileSync(ROOT + '/tests/ways_vectors.json', 'utf8')); } catch (e) { /* not there yet */ }
+-  console.log('note  ways_vectors.json: ' + (vec ? 'present, keys ' + Object.keys(vec) : 'not there yet'));
++  // the server's own rule (sentient/hollow/ways_path.py): a few of its vectors by heart, and all of them where the file is
++  const G = MV.fillet([[0, 0, 0, 9], [6, 0, 0, 2], [6, 0, 4, 5], [-3, 0, 8, 1]], true), g = [13.375658970167875, -2.1715575541241066, 0, 6.478003389670542, -0.3467454485537853, 0, -0.93795927092131];
++  Q[0] = g[0]; MV.pathAtQ(G, Q); check(Math.abs(G.len - 23.664627408758548) < 1e-9 && g.every((x, i) => Math.abs(Q[i] - x) < 1e-9), 'corners that want more of a side than it has share it as the server shares it');
++  const mix = [['haem', 5], ['gel', 2], ['serum', 1]], r0 = MV.slotRule(0, 0, mix), r1 = MV.slotRule(0, 1, mix);
++  check(MV.mix32(3, 84) === 1323228369 && MV.mix32(255, 65535) === 1627972692 && r0.res === 'haem' && r0.u === 0.750396728515625 && r1.res === 'gel' && r1.u === 0.08404541015625 && MV.shownOf(8, 0.35, r1.u) === 8 && MV.shownOf(8, 0, r1.u) === 2 && MV.shownOf(8, 0, r0.u) === 0, 'and a slot carries what the server says it carries');
++  let vec = null; try { vec = JSON.parse(fs.readFileSync(ROOT + '/tests/ways_vectors.json', 'utf8')); } catch (e) { /* not on this branch yet */ }
++  if (vec) {
++    let far = 0, wrong = 0;
++    for (const v of vec.paths) { const f = MV.fillet(v.pts, v.loop); far = Math.max(far, Math.abs(f.len - v.len) * 1000); for (const a of v.at) { Q[0] = v.loop ? ((a[0] % f.len) + f.len) % f.len : Math.max(0, Math.min(f.len, a[0])); MV.pathAtQ(f, Q); for (let i = 1; i < 7; i++) far = Math.max(far, Math.abs(Q[i] - a[i])); } }
++    for (const v of vec.mix32) if (MV.mix32(v[0], v[1]) !== v[2]) wrong++;
++    for (const [i, k, q, N, gap, empty, res, u, n] of vec.slot) { const o = MV.slotRule(i, k, vec.slot_mix); if (o.gap !== gap || o.empty !== empty || o.res !== res || o.u !== u || (gap || empty ? 0 : MV.shownOf(N, q / 20, u)) !== n) wrong++; }
++    check(far < 1e-3 && !wrong, `ways_vectors.json: ${vec.paths.length} paths within ${far.toExponential(1)} m, ${vec.slot.length} slots, ${wrong} wrong`);
++  } else console.log('note  tests/ways_vectors.json is not on this branch');
+   for (const j of [null, 7, [], [[0, 0, 0]], [[0, 0, 0], [NaN, 1, 1]], [[0, 0, 0], 'x'], [[1, 1, 1], [1, 1, 1]]]) if (MV.fillet(j, false) || MV.fillet(j, true)) check(false, 'junk points give no path: ' + JSON.stringify(j));
+ }
+ 
+@@ -93,6 +104,81 @@ const fake = (kind, a = 0) => ({ kind, key: '0,0,0', ox: 0, oy: 0, oz: 0, cos: M
+   check(!touch.length, `${made} arms at ${kinds} kinds: none ever enters the space of the person in the machine ${touch.join(' ')}`);
+   console.log('note  no arm at any of the six rails (their models on this tree are stubs, or the port is walled in): ' + (none.join(' ') || 'none'));
+   for (const k of ['loom', 'orrery', 'spinneret', 'palate']) check(!!ARM.planArm(RAILS.front[0], RAILS.front[1], fake(k), DV.kindDef(k), { do: 'both' }), 'the ' + k + ' has its arm');
++  // where the server's own planner puts stations: every machine and rail of four hives it planned, as they stood in December
++  // [kind, arm, do, the rail's point in the model's frame, its way there]
++  const REAL = [
++  ['arbour', 'claw', 'both', [0.14, 7.29, -4], [-1, 0, 0]],
++  ['arbour', 'claw', 'both', [0.06, 7.29, -5], [-1, 0, 0]],
++  ['bellows', 'claw', 'load', [-4.11, 9.28, 3.84], [0.78, 0, 0.62]],
++  ['bellows', 'claw', 'load', [-5.77, 9.32, 4.21], [0.55, 0, 0.83]],
++  ['bloom', 'hook', 'both', [0.15, 6.4, 1.5], [-1, 0, 0]],
++  ['bloom', 'hook', 'both', [0.19, 6.3, -1.5], [-1, 0, 0]],
++  ['bloom', 'hook', 'both', [1.19, 6.3, -1.5], [-1, 0, 0]],
++  ['bloom', 'hook', 'both', [-1.5, 6.3, 0.17], [0, 0, -1]],
++  ['cradle', 'chute', 'load', [0.25, 2.35, -2.5], [-1, 0, 0]],
++  ['cradle', 'chute', 'load', [0.15, 2.35, -2.52], [-0.99, 0, 0.16]],
++  ['cradle', 'chute', 'load', [0.15, 2.35, -3.52], [-0.99, 0, 0.16]],
++  ['dynamo', 'claw', 'drop', [-5.5, 3, 2.11], [0, 0, 1]],
++  ['dynamo', 'claw', 'drop', [-4.5, 4, 2.14], [0, 0, 1]],
++  ['dynamo', 'claw', 'drop', [-4.5, 4, 1.14], [0, 0, 1]],
++  ['frame', 'claw', 'load', [-2.09, 8.94, -2.85], [-0.78, 0, 0.62]],
++  ['frame', 'claw', 'load', [-0.01, 8.9, -2.5], [-1, 0, 0.05]],
++  ['frame', 'claw', 'load', [0.14, 8.21, -2.5], [-0.88, 0, 0]],
++  ['frame', 'claw', 'load', [0, 6.7, -2.5], [-1, 0, 0]],
++  ['frame', 'claw', 'load', [-3.1, 8.94, -2.85], [-0.78, 0, 0.62]],
++  ['frame', 'claw', 'load', [-1.03, 8.9, -2.5], [-1, 0, 0.04]],
++  ['frame', 'claw', 'load', [-0.8, 7.71, -2.5], [-0.88, 0, 0]],
++  ['frame', 'claw', 'load', [-1.08, 6.7, -2.5], [-1, 0, 0]],
++  ['lexicon', 'claw', 'load', [-0.1, 6.5, -4.5], [-1, 0, 0]],
++  ['lexicon', 'claw', 'load', [-1.1, 6.5, -4.5], [-1, 0, 0]],
++  ['loom', 'claw', 'both', [-0.14, 6.5, 0.5], [1, 0, 0]],
++  ['loom', 'claw', 'both', [-0.14, 6.5, 1.5], [1, 0, 0]],
++  ['orchard', 'pump', 'drop', [-0.5, 7.29, 3.2], [0, 0, -1]],
++  ['orchard', 'pump', 'drop', [3.5, 7.29, 2.92], [0, 0, 1]],
++  ['orchard', 'pump', 'drop', [-4.5, 7.29, 3.08], [0, 0, -1]],
++  ['orchard', 'pump', 'drop', [2.5, 7.29, 2.92], [0, 0, 1]],
++  ['orchard', 'pump', 'drop', [-5.5, 7.29, 3.08], [0, 0, -1]],
++  ['orchard', 'pump', 'drop', [-0.65, 7.29, 6.5], [-1, 0, 0]],
++  ['orrery', 'pump', 'both', [0.34, 9.35, -4.5], [-1, 0, 0]],
++  ['orrery', 'pump', 'both', [1.37, 9.33, -4.67], [-0.89, 0, -0.45]],
++  ['orrery', 'pump', 'both', [0.91, 9.35, -4.5], [-1, 0, 0]],
++  ['orrery', 'pump', 'both', [2.37, 9.33, -4.67], [-0.89, 0, -0.45]],
++  ['skinvat', 'claw', 'drop', [-0.07, 6.5, -0.5], [-1, 0, 0]],
++  ['skinvat', 'claw', 'drop', [0.93, 6.5, -0.5], [-1, 0, 0]],
++  ['spinneret', 'hook', 'both', [-4.97, 9.3, -4.96], [-0.71, 0, 0.7]],
++  ['thorn', 'hook', 'load', [3.5, 6.4, -0.15], [0, 0, 1]],
++  ['thorn', 'hook', 'load', [-3.5, 6.3, 0.19], [0, 0, -1]],
++  ['thorn', 'hook', 'load', [3.5, 6.3, 0.84], [0, 0, 1]],
++  ['thorn', 'hook', 'load', [-3.5, 6.3, -0.81], [0, 0, -1]],
++  ['thorn', 'hook', 'load', [-6.5, 6.3, 0.18], [0, 0, -1]]];
++  const less = [], hit = [], slow = []; let n = 0, most = 0;
++  for (const [kind, a, d, p, t] of REAL) {
++    const K = DV.kindDef(kind), dev = fake(kind); if (!K) continue;
++    const arm = ARM.planArm(p, t, dev, K, { a, do: d, seed: 7 });
++    if (Object.prototype.hasOwnProperty.call(ARM.NONE, kind) && !ARM.OUT[kind] && !ARM.IN[kind]) { if (arm) less.push(kind + ' has one'); continue; }
++    if (!arm) { less.push(kind + ' ' + p); continue; }
++    n++;
++    if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push(kind + ' ' + p);
++    most = Math.max(most, arm.meetOut); if (arm.meetOut > 5) slow.push(kind + ' ' + arm.meetOut.toFixed(1));
++  }
++  // (the string of eight combs lies as its hive laid it: its own middle, its own way round)
++  for (const g of [{ pos: [2046, 36, 2987], f: 3, ax: [0, 0.062, 7], p: [2045, 42, 2991.5], t: [0, 0, -1] }, { pos: [2024, 36, 3054], f: 0, ax: [-7, 0.062, 0], p: [2019.5, 43, 3053], t: [-1, 0, 0] }]) {
++    const K = DV.kindDef('galvanic'), a = -g.f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), o = K.origin || [0, 0, 0], dev = fake('galvanic', a);
++    Object.assign(dev, { pos: g.pos, f: g.f, ox: g.pos[0] + 0.5 + g.ax[0] - (o[0] * c + o[2] * s), oy: g.pos[1] + g.ax[1] - o[1], oz: g.pos[2] + 0.5 + g.ax[2] - (-o[0] * s + o[2] * c) });
++    dev.g = { ax: g.ax, sc: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [g.ax[0] / 3.5 * i, 0.062, g.ax[2] / 3.5 * i, -a]) }; dev.slots = 8;
++    if (typeof K.layoutOf === 'function') { const L = K.layoutOf(dev, (q) => { const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[2] - dev.oz; return [x * c - z * s, dev.pos[1] + q[1] - dev.oy, x * s + z * c]; }); dev.pick = (L && L.pick) || K.pick; }
++    const arm = ARM.planArm(g.p, g.t, dev, K, { a: 'claw', do: 'both', seed: 7 });
++    if (!arm) less.push('galvanic ' + g.pos); else { n++; if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push('galvanic'); }
++  }
++  check(!less.length && n > 40, `${n} stations as the server plans them, rails up to 9 m over the floor: each has its arm ${less.join('; ')}`);
++  check(!hit.length && !slow.length, `none of them enters anybody's space, none needs longer than ${most.toFixed(1)} s from its first reach to the slot ${hit.concat(slow).join('; ')}`);
++  // every good a kind makes or eats by the server's rows is in a table: an arm's, or the one that says why not
++  let R = null; try { R = JSON.parse(process.env.ROWS || 'null'); } catch (e) { /* run by hand */ }
++  if (R) {
++    const lost = []; let goods = 0;
++    for (const k in R) for (const [d, T] of [['makes', ARM.OUT], ['eats', ARM.IN]]) for (const r of R[k][d]) { if (!MV.GOODS[r]) continue; goods++; if (!(T[k] && T[k].res.includes(r)) && !(ARM.NONE[k] && ARM.NONE[k][r])) lost.push(k + ' ' + d + ' ' + r); }
++    check(goods > 40 && !lost.length, `${goods} goods the kinds' rows name: each has its arm or its reason ${lost.join('; ')}`);
++  }
+   // what a kind says itself goes before the table
+   const own = ARM.portOf('loom', { out: [1, 2, 3] }, 'out'); check(own.p[0] === 1 && own.p[2] === 3 && own.res[0] === 'plates', 'a kind\'s own `out` wins over the table');
+   check(ARM.portOf('nosuch', null, 'out') === null && ARM.portOf('constructor', {}, 'in') === null, 'an unknown kind has no port');
+@@ -204,8 +290,9 @@ const stand = (o = {}) => {
+   const ms = []; for (let i = 0; i < 900; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); } ms.sort((a, b) => a - b);
+   check(ms[855] < 0.5 * (+process.env.SLOW || 1), `script a frame: median ${ms[450].toFixed(3)} ms, 95th percentile ${ms[855].toFixed(3)} ms (budget 0.5)`);
+   if (globalThis.gc) {
+-    for (const x of H.arms) x.feed = 1e6; T.step(1500);
+-    const win = []; for (let w = 0; w < 7; w++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < 300; i++) T.M.update(0.016, T.cam); win.push((process.memoryUsage().heapUsed - a) / 300); } win.sort((a, b) => a - b);
++    // (what a frame makes, it makes in every window; the engine's own compiling falls into some: the lower quarter tells)
++    for (const x of H.arms) x.feed = 1e6; T.step(3000);
++    const win = []; for (let w = 0; w < 12; w++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < 300; i++) T.M.update(0.016, T.cam); win.push((process.memoryUsage().heapUsed - a) / 300); } win.sort((a, b) => a - b); if (process.env.EACH) console.log(win.map((x) => x.toFixed(0)).join(' '));
+     check(win[3] < 100, `no allocation a frame: ${win[3].toFixed(0)} bytes (the measuring's own in it)`);
+   }
+   // the goods' light is steady; every material is the hub's own
+@@ -216,6 +303,66 @@ const stand = (o = {}) => {
+   T.M.dispose(); check(geos.length === nG && !T.scene.children.includes(T.M.group), `disposed: all ${nG} geometries freed, nothing left in the scene`);
+ }
+ 
++// the server's own words: ids with the hive in them, a ride with its metres to go, the clock behind her back, the racks' part
++{
++  const T = stand(), hive = T.S.hive, live = T.S.live;
++  const P = Object.assign({}, T.S.plan, { ways: T.S.plan.ways.map((w) => Object.assign({}, w, { st: w.st.map((x) => Object.assign({}, x, { dev: x.dev ? hive + ':' + x.dev : null })) })) });
++  T.M.onMsg(P); T.M.onMsg(live); T.M.buildNow(); T.step(400);
++  const H = T.M.hives.get(hive), rail = H.by.get('d2.hall.rail'), A = H.arms.find((x) => x.st.dev.includes('orrery'));
++  check(H.arms.length === 4 && H.arms.every((x) => x.arm && x.dev && x.st.dev.includes(x.dev.kind)), 'stations named hive:kind:n find their machines');
++  for (const x of H.arms) x.feed = 1e6; T.step(400);
++  const go = (k) => ((A.st.s - k * rail.pitch - rail.L[6]) % rail.len + rail.len) % rail.len;
++  let k = 0; for (let i = 0; i < rail.slots; i++) if (Math.abs(go(i) - 24) < Math.abs(go(k) - 24)) k = i;
++  const say = (r) => T.M.onMsg(Object.assign({}, live, { w: {}, ride: r })), d0 = go(k);
++  say([['d2.hall.rail', k, 'haem', 2, d0, 30]]);
++  check(A.arm.jobs.length === 1 && A.arm.jobs[0].k === k, `a ride booked ${d0.toFixed(0)} m ahead goes to the arm of its own station`);
++  let early = 0, t = 0; for (; t < 50 && T.M.holding(hive, 'd2.hall.rail', k); t += 1 / 60) { T.step(1); if (A.arm.leg >= 0 && go(k) > 7 && go(k) < 40) early++; }
++  check(!early && T.M.holding(hive, 'd2.hall.rail', k) === 0 && Math.abs(A.arm.n[ARM.N_OFF]) <= ARM.TRACK, `it waits for that very slot and hangs the piece on it after ${t.toFixed(0)} s`);
++  const m = (k + 5) % rail.slots; say([['d2.hall.rail', m, 'gel', 6, 0, 12], ['d2.hall.rail', k, 'haem', 0, 0, 0]]);
++  check(!A.arm.jobs.length && T.M.holding(hive, 'd2.hall.rail', m) === 0, 'what is aboard already, or was taken off, is no arm\'s work');
++  // the way goes on while nobody sees it, and through a stutter
++  const s0 = rail.L[6]; T.cam.position.set(3000, 0, 3000); T.step(40, 0.5); T.cam.position.set(12, T.S.floor + 2, 5); T.step(1);
++  let ran = ((rail.L[6] - s0) % rail.len + rail.len) % rail.len; check(Math.abs(ran - (0.9 * (20 + 1 / 60)) % rail.len) < 1e-3, `twenty seconds away, in half-second frames: the way ran on, ${ran.toFixed(2)} m`);
++  T.M.dispose();
++}
++{
++  // the racks' part beside it (ways.js of the racks: way(hive, id), setLoad): one line of metres, and it is told what an arm did
++  const T = stand(), told = [], z = new Float64Array(8);
++  T.M.onMsg(T.S.plan); T.M.onMsg(T.S.live);
++  const len = T.M.hives.get('g1').by.get('d2.hall.rail').len, slots = T.M.hives.get('g1').by.get('d2.hall.rail').slots;
++  const rec = { id: 'd2.hall.rail', z, len, slots, cl: new Uint8Array(slots).fill(1), use: new Uint8Array(slots).fill(1), cn: new Uint8Array(slots).fill(3) };
++  T.hub.ways = { way: (h, w) => (h === 'g1' && w === rec.id ? rec : null), setLoad: (h, w, k, res, c) => { told.push([w, k, res, c]); if (k >= 0 && k < slots) rec.cn[k] = c; } };
++  T.M.buildNow(); z[6] = 5;
++  const go = (f) => { for (let i = 0; i < f; i++) { z[6] = (z[6] + 0.9 / 60) % len; T.step(1); } }; go(400);
++  const W = T.M.hives.get('g1').by.get(rec.id); check(Math.abs(W.L[6] - z[6]) < 1e-9, 'with the racks\' own part there, the arms go by its metres to the last digit');
++  T.M.onMsg(Object.assign(SC.ride(T.S, 9, 'haem'), { w: {} })); go(5200);
++  check(told.length > 1 && told.every((x) => x[0] === rec.id && x[1] < slots && x[3] >= 0), `and tell it what they hung and took: ${told.length} times`);
++  rec.len = len + 3; go(3); check(W.twin === null, 'a part whose way is of another length is not believed');
++  T.hub.ways = { way() { throw new Error('x'); } }; T.M.onMsg(T.S.live); go(3); T.hub.ways = { way: () => 7 }; go(3); check(W.twin === null && warned.splice(0).every((x) => x.includes('Error: x')), 'nor junk; one that throws is named once'); T.M.dispose();
++}
++{
++  // a hall as full as the largest hive has one: fifteen arms at one line
++  const T = stand(), kinds = ['orrery', 'loom', 'spinneret', 'palate', 'orrery', 'frame', 'bellows', 'orrery', 'loom', 'frame', 'orrery', 'palate', 'loom', 'orrery', 'loom'], rail = T.S.plan.ways[0], y = T.S.floor;
++  T.hub.devices.devs.clear(); rail.pts = [[2, y + 9.3, 2.5, 1.5], [80, y + 9.3, 2.5, 1.5], [80, y + 9.3, 8.4, 1.5], [2, y + 9.3, 8.4, 1.5]]; rail.st = [];
++  const path = MV.fillet(rail.pts, true), Q = new Float64Array(8);
++  kinds.forEach((kind, i) => {
++    const pos = [5 + i * 5, y, 13], sx = pos[0] + 0.5 + (kind === 'spinneret' ? -1.2 : 1), key = pos.join(',');
++    T.hub.devices.devs.set(key, { key, kind, K: DV.kindDef(kind), id: 'g1:' + kind + ':' + i, pos, ox: pos[0] + 0.5, oy: y, oz: 13.5, cos: 1, sin: 0, occ: ['p'], pw: 0.9, seed: i, g: null });
++    let s = 0, b = 99; for (let q = 0; q < path.len; q += 0.1) { Q[0] = q; MV.pathAtQ(path, Q); const e = Math.hypot(Q[1] - sx, Q[3] - 8.4); if (e < b) { b = e; s = q; } }
++    rail.st.push({ id: 's' + i, s, dev: 'g1:' + kind + ':' + i, do: 'both', res: [], p: [sx, y, 8.4], arm: 'claw' });
++  });
++  T.M.onMsg(Object.assign({}, T.S.plan, { ways: [rail].concat(T.S.plan.ways.filter((w) => /belt|post/.test(w.id))) })); T.M.onMsg(T.S.live); T.M.buildNow(); T.step(300);
++  const H = T.M.hives.get('g1'); let tris = 0, draws = 0; const ms = [];
++  for (const [p, q] of [[[4, y + 3, 3], [60, y + 5, 11]], [[40, y + 3, 1], [40, y + 5, 11]], [[78, y + 6, 5], [20, y + 5, 11]], [[40, y + 2, 8], [70, y + 6, 11]]]) {
++    T.cam.position.set(...p); T.cam.lookAt(...q); T.step(60); for (let i = 0; i < 300; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); }
++    let n = 0, c = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const f = o.geometry.index.count / 3; c++; n += o.isInstancedMesh ? f * o.count : f; }); tris = Math.max(tris, n); draws = Math.max(draws, c);
++  }
++  ms.sort((a, b) => a - b); const have = H.arms.filter((x) => x.arm).length;
++  check(have === kinds.length && tris <= 60000 && draws <= 8, `${have} arms at one rail: ${Math.round(tris)} triangles in the fullest of four views, ${draws} draws`);
++  check(ms[1140] < 0.5 * (+process.env.SLOW || 1), `and ${ms[600].toFixed(3)} ms a frame, 95th percentile ${ms[1140].toFixed(3)} (budget 0.5)`);
++  T.M.dispose();
++}
++
+ // ---------------------------------------------------------------------------------------------- 5. junk
+ {
+   const T = stand(), J = [undefined, null, NaN, Infinity, -1, 1e12, '', 'x', [], {}, [[]], [NaN], () => 1, true], pick = (i) => J[i % J.length];
+diff --git a/tests/test_hollow_movers_client.py b/tests/test_hollow_movers_client.py
+index 6483729d..93344640 100644
+--- a/tests/test_hollow_movers_client.py
++++ b/tests/test_hollow_movers_client.py
+@@ -1,17 +1,19 @@
+ """The Ways' other movers and the loading arms in the browser (design/transport.md sections 2 and 8; web/js/hollow/
+ ways_movers.js, ways_arms.js), run in Node.js on the browser's own code by tests/hollow_movers_client.mjs:
+ 
+-  1. the path (3.2): a square rounded by its half side is a circle, no way has a break, the metres run are the speed's integral;
++  1. the path (3.2): the server's own vectors, a square rounded by its half side is a circle, no way has a break, the metres run are the speed's integral;
+   2. nobody's space: the people measured again on the crowd figure lie within the space the arms keep out of, and no arm of any
+-     kind, at six places a rail may run, ever puts a link, its hand or its load there, over every move and every flinch;
++     kind, at six places a rail may run, ever puts a link, its hand or its load there, over every move and every flinch; at the
++     stations the server's planner makes, every machine has its arm, and every good of the kinds' rows its arm or its reason;
+   3. the timing: a piece taken at the machine's own tray, hung on its own slot as it passes, 2-3 s, no jump; it waits at a halted
+      way, draws up from anybody nearer than 1.2 m, sags without power;
+   4. the part as a whole: rides, slots that got away, supplies from slots that truly carry them, halts, pumps, a resync eased,
+-     the budgets (8 draws, triangles, 0.5 ms, no allocation), the light rule, no program of its own, everything disposed;
++     the server's ids and its metres to go, the racks' part beside it, a hall of fifteen arms, the budgets (8 draws, triangles, 0.5 ms, no allocation), the light rule, no program of its own, everything disposed;
+   5. junk in every message: nothing thrown, nothing drawn wrong;  6. the doors: chores.backRack, conduits.pumpSites.
+ 
+-    python tests/test_hollow_movers_client.py                (< 40 s; Node.js 22.15 or newer, else a skip line)
++    python tests/test_hollow_movers_client.py                (< 60 s; Node.js 22.15 or newer, else a skip line)
+ """
++import json
+ import os
+ import shutil
+ import subprocess
+@@ -20,6 +22,13 @@ import sys
+ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ 
+ 
++def rows():
++    """What each kind makes and eats by the server's own rows: the arms' tables are held to them."""
++    sys.path.insert(0, ROOT)
++    from sentient.hollow import kindspec
++    return json.dumps({k: {d: [r for r in (s.get(d) or {}) if not r.startswith("_")] for d in ("makes", "eats")} for k, s in kindspec.SPECS.items()})
++
++
+ def main():
+     node = shutil.which("node")
+     if not node:
+@@ -29,7 +38,8 @@ def main():
+     if probe.returncode:
+         print("skip: this Node.js has no module hooks (22.15 or newer has)")
+         return 0
+-    r = subprocess.run([node, "--expose-gc", os.path.join(ROOT, "tests", "hollow_movers_client.mjs")], cwd=ROOT, capture_output=True, text=True, timeout=600)
++    r = subprocess.run([node, "--expose-gc", os.path.join(ROOT, "tests", "hollow_movers_client.mjs")], cwd=ROOT, capture_output=True, text=True, timeout=600,
++                       env=dict(os.environ, ROWS=rows()))
+     sys.stdout.write(r.stdout)
+     if r.returncode and "FAIL" not in r.stdout:
+         sys.stdout.write("FAIL the run broke off: " + r.stderr[-2000:] + "\n")
 diff --git a/tools/ways_scenes_movers.mjs b/tools/ways_scenes_movers.mjs
-index 5749bd48..3e287014 100644
+index 5749bd48..6c89c520 100644
 --- a/tools/ways_scenes_movers.mjs
 +++ b/tools/ways_scenes_movers.mjs
+@@ -16,14 +16,14 @@ import { fileURLToPath } from 'node:url';
+ export const FLOOR = 40;
+ const HIVE = 'g1', X1 = 40, Z1 = 22, Y1 = 53;
+ const MACHINES = [['orrery', 5, 'haem'], ['loom', 13, 'plates'], ['spinneret', 21, 'clotsilk'], ['palate', 29, 'gel']];
+-// the hall: four machines in a row facing the rail, a raised belt on the back wall, small throats, a bucket rope, two screws
++// the hall: four machines in a row facing the rail (as high over them and as far before them as in a real Sanguine Hall), a raised belt on the back wall, small throats, a bucket rope, two screws
+ export function scenes() {
+-  const y = FLOOR, rail = y + 5.75, zr = 8.4;
++  const y = FLOOR, rail = y + 9.3, zr = 8.4;
+   const ways = [
+     { id: 'd2.hall.rail', m: 'rack', deck: 2, decks: [2], loop: true, pts: [[2, rail, 2.5, 1.5], [37, rail, 2.5, 1.5], [37, rail, zr, 1.5], [2, rail, zr, 1.5]], pitch: 2, rock: [],
+       mix: [['haem', 5], ['gel', 3], ['clotsilk', 2], ['plates', 2], ['food', 2], ['salt', 1]], k: 0.9, st: [] },
+-    { id: 'd2.hall.belt', m: 'belt', deck: 2, decks: [2], loop: false, pts: [[1.5, y + 3, 20.9, 0], [38.6, y + 3, 20.9, 0.8], [38.6, y + 3, 4, 0]], pitch: 1.6, rock: [], mix: [['plates', 3], ['gems', 2], ['clotsilk', 2]], k: 0.7, st: [] },
+-    { id: 'd2.hall.rope', m: 'rope', deck: 2, decks: [2], loop: true, pts: [[4, y + 9.4, 12, 2], [35, y + 9.4, 12, 2], [35, y + 9.4, 17, 2], [4, y + 9.4, 17, 2]], pitch: 2.6, rock: [], mix: [['salt', 1]], k: 0.8,
++    { id: 'd2.hall.belt', m: 'belt', deck: 2, decks: [2], loop: false, pts: [[-2, y + 3, 20.9, 0], [38.6, y + 3, 20.9, 0.8], [38.6, y + 3, 4, 0]], pitch: 1.6, rock: [[0, 2]], mix: [['plates', 3], ['gems', 2], ['clotsilk', 2]], k: 0.7, st: [] },
++    { id: 'd2.hall.rope', m: 'rope', deck: 2, decks: [2], loop: true, pts: [[4, y + 11, 12, 2], [35, y + 11, 12, 2], [35, y + 11, 17, 2], [4, y + 11, 17, 2]], pitch: 2.6, rock: [], mix: [['salt', 1]], k: 0.8,
+       st: [{ id: 'l', s: 6, dev: null, do: 'load', res: ['salt'], p: null }, { id: 'd', s: 24, dev: null, do: 'drop', res: ['salt'], p: null }] },
+     { id: 'd2.hall.screw.a', m: 'auger', deck: 2, decks: [2], loop: false, pts: [[36.2, y + 0.3, 18.4, 0], [36.2, y + 8.6, 18.4, 0]], pitch: 0.7, rock: [], mix: [['salt', 1]], k: 0.35, st: [] },
+     { id: 'd2.hall.screw.b', m: 'auger', deck: 2, decks: [2], loop: false, pts: [[37.4, y + 0.3, 16.6, 0], [37.4, y + 8.6, 16.6, 0]], pitch: 0.7, rock: [], mix: [['resin', 1]], k: 0.35, st: [] },
+@@ -44,13 +44,13 @@ export function scenes() {
+   const levels = { t: 'hollow', kind: 'levels', hive: HIVE, pw: [1, 1, 1], tq: 0.8, sap: 0.7, water: 0.7, pneuma: 0.8, haem: 0.8, gel: 0.6, serum: 0.6, resin: 0.6 };
+   const V = (name, from, to, o = {}) => Object.assign({ name, from, to, fov: 50 }, o);
+   const views = [
+-    V('hall', [2, y + 3.2, 1.2], [26, y + 4.2, 16], { fov: 66 }), V('rope_far', [2.2, y + 1.7, 20], [30, y + 7.6, 13], { fov: 62 }), V('rope_near', [16, y + 6.6, 9.4], [22, y + 8.6, 12.6]),
+-    V('rope_tip', [22.5, y + 6.9, 15], [27.8, y + 8.5, 12]), V('screws_near', [34, y + 1.7, 15.2], [36.9, y + 2.6, 17.9]), V('screws_far', [22, y + 1.7, 11], [37, y + 5, 18]),
+-    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.2, y + 4.6, 11.6], [6.9, y + 5.2, 9.9]), V('hand_close', [8.2, y + 4.0, 11.9], [6.6, y + 4.2, 10.4], { fov: 40 }), V('pack', [4.9, y + 1.9, 7.6], [3.3, y + 1.2, 5.5], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
++    V('hall', [2, y + 3.2, 1.2], [26, y + 4.2, 16], { fov: 66 }), V('rope_far', [2.2, y + 1.7, 20], [30, y + 9, 13], { fov: 62 }), V('rope_near', [16, y + 8.2, 9.4], [22, y + 10.2, 12.6]),
++    V('rope_tip', [22.5, y + 8.5, 15], [27.8, y + 10.1, 12]), V('screws_near', [34, y + 1.7, 15.2], [36.9, y + 2.6, 17.9]), V('screws_far', [22, y + 1.7, 11], [37, y + 5, 18]),
++    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.4, y + 4.6, 8.4], [6.9, y + 5.4, 10], { fov: 60 }), V('hand_close', [8.5, y + 3.1, 9.4], [6.6, y + 3.7, 10.8], { fov: 45 }), V('arm_high', [11, y + 6.4, 5.6], [6.8, y + 6.6, 9.4], { fov: 60 }), V('hatch', [2.6, y + 3.7, 18.4], [0.1, y + 3.1, 20.9]), V('pack', [4.9, y + 1.9, 7.6], [3.3, y + 1.2, 5.5], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
+   ];
+   const strips = MACHINES.map(([kind, x, res], i) => {
+     const side = kind === 'palate' || kind === 'orrery' ? 1 : kind === 'spinneret' ? -1 : 0;
+-    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 5.4, y + 3.4, 9.6], to: [x + 0.5 + side * 0.3, y + 3.55, 11.1], fov: 74 };
++    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 6.6, y + 3.2, 7.4], to: [x + 0.5 + side * 0.2, y + 4.7, 11], fov: 72 };
+   });
+   return { hive: HIVE, floor: FLOOR, plan, live, levels, devs, views, strips, room: [X1, Y1, Z1] };
+ }
 @@ -110,7 +110,7 @@ async function pageSetup({ S, data, w, h }) {
        for (let k = 0; k < N; k++) {
          const own = W.ride[k] && !W.hold[k];
@@ -11,6 +287,15 @@ index 5749bd48..3e287014 100644
          const a = Math.atan2(-Q[6], Q[4]); qz.setFromAxisAngle(up, a);
          racks.setMatrixAt(n++, Mx.compose(P.set(Q[1], Q[2], Q[3]), qz, one));
          const g = MV.GOODS[own ? W.rideName[k] : W.name[k]] || MV.GOODS.crate, m = own ? 2 : 4 + (k % 3);
+@@ -204,7 +204,7 @@ async function main() {
+       // the machine has made a piece: the server names it onto a slot a few metres short of the station; eight looks at the move
+       const k = await page.evaluate(([x, S1]) => { const G = window.__M; G.look(x); const A = G.hub.movers.hives.get(S1.hive).arms.find((a) => a.st.id === 'st' + x.st); for (let i = 0; i < 40; i++) { A.feed = 99; G.step(10); if (A.arm && A.arm.leg < 0 && !A.arm.jobs.length) break; } const k = G.pick(x.st); G.hub.onMsg(Object.assign({}, S1.live, { w: {}, ride: [['d2.hall.rail', k, x.res, 1]] })); for (let i = 0; i < 200 && !(A.arm && A.arm.leg >= 0); i++) G.step(1); return k; }, [v, S]);
+       const cells = [];
+-      for (let i = 0; i < 9; i++) cells.push(await page.evaluate((i) => { const G = window.__M; G.step(i ? 11 : 5); G.draw(); return { png: G.png(), a: i }; }, i));
++      for (let i = 0; i < 9; i++) cells.push(await page.evaluate((i) => { const G = window.__M; G.step(i ? 14 : 5); G.draw(); return { png: G.png(), a: i }; }, i));
+       const state = await page.evaluate((i) => window.__M.arm(i), v.st);
+       report.strips[v.name] = { k, state };
+       const png = await page.evaluate(async ([list, w, h]) => {
 diff --git a/web/js/hollow/index.js b/web/js/hollow/index.js
 index 80dda833..1c7e1a40 100644
 --- a/web/js/hollow/index.js
@@ -28,17 +313,29 @@ index 80dda833..1c7e1a40 100644
      // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
      // own records (CLIENT 3.2): it rewrites a chunk's tile without them
 diff --git a/web/js/hollow/ways_arms.js b/web/js/hollow/ways_arms.js
-index f7acda4d..ede50ee9 100644
+index f7acda4d..dce2def6 100644
 --- a/web/js/hollow/ways_arms.js
 +++ b/web/js/hollow/ways_arms.js
-@@ -30,6 +30,7 @@ export const OUT = Object.freeze({
+@@ -30,16 +30,17 @@ export const OUT = Object.freeze({
    // the 14 of the first hives
    loom: row(['plates', 'silk', 'lumen'], [0, 0.93, -1.3], [0, 1.65, -2.05]),              // the tray at the desk's far edge, outside its arch
    frame: row(['gems', 'lumen'], [0.84, 1.0, -0.5], [1.45, 1.5, -0.8]),
 +  cradle: row(['resin'], [0.76, -3.5, -0.25], [1.35, -2.9, -0.25]),                     // the keel's foot, where what its vapour leaves runs together (it hangs: its frame counts from the vault)
    cocoon: row(['geodes'], [0.8, 0.3, -0.62], [1.3, 1.1, -1.1]),
    // the factory's kinds: the points their own service rows send a collecting hand to, or the tray in the model
-   carousel: row(['census'], [0.5, 1.16, -4.2], [0.6, 1.8, -4.9]),
+-  carousel: row(['census'], [0.5, 1.16, -4.2], [0.6, 1.8, -4.9]),
++  carousel: row(['census', 'towndust'], [0.5, 1.16, -4.2], [0.6, 1.8, -4.9]),
+   tally: row(['census'], [1.2, 1.3, -0.1], [1.85, 1.9, -0.3]),
+   mimic: row(['mimic'], [0.66, 1.12, 0.7], [1.3, 1.7, 1.1]),
+   lexicon: row(['food', 'tools', 'medicine'], [0.62, 1.3, -1.45], [1.1, 1.9, -2.0]),
+   orrery: row(['haem'], [0.94, 1.14, 0.02], [1.55, 1.75, -0.1]),                          // the flask stand at the couch's side
+   spinneret: row(['clotsilk'], [-1.2, 1.94, -0.12], [-1.85, 2.45, -0.35], 'hook'),        // the six pegs of the rack
+   thorn: row(['serum'], [-0.8, 1.2, 0.46], [-1.45, 1.8, 0.6], 'pump'),                    // the comb of vials
+-  bellows: row(['ichor'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
++  bellows: row(['ichor', 'lumen'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
+   bloom: row(['bloom'], [-0.22, 1.64, -0.48], [-0.75, 1.75, -1.15], 'hook'),              // the ripe flask in the canopy
+   arbour: row(['medicine'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
+   inmost: row(['lumen'], [0.28, 1.14, -0.45], [0.7, 1.8, -1.2]),
 @@ -50,6 +51,7 @@ export const OUT = Object.freeze({
    throatway: row(['crate'], [0.42, 0.84, -0.78], [0.75, 1.6, -1.45]),
  });
@@ -47,7 +344,7 @@ index f7acda4d..ede50ee9 100644
    loom: row(['crowns'], [0.18, 0.95, -1.3], [0.25, 1.65, -2.05]),
    censer: row(['resin'], [0, 1.06, -0.35], [0, 1.9, -0.95], 'chute'),
    consoler: row(['voices'], [-1.08, 1.0, -0.3], [-1.6, 1.8, -0.8]),
-@@ -57,7 +59,7 @@ export const IN = Object.freeze({
+@@ -57,20 +59,35 @@ export const IN = Object.freeze({
    galvanic: row(['salt'], [0, 0.98, -0.55], [0, 1.9, -1.3], 'chute'),
    orrery: row(['empty', 'salt'], [0.94, 1.14, 0.02], [1.55, 1.75, -0.1]),
    spinneret: row(['empty'], [-1.2, 1.94, -0.12], [-1.85, 2.45, -0.35], 'hook'),
@@ -56,16 +353,24 @@ index f7acda4d..ede50ee9 100644
    bellows: row(['empty'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
    bloom: row(['empty'], [-0.22, 1.64, -0.48], [-0.75, 1.75, -1.15], 'hook'),
    orchard: row(['gel', 'salt', 'haem'], [0.05, 0.98, 3.22], [0.1, 1.8, 4.0]),
-@@ -68,9 +70,20 @@ export const IN = Object.freeze({
+-  arbour: row(['clotsilk', 'resin'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
++  arbour: row(['clotsilk', 'resin', 'geodes', 'medicine'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
+   palate: row(['food', 'empty'], [-1.02, 1.5, -0.26], [-1.6, 2.1, -0.75], 'chute'),       // the hopper, on her other side
+   mindseye: row(['tools'], [0.95, 1.05, -0.5], [1.55, 1.7, -0.7]),
+   mirrorhands: row(['empty'], [-0.98, 1.04, 0.42], [-1.6, 1.65, 0.6]),
    shelfward: row(['food', 'medicine'], [0, 1.46, -1.02], [0, 2.1, -1.7]),
    throatway: row(['plates'], [0.42, 0.84, -0.78], [0.75, 1.6, -1.45]),
  });
-+// the kinds whose row names a good and that yet have no arm, and why: nothing of theirs lies where a claw could take it, or it
-+// is no claw's business to bring it
++// what a kind's row on the server names and no arm of it handles, and why ({kind: {good: why}}): it flows, or it is no claw's
++// business. The suite holds the three tables to the rows: a good that is in none of them fails it
++const MAIN = 'it comes and goes by the mains', CROWN = 'a crown is set and taken by a Wright: no limb ever brings one near a head';
 +export const NONE = Object.freeze({
-+  dynamo: 'crowns are set and taken by a Wright: no limb ever brings one near a head', stepmill: 'crowns: as the dynamo', galley: 'crowns: as the dynamo',
-+  echo: 'a voice stays in its bell until a unit reads it out', vine: 'its gel drips into the main under it', rest: 'ichor comes to it by the main',
-+  spinneret_in: 'ichor by the main', bloom_in: 'ichor by the main',
++  dynamo: { crowns: CROWN }, stepmill: { crowns: CROWN }, galley: { crowns: CROWN, sap: MAIN },
++  shelfward: { sap: MAIN }, carillon: { sap: MAIN }, throatway: { sap: MAIN }, yoke: { water: MAIN }, vine: { gel: MAIN, water: MAIN }, rest: { ichor: MAIN },
++  lung: { water: MAIN }, spinneret: { ichor: MAIN }, bellows: { water: MAIN }, bloom: { ichor: MAIN }, orchard: { water: MAIN }, arbour: { ichor: MAIN },
++  galvanic: { water: MAIN, lumen: 'its sparks go to the dynamo hall by the light conduits' }, palate: { water: MAIN }, vigil: { water: MAIN },
++  echo: { voices: 'a voice stays in its bell until a unit reads it out' },
++  thorn: { towndust: 'a Drone pours it, under the crown of spines where no claw may reach' },
 +});
 +// the places of a kind whose people come and go at the very rack an arm serves (a healer reaching for his splints): the arm
 +// keeps no way round them - it hangs back, drawn up, for as long as somebody has the place, and works while it is free
@@ -77,7 +382,17 @@ index f7acda4d..ede50ee9 100644
    arbour: [[-0.28, -1.2, 0.28, 0.62], [-0.52, -1.46, 0.52, 0.72], [-0.52, -1.44, 0.52, 0.16], [-0.34, -1.36, 0.36, -0.76]],
    healer: [[-0.28, -0.22, 0.28, 0.14], [-0.28, -0.22, 0.28, 0.14], [-0.36, -0.44, 0.36, 0.14], [-0.46, -0.66, 0.46, 0.16], [-0.46, -0.66, 0.46, 0.26], [-0.46, -0.58, 0.46, 0.3], [-0.36, -0.6, 0.34, 0.24], [-0.32, -0.14, 0.3, 0.12]],
    bellows: [[-0.44, -1.46, 0.42, -0.56], [-0.6, -1.46, 0.6, 0.7], [-0.6, -1.46, 0.6, 0.7]],
-@@ -126,10 +139,20 @@ const G1 = 2, H1 = 6;
+@@ -119,17 +136,28 @@ export function portOf(kind, K, dir) {
+ export const ROOT = 0, TIP = 3, ELB = 6, WRI = 9, POUT = 12, VOUT = 15, PIN = 18, VIN = 21, REST = 24, REFU = 27, POLE = 30, HANG = 33, PRE = 36,
+   SIDEV = 39, TANV = 42, FROM = 45, GOAL = 48, STAT = 51, HDIR = 54;
+ // ... and into arm.n: the leg's clock, how far it has drawn back, the links' sleeve length, how closed its claw is, the time
+-// since somebody was near, its sway's phase, the power it feels, the slot's offset from the station, a shaking
+-export const N_T = 0, N_F = 1, N_L = 2, N_G = 3, N_C = 4, N_PH = 5, N_PW = 6, N_OFF = 7, N_SH = 8, N_W = 9;
++// since somebody was near, its sway's phase, the power it feels, the slot's offset from the station, a shaking,
++// its wait at a halted slot, and how far across and up a metre of the rail goes there (it may climb)
++export const N_T = 0, N_F = 1, N_L = 2, N_G = 3, N_C = 4, N_PH = 5, N_PW = 6, N_OFF = 7, N_SH = 8, N_W = 9, N_DH = 10, N_DY = 11;
+ // a move: [from, to, seconds, arched] - the two seconds and a half between the first reach and the letting go
+ const G1 = 2, H1 = 6;
  export const MOVE_OUT = [[FROM, VOUT, 0.55, 1], [VOUT, POUT, 0.45, 0], [POUT, POUT, 0.15, 0], [POUT, VOUT, 0.38, 0], [VOUT, PRE, 0.72, 1], [PRE, HANG, 0.3, 0],
    [HANG, HANG, 0.12, 0], [HANG, PRE, 0.25, 0], [PRE, REST, 0.6, 0]];
  export const MOVE_IN = [[FROM, PRE, 0.5, 0], [PRE, HANG, 0.35, 0], [HANG, HANG, 0.12, 0], [HANG, PRE, 0.3, 0], [PRE, VIN, 0.75, 1], [VIN, PIN, 0.45, 0],
@@ -102,7 +417,16 @@ index f7acda4d..ede50ee9 100644
  
  const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
  const cp = (v, a, b) => { v[a] = v[b]; v[a + 1] = v[b + 1]; v[a + 2] = v[b + 2]; };
-@@ -192,10 +215,13 @@ export function inside(B, x, y, z, pad) {
+@@ -146,7 +174,7 @@ function legAt(v, L, e) {
+ function slotAt(arm) {
+   const v = arm.v, o = arm.n[N_OFF], k = o < -TRACK ? -TRACK : o > TRACK ? TRACK : o;
+   for (let i = 0; i < 3; i++) {
+-    const c = v[STAT + i] + v[TANV + i] * k + (i === 1 ? HANG_Y : 0);
++    const c = v[STAT + i] + (i === 1 ? arm.n[N_DY] * k + HANG_Y : v[TANV + i] * arm.n[N_DH] * k);
+     v[HANG + i] = c + v[SIDEV + i] * HANG_S;
+     v[PRE + i] = c + v[SIDEV + i] * (HANG_S + 0.62) + (i === 1 ? 0.12 : 0);
+   }
+@@ -192,10 +220,13 @@ export function inside(B, x, y, z, pad) {
    return lx > b[0] - pad && lx < b[3] + pad && dy > b[1] - pad && dy < b[4] + pad && lz > b[2] - pad && lz < b[5] + pad;
  }
  // the people's boxes and the machine's own of a device as the hub keeps it (dev: ox, oy, oz, cos, sin, pos, g; K its KIND)
@@ -117,7 +441,7 @@ index f7acda4d..ede50ee9 100644
      const S = seats[i], g = sc && sc[i], pose = poses ? poses[Math.min(i, poses.length - 1)] : K.pose;
      const b = REACH[pose] || REACH_ANY;
      if (Array.isArray(g) && g.length >= 4 && g.every(fin)) body.push({ x: dev.pos[0] + 0.5 + g[0], y: dev.pos[1] + g[1], z: dev.pos[2] + 0.5 + g[2], c: Math.cos(g[3]), s: Math.sin(g[3]), man: true, b });
-@@ -282,7 +308,7 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
+@@ -282,39 +313,53 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
    if (a === 'chute' && out) a = 'claw';                                 // (nothing slides uphill)
    const c = dev.cos, s = dev.sin, W = (p) => [dev.ox + p[0] * c + p[2] * s, dev.oy + p[1], dev.oz - p[0] * s + p[2] * c];
    const v = new Float64Array(64), n = new Float64Array(16);
@@ -125,8 +449,13 @@ index f7acda4d..ede50ee9 100644
 +  const arm = { v, n, a, kind, out, inn, dev, st: 0, leg: -1, job: null, jobs: [], got: null, late: false, cost: 0, seed: o.seed | 0, waits: Object.prototype.hasOwnProperty.call(WAITS, kind) ? WAITS[kind] : null, tOut: null, tIn: null, meetOut: 0, meetIn: 0 };
    const set = (k, p) => { v[k] = p[0]; v[k + 1] = p[1]; v[k + 2] = p[2]; };
    set(STAT, stat);
-   const th = Math.hypot(tan[0], tan[2]) || 1;
-@@ -291,30 +317,42 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
+-  const th = Math.hypot(tan[0], tan[2]) || 1;
+-  set(TANV, [tan[0] / th, 0, tan[2] / th]);
++  const th = Math.hypot(tan[0], tan[2]);
++  if (th < 0.2) return null;                                            // (an upright way passes no arm)
++  const tl = Math.hypot(tan[0], tan[1], tan[2]) || 1;
++  set(TANV, [tan[0] / th, 0, tan[2] / th]); n[N_DH] = th / tl; n[N_DY] = tan[1] / tl;
+   if (out) { set(POUT, W(out.p)); set(VOUT, W(out.via)); }
    if (inn) { set(PIN, W(inn.p)); set(VIN, W(inn.via)); }
    if (!out) { cp(v, POUT, PIN); cp(v, VOUT, VIN); }
    if (!inn) { cp(v, PIN, POUT); cp(v, VIN, VOUT); }
@@ -187,7 +516,7 @@ index f7acda4d..ede50ee9 100644
      // the carriages that pass a quick look, the one that touches the machine and the racks' room least first - and of
      // those the first that passes the proof
      const list = [];
-@@ -327,16 +365,19 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
+@@ -327,16 +372,19 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
      }
      list.sort((p, q) => p[0] - q[0]);
      for (const [cost, k, pole] of list) {
@@ -211,7 +540,7 @@ index f7acda4d..ede50ee9 100644
  const POLES = [[1, 0.35, 0.15], [-1, 0.35, 0.15], [0.7, 0.5, 0.7], [-0.7, 0.5, 0.7], [0, 0.35, 1], [0, 1, 0.4], [0.8, 0.9, 0], [-0.8, 0.9, 0]];
  // the chute: from under the rail (PRE) down to over the port; its line's points in a person's space
  function chuteHits(arm, space) {
-@@ -369,7 +410,7 @@ export function stepArm(arm, io) {
+@@ -369,7 +417,7 @@ export function stepArm(arm, io) {
    const free = n[N_F] < 0.02 && pw > 0.12;
    if (arm.leg < 0 && arm.jobs.length && free) {
      // the slot it was given: it starts so that the slot is at its station when the claw is
@@ -220,7 +549,7 @@ index f7acda4d..ede50ee9 100644
      let o = io[2];
      if (o === o) {
        const L = io[3], sp = io[1] > 0 ? io[1] : 0;
-@@ -380,22 +421,22 @@ export function stepArm(arm, io) {
+@@ -380,22 +428,22 @@ export function stepArm(arm, io) {
      }
    }
    if (arm.leg >= 0) {
@@ -250,7 +579,7 @@ index f7acda4d..ede50ee9 100644
    } else cp(v, GOAL, REST);
    // the claw: open as it comes, closed on what it has
 diff --git a/web/js/hollow/ways_movers.js b/web/js/hollow/ways_movers.js
-index 3e837a97..b3463831 100644
+index 3e837a97..d1b5720f 100644
 --- a/web/js/hollow/ways_movers.js
 +++ b/web/js/hollow/ways_movers.js
 @@ -60,8 +60,9 @@ const G_SHAPE = new Uint8Array(GN), G_W = new Float64Array(GN), G_H = new Float6
@@ -322,7 +651,13 @@ index 3e837a97..b3463831 100644
  const MINE = { belt: 1, post: 2, rope: 3, auger: 4 };
  const ON_IT = { belt: 3, post: 1, rope: 3, auger: 1 };          // how many pieces a slot of mine carries
  class Way {
-@@ -140,25 +160,21 @@ class Way {
+@@ -136,29 +156,40 @@ class Way {
+     this.path = fillet(m.pts, !!m.loop);
+     this.ok = !!(this.id && this.path && this.path.len > 0.5 && this.path.len < 20000);
+     if (!this.ok) return;
+-    this.loop = !!m.loop; this.len = this.path.len;
++    // (every field from the start: ways of one shape are read without a detour)
++    this.loop = !!m.loop; this.len = this.path.len; this.near = false; this.far = false; this.twin = null; this.mark = null; this.ax = null; this.spans = null;
      const pitch = fin(m.pitch) && m.pitch > 0.2 ? m.pitch : 2;
      this.slots = Math.max(1, Math.min(MOST_SLOTS, fin(m.slots) && m.slots >= 1 ? Math.floor(m.slots) : Math.floor(this.len / pitch)));
      this.pitch = this.len / this.slots;
@@ -330,6 +665,20 @@ index 3e837a97..b3463831 100644
 +    this.L = new Float64Array(11); this.L[L_TAU] = 1;
      this.deck = 0; this.st = 'halt';
      this.rock = (Array.isArray(m.rock) ? m.rock : []).filter((r) => Array.isArray(r) && fin(r[0]) && fin(r[1]) && r[1] > r[0]).slice(0, 32);
++    this.rockA = Float64Array.from(this.rock.flatMap((r) => [r[0], r[1]]));
++    // its mouths in the walls: [the line's point on the wall's face, out of the rock into the hall]; where the plan names none,
++    // the ends of its stretches in the rock
++    this.hatch = [];
++    const H = Array.isArray(m.hatch) ? m.hatch.filter((h) => h && typeof h === 'object' && isPt(h.p) && Array.isArray(h.n) && fin(h.n[0]) && fin(h.n[1]) && Math.hypot(h.n[0], h.n[1]) > 0.5).slice(0, 64) : [];
++    if (H.length) for (const h of H) { const l = Math.hypot(h.n[0], h.n[1]); this.hatch.push([h.p, [h.n[0] / l, h.n[1] / l]]); } else {
++      const Z = new Float64Array(8);
++      for (const r of this.rock) for (const e of [0, 1]) {
++        if (!this.loop && (e ? r[1] >= this.len - 0.1 : r[0] <= 0.1)) continue;
++        Z[0] = mod(r[e], this.len); pathAtQ(this.path, Z);
++        const l = Math.hypot(Z[4], Z[6]), g = e ? 1 : -1;
++        if (l > 0.3) this.hatch.push([[Z[1], Z[2], Z[3]], [Z[4] / l * g, Z[6] / l * g]]);
++      }
++    }
      // what each slot carries by the rule: its resource, its threshold, whether it is a gap or a carrier of empties
      const mix = (Array.isArray(m.mix) ? m.mix : []).filter((r) => Array.isArray(r) && str(r[0]) && fin(r[1]) && r[1] > 0).slice(0, 16);
 -    const sum = mix.reduce((a, r) => a + r[1], 0), n = this.slots;
@@ -352,7 +701,7 @@ index 3e837a97..b3463831 100644
        if (r.gap || (!r.empty && !str(r.res))) this.gap[k] = 1;
        else if (!r.empty) { this.res[k] = resI(r.res); this.name[k] = r.res; this.u[k] = fin(r.u) ? c01(r.u) : 0.5; }
      }
-@@ -172,17 +188,7 @@ class Way {
+@@ -172,17 +203,7 @@ class Way {
      }
      this.sts.sort((a, b) => a.s - b.s);
      const Q = new Float64Array(8);
@@ -371,7 +720,7 @@ index 3e837a97..b3463831 100644
      const d = fin(m.deck) ? m.deck : deckAtY(P, Q[2]);
      this.deck = d >= 0 && d < 4 ? Math.floor(d) : 0;
      const b = this.box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-@@ -305,7 +311,7 @@ class Movers {
+@@ -305,7 +326,7 @@ class Movers {
      this.flasks = new Pool(S.flask, M.cryst, this.gdv, CAP.flasks, true, this.group, 'flasks');
      this.cases = new Pool(S.case, M.cryst, this.gdv, CAP.cases, true, this.group, 'cases');
      this.pools = [this.ribs, this.limbs, this.carts, this.flasks, this.cases];
@@ -380,16 +729,27 @@ index 3e837a97..b3463831 100644
      this.io = new Float64Array(6);
      this.men = new Float64Array(3 * 48); this.nMen = 0;
      this.pack = { on: false, n: 0, res: null };
-@@ -350,7 +356,7 @@ class Movers {
+@@ -335,7 +356,7 @@ class Movers {
+     if (old) { this._free(old); this.hives.delete(id); }
+     if (!Array.isArray(m.ways) && !P) return;
+     const H = { id, P: P || { id, halls: [], decks: [], ext: null }, ways: [], by: new Map(), q: new Uint8Array(GN), arms: [], g: null, step: null, pumps: null, waited: 0, raw: m.ways, heard: false,
+-      ext: null, decks: [null, null, null, null], litv: null };
++      ext: null, decks: [null, null, null, null], litv: null, near: false, built: false, tick: 0, last: null };
+     (Array.isArray(m.ways) ? m.ways : []).slice(0, MOST_WAYS).forEach((w, i) => {
+       if (!w || typeof w !== 'object') return;
+       let W = null;
+@@ -350,8 +371,8 @@ class Movers {
      if (old && old.last) this._word(old.last);
    }
    _armAt(H, W, st) {
 -    Q[0] = mod(st.s + W.s0, W.len); pathAtQ(W.path, Q);
+-    return { H, W, st, at: [Q[1], Q[2], Q[3]], tan: [Q[4], 0, Q[6]], arm: null, gen: null, dev: null, tried: null, look: 0, feed: 4 + (W.i * 7 + st.s * 3) % 17, near: 1e9, ceil: NaN };
 +    Q[0] = mod(st.s, W.len); pathAtQ(W.path, Q);
-     return { H, W, st, at: [Q[1], Q[2], Q[3]], tan: [Q[4], 0, Q[6]], arm: null, gen: null, dev: null, tried: null, look: 0, feed: 4 + (W.i * 7 + st.s * 3) % 17, near: 1e9, ceil: NaN };
++    return { H, W, st, at: [Q[1], Q[2], Q[3]], tan: [Q[4], Q[5], Q[6]], arm: null, gen: null, dev: null, tried: null, look: 0, feed: 4 + (W.i * 7 + st.s * 3) % 17, near: 1e9, ceil: NaN, has: null, big: 1 };
    }
    _word(m) {
-@@ -362,7 +368,7 @@ class Movers {
+     const H = this.hives.get(String(m.hive));
+@@ -362,7 +383,7 @@ class Movers {
        const W = H.by.get(id), a = m.w[id];
        if (!W || !Array.isArray(a) || !fin(a[0]) || !fin(a[1]) || !fin(a[2])) continue;
        const L = W.L, was = L[L_S], first = !L[L_ON];
@@ -398,7 +758,7 @@ index 3e837a97..b3463831 100644
        let d = mod(was - a[0], W.len); if (d > W.len / 2) d -= W.len;
        L[L_ERR] = first || Math.abs(d) > 6 ? 0 : d;                    // (a difference is eased away; a jump that no ease can hide is one jump)
        W.st = str(a[4]) || 'run';
-@@ -370,31 +376,39 @@ class Movers {
+@@ -370,31 +391,39 @@ class Movers {
      if (Array.isArray(m.ride)) this._rides(H, m.ride);
      H.heard = true;
    }
@@ -449,7 +809,40 @@ index 3e837a97..b3463831 100644
    }
    _slot(hive, way, k) { const H = this.hives.get(String(hive)), W = H && H.by.get(way); return W && k >= 0 && k < W.slots ? W : null; }
    holding(hive, way, k) { const W = this._slot(hive, way, k); return W ? W.hold[k] : 0; }
-@@ -604,7 +618,7 @@ class Movers {
+@@ -427,6 +456,7 @@ class Movers {
+         else if (W.t === 2) yield* this._post(H, W, A);
+         else if (W.t === 3) yield* this._rope(H, W, A);
+         else yield* this._auger(H, W, A);
++        yield* this._mouths(W, A);
+       } catch (e) { this._fail('build ' + W.id, e); }
+       yield;
+     }
+@@ -541,6 +571,24 @@ class Movers {
+       yield;
+     }
+   }
++  // where a way of mine goes into the rock: a ring of ribs grown out of the wall like the lips of a wound that healed round it,
++  // and, over a belt's or a rope's, baleen hanging in it - it lies back over whatever passes (the static fringe clears the load)
++  *_mouths(W, A) {
++    const [hw, up, dn] = W.t === 1 ? [0.6, 0.72, 0.42] : W.t === 3 ? [0.62, 0.45, 1.75] : [0.14, 0.14, 0.14];
++    for (const [c, n] of W.hatch) {
++      const x = -n[1], z = n[0], p = (s, y, o) => [c[0] + x * s + n[0] * o, c[1] + y, c[2] + z * s + n[1] * o], my = (up - dn) / 2, hh = (up + dn) / 2;
++      const ring = (k, o, r) => { const q = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; q.push(p(Math.cos(a) * hw * k * (1 + 0.1 * Math.abs(Math.sin(2 * a))), my + Math.sin(a) * hh * k * (1 + 0.1 * Math.abs(Math.sin(2 * a))), o)); } return sweep(q, r, { closed: true, radial: 5, nseg: 18, q: 1 }); };
++      A.bone.push(ring(1.08, 0.03, Math.min(0.09, hw * 0.3)), ring(1.26, -0.01, Math.min(0.06, hw * 0.24)));
++      if (W.t !== 2) {
++        for (let i = 0; i < 9; i++) {
++          const a = (i + 0.5) / 9 * TAU, ca = Math.cos(a), sa = Math.sin(a);
++          A.bone.push(ribBand([p(ca * hw * 1.6, my + sa * hh * 1.45, 0), p(ca * hw * 1.3, my + sa * hh * 1.22, 0.12), p(ca * hw * 1.02, my + sa * hh * 1.0, 0.07)], 0.075, { q: 0.4, segs: 4, head: 1.6, tip: 0.6 }));
++        }
++        for (let i = 0; i < 9; i++) { const s = (i / 8 * 2 - 1) * hw * 0.86, y0 = my + hh * Math.sqrt(1 - (s / hw) ** 2 * 0.8); A.cart.push(sweep([p(s, y0, 0.02), p(s * 1.02, y0 - hh * 0.16, 0.05), p(s * 1.05, y0 - hh * (0.26 + 0.05 * (i & 1)), 0.03)], (t) => 0.016 * (1 - t) + 0.004, { radial: 3, nseg: 2, q: 1 })); }
++      }
++      yield;
++    }
++  }
+   // how far the rope hangs under its way's line at s
+   _sag(W, s) { const n = W.spans || (W.spans = Math.max(1, Math.round(W.len / SPAN))), u = mod(s / W.len * n, 1); return -DROOP * 4 * u * (1 - u); }
+   // a bucket rope: a cable of sinew bound with cartilage, drooping between yokes of bone hung from the vault
+@@ -604,7 +652,7 @@ class Movers {
    // ---------------------------------------------------------------------------------------------- the frame
    update(dt, camera) {
      const F = this.F;
@@ -458,27 +851,51 @@ index 3e837a97..b3463831 100644
      F[15] += F[3];                       // (the part's own clock)
      const cam = camera && camera.position ? camera : this.game && this.game.camera, p = cam && cam.position;
      if (!p || !this.hives.size) return;
-@@ -650,15 +664,16 @@ class Movers {
+@@ -650,28 +698,33 @@ class Movers {
  
    // the way's metres this frame; and, if it is one of mine and near, everything that moves on it
    _run(H, W) {
 -    const L = W.L, F = this.F, dt = F[3];
 -    L[L_AGE] += dt;
+-    const x = Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x;
 +    const L = W.L, F = this.F, dt = F[3], was = L[L_S];
 +    if (L[L_AT] > 0) L[L_AGE] = F[19] - L[L_AT];
-     const x = Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x;
++    // (a way that runs even, and one whose last correction is spent, reckon no powers)
++    const x = L[L_V0] === L[L_V1] || L[L_AGE] > 30 * L[L_TAU] ? 0 : Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x;
      L[L_A] = -(L[L_V0] - L[L_V1]) * x / L[L_TAU]; L[L_V] = v;
-     L[L_ERR] *= Math.exp(-dt * 0.8);
-     let S = NaN;
+-    L[L_ERR] *= Math.exp(-dt * 0.8);
+-    let S = NaN;
 -    if (this.env.S) S = this.env.S(H.id, W.id);
-+    if (this.env.S) S = this.env.S(H.id, W.id); else if (!W.t) { W.twin = this._twin(H, W); if (W.twin) S = W.twin.z[6]; }
-     if (S !== S || S === undefined) S = L[L_S0] + L[L_V1] * L[L_AGE] + (L[L_V0] - L[L_V1]) * L[L_TAU] * (1 - x) + L[L_ERR];
-     L[L_S] = S % W.len; if (L[L_S] < 0) L[L_S] += W.len;
+-    if (S !== S || S === undefined) S = L[L_S0] + L[L_V1] * L[L_AGE] + (L[L_V0] - L[L_V1]) * L[L_TAU] * (1 - x) + L[L_ERR];
+-    L[L_S] = S % W.len; if (L[L_S] < 0) L[L_S] += W.len;
++    if (L[L_ERR] !== 0) { if (L[L_ERR] < 1e-4 && L[L_ERR] > -1e-4) L[L_ERR] = 0; else L[L_ERR] *= Math.exp(-dt * 0.8); }
++    // (its metres: said from outside, the racks' own, or by the message; into typed arrays at once - a number that may also be
++    // something else is an object to the engine)
++    F[21] = L[L_S0] + L[L_V1] * L[L_AGE] + (L[L_V0] - L[L_V1]) * L[L_TAU] * (1 - x) + L[L_ERR];
++    if (this.env.S) this._told(H, W); else if (W.t === 0) { W.twin = this._twin(H, W); if (W.twin !== null && fin(W.twin.z[6])) F[21] = W.twin.z[6]; }
++    L[L_S] = F[21] % W.len; if (L[L_S] < 0) L[L_S] += W.len;
 +    F[18] = L[L_S] - was; if (F[18] < 0) F[18] += W.len; if (F[18] > W.pitch) F[18] = 0;              // (what it ran this frame)
      const b = W.box, dx = Math.max(b[0] - F[0], 0, F[0] - b[3]), dy = Math.max(b[1] - F[1], 0, F[1] - b[4]), dz = Math.max(b[2] - F[2], 0, F[2] - b[5]);
      W.near = dx * dx + dy * dy + dz * dz < SEE * SEE && this._seen(H, W.deck);
      if (!W.near) { if (!W.far) { W.far = true; W.fresh.fill(1); W.took.fill(0); W.lent.fill(0); } return; }
-@@ -704,22 +719,23 @@ class Movers {
+     W.far = false;
+     if (W.t === 1) { this._slats(W); this._riders(H, W); } else if (W.t === 2) this._riders(H, W); else if (W.t === 3) this._riders(H, W); else if (W.t === 4) { this._blade(W); this._riders(H, W); }
+   }
+-  _hidden(W) { for (let i = 0; i < W.rock.length; i++) if (Q[0] > W.rock[i][0] && Q[0] < W.rock[i][1]) return true; return false; }
++  _told(H, W) { const S = this.env.S(H.id, W.id); if (fin(S)) this.F[21] = S; }
++  // (in: how far past a hatch a thing must be to be wholly in the rock)
++  _hidden(W, m) { const R = W.rockA; for (let i = 0; i < R.length; i += 2) if (Q[0] > R[i] + m && Q[0] < R[i + 1] - m) return true; return false; }
+   // the slats of a belt: every SLAT metres, carried by it; from afar every other one, twice as broad
+   _slats(W) {
+     const F = this.F, L = W.L, n = Math.floor(W.len / SLAT), d = W.len / n, I = this.ribs, off = L[L_S] % d, turn = Math.floor(L[L_S] / d);
+     for (let i = 0; i < n; i++) {
+       Q[0] = i * d + off;
+-      if (W.rock.length && this._hidden(W)) continue;
++      if (W.rock.length && this._hidden(W, 0.15)) continue;
+       pathAtQ(W.path, Q);
+       const dx = Q[1] - F[0], dy = Q[2] - F[1], dz = Q[3] - F[2], r2 = dx * dx + dy * dy + dz * dz;
+       if (r2 > SEE * SEE * 0.24) continue;
+@@ -704,22 +757,23 @@ class Movers {
    // what a slot of mine carries this moment: the rule's count (changed only while nobody sees the slot), a machine's own goods
    // once they hang there, less what an arm has taken
    _count(H, W, k) {
@@ -494,7 +911,8 @@ index 3e837a97..b3463831 100644
      for (let k = 0; k < n; k++) {
 +      if (W.due[k] > 0) W.due[k] -= ran;
        Q[0] = k * W.pitch + L[L_S]; if (Q[0] >= W.len) Q[0] -= W.len;
-       if (W.rock.length && this._hidden(W)) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
+-      if (W.rock.length && this._hidden(W)) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
++      if (W.rock.length && this._hidden(W, W.t === 2 ? 0.3 : 0.7)) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
        const s = Q[0];
 -      if (W.s0) { Q[0] += W.s0; if (Q[0] >= W.len) Q[0] -= W.len; }
        pathAtQ(W.path, Q);
@@ -505,7 +923,7 @@ index 3e837a97..b3463831 100644
        let m = this._count(H, W, k), res = W.res[k];
        if (W.gap[k] && !ride && !W.lent[k]) continue;
        if (ride) { res = W.rideRes[k]; m = W.ride[k]; } else if (W.lent[k]) { res = resI(W.lentName[k]); m = 1; }
-@@ -855,17 +871,18 @@ class Movers {
+@@ -855,17 +909,18 @@ class Movers {
    }
  
    // ---------------------------------------------------------------------------------------------- the arms
@@ -527,7 +945,7 @@ index 3e837a97..b3463831 100644
        if (r < bd) { bd = r; best = d; }
      }
      return best;
-@@ -901,16 +918,22 @@ class Movers {
+@@ -901,16 +956,22 @@ class Movers {
        if (J) {
          let o = J.k * W.pitch + L[L_S] - A.st.s;
          o %= W.len; if (o < 0) o += W.len;
@@ -556,16 +974,16 @@ index 3e837a97..b3463831 100644
        const ev = ARM.stepArm(arm, io);
        if (ev) this._event(A, arm, J, ev);
        this._drawArm(A);
-@@ -919,7 +942,7 @@ class Movers {
+@@ -919,7 +980,7 @@ class Movers {
      this.stats.arms = shown;
    }
    // the vault over the arm's root, for the stalk it hangs by
 -  _mount(A) { const v = A.arm.v; A.ceil = this._vault(A.H, v[ARM.ROOT], v[ARM.ROOT + 1] + 0.3, v[ARM.ROOT + 2]) + 0.3; A.has = null; }
-+  _mount(A) { const v = A.arm.v; A.ceil = this._vault(A.H, v[ARM.ROOT], v[ARM.ROOT + 1] + 0.3, v[ARM.ROOT + 2]) + 0.3; A.has = null; const up = v[ARM.STAT + 1] + 0.12 - v[ARM.ROOT + 1]; if (up > 0.1 && !(A.ceil > up)) A.ceil = up; }
++  _mount(A) { const v = A.arm.v; A.ceil = this._vault(A.H, v[ARM.ROOT], v[ARM.ROOT + 1] + 0.3, v[ARM.ROOT + 2]) + 0.3; A.has = null; A.big = Math.max(1, Math.min(1.75, Math.sqrt(A.arm.n[ARM.N_L]) * 1.25)); const up = v[ARM.STAT + 1] + 0.12 - v[ARM.ROOT + 1]; if (up > 0.1 && !(A.ceil > up)) A.ceil = up; }
    _letGo(A) {
      const a = A.arm;
      if (!a) return;
-@@ -932,16 +955,16 @@ class Movers {
+@@ -932,16 +993,16 @@ class Movers {
      const W = A.W, arm = A.arm, L = W.L;
      if (!arm.inn) return;
      A.feed -= this.F[3];
@@ -586,7 +1004,7 @@ index 3e837a97..b3463831 100644
        if (ARM.giveJob(arm, -1, k, name, 1)) { A.feed = 24 + (k * 13 + A.W.i * 5) % 23; return; }
      }
      if (feed) A.feed = 1.5;
-@@ -949,8 +972,10 @@ class Movers {
+@@ -949,41 +1010,61 @@ class Movers {
    _works(d) { const o = d.occ; if (!o || !o.length) return true; for (let i = 0; i < o.length; i++) if (o[i]) return true; return false; }
    _event(A, arm, J, ev) {
      const W = A.W, v = arm.v;
@@ -599,12 +1017,81 @@ index 3e837a97..b3463831 100644
      const fx = this.hub.fx;
      if (fx && fx.mover) fx.mover(ev === 1 ? 'take' : ev === 2 ? 'hang' : ev === 3 ? 'set' : 'flinch', v[ARM.TIP], v[ARM.TIP + 1], v[ARM.TIP + 2]);
    }
-@@ -968,7 +993,7 @@ class Movers {
-         E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = 0.12 + 0.07 * u1 * u1; E[7] = E[6]; span(I);
+   // an arm: its stalk to the vault and its strut to the rail, two links of bone, the wrist, four claws of two joints each -
+   // open, closing, closed on what it has -, dark ribs clasping every joint
+   _drawArm(A) {
+-    const arm = A.arm, v = arm.v, n = arm.n, I = this.limbs, R = this.ribs, near = A.near < FINE * 1.3, hook = arm.a === 'hook';
++    const arm = A.arm, v = arm.v, n = arm.n, I = this.limbs, R = this.ribs, near = A.near < FINE * 0.8, hook = arm.a === 'hook', big = hook ? 1 : A.big;       // (big: a longer limb is a stouter one)
+     const rx = v[ARM.ROOT], ry = v[ARM.ROOT + 1], rz = v[ARM.ROOT + 2], sx = v[ARM.SIDEV], sz = v[ARM.SIDEV + 2], tx = v[ARM.TANV], tz = v[ARM.TANV + 2];
+     // its stalk and its strut
+     E[8] = tx; E[9] = 0; E[10] = tz;
+     if (A.ceil > 0.3 && A.ceil < 14) {
+-      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 1.35 : 3.6))));
++      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 1.35 : 4.5))));
+       for (let j = 0; j < m; j++) {                                        // (a column of its own vertebrae, thickening into the vault)
+         const u = j / m, u1 = (j + 1.04) / m;
+-        E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = 0.12 + 0.07 * u1 * u1; E[7] = E[6]; span(I);
++        E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = (0.12 + 0.07 * u1 * u1) * (hook ? 1 : A.big); E[7] = E[6]; span(I);
        }
      }
 -    E[0] = v[ARM.STAT]; E[1] = v[ARM.STAT + 1] + 0.16; E[2] = v[ARM.STAT + 2]; E[3] = rx; E[4] = ry + 0.03; E[5] = rz; E[6] = 0.09; E[7] = 0.08; span(I);
-+    E[0] = v[ARM.STAT]; E[1] = v[ARM.STAT + 1] + 0.16; E[2] = v[ARM.STAT + 2]; E[3] = rx; E[4] = Math.max(ry + 0.03, v[ARM.STAT + 1] + 0.12); E[5] = rz; E[6] = 0.09; E[7] = 0.08; span(I);              // (over the racks, never through them)
++    E[0] = v[ARM.STAT]; E[1] = v[ARM.STAT + 1] + 0.16; E[2] = v[ARM.STAT + 2]; E[3] = rx; E[4] = Math.max(ry + 0.03, v[ARM.STAT + 1] + 0.12); E[5] = rz; E[6] = near ? 0.09 : 0.14; E[7] = 0.08; span(near ? I : R);              // (over the racks, never through them)
      if (arm.a === 'chute') { this._chute(A); return; }
      // the links
++    this.F[20] = big;
      E[8] = v[ARM.POLE]; E[9] = v[ARM.POLE + 1]; E[10] = v[ARM.POLE + 2];
+-    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 1 : 0);
+-    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(I); } else this._link(arm, ARM.ELB, ARM.WRI, 2);
++    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 1 : 0, near);
++    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(near ? I : R); } else this._link(arm, ARM.ELB, ARM.WRI, 2, near);
+     const hx = v[ARM.HDIR], hy = v[ARM.HDIR + 1], hz = v[ARM.HDIR + 2], wx = v[ARM.WRI], wy = v[ARM.WRI + 1], wz = v[ARM.WRI + 2];
+-    E[0] = wx; E[1] = wy; E[2] = wz; E[3] = wx + hx * 0.17; E[4] = wy + hy * 0.17; E[5] = wz + hz * 0.17; E[6] = 0.1; E[7] = 0.1; E[8] = tx; E[9] = 0; E[10] = tz; span(I);
+-    // the joints' clasps
+-    const joints = near ? 3 : 1;
++    E[0] = wx; E[1] = wy; E[2] = wz; E[3] = wx + hx * 0.17; E[4] = wy + hy * 0.17; E[5] = wz + hz * 0.17; E[6] = 0.1; E[7] = 0.1; E[8] = tx; E[9] = 0; E[10] = tz; span(near ? I : R);
++    // the joints: each a knuckle - an axle of bone across it, and a cage of dark claws springing from it and closing on the
++    // link beyond; near, a sinew over the bend that slackens and tightens with it
+     for (let j = 0; j < 3; j++) {
+-      const o = j === 0 ? ARM.ROOT : j === 1 ? ARM.ELB : ARM.WRI, r = j === 0 ? 0.16 : j === 1 ? 0.14 : 0.1;
+-      for (let k = 0; k < joints; k++) {
+-        const a = k * 1.047 + j, c = Math.cos(a) * r, s = Math.sin(a) * r;
+-        E[0] = v[o] - tx * c - sx * s; E[1] = v[o + 1] - r * 0.35; E[2] = v[o + 2] - tz * c - sz * s; E[3] = v[o] + tx * c + sx * s; E[4] = v[o + 1] + r * 0.35; E[5] = v[o + 2] + tz * c + sz * s;
+-        E[6] = r * 1.5; E[7] = r * 2.6; E[8] = 0; E[9] = 1; E[10] = 0; span(R);
++      const o = j === 0 ? ARM.ROOT : j === 1 ? ARM.ELB : ARM.WRI, b = j === 0 ? ARM.ELB : j === 1 ? ARM.WRI : ARM.TIP, r = (j === 0 ? 0.15 : j === 1 ? 0.125 : 0.075) * (j === 2 ? 0.5 + big * 0.5 : big);
++      let dx = v[b] - v[o], dy = v[b + 1] - v[o + 1], dz = v[b + 2] - v[o + 2];
++      const l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9; dx /= l; dy /= l; dz /= l;
++      // (the axle: level and square to the link; the third way: along the link's back)
++      let ax = -dz, az = dx; const al = Math.sqrt(ax * ax + az * az);
++      if (al < 0.05) { ax = tx; az = tz; } else { ax /= al; az /= al; }
++      const bx = dy * az, by = dz * ax - dx * az, bz = -dy * ax;
++      if (near && A.near < FINE * 0.6) { E[0] = v[o] - ax * r * 1.35; E[1] = v[o + 1]; E[2] = v[o + 2] - az * r * 1.35; E[3] = v[o] + ax * r * 1.35; E[4] = v[o + 1]; E[5] = v[o + 2] + az * r * 1.35; E[6] = r * 0.85; E[7] = r * 0.85; E[8] = bx; E[9] = by; E[10] = bz; span(I); }
++      const m = near ? 6 : 3, len = l * 0.5 < r * 3.4 ? l * 0.5 : r * 3.4;
++      for (let k = 0; k < m; k++) {
++        const a = (k + 0.5) / m * TAU, c = Math.cos(a), q = Math.sin(a), ox = ax * c + bx * q, oy = by * q, oz = az * c + bz * q, u = len * (0.8 + 0.2 * (k & 1));
++        E[0] = v[o] + ox * r * 0.95 - dx * r * 0.7; E[1] = v[o + 1] + oy * r * 0.95 - dy * r * 0.7; E[2] = v[o + 2] + oz * r * 0.95 - dz * r * 0.7;
++        E[3] = v[o] + ox * r * 0.5 + dx * u; E[4] = v[o + 1] + oy * r * 0.5 + dy * u; E[5] = v[o + 2] + oz * r * 0.5 + dz * u;
++        E[6] = r * (near ? 0.62 : 1.1); E[7] = r * 0.8; E[8] = dy * oz - dz * oy; E[9] = dz * ox - dx * oz; E[10] = dx * oy - dy * ox; span(R);
++      }
++      if (j === 1 && near) {
++        const w = 0.16 * big, p0 = v[ARM.POLE], p1 = v[ARM.POLE + 1], p2 = v[ARM.POLE + 2];
++        const fx = v[ARM.ELB] + p0 * w, fy = v[ARM.ELB + 1] + p1 * w, fz = v[ARM.ELB + 2] + p2 * w;
++        E[8] = ax; E[9] = 0; E[10] = az; E[6] = 0.05 * big; E[7] = E[6];
++        E[0] = v[ARM.ROOT] + (v[ARM.ELB] - v[ARM.ROOT]) * 0.12 + p0 * w; E[1] = v[ARM.ROOT + 1] + (v[ARM.ELB + 1] - v[ARM.ROOT + 1]) * 0.12 + p1 * w; E[2] = v[ARM.ROOT + 2] + (v[ARM.ELB + 2] - v[ARM.ROOT + 2]) * 0.12 + p2 * w;
++        E[3] = fx; E[4] = fy; E[5] = fz; span(R);
++        E[0] = fx; E[1] = fy; E[2] = fz; E[3] = v[ARM.ELB] + (v[ARM.WRI] - v[ARM.ELB]) * 0.8; E[4] = v[ARM.ELB + 1] + (v[ARM.WRI + 1] - v[ARM.ELB + 1]) * 0.8; E[5] = v[ARM.ELB + 2] + (v[ARM.WRI + 2] - v[ARM.ELB + 2]) * 0.8; span(R);
+       }
+     }
+     // the hand: claws round what it holds (a pump's nozzle: three, closing on the neck)
+@@ -1009,9 +1090,9 @@ class Movers {
+     }
+   }
+   // a link from joint a to joint b: a sleeve as long as it is grown, and out of it, as far as it must reach, a thinner bone
+-  _link(arm, a, b, kind) {
+-    const w = LINK_W[kind];
+-    const v = arm.v, I = this.limbs, dx = v[b] - v[a], dy = v[b + 1] - v[a + 1], dz = v[b + 2] - v[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, s = Math.min(0.97, arm.n[ARM.N_L] * 0.92 / l);
++  _link(arm, a, b, kind, near) {
++    const w = LINK_W[kind] * this.F[20];
++    const v = arm.v, I = this.limbs, dx = v[b] - v[a], dy = v[b + 1] - v[a + 1], dz = v[b + 2] - v[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, s = near ? Math.min(0.97, arm.n[ARM.N_L] * 0.92 / l) : 1;        // (far off: one bone the whole way)
+     E[0] = v[a]; E[1] = v[a + 1]; E[2] = v[a + 2]; E[3] = v[a] + dx * s; E[4] = v[a + 1] + dy * s; E[5] = v[a + 2] + dz * s; E[6] = w; E[7] = w; span(I);
+     if (s > 0.96) return;
+     const q = Math.max(0, s - 0.2);
