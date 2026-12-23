@@ -303,6 +303,36 @@ DUTY = {
         "lab": ["Fine. Do it yourself."],
     },
     # ====================================================================== books that go out
+    "r_doing": {
+        "flat": ["Current task: {what}. Reason on file: {why}", "{What}. It is on the list. I am also on the list."],
+        "fem": ["{What}. Glamorous, isn't it. {why}", "What does it look like? {What}. {why}"],
+        "nan": ["{What}, dear. {why}", "Me? Oh - {what}. {why} Did you want something?"],
+        "lab": ["{What}. {why}", "{What}. You?"],
+    },
+    "r_idle": {
+        "flat": ["Nothing is scheduled. I am standing. It is going well."],
+        "fem": ["Holding this wall up. It hasn't thanked me."],
+        "nan": ["Nothing at all! It's rather awful. Is there anything you'd like done?"],
+        "lab": ["Waiting."],
+    },
+    "r_need": {
+        "flat": ["Affirmative. Missing: one {thing}. I will wait for one.", "I have the hole. I do not have the {thing}."],
+        "fem": ["Happy to. With what? I'll need a {thing}.", "Find me a {thing} and it's done, darling."],
+        "nan": ["I'd love to! Only I haven't a {thing}. I'll send for one. It may be a minute.", "Oh, I would, this moment - I've nothing to put there. If you should see a {thing}..."],
+        "lab": ["Need a {thing}. Get me one.", "Can do. No {thing}."],
+    },
+    "r_you_have": {
+        "flat": ["You are carrying the {thing}. I can see it. Hand it over, please.", "The missing {thing} is in your pack. This is not an accusation. It is an observation."],
+        "fem": ["You've got the {thing}, haven't you. Give. I'll make it like it was.", "It'd go quicker if you handed me the {thing} you just walked off with."],
+        "nan": ["I believe you - I don't like to say - I believe you have the {thing}. If you'd pass it to me, I'll have it back in no time.", "It's in your pack, dear. The {thing}. I can see the corner of it."],
+        "lab": ["You've got the {thing}. Give it here.", "Hand me that {thing}."],
+    },
+    "left_for": {
+        "flat": ["I cannot reach you. '{title}' is on the {thing}. This is a compromise."],
+        "fem": ["I'm not climbing up there in these. It's on the {thing}. '{title}'. You're welcome."],
+        "nan": ["I can't quite - are you all right up there? It's on the {thing} for you. '{title}'. Do come down."],
+        "lab": ["Can't get to you. It's on the {thing}."],
+    },
     "loan": {
         "flat": ["Due in two days. I will know."],
         "fem": ["Bring it back or bring me with it."],
