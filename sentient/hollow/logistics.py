@@ -119,7 +119,7 @@ UNITS_MAX = 100000.0           # a count or a stack in transit is never more tha
 CHEST_SLOTS = 27
 RIDE_D2 = 36.0                 # a belt cell this near a device (squared, height twice) carries its goods visibly
 COUNTERS = ("faces", "reach", "money", "hoard")
-FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt, a crate of their own
+FLUIDS = K.FLUIDS               # haem, ichor, gel: by vein straight into their bank (2.8): never a tray, a belt, a crate
 RIDES = tuple(r for r in K.STOCKS if r not in COUNTERS and r not in FLUIDS)    # what trays send down the line
 GEM0 = "gem_quartz"            # a stone of the founding stock (no recorded mix): the commonest
 
@@ -722,7 +722,11 @@ def _row_tray(dev):
 
 def put(hive, res, amount, dev=None):
     """A product into its device's tray if the kind keeps one for it (at most its TRAY_MAX: a full tray spills the
-    rest, counted in eco["stats"]["spill"]), else into the bank (economy.put).  Returns what went in."""
+    rest, counted in eco["stats"]["spill"]), else into the bank (economy.put).  Returns what went in.
+
+    What no hand carries (all that is not in RIDES: haem, ichor and gel, the counters, the knowledge) never lies in a tray
+    by this door: it is banked at once.  A kind with a bowl of it keeps dev["tray"][res] itself and empties it in its own
+    `collect` (the validator refuses a collect chore on a fluid without one)."""
     amount = _fin(amount)
     if amount <= 0 or not is_v2(hive):
         return 0.0
@@ -746,7 +750,7 @@ def _whole(tray):
 
 def collect(hive, dev):
     """A Drone takes a tray's whole units (the castes' `collect` chore): the goods it carries to its deck's gullet
-    (gullet_put), or None for an empty tray."""
+    (gullet_put), or None for an empty tray - or one that holds only what no hand carries (put)."""
     if not is_v2(hive) or not isinstance(dev, dict):
         return None
     whole = _whole(dev.get("tray"))

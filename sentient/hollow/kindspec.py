@@ -98,6 +98,7 @@ STOCKS = ("haem", "clotsilk", "ichor", "serum", "towndust", "bloom", "salt", "re
 KNOWLEDGE = ("reflex", "anatomy", "mimic", "lexicon", "reckon", "hands", "gel_q", "home", "designs_p", "seen", "ledger",
              "grade", "census", "known", "known_places", "lures", "voices")
 RESOURCES = LINES + STOCKS + KNOWLEDGE
+FLUIDS = ("haem", "ichor", "gel")   # the stocks that go by vein straight into their bank (ECONOMY 2.8): no tray, no hand
 _RES = frozenset(RESOURCES)
 CAP_VOL = _RES | {"ml"}             # a session's volume cap: a resource's units, or ml of her blood drawn (the frame)
 SAB_FLOOR = {"sap": 0.2, "flow": 0.2, "rhythm": 0.3}                 # line_zero's floor (else 0): integration 3.9
@@ -1265,6 +1266,15 @@ def _copy(v):
     return json.loads(json.dumps(v)) if isinstance(v, (dict, list)) else v
 
 
+def _reads(rule):
+    """The paths a checked rule reads (a clause may be an {"any": [rules]} of its own)."""
+    for c in rule["any"] if isinstance(rule, dict) else rule or ():
+        if isinstance(c, dict) or isinstance(rule, dict):
+            yield from _reads(c)
+        else:
+            yield c[0]
+
+
 def _cross(where, row, strict):
     """The checks between fields of one row."""
     if row["holds"]:
@@ -1297,6 +1307,12 @@ def _cross(where, row, strict):
                 _fail(w + ".verbs", "every holding kind offers 'free' (release)")
         elif b["body"] is not None or b["session"] is not None or b["mind"] is not None:
             _fail(w, "a fixture holds nobody: no body, session or mind")
+        for c in b["chores"] if "collect" not in b["hooks"] else ():
+            wet = sorted({p[9:] for p in _reads(c["when"]) if p[:9] == "dev.tray." and p[9:] in FLUIDS})
+            if c["fn"] == "collect" and wet:
+                _fail(w + ".chores", "a `collect` on a tray of %s: haem, ichor and gel go by vein (logistics.put banks them at once, "
+                      "logistics.collect leaves them), so it would stand open for ever - the kind empties such a bowl itself: its own "
+                      "collect(self, H, hive, dev, by=None), named in its row's hooks" % " and ".join(wet))
 
 
 # ====================================================================== the registry

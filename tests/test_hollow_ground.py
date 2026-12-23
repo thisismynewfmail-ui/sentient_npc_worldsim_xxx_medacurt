@@ -20,6 +20,8 @@ before the rule held.  Found by the first readers of the thirty-three device pac
   * undone     a stop or a jam undone leaves the machine's tile as it was: no key its kind does not keep;
   * stray      what no bank keeps - a line of the moment, a knowledge kept by town or skill, a name that is no resource -
                is refused and said, once a kind, never dropped in silence and never banked under a stray key;
+  * trays      a tray no hand can empty is no chore: the validator refuses a `collect` on a fluid (they go by vein) without
+               the kind's own, and every live kind's collect finds something to carry;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -892,6 +894,48 @@ def stray(seed=1):
           "stray: stocks, the stored lines, the water, the hive's own counters and the studies go in as they did (%s)" % (got,))
 
 
+@guarded
+def trays(seed=1):
+    """What a `collect` chore may ask for: goods a hand carries, or the kind's own collect."""
+    from sentient.hollow import logistics as LG
+    from sentient.hollow.kspec import organ
+    chore = {"job": "collect", "caste": ("drone",), "w": 0.9, "fn": "collect", "unseen_h": 2.0}
+    base = dict(organ.ROW, key="tk_bowl")                       # (a live row: checked strictly)
+
+    def refused(when, **kw):
+        try:
+            K._K(**dict(base, chores=[dict(chore, when=when)], **kw))
+        except ValueError as e:
+            return str(e)
+        return None
+    for name, when in (("one clause", [["dev.tray.haem", ">=", 3]]),
+                       ("either of two", {"any": [[["dev.tray.salt", ">=", 3]], [["hive.line.torque", "<", 0.3], ["dev.tray.ichor", ">=", 1]]]}),
+                       ("gel", [["dev.tray.gel", ">=", 1]]),
+                       ("a choice among other clauses", [["dev.broken", "is", False],
+                                                         {"any": [[["dev.tray.haem", ">=", 1]], [["dev.jam", "is", True]]]}])):
+        why = refused(when)
+        check(why is not None and "by vein" in why and "hooks" in why, "trays: a collect on a fluid (%s) without the kind's "
+              "own is refused, and says what to write (%s)" % (name, (why or "accepted")[:90]))
+        check(refused(when, hooks=("collect",)) is None, "trays: ... with its own collect it stands (%s)" % (refused(when, hooks=("collect",)),))
+    for when in ([["dev.tray.salt", ">=", 3]], [["dev.broken", "is", False], {"any": [[["dev.tray.salt", ">=", 1]], [["dev.jam", "is", True]]]}]):
+        check(refused(when) is None, "trays: ... a collect of goods a hand carries needs none (%s)" % (refused(when),))
+    # every live kind as it stands: its collect chore finds something to carry
+    H, hive, _ = world(0)
+    idle = []
+    for kind in K.live_kinds():
+        for gen in (1, 2):
+            for c in K.field(kind, "chores", gen) or ():
+                if c["fn"] != "collect":
+                    continue
+                k = D.KINDS.get(kind)
+                own = callable(getattr(k, "collect", None)) or callable(getattr(sys.modules.get(type(k).__module__), "collect", None))
+                goods = {r: 2.0 for r in K.field(kind, "tray", gen) or {}}
+                dev = {"id": "u_%s" % kind, "kind": kind, "tray": dict(goods)}
+                if not own and not (goods and LG.collect(hive, dev) and not any(v >= 1 for v in dev["tray"].values())):
+                    idle.append((kind, gen, dev["tray"]))
+    check(not idle, "trays: every live kind's collect empties its tray %s" % idle[:4])
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -941,7 +985,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray)
+UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray, trays)
 DAYS = (days,)
 
 
