@@ -1,6 +1,6 @@
 {
  "launch": {
-  "script": "post_reverify.js",
+  "script": "fp_packages.js",
   "base": "factory-next",
   "item": {
    "id": "d1-inmost",
@@ -16,7 +16,22 @@
  "started": "2026-12-23T12:42:42.741Z",
  "now": "finished",
  "have": {
-  "rv": "PASS"
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "PASS"
+   }
+  ]
  },
  "agents": [
   [
@@ -27,9 +42,9 @@
    "PASS"
   ]
  ],
- "post": true,
+ "post": false,
  "branch": "fp/d1-inmost",
  "head": "79f190ca7b68da7bcc89352bd3cfd3bb243d9045",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:11Z"
+ "as_of": "2026-12-23T13:34Z"
 }
