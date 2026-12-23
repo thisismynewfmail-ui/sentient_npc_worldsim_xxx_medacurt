@@ -1,0 +1,54 @@
+== kind
+d5-murmur test_hollow_kind rc=1 4s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125846_26343_test_hollow_kind.log
+== panel
+d5-murmur test_hollow_panel rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125910_27394_test_hollow_panel.log
+== lines
+d5-murmur test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125913_27502_test_hollow_lines.log
+== words
+d5-murmur test_hollow_words rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125913_27535_test_hollow_words.log
+== economy
+d5-murmur test_hollow_economy rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125919_27741_test_hollow_economy.log
+== econz
+d5-murmur test_hollow_econz rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125922_27863_test_hollow_econz.log
+== devices
+d5-murmur test_hollow_devices rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125926_28011_test_hollow_devices.log
+== shaders
+d5-murmur test_hollow_shaders rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125934_28457_test_hollow_shaders.log
+== biomech
+d5-murmur test_hollow_biomech rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125946_28854_test_hollow_biomech.log
+== standins
+d5-murmur test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125950_28982_test_hollow_standins.log
+== saves
+d5-murmur test_hollow_saves rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/125954_29143_test_hollow_saves.log
+== site2
+d5-murmur test_hollow_site2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130018_29890_test_hollow_site2.log
+== panel_client
+d5-murmur test_hollow_panel_client rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130020_29966_test_hollow_panel_client.log
+== body_devices
+d5-murmur test_hollow_body_devices rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130024_30069_test_hollow_body_devices.log
+== work_devices
+d5-murmur test_hollow_work_devices rc=0 51s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130123_31393_test_hollow_work_devices.log
+== holds
+d5-murmur test_hollow_holds rc=0 89s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130214_32061_test_hollow_holds.log
+== minds2
+d5-murmur test_hollow_minds2 rc=0 47s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130343_1373_test_hollow_minds2.log
+== captive_mind
+d5-murmur test_hollow_captive_mind rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130430_2505_test_hollow_captive_mind.log
+== factory_client
+d5-murmur test_hollow_factory_client rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130513_3586_test_hollow_factory_client.log
+== people
+d5-murmur test_hollow_people rc=0 35s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130524_3754_test_hollow_people.log
+== decks
+d5-murmur test_hollow_decks rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130559_5039_test_hollow_decks.log
+== registry
+d5-murmur test_hollow_registry rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130603_5132_test_hollow_registry.log
+== chores
+d5-murmur test_hollow_chores rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130607_5179_test_hollow_chores.log
+== cantor2
+d5-murmur test_hollow_cantor2 rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130615_5244_test_hollow_cantor2.log
+== growth
+d5-murmur test_hollow_growth rc=0 224s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/130621_5299_test_hollow_growth.log
+== creative
+d5-murmur test_hollow_creative rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/131005_9381_test_hollow_creative.log
+== controls_fuzz
+d5-murmur test_hollow_controls_fuzz rc=1 7s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/131043_10008_test_hollow_controls_fuzz.log

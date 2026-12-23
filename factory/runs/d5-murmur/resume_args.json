@@ -6,7 +6,8 @@
    "title": "WP-D5.3 `murmur` - Murmur Conduit",
    "device": "murmur",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "rounds": 4,
+   "extra": "READ FIRST: runs/d5-murmur/from_coordinator.md, everything in runs/d5-murmur/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
    "have": {
     "build": true,
     "verdict": "FAIL",

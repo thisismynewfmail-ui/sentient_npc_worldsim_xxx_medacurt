@@ -1,0 +1,4 @@
+for t in registry panel panel_kind:--kind:murmur lines words economy econz devices shaders biomech decks holds standins saves site2 panel_client body_devices work_devices factory_client minds2 captive_mind seams chores cantor2 growth creative framework2; do
+ IFS=: read n a b <<< "$t"; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-murmur light 600 tests/test_hollow_$n.py $a $b | tail -1; done > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur/r3b/suites.txt 2>&1
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-murmur heavy 900 tests/test_hollow_kind.py --kind murmur --world | tail -1 >> /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur/r3b/suites.txt
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-murmur heavy 900 tests/test_hollow_controls_fuzz.py --kinds murmur | tail -1 >> /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur/r3b/suites.txt

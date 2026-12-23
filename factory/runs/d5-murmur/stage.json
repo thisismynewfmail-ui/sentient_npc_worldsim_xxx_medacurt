@@ -8,12 +8,12 @@
    "device": "murmur",
    "notes": true,
    "rounds": 4,
-   "extra": "READ FIRST: runs/d5-murmur/from_coordinator.md, everything in runs/d5-murmur/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ FIRST: design/dark.md, plan/cloud/continue_message.txt, runs/d5-murmur/from_coordinator.md, everything in runs/d5-murmur/from_main/ and LESSONS 110 to the end in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory). The branch owner merges the newest factory-next into fp/d5-murmur before anything else (signed; block numbers moved). Too dark is no finding any more, but the NEVER list of dark.md section 2 stands in full; this machine keeps its occupants alive and unharmed for good (vital floor). The owner's factory demand, the in and out points for the racks and the blocks that are no longer drawn are part of the brief. You work on a helper machine of the build farm: plan/cloud/REMOTE.md says how it keeps in step."
   }
  },
  "id": "d5-murmur",
- "run": "wf_33854f93-9c3",
- "started": "2026-12-23T12:42:43.815Z",
+ "run": "wf_37b4a35c-592",
+ "started": "2026-12-23T23:49:03.742Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -33,14 +33,14 @@
   [
    "repair3",
    null,
-   "a5bbd4f23e3a5d81d",
+   "a2753454ea8683e6d",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-murmur",
- "head": "bede6e33547a58757abef99e2296bb7b1a6f90b3",
+ "head": "aed3c5c13408f7acb721fb3b2f8208c61a423a1b",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:57Z"
 }
