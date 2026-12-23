@@ -36,7 +36,7 @@
 // Fail soft (CLIENT 0.2 #5): a missing or junk plan, level, bud, move or effect draws nothing and throws nothing; every
 // part of the frame runs in its own try/catch. The light rule (0.2 #2): every glow eased, beads small and slow.
 import * as THREE from 'three';
-import { conduit, sweep, rootFlare, boneKnot, tendonWrap, boneClamp, webbing, mergeX, withAttr, flask, capsule as carGeo, cyl,
+import { conduit, sweep, FLAT, rootFlare, boneKnot, tendonWrap, boneClamp, mergeX, withAttr, flask, capsule as carGeo, cyl,
   latheX, seeded, toward, rawCol, collarAt } from './biomech.js';
 import { APPLY, CONDUIT_TYPES, FLUIDS, LIT, LIT_FRAG, makeMaterials, makeUniforms, deviceTextures, shaderMaterial } from './bmat.js';
 import { Crowd, Figure, parseLook, crowdMaterial } from './standins.js';
@@ -225,6 +225,92 @@ export function trachR(P, pts) {
   return Math.max(TRACH_MIN, Math.min(TRACH_R, c));
 }
 
+// The trachea's own sheath: the hive's one great vessel, seen close in the column and over its landings. Rings of cartilage
+// RING metres apart, open along its back, where three bands of muscle run its whole way; along its belly dark scutes
+// lapping one another. Its rows stand on the rings by the metres of the whole run, so its stretches meet without a seam;
+// its columns stand where the form turns, so its outline is round however near the eye.
+const RING = 0.46, OPEN = 0.78, SCUTE = 0.69;        // (metres; radians from the back's middle; metres)
+const TRUNK_A = [], BELLY = 0.8, BELLY_A = [-1, -0.9, -0.55, -0.12, 0, 0.12, 0.55, 0.9, 1].map((k) => Math.PI + BELLY * k);
+for (let i = 0; i <= 7; i++) TRUNK_A.push(-Math.PI + (Math.PI - OPEN) * i / 7);
+for (let i = 1; i < 6; i++) TRUNK_A.push(-OPEN + 2 * OPEN * i / 6);
+for (let i = 0; i <= 7; i++) TRUNK_A.push(OPEN + (Math.PI - OPEN) * i / 7);
+// which way its back faces at each point of a dense path (unit vectors, square to the way): up where it lies level;
+// where it climbs, turning slowly from the one level stretch's way to the next's
+export function backsOf(D) {
+  const n = D.n, T = [], N = [], ph = new Array(n).fill(NaN), a = new THREE.Vector3(), b = new THREE.Vector3(), out = [];
+  for (let i = 0; i < n; i++) {
+    const k = Math.min(n - 1, i + 1) * 3, j = Math.max(0, i - 1) * 3;
+    T.push(new THREE.Vector3(D.pts[k] - D.pts[j], D.pts[k + 1] - D.pts[j + 1], D.pts[k + 2] - D.pts[j + 2]).normalize());
+    const v = i ? N[i - 1].clone() : Math.abs(T[0].y) < 0.8 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    v.addScaledVector(T[i], -v.dot(T[i]));
+    N.push(v.lengthSq() > 1e-6 ? v.normalize() : N[i - 1] ? N[i - 1].clone() : new THREE.Vector3(1, 0, 0));
+    a.set(0, 1, 0).addScaledVector(T[i], -T[i].y);
+    if (a.length() > 0.8) ph[i] = Math.atan2(a.dot(b.crossVectors(T[i], N[i])), a.dot(N[i]));
+  }
+  let last = -1;
+  for (let i = 0; i < n; i++) {
+    if (!(ph[i] === ph[i])) continue;
+    if (last < 0) for (let k = 0; k < i; k++) ph[k] = ph[i];
+    else { while (ph[i] - ph[last] > Math.PI) ph[i] -= TAU; while (ph[i] - ph[last] < -Math.PI) ph[i] += TAU; for (let k = last + 1; k < i; k++) ph[k] = ph[last] + (ph[i] - ph[last]) * (k - last) / (i - last); }
+    last = i;
+  }
+  for (let i = 0; i < n; i++) { const f = i > last ? (last < 0 ? 0 : ph[last]) : ph[i]; out.push(N[i].clone().multiplyScalar(Math.cos(f)).addScaledVector(b.crossVectors(T[i], N[i]), Math.sin(f))); }
+  return out;
+}
+// the stretch s0..s1 of a dense path's trunk, r (s) => its radius: {cart, chitin}
+export function trunk(D, backs, s0, s1, r) {
+  const curve = new THREE.CatmullRomCurve3(Array.from({ length: D.n }, (_, i) => new THREE.Vector3(D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2])), false, 'centripetal');
+  const P = new THREE.Vector3(), Q = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+  const frame = (s) => {
+    let i = 0; while (i < D.n - 2 && D.cum[i + 1] < s) i++;
+    const f = c01((s - D.cum[i]) / Math.max(1e-6, D.cum[i + 1] - D.cum[i])), u = (i + f) / (D.n - 1), e = 0.12 / D.n;
+    curve.getPoint(Math.max(0, u - e), Q); curve.getPoint(Math.min(1, u + e), T); T.sub(Q).normalize(); curve.getPoint(u, P);
+    N.copy(backs[i]).multiplyScalar(1 - f).addScaledVector(backs[i + 1], f); N.addScaledVector(T, -N.dot(T)).normalize(); B.crossVectors(T, N);
+  };
+  const grid = (rows, cols, rad, sg) => {
+    const pos = [], uv = [], aT = [], idx = [], nc = cols.length, one = [];
+    rows.forEach((w, i) => {
+      frame(w[0]);
+      const R = r(w[0]);
+      cols.forEach((a, j) => { const q = R * rad(a, w, i), c = Math.cos(a) * q, d = Math.sin(a) * q; pos.push(P.x + N.x * c + B.x * d, P.y + N.y * c + B.y * d, P.z + N.z * c + B.z * d); uv.push((a + Math.PI) * R, w[0]); aT.push(w[0]); one.push(1); });
+      if (i && !w[2]) for (let j = 0; j + 1 < nc; j++) { const k = i * nc + j, l = k - nc; if (sg > 0) idx.push(l, l + 1, k, k, l + 1, k + 1); else idx.push(l, k, l + 1, k, k + 1, l + 1); }
+    });
+    const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k));
+    at('position', pos, 3); at('uv', uv, 2); g.setIndex(idx); g.computeVertexNormals();
+    at('aT', aT, 1); at('aW', one, 1); at('aK', new Array(aT.length).fill(0), 1); at('aR', new Array(aT.length).fill(0), 1);
+    return g;
+  };
+  // the rings: a groove, a shoulder, the crown, a shoulder - the bands of muscle where they are open
+  const rows = [[s0, ringAt(s0)]];
+  for (let k = Math.floor(s0 / RING); k * RING < s1; k++) for (const f of [0, 0.22, 0.5, 0.78]) { const s = (k + f) * RING; if (s > s0 + 0.02 && s < s1 - 0.02) rows.push([s, ringAt(s)]); }
+  rows.push([s1, ringAt(s1)]);
+  const cart = grid(rows, TRUNK_A, (a, w) => {
+    const m = Math.abs(a);
+    if (m < OPEN - 1e-6) { const cord = Math.round(m / (OPEN / 3)) % 2 === 0; return 0.95 + (cord ? 0.075 + 0.02 * Math.sin(w[0] * 1.7 + a * 5) : -0.03); }
+    return 0.92 + (m < OPEN + 1e-6 ? 0.03 : 0.12 * w[1]);
+  }, 1);
+  // the belly: each scute rising from under the one before it to a lip
+  const br = [];
+  for (let k = Math.ceil(s0 / SCUTE - 0.5); k * SCUTE < s1; k++) { const s = Math.max(s0, k * SCUTE), e = Math.min(s1, (k + 1) * SCUTE); if (e - s < 0.1) continue; br.push([s, 0, 1], [s + (e - s) * 0.5, 0.6, 0], [s + (e - s) * 0.92, 1, 0], [e, 0.8, 0], [e, 0, 0]); }
+  const chitin = br.length ? grid(br, BELLY_A, (a, w) => { const e = Math.abs(a - Math.PI) / BELLY; return e > 0.95 ? 0.9 : 1.045 + 0.085 * w[1] * (e > 0.8 ? 0.75 : 1) + (e < 0.01 ? 0.05 * (0.3 + 0.7 * w[1]) : 0); }, 1) : null;
+  return { cart, chitin };
+}
+// a vertebral collar round it at s: a band with a lip at each edge, a row of blunt bosses standing out of its middle
+export function trunkCollar(D, backs, s, r) {
+  const n = 40, pos = [], idx = [], uv = [], T = new THREE.Vector3(), P = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), R = r * 1.03;
+  pathAt(D, Math.max(0, s - 0.35), P); pathAt(D, Math.min(D.len, s + 0.35), T); T.sub(P).normalize(); pathAt(D, s, P);
+  let i = 0; while (i < D.n - 2 && D.cum[i + 1] < s) i++;
+  N.copy(backs[i]).addScaledVector(T, -backs[i].dot(T)).normalize(); B.crossVectors(T, N);
+  const row = [[-0.17, 0], [-0.17, 0.085], [-0.12, 0.1], [-0.07, 0.05], [0, 0.07], [0.07, 0.05], [0.12, 0.1], [0.17, 0.085], [0.17, 0]];
+  row.forEach(([d, h], k) => { for (let j = 0; j <= n; j++) { const a = j / n * TAU, b = k > 2 && k < 6 ? Math.pow(Math.max(0, Math.cos(a * 10)), 0.6) * (k === 4 ? 0.13 : 0.05) : 0, q = R + h + b, c = Math.cos(a) * q, e = Math.sin(a) * q;
+    pos.push(P.x + N.x * c + B.x * e + T.x * d, P.y + N.y * c + B.y * e + T.y * d, P.z + N.z * c + B.z * e + T.z * d); uv.push(a * R, d);
+    if (k && j < n) { const x = k * (n + 1) + j, l = x - n - 1; idx.push(l, l + 1, x, x, l + 1, x + 1); } } });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx); g.computeVertexNormals();
+  return fixAttr(g);
+}
+const ringAt = (s) => { const f = s / RING - Math.floor(s / RING); return f < 0.22 ? f / 0.22 * 0.86 : f < 0.5 ? 0.86 + (f - 0.22) / 0.28 * 0.14 : f < 0.78 ? 1 - (f - 0.5) / 0.28 * 0.14 : (1 - f) / 0.22 * 0.86; };
+
 // ------------------------------------------------------------------------------------------------- one hive's network
 // Everything drawn for one plan: its geometry made in steps (build: a generator, a run a step), its meshes per deck,
 // its trachea graph (capsules), its nerve runs (sparks), its tanks, buds and plaques.
@@ -278,6 +364,7 @@ class HiveNet {
       // (the trachea's radius is its stretches' own - the room each has, trachR; every other run's the plan's)
       const tr = r.type === 'trachea', rad = tr ? T.r : Math.max(T.rmin || 0.04, Math.min(1.2, num(r.r, T.r) || T.r));
       const run = { id: r.id, type: r.type, k: Math.max(0, CONDUIT_TYPES.indexOf(r.type)), D, root, r: rad, rads: tr ? [] : null, pieces: deckPieces(P, D) };
+      if (tr) { run.backs = backsOf(D); run.show = this._apart(run); }
       this.runs.push(run); this.byRun.set(r.id, run);
       yield;
       // (a piece in stretches of at most SUB m, each its own steps: no frame carries a long run)
@@ -288,7 +375,7 @@ class HiveNet {
         for (let i = 0; i < subs.length; i++) {
           const rS = tr ? trachR(P, subs[i].pts) : rad;
           if (tr) run.rads.push(subs[i].s0, subs[i].s1, rS);
-          yield* this._piece(run, subs[i], T, i > 0, rS, prev);
+          if (tr) yield* this._trunk(run, subs[i], rS, prev); else yield* this._piece(run, subs[i], T, i > 0, rS, prev);
           prev = rS;
         }
       }
@@ -336,6 +423,30 @@ class HiveNet {
     yield;
   }
 
+  // the metres of a trachea no earlier one draws already (its ends run on inside the vessel they join): [from, to]
+  _apart(run) {
+    const D = run.D, o = this.runs.filter((q) => q.type === 'trachea'), n = D.n;
+    const inside = (i) => o.some((q) => { for (let k = 0; k < q.D.n; k++) { const x = q.D.pts[k * 3] - D.pts[i * 3], y = q.D.pts[k * 3 + 1] - D.pts[i * 3 + 1], z = q.D.pts[k * 3 + 2] - D.pts[i * 3 + 2]; if (x * x + y * y + z * z < 0.3) return true; } return false; });
+    let a = 0, b = n - 1;
+    while (a < b && inside(a)) a++;
+    while (b > a && inside(b)) b--;
+    return [a ? D.cum[a - 1] : 0, b < n - 1 ? D.cum[b + 1] : D.len];
+  }
+  // a stretch of the trachea: its trunk, and a vertebral collar every six rings
+  *_trunk(run, pc, rS, prev) {
+    const A = this.acc[pc.deck < 0 ? 0 : pc.deck], s0 = Math.max(pc.s0, run.show[0]), s1 = Math.min(pc.s1, run.show[1]);
+    if (s1 - s0 < 0.1) return;
+    const r = (s) => (prev > 0 ? prev + (rS - prev) * sstep(0, 1.5, s - pc.s0) : rS), g = trunk(run.D, run.backs, s0, s1, r);
+    A.cart.push(g.cart); if (g.chitin) A.chitin.push(g.chitin);
+    yield;
+    const every = RING * 6;
+    for (let k = Math.ceil((s0 - RING / 2) / every); k * every + RING / 2 < s1; k++) {
+      const s = k * every + RING / 2;
+      A.chitin.push(trunkCollar(run.D, run.backs, s, r(s)));
+      yield;
+    }
+  }
+
   // a line shaft's straight stretches: each a bone rod knuckled every 0.8 m that turns about its own axis (one mesh each)
   _shaft(run, pc) {
     const pts = pc.pts, A = this.acc[pc.deck < 0 ? 0 : pc.deck];
@@ -375,9 +486,10 @@ class HiveNet {
         if (meet) break;
       }
       if (meet) {
-        if (!knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.0)) {
+        const big = meet.type === 'trachea';
+        if (!(big && run.type === 'trachea') && !knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.0)) {
           knots.push(p);
-          this.acc[deckOf(p)].chitin.push(withAttr(boneKnot(p, Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0));
+          this.acc[deckOf(p)].chitin.push(withAttr(boneKnot(p, big ? rEnd * 2.4 : Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0));
         }
         yield;
         continue;
@@ -417,8 +529,10 @@ class HiveNet {
     }
     yield;
   }
-  // webbing: two runs climbing the column side by side (vertical stretches within 2.6 m, 2 m of height in common)
+  // two runs climbing the column side by side (vertical stretches within 2.6 m, 2 m of height in common) are laced together: cords of sinew from one to
+  // the other and back, slack between them, a turn of each round its main (a sheet of webbing there stood in the well like a painted board)
   *_webs() {
+    const onMain = (V, y) => { const p = V.D.pts; for (let i = V.i0; i < V.i1; i++) { const y0 = p[i * 3 + 1], y1 = p[i * 3 + 4]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1) { const f = (y - y0) / (y1 - y0); return [p[i * 3] + (p[i * 3 + 3] - p[i * 3]) * f, y, p[i * 3 + 2] + (p[i * 3 + 5] - p[i * 3 + 2]) * f]; } } return y > V.a[1] === V.a[1] > V.b[1] ? V.a : V.b; };
     const runs = this.runs;
     const vert = [];
     for (const run of runs) {
@@ -430,7 +544,7 @@ class HiveNet {
         if (up && i0 < 0) i0 = i;
         if ((!up || i === D.n - 2) && i0 >= 0) {
           const i1 = up ? i + 1 : i;
-          if (i1 > i0 && Math.abs(D.pts[i1 * 3 + 1] - D.pts[i0 * 3 + 1]) > 2) vert.push({ run, a: ptArr(D, i0), b: ptArr(D, i1), r: radAt(run, D.cum[i0]) });
+          if (i1 > i0 && Math.abs(D.pts[i1 * 3 + 1] - D.pts[i0 * 3 + 1]) > 2) vert.push({ run, D, i0, i1, a: ptArr(D, i0), b: ptArr(D, i1), r: radAt(run, D.cum[i0]) });
           i0 = -1;
         }
       }
@@ -442,11 +556,14 @@ class HiveNet {
       if (hi - lo < 2) continue;
       const ax = (A.a[0] + A.b[0]) / 2, az = (A.a[2] + A.b[2]) / 2, bx = (B.a[0] + B.b[0]) / 2, bz = (B.a[2] + B.b[2]) / 2, dist = Math.hypot(ax - bx, az - bz);
       if (dist > 2.6 || dist < 0.3) continue;
-      const ex = (bx - ax) / dist, ez = (bz - az) / dist;
-      const pa = [[ax + ex * A.r, hi - 0.3, az + ez * A.r], [ax + ex * A.r, lo + 0.3, az + ez * A.r]];
-      const pb = [[bx - ex * B.r, hi - 0.3, bz - ez * B.r], [bx - ex * B.r, lo + 0.3, bz - ez * B.r]];
-      const d = deckAtY(this.P, (hi + lo) / 2);
-      this.acc[d < 0 ? 0 : d].flesh.push(withAttr(webbing(pa, pb, { sag: 0.12, sagDir: [0, 0, 0], ties: Math.max(1, Math.round((hi - lo) / 3)), nu: 10, nv: 4, q: 0.6 }), 'aR', 0));
+      // (a strand's end sits inside the main, wherever the main is at that height: near its ends it already bends away)
+      const ex = (bx - ax) / dist, ez = (bz - az) / dist, d = deckAtY(this.P, (hi + lo) / 2);
+      const n = Math.max(2, Math.round((hi - lo) / 1.7)), h = (hi - lo - 0.8) / n, at = (V, k, s) => { const y = hi - 0.4 - k * h, q = onMain(V, y), r = V.r * 0.55 * s; return [q[0] + ex * r, y, q[2] + ez * r]; };
+      for (let k = 0; k < n; k++) for (const [u, v, s] of [[A, B, 1], [B, A, -1]]) {
+        const a = at(u, k, s), b = at(v, k + 0.62, -s), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.16, (a[2] + b[2]) / 2];
+        this.acc[d < 0 ? 0 : d].flesh.push(withAttr(sweep([a, m, b], (t) => 0.03 + 0.045 * Math.pow(Math.abs(2 * t - 1), 2.5), { nseg: 7, radial: 5, twist: 5, profile: FLAT(0.7) }), 'aR', 0));
+        if (k % 4 === 3) yield;
+      }
       yield;
     }
     yield;
