@@ -1,5 +1,0 @@
-web/js/hollow/devpanel.js
-web/js/hollow/widgets.js
-web/js/hollow/anchors.js
-web/js/game.js
-tests/test_hollow_panel_client.py

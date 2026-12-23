@@ -1,0 +1,68 @@
+--- a/sentient/hollow/panel_text.py
++++ b/sentient/hollow/panel_text.py
+@@ -24,6 +24,8 @@
+ import importlib
+ import string
+ 
++from ..core import errors
++
+ # ---------------------------------------------------------------------------------------------------- act answers
+ # code -> text (CONTROLS 2.7).  `ok` answers with the verb's own DONE line, `precondition` with the verb's why, `wrong`
+ # with the lock's own line; these are the fallbacks.
+@@ -435,4 +437,21 @@
+ 
+ for _t in LOG.values():                     # the framework's own templates are checked like the kinds'
+     fields_of(_t)
+-load_klines()
++
++
++def _load_all():
++    """Every kind's DONE and LOG on their own: a faulty text module costs that kind its panel words, never the session
++    (one line in the log; load_klines itself, which the suites call, still raises)."""
++    try:
++        names = tuple(getattr(importlib.import_module(__package__ + ".klines"), "KINDS", ()))
++    except ImportError:
++        return
++    for key in names:
++        try:
++            load_klines(kinds=(key,))
++        except Exception as e:
++            why = "%s: %s" % (type(e).__name__, e)
++            errors.note(("panel_text", key, why), "[hollow] the kind %r goes without its panel words (klines/%s.py): %s" % (key, key, why))
++
++
++_load_all()
+--- a/tests/test_hollow_minds2.py
++++ b/tests/test_hollow_minds2.py
+@@ -1810,7 +1810,7 @@
+ sys.path[:0] = [%r]
+ import importlib, sentient.hollow.klines as K, sentient.hollow.kindspec as KS
+ K.__path__.insert(0, %r)
+-K.KINDS = tuple(K.KINDS) + ("badslip", "goodkin", "badlong")
++K.KINDS = tuple(K.KINDS) + ("badslip", "goodkin", "badlong", "baddone")
+ bad = dict(KS.SPECS["frame"], mind=dict(KS.SPECS["frame"]["mind"], branch=None, events=7))
+ KS.SPECS["badmind"] = dict(bad, key="badmind")
+ from sentient.hollow import captive_mind as CM
+@@ -1825,7 +1825,11 @@
+         print("accepted")
+     except Exception:
+         print("refused")
++import sentient.hollow.manager
++print("manager")
+ """ % (ROOT, d)
++    with open(os.path.join(d, "baddone.py"), "w") as f:
++        f.write("DONE = 5\n")
+     with open(os.path.join(d, "badslip.py"), "w") as f:
+         f.write("LINES = {{\n")
+     with open(os.path.join(d, "badlong.py"), "w") as f:
+@@ -1843,6 +1847,10 @@
+     check(len(said) == 3 and all(any("'%s'" % k in x for x in said) for k in ("badslip", "badlong", "badmind")),
+           "each faulty kind is named once in the log, with the reason (%s)" % [x[:90] for x in said])
+     check(out[1:3] == ["refused", "refused"], "asked for by itself, as the suites do, it is still an error (%s)" % out[1:3])
++    panel = [x for x in p.stderr.split("\n") if "goes without its panel words" in x]
++    check(out[3:4] == ["manager"] and len(panel) == 2 and all(any("'%s'" % k in x for x in panel) for k in ("badslip", "baddone")),
++          "and the session starts: the manager is imported, each faulty kind's panel words named in the log (%s, %s)"
++          % (out[3:4] or p.stderr[-200:], [x[:90] for x in panel]))
+ 
+ 
+ def sec_memory(seed):

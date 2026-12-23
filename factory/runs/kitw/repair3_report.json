@@ -1,0 +1,16 @@
+{
+ "commits": [],
+ "summary": "Nothing was fixed on fp/kitw this round; the tip is still ffdb858e. The one remaining finding (item 4) is real, but its fix belongs in panel_text.py, which is kitp's file and which no note allows kitw to edit. The patch is ready and works on fp/kitw and on factory-next; the coordinator has to decide who applies it.",
+ "acceptance": [
+  {"name": "Finding reproduced (bad_import.py) on ffdb858e and factory-next edca05be", "result": "Still failing: the manager's import stops in 3 of 5 cases (syntax slip, raised error, DONE = 5) on both"},
+  {"name": "Same script with panel_text.patch, in copies of both commits", "result": "manager imports in all 5 cases on both"},
+  {"name": "test_hollow_minds2 --no-world with the patch, in both copies", "result": "rc 0 on both"},
+  {"name": "The patch's check without the panel_text.py half", "result": "rc 1, 1 FAIL: the new check"},
+  {"name": "test_hollow_panel (timed), factory-next with the patch", "result": "rc 0"},
+  {"name": "Acceptance suites on fp/kitw", "result": "Not rerun: the branch is unchanged since the third verdict ran them"},
+  {"name": "owncheck, signatures, worktree", "result": "CLEAN; the three repair commits have a signature header; worktree clean"}
+ ],
+ "deviations": "No commit and no rerun of the acceptance suites, because no code on the branch changed.",
+ "blocked": "Item 4 needs one decision: (a) kitp applies panel_text.kitp_half.patch, with the check in panel_text.kitw_half.patch going in with it or after it, or (b) the coordinator adds panel_text.py to kitw's allowed files and kitw commits both. Until then one faulty klines file still stops the session, and further repair rounds of kitw will end the same way. The fp/v1txt merge still waits for its builder_report.json.",
+ "notes": "Finding 1 (item 4, panel_text.py): confirmed, not fixed, see blocked. The verdict had no other finding. New in runs/kitw: needs.md with the fault, reproduction, fix and decision, and the patch split by owner; READY.md points to it. Unchanged: merging fp/kitw into factory-next conflicts in one place in tests/test_hollow_minds2.py, keep both sides (the verifier's finding, not repeated by me); item 14 has no effect until WP-30b calls forget()."
+}

@@ -1,0 +1,11 @@
+# KITW checklist
+- [x] items 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13
+- [ ] item 4: panel_text.py is left (kitp)
+- [ ] merge fp/v1txt (no builder_report.json yet; resolution in v1txt_merge/)
+- item 12: wp31r
+- [x] mutations 23/23, timing, suites, owncheck
+- [x] repair: verdict findings 1 and 3, item 14
+- [ ] finding 2: patch for kitp in panel_text.patch
+- [x] repair 2: a repeated memory's weight (ffdb858e)
+- [ ] finding 2 still waits for panel_text.py's owner
+- [x] repair 3: finding confirmed, patch tried on factory-next edca05be too; needs.md asks for the decision

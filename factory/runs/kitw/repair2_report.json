@@ -1,0 +1,17 @@
+{
+ "commits": ["ffdb858e captive mind: what keeps happening stays fresh, it does not grow greater than it is"],
+ "summary": "The repeated-memory finding is fixed and tested on fp/kitw (ffdb858e). The other finding, item 4, is real but still open: the fix belongs in panel_text.py, which is kitp's file and not on kitw's allowed list. A tested patch is ready in runs/kitw/panel_text.patch.",
+ "acceptance": [
+  {"name": "captive_mind, minds2 (whole), registry, lines, devices, words, people, test_hive_v1_pin, test_hollow, test_hollow_kind --live", "result": "rc 0 on ffdb858e"},
+  {"name": "test_hollow_panel (timed)", "result": "First run 1 FAIL beside other suites (0.304 ms against 0.3); rerun once: rc 0"},
+  {"name": "test_hollow_background (timed)", "result": "rc 1, 8 FAIL; all 8 are among the 10 that fail on factory-next 46b0af4b"},
+  {"name": "test_hollow_plan_msg", "result": "rc 1, 5 FAIL; the same 5 as on 46b0af4b"},
+  {"name": "New check for the repeated memory", "result": "Passes with the fix and fails with it undone, on seeds 1, 7 and 777"},
+  {"name": "panel_text.patch in a copy of ffdb858e", "result": "manager and panel_text import with all five faulty modules; its check fails without the panel_text.py half"},
+  {"name": "Tick of 40 women, three rounds", "result": "base 2.146 / 2.165 / 2.114 ms, now 2.182 / 2.174 / 2.128 ms (at most +1.7 %)"},
+  {"name": "owncheck, signature, worktree", "result": "CLEAN; the commit has a signature header; worktree clean"}
+ ],
+ "deviations": "None in the code. factory-next (edca05be) was not merged, since nothing of it is needed here.",
+ "blocked": "Item 4: until runs/kitw/panel_text.patch is applied, one faulty klines file still stops the manager's import, and so the session. The coordinator must give it to kitp, whose brief did not name it at 11:30, or allow kitw to edit panel_text.py. Another verification of fp/kitw will fail on this again until then. The fp/v1txt merge still waits for its builder_report.json.",
+ "notes": "Finding 1 (faulty klines file stops the manager): confirmed, not fixed on the branch, see blocked. Finding 2 (a repeated small memory outweighs a great one): confirmed and fixed; when _remember weighs memories, strength now counts for 1 at most, as the verifier proposed. In the verifier's a2.py every new memory of 0.5 to 0.9 is now kept, and the entry memory stays beside repeated dreams of importance 0.3 and 0.4. Limit: beside a repeated dream of 0.5 the entry memory still goes, because it has faded to the same weight. For the merge into factory-next: tests/test_hollow_minds2.py conflicts in one place, keep both sides (the verifier's finding at 77f77b91, not repeated by me). Item 14 has no effect until WP-30b calls forget(). The four device drafts refused at load are still their builders' to change."
+}

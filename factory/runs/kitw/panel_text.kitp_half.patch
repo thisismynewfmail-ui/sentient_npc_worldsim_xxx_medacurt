@@ -1,0 +1,34 @@
+--- a/sentient/hollow/panel_text.py
++++ b/sentient/hollow/panel_text.py
+@@ -24,6 +24,8 @@
+ import importlib
+ import string
+ 
++from ..core import errors
++
+ # ---------------------------------------------------------------------------------------------------- act answers
+ # code -> text (CONTROLS 2.7).  `ok` answers with the verb's own DONE line, `precondition` with the verb's why, `wrong`
+ # with the lock's own line; these are the fallbacks.
+@@ -435,4 +437,21 @@
+ 
+ for _t in LOG.values():                     # the framework's own templates are checked like the kinds'
+     fields_of(_t)
+-load_klines()
++
++
++def _load_all():
++    """Every kind's DONE and LOG on their own: a faulty text module costs that kind its panel words, never the session
++    (one line in the log; load_klines itself, which the suites call, still raises)."""
++    try:
++        names = tuple(getattr(importlib.import_module(__package__ + ".klines"), "KINDS", ()))
++    except ImportError:
++        return
++    for key in names:
++        try:
++            load_klines(kinds=(key,))
++        except Exception as e:
++            why = "%s: %s" % (type(e).__name__, e)
++            errors.note(("panel_text", key, why), "[hollow] the kind %r goes without its panel words (klines/%s.py): %s" % (key, key, why))
++
++
++_load_all()

@@ -1,0 +1,48 @@
+{
+ "commits": [
+  "20e7e083 kindspec: a mind's row says only what the mind can do",
+  "fc774996 social: neighbours out of the world are the neighbours in it",
+  "e8a196cc captive mind: never silent, never frozen, never the same thing twice for a table's sake",
+  "c0f6afd6 Merge factory-next (1418ad42: the per-kind runner) into fp/kitw",
+  "71a6fd67 ambient: a machine without places is a sight while it works",
+  "98841b12 Merge factory-next (one lock a place, the player's pick) into fp/kitw"
+ ],
+ "summary": "Items 1-3, 5-11 and the later item 13 are repaired, tested and committed on fp/kitw. Item 4 is repaired in captive_mind.py, but a syntax slip in one kind's klines file still stops the manager's import through panel_text.py (kitp's file). fp/v1txt is not merged because its builder_report.json does not exist yet.",
+ "acceptance": [
+  {
+   "name": "test_hollow_captive_mind, minds2 (whole), registry, lines, devices, words, panel, people, test_hive_v1_pin, test_hollow_kind --live",
+   "result": "pass on 98841b12"
+  },
+  {
+   "name": "test_hollow",
+   "result": "pass on c0f6afd6; not repeated after the ambient.py change and the last merge"
+  },
+  {
+   "name": "test_hollow_background",
+   "result": "7 FAIL on 98841b12; the same 7 on an export of factory-next 1418ad42"
+  },
+  {
+   "name": "test_hollow_plan_msg",
+   "result": "5 FAIL on c0f6afd6; also 5 on the export of 1418ad42 (counts compared, not each line)"
+  },
+  {
+   "name": "Tests fail without the repairs",
+   "result": "23 of 23 single undoings caught; 17 FAIL with the old kindspec.py; the fixture check fails with the old ambient.py"
+  },
+  {
+   "name": "Repro scripts",
+   "result": "faults gone in repro, repro2, repro3, repro5; repro4 still shows the manager import failing on a syntax slip (panel_text.py)"
+  },
+  {
+   "name": "Tick of 40 women, at most 3 % slower",
+   "result": "about 2.13-2.21 ms before, 2.12-2.18 ms after; worst single pair +1.8 %"
+  },
+  {
+   "name": "owncheck, signatures, clean worktree",
+   "result": "CLEAN with ambient.py added to allow.txt; every commit has a signature; worktree clean"
+  }
+ ],
+ "deviations": "Item 13 and permission for ambient.py come from runs/kitw/from_main/coordinator_notes.md (added 11:00 UTC), not the original brief; I added ambient.py to allow.txt on that basis. I changed lines that fp/v1txt also changes before it was merged. v1 behaviour changed on purpose: will flags 0 when unconscious, the dim memory, event thoughts, joined memories with a cap of 40, the promise of help, neighbours by distance. ambient.event and social.bond stay, because device branches call them.",
+ "blocked": "Item 4's last part needs kitp to change panel_text.py (patch in READY.md, not tried). The fp/v1txt merge waits for its builder_report.json; it conflicts in 4 places in captive_mind.py, and a resolution for a4aa247 is in runs/kitw/v1txt_merge/captive_mind.py (captive_mind and minds2 without the world section, and lines, pass on it).",
+ "notes": "With this branch, four drafts are refused at load until their builders change them: galley (event mode flinch has no signs), shelfward (defiance), ignition (relief), mindseye (amusement). Devices should write memories with captive_mind.remember; direct n.mind.remember calls are only folded afterwards and can still push out her own memories when her memory is full (somnarium, holds.py, town_watch.py). kitd: the Kind.tick docstring in devices.py names captive_mind.on_event, which does not exist."
+}

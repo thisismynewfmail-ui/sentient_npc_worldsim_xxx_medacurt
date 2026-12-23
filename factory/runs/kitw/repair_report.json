@@ -1,0 +1,44 @@
+{
+ "commits": [
+  "03668b29 ambient, social: forget(hid) lets a dropped hive's tables go",
+  "77f77b91 captive mind: a small thing never takes the place of a great one she remembers"
+ ],
+ "summary": "Verdict findings 1 and 3 are fixed and tested on fp/kitw, and item 14 (added to the brief at 11:03, missed by build and verdict) is built. Finding 2 is real but still open: it needs kitp's panel_text.py. A tested patch with its check is in runs/kitw/panel_text.patch.",
+ "acceptance": [
+  {
+   "name": "captive_mind, minds2 (whole), registry, lines, devices, words, people, test_hive_v1_pin, test_hollow, test_hollow_kind --live",
+   "result": "rc 0 on 77f77b91"
+  },
+  {
+   "name": "test_hollow_panel (timed)",
+   "result": "Failed twice on the 0.3 ms timing check while my other suites ran; third run rc 0 (slowest 0.114 ms; base 0.098 ms)"
+  },
+  {
+   "name": "test_hollow_background (timed)",
+   "result": "rc 1, 8 FAIL; all 8 also fail on an export of factory-next 46b0af4b, which had 10"
+  },
+  {
+   "name": "test_hollow_plan_msg",
+   "result": "rc 1, 5 FAIL; the same 5 checks fail on that export"
+  },
+  {
+   "name": "Undoing each repair",
+   "result": "12 of 12 caught by the new or existing checks"
+  },
+  {
+   "name": "Finding 2 patch, in a copy",
+   "result": "manager, panel, panel_text, devices and dev_echo import with all five faulty modules; its check fails without the panel_text.py half; test_hollow_panel rc 0"
+  },
+  {
+   "name": "Tick of 40 women, three rounds",
+   "result": "base 2.122 / 2.117 / 2.134 ms, now 2.121 / 2.156 / 2.141 ms (at most +1.9 %)"
+  },
+  {
+   "name": "owncheck, signatures, worktree",
+   "result": "CLEAN; both commits have a signature header; worktree clean"
+  }
+ ],
+ "deviations": "The item 14 code is in 03668b29 and its check in 77f77b91. test_hollow_panel was run three times, not two. factory-next moved to 4d83f02a and was not merged, since nothing of it is needed here.",
+ "blocked": "Finding 2 / item 4: kitp must apply runs/kitw/panel_text.patch, or the coordinator must allow kitw to edit panel_text.py; until then one faulty klines file stops the manager's import. Item 14 has no effect until WP-30b calls forget(). The fp/v1txt merge still waits for its builder_report.json; the prepared resolution predates these commits.",
+ "notes": "Finding 1 (confirmed, fixed): _remember weighs a new memory (importance x strength) against the lightest of the hive's own and leaves it out when lighter, both at a full memory and at the cap of 40; remember() then returns None. Limit: with no free place and only one hive memory, a heavier newcomer still replaces it (0.95 over the entry memory's 0.9). Finding 2 (confirmed, not fixed on the branch): see blocked. Finding 3 (confirmed, fixed): every line she hears carries the conversation on, and only 60 s of silence ends it; a promise after other talk still counts once. The verifier's remark on a faint in the same update as her device's second is now routed to kitd in READY.md; I did not reproduce it. The four device drafts refused at load are still their builders' to change."
+}

@@ -1,0 +1,10 @@
+sentient/hollow/captive_mind.py
+sentient/hollow/social.py
+sentient/hollow/kindspec.py
+tests/test_hollow_captive_mind.py
+tests/test_hollow_minds2.py
+tests/test_hollow_registry.py
+tests/test_hollow_lines.py
+docs/hollow-captive-minds.md
+docs/api/*
+sentient/hollow/ambient.py

@@ -1,0 +1,97 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "kitw",
+   "title": "KITW Her mind's shared ground",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitw/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitw/READY.md for every finished, green, signed commit."
+  }
+ },
+ "id": "kitw",
+ "run": "wf_6767077d-e1d",
+ "started": "2026-12-23T10:48:41.134Z",
+ "now": "repair 4",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a99c53598349e827f",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "aa031cbe8cad1e649",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a2708e4a411bd6bb9",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a5c6b81a2b121375c",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "ad9f4c662a88f7a58",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a61ebb9de54c18b0a",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a83af4ab804279a75",
+   "done",
+   null
+  ],
+  [
+   "re-verify4",
+   null,
+   "ae9e1c7d7ca2ef5b1",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": false,
+ "branch": "fp/kitw",
+ "head": "ffdb858e6ccb03790a45b7ecb55b4770f4cbd42f",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
