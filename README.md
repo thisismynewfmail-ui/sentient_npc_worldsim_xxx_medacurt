@@ -273,7 +273,23 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   it thinks of each part, what it carries, and the talk (the same sockets are in the F6 view). Given a place to keep, it
   finds its own work there out of what needs doing and who it is, puts it down when something matters more, and comes
   back to it. Every modern or future city has an Android Factory (units, orders, parts, repairs) and a Recycling Center,
-  where the heads on the racks can read the day on their tags.
+  where the heads on the racks can read the day on their tags. One that is yours does what it is given to do, whether you
+  bought it, talked it into coming or took it; what it makes of that is its own affair, and follows from what it is used for.
+* **Machines with somebody in them** — 68 of them run on an android's head, and do what they do with that mind: a clock that
+  says the hour, a mirror that tells the truth, a strongbox that opens to whom it likes, a newspaper that prints what it has
+  noticed, a switchboard, a chess player, a hat stand. Thirty are darker, and some towns have a house for them: a still that
+  draws off what somebody remembers by the bottle, a bench with six screws for who they are, a frame that makes another of
+  them, a voice that calls people in, a furnace that has to read out the names. And not all of them are blocks: a head goes in
+  a lantern that really lights your way and sees what is in the hedge, on a pack frame to watch your back, on a kite, in a
+  man-trap, on the front of a shield, or is sewn to your shoulder, where it tells you what people are thinking. The people of
+  the towns carry them too, and talk to them.
+* **Small robots** — twenty of them, none like another, each with a trade that changes something: a lamplighter on stilts, a crab
+  that washes windows, a snail with a mop, a samovar, a pillar box that knows everybody's hand, a town crier under a balloon, an
+  umbrella stand that cannot bear to see anybody wet. Many of them have a head on that used to be taller.
+* **Androids among themselves** — one looks at another and minds, or doesn't, that it has the same face, that it has knees, that
+  it is dressed and I am not, that that is my arm. They give arms back, or keep them; give away a hat; promise to visit a head
+  that cannot come to them, and do or do not; carry word from one machine to another; tell each other what you did; and come
+  at night with a spanner. People who knew one before see what has become of it, and may want it back.
 * **Explorers** — two to four in a village, about ten in a city, given the calling at world creation, gather
   in explorers' guilds: a leader recruits friends, picks a goal from rumours, leads and unexplored directions,
   packs supplies, and the party walks routes planned over the land (bridges and fords, roads preferred,
@@ -497,12 +513,18 @@ each other and make off. Routine checks stay cheap.
 ```bash
 python tests/test_androids.py
 python tests/test_android_duty.py
+python tests/test_android_dark.py
+python tests/test_android_errands.py
+python tests/test_android_rigs.py
+python tests/test_android_kin.py
 python tests/test_androids_client.py
 ```
 
-About two minutes for the three: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
+About six minutes for them all: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
 library through whatever happens in it, every android's window opening in every state, a dozen of them with anything at all
-going on round them; and the browser's drawing of every part, gesture and machine (the last one needs Node.js).
+going on round them; the thirty dark machines and what they take; the twenty small robots at their trades; what one carries with a
+head in it, and other people's; what androids make of one another and do about it; and the browser's drawing of every part, gesture
+and machine (the last one needs Node.js).
 
 ```bash
 python tests/test_collar.py

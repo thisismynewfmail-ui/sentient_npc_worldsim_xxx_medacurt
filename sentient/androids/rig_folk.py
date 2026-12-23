@@ -71,7 +71,7 @@ class Folk:
     def folk(self, now):
         """One more of whoever is about is looked at."""
         for o in list(self.mgr.active.values()):
-            if o.d.get("rigged") or is_android(o) or not o.alive or o.age < 18 or o.d.get("species") or o.d.get("captive") or o.d.get("ahold") or o.id in self.s.player.party:
+            if o.d.get("rigged") or o.__dict__.get("_rig_full", -1e9) > now or is_android(o) or not o.alive or o.age < 18 or o.d.get("species") or o.d.get("captive") or o.d.get("ahold") or o.id in self.s.player.party:
                 continue
             o.d["rigged"] = 1
             t = self.s.town_by_id.get(o.town) if o.town else None
@@ -79,6 +79,10 @@ class Folk:
             if t is None or lvl <= 0.0 or t["id"] not in self.m.towns:
                 return
             k, rng = self.lot(o, lvl)
+            if k and None not in o.inv.slots:
+                o.d.pop("rigged")                       # (their hands are full: some other time)
+                o._rig_full = now + 240.0
+                return
             if k:
                 try:
                     self.equip(o, k, t, rng, now)

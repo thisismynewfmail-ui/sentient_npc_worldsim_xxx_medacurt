@@ -21,6 +21,7 @@ from ..ai import actions as A
 from ..core.rng import hash64
 from ..world import blocks as B
 from . import HEAD, PART, is_android
+from . import bond as BD
 from . import machines as MC
 from . import persona as AP
 from .devices import PUBLIC
@@ -299,6 +300,7 @@ class Scavenge(A.Action):
                 m._sync(o)
                 n.held = HEAD
                 if own == ctx.s.player.id or own is None:
+                    BD.given_up(o, n.id, ctx.now())
                     o.ad["own"] = n.id
                 if not o.body.unconscious:
                     o.mind.feel("fear", 0.7, n.id, "somebody has put me in a sack", None, now)
@@ -323,6 +325,7 @@ class Scavenge(A.Action):
                     if it and it.get("aid") == o.id:
                         n.inv.slots[i] = None
                 n.wallet = n.wallet + 60.0
+                BD.given_up(o, "shop:%s" % self.kw.get("key"), ctx.now())
                 o.ad["own"] = "shop:%s" % self.kw.get("key")
                 o.ad["carried"] = None
                 AP.hist(o, now, "sold to a recycler by %s" % n.d["first"])

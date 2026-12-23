@@ -20,6 +20,7 @@ from ..core.rng import hash64, clamp
 from ..items import items as I
 from ..world import blocks as B
 from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, Q_NAMES, is_android
+from . import bond as BD
 from . import catalog as K
 from . import machines as MC
 from . import maker as MK
@@ -578,7 +579,9 @@ class Works:
             n.mind.remember(now, "sold", "%s sold me to the recyclers for %d" % (p.name, r["sell"]), p.id, None, -1.0, 1.0, tags=["android", "violation"])
             AP.hist(n, now, "sold to a recycler by %s" % p.name)
             AP.say(self.mgr, n, "beg_off" if n.stats.get("courage", .5) < .6 else "defiant", force=True, part="head")
+            BD.given_up(n, "shop:" + key, now)                          # (that is over: bond.py)
             n.ad["own"] = "shop:" + key
+            n.ad.pop("stolen", None)
             t = n.part("torso")
             if t is not None:
                 self.m.take_off(n, "torso", None, True, quiet=True)
