@@ -26,9 +26,10 @@ T0 = time.process_time()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
 import hollow_economy as E                                                                                     # noqa: E402
-from sentient.hollow import alloc as AL, background as BG, economy as ECO, growth as GR, kindspec as KS        # noqa: E402
+from sentient.hollow import background as BG, economy as ECO, growth as GR, kindspec as KS                     # noqa: E402
 
 SEED = 3
+WIDE = 3                            # (what more movers would have been sent to do: asked every third time they ran out)
 BUDGET = 10.0                       # CPU seconds (audit 3.3): this process's own, whatever else the machine does
 PAGES, SLOW = "--pages" in sys.argv, "--slow" in sys.argv
 fails, excused, took = [], [], {}
@@ -57,64 +58,36 @@ def guarded(fn):
 
 
 # ====================================================================== the cells
-UNSEEN = "nobody sees her body out of the world"
-
-
 def movers_cap():
     """The most moves the background lets be under way in a hive far away before it offers the allocator none."""
     return BG.IO_WRITES * max(1, int(round(BG.CANTOR_AT["far"] / BG.EVERY["far"])))
 
 
 def known(e, r):
-    """A check short today because of a fault of the game that is written down (the numbers: WP-29's findings) - read from
-    the run's own measurements, so that it stops being an excuse the day the fault is gone; and sec_known runs a cell
-    without the faults, where nothing may be short.  "" when nothing excuses it.  Two so far:
+    """A check short today because of a fault of the game that is written down (WP-29's findings) - read from the run's
+    own measurements, so that it stops being an excuse the day the fault is gone; and sec_known runs a cell without the
+    fault, where nothing may be short.  "" when nothing excuses it.  One so far:
 
-    1. alloc.py: the gates of the wheels and the looms ask for a rested body (body.energy), and a body out of the world
-       is read as none - no hive out of sight sends anyone to a wheel again after its founding, and its decks run down.
-    2. background.io_moves: a move under way counts as a record waiting to be written, so that at most 8 are under way in
-       a hive far away, at some 3 game hours a trip: a woman due out in a rush waits longer than two."""
-    if e["id"] == "H5":
-        w = r["empty"].get("dynamo") or {"gh": 0.0, "why": {}}
-        if w["gh"] >= 0.2 * 24.0 * r["days"] and any(UNSEEN in t and v >= 0.5 for t, v in w["why"].items()):
-            return "finding 1: the wheels stood empty %.0f gh, %s" % (w["gh"], UNSEEN)
-    if e["key"] == "H9.late" and r["moves"]["most"] >= movers_cap() and r["moves"]["ran out"] and (
-            "%d under way" % movers_cap()) in str(e.get("why")):
-        return "finding 2: %d moves under way are all the background allows, a trip takes %.1f gh" % (
-            movers_cap(), r["moves"]["trip_gh"][0])
+    background.io_moves counts every move under way as a record waiting to be written, so that at most 8 are under way in
+    a hive far away, at some 3 game hours a trip: the movers run out, and a woman due out in a rush waits longer than two."""
+    m = r["moves"]
+    if e["id"] == "H9" and m["most"] >= movers_cap() and m["ran out"]:
+        return "%d moves under way are all the background allows, a trip takes %.1f gh: %d of %d decisions ran out of movers" % (
+            movers_cap(), m["trip_gh"][0], m["ran out"], m["decisions"])
     return ""
 
 
 @contextlib.contextmanager
 def without_the_faults():
-    """The game with the two known faults taken away and nothing else: the clauses on a body nobody sees left out of the
-    live kinds' entries, the moves under way not counted as waiting records."""
-    was = {}
-
-    def seen(rule):
-        if not isinstance(rule, (list, tuple)):
-            return rule
-        return type(rule)(c for c in rule if isinstance(c, dict) or str(c[0]).split(".")[0] not in ("body", "mind")) or None
-
+    """The game with the known fault taken away and nothing else: a decision may post what the beats until the next one can
+    land (ECONOMY 5.10, 9.3) - the records queued and the moves that land by then counted, not those still on their way."""
     def io_moves(H, hive):
-        return max(0, min(BG.IO_MOVES, BG.IO_WRITES * max(1, int(round(
-            BG.CANTOR_AT[BG.tier(H, hive)] / BG.EVERY[BG.tier(H, hive)]))) - BG.queued(hive)))
+        t = BG.tier(H, hive)
+        soon = sum(1 for m in hive.get("moves") or () if m["eta"] <= H.now() + BG.CANTOR_AT[t])
+        return max(0, min(BG.IO_MOVES, BG.IO_WRITES * max(1, int(round(BG.CANTOR_AT[t] / BG.EVERY[t]))) - BG.queued(hive) - soon))
     with E.Patch() as p:
         p.set(BG, "io_moves", io_moves)
-        try:
-            for k in KS.live_kinds():
-                row = KS.SPECS[k]
-                was[k] = {f: row[f] for f in ("entry", "v2") if f in row}
-                if "entry" in row:
-                    row["entry"] = seen(row["entry"])
-                if isinstance(row.get("v2"), dict) and "entry" in row["v2"]:
-                    row["v2"] = dict(row["v2"], entry=seen(row["v2"]["entry"]))
-            getattr(AL, "_PLANS", {}).clear()           # (the rows as alloc compiled them)
-            yield
-        finally:
-            for k, fs in was.items():
-                KS.SPECS[k].update(fs)
-            getattr(AL, "_PLANS", {}).clear()
+        yield
 
 
 def shorts(r):
@@ -144,7 +117,7 @@ def sec_cells():
     out = {}
     for size in E.SIZES:
         for doc in ("labor", "harvest"):
-            r = out[size, doc] = E.run_cell(size, doc, SEED, 3.0, rule="short")
+            r = out[size, doc] = E.run_cell(size, doc, SEED, 3.0, rule="short", wide=WIDE)
             told(r, "%s %s, %d women of %d places, %d devices" % (size, doc, r["women0"], r["capacity"], r["devices"]))
     keys = {e["key"] for r in out.values() for e in r["checks"] if e["decides"]}
     want = {"E0", "D0", "H1.debt", "H1.fed", "H2.cap", "H2.spill", "H4", "H5.half", "H7", "H9.load", "H9.late"}
@@ -159,19 +132,19 @@ def sec_cells():
 
 @guarded
 def sec_known():
-    """An excuse has to prove itself: the smallest cell with the most of them, run again without the faults it names."""
+    """An excuse has to prove itself: the smallest cell with the most of them, run again without the fault it names."""
     if not excused:
         print("-- nothing was excused by a known fault")
         return
-    print("-- the faults the excuses name are the causes: the same hive, women and dice without them")
+    print("-- the fault the excuses name is the cause: the same hive, women and dice without it")
     r = max((r for r, _ in excused), key=lambda r: (sum(1 for x, _ in excused if x is r), -r["women0"], r["moves"]["late"]))
     with without_the_faults():
-        q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short")
+        q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short", wide=WIDE)
     if PAGES:
         print(E.page(q))
     was = [k for x, k in excused if x is r]
     by = {e["key"]: e for e in q["checks"]}
-    check(not shorts(q), "%s %s, short of %s as the game is: without the faults %s, every deck lit (%s dark), nothing short%s" % (
+    check(not shorts(q), "%s %s, short of %s as the game is: without the fault %s, every deck lit (%s dark), nothing short%s" % (
         r["size"], r["doctrine"], " and ".join(was), ", ".join("%s %s" % (k, E._f(by[k]["value"])) for k in was), E._f(
             by["H5.dark"]["value"]), "".join("\n     short: %s %s (%s): %s" % (e["key"], E._f(e["value"]), e["bound"], e.get(
                 "why")) for e in shorts(q))))
@@ -278,18 +251,18 @@ def sec_broken():
     real_step, real_io = GR.step, BG.IO_WRITES
 
     class Broken(E.World):
-        """The hive founded, then: every vine and wheel broken, its gel and cells gone, its decks at a third, one woman's
-        body past a mark."""
+        """The hive founded, then: whatever makes gel, power or lumen broken, its gel and cells gone, its decks at a tenth,
+        one woman's body past a mark."""
 
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
             hive = self.hive
             for dev in hive["devices"].values():
-                if dev["kind"] in ("vine", "dynamo"):
+                if any(dev["kind"] in KS.kinds_making(res, 2) for res in ("gel", "power", "lumen")):
                     dev["broken"] = True
             hive["eco"]["stock"]["gel"] = 0.0
             ECO._take(hive, "lumen", ECO.lumen_total(hive))
-            hive["eco"]["power"]["bank"] = [0.3] * 3
+            hive["eco"]["power"]["bank"] = [0.1] * 3        # (dark before a Wright has mended a wheel: he does, in a day)
             at = self.s.npcs.index
             nid = next(n for n in hive["captives"] if ":frame:" in ":" + str((at[n].get("taken") or {}).get("dev")) + ":")
             at[nid]["failing"] = {"v": "plasma", "t": 0.0}
@@ -311,7 +284,7 @@ def sec_broken():
           "H1: with the vines broken care goes short of gel and is owed for %s gh; the page says whose fault (%s)" % (
               E._f(by["H1.debt"]["value"]), by["H1.debt"].get("why")))
     check(not by["H5.half"]["pass"] and not by["H5.dark"]["pass"] and "dynamo" in by["H5.dark"]["why"],
-          "H5: with the wheels broken, no cells and the decks at a third they go dark, first at %s gh: %s" % (
+          "H5: with nothing to make power or cells and the decks at a tenth they go dark, first at %s gh: %s" % (
               E._f(by["H5.dark"].get("first", -1)), by["H5.dark"].get("why")))
     check(not by["H7"]["pass"] and "plasma" in by["H7"]["why"], "H7: a body past its mark in the hive's hands is seen, whose "
           "and where (%s)" % by["H7"].get("why"))
