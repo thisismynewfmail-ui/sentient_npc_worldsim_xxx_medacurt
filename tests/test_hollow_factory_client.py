@@ -794,6 +794,45 @@ if (MODE === 'all' && !ONLY) out.cradle = G(() => {
     if (p[2] <= DATA.cradle.bedZ[0] + 0.02 || p[2] >= DATA.cradle.bedZ[1] - 0.02 || p[0] < -1.2 || p[0] > 0.4) continue;
     if (p[1] > railAt(p[0]) && p[1] < DATA.cradle.herTop) { if (!posts.some(([a, b]) => dseg(p, a, b) < 0.06)) overBed++; }
   }
+  // the bed (package PADS): every vertex of it living tissue (aP: 1 hide, 2 tendon, 3 horn), near in its own draw and far
+  // in the bone's; how high its hide and its ribs of horn stand against the height moulded to her (cradleBedTop), how high
+  // its tendons and how near its middle line they come (she lies over it); and whether a rib comes up through the hide
+  // ([points of horn over the hide, of how many under it, the least they lie under it, m], near and far)
+  const bed = { codes: [0, 0, 0, 0], over: -9, strap: -9, inner: 9, far: [0, 0, 0, 0], farFlesh: true };
+  const ribsUnderHide = (g) => {
+    const p = g.attributes.position, a = g.attributes.aP, ix = g.index.array, code = (i) => Math.floor(a.getX(i) * 0.5), grid = new Map(), S0 = 0.05;
+    const at = (i) => [p.getX(i), p.getY(i), p.getZ(i)], cell = (v) => Math.floor(v / S0);
+    for (let t = 0; t < ix.length; t += 3) if (code(ix[t]) === 1) {
+      const T = [at(ix[t]), at(ix[t + 1]), at(ix[t + 2])], xs = T.map((q) => q[0]), zs = T.map((q) => q[2]);
+      for (let i = cell(Math.min(...xs)); i <= cell(Math.max(...xs)); i++) for (let j = cell(Math.min(...zs)); j <= cell(Math.max(...zs)); j++) { const k = i + ',' + j; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(T); }
+    }
+    let over = 0, n = 0, least = 9;
+    for (let t = 0; t < ix.length; t += 3) if (code(ix[t]) === 3) for (const [u, w] of [[0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5], [1 / 3, 1 / 3]]) {
+      const [P, Q, R] = [at(ix[t]), at(ix[t + 1]), at(ix[t + 2])], [x, y, z] = [0, 1, 2].map((k) => P[k] * (1 - u - w) + Q[k] * u + R[k] * w);
+      let top = -99;
+      for (const [A, B, C] of grid.get(cell(x) + ',' + cell(z)) || []) {
+        const det = (B[0] - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (B[2] - A[2]); if (Math.abs(det) < 1e-10) continue;
+        const s = ((x - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (z - A[2])) / det, r = ((B[0] - A[0]) * (z - A[2]) - (x - A[0]) * (B[2] - A[2])) / det;
+        if (s >= 0 && r >= 0 && s + r <= 1) top = Math.max(top, A[1] + (B[1] - A[1]) * s + (C[1] - A[1]) * r);
+      }
+      if (top > -99) { n++; if (y > top) over++; least = Math.min(least, top - y); }
+    }
+    return [over, n, +least.toFixed(4)];
+  };
+  {
+    const near = v.pad && v.pad.geometry.attributes, far = D._kg('cradle', 0.45).rock, code = (a, i) => (a ? Math.min(3, Math.floor(a.getX(i) * 0.5)) : 0), mid = (bz[0] + bz[1]) / 2;
+    if (near) for (let i = 0; i < near.position.count; i++) {
+      const x0 = near.position.getX(i), y0 = near.position.getY(i), z0 = near.position.getZ(i), c = code(near.aP, i);
+      bed.codes[c]++;
+      if (x0 < -1.2 || x0 > 0.4 || z0 < bz[0] + 0.03 || z0 > bz[1] - 0.03) continue;
+      const up = y0 - cradleBedTop(x0, z0);
+      if (c === 2) { bed.strap = Math.max(bed.strap, up); bed.inner = Math.min(bed.inner, Math.abs(z0 - mid)); } else bed.over = Math.max(bed.over, up);
+    }
+    for (let i = 0; i < far.bone.attributes.position.count; i++) bed.far[code(far.bone.attributes.aP, i)]++;
+    bed.farFlesh = !!far.flesh;
+    bed.ribs = near ? [ribsUnderHide(v.pad.geometry), ribsUnderHide(far.bone)] : [];
+    for (const k of ['over', 'strap', 'inner']) bed[k] = +bed[k].toFixed(4);
+  }
   // the rock: the cradle turns with her (holdGroup's turn, less the lie) when she is held
   const g2 = makeGame(), D2 = new DeviceVisuals(g2, null);
   const p2 = place(g2, 'cradle', 8, 8);
@@ -802,7 +841,7 @@ if (MODE === 'all' && !ONLY) out.cradle = G(() => {
   e2.model.holdTurn = { rx: 0.03, rz: 1.45 - 0.04 };
   look(g2.camera, d2.mid, [2.5, 0.5, 3]); frames(D2, g2.camera, 90);
   const rock = { rx: +d2.vis.rock.rotation.x.toFixed(3), rz: +d2.vis.rock.rotation.z.toFixed(3) };
-  const res = { memb: membInfo, rimY, sideVerts: sideN, inSide, overBed, rock, errs: [...D._errs.keys(), ...D2._errs.keys()] };
+  const res = { memb: membInfo, rimY, sideVerts: sideN, inSide, overBed, bed, rock, errs: [...D._errs.keys(), ...D2._errs.keys()] };
   D.dispose(); D2.dispose();
   return res;
 });
@@ -1114,7 +1153,7 @@ if (MODE === 'people' && !ONLY) {
   });
   // the Hush Cradle: women of 1.50-1.92 m curled in the cradle pose (drift, doze, struggle, wake), laid down by holdPlace as
   // entities.js lays them; measured in the cradle's own frame (its rocking part's: she rocks with it) - the bed's top under
-  // every vertex of her (the gap: while she is laid onto it, the pad giving, and at rest), her highest point at the head
+  // every vertex of her (the gap: while she is laid onto it, the bed giving, and at rest), her highest point at the head
   // end against the canopy's rim, nothing of her through the canopy
   out.cradleReal = G(() => {
     const g = makeGame(), cam = g.camera, cases = [], CC = cradleCanopy();
@@ -1516,6 +1555,15 @@ def judge(res):
         check(C["inSide"] == 0 and C["sideVerts"] > 0 and C["overBed"] == 0,
               "its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the bed up to her "
               "highest point (%.2f m) (%d of %d; %d)" % (CRADLE["herTop"], C["inSide"], C["sideVerts"], C["overBed"]))
+        b = C["bed"]
+        check(b["codes"][0] == 0 and min(b["codes"][1:]) > 100 and min(b["far"][1], b["far"][3]) > 50 and b["far"][0] > 100 and not b["farFlesh"],
+              "its bed is no padding but the hive's own tissue at every vertex: a hide, its tendons and its ribs of horn, near (%s) and far, where it joins the "
+              "bone's draw (%s: bone, hide, tendon, horn)" % (b["codes"], b["far"]))
+        check(b["over"] <= 0.001 and b["strap"] <= 0.0075 and b["inner"] >= 0.4,
+              "... the hide and its ribs never over the height moulded to her (highest %.1f mm over it), its tendons strained along its sides, beyond her (%.1f mm "
+              "over it, %.2f m from its middle line)" % (b["over"] * 1000, b["strap"] * 1000, b["inner"]))
+        check(len(b["ribs"]) == 2 and all(o == 0 and n > 300 for o, n, _ in b["ribs"]),
+              "... and no rib comes up through the hide, near or far (points of horn over it, of all under it, the least under it: %s)" % b["ribs"])
         check(abs(C["rock"]["rx"] - 0.03) < 0.005 and abs(C["rock"]["rz"] + 0.04) < 0.005 and not C["errs"],
               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
     Hl = res.get("halo")
@@ -1554,7 +1602,7 @@ def judge(res):
         check(lo["gapMm"] >= 9 and not any(c["below"] for c in cs), "... the bed lies under her, measured live: at rest at least 9 mm under every vertex of every "
               "woman over it, none below it (the least %.1f mm: %.2f m %s at %s)" % (lo["gapMm"], lo["h"], lo["mode"], lo["gapAt"]))
         ll = min(cs, key=lambda c: c["gapLMm"])
-        check(ll["gapLMm"] > 0 and not any(c["belowL"] for c in cs), "... and while she is laid onto it (holdGroup's tip onto her side; the pad giving under her) "
+        check(ll["gapLMm"] > 0 and not any(c["belowL"] for c in cs), "... and while she is laid onto it (holdGroup's tip onto her side; the bed giving under her) "
               "nothing of her goes into it (the least %.1f mm: %.2f m %s)" % (ll["gapLMm"], ll["h"], ll["mode"]))
         hi = max(cs, key=lambda c: c["top"])
         check(hi["top"] <= CRADLE["herTop"] and R["rimY"] >= hi["top"] + 0.2 and not any(c["thru"] for c in cs),
