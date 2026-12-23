@@ -1,0 +1,50 @@
+d6-lexicon probe1 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/112903_14061_probe1.log
+# hrun d6-lexicon light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe1.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon  queued 2026-12-23T11:29:03+00:00
+# start 2026-12-23T11:29:03+00:00 on light1
+===== P1 unconscious woman, player near
+uncon True mode limp lex {'t1': 0.008} -> {'t1': 0.00716} hoarse 0.008 0.008 named 1 1 [{'n': 1, 't': 5005.0, 'who': 'w0', 'k': 'bread', 'w': 'crib', 'o': 'wA0'}]
+offers [('water', None)]
+water on unconscious: False precondition She cannot swallow. Let her come round first. 0.4
+panel word: She hears nothing. The horn waits for her to come round. nothing waiting
+===== P2 eased
+ease None lex {'t1': 0.008} {'t1': 0.024} n 1 3 hoarse 0.008 0.024000000000000007
+===== P3 salt again and again
+before {'t1': 0.232, 'other': 0.6}
+0 True ok The horn coughs and goes grey. An hour of words is mud. {'t1': 0.152, 'other': 0.52} rec 0.0
+1 False not offered  {'t1': 0.1552, 'other': 0.519916} rec 0.0032
+2 False not offered  {'t1': 0.1584, 'other': 0.519832} rec 0.0064
+3 False not offered  {'t1': 0.159925, 'other': 0.519748} rec 0.007968
+===== P4 the hive's own products on the tray
+bloom_flask product tray says hive's stores | really Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe1.py", line 14, in deco
+    try: f()
+         ~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe1.py", line 55, in _
+    b2=b; b.hive["vault_q"][:]=[]; LG._st(b.hive)["sorted"]=0
+          ~~~~~~^^^^^^^^^^^
+KeyError: 'vault_q'
+===== P5 spoken naming
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe1.py", line 14, in deco
+    try: f()
+         ~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe1.py", line 67, in _
+    s=tpl.format(thing=LX.thing_name(k),word=str(w).replace("a ","",1) if str(w).startswith("a ") else w)
+KeyError: 'a_word'
+===== P23 silent woman: what the panel says she named
+silence 1.0 [{'thing': 'coin purse', 'word': 'nothing', 'of': "a stranger's"}, {'thing': 'bandage', 'word': 'nothing', 'of': "a stranger's"}, {'thing': 'iron knife', 'word': 'nothing', 'of': "a stranger's"}, {'thing': 'bread', 'word': 'nothing', 'of': "a stranger's"}]
+[]
+===== P6 power
+full rate 1.0 lex+ 0.016 hoarse+ 0.016 It has set the coin purse before her and wants a word for it.
+dim rate 0.75 lex+ 0.012 hoarse+ 0.012 It has set the ruby before her and wants a word for it.
+shed rate 0.0 lex+ -0.00042 hoarse+ 0.0 It waits.
+release rate 0.0 lex+ -0.00042 hoarse+ 0.0 Nobody sits at the lectern.
+failed rate 0.0 lex+ -0.00042 hoarse+ 0.0 Nobody sits at the lectern.
+===== P9 junk in a save
+eco lexicon_lie [] ok dict
+eco lexicon_lie 'x' ok dict
+eco lexicon_lie {'t': 'x', 't1': 1.0} ok dict
+eco lexicon_by [] ok dict
+eco lexicon_by 7 ok dict
+# rc=0  3s (after 0s in the queue)

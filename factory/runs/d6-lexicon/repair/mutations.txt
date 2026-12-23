@@ -1,0 +1,33 @@
+==  and now - f_(pr.get("salted_t"), -1e9) >= GH  ->  
+FAIL OWN  a salted record: pressed again after 5 s and after half an hour there is nothing new to spoil (ok, ok; a town at 0.659, was 0.820)
+== and not (n is not None and n.body.unconscious)  ->  
+FAIL OWN  unconscious: nothing named (5, was 1), nothing learned, her voice not worn
+FAIL OWN  ... and the panel, the horn and the forecast all say so ('It has set the bread before her and wants a word for it.')
+== not (isinstance(ah, dict) and ah.get("ease")) and  ->  
+FAIL OWN  ... and the panel, the horn and the forecast all say so ('Her body is failing. The horn asks nothing of her.')
+== or not awake(H.s.npcs.active.get(who["nid"]), who.get("ah"))  ->  
+FAIL OWN  unconscious: nothing named (5, was 1), nothing learned, her voice not worn
+==         if n.body.unconscious:
+            return NO_SWALLOW
+  ->  
+FAIL OWN  ... and no water is poured into her (She drinks it slowly, and nods.)
+== "|mute") < f_(pr.get("mute"))  ->  "|mute") < -1
+FAIL OWN  silence 1: of 6 things 0 stand without a word
+== "stores" if c == "product" else  ->  
+FAIL OWN  every one of 885 sorts of thing goes where the tray says it will [('bloom_flask', 'bloom', 4, [{'k': 'bloom_flask', 'n': 1, 'to': 'bloom', 't': 5000.0, 'by': 'l
+FAIL OWN  a bag of salt is salt for the stores, not a Mask's bait ("salt, a stranger's: vault, to be kept")
+== return word if word in NO_ART else  ->  return
+FAIL OWN  20844 sentences said to the horn, all of them English ['A Sunday things, we say. The baker says worse.', 'A bait, we say. The baker says worse.', 'A brass, we s
+== who=self._who(  ->  who=self._owner(
+FAIL OWN  a thing gone from the tray is logged under a name, not a possessive (["Absent from the tray: bread. Owner of record: a stranger's."])
+== d = eco[key] = {}  ->  pass
+FAIL OWN  the check broke: KeyError: 'tot'
+== clamp(f_(pr.get("acc")))
+  ->  f_(pr.get("acc"))
+
+FAIL OWN  junk in 207 places of a save: healed, never raised [('proc', 'acc', '1e+308', True, "ValueError('cannot convert float NaN to integer')")]
+==         _heal(pr, now)  ->  
+FAIL OWN  ... and a time that never comes holds nothing up ({'rest_until': 1e+308, 'load_t': 1e+308, 'salted_t': 1e+308, 'swap': 10000000000000000109790636294404554174049
+== if true >= BEST_SHARE * asked and true >= BEST_MIN:  ->  if True:
+FAIL OWN  a session of {'silence': 1.0}: never her best ({'best': 'lexicon'})
+FAIL OWN  a session of {'lie': 1.0, 'silence': 0.0}: never her best ({'best': 'lexicon'})
