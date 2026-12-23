@@ -620,10 +620,10 @@ const bring = async (id, state, before, from = F.lab) => {
 };
 for (const [id, state] of [['seq.tamp', 'seq'], ['lk.grille', 'lock'], ['lk.seal', 'lock'], ['lk.drum', 'lock'], ['lk.set', 'lock'], ['lk.loop', 'lockout'], ['a.override', 'hold']]) o.states[id] = await bring(id, state);
 o.states.own = await bring('seq.out', 'seq', null, F.orrery);
-o.not.gone = (await bring('lk.nowhere', 'lock')).why;
-o.not.seized = (await bring('lk.grille', 'lock', (P) => live(P, { 'lk.grille': { st: 'out', tries: 3, until: 30, clue: [3, 5, 3] } }))).why;
-o.not.refused = (await bring('a.override', 'hold', (P) => live(P, { 'a.override': { en: false, why: 'Not now.' } }))).why;
-o.not.hidden = (await bring('seq.tamp', 'seq', (P) => { P.scrollEl.rect = { top: 400, left: 0, width: 400, height: 500 }; })).why;
+o.not.gone = (await bring('lk.nowhere', 'lock')).why || null;
+o.not.seized = (await bring('lk.grille', 'lock', (P) => live(P, { 'lk.grille': { st: 'out', tries: 3, until: 30, clue: [3, 5, 3] } }))).why || null;
+o.not.refused = (await bring('a.override', 'hold', (P) => live(P, { 'a.override': { en: false, why: 'Not now.' } }))).why || null;
+o.not.hidden = (await bring('seq.tamp', 'seq', (P) => { P.scrollEl.rect = { top: 400, left: 0, width: 400, height: 500 }; })).why || null;
 o.warned = warned;
 // ---- what the deck culling shows, by the real decks.js where it is on the tree: a hive of three decks and the Vital Column
 // down through them; a device on the surface, one on each deck, one in the column at deck 2
