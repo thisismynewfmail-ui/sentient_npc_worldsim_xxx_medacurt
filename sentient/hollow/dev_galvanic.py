@@ -765,7 +765,7 @@ class Galvanic(Kind):
                     W.meter("drain", "Her strain", src=board("strain"), lo=0, hi=1, scope="slot",
                             marks=[(TAPER, "tapers", 1), (SHUNT, "shunts itself", 2)]),
                     W.bars("cellb", "What it asks, what she is", scope="slot", hi=1.2, items=[
-                        ("d", "Drain", board("drain")), ("q", "Quality", board("quality")), ("h", "Carries", board("carries"))]),
+                        ("d", "Drain", board("drain")), ("q", "Quality", board("quality")), ("h", "Bears", board("carries"))]),
                     W.wave("pull", "The draw on her", src=board("wave"), shape="breath", scope="slot"),
                     W.note("word", "Seen from here", src=board("word"), scope="slot"),
                     W.lamp("contact", "Contact", {"cell": ("On the string", 1), "bridged": ("Bridged", 0),

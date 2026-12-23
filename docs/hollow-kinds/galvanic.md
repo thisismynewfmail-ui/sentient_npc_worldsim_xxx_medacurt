@@ -4,8 +4,9 @@ The Hollow call it Khaessa-Iru, "the strung". Block 507, the Coil Hall on deck 3
 
 ## What it is
 
-Eight half-shells grown along one black cord. Eight women sit in them, their sleeved forearms on sealed brine cushions
-and their palms on resin plates. Each of them is a cell, and the eight are wired in series: **the voltage adds, and the
+Eight half-shells grown along one black cord. Eight women sit in them, a knuckled
+arm of bone at either side of each, on it a quilted, sealed brine cushion for her sleeved forearm and a resin plate for
+her palm. Each of them is a cell, and the eight are wired in series: **the voltage adds, and the
 weakest cell sets the current for all**. The hive draws the deck's power from the line, so it runs as strongly as the
 most tired of them. A light runs along the cord from shell to shell to a man-high pile of discs; where a cell is open
 the light stops.
@@ -18,7 +19,7 @@ the bone arrowhead hangs over.
 
 | part | says |
 |---|---|
-| the light on the cord | the current (`cur`); it runs up to the first open cell and stands dull there |
+| the light on the cord | the current (`cur`); it runs up to the first open cell and stands dull there; with nobody in circuit or the switch up there is none |
 | the plates of a column between two shells | the voltage: each column has one plate more than the one before it |
 | the lit edges in a shell's split and at the far side of her palm plates | that cell's quality (`q`) |
 | the arrowhead on the rail | it hangs over the weakest cell |
@@ -26,13 +27,20 @@ the bone arrowhead hangs over.
 | the twin-bladed switch on the middle column | the string itself: `on` |
 | the pile, its lit gaps and arcs | the charge (`pile`) |
 
-No light is ever drawn at her, in her or on her, and nothing in her pose follows the current.
+No light is ever drawn at her, in her or on her, and nothing in her pose follows the current. What her pose shows is what
+she does: refusing, she draws her hands back into her own lap and lifts her head; sharing, she turns to the neighbour whose
+weight she takes; spent, she sinks.
+
+Two colours are the player's to set under Looks: the cable's glow (cord, columns, shells, pile, membranes) and the arcs'.
+A cable left at its default takes the device's own glow colour.
 
 ## The rules
 
 * **Quality** of a cell is her stamina less what strain takes over 0.5 (`panel_math.galvanic_q`).
-* **Power** = 0.075 x closed cells x the lowest quality, times salt, the nerve relays and the hive's rhythm
-  (`panel_math.galvanic_power`). A perfect string gives 0.6.
+* **Power** = 0.075 x closed cells x the lowest quality, times salt, water, the nerve relays and the hive's
+  rhythm   (`panel_math.galvanic_power`). A perfect string gives 0.6.
+* **Water**: what the cisterns leave it (they serve it only over their reserve) is a factor of its own. Under 5 % the gutters
+  are dry and the string stands open until they are back over 30 %; dry, it still asks for its water.
 * **What it takes**: strain +0.06 a game hour, energy -0.03. Over strain 0.5 the draw tapers to a quarter; at 0.7 her
   cell **shunts itself**: the string goes on without her and she only rests there (-0.02 a game hour). She leaves for
   the Somnarium at strain 0.6, or when her energy is under 0.12. All of it is in closed form: a day in one step is a day
@@ -41,10 +49,12 @@ No light is ever drawn at her, in her or on her, and nothing in her pose follows
   that much less. The sum stays the same; who carries it does not.
 * **Refusing** (her will `open`): one woman who takes her palms off stops the string for all eight. All eight rest while
   she holds it. Bridging or freeing her does not put the other seven back at once: it stays dark for another game hour.
-* **Out of the world** wills are not read: the line helps both neighbours by halves, and refusals cost 3 % on the whole.
+  The others see and hear the light go out; she who did it is not told of it, so her own act never frightens her out of it.
+* **Out of the world** wills are not read: the line helps both neighbours by halves, and refusals cost 3 % on the whole. A woman let
+  go out of the world is as tired as one let go in it: her hours are kept and settled when she is met.
 * **The pile** fills while the string runs and the deck is not short, and drains in minutes when it drops.
 * **A stopped string** is closed again by a Wright's hand only, for 0.2 of the hive's charge; with no charge the pile
-  seeds itself after six game hours, so a hive is slow to restart and never stuck.
+  seeds itself after six game hours; the chore is not offered while the switch could not catch. So a hive is slow to restart and never stuck.
 
 ## At the panel
 
