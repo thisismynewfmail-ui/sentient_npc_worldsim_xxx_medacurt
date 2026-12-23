@@ -44,6 +44,7 @@ sys.path.insert(0, HERE)
 from sentient.ai import nav                                   # noqa: E402
 from sentient.hollow import DOCTRINES                         # noqa: E402
 from sentient.hollow import hive_gen as HG                    # noqa: E402
+from sentient.hollow import kindspec as KS                    # noqa: E402
 from sentient.sim import display_cfg as DC                    # noqa: E402
 from sentient.world import blocks as B                        # noqa: E402
 
@@ -292,8 +293,9 @@ def check_static(hive, tag):
     ids = [d["id"] for d in hive["devices"]]
     check(len(ids) == len(set(ids)), "duplicate device ids", tag)
     kinds = collections.Counter(d["kind"] for d in hive["devices"])
-    for k in B.HOLLOW_DEVICE:
-        check(kinds[k] > 0, "a device kind the hive never builds", "%s %s" % (tag, k))
+    for k in B.HOLLOW_DEVICE:                  # (v1's kinds: the factory's 33 belong to generator 2 alone)
+        check((kinds[k] > 0) == (1 in KS.SPECS[k]["gen"]), "a v1 device kind the hive never builds, or a factory kind in a v1 hive",
+              "%s %s %d" % (tag, k, kinds[k]))
     for d in hive["devices"]:
         a = tuple(d["a"])
         for key in ("id", "kind", "a", "f", "slots", "stand", "room"):
