@@ -74,7 +74,7 @@ ROW = dict(
                        ("Somebody's real voice came out of the faceless thing beside me", 0.5, 0.7)),
         },
         "will": {"turn": "turn"},
-        "reads": {"turn": "its comfort x (1 - 0.5 turn), its hush x (1 - 0.7 turn); it lifts its hand and waits"},
+        "reads": {"turn": "its hush x (1 - 0.7 turn), its comfort x (1 - 0.5 turn); it lifts its hand and waits"},
         "readers": {"turn": "Consoler.tick"}, "bg": {"turn": 0.2},
         "context": ("hush", "calls"),
         "words": {"watch": "staring at the smooth place where its face would be"},
