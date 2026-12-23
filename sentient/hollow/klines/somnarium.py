@@ -31,8 +31,8 @@ LINES = {
     ],
     "somnarium.whisper": [
         ("Are you asleep? No? Me neither.", "You asleep? No? Me bloody neither."),
-        ("I'm {first}. We've lain here three nights and never said it.", "I'm {first}. Three nights side by side, damn it, and we never said."),
-        ("Which line have they got you on? Mine's the oars.", "Which damned line are you on? Gods, my shoulders."),
+        ("I'm {first}. We lie this close and never said our names.", "I'm {first}. Close enough to kick, damn it, and never a name said."),
+        ("What do they have you do, out there? My arms still think they're at it.", "What have the bastards got you doing? Gods, my shoulders."),
         ("When the bell goes, get up slow. They don't mind slow.", "When that bloody bell goes, get up slow. They don't mind slow."),
         ("Tell me something from outside. Anything. What did you cook?", "Tell me something from outside. Any damned thing. What did you cook?"),
     ],
@@ -51,18 +51,18 @@ LINES = {
     "somnarium.shift": [
         ("There's the bell. Up, then. Up on the feet.", "There's the bloody bell. Up, then."),
         ("Already? I only just lay down.", "Already? I only just lay down, damn you."),
-        ("My shift. I know it by the sound now. I hate that.", "My shift. I know the damned thing by ear now. Hate that."),
+        ("That one means me. I know it by the sound now. I hate that.", "That one means me. I know the damned thing by ear now. Hate that."),
         ("That bell again. I'll hear it when I'm ninety.", "That bell. Gods, I'll hear it when I'm ninety."),
     ],
     "somnarium.nightmare": [
-        ("No - no - oh. Oh. It's only the threads.", "Get off - get - oh. Hell. It's only the threads."),
+        ("Where - no - oh. Oh. It's only the threads.", "Where the - what room - oh. Hell. It's only the threads."),
         ("I was back there. I was back there when they came.", "I was back there, damn it, back there when they came."),
         ("Did I shout? I'm sorry. I didn't mean to wake you.", "Did I shout? Damn. I didn't mean to wake you."),
         ("Where's the door? There was a door a moment ago.", "Where's the bloody door? There was a door a moment ago."),
     ],
     "somnarium.stirred": [
         ("Shh. You were dreaming. I'm here, in the next bed.", "Shh. You were dreaming, damn it, only dreaming. I'm here."),
-        ("I had the same one last night. It goes. Breathe.", "Had the same bloody one last night. It goes. Breathe."),
+        ("I get those too. It goes. Breathe.", "I get those bloody things too. It goes. Breathe."),
         ("Who was that? Are you all right over there?", "Who the hell was that? You all right over there?"),
         ("Talk to me till it's gone. I'm awake now anyway.", "Talk to me till it's gone. I'm damn well awake now anyway."),
     ],
@@ -73,7 +73,7 @@ LINES = {
         ("Somebody up there still talks like a person.", "Gods. Somebody up there still talks like a person."),
     ],
     "sight.somnarium": [
-        ("Four beds. Four women asleep. It's almost gentle.", "Four women asleep in a row. Gentle, damn it. That's what frightens me."),
+        ("Beds, in a row, under a light. It's almost gentle.", "Beds in a row, all soft light. Gentle, damn it. That's what frightens me."),
         ("The light goes up and down with their breathing. Look.", "The damned light breathes with them. Look at it."),
         ("They let them sleep. So they mean to keep them.", "They let them sleep. So the bastards mean to keep them."),
         ("I'd give a year of my life for one of those beds.", "I'd give a bloody year of my life for one of those beds."),
@@ -84,22 +84,22 @@ THOUGHTS = {
     "somnarium.enter": ["It's soft. Don't trust soft.", "Someone lay here before me. It's still warm.", "The bands aren't tight. Why aren't they tight?"],
     "somnarium.wake": ["For a moment I didn't know I was here.", "How many hours until the bell?", "My shoulders have come down from my ears."],
     "somnarium.drift": ["The threads go up. The threads come down.", "I could stay. That's the awful part.", "Heavy arms. Whose arms?"],
-    "somnarium.lie_awake": ["Four breaths, and one of them is mine.", "Tomorrow I'll be slow, and they'll see.", "Who is lying in my bed at home?"],
+    "somnarium.lie_awake": ["So much breathing, and some of it is mine.", "Tomorrow I'll be slow, and they'll see.", "Who is lying in my bed at home?"],
     "somnarium.whisper": ["She has a kind voice when she's tired.", "Keep it low. Lower than the threads.", "Somebody knows my name in here now."],
     "somnarium.dream": ["The road, the gate, the dog coming out.", "The kitchen. The lamp. Nobody missing.", "I can fly if I don't think about it."],
     "somnarium.sleep": ["...", "Down, down, like a stone in a well.", "Quiet."],
     "somnarium.woken": ["Gently. It was done gently.", "Hold on to the green place.", "Up. Slowly."],
-    "somnarium.shift": ["Which hand hurts less today?", "Eight hours. Then this bed again.", "I used to like bells."],
+    "somnarium.shift": ["Which hand hurts less today?", "The bed goes to somebody else now.", "I used to like bells."],
     "somnarium.nightmare": ["Not real. The bed is real. The rail is real.", "They heard me. All of them heard me.", "I don't want to shut my eyes again."],
-    "somnarium.stirred": ["She sounds so young when she cries out.", "It could have been me. It was, last night.", "Say something. Anything will do."],
+    "somnarium.stirred": ["I know that cry. I made one like it.", "It could have been me. It may yet be.", "Say something. Anything will do."],
     "somnarium.phrase": ["Keep that voice. Put it by for later.", "Not one of theirs. One of ours.", "Now I could sleep."],
     "sight.somnarium": ["Even here, people sleep.", "Which bed would be mine?", "That one is smiling. What does she see?"],
 }
 
-PERSONA = ("You lie on your back on a narrow bed in a Somnarium, dressed as you came, one of four women in a row. Soft bands rest over "
+PERSONA = ("You lie on your back on a narrow bed in a Somnarium, dressed as you came, in a row of four beds. Soft bands rest over "
            "your shins and your upper arms: not tight, only there. Low over the row hangs a fringe of glass threads whose pale blue light "
            "rises and falls with the breathing of whoever sleeps deepest. A clock hangs over the beds, and when it comes round its bell "
-           "calls the next shift to work. You come here off a shift, worn out, and here the ache goes out of you. Nobody asks anything of "
+           "ends the night of whoever lies there on a roster: the beds go to the next shift. A shift leaves a woman worn out, and here the ache goes out of you. Nobody asks anything of "
            "you. You can sleep, or lie awake and listen, or whisper to the woman in the next bed.")
 
 WORDS = {

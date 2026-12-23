@@ -17,13 +17,18 @@ ROW = dict(
     draw=0.005, idle=0.0, needs_power=True, shed=5,
     makes={}, eats={}, stores={}, heat=0.004, mult=(), tray={},
     # stage: a digit a bed (0 awake, 1 light, 2 deep, 3 dreaming); dim, warm: how far the canopy is dimmed and warmed;
-    # sh: the shift clock's phase, 0..1; wake: a bit a bed (she is being woken, or was)
-    st={"stage": 0, "dim": 0.25, "warm": 0.25, "sh": 0.05, "wake": 0},
+    # sh: the shift clock's phase, 0..1; wake: a bit a bed (she is being woken, or was); cut: the hive's clock is cut
+    st={"stage": 0, "dim": 0.25, "warm": 0.25, "sh": 0.05, "wake": 0, "cut": 0},
     session={"kind": "stay"},
-    # rested: back to the shelves.  (Her energy is unreadable out of the world: six hours here fill any)
-    exit=[([["med.strain", "<", 0.2], {"any": [[["body.energy", ">", 0.85]], [["held_h", ">=", 6.0]]]}],
-           ("@wants", "shelfward"), "off")],
-    entry=None, fit={},
+    # rested: back to a holding place - never "@wants" (in a labour hive that names only working kinds, and she would be
+    # sent round the beds for want of one).  Out of the world her energy cannot be read (ah.t reads 0 there): the ache
+    # nearly gone stands in for it.  (held_h counts from her capture, not from the bed: it cannot say how long she lay.)
+    # The other way out, "or the shift change", is the Keeper's `wake` below: he calls her up and leads her off
+    exit=[([["med.strain", "<", 0.2],
+            {"any": [[["body.energy", ">", 0.85]], [["ah.t", "==", 0.0], ["med.strain", "<", 0.1]]]}],
+           ("shelfward", "berth"), "off")],
+    # a worker off her shift: she aches, or she is spent
+    entry=[{"any": [[["med.strain", ">=", 0.2]], [["body.energy", "<", 0.6]]]}], fit={},
     # (0.3 net of what living costs her; what mends is in recovery.rates: the strain is the bed's, the rest her own drift, med_drift)
     med={"body.energy": {"in": 0.345, "cap": 1.0}},
     stops=[],
@@ -32,9 +37,10 @@ ROW = dict(
                       ("l_upper_arm", "pressure", 0.05), ("r_upper_arm", "pressure", 0.05)),
           "stasis": False, "conscious_floor": 0.0, "posture": "lying"},
     chores=[
-        # the coming shift's sleepers, and any who are done, called up before the bell
-        {"job": "wake", "caste": ("keeper",), "when": [["dev.proc.due", ">", 0]], "w": 1.1, "dur": 4.0, "anim": "work",
-         "needs": {}, "fn": "call_up", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
+        # those whose night ends at the coming bell (proc.due: a bit a bed) called up, and led off: the beds are the next
+        # shift's.  (A quarter of an hour unseen, so that the row is clear when the bell goes)
+        {"job": "wake", "caste": ("keeper",), "when": [["dev.occ", ">", 0], ["dev.proc.due", ">", 0]], "w": 1.1,
+         "dur": 4.0, "anim": "work", "needs": {}, "fn": "call_up", "unseen_h": 0.25, "claim": "dev", "ttl": 60.0},
         # the shift clock cut, or the canopy stopped
         {"job": "restart", "caste": ("wright",),
          "when": [{"any": [[["dev.st.on", "==", False]], [["dev.proc.cut", ">", 0]]]}, ["dev.broken", "is", False]],
@@ -55,8 +61,8 @@ ROW = dict(
         "scores": "scores", "body_text": "body_text",
         "events": {
             "woken": ("wake", 4.0, "%s.woken", [("contentment", 0.06, "I slept, and nobody hurt me for it")], None),
-            "shift": ("wake", 4.0, "%s.shift", [("anxiety", 0.12, "the bell that means my shift")],
-                      ("A bell rang over the beds and four of us opened our eyes at once", -0.3, 0.45)),
+            "shift": ("wake", 4.0, "%s.shift", [("anxiety", 0.12, "the bell that ends my sleep")],
+                      ("The bell rang over my bed, and that was all the sleep there was", -0.3, 0.45)),
             "dreaming": ("dream", 6.0, "%s.dream", [("contentment", 0.08, "I was home for a while, asleep")], None),
             "nightmare": ("wake", 6.0, "%s.nightmare", [("fear", 0.18, "I dreamed it all over again")],
                           ("I woke shouting under the glass threads and did not know where I was", -0.45, 0.5)),
