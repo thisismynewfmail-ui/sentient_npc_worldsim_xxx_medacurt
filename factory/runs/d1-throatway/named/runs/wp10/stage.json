@@ -1,0 +1,53 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp10",
+   "title": "WP-10 Part library, materials, shaders (CLIENT, I-B)",
+   "base_sha": "5444a31",
+   "extra": "THIS PACKAGE SETS THE VISUAL QUALITY OF ALL 33 NEW DEVICES. The owner wants it STUNNING: H. R. Giger biomechanical body-horror - ribbed and vertebral forms, glistening chitin and bone, translucent membranes that breathe, glass vessels whose fluids separate and flow, glands that pulse, tendrils, cables with travelling light, lumen glow in a dark hall - within the content boundaries (decisions.md: nothing sexual or reproductive in any form or name; no gore). Build client_arch.md's part library and materials to that bar, not to a minimum: every generator parametric and good-looking from every side, shaders that animate (breathing, peristalsis, flow, pulse, sway) with no per-frame allocation, everything sharing materials and drawing cheaply. Prove it visually: render the parts in headless Chromium (tools output outside the repository, small viewports) and READ the pictures yourself, iterating until they look right; save the sheets you judged in runs/wp10/. The trunk now has WP-07's split (biomech.js, bmat.js, anchors.js - you own biomech.js and bmat.js from here) and WP-04's panel_math. Containers here restart about every 75 minutes: commit every working step at once. Browser runs are slow and memory-hungry on this machine (software WebGL; a renderer can reach 3-6 GB): one at a time under the browser lock."
+  }
+ },
+ "id": "wp10",
+ "run": "wf_d457ded4-e07",
+ "started": "2026-12-18T01:02:27.773Z",
+ "now": "in the trunk",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "ad7c1fc32b31ca574",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "a22d1173abf0cc268",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "acb0f021933b0323d",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp10",
+ "head": "1e677e1f362371cfeac725e1fbe63c8b184191f0",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:00Z"
+}

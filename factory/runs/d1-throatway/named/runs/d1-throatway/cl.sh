@@ -1,0 +1,5 @@
+export PYTHONDONTWRITEBYTECODE=1
+cp /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/draft/web/js/hollow/*.js /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree/web/js/hollow/; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_pose.py web/js/hollow/pose_throatway.js --repo /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree --hx '{"hat":[0,0.5,1],"mx":[-1,1]}' 2>&1 | grep -A6 "FAIL\|1.67 {\"hat\":1,\"mx\":1\|own:" | cut -c1-200 | head -40
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind throatway --tree /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree 2>&1 | grep "FAIL\|near:\|static\|fills" | cut -c1-400
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py web/js/hollow/kind_throatway.js web/js/hollow/pose_throatway.js --repo /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree --modes endure,watch,resist:1,panic:1,despair:0:1 2>&1 | cut -c1-240 | head -40

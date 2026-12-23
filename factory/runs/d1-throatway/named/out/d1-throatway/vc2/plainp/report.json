@@ -1,0 +1,143 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:46:17.899Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "throatway": {
+   "label": "Throatway Station",
+   "live": true,
+   "kind": "throatway",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "day",
+     "bad": false
+    },
+    {
+     "label": "front day",
+     "bad": false
+    },
+    {
+     "label": "side day",
+     "bad": false
+    },
+    {
+     "label": "back quarter despair",
+     "bad": false
+    },
+    {
+     "label": "signs level day",
+     "bad": false
+    },
+    {
+     "label": "signs level night",
+     "bad": false
+    },
+    {
+     "label": "signs from a player below",
+     "bad": false
+    },
+    {
+     "label": "9 m night",
+     "bad": false
+    },
+    {
+     "label": "side night",
+     "bad": false
+    },
+    {
+     "label": "broken night",
+     "bad": false
+    },
+    {
+     "label": "broken day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.077,
+  "updateP95": 0.1,
+  "frameMs": 0.132,
+  "crowdFigures": 1,
+  "draws": 3,
+  "tris": 1188,
+  "programs": 39
+ },
+ "layouts": {
+  "throatway.png": {
+   "cols": 4,
+   "rows": 3,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "day",
+    "front day",
+    "side day",
+    "back quarter despair",
+    "signs level day",
+    "signs level night",
+    "signs from a player below",
+    "9 m night",
+    "side night",
+    "broken night",
+    "broken day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 7
+ }
+}

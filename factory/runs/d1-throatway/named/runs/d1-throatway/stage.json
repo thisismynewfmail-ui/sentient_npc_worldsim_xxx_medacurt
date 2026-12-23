@@ -1,0 +1,50 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-throatway",
+   "title": "WP-D1.6 `throatway` - Throatway Station",
+   "device": "throatway",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-throatway",
+ "run": "wf_7e98f87b-678",
+ "started": "2026-12-23T12:42:46.058Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "verify",
+   "server",
+   "a348df704e5530be8",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "acf4a595e19b1ea45",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "aee488f31e9d2f606",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-throatway",
+ "head": "bd4a54c6e2a0a087f5e6941257191fc1d6f6f0dd",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:19Z"
+}

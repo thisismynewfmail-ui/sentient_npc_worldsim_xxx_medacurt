@@ -1,0 +1,306 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:43:42.919Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "throatway": {
+   "label": "Throatway Station",
+   "live": true,
+   "kind": "throatway",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "front day",
+     "bad": false
+    },
+    {
+     "label": "brow day",
+     "bad": false
+    },
+    {
+     "label": "board + wheels day",
+     "bad": false
+    },
+    {
+     "label": "behind day",
+     "bad": false
+    },
+    {
+     "label": "above day",
+     "bad": false
+    },
+    {
+     "label": "far side day",
+     "bad": false
+    },
+    {
+     "label": "mode watch",
+     "bad": false
+    },
+    {
+     "label": "mode listen",
+     "bad": false
+    },
+    {
+     "label": "mode endure",
+     "bad": false
+    },
+    {
+     "label": "mode resist",
+     "bad": false
+    },
+    {
+     "label": "mode panic",
+     "bad": false
+    },
+    {
+     "label": "mode despair",
+     "bad": false
+    },
+    {
+     "label": "dock 2>1 +0.2 s",
+     "bad": false
+    },
+    {
+     "label": "+0.6 s",
+     "bad": false
+    },
+    {
+     "label": "+1.1 s",
+     "bad": false
+    },
+    {
+     "label": "+3 s",
+     "bad": false
+    },
+    {
+     "label": "vented day",
+     "bad": false
+    },
+    {
+     "label": "vented night",
+     "bad": false
+    },
+    {
+     "label": "pn 0 night",
+     "bad": false
+    },
+    {
+     "label": "locked night front",
+     "bad": false
+    },
+    {
+     "label": "unlocked night front",
+     "bad": false
+    },
+    {
+     "label": "launch +0.3",
+     "bad": false
+    },
+    {
+     "label": "+0.7",
+     "bad": false
+    },
+    {
+     "label": "+1.1",
+     "bad": false
+    },
+    {
+     "label": "+2.6 bare",
+     "bad": false
+    },
+    {
+     "label": "bare night",
+     "bad": false
+    },
+    {
+     "label": "bare front",
+     "bad": false
+    },
+    {
+     "label": "arrive +0.5",
+     "bad": false
+    },
+    {
+     "label": "+1.2",
+     "bad": false
+    },
+    {
+     "label": "+2.5",
+     "bad": false
+    },
+    {
+     "label": "goods",
+     "bad": false
+    },
+    {
+     "label": "goods view",
+     "bad": false
+    },
+    {
+     "label": "jam empty day",
+     "bad": false
+    },
+    {
+     "label": "off night",
+     "bad": false
+    },
+    {
+     "label": "pw 0 night",
+     "bad": false
+    },
+    {
+     "label": "broken day",
+     "bad": false
+    },
+    {
+     "label": "broken night",
+     "bad": false
+    },
+    {
+     "label": "amber night",
+     "bad": false
+    },
+    {
+     "label": "amber night side",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {
+  "throatway": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "machine": {
+    "ok": true,
+    "pv": 2,
+    "state": "machine"
+   },
+   "hive": {
+    "ok": true,
+    "pv": 2,
+    "state": "hive"
+   },
+   "looks": {
+    "ok": true,
+    "pv": 2,
+    "state": "looks"
+   }
+  }
+ },
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.075,
+  "updateP95": 0.1,
+  "frameMs": 0.08,
+  "crowdFigures": 1,
+  "draws": 3,
+  "tris": 1188,
+  "programs": 39
+ },
+ "layouts": {
+  "throatway.png": {
+   "cols": 5,
+   "rows": 8,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "front day",
+    "brow day",
+    "board + wheels day",
+    "behind day",
+    "above day",
+    "far side day",
+    "mode watch",
+    "mode listen",
+    "mode endure",
+    "mode resist",
+    "mode panic",
+    "mode despair",
+    "dock 2>1 +0.2 s",
+    "+0.6 s",
+    "+1.1 s",
+    "+3 s",
+    "vented day",
+    "vented night",
+    "pn 0 night",
+    "locked night front",
+    "unlocked night front",
+    "launch +0.3",
+    "+0.7",
+    "+1.1",
+    "+2.6 bare",
+    "bare night",
+    "bare front",
+    "arrive +0.5",
+    "+1.2",
+    "+2.5",
+    "goods",
+    "goods view",
+    "jam empty day",
+    "off night",
+    "pw 0 night",
+    "broken day",
+    "broken night",
+    "amber night",
+    "amber night side"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 21
+ }
+}
