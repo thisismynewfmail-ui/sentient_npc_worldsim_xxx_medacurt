@@ -25,7 +25,7 @@ const MOUTH = [0, 0.6, -1.17], WATER_Y = 0.265;
 const TROUGH = [[-0.62, 0.275, -1.24], [-0.3, 0.255, -1.3], [0.3, 0.255, -1.3], [0.62, 0.275, -1.24]];
 const WELL = [0, 0, -0.78];
 const CIS = [[-1.18, 0.74, 1.42, 0.27], [0.04, 1.12, 1.98, 0.3], [1.14, 0.8, 1.2, 0.25]];     // x, z, height, radius
-const THETA = 0.0075;                              // the swing at the hive's bias (rad): an end travels as far as her shoulders do
+const THETA = 0.006;                               // the swing at the hive's bias (rad): an end travels as far as her shoulders do
 const HANG = 1.3, STAND_SH = 1.2;                  // an empty bar's height; a middling woman's shoulders over the floor
 const PX0 = 0.05, HALF0 = 0.27;                    // the bar is drawn for this many metres a skin pixel, and this half width
 const mir = (p) => [-p[0], p[1], p[2]];
