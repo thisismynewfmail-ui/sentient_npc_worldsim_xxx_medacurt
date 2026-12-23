@@ -18,7 +18,8 @@ ROW = dict(
     # reed in its throat (the tray), never used up
     draw=0.005, idle=0.0, needs_power=True, shed=1,
     makes={"calm": 0.05}, eats={"voices": 0.0}, stores={}, heat=0.005, mult=(), tray={"voices": 1},
-    st={"hum": 0.1, "vc": 0, "hand": 0, "ph": 0, "jam": 0},   # the hum 0..1; 1 a kept voice; 1 its hand is over hers; phrases said (#); jammed
+    st={"hum": 0.1, "vc": 0, "hand": 0, "ph": 0, "jam": 0, "calm": 0.1, "reed": 0},
+    # (the hum 0..1; 1 a kept voice; 1 its hand is over hers; phrases said (#); jammed; calm sent into the deck 0..1; reeds in its throat)
 
     # ---- the Cantor (R3): the frantic first; on to her next device (order.after) or home once she is calmer
     session={"kind": "session", "cap_h": 2.0},

@@ -250,6 +250,47 @@ def checks(ctx):
     her.set(fear=0.9)
     ctx.near("an absence too short to catch up is made good in her first second", _tick(bed, her, 0.0)[0], 0.15 * 0.9 * 0.3)
 
+    # ... and hers too when she is let out or moved on out there, which is how an unwatched session ends
+    for way in ("record", "bound", "transfer", "dark", "freed"):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", fear=0.9)
+        her.n.mind.stress = 0.8
+        bed.leave(her)
+        bed.far(GH)
+        t0, went = bed.now, bed.let_out(her, way)
+        ctx.check(went and her.n is None and her.rec["mind"]["emotions"]["fear"] >= 0.89, "%s: she is out of it, her record untouched" % way)
+        ctx.check(list(bed.dev["proc"].get("owed") or {}) == [her.nid], "... what that hour took off her fear is kept under her name (%s)" % (bed.dev["proc"].get("owed"),))
+        bed.come(her)
+        f0 = her.feel("fear")
+        k.work(bed.H, bed.hive, bed.dev, 1.0, t0)
+        ctx.near("... and hers when she is back, wherever she is", f0 - her.feel("fear"), 0.15 * 0.9)
+        ctx.near("... her ease of mind too", 0.8 - her.n.mind.stress, 0.10 * 0.9)
+        k.work(bed.H, bed.hive, bed.dev, 1.0, t0)
+        ctx.check(abs(f0 - her.feel("fear") - 0.15 * 0.9) < 1e-6 and "owed" not in bed.dev["proc"], "... once")
+    pr = {}
+    for i in range(DC.OWED_MAX + 5):
+        k._owe(pr, "w%d" % i, 1.0, 0.0)
+    ctx.check(len(pr["owed"]) == DC.OWED_MAX and "w0" not in pr["owed"], "it remembers the last %d so" % DC.OWED_MAX)
+    ctx.near("time wears it off again", DC.owed_left([1.0, 0.0], 2 * GH), 1.0 - 2 * DC.DUE_WEAR)
+    k._settle(bed.H, pr, 100 * GH)
+    ctx.check("owed" not in pr, "... all of it, and it is forgotten")
+
+    # ---- what it makes and where it goes: the calm on its tile is the ledger's own; the reed on its tile is the one in its tray
+    bed = ctx.bed(mind=False)
+    k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check(bed.dev["st"]["calm"] == 0 and bed.dev["st"]["reed"] == 0, "nobody there: no calm goes down its trunk, no reed stands in its throat")
+    her = bed.put("rested", fear=0.9)
+    _kin_voice(bed, her)
+    bed.run(10)
+    ctx.near("she sits there: the calm the hive's ledger counts goes down it", bed.dev["st"]["calm"] * ctx.field("makes")["calm"],
+             DC.ECO.made(bed.H, bed.hive, bed.dev, "calm", 1.0))
+    ctx.check(bed.dev["st"]["calm"] > 0.5 and bed.dev["st"]["reed"] == 1, "... and the kept reed stands in its throat")
+    bed.act("reed")
+    ctx.check(bed.dev["st"]["reed"] == 0, "... until it is taken")
+    her.pin(blood_loss=0.375)
+    bed.run(3)
+    ctx.check(bed.dev["st"]["calm"] == 0, "her body failing, nothing more goes down it")
+
     # ---- her body failing: it draws back, and every reading says so
     bed = ctx.bed(mind=False)
     her = bed.put("rested", fear=0.9)
@@ -292,6 +333,21 @@ def checks(ctx):
         k.bg(bed.H, bed.hive, bed.dev, 0, her.nid, her.sm, 1.0, bed.now)
         bed.run(8)
         ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["proc"]["s"]["nid"] == her.nid, "a record of %.24r heals: she sits beside it as before" % (bad,))
+
+    good = {"asked": True, "knew": False, "lean": 0.0, "turn": 0.0, "cf": 0.0, "sil": False, "song": 0.0}
+    for bad in ({"song": "q"}, {"lean": "x", "turn": None}, {"cf": 1e9}, {"cf": float("nan"), "sil": 3}, {"nid": 7}):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", fear=0.9)
+        her.n.mind.stress = 0.8
+        bed.dev["proc"] = {"s": dict(good, nid=her.nid, **{q: v for q, v in bad.items() if q != "nid"})}
+        bed.dev["proc"]["s"].update(bad)
+        bed.dev["proc"]["owed"] = {"w9": "x", "w8": [float("inf"), None]}
+        _tick(bed, her, 1.0)
+        k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+        s = bed.dev["proc"]["s"]
+        ctx.check(s["nid"] == her.nid and all(isinstance(s[q], float) for q in ("lean", "turn", "cf", "song")),
+                  "a sitting with %s in it heals at the next beat" % (bad,))
+        ctx.check(0.9 - her.feel("fear") <= DC.FEAR_H * DC.DUE_MAX + 0.01, "... and never pays more than a sitting can leave (fear %.2f)" % her.feel("fear"))
 
     # ---- one reed, one voice
     for bank in (3.0, 0.0):

@@ -14,11 +14,13 @@ long hand out over hers and hums - in the voice of somebody she loves, when the 
 It never grips.  One rule serves tick, bg, exit_t and exposure: comfort() and hush_h(), over acts() - what the machine really
 does to her now: nothing while her body fails (the vital floor's ease) or once her time is over; it then draws back and is
 silent.  Out of the world her fear cannot be reached: what an hour there took off it is added up in the sitting (`cf`) and hers
-the moment she is back (catch_up, or her first second).  What the player eases (a plain hum,
+the moment she is back (catch_up, or her first second); let out or moved on out there, it is kept under her name (`owed`) and
+hers wherever she is next seen, less what the time since has worn away.  What the player eases (a plain hum,
 silence, the hand lifted, the call turned down, the reeds tuned to a song of hers) never makes it hold her longer: her end is
 first lowered to the finish the hive would have had (keep_ends, audit F4); the hive's own hand puts it all back once she has
 left (attune).  dev["proc"]: plain silent lifted (bool), song (0..1, how true the player tuned the reeds), hum (st.hum before
-rounding), vo (whose voice), reed_of (whose voice the reed in the tray is), s (this sitting), eased, eased_t, off_t, reed_t."""
+rounding), vo (whose voice), reed_of (whose voice the reed in the tray is), s (this sitting), owed ({nid: [comfort hours, since]}), eased, eased_t, off_t,
+reed_t.  The tile's st.calm is the calm it sends down its trunk into the deck, as a share of the row's; st.reed the reed in its tray."""
 import math
 
 from ..core import errors
@@ -44,6 +46,7 @@ FEAR_DONE = ROW["exit"][0][0][0][2]                # ... and the fear at which t
 STRESS_H = 0.10
 HUSH_H = ROW["med"]["hush"]["in"]                  # == panel_math.CONSOLER_HUSH
 CALLS_H = ROW["med"]["calls"]["in"]
+CALM_H = ROW["makes"]["calm"]
 CALL = "ward"                                      # the call under the hum: the bell that means "back to your niche"
 CAP_H = ROW["session"]["cap_h"]
 TURN_BG = ROW["mind"]["bg"]["turn"]
@@ -56,6 +59,9 @@ REED_BACK_H = 6.0                                  # game hours before another r
 SONG_MIN = 0.35                                    # reeds set worse than this only whistle
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 FLAGS = ("plain", "silent", "lifted")
+DUE_MAX = CAP_H * (1.0 + SONG_K)                    # the most comfort (its full hours) one sitting can leave due to her
+DUE_WEAR = 0.25                                    # ... and what each game hour away from it wears off that again
+OWED_MAX = 12                                      # women remembered so
 SITTING = {"nid", "asked", "knew", "lean", "turn", "cf", "sil", "song"}
 REL_WORDS = ("mother", "father", "sister", "brother", "daughter", "son", "wife", "husband", "aunt", "uncle", "cousin",
              "grandmother", "grandfather", "niece", "nephew", "spouse")
@@ -105,9 +111,23 @@ def heal(dev):
     vo = p.get("vo")
     if vo is not None and not (isinstance(vo, dict) and all(isinstance(vo.get(k), str) for k in ("of", "name", "rel"))):
         p["vo"] = None
-    if not isinstance(p.get("s"), dict) or not SITTING <= set(p["s"]):
+    s = p.get("s")
+    if not isinstance(s, dict) or not SITTING <= set(s) or not isinstance(s["nid"], str):
         p.pop("s", None)
+    else:                                               # (its numbers numbers, its marks marks)
+        for k in ("lean", "turn"):
+            s[k] = max(0.0, f_(s[k]))
+        s["song"], s["cf"] = clamp(f_(s["song"])), clamp(f_(s["cf"]), 0.0, DUE_MAX)
+        for k in ("asked", "knew", "sil"):
+            s[k] = s[k] is True
     return p
+
+
+def owed_left(o, now):
+    """The comfort hours still due from a line of proc["owed"], [hours, since when]; 0 for anything else."""
+    if not isinstance(o, (list, tuple)) or len(o) != 2:
+        return 0.0
+    return max(0.0, clamp(f_(o[0]), 0.0, DUE_MAX) - DUE_WEAR * max(0.0, now - f_(o[1])) / GH)
 
 
 def comfort(dev, turn):
@@ -236,7 +256,7 @@ class Consoler(Kind):
         return [cx - dz * x - dx * z, ay + 0.9, cz + dx * x - dz * z], yaw_of(dev.get("f", 0))
 
     def st0(self, dev):
-        return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0, "jam": 0}
+        return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0, "jam": 0, "calm": 0, "reed": 0}
 
     # ------------------------------------------------------------------------------------------- a sitting
     def _sit(self, H, hive, dev, nid, n):
@@ -307,6 +327,30 @@ class Consoler(Kind):
         """What it took off her while she was out of the world, hers now."""
         k, s["cf"] = max(0.0, f_(s.get("cf"))), 0.0
         self._soothe(n, k)
+
+    @staticmethod
+    def _owe(pr, nid, k, now):
+        """She is let out or moved on while nobody sees her: her record holds her mind as it was when she was last in the
+        world, and no hook of a release may write it.  What those hours took off her fear is kept here under her name."""
+        old = pr.get("owed") if isinstance(pr.get("owed"), dict) else {}
+        k = min(DUE_MAX, k + owed_left(old.pop(nid, None), now))
+        if k > 0.0:
+            old[nid] = [round(k, 4), round(now, 1)]
+        while len(old) > OWED_MAX:
+            old.pop(next(iter(old)))
+        pr["owed"] = old
+
+    def _settle(self, H, pr, now):
+        """... and hers the moment she is in the world again, wherever that is."""
+        owed = pr.get("owed")
+        for nid in list(owed) if isinstance(owed, dict) else ():
+            k, n = owed_left(owed[nid], now), H.s.npcs.active.get(nid)
+            if n is not None:
+                self._soothe(n, k)
+            if n is not None or k <= 0.0:
+                del owed[nid]
+        if not owed or not isinstance(owed, dict):
+            pr.pop("owed", None)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         super().catch_up(H, hive, dev, slot, n, ah, dtc, now)      # (her med: the background ran on the mirror's)
@@ -409,11 +453,13 @@ class Consoler(Kind):
 
     @staticmethod
     def _withdraw(dev):
-        dev["st"].update(hum=0.0, hand=0, vc=0)
+        dev["st"].update(hum=0.0, hand=0, vc=0, calm=0.0)
 
     def work(self, H, hive, dev, dtc, now):
         """The effigy itself, sat with or not: the hum follows what it should be; the hive's service, unseen."""
         st, pr = dev.setdefault("st", {}), heal(dev)
+        if "owed" in pr:
+            self._settle(H, pr, now)
         nid = next((o for o in (dev.get("occ") or ()) if o), None)
         n = H.s.npcs.active.get(nid) if nid else None
         runs = ECO.running(dev)
@@ -431,6 +477,9 @@ class Consoler(Kind):
         st["hum"] = want                                    # (the browser lets it swell and sink)
         if idle:
             self._withdraw(dev)
+        # what it makes: calm, down its trunk into the deck (as the hive's own ledger counts it); and the reed in its throat
+        st["calm"] = clamp(ECO.made(H, hive, dev, "calm", 1.0) / CALM_H) if nid and runs and not idle else 0.0
+        st["reed"] = 1 if f_((dev.get("tray") or {}).get("voices")) >= 1.0 else 0
         if "clue" not in st:                                # (the stops of its reeds stand right before anyone opens a panel)
             P.ensure_clues(H, hive, dev)
         # a stop or a pithed throat, and what the player eased: a Wright's hand, unseen after a while
@@ -451,9 +500,14 @@ class Consoler(Kind):
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         pr = heal(dev)
-        pr.pop("s", None)
+        s = pr.pop("s", None)
+        if s and s["nid"] == nid and s["cf"] > 0.0 and how != "death":
+            if n is not None:
+                self._soothe(n, s["cf"])
+            else:
+                self._owe(pr, nid, s["cf"], H.now())
         pr["vo"] = None
-        dev["st"].update(hand=0, vc=0, hum=min(0.1, f_(dev["st"].get("hum"))))
+        dev["st"].update(hand=0, vc=0, calm=0.0, hum=min(0.1, f_(dev["st"].get("hum"))))
         pr["eased"] = self.is_eased(dev)
 
     # ------------------------------------------------------------------------------------------- the hive's own hand
@@ -668,7 +722,7 @@ class Consoler(Kind):
     def do_reed(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev)
         heal(dev)["reed_t"] = round(H.now(), 1)
-        dev["st"]["vc"] = 0
+        dev["st"]["vc"] = dev["st"]["reed"] = 0
 
     def _changed(self, H, hive, dev):
         dev["st"]["vc"] = 1 if dev["st"].get("vc") and not any(proc_of(dev).get(k) for k in ("plain", "silent", "song")) else 0
