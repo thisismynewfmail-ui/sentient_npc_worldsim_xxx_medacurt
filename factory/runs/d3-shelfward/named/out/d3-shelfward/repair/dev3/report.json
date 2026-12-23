@@ -1,0 +1,631 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:02:12.629Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "shelfward": {
+   "label": "Shelf Ward",
+   "live": true,
+   "kind": "shelfward",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 4,
+    "tris": 8000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 40,
+    "any": 80,
+    "free": 80,
+    "imp": 140,
+    "crowd": 14
+   },
+   "cells": [
+    {
+     "label": "shelfward occupied - day",
+     "bad": false
+    },
+    {
+     "label": "shelfward occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "shelfward occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "shelfward empty - night",
+     "bad": false
+    },
+    {
+     "label": "shelfward working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "shelfward stand-ins at night (10/10 figures)",
+     "bad": false
+    },
+    {
+     "label": "shelfward occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "shelfward occupied - 70 m (tier 1, 4 beacons)",
+     "bad": false
+    },
+    {
+     "label": "shelfward close look - day",
+     "bad": false
+    },
+    {
+     "label": "shelfward close look - night",
+     "bad": false
+    },
+    {
+     "label": "shelfward hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "shelfward a chore: wright, water (pour)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "shelfward_p0",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p1",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p2",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p3",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p4",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p5",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p6",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p7",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p8",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "shelfward_p9",
+     "k": "shelfward",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1399,
+    "hue": 120,
+    "n": 27504,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 10,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 10
+   },
+   "near": {
+    "draws": 8,
+    "tris": 7996,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 8,
+     "tris": 7996
+    }
+   },
+   "staticVerts": 4792,
+   "farVerts": 1198,
+   "far": {
+    "draws": 4,
+    "tris": 1780,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 1780
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "water",
+    "style": "pour",
+    "prop": "canister",
+    "chorePose": true,
+    "tendT": {
+     "style": "pour",
+     "fwd": 0.6,
+     "up": 1.4
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 369.9,
+    "withKg": true
+   },
+   "mergeMs": 353.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 6 draws <= 7, 7996 tris <= 8000 (alone: 6 draws, 2008 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 1780 <= 40 % of near 7996"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4792 <= 20000, far 1198 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 13.99 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 120 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 10 crowd figures for 10 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 369.9 ms (with its geometry merge); merges 353.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {
+  "shelfward": {
+   "kind": "shelfward",
+   "near": {
+    "calls": 31,
+    "tris": 27820,
+    "batched": true
+   },
+   "far": {
+    "calls": 42,
+    "tris": 29376,
+    "batched": true
+   },
+   "own": {
+    "near": {
+     "draws": 6,
+     "tris": 2008,
+     "batched": true,
+     "batchTris": 5988,
+     "tier": 0,
+     "gpu": {
+      "draws": 6,
+      "tris": 2008
+     }
+    },
+    "far": {
+     "draws": 2,
+     "tris": 520,
+     "batched": true,
+     "batchTris": 1260,
+     "tier": 1,
+     "gpu": {
+      "draws": 2,
+      "tris": 520
+     }
+    }
+   }
+  }
+ },
+ "panels": {
+  "shelfward": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.out"
+   },
+   "lock": {
+    "ok": true,
+    "pv": 2,
+    "state": "lock",
+    "widget": "lk.grille",
+    "set": "0/0"
+   },
+   "hold": {
+    "ok": false,
+    "pv": 2,
+    "state": "hold",
+    "why": "no hold-to-confirm verb in this panel"
+   }
+  }
+ },
+ "fx": [
+  {
+   "fx": "hollow_arc",
+   "kind": "ignition",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_peal",
+   "kind": "carillon",
+   "device": true,
+   "peak": 1.6,
+   "changed": 0.0003,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_haze",
+   "kind": "censer",
+   "device": true,
+   "peak": 30,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_startle",
+   "kind": "carousel",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_capsule",
+   "kind": null,
+   "device": null,
+   "peak": 4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_bobbin",
+   "kind": "spinneret",
+   "device": true,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_flask",
+   "kind": "orrery",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_heart",
+   "kind": "inmost",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_strike",
+   "kind": "lung",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_scream",
+   "kind": "ganglion",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_seen",
+   "kind": "vigil",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_missing",
+   "kind": "tally",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_vent",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0.0112,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_jam",
+   "kind": "stepmill",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0002,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_grow",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_gem",
+   "kind": "frame",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0007,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_chord",
+   "kind": "organ",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0.0016,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_crack",
+   "kind": "cocoon",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0033,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_pulse",
+   "kind": "loom",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0006,
+   "baseline": 0.0006,
+   "drawn": false,
+   "error": null
+  }
+ ],
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.089,
+  "updateP95": 0.2,
+  "frameMs": 0.092,
+  "crowdFigures": 10,
+  "draws": 10,
+  "tris": 20248,
+  "programs": 46
+ },
+ "layouts": {
+  "shelfward.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "shelfward occupied - day",
+    "shelfward occupied - hive night",
+    "shelfward occupied - night, another side",
+    "shelfward empty - night",
+    "shelfward working state, close (demo.st2)",
+    "shelfward stand-ins at night (10/10 figures)",
+    "shelfward occupied - 30 m (tier 0)",
+    "shelfward occupied - 70 m (tier 1, 4 beacons)",
+    "shelfward close look - day",
+    "shelfward close look - night",
+    "shelfward hive power failing (pw 0.1)",
+    "shelfward a chore: wright, water (pour)"
+   ]
+  },
+  "rows_shelfward.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "shelfward row down the row from 4 m: 31 draws, 28k tris (batched)",
+    "shelfward row from 40 m: 42 draws, 29k tris (batched)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  },
+  "fx.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "hollow_arc at ignition @0.6 s - nothing drawn",
+    "hollow_peal at carillon @1.6 s - nothing drawn",
+    "hollow_haze at censer @30 s - nothing drawn",
+    "hollow_startle at carousel @0.4 s - nothing drawn",
+    "hollow_capsule @4 s - nothing drawn",
+    "hollow_bobbin at spinneret @0.8 s - nothing drawn",
+    "hollow_flask at orrery @0.6 s - nothing drawn",
+    "hollow_heart at inmost @0.4 s - nothing drawn",
+    "hollow_strike at lung @0.5 s - nothing drawn",
+    "hollow_scream at ganglion @0.5 s - nothing drawn",
+    "hollow_seen at vigil @0.6 s - nothing drawn",
+    "hollow_missing at tally @0.6 s - nothing drawn",
+    "hollow_vent @0.8 s",
+    "hollow_jam at stepmill @0.5 s - nothing drawn",
+    "hollow_grow @0.8 s - nothing drawn",
+    "hollow_gem at frame @0.5 s",
+    "hollow_chord at organ @0.6 s",
+    "hollow_crack at cocoon @0.4 s",
+    "hollow_pulse at loom @0.4 s - nothing drawn"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 55,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 19
+ }
+}

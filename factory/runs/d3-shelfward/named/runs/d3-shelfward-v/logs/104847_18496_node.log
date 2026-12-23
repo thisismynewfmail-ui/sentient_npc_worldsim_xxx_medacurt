@@ -1,0 +1,9 @@
+# hrun d3-shelfward-v browser 900 :: node tools/hollow_people_gallery.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward-v/client/ppl --only holds,standins
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-shelfward-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-shelfward-client  queued 2026-12-23T10:48:47+00:00
+# start 2026-12-23T10:48:47+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward-v/client/ppl
+poses: 31 registered (carousel shelfward lavage drover consoler mimic lexicon ignition lung orrery spinneret thorn bellows bloom orchard arbour healer inmost lattice murmur galvanic stepmill galley yoke palate somnarium mindseye mirrorhands throatway vigil ganglion); kinds seating someone: 40
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward-v/client/ppl/hollow_holds.png  (146 rows)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward-v/client/ppl/hollow_standins.png  (40 kinds)
+browser console clean
+# rc=0  108s (after 0s in the queue)

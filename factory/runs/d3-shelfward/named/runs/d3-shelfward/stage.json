@@ -1,0 +1,36 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-shelfward",
+   "title": "WP-D3.3 `shelfward` - Shelf Ward Tier",
+   "device": "shelfward",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d3-shelfward",
+ "run": "wf_6a73ffb2-664",
+ "started": "2026-12-23T12:43:30.097Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "adf61e33f27cdb4c1",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-shelfward",
+ "head": "3c00103dcf75f56c1d1237902ea966149636d285",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:04Z"
+}
