@@ -49,3 +49,5 @@
 - **panel.py `CHIPS_MAX` = 12**: a `pick` with more choices silently refuses the rest, also when each has its own button. Any kind with such a verb is hit; `ArgSpec.num` is the way round it.
 - **test_hollow_controls_fuzz.py**: S4 calls `economy._fail`, which does not exist; I-CARE counts a fixture without care verbs as a failure.
 - **hollow_devices_gallery.mjs**: panel_carillon_seq.png shows the 'Still ringing' strip blank though the server sends its values.
+
+**NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).

@@ -27,3 +27,5 @@ Closed at 593e81e. Not run: kind --world (no such option), floor2 (absent), pane
 - [x] 19 findings confirmed, 18 fixed, S5 handed on
 - [x] checks and mutations, gates, gallery read, documents
 - [ ] kind --world: no such option
+
+**NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
