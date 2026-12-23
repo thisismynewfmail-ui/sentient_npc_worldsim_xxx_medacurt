@@ -1,0 +1,3 @@
+SKIP (not there yet) tests/test_hollow_castes2.py
+SKIP (not there yet) tests/test_hollow_floor2.py
+SKIP (not there yet) tests/test_hollow_factory_world.py
