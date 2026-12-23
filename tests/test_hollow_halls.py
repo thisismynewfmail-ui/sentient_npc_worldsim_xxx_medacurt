@@ -18,7 +18,8 @@ halls' part of any checkout over them on the real hub and holds it against:
   (f) everything given back once the hive is far, and by dispose().
 
 The judge is judged first: a small thing planted in every kind of kept place is found, and things where they may stand are let be.
-Without a halls.js only the data and the judge are tested.  And the hall sheet tool and its dump write nothing into a repository.
+Without a halls.js the data, the judge and the hub's other parts, (c) and (e), are tested.  And the hall sheet tool and its dump
+write nothing into a repository.
 
     python tests/test_hollow_halls.py [--plans small,medium,large] [--web <web folder>]
     python tests/test_hollow_halls.py --data <folder outside the repository> [--size medium --doctrine harvest --seed 1234 --rot 0]
@@ -272,7 +273,7 @@ def main(argv=None):
             if res:
                 judge_self(res)
             if not built:
-                print("skip (a)-(d) and (f): no web/js/hollow/halls.js in this checkout")
+                print("skip (a), (b), (d) and (f): no web/js/hollow/halls.js in this checkout")
             elif res:
                 for p in res["plans"]:
                     judge_halls(p)
@@ -280,8 +281,10 @@ def main(argv=None):
                 if more:
                     judge_halls(more["plans"][0], low=True)
                     judge_junk(more["junk"])
-            more = run_judge(node, dirs[:1], a.web, ["--do", "light", "--light-only"])
+            more = run_judge(node, dirs[:1], a.web, ["--do", "light" if built else "light,junk", "--light-only"])
             if more:
+                if not built:                        # (what the hub's other parts make of them)
+                    judge_junk(more["junk"])
                 judge_light(more.get("light"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

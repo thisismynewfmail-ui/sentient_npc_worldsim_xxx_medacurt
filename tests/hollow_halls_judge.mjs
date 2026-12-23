@@ -350,213 +350,377 @@ export function intrusions(K, meshes, o = {}) {
 
 // ------------------------------------------------------------------------------------------------- the frame round it
 // where the eye stands to see a hall whole: each corner of the room and the middle of each side, at eye height, looking at the far middle
+const ROOMS = ['hall', 'landing', 'quarters', 'mezzanine', 'throat', 'shaft', 'yard', 'stair'];
 export function camerasOf(P) {
   const L = [];
   for (const h of P.halls) {
-    if (!['hall', 'landing', 'quarters', 'mezzanine', 'throat', 'shaft', 'yard', 'stair'].includes(h.kind)) continue;
-    const b = h.box, f = b[1] + EYE, cx = (b[0] + b[3] + 1) / 2, cz = (b[2] + b[5] + 1) / 2, inx = Math.min(1.4, (b[3] - b[0] + 1) / 3), inz = Math.min(1.4, (b[5] - b[2] + 1) / 3);
+    if (!ROOMS.includes(h.kind)) continue;
+    const b = h.box, f = b[1] + EYE, [cx, , cz] = middle(h);
+    const inx = Math.min(1.4, (b[3] - b[0] + 1) / 3), inz = Math.min(1.4, (b[5] - b[2] + 1) / 3);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const x = sx < 0 ? b[0] + inx : sx > 0 ? b[3] + 1 - inx : cx, z = sz < 0 ? b[2] + inz : sz > 0 ? b[5] + 1 - inz : cz;
-      L.push({ hall: h.id, deck: h.deck, pos: [x, f, z], look: [cx + (cx - x) * 0.8 + (sx === 0 && sz === 0 ? 1 : 0), f + 0.4, cz + (cz - z) * 0.8] });
+      L.push({ hall: h.id, deck: h.deck, pos: [x, f, z], look: [cx + (cx - x) * 0.8, f + 0.4, cz + (cz - z) * 0.8] });
     }
   }
   return L;
 }
+const middle = (h) => [(h.box[0] + h.box[3] + 1) / 2, h.box[1] + EYE, (h.box[2] + h.box[5] + 1) / 2];
 const aim = (cam, c) => { cam.position.set(...c.pos); cam.lookAt(...c.look); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); };
+// a game with the hub and the part on it, the plan told
+function begin(M, D, o, msg = D.meta.plan, chunks = D.chunks) {
+  const S = { game: makeGame(M, D, chunks) };
+  Object.assign(S, makePart(M, S.game, o));
+  S.hub.onMsg(msg);
+  if (o.halls && S.part && S.part.only !== undefined) S.part.only = o.halls;
+  return S;
+}
 // one frame of the part alone (the deck culling before it, as the device manager does)
 const step = (S, dt) => { S.hub.decks.update(S.game.camera); S.part.update(dt, S.game.camera); };
+// one frame of the whole hub, the part's own when the hub does not know it
+const frame = (S, dt) => { S.hub.update(dt, S.game.camera); if (!S.hooked) S.part.update(dt, S.game.camera); };
+// (halls_great.js and the like come by an import of their own: a few frames and turns of the loop let them in)
+async function letIn(S, cam) {
+  aim(S.game.camera, cam);
+  for (let i = 0; i < 8; i++) { step(S, 1 / 60); await new Promise((r) => setTimeout(r, 15)); }
+}
+// what is said on the console while f runs
+async function hearing(said, f, most = 40) {
+  const { warn, error } = console;
+  console.warn = console.error = (...a) => {
+    const t = a.map((q) => (q && q.stack ? String(q.stack) : String(q))).join(' ').slice(0, 700);
+    if (said.length < most && !said.includes(t)) said.push(t);
+  };
+  try { return await f(); } finally { console.warn = warn; console.error = error; }
+}
+
 function inView(M, group, cam) {
-  const { THREE } = M, fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), o = { draws: 0, tris: 0, verts: 0 };
+  const { THREE } = M, m4 = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const fr = new THREE.Frustum().setFromProjectionMatrix(m4), o = { draws: 0, tris: 0, verts: 0 };
   group.traverseVisible((m) => {
     if (!m.isMesh && !m.isPoints && !m.isLine) return;
-    const g = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!g || !n || (m.material && m.material.visible === false)) return;
+    const g = m.geometry, n = m.isInstancedMesh ? m.count : 1;
+    if (!g || !n || (m.material && m.material.visible === false)) return;
     if (m.frustumCulled && !fr.intersectsObject(m)) return;
     const c = g.index ? g.index.count : g.attributes.position.count, k = Math.min(c, fin(g.drawRange.count) ? g.drawRange.count : c);
-    o.draws++; if (m.isMesh) o.tris += k / 3 * n; o.verts += g.attributes.position.count;
+    o.draws++;
+    if (m.isMesh) o.tris += k / 3 * n;
+    o.verts += g.attributes.position.count;
   });
   for (const k in o) o[k] = Math.round(o[k]);
   return o;
 }
 // the program forms (what makes three compile one): the devices' own (bmat.js warms them all) and those of these meshes no device has
 function programs(M, S, meshes) {
-  const src = new Map(), id = (t) => { if (!src.has(t)) src.set(t, src.size); return src.get(t); }, mat = S.hub.devices && S.hub.devices.S && S.hub.devices.S.m; if (!mat || !M.bmat.warmScene) return null;
-  const key = (x, m) => [id(m.vertexShader), id(m.fragmentShader), JSON.stringify(m.defines || {}), !!x.isInstancedMesh, !!(x.isInstancedMesh && x.instanceColor), !!m.vertexColors, !!(m.vertexColors && x.geometry.attributes.color && x.geometry.attributes.color.itemSize === 4),
-    m.side, m.transparent === false && m.blending === M.THREE.NormalBlending, !!m.premultipliedAlpha, !!x.isPoints, String(m.customProgramCacheKey ? m.customProgramCacheKey() : '')].join('|');
-  const own = new Set(), fresh = new Map(); M.bmat.warmScene(mat).scene.traverse((x) => { if (x.material) own.add(key(x, x.material)); });
-  for (const x of meshes) for (const m of Array.isArray(x.material) ? x.material : [x.material]) { if (!m) continue; const k = key(x, m); if (!own.has(k) && !fresh.has(k)) fresh.set(k, `${x.name || x.type}${x.isInstancedMesh ? (x.instanceColor ? ' (instanced, a colour each)' : ' (instanced)') : ''}`); }
+  const mat = S.hub.devices && S.hub.devices.S && S.hub.devices.S.m;
+  if (!mat || !M.bmat.warmScene) return null;
+  const src = new Map(), id = (t) => { if (!src.has(t)) src.set(t, src.size); return src.get(t); };
+  const alphas = (x) => { const c = x.geometry && x.geometry.attributes.color; return !!(c && c.itemSize === 4); };
+  const key = (x, m) => [
+    id(m.vertexShader), id(m.fragmentShader), JSON.stringify(m.defines || {}), m.customProgramCacheKey ? m.customProgramCacheKey() : '',
+    !!x.isInstancedMesh, !!(x.isInstancedMesh && x.instanceColor), !!x.isPoints, !!m.vertexColors, !!m.vertexColors && alphas(x),
+    m.side, m.transparent === false && m.blending === M.THREE.NormalBlending, !!m.premultipliedAlpha].join('|');
+  const own = new Set(), fresh = new Map();
+  M.bmat.warmScene(mat).scene.traverse((x) => { if (x.material) own.add(key(x, x.material)); });
+  for (const x of meshes) for (const m of [x.material].flat()) {
+    const k = m && key(x, m);
+    if (!m || own.has(k) || fresh.has(k)) continue;
+    fresh.set(k, (x.name || x.type) + (!x.isInstancedMesh ? '' : x.instanceColor ? ' (instanced, a colour each)' : ' (instanced)'));
+  }
   return { devices: own.size, fresh: [...fresh.values()], all: own.size + fresh.size, limit: 32 };
 }
+
 // a frame of one part of the hub, standing still and walking up and down: what it makes on the heap (nothing), what it costs. The
 // walk is measured without the part too (the camera's and the deck culling's own share)
-function frameOf(M, S, part, c) {
-  const cam = S.game.camera, build = () => { if (typeof part.buildNow === 'function') part.buildNow(); }, young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
+function frameOf(S, part, c) {
+  const cam = S.game.camera, dx = (c.look[0] - c.pos[0]) / 200, dz = (c.look[2] - c.pos[2]) / 200;
+  const build = () => { if (typeof part.buildNow === 'function') part.buildNow(); };
+  const young = () => v8.getHeapSpaceStatistics().find((s) => s.space_name === 'new_space').space_used_size;
   const cost = (round) => {
-    const t = performance.now(); let n = 0, best = Infinity, ms = Infinity; while (n < 4000 && performance.now() - t < 3000) { round(); n++; }
-    for (let tries = 0; tries < 12; tries++) { gc(); const a = young(), q = performance.now(); for (let i = 0; i < 500; i++) round(); const e = performance.now(), b = young(); if (b >= a) best = Math.min(best, (b - a) / 500); ms = Math.min(ms, (e - q) / 500); }
-    return { bytes: best, ms };
+    const until = performance.now() + 3000;
+    for (let n = 0; n < 4000 && performance.now() < until; n++) round();     // (the code warm)
+    let bytes = Infinity, ms = Infinity;
+    for (let tries = 0; tries < 12; tries++) {
+      gc();
+      const a = young(), t = performance.now();
+      for (let i = 0; i < 500; i++) round();
+      const e = performance.now(), b = young();
+      if (b >= a) bytes = Math.min(bytes, (b - a) / 500);
+      ms = Math.min(ms, (e - t) / 500);
+    }
+    return { bytes, ms };
   };
   aim(cam, c); S.hub.decks.update(cam); build();
   for (let i = 0; i < 3000 && part._gen; i++) part.update(1 / 60, cam);      // (what is still being laid out, first)
-  const stand = () => part.update(1 / 60, cam), still = cost(stand), dx = (c.look[0] - c.pos[0]) / 200, dz = (c.look[2] - c.pos[2]) / 200; let i = 0, d = 1;
-  for (const k of [0.25, 0.5, 0.75, 1]) { aim(cam, { pos: [c.pos[0] + dx * 60 * k, c.pos[1], c.pos[2] + dz * 60 * k], look: c.look }); S.hub.decks.update(cam); build(); }
+  const stand = () => part.update(1 / 60, cam), still = cost(stand), who = still.bytes > 16 ? makers(stand, 4000) : [];
+  for (const k of [15, 30, 45, 60]) { aim(cam, { pos: [c.pos[0] + dx * k, c.pos[1], c.pos[2] + dz * k], look: c.look }); S.hub.decks.update(cam); build(); }
   aim(cam, c);
-  const walk = () => { if (++i > 60) { i = 1; d = -d; } cam.position.x += dx * d; cam.position.z += dz * d; cam.updateMatrixWorld(); S.hub.decks.update(cam); };
-  const who = still.bytes > 16 ? makers(stand, 4000) : [], bare = cost(walk), with1 = cost(() => { walk(); part.update(1 / 60, cam); }), n1 = (v) => (fin(v) ? +Math.max(0, v).toFixed(1) : null);
-  return { bytes: n1(still.bytes), ms: +still.ms.toFixed(4), ...(who.length ? { who } : {}), walking: { bytes: n1(with1.bytes - bare.bytes), ms: +Math.max(0, with1.ms - bare.ms).toFixed(4), culling: n1(bare.bytes) } };
+  let i = 0, d = 1;
+  const walk = () => {
+    if (++i > 60) { i = 1; d = -d; }
+    cam.position.x += dx * d; cam.position.z += dz * d;
+    cam.updateMatrixWorld(); S.hub.decks.update(cam);
+  };
+  const bare = cost(walk), with1 = cost(() => { walk(); part.update(1 / 60, cam); });
+  const some = (v) => (fin(v) ? +Math.max(0, v).toFixed(1) : null);
+  return { bytes: some(still.bytes), ms: +still.ms.toFixed(4), ...(who.length ? { who } : {}),
+    walking: { bytes: some(with1.bytes - bare.bytes), ms: +Math.max(0, with1.ms - bare.ms).toFixed(4), culling: some(bare.bytes) } };
 }
-const deckOfHall = (P, id) => { const h = P.halls.find((q) => q.id === id); return h ? h.deck : -1; };
+// the milliseconds of work a frame takes while everything near the camera is built, a slice a frame
+function slices(S) {
+  const ms = [];
+  for (let i = 0; i < 6000; i++) {
+    const a = performance.now(), b = worked();
+    step(S, 1 / 60);
+    ms.push(Math.min(performance.now() - a, worked() - b));
+    if (!S.part.job && i > 240) break;
+  }
+  while (ms.length > 1 && ms[ms.length - 1] < 0.5) ms.pop();                 // (the frames after the last piece)
+  const s = ms.slice().sort((a, b) => a - b), at = (f) => +s[Math.min(s.length - 1, Math.floor(s.length * f))].toFixed(2);
+  return { frames: ms.length, p50: at(0.5), p90: at(0.9), p99: at(0.99), most: at(1) };
+}
+// how much each hall and each deck holds: draws and triangles of all its meshes, vertices in memory
+function holds(K, P, meshes) {
+  const halls = {}, perDeck = [0, 0, 0, 0], did = new Set();
+  for (const m of meshes) {
+    const g = m.geometry, n = g.attributes.position ? g.attributes.position.count : 0, id = hallOf(K, m, [0, 0, 0]);
+    const h = (halls[id] = halls[id] || { draws: 0, verts: 0, tris: 0 }), room = P.halls.find((q) => q.id === id);
+    h.draws++;
+    h.tris += Math.round((g.index ? g.index.count : n) / 3 * (m.isInstancedMesh ? m.count : 1));
+    if (did.has(g)) continue;
+    did.add(g);
+    h.verts += n;
+    if (room) perDeck[room.deck] += n;
+  }
+  return { halls, perDeck };
+}
+// the hive left far behind: nothing kept; come back to: built again; the part gone: nothing left of it anywhere
+function freed(S, P, cam, born, gone) {
+  const listeners = [S.game.world.listeners.length];
+  aim(S.game.camera, { pos: [P.ext[0] - 3000, P.surf + 2, P.ext[1] - 3000], look: [0, P.surf, 0] });
+  for (let i = 0; i < 1800; i++) step(S, 1 / 20);
+  const kept = meshesOf(S.part.group).filter((m) => born.has(m.geometry)).length, undisposed = [...born].filter((g) => !gone.has(g)).length;
+  aim(S.game.camera, cam); S.part.buildNow(); step(S, 1 / 60);
+  const again = meshesOf(S.part.group), group = S.part.group, left = new Set(again.map((m) => m.geometry));
+  for (const g of [...left]) g.addEventListener('dispose', () => left.delete(g));
+  S.part.dispose();
+  listeners.push(S.game.world.listeners.length);
+  return { made: born.size, kept, undisposed, again: again.length, afterDispose: left.size, inScene: !!group.parent, listeners };
+}
 
 async function judge(M, D, o) {
   const out = { plan: `${D.meta.size} ${D.meta.doctrine} ${D.meta.seed} rot ${D.meta.hive.rot}`, warns: [] };
-  const warn = console.warn, error = console.error;
-  console.warn = console.error = (...a) => { if (out.warns.length < 12) out.warns.push(a.map((q) => (q && q.stack ? String(q.stack).slice(0, 700) : String(q))).join(' ').slice(0, 900)); };
-  try {
-    const t0 = performance.now(), K = new Keep(M, D); out.keep = { ...K.count, ms: Math.round(performance.now() - t0) };
-    if (!o.cls && !M.halls) { const g = makeGame(M, D); const T = { game: g }; Object.assign(T, makePart(M, g)); if (!T.part) {
+  await hearing(out.warns, async () => {
+    const t0 = performance.now(), K = new Keep(M, D);
+    out.keep = { ...K.count, ms: Math.round(performance.now() - t0) };
+    const S = begin(M, D, o), P = S.hub.decks.list[0], mood = S.hub.mood && typeof S.hub.mood.update === 'function' ? S.hub.mood : null;
+    if (!S.part) {
+      // no halls in this checkout: the frame of the hall's light and air, when it has them
       out.none = true;
-      if (o.do.has('frame') && T.hub.mood && typeof T.hub.mood.update === 'function') { T.hub.onMsg(D.meta.plan); const h = K.P.halls.find((q) => q.id === 'landing_d2') || K.P.halls[0], p = [(h.box[0] + h.box[3] + 1) / 2, h.box[1] + EYE, (h.box[2] + h.box[5] + 1) / 2], v = { pos: p, look: [p[0] + 12, p[1], p[2] + 1] };
-        aim(g.camera, v); for (let i = 0; i < 1500 && !(i > 60 && T.hub.mood.on >= 1); i++) T.hub.update(1 / 60, g.camera); out.mood = frameOf(M, T, T.hub.mood, v); }
-      return out; } }
-    const S = { game: makeGame(M, D) }; Object.assign(S, makePart(M, S.game, o)); out.hooked = S.hooked;
-    S.hub.onMsg(D.meta.plan);
-    const P = S.hub.decks.list[0], cams = camerasOf(P).filter((c) => !o.halls || o.halls.has(c.hall)), born = new Set(), gone = new Set();
-    if (o.halls && S.part.only !== undefined) S.part.only = o.halls;
-    // (halls_great.js and the like come by an import of their own: a few frames and turns of the loop let them in)
-    aim(S.game.camera, cams[0]);
-    for (let i = 0; i < 8; i++) { step(S, 1 / 60); await new Promise((r) => setTimeout(r, 15)); }
-    // ---- built as the game builds it: a slice a frame, from the first camera
+      const h = P.halls.find((q) => q.id === 'landing_d2') || P.halls[0], p = middle(h), c = { pos: p, look: [p[0] + 12, p[1], p[2] + 1] };
+      if (!mood || !o.do.has('frame')) return;
+      aim(S.game.camera, c);
+      for (let i = 0; i < 1500 && !(i > 60 && mood.on >= 1); i++) S.hub.update(1 / 60, S.game.camera);
+      out.mood = frameOf(S, mood, c);
+      return;
+    }
+    out.hooked = S.hooked;
+    const cams = camerasOf(P).filter((c) => !o.halls || o.halls.has(c.hall));
+    // ---- built as the game builds it: a slice a frame, from the first camera (the first building of a run apart: the code is cold then)
+    await letIn(S, cams[0]);
     if (o.do.has('slices')) {
-      // (the first building of a run is timed apart: the code is cold then)
-      const slices = (S) => { const ms = []; for (let i = 0; i < 6000; i++) { const a = performance.now(), b = worked(); step(S, 1 / 60); ms.push(Math.min(performance.now() - a, worked() - b)); if (!S.part.job && i > 240) break; }
-        while (ms.length > 1 && ms[ms.length - 1] < 0.5) ms.pop();         // (the frames after the last piece)
-        const s = ms.slice().sort((a, b) => a - b), at = (f) => +s[Math.min(s.length - 1, Math.floor(s.length * f))].toFixed(2); return { frames: ms.length, p50: at(0.5), p90: at(0.9), p99: at(0.99), most: at(1) }; };
-      if (!M.warm) { const T = { game: makeGame(M, D) }; Object.assign(T, makePart(M, T.game, o)); T.hub.onMsg(D.meta.plan); if (o.halls && T.part.only !== undefined) T.part.only = o.halls; aim(T.game.camera, cams[0]); for (let i = 0; i < 8; i++) { step(T, 1 / 60); await new Promise((r) => setTimeout(r, 15)); }
-        out.cold = slices(T); T.part.dispose(); M.warm = true; }
+      if (!M.warm) { const T = begin(M, D, o); await letIn(T, cams[0]); out.cold = slices(T); T.part.dispose(); M.warm = true; }
       out.slices = slices(S);
     }
     // ---- everything, from every camera: the busiest frame, then every vertex against the kept places
-    const t1 = performance.now(), views = [], seenAt = new Map(), limit = o.low ? 1 / 3 : 1;
+    const t1 = performance.now(), views = [], share = o.low ? 1 / 3 : 1;
     if (o.low) S.game.settings.graphics.npc_detail = 'low';
     for (const c of cams) {
       aim(S.game.camera, c); S.hub.decks.update(S.game.camera); S.part.buildNow(); step(S, 1 / 60);
-      const v = inView(M, S.part.group, S.game.camera); views.push({ hall: c.hall, ...v }); seenAt.set(c.hall, Math.max(seenAt.get(c.hall) || 0, v.draws));
+      views.push({ hall: c.hall, ...inView(M, S.part.group, S.game.camera) });
     }
-    const meshes = meshesOf(S.part.group); for (const m of meshes) born.add(m.geometry);
+    const meshes = meshesOf(S.part.group), most = (k) => views.reduce((a, b) => (a && a[k] >= b[k] ? a : b), null);
+    const born = new Set(meshes.map((m) => m.geometry)), gone = new Set();
     for (const g of born) g.addEventListener('dispose', () => gone.add(g));
-    const perDeck = [0, 0, 0, 0], halls = {};
-    { const did = new Set(); for (const m of meshes) { const n = m.geometry.attributes.position ? m.geometry.attributes.position.count : 0, h = hallOf(K, m, [0, 0, 0]), d = deckOfHall(P, h), H1 = (halls[h] = halls[h] || { draws: 0, verts: 0, tris: 0 });
-      const c = m.geometry.index ? m.geometry.index.count : n; H1.draws++; H1.tris += Math.round(c / 3 * (m.isInstancedMesh ? m.count : 1)); if (did.has(m.geometry)) continue; did.add(m.geometry); H1.verts += n; if (d >= 0) perDeck[d] += n; } }
-    views.sort((a, b) => b.draws - a.draws); const byTris = views.slice().sort((a, b) => b.tris - a.tris);
-    out.build = { ms: Math.round(performance.now() - t1), meshes: meshes.length, halls, perDeck }; out.busiest = { draws: views[0] || null, tris: byTris[0] || null, limit: { draws: Math.round(40 * limit), tris: Math.round(2e5 * limit), verts: 120000 } };
+    out.build = { ms: Math.round(performance.now() - t1), meshes: meshes.length, ...holds(K, P, meshes) };
+    out.busiest = { draws: most('draws'), tris: most('tris'), limit: { draws: Math.round(40 * share), tris: Math.round(2e5 * share), verts: 120000 } };
     out.programs = programs(M, S, meshes);
-    if (o.do.has('keep')) { const t2 = performance.now(); out.intrusions = intrusions(K, meshes, o); out.intrusions.ms = Math.round(performance.now() - t2); }
+    if (o.do.has('keep')) { const t = performance.now(); out.intrusions = intrusions(K, meshes, o); out.intrusions.ms = Math.round(performance.now() - t); }
     if (o.do.has('frame') && cams.length) {
-      out.frame = frameOf(M, S, S.part, cams[Math.floor(cams.length / 3)]);
-      if (S.hub.mood && typeof S.hub.mood.update === 'function') out.mood = frameOf(M, S, S.hub.mood, cams[Math.floor(cams.length / 3)]);
+      const c = cams[Math.floor(cams.length / 3)];
+      out.frame = frameOf(S, S.part, c);
+      if (mood) out.mood = frameOf(S, mood, c);
     }
-    // ---- the hive left far behind: nothing kept; the part gone: nothing left of it anywhere
-    if (o.do.has('free')) {
-      const lis = S.game.world.listeners.length, far = { pos: [P.ext[0] - 3000, P.surf + 2, P.ext[1] - 3000], look: [0, P.surf, 0] };
-      aim(S.game.camera, far); for (let i = 0; i < 1800; i++) step(S, 1 / 20);
-      const kept = meshesOf(S.part.group).filter((m) => born.has(m.geometry)).length, un = [...born].filter((g) => !gone.has(g)).length;
-      aim(S.game.camera, cams[0]); S.part.buildNow(); step(S, 1 / 60);
-      const again = meshesOf(S.part.group), G2 = new Set(again.map((m) => m.geometry)), gone2 = new Set(); for (const g of G2) g.addEventListener('dispose', () => gone2.add(g));
-      const grp = S.part.group; S.part.dispose();
-      out.free = { made: born.size, kept, undisposed: un, again: again.length, afterDispose: [...G2].filter((g) => !gone2.has(g)).length, inScene: !!grp.parent, listeners: [lis, S.game.world.listeners.length] };
-    }
+    if (o.do.has('free')) out.free = freed(S, P, cams[0], born, gone);
     out.errors = Array.isArray(S.part.errors) ? S.part.errors.slice(0, 8) : [];
-  } finally { console.warn = warn; console.error = error; }
+  }, 12);
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------- junk plans
 // plans broken every way a message can be, and a hive none of whose chunks is there: nothing thrown, nothing drawn that is not a number
 function junkPlans(p) {
-  const c = () => JSON.parse(JSON.stringify(p)), L = {}, mk = (k, f) => { const q = c(); const r = f(q); L[k] = r === undefined ? q : r; };
-  mk('null', () => null); mk('a string', () => 'plan'); mk('no halls', (q) => { delete q.halls; }); mk('no wells', (q) => { delete q.wells; }); mk('no column', (q) => { q.wells = q.wells.filter((w) => w.id !== 'column'); });
-  mk('halls of junk', (q) => { q.halls = [null, 5, 'x', {}, { id: 'sanguine' }, { id: 'sanguine', box: [1, 2] }, { id: 'sanguine', box: [NaN, 1, 2, 3, 4, 5], deck: 2, kind: 'hall' }, { id: {}, box: [0, 0, 0, 1, 1, 1] }]; });
-  mk('boxes turned round', (q) => { for (const h of q.halls) h.box = [h.box[3], h.box[4], h.box[5], h.box[0], h.box[1], h.box[2]]; });
-  mk('boxes past every size', (q) => { for (const h of q.halls) h.box = [-1e9, -1e9, -1e9, 1e9, 1e9, 1e9]; });
-  mk('one cell halls', (q) => { for (const h of q.halls) h.box = [h.box[0], h.box[1], h.box[2], h.box[0], h.box[1], h.box[2]]; });
-  mk('halls moved into the rock', (q) => { for (const h of q.halls) h.box = h.box.map((v, i) => (i % 3 === 1 ? v - 9 : v)); });
+  const L = {}, mk = (k, f) => { const q = JSON.parse(JSON.stringify(p)), r = f(q); L[k] = r === undefined ? q : r; }, boxes = (f) => (q) => { for (const h of q.halls) h.box = f(h.box); };
+  mk('null', () => null);
+  mk('a string', () => 'plan');
+  mk('no halls', (q) => { delete q.halls; });
+  mk('no wells', (q) => { delete q.wells; });
+  mk('no column', (q) => { q.wells = q.wells.filter((w) => w.id !== 'column'); });
+  mk('halls of junk', (q) => {
+    q.halls = [null, 5, 'x', {}, { id: 'sanguine' }, { id: 'sanguine', box: [1, 2] }, { id: 'sanguine', box: [NaN, 1, 2, 3, 4, 5], deck: 2, kind: 'hall' },
+      { id: {}, box: [0, 0, 0, 1, 1, 1] }];
+  });
+  mk('boxes turned round', boxes((b) => [b[3], b[4], b[5], b[0], b[1], b[2]]));
+  mk('boxes past every size', boxes(() => [-1e9, -1e9, -1e9, 1e9, 1e9, 1e9]));
+  mk('one cell halls', boxes((b) => [b[0], b[1], b[2], b[0], b[1], b[2]]));
+  mk('halls moved into the rock', boxes((b) => b.map((v, i) => (i % 3 === 1 ? v - 9 : v))));
   mk('decks as words', (q) => { for (const h of q.halls) h.deck = 'two'; q.decks = 'three'; });
-  mk('runs of junk', (q) => { q.runs = [null, { id: 'r', type: 'trachea', pts: [[NaN, 1, 2], [1, 2, 3]] }, { id: 's', type: 'trachea', pts: 7 }, { id: 't', type: 'x', r: Infinity, pts: [[1, 2, 3], [1, 2, 3]] }]; q.tanks = [null, { id: 'k', box: [1] }]; q.buds = [null, { a: ['x'] }]; });
+  mk('runs of junk', (q) => {
+    q.runs = [null, { id: 'r', type: 'trachea', pts: [[NaN, 1, 2], [1, 2, 3]] }, { id: 's', type: 'trachea', pts: 7 }, { id: 't', type: 'x', r: Infinity, pts: [[1, 2, 3], [1, 2, 3]] }];
+    q.tanks = [null, { id: 'k', box: [1] }];
+    q.buds = [null, { a: ['x'] }];
+  });
   mk('a column a mile off', (q) => { const w = q.wells.find((v) => v.id === 'column'); w.box = w.box.map((v) => v + 1600); });
-  mk('a surface that is no number', (q) => { q.surf = 'high'; }); mk('rot of junk', (q) => { q.rot = 'left'; }); mk('five hundred halls of one name', (q) => { q.halls = Array.from({ length: 500 }, () => q.halls[0]); });
+  mk('a surface that is no number', (q) => { q.surf = 'high'; });
+  mk('rot of junk', (q) => { q.rot = 'left'; });
+  mk('five hundred halls of one name', (q) => { q.halls = Array.from({ length: 500 }, () => q.halls[0]); });
   return L;
 }
-function junk(M, D, o) {
-  const out = {}, warn = console.warn, error = console.error;
-  const run = (name, msg, chunks) => {
-    const r = { threw: null, warns: [], meshes: 0, nan: 0, far: 0 }; out[name] = r;
-    console.warn = console.error = (...a) => { r.warns.push(a.map((q) => (q && q.message) || String(q)).join(' ').slice(0, 300)); };
-    try {
-      const S = { game: makeGame(M, D, chunks) }; Object.assign(S, makePart(M, S.game, o)); S.hub.onMsg(msg);
-      const e = D.meta.plan.ext; for (const c of [[(e[0] + e[2]) / 2, D.meta.plan.surf - 23, (e[1] + e[3]) / 2], [e[0] + 9, D.meta.plan.surf + 2, e[1] + 9]]) { aim(S.game.camera, { pos: c, look: [c[0] + 1, c[1], c[2] + 1] }); for (let i = 0; i < 20; i++) step(S, 1 / 30); S.part.buildNow(); }
-      const L = meshesOf(S.part.group); r.meshes = L.length;
-      for (const m of L) { m.updateWorldMatrix(true, false); const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) if (!fin(a[i])) { r.nan++; break; } }
-      S.part.dispose();
-    } catch (err) { r.threw = String(err.stack || err).slice(0, 900); } finally { console.warn = warn; console.error = error; }
+async function junk(M, D, o) {
+  const out = {}, p = D.meta.plan, e = p.ext, eyes = [[(e[0] + e[2]) / 2, p.surf - 23, (e[1] + e[3]) / 2], [e[0] + 9, p.surf + 2, e[1] + 9]];
+  const run = async (name, msg, chunks) => {
+    const r = (out[name] = { threw: null, warns: [], meshes: 0, nan: 0 });
+    await hearing(r.warns, () => {
+      try {
+        const S = begin(M, D, o, msg, chunks);
+        for (const c of eyes) {
+          aim(S.game.camera, { pos: c, look: [c[0] + 1, c[1], c[2] + 1] });
+          for (let i = 0; i < 20; i++) step(S, 1 / 30);
+          S.part.buildNow();
+        }
+        const L = meshesOf(S.part.group);
+        r.meshes = L.length;
+        for (const m of L) if (!Array.from(m.geometry.attributes.position.array).every(fin)) r.nan++;
+        S.part.dispose();
+      } catch (err) { r.threw = String(err.stack || err).slice(0, 900); }
+    });
   };
-  for (const [k, m] of Object.entries(junkPlans(D.meta.plan))) run(k, m, D.chunks);
-  run('no chunk there', D.meta.plan, new Map());
-  const half = new Map([...D.chunks].filter(([k], i) => i % 2 === 0)); run('every other chunk there', D.meta.plan, half);
-  const bare = new Map([...D.chunks].map(([k, c]) => [k, { ...c, ids: new Uint16Array(VOL), meta: new Uint8Array(VOL), tiles: {} }])); run('every block dug out', D.meta.plan, bare);
+  for (const [k, m] of Object.entries(junkPlans(p))) await run(k, m, D.chunks);
+  await run('no chunk there', p, new Map());
+  await run('every other chunk there', p, new Map([...D.chunks].filter((_, i) => i % 2 === 0)));
+  await run('every block dug out', p, new Map([...D.chunks].map(([k, c]) => [k, { ...c, ids: new Uint16Array(VOL), meta: new Uint8Array(VOL), tiles: {} }])));
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------- the light rule
-// every number the hall's look shares (the chunk materials' and the devices' uniforms), watched while a walker goes on foot from hall
-// to hall at 60 frames a second, the hive's power failing, gone and back on the way: the largest step of one frame and the quickest
-// back and forth of any three seconds. Clocks, places and ways (by name, or past 8) are no light.
+// every number the hall's look shares (the chunk materials' and the devices' uniforms) and the halls' own, watched while a walker goes on
+// foot from hall to hall at 60 frames a second, the hive's power failing, gone and back on the way: the largest step of one frame and
+// the quickest back and forth of any three seconds. Clocks, places and ways (by name, or past 8) are no light.
 const NO_LIGHT = /time|phase|eye|cam|pos|box|cell|org|origin|centre|center|map|tex|size|res$|seed|dir|floor|front|clock|^uT$|wind|atlas/i;
-function lightRule(M, D, o) {
-  const S = { game: makeGame(M, D) }; Object.assign(S, makePart(M, S.game, o)); S.hub.onMsg(D.meta.plan);
-  const P = S.hub.decks.list[0], bags = { world: S.game.world.materials.shared || {}, hub: (S.hub.devices && S.hub.devices.U) || {} }, W1 = [], had = new Set();
-  const flat = (v) => (typeof v === 'number' ? [v] : !v ? [] : v.isTexture ? [] : typeof v.toArray === 'function' ? v.toArray() : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(flat) : []);
-  const add = (id, u) => { if (!u || typeof u !== 'object' || !('value' in u) || had.has(u)) return; had.add(u); if (!NO_LIGHT.test(id.slice(id.lastIndexOf('.') + 1)) && flat(u.value).length) W1.push({ id, u, last: null, most: 0, dir: null, turns: null, ext: null, lo: null, hi: null }); };
-  for (const [b, U] of Object.entries(bags)) for (const k in U) add(b + '.' + k, U[k]);
-  const halls = ['landing_d1', 'landing_d2', 'sanguine', 'recovery', 'landing_d3', 'coil_hall', 'night_ward'].map((k) => P.halls.find((h) => h.id === k)).filter(Boolean), way = onFoot(D, halls);
-  // the part's own: its materials' uniforms, and the values a mesh sets for itself before it is drawn (userData.dv: bmat.js APPLY)
-  const own = () => { for (const m of meshesOf(S.part.group)) { for (const q of Array.isArray(m.material) ? m.material : [m.material]) if (q && q.uniforms) for (const k in q.uniforms) add('halls.' + k, q.uniforms[k]);
-    const v = m.userData && m.userData.dv; if (v && !had.has(v)) { had.add(v); for (const k in v) if (typeof v[k] === 'number') add((m.name || 'a mesh') + '.' + k, { get value() { return v[k]; } }); } } };
-  for (const p of halls.map((h) => [(h.box[0] + h.box[3] + 1) / 2, h.box[1] + EYE, (h.box[2] + h.box[5] + 1) / 2])) { aim(S.game.camera, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] }); for (let i = 0; i < 3; i++) S.hub.update(1 / 60, S.game.camera); if (!S.hooked) S.part.update(1 / 60, S.game.camera); S.part.buildNow(); }
-  own();
-  // four seconds standing (whatever is laid out and faded in at the start), then the walk; a break in the way is a cut, no frame of it
-  const dt = 1 / 60, PACE = 5, STAND = 240, steps = Math.floor(way.length / (PACE * dt)), power = { 8: 0.1, 16: 0, 24: 1 }; let t = 0, from = way[0];
-  for (let i = -STAND; i < steps; i++) {
-    const pw = i >= 0 && i % 60 === 0 ? power[i / 60] : undefined, f = Math.max(0, i) * PACE * dt, a = Math.min(way.length - 1, Math.floor(f)), b = Math.min(way.length - 1, a + 1), u = way[b].cut ? 0 : f - a, p = way[a].map((v, j) => v + (way[b][j] - v) * u);
-    if (pw !== undefined) S.hub.onMsg({ t: 'hollow', kind: 'levels', hive: P.id, pw: [pw, pw, pw], band: ['full', 'full', 'full'], tq: pw, sap: pw * 0.8, water: pw * 0.8, pneuma: pw * 0.8, haem: 0.6, gel: 0.6, serum: 0.6, resin: 0.6, belt: pw });
-    aim(S.game.camera, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] }); S.game.env.clock.t += dt; S.game.env.clockAt = performance.now(); S.hub.update(dt, S.game.camera); if (!S.hooked) S.part.update(dt, S.game.camera);
-    const cut = Math.hypot(p[0] - from[0], p[2] - from[2]) > 1 || i <= 0; from = p; t += dt;
-    for (const w of W1) {
-      const v = flat(w.u.value);
-      if (!w.last || cut) { w.last = v; w.dir = v.map(() => 0); w.turns = v.map(() => []); w.ext = v.slice(); w.lo = w.lo || v.slice(); w.hi = w.hi || v.slice(); w.hz = w.hz || 0; continue; }
-      for (let j = 0; j < v.length; j++) {
-        const d = Math.abs(v[j] - w.last[j]); w.lo[j] = Math.min(w.lo[j], v[j]); w.hi[j] = Math.max(w.hi[j], v[j]);
-        if (Math.abs(v[j]) <= 8 && d > w.most) { w.most = d; w.when = i * dt; w.part = j; }
-        // (a turn counts once the value has come back by 0.02 from its last extreme)
-        let turn = false;
-        if (w.dir[j] >= 0) { if (v[j] > w.ext[j]) w.ext[j] = v[j]; else if (w.ext[j] - v[j] > 0.02) { turn = w.dir[j] > 0; w.dir[j] = -1; w.ext[j] = v[j]; } } else if (v[j] < w.ext[j]) w.ext[j] = v[j]; else if (v[j] - w.ext[j] > 0.02) { turn = true; w.dir[j] = 1; w.ext[j] = v[j]; }
-        if (turn && Math.abs(v[j]) <= 8) { const q = w.turns[j]; q.push(t); while (q[0] < t - 3) q.shift(); w.hz = Math.max(w.hz, q.length / 2 / 3); }
-        w.last[j] = v[j];
-      }
+const WALK = ['landing_d1', 'landing_d2', 'sanguine', 'recovery', 'landing_d3', 'coil_hall', 'night_ward'];
+const POWER = { 8: 0.1, 16: 0, 24: 1 };                                      // (second of the walk: what the decks have from then on)
+const levels = (hive, pw) => ({ t: 'hollow', kind: 'levels', hive, pw: [pw, pw, pw], band: ['full', 'full', 'full'], tq: pw, sap: pw * 0.8, water: pw * 0.8, pneuma: pw * 0.8,
+  haem: 0.6, gel: 0.6, serum: 0.6, resin: 0.6, belt: pw });
+const flat = (v) => (typeof v === 'number' ? [v] : !v || v.isTexture ? [] : typeof v.toArray === 'function' ? v.toArray()
+  : ArrayBuffer.isView(v) ? Array.from(v) : Array.isArray(v) ? v.flatMap(flat) : []);
+// one shared value and what it did: its largest step in a frame (where and when), its turns of the last three seconds
+class Watched {
+  constructor(id, u) { this.id = id; this.u = u; this.last = null; this.most = 0; this.when = 0; this.part = 0; this.hz = 0; }
+  // (a cut: the picture is another one, nothing is held against the last frame)
+  start(v) {
+    this.last = v; this.dir = v.map(() => 0); this.turns = v.map(() => []); this.ext = v.slice();
+    this.lo = this.lo || v.slice(); this.hi = this.hi || v.slice();
+  }
+  see(t, cut) {
+    const v = flat(this.u.value);
+    if (!this.last || cut) { this.start(v); return; }
+    for (let j = 0; j < v.length; j++) {
+      const x = v[j], d = Math.abs(x - this.last[j]);
+      this.last[j] = x; this.lo[j] = Math.min(this.lo[j], x); this.hi[j] = Math.max(this.hi[j], x);
+      if (Math.abs(x) > 8) continue;
+      if (d > this.most) { this.most = d; this.when = t; this.part = j; }
+      // (a turn counts once the value has come back by 0.02 from its last extreme)
+      const up = this.dir[j] >= 0, back = up ? this.ext[j] - x : x - this.ext[j];
+      if (back < 0) this.ext[j] = x;
+      if (back <= 0.02) continue;
+      const first = this.dir[j] === 0, q = this.turns[j];
+      this.dir[j] = up ? -1 : 1; this.ext[j] = x;
+      if (first) continue;
+      q.push(t);
+      while (q[0] < t - 3) q.shift();
+      this.hz = Math.max(this.hz, q.length / 2 / 3);
     }
   }
-  return { metres: way.length, seconds: +(steps * dt).toFixed(1), halls: halls.length, watched: W1.filter((w) => w.last).map((w) => ({ id: w.id, most: +w.most.toFixed(4), ...(w.most > 0.02 ? { at: +w.when.toFixed(2), part: w.part } : {}), hz: +w.hz.toFixed(2), range: [+Math.min(...w.lo).toFixed(3), +Math.max(...w.hi).toFixed(3)] })) };
+  told() {
+    return { id: this.id, most: +this.most.toFixed(4), ...(this.most > 0.02 ? { at: +this.when.toFixed(2), part: this.part } : {}), hz: +this.hz.toFixed(2),
+      range: [+Math.min(...this.lo).toFixed(3), +Math.max(...this.hi).toFixed(3)] };
+  }
+}
+function lightRule(M, D, o) {
+  const S = begin(M, D, o), P = S.hub.decks.list[0], cam = S.game.camera, L = [], had = new Set(), dt = 1 / 60;
+  const add = (id, u) => {
+    if (!u || typeof u !== 'object' || !('value' in u) || had.has(u)) return;
+    had.add(u);
+    if (!NO_LIGHT.test(id.slice(id.lastIndexOf('.') + 1)) && flat(u.value).length) L.push(new Watched(id, u));
+  };
+  const bags = { world: S.game.world.materials.shared, hub: S.hub.devices && S.hub.devices.U };
+  for (const b in bags) for (const k in bags[b] || {}) add(b + '.' + k, bags[b][k]);
+  // the part's own, once its halls stand: its materials' uniforms, and the values a mesh sets for itself before it is drawn (userData.dv:
+  // bmat.js APPLY)
+  const halls = WALK.map((k) => P.halls.find((h) => h.id === k)).filter(Boolean), way = onFoot(D, halls);
+  for (const p of halls.map(middle)) { aim(cam, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] }); for (let i = 0; i < 3; i++) frame(S, dt); S.part.buildNow(); }
+  for (const m of meshesOf(S.part.group)) {
+    for (const q of [m.material].flat()) for (const k in (q && q.uniforms) || {}) add('halls.' + k, q.uniforms[k]);
+    const v = m.userData && m.userData.dv;
+    if (!v || had.has(v)) continue;
+    had.add(v);
+    for (const k in v) if (typeof v[k] === 'number') add((m.name || 'a mesh') + '.' + k, { get value() { return v[k]; } });
+  }
+  // four seconds standing (whatever is laid out and faded in at the start), then the walk; a break in the way is a cut
+  const PACE = 5, STAND = 240, steps = Math.floor(way.length / (PACE * dt)), last = way.length - 1;
+  let from = way[0];
+  for (let i = -STAND; i < steps; i++) {
+    const m = Math.max(0, i) * PACE * dt, a = Math.min(last, Math.floor(m)), b = way[Math.min(last, a + 1)], u = b.cut ? 0 : m - a;
+    const p = way[a].map((v, j) => v + (b[j] - v) * u), pw = i >= 0 && i % 60 === 0 ? POWER[i / 60] : undefined;
+    if (pw !== undefined) S.hub.onMsg(levels(P.id, pw));
+    aim(cam, { pos: p, look: [p[0] + 1, p[1], p[2] + 0.3] });
+    S.game.env.clock.t += dt; S.game.env.clockAt = performance.now();
+    frame(S, dt);
+    const cut = i <= 0 || Math.hypot(p[0] - from[0], p[2] - from[2]) > 1;
+    from = p;
+    for (const w of L) w.see(i * dt, cut);
+  }
+  return { metres: way.length, seconds: +(steps * dt).toFixed(1), halls: halls.length, watched: L.filter((w) => w.last).map((w) => w.told()) };
 }
 // the way on foot from hall to hall over the walked cells, a point a metre at an eye's height; a point with .cut has no way from the last
 function onFoot(D, halls) {
-  const w = D.keep.walk, n = w.length / 4, at = new Map(), out = [];
-  for (let i = 0; i < n; i++) { const k = w[i * 4] + ',' + w[i * 4 + 2], q = at.get(k); if (q) q.push(i); else at.set(k, [i]); }
-  const near = (h) => { let best = 0, bd = Infinity; const c = [(h.box[0] + h.box[3]) / 2, h.box[1], (h.box[2] + h.box[5]) / 2]; for (let i = 0; i < n; i++) { const d = Math.hypot(w[i * 4] - c[0], (w[i * 4 + 1] - c[1]) * 8, w[i * 4 + 2] - c[2]); if (d < bd) { bd = d; best = i; } } return best; };
-  const flood = (a, b) => {                                                 // (from b back to a: a's way is then read off forwards)
-    const next = new Int32Array(n).fill(-1), Q = [b]; next[b] = b;
-    for (let h = 0; h < Q.length && next[a] < 0; h++) { const i = Q[h]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const j of at.get((w[i * 4] + dx) + ',' + (w[i * 4 + 2] + dz)) || []) if (next[j] < 0 && Math.abs(w[j * 4 + 3] - w[i * 4 + 3]) <= 1.05) { next[j] = i; Q.push(j); } }
-    if (next[a] < 0) return null; const L = [a]; for (let i = a; i !== b; i = next[i]) L.push(next[i]); return L;
+  const w = D.keep.walk, n = w.length / 4, at = new Map(), out = [], X = (i) => w[i * 4], Y = (i) => w[i * 4 + 3], Z = (i) => w[i * 4 + 2];
+  for (let i = 0; i < n; i++) { const k = X(i) + ',' + Z(i), q = at.get(k); if (q) q.push(i); else at.set(k, [i]); }
+  const near = (h) => {
+    const [x, y, z] = middle(h), far = (i) => Math.hypot(X(i) + 0.5 - x, (Y(i) + EYE - y) * 8, Z(i) + 0.5 - z);
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < n; i++) { const d = far(i); if (d < bd) { bd = d; best = i; } }
+    return best;
   };
-  let a = near(halls[0]); const put = (i, cut) => { const p = [w[i * 4] + 0.5, w[i * 4 + 3] + EYE, w[i * 4 + 2] + 0.5]; if (cut) p.cut = true; out.push(p); };
-  put(a); for (const h of halls.slice(1)) { const b = near(h), L = flood(a, b); if (L) for (const i of L.slice(1)) put(i); else put(b, true); a = b; }
+  // (flooded from b back to a: a's way is then read off forwards)
+  const between = (a, b) => {
+    const next = new Int32Array(n).fill(-1), Q = [b], L = [a];
+    next[b] = b;
+    for (let h = 0; h < Q.length && next[a] < 0; h++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = Q[h];
+      for (const j of at.get((X(i) + dx) + ',' + (Z(i) + dz)) || []) if (next[j] < 0 && Math.abs(Y(j) - Y(i)) <= 1.05) { next[j] = i; Q.push(j); }
+    }
+    if (next[a] < 0) return null;
+    while (L[L.length - 1] !== b) L.push(next[L[L.length - 1]]);
+    return L;
+  };
+  const put = (i, cut) => out.push(Object.assign([X(i) + 0.5, Y(i) + EYE, Z(i) + 0.5], cut ? { cut } : {}));
+  let a = near(halls[0]);
+  put(a, true);
+  for (const h of halls.slice(1)) {
+    const b = near(h), L = between(a, b);
+    if (L) for (const i of L.slice(1)) put(i, false); else put(b, true);
+    a = b;
+  }
   return out;
 }
 
@@ -564,99 +728,204 @@ function onFoot(D, halls) {
 // a small thing planted in every kind of kept place is seen for what it is, wherever its mesh carries its place (its vertices, its own
 // matrix, a turned group, one copy of a kit, the middle of one large face); things where they may stand are let be
 function selfTest(M, D) {
-  const { THREE } = M, K = new Keep(M, D), P = K.P, out = {};
-  const probe = (name, want, meshes) => { const R = intrusions(K, meshes, { samples: 2 }), got = {}; for (const h of Object.values(R.hits)) for (const k in h) got[k] = (got[k] || 0) + h[k]; out[name] = { want, got: Object.keys(got).sort(), n: R.total, told: Object.values(R.told).flatMap(Object.keys), samples: R.samples.slice(0, 2) }; };
-  const bit = (p, r = 0.01) => new THREE.Mesh(new THREE.TetrahedronGeometry(r).translate(p[0], p[1], p[2]));
-  const open = (x, y, z) => { const i = K.idx(x, y, z); return i >= 0 && !(K.F[i] & 3); }, only = (p, w) => [[0, 0, 0], [0.03, 0, 0], [-0.03, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.03], [0, 0, -0.03]].every((o) => K.why(p[0] + o[0], p[1] + o[1], p[2] + o[2]) === w);
-  const walk = []; for (let i = 0; i < D.keep.walk.length; i += 4) walk.push(D.keep.walk.slice(i, i + 4));
-  const free4 = ([x, y, z]) => !K.solid(x - 1, y + 1, z) && !K.solid(x + 1, y + 1, z) && !K.solid(x, y + 1, z - 1) && !K.solid(x, y + 1, z + 1), first = (f) => { for (const w of walk) { const r = f(w); if (r) return r; } return null; };
-  const head = first((w) => { const p = [w[0] + 0.5, w[3] + 1.5, w[2] + 0.5]; return free4(w) && w[3] === w[1] && only(p, W.head) ? p : null; }); probe('head', ['head'], [bit(head)]);
-  probe('head: at the ankles', ['head'], [bit([head[0], head[1] - 1.35, head[2]])]); probe('head: just under three metres', ['head'], [bit([head[0], head[1] + 1.45, head[2]])]);
-  const skin = first((w) => { const p = [w[0] + 0.2, w[3] + 1.5, w[2] + 0.5]; return K.solid(w[0] - 1, Math.floor(p[1]), w[2]) && open(w[0], Math.floor(p[1]), w[2]) && only(p, 0) ? p : null; }); probe('free: the skin of a wall', [], [bit(skin)]);
+  const { THREE } = M, K = new Keep(M, D), P = K.P, out = {}, lost = (name, want) => { out[name] = { want, got: ['(no place of it found)'], n: 0 }; };
+  const probe = (name, want, meshes) => {
+    const R = intrusions(K, meshes, { samples: 2 }), got = new Set(Object.values(R.hits).flatMap(Object.keys));
+    return (out[name] = { want, got: [...got].sort(), n: R.total, told: Object.values(R.told).flatMap(Object.keys), samples: R.samples.slice(0, 2) });
+  };
+  const bit = (p, r = 0.01, name = '') => { const m = new THREE.Mesh(new THREE.TetrahedronGeometry(r).translate(p[0], p[1], p[2])); m.name = name; return m; };
+  // a free cell; a point with one answer, a little to every side too
+  const open = (x, y, z) => { const i = K.idx(x, y, z); return i >= 0 && !(K.F[i] & 3); };
+  const SIDES = [[0, 0, 0], [0.03, 0, 0], [-0.03, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.03], [0, 0, -0.03]];
+  const only = (p, w) => SIDES.every((o) => K.why(p[0] + o[0], p[1] + o[1], p[2] + o[2]) === w);
+  // the first walked cell [x, y, z, the surface's height] that gives a point
+  const first = (f) => { const w = D.keep.walk; for (let i = 0; i < w.length; i += 4) { const p = f(w.slice(i, i + 4)); if (p) return p; } return null; };
+  const roomy = ([x, y, z]) => !K.solid(x - 1, y + 1, z) && !K.solid(x + 1, y + 1, z) && !K.solid(x, y + 1, z - 1) && !K.solid(x, y + 1, z + 1);
+
+  // ---- the headroom: from the ankles to just under three metres; not in a wall's skin, over it, on the floor or in the rock
+  const head = first((w) => { const p = [w[0] + 0.5, w[3] + 1.5, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && only(p, W.head) && p; });
+  probe('head', ['head'], [bit(head)]);
+  probe('head: at the ankles', ['head'], [bit([head[0], head[1] - 1.35, head[2]])]);
+  probe('head: just under three metres', ['head'], [bit([head[0], head[1] + 1.45, head[2]])]);
+  const skin = first((w) => {
+    const p = [w[0] + 0.2, w[3] + 1.5, w[2] + 0.5], y = Math.floor(p[1]);
+    return K.solid(w[0] - 1, y, w[2]) && open(w[0], y, w[2]) && only(p, 0) && p;
+  });
+  probe('free: the skin of a wall', [], [bit(skin)]);
   probe('head: past the skin of a wall', ['head'], [bit([skin[0] + 0.25, skin[1], skin[2]])]);
-  const high = first((w) => { const p = [w[0] + 0.5, w[3] + 3.4, w[2] + 0.5]; return free4(w) && open(w[0], Math.floor(p[1]), w[2]) && only(p, 0) ? p : null; }); probe('free: over the headroom', [], [bit(high)]);
-  const seam = first((w) => { const p = [w[0] + 0.5, w[3] + 0.015, w[2] + 0.5]; return free4(w) && K.why(...p) === 0 && K.why(p[0], p[1] + 0.01, p[2]) === 0 ? p : null; }); probe('free: a seam in the floor', [], [bit(seam, 0.004)]);
+  const high = first((w) => { const p = [w[0] + 0.5, w[3] + 3.4, w[2] + 0.5]; return roomy(w) && open(w[0], Math.floor(p[1]), w[2]) && only(p, 0) && p; });
+  probe('free: over the headroom', [], [bit(high)]);
+  const seam = first((w) => { const p = [w[0] + 0.5, w[3] + 0.015, w[2] + 0.5]; return roomy(w) && K.why(...p) === 0 && K.why(p[0], p[1] + 0.01, p[2]) === 0 && p; });
+  probe('free: a seam in the floor', [], [bit(seam, 0.004)]);
   probe('free: inside the rock', [], [bit([P.ext[0] - 4.5, 12.5, P.ext[1] - 4.5])]);
-  // each kept shape at a point only it holds
-  const inShape = (w) => { for (const [i, L] of K.S) { if (K.F[i] & 3) continue; for (const s of L) if (s.w === w) { const x = Math.floor(i / H / K.nz), z = Math.floor(i / H) % K.nz, y = i % H; for (const [a, b, c] of [[0.5, 0.5, 0.5], [0.5, 0.2, 0.5], [0.25, 0.6, 0.5], [0.5, 0.6, 0.25], [0.75, 0.4, 0.75], [0.1, 0.5, 0.5], [0.9, 0.5, 0.5], [0.5, 0.5, 0.1], [0.5, 0.5, 0.9]]) { const p = [x + K.x0 + a, y + b, z + K.z0 + c]; if (only(p, w)) return p; } } } return null; };
-  for (const k of ['body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque']) { const p = inShape(W[k]); if (p) probe(k, [k], [bit(p)]); else out[k] = { want: [k], got: ['(no place of it found)'], n: 0 }; }
-  { const d = D.keep.devices.find((q) => q.live && q.cells.length); probe('part', ['part'], [bit([d.cells[0][0] + 0.5, d.cells[0][1] + 0.5, d.cells[0][2] + 0.5])]); }
-  for (const [k, n] of [['bay', 'a bay whose kind is not stamped yet'], ['pipe', 'inside another pipe']]) { const p = inShape(W[k]); if (p) { probe(`free: ${n}, but told`, [], [bit(p)]); const c = out[`free: ${n}, but told`]; if (!c.told.includes(k)) c.got = ['not told']; } }
+
+  // ---- each kept shape at a point only it holds
+  const SPOTS = [[0.5, 0.5, 0.5], [0.5, 0.2, 0.5], [0.25, 0.6, 0.5], [0.5, 0.6, 0.25], [0.75, 0.4, 0.75], [0.1, 0.5, 0.5], [0.9, 0.5, 0.5], [0.5, 0.5, 0.1], [0.5, 0.5, 0.9]];
+  const inShape = (w) => {
+    for (const [i, L] of K.S) {
+      if ((K.F[i] & 3) || !L.some((s) => s.w === w)) continue;
+      const x = Math.floor(i / H / K.nz) + K.x0, z = Math.floor(i / H) % K.nz + K.z0, y = i % H;
+      for (const [a, b, c] of SPOTS) if (only([x + a, y + b, z + c], w)) return [x + a, y + b, z + c];
+    }
+    return null;
+  };
+  for (const k of ['body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque']) { const p = inShape(W[k]); if (p) probe(k, [k], [bit(p)]); else lost(k, [k]); }
+  const part = D.keep.devices.find((q) => q.live && q.cells.length).cells[0];
+  probe('part', ['part'], [bit(part.map((v) => v + 0.5))]);
+  for (const [k, name] of [['bay', 'free: a bay whose kind is not stamped yet, but told'], ['pipe', 'free: inside another pipe, but told']]) {
+    const p = inShape(W[k]);
+    if (p && !probe(name, [], [bit(p)]).told.includes(k)) out[name].got = ['not told'];
+  }
   // a device hung in the column's well is round: 3.3 m from its axis is its own, 3.55 m (within the box it books) is not
-  { const d = D.keep.devices.find((q) => ROUND[q.kind] && q.fp), b = d && d.fp, n = d && K.names.indexOf(d.id), x = b && (b[0] + b[3] + 1) / 2, z = b && (b[2] + b[5] + 1) / 2, at = (r) => { const p = [x + r * Math.SQRT1_2, (b[1] + b[4] + 1) / 2, z + r * Math.SQRT1_2], L = K.S.get(K.idx(...p.map(Math.floor))) || [];
-      return L.some((s) => s.c && s.n === n && (p[0] - s.c[0]) ** 2 + (p[2] - s.c[1]) ** 2 < s.r2); };
-    if (d) out['a device in the well is round'] = { want: [true, false], got: [at(3.3), at(3.55)], n: 1 }; }
-  // a trachea's clearance: the car's swell at 0.95 m from its middle, nothing at 1.5 m (looked for over open headroom)
-  { let near = null, clear = null; for (const r of P.runs) if (r.type === 'trachea') { const Q = M.conduits.densePath(r.pts); for (let i = 0; i < Q.n && !(near && clear); i++) { const p = [Q.pts[i * 3], Q.pts[i * 3 + 1], Q.pts[i * 3 + 2]], a = [p[0], p[1] + 0.95, p[2]], b = [p[0], p[1] + 1.5, p[2]]; if (!near && only(a, W.run)) near = a; if (!clear && open(...b.map(Math.floor)) && only(b, 0)) clear = b; } }
-    if (near) probe('run: 0.95 m from a capsule line', ['run'], [bit(near)]); if (clear) probe('free: 1.5 m from a capsule line', [], [bit(clear)]); }
-  // however the place is carried
-  { const g = new THREE.Group(); g.position.set(head[0], head[1], head[2]); g.rotation.y = Math.PI / 2; g.matrixAutoUpdate = false; g.updateMatrix(); const m = bit([0, 0, 0]); g.add(m); probe('head: in a placed and turned group', ['head'], [m]); }
-  { const I = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.01), undefined, 2); I.setMatrixAt(0, new THREE.Matrix4().makeTranslation(high[0], high[1], high[2])); I.setMatrixAt(1, new THREE.Matrix4().makeTranslation(head[0], head[1], head[2])); probe('head: the second copy of a kit', ['head'], [I]);
-    const J = I.clone(); J.count = 1; probe('free: a copy past the count', [], [J]); }
-  { const g = new THREE.BufferGeometry(), y = K.P.byDeck[1].y0 - 1.5; g.setAttribute('position', new THREE.Float32BufferAttribute([head[0] - 0.02, y - 9, head[2], head[0] + 0.02, y - 9, head[2], head[0], y + 40, head[2]], 3)); probe('head: one long face through it', ['head'], [new THREE.Mesh(g)]); }
-  { const m = bit(head); m.userData.air = true; probe('free: air in the headroom', [], [m]); const v = inShape(W.reach), u = v && bit(v); if (u) { u.name = 'recovery:mist'; probe('free: air before a console', [], [u]); } const n = bit(inShape(W.device) || inShape(W.body)); n.name = 'sanguine:haze'; const R = intrusions(K, [n], {}); out['air in a device'] = { want: ['refused'], got: R.total > 0 ? ['refused'] : [], n: R.total }; }
-  // a hand's breadth of a thing before a plate, over the heads: seen for what it is; the same as air, or beside the look: let be
-  { const L = K.looks.find((l) => { const p = l.a.map((v, i) => v + l.d[i] * 0.12); return Math.hypot(...l.d) > 4 && [[0, 0], [0.18, 0.06], [-0.06, 0.06], [0.18, -0.06], [-0.06, -0.06]].every((o) => K.why(p[0] + (l.d[0] ? 0 : o[0]), p[1] + o[1], p[2] + (l.d[0] ? o[0] : 0)) === 0); });
-    if (!L) out.sight = { want: ['sight'], got: ['(no place of it found)'], n: 0 };
-    else { const p = L.a.map((v, i) => v + L.d[i] * 0.12), alongX = Math.abs(L.d[0]) > Math.abs(L.d[2]), make = (by, name) => { const g = new THREE.PlaneGeometry(0.1, 0.1); if (alongX) g.rotateY(Math.PI / 2); g.translate(p[0] + (alongX ? 0 : by), p[1], p[2] + (alongX ? by : 0)); const m = new THREE.Mesh(g); m.name = name; return m; };
-      probe('sight', ['sight'], [make(0, 'a rib')]); probe('free: air before a plate', [], [make(0, 'recovery:mist')]); probe('free: beside the look at a plate', [], [make(0.12, 'a rib')]); } }
-  // the plan's own coordinates and back
-  { const F = D.keep.frame, c = K.local([F.o[0] + 0.25, F.o[1] + 1, F.o[2] + 0.25]), q = D.keep.devices[0]; const l = K.local([q.a[0] + 0.5, q.a[1], q.a[2] + 0.5]); out.frame = { want: q.local.map((v, i) => (i === 1 ? v : v + 0.5)), got: l.map((v) => +v.toFixed(3)), n: c.every(fin) ? 1 : 0 }; }
+  const hung = D.keep.devices.find((q) => ROUND[q.kind] && q.fp);
+  if (hung) {
+    const b = hung.fp, n = K.names.indexOf(hung.id), c = [(b[0] + b[3] + 1) / 2, (b[1] + b[4] + 1) / 2, (b[2] + b[5] + 1) / 2];
+    const its = (r) => {
+      const p = [c[0] + r * Math.SQRT1_2, c[1], c[2] + r * Math.SQRT1_2], L = K.S.get(K.idx(...p.map(Math.floor))) || [];
+      return L.some((s) => s.c && s.n === n && (p[0] - s.c[0]) ** 2 + (p[2] - s.c[1]) ** 2 < s.r2);
+    };
+    out['a device in the well is round'] = { want: [true, false], got: [its(3.3), its(3.55)], n: 1 };
+  }
+  // the capsules' line: the car's swell at 0.95 m from its middle, nothing at 1.5 m (looked for over open headroom)
+  let near = null, clear = null;
+  for (const r of P.runs) {
+    const Q = r.type === 'trachea' ? M.conduits.densePath(r.pts) : { n: 0 };
+    for (let i = 0; i < Q.n && !(near && clear); i++) {
+      const [x, y, z] = Q.pts.slice(i * 3, i * 3 + 3);
+      if (!near && only([x, y + 0.95, z], W.run)) near = [x, y + 0.95, z];
+      if (!clear && open(Math.floor(x), Math.floor(y + 1.5), Math.floor(z)) && only([x, y + 1.5, z], 0)) clear = [x, y + 1.5, z];
+    }
+  }
+  if (near) probe('run: 0.95 m from a capsule line', ['run'], [bit(near)]);
+  if (clear) probe('free: 1.5 m from a capsule line', [], [bit(clear)]);
+
+  // ---- however the place is carried
+  const group = new THREE.Group(), child = bit([0, 0, 0]), at = (p) => new THREE.Matrix4().makeTranslation(p[0], p[1], p[2]);
+  group.position.set(...head); group.rotation.y = Math.PI / 2; group.matrixAutoUpdate = false; group.updateMatrix(); group.add(child);
+  probe('head: in a placed and turned group', ['head'], [child]);
+  const kit = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.01), undefined, 2);
+  kit.setMatrixAt(0, at(high)); kit.setMatrixAt(1, at(head));
+  probe('head: the second copy of a kit', ['head'], [kit]);
+  const one = kit.clone(); one.count = 1;
+  probe('free: a copy past the count', [], [one]);
+  const tall = new THREE.BufferGeometry(), y1 = P.byDeck[1].y0 - 1.5;
+  tall.setAttribute('position', new THREE.Float32BufferAttribute([head[0] - 0.02, y1 - 9, head[2], head[0] + 0.02, y1 - 9, head[2], head[0], y1 + 40, head[2]], 3));
+  probe('head: one long face through it', ['head'], [new THREE.Mesh(tall)]);
+
+  // ---- see-through air: let through the headroom and before a console, by its flag or its name; never inside a device
+  const air = bit(head), reach = inShape(W.reach); air.userData.air = true;
+  probe('free: air in the headroom', [], [air]);
+  if (reach) probe('free: air before a console', [], [bit(reach, 0.01, 'recovery:mist')]);
+  const haze = intrusions(K, [bit(inShape(W.device) || inShape(W.body), 0.01, 'sanguine:haze')], {});
+  out['air in a device'] = { want: ['refused'], got: haze.total > 0 ? ['refused'] : [], n: haze.total };
+
+  // ---- a hand's breadth of a thing before a plate, over the heads: seen for what it is; the same as air, or beside the look: let be
+  const along = (l) => l.a.map((v, i) => v + l.d[i] * 0.12), alongX = (l) => Math.abs(l.d[0]) > Math.abs(l.d[2]), beside = (l, p, by, up) => [p[0] + (alongX(l) ? 0 : by), p[1] + up, p[2] + (alongX(l) ? by : 0)];
+  const look = K.looks.find((l) => Math.hypot(...l.d) > 4 && [[0, 0], [0.18, 0.06], [-0.06, 0.06], [0.18, -0.06], [-0.06, -0.06]].every(([by, up]) => K.why(...beside(l, along(l), by, up)) === 0));
+  if (look) {
+    const sheet = (by, name) => {
+      const g = new THREE.PlaneGeometry(0.1, 0.1), m = new THREE.Mesh(g);
+      if (alongX(look)) g.rotateY(Math.PI / 2);
+      g.translate(...beside(look, along(look), by, 0)); m.name = name;
+      return m;
+    };
+    probe('sight', ['sight'], [sheet(0, 'a rib')]);
+    probe('free: air before a plate', [], [sheet(0, 'recovery:mist')]);
+    probe('free: beside the look at a plate', [], [sheet(0.12, 'a rib')]);
+  } else lost('sight', ['sight']);
+
+  // ---- the plan's own coordinates and back
+  const q = D.keep.devices[0], l = K.local([q.a[0] + 0.5, q.a[1], q.a[2] + 0.5]);
+  out.frame = { want: q.local.map((v, i) => (i === 1 ? v : v + 0.5)), got: l.map((v) => +v.toFixed(3)), n: 1 };
   out.places = K.count;
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------- run by hand or by the suite
+const USAGE = 'usage: node hollow_halls_judge.mjs --data <dir>[,<dir>] [--web web] [--report] [--halls a,b] [--do keep,slices,frame,free,junk,light] [--low] [--samples n]\n' +
+  '                                   [--self-test] [--only-self] [--light-only]';
 async function main() {
   const dirs = String(arg('data', '')).split(',').filter(Boolean), web = path.resolve(arg('web', path.join(HERE, '..', 'web')));
-  if (!dirs.length) { console.error('usage: node hollow_halls_judge.mjs --data <dir>[,<dir>] [--web web] [--report] [--halls a,b] [--do keep,budget,slices,frame,free,junk,light] [--self-test] [--low]'); process.exit(2); }
+  if (!dirs.length) { console.error(USAGE); return 2; }
   const S = stage(web), out = { plans: [] };
   try {
     const M = await modules(S), which = new Set(String(arg('do', 'keep,slices,frame,free')).split(','));
-    out.halls = !!M.halls; if (M.halls) out.cls = Object.keys(M.halls);
+    // (without a halls.js the hub's other parts are held to the broken plans and the light rule)
+    const none = M.halls ? undefined : class { constructor() { this.group = new M.THREE.Group(); } update() {} buildNow() {} dispose() {} };
+    out.halls = !!M.halls;
     for (const [i, d] of dirs.entries()) {
       const D = load(d), o = { do: which, halls: arg('halls') ? new Set(arg('halls').split(',')) : null, samples: +arg('samples', 3), low: flag('low') };
       if (flag('self-test')) out.self = [...(out.self || []), { plan: `${D.meta.size} rot ${D.meta.hive.rot}`, cases: selfTest(M, D) }];
       if (flag('only-self')) continue;
       if (!flag('light-only')) out.plans.push(await judge(M, D, o));
-      if (i === 0 && M.halls && which.has('junk')) out.junk = junk(M, D, o);
-      if (i === 0 && which.has('light')) { const said = new Set(), warn = console.warn, error = console.error; console.warn = console.error = (...a) => { said.add(a.map((q) => (q && q.message) || String(q)).join(' ').slice(0, 300)); }; try { out.light = lightRule(M, D, { ...o, cls: M.halls ? undefined : class { constructor() { this.group = new M.THREE.Group(); } update() {} buildNow() {} dispose() {} } }); } catch (e) { out.light = { err: String(e.stack || e).slice(0, 900) }; } finally { console.warn = warn; console.error = error; } out.light.warns = [...said]; }
+      if (i > 0) continue;
+      if (which.has('junk')) out.junk = await junk(M, D, { ...o, cls: none });
+      if (which.has('light')) {
+        const said = [];
+        out.light = await hearing(said, () => { try { return lightRule(M, D, { ...o, cls: none }); } catch (e) { return { err: String(e.stack || e).slice(0, 900) }; } });
+        out.light.warns = said;
+      }
     }
   } finally { S.done(); }
-  if (!flag('report')) { console.log(JSON.stringify(out)); return 0; }
-  return report(out);
+  if (flag('report')) return report(out);
+  console.log(JSON.stringify(out));
+  return 0;
 }
+
+// ---- told in words: 0 when nothing is refused
 function report(out) {
+  const say = (t) => console.log('   ' + t), sum = (o) => Object.values(o).reduce((p, q) => p + q, 0), J = JSON.stringify;
+  const few = (o, n) => { const L = Object.entries(o).sort((a, b) => b[1] - a[1]); return L.slice(0, n).map(([k, v]) => `${k} ${v}`).join(', ') + (L.length > n ? ` and ${L.length - n} more` : ''); };
   let bad = 0;
+  const said = (L) => { for (const w of L || []) { bad++; say('said: ' + w.split('\n')[0]); } };
   if (!out.halls) console.log('(no web/js/hollow/halls.js in this checkout)');
   for (const p of out.plans) {
-    console.log(`== ${p.plan}: kept places ${JSON.stringify(p.keep)}`);
-    if (p.mood) console.log(`   a frame of the mood standing still: ${JSON.stringify(p.mood)}`);
-    if (p.none) { console.log('   no part to judge'); for (const w of p.warns) { bad++; console.log('   said: ' + w.split('\n')[0]); } continue; }
+    console.log(`== ${p.plan}: kept places ${J(p.keep)}`);
+    if (p.none) say('no part to judge');
     if (p.build) {
-      console.log(`   ${p.build.meshes} meshes built in ${p.build.ms} ms; vertices a deck ${JSON.stringify(p.build.perDeck)} (at most ${p.busiest.limit.verts})`);
-      for (const [h, v] of Object.entries(p.build.halls).sort((a, b) => b[1].tris - a[1].tris)) console.log(`     ${h.padEnd(18)} ${String(v.draws).padStart(3)} draws  ${String(v.tris).padStart(7)} tris  ${String(v.verts).padStart(6)} vertices`);
-      console.log(`   the busiest view: ${JSON.stringify(p.busiest)}`);
-    }
-    if (p.programs) console.log(`   programs: ${p.programs.all} of ${p.programs.limit}${p.programs.fresh.length ? ', no device has: ' + p.programs.fresh.join('; ') : ', every one a device\'s'}`);
-    if (p.slices) console.log(`   build slices (ms a frame): ${JSON.stringify(p.slices)}${p.cold ? '; the first time, the code cold: ' + JSON.stringify(p.cold) : ''}`);
-    if (p.frame) console.log(`   a frame standing still: ${JSON.stringify(p.frame)}`);
-    if (p.free) console.log(`   freed: ${JSON.stringify(p.free)}`);
-    if (p.intrusions) {
-      const I = p.intrusions; bad += I.total + I.junk;
-      console.log(`   ${I.total ? 'REFUSED' : 'clear'}: ${I.total} of ${I.verts} vertices and ${I.faces} faces in a kept place${I.junk ? ', ' + I.junk + ' vertices are no numbers' : ''} (${I.ms} ms)`);
-      const few = (o, n) => { const L = Object.entries(o).sort((a, b) => b[1] - a[1]); return L.slice(0, n).map(([k, v]) => `${k} ${v}`).join(', ') + (L.length > n ? ` and ${L.length - n} more` : ''); };
-      for (const [h, v] of Object.entries(I.hits).sort((a, b) => Object.values(b[1]).reduce((p, q) => p + q, 0) - Object.values(a[1]).reduce((p, q) => p + q, 0))) for (const w in v) {
-        const g = I.by[h][w]; console.log(`     ${h}, ${w}: ${v[w]}${Object.keys(g.of).length ? ' - of ' + few(g.of, 6) : ''}`);
-        for (const m of Object.keys(g.mesh)) { const S = I.samples.filter((q) => q.hall === h && q.why === w && q.mesh === m); console.log(`         ${m} ${g.mesh[m]}: ${S.map((q) => `${q.how} ${JSON.stringify(q.at)}${q.of ? ' in ' + q.of : ''}`).join('; ')}`); }
+      say(`${p.build.meshes} meshes built in ${p.build.ms} ms; vertices a deck ${J(p.build.perDeck)} (at most ${p.busiest.limit.verts})`);
+      for (const [h, v] of Object.entries(p.build.halls).sort((a, b) => b[1].tris - a[1].tris)) {
+        say(`  ${h.padEnd(18)} ${String(v.draws).padStart(3)} draws  ${String(v.tris).padStart(7)} tris  ${String(v.verts).padStart(6)} vertices`);
       }
-      if (Object.keys(I.told).length) console.log(`     (told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: ${JSON.stringify(I.told)})`);
+      say(`the busiest view: ${J(p.busiest)}`);
     }
-    for (const w of [...p.warns, ...(p.errors || [])]) { bad++; console.log('   said: ' + w.split('\n').slice(0, 1).join(' ')); }
+    if (p.programs) say(`programs: ${p.programs.all} of ${p.programs.limit}, ${p.programs.fresh.length ? 'no device has: ' + p.programs.fresh.join('; ') : 'every one a device\'s'}`);
+    if (p.slices) say(`build slices (ms a frame): ${J(p.slices)}${p.cold ? '; the first time, the code cold: ' + J(p.cold) : ''}`);
+    if (p.frame) say(`a frame standing still: ${J(p.frame)}`);
+    if (p.mood) say(`a frame of the mood standing still: ${J(p.mood)}`);
+    if (p.free) say(`freed: ${J(p.free)}`);
+    if (p.intrusions) bad += told(p.intrusions, say, few, sum);
+    said(p.warns); said(p.errors);
   }
-  if (out.self) for (const s of out.self) for (const [k, c] of Object.entries(s.cases)) if (k !== 'places' && k !== 'frame' && JSON.stringify(c.want) !== JSON.stringify(c.got)) { bad++; console.log(`   SELF ${s.plan} ${k}: wanted ${c.want}, got ${c.got}`); }
-  if (out.junk) for (const [k, r] of Object.entries(out.junk)) { const no = r.threw || r.nan || r.warns.length; if (no) bad++; console.log(`   junk, ${k}: ${no ? 'BAD ' + JSON.stringify(r).slice(0, 500) : 'quiet, ' + r.meshes + ' meshes'}`); }
-  if (out.light) { console.log('   the light rule: ' + (out.light.err || out.light.watched.filter((w) => w.most > 0 || w.hz > 0).map((w) => `${w.id} ${w.most}${w.at === undefined ? '' : ` (part ${w.part}, ${w.at} s)`} ${w.hz}Hz`).join(', ') || 'nothing moves') + (out.light.metres ? `; ${out.light.metres} m on foot through ${out.light.halls} halls, ${out.light.seconds} s` : '')); for (const w of out.light.warns || []) { bad++; console.log('   said: ' + w); } }
+  for (const s of out.self || []) for (const [k, c] of Object.entries(s.cases)) {
+    if (k === 'places' || J(c.want) === J(c.got)) continue;
+    bad++; say(`SELF ${s.plan} ${k}: wanted ${c.want}, got ${c.got}`);
+  }
+  for (const [k, r] of Object.entries(out.junk || {})) {
+    const no = r.threw || r.nan || r.warns.length;
+    if (no) bad++;
+    say(`junk, ${k}: ${no ? 'BAD ' + J(r).slice(0, 500) : 'quiet, ' + r.meshes + ' meshes'}`);
+  }
+  if (out.light) {
+    const l = out.light, one = (w) => `${w.id} ${w.most}${w.at === undefined ? '' : ` (part ${w.part}, ${w.at} s)`} ${w.hz}Hz`;
+    if (l.err) { bad++; say('the light rule: ' + l.err); } else {
+      say(`the light rule, ${l.metres} m on foot through ${l.halls} halls in ${l.seconds} s: ${l.watched.filter((w) => w.most > 0 || w.hz > 0).map(one).join(', ') || 'nothing moves'}`);
+    }
+    said(l.warns);
+  }
   return bad ? 1 : 0;
+}
+function told(I, say, few, sum) {
+  say(`${I.total ? 'REFUSED' : 'clear'}: ${I.total} of ${I.verts} vertices and ${I.faces} faces in a kept place${I.junk ? ', ' + I.junk + ' vertices are no numbers' : ''} (${I.ms} ms)`);
+  for (const [h, v] of Object.entries(I.hits).sort((a, b) => sum(b[1]) - sum(a[1]))) for (const w in v) {
+    const g = I.by[h][w];
+    say(`  ${h}, ${w}: ${v[w]}${Object.keys(g.of).length ? ' - of ' + few(g.of, 6) : ''}`);
+    for (const m in g.mesh) {
+      const S = I.samples.filter((q) => q.hall === h && q.why === w && q.mesh === m);
+      say(`      ${m} ${g.mesh[m]}: ${S.map((q) => `${q.how} ${JSON.stringify(q.at)}${q.of ? ' in ' + q.of : ''}`).join('; ')}`);
+    }
+  }
+  if (Object.keys(I.told).length) say(`(told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: ${JSON.stringify(I.told)})`);
+  return I.total + I.junk;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main();
