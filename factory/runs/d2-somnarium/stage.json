@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-somnarium",
+   "title": "WP-D2.2 `somnarium` - Somnarium",
+   "device": "somnarium",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d2-somnarium",
+ "run": "wf_a87aabe6-9e6",
+ "started": "2026-12-23T09:38:59.611Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a38a4ae6c07f72b67",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "ac0098f2af0cfb04b",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "abba1cb83a4b6fdd6",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a3ff3ab200c414db6",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "aabf0da298b1167b0",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "ae429168eba5b5a71",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-somnarium",
+ "head": "c78fe8cdc03b7c9d1f5dc55d26edffa84a4a306b",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:37Z"
+}
