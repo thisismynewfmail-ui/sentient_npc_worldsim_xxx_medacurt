@@ -20,3 +20,5 @@ Worktree .claude/worktrees/fp-d1-throatway, branch fp/d1-throatway, base factory
 - [ ] 6 cantor2/castes2  [ ] 7 client/people/devices/shaders  [ ] 8 words  [ ] 9 pictures read  [ ] 10 owncheck
 
 ## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
+
+## 11:45 UTC: from_coordinator.md in this folder has new binding items (5 on).

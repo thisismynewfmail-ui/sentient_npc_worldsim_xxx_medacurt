@@ -83,3 +83,5 @@ own work(), the settle books only lines, water and `eats`; a new tile has no `st
 If runs/<this package>/coordinator_look.md or from_kitm.md exists, it is binding for the repair round.
 
 ## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
+
+## 11:45 UTC: from_coordinator.md in this folder has new binding items (5 on).
