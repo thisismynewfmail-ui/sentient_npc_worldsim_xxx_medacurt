@@ -1,0 +1,172 @@
+"""The Spark Gallery's own checks (plan.md WP-D5.5): the charge's rate and its gate, the field and the grounding of a globe,
+the spire's two rules (nobody over 130, ninety seconds), what a launch and a black start spend, the chains."""
+import math
+
+from sentient.hollow import economy as ECO
+from sentient.hollow import kindspec as KS
+
+GH = 50.0
+
+
+def _spend(bed, her, t):
+    """A launch's 0.6 off the pile, every so often: the bolt goes up."""
+    if int(t) % 30 == 5:
+        bed.free("charge")
+        bed.eco["line"]["charge"] = 1.0
+        bed.dev["proc"]["c0"] = 1.0
+        bed.dev["proc"].pop("arc_t", None)
+        ECO.draw_line(bed.hive, "charge", 0.6)
+
+
+def _dark(bed, deck):
+    pw = bed.eco["power"]
+    bed.free("bank")
+    pw["failed"][deck - 1] = True
+    pw["fail_t"][deck - 1] = round(bed.now, 1)
+    pw["bank"][deck - 1] = 0.0
+    pw["band"][deck - 1] = "failed"
+
+
+REACH = {
+    "arc": _spend,
+    "hollow_arc": _spend,
+    "tingle": lambda bed, her, t: bed.line("charge", 0.9),
+    "grounded": lambda bed, her, t: bed.act("ground", slot=her.slot) if int(t) == 20 else None,
+    "calm": lambda bed, her, t: her.set(fear=0.0, anger=0.0, anxiety=0.0),
+    "fear": lambda bed, her, t: her.set(fear=1.0, anxiety=0.8),
+    "unrest": lambda bed, her, t: her.set(anger=1.0, fear=0.1),
+}
+
+
+def _units(bed):
+    from sentient.hollow import background as BG
+    return bed.k.eco_units(bed.hive, bed.dev, "charge", BG.occ_of(bed.H, bed.dev).get(bed.dev["id"]) or ())
+
+
+def checks(ctx):
+    # ---- the rate: 0.125 a woman a game hour x (0.6 + 0.4 calm) x (1 - 0.5 unrest), and torque at least 0.3
+    bed = ctx.bed(mind=False)
+    four = bed.fill("rested")
+    for h in four:
+        h.set(fear=0.0)
+    for f, u, want in ((0.0, 0.0, 4.0), (1.0, 0.0, 2.4), (0.5, 1.0, 1.6)):
+        for i, h in enumerate(four):
+            bed.k.place(bed.dev, i)["calm"] = 1.0 - f
+            h.ah["unrest"] = u
+        ctx.near("four women, fear %.1f, unrest %.0f: working units" % (f, u), _units(bed), want, rel=0.001)
+        for h in four:
+            h.ah["unrest"] = 0.0
+    for lv, some in ((0.29, False), (0.3, True)):
+        bed.line("torque", lv)
+        ctx.check((_units(bed) > 0) is some, "torque at %.2f: the belt %s" % (lv, "gathers" if some else "gathers nothing"))
+    bed.line("torque", 0.8)
+    for i in range(4):
+        bed.k.place(bed.dev, i)["calm"] = 1.0
+    ctx.check(abs(ctx.field("makes")["charge"] - 0.125) < 1e-9, "0.125 charge a woman a game hour in the row")
+    four[0].ah["over"] = True
+    ctx.near("a heart over 130 gathers nothing: working units", _units(bed), 3.0, rel=0.001)
+    four[0].ah["over"] = False
+    bed.dev["st"]["gnd"] = 0b0110
+    ctx.near("two globes grounded: working units", _units(bed), 2.0, rel=0.001)
+    bed.dev["st"]["gnd"] = 0
+
+    # ---- where they stand: on their pedestals, facing the spire
+    foot = bed.k.spire(bed.dev)
+    for i in range(4):
+        pos, yaw = bed.k.body_at(bed.dev, i)
+        d = math.hypot(foot[0] - pos[0], foot[2] - pos[2])
+        look = (-math.sin(yaw) * (foot[0] - pos[0]) - math.cos(yaw) * (foot[2] - pos[2])) / d
+        ctx.check(look > 0.999 and 2.0 < d < 4.5 and abs(pos[1] - bed.dev["sc"][i][1] - 0.64) < 1e-6,
+                  "place %d stands on its pedestal, %.2f m off, facing the spire" % (i + 1, d))
+
+    # ---- the globe grounded: her field is gone in five clock seconds, then the straps
+    bed = ctx.bed()
+    her = bed.put("calm", slot=2)
+    bed.run(40)
+    v = bed.panel(slot=2).vals
+    f0 = bed.k.vals(bed.H, bed.hive, bed.dev, 2, her.n, her.sm)["field"]
+    ctx.check(f0 > 0.4 and v is not None, "after 40 s the field about her stands at %.2f" % f0)
+    ctx.check(("free", 2) not in bed.offers(2),
+              "the straps are not to be lifted while it does")
+    e0 = bed.k.exposure(bed.H, bed.hive, bed.dev, 2, her.n, her.sm)
+    a = bed.act("ground", slot=2)
+    e1 = bed.k.exposure(bed.H, bed.hive, bed.dev, 2, her.n, her.sm)
+    ctx.check(a.ok and e1["field"] == 0.0 and e1["strain"] == 0.0 < e0["strain"], "grounded: nothing more of field or strain for her")
+    bed.run(5)
+    f1 = bed.k.vals(bed.H, bed.hive, bed.dev, 2, her.n, her.sm)["field"]
+    ctx.check(f1 < 0.05, "five clock seconds later it is %.3f" % f1)
+    ctx.check(bed.release(her) and not her.held, "and she is let down")
+    again = bed.put("rested", slot=2)
+    ctx.check(again.held and not bed.k.grounded(bed.dev, 2), "the hive winds that chain up when it stands the next woman there")
+
+    # ---- the spire's rules: a launch's 0.6 is a bolt; none while a heart races; ninety seconds between two
+    bed = ctx.bed()
+    four = bed.fill("calm")
+    bed.free("charge")
+    L = bed.eco["line"]
+    L["charge"] = 1.0
+    bed.run(3)
+    got = ECO.draw_line(bed.hive, "charge", 0.6)
+    ctx.near("a launch takes from the pile", got, 0.6, rel=0.001)
+    bed.run(3)
+    n1 = len(bed.fx("hollow_arc"))
+    ctx.check(n1 == 1 and all("arc" in h.events for h in four), "the bolt goes up once and all four start back")
+    L["charge"] = 1.0
+    bed.run(2)
+    ECO.draw_line(bed.hive, "charge", 0.6)
+    bed.run(60)
+    ctx.check(len(bed.fx("hollow_arc")) == 1, "a second one waits: %d s have not made ninety" % 65)
+    four[1].body.hr = 150.0
+    k, hold = bed.k, {"n": 0}
+
+    def racing(b):
+        four[1].body.hr = 150.0
+        hold["n"] = len(b.fx("hollow_arc"))
+        return False
+    bed.run(40, until=racing)
+    ctx.check(k.hot_now(bed.H, bed.dev) and hold["n"] == 1, "past ninety it still waits while one heart is over 130")
+    four[1].body.hr = 80.0
+    bed.run(60)
+    ctx.check(len(bed.fx("hollow_arc")) == 2, "it goes when that heart has slowed")
+
+    # ---- a black start: a dark deck 3 lit again for the whole pile, by the hive's hand alone
+    bed = ctx.bed()
+    bed.fill("calm", n=2)
+    bed.free("charge")
+    _dark(bed, 3)
+    bed.eco["line"]["charge"] = 0.9
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check(bed.dev["proc"]["dark"] == 3 and not bed.k.spark(bed.H, bed.hive, bed.dev, by=bed.unit("wright"), now=bed.now),
+              "deck 3 is dark and 0.9 of charge does not light it")
+    bed.eco["line"]["charge"] = 1.0
+    ctx.check(not bed.k.spark(bed.H, bed.hive, bed.dev, by=bed.H.s.player.id, now=bed.now), "the player's hand cannot send the spark")
+    ctx.check("spark" in {c if isinstance(c, str) else c["job"] for c in bed.open_chores()}, "the spark chore is open")
+    ok = bed.k.spark(bed.H, bed.hive, bed.dev, by=bed.unit("wright"), now=bed.now)
+    ctx.check(ok and not bed.eco["power"]["failed"][2] and bed.eco["power"]["bank"][2] >= 0.2, "with 1.0 the wright's spark lights it, bank 0.2")
+    ctx.near("the pile after a black start", ECO.level(bed.hive, "charge"), 0.0, tol=0.001)
+    ctx.check(len(bed.fx("hollow_arc")) == 1, "one bolt goes up for it")
+
+    # ---- the four chains: in order, the pile to the ground with the last, and no bolt after it; a wright winds them up
+    bed = ctx.bed()
+    bed.fill("calm", n=1)
+    bed.free("charge")
+    bed.eco["line"]["charge"] = 0.8
+    bed.run(3)
+    ctx.check(not bed.act("chain2").ok, "the second chain waits for the first")
+    ok = all(bed.act("chain%d" % i).ok for i in (1, 2, 3, 4))
+    ctx.check(ok and ECO.level(bed.hive, "charge") <= 0.001, "four chains down and the charge is gone")
+    n1 = len(bed.fx("hollow_arc"))
+    bed.run(5)
+    ctx.check(len(bed.fx("hollow_arc")) == n1 == 0 and bed.dev["st"]["bleed"] == 1, "it bled away: no bolt")
+    ctx.check(bed.k.service(bed.H, bed.hive, bed.dev, by=bed.unit("wright")) and bed.dev["st"]["gnd"] == 0
+              and not bed.k.service(bed.H, bed.hive, bed.dev, by=bed.H.s.player.id), "a wright's round winds them up; the player's hand does not")
+
+    # ---- the belt slipped, and laid back
+    bed = ctx.bed()
+    bed.fill("calm", n=2)
+    bed.run(5)
+    ctx.check(bed.act("slip").ok and not ECO.running(bed.dev) and _units(bed) == 0.0, "the belt slipped: nothing gathers")
+    ctx.check(bed.k.restart(bed.H, bed.hive, bed.dev, by=bed.unit("wright")) and bed.dev["st"]["slip"] == 0 and _units(bed) > 0,
+              "a wright lays it back")
+    ctx.check(KS.field("ignition", "med", 2)["strain"]["in"] == 0.02, "strain 0.02 a game hour")
+    return ctx.results
