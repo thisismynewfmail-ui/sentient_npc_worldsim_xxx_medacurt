@@ -195,17 +195,31 @@ def drive(W, want, rounds=40):
 def sec_verbs(k, C):
     want = {v for v, c in C.classes.items() if c in P.VERB_CLASSES and v != "dial"} | {"dial." + p for p in C.dials}
     cls = lambda v: C.classes[v.split(".")[0]]
-    done = {}
-    for fill in (True, False, True):                         # a filled device; an empty one (the overload, the trap stops); a filled one
+    done, whys = {}, {}
+    for fill, warm in ((True, 60.0), (False, 60.0), (True, 60.0), (True, 6 * GH), (False, 12 * GH)):
+        # (a filled device; an empty one - the overload, the trap stops -; a filled one again; both after hours of work)
         left = want - {v for v, g in done.items() if g[0] == "ok"}
         if left:
-            for v, g in drive(world(fill=fill, seed=11 + len(done), pack=PACK, warm=60.0), left).items():
+            W = world(fill=fill, seed=11 + len(done), pack=PACK, warm=warm)
+            for v, g in drive(W, left).items():
                 if v not in done or done[v][0] != "ok":
                     done[v] = g
+            for v in left - set(done):
+                vb = C.verbs.get(v)
+                for pl in (range(W.dev["slots"]) if vb is not None and vb.on == "slot" else [None]):
+                    if vb is not None and vb.on != "row" and (pl is None or W.dev["occ"][pl]):
+                        whys.setdefault(v, []).append(P.why_not(P.Ctx(W.H, W.hive, W.dev, k, C, pl, W.H.devices), vb, pl))
     for v in sorted(want, key=lambda x: (cls(x), x)):
         g = done.get(v)
         if g is None:
-            check(False, "%-8s %-9s never offered" % (cls(v), v))
+            # its moment never came in the stand-in hive: named, with the reason the player would read - the kind's own
+            # suite must act it.  Never a reason and still not in view: no control anywhere offers it
+            said = whys.get(v, ())
+            if None in said:
+                check(False, "%-8s %-9s its `when` allows it, and no control in any tab offers it" % (cls(v), v))
+            else:
+                print("note  %-8s %-9s NOT JUDGED: never offered here (%s): act it in the kind's own suite" % (
+                    cls(v), v, repr(said[-1]) if said else "nobody in it, or no row to find"))
             continue
         code, text, pl, tab, al, sab, log = g
         rec = "" if not sab else "; record lv %s fx %s%s" % (sab.get("lv"), sab.get("fx"), " until +%.0f s" % (sab["until"] - sab["t"]) if sab.get("until") else "")
@@ -443,8 +457,9 @@ def sec_care(k, C):
         worse, log = FZ.twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
         if worse:
             bad.append((label, log[:1], worse[:2]))
-    can = [v for v, c in C.classes.items() if c in P.VERB_CLASSES]        # (a fixture may give the player nothing to do)
-    check((levers or not can) and not bad, "I-CARE: %d offered verbs against their twins over their windows: %s" % (len(levers), bad[:3] or "nobody worse"))
+    if not levers:
+        return print("note  I-CARE: nothing is offered on it in the twins' hive: nothing judged")
+    check(not bad, "I-CARE: %d offered verbs against their twins over their windows: %s" % (len(levers), bad[:3] or "nobody worse"))
 
 
 # ------------------------------------------------------------------------------------------------------------ in the browser

@@ -750,6 +750,29 @@ def sec_walks(kinds):
 
 
 # ====================================================================== S2: I-PREFIX
+def with_tools(W, C):
+    """The player carries what the steps of a release sequence ask for (a bypass laid with metal): the sequence is judged,
+    not the pack - the way out that needs nothing is the override, and the walks judge that one empty-handed."""
+    from sentient.items import items as I
+    for need in sorted({C.verbs[st.v].needs or "" for sq in C.seqs.values() if sq.cls == "release" for st in sq.steps if not st.auto}):
+        key = {"sigil": "hive_sigil", "metal": "iron_knife", "metal_or_plate": "iron_knife", "food": "bread"}.get(need)
+        if key:
+            W.H.s.player.inv.add(I.make(key, 1))
+    return W
+
+
+def step_over(W, sq, i, her):
+    """Is a step of her release sequence behind her without anybody's act: the panel shows it done, or she is out?"""
+    if her is None or W.dev["occ"][0] != her:
+        return True
+    k, C = P.kind_of(W.dev, W.H, W.hive)
+    for tab in P.struct(C, W.dev.get("slots", 0), W.dev.get("var")).tabs:
+        v = P.values(W.H, W.hive, W.dev, 0, tab, W.H.devices).get("seq." + sq.s)
+        if v:
+            return v["st"][i][0] == "done"
+    return False
+
+
 def sec_prefix(kinds):
     print("-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step",
           flush=True)
@@ -762,12 +785,14 @@ def sec_prefix(kinds):
             if sq.cls != "release" or sq.on != "slot":
                 continue
             verbs = [st.v for st in sq.steps if not st.auto]
+            at = [i for i, st in enumerate(sq.steps) if not st.auto]
             for n in range(0, len(verbs) + 1):
-                W = Walker(kd, run_seed(kd) ^ 0x5bd1, witness=True)
+                W = with_tools(Walker(kd, run_seed(kd) ^ 0x5bd1, witness=True), C)
                 conn = Conn("pre")
                 m0 = measure(W)
                 done = 0
-                for v in verbs[:n]:
+                her = W.dev["occ"][0]
+                for vi, v in enumerate(verbs[:n]):
                     for _ in range(20):
                         ent = view(W, conn, W.dev, 0, "held")
                         key = (v, 0) if (v, 0) in ent else ((v, None) if (v, None) in ent else None)
@@ -777,6 +802,9 @@ def sec_prefix(kinds):
                             if r is not None and r.get("ok"):
                                 done += 1
                                 break
+                        elif step_over(W, sq, at[vi], her):
+                            done += 1                       # (nothing of it to do: the machine is past it, or she is out)
+                            break
                         W.advance(2.0)
                 m1 = measure(W)
                 br = i_ms(m0, m1, bodies=False)                 # (time passed between: bodies age; exposure is forward)
@@ -790,7 +818,7 @@ def sec_prefix(kinds):
         C = P.compiled(kd)
         if C is None or not any(sq.cls == "release" and sq.on == "slot" for sq in C.seqs.values()):
             continue
-        W = Walker(kd, run_seed(kd) ^ 0x917, witness=False)
+        W = with_tools(Walker(kd, run_seed(kd) ^ 0x917, witness=False), C)
         ok, how = way_out(W, W.dev, 0, search=True, override=False)
         check(ok and how == "driven", "I-OUT's search: %s's release sequence driven step by step frees her (%s)" % (kd, how))
 
