@@ -9,7 +9,11 @@
    "have": {
     "build": true,
     "verdict": "FAIL",
-    "rounds": []
+    "rounds": [
+     {
+      "repair": true
+     }
+    ]
    },
    "resume": true
   }

@@ -10,8 +10,8 @@
   }
  },
  "id": "kitp",
- "run": "wf_72f23323-e00",
- "started": "2026-12-23T12:43:14.680Z",
+ "run": "wf_59a668b4-c19",
+ "started": "2026-12-23T23:48:56.368Z",
  "now": "re-verify 1",
  "have": {
   "build": true,
@@ -24,23 +24,16 @@
  },
  "agents": [
   [
-   "repair",
-   null,
-   "a5965eaceca92dfee",
-   "done",
-   null
-  ],
-  [
    "re-verify",
    null,
-   "aadafc104ded2af41",
+   "acd860eaba8bdfedc",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/kitp",
- "head": "1871fc026af92dcde3e39dac30efc04c041f0811",
+ "head": "ec97617b82109b3478273b0e8d4a64be83e51b6d",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:16Z"
+ "as_of": "2026-12-23T23:50Z"
 }

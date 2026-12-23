@@ -1,0 +1,4 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-kitp
+r="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun kitp-rv2"
+for t in "tests/test_hollow_panel_ground.py" "tests/test_hollow_panel.py --unit" "tests/test_hollow_panel_client.py" "tests/test_hollow_panel_math.py" "tests/test_hollow_panel_demo.py" "tests/test_hollow_panel_kind.py" "tests/test_hollow_registry.py" "tests/test_hollow_words.py" "tests/test_hollow_economy.py" "tests/test_hollow_safety.py --unit" "tests/test_hollow_ground.py"; do
+ s=$(date +%s); $r light 600 $t > /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/s.log 2>&1; c=$?; n=$(echo $t|tr ' /' '__'); cp /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/s.log /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/$n.log; echo "$t rc $c $(($(date +%s)-s))s"; [ $c != 0 ] && grep -a FAIL /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitp-rv2/s.log | head -5; done

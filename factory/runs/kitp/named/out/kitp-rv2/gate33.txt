@@ -1,33 +1,32 @@
-kitp-rv2 test_hollow_panel_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130750_31483_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130911_1145_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 33s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130915_1209_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130948_1689_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/130953_1806_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131000_1896_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=1 16s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131011_2075_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131027_2600_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131043_3144_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131050_3334_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131056_3683_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=1 7s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131101_3825_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131108_4152_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131114_4411_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131134_5059_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131144_5310_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131155_5537_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131202_5656_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131217_5920_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131225_6338_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131232_6454_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131245_6562_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131259_6641_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131314_6739_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131331_6894_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=1 18s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131353_7187_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131411_7358_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=1 14s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131423_7428_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131437_7629_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131452_7783_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131506_8080_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131515_8203_test_hollow_panel_kind.log
-kitp-rv2 test_hollow_panel_kind rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/131530_8350_test_hollow_panel_kind.log
+carousel rc 0
+tally rc 0
+shelfward rc 0
+censer rc 0
+carillon rc 0
+lavage rc 0
+drover rc 0
+consoler rc 0
+mimic rc 0
+lexicon rc 0
+ignition rc 0
+lung rc 0
+orrery rc 0
+spinneret rc 0
+thorn rc 0
+bellows rc 0
+bloom rc 0
+orchard rc 0
+arbour rc 0
+inmost rc 0
+lattice rc 0
+murmur rc 1
+galvanic rc 0
+stepmill rc 0
+galley rc 0
+yoke rc 1
+palate rc 0
+somnarium rc 0
+mindseye rc 0
+mirrorhands rc 0
+throatway rc 0
+vigil rc 0

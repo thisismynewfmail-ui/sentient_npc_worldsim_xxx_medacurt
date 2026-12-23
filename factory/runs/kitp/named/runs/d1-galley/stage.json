@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-galley",
+   "title": "WP-D1.5 `galley` - Galley",
+   "device": "galley",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d1-galley",
+ "run": "wf_a0aa34e4-35b",
+ "started": "2026-12-23T09:05:24.375Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "afdfda0b2fc16b445",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-galley",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}
