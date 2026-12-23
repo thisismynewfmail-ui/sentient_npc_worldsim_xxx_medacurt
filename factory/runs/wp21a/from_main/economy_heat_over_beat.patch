@@ -1,0 +1,115 @@
+diff --git a/sentient/hollow/economy.py b/sentient/hollow/economy.py
+index 2c65552..682f011 100644
+--- a/sentient/hollow/economy.py
++++ b/sentient/hollow/economy.py
+@@ -1477,6 +1477,7 @@ class _Window:
+         size = hive.get("size") if hive.get("size") in BASE else "medium"
+         self.base = BASE[size]
+         self.heat = [clamp(_fin(L["heat"][d], 0.8)) for d in range(3)]   # (each deck's heat at the loop's clock)
++        self.heat_s = [0.0, 0.0, 0.0]                  # (... and its integral over the window so far, heat x clock s)
+         self.cold = [self.heat[d] < COMFORT_HEAT for d in range(3)]     # (its comfort lamps on: under COMFORT_HEAT)
+         self.T = TRUNK[0] + TRUNK[1] * clamp(_fin(L["brine"], 0.6))
+         self.nstr = _strings(hive)
+@@ -1871,6 +1872,10 @@ class _Window:
+                 s += n * pf(seg, x, tb, mode)
+         return s / GAME_HOUR
+ 
++    def heat_mean(self, d):
++        """Deck d's heat over the window: its mean, from the closed form between the window's events."""
++        return clamp(self.heat_s[d] / self.dtc) if self.dtc > 0 else self.heat[d]
++
+     # ---------------------------------------------------------------- the rates between two events
+     def _rates(self):
+         g, g3 = self._gen()
+@@ -1974,7 +1979,9 @@ class _Window:
+         if t2 > self.t:
+             f = math.exp(-(t2 - self.t) / TAU["heat"])
+             for d in range(3):
+-                self.heat[d] = self.hwant[d] + (self.heat[d] - self.hwant[d]) * f
++                gap = self.heat[d] - self.hwant[d]
++                self.heat_s[d] += self.hwant[d] * (t2 - self.t) + gap * TAU["heat"] * (1.0 - f)
++                self.heat[d] = self.hwant[d] + gap * f
+         if hh > 0:
+             for d in range(3):
+                 b0, cf = self.bank[d], 1.0
+@@ -2758,11 +2765,22 @@ def stocks_settle(H, hive, occ, h, now, devs, win=None):
+         dev["sat"] = new
+ 
+ 
++def _heat_over(hive, dev, sp, occ, win):
++    """How dev's multiplier ran over the beat being settled against the one its end reads (dev["mx"]), for a kind whose
++    row names the heat: the hall's mean heat (win.heat_mean) in place of the end's - so a hall that cools through a long
++    beat (the wheel's walkers set down within it) makes what a near beat's one-second readings make."""
++    d = deck_index(dev)
++    ft = 0.5 if dev.get("fault") else 1.0
++    m1 = _mult_raw(hive, dev, sp, occ, d)
++    m = m1 / (0.6 + 0.4 * clamp(_fin(hive["eco"]["line"]["heat"][d], 0.8))) * (0.6 + 0.4 * win.heat_mean(d))
++    return clamp(m * ft, 0.6, 1.4) / clamp(m1 * ft, 0.6, 1.4)
++
++
+ def _adapt(H, hive, occ, h, devs, win=None):
+     """The v2 makes no v1 code makes yet (the vine's gel, the cradle's resin - kindspec.field), put by the settle until
+     the kind's module declares eco_puts (its own work() puts them then).  The vines' refill x (1 + 0.12 a pacer).  Over
+     the beat being settled each place makes for the hours each woman was there and its deck's power (the cradle: its
+-    care fed) at its clock times (made_over)."""
++    care fed) at its clock times (made_over), the vine by its hall's heat as it ran (_heat_over)."""
+     eco = hive["eco"]
+     for dev, sp in devs:
+         res_list = V1_ADAPT.get(dev.get("kind"))
+@@ -2774,6 +2792,8 @@ def _adapt(H, hive, occ, h, devs, win=None):
+         for res in res_list:
+             if win is not None and win.dtc > 0:
+                 q = made_over(H, hive, dev, sp, res, occ, h, win)    # (each woman's hours, the care fed at its times)
++                if "heat" in sp["mult"]:
++                    q *= _heat_over(hive, dev, sp, occ, win)
+             else:
+                 q = made(H, hive, dev, res, h, occ)
+             if res == "gel" and dev.get("kind") == "vine":
+diff --git a/tests/test_hollow_econz.py b/tests/test_hollow_econz.py
+index 5076bd6..ba50a03 100644
+--- a/tests/test_hollow_econz.py
++++ b/tests/test_hollow_econz.py
+@@ -1030,6 +1030,29 @@ def cradle_make_case(dt, secs_cells=100.0):
+     return round(hive["eco"]["stats"]["made"].get("resin", 0.0) - made0, 5), dry
+ 
+ 
++def vine_case(dt, leave=True):
++    """The gel a vine on deck 2 makes over 240 clock s at beats of dt (eco stats "made") while the deck's only heat maker
++    beside it loses its woman 30 s in (leave: False - she stays), and the deck's heat then."""
++    H, hive, d = bare_hive([("zx_furnace", 2, 1), ("zx_warm", 2, 1), ("vine", 2, 0), ("zx_seat", 1, 0)])
++    fur, warm, vine, seat = d
++    t0 = H.now()
++    if leave:
++        m = BG.move(H, hive, fur["occ"][0], seat["id"], why="z8", now=t0)
++        if not isinstance(m, dict):
++            return None, m
++        m["eta"] = round(t0 + 30.0, 1)
++    hive["eco"]["stock"]["gel"] = 0.0                   # (room to fill)
++    made0 = hive["eco"]["stats"]["made"].get("gel", 0.0)
++    with Frozen():
++        left = 240.0
++        while left > 1e-9:
++            step = min(dt, left)
++            H.s.clock.t += step
++            beat2.run(H, hive, step, H.now())
++            left -= step
++    return round(hive["eco"]["stats"]["made"].get("gel", 0.0) - made0, 4), round(hive["eco"]["line"]["heat"][1], 4)
++
++
+ @guarded
+ def sec_makes():
+     print("-- Z8 the settle's own makes over the beat being settled: who was where, what her deck's power let her do")
+@@ -1075,6 +1098,13 @@ def sec_makes():
+           "/ 0.6 as it falls - %.4f - at beats of 1, 20 and 120 s alike (%s): the power factor over the beat, not the "
+           "end's"
+           % (b1, want_d, {dt: v[0] for dt, v in dm.items()}))
++    vn = {dt: vine_case(dt) for dt in (1.0, 20.0, 120.0)}
++    warm = vine_case(1.0, leave=False)
++    check(vn[1.0][0] and warm[0] and warm[0] > 1.05 * vn[1.0][0] and vn[1.0][1] < warm[1] - 0.3
++          and all(abs(v[0] - vn[1.0][0]) <= 0.002 * vn[1.0][0] and abs(v[1] - vn[1.0][1]) <= 1e-3 for v in vn.values()),
++          "Z8: a vine in a hall going cold (its furnace emptied 30 s in: heat %.3f 240 s on, %.3f beside a worked one): "
++          "it makes by the heat as it falls, not by the beat's end - gel %s at beats of 1, 20 and 120 s, within 0.2 %% "
++          "(%.4f in the warm hall)" % (vn[1.0][1], warm[1], {dt: v[0] for dt, v in vn.items()}, warm[0] or 0))
+ 
+ 
+ # ====================================================================== Z4 the belts and the goods in transit (f)
