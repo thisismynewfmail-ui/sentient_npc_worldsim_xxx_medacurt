@@ -18,6 +18,8 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
   her hair. A chain lowered from the horns into its cup grounds it, and the globe goes dark in a few seconds.
 * **The strike**: the light climbs the spire in about a sixth of a second, holds, and dies away over a second. It is
   ramped over at least eight frames, never a flash. The four start back at the crack: arms and head only.
+* **The Wright's post**: a root of the column runs out over the floor between two pedestals and stands up as a crank. A Wright
+  works there, about four and a half metres from the spire, and never beside the four.
 
 The ring has two plans, told by the tile's `g.var`. `inner` has the pedestals on the diagonals, 2.83 m out. `outer`, the
 second gallery, has them on the axes, 4 m out, with a belt and four horns of its own: the column, the spire, the great globe
