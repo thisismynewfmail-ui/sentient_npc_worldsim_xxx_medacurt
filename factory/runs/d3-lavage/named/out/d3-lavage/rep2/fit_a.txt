@@ -1,0 +1,94 @@
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2/fit.py:20: DeprecationWarning: 'count' is passed as positional argument
+  t2=re.sub(r"  demo: \{ st: .*?occ: 4 \},","  demo: { st: { d: 0, v: 0, o: [3, 3, 3, 3], vap: 1, ht: 1, vw: 0, jam: 0, n: 4 }, occ: 4%s },"%(", g: { var: 'short' }" if v=="sh" else ""),t,1); assert t2!=t
+== lo_on0 slot 0 p -1.00 [-0.92, 0.0, 0.0, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 73 cm2 at a time, e.g. (-0.54, 0.09, -0.24)   1.67 m, long skirt, walk
+       chitin | front                     about 17 cm2 at a time, e.g. (-0.63, 0.04, -0.26)   1.67 m, long skirt, walk
+       chitin | back                      about 15 cm2 at a time, e.g. (-0.62, 0.05, 0.29)   1.67 m, long skirt, walk
+== lo_on0 slot 0 p -0.75 [-0.69, 0.09, 0.0, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: +0.09 m
+== lo_on0 slot 0 p -0.50 [-0.46, 0.1, 0.0, 0.0] 
+
+== lo_on0 slot 0 p -0.25 [-0.23, 0.09, 0.0, 0.0] 
+
+== lo_on1 slot 1 p -1.00 [0.92, 0.0, 0.0, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 94 cm2 at a time, e.g. (0.53, 0.09, -0.20)   1.67 m, long skirt, walk
+       chitin | front                     about 18 cm2 at a time, e.g. (0.53, 0.09, -0.25)   1.67 m, long skirt, walk
+       chitin | back                      about 17 cm2 at a time, e.g. (0.53, 0.08, 0.29)   1.67 m, long skirt, walk
+== lo_on1 slot 1 p -0.75 [0.69, 0.09, 0.0, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: +0.09 m
+== lo_on1 slot 1 p -0.50 [0.46, 0.1, 0.0, 0.0] 
+
+== lo_on1 slot 1 p -0.25 [0.23, 0.09, 0.0, 0.0] 
+
+== lo_on2 slot 2 p -1.00 [-0.76, 0.0, 0.83, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | front                     about 44 cm2 at a time, e.g. (-0.61, 0.05, 0.58)   1.67 m, long skirt, walk
+== lo_on2 slot 2 p -0.75 [-0.43, 0.1, 0.62, 0.0] 
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | shin+foot                   5.0 cm at (-0.60, 0.13, 0.56)   1.67 m, broad and long-haired, walk; 2724 points
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: +0.10 m
+== lo_on2 slot 2 p -0.50 [-0.19, 0.11, 0.42, 0.0] 
+
+== lo_on2 slot 2 p -0.25 [-0.05, 0.09, 0.21, 0.0] 
+
+== lo_on3 slot 3 p -1.00 [0.76, 0.0, 0.83, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | front                     about 22 cm2 at a time, e.g. (0.51, 0.05, 0.58)   1.67 m, long skirt, walk
+== lo_on3 slot 3 p -0.75 [0.43, 0.1, 0.62, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: +0.10 m
+== lo_on3 slot 3 p -0.50 [0.19, 0.11, 0.42, 0.0] 
+
+== lo_on3 slot 3 p -0.25 [0.05, 0.09, 0.21, 0.0] 
+
+== sh_wait slot 0 p -2.00 [-1.5, 0.0, 0.0, 0.0] 
+
+== sh_wait slot 1 p -2.00 [1.5, 0.0, 0.0, 0.0] 
+
+== sh_wait slot 2 p -2.00 [-1.5, 0.0, 1.0, 0.0] 
+
+== sh_wait slot 3 p -2.00 [1.5, 0.0, 1.0, 0.0] 
+
+== sh_on0 slot 0 p -1.00 [-1.25, 0.0, 0.22, 0.0] 
+
+== sh_on0 slot 0 p -0.75 [-0.94, 0.0, 0.38, 0.0] 
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | shin+foot                     2.8 cm at (-0.71, 0.06, 0.42)   1.67 m, broad and long-haired, walk; 1296 points
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 114 cm2 at a time, e.g. (-0.56, 0.10, 0.15)   1.67 m, long skirt, walk
+       chitin | front                     about 13 cm2 at a time, e.g. (-0.63, 0.05, 0.12)   1.67 m, long skirt, walk
+       bone | side                        about 7 cm2 at a time, e.g. (-0.56, 0.07, 0.42)   1.67 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: -0.05 m
+== sh_on0 slot 0 p -0.50 [-0.62, 0.11, 0.39, 0.0] 
+
+== sh_on0 slot 0 p -0.25 [-0.31, 0.09, 0.26, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | back                      about 12 cm2 at a time, e.g. (-0.60, 0.13, 0.56)   1.67 m, long skirt, walk
+== sh_on1 slot 1 p -1.00 [1.25, 0.0, 0.22, 0.0] 
+
+== sh_on1 slot 1 p -0.75 [0.94, 0.0, 0.38, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 83 cm2 at a time, e.g. (0.55, 0.05, 0.48)   1.67 m, long skirt, walk
+       chitin | front                     about 12 cm2 at a time, e.g. (0.58, 0.10, 0.12)   1.67 m, long skirt, walk
+== sh_on1 slot 1 p -0.50 [0.62, 0.11, 0.39, 0.0] 
+
+== sh_on1 slot 1 p -0.25 [0.31, 0.09, 0.26, 0.0] 
+
+== sh_on2 slot 2 p -1.00 [-1.04, 0.0, 0.83, 0.0] 
+
+== sh_on2 slot 2 p -0.75 [-0.59, 0.1, 0.62, 0.0] 
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | shin+foot                   3.9 cm at (-0.53, 0.13, 0.56)   1.67 m, broad and long-haired, walk; 1452 points
+== sh_on2 slot 2 p -0.50 [-0.26, 0.11, 0.42, 0.0] 
+
+== sh_on2 slot 2 p -0.25 [-0.07, 0.09, 0.21, 0.0] 
+
+== sh_on3 slot 3 p -1.00 [1.04, 0.0, 0.83, 0.0] 
+
+== sh_on3 slot 3 p -0.75 [0.59, 0.1, 0.62, 0.0] 
+
+== sh_on3 slot 3 p -0.50 [0.26, 0.11, 0.42, 0.0] 
+
+== sh_on3 slot 3 p -0.25 [0.07, 0.09, 0.21, 0.0] 
+

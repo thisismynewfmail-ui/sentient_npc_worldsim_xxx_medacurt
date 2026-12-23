@@ -1,0 +1,13 @@
+What each kind's row (sentient/hollow/kspec/<kind>.py) lacks of its compiled table; add these entries.
+lavage verbs: {'speak': 'care', 'tap': 'care', 'dial': 'care', 'override': 'release', 'ov_open': 'sabotage', 'ov_push': 'sabotage', 'retune': 'hive'}
+lavage effects: {'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+lung verbs: {'override': 'release', 'ov_open': 'sabotage', 'ov_push': 'sabotage'}
+lung effects: {'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+arbour verbs: {'guide': 'care', 'draught': 'care', 'warm': 'care', 'speak': 'care', 'tap': 'care', 'bands': 'release', 'fingers': 'release', 'splint': 'loot', 'silk': 'loot', 'dial': 'care', 'override': 'release', 'retune': 'hive', 'rekey': 'hive', 'restart': 'hive'}
+arbour effects: {'splint': 'take:splint:1', 'silk': 'take:clot_silk:1', 'override': 'stop'}
+stepmill verbs: {'salve': 'care', 'guide': 'care', 'speak': 'care', 'tap': 'care', 'cover': 'sabotage', 'slip': 'sabotage', 'cams': 'sabotage', 'bolts': 'sabotage', 'cell': 'loot', 'dial': 'care', 'override': 'release', 'ov_open': 'sabotage', 'ov_push': 'sabotage'}
+stepmill effects: {'cover': '(step)', 'slip': 'line_zero:torque@dev:3', 'cams': 'stale:alloc', 'bolts': 'lockout:2', 'cell': 'take:lumen_cell:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+somnarium verbs: {'dial': 'care', 'override': 'release', 'retune': 'hive'}
+somnarium effects: {'override': 'stop'}
+ganglion verbs: {'dial': 'care', 'ov_open': 'sabotage', 'ov_push': 'sabotage'}
+ganglion effects: {'ov_open': '(step)', 'ov_push': 'break'}

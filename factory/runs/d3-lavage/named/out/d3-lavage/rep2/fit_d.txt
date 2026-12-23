@@ -1,0 +1,16 @@
+== sh_on0 slot 0 p -0.90 [-1.12, 0.0, 0.3, 0.0] 
+
+== sh_on0 slot 0 p -0.60 [-0.75, 0.06, 0.4, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.06 m; 1.67 m: +0.06 m; 1.92 m: +0.06 m
+== sh_on0 slot 0 p -0.45 [-0.56, 0.09, 0.38, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.09 m; 1.67 m: +0.09 m; 1.92 m: +0.09 m
+== sh_on0 slot 0 p -0.30 [-0.38, 0.09, 0.3, 0.0] 
+
+== sh_on1 slot 1 p -0.90 [1.12, 0.0, 0.3, 0.0] 
+
+== sh_on1 slot 1 p -0.60 [0.75, 0.06, 0.4, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.06 m; 1.67 m: +0.06 m; 1.92 m: +0.06 m
+== sh_on1 slot 1 p -0.45 [0.56, 0.09, 0.38, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.09 m; 1.67 m: +0.09 m; 1.92 m: +0.09 m
+== sh_on1 slot 1 p -0.30 [0.38, 0.09, 0.3, 0.0] 
+

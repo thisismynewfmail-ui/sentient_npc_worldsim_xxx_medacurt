@@ -1,0 +1,92 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "Stepping onto the floor from the right-hand side, she walks through the entry's bone lever: slot 1 on the short lane and slot 3 on both lanes, on every pass, at 1.50, 1.67 and 1.92 m. On the short lane the repair caused slot 1's case: the new detour round the first ribs (ROUND 0.4) leads her into the lever, where her old path along z = 0 passed in front of it (read from the old formula, not measured).",
+   "evidence": "The lever in kind_lavage.js parts() (lv) stands at x 0.63-0.70, z 0.36-0.50, 0.82 m high. laneAt / stand_at put short slot 1 at (0.75, z 0.40) at p = -0.6 and at (0.38, 0.30) at p = -0.3; long slot 3 is at (0.55, 0.50) at p = -0.6. check_fit with her seat at those points (copies of the merged kind with other seats and a waiting state): short slot 1 at 1.67 m, bone 13.3 cm into the thigh, 8.5 cm into the shin, 8.3 cm into the torso of a SLIM woman, and about 159 cm2 through a long skirt at 1.50 m; 15.0 cm into the thigh at 1.92 m. Long slot 3 at 1.67 m: thigh 11.7 cm, shin 10.5 cm; 1.92 m: 13.2 cm; skirts 46-167 cm2. Short slot 3: skirt about 129 cm2, thigh 2.5-6.0 cm. Slot 0 (left side) has no lever contact. The repairer measured only the waiting, aside and pillar places. The first verdict did not name it. Script: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/verify/rv2/fit2.py, output fit2.txt beside it.",
+   "fix": "Move the lever out of both right-hand paths (for example outside x 1.0 at the first portal's rib, or to z >= 1.6 beyond the second waiting row) with service.restart and service._ moved to it, or lead the stepping-on path in front of it. Then run check_fit at p = -0.9, -0.6 and -0.3 for slots 1 and 3 on both lanes, and add these points to BODY_JS in tests/kinds/lavage.py, which today checks only p = -3 and p = 40."
+  },
+  {
+   "kind": "minor",
+   "problem": "The new height curves do not follow the ground under her. Stepping aside she sinks through the moving scales; stepping on, on the short lane, she walks up to 10 cm in the air well before she reaches the bank.",
+   "evidence": "Both stand_at and laneAt use up = FLOOR (1 - k) aside and FLOOR (1 - k) + STEP 4k(1 - k) stepping on, k being the share of the way and not where the bank is. check_fit: stepping aside at p = off + 0.6 (x 0.55, up 0.04, still over the scales) feet 5.6-7.4 cm inside the scales at 1.67-1.92 m, on both lanes; short slot 3 at p = -0.6 (x 0.75, z 0.90, open deck) soles +0.10 m over what carries them at all three heights.",
+   "fix": "Tie the height to the place in both functions: FLOOR while |x| is inside the bank and z inside the lip, the step over the bank around |x| 0.57 (or the lip at z 0.42), 0 beyond. Keep the 1e-6 comparison of the two sides."
+  },
+  {
+   "kind": "minor",
+   "problem": "A walker let off out of the world between two turns of the floor loses what she walked since the last turn; near she keeps it. This is the near/far difference of the first verdict's finding 2, left in one case.",
+   "evidence": "verify/rv2/probe5.py: put out of the world, floor worked at 1 s, clock +20 s, release_record(nid, 'rescue'): nothing owed (proc.owe None) after 21 s, about 10 m and four vapour arches. on_free reads w['q'] without advancing the floor, and occ is already cleared by then, so a later advance drops her. A release at her session's end is right, because bg runs first. How often a real hive releases somebody between beats I did not measure.",
+   "fix": "Run the floor up to now before she is taken off (give_back, if her place still stands then), or let on_free reckon her last stretch from proc.d, proc.t and the pace. Test a release in the middle of a beat."
+  },
+  {
+   "kind": "minor",
+   "problem": "In a large hive the two right-hand women of the short lane step aside onto the Lull Censer's console place: slot 3 stands in the cell its user stands in, slot 1 in the next one. Slot 1 already stood in that cell before the repair; the first verdict did not name it.",
+   "evidence": "hive_gen2.build_hive2(77, 'harvest', 'large'): lavage:2 anchor (4,-14,37); aside slot 3 at (3.4, 46.1) = cell (3,46), slot 1 at (3.4, 47.1) = cell (3,47). hive2/spots.py censers(): console at (2,-14,46), stand (3,-14,46) in shelf_s. All other waiting and aside places of both lanes are open cells away from other machines.",
+   "fix": "On the short lane let all four step aside to the left (x -1.1, rows one metre apart), or ask the generator's owner to move that console (needs.md)."
+  }
+ ],
+ "checked_ok": [
+  "Fixed, server: staggered joins (60 random cases, one step against 1 s steps, error 0.00; probe3 G: ends no longer drawn together); owed pass paid after 2 and 4 days, and 100 owed passes paid after a JSON round trip; exit 'washed' holds near and far; vented body text, events, memory and lines agree with plain air; body text on a standing floor; short lane without a number of arches; vapour dial moves st.vw, warmth and discomfort; all step off, done, with one stopper, on foot, on both lanes; page wording; junk proc heals; a Keeper alone restarts a halted lane",
+  "Fixed, client: snap no longer sends u / sp (a mutation turns the check red); waiting and aside places clean at 1.50, 1.67 and 1.92 m on both lanes; hue and arch reach the light; the first slider keeps the hive's green; the jammed scale stands up and is seen by day and night; core ends seated; the vault closes over the lane at 30 m by night; the vapour shows as two columns under the throats by night, amber with vw 1, faint by day",
+  "Flank: in the bare gallery the claws' tips still show as loose splinters on the black lames; with 1 m pillars drawn where the hall has them they are hidden inside the pillars and the ribs grip them. Judged fixed in place",
+  "All repair commits signed, attribution lines present; owncheck CLEAN, 7 files; merges with factory-next edca05b without conflict",
+  "Mutations: restart by a wright only, and snap keys: both red",
+  "Boundaries: pictures I opened and every string of the row, the lines, the panel and the page: clothed adults, neutral, dry, nothing touches her but the loop; no enclosure, no opening in the floor"
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_kind.py --kind lavage (merged with factory-next edca05b), 2 runs, the same seed",
+   "result": "PASS: 146 ok, 0 failed, 1 skipped (U-C, chores.py absent); G4 now runs and passes"
+  },
+  {
+   "name": "test_hollow_kind.py --world; castes2; floor2",
+   "result": "NOT RUN: the option is refused by the parser; the two suites are not in factory-next"
+  },
+  {
+   "name": "check_mind.py; devkit client gate --tree merged; panel gate; check_pose.py",
+   "result": "PASS (12 draws, 29,840 triangles; 13 and 29,908 jammed; far 4 and 5,324)"
+  },
+  {
+   "name": "check_fit.py, 64 stops of the way (merged kind, seats moved)",
+   "result": "FAIL at the lever and at the steps, see findings 1 and 2; at the pillars see notes"
+  },
+  {
+   "name": "minds2, minds2 --kind lavage, words, lines, panel, panel_kind, panel_client, economy, creative, econz, standins, devices, captive_mind --no-world, framework2, saves, people --no-browser (merged)",
+   "result": "PASS"
+  },
+  {
+   "name": "registry (merged)",
+   "result": "RED, 2; green on factory-next: dump_kindspec.py; kindspec in a clean interpreter now loads life.mind (kindspec._event imports it for any live row with events)"
+  },
+  {
+   "name": "cantor2 --kind lavage (merged)",
+   "result": "RED, 2: the same purity check, and run time 3.11 s; factory-next is red on timings only"
+  },
+  {
+   "name": "chores, factory_client (merged)",
+   "result": "RED, 1 each, green on factory-next: no row expected; HOLD_KINDS. Cause of the second not traced"
+  },
+  {
+   "name": "shaders (merged)",
+   "result": "RED, 1: drover, consoler, lexicon under 200 pixels. Not run on the base by me"
+  },
+  {
+   "name": "holds, background, safety, logistics (merged)",
+   "result": "RED with the same checks as on factory-next (1, 11, 3, 5)"
+  },
+  {
+   "name": "controls_fuzz --kinds lavage (merged)",
+   "result": "RED, 3, all S4; the same 3 on factory-next with --kinds drover. The panel gate's own I-CARE judged 6 verbs: nobody worse"
+  },
+  {
+   "name": "devices gallery, all sheets, and about 45 own views",
+   "result": "rc 0, no browser errors; device sheet, own views and one panel sheet read; the other panel sheets, fx and together not opened"
+  },
+  {
+   "name": "people gallery holds, standins",
+   "result": "rc 0; both seen only as small overviews, poses judged from the lane's own pictures"
+  }
+ ],
+ "notes": "Of the first verdict's 23 findings I hold 21 fixed. Not fully gone: (a) broad women of 1.92 m still brush the lames and claws at the pillars, up to 8.4 cm in the upper arm; the lames lie 2 cm before the hall's pillars, which leave 1.0 m, so this kind's model cannot give more. Only a wider hall or arms held closer would. I do not count it as a finding. (b) HEAVY / BAD for an ordinary walk still shows in the panel sheets on the merged tree: panel_math._l_lavage, needs.md 5, for the coordinator before the wave closes. For the coordinator too: the life.mind import in kindspec._event (new, not in needs.md), dump_kindspec.py, cantor NOTE_KEYS `washed`, docs/hollow.md's tables behind the rows. Mutations that stayed green: the floor run to each join inside advance() (session_s already brings it there at every put), and the pass counted at session end past the last arch. Neither is a fault in play that I could show; both lack a check. Probes: runs/d3-lavage/verify/rv2/; pictures: out/d3-lavage-rv2/. My two worktrees are removed; nothing was committed to the branch."
+}
