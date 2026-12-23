@@ -874,18 +874,40 @@ HOLLOW_DEVICE_DEFS = [
 ]
 HOLLOW_DEVICE = {}       # kind -> block id
 DEVICE_KIND = {}         # block id -> kind
-for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
-    _kw = {"solid": False} if _shape == "chain" else {}
-    HOLLOW_DEVICE[_k] = _hv(_add("hdev_" + _k, _label, shape=_shape, **{"pass": "cutout"},
-                                 tex={"top": "hdev_top:" + _k, "side": "hdev_side:" + _k, "bottom": "hollow_deck"},
-                                 hardness=6, tool="pickaxe", mat="metal", light=_light, color=_col, furniture="hdev",
-                                 tags=["hollow", "alien", "device", "hollow_device", _k], value=25, **_kw))
-    DEVICE_KIND[HOLLOW_DEVICE[_k]] = _k
+
+
+def _hdev(kind, label, shape, color, light, tag):
+    kw = {"solid": False} if shape == "chain" else {}
+    HOLLOW_DEVICE[kind] = _hv(_add("hdev_" + kind, label, shape=shape, **{"pass": "cutout"},
+                                   tex={"top": "hdev_top:" + kind, "side": "hdev_side:" + kind, "bottom": "hollow_deck"},
+                                   hardness=6, tool="pickaxe", mat="metal", light=light, color=color, furniture="hdev",
+                                   tags=["hollow", "alien", "device", "hollow_device", tag], value=25, **kw))
+    DEVICE_KIND[HOLLOW_DEVICE[kind]] = kind
+
+
+for _d in HOLLOW_DEVICE_DEFS:
+    _hdev(*_d, _d[0])
 # a device's further place or console: the browser draws the device over it, its tile {"type": "hpart", "dev": id} names it
 HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pass": "cutout"},
                          tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
                          hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev",
                          tags=["hollow", "alien", "hollow_socket"]))
+# the Works (docs/hollow-kinds/): the eight machines of the factory's transport and the litters' steps, in the registry's order,
+# ids 519-527 - after the socket, so their ids follow no rule: a kind's block is HOLLOW_DEVICE[kind], or bid("hdev_" + kind).
+# Their tag is "works", never the kind's own key as above: "litter" is what lies on a wood's floor (sim/explorers.PLANTS)
+HOLLOW_WORKS_DEFS = [
+    ("shunt",       "Shunt",                 "cube",   (186, 176, 150), 5),
+    ("hoist",       "Marrow Hoist",          "cube",   (72, 62, 54),    4),
+    ("reacher",     "Reacher",               "cube",   (58, 66, 62),    4),
+    ("stacks",      "Ossuary Stacks",        "cube",   (178, 166, 138), 3),
+    ("decanter",    "Decanter",              "cube",   (84, 104, 82),   5),
+    ("sorter",      "Sorting Crown",         "cube",   (150, 140, 116), 6),
+    ("packer",      "Packer",                "cube",   (44, 48, 46),    5),
+    ("press",       "Husk Press",            "cube",   (62, 46, 34),    4),
+    ("litter",      "Litter",                "carpet", (164, 150, 126), 5),
+]
+for _d in HOLLOW_WORKS_DEFS:
+    _hdev(*_d, "works")
 
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535

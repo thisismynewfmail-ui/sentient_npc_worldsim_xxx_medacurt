@@ -3,7 +3,8 @@
 // browser, so person.js and the crowd find every registered pose; the Node suites import it to see them all.
 //
 // One line a kind that holds anyone, in the registry's order (the Tally Spindle, the Lull Censer and the Calling
-// Carillon hold nobody). A kind's package fills its own module and never edits this file.
+// Carillon hold nobody, nor do the Works' eight machines). A kind's package fills its own module and never edits this
+// file.
 import './pose_carousel.js';
 import './pose_shelfward.js';
 import './pose_lavage.js';
@@ -34,5 +35,6 @@ import './pose_mirrorhands.js';
 import './pose_throatway.js';
 import './pose_vigil.js';
 import './pose_ganglion.js';
+import './pose_litter.js';
 
 export * from './poses.js';

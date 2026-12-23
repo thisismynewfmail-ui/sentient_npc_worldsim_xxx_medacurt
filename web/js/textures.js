@@ -4522,6 +4522,68 @@ const HDEV_SIGIL = {
       sh.stroke(...p0, ...p1, 1.4, 1); sh.stroke(...p1, ...p2, 1, 1); sh.stroke(...p2, ...q1, 0.8, 1); sh.stroke(...p2, ...q2, 0.8, 1);
     }
   },
+  shunt(sh) { // a rail that forks: the tongue laid over to one side, the other side cut off, the lever that lays it
+    for (const [w, v] of [[3.1, 1], [1, 0]]) {
+      sh.stroke(16, 30, 16, 20, w, v);
+      for (const d of [-1, 1]) for (let i = d < 0 ? 16 : 0; i <= 40; i++) { const k = i / 40; sh.disc(16 + d * 9 * k * (0.55 + 0.45 * k), 20 - 17.4 * k, w / 2, v); }
+    }
+    sh.stroke(12.6, 17.8, 14, 20.6, 1, 1); sh.stroke(9.4, 24.2, 14, 23, 1.5, 1); sh.disc(8, 24.6, 2.1, 1);
+    for (const y of [25, 28]) sh.rect(13, y, 18, y, 1);
+  },
+  hoist(sh) { // a toothed wheel, its chain running over it, the buckets of the chain
+    sh.ring(16, 9.4, 5, 1, 0.9); sh.disc(16, 9.4, 1.7, 1);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.16; sh.stroke(16 + Math.cos(a) * 5.6, 9.4 + Math.sin(a) * 5.6, 16 + Math.cos(a) * 7.3, 9.4 + Math.sin(a) * 7.3, 1.2, 1); }
+    for (const d of [-1, 1]) {
+      const x = 16 + d * 5.4;
+      for (let y = 13; y <= 29; y += 2) sh.rect(Math.floor(x), y, Math.floor(x), y, 1);
+      for (const y of d > 0 ? [15.4, 23] : [19.2, 26.8]) sh.poly(d > 0 ? [[x + 0.6, y - 2.6], [x + 6.4, y - 2.6], [x + 5.2, y + 2.2], [x + 0.6, y + 2.2]] : [[x - 0.4, y + 2.2], [x - 6.2, y + 2.2], [x - 5, y - 2.6], [x - 0.4, y - 2.6]], 1);
+    }
+    sh.stroke(16, 1, 16, 6, 1.2, 1);
+  },
+  reacher(sh) { // a girder over the hall, a trolley under it, the line down to a claw of three fingers
+    sh.rect(2, 3, 29, 3, 1); sh.rect(2, 8, 29, 8, 1); for (let i = 0; i < 6; i++) { const x = 2.6 + i * 4.6; sh.stroke(x, 7.4, x + 2.3, 4, 0.8, 1); sh.stroke(x + 2.3, 4, x + 4.6, 7.4, 0.8, 1); }
+    sh.rect(12, 9, 19, 11, 1); sh.rect(15, 12, 16, 16, 1); sh.ellipse(16, 17.6, 3.2, 1.9, 1);
+    for (const d of [-1, 1]) for (let i = 0; i <= 26; i++) { const a = -Math.PI / 2 + (i / 26) * Math.PI * 0.86; sh.disc(16 + d * (1.6 + Math.cos(a) * 6), 24 + Math.sin(a) * 5.6, 1.5 - (i / 26) * 0.7, 1); }
+    sh.poly([[15, 19], [17, 19], [16.6, 27.4], [15.4, 27.4]], 1);
+  },
+  stacks(sh) { // ribs standing for shelves, what is kept on them
+    for (const d of [-1, 1]) for (let i = 0; i <= 40; i++) { const k = i / 40; sh.disc(16 + d * (9.4 + Math.sin(k * Math.PI) * 2.8), 2.6 + k * 27, 1.25, 1); }
+    for (const y of [9, 16, 23]) sh.rect(5, y, 26, y, 1); sh.rect(7, 29, 24, 29, 1); sh.rect(8, 2, 23, 2, 1);
+    for (const [x0, y0, x1, y1] of [[8, 6, 11, 8], [14, 5, 15, 8], [17, 5, 18, 8], [20, 4, 23, 8], [7, 12, 9, 15], [12, 13, 17, 15], [20, 11, 21, 15], [23, 11, 24, 15], [7, 19, 8, 22], [10, 19, 11, 22], [14, 18, 18, 22], [22, 20, 25, 22], [9, 26, 14, 28], [17, 25, 18, 28], [20, 25, 21, 28]]) sh.rect(x0, y0, x1, y1, 1);
+    sh.rect(14, 7, 23, 7, 0); sh.rect(14, 20, 18, 20, 0); sh.rect(20, 13, 24, 13, 0);
+  },
+  decanter(sh) { // a flask with square shoulders and its stopper, what it holds, the hand-wheel of its valve
+    sh.rect(9, 1, 16, 3, 1); sh.rect(11, 5, 14, 10, 1); sh.rect(5, 11, 20, 29, 1); sh.rect(7, 13, 18, 27, 0);
+    sh.rect(8, 19, 17, 26, 1); for (const x of [10, 12, 15]) sh.rect(x, 21, x, 25, 0); sh.rect(8, 16, 17, 16, 1);
+    sh.ring(24.6, 9, 3.7, 1, 0.8); sh.disc(24.6, 9, 1, 1); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.5; sh.stroke(24.6, 9, 24.6 + Math.cos(a) * 3.4, 9 + Math.sin(a) * 3.4, 0.7, 1); }
+    sh.rect(15, 8, 20, 9, 1); sh.stroke(24.6, 13, 24.6, 17, 1, 1); sh.rect(21, 17, 24, 17, 1);
+  },
+  sorter(sh) { // a crown of thin arms over their hub, a small stoppered vessel held up in each
+    sh.ellipse(16, 25.4, 6, 3, 1); sh.ellipse(16, 25, 3.4, 1.1, 0); sh.rect(13, 28, 18, 29, 1);
+    for (const [ex, ey, x, y] of [[8.4, 21.4, 5.4, 14.4], [11.4, 17.4, 9.4, 7.6], [16, 17, 16, 5.2], [20.6, 17.4, 22.6, 7.6], [23.6, 21.4, 26.6, 14.4]]) {
+      sh.stroke(16 + (ex - 16) * 0.55, 23.6, ex, ey, 1.1, 1); sh.stroke(ex, ey, x, y + 2.4, 0.9, 1); sh.disc(ex, ey, 1.1, 1);
+      const X = Math.round(x - 1.5); sh.rect(X, Math.round(y - 1), X + 3, Math.round(y + 2), 1); sh.rect(X + 1, Math.round(y - 3), X + 2, Math.round(y - 3), 1); sh.rect(X + 1, Math.round(y), X + 1, Math.round(y + 1), 0);
+    }
+  },
+  packer(sh) { // a long low frame on six legs, no head, the crates tied on its back
+    sh.rect(3, 17, 28, 18, 1); for (const [x0, y0, x1] of [[5, 9, 12], [14, 6, 19], [21, 11, 26]]) { sh.rect(x0, y0, x1, 15, 1); sh.rect(x0 + 1, y0 + 2, x1 - 1, y0 + 2, 0); sh.rect((x0 + x1) >> 1, y0, (x0 + x1) >> 1, 15, 0); }
+    for (const [x, d] of [[6, -1], [14, -1], [22, -1], [10, 1], [18, 1], [26, 1]]) { sh.stroke(x, 19, x + d * 3, 22.6, 1.5, 1); sh.stroke(x + d * 3, 22.6, x + d * 1.6, 28.6, 1.2, 1); }
+  },
+  press(sh) { // a weight between two posts, the jaws under it, the plate that comes out of them
+    sh.rect(4, 2, 5, 29, 1); sh.rect(26, 2, 27, 29, 1); sh.rect(8, 2, 23, 8, 1); sh.rect(10, 4, 21, 4, 0); sh.rect(10, 6, 21, 6, 0); sh.rect(14, 9, 17, 11, 1);
+    sh.rect(7, 12, 24, 14, 1); for (let x = 8; x <= 23; x += 3) { sh.poly([[x - 0.6, 14.8], [x + 2, 14.8], [x + 0.7, 17.6]], 1); sh.poly([[x - 0.6, 25.2], [x + 2, 25.2], [x + 0.7, 22.4]], 1); }
+    sh.rect(3, 20, 28, 20, 1); sh.rect(7, 26, 24, 29, 1);
+  },
+  litter(sh) { // a frame of open ribs hanging from its rail, somebody standing in it, the padded bar across her waist
+    sh.rect(3, 2, 28, 2, 1); sh.rect(12, 3, 19, 3, 1); sh.rect(15, 4, 16, 5, 1);
+    for (const d of [-1, 1]) {
+      for (let i = 0; i <= 50; i++) { const k = i / 50, a = Math.min(1, k * 2.6) * Math.PI / 2; sh.disc(16 + d * (0.6 + 8.8 * Math.sin(a)), k < 0.385 ? 11.4 - 5.4 * Math.cos(a) : 11.4 + (k - 0.385) * 27, 0.75, 1); }
+      for (const y of [12, 15.4, 23, 26]) sh.stroke(16 + d * 9, y, 16 + d * 6.4, y + 1, 0.9, 1);
+    }
+    sh.rect(6, 28, 25, 29, 1); sh.ellipse(16, 10.4, 2.1, 2.5, 1);
+    sh.poly([[11.8, 19], [12.8, 14.6], [14.6, 13.6], [17.4, 13.6], [19.2, 14.6], [20.2, 19], [18.6, 21], [18.4, 27.6], [13.6, 27.6], [13.4, 21]], 1); sh.rect(16, 23, 16, 27, 0);
+    sh.rect(8, 18, 23, 20, 0); sh.rect(7, 19, 24, 19, 1);
+  },
   socket(sh) { // a further place or console of a device: a plug's ring, its four claws, the contact in it
     sh.ring(16, 16, 7, 1, 0.8); sh.disc(16, 16, 2.4, 1); sh.disc(16, 16, 1, 0);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; sh.stroke(16 + Math.cos(a) * 7.4, 16 + Math.sin(a) * 7.4, 16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11, 1.8, 1); }
@@ -4553,6 +4615,8 @@ const HDEV_BODY = {
   galley: ['stool', 'chitin'], mirrorhands: ['stool', 'glass'], ganglion: ['stool', 'nerve'], socket: ['stool', 'chitin'],
   lexicon: ['chair', 'chitin'], lung: ['chair', 'flesh'], thorn: ['chair', 'flesh'], orchard: ['chair', 'resin'], lattice: ['chair', 'nerve'],
   palate: ['chair', 'flesh'], mindseye: ['chair', 'resin'],
+  shunt: ['cube', 'chitin'], hoist: ['cube', 'chitin'], reacher: ['cube', 'chitin'], stacks: ['cube', 'chitin'], decanter: ['cube', 'glass'],
+  sorter: ['cube', 'nerve'], packer: ['cube', 'chitin'], press: ['cube', 'resin'],
 };
 const HDEV_STUFF = {
   chitin: [HDARK, CHITIN[4]], flesh: [FLESH[0], FLESH[4]], resin: [C('#160a03'), C('#6a3a10')], glass: [C('#03100d'), C('#1c5246')],

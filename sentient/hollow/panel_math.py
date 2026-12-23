@@ -8,12 +8,13 @@ tests can all use it, and the browser previews a dial with exactly the numbers t
 What is here:
   * the primitives of the Display Stand (round_d, num, c01, clamp) and the vitals bands and load words (BANDS, band,
     load_word, LOAD_WORDS, VITALS); dia_of, hb_gdl, plt_count (the panel's units: 1 haem unit = 100 ml drawn);
-  * every kind's load on her (load(kind, x): the panel's `toll` gauge, 0..1) for all 47 kinds, from CONTROLS 4.1-4.4's
-    load formulas, and the projection of every kind that holds someone or has a dial (proj(kind, x) and proj_<kind>(x):
+  * every kind's load on her (load(kind, x): the panel's `toll` gauge, 0..1) for all 56 kinds: the first 47 from CONTROLS
+    4.1-4.4's load formulas, the Works' nine 0 (their eight machines hold nobody, a litter is a short ride) until their
+    packages say more - and the projection of every kind that holds someone or has a dial (proj(kind, x) and proj_<kind>(x):
     the toll at these values and, while a dial is dragged, what it would do - the header gauge's ghost needle and the
     dial's notes); IN lists every input a kind's load and projection read, with its default and range (junk reads as
-    the default, a number outside the range is clamped); NO_EXPOSURE names the seven kinds that hold nobody (the
-    fixtures), whose load is 0 whatever the values - every one of the 47 is in PROJ_KINDS or NO_EXPOSURE (the censer,
+    the default, a number outside the range is clamped); NO_EXPOSURE names the fifteen kinds that hold nobody (the
+    fixtures), whose load is 0 whatever the values - every one of the 56 is in PROJ_KINDS or NO_EXPOSURE (the censer,
     a fixture with a dial, in both);
   * the rates the kinds' procedures share with their panels (orrery_rate, orrery_proj, thorn_titre, titre_curve,
     bloom_mob, bloom_curve, galvanic_q, galvanic_power, throughput, lung_rhythm, lavage_air_c, power_f);
@@ -475,6 +476,16 @@ IN = {
     "skinvat": {},
     "rest": {},
     "nexus": {},
+    # the Works (the transport's eight machines and the litters)
+    "shunt": {},
+    "hoist": {},
+    "reacher": {},
+    "stacks": {},
+    "decanter": {},
+    "sorter": {},
+    "packer": {},
+    "press": {},
+    "litter": {},
 }
 
 # The kinds that hold nobody, and so put no load on anyone (CONTROLS 4.x: "Holds nobody", no `Kind.exposure`; the
@@ -488,6 +499,14 @@ NO_EXPOSURE = {
     "skinvat": "a fixture: holds nobody (it grows the Masks' faces)",
     "rest": "a fixture: holds nobody (the Hollow's own wounded mend in it)",
     "nexus": "a fixture: holds nobody (the Cantor's dais)",
+    "shunt": "a fixture: holds nobody (it halts and turns its way's racks)",
+    "hoist": "a fixture: holds nobody (it lifts the crates)",
+    "reacher": "a fixture: holds nobody (it carries cassettes over the hall)",
+    "stacks": "a fixture: holds nobody (they keep the stocks and what was taken)",
+    "decanter": "a fixture: holds nobody (it bottles the mains)",
+    "sorter": "a fixture: holds nobody (it sorts the racks' vessels)",
+    "packer": "a fixture: holds nobody (it walks the crates)",
+    "press": "a fixture: holds nobody (it presses husks into plates)",
 }
 
 
@@ -673,6 +692,8 @@ _LOAD = {
     "frame": _l_frame, "cocoon": _l_cocoon, "cradle": _l_cradle, "loom": _l_loom, "memory": _l_memory,
     "organ": _l_hoarse, "dynamo": _l_dynamo, "maw": _l_maw, "echo": _l_echo, "vine": _zero, "skinvat": _zero,
     "rest": _zero, "nexus": _zero,
+    "shunt": _zero, "hoist": _zero, "reacher": _zero, "stacks": _zero, "decanter": _zero, "sorter": _zero, "packer": _zero,
+    "press": _zero, "litter": _zero,
 }
 LOAD_KINDS = tuple(IN)
 
@@ -806,7 +827,7 @@ def _p_none(g):
     return {}
 
 
-# every kind that holds someone (40) and the censer (a fixture with a dial), in CONTROLS' order
+# every kind that holds someone (41) and the censer (a fixture with a dial), in CONTROLS' order, the Works' after them
 _PROJ = {
     "carousel": _p_carousel, "shelfward": _p_shelfward, "censer": _p_censer, "lavage": _p_lavage, "drover": _p_drover,
     "consoler": _p_none, "mimic": _p_none, "lexicon": _p_none, "ignition": _p_none, "lung": _p_lung,
@@ -816,8 +837,9 @@ _PROJ = {
     "somnarium": _p_somnarium, "mindseye": _p_none, "mirrorhands": _p_none, "throatway": _p_none, "vigil": _p_none,
     "ganglion": _p_none, "berth": _p_none, "frame": _p_frame, "cocoon": _p_cocoon, "cradle": _p_none,
     "loom": _p_none, "memory": _p_none, "organ": _p_none, "dynamo": _p_none, "maw": _p_maw, "echo": _p_none,
+    "litter": _p_none,
 }
-PROJ_KINDS = tuple(_PROJ)        # 41: with NO_EXPOSURE, every one of the 47 (the censer in both)
+PROJ_KINDS = tuple(_PROJ)        # 42: with NO_EXPOSURE, every one of the 56 (the censer in both)
 
 
 def proj(kind, x=None):
@@ -874,6 +896,7 @@ def proj_organ(x=None): return proj("organ", x)
 def proj_dynamo(x=None): return proj("dynamo", x)
 def proj_maw(x=None): return proj("maw", x)
 def proj_echo(x=None): return proj("echo", x)
+def proj_litter(x=None): return proj("litter", x)
 
 
 # ----------------------------------------------------------------------------------------------------- one-way dials

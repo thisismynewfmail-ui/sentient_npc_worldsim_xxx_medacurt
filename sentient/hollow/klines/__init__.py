@@ -11,9 +11,16 @@ KINDS lists the modules the loaders merge, at import: captive_lines.load_klines 
 (PERSONA, WORDS, PAINS) and panel_text.load_klines (DONE, LOG).  Each loader checks a module before it merges it (its
 own kind's keys only, plain one-line strings) and refuses it with a ValueError naming it.  A stub's module is empty: each
 device package fills its own.
+
+Of the Works' nine only the litters have a module: somebody stands in them.  The eight machines hold nobody, so nobody
+speaks from them, and what their panels answer goes with their code: a verb's `do` returns Done("..."), a dial has its
+effect line, and a controls table its telemetry templates (panel.Controls(logs=...)).  What the captives say of them is the
+ways' (the transport's own words).
 """
 
 KINDS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
          "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
          "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
-         "mirrorhands", "throatway", "vigil", "ganglion")
+         "mirrorhands", "throatway", "vigil", "ganglion",
+         # the Works
+         "litter")

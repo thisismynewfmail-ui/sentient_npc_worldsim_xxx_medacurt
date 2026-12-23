@@ -6,9 +6,9 @@
 //
 // What is here: the Display Stand's primitives (roundD, num, c01, clamp), the vitals bands and load words (BANDS, band,
 // loadWord, LOAD_WORDS, VITALS), diaOf, hbGdl, pltCount; every kind's load on her (load(kind, x): the panel's toll,
-// 0..1, all 47 kinds) and the projection of every kind that holds someone or has a dial (proj(kind, x), projOrrery(x)
+// 0..1, all 56 kinds) and the projection of every kind that holds someone or has a dial (proj(kind, x), projOrrery(x)
 // ...: the toll and what a dragged dial would do); IN, the inputs each kind reads (default and range); NO_EXPOSURE, the
-// seven kinds that hold nobody (load 0 whatever the values; every kind is in PROJ_KINDS or NO_EXPOSURE, the censer in
+// fifteen kinds that hold nobody (load 0 whatever the values; every kind is in PROJ_KINDS or NO_EXPOSURE, the censer in
 // both); the rates the kinds' procedures share with their panels (orreryRate, orreryProj, thornTitre, titreCurve,
 // bloomMob, bloomCurve, galvanicQ, galvanicPower, throughput, lungRhythm, lavageAirC, powerF); the one-way dial rule
 // (dialRange, dialTake); fnv1a32 and mulberry32 (util.js strHash and rng, bit for bit); the glyph locks (lockKey,
@@ -324,6 +324,16 @@ export const IN = Object.freeze({
   skinvat: {},
   rest: {},
   nexus: {},
+  // the Works (the transport's eight machines and the litters)
+  shunt: {},
+  hoist: {},
+  reacher: {},
+  stacks: {},
+  decanter: {},
+  sorter: {},
+  packer: {},
+  press: {},
+  litter: {},
 });
 for (const k of Object.keys(IN)) Object.freeze(IN[k]);
 
@@ -337,6 +347,14 @@ export const NO_EXPOSURE = Object.freeze({
   skinvat: 'a fixture: holds nobody (it grows the Masks\' faces)',
   rest: 'a fixture: holds nobody (the Hollow\'s own wounded mend in it)',
   nexus: 'a fixture: holds nobody (the Cantor\'s dais)',
+  shunt: 'a fixture: holds nobody (it halts and turns its way\'s racks)',
+  hoist: 'a fixture: holds nobody (it lifts the crates)',
+  reacher: 'a fixture: holds nobody (it carries cassettes over the hall)',
+  stacks: 'a fixture: holds nobody (they keep the stocks and what was taken)',
+  decanter: 'a fixture: holds nobody (it bottles the mains)',
+  sorter: 'a fixture: holds nobody (it sorts the racks\' vessels)',
+  packer: 'a fixture: holds nobody (it walks the crates)',
+  press: 'a fixture: holds nobody (it presses husks into plates)',
 });
 
 function getter(kind, x) {
@@ -411,6 +429,7 @@ const LOADS = Object.freeze({
   mirrorhands: L.restingRate, throatway: zero, vigil: L.vigil, ganglion: L.ganglion, berth: zero, frame: L.frame,
   cocoon: L.cocoon, cradle: L.cradle, loom: L.loom, memory: L.memory, organ: L.hoarse, dynamo: L.dynamo, maw: L.maw,
   echo: L.echo, vine: zero, skinvat: zero, rest: zero, nexus: zero,
+  shunt: zero, hoist: zero, reacher: zero, stacks: zero, decanter: zero, sorter: zero, packer: zero, press: zero, litter: zero,
 });
 export const LOAD_KINDS = Object.freeze(Object.keys(IN));
 
@@ -482,7 +501,7 @@ const P = {
   none: () => ({}),
 };
 
-// every kind that holds someone (40) and the censer (a fixture with a dial), in CONTROLS' order
+// every kind that holds someone (41) and the censer (a fixture with a dial), in CONTROLS' order, the Works' after them
 const PROJS = Object.freeze({
   carousel: P.carousel, shelfward: P.shelfward, censer: P.censer, lavage: P.lavage, drover: P.drover,
   consoler: P.none, mimic: P.none, lexicon: P.none, ignition: P.none, lung: P.lung,
@@ -492,6 +511,7 @@ const PROJS = Object.freeze({
   somnarium: P.somnarium, mindseye: P.none, mirrorhands: P.none, throatway: P.none, vigil: P.none,
   ganglion: P.none, berth: P.none, frame: P.frame, cocoon: P.cocoon, cradle: P.none,
   loom: P.none, memory: P.none, organ: P.none, dynamo: P.none, maw: P.maw, echo: P.none,
+  litter: P.none,
 });
 export const PROJ_KINDS = Object.freeze(Object.keys(PROJS));
 
@@ -545,6 +565,7 @@ export const projOrgan = (x = null) => proj('organ', x);
 export const projDynamo = (x = null) => proj('dynamo', x);
 export const projMaw = (x = null) => proj('maw', x);
 export const projEcho = (x = null) => proj('echo', x);
+export const projLitter = (x = null) => proj('litter', x);
 
 // ------------------------------------------------------------------------------------------------------ one-way dials
 // the safe sweep [a, b]: [lim, cur] down (dir -1), [cur, lim] up (+1); null for junk

@@ -84,11 +84,15 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
+# the Works: the eight machines of the factory's transport (they hold nobody and touch nobody) and the litters, in block
+# order after them; a tuple of its own, so that what is said of the 33 stays true of the 33
+WORKS_KEYS = ("shunt", "hoist", "reacher", "stacks", "decanter", "sorter", "packer", "press", "litter")
 # the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but the intimate ones
 # (chest, pelvis, buttocks) - this module reads nothing of the game, so test_hollow_kept.py holds the two together
 TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
-FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
+FIRST_ID = 471                      # the first device block's id (berth); v1's 14 and the 33 take ids in KINDS order from it
+                                    # (audit 3.2), the Works' kinds the ids blocks.py gave them (kspec/__init__.py)
 
 # resources (integration 3.6): the lines, the stocks, the knowledge - every makes / eats / stores / tray key is one
 LINES = ("sap", "pneuma", "water", "charge", "brine", "torque", "rhythm", "flow", "temper", "nerve", "calm", "heat",
@@ -1298,7 +1302,7 @@ def _cross(where, row, strict):
 
 # ====================================================================== the registry
 SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
-BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
+BLOCK_ORDER = ()                    # the kinds in block-id order (never reordered: pinned)
 _INDEX = {}
 
 
@@ -1325,11 +1329,16 @@ def _load():
         if row["key"] != key:
             _fail(key, "kspec/%s.py holds the row of %r" % (key, row["key"]))
         rows[key] = row
+    last = FIRST_ID - 1
     for i, key in enumerate(order):
         bid = rows[key]["block"]["id"]
-        if bid != FIRST_ID + i:
+        if key in WORKS_KEYS:                           # (the id blocks.py gave its block: found by name, no rule but its place)
+            if bid <= last:
+                _fail(key + ".block.id", "%d, but the kinds' ids rise in kspec.KINDS order: over %d" % (bid, last))
+        elif bid != FIRST_ID + i:
             _fail(key + ".block.id", "%d, but the kinds take ids in kspec.KINDS order from %d: %d" % (bid, FIRST_ID, FIRST_ID + i))
-    known = set(rows) | set(FACTORY_KEYS)
+        last = bid
+    known = set(rows) | set(FACTORY_KEYS) | set(WORKS_KEYS)
     for key, row in rows.items():
         for e in list(row["exit"]) + list(row["v2"].get("exit") or []):
             for k in e[1]:

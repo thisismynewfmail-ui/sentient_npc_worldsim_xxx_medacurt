@@ -16,7 +16,7 @@
 // is merged ahead of need; the programs compile asynchronously at start. A frame makes nothing in steady state: every
 // scratch object lives on the manager or on the device's visuals. While frames take over 22 ms the hero kinds' radii
 // shrink (lodScale, audit 3.4), and grow back when frames are fast again. Kinds can contribute from their own modules
-// (kinds_fold.js, kinds_works.js, kinds_engine.js, kinds_every.js: empty until WP-31 lists the 33).
+// (kinds_fold.js, kinds_works.js, kinds_engine.js, kinds_every.js: the factory's 33; kinds_yard.js: the Works' nine).
 //
 // Light rule (display.js's): nothing strobes. Pulses are swells of at most +/-22 % at 2 Hz or slower, a glow's strength
 // moves at most 0.2 a frame - batch columns, impostor beacons and the six lamps included - a failing hive dims with
@@ -46,6 +46,7 @@ import * as FOLD from './kinds_fold.js';
 import * as WORKS from './kinds_works.js';
 import * as ENGINE from './kinds_engine.js';
 import * as EVERY from './kinds_every.js';
+import * as YARD from './kinds_yard.js';
 
 const H = 128;                 // chunk height (world.js)
 const HYST = 2;                // metres past a tier's edge before the tier changes (CLIENT 3.4)
@@ -2188,9 +2189,9 @@ KIND.nexus = {
 };
 
 // ------------------------------------------------------------------------------------------------- the registry
-// the kinds' own modules (the deck aggregators; empty until WP-31 lists them): a v1 kind is never replaced
+// the kinds' own modules (the deck aggregators, and the Works'): a v1 kind is never replaced
 const V1_KINDS = Object.freeze(Object.keys(KIND));
-for (const M of [FOLD, WORKS, ENGINE, EVERY]) {
+for (const M of [FOLD, WORKS, ENGINE, EVERY, YARD]) {
   const K = M && M.KIND, SND = M && M.SOUND;
   if (K) for (const k in K) if (!(k in KIND) && K[k] && typeof K[k].parts === 'function') KIND[k] = K[k];
   if (SND) for (const k in SND) if (!has(SOUNDING, k) && typeof SND[k] === 'function') SOUNDING[k] = SND[k];

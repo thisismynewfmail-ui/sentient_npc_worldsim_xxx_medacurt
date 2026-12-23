@@ -119,6 +119,10 @@ NEEDS = {"repair": {"clotsilk": 1, "plates": 1}, "regrow": {"bloom": 1, "clotsil
          "apply": {"designs": 1, "plates": 1}}
 GEM_KINDS = ("dynamo", "galvanic", "ignition", "vigil", "orrery")              # glass and coil: + 1 gem to repair
 SILK_KINDS = ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")   # neural: + 1 neural silk
+# kinds that make nothing and answer a need all the same, by what they keep or carry: a hive short of it grows another (the
+# Ossuary Stacks' bays, the Decanter's flasks out of the mains, the Shunt's hand on a way that stands)
+ANSWERS = {"stacks": ("plates", "silk", "resin", "clotsilk"), "decanter": ("haem", "ichor", "serum", "gel"),
+           "shunt": ("ways",)}
 CHORES = {
     # the ChoreSpecs of growth's jobs (ECONOMY 6.1's shape; WP-23's chore index evaluates "when" and calls fn through
     # chores.do, which takes the needs first: needs_of(job, dev)); every kind of a v2 hive carries repair and regrow
@@ -1069,9 +1073,9 @@ def _need_for(mem, res, deck):
 
 
 def _score(hive, kind, deck):
-    """The persistent bottleneck a kind would answer (3.2): the mean remembered need of what it makes, x1.5 when the
-    hive's doctrine wants it."""
-    res = _makes(kind)
+    """The persistent bottleneck a kind would answer (3.2): the mean remembered need of what it makes (of what it keeps
+    or carries, for a kind of ANSWERS), x1.5 when the hive's doctrine wants it."""
+    res = _makes(kind) or ANSWERS.get(kind)
     if not res:
         return 0.0
     mem = hive["eco"]["growth"]["need"]
