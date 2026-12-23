@@ -1023,7 +1023,7 @@ def sec_acts():
     check(not clash, "no kind declares a player's verb named for harm (panel.harm_name and the test's list) (%s)" % clash)
     check(not named("clamp", "release") and not named("drain", "sabotage") and
           all(named(v, c) for v, c in (("clamp", "care"), ("drain", "loot"), ("lock", "sabotage"), ("bleed", "release"),
-                                       ("drain_her", "sabotage"), ("harvest", "care"))),
+                                       ("draw_more", "care"), ("tighten", "sabotage"))),
           "a machine's part passes in its own class alone; every other harm-named verb is caught")
 
     class Sly(D.Kind):
