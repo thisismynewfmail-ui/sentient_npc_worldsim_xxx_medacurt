@@ -1,0 +1,14 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "d2-palate",
+   "title": "WP-D2.3 `palate` - Palate",
+   "device": "palate",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKM8zdWjrDd8mdkbX2x"
+}

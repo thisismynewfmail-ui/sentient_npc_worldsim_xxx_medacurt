@@ -1,0 +1,316 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:14:55.838Z",
+ "size": [
+  960,
+  720
+ ],
+ "kinds": {
+  "palate": {
+   "label": "Palate",
+   "live": true,
+   "kind": "palate",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "palate occupied - day",
+     "bad": false
+    },
+    {
+     "label": "palate occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "palate occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "palate empty - night",
+     "bad": false
+    },
+    {
+     "label": "palate working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "palate stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "palate occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "palate occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "palate close look - day",
+     "bad": false
+    },
+    {
+     "label": "palate close look - night",
+     "bad": false
+    },
+    {
+     "label": "palate hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "STATE empty tray, no gel, batch 0",
+     "bad": false
+    },
+    {
+     "label": "STATE full tray, batch 0.9",
+     "bad": false
+    },
+    {
+     "label": "STATE full, close",
+     "bad": false
+    },
+    {
+     "label": "STATE sour, close",
+     "bad": false
+    },
+    {
+     "label": "STATE pw 0 night",
+     "bad": false
+    },
+    {
+     "label": "STATE pw 0 day",
+     "bad": false
+    },
+    {
+     "label": "STATE off",
+     "bad": false
+    },
+    {
+     "label": "STATE broken",
+     "bad": false
+    },
+    {
+     "label": "STATE jammed",
+     "bad": false
+    },
+    {
+     "label": "LOOK crust off coil .2",
+     "bad": false
+    },
+    {
+     "label": "LOOK crust on coil 1",
+     "bad": false
+    },
+    {
+     "label": "LOOK gut colour orange",
+     "bad": false
+    },
+    {
+     "label": "palate a chore: wright, carry (pour)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "palate_p0",
+     "k": "palate",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1401,
+    "hue": 98,
+    "n": 96836,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 10,
+    "tris": 13954,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 10,
+     "tris": 13954
+    }
+   },
+   "staticVerts": 7891,
+   "farVerts": 2777,
+   "far": {
+    "draws": 3,
+    "tris": 4178,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 4178
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "carry",
+    "style": "pour",
+    "prop": "crate",
+    "chorePose": true,
+    "tendT": {
+     "style": "pour",
+     "fwd": 0.6,
+     "up": 1.44
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 1044.2,
+    "withKg": true
+   },
+   "mergeMs": 789.8,
+   "gates": [
+    {
+     "ok": false,
+     "what": "near (L0, occupied): 10 draws <= 9, 13954 tris <= 14000 (alone: 10 draws, 13954 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 3 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 4178 <= 40 % of near 13954"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7891 <= 20000, far 2777 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 14.01 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 98 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (palate/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 1044.2 ms (with its geometry merge); merges 789.8 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.282,
+  "updateP95": 0.1,
+  "frameMs": 0.291,
+  "crowdFigures": 1,
+  "draws": 7,
+  "tris": 12898,
+  "programs": 48
+ },
+ "layouts": {
+  "palate.png": {
+   "cols": 3,
+   "rows": 8,
+   "cw": 960,
+   "ch": 720,
+   "labels": [
+    "palate occupied - day",
+    "palate occupied - hive night",
+    "palate occupied - night, another side",
+    "palate empty - night",
+    "palate working state, close (demo.st2)",
+    "palate stand-ins at night (1/1 figures)",
+    "palate occupied - 30 m (tier 0)",
+    "palate occupied - 70 m (tier 1, 2 beacons)",
+    "palate close look - day",
+    "palate close look - night",
+    "palate hive power failing (pw 0.1)",
+    "STATE empty tray, no gel, batch 0",
+    "STATE full tray, batch 0.9",
+    "STATE full, close",
+    "STATE sour, close",
+    "STATE pw 0 night",
+    "STATE pw 0 day",
+    "STATE off",
+    "STATE broken",
+    "STATE jammed",
+    "LOOK crust off coil .2",
+    "LOOK crust on coil 1",
+    "LOOK gut colour orange",
+    "palate a chore: wright, carry (pour)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 960,
+   "ch": 720,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 48,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 31
+ }
+}

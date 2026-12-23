@@ -1,0 +1,32 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-palate",
+   "title": "WP-D2.3 `palate` - Palate",
+   "device": "palate",
+   "notes": true,
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding)."
+  }
+ },
+ "id": "d2-palate",
+ "run": "wf_c8da3be9-208",
+ "started": "2026-12-23T12:43:31.432Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a678c1e219d2d480b",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-palate",
+ "head": "800d2963d6ee00326694ae51855f71b37743557e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:20Z"
+}

@@ -1,0 +1,16 @@
+--- /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-palate/sentient/hollow/hive2/deck3.py	2026-12-23 09:37:49.855876999 +0000
++++ sentient/hollow/hive2/deck3.py	2026-12-23 13:11:48.711849710 +0000
+@@ -36,8 +36,12 @@
+         z = int(math.floor(AX[1] + (h.rcore + 0.6) * math.sin(a)))
+         sx = int(math.floor(AX[0] + (h.rcore + 1.7) * math.cos(a)))
+         sz = int(math.floor(AX[1] + (h.rcore + 1.7) * math.sin(a)))
++        # (the rail behind it, where the gut goes through: sockets - solid as the bars were, not drawn once the model stands)
++        dx, dz = sx - x, sz - z
++        rail = [(x - dx - dz * k, F3 + j, z - dz + dx * k, "hollow_socket", face_to(dx, dz)) for k in range(-2, 3) for j in (0, 1)
++                if h.g.get(x - dx - dz * k, F3 + j, z - dz + dx * k) == B.HOLLOW_BARS]
+         h.dev("palate", (x, F3, z), face_to(sx - x, sz - z), (sx, F3, sz), "landing_d3", 3, fp=[x, F3, z, x, F3 + 2, z],
+-              gut=[30, F3, 30], built=i < h.n("palate"), var=i)
++              gut=[30, F3, 30], parts=rail, built=i < h.n("palate"), var=i)
+     h.carve_spans("gut_annex", box(37, 37, 46, 46, F3, F3 + 6), deck=3, rib=3, flesh=260)
+     h.carve_spans("gut_door", box(33, 33, 38, 38, F3, F3 + 4), deck=3, rib=0, kind="corridor")
+     for (x, z) in ((40, 40), (44, 44)):
