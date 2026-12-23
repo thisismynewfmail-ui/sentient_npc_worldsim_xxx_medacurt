@@ -87,8 +87,13 @@ class Ignition(Kind):
             dx, dz = cx - pos[0], cz - pos[2]
             if abs(dx) + abs(dz) > 0.01:
                 yaw = math.atan2(-dx, -dz)
-            pos = [pos[0], sc[slot][1] + PED_H, pos[2]]
-        return pos, yaw
+            return [pos[0], sc[slot][1] + PED_H, pos[2]], yaw
+        # (no cells told: the inner ring as the browser draws it, kind_ignition.js's own seats turned to the facing)
+        x, z = ((-2.0, 2.0), (-2.0, -2.0), (2.0, 2.0), (2.0, -2.0))[slot % 4]
+        t = -(int(f_(dev.get("f"))) & 3) * math.pi / 2.0
+        dx, dz = x * math.cos(t) + z * math.sin(t), -x * math.sin(t) + z * math.cos(t)
+        a = dev["a"]
+        return [a[0] + 0.5 + dx, a[1] + PED_H, a[2] + 0.5 + dz], math.atan2(dx, dz)
 
     def spire(self, dev):
         """The spire's foot, world (the middle of the four; without cells, the anchor)."""
