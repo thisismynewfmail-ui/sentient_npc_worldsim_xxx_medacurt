@@ -25,6 +25,8 @@ Interface (manager.py, devices.py and hooks.py call these; nothing here raises o
                                               stand (the gallery's), ufo (aboard a harrow-ship)
     crown_on(H, n, hive, by)                 the crown clamped on
     crown_off(H, n, why, by=None, conn=None) prised (a rescuer: she convulses), power / cantor (it goes slack);
+                                              gently: released, bound (with her device's release or the session
+                                              clock's bound: no prise, no scar, no alarm of its own);
                                               quietly: device (the hive takes it off to put her elsewhere), capture,
                                               admin, death
     on_activate(H, n)                        she came into the world: her hold's action resumed
@@ -73,6 +75,12 @@ GRIP0 = 0.85            # a crown's grip when it clamps on
 PULSE_S = 1.5           # a pulse fades over this long (real seconds; the snapshot's crown[1])
 POWER_FAIL = 0.05       # a hive's power at or below this: its crowns go slack (as devices.power_fail)
 QUIET = ("device", "intake", "pen", "crown", "capture", "admin", "death", "transfer", "stand", "ufo")
+# the crown off with a device's release ("released": freed through her loom or wheel - the player's panel, a rescuer's
+# pull) or at the session clock's bound ("bound": set down at the stand, the restraints open - audit F3): it comes off
+# inert and her belief goes, with no prise - no head pain, no sedation, no scar, no convulsion, no alarm of its own (the
+# release raised the one alarm already): a release through the player's panel never leaves any body field worse (audit
+# D4's extended I-RX; decisions.md, Dec 19, WP-21a's amendment).  The inert crown to whoever freed her, else at her feet.
+GENTLE = ("released", "bound")
 
 # ====================================================================== words
 # Lines the captive_lines tables do not have (yet): the crown's whispers - short, because it leaves her only a whisper -
@@ -359,7 +367,8 @@ def _belief(H, n, by, now):
 
 
 def _let_belief_go(n):
-    cap = n.d.get("captive")
+    """n: the person, or her record (out of the world: the crown off with her release or the bound - GENTLE)."""
+    cap = (n if isinstance(n, dict) else n.d).get("captive")
     if isinstance(cap, dict):
         cap["b"] = min(float(cap.get("b", 0.0) or 0.0), 0.45)
         cap["frantic"] = 0.0
@@ -384,18 +393,20 @@ def _scar(H, n, hive, kind, sev):
 
 
 def _alarm(H, hive, nid, by, what):
-    """A rescuer took someone off the hive: its alarm, its count, its minds told."""
+    """A rescuer took someone off the hive: its alarm, its count, its minds told - through the one alarm door
+    (alarm.raise_alarm, integration F-5: freed 0.35, its minds told by it).  For the player hidden from the Hollow
+    (creative mode, F-6) nothing at all: no level, no count, no word.  (A crown off with a device's release never comes
+    here: its release raised the one alarm - GENTLE.)"""
     if hive is None:
         return
     try:
-        hive["alarm"] = clamp(float(hive.get("alarm", 0.0)) + 0.35)
+        from . import alarm as AL
+        if AL.hidden(H, by):
+            return
         st = hive.setdefault("stats", {})
         st["freed"] = st.get("freed", 0) + 1
         H.log("%s was freed from %s." % (H.name_of(nid), what), hive["id"])
-        from . import alien_mind as AM
-        fn = getattr(AM, "on_alarm", None)
-        if fn is not None:
-            fn(H, hive, "freed", nid, by)
+        AL.raise_alarm(H, hive, "freed", 0.35, by, nid=nid)
     except Exception:
         errors.report("the Hollow: the alarm at a rescue", who=nid)
 
@@ -1843,8 +1854,10 @@ def _crown_on(H, n, hive, by):
 
 def crown_off(H, n, why="prised", by=None, conn=None):
     """The crown off her head: prised (by a rescuer: she convulses - dazed, a headache, sedated a while), power or cantor
-    (it goes slack and she wakes from it, dazed); quietly: device (the hive takes it off to put her elsewhere), capture,
-    admin, death.  The crown itself is inert after (the rescuer's - else it drops at her feet)."""
+    (it goes slack and she wakes from it, dazed); gently - released (with her device's release: the player's panel, a
+    rescuer's pull) or bound (the session clock's bound sets her down at the stand): inert, her belief gone, no prise,
+    no scar, no alarm of its own (GENTLE); quietly: device (the hive takes it off to put her elsewhere), capture, admin,
+    death.  The crown itself is inert after (the rescuer's - else it drops at her feet)."""
     try:
         _crown_off(H, n, why, by, conn)
     except Exception:
@@ -1870,7 +1883,7 @@ def crown_off_record(H, rec, why="prised", by=None, conn=None):
             return True
         s = H.s
         p = s.player
-        rescuer = by if (by and why == "prised") else None
+        rescuer = by if (by and why in ("prised", "released")) else None
         if rescuer is not None and rescuer == p.id:
             item = I.make("thrall_crown")
             left = p.inv.add(item)
@@ -1881,6 +1894,9 @@ def crown_off_record(H, rec, why="prised", by=None, conn=None):
                     s.push_inventory(conn)
                 except Exception:
                     pass
+        if why in GENTLE:
+            _let_belief_go(rec)                     # (off with her release or the bound: no prise, no scar - GENTLE)
+            return True
         now = H.now()
         worn = max(0.0, now - float(cr.get("t", now) or now))
         _scar(H, rec, H.hives.get(cr.get("hive")), "crown",
@@ -1930,6 +1946,16 @@ def _crown_off(H, n, why, by, conn):
     hive = H.hives.get(cr.get("hive"))
     b = n.body
     in_dev = bool(n.d.get("ahold"))
+    if why in GENTLE:
+        # off with her device's release or at the bound: inert, her belief gone - no prise, no scar, no alarm, no daze
+        # (the release raised the one alarm; her mind's own reaction to the release follows from the device)
+        rescuer = by if (by and why == "released") else None
+        _drop_crown(H, n, rescuer, conn)
+        if not in_dev:
+            _set_stage(H, n, "loose")
+        _let_belief_go(n)
+        _released(H, n, cr.get("by"), rescuer, "crown", why, now)
+        return
     rescuer = by if (by and why == "prised") else None
     _drop_crown(H, n, rescuer, conn)
     worn = max(0.0, now - float(cr.get("t", now) or now))

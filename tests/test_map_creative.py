@@ -139,7 +139,8 @@ def people_awake(s, what):
     ticks(s, 120, 0.01)
     p = s.player
     near = [n for n in s.npcs.active.values() if n.alive and math.dist(n.pos, p.pos) < 72]
-    stuck = [n.name for n in near if not (n.sleeping or n.sitting) and nav.embedded(s.world, n.pos)]
+    # (an android's head fastened into a machine, or lying on a shelf, is where it was put: tests/test_androids.py sees to those)
+    stuck = [n.name for n in near if not (n.sleeping or n.sitting or getattr(n, "thing", False)) and nav.embedded(s.world, n.pos)]
     s._send_entities()
     snap = [m for m in s.app.clients[0]["ws"].out if m.get("t") == "ents"][-1]["list"]
     ids = [e["id"] for e in snap if e.get("type") == "npc"]

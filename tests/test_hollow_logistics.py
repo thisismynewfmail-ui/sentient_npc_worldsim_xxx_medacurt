@@ -186,7 +186,7 @@ def rig(kinds=None, player=FAR):
     H.s.world = World()
     H.s.entities = Entities()
     H.s.player.pos = list(player)
-    hive = HS.v2_hive(H, kinds=kinds)
+    hive = HS.v2_hive(H, kinds=kinds if kinds is not None else HS.first_kinds())
     plan = HS.load_plan()
     a = hive["a"]
     a["gullets"] = [{"id": g["id"], "deck": g["deck"], "a": wv(g["a"]), "s": wv(g["s"]), "dock": wv(g["dock"])}
@@ -2013,7 +2013,7 @@ def sec_junk_tile():
 
 
 def main():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_unread,
@@ -2021,8 +2021,7 @@ def main():
                 sec_journey, sec_junk_hoard, sec_junk, sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
-    dt = time.time() - t0
-    check(dt < 3.0, "the suite ran in %.2f s (< 3 s)" % dt)
+    clock.judge(check, 3.0)
     if FAILS:
         print("\n%d FAILED" % len(FAILS))
         for f in FAILS:

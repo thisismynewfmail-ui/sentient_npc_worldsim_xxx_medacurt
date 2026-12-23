@@ -530,8 +530,9 @@ void main() {
   col *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.9;
   fragColor = vec4(col, 0.72);
 }`;
-// amber resin round a cocoon's occupant: an opening for her face (uFace), mineral veins creeping with the growth; one
-// program for both passes (uSide)
+// clear amber resin, mineral veins creeping through it with uGrow (uFace, uHole: a round cut in it about a point); one program
+// for both passes (uSide). Nothing of today is drawn with it - the Lithic Cocoon's back-shell is the opaque lit 'resin' - but
+// kinds still to be built are designed with it (CLIENT 6.8, 6.19, 6.29, 6.31)
 export const RESIN_FRAG = /* glsl */`${FRAG_IN}
 ${GL_BIO}
 ${GL_ENV}
@@ -705,11 +706,14 @@ void main() {
 // here whatever a caller asks: beads at most 0.4 m wide, passing a point at most twice a second, swelling at most 45 % of
 // the base; the front a soft bead too - at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
 // (CLIENT 0.2 #2 watches uI, uGlowI and uInner: the front's is named uInner so the light-rule test sees it - CLIENT
-// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory
+// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory. Besides, a wave from a
+// point (conduits.js wave): uWave its place and how far it has come, uWaveI its strength (moved like uInner), 0.6 m wide;
+// the types that carry a beat carry it whole, the others half
 export const VEIN_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 uniform vec3 uColor;
-uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped;
+uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped, uWaveI;
+uniform vec4 uWave;
 uniform vec4 uTp[12];
 uniform vec4 uTq[12];
 void main() {
@@ -719,10 +723,10 @@ void main() {
   T = vT; K = vK;
 #endif
   vec3 col = uColor;
-  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uInner;
+  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uInner, wi = uWaveI;
   if (uTyped > 0.5) {
     int k = int(clamp(K + 0.5, 0.0, 11.0));
-    col = uTp[k].rgb; spd = uTp[k].a; sp = uTq[k].x; wd = uTq[k].y; amp = uTq[k].z; fi *= uTq[k].w;
+    col = uTp[k].rgb; spd = uTp[k].a; sp = uTq[k].x; wd = uTq[k].y; amp = uTq[k].z; fi *= uTq[k].w; wi *= 0.5 + 0.5 * uTq[k].w;
   }
   sp = max(sp, 0.05);
   wd = clamp(wd, 0.02, 0.4);
@@ -735,6 +739,7 @@ void main() {
   float bead = exp(-d * d);
   float f = (T - uFront) / clamp(uFrontW, 0.05, 0.4);
   float front = fi * exp(-f * f);
+  if (wi > 0.0) { float w = (distance(vWorld, uWave.xyz) - uWave.w) / 0.6; front = max(front, min(wi, 1.0) * exp(-w * w)); }
   vec3 V = normalize(cameraPosition - vWorld);
   float core = pow(abs(dot(normalize(vN), V)), 0.6);
   float k = (uI * (0.55 + amp * bead) + front) * (0.35 + 0.65 * core);
@@ -1052,8 +1057,8 @@ export function makeMaterials(U, tex) {
     uI: 0, uMode: 0, uSeed: 0, uAlpha: 0.78 }, { family: 'fluid', transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { USE_T: '', USE_R: '' } });
   const tp = [], tq = [];
   for (const k of CONDUIT_TYPES) { const c = CONDUITS[k], col = hexCol(c[0]); tp.push(new THREE.Vector4(col.r, col.g, col.b, c[1])); tq.push(new THREE.Vector4(c[2], c[3], c[4], c[5])); }
-  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0 },
-    Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
+  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0,
+    uWave: new THREE.Vector4(0, 0, 0, -1e3), uWaveI: 0 }, Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
   const word = [];
   for (let i = 0; i < 6; i++) word.push(new THREE.Vector4());
   m.glyph = mk(GLYPH_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uScroll: 0, uCells: 24, uTw: 0.15, uSeed: 0, uWordN: 0, uWord: word },

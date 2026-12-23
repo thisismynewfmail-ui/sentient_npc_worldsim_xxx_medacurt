@@ -2281,6 +2281,9 @@ New files a package creates are its own; no two packages create the same path (t
 **Blocks** (appended after `nexus` 484, in the selection's order; LAYOUT 8.5; never reordered; pinned by
 `tests/test_hollow_registry.py`):
 
+(The numbers here are the plan's. The androids' blocks reached the game first, so the factory's stand behind them: 563-595, the socket
+596 - `sentient/world/blocks.py`, pinned by `tests/test_hollow_registry.py`.)
+
 | id | key | block (label, shape, rgb, light) | deck | client aggregator | wave |
 |---|---|---|---|---|---|
 | 485 | `carousel` | Grading Carousel, cube, (40,46,42), 6 | 1 | `kinds_fold.js` | D3 |
