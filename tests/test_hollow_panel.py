@@ -1369,9 +1369,8 @@ def sec_budget():
             if n > worst[0]:
                 worst = (n, "%s/%s" % (kd, tab))
     check(worst[0] <= P.SPEC_MAX, "spec size: the largest, every place occupied, %d bytes (%s) <= 16 KB" % worst)
-    # a values pass for an open panel: <= 0.3 ms (CONTROLS 2.6), every place occupied - its own cost, on the thread's CPU
-    # clock (the wall clock, printed beside it, is mostly the other work of a shared machine)
-    times, walls = {}, {}
+    # a values pass for an open panel: <= 0.3 ms (CONTROLS 2.6), every place occupied
+    times = {}
     for kd in ("orrery", "tk_lab", "tk_ward", "tk_walk"):
         dev = r.dev[kd]
         r.near(dev)
@@ -1379,14 +1378,15 @@ def sec_budget():
         S = P.struct(C, dev["slots"], None)
         for tab in ("held", "machine"):
             P.values(r.H, r.hive, dev, 0, tab, r.D)
+            # (its own cost, on the thread's CPU clock: the wall clock beside it is mostly a shared machine's other work)
             w0, t0 = time.perf_counter(), time.thread_time()
             for _ in range(200):
                 P.values(r.H, r.hive, dev, 0, tab, r.D)
-            times["%s/%s" % (kd, tab)] = (time.thread_time() - t0) / 200 * 1000.0
-            walls["%s/%s" % (kd, tab)] = (time.perf_counter() - w0) / 200 * 1000.0
-    w = max(times.items(), key=lambda kv: kv[1])
-    check(w[1] <= 0.3, "values: a pass <= 0.3 ms of CPU - the slowest %s at %.3f ms (%.3f ms of wall clock; %s)" % (
-        w[0], w[1], walls[w[0]], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
+            cpu, wall = time.thread_time() - t0, time.perf_counter() - w0
+            times["%s/%s" % (kd, tab)] = (cpu / 200 * 1000.0, wall / 200 * 1000.0)
+    name, (cpu, wall) = max(times.items(), key=lambda kv: kv[1])
+    check(cpu <= 0.3, "values: a pass <= 0.3 ms of CPU - the slowest %s at %.3f ms (%.3f ms of wall clock; %s)" % (
+        name, cpu, wall, ", ".join("%s %.3f" % (k_, v[0]) for k_, v in sorted(times.items()))))
     # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
     dev = r.dev["orrery"]
     r.near(dev)
