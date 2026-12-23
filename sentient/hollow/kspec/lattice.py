@@ -18,8 +18,8 @@ ROW = dict(
     makes={"reckon": 0.05}, eats={"known": 0.0, "known_places": 0.0}, stores={}, heat=0.0, mult=("rhythm",), tray={},
     # sum: the sum under way (0..1); cons: the ring's consensus (0..1); cnt: sums agreed (a counter); mind: which places
     # are counting (6 bits); pause: the ring rests; fal: 1 false beads, 2 a false sum let in, 4 the housing open, 8 a
-    # number going round; clue: the falsifier's pattern ({lock: glyphs}, the panel engine's)
-    st={"sum": 0.05, "cons": 0.05, "cnt": 0, "mind": 0, "pause": 0, "fal": 0, "clue": 0},
+    # number going round; slates: finished sums standing in the rack for the Cantor (0..9); clue: the falsifier's pattern ({lock: glyphs}, the panel engine's)
+    st={"sum": 0.05, "cons": 0.05, "cnt": 0, "mind": 0, "pause": 0, "fal": 0, "slates": 0, "clue": 0},
     session={"kind": "session", "cap_h": 4.0, "min_h": 0.5},
     exit=[({"any": [[["body.energy", "<", 0.15]], [["body.head_pain", ">=", 0.4]]]},
            ("somnarium", "cradle", "berth"), "spent")],

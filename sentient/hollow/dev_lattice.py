@@ -16,7 +16,7 @@ record while she is out of it, and catch_up hands her what the record owes her.
                 (cantor.cross_check): found, it is thrown away; not found, the next mission flies on it
 
 dev["proc"]: prog (the sum under way, 0..1), gain (what it taught so far), s (six places' records, PLACE), pause_t (the ring
-rests until then), lifted (places whose filaments somebody lifted), unread (sums the Cantor has not heard), last (the last
+rests until then), lifted (places whose filaments somebody lifted), unread (sums on slates the Cantor has not read), last (the last
 sum: {n, town, road, h, odds, false}), whis_t (a number goes round until then), housing, cover, set, thrown (sums thrown away).
 """
 import math
@@ -78,6 +78,7 @@ PLACE_AT = ("ahead", "ahead right", "behind right", "the door side", "behind lef
 PLACE = {"nid": None, "t": 0.0, "net": True, "out": None, "hp": 0.0, "e": None, "owe": 0.0, "col": 0.0, "dis": 0.0, "h": 0.0,
          "mh": 0.0, "cl": 0.0, "di": 0.0, "give": 0.0, "tr": 0.0, "home_t": None, "ez": 0}
 EV_MAX = 6
+SLATES = 9                       # the ring owns nine slates: a sum goes out on one, and comes home wiped when it has been read
 
 
 def centre(dev):
@@ -203,7 +204,7 @@ class Lattice(Kind):
         return seat_at(dev, slot)
 
     def st0(self, dev):
-        return {"sum": 0.0, "cons": 0.0, "cnt": 0, "mind": 0, "pause": 0, "fal": 0, "clue": 0}
+        return {"sum": 0.0, "cons": 0.0, "cnt": 0, "mind": 0, "pause": 0, "fal": 0, "slates": 0, "clue": 0}
 
     def _fresh(self, H, dev, slot, nid, now):
         r = place(dev, slot)
@@ -505,7 +506,7 @@ class Lattice(Kind):
                 ECO.learn(hive, "reckon", max(0.0, gain - f_(pr.get("gain"))))
             pr["gain"] = 0.0
             pr["last"] = said
-            pr["unread"] = min(9, int(f_(pr.get("unread"))) + 1)
+            pr["unread"] = min(SLATES, int(f_(pr.get("unread"))) + 1)
             H.devices.log(dev, "sum", words=sum_words(said))
             for m in minds:
                 sm = H.s.npcs.index.get(m["nid"]) or {}
@@ -560,6 +561,7 @@ class Lattice(Kind):
         fal |= 4 if pr.get("housing") else 0
         fal |= 8 if f_(pr.get("whis_t"), 0.0) > now else 0
         st["fal"] = fal
+        st["slates"] = min(SLATES, max(0, int(f_(pr.get("unread")))))
 
     # ------------------------------------------------------------------------------------------------- the hive's own hands
     def _unseen(self, H, hive, dev, dtc, now):
@@ -613,7 +615,7 @@ class Lattice(Kind):
         return did > 0
 
     def read_sum(self, H, hive, dev, by=None):
-        """The Cantor stands in the ring and takes the sums away with it."""
+        """The Cantor stands at the rack and reads what is written there; the slates ride home, wiped."""
         pr = proc_of(dev)
         if not hive_hand(H, hive, by) or f_(pr.get("unread")) < 1:
             return False
@@ -893,7 +895,7 @@ class Lattice(Kind):
                                 ("dhp", "Ache an hour", "fn:dhp"), ("de", "Strength an hour", "fn:de")]),
                 W.dial("bright"), W.seq("out"), W.button("soothe"), W.button("easeseat"), W.phrases("speak"), W.phrases("tap")],
             "machine": [
-                W.readout("sum", "The sum", rows=[("said", "It says", "fn:sumw"), ("next", "The next", "fn:nextw"), ("n", "Sums agreed", "st.cnt"),
+                W.readout("sum", "The sum", rows=[("said", "It says", "fn:sumw"), ("next", "The next", "fn:nextw"), ("n", "Sums agreed", "st.cnt"), ("rack", "Slates in the rack", "st.slates"),
                                                   ("bad", "Thrown away", "fn:thrown")]),
                 W.lamp("sphere", "The sphere", {"turning": ("Turning", 0), "resting": ("Resting", 1), "still": ("Still", 1), "hooded": ("Hooded", 2)},
                        src="fn:hoodst"),
@@ -916,7 +918,7 @@ class Lattice(Kind):
                         tip="It chooses its raids and its lures by this. It goes out of date when no ring counts."),
                 W.note("odds", "What it is worth", src="fn:oddsw"),
                 W.readout("maps", "What it counts with", rows=[("towns", "Towns it knows", "fn:towns"), ("places", "Roads and places", "fn:places"),
-                                                              ("unread", "Sums the Cantor has not heard", "fn:unread"), ("mission", "The next mission", "fn:mission")])],
+                                                              ("unread", "Sums the Cantor has not read", "fn:unread"), ("mission", "The next mission", "fn:mission")])],
             "tamper": [
                 W.note("beads", "The beads in the threads", src="fn:falsew", tip="Beads run along each thread to the sphere. A lie runs out of step."),
                 W.strip("tremble", "How each thread trembles", n=6, src="fn:jit"),
@@ -971,7 +973,7 @@ class Lattice(Kind):
                  "Deep": {"sphere": "#8fd0c0", "script": "#8fd0c0", "nets": 0.3, "beads": 0.4}, "Frost": {"nets": 1.0, "script": "#c0e8ff"}},
         looks={"lk_hue": "#ffe0a0", "lk_hum": 0.5},
         logs={"sum": "A sum: {words}", "collusion": "The cross-check failed", "spent": "{name} is out of the ring", "relay": "Filaments let down again: {n}",
-              "read": "The Cantor heard the sums", "restart": "The hood is off", "pause": "The ring rests"},
+              "read": "The Cantor read the slates", "restart": "The hood is off", "pause": "The ring rests"},
         toll={"head": "s.hp", "energy": strength}, exposure=("head", "energy"), procedure=("st.mind",))
 
 

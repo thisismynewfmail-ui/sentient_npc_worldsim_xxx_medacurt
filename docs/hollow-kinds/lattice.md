@@ -33,7 +33,13 @@ drops out at energy 0.15 or head pain 0.4; headache bounded.
 
 A sum takes four mind-hours: the whole ring agrees one in forty game minutes, one woman alone needs her whole session.
 `st.sum` is how far the sum under way has come and `st.cons` how well the ring agrees; each finished sum bumps `st.cnt`,
-is written to the log in plain words ("Next taking: ...") and waits for the Cantor, who comes to hear it.
+is written to the log in plain words ("Next taking: ...") and leaves the machine on a slate of bone.
+
+The ring owns nine slates. Blank ones stand in the magazine on the root. At a finished sum the jaws at the root's edge open,
+press the sum into the next slate, and it rides two rails out between the thrones to the rack by the door, where it glows
+until the Cantor has read it. Then the slates ride home, wiped. `st.slates` is how many wait in the rack; nothing is used
+up. With all nine in the rack the ring counts on, and a new sum takes the place of an old one. A false sum the hive finds
+goes out on no slate.
 
 Each hour a mind counts teaches the hive 0.05 of the study `reckon`, times the hive's own rate, times
 (1 - 0.8 dissent)(1 - 0.6 collusion). `reckon` goes out of date, 0.2 a day, while no ring counts.
@@ -76,9 +82,12 @@ sums (`read`). All are done from behind the throne by the door; nobody touches a
 
 Six claws of bone and chitin grow out of one root in the floor and close overhead without touching; each carries a
 throne on its inner side. Over the middle hangs a ball of script round a dark kernel, tied by a thread to the bud over
-each head. A steady ball is a ring that agrees; a sagging, trembling thread is a woman who does not. The seats stand
+each head. From the bud twelve filaments hang to the posts of a small crown of bone, which stands on her hair by three claws
+and turns with her head: nothing ends on her. When her filaments are lifted the crown goes up with them. A steady ball is a ring that agrees; when it
+agrees on a sum its three shells close into one for two seconds; a sagging, trembling thread is a woman who does not. The seats stand
 2.72 m from the middle and 0.66 m up, over the layout's cells. A padded band lies over each hand and a rail carries her
-soles; both fit women of 1.50 to 1.92 m. Hooded, the ball stands still and sinks to a quarter of its light; without power
+soles; both fit women of 1.50 to 1.92 m. Hooded, six blades that lie folded under the claws' points swing down round the ball, which
+stands still and sinks to a quarter of its light; without power
 it goes out.
 
 ## The row
@@ -107,6 +116,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `mind` | 0 | minds in the ring (6 bits) |
 | `pause` | 0 | paused |
 | `fal` | 0 | a false sum |
+| `slates` | 0 | finished sums in the rack, 0..9 |
 | `clue` | 0 | the rings' offsets |
 
 Its files: `sentient/hollow/kspec/lattice.py`, `sentient/hollow/dev_lattice.py`, `sentient/hollow/klines/lattice.py`,

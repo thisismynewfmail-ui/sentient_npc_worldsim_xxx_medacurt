@@ -99,6 +99,7 @@ def checks(ctx):
     ctx.check(ok, "no block of the layout stands where her legs hang")
     js = ctx.js("kind")
     ctx.check("R = %g, SEAT = %g" % (L.RING_R, L.SEAT_H) in js, "the model's ring is the server's")
+    ctx.check("const SLATES = %d," % L.SLATES in js, "and it owns as many slates as the server counts")
     ctx.check(all(_ang(yaw - math.atan2(p[0] - cx, p[2] - cz)) < 1e-6 for p, yaw in at), "all six face the sphere")
 
     # ---- what a mind-hour teaches, and what it costs
@@ -111,6 +112,15 @@ def checks(ctx):
     ctx.near("the ring's agreement with nobody arguing", dev["st"]["cons"], 1.0, tol=0.02)
     ctx.check(dev["st"]["cnt"] == 1 and 0.4 < dev["st"]["sum"] < 0.6, "six minds agree on a sum in forty minutes (%d done, the next at %.2f)" % (
         dev["st"]["cnt"], dev["st"]["sum"]))
+
+    # ---- the sum leaves the machine on a slate, and stands in the rack until the Cantor has read it
+    ctx.check(dev["st"]["slates"] == 1, "the sum stands in the rack on a slate (%s)" % dev["st"]["slates"])
+    ctx.check(not k.read_sum(bed.H, bed.hive, dev, "player") and bed.do("read"), "the Cantor reads it; the player's hand is refused")
+    k.work(bed.H, bed.hive, dev, 1.0, bed.now)
+    ctx.check(dev["st"]["slates"] == 0, "and the slate goes home, wiped")
+    dev["proc"]["unread"] = 40
+    k.work(bed.H, bed.hive, dev, 1.0, bed.now)
+    ctx.check(dev["st"]["slates"] == L.SLATES, "never more in the rack than the nine there are")
 
     # ---- one argues: the ring's light says so; one alone never makes a false sum
     bed = ctx.bed(mind=False)
@@ -138,6 +148,7 @@ def checks(ctx):
         if found:
             ctx.check(pr.get("ring", 0) >= 1.5, "three at 0.6 are a ring of %.2f: over the mark of 1.5" % pr.get("ring", 0))
             ctx.near("their light does not betray them", bed.dev["st"]["cons"], 1.0, tol=0.05)
+            ctx.check(bed.dev["st"]["slates"] == 0, "a sum thrown away goes out on no slate")
             ctx.check(f(pr.get("thrown")) == 1 and not _fed(bed) and rk < r0, "found: the sum is thrown away and what it taught with it (%.3f -> %.3f)" % (r0, rk))
         else:
             ctx.check(not f(pr.get("thrown")) and _fed(bed) and pr["last"]["false"], "not found: the next mission flies on it")

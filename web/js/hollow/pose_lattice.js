@@ -62,14 +62,14 @@ registerPose('lattice', {
     p.hipLX = a0; p.hipRX = a0; p.knL = 0.05 - a0; p.knR = 0.05 - a0;
     // upright; tired or aching she sinks a little forward (forward is negative); arguing, she turns her shoulders from side to side
     p.spineX += 0.03 - 0.13 * sa - 0.05 * ache; p.chestX -= 0.07 * sa;
-    p.chestY = 0.12 * sg * Math.sin(t * 1.9 + ph);
+    p.chestY = 0.1 * sg * Math.sin(t * 1.9 + ph);
     // the hands lie on the plates; now and then a finger's count: one hand lifts a finger's breadth and comes down
     const c = Math.sin(t * 1.7 + ph), lift = c > 0.6 ? (c - 0.6) * 0.03 : 0;
     const wL = Math.sin(t * 1.9 + ph), wR = Math.sin(t * 1.6 + ph + 2.1);
     HAND[3] = 0.1;
-    HAND[0] = -PALM.x; HAND[1] = PALM.y + lift + (wL > 0 ? 0.02 * sg * wL : 0); HAND[2] = PALM.z;
+    HAND[0] = -PALM.x; HAND[1] = PALM.y + lift + (wL > 0 ? 0.012 * sg * wL : 0); HAND[2] = PALM.z;
     reach(p, o, C, -1);
-    HAND[0] = PALM.x; HAND[1] = PALM.y + (wR > 0 ? 0.02 * sg * wR : 0); HAND[2] = PALM.z;
+    HAND[0] = PALM.x; HAND[1] = PALM.y + (wR > 0 ? 0.012 * sg * wR : 0); HAND[2] = PALM.z;
     reach(p, o, C, 1);
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
