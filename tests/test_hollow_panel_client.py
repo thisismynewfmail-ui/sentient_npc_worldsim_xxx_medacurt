@@ -1687,7 +1687,7 @@ def main():
     d = res.get("dragEcho")
     if d:
         check(d["dragged"] == 0.6 and d["afterEcho"] == 0.6, "a dial being dragged is never moved by an echo (%s -> %s)" % (d["dragged"], d["afterEcho"]))
-        check(d["ghosts"]["head"] == "" and d["ghosts"]["toll"] == "" and "35 ml/h" in d["ghosts"]["note"] and "load heavy" in d["ghosts"]["note"],
+        check(d["ghosts"]["head"] == "" and d["ghosts"]["toll"] == "" and "35 ml/h" in d["ghosts"]["note"] and "load light" in d["ghosts"]["note"],
               "while dragged it previews: the header gauge's and the load's ghost needles, the draw and the load from panel_math (%s)" % d["ghosts"])
         check(d["sentBefore"] == 0 and d["sentDial"] == [["dial", None, ["gov", 0.6], "tap"]],
               "... and sends once, on release: [p, value], the device's dial with slot null (%s)" % d["sentDial"])

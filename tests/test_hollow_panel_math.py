@@ -510,16 +510,20 @@ def build_cases(stand):
                 base = kind_inputs(rnd, kind, junk=0.0)
                 xs += [dict(base, **{k: v}) for v in input_grid(k, sp)]
         xs += [kind_inputs(rnd, kind) for _ in range(80)] if spec else []
-        for x in xs:
+        for i, x in enumerate(xs):
             add(cases, "load", kind, x)
+            if i % 4 == 0:
+                add(cases, "pace", kind, x)
             add(cases, "proj", kind, x)
             if kind in P.PROJ_KINDS:
                 add(cases, "proj_" + kind, x)
         add(cases, "load", kind)
+        add(cases, "pace", kind)
         if kind in P.PROJ_KINDS:
             add(cases, "proj_" + kind)
     for kind in (None, 5, ["orrery"], {"k": 1}):
         add(cases, "load", kind, {})
+        add(cases, "pace", kind, {})
         add(cases, "proj", kind, {})
     # the known values' inputs: the parity check carries the values worked by hand to the browser
     rows = [(k, x) for k, (_line, rs) in KNOWN_LOAD.items() for x, _w in rs] + [(k, x) for k, x, _w in KNOWN_PROJ]
