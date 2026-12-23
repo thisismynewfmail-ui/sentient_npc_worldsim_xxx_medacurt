@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-lavage",
+   "title": "WP-D3.5 `lavage` - Lavage Colonnade",
+   "device": "lavage",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d3-lavage",
+ "run": "wf_56d5b482-e3c",
+ "started": "2026-12-23T09:39:11.384Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a78a28a21ad004fde",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a1315ee20eddf25af",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "af5f438a017606128",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a3130e5c0026233cc",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a9941077a8dc2064e",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a26610a2fe25aa42c",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-lavage",
+ "head": "e4951a836a521e5b2b76ec90575b1bc1a7d0facb",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:37Z"
+}
