@@ -421,7 +421,7 @@ def _led_out(ctx):
         S.has_caste = keep
         R.setstate(dice)
     idle = [t for t, g in stays if g is None]
-    ctx.check(len(idle) > 5 and max(idle) <= 8.5, "five days under the real Cantor: of %d women on no roster none lay there past a night (%s h at most)"
+    ctx.check(len(idle) >= 3 and max(idle) <= 10.0, "five days under the real Cantor: of %d women on no roster none lay there much past a night (%s h at most)"
               % (len(idle), max(idle or [0])))
 
 

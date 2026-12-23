@@ -47,8 +47,9 @@ ROW = dict(
          "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
          "ttl": 60.0}],
     verbs={"cutclock": "sabotage", "wake": "release", "free": "release", "free_all": "release", "settle": "care",
-           "speak": "care", "tap": "care", "hush": "care", "restart": "hive"},
-    effects={"cutclock": "shift_cut"},
+           "speak": "care", "tap": "care", "hush": "care", "restart": "hive",
+           "dial": "care", "override": "release", "retune": "hive"},                      # (the panel engine's own)
+    effects={"cutclock": "shift_cut", "override": "stop"},
     harsh={"on": "up"},
     mind={
         "modes": ("sleep", "dream", "wake", "drift", "lie_awake", "whisper"),
