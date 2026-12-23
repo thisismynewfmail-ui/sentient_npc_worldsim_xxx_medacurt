@@ -177,11 +177,6 @@ class Crew:
             if self.pull[i] > 0.0:
                 self.lag[i] = lag(dev, i, nid, med, ah)
 
-    def energy(self, slot):
-        """What strength she has, 0..1 (out of the world nobody's is known: taken as whole)."""
-        n = self.npcs.active.get(self.nid[slot])
-        return clamp(f_(n.body.energy, 1.0)) if n is not None else 1.0
-
     def rowing(self):
         return [i for i, v in enumerate(self.pull) if v > 0.0]
 
@@ -192,6 +187,58 @@ class Crew:
             return 1.0 if v else 0.0
         mid = sum(v) / len(v)
         return clamp(1.0 - sum(abs(x - mid) for x in v) / len(v) / 0.08)
+
+
+class Vals(dict):
+    """The kind's values, group by group (GROUPS: which key is whose): nothing is reckoned that nobody reads."""
+    GROUPS = {"bench": ("shipped", "bare", "wrap", "grease", "pad", "limp", "pull", "rate"),
+              "her": ("strain", "crowned", "sore", "late", "oar", "wave", "word", "face", "arms"),
+              "gear": ("cpl", "cracked", "open", "hiss", "allin", "anyrow", "doors"),
+              "hull": ("benches", "times", "crew", "intime", "rows", "beat", "srw",
+                       "rhythm", "gain", "leak", "crank", "main", "ebb", "doorw", "grillew", "irisw", "valvew", "hissw", "clue",
+                       "crankw")}
+    OF = {k: g for g, keys in GROUPS.items() for k in keys}
+
+    def __init__(self, kind, *of):
+        self._kind, self._of, self._did = kind, of, set()
+
+    def _fill(self, g):
+        self._did.add(g)
+        self.update(getattr(self._kind, "_" + g)(*self._of))
+
+    def __missing__(self, key):
+        g = self.OF.get(key)
+        if g is None or g in self._did:
+            raise KeyError(key)
+        self._fill(g)
+        return self[key]
+
+    def __contains__(self, key):
+        return key in self.OF or super().__contains__(key)
+
+    def get(self, key, d=None):
+        return self[key] if key in self.OF else d
+
+    def _all(self):
+        for g in self.GROUPS:
+            if g not in self._did:
+                self._fill(g)
+        return self
+
+    def __iter__(self):
+        return super(Vals, self._all()).__iter__()
+
+    def __len__(self):
+        return super(Vals, self._all()).__len__()
+
+    def keys(self):
+        return super(Vals, self._all()).keys()
+
+    def items(self):
+        return super(Vals, self._all()).items()
+
+    def values(self):
+        return super(Vals, self._all()).values()
 
 
 def _ready(H, n, key, gap):
@@ -524,28 +571,41 @@ class Galley(Kind):
         return "shipped" if occ and all(look(dev, i)["ship"] for i in occ) else None
 
     def vals(self, H, hive, dev, slot, n, sm):
-        st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
-        crew = Crew(H, dev)
-        occ = [i for i, o in enumerate(crew.nid) if o]
-        on = crew.rowing()
+        """In groups, each worked out when something of it is read: the slot map asks for eight benches, twice a second, and
+        wants two numbers of each."""
+        seated = slot is not None and slot < len(dev.get("occ") or ()) and bool(dev["occ"][slot])
+        ah = (n.d.get("ahold") or {}) if n is not None else None
+        return Vals(self, H, hive, dev, slot, n, sm, ah, seated)
+
+    _turn = (None, None)                                  # (this moment's drum and share of a turn: the same for eight benches)
+
+    def _bench(self, H, hive, dev, slot, n, sm, ah, seated):
+        p = P._place(dev, slot).get if slot is not None else FRESH.get
+        ship, limp = bool(p("ship")), bool(p("limp"))
+        v = {"shipped": ship, "bare": bool(p("bare")), "wrap": bool(p("wrap")), "grease": bool(p("grease")), "pad": bool(p("pad")),
+             "limp": limp, "pull": 0.0, "rate": 0.0}
+        if seated:
+            st = dev.get("st") or {}
+            key = (id(dev), dev.get("id"), H.now(), st.get("cpl"), st.get("on"), st.get("jam"), dev.get("on"), dev.get("jam"),
+                   dev.get("broken"), str(dev.get("p")))
+            if self._turn[0] != key:
+                self._turn = (key, (f_(P.dial(dev, "stroke"), 1.0), share(hive, dev)) if coupled(dev) else None)
+            now = self._turn[1]
+            if now is not None:
+                if not ship and not limp:
+                    v["pull"] = round(now[0] * (1.0 - RESIST_K * fight(ah)), 2)
+                med = (n.d if n is not None else sm or {}).get("med") or {}
+                v["rate"] = round(now[1] * bite(f_(med.get("strain")), f_(n.body.energy, 1.0) if n is not None else 1.0), 3)
+        return v
+
+    def _her(self, H, hive, dev, slot, n, sm, ah, seated):
         p = look(dev, slot) if slot is not None else dict(FRESH)
-        seated = slot is not None and slot < len(crew.nid) and bool(crew.nid[slot])
-        sap, sr, rel = ECO.level(hive, "sap"), f_(st.get("sr")), f_(st.get("rel"))
-        mine = crew.pull[slot] if seated else 0.0
-        strain = f_(self.med(n, sm).get("strain")) if seated else 0.0
-        hiss = 0.0 if rel <= 0.0 else 1.0 if rel >= 1.0 else clamp((now - f_(pr.get("crack_t"), now)) / CRACK_S)
-        held = sum(sum(1 for o in d.get("occ") or () if o) for d in (hive.get("devices") or {}).values())
-        leak = ECO.LEAK["sap"] + ECO.SAP_HELD * held + (ECO.SAP_ALARM[1] if f_(hive.get("alarm")) >= ECO.SAP_ALARM[0] else 0.0)
-        gain = ROW["makes"]["sap"] * sum(crew.pull) * share(hive, dev)
-        c = crew.lag[slot] if seated else None
+        med = self.med(n, sm) if seated else {}
+        mine, strain, sr = pull(dev, slot, ah) if seated else 0.0, f_(med.get("strain")), f_((dev.get("st") or {}).get("sr"))
+        c = lag(dev, slot, dev["occ"][slot], med, ah) if mine > 0.0 else None
         return {
-            "shipped": bool(p["ship"]), "bare": p["bare"], "wrap": p["wrap"], "grease": p["grease"], "pad": p["pad"],
-            "limp": p["limp"], "cpl": coupled(dev), "cracked": rel > 0.0, "open": rel >= 1.0, "hiss": hiss,
-            "allin": bool(occ) and all(look(dev, i)["ship"] for i in occ), "anyrow": any(not look(dev, i)["ship"] for i in occ),
-            "rate": round(share(hive, dev) * bite(strain, crew.energy(slot)), 3) if seated else 0.0, "pull": round(mine, 2),
-            "strain": strain,
-            "sore": round(clamp((0.08 + 0.4 * strain) * (0.6 if p["wrap"] else 1.0)), 2) if seated else 0.0,
-            "late": round(clamp(0.5 + 2.0 * (c or 0.0)), 2) if c is not None else 0.0,
+            "strain": strain, "sore": round(clamp((0.08 + 0.4 * strain) * (0.6 if p["wrap"] else 1.0)), 2) if seated else 0.0,
+            "late": round(clamp(0.5 + 2.0 * c), 2) if c is not None else 0.0,
             "oar": SHIPPED.get(p["ship"], "limp in her hands" if p["limp"] else "run out") if seated else "at rest",
             "crowned": 0.0 if p["bare"] or not seated else round(f_(((n.d.get("crown") if n is not None else None) or {}).get("grip"),
                                                                     0.85), 2),
@@ -553,7 +613,25 @@ class Galley(Kind):
             "word": self._word(p, seated, mine, c, dev),
             "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.3 if p["limp"] or p["ship"] else 0.6,
                      "mouth": round(clamp(0.6 - strain), 2)},
-            "arms": {"l_forearm": {"knit": 1.0}, "r_forearm": {"knit": 1.0}, "l_hand": {"knit": 1.0}, "r_hand": {"knit": 1.0}},
+            "arms": {"l_forearm": {"knit": 1.0}, "r_forearm": {"knit": 1.0}, "l_hand": {"knit": 1.0}, "r_hand": {"knit": 1.0}}}
+
+    def _gear(self, H, hive, dev, *_):
+        rel, pr, now, sap = f_((dev.get("st") or {}).get("rel")), dev.get("proc") or {}, H.now(), ECO.level(hive, "sap")
+        ship = [bool(look(dev, i)["ship"]) for i, o in enumerate(dev.get("occ") or ()) if o]
+        return {"cpl": coupled(dev), "cracked": rel > 0.0, "open": rel >= 1.0,
+                "hiss": 0.0 if rel <= 0.0 else 1.0 if rel >= 1.0 else clamp((now - f_(pr.get("crack_t"), now)) / CRACK_S),
+                "allin": bool(ship) and all(ship), "anyrow": not all(ship),
+                "doors": "slack" if sap < SLACK else "weak" if sap < 0.5 else "held"}
+
+    def _hull(self, H, hive, dev, *_):
+        now, crew = H.now(), Crew(H, dev)
+        on = crew.rowing()
+        sap, sr, rel = ECO.level(hive, "sap"), f_((dev.get("st") or {}).get("sr")), f_((dev.get("st") or {}).get("rel"))
+        hiss = self._gear(H, hive, dev)["hiss"]
+        held = sum(sum(1 for o in d.get("occ") or () if o) for d in (hive.get("devices") or {}).values())
+        leak = ECO.LEAK["sap"] + ECO.SAP_HELD * held + (ECO.SAP_ALARM[1] if f_(hive.get("alarm")) >= ECO.SAP_ALARM[0] else 0.0)
+        gain = ROW["makes"]["sap"] * sum(crew.pull) * share(hive, dev)
+        return {
             "benches": [round(v, 2) for v in crew.pull],
             "times": [0.0 if v is None else round(clamp(0.5 + 2.0 * v), 2) for v in crew.lag],
             "crew": {"angle": round((now * sr / 60.0) % 1.0 * 6.283, 2), "cells": [1 if v > 0.0 else 0 for v in crew.pull]},
@@ -567,7 +645,6 @@ class Galley(Kind):
                            "vent": round(rel if rel >= 1.0 else 0.15 if rel else 0.0, 2)},
                      "n": {"main": 2 if sap < SLACK else 1 if sap < 0.5 else 0, "crank": 0 if coupled(dev) else 1}},
             "ebb": {"pts": [[i, round(max(0.0, sap - leak * i), 3)] for i in range(0, 25, 4)], "now": 0},
-            "doors": "slack" if sap < SLACK else "weak" if sap < 0.5 else "held",
             "doorw": "force any seal-door" if sap < SLACK else "they hold, but only just" if sap < 0.5 else "they hold",
             "grillew": "too heavy to lift" if sap < SLACK else "they lift for a call",
             "irisw": "hang half open" if sap < SLACK else "they close on the beat",
@@ -767,7 +844,6 @@ class Galley(Kind):
         override="Spring her loops", overload=True, hive_verbs=("restart", "retune", "rekey"),
         toll={"rate": "fn:rate", "shipped": "fn:shipped"},
         slotmap={"layout": "rows2x4", "fields": [("strain", "Strain", "", "med.strain"), ("pull", "Pull", "", "fn:pull"),
-                                                 ("crowned", "Crown", "", "fn:crowned"),
                                                  ("energy", "Strength", "", "vit.energy")]},
         vit=("hr", "energy", "pain", "stress", "temp", "con"),
         states={"still": ("crank off", 1), "shipped": ("oars shipped", 0)},
