@@ -35,7 +35,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
-from . import target_ok, is_hollow
+from . import target_ok, takeable, takeable_id, is_hollow
 from . import kindspec as KS
 from .devices import KINDS, failing
 
@@ -646,7 +646,7 @@ def _pick_victim(H, t, lone=True, rnd=None):
             continue
         if sm.get("state") == "capsule" or sm.get("pinned") or sm.get("display"):
             continue
-        if not target_ok(sm.get("sex"), sm.get("age")):
+        if not takeable(sm):
             continue
         loc = (sm.get("loc") or {}).get("kind")
         w = 1.0
@@ -655,15 +655,18 @@ def _pick_victim(H, t, lone=True, rnd=None):
         else:
             w *= 1.0 + float((sm.get("tags") or {}).get("kind", 0.0)) + float((sm.get("tags") or {}).get("adventurous", 0.0))
         pool.append((w, nid))
-    if not pool:
-        return None
-    tot = sum(w for w, _ in pool)
-    r = (rnd or random.random)() * tot
-    for w, nid in pool:
-        r -= w
-        if r <= 0:
-            return nid
-    return pool[-1][1]
+    while pool:
+        r = (rnd or random.random)() * sum(w for w, _ in pool)
+        got = pool[-1]
+        for e in pool:
+            r -= e[0]
+            if r <= 0:
+                got = e
+                break
+        if takeable_id(mgr, got[1]):
+            return got[1]
+        pool.remove(got)                        # (her record says no where the entry did not yet: another, or nobody)
+    return None
 
 
 # ====================================================================== the Cantor v2 (a factory hive with its ledger)
