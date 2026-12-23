@@ -353,6 +353,20 @@ def snapshot(mgr, n, e):
             errors.report("the Hollow: a band or a glyph in a snapshot", who=n.id)
 
 
+MIMIC_TELL = 0.4        # what a factory hive has learned of faces (its study `mimic`: economy_minds.md 2.2) takes off a tell
+
+
+def tell_of(h, worn=1.0):
+    """How much a Mask gives itself away, 0..1: the wear of the face it goes under, less what its hive has learned of
+    faces (h["mask"]["mimic"]: the hive's study, written on its Masks by its beat - manager._faces_learned)."""
+    m = h.get("mask") or {}
+    try:
+        k = clamp(float(m.get("mimic") or 0.0))
+    except (TypeError, ValueError):
+        k = 0.0
+    return clamp(1.0 - float(m.get("integrity", 1.0)) * worn) * (1.0 - MIMIC_TELL * k)
+
+
 def appearance(n, app):
     """NPC.appearance(): the true form for the browser (alien.js), or the Mask's tell."""
     d = n.d
@@ -360,8 +374,7 @@ def appearance(n, app):
         return app
     h = d.get("hollow") or {}
     if h.get("form") == "mask":
-        m = h.get("mask") or {}
-        app["mask"] = {"tell": round(clamp(1.0 - float(m.get("integrity", 1.0)) * 0.85), 2)}
+        app["mask"] = {"tell": round(tell_of(h, 0.85), 2)}
         return app
     caste = h.get("caste") or "drone"
     app["alien"] = {"form": "true", "caste": caste, "rank": CASTES.get(caste, (1,))[0], "hue": HOLLOW_GREEN,
@@ -382,8 +395,7 @@ def percept(mgr, n, o, pc):
     if d.get("species") == SPECIES:
         h = d.get("hollow") or {}
         if h.get("form") == "mask":
-            m = h.get("mask") or {}
-            pc["mask"] = round(clamp(1.0 - float(m.get("integrity", 1.0))), 2)
+            pc["mask"] = round(tell_of(h), 2)
         else:
             pc["hollow"] = h.get("caste") or "drone"
             cl = float(h.get("cloak", 0.0) or 0.0)

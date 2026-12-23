@@ -19,6 +19,11 @@ The unit sections (HollowManager itself; tests/hollowstand.py's session, people 
   U11 a world unloaded leaves nothing of its hives in the modules' tables
   U12 the browser's use key (player.js in Node): a machine's body answers where no block does, at its anchor
   U13 a hand in a vault and the hive's own in the same moment: a thing with a name on it never handed out twice
+  U14 nobody left between two places out of the world: a session's end foreseen, a pen where no bed is free (a lit one,
+      with room), a loose captive met on the halls' round - and who is not
+  U15 a move the hive's people have not the legs for goes out of the world - never one the player can see, nor one whose
+      Keeper is by her
+  U16 what a hive has learned of faces, on its Masks: the tell, for the suspicious and for the browser; a v1 hive's as ever
 """
 import json
 import math
@@ -62,6 +67,7 @@ class Sess(HS.S):
         self.told = []
         self.npcs.new_id = self._new_id
         self.npcs._register = self._register
+        self.npcs.release = self._release
         self._n = 0
 
     def _new_id(self):
@@ -71,6 +77,19 @@ class Sess(HS.S):
     def _register(self, d):
         self.npcs.index[d["id"]] = {"id": d["id"], "name": d.get("name"), "first": d.get("first"), "sex": d.get("sex"),
                                     "age": d.get("age"), "alive": True, "town": d.get("town")}
+
+    def _release(self, nid):
+        """npcs.release: out of the world, her record written, the index keeping what the hive did with her."""
+        n = self.npcs.active.pop(nid, None)
+        if n is None:
+            return
+        n.state = "background"
+        self.npcs._write(n.d)
+        sm = self.npcs.index[nid]
+        sm["pos"], sm["pos_valid"] = list(n.pos), True
+        ah = n.d.get("ahold")
+        if ah and isinstance(sm.get("taken"), dict):
+            sm["taken"] = dict(sm["taken"], stage="held", dev=ah["dev"], slot=ah["slot"], end_t=ah.get("end_t"))
 
     def notify(self, kind, text, *a, **kw):
         self.told.append((kind, text))
@@ -784,6 +803,292 @@ console.log(JSON.stringify(out));
 """
 
 
+def u14_between():
+    from sentient.hollow import background as BG, cantor as C, devices as D
+    from sentient.core import errors
+    with Wire() as (s, H):
+        errors.reset()
+        s.player.pos = [4000.5, 61.0, 4000.5]                   # (remote: everybody out of the world; a decision every 120 s)
+        hive = v2(H, "h1")
+        eco = hive["eco"]
+        pens = hive["pens"]
+        check(len(pens) >= 2 and all(p.get("cells") and "deck" in p for p in pens), "U14 the hive has pens, each knows its deck")
+        for i, caste in enumerate(("keeper", "keeper", "sentinel")):
+            s.npcs.index["u%d" % i] = {"id": "u%d" % i, "alive": True, "ax": "unit", "hcaste": caste}
+            hive["units"].append("u%d" % i)
+        organs = H.devices.devices_of(hive, "organ")
+        ws = []
+        for i, dev in enumerate(organs[:3]):
+            w = HS.woman(H, "w%d" % i, seed=70 + i)
+            HS.hold_out(H, hive, dev, w)
+            ws.append((w.id, dev))
+        now = s.clock.t
+
+        def ends(nid, t):
+            s.npcs.index[nid]["taken"]["end_t"] = t
+            s.npcs.records[nid]["ahold"]["end_t"] = t
+        # foreseen: before a decision, the sessions that end before the next one are asked for - no other
+        (a, da), (b, db), (c, dc) = ws
+        ends(a, now + 100.0)
+        ends(b, now + 125.0)
+        ends(c, now + 900.0)
+        cs = eco.setdefault("cantor", {})
+        eco["cantor_t"] = now - 10.0
+        n0 = BG.foresee(H, hive, now)
+        eco["cantor_t"] = now - 30.0
+        n1 = BG.foresee(H, hive, now)
+        ask = dict((eco.get("cantor") or {}).get("ask") or {})
+        check(n0 == 0 and n1 == 1 and ask.get(a) == "done" and b not in ask and c not in ask,
+              "U14 before a decision the session that ends before the next one is asked for, and that one alone (%d, %d, %s)" % (n0, n1, ask))
+        # no bed for her: a pen, once the Cantor has decided - fetched at her session's end, not before
+        cs = eco["cantor"]
+        cs["t"] = now - 40.0
+        r0 = BG.turned_away(H, hive, now)
+        cs["t"] = round(now, 1)
+        r1 = BG.turned_away(H, hive, now)
+        m = BG.pending(hive, a)
+        check(r0 == 0 and r1 == 1 and isinstance(m, dict) and str(m["to"]).startswith("pen:") and m["slot"] is None and
+              BG.pending(hive, b) is None and BG.pending(hive, c) is None and a not in cs.get("ask", {}),
+              "U14 after the decision that found her no bed she is on her way to a pen; nobody else is (%s)" % (m and m["to"]))
+        check(m["eta"] >= now + 100.0 - 0.1 and abs(m["legs"][-1]["t1"] - m["eta"]) < 0.2 and m["legs"][0]["t0"] >= now - 0.1,
+              "U14 ... led away so that she is there at her session's end, no sooner (%.0f s on; the end %.0f s on)" % (m["eta"] - now, 100.0))
+        check(BG.turned_away(H, hive, now) == 0, "U14 ... asked twice she is not sent twice")
+        bounds = []
+        rel = H.devices.release_record
+        undo = patched(H.devices, "release_record", lambda nid, why, by=None, conn=None:
+                       (bounds.append(nid) if why == "bound" else None, rel(nid, why, by, conn))[1])
+        try:
+            t = now
+            for _ in range(60):
+                t += 5.0
+                s.clock.t = t
+                BG.cursor(H, hive, 5.0, t)
+                if not hive.get("moves"):
+                    break
+        finally:
+            undo()
+        tk = s.npcs.index[a]["taken"]
+        pen = next((p for p in pens if a in p["occ"]), None)
+        check(pen is not None and tk.get("stage") == "pen" and tk.get("pen") == pen["id"] and a not in da["occ"] and not bounds and
+              "ahold" not in s.npcs.records[a] and (s.npcs.records[a].get("taken") or {}).get("stage") == "pen",
+              "U14 ... and is shut in it: out of the machine %.0f s after her end, never set down beside it (%s)" % (t - now - 100.0, tk))
+        # which pen: near, lit, with room - and when it fills up on her way, another
+        lit = pens[0]
+        full = pens[1]
+        for p in pens:
+            p["deck"] = 2
+        lit["deck"] = 0
+        eco["power"]["failed"] = [False, True, False]
+        got = BG._pen_for(hive, [hive["x"], hive["y"] - 20, hive["z"]])
+        check(got is lit, "U14 with deck 2 dark the pen of a deck with power is chosen (%s)" % (got or {}).get("id"))
+        eco["power"]["failed"] = [False, False, False]
+        mv = BG.to_pen(H, hive, b, "done", 2, now=s.clock.t)
+        full = next(p for p in pens if "pen:" + str(p["id"]) == mv["to"])
+        occ0 = list(full["occ"])
+        from sentient.hollow import pen_room
+        full["occ"] = occ0 + ["x%d" % i for i in range(pen_room(full) + 1)]
+        s.clock.t = mv["eta"] + 1.0
+        BG.cursor(H, hive, 1.0, s.clock.t)
+        in_ = next((p for p in pens if b in p["occ"]), None)
+        check(in_ is not None and in_ is not full, "U14 the pen filled up while she was led there: the next one took her")
+        full["occ"] = occ0
+        # loose out of the world: met on the round, by hands that are there
+        H.devices.release_record(c, "power")
+        n = BG.catch(H, hive, s.clock.t)
+        m = BG.pending(hive, c)
+        wait = max(BG.ROUND_MIN, BG.ROUND_S / 3.0)
+        check(n == 1 and isinstance(m, dict) and m.get("loose") and m["legs"][0]["t0"] >= s.clock.t + wait - 0.2,
+              "U14 a captive loose in the halls out of the world is met on the round (after %.0f s, three hands), then led to a pen" % wait)
+        check(BG.catch(H, hive, s.clock.t) == 0, "U14 ... once")
+        t = s.clock.t
+        while hive.get("moves") and t < s.clock.t + 1200.0:
+            t += 5.0
+            BG.cursor(H, hive, 5.0, t)
+        s.clock.t = t
+        check(any(c in p["occ"] for p in pens) and s.npcs.index[c]["taken"].get("stage") == "pen", "U14 ... and shut in it")
+        d = HS.woman(H, "w9", seed=90)
+        HS.hold_out(H, hive, organs[0], d)
+        H.devices.release_record("w9", "power")
+        sm = s.npcs.index["w9"]
+        at = list(sm["pos"])
+        r = []
+        sm["pos"] = [hive["x"] + 300.0, hive["y"], hive["z"]]
+        r.append(BG.catch(H, hive, t))
+        sm["pos"] = at
+        sm["tended"] = {"t": t}
+        r.append(BG.catch(H, hive, t))
+        sm.pop("tended")
+        for i in range(3):
+            s.npcs.index["u%d" % i]["alive"] = False
+        r.append(BG.catch(H, hive, t))
+        s.npcs.index["u0"]["alive"] = True
+        sm["age"] = 17.0
+        r.append(BG.catch(H, hive, t))
+        sm["age"] = 30.0
+        check(r == [0, 0, 0, 0] and BG.pending(hive, "w9") is None,
+              "U14 ... not one who got out past the walls, one the vital floor tends, one nobody is left to meet, nor anyone "
+              "under age (%s)" % r)
+        check(BG.catch(H, hive, t) == 1, "U14 ... that same woman, grown and in the halls, with one Keeper left: met")
+        # an order to a pen for a woman out of the world is such a move; an unknown pen's lands in another
+        BG.cancel(H, hive, "w9")
+        e = HS.woman(H, "w10", seed=91)
+        HS.hold_out(H, hive, organs[1], e)
+        hive["orders"] = [{"id": "w10", "to": "pen:%s" % pens[-1]["id"], "why": "x", "t": t}, {"id": "w10", "to": "pen", "why": "y", "t": t}]
+        BG.adopt(H, hive, t)
+        m = BG.pending(hive, "w10")
+        check(isinstance(m, dict) and str(m["to"]).startswith("pen:") and [o["to"] for o in hive["orders"]] == ["pen"],
+              "U14 an order to a pen by its id becomes her move, one to \"a pen\" stays the hive's own way")
+        hive["orders"] = []
+        check(not errors.counts(), "U14 no error on the way (%s)" % (errors.counts(),))
+        # the crown stays at the loom she leaves for a pen
+        loom = H.devices.devices_of(hive, "loom")[0]
+        f = HS.woman(H, "w11", seed=92)
+        HS.hold_out(H, hive, loom, f)
+        crowned = bool(s.npcs.records["w11"].get("crown"))
+        mv = BG.to_pen(H, hive, "w11", "done", 2, now=t)
+        s.clock.t = mv["eta"] + 1.0
+        BG.cursor(H, hive, 1.0, s.clock.t)
+        check(crowned and not s.npcs.records["w11"].get("crown") and any("w11" in p["occ"] for p in pens),
+              "U14 a crowned worker led to a pen leaves the crown at her loom")
+        del C, D
+
+
+def u15_pace():
+    from sentient.hollow import background as BG
+    from sentient.hollow import manager as M
+    with Wire() as (s, H):
+        hive = v2(H, "h1")
+        s.player.pos = [0.5, 47.0, 0.5]
+        near, far, third = H.devices.devices_of(hive, "organ")[:3]
+        berth = H.devices.devices_of(hive, "berth")[0]
+        sight = set()
+        g = types.SimpleNamespace(rooms={}, room_at=lambda pos: None)
+        undo = [patched(H, "_sight", lambda hv, p: (g, 1, set())),
+                patched(H, "_in_sight", lambda hv, p, pos, *a: tuple(pos) in sight),
+                patched(H, "inside", lambda hv, pos, pad=0.0: True)]
+
+        def there(nid, dev, seed, end=None):
+            w = HS.woman(H, nid, seed=seed)
+            HS.hold_in(H, hive, dev, w)
+            w.pos = [dev["a"][0] + 0.5, dev["a"][1] + 0.1, dev["a"][2] + 0.5]
+            if end is not None:
+                w.d["ahold"]["end_t"] = end
+            return w
+        try:
+            now = s.clock.t
+            a = there("a", near, 5)
+            hive["orders"] = [{"id": "a", "to": berth["id"], "why": "rested", "t": now}]
+            sight.add(tuple(a.pos))
+            r = [H._keep_pace(hive, s.player, now + dt) for dt in (0.0, 5000.0)]
+            check(r == [0, 0] and "a" in s.npcs.active and len(hive["orders"]) == 1,
+                  "U15 an order for someone the player can see is the hive's people's to carry out, however long they take")
+            sight.clear()
+            s.clock.t = now
+            r = H._keep_pace(hive, s.player, now)
+            m = BG.pending(hive, "a")
+            walk = (m["eta"] - now) if m else -1.0
+            check(r == 1 and "a" not in s.npcs.active and isinstance(m, dict) and m["to"] == berth["id"] and walk > 1.0 and
+                  not hive["orders"] and near["occ"][0] == "a",
+                  "U15 one for a woman out of the player's sight goes by the walk itself (%.0f s), she in her machine till then" % walk)
+            # she stays out of the world till she is there - unless the player comes to where she is
+            sm = s.npcs.index["a"]
+            on = lambda: [nid for d, nid, pos in H.activation_order(s.player) if nid == "a"]       # noqa: E731
+            sm["pos"], sm["pos_valid"] = [1.5, 47.0, 1.5], True
+            gone = on()
+            sight.add((1.5, 47.0, 1.5))
+            back = on()
+            sight.clear()
+            check(gone == [] and back == ["a"], "U15 ... she comes back into the world only there, or where the player finds her")
+            # it lands in a tick between two beats, and the next beat's ledger is told when
+            n0 = [H._land_between(now + walk - 1.0), H._land_between(now + walk + 0.5)]
+            seen = BG._between(hive)
+            check(n0 == [False, True] and "a" in berth["occ"] and near["occ"][0] is None and not hive["moves"] and
+                  len(seen) == 1 and abs(seen[0][0] - m["eta"]) < 0.2 and seen[0][1:4] == (near["id"], berth["id"], "a") and
+                  on() == ["a"], "U15 ... and lands on time between two beats, the next one's ledger told when (%s)" % (seen,))
+            # a Keeper who has taken it up is waited for: past the walk by KEEPER_LATE, past her session's end by END_LATE
+            k = HS.woman(H, "k", seed=6)
+            k.pos = [a.pos[0] + 40.0, a.pos[1], a.pos[2]]
+            s.npcs.active["k"] = k
+            there("b", far, 7)
+            there("c", third, 8, end=now + 400.0)
+            pen = "pen:%s" % hive["pens"][0]["id"]
+            hive["orders"] = [{"id": "b", "to": pen, "why": "x", "t": now, "by": "k", "bt": now},
+                              {"id": "c", "to": pen, "why": "done", "t": now, "by": "k", "bt": now}]
+
+            def at(dt):
+                for o in hive["orders"]:
+                    o["bt"] = now + dt
+                s.clock.t = now + dt
+                return H._keep_pace(hive, s.player, now + dt)
+            r = [at(0.0)]
+            est = hive["orders"][0]["eta"] - now
+            r += [at(est + M.KEEPER_LATE - 1.0)]
+            k.pos = [far["a"][0] + 5.0, far["a"][1], far["a"][2]]
+            r += [at(est + M.KEEPER_LATE + 1.0)]
+            k.pos = [far["a"][0] + 400.0, far["a"][1], far["a"][2]]
+            r += [at(est + M.KEEPER_LATE + 2.0), at(400.0 + M.END_LATE - 1.0), at(400.0 + M.END_LATE + 1.0)]
+            check(r == [0, 0, 0, 1, 0, 1] and "b" not in s.npcs.active and "c" not in s.npcs.active,
+                  "U15 a Keeper on his way to her is waited for %.0f s past the walk, beside her always, past a session's end "
+                  "%.0f s (%s)" % (M.KEEPER_LATE, M.END_LATE, r))
+            # loose, out of sight: only at a fast clock, never one a hand has freed
+            d = there("d", H.devices.devices_of(hive, "memory")[0], 9)
+            H.devices.release(d, "bound")
+            t = s.clock.t = s.clock.t + 1000.0
+            r = [H._keep_pace(hive, s.player, t + dt) for dt in (0.0, 100.0)]
+            s.clock.scale = 10.0
+            d.d["taken"]["freed"] = t
+            r += [H._keep_pace(hive, s.player, t + dt) for dt in (200.0, 300.0)]
+            d.d["taken"].pop("freed")
+            r += [H._keep_pace(hive, s.player, t + dt) for dt in (400.0, 410.0, 430.0)]
+            check(r == [0, 0, 0, 0, 0, 0, 1] and "d" not in s.npcs.active,
+                  "U15 one the hive's own clock let go is met by the clock too when it runs fast - at the common pace, or freed "
+                  "by a hand, she is the world's (%s)" % r)
+        finally:
+            for u in undo:
+                u()
+        # the budget a decision has out of the world: as much an hour at every distance
+        per_h = []
+        hive["moves"] = []
+        for at_ in ([0.5, 47.0, 0.5], [600.5, 61.0, 0.5], [3000.5, 61.0, 0.5]):
+            s.player.pos = at_
+            per_h.append(BG.io_moves(H, hive) * GH / BG.CANTOR_AT[BG.tier(H, hive)])
+        check(max(per_h) - min(per_h) < 0.01 and per_h[0] >= 10.0,
+              "U15 the Cantor may move as many women an hour in a hive near, far and remote (%s)" % [round(x, 1) for x in per_h])
+
+
+def u16_faces():
+    from sentient.hollow import hooks as K
+    with Wire() as (s, H):
+        hive = v2(H, "h1")
+        old = HS.v1_hive(H, hid="old", at=(0, 60, 400), r=44.0)
+        m = HS.woman(H, "m", seed=9, sex="m")
+        m.d["species"] = "hollow"
+        m.d["hollow"] = {"form": "mask", "caste": "mask", "hive": "h1", "mask": {"integrity": 0.5}}
+        s.npcs.active["m"] = m
+        hive["units"].append("m")
+        pc0, look0 = {}, K.appearance(m, {})["mask"]["tell"]
+        K.percept(s.npcs, a_witness(H), m, pc0)
+        r0 = H._face_learned(m, hive)
+        hive["eco"]["study"]["mimic"] = 1.0
+        r1 = H._face_learned(m, hive)
+        r2 = H._face_learned(m, hive)
+        pc1 = {}
+        K.percept(s.npcs, a_witness(H), m, pc1)
+        look1 = K.appearance(m, {})["mask"]["tell"]
+        check([r0, r1, r2] == [False, True, False] and pc0["mask"] == 0.5 and pc1["mask"] == 0.3,
+              "U16 a hive that has learned all there is of faces: its Mask's tell x0.6 to whoever looks at it (%s, %s)" % (pc0, pc1))
+        check(abs(look1 - round(look0 * 0.6, 2)) <= 0.011, "U16 ... and in the browser (%.2f, %.2f)" % (look0, look1))
+        n = HS.woman(H, "n", seed=10, sex="m")
+        n.d["species"] = "hollow"
+        n.d["hollow"] = {"form": "mask", "caste": "mask", "hive": "old", "mask": {"integrity": 1.0}}
+        check(not H._face_learned(n, old) and "mimic" not in n.d["hollow"]["mask"] and K.appearance(n, {})["mask"]["tell"] == 0.15,
+              "U16 a v1 hive's Mask as it always was")
+
+
+def a_witness(H):
+    return H.s.npcs.active.get("wit") or HS.woman(H, "wit", seed=99)
+
+
 def u12_use_key():
     import re
     import subprocess
@@ -833,7 +1138,7 @@ def u12_use_key():
 
 
 UNIT = (u1_beats, u2_gaps, u3_loads, u4_people, u5_looks, u6_swap, u7_moves, u8_walls_power, u9_minors, u10_snapshot, u11_forget,
-        u12_use_key, u13_vaults)
+        u12_use_key, u13_vaults, u14_between, u15_pace, u16_faces)
 
 
 def unit(only=None):
@@ -850,11 +1155,465 @@ def unit(only=None):
     print("     the unit sections in %.1f s" % (time.time() - t0))
 
 
+# ====================================================================== the hives alive in a world
+SPECS = (("large", "harvest"), ("small", "labor"), ("medium", "choir"))     # what the world holds, in the order founded
+FAST = 40.0                     # the clock of the two game days (as asleep)
+STAFF, STOCK = 0.10, 0.15       # how near the twins must be: the share of a hive's women at work, a stock's share of its cap
+NEAR_MS, FAR_MS = 8.0, 12.0     # B6 (economy_minds.md 9.2): one beat of a hive the player is in, of one far off
+
+
+class Ws:
+    """A browser's socket: what the Hollow told it, by kind; everything else counted."""
+
+    def __init__(self):
+        self.sent, self.n = [], {}
+
+    def send_json(self, m):
+        k = "%s:%s" % (m.get("t"), m.get("kind")) if m.get("t") == "hollow" else str(m.get("t"))
+        self.n[k] = self.n.get(k, 0) + 1
+        if m.get("t") in ("hollow", "fx") or k == "error":
+            self.sent.append(m)
+
+    def send_text(self, t):
+        if t.startswith(('{"t":"ents"', '{"t":"hud"')):
+            return
+        try:
+            self.send_json(json.loads(t))
+        except ValueError:
+            pass
+
+    def of(self, kind):
+        return [m for m in self.sent if m.get("t") == "hollow" and m.get("kind") == kind]
+
+
+def only_live(want):
+    """The kinds the hives of this run build: v1's fourteen ("v1", the suite's own measure), every row that is live
+    ("all": with the factory's own packages merged), or v1's and those named ("lung,galley")."""
+    from sentient.hollow import kindspec as KS
+    v1 = {k for k, r in KS.SPECS.items() if 1 in (r.get("gen") or ())}
+    if want == "all":
+        return sorted(KS.live_kinds())
+    keep = v1 | {k for k in str(want or "").split(",") if k in KS.SPECS}
+    for k, r in KS.SPECS.items():
+        if r.get("live") and k not in keep:
+            r["live"] = False                                       # (this process alone)
+    return sorted(KS.live_kinds())
+
+
+class Run:
+    """A world loaded in a headless game, somebody in it: ticked here, never by its own thread."""
+
+    def __init__(self, data):
+        from sentient.app import App
+        self.data = data
+        self.app = App(ROOT, data)
+        self.app.settings["llm"]["enabled"] = False
+        self.app.settings["gameplay"]["autosave_minutes"] = 0
+        self.name = None
+
+    def _wait(self, what):
+        while not (self.app.job.get("done") or self.app.job.get("error")):
+            time.sleep(0.05)
+        if self.app.job.get("error"):
+            raise RuntimeError("%s: %s" % (what, self.app.job["error"]))
+
+    def new(self, seed):
+        self.app.new_world({"name": "Factory", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "off"}})
+        self._wait("a new world")
+        return self._join()
+
+    def load(self):
+        self.name = sorted(os.listdir(os.path.join(self.data, "saves")))[0]
+        self.app.load_world(self.name)
+        self._wait("the world loaded")
+        return self._join()
+
+    def _join(self):
+        self.s = self.app.session
+        self.s.stop()
+        self.ws = Ws()
+        self.conn = self.app.connect(self.ws)
+        self.s._handle(self.conn, {"t": "join", "mature": True})
+        p = self.s.player
+        p.body.immortal = True
+        p.gamemode, p.fly = "creative", True
+        self.H = self.s.hollow
+        self.H.met = True                                           # (nobody has to be told what they are here)
+        return self
+
+    def unload(self):
+        from sentient.persist import writer
+        self.app.unload()
+        writer.flush()
+
+    def ticks(self, n, each=None):
+        ms = []
+        for i in range(n):
+            if each is not None:
+                each(i)
+            c = time.thread_time()
+            self.s._tick(0.05)
+            ms.append(1000.0 * (time.thread_time() - c))
+        return ms
+
+    def around(self, x, z, r):
+        w, cx, cz = self.s.world, int(x) >> 4, int(z) >> 4
+        cells = [(cx + dx, cz + dz) for dx in range(-r, r + 1) for dz in range(-r, r + 1)]
+        for c in cells:
+            w.request(*c)
+        for c in cells:
+            w.wait_chunk(c[0], c[1], 90)
+
+
+def tour(h):
+    """Standing cells on every deck of a hive, top to bottom and back - what the player is flown over."""
+    out = []
+    for pts in h["a"].get("spawn_by_deck") or ():
+        pts = [p for p in pts if p]
+        out += pts[::max(1, len(pts) // 4)][:4]
+    return [[c[0] + 0.5, c[1] + 0.4, c[2] + 0.5] for c in out]
+
+
+def flight(run, way, speed=8.0):
+    """each(i) that flies the player along the way at speed blocks a second, on and on."""
+    st = {"k": 0}
+
+    def each(i):
+        p, to = run.s.player, way[st["k"] % len(way)]
+        d = math.dist(p.pos, to)
+        if d < 0.5:
+            st["k"] += 1
+            return
+        f = min(1.0, speed * 0.05 / d)
+        p.pos = [p.pos[j] + (to[j] - p.pos[j]) * f for j in range(3)]
+        p.vel = [0.0, 0.0, 0.0]
+    return each
+
+
+class Ledger:
+    """What a hive's hours look like, a sample every game hour or so - and what must hold in every one of them."""
+
+    def __init__(self, H, hive):
+        self.H, self.id = H, hive["id"]
+        self.rows, self.bad, self.failing = [], {}, {}
+
+    def note(self, what, why):
+        self.bad.setdefault(what, []).append(why)
+
+    def sample(self):
+        from sentient.hollow import devices as D, economy as ECO, kindspec as KS
+        H = self.H
+        h, idx, now = H.hives[self.id], H.s.npcs.index, H.now()
+        women = [n for n in h["captives"] if (idx.get(n) or {}).get("alive")]
+        if len(women) < len(h["captives"]):
+            self.note("dead", [n for n in h["captives"] if n not in women])
+        work = rest = 0
+        for dev in h["devices"].values():
+            n = sum(1 for o in dev.get("occ") or () if o)
+            if n and (dev["kind"] in KS.store_kinds(2) or getattr(D.KINDS[dev["kind"]], "recovery", False)):
+                rest += n
+            else:
+                work += n
+            for o in dev.get("occ") or ():
+                if o and not getattr(D.KINDS[dev["kind"]], "recovery", False) and D.failing(H, o):
+                    t0 = self.failing.setdefault((o, dev["id"]), now)
+                    if now - t0 > 2 * GH:
+                        self.note("failing", "%s in %s for %.1f h" % (o, dev["id"], (now - t0) / GH))
+        v = ECO.view(h)
+        for k, x in v["stock"].items():
+            cap = v["cap"].get(k)
+            if not math.isfinite(x) or x < -1e-6 or (cap is not None and x > cap + 1e-6):
+                self.note("stock", "%s %.3f of %s" % (k, x, cap))
+        fb = v["fb"]
+        for line, under, flag in (("water", 0.25, "water"), ("torque", 0.3, "wheel"), ("pneuma", 0.3, "walk"), ("sap", 0.25, "crank")):
+            if ECO._modelled(h, line) and v["line"][line] < under and flag not in fb:
+                self.note("line", "%s %.2f without %s" % (line, v["line"][line], flag))
+        if any(v["failed"]) and "blackstart" not in fb:
+            self.note("line", "a deck dark, nobody at the starter")
+        self.rows.append({"t": now, "women": len(women), "work": work, "rest": rest,
+                          "pen": sum(len(p.get("occ") or ()) for p in h["pens"]),
+                          "loose": sum(1 for n in women if ((idx[n].get("taken") or {}).get("stage")) == "loose"),
+                          "stock": v["stock"], "cap": v["cap"], "bank": v["bank"], "failed": sum(1 for f in v["failed"] if f)})
+
+    def mean(self, key, hours, sub=None):
+        t1 = self.rows[-1]["t"]
+        xs = [(r[key][sub] if sub is not None else r[key] / max(1.0, r["women"])) for r in self.rows if r["t"] > t1 - hours * GH]
+        return sum(xs) / max(1, len(xs))
+
+    def line(self):
+        r = self.rows[-1]
+        return "%d women: %d at work, %d resting, %d penned, %d loose; decks %s; gel %.1f haem %.1f power cells %.0f" % (
+            r["women"], r["work"], r["rest"], r["pen"], r["loose"], [round(b, 2) for b in r["bank"]], r["stock"].get("gel", 0.0),
+            r["stock"].get("haem", 0.0), r["stock"].get("lumen", 0.0))
+
+
+def timed_beats(run):
+    """Every factory hive's beat timed in the thread's CPU time, by the tier it beat at: {"near": [ms], "far": [ms]}."""
+    from sentient.hollow import background as BG
+    H, got = run.H, {}
+    beat = H._hive_beat
+
+    def fn(hive, dtc, now, near):
+        t = BG.tier(H, hive)
+        c = time.thread_time()
+        try:
+            return beat(hive, dtc, now, near)
+        finally:
+            got.setdefault(t, []).append(1000.0 * (time.thread_time() - c))
+    H._hive_beat = fn
+    return got, lambda: H.__dict__.pop("_hive_beat", None)
+
+
+def a_day(run, books, hours, where=None, scale=FAST):
+    """hours of the world at `scale`: the player flown over a hive's decks (its id), or left where they stand; the books
+    kept.  Returns the ticks' CPU times."""
+    s, H = run.s, run.H
+    each = None
+    if where is not None:
+        h = H.hives[where]
+        way = tour(h)
+        s.player.pos = list(way[0])
+        run.around(h["x"], h["z"], 5)
+        each = flight(run, way)
+    s.clock.scale = scale
+    ms = []
+    t1 = s.clock.t + hours * GH
+    while s.clock.t < t1 - 1e-6:
+        ms += run.ticks(10, each)
+        for b in books:
+            b.sample()
+    s.clock.scale = 1.0
+    return ms
+
+
+def aside(H, r0=280.0, r1=900.0):
+    """A place out of every hive's nearness and within the far tier of all of them, if there is one."""
+    hs = list(H.hives.values())
+    best = None
+    for h in hs:
+        for i in range(24):
+            for r in (r0, 420.0, 600.0):
+                x, z = h["x"] + r * math.cos(i * math.pi / 12), h["z"] + r * math.sin(i * math.pi / 12)
+                d = [math.hypot(x - o["x"], z - o["z"]) for o in hs]
+                if min(d) >= r0 - 1.0 and max(d) <= r1 and (best is None or max(d) < best[0]):
+                    best = (max(d), x, z)
+    if best is None:
+        return None
+    return [best[1], max(h["y"] for h in hs) + 40.0, best[2]]
+
+
+def state_of(H, h):
+    """What a save must bring back: who is where, on her way, what is in stock, what grows."""
+    idx = H.s.npcs.index
+    return json.loads(json.dumps({
+        "occ": {d["id"]: list(d.get("occ") or ()) for d in h["devices"].values()}, "pens": {p["id"]: sorted(p.get("occ") or ()) for p in h["pens"]},
+        "women": {n: [(idx[n].get("taken") or {}).get(k) for k in ("stage", "dev", "slot", "end_t")] for n in h["captives"]},
+        "moves": h.get("moves") or [], "orders": h.get("orders") or [], "stock": h["eco"]["stock"], "bank": h["eco"]["power"]["bank"],
+        "queue": h["eco"]["growth"].get("queue") or [], "grown": h.get("grown") or [], "line": h["eco"]["line"], "t": h["eco"]["t"]}))
+
+
+def world(seed=4242, live="v1", keep=False):
+    """The factory's hives in a real world: founded, lived through two game days with the player flying over the decks -
+    saved and loaded in the middle - and the same two days with nobody near."""
+    from sentient.core import errors
+    from sentient.hollow import background as BG
+    from sentient.hollow import growth as G
+    kinds = only_live(live)
+    errors.reset()
+    t0 = time.time()
+    c0 = time.process_time()
+    data = tempfile.mkdtemp(prefix="hollow_factory_")
+    twin = data + "_twin"
+    run = None
+
+    def stamp(what):
+        print("     %s (%.0f s, %.0f s of CPU)" % (what, time.time() - t0, time.process_time() - c0), flush=True)
+    try:
+        print("-- W1 founded through the real path (the hives' kinds: %d)" % len(kinds), flush=True)
+        run = Run(data).new(seed)
+        s, H = run.s, run.H
+        stamp("a world of seed %d" % seed)
+        p = s.player
+        run.around(p.pos[0], p.pos[2], 2)
+        run.ticks(20)
+        towns = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
+        ids, cpu = {}, []
+        for i, (size, doctrine) in enumerate(SPECS):
+            for j, t in enumerate(towns[:14]):
+                c = time.thread_time()
+                h = H.found_hive(t, random.Random(seed + 100 * i + j), doctrine, size)
+                if h is not None:
+                    cpu.append(time.thread_time() - c)
+                    ids[size] = h["id"]
+                    break
+        if not check(len(ids) == 3, "W1 a large, a small and a medium factory hive founded (%s)" % (ids,)):
+            return
+        stamp("founded in %s s of CPU" % [round(x, 1) for x in cpu])
+        for size, hid in ids.items():
+            h = H.hives[hid]
+            cap, n = H.capacity_of(h), len(h["captives"])
+            held = sum(1 for d in h["devices"].values() for o in d.get("occ") or () if o)
+            check(h.get("gen") == 2 and isinstance(h.get("eco"), dict) and all("deck" in q for q in h["pens"]) and
+                  0.30 <= n / max(1, cap) <= 0.50 and held + sum(len(q["occ"]) for q in h["pens"]) == n and len(h["units"]) >= 8,
+                  "W1 the %s one (%s, %s): its ledger opened, %d women of %d places, %d in its machines, %d units" %
+                  (size, hid, h["doctrine"], n, cap, held, len(h["units"])))
+        # a growth queued in the small hive, in an alcove whose kind it can grow (the world's own plan needs days)
+        small, large = H.hives[ids["small"]], H.hives[ids["large"]]
+        al = next((a for a in H.plans[small["id"]]["alcoves"] if (a.get("spec") or {}).get("kind") in kinds), None)
+        if check(al is not None, "W1 the small hive has an alcove for one of the kinds it builds"):
+            small["eco"]["stock"].update({"bloom": 6.0, "plates": 40.0, "silk": 20.0, "gems": 6.0})
+            G._g(small)["queue"].append({"slot": al["id"], "kind": al["spec"]["kind"], "t": round(s.clock.t, 1), "paid": False,
+                                         "paid_t": None, "t0": None, "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+        s.clock.t += 0.0
+        t_start = s.clock.t
+        off = aside(H)
+        p.pos = list(off) if off is not None else [large["x"] + 1200.0, large["y"] + 40.0, large["z"]]
+        run.ticks(5)
+        run.unload()
+        run = None
+        shutil.copytree(data, twin)
+
+        print("-- W2 two game days at %dx with the player over the decks, a save and a load between them" % FAST, flush=True)
+        run = Run(data).load()
+        s, H = run.s, run.H
+        books = {hid: Ledger(H, H.hives[hid]) for hid in ids.values()}
+        beats, undo = timed_beats(run)
+        told = {}
+
+        def keep_told():
+            for k, n in run.ws.n.items():
+                told[k] = told.get(k, 0) + n
+        ms = a_day(run, books.values(), 24.0, ids["large"])
+        stamp("day one, over the large hive's decks: %s" % books[ids["large"]].line())
+        undo()
+        seen_moves = run.ws.of("moves")
+        keep_told()
+        p = s.player
+        before = {hid: state_of(H, H.hives[hid]) for hid in ids.values()}
+        t_save = s.clock.t
+        run.unload()
+        run = Run(data).load()
+        s, H = run.s, run.H
+        after = {hid: state_of(H, H.hives[hid]) for hid in ids.values()}
+        lost = [(hid, k) for hid in ids.values() for k in before[hid] if before[hid][k] != after[hid][k]]
+        check(abs(s.clock.t - t_save) < 1.0 and not lost,
+              "W2 saved and loaded in the middle: everybody where she was or on her way, the ledger, the growth as they were (%s)" % (lost,))
+        for b in books.values():
+            b.H = H
+        ms2 = a_day(run, books.values(), 24.0, ids["small"])
+        seen_moves += run.ws.of("moves")
+        buds = [m for m in run.ws.of("bud")]
+        keep_told()
+        stamp("day two, over the small hive's decks: %s" % books[ids["small"]].line())
+        all_ms = sorted(ms + ms2)
+        print("     a tick: %.1f ms of CPU in the mean, %.0f at the 99th of a hundred, %.0f the longest" %
+              (sum(all_ms) / len(all_ms), all_ms[int(0.99 * (len(all_ms) - 1))], all_ms[-1]))
+        for size, hid in ids.items():
+            b = books[hid]
+            check(not b.bad, "W2 the %s hive's ledger through both days: every stock within its cap, no line down without its "
+                  "fallback, nobody dead, nobody held failing (%s)" % (size, {k: v[:3] for k, v in b.bad.items()}))
+            dark = sum(1 for r in b.rows if r["failed"])
+            check(dark <= 0.2 * len(b.rows), "W2 ... its decks lit (%d of %d samples with one dark)" % (dark, len(b.rows)))
+        names = {"hollow:plan": "the plan", "hollow:levels": "the levels", "hollow:moves": "who is on her way", "hollow:bud": "a bud's growth"}
+        check(all(told.get(k) for k in names), "W2 the browser was told: %s" % ", ".join("%s %d" % (v, told.get(k, 0)) for k, v in names.items()))
+        ends = [m for m in seen_moves if not m.get("list")]
+        full = [m for m in seen_moves if m.get("list")]
+        check(full and ends and all(set(x) >= {"nid", "legs"} for m in full for x in m["list"]),
+              "W2 ... the walks near them (%d lists), and an empty one when they end (%d)" % (len(full), len(ends)))
+        h = H.hives[ids["small"]]
+        if al is not None:
+            dev = h["devices"].get("%s:%s" % (h["id"], al["id"]))
+            from sentient.blocks import registry as B
+            wa = dev["a"] if dev else None
+            if wa:
+                run.around(wa[0], wa[2], 1)
+                run.ticks(3)
+            check(dev is not None and dev["kind"] == al["spec"]["kind"] and any(g.get("slot") == al["id"] for g in h.get("grown") or ()) and
+                  s.world.get(*wa) == B.HOLLOW_DEVICE[dev["kind"]],
+                  "W2 a %s has grown in its alcove (%s), its body in the world; its bud told in %d steps" %
+                  (al["spec"]["kind"], al["id"], len({m.get("gr") for m in buds if m.get("id") == al["id"]})))
+        short = {hid: H.hives[hid]["eco"]["stats"].get("looted_short") for hid in ids.values()}
+        check(not any(short.values()), "W2 no vault ever offered what the hive no longer had (%s)" % short)
+
+        print("-- W3 three factory hives side by side at the common pace: what a beat costs", flush=True)
+        rounds = []
+        for k in range(3):
+            h = H.hives[ids["large"]]
+            way = tour(h)
+            s.player.pos = list(way[k % len(way)])
+            if not k:
+                run.around(h["x"], h["z"], 4)
+            beats, undo = timed_beats(run)
+            run.ticks(500, flight(run, way, 3.0))
+            undo()
+            rounds.append({t: (sum(v) / len(v), max(v), len(v)) for t, v in beats.items()})
+            if max((v[1] for t, v in rounds[-1].items() if t == "near"), default=0) <= NEAR_MS and \
+                    max((v[1] for t, v in rounds[-1].items() if t != "near"), default=0) <= FAR_MS:
+                break
+        best = min(rounds, key=lambda r: r.get("near", (0, 0, 0))[1])
+        print("     a beat (mean, longest ms of CPU, how many): %s" % [{t: (round(v[0], 1), round(v[1], 1), v[2]) for t, v in r.items()} for r in rounds])
+        check(best.get("near", (0, 99, 0))[2] >= 20 and best["near"][1] <= NEAR_MS,
+              "W3 the hive the player is in: a beat of %.1f ms at the longest (<= %.0f)" % (best["near"][1], NEAR_MS))
+        rest = [min(r[t][1] for r in rounds if t in r) for t in sorted({t for r in rounds for t in r}) if t != "near"]
+        check(rest and max(rest) <= FAR_MS, "W3 the others: %s ms (<= %.0f)" % ([round(x, 1) for x in rest], FAR_MS))
+        check(not errors.counts(), "W3 nothing went wrong so far (%s)" % (errors.counts(),))
+        t_end = t_start + 48 * GH
+        run.unload()
+        run = None
+
+        print("-- W4 the same two days with nobody near", flush=True)
+        run = Run(twin).load()
+        s, H = run.s, run.H
+        check(off is not None and {BG.tier(H, H.hives[hid]) for hid in ids.values()} == {"far"},
+              "W4 the player stands off, every hive far (%s)" % sorted(BG.tier(H, H.hives[hid]) for hid in ids.values()))
+        other = {hid: Ledger(H, H.hives[hid]) for hid in ids.values()}
+        a_day(run, other.values(), 24.0)
+        day1 = {hid: list(b.rows) for hid, b in other.items()}
+        a_day(run, other.values(), 24.0)
+        stamp("two days away: %s" % other[ids["large"]].line())
+        for size, hid, day in (("large", ids["large"], 1), ("small", ids["small"], 2)):
+            a, b = Ledger(H, H.hives[hid]), Ledger(H, H.hives[hid])
+            n1 = len(day1[hid])
+            a.rows = books[hid].rows[:n1] if day == 1 else books[hid].rows
+            b.rows = day1[hid] if day == 1 else other[hid].rows
+            x, y = a.mean("work", 18.0), b.mean("work", 18.0)
+            check(abs(x - y) <= STAFF, "W4 the %s hive on the day the player flew over it: %.0f %% of its women at work, %.0f %% of its "
+                  "twin's nobody watched (within %.0f)" % (size, 100 * x, 100 * y, 100 * STAFF))
+            off_by = {}
+            for k, cap in a.rows[-1]["cap"].items():
+                if cap and k in a.rows[-1]["stock"]:
+                    u, v = a.mean("stock", 6.0, k) / cap, b.mean("stock", 6.0, k) / cap
+                    if abs(u - v) > STOCK:
+                        off_by[k] = (round(u, 2), round(v, 2))
+            check(not off_by, "W4 ... every stock within %.0f %% of its cap of the twin's (%s)" % (100 * STOCK, off_by))
+        for size, hid in ids.items():
+            check(not other[hid].bad, "W4 the %s hive left alone keeps every rule too (%s)" % (size, {k: v[:3] for k, v in other[hid].bad.items()}))
+        check(s.clock.t >= t_end - 1.0 and not errors.counts(), "W4 nothing went wrong (%s)" % (errors.counts(),))
+    except Exception:
+        traceback.print_exc()
+        check(False, "the world sections ran to their end")
+    finally:
+        try:
+            if run is not None:
+                run.unload()
+        except Exception:
+            traceback.print_exc()
+        stamp("the world sections")
+        for d in (data, twin):
+            if keep:
+                print("     kept: %s" % d)
+            else:
+                shutil.rmtree(d, ignore_errors=True)
+
+
 def main():
     only = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")), None)
     t0 = time.time()
     if "--world" not in sys.argv:
         unit(only)
+    if "--unit" not in sys.argv and not only:
+        seed = next((int(a) for a in sys.argv[1:] if a.lstrip("-").isdigit()), 4242)
+        world(seed, next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--live=")), "v1"), "--keep" in sys.argv)
     print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     for f in FAILS:
         print("  FAILED: " + f)

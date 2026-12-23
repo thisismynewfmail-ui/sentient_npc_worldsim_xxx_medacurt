@@ -54,6 +54,13 @@ DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than
                                 # can see, counts this much farther per deck between ...
 RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
                                 # someone in it, a captive loose, an alarm): whatever their deck, they come as v1's do
+SEEN_R = 14.0                   # (v2) someone on the player's deck this close to them counts as in sight whatever the rooms
+KEEPER_LATE = 90.0              # (v2) clock s past a move's reckoned time that a Keeper on his way to her is still waited for
+END_LATE = 15.0                 # ... past her session's end, if she has one, only this long: the restraints open at 25
+KEEPER_NEAR = 12.0              # ... and one this close to her is always left to it
+LEAVE_MAX = 3                   # (v2) women of one hive, at most, who leave the world for their moves in a second (a record
+                                # written each)
+FAST_CLOCK = 2.0                # from this pace of the clock on nobody's legs keep step with it (people walk in real seconds)
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
 FREED_ALARM = 0.35                # the hive's alarm when one woman is freed (CONTROLS 3.9; later ones of a mass release: 0.10)
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
@@ -200,6 +207,11 @@ def _records_on_load(hive):
                 migrate_record(dev)
         except Exception:
             errors.report("the Hollow: an older device record", who=dev.get("id"))
+    if v2:
+        from . import background as BG
+        for pen in hive.get("pens") or ():
+            if isinstance(pen, dict) and "deck" not in pen and pen.get("cells"):
+                pen["deck"] = BG.deck_at(hive, pen["cells"][0])      # (a record from before a pen knew its deck)
 
 
 def _enters(kd, med, body=None):
@@ -908,6 +920,8 @@ class HollowManager:
             hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
                                  "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
                                  "surface": bool(pen.get("surface")), "occ": []})
+            if gen >= 2:
+                hive["pens"][-1]["deck"] = int(pen.get("deck", 1))      # (whose power lights it: economy, the Cantor)
         if gen >= 2:
             hive["consoles"] = self._consoles_of(hive, plan, to_world)
             from . import economy as ECO
@@ -1311,6 +1325,9 @@ class HollowManager:
         c = cells[len(occ) % len(cells)]
         pos = [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
         rec["pos"] = pos
+        if int(hive.get("gen", 1) or 1) >= 2:
+            rec.pop("crown", None)                      # (off the loom or the wheel: the crown stays there, as when a
+                                                        #  machine without one takes her: Devices.put_record)
         tk = rec.setdefault("taken", {"hive": hive["id"]})
         tk["stage"] = "pen"
         tk["pen"] = pen["id"]
@@ -1658,6 +1675,9 @@ class HollowManager:
                 return
         except Exception:
             errors.report("the Hollow: the alarm")
+        n = self.s.npcs.active.get(nid)
+        if n is not None and isinstance(n.d.get("taken"), dict):
+            n.d["taken"]["freed"] = round(self.now(), 1)       # (by a hand, not by the hive's own clock: _keep_pace)
         hive.setdefault("stats", {})["freed"] = hive["stats"].get("freed", 0) + 1
         k = KINDS.get(dev["kind"]) if dev else None
         self.log("%s was freed from %s." % (self.name_of(nid), (k.noun if k is not None else "a pen")), hive["id"])
@@ -1835,13 +1855,19 @@ class HollowManager:
                 errors.report("the Hollow: the town watch")
         tt = s.tick_n * 0.05
         if tt - self._t1 < 1.0:
-            self._beats2(now)                           # (the factory hives', one at most a tick)
+            if self._beats2(now) is None:               # (the factory hives', one at most a tick ...
+                self._land_between(now)                 #  ... or one woman of theirs is where she was led to)
             return
         self._t1 = tt
         if not self.hives:
             return
         self._beats2(now, late=0.5 * BEAT_REAL)         # (this tick has the hives' people to look over: only one overdue)
         p = s.player
+        for hive in self.hives.values():
+            try:
+                self._keep_pace(hive, p, now)
+            except Exception:
+                errors.report("the Hollow: the moves nobody has the legs for", who=hive.get("id"))
         self._activation(p)
         self._visits(p)
         try:
@@ -1930,12 +1956,33 @@ class HollowManager:
             errors.report("the Hollow: a hive's beat", who=hive.get("id"))
         return hive
 
+    lands_between = True        # (background.io_moves: moves land between the beats too)
+
+    def _land_between(self, now):
+        """In a tick without a beat: of the factory hives' moves that are due the one waiting longest lands
+        (background.land_between: a record or two read and written)."""
+        from . import background as BG
+        pick = None
+        for hive in self.hives.values():
+            if hive.get("moves") and not hive.get("dead"):
+                t = BG.next_due(hive, now)
+                if t is not None and (pick is None or t < pick[0]):
+                    pick = (t, hive)
+        if pick is None:
+            return False
+        try:
+            return BG.land_between(self, pick[1], now)
+        except Exception:
+            errors.report("the Hollow: a move landing between two beats", who=pick[1].get("id"))
+            return False
+
     def _hive_beat(self, hive, dtc, now, near):
         """One beat of a hive over dtc clock seconds, by the generator it grew from: v1's as it always was, frozen
         (_hive_beat_v1); a factory hive's by its ledger (beat2.run) - and right after it what the beat took from the
         stocks taken out of the vault chests that offered it (logistics.after_beat: no chest ever offers what the hive
-        no longer has), the women on their way between the halls told to the browsers (moves_out).  near: v1's flag (a
-        v2 hive reads its own: beat2.near)."""
+        no longer has), whoever the Cantor's decision found no place of rest for sent to a pen (background.turned_away),
+        the women on their way between the halls told to the browsers (moves_out).  near: v1's flag (a v2 hive reads its
+        own: beat2.near)."""
         if hive["id"] in self._power_held:
             self._set_power(hive, self._power_held[hive["id"]])
         if int(hive.get("gen", 1) or 1) < 2:
@@ -1944,13 +1991,40 @@ class HollowManager:
         if beat2.near(self, hive):
             self._doors_warden(hive, now)
         out = beat2.run(self, hive, dtc, now)
+        try:
+            from . import background as BG
+            BG.turned_away(self, hive, now)             # (the Cantor's decision done: whoever got no place of rest from it)
+        except Exception:
+            errors.report("the Hollow: whoever got no place after a decision", who=hive.get("id"))
         if self.logi is not None:
             try:
                 self.logi.after_beat(hive)
             except Exception:
                 errors.report("the Hollow: the vaults after a beat", who=hive.get("id"))
         self.moves_out(hive, now)
+        for uid in hive.get("units") or ():
+            n = self.s.npcs.active.get(uid)
+            if n is not None and self._face_learned(n, hive):
+                self.s.app.broadcast({"t": "npc_look", "id": uid, "app": n.appearance()})
         return out
+
+    def _face_learned(self, n, hive=None):
+        """What a factory hive has learned of faces (its study `mimic`, the Mimic Glass's) worn by one of its Masks:
+        its tells fall by it (hooks.tell_of).  In steps worth a look; True when this one's changed."""
+        h = n.d.get("hollow") if n is not None else None
+        if not isinstance(h, dict) or h.get("form") != "mask" or not isinstance(h.get("mask"), dict):
+            return False
+        try:
+            from . import economy as ECO
+            hive = hive if hive is not None else self.hive_of(n)
+            v = round(ECO.study(hive, "mimic"), 2) if hive is not None else 0.0
+            if abs(v - float(h["mask"].get("mimic") or 0.0)) < 0.05:
+                return False
+            h["mask"]["mimic"] = v
+            return True
+        except Exception:
+            errors.report("the Hollow: what a hive has learned of faces", who=n.id)
+            return False
 
     @staticmethod
     def _set_power(hive, v):
@@ -2104,8 +2178,9 @@ class HollowManager:
         DECK_PENALTY farther per deck between - so when a big hive fills the world, the people of the deck the player
         walks and of the halls open to it (the column's landings, a gallery seen through glass) come in first, and those
         decks away are the ones left out.  The Keepers and Sentinels (RESPONDERS) count no decks: an order for someone in
-        the world, a captive loose in it, an alarm are carried out only by those in it.  Never anyone under ADULT inside
-        a hive (audit C1(b))."""
+        the world, a captive loose in it, an alarm are carried out only by those in it.  A captive who
+        left the world for her move comes back when it has landed, or when the player comes to see her place before
+        (_keep_pace).  Never anyone under ADULT inside a hive (audit C1(b))."""
         from ..sim.npcs import MAX_ACTIVE
         mgr = self.s.npcs
         for d, nid, pos in self.activation_order(p):
@@ -2121,14 +2196,9 @@ class HollowManager:
         cand = []
         for hive in self.hives.values():
             ids = list(hive.get("units") or ()) + list(hive.get("captives") or ())
-            g = ROUTE.graph(self, hive) if int(hive.get("gen", 1) or 1) >= 2 else None
-            pdeck = proom = sees = None
-            if g is not None and math.hypot(hive["x"] - px, hive["z"] - pz) < ACTIVE_R + float(hive.get("r", HIVE_R)):
-                pdeck = ROUTE.deck_of(hive, p.pos)
-                proom = g.room_at(p.pos)
-                sees = set((g.rooms.get(proom) or {}).get("sees") or ()) if proom else set()
-                if proom:
-                    sees.add(proom)
+            g, pdeck, sees = self._sight(hive, p)
+            unseen = {m.get("id") for m in hive.get("moves") or () if isinstance(m, dict) and m.get("unseen")} \
+                if pdeck is not None else ()
             for nid in ids:
                 if nid in mgr.active:
                     continue
@@ -2143,6 +2213,8 @@ class HollowManager:
                     continue
                 if self._minor_inside(sm, pos):
                     continue                        # (audit C1(b): never a minor brought into the world inside a hive)
+                if nid in unseen and not self._in_sight(hive, p, pos, g, pdeck, sees):
+                    continue                        # (on her way: the browser draws her walk - background.moves_msg)
                 if pdeck is not None and sm.get("hcaste") not in RESPONDERS:
                     dk = ROUTE.deck_of(hive, pos)
                     if dk != pdeck and not (sees and g.room_at(pos) in sees):
@@ -2150,6 +2222,91 @@ class HollowManager:
                 cand.append((d, nid, pos))
         cand.sort(key=lambda c: (c[0], c[1]))
         return cand
+
+    def _sight(self, hive, p):
+        """What a player in or by a factory hive looks at: (its graph, the deck they are on, the rooms open to them - the
+        one they stand in and those it sees: the column's landings, a gallery through its glass).  The deck None: a v1
+        hive, one without its plan, a player too far off."""
+        g = ROUTE.graph(self, hive) if int(hive.get("gen", 1) or 1) >= 2 else None
+        if g is None or math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) >= ACTIVE_R + float(hive.get("r", HIVE_R)):
+            return g, None, None
+        room = g.room_at(p.pos)
+        sees = set((g.rooms.get(room) or {}).get("sees") or ()) if room else set()
+        if room:
+            sees.add(room)
+        return g, ROUTE.deck_of(hive, p.pos), sees
+
+    def _in_sight(self, hive, p, pos, g, pdeck, sees):
+        """Could the player see someone standing at pos (_sight's: the rooms open to them, or close by on their deck; at a
+        fast clock close by only)?"""
+        if pdeck is None:
+            return False
+        if ROUTE.deck_of(hive, pos) == pdeck and math.hypot(pos[0] - p.pos[0], pos[2] - p.pos[2]) < SEEN_R:
+            return True
+        return bool(sees) and self.s.clock.scale < FAST_CLOCK and g.room_at(pos) in sees
+
+    def _keep_pace(self, hive, p, now):
+        """A factory hive's moves its people have not the legs for.  Its clock, its machines and its Cantor's decisions
+        run in clock seconds, a Keeper in the world walks in real ones, and only so many of them walk: found the first
+        time the live ledger ran round a player (plan WP-30) - two Keepers carried out two of six orders in four game
+        hours, at a fast clock none, while the same hive with nobody near went on as it should.  So they carry out what
+        the player can see and what one of them has taken up already; an order for a captive out of the player's sight is
+        walked out of the world: she leaves it, her move goes by its legs as in a hive far from everyone
+        (background.adopt; the browser shows her place's stand-in and draws the walk near the player: moves_out), and
+        she is back in the world at the other end when it has landed.  So too one a Keeper is on his way to but late for
+        - by KEEPER_LATE past what the walk takes (background.order_eta), by END_LATE past her session's end (the
+        restraints open soon after).  Nobody on a cord, in the player's sight or next to the Keeper who has come for her
+        is ever taken out of the world.  At a fast clock (FAST_CLOCK) only what is close to the player counts as in
+        sight, and whoever the hive's own bound or a dark deck let go is met on the halls' round by the clock as well
+        (background.catch) - never one a hand has freed.  Returns how many left the world."""
+        if hive.get("dead") or int(hive.get("gen", 1) or 1) < 2:
+            return 0
+        g, pdeck, sees = self._sight(hive, p)
+        if pdeck is None:
+            return 0
+        from . import background as BG
+        from . import alien_actions as AA
+        mgr = self.s.npcs
+        out = []
+        for o in list(hive.get("orders") or ()):
+            n = mgr.active.get(o.get("id")) if isinstance(o, dict) else None
+            if n is None or not n.alive or n.id in out or AA.stage_of(self, n) not in ("held", "pen") \
+                    or n.d.get("tether") or n.d.get("beam") or self._in_sight(hive, p, n.pos, g, pdeck, sees):
+                continue
+            eta = o.get("eta")
+            if eta is None:
+                eta = BG.order_eta(self, hive, o, now)
+                if eta is None:
+                    continue                        # (the Maw, a stand: carried out only in the world, or its own way)
+                o["eta"] = eta
+            k = mgr.active.get(o.get("by")) if now - float(o.get("bt") or -1e9) < 90.0 else None
+            if k is not None:                       # (taken up: his, while he can still be in time)
+                end = (n.d.get("ahold") or {}).get("end_t")
+                late = max(float(eta), float(end)) + END_LATE if end is not None else float(eta) + KEEPER_LATE
+                if now < late or math.dist(k.pos, n.pos) < KEEPER_NEAR:
+                    continue
+            out.append(n.id)
+        if self.s.clock.scale >= FAST_CLOCK:
+            since = self.__dict__.setdefault("_loose_t", {})
+            for nid in list(hive.get("captives") or ()):
+                n = mgr.active.get(nid)
+                if n is None or not n.alive or AA.stage_of(self, n) != "loose" or n.d.get("tended") \
+                        or (n.d.get("taken") or {}).get("freed") is not None or n.d.get("party") \
+                        or self._in_sight(hive, p, n.pos, g, pdeck, sees) or not self.inside(hive, n.pos, 2.0):
+                    since.pop(nid, None)
+                elif now - since.setdefault(nid, now) >= BG.ROUND_MIN and not AA.claimed(self, nid, None, now):
+                    out.append(nid)
+        out = out[:LEAVE_MAX]
+        for nid in out:
+            mgr.release(nid)
+        if out:
+            self._left_world(now)
+            BG.adopt(self, hive, now)
+            for nid in out:
+                m = BG.pending(hive, nid)
+                if m is not None:
+                    m["unseen"] = True              # (she stays out of the world till it lands: activation_order)
+        return len(out)
 
     def _minor_inside(self, sm, pos):
         """Someone under ADULT (an index record) at a position inside a living hive (MINOR_PAD round it)?"""
@@ -2198,6 +2355,7 @@ class HollowManager:
             from . import alien_mind as AM
             if is_hollow(n):
                 AM.on_activate(self, n)
+                self._face_learned(n)
         except Exception:
             errors.report("the Hollow: an alien comes into the world", who=nid)
         try:
