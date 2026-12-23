@@ -18,3 +18,10 @@
 - [x] live=True, acceptance runs
 - [x] report.md, doc_delta.md, builder_report.json, owncheck, worktree clean
 - review.md is NOT ticked (see report.md)
+
+## Repair
+- [x] portal, couch before the wall, words
+- [x] arteries whole while it beats
+- [x] runner green, live=True
+- [x] hall, device, people and panel pictures read; notes in out/d1-inmost/repair/review.md (boxes not ticked)
+- [x] owncheck clean, needs.md, report.md, repair_report.json
