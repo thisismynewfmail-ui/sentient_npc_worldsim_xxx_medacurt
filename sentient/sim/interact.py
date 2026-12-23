@@ -25,6 +25,7 @@ import math
 import os
 import random
 
+from ..core import errors
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..items import items as I
@@ -270,9 +271,15 @@ class Interact:
             x, y, z = int(msg["x"]), int(msg["y"]), int(msg["z"])
         except (KeyError, TypeError, ValueError):
             return
-        if not self._reach(x, y, z) or not p.body.alive:
+        if not p.body.alive:
             return
         w = self.s.world
+        if not self._reach(x, y, z):
+            # (a hive's machine is picked by its body, which may stand metres from its anchor block: its panel has a reach
+            #  of its own and says when it is too far - never a key that does nothing)
+            if getattr(self.s, "hollow", None) is not None and self._reach(x, y, z, 12.0) and w.get(x, y, z) in B.DEVICE_KIND:
+                self.s.hollow.devices.open_panel(conn, (x, y, z))
+            return
         bid = w.get(x, y, z)
         if not bid:
             return
@@ -539,8 +546,9 @@ class Interact:
         tile = self._container(x, y, z, bid)
         if tile is None:
             return
-        p.open = {"kind": "container", "pos": [x, y, z]}
-        self._send_container(conn)
+        p.open = {"kind": "container", "pos": [x, y, z], "conn": conn.get("id") if isinstance(conn, dict) else None}
+        self._vault("offer")                                # (a hive's vault: what it offers is there to take, now)
+        self._send_container(conn, refresh=False)
         self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.15, "rummage", p.id)
 
     def _open_tile(self):
@@ -553,7 +561,32 @@ class Interact:
             return None
         return self._container(x, y, z)
 
-    def _send_container(self, conn):
+    def _vault(self, what):
+        """A factory hive's own books round a hand in the vault chest of it the player holds open (any other container:
+        False, nothing done).  "offer", before the hand: the chest offers what is there now, not what stood in it a tick
+        ago; "take", right after it: what was taken is booked at once - so a thing with a name on it is never handed out
+        twice, whoever else of the hive reaches for it before the next tick (hollow/logistics.py: such a thing cannot be
+        owed)."""
+        H = getattr(self.s, "hollow", None)
+        logi = getattr(H, "logi", None)
+        if logi is None or not isinstance(self.s.player.open, dict):
+            return False
+        try:
+            hive = next((h for h in H.hives.values() if int(h.get("gen", 1) or 1) >= 2 and logi._held(h) is not None), None)
+            if hive is None:
+                return False
+            if what == "offer":
+                logi.after_beat(hive)
+            else:
+                logi.reconcile(hive)
+            return True
+        except Exception:
+            errors.report("the Hollow: a hand in a vault")
+            return False
+
+    def _send_container(self, conn, refresh=True):
+        """The open container's window: opened (refresh False), or an open one's contents again ("refresh": 1 - a window the
+        player has closed meanwhile stays closed)."""
         p = self.s.player
         tile = self._open_tile()
         if tile is None:
@@ -563,8 +596,11 @@ class Interact:
         bid = self.s.world.get(x, y, z)
         owner = tile.get("owner")
         own = owner in (None, p.id) or (tile.get("plot") and tile.get("plot") == p.home)
-        self._send(conn, {"t": "container", "pos": [x, y, z], "title": B.BLOCKS[bid]["label"], "inv": tile["inv"],
-                          "owner": self._owner_name(owner), "own": bool(own), "allowed": bool(own or self._allowed(owner))})
+        m = {"t": "container", "pos": [x, y, z], "title": B.BLOCKS[bid]["label"], "inv": tile["inv"],
+             "owner": self._owner_name(owner), "own": bool(own), "allowed": bool(own or self._allowed(owner))}
+        if refresh:
+            m["refresh"] = 1
+        self._send(conn, m)
 
     # ------------------------------------------------------------------ inventory transfers
     def _ref(self, addr):
@@ -768,6 +804,30 @@ class Interact:
 
     def inv_op(self, conn, msg):
         op = msg.get("op")
+        tile = self._open_tile() if op in ("xfer", "quick", "drop_ref") else None
+        was = [dict(it) if it else None for it in tile["inv"]] if tile is not None else None
+        vault = tile is not None and self._vault("offer")
+        if vault:
+            tile = self._open_tile()
+        if not vault or (tile is not None and all(self._cell_as(tile, was, msg.get(k)) for k in ("a", "b"))):
+            self._inv_op(op, msg)                           # (else what was reached for is gone: the window shows what is there)
+        if vault:
+            self._vault("take")
+        self.s.push_inventory(conn)
+        if self.s.player.open and self.s.player.open.get("kind") == "container":
+            self._send_container(conn)
+
+    @staticmethod
+    def _cell_as(tile, was, addr):
+        """Does the open container still hold in this place ("c:<slot>"; anything else: yes) what it held before?"""
+        kind, _, k = str(addr).partition(":")
+        try:
+            i = int(k) if kind == "c" else -1
+        except ValueError:
+            return True
+        return not (0 <= i < len(was)) or (i < len(tile["inv"]) and tile["inv"][i] == was[i])
+
+    def _inv_op(self, op, msg):
         if op == "xfer":
             self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
         elif op == "quick":
@@ -790,9 +850,6 @@ class Interact:
                     self._after_xfer(ra, ("i", None, 0), part)
                     self._npc_notice([(ra, part, "out")])
                     self.s._throw(part)
-        self.s.push_inventory(conn)
-        if self.s.player.open and self.s.player.open.get("kind") == "container":
-            self._send_container(conn)
 
     # ------------------------------------------------------------------ stations & crafting
     def _station_info(self, x, y, z, bid):

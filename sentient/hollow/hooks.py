@@ -6,9 +6,10 @@ and not scattered through npcs.py, brain.py and the rest:
 * who the hive keeps (index flag ax): never activated by the generic pass, never lived by the town background;
 * the brain: a person held in a device runs only Held; a tethered or crowned one only her hold's action; an alien its
   caste's candidates; nothing else may switch them out (switch_ok);
-* the body pinned (sync_record), the snapshot fields (al, cst, cloak, hold, lead, crown, band, mark - the hive's band
-  only while it is on her wrist, a glyph from an older save only while it still glows: never a scar), the appearance of
-  the true form and the Mask's tell, the names people know them by;
+* the body pinned (sync_record), the snapshot fields (al, cst, cloak, tend - what a unit's hands are at while they are at
+  it -, hold, lead, crown, called - she walks a call of the hive's -, band, mark - the hive's band only while it is on her
+  wrist, a glyph from an older save only while it still glows: never a scar), the appearance of the true form and the
+  Mask's tell, the names people know them by;
 * the percept fields that let people react (town_watch.py, captive_mind.py), the doors only the hive opens, the blame
   for a locked cage put on the hive (not the player), the vaults' goods that are the hive's, deaths;
 * adults only, everywhere a hive touches: the town watch's candidates for someone under ADULT never take them into a hive
@@ -275,6 +276,22 @@ def name_for(n):
 
 
 # ====================================================================== the browser
+_CHORES = None                      # (tend_of, called_of) of the chore index, once looked for (_chores)
+
+
+def _chores():
+    """The chore index's two readers (chores.tend_of: what a unit's hands are at; chores.called_of: she walks a call), or
+    (None, None) in a game without one."""
+    global _CHORES
+    if _CHORES is None:
+        try:
+            from . import chores as C
+            _CHORES = (getattr(C, "tend_of", None), getattr(C, "called_of", None))
+        except ImportError:
+            _CHORES = (None, None)
+    return _CHORES
+
+
 def snapshot(mgr, n, e):
     """Fields of the ents snapshot for the Hollow's people and the people they hold."""
     d = n.d
@@ -287,6 +304,10 @@ def snapshot(mgr, n, e):
             e["act"] = None if e.get("act") else None
             if h.get("cloak"):
                 e["cloak"] = round(clamp(float(h.get("cloak", 0.0))), 2)
+            tend_of = (_CHORES or _chores())[0]
+            t = tend_of(n) if tend_of is not None else None
+            if t:
+                e["tend"] = t                       # ({"k": the device's kind, "j": the job, "at": its cell})
         return
     if not n.alive:
         return
@@ -315,6 +336,10 @@ def snapshot(mgr, n, e):
     cr = d.get("crown")
     if cr:
         e["crown"] = [round(clamp(float(cr.get("grip", 0.8))), 2), round(clamp(float(cr.get("pulse", 0.0))), 2)]
+    if d.get("taken"):
+        called_of = (_CHORES or _chores())[1]
+        if called_of is not None and called_of(n):
+            e["called"] = 1                         # (dazed, on her own feet, to the place the call is for)
     med = d.get("med") or {}
     if med.get("band") or med.get("mark"):
         try:
@@ -328,6 +353,20 @@ def snapshot(mgr, n, e):
             errors.report("the Hollow: a band or a glyph in a snapshot", who=n.id)
 
 
+MIMIC_TELL = 0.4        # what a factory hive has learned of faces (its study `mimic`: economy_minds.md 2.2) takes off a tell
+
+
+def tell_of(h, worn=1.0):
+    """How much a Mask gives itself away, 0..1: the wear of the face it goes under, less what its hive has learned of
+    faces (h["mask"]["mimic"]: the hive's study, written on its Masks by its beat - manager._faces_learned)."""
+    m = h.get("mask") or {}
+    try:
+        k = clamp(float(m.get("mimic") or 0.0))
+    except (TypeError, ValueError):
+        k = 0.0
+    return clamp(1.0 - float(m.get("integrity", 1.0)) * worn) * (1.0 - MIMIC_TELL * k)
+
+
 def appearance(n, app):
     """NPC.appearance(): the true form for the browser (alien.js), or the Mask's tell."""
     d = n.d
@@ -335,8 +374,7 @@ def appearance(n, app):
         return app
     h = d.get("hollow") or {}
     if h.get("form") == "mask":
-        m = h.get("mask") or {}
-        app["mask"] = {"tell": round(clamp(1.0 - float(m.get("integrity", 1.0)) * 0.85), 2)}
+        app["mask"] = {"tell": round(tell_of(h, 0.85), 2)}
         return app
     caste = h.get("caste") or "drone"
     app["alien"] = {"form": "true", "caste": caste, "rank": CASTES.get(caste, (1,))[0], "hue": HOLLOW_GREEN,
@@ -357,8 +395,7 @@ def percept(mgr, n, o, pc):
     if d.get("species") == SPECIES:
         h = d.get("hollow") or {}
         if h.get("form") == "mask":
-            m = h.get("mask") or {}
-            pc["mask"] = round(clamp(1.0 - float(m.get("integrity", 1.0))), 2)
+            pc["mask"] = round(tell_of(h), 2)
         else:
             pc["hollow"] = h.get("caste") or "drone"
             cl = float(h.get("cloak", 0.0) or 0.0)
