@@ -20,14 +20,15 @@ ROW = dict(
     draw=0.005, idle=0.004, needs_power=True, shed=5,
     makes={}, eats={"gel": 0.05, "salt": 0.005, "water": 0.1, "haem": 0.0}, stores={}, heat=0.004,
     mult=(), tray={"gel": 6},
-    st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25},
+    st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25, "ln": 0, "up": 0},
     session={"kind": "stay", "cap_h": 20.0},
     # (its own class's ease never runs: it is care.  She is moved on when she is whole enough to be used)
     exit=[([["med.plasma", "<", 0.12], ["med.hb", "<", 0.08], ["med.plt", "<", 0.1], ["body.hunger", "<", 0.3],
             ["body.thirst", "<", 0.3], ["body.energy", ">", 0.6]], ("shelfward", "berth"), "replenished")],
     entry=None, fit={},
     # what the tree moves in a rested woman, a game hour, over what living costs her (the deficits: recovery.rates)
-    med={"tone": {"in": -0.1 / 24}, "body.energy": {"in": 0.095}, "body.hunger": {"in": 0.0}, "body.thirst": {"in": 0.0},
+    # (her tone is recovery.rates' alone: a med row that names it tells the drift the kind moves it itself)
+    med={"body.energy": {"in": 0.095}, "body.hunger": {"in": 0.0}, "body.thirst": {"in": 0.0},
          "body.temp": {"in": 0.0}, "body.blood_loss": {"in": 0.0}, "body.starve": {"in": 0.0}, "body.dehyd": {"in": 0.0}},
     stops=[],
     body={"fed": True, "warmth": 1.3, "exertion": 0.02, "temp_band": (36.6, 37.7),

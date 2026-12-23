@@ -16,9 +16,13 @@ and one background step of a game day live the same life.
 * A transfusion: one unit of haem, over an hour, once a stay, matched, never past her full volume, only while the bank holds
   BANK_MIN.  The tree gives it to who has given most (hb > 0.15, plasma > 0.4); a player's hand may ask it for anyone who has
   lost blood.  The line must have tasted her type first (TASTE_H).
-* The fruit (proc.fr, units of gel, 0..FRUIT; the tile shows st.fr).  The trunk lifts what the row eats a couch; the drips
-  let down what is really taken.  So the fruit of a woman who refuses swells, a drip at full draws it down, and with gel owed
-  nothing climbs at all.  Under a third a Drone is wanted with a canister (the chore `carry` -> pour).
+* The fruit (proc.fr, units of gel, 0..FRUIT; the tile shows st.fr).  The trunk lifts what the row eats a couch (st.up: it is
+  lifting); the drips let down what is really taken.  So the fruit of a woman who refuses swells, a drip at full draws it down,
+  and with gel owed nothing climbs at all: her line is then fed past the tree, from the hive's own store, and the gel is
+  booked as owed - care is never short, and the panel says where it comes from.  Under a third a Drone is wanted with a
+  canister (the chore `carry` -> pour).
+* Whole enough is what the row's exit asks, all of it: the three deficits, and hunger, thirst and strength (hours_of).
+* Every event word has a floor in clock seconds and one in real seconds (WORD, word()): at 60x too she speaks like a person.
 * A valve shut or a line drawn by a player stays so while he is near.  Left alone for UNSEEN_H, the hive's own hand sets the
   line again: it is care, and it is why she is still there.
 """
@@ -26,6 +30,7 @@ import math
 import zlib
 
 from ..core.rng import clamp
+from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import economy as ECO
 from . import kindspec as KS
@@ -36,7 +41,7 @@ from .dev_basic import from_spec
 from .dev_cradle import (OUT, blood_mark, blood_now, drift, every, f_, fresher, has_caste, med_of, mirror, occupied, settle,
                          shown, sm_med, stamp, unseen)
 from .devices import Kind, hive_hand, register, yaw_of
-from .panel import Alarm, ArgSpec, Cos, Dial, Seq, Step, Verb
+from .panel import ArgSpec, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
 
@@ -62,14 +67,70 @@ FRUIT, FRUIT0 = 6.0, 4.2                            # units of gel the six fruit
 USE_H = ROW["eats"]["gel"]
 SHARES = (("O", 0.45), ("A", 0.40), ("B", 0.11), ("AB", 0.04))
 MATCH = {"O": ("O",), "A": ("O", "A"), "B": ("O", "B"), "AB": ("O", "A", "B", "AB")}
-WHOLE = {"plasma": 0.12, "hb": 0.08, "plt": 0.1}    # the exit's marks: whole enough to be used
+MARKS = {c[0]: c[2] for c in ROW["exit"][0][0]}     # the exit's marks: whole enough to be used
+WHOLE = {k[4:]: v for k, v in MARKS.items() if k.startswith("med.")}
+HUNGRY, THIRSTY, STRONG = MARKS["body.hunger"], MARKS["body.thirst"], MARKS["body.energy"]
+NEVER = 999.0                                       # hours: not at this drip
+# what rest does anywhere and the drip does not: a titre runs its course; out of the world the bone too (in it Body.tick has it)
+REST = {k: OUT[k] for k in ("titre",) if k in OUT}
+REST_FAR = dict(REST, bone=OUT["bone"])
+WORD = {"sealed": (40.0, 20.0), "drip": (260.0, 40.0), "warm": (40.0, 30.0)}      # an event's floors: clock s, real s
+DRIP_FULL = 200.0                                   # (the drops come quicker: so does the word for them)
+NO_FOOD = "You carry nothing plain enough to feed them."
+COLD = 0.3                                          # C under the couch's dial: she comes in cold, and will feel it when it goes
+FEVER = 37.5
+GEL_PT = 0.04                                       # gel a point of a food's nutrition (the Palate's rate)
+NOT_FOR_THEM = ("poison", "alcohol", "hallucinogen", "nausea", "stimulant")     # what no sick woman is fed
 UNSEEN_H = 1.0
 EPS = 1e-9
 RING, SEAT_Y = 2.1, 0.68                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
 STEPS = {k: v for k, v in ROW["st"].items() if k != "dr"}      # (the drips are a list: `moved` weighs them itself)
-WHERE = "hollow" + "_where"                    # (n.d: the hive she is in; in two halves until wp31r: the runner takes hollow_* for an fx)
 FRESH = {"ml": 0.0, "full": False, "shut": False, "out": False, "seal_t": None, "r": REFUSE_BG, "tx": 0, "txh": 0.0, "h": 0.0,
-         "nid": None, "well": False, "dr": 0.0}
+         "nid": None, "well": False, "dr": 0.0, "cold": False, "dial": None, "told": False}
+NUMS = (("ml", CAP_ML), ("r", 1.0), ("txh", TX_H), ("h", 1e6), ("dr", FULL_K))      # a place's numbers and their tops
+FLAGS = ("full", "shut", "out", "well", "cold", "told")
+
+
+def heal(s):
+    """A place's record made sound where a save left junk in it (in place; a sound one is only looked at)."""
+    for k, top in NUMS:
+        v = s.get(k)
+        if type(v) is not float or not 0.0 <= v <= top:
+            s[k] = clamp(f_(v, FRESH[k]), 0.0, top)
+    for k in FLAGS:
+        if type(s.get(k)) is not bool:
+            s[k] = s.get(k) == 1
+    if type(s.get("tx")) is not int:
+        s["tx"] = 1 if s.get("tx") == 1 else 0
+    for k in ("seal_t", "dial"):
+        if s.get(k) is not None or k not in s:
+            s[k] = f_(s.get(k), None)
+    if not isinstance(s.get("nid"), str):
+        s["nid"] = None
+    return s
+
+
+def foods(p):
+    """What the player carries that sick women can be fed: [(price, name, item key, gel it gives)], the plainest first."""
+    out = []
+    for k in P._food_keys(p):
+        d = I.get(k) or {}
+        fd = d.get("food") or {}
+        gel = GEL_PT * f_(fd.get("nutrition"))
+        if gel > 0 and not any(f_(fd.get(x)) > 0 for x in NOT_FOR_THEM):
+            out.append((f_(d.get("value")), str(d.get("name") or k), k, gel))
+    return sorted(out)
+
+
+def lack_of(med, b=None):
+    """(how much she lacks, 0 well .. about 0.6 sorely; what she lacks most): one reading for her words, her moods and her
+    body's own voice.  b None: out of the world, her deficits alone."""
+    got = [(f_(med.get(k)), k) for k in WHOLE]
+    if b is not None:
+        got += [(f_(b.hunger) - FED_TO, "hunger"), (f_(b.thirst) - FED_TO, "thirst"), (0.8 * (STRONG - f_(b.energy, 1.0)), "energy"),
+                (0.2 * (36.2 - f_(b.temp, 37.0)), "cold")]
+    v, k = max(got)
+    return clamp(v), k
 
 
 def blood_type(nid):
@@ -99,6 +160,13 @@ def toward(v, to, by):
     return max(to, v - by) if v > to else v
 
 
+OF_BODY = {
+    "hunger": "You are hollow with hunger, and the line in your left forearm feeds you without a mouthful; your belly has not caught on yet.",
+    "thirst": "Your mouth is dry as chaff; drop by drop the line in your left forearm is putting that right.",
+    "energy": "You are worn out. Your arms and legs lie where the couch holds them, and lifting a hand is a day's work.",
+    "cold": "The cold is still in your bones; the couch is warm along your back, and the warmth has not got through to you yet."}
+
+
 @register
 @from_spec
 class Orchard(Kind):
@@ -122,19 +190,35 @@ class Orchard(Kind):
         return [cx + RING * dx, c[1] + SEAT_Y, cz + RING * dz], math.atan2(dx, dz)
 
     def st0(self, dev):
-        return {"dr": [0.0] * 6, "fr": round(FRUIT0 / FRUIT, 2), "tx": 0, "warm": 0.25}
+        return {"dr": [0.0] * 6, "fr": round(FRUIT0 / FRUIT, 2), "tx": 0, "warm": 0.25, "ln": 0, "up": 0}
 
     # -------------------------------------------------------------------------------------------------- its record
     def look(self, dev, slot):
-        """The place's record for reading: a copy with defaults."""
-        return dict(FRESH, **(P._place(dev, slot) or {}))
+        """The place's record for reading: a sound copy with defaults."""
+        pr = dev.get("proc")
+        s = pr.get("s") if isinstance(pr, dict) else None
+        s = s[slot] if isinstance(s, list) and 0 <= slot < len(s) else None
+        return heal(dict(s)) if isinstance(s, dict) else dict(FRESH)
 
     def place(self, dev, slot):
-        """The place's record for writing."""
-        s = dev.setdefault("proc", {}).setdefault("s", [])
+        """The place's record for writing (what a save left broken is made whole here: every hook comes through it)."""
+        pr = self.part(dev, "proc")
+        s = pr.get("s")
+        if not isinstance(s, list):
+            s = pr["s"] = []
         while len(s) <= slot:
             s.append(dict(FRESH))
-        return s[slot]
+        if not isinstance(s[slot], dict):
+            s[slot] = dict(FRESH)
+        return heal(s[slot])
+
+    @staticmethod
+    def part(dev, key):
+        """A part of the device's record that must be a dict."""
+        d = dev.get(key)
+        if not isinstance(d, dict):
+            d = dev[key] = {}
+        return d
 
     def begin(self, dev, slot, nid):
         """Her place, made fresh the first time this woman is met in it."""
@@ -145,7 +229,8 @@ class Orchard(Kind):
         return s
 
     def fruit(self, dev):
-        return clamp(f_((dev.get("proc") or {}).get("fr"), FRUIT0), 0.0, FRUIT)
+        pr = dev.get("proc")
+        return clamp(f_(pr.get("fr") if isinstance(pr, dict) else None, FRUIT0), 0.0, FRUIT)
 
     # --------------------------------------------------------------------------------------------- the one formula
     def share(self, hive, dev, s, full=True):
@@ -170,9 +255,9 @@ class Orchard(Kind):
         r = RATES[k] * g if k in DRIPPED else RATES[k]
         return min(r, OUT.get(k, {"hb": -0.06, "plt": -0.25}.get(k, 0.0)) / 24.0) if k in DRIPPED else r
 
-    def after(self, H, hive, dev, slot, nid, med, h, now):
-        """Her place and her med over h hours: tick, bg and catch_up all come through here.  Returns (what the drip gave, in
-        hours at a share of 1; what a transfusion gave, in units; whether one began)."""
+    def after(self, H, hive, dev, slot, nid, med, h, rest):
+        """Her place and her med over h hours: tick and bg both come through here (rest: what rest alone moves, a game day).
+        Returns (what the drip gave, in hours at a share of 1; what a transfusion gave, in units; whether one began)."""
         s = self.place(dev, slot)
         got, gave, began, left = 0.0, 0.0, False, h
         for _ in range(8):                          # (cut where something ends or begins: her type tasted, the cap, the unit)
@@ -192,7 +277,7 @@ class Orchard(Kind):
                 for k, v in (("hb", TX_HB), ("plasma", TX_PLASMA)):
                     if k in med:
                         med[k] = max(0.0, f_(med[k]) - v * dh / TX_H)
-            drift(med, dh, {k: self.rate_of(k, g) * 24.0 for k in RATES if k in med or k == "tone"})
+            drift(med, dh, dict(rest, **{k: self.rate_of(k, g) * 24.0 for k in RATES if k in med}))
             got += dh * g
             s["h"] = f_(s["h"]) + dh
             s["ml"] = min(CAP_ML, f_(s["ml"]) + ML_H * g * dh)
@@ -230,7 +315,8 @@ class Orchard(Kind):
 
     # ----------------------------------------------------------------------------------------- a woman in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
-        self.begin(dev, slot, n.id)
+        s = self.begin(dev, slot, n.id)
+        s["cold"] = n.body.temp < 36.6 - COLD        # (she will feel it when the couch has warmed her)
         mirror(n, med_of(n), now)
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -242,22 +328,55 @@ class Orchard(Kind):
         s["r"] = 0.0 if n.body.unconscious else KS.will(ah, "refuse", REFUSE_BG)
         h, b = max(0.0, f_(dtc)) / GH, n.body
         evs = []
-        got, gave, began = self.after(H, hive, dev, slot, n.id, med, h, now)
-        self.fill(b, h, got, gave, P.dial(dev, "warm", slot))
+        got, gave, began = self.after(H, hive, dev, slot, n.id, med, h, REST)
+        warmed = self.felt(dev, slot, s, b)
+        self.fill(b, h, got, gave, self.dial(dev, slot))
+        warmed = self.felt(dev, slot, s, b) or warmed
         if began or ah.pop("tx_ev", None):
             evs.append("transfusion")
-        if was < 0.5 <= s["r"] and every(ah, "sealed", now, 40.0):
+        if was < 0.5 <= s["r"] and self.word(H, n, ah, "sealed", now):
             evs.append("sealed")
-        if s["full"] and every(ah, "drip", now, 200.0) or got > 0 and every(ah, "drip_slow", now, 260.0):
+        if got > 0 and self.word(H, n, ah, "drip", now, DRIP_FULL if s["full"] else None):
             evs.append("drip")
-        if b.temp >= 37.0 and got > 0 and every(ah, "warm", now, 300.0):
+        if warmed and self.word(H, n, ah, "warm", now):
             evs.append("warm")
-        well = self.left_h(hive, dev, slot, med) <= 0.0 and s["h"] > 1.0
-        if well and not s["well"]:
+        well = self.left_h(hive, dev, slot, med, b) <= 0.0 and s["h"] > 1.0
+        if well and not s["told"] and not b.unconscious:      # (once a stay, and never said to a woman who cannot hear it)
+            s["told"] = True
             evs.append("mended")
         s["well"] = well
         mirror(n, med, now)
         return evs
+
+    @staticmethod
+    def word(H, n, ah, key, now, clock=None):
+        """An event's word, at most once in its clock seconds AND in its real ones (at 60x a clock minute is one second)."""
+        gap, real = WORD[key]
+        rt, t = getattr(n, "ahold_rt", None), H.s.tick_n * 0.05
+        if isinstance(rt, dict) and t - rt.get("ev_" + key, -1e9) < real or not every(ah, key, now, clock or gap):
+            return False
+        if isinstance(rt, dict):
+            rt["ev_" + key] = t
+        return True
+
+    @staticmethod
+    def dial(dev, slot):
+        """What her couch warms her toward now, C (0: it stands cold - stopped, broken, a dark deck)."""
+        return min(f_(P.dial(dev, "warm", slot), 36.6), 36.9) if ECO.running(dev) else 0.0
+
+    def felt(self, dev, slot, s, b):
+        """Has the couch just made itself felt: a woman who lay in it cold has come up to its dial, or the dial over her was
+        turned up?  (Never one who came in warm, nor one with a fever.)"""
+        warm = self.dial(dev, slot)
+        if warm <= 0.0:
+            return False
+        up, s["dial"] = s["dial"] is not None and warm > s["dial"] + 1e-6, warm
+        if b.temp < warm - COLD:
+            s["cold"] = True
+        elif s["cold"] and b.temp >= warm - 1e-3:
+            s["cold"] = False
+            return True
+        return up and b.temp < FEVER
 
     def fill(self, b, h, got, gave, warm, away=False):
         """Her body over h hours of which the drip was worth `got` (away: out of the world it stood still, so what living
@@ -270,14 +389,13 @@ class Orchard(Kind):
         b.energy = min(1.0, b.energy + (ENERGY_NET if away else ENERGY_H) * h)
         if gave > 0:
             b.blood = max(b.blood, min(b.blood_max, b.blood + TX_ML * gave))
-        warm = min(f_(warm, 36.6), 36.9)
         if b.temp < warm:
             b.temp = min(warm, b.temp + WARM_H * h)
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Past the end of her stay (she is never eased for failing: this is the care): rest alone."""
         med = med_of(n)
-        drift(med, max(0.0, f_(dtc)) / GH, {k: self.rate_of(k, 0.0) * 24.0 for k in RATES if k in med})
+        drift(med, max(0.0, f_(dtc)) / GH, dict(REST, **{k: self.rate_of(k, 0.0) * 24.0 for k in RATES if k in med}))
         mirror(n, med, now)
         return []
 
@@ -286,7 +404,7 @@ class Orchard(Kind):
         med, h = sm_med(sm), max(0.0, f_(dtc)) / GH
         s = self.begin(dev, slot, nid)
         s["r"] = KS.will(None, "refuse", REFUSE_BG)
-        got, gave, _ = self.after(H, hive, dev, slot, nid, med, h, now)
+        got, gave, _ = self.after(H, hive, dev, slot, nid, med, h, REST_FAR)
         s["got"] = f_(s.get("got")) + got           # (what her body is owed when she is back: catch_up)
         if gave > 0:
             loss = blood_now(med, now)
@@ -298,12 +416,13 @@ class Orchard(Kind):
         settle(H, n, now, dtc)
         s = self.begin(dev, slot, n.id)
         h = max(0.0, f_(dtc)) / GH
-        self.fill(n.body, h, min(h * FULL_K, f_(s.pop("got", 0.0))), 0.0, P.dial(dev, "warm", slot), away=True)
+        self.felt(dev, slot, s, n.body)            # (cold when she was last seen: she feels it at her next second)
+        self.fill(n.body, h, clamp(f_(s.pop("got", 0.0)), 0.0, h * FULL_K), 0.0, self.dial(dev, slot), away=True)
         mirror(n, med_of(n), now)
 
     # ---------------------------------------------------------------------------------------------------- the tree
     def work(self, H, hive, dev, dtc, now):
-        pr, st = dev.setdefault("proc", {}), dev.setdefault("st", {})
+        pr, st = self.part(dev, "proc"), self.part(dev, "st")
         h, occ = max(0.0, f_(dtc)) / GH, occupied(dev)
         used = 0.0
         for i, nid in occ:
@@ -313,32 +432,34 @@ class Orchard(Kind):
         owed = ECO.is_v2(hive) and f_(hive["eco"]["debt"].get("gel")) > 0
         up = 0.0 if owed or not ECO.running(dev) else USE_H * len(occ) * ECO.power_factor(hive, dev) * h
         fr = pr["fr"] = clamp(self.fruit(dev) + up - used, 0.0, FRUIT)
-        pend = dev.setdefault("pend", {})
+        pend = self.part(dev, "pend")
         if fr >= FRUIT and h > 0:
             pend["gel"] = min(USE_H * len(occ), used / h)     # (a full tree swallows only what it lets down)
         else:
             pend.pop("gel", None)
+        st["up"] = 1 if up > 0 else 0
         self.show(hive, dev, occ, st)
         return self.moved(dev, st)
 
     def show(self, hive, dev, occ, st):
-        dr, tx, warm = [0.0] * 6, 0, 0.0
+        dr, tx, ln, warm = [0.0] * 6, 0, 0, 0.0
         for i, _ in occ:
             s = self.look(dev, i)
             g = self.share(hive, dev, s)
             dr[i] = round(clamp(0.7 * g), 2)
             self.place(dev, i)["dr"] = round(g, 2)   # (the slotmap's source)
             tx |= (1 << i) if s["txh"] > 0 and dr[i] > 0 else 0
+            ln |= (1 << i) if s["out"] else 0
             warm = max(warm, f_(P.dial(dev, "warm", i), 36.6) - 36.6)
-        st["dr"], st["tx"] = dr, tx
+        st["dr"], st["tx"], st["ln"] = dr, tx, ln
         st["fr"] = round(self.fruit(dev) / FRUIT, 3)
         st["warm"] = round(clamp((0.35 if occ else 0.15) + warm / 0.3 * 0.65), 2)
 
     @staticmethod
     def moved(dev, st):
         """Worth telling the browsers: any drip a step over, or the rest by the row's own steps."""
-        last = dev.setdefault("shown", {})
-        was = last.get("dr") if isinstance(last.get("dr"), list) else []
+        last = Orchard.part(dev, "shown")
+        was = [f_(x, -9.0) for x in last["dr"]] if isinstance(last.get("dr"), list) else []      # (junk reads as changed)
         step = ROW["st"]["dr"]
         turn = len(was) != 6 or any(abs(a - b) >= step or (a > 0) != (b > 0) for a, b in zip(st["dr"], was))
         if turn:
@@ -363,9 +484,8 @@ class Orchard(Kind):
         return True
 
     def top_up(self, dev, units):
-        pr = dev.setdefault("proc", {})
-        pr["fr"] = min(FRUIT, self.fruit(dev) + units)
-        dev.setdefault("st", {})["fr"] = round(pr["fr"] / FRUIT, 3)
+        fr = self.part(dev, "proc")["fr"] = min(FRUIT, self.fruit(dev) + units)
+        self.part(dev, "st")["fr"] = round(fr / FRUIT, 3)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         s = self.place(dev, slot)
@@ -378,10 +498,21 @@ class Orchard(Kind):
         self.place(dev, slot).update(shut=True, out=True, txh=0.0)
 
     # --------------------------------------------------------------------------------------- what the panel reads
-    def left_h(self, hive, dev, slot, med):
+    def hours_of(self, med, b, g):
+        """Game hours until each thing the row's exit asks of her is there, at share g (NEVER: not at this drip; b None: out of
+        the world nobody sees her body, and her deficits alone are counted)."""
+        out = {k: max(0.0, (f_(med.get(k)) - v) / -self.rate_of(k, g)) for k, v in WHOLE.items()}
+        if b is not None:
+            for k, mark, v, live in (("hunger", HUNGRY, b.hunger, LIVES[0]), ("thirst", THIRSTY, b.thirst, LIVES[1])):
+                rate, more = (FEED_H + live) * g - live, f_(v) - mark
+                out[k] = 0.0 if more < 0 else (more + 1e-4) / rate if rate > 1e-6 else NEVER
+            more = STRONG - f_(b.energy, 1.0)
+            out["energy"] = 0.0 if more < 0 else (more + 1e-4) / ENERGY_NET
+        return out
+
+    def left_h(self, hive, dev, slot, med, b):
         """Game hours until she is whole enough to be used again, at her drip as it runs."""
-        g = self.share(hive, dev, self.look(dev, slot))
-        return max([0.0] + [(f_(med.get(k)) - v) / -self.rate_of(k, g) for k, v in WHOLE.items()])
+        return max(self.hours_of(med, b, self.share(hive, dev, self.look(dev, slot))).values())
 
     def snap(self, H, dev, slot, n, ah):
         d = (dev.get("st") or {}).get("dr") or []
@@ -411,21 +542,25 @@ class Orchard(Kind):
         owed = f_(debt.get("gel")) > 0
         bank = have["haem"]
         fit = matched(hive, nid) if nid else 0.0
-        left = self.left_h(hive, dev, slot, med) if nid else 0.0
+        hours = self.hours_of(med, b, g) if nid else {}
+        left = max(hours.values(), default=0.0)
+        last = max(hours, key=hours.get, default="plasma")      # (what keeps her longest)
         drips = [f_(x) for x in (st.get("dr") or [0.0] * 6)]
         tx = int(f_(st.get("tx")))
         lacks = {k: clamp(f_(med.get(k))) for k in WHOLE}
         typed = bool(nid) and s["h"] >= TASTE_H - EPS
         worst = max(lacks, key=lambda k: lacks[k] - WHOLE[k])
         flow = clamp(sum(drips) / 4.2)
-        rises = 0.0 if owed or not any(occ) else 1.0
+        rises = 1.0 if f_(st.get("up")) > 0 else 0.0
         loss = f_(b.blood_loss) if b is not None else (blood_now(med, H.now()) or 0.0)
 
-        def hrs(k):
-            if not nid:
-                return "-"
-            d = max(0.0, (lacks[k] - WHOLE[k]) / -self.rate_of(k, g))
-            return "now" if d <= 0 else "in %.1f h" % d
+        def hrs(*keys):
+            d = [hours[k] for k in keys if k in hours]
+            return "-" if not d else "now" if max(d) <= 0 else "not at this drip" if max(d) >= NEVER else "in %.1f h" % max(d)
+        needs = {"plasma": "What was taken: her plasma. The tree is putting it back.", "hb": "What was taken: her red cells. The tree is "
+                 "putting them back.", "plt": "What was taken: her clotting. The tree is putting it back.", "hunger": "Her blood is whole; she is "
+                 "hungry. The tree is feeding her.", "thirst": "Her blood is whole; she is dry. The tree is filling her.",
+                 "energy": "Her blood is whole; she is worn out. Rest and broth are putting her strength back."}
         return {
             "valve": not s["shut"], "line": not s["out"], "full": bool(s["full"]), "under": s["ml"] < CAP_ML,
             "spare": spare(hive, gel=EPS),
@@ -438,20 +573,22 @@ class Orchard(Kind):
             "pull": round(f_(s["r"]), 2),
             "drops": {"hz": round(min(1.8, 0.35 + 1.2 * g), 2) if g > 0 else 0.0, "amp": round(0.15 + 0.55 * min(1.0, g), 2) if g > 0 else 0.0,
                       "ph0": 0.0},
-            "arm": {"l_forearm": {"knit": 1.0}},
+            "lineis": "-" if not nid else "out, closed behind itself" if s["out"] else "in, the valve shut" if s["shut"] else
+                      "in, sealed round itself" if s["r"] >= 0.5 else "in, running" if g > 0 else "in, standing",
             "face": {"brow": round(clamp(f_(s["r"])), 2), "eyes": round(clamp(1.0 - left / 24.0), 2), "mouth": 0.4},
             "type": "-" if not nid else blood_type(nid) if typed else "not tasted yet",
             "fit": "-" if not typed else "%.1f of %.1f units" % (fit, bank),
             "unit": "-" if not nid else "running" if s["txh"] > 0 else "given" if s["tx"] else "none yet",
             "unitp": round(1.0 - s["txh"] / TX_H, 2) if s["tx"] else 0.0,
-            "whole": "-" if not nid else "now" if left <= 0 else "in %.1f h" % left,
-            "for_blood": hrs("hb"), "for_plasma": hrs("plasma"), "for_silk": hrs("plt"),
+            "whole": hrs(*hours), "for_blood": hrs("hb"), "for_plasma": hrs("plasma"), "for_silk": hrs("plt"),
+            "for_work": hrs("hunger", "thirst", "energy"),
             "why": ("Nobody lies here." if not nid else "Her line is out. Nothing reaches her." if s["out"] else
                     "Her valve is shut. She only rests." if s["shut"] else
                     "She is pulling at the line and it has sealed: half of it reaches her." if s["r"] >= 0.5 else
-                    "Whole enough to be used. The hive will come for her." if left <= 0 else
-                    "What was taken: %s. The tree is putting it back." % {"plasma": "her plasma", "hb": "her red cells",
-                                                                          "plt": "her clotting"}[worst]),
+                    ("Whole enough to be used. The hive will come for her." if b is not None else
+                     "Her blood is whole. The hive will come for her when it has looked her over.") if left <= 0 else
+                    "Nothing climbs: the hive owes gel. It feeds her line past the tree, from its own store, and books the debt." if owed else
+                    needs[last]),
             "mend": {"pts": [[i, round(max(0.0, lacks[worst] + self.rate_of(worst, g) * i), 3)] for i in range(0, 21, 4)], "now": 0},
             "fruits": [round(fr * (0.6 + 0.4 * (1.0 if not o else 1.0 - 0.6 * d)), 2) for o, d in zip((list(occ) + [None] * 6)[:6], drips)],
             "red": {"angle": 0.0, "cells": [2 if tx >> i & 1 else 1 if drips[i] > 0 else 0 for i in range(6)]},
@@ -488,15 +625,15 @@ class Orchard(Kind):
         return P.Done("The fruit over her goes red, and the red comes down the line.")
 
     def do_pour(self, H, hive, dev, slot, arg, by, conn):
-        inv = H.s.player.inv
-        key = next(iter(sorted(P._food_keys(H.s.player))), None)
-        if key is None:
-            return "You carry no food."
-        inv.remove(key, 1)
-        dev.setdefault("proc", {})["fr"] = min(FRUIT, self.fruit(dev) + 0.5)     # (the tile shows it at the next beat)
+        have = foods(H.s.player)
+        if not have:
+            return NO_FOOD
+        _, name, key, gel = have[0]
+        H.s.player.inv.remove(key, 1)
+        self.part(dev, "proc")["fr"] = min(FRUIT, self.fruit(dev) + gel)     # (the tile shows it at the next beat)
         H.s.push_inventory(conn)
         H.devices.log(dev, "poured")
-        return P.Done("The root takes it. A swell starts up the trunk.")
+        return P.Done("The root takes it: %s. A swell starts up the trunk." % name.lower())
 
     def do_close(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev, slot).update(shut=True, seal_t=round(H.now(), 1))
@@ -507,7 +644,7 @@ class Orchard(Kind):
     # =============================================================================================== the mind's hooks
     def scores(self, c, d, cm, now):
         """Her modes.  The better she mends the more she has to lose by it: the strong-willed pull the line to stay ill."""
-        lack = max(c["plasma"], c["hb"], c["plt"])
+        lack = max(c["plasma"], c["hb"], c["plt"], f_(cm.get("orchard_lack")))      # (her body's part: feel, a moment ago)
         mended = clamp(1.0 - lack / 0.3)
         beside = [f for f in c["fel"] if f[1] <= 3.0]
         return {"rest": 0.42 + 0.35 * lack + 0.2 * c["tired"] + 0.2 * c["calm"] - 0.35 * c["F"] - 0.3 * c["Ag"],
@@ -519,8 +656,8 @@ class Orchard(Kind):
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """Fed, warm, and afraid of what it is for."""
-        w = n.d.get(WHERE)
-        lack = max(c["plasma"], c["hb"], c["plt"])
+        w = n.d.get("hollow_where")
+        lack = cm["orchard_lack"] = lack_of(n.d.get("med") or {}, n.body)[0]
         if lack > 0.2:
             n.mind.approach("contentment", 0.2, 0.01, None, "warmth and food, after what they took", w, now)
         elif c["held_d"] > GH:
@@ -528,7 +665,9 @@ class Orchard(Kind):
 
     def body_text(self, n, now):
         med = n.d.get("med") or {}
-        lack = max(f_(med.get(k)) for k in WHOLE)
+        lack, what = lack_of(med, n.body)
+        if lack > 0.12 and what in OF_BODY:
+            return OF_BODY[what]
         if lack > 0.3:
             return "You are light-headed and heavy at once; the line in your left forearm is warm, and each drop seems to matter."
         if lack > 0.12:
@@ -549,20 +688,19 @@ class Orchard(Kind):
                     W.meter("drip", "Drip, this stay", src="fn:ml", lo=0, hi=1.5, unit="L", dec=2, scope="slot",
                             marks=[(1.5, "her cap", 1)], tip="A litre and a half a stay. Past it the line is only kept open."),
                     W.wave("drops", "The drops", src="fn:drops", shape="breath", scope="slot"),
-                    W.readout("flow", "Through the line", scope="slot", rows=[("rate", "ml an hour", "fn:rate"), ("share", "Of the hive's setting", "fn:share")]),
+                    W.readout("flow", "Through the line", scope="slot", rows=[("lineis", "The line", "fn:lineis"), ("rate", "ml an hour", "fn:rate"), ("share", "Of the hive's setting", "fn:share")]),
                     W.meter("pull", "How hard she pulls at it", src="fn:pull", lo=0, hi=1, scope="slot", marks=[(0.5, "it seals", 1)],
-                            tip="She cannot tear it. It seals, and half of it stops."),
-                    W.bones("arm", "Left forearm", ["l_forearm"], src="fn:arm", scope="slot")]),
+                            tip="She cannot tear it. It seals, and half of it stops.")]),
                 W.section("lack", "What she lacks", [
                     W.bars("needs", "Her needs", items=[("hunger", "Hunger", "fn:hunger"), ("thirst", "Thirst", "fn:thirst"),
-                                                        ("plasma", "Plasma", "fn:plasma"), ("hb", "Red cells", "fn:hb"),
-                                                        ("plt", "Clotting", "fn:plt")], scope="slot"),
+                                                        ("plasma", "Plasma", "fn:plasma"), ("hb", "Red", "fn:hb"),
+                                                        ("plt", "Clot", "fn:plt")], scope="slot"),
                     W.curve("mend", "Her worst lack, from now", src="fn:mend", xhi=20, yhi=0.6, xunit="h", scope="slot",
                             marks=[(0.1, "whole enough", 1)])]),
                 W.section("again", "Whole enough for", [
                     W.readout("uses", "What the hive will use again", scope="slot",
                               rows=[("for_blood", "Her blood", "fn:for_blood"), ("for_plasma", "Her plasma", "fn:for_plasma"),
-                                    ("for_silk", "Her clotting", "fn:for_silk"), ("whole", "All of her", "fn:whole")],
+                                    ("for_silk", "Her clotting", "fn:for_silk"), ("for_work", "Her strength", "fn:for_work"), ("whole", "All of her", "fn:whole")],
                               tip="This is what the care is for.")]),
                 W.section("unit", "Blood returned", [
                     W.readout("type", "Her type", scope="slot", rows=[("type", "Tasted", "fn:type"), ("fit", "Safe for her", "fn:fit"),
@@ -579,7 +717,7 @@ class Orchard(Kind):
                        edges=[{"id": "g", "a": "gel", "b": "trunk", "res": "sap"}, {"id": "s", "a": "salt", "b": "trunk", "res": "calm"},
                               {"id": "w", "a": "water", "b": "trunk", "res": "water"}, {"id": "h", "a": "haem", "b": "fruit", "res": "haem"},
                               {"id": "up", "a": "trunk", "b": "fruit", "res": "sap"}, {"id": "dn", "a": "fruit", "b": "arm", "res": "sap"}]),
-                W.lamp("trunk", "The trunk", {"swallow": ("Swallowing", 0), "still": ("Still", 0), "dry": ("Nothing climbs", 2)}, src="fn:trunk"),
+                W.lamp("trunk", "The trunk", {"swallow": ("Swallowing", 0), "still": ("Still", 0), "dry": ("Nothing climbs: fed past it", 2)}, src="fn:trunk"),
                 W.bars("fruit", "What the fruit is made of", items=[("gel", "Gel", "fn:gelh"), ("salt", "Salt", "fn:salth"), ("water", "Water", "fn:waterh")]),
                 W.series("fruits", "The six fruits", n=6, src="fn:fruits"),
                 W.ring("red", "Round the crown", n=6, src="fn:red", tip="Lit: dripping. Red: blood going back."),
@@ -598,14 +736,14 @@ class Orchard(Kind):
                                  None if c.v["spare"] else "The hive holds no spare gel.")),
             Verb("transfuse", "care", on="slot", label="Return fluids", hold=1.0, tip="One unit a stay, of a type that suits her.",
                  when=lambda c: c.v["nounit"] or (None if c.v["loss"] > LOSS_MIN else "She has lost no blood to speak of.")),
-            Verb("pour", "care", label="Pour food into the root", tip="Yours, not the hive's: the fruit fills for all six.",
-                 when=lambda c: "The fruit is full." if f_(c.v["st.fr"]) > 0.98 else None if P._food_keys(c.player) else "You carry no food."),
+            Verb("pour", "care", label="Pour food into the root", tip="The plainest food you carry. The fruit fills for all six by what is in it.",
+                 when=lambda c: "The fruit is full." if f_(c.v["st.fr"]) > 0.98 else None if foods(c.player) else NO_FOOD),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
             Verb("tap", "care", on="slot", label="Tap the couch", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
             Verb("close", "release", on="slot", label="Close the valve", when=lambda c: None if c.v["valve"] else "The valve is shut."),
             Verb("easeout", "release", on="slot", label="Ease the line out", hold=1.0,
                  when=lambda c: "Close the valve first." if c.v["valve"] else None if c.v["line"] else "The line is out."),
-            Verb("free", "release", on="slot", label="Open the cuffs", fx="free", alarm=Alarm(now=0.35, why="freed"),
+            Verb("free", "release", on="slot", label="Open the cuffs", fx="free",
                  when=lambda c: "Ease the line out first." if c.v["line"] else None),
             Verb("dripflask", "loot", label="Take a Drip Flask", effect="take:drip_flask:1", tip="Food and water, for someone too weak to eat.",
                  when=lambda c: None if spare(c.hive, gel=0.2, water=0.3) else "The rack is empty."),
