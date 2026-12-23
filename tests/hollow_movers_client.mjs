@@ -11,6 +11,8 @@ const THREE = await import('three');
 const MV = await import(JS + 'ways_movers.js'), ARM = await import(JS + 'ways_arms.js'), DV = await import(JS + 'devices.js'), DK = await import(JS + 'decks.js');
 const SI = await import(JS + 'standins.js'), PZ = await import(JS + 'poses_all.js'), CH = await import(JS + 'chores.js'), CD = await import(JS + 'conduits.js');
 const SC = await import(pathToFileURL(ROOT + '/tools/ways_scenes_movers.mjs').href);
+// (a frame's cost is the processor's time it takes, in ms: a busy machine's clock counts the others' work too)
+const worked = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 let bad = 0;
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) bad++; };
 const warned = [];
@@ -105,70 +107,76 @@ const fake = (kind, a = 0) => ({ kind, key: '0,0,0', ox: 0, oy: 0, oz: 0, cos: M
   console.log('note  no arm at any of the six rails (their models on this tree are stubs, or the port is walled in): ' + (none.join(' ') || 'none'));
   for (const k of ['loom', 'orrery', 'spinneret', 'palate']) check(!!ARM.planArm(RAILS.front[0], RAILS.front[1], fake(k), DV.kindDef(k), { do: 'both' }), 'the ' + k + ' has its arm');
   // where the server's own planner puts stations: every machine and rail of four hives it planned, as they stood in December
-  // [kind, arm, do, the rail's point in the model's frame, its way there]
+  // [kind, arm, do, the quarter it is turned by, the rail's point from the anchor cell, its way there, the seats as the hive
+  // laid them, their middle where there are several]
   const REAL = [
-  ['arbour', 'claw', 'both', [0.14, 7.29, -4], [-1, 0, 0]],
-  ['arbour', 'claw', 'both', [0.06, 7.29, -5], [-1, 0, 0]],
-  ['bellows', 'claw', 'load', [-4.11, 9.28, 3.84], [0.78, 0, 0.62]],
-  ['bellows', 'claw', 'load', [-5.77, 9.32, 4.21], [0.55, 0, 0.83]],
-  ['bloom', 'hook', 'both', [0.15, 6.4, 1.5], [-1, 0, 0]],
-  ['bloom', 'hook', 'both', [0.19, 6.3, -1.5], [-1, 0, 0]],
-  ['bloom', 'hook', 'both', [1.19, 6.3, -1.5], [-1, 0, 0]],
-  ['bloom', 'hook', 'both', [-1.5, 6.3, 0.17], [0, 0, -1]],
-  ['cradle', 'chute', 'load', [0.25, 2.35, -2.5], [-1, 0, 0]],
-  ['cradle', 'chute', 'load', [0.15, 2.35, -2.52], [-0.99, 0, 0.16]],
-  ['cradle', 'chute', 'load', [0.15, 2.35, -3.52], [-0.99, 0, 0.16]],
-  ['dynamo', 'claw', 'drop', [-5.5, 3, 2.11], [0, 0, 1]],
-  ['dynamo', 'claw', 'drop', [-4.5, 4, 2.14], [0, 0, 1]],
-  ['dynamo', 'claw', 'drop', [-4.5, 4, 1.14], [0, 0, 1]],
-  ['frame', 'claw', 'load', [-2.09, 8.94, -2.85], [-0.78, 0, 0.62]],
-  ['frame', 'claw', 'load', [-0.01, 8.9, -2.5], [-1, 0, 0.05]],
-  ['frame', 'claw', 'load', [0.14, 8.21, -2.5], [-0.88, 0, 0]],
-  ['frame', 'claw', 'load', [0, 6.7, -2.5], [-1, 0, 0]],
-  ['frame', 'claw', 'load', [-3.1, 8.94, -2.85], [-0.78, 0, 0.62]],
-  ['frame', 'claw', 'load', [-1.03, 8.9, -2.5], [-1, 0, 0.04]],
-  ['frame', 'claw', 'load', [-0.8, 7.71, -2.5], [-0.88, 0, 0]],
-  ['frame', 'claw', 'load', [-1.08, 6.7, -2.5], [-1, 0, 0]],
-  ['lexicon', 'claw', 'load', [-0.1, 6.5, -4.5], [-1, 0, 0]],
-  ['lexicon', 'claw', 'load', [-1.1, 6.5, -4.5], [-1, 0, 0]],
-  ['loom', 'claw', 'both', [-0.14, 6.5, 0.5], [1, 0, 0]],
-  ['loom', 'claw', 'both', [-0.14, 6.5, 1.5], [1, 0, 0]],
-  ['orchard', 'pump', 'drop', [-0.5, 7.29, 3.2], [0, 0, -1]],
-  ['orchard', 'pump', 'drop', [3.5, 7.29, 2.92], [0, 0, 1]],
-  ['orchard', 'pump', 'drop', [-4.5, 7.29, 3.08], [0, 0, -1]],
-  ['orchard', 'pump', 'drop', [2.5, 7.29, 2.92], [0, 0, 1]],
-  ['orchard', 'pump', 'drop', [-5.5, 7.29, 3.08], [0, 0, -1]],
-  ['orchard', 'pump', 'drop', [-0.65, 7.29, 6.5], [-1, 0, 0]],
-  ['orrery', 'pump', 'both', [0.34, 9.35, -4.5], [-1, 0, 0]],
-  ['orrery', 'pump', 'both', [1.37, 9.33, -4.67], [-0.89, 0, -0.45]],
-  ['orrery', 'pump', 'both', [0.91, 9.35, -4.5], [-1, 0, 0]],
-  ['orrery', 'pump', 'both', [2.37, 9.33, -4.67], [-0.89, 0, -0.45]],
-  ['skinvat', 'claw', 'drop', [-0.07, 6.5, -0.5], [-1, 0, 0]],
-  ['skinvat', 'claw', 'drop', [0.93, 6.5, -0.5], [-1, 0, 0]],
-  ['spinneret', 'hook', 'both', [-4.97, 9.3, -4.96], [-0.71, 0, 0.7]],
-  ['thorn', 'hook', 'load', [3.5, 6.4, -0.15], [0, 0, 1]],
-  ['thorn', 'hook', 'load', [-3.5, 6.3, 0.19], [0, 0, -1]],
-  ['thorn', 'hook', 'load', [3.5, 6.3, 0.84], [0, 0, 1]],
-  ['thorn', 'hook', 'load', [-3.5, 6.3, -0.81], [0, 0, -1]],
-  ['thorn', 'hook', 'load', [-6.5, 6.3, 0.18], [0, 0, -1]]];
+    ['arbour', 'claw', 'both', 0, [1.14, 7.35, -4], [-1, 0, 0], [[0, 0.062, 0, 0], [1, 0.062, -1, 1.5708]], [0.5, 0.062, -0.5]],
+    ['arbour', 'claw', 'both', 0, [1.06, 7.35, -5], [-1, 0, 0], [[0, 0.062, 0, 0], [1, 0.062, -1, 1.5708]], [0.5, 0.062, -0.5]],
+    ['arbour', 'claw', 'both', 1, [5, 7.35, 1.06], [0, 0, -1], [[0, 0.062, 0, -1.5708], [1, 0.062, 1, 0]], [0.5, 0.062, 0.5]],
+    ['bellows', 'claw', 'load', 2, [4.61, 9.28, -3.34], [-0.78, 0.09, -0.62], [[0, 0.062, 0, 3.1416]], 0],
+    ['bellows', 'claw', 'load', 2, [6.27, 9.32, -3.71], [-0.55, 0.06, -0.83], [[0, 0.062, 0, 3.1416]], 0],
+    ['bloom', 'hook', 'both', 1, [-1, 6.4, 0.65], [0, 0, -1], [[0, 0.062, 0, -1.5708]], 0],
+    ['bloom', 'hook', 'both', 1, [2, 6.3, 0.69], [0, 0, -1], [[0, 0.062, 0, -1.5708]], 0],
+    ['bloom', 'hook', 'both', 2, [-0.69, 6.3, 2], [1, 0, 0], [[0, 0.062, 0, 3.1416]], 0],
+    ['bloom', 'hook', 'both', 0, [-1, 6.3, 0.67], [0, 0, -1], [[0, 0.062, 0, 0]], 0],
+    ['cradle', 'chute', 'load', 2, [0.25, 2.35, 3], [1, 0, 0], [[0, -3.6, 0, 3.1416]], 0],
+    ['cradle', 'chute', 'load', 3, [-3, 2.35, 0.36], [0, 0, 1], [[0, -3.6, 0, 1.5708]], 0],
+    ['dynamo', 'claw', 'drop', 2, [6, 3, -1.61], [0, 0, -1], [[-1, -3, 0, 3.1416], [0, -3, 0, 3.1416], [1, -3, 0, 3.1416]], [0, -3, 0]],
+    ['dynamo', 'claw', 'drop', 2, [5, 4, -1.64], [0, 0, -1], [[-1, -3, 0, 3.1416], [0, -3, 0, 3.1416], [1, -3, 0, 3.1416]], [0, -3, 0]],
+    ['dynamo', 'claw', 'drop', 3, [1.64, 4, 5], [1, 0, 0], [[0, -3, -1, 1.5708], [0, -3, 0, 1.5708], [0, -3, 1, 1.5708]], [0, -3, 0]],
+    ['frame', 'claw', 'load', 3, [-2.35, 8.94, 2.59], [0.62, -0.07, 0.78], [[0, 0.062, 0, 1.5708]], 0],
+    ['frame', 'claw', 'load', 3, [-2, 8.9, 0.51], [0.05, -0.01, 1], [[0, 0.062, 0, 1.5708]], 0],
+    ['frame', 'claw', 'load', 3, [-2, 8.21, 0.36], [0, -0.47, 0.88], [[0, 0.062, 0, 1.5708]], 0],
+    ['frame', 'claw', 'load', 3, [-2, 6.7, 0.5], [0, -0.05, 1], [[0, 0.062, 0, 1.5708]], 0],
+    ['frame', 'claw', 'load', 0, [-2.6, 8.94, -2.35], [-0.78, -0.07, 0.62], [[0, 0.062, 0, 0]], 0],
+    ['frame', 'claw', 'load', 0, [-0.53, 8.9, -2], [-1, 0, 0.04], [[0, 0.062, 0, 0]], 0],
+    ['frame', 'claw', 'load', 0, [-0.3, 7.71, -2], [-0.88, -0.47, 0], [[0, 0.062, 0, 0]], 0],
+    ['frame', 'claw', 'load', 0, [-0.58, 6.7, -2], [-1, 0, 0], [[0, 0.062, 0, 0]], 0],
+    ['frame', 'claw', 'load', 3, [-2, 7.32, 0.46], [0, 0.47, 0.88], [[0, 0.062, 0, 1.5708]], 0],
+    ['galvanic', 'claw', 'both', 3, [-1, 6, 4.37], [0, 0, -1], [[0, 0.062, 0, 1.5708], [0, 0.062, 2, 1.5708], [0, 0.062, 4, 1.5708], [0, 0.062, 6, 1.5708], [0, 0.062, 8, 1.5708], [0, 0.062, 10, 1.5708], [0, 0.062, 12, 1.5708], [0, 0.062, 14, 1.5708]], [0, 0.062, 7]],
+    ['galvanic', 'claw', 'both', 3, [-1, 7, 4.56], [0, 0, 1], [[0, 0.062, 0, 1.5708], [0, 0.062, 2, 1.5708], [0, 0.062, 4, 1.5708], [0, 0.062, 6, 1.5708], [0, 0.062, 8, 1.5708], [0, 0.062, 10, 1.5708], [0, 0.062, 12, 1.5708], [0, 0.062, 14, 1.5708]], [0, 0.062, 7]],
+    ['galvanic', 'claw', 'both', 0, [-4.56, 7, -1], [-1, 0, 0], [[0, 0.062, 0, 0], [-2, 0.062, 0, 0], [-4, 0.062, 0, 0], [-6, 0.062, 0, 0], [-8, 0.062, 0, 0], [-10, 0.062, 0, 0], [-12, 0.062, 0, 0], [-14, 0.062, 0, 0]], [-7, 0.062, 0]],
+    ['lexicon', 'claw', 'load', 3, [-4, 6.5, 0.6], [0, 0, 1], [[0, 0.062, 0, 1.5708]], 0],
+    ['lexicon', 'claw', 'load', 0, [-0.6, 6.5, -4], [-1, 0, 0], [[0, 0.062, 0, 0]], 0],
+    ['loom', 'claw', 'both', 0, [0.36, 6.5, 1], [1, 0, 0], [[0, 0.625, 0, 0]], 0],
+    ['loom', 'claw', 'both', 1, [-1, 6.5, 0.36], [0, 0, 1], [[0, 0.625, 0, -1.5708]], 0],
+    ['orchard', 'pump', 'drop', 3, [1.7, 7.35, 0], [-1, 0, 0], [[0, 0.062, 0, 1.5708], [-2, 0.062, 2, 0], [-4, 0.062, 0, -1.5708], [-4, 0.062, -2, -1.5708], [-2, 0.062, -4, 3.1416], [0, 0.062, -2, 1.5708]], [-2, 0.062, -1]],
+    ['orchard', 'pump', 'drop', 3, [1.42, 7.35, -4], [1, 0, 0], [[0, 0.062, 0, 1.5708], [-2, 0.062, 2, 0], [-4, 0.062, 0, -1.5708], [-4, 0.062, -2, -1.5708], [-2, 0.062, -4, 3.1416], [0, 0.062, -2, 1.5708]], [-2, 0.062, -1]],
+    ['orchard', 'pump', 'drop', 3, [1.58, 7.35, 4], [-1, 0, 0], [[0, 0.062, 0, 1.5708], [-2, 0.062, 2, 0], [-4, 0.062, 0, -1.5708], [-4, 0.062, -2, -1.5708], [-2, 0.062, -4, 3.1416], [0, 0.062, -2, 1.5708]], [-2, 0.062, -1]],
+    ['orchard', 'pump', 'drop', 0, [4, 7.35, 1.42], [0, 0, 1], [[0, 0.062, 0, 0], [-2, 0.062, -2, -1.5708], [0, 0.062, -4, 3.1416], [2, 0.062, -4, 3.1416], [4, 0.062, -2, 1.5708], [2, 0.062, 0, 0]], [1, 0.062, -2]],
+    ['orchard', 'pump', 'drop', 0, [-4, 7.35, 1.58], [0, 0, -1], [[0, 0.062, 0, 0], [-2, 0.062, -2, -1.5708], [0, 0.062, -4, 3.1416], [2, 0.062, -4, 3.1416], [4, 0.062, -2, 1.5708], [2, 0.062, 0, 0]], [1, 0.062, -2]],
+    ['orchard', 'pump', 'drop', 3, [5, 7.35, 0.15], [0, 0, 1], [[0, 0.062, 0, 1.5708], [-2, 0.062, 2, 0], [-4, 0.062, 0, -1.5708], [-4, 0.062, -2, -1.5708], [-2, 0.062, -4, 3.1416], [0, 0.062, -2, 1.5708]], [-2, 0.062, -1]],
+    ['orrery', 'pump', 'both', 1, [5, 9.35, 0.84], [0, 0, -1], [[0, 0.062, 0, -1.5708]], 0],
+    ['orrery', 'pump', 'both', 1, [5, 9.35, 0.41], [0, 0, -1], [[0, 0.062, 0, -1.5708]], 0],
+    ['orrery', 'pump', 'both', 1, [5.17, 9.33, 1.87], [0.45, -0.05, -0.89], [[0, 0.062, 0, -1.5708]], 0],
+    ['orrery', 'pump', 'both', 2, [-0.41, 9.35, 5], [1, 0, 0], [[0, 0.062, 0, 3.1416]], 0],
+    ['orrery', 'pump', 'both', 2, [-1.87, 9.33, 5.17], [0.89, -0.05, 0.45], [[0, 0.062, 0, 3.1416]], 0],
+    ['skinvat', 'claw', 'drop', 1, [1, 6.5, 0.43], [0, 0, -1], [[0, 0.062, 0, -1.5708]], 0],
+    ['skinvat', 'claw', 'drop', 2, [-0.43, 6.5, 1], [1, 0, 0], [[0, 0.062, 0, 3.1416]], 0],
+    ['spinneret', 'hook', 'both', 2, [5.47, 9.3, 5.46], [0.71, -0.08, -0.7], [[0, 0.062, 0, 3.1416]], 0],
+    ['thorn', 'hook', 'load', 2, [-3, 6.4, 0.65], [0, 0, -1], [[0, 0.062, 0, 3.1416]], 0],
+    ['thorn', 'hook', 'load', 0, [4, 6.3, 0.34], [0, 0, 1], [[0, 0.062, 0, 0]], 0],
+    ['thorn', 'hook', 'load', 2, [4, 6.3, 0.31], [0, 0, 1], [[0, 0.062, 0, 3.1416]], 0],
+    ['thorn', 'hook', 'load', 1, [-0.34, 6.3, 4], [-1, 0, 0], [[0, 0.062, 0, -1.5708]], 0],
+    ['thorn', 'hook', 'load', 3, [-0.31, 6.3, 4], [-1, 0, 0], [[0, 0.062, 0, 1.5708]], 0],
+    ['thorn', 'hook', 'load', 2, [7, 6.3, 0.32], [0, 0, 1], [[0, 0.062, 0, 3.1416]], 0],
+  ];
+  // (a machine as the device manager keeps it: devices.js, its own origin and layout)
+  const stood = ([kind, , , f, , , sc, ax]) => {
+    const K = DV.kindDef(kind), a = -f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), o = (ax && K.origin) || [0, 0, 0], m = ax || [0, 0, 0], dev = fake(kind, a);
+    Object.assign(dev, { f, g: ax ? { sc, ax } : { sc }, slots: sc.length, ox: 0.5 + m[0] - (o[0] * c + o[2] * s), oy: m[1] - o[1], oz: 0.5 + m[2] - (-o[0] * s + o[2] * c), pick: K.pick });
+    if (typeof K.layoutOf === 'function') { const L = K.layoutOf(dev, (q) => { const x = 0.5 + q[0] - dev.ox, z = 0.5 + q[2] - dev.oz; return [x * c - z * s, q[1] - dev.oy, x * s + z * c]; }); if (L && L.pick) dev.pick = L.pick; }
+    return dev;
+  };
   const less = [], hit = [], slow = []; let n = 0, most = 0;
-  for (const [kind, a, d, p, t] of REAL) {
-    const K = DV.kindDef(kind), dev = fake(kind); if (!K) continue;
-    const arm = ARM.planArm(p, t, dev, K, { a, do: d, seed: 7 });
+  for (const row of REAL) {
+    const [kind, a, d, , p, t] = row, K = DV.kindDef(kind); if (!K) continue;
+    const dev = stood(row), arm = ARM.planArm(p, t, dev, K, { a, do: d, seed: 7 });
     if (Object.prototype.hasOwnProperty.call(ARM.NONE, kind) && !ARM.OUT[kind] && !ARM.IN[kind]) { if (arm) less.push(kind + ' has one'); continue; }
     if (!arm) { less.push(kind + ' ' + p); continue; }
     n++;
     if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push(kind + ' ' + p);
     most = Math.max(most, arm.meetOut); if (arm.meetOut > 5) slow.push(kind + ' ' + arm.meetOut.toFixed(1));
-  }
-  // (the string of eight combs lies as its hive laid it: its own middle, its own way round)
-  for (const g of [{ pos: [2046, 36, 2987], f: 3, ax: [0, 0.062, 7], p: [2045, 42, 2991.5], t: [0, 0, -1] }, { pos: [2024, 36, 3054], f: 0, ax: [-7, 0.062, 0], p: [2019.5, 43, 3053], t: [-1, 0, 0] }]) {
-    const K = DV.kindDef('galvanic'), a = -g.f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), o = K.origin || [0, 0, 0], dev = fake('galvanic', a);
-    Object.assign(dev, { pos: g.pos, f: g.f, ox: g.pos[0] + 0.5 + g.ax[0] - (o[0] * c + o[2] * s), oy: g.pos[1] + g.ax[1] - o[1], oz: g.pos[2] + 0.5 + g.ax[2] - (-o[0] * s + o[2] * c) });
-    dev.g = { ax: g.ax, sc: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [g.ax[0] / 3.5 * i, 0.062, g.ax[2] / 3.5 * i, -a]) }; dev.slots = 8;
-    if (typeof K.layoutOf === 'function') { const L = K.layoutOf(dev, (q) => { const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[2] - dev.oz; return [x * c - z * s, dev.pos[1] + q[1] - dev.oy, x * s + z * c]; }); dev.pick = (L && L.pick) || K.pick; }
-    const arm = ARM.planArm(g.p, g.t, dev, K, { a: 'claw', do: 'both', seed: 7 });
-    if (!arm) less.push('galvanic ' + g.pos); else { n++; if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push('galvanic'); }
   }
   check(!less.length && n > 40, `${n} stations as the server plans them, rails up to 9 m over the floor: each has its arm ${less.join('; ')}`);
   check(!hit.length && !slow.length, `none of them enters anybody's space, none needs longer than ${most.toFixed(1)} s from its first reach to the slot ${hit.concat(slow).join('; ')}`);
@@ -287,7 +295,7 @@ const stand = (o = {}) => {
   check(w2 <= 60000, `triangles with arms, a belt, small throats and pumps: ${Math.round(w2)} of 60 000`);
   T2.M.dispose();
   T.cam.position.set(20, T.S.floor + 3, 14); T.step(600);
-  const ms = []; for (let i = 0; i < 900; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); } ms.sort((a, b) => a - b);
+  const ms = []; for (let i = 0; i < 900; i++) { const a = worked(); T.M.update(1 / 60, T.cam); ms.push(worked() - a); } ms.sort((a, b) => a - b);
   check(ms[855] < 0.5 * (+process.env.SLOW || 1), `script a frame: median ${ms[450].toFixed(3)} ms, 95th percentile ${ms[855].toFixed(3)} ms (budget 0.5)`);
   if (globalThis.gc) {
     // (what a frame makes, it makes in every window; the engine's own compiling falls into some: the lower quarter tells)
@@ -342,7 +350,7 @@ const stand = (o = {}) => {
 }
 {
   // a hall as full as the largest hive has one: fifteen arms at one line
-  const T = stand(), kinds = ['orrery', 'loom', 'spinneret', 'palate', 'orrery', 'frame', 'bellows', 'orrery', 'loom', 'frame', 'orrery', 'palate', 'loom', 'orrery', 'loom'], rail = T.S.plan.ways[0], y = T.S.floor;
+  const T = stand(), kinds = ['orrery', 'loom', 'spinneret', 'palate', 'orrery', 'frame', 'lexicon', 'orrery', 'loom', 'frame', 'orrery', 'palate', 'loom', 'orrery', 'loom'], rail = T.S.plan.ways[0], y = T.S.floor;
   T.hub.devices.devs.clear(); rail.pts = [[2, y + 9.3, 2.5, 1.5], [80, y + 9.3, 2.5, 1.5], [80, y + 9.3, 8.4, 1.5], [2, y + 9.3, 8.4, 1.5]]; rail.st = [];
   const path = MV.fillet(rail.pts, true), Q = new Float64Array(8);
   kinds.forEach((kind, i) => {
@@ -354,7 +362,7 @@ const stand = (o = {}) => {
   T.M.onMsg(Object.assign({}, T.S.plan, { ways: [rail].concat(T.S.plan.ways.filter((w) => /belt|post/.test(w.id))) })); T.M.onMsg(T.S.live); T.M.buildNow(); T.step(300);
   const H = T.M.hives.get('g1'); let tris = 0, draws = 0; const ms = [];
   for (const [p, q] of [[[4, y + 3, 3], [60, y + 5, 11]], [[40, y + 3, 1], [40, y + 5, 11]], [[78, y + 6, 5], [20, y + 5, 11]], [[40, y + 2, 8], [70, y + 6, 11]]]) {
-    T.cam.position.set(...p); T.cam.lookAt(...q); T.step(60); for (let i = 0; i < 300; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); }
+    T.cam.position.set(...p); T.cam.lookAt(...q); T.step(60); for (let i = 0; i < 300; i++) { const a = worked(); T.M.update(1 / 60, T.cam); ms.push(worked() - a); }
     let n = 0, c = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const f = o.geometry.index.count / 3; c++; n += o.isInstancedMesh ? f * o.count : f; }); tris = Math.max(tris, n); draws = Math.max(draws, c);
   }
   ms.sort((a, b) => a - b); const have = H.arms.filter((x) => x.arm).length;
