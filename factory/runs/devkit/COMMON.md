@@ -30,3 +30,5 @@ true, and where they differ you write down what is true and that they differ.
   chores, `fp/wp23`; WP-28: recovery and the floor ladder, `wip/wp28-b2` (never `wp28`); WP-31: the stubs, `fp/wp31s`, and the per-kind runner, `fp/wp31r`). Where your section depends
   on one of them, look at its branch (`git show fp/<id>:<path>`) and its `runs/<id>/interface.md` / `notes.md`, describe what is settled, and end the section with
   "What is still moving" naming the file to re-check.
+* **`demo/client/run.py`, runs between 10:51 and 11:50 UTC on Dec 23**: its lines "without power (pw 0) ..." and "switched off ..." were wrong for kinds that keep `uI` constant and drive the colours of their
+  instances ("shines on: dv.uI 1.00 of 1.00"): do not act on them, run it again. Its other lines, and these two since 11:50, stand.

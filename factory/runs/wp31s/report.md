@@ -42,7 +42,30 @@ branch has beyond that is the commit 0e089b1, the merge 6bd8af0 and whatever sta
 | 0e089b1 | WP-31: the registry suite true with live kinds; the second generator's time as a share |
 | 6bd8af0 | Merge factory-next (edca05b) |
 
-RUNS_TABLE
+## Acceptance (plan, WP-31), on 6bd8af0 - the branch with factory-next edca05b in it - unless the row says otherwise
+
+Every run through `hrun`; logs `runs/wp31s/logs/<log>_*.log`.
+
+| suite | result | log | numbers |
+|---|---|---|---|
+| test_hollow_registry.py | PENDING_REG | | R-1 to R-12 over 47, ids 485-518 in order, stub consistency, R-9, the item check (13 items, each with a drawn sprite; `hush_resin` has no effect on anybody) |
+| test_hive_gen.py | rc 0, 418 s | 112309_8108 | the v1 generator, no factory kind in a v1 hive |
+| test_hive_v1_pin.py | PENDING_PIN | | v1's plans byte for byte |
+| test_hive_gen2.py | rc 0, 1195 s | 112309_8142 | 30 plans; all 33 kinds planned in every size and doctrine, none of them built (`reserved`); a build 27 to 51 fixed works, bound 88 |
+| test_hollow_devices.py | rc 0, 20 s | 112309_8110 | 47 kinds, stubs build |
+| test_hud.py | **rc 1**, 466 s | 112309_8152 | its Node half, the acceptance point ("every texture has a painter"), is green; its browser half fails as it did long before this package (Findings) |
+| test_hollow_factory_client.py | rc 0, 83 s | 112309_8119 | a stub only for a kind that is not live; 188 devices |
+| test_hollow_people.py | PENDING_PEOPLE | | G9 over 47 |
+| test_hollow_kind.py --all | PENDING_KIND | | the v1 kinds in the generic suite |
+| test_hollow_words.py | PENDING_WORDS | | |
+
+Two bounds of mine were red under this machine's load before I changed how they are taken, and I did not raise them: the registry
+suite's own time and the second generator's build are judged as multiples of a fixed piece of work done in the same run.  The
+build's 88 is LAYOUT 21.2's 1.5 s divided by what that work takes on an idle machine.  In plain processor seconds 8 of the 15
+printed builds of the green run above took 1.5 s or more (1.10 to 2.11).
+
+Short pieces (single sections, `hollow_docs.py --check`, the registry suite while I was writing it) I also ran directly, outside
+`hrun`, when the light lane's queue was long; none of the results in the table is from such a run.
 
 ## On the builders' own rows (scratch only)
 

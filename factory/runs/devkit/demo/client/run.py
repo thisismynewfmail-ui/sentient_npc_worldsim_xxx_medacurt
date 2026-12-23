@@ -2,11 +2,11 @@
 
     python3 -B run.py                                   the demo kind on the integration preview
     python3 -B run.py --kind lung --tree <worktree>     your kind in your worktree (its module listed in its aggregator)
-    python3 -B run.py --suite [--kind ...]              the whole tests/test_hollow_factory_client.py with the kind's budget in its table
+    python3 -B run.py --suite                           the whole tests/test_hollow_factory_client.py with the demo in it (your kind: the suite's own --kind)
 
-Every number that suite enforces, measured for ONE kind against its declared budget and its class (the suite itself judges measured
-draws, triangles, vertices, far share and frame() only for the kinds its BUDGETS table lists: the 14 of today), and which bytes a
-frame are YOURS: V8's heap profiler over the suite's own scene with every kind in it, summed over kind_<key>.js.
+What tests/test_hollow_factory_client.py --kind <key> judges of a kind (its draws, triangles, vertices, far share, bytes, frame() against its declared
+budget and class), and what no suite does: demo.st2, its busiest state; a tile without `on`; no power, switched off; currents that race; the sound's names;
+and which bytes a frame are YOURS, by function and line (V8's heap profiler over the suite's own scene, summed over kind_<key>.js).
 """
 import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 
@@ -100,19 +100,23 @@ def suite(tree, tmp, kind, only_heap):
     if not os.path.exists(os.path.join(tmp, "web")):
         copy_web(tree, os.path.join(tmp, "web"), kind)
     T.ROOT = tmp
+    sys.argv = sys.argv[:1]                                                                            # (the suite reads --kind there itself, and knows no "demo")
     if kind == "demo":
         T.NEW_KINDS.append(("demo", "stool", "fold", "standard", 1))
+        getattr(T, "NEW", set()).add("demo")
     if not only_heap:
         return T
+    getattr(T, "KEYS", []).append(kind)                                                                # (this kind alone in the scene; a suite older than 06dd860: every kind)
     js = swap(T.RUN_JS, "\n  while (fr < 600) measure(true, wins);", PROF.replace("KEY", kind))
     js = swap(js, "gc: !!globalThis.gc, builtAll", "own: globalThis.__own, gc: !!globalThis.gc, builtAll")
     js = swap(js, "const stA = devs.map((d) => d.st)",                                                 # (its busiest state, from the warm-up on)
               "const stA = devs.map((d) => (d.kind === '%s' && d.K.demo.st2 ? Object.assign({}, d.st, d.K.demo.st2) : d.st))" % kind)
     T.RUN_JS = "import * as INSP from 'node:inspector';\n" + js
-    six = "for (let r = 0; r < 6; r++)" in js                                                          # (an older suite takes the mean, which reads high on a busy machine)
+    how = ("the middle of 600 frames" if "yardMs" in js else "the fastest of six rounds of 100 frames" if "for (let r = 0; r < 6; r++)" in js else
+           "the mean over 600 frames") + ("" if "yardMs" in js else "; merge factory-next: its suite measures this better")
     real, got = subprocess.Popen, {}
     T.subprocess.Popen = lambda cmd, **kw: real(cmd if cmd[-1] == "heap" else ["echo", "{}"], **(kw if cmd[-1] == "heap" else {k: v for k, v in kw.items() if k != "cwd"}))
-    T.judge = lambda res: got.update(res.get("heap") or {}, how="the fastest of six rounds of 100 frames" if six else "the mean over 600 frames: this tree's suite is older than 8d585cc")
+    T.judge = lambda res: got.update(res.get("heap") or {}, how=how, bound=getattr(T, "HEAP_KIND", None))
     keep = sys.stdout
     sys.stdout = open(os.devnull, "w")
     try:
@@ -200,9 +204,13 @@ def judge(a, heap, kind):
     h, own = heap["alloc"], heap["alloc"].get("own") or {}
     if say("sum" in own, "its own bytes were sampled"):
         say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene, in demo.st2 (0) %s" % (kind, own["sum"], own["by"]))
-    say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
-    ms = heap["frameMs"].get(kind)
-    say(ms is not None and ms <= 0.05, "frame() %s ms a device, %s (0.05)" % (ms, heap["how"]))
+    if heap["bound"]:
+        per = (heap.get("heapKind") or {}).get(kind)
+        say(per is not None and per <= heap["bound"], "the suite's own measure: %s bytes a frame for a device of this kind (%d)" % (per, heap["bound"]))
+    else:
+        say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
+    ms, yard = heap["frameMs"].get(kind), max(0.05, heap.get("yardMs") or 0)
+    say(ms is not None and ms <= yard, "frame() %s ms a device, %s (0.05%s)" % (ms, heap["how"], "" if yard == 0.05 else "; a fixed piece of work of 0.05 ms takes %.3f on this machine now" % yard))
 
 
 if __name__ == "__main__":
@@ -218,7 +226,7 @@ if __name__ == "__main__":
         try:
             T = suite(tree, tmp, o.kind, False)
             src = open(os.path.join(tmp, "web", "js", "hollow", "kind_%s.js" % o.kind), encoding="utf-8").read() if o.kind not in T.BUDGETS else ""
-            if src:
+            if src and not hasattr(T, "NEW"):                          # (a suite older than 06dd860 knows the budgets of the old kinds alone)
                 tier = re.search(r"\btier: '(\w+)'", src).group(1)
                 b = re.search(r"\bbudget: \{ draws: (\d+), drawsFar: (\d+), tris: (\d+)", src)
                 T.TIER[o.kind] = tier

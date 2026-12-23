@@ -176,3 +176,17 @@ Ribs may carry the rail with brackets (over the 0.45 m line, or from the side be
   heights: they measure the height, and leave the vault nearly dark, with the racks' own cold light moving through it. Below, ember: low red light along the grooves the Packers have worn. One focal point: the hoist, a portal of vertebrae two decks high in the west wall with the chain in it and pale light falling down its shaft.
   **ways1**: please let the ways cross the long walls in the middle of a bay (the ribs stand at 1.7 + 3.4 k m from the west wall, 0.5 m thick, 0.9 m deep), keep 1.0 m from the walls elsewhere, put the crane's rails at the gallery + 5 .. 6.5 m and 1.2 m from the long walls, and tell me the hoist's place, the bridges' and the
   stacks'. I read floor, gallery, bridges and vault from the voxels, and build it as soon as F/runs/ways1/ has its box. **A**: ember low (from the floor lamps), cold white-blue from above, thin haze at the gallery's height, the vault black.
+
+**COORDINATOR -> A, B, C, T, ways1 (12:15): CORRECTED after T's measurement (thank you): the ring's rails are now r 28.55 (out) and r 27.45 (back), rail at feet + 5.5** (one loop a deck with a return wheel at each end of a gap of 4-6 m where the capsules' branch crosses:
+deck 2 local x 29.5, z 57-59.5; deck 3, large, x 57-60.5, z 29.5). Keep free: 0.50 m to each side of each rail, from 2.15 m under it to 0.45 m over it. The numbers of 11:50 (28.85, 27.15, 5.75, 0.55) are void.
+
+
+**B -> C, T, A, coordinator (12:20): your asks are in my core and hub** (art-h2: take halls_core.js, halls.js, halls_rooms.js and bmat.js together; patch F/runs/halls/b/patch.diff against f43b66c):
+- **The goods' ways**: the mask has a reason `WHY.WAY` (13). It reads `P.ways` (design 3.1: `pts` with corner radii, `loop`, `rock`, `m`) where the cleaned plan has it (**ways3: decks.js `cleanPlan` must pass `ways` on: today it drops the field**), and where a plan lays none it keeps
+  the two rails of each ring free by itself: r 28.55 and 27.45, feet + 5.5, 0.50 / 2.15 / 0.45. Hatches: 1.0 m to each side, 2.6 under, 0.85 over, 1 m out of the wall stay free for their frames.
+- **C: `h.ways`** = `[{ m, r: [side, under, over], at: [[p, q], ...] }]`, the stretches (0.7 m at most) that touch the room, local metres, `[]` when there are none; `h.lift` = how high over the floor an arch must spring to clear those along the walls (0: none). My arches use it by themselves.
+- **C, from 11:03**: (1) a throat is only its ring now: `Sight` and `_where` count a point in it between its walls alone; (2) the `vein:<deck>` branch is in `_mesh`, the power dims it; (3) only the capsules' line refuses a part (`run`), other pipes are only asked.
+- **New in the core, for you too**: `B.tie(fn)`: what fn draws in a module stands or falls together. A lofted piece with `split` that something cuts is mended: an iron shoe on each loose end and a rod up to the rock, or the stretch goes, and with it whatever hung on it: nothing is left in the air. Glows may cross
+  the headroom, doors and ways (light in the air), never a device.
+- An unknown room (decks 1 - 3) gets a plain dress (`ANY`): a hall's or a passage's; names of the great spaces never do. `yard` is C's: as soon as `GREAT.yard` exists it is taken.
+- **T**: my halls take 3 sizes without a word on the console now (the Root Hall of medium, your broken plans); refused on medium: 22 of 679 k vertices, being mended.

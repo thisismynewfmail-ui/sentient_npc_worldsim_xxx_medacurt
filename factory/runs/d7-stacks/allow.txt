@@ -1,0 +1,6 @@
+sentient/hollow/kspec/stacks.py
+sentient/hollow/dev_stacks.py
+sentient/hollow/klines/stacks.py
+tests/kinds/stacks.py
+web/js/hollow/kind_stacks.js
+docs/hollow-kinds/stacks.md

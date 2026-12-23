@@ -76,7 +76,8 @@ freely, nothing the player walks on changes, no light changes, and a rack that h
 the way says. Everything outside `rock` runs in cells that are air.
 
 Rules the placer proves for every size x doctrine (test_hollow_ways.py):
-* **Clearance**: the swept volume of a `rack` way (0.55 m each side of the rail's line, from 2.15 m under it to 0.45 m over
+* **The rack's size** (v1.1, 12:15): 0.80 m across the rail, 1.0 m along it, 1.65 m high, hung 0.4 m under it.
+* **Clearance**: the swept volume of a `rack` way (0.50 m each side of the rail's line, from 2.15 m under it to 0.45 m over
   it; `rope` 0.4 / 1.6; raised `belt` 0.45 / 0.5) touches no solid cell outside `rock`, no device's `fp` nor its body above it
   (the kind's hull; take the greater of the row's `fp` and the table HULL in the halls' mask), no tube of `plan["tubes"]`
   (radius + 0.1; the trachea with the car's 0.95), no plaque and no door leaf.
@@ -156,9 +157,14 @@ over what the hive runs it at. The alarm door is `alarm.raise_alarm`; creative m
 
 Feet: deck 1 -14, deck 2 -25, deck 3 -36. The ring is an annulus r 26..30 round (30, 30), 5 high at its walls, 7 in its middle.
 
-**Decks 2 and 3, the ring**: two rack ways each, `out` r 28.85 clockwise and `back` r 27.15 the other way, rail at feet + 5.75
-(vault 6.3 there; prove it), pitch 2.0: about 170 racks a deck streaming past each other over everybody's head. The spokes keep
-their mains and capsules; the ring is the racks'. A Packer lane r 28 on the floor.
+**Decks 2 and 3, the ring** (v1.1, 12:15, measured in the cells of three real hives by the halls team; it replaces r 28.85 / 27.15 at feet + 5.75, which
+stood in rock along most of the ring): **one long loop a deck**: out on r 28.55 (clockwise), round a return wheel, back on r 27.45, round a second return
+wheel; rail at feet + 5.5, the load's underside 3.35 m over the floor; free of rock from r 27.45 to 28.55 with 0.50 m each side. The gap between the two
+return wheels (4 to 6 m) lies where the capsules' branch crosses the ring at 3.65-5.45 m: deck 2 (medium, large) `branch_recovery` at local x 29.5, z 57-59.5;
+deck 3 (large) `branch_coil` at x 57-60.5, z 29.5; elsewhere at a stair tower. A return wheel is a toothed wheel of bone, r 0.55, in a claw of the vault: a sight
+of its own. The thin mains that cross the ring (speaking tube, deck 2, 271 degrees; conduit, deck 3, 353-355; water, deck 3, 156-158) go over it through the
+rock (feet + 6.7 and higher: the one change to `tubes.py` this package may make; its suite moves with it) or pass in the gap. Pitch 2.0: about 170 racks a deck,
+two streams passing each other over everybody's head. The spokes keep their mains and capsules; the ring is the racks'. A Packer lane r 28 on the floor.
 **Deck 2**: `sanguine` loop (over the frames' lane and the belt, clear of the orrery catwalk's walkers; stations at every orrery,
 the frames' belt end, the spinnerets' door), a raised belt from the Mill Gallery (bobbins) through its wall, small throats along
 the west wall to the Heart; `recovery` loop, k 0.35, along the north side over the wing's door (gel, medicine, haem flasks in; empties

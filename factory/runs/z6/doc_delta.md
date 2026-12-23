@@ -1,6 +1,6 @@
 # WP-Z6 (fp/z6) - doc delta (plan 4.6), for the phase closer
 
-No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next edca05b) and the new
+No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next dd46038) and the new
 text. Entry 5 carries the table and the sketches of the sixteen layouts; both are printed from the code (out/z6/doc/make_delta.py
 asserts every old text and every seed in the table).
 
@@ -156,7 +156,8 @@ routing, logistics, growth and the plan message do not know that there are varia
 
 **The forms.** Deck 1's west wing half round (the racks south of its corridor, the pens north); the Keepers' Hall behind the
 Paddock; a small hive's one Shelf Ward gallery north of the Bell-Well; the Sanguine Hall's side halls behind the keepers'
-lane (either way round) or at its two ends; the Recovery Wing in bays under an arcade, one a tree; the Root Hall at the
+lane (either way round) or at its two ends, the Mending Hall then in the inner quadrant beside the hall's spoke, between the
+relay and the Long Throat; the Recovery Wing in bays under an arcade, one a tree; the Root Hall at the
 Warm Gallery's far end or through one of its long walls; the Crown's vault and Murmur alcoves changed over; a Coil Hall five
 cells narrower; the Loom Hall's, the Galley's and the Night Ward's pairs changed over; the Mill Hall, the gut annex and the
 quarters of deck 3 in other quarters of the inner ring; and one quarter of a Long Throat that winds: past a spoke it swings

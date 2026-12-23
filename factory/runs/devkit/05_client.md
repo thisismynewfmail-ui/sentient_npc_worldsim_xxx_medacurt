@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` edca05b (the 33 stubs; `kitc`'s service points, `layoutOf`, `also`, dark when broken): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` dd46038 (the 33 stubs; `kitc`'s service points, `layoutOf`, `also`, dark when broken, suites with `--kind`): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -13,7 +13,6 @@ Metres, radians, seconds; colours linear. Her pose, the art direction, the pictu
 
     cd $DK/demo/client && $F/plan/bin/hrun devkit light 300 run.py                                          # the demo on the preview: ALL OK, 19-45 s on a busy machine
     cd $W && $F/plan/bin/hrun <your id> light 300 $DK/demo/client/run.py --kind <key> --tree $W             # yours
-    ... run.py --suite --kind <key> --tree $W                                                               # the whole client suite with YOUR budget in its table (45-75 s)
 
 What it proves of the demo (run): 9 draws near alone and 6 of its own in a batch, 13,854 triangles (declared 14,000); far 4 / 2 draws, 3,576 triangles (26 %); 8,879 static vertices, far 2,530; biggest light step .200; 0 THREE objects,
 0 typed arrays, **0 bytes a frame of its own** in the suite's scene, in its busiest state; still and dark at `pw` 0 and when switched off; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/pictures/demo_client.jpg`.
@@ -151,7 +150,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | static vertices near / far | 32,000 / 6,000 | 20,000 / 6,000 | 20,000 / 6,000 | 20,000 / 6,000 |
 | radii: build, full (L0 ends), any (L1 ends), free, beacons end, crowd | 96 60 110 120 180 28 | 64 48 72 80 120 28 | 64 40 72 80 140 20 | 72 48 90 100 160 28 |
 
-A draw = one mesh on screen: each material of each part is one; an `_inst`, `_flex`, `_points` is one however many it holds. `D._drawStats(dev)` counts them. Tiers change with 2 m of hysteresis; in L2 only beacons, in L3 nothing. For the whole browser: ≤ 32 programs, ≤ 256 bytes of heap a frame (**all kinds together; 224 are used: yours must be 0**), `frame()` ≤ .05 ms a device.
+A draw = one mesh on screen: each material of each part is one; an `_inst`, `_flex`, `_points` is one however many it holds. `D._drawStats(dev)` counts them. Tiers change with 2 m of hysteresis; in L2 only beacons, in L3 nothing. For the whole browser: ≤ 32 programs, ≤ 64 bytes of heap a frame for a device of a kind (**yours must be 0**), `frame()` ≤ .05 ms a device.
 
 ### 2.4 The manager's helpers (`D.`) and `kinds_common.js`
 
@@ -245,7 +244,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | `fluid` | in glass; needs `aT aR` | `uLL uC0 uC1 uC2` from `FLUIDS` (`blood haem plasma ichor serum sap gel broth water slurry bloom silk lumen`, 4th number its `uI`), `uLevel` 0..1, `uSep uFlow .2` (**never eased: trap 0**) `uBub .5 uI uMode` (0 vessel, 1 bands, 2 cloudy) `uSeed uAlpha .78` |
 | `vein` | light travelling in a hose; lengths in the unit of its `aT`: metres on a conduit, 0..1 on a `_flex` cord | `uColor uI uSpeed .5` (**never eased: trap 0**; at most 2 `uSpacing`) `uSpacing 2.5 uWidth .3 uAmp uFront uFrontW uInner uTyped` (1: `CONDUITS` type by `aK`) |
 | `glyph` | signs | `uColor uI uScroll uCells 24 uTw .15 uSeed` + `setWord(dv, tokens)` |
-| `cryst`, `gland`, `tread`, `tex`, `pts` | gems; a glowing organ; a belt; the panes' atlas; points | `uColor uI` ... (bmat 1031-1050) |
+| `cryst`, `gland`, `tread`, `tex`, `pts` | gems; a glowing organ; a belt; the panes' atlas; points | `uColor uI` ... (bmat 1032-1051) |
 
 - **The light rule** (photosensitivity: absolute). Any `uI`, `uGlowI`, `uInner`, lamp: **at most .2 a frame**, through `glowStep(want - now)`; the suites fail at .25. `uTone`, `uSheen`: the hub's alone (.05 a frame). Pulses ≤ 2 Hz and ±22 %: `(.78 + .22 * Math.sin(dev.ph))`. No strobe, no flash, nothing that jumps because `st` jumped or `f.dt` was long.
 - **Looks** the player turns: light, pulse, haze, membrane, vein, sparks, hum, hue. They reach you through `glowK`, `pulseStep`, `_memb`, `dev.u.uGlowC`, `look.sparksK`, `k` of the sound. A colour or strength of your own that ignores them is a bug.
@@ -305,8 +304,8 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 | lock type | value | show |
 |---|---|---|
 | `match` | `[g0, g1, g2]`, each 0..5 | one sign: `setWord(dv, [g0*36 + g1*6 + g2])`, `uCells: 1`, on `S.g.quad` |
-| `order` | the toggles' numbers in the order to press | their signs one after another, .8 s each, then 1.6 s dark. The sign of toggle i is the panel's: `glyphWord('order:' + lockId + ':' + i)[0]` (panel_math), or `GLYPH_NUM0 + (i+1) % 6` for all when two are alike (widgets 1492). **`showClue` in the demo is this, proven** |
-| `timing` | `t0` in 0..2.4 s | a ring lit by `PM.timingGlow(rt, t0)`: a press is right while it is at most .73 bright, wrong from .75 up (run). `rt` = `D.game.entities.serverNow(performance.now() / 1000)`, the very clock the server judges by (`tick_n * .05`: entities.js 121, 188; `devices.py` 1563); `undefined` before the first snapshot; the suites' stand-in has no `serverNow`: `D.time` there |
+| `order` | the toggles' numbers in the order to press | their signs one after another, .8 s each, then 1.6 s dark. The sign of toggle i is the panel's: `glyphWord('order:' + lockId + ':' + i)[0]` (panel_math), or `GLYPH_NUM0 + (i+1) % 6` for all when two are alike (widgets 1504). **`showClue` in the demo is this, proven** |
+| `timing` | `t0` in 0..2.4 s | a ring lit by `lockGlow(t0)` of `widgets.js` (null until a panel has been open once: draw .78 then), or, without that gap, by `PM.timingGlow(rt, t0)`: a press is right while it is at most .73 bright, wrong from .75 up (run). `rt` = `D.game.entities.serverNow(performance.now() / 1000)`, the very clock the server judges by (`tick_n * .05`: entities.js 121, 188; `devices.py` 1563); `undefined` before the first snapshot; the suites' stand-in has no `serverNow`: `D.time` there |
 | `pins` | rows of true / false | a grid of studs in and out |
 | `align` | targets .15..85 | marks at that fraction of a turn on rings |
 
@@ -314,42 +313,46 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 - The hook is **`onFx`**, not `fx`. `KIND.checks`, `D._body`, `D._cuffs`, a glyph's `uLayer0`, `lockGlyphs` do not exist. A beacon's colour is `'glow'` or a hex, not `'lamp'` or a fluid's name. `demo.st2` is read by the gallery and `run.py` alone.
 - In the code and not in the design's list (3.1): `origin onFx crown lamp sig palette`. `standin` is `{on, off, night, mix}`, not `{modes}`. `span` is any truthy value.
 - The design draws living parts far only when flagged `v.keepFar`. In the code it is the other way round: **everything of yours is drawn far unless it hangs in `_nearGroup` or `v.att`**.
-- The clue of a `timing` lock: `timingGlow` is DIMMEST at the moment to press; the design's `.78 + .22 sin` is dimmest outside the judged window (panel_math 682-691).
+- The clue of a `timing` lock: `timingGlow` is DIMMEST at the moment to press; the design's `.78 + .22 sin` is dimmest outside the judged window (panel_math 698-707).
 - A growing machine comes out of a chitin husk (`hollow_grow`, `fx.js`), not out of a membrane: draw no husk yourself.
 - `f.tend` is one unit, not a list. A service row's fourth element is the frame (`'a'`), not a "reaction": the reaction is yours, in `frame`.
-- `test_hollow_* --kind(s)` for the client: section 3.
 
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 3. What the tests enforce
 
-| rule | number | suite: check | for a NEW kind |
-|---|---|---|---|
-| fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 352-374, 1319-1332 | judged |
-| `reads` = the row's `st` keys, no live stub | equal | same | judged once `live` |
-| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1356-1380 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
-| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms (the fastest of six rounds of 100 frames) | | same 1370-1382 | **not judged**: `run.py` |
-| nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
-| heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
-| a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it); at `pw` 0 and switched off: at rest within 10 s, your lights down | equal; 0 | nobody but `run.py` (every number the device draws with) | `run.py` |
-| light | no watched glow moves > .25 a frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | same, `test_hollow_devices.py`, gallery `lightStep` | judged |
-| junk `st`, every fx, dispose, every sound node freed | no error | same, `test_hollow_devices.py` | judged |
-| currents: no liquid or thread races when the state changes | ≤ 1.5 vessel heights, 2.5 beads a second | nobody but `run.py` (every `uFlow`, `uSpeed`, after 15 minutes of play) | `run.py` |
-| programs ≤ 32, no shader error, ≥ 200 of 76,800 px near | | `tests/test_hollow_shaders.py` | judged |
-| words in every string, `caul` / `womb` anywhere in the file, comments too | 0 | `tests/test_hollow_words.py` | judged |
+Since dd46038 every suite here takes your kind alone (`--kind <key>`) and judges a NEW kind by the `budget` it declares. An older branch ignores the flag and does not measure you: merge `factory-next` first.
 
-**No client suite and no people gallery knows `--kind` or `--kinds`** (the plan's definition of done quotes them; the flags are ignored, the whole suite runs). What works, from `$W`, with the time measured on a busy machine (load 26-38):
+| rule | number | who judges it |
+|---|---|---|
+| fields, tier, cameras, seats = slots, pose registered and = the row's; `budget` inside the class; `reads` = the row's `st` keys and no stub (once `live`) | equal | `tests/test_hollow_factory_client.py` 356-378, 1349-1362 |
+| near draws, triangles; far draws; far ≤ 40 % of near; static vertices 20k (hero 32k), far 6k | your `budget`, 2.3 | same 1386-1411; `run.py` in `demo.st2` too |
+| `frame()`, the middle of 600 frames | ≤ .05 ms, on a busy machine what a fixed piece of work of .05 ms takes there | same, `run.py` |
+| nothing made in 600 frames | 0 THREE objects, 0 typed arrays | same, `run.py` |
+| heap | ≤ 64 bytes a frame for a device of your kind; yours must be 0 | same; `run.py` names your function and line |
+| light: no watched glow moves more in one frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | .25, aim for .2 | same, `run.py`, `test_hollow_devices.py`, gallery `lightStep` |
+| junk `st`, every fx, dispose, every sound node freed | no error | same, `run.py`, `test_hollow_devices.py` |
+| a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it) | equal | **only `run.py`** (every number the device draws with) |
+| at `pw` 0 and switched off: at rest within 10 s, your lights down | 0 | **only `run.py`** |
+| no liquid or thread races when the state changes (every `uFlow`, `uSpeed`, after 15 minutes of play) | ≤ 1.5 vessel heights, 2.5 beads a second | **only `run.py`** |
+| no solid part of the machine inside her or through her skirt, at every seat; your pose within its limits at three heights, with the extras your `hx` gives it; its `checks`; the crowd's figure within 2 cm of her | 0 | `tests/test_hollow_people.py` |
+| programs ≤ 32, no shader error, ≥ 200 of 76,800 px near | | `tests/test_hollow_shaders.py` |
+| words in every string; `caul` / `womb` anywhere in the file, comments too | 0 | `tests/test_hollow_words.py` |
 
-    $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 19-45 s. Everything above, for you alone, with your numbers
-    $F/plan/bin/hrun <id> light 400 tests/test_hollow_factory_client.py                   # 44-75 s. Before the commit. One known red, below
+From `$W`; times measured on a busy machine (load 26-53):
+
+    $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 19-53 s. First and often: your numbers, your lines
+    $F/plan/bin/hrun <id> light 300 tests/test_hollow_factory_client.py --kind <key>      # TIME_CLIENT
+    $F/plan/bin/hrun <id> light 300 tests/test_hollow_people.py --kind <key>              # TIME_PEOPLE
     $F/plan/bin/hrun <id> light 400 tests/test_hollow_devices.py                          # 9-17 s
-    $F/plan/bin/hrun <id> light 200 tests/test_hollow_words.py                            # 43 s
-    $F/plan/bin/hrun <id> browser 500 tests/test_hollow_shaders.py                        # 86-110 s (all 47 kinds in one row: green with the stubs). Once
+    $F/plan/bin/hrun <id> light 200 tests/test_hollow_words.py                            # 43-46 s
+    $F/plan/bin/hrun <id> browser 500 tests/test_hollow_shaders.py --kinds <key>          # once (all 47 stubs in one row: 86-110 s)
     $F/plan/bin/hrun <id> browser 500 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets all --out $F/out/<id>/gal    # 40-80 s a kind; exit 2 = shader error or over budget; read EVERY cell and review.md
-    tests/test_hollow_biomech.py                                                          # the library's own; you do not change the library
+    $F/plan/bin/hrun <id> browser 500 node tools/hollow_people_gallery.mjs --kinds <key> --out $F/out/<id>/people               # her pose, the crowd's figures (06_look.md)
 
-Red but not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (since 8d585cc the fastest of six rounds counts; again in the `timed` lane). If your branch is older than d6a9bea also `every holding kind's pose ... arbour` (two pose lists compared with `!==`; repaired there).
-The timeout counts the run only; the queue comes on top. The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `hollow_*` your module names through the browser's code, U7 checks the snapshot's keys): `$F/runs/wp31r/interface.md`.
+Before the commit once without the flag: the client suite (44-75 s). `tests/test_hollow_biomech.py` is the library's own; you do not change the library.
+If your branch is older than d6a9bea, `every holding kind's pose ... arbour` is red and not yours (two pose lists compared with `!==`). The timeout counts the run only; the queue comes on top.
+The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `hollow_*` your module names through the browser's code, U7 checks the snapshot's keys): `$F/runs/wp31r/interface.md`.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -428,4 +431,4 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |
 | The halls' own light and architecture | `$F/runs/halls/`, `LESSONS.md` 2 |
 | `tests/test_hollow_kind.py` (on `factory-next` now) | `$F/runs/wp31r/interface.md`, `LESSONS.md` 59 |
-| The manager's faults behind traps 3, 4 and 6 (each reproduced on edca05b by `node $DK/scratch/client/tree4/bugs.mjs`), the hum it cannot free (`tree4/hum.mjs`), the budgets nobody judges (section 3) | with the coordinator |
+| The manager's faults behind traps 3, 4 and 6 (each reproduced on edca05b by `node $DK/scratch/client/tree4/bugs.mjs`), the hum it cannot free (`tree4/hum.mjs`) | with the coordinator |

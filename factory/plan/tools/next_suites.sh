@@ -3,6 +3,7 @@
 # results out/coord/next/<sha>/<suite>.log (last line: rc). The checkout (.claude/worktrees/next-<sha>) stays until `next_suites.sh clean <sha>`.
 R=/home/user/sentient_npc_worldsim_xxx_medacurt; F=/tmp/claude-0/s/700943689241/scratchpad/factory
 if [ "$1" = clean ]; then git -C $R worktree remove --force $R/.claude/worktrees/next-$2; exit; fi
+[ -n "${2:-}" ] || { echo "usage: next_suites.sh <sha> <suite>..."; exit 2; }
 S=$(git -C $R rev-parse --short "$1"); shift
 W=$R/.claude/worktrees/next-$S; O=$F/out/coord/next/$S; mkdir -p $O
 [ -d $W ] || git -C $R worktree add -q --detach $W $S || exit 1

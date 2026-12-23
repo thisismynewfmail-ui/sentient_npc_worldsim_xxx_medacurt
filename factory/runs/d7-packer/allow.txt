@@ -1,0 +1,6 @@
+sentient/hollow/kspec/packer.py
+sentient/hollow/dev_packer.py
+sentient/hollow/klines/packer.py
+tests/kinds/packer.py
+web/js/hollow/kind_packer.js
+docs/hollow-kinds/packer.md
