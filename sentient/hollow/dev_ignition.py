@@ -88,12 +88,12 @@ class Ignition(Kind):
             if abs(dx) + abs(dz) > 0.01:
                 yaw = math.atan2(-dx, -dz)
             return [pos[0], sc[slot][1] + PED_H, pos[2]], yaw
-        # (no cells told: the inner ring as the browser draws it, kind_ignition.js's own seats turned to the facing)
-        x, z = ((-2.0, 2.0), (-2.0, -2.0), (2.0, 2.0), (2.0, -2.0))[slot % 4]
+        # (no cells told: the inner ring as the hive lays it, its first pedestal over the anchor, turned to the facing)
+        x, z = ((0.0, 0.0), (0.0, -4.0), (4.0, 0.0), (4.0, -4.0))[slot % 4]
         t = -(int(f_(dev.get("f"))) & 3) * math.pi / 2.0
         dx, dz = x * math.cos(t) + z * math.sin(t), -x * math.sin(t) + z * math.cos(t)
         a = dev["a"]
-        return [a[0] + 0.5 + dx, a[1] + PED_H, a[2] + 0.5 + dz], math.atan2(dx, dz)
+        return [a[0] + 0.5 + dx, a[1] + PED_H, a[2] + 0.5 + dz], t + math.atan2(x - 2.0, z + 2.0)
 
     def spire(self, dev):
         """The spire's foot, world (the middle of the four; without cells, the anchor)."""
@@ -330,11 +330,16 @@ class Ignition(Kind):
             return False
 
     def service(self, H, hive, dev, by=None, now=None):
-        """A Wright's round: every ground chain wound up."""
-        st = dev.setdefault("st", {})
-        if not hive_hand(H, hive, by) or not (st.get("gnd") or st.get("bleed")):
+        """A Wright's round: every ground chain wound up, and the rest of any machine's service (its lines let go, its
+        settings put back).  What was done to it stays marked: the hive's own round finds it."""
+        if not hive_hand(H, hive, by):
             return False
+        now = f_(now, None) if now is not None else H.now()
+        st = dev.setdefault("st", {})
         st["gnd"], st["bleed"] = 0, 0
+        ECO.mend(hive, dev, now)
+        self.retune(H, hive, dev, by)
+        dev["p_low"], dev["svc_t"] = False, round(now, 1)
         return True
 
     # ------------------------------------------------------------------------------------------------- the panel's hooks

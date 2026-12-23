@@ -28,6 +28,7 @@ def _dark(bed, deck):
 
 
 REACH = {
+    "chore:spark": lambda bed, her, t: (bed.line("charge", 1.0), _dark(bed, 2)),
     "arc": _spend,
     "hollow_arc": _spend,
     "tingle": lambda bed, her, t: bed.line("charge", 0.9),
