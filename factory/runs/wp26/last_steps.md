@@ -1,77 +1,7 @@
-# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_720b1580-34d; written 2026-12-23T13:13Z)
+# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_720b1580-34d; written 2026-12-23T13:19Z)
 
 ## agent ade7738bbaa45bbe0
 
-- GOT   Exit code 1 /      (the worst steady reach over 162 runs: 0.234 m; tall Cantor 2.18 m, squat Drone 1.69 m) / FAIL a canister stands upright in both hands over the port, is tipped right over as it pours - its mouth at most 0.15 m from the point, the left hand at mo
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-grep -n '"pours"\]' tests/test_hollow_chores.py; grep -n -B12 'a canister stands upright' tests/test_hollow_chores.py | cut -c1-300
-cat > $R/can.js <<'EOF'
-for (const [caste,f] of [['drone',0.45],['wright',0.45]]) { const m = begin(caste); let prev=null; console.log('==',caste,f);
- const T={ style:'pour', fwd: f, up: 1, side: 0, prop:'canister', row: true };
- for (let i = 0; i < 260; i++) { m.update(1/30, i<175 ? { anim:'work', tend:{k:'x',j:'refill',at:[0,0,0]}, tendT:T, yaw:0, speed:0 } : IDLE, { worldPos: V() });
-  if (toolIn(m)!=='canister') { pr
-- GOT   1458:        pr = [r for r in Wt["pours"] if r[2] > 12 or r[3] < 95 or r[4] > 0.15 or r[5] > 0.06 or r[6] > 20 or r[7] < 0.03] / 1459:        check(len(Wt["pours"]) == 8 and not pr, "a canister stands upright in both hands over the port, is tipped right over as 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e9.py <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''q[3])) guess(q, Q0, LO_A, HI_A);
-''','''q[3])) guess(q, Q0, LO_A, HI_A);
-    else {
-      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it)
-      const most = QV * h;
-      for (let a = 0; a < 4; a++) { const l = q[a] - most, u1 = q[a] + most; if (l > LO_A[a]) LO_A[a] = l < HI_A[a] ? l : HI_A
-- GOT   QV 9 / FAIL a canister stands upright in both hands over the port, is tipped right over as it pours - its mouth at most 0.15 m from the point, the left hand at most 0.019 m off it - and never turns at once (27 degrees a frame) ([caste, f, upright, tipped, mouth,
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cat > $R/e10.py <<'EOF'
-P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub("QV = 7;","QV = 9;")
-sub("  o.over = o.hR[OUT] === 1 ? ease(o.hR[X]) : 0;\n","  o.over = o.hR[OUT] === 1 ? over : 0;\n")
-sub("let bits = 0, there = true, any = false, worst = 0,","let bits = 0, there = true, any = false, over = 0, worst = 0,")
-sub("    for (let a = 0; a < 4; a++) {\n      const g = a === 1","    if (R) over = hb > xb ? hb : xb;\n    for (let a = 0; a < 4; 
-- GOT   all passed (7.4 s) / 1003:  // what the hands hold, tipped with the pour (never at once: a pour cut short is brought upright first), upright in the fist once it is out / == drone 0.45 / 3 turn 16 grip 10 over 0.15 up 0.15 tip 0.00 on false X 0.00 U 0.61 hands 3 q -0
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-sed -i 's/upright in the fist once it is out$/upright in the fist as it is raised/' web/js/hollow/chores.js
-python3 -B - <<'EOF'
-P='tests/test_hollow_chores.py'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''  // a unit first drawn at its work (it comes into sight there)''','''  // left off in the middle and taken up again: the cycle waits for the hands at its end again, nothing lifted before they are there
-  {
-    const m = begin('wright'), T = { style: 'lift', fwd:
-- GOT   1407:        fr = Sx["first"] / 1409:        sd = Sx["struck"] / /tmp/claude-0/s/700943689241/scratchpad/factory/design/controls.md:2888:| `tests/test_hollow_panel_math.py` (new; Python and Node, < 5 s) | `panel_math.py` and `panel_math.js` on the same JSON inputs
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; L=$(grep -n "const round = " tests/test_hollow_chores.py | cut -d: -f1); sed -n "$L,$((L+18))p" tests/test_hollow_chores.py; sed -n 1395,1415p tests/test_hollow_chores.py | cut -c1-250; sed -n 1890,1905p /tmp/claude-0/s/700943689241/scratchpad/factory/design/plan.md
-- GOT   Exit code 1 / /bin/bash: line 1: 378 / 1015: syntax error in expression (error token is "1015")
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; sed -n "1010,1033p" tests/test_hollow_chores.py; sed -n 1405,1415p tests/test_hollow_chores.py | cut -c1-250; sed -n 1893,1903p /tmp/claude-0/s/700943689241/scratchpad/factory/design/plan.md; git show factory-next:web/js/hollow/devices.js | grep -n "DEVICE_KINDS" | head
-- GOT   const dev = { key: '0,40,0', kind, pos: [0, 40, 0], f: 0, id: 'dK', mid: new THREE.Vector3(0.5 + M.at[0], 40 + M.at[1], 0.5 + M.at[2]) }; /     devs.set(dev.key, dev); return dev; }; /   const inBox = (M, ux, uz) => M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-python3 -B - <<'EOF'
-P='tests/test_hollow_chores.py'; s=open(P,encoding='utf-8').read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''        if (inBox(M, ux, uz) || onHer(w.J, ux, uz)) { R.skipped++; continue; }
-        const jobs = front''','''        if (inBox(M, ux, uz) || onHer(w.J, ux, uz)) { R.skipped++; continue; }
-        if (thin && !front && !onlyRows && (a8 + thin + (rad > 1 ? 1 : 0)) % 2) continue;                              // (many kinds: every other place)
-        const jobs = front
-- GOT   if (kinds.includes('frame')) { /     const M = DV.kindMeta('frame'), dev = setDev('frame', M), w = herAt('frame', M, dev, 0), sh = w.J.chest; /     const g = [+(sh.x - 0.5 + 0.32).toFixed(2), +(w.J.neck.y - 40 - 0.06).toFixed(2), +(sh.z - 0.5).toFixed(2)];        
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-$H wp26 light 900 tests/test_hollow_ufo_client.py; $H wp26 light 900 tests/test_hollow_people.py --no-browser
-git add web/js/hollow/chores.js web/js/person.js tests/test_hollow_chores.py
-git commit -q -F - <<'EOF'
-The Hollow's hands go to their work by a way of their own, a tool leaves the hand dark
-
-The second verifier's findings 1-5, 7 and 8, at the root:
-- The hand's place is moved, not its joints: up or down close to the unit's own
-  body, straight out to the point, back the same way, the arm solved to it every
-  frame on the torso as drawn (chores.j
-- GOT   wp26 test_hollow_ufo_client rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/logs/130116_4846_test_hollow_ufo_client.log / wp26 test_hollow_people rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/logs/130
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
 cat > $R/e11.py <<'EOF'
 P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
@@ -152,3 +82,66 @@ def sub(a,b):
     assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
 sub("      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it)\n      const most = QV * h;\n",
 "      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it -\n      // but as fast as the body goes down or up over it: a unit risin
+- GOT   1028:export function choreDrop(o) { / 1029-  if (!o || !o.tg) return 0; / 1030-  o.hR[OUT] = 0; o.hL[OUT] = 0; o.hR[HIGH] = 0; o.res = ''; o.on = false; o.go = 0; o.low = false; o.ready = false; / 1031-  return 0; / 1032-} / clk 0.1 0.5 0.18 0 / clk 0.7 0.5 0.18 0 / clk 0.3
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+for c in 5.1 5.7 5.9; do (echo "CLOCKS.fill($c);"; cat $R/glass2.js) > $R/g4.js; echo "- $c"; python3 -B $R/dbg.py $PWD $R/g4.js | cut -c1-330 | head -8; done
+- GOT   - 5.1 / - 5.7 / - 5.9
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed 's/for (const \[pn, p\] of \[\])/for (const [pn, p] of PL)/' $R/glass2.js > $R/glass5.js
+for n in 0 1 2 3; do for r in 15 16; do (echo "{ let r = $r; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; } nth=$n; [$((r*7%10)).1, $((r*3%10)).7, $((r%10)).35, $((r*9%10)).9].forEach((x,i)=>{CLOCKS[i]=x;});"; cat $R/glass5.js) > $R/g4.js; echo "- $n $r"; python3 -B $R/dbg.py $PWD $R/g4.js | cut -c1-330 | head -8; done; done
+- GOT   - 0 15 / == a scraper at the glass|-0.95|0 0.121 0.118 / 12 scraper past 0.106 -0.100 inR 0.100 R 0.08 1.27 -0.54 L -0.00 0.65 -0.75 X 0.00 0.00 U 1.48 k 1.00 q -0.90 1.30 -0.36 2.12 cy -0.90 true 0.28 1.54 -0.00 0.68 1.92 0.08 1.00 0.00 / 14 scraper past 0.121 -0.1
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''r2 = (a * a + l * l + 2 * a * l * FOLD) * 1.08, th = TI[0];
+    const Ts = (B.waistH + B.chestH - 1.5) * S, sf = Ts * Math.sin(th), su = (hipsY + B.hipsH) * S + Ts * Math.cos(th), ct = Math.cos(th), st = Math.sin(th);
+    for (let i = 0; i < 12 && cy > -0.8; i++) {
+      const n = shX''','''r2 = (a * a + l * l + 2 * a * l * FOLD) * 1.08, Ts = (B.waistH + B.chestH - 1.5) * 
+- GOT   all passed (7.9 s) / seed 15 / all passed (7.4 s) / seed 16 / all passed (6.1 s) / seed 18 / all passed (6.2 s) / seed 25 / all passed (6.7 s) / seed 30 / all passed (6.1 s) / seed 31 / all passed (7.8 s) / seed 32 / all passed (7.7 s) / seed 33 / all passed (7.0 s) / seed 34 / all passed (7.6 s
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+git add web/js/hollow/chores.js tests/test_hollow_chores.py && git commit -q -F - <<'EOF'
+chores.js: no arm left folded behind the unit, none turned faster than an arm turns
+
+Seen by running the suite from forty other clocks and seeds: the left hand on a
+raised tool's shaft came up beside the shoulder and stayed folded behind it for a
+second; a hand thrown out as its unit rose from a squat; a long tool too near the
+unit's own shoulder pushed out past its point. The shaft is held before the
+shoulder, a joint turns at most 9 rad/s (more as the body ris
+- GOT   1 / worked 2468 watched 32 [n, past>.1, reach>.35, never on, worst past] / crank 190 3 20 0 0.139 / low 166 0 11 0 0.051 / read 150 0 0 0 -0.073 / tap 156 0 5 0 0.053 / lever 163 1 11 0 0.11 / pour 166 0 3 0 0.064 / brace 182 1 3 0 0.263 / guide 185 0 0 0 0.06 / valve 169 3 0 0 0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+sed -i 's/if(past>0.15||on<0)/if(past>0.1||on<0)/' $R/sweep.js
+for s in 5 6 7; do SEED=$s N=5000 python3 -B $R/dbg.py $PWD $R/sweep.js | grep -v " 0 [0-9]* 0 " | cut -c1-200; done
+- GOT   worked 4925 watched 75 [n, past>.1, reach>.35, never on, worst past] / crank 352 5 32 0 0.148 / read 320 1 0 0 0.141 / lever 324 1 20 0 0.11 / brace 341 1 5 0 0.263 / valve 317 6 2 0 0.111 / lift 322 1 62 0 0.118 / thread 335 1 14 0 0.14 / 16 / 0.26 brace drone 60 f 0.48 u 1.48
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+cat > $R/one.js <<'EOF'
+const CS=[['crank','reaper',30,0.66,0.94,-0.33,'R'],['brace','drone',30,0.36,1.51,0.26,'R'],['brace','drone',60,0.48,1.48,0.08,'L']];
+for (const [style,caste,fps,f,u,sd,w] of CS){ const m=begin(caste),L=Math.hypot(f,sd),x=V(); console.log('==',style,caste,f,u,sd); const T={style,prop:null,row:true,fwd:f,up:u,side:sd};
+ for(let i=0;i<fps*1.5;i++){ m.update(1/fps,{anim:'work',tend:{k:'x',j:'zz',at:[0,0,0]},tendT:T,yaw:0,speed:0},{worldPos:V()}); m.group.updateMatrixWorld(true); if(w==='R') handR(m,x); else handL(m,x); const p=(x
+- GOT   == crank reaper 0.66 0.94 -0.33 / 10 past -0.342 hand 0.44 0.94 0.00 tg 0.73 0.94 -0.33 sh 0.21 1.36 0.22 X 0.44 U 0.94 H 0.00 q 0.29 0.32 -0.05 1.36 lean -0.18 / 11 past -0.280 hand 0.49 0.94 -0.05 tg 0.73 0.94 -0.33 sh 0.23 1.34 0.22 X 0.53 U 0.94 H 0.00 q 0.48 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+cat > $R/sweeps.sh <<'EOF'
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+for s in ${1:-5 6 7}; do (SEED=$s N=${2:-5000} python3 -B $R/dbg.py $PWD $R/sweep.js > $R/sw$s.txt) & done; wait
+for s in ${1:-5 6 7}; do cat $R/sw$s.txt; done | grep "^[0-9]\.[0-9]* " | sort -rn > $R/sw.txt; wc -l < $R/sw.txt; head -${3:-14} $R/sw.txt | cut -c1-120
+EOF
+chmod +x $R/sweeps.sh
+cp web/js/hollow/chores.js $R/chores_good.js
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js
+- GOT   43 / 0.19 read drone 30 f 0.35 u 1.55 s -0.16 t 2.83 L0.0 reach 0.00 on 0.83 / 0.15 crank reaper 30 f 0.66 u 0.94 s -0.33 t 0.77 R1.0 reach 0.03 on 0.83 / 0.14 crank pilot 60 f 0.62 u 0.96 s -0.27 t 0.77 R1.0 reach 0.02 on 0.80 / 0.14 crank keeper 60 f 0.69 u 0.78 s -
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
+python3 -B - <<'EOF'
+P='web/js/hollow/chores.js'; s=open(P,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''      H.rf = f - 0.02; H.ru = u + r * Math.sin(a); H.rs = sd + r * Math.cos(a);
+      H.lf = f - 0.02; H.lu = u + r * Math.sin(a + Math.PI); H.ls = sd + r * Math.cos(a + Math.PI);
+''','''      two(f, u, sd, r * Math.cos(a), -0.02, 0);
+      H.ru += r * Math.sin(a); H.lu -= r * Math.sin(a);
+''')
+sub("H.rf = f + 0.07 * Math.cos(TAU * k);","H.rf = f - 0.02 + 0.06 * Math.cos(T
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

@@ -1,0 +1,23 @@
+worked 4913 watched 87 [n, past>.1, reach>.35, never on, worst past]
+pour 321 0 3 0 0.054
+valve 334 0 5 0 0.021
+lever 314 0 19 0 0.077
+probe 327 1 1 0 0.132
+thread 336 0 21 0 0.036
+tap 323 0 9 0 0.081
+low 337 0 27 0 0.092
+guide 370 0 0 0 0.078
+reach_up:hook 127 0 3 0 0.061
+crank 342 1 28 0 0.137
+lift 312 1 46 0 0.114
+scrape 322 0 0 0 0.026
+read 343 1 2 0 0.1
+brace 326 0 5 0 0.025
+tend 337 0 10 0 0.037
+reach_up:wand 83 0 4 0 0.046
+reach_up 59 0 8 0 0.034
+4
+0.14 crank sentinel 30 f 0.39 u 1.19 s -0.35 t 0.83 R1.0 reach 0.06 on 0.90
+0.13 probe drone 60 f 0.46 u 1.57 s -0.34 t 0.97 R1.0 reach 0.00 on 1.02
+0.11 lift drone 12 f 0.40 u 1.38 s -0.13 t 1.50 R1.0 reach 0.34 on 0.58
+0.10 read reaper 60 f 0.37 u 1.60 s -0.20 t 2.85 L0.0 reach 0.03 on 0.73
