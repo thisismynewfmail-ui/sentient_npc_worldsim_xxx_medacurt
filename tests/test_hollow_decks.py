@@ -161,6 +161,13 @@ const D = hub.devices, DECKS = hub.decks, C = hub.conduits;
 for (const c of w.chunks.values()) D.onChunk(c);
 const cam = game.camera;
 const at = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(x + 1, y, z + 1); cam.updateMatrixWorld(); };
+// the processor's milliseconds, not the wall's; and a fixed piece of arithmetic beside what is measured: a machine other
+// suites run on is slower at both, and a bound goes with it (as hollowstand.Pace does for the server's suites)
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const YA = new Float64Array(64).map((_, i) => 0.1 + i / 64);
+const yard = () => { const t0 = cpu(); for (let r = 0; r < 12000; r++) YA[r & 63] = 0.5 + Math.sin(YA[(r * 7) & 63] + r) * 0.4; return cpu() - t0; };
+const slowOf = (yt) => { yt.sort((a, b) => a - b); return Math.max(1, +(yt[yt.length >> 1] / DATA_YARD_MS).toFixed(2)); };
+const DATA_YARD_MS = 0.25;                       // the middle of yard()'s times on a quiet machine
 const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clock.t += dt; env.clockAt = performance.now(); hub.update(dt, cam); if (each) each(i); } };
 const devOf = (k) => { const v = DEVS[k]; return D.devAt(v[1], v[2], v[3]); };
 const seeAll = () => Object.fromEntries(Object.keys(DEVS).map((k) => { const d = devOf(k); return [k, d ? d.see : null]; }));
@@ -247,6 +254,7 @@ out.stairs = G(() => {
   // the trachea's ways: every pair of stations joined, on the synthetic plan (two branches ending on one point of the
   // Spine) and on the real one (the Intake's and the Works' branches likewise)
   const routes = (P) => {
+    const yt = [];
     const runs = P.runs.filter((x) => x.type === 'trachea').map((x) => ({ id: x.id, type: x.type, r: x.r, D: CD.densePath(x.pts) }));
     const net = { runs, P };
     let ok = 0, all = 0, ms = 0;
@@ -254,11 +262,12 @@ out.stairs = G(() => {
     for (const a of P.stations) for (const b of P.stations) {
       if (a === b) continue;
       all++;
-      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);
-      ms = Math.max(ms, performance.now() - t0);
+      yt.push(yard());
+      const t0 = cpu(), path = CD.tripPath(net, a.dev, b.dev);
+      ms = Math.max(ms, cpu() - t0);
       if (path && path.len > 0) ok++; else miss.push(a.dev + '>' + b.dev);
     }
-    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1) };
+    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1), slow: slowOf(yt) };
   };
   r.routesSyn = routes(DK.cleanPlan(planMsg({ hive: 'hsr' })));
   r.routesReal = routes(DK.cleanPlan(REAL));
@@ -273,10 +282,10 @@ out.conduits = G(() => {
   r.built = !!(net && net.built); r.buildErr = net && net.err ? String(net.err) : null;
   // the build in small steps (CLIENT 3.8's budget: the frame gives it 3 ms and a step always runs): the same plan's
   // network made again a step at a time, each step timed
-  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [];
-    while (n2.step) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; st.push(performance.now() - t0); }
+  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [], yt = [];
+    while (n2.step) { const t0 = cpu(); if (n2.step.next().done) n2.step = null; st.push(cpu() - t0); yt.push(yard()); }
     n2.dispose(); st.sort((a, b) => a - b);
-    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1) }; }
+    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1), slow: slowOf(yt) }; }
   r.draws = net.deckG.map((g) => g.children.filter((o) => o.isMesh && !o.isInstancedMesh && ['cart', 'flesh', 'chitin', 'core'].includes(o.name)).length);
   r.names = net.deckG.map((g) => g.children.map((o) => o.name || (o.isInstancedMesh ? 'inst' : '?')).join(','));
   r.runs = net.runs.map((x) => x.id + ':' + x.pieces.map((p) => p.deck).join('/'));
@@ -785,7 +794,7 @@ def judge(res):
               "at the spire shaft's top the Spark Gallery (its spire up the shaft) is drawn, the Drover's Ring is not (%s)" % sp)
         rs, rr = s["routesSyn"], s["routesReal"]
         check(rs["ok"] == rs["all"] == 12, "every pair of the synthetic plan's stations is joined, two branches ending on one point of the Spine (%s)" % rs)
-        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60,
+        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60 * rr["slow"],
               "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (%s)" % rr)
     # 2. conduits
     k = res["conduits"]
@@ -795,7 +804,7 @@ def judge(res):
               "every deck's sheaths and veins in at most 4 draws (cartilage, flesh, chitin, the vein; %s - %s)" % (k["draws"], k["names"]))
         check(k["shafts"] >= 2, "the line shaft turns in straight stretches (%d meshes)" % k["shafts"])
         stp = k.get("steps") or {}
-        check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 and stp.get("p90", 99) <= 6,
+        check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 * stp.get("slow", 1) and stp.get("p90", 99) <= 6 * stp.get("slow", 1),
               "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (%s ms)" % stp)
         check(k["vis2"] == [False, False, True, False] and k["visLanding"][1:] == [True, True, True],
               "the conduits of a deck shown with the deck (deck 2 alone; the three from a landing, down the column: %s %s)" % (k["vis2"], k["visLanding"]))
