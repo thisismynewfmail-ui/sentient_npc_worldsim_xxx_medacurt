@@ -11,11 +11,14 @@ long hand out over hers and hums - in the voice of somebody she loves, when the 
                         comfort x (1 - 0.5 turn), hush x (1 - 0.7 turn))
     fear < 0.25, or 2 game hours: on to the device she was meant for, or home (the row's exit rules)
 
-It never grips.  One rule serves tick, bg, exit_t and exposure: comfort() and hush_h().  What the player eases (a plain hum,
+It never grips.  One rule serves tick, bg, exit_t and exposure: comfort() and hush_h(), over acts() - what the machine really
+does to her now: nothing while her body fails (the vital floor's ease) or once her time is over; it then draws back and is
+silent.  Out of the world her fear cannot be reached: what an hour there took off it is added up in the sitting (`cf`) and hers
+the moment she is back (catch_up, or her first second).  What the player eases (a plain hum,
 silence, the hand lifted, the call turned down, the reeds tuned to a song of hers) never makes it hold her longer: her end is
 first lowered to the finish the hive would have had (keep_ends, audit F4); the hive's own hand puts it all back once she has
 left (attune).  dev["proc"]: plain silent lifted (bool), song (0..1, how true the player tuned the reeds), hum (st.hum before
-rounding), vo (whose voice), s (this sitting), eased, eased_t, off_t, reed_t."""
+rounding), vo (whose voice), reed_of (whose voice the reed in the tray is), s (this sitting), eased, eased_t, off_t, reed_t."""
 import math
 
 from ..core import errors
@@ -67,6 +70,25 @@ def effort(hive, dev):
     if not ECO.running(dev):
         return 0.0
     return min(1.0, ECO.rate(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0)))
+
+
+def rests(ah, sm, now):
+    """Why it does nothing to her now: "ease" (her body fails: the vital floor's soft mark), "over" (her time is up), or None."""
+    if isinstance(ah, dict):
+        if ah.get("ease"):
+            return "ease"
+        end = ah.get("end_t")
+        return "over" if end is not None and now >= f_(end) else None
+    return "ease" if isinstance(sm, dict) and sm.get("failing") else None
+
+
+def hold_of(n):
+    return (n.d.get("ahold") or {}) if n is not None else None
+
+
+def acts(hive, dev, n, sm, now):
+    """THE share of its work that reaches her now, 0..1: tick, bg, the panel, the exposure and the picture all read this."""
+    return 0.0 if rests(hold_of(n), sm, now) else effort(hive, dev)
 
 
 def proc_of(dev):
@@ -172,10 +194,10 @@ def where_is(H, hive, oid):
     return s + (", place %d" % (int(tk["slot"]) + 1) if isinstance(tk.get("slot"), int) and int(dev.get("slots", 1) or 1) > 1 else "")
 
 
-def whose(H, dev):
+def whose(H, dev, quiet=False):
     """'Whose voice' on the panel."""
     p, vo = proc_of(dev), proc_of(dev).get("vo")
-    if p.get("silent") or not ECO.running(dev):
+    if quiet or p.get("silent") or not ECO.running(dev):
         return "nobody's: it is silent"
     if f_(p.get("song")) > 0:
         return "its own, singing the song you taught it"
@@ -183,7 +205,9 @@ def whose(H, dev):
         return "its own"
     if (dev.get("st") or {}).get("vc") and vo:
         return "her %s %s's, kept by the Echo Cistern" % (vo["rel"], vo["name"])
-    return "its own: a plain hum" if p.get("plain") else "its own: none she loves is kept"
+    if p.get("plain"):
+        return "its own: a plain hum"
+    return "its own: the voice she knows is not in its throat" if vo else "its own: none she loves is kept"
 
 
 @register
@@ -207,7 +231,7 @@ class Consoler(Kind):
         s = pr.get("s")
         if not isinstance(s, dict) or s.get("nid") != nid:
             s = pr["s"] = {"nid": nid, "asked": False, "knew": False, "lean": 0.0, "turn": 0.0,
-                           "sil": bool(pr.get("silent")), "song": f_(pr.get("song"))}
+                           "cf": 0.0, "sil": bool(pr.get("silent")), "song": f_(pr.get("song"))}
             pr["vo"] = None
             pr["eased"] = False
         if not s["asked"]:
@@ -216,21 +240,35 @@ class Consoler(Kind):
         return s
 
     def _reed(self, hive, dev, now):
-        """A reed of the kept voice in its throat: drawn from the hive's bank when there is one to draw."""
+        """A reed of the voice she knows in its throat: drawn from the hive's bank when there is one to draw.  Somebody
+        else's reed never sings for her: it goes back to the bank for hers, or - the bank empty - stays there, mute."""
         pr = dev.setdefault("proc", {})
         tray = dev.setdefault("tray", {})
-        if f_(tray.get("voices")) >= 1.0:
+        of = (pr.get("vo") or {}).get("of")
+        had = f_(tray.get("voices"))
+        if had >= 1.0 and of and pr.get("reed_of") == of:
             return True
         t = pr.get("reed_t")
-        if not pr.get("vo") or (t is not None and now - f_(t) < REED_BACK_H * GH):
+        if not of or (t is not None and now - f_(t) < REED_BACK_H * GH):
             return False
         if not ECO.is_v2(hive) or ECO.stock_of(hive, "voices") - ECO.reserve_of(hive, "voices") < 1.0:
             return False
         got = ECO.draw(hive, "voices", 1.0)
-        if got > 0:
-            tray["voices"] = f_(tray.get("voices")) + got
-            pr["reed_t"] = None
-        return f_(tray.get("voices")) >= 1.0
+        if got < 1.0:
+            if got > 0:
+                self._bank(hive, got)
+            return False
+        if had > 0:
+            self._bank(hive, had)
+        tray["voices"] = got
+        pr["reed_of"] = of
+        pr["reed_t"] = None
+        return True
+
+    @staticmethod
+    def _bank(hive, k):
+        """A reed back among the kept voices (a thing moved, not a thing made: no statistics)."""
+        hive["eco"]["stock"]["voices"] = f_(hive["eco"]["stock"].get("voices")) + k
 
     def _voice(self, hive, dev, now):
         """st.vc: a kept voice hums now."""
@@ -239,6 +277,26 @@ class Consoler(Kind):
                   and not pr.get("silent") and f_(pr.get("song")) <= 0 and self._reed(hive, dev, now))
         dev["st"]["vc"] = 1 if on else 0
         return on
+
+    @staticmethod
+    def _soothe(n, k):
+        """THE rule on her feelings over k game hours of its full comfort: down to the floor, never up."""
+        if k <= 0.0:
+            return
+        e = n.mind.emotions
+        F = clamp(f_(e.get("fear")))
+        if F > FEAR_FLOOR:
+            e["fear"] = max(FEAR_FLOOR, F - FEAR_H * k)
+        n.mind.stress = max(0.0, f_(getattr(n.mind, "stress", 0.0)) - STRESS_H * k)
+
+    def _due(self, n, s):
+        """What it took off her while she was out of the world, hers now."""
+        k, s["cf"] = max(0.0, f_(s.get("cf"))), 0.0
+        self._soothe(n, k)
+
+    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+        super().catch_up(H, hive, dev, slot, n, ah, dtc, now)      # (her med: the background ran on the mirror's)
+        self._due(n, self._sit(H, hive, dev, n.id, n))
 
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         (dev.setdefault("proc", {})).pop("s", None)
@@ -258,13 +316,9 @@ class Consoler(Kind):
         r = rt.setdefault("cons", {"age": 0, "wait": 0}) if isinstance(rt, dict) else {"age": 99, "wait": 0}
         r["age"] += 1
         on_med(med_of(n), dev, turn, w * h)
-        # her fear and her stress: the comfort she cannot help taking
-        k = comfort(dev, turn) * w * h
-        e = n.mind.emotions
-        F = clamp(f_(e.get("fear")))
-        if F > FEAR_FLOOR:
-            e["fear"] = max(FEAR_FLOOR, F - FEAR_H * k)
-        n.mind.stress = max(0.0, f_(getattr(n.mind, "stress", 0.0)) - STRESS_H * k)
+        # her fear and her stress: the comfort she cannot help taking (and what an absence too short for catch_up left due)
+        self._due(n, s)
+        self._soothe(n, comfort(dev, turn) * w * h)
         # its hand: down after a while, up at once when she pulls away; it waits, and tries again
         hand = 0
         if w > 0 and not pr.get("lifted") and r["age"] >= HAND_S:
@@ -328,7 +382,20 @@ class Consoler(Kind):
             errors.report("a Hollow device: the Consoler's log", who=dev.get("id"))
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
-        on_med(sm_med(sm), dev, turn_of(None), effort(hive, dev) * dtc / GH)
+        turn, h = turn_of(None), acts(hive, dev, None, sm, now) * dtc / GH
+        on_med(sm_med(sm), dev, turn, h)
+        s = self._sit(H, hive, dev, nid, None)
+        s["cf"] = f_(s.get("cf")) + comfort(dev, turn) * h
+
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Her body fails, or her time is up: it draws its hand back and is silent.  Nothing is done to her."""
+        self._withdraw(dev)
+        tell(H, dev, ROW["st"])
+        return []
+
+    @staticmethod
+    def _withdraw(dev):
+        dev["st"].update(hum=0.0, hand=0, vc=0)
 
     def work(self, H, hive, dev, dtc, now):
         """The effigy itself, sat with or not: the hum follows what it should be; the hive's service, unseen."""
@@ -336,7 +403,10 @@ class Consoler(Kind):
         nid = next((o for o in (dev.get("occ") or ()) if o), None)
         n = H.s.npcs.active.get(nid) if nid else None
         runs = ECO.running(dev)
-        if nid:
+        idle = rests(hold_of(n), H.s.npcs.index.get(nid), now) if nid else None
+        if idle:
+            self._sit(H, hive, dev, nid, n)
+        elif nid:
             self._sit(H, hive, dev, nid, n)
             self._voice(hive, dev, now)
             if n is None:
@@ -345,6 +415,8 @@ class Consoler(Kind):
             st["vc"] = st["hand"] = 0
         want = 0.0 if not runs or pr.get("silent") else 0.1 if not nid else 0.75 if st["vc"] or f_(pr.get("song")) > 0 else 0.55
         st["hum"] = want                                    # (the browser lets it swell and sink)
+        if idle:
+            self._withdraw(dev)
         if "clue" not in st:                                # (the stops of its reeds stand right before anyone opens a panel)
             P.ensure_clues(H, hive, dev)
         # a stop or a pithed throat, and what the player eased: a Wright's hand, unseen after a while
@@ -443,30 +515,31 @@ class Consoler(Kind):
         return s + " You feel the hum through the bench more than you hear it."
 
     # ------------------------------------------------------------------------------------------- her end, the measure
-    def _rate(self, H, hive, dev, slot, n):
-        """What an hour takes off her fear now."""
-        return FEAR_H * comfort(dev, turn_of((n.d.get("ahold") or {}) if n is not None else None)) * effort(hive, dev)
-
-    def exit_t(self, H, hive, dev, slot, n, sm):
+    def _finish(self, H, dev, n, w):
+        """When she would be calm enough, at w of its work; None: it cannot tell (quiet already: only the hive's next
+        decision, or her clock, ends it)."""
         F = fear_of(n) if n is not None else None
-        r = self._rate(H, hive, dev, slot, n)
-        if F is None or r <= 0 or F <= FEAR_DONE:          # (quiet already: only the hive's next decision, or her clock, ends it)
+        r = FEAR_H * comfort(dev, turn_of(hold_of(n))) * w
+        if F is None or r <= 0 or F <= FEAR_DONE:
             return None
         return H.now() + (F - FEAR_DONE) / r * GH
 
+    def exit_t(self, H, hive, dev, slot, n, sm):
+        return self._finish(H, dev, n, acts(hive, dev, n, sm, H.now()))
+
     def keep_ends(self, H, hive, dev):
-        """Before anything that slows it: her end lowered to the finish she has now (audit F4)."""
-        for i, nid in enumerate(dev.get("occ") or ()):
+        """Before anything that slows it: her end lowered to the finish she has now (audit F4) - reckoned at the machine's
+        own rate even while her body rests from it, so that no act then ever costs her time."""
+        for nid in dev.get("occ") or ():
             n = H.s.npcs.active.get(nid) if nid else None
-            t = self.exit_t(H, hive, dev, i, n, None) if n is not None else None
+            t = self._finish(H, dev, n, effort(hive, dev)) if n is not None else None
             if t is not None:
                 lower_end(H, nid, math.floor(t * 10.0) / 10.0)      # (it rounds to a tenth: never up)
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """What it still leaves in her over the next game hour, or up to her exit if that is sooner."""
-        h = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm)) / GH * effort(hive, dev)
-        turn = turn_of((n.d.get("ahold") or {}) if n is not None else None)
-        return {"hush": hush_h(dev, turn) * h}
+        h = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm)) / GH * acts(hive, dev, n, sm, H.now())
+        return {"hush": hush_h(dev, turn_of(hold_of(n))) * h}
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         """Her time is up, calmer or not: it counts as done.  The hive notes where she did well - not one who turned away."""
@@ -486,11 +559,13 @@ class Consoler(Kind):
         st, pr, now = dev.get("st") or {}, proc_of(dev), H.now()
         occ = bool(any(dev.get("occ") or ()))
         F = fear_of(n) if n is not None else None
-        turn = turn_of((n.d.get("ahold") or {}) if n is not None else None) if occ else 0.0
-        w, k = effort(hive, dev), comfort(dev, turn)
+        turn = turn_of(hold_of(n)) if occ else 0.0
+        idle = rests(hold_of(n), sm, now) if occ else None
+        w, k = 0.0 if idle else effort(hive, dev), comfort(dev, turn)
         r = FEAR_H * k * w if occ else 0.0
         hum, song, vc = f_(st.get("hum")), f_(pr.get("song")), bool(st.get("vc"))
         run = ECO.running(dev)
+        on = occ and run and not idle                       # (it acts on her now)
         F0 = F if F is not None else 0.0
         left = max(0.0, F0 - FEAR_DONE) / r * GH if r > 0 else 0.0
         hz = 0.2 if hum > 0.02 else 0.0
@@ -502,12 +577,12 @@ class Consoler(Kind):
             "fear": round(F, 3) if F is not None else None,
             "stress": round(clamp(f_(getattr(n.mind, "stress", 0.0))), 3) if n is not None else None,
             "plain": bool(pr.get("plain")), "silent": bool(pr.get("silent")), "lifted": bool(pr.get("lifted")), "song": round(song, 2),
-            "run": run, "reed": reed, "hush_rate": round(HUSH_H * under(dev), 5) if occ and run else 0.0, "quiet": not run or bool(pr.get("silent")),
+            "run": run, "reed": reed, "hush_rate": round(HUSH_H * under(dev), 5) if on else 0.0, "quiet": not run or bool(idle) or bool(pr.get("silent")),
             "takes": round(clamp(k * w) if occ else 0.0, 3), "turned": round(turn, 2), "down": round(r, 3),
             "learnt": round(clamp(f_(calls.get(CALL)) if isinstance(calls, dict) else 0.0), 3),
             "left": "not here now" if not occ else "already quiet enough for them" if F is not None and F <= FEAR_DONE else
-                    "it cannot tell" if F is None or r <= 0 else T.held_words(min(left, CAP_H * GH)),
-            "voice_of": whose(H, dev),
+                    "it is waiting" if idle else "it cannot tell" if F is None or r <= 0 else T.held_words(min(left, CAP_H * GH)),
+            "voice_of": whose(H, dev, bool(idle)),
             "is_at": where_is(H, hive, vo["of"]) if vo else "-",
             "hum_w": {"hz": hz, "amp": round(hum, 2), "ph0": 0.0},
             "breath": {"hz": 0.2, "amp": 0.5 if run else 0.1, "ph0": 0.0},
@@ -515,18 +590,22 @@ class Consoler(Kind):
             "handword": "resting" if st.get("hand") else "lifted",
             "crown": {"angle": 0.0, "cells": [round(hum * (1.0 if i == beat else 0.45), 2) for i in range(7)]},
             "way": {"e": {"keep": 1.0 if reed else 0.0, "sing": round(hum, 2), "calm": round(clamp(k * w) if occ else 0.0, 2),
-                          "call": round(clamp(hush_h(dev, turn) / HUSH_H) if occ and run else 0.0, 2), "deck": 1.0 if occ and run else 0.0},
+                          "call": round(clamp(hush_h(dev, turn) / HUSH_H) if on else 0.0, 2), "deck": 1.0 if on else 0.0},
                     "n": {"throat": 2 if not run else 0, "reed": 0 if reed else 1}},
             "ahead": {"pts": [[round(i * 0.25, 2), round(max(min(F0, FEAR_FLOOR), F0 - r * i * 0.25), 3)] for i in range(9)], "now": 0},
-            "word": self._word(dev, occ, turn, vc, song),
+            "word": self._word(dev, occ, turn, vc, song, idle),
             "tray": [{"i": 0, "k": "voice_reed", "label": "Voice-reed", "n": 1}] if reed else []}
 
-    def _word(self, dev, occ, turn, vc, song):
+    def _word(self, dev, occ, turn, vc, song, idle=None):
         pr = proc_of(dev)
         if not ECO.running(dev):
             return "It sits with its hands open. Nothing hums."
         if not occ:
             return "It waits, its head hanging toward the hall. The seat beside it is warm."
+        if idle == "ease":
+            return "Her body is failing. It has taken its hand back, and is silent, and waits."
+        if idle:
+            return "Her time beside it is over. It has taken its hand back, and does not hum."
         if pr.get("silent"):
             return "It has turned to her and is silent, and does not know why."
         if song > 0:
@@ -624,27 +703,27 @@ class Consoler(Kind):
                     tip="Under the hum lies the bell that means: go back to your niche. Turn it down and she learns less of it.")],
         verbs=[
             Verb("plain", "care", label="Change to a plain hum", tip="No borrowed voice, and nothing lies under the hum.",
-                 when=lambda c: "It is broken." if c.v["broken"] else "It is silent." if c.v["silent"] else
-                 "It hums plainly already." if c.v["plain"] else None),
-            Verb("silence", "care", label="Silence the hum", when=lambda c: "It is silent." if c.v["silent"] else None),
+                 when=lambda c: "It is broken." if c.dev.get("broken") else "It is silent." if proc_of(c.dev).get("silent") else
+                 "It hums plainly already." if proc_of(c.dev).get("plain") else None),
+            Verb("silence", "care", label="Silence the hum", when=lambda c: "It is silent." if proc_of(c.dev).get("silent") else None),
             Verb("lift", "care", label="Lift its hand away", tip="It will not put it back while she sits here.",
-                 when=lambda c: "Its hand is lifted." if c.v["lifted"] else None),
+                 when=lambda c: "Its hand is lifted." if proc_of(c.dev).get("lifted") else None),
             Verb("song", "care", label="Set the seven reeds",
-                 when=lambda c: "It is silent." if c.v["silent"] else None),
+                 when=lambda c: "It is silent." if proc_of(c.dev).get("silent") else None),
             Verb("speak", "care", on="slot", label="Speak through it", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look"),
-                 when=lambda c: T.WHY["broken"] if c.v["broken"] else "Its throat is packed." if not c.v["run"] else None),
+                 when=lambda c: T.WHY["broken"] if c.dev.get("broken") else "Its throat is packed." if not ECO.running(c.dev) else None),
             Verb("free", "release", on="slot", label="Open the cuff", fx="free", hold=1.0),
             Verb("pith", "sabotage", label="Pack its throat", tab="tamper", needs="metal_or_plate", hold=2.0, effect="jam",
                  noise=("scrape", 0.3), alarm=Alarm(now=0.03, found=0.05, why="noise", noise=("scrape", 0.4)),
-                 when=lambda c: "Its throat is packed." if not c.v["run"] else None),
+                 when=lambda c: "Its throat is packed." if not ECO.running(c.dev) else None),
             Verb("collar", "sabotage", label="Turn the throat collar", tab="tamper", effect="lockout:2", alarm=Alarm(found=0.04)),
             Verb("showsigil", "sabotage", label="Show the collar a sigil", tab="tamper", needs="sigil", hold=1.0, opens="collar",
                  effect="lockout:2", alarm=Alarm(found=0.02)),
             Verb("reed", "loot", label="Take the voice-reed", tab="tamper", gives=("voice_reed", 1), effect="take:voice_reed:1",
-                 alarm=Alarm(found=0.03), when=lambda c: None if c.v["reed"] else "No kept voice is in it.",
+                 alarm=Alarm(found=0.03), when=lambda c: None if f_((c.dev.get("tray") or {}).get("voices")) >= 1.0 else "No kept voice is in it.",
                  tip="The voice goes with you. It falls back on its own hum until the Echo Cistern has another.")],
         locks=[Lock("reeds", "align", label="Seven glass reeds, three stops", n=3, verb="song", ok_text="It takes the tune, and sings it back.",
-                    bad_text="The reeds whistle against each other."),
+                    bad_text="The reeds whistle against each other.", found=0.0),         # (a care: nothing for the hive to find)
                Lock("collar", "match", label="The throat collar", verb="collar", sigil="showsigil",
                     ok_text="The collar grinds round.", bad_text="It slips back a tooth.")],
         override="Tear the cuff open", overload=True,

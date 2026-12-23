@@ -167,6 +167,87 @@ def checks(ctx):
     bed.run(30)
     ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["st"]["hum"] > 0.4, "... and it holds its hand out again")
 
+    # ---- the same comfort out of the world, hers the moment she is back
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    her.n.mind.stress = 0.8
+    bed.leave(her)
+    bed.far(2 * GH)
+    n = bed.H.s.npcs.active.get(her.nid)
+    ctx.check(n is None and abs(bed.dev["proc"]["s"]["cf"] - 2 * 0.9) < 1e-6, "two hours beside it unseen: two hours of comfort are due to her")
+    bed.come(her)
+    her.set(fear=0.9)
+    her.n.mind.stress = 0.8
+    k.catch_up(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 2 * GH, bed.now)
+    ctx.near("back in the world she has the hours' calm (0.9 of 0.30: she turns from it a little)", 0.9 - her.feel("fear"), 0.27)
+    ctx.near("... and their ease of mind", 0.8 - her.n.mind.stress, 0.18)
+    k.catch_up(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 2 * GH, bed.now)
+    ctx.near("... once", 0.9 - her.feel("fear"), 0.27)
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.leave(her)
+    bed.far(0.3 * GH)
+    bed.come(her)
+    her.set(fear=0.9)
+    ctx.near("an absence too short to catch up is made good in her first second", _tick(bed, her, 0.0)[0], 0.15 * 0.9 * 0.3)
+
+    # ---- her body failing: it draws back, and every reading says so
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    _kin_voice(bed, her)
+    bed.run(20)
+    ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["st"]["vc"] == 1, "it hums to her in a voice she knows, its hand over hers")
+    her.pin(blood_loss=0.375)
+    bed.run(3)
+    ctx.check(bool(her.ah.get("ease")), "she is failing: the vital floor eases her (%s)" % her.ah.get("ease"))
+    m0 = her.med["hush"]
+    bed.run(10)
+    v, st = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm), bed.dev["st"]
+    ctx.check(her.med["hush"] == m0 and (st["hand"], st["hum"], st["vc"]) == (0, 0.0, 0), "... its hand is back, it is silent, nothing is taught her")
+    ctx.check(not any(v[q] for q in ("down", "takes", "hush_rate")) and v["way"]["e"]["deck"] == 0 and v["quiet"] and v["handword"] == "lifted"
+              and v["humword"] == "silent" and "failing" in v["word"] and v["left"] == "it is waiting", "... and the panel says so (%s)" % v["word"])
+    ctx.check(k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, her.sm) == {"hush": 0.0}, "... and so does what is still to come")
+    end = her.ah["end_t"]
+    ctx.check(bed.act("lift").ok and her.ah["end_t"] <= end, "eased by the player too, she is still never kept longer")
+    her.unpin()
+    her.set(blood_loss=0.0)
+    bed.dev["proc"].pop("lifted")
+    bed.run(12)
+    ctx.check(not her.ah.get("ease") and bed.dev["st"]["hand"] == 1 and bed.dev["st"]["hum"] > 0.4, "well again: it offers its hand again")
+    her.ah["end_t"] = bed.now - 1.0
+    ctx.check("time" in k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["word"], "her time over, the panel says that")
+
+    # ---- a care leaves the hive nothing to find
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.run(5)
+    ctx.check(bed.act("song", None, _tune(bed)).ok and not any((x or {}).get("lv") for x in (bed.dev.get("sab") or {}).values()),
+              "a song of hers is no sabotage: nothing for the hive to find (%s)" % (bed.dev.get("sab"),))
+
+    # ---- one reed, one voice
+    for bank in (3.0, 0.0):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", fear=0.9)
+        a = _kin_voice(bed, her)
+        bed.run(5)
+        ctx.check(bed.dev["proc"]["reed_of"] == a.nid, "the reed in its throat is Anna's")
+        bed.let_out(her, "freed")
+        bed.run(3)
+        two = bed.put("rested", fear=0.9)
+        b = _kin_voice(bed, two, name="Bertha")
+        bed.free("voices") if hasattr(bed, "free") else None
+        bed.hive["eco"]["stock"]["voices"] = bank
+        bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+        v = k.vals(bed.H, bed.hive, bed.dev, 0, two.n, two.sm)
+        if bank:
+            ctx.check(bed.dev["st"]["vc"] == 1 and bed.dev["proc"]["reed_of"] == b.nid and "Bertha" in v["voice_of"],
+                      "for another woman the reed is changed for one of her sister's (%s)" % v["voice_of"])
+            ctx.near("... Anna's went back to the bank as Bertha's left it", bed.hive["eco"]["stock"]["voices"], bank)
+        else:
+            ctx.check(bed.dev["st"]["vc"] == 0 and bed.dev["proc"]["reed_of"] == a.nid and "not in its throat" in v["voice_of"],
+                      "with no reed to change it for, it hums plainly: never one woman's sister to another (%s)" % v["voice_of"])
+        ctx.near("... and there is one reed in its throat", bed.dev["tray"]["voices"], 1.0)
+
     # ---- nothing grips her
     t = ctx.field("body")["touches"]
     ctx.check(t == (("r_forearm", "pressure", 0.1),), "nothing but the loose cuff over her sleeve touches her %s" % (t,))
