@@ -373,13 +373,17 @@ def u2(r):
         _u2_hour(r, doc, lax, "rested", fn, only=name)
 
 
+MIDDLE_KG = 57.0        # of whom a row's rate is said: a share of her blood is another number in a light or a heavy woman
+
+
 def _u2_hour(r, doc, lax, who, fn=None, later=(), only=None):
     """One hour of three twins.  fn: the kind's own word on what its women need for it (REACH["U2"]); later: the fields that have
     an hour of their own (REACH["U2:<field>"]); only: such an hour."""
     ctx = r.ctx()
     A, B, C = ctx.beds(3, mind=False)
+    size = {"mass": MIDDLE_KG} if who == "rested" else {}
     try:
-        ws = [b.fill(who) if b.k.holds else [b.put(who)] for b in (A, B, C)]
+        ws = [b.fill(who, **size) if b.k.holds else [b.put(who, **size)] for b in (A, B, C)]
     except K.Refused as e:
         return r.skip("no %s woman is let in (%s)" % (who, e.why))
     n = len(ws[0])
@@ -2689,7 +2693,9 @@ def world_self_test(keep=None):
             if w is not None:
                 with how["there"](w) if "there" in how else contextlib.nullcontext():
                     W.play(r, w)
+        told_of[:] = ["%s %s" % (x[0], x[2]) for x in r.out]
         return [x[2] for x in r.out if x[0] == "FAIL"]
+    told_of = []
     try:
         with W.session(list(dict.fromkeys(c[0] for c in _broken.WORLD)), seed, say, keep) as real, mock.patch.object(W, "LIVES", 6.0):
             for kind, what, want, how in _broken.WORLD:
@@ -2700,7 +2706,7 @@ def world_self_test(keep=None):
                 hit = [x for x in bad if re.search(want, x)]
                 good = bool(hit) and not any(re.search(want, x) for x in whole[kind])
                 say("ok" if good else "FAIL", "%s: %s: %s" % (kind, what, "red (%s)" % hit[0].split("\n")[0][:150] if good else "stays green for /%s/%s" % (
-                    want, "; it says: %s" % "; ".join(x[:200] for x in bad[:3]) if bad else "")))
+                    want, "; the scene: %s" % " | ".join(x[:200] for x in told_of))))
     except Exception:
         traceback.print_exc()
         say("FAIL", "the session itself broke")

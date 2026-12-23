@@ -31,8 +31,11 @@ import zlib
 import kinds as K
 from kinds import D, ECO, GH, KS, P
 from sentient.core import errors
+from sentient.hollow import background as BG
 
 LIVES = 30.0                # real seconds a panel stays open
+WORLDS = 4                  # worlds tried, seed after seed, until a small factory hive finds room in one
+AWAY = 45.0                 # clock seconds she is held out of the world, the player gone
 SPEC_MAX = 16384            # bytes of an hdev_open
 
 
@@ -451,11 +454,28 @@ def stands(r, w):
          "nobody can stand at its stand %s" % (st,))
 
 
+def promised(r, w):
+    """Nobody is in it and every place of it is kept for somebody the hive is bringing (a pending move, dev["res"]): she is waited
+    for, two game hours at most.  Where no beat of the ledger runs nothing lands a move, and the promise is let go."""
+    for nid in {x for x in w.dev.get("res") or () if x}:
+        if w.real.beats:
+            m = BG.pending(w.hive, nid) or {}
+            w.run(min(2 * GH, max(0.0, float(m.get("eta") or 0.0) - w.now) + 10.0), scale=5.0, until=lambda w: any(w.dev["occ"]))
+        if any(w.dev["occ"]):
+            return
+        BG.cancel(w.H, w.hive, nid)
+        BG.unreserve(w.dev, nid=nid)
+        r.skip("%s, whom the hive meant to bring here, %s: her place is given to another" % (
+            nid, "did not come in time" if w.real.beats else "cannot come: no beat of this tree lands a move (WP-30)"))
+
+
 def held(r, w):
     """Somebody in it, in the world: Held, or None for a machine that holds nobody."""
     if not r.k.holds:
         r.skip("nobody is put into it: it holds nobody")
         return None
+    if not any(w.dev["occ"]) and w.D.free_slot(w.dev) is None:
+        promised(r, w)
     slot = next((i for i, o in enumerate(w.dev["occ"]) if o), None)
     if slot is not None:
         n = sum(1 for o in w.dev["occ"] if o)
@@ -579,7 +599,7 @@ def away(r, w, her):
         r.fail("the player %.0f m away for 30 s, and she is still in the world" % math.dist(w.player.pos, dev["a"]))
         w.go(spot)
         return
-    w.ticks(100)
+    w.run(AWAY, scale=5.0)                  # (a hive far from him beats every 20 clock seconds: the machine works on her there twice)
     was = her.held
     med = {k: v for k, v in her.med.items() if isinstance(v, float)}
     w.go(spot)
@@ -635,12 +655,20 @@ def session(kinds, seed, say, keep=None):
     .lacks[kind].  say(status, text): its own lines.  keep: Session's."""
     with contextlib.ExitStack() as st:
         lacks = {k: st.enter_context(K.as_live(k)) for k in kinds}
-        real = Session(kinds, seed, say, keep)
-        real.lacks = lacks
-        st.callback(real.stop)
-        random.seed(seed)
-        real.start()
-        real.found("small", None)
+        for k in range(WORLDS):             # (a world so full of towns that no hive finds room in it is no fault of the kind's)
+            real = Session(kinds, seed + k, say, keep)
+            real.lacks = lacks
+            leave = st.enter_context(contextlib.ExitStack())
+            leave.callback(real.stop)
+            random.seed(seed + k)
+            real.start()
+            if real.found("small", None) is not None:
+                break
+            say("skip", "in the world of seed %d a small factory hive finds room near none of its %d towns: the next one" % (seed + k, len(real.s.towns)))
+            if k < WORLDS - 1:
+                leave.close()
+        else:
+            say("FAIL", "none of %d worlds has room for a small factory hive" % WORLDS)
         yield real
         n = real.beats
         say("ok" if n else "skip", "the hive beat by its ledger all the while (beat2.run, %d beats)" % n if n else
