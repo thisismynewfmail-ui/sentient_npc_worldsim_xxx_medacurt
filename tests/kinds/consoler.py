@@ -1,6 +1,174 @@
-"""What is the Consoler's alone (docs/factory-design/design/plan.md, WP-D5.2; tests/test_hollow_kind.py runs it after
-its own checks of every kind).  A stub: nothing yet."""
+"""The Consoler (WP-D5.2): what is its alone - the comfort's rates and floor, her refusal, whose voice it is, the song, the
+ends that only ever fall, the reed, the hive putting it back."""
+from sentient.hollow import dev_consoler as DC
+from sentient.hollow import panel as P
+from sentient.hollow import panel_math as PM
+
+GH = 50.0
+
+
+def _kin_voice(bed, her, name="Anna", kin="sister", nid=None):
+    """Somebody she loves, held in this hive, her voice kept by the Echo Cistern, and a reed of it in the bank."""
+    a = bed.woman("rested")
+    sm = bed.H.s.npcs.index[a.nid]
+    sm["first"] = name
+    sm["taken"] = {"hive": bed.hive["id"], "stage": "held", "voice": True, "dev": bed.dev["id"], "slot": 0}
+    her.n.mind.rel[a.nid] = {"like": 0.9, "kin": kin}
+    if bed.stock("voices") < 3:
+        bed.stock("voices", 3.0)
+    s = (bed.dev.get("proc") or {}).get("s")
+    if s:
+        s["asked"] = False
+    return a
+
+
+def _tune(bed, off=0.0):
+    """The three stops of the reeds, read off the machine as a careful player would (off: how far wrong)."""
+    H, dev = bed.H, bed.dev
+    want = P.clue_st(H, bed.hive, dev)["reeds"]
+    return [min(1.0, max(0.0, t + (off if t < 0.5 else -off))) for t in want]
+
+
+def _tick(bed, her, dtc, turn=0.0):
+    """One second of the machine alone upon her, dtc clock seconds of it: (fear, stress, hush) it took or gave."""
+    med = her.med
+    her.ah["turn"] = turn
+    a = (her.feel("fear"), her.n.mind.stress, med.get("hush", 0.0))
+    bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, dtc, bed.now)
+    return a[0] - her.feel("fear"), a[1] - her.n.mind.stress, med["hush"] - a[2]
+
+
+def _voice(bed, her, t):
+    if t < 1:
+        _kin_voice(bed, her)
+
+
+def _once(verb, **kw):
+    def go(bed, her, t):
+        if 8 <= t < 9 or verb == "speak" and 8 <= t < 20:
+            bed.act(verb, 0 if verb == "speak" else None, **kw)
+    return go
+
+
+def _feel(**kw):
+    return lambda bed, her, t: her.set(**kw)
+
+
+REACH = {
+    "voice": _voice, "hand": lambda bed, her, t: None, "lifted": lambda bed, her, t: her.set(turn=1.0 if t > 12 else 0.0),
+    "still": _once("silence"), "song": lambda bed, her, t: bed.act("song", None, _tune(bed)) if 8 <= t < 9 else None,
+    "phrase": _once("speak", arg="help"),
+    "rigid": _feel(fear=0.75, sadness=0.0, anger=0.1), "turn": _feel(anger=1.0, fear=0.15, sadness=0.0),
+    "lean": _feel(fear=0.95, anger=0.0, sadness=0.0), "weep": _feel(sadness=1.0, grief=1.0, hope=0.0, fear=0.3, anger=0.0),
+    "listen": _feel(curiosity=1.0, fear=0.2, sadness=0.0, anger=0.0), "ask": _feel(fear=0.05, sadness=0.0, anger=0.0),
+    "verb:reed": lambda bed, her, t: bed.tray("voices", 1.0) if t < 1 else None,
+    "verb:song": lambda bed, her, t: bed.act("song", None, _tune(bed)) if 3 <= t < 4 else None,
+}
 
 
 def checks(ctx):
-    return []
+    k = ctx.k
+    # ---- the rates (the machine's own second upon her: what she forgets by herself is not counted)
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    her.n.mind.stress = 0.8
+    f, st, hu = _tick(bed, her, GH)
+    ctx.near("an hour of it takes 0.15 off her fear", f, 0.15)
+    ctx.near("... and 0.10 off her stress", st, 0.10)
+    ctx.near("... and leaves 0.02 of hush in her", hu, 0.02)
+    ctx.near("... and 0.02 of the ward call", her.med["calls"]["ward"], 0.02)
+    ctx.near("the panel's constant is the row's", PM.CONSOLER_HUSH, ctx.field("med")["hush"]["in"])
+    f, st, hu = _tick(bed, her, GH, turn=1.0)
+    ctx.near("turned away, half of its comfort reaches her", f, 0.075)
+    ctx.near("... and three tenths of its hush", hu, 0.006)
+    her.set(fear=0.21)
+    _tick(bed, her, GH)
+    ctx.near("its comfort stops at a fear of 0.2", her.feel("fear"), 0.2)
+    her.set(fear=0.1)
+    ctx.near("... and never adds to one under it", _tick(bed, her, GH)[0], 0.0, tol=1e-9)
+
+    # ---- she turns away: the hand lifts and waits
+    a, b = ctx.beds(2, mind=False)
+    x, y = a.put("rested", fear=0.9), b.put("rested", fear=0.9)
+    x.pin(turn=0.0)
+    y.pin(turn=1.0)
+    a.run(20)
+    b.run(20)
+    ctx.check(a.dev["st"]["hand"] == 1 and b.dev["st"]["hand"] == 0, "its hand rests on hers, and never on hers who pulls away")
+    y.pin(turn=0.0)
+    b.run(12)
+    ctx.check(b.dev["st"]["hand"] == 1, "... it waits ten seconds and offers it again")
+
+    # ---- whose voice: one she loves, kept here; else its own
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.run(20)
+    ctx.check(bed.dev["st"]["vc"] == 0 and "none she loves" in k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["voice_of"],
+              "with nobody of hers kept, it hums in its own voice")
+    an = _kin_voice(bed, her)
+    bed.run(20)
+    v = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(bed.dev["st"]["vc"] == 1 and "sister Anna" in v["voice_of"] and "held here" in v["is_at"],
+              "with her sister's voice kept it hums in it, and the panel says whose, and where she is (%s; %s)" % (v["voice_of"], v["is_at"]))
+    ctx.check("voice" in her.events, "she knows the voice")
+    rum = [r for r in (bed.hive.get("social") or {}).get("rum", {}).values() if r.get("k") == "kin"]
+    ctx.check(any(an.nid in (r.get("who") or ()) for r in rum), "... and that is news: a rumour that her sister is held here")
+    ctx.near("the reed was drawn from the bank into its throat", bed.dev["tray"].get("voices", 0.0), 1.0)
+    got = bed.act("reed")
+    ctx.check(got.ok and bed.dev["st"]["vc"] == 0 and bed.dev["tray"].get("voices", 0) < 1, "the voice-reed can be taken: it falls back on its own hum (%s)" % got.text)
+    bed.run(GH)
+    ctx.check(bed.dev["st"]["vc"] == 0 and not bed.act("reed").ok, "... and no other is grown at once")
+
+    # ---- eased, she is never kept longer: her end falls to the finish the hive would have had
+    for verb, arg in (("silence", None), ("lift", None), ("plain", None)):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", fear=0.45)
+        bed.run(5)
+        due = k.exit_t(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+        got = bed.act(verb, 0 if verb == "lift" else None, arg)
+        ctx.check(got.ok and her.ah["end_t"] <= due + 1.0, "%s: her end falls to the finish she had (%.0f s, %.0f)" % (verb, her.ah["end_t"], due))
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.run(5)
+    ctx.check(bed.act("silence").ok, "the hum can be silenced")
+    f, st, hu = _tick(bed, her, GH)
+    ctx.near("silent, it still comforts her", f, 0.15 * (1.0 - DC.SILENT_K))
+    ctx.near("... and leaves no hush in her", hu, 0.0, tol=1e-9)
+
+    # ---- the song
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.run(5)
+    ctx.check(not bed.act("song", None, _tune(bed, 0.09)).ok, "seven reeds set badly are no song")
+    ctx.check(bed.act("song", None, _tune(bed)).ok, "seven reeds set true are a song from her town")
+    bed.run(3)
+    ctx.check("song" in her.events, "... and she knows it")
+    f, st, hu = _tick(bed, her, GH)
+    ctx.near("... and she is comforted more than the hive can", f, 0.15 * 1.25)
+    ctx.near("... with no hush under a song of hers", hu, 0.0, tol=1e-9)
+
+    # ---- the hive puts everything back once she has gone
+    ctx.check(not k.attune(bed.H, bed.hive, bed.dev, bed.unit("wright")), "nobody of the hive changes it while she sits there")
+    bed.let_out(her, "freed")
+    bed.run(5)
+    ctx.check("attune" in bed.open_chores(), "she has gone: a Wright's job is open (%s)" % (bed.open_chores(),))
+    ctx.check(not k.attune(bed.H, bed.hive, bed.dev, "p"), "... which a stranger's hand cannot do")
+    ctx.check(k.attune(bed.H, bed.hive, bed.dev, bed.unit("wright")) and not k.is_eased(bed.dev), "... and a Wright's does: its own hum again")
+
+    # ---- a packed throat
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", fear=0.9)
+    bed.run(10)
+    bed.effect("jam")
+    m0 = her.med["hush"]
+    bed.run(30)
+    ctx.check(bed.dev["st"]["hand"] == 0 and bed.dev["st"]["hum"] < 0.05 and her.med["hush"] == m0, "its throat packed, it hums nothing and touches nobody")
+    ctx.check(k.restart(bed.H, bed.hive, bed.dev, bed.unit("wright")) and "on" not in bed.dev["st"], "a Wright clears it")
+    bed.run(30)
+    ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["st"]["hum"] > 0.4, "... and it lays its hand down again")
+
+    # ---- nothing grips her
+    t = ctx.field("body")["touches"]
+    ctx.check(t == (("r_forearm", "pressure", 0.1),), "nothing but the loose cuff over her sleeve touches her %s" % (t,))
+    ctx.check(DC.where_is(bed.H, bed.hive, "nobody") == "not held here", "a voice whose owner is gone is said to be gone")
+    return ctx.results
