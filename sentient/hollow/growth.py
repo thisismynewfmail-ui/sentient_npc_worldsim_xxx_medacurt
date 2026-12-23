@@ -119,10 +119,12 @@ NEEDS = {"repair": {"clotsilk": 1, "plates": 1}, "regrow": {"bloom": 1, "clotsil
          "apply": {"designs": 1, "plates": 1}}
 GEM_KINDS = ("dynamo", "galvanic", "ignition", "vigil", "orrery")              # glass and coil: + 1 gem to repair
 SILK_KINDS = ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")   # neural: + 1 neural silk
-# kinds that make nothing and answer a need all the same, by what they keep or carry: a hive short of it grows another (the
-# Ossuary Stacks' bays, the Decanter's flasks out of the mains, the Shunt's hand on a way that stands)
-ANSWERS = {"stacks": ("plates", "silk", "resin", "clotsilk"), "decanter": ("haem", "ichor", "serum", "gel"),
-           "shunt": ("ways",)}
+# kinds that make nothing and answer a persistent need all the same (ANSWERS: its name in the bottleneck's memory).  STORES:
+# what a kind keeps - another is wanted when that lies full ("room:<stock>": 0 up to ROOM_FROM of its cap, 1 at the cap) and
+# never when the hive is short of it: a wall of bays makes no plate.  The Shunt is wanted where ways stand (ways.need)
+ROOM_FROM = 0.75
+STORES = {"stacks": ("plates", "silk", "resin", "clotsilk"), "decanter": ("haem", "ichor", "serum", "gel")}
+ANSWERS = dict({k: tuple("room:" + r for r in rs) for k, rs in STORES.items()}, shunt=("ways",))
 CHORES = {
     # the ChoreSpecs of growth's jobs (ECONOMY 6.1's shape; WP-23's chore index evaluates "when" and calls fn through
     # chores.do, which takes the needs first: needs_of(job, dev)); every kind of a v2 hive carries repair and regrow
@@ -1040,14 +1042,34 @@ def wall(H, hive, dev=None, by=None, now=None):
 
 
 # ---------------------------------------------------------------------- the bottleneck's memory and the plan (3.2, 3.3)
+def _answered(hive):
+    """The needs the ledger's vector has no word for (it says what the hive is short of): how little room is left for what
+    a kind of STORES keeps, and the ways that stand with goods on them - each while the hive may grow the kind that
+    answers it."""
+    out = {}
+    for kind, stocks in STORES.items():
+        if K.live(kind):
+            for res in stocks:
+                cap = ECO.cap_of(hive, res)
+                full = ECO.stock_of(hive, res) / cap if cap > 0 else 0.0
+                out["room:" + res] = round(_clamp((full - ROOM_FROM) / (1.0 - ROOM_FROM)), 4)
+    if K.live("shunt"):
+        try:
+            from . import ways as WAYS
+        except ImportError:                         # (a tree without the ways: none stands)
+            return out
+        out["ways"] = WAYS.need(hive)
+    return out
+
+
 def _sample_needs(H, hive, now):
-    """The need vector (economy.needs) folded into an exponential mean of NEED_TAU - closed form in the time since the
-    last sample, taken at most once a game hour."""
+    """The need vector (economy.needs, and _answered's) folded into an exponential mean of NEED_TAU - closed form in the
+    time since the last sample, taken at most once in NEED_EVERY."""
     g = hive["eco"]["growth"]
     last = _time(g.get("need_t"))
     if last is not None and 0.0 <= now - last < NEED_EVERY:
         return
-    nv = ECO.needs(H, hive)
+    nv = dict(ECO.needs(H, hive), **_answered(hive))
     mem = g["need"]
     if last is None or not mem:
         g["need"] = {k: round(_clamp(_fin(v)), 4) for k, v in nv.items()}
@@ -1073,8 +1095,8 @@ def _need_for(mem, res, deck):
 
 
 def _score(hive, kind, deck):
-    """The persistent bottleneck a kind would answer (3.2): the mean remembered need of what it makes (of what it keeps
-    or carries, for a kind of ANSWERS), x1.5 when the hive's doctrine wants it."""
+    """The persistent bottleneck a kind would answer (3.2): the mean remembered need of what it makes (of what it answers,
+    for a kind of ANSWERS), x1.5 when the hive's doctrine wants it."""
     res = _makes(kind) or ANSWERS.get(kind)
     if not res:
         return 0.0
@@ -1221,10 +1243,11 @@ def _plannable(hive, pm):
 
 
 def _bottleneck_kind(hive):
-    """(score, kind) of the built live kind answering the highest persistent bottleneck, or None."""
+    """(score, kind) of the built live kind answering the highest persistent bottleneck, or None - of the kinds that make
+    something: this is what an upgrade is given to, and it lifts what a device makes (a store or a Shunt gains nothing)."""
     best = None
     for kind in sorted({d.get("kind") for d in (hive.get("devices") or {}).values() if d.get("kind")}):
-        if not K.live(kind):
+        if not K.live(kind) or not _makes(kind):
             continue
         decks = [d.get("deck") for d in (hive.get("devices") or {}).values() if d.get("kind") == kind]
         s = max(_score(hive, kind, dk) for dk in decks) if decks else 0.0

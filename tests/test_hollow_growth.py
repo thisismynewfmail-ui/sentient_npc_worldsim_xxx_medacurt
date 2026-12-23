@@ -17,11 +17,12 @@ women out for real, a minute or two more).
       a Keeper's order (prio 3) - never left in a broken machine
   U5  regrowth: unseen 2 gh after the break, bloom 1 + clot-silk 2; st.gr 0 -> 1 over half a game day; then new (on,
       wear 0, upgrades and flaw gone, its state fresh, the anchor put back by place_blocks); a v1 hive stays broken
-  U6  the plan: the persistent bottleneck over the remembered needs (of what a kind makes; of what the Works' Stacks,
-      Decanter and Shunt keep or carry, which make nothing); live kinds only (a non-live kind's alcove never grows);
-      the cap len(hive["grown"]) 4/6/8; 2 a kind, grown and queued counted; the queue 2; a design names any growable
-      kind, the hive's own plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials of (the
-      bloom cap) - a wait
+  U6  the plan: the persistent bottleneck over the remembered needs of what a kind makes; live kinds only (a non-live
+      kind's alcove never grows); the cap len(hive["grown"]) 4/6/8; 2 a kind, grown and queued counted; the queue 2; a
+      design names any growable kind, the hive's own plan only built kinds at x1.5 plates and silk; nothing it cannot
+      hold the materials of (the bloom cap) - a wait
+  U6w the Works' kinds that make nothing: another Ossuary Stack or Decanter when what it keeps lies full, never when the
+      hive is short of it; another Shunt while ways stand (ways.need); nothing of it remembered while none is live
   U7  the growth queue: paid all at once, the grow chore 4 gh after (unseen), a game day of work while the hive has a
       Wright, the bud steps (send_bud), manager.grow_device at the end, the hollow_grow effect for a browser near; the
       queue's shape is what manager.plan_msg's buds read ({slot, gr}); closed form over the beat's length; materials
@@ -497,15 +498,6 @@ def u6_plan():
     check(shells and all(not K.live(k) for a in shells for k in a["kinds"]) and
           all(q["slot"] not in {a["id"] for a in shells} for q in g["queue"]),
           "U6 a non-live kind is never grown (%d shells of factory kinds left alone)" % len(shells))
-    # a kind that makes nothing answers the need of what it keeps or carries (the Works: the Stacks, the Decanter, the Shunt)
-    short = {"doctrine": None, "eco": {"growth": {"need": {"plates": 0.8, "haem": 0.9, "ichor": 0.5, "serum": 0.4, "gel": 0.2,
-                                                           "ways": 0.7}}}}
-    got = {k: round(G._score(short, k, 3), 6) for k in G.ANSWERS}
-    odd = [k for k in G.ANSWERS if k not in K.SPECS or G._makes(k)]
-    odd += [r for rs in G.ANSWERS.values() for r in rs if r not in K.RESOURCES and r != "ways"]
-    check(not odd and got == {"stacks": 0.2, "decanter": 0.5, "shunt": 0.7} and G._score(short, "rest", 3) == 0.0,
-          "U6 a kind that makes nothing answers what it keeps or carries, any other such kind nothing (%s%s)" %
-          (got, "; odd: %s" % odd if odd else ""))
     # ... and once it is live, and the hive has built one or holds a design, its shell is an alcove like any other
     kind = next((k for a in shells for k in a["kinds"] if G._growable(k) or (K.SPECS[k].get("makes") and k in G._kinds())), None)
     if kind is not None:
@@ -572,6 +564,96 @@ def u6_plan():
     bloom_store(H, hive)
     g["need"] = {"gems": 0.1, "lumen": 0.1, "plates": 0.1, "silk": 0.1}
     check(G.plan(H, hive, H.now()) is None, "U6 needs under the threshold (%.2f): no growth" % G.BOTTLENECK)
+
+
+def u6_works():
+    """The Works' kinds that make nothing (the Ossuary Stacks, the Decanter, the Shunt): what makes a hive grow another."""
+    import types
+    import sentient.hollow as HL
+    works = tuple(G.ANSWERS)
+    kept = sorted({r for rs in G.STORES.values() for r in rs})
+    odd = [k for k in works if k not in K.WORKS_KEYS or G._makes(k)] + [r for r in kept if r not in K.STOCKS]
+    bare = {"doctrine": None, "eco": {"growth": {"need": {}}}}
+    check(works == ("stacks", "decanter", "shunt") and not odd and G._score(bare, "rest", 3) == 0.0,
+          "U6w the kinds that make nothing and are wanted all the same: the Works' three; what the stores keep are stocks (%s)" %
+          (odd or ", ".join(kept)))
+    rows, stands = {k: K.SPECS[k] for k in works}, [0.0]
+    try:                                                    # (the ways themselves, where they are in the tree: their need is set here)
+        from sentient.hollow import ways as WAYS
+        own = WAYS.need
+    except ImportError:
+        WAYS, own = types.ModuleType("sentient.hollow.ways"), None
+        sys.modules["sentient.hollow.ways"] = HL.ways = WAYS
+    WAYS.need = lambda hive: stands[0]
+
+    def hive_at(fill, live=True):
+        """A hive whose stores of what the Works keep stand at `fill` of their caps, its needs sampled for the first time."""
+        for k in works:
+            K.SPECS[k] = dict(rows[k], live=live)
+        H, hive, ids = stand(plan=small_plan(), women=4)
+        for r in kept:
+            hive["eco"]["stock"][r] = fill * ECO.cap_of(hive, r)
+        G._g(hive)                                          # (the beat's own first step: the record healed)
+        G._sample_needs(H, hive, H.now())
+        return H, hive, {k: round(G._score(hive, k, 3), 4) for k in works}
+
+    try:
+        H, hive, none = hive_at(1.0, live=False)
+        mem = G._g(hive)["need"]
+        check(mem and not [r for r in mem if r.startswith("room:") or r == "ways"] and set(none.values()) == {0.0},
+              "U6w while none of them is live a hive remembers nothing of it (its %d needs are the ledger's)" % len(mem))
+        at = {f: hive_at(f)[2] for f in (0.0, 0.5, G.ROOM_FROM, 0.9, 1.0)}
+        check(all(at[f]["stacks"] == at[f]["decanter"] == 0.0 for f in (0.0, 0.5, G.ROOM_FROM)) and
+              all(abs(at[0.9][k] - 0.6) < 1e-3 and at[1.0][k] == 1.0 for k in G.STORES),
+              "U6w a store is wanted when what it keeps lies full: 0 up to %.2f of the caps, %.2f at 0.9, %.2f at them" %
+              (G.ROOM_FROM, at[0.9]["stacks"], at[1.0]["stacks"]))
+        short = G._g(hive_at(0.0)[1])["need"]
+        lack = {r: short[r] for r in kept if short.get(r, 0.0) > 0.0}
+        check(max(lack.values(), default=0.0) > 0.9, "U6w ... and the empty hive was short of them all the same, its other needs say (%s)" % lack)
+        stands[0] = 0.7
+        w = hive_at(0.5)[2]
+        stands[0] = 0.0
+        H, hive, _ = hive_at(0.5)
+        G._g(hive)["need"]["ways"] = 0.7
+        H.s.clock.t += G.NEED_TAU
+        G._sample_needs(H, hive, H.now())
+        left = G._score(hive, "shunt", 3)
+        check(w == {"stacks": 0.0, "decanter": 0.0, "shunt": 0.7} and abs(left - 0.7 * math.exp(-1.0)) < 1e-3,
+              "U6w another Shunt is wanted while ways stand (0.7), and that is forgotten as they run (%.3f after %.1f game days)" %
+              (left, G.NEED_TAU / DAY))
+        # the plan itself: an alcove that takes any of the three, a design in stock
+        got = {}
+        for fill in (0.0, 1.0):
+            H, hive, _ = hive_at(fill)
+            pm, g = H.plans[hive["id"]], G._g(hive)
+            pm["alcoves"] = [dict(next(a for a in pm["alcoves"] if a.get("spec") is None), kinds=list(works))]
+            bloom_store(H, hive)
+            hive["eco"]["stock"].update({"bloom": 3.0, "plates": 60.0, "silk": 60.0, "gems": 5.0, "designs": 1.0})
+            g["need"] = {r: x for r, x in g["need"].items() if r in {n for ns in G.ANSWERS.values() for n in ns}}
+            e = G.plan(H, hive, H.now()) or {}
+            got[fill] = e.get("kind") if e.get("slot") == pm["alcoves"][0]["id"] else None
+        check(got == {0.0: None, 1.0: "stacks"},
+              "U6w a hive whose stores run over plans another wall of bays, one with empty stores plans none (%s)" % got)
+        # a standing Stacks with its stores full, a design in stock: it neither takes the upgrade nor holds back a growth
+        got = []
+        for free in (False, True):
+            H, hive, _ = hive_at(1.0)
+            bay = HS.device(H, hive, "stacks", deck=3)
+            pm, g = H.plans[hive["id"]], G._g(hive)
+            pm["alcoves"] = [a for a in pm["alcoves"] if free and (a.get("spec") or {}).get("kind") == "loom"]
+            bloom_store(H, hive)
+            hive["eco"]["stock"].update({"bloom": 3.0, "plates": 60.0, "silk": 60.0, "gems": 5.0, "designs": 1.0})
+            g["need"] = dict({"room:" + r: 1.0 for r in kept}, plates=0.5)
+            e = G.plan(H, hive, H.now()) or {}
+            got.append((e.get("kind"), "grown" if e.get("slot") else "upgraded" if e.get("dev") else None, bay["id"] != e.get("dev")))
+        check(got[0] == ("loom", "upgraded", True) and got[1] == ("loom", "grown", True),
+              "U6w an upgrade lifts what a device makes: a standing Stacks with full stores takes no design and holds back no growth (%s)" % got)
+    finally:
+        K.SPECS.update(rows)
+        if own is not None:
+            WAYS.need = own
+        else:
+            del sys.modules["sentient.hollow.ways"], HL.ways
 
 
 def u7_queue():
@@ -995,7 +1077,8 @@ def u11_junk():
 
 
 UNIT = (("U1 wear", u1_wear), ("U2 fault", u2_fault), ("U3 repair", u3_repair), ("U4 broken", u4_broken),
-        ("U5 regrowth", u5_regrow), ("U6 the plan", u6_plan), ("U7 the growth queue", u7_queue),
+        ("U5 regrowth", u5_regrow), ("U6 the plan", u6_plan), ("U6w the Works' kinds that make nothing", u6_works),
+        ("U7 the growth queue", u7_queue),
         ("U8 upgrades", u8_upgrade), ("U9 walls", u9_walls), ("U10 decline", u10_decline), ("U11 junk", u11_junk))
 
 
