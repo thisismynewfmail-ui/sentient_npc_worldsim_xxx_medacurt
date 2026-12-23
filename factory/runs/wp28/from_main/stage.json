@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp28",
+   "title": "WP-28 Med v2, recovery, the floor ladder, the floor fuzz (FRAME, I-E)",
+   "notes": true
+  }
+ },
+ "id": "wp28",
+ "run": "wf_e35d5b4f-3c6",
+ "started": "2026-12-23T08:54:53.917Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "ae8fad4b95207e0f8",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp28",
+ "head": "9fca724f45664b0424a2251964c8573a10b10225",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
