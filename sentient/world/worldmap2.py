@@ -130,6 +130,8 @@ class WorldMap2(WorldMap):
     version = 2
     worldgen = 2              # the generation the world was created in (3: the world revamp; kept in the features from 3 on)
     top = H                   # the top of its world (generation 4: chunk.H, worldmap4.py)
+    _rows_fn = staticmethod(_field_rows)
+    lakes_by_cell = True      # (generation 4 draws its shores itself: worldmap4.py column)
 
     def __init__(self, seed, size_blocks=4096, opts=None):
         super().__init__(seed, size_blocks)
@@ -394,7 +396,7 @@ class WorldMap2(WorldMap):
         gz = int(z // cell)
         ci = gz * G + gx if (0 <= gx < G and 0 <= gz < G) else -1
         # lakes fill their basins: water where the land lies below the lake level, deeper toward the middle
-        if ci >= 0 and self.lake_cells:
+        if ci >= 0 and self.lakes_by_cell and self.lake_cells:
             lid = self.lake_cells.get(ci)
             if lid is not None:
                 L = self.lakes2[lid]["level"]
@@ -645,7 +647,7 @@ class WorldMap2(WorldMap):
             out = [None] * G
             done = 0
             with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx) as ex:
-                futs = [ex.submit(_field_rows, self.seed, self.size, self.opts, gz0, min(G, gz0 + band)) for gz0 in range(0, G, band)]
+                futs = [ex.submit(self._rows_fn, self.seed, self.size, self.opts, gz0, min(G, gz0 + band)) for gz0 in range(0, G, band)]
                 for fu in cf.as_completed(futs):
                     gz0, rows = fu.result()
                     for k, row in enumerate(rows):

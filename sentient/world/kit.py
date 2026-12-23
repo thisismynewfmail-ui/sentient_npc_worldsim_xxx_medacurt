@@ -449,6 +449,8 @@ K("solar_panel", "Sun Panel", [(0, 0, 1, 16, 9, 15)], conn="x", value=40, tags=(
 K("sat_dish", "Listening Dish", [(3, 0, 3, 13, 14, 13)], value=25, tags=("modern", "street"), **_MET)
 K("rail_corner", "Railing Corner", [(0, 0, 13, 16, 16, 16), (0, 0, 0, 3, 16, 13)], value=4, **ARCH, **_MET)
 
+SECOND = len(DEFS)              # (... then these, then blocks.py's steps of paving, then what follows)
+
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
 # room is on.  A wall is three blocks high, so a finish has three parts - its foot (wainscot, dado, skirting), its middle and its

@@ -1420,6 +1420,10 @@ def plan_town(town, seed):
         # an old world: its towns must be planned exactly as they were when it was made (see sentient/legacy)
         from ..legacy.city_engine_v1 import plan_town as plan_v1
         return plan_v1(town, seed)
+    if g >= 4:
+        # towns laid on the land (sentient/build/city4.py)
+        from .city4 import TownPlanner4
+        return TownPlanner4(town, seed).plan()
     if g >= 3:
         # the world revamp: districts and neighbourhoods of the cultural structure library (sentient/build/city3.py)
         from .city3 import TownPlanner3
@@ -1435,6 +1439,9 @@ def plot_blueprint(plot):
     if int(spec.get("gen", 1) or 1) < 2:
         from ..legacy.city_engine_v1 import plot_blueprint as bp_v1
         return bp_v1(plot)
+    if int(spec.get("gen", 1) or 1) >= 4:
+        from .arch4 import build_structure
+        return build_structure(spec)
     if int(spec.get("gen", 1) or 1) >= 3:
         from .structures import build_structure
         return build_structure(spec)
@@ -1444,6 +1451,13 @@ def plot_blueprint(plot):
     if kind in MEGA_KINDS:
         return build_mega(spec)
     return build_house(spec)
+
+
+def street_y(plan, x, z):
+    """The top block of a street cell: the town's one level, or - in a town laid on the land (city4.py) - the cell's own (a half step
+    may lie on it)."""
+    s = plan["sy"].get((x, z)) if "sy" in plan else None
+    return int(plan["y"]) if s is None else s >> 1
 
 
 def plot_origin(plot, bp):

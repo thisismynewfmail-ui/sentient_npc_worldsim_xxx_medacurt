@@ -10,6 +10,7 @@ import { EK } from './emitters.js';
 import { modelOf, connOf, setTables, modelled } from './kit/index.js';
 
 const H = WORLD_H;
+let VARY = null;      // Uint16Array(layers): the first of a texture's other versions (textures.js VARIED), 0: it has none
 let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, south, west, east]
 let FRONT = null;     // Int32Array(n): front layer or -1
 let COLOR = null;     // block base colours (for flowers)
@@ -57,6 +58,7 @@ self.onmessage = (ev) => {
     m.blocks.forEach((b, i) => { if (b.kit && (b.tags || []).some((t) => FAR_TAGS.includes(t))) KFAR[i] = 1; });
     if (m.kit) { setTables(m.kit); FINL = Uint16Array.from(m.kit.finishes, (n) => KLAYER.get(n) || 0); CEIL0 = m.kit.ceil0; }
     FACES = m.faces;
+    VARY = m.vary || new Uint16Array(1);
     FRONT = m.front;
     COLOR = m.colors;
     self.postMessage({ type: 'ready' });
@@ -481,8 +483,13 @@ function meshChunk(m) {
       const L = lights[k];
       lights[k] = [L[0], L[1], L[2] | (e << 2), snowAt(LC, o, lx, lz)];
     }
-    b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], faceLayer(id, mt, f), tints, flag, lights, flip, seas);
+    let L = faceLayer(id, mt, f);
+    if (L < VARY.length && VARY[L]) { const q = pickOf(m.cx * 16 + lx, y, m.cz * 16 + lz); if (q) L = VARY[L] + q - 1; }
+    b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], L, tints, flag, lights, flip, seas);
   }
+
+  // which of a texture's four versions the block at a place of the world shows
+  function pickOf(x, y, z) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 3) & 3; }
 
   function rotUV(uvs, id, mt, f) {
     // beds: orient the pillow towards the head

@@ -76,9 +76,47 @@ def shoot(scene, shots, out, reg=None):
         s = dict(s)
         s["eye"], s["look"] = scene.world(*s["eye"]), scene.world(*s["look"])
         if "cut" in s:
-            s["cut"] += G + 1
+            s["cut"] += (G + 1) if isinstance(scene, Scene) else 0
         q.append(s)
     with open(os.path.join(out, "shots.json"), "w") as f:
         json.dump(q, f)
     cmd = ["node", os.path.join(ROOT, "tools/studio/shoot.mjs"), os.path.join(out, "scene.bin"), os.path.join(out, "shots.json"), out]
     return subprocess.run(cmd + ([reg] if reg else [])).returncode
+
+
+class Ground:
+    """A piece of a real world for the studio: the chunks its generator makes, in the world's own coordinates.
+
+        g = Ground(gen.make_context(seed, features, towns), 1200, 640, 90)      # the chunks within 90 blocks of a point
+        shoot(g, [{"name": "a", "eye": [...], "look": [...]}], "out")
+    """
+
+    def __init__(self, ctx, x, z, r, procs=3):
+        import multiprocessing as mp
+        from sentient.world import gen
+        cells = [(cx, cz) for cx in range((int(x) - r) // 16, (int(x) + r) // 16 + 1) for cz in range((int(z) - r) // 16, (int(z) + r) // 16 + 1)]
+        global _CTX
+        _CTX = ctx
+        if procs > 1:
+            with mp.get_context("fork").Pool(procs) as pool:
+                out = pool.map(_gen_cell, cells, chunksize=6)
+            self.chunks = {(t[0], t[1]): Chunk.from_worker(t) for t in out}
+        else:
+            self.chunks = {c: gen.generate(ctx, *c) for c in cells}
+
+    def world(self, x, y, z):
+        return [x, y, z]
+
+    def top(self, x, z):
+        c = self.chunks.get((int(x) >> 4, int(z) >> 4))
+        return c.heightmap[((int(x) & 15) << 4) | (int(z) & 15)] if c else 64
+
+    write = Scene.write
+
+
+_CTX = None
+
+
+def _gen_cell(c):
+    from sentient.world import gen
+    return gen.generate(_CTX, *c).to_worker()

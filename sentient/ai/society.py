@@ -219,12 +219,13 @@ def landmarks(mgr, tid):
     if t is not None and not t.get("destroyed") and town_gen(t) >= 2:
         try:
             plan = plan_town(t, mgr.s.seed)
-            y = plan["y"]
             for f in plan.get("features", []):
                 if f.get("type") in ("well", "fountain"):
                     x, z = f["x"], f["z"]
-                    side = next(((x + dx, z + dz) for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0)) if (x + dx, z + dz) in plan["streets"]),
-                                (x, z + 1))          # stand on the street beside it
+                    y = f.get("y", plan["y"])            # (generation 4: on the level of its own street)
+                    lv = plan.get("sy") or {}
+                    near = [(x + dx, z + dz) for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0)) if (x + dx, z + dz) in plan["streets"]]
+                    side = next((c for c in near if lv.get(c, 2 * y) == 2 * y), near[0] if near else (x, z + 1))      # stand on the street beside it
                     out.append(("water", {"k": "water_source", "p": [x, y + 1, z], "s": [side[0], y + 1, side[1]]}, None))
         except Exception:
             pass

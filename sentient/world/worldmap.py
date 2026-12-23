@@ -601,6 +601,9 @@ class WorldMap:
     @classmethod
     def from_features(cls, f):
         if cls is WorldMap and int(f.get("version", 1) or 1) >= 2:
+            if int(f.get("worldgen", 2) or 2) >= 4:
+                from .worldmap4 import WorldMap4       # the generation whose towns lie on the land
+                return WorldMap4.from_features(f)
             from .worldmap2 import WorldMap2           # a world made with generation version 2
             return WorldMap2.from_features(f)
         wm = cls(f["seed"], f["size"])

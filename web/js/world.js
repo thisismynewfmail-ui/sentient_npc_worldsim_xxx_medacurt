@@ -605,7 +605,7 @@ export class World {
       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (ev) => this._onWorker(w, ev.data);
       w.onerror = (e) => console.error('mesher worker', e.message || e);
-      w.postMessage({ type: 'init', blocks, faces, front, colors, kit: reg.kit || null, kitTex });
+      w.postMessage({ type: 'init', blocks, faces, front, colors, vary: tex.vary, kit: reg.kit || null, kitTex });
       w.idle = true;
       this.workers.push(w);
     }

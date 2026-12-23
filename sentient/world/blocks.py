@@ -1069,7 +1069,23 @@ def _kit(defs):
 _kit(KIT.DEFS[:KIT.FIRST])
 # A wall inside a building: plastered, and finished on every side it shows (kit.py finish(): its meta's face says nothing)
 INNER_WALL = _add("inner_wall", "Inner Wall", tex="plaster:white", hardness=1.2, tool="pickaxe", mat="stone", color=(232, 228, 218), tags=["build", "plaster"])
-_kit(KIT.DEFS[KIT.FIRST:])
+_kit(KIT.DEFS[KIT.FIRST:KIT.SECOND])
+# Half steps of the ground and of every paving: streets climb by them (build/city4.py).  STEP_OF: a paving -> its half step
+STEP_OF = {}
+for _m in ("asphalt", "sidewalk", "cobble_road", "gravel", "path", "sandstone", "sandstone_bricks", "stone_bricks", "limestone_bricks", "mossy_cobblestone", "cracked_earth",
+           "metal_plate", "basalt_bricks", "ancient_tiles", "marble_tiles", "polished_granite", "coarse_dirt", "grass", "planks_oak", "planks_dark", "bricks", "moss_block", "podzol",
+           "sand", "dirt", "dry_grass", "snow_block", "mosaic_tiles"):
+    _q = BLOCKS[BY_NAME[_m]["id"]]
+    STEP_OF[_q["id"]] = _add("step_" + _m, _q["label"] + " Step", shape="slab", **{"pass": "opaque"}, tex=dict(_q["tex"]) if isinstance(_q["tex"], dict) else _q["tex"], hardness=_q["hardness"],
+                             tool=_q["tool"], mat=_q["mat"], color=_q["color"], tint=_q["tint"], tags=[t_ for t_ in _q["tags"] if t_ in ("natural", "road")] + ["slab", "step"])
+# The machine blight (world/blight4.py): ground that has turned to plate and gristle, ribs of it, veins of what still burns in it
+_add("blight_hide", "Blighted Hide", tex="blight:hide", hardness=2.4, tool="pickaxe", mat="stone", color=(46, 44, 46), tags=["natural", "blight"])
+_add("blight_sinew", "Blighted Sinew", tex="blight:sinew", hardness=1.4, tool="shovel", mat="cloth", color=(104, 52, 46), tags=["natural", "blight"])
+_add("blight_bone", "Blighted Bone", tex="blight:bone", hardness=2.6, tool="pickaxe", mat="stone", color=(176, 164, 138), tags=["natural", "blight"])
+_add("blight_vein", "Burning Vein", tex="blight:vein", hardness=2.4, tool="pickaxe", mat="stone", light=7, color=(214, 96, 34), tags=["natural", "blight"])
+for _m in ("asphalt_line_yellow", "asphalt_zebra"):
+    STEP_OF[BY_NAME[_m]["id"]] = STEP_OF[BY_NAME["asphalt"]["id"]]
+_kit(KIT.DEFS[KIT.SECOND:])
 for _d in KIT.DEFS:
     if _d["pair"]:
         BLOCKS[KIT_ID[_d["kind"]]]["pair"] = KIT_ID[_d["pair"]]
