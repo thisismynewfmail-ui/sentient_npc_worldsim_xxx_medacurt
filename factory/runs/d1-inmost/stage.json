@@ -11,101 +11,22 @@
   }
  },
  "id": "d1-inmost",
- "run": "wf_441c9ce1-e54",
- "started": "2026-12-23T09:37:59.100Z",
- "now": "re-verify 3",
- "have": {
-  "build": true,
-  "verdict": "FAIL",
-  "rounds": [
-   {
-    "repair": true,
-    "verdict": "FAIL"
-   },
-   {
-    "repair": true,
-    "verdict": "FAIL"
-   },
-   {
-    "repair": true
-   }
-  ]
- },
+ "run": "wf_cf002115-dc4",
+ "started": "2026-12-23T12:42:42.741Z",
+ "now": "re-verification of what is merged",
+ "have": {},
  "agents": [
-  [
-   "build",
-   null,
-   "a3617c7f237e4f856",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "af12dfe1a5d69e68a",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "aa5f614309d385068",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a99404418d4658054",
-   "done",
-   null
-  ],
-  [
-   "repair",
-   null,
-   "aab96369951b9734b",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "ab955977b8711d7ee",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair2",
-   null,
-   "abba2663e90e5ba55",
-   "done",
-   null
-  ],
-  [
-   "re-verify3",
-   null,
-   "ac3be5b844c5a96fd",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair3",
-   null,
-   "a5a6a143fd2656f47",
-   "done",
-   null
-  ],
   [
    "re-verify4",
    null,
-   "aae5defc34c5bbbb5",
+   "adb444cb8fdab9a07",
    "open",
    null
   ]
  ],
- "post": false,
+ "post": true,
  "branch": "fp/d1-inmost",
  "head": "79f190ca7b68da7bcc89352bd3cfd3bb243d9045",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
