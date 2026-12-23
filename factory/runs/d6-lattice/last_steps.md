@@ -1,34 +1,7 @@
-# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_33e926d0-355; written 2026-12-23T13:01Z)
+# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_33e926d0-355; written 2026-12-23T13:16Z)
 
 ## agent abd2a9a4461933263
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; sed -i 's/e = f\.slots\[k\] || null, m = e/e = dev.slots[k] || null, m = e/' web/js/hollow/kind_lattice.js; cd /tmp/claude-0/s/697386624199/scratchpad/look;  W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; PYTHONDONTWRITEBYTECODE=1 python3 -B check_fit.py lattice --repo $W --slot 1 --modes work | grep -A8 DBG; sed -n 885,935p $W/web/js/hollow/standins.js | cut -c1-200
-- GOT   DBG [["att:chitin (instanced) | head",{"v":0.016120179177376598,"at":[2.21,1.98,-1.56],"where":[1.92,"dress","work"],"n":8508}]] / 1.5 [ 2.375, 1.712, -1.367 ] [null,"w1",null,null,null,null] / 1.6 [ 2.399, 1.777, -1.39 ] [null,"w1",null,null,null,null] / 1.67 [ 2.3
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $S/p6.py <<'E'
-p='web/js/hollow/kind_lattice.js'; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
-r("else { v.a.copy(BUDS[k]); v.a.y = SEAT + 1.17; D._toWorld(dev, v.a); }\n    // its own","""else {                                                   // (a figure of the crowd: the top of her hair from her height, tile.lk)
-      const lk = dev.lk[k];
-      if (typeof lk === 'string' && lk !== v.lk[k]) { v.lk[k] = lk; const h = +lk.split(':')[9]; v.tall[k] = h 
-- GOT   108:// a slate: a tablet with its corners struck off, one a little deeper, and four strokes standing up out of the face it turns to the door / ok   near: 14 draws (14), 29988 triangles (30000); in demo.st2, its busiest state, 14 and 29964 / ok   its own bytes were
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/p.chestY = 0.12 \* sg/p.chestY = 0.1 * sg/; s/0\.02 \* sg \* wL/0.012 * sg * wL/; s/0\.02 \* sg \* wR/0.012 * sg * wR/' web/js/hollow/pose_lattice.js; git diff --stat; for s in 1 2; do bash $F/runs/d6-lattice/fit.sh $s work,defiant,resist:1,sag:0:1 | grep "FAIL\|failure\|hand (h" | cut -c1-200; done; bash $F/runs/d6-lattice/commit.sh "Reckoning Lattice: what it reckons leaves it on slates, a crown carries the filaments, and the hood is a hood
-
-A finished sum is pressed into one of nine slates that rides out to a rack by the door until the Cantor has r
-- GOT   docs/hollow-kinds/lattice.md     |  16 ++- /  sentient/hollow/dev_lattice.py   |  16 +-- /  sentient/hollow/kspec/lattice.py |   4 +- /  tests/kinds/lattice.py           |  11 ++ /  web/js/hollow/kind_lattice.js    | 263 ++++++++++++++++++++++++++++++++------- /  web/js
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/"The threads weigh nothing on your hair. "/"The ring of bone on your hair and its threads weigh almost nothing. "/' sentient/hollow/dev_lattice.py; grep -n "threads weigh" -r sentient tests | head; grep -n '"--world"\|--world' tests/test_hollow_kind.py | head -4; cat sentient/hollow/klines/lattice.py | sed -n 1,173p; (bash $F/tmp/d6-lattice/final.sh $PWD mine > $F/tmp/d6-lattice/final_mine.txt 2>&1 &)
-- GOT   sentient/hollow/dev_lattice.py:679:        s = "The ring of bone on your hair and its threads weigh almost nothing. " if f_((n.d.get("ahold") or {}).get("t"), now) > now - GH else "" / 10:    python3 -B tests/test_hollow_kind.py --kind lung --world     the real 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; pkill -f "d6-lattice/final.sh"; sleep 1; cat > /tmp/claude-0/s/697386624199/scratchpad/p7.py <<'E'
-p='sentient/hollow/klines/lattice.py'; s=open(p).read()
-for a,b in [
-("Membrane slides down over the sphere. The room","Six dark blades swing down round the sphere. The room"),
-("The knuckle in the floor splits along a seam. Three rings of script lie under it, turning.","The hatch on the root stands up. One sign in three parts burns under it."),
-("The seam shuts. Somewhere","The hatch shuts. Somewhere"),
-("The net lifts off her hair like breath off a window.","The
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   180 / 976:              "read": "The Cantor read the slates", "restart": "The hood is off", "pause": "The ring rests"}, / lattice: 0 failure(s), 0 note(s) / 55 / tests/test_hollow_kind.py --kind lattice :: rc=0 7s fails=0 / tests/test_hollow_kind.py --kind lattice --liv
-- GOT   
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; git log --oneline -4; git log --oneline --first-parent HEAD..factory-next | head; pkill -f "d6-lattice/final.sh"; bash $F/runs/d6-lattice/commit.sh "Reckoning Lattice: the words say what the machine does (hood, hatch, ring of bone)" sentient/hollow/klines/lattice.py sentient/hollow/dev_lattice.py; git merge --no-ff factory-next -m "Merge factory-next into fp/d6-lattice" -m "Co-Authored-By: Claude Opus 5.6 <<address>>
 Claude-Session: https://claude.ai/code/session_01LFebKLjgRYFGwtw8PV6nH1" 2>&1 | tail -3; git cat-file -p HEAD | grep -c '^gpgsig'; git
 - GOT   c256672f Reckoning Lattice: what it reckons leaves it on slates, a crown carries the filaments, and the hood is a hood / a146a1b4 Merge factory-next into fp/d6-lattice / 5216302c Preview: merge kitm at adf0952d into factory-next (what proves a mechanism proves it 
@@ -91,3 +64,33 @@ E
 PYTHONDONTWRITEBYTECODE=1 python3 -B $S/pv.py | sed -n '/== held/,$p' | cut -c1-110; uptime; cd $F/tmp/d6-lattice/base; PYTHONDONTW
 - GOT   == held 0.2847014900000011 /          2706002 function calls (2680002 primitive calls) in 2.282 seconds /  /    Ordered by: cumulative time /    List reduced from 168 to 32 due to restriction <32> /  /    ncalls  tottime  percall  cumtime  percall filename:lineno(function
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/plan/bin/hrun d6-lattice timed 500 tests/test_hollow_panel_kind.py --kind lattice|tail -1; until grep -q "DONE" $F/tmp/d6-lattice/final_mine.txt; do sleep 5; [ $SECONDS -gt 560 ] && break; done; cat $F/tmp/d6-lattice/final_mine.txt | cut -c1-330
+- GOT   d6-lattice test_hollow_panel_kind rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/logs/130110_17652_test_hollow_panel_kind.log / tests/test_hollow_kind.py --kind lattice :: rc=0 11s fails=0 / tests/test_hollow_kind.py --kind la
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/d6-lattice/logs; tail -8 $(ls -t *factory_client.log | sed -n 2p) | cut -c1-600; grep -n "twin world offers" -B25 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice/tests/test_hollow_controls_fuzz.py | head -60; cd $F/tmp/d6-lattice/base; $F/plan/bin/hrun d6-lattice light 500 tests/test_hollow_controls_fuzz.py --kind tally | tail -1; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_controls_fuzz.py --kind cradle 2>&1 | grep "FAIL\|twin"
+- GOT   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice/tests/test_hollow_factory_client.py", line 1327, in main /     judge(res) /     ~~~~~^^^^^ /   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice/tes
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; grep -n "def twin_levers" -A45 tests/test_hollow_controls_fuzz.py; grep -n "def twin_world" -A40 tests/test_hollow_controls_fuzz.py; grep -n "ONLY\b" tests/test_hollow_factory_client.py | head; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "I-CARE\|twin\|S4" $(ls -t $F/runs/d6-lattice/logs/*controls_fuzz.log | head -1) | cut -c1-300;  grep -n "I-CARE\|twin" $(ls -t $F/runs/d6-lattice/logs/*controls_fuzz.log | sed -n 2p)|cut -c1-200; tail -20 $F/tmp/d6-lattice/final_mine.txt | cut -c1-250
+- GOT   953:def twin_levers(H, hive, kinds): / 954-    """Every verb of every class offered on every live kind's devices (one device a kind, every occupied place and every / 955-    tab): (label, dev id, verb, place, tab, the effect window in clock s).""" / 956-    out = []
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; cat > /tmp/claude-0/s/697386624199/scratchpad/tw.py <<'E'
+import sys; sys.path[:0]=['.','tests']; sys.argv=['x','--kind','lattice']
+import test_hollow_controls_fuzz as Z
+from sentient.hollow import devices as DV, panel as P
+H,h=Z.twin_world(Z.run_seed('i-care')); H2=Z.twin_ready(H)
+d=H.devices.devices_of(h,'lattice'); print(len(d), len(h['devices']), sorted({x['kind'] for x in h['devices'].values()}))
+if d:
+    dev=d[0]; print(dev['occ'],dev['st'],dev.get('broken'))
+    c=Z.Conn('scan'); a=dev['a']; H.s.player.pos=[a[0]+.5,a[1]+1.,a[2]+1.5]
+    for t in ('held','machine','tamper'):
+        H.devices.on_message(
+- GOT   0 80 ['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'loom', 'maw', 'memory', 'nexus', 'organ', 'rest', 'skinvat', 'tally', 'vine'] / def twin_ready(H): /     """A stand-in world made fit to be copied: the device framework's cached module of the captive m
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; grep -n "def v2_hive" -A40 tests/hollowstand.py; grep -n "lattice" tests/hollowstand.py tests/fixtures/*.json 2>/dev/null| cut -c1-200 | head; grep -n "tally" tests/hollowstand.py | head
+- GOT   384:def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None): / 385-    """A v2 hive record from a plan meta: devices of the kinds a hive builds (the live ones, as manager._record2 takes them, / 386-    and this process's stand-ins) - or of `kinds`, live or 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; F=/tmp/claude-0/s/700943689241/scratchpad/factory; mkdir -p $F/runs/d6-lattice/proofs; cat > $F/runs/d6-lattice/proofs/icare.py <<'E'
+"""The fuzz suite's own S4 (every verb against its twin) with a Reckoning Lattice laid into its plan fixture, which has none.
+Run from a worktree root: python3 -B icare.py"""
+import sys, os; sys.path[:0] = [os.getcwd(), os.path.join(os.getcwd(), 'tests')]; sys.argv = ['x', '--kind', 'lattice']
+import test_hollow_controls_fuzz as Z
+HS = Z.HS; real = HS.load_plan
+def plan(*a, **k):
+    p = dict(real(*a, **k)); y = -26
+    p['devices'] = [{'id': 'lattice:0', 'kind': 'lattice', 'a': 
+- GOT   d6-lattice icare rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/logs/131119_20229_icare.log / # hrun d6-lattice light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/proofs/icare.py / # cwd /ho
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; until grep -q "DONE" $F/tmp/d6-lattice/final_mine.txt; do sleep 5; [ $SECONDS -gt 580 ] && break; done; tail -16 $F/tmp/d6-lattice/final_mine.txt | cut -c1-500
