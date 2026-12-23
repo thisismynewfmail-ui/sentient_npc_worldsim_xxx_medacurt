@@ -493,7 +493,12 @@ G('skirt', () => {
     m.group.updateMatrixWorld(true);
     let zf = Infinity, zb = -Infinity; const v = V();
     for (const sk of m.skirts) { const a = sk.geo.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(sk.mesh.matrixWorld); zf = Math.min(zf, v.z); zb = Math.max(zb, v.z); } }
-    R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3) });
+    let kf = Infinity;                                       // (how far her own legs reach before her, the shoes with them)
+    for (const J of ['hipL', 'hipR', 'kneeL', 'kneeR']) m.j[J].traverse((o) => {
+      const a = o.isMesh && o.geometry.attributes.position;
+      if (a && !m.skirts.some((sk) => sk.mesh === o)) for (let i = 0; i < a.count; i++) kf = Math.min(kf, v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).z);
+    });
+    R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3), kf: +kf.toFixed(3) });
     m.dispose();
   }
   return R;
@@ -1102,10 +1107,11 @@ def main():
         check(len(rows) >= 60 and not under, "a long skirt, a gown, a robe and a mini on every seat of SEATS (%s), standing and walking, at 1.50/1.67/1.85 m: never below "
               "her soles' plane (0.5 cm) nor the floor (%d with skirts; %s)" % (",".join(Sk["seats"]), len(rows), under[:4]))
         cr = [r for r in Sk["cradle"] if r["skirts"]]
-        flare = [r for r in cr if r["zb"] > 0.40 or r["zf"] < -0.45]
+        # (before her: against her own drawn-up knees, which reach 0.39 m at 1.50 m and 0.48 m at 1.85 m - the cloth goes round them)
+        flare = [r for r in cr if r["zb"] > 0.40 or r["zf"] < r["kf"] - 0.08]
         check(len(cr) >= 12 and not flare, "on her side in the Hush Cradle (her whole figure turned) the floor rule is off: a long skirt and a gown hang as the cloth does, "
-              "never flared past the bed's back edge (0.40 m) nor 0.45 m before her (%d cases; back reach %.3f m at most, front %.3f m) (%s)"
-              % (len(cr), max([r["zb"] for r in cr] or [0]), min([r["zf"] for r in cr] or [0]), flare[:3]))
+              "never flared past the bed's back edge (0.40 m) nor 0.08 m past her own knees (%d cases; back reach %.3f m at most, %.3f m past her knees) (%s)"
+              % (len(cr), max([r["zb"] for r in cr] or [0]), max([r["kf"] - r["zf"] for r in cr] or [0]), flare[:3]))
         cap = [r for r in rows if r["where"] == "capsule" and r["cloth"] in ("long_skirt", "gown")]
         print("     (the transit car's 0.11 m seat: the lowest hem %s m, her soles %s m)" % ([r["lo"] for r in cap], [r["ank"] for r in cap]))
 
