@@ -1,0 +1,542 @@
+"""The factory's balance, short (economy_minds.md 11 with the audit's 3.3; plan.md WP-29): the harness, tools/
+hollow_economy.py, run on the real registry for 3 game days x (small, medium, large) x (labor, harvest), each cell read
+against H1, H2, H4, H5 (relaxed: every deck's bank at 0.5 for 80 % of the hours), H6, H7 and H9 as far as their makers and
+users are live (plan 2.0); a short decline that must not deadlock; the cascades of a jammed Stair and of a heart cut down
+without a handover, run by themselves from the day their kinds are live and until then on the kinds' own registry rows;
+that every check can fail, and names what stood behind it; and the tool's own promises (the same seed the same run, files
+only outside a repository, a matrix that goes on where it stopped).
+
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_balance.py [--pages] [--slow]
+
+--pages prints every cell's page; --slow adds the tool's quick plan against the generator's whole one and the same run
+under other hash seeds.  The 30-day matrix is a run of the tool, not of this file."""
+import contextlib
+import copy
+import csv
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+T0 = time.process_time()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
+import hollow_economy as E                                                                                     # noqa: E402
+from sentient.hollow import alloc as AL, background as BG, economy as ECO, growth as GR, kindspec as KS        # noqa: E402
+
+SEED = 3
+BUDGET = 10.0                       # CPU seconds (audit 3.3): this process's own, whatever else the machine does
+PAGES, SLOW = "--pages" in sys.argv, "--slow" in sys.argv
+fails, excused, took = [], [], {}
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        fails.append(what)
+    return bool(ok)
+
+
+def guarded(fn):
+    """A section: an exception in it is a failure of its own; what it took of the processor is told at the end."""
+    def run(*a, **kw):
+        t = time.process_time()
+        try:
+            return fn(*a, **kw)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s raised %s: %s" % (fn.__name__, type(e).__name__, e))
+        finally:
+            took[fn.__name__[4:]] = time.process_time() - t
+    return run
+
+
+# ====================================================================== the cells
+UNSEEN = "nobody sees her body out of the world"
+
+
+def movers_cap():
+    """The most moves the background lets be under way in a hive far away before it offers the allocator none."""
+    return BG.IO_WRITES * max(1, int(round(BG.CANTOR_AT["far"] / BG.EVERY["far"])))
+
+
+def known(e, r):
+    """A check short today because of a fault of the game that is written down (the numbers: WP-29's findings) - read from
+    the run's own measurements, so that it stops being an excuse the day the fault is gone; and sec_known runs a cell
+    without the faults, where nothing may be short.  "" when nothing excuses it.  Two so far:
+
+    1. alloc.py: the gates of the wheels and the looms ask for a rested body (body.energy), and a body out of the world
+       is read as none - no hive out of sight sends anyone to a wheel again after its founding, and its decks run down.
+    2. background.io_moves: a move under way counts as a record waiting to be written, so that at most 8 are under way in
+       a hive far away, at some 3 game hours a trip: a woman due out in a rush waits longer than two."""
+    if e["id"] == "H5":
+        w = r["empty"].get("dynamo") or {"gh": 0.0, "why": {}}
+        if w["gh"] >= 0.2 * 24.0 * r["days"] and any(UNSEEN in t and v >= 0.5 for t, v in w["why"].items()):
+            return "finding 1: the wheels stood empty %.0f gh, %s" % (w["gh"], UNSEEN)
+    if e["key"] == "H9.late" and r["moves"]["most"] >= movers_cap() and r["moves"]["ran out"] and (
+            "%d under way" % movers_cap()) in str(e.get("why")):
+        return "finding 2: %d moves under way are all the background allows, a trip takes %.1f gh" % (
+            movers_cap(), r["moves"]["trip_gh"][0])
+    return ""
+
+
+@contextlib.contextmanager
+def without_the_faults():
+    """The game with the two known faults taken away and nothing else: the clauses on a body nobody sees left out of the
+    live kinds' entries, the moves under way not counted as waiting records."""
+    was = {}
+
+    def seen(rule):
+        if not isinstance(rule, (list, tuple)):
+            return rule
+        return type(rule)(c for c in rule if isinstance(c, dict) or str(c[0]).split(".")[0] not in ("body", "mind")) or None
+
+    def io_moves(H, hive):
+        return max(0, min(BG.IO_MOVES, BG.IO_WRITES * max(1, int(round(
+            BG.CANTOR_AT[BG.tier(H, hive)] / BG.EVERY[BG.tier(H, hive)]))) - BG.queued(hive)))
+    with E.Patch() as p:
+        p.set(BG, "io_moves", io_moves)
+        try:
+            for k in KS.live_kinds():
+                row = KS.SPECS[k]
+                was[k] = {f: row[f] for f in ("entry", "v2") if f in row}
+                if "entry" in row:
+                    row["entry"] = seen(row["entry"])
+                if isinstance(row.get("v2"), dict) and "entry" in row["v2"]:
+                    row["v2"] = dict(row["v2"], entry=seen(row["v2"]["entry"]))
+            getattr(AL, "_PLANS", {}).clear()           # (the rows as alloc compiled them)
+            yield
+        finally:
+            for k, fs in was.items():
+                KS.SPECS[k].update(fs)
+            getattr(AL, "_PLANS", {}).clear()
+
+
+def shorts(r):
+    return [e for e in r["checks"] if e["decides"] and not e["pass"]]
+
+
+def told(r, what):
+    """One line a cell, a line for every check of its rule that is short - and for those a known fault excuses."""
+    if PAGES:
+        print(E.page(r))
+    why = {e["key"]: known(e, r) for e in shorts(r)}
+    bad = [e for e in shorts(r) if not why[e["key"]]]
+    text = "%s: %s" % (what, "  ".join("%s %s" % (e["key"], E._f(e["value"])) for e in r["checks"] if e["decides"] and e["pass"]))
+    for e in bad:
+        text += "\n     short: %s %s: %s (%s)" % (e["key"], e["what"], E._f(e["value"]), e["bound"])
+        text += "\n          from %.1f gh: %s" % (e["first"], e.get("why")) if "first" in e else ""
+    check(not bad, text)
+    for e in shorts(r):
+        if why[e["key"]]:
+            excused.append((r, e["key"]))
+            print("     known short: %s %s (%s) - %s" % (e["key"], E._f(e["value"]), e["bound"], why[e["key"]]))
+
+
+@guarded
+def sec_cells():
+    print("-- three game days of a hive of every size, a labour and a harvest one (ECONOMY 10.2's targets, short forms)")
+    out = {}
+    for size in E.SIZES:
+        for doc in ("labor", "harvest"):
+            r = out[size, doc] = E.run_cell(size, doc, SEED, 3.0, rule="short")
+            told(r, "%s %s, %d women of %d places, %d devices" % (size, doc, r["women0"], r["capacity"], r["devices"]))
+    keys = {e["key"] for r in out.values() for e in r["checks"] if e["decides"]}
+    want = {"E0", "D0", "H1.debt", "H1.fed", "H2.cap", "H2.spill", "H4", "H5.half", "H7", "H9.load", "H9.late"}
+    check(want <= keys and all(r["beats"] == 72 and len(r["rows"]) == 72 for r in out.values()),
+          "every cell ran its 72 game hours and was read against H1, H2, H4, H5, H7 and H9 (missing: %s)" % (
+              sorted(want - keys) or "none"))
+    lines = {e["key"].split(".")[1] for r in out.values() for e in r["checks"] if e["id"] == "H6"} - {"founding", "drink"}
+    print("     H6: lines with a live maker: %s; the others stood on their founding values" % (
+        ", ".join(sorted(lines)) or "none yet"))
+    return out
+
+
+@guarded
+def sec_known():
+    """An excuse has to prove itself: the smallest cell with the most of them, run again without the faults it names."""
+    if not excused:
+        print("-- nothing was excused by a known fault")
+        return
+    print("-- the faults the excuses name are the causes: the same hive, women and dice without them")
+    r = max((r for r, _ in excused), key=lambda r: (sum(1 for x, _ in excused if x is r), -r["women0"], r["moves"]["late"]))
+    with without_the_faults():
+        q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short")
+    if PAGES:
+        print(E.page(q))
+    was = [k for x, k in excused if x is r]
+    by = {e["key"]: e for e in q["checks"]}
+    check(not shorts(q), "%s %s, short of %s as the game is: without the faults %s, every deck lit (%s dark), nothing short%s" % (
+        r["size"], r["doctrine"], " and ".join(was), ", ".join("%s %s" % (k, E._f(by[k]["value"])) for k in was), E._f(
+            by["H5.dark"]["value"]), "".join("\n     short: %s %s (%s): %s" % (e["key"], E._f(e["value"]), e["bound"], e.get(
+                "why")) for e in shorts(q))))
+
+
+SHORT = {"decline": 3.0, "no_heart": 0.75, "sabotage:stepmill:jam:5": 0.75, "wounds": 0.5}      # (days; the others: the tool's)
+
+
+@guarded
+def sec_scenarios():
+    print("-- the scenarios of ECONOMY 10.4")
+    mine = [k for ks, _ in E.WAVES.values() for k in ks]
+    bad = [s for _, own in E.WAVES.values() for s in own if E.Scenario(s, 10.0).bad or E.Scenario(s, 10.0).skip() == ""]
+    check(sorted(mine) == sorted(KS.FACTORY_KEYS) and len(set(mine)) == len(mine) and not bad,
+          "--wave: the six waves hold the %d kinds of the factory, each once, and only scenarios there are" % len(mine))
+    for text in E.SCENARIOS[1:]:
+        sc = E.Scenario(text, 1.0)
+        why = sc.skip()
+        if sc.bad:
+            check(False, "%s: %s" % (text, sc.bad))
+        elif why:
+            print("skip " + why)
+        elif text not in SHORT:
+            print("note %s: live, a run of the tool (tools/hollow_economy.py --scenario %s)" % (text, text))
+        else:
+            r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short")
+            told(r, "%s, %g days, %s" % (text, r["days"], r["lever"]["what"]))
+            e12 = next(e for e in r["checks"] if e["key"] == "H12")
+            check(e12["pass"], "%s: no deadlock - every line runs or its fallback does, no care owed for a day, nobody left in "
+                               "a dormant hive (%s)" % (text, E._f(e12["value"])))
+            if text == "decline":
+                gone = int(round(r["women0"] * E.GONE_SHARE))
+                check(r["women0"] - r["women"] == gone > 0 and r["missions"]["taken"] == 0,
+                      "decline: a quarter of the women gone (%d of %d), nobody taken" % (gone, r["women0"]))
+
+
+@guarded
+def sec_cascades():
+    """The cascades before their kinds are live: on the kinds' own registry rows (E.as_live), so that the day a wave makes
+    one live its scenario runs by itself, on numbers already seen to work."""
+    rows = [k for k in ("stepmill", "inmost", "bellows") if not KS.live(k)]
+    if not rows:
+        return
+    print("-- a jammed Stair, a heart cut down, a fight: until their kinds are live, on their registry rows alone")
+    was = {t: E.Scenario(t, 1.0).skip() for t in E.SCENARIOS}
+    with E.as_live(rows) as taken:
+        now = {t: E.Scenario(t, 1.0).skip() for t in E.SCENARIOS}
+    want = {t for t in E.SCENARIOS if any(k in t for k in taken) or {"no_heart": "inmost", "wounds": "bellows"}.get(t) in taken}
+    check({t for t in E.SCENARIOS if was[t] and not now[t]} == want and {
+        t: E.Scenario(t, 1.0).skip() for t in E.SCENARIOS} == was,
+          "with %s live %s run, and are skipped again without them" % (" and ".join(taken), ", ".join(sorted(want))))
+    for text, kind, must in (("sabotage:stepmill:jam:5", "stepmill", ("stopped", "torque", "torque.fb", "torque.need")),
+                             ("no_heart", "inmost", ("flow", "stumble")), ("wounds", "bellows", ("mend", "target", "seats"))):
+        if kind in rows:
+            r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short", live=rows, keep=True)
+            if PAGES:
+                print(E.page(r))
+            by = {e["key"]: e for e in r["checks"]}
+            must = ["S." + k for k in must + ("F1.hours", "F1.held", "F1.expo")]
+            bad = [k for k in must if k not in by or not by[k]["pass"]]
+            check(not bad and not r["errors"], "%s (%s): %s%s" % (text, r.get("lever", {}).get("what"), "; ".join("%s %s" % (
+                by[k]["what"], E._f(by[k]["value"])) for k in must if k in by and k not in bad), "".join(
+                    "\n     short: %s" % (k if k not in by else "%s %s: %s (%s)" % (k, by[k]["what"], E._f(by[k]["value"]), by[
+                        k]["bound"])) for k in bad)))
+            if kind == "stepmill":
+                cascade_can_fail(r["_run"])
+
+
+def cascade_can_fail(run):
+    """A cascade's checks fail when what they read is not there: the jam's own trace, one thing changed in it."""
+    def reread(change):
+        tr, got = run.tr, {}
+        run.tr = copy.deepcopy(tr)
+        try:
+            change(run.tr)
+            with E.as_live(["stepmill"]):
+                E.signature(run, run.side, lambda key, what, value, bound, ok, *a, **kw: got.__setitem__(key, bool(ok)))
+        finally:
+            run.tr = tr
+        return got
+
+    def each(f):
+        return lambda tr: [f(x) for x in tr.t]
+
+    def longer(i):
+        def f(tr):
+            d = (tr.then or (tr.held, tr.expo))[i]
+            d["n1"] = d.get("n1", 0.0) + 24.0
+        return f
+    plants = [("S.F1.hours", each(lambda x: x.update(planned=x["planned"] + 4.0))), ("S.F1.held", longer(0)),
+              ("S.F1.expo", longer(1)), ("S.stopped", each(lambda x: x["runs"].update(stepmill=True))),
+              ("S.torque", each(lambda x: x["line"].update(torque=0.4))), ("S.torque.fb", each(lambda x: x.update(fb=[]))),
+              ("S.torque.need", each(lambda x: x["needs"].update(torque=0.5)))]
+    missed = [k for k, change in plants if reread(change).get(k, True)]
+    check(not missed and all(reread(lambda tr: None)[k] for k, _ in plants),
+          "the jam's %d signs and F1(2)'s three each fail when their part is not there (missed: %s)" % (
+              len(plants) - 3, missed or "none"))
+
+
+# ====================================================================== every check can fail
+@guarded
+def sec_broken():
+    print("-- a hive broken on purpose is told from a sound one, and by its name")
+    real_step, real_io = GR.step, BG.IO_WRITES
+
+    class Broken(E.World):
+        """The hive founded, then: every vine and wheel broken, its gel and cells gone, its decks at a third, one woman's
+        body past a mark."""
+
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            hive = self.hive
+            for dev in hive["devices"].values():
+                if dev["kind"] in ("vine", "dynamo"):
+                    dev["broken"] = True
+            hive["eco"]["stock"]["gel"] = 0.0
+            ECO._take(hive, "lumen", ECO.lumen_total(hive))
+            hive["eco"]["power"]["bank"] = [0.3] * 3
+            at = self.s.npcs.index
+            nid = next(n for n in hive["captives"] if ":frame:" in ":" + str((at[n].get("taken") or {}).get("dev")) + ":")
+            at[nid]["failing"] = {"v": "plasma", "t": 0.0}
+
+    def step(H, hive, *a, **kw):
+        if H.now() > 20 * E.GH:
+            raise RuntimeError("planted")
+        return real_step(H, hive, *a, **kw)
+    err = io.StringIO()
+    with E.Patch() as p, contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        p.set(E, "World", Broken)
+        p.set(GR, "step", step)
+        r = E.run_cell("small", "harvest", SEED, 1.25, rule="full")
+    by = {e["key"]: e for e in r["checks"]}
+    short = sorted(k for k, e in by.items() if not e["pass"])
+    check(not by["E0"]["pass"] and "RuntimeError" in by["E0"]["why"], "E0: an error of the game's code is counted and "
+                                                                     "named (%s)" % by["E0"].get("why"))
+    check(not by["H1.debt"]["pass"] and by["H1.debt"]["value"] > 24 and "vine" in by["H1.debt"]["why"],
+          "H1: with the vines broken care goes short of gel and is owed for %s gh; the page says whose fault (%s)" % (
+              E._f(by["H1.debt"]["value"]), by["H1.debt"].get("why")))
+    check(not by["H5.half"]["pass"] and not by["H5.dark"]["pass"] and "dynamo" in by["H5.dark"]["why"],
+          "H5: with the wheels broken, no cells and the decks at a third they go dark, first at %s gh: %s" % (
+              E._f(by["H5.dark"].get("first", -1)), by["H5.dark"].get("why")))
+    check(not by["H7"]["pass"] and "plasma" in by["H7"]["why"], "H7: a body past its mark in the hive's hands is seen, whose "
+          "and where (%s)" % by["H7"].get("why"))
+    check(not by["H12"]["pass"], "H12: a care debt past its day is a deadlock (%s)" % E._f(by["H12"]["value"]))
+    print("     short in the broken hive: %s" % ", ".join(short))
+    check(BG.IO_WRITES == real_io and GR.step is real_step, "the tool's own patches are gone after a run")
+    with E.Patch() as p:
+        p.set(E._classes()["Hollow"], "_prefill", lambda *a, **kw: None)
+        try:
+            why = "it ran: %s" % E.run_cell("small", "harvest", SEED, 0.05)["women0"]
+        except RuntimeError as e:
+            why = str(e)
+    check("founded with 0 women" in why, "a hive founded with nobody in it is no run (%s)" % why)
+
+
+@guarded
+def sec_can_fail(cell):
+    print("-- every check fails when its number does (a run's own meter, one number changed)")
+    run = cell["_run"]
+    base = {e["key"]: e["pass"] for e in cell["checks"]}
+
+    def reread(change, scenario=None, **res):
+        """The run read again with one thing changed on a copy of its meter."""
+        m0, hive = run.m, run.w.hive
+        m, eco = copy.copy(m0), hive["eco"]
+        for k in ("first", "mean", "band", "active", "sat", "full", "debt", "floor", "asks", "late", "long", "n", "down",
+                  "modelled"):
+            setattr(m, k, copy.deepcopy(getattr(m0, k)))
+        stats = copy.deepcopy(eco["stats"])
+        r = dict(cell, rule="full", **res)
+        try:
+            with E.Patch() as p:
+                change(m, eco["stats"], p)
+                run.m = m
+                E.report(r, run)
+        finally:
+            run.m = m0
+            eco["stats"] = stats
+        return {e["key"]: e for e in r["checks"]}
+
+    def mean(name, v):
+        return lambda m, st, p: m.mean.__setitem__(name, [v * m.T, m.T, v, v])
+
+    def made(res, made_, used, spill):
+        def f(m, st, p):
+            for k, v in (("made", made_), ("used", used), ("spill", spill)):
+                st.setdefault(k, {})[res] = (m.stats0.get(k) or {}).get(res, 0.0) + v
+        return f
+
+    def modelled(m, st, p):
+        real = ECO._modelled
+        p.set(ECO, "_modelled", lambda hive, k: k in ("torque", "rhythm", "water") or real(hive, k))
+        for k in ("ok:torque", "rhythm", "ok:water"):
+            m.mean[k] = [0.2 * m.T, m.T, 0.0, 1.0]
+        m.debt["water"] = [2.0, 0.5, 3.0]
+
+    def maker(kind, res, eats=False):
+        def f(m, st, p):
+            real = KS.flow_graph
+
+            def graph(*a, **kw):
+                g = copy.deepcopy(real(*a, **kw))
+                g["eats" if eats else "makes"].setdefault(res, []).append(kind)
+                return g
+            p.set(KS, "flow_graph", graph)
+        return f
+
+    def both(*fs):
+        return lambda m, st, p: [f(m, st, p) for f in fs]
+    T = run.m.T
+    plants = [
+        ("E0", None, {"errors": ["KeyError in x.py:1 in f (x2)"]}),
+        ("D0", maker("loom", "nosuch", eats=True), {}), ("D0", maker("loom", "nosuch"), {}),
+        ("H1.debt", lambda m, st, p: m.debt.__setitem__("gel", [24.5, 1.0, 30.0]), {}),
+        ("H1.fed", lambda m, st, p: m.sat.__setitem__(("vine", "gel"), [0.8 * T, T]), {}),
+        ("H2.cap", lambda m, st, p: m.full.__setitem__("plates", 1.01), {}),
+        ("H2.spill", made("gems", 100.0, 30.0, 200.0), {}),
+        ("H3", lambda m, st, p: m.active.__setitem__("frame", 0.0), {}),
+        ("H4", made("lumen", 100.0, 29.0, 0.0), {}),
+        ("H5.bank", lambda m, st, p: m.band[1].update(full=0.6 * T), {}), ("H5.half", mean("bank50:3", 0.79), {}),
+        ("H5.dark", lambda m, st, p: m.band[2].update(failed=0.5), {}),
+        ("H5.release", lambda m, st, p: m.band[0].update(release=0.02 * T), {}),
+        ("H6.torque", modelled, {}), ("H6.rhythm", modelled, {}), ("H6.water", modelled, {}), ("H6.drink", modelled, {}),
+        ("H6.founding", lambda m, st, p: m.mean.__setitem__("sap", [0.6 * T, T, 0.5, 0.7]), {}),
+        ("H7", lambda m, st, p: m.floor.append([5.0, "n1", "blood"]), {}),
+        ("H7", lambda m, st, p: m.asks.__setitem__("n1", [5.0, 5.0, "failing:blood", "frame", 1]), {}),
+        ("H8.full", mean("rec_ok", 0.79), {}), ("H8.wait", lambda m, st, p: m.long.__setitem__(("n1", 3.0), "drained"), {}),
+        ("H9.load", lambda m, st, p: m.n.update(short=int(m.n["offered"])), {}),
+        ("H9.late", lambda m, st, p: m.late.__setitem__(("n1", 3.0), "drained"), {}),
+        ("H10.dosed", both(maker("frame", "serum"), lambda m, st, p: m.n.update(dosed=6, undosed=4)), {}),
+        ("H10.flown", both(maker("frame", "charge"), lambda m, st, p: m.n.update(planned=10, flown=6)), {}),
+        ("H11", mean("holding", 0.66), {}), ("H11", mean("holding", 0.34), {}),
+        ("H12", lambda m, st, p: m.down.__setitem__("torque", 1.0), {}),
+        ("H12", lambda m, st, p: setattr(m, "dorm", [5.0, 12, 3]), {})]
+    missed = []
+    for key, change, res in plants:
+        got = reread(change or (lambda m, st, p: None), **res)
+        e = got.get(key)
+        if e is None or e["pass"]:
+            missed.append("%s (%s)" % (key, "not there" if e is None else "passes with %s" % E._f(e["value"])))
+    ids = {k.split(".")[0] for k, _, _ in plants}
+    check(not missed, "%d planted numbers, each caught by its own check (missed: %s)" % (len(plants), missed or "none"))
+    def at(v, **kw):
+        return dict(cell, means=dict(cell["means"], torque=[v, v, v]), **kw)
+    v = cell["means"]["torque"][0]
+    h13 = [E.step_check(at(v, checks=[], rule="full"), [at(v)], [at(a, dt=20.0), at(b, dt=20.0)])["pass"] for a, b in (
+        (v + 0.049, v + 0.049), (v + 0.06, v + 0.06), (v, v + 0.12))]
+    check(h13 == [True, False, True], "H13: a mean 0.049 apart at the other step passes, 0.06 apart does not, 0.06 that the "
+                                      "dice alone move does (%s)" % h13)
+    again = {e["key"]: e["pass"] for e in reread(lambda m, st, p: None).values()}
+    check(ids | {"H13"} >= {"H%d" % i for i in range(1, 14)} and all(again[k] == v for k, v in base.items()),
+          "H1 to H13 are all among them; unchanged, the run reads as it did")
+
+
+# ====================================================================== the tool's own promises
+@guarded
+def sec_tool():
+    print("-- the tool: the same seed the same run, its files outside a repository, a matrix that goes on")
+    out = tempfile.mkdtemp(prefix="balance_")
+
+    def main(*argv):
+        o, e = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+            rc = E.main(list(argv))
+        return rc, o.getvalue(), e.getvalue()
+    try:
+        base = ["--size", "small", "--doctrine", "harvest", "--days", "0.25", "--seed", "5", "--no-h13"]
+        rc, text, _ = main(*(base + ["--out", out]))
+        name = os.path.join(out, "eco_small_harvest_5_steady")
+        with open(name + ".json") as f:
+            j = json.load(f)
+        with open(name + ".csv", newline="") as f:
+            rows = list(csv.DictReader(f))
+        lines = text.splitlines()
+        check(rc == 0 and j["seed"] == 5 and len(rows) == 6 and {"bank1", "band3", "lumen", "torque", "S_gel", "women",
+                                                                 "moves_made", "oldest_order"} <= set(rows[0])
+              and all({"id", "value", "bound", "pass"} <= set(e) for e in j["checks"]) and "rows" not in j,
+              "a run writes its JSON (%d checks, each with its value and pass or fail) and its CSV (a row a game hour: "
+              "%d columns)" % (len(j["checks"]), len(rows[0])))
+        wide = max(len(x) for x in lines[:-1])
+        check(len(lines) <= 60 and wide <= 118 and "seed 5" in lines[0] and any(x.startswith("first wrong:") for x in lines),
+              "its page is one screen (%d lines, %d wide), names its seed and what went wrong first" % (len(lines), wide))
+        old = copy.deepcopy(j)                          # (as if the run before it had been another: a tuner's last number)
+        old["means"]["bank1"][0], old["cell"] = 0.123, "code 0123456789ab"
+        next(e for e in old["checks"] if e["key"] == "H7").update({"pass": False, "value": 3})
+        with open(name + ".json", "w") as f:
+            json.dump(old, f)
+        _, text2, _ = main(*(base + ["--out", out]))
+        with open(name + ".json") as f:
+            j2 = json.load(f)
+        check(all(j2[k] == j[k] for k in ("totals", "means", "moves", "missions", "built", "end")),
+              "the same arguments make the same run, to the last figure")
+        said = " ".join(text2.split())
+        check("against the run it replaces (code 0123456789ab): H7 met (3 -> 0); bank1 .12 -> " in said and
+              "against the run" not in text, "run again, the page says what changed against the run it replaces (%s)" % (
+                  said[said.find("against the run"):].split("; files")[0].split(" files:")[0]))
+        a, b = (E.run_cell("small", "labor", SEED, 0.5, wide=x) for x in (True, False))
+        check(a["moves"]["ran out"] > 0 and all(a[k] == b[k] for k in ("totals", "means", "built", "missions")),
+              "asking what more movers would have been sent to do changes nothing in the run (%d times it was asked)" % (
+                  a["moves"]["ran out"]))
+        rcs = [main(*(base + ["--out", os.path.join(ROOT, "eco")]))[0], main(*(base + ["--out", out, "--scenario", "nosuch"]))[0],
+               main(*(base + ["--out", out, "--dt", "0"]))[0]]
+        check(rcs == [2, 2, 2] and not os.path.exists(os.path.join(ROOT, "eco")),
+              "an --out inside the repository, a scenario of no such name and a step of 0 are refused (%s)" % rcs)
+        sc = [s for s in E.SCENARIOS if E.Scenario(s, 1).skip()][:1]
+        m = ["--matrix", "--sizes", "small", "--doctrines", "harvest", "--seeds", "5", "--days", "0.25", "--out", out,
+             "--scenarios", ",".join(["steady"] + sc)]
+        c0 = time.process_time()
+        one = main(*m)
+        c1 = time.process_time()
+        two = main(*m)
+        kept = [x for x in two[1].splitlines() if x.endswith("(kept)")]
+        check(one[0] == two[0] == 0 and len(kept) == 1 + len(sc) and time.process_time() - c1 < 0.5 * max(0.2, c1 - c0),
+              "the matrix keeps the cells it has (%d of %d the second time%s)" % (len(kept), 1 + len(sc), "" if not sc else
+                                                                             "; one of them a scenario skipped"))
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+@guarded
+def sec_plan_slow():
+    print("-- the quick plan against the generator's whole one (--slow)")
+    from sentient.hollow import hive_gen2 as G
+    for size, doc in (("small", "labor"), ("medium", "choir"), ("large", "harvest")):
+        q, src = E.quick_plan(size, doc, SEED)
+        full = G.build_hive2(SEED, doc, size, blocks=False)
+        same = [k for k in ("devices", "alcoves", "pens", "stations", "doors", "tanks", "vaults", "extent", "gate", "nexus",
+                            "skinvat", "gullet", "gullets", "belts", "decks", "capacity", "reserved", "half", "w", "d")
+                if E.HS._plain(q.get(k)) != E.HS._plain(full.get(k))]
+        check(not same, "%s %s: %d devices, the pens, stations, doors, tanks and vaults as the whole build lays them (%s; "
+                        "differ: %s)" % (size, doc, len(q["devices"]), src, same or "none"))
+
+
+@guarded
+def sec_hash_slow():
+    print("-- the same run under other hash seeds (--slow)")
+    out = tempfile.mkdtemp(prefix="balance_")
+    code = "import sys; sys.path[:0] = [%r]; import hollow_economy as E; r = E.run_cell('medium', 'labor', 3, 2.0); " \
+           "print(E.hashlib.sha1(E.json.dumps([r[k] for k in ('totals', 'means', 'moves', 'missions', 'rows')], sort_keys=True, " \
+           "default=str).encode()).hexdigest())" % os.path.join(ROOT, "tools")
+    got = []
+    for h in ("0", "1", "77"):
+        got.append(subprocess.run([sys.executable, "-B", "-c", code], cwd=out, capture_output=True, text=True, env=dict(
+            os.environ, PYTHONHASHSEED=h, PYTHONDONTWRITEBYTECODE="1")).stdout.strip())
+    shutil.rmtree(out, ignore_errors=True)
+    check(len(set(got)) == 1 and len(got[0]) == 40, "medium labor, 2 days, under three hash seeds: one run (%s)" % got)
+
+
+def main():
+    cells = sec_cells() or {}
+    sec_known()
+    sec_scenarios()
+    sec_cascades()
+    sec_broken()
+    sec_can_fail(E.run_cell("small", "harvest", SEED, 0.5, rule="full", keep=True))
+    sec_tool()
+    cpu = time.process_time() - T0
+    check(cpu < BUDGET, "the suite took %.1f s of CPU (< %g s): %s" % (cpu, BUDGET, ", ".join(
+        "%s %.1f" % (k, v) for k, v in took.items())))
+    if SLOW:
+        sec_plan_slow()
+        sec_hash_slow()
+    print("%d cells, %d failures" % (len(cells), len(fails)))
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
