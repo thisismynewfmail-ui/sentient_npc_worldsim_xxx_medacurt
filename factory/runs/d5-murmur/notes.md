@@ -21,3 +21,4 @@ Own: the seven files of allow.txt, nothing else.
 - [x] docs page
 - [x] pictures read, iterated
 - [x] gates, live=True, report.md, doc_delta.md, builder_report.json
+- [x] repair: server, client, texts, pictures, suites (see report.md)

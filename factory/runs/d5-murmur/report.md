@@ -1,28 +1,35 @@
-# WP-D5.3 murmur: report
+# WP-D5.3 murmur: report after the repair
 
-Branch fp/d5-murmur, live=True. Logs: runs/d5-murmur/logs. Pictures: out/d5-murmur/final, final_people, tabs.
+Branch fp/d5-murmur, live=True, with factory-next edca05be merged in. Logs: runs/d5-murmur/logs. Pictures: out/d5-murmur/rep_gal2 (review.md read and ticked there), rep_gal3 (the same after the last merge),
+rep_people, r_states, r_fit, r_moods, r_look.
 
-## Green
-- test_hollow_kind.py --kind murmur (from fp/wp31r 7f61f73, in an export of this branch): 89 ok, 3 failed, 2 skipped. All three failures are one false alarm of U5 (needs 5): field names hollow_cm and hollow_where read as effects.
-- test_hollow_panel --kind, lines, words, economy, shaders, devices, biomech, decks, holds, standins, saves, site2, panel_client, econz, body_devices, work_devices, tools: rc 0.
-- test_hollow_castes2 --kind murmur --unit (branch fp/wp23 merged into an export): 26 checks, 0 failed.
-- hollow_devices_gallery --sheets all and hollow_people_gallery: rc 0, no gate failed, pictures read.
-- Client gate on the draft: 9 draws, under 14000 triangles; heap 224 B a frame, the same as without the kind (it was 272 before the fix).
+## The verdicts' findings
+All confirmed; none was wrong. Server: 1 settling hour, 2 row, 3 ambient record, 4 blame, 5 words, 6 water. Client: 1 plinth, 2 hood and arms, 3 switched off, 4 lights, 5 eased panel, 6 light hue, 7 movements, 8 horn over the
+face, 9 cuffs, 10 look, 11 review. What was done to each: repair_report.json, notes.
 
-## Red because the kind is live (needs 6; the tests assume otherwise, none fixed here)
-minds2 (1), cantor2 F2 (1), captive_mind modes (1: hoarse), factory_client N-5b (1), chores section K (2), registry (3 more than base), growth U6 (1), creative I-ALARM (1).
+## Proof
+- verify/mutate.py: nine guards turned off one by one in a copy; the kind's own checks go red each time.
+- check_fit.py (speak, struggle, panic, listen, sag, silence; 1.50, 1.67, 1.92 m; four outfits): before 12.6 cm deep in her shins and 226 cm2 through the skirt; after 0 failures. Hands within 1.8 cm of the pads, soles within
+  4.5 cm of the step (0.04 above it at 1.50 m, 0.03 into its rail at 1.92 m). Her back does not touch while she speaks: she leans to the horn, 8 to 10 cm off the shell.
+- run.py --kind murmur: all ok. 13,886 triangles near (14,000), far 32 %, no allocation of its own, switched off its lights go down.
 
-## Red on factory-next too, same names
-registry (10), background (7), controls_fuzz S4 (1: economy._fail is missing), people (2), factory_client pose of arbour (1), framework2 (1), safety (3), logistics (5), growth (8).
-controls_fuzz: S4 stops part way on both trees, so I-CARE was not completed there; the other sections pass for murmur.
+## Green on this head
+panel, panel_kind --kind murmur, lines, words, economy, econz, devices, shaders, biomech, decks, holds, standins, saves, site2, panel_client, body_devices, work_devices, factory_client, minds2, captive_mind, people --no-browser;
+check_pose, check_mind; both galleries, no gate failed. castes2 --kind murmur --unit with fp/wp23 merged in an export: before the last merge.
+
+## Red
+- kind --kind murmur: 3, every seed (5 seeds), all the runner's: U5 twice (a field name taken for an effect, needs 9), U-W once (two will flags, needs 8).
+- registry (1) and cantor2 purity (1): shared code, kindspec imports life.mind for any row with mind events (needs 7).
+- cantor2 F2 (1), growth "a non-live kind" (1), chores section K (2), creative I-ALARM (1): the suites do not reckon with this kind being live (needs 6). Green on factory-next.
+- ground days (2), growth (8 more): the same on factory-next. controls_fuzz --kinds murmur (3): S4 stops at the missing economy._fail, as on factory-next with the test kinds; I-CARE has nothing to judge.
 
 ## Not run
-- test_hollow_kind.py --world: the option is not in the runner yet. No session of the real game has been played with this kind.
-- test_hollow_floor2.py and test_hollow_balance.py: on no branch yet. U3 (weakest woman, two game days) stands in for the floor.
-- G4's rule for a pregnant woman: hollow.takeable is not in factory-next.
+- test_hollow_kind.py --world: named in the help, but the parser refuses it. No session of the real game has been played with this kind.
+- floor2 and balance: on no branch I could find.
 
-Creative, this branch, five runs: I-ALARM red in all; "back in survival" also red in two and "a Sentinel runs" in one of the three light-lane runs; neither in the two timed runs. Four base runs were clean. I read
-the two extra reds as load, but the base was never run at the same moment.
-
-## Deviations
-See design.md. Shared-code asks: needs.md.
+## Weak points
+- The pale slab under and beside the seat is the anchor's own terrain block. It is to go with kitc's `bare` flag, which is not in factory-next.
+- At 70 m the beacons are faint; at 30 m by night the plinth is lost.
+- Bone covers about 27 % of the machine's pixels in the sketch (aim 10 to 15).
+- A Wright stands about 1.8 m from the nearest point of the horn, so the service is watched, not worked at arm's length.
+- 'Load 1.00 AT THE LIMIT' for ordinary speech comes from the shared load formula.
