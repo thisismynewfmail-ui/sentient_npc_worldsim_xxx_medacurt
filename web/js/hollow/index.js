@@ -34,7 +34,8 @@ const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floo
 const okAt = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(+a[0]) && Number.isFinite(+a[1]) && Number.isFinite(+a[2]);
 const H = 128;                                               // chunk height (world.js)
 // the effects that move the people they reach (integration 3.5's kick column): by the device at `pos` (every slot, or the
-// slot named), by a person (`nid`), or the hushed within hearing (the Carillon's peal)
+// slot named) and those at its further anchors `also` (devices.js fxPlaces: one arc, two galleries round one spire), by a
+// person (`nid`), or the hushed within hearing (the Carillon's peal)
 const FX_KICK = { hollow_arc: 'jolt', hollow_startle: 'start', hollow_strike: 'stutter', hollow_scream: 'scream' };
 const HEAR_BELL = 120;
 const TRIP_MIN = 4, TRIP_MAX = 25;                           // a capsule's trip, as the conduits draw it (CLIENT 3.9: dur clamped 4..25 s)
@@ -342,7 +343,8 @@ export class Hollow {
   _fxKicks(m) {
     if (!m || typeof m.kind !== 'string') return;
     if (Object.prototype.hasOwnProperty.call(FX_KICK, m.kind) && okAt(m.pos)) {
-      this.kickAt(m.pos, m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null, FX_KICK[m.kind]);
+      const slot = m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null;
+      for (const p of DV.fxPlaces(m)) this.kickAt(p, slot, FX_KICK[m.kind]);
     } else if (m.kind === 'hollow_heart' && m.what === 'shock' && okAt(m.pos)) this.kickAt(m.pos, null, 'beat');
     else if (m.kind === 'hollow_capsule' && m.nid !== undefined && m.nid !== null) {
       // a capsule with her in it (integration 3.5: `launch`, `dock`): 'launch' as it leaves its station - a reroute re-sends

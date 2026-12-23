@@ -2244,6 +2244,25 @@ export function kindMeta(kind) {
 // a set of flex tubes (biomech.flexTubes' geometry: n tubes of seg + 1 rings of radial + 1 vertices, CLIENT 1.4) laid by
 // the hub's own setter - the same tube as biomech's set: points on a line from a to b sagging `sag` metres (along -up,
 // world down by default), a frame carried along it (parallel transport), a ring of radius r round each point - in plain
+// where an effect happened: its `pos`, then its further anchors - `also: [[x, y, z], ...]`, one effect at several devices
+// (an inner and an outer gallery round one spire: the bolt and its crack play once, at pos; every device named hears it
+// and everybody held there flinches) -, each cell once and at most FX_PLACES of them; [] for a message without a place
+const FX_PLACES = 8;
+export function fxPlaces(m) {
+  const out = [], seen = [];
+  if (!m || !Array.isArray(m.pos)) return out;
+  const add = (p) => {
+    if (out.length >= FX_PLACES || !Array.isArray(p) || p.length < 3) return;
+    const q = [Number(p[0]), Number(p[1]), Number(p[2])];
+    if (!q.every(Number.isFinite)) return;
+    const key = keyOf(q);
+    if (!seen.includes(key)) { seen.push(key); out.push(q); }
+  };
+  add(m.pos);
+  if (out.length && Array.isArray(m.also)) for (let i = 0; i < m.also.length && i < 32; i++) add(m.also[i]);
+  return out;
+}
+
 // arithmetic on its own arrays: no vector methods, so a frame's cords and arms make no garbage (a number passed between
 // calls that are not inlined is a new heap number each time)
 class Flex {
@@ -3015,22 +3034,27 @@ export class DeviceVisuals {
 
   // ---------------------------------------------------------------------------------------------- effects
   // an effect at a place (game.js hands every hollow_* fx to the hub, the hub to each part): the device it happened at
-  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept)
+  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept) -
+  // and so does the one at each further anchor it names (fxPlaces), each device once
   onFx(m) {
-    if (this.disposed || !m || typeof m.kind !== 'string' || !Array.isArray(m.pos) || m.pos.length < 3) return;
-    const x = Number(m.pos[0]), y = Number(m.pos[1]), z = Number(m.pos[2]);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (this.disposed || !m || typeof m.kind !== 'string') return;
+    const at = fxPlaces(m);
+    if (!at.length) return;
     if (m.kind === 'hollow_heart') this.sig.shock = 1;                    // (the hub signal: the Heart's shock, CLIENT 3.3)
-    let best = null, bd = 16;
-    const L = this._list;
-    for (let i = 0; i < L.length; i++) {
-      const d = L[i];
-      if (typeof d.K.onFx !== 'function') continue;
-      const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
-      if (dd < bd) { bd = dd; best = d; }
+    const told = [];
+    for (const [x, y, z] of at) {
+      let best = null, bd = 16;
+      const L = this._list;
+      for (let i = 0; i < L.length; i++) {
+        const d = L[i];
+        if (typeof d.K.onFx !== 'function') continue;
+        const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
+        if (dd < bd) { bd = dd; best = d; }
+      }
+      if (!best || told.includes(best)) continue;
+      told.push(best);
+      try { best.K.onFx(this, best, best.vis, m); } catch (err) { this._fail('fx ' + best.kind, err); }
     }
-    if (!best) return;
-    try { best.K.onFx(this, best, best.vis, m); } catch (err) { this._fail('fx ' + best.kind, err); }
   }
 
   // ---------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
