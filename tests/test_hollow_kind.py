@@ -24,6 +24,7 @@ The stand-in hive (tests/hollowstand.py) is the real Devices, economy, panel eng
 """
 import argparse
 import ast
+import contextlib
 import copy
 import importlib
 import inspect
@@ -787,6 +788,11 @@ LONG = Scene("a day of it", secs=120.0, scale=10.0)
 DARK = Scene("the power gone", secs=30.0, bank=0.0)
 
 
+def effects(ch):
+    """What a verb did, of what changed: not the record the engine leaves of every tampering (dev.sab), nor the alarm."""
+    return [c for c in ch if not re.search(r"^hive\.alarm|\.sab( |\.|$)|^hive\.eco\.logi\.dirty|\.p_low ", c)]
+
+
 class Stage:
     """What the scenes, the machine's own hours and the player's hand brought about, looked at once a real second: her modes, the
     words that reached her and what each did to her, the fx, the snapshots.  U4, U5, U6, U7 and U-M read it."""
@@ -1072,7 +1078,7 @@ class Stage:
                     if ok:
                         a = bed.state()
                         hit["did"] = bed.act(v, s)
-                        hit["what"] = bed.diff(a)[:4]
+                        hit["what"] = effects(bed.diff(a))[:4]
                     return ok
                 if self.reach(key, there):
                     self.verbs[v] = {"in": ["REACH"], "did": hit.get("did"), "what": hit.get("what") or []}
@@ -1116,12 +1122,13 @@ class Stage:
                 b, n_ev, n_fx = t.state(), len(t.events), len(t.sent)
                 m0, g0 = dict(P.MONOTONE), guarded()
                 got = t.act(v, place, arg)
-                what = t.diff(b)
+                what = effects(t.diff(b))
                 hers = list(t.women.values())
                 for i, _dt in enumerate(t._walk(3.0, step=1.0, every=1.0)):
                     self.watch(t, hers, "%s: %s" % (name, v), i)
                 what += ["she hears %r" % (w,) for _t, _n, w in t.events[n_ev:] if isinstance(w, tuple)]
-                what += ["fx %s" % m.get("kind") for m in t.sent[n_fx:] if isinstance(m, dict) and m.get("t") == "fx"]
+                what += ["fx %s" % m.get("kind") for m in t.sent[n_fx:] if isinstance(m, dict) and m.get("t") == "fx" and
+                         m.get("kind") not in FRAMEWORK_FX]
                 back = new_in(dict(P.MONOTONE), m0) or new_in(guarded(), g0)
                 if back:
                     self.wrong.append("%s: %s%s was put back by the guard (%s)" % (name, v, "" if arg is None else " " + str(arg[0]), back))
@@ -1327,7 +1334,7 @@ def u6(r):
             r.fail("%s (%s) is offered (%s) and refused: %s" % (v, cls, e["in"][0], e["did"]))
         else:
             r.ok(bool(e["what"]), "%s (%s) is offered in %d states (%s) and does what it says: %s" % (v, cls, len(e["in"]), e["in"][0], "; ".join(
-                e["what"][:3])) if e["what"] else "%s (%s) is offered (%s), answered, and changes nothing" % (v, cls, e["in"][0]))
+                e["what"][:3])) if e["what"] else "%s (%s) is offered (%s), answered, and changes nothing but its record" % (v, cls, e["in"][0]))
     r.ok(not s.wrong, "a verb that is not offered is refused, and changes nothing" if not s.wrong else "; ".join(s.wrong[:4]))
     # junk, and the hive's own levers
     slot = None
@@ -1411,6 +1418,9 @@ def u5(r):
         after = bed.goods(res)
         r.ok(near(before, after, 1e-6 + 1e-6 * before), "and nothing of it is lost or made on the way home: %.4f before, %.4f after; the bank %.3f -> %.3f" % (
             before, after, inbank, float(ECO.stock_of(bed.hive, res))))
+        if "stock:" + res not in bed.holds:
+            came = after - bed._goods0.get(res, 0.0) - float(LG.pipeline(bed.hive).get(res, 0.0) or 0.0) - bed.tally.get(("lost", res), 0.0)
+            r.ok(near(bed.made(res), came, 1e-6 + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
         whole = int(tray + 1e-9)
         if cap and whole:
             r.ok(float(ECO.stock_of(bed.hive, res)) >= inbank + whole - 1e-6 or bed.goods(res) - bed.tray(res) >= whole,
@@ -1711,6 +1721,7 @@ def it_drinks(r, v, units, steady):
     for level, what in ((1.0, ""), (ECO.WATER_RESERVE, "down to their reserve")):
         bed = full_of_fit(r, "water", others=("yoke",))
         bed.line("water", level)
+        bed.run(2.0)                                        # (a beat works by what the one before it could draw)
         a0, w0 = {x: amount(bed, x, {}) for x in steady}, bed.used("water")
         works(bed, 1.0, {})
         got = bed.used("water") - w0 - ECO.DRINK[0] * (units if r.k.holds else 0)
@@ -2021,7 +2032,7 @@ def one_chore(r, job, spec, CH):
         ch = changed(t, a3)
         r.ok(not got and not ch, "%s: not without its %g of %s, and nothing is spent" % (job, n, res) if not got and not ch else
              "%s was done without %s: %s" % (job, res, ch[:3]))
-    before = {res: float(ECO.stock_of(bed.hive, res)) for res in spec["needs"]}
+    before = {res: float(ECO.stock_of(bed.hive, res)) for res in KS.STOCKS}
     a4 = bed.state()
     done = n_done = 0
     while n_done < 6 and job in bed.open_chores():
@@ -2032,12 +2043,13 @@ def one_chore(r, job, spec, CH):
             return r.skip("%s: %s" % (job, e))
         if n_done == 1:
             ch = changed(bed, a4)
-            spent = {res: before[res] - float(ECO.stock_of(bed.hive, res)) for res in spec["needs"]}
+            spent = {res: before[res] - float(ECO.stock_of(bed.hive, res)) for res in KS.STOCKS}
     if not r.must(done > 0, "%s: done by a %s: %s" % (job, spec["caste"][0], "; ".join(ch[:3])) if done else "%s: open, and its %s cannot do it" % (
             job, spec["caste"][0]), old):
         return
     off = ["%s %.3g spent, needs says %g" % (res, spent[res], n) for res, n in spec["needs"].items() if not near(spent[res], n, 1e-3)]
-    if spec["needs"]:
+    off += ["%.3g of %s went, which its needs do not name" % (v, res) for res, v in spent.items() if res not in spec["needs"] and v > 1e-3]
+    if spec["needs"] or off:
         r.ok(not off, "%s: spends exactly %s" % (job, ", ".join("%g %s" % (n, res) for res, n in spec["needs"].items())) if not off else
              "%s: %s" % (job, "; ".join(off)))
     r.ok(job not in bed.open_chores() or isinstance(bed.dev.get("regrow"), dict), "%s: closed when it is done" % job if job not in bed.open_chores() else
@@ -2073,33 +2085,21 @@ def unseen(r, job, spec, CH, old):
 
 # ====================================================================== the kind's own
 def own(r):
-    m = r.mod
-    if m is None:
-        if r.sp.get("tier") == "old":
-            return r.skip("one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's")
-        return r.fail("there is no tests/kinds/%s.py" % r.kind)
-    ctx = r.ctx("OWN")
-    try:
-        got = m.checks(ctx) if hasattr(m, "checks") else []
-    except Exception:
-        for line in traceback.format_exc().strip().splitlines()[-6:]:
-            ctx.results.append((False, "it broke: " + line.strip()))
-        got = ctx.results
+    ctx, got = r.ctx("OWN"), []
+    if r.mod is not None and hasattr(r.mod, "checks"):
+        got = r.mod.checks(ctx)
     got = ctx.results if got is None or got is ctx.results else list(ctx.results) + [x for x in got if x not in ctx.results]
-    n = 0
     for x in got:
         try:
             good, what = x
         except (TypeError, ValueError):
             good, what = False, "checks(ctx) gives (ok, what) pairs; this is %r" % (x,)
-        n += 1
         r.ok(bool(good), str(what))
-    if not n:
-        if r.sp.get("tier") == "old":
-            return r.skip("one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's")
-        if r.sp.get("live"):
-            return r.fail("tests/kinds/%s.py checks nothing: a live kind has checks of its own" % r.kind)
-        r.skip("tests/kinds/%s.py is still a stub" % r.kind)
+    if got:
+        return
+    if r.old:
+        return r.skip("one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's")
+    r.fail("tests/kinds/%s.py %s: a live kind has checks of its own" % (r.kind, "checks nothing" if r.mod is not None else "is missing"))
 
 
 CHECKS = {
@@ -2135,10 +2135,12 @@ def seed_for(kind):
     return zlib.crc32(("%s|%s" % (kind, time.strftime("%Y-%m-%d"))).encode()) & 0x7fffffff
 
 
-def run_kind(kind, only=None, verbose=True, checks=None):
+def run_kind(kind, only=None, verbose=True, prepare=None):
     """One kind through the checks: its Run, done.  (A kind that is not live yet is run as if it were.)"""
     seed = seed_for(kind)
     r = Run(kind, seed, verbose)
+    if prepare is not None:
+        prepare(r)
     r.cpu, r.secs, r.lacks = {}, 0.0, None
     if verbose:
         print("\n== %s (seed %d)%s" % (kind, seed, "" if r.sp is None or r.sp["live"] else ": its row is not live; run as if it were"), flush=True)
@@ -2148,7 +2150,7 @@ def run_kind(kind, only=None, verbose=True, checks=None):
         return r
     t0 = time.process_time()
     with K.as_live(kind) as r.lacks:
-        for key, (_what, fn) in (checks or CHECKS).items():
+        for key, (_what, fn) in CHECKS.items():
             if only and key not in only:
                 continue
             r.at = key
@@ -2172,19 +2174,18 @@ def told(r):
 
 
 def _one(job):
-    kind, only = job
-    return told(run_kind(kind, only, verbose=False))
+    kind, only, verbose = job
+    return told(run_kind(kind, only, verbose))
 
 
-def runs(keys, only, jobs, verbose):
-    """The kinds' results in their order, over `jobs` processes."""
+def over(fn, jobs, n):
+    """fn of each job, in their order, over n processes (one: here)."""
     import multiprocessing as mp
-    if jobs > 1 and len(keys) > 1 and "fork" in mp.get_all_start_methods():
-        with mp.get_context("fork").Pool(min(jobs, len(keys)), maxtasksperchild=6) as pool:
-            yield from pool.imap(_one, [(k, only) for k in keys])
+    if n > 1 and len(jobs) > 1 and "fork" in mp.get_all_start_methods():
+        with mp.get_context("fork").Pool(min(n, len(jobs)), maxtasksperchild=6) as pool:
+            yield from pool.imap(fn, jobs)
         return
-    for k in keys:
-        yield told(run_kind(k, only, verbose=verbose))
+    yield from map(fn, jobs)
 
 
 def tell(d, full, printed):
@@ -2219,12 +2220,100 @@ def tell(d, full, printed):
     return n
 
 
+# ====================================================================== a broken copy turns each check red
+@contextlib.contextmanager
+def broken_copy(kind, how):
+    """The kind with a fault (kinds/_broken.py says how), put right after the block."""
+    row, was = KS.SPECS[kind], D.KINDS[kind]
+    base, undo = type(was), []
+    try:
+        if "methods" in how:
+            body = dict(how["methods"](base))
+            mod = body.pop("__module__", base.__module__)
+            cls = type("Broken" + base.__name__, (base,), body)
+            cls.__module__ = mod
+            D.KINDS[kind] = cls()
+        for f, v in (how.get("row") or {}).items():
+            at = row["v2"] if f in (row.get("v2") or {}) else row
+            undo.append((at, f, at[f]))
+            at[f] = v(copy.deepcopy(at[f])) if callable(v) else v
+        for obj, name, v in how.get("patch") or ():
+            undo.append((vars(obj), name, getattr(obj, name)))
+            setattr(obj, name, v(getattr(obj, name)))
+        ECO._ROWS.clear()
+        CM.load_minds([kind])
+        yield
+    finally:
+        for at, f, v in reversed(undo):
+            if isinstance(at, dict):
+                at[f] = v
+        D.KINDS[kind] = was
+        ECO._ROWS.clear()
+        CM.load_minds([kind])
+
+
+def _case(i):
+    """One fault: (check, kind, what is wrong with the copy, what the whole kind says of it, what the broken one says)."""
+    from kinds import _broken
+    check, kind, what, want, how = _broken.CASES[i]
+
+    def strictly(r):
+        r.old = False                       # (an old kind's leniencies would make named skips of what must be red)
+
+    def spoilt(r):
+        strictly(r)
+        if "says" in how:
+            r.words_of_module().add(how["says"])
+        if "file" in how:
+            r.mod = how["file"]
+    t = time.process_time()
+    with broken_copy(kind, how["whole"]) if "whole" in how else contextlib.nullcontext():
+        whole = [x[2] for x in run_kind(kind, [check], False, strictly).out if x[0] == "FAIL" and re.search(want, x[2])]
+    with broken_copy(kind, how):
+        bad = [x[2] for x in run_kind(kind, [check], False, spoilt).out if x[0] == "FAIL"]
+    return check, kind, what, want, whole, bad, time.process_time() - t
+
+
+def self_test(jobs, only=None):
+    """Every check over a broken copy of a kind: red for the fault, and only for it.  Returns how many were not."""
+    from kinds import _broken
+    n = 0
+    seen = set()
+    todo = [i for i, c in enumerate(_broken.CASES) if not only or c[0] in only]
+    for check, kind, what, want, whole, bad, secs in over(_case, todo, jobs):
+        hit = [x for x in bad if re.search(want, x)]
+        good = bool(hit) and not whole
+        n += not good
+        seen.add(check)
+        print("%-5s%-4s %s: %s: %s" % ("ok" if good else "FAIL", check, kind, what, "red (%s)" % hit[0].split("\n")[0][:150] if good else
+                                      "the whole kind is red as well: %s" % whole[0][:200] if whole else "stays green for /%s/%s" % (
+                                          want, "; it says: %s" % "; ".join(x[:160] for x in bad[:3]) if bad else "")), flush=True)
+    bare = [c for c in CHECKS if c not in seen and (not only or c in only)]
+    if bare:
+        n += 1
+        print("FAIL no broken copy for %s" % ", ".join(bare))
+    # the same seed gives the same run, whatever ran before it; a stub lent the live flag gives it back
+    if not only:
+        a, b = ([x for x in run_kind("loom", ["U2", "U4", "U-W"], False).out] for _ in range(2))
+        n += a != b
+        print("%-5sthe same seed says the same twice (%d lines)" % ("ok" if a == b else "FAIL", len(a)))
+        stub = next((k for k in KS.BLOCK_ORDER if not KS.SPECS[k]["live"]), None)
+        if stub:
+            live = KS.live_kinds()
+            run_kind(stub, ["U1"], False)
+            n += KS.live_kinds() != live
+            print("%-5sa stub run as if it were live is a stub again after it (%s)" % ("ok" if KS.live_kinds() == live else "FAIL", stub))
+    print("%d broken copies: %s" % (len(todo), "every one turned its check red" if not n else "%d of these lines failed" % n))
+    return n
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--kind", metavar="KEY[,KEY]", help="these kinds, every line")
     ap.add_argument("--only", metavar="U3,U8", help="these checks")
     ap.add_argument("--live", action="store_true", help="every live kind")
     ap.add_argument("--all", action="store_true", help="every kind of the registry")
+    ap.add_argument("--self-test", action="store_true", dest="self_test", help="every check over a broken copy of a kind")
     ap.add_argument("--list", action="store_true", help="the checks")
     ap.add_argument("--respec", action="store_true", help="tests/kinds/specs.json written again")
     ap.add_argument("--jobs", type=int, default=0, metavar="N")
@@ -2241,6 +2330,8 @@ def main(argv=None):
     only = [x.strip().upper() for x in a.only.split(",") if x.strip()] if a.only else None
     if only and set(only) - set(CHECKS):
         ap.error("no such check: %s (--list has them)" % ", ".join(sorted(set(only) - set(CHECKS))))
+    if a.self_test:
+        return 1 if self_test(a.jobs or min(4, os.cpu_count() or 1), only) else 0
     if not (a.kind or a.live or a.all):
         ap.error("which kind?  --kind KEY, --live or --all")
     stubs = []
@@ -2254,7 +2345,7 @@ def main(argv=None):
     alone = jobs <= 1 or len(keys) <= 1
     sums = {"ok": 0, "FAIL": 0, "skip": 0}
     secs = 0.0
-    for d in runs(keys, only, jobs, full):
+    for d in over(_one, [(k, only, full and alone) for k in keys], jobs):
         for st, n in tell(d, full, printed=full and alone).items():
             sums[st] += n
         secs += d["secs"]
