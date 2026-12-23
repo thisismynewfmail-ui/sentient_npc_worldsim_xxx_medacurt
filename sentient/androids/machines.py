@@ -65,6 +65,13 @@ for _k, _d in DEVICES.items():                          # the second lot: device
     KINDS[_k] = dict(label=_d["label"], at=_d["at"], grief=0.5, wired=_d["wired"], heat=_d["heat"], strap=_d["strap"], light=_d["light"], words=_d["words"], feel=_d["feel"])
 ORDER = tuple(KINDS)
 
+
+def art(kind):
+    """"a street lamp", "an aquarium head", "the long minute": the machine, as somebody says it."""
+    lab = KINDS.get(kind, {}).get("label", "machine").lower()
+    return lab if lab.startswith("the ") else ("an " if lab[0] in "aeiou" else "a ") + lab
+
+
 # what a machine does, and what it says on its button (the browser's android window shows them: manager.menu)
 FUNCTIONS = {
     "cortex_terminal": (("find", "Ask it to look somebody up"), ("market", "Open the exchange"), ("news", "Ask what the town is saying")),

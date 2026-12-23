@@ -224,6 +224,19 @@ def owned_here(mgr, n):
     return True
 
 
+def said(mgr, who, name, text, pos):
+    """Something was said aloud, by anybody.  Now and then there is somebody in the wall (dark.py: the Walled Ear)."""
+    m = M(mgr)
+    if m is not None and text and m.devices.ears:
+        m.devices.heard(who, name, str(text), pos, mgr.now())
+
+
+def overseen(mgr, n):
+    """How much more gets made with a lamp over the bench that counts (dark.py: the Overseer)."""
+    m = M(mgr)
+    return m.devices.overseen(n) if m is not None and m.devices.watch else 1.0
+
+
 def held(mgr, n):
     """Is the player's hand on it (its window open)?  Then it stops, whatever it was doing (npcs.py wont_stop_for_player)."""
     m = M(mgr)

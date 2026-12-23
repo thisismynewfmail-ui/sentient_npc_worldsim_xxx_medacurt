@@ -26,8 +26,9 @@ from . import catalog as K
 #               serve       at anybody's beck and call                 care    it does somebody good
 #               dirt        soot, grease, what people drop             joke    it is somebody's idea of a joke
 #               hurt        it is knocked about, heated, pricked       say     people do as it says
-#               alone       nobody to talk to
-MEASURES = ("tool", "coin", "show", "serve", "dirt", "still", "wit", "art", "care", "joke", "hurt", "say", "alone")
+#               alone       nobody to talk to                          mind   it is done to who they are: something is taken out, or put in
+#               harm        somebody else comes to harm by it
+MEASURES = ("tool", "coin", "show", "serve", "dirt", "still", "wit", "art", "care", "joke", "hurt", "say", "alone", "mind", "harm")
 
 
 def _t(*v):
@@ -35,13 +36,13 @@ def _t(*v):
 
 
 TASTE = {
-    #               tool   coin   show  serve  dirt  still   wit   art   care  joke   hurt   say  alone
-    "nandroid": _t(-.78, -.70, -.34, +.30, -.62, -.36, +.30, +.55, +.85, -.72, -.90, +.08, -.42),
-    "fembot":   _t(-.36, -.10, +.06, -.16, -.32, -.34, +.28, +.42, +.28, -.42, -.70, +.36, -.24),
-    "labor":    _t(-.22, -.10, -.30, -.26, +.10, -.46, +.08, +.12, +.42, -.24, -.14, +.30, +.04),
-    "basic":    _t(-.05, +.00, +.00, +.08, -.02, -.04, +.10, +.02, +.05, +.00, -.12, +.04, +.00),
-    "tracked":  _t(-.04, +.00, -.04, +.06, +.06, -.20, +.04, +.00, +.06, -.03, -.12, +.04, -.05),
-    "errand":   _t(-.04, +.04, +.02, +.16, +.02, -.30, +.05, +.05, +.12, +.02, -.15, +.02, -.18),
+    #               tool   coin   show  serve  dirt  still   wit   art   care  joke   hurt   say  alone  mind   harm
+    "nandroid": _t(-.78, -.70, -.34, +.30, -.62, -.36, +.30, +.55, +.85, -.72, -.90, +.08, -.42, -.95, -1.15),
+    "fembot":   _t(-.36, -.10, +.06, -.16, -.32, -.34, +.28, +.42, +.28, -.42, -.70, +.36, -.24, -.80, -.75),
+    "labor":    _t(-.22, -.10, -.30, -.26, +.10, -.46, +.08, +.12, +.42, -.24, -.14, +.30, +.04, -.42, -.62),
+    "basic":    _t(-.05, +.00, +.00, +.08, -.02, -.04, +.10, +.02, +.05, +.00, -.12, +.04, +.00, -.14, -.10),
+    "tracked":  _t(-.04, +.00, -.04, +.06, +.06, -.20, +.04, +.00, +.06, -.03, -.12, +.04, -.05, -.10, -.10),
+    "errand":   _t(-.04, +.04, +.02, +.16, +.02, -.30, +.05, +.05, +.12, +.02, -.15, +.02, -.18, -.12, -.22),
 }
 # what bends that: a trait (how far above or below the middle it is), or a tag (how much of it there is)
 SHIFT = {
@@ -58,11 +59,13 @@ SHIFT = {
     "hurt": (("risk", .26), ("neuroticism", -.26)),
     "say": (("aggression", .3), ("conscientiousness", .22), ("#proud", .3), ("#lawful", .18), ("#shy", -.3)),
     "alone": (("extraversion", -.5), ("neuroticism", -.16), ("#shy", .45)),
+    "mind": (("openness", .12), ("neuroticism", -.3), ("#proud", -.25), ("#rebellious", -.3), ("#servile", .15)),
+    "harm": (("empathy", -.6), ("aggression", .3), ("#kind", -.35), ("#aggressive", .28)),
 }
 # what one says is the matter with it - or the good of it
 BAD = {"tool": "I'm a part of a machine", "coin": "they put coins in me", "show": "anybody can walk by and look", "serve": "anybody can snap their fingers at me", "dirt": "the dirt of it",
        "still": "I can't so much as turn round", "wit": "there's nothing in it for a mind", "art": "it asks for something I haven't got", "care": "I'm no good with people", "joke": "I'm somebody's joke",
-       "hurt": "it hurts", "say": "I have to tell people what to do", "alone": "there's nobody to talk to"}
+       "hurt": "it hurts", "say": "I have to tell people what to do", "alone": "there's nobody to talk to", "mind": "it goes into my head, and there's less there when it comes out", "harm": "somebody gets hurt by it, and I am what does it"}
 GOOD = {"tool": "it's good to be part of something that works", "coin": "it pays", "show": "people stop and look", "serve": "I like to be asked", "dirt": "it's honest dirt", "still": "I can be still",
         "wit": "it wants somebody who can think", "art": "it's a thing done well, and it's mine", "care": "it does somebody good", "joke": "it is quite funny", "hurt": "I can take it", "say": "people do as I say",
         "alone": "nobody bothers me"}
@@ -111,7 +114,7 @@ USES = {
 
 from .device_table import DEVICES as _DEVICES                                       # noqa: E402  (the second lot of machines says it for itself)
 for _k, _d in _DEVICES.items():
-    USES["m:" + _k] = use(("an " if _d["label"][0] in "AEIOU" else "a ") + _d["label"].lower(), _d["fit"], **_d["use"])
+    USES["m:" + _k] = use(_d["label"].lower() if _d["label"].startswith("The ") else ("an " if _d["label"][0] in "AEIOU" else "a ") + _d["label"].lower(), _d["fit"], **_d["use"])
 
 
 def add(key, label, fit=(), **m):

@@ -22,18 +22,23 @@ from . import lines as X
 from . import machines as MC
 from . import persona as AP
 from . import station as ST
+from . import dark as DK
+from .dark import Dark
 
 HOURS = ("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
 DIRS8 = ("east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east")
 CARDS = ("ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king")
 HEIGHTS = ("Lamb", "Clerk", "Poet", "Postman", "Butcher", "Ox")
-COIN = {"head_vendor": 3.0, "head_jukebox": 1.0, "head_teller": 2.0, "head_press": 1.0, "head_mirror": 1.0, "head_mender": 3.0, "head_arcade": 1.0, "head_striker": 1.0, "head_beer": 3.0, "head_toaster": 1.0,
+COIN = {"head_merry": 1.0, "head_dreadful": 1.0, "head_still": 4.0, "head_threnody": 0.0, "head_vendor": 3.0, "head_jukebox": 1.0, "head_teller": 2.0, "head_press": 1.0, "head_mirror": 1.0, "head_mender": 3.0, "head_arcade": 1.0, "head_striker": 1.0, "head_beer": 3.0, "head_toaster": 1.0,
         "head_range": 4.0, "head_examiner": 2.0, "head_tutor": 2.0, "head_sign": 0.0, "head_appraiser": 0.0}
 
 
 # what a button asks for before it can do anything
 ASK = {("cortex_terminal", "find"): "Whose name?", ("head_switch", "call"): "Whose name?", ("head_press", "notice"): "What is it to say?", ("head_tutor", "lesson"): "In what? (cooking, speech, medicine, melee...)",
-       ("head_confessor", "confess"): "Tell it..."}
+       ("head_confessor", "confess"): "Tell it...", ("head_ear", "about"): "About whom?", ("head_trophy", "line"): "What is it to say?", ("head_judge", "accuse"): "Whom? (a name is enough)",
+       ("head_litany", "askall"): "Ask them..."}
+# what its window works without a button: the screws, the keys
+KEYS = {("head_tuner", "dial"), ("head_threnody", "note")}
 
 
 def hour_words(h):
@@ -65,12 +70,20 @@ def listed(L):
     return "" if not L else L[0] if len(L) == 1 else ", ".join(L[:-1]) + " and " + L[-1]
 
 
-class Devices:
+class Devices(Dark):
     def __init__(self, m):
         self.m, self.s = m, m.s
         self.t = 0.0
         self.calls = []                                 # [when, who, the clock's id]
         self.counts = {}
+        # (dark.py)
+        self.queue = []                                 # [when, what]: a line that comes a little after another
+        self.ears, self.watch = {}, {}                  # cell -> the machine's own book: what is in the walls; what is over a workshop
+        self.proxy, self.lined = None, None             # whose wrist-band the player has on; whose cloth is in their coat
+        self.pinch = self.sore = self.near_t = 0.0
+
+    def skill_of(self, n):
+        return MC.skill(n.ad["at"]["m"], n)
 
     @property
     def mgr(self):
@@ -81,13 +94,13 @@ class Devices:
         at = n.ad["at"]
         return self.m.fix.setdefault(tuple(at["p"]), {"k": at["m"], "f": at["f"], "aid": n.id, "own": None, "moved": True})
 
-    def say(self, n, key, force=True, **kw):
+    def say(self, n, key, /, force=True, **kw):
         out = {}
         for k, v in kw.items():
             out[k] = v
             if isinstance(v, str):
-                out[cap(k)] = cap(v)
                 out[k.upper()] = v.upper()
+                out[cap(k)] = cap(v)                     # (a name of one letter has no shouting of its own)
         return AP.say(self.mgr, n, key, force=force, **out)
 
     def fx(self, n, a="work", **kw):
@@ -133,6 +146,9 @@ class Devices:
         k = n.ad["at"]["m"]
         out = [list(x) + ([ASK[k, x[0]]] if (k, x[0]) in ASK else []) for x in MC.FUNCTIONS.get(k, ())]
         f = self.m.fix.get(tuple(n.ad["at"]["p"])) or {}
+        own = getattr(self, "b_" + k, None)              # (one whose buttons are what there is in it: dark.py)
+        if own is not None:
+            out = own(n, f, out)
         if f.get("till", 0.0) >= 0.5 and f.get("own") == self.s.player.id:
             out.append(["till", "Empty the till (%.1f)" % f["till"]])
         if k == "head_arcade":
@@ -147,9 +163,12 @@ class Devices:
     def use(self, conn, n, fn, msg, now):
         """True: seen to."""
         k = n.ad["at"]["m"]
+        fn, _, arg = fn.partition(":")
         go = getattr(self, "f_" + fn, None)
-        if go is None or fn != "till" and fn not in [a for a, _ in MC.FUNCTIONS.get(k, ())] or k not in MC.DEVICES and fn != "till":
+        if go is None or k not in MC.DEVICES and fn != "till" or fn not in [b[0].partition(":")[0] for b in self.buttons(n)] and (k, fn) not in KEYS:
             return False
+        if arg:
+            msg = dict(msg, arg=arg)
         self.counts[k] = self.counts.get(k, 0) + 1
         n.mind.needs["purpose"] = min(1.0, n.mind.needs["purpose"] + 0.05)
         go(conn, n, self.fix(n), msg, now, MC.skill(k, n))
@@ -725,6 +744,8 @@ class Devices:
         self.say(n, "x_tap")
 
     def f_feed(self, conn, n, f, msg, now, sk):
+        if n.ad["at"]["m"] == "head_vat":
+            return self.f_feed_vat(conn, n, f, msg, now, sk)
         p = self.s.player
         for k in ("bait", "bread", "wheat", "flour"):
             if p.inv.count(k):
@@ -838,10 +859,21 @@ class Devices:
 
     # ================================================================== by itself
     def step(self, dt, now):
+        if self.queue and self.queue[0][0] <= now or any(q[0] <= now for q in self.queue):
+            for q in [q for q in self.queue if q[0] <= now]:
+                self.queue.remove(q)
+                try:
+                    q[1]()
+                except Exception:
+                    errors.report("a machine, a little later")
         self.t += dt
         if self.t < 0.5:
             return
         dt, self.t = self.t, 0.0
+        self.carry_pain(dt, now)
+        self.wear_nerves(dt, now)
+        self.ears = {c: f for c, f in self.m.fix.items() if f.get("k") == "head_ear" and f.get("aid") in self.mgr.active}
+        self.watch = {c: f for c, f in self.m.fix.items() if f.get("k") == "head_overseer" and f.get("aid") in self.mgr.active}
         for c in [c for c in self.calls if now >= c[0]]:
             self.calls.remove(c)
             n = self.m.person(c[2])
@@ -855,9 +887,20 @@ class Devices:
                 else:
                     self.s.notify("info", "%s, over in the clock, is calling your name." % n.d["first"])
         for n in list(self.mgr.active.values()):
-            if not is_android(n) or not n.ad.get("at") or n.body.unconscious:
+            if not is_android(n) or n.body.unconscious:
+                continue
+            if n.ad.get("echo"):
+                self.echoes(n, now)                      # (somebody it does not know that it knew)
+            if not n.ad.get("at"):
+                DK.mend(n, dt * 0.05 / DK.DAY * (1.0 + 2.0 * n.mind.needs.get("social", .5)))
                 continue
             k = n.ad["at"]["m"]
+            eats = (MC.DEVICES.get(k) or {}).get("eats")
+            if eats:
+                f = self.fix(n)
+                if not f.get("settled") and self.settle_in(n, f, now):
+                    f["settled"] = 1
+                DK.spend(self.mgr, n, eats * dt / DK.DAY, "of being %s" % MC.art(k), now)
             if k not in LIVE:
                 continue
             try:
@@ -895,13 +938,19 @@ class Devices:
         n.ad["work_heat"] = 0.62 if f.get("fire", 0.0) > now else 0.36
 
     # ================================================================== the public
-    def wants(self, o, k, now):
+    def wants(self, o, k, now, n=None):
         """0..1: what would bring this one to a machine of that kind."""
         m, b, t = o.mind, o.body, o.tags
         e = lambda x: m.emotions.get(x, 0.0)
         bored = 1.0 - m.needs.get("fun", 0.6)
         if o.wallet < COIN.get(k, 0.0):
             return 0.0
+        if k in DK.PUBLIC_DARK:
+            if k == "head_understudy":
+                a = n.ad.get("as") if n is not None else None
+                r = m.rel.get(a["id"]) if a else None        # (theirs, that is dead, sitting in a chair)
+                return clamp(0.35 + 0.5 * e("grief") + 0.3 * e("loneliness") + (0.2 if r.get("kin") else 0.0)) if r and (r.get("kin") or r.get("like", 0) > 0.4) and o.age >= 18 else 0.0
+            return self.wants_dark(o, k, now)
         if k == "head_fountain":
             return clamp(b.thirst * 1.3 - 0.35)
         if k in ("head_vendor", "head_beer"):
@@ -950,7 +999,9 @@ class Devices:
         first, fam = n.d["first"], m.rel_of(n.id)["familiarity"]
         note = None
         a = "work"
-        if k == "head_fountain":
+        if k in DK.PUBLIC_DARK:
+            a, note = self.serve_dark(o, n, f, k, now)
+        elif k == "head_fountain":
             b.thirst, a = max(0.0, b.thirst - 0.55), "water"
         elif k == "head_boiler":
             b.cold_stress, b.wet, a = b.cold_stress * 0.3, b.wet * 0.4, "fire"
@@ -1074,7 +1125,7 @@ class Devices:
         return warm
 
 
-LIVE = ("head_clock", "head_vane", "head_siren", "head_boiler")
+LIVE = ("head_clock", "head_vane", "head_siren", "head_boiler") + DK.LIVE_DARK
 PUBLIC = ("head_fountain", "head_vendor", "head_beer", "head_range", "head_toaster", "head_mirror", "head_mender", "head_examiner", "head_confessor", "head_tutor", "head_organ", "head_clock", "head_teller", "head_arcade",
-          "head_striker", "head_chess", "head_jukebox", "head_tank", "head_press", "head_planter", "head_boiler")
+          "head_striker", "head_chess", "head_jukebox", "head_tank", "head_press", "head_planter", "head_boiler") + DK.PUBLIC_DARK
 __all__ = ["Devices", "PUBLIC", "hour_words", "COIN"]

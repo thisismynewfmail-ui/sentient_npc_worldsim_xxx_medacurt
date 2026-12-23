@@ -65,6 +65,7 @@ KIND_WORK = {"warehouse": ("porter", {"labor": 6, "basic": 4}, {"fembot": 5, "ba
              "office": ("clerk", {"basic": 5, "fembot": 4, "nandroid": 2}, {"basic": 6, "fembot": 3}, 1.4)}
 ARCH_WORK = {"hotel": ("hotel", {"nandroid": 5, "basic": 4, "fembot": 3}, {"fembot": 5, "basic": 5}, 2.6), "rail_station": ("porter", {"basic": 6, "labor": 2, "nandroid": 1},
                                                                                                                   {"basic": 6, "fembot": 3}, 2.0),
+             "android_house": ("laborer", {"basic": 9, "labor": 4}, {"basic": 9, "labor": 4}, 2.4),       # (somebody sweeps)
              "prison": ("guard", {"labor": 8, "basic": 2}, {"labor": 7, "basic": 2}, 2.0), "fire_station": ("guard", {"labor": 7, "basic": 2}, {"labor": 5, "basic": 3}, 1.6)}
 # whose heads end in the machines: anybody's, but the commonest are the commonest
 HEADS = {"basic": 11, "fembot": 8, "nandroid": 4, "labor": 3}
@@ -255,9 +256,12 @@ class Town:
         ad["at"] = {"m": kind, "p": list(pos) if pos else None, "f": f, "t": round(-days * DAY, 1), "by": None}
         ad["against"] = rng.random() < 0.85
         ad["wired"], ad["work_heat"] = bool(MC.KINDS[kind]["wired"]), MC.KINDS[kind]["heat"]
-        ad["hist"].append([-days * DAY, "body sold off; head fastened into a %s" % MC.KINDS[kind]["label"].lower()])
+        ad["hist"].append([-days * DAY, "body sold off; head fastened into %s" % MC.art(kind)])
+        dv = MC.DEVICES.get(kind) or {}
+        if dv.get("eats"):                                     # (what is left of somebody, after so many days of that: dark.py)
+            ad["left"] = round(max(0.06, min(1.0, 1.0 - dv["eats"] * days * 0.034 * (0.45 + 0.55 * min(1.0, K.CLASS[cls]["feel"])) * rng.uniform(0.5, 1.4))), 3)
         d.setdefault("body", {})["charge"] = 1.0 if ad["wired"] else round(rng.uniform(0.3, 0.9), 2)
-        d["backstory"] += " Now all there is of %s is a head, and the head is part of a %s." % (d["first"], MC.KINDS[kind]["label"].lower())
+        d["backstory"] += " Now all there is of %s is a head, and the head is part of %s." % (d["first"], MC.art(kind))
         d["job"] = None
         return d
 
@@ -294,7 +298,7 @@ class Town:
         k = int(round((0.5 + 2.0 * self.size) * self.lvl * (1.5 - self.wealth * 0.8) * rng.uniform(0.6, 1.2)))
         cold = 1.35 - self.wealth
         for _ in range(k):
-            kind = _wpick(rng, dict({"head_lamp": 5.0, "head_sign": 2.2, "head_turnstile": 1.4, "head_vendor": 1.4, "head_harness": 1.1 * cold}, **{q: d["street"] * (cold if q == "head_striker" else 1.0) for q, d in MC.DEVICES.items() if d["street"]}))
+            kind = _wpick(rng, dict({"head_lamp": 5.0, "head_sign": 2.2, "head_turnstile": 1.4, "head_vendor": 1.4, "head_harness": 1.1 * cold}, **{q: d["street"] * (cold if q == "head_striker" or d.get("dark") else 1.0) for q, d in MC.DEVICES.items() if d["street"]}))
             es = None
             if kind == "head_sign":
                 es = [e for e in self.es if e.get("store")]
@@ -302,7 +306,15 @@ class Town:
                 es = [e for e in self.es if e.get("kind") in ("townhall", "guardhouse", "museum", "exchange", "factory", "bank") or e.get("arch") in ("rail_station", "prison")]
             elif kind == "head_siren":
                 es = [e for e in self.es if e.get("kind") in ("townhall", "guardhouse") or e.get("arch") in ("rail_station", "prison", "fire_station")]
-            elif kind in ("head_striker", "head_teller"):
+            elif kind == "head_knell":
+                es = [e for e in self.es if e.get("kind") == "temple"] or [e for e in self.es if e.get("kind") == "townhall"]
+            elif kind == "head_loyal":
+                es = [e for e in self.es if e.get("kind") in ("townhall", "guardhouse", "factory") or e.get("arch") == "rail_station"]
+            elif kind == "head_scraper":
+                es = [e for e in self.es if e.get("kind") in ("townhall", "tavern", "bank", "shop", "manor", "temple")]
+            elif kind in ("head_numbers", "head_herald"):
+                es = [e for e in self.es if e.get("arch") in ("ashen_radio_shack", "ashen_bunker", "power_station", "warehouse", "ashen_salvage_yard") or e.get("kind") in ("factory", "warehouse", "workshop", "shack")]
+            elif kind in ("head_striker", "head_teller", "head_merry", "head_dreadful"):
                 es = [e for e in self.es if e.get("store") in ("tavern", "arcade", "coffee_shop", "eatery", "music_hall")]
             elif kind == "head_harness":
                 es = [e for e in self.es if e.get("store") in ("tavern", "pawnshop", "gunsmith", "android_recycler", "machine_shop")]

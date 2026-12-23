@@ -30,6 +30,8 @@ class AndroidNPC(NPC):
         super().__init__(d)
         self.tilt = list((d["android"].get("rest") or [0.0, 0.0]))        # how a head lies: [pitch, roll]
         self.eye_h = 1.55
+        if self.ad.get("tune"):
+            _tuned(self)
         self.retune()
 
     @property
@@ -59,6 +61,8 @@ class AndroidNPC(NPC):
 
     def refresh_phenotype(self):
         self.phen = AG.phenotype(self.genome, self.ad["cls"], self.ad["mdl"])
+        if self.ad.get("tune"):
+            _tuned(self)                          # (somebody has been at the screws: dark.py)
         self.body.height, self.body.mass = self.phen["height"], self.phen["weight"]
         self.remeasure()
 
@@ -157,6 +161,11 @@ class AndroidNPC(NPC):
     def _hat_only(self):
         """A head keeps what is on the head."""
         return {k: v for k, v in (self.outfit or {}).items() if k in ("hat", "face")}
+
+
+def _tuned(n):
+    from .dark import tuned
+    tuned(n)
 
 
 def _genome(d):

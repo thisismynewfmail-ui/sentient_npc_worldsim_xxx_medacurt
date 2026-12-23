@@ -156,6 +156,7 @@ class TownPlanner3(TownPlanner):
                 sp["headroom"] = room
                 if self.t.get("androids"):
                     sp["androids"] = self.t["androids"]     # (a town that has androids: their machines in its rooms, structures/rooms.py)
+                    sp["cold"] = round(min(1.4, max(0.3, 1.45 - float(self.wealth) + (0.3 if self.culture == "ashen" else 0.0))), 2)      # (and what it does not ask about them)
             if pl.get("block") in qnames and qnames[pl["block"]]:
                 pl["qname"] = qnames[pl["block"]]       # (the quarter's name: the map and the people know it)
         return res
@@ -293,7 +294,7 @@ class TownPlanner3(TownPlanner):
             free_blocks = [bl for bl in blocks if bl is not center or small_town]
         used = 0
         for (kind, pref, extra) in big:
-            if used >= cap and kind not in MEGASTRUCTURES and kind not in ("android_factory", "android_recycler"):
+            if used >= cap and kind not in MEGASTRUCTURES and kind not in ("android_factory", "android_recycler", "android_house"):
                 break
             cands = [bl for bl in free_blocks if not bl.get("mega") and bl.get("reserved_for") in (None, kind)]
             mine = [bl for bl in cands if bl.get("reserved_for") == kind]
@@ -448,6 +449,8 @@ class TownPlanner3(TownPlanner):
             # every modern or future city makes androids and mends them (sentient/androids) - and a metropolis unmakes them on the same
             # scale; elsewhere there is a yard among the shops (demand)
             works = [("android_factory", "industrial", {})] + ([("android_recycler", "industrial", {})] if self.size >= 4 else [])
+            if hash64(str(self.t.get("id")), str(self.t.get("name")), "house") % 100 < 36 + 60 * (1.0 - float(self.wealth)):
+                works.append(("android_house", "industrial", {}))     # (it has no sign.  It has a chimney)
         out = first + works + [o for o in out if o[0] not in MEGASTRUCTURES]
         # (a world of one age keeps to it: no towers in the ancient world, no factories before machines)
         if self.era:
@@ -609,7 +612,7 @@ class TownPlanner3(TownPlanner):
                 "arcology": "%s %s" % (town, lab), "mall": "%s %s" % (town, lab), "factory": "%s Works" % fam,
                 "foundry": "%s %s" % (fam, lab), "power_station": "%s %s" % (town, lab), "media_tower": "%s %s" % (town, lab),
                 "noble_palace": "%s of %s" % (lab, town), "warehouse": "%s Warehouse" % fam, "barracks": "%s Barracks" % town,
-                "android_factory": "%s Android Works" % fam, "android_recycler": "%s Reclamation" % town,
+                "android_factory": "%s Android Works" % fam, "android_recycler": "%s Reclamation" % town, "android_house": "%s No. %d" % (lab, 2 + len(town) % 7),
                 "stone_keep": "%s Keep" % town, "ashen_scrap_fort": "%s Fort" % fam, "sun_bazaar": "%s %s" % (town, lab),
                 "grand_arch": "%s of %s" % (lab, town), "castle": "%s %s" % (town, lab)}.get(
             a.id, "%s %s" % (town, lab))

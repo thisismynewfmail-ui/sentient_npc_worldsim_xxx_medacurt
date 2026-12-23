@@ -143,6 +143,7 @@ class Creature:
         self.shore = None
         self.shore_t = 0.0
         self.goal = None
+        self.pull = None          # (x, z, until, 1 or -1): a voice that says it is all right, or one it runs from (androids/dark.py)
         self.goal_t = 0.0
         self.safe = None
         self.settle = 0.0

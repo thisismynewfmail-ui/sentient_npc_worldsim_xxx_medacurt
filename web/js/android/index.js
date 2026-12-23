@@ -62,6 +62,7 @@ export class Androids {
 
   // what happens to them and with them, as the server tells it: {a: pickup | mount | kick | clonk | on | off | sever | spark | weld | press ...}
   onFx(m) {
+    if (m.a === 'remember') this._remember(m);
     const au = this.game.audio; if (!au || !au.ensure) return;
     const p = m.pos, me = this.game.player && this.game.player.pos, d = p && me ? Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) : 0; if (d > 30) return;
     const v = 1 / (1 + d * 0.22);
@@ -92,7 +93,7 @@ export class Androids {
       case 'tap': for (let i = 0; i < 3; i++) { au._tone(1250, 0.07, 0.16 * v, 'sine', 0.9, i * 0.16); au._burst(2600, 0.02, 0.16 * v, 5, 'bandpass', i * 0.16); } break;
       case 'pick': au._burst(1500, 0.05, 0.2 * v, 2); au._tone(660, 0.1, 0.06 * v, 'triangle', 1.4, 0.05); break;
       case 'work': this._worksound(m.k, au, v); break;
-      default: break;
+      default: this._darksound(m, au, v); break;
     }
   }
   // A songbox's song: fourteen tunes, each its own steps and its own time; theirs is the voice (a doll's reed, a Basic's square one), how
@@ -123,6 +124,52 @@ export class Androids {
       else if (a === 'toast') setTimeout(() => { if (this.game) A.debris([p[0], p[1] + 0.1, p[2]], { n: 6, color: 0x8a5a28, size: 0.02, dir: up, push: 1, speed: 1.1, life: 0.7 }); }, 1020);
       else if (a === 'pick') A.debris(p, { n: 5, color: 0x6aa84a, size: 0.025, dir: up, push: 0.6, speed: 0.7, life: 0.9 });
       else if (a === 'arcade' && m.win) A.sparks(p, up, 0x8affc0, 14);
+      else if (a === 'crush') { A.debris([p[0], p[1] + 0.4, p[2]], { n: 12, color: 0x9aa1a8, size: 0.03, dir: up, push: 1.2, speed: 1.4, life: 1.1, bounce: true }); A.sparks([p[0], p[1] + 0.4, p[2]], up, 0xffb050, 10); }
+      else if (a === 'grind') A.debris([p[0] - 0.3, p[1] + 0.2, p[2]], { n: 6, color: 0x7a7468, size: 0.03, dir: up, push: 0.6, speed: 0.8, life: 0.8 });
+      else if (a === 'scrape') A.debris([p[0], p[1] + 0.3, p[2]], { n: 7, color: 0x4a3826, size: 0.03, dir: up, push: 0.6, speed: 0.7, life: 0.8 });
+    }
+  }
+  // somebody else's afternoon, for as long as it lasts
+  _remember(m) {
+    const bad = (m.v || 0) < 0, el = document.createElement('div'); el.className = 'and-mem' + (bad ? ' bad' : ''); const t = document.createElement('div'), s = document.createElement('small'), w = String(m.text || '');
+    t.textContent = '\u201c' + w.charAt(0).toUpperCase() + w.slice(1) + '.\u201d'; s.textContent = 'It is not yours. It was ' + (m.who || 'somebody') + '\u2019s.'; t.appendChild(s); el.appendChild(t); document.body.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); setTimeout(() => el.classList.remove('on'), 6200); setTimeout(() => el.remove(), 7900);
+    const au = this.game.audio; if (au && au.ensure) (bad ? [220, 207, 196, 147] : [392, 494, 587, 784, 740]).forEach((f, i) => au._tone(f, 1.8, 0.07, 'sine', 0.998, i * 0.5));
+  }
+  // the darker ones.  Most of them are quiet
+  _darksound(m, au, v) {
+    const T = (...a) => au._tone(...a), N = (...a) => au._burst(...a), R = Math.random, e = this.game.entities && this.game.entities.map.get(m.id), cls = e && e.model && e.model.cls, up = { nandroid: 1.7, fembot: 1.25, labor: 0.6, basic: 1 }[cls] || 1, wave = cls === 'basic' ? 'square' : 'sawtooth', q = cls === 'basic' ? 0.05 : 0.07;
+    switch (m.a) {
+      case 'drip': for (let i = 0; i < 3; i++) T(1500 - i * 120, 0.09, 0.2 * v, 'sine', 0.55, i * 0.7); break;
+      case 'lid': N(180, 0.3, 0.9 * v, 0.9, 'lowpass'); T(90, 0.6, 0.24 * v, 'square', 0.7); for (let i = 0; i < 4; i++) N(1900, 0.03, 0.3 * v, 5, 'bandpass', 0.5 + i * 0.14); break;
+      case 'screw': for (let i = 0; i < 7; i++) N(1200 + i * 90, 0.05, 0.16 * v, 6, 'bandpass', i * 0.08); T(620, 0.6, 0.05 * v, 'triangle', 1.12, 0.05); break;
+      case 'copy': for (let i = 0; i < 12; i++) N(2600, 0.06, 0.12 * v, 4, 'bandpass', i * 0.24 + R() * 0.05); T(180, 3, 0.05 * v, 'triangle', 1.5); T(181.5, 3, 0.05 * v, 'triangle', 1.5, 0.4); break;
+      case 'laugh': { const n = m.empty ? 9 : 8, f0 = 270 * up; for (let i = 0; i < n; i++) { const t = i * (m.empty ? 0.3 + R() * 0.14 : 0.155); if (m.empty) N(700 + R() * 200, 0.16, 0.24 * v, 1.4, 'bandpass', t); else { T(f0 * (1.32 - i * 0.045), 0.12, q * 1.5 * v, wave, 0.72, t); N(900, 0.05, 0.1 * v, 1.2, 'bandpass', t); } } if (m.empty) T(f0 * 0.8, 2.6, 0.02 * v, wave, 0.5, 0.4); break; }
+      case 'reel': for (let i = 0; i < 26; i++) N(1500 + (i % 3) * 200, 0.02, 0.18 * v, 4, 'bandpass', i * 0.06); break;
+      case 'gasp': N(1500, 0.35, 0.3 * v, 0.9); T(500 * up, 0.5, q * v, wave, 1.5, 0.12); break;
+      case 'zap': for (let i = 0; i < 5; i++) N(3200 + R() * 1500, 0.04, 0.4 * v, 5, 'bandpass', i * 0.05); T(70, 0.36, 0.2 * v, 'sawtooth', 0.8); T(430 * up, 0.4, q * v, wave, 0.7, 0.1); break;
+      case 'breath': N(520, 1.4, 0.17 * v, 0.7, 'bandpass'); N(360, 1.5, 0.15 * v, 0.7, 'bandpass', 1.75); T(52, 0.12, 0.2 * v, 'sine', 0.7, 0.4); T(46, 0.12, 0.16 * v, 'sine', 0.7, 0.66); break;
+      case 'stamp': N(300, 0.08, 0.6 * v, 1.2, 'lowpass', 0.5); T(1250, 0.05, 0.1 * v, 'square', 1); T(1250, 0.05, 0.1 * v, 'square', 1, 0.12); break;
+      case 'grind': for (let i = 0; i < 9; i++) N(200 + R() * 260, 0.22, 0.36 * v, 0.9, 'bandpass', i * 0.16); T(58, 1.7, 0.18 * v, 'sawtooth', 0.9); break;
+      case 'knell': for (let i = 0; i < 3; i++) { T(110, 4.4, 0.34 * v, 'sine', 0.995, i * 2.6); T(277, 2.8, 0.14 * v, 'sine', 0.99, i * 2.6); T(329, 2.2, 0.08 * v, 'sine', 0.99, i * 2.6); T(660, 0.9, 0.05 * v, 'sine', 0.98, i * 2.6); N(900, 0.05, 0.3 * v, 2, 'bandpass', i * 2.6); } break;
+      case 'whistle': T(2100, 0.7, 0.16 * v, 'sine', 1.02); T(2160, 0.7, 0.12 * v, 'sine', 1.0, 0.01); break;
+      case 'sob': for (let i = 0; i < 5; i++) { T(330 * up * (1 - i * 0.05), 0.42, 0.03 * v, 'triangle', 0.8, i * 0.75 + R() * 0.2); N(1100, 0.12, 0.05 * v, 1, 'bandpass', i * 0.75 + 0.45); } break;
+      case 'tannoy': T(659, 0.4, 0.14 * v, 'sine', 1); T(523, 0.7, 0.14 * v, 'sine', 1, 0.4); N(1500, 0.5, 0.06 * v, 0.8, 'bandpass', 1.0); break;
+      case 'blink': for (const [t, d] of [[0, 0.07], [0.2, 0.07], [0.4, 0.07], [0.7, 0.2], [1.0, 0.2]]) N(3600, d * 0.4, 0.07 * v, 8, 'bandpass', t); break;
+      case 'clack': N(900, 0.04, 0.7 * v, 3); N(200, 0.1, 0.6 * v, 1.2, 'lowpass', 0.01); T(140, 0.2, 0.12 * v, 'square', 0.6, 0.02); break;
+      case 'ratchet': for (let i = 0; i < 9; i++) N(1400 + i * 60, 0.03, 0.36 * v, 5, 'bandpass', i * 0.09); break;
+      case 'crush': N(160, 0.7, 0.9 * v, 0.7, 'lowpass'); for (let i = 0; i < 6; i++) N(2200 + R() * 1200, 0.05, 0.4 * v, 4, 'bandpass', 0.1 + i * 0.07); T(60, 0.9, 0.3 * v, 'sawtooth', 0.5); break;
+      case 'gavel': for (let i = 0; i < 2; i++) { N(520, 0.06, 0.8 * v, 2, 'bandpass', i * 0.34); N(160, 0.1, 0.5 * v, 1, 'lowpass', i * 0.34); } break;
+      case 'weave': for (let i = 0; i < 6; i++) { N(420, 0.07, 0.3 * v, 1.6, 'bandpass', i * 0.34); N(1700, 0.05, 0.12 * v, 3, 'bandpass', i * 0.34 + 0.17); } T(740 * up, 1.6, 0.02 * v, 'sine', 0.94, 0.2); break;
+      case 'pinch': N(2600, 0.2, 0.2, 2); T(90, 0.5, 0.2, 'sine', 0.8); break;
+      case 'scrape': for (let i = 0; i < 4; i++) N(1300 + (i % 2) * 500, 0.16, 0.3 * v, 1, 'bandpass', i * 0.2); break;
+      case 'cord': N(1100, 0.05, 0.3 * v, 3); T(300, 0.2, 0.06 * v, 'triangle', 1.6, 0.04); break;
+      case 'static': N(2400, 1.4, 0.12 * v, 0.5, 'bandpass'); T(1000, 0.16, 0.07 * v, 'sine', 1, 0.2); T(1000, 0.16, 0.07 * v, 'sine', 1, 0.5); T(1000, 0.5, 0.07 * v, 'sine', 1, 0.8); break;
+      case 'snap': N(3000, 0.05, 0.7 * v, 4); T(900, 0.7, 0.1 * v, 'sine', 0.3, 0.02); break;
+      case 'hum': T(55, 3.2, 0.3 * v, 'sine', 1.04); T(82.6, 3.2, 0.16 * v, 'triangle', 0.98); T(233, 2.4, 0.03 * v, 'sawtooth', 1.06, 0.5); N(300, 2.6, 0.12 * v, 0.6, 'lowpass', 0.3); break;
+      // a string, and under it the voice that it is tied to
+      case 'note': { const f = 196 * 2 ** ([0, 2, 3, 5, 7, 8, 11, 12][m.i || 0] / 12) * (up > 1.2 ? 2 : 1); T(f, 1.6, 0.16 * v, 'triangle', 0.998); T(f * 2.003, 0.9, 0.05 * v, 'sine', 0.996); T(f * (1 + (1 - (m.sk ?? 0.6)) * (R() - 0.5) * 0.05), 1.1, q * 0.75 * v, wave, 0.985, 0.05); N(f * 3, 0.03, 0.14 * v, 6); break; }
+      default: break;
     }
   }
   // what a machine sounds like at its work, when it has no sound of its own above

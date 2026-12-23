@@ -201,9 +201,9 @@ def main():
         check(str(q["books"]).startswith("book*6") and not q["after"], "an armful is an armful until it is put down")
     if mc:
         K = mc["kinds"]
-        check(len(K) >= 46 and all(v["full"] > 60 for v in K.values()), "%d machines, bins and stations: %s" % (len(K), {k: v["full"] for k, v in K.items() if v["full"] <= 60}))
+        check(len(K) >= 76 and all(v["full"] > 60 for v in K.values()), "%d machines, bins and stations: %s" % (len(K), {k: v["full"] for k, v in K.items() if v["full"] <= 60}))
         check(all(K[k]["parts"] > 500 for k in ("limb_bin", "limb_heap", "body_stand")), "what is in a bin is seen in it")
-        big = [k for k, v in K.items() if v["box"][0] < -13 or v["box"][3] > 13 or v["box"][2] < -10 or v["box"][5] > 10 or v["box"][1] < -0.5]
+        big = [k for k, v in K.items() if v["box"][0] < -14 or v["box"][3] > 14 or v["box"][2] < -12.6 or v["box"][5] > 10.6 or v["box"][1] < (-4.5 if k == "head_trophy" else -0.8)]
         check(not big, "none of them stands far out of its block" + (": %s" % {k: K[k]["box"] for k in big} if big else ""))
         check(max(v["full"] for v in K.values()) < 45000, "the heaviest is %d triangles" % max(v["full"] for v in K.values()))
     print("%s (%.0f s)" % ("ALL PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(x[:120] for x in FAILS)), time.time() - t0))

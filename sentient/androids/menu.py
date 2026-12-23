@@ -28,6 +28,7 @@ from . import machines as MC
 from . import parts as P
 from . import persona as AP
 from . import bond as BD
+from . import dark as DK
 from . import station as ST
 
 BEG_WINDOW = 25.0          # seconds in which doing it again after it has begged is meant
@@ -63,6 +64,8 @@ class Menu:
             mgr.engaged[n.id] = now + 15
         m.open = {"id": n.id, "t": now}
         p.open = {"kind": "android", "id": n.id, "pos": None}
+        if (n.ad.get("at") or {}).get("m") == "head_breather" and not n.body.unconscious:
+            greet = not m.devices.distracted(n, now) and greet          # (it was counting)
         n.mind.adjust(p.id, familiarity=0.02)
         n.mind.rel_of(p.id)["last"] = now
         if greet and not n.body.unconscious and why:
@@ -126,6 +129,11 @@ class Menu:
     def place(self, n):
         at = n.ad.get("at")
         return MC.KINDS.get(at["m"], {}).get("label", "machine").lower() if at else self.mgr.place_desc(n)
+
+    def push(self, n):
+        """Something about it has changed: its window, if it is open, at once."""
+        if self.held(n):
+            self.refresh(force=True)
 
     def refresh(self, force=False):
         """The open window follows what it shows (twice a second; only when something in it changed)."""
@@ -198,10 +206,13 @@ class Menu:
         out["jobs"] = BD.jobs(n) if give else []
         out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
+        if DK.left(n) < 0.97:
+            out["left"] = [round(DK.left(n), 2), DK.left_word(DK.left(n))]            # (how much of it there still is: dark.py)
         if at:
             f = self.m.fix.get(tuple(at["p"])) or {}
-            out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "days": int(AP.days_since(mgr, at.get("t"), now)),
+            out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "a": MC.art(at["m"]), "days": int(AP.days_since(mgr, at.get("t"), now)),
                          "use": list(ST.view(n, "m:" + at["m"], AP.days_since(mgr, at.get("t"), now))),
+                         "note": self.m.devices.note(n, f, now), "dials": self.m.devices.dials(n), "keys": 8 if at["m"] == "head_threnody" else 0,
                          "fn": [list(x) for x in MC.FUNCTIONS.get(at["m"], ())], "earned": round(self.earned(n, f, now), 1) if at["m"] == "cortex_server" else None}
         return out
 
@@ -209,7 +220,7 @@ class Menu:
         if n.ad.get("carried") == self.s.player.id:
             return "in your bag" if n.ad.get("dark") else "in your hands"
         if n.ad.get("at"):
-            return "fastened into a %s" % self.place(n)
+            return "fastened into %s" % MC.art(n.ad["at"]["m"])
         if n.form() == "head":
             return "lying there"
         return "unable to move" if n.thing else n.d.get("activity") or "standing by"

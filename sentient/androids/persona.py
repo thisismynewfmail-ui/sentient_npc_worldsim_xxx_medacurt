@@ -209,16 +209,24 @@ def muse(mgr, n, rng, now):
 
 
 # ====================================================================== what is done to it
-def say(mgr, n, key, chance=1.0, force=False, **kw):
+def say(mgr, n, key, /, chance=1.0, force=False, **kw):
     """A line for the moment (garbled by whatever is in the lattice), spoken aloud."""
     if n.body.unconscious or (mgr.rng.random() > chance):
         return ""
     if not force and n.speech and mgr.now() - n.speech_t < 2.5:
         return ""
+    left, at = float(n.ad.get("left", 1.0)), (n.ad.get("at") or {}).get("m")
+    if left < 0.14 and at and not force and not key.startswith("m_"):
+        key = "x_hollow"                                      # (there is hardly anybody in there to say it: dark.py)
+    if at == "head_loyal" and key not in ("m_head_loyal", "x_slogan", "x_eyes"):
+        key = "m_head_loyal"                                  # (it is not its own mouth any more)
     line = X.pick(mgr.rng, n, key, **dict({"town": mgr.town_name(n)}, **kw))
     if line:
         line = X.garble(mgr.rng, line, n.body.glitch)
-        if (n.ad.get("at") or {}).get("m") == "head_tank":
+        if left < 0.55 and at != "head_loyal":
+            from .dark import thin
+            line = thin(mgr.rng, line, left)
+        if at == "head_tank":
             line = X.bubbles(mgr.rng, line)
         mgr.say(n, line)
     return line
@@ -399,10 +407,10 @@ def mounted(mgr, n, kind, by, now, willing=False):
     if by:
         g = max(0.0, -v)
         m.adjust(by, like=0.12 * max(0.0, v) - (0.4 if not willing else 0.07) * g, trust=0.05 * max(0.0, v) - (0.3 * g if not willing else 0.0))
-        m.remember(now, "mounted", "%s %s a %s: %s" % (_who(mgr, by), "fastened me into" if v < 0.1 else "gave me my place in", lab, ST.because(bits, v)), by, [round(x) for x in n.pos], clamp(v, -0.9, 0.8), 0.9, tags=["android", "captive"])
+        m.remember(now, "mounted", "%s %s %s: %s" % (_who(mgr, by), "fastened me into" if v < 0.1 else "gave me my place in", MC.art(kind), ST.because(bits, v)), by, [round(x) for x in n.pos], clamp(v, -0.9, 0.8), 0.9, tags=["android", "captive"])
         from . import bond as BD
-        BD.treated(n, by, 0.12 * v if v < 0 else 0.08 * v, now, "put into a %s" % lab)
-    hist(n, now, "put into a %s" % lab)
+        BD.treated(n, by, 0.12 * v if v < 0 else 0.08 * v, now, "put into %s" % MC.art(kind))
+    hist(n, now, "put into %s" % MC.art(kind))
     # (how it takes that: ashamed of it, all one to it, glad of it)
     key = "use_low" if v < -0.3 else "use_proud" if v > 0.3 else "use_shrug"
     say(mgr, n, key if mgr.rng.random() < 0.8 else "mounted", force=True, place=lab, Why=_cap(ST.because(bits, v)), why=ST.because(bits, v))
@@ -660,8 +668,8 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     where = ctx.place_desc(n)
     if at:
         kd = MC.KINDS.get(at["m"], {})
-        body = "You are only a head now, fastened into a %s (%s), and have been for %d days. You cannot move at all. %s" % (
-            kd.get("label", "machine").lower(), kd.get("words", "a machine"), int(days_since(ctx, at.get("t"), now)), kd.get("feel", ""))
+        body = "You are only a head now, fastened into %s (%s), and have been for %d days. You cannot move at all. %s" % (
+            MC.art(at["m"]), kd.get("words", "a machine"), int(days_since(ctx, at.get("t"), now)), kd.get("feel", ""))
     elif n.ad.get("carried"):
         body = "You are only a head, being carried by %s%s." % (ctx.name_of(n.ad["carried"]), ", inside their bag, in the dark" if n.ad.get("dark") else "")
     elif n.form() == "head":
@@ -692,6 +700,21 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     if at:
         f, wd, why = ST.view(n, "m:" + str(at["m"]), days_since(ctx, at.get("t"), now))
         body += " Being that leaves you %s%s." % (wd, " (%s)" % why if abs(f) > 0.06 else "")
+    left = float(n.ad.get("left", 1.0))
+    if left < 0.72:
+        body += " There is less of you than there was (%d percent): %s" % (round(left * 100), "you lose words in the middle of sentences, and you know it." if left > .5 else
+                                                                            "whole years are gone; you trail off, you answer the wrong question, you are frightened of how quiet it is in there." if left > .28 else
+                                                                            "you hardly remember your name. You answer in two or three words, often about nothing.")
+    if n.ad.get("as"):
+        body += " You have been told that you are %s, who is dead, and you play them for the family; %s" % (n.ad["as"]["name"], "you know that you are not." if left > .5 else "you are no longer sure that you are not." if left > .3 else "you are them.")
+    if n.ad.get("rinsed"):
+        body += " Your memory has been washed out, %s: you do not know what you knew. Some things make you sad and you cannot tell why." % ("once" if n.ad["rinsed"] == 1 else "more than once")
+    if n.ad.get("tune"):
+        body += " Somebody has turned the screws of your temperament (%s). It seems reasonable to you, now." % ", ".join("%s %s" % (k, "up" if v > 0 else "down") for k, v in n.ad["tune"].items() if v)
+    if n.ad.get("copies") or n.ad.get("copy_of"):
+        body += " There is another of you: a copy, with all the same memories. %s" % ("You are the one it was read out of." if n.ad.get("copies") else "You are the copy, though it does not feel like it.")
+    if at and at["m"] == "head_loyal":
+        body += " Your jaw is gone. A loudspeaker says slogans with your voice, in capitals, and you cannot stop it: answer ONLY with a cheerful official slogan in capitals, then, in brackets, what your eyelids are really spelling."
     glitch = " Your lattice is misfiring: you stutter and repeat words." if n.body.glitch > 0.35 else ""
     low = " Your charge is at %d percent and you are fading." % round(n.body.charge * 100) if n.body.charge < 0.2 else ""
     gov = float(n.ad.get("gov", .6))

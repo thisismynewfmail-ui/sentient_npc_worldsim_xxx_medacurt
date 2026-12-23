@@ -350,6 +350,8 @@ class WildMind:
         c.alert = max(0.0, c.alert - dt * 0.1)
         if BEASTS.held(self, c, dt):
             pass                                             # (a blow has it, or it is getting away from one: sim/beasts.py)
+        elif c.pull is not None and self._pulled(c, dt):
+            pass                                             # (something calls it, or keens at it: androids/dark.py)
         elif c.owner is not None:
             self._kept(c, dt)
         elif c.herd is None:
@@ -357,6 +359,30 @@ class WildMind:
         else:
             self._wild(c, dt, tier)
         self._physics(c, dt)
+
+    def _pulled(self, c, dt):
+        """Drawn to a voice, or away from a noise, for as long as that lasts.  True: that is what it is doing."""
+        x, z, until, way = c.pull
+        dx, dz = x - c.pos[0], z - c.pos[2]
+        d = math.hypot(dx, dz)
+        if self.m.rt > until or c.air and not c.on_ground and way > 0:
+            c.pull = None
+            return False
+        if way > 0:
+            if d < 1.6:
+                self._stop(c)                                # (it stands and looks at the lit window)
+                c.anim, c.state, c.target = "idle", "idle", None
+                return True
+            c.state, c.target, c.anim = "called", None, "walk"
+            self._go(c, dx, dz, float(c.spec.get("walk") or 1.4))
+            return True
+        if d > 46.0:
+            c.pull = None
+            return False
+        c.state, c.target, c.anim = "flee", None, "run"
+        if not self._go(c, -dx, -dz, float(c.spec.get("speed") or 4.5)):
+            self._go(c, -dz, dx, 3.0)                        # (hemmed in: along the wall, then)
+        return True
 
     # ------------------------------------------------------------------ the wild
     def _wild(self, c, dt, tier):
