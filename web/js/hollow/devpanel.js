@@ -21,7 +21,7 @@ import { h, panel, clear } from '../util.js';
 import { icon } from '../icons.js';
 import { itemIcon as spriteIcon } from '../sprites.js';
 import * as PM from './panel_math.js';
-import { makeWidget, ensureStyle as ensureStyleV2, glyphLine, pict, toneCol, unwrap, fin, fmt, logOnce, CLASSES } from './widgets.js';
+import { makeWidget, ensureStyle as ensureStyleV2, glyphLine, pict, toneCol, unwrap, fin, fmt, logOnce, setServerRt, CLASSES } from './widgets.js';
 const SEND_MS = 160;          // at most one settings message this often while a control is dragged
 const CLOSE_R = 9;            // the panel closes when you are farther than this from the device
 const ARM_MS = 3000;          // a free action waits this long for its second click
@@ -672,6 +672,7 @@ class DevicePanel {
     if (!fin(rt)) return;
     const off = rt - this._now();
     this.rtOff = this.rtOff === null ? off : this.rtOff + (off - this.rtOff) * 0.2;
+    setServerRt(this.rtOff);
   }
 
   // ------------------------------------------------------------------------------------------- what widgets may do
@@ -1084,7 +1085,7 @@ class DevicePanel {
     if (!kind) return null;
     const x = Object.assign({}, tv && tv.x && typeof tv.x === 'object' ? tv.x : {});
     x[p] = v;
-    try { return PM.proj(kind, x); } catch (e) { return null; }
+    try { const pr = PM.proj(kind, x); return pr && Object.assign({}, pr, { toll: PM.pace(kind, x) }); } catch (e) { return null; }
   }
   _preview(p, v) {
     const pr = v === null || v === undefined ? null : this._proj(p, v);

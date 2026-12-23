@@ -12,6 +12,7 @@ goes through the real door (devices.Devices.on_message).
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
   locks      the browser counts down a lock's own tries, and says why nobody can work it
+  tone       a rested woman is never shown worse than steady; asleep, unheard; a lock's glow
   rows       a kind's table does not write into the registry's row
   many       more choices than one row of chips, on keys of the kind's own
   ticks      the fuzz's clock reaches every woman, not every other one
@@ -533,6 +534,75 @@ def sec_rekey():
     check(not P.lock_is_open(W.H, W.dev, "drum"), "... until the next round, which shuts it")
 
 
+# ====================================================================== 16, 23. her tone, and the machine's pace
+def sec_tone():
+    print("-- tone: the card says how she is, the gauge how hard the machine works", flush=True)
+    working = {"pressing": True, "collecting": True}
+    bad = {}
+    for k in sorted(PM.IN):
+        for x in (None, {n: v for n, v in working.items() if n in PM.IN[k]}):
+            b = PM.band("load", PM.pace(k, x))
+            if b is None or b[0] > 0 or b[1] not in ("Idle", "Light", "Steady"):
+                bad[k] = (PM.pace(k, x), b)
+    check(not bad, "every kind of the registry at the hive's ordinary pace, a rested woman: steady or less (%s)" % bad)
+    check(PM.band("load", PM.pace("stepmill", {"rate": 2.0})) == (2, "At the limit") and PM.pace("stepmill", {"drum": 0.4}) == 0.2,
+          "... twice the pace is the limit, a dial turned down shows")
+    check(all(t < 3 for _u, t, _w in PM.BANDS["load"]), "the load is never red: red is hers alone")
+    # a kind's own reading called temp is not hers
+    kind("tk_tone", P.Controls(verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")],
+                               slotmap={"layout": "row6", "names": ["Couch 1", "Couch 2"]}), slots=2)
+    was = DV.KINDS.get("thorn")
+    cls = type("K_thorn", (DV.Kind,), dict(kind="thorn", slots=1, holds=True, label="Bath", describe="A test kind.",
+                                          vals=lambda self, *a: {"temp": 41.0, "hunger": 1.0}, controls=P.Controls(
+        verbs=[Verb("free", "release", on="slot", label="Free her", fx="free")])))
+    C = P.compile_controls(cls)
+    W = World("tk_tone")
+    n = W.H.s.npcs.active[W.dev["occ"][0]]
+    c = P.Ctx(W.H, W.hive, W.dev, cls(), C, 0, W.H.devices)
+    check(DV.KINDS.get("thorn") is was and c.tollx()["temp"] == n.body.temp, "the bath's 41 degrees are not her fever (%s)" % c.tollx()["temp"])
+
+    def tone():
+        S = P.struct(P.compiled("tk_tone"), 2, None)
+        c = P.Ctx(W.H, W.hive, W.dev, DV.KINDS["tk_tone"], P.compiled("tk_tone"), 0, W.H.devices)
+        return P._values(c, S, "held")["slots"][0]["tone"]
+    b, got = n.body, {}
+    b.energy, b.thirst, b.hunger, b.blood, n.mind.stress = 0.9, 0.0, 0.0, b.blood_max, 0.0
+    got["rested"] = tone()
+    b.pain = 1.0
+    got["in pain"] = tone()
+    b.pain, b.temp = 0.0, 34.8
+    got["cold, past the soft mark"] = tone()
+    b.temp = 33.9
+    got["cold, past the hard mark"] = tone()
+    b.temp, real = 37.0, P._doing
+    P._doing = lambda c: "asleep"
+    try:
+        got["asleep"] = tone()
+    finally:
+        P._doing = real
+    check(got == {"rested": 0, "in pain": 2, "cold, past the soft mark": 2, "cold, past the hard mark": 3, "asleep": 4},
+          "her card: red only near the floor (%s)" % got)
+    m = P.spec(W.H, W.hive, W.dev, W.conn, 0, "held", W.H.devices)
+    said = KG.in_page([m], """
+const g = makeGame(), Pn = openP(g, F[0]), w = Pn.widgets.slots;
+const card = (tone) => ({ name: 'Ada Moss', tone, f: {}, fail: null, town: null, kin: [] });
+const W3 = await import(process.argv[2] + '/js/hollow/widgets.js');
+const before = W3.lockGlow(0.7) === null || Number.isFinite(W3.lockGlow(0.7));
+w.set([card(4), card(5)]); frames(Pn, 2);
+const txt = [...w.el.querySelectorAll('.hv-place')].map((x) => x.textContent);
+Pn.onLive({ pos: Pn.pos, sig: Pn.sig, focus: 0, tab: 'held', v: 9, rt: Pn.rtNow(), vals: {} });
+const glow = W3.lockGlow(0.7), rt = W3.serverRt();
+closeAll();
+console.log(JSON.stringify({ txt, before, same: Math.abs(rt - Pn.rtNow()) < 0.05, glow }));
+""")
+    if said is None:
+        return print("skip  the browser half: no Node.js")
+    ok = isinstance(said, dict)
+    check(ok and "asleep" in said["txt"][0] and "unheard" in said["txt"][1], "the slot map says asleep and unheard in words (%s)" % (said,))
+    check(ok and said["txt"][0].count("1") == 1, "a place whose name has its number shows it once (%s)" % (ok and said["txt"][0]))
+    check(ok and said["same"] and 0.55 <= said["glow"] <= 1.0, "a kind's frame reads the server's time and a timing lock's glow (%s)" % (ok and said["glow"]))
+
+
 # ====================================================================== 17. the registry's rows
 def sec_rows():
     print("-- rows: a kind's table leaves the registry's row as its file says", flush=True)
@@ -668,7 +738,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_rows, sec_many, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_tone, sec_rows, sec_many, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

@@ -1695,6 +1695,9 @@ def _compile(cls, t, kind, holds, legacy=False):
                        else "hive.power" if name == "power" else None)
             if name == "held_for" and src is None:
                 C.toll_src[name] = lambda c: (c.now - float(c.ah.get("t"))) if _fin(c.ah.get("t")) else None
+            elif src is None and name in ("temp", "energy", "thirst", "hunger"):
+                # (her body's: a kind's own reading of that name - the bath's temperature - is not hers)
+                C.toll_src[name] = (lambda nm: (lambda c: _vital(c, nm)))(name)
             elif src is None:
                 C.toll_src[name] = (lambda nm: (lambda c: c.v[nm]))(name)
             else:
@@ -2324,7 +2327,51 @@ def _v_toll(c, e):
     if not c.nid:
         return None
     x = c.tollx()
-    return {"v": q(PM.load(c.C.toll_kind, x), 2), "x": q(x, 3)}
+    return {"v": q(PM.pace(c.C.toll_kind, x), 2), "x": q(x, 3)}
+
+
+def _calm(row):
+    """[lo, hi) of a vitals row's readings that are nothing to speak of (its bands of tone 0)."""
+    lo, out = -math.inf, None
+    for up, tone, _word in PM.BANDS[PM.BAND_ALIAS.get(row, row)]:
+        hi = math.inf if up is None else up
+        if tone == 0:
+            out = (out[0], hi) if out is not None else (lo, hi)
+        lo = hi
+    return out
+
+
+_HER_ROWS = tuple((r,) + _calm(r) for r in ("hr", "bp", "spo2", "temp", "blood", "pain", "stress", "energy", "thirst", "hunger"))
+
+
+def _her_tone(c):
+    """The tone of a place's card: how SHE is, not how hard the machine works.  3 (critical) only where the vital floor
+    is at work on her or a vital is past its hard mark; past a soft one 2; else the worst of her readings, at most 2;
+    4 (asleep) when nothing is the matter and she sleeps.  Out of the world nobody reads her: 0."""
+    if _failing(c):
+        return 3
+    n = c.n
+    if n is None:
+        return 0
+    try:
+        lvl = _dv().vital_level(n.body)[0]
+    except Exception:
+        lvl = 0
+    if lvl:
+        return 3 if lvl == 2 else 2
+    tone, b = 0, n.body
+    try:
+        now = (b.hr, b.sys_bp, b.spo2, b.temp, b.blood / max(1.0, b.blood_max), b.pain, getattr(n.mind, "stress", 0.0), b.energy,
+               b.thirst, b.hunger)                     # (_vital's readings, _HER_ROWS' order: every place, every push)
+    except Exception:
+        now = ()
+    for (r, lo, hi), v in zip(_HER_ROWS, now):
+        if not lo <= v < hi:
+            w = PM.band(r, v)
+            tone = max(tone, min(2, w[0])) if w is not None else tone
+    if tone == 0 and "asleep" in str(_doing(c) or "").lower():
+        return 4
+    return tone
 
 
 def _v_mode(c, e):
@@ -2391,10 +2438,7 @@ def _v_slotmap(c, e):
             continue
         ci = c if i == c.slot else c.at(i)
         fl = _failing(ci)
-        tone = 3 if fl else 0
-        if not fl and c.C.toll_kind is not None:
-            b = PM.band("load", PM.load(c.C.toll_kind, ci.tollx()))
-            tone = b[0] if b else 0
+        tone = _her_tone(ci)
         f = {}
         for k, fn in (e.src or {}).items():
             try:
@@ -4907,7 +4951,7 @@ def census_rows(H, hive, q_, by, D=None):
         pos = rec.get("pos") or []
         t = rec.get("t")
         row = {"id": str(band), "band": str(band), "name": name[:60], "town": town[:60],
-               "tone": 2 if rec.get("dim") else 1 if rec.get("silent") else 0, "deck": rec.get("deck"),
+               "tone": 5 if rec.get("dim") or rec.get("silent") else 0, "deck": rec.get("deck"),
                "place": place, "ago": T.TEXT["seen"].format(ago=T.ago_words(now - float(t))) if _fin(t) else None,
                "pos": [q(pos[0], 1), q(pos[2], 1)] if isinstance(pos, (list, tuple)) and len(pos) >= 3 else None,
                "acts": [], "_rec": rec, "_nid": nid}

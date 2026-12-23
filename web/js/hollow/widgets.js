@@ -25,7 +25,8 @@ import { GLYPHS, glyphOf, glyphZones, GLYPH_NUM0, HIVE_GLOW } from './anchors.js
 import { flickerAt } from '../display_pose.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-export const TONES = [['ok', '#79e07a'], ['warn', '#ffd166'], ['bad', '#ffa94d'], ['critical', '#ff5a48']];
+export const TONES = [['ok', '#79e07a'], ['warn', '#ffd166'], ['bad', '#ffa94d'], ['critical', '#ff5a48'],
+  ['asleep', '#8fb4ff'], ['unheard', '#8c93a0']];     // (4, 5: a place or a find row alone - no worse and no better, only quiet)
 export const CLASS_COL = { info: '#8fd3ff', care: '#79e07a', sabotage: '#ffb347', release: '#ff6a5a', loot: '#e8c060', cosmetic: '#b69cff' };
 export const CLASSES = Object.freeze(Object.keys(CLASS_COL));
 export const VEIN = { haem: '#c0303a', plasma: '#e8c070', silk: '#f0b8a0', ichor: '#7affb0', heat: '#ff8a3a', sap: '#ffc040',
@@ -78,7 +79,15 @@ const numOr = (v, d) => (fin(v) ? v : d);
 const c01 = (v) => (fin(v) ? (v < 0 ? 0 : v > 1 ? 1 : v) : 0);
 const str = (v, max = 160) => (typeof v === 'string' ? v.slice(0, max) : fin(v) ? String(v) : '');
 const DASH = '\u2013';
-export function toneOf(t) { return Number.isInteger(t) && t >= 0 && t <= 3 ? t : null; }
+// The server's real time (tick_n x 0.05 s), which a timing lock's phase runs on: known once a panel has been open, kept by
+// it after. serverRt() is null before. A kind's own frame draws its timing clue with lockGlow(t0) (t0: st.clue[<lock id>]):
+// 0.56 .. 1, dimmest while a press is judged right, null while the time is unknown (draw it steady, 0.78).
+let RT_OFF = null;
+const realS = () => (typeof performance !== 'undefined' && performance.now ? performance.now() / 1000 : Date.now() / 1000);
+export function setServerRt(off) { if (fin(off)) RT_OFF = off; }
+export function serverRt() { return RT_OFF === null ? null : realS() + RT_OFF; }
+export function lockGlow(t0) { const rt = serverRt(); return rt === null || !fin(t0) ? null : PM.timingGlow(rt, t0); }
+export function toneOf(t) { return Number.isInteger(t) && t >= 0 && t < TONES.length ? t : null; }
 export function toneCol(t) { const k = toneOf(t); return k === null ? BONE : TONES[k][1]; }
 export function toneWord(t) { const k = toneOf(t); return k === null ? '' : TONES[k][0]; }
 // a number on its decimals (the server's own rounding), or a dash
@@ -894,14 +903,16 @@ function mkSlotmap(spec, ctx) {
   el.appendChild(box);
   const places = [];
   for (let i = 0; i < n; i++) {
-    const num = h('span', { class: 'hv-pnum' }, glyphLine([GLYPH_NUM0 + ((i + 1) % 6)], 9, { cls: 'hv-pnumg' }), String(i + 1));
+    const label = names && typeof names[i] === 'string' ? str(names[i], 16) : '';
+    const says = new RegExp('(^|\\D)' + (i + 1) + '$').test(label);       // (its name has the number: "Couch 2" is not "2 Couch 2")
+    const num = h('span', { class: 'hv-pnum' }, glyphLine([GLYPH_NUM0 + ((i + 1) % 6)], 9, { cls: 'hv-pnumg' }), says ? '' : String(i + 1));
     const dot = h('span', { class: 'hv-pdot' });
     const tw = h('span', { class: 'hv-ptone' });          // (her tone in a word too: colour never carries it alone)
     const nm = h('span', { class: 'hv-pname' }, 'empty');
     const fs = fields.map(() => h('span', { class: 'hv-pf' }));
     const fl = h('span', { class: 'hv-pfail' });
     const b = h('button', { class: 'hv-place hv-pempty', type: 'button', 'data-slot': String(i), role: 'option', 'aria-selected': 'false' },
-      h('span', { class: 'hv-ptop' }, num, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null, dot),
+      h('span', { class: 'hv-ptop' }, num, label ? h('span', { class: 'hv-plabel' }, label) : null, dot),
       nm, h('span', { class: 'hv-pfs' }, fs, tw), fl);
     b.addEventListener('click', () => ctx.focusPlace(i));
     box.appendChild(b);
@@ -991,6 +1002,7 @@ function boneKey(spec, ctx, o) {
     if (cancel) ctx.holdCancel(o.key()); else ctx.holdUp(o.key());
   };
   if (hold > 0) {
+    btn.setAttribute('data-hold', String(hold));          // (every held key says so, a chain's too: the review finds it by this)
     btn.setAttribute('aria-label', (str(o.label, 40) || o.a) + ' (hold ' + hold + ' s)');
     btn.addEventListener('pointerdown', (e) => { if (e && e.button !== undefined && e.button !== 0) return; start(); });
     btn.addEventListener('pointerup', () => stop(false));
@@ -1961,7 +1973,7 @@ function mkFind(spec, ctx) {
         const el2 = h('div', { class: 'hv-frow', 'data-row': r.band, tabindex: '-1', 'data-tone': tone === null ? '0' : String(tone) },
           h('span', { class: 'hv-fdot' }),
           h('span', { class: 'hv-fmain' }, h('span', { class: 'hv-fname' }, str(r.name, 60) || 'Someone'),
-            h('span', { class: 'hv-fsub' }, [str(r.town, 40), r.place ? str(r.place, 40) + (fin(r.deck) ? ', deck ' + r.deck : '') : fin(r.deck) ? 'deck ' + r.deck : '',
+            h('span', { class: 'hv-fsub' }, [tone ? toneWord(tone) : '', str(r.town, 40), r.place ? str(r.place, 40) + (fin(r.deck) ? ', deck ' + r.deck : '') : fin(r.deck) ? 'deck ' + r.deck : '',
               str(r.ago, 40)].filter(Boolean).join(' \u00b7 ')),
             r.note ? h('span', { class: 'hv-fnote' }, str(r.note, 60)) : null),
           keys);
@@ -2726,6 +2738,7 @@ const CSS = `
 .hv-place.hv-pempty { color: #6c6555; background: rgba(0,0,0,.2); border-style: dashed; }
 .hv-place.hv-pdim { filter: brightness(.45); }
 .hv-place[data-tone="1"] { border-color: rgba(255,209,102,.55); } .hv-place[data-tone="2"] { border-color: rgba(255,169,77,.65); } .hv-place[data-tone="3"] { border-color: rgba(255,90,72,.8); }
+.hv-place[data-tone="4"] { border-color: rgba(143,180,255,.45); } .hv-place[data-tone="5"] { border-color: rgba(140,147,160,.45); }
 .hv-ptop { display: flex; gap: 4px; align-items: center; width: 100%; }
 .hv-pnum { display: inline-flex; align-items: center; gap: 2px; font: 700 9.5px var(--mono); color: var(--hv-dim); }
 .hv-pnumg { opacity: .7; }
