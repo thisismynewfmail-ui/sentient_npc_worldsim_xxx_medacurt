@@ -1,27 +1,35 @@
-// kind_mindseye.js - the Mind's-Eye Lathe: one spine. It roots in the floor behind the slab, climbs behind it as a stem and
-// bows over its head; four pairs of ribs come round from the stem and hold a leaning pane of clouded resin; below, the
-// same spine runs forward along the floor and rises as the back of a tall chair, whose two horns carry the whiskers.
+// kind_mindseye.js - the Mind's-Eye Lathe: one spine. It roots in the floor behind a leaning slab of pale clouded resin, climbs
+// behind it, bows over its head and closes on its rim with three fingers; four pairs of ribs come round from it and hold the
+// slab's sides. Below, the same spine runs forward along the floor, passes under her seat and rises behind her back: its ribs
+// are the slats she leans on, two more bring the rests to her forearms, and it forks beside her head into the horns whose
+// whiskers lie at her temples.
 //
-// WHAT EACH PART SHOWS: the lines on the pane - st.des (the drawing's progress) of st.kind (the machine it is a plan of);
-// the two long filaments from the horns to the pane - where the line is being drawn now; the whiskers at her temples -
-// they rest on her skin while she draws, and curl away when lifted (hold.wh) or resting (st.rest); a filament that strays
-// - a line drawn false (hold.fl); the three pieces in the resin - the lock's order (st.clue.frags); the shelf - st.tools;
-// the bladder on the stem - is the slab fed (st.on, the deck's power).
+// WHAT EACH PART SHOWS: the lines cut into the slab - st.des (the drawing's progress) of st.kind (the machine it is a plan of);
+// they stay in the stone when the light goes out of them; the light in lines, stone and seams - is the slab fed (st.on and the
+// deck's power), dimmed in a rest (st.rest); the two long filaments from the horns to the slab - where the line is being drawn
+// now, astray on a line drawn false (hold.fl); the whiskers at her temples - down on her skin, in a rest too, until a hand
+// lifts them (hold.wh 0); the three finds set in the slab, a glyph beside each - the lock's order (st.clue.frags), the glyphs
+// those of the panel's three keys; the shelf - st.tools.
 import * as THREE from 'three';
-import { c01, rawCol, setHex, seeded, hashKey, mergeX, withAttr, sweep, pathArc, sac, seatGeo, vertebralArch, ribBand, longBone, boneKnot, rootFlare,
-  tendonWrap, conduit, carapace } from './biomech.js';
-import { TAU } from './anchors.js';
+import { c01, rawCol, setHex, seeded, hashKey, mergeX, withAttr, sweep, pathArc, sac, vertebralArch, ribBand, longBone, boneKnot, rootFlare,
+  tendonWrap, carapace } from './biomech.js';
+import { TAU, GLYPH_NUM0 } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
+import { glyphWord } from './panel_math.js';
+import { REST, FOOT, RECLINE } from './pose_mindseye.js';
 
 // ---- the plan of the body, in metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
 const SLAB = [0, 1.36, -1.45], TILT = -0.14, SW = 0.7, SH = 1.1;             // the pane's middle, its lean, its half sizes
-const STEM = [[0, -0.02, -1.78], [0, 0.42, -1.92], [0, 1.1, -1.98], [0, 1.9, -2.02], [0, 2.52, -1.93], [0, 2.86, -1.62], [0, 2.8, -1.32]];
-const KEEL = [[0, 0.16, -1.84], [0, 0.09, -1.3], [0, 0.075, -0.7], [0, 0.1, -0.1], [0, 0.22, 0.42], [0, 0.6, 0.66]];
-const RC = 0.35;                                                               // (the couch's own back leans 0.17: 0.52 in all)
-const HORN = [0.37, 1.5, 0.3];                                               // a horn's tip, where its whiskers root (x mirrored)
+const STEM = [[0, -0.02, -1.76], [0, 0.42, -1.92], [0, 1.1, -1.98], [0, 1.9, -1.99], [0, 2.44, -1.93], [0, 2.7, -1.76]];
+const KEEL = [[0, 0.16, -1.8], [0, 0.09, -1.3], [0, 0.075, -0.7], [0, 0.05, -0.1], [0, 0.02, 0.12], [0, 0.03, 0.28], [0, 0.13, 0.48], [0, 0.34, 0.62]];
+const BACK = [[0, 0.34, 0.62], [0, 0.62, 0.74], [0, 0.92, 0.9], [0, 1.18, 1.1], [0, 1.38, 1.22]];      // (the same spine, behind her)
+const SEAT = [0, 0.55, 0.1];                                                    // her place: pose_mindseye.js reckons from it
+const RESTX = REST.x, RESTY = SEAT[1] + REST.y - 0.1;                           // the rests' tops, a forearm's half depth under her elbows
+const HORN = [0.37, 1.52, 0.3];                                               // a horn's tip, where its whiskers root (x mirrored)
 const SHELF = [0.95, 1.0, -0.5];
 const FAN = 5, PENS = 2, SHELF_N = 4;
-const FRAG_AT = [[-0.36, 0.5], [0.34, 0.12], [-0.22, -0.52]];                  // the three pieces in the resin (slab frame)
+const FRAG_AT = [[-0.45, 0.78], [0.49, 0.44], [-0.5, -0.92]];                  // the three finds in the slab (slab frame)
+export const HUE = '#cfe4d8', SLATE = '#e0f0ff';                                 // the Looks this machine is born with (dev_mindseye.py's own)
 const inSlab = (u, v, d = 0) => {                                             // a point of the pane, in the device's frame
   const c = Math.cos(TILT), s = Math.sin(TILT);
   return [SLAB[0] + u, SLAB[1] + v * c - d * s, SLAB[2] + v * s + d * c];
@@ -34,81 +42,96 @@ const edge = (a) => {
 };
 
 // ---------------------------------------------------------------------------------------- the drawing: a plan in strokes
-// A plan of the machine st.kind names, as fine lines on the pane: each family of machine its own figure, each kind its own
-// numbers (seeded by its name), with the ground line, the measures and the small marks of a working drawing. In the pane's
-// frame, metres; drawn from the bottom (her side) up.
-const FAMILY = { berth: 'rack', frame: 'ribs', cocoon: 'pod', loom: 'wheel', memory: 'halo', cradle: 'chair', organ: 'pipes', dynamo: 'wheel', maw: 'jaw', vine: 'tree',
-  echo: 'bell', skinvat: 'vat', rest: 'chair', nexus: 'halo', mindseye: 'slate', lung: 'vat', bellows: 'vat', ganglion: 'tree', carousel: 'wheel', stepmill: 'wheel',
-  arbour: 'tree', orchard: 'tree', lattice: 'halo', murmur: 'pipes', galvanic: 'rack', shelfward: 'rack', somnarium: 'pod', ignition: 'jaw', vigil: 'bell', palate: 'jaw', yoke: 'wheel', galley: 'ribs' };
-const FAMILIES = ['rack', 'ribs', 'pod', 'wheel', 'halo', 'chair', 'pipes', 'jaw', 'tree', 'bell', 'vat', 'slate'];
-const SEGS = 460;                                                              // (the longest plan is 386 line pieces)
-function planOf(kind) {
-  const key = typeof kind === 'string' && kind ? kind : 'x', h = hashKey(key), rnd = seeded(h % 99991 + 3), out = [];
-  const fam = Object.prototype.hasOwnProperty.call(FAMILY, key) ? FAMILY[key] : FAMILIES[h % FAMILIES.length];
-  const line = (pts, w = 0.006) => out.push({ pts, w });
-  const both = (pts, w) => { line(pts, w); line(pts.map((p) => [-p[0], p[1]]), w); };
+// A plan of the machine st.kind names, as fine lines cut into the slab: every machine of the Hollow its own figure (its shape as
+// it is known at thirty metres), its numbers seeded by its name, with the ground line, the measures and the small marks of a
+// working drawing. In the slab's frame, metres, y from the ground line up; drawn from the bottom (her side) up.
+// d: line(pts, w), both (and mirrored), curve, curve2, arc(cx, cy, rx, ry, a0, a1, w, n), ring, spine(y0, y1, x, n), k() 0.9..1.1
+const B = 0.013, H = 0.008, T = 0.005;                                         // (the outline, bold enough to read across the hall; a part; a hair line)
+const fork = (d, y, s = 1) => { d.both([[0.02, y], [0.07, y + 0.1 * s], [0.17, y + 0.15 * s], [0.13, y + 0.27 * s]], H); d.line([[0, y], [0, y + 0.18 * s]], H); };   // (a crown of open claws)
+const seatSide = (d, x = 0) => { d.line([[x - 0.02, 0], [x, 0.34], [x - 0.22, 0.38], [x - 0.26, 0.04]], B); d.curve([[x, 0.34], [x + 0.1, 0.6], [x + 0.2, 0.92]], B); for (let i = 0; i < 5; i++) d.line([[x + 0.03 + i * 0.035, 0.42 + i * 0.095], [x + 0.1 + i * 0.034, 0.4 + i * 0.095]], T); };
+const trough = (d, y, w, n = 7) => { d.curve2([[w, y + 0.1], [w * 0.9, y - 0.02], [w * 0.5, y - 0.08], [0, y - 0.09]], B, 8); for (let i = 0; i < n; i++) { const x = -w * 0.8 + 1.6 * w * i / (n - 1); d.line([[x, y + 0.08], [x * 0.9, y - 0.06]], T); } };
+const wheel = (d, cx, cy, r, n) => { d.arc(cx, cy, r, r, 0, TAU, B, 36); d.arc(cx, cy, r * 0.84, r * 0.84, 0, TAU, T, 30); d.arc(cx, cy, r * 0.18, r * 0.18, 0, TAU, H, 12); for (let i = 0; i < n; i++) { const a = i / n * TAU; d.curve([[cx + Math.cos(a) * r * 0.18, cy + Math.sin(a) * r * 0.18], [cx + Math.cos(a + 0.2) * r * 0.5, cy + Math.sin(a + 0.2) * r * 0.5], [cx + Math.cos(a) * r * 0.84, cy + Math.sin(a) * r * 0.84]], H, 5); } };
+const cage = (d, w, y, h, n) => { d.spine(y, y + h, 0, 9); for (let i = 0; i < n; i++) { const f = Math.sin((i + 1) / (n + 1) * Math.PI), v = y + 0.06 + i * (h - 0.1) / n; d.curve2([[0.04, v + 0.08], [w * (0.6 + 0.3 * f), v + 0.1], [w * (0.72 + 0.28 * f), v - 0.02], [w * 0.5, v - 0.08]], H, 8); } };
+const roots = (d, w = 0.3) => { for (const x of [0.12, 0.6, 1]) d.curve2([[0.05, 0.22], [w * x * 0.6, 0.1], [w * x, 0]], H, 6); };
+const sheath = (d, w, y, h) => { d.both([[0.1, 0], [0.12, y]], B); d.curve2([[0.12, y], [w, y + h * 0.3], [w * 0.92, y + h * 0.8], [w * 0.7, y + h]], B, 10); for (let i = 1; i < 6; i++) d.curve([[-w * 0.9, y + h * i / 6], [0, y + h * i / 6 - 0.05], [w * 0.9, y + h * i / 6]], T, 6); };   // (open at its top)
+const FIGURE = {
+  berth: (d) => { for (let i = 0; i < 4; i++) trough(d, 0.24 + i * 0.32, 0.42 - 0.03 * (i % 2)); d.both([[0.46, 0], [0.46, 1.4]], B); fork(d, 1.36, 0.6); },
+  frame: (d) => { cage(d, 0.42, 0.1, 1.2, 7); d.both([[0.1, 0], [0.05, 0.12]], B); fork(d, 1.28, 0.8); },
+  cocoon: (d) => { sheath(d, 0.3, 0.2, 1.0); roots(d); for (let i = 0; i < 4; i++) d.curve2([[0.22, 1.2], [0.3 + i * 0.05, 1.34], [0.36 + i * 0.04, 1.48 - i * 0.06]], T, 6); },
+  loom: (d) => { d.both([[0.24, 0], [0.2, 0.42]], B); d.line([[-0.27, 0.42], [0.27, 0.42]], B); d.both([[0.27, 0.42], [0.36, 0.8], [0.32, 1.16], [0.12, 1.3], [0, 1.3]], B); for (let i = 0; i < 5; i++) d.both([[0.31 + 0.012 * i, 0.56 + i * 0.13], [0.42, 0.62 + i * 0.13]], H); d.both([[0.12, 1.3], [0.16, 1.46], [0.08, 1.52]], H); for (let i = -4; i <= 4; i++) d.line([[i * 0.052, 0.46], [i * 0.05, 1.28 - 0.008 * i * i]], T); d.spine(0.46, 1.3, 0, 9); },
+  memory: (d) => { seatSide(d, 0.06); d.curve([[0.28, 0.9], [0.34, 1.24], [0.1, 1.44], [-0.04, 1.3]], H); for (let i = 0; i < 3; i++) d.arc(-0.02, 1.14, 0.28 - i * 0.07, 0.09 - i * 0.022, 0.5, TAU - 0.5, i ? T : B, 22); for (let i = 0; i < 9; i++) d.line([[-0.24 + i * 0.055, 1.08], [-0.24 + i * 0.055, 0.98]], T); },
+  cradle: (d) => { d.curve([[0.05, 1.5], [0.1, 1.34], [0, 1.24]], B, 8); d.curve([[0, 1.24], [-0.34, 1.0], [-0.36, 0.6], [-0.1, 0.36], [0.24, 0.44]], B, 16); for (let i = 0; i < 6; i++) d.curve([[-0.3 + i * 0.05, 0.98 - i * 0.1], [-0.04 + i * 0.03, 0.9 - i * 0.09], [0.24, 0.94 - i * 0.08]], H, 7); roots(d, 0.4); },
+  organ: (d) => { for (let i = 0; i < 6; i++) { const x = 0.09 + i * 0.075, h = 0.6 + 0.8 * Math.abs(Math.cos(i * 0.5)); d.both([[x - 0.026, 0.12], [x - 0.026, h], [x, h - 0.05], [x + 0.026, h], [x + 0.026, 0.12]], H); d.both([[x - 0.02, 0.24], [x + 0.02, 0.28]], T); } d.line([[-0.52, 0.12], [0.52, 0.12]], B); d.spine(0.12, 1.3, 0, 12); },
+  dynamo: (d) => { wheel(d, 0, 0.62, 0.42, 10); d.both([[0.36, 0], [0.05, 0.58]], B); fork(d, 1.08); },
+  maw: (d) => { d.curve2([[0.05, 0.1], [0.4, 0.2], [0.46, 0.56], [0.3, 0.68]], B, 14); d.curve2([[0.04, 1.3], [0.38, 1.2], [0.44, 0.92], [0.32, 0.8]], B, 14); for (let i = 0; i < 6; i++) { const x = 0.03 + i * 0.048; d.both([[x, 0.4 + i * 0.05], [x + 0.022, 0.52 + i * 0.04], [x + 0.044, 0.4 + i * 0.05]], H); d.both([[x, 1.08 - i * 0.05], [x + 0.022, 0.96 - i * 0.04], [x + 0.044, 1.08 - i * 0.05]], H); } d.spine(1.3, 1.5, 0, 4); },
+  echo: (d) => { d.curve2([[0.44, 0.42], [0.36, 0.56], [0.28, 0.92], [0.14, 1.16], [0.03, 1.2]], B, 14); d.line([[-0.44, 0.42], [0.44, 0.42]], H); for (let i = 1; i < 5; i++) d.curve([[-0.42 + i * 0.05, 0.42 + i * 0.13], [0, 0.38 + i * 0.13], [0.42 - i * 0.05, 0.42 + i * 0.13]], T, 7); d.both([[0.26, 0], [0.26, 0.12], [0, 0.12]], B); fork(d, 1.2); },
+  vine: (d) => { d.curve([[0.02, 0], [-0.12, 0.4], [0.1, 0.8], [-0.04, 1.42]], B, 16); d.curve([[0.09, 0], [0, 0.4], [0.18, 0.8], [0.02, 1.42]], T, 16); for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1, y = 0.24 + i * 0.16, l = (0.46 - i * 0.03) * d.k(); d.curve([[0, y], [s * l * 0.6, y + 0.14], [s * l, y + 0.02], [s * (l - 0.06), y - 0.08]], H, 8); d.line([[s * l * 0.5, y + 0.12], [s * (l * 0.5 + 0.02), y + 0.19]], T); } roots(d); },
+  skinvat: (d) => { d.both([[0.34, 0.12], [0.36, 1.06]], B); d.line([[-0.42, 0.12], [0.42, 0.12]], B); d.line([[-0.42, 1.06], [0.42, 1.06]], B); for (let i = 1; i < 6; i++) d.arc(0, 0.12 + i * 0.16, 0.34, 0.035, Math.PI, TAU, T, 10); d.line([[-0.2, 1.3], [0.2, 1.3], [0.14, 0.4], [0, 0.34], [-0.14, 0.4], [-0.2, 1.3]], H); d.both([[0.16, 1.3], [0.16, 1.46]], H); },
+  rest: (d) => { d.both([[0.42, 0], [0.42, 0.9]], B); d.curve2([[0.42, 0.9], [0.28, 1.24], [0, 1.44]], B, 10); seatSide(d, 0.04); for (let i = 0; i < 4; i++) d.curve2([[0.4, 0.94 + i * 0.05], [0.24, 1.18 + i * 0.05], [0, 1.32 + i * 0.03]], T, 6); },
+  nexus: (d) => { for (let i = 0; i < 3; i++) d.line([[-0.5 + i * 0.1, i * 0.08], [-0.5 + i * 0.1, 0.08 + i * 0.08], [0.5 - i * 0.1, 0.08 + i * 0.08], [0.5 - i * 0.1, i * 0.08]], H); d.arc(0, 0.92, 0.4, 0.13, 0, TAU, B, 30); d.arc(0, 0.92, 0.32, 0.09, 0, TAU, T, 26); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; d.line([[0.36 * Math.cos(a), 0.92 + 0.11 * Math.sin(a)], [0.36 * Math.cos(a), 0.99 + 0.11 * Math.sin(a)]], H); } d.spine(0.26, 1.4, 0, 10); },
+  arbour: (d) => { d.curve2([[0.46, 0], [0.5, 0.7], [0.3, 1.2], [0, 1.42]], B, 14); trough(d, 0.36, 0.34, 6); d.both([[0.2, 0], [0.24, 0.3]], H); for (let i = -2; i <= 2; i++) d.line([[i * 0.1, 1.34 - 0.05 * i * i], [i * 0.13, 1.0], [i * 0.075, 0.74], [i * 0.08, 0.58]], H); },
+  bellows: (d) => { d.line([[-0.5, 0.2], [0.5, 0.2]], B); for (let i = 0; i < 8; i++) { const x = -0.44 + i * 0.125, h = 0.34 + 0.2 * Math.sin((i + 0.5) / 8 * Math.PI); d.curve([[x - 0.06, 0.2], [x - 0.04, 0.2 + h], [x + 0.04, 0.2 + h], [x + 0.06, 0.2]], i % 2 ? H : B, 8); } d.both([[0.4, 0], [0.4, 0.2]], B); for (const x of [0.3, 0.42]) { d.line([[x, 0.62], [x, 0.94], [x - 0.04, 1.0], [x + 0.04, 1.0], [x, 0.94]], H); } d.spine(0.7, 1.3, -0.44, 6); },
+  bloom: (d) => { roots(d, 0.52); trough(d, 0.34, 0.44); for (let i = 0; i < 5; i++) { const x = -0.36 + i * 0.18, y = 0.62 + 0.13 * ((i * 2) % 5); d.line([[x, 0.42], [x, y]], T); d.line([[x - 0.05, y + 0.14], [x - 0.06, y], [x + 0.06, y], [x + 0.05, y + 0.14]], H); for (const a of [-0.5, 0, 0.5]) d.line([[x, y + 0.02], [x + a * 0.09, y + 0.16], [x + a * 0.13, y + 0.2]], T); } },
+  carillon: (d) => { d.arc(0, 1.3, 0.46, 0.08, 0, TAU, B, 26); for (let i = 0; i < 9; i++) { const x = -0.42 + i * 0.105, y = 1.27 - 0.35 - 0.085 * i; d.line([[x, 1.24], [x - 0.022, 1.2], [x - 0.022, y], [x + 0.022, y], [x + 0.022, 1.2], [x, 1.24]], H); } d.spine(0, 1.2, 0.5, 9); },
+  carousel: (d) => { d.line([[-0.52, 0.1], [0.52, 0.1], [0.48, 0.2], [-0.48, 0.2], [-0.52, 0.1]], B); d.spine(0.2, 1.4, 0, 12); for (let i = 0; i < 3; i++) d.both([[0.03, 1.3 - i * 0.12], [0.18 + i * 0.12, 1.2 - i * 0.08], [0.14 + i * 0.13, 0.5], [0.18 + i * 0.13, 0.36]], H); for (let i = 0; i < 9; i++) d.line([[-0.4 + i * 0.1, 0.1], [-0.38 + i * 0.095, 0.2]], T); },
+  censer: (d) => { for (const s of [-0.34, -0.13, 0.13, 0.34]) for (let i = 0; i < 5; i++) d.line([[s * (0.3 + 0.14 * i) - 0.012, 1.48 - i * 0.12], [s * (0.3 + 0.14 * i) + 0.012, 1.4 - i * 0.12]], H); d.both([[0, 0.94], [0.4, 0.86], [0.46, 0.62], [0.22, 0.2], [0, 0.12]], B); for (let i = 0; i < 6; i++) { const y = 0.78 - i * 0.1, w = 0.42 - 0.055 * i; d.line([[-w, y], [w, y]], H); d.line([[-w * 0.96, y - 0.035], [w * 0.96, y - 0.035]], T); } },
+  consoler: (d) => { d.line([[-0.5, 0.3], [0.5, 0.3]], B); d.both([[0.44, 0], [0.42, 0.3]], B); d.line([[-0.02, 0.3], [-0.1, 0.82], [-0.02, 1.12], [0.12, 1.36], [0.24, 1.18], [0.42, 1.04], [0.47, 0.7], [0.44, 0.3]], B); d.curve([[0.04, 1.12], [0.1, 0.96], [0.24, 0.98]], H, 6); for (let i = 0; i < 5; i++) d.curve([[0.04 - i * 0.02, 0.96 - i * 0.13], [0.2, 0.84 - i * 0.12], [0.42, 0.96 - i * 0.13]], T, 7); d.curve([[0, 0.62], [-0.2, 0.52], [-0.34, 0.36]], B, 7); },
+  drover: (d) => { d.line([[-0.1, 1.4], [0.1, 1.4], [0.06, 1.26], [-0.06, 1.26], [-0.1, 1.4]], B); for (let i = 0; i < 3; i++) d.both([[0.04, 1.3], [0.2 + i * 0.13, 1.14 - i * 0.04], [0.16 + i * 0.14, 0.6], [0.2 + i * 0.14, 0.24], [0.17 + i * 0.14, 0.2]], i === 1 ? H : B); d.spine(1.4, 1.54, 0, 3); },
+  galley: (d) => { d.curve2([[0, 0.98], [0.3, 0.92], [0.5, 0.6]], B, 12); d.line([[-0.5, 0.6], [0.5, 0.6]], H); for (let i = 1; i < 8; i++) { const x = -0.5 + i * 0.125; d.line([[x * 0.95, 0.6], [x * 0.9, 0.95 - x * x * 1.1]], H); } for (let i = 0; i < 4; i++) d.both([[0.06 + i * 0.12, 0.6], [0.14 + i * 0.12, 0.3], [0.17 + i * 0.12, 0.12], [0.12 + i * 0.12, 0.14]], H); d.spine(0.98, 1.3, 0, 5); },
+  galvanic: (d) => { for (let i = 0; i < 4; i++) { const x = -0.4 + i * 0.22; d.curve([[x - 0.1, 0.08], [x - 0.08, 0.34], [x, 0.44], [x + 0.08, 0.34], [x + 0.1, 0.08]], B, 9); d.line([[x, 0.42], [x, 0.1]], T); d.line([[x - 0.09, 0.2], [x + 0.09, 0.2]], T); } d.curve([[-0.46, 0.56], [-0.2, 0.5], [0.1, 0.58], [0.4, 0.5]], H, 14); for (let i = 0; i < 9; i++) d.line([[0.34, 0.08 + i * 0.12], [0.52, 0.08 + i * 0.12]], i % 2 ? H : B); d.line([[0.32, 1.1], [0.2, 1.02], [0.24, 0.94], [0.06, 0.86], [0.1, 0.76], [-0.1, 0.66]], T); },
+  ganglion: (d) => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.2 * d.k(), r = 0.2 + 0.05 * (i % 3); d.curve([[Math.cos(a) * 0.52, 0.76 + Math.sin(a) * 0.64], [Math.cos(a + 0.2) * 0.34, 0.76 + Math.sin(a + 0.2) * 0.36], [Math.cos(a + 0.9) * r, 0.76 + Math.sin(a + 0.9) * r], [Math.cos(a + 2) * r * 0.6, 0.76 + Math.sin(a + 2) * r * 0.6]], i % 3 ? H : B, 10); } },
+  ignition: (d) => { d.curve2([[0.24, 0], [0.1, 0.5], [0.05, 1.12]], B, 10); for (let i = 0; i < 7; i++) d.line([[-0.2 + i * 0.024, 0.06 + i * 0.15], [0.17 - i * 0.022, 0.16 + i * 0.15]], H); d.arc(0, 1.24, 0.11, 0.11, 0, TAU, B, 18); for (const x of [0.22, 0.42]) d.curve2([[0.16, 0.02], [x, 0.24], [x + 0.03, 0.62], [x + 0.1, 0.9 - 0.3 * x]], H, 8); },
+  inmost: (d) => { d.curve([[-0.3, 0.12], [-0.48, 0.5], [-0.42, 1.0], [-0.1, 1.24], [0.3, 1.16], [0.48, 0.74], [0.36, 0.2]], B, 22); for (let i = 0; i < 4; i++) { d.curve([[-0.44 + i * 0.1, 0.4 - i * 0.07], [0, 0.72 - i * 0.12], [0.44 - i * 0.03, 1.0 - i * 0.2]], H, 9); d.curve([[-0.42 + i * 0.05, 1.0 - i * 0.18], [0.02, 0.8 - i * 0.12], [0.46 - i * 0.05, 0.62 - i * 0.13]], T, 9); } d.both([[0.2, 1.2], [0.24, 1.46]], B); roots(d, 0.5); },
+  lattice: (d) => { for (let i = 0; i < 3; i++) { const x = 0.16 + i * 0.15; d.both([[x, 0], [x + 0.04, 0.42], [x * 0.94, 0.9], [x * 0.42, 1.46], [x * 0.7, 0.96], [x - 0.07, 0.42]], i ? H : B); } d.arc(0, 0.72, 0.17, 0.17, 0, TAU, H, 20); for (let i = -2; i <= 2; i++) d.curve([[-0.16, 0.72 + i * 0.055], [0, 0.69 + i * 0.055], [0.16, 0.72 + i * 0.055]], T, 5); },
+  lavage: (d) => { for (let i = 0; i < 5; i++) { const w = 0.5 - i * 0.075, h = 1.4 - i * 0.17, y = i * 0.045; d.both([[w, y], [w * 1.02, h * 0.5], [w * 0.8, h * 0.8], [w * 0.2, h * 0.9], [0, h]], i ? H : B); d.both([[w * 1.02, h * 0.5], [w * 1.1, h * 0.58]], T); } for (let i = 0; i < 6; i++) d.line([[-0.34 + i * 0.025, i * 0.034], [0.34 - i * 0.025, i * 0.034]], T); },
+  lexicon: (d) => { d.both([[0.07, 1.52], [0.06, 0.2]], B); for (let i = 0; i < 9; i++) d.line([[-0.065, 1.42 - i * 0.13], [0.065, 1.42 - i * 0.13]], T); for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, y = 0.24 + i * 0.22; d.curve([[s * 0.06, y], [s * 0.3, y + 0.03], [s * 0.42, y + 0.17]], B, 7); d.curve([[s * 0.06, y - 0.05], [s * 0.36, y - 0.04], [s * 0.54, y + 0.13]], H, 7); d.line([[s * 0.42, y + 0.17], [s * 0.54, y + 0.13]], H); } },
+  lung: (d) => { d.spine(0, 1.5, 0, 14); d.curve2([[0.05, 1.24], [0.36, 1.3], [0.46, 0.9], [0.38, 0.44], [0.08, 0.36]], B, 14); for (let i = 0; i < 5; i++) d.curve2([[0.06, 1.12 - i * 0.05], [0.22, 1.0 - i * 0.1], [0.4 - i * 0.02, 1.06 - i * 0.14]], T, 7); for (let i = 0; i < 4; i++) d.both([[0.1 + i * 0.12, 0.3], [0.12 + i * 0.13, 1.36]], H); d.line([[-0.52, 0.3], [0.52, 0.3]], H); },
+  mimic: (d) => { d.line([[-0.3, 0], [-0.36, 0.9], [-0.06, 1.52], [0.22, 0.96], [0.2, 0], [-0.3, 0]], B); d.line([[-0.24, 0.06], [-0.29, 0.88], [-0.06, 1.38], [0.16, 0.94], [0.14, 0.06]], T); for (let i = 0; i < 7; i++) d.curve([[-0.24 + i * 0.06, 1.0], [-0.22 + i * 0.055, 0.6], [-0.25 + i * 0.06, 0.2]], T, 5); d.line([[0.3, 0.1], [0.3, 0.8], [0.5, 0.8], [0.5, 0.1], [0.3, 0.1]], H); for (let i = 1; i < 6; i++) d.line([[0.3, 0.1 + i * 0.116], [0.5, 0.1 + i * 0.116]], T); },
+  mindseye: (d) => { seatSide(d, 0.34); d.line([[-0.5, 0.1], [-0.4, 1.3], [-0.3, 1.29], [-0.4, 0.09], [-0.5, 0.1]], B); d.curve([[-0.46, 0], [-0.6, 0.6], [-0.52, 1.36], [-0.34, 1.42], [-0.3, 1.26]], H, 14); for (let i = 0; i < 5; i++) d.curve([[0.5, 0.98], [0.1, 1.06 - i * 0.06], [-0.34, 1.12 - i * 0.18]], T, 9); },
+  mirrorhands: (d) => { d.line([[0.06, 0.34], [0.5, 0.34]], B); d.both([[0.46, 0], [0.44, 0.34]], H); for (const y of [0.72, 0.9]) { d.line([[0.24, y - 0.05], [-0.44, y - 0.09], [-0.5, y], [-0.44, y + 0.07], [0.24, y + 0.05], [0.24, y - 0.05]], B); for (let i = 0; i < 9; i++) d.line([[0.16 - i * 0.075, y + 0.045], [0.12 - i * 0.075, y - 0.06]], T); } wheel(d, -0.14, 1.3, 0.16, 6); d.both([[0.02, 1.14], [0.2, 0.98]], T); d.line([[-0.46, 0], [-0.4, 0.62]], B); },
+  murmur: (d) => { d.curve([[0.24, 0], [0.3, 0.7], [0.24, 1.2], [-0.02, 1.42], [-0.24, 1.24], [-0.22, 1.02]], B, 20); d.curve([[0.36, 0], [0.42, 0.7], [0.36, 1.28], [0, 1.54], [-0.36, 1.3], [-0.38, 1.0]], B, 20); d.line([[-0.38, 1.0], [-0.22, 1.02]], H); for (let i = 0; i < 9; i++) d.line([[0.25 + 0.005 * i, 0.08 + i * 0.12], [0.38, 0.1 + i * 0.12]], H); seatSide(d, -0.2); },
+  orchard: (d) => { d.spine(0, 1.1, 0, 8); d.curve2([[0.04, 1.1], [0.2, 1.42], [0.5, 1.2]], B, 9); for (let i = 0; i < 3; i++) d.curve2([[0.03, 1.02 + i * 0.03], [0.14 + i * 0.09, 1.26 - i * 0.01], [0.16 + i * 0.13, 1.12]], H, 6); for (let i = 0; i < 3; i++) { const x = 0.2 + i * 0.14, y = 0.98 - i * 0.07; for (const s of [-1, 1]) { d.line([[s * x, y + 0.16], [s * x, y + 0.06]], T); d.line([[s * x - 0.035, y + 0.05], [s * x - 0.045, y - 0.03], [s * x, y - 0.08], [s * x + 0.045, y - 0.03], [s * x + 0.035, y + 0.05], [s * x - 0.035, y + 0.05]], H); d.line([[s * x, y + 0.05], [s * x, y - 0.07]], T); } } for (const s of [0.24, 0.42]) d.both([[s - 0.08, 0.16], [s + 0.05, 0.14], [s + 0.12, 0.34]], H); roots(d, 0.24); },   // (its fruit: keeled and cornered)
+  orrery: (d) => { for (let i = 0; i < 3; i++) { const r = 0.48 - i * 0.11, t = [0.35, -0.55, 0.9][i], p = []; for (let j = 0; j <= 32; j++) { const a = j / 32 * TAU, x = r * Math.cos(a), y = r * 0.42 * Math.sin(a); p.push([x * Math.cos(t) - y * Math.sin(t), 0.94 + x * Math.sin(t) + y * Math.cos(t)]); } d.line(p, i ? H : B); for (let j = 0; j < 8; j++) { const q = p[j * 4]; d.line([[q[0] * 0.94, 0.94 + (q[1] - 0.94) * 0.94], [q[0] * 1.06, 0.94 + (q[1] - 0.94) * 1.06]], H); } } trough(d, 0.24, 0.3, 5); d.both([[0.2, 0], [0.22, 0.18]], H); },
+  palate: (d) => { d.both([[0.44, 0], [0.4, 0.8]], B); for (let i = 0; i < 4; i++) { const y = 0.52 + i * 0.2, s = i % 2 ? 1 : -1; d.curve([[-0.42 * s, y], [0, y + 0.02], [0.4 * s, y + 0.04], [0.48 * s, y + 0.13], [0.38 * s, y + 0.2]], B, 11); d.curve([[-0.42 * s, y - 0.09], [0, y - 0.07], [0.42 * s, y - 0.05]], H, 7); for (let j = 0; j < 7; j++) d.line([[-0.36 + j * 0.12, y + 0.02], [-0.35 + j * 0.12, y - 0.08]], T); } d.curve([[0.3, 0.44], [0.1, 0.3], [-0.06, 0.36]], B, 7); },
+  shelfward: (d) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - (j % 2); i++) { const x = -0.38 + i * 0.25 + (j % 2) * 0.125, y = 0.06 + j * 0.44, w = 0.1 + 0.012 * ((i * 3 + j) % 3); d.line([[x - w, y], [x - w, y + 0.22], [x, y + 0.4], [x + w, y + 0.22], [x + w, y]], j ? H : B); for (let q = -1; q <= 1; q++) d.line([[x + q * w * 0.5, y], [x + q * w * 0.5, y + 0.28 - 0.06 * Math.abs(q)]], T); } },
+  somnarium: (d) => { d.line([[-0.52, 1.3], [0.52, 1.3]], B); for (let i = 0; i < 22; i++) { const x = -0.5 + i * 0.0476; d.line([[x, 1.3], [x + 0.008, 1.3 - 0.4 - 0.12 * Math.sin(i * 0.57) ** 2]], T); } for (let i = 0; i < 4; i++) { const x = -0.39 + i * 0.26; d.line([[x - 0.1, 0], [x - 0.1, 0.24], [x + 0.1, 0.24], [x + 0.1, 0]], B); d.line([[x - 0.09, 0.3], [x + 0.09, 0.3]], H); } d.both([[0.52, 1.3], [0.5, 0]], H); },
+  spinneret: (d) => { wheel(d, -0.08, 0.7, 0.42, 12); d.both([[0.2, 0], [0.04, 0.6]], B); for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.16; d.line([[0.42, y], [0.54, y]], H); d.line([[0.45, y - 0.03], [0.45, y + 0.03]], H); d.line([[-0.08 + 0.42 * Math.cos(0.3 * i - 0.8), 0.7 + 0.42 * Math.sin(0.3 * i - 0.8)], [0.42, y]], T); } },
+  stepmill: (d) => { d.arc(0, 0.44, 0.52, 0.26, 0, TAU, B, 34); d.arc(0, 0.44, 0.46, 0.2, 0, TAU, T, 30); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; d.line([[0.46 * Math.cos(a), 0.44 + 0.2 * Math.sin(a)], [0.52 * Math.cos(a), 0.44 + 0.26 * Math.sin(a)]], H); } d.line([[-0.52, 1.06], [0.52, 1.06]], B); for (let i = 0; i < 6; i++) d.line([[-0.45 + i * 0.18, 0.7], [-0.45 + i * 0.18, 1.2]], H); },
+  tally: (d) => { d.both([[0.4, 0.06], [0.4, 1.36]], B); for (let j = 0; j < 7; j++) { const y = 0.1 + j * 0.2; d.arc(0, y, 0.4, 0.045, Math.PI, TAU, j % 6 ? H : B, 9); for (let i = 0; i < 8; i++) { const x = 0.38 * Math.sin((i - 3.5) * 0.36); if (j < 6) d.line([[x, y + 0.02], [x, y + 0.11]], H); } } d.arc(0, 1.36, 0.4, 0.045, 0, TAU, H, 14); },
+  thorn: (d) => { d.curve([[-0.04, 0], [0.08, 0.4], [-0.08, 0.8], [0.03, 1.46]], B, 14); d.curve([[0.08, 0], [0.16, 0.4], [-0.01, 0.8], [0.03, 1.46]], B, 14); for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, y = 0.12 + i * 0.125; d.line([[s * 0.06, y], [s * 0.16, y + 0.05]], H); } for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, y = 0.5 + i * 0.24; d.line([[s * 0.03, y], [s * 0.42, y + 0.16], [s * 0.5, y - 0.02], [s * 0.36, y - 0.08], [s * 0.03, y]], H); for (let j = 1; j < 3; j++) d.line([[s * 0.03, y], [s * (0.5 - j * 0.05), y + 0.12 - j * 0.07]], T); } roots(d, 0.4); },
+  throatway: (d) => { for (let i = 0; i < 3; i++) d.arc(0, 0.76, 0.52 - i * 0.07, 0.52 - i * 0.07, 0, TAU, i ? H : B, 34); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; d.curve([[0.38 * Math.cos(a), 0.76 + 0.38 * Math.sin(a)], [0.24 * Math.cos(a + 0.5), 0.76 + 0.24 * Math.sin(a + 0.5)], [0.06 * Math.cos(a + 1.2), 0.76 + 0.06 * Math.sin(a + 1.2)]], H, 6); } d.both([[0.3, 0], [0.36, 0.36]], B); },
+  vigil: (d) => { d.both([[0.22, 0.1], [0.22, 1.36]], B); d.line([[-0.28, 0], [-0.28, 0.1], [0.28, 0.1], [0.28, 0]], B); d.line([[-0.28, 1.46], [-0.28, 1.36], [0.28, 1.36], [0.28, 1.46]], B); d.line([[-0.09, 0.14], [-0.08, 0.6], [-0.13, 0.9], [-0.05, 1.02], [0.05, 1.02], [0.13, 0.9], [0.08, 0.6], [0.09, 0.14]], H); d.line([[-0.05, 1.08], [-0.05, 1.2], [0.05, 1.2], [0.05, 1.08], [-0.05, 1.08]], H); for (let i = 0; i < 9; i++) d.both([[0.22, 0.2 + i * 0.13], [0.12, 0.26 + i * 0.13]], T); },
+  yoke: (d) => { d.both([[0.16, 0], [0.02, 0.82]], B); d.line([[-0.52, 0.68], [0, 0.88], [0.52, 1.08], [0.5, 1.16], [0, 0.98], [-0.52, 0.76], [-0.52, 0.68]], B); for (let i = 0; i < 5; i++) { d.line([[-0.46, 0.66 - i * 0.1], [-0.45, 0.6 - i * 0.1]], H); d.line([[0.46, 1.02 - i * 0.12], [0.47, 0.95 - i * 0.12]], H); } fork(d, 0.98); d.line([[-0.56, 0], [-0.56, 0.12], [-0.34, 0.12], [-0.34, 0]], H); },
+};
+export const figureOf = (kind) => (Object.prototype.hasOwnProperty.call(FIGURE, kind) ? FIGURE[kind] : null);     // (null: a machine this browser has no figure of; it draws the Lathe's own)
+const SEGS = 300;                                                              // (the longest plan is 261 line pieces)
+export function planOf(kind) {
+  const key = typeof kind === 'string' && kind ? kind : 'x', rnd = seeded(hashKey(key) % 99991 + 3), out = [], y0 = -0.72;
+  const line = (pts, w = 0.006) => out.push({ pts: pts.map((p) => [p[0], p[1] + y0]), w });
+  const mir = (pts) => pts.map((p) => [-p[0], p[1]]), both = (pts, w) => { line(pts, w); line(mir(pts), w); };
   const arc = (cx, cy, rx, ry, a0, a1, w = 0.006, n = 26) => { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } line(p, w); };
   const curve = (pts, w, n = 14) => {                                           // (a uniform spline through the points)
     const p = [], m = pts.length - 1, at = (i) => pts[i < 0 ? 0 : i > m ? m : i];
     for (let i = 0; i <= n; i++) {
-      const t = i / n * m, j = Math.min(m - 1, Math.floor(t)), u = t - j, a = at(j - 1), b = at(j), c = at(j + 1), d = at(j + 2), q = [0, 0];
-      for (let k = 0; k < 2; k++) q[k] = 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u);
+      const t = i / n * m, j = Math.min(m - 1, Math.floor(t)), u = t - j, a = at(j - 1), b = at(j), c = at(j + 1), e = at(j + 2), q = [0, 0];
+      for (let k = 0; k < 2; k++) q[k] = 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * u * u * u);
       p.push(q);
     }
     line(p, w);
   };
-  const curve2 = (pts, w, n) => { curve(pts, w, n); curve(pts.map((p) => [-p[0], p[1]]), w, n); };
-  const spine = (y0, y1, x = 0, n = 11) => { for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * i / n, d = (y1 - y0) / n, r = 0.05 - 0.02 * i / n; line([[x - r, y], [x - r * 0.7, y + d * 0.7], [x + r * 0.7, y + d * 0.7], [x + r, y], [x - r, y]], 0.005); } };
-  const B = 0.013, y0 = -0.72;                                                 // (B: the figure's own outline, bold enough to read across the hall)
+  const curve2 = (pts, w, n) => { curve(pts, w, n); curve(mir(pts), w, n); };
+  const spine = (a, b, x = 0, n = 11) => { for (let i = 0; i < n; i++) { const e = (b - a) / n, y = a + e * i, r = 0.05 - 0.02 * i / n; line([[x - r, y], [x - r * 0.7, y + e * 0.7], [x + r * 0.7, y + e * 0.7], [x + r, y], [x - r, y]], T); } };
   // the ground, its hatching, the measure under it
-  line([[-0.56, y0], [0.56, y0]], 0.009);
-  for (let i = 0; i < 14; i++) { const x = -0.54 + i * 0.08; line([[x, y0], [x - 0.035, y0 - 0.05]], 0.004); }
-  line([[-0.42, y0 - 0.12], [0.42, y0 - 0.12]], 0.004); both([[0.42, y0 - 0.15], [0.42, y0 - 0.09]], 0.004); both([[0.42, y0 - 0.12], [0.39, y0 - 0.105]], 0.004);
-  const k = () => 0.9 + 0.2 * rnd();
-  if (fam === 'wheel') {
-    const r = 0.36 * k(), cy = y0 + r + 0.2;
-    both([[0.1, y0], [0.05, cy]], B); both([[0.3, y0], [0.06, cy - 0.03]], 0.006);
-    arc(0, cy, r, r, -Math.PI / 2, TAU - Math.PI / 2, B, 40); arc(0, cy, r * 0.86, r * 0.86, -Math.PI / 2, TAU - Math.PI / 2, 0.005, 36); arc(0, cy, 0.07, 0.07, 0, TAU, 0.008, 18);
-    const n = 8 + (h % 3) * 2; for (let i = 0; i < n; i++) { const a = i / n * TAU; curve([[Math.cos(a) * 0.07, cy + Math.sin(a) * 0.07], [Math.cos(a + 0.2) * r * 0.5, cy + Math.sin(a + 0.2) * r * 0.5], [Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86]], 0.006, 6); }
-    curve2([[0.04, cy + r + 0.02], [0.2, cy + r + 0.2], [0.12, cy + r + 0.42], [0, cy + r + 0.5]], B); spine(cy + r + 0.05, cy + r + 0.48);
-  } else if (fam === 'vat' || fam === 'pod' || fam === 'bell') {
-    const w = (fam === 'bell' ? 0.42 : 0.34) * k(), t = fam === 'pod' ? 0.95 : 0.7;
-    const out1 = fam === 'bell' ? [[w, y0 + 0.24], [w * 0.8, y0 + 0.4], [w * 0.62, y0 + 0.8], [w * 0.3, y0 + 1.1], [0, y0 + 1.16]] : [[0.08, y0 + 0.1], [w, y0 + 0.3], [w * 1.05, y0 + 0.3 + t * 0.5], [w * 0.7, y0 + 0.2 + t], [0.05, y0 + 0.3 + t]];
-    both([[0.16, y0], [0.12, y0 + 0.16]], B); curve2(out1, B, 18); curve2(out1.map((p) => [p[0] * 0.86, p[1] * 0.97 + y0 * 0.03]), 0.005, 16);
-    for (let i = 1; i < 7; i++) { const y = y0 + 0.24 + i * 0.12; arc(0, y, w * (0.95 - 0.08 * Math.abs(i - 3)), 0.03, Math.PI, TAU, 0.005, 12); }
-    if (fam === 'bell') arc(0, y0 + 0.2, 0.07, 0.07, 0, TAU, 0.008, 16); else spine(y0 + 0.36, y0 + 0.2 + t * 0.9);
-    curve2([[0.03, y0 + 1.2], [0.16, y0 + 1.36], [0.08, y0 + 1.5], [0, y0 + 1.54]], 0.009);
-  } else if (fam === 'pipes' || fam === 'ribs' || fam === 'rack') {
-    const n = fam === 'ribs' ? 7 : 6, top = 1.35 * k();
-    spine(y0 + 0.04, y0 + top, 0, 16);
-    for (let i = 0; i < n; i++) {
-      const y = y0 + 0.18 + i * (top - 0.3) / n, f = Math.sin((i + 1) / (n + 1) * Math.PI);
-      if (fam === 'ribs') curve2([[0.04, y + 0.1], [0.24 + 0.18 * f, y + 0.13], [0.3 + 0.2 * f, y - 0.02], [0.18 + 0.12 * f, y - 0.12]], 0.009, 10);
-      else if (fam === 'rack') { both([[0.05, y + 0.04], [0.46, y + 0.04], [0.46, y - 0.04], [0.05, y - 0.04]], 0.008); curve2([[0.1, y + 0.03], [0.25, y - 0.02], [0.42, y + 0.02]], 0.005, 6); }
-      else { const x = 0.09 + i * 0.075, hh = 0.5 + 0.85 * Math.abs(Math.cos(i * 0.5 + (h % 5) * 0.1)); both([[x - 0.026, y0 + 0.12], [x - 0.026, y0 + hh], [x, y0 + hh + 0.05], [x + 0.026, y0 + hh], [x + 0.026, y0 + 0.12]], 0.008); both([[x - 0.02, y0 + 0.24], [x + 0.02, y0 + 0.28]], 0.005); }
-    }
-  } else if (fam === 'halo' || fam === 'chair' || fam === 'slate') {
-    const s = k();
-    line([[-0.02, y0], [0.02, y0 + 0.36], [-0.2, y0 + 0.4], [-0.24, y0 + 0.04]], B); curve([[0.02, y0 + 0.36], [0.16, y0 + 0.62], [0.26, y0 + 0.98 * s]], B); curve([[0.07, y0 + 0.34], [0.22, y0 + 0.6], [0.32, y0 + 0.96 * s]], 0.006);
-    line([[0.02, y0], [0.14, y0 + 0.3], [0.24, y0]], 0.008); for (let i = 0; i < 6; i++) line([[0.06 + i * 0.035, y0 + 0.42 + i * 0.09], [0.13 + i * 0.034, y0 + 0.4 + i * 0.09]], 0.005);
-    if (fam === 'slate') { line([[-0.52, y0 + 0.1], [-0.42, y0 + 1.2], [-0.36, y0 + 1.19], [-0.46, y0 + 0.09], [-0.52, y0 + 0.1]], B); for (let i = 0; i < 5; i++) curve([[0.24, y0 + 0.94], [0, y0 + 1.1 - i * 0.06], [-0.38, y0 + 1.0 - i * 0.17]], 0.004, 12); }
-    else { curve([[0.3, y0 + 0.9], [0.34, y0 + 1.3], [0.08, y0 + 1.5], [-0.08, y0 + 1.36]], 0.009); const n = fam === 'halo' ? 3 : 1; for (let i = 0; i < n; i++) arc(-0.06, y0 + 1.2, 0.26 - i * 0.07, 0.09 - i * 0.022, 0, TAU, i ? 0.005 : B, 28); if (fam === 'halo') for (let i = 0; i < 9; i++) line([[-0.3 + i * 0.06, y0 + 1.16], [-0.3 + i * 0.06, y0 + 1.04]], 0.004); }
-  } else if (fam === 'jaw') {
-    curve2([[0.05, y0 + 0.1], [0.4, y0 + 0.2], [0.46, y0 + 0.6], [0.3, y0 + 0.72]], B, 16); curve2([[0.04, y0 + 1.3], [0.38, y0 + 1.2], [0.44, y0 + 0.9], [0.3, y0 + 0.78]], B, 16);
-    for (let i = 0; i < 6; i++) { const x = 0.03 + i * 0.048; both([[x, y0 + 0.4 + i * 0.05], [x + 0.022, y0 + 0.52 + i * 0.04], [x + 0.044, y0 + 0.4 + i * 0.05]], 0.007); both([[x, y0 + 1.08 - i * 0.05], [x + 0.022, y0 + 0.96 - i * 0.04], [x + 0.044, y0 + 1.08 - i * 0.05]], 0.007); }
-    spine(y0 + 1.3, y0 + 1.56, 0, 5);
-  } else {                                                                     // the tree
-    curve([[0.02, y0], [-0.06, y0 + 0.4], [0.05, y0 + 0.8], [0, y0 + 1.4]], B, 20); curve([[0.09, y0], [0.02, y0 + 0.4], [0.1, y0 + 0.8], [0.03, y0 + 1.4]], 0.007, 20);
-    for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1, y = y0 + 0.34 + i * 0.15, l = (0.44 - i * 0.03) * k(); curve([[0.03, y], [s * l * 0.6, y + 0.14], [s * l, y + 0.02]], 0.009, 10); arc(s * l, y - 0.05, 0.045, 0.065, Math.PI / 2, TAU + Math.PI / 2, 0.007, 12); }
+  line([[-0.56, 0], [0.56, 0]], 0.009);
+  for (let i = 0; i < 14; i++) { const x = -0.54 + i * 0.08; line([[x, 0], [x - 0.035, -0.05]], 0.004); }
+  line([[-0.34, -0.12], [0.46, -0.12]], 0.004); line([[0.46, -0.15], [0.46, -0.09]], 0.004); line([[-0.34, -0.15], [-0.34, -0.09]], 0.004);
+  (figureOf(key) || FIGURE.mindseye)({ line, both, arc, curve, curve2, spine, k: () => 0.9 + 0.2 * rnd() });
+  // the marks: a column of small signs, a height measure; seeded, no two plans alike
+  line([[0.6, 0], [0.6, 1.2]], 0.004); line([[0.575, 1.2], [0.625, 1.2]], 0.004);
+  for (let i = 0; i < 7; i++) {
+    const s = i % 2 ? 1 : -1, y = 0.14 + i * 0.16, x = s * (0.585 - 0.02 * rnd());
+    for (let j = 0; j < 3; j++) { const gx = x - s * 0.02 * j, a = rnd(); line(a < 0.4 ? [[gx, y], [gx + 0.012, y - 0.026], [gx - 0.01, y - 0.03]] : a < 0.7 ? [[gx - 0.01, y - 0.004], [gx + 0.01, y - 0.028]] : [[gx, y - 0.002], [gx, y - 0.03], [gx + 0.012, y - 0.018]], 0.004); }
   }
-  // the marks: a column of small signs, leaders to the figure, a height measure; seeded, no two plans alike
-  line([[0.56, y0], [0.56, y0 + 1.42]], 0.004); line([[0.53, y0 + 1.42], [0.59, y0 + 1.42]], 0.004);
-  for (let i = 0; i < 9; i++) {
-    const s = i % 2 ? 1 : -1, y = y0 + 0.2 + i * 0.145, x = s * (0.49 - 0.02 * rnd());
-    line([[s * 0.3, y + 0.05 * rnd()], [x - s * 0.05, y + 0.03], [x, y + 0.03]], 0.0035);
-    for (let j = 0; j < 3; j++) { const gx = x - s * 0.03 * j, a = rnd(); line(a < 0.4 ? [[gx, y], [gx + 0.012, y - 0.026], [gx - 0.01, y - 0.03]] : a < 0.7 ? [[gx - 0.01, y - 0.004], [gx + 0.01, y - 0.028]] : [[gx, y - 0.002], [gx, y - 0.03], [gx + 0.012, y - 0.018]], 0.004); }
-  }
-  for (let i = 0; i < 3; i++) arc(FRAG_AT[i][0], FRAG_AT[i][1], 0.15, 0.15, i, i + 4.4, 0.0035, 20);          // (each piece in the resin ringed: this is what she was given)
   return out;
 }
 // the drawing's buffer: quads flat on the pane, rewritten only when another machine is drawn. `at`: where the line is after
@@ -148,7 +171,12 @@ function drawing() {
 // ---------------------------------------------------------------------------------------- the shelf's tools
 // six plain shapes stand for everything the hands bring (a stolen tool of iron and wood): by the item's name
 const TOOL = [[/hoe|rake|scythe|sickle/, 0], [/pick|axe/, 1], [/shovel|spade/, 2], [/hammer|mallet|maul/, 3], [/shear|scissor|tong|plier/, 4]];
-function toolOf(key) { const s = String(key); for (const t of TOOL) if (t[0].test(s)) return t[1]; return 5; }
+const TOOL_IS = new Map();
+function toolOf(key) {
+  let i = TOOL_IS.get(key);
+  if (i === undefined) { const t = TOOL.find((x) => x[0].test(String(key))); i = t ? t[1] : 5; if (TOOL_IS.size < 400) TOOL_IS.set(key, i); }
+  return i;
+}
 function toolShapes() {
   const st = (a, b, r, r1 = r) => sweep([a, b], (t) => r + (r1 - r) * t, { radial: 6, nseg: 3, cap: true, q: 1 }), flat = (pts, r, k = 0.3) => sweep(pts, r, { radial: 6, nseg: 6, cap: true, q: 1, profile: (a) => [Math.cos(a), k * Math.sin(a)] });
   const haft = () => st([0, 0, 0], [0, 0.4, 0.02], 0.013, 0.011);
@@ -160,28 +188,34 @@ function toolShapes() {
     [sweep(pathArc([0, 0.09, 0], 0.075, 0, TAU, 20, 'z'), 0.014, { closed: true, radial: 5, nseg: 16, q: 1 }), st([-0.06, 0.09, 0], [0.06, 0.09, 0], 0.006), st([0, 0.03, 0], [0, 0.19, 0], 0.005)],
   ].map((l) => mergeX(l.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0))));
 }
-const TOOL_V = 1100, TOOL_I = 5400;
-function toolRack(shapes) {
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(TOOL_V * 3), nor = new Float32Array(TOOL_V * 3), uv = new Float32Array(TOOL_V * 2), idx = new Uint16Array(TOOL_I);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(SHELF[0], SHELF[1] + 0.2, SHELF[2]), 0.6);
-  return { geo: g, was: null, n: 0, write(list) {
-    let nv = 0, ni = 0;
-    const n = Math.min(SHELF_N, list.length);
-    for (let i = 0; i < n; i++) {
-      const s = shapes[toolOf(list[i])], P = s.attributes.position, N = s.attributes.normal, U = s.attributes.uv, I = s.index;
-      if (nv + P.count > TOOL_V || ni + I.count > TOOL_I) break;
-      const a = 0.34 + 0.05 * (i % 2), c = Math.cos(a), sn = Math.sin(a), z0 = SHELF[2] - 0.2 + i * 0.13, x0 = SHELF[0] - 0.12;                            // (each leans outward on the shelf's back)
-      for (let k = 0; k < P.count; k++) {
-        const x = P.getZ(k), y = P.getY(k), z = P.getX(k), o = (nv + k) * 3;                                                                                // (turned edge on to her: side by side)
-        pos[o] = x0 + x * c + y * sn; pos[o + 1] = SHELF[1] + 0.045 - x * sn + y * c; pos[o + 2] = z0 + z * 0.75;
-        nor[o] = N.getZ(k) * c + N.getY(k) * sn; nor[o + 1] = -N.getZ(k) * sn + N.getY(k) * c; nor[o + 2] = N.getX(k);
-        uv[(nv + k) * 2] = U.getX(k); uv[(nv + k) * 2 + 1] = U.getY(k);
-      }
-      for (let k = 0; k < I.count; k++) idx[ni + k] = nv + I.getX(k);
-      nv += P.count; ni += I.count;
+const joined = (list) => { const out = new Float32Array(list.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of list) { out.set(a, o); o += a.length; } return out; };
+// (every tool lies ready in every place of the shelf, once per page: a new list only picks which index runs are drawn)
+let PLACES = null;
+function toolPlaces() {
+  if (PLACES) return PLACES;
+  const shapes = toolShapes(), pos = [], nor = [], uv = [], runs = []; let base = 0;
+  for (let i = 0; i < SHELF_N; i++) {
+    const row = [], a = 0.34 + 0.05 * (i % 2), z0 = SHELF[2] - 0.2 + i * 0.13;                                                                             // (each leans outward on the shelf's back, edge on to her)
+    const M = new THREE.Matrix4().makeRotationZ(-a).multiply(new THREE.Matrix4().makeScale(1, 1, 0.75)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).setPosition(SHELF[0] - 0.12, SHELF[1] + 0.045, z0);
+    for (const s of shapes) {
+      const g = s.clone().applyMatrix4(M);
+      pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array); uv.push(g.attributes.uv.array);
+      row.push(Uint16Array.from(g.index.array, (k) => k + base)); base += g.attributes.position.count; g.dispose();
     }
-    for (const k of ['position', 'normal', 'uv']) g.attributes[k].needsUpdate = true;
+    runs.push(row);
+  }
+  for (const s of shapes) s.dispose();
+  return PLACES = { pos: joined(pos), nor: joined(nor), uv: joined(uv), runs, most: runs.reduce((n, row) => n + Math.max(...row.map((r) => r.length)), 0) };
+}
+function toolRack() {
+  const T = toolPlaces(), g = new THREE.BufferGeometry(), idx = new Uint16Array(T.most), has = [null, null, null, null];
+  g.setAttribute('position', new THREE.BufferAttribute(T.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(T.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(T.uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(SHELF[0], SHELF[1] + 0.2, SHELF[2]), 0.6);
+  // (a payload brings the list anew each time: drawn again only when another tool lies there)
+  return { geo: g, has, n: 0, set(list) {
+    let ni = 0;
+    for (let i = 0; i < SHELF_N; i++) has[i] = i < list.length ? list[i] : null;
+    for (let i = 0; i < SHELF_N && has[i] !== null; i++) { const run = T.runs[i][toolOf(has[i])]; idx.set(run, ni); ni += run.length; }
     g.index.needsUpdate = true; g.setDrawRange(0, ni); this.n = ni;
   } };
 }
@@ -206,21 +240,83 @@ function paneGeo(q) {
 function shapes(g) {
   if (g.meyePane) return;
   g.meyePane = paneGeo(1); g.meyePaneFar = paneGeo(0.4);
-  // a piece of an alien machine: a broken curve of rib with its socket
-  g.meyeFrag = mergeX([sweep(pathArc([0, 0, 0], 0.085, 0.4, 4.3, 14, 'z'), (t) => 0.02 - 0.009 * t, { radial: 5, nseg: 10, cap: true, q: 1 }), sweep(pathArc([0, 0, 0], 0.035, 0, TAU, 12, 'z'), 0.009, { radial: 4, nseg: 10, closed: true, q: 1 }),
-    ...[0.8, 1.7, 2.6, 3.5].map((a) => sweep([[Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0], [Math.cos(a + 0.15) * 0.08, Math.sin(a + 0.15) * 0.08, 0]], 0.006, { radial: 3, nseg: 1, q: 1 }))]
-    .map((x) => withAttr(withAttr(withAttr(x, 'aT', 0), 'aW', 0), 'aK', 0)));
-  g.meyeSac = sac({ r: [0.12, 0.19, 0.11], seg: 14, ring: 10, stalk: 0, q: 0.8 });
-  toolShapes().forEach((t, i) => { g['meyeTool' + i] = t; });
+  g.meyeSign = new THREE.PlaneGeometry(0.105, 0.14);
+}
+// the three finds she draws from, each of another machine, set in the slab in a dark bed: a jaw's broken corner, a rib with its
+// socket, a vertebra (i: which). {bed, bone} in the slab's frame
+function find(i, q) {
+  const [x, y] = FRAG_AT[i], sd = x < 0 ? -1 : 1, px = x + sd * 0.055, bed = [], bone = [], rib = (pts, w, o) => bone.push(ribBand(pts, w, Object.assign({ q, segs: 40, tip: 0.2, up: [0, 0, 1] }, o)));
+  bed.push(sweep([[x - 0.15, y, 0.026], [x, y + 0.004, 0.03], [x + 0.15, y, 0.026]], (t) => 0.1 * Math.pow(Math.max(0.02, Math.sin(Math.PI * (0.04 + 0.92 * t))), 0.5), { radial: 7, nseg: 5, cap: true, q: 1, up: [0, 1, 0], profile: (a) => [Math.cos(a), 0.12 * Math.sin(a)] }));
+  if (i === 0) { rib([[px - 0.055, y + 0.05, 0.05], [px - 0.045, y - 0.03, 0.055], [px + 0.02, y - 0.055, 0.05], [px + 0.06, y - 0.04, 0.045]], 0.018); for (let k = 0; k < 4; k++) rib([[px - 0.028 + k * 0.024, y - 0.036, 0.055], [px - 0.02 + k * 0.024, y + 0.008 - k * 0.005, 0.06]], 0.009, { tip: 0.05 }); }
+  else if (i === 1) { rib(pathArc([px, y, 0.05], 0.058, 0.5, 4.4, 10, 'z'), 0.015); for (let k = 0; k < 3; k++) rib([[px + 0.012 * Math.cos(k * 1.3 + 1), y + 0.012 * Math.sin(k * 1.3 + 1), 0.055], [px + 0.05 * Math.cos(k * 1.3 + 1), y + 0.05 * Math.sin(k * 1.3 + 1), 0.05]], 0.009); }
+  else { bone.push(boneKnot([px, y - 0.008, 0.045], 0.028, { q: 0.4, seed: 8, sz: 0.6 })); for (const s of [-1, 1]) { rib([[px + s * 0.015, y, 0.05], [px + s * 0.045, y + 0.022, 0.055], [px + s * 0.066, y - 0.012, 0.045]], 0.012); rib([[px + s * 0.012, y - 0.02, 0.05], [px + s * 0.026, y - 0.062, 0.048]], 0.01, { tip: 0.05 }); } rib([[px, y + 0.01, 0.055], [px + 0.006, y + 0.068, 0.05]], 0.013, { tip: 0.05 }); }
+  return { bed, bone };
+}
+const inPane = (g) => g.rotateX(TILT).translate(SLAB[0], SLAB[1], SLAB[2]);
+// the glyphs of the panel's three keys (widgets.js orderGlyphs('frags', 3), worked out here: a model imports no panel)
+export function findGlyphs(lock = 'frags', n = 3) {
+  const out = []; for (let i = 0; i < n; i++) out.push(glyphWord('order:' + lock + ':' + i)[0]);
+  return new Set(out).size === n ? out : out.map((x, i) => GLYPH_NUM0 + ((i + 1) % 6));
 }
 
 const SIDE = [-1, 1];
-// frame()'s two near parts, functions of their own (small enough for the engine to keep their numbers unboxed)
-function pens(D, dev, v, f, run) {
+// frame()'s parts, functions of their own that hand their numbers on in v.s (small enough for the engine to keep them unboxed)
+function looks(dev, v) {
+  const c = v.cfgWas = dev.cfg;
+  setHex(v.hue, c && HEX7.test(c.lk_hue) ? c.lk_hue : HUE); setHex(v.light, c && HEX7.test(c.slate) ? c.slate : SLATE);
+}
+// a payload: read once, when it comes
+function take(dev, v) {
+  const st = v.stWas = dev.st, s = v.s, kind = st.kind || 0, smear = st.smear ? 1 : 0, o = st.clue ? st.clue.frags : null;
+  s.on = st.on !== false && st.on !== 0 ? 1 : 0; s.rest = c01(st.rest === true ? 1 : st.rest) + 0.0001; s.want = c01(st.des) + 0.0001;
+  if (v.draw.kind === null) { v.kind = kind; v.draw.write(kind); s.des = s.want; }                    // (first seen: what is there is there)
+  else if (kind !== v.draw.kind || (smear && !v.smear) || s.want < s.des - 0.2) { v.kind = kind; if (s.fade > 0.999) s.fade = 0.998; }
+  v.smear = smear;
+  for (let i = 0; i < 3; i++) v.order[i] = Array.isArray(o) && i < o.length && o[i] >= 0 && o[i] < 3 ? o[i] : -1;
+  const list = Array.isArray(st.tools) ? st.tools : NONE, has = v.rack.has;
+  for (let i = 0; i < SHELF_N; i++) if ((i < list.length ? list[i] : null) !== has[i]) { v.rack.set(list); break; }
+}
+function again(v) { v.s.fade = 1.001; v.s.des = 0.001; v.draw.write(v.kind); }
+function sag(P, K, a) { P.y = -0.1 * a; K.y = 1 - 0.08 * a; K.x = 1 + 0.05 * a; }
+// 1. the drawing: the lines come as st.des rises; another machine or a smear: what was there runs and fades (2 s), then the new one
+function drawn(v, f) {
+  // (every line of it runs in every frame: a change of state then costs the engine no new compilation)
+  const s = v.s, run = s.fade < 0.999 ? 1 : 0;
+  s.fade -= f.dt * 0.5 * run;
+  if (s.fade <= 0) again(v);
+  const fade = s.fadeK = s.fade + 0.0001;
+  s.des += (s.want - s.des) * (1 - Math.exp(-f.dt * 1.1)) * (1 - run);
+  const n = v.draw.n, shown = (s.des * n * Math.min(1, fade) + 0.5) | 0, P = v.lines.position, K = v.lines.scale;   // (rubbed away from the last line back)
+  s.lines = shown > n ? n : shown;
+  v.draw.geo.drawRange.count = s.lines * 6;
+  sag(P, K, 1 - Math.min(1, fade));
+}
+// 2. the lights: all through glowStep, dimmed at rest, out (stone, seams and lines) when the slab is not fed
+function lights(dev, v, f) {
+  const s = v.s, sm = dev.sm, dt = f.dt;
+  sm.on += (s.on - sm.on) * (1 - Math.exp(-dt * 1.4));
+  s.dim += ((1 - 0.8 * s.rest) * sm.on * dev.pwK - s.dim) * (1 - Math.exp(-dt * 1.5));
+  pulseStep(dev, 0.3, f);
+  const k = s.k = s.dim * dev.glowK * (0.94 + 0.06 * Math.sin(dev.ph)), lc = v.lines.instanceColor.array;
+  s.lk += glowStep(0.05 + 0.95 * Math.min(1.3, k) - s.lk);
+  lc[3] = lc[4] = lc[5] = s.lk; v.lines.instanceColor.needsUpdate = true;     // (dead, the lines stay: dark cuts in the stone)
+  v.lineDv.uI += glowStep(1.9 * k * Math.min(1, s.fadeK) - v.lineDv.uI);
+  v.paneDv.uInner += glowStep((0.07 + 0.2 * s.des) * k - v.paneDv.uInner);
+  v.gdv.uI += glowStep(0.8 * k - v.gdv.uI);
+}
+// 3. the finds' glyphs: lit in the lock's order, one after another, then a pause (each at rest at a third)
+function signs(v, f) {
+  const s = v.s;
+  s.clock = (s.clock + f.dt) % 5.4;
+  const at = (s.clock / 0.9) | 0, lit = at < 3 && s.clock - at * 0.9 < 0.6 ? v.order[at] : -1, col = v.signs.instanceColor.array;
+  for (let i = 0; i < 3; i++) col[i * 3 + 1] += glowStep((i === lit ? 1.4 : 0.4) - col[i * 3 + 1]);
+  v.signs.instanceColor.needsUpdate = true; v.signDv.uI += glowStep(s.k - v.signDv.uI);
+}
+function pens(D, dev, v, f) {
   const s = v.s, dt = f.dt, e = f.occ[0], h = e && e.hold ? e.hold : null, n = v.draw.n;
     // 5. where the line is now, and the two filaments there: they scratch back and forth over its last hand's breadth. Drawing
     // false, one strays off it and comes back
-    const m = D._model(e), work = m && run && s.rest < 0.6 && s.fadeK === 1 && s.des < 0.995 && (!h || h.wh !== 0) ? 1 : 0;
+    const m = D._model(e), work = m && s.on && dev.pwK > 0.05 && s.rest < 0.6 && s.fadeK > 1 && s.des < 0.994 && (!h || h.wh !== 0) ? 1 : 0;
     s.scratch += (work - s.scratch) * (1 - Math.exp(-dt * 2));
     s.tick += dt * 0.55; if (s.tick > 1) s.tick -= 1;
     s.bend += ((h && h.fl ? work : 0) - s.bend) * (1 - Math.exp(-dt * 1.5));
@@ -238,8 +334,8 @@ function pens(D, dev, v, f, run) {
 }
 function whiskers(D, dev, v, f) {
   const s = v.s, T = v.pt, e = f.occ[0], h = e && e.hold ? e.hold : null, m = D._model(e), dt = f.dt;
-    // 6. the whiskers: on her skin at the temples; lifted or resting they curl back to the horns
-    const down = m && (!h || h.wh !== 0) && s.rest < 0.9 ? 1 : 0;
+    // 6. the whiskers: on her skin at the temples, in a rest too; lifted by a hand (hold.wh 0) they curl back to the horns
+    const down = m && (!h || h.wh !== 0) ? 1 : 0;
     s.lift += (1 - down - s.lift) * (1 - Math.exp(-dt * 2.5));
     for (let i = 0; i < 2; i++) {
       const sd = i ? 1 : -1, root = D._toWorld(dev, T[2].copy(v.horn[i]));
@@ -255,80 +351,100 @@ function whiskers(D, dev, v, f) {
     v.wh.commit();
     if (m) D._raise(m, 0.22 + 0.3 * s.k * s.des);
 }
+// the seat's, the rests' and the back's hide: a dry pad, its hide's middle at c, half sizes r, leaned by a about x
+const pad = (c, r, a, q, y = 0) => sac({ r, seg: 14, ring: 8, stalk: 0, sq: [0.35, 0.45], q }).rotateX(a).rotateY(y).translate(c[0], c[1], c[2]);
+const SHOWN = ['shears', 'iron_shovel', 'hammer', 'compass'];
 const KIND = {
   tier: 'standard', at: [0, 1.3, -0.7], far: true,
-  seats: [seat(0, 0.55, 0.1)], pose: 'mindseye',
+  seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye', palette: SLATE,
   standin: { on: 'engaged', off: 'doze', mix: [['endure', 0.2]] },
-  demo: { st: { on: 1, des: 0.72, rest: 0, smear: 0, tools: ['iron_hoe', 'iron_pickaxe', 'compass'], kind: 'loom', clue: { frags: [1, 0, 2] } },
-    st2: { on: 1, des: 1, rest: 0, smear: 0, tools: ['shears', 'iron_shovel', 'hammer', 'compass'], kind: 'organ', clue: { frags: [2, 1, 0] } }, occ: 1, hold: { wh: 1 } },
+  demo: { st: { on: 1, des: 0.84, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [1, 0, 2] } },
+    st2: { on: 1, des: 1, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [2, 1, 0] } }, occ: 1, hold: { wh: 1, rs: 0 } },
   reads: ['on', 'des', 'rest', 'smear', 'tools', 'kind'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.4, 4.7, 0.14, 1.75, 2.6], detail: [0.05, 1.45, -0.35, 2.3, 1.45, 0.14], cam: [4.4, 1.9, -0.12],
-  beacons: [[0, 1.4, -1.45, 1.6, 'glow', (d) => c01(d.sm.on) * d.glowK * (0.35 + 0.65 * c01(d.st.des))]],
-  pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.5, 0, -0.5, 0.5, 1.6, 0.85], [0.7, 0, -0.85, 1.2, 1.4, -0.15]],
+  beacons: [[0, 1.4, -1.45, 1.6, 'glow', (d) => c01(d.sm.on) * d.pwK * d.glowK * (0.35 + 0.65 * c01(d.st.des))]],
+  pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.55, 0, -0.6, 0.55, 1.6, 1.35], [0.7, 0, -0.85, 1.2, 1.4, -0.15]],
   service: { apply: ['tap', [0, 1.5, -1.25], 'design_slate'], tools: ['lift', [0.95, 1.0, -0.5]], collect: ['lift', [0.55, 0.62, -1.2], 'design_slate'], restart: ['probe', [0.62, 1.1, -1.7], 'wand'] },
   sound: { r: 12, fn: 'mindseye' },
 
   parts(q) {
-    const far = q < 1, Q = far ? 0.4 : 0.6, LB = far ? 0.4 : 0.45, bone = [], chitin = far ? bone : [], glow = [];
-    // the stem, bowed over the pane's head, and the keel along the floor: one line of vertebrae
-    if (far) {
-      bone.push(sweep(STEM, (t) => 0.13 - 0.075 * t, { radial: 5, segs: 5, q: 1 }), sweep(KEEL, 0.075, { radial: 4, segs: 3, q: 1 }));
-    } else {
-      bone.push(vertebralArch(STEM, { q: 0.4, pitch: 0.34, scale: (t) => 1.3 - 0.75 * t, vert: { r: 0.09, h: 0.15, proc: 0.13, trans: 0.09 }, back: [0, 0, -1] }));
-      chitin.push(sweep(STEM, (t) => 0.1 - 0.05 * t, { radial: 7, segs: 6, q: 1 }));
-      bone.push(vertebralArch(KEEL, { q: 0.36, pitch: 0.42, scale: (t) => 0.85 - 0.15 * t, vert: { r: 0.08, h: 0.17, proc: 0.08, trans: 0.08 }, back: [0, 1, 0] }));
-      chitin.push(sweep(KEEL, 0.05, { radial: 5, nseg: 9, q: 1 }));                                        // (the cord both are strung on)
-      bone.push(rootFlare([0, 0, -1.78], [0, 1, 0], 0.13, { q: 0.75, nv: 6, seg: 14, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
+    const far = q < 1, Q = far ? 0.4 : 0.6, bone = [], chitin = [], sinew = far ? chitin : [], glow = [];
+    // THE SPINE. Bare vertebrae strung on a dark cord: up behind the slab and over its head; along the floor; up behind her back
+    if (far) bone.push(sweep(STEM, (t) => 0.12 - 0.06 * t, { radial: 5, segs: 5, q: 1 }), sweep(KEEL.concat(BACK.slice(1)), (t) => 0.08 - 0.02 * t, { radial: 4, segs: 3, q: 1 }));
+    else {
+      bone.push(vertebralArch([[0, 0.34, -1.89]].concat(STEM.slice(1)), { q: 0.3, pitch: 0.425, scale: (t) => 1.35 - 0.65 * t, vert: { r: 0.09, h: 0.2, proc: 0.145, trans: 0.1 }, back: [0, 0, -1] }),
+        vertebralArch(KEEL, { q: 0.3, pitch: 0.42, scale: (t) => 0.9 - 0.62 * Math.exp(-(((t - 0.72) / 0.14) ** 2)), vert: { r: 0.075, h: 0.19, proc: 0.07, trans: 0.08 }, back: [0, 1, 0.2] }),
+        vertebralArch(BACK, { q: 0.3, pitch: 0.235, scale: (t) => 1.05 - 0.35 * t, vert: { r: 0.07, h: 0.14, proc: 0.12, trans: 0.08 }, back: [0, -0.4, 1] }),
+        rootFlare([0, 0, -1.76], [0, 1, 0], 0.13, { q: 0.75, nv: 6, seg: 14, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
+      chitin.push(sweep(STEM, (t) => 0.085 - 0.04 * t, { radial: 6, segs: 4, q: 1 }), sweep(KEEL.concat(BACK.slice(1)), 0.036, { radial: 5, nseg: 14, q: 1 }));
+      // the stem's armour: keeled plates laid one over the next up its lower back, no two the same breadth
+      for (let i = 0; i < 6; i++) { const y = 0.42 + i * 0.27, z = -2.05 - 0.05 * Math.sin(y * 1.6), w = 0.23 - 0.018 * i + 0.02 * (i % 2);
+        chitin.push(ribBand([[-w, y - 0.07, z + 0.15], [-w * 0.62, y + 0.01, z + 0.02], [0, y + 0.05, z - 0.045], [w * 0.62, y + 0.01, z + 0.02], [w, y - 0.07, z + 0.15]], 0.1, { q: 0.7, segs: 10, k: 0.13, keel: 0.7, twist: 0, up: [0, 1, 0], keelSide: 1, width: (t) => 0.12 + 0.88 * Math.pow(Math.sin(Math.PI * t), 0.7) })); }
     }
-    // the ribs that hold the pane: from the stem out and round to its edge, each tip a finger over the rim
+    // the stem's end: a knot, and three fingers that close over the slab's head
+    const crown = STEM[5]; bone.push(boneKnot([crown[0], crown[1] + 0.01, crown[2]], 0.085, { q: far ? 0.3 : 0.5, seed: 17, sx: 1.25 }));
+    for (const [x, w, v] of [[-0.24, 0.036, 0.95], [0.03, 0.044, 0.9], [0.27, 0.034, 0.97]]) bone.push(ribBand([[x * 0.25, crown[1], crown[2]], [x * 0.7, crown[1] + 0.09 - Math.abs(x) * 0.2, crown[2] + 0.1], inSlab(x, 1.17, 0.06), inSlab(x * 1.04, v, 0.045)], w, { q: Q, segs: 14, tip: 0.12, keel: 0.4, up: [1, 0, 0] }));
+    // the ribs that hold the slab: from the stem out and round to its edge, each tip a finger over the rim
     for (let i = 0; i < 4; i++) for (const s of SIDE) {
-      const v = [-0.78, -0.26, 0.3, 0.84][i], ey = v * SH / 1.1, wx = SW * (1 - 0.1 * v) * (s < 0 ? 1 : 0.985);
-      const root = [s * 0.05, [0.62, 1.18, 1.74, 2.3][i], [-1.95, -1.99, -2.02, -1.99][i]], a = inSlab(s * (wx + 0.05), ey + 0.05, -0.12), b = inSlab(s * (wx + 0.055), ey, 0.01), c = inSlab(s * (wx - 0.09), ey - 0.05, 0.06);
-      bone.push(ribBand([root, [s * wx * 0.62, (root[1] + a[1]) / 2 + 0.05, Math.min(root[2], a[2]) - 0.07], a, b, c], 0.046 - 0.004 * i, { q: Q, segs: far ? 5 : 11, tip: 0.35, keelSide: s, up: [0, 1, 0], aK: i }));
-      if (!far) { chitin.push(boneKnot(root, 0.075, { q: 0.4, seed: 20 + i * 2 + s }), ...(i % 3 ? [] : [tendonWrap([a, b, c], 0.05, 0.6, 0.036, { q: 0.4, turns: 1.6, a0: i })])); }
+      const v = [-0.78, -0.26, 0.26, 0.62][i], ey = v * SH / 1.1, wx = SW * (1 - 0.1 * v) * (s < 0 ? 1 : 0.985);
+      const root = [s * 0.05, [0.62, 1.18, 1.74, 2.2][i], [-1.95, -1.99, -2.02, -2.0][i]], a = inSlab(s * (wx + 0.05), ey + 0.05, -0.12), b = inSlab(s * (wx + 0.055), ey, 0.01), c = inSlab(s * (wx - 0.09), ey - 0.05, 0.06);
+      bone.push(ribBand([root, [s * wx * 0.62, (root[1] + a[1]) / 2 + 0.05, Math.min(root[2], a[2]) - 0.07], a, b, c], 0.046 - 0.004 * i, { q: Q, segs: far ? 5 : 9, tip: 0.25, keelSide: s, up: [0, 1, 0], aK: i }));
+      if (!far) { chitin.push(boneKnot(root, 0.075, { q: 0.22, seed: 20 + i * 2 + s })); if (i === 2 && s > 0) sinew.push(tendonWrap([a, b, c], 0.05, 0.6, 0.036, { q: 0.4, turns: 1.6, a0: i })); }
     }
-    // the rim: a dark lip grown round the pane, knuckled at its foot
+    // the rim: a dark lip grown round the slab, thin at its head, knuckled at its foot
     const rim = []; for (let i = 0; i < 40; i++) { const [x, y] = edge(i / 40 * TAU); rim.push(inSlab(x, y)); }
-    chitin.push(sweep(rim, (t) => 0.03 + 0.012 * Math.sin(t * TAU * 7) ** 2, { closed: true, radial: far ? 4 : 6, nseg: far ? 28 : 50, q: 1 }));
-    // the bowed tip looks down on the pane: a little hood of bands
-    if (!far) chitin.push(carapace([[0, 2.46, -1.97], [0, 2.76, -1.8], [0, 2.89, -1.56], [0, 2.84, -1.32], [0, 2.7, -1.2]], (t) => 0.15 - 0.1 * t, { q: 0.4, n: 6 }));
-    // the pane's feet: two bones to the keel; the tray the finished slates drop into, at her right
-    for (const s of SIDE) bone.push(longBone([s * 0.05, 0.12, -1.5], inSlab(s * 0.45, -SH + 0.02), { q: LB, r: 0.032, knobs: 1, seed: 9 + s }));
-    const tray = sweep([[0.36, 0.42, -1.24], [0.56, 0.38, -1.16], [0.76, 0.44, -1.24]], (t) => 0.05 + 0.04 * Math.sin(Math.PI * t), { q: Q, radial: 8, segs: 12, cap: true, profile: (a) => [Math.cos(a) * 1.3, Math.sin(a) * 0.35] });
-    chitin.push(tray); if (!far) bone.push(ribBand([[0.1, 0.12, -1.3], [0.4, 0.2, -1.2], [0.56, 0.36, -1.18]], 0.026, { q: 0.6 }));
-    // the chair: the library's couch (its heights are the poses'), its back high and leaned with her, the spine running up it
-    const chair = seatGeo('couch', { q: far ? 0.3 : 0.42, tall: 0.9, arm: [0.8, 0.33] }), hz = chair.hinge, lay = (g) => g.rotateX(RC).translate(hz[0], hz[1], hz[2] + 0.1);
-    bone.push(chair.frame.translate(0, 0, 0.1), lay(chair.back)); chitin.push(chair.pad.translate(0, 0, 0.1), lay(chair.backPad));
-    // the seat's skirt: a dark lip grown round the cushion's tray (and round the anchor's own slab), standing on the keel
-    const lip = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, c = Math.cos(a), sn = Math.sin(a); lip.push([Math.sign(c) * Math.pow(Math.abs(c), 0.45) * 0.455, 0.45, Math.sign(sn) * Math.pow(Math.abs(sn), 0.45) * 0.455 + 0.01]); }
-    chitin.push(sweep(lip, (t) => 0.075 + 0.012 * Math.sin(t * TAU * 9), { closed: true, radial: far ? 4 : 6, nseg: far ? 12 : 32, q: 1, up: [0, 1, 0], profile: (a) => [Math.cos(a) * 0.9, Math.sin(a) * 0.55] }));
-    if (!far) bone.push(boneKnot([0, 0.22, 0.02], 0.15, { q: 0.4, seed: 12 }), ...SIDE.map((sd) => longBone([sd * 0.06, 0.16, 0.05], [sd * 0.34, 0.4, 0.05], { q: 0.45, r: 0.03, knobs: 1, seed: 14 + sd })));
-    // the horns: out of the chair's back beside her head, their tips turned in; the whiskers root there
+    chitin.push(sweep(rim, (t) => 0.026 + 0.022 * Math.max(0, -Math.sin(t * TAU)) + 0.008 * Math.sin(t * TAU * 7) ** 2, { closed: true, radial: far ? 4 : 6, nseg: far ? 24 : 34, q: 1 }));
+    // the slab's feet: two bones to the keel; the tray the finished slates drop into, at her right
+    for (const s of SIDE) bone.push(longBone([s * 0.05, 0.12, -1.5], inSlab(s * 0.45, -SH + 0.02), { q: far ? 0.3 : 0.45, r: 0.032, knobs: 1, seed: 9 + s }));
+    chitin.push(sweep([[0.36, 0.42, -1.24], [0.56, 0.38, -1.16], [0.76, 0.44, -1.24]], (t) => 0.05 + 0.04 * Math.sin(Math.PI * t), { q: Q, radial: 8, segs: 12, cap: true, profile: (a) => [Math.cos(a) * 1.3, Math.sin(a) * 0.35] }));
+    if (!far) bone.push(ribBand([[0.05, 0.1, -1.3], [0.4, 0.2, -1.2], [0.56, 0.36, -1.18]], 0.026, { q: 0.6 }));
+    // the finds in the slab
+    if (!far) for (let i = 0; i < 3; i++) { const f = find(i, 0.2); chitin.push(...f.bed.map(inPane)); bone.push(...f.bone.map(inPane)); }
+
+    // HER PLACE, grown up out of the floor's spine: a stalk under the seat on four roots; the seat a pan of hide in three ribs
+    // (all of it stands within the fall of a long skirt: its cloth hangs behind the seat, z 0.2 at the hide and 0.1 at the floor, and the spine goes under the hem)
+    chitin.push(rootFlare([0, 0, -0.17], [0, 1, 0], 0.074, { q: far ? 0.4 : 0.7, nv: 6, seg: 12, seed: 14, roots: 4, spread: 2.1, h: 0.26 }), carapace([[0, 0.1, -0.17], [0, 0.3, -0.1], [0, 0.465, 0.05]], (t) => 0.082 + 0.035 * t * t, { n: far ? 2 : 5, keel: 0.25, q: far ? 0.3 : 0.45 }));
+    // (where the spine turns up behind her it grips the floor)
+    if (!far) for (const s of SIDE) bone.push(ribBand([[s * 0.02, 0.17, 0.5], [s * 0.12, 0.2, 0.56], [s * 0.24, 0.12, 0.6], [s * 0.3, 0, 0.57]], 0.034, { q: 0.6, segs: 14, tip: 0.12, keel: 0.4, up: [0, 0, 1] }), ribBand([[s * 0.02, 0.2, 0.54], [s * 0.08, 0.24, 0.66], [s * 0.14, 0.12, 0.8], [s * 0.15, 0, 0.84]], 0.028, { q: 0.5, segs: 14, tip: 0.12, keel: 0.4, up: [1, 0, 0] }));
+    sinew.push(pad([0, SEAT[1] - 0.026, 0.06], [0.215, 0.034, 0.12], 0, far ? 0.4 : 0.8));
+    for (const [z, w, d] of far ? [[0.06, 0.22, 0.06]] : [[-0.035, 0.2, 0.04], [0.05, 0.228, 0.06], [0.135, 0.205, 0.045]]) bone.push(ribBand([[-w, SEAT[1] - 0.012, z], [-w * 0.72, SEAT[1] - 0.055, z + 0.01], [0, SEAT[1] - 0.06 - d, z + 0.02], [w * 0.72, SEAT[1] - 0.055, z + 0.01], [w, SEAT[1] - 0.012, z]], 0.028, { q: far ? 0.4 : 0.75, segs: 16, tip: 0.5, head: 0.9, up: [0, 0, 1], twist: 0 }));
+    // her back: ribs of the same spine come round and carry a pad to the height of her shoulder blades, no farther (her hair and her head are free above it)
+    const back = (y) => SEAT[2] + 0.145 + Math.tan(RECLINE) * (y - SEAT[1] - 0.05), at = (y) => { let i = 0; while (i < BACK.length - 2 && BACK[i + 1][1] < y) i++; const a = BACK[i], b = BACK[i + 1], u = (y - a[1]) / (b[1] - a[1]); return a[2] + (b[2] - a[2]) * u; };
+    sinew.push(pad([0, 0.8, back(0.8) + 0.1], [0.15, 0.1, 0.026], RECLINE + 0.04, far ? 0.4 : 0.8));
+    for (const [y, w] of far ? [[0.78, 0.18]] : [[0.7, 0.17], [0.79, 0.19], [0.88, 0.16]]) for (const s of SIDE) bone.push(ribBand([[0, y + 0.02, at(y) - 0.02], [s * w * 0.8, y + 0.03, at(y) - 0.03], [s * w * 1.12, y + 0.01, back(y) + 0.15], [s * w * 0.75, y - 0.02, back(y) + 0.09]], 0.024, { q: far ? 0.4 : 0.6, segs: 16, tip: 0.3, up: [0, 1, 0] }));
+    // the rests: two ribs from the small of that spine, out round her elbows and forward; the hide on them lies under her forearms
     for (const s of SIDE) {
-      const path = [[s * 0.2, 0.92, 0.72], [s * 0.4, 1.12, 0.76], [s * 0.47, 1.4, 0.58], [s * HORN[0], HORN[1], HORN[2]]];
-      bone.push(sweep(path, (t) => 0.034 - 0.02 * t, { q: Q, radial: 7, segs: 14, cap: true, knot: 0.25 }));
-      if (!far) { chitin.push(boneKnot([s * HORN[0], HORN[1], HORN[2]], 0.026, { q: 0.4, seed: 40 + s }), tendonWrap(path, 0.02, 0.22, 0.034, { q: 0.4, turns: 2.4 }));
-        // the soft cuffs on the rests: a padded band over each wrist, its ends grown into the rest
-        const cx = s * 0.33, cz = 0.17; chitin.push(sweep([[cx - 0.075, 0.8, cz], [cx - 0.085, 0.89, cz], [cx, 0.95, cz], [cx + 0.085, 0.89, cz], [cx + 0.075, 0.8, cz]], 0.036, { q: 0.7, radial: 8, segs: 40, cap: true, profile: (a) => [Math.cos(a) * 0.4, Math.sin(a)], up: [0, 0, 1] })); }
+      bone.push(ribBand([[s * 0.02, 0.6, 0.74], [s * 0.3, 0.62, 0.8], [s * 0.56, 0.7, 0.62], [s * 0.585, RESTY - 0.05, 0.3], [s * 0.54, RESTY - 0.05, 0.02], [s * 0.49, RESTY - 0.085, -0.17], [s * 0.475, RESTY - 0.16, -0.23]], 0.042, { q: Q, segs: 13, tip: 0.3, keelSide: s, up: [0, 1, 0] }));
+      sinew.push(pad([s * (RESTX + 0.014), RESTY - 0.028, 0.01], [0.08, 0.024, 0.155], 0, far ? 0.4 : 0.8, -s * 0.12));
+      if (far) continue;
+      for (const [z, x] of [[-0.06, 0.52], [0.1, 0.57]]) bone.push(ribBand([[s * x, RESTY - 0.055, z], [s * (x - 0.07), RESTY - 0.075, z], [s * (x - 0.17), RESTY - 0.058, z]], 0.017, { q: 0.5, tip: 0.3, up: [0, 0, 1] }));
+      // a soft clasp over each forearm: three flat fingers of hide grown out of the rest's outer rib, over the top, their tips resting inside (open there: nothing stands between her arm and her side)
+      for (const [z, u] of [[0.085, 0.94], [0.13, 1], [0.175, 0.96]]) sinew.push(ribBand([[s * 0.57, RESTY - 0.06, z], [s * 0.6, RESTY + 0.1, z], [s * 0.545, RESTY + 0.24 * u, z], [s * 0.42, RESTY + 0.292 * u, z], [s * 0.325, RESTY + 0.27 * u, z]], 0.021, { q: 0.6, segs: 14, k: 0.4, keel: 0.3, tip: 0.5, head: 1.1, twist: 0, up: [0, 0, 1], keelSide: s }));
+    }
+    // her feet: two ribs across, square to her shins, on two arms from the stalk
+    const c5 = 0.588, s8 = 0.809, fy = SEAT[1] + FOOT.y, fz = SEAT[2] + FOOT.z;
+    for (const [u, w] of far ? [[0, 0.17]] : [[-0.07, 0.13], [0.038, 0.09]]) { const y = fy + u * c5 - 0.034 * s8, z = fz - u * s8 - 0.034 * c5; bone.push(ribBand([[-w, y + 0.006, z + 0.006], [-w * 0.5, y, z], [0, y - 0.004, z - 0.004], [w * 0.5, y, z], [w, y + 0.006, z + 0.006]], 0.018, { q: far ? 0.4 : 0.7, segs: 16, up: [0, s8, c5], tip: 0.6, head: 0.9, twist: 0 })); }
+    for (const s of SIDE) chitin.push(sweep([[s * 0.03, 0.12, -0.06], [s * 0.09, 0.14, -0.2], [s * 0.11, 0.27, fz + 0.02], [s * 0.08, fy - 0.08, fz + 0.03], [s * 0.08, fy - 0.045, fz + 0.012]], (t) => 0.04 - 0.02 * t, { radial: far ? 4 : 5, segs: far ? 5 : 8, cap: true, q: 1, knot: 0.15 }));
+    // the head's end of the spine forks: a knot, a crescent of hide well behind her hair, and the two horns that reach round to her temples
+    const K = BACK[4]; bone.push(boneKnot([0, K[1] + 0.02, K[2]], 0.075, { q: far ? 0.3 : 0.45, seed: 23, sx: 1.3 }));
+    if (!far) { sinew.push(ribBand([[-0.27, 1.2, 1.1], [-0.16, 1.21, 1.13], [0, 1.2, 1.14], [0.16, 1.21, 1.13], [0.27, 1.2, 1.1]], 0.075, { q: 0.7, k: 0.22, keel: 0, twist: 0, segs: 14, up: [0, 0.86, 0.5], width: (t) => 0.3 + 0.7 * Math.sin(Math.PI * t) }));
+      for (const s of SIDE) bone.push(ribBand([[0, 1.24, 1.16], [s * 0.18, 1.25, 1.18], [s * 0.3, 1.21, 1.08]], 0.026, { q: 0.5, tip: 0.3, up: [0, 1, 0] })); }
+    for (const s of SIDE) {
+      const path = [[s * 0.03, K[1], K[2]], [s * 0.3, K[1] + 0.12, K[2] + 0.02], [s * 0.53, K[1] + 0.21, 0.9], [s * 0.53, HORN[1] + 0.06, 0.52], [s * HORN[0], HORN[1], HORN[2]]];
+      bone.push(sweep(path, (t) => 0.044 - 0.03 * t, { q: Q, radial: 7, segs: 11, cap: true, knot: 0.25 }));
+      if (!far) { chitin.push(boneKnot([s * HORN[0], HORN[1], HORN[2]], 0.026, { q: 0.4, seed: 40 + s })); sinew.push(tendonWrap(path, 0.03, 0.2, 0.042, { q: 0.3, turns: 2 }));
+        for (let i = 0; i < 2; i++) { const z = 0.94 - i * 0.26; bone.push(ribBand([[s * 0.525, 1.585, z], [s * 0.6, 1.66, z + 0.04], [s * 0.62, 1.73, z + 0.12]], 0.02, { q: 0.4, tip: 0.05, up: [0, 0, 1] })); } }
     }
     // the shelf: a bone out of the keel, a dished plate with a low back
-    bone.push(longBone([0.04, 0.1, -0.5], [0.62, 0.42, -0.5], { q: LB, r: 0.034, seed: 3 }), longBone([0.62, 0.42, -0.5], [SHELF[0], SHELF[1] - 0.04, SHELF[2]], { q: LB, r: 0.03, seed: 4, knobs: 1 }));
-    if (!far) bone.push(boneKnot([0.62, 0.42, -0.5], 0.052, { q: 0.6, seed: 6 }));
+    bone.push(longBone([0.04, 0.1, -0.5], [0.62, 0.42, -0.5], { q: far ? 0.3 : 0.45, r: 0.034, seed: 3 }), longBone([0.62, 0.42, -0.5], [SHELF[0], SHELF[1] - 0.04, SHELF[2]], { q: far ? 0.3 : 0.45, r: 0.03, seed: 4, knobs: 1 }));
+    if (!far) bone.push(boneKnot([0.62, 0.42, -0.5], 0.052, { q: 0.45, seed: 6 }));
     chitin.push(sweep([[SHELF[0], SHELF[1], SHELF[2] - 0.3], [SHELF[0], SHELF[1] - 0.012, SHELF[2]], [SHELF[0], SHELF[1], SHELF[2] + 0.3]], (t) => 0.15 + 0.03 * Math.sin(Math.PI * t), { q: Q, radial: 10, segs: 10, cap: true, up: [0, 1, 0], profile: (a) => [0.16 * Math.sin(a), Math.cos(a)] }));
-    if (!far) for (let i = 0; i < 5; i++) { const z = SHELF[2] - 0.26 + i * 0.13; bone.push(ribBand([[SHELF[0] + 0.05, SHELF[1], z], [SHELF[0] + 0.16, SHELF[1] + 0.08, z], [SHELF[0] + 0.14, SHELF[1] + 0.24, z]], 0.02, { q: 0.45, up: [0, 0, 1] })); }
-    // the nerve hose: from the bladder on the stem down round the pane's foot to the keel (what feeds the slab)
-    if (!far) {
-      const hose = conduit([[-0.14, 1.36, -2.02], [-0.36, 0.9, -1.96], [-0.4, 0.42, -1.72], [-0.22, 0.16, -1.36], [-0.06, 0.11, -1.0]], 0.034, { q: 0.36, collarEvery: 0.7, flare: [0.6, 0.8], seed: 3 });
-      chitin.push(hose.sheath); bone.push(hose.collars);
-      // seams of light: up the stem's flanks to the pane, along the keel to her chair
-      for (const s of SIDE) {
-        glow.push(sweep(STEM.slice(1, 6).map((p) => [s * 0.09, p[1], p[2] + 0.05]), 0.006, { radial: 3, segs: 8, q: 1 }));
-        glow.push(sweep(KEEL.slice(1, 5).map((p) => [s * 0.085, p[1] - 0.02, p[2]]), 0.005, { radial: 3, segs: 6, q: 1 }));
-        glow.push(sweep([[s * 0.4, 1.12, 0.725], [s * 0.455, 1.4, 0.555], [s * HORN[0], HORN[1] + 0.012, HORN[2] - 0.005]], 0.004, { radial: 3, segs: 9, q: 1 }));
-      }
-    }
-    return { base: far ? { bone } : { bone, chitin, glow } };
+    if (!far) for (let i = 0; i < 5; i++) { const z = SHELF[2] - 0.26 + i * 0.13; bone.push(ribBand([[SHELF[0] + 0.05, SHELF[1], z], [SHELF[0] + 0.16, SHELF[1] + 0.08, z], [SHELF[0] + 0.14, SHELF[1] + 0.24, z]], 0.02, { q: 0.4, segs: 8, up: [0, 0, 1] })); }
+    // the seams: light in the joints of the spine, from the stem's root along the floor to the horns (it goes out when the slab is not fed)
+    if (!far) for (const s of SIDE) glow.push(sweep(STEM.slice(1, 5).map((p) => [s * 0.088, p[1], p[2] + 0.03]), 0.006, { radial: 3, segs: 4, q: 1 }), sweep(KEEL.slice(1).map((p) => [s * 0.07, p[1] + 0.012, p[2]]), 0.005, { radial: 3, segs: 4, q: 1 }),
+      sweep([[s * 0.3, K[1] + 0.155, K[2] + 0.02], [s * 0.545, K[1] + 0.245, 0.9], [s * 0.55, HORN[1] + 0.085, 0.52], [s * HORN[0], HORN[1] + 0.014, HORN[2] - 0.005]], 0.004, { radial: 3, segs: 6, q: 1 }));
+    return { base: far ? { bone, chitin } : { bone, chitin, sinew, glow } };
   },
 
   build(D, dev, v) {
@@ -336,77 +452,49 @@ const KIND = {
     shapes(S.g);
     v.slab = new THREE.Group(); v.slab.position.set(SLAB[0], SLAB[1], SLAB[2]); v.slab.rotation.x = TILT; v.grp.add(v.slab);
     const slabNear = D._nearGroup(v, v.slab);
-    // the pane: pale clouded resin, lit from within by what is drawn on it
-    v.paneDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.3, 0.34, 0.31), uAlpha: 0.72, uVeinC: rawCol(0.16, 0.2, 0.17), uVein: 0.45, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 13 });
+    // the Looks: the seams' hue and the slab's light, each the machine's own until the player's cfg names another
+    v.hue = rawCol(1, 1, 1); setHex(v.hue, HUE); v.light = rawCol(1, 1, 1); setHex(v.light, SLATE); v.cfgWas = null;
+    v.gdv.uColor = v.hue; v.gdv.uI = 0;
+    // the slab: pale clouded resin, nearly stone, lit from within by what is drawn on it
+    v.paneDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.62, 0.66, 0.6), uAlpha: 1.6, uVeinC: rawCol(0.34, 0.4, 0.36), uVein: 0.3, uInnerC: v.light, uInner: 0, uSeed: dev.seed % 13 });
     const pane = D._mesh(S.g.meyePane, S.m.membF, v.paneDv, v.slab);
     pane.renderOrder = 8; D._farGeo(v, pane, S.g.meyePaneFar);
-    // the drawing on it
+    // the drawing: cut into the stone (a dark groove), and the light that stands in the cut (the same strokes, a hair above it)
     v.draw = drawing(); D._own && D._own.push(v.draw.geo);
-    v.lineDv = { uColor: dev.u.uGlowC.clone(), uI: 0 }; v.cfgWas = null;                       // (the Looks' slate glow; else the machine's own)
-    v.lines = D._mesh(v.draw.geo, S.m.glow, v.lineDv, v.slab); v.lines.renderOrder = 11; v.lines.position.z = 0.036;
-    // the three pieces in the resin, each with its own light (the lock's order is read off them)
-    v.fragDv = { uColor: v.lineDv.uColor, uI: 1 };
-    v.frags = D._inst(S.g.meyeFrag, S.m.glow, v.fragDv, 3, slabNear, true); v.frags.renderOrder = 10;
-    const m4 = new THREE.Matrix4(), e = new THREE.Euler(), qn = new THREE.Quaternion(), one = new THREE.Vector3();
-    for (let i = 0; i < 3; i++) v.frags.setMatrixAt(i, m4.compose(new THREE.Vector3(FRAG_AT[i][0], FRAG_AT[i][1], 0.03), qn.setFromEuler(e.set(0, 0, i * 2.1 + dev.seed % 6)), one.setScalar([1.15, 1, 1.3][i])));
-    v.frags.instanceMatrix.needsUpdate = true;
-    v.fk = [0.01, 0.01, 0.01];
-    // the bladder on the stem: it fills and gives as long as the slab is fed
-    v.sacDv = { uLL: dev.u.uLL, uPh: 0, uAmp: 0.001, uK: 1.5 };
-    v.sac = D._mesh(S.g.meyeSac, S.m.mv('flesh', 'BREATHE'), v.sacDv, near); v.sac.position.set(-0.13, 1.5, -2.03);
+    v.lineDv = { uLL: dev.u.uLL, uColor: v.light, uI: 0 };
+    v.lines = D._inst(v.draw.geo, S.m.cryst, v.lineDv, 2, v.slab, true); v.lines.renderOrder = 11; v.lines.position.z = 0.036;
+    const m4 = new THREE.Matrix4();
+    v.lines.setMatrixAt(0, m4.makeTranslation(0.0055, -0.006, 0)); v.lines.setMatrixAt(1, m4.makeTranslation(0, 0, 0.004)); v.lines.instanceMatrix.needsUpdate = true;
+    v.lines.instanceColor.array.set([0.02, 0.035, 0.03, 0.08, 0.09, 0.09]); v.lines.instanceColor.needsUpdate = true;
+    // a glyph in each find's bed, the panel's own three: the lock's order is read off them
+    v.signDv = { uColor: v.light, uI: 0 };
+    v.signs = D._inst(S.g.meyeSign, S.m.glyph, v.signDv, 3, slabNear, true); v.signs.renderOrder = 12;
+    const tok = findGlyphs();
+    for (let i = 0; i < 3; i++) { v.signs.setMatrixAt(i, m4.makeTranslation(FRAG_AT[i][0] + (FRAG_AT[i][0] < 0 ? 0.065 : -0.065), FRAG_AT[i][1], 0.052)); v.signs.instanceColor.array[i * 3] = tok[i] / 255; v.signs.instanceColor.array[i * 3 + 1] = 0.4; }
+    v.signs.instanceMatrix.needsUpdate = true;
     // the shelf's tools
-    v.rack = toolRack([0, 1, 2, 3, 4, 5].map((i) => S.g['meyeTool' + i])); D._own && D._own.push(v.rack.geo);
+    v.rack = toolRack(); D._own && D._own.push(v.rack.geo);
     v.toolMesh = D._mesh(v.rack.geo, S.m.metal, dev.u, near);
-    // the whiskers: two fans of threads from the horns to her temples, and a long filament from each horn to the pane, its tip
+    // the whiskers: two fans of threads from the horns to her temples, and a long filament from each horn to the slab, its tip
     // where the line is being drawn (world space, near only)
-    v.wh = D._flex(FAN * 2 + PENS, 8, 3, S.m.cart, dev.u, v.att);
+    v.wh = D._flex(FAN * 2 + PENS, 6, 3, S.m.cart, dev.u, v.att);
     v.pt = []; for (let i = 0; i < 7; i++) v.pt.push(new THREE.Vector3());
     v.horn = SIDE.map((s) => new THREE.Vector3(s * HORN[0], HORN[1], HORN[2]));
     v.pen = [new THREE.Vector3(-0.2, -0.7, 0.05), new THREE.Vector3(0.2, -0.7, 0.05)];
-    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, rest: 0.001, k: 0.001, fadeK: 1, lines: 0, first: 1 };
-    v.up = new THREE.Vector3(0, 1, 0);
-    v.smearWas = 0;
+    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, rest: 0.001, k: 0.001, lk: 0.051, fadeK: 1.0011, on: 1, lines: 0, want: 0.001 };
+    v.smear = 0; v.kind = 0; v.order = [-1, -1, -1]; v.stWas = null;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, sm = dev.sm, s = v.s, dt = f.dt, e = f.occ[0], h = e && e.hold ? e.hold : null;
-    const run = st.on !== false && st.on !== 0, rest = c01(st.rest === true ? 1 : st.rest);
-    sm.on += ((run ? 1 : 0) - sm.on) * (1 - Math.exp(-dt * 1.4));
-    if (v.cfgWas !== dev.cfg) { v.cfgWas = dev.cfg; v.lineDv.uColor.copy(dev.u.uGlowC); if (dev.cfg && typeof dev.cfg.slate === 'string') setHex(v.lineDv.uColor, dev.cfg.slate); }
-    // 1. the drawing: the lines come as st.des rises; another machine or a smear: what was there runs and fades (2 s), then the new one
-    const des = c01(st.des), smear = st.smear ? 1 : 0, away = v.draw.n > 0 && (st.kind !== v.draw.kind || (smear && !v.smearWas) || des < s.des - 0.2);
-    if (away && s.fade > 0.999) s.fade = 0.998;
-    if (s.fade < 0.999) { s.fade -= dt * 0.5; if (s.fade <= 0) { s.fade = 1.001; s.des = 0.001; v.draw.n = 0; } }
-    v.smearWas = smear;
-    if (!v.draw.n) { v.draw.write(st.kind || 0); if (s.first) { s.des = des + 0.0001; s.first = 0; } }
-    const fade = s.fade < 0.999 ? s.fade : 1;
-    s.des += (des - s.des) * (fade < 1 ? 0 : 1 - Math.exp(-dt * 1.1));
-    const n = v.draw.n, shown = Math.floor(s.des * n + 0.5);
-    v.draw.geo.setDrawRange(0, (shown > n ? n : shown) * 6);
-    v.lines.position.y = -0.1 * (1 - fade); v.lines.scale.y = 1 - 0.08 * (1 - fade); v.lines.scale.x = 1 + 0.05 * (1 - fade);
-    // (drawn on the side of the pane the eye is on: seen from behind it shows through, mirrored)
-    const cx = f.cam.x - dev.ox, cz = f.cam.z - dev.oz, side = cx * dev.sin + cz * dev.cos < SLAB[2] ? -1 : 1;
-    v.lines.position.z = 0.036 * side;
-    // 2. the lights: all through glowStep, dimmed to 0.15 at rest
-    s.dim += ((1 - 0.85 * rest) * (0.12 + 0.88 * sm.on) - s.dim) * (1 - Math.exp(-dt * 1.5));
-    pulseStep(dev, 0.3, f);
-    const pw = 0.94 + 0.06 * Math.sin(dev.ph), k = s.dim * dev.glowK * pw;
-    v.lineDv.uI += glowStep(1.5 * k * fade * fade - v.lineDv.uI);
-    v.paneDv.uInner += glowStep((0.1 + 0.3 * s.des) * k - v.paneDv.uInner);
+    if (v.stWas !== dev.st) take(dev, v);
+    if (v.cfgWas !== dev.cfg) looks(dev, v);
+    drawn(v, f); lights(dev, v, f);
     if (!f.full) return;
-    // 3. the pieces: lit in the lock's order, one after another, then a pause (each at rest at 0.3)
-    const order = st.clue ? st.clue.frags : null, no = Array.isArray(order) ? order.length : 0;
-    s.clock = (s.clock + dt) % 5.4;
-    const at = Math.floor(s.clock / 0.9), lit = at < no && s.clock - at * 0.9 < 0.6 ? order[at] : -1, col = v.frags.instanceColor.array;
-    for (let i = 0; i < 3; i++) { v.fk[i] += glowStep((i === lit ? 1.25 : 0.3) * k - v.fk[i]); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v.fk[i]; }
-    v.frags.instanceColor.needsUpdate = true; v.frags.position.z = side < 0 ? -0.06 : 0;
-    // 4. the bladder, the shelf
-    v.sacDv.uPh = dev.ph; v.sacDv.uAmp += (0.018 * sm.on * dev.pwK * (1 - 0.6 * rest) - v.sacDv.uAmp) * (1 - Math.exp(-dt * 1.5));
-    if (v.rack.was !== st.tools) { v.rack.was = st.tools; v.rack.write(Array.isArray(st.tools) ? st.tools : NONE); }
-    s.lines = shown; s.fadeK = fade; s.rest = rest; s.k = k;
-    pens(D, dev, v, f, run); whiskers(D, dev, v, f);
+    signs(v, f);
+    pens(D, dev, v, f); whiskers(D, dev, v, f);
   },
 };
+const HEX7 = /^#[0-9a-f]{6}$/i;
 const NONE = [];
 export default KIND;
 
