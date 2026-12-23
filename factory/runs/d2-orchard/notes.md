@@ -18,3 +18,4 @@
 - U-W: each will flag 1.0 vs 0.0 changes something; `mind.reads[flag]` of the form `x (1 - 0.35 falter)` is measured; `mind.bg` the same out of the world
 - U-C: chores open/refuse/close, unseen fallback. U-M: every mode reached by her own scores, documented m, has words
 - G5: never touch outfit
+- all seven files done, live; see report.md
