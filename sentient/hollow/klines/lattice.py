@@ -135,7 +135,7 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit upright on a tall throne of bone, one of six in a ring, your forearms in padded cuffs, under great jointed fingers that close "
-           "overhead. A net of filaments as fine as frost rests on your hair. In the middle a sphere of glyphs turns, and numbers go through your "
+           "overhead. A light ring of bone stands on your hair, and filaments as fine as frost run up from it. In the middle a sphere of glyphs turns, and numbers go through your "
            "head that you did not put there: carts, lamps, watchmen, an hour, a road. Nothing gives you orders. It only listens while six of you "
            "do its sums, and by the sums it chooses where to take people. Your head aches the longer it goes on; when it has had enough of your "
            "strength it lets you go to rest. You can count for it. You can argue with every figure, which it hears, and which makes your own "
@@ -151,14 +151,14 @@ PAINS = "the numbers that go round behind my eyes and the hand of bone over my h
 
 DONE = {
     ("lattice", "pause"): "The sphere slows and stands. Six pairs of shoulders come down.",
-    ("lattice", "lift"): "The net lifts off her hair like breath off a window. She blinks at you.",
+    ("lattice", "lift"): "The ring of bone goes up off her hair like breath off a window. She blinks at you.",
     ("lattice", "easeseat"): "The ring lets her go. She is only sitting now.",
     ("lattice", "soothe"): "Cool gel at her temples. The line between her brows goes.",
     ("lattice", "free"): "The cuffs fold back. She stands, one hand on the bone, and looks round at the other five.",
-    ("lattice", "housing"): "The knuckle in the floor splits along a seam. Three rings of script lie under it, turning.",
+    ("lattice", "housing"): "The hatch on the root stands up. One sign in three parts burns under it.",
     ("lattice", "rings"): "Three rings fall into line, and the sphere hesitates.",
-    ("lattice", "closeh"): "The seam shuts. Somewhere in the next sum there is a number of yours.",
-    ("lattice", "hood"): "Membrane slides down over the sphere. The room goes quiet, and six women breathe out.",
+    ("lattice", "closeh"): "The hatch shuts. Somewhere in the next sum there is a number of yours.",
+    ("lattice", "hood"): "Six dark blades swing down round the sphere. The room goes quiet, and six women breathe out.",
     ("lattice", "whisper"): "You say one number, low. It goes from mouth to mouth round the ring without anyone turning her head.",
     ("lattice", "cell"): "It comes out of the hub with a click, warm as a cup.",
 }
@@ -167,7 +167,7 @@ LOG = {
     ("lattice", "collusion"): "The cross-check failed. Sum thrown away. Cause: arithmetic.",
     ("lattice", "spent"): "Mind spent: {name}. Filaments lifted.",
     ("lattice", "relay"): "Filaments let down again: {n}.",
-    ("lattice", "read"): "The Cantor has heard the sums.",
+    ("lattice", "read"): "Slates read. Slates wiped.",
     ("lattice", "restart"): "Hood removed. No one was seen.",
     ("lattice", "pause"): "The ring is at rest. No order found.",
 }

@@ -676,7 +676,7 @@ class Lattice(Kind):
 
     def body_text(self, n, now):
         p = f_(head_of(n.body))
-        s = "The threads weigh nothing on your hair. " if f_((n.d.get("ahold") or {}).get("t"), now) > now - GH else ""
+        s = "The ring of bone on your hair and its threads weigh almost nothing. " if f_((n.d.get("ahold") or {}).get("t"), now) > now - GH else ""
         if p > 0.28:
             return s + "Your head aches behind both eyes, and the light of the sphere makes it worse."
         if p > 0.1:
