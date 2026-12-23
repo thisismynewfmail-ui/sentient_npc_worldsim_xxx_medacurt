@@ -98,7 +98,7 @@ def _run(H, hive, dtc, now, eco):
         eco["gal_t"] = round(float(now), 1)
         from . import gallery as GAL
         _guard("the gallery", hive, GAL.stock, H, hive)
-    _guard("drift and escapes", hive, drift_and_escapes, H, hive, dtc, now, (summary or {}).get("out"))
+    _guard("drift and escapes", hive, drift_and_escapes, H, hive, dtc, now, (summary or {}).get("own"))
     return summary
 
 
@@ -118,47 +118,49 @@ def reach(H, hive, dtc):
     hive["reach"] = round(r + (want - r) * min(1.0, dtc / REACH_TAU), 4)
 
 
-def drift_and_escapes(H, hive, dtc, now, since=None):
+def drift_body(H, nid, hours):
+    """nid's body mends and forgets for `hours` game hours by itself (dev_cradle.drift) - in the world the fields her
+    live body has no part in, out of it the index's."""
+    from . import dev_cradle as DCR
+    mgr = H.s.npcs
+    n, sm = mgr.active.get(nid), mgr.index.get(nid)
+    if n is not None and isinstance(n.d.get("med"), dict):
+        DCR.drift(n.d["med"], hours, DCR.OUT_BODY)
+        try:
+            n.d["med"]["bone"] = round(n.body.bone_density(), 4)
+        except Exception:
+            pass
+        sm["med"] = dict(n.d["med"])
+    elif n is None and isinstance((sm or {}).get("med"), dict):
+        DCR.drift(sm["med"], hours)
+
+
+def drift_and_escapes(H, hive, dtc, now, own=None):
     """v1's step 8 (manager._hive_beat), for a v2 hive: a body outside the devices that move it themselves mends and
-    forgets (dev_cradle.drift); a captive loose far enough from her hive is free.  since: {nid: clock time} of the
-    women the settle let out of a device within the beat - her device worked her until then, so she drifts from then."""
+    forgets (drift_body); a captive loose far enough from her hive is free.  own: {nid: game hours} still due to the
+    women who changed places within the beat (the settle's "own": it gave them the drift up to the change) - anyone
+    else the whole beat's, or none in a kind that moves her body itself (Kind.med_drift)."""
     from . import devices as D
     mgr = H.s.npcs
     beat_h = dtc / GAME_HOUR
-    since = since if isinstance(since, dict) else {}
-    try:
-        from . import dev_cradle as DCR
-    except Exception:
-        DCR = None
+    own = own if isinstance(own, dict) else {}
     for nid in list(hive.get("captives") or ()):
         sm = mgr.index.get(nid)
         if sm is None or not sm.get("alive"):
             hive["captives"].remove(nid)
             continue
-        hours = beat_h
-        if nid in since:
-            try:
-                hours = max(0.0, min(beat_h, (float(now) - float(since[nid])) / GAME_HOUR))
-            except (TypeError, ValueError):
-                hours = beat_h
-        if DCR is not None and hours > 0:
-            try:
+        hours = own.get(nid)
+        try:
+            if hours is None:
                 n = mgr.active.get(nid)
                 ah = (n.d.get("ahold") if n is not None else
                       (sm.get("taken") or {}).get("dev") and {"dev": (sm.get("taken") or {})["dev"]})
                 k = D.KINDS.get(((H.devices.get(ah.get("dev"))[1] or {}).get("kind")) if ah else None)
-                if not (k is not None and getattr(k, "med_drift", False)):
-                    if n is not None and isinstance(n.d.get("med"), dict):
-                        DCR.drift(n.d["med"], hours, DCR.OUT_BODY)
-                        try:
-                            n.d["med"]["bone"] = round(n.body.bone_density(), 4)
-                        except Exception:
-                            pass
-                        sm["med"] = dict(n.d["med"])
-                    elif n is None and isinstance(sm.get("med"), dict):
-                        DCR.drift(sm["med"], hours)
-            except Exception:
-                errors.report("the Hollow (v2 beat): a captive mending", who=nid)
+                hours = 0.0 if k is not None and getattr(k, "med_drift", False) else beat_h
+            if hours > 0:
+                drift_body(H, nid, min(beat_h, hours))
+        except Exception:
+            errors.report("the Hollow (v2 beat): a captive mending", who=nid)
         tk = sm.get("taken") or {}
         if tk.get("stage") == "loose":
             pos = sm.get("pos")
