@@ -1,0 +1,13 @@
+START devices 2026-12-19T11:50:14+00:00
+wp27-v node rc=0 68s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27-v/logs/115014_29852_node.log
+END devices rc=0 2026-12-19T11:51:22+00:00
+START people 2026-12-19T11:51:22+00:00
+wp27-v node rc=0 155s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27-v/logs/115122_30426_node.log
+END people rc=0 2026-12-19T11:53:57+00:00
+START ui 2026-12-19T11:53:57+00:00
+wp27-v node rc=0 82s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27-v/logs/115357_31601_node.log
+END ui rc=0 2026-12-19T11:55:19+00:00
+START tour 2026-12-19T11:55:19+00:00
+wp27-v node rc=0 1495s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27-v/logs/115519_32201_node.log
+END tour rc=0 2026-12-19T12:20:14+00:00
+ALLDONE 2026-12-19T12:20:14+00:00

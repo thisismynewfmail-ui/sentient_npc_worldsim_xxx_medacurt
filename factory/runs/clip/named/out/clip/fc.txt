@@ -1,0 +1,1 @@
+clip test_hollow_factory_client rc=1 87s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/235217_4467_test_hollow_factory_client.log

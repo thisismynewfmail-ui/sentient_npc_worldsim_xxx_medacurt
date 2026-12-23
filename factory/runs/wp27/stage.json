@@ -1,16 +1,17 @@
 {
  "launch": {
   "script": "fp_packages.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp27",
    "title": "WP-27 Visual tooling v2 (CLIENT, I-D)",
-   "notes": true
+   "notes": true,
+   "extra": "FIRST STEP after reading the resume note: merge the newest factory-next into fp/wp27 (git merge --no-edit factory-next, signed, never a rebase or force); it now holds the owner's main (arsenal, androids) and block numbers moved. Your base for owncheck and regressions is factory-next, not factory. The picture tour hollow_tour.mjs into out/wp27/tour4 was cut off by the pause: it is no result, run it again where you need it. Tools and suites that copy web/js take the folders weapons and android along. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3). Never touch the owner's own Breeder files."
   }
  },
  "id": "wp27",
- "run": "wf_1080e5f3-6a3",
- "started": "2026-12-23T12:53:43.098Z",
+ "run": "wf_69530a06-de4",
+ "started": "2026-12-23T23:48:38.122Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,14 +22,14 @@
   [
    "repair",
    null,
-   "af5e8258945f40ff4",
+   "ac840fc3b8bea0da7",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp27",
- "head": "2f1234d4ad24915f717f058fea3cfce9528bc32b",
+ "head": "1372d2d4793e5a9223d48a11618cc596f52c6277",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:01Z"
+ "as_of": "2026-12-23T23:57Z"
 }
