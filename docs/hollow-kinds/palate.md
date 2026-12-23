@@ -36,7 +36,7 @@ carrion; the home flavour's hush fades after release.
 
 | | |
 |---|---|
-| block | 511 `hdev_palate` "Palate", chair, light 4 |
+| block | 589 `hdev_palate` "Palate", chair, light 4 |
 | decks, halls | 3: `landing_d3` |
 | tier | A |
 | places | 1, pose `palate` |

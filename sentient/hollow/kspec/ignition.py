@@ -9,7 +9,7 @@ ROW = dict(
              "and lights a harrow-ship's drive.",
     alien=("Azaesh-Kael", "the raised field"), gen=(2,), tier="A", module="dev_ignition", hooks=(),
     deck=(1,), hall=("flight_works",),
-    block={"id": 495, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5},
+    block={"id": 573, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5},
     slots=4, holds=True, capacity=True, pose="ignition", crowned=False, care=False, free_label="Lift the straps",
     draw=0.01, idle=0.0, shed=2,
     # a woman on a pedestal, times how calm she is; the belt needs torque 0.3

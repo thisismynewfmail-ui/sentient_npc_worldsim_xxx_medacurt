@@ -156,6 +156,7 @@ export class SettingsWindow {
     el.appendChild(this.row('Show NPC thoughts', this.check('gameplay.show_thoughts')));
     el.appendChild(this.row('NPC World Subtitles', this.check('gameplay.subtitles'), 'People\'s names and what they say, in the middle of the screen'));
     el.appendChild(this.row('Name tags', this.check('gameplay.show_names')));
+    el.appendChild(this.row('Speech bubbles', this.check('gameplay.show_bubbles'), 'The text bubbles over their heads (only these; name tags and subtitles keep their own settings)'));
     el.appendChild(this.row('Skinnier bodies', this.check('gameplay.skinny'), 'Draw everyone one body form slimmer (classic → slim arms, slim → skinny arms and legs)'));
     el.appendChild(this.row('Blood & injuries', this.check('gameplay.gore')));
     el.appendChild(this.row('Romance', this.check('gameplay.romance'), 'Adult NPCs may court and form couples (never explicit)'));
