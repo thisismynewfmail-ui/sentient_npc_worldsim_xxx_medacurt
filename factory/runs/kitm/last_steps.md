@@ -1,8 +1,7 @@
-# kitm: the last steps of the agent that had not finished (stage: build; run wf_9f718037-f51; written 2026-12-23T13:00Z)
+# kitm: the last steps of the agent that had not finished (stage: build; run wf_9f718037-f51; written 2026-12-23T13:01Z)
 
 ## agent adf9f44a41b079dca
 
-- GOT   160:SERVER_ONLY = {} / 356:  const fields = [], poses = [], seats = [], budgets = [], reads = [], unread = [], stubsLive = []; / 373:      for (const key of pub) if (!M.reads.includes(key) && !DATA.generic.includes(key) && !(DATA.serverOnly[k] || []).includes(key)
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; cat > /tmp/m3 <<'E'
 Registry suite: a live kind's row names every verb of its panel, as before
 
@@ -104,3 +103,9 @@ sleep 90; cat /tmp/bg_fc.t
 - GOT   tests/kinds/__init__.py:483:                raise KeyError("%s is no field of a body, a med record, a feeling or a trait (and nothing holds her)" % key) / 1:27:    """The runner's rested woman is the one a Bloom collects from: her tonic was 48 hours ago (REACH "
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; sed -n 745,766p tests/test_hollow_kind.py; sed -n 445,485p tests/kinds/__init__.py; git branch -v --list fp/wp31r; ls ../../../.claude/worktrees; cat /tmp/tick3.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm; sleep 45; cat /tmp/bg_fc.txt /tmp/bg_lt.txt | cut -c1-260
 - GOT   return r.skip("it holds nobody") /     import sentient.hollow as HOLLOW /     ctx = r.ctx() /     bed = ctx.bed(nominal=False) /     who = [("a woman of 17.9", dict(age=17.9)), ("a girl of 12", dict(age=12.0)), ("a man", dict(sex="m"))] /     for what, over in who: /     
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; L2=.claude/worktrees/live2; git worktree add -q --detach $L2 fp/kitm; cd $L2; git merge -q --no-ff -m "Trial: merge fp/integ" fp/integ; git status --short | grep '^[UA][UA]'; git checkout --ours tests/hollowstand.py; sed -n '/<<<</,/>>>>/p' tests/hollowstand.py|head -3; git add tests/hollowstand.py; git commit -qm "Trial: merge fp/integ
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKLjgRYFGwtw8PV6nH1"; git diff --stat fp/kitm HEAD -- tests/hollowstand.py
+F=/tmp/claude-0/s/700943689241/scratchpad/factory
+for x in "timed 600 tests/test_hollow_background.py" "light 600 tests/hivetwi
