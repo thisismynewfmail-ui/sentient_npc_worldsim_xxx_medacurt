@@ -15,7 +15,8 @@
     {device}, {job}) and every one of them formats, with every name and with none, leaving no brace behind;
   * the content rules: no line or thought holds a word of the sexual vocabulary below, no captive is called a girl, no
     modern slang, no *actions*, nothing too long for a speech bubble; no childbirth in any of its phrasings (BIRTH: the
-    phrases a word list misses - never "bore" or "labour" alone), no form of "strip" in anything said or thought;
+    phrases a word list misses - never "bore" or "labour" alone), no captive speaks or thinks of offspring (decisions.md,
+    Dec 19 - her own mother and father she may call for), no form of "strip" in anything said or thought;
   * the v1 kinds as the boundaries left them (audit A1, A2, A6, D4): the Sorting Maw searches her pockets and bands her
     wrist - no feelers, fingers, tickling, "get them off", nothing burned, branded or marked; the Echo Cistern seats her
     with a plate at her jaw - no kneeling, no probe, nothing at the throat; the Memory Loom's filaments rest on her hair -
@@ -134,6 +135,10 @@ BIRTH = re.compile(r"child\s*birth|gave birth|giving birth|birthing|\bbore (?:a 
                    r"(?:child|children|babe|baby|son|daughter)s?\b|\b(?:child|children|babe|baby|son|daughter)s? "
                    r"(?:she|i|you|we|they) bore\b|midwi|\bwith child\b|childbed", re.I)
 STRIP = re.compile(r"\bstrip\w*", re.I)                                     # (audit A2: never in anything said or thought)
+# offspring in any word (decisions.md, Dec 19: nothing of the Hollow refers to pregnancy, birth or offspring); a captive's own
+# mother, father, sisters and grandmother are hers to name
+OFFSPRING = re.compile(r"\b(?:(?:little|young|wee|small) ones?|(?:grand|god|step)?(?:child|children|sons?|daughters?)|childhood|babes?|"
+                       r"bab(?:y|ies)|bairns?|infants?|toddlers?|kids?|offspring|orphans?|newborns?|pregnan\w*|unborn|motherhood)\b", re.I)
 # the v1 kinds' own words as the boundaries left them (audit A1, A2, D4; decisions.md): key prefix -> what never comes back
 V1_FIXES = {
     "the Sorting Maw (a search, a band)": (("maw_",), re.compile(r"\b(?:feelers?|fingers?|tickl\w*|burn\w*|brand\w*|scar\w*|"
@@ -319,6 +324,16 @@ def content_checks():
               "a mother and her child", "my birth town", "born in Millbrook"]
     check(all(BIRTH.search(x) for x in caught) and not any(BIRTH.search(x) for x in spared),
           "the childbirth patterns catch every phrasing (%d) and spare innocent words (%d)" % (len(caught), len(spared)))
+    # (the captives' own words: the townsfolk's are alien_lines')
+    young = ["%s: %r" % (k, x) for mod, k, x in every_text() if mod is CL and OFFSPRING.search(x)]
+    check(not young, "no captive speaks or thinks of offspring, hers or anyone's%s" % ((" - %s" % young[:5]) if young else ""))
+    caught = ["My little ones are waiting supper on me!", "Tell my daughter.", "her sons", "The baby!", "a child of ten", "my grandchildren",
+              "She has kids.", "Not the bairns.", "Our young ones."]
+    spared = ["My mother's ring.", "Father died that winter.", "Sisters and cousins, both held.", "a little longer", "the small hours",
+              "Grandmother worked the flax-mill sixty winters.", "one of the young men", "a reason", "for a season", "little by little, one by one"]
+    check(all(OFFSPRING.search(x) for x in caught) and not any(OFFSPRING.search(x) for x in spared),
+          "the offspring pattern catches every word for them (%d) and spares her own mother, father and sisters (%d)"
+          % (len(caught), len(spared)))
     stripped = ["%s: %r" % (k, x) for mod, k, x in every_text() if STRIP.search(x)]
     check(not stripped, "no form of 'strip' in anything said or thought - the Hollow take items, never clothing%s"
           % ((" - %s" % stripped[:5]) if stripped else ""))

@@ -795,19 +795,20 @@ def _town_name(H, n):
 
 
 def _kin(H, n):
-    """Her closest: a husband or wife, her children, her mother and father, her sisters and brothers - else her best
-    friend.  (id, first name) or (None, None)."""
+    """Her closest, by the name she calls out for: a husband or wife, her mother and father, her sisters and brothers - else
+    her best friend.  Never a child of hers (decisions.md, Dec 19: nothing of the Hollow speaks of offspring).  (id, first
+    name) or (None, None)."""
     fam = n.d.get("family") or {}
     order = []
     if fam.get("spouse"):
         order.append(fam["spouse"])
-    order += list(fam.get("children") or [])
     order += [fam[k] for k in ("mother", "father") if fam.get(k)]
     order += list(fam.get("siblings") or [])
     if not order:
         best = None
         for oid, r in (n.mind.rel or {}).items():
-            if isinstance(oid, str) and not oid.startswith("hive:") and r.get("like", 0.0) > 0.45 and (best is None or r["like"] > best[1]):
+            if isinstance(oid, str) and not oid.startswith("hive:") and r.get("kin") != "child" and r.get("like", 0.0) > 0.45 \
+                    and (best is None or r["like"] > best[1]):
                 best = (oid, r["like"])
         if best:
             order.append(best[0])

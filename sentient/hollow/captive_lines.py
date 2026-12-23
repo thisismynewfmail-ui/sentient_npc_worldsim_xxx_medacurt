@@ -44,7 +44,7 @@ LINES = {
                    ("Its hand - it's cold as a well-stone - HELP!", "Its hand's like ice - get it off me - HELP!"),
                    ("No! Somebody! It's got me, it's got me!", "No! Somebody, for gods' sake! It's got me!"),
                    ("I'll scratch your eyes out - wherever your eyes are!", "I'll claw your bloody eyes out - wherever the hell they are!"),
-                   ("Please, not me - my little ones are waiting supper on me!", "Please, gods, not me - my little ones are waiting on me!"),
+                   ("Please, not me - they're waiting supper on me at home!", "Please, gods, not me - they're waiting on me at home!"),
                    ("Something round my neck - it's closing - it's closing!", "Something's round my throat - it's closing, damn it, it's closing!"),
                    ("I can't pull free - it's like a smith's vice - mercy!", "It's like a bloody vice - I can't pull free - mercy, damn you!")],
     "taken_stun_wake": [("What... what hit me? My arms won't... answer...", "What the hell hit me? My arms won't answer..."),

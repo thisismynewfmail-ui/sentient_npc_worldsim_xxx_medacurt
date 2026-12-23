@@ -2379,6 +2379,24 @@ def sec_words():
           "characters (%d keys)" % (CL.LONGEST, len(new)))
     th = [k for k in CL.THOUGHTS if k.startswith(("amb.", "soc.", "plan.", "phrase.", "tap."))]
     check(all(len(CL.THOUGHTS[k]) >= 3 for k in th), "every new thought key has three thoughts or more (%d keys)" % len(th))
+    # the one she calls out for ({kin} in her lines) is never a child of hers (decisions.md, Dec 19)
+    H = fresh_cm_world(99)
+    n = CMT.person(H, "ka", random.Random(99))
+    for oid, first in (("kc", "Pell"), ("km", "Oda"), ("ks", "Wren"), ("kh", "Tam"), ("kf", "Bree")):
+        H.s.npcs.index[oid] = {"id": oid, "first": first, "alive": True}
+    n.mind.rel.clear()
+    n.mind.rel["kc"] = {"like": 0.95, "kin": "child"}
+    n.mind.rel["kf"] = {"like": 0.6, "kin": None}
+    got = []
+    for fam in ({"children": ["kc"]}, {"children": ["kc"], "siblings": ["ks"]}, {"children": ["kc"], "mother": "km", "siblings": ["ks"]},
+                {"children": ["kc"], "spouse": "kh", "mother": "km"}):
+        n.d["family"] = fam
+        got.append(CM._kin(H, n)[1])
+    n.mind.rel.pop("kf")
+    n.d["family"] = {"children": ["kc"]}
+    got.append(CM._kin(H, n)[1])
+    check(got == ["Bree", "Wren", "Oda", "Tam", None], "she calls out for her husband, her mother, her sister, a friend - never for a "
+          "child of hers (%s)" % got)
 
 
 # ====================================================================== W - a world with hives
