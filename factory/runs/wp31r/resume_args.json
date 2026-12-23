@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "wp31r",
+   "title": "WP-31 The per-kind runner and the registry stubs for the 33 kinds (REG, I-E): half two, the runner",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKMBhcQiYSdk3ANnnRV"
+}
