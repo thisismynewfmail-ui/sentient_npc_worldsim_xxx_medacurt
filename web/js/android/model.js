@@ -80,7 +80,7 @@ export class AndroidModel extends HumanModel {
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
     const B = this.B = this._measure(app), P = this.P, s = this.s = LOOK_PX, H = this.head = P.head;
-    this.alien = null; this.dims = { H: B.total * s, s, B, child: 1, legLen: Math.max(0.35, B.legLen * s) };
+    this.alien = null; this.dims = { H: B.total * s, s, B, child: 1, legLen: Math.max(0.35, B.legLen * s), view: this.kind === 'whole' ? 1.04 : app.body ? 1.35 : 1.95 };
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
@@ -92,10 +92,12 @@ export class AndroidModel extends HumanModel {
     const J = (name, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
     const root = this.root = J('root', this.group); root.scale.setScalar(s);
     const T = P.torso, j = this.j = {}, tr = T && T.tracked;
+    // (a head by itself: its neck is where it is, there is nothing under it)
+    const some = T ? 1 : 0;
     j.hips = J('hips', root, 0, B.legLen, 0);
-    j.spine = J('spine', j.hips, tr ? T.post[0] : 0, B.hipsH, tr ? T.post[1] : 0);
-    j.chest = J('chest', j.spine, 0, B.waistH, 0);
-    j.neck = J('neck', j.chest, 0, B.chestH, 0);
+    j.spine = J('spine', j.hips, tr ? T.post[0] : 0, B.hipsH * some, tr ? T.post[1] : 0);
+    j.chest = J('chest', j.spine, 0, B.waistH * some, 0);
+    j.neck = J('neck', j.chest, 0, B.chestH * some, 0);
     j.head = J('head', j.neck, 0, B.neckH || 0, 0);
     this.legs = { L: !!P.l_leg, R: !!P.r_leg }; this.arm = { L: P.l_arm, R: P.r_arm };
     for (const side of ['L', 'R']) {
@@ -184,7 +186,7 @@ export class AndroidModel extends HumanModel {
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {
     const ad = s.ad || {}, u = this.mat.userData; this._ad = ad; this._fdt = dt;
-    const dark = !!(s.uncon || s.dead || ad.dk), ch = ad.c ?? 1, gl = clamp(ad.g || 0);
+    const dark = !!(s.uncon || s.dead || ad.dk || s.slump), ch = ad.c ?? 1, gl = clamp(ad.g || 0);
     this.t2 = (this.t2 || 0) + dt;
     // the light behind the eyes: full, low, or going out
     const want = dark ? 0 : ch < 0.07 ? 0.3 + 0.25 * Math.sin(this.t2 * 2.1) : clamp(0.62 + ch * 0.6);
@@ -323,7 +325,7 @@ export function loose(look, body, o = {}) {
   if (p.s === 'head') {
     const m = new AndroidModel({ android: 1, head: look, body: body || null, outfit: o.outfit || {}, seed: 3, dirt: 0, sex: 'f' }); m.power = o.on ? 1 : 0;
     g.remove(inner); g.add(m.group); const st = o.state || { ad: { f: body ? 'bust' : 'head', m: 'android_rack', c: o.on ? 1 : 0 }, uncon: !o.on };
-    const up = (dt, q) => m.update(dt, { ...st, ...(q || {}) }, {}); up(0.05);
+    const up = (dt, q, ctx) => m.update(dt, { ...st, ...(q || {}) }, ctx || {}); up(0.05);
     return { group: g, mat: m.mat, model: m, size: [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
   }
   const e = part(p), mat = androidMaterial(), at = (par, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Object3D(); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); par.add(q); return q; }, put = (q, k, d = e) => { if (d.geos[k]) q.add(new THREE.Mesh(d.geos[k], mat)); };

@@ -9,6 +9,8 @@
   comes to think of whoever did it, and a line.  Nothing here moves a part or a head; manager.py does, then tells this.
 * **Words**: `reply` (no language model), `prompt` (with one), `will_come` (can it be talked into coming along?).
 """
+import re
+
 from ..core.rng import clamp
 from ..life import persona as LP
 from . import SLOTS, LIMBS, SLOT_NAMES, Q_NAMES
@@ -435,8 +437,13 @@ ASKS = [
 ]
 
 
+LIMB_ASK = re.compile(r"\b(your|that|this|those) (new |old |other |left |right |two )*(arm|leg|hand|finger|foot|knee|limb|body|torso|part|track|head|neck)s?\b", re.I)
+
+
 def classify(text):
     t = " " + (text or "").lower() + " "
+    if LIMB_ASK.search(t) and not any(w in t for w in ("what happened", "who did this")):
+        return "parts"
     for k, ws in ASKS:
         if any(w in t for w in ws):
             return k
@@ -456,6 +463,10 @@ def reply(rng, n, text, ctx, player):
           "age": max(0, ctx.s.clock.year - int(n.ad.get("made") or 2000)), "town": ctx.town_name(n)}
     ln = lambda k, **x: X.pick(rng, n, k, **dict(kw, **x))
     flat = X.voice(n) == "flat"
+    from . import duty as DU
+    w = DU.heard(n, ctx, player, text, ctx.now())
+    if w is not None:                                          # (about its work: asked for some, thanked for it, told to leave it)
+        return dict(out, say=w["say"] or "...", emotion=w["emotion"], like=w["like"])
     if ask == "free" and n.ad.get("own") in (player, None):
         out["say"], out["emotion"], out["like"] = ln("freed"), "joy", 0.15
         ctx.s.androids.set_owner(n, None)
@@ -627,6 +638,8 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     odd = n.phen.get("odd") or []
     if odd:
         style += " You came out of the mould different from others of your model: unusually %s." % ", ".join("%s %s" % ("high" if x > 0 else "low", t) for t, x in odd[:3])
+    from . import duty as DU
+    body += " " + DU.words(n, ctx, other_id)
     glitch = " Your lattice is misfiring: you stutter and repeat words." if n.body.glitch > 0.35 else ""
     low = " Your charge is at %d percent and you are fading." % round(n.body.charge * 100) if n.body.charge < 0.2 else ""
     gov = float(n.ad.get("gov", .6))

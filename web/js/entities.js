@@ -365,6 +365,11 @@ export class Entities {
       e.model = this.game.arsenal.dropped(spec, e.id);
       if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);        // (in the air already: letFall, predictDrop)
       e.obj.add(e.model.group);
+    } else if (s.type === 'item' && s.look && this.game.androids) {
+      // a limb of somebody's, lying where it fell (android/held.js)
+      e.model = this.game.androids.lying(s.look, s.body, e.id);
+      if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);
+      e.obj.add(e.model.group);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
@@ -541,7 +546,8 @@ export class Entities {
       if (inst.w && inst.w.st && this.game.arsenal && this.game.arsenal.dropped) {
         // (a weapon as it is, the way you held it)
         lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
-      } else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
+      } else if (inst.look && this.game.androids) { lie = this.game.androids.lying(inst.look, inst.body, inst.look); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), v); }
+      else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
     } catch (err) { return; }
     const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
     this._addGhost(g, now);
@@ -711,6 +717,13 @@ export class Entities {
     const world = this.game.world;
     this._modelFor(e);
     const st = this._place(e, rdt, now);
+    // a head somebody is carrying: it is drawn in their hands (android/held.js), not where it is said to be
+    const car = st.s && st.s.ad && st.s.ad.car;
+    if (car || e._car) {
+      e._car = car || null; const mine = car === (this.game.playerId || 'player'), who = car && !mine ? this.map.get(car) : null;
+      const gone = !!car && (mine ? !(this.game.admin && this.game.admin.camOn) : !!(who && who.model && who.last && who.last.hh)); e.obj.visible = !gone;
+      if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return null; }
+    }
     if (st.s && st.s.breed && this.game.breeders) this.game.breeders.place(e, st, rdt);   // held in the Breeder's frame (breeder.js)
     else if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
     // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined
@@ -972,6 +985,9 @@ export class Entities {
     for (const e of this.map.values()) {
       if (!e.pos || !e.last || e.last.type === 'item' || e.last.type === 'ufo') continue;     // (a harrow-ship is never picked)
       const s = e.last;
+      // a head on the ground, in a machine: as large as it is, wherever it lies (in somebody's hands it is theirs)
+      if (s.ad && s.ad.car) continue;
+      if (s.ad && e.model && e.model.rayThing && (s.ad.m || s.ad.f === 'head' || s.ad.f === 'bust')) { const t = e.model.rayThing(origin, dir, maxDist); if (t !== null && (!best || t < best.t)) best = { e, t }; continue; }
       const hgt = s.type === 'npc' ? (this.apps.get(e.id)?.h || 1.7) : s.type === 'creature' ? (s.h || 1) * (s.size || 1) : 0.4;
       const rad = s.type === 'npc' ? 0.38 : s.type === 'creature' ? Math.max(0.25, (s.w || 0.4) * (s.size || 1)) : 0.3;
       // anyone lying down (dead, passed out, asleep, sunk to the floor) is picked as a low, wide shape on the ground; held

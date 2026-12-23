@@ -30,7 +30,7 @@ export function makeItemMesh(inst, size = 0.4) {
     grp.add(new THREE.Mesh(new THREE.BoxGeometry(size * 0.6, size * 0.12, size * 0.6), new THREE.MeshLambertMaterial({ map: tex })));
     return grp;
   }
-  if (d && d.block && d.sprite && d.sprite.t === 'block' && REG.blocks[d.block] && ['cube', 'station', 'slab', 'stairs', 'chest'].includes(REG.blocks[d.block].shape)) {
+  if (d && d.block && d.sprite && d.sprite.t === 'block' && REG.blocks[d.block] && REG.blocks[d.block].furniture !== 'amount' && ['cube', 'station', 'slab', 'stairs', 'chest'].includes(REG.blocks[d.block].shape)) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(size * 0.6, size * 0.6, size * 0.6), new THREE.MeshLambertMaterial({ map: tex }));
     grp.add(m);
     return grp;

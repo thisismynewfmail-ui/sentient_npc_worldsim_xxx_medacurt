@@ -912,7 +912,7 @@ export class UI {
 
 export function itemName(game, it) {
   if (!it) return '';
-  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed' || it.w)) return it.name;
+  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed' || it.w || it.look)) return it.name;
   const d = game.reg.items[it.k];
   return d ? d.name : it.k;
 }
@@ -982,6 +982,11 @@ export function tooltipContent(game, it, extra) {
   if (it.w && it.w.st) {
     weaponCard(game, it, box);
     if (it.fav) box.appendChild(h('div', { class: 'tt-line tt-fav' }, icon('star'), 'A treasured possession'));
+    if (extra) box.appendChild(extra);
+    return box;
+  }
+  if (it.look && (it.k === 'android_head' || it.k === 'android_part') && game.androids) {
+    game.androids.card(it, box);                               // (a head, a limb: how it is - android/panel.js)
     if (extra) box.appendChild(extra);
     return box;
   }

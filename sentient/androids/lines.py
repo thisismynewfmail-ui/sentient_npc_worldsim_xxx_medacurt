@@ -449,6 +449,10 @@ MOUNT_THOUGHTS = {
 }
 
 
+from .duty_lines import DUTY as _DUTY, WHY                                # noqa: E402,F401  (what is said about work, and about the unexpected)
+L.update(_DUTY)
+
+
 def voice(n):
     return {"basic": "flat", "tracked": "flat", "fembot": "fem", "nandroid": "nan", "labor": "lab"}.get(n.ad.get("cls"), "flat")
 
