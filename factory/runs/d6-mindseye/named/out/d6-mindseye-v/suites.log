@@ -1,0 +1,8 @@
+d6-mindseye-v test_hollow_factory_client rc=1 5s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103100_4699_test_hollow_factory_client.log
+d6-mindseye-v test_hollow_people rc=1 21s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103105_4782_test_hollow_people.log
+d6-mindseye-v test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103126_5169_test_hollow_devices.log
+d6-mindseye-v test_hollow_words rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103128_5217_test_hollow_words.log
+d6-mindseye-v test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103134_5252_test_hollow_lines.log
+d6-mindseye-v test_hollow_panel rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103134_5285_test_hollow_panel.log
+d6-mindseye-v test_hollow_shaders rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye-v/logs/103135_5318_test_hollow_shaders.log
+ALLDONE

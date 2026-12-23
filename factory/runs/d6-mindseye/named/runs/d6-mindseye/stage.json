@@ -1,0 +1,52 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-mindseye",
+   "title": "WP-D6.4 `mindseye` - Mind's-Eye Lathe",
+   "device": "mindseye",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d6-mindseye",
+ "run": "wf_3fcb6b11-8ad",
+ "started": "2026-12-23T12:43:29.489Z",
+ "now": "repair 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "re-verify3",
+   null,
+   "aed402dc9a47c09a6",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a8ad15b485bd44564",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-mindseye",
+ "head": "06606304eeaa0cb1595f241307ce224d6f3bc719",
+ "uncommitted": 5,
+ "as_of": "2026-12-23T13:17Z"
+}
