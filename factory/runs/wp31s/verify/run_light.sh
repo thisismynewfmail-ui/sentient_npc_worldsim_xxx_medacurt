@@ -1,0 +1,2 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s
+for s in "test_hollow_registry.py" "test_hollow_words.py" "test_hollow_devices.py" "test_hollow_framework2.py" "test_hollow_factory_client.py" "test_hive_v1_pin.py" "test_hollow_kind.py --all"; do set -- $s; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp31s-v light 900 tests/$s > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/verify/$1.out 2>&1; echo "$s rc $?"; done

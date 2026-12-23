@@ -1,0 +1,3 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s
+for s in "test_hive_gen.py" "test_hive_gen2.py" "test_hollow_people.py" "test_hollow_safety.py" "test_hollow_growth.py" "test_hollow_background.py"; do set -- $s; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp31s-v heavy 1800 tests/$s > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/verify/$1.out 2>&1; echo "$s rc $?"; done
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp31s-v browser 1800 tests/test_hud.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/verify/test_hud.py.out 2>&1; echo "hud rc $?"
