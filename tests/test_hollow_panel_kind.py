@@ -216,13 +216,17 @@ def sec_verbs(k, C):
     for v in ("start", "restart", "retune", "draw", "faster", "", None, 7) + tuple(getattr(getattr(C.cls, "controls", None), "hive_verbs", ())):
         codes.append((FZ.go(W, conn, t="hdev_act", pos=list(W.dev["a"]), a=v, slot=0, rid=1) or {}).get("code"))
     check(set(codes) == {"refused"} and FZ.records(W) == before, "the hive's levers and junk verbs are refused and change nothing (%s)" % collections.Counter(codes))
-    # a creative player: the effect without a sound
-    W = world(pack=PACK)
-    W.H.s.player.gamemode = "creative"
-    a0 = W.hive["alarm"]
-    got = drive(W, {v for v, c in C.classes.items() if c == "sabotage" and v not in ("ov_open", "ov_push")}, rounds=12)
-    check(W.hive["alarm"] <= a0 and not W.dev.get("sab"), "a creative (unseen) player: %d sabotages answered %s, no alarm, no record"
-          % (len(got), collections.Counter(g[0] for g in got.values())))
+    # a creative player: the effect without a sound - someone in it, then nobody (a sabotage may wait for that).  The alarm is
+    # each act's own (drive measures it round the act): a captive's cry, a voice that breaks, may raise the hive meanwhile
+    quiet = {v for v, c in C.classes.items() if c == "sabotage" and v not in ("ov_open", "ov_push")}
+    got, sab = {}, {}
+    for fill in (True, False):
+        W = world(fill=fill, pack=PACK)
+        W.H.s.player.gamemode = "creative"
+        got.update(drive(W, quiet - set(got), rounds=12))
+        sab.update(W.dev.get("sab") or {})
+    check(not [v for v, g in got.items() if g[4] > 0] and not sab, "a creative (unseen) player: %d of %d sabotages answered %s, no alarm, "
+          "no record" % (len(got), len(quiet), collections.Counter(g[0] for g in got.values())))
 
 
 # ----------------------------------------------------------------------------------------------------- words, size, time, offers
@@ -436,7 +440,7 @@ def sec_care(k, C):
     levers = [x for x in levers if x[1] == dev["id"]]
     bad = []
     for label, did, verb, place, tab, span in levers:
-        worse, log = FZ.twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
+        worse, log, _turns = FZ.twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
         if worse:
             bad.append((label, log[:1], worse[:2]))
     if not levers:

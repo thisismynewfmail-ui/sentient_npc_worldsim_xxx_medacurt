@@ -594,13 +594,14 @@ class Nexus(_Nexus):
     _cache = (None, -1e9, {})                            # (hive id, clock s, its needs): one reading for every eye on it
 
     def _needs(self, H, hive, now):
-        """The hive's needs {resource: 0..1}: the ledger's own vector in a factory hive (economy.needs); in a v1 hive what
-        its few counters say."""
+        """The hive's needs {resource: 0..1}: the ledger's own vector in a factory hive (economy.needs - nothing before its
+        carriers' first round, whose record that call would start: a panel only reads); in a v1 hive what its few counters
+        say."""
         hid, t, v = self._cache
         if hid == hive.get("id") and 0.0 <= now - t < NEEDS_S:
             return v
         if ECO.is_v2(hive):
-            v = {k: f_(x) for k, x in ECO.needs(H, hive).items()}
+            v = {k: f_(x) for k, x in ECO.needs(H, hive).items()} if isinstance(hive["eco"].get("logi"), dict) else {}
         else:
             v = {"power": clamp((0.95 - f_(hive.get("power"), 1.0)) / 0.95), "lumen": clamp((8.0 - f_(hive.get("lumen"))) / 8.0),
                  "reach": clamp((0.7 - f_(hive.get("reach"), 0.5)) / 0.7), "faces": 0.0 if f_(hive.get("faces")) > 0 else 0.3}
@@ -626,6 +627,12 @@ class Nexus(_Nexus):
         out["out"] = "nobody" if not ms else _things(len(ms), "errand", "errands")
         self._decks(H, hive, now, out)
         return out
+
+    @staticmethod
+    def _cs(hive):
+        """The Cantor's own record in a factory hive, as it stands (nothing decided yet: {})."""
+        cs = hive["eco"].get("cantor") if ECO.is_v2(hive) else None
+        return cs if isinstance(cs, dict) else {}
 
     @staticmethod
     def _how(x):
@@ -672,8 +679,7 @@ class Nexus(_Nexus):
         for r in (dev.get("proc") or {}).get("sent") or ():
             if isinstance(r, list) and len(r) == 3:
                 rows[r[0]] = (r[0], r[1], f_(r[2]))
-        cs = (hive.get("eco") or {}).get("cantor") if ECO.is_v2(hive) else None
-        for nid, r in ((cs or {}).get("mv") or {}).items():
+        for nid, r in (self._cs(hive).get("mv") or {}).items():
             if isinstance(r, (list, tuple)) and len(r) >= 2 and (nid not in rows or f_(r[0]) > rows[nid][2] + 1.0):
                 rows[nid] = (nid, r[1], f_(r[0]))
         return sorted(rows.values(), key=lambda r: -r[2])[:SENT_MAX]
@@ -699,8 +705,8 @@ class Nexus(_Nexus):
                                  "power": T.POWER.get(P.band_at(hive, d), ("-", 0))[0].split()[-1]})
         want = [k for k in KS.doctrine_wants(hive.get("doctrine"), 2 if v2 else 1) or () if k in short]
         if v2:
-            from . import cantor as CT
-            view = CT.view(hive)                         # (what its last decision found: pure, from the record)
+            view = self._cs(hive).get("view")            # (what its last decision found)
+            view = view if isinstance(view, dict) else {}
             want = [k for d in (view.get("decks") or {}).values() if isinstance(d, dict) for k in d.get("short") or ()] or want
             t = f_((view.get("shift") or {}).get("next_t"), None)
             if t is not None:
