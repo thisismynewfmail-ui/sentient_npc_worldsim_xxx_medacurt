@@ -253,7 +253,7 @@ out.told = J('talk', {}, null, { nb: -1 }).headY;
 const mesh = (g) => new THREE.Mesh(g, new THREE.MeshBasicMaterial());
 const inst = (g, m, dv, n) => { const q = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), n); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); return q; };
 const D = { S: { g: {}, m: {} }, _nearGroup: () => new THREE.Group(), _inst: inst, _farGeo() {}, _mesh: mesh, _model: (e) => e.model };
-const dev = { st: { stage: '2222', dim: 0, warm: 0.5, sh: 0.25, wake: 0, cut: 0 }, cfg: {}, pw: 1, pwK: 1, glowK: 1, ph: 0, look: null, u: { uTime: 0 }, occ: ['a', 'b', 'c', 'd'], slots: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, model: { s: 0.0522, skirts: i === 1 ? [{}] : [] } })) };
+const dev = { st: { stage: '2222', dim: 0, warm: 0.5, sh: 0.25, wake: 0, cut: 0 }, cfg: {}, pw: 1, pwK: 1, glowK: 1, ph: 0, seed: 3, look: null, u: { uTime: 0 }, occ: ['a', 'b', 'c', 'd'], slots: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, model: { s: 0.0522, skirts: i === 1 ? [{}] : [] } })) };
 const v = { grp: new THREE.Group(), att: new THREE.Group() };
 KIND.build(D, dev, v); dev.vis = v;
 const run = (s) => { for (let i = 0; i < s * 30; i++) KIND.frame(D, dev, v, { dt: 1 / 30, t: i / 30, full: true }); };
@@ -264,10 +264,27 @@ dev.st = { ...dev.st, cut: 1 }; run(2); out.cut = Math.cos(v.hand.rotation.z); o
 const far = KIND.beacons[0][5];
 const shine = (st, x) => far(Object.assign({}, dev, { st }, x));
 out.far = { deep: shine({ stage: '2222' }), awake: shine({ stage: '0000' }), dim: shine({ stage: '2222', dim: 1 }), empty: shine({ stage: '----' }, { occ: [null, null, null, null] }), junk: shine({ stage: 7, dim: 'x' }, { occ: null }), none: shine(undefined, { occ: undefined }) };
+// the four lights over a bed, and where the crown's threads end (tip: the lowest over the brow; light: r, g, b of its threads' mean)
+const crown = (i) => { const q = [0, 0, 0]; let tip = 9, n = v.threads.count / 4; for (let k = 0; k < n; k++) { const j = i * n + k; tip = Math.min(tip, v.mat[j * 16 + 13]); for (let c = 0; c < 3; c++) q[c] += v.col[j * 3 + c] / n; } return { tip, r: q[0], g: q[1], b: q[2] }; };
+const lay = (stage, wake, occ) => { dev.st = { stage, dim: 0, warm: 0.5, sh: 0.25, wake, cut: 0 }; dev.occ = occ; dev.slots = occ.map((id, i) => id && { id, model: { s: 0.0522, skirts: [] } }); };
+const seen = (i, s) => { const m = { tip: 9, r: 0, g: 0, b: 0, lo: 9, hi: 0 }; for (let k = 0; k < s * 10; k++) { run(0.1); const c = crown(i); m.tip = Math.min(m.tip, c.tip); for (const x of 'rgb') m[x] += c[x] / (s * 10); m.lo = Math.min(m.lo, c.b); m.hi = Math.max(m.hi, c.b); } return m; };
+lay('2010', 4, ['a', 'b', 'c', null]); run(25);
+out.lights = [0, 1, 2, 3].map((i) => seen(i, 20)); out.blanket = [v.kmat[14], v.kmat[62]];
+dev.slots = [null, null, null, null]; run(25); out.afar = crown(0).tip;    // (only figures lie there: the crowns stay down)
+// a dream climbs from bed 1's sleeper, runs along the spine past the empty bed 2 and 3 to bed 4's, whose crown takes it up; the
+// last one's runs into the floor
+lay('3002', 0, ['a', null, null, 'd']); run(25);
+const along = [], got = [];
+for (let k = 0; k < 400; k++) { run(0.1); let best = 0, x = -1; for (let l = 0; l < v.run.length; l++) if ((l + 0.5) / v.run.length < v.way[3] - 0.02 && v.run[l] > best) { best = v.run[l]; x = l; } if (best > 0.3) along.push([k, x]); got.push(v.got[3]); }
+let fwd = 0, back = 0; for (let k = 1; k < along.length; k++) if (along[k][0] === along[k - 1][0] + 1) { if (along[k][1] > along[k - 1][1]) fwd++; else if (along[k][1] < along[k - 1][1]) back++; }
+out.pass = { fwd, back, got: Math.max(...got), low: Math.min(...got), skipped: Math.max(v.got[1], v.got[2]) };
+let foot = 0; for (let k = 0; k < 400; k++) { run(0.1); foot = Math.max(foot, v.run[v.run.length - 1]); } out.foot = foot;
+lay('0000', 0, [null, null, null, null]); run(40); out.still = Math.max(...v.run);
+dev.st = { stage: '2222', dim: 0, warm: 0.5, sh: 0.25, wake: 0, cut: 0 }; lay('2222', 0, ['a', 'b', 'c', 'd']);
 const hx = {}; dev.st = { stage: '0220' }; KIND.hx(D, dev, v, 3, hx); out.nb3 = hx.nb; dev.st = { stage: '0020' }; KIND.hx(D, dev, v, 0, hx); out.nb0 = hx.nb;
-// the room of a sleeper's head, the tallest woman's: 0.86 m wide, from 0.27 m under the bed's surface to 0.3 m over it
+// the room of a sleeper's head, the tallest woman's: 0.86 m wide, from 0.27 m under the bed's surface to most of a metre over it: open sky
 const parts = KIND.parts(1).base; let inside = 0, tris = 0;
-for (const m in parts) for (const g of parts[m]) { const a = g.attributes.position; tris += (g.index ? g.index.count : a.count) / 3; for (let i = 0; i < a.count; i++) for (let b = 0; b < 4; b++) if (Math.abs(a.getX(i) + 2 * b) < 0.4 && a.getZ(i) > -0.12 && a.getZ(i) < 0.42 && a.getY(i) > 0.35 && a.getY(i) < 0.92) inside++; }
+for (const m in parts) for (const g of parts[m]) { const a = g.attributes.position; tris += (g.index ? g.index.count : a.count) / 3; for (let i = 0; i < a.count; i++) for (let b = 0; b < 4; b++) if (Math.abs(a.getX(i) + 2 * b) < 0.4 && a.getZ(i) > -0.12 && a.getZ(i) < 0.42 && a.getY(i) > 0.35 && a.getY(i) < 1.6) { inside++; if (inside % 6 === 1) out.pt = [m, a.getX(i), a.getY(i), a.getZ(i)]; } }
 out.inside = inside; out.tris = tris;
 console.log(JSON.stringify(out));
 """
@@ -317,7 +334,19 @@ def _browser(ctx):
     f = o["far"]
     ctx.check(f["deep"] > 0.9 and f["deep"] > 2 * f["awake"] > 2 * f["empty"] > 0 and f["dim"] < 0.4 * f["deep"] and 0 <= f["junk"] < 0.2 and 0 <= f["none"] < 0.2,
               "from afar the row shines as its sleepers sleep (%s)" % {k: round(x, 2) for k, x in f.items()})
-    ctx.check(o["inside"] == 0, "no part of a bed stands where the tallest woman's head lies (%d points; %d triangles)" % (o["inside"], o["tris"]))
+    L, brow = o["lights"], 0.95                              # (the highest a brow comes, asleep or raised)
+    ctx.check(min(x["tip"] for x in L[:3]) > brow + 0.24 and L[0]["tip"] < brow + 0.32,
+              "a crown ends a quarter of a metre over her brow and never nearer (%s)" % ["%.2f" % x["tip"] for x in L])
+    ctx.check(L[0]["b"] > 1.6 * L[1]["b"] > 0 and L[1]["b"] > 2 * L[3]["b"] and L[2]["r"] > 1.8 * L[2]["b"] and L[0]["r"] < 1.1 * L[0]["b"],
+              "asleep, awake, being woken and empty are four lights (%s)" % [[round(x[c], 2) for c in "rgb"] for x in L])
+    ctx.check(min(L[2]["tip"], L[3]["tip"]) > L[1]["tip"] + 0.3, "her crown is drawn up when she is woken, and over an empty bed")
+    ctx.check(o["blanket"][0] < -1.9 and o["blanket"][1] > -1.6, "an empty bed has its blanket folded on the pad, a sleeper's is past her feet (%s)" % o["blanket"])
+    ctx.check(o["afar"] < brow + 0.32, "the crown stays down over one who is seen from afar only (%.2f)" % o["afar"])
+    q = o["pass"]
+    ctx.check(q["fwd"] > 10 and q["back"] == 0 and q["got"] > 0.2 and q["low"] < 0.1 and q["skipped"] < 0.05,
+              "a dream runs along the spine one way, past the empty beds, and the next sleeper's crown takes it up (%s)" % q)
+    ctx.check(o["foot"] > 0.2 and o["still"] < 1e-3, "the last sleeper's runs into the floor; with nobody there nothing runs (%.2f, %.4f)" % (o["foot"], o["still"]))
+    ctx.check(o["inside"] == 0, "no part of a bed stands where the tallest woman's head lies, nor over it (%d points, e.g. %s; %d triangles)" % (o["inside"], o.get("pt"), o["tris"]))
 
 
 def _woke(bed):

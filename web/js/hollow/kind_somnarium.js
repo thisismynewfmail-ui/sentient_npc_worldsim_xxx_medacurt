@@ -35,11 +35,11 @@ const CLOCK = [-1.0, 1.72, 0.1], CLOCK_R = 0.3;
 // the long ribs: x, how far to which side (- over the sleepers, + behind their heads), how deep they hang
 const RIBS = [[0.42, -0.8, 0.7], [-0.45, 0.62, 0.8], [-0.62, -1.25, 0.62], [-1.5, 0.7, 0.95], [-1.62, -1.5, 0.75], [-2.55, -1.62, 0.8], [-2.8, 0.78, 1.05], [-3.5, -1.66, 0.86], [-4.1, 0.72, 0.9], [-4.5, -1.42, 0.72], [-5.45, -1.2, 0.6], [-5.5, 0.6, 0.75], [-6.4, -0.75, 0.66]];
 // THE CROWNS: N threads a bed, from the spine down to a ring over her brow
-const N = 9, BROW = [0, 0.95, 0.1], NEAR = 0.27, RING = 0.13, SPREAD = 0.62;      // (BROW: the highest of a face, asleep or raised, 1.50 to 1.92 m)
+const N = 9, BROW = [0, 0.95, 0.1], NEAR = 0.27, RING = 0.085, SPREAD = 0.62;      // (BROW: the highest of a face, asleep or raised, 1.50 to 1.92 m)
 const LAMPS = 28, SLITS = 5, HOURS = 8;                                    // lights along the spine; under each bed; of the clock
 const DEPTH = [0.3, 0.45, 1.0, 0.68];                                      // the light over a bed by its sleeper's stage
 const CLIMB = [0, 0.25, 0.3, 1.0], PACE = [0.1, 0.085, 0.07, 0.12], STEP = 0.1;
-const FALL = [0, 0.21, 0.07, 0.34, 0.03, 0.15, 0.27, 0.02, 0.11];              // how far above the ring each thread ends        // what climbs from her, and how many times a second
+const FALL = [0, 0.13, 0.04, 0.2, 0.02, 0.09, 0.16, 0.01, 0.07];              // how far above the ring each thread ends        // what climbs from her, and how many times a second
 
 // a mesh from rows of points (every row as long as the first): uv in metres, normals from the surface
 function skin(rows, closed) {
@@ -106,12 +106,12 @@ function bed(i, q, bone, chitin, sinew) {
   });
   // the pad: a hide laced over the ribs, sagging in folds between them, its edge turned up
   const zs = far ? [-0.36, -0.9, -1.4, -1.8] : [-0.36, -0.46, -0.57, -0.69, -0.81, -0.94, -1.06, -1.2, -1.34, -1.47, -1.62, -1.8], us = far ? [-1, -0.7, 0.7, 1] : [-1, -0.78, -0.4, 0.4, 0.78, 1];
-  sinew.push(skin(zs.map((z, k) => us.map((u) => [x - u * (inBed(z, 1) - 0.05), 0.576 - (k % 2 ? 0.035 : 0) + (Math.abs(u) > 0.9 ? (k % 2 ? 0.06 : 0.13) : 0) + 0.008 * rnd(), z + 0.03 * Math.sin(u * 2 + k)]))));
+  sinew.push(skin(zs.map((z, k) => us.map((u) => [x - u * (inBed(z, 1) - 0.05), 0.556 - (k % 2 ? 0.035 : 0) + (Math.abs(u) > 0.9 ? (k % 2 ? 0.04 : 0.085) : 0) + 0.008 * rnd(), z + 0.03 * Math.sin(u * 2 + k)]))));
   // the open ring her head lies in, its neck rest, and the straps that carry her head in it
   const ring = HEAD.concat(HEAD.slice(1, -1).reverse().map(([a, b, c]) => [-a, b, c]));
   add(bone, ring, far ? 0.03 : (t) => 0.026 + 0.012 * Math.cos(t * TAU) + 0.005 * Math.sin(t * TAU * 5), { closed: true, nseg: far ? 8 : 16 });
-  for (const [z, w, r] of far ? [[0.12, 0.55, 0.04]] : [[0.36, 0.44, 0.03], [0.16, 0.555, 0.036], [-0.05, 0.555, 0.03]])
-    add(sinew, [[-w, 0.67, z], [-w + 0.05, 0.42, z + 0.01], [-w * 0.55, 0.283 - 0.04 * z, z], [w * 0.55, 0.283 - 0.04 * z, z], [w - 0.05, 0.42, z - 0.01], [w, 0.67, z]], r, { profile: [[1, 0.2], [-1, 0.2], [0, -0.3]], radial: 3, nseg: 5, up: [0, 1, 0] });
+  for (const [z, w, r] of far ? [[0.12, 0.55, 0.04]] : [[0.36, 0.495, 0.03], [0.16, 0.555, 0.036], [-0.05, 0.555, 0.03]])
+    add(sinew, [[-w, 0.67, z], [-w + 0.03, 0.42, z + 0.01], [-w * 0.6, 0.283 - 0.04 * z, z], [w * 0.6, 0.283 - 0.04 * z, z], [w - 0.03, 0.42, z - 0.01], [w, 0.67, z]], r, { profile: [[1, 0.2], [-1, 0.2], [0, -0.3]], radial: 3, nseg: 5, up: [0, 1, 0] });
   // three roots out of the floor that split into it
   const r3 = [[0.3, -0.42, 0.13], [-0.34, -0.82, -0.08], [0.2, -1.36, 0.03]];
   r3.forEach(([dx, z, bow], k) => { const p = UNDER.getPointAt(seek(UNDER, x + dx * 2.1)); if (!far || k < 2) chitin.push(sweep([[p.x, 0.05, p.z], [x + dx * 1.2 + bow, 0.1, p.z + (z - p.z) * 0.55], [x + dx * 0.4 + bow, 0.29, z + 0.05], [x, 0.46, z]], (t) => 0.085 - 0.1 * t + 0.06 * t * t, { radial: far ? 3 : 4, nseg: far ? 3 : 4, q: 1 })); });
@@ -161,8 +161,8 @@ function blanket() {
 
 function shapes(g) {
   if (g.somThread) return;
-  g.somThread = thread(0.31, 0.0075); g.somThreadFar = thread(0.1, 0.018);
-  g.somSlit = sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], 0.013, { radial: 3, nseg: 1, q: 1 });
+  g.somThread = thread(0.31, 0.0105); g.somThreadFar = thread(0.1, 0.018);
+  g.somSlit = sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], 0.017, { radial: 3, nseg: 1, q: 1 });
   g.somBand = shinBand(); g.somClaws = claws(); g.somBlanket = blanket();
   // the hand: a long thin claw, its short counterweight and the knot it turns on
   g.somHand = merge([ribBand([[0, -0.09, 0], [0.014, 0.08, 0], [0, CLOCK_R * 0.84, 0]], 0.026, { q: 0.4, segs: 12, tip: 0.12, up: [0, 0, 1] }), boneKnot([0, 0, 0], 0.036, { q: 0.25, seed: 3 })]);
@@ -171,6 +171,7 @@ function shapes(g) {
 const CANOPY = '#a8c8ff';                                                  // (the panel's canopy colour as the hive has it)
 const HEX = /^#[0-9a-f]{6}$/i, M = new THREE.Matrix4(), DIGIT = (w, i) => { const c = w.charCodeAt(i) - 48; return c >= 0 && c < 4 ? c : 0; };
 const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+const lies = (dev, i) => !!(dev.slots && dev.slots[i]) || !!(dev.occ && dev.occ[i]);          // (herself, or the figure that stands for her from afar)
 // how strongly the row shines from afar: the mean of its beds' threads (an empty bed all but dark)
 function shine(dev) {
   const st = dev.st || {}, w = typeof st.stage === 'string' ? st.stage : '';
@@ -181,7 +182,7 @@ function shine(dev) {
 // how far she fills the bed: her length over a 1.67 m woman's, and what she wears below the waist (a skirt lies high)
 function fitTo(D, e, out, i) {
   const m = e ? D._model(e) : null, k = m && m.s > 0 ? Math.min(1.2, Math.max(0.85, m.s / 0.0522)) : 1;
-  out[i] = m && m.skirts && m.skirts.length ? 0.54 : 0.36; out[i + BEDS] = k;
+  out[i] = m && m.skirts && m.skirts.length ? 0.65 : 0.36; out[i + BEDS] = k;
 }
 
 const KIND = {
@@ -190,7 +191,7 @@ const KIND = {
   low: 0, far: true, batch: true,
   seats: [0, 1, 2, 3].map((i) => [bedX(i), BED_Y, HIP_Z, Math.PI]), pose: 'somnarium',
   standin: { on: 'doze', off: 'doze', night: 'doze', mix: [['dream', 0.3]] },
-  demo: { st: { stage: '2131', dim: 0, warm: 0.6, sh: 0.35, wake: 0, cut: 0 }, st2: { stage: '2302', dim: 0.4, warm: 1, sh: 0.8, wake: 4, cut: 0 }, occ: 4 },
+  demo: { st: { stage: '2031', dim: 0, warm: 0.6, sh: 0.35, wake: 0, cut: 0 }, st2: { stage: '2302', dim: 0.4, warm: 1, sh: 0.8, wake: 4, cut: 0 }, occ: 4 },
   reads: ['stage', 'dim', 'warm', 'sh', 'wake', 'cut'],
   budget: { draws: 7, drawsFar: 2, tris: 8000 }, lod: { crowd: 20 }, palette: CANOPY,
   view: [1.35, 8.2, 0.2, 0.95, 2.2], detail: [-1.0, 1.2, -0.1, 2.9, 0.45, 0.22], cam: [5.4, 1.9, -0.18],
@@ -283,18 +284,19 @@ const KIND = {
     v.T[0] += dt * run;
     const T = v.T[0], shade = (1 - 0.7 * dim) * (0.12 + 0.88 * run);
     for (let k = 0; k < LAMPS; k++) v.run[k] = 0;
+    for (let i = 0; i < BEDS; i++) v.got[i] *= Math.exp(-dt * 0.5);
     // the crowns, and what climbs from them
     for (let i = 0; i < BEDS; i++) {
-      const e = dev.slots[i] ? 1 : 0, w = e && (wake >> i & 1) ? 1 : 0, g = e && !w ? DIGIT(word, i) : 0, up = e && !w && g === 0 ? 1 : 0;
+      const e = lies(dev, i) ? 1 : 0, w = e && (wake >> i & 1) ? 1 : 0, g = e && !w ? DIGIT(word, i) : 0, up = e && !w && g === 0 ? 1 : 0;
       v.lit[i] += ((e ? (w ? 0.75 : DEPTH[g]) : 0.045) * shade - v.lit[i]) * ez;
       v.amp[i] += ((e && !w ? CLIMB[g] : 0) - v.amp[i]) * ez; v.hot[i] += (w - v.hot[i]) * slow; v.ill[i] += (up - v.ill[i]) * slow;
       v.high[i] += ((e ? (w ? 0.5 : up ? 0.12 : 0) : 0.72) - v.high[i]) * slow;
       v.cyc[i] += dt * run * PACE[g]; if (v.cyc[i] >= 1) v.cyc[i] -= 1;
       // to whom it runs: the next sleeper along the spine, past the empty beds; from the last one into the floor
-      let to = i + 1; while (to < BEDS && !dev.slots[to]) to++;
+      let to = i + 1; while (to < BEDS && !lies(dev, to)) to++;
       const c = v.cyc[i], go = (c - 0.5) * 2, strong = v.amp[i] * shade;
       if (go > 0) { const x = v.way[i] + (v.way[to] - v.way[i]) * go; for (let k = 0; k < LAMPS; k++) { const d = ((k + 0.5) / LAMPS - x) * 16; if (d > -1 && d < 1) v.run[k] += (1 - d * d) * (1 - d * d) * strong * Math.min(1, go * 8, (1 - go) * 8 + (to < BEDS ? 0.4 : 0)); } }
-      if (to < BEDS) v.got[to] += ((go > 0.86 ? strong : 0) - v.got[to]) * (1 - Math.exp(-dt * (go > 0.86 ? 2.2 : 0.5)));
+      if (to < BEDS && go > 0.86) v.got[to] += (strong - v.got[to]) * (1 - Math.exp(-dt * 2.2));
       const high = v.high[i], hot = v.hot[i], ill = v.ill[i], L = v.lit[i], x0 = bedX(i), s = 0.012 * Math.sin(dev.ph - i * TAU / 4), dx = 0.05 * sway * Math.sin(dev.ph * 0.7 - i * 0.9), dz = 0.03 * sway * Math.sin(dev.ph * 0.5 - i * 1.3);
       for (let k = 0; k < N; k++) {
         const j = i * N + k, m = j * 16, tx = v.top[j * 3], ty = v.top[j * 3 + 1], tz = v.top[j * 3 + 2], q = (c - 0.48 * k / N) / 0.2;
@@ -308,11 +310,11 @@ const KIND = {
       }
     }
     v.threads.instanceMatrix.needsUpdate = true; v.threads.instanceColor.needsUpdate = true;
-    v.fr.uI += glowStep(1.15 * lit - v.fr.uI);
+    v.fr.uI += glowStep(1.6 * lit - v.fr.uI);
     // the slits: what runs along the spine, over a glimmer; the warmth, low under an empty bed; the hours
     v.warm.uI += glowStep(lit - v.warm.uI);
     let j = 0;
-    for (let k = 0; k < LAMPS; k++) { const b = 0.1 * shade + 0.95 * v.run[k] - v.glim[k]; v.glim[k] += b > STEP ? STEP : b < -STEP ? -STEP : b; v.lcol[j++] = v.glim[k]; v.lcol[j++] = v.glim[k]; v.lcol[j++] = v.glim[k]; }
+    for (let k = 0; k < LAMPS; k++) { const b = 0.2 * shade + 0.95 * v.run[k] - v.glim[k]; v.glim[k] += b > STEP ? STEP : b < -STEP ? -STEP : b; v.lcol[j++] = v.glim[k]; v.lcol[j++] = v.glim[k]; v.lcol[j++] = v.glim[k]; }
     for (let i = 0; i < BEDS; i++) { const b = (0.2 + 0.42 * warm) * (1 - 0.4 * dim) * (0.45 + 0.55 * k01((0.72 - v.high[i]) * 4)) - v.glim[LAMPS + i], n = LAMPS + i; v.glim[n] += b > STEP ? STEP : b < -STEP ? -STEP : b; for (let k = 0; k < SLITS * 3; k++) v.lcol[j++] = v.glim[n]; }
     for (let k = 0; k < HOURS * 3; k++) v.lcol[j++] = 0.4;
     v.lamps.instanceColor.needsUpdate = true;
@@ -320,16 +322,16 @@ const KIND = {
     // the bands: down over a sleeper, as high as she needs; raised when she is woken, laid back when the bed is empty
     v.see = (v.see + 1) % (BEDS * 8);                                       // (one bed measured every eighth frame: she may dress otherwise)
     for (let i = 0; i < BEDS; i++) {
-      const e = dev.slots[i];
-      if (e !== v.who[i] || v.see === i * 8) { if (e !== v.who[i] && e) v.arch[i] = 0.54; v.who[i] = e; fitTo(D, e, v.fit, i); }
-      const open = !e || (wake >> i & 1) ? 1 : 0;
+      const e = dev.slots[i], in_ = lies(dev, i);
+      if (e !== v.who[i] || v.see === i * 8) { if (e !== v.who[i] && e) v.arch[i] = 0.65; v.who[i] = e; fitTo(D, e, v.fit, i); }
+      const open = !in_ || (wake >> i & 1) ? 1 : 0;
       v.up[i] += (open - v.up[i]) * (1 - Math.exp(-dt * 1.6));
       v.arch[i] += (v.fit[i] - v.arch[i]) * (1 - Math.exp(-dt * (v.fit[i] > v.arch[i] ? 5 : 0.9)));
       const u = v.up[i], j = i * 16, k = v.fit[i + BEDS];
-      v.bmat[j + 5] = v.arch[i] * k * (1 + (e ? 0.45 : -0.7) * u); v.bmat[j + 9] = (e ? -0.18 : -0.3) * u;                  // (and leans back toward her feet)
-      v.cmat[j] = 1 + 0.12 * u; v.cmat[j + 5] = (1 + (e ? 0.5 : -0.55) * u) * k;
+      v.bmat[j + 5] = v.arch[i] * k * (1 + (in_ ? 0.45 : -0.7) * u); v.bmat[j + 9] = (in_ ? -0.18 : -0.3) * u;                  // (and leans back toward her feet)
+      v.cmat[j] = 1 + 0.12 * u; v.cmat[j + 5] = (1 + (in_ ? 0.5 : -0.55) * u) * k;
       // the blanket: folded on the pad of a bed that waits; for a sleeper it is pushed down over the foot end, past her feet
-      v.fold[i] += ((e ? 1 : 0) - v.fold[i]) * (1 - Math.exp(-dt * 3));
+      v.fold[i] += ((in_ ? 1 : 0) - v.fold[i]) * (1 - Math.exp(-dt * 3));
       v.kmat[j + 5] = 1 - 0.45 * v.fold[i]; v.kmat[j] = 1 - 0.22 * v.fold[i]; v.kmat[j + 13] = 0.59 + 0.02 * v.fold[i]; v.kmat[j + 14] = -1.45 - 0.57 * v.fold[i];
     }
     v.bands.instanceMatrix.needsUpdate = true; v.claws.instanceMatrix.needsUpdate = true; v.blankets.instanceMatrix.needsUpdate = true;
