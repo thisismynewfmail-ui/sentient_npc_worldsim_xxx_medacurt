@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:02:48.947Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "bloom": {
+   "label": "Root Bloom",
+   "live": false,
+   "kind": "bloom",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "bloom occupied - day",
+     "bad": false
+    },
+    {
+     "label": "bloom occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "bloom occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "bloom empty - night",
+     "bad": false
+    },
+    {
+     "label": "bloom working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "bloom stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "bloom occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "bloom occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "bloom close look - day",
+     "bad": false
+    },
+    {
+     "label": "bloom close look - night",
+     "bad": false
+    },
+    {
+     "label": "bloom hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "bloom a chore: wright, cut (reach_up)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "bloom_p0",
+     "k": "bloom",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0438,
+    "hue": 69,
+    "n": 13444,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 7,
+    "tris": 12369,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 7,
+     "tris": 12369
+    }
+   },
+   "staticVerts": 7816,
+   "farVerts": 2050,
+   "far": {
+    "draws": 4,
+    "tris": 4066,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 4066
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "cut",
+    "style": "reach_up",
+    "prop": "flask",
+    "chorePose": true,
+    "tendT": {
+     "style": "reach_up",
+     "fwd": 0.6,
+     "up": 1.62
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 133.5,
+    "withKg": true
+   },
+   "mergeMs": 63.7,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 7 draws <= 9, 12369 tris <= 14000 (alone: 7 draws, 12369 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 4066 <= 40 % of near 12369"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7816 <= 20000, far 2050 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.38 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 69 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (bloom/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 133.5 ms (with its geometry merge); merges 63.7 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.024,
+  "updateP95": 0.1,
+  "frameMs": 0.025,
+  "crowdFigures": 1,
+  "draws": 3,
+  "tris": 456,
+  "programs": 47
+ },
+ "layouts": {
+  "bloom.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "bloom occupied - day",
+    "bloom occupied - hive night",
+    "bloom occupied - night, another side",
+    "bloom empty - night",
+    "bloom working state, close (demo.st2)",
+    "bloom stand-ins at night (1/1 figures)",
+    "bloom occupied - 30 m (tier 0)",
+    "bloom occupied - 70 m (tier 1, 1 beacons)",
+    "bloom close look - day",
+    "bloom close look - night",
+    "bloom hive power failing (pw 0.1)",
+    "bloom a chore: wright, cut (reach_up)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 47,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}

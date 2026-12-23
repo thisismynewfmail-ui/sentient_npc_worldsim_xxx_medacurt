@@ -1,0 +1,9 @@
+ok   docs/hollow-kinds/bloom.md
+ok   sentient/hollow/dev_bloom.py
+ok   sentient/hollow/klines/bloom.py
+ok   sentient/hollow/kspec/bloom.py
+ok   tests/kinds/bloom.py
+ok   web/js/hollow/kind_bloom.js
+ok   web/js/hollow/pose_bloom.js
+CLEAN (7 files)
+d4-bloom-v run rc=1 26s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom-v/logs/104819_13895_run.log

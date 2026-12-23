@@ -1,0 +1,7 @@
+sentient/hollow/kspec/bloom.py
+sentient/hollow/dev_bloom.py
+sentient/hollow/klines/bloom.py
+tests/kinds/bloom.py
+web/js/hollow/kind_bloom.js
+web/js/hollow/pose_bloom.js
+docs/hollow-kinds/bloom.md

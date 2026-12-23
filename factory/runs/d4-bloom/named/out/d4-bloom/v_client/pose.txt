@@ -1,0 +1,1 @@
+d4-bloom-v check_pose rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom-v/logs/104818_13896_check_pose.log

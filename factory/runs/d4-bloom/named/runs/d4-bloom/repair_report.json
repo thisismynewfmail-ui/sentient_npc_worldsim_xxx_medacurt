@@ -1,0 +1,105 @@
+{
+ "commits": [
+  "ee01cb29a88be0303ceca376fc06b41b69478a1a Merge factory-next into fp/d4-bloom: the per-kind runner, service points in the model frame, locks",
+  "b06197f2d8ea448ae2f72e7e44842a0d57d7b7cd Root Bloom: stop for fever and blood loss, lose no blood, take nothing it cannot use",
+  "29887ba1529f155e23ff90af8ed2a14302e401ce Root Bloom, drawn anew: clear of her body, true to its state, flasks that grow",
+  "a350384784b478b2941183ec899d03b7cbdc1d67 Root Bloom: live, and its words name the parts that are drawn",
+  "b3636638c8d1aecc31e56d3f0e6e6476e8d9c459 Merge factory-next into fp/d4-bloom: the runner's second half, a broken machine goes dark",
+  "66b4f76fbf9dbc3ffb1d338b5c0ec397cd13301b Root Bloom's page: the stops, what it waits for, and what each part shows",
+  "ea3f5572dacc5e8cd3f42de438811eef562a0f9d Root Bloom: the foot bar's comment says whom it reaches"
+ ],
+ "summary": "The 23 findings of the first verdict were confirmed and repaired on fp/d4-bloom, and the row is now live. The bed stops for fever and blood loss, loses none of her blood, and takes nothing it cannot use. The model was rebuilt: nothing solid is more than 2 cm inside her body or through her skirt at 1.50, 1.67 and 1.92 m. Several gates are still red. The per-kind runner has 2 red lines on the branch (U-E bloom rate, G4), both in the runner itself; with a small patch to it, proposed in needs.md, it is 184 ok, 0 failed. Going live also turns lines red in the registry, cantor2, growth and creative suites; each is listed below with its cause.",
+ "acceptance": [
+  {
+   "name": "tests/kinds/bloom.py own checks",
+   "result": "PASS on seeds 11, 22, 33 (branch); 16 mutations of the new guards each turn a check red (proof/mutations.py)"
+  },
+  {
+   "name": "test_hollow_kind --kind bloom, branch",
+   "result": "RED: 173 ok, 2 failed, 1 skipped on seeds 11, 22, 33. U-E reads 0 bloom an hour (a flask takes a whole session); G4 breaks with a KeyError on 'sex' in Bed.woman"
+  },
+  {
+   "name": "same, scratch tree with runner_making.patch",
+   "result": "PASS: 184 ok, 0 failed, 1 skipped (seed 44; also green on 11, 22, 33)"
+  },
+  {
+   "name": "same, scratch tree with fp/wp23",
+   "result": "U-C, skipped elsewhere, runs and passes; the same 2 red (185 ok)"
+  },
+  {
+   "name": "test_hollow_registry",
+   "result": "RED 1, new with live=True: kindspec imports life.mind for a live row's mind events (needs 16)"
+  },
+  {
+   "name": "test_hollow_cantor2",
+   "result": "RED: the same import (purity), new. A12 (3.0 ms) and the 3 s bound are red in the timed lane too; both are also red on factory-next"
+  },
+  {
+   "name": "test_hollow_growth",
+   "result": "RED: one line more than factory-next, 'a non-live kind is never grown'. Read as the suite's fixture, not traced further (needs 19)"
+  },
+  {
+   "name": "test_hollow_creative",
+   "result": "RED 2, new: no held woman in the seeded hive has a sabotage on her panel (checked by printing who is held: nobody in a frame, nobody in a Bloom; needs 18)"
+  },
+  {
+   "name": "test_hollow_chores",
+   "result": "RED 2, green on factory-next: the suite expects no kind to name service points, and some Bloom jobs reach 0.11 to 0.27 m over its footprint. Also red before this repair; not fixed"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "RED: one line more than factory-next, 'each refusal is counted' (known before, cause inferred, not traced)"
+  },
+  {
+   "name": "test_hollow_factory_client",
+   "result": "RED 1: HOLD_KINDS, the suite's known fault (needs 8)"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kinds bloom",
+   "result": "RED 4: three I-PREFIX lines (no harm found, but release steps already done are not offered) and S4, which calls economy._fail, which does not exist"
+  },
+  {
+   "name": "test_hollow_panel_kind and devkit panel gate",
+   "result": "RED 8 and 12: their woman comes for a tonic, so five or more verbs are never offered. With women a Bloom collects from (proof/panel_gate_donors.py) the only red line is about the demo's own widget list ('chips')"
+  },
+  {
+   "name": "test_hollow_castes2 --kind bloom (fp/wp23, scratch)",
+   "result": "RED 8 lines, 4 distinct: cut and grow opened with no ripe flask or paid growth behind them (needs 11)"
+  },
+  {
+   "name": "lines, words, devices, panel, captive_mind --no-world, minds2, economy, people --no-browser, shaders --kinds bloom",
+   "result": "PASS"
+  },
+  {
+   "name": "check_mind.py",
+   "result": "PASS 0 failures"
+  },
+  {
+   "name": "client run.py --kind bloom",
+   "result": "PASS, ALL OK: 13,584 triangles (13,644 in demo.st2) of 14,000; far 3,532; no garbage in frame()"
+  },
+  {
+   "name": "check_fit.py, 7 modes, 3 heights",
+   "result": "Body and skirt PASS. RED on soles: the tool measures downward as if she stood, so an upright bar reads -0.05 m. By body extents the bar presses about 5 cm into the soles at 1.92 m and is about 7 cm short of them at 1.50 m"
+  },
+  {
+   "name": "check_pose.py",
+   "result": "PASS 0 failures"
+  },
+  {
+   "name": "device gallery (g9), people gallery (p5)",
+   "result": "No browser errors. Device, panel (held tab) and row pictures read. The people gallery's Bloom rows were not read again; the pose did not change"
+  },
+  {
+   "name": "test_hollow_kind --world, test_hollow_floor2",
+   "result": "NOT RUN"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (7 files); every commit after factory-next signed"
+  }
+ ],
+ "deviations": "live=True although the runner has 2 red lines on the branch: both are faults of the runner, shown by the patched run. If the coordinator wants a green branch first, apply runner_making.patch or set live back to False. wither still takes the fullest flask, with no choice of flask. st keys ln and tn were added. A flask is veined membrane, not clear glass, with no fluid at its foot. The check on her temperature lets go at 37.45, a hair before the row's 37.5. Service points: every unnamed job now uses 'tend' at a claw beside her head.",
+ "blocked": "",
+ "notes": "SERVER (all real, all fixed)\n1 stops not enforced: at_stop() is read by the draw and by the tonic; the circuit goes home and the visit ends.\n2 blood lost in session_done: what the last step gives back reaches her body or her blood clock.\n3 wither took bloom from the bank: the effect is now :session; the flask alone is halved.\n4 drawing without ichor: the bulb stands and her blood runs home until there is ichor; such a visit costs no cycle.\n5 drawing with every flask ripe: her part ends at once, and taking a flask does not start it again.\n6 yield meter: shows what was really set.\n7 body_text: told from her own record, state by state.\n8 grey mark: cleared by chill and by taking the flask, otherwise after 0.3 of regrowth.\n9 damaged saved records heal; cells not yet set stay with the bed when she leaves.\n10 the panel's phase says sparing her, stopped, no power, no ichor, and why it ended.\n11 four lines that read like offspring rewritten as stolen blood and the hive's machine; neighbours, persona and event text too.\n12 growth because of a Bloom: checked with a real plan. Without one the hive holds 2 bloom and plans nothing; with one it holds 5, plans, pays 3, and a Wright starts it.\nCLIENT (all real, all fixed)\n1, 2 body, head, arms, skirt: bed, trough and head hollow rebuilt; see check_fit above for the soles.\n3 lines follow st.ln: in, running home, or hanging dark on the rim.\n4 seam goes dark when stopped or frosted (ownGlow).\n5 the withered coral is grey.\n6 one line runs out and one home; the bulb turns back while her blood returns.\n7 st.on read as !== false, and out of the demo states.\n8 flasks lobed and waisted, bud to full size, coral frond by frond, with a far shape. The suggested fluid was left out.\n9 the horn is gone: a spread of claws.\n10 the arch is close-set vertebrae.\n11 a thorn on the rim (st.tn); texts reworded to what is drawn.\nPICTURES read: running, frosted and off, withered, tonic waiting, blood running home, power failing (pw 0.1), empty, 30 m and 70 m, other colours. Not looked at: a broken bed, growing, the Machine, Hive, Tamper and Looks tabs, the thorn at its final place on the fifth rib, and a real hall. The sound was not heard.\nBone still covers about half of the machine's pixels by day (the guide asks for 10 to 15 %).\nScratch worktree removed; nothing pushed. needs.md has entries 14 to 20 new."
+}

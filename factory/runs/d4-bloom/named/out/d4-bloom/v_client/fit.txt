@@ -1,0 +1,1 @@
+d4-bloom-v check_fit rc=1 62s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom-v/logs/104819_13897_check_fit.log
