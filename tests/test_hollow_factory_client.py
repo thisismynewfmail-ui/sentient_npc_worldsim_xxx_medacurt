@@ -1379,7 +1379,8 @@ def judge(res):
         check(not farbad, "every kind far within its far draws (<= 4, <= 2 of its own when batched) (%s)" % farbad[:5])
         check(not tris, "the far model's triangles at most 40 %% of the near ones (%s)" % tris[:5])
         check(not verts, "static vertices within the class (20k, hero 32k), the far part within 6k (%s)" % verts[:5])
-        check(not slow and (res.get("heap") or {}).get("frameMs"), "frame() at most 0.05 ms a device (the fastest of six rounds of 100 frames of the warm scene) (%s)" % slow[:5])
+        check(not slow and (res.get("heap") or {}).get("frameMs"),
+              "frame() at most 0.05 ms a device (the fastest of six rounds of 100 frames of the warm scene) (%s)" % slow[:5])
         check(not impbad, "in the beacon tier a kind draws only its beacons (%s)" % impbad)
         print("     near / far (draws, triangles; batched: + the batch's): %s" % ", ".join(
             "%s %d/%d %d/%d" % (k, r["near"]["draws"], r["far"]["draws"], r["near"]["tris"] + r["near"]["batchTris"], r["far"]["tris"] + r["far"]["batchTris"])
