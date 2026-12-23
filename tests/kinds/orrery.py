@@ -2,9 +2,14 @@
 
 Her units against her ml, the ladder of stops (the machine's own, the hive's exit, the body's soft mark), the bowl home on
 every way out, the panel's figures against what happened, one far step against many, the rack, the wreck and its repair."""
+import math
+import os
+import re
+
 from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
+from sentient.hollow.devices import DIRS
 
 SOFT_LOSS = 0.15             # the body's soft mark (rules.md): the machine must stop well before it
 
@@ -172,7 +177,7 @@ def checks(ctx):
     ctx.check(b.act("clamp", 0).ok, "the draw is clamped")
     at = _rec(b)["bowl"]
     b.run(10.0)
-    ctx.check(_rec(b)["bowl"] == at and _rec(b)["ml"] == _rec(b)["ml"], "a clamp alone leaves the bowl where it is (%.0f ml)" % at)
+    ctx.check(_rec(b)["bowl"] == at, "a clamp alone leaves the bowl where it is (%.0f ml)" % at)
     ctx.check(b.act("ret", 0).ok, "the bowl is sent home")
     b.run(22.0)
     ctx.check(_rec(b)["bowl"] <= 1.0, "it is home in twenty seconds")
@@ -197,6 +202,115 @@ def checks(ctx):
     b.tray("haem", 1.4)
     t = b.act("flask")
     ctx.check(t.ok and 0.39 < b.tray("haem") < 0.5, "a thief takes one whole flask from the rack (%.2f left)" % b.tray("haem"))
+
+    b.tray("haem", 2.0)
+    n0 = (b.eco["stats"].get("looted") or {}).get("haem", 0.0)
+    ctx.check(b.act("flask").ok and b.eco["stats"]["looted"]["haem"] == n0 + 1.0, "the hive counts the flask it lost, as any other loot")
+
+    # her circuit on the tile: what the panel says the lines do is what the picture is told
+    b = ctx.bed(mind=False)
+    h = b.put("rested")
+    seen = []
+    for verb, secs in (("", 10.0), ("clamp", 2.0), ("ret", 5.0), ("", 22.0), ("withdraw", 2.0)):
+        ok = not verb or b.act(verb, 0).ok
+        b.run(secs)
+        seen.append(b.dev["st"]["ln"] if ok else None)
+    ctx.check(seen == [2, 1, 3, 1, 0], "st.ln through the release: drawing, still, running home, still, out of her (%s)" % seen)
+    ctx.check(b.act("free", 0).ok and b.dev["st"]["ln"] == 0, "nobody there: no line in anybody")
+
+    # a player's clamp takes nothing from her that the machine alone would give back: every stop holds for a clamped draw
+    def after(clamped, cause, out):
+        b = ctx.bed(mind=False)
+        h = b.put("rested")
+        b.run(40.0)
+        if clamped:
+            b.act("clamp", 0)
+        if out:
+            b.leave(h)
+        if cause == "loss" and out:
+            h.med["bl"], h.med["bl_t"] = 0.13, b.now
+        elif cause == "loss":
+            h.set(blood_loss=0.13)
+        elif cause == "ease":
+            h.set(blood_loss=0.37)
+        elif cause == "end":
+            h.ah["end_t"] = b.now
+        was = P._place(b.dev, 0).get("bowl", 0.0)
+        for _ in range(22):
+            if cause in ("con", "hr"):                       # (her body's own step would set both anew: the machine alone)
+                h.body.consciousness, h.body.hr = (0.55, 80.0) if cause == "con" else (1.0, 140.0)
+                b.k.tick(b.H, b.hive, b.dev, 0, h.n, h.ah, 4.0, b.now)
+            elif out:
+                b.far(1.0, 1)
+            else:
+                b.run(1.0)
+        return was, P._place(b.dev, 0).get("bowl", 0.0), h.med.get("bl", 0.0) if h.n is None else _loss(h)
+    for cause, out in (("loss", False), ("ease", False), ("con", False), ("hr", False), ("end", False), ("loss", True)):
+        free, held = after(False, cause, out), after(True, cause, out)
+        ctx.check(held[0] > 200.0 and held[1] <= 1.0 and held[2] <= free[2] + 0.004,
+                  "clamped, then %s%s: the bowl comes home (%.0f -> %.0f ml), her loss %.3f, unclamped %.3f"
+                  % (cause, " out of the world" if out else "", held[0], held[1], held[2], free[2]))
+
+    # the smallest women at the fastest clock: one long beat never takes her past the stop
+    for mass in (44.0, 57.0):
+        for scale in (1.0, 200.0):
+            b = ctx.bed(mind=False)
+            h = b.put("rested", mass=mass)
+            top = [0.0]
+            b.run(300.0, scale=scale, until=lambda _: top.append(_loss(h)) if h.held else None)
+            ctx.check(0.03 < max(top) <= 0.1201, "%.0f kg at %.0fx: her loss peaks at %.4f, the stop is 0.12" % (mass, scale, max(top)))
+
+    # a machine that never showed itself: its rings start in its first beat
+    b = ctx.bed(mind=False)
+    b.put("rested", out=True)
+    b.dev["proc"].pop("t", None)
+    b.far(200.0, 1)
+    ctx.check(b.dev["st"]["sp"] > 0.9, "the first beat turns the rings (%.2f)" % b.dev["st"]["sp"])
+
+    # its words at 60x: never faster than she can hear them (real seconds)
+    b = ctx.bed()
+    b.put("rested")
+    b.run(245.0, scale=60.0)
+    at = {}
+    for e in b.events:
+        at.setdefault(e[2], []).append(e[0] / 60.0)
+    gaps = {k: min(y - x for x, y in zip(v, v[1:])) for k, v in at.items() if len(v) > 1 and k in ("bowl", "flask", "home", "brake")}
+    ctx.check(at.get("bowl") and all(g >= 20.0 for g in gaps.values()), "at 60x no word comes twice in 20 real seconds (%s)" % (gaps or "none did"))
+
+    # junk in a save heals: she is drawn, returned and let up like anybody
+    for junk in (None, ["x"], [None], {"a": 1}, [{"who": 0, "bowl": 1e9, "ml": "NaN", "cap": None}]):
+        b = ctx.bed(mind=False)
+        h = b.put("rested")
+        b.run(5.0)
+        what = "%.60r" % (junk,)
+        if isinstance(junk, list) and isinstance(junk[0], dict):
+            junk[0]["who"] = h.nid
+        b.dev["proc"]["s"] = junk
+        b.run(30.0)
+        r = _rec(b)
+        ok = 0.0 < r["bowl"] <= 250.0 and r["ml"] > 0.0
+        b.act("clamp", 0), b.act("ret", 0)
+        b.run(22.0)
+        ctx.check(ok and b.act("withdraw", 0).ok and b.act("free", 0).ok, "a record saved as %s heals, and she can be let up" % what)
+
+    # where things are: the flask's glint at the calyx on her right, the hive's work within a unit's arm of where it stands
+    for f in range(4):
+        b = ctx.bed(mind=False)
+        b.dev["f"] = f
+        b.tray("haem", 0.99)
+        b.put("rested")
+        b.run(20.0)
+        m, (sx, _, sz) = b.fx("hollow_flask"), b.k.body_at(b.dev, 0)[0]
+        if ctx.check(bool(m), "a flask is let go (facing %d)" % f):
+            (fx, fz), (dx, dz) = DIRS[f], (m[0]["pos"][0] - sx, m[0]["pos"][2] - sz)
+            right, ahead = dz * fx - dx * fz, dx * fx + dz * fz
+            ctx.check(abs(right - 0.86) < 0.02 and abs(ahead - 0.13) < 0.02, "facing %d: its glint is at the calyx, %.2f m to her right, %.2f ahead of her seat" % (f, right, ahead))
+    js = open(os.path.join(os.path.dirname(__file__), "..", "..", "web", "js", "hollow", "kind_orrery.js"), encoding="utf-8").read()
+    row = js[js.index("service: {"):]
+    pts = re.findall(r"(\w+): \['\w+', \[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\]", row[:row.index("sound:")])
+    far = {j: round(math.hypot(float(x), float(z) + 1.0), 2) for j, x, _, z in pts}
+    ctx.check(set(far) >= {"rebalance", "unjam", "restart", "collect"} and max(far.values()) <= 1.15,
+              "every chore's point is within an arm of the stand at her feet (%s m)" % far)
 
     # nobody held: the panel shows no woman's numbers
     b = ctx.bed(mind=False)

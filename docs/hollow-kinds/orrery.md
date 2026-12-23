@@ -33,7 +33,10 @@ consciousness, or after a minute over 130 beats a minute; before that minute is 
 ends, her session's end moves up to when the bowl is home, never back. The Cantor takes her out at the same marks, but
 for blood loss: the machine stops itself at 0.12, and only a loss of 0.14 sends for her.
 
-One function (`Orrery.ahead`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
+A clamped draw keeps every one of these stops: whatever would have ended the draw then sends the bowl home. However long a
+beat of the clock is, no draw takes her past the 0.12.
+
+One function (`Orrery.take`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
 tick and the far step all read it, so the panel cannot promise less than the machine does.
 
 ## What she makes of it
@@ -50,7 +53,7 @@ stopping at any of them leaves her no worse. *Trip the bands* does all of it at 
 | verb | class | what it does |
 |---|---|---|
 | Ring governor | care | turns down only, to 0.3; what is left of the session shrinks with it |
-| Warm the return line | care | she is colder no longer |
+| Warm the return line | care | what comes back no longer chills the arm it enters: she shivers less, and is thankful for it |
 | Speak to her | care | a phrase |
 | Shift the counterweight | sabotage | only with the bowl empty and the draw clamped: the rings stand until a Wright levels them |
 | Press the petal catches | sabotage | the lock (three catches, in the order the machine lights them): the flasks on the rack spoil |
@@ -66,6 +69,7 @@ No control starts the draw, speeds it or lengthens it.
 | `bowl` | 0.05 | the bowl, 0..1 | the level in the caged glass over her |
 | `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it |
 | `cw` | 0 | the counterweight shifted | the outer ring hangs crooked |
+| `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: at her elbows or hanging from their ports, and which way the dark beads in them run |
 | `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right |
 
 The footrest rides to her own soles, whatever her height. The rings pass over and beside her, never through her.

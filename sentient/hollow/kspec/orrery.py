@@ -18,7 +18,7 @@ ROW = dict(
     # 58 ml of her blood parted a game hour; the brine that takes its place is the salt it eats
     makes={"haem": 0.58}, eats={"salt": 0.01}, stores={"haem": 6.0}, heat=0.01,
     mult=("rhythm", "perfusion", "calm", "anatomy"), tray={"haem": 3},
-    st={"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1},
+    st={"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1, "ln": 0},
     session={"kind": "session", "cap_h": 5.0, "min_h": 0.5, "cap_vol": {"haem": 2.9}},
     # (the machine stops itself at a loss of 0.12 and gives the bowl back; the Cantor takes her out if she loses more)
     exit=[({"any": [[["ah.drawn", ">=", 2.9]], [["med.hb", ">=", 0.25]], [["body.blood_loss", ">=", 0.14]],

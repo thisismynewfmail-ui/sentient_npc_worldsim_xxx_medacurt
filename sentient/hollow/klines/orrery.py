@@ -102,7 +102,7 @@ THOUGHTS = {
     "sight.orrery": ["Don't let me be next.", "She's awake for it. They leave us awake.", "Three rings. One, two, three. Don't look."],
 }
 
-PERSONA = ("You lie back on a hard couch in a Haem Orrery, fully dressed, a broad band across your lap and one over each wrist. A thin line runs from the "
+PERSONA = ("You lie back on a hard couch in a Haem Orrery, fully dressed, two ribs of bone closed over your lap, your arms free along the rests. A thin line runs from the "
            "crook of each arm up a spine of bone behind your head, to three rings of dark glass that turn over you, each its own way. What turns in "
            "them is your blood: you can see it part, dark to the outside, gold to the inside. A ribbed bowl at the middle holds a cupful or two. The dark "
            "part goes into flasks that drop down a chute; the rest comes back, a little cool. You are clear-headed at first and grow weak by the hour. "
@@ -118,7 +118,7 @@ PAINS = "the ache in the crooks of both arms and the cold that comes back down t
 DONE = {
     ("orrery", "clamp"): "The outgoing line goes slack. Over her the rings begin to coast.",
     ("orrery", "ret"): "The bowl tips. What is hers runs home.",
-    ("orrery", "withdraw"): "The lines slide clear, and a seal closes over each elbow.",
+    ("orrery", "withdraw"): "The lines slide clear of both elbows and hang from their ports, dark.",
     ("orrery", "warm"): "The line lies under her sleeve now. She looks at you.",
     ("orrery", "weight"): "The weight slips its mark. The rings shriek, and stand, and hang crooked.",
     ("orrery", "flask"): "Heavier than it looks, and warm.",

@@ -10,7 +10,8 @@ The numbers (rates a game hour, 50 clock seconds)
   it).  A well-kept hive wastes less of her; it never takes more.
 * The bowl holds up to 250 ml of her blood while the rings run (her blood loss counts it and what is parted; her body
   makes 0.02 of her blood back an hour, more than the rings take).  It fills over 20 clock seconds and runs back over 20:
-  the panel's `ret`, a stop, her session's end, a dark deck.  A clamp alone leaves it where it is, for `ret`.  give_back
+  the panel's `ret`, a stop, her session's end, a dark deck.  A clamp alone leaves it where it is, for `ret`, and only as
+  long as she is well: every stop below holds for a clamped draw too and sends the bowl home.  give_back
   returns what is left at once on every way out but death.
 * The draw ends for good, the bowl running home, at Hb 11.0 (med.hb 0.25), at 290 ml (less, when the governor was turned
   down: what is left of the session shrinks with it), at 0.12 blood loss, under 0.6 consciousness, or after 60 s over
@@ -21,7 +22,8 @@ The numbers (rates a game hour, 50 clock seconds)
 
 dev["proc"]: "s" [the place's record, FRESH below], "pend" ml parted since the last work, "sp" the rings' unrounded
 speed, "halt_t", "rack_t" the clock times the unseen fallbacks count from.  The tile's st: sp the rings' speed 0..1, bowl
-0..1, tilt the couch's 0..1, cw the counterweight shifted, fl flasks standing in the rack 0..3.
+0..1, tilt the couch's 0..1, cw the counterweight shifted, fl flasks standing in the rack 0..3, ln her two lines
+(0 out of her, 1 in and still, 2 drawing, 3 running home).
 """
 import math
 
@@ -55,7 +57,10 @@ TENSE_K, TENSE_BG = 0.3, 0.1         # her fight: up to 30 % off the draw; its s
 SPIN_S = 9.0                         # clock seconds of the rings' lag behind what drives them
 RACK = 3                             # sealed flasks the rack holds
 UNSEEN = {"restart": 3.0, "unjam": 2.0, "collect": 2.0}      # game hours to the hive's unseen hand (the row's chores)
-STEPS = {"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1}
+RACK_AT = (0.86, 1.2, 0.02)          # where a flask leaves the chute (kind_orrery.js's RACK, in the model's frame)
+STEPS = {"sp": 0.05, "bowl": 0.05, "tilt": 0.1, "cw": 0, "fl": 1, "ln": 0}
+OUT, STILL, DRAW, HOME = 0, 1, 2, 3  # st.ln, her circuit: out of her, in and still, drawing, running home
+EVENT = {"bowl": (40.0, 25.0), "flask": (40.0, 25.0), "home": (20.0, 20.0), "brake": (20.0, 20.0)}  # at most once in (clock s, real s)
 FRESH = {"who": None, "ml": 0.0, "cap": CAP_ML, "bowl": 0.0, "clamp": False, "lines": True, "stop": None,
          "warm": False, "back": False, "hr_s": 0.0, "wait": False}
 STOP_WORDS = {"hb": "Her haemoglobin is at the floor.", "ml": "The session's measure is drawn.",
@@ -76,25 +81,40 @@ class Orrery(Kind):
 
     # ------------------------------------------------------------------------------------------------ its records
     def st0(self, dev):
-        return {"sp": 0.0, "bowl": 0.0, "tilt": 0.0, "cw": 0, "fl": 0}
+        return {"sp": 0.0, "bowl": 0.0, "tilt": 0.0, "cw": 0, "fl": 0, "ln": 0}
 
     def look(self, dev, slot=0):
         """The place's record for reading (a copy with defaults: vals and exposure never write)."""
         occ, rec = dev.get("occ") or (), P._place(dev, slot)
         nid = occ[slot] if 0 <= slot < len(occ) else None
-        return dict(dict(FRESH, who=nid, flow=bool(nid)), **(rec if rec.get("who") == nid else {}))
+        return self.sound(dict(dict(FRESH, who=nid, flow=bool(nid)), **(rec if rec.get("who") == nid else {})))
+
+    @staticmethod
+    def sound(s):
+        """Its numbers inside what the machine can hold (a save may carry anything)."""
+        for k, hi in (("ml", CAP_ML), ("cap", CAP_ML), ("bowl", BOWL_ML), ("hr_s", 1e6)):
+            v = s.get(k)
+            if type(v) is not float or not 0.0 <= v <= hi:
+                s[k] = clamp(f_(v, FRESH[k]), 0.0, hi)
+        return s
 
     def place(self, dev, slot, nid=None, run=False):
         """The place's record for writing; someone new in the place (nid, or who the device says) starts a fresh one.
         Only the machine's own steps (run) ever write that the draw runs: a player's verb can end it, never begin it."""
         occ = dev.get("occ") or ()
         nid = nid or (occ[slot] if 0 <= slot < len(occ) else None)
-        rows = dev.setdefault("proc", {}).setdefault("s", [])
+        pr = dev.setdefault("proc", {})
+        rows = pr.get("s")
+        if not isinstance(rows, list):
+            rows = pr["s"] = []
         while len(rows) <= slot:
             rows.append(dict(FRESH))
         s = rows[slot]
+        if not isinstance(s, dict):
+            s = rows[slot] = dict(FRESH)
         for k, v in FRESH.items():
             s.setdefault(k, v)
+        self.sound(s)
         if nid is not None and s["who"] != nid:
             s.clear()
             s.update(FRESH, who=nid)
@@ -141,6 +161,17 @@ class Orrery(Kind):
         """ml the bowl still takes: up to 250, and never so much that the hour's draw would bring her to the loss stop."""
         return max(0.0, min(BOWL_ML - f_(s["bowl"]), (LOSS_STOP - 0.005 - loss) * bmax - PM.ORRERY_ML))
 
+    def take(self, hive, dev, s, hb, loss, bmax, secs, tense=0.0, regen=0.0):
+        """(ml parted, ml into the bowl, did her blood end it) over the next secs clock seconds of a running draw.  However
+        long the step, the two together never bring her past the loss stop; regen: the share of her blood her body makes
+        back meanwhile, where the caller reckons it (out of the world)."""
+        want, room = self.ahead(hive, dev, s, hb, secs, tense), max(0.0, LOSS_STOP - loss + regen) * bmax
+        ml = min(want, room)
+        r = self.rate(hive, dev, tense)
+        ran = ml / r * GH if r > 0.0 else 0.0
+        fill = min(FLOW * (ran if ml < want else secs), self.bowl_room(s, loss, bmax), room - ml)
+        return ml, max(0.0, fill), want - ml > 1e-6
+
     def ahead(self, hive, dev, s, hb, secs, tense=0.0):
         """ml it parts over the next secs clock seconds."""
         return min(self.rate(hive, dev, tense) * max(0.0, secs) / GH, self.room(s, hb))
@@ -151,18 +182,17 @@ class Orrery(Kind):
         draw alone keeps it where it is."""
         return not live or not s["flow"] and bool(s["back"] or s["stop"])
 
-    def step(self, hive, dev, s, med, dtc, loss, bmax, now, tense):
+    def step(self, hive, dev, s, med, dtc, loss, bmax, now, tense, regen=0.0):
         """The procedure over dtc clock seconds: (ml of her blood gone out of her, ml come back out of the bowl, the
         clock seconds of the step after the draw's end).  A closed form: one step of 1200 s is 1200 steps of one."""
         r = self.rate(hive, dev, tense)
         live, ml, fill, spare = r > 0.0, 0.0, 0.0, dtc
-        if live and loss >= LOSS_STOP:
+        if live and loss >= LOSS_STOP - 1e-6:
             self.halt(s, "loss")
         if live and s["flow"]:
             spare = 0.0
             if not s["wait"]:
-                ml = self.ahead(hive, dev, s, med.get("hb"), dtc, tense)
-                fill = min(FLOW * dtc, self.bowl_room(s, loss, bmax))
+                ml, fill, bled = self.take(hive, dev, s, med.get("hb"), loss, bmax, dtc, tense, regen)
                 s["ml"] = f_(s["ml"]) + ml
                 s["bowl"] = f_(s["bowl"]) + fill
                 med["hb"] = min(HB_STOP, f_(med.get("hb")) + ml * HB_ML)
@@ -174,6 +204,8 @@ class Orrery(Kind):
                     self.halt(s, "hb")
                 elif f_(s["ml"]) >= f_(s["cap"], CAP_ML) - 1e-6:
                     self.halt(s, "ml")
+                elif bled:
+                    self.halt(s, "loss")
                 if not s["flow"]:
                     spare = max(0.0, dtc - ml / r * GH)      # (the bowl runs home in what is left of the step)
         home = min(FLOW * spare, f_(s["bowl"])) if self.homing(s, live) else 0.0
@@ -182,7 +214,9 @@ class Orrery(Kind):
 
     @staticmethod
     def halt(s, why):
-        if s["flow"]:
+        """The draw ends for good.  A draw the panel clamped gets its reason too: whatever would have sent the bowl home
+        sends it home then (a player's clamp never leaves her worse than the machine alone would)."""
+        if s["flow"] or not s["stop"]:
             s["flow"], s["stop"] = False, why
 
     def left_s(self, hive, dev, s, hb, end, now):
@@ -224,6 +258,17 @@ class Orrery(Kind):
         mirror(n, med_of(n), now)
         P.ensure_clues(H, hive, dev)                     # (the petals light their catches while she lies there, panel or no panel)
 
+    @staticmethod
+    def word(H, n, ah, key, now):
+        """An event word, at most once in its clock seconds and in its real ones (at 60x a clock minute is a second)."""
+        clock, real = EVENT[key]
+        rt, t = getattr(n, "ahold_rt", None), H.s.tick_n * 0.05
+        rt = rt if isinstance(rt, dict) else {}
+        if t - rt.get("ev_" + key, -1e9) < real or not every(ah, key, now, clock):
+            return False
+        rt["ev_" + key] = t                              # (n.ahold_rt: this hold's own notes, never saved)
+        return True
+
     def tense(self, ah):
         return KS.will(ah, "tense", TENSE_BG)
 
@@ -247,20 +292,20 @@ class Orrery(Kind):
         bowl0, ml0, flow0 = f_(s["bowl"]), f_(s["ml"]), s["flow"]
         out, home, _ = self.step(hive, dev, s, med, dtc, b.blood_loss, bmax, now, self.tense(ah))
         b.blood = min(b.blood_max, b.blood - out + home)
-        ah["drawn"], ah["hr130_s"] = f_(s["ml"]) / UNIT_ML, round(f_(s["hr_s"]), 1)
+        ah["drawn"], ah["hr130_s"], ah["warm"] = f_(s["ml"]) / UNIT_ML, round(f_(s["hr_s"]), 1), bool(s["warm"])
         mirror(n, med, now)
         # what she notices
         if bowl0 < BOWL_ML - 1e-6 <= f_(s["bowl"]) or int(ml0 / 50.0) < int(f_(s["ml"]) / 50.0):
-            if every(ah, "bowl", now, 40.0):
+            if self.word(H, n, ah, "bowl", now):
                 evs.append("bowl")
-        if bowl0 > EMPTY_ML >= f_(s["bowl"]):
+        if bowl0 > EMPTY_ML >= f_(s["bowl"]) and self.word(H, n, ah, "home", now):
             evs.append("home")
         for k in ("flask", "brake"):
-            if ah.pop(k + "_ev", None):
+            if ah.pop(k + "_ev", None) and self.word(H, n, ah, k, now):
                 evs.append(k)
         if s["stop"] and (flow0 or not s.get("told")):
             self.stopped(H, hive, dev, slot, n.id, s, med, now)
-        self.show(hive, dev, now)
+        self.show(hive, dev, now, dtc)
         tell(H, dev, STEPS)
         return evs
 
@@ -284,12 +329,13 @@ class Orrery(Kind):
         s = self.place(dev, slot, n.id, run=True)
         self.halt(s, "end")
         bowl0 = f_(s["bowl"])
-        out, home, _ = self.step(hive, dev, s, med, max(0.0, f_(dtc)), b.blood_loss, max(1.0, b.blood_max), now, 0.0)
+        dtc = max(0.0, f_(dtc))
+        out, home, _ = self.step(hive, dev, s, med, dtc, b.blood_loss, max(1.0, b.blood_max), now, 0.0)
         b.blood = min(b.blood_max, b.blood - out + home)
         mirror(n, med, now)
-        self.show(hive, dev, now)
+        self.show(hive, dev, now, dtc)
         tell(H, dev, STEPS)
-        return ["home"] if bowl0 > EMPTY_ML >= f_(s["bowl"]) else []
+        return ["home"] if bowl0 > EMPTY_ML >= f_(s["bowl"]) and self.word(H, n, ah, "home", now) else []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         settle(H, n, now, dtc, regen=True)
@@ -302,7 +348,7 @@ class Orrery(Kind):
         s = self.place(dev, slot, nid, run=True)
         bmax = max(1000.0, f_(med.get("bmax"), BMAX0))
         loss = f_(blood_now(med, now - dtc))
-        out, home, spare = self.step(hive, dev, s, med, dtc, loss, bmax, now, self.tense(None))
+        out, home, spare = self.step(hive, dev, s, med, dtc, loss, bmax, now, self.tense(None), REGEN * dtc / GH)
         loss = max(0.0, loss + out / bmax - REGEN * dtc / GH)     # (what her body makes back meanwhile)
         blood_mark(med, clamp(loss - home / bmax), now)
         stamp(med, now)
@@ -312,19 +358,20 @@ class Orrery(Kind):
         if s["stop"] and not s.get("told"):
             self.stopped(H, hive, dev, slot, nid, s, med, now)
         self.bank(H, hive, dev)
-        self.show(hive, dev, now, spare)
+        self.show(hive, dev, now, dtc, spare)
 
     # ------------------------------------------------------------------------------------------------ the machine
-    def show(self, hive, dev, now, spare=None):
-        """The tile follows the machine: the rings' speed with their lag, the bowl, the couch, up to `now`
-        (from its own clock, proc.t).  spare: the draw ended this many clock seconds before now."""
+    def show(self, hive, dev, now, step=0.0, spare=None):
+        """The tile follows the machine: the rings' speed with their lag, the bowl, the couch, her lines, up to `now`
+        (from its own clock, proc.t; a machine that never showed itself: over this step's clock seconds).  spare: the
+        draw ended this many clock seconds before now."""
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
         s = self.look(dev, 0)
         held = bool((dev.get("occ") or [None])[0])
         up = ECO.running(dev) and ECO.rate(hive, dev) > 0.0
         idle = 0.1 if up else 0.0
         run = 0.3 + 0.7 * clamp(self.rate(hive, dev) / PM.ORRERY_ML) if up and held else idle
-        dtc = max(0.0, now - f_(pr.get("t"), now))
+        dtc = max(0.0, now - f_(pr.get("t"), now - step))
         pr["t"] = round(now, 3)
         after = 0.0 if s["flow"] else dtc if spare is None else min(dtc, spare)
         v, lag = f_(pr.get("sp")), 2.0 if st.get("cw") else SPIN_S
@@ -334,7 +381,16 @@ class Orrery(Kind):
         st["sp"] = round(clamp(v), 2)
         st["bowl"] = round(clamp(f_(s["bowl"]) / BOWL_ML), 2) if held else 0.0
         st["tilt"] = 1.0 if held and s["flow"] and up else 0.4 if held and f_(s["bowl"]) > EMPTY_ML else 0.0
+        st["ln"] = self.circuit(s, up) if held else OUT
         st["fl"] = int(f_((dev.get("tray") or {}).get("haem")) + 1e-9)
+
+    def circuit(self, s, live):
+        """st.ln: what her two lines do, as the panel says it."""
+        if not s["lines"]:
+            return OUT
+        if f_(s["bowl"]) > EMPTY_ML and self.homing(s, live):
+            return HOME
+        return DRAW if live and s["flow"] and not s["wait"] else STILL
 
     def bank(self, H, hive, dev):
         """What was parted since the last beat: onto the rack while it has room, the rest by vein into the haem bank."""
@@ -357,14 +413,14 @@ class Orrery(Kind):
         self.bank(H, hive, dev)
         self.hands(H, hive, dev, dtc, now)
         if not any(dev.get("occ") or ()):
-            self.show(hive, dev, now)                            # (nobody's tick or bg moves it: it shows itself)
+            self.show(hive, dev, now, dtc)                       # (nobody's tick or bg moves it: it shows itself)
         dev["st"]["fl"] = int(f_((dev.get("tray") or {}).get("haem")) + 1e-9)
         return shown(dev, STEPS)
 
     def flasked(self, H, dev, n):
         """A sealed flask let go down the chute."""
-        a = dev["a"]
-        pos = [a[0] + 0.5, a[1] + 1.1, a[2] + 0.5]
+        (cx, ay, cz), (dx, dz), (x, y, z) = _c(dev), DIRS[int(dev.get("f", 0)) & 3], RACK_AT
+        pos = [round(v, 3) for v in (cx - dz * x - dx * z, ay + y, cz + dx * x - dz * z)]
         fx(H, {"t": "fx", "kind": "hollow_flask", "pos": pos, "k": "haem"}, pos)
         H.devices.log(dev, "unit")
         self.stir(H, dev, "flask")
@@ -491,9 +547,9 @@ class Orrery(Kind):
             return {"draw_ml": 0.0}
         # the next game hour (or what is left): what is parted, and what the bowl takes and has not given back by then
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
-        ml = min(self.ahead(hive, dev, s, med.get("hb"), secs), (LOSS_STOP - loss) * bmax)
+        ml, fill, _ = self.take(hive, dev, s, med.get("hb"), loss, bmax, secs)
         ran = ml / r * GH
-        fill = min(FLOW * ran, self.bowl_room(s, loss, bmax))
+        fill = min(fill, FLOW * ran)
         home = min(f_(s["bowl"]) + fill, FLOW * (secs - ran)) if ran < secs - 1e-6 else 0.0
         return {"draw_ml": max(0.0, ml + fill - home)}
 
@@ -594,7 +650,7 @@ class Orrery(Kind):
         if hb > 0.1:
             n.mind.approach("anxiety", 0.2 + 1.2 * hb, 0.02, None, "I am weaker every hour and I can watch it happen", w, now)
         if s["warm"]:
-            n.mind.approach("gratitude", 0.2, 0.01, None, "somebody warmed the line that comes back", w, now)
+            n.mind.approach("gratitude", 0.3, 0.06, None, "somebody warmed the line that comes back", w, now)
         if c["held_d"] > 700.0 and not s["flow"]:
             n.mind.approach("hope", 0.4, 0.01, None, "the rings have let go of me", w, now)
 
@@ -605,6 +661,8 @@ class Orrery(Kind):
             return "You are light and slow; when you lift your head the rings slide sideways, and your fingers will not close."
         if hb >= 0.1:
             return "Your arms are heavy, your lips tingle, and there is a coldness that starts at the elbows."
+        if (n.d.get("ahold") or {}).get("warm"):
+            return "There is a pull at both elbows. The line that comes back lies warm against your arm: somebody saw to that."
         return "There is a pull at both elbows, and what comes back into the left one is cooler than you are."
 
     # --------------------------------------------- the verbs (None / True: done; words: why not)
@@ -642,6 +700,8 @@ class Orrery(Kind):
             return "The rack is empty."
         tray["haem"] = f_(tray["haem"]) - 1.0
         dev["st"]["fl"] = int(tray["haem"] + 1e-9)
+        if ECO.is_v2(hive):
+            ECO._stat(hive["eco"], "looted", "haem", 1.0)    # (as economy.take_loot counts every other loot)
         if ECO.is_v2(hive) and not AL.hidden(H, by):         # (a hidden player's deed is nobody's, then or later)
             ECO.tag(hive, "stock:haem", ECO.SPOIL_H, by, dev.get("id"), "take:haem_flask:1", H.now())
         return P.Done(items=[{"k": "haem_flask", "n": 1}])
