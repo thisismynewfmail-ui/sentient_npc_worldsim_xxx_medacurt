@@ -7,7 +7,7 @@
    "title": "WP-D2.3 `palate` - Palate",
    "device": "palate",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding)."
   }
  },
  "id": "d2-palate",
@@ -26,7 +26,7 @@
  ],
  "post": false,
  "branch": "fp/d2-palate",
- "head": "aefce6179cbba092ea58c77f6745d1313670e04d",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:17Z"
+ "head": "800d2963d6ee00326694ae51855f71b37743557e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:20Z"
 }
