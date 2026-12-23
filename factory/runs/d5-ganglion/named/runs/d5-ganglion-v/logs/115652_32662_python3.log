@@ -1,0 +1,33 @@
+# hrun d5-ganglion-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind ganglion --tree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-client
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-client  queued 2026-12-23T11:56:52+00:00
+# start 2026-12-23T11:56:52+00:00 on light1
+ok   tier standard, 1 seat(s), pose ganglion
+ok   its seats and pose are the server row's (1 slots, ganglion)
+ok   every published st key is in `reads`, every read key is published (unread [], unpublished [])
+ok   demo.st and demo.st2 hold only keys the server sends ([])
+ok   its pose is registered
+ok   the declared budget is inside its class ({'draws': 9, 'drawsFar': 4, 'tris': 14000, 'verts': 20000, 'farVerts': 6000}; (9, 4, 14000, 20000))
+ok   near: 6 draws (9), 13254 triangles (14000), its base the batch's; in demo.st2, its busiest state, 6 and 13254
+ok   far: 2 draws (4; 2 of its own in a batch), 4062 triangles = 31 % of the near ones (40 %)
+ok   static vertices 6188 (20000), far 2481 (6000)
+     static parts near [triangles, vertices]: {'base.bone': [4562, 3629], 'base.chitin': [2556, 1742], 'base.cart': [1264, 817]}
+     static parts far  [triangles, vertices]: {'base.bone': [1392, 1122], 'base.chitin': [1848, 1359]}
+     its base fills [-1.18, -0.26, -0.84] .. [1.18, 3.09, 0.77]
+ok   no NaN in its geometry ([])
+ok   it shows beacons in the beacon tier ([0.84])
+ok   every state, junk value and effect without an error ([])
+ok   onFx survives a device that is not built (v null) (None)
+ok   its currents run on evenly whatever changes: 3 uFlow / uSpeed followed (even)
+ok   a tile without `st.on` (every machine never stopped yet) runs like `on: true` (176 numbers alike)
+ok   without power (pw 0) it is at rest and its lights are down
+ok   switched off it is at rest and its lights are down
+ok   the light rule: the biggest step of 34 watched glows in one frame is 0.200 (0.25; aim for 0.2) by uI of vein 
+ok   its sound lets go of every node (radius 16, 41 one-shots in 10 s, 0 nodes left)
+ok   every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) ([])
+ok   no THREE object and no typed array in 600 frames (0, 0 {})
+ok   its own bytes were sampled
+ok   kind_ganglion.js makes 0.0 bytes a frame in the suite's scene, in demo.st2 (0) []
+ok   that scene, every kind in it: 191.8 bytes a frame (256)
+ok   frame() 0.0089 ms a device, the fastest of six rounds of 100 frames (0.05)
+ALL OK in 10.9 s
+# rc=0  11s (after 0s in the queue)

@@ -1,0 +1,558 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:47:15.030Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "ganglion": {
+   "label": "Ganglion",
+   "live": true,
+   "kind": "ganglion",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "ganglion occupied - day",
+     "bad": false
+    },
+    {
+     "label": "ganglion occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "ganglion occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "ganglion empty - night",
+     "bad": false
+    },
+    {
+     "label": "ganglion working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "ganglion stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "ganglion occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "ganglion occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "ganglion close look - day",
+     "bad": false
+    },
+    {
+     "label": "ganglion close look - night",
+     "bad": false
+    },
+    {
+     "label": "ganglion hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "ganglion a chore: wright, restart (reach_up)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "ganglion_p0",
+     "k": "ganglion",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0971,
+    "hue": 131,
+    "n": 19091,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13254,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13254
+    }
+   },
+   "staticVerts": 6188,
+   "farVerts": 2481,
+   "far": {
+    "draws": 4,
+    "tris": 4062,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 4062
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "restart",
+    "style": "reach_up",
+    "prop": "wand",
+    "chorePose": true,
+    "tendT": {
+     "style": "reach_up",
+     "fwd": 0.6,
+     "up": 2.6
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 451.1,
+    "withKg": true
+   },
+   "mergeMs": 328.1,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 6 draws <= 9, 13254 tris <= 14000 (alone: 6 draws, 4872 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 4062 <= 40 % of near 13254"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 6188 <= 20000, far 2481 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 9.71 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 131 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (ganglion/engaged)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 451.1 ms (with its geometry merge); merges 328.1 ms"
+    }
+   ]
+  }
+ },
+ "rows": {
+  "ganglion": {
+   "kind": "ganglion",
+   "near": {
+    "calls": 68,
+    "tris": 107856,
+    "batched": true
+   },
+   "far": {
+    "calls": 84,
+    "tris": 98880,
+    "batched": true
+   },
+   "own": {
+    "near": {
+     "draws": 6,
+     "tris": 4872,
+     "batched": true,
+     "batchTris": 8382,
+     "tier": 0,
+     "gpu": {
+      "draws": 6,
+      "tris": 4872
+     }
+    },
+    "far": {
+     "draws": 2,
+     "tris": 822,
+     "batched": true,
+     "batchTris": 3240,
+     "tier": 1,
+     "gpu": {
+      "draws": 2,
+      "tris": 822
+     }
+    }
+   }
+  }
+ },
+ "panels": {
+  "ganglion": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.out"
+   },
+   "lock": {
+    "ok": false,
+    "pv": 2,
+    "state": "lock",
+    "why": "no glyph lock in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "pv": 2,
+    "state": "hold",
+    "why": "no hold-to-confirm verb in this panel"
+   }
+  }
+ },
+ "fx": [
+  {
+   "fx": "hollow_arc",
+   "kind": "ignition",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_peal",
+   "kind": "carillon",
+   "device": true,
+   "peak": 1.6,
+   "changed": 0.0003,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_haze",
+   "kind": "censer",
+   "device": true,
+   "peak": 30,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_startle",
+   "kind": "carousel",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_capsule",
+   "kind": null,
+   "device": null,
+   "peak": 4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_bobbin",
+   "kind": "spinneret",
+   "device": true,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_flask",
+   "kind": "orrery",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_heart",
+   "kind": "inmost",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_strike",
+   "kind": "lung",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_scream",
+   "kind": "ganglion",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0169,
+   "baseline": 0.001,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_seen",
+   "kind": "vigil",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_missing",
+   "kind": "tally",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_vent",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0.0133,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_jam",
+   "kind": "stepmill",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0002,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_grow",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_gem",
+   "kind": "frame",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0008,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_chord",
+   "kind": "organ",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0.0016,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_crack",
+   "kind": "cocoon",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0035,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_pulse",
+   "kind": "loom",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0006,
+   "baseline": 0.0006,
+   "drawn": false,
+   "error": null
+  }
+ ],
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.063,
+  "updateP95": 0.1,
+  "frameMs": 0.092,
+  "crowdFigures": 1,
+  "draws": 5,
+  "tris": 5572,
+  "programs": 47
+ },
+ "layouts": {
+  "ganglion.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "ganglion occupied - day",
+    "ganglion occupied - hive night",
+    "ganglion occupied - night, another side",
+    "ganglion empty - night",
+    "ganglion working state, close (demo.st2)",
+    "ganglion stand-ins at night (1/1 figures)",
+    "ganglion occupied - 30 m (tier 0)",
+    "ganglion occupied - 70 m (tier 1, 1 beacons)",
+    "ganglion close look - day",
+    "ganglion close look - night",
+    "ganglion hive power failing (pw 0.1)",
+    "ganglion a chore: wright, restart (reach_up)"
+   ]
+  },
+  "rows_ganglion.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "ganglion row down the row from 4 m: 68 draws, 108k tris (batched)",
+    "ganglion row from 40 m: 84 draws, 99k tris (batched)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  },
+  "fx.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "hollow_arc at ignition @0.6 s - nothing drawn",
+    "hollow_peal at carillon @1.6 s - nothing drawn",
+    "hollow_haze at censer @30 s - nothing drawn",
+    "hollow_startle at carousel @0.4 s - nothing drawn",
+    "hollow_capsule @4 s - nothing drawn",
+    "hollow_bobbin at spinneret @0.8 s - nothing drawn",
+    "hollow_flask at orrery @0.6 s - nothing drawn",
+    "hollow_heart at inmost @0.4 s - nothing drawn",
+    "hollow_strike at lung @0.5 s - nothing drawn",
+    "hollow_scream at ganglion @0.5 s",
+    "hollow_seen at vigil @0.6 s - nothing drawn",
+    "hollow_missing at tally @0.6 s - nothing drawn",
+    "hollow_vent @0.8 s",
+    "hollow_jam at stepmill @0.5 s - nothing drawn",
+    "hollow_grow @0.8 s - nothing drawn",
+    "hollow_gem at frame @0.5 s",
+    "hollow_chord at organ @0.6 s",
+    "hollow_crack at cocoon @0.4 s",
+    "hollow_pulse at loom @0.4 s - nothing drawn"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 57,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 20
+ }
+}

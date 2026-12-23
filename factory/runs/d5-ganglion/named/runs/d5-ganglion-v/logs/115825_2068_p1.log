@@ -1,0 +1,374 @@
+# hrun d5-ganglion-v light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/p1.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server  queued 2026-12-23T11:58:25+00:00
+# start 2026-12-23T11:58:25+00:00 on light4
+===== shunt_fear
+None [(0.0, 0.414), (0.0, 0.414), (0.0, 0.415), (0.037, 0.427), (0.034, 0.428), (0.031, 0.428), (0.028, 0.429), (0.026, 0.432), (0.06, 0.469), (0.055, 0.495), (0.05, 0.521), (0.046, 0.549)] ns 0.21000000000000016 tap
+True
+shunt [(0.003, 0.422), (0.003, 0.431), (0.003, 0.44), (0.003, 0.448), (0.003, 0.457), (0.003, 0.466), (0.003, 0.474), (0.003, 0.483), (0.003, 0.492), (0.003, 0.501), (0.003, 0.509), (0.003, 0.518)] ns 0.0 tap
+True
+dark [(0.003, 0.422), (0.003, 0.431), (0.003, 0.44), (0.003, 0.448), (0.003, 0.457), (0.003, 0.466), (0.003, 0.474), (0.003, 0.483), (0.003, 0.492), (0.003, 0.501), (0.003, 0.509), (0.003, 0.518)] ns 0.0 tap
+===== rumours
+{"h1.r1": {"k": "strike", "at": null, "deck": 1, "t": 5005.0, "src": "w0", "true": true, "until": 5105.0, "sign": "together"}, "h1.r2": {"k": "route", "at": [34, 46, 25], "deck": 1, "t": 5005.0, "src": "w0", "true": true, "until": null}}
+out {"h1.r1": {"k": "strike", "at": null, "deck": 1, "t": 5005.0, "src": "w0", "true": true, "until": 5105.0, "sign": "together"}}
+===== farnear
+1 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16 0.24 {'nv': 0.983, 'fe': 0, 'fid': 0.393, 'sh': 0, 'gnd': 0, 'damp': 0.0} 0.98307
+7 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16 0.24 {'nv': 0.477, 'fe': 0, 'fid': 0.0, 'sh': 0, 'gnd': 0, 'damp': 0.0} 0.477491
+400 {'nid': None, 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0} 0.16000000000000072 0.23999999999999996 {'nv': 0.395, 'fe': 0, 'fid': 0.0, 'sh': 0, 'gnd': 0, 'damp': 0.0} 0.394703
+released out of the world True
+energy 0.95 -> 0.95 head 0.0
+came back: energy 0.95 -> 0.46812799999999993
+===== midleave
+ns 0.1500000000000001 e 0.7363999999999973
+ns after 4h 0.3015000000000001 e 0.6142639999999973 [{'nid': 'w0', 'ns': 0.3015000000000001, 'en': 0.0, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 0, 'tp': 0}]
+===== reload
+roundtrip equal True {'s': [{'nid': 'w0', 'ns': 0.0, 'en': 0.0, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 0, 'tp': 0}], 'seen': [], 'ord': [[5050.0, 'the roll call: 1 held']], 'ord_n': 1, 'sh_t': 5060.0, 'rejoin': True} {'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1} {'damp': 0.1}
+{'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1} {'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.1}
+===== junk
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 190, in tick
+    s, pr, st = self.place(dev, slot, n.id), _pr(dev), _st(dev)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 101, in place
+    while len(s) <= slot:
+          ~~~^^^
+TypeError: object of type 'NoneType' has no len()
+[error] if this happens again it is counted, with a line every 30 s
+[error in a Hollow device at work (h1:ganglion:1)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 3211, in work
+    if k.work(self.H, hive, dev, dtc, now):
+       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 405, in work
+    self.place(dev, slot, nid)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 101, in place
+    while len(s) <= slot:
+          ~~~^^^
+TypeError: object of type 'NoneType' has no len()
+[error] if this happens again it is counted, with a line every 30 s
+RAISES proc s None False TypeError object of type 'NoneType' has no len()
+RAISES proc s None True TypeError object of type 'NoneType' has no len()
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 190, in tick
+    s, pr, st = self.place(dev, slot, n.id), _pr(dev), _st(dev)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 104, in place
+    s[slot] = dict(FRESH, nid=nid)
+    ~^^^^^^
+TypeError: 'str' object does not support item assignment
+[error] if this happens again it is counted, with a line every 30 s
+[error in a Hollow device at work (h1:ganglion:1)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 3211, in work
+    if k.work(self.H, hive, dev, dtc, now):
+       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 405, in work
+    self.place(dev, slot, nid)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 104, in place
+    s[slot] = dict(FRESH, nid=nid)
+    ~^^^^^^
+TypeError: 'str' object does not support item assignment
+[error] if this happens again it is counted, with a line every 30 s
+RAISES proc s 'x' False TypeError 'str' object does not support item assignment
+RAISES proc s 'x' True TypeError 'str' object does not support item assignment
+RAISES proc s nan False TypeError object of type 'float' has no len()
+RAISES proc s nan True TypeError object of type 'float' has no len()
+RAISES proc s inf False TypeError object of type 'float' has no len()
+RAISES proc s inf True TypeError object of type 'float' has no len()
+RAISES proc s -5 False TypeError object of type 'int' has no len()
+RAISES proc s -5 True TypeError object of type 'int' has no len()
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 190, in tick
+    s, pr, st = self.place(dev, slot, n.id), _pr(dev), _st(dev)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 102, in place
+    s.append(dict(FRESH))
+    ^^^^^^^^
+AttributeError: 'dict' object has no attribute 'append'
+[error] if this happens again it is counted, with a line every 30 s
+[error in a Hollow device at work (h1:ganglion:1)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 3211, in work
+    if k.work(self.H, hive, dev, dtc, now):
+       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 405, in work
+    self.place(dev, slot, nid)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 102, in place
+    s.append(dict(FRESH))
+    ^^^^^^^^
+AttributeError: 'dict' object has no attribute 'append'
+[error] if this happens again it is counted, with a line every 30 s
+RAISES proc s {} False AttributeError 'dict' object has no attribute 'append'
+RAISES proc s {} True AttributeError 'dict' object has no attribute 'append'
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 190, in tick
+    s, pr, st = self.place(dev, slot, n.id), _pr(dev), _st(dev)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 103, in place
+    if not isinstance(s[slot], dict) or s[slot].get("nid") != nid:
+                      ~^^^^^^
+KeyError: 0
+[error] if this happens again it is counted, with a line every 30 s
+[error in a Hollow device at work (h1:ganglion:1)] 2026-12-23 11:58:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 3211, in work
+    if k.work(self.H, hive, dev, dtc, now):
+       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 405, in work
+    self.place(dev, slot, nid)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 103, in place
+    if not isinstance(s[slot], dict) or s[slot].get("nid") != nid:
+                      ~^^^^^^
+KeyError: 0
+[error] if this happens again it is counted, with a line every 30 s
+RAISES proc s {'a': 1} False KeyError 0
+RAISES proc s {'a': 1} True KeyError 0
+RAISES proc s 1e+300 False TypeError object of type 'float' has no len()
+RAISES proc s 1e+300 True TypeError object of type 'float' has no len()
+RAISES proc s True False TypeError object of type 'bool' has no len()
+RAISES proc s True True TypeError object of type 'bool' has no len()
+[error in a Hollow device at work (h1:ganglion:1)] 2026-12-23 11:58:28
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 3211, in work
+    if k.work(self.H, hive, dev, dtc, now):
+       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 406, in work
+    self.hear(H, hive, dev, dtc, now)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 349, in hear
+    ring = [x for x in pr.get("ord") or () if isinstance(x, list)]
+                       ^^^^^^^^^^^^^^^^^^^
+TypeError: 'float' object is not iterable
+[error] if this happens again it is counted, with a line every 30 s
+RAISES proc ord nan False TypeError 'float' object is not iterable
+RAISES proc ord nan True TypeError 'float' object is not iterable
+RAISES proc ord inf False TypeError 'float' object is not iterable
+RAISES proc ord inf True TypeError 'float' object is not iterable
+RAISES proc ord -5 False TypeError 'int' object is not iterable
+RAISES proc ord -5 True TypeError 'int' object is not iterable
+RAISES proc ord 1e+300 False TypeError 'float' object is not iterable
+RAISES proc ord 1e+300 True TypeError 'float' object is not iterable
+RAISES proc ord True False TypeError 'bool' object is not iterable
+RAISES proc ord True True TypeError 'bool' object is not iterable
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:37
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 200, in tick
+    for w in pr.pop("ev", None) or ():
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'float' object is not iterable
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 ns None True TypeError unsupported operand type(s) for -: 'float' and 'NoneType'
+RAISES s0 ns 'x' True TypeError unsupported operand type(s) for -: 'float' and 'str'
+RAISES s0 ns [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError unsupported operand type(s) for -: 'float' and 'list'
+RAISES s0 ns {} True TypeError unsupported operand type(s) for -: 'float' and 'dict'
+RAISES s0 ns [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError unsupported operand type(s) for -: 'float' and 'list'
+RAISES s0 ns {'a': 1} True TypeError unsupported operand type(s) for -: 'float' and 'dict'
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:44
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 210, in tick
+    s["n"] = int(s["n"]) + 1
+             ~~~^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 n None False TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 n None True TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:44
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 210, in tick
+    s["n"] = int(s["n"]) + 1
+             ~~~^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 n 'x' False ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 n 'x' True ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 n nan False ValueError cannot convert float NaN to integer
+RAISES s0 n nan True ValueError cannot convert float NaN to integer
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:44
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 210, in tick
+    s["n"] = int(s["n"]) + 1
+             ~~~^^^^^^^^
+OverflowError: cannot convert float infinity to integer
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 n inf False OverflowError cannot convert float infinity to integer
+RAISES s0 n inf True OverflowError cannot convert float infinity to integer
+RAISES s0 n [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 n [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 n {} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 n {} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 n [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 n [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 n {'a': 1} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 n {'a': 1} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:45
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 216, in tick
+    s["gl"] = int(s["gl"]) + 1
+              ~~~^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 gl None False TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 gl None True TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:45
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 216, in tick
+    s["gl"] = int(s["gl"]) + 1
+              ~~~^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'x'
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 gl 'x' False ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 gl 'x' True ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 gl nan False ValueError cannot convert float NaN to integer
+RAISES s0 gl nan True ValueError cannot convert float NaN to integer
+[error in a Hollow device: the procedure (w0)] 2026-12-23 11:58:45
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 2750, in _update_held
+    evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+          ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   min(now, end) if over else now) or []
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/devices.py", line 1136, in run_hook
+    return fn(*args)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-server/sentient/hollow/dev_ganglion.py", line 216, in tick
+    s["gl"] = int(s["gl"]) + 1
+              ~~~^^^^^^^^^
+OverflowError: cannot convert float infinity to integer
+[error] if this happens again it is counted, with a line every 30 s
+RAISES s0 gl inf False OverflowError cannot convert float infinity to integer
+RAISES s0 gl inf True OverflowError cannot convert float infinity to integer
+RAISES s0 gl [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 gl [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 gl {} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 gl {} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 gl [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 gl [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 gl {'a': 1} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 gl {'a': 1} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 sc None False TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 sc None True TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 sc 'x' False ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 sc 'x' True ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 sc nan False ValueError cannot convert float NaN to integer
+RAISES s0 sc nan True ValueError cannot convert float NaN to integer
+RAISES s0 sc inf False OverflowError cannot convert float infinity to integer
+RAISES s0 sc inf True OverflowError cannot convert float infinity to integer
+RAISES s0 sc [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 sc [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 sc {} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 sc {} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 sc [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 sc [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 sc {'a': 1} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 sc {'a': 1} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 tp None False TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 tp None True TypeError int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
+RAISES s0 tp 'x' False ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 tp 'x' True ValueError invalid literal for int() with base 10: 'x'
+RAISES s0 tp nan False ValueError cannot convert float NaN to integer
+RAISES s0 tp nan True ValueError cannot convert float NaN to integer
+RAISES s0 tp inf False OverflowError cannot convert float infinity to integer
+RAISES s0 tp inf True OverflowError cannot convert float infinity to integer
+RAISES s0 tp [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 tp [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 tp {} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 tp {} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 tp [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] False TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 tp [{'nid': 'w0', 'ns': 0.21750000000000008, 'en': 0.07200000000000001, 'fil': True, 'done': False, 'n': 1, 'gl': 1, 'sc': 2, 'tp': 2}] True TypeError int() argument must be a string, a bytes-like object or a real number, not 'list'
+RAISES s0 tp {'a': 1} False TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+RAISES s0 tp {'a': 1} True TypeError int() argument must be a string, a bytes-like object or a real number, not 'dict'
+682 junk cases 98 raised
+===== states
+line staffed 0.499873
+0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 broken True []
+free True {'nv': 0.993, 'fe': 0, 'fid': 0.993, 'sh': 1, 'gnd': 0, 'damp': 0.0}
+next {'nv': 0.993, 'fe': 0, 'fid': 0.996, 'sh': 0, 'gnd': 0, 'damp': 0.0} [{'nid': 'w1', 'ns': 0.0045000000000000005, 'en': 0.0, 'fil': True, 'done': False, 'n': 0, 'gl': 0, 'sc': 0, 'tp': 0}]
+rod True usable True running True
+put into a grounded knot: None
+0.211525 {'nv': 0.212, 'fe': 0, 'fid': 0.0, 'sh': 0, 'gnd': 2, 'damp': 0.0}
+===== grip
+line 0.5 panel grip 0.85 economy _grip_f 0.9249999999999999
+===== hidden_ev
+shunt out True ['eased']
+{'nv': 0.5, 'fe': 0, 'fid': 0.0, 'sh': 1, 'gnd': 0, 'damp': 0.0} ['eased']
+events ['eased']
+===== creative
+False True alarm 0.0 -> 0.15
+True True alarm 0.0 -> 0.15
+# rc=0  29s (after 0s in the queue)

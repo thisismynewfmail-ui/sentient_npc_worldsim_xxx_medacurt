@@ -1,0 +1,60 @@
+# hrun d5-ganglion-v light 600 :: python3 -B check_pose.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-client/web/js/hollow/pose_ganglion.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-ganglion-client
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look  root /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look  queued 2026-12-23T11:57:31+00:00
+# start 2026-12-23T11:57:31+00:00 on light1
+ok   pose_ganglion.js imports ./poses.js and nothing else (./poses.js)
+ok   registerPose took 'ganglion', nothing refused, nothing threw (no errors)
+ok   G9: 834960 targets (35 modes x sg, sa 0/1 x 2 slots x 10 kicks x 7 moments x 2 sets of extras x heights 1.5,1.67,1.92) inside the envelope
+       hipLZ, hipRZ                          -0.020 ..  0.020   limits -0.08 .. 0.08
+       hipLZ - hipRZ                          0.040 ..  0.040   limits -0.16 .. -
+       hipLX, hipRX                           1.500 ..  1.500   limits -0.6 .. 2.4
+       |hipLX - hipRX|                        0.000 ..  0.000   limits 0 .. 0.9
+       knL, knR                              -1.450 .. -1.450   limits -2.45 .. 0.05
+       shLZ (out < 0)                        -0.090 .. -0.050   limits -0.7 .. 0.2
+       shRZ (out > 0)                         0.050 ..  0.090   limits -0.2 .. 0.7
+       shLX, shRX                            -0.367 ..  0.379   limits -0.6 .. 2.6
+       spineX + chestX + lean                -0.188 ..  0.080   limits -0.75 .. -
+       group rx                               0.000 ..  0.000   limits -0.05 .. 0.65
+       group rz                               0.000 ..  0.000   
+       elL, elR (no limit)                    1.190 ..  2.372   
+       headX (no limit; drawn -0.5..0.6)     -0.570 ..  0.400   
+       headY (no limit; drawn +-1.22)        -0.620 ..  0.621   
+ok   the jolt is a flinch, never a sag
+ok   its own: ganglion: she sits upright, not leaned back, not lying (0.000)
+ok   its own: ganglion: her palm lies on its plate (off by 0.0 mm)
+ok   the crowd's figure within 2 cm of the live woman at 12 joints (900 moments; worst 0.0 mm: doze 1.67 wristR {"kick":"scream","ka":0.6})
+ok   nothing allocated per call by the pose itself (16 bytes a call; the registry's own 16)
+
+hands and face at rest (mode endure), her frame, m:   height, extras, grip L, grip R, the middle of her face
+  1.50 {}                       (-0.330  0.388 -0.241)  ( 0.330  0.388 -0.241)  ( 0.004  0.812 -0.223)
+  1.50 {"kick":"scream","ka":0.6} (-0.328  0.427 -0.237)  ( 0.328  0.427 -0.237)  ( 0.004  0.893 -0.117)
+  1.67 {}                       (-0.330  0.388 -0.240)  ( 0.330  0.388 -0.240)  ( 0.004  0.899 -0.248)
+  1.67 {"kick":"scream","ka":0.6} (-0.327  0.430 -0.242)  ( 0.327  0.430 -0.242)  ( 0.004  0.990 -0.130)
+  1.92 {}                       (-0.330  0.388 -0.240)  ( 0.330  0.388 -0.240)  ( 0.004  1.028 -0.286)
+  1.92 {"kick":"scream","ka":0.6} (-0.327  0.433 -0.251)  ( 0.327  0.433 -0.251)  ( 0.004  1.132 -0.149)
+
+the room she takes, m (x right, y up from the pose's origin, z back; she faces -z; four builds and outfits):
+                        1.50 m calm                       1.50 m fight                      1.67 m calm                       1.67 m fight                      1.92 m calm                       1.92 m fight                      
+  head+hair        x     -0.34 ..  0.31                    -0.35 ..  0.33                    -0.37 ..  0.35                    -0.38 ..  0.37                    -0.43 ..  0.39                    -0.44 ..  0.42                   
+                   y      0.20 ..  1.14                     0.20 ..  1.14                     0.22 ..  1.27                     0.22 ..  1.26                     0.25 ..  1.45                     0.25 ..  1.45                   
+                   z     -0.42 ..  0.44                    -0.32 ..  0.45                    -0.47 ..  0.50                    -0.36 ..  0.50                    -0.54 ..  0.57                    -0.41 ..  0.58                   
+  torso            x     -0.24 ..  0.24                    -0.24 ..  0.24                    -0.27 ..  0.27                    -0.27 ..  0.27                    -0.31 ..  0.31                    -0.31 ..  0.31                   
+                   y      0.09 ..  0.76                     0.09 ..  0.74                     0.09 ..  0.84                     0.09 ..  0.82                     0.10 ..  0.96                     0.10 ..  0.94                   
+                   z     -0.20 ..  0.21                    -0.18 ..  0.23                    -0.22 ..  0.23                    -0.20 ..  0.26                    -0.25 ..  0.27                    -0.24 ..  0.29                   
+  upper arms       x     -0.44 ..  0.44                    -0.45 ..  0.46                    -0.50 ..  0.50                    -0.50 ..  0.50                    -0.59 ..  0.59                    -0.60 ..  0.60                   
+                   y      0.25 ..  0.71                     0.25 ..  0.72                     0.27 ..  0.78                     0.27 ..  0.81                     0.31 ..  0.89                     0.31 ..  0.92                   
+                   z     -0.17 ..  0.16                    -0.17 ..  0.19                    -0.20 ..  0.16                    -0.20 ..  0.24                    -0.25 ..  0.22                    -0.25 ..  0.31                   
+  forearms+hands   x     -0.46 ..  0.46                    -0.47 ..  0.47                    -0.49 ..  0.49                    -0.50 ..  0.50                    -0.58 ..  0.58                    -0.58 ..  0.58                   
+                   y      0.24 ..  0.55                     0.24 ..  0.64                     0.22 ..  0.57                     0.22 ..  0.64                     0.19 ..  0.65                     0.19 ..  0.66                   
+                   z     -0.34 ..  0.04                    -0.34 ..  0.12                    -0.36 ..  0.07                    -0.36 ..  0.14                    -0.41 ..  0.15                    -0.41 ..  0.20                   
+  thighs           x     -0.23 ..  0.23                    -0.23 ..  0.23                    -0.26 ..  0.26                    -0.26 ..  0.26                    -0.29 ..  0.29                    -0.29 ..  0.29                   
+                   y     -0.04 ..  0.23                    -0.04 ..  0.23                    -0.04 ..  0.25                    -0.04 ..  0.25                    -0.06 ..  0.28                    -0.06 ..  0.28                   
+                   z     -0.40 ..  0.06                    -0.40 ..  0.06                    -0.44 ..  0.06                    -0.44 ..  0.06                    -0.51 ..  0.07                    -0.51 ..  0.07                   
+  shins+feet       x     -0.21 ..  0.21                    -0.21 ..  0.21                    -0.24 ..  0.24                    -0.24 ..  0.24                    -0.27 ..  0.27                    -0.27 ..  0.27                   
+                   y     -0.22 ..  0.13                    -0.22 ..  0.13                    -0.25 ..  0.14                    -0.25 ..  0.14                    -0.29 ..  0.15                    -0.29 ..  0.15                   
+                   z     -0.40 .. -0.17                    -0.40 .. -0.17                    -0.45 .. -0.19                    -0.45 .. -0.19                    -0.52 .. -0.22                    -0.52 .. -0.22                   
+  skirt            x     -0.35 ..  0.35                    -0.35 ..  0.35                    -0.39 ..  0.39                    -0.39 ..  0.39                    -0.45 ..  0.45                    -0.45 ..  0.45                   
+                   y     -0.19 ..  0.29                    -0.19 ..  0.29                    -0.22 ..  0.32                    -0.22 ..  0.32                    -0.25 ..  0.36                    -0.25 ..  0.36                   
+                   z     -0.41 ..  0.28                    -0.41 ..  0.28                    -0.45 ..  0.31                    -0.45 ..  0.31                    -0.52 ..  0.36                    -0.52 ..  0.36                   
+
+0 failure(s)
+# rc=0  10s (after 0s in the queue)

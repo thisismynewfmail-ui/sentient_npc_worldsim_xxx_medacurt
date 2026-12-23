@@ -1,0 +1,47 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-ganglion",
+   "title": "WP-D5.4 `ganglion` - Ganglion",
+   "device": "ganglion",
+   "notes": true,
+   "extra": "The stubs have landed and most of the package is committed: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/resume_note.md and from_coordinator.md in the same folder right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-ganglion",
+ "run": "wf_8683bcce-efe",
+ "started": "2026-12-23T12:43:30.099Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "ac881120fcafb9825",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a7c46a3e5020d50bd",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-ganglion",
+ "head": "bd5b4a922dcace9e1716fef02af70a34c9232ae5",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:17Z"
+}

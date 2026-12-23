@@ -1,0 +1,21 @@
+# From the main coordinator, Dec 23 10:55 UTC (passed on by helper machine 7; applies to builder, verifiers and repairers)
+1. The per-kind runner is in factory-next (1418ad4): `tests/test_hollow_kind.py --kind ganglion` (also --only, --live, --list, --self-test). Merge factory-next into the branch (signed merge), run it, remove work-rounds it makes needless.
+   phrase/tap, head pain, pins locks, st.clue, resting machines and the framework's record I/O no longer count against a kind. Only G4 (a pregnant woman is refused) stays red until the package kitd lands: not yours. --world follows later.
+2. factory-next also has: service points in the MODEL's frame + layoutOf, one effect for several galleries (also: [...]), economy.usable and "a machine at rest is a place", entry rules out of the world (LESSONS 81-88).
+3. Read LESSONS 60-105 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md) BEFORE you report, a repairer beside its findings. Every machine failed its first check, mostly for: a head or skirt through the bed or ribs; tall and broad women; no pictures
+   without power / off / jammed / broken; looks that do nothing; a round knob on a shaft; parts that hang on nothing; a life that differs near and far; the mode read from C.m. Two faults came from the demo itself: machines that run
+   on without power (103, lines to copy) and the catch-all service row 'probe' with a wand (104).
+4. The mind gate takes a second: `python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind ganglion` from your worktree.
+
+## Second message, 11:45 UTC (binding for the next build or repair round)
+1. Read LESSONS 110-138. Merge factory-next at edca05b or newer (NOT the tips 4d83f02, b7de72e, f8acb99: they do not parse). It repairs many faults you may have worked round: LESSONS 128-136.
+2. LESSON 137, the owner's demand of today: the machine is a MACHINE that has a person in it, not a seat with ornaments. Raw goods in, the making in stages and the piece leaving must be seen. A sheet that does not show this is a finding.
+3. LESSON 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming; the tray shows its true number of pieces.
+
+## Third message, 12:03 UTC (binding before the last gate)
+- Merge factory-next at ecde7dd or newer (signed). It has: session_done's last word, one lock a place, no pregnant woman is ever taken (a red G4 is now yours), the kindspec import fault repaired.
+- The blocks under the models are NO LONGER DRAWN. Whatever the block gave your model (a seat, a cushion, a back, a step) must now be the model's own; take out what you built only to hide the block. Seat height: one number for seats, body_at,
+  the pose and the drawn seat. Details: the last part of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md. Render the sheets again after the merge.
+
+## Dec 23, 12:42 UTC (binding)
+LESSONS 110-147 hold for this package. A new factory-next follows within the hour (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge it before the last tests.
