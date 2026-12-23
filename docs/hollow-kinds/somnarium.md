@@ -17,11 +17,11 @@ the Cantor's staffing. The shift change is the factory's visible heartbeat: Keep
 
 * **Place:** deck 3 (the Engine Deck): the Night Ward beside the engine halls.
 * **Beds:** four in a row, two metres apart along the device's left, heads over the anchor's row of cells. She lies on her back in
-  her clothes, arms at her sides. A band over both shins and a claw over each sleeve rest on her; they rise and spread on
-  their roots when she is woken.
-* **Tended by:** a Keeper (`wake`: the coming shift is called up in the last game hour before the bell) and a Wright (`restart`: the
+  her clothes, arms at her sides, her head in the bed's deep end. A band arches over her shins, higher over a skirt, and a claw
+  bends over each sleeve; they rise and lean back when she is woken.
+* **Tended by:** a Keeper (`wake`: before the bell those whose night it ends are called up and led off) and a Wright (`restart`: the
   canopy lit again, the clock hung straight). Both work at the rail or the clock, never on her. With nobody near to see, the
-  chores are done an hour and three hours later.
+  chores are done a quarter of an hour and three hours later.
 
 ## How she sleeps
 
@@ -30,19 +30,27 @@ Sleep is a function of the clock seconds she has slept (`stage_at`), so a night 
 * 12 clock seconds to drop off, sooner under a dimmed canopy; then cycles of 75 seconds (an hour and a half of game time): light
   sleep, deep sleep, a dream. Through the night deep sleep shrinks (0.55 of a cycle to 0.15) and dreams lengthen (0.15 to 0.5).
 * A dream is made of one of her own memories: the best of them, or, when her fear is over the mark, the worst. Then she
-  starts up awake (a hand laid on her rail before it keeps that one dream from turning), and a neighbour in light sleep stirs; one in deep sleep does not.
+  starts up awake, once a night at most (a hand laid on her rail before it keeps that one dream from turning), and a neighbour in light sleep stirs; one in deep sleep does not.
+* What she dreams stays with her as "I dreamed of it again": one dream a night, the last three at most, each of something else. They
+  never crowd out her own memories. However fast the clock runs she speaks of a dream no oftener than every 25 real seconds,
+  and a nightmare comes no oftener than every 90, so that sleep calms a frightened woman at any speed.
 * A worried woman lies awake. Awake she gets six tenths of the energy, can hear a voice or a tap, and can whisper to the next bed.
 * Woken, she takes 20 clock seconds to come up. The bands lift only for a woman who is awake.
 
 What an hour gives back at full strength: energy +0.3 net of living, strain -0.06, stress -0.04. A dark or stopped canopy gives half: it is
 still a bed. Dimming takes stress off up to half as fast again, warmth takes strain off up to a quarter faster. A woman who is rested (strain
-under 0.2, and energy over 0.85 or six hours held) is moved to the shelves unless a roster has her.
+under 0.2 and energy over 0.85; out of the world, where nobody reads her energy, strain under 0.1) is moved to the shelves or a
+berth, never to another bed of the ward.
 
 ## The shift clock
 
-The hive's one clock (`eco["shift"]`, alloc.rosters) hangs in the middle of the row. Three groups, A, B and C, eight game hours each: at the bell those who come off the
-line get a bed here, and those whose turn it is go to work. Cut, its hand drops and stays down: no rosters, no bell, nobody
-called up, and the Cantor fills the labour lines by single orders until a Wright mends it.
+The hive's one clock (`eco["shift"]`, alloc.rosters) hangs between the first two beds. Three groups, A, B and C, eight game hours a
+shift: in shift n the group n % 3 works and the group (n - 1) % 3, which worked the shift before, sleeps here.
+
+In the last 75 clock seconds before the bell a Keeper wakes whoever's night it ends and leads her to a holding place, so that those who
+come off the line find their beds. The bell wakes any who are left; the log names the groups it really woke. Cut, the clock's
+hand drops at once and stays down: no rosters, no bell, nobody called up, and the Cantor fills the labour lines by single orders
+until a Wright mends it.
 
 ## The panel
 
@@ -57,9 +65,17 @@ There is nothing to loot. The hive's own verbs are `restart` and `retune`.
 
 ## What one sees
 
-A leaning spine rooted behind the far beds bends low over the row and forks; from its ribs hangs a fringe of glass threads, never
-within half a metre of a face. The threads over a bed show that sleeper: faint awake, brightest in deep sleep, rising and falling one bed after
-another. The hand of the clock is `sh`; the seam under the rails is `warm`; `dim` and failing power darken the threads.
+One long backbone, dark, with a pale crest. It lies along the floor under the row, rears up between the last two beds and bends
+back over them all; both its ends are claws. The four beds grow out of its floor length: troughs of hide on a dark shell and
+uneven ribs, edged with bone, each on its own keel. Its ribs reach forward over the row, and under it hangs a fringe of glass
+threads, never within half a metre of a face. The threads over a bed show that sleeper: faint awake, brightest in deep sleep,
+rising and falling one bed after another; seen from afar the row is as bright as its sleepers sleep. The clock is a broken ring
+of claws; its hand is `sh`, and hangs dead when `cut` is 1. The slits under the edges are `warm`; `dim` and failing power darken
+the threads. Without power, or stopped, nothing moves.
+
+How she lies tells her state: asleep she is still, dreaming one forearm has crept onto her middle, awake she looks about, afraid
+both forearms are drawn up and her head lifted, sad she lies turned away, whispering she looks to the neighbour who is awake,
+waking her head comes up.
 
 ## In her head
 
@@ -92,6 +108,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `warm` | 0.25 | the beds' warmth, 0..1 |
 | `sh` | 0.05 | the shift clock, 0..1 |
 | `wake` | 0 | beds being woken (4 bits) |
+| `cut` | 0 | the shift clock is cut (0, 1) |
 
 Its files: `sentient/hollow/kspec/somnarium.py`, `sentient/hollow/dev_somnarium.py`,
 `sentient/hollow/klines/somnarium.py`, `web/js/hollow/kind_somnarium.js`, `web/js/hollow/pose_somnarium.js`,
