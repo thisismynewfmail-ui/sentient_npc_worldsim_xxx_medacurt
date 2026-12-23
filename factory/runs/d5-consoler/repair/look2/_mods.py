@@ -43,7 +43,7 @@ def run(tmp, three, script, cfg, timeout=600):
             f.write(t)
     r = subprocess.run([shutil.which("node"), "--expose-gc", os.path.join(tmp, script)], capture_output=True, text=True, timeout=timeout, cwd=tmp)
     try:
-        return json.loads(r.stdout.strip().splitlines()[-1])
+        open("/tmp/claude-0/s/532679847384/scratchpad/dbg.out","w").write(r.stdout+r.stderr); return json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         print("FAIL Node: " + (r.stderr.strip()[-2500:] or r.stdout.strip()[-2500:]))
         return None
