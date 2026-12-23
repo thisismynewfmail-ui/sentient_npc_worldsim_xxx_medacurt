@@ -42,6 +42,7 @@ ROW = dict(
     harsh={"on": "up"},
     mind={
         "modes": ("rest", "answer", "eat", "refuse", "despair", "doze"),
+        "readers": {"refuse": "Orchard.tick"},
         "hm": {"rest": "drift", "answer": "talk", "eat": "endure", "refuse": "resist"},
         # mode: (sg struggle, sa sag, ey eyes, (line gap low, high) clock s, gaze, shout)
         "spec": {"rest": (0.0, 0.4, 0.5, (18.0, 25.0), None, None),

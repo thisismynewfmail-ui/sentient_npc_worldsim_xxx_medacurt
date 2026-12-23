@@ -24,6 +24,7 @@ const REST = [-0.34, 0.885 + LIFT, -0.12];                      // the left armr
 const CUP = [0.05, 0.8, 0.95];                                  // the root's cup, by the hive's stand (between the last couch and the first)
 // the blocks the hive sets under us, where they lie: a socket 0.625 high under each couch, the anchor's chair under the first
 const CELLS = [[-1, 2], [-3, 0], [-1, -2], [1, -2], [3, 0], [1, 2]];
+const TAP = [CUP[0], 1.05, CUP[2] - 0.2];                       // (over it: where a Wright's wand reads the root)
 const TILT = 0.52, HINGE = [0, 0.5, 0.2], BACK = 0.86;          // the couch's back (pose_orchard.js: recline)
 
 // a point of couch k's frame (x to her right, z to her back) in the device's
@@ -164,6 +165,7 @@ function lines(D, dev, v, f) {
 const KIND = {
   tier: 'hero', at: [0, 1.9, 0], far: true, batch: true,
   seats: SEATS, pose: 'orchard',
+  origin: [0, SEAT_Y, 0],                                       // (what the tile's g.ax names: the middle of six bodies, at their height)
   standin: { on: 'doze', off: 'doze', mix: [['talk', 0.25], ['watch', 0.15], ['endure', 0.1]] },
   demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 0, warm: 0.4 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 8, warm: 1 }, occ: 6 },
   reads: ['dr', 'fr', 'tx', 'warm'],
@@ -171,7 +173,9 @@ const KIND = {
   view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],
   beacons: GROW.map((g, k) => { const p = at(k, FX, g[3] - 0.18, FZ); return [p[0], p[1], p[2], 0.55, '#e8a040', (d) => (0.25 + 0.6 * c01(d.st.fr)) * d.glowK]; }),
   pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
-  service: { carry: ['pour', CUP, 'canister'], _: ['probe', [CUP[0] * 0.55, 1.05, CUP[2] * 0.55], 'wand'] },
+  // (everything is done at the root's cup, by the stand; whoever only brings, fetches or looks after a woman has no point here
+  // and keeps the hands off: the hub has such a unit watch)
+  service: { carry: ['pour', CUP, 'canister'], inspect: ['probe', TAP, 'wand'], repair: ['probe', TAP, 'wand'], service: ['probe', TAP, 'wand'], unjam: ['probe', TAP, 'wand'], restart: ['probe', TAP, 'wand'] },
   sound: { r: 16, fn: 'orchard' },
   lod: { crowd: 20 },
 

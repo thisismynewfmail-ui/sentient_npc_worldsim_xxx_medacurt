@@ -66,6 +66,7 @@ WHOLE = {"plasma": 0.12, "hb": 0.08, "plt": 0.1}    # the exit's marks: whole en
 UNSEEN_H = 1.0
 EPS = 1e-9
 RING, SEAT_Y = 2.1, 0.68                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
+STEPS = {k: v for k, v in ROW["st"].items() if k != "dr"}      # (the drips are a list: `moved` weighs them itself)
 WHERE = "hollow" + "_where"                    # (n.d: the hive she is in; in two halves until wp31r: the runner takes hollow_* for an fx)
 FRESH = {"ml": 0.0, "full": False, "shut": False, "out": False, "seal_t": None, "r": REFUSE_BG, "tx": 0, "txh": 0.0, "h": 0.0,
          "nid": None, "well": False, "dr": 0.0}
@@ -108,13 +109,11 @@ class Orchard(Kind):
         """On a true ring round the trunk (the layout's six cells snap to it), head outward, facing the tree."""
         a, sc = dev["a"], dev.get("sc")
         if not isinstance(sc, list) or len(sc) < 2:
-            f = math.radians(210 + 60 * slot)       # (a record without places: the couches of its own facing)
+            f = math.radians(210 + 60 * slot)       # (a record without places: the ring round its one cell, as the browser draws it)
             yaw = yaw_of(dev.get("f", 0))
             x, z = RING * math.sin(f), -RING * math.cos(f)
-            x0, z0 = RING * math.sin(math.radians(210)), -RING * math.cos(math.radians(210))
             c, s = math.cos(yaw), math.sin(yaw)
-            dx, dz = x - x0, z - z0
-            return [a[0] + 0.5 + dx * c + dz * s, a[1] + SEAT_Y, a[2] + 0.5 - dx * s + dz * c], math.pi - f + yaw
+            return [a[0] + 0.5 + x * c + z * s, a[1] + SEAT_Y, a[2] + 0.5 - x * s + z * c], math.pi - f + yaw
         cx = sum(c[0] for c in sc) / len(sc) + 0.5
         cz = sum(c[2] for c in sc) / len(sc) + 0.5
         c = sc[min(slot, len(sc) - 1)]
@@ -315,13 +314,12 @@ class Orchard(Kind):
         up = 0.0 if owed or not ECO.running(dev) else USE_H * len(occ) * ECO.power_factor(hive, dev) * h
         fr = pr["fr"] = clamp(self.fruit(dev) + up - used, 0.0, FRUIT)
         pend = dev.setdefault("pend", {})
-        pend["haem"] = 0.0                           # (haem is drawn by the unit, in start_unit, never by the hour)
         if fr >= FRUIT and h > 0:
             pend["gel"] = min(USE_H * len(occ), used / h)     # (a full tree swallows only what it lets down)
         else:
             pend.pop("gel", None)
         self.show(hive, dev, occ, st)
-        return shown(dev, ROW["st"]) if not isinstance(st.get("dr"), list) else self.moved(dev, st)
+        return self.moved(dev, st)
 
     def show(self, hive, dev, occ, st):
         dr, tx, warm = [0.0] * 6, 0, 0.0
@@ -345,7 +343,7 @@ class Orchard(Kind):
         turn = len(was) != 6 or any(abs(a - b) >= step or (a > 0) != (b > 0) for a, b in zip(st["dr"], was))
         if turn:
             last["dr"] = list(st["dr"])
-        return shown(dev, {k: v for k, v in ROW["st"].items() if k != "dr"}) or turn
+        return shown(dev, STEPS) or turn
 
     def reset(self, H, hive, dev, slot, s, now):
         """A valve somebody shut, a line somebody drew: with nobody by for UNSEEN_H the hive sets it again."""
