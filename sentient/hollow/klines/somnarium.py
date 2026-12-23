@@ -102,3 +102,22 @@ PERSONA = ("You lie on your back on a narrow bed in a Somnarium, dressed as you 
            "next bed. A clock hangs over the beds, and when it comes round its bell ends the night of whoever lies there on a roster: the "
            "beds go to the next shift. A shift leaves a woman worn out, and here the ache goes out of you. Nobody asks anything of you. "
            "You can sleep, or lie awake and listen, or whisper to the woman in the next bed.")
+
+WORDS = {
+    "sleep": "asleep under the threads", "dream": "dreaming", "wake": "awake and coming to herself",
+    "drift": "dropping off", "lie_awake": "lying awake in the dark", "whisper": "whispering to the next bed",
+}
+PAINS = "the bell that is always coming, and the shift after it"
+
+DONE = {
+    ("somnarium", "wake"): "Her breathing changes. She is coming up out of it, slowly.",
+    ("somnarium", "free"): "The bands lift. She sits up on the edge of the bed.",
+    ("somnarium", "free_all"): "Every band in the row lifts at once.",
+    ("somnarium", "settle"): "The bands ease a notch. She turns her head and lies quieter.",
+    ("somnarium", "hush"): "The rail carries your hand's weight to her. Her breath slows.",
+    ("somnarium", "cutclock"): "The hand stops between two hours. Nobody will be called.",
+}
+LOG = {
+    ("somnarium", "shift"): "Shift {n} woke", ("somnarium", "woken"): "{name} woken",
+    ("somnarium", "started"): "{name} started up out of a dream", ("somnarium", "hung"): "The shift clock hangs true again",
+}
