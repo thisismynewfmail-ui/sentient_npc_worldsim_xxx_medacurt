@@ -196,7 +196,7 @@ def w1():
         for p in x["paths"]:
             path = W.Way(0, {"id": "v", "m": "rack", "loop": p["loop"], "pts": p["pts"]})
             off[0] = max(off[0], abs(path.len - p["len"]))
-            off[1] = max([off[1]] + [math.dist(path.at(a[0])[:3], a[1:4]) for a in p["at"] if p["loop"] or a[0] < p["len"]])
+            off[1] = max([off[1]] + [math.dist(W.path_at(path.path, a[0])[:3], a[1:4]) for a in p["at"]])
         off[2] += sum(W.mix32(i, k) != h for i, k, h in x["mix32"])
         for i, k, q, N, gap, empties, res, u, n in x["slot"]:
             rule = W.slot_rule(i, k, [tuple(m) for m in x["slot_mix"]])
