@@ -121,6 +121,8 @@ def checks(ctx):
     near("she who is carried: her strain x", got[1] / base[1], 0.5, rel=0.03)
     near("a carry makes no more water: x", got[2] / base[2], 1.0, rel=0.02)
     # ---- one refuses: half a stroke; both: nothing, and no strain
+    whole = _hour(*_pair(ctx))[2]
+    near("one who rests: the water x", _hour(*_pair(ctx, {"rest": 1.0}))[2] / whole, 0.5, rel=0.03)
     one, both = _hour(*_pair(ctx, {"defy": 1.0})), _hour(*_pair(ctx, {"defy": 1.0}, {"defy": 1.0}))
     near("one of them refuses: the water x", one[2] / base[2], 0.5, rel=0.03)
     check(both[2] < 0.05 and both[0] < 0.002, "both refuse: the beam stands level (water %.3f, strain %.4f)" % (both[2], both[0]))
