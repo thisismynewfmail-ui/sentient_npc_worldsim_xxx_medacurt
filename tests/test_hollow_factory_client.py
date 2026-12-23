@@ -1572,13 +1572,17 @@ def judge(res):
 # ~2,600 triangles; the open back-shell that replaced it - a deep U standing clear of every woman, her hair and her hem,
 # with its towers, tracks, horns, the spine arched back behind her head and its ribs out to the towers, the crest and the
 # roots (~9,400 in its batch) - and its four fitted bands, geodes and veins (~3,500 of its own, three draws) measure ~13,000
-# near and ~3,300 far (25 %), inside its class (14k)
+# near and ~3,300 far (25 %), inside its class (14k). Package CLIP (the models clear of the people in them): the berth's (7k
+# before) - a hood of flat ribs outside her arms, a keel that forks round an open well for her head and hair, and the bows
+# under her that follow her - measures ~7,950 near (its batch ~6,500); the frame's, its cuffs now jaws that close on what she
+# wears (one draw more: their seams), ~8,200; the organ's, its plate now two fans of ribs that lie on her back, its tusks
+# columns of vertebrae, ~9,350: each inside its class (row 8k, standard 14k, hero 30k)
 TIER = {"berth": "row", "frame": "standard", "cocoon": "standard", "loom": "standard", "memory": "hero", "cradle": "standard", "organ": "hero",
         "dynamo": "hero", "maw": "hero", "echo": "standard", "vine": "fixture", "skinvat": "fixture", "rest": "row", "nexus": "fixture"}
-BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 7000}, "frame": {"draws": 8, "drawsFar": 2, "tris": 9000},
+BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 8000}, "frame": {"draws": 8, "drawsFar": 2, "tris": 9000},
            "cocoon": {"draws": 4, "drawsFar": 2, "tris": 13500}, "loom": {"draws": 3, "drawsFar": 1, "tris": 4000},
            "memory": {"draws": 14, "drawsFar": 4, "tris": 6000}, "cradle": {"draws": 8, "drawsFar": 4, "tris": 12000},
-           "organ": {"draws": 7, "drawsFar": 3, "tris": 9000}, "dynamo": {"draws": 8, "drawsFar": 4, "tris": 24000},
+           "organ": {"draws": 7, "drawsFar": 3, "tris": 9500}, "dynamo": {"draws": 8, "drawsFar": 4, "tris": 24000},
            "maw": {"draws": 7, "drawsFar": 3, "tris": 8000}, "echo": {"draws": 8, "drawsFar": 4, "tris": 6000},
            "vine": {"draws": 7, "drawsFar": 4, "tris": 3500}, "skinvat": {"draws": 7, "drawsFar": 4, "tris": 6000},
            "rest": {"draws": 0, "drawsFar": 0, "tris": 4000}, "nexus": {"draws": 4, "drawsFar": 4, "tris": 3000}}

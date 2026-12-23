@@ -286,6 +286,116 @@ function uBand(prof, end = 0, shut = true, half = false) {
   g.setIndex(idx);
   return g;
 }
+// Her outline from below, for what bears her (a pod's bows, a cradle's slings): the boxes person.js builds her of, each in the
+// frame of the joint or the hinge it hangs on, and her skirts' walls. add: once a body (its mesh is the key); pose: once a
+// frame, their places in the device's frame. Then `cut` gives the corners of her outline in a thin slab across the device,
+// `probe` the lowest of her over single points. Numbers in and out through typed arrays: after add nothing is made
+const BOX_EDGE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
+class Outline {
+  constructor(cap) {
+    this.cap = cap; this.n = 0; this.nodes = []; this.skirts = [];
+    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array(25 * 13); this.B = new Float64Array(cap * 5);
+    this.C = new Float64Array(24); this.I = new Float64Array(3);           // (a box's corners; cut's slab: its axis - 0 or 2 -, its middle, its half breadth)
+    this.X = new Float64Array(1400); this.Y = new Float64Array(1400);      // (cut's corners: along the slab, up)
+    this.Px = new Float64Array(32); this.Pz = new Float64Array(32); this.Py = new Float64Array(32);   // (probe's points, its answers)
+  }
+  clear() { this.n = 0; this.nodes.length = 0; this.skirts.length = 0; }
+  // every box of a joint's mesh (its quads that share corners), and with `hung` those of the pieces hinged on it
+  add(m, joint, hung = true) {
+    const take = (mesh) => {
+      const p = mesh.geometry && mesh.geometry.attributes.position;
+      if (!p || !p.count || this.nodes.length >= 24) return;
+      const node = this.nodes.push(mesh) - 1, sets = [];
+      for (let i = 0; i + 3 < p.count; i += 4) {
+        const keys = [], b = [1e3, 1e3, 1e3, -1e3, -1e3, -1e3];
+        for (let k = i; k < i + 4; k++) { const c = [p.getX(k), p.getY(k), p.getZ(k)]; keys.push(c.map((x) => Math.round(x * 500)).join()); for (let d = 0; d < 3; d++) { b[d] = Math.min(b[d], c[d]); b[d + 3] = Math.max(b[d + 3], c[d]); } }
+        const hit = sets.filter((s) => keys.some((x) => s.keys.has(x))), one = hit[0] || { keys: new Set(), b };
+        if (!hit.length) sets.push(one);
+        for (const s of hit.slice(1)) { for (const x of s.keys) one.keys.add(x); for (let d = 0; d < 3; d++) { one.b[d] = Math.min(one.b[d], s.b[d]); one.b[d + 3] = Math.max(one.b[d + 3], s.b[d + 3]); } sets.splice(sets.indexOf(s), 1); }
+        for (const x of keys) one.keys.add(x);
+        for (let d = 0; d < 3; d++) { one.b[d] = Math.min(one.b[d], b[d]); one.b[d + 3] = Math.max(one.b[d + 3], b[d + 3]); }
+      }
+      const inside = (a, b) => a !== b && [0, 1, 2].every((d) => a.b[d] >= b.b[d] - 1e-4 && a.b[d + 3] <= b.b[d + 3] + 1e-4);
+      for (let i = 0; i < sets.length; i++) {
+        if (this.n >= this.cap || sets.some((s, k) => inside(sets[i], s) && !(k > i && inside(s, sets[i])))) continue;   // (one inside another: never seen)
+        this.of[this.n] = node; this.box.set(sets[i].b, this.n * 6); this.n++;
+      }
+    };
+    if (m.meshes[joint]) take(m.meshes[joint]);
+    if (hung) for (const c of m.j[joint].children) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) take(h);
+  }
+  // a mesh's columns in the device's frame, its origin there, its scale squared: row k of M
+  frameOf(dev, e, k) {
+    const M = this.M, c = dev.cos, s = dev.sin, o = k * 13, x = e[12] - dev.ox, z = e[14] - dev.oz;
+    for (let d = 0; d < 3; d++) { const a = d * 4; M[o + d] = e[a] * c - e[a + 2] * s; M[o + 3 + d] = e[a + 1]; M[o + 6 + d] = e[a] * s + e[a + 2] * c; }
+    M[o + 9] = x * c - z * s; M[o + 10] = e[13] - dev.oy; M[o + 11] = x * s + z * c;
+    M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+  }
+  pose(dev) {
+    for (let k = 0; k < this.nodes.length; k++) this.frameOf(dev, this.nodes[k].matrixWorld.elements, k);
+    this.dev = dev;
+    const b = this.box, B = this.B, M = this.M;
+    for (let i = 0; i < this.n; i++) {                                     // (each box's own bounds there: most slabs and points miss most boxes)
+      const o = this.of[i] * 13, q = i * 6, w = i * 5, x = (b[q] + b[q + 3]) / 2, y = (b[q + 1] + b[q + 4]) / 2, z = (b[q + 2] + b[q + 5]) / 2, hx = b[q + 3] - x, hy = b[q + 4] - y, hz = b[q + 5] - z;
+      const cx = M[o] * x + M[o + 1] * y + M[o + 2] * z + M[o + 9], ex = Math.abs(M[o]) * hx + Math.abs(M[o + 1]) * hy + Math.abs(M[o + 2]) * hz;
+      const cz = M[o + 6] * x + M[o + 7] * y + M[o + 8] * z + M[o + 11], ez = Math.abs(M[o + 6]) * hx + Math.abs(M[o + 7]) * hy + Math.abs(M[o + 8]) * hz;
+      B[w] = cx - ex; B[w + 1] = cx + ex; B[w + 2] = cz - ez; B[w + 3] = cz + ez;
+      B[w + 4] = M[o + 3] * x + M[o + 4] * y + M[o + 5] * z + M[o + 10] - Math.abs(M[o + 3]) * hx - Math.abs(M[o + 4]) * hy - Math.abs(M[o + 5]) * hz;
+    }
+  }
+  // the edge from corner a to corner b of C, as far as it runs within the slab: its two ends there into X and Y from place c
+  edge(a, b, c, ax, lo, hi) {
+    const C = this.C, za = C[a + ax], zb = C[b + ax];
+    if ((za < lo && zb < lo) || (za > hi && zb > hi) || c + 2 > 1400) return c;
+    const al = 2 - ax, dz = zb - za, t0 = Math.abs(dz) < 1e-9 ? 0 : cl((lo - za) / dz, 0, 1), t1 = Math.abs(dz) < 1e-9 ? 1 : cl((hi - za) / dz, 0, 1);
+    this.X[c] = C[a + al] + (C[b + al] - C[a + al]) * t0; this.Y[c] = C[a + 1] + (C[b + 1] - C[a + 1]) * t0;
+    this.X[c + 1] = C[a + al] + (C[b + al] - C[a + al]) * t1; this.Y[c + 1] = C[a + 1] + (C[b + 1] - C[a + 1]) * t1;
+    return c + 2;
+  }
+  cut() {
+    const I = this.I, ax = I[0] | 0, lo = I[1] - I[2], hi = I[1] + I[2], b = this.box, B = this.B, M = this.M, C = this.C;
+    let c = 0;
+    for (let i = 0; i < this.n; i++) {
+      if (B[i * 5 + ax] > hi || B[i * 5 + ax + 1] < lo) continue;
+      const o = this.of[i] * 13, q = i * 6;
+      for (let k = 0; k < 8; k++) {
+        const x = b[q + (k & 1 ? 3 : 0)], y = b[q + (k & 2 ? 4 : 1)], z = b[q + (k & 4 ? 5 : 2)];
+        for (let d = 0; d < 3; d++) C[k * 3 + d] = M[o + d * 3] * x + M[o + d * 3 + 1] * y + M[o + d * 3 + 2] * z + M[o + 9 + d];
+      }
+      for (let k = 0; k < 24; k += 2) c = this.edge(BOX_EDGE[k] * 3, BOX_EDGE[k + 1] * 3, c, ax, lo, hi);
+    }
+    for (let i = 0; i < this.skirts.length; i++) {                         // (a skirt's rings follow her legs: its walls read as they are now)
+      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = 24 * 13;
+      this.frameOf(this.dev, g.matrixWorld.elements, 24);
+      for (let k = 0; k + 11 < p.length; k += 24) {                        // (each wall is written twice: its outside, its inside)
+        for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
+        c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi);
+      }
+    }
+    return c;
+  }
+  // the lowest of her boxes over each of the first n points (Px, Pz), into Py (Infinity: nothing)
+  probe(n) {
+    const M = this.M, b = this.box, B = this.B;
+    for (let k = 0; k < n; k++) {
+      const x = this.Px[k], z = this.Pz[k];
+      let low = Infinity;
+      for (let i = 0; i < this.n; i++) {
+        const w = i * 5;
+        if (x < B[w] || x > B[w + 1] || z < B[w + 2] || z > B[w + 3] || B[w + 4] >= low) continue;
+        // a line straight up through (x, z), in the box's own frame: where it goes in
+        const o = this.of[i] * 13, q = i * 6, k2 = 1 / M[o + 12], px = x - M[o + 9], py = -M[o + 10], pz = z - M[o + 11];
+        let t0 = -Infinity, t1 = Infinity;
+        for (let d = 0; d < 3; d++) {
+          const p = (M[o + d] * px + M[o + 3 + d] * py + M[o + 6 + d] * pz) * k2, g = 1 / (M[o + 3 + d] * k2 + 1e-9), a = (b[q + d] - p) * g, c = (b[q + 3 + d] - p) * g;
+          if (a < c) { if (a > t0) t0 = a; if (c < t1) t1 = c; } else { if (c > t0) t0 = c; if (a < t1) t1 = a; }
+        }
+        if (t0 <= t1 && t0 < low) low = t0;
+      }
+      this.Py[k] = low;
+    }
+  }
+}
 // a slab across x of half width hw, its section `loop` ([z, y] points round it), its two ends drawn in a little
 function slabX(loop, hw, q = 1) {
   const L = q < 1 ? loop.filter((_, i) => i % 2 === 0) : loop, n = L.length, xs = [-hw, -hw + 0.012, hw - 0.012, hw], pos = [], uv = [], idx = [];
@@ -314,82 +424,194 @@ function slabX(loop, hw, q = 1) {
 // the glow colour of a beacon: 'glow' the device's own (its Looks' light hue), or a hex
 const BEACON = { berth: '#ffa847', gland: '#ff7a30', resin: '#ffb24a', cloud: '#9adcff', lavender: '#a682ff', throat: '#d6f2e4', pods: '#c8e4a4' };
 
-// --- berth: a coffin pod from A to A+d, ribbed resin bed, smoky glass lid with amber mist, a breathing mask
+// --- berth: a coffin pod from A to A+d. A keel of vertebrae rises at the foot end to carry a bed of ribbed resin under her
+// hips and her legs; at the small of her back it forks, and its two arms run on to the head end round an open well, where her
+// shoulders, her head and her hair hang in the amber mist, borne on bows of sinew sprung from arm to arm: they give with her
+// (each one's crest lies against the lowest of her over it). Over her a hood of flat ribs from sill to sill with smoky glass
+// between them: the glass slides back to the head end, and the pane at the foot end - the end that faces the aisle in a rack,
+// so whoever walks there sees who lies in each pod - slides up, on an empty or an opened pod. A ribbed mask breathes for her
+const BERTH_BED = 0.43;                    // under her back (she lies half-way up the pod: her head thrown back dips 0.4 m below it)
+const POD_Z = [0.475, -1.495];             // the hoops at the head end and at the foot end
+// the hood's section, [x, y] from the middle of its top round one side down to the sill: outside a tall broad woman's arms
+// as she struggles (|x| 0.61 m), over her head and her hair, inside the one metre of a rack's tier
+const HOOD = [[0, 0.986], [0.36, 0.985], [0.52, 0.977], [0.605, 0.945], [0.645, 0.875], [0.655, 0.7], [0.655, 0.46], [0.645, 0.3], [0.61, 0.205], [0.54, 0.15], [0.47, 0.125]];
+const podHoop = (z, lean = 0) => HOOD.slice(1).reverse().map(([x, y]) => [-x, y, z - lean * (y - 0.125)]).concat(HOOD.map(([x, y]) => [x, y, z - lean * (y - 0.125)]));
+// the keel under the bed, [z, y] from the fork to the foot end; the fork's arms, [x, y, z] from it round the well to the hoop
+// at the head end (outside her head thrown back, under her arms)
+const POD_KEEL = [[-0.7, 0.17], [-0.78, 0.21], [-0.88, 0.245], [-1.03, 0.283], [-1.47, 0.285]];
+const POD_ARM = [[0.02, 0.185, -0.75], [0.1, 0.125, -0.68], [0.19, 0.095, -0.58], [0.235, 0.09, -0.42], [0.285, 0.09, -0.2], [0.36, 0.092, 0.0], [0.415, 0.098, 0.2], [0.455, 0.115, 0.38], [0.475, 0.14, 0.475]];
+// the bows, [joint, y in skin pixels up it]: under her shoulders, her shoulder blades, and the back of her head
+const POD_BOW = [['chest', 1.2], ['chest', 3.4], ['chest', 5.4], ['head', 4.6]], BOW_R = 0.012, BOW_N = 9;
+// the bed, [z, half width, top y] from its tongue under the small of her back to her heels
+const POD_BED = [[-0.7, 0.07, 0.283], [-0.76, 0.1, 0.292], [-0.82, 0.115, 0.312], [-0.88, 0.12, 0.352], [-0.95, 0.125, 0.368], [-0.995, 0.2, 0.371], [-1.03, 0.33, 0.372], [-1.07, 0.39, 0.373], [-1.13, 0.41, 0.373], [-1.28, 0.41, 0.373], [-1.4, 0.39, 0.373], [-1.455, 0.34, 0.368]];
+function podBed(q) {
+  const P = q < 1 ? POD_BED.filter((_, i) => i % 2 === 0) : POD_BED, X = [-1, -0.94, -0.5, 0, 0.5, 0.94, 1], pos = [], uv = [], idx = [], rows = [];
+  for (let i = 0; i + 1 < P.length; i++) {                                 // (ribbed: a groove every 5 cm)
+    const n = q < 1 ? 1 : Math.max(1, Math.round((P[i][0] - P[i + 1][0]) / 0.025));
+    for (let k = 0; k < n; k++) rows.push(P[i].map((v, d) => v + (P[i + 1][d] - v) * k / n));
+  }
+  rows.push(P[P.length - 1]);
+  rows.forEach(([z, w, y], i) => X.forEach((x) => { const e = Math.abs(x); pos.push(x * w, y - (e === 1 ? 0.045 : e === 0.94 ? 0.012 : 0) - (i % 2 && e < 1 ? 0.007 : 0), z); uv.push(x * w, z); }));
+  const m = X.length;
+  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < m; j++) { const a = i * m + j, b = a + 1, c = a + m, d = c + 1; idx.push(a, b, c, b, d, c); }
+  for (const i of [0, rows.length - 1]) {                                  // its two ends, closed downward
+    const o = pos.length / 3, r = i * m;
+    for (let j = 0; j < m; j++) { const p = (r + j) * 3; pos.push(pos[p], pos[p + 1], pos[p + 2], pos[p] * 0.9, rows[i][2] - 0.05, pos[p + 2]); uv.push(pos[p], 0, pos[p], 0.05); }
+    for (let j = 0; j + 1 < m; j++) { const a = o + j * 2; if (i) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// the glass between the hoops (its length 1, from z 0 to the foot end: it slides by its scale) and the pane at the foot end
+function podGlass() {
+  const R = podHoop(0), n = R.length, nz = 5, pos = [], uv = [], idx = [];
+  let u = 0;
+  R.forEach((p, i) => { if (i) u += Math.hypot(p[0] - R[i - 1][0], p[1] - R[i - 1][1]); for (let k = 0; k <= nz; k++) { pos.push(p[0], p[1], -k / nz); uv.push(u, k / nz * 1.97); } });
+  for (let i = 0; i + 1 < n; i++) for (let k = 0; k < nz; k++) { const a = i * (nz + 1) + k, b = a + nz + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+function podPane() {                       // (y down from the hood's top: it slides up by its scale)
+  const R = podHoop(0), top = HOOD[0][1], pos = [0, 0.5 - top, 0], nor = [0, 0, -1], uv = [0, 0], idx = [];
+  R.forEach(([x, y]) => { pos.push(x, y - top, 0); nor.push(0, 0, -1); uv.push(x, y); });
+  for (let i = 0; i < R.length; i++) idx.push(0, 1 + i, 1 + (i + 1) % R.length);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+// the fork's arm at z: [x, y] (its tube's own middle line; read into one array)
+const ARM_AT = [0, 0];
+let ARM_T = null;
+function armAt(z) {
+  if (!ARM_T) ARM_T = new THREE.CatmullRomCurve3(POD_ARM.map(V3), false, 'centripetal').getSpacedPoints(48);
+  let i = 0;
+  while (i + 2 < ARM_T.length && ARM_T[i + 1].z < z) i++;
+  const p = ARM_T[i], q = ARM_T[i + 1], u = cl((z - p.z) / (q.z - p.z), 0, 1);
+  ARM_AT[0] = p.x + (q.x - p.x) * u; ARM_AT[1] = p.y + (q.y - p.y) * u;
+  return ARM_AT;
+}
+const POD_PORT = [0.4, 0.955, 0.08];       // where the mask's hose comes out of a hoop (on the side it leaves the mask)
 KIND.berth = {
-  at: [0, 0.35, -0.5],
+  at: [0, 0.45, -0.5],
   tier: 'row', batch: true, far: true, lod: { crowd: 20 },
   seats: [[0, 0.12, -0.126, Math.PI]], pose: 'berth', standin: { on: 'dream', off: 'dream', night: 'dream', mix: [['doze', 0.2]] },
   demo: { st: { fog: 0.7, on: 1 }, occ: 1 }, reads: ['fog', 'on'],
-  view: [0.35, 3.0, 0.45, 0.55, 2.4], detail: [0, 0.45, 0.2, 0.75, 1.0, 1.15], cam: [4, 1.6, -0.2],
-  beacons: [[0, 0.1, 0.15, 0.7, 'glow'], [0, 0.1, -1.15, 0.7, 'glow'], [0, 0.32, -0.5, 0.75, BEACON.berth, (d) => d.sm.mist * d.glowK]],
-  pick: [[-0.48, 0, -1.52, 0.48, 1.02, 0.52]],
-  budget: { draws: 7, drawsFar: 2, tris: 7000 },
+  view: [0.35, 3.0, 0.45, 0.55, 2.4], detail: [0, 0.55, 0.0, 0.9, 1.0, 1.15], cam: [4, 1.6, -0.2],
+  beacons: [[0, 0.1, 0.15, 0.7, 'glow'], [0, 0.1, -1.15, 0.7, 'glow'], [0, 0.5, -0.5, 0.75, BEACON.berth, (d) => d.sm.mist * d.glowK]],
+  pick: [[-0.68, 0, -1.6, 0.68, 1.02, 0.52]],
+  budget: { draws: 7, drawsFar: 2, tris: 8000 },
+  // her place: on the bed, her soles at the foot end whatever her height, her head at the head end. (Kind.body_at counts her
+  // half-length from the wrong end and leaves her head outside the pod, in the wall behind a rack.)
+  carried: true,
+  slotFrame(D, dev, s, out) {
+    const v = dev.vis, e = dev.slots[0], m = e && e.model && e.model.dims ? e.model : null, lk = dev.lk.length ? dev.lk[0] : null;
+    if (v.lkS !== lk) { v.lkS = lk; v.lkH = parseLook(lk, dev.key + '#0').h / 100; }
+    const p = out.p;
+    p.x = 0; p.y = BERTH_BED; p.z = m ? 0.285 * m.dims.H - 1.46 : 0.352 * v.lkH - 1.495;   // (how far her soles are from her origin: a stand-in's toes are pointed)
+    D._toWorld(dev, p);
+    out.yaw = dev.yaw + Math.PI;
+  },
   parts(q) {
     const far = q < 1;
-    const chitin = [], bone = [], resin = far ? bone : [], lid = [], glow = [];
+    const chitin = [], bone = [], resin = far ? bone : [], glow = [];
+    // the hood's two ends: a knuckled hoop each, sill to sill; the ribs between them in pairs, each a flat blade that rises
+    // from its sill, broadens over the shoulder (a thorn on it) and runs in to the breastbone, leaning to the foot end like
+    // the ribs of a chest; the breastbone a chain of flat plates, one to a pair
+    const bell = (u) => Math.exp(-u * u);
+    const knot = (t) => { let k = 0; for (const c of [0.07, 0.2, 0.33]) k += bell(((t < 0.5 ? t : 1 - t) - c) / 0.02); return k; };
+    const RIB_Z = [0.17, -0.18, -0.53, -0.88, -1.23], LEAN = 0.16;
+    if (far) for (const z of [POD_Z[0]].concat(RIB_Z, [POD_Z[1]])) chitin.push(tube(podHoop(z, Math.abs(z + 0.51) > 0.9 ? 0 : LEAN), 0.026, 0.026, { radial: 4, segs: 12 }));
+    else {
+      POD_Z.forEach((z, i) => chitin.push(sweep(podHoop(z), (t) => (i ? 0.024 : 0.021 - 0.007 * bell((t - 0.5) / 0.16)) * (1 + 0.42 * knot(t)), { radial: i ? 6 : 5, nseg: i ? 42 : 26, up: [0, 0, 1] })));
+      for (const z of RIB_Z) for (const s of [1, -1]) {
+        const P = HOOD.slice().reverse().map(([x, y]) => [s * x, y, z - LEAN * (y - 0.125)]);
+        chitin.push(sweep(P, (t) => 0.027 + 0.016 * bell(t / 0.06) + 0.019 * bell((t - 0.6) / 0.08), { ts: [0, 0.045, 0.105, 0.17, 0.28, 0.43, 0.53, 0.59, 0.65, 0.76, 1], radial: 6, profile: FLAT(0.32), up: [0, 0, 1] }));
+        const zt = z - LEAN * 0.82;
+        chitin.push(tube([[s * 0.61, 0.93, zt], [s * 0.665, 0.965, zt - 0.035], [s * 0.69, 0.985, zt - 0.1]], 0.02, 0.003, { radial: 3, segs: 3 }));
+      }
+    }
+    const joint = (t) => { let k = 0; for (const z of RIB_Z) k += bell((0.035 - 1.525 * t - z + LEAN * 0.86) / 0.035); return k; };
+    chitin.push(sweep([[0, 0.987, 0.035], [0, 0.987, -0.7], [0, 0.985, -1.49]], (t) => 0.024 + (far ? 0.008 : 0.026 * Math.min(1, joint(t))), { radial: far ? 4 : 6, nseg: far ? 3 : 34, cap: true, profile: FLAT(0.3), up: [1, 0, 0] }));
     for (const s of [1, -1]) {
-      chitin.push(tube([[s * 0.43, 0.19, 0.5], [s * 0.45, 0.2, -0.5], [s * 0.43, 0.19, -1.5]], 0.045, 0.045, { radial: 8, cap: true }));
-      chitin.push(tube([[s * 0.38, 0.05, 0.48], [s * 0.4, 0.06, -0.5], [s * 0.38, 0.05, -1.48]], 0.035, 0.035, { cap: true }));
-      if (!far) glow.push(tube([[s * 0.4, 0.075, 0.44], [s * 0.41, 0.075, -0.5], [s * 0.4, 0.075, -1.44]], 0.011, 0.011, { radial: 4 }));
+      chitin.push(tube([[s * 0.465, 0.12, 0.5], [s * 0.475, 0.12, -0.5], [s * 0.465, 0.12, -1.52]], 0.04, 0.04, { radial: 7, segs: far ? 3 : 8, cap: true }));   // the sills
+      if (!far) glow.push(tube([[s * 0.427, 0.1, 0.44], [s * 0.437, 0.1, -0.5], [s * 0.427, 0.1, -1.46]], 0.01, 0.01, { radial: 4, segs: 6 }));
+      if (!far) for (const [x, y, z] of [[0.47, 0.44, -1.6], [0.36, 0.3, -1.58]]) {                                                                // a pair of tusks either side of the foot end
+        const x0 = x > 0.4 ? 0.485 : 0.44;
+        chitin.push(tube([[s * x0, 0.13, -1.48], [s * (x0 + 0.03), y * 0.55, -1.56], [s * (x + 0.01), y * 0.85, z]].concat([[s * x, y, z + 0.015]]), 0.034, 0.004, { radial: 5, segs: 6 }));
+      }
     }
-    for (let z = 0.38; z > -1.45; z -= 0.27) bone.push(tube([[-0.42, 0.19, z], [-0.3, 0.06, z], [0, 0.03, z], [0.3, 0.06, z], [0.42, 0.19, z]], 0.028, 0.028, { radial: 6 }));
-    resin.push(box(0.78, 0.05, 1.92, [0, 0.05, -0.5]));
-    for (const z of [0.49, -1.49]) {                                       // the end bulkheads: half discs closing the lid
-      // (the head end is chitin; the foot end - the end that faces the aisle in a rack - is smoky glass like the lid
-      // (built in build()), so whoever walks the aisle sees who lies in each pod)
-      if (z > 0) chitin.push(cyl(0.44, 0.44, 0.05, 16, [0, 0.2, z], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI));
-      chitin.push(torus(0.44, 0.03, [0, 0.2, z], [0, 0, 0], 6, 20, Math.PI));
-      chitin.push(cyl(0.05, 0.06, 0.1, 8, [0, 0.46, z * 0.92], [Math.PI / 2, 0, 0]));   // the mask's hose port
+    // the keel, a vertebra to every rib under the bed, and the fork's two arms round the well
+    const K = new THREE.CatmullRomCurve3(POD_KEEL.map(([z, y]) => V3([0, y, z])), false, 'centripetal'), nv = 8;
+    const bump = (t, n) => Math.pow(0.5 + 0.5 * Math.cos(t * n * TAU), 3);
+    chitin.push(tube(POD_KEEL.map(([z, y]) => [0, y, z]), (t) => 0.034 * (1 + (far ? 0.1 : 0.32 * bump(t, nv))), 0, { radial: far ? 5 : 7, segs: far ? 6 : nv * 4, cap: true }));
+    for (const s of [1, -1]) chitin.push(tube(POD_ARM.map(([x, y, z]) => [s * x, y, z]), (t) => (0.027 - 0.009 * cl(t * 3, 0, 1)) * (1 + (far ? 0.1 : 0.34 * bump(t, 7))), 0, { radial: far ? 4 : 6, segs: far ? 7 : 28 }));
+    // the ribs: arched under the bed at the foot end; from the fork's arms out to the sills round the well
+    for (let i = 0; i <= nv; i += far ? 2 : 1) {
+      const p = K.getPointAt(i / nv), z = Math.min(p.z, -0.76), y = Math.max(p.y, 0.2), h = cl((y - 0.12) / 0.16, 0, 1);
+      const lo = z > -0.97 ? 0.035 : 0;                                    // (her elbows hang beside the bed's narrow end)
+      const P = [[0.468, 0.125 + 0.015 * h, z], [0.41 + 0.01 * h, 0.062 + 0.17 * h - lo, z], [0.29, 0.046 + 0.264 * h - lo * 1.3, z], [0.12, y - 0.004 + 0.032 * h - lo, z]];
+      bone.push(tube(P.map(([x, yy, zz]) => [-x, yy, zz]).concat([[0, y + 0.012 * h, z]], P.reverse()), (t) => 0.013 + 0.009 * Math.abs(2 * t - 1), 0, { radial: far ? 3 : 5, segs: far ? 6 : 14 }));
     }
-    for (const [x, z] of [[0.47, 0.48], [-0.47, 0.48], [0.47, -1.48], [-0.47, -1.48]]) {
-      bone.push(tube([[x, 0, z], [x * 1.02, 0.5, z], [x, 1.0, z]], 0.04, 0.04, { knot: 0.3 }));   // the lattice the pods stack in
+    for (let i = 0; i < 8; i += far ? 3 : 1) for (const s of [1, -1]) {
+      const z = -0.62 + i * 0.125, x = armAt(z)[0];
+      bone.push(tube([[s * x, 0.09, z], [s * (x * 0.5 + 0.235), 0.058, z + 0.012], [s * 0.468, 0.115, z + 0.03]], 0.014, 0.02, { radial: far ? 3 : 4, segs: far ? 2 : 4 }));
     }
-    // the lid's ribs (they open with it: their own part, hinged on the +x rail; too fine to show far away)
-    if (!far) for (let z = 0.3; z > -1.4; z -= 0.42) lid.push(torus(0.425, 0.022, [-0.43, 0, z], [0, 0, 0], 6, 18, Math.PI));
-    return { base: { chitin, bone, resin, glow }, lid: { chitin: lid } };
+    resin.push(podBed(q));
+    if (!far) for (const s of [1, -1]) chitin.push(cyl(0.03, 0.04, 0.05, 8, [s * POD_PORT[0], POD_PORT[1] + 0.005, POD_PORT[2]]));   // the mask's hose port
+    return { base: { chitin, bone, resin, glow } };
   },
   ownGlow: true,
   build(D, dev, v) {
     const S = D.S;
-    v.lidPivot = new THREE.Group();
-    v.lidPivot.position.set(0.43, 0.2, 0);
-    v.grp.add(v.lidPivot);
-    D._static(dev, v, 'lid', v.lidPivot);
     const glassDv = v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.05, 0.16, 0.1), uAlpha: 0.18, uMistC: rawCol(0.95, 0.62, 0.22), uMist: 0.5 };
-    const lidNear = D._nearGroup(v, v.lidPivot), near = D._nearGroup(v, v.grp);
-    const back = D._mesh(S.g.lid, S.m.glassB, glassDv, lidNear);           // (the far side of the lid: near only)
-    back.position.set(-0.43, 0, -0.5);
+    v.hood = new THREE.Group();                                            // (its glass: from the head end, its length its scale)
+    v.hood.position.set(0, 0, POD_Z[0]);
+    v.grp.add(v.hood);
+    const back = D._mesh(S.g.lid, S.m.glassB, glassDv, D._nearGroup(v, v.hood));   // (the far side of the glass: near only)
     back.renderOrder = 8;
-    const front = D._mesh(S.g.lid, S.m.glassF, glassDv, v.lidPivot);
-    front.position.set(-0.43, 0, -0.5);
+    const front = D._mesh(S.g.lid, S.m.glassF, glassDv, v.hood);
     front.renderOrder = 9;
-    const cap = D._mesh(S.g.podCap, S.m.glassF, glassDv, near);              // the foot end's glass (fixed: it does not open)
-    cap.position.set(0, 0.2, -1.49);
-    cap.renderOrder = 9;
+    v.pane = D._mesh(S.g.podCap, S.m.glassF, glassDv, D._nearGroup(v, v.grp));     // the foot end's pane, before its hoop
+    v.pane.position.set(0, HOOD[0][1], POD_Z[1] - 0.012);
+    v.pane.renderOrder = 9;
     v.under = D._mesh(S.g.quad, S.m.glowSoft, v.underDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp);
     v.under.rotation.x = -Math.PI / 2;
     v.under.position.set(0, 0.07, -0.5);
     v.under.scale.set(1.7, 2.9, 1);
-    v.lidA = 1.1;
-    // the breathing mask and its hose (placed on her face every frame)
+    v.lidA = 1;
+    // the breathing mask and its hose (placed on her face every frame); the bows under her
     v.mask = D._mesh(S.g.mask, S.m.chitin, dev.u, v.att);
-    v.hose = D._mesh(S.g.unitCyl, S.m.sinew, dev.u, v.att);
-    v.mask.visible = v.hose.visible = false;
+    v.lines = D._flex(1 + POD_BOW.length, 8, 5, S.m.sinew, dev.u, v.att);
+    v.mask.visible = v.lines.mesh.visible = false;
+    v.low = new Outline(64); v.fitM = null;
+    v.lkS = undefined; v.lkH = 1.67;
   },
   frame(D, dev, v, f) {
     const st = dev.st, e = f.occ[0], on = st.on !== false && st.on !== 0;
-    const want = e && on ? 0 : 1.15;                                       // the lid stands open on an empty or opened pod
+    const held = coHeld(dev, e), want = held && on ? 0 : 1;                // the glass is drawn back on an empty or an opened pod
     v.lidA += (want - v.lidA) * (1 - Math.exp(-f.dt * 2.2));
-    v.lidPivot.rotation.z = -v.lidA;
+    v.hood.scale.z = (POD_Z[0] - POD_Z[1]) * (1 - 0.9 * v.lidA);
+    v.pane.scale.y = 1 - 0.93 * v.lidA;
     const fog = st.fog !== undefined ? cl(fin(st.fog, 0), 0, 1) : cl(fin(dev.cfg.fog, 0.6), 0, 1);
-    dev.sm.mist += ((e && on ? fog : fog * 0.25) * dev.look.hazeK - dev.sm.mist) * (1 - Math.exp(-f.dt * 0.8));
+    dev.sm.mist += ((held && on ? fog : fog * 0.25) * dev.look.hazeK - dev.sm.mist) * (1 - Math.exp(-f.dt * 0.8));
     v.glassDv.uMist = dev.sm.mist * (0.5 + 0.5 * dev.pwK);
     // the slowed heartbeat underneath: a swell, at most 0.5 Hz
-    pulseStep(dev, e ? 0.45 : 0.2, f);
-    v.underDv.uI += glowStep(((e ? 1.1 : 0.5) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK) - v.underDv.uI);
-    v.gdv.uI += glowStep(((e ? 0.9 : 0.4) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK) - v.gdv.uI);
+    pulseStep(dev, held ? 0.45 : 0.2, f);
+    v.underDv.uI += glowStep(((held ? 1.1 : 0.5) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK) - v.underDv.uI);
+    v.gdv.uI += glowStep(((held ? 0.9 : 0.4) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK) - v.gdv.uI);
     const m = f.full && D._model(e);
-    v.mask.visible = v.hose.visible = !!m;
+    v.mask.visible = v.lines.mesh.visible = !!m;
     if (!m) return;
     const j = m.j, q = D._q;
     j.head.localToWorld(D._v[0].set(0, 1.5, -4.05));
@@ -399,11 +621,33 @@ KIND.berth = {
     v.mask.quaternion.copy(q);
     const k = m.s / 0.053;
     const ms = v.mask.scale; ms.x = k * br; ms.y = k * br; ms.z = k * (0.9 + 0.1 * br);
-    // the hose: from the side of the mask to the port in the nearer end of the pod
-    const a = j.head.localToWorld(D._v[1].set(-1.9, 1.5, -4.6));
-    const pz = D._toLocal(dev, a, D._v[2]).z > -0.5 ? 0.45 : -1.37;
-    const b = D._toWorld(dev, D._v[3].set(0, 0.46, pz));
-    D._span(v.hose, a, b, 0.016);
+    // the hose: from the side of the mask up to the port in the hoop over her, on the side it leaves the mask
+    const a = j.head.localToWorld(D._v[1].set(-1.9, 1.5, -4.6)), b = D._v[3], up = D._v[4];
+    const side = D._toLocal(dev, a, D._v[2]).x < 0 ? -1 : 1;
+    b.x = side * POD_PORT[0]; b.y = POD_PORT[1]; b.z = POD_PORT[2]; D._toWorld(dev, b);
+    up.x = 0; up.y = 1; up.z = 0;
+    v.lines.set(0, a, b, 0.03, 0.016, up);
+    // the bows: strung from arm to arm of the fork under her shoulders and her head, as high as whatever hangs lowest of her
+    // there lets them rise (her back, her hair, a braid under it)
+    const L = v.low;
+    if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; L.clear(); L.add(m, 'spine'); L.add(m, 'chest'); L.add(m, 'head'); }
+    L.pose(dev);
+    for (let i = 0; i < POD_BOW.length; i++) {
+      const B = POD_BOW[i], P = D._toLocal(dev, j[B[0]].localToWorld(D._v[5].set(0, B[1], 2)), D._v[6]);
+      const z = P.z < -0.6 ? -0.6 : P.z > 0.36 ? 0.36 : P.z, A = armAt(z), w = A[0], y0 = A[1] + 0.012;
+      // (h: its crest over its feet; under them it hangs. Every corner of her outline over it, and what lies between them)
+      let h = 0.5;
+      L.I[0] = 2; L.I[1] = z; L.I[2] = BOW_R;
+      const c = L.cut(), top = y0 + BOW_R + 0.003;
+      for (let n = 0; n < c; n++) { const u = L.X[n] / w; if (u > -0.97 && u < 0.97) { const y = (L.Y[n] - top) / (1 - u * u); if (y < h) h = y; } }
+      for (let n = 0; n < BOW_N * 3; n++) { L.Px[n] = w * (2 * (n % BOW_N + 1) / (BOW_N + 1) - 1); L.Pz[n] = z + ((n / BOW_N | 0) - 1) * BOW_R; }
+      L.probe(BOW_N * 3);
+      for (let n = 0; n < BOW_N * 3; n++) { const u = L.Px[n] / w, y = (L.Py[n] - top) / (1 - u * u); if (y < h) h = y; }
+      a.x = -w; a.y = y0; a.z = z; b.x = w; b.y = y0; b.z = z;
+      if (h > 0.49 || h < -0.09) v.lines.hide(1 + i);                      // (nothing of her over it, or no room left under her)
+      else { D._toWorld(dev, a); D._toWorld(dev, b); v.lines.set(1 + i, a, b, -h, BOW_R, up); }
+    }
+    v.lines.commit();
   },
 };
 
@@ -1741,23 +1985,23 @@ KIND.cradle = {
 // of her spine and under whatever hair hangs down her back, and the sinews that tie them to the low ribs. Under her lifted chin
 // hangs the throat sac, on two strands from her jaw, clear of her head and her breast, swelling with the hum
 const ORG_TOP = 2.38, ORG_MOUTH = 2.72;                                 // where the pipes begin; where each one speaks
-const WING = { x0: 1.5, x1: 3.3, y0: -1.3, y1: 3.0 };                   // a wing on her back: x0..x1 to its side, y0..y1 over her chest's foot (skin pixels)
-const WING_REST = [0, 0.93, 0.21, 0.0522];                              // (nobody there: where her chest would be, and a skin pixel)
-const WING_ROOT = [[0.115, 0.8, 0.462], [0.15, 0.62, 0.465]];           // where its two sinews are rooted, on the low ribs
+const WING = { x0: 1.5, x1: 3.3, y0: -0.2, y1: 4.0 };                   // a wing on her back: x0..x1 to its side, y0..y1 over her chest's foot (skin pixels)
+const WING_REST = [0, 0.9, 0.25, 0.0522];                              // (nobody there: where her chest would be, and a skin pixel)
+const WING_ROOT = [[0.18, 0.84, 0.466], [0.205, 0.7, 0.468]];           // where its two sinews are rooted, on the low ribs
 const SAC_Y = -0.14, SAC_Z = -3.0;                                      // the sac's top and back, in her head's skin pixels: under the jaw, before her throat
 // the plate on her: on the clothes over her back and her waist (girthOf), inside her arms
 function fitWings(m, v) {
-  const z = girthOf(m, 'chest', 0, WING.y1, { x0: -3, x1: 3, z0: 0, hung: false }).z1, w = girthOf(m, 'spine', -9, 9, { x0: -3, x1: 3, z0: 0, hung: false }).z1;
-  v.wingFit.makeScale((m.B.chestW / 2 - 0.45) / WING.x1, 1, 1).setPosition(0, 0, Math.max(z, w) + 0.12);
+  const z = girthOf(m, 'chest', 0, WING.y1, { x0: -3, x1: 3, z0: 0, hung: false }).z1;
+  v.wingFit.makeScale((m.B.chestW / 2 - 0.45) / WING.x1, 1, 1).setPosition(0, 0, z + 0.12);
 }
 // the plate's two wings in one geometry (her chest's skin pixels, its inner face at z 0, a hand's thickness of bone): each a
 // keel of small vertebrae beside the channel at her spine, six ribs fanned out of it, a thin sheet of bone between them
 function wingsGeo() {
-  const list = [], END = [2.45, 2.8, 3.1, WING.x1, WING.x1, 3.0], keelX = (y) => 1.62 + 0.03 * (y - 0.6) ** 2;
+  const list = [], END = [2.45, 2.8, 3.1, WING.x1, WING.x1, 3.0], Y = WING.y0, keelX = (y) => 1.62 + 0.03 * (y - Y - 1.9) ** 2;
   for (const s of [1, -1]) {
-    list.push(tube0([[s * keelX(WING.y0), WING.y0, 0.2], [s * keelX(0), 0, 0.24], [s * keelX(1.6), 1.6, 0.24], [s * keelX(WING.y1), WING.y1, 0.18]],
+    list.push(tube0([[s * keelX(Y), Y, 0.2], [s * keelX(Y + 1.3), Y + 1.3, 0.24], [s * keelX(Y + 2.9), Y + 2.9, 0.24], [s * keelX(WING.y1), WING.y1, 0.18]],
       (t) => (0.13 + 0.05 * Math.sin(t * Math.PI)) * (1 + 0.3 * Math.pow(0.5 + 0.5 * Math.cos(t * 7 * TAU), 2)), 0, { radial: 5, segs: 21, cap: true }));
-    const ribs = END.map((x, k) => { const y = WING.y0 + 0.35 + 0.66 * k, x0 = keelX(y); return [[s * x0, y, 0.24], [s * (x0 + (x - x0) * 0.4), y + 0.3, 0.42], [s * (x0 + (x - x0) * 0.78), y + 0.24, 0.32], [s * x, y - 0.08, 0.1]]; });
+    const ribs = END.map((x, k) => { const y = Y + 0.35 + 0.66 * k, x0 = keelX(y); return [[s * x0, y, 0.24], [s * (x0 + (x - x0) * 0.4), y + 0.3, 0.42], [s * (x0 + (x - x0) * 0.78), y + 0.24, 0.32], [s * x, y - 0.08, 0.1]]; });
     for (const R of ribs) list.push(tube0(R, 0.12, 0.05, { radial: 5, segs: 5, cap: true }));
     const pos = [], uv = [], idx = [];                                    // the sheet, sunk between the ribs
     ribs.forEach((R, k) => R.forEach((p) => { pos.push(p[0], p[1], p[2] * 0.45 + 0.02); uv.push(p[0] * 0.05, p[1] * 0.05); }));
@@ -1780,7 +2024,7 @@ KIND.organ = {
   beacons: PIPES.map(([x, top, r]) => [x, ORG_MOUTH, 0.45 - r, 0.45, 'glow', (d) => (0.15 + 0.85 * d.sm.hum) * d.glowK]).concat(
     PIPES.map(([x, top, r]) => [x, (ORG_MOUTH + top) / 2, 0.45 - r, 0.3, 'glow', (d) => (0.1 + 0.6 * d.sm.hum) * d.glowK])),
   pick: [[-0.36, 0, -0.42, 0.36, 2.1, 0.28], [-0.56, 0, 0.42, 0.56, 2.3, 0.56], [-0.62, 2.2, 0.3, 0.62, 9.1, 0.6]],
-  budget: { draws: 7, drawsFar: 3, tris: 9000 },
+  budget: { draws: 7, drawsFar: 3, tris: 9500 },
   parts(q) {
     const far = q < 1, chitin = [], bone = [];
     const tusk = (s) => [[s * -0.03, 0.1, 0.47], [s * 0.3, 0.16, 0.48], [s * 0.47, 0.42, 0.5], [s * 0.505, 0.9, 0.51], [s * 0.515, 1.5, 0.52], [s * 0.5, 2.0, 0.5], [s * 0.4, 2.32, 0.46]];
@@ -1873,9 +2117,9 @@ KIND.organ = {
     const a = W.elements, b = v.wingOn.elements;
     for (let n = 0; n < 16; n++) a[n] += (b[n] - a[n]) * wk;
     v.wings.matrixWorldNeedsUpdate = true;
-    for (let i = 0; i < 4; i++) {                                           // the sinews, two from each keel's foot
+    for (let i = 0; i < 4; i++) {                                           // the sinews, two from the ribs of each wing, past either side of a sash's knot
       const r = WING_ROOT[i >> 1], s = i & 1 ? 1 : -1;
-      P.x = s * (1.62 + 0.1 * (i >> 1)); P.y = WING.y0 + 0.12; P.z = 0.24; P.applyMatrix4(W);
+      P.x = s * 2.93; P.y = WING.y0 + 2.57 + 0.66 * (i >> 1); P.z = 0.32; P.applyMatrix4(W);
       Q.x = s * r[0]; Q.y = r[1]; Q.z = r[2]; D._toWorld(dev, Q);
       v.sinews.set(i, P, Q, 0.012, 0.009);
     }
@@ -2979,8 +3223,8 @@ export class DeviceVisuals {
     S.g.ring = new THREE.TorusGeometry(1, 0.06, 5, 24).rotateX(Math.PI / 2);
     S.g.gem = new THREE.OctahedronGeometry(1, 0).scale(0.72, 1, 0.72);
     S.g.crystal = merge([cyl0(0.5, 0.5, 0.75, 6, [0, 0.375, 0]), cyl0(0, 0.5, 0.25, 6, [0, 0.875, 0])]);
-    S.g.lid = cyl0(0.42, 0.42, 2.0, 24, [0, 0, 0], [-Math.PI / 2, 0, 0], true, -Math.PI / 2, Math.PI);
-    S.g.podCap = cyl0(0.44, 0.44, 0.05, 16, [0, 0, 0], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI);
+    S.g.lid = podGlass();
+    S.g.podCap = podPane();
     // the breathing mask, in metres for a head of nominal size, its front toward -z: a ribbed half shell over nose and mouth
     S.g.mask = merge([
       xf(uvm(new THREE.SphereGeometry(1, 14, 10, Math.PI, Math.PI), 0.4, 0.3), [0, 0, 0], [0, 0, 0], [0.105, 0.075, 0.06]),
