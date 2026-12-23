@@ -66,10 +66,10 @@ def _toll_still(c):
 
 
 def _toll_rate(c):
-    """The load on her: the climb, by how worn her legs are already - rested legs carry it at under half of what they
+    """The load on her: the climb, by how worn her legs are already - rested legs carry it at a third of what they
     bear, spent ones at all of it (so the panel's "at the limit" means her, and not every woman at the hive's pace)."""
     worn = clamp(f_(c.med.get("strain")) / 0.55)
-    return (0.45 + 0.55 * worn) * (1.0 - FIT_K * clamp(f_((c.dev.get("proc") or {}).get("fit"))))
+    return (0.3 + 0.7 * worn) * (1.0 - FIT_K * clamp(f_((c.dev.get("proc") or {}).get("fit"))))
 
 
 @register
