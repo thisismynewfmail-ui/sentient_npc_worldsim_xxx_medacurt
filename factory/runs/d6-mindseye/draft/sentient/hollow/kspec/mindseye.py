@@ -36,7 +36,11 @@ ROW = dict(
          "anim": "work", "needs": {"tools": 1}, "fn": "stock_shelf", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
         {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.designs", ">=", 1]], "w": 0.9, "dur": 4.0,
          "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
-    verbs={"free": "release"}, effects={},                          # (the panel's table writes both whole: panel.compile_controls)
+    # (as the panel's table compiles them: panel.compile_controls)
+    verbs={"rest": "care", "cool": "care", "speak": "care", "tap": "care", "whiskers": "release", "free": "release", "smear": "sabotage",
+           "bend": "sabotage", "root": "sabotage", "slate": "loot", "tool": "loot", "dial": "care", "ov_open": "sabotage",
+           "ov_push": "sabotage", "retune": "hive", "rekey": "hive", "restart": "hive"},
+    effects={"smear": "stale:designs", "bend": "-", "root": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "rest": "down"},
     mind={
         "modes": ("design", "flaw", "strain", "watch", "endure", "panic", "despair"),

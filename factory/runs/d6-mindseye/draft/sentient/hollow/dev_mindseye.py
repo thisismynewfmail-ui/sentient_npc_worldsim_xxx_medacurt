@@ -376,26 +376,14 @@ class Mindseye(Kind):
         """wh: the whiskers at her temples; fl: a line of the drawing bends (she draws false: whoever watches can see it)."""
         return {"wh": 0 if f_(self.look(dev)["wh_t"]) > H.now() else 1, "fl": 1 if f_(ah.get("flaw")) > 0.4 else 0}
 
-    def vals(self, H, hive, dev, slot, n, sm):
-        now, st, pr, p = H.now(), dev.get("st") or {}, dev.get("proc") or {}, self.look(dev)
-        nid = (dev.get("occ") or [None])[0]
-        on, v2 = ECO.running(dev), ECO.is_v2(hive)
-        des = ECO.study(hive, "designs_p") if v2 else 0.0
-        left = self.quiet_left(dev, now)
-        lst = [{"med": (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}, "failing": False}] if nid else []
-        eff = self.effort(hive, dev) if v2 else 0.0
-        full = v2 and self.blocked(hive, dev)
-        pace = RATE * self.wits(dev, lst) * ECO.rate(hive, dev) if v2 and on and left <= 0 and not full else 0.0
-        rise = ACHE * self.glare(dev) * eff if pace > 0 else 0.0
-        tray = int(f_((dev.get("tray") or {}).get("designs")))
-        wh = bool(nid) and f_(p["wh_t"]) <= now
-        what = pr.get("what") or {}
-        kn = KS.SPECS[what["k"]]["label"] if what.get("k") in KS.SPECS else None
-        end = P.end_of(n, sm) if nid else None
-        hrs = clamp((end - now) / GH, 0.0, SESSION_H) if end is not None and end == end and end < 1e300 else 0.0
-        ache = f_(p["ache"])
-        shelf = list(pr.get("shelf") or ())[-SHELF_MAX:]
-        ref = f_(pr.get("ref"))
+    _SLOW = {}                          # device id -> (time, history's length, the lists): the panel asks several times a pass
+
+    def _slow(self, H, hive, dev, pr, v2, now):
+        """The panel's hive-wide lists, looked up at most once a second a device."""
+        key, nh = (id(H), dev.get("id")), len(pr.get("hist") or ())
+        was = self._SLOW.get(key)
+        if was is not None and 0.0 <= now - was[0] < 1.0 and was[1] == nh:
+            return was[2]
         view = GR.view(hive) if v2 else {}
         devs = hive.get("devices") or {}
 
@@ -410,6 +398,34 @@ class Mindseye(Kind):
         hist = [{"what": KS.SPECS[x["k"]]["label"] if x.get("k") in KS.SPECS else "a machine",
                  "who": P._txt(H.name_of(x["by"])) if x.get("by") else "-", "when": T.ago_words(now - f_(x.get("t"), now))}
                 for x in reversed(pr.get("hist") or ())]
+        out = {"queue": queue[:8], "ups": ups, "hist": hist, "hoard": "%d in the hoard" % (int(LG.stock_items(hive, "tools")) if v2 else 0)}
+        if len(self._SLOW) > 64:
+            self._SLOW.clear()
+        self._SLOW[key] = (now, nh, out)
+        return out
+
+    def vals(self, H, hive, dev, slot, n, sm):
+        now, st, pr, p = H.now(), dev.get("st") or {}, dev.get("proc") or {}, self.look(dev)
+        nid = (dev.get("occ") or [None])[0]
+        on, v2 = ECO.running(dev), ECO.is_v2(hive)
+        des = ECO.study(hive, "designs_p") if v2 else 0.0
+        left = self.quiet_left(dev, now)
+        lst = [{"med": (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}, "failing": False}] if nid else []
+        speed = ECO.rate(hive, dev) if v2 and on else 0.0
+        eff = clamp(speed / max(0.6, f_(dev.get("mx"), 1.0)))
+        full = v2 and self.blocked(hive, dev)
+        pace = RATE * self.wits(dev, lst) * speed if v2 and on and left <= 0 and not full else 0.0
+        rise = ACHE * self.glare(dev) * eff if pace > 0 else 0.0
+        tray = int(f_((dev.get("tray") or {}).get("designs")))
+        wh = bool(nid) and f_(p["wh_t"]) <= now
+        what = pr.get("what") or {}
+        kn = KS.SPECS[what["k"]]["label"] if what.get("k") in KS.SPECS else None
+        end = P.end_of(n, sm) if nid else None
+        hrs = clamp((end - now) / GH, 0.0, SESSION_H) if end is not None and end == end and end < 1e300 else 0.0
+        ache = f_(p["ache"])
+        shelf = list(pr.get("shelf") or ())[-SHELF_MAX:]
+        ref = f_(pr.get("ref"))
+        slow = self._slow(H, hive, dev, pr, v2, now)
         stage = ("the fragments wait" if des < 0.02 else "the first lines" if des < 0.25 else "the bones of it" if des < 0.5 else
                  "how it moves" if des < 0.75 else "the last joints" if des < 1.0 else "whole, and waiting for the tray")
         if not nid:
@@ -446,8 +462,8 @@ class Mindseye(Kind):
                       "n": {"shelf": 0 if ref > 0 or pace > 0 else 1, "slab": 2 if not on else 0}},
             "shelf": [1.0 if i < len(shelf) - 1 else ref for i in range(len(shelf))] + [0.0] * (SHELF_MAX - len(shelf)),
             "tool": tool_word(shelf[-1]) if shelf and ref > 0 else "none", "wear": "%d %% left in it" % round(100 * ref) if ref > 0 else "-",
-            "hoard": "%d in the hoard" % (int(LG.stock_items(hive, "tools")) if v2 else 0),
-            "has_tool": ref > 0 and bool(shelf), "queue": queue[:8], "ups": ups, "hist": hist,
+            "hoard": slow["hoard"],
+            "has_tool": ref > 0 and bool(shelf), "queue": slow["queue"], "ups": slow["ups"], "hist": slow["hist"],
             "tray": [{"i": 0, "k": "design_slate", "label": "Design Slate", "n": tray}] if tray else [],
             "slates": tray + (int(ECO.stock_of(hive, "designs")) if v2 else 0),
             "worth": "A false line is in it." if pr.get("bent") else "Nobody has touched it."}

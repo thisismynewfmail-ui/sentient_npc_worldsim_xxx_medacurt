@@ -215,6 +215,46 @@ function shapes(g) {
 }
 
 const SIDE = [-1, 1];
+// frame()'s two near parts, functions of their own (small enough for the engine to keep their numbers unboxed)
+function pens(D, dev, v, f, run) {
+  const s = v.s, dt = f.dt, e = f.occ[0], h = e && e.hold ? e.hold : null, n = v.draw.n;
+    // 5. where the line is now, and the two filaments there: they scratch back and forth over its last hand's breadth. Drawing
+    // false, one strays off it and comes back
+    const m = D._model(e), work = m && run && s.rest < 0.6 && s.fadeK === 1 && s.des < 0.995 && (!h || h.wh !== 0) ? 1 : 0;
+    s.scratch += (work - s.scratch) * (1 - Math.exp(-dt * 2));
+    s.tick += dt * 0.55; if (s.tick > 1) s.tick -= 1;
+    s.bend += ((h && h.fl ? work : 0) - s.bend) * (1 - Math.exp(-dt * 1.5));
+    const T = v.pt;
+    for (let i = 0; i < PENS; i++) {
+      const p = v.pen[i], back = Math.floor((i ? 1 - s.tick : s.tick) * 9);
+      let j = s.lines - back - i * 3; if (j < 0) j = 0; if (j > n) j = n;
+      const wx = s.scratch > 0.05 ? v.draw.at[j * 2] : (i ? 0.3 : -0.3), wy = s.scratch > 0.05 ? v.draw.at[j * 2 + 1] : -0.95, ea = 1 - Math.exp(-dt * 7);
+      p.x += (wx + (i ? s.bend * 0.09 * Math.sin(f.t * 1.7) : 0) - p.x) * ea; p.y += (wy + (i ? s.bend * 0.06 * Math.sin(f.t * 1.3 + 1) : 0) - p.y) * ea;
+      const c = Math.cos(TILT), sn = Math.sin(TILT), t0 = T[0];
+      t0.x = SLAB[0] + p.x; t0.y = SLAB[1] + p.y * c - 0.045 * sn; t0.z = SLAB[2] + p.y * sn + 0.045 * c;
+      D._toWorld(dev, t0); D._toWorld(dev, T[1].copy(v.horn[i]));
+      v.wh.set(FAN * 2 + i, T[1], t0, 0.13, 0.007);
+    }
+}
+function whiskers(D, dev, v, f) {
+  const s = v.s, T = v.pt, e = f.occ[0], h = e && e.hold ? e.hold : null, m = D._model(e), dt = f.dt;
+    // 6. the whiskers: on her skin at the temples; lifted or resting they curl back to the horns
+    const down = m && (!h || h.wh !== 0) && s.rest < 0.9 ? 1 : 0;
+    s.lift += (1 - down - s.lift) * (1 - Math.exp(-dt * 2.5));
+    for (let i = 0; i < 2; i++) {
+      const sd = i ? 1 : -1, root = D._toWorld(dev, T[2].copy(v.horn[i]));
+      for (let j = 0; j < FAN; j++) {
+        const tip = T[3], a = (j - 2) * 0.5, o = T[4];
+        o.x = sd * (HORN[0] - 0.05 - 0.012 * j); o.y = HORN[1] - 0.05 - 0.03 * j; o.z = HORN[2] - 0.05 + 0.02 * a + 0.006 * Math.sin(f.t * 1.1 + j + i * 2);
+        D._toWorld(dev, o);
+        if (m) { tip.x = sd * 4.35; tip.y = 4.5 + a * 0.85; tip.z = -1.2 - Math.abs(a) * 0.5; m.j.head.localToWorld(tip); } else tip.copy(o);
+        tip.x += (o.x - tip.x) * s.lift; tip.y += (o.y - tip.y) * s.lift; tip.z += (o.z - tip.z) * s.lift;
+        v.wh.set(i * FAN + j, root, tip, -0.06, 0.0042);
+      }
+    }
+    v.wh.commit();
+    if (m) D._raise(m, 0.22 + 0.3 * s.k * s.des);
+}
 const KIND = {
   tier: 'standard', at: [0, 1.3, -0.7], far: true,
   seats: [seat(0, 0.55, 0.1)], pose: 'mindseye',
@@ -239,7 +279,7 @@ const KIND = {
       chitin.push(sweep(STEM, (t) => 0.1 - 0.05 * t, { radial: 7, segs: 6, q: 1 }));
       bone.push(vertebralArch(KEEL, { q: 0.36, pitch: 0.42, scale: (t) => 0.85 - 0.15 * t, vert: { r: 0.08, h: 0.17, proc: 0.08, trans: 0.08 }, back: [0, 1, 0] }));
       chitin.push(sweep(KEEL, 0.05, { radial: 5, nseg: 9, q: 1 }));                                        // (the cord both are strung on)
-      bone.push(rootFlare([0, 0, -1.78], [0, 1, 0], 0.13, { q: 0.6, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
+      bone.push(rootFlare([0, 0, -1.78], [0, 1, 0], 0.13, { q: 0.75, nv: 6, seg: 14, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
     }
     // the ribs that hold the pane: from the stem out and round to its edge, each tip a finger over the rim
     for (let i = 0; i < 4; i++) for (const s of SIDE) {
@@ -323,7 +363,7 @@ const KIND = {
     v.pt = []; for (let i = 0; i < 7; i++) v.pt.push(new THREE.Vector3());
     v.horn = SIDE.map((s) => new THREE.Vector3(s * HORN[0], HORN[1], HORN[2]));
     v.pen = [new THREE.Vector3(-0.2, -0.7, 0.05), new THREE.Vector3(0.2, -0.7, 0.05)];
-    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, first: 1 };
+    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, rest: 0.001, k: 0.001, fadeK: 1, lines: 0, first: 1 };
     v.up = new THREE.Vector3(0, 1, 0);
     v.smearWas = 0;
   },
@@ -363,39 +403,8 @@ const KIND = {
     // 4. the bladder, the shelf
     v.sacDv.uPh = dev.ph; v.sacDv.uAmp += (0.018 * sm.on * dev.pwK * (1 - 0.6 * rest) - v.sacDv.uAmp) * (1 - Math.exp(-dt * 1.5));
     if (v.rack.was !== st.tools) { v.rack.was = st.tools; v.rack.write(Array.isArray(st.tools) ? st.tools : NONE); }
-    // 5. where the line is now, and the two filaments there: they scratch back and forth over its last hand's breadth. Drawing
-    // false, one strays off it and comes back
-    const m = D._model(e), work = m && run && rest < 0.6 && fade === 1 && s.des < 0.995 && (!h || h.wh !== 0) ? 1 : 0;
-    s.scratch += (work - s.scratch) * (1 - Math.exp(-dt * 2));
-    s.tick += dt * 0.55; if (s.tick > 1) s.tick -= 1;
-    s.bend += ((h && h.fl ? work : 0) - s.bend) * (1 - Math.exp(-dt * 1.5));
-    const T = v.pt;
-    for (let i = 0; i < PENS; i++) {
-      const p = v.pen[i], back = Math.floor((i ? 1 - s.tick : s.tick) * 9);
-      let j = shown - back - i * 3; if (j < 0) j = 0; if (j > n) j = n;
-      const wx = s.scratch > 0.05 ? v.draw.at[j * 2] : (i ? 0.3 : -0.3), wy = s.scratch > 0.05 ? v.draw.at[j * 2 + 1] : -0.95, ea = 1 - Math.exp(-dt * 7);
-      p.x += (wx + (i ? s.bend * 0.09 * Math.sin(f.t * 1.7) : 0) - p.x) * ea; p.y += (wy + (i ? s.bend * 0.06 * Math.sin(f.t * 1.3 + 1) : 0) - p.y) * ea;
-      const c = Math.cos(TILT), sn = Math.sin(TILT), t0 = T[0];
-      t0.x = SLAB[0] + p.x; t0.y = SLAB[1] + p.y * c - 0.045 * sn; t0.z = SLAB[2] + p.y * sn + 0.045 * c;
-      D._toWorld(dev, t0); D._toWorld(dev, T[1].copy(v.horn[i]));
-      v.wh.set(FAN * 2 + i, T[1], t0, 0.13, 0.007);
-    }
-    // 6. the whiskers: on her skin at the temples; lifted or resting they curl back to the horns
-    const down = m && (!h || h.wh !== 0) && rest < 0.9 ? 1 : 0;
-    s.lift += (1 - down - s.lift) * (1 - Math.exp(-dt * 2.5));
-    for (let i = 0; i < 2; i++) {
-      const sd = i ? 1 : -1, root = D._toWorld(dev, T[2].copy(v.horn[i]));
-      for (let j = 0; j < FAN; j++) {
-        const tip = T[3], a = (j - 2) * 0.5, o = T[4];
-        o.x = sd * (HORN[0] - 0.05 - 0.012 * j); o.y = HORN[1] - 0.05 - 0.03 * j; o.z = HORN[2] - 0.05 + 0.02 * a + 0.006 * Math.sin(f.t * 1.1 + j + i * 2);
-        D._toWorld(dev, o);
-        if (m) { tip.x = sd * 4.35; tip.y = 4.5 + a * 0.85; tip.z = -1.2 - Math.abs(a) * 0.5; m.j.head.localToWorld(tip); } else tip.copy(o);
-        tip.x += (o.x - tip.x) * s.lift; tip.y += (o.y - tip.y) * s.lift; tip.z += (o.z - tip.z) * s.lift;
-        v.wh.set(i * FAN + j, root, tip, -0.06, 0.0042);
-      }
-    }
-    v.wh.commit();
-    if (m) D._raise(m, 0.22 + 0.3 * k * s.des);
+    s.lines = shown; s.fadeK = fade; s.rest = rest; s.k = k;
+    pens(D, dev, v, f, run); whiskers(D, dev, v, f);
   },
 };
 const NONE = [];
