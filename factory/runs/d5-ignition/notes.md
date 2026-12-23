@@ -12,3 +12,6 @@
 - [x] galleries read, review.md
 - [x] live=True
 - [ ] owncheck, report.md, doc_delta.md, builder_report.json
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).

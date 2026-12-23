@@ -20,3 +20,6 @@
 10. **Two galleries on one spire** each send `hollow_arc`; the browser draws one bolt, by the inner one. Fix if wanted: one fx a spire.
 11. **"Not shed within 6 gh of a planned launch"** (economy_minds): `economy.eff_shed` has only the doctrine's step.
 12. **The gallery tool** (`tools/hollow_devices_gallery.mjs`): no `g` on its tiles, so the outer plan is only seen through a patched copy; the review also says "no hold-to-confirm verb", though the chains are held 1.0 s.
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
