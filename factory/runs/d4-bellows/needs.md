@@ -15,8 +15,8 @@
 3. `tests/test_hollow_registry.py`: the checks that hold the tables to 14 kinds (KINDS, SPECS, CROWNED, CAPTIVE_KINDS, KEEPING, live_kinds, draw_kinds, doctrine_wants, prefill_fav, flow_graph, dump) are red with the stubs, some
    more once a kind is live. (Known to the coordinator.)
 4. `tests/test_hollow_framework2.py`: "a stand-in kind's bodies sit on its spec's slot cells: 0 bodies, 0 devices" is red on factory-next.
-5. `sentient/hollow/economy.py`, effect `stock_spoil:<fluid>:tray`: for a fluid it empties the tray and spoils nothing of the bank. `Bellows.do_backflush` moves the crown's ml into the tray for that moment so that they are booked
-   as spoiled.
+5. CORRECTED by the repair: `stock_spoil:<fluid>:tray` books nothing for a fluid, so the Bellows' ml vanished from the ledger. The kind uses `stock_spoil:ichor:session` now (booked, conserved). INTEGRATION 2.2's table still lists
+   `:tray` for the bellows.
 6. The panel gate (I-GUARD) calls the `align` lock of an EMPTY place usable (LESSONS 30): one known red line for `seat`.
 7. controls_fuzz and the panel gate have no way to fill a kind's own store first, so `vials` ("No flask is full") is never offered there. It is proven in tests/kinds/bellows.py.
 8. `tests/test_hollow_factory_client.py` N-5b expects exactly 40 cases of the v1 kinds; each live holding kind adds four (44 now, "moved []").
@@ -27,3 +27,14 @@
 
 
 **NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
+
+**NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
+
+## Added by the repair
+12. `tests/test_hollow_panel_kind.py` / `test_hollow_controls_fuzz.py` Walker.advance: it moves tick_n by whole seconds (an even number of ticks), and `Devices.update_held` works a held woman only on ticks of her own parity
+    (`hash(n.id) & 1`). For half of all PYTHONHASHSEEDs her device never ticks: the Bellows' bladder stays at 60 ml and `withdraw` / `free` are "never offered". With PYTHONHASHSEED=1 both are offered, with 3 neither. Fix: advance by an odd number of ticks,
+    or call update_held twice. In the game every tick passes, so she is worked.
+13. `tests/test_hollow_registry.py` "kindspec in a clean interpreter loads nothing of the game but its rows": kindspec.py:958 imports `..life.mind` to check emotion names as soon as a live row has a mind.
+14. `web/js/hollow/devices.js` keeps `v.dark` on a kind's own `vis` object (the lights of a broken machine). A kind that has a `v.dark` of its own fails every frame; the handbook should list the names the framework keeps there.
+15. `_power` in devices.js moves `uGlowI` for every kind, `ownGlow` or not; a kind that moves it as well adds its step to that one (0.28 seen, bound 0.25).
+16. The devkit's `check_fit.py bellows` does not finish within 100 s here.

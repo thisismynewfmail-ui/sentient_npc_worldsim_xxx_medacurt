@@ -1,3 +1,5 @@
+(REPAIR, 1c5349d9: the model was made again; docs/hollow-kinds/bellows.md, "The model", describes it. Below, what is said of rings, pad, splinted rib, right-hand port, threads and the holed tank is out of date.)
+
 # Ichor Bellows - design as built (WP-D4.4)
 
 (The first builder's plan is design_first_builder.md; where the two differ this one is what the code does, and why.)

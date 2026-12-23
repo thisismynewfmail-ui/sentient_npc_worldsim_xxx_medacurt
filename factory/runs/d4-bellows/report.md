@@ -1,3 +1,34 @@
+# WP-D4.4 `bellows` - repair report (after the first verdict: FAIL, 21 findings)
+
+Branch fp/d4-bellows at 1c5349d9, on factory-next edca05be (merged, signed), seven files, owncheck CLEAN. All 21 findings were
+confirmed as real; none was refuted. This part replaces the builder's report below wherever the two differ.
+
+## Gates at 1c5349d9 (all through hrun)
+| gate | result |
+|---|---|
+| test_hollow_kind.py --kind bellows (factory-next's own runner) | 0 failed, seeds 1892529912, 7, 99; five skips the runner explains (four U-E stops, and U-C because chores.py is not in the trunk). --world: no such option yet, NOT RUN |
+| tests/kinds/bellows.py model check (Node: 1.50/1.67/1.92 m, slim/broad, three modes) | green; ten mutations of the model each turn it red |
+| devkit client run.py | ALL OK: 5 draws in its scene (6 in the gallery), 7,892 triangles, no garbage in its busiest state |
+| gallery g10: dev, side, top, tall, short | every automatic gate PASS; pictures read, review.md filled in there |
+| test_hollow_floor2.py (scratch merge with fp/wp28) | green, 7 of 26 draws are the Bellows' |
+| fuzz_shim (controls_fuzz with a stand-in for economy._fail) | green; the plain suite: 1 red, `economy._fail` does not exist (factory-next's fault) |
+| minds2, check_mind, lines, words, captive_mind --no-world, framework2, devices, shaders, standins, panel_client, panel_math, people --no-browser, check_pose | green |
+| test_hollow_panel_kind.py | RED: `vials` never offered (the gate cannot fill a crown); `withdraw` and `free` never offered in about half of the runs (needs 12); a values pass 0.25 ms in one run and 0.35 in another (bound 0.3), the machine loaded |
+| test_hollow_panel.py --kind bellows | RED for the same lines |
+| test_hollow_registry.py | 1 red: kindspec itself imports life.mind for a live row (needs 13) |
+| test_hollow_factory_client.py | 1 red: HOLD_KINDS (the suite never imports the pose modules) |
+| test_hollow_chores.py | 2 red: the suite expects no kind to have service rows (needs 9) |
+| test_hollow_castes2.py (scratch merge with fp/wp23) | 2 red, "a small factory hive founded (None)", the same without the Bellows |
+| test_hollow_economy.py, test_hollow_cantor2.py | timing reds on a loaded machine (5.8 s of 3 s; 3.4-3.6 ms of 3.0). NOT rerun in a quiet hour |
+| devkit check_fit.py | NO RESULT: FIT_RESULT |
+
+## Still weak
+* At 30 m by night the bed is about 40 pixels wide on the sheet: crest, rails and the green flasks can be made out, not more.
+* The rim light follows the framework's own step, so it could not be raised with distance.
+* From some sides the hoses' and bladder's dark rings shine a little by day.
+
+---
+
 # WP-D4.4 `bellows` - builder's report
 
 Branch fp/d4-bellows, 8 signed commits on factory-next 4bf2378, exactly the seven files (owncheck CLEAN), worktree clean, row `live=True`.
