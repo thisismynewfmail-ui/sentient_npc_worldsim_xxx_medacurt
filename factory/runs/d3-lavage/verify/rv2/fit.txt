@@ -1,0 +1,282 @@
+/tmp/claude-0/s/157414047693/scratchpad/lavrv2/fit.py:27: DeprecationWarning: 'count' is passed as positional argument
+  t2=re.sub(r"  demo: \{ st: .*?occ: 4 \},","  demo: { st: { d: 8, v: 0, o: [0, 2, 4, 6], vap: 1, ht: 1, vw: 0, jam: 0, n: 4 }, occ: 4%s },"%(", g: { var: 'short' }" if sh else ""),t,1); assert t2!=t
+== lo_wait 0 [-1.1, 0.0, 0, 0]
+     20462 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, 0.00)
+== lo_wait 1 [1.1, 0.0, 0, 0]
+     24326 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, 0.00)
+== lo_wait 2 [-1.1, 0.0, 1, 0]
+     10597 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, 1.00)
+== lo_wait 3 [1.1, 0.0, 1, 0]
+     14431 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, 1.00)
+== lo_aside 0 [-1.1, 0.0, -19.6, -1.57]
+     4844 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, -19.60)
+== lo_aside 1 [1.1, 0.0, -19.6, 1.57]
+     4768 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, -19.60)
+== lo_aside 2 [-1.1, 0.0, -18.6, -1.57]
+     19159 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, -18.60)
+== lo_aside 3 [1.1, 0.0, -18.6, 1.57]
+     17680 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, -18.60)
+== lo_on0 0 [-0.83, 0.07, 0.0, 0]
+     23184 points of the machine within her reach, 288 moments; seat at (-0.83, 0.07, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | shin+foot                   5.7 cm at (-0.59, 0.09, -0.08)   1.92 m, broad and long-haired, stop; 8814 points
+FAIL nothing stands through her skirt's cloth
+       chitin | front                     about 1 cm2 at a time, e.g. (-0.57, 0.11, -0.24)   1.50 m, long skirt, walk
+       chitin | back                      about 1 cm2 at a time, e.g. (-0.56, 0.10, 0.26)   1.50 m, long skirt, stop
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.07 m; 1.67 m: +0.07 m; 1.92 m: +0.07 m
+== lo_on0 1 [-0.55, 0.1, 0.0, 0]
+     25811 points of the machine within her reach, 288 moments; seat at (-0.55, 0.10, 0.00)
+== lo_on0 2 [-0.28, 0.11, 0.0, 0]
+     46340 points of the machine within her reach, 288 moments; seat at (-0.28, 0.11, 0.00)
+== lo_on0 3 [0, 0.09, 0, 0]
+     47864 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, 0.00)
+== lo_on3 0 [0.83, 0.07, 0.75, 0]
+     19296 points of the machine within her reach, 288 moments; seat at (0.82, 0.07, 0.75)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | shin+foot                    11.7 cm at (0.67, 0.22, 0.53)   1.92 m, broad and long-haired, stop; 112812 points
+       bone | thigh                         8.3 cm at (0.68, 0.43, 0.52)   1.92 m, broad and long-haired, stop; 38910 points
+FAIL nothing stands through her skirt's cloth
+       bone | front                       about 67 cm2 at a time, e.g. (0.67, 0.22, 0.53)   1.50 m, long skirt, walk
+       chitin | front                     about 4 cm2 at a time, e.g. (0.53, 0.11, 0.52)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.07 m; 1.67 m: +0.07 m; 1.92 m: +0.07 m
+== lo_on3 1 [0.55, 0.1, 0.5, 0]
+     23957 points of the machine within her reach, 288 moments; seat at (0.55, 0.10, 0.50)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | shin+foot                    13.3 cm at (0.70, 0.32, 0.46)   1.92 m, broad and long-haired, stop; 864030 points
+       bone | thigh                        13.3 cm at (0.68, 0.53, 0.46)   1.67 m, broad and long-haired, stop; 1210164 points
+       bone | torso                         5.5 cm at (0.68, 0.85, 0.40)   1.92 m, broad and long-haired, stop; 101130 points
+FAIL nothing stands through her skirt's cloth
+       bone | front                       about 49 cm2 at a time, e.g. (0.62, 0.69, 0.38)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: -0.05 m; 1.67 m: -0.05 m; 1.92 m: -0.05 m
+== lo_on3 2 [0.28, 0.11, 0.25, 0]
+     40839 points of the machine within her reach, 288 moments; seat at (0.28, 0.11, 0.25)
+FAIL nothing stands through her skirt's cloth
+       bone | side                        about 73 cm2 at a time, e.g. (0.62, 0.15, 0.44)   1.50 m, long skirt, walk
+       bone | back                        about 2 cm2 at a time, e.g. (0.67, 0.19, 0.53)   1.67 m, long skirt, walk
+== lo_on3 3 [0, 0.09, 0, 0]
+     47864 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, 0.00)
+== lo_off2 0 [0, 0.09, -18.6, 0]
+     37325 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -18.60)
+== lo_off2 1 [-0.28, 0.06, -18.6, -0.39]
+     29777 points of the machine within her reach, 288 moments; seat at (-0.28, 0.06, -18.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          5.4 cm at (-0.05, 0.09, -18.60)   1.92 m, broad and long-haired, stop; 1554 points
+== lo_off2 2 [-0.55, 0.04, -18.6, -0.79]
+     20041 points of the machine within her reach, 288 moments; seat at (-0.55, 0.04, -18.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          7.4 cm at (-0.36, 0.09, -18.50)   1.92 m, broad and long-haired, stop; 46902 points
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | side             about 5 cm2 at a time, e.g. (-0.46, 0.08, -18.20)   1.50 m, long skirt, stop
+       chitin (moving) | front            about 3 cm2 at a time, e.g. (-0.42, 0.08, -18.81)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: -0.05 m; 1.92 m: -0.05 m
+== lo_off2 3 [-0.82, 0.02, -18.6, -1.18]
+     19609 points of the machine within her reach, 288 moments; seat at (-0.83, 0.02, -18.60)
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | front            about 5 cm2 at a time, e.g. (-0.49, 0.07, -18.40)   1.50 m, long skirt, walk
+       chitin (moving) | side             about 2 cm2 at a time, e.g. (-0.49, 0.07, -18.36)   1.50 m, long skirt, walk
+== lo_off1 0 [0, 0.09, -19.6, 0]
+     12332 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -19.60)
+== lo_off1 1 [0.28, 0.06, -19.6, 0.39]
+     12179 points of the machine within her reach, 288 moments; seat at (0.28, 0.06, -19.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          5.6 cm at (0.34, 0.09, -19.70)   1.92 m, broad and long-haired, stop; 3528 points
+== lo_off1 2 [0.55, 0.04, -19.6, 0.79]
+     9762 points of the machine within her reach, 288 moments; seat at (0.55, 0.04, -19.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          6.1 cm at (0.36, 0.09, -19.50)   1.92 m, broad and long-haired, walk; 28368 points
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | side             about 6 cm2 at a time, e.g. (0.34, 0.09, -19.32)   1.50 m, long skirt, walk
+       chitin | front                     about 4 cm2 at a time, e.g. (0.60, 0.10, -19.98)   1.50 m, long skirt, walk
+       bone | front                       about 2 cm2 at a time, e.g. (0.59, 0.09, -19.97)   1.50 m, long skirt, walk
+       chitin (moving) | front            about 2 cm2 at a time, e.g. (0.25, 0.08, -19.63)   1.50 m, long skirt, walk
+       bone | side                        about 1 cm2 at a time, e.g. (0.64, 0.09, -20.00)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: -0.05 m; 1.92 m: -0.05 m
+== lo_off1 3 [0.82, 0.02, -19.6, 1.18]
+     7315 points of the machine within her reach, 288 moments; seat at (0.82, 0.02, -19.60)
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | front            about 4 cm2 at a time, e.g. (0.49, 0.07, -19.41)   1.50 m, long skirt, walk
+       bone | front                       about 3 cm2 at a time, e.g. (0.64, 0.09, -19.98)   1.67 m, long skirt, stop
+       chitin (moving) | side             about 2 cm2 at a time, e.g. (0.45, 0.07, -19.38)   1.50 m, long skirt, stop
+== lo_pil 0 [0, 0.09, -3, 0]
+     237372 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -3.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   7.5 cm at (-0.49, 1.37, -3.08)   1.92 m, broad and long-haired, stop; 287476 points
+       chitin | forearm                     4.8 cm at (0.48, 1.16, -3.08)   1.92 m, broad and long-haired, panic; 55541 points
+       bone | forearm                       4.8 cm at (0.47, 1.17, -3.23)   1.92 m, broad and long-haired, panic; 6930 points
+       bone | upper arm                     4.2 cm at (0.48, 1.15, -3.19)   1.92 m, broad and long-haired, panic; 7249 points
+== lo_pil 1 [0, 0.09, -9, 0]
+     235567 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -9.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   8.4 cm at (-0.49, 1.32, -9.23)   1.92 m, broad and long-haired, panic; 283848 points
+       bone | upper arm                     4.8 cm at (0.48, 1.18, -9.22)   1.92 m, broad and long-haired, stop; 7394 points
+       chitin | forearm                     4.6 cm at (0.48, 1.21, -9.20)   1.92 m, broad and long-haired, stop; 48215 points
+       bone | forearm                       3.8 cm at (0.48, 1.21, -9.32)   1.92 m, broad and long-haired, stop; 7913 points
+== lo_pil 2 [0, 0.09, -13, 0]
+     236221 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -13.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   7.4 cm at (-0.49, 1.37, -13.08)   1.92 m, broad and long-haired, stop; 289358 points
+       bone | forearm                       5.1 cm at (0.47, 1.16, -13.23)   1.92 m, broad and long-haired, panic; 7087 points
+       chitin | forearm                     4.9 cm at (0.48, 1.16, -13.09)   1.92 m, broad and long-haired, panic; 55065 points
+       bone | upper arm                     4.3 cm at (0.48, 1.13, -13.15)   1.92 m, broad and long-haired, panic; 7499 points
+== lo_pil 3 [0, 0.09, -17, 0]
+     231689 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -17.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.9 cm at (-0.48, 1.24, -17.04)   1.92 m, broad and long-haired, panic; 321712 points
+       chitin | forearm                     5.8 cm at (-0.48, 1.18, -17.17)   1.92 m, broad and long-haired, panic; 70470 points
+       bone | upper arm                     3.8 cm at (0.49, 1.07, -17.10)   1.92 m, broad and long-haired, walk; 6235 points
+       bone | forearm                       3.5 cm at (0.48, 1.10, -17.17)   1.92 m, broad and long-haired, walk; 6543 points
+== lo_ribs 0 [0, 0.09, -2.4, 0]
+     184335 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -2.40)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.7 cm at (-0.49, 1.37, -2.54)   1.92 m, broad and long-haired, walk; 146255 points
+       chitin | forearm                     5.3 cm at (0.49, 1.22, -2.57)   1.92 m, broad and long-haired, stop; 50962 points
+== lo_ribs 1 [0, 0.09, -3.6, 0]
+     241130 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -3.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.9 cm at (-0.49, 1.40, -3.49)   1.92 m, broad and long-haired, stop; 33418 points
+== lo_ribs 2 [0, 0.09, -12.4, 0]
+     238364 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -12.40)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.9 cm at (-0.49, 1.37, -12.49)   1.92 m, broad and long-haired, stop; 142663 points
+       chitin | forearm                     5.2 cm at (0.48, 1.23, -12.58)   1.92 m, broad and long-haired, stop; 47396 points
+== lo_ribs 3 [0, 0.09, -17.6, 0]
+     174578 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -17.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.4 cm at (-0.49, 1.40, -17.49)   1.92 m, broad and long-haired, stop; 35413 points
+== sh_wait 0 [-1.5, 0.0, 0.0, 0]
+     29408 points of the machine within her reach, 288 moments; seat at (-1.50, 0.00, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (moving) | hand (holds on)     10.6 cm at (-1.09, 1.21, -0.42)   1.92 m, broad and long-haired, stop; 23745 points
+       bone (moving) | forearm              4.6 cm at (-1.02, 1.16, -0.33)   1.92 m, broad and long-haired, stop; 603 points
+== sh_wait 1 [1.5, 0.0, 0.0, 0]
+     31568 points of the machine within her reach, 288 moments; seat at (1.50, 0.00, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (moving) | forearm              3.2 cm at (1.03, 1.14, -0.28)   1.92 m, broad and long-haired, panic; 2183 points
+== sh_wait 2 [-1.5, 0.0, 1.0, 0]
+     4933 points of the machine within her reach, 288 moments; seat at (-1.50, 0.00, 1.00)
+== sh_wait 3 [1.5, 0.0, 1.0, 0]
+     8850 points of the machine within her reach, 288 moments; seat at (1.50, 0.00, 1.00)
+== sh_aside 0 [-1.1, 0.0, -9.6, -1.57]
+     5241 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, -9.60)
+== sh_aside 1 [1.1, 0.0, -9.6, 1.57]
+     5168 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, -9.60)
+== sh_aside 2 [-1.1, 0.0, -8.6, -1.57]
+     19139 points of the machine within her reach, 288 moments; seat at (-1.10, 0.00, -8.60)
+== sh_aside 3 [1.1, 0.0, -8.6, 1.57]
+     21199 points of the machine within her reach, 288 moments; seat at (1.10, 0.00, -8.60)
+== sh_on0 0 [-1.12, 0.07, 0.3, 0]
+     52466 points of the machine within her reach, 288 moments; seat at (-1.12, 0.07, 0.30)
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.07 m; 1.67 m: +0.07 m; 1.92 m: +0.07 m
+== sh_on0 1 [-0.75, 0.1, 0.4, 0]
+     50145 points of the machine within her reach, 288 moments; seat at (-0.75, 0.10, 0.40)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | shin+foot                   5.1 cm at (-0.56, 0.14, 0.49)   1.92 m, broad and long-haired, walk; 2520 points
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: -0.05 m; 1.50 m: +0.10 m; 1.67 m: -0.05 m; 1.67 m: +0.10 m; 1.92 m: -0.05 m; 1.92 m: +0.10 m
+== sh_on0 2 [-0.38, 0.11, 0.3, 0]
+     84078 points of the machine within her reach, 288 moments; seat at (-0.38, 0.11, 0.30)
+== sh_on0 3 [0, 0.09, 0, 0]
+     148096 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, 0.00)
+== sh_on3 0 [1.12, 0.07, 1.05, 0]
+     13994 points of the machine within her reach, 288 moments; seat at (1.12, 0.07, 1.05)
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.07 m; 1.67 m: +0.07 m; 1.92 m: +0.07 m
+== sh_on3 1 [0.75, 0.1, 0.9, 0]
+     18816 points of the machine within her reach, 288 moments; seat at (0.75, 0.10, 0.90)
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.10 m; 1.67 m: +0.10 m; 1.92 m: +0.10 m
+== sh_on3 2 [0.38, 0.11, 0.55, 0]
+     57419 points of the machine within her reach, 288 moments; seat at (0.38, 0.11, 0.55)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | thigh                         7.0 cm at (0.60, 0.61, 0.43)   1.92 m, broad and long-haired, stop; 108678 points
+       bone | shin+foot                     5.7 cm at (0.61, 0.14, 0.47)   1.92 m, broad and long-haired, stop; 35484 points
+FAIL nothing stands through her skirt's cloth
+       bone | side                        about 93 cm2 at a time, e.g. (0.65, 0.50, 0.49)   1.50 m, long skirt, walk
+       bone | front                       about 35 cm2 at a time, e.g. (0.61, 0.59, 0.41)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.92 m: -0.05 m
+== sh_on3 3 [0, 0.09, 0, 0]
+     148096 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, 0.00)
+== sh_off2 0 [0, 0.09, -8.6, 0]
+     41146 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -8.60)
+== sh_off2 1 [-0.28, 0.06, -8.6, -0.39]
+     30810 points of the machine within her reach, 288 moments; seat at (-0.28, 0.06, -8.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          4.9 cm at (-0.02, 0.08, -8.59)   1.92 m, broad and long-haired, stop; 924 points
+== sh_off2 2 [-0.55, 0.04, -8.6, -0.79]
+     21001 points of the machine within her reach, 288 moments; seat at (-0.55, 0.04, -8.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          7.3 cm at (-0.36, 0.09, -8.50)   1.92 m, broad and long-haired, stop; 42924 points
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | side             about 6 cm2 at a time, e.g. (-0.36, 0.08, -8.30)   1.50 m, long skirt, walk
+       chitin (moving) | front            about 4 cm2 at a time, e.g. (-0.46, 0.08, -8.84)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.92 m: -0.05 m
+== sh_off2 3 [-0.83, 0.02, -8.6, -1.18]
+     20089 points of the machine within her reach, 288 moments; seat at (-0.83, 0.02, -8.60)
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | front            about 5 cm2 at a time, e.g. (-0.48, 0.07, -8.38)   1.50 m, long skirt, walk
+       chitin (moving) | side             about 3 cm2 at a time, e.g. (-0.46, 0.08, -8.37)   1.50 m, long skirt, stop
+== sh_off1 0 [0, 0.09, -9.6, 0]
+     13453 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -9.60)
+== sh_off1 1 [0.28, 0.06, -9.6, 0.39]
+     13300 points of the machine within her reach, 288 moments; seat at (0.28, 0.06, -9.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          5.2 cm at (0.37, 0.08, -9.73)   1.92 m, broad and long-haired, stop; 2136 points
+== sh_off1 2 [0.55, 0.04, -9.6, 0.79]
+     10750 points of the machine within her reach, 288 moments; seat at (0.55, 0.04, -9.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin (moving) | shin+foot          6.2 cm at (0.34, 0.09, -9.48)   1.92 m, broad and long-haired, walk; 31620 points
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | side             about 5 cm2 at a time, e.g. (0.13, 0.08, -9.53)   1.50 m, long skirt, stop
+       chitin | front                     about 4 cm2 at a time, e.g. (0.60, 0.10, -9.98)   1.50 m, long skirt, walk
+       chitin (moving) | front            about 3 cm2 at a time, e.g. (0.34, 0.08, -9.72)   1.50 m, long skirt, walk
+       bone | front                       about 2 cm2 at a time, e.g. (0.59, 0.09, -9.97)   1.50 m, long skirt, walk
+       bone | side                        about 1 cm2 at a time, e.g. (0.64, 0.09, -10.00)   1.50 m, long skirt, walk
+FAIL both soles within 4.5 cm of what carries them at every height; 1.67 m: -0.05 m; 1.92 m: -0.05 m
+== sh_off1 3 [0.83, 0.02, -9.6, 1.18]
+     8015 points of the machine within her reach, 288 moments; seat at (0.82, 0.02, -9.60)
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | front            about 6 cm2 at a time, e.g. (0.47, 0.07, -9.36)   1.50 m, long skirt, walk
+       bone | front                       about 3 cm2 at a time, e.g. (0.64, 0.09, -9.98)   1.67 m, long skirt, stop
+       chitin (moving) | side             about 2 cm2 at a time, e.g. (0.49, 0.07, -9.36)   1.50 m, long skirt, walk
+== sh_pil 0 [0, 0.09, -1, 0]
+     234659 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -1.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   5.9 cm at (0.49, 1.44, -0.95)   1.92 m, broad and long-haired, panic; 386905 points
+       chitin | forearm                     4.6 cm at (-0.48, 1.16, -1.05)   1.92 m, broad and long-haired, panic; 103582 points
+       bone | forearm                       4.1 cm at (0.47, 1.18, -1.24)   1.92 m, broad and long-haired, panic; 6927 points
+       bone | upper arm                     3.9 cm at (0.48, 1.18, -1.24)   1.92 m, broad and long-haired, stop; 7282 points
+== sh_pil 1 [0, 0.09, -3, 0]
+     230879 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -3.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.3 cm at (-0.49, 1.44, -2.97)   1.92 m, broad and long-haired, panic; 345012 points
+       chitin | forearm                     4.8 cm at (0.48, 1.16, -3.08)   1.92 m, broad and long-haired, panic; 83749 points
+       bone | forearm                       4.8 cm at (0.47, 1.18, -3.24)   1.92 m, broad and long-haired, panic; 7643 points
+       bone | upper arm                     4.2 cm at (0.48, 1.16, -3.17)   1.92 m, broad and long-haired, panic; 7702 points
+== sh_pil 2 [0, 0.09, -5, 0]
+     231803 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -5.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   8.1 cm at (-0.49, 1.32, -5.23)   1.92 m, broad and long-haired, panic; 288121 points
+       chitin | forearm                     5.3 cm at (0.48, 1.23, -5.18)   1.92 m, broad and long-haired, stop; 53376 points
+       bone | forearm                       5.0 cm at (0.47, 1.17, -5.26)   1.92 m, broad and long-haired, panic; 6666 points
+       bone | upper arm                     4.3 cm at (0.48, 1.13, -5.17)   1.92 m, broad and long-haired, panic; 7049 points
+== sh_pil 3 [0, 0.09, -7, 0]
+     237355 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -7.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   7.4 cm at (-0.49, 1.36, -7.14)   1.92 m, broad and long-haired, panic; 294702 points
+       chitin | forearm                     5.5 cm at (0.48, 1.22, -7.18)   1.92 m, broad and long-haired, stop; 57813 points
+       bone | forearm                       5.4 cm at (0.47, 1.14, -7.25)   1.92 m, broad and long-haired, panic; 7386 points
+       bone | upper arm                     3.9 cm at (0.49, 1.07, -7.08)   1.92 m, broad and long-haired, panic; 6763 points
+== sh_ribs 0 [0, 0.09, -0.4, 0]
+     201313 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -0.40)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   5.2 cm at (0.49, 1.25, -0.49)   1.92 m, broad and long-haired, stop; 118587 points
+       chitin | forearm                     4.8 cm at (0.48, 1.23, -0.59)   1.92 m, broad and long-haired, stop; 56393 points
+== sh_ribs 1 [0, 0.09, -1.6, 0]
+     242752 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -1.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   5.8 cm at (-0.49, 1.37, -1.45)   1.92 m, broad and long-haired, stop; 39178 points
+== sh_ribs 2 [0, 0.09, -5.6, 0]
+     250218 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -5.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.9 cm at (-0.49, 1.40, -5.49)   1.92 m, broad and long-haired, stop; 33994 points
+== sh_ribs 3 [0, 0.09, -7.6, 0]
+     174641 points of the machine within her reach, 288 moments; seat at (0.00, 0.09, -7.60)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | upper arm                   6.9 cm at (-0.49, 1.40, -7.50)   1.92 m, broad and long-haired, stop; 32940 points

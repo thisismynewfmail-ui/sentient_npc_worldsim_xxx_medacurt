@@ -1,3 +1,7 @@
+> FROM YOUR COORDINATOR, 12:15: your KindSpec row lacks verbs/effects: end of runs/d3-lavage/coordinator_notes.md.
+
+> FROM YOUR COORDINATOR, 12:05: another binding section at the end of runs/d3-lavage/coordinator_notes.md (merge ecde7dd; blocks are no longer drawn).
+
 > FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d3-lavage/coordinator_notes.md: read it before you go on.
 
 # WP-D3.5 lavage (after the repair)
