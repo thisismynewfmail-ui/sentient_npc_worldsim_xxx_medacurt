@@ -156,13 +156,15 @@ def register(cls):
     kind = getattr(cls, "kind", "?")
     for t in getattr(cls, "touches", None) or ():
         if not touchable(t[0]):                         # (the hard rule, said at once: at run time it is only never done)
-            raise ValueError("%s touches %r: no device touches an intimate part, and an unknown one counts as one" % (kind, t[0]))
+            raise ValueError("%s touches %r: no device touches a part outside kindspec.TOUCHABLE" % (kind, t[0]))
     C = PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
-    lost = KS.dials_read(KS.SPECS[kind]) - set(C.dials if C is not None else ()) if kind in KS.SPECS else ()
+    row = KS.SPECS.get(kind)
+    husk = bool(getattr(cls, "husk", False))            # (it stands for a class that did not load: the row's word on that
+    #                                                      class - its dials, its session - cannot be held against it)
+    lost = KS.dials_read(row) - set(C.dials if C is not None else ()) if row is not None and not husk else ()
     if lost:
         raise ValueError("%s's row reads dials its table has not: %s" % (kind, ", ".join(sorted(lost))))
-    row = KS.SPECS.get(kind)
-    if row is not None and row["live"] and row["gen"] == (2,) and cls.session_s is Kind.session_s:
+    if row is not None and not husk and row["live"] and row["gen"] == (2,) and cls.session_s is Kind.session_s:
         ses = row["session"] or {}                      # (the Harvest Frame, older than the rule, stops by its own volume)
         if ses.get("cap_vol") and not ses.get("cap_h"):
             raise ValueError("%s's session is capped by volume alone and it has no session_s of its own: nothing would ever "
@@ -521,10 +523,11 @@ CROWN_OFF_WITH = {"freed": "released", "rescued": "released", "bound": "bound"}
 # Every other way out of a crowned kind takes it off as well (Devices._crown_off): the vital floor, a power that failed, a
 # machine that is no more, an admin's hand - or it would walk a failing woman, or one the hive has no power to hold,
 # straight back to work.  The hive takes that one back itself (a crown is a thing of its stock) and the reason is logged.
-# Only these keep it on her: she goes on to another place of the hive's (put sees to the crown there), or she is dead.
+# Moved on to a kind that is not crowned work, the same ("moved": transfer, put_record).  Only these keep it on her: she
+# goes on to another crowned kind, or she is dead.
 CROWN_STAYS = ("transfer", "death")
 CROWN_WHY = {"floor": "her body was failing", "power": "the power failed", "gone": "the machine is no more",
-             "admin": "by an admin's hand", "capture": "drawn into a capsule"}
+             "admin": "by an admin's hand", "capture": "drawn into a capsule", "moved": "she goes on to a place that needs none"}
 
 
 def metal_tool(item):
@@ -598,12 +601,13 @@ HALL_BAND = (35.9, 37.7)      # the halls' warmth: the core held in this band (a
 
 def temp_band(kind, gen=1):
     """The core temperature band a held woman's body is kept in (integration F-9, ECONOMY R4): her kind's
-    body.temp_band (the Thorn 35.9-38.5 under the floor's 39.5 soft mark, the Orchard 36.6-37.7), else the halls'."""
+    body.temp_band (the Thorn 35.9-38.5 under the floor's 39.5 soft mark, the Orchard 36.6-37.7), else the halls'.
+    Never one that reaches past kindspec.TEMP_LIMITS, so near a soft mark that a step from its edge could pass a hard one."""
     b = _body_row(kind, gen)
     tb = (b or {}).get("temp_band")
     try:
         lo, hi = float(tb[0]), float(tb[1])
-        if math.isfinite(lo) and math.isfinite(hi) and 30.0 <= lo < hi <= 41.0:
+        if math.isfinite(lo) and math.isfinite(hi) and KS.TEMP_LIMITS[0] <= lo < hi <= KS.TEMP_LIMITS[1]:
             return lo, hi
     except (TypeError, ValueError, IndexError, KeyError):
         pass
@@ -1395,12 +1399,25 @@ def vital_clear(b):
 BODY_STEP = 10.0              # the longest step a held body takes, clock seconds: a fifth of a game hour (Devices._body)
 
 
+def temp_drift(b, step, exertion=0.0):
+    """(up, down) - the most degrees a body's core could rise and fall in one step of `step` clock seconds in the halls,
+    by the body's own heat balance (life/body.tick: 0.0147 degrees a game hour a watt) on its worst terms: up, all the heat
+    she makes stays in her, no sweat, and every infected part's fever; down, the halls' air on her with nothing on, as wet
+    as she is, her vessels closed but no shiver and nothing made by work."""
+    gh = max(0.0, step) / GAME_HOUR
+    made = 80.0 + 600.0 * max(0.0, _f(exertion)) + 60.0 * max(0.0, _f(getattr(b, "adrenaline", 0.0)))
+    parts = (getattr(b, "parts", None) or {}).values()
+    fever = 0.002 * max(0.0, step) * sum(1 for p in parts if isinstance(p, dict) and _f(p.get("infect")) > 0.5)
+    air = HIVE_ENV["temp_c"] * 0.5 + 9.0                  # (sheltered, as body.tick reads it)
+    lost = (34.0 - air) * 24.0 * (1.0 + 1.5 * clamp(_f(getattr(b, "wet", 0.0)))) * 0.6
+    return made * 0.0147 * gh + fever, max(0.0, lost - 80.0) * 0.0147 * gh
+
+
 def lethal_step(b, step, exertion=0.0):
     """The vital one body step of `step` clock seconds could carry to its lethal line, else None - judged on the worst:
     bleeding on at its rate for the whole step, thirst and hunger at full at once, the oxygen falling straight to where
-    the blood loss sends it.  (The core temperature is held elsewhere: the halls clamp it before and after every step,
-    and in the BODY_STEP clock seconds a step has at most no body drifts from the band to 28 or 43 C - in one a
-    hundred times as long it would: her body's small surplus of heat, a straight line.)"""
+    the blood loss sends it, the core drifting all one way (temp_drift).  In a step of BODY_STEP no body drifts from its
+    band to 28 or 43 C; in one some fifty times as long it does, by her small surplus of heat alone: this sees it."""
     gh = max(0.0, step) / GAME_HOUR
     bmax = max(1.0, _f(b.blood_max, 1.0))
     loss = clamp(_f(b.blood_loss) + max(0.0, _f(b.total_bleed())) * max(0.0, step) / bmax)
@@ -1416,7 +1433,11 @@ def lethal_step(b, step, exertion=0.0):
     nxt = spo2 + (target - spo2) * min(1.0, max(0.0, step) * 0.3) if target < spo2 else spo2
     if 98.0 - min(spo2, nxt) >= FLOOR["air"][3] - 0.5:
         return "air"
-    return None
+    t = _f(getattr(b, "temp", 37.0), 37.0)
+    up, down = temp_drift(b, step, exertion)
+    past = {"heat": t - 37.0 + up - FLOOR["heat"][3] + 0.1, "cold": 37.0 - t + down - FLOOR["cold"][3] + 0.1}
+    worst = max(past, key=past.get)                 # (a step long enough could end either way: the one it could pass by more)
+    return worst if past[worst] >= 0.0 else None
 
 
 # ---------------------------------------------------------------------- the guard round a kind's own code
@@ -1429,6 +1450,8 @@ def lethal_step(b, step, exertion=0.0):
 # part or kill: whatever it did past that is put back at once, counted in GUARDED and said once per kind and hook
 # (errors.note: the kind's bug).
 FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
+COND_WORSE = {"hunger": 1, "thirst": 1, "nausea": 1, "energy": -1, "stamina": -1}    # her condition, neither may leave
+#                               worse: +1 a need (higher is worse), -1 a strength (lower is worse)
 
 
 def _fx_levels(b):
@@ -1445,7 +1468,7 @@ def _fx_levels(b):
 def body_mark(b):
     """What hold_marks compares a body to: the floor's vitals as the body keeps them, its wounds - and, for a release
     and a player's verb (hold_marks hard=False: audit D4's extended I-RX), each part's pain, the harmful timed effects'
-    levels and her consciousness."""
+    levels, her condition (COND_WORSE) and her consciousness."""
     try:
         parts = getattr(b, "parts", None) or {}
         return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
@@ -1456,6 +1479,7 @@ def body_mark(b):
                           for k, p in parts.items() if isinstance(p, dict)},
                 "pain": {k: _f(p.get("pain")) for k, p in parts.items() if isinstance(p, dict)},
                 "pain_all": _f(getattr(b, "pain", 0.0)), "fx": _fx_levels(b),
+                "cond": {k: _f(getattr(b, k)) for k in COND_WORSE if hasattr(b, k)},
                 "alive": bool(b.alive), "cause": b.cause_of_death, "conscious": _f(b.consciousness, 1.0),
                 "unconscious": bool(b.unconscious)}
     except Exception:
@@ -1466,8 +1490,9 @@ def body_worse(m, b):
     """What is worse in body b than in its mark m (body_mark, taken before) on a release's and a player's verb's scale
     (audit D4's extended I-RX: no body field worse after a release than before it): a floor vital's need, a wound (a
     part's hit points, bleeding, a bone, a burn, an infection; an organ), poison or drink, a part's pain, a harmful
-    timed effect's level (FX_WORSE), consciousness, death.  [] when nothing is; the one definition the framework holds
-    a release to (hold_marks hard=False) and the suites judge by."""
+    timed effect's level (FX_WORSE), her condition (COND_WORSE: hunger, thirst, nausea up; energy, stamina down),
+    consciousness, death.  [] when nothing is; the one definition the framework holds a release to (hold_marks
+    hard=False) and the suites judge by."""
     if m is None or b is None:
         return []
     try:
@@ -1504,6 +1529,9 @@ def body_worse(m, b):
     for k, was in (m.get("fx") or {}).items():
         if now["fx"].get(k, 0.0) > was + eps:
             out.append(k)
+    for k, was in (m.get("cond") or {}).items():
+        if (now["cond"].get(k, was) - was) * COND_WORSE[k] > eps:
+            out.append(k)
     if now["conscious"] < m["conscious"] - eps or (now["unconscious"] and not m["unconscious"]):
         out.append("consciousness")
     if m["alive"] and not now["alive"]:
@@ -1514,10 +1542,12 @@ def body_worse(m, b):
 def hold_marks(b, m, hard=True):
     """Hold a body to its mark m (body_mark, taken before a kind's code ran): put back whatever that code did past what it
     may.  hard=True (a kind's hook): each vital's need (FLOOR's scales) no higher than its hard mark, or than it was if it
-    was past it already; hard=False (a player's verb): no need higher than it was.  Either way never a wound - no bleeding
-    opened or worsened, no part's hit points lost, no bone broken nor leached under its floor, no burn, no infection, no
-    organ harmed, no poison, no drink - nor any pain in a part no device may touch, and a body the code killed is alive
-    again (what killed it put back with the rest).  Returns what was put back ([]: nothing)."""
+    was past it already; hard=False (a release, a player's verb): no need higher than it was, and none of the rest of
+    her worse either - no part's pain, no harmful timed effect (FX_WORSE), her condition (COND_WORSE), her consciousness.
+    Either way never a wound - no bleeding opened or worsened, no part's hit points lost, no bone broken nor leached under
+    its floor, no burn, no infection, no organ harmed, no poison, no drink - nor any pain in a part no device may touch, and
+    a body the code killed is alive again (what killed it put back with the rest).  Returns what was put back ([]:
+    nothing)."""
     if m is None or b is None:
         return []
     eps = 1e-9
@@ -1594,8 +1624,12 @@ def hold_marks(b, m, hard=True):
                         out.append("intimate")
         if not hard:
             # a release and a player's verb (audit D4's extended I-RX): no part's pain raised, no harmful timed effect
-            # stronger than it ran (a new one taken off), her consciousness not lowered - a kind's own hooks keep the
-            # pain and the faints their procedures cause (the floor watches those)
+            # stronger than it ran (a new one taken off), her condition no worse, her consciousness not lowered - a
+            # kind's own hooks keep the pain, the tiredness and the faints their procedures cause (the floor watches those)
+            for k, was in (m.get("cond") or {}).items():
+                if hasattr(b, k) and (_f(getattr(b, k)) - was) * COND_WORSE[k] > eps:
+                    setattr(b, k, was)
+                    out.append(k)
             for k, was in (m.get("pain") or {}).items():
                 p = parts.get(k)
                 if isinstance(p, dict) and _f(p.get("pain")) > was + eps:
@@ -2809,6 +2843,8 @@ class Devices:
                 rec["ahold"]["end_t"] = e            # (her session's clock: F-1)
             rec.pop("tether", None)
             if dev["kind"] not in CROWNED:
+                if old:
+                    self._crown_off(None, old, "moved", by, rec=rec)
                 rec.pop("crown", None)
             elif not rec.get("crown"):
                 rec["crown"] = {"hive": hive["id"], "by": by, "t": round(now, 1), "grip": 0.85, "task": {"k": "device", "dev": dev_id},
@@ -2887,6 +2923,8 @@ class Devices:
             return why
         if old:
             self._let_go(n, "transfer", by)
+            if dev["kind"] not in CROWNED:
+                self._crown_off(None, old, "moved", by, n=n)
             try:
                 self.CM.on_transfer(self.H, n, old, dev, by)
             except Exception:
@@ -3138,8 +3176,9 @@ class Devices:
         """Let out of a crowned kind, in the world (n) or out of it (rec): the crown comes off with her, quietly, whatever
         let her go - inert, her belief gone, no prise, no scar, no alarm of its own.  Freed, rescued or set down by the
         bound: holds' own way, the crown to the hand that freed her, else at her feet (CROWN_OFF_WITH).  Every other way
-        but CROWN_STAYS: back into the hive's stock, and the hive's log says why.  A kind whose own hook took it off
-        already leaves nothing to do here."""
+        but CROWN_STAYS: back into the hive's stock, and a factory hive's log says why.  A kind whose own hook took it off
+        already leaves nothing to do here.  Moved on to a kind that is not crowned work ("moved"): the same, but for her
+        belief - she is held still."""
         d = n.d if n is not None else rec
         nid = n.id if n is not None else (rec or {}).get("id")
         if (ah or {}).get("kind") not in CROWNED or why in CROWN_STAYS or not d.get("crown"):
@@ -3153,10 +3192,13 @@ class Devices:
                 HOLDS.crown_off_record(self.H, rec, why=reason, by=by, conn=conn)
             if why in CROWN_OFF_WITH:
                 return
-            HOLDS._let_belief_go(n if n is not None else rec)
+            if why != "moved":                              # (moved on she is held still, and knows it)
+                HOLDS._let_belief_go(n if n is not None else rec)
             hive = hive or self.H.hives.get(ah.get("hive"))
             if hive is not None:
                 _eco().put(hive, "crowns", 1)
+            if gen_of(hive) < 2:
+                return                                      # (the first hives' log stays as it was: their beat is pinned)
             self.H.log("The crown came off %s with her release from %s: %s." % (
                 self.H.name_of(nid), (KINDS.get(ah.get("kind")) or Kind).noun, CROWN_WHY.get(why, why)), (hive or {}).get("id"))
         except Exception:
@@ -3735,23 +3777,24 @@ class Devices:
         out = []
         try:
             mgr = self.s.npcs
-            moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+            index, t1, moving = mgr.index, _num(t1, -math.inf), None
             for dev in list(((hive or {}).get("devices") or {}).values()):
-                k = KINDS.get(dev.get("kind")) if isinstance(dev, dict) else None
-                if k is None or getattr(k, "recovery", False):
-                    continue
-                for nid in dev.get("occ") or ():
-                    if not isinstance(nid, str) or nid in mgr.active or nid in moving:
+                for nid in (dev.get("occ") if isinstance(dev, dict) else None) or ():
+                    # (asked at every beat of the hive, seldom anyone due: whose session is that long over comes first)
+                    tk = (index.get(nid) or {}).get("taken") if nid.__class__ is str else None
+                    end = tk.get("end_t") if tk.__class__ is dict else None
+                    if end is None or tk.get("dev") != dev.get("id") or nid in mgr.active:
                         continue
-                    tk = (mgr.index.get(nid) or {}).get("taken")
-                    if not isinstance(tk, dict) or tk.get("dev") != dev.get("id"):
+                    end = _num(end, None)
+                    if end is None or end + HELD_BOUND > t1:
                         continue
-                    end = _num(tk.get("end_t"), None) if tk.get("end_t") is not None else None
-                    if end is None:
+                    k = KINDS.get(dev.get("kind"))
+                    if k is None or getattr(k, "recovery", False):
                         continue
-                    t = end + HELD_BOUND
-                    if t <= _num(t1, -math.inf):
-                        out.append((t, nid, dev.get("id")))
+                    if moving is None:
+                        moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+                    if nid not in moving:
+                        out.append((end + HELD_BOUND, nid, dev.get("id")))
         except Exception:
             errors.report("a Hollow device: the session clock's bounds due", who=(hive or {}).get("id"))
         out.sort(key=lambda x: (x[0], x[1]))
@@ -4656,7 +4699,10 @@ def load_kinds():
                 errors.report("a Hollow device kind failed to load: %s" % fn)
     for kind in KS.SPECS:
         if kind not in KINDS:
-            _husk(kind)
+            try:
+                _husk(kind)
+            except Exception:                       # (whatever is wrong with one, the others stand)
+                errors.report("a Hollow device kind has no class and no husk either: %s" % kind)
     _TWICE.update(half)
 
 
@@ -4665,6 +4711,7 @@ class Husk(Kind):
     takes nobody, whoever a save has in it is let go at once, no hive builds another - and its records are left as they
     are, for the day the module loads again."""
     slots, holds, capacity, recovery, needs_power, verbs = 0, False, False, False, False, {}
+    husk = True
 
     def lamp(self, H, hive, dev):
         return "broken"
@@ -4678,10 +4725,10 @@ class Husk(Kind):
 def _husk(kind):
     """A kind left without its class: a Husk under its name, and the log says so once."""
     row = KS.SPECS[kind]
+    row["live"] = False                             # (no hive builds one, and no plan counts on one)
     register(type("Husk_" + kind, (Husk,), {"kind": kind, "label": row["label"], "noun": row["noun"],
                                             "describe": "It is dead: a husk, and nothing in it moves.",
                                             "pose": row["pose"], "slots": row["slots"]}))
-    row["live"] = False                             # (no hive builds one, and no plan counts on one)
     errors.note(("hollow-husk", kind), "[hollow] %s IS A DEAD HUSK: its module sentient/hollow/%s.py did not load (the error "
                 "is above). It takes nobody and none will be built until it does." % (row["label"], row["module"]))
 
