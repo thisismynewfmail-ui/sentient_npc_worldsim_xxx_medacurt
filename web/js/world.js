@@ -156,6 +156,8 @@ uniform vec4 uHiveY;
 uniform vec4 uHiveLive;
 uniform vec3 uHivePw;
 uniform int uLive[8];
+// the hive's grown matter: the first atlas layer of the cuts of its chitin and of its flesh, how many each has (0: none)
+uniform ivec3 uGrown;
 in vec3 vSign;
 in vec3 vUv;
 in vec4 vTint;
@@ -228,8 +230,53 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
   float s = mix(smoothstep(0.0, 1.0, c), c, smoothstep(1.0, 2.0, fp));
   return vec2(mix(s, 0.1, smoothstep(4.0, 10.0, fp)), c);
 }
+// The hive's grown matter (faces the mesher marks: flag 0, the tint's red under 128; its four bytes are the four corners'
+// codes): flesh as one taut hide over the blocks it lies in, clamped to the chitin with cartilage; a wall's foot stained and
+// its head dark with soot; a slow change of tone and wear over metres. All of it on the texels' own grid.
+vec3 grown(vec3 c, vec3 N, vec2 gx, vec2 gy, out bool flesh) {
+  ivec4 q = ivec4(vec4(vTint.xyz, vExtra.w * 100.0) + 0.5);
+  vec2 t = (floor(vUv.xy * 32.0) + 0.5) / 32.0;
+  vec4 w = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
+  vec3 p = (floor((vWorld - N * 0.02) * 32.0) + 0.5) / 32.0;
+  vec2 s = abs(N.y) > 0.5 ? p.xz : vec2(p.x + p.z + N.x * 5.0 + N.z * 3.0, p.y);
+  int L = int(vUv.z + 0.5);
+  bool isF = L >= uGrown.y && L < uGrown.y + uGrown.z;
+  flesh = isF;
+  if (isF) {
+    // a hide stretched over its blocks: pinned by a clamp of cartilage at each metre of its edge, the edge drawn in between
+    // them; where a neighbour is flesh too it simply goes on
+    bvec4 un = notEqual(q & 1, ivec4(0)), vn = notEqual(q & 2, ivec4(0));
+    vec2 o = 1.0 - t;
+    float nz = (vnoise(s * 6.3 + 7.0) - 0.5) * 0.035, sv = 0.1 + 0.6 * t.y * o.y + nz, su = 0.1 + 0.6 * t.x * o.x + nz, e = 1.0;
+    if (!un.x) e = min(e, t.x - sv);
+    if (!un.y) e = min(e, o.x - sv);
+    if (!vn.x) e = min(e, t.y - su);
+    if (!vn.z) e = min(e, o.y - su);
+    // the nearest corner: is it one of the hide's own, and where does its clamp sit
+    bool r = t.x > 0.5, d = t.y > 0.5;
+    int k = (r ? 1 : 0) + (d ? 2 : 0);
+    vec2 g = vec2(r ? o.x : t.x, d ? o.y : t.y);
+    bool ku = un[k], kv = vn[k], kd = (q[k] & 4) != 0;
+    vec2 pc = ku && kv ? (g.x > g.y ? vec2(0.11, 0.0) : vec2(0.0, 0.11)) : vec2(ku ? 0.0 : 0.11, kv ? 0.0 : 0.11);
+    float pin = ku && kv && kd ? 9.0 : length(g - pc);
+    flesh = e > 0.0;
+    if (!flesh) c = textureGrad(uAtlas, vec3(vUv.xy, vUv.z + float(uGrown.x - uGrown.y)), gx, gy).rgb * mix(0.4, 1.0, smoothstep(0.0, 0.16, -e));
+    else {
+      float pull = 1.0 - smoothstep(0.1, 0.62, pin);                                // folds running out from the clamp
+      c *= mix(0.55, 1.18, smoothstep(0.02, 0.22, e)) * (1.0 + pull * 0.3 * cos(atan(g.y - pc.y, g.x - pc.x) * 13.0 + s.x + s.y));
+    }
+    if (abs(e) < 0.03) c = vec3(0.3, 0.215, 0.18) * (0.75 + 0.35 * step(0.4, fract((s.x - s.y) * 8.0)));       // the hem
+    if (pin < 0.085) { flesh = false; c = vec3(0.5, 0.42, 0.33) * (pin > 0.06 ? 0.42 : 0.7 + 3.0 * (g.x + g.y - 0.1)); }
+  }
+  float foot = 1.0 - dot(vec4((q >> 3) & 3), w) / 3.0, head = 1.0 - dot(vec4((q >> 5) & 3), w) / 3.0;
+  float n1 = vnoise(s * 0.29 + 3.0), n2 = vnoise(s * 1.13 + 11.0);
+  c *= (0.72 + 0.5 * n1) * (0.86 + 0.28 * n2) * (1.0 - 0.42 * foot * foot) * (1.0 - 0.5 * head * head);
+  float stain = smoothstep(0.5, 0.95, foot + (n2 - 0.5) * 0.7) * 0.6 + smoothstep(0.55, 0.85, n1) * 0.35;
+  return mix(c, dot(c, vec3(0.3, 0.59, 0.11)) * vec3(1.32, 0.98, 0.66), clamp(stain, 0.0, 0.7));
+}
 void main() {
   if (vWorld.y > uCut) discard;
+  vec2 gx = dFdx(vUv.xy), gy = dFdy(vUv.xy);
   vec4 tex = texture(uAtlas, vUv);
   float flag = vFlag;
   vec2 signFw = fwidth(vSign.xy);
@@ -240,6 +287,8 @@ void main() {
     tex = mix(tex, t2, 0.5);
   }
   if (tex.a < uAlphaTest) discard;
+  bool flesh = false;
+  if (flag == 0.0 && vTint.x < 127.5) tex.rgb = grown(tex.rgb, normalize(vNormal), gx, gy, flesh);
   vec3 col = tex.rgb;
   // inside the living hall's box and band (never the surface, never above it): which of its layers this is, and its deck's
   // power - nothing here moves geometry (a neighbouring face would open a seam), only light and colour
@@ -251,6 +300,7 @@ void main() {
     hivePw = vWorld.y >= uHiveY.z ? uHivePw.x : (vWorld.y >= uHiveY.w ? uHivePw.y : uHivePw.z);
     int L = int(vUv.z + 0.5);
     for (int i = 0; i < 7; i++) if (uLive[i] >= 0 && L == uLive[i]) hiveL = i;
+    if (flesh) hiveL = 0;
     // flesh and lumen veins: the brighter (vein) texels gain a little of their own colour with each beat, the whole a
     // faint swell with the breath
     if (hiveL == 0 || hiveL == 1) {
@@ -429,6 +479,7 @@ export function makeChunkMaterials(atlasTex) {
     uHiveBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uHiveY: { value: new THREE.Vector4(0, 0, -1e4, -1e4) },
     uHiveLive: { value: new THREE.Vector4(0, 0, 1, 0) }, uHivePw: { value: new THREE.Vector3(1, 1, 1) },
     uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
+    uGrown: { value: new THREE.Vector3(-1, -1, 0) },
     ...cloudUniforms(),
   };
   const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({
@@ -491,6 +542,9 @@ export class World {
     this.reg = reg;
     const aniso = this.game.renderer && this.game.renderer.capabilities ? this.game.renderer.capabilities.getMaxAnisotropy() : 4;
     this.materials = makeChunkMaterials(makeAtlas(tex, aniso));
+    // the hive's great paintings (textures.js): where the cuts of its chitin and flesh lie in the atlas
+    const big = tex.big || null, gc = big && big.hollow_carapace, gf = big && big.hollow_flesh;
+    if (gc && gf) this.materials.shared.uGrown.value.set(gc[0], gf[0], gc[1] * gc[2] * gc[3]);
     scene.add(this.group);
     const n = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
     const faces = new Uint16Array(reg.blocks.length * 6);
@@ -511,7 +565,7 @@ export class World {
       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (ev) => this._onWorker(w, ev.data);
       w.onerror = (e) => console.error('mesher worker', e.message || e);
-      w.postMessage({ type: 'init', blocks, faces, front, colors });
+      w.postMessage({ type: 'init', blocks, faces, front, colors, big });
       w.idle = true;
       this.workers.push(w);
     }

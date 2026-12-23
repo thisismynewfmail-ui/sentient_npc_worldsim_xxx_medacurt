@@ -16,6 +16,10 @@ let LEAVESMASK = null;
 let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters.js), 0 nothing
 let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
 let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
+// the hive's grown matter (textures.js HIVE_BIG): per block what it is (0 none, 1 chitin, 2 flesh, 3 deck, 4 bone), and per
+// atlas layer its great painting [first cut, blocks wide, blocks high, paintings, what it is]; null without any
+let HIVE = null, BIG = null;
+const HIVE_KIND = { hollow_carapace: 1, hollow_flesh: 2, hollow_deck: 3, hollow_bone: 4 };
 const BIO = packBiomes();
 const BS = BIOME_STRIDE;
 const LEAF_EMITTERS = 40, GLOW_EMITTERS = 64;     // at most per chunk
@@ -46,6 +50,14 @@ self.onmessage = (ev) => {
     FACES = m.faces;
     FRONT = m.front;
     COLOR = m.colors;
+    HIVE = BIG = null;
+    if (m.big) for (let i = 0; i < T.n; i++) {
+      const g = HIVE_KIND[T.name[i]] ? m.big[T.name[i]] : null;
+      if (!g || T.shape[i] !== 'cube') continue;
+      if (!HIVE) { HIVE = new Uint8Array(T.n); BIG = new Map(); }
+      HIVE[i] = HIVE_KIND[T.name[i]]; BIG.set(FACES[i * 6 + 2], [...g, HIVE[i]]);
+      if (HIVE[i] === 4) { BIG.set(FACES[i * 6], [...g, 4]); BIG.set(FACES[i * 6 + 1], [...g, 4]); }      // (a beam's spine shows from above and below)
+    }
     self.postMessage({ type: 'ready' });
     return;
   }
@@ -437,7 +449,50 @@ function meshChunk(m) {
       const L = lights[k];
       lights[k] = [L[0], L[1], L[2] | (e << 2), snowAt(LC, o, lx, lz)];
     }
+    if (HIVE && HIVE[id] && flag === 0) { grownFace(b, id, mt, f, x, y, z, lx, lz, cs, uvs, lights, flip); return; }
     b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], faceLayer(id, mt, f), tints, flag, lights, flip, seas);
+  }
+
+  // A face of the hive's grown matter. Its layer is the cut of the great painting where it stands: a wall's bays lie side by
+  // side along it (each turned left to right, slid up or down and chosen of the paintings by its own lot, the same from
+  // foot to head), a floor's likewise, along z. And each corner carries (all four on every vertex, so the shader has them
+  // whole: the tint's three bytes and the season's, in uv order) which blocks round it are flesh (3 bits: the next one along
+  // u, along v, and the one across the corner), and how far below it the floor and above it the ceiling is in the air in
+  // front (0..3 blocks, 2 bits each). The red byte stays under 128, which tells the shader what it is (a plain face has 128).
+  function grownFace(b, id, mt, f, x, y, z, lx, lz, cs, uvs, lights, flip) {
+    const d = FD[f], X = m.cx * 16 + lx, Z = m.cz * 16 + lz, g = BIG.get(faceLayer(id, mt, f));
+    let layer = faceLayer(id, mt, f), mu = false, turn = false;
+    if (g) {
+      const [first, w, h, n] = g, wall = f >= 2;
+      // (a bone beam seen from above or below: its spine runs along it, whichever way it lies)
+      if (!wall && g[4] === 4) turn = (HIVE[getId(x + 1, y, z)] === 4 || HIVE[getId(x - 1, y, z)] === 4) && HIVE[getId(x, y, z + 1)] !== 4 && HIVE[getId(x, y, z - 1)] !== 4;
+      const along = turn ? false : f === 2 || f === 3 || !wall;
+      const a = along ? X : Z, depth = along ? Z : X, down = wall ? -y : turn ? X : f === 1 ? Z : -Z, bay = Math.floor(a / w);
+      const lots = Math.floor(hash(bay, wall ? depth : f === 1 ? y : y + 64, wall ? (along ? 1 : 2) : 3) * 4096);
+      let col = ((a % w) + w) % w;
+      if (f === 2 || f === 5) col = w - 1 - col;                       // (these faces run the other way along their axis)
+      if (lots & 1) { mu = true; col = w - 1 - col; }
+      layer = first + ((n > 1 && ((lots >> 4) & 15) < 6 ? h : 0) + ((((down + ((lots >> 1) & 7)) % h) + h) % h)) * w + col;
+    }
+    const q = [0, 0, 0, 0], out = [], corners = FACE_CORNERS[f];
+    const fleshAt = (i, j, k) => (HIVE[getId(i, j, k)] === 2 ? 1 : 0);
+    for (let k = 0; k < 4; k++) {
+      const c = corners[k], su = c[3], sv = c[4], u0 = uvs[k][turn ? 1 : 0], u = mu ? 16 - u0 : u0, v = uvs[k][turn ? 0 : 1];
+      const ux = d.u[0] * su, uy = d.u[1] * su, uz = d.u[2] * su, vx = d.v[0] * sv, vy = d.v[1] * sv, vz = d.v[2] * sv;
+      const a1 = fleshAt(x + ux, y + uy, z + uz), b1 = fleshAt(x + vx, y + vy, z + vz);
+      let code = (turn ? b1 | (a1 << 1) : a1 | (b1 << 1)) | (fleshAt(x + ux + vx, y + uy + vy, z + uz + vz) << 2);
+      let lo = 3, hi = 3;
+      if (f >= 2) {
+        const ox = x + d.n[0], oz = z + d.n[2], yy = y + c[1];
+        for (lo = 0; lo < 3 && !isOpq(ox, yy - 1 - lo, oz); lo++);
+        for (hi = 0; hi < 3 && !isOpq(ox, yy + hi, oz); hi++);
+      }
+      code |= (lo << 3) | (hi << 5);
+      q[(u > 0 ? 1 : 0) + (v > 0 ? 2 : 0)] = code;
+      out.push([u, v]);
+    }
+    const tn = [q[0], q[1], q[2]];
+    b.quad(cs, out, d.n[0], d.n[1], d.n[2], layer, tn, 0, lights, flip, q[3]);
   }
 
   function rotUV(uvs, id, mt, f) {

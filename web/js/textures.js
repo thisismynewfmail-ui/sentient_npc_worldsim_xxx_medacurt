@@ -3845,8 +3845,8 @@ P.awning = (t, p) => {
 // (hiveGlow), never a lone speck. The device anchors (hdev_*) wear their kind's sigil; the living parts of a device are
 // meshes (web/js/hollow/devices.js), not textures.
 const HGREEN = C('#5dff8a'), HDARK = C('#030605');
-const CHITIN = R('#040706', '#090e0c', '#0f1714', '#16211c', '#1e2c26', '#2a3c33', '#3a5145', '#52705e', '#80a08c');
-const HBONE = R('#7f745e', '#958a72', '#aaa087', '#bdb49b', '#cec6ae', '#ddd6c1', '#eae5d3', '#f5f2e6');
+const CHITIN = R('#050706', '#0a0d0c', '#111614', '#191f1d', '#222a27', '#2f3934', '#414d47', '#5b6b61', '#899b90');       // (black with a breath of green: the hall's own light colours it)
+const HBONE = R('#383027', '#534839', '#706250', '#8b7d69', '#a59782', '#bcae98', '#d2c6b0', '#e2d9c5');
 const FLESH = R('#18070f', '#250b18', '#341021', '#45152b', '#561b35', '#6a2340', '#802d4c', '#9c3d5c');
 const AMBER = R('#4e2004', '#6e3208', '#8e4810', '#b0621a', '#cc7e26', '#e29c38', '#f2bc58', '#fdd98e');
 const LAVENDER = C('#b69cff');
@@ -3899,6 +3899,64 @@ function branches(r, o = {}) {
 // the seams between chitin plates: near black, glowing a faint green where the field (0..1) runs high
 const seamCol = (s) => mixc(HDARK, mul(HGREEN, 0.42), clamp((s - 0.56) * 2.4));
 
+// Grown matter (WP-33): the hive's walls are relief first - ducts, cables, scutes, vertebrae and tendons fused side by side
+// in one height field (pixels), lit once by hiveShade - so chitin, bone and flesh share their light, their depth and the
+// lines they run along, and one patch flows into the next. Every tile runs in its own direction (up a wall), wraps, and
+// may be drawn mirrored left to right: its edge columns match themselves.
+//
+// one upright strand: its middle x, width w and height h (pixels); sway (pixels) with k turns a tile; rings (a tile) as
+// deep as `cut` (0..1), bowed by `bow` pixels toward its edges; flat (0..1) a flatter crown. F: { h, id, u, v } drawn into
+function strand(F, e, i) {
+  for (let y = 0; y < S; y++) {
+    const cx = e.x + (e.sway || 0) * Math.sin((y / S) * Math.PI * 2 * (e.k || 1) + (e.ph || 0)), w = (e.w / 2) * (1 + (e.swell || 0) * Math.sin((y / S) * Math.PI * 2 * (e.kw || 1) + (e.pw || 0)));
+    for (let x = Math.floor(cx - w - 1); x <= Math.ceil(cx + w + 1); x++) {
+      const u = (x + 0.5 - cx) / w;
+      if (u <= -1 || u >= 1) continue;
+      let q = Math.sqrt(1 - u * u);
+      if (e.flat) q = Math.min(1, q * (1 + e.flat));
+      const yy = ((y + 0.5 + (e.bow || 0) * u * u + (e.y || 0)) * (e.rings || 1)) / S, v = yy - Math.floor(yy);
+      let hh = e.h * q;
+      if (e.rings) hh *= 1 - (e.cut ?? 0.35) * (e.saw ? Math.max(0, 1 - v * e.saw) + smooth((v - 0.86) / 0.14) * 0.6 : 0.5 + 0.5 * Math.cos(v * Math.PI * 2));
+      const j = y * S + (x & W);
+      if (hh > F.h[j]) { F.h[j] = hh; F.id[j] = i; F.u[j] = u; F.v[j] = v; }
+    }
+  }
+}
+const relf = () => ({ h: new Float32Array(N), id: new Int16Array(N).fill(-1), u: new Float32Array(N), v: new Float32Array(N) });
+// light a height field as smooth, polished matter: the light from the upper left, a tight highlight where a form turns to
+// it, a broad one round it, the hollows sinking to black. alb: (k, x, y) -> colour. o: k (steepness), amb, dif, gl
+// (highlight), p (its tightness), sc (its colour), ao, floor (the light left in the deepest hollow)
+function hiveShade(t, h, alb, o = {}) { shadeField(h, S, S, alb, o, (k, r, g, b) => { const i = k * 4; t.d[i] = r; t.d[i + 1] = g; t.d[i + 2] = b; t.d[i + 3] = 255; }); return t; }
+// a box blur of a w x h field (both powers of two), wrapping round its edges
+function blurBig(f, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = 2 * r + 1, X = w - 1, Y = h - 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let q = 0;
+    for (let k = -r; k <= r; k++) q += f[o + (k & X)];
+    for (let x = 0; x < w; x++) { tmp[o + x] = q / n; q += f[o + ((x + r + 1) & X)] - f[o + ((x - r) & X)]; }
+  }
+  for (let x = 0; x < w; x++) {
+    let q = 0;
+    for (let k = -r; k <= r; k++) q += tmp[(k & Y) * w + x];
+    for (let y = 0; y < h; y++) { out[y * w + x] = q / n; q += tmp[((y + r + 1) & Y) * w + x] - tmp[((y - r) & Y) * w + x]; }
+  }
+  return out;
+}
+function shadeField(h, w, hgt, alb, o, put) {
+  const k0 = o.k ?? 0.8, amb = o.amb ?? 0.34, dif = o.dif ?? 0.86, gl = o.gl ?? 0.5, p = o.p ?? 20, sc = o.sc || [196, 222, 214], aoK = o.ao ?? 1, fl = o.floor ?? 0.06;
+  const b1 = blurBig(h, w, hgt, 1), b2 = blurBig(h, w, hgt, 3), X = w - 1, Y = hgt - 1;
+  for (let y = 0; y < hgt; y++) for (let x = 0; x < w; x++) {
+    const j = y * w + x;
+    let nx = (h[y * w + ((x - 1) & X)] - h[y * w + ((x + 1) & X)]) * 0.5 * k0, ny = (h[((y - 1) & Y) * w + x] - h[((y + 1) & Y) * w + x]) * 0.5 * k0;
+    const l = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+    nx *= l; ny *= l;
+    const d = Math.max(0, nx * -0.42 + ny * -0.58 + l * 0.698), hs = Math.max(0, nx * -0.228 + ny * -0.315 + l * 0.921);
+    const ao = Math.max(fl, 1 - (Math.max(0, b1[j] - h[j]) * 0.55 + Math.max(0, b2[j] - h[j]) * 0.34) * aoK);
+    const c = alb(j, x, y), sp = (hs ** p * gl + hs ** 5 * gl * 0.12) * ao, e = (amb + dif * d) * ao;
+    put(j, c[0] * e + sc[0] * sp, c[1] * e + sc[1] * sp, c[2] * e + sc[2] * sp);
+  }
+}
+
 // hive deck: black metal in hexagonal plates, each bevelled (lit along its upper left), a fine brushed grain; o: v (tone),
 // n (cells across), pins (a few pinholes of green light)
 function hiveDeck(t, o = {}) {
@@ -3919,76 +3977,372 @@ function hiveDeck(t, o = {}) {
 }
 
 // -- the materials
-P.hollow_carapace = (t) => { // black chitin in overlapping bands like the plates of an insect's back: finely ribbed, glossy along each
-  // band's raised edge, the seams between them faintly green, a split here and there where one plate meets the next
-  const r = t.r, f = fbm(r, 3, 3), gl = fbm(r, 2, 2), fine = vnoise(r, 16), seam = fbm(r, 2, 3), ph = r() * 6.3;
-  const splits = [];
-  for (let b = 0; b < 4; b++) splits.push(r.int(0, W));
+// the hive wall's own anatomy, the same in chitin and in flesh so the one runs on into the other: a ringed duct, a column of
+// long scutes lapping each other, a smaller hose and cables, fused side by side. soft (0..1) rounds and swells it
+function hiveWall(f, soft = 0) {
+  const F = relf(), sw = (e, i) => strand(F, Object.assign({ sway: 1.1, ph: 1.1 }, e), i), hard = 1 - soft;
+  for (let j = 0; j < N; j++) F.h[j] = 0.3 + (f[j] - 0.5) * 0.8;
+  sw({ x: 4.6, w: 8.6 + soft, h: 3.9, rings: 9, cut: 0.26 * hard, bow: 1.8, swell: 0.1 * soft }, 0);
+  sw({ x: 10.6, w: 3.6 + soft, h: 2.0 + soft * 0.4, sway: 1.5, ph: 0.6 }, 1);
+  const lens = [12, 8, 12];
+  for (let y = 0; y < S; y++) {
+    const cx = 18.2 + 1.1 * Math.sin((y / S) * Math.PI * 2 + 1.1);
+    for (let x = Math.floor(cx - 7); x <= Math.ceil(cx + 7); x++) {
+      const u = (x + 0.5 - cx) / 6.2;
+      if (Math.abs(u) >= 1) continue;
+      let v = (((y + 0.5 - 3.2 * (1 - u * u)) % S) + S) % S, n = 0;
+      while (v >= lens[n]) { v -= lens[n]; n++; }
+      const s = v / lens[n], cut = 1 - 0.55 * soft;
+      const hh = (2.3 + 1.7 * soft * 0.6 + 1.7 * cut * smooth(s * 1.25) - 1.5 * cut * smooth((s - 0.9) / 0.1)) * Math.min(1, Math.sqrt(1 - u * u) * 1.2) + (Math.abs(u) < 0.16 ? 0.5 * s * hard : 0), j = y * S + (x & W);
+      if (hh > F.h[j]) { F.h[j] = hh; F.id[j] = 2; F.v[j] = s; }
+    }
+  }
+  sw({ x: 27.0, w: 5.0 + soft, h: 2.7, rings: 13, cut: 0.22 * hard, bow: 1.0, sway: 1.3, ph: 2.2 }, 3);
+  sw({ x: 30.7, w: 2.8 + soft * 0.6, h: 1.7, sway: 1.3, ph: 2.2 }, 4);
+  return F;
+}
+P.hollow_carapace = (t, cut) => {
+  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_carapace', +cut, chitinBays);
+  // black chitin grown like machinery, running up the wall under one lacquered skin
+  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), F = hiveWall(f);
+  hiveShade(t, F.h, (j) => gloss(CHITIN, 0.34 + (f[j] - 0.5) * 0.24 + (fine[j] - 0.5) * 0.06 + (F.id[j] === 2 ? (F.v[j] - 0.5) * 0.1 : F.id[j] < 0 ? -0.1 : 0.02)), { gl: 0.36, k: 0.7, amb: 0.3, dif: 0.74 });
+  return t;
+};
+// Great paintings: what one tile cannot hold - a duct as thick as a thigh, plates half a metre long, cables slung from one to
+// the next - is painted several blocks large, wrapping all round, and cut into the layers `name:k`, row by row. The mesher
+// picks a block's layer by where it stands (mesher_worker.js), turning a great cell left to right and sliding it up or
+// down from one bay to the next, so a long wall never repeats evenly. [blocks wide, blocks high, how many paintings];
+// flesh is the wall's own two paintings again, alive - layer for layer, so a sheet of it runs on into the chitin
+export const HIVE_BIG = Object.freeze({ hollow_carapace: [2, 4, 2], hollow_flesh: [2, 4, 2], hollow_deck: [4, 4, 1], hollow_bone: [1, 4, 1] });
+export const hiveBigNames = () => Object.entries(HIVE_BIG).flatMap(([n, [w, h, k]]) => Array.from({ length: w * h * k }, (_, i) => n + ':' + i));
+class Big {
+  constructor(w, h, r) {
+    this.w = w * S; this.hh = h * S; this.r = r; this.X = this.w - 1; this.Y = this.hh - 1;
+    const n = this.w * this.hh;
+    this.h = new Float32Array(n); this.id = new Uint8Array(n); this.v = new Float32Array(n);
+  }
+  put(x, y, h, id, v = 0) { const j = (y & this.Y) * this.w + (x & this.X); if (h > this.h[j]) { this.h[j] = h; this.id[j] = id; this.v[j] = v; } }
+  // value noise of cx x cy cells over the painting, oct octaves of it: 0..1
+  noise(cx, cy, oct = 1) {
+    const w = this.w, H = this.hh, out = new Float32Array(w * H);
+    let amp = 1, tot = 0;
+    for (let q = 0; q < oct; q++) {
+      const g = new Float32Array(cx * cy);
+      for (let i = 0; i < g.length; i++) g[i] = this.r();
+      for (let y = 0; y < H; y++) {
+        const fy = (y / H) * cy, iy = Math.floor(fy), ty = fy - iy, uy = ty * ty * (3 - 2 * ty), r0 = (iy % cy) * cx, r1 = ((iy + 1) % cy) * cx;
+        for (let x = 0; x < w; x++) {
+          const fx = (x / w) * cx, ix = Math.floor(fx), tx = fx - ix, ux = tx * tx * (3 - 2 * tx), i0 = ix % cx, i1 = (ix + 1) % cx;
+          const a = g[r0 + i0], b = g[r0 + i1], c = g[r1 + i0], d = g[r1 + i1];
+          out[y * w + x] += amp * (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy);
+        }
+      }
+      tot += amp; amp *= 0.5; cx = Math.min(w, cx * 2); cy = Math.min(H, cy * 2);
+    }
+    for (let j = 0; j < out.length; j++) out[j] /= tot;
+    return out;
+  }
+  // an upright strand: x, w (width), h (height), sway (pixels; k turns), rings (over the painting; cut 0..1 deep, bowed by
+  // bow pixels), swell (kw turns), flat, y0..y1 (a stretch of it, its ends rounded), z (raised), id
+  tube(e) {
+    const w2 = Math.PI * 2 / this.hh, y0 = e.y0 ?? 0, y1 = e.y1 ?? this.hh, part = e.y0 !== undefined;
+    for (let y = y0; y < y1; y++) {
+      const cx = e.x + (e.sway || 0) * Math.sin(y * w2 * (e.k || 1) + (e.ph || 0)), hw = (e.w / 2) * (1 + (e.swell || 0) * Math.sin(y * w2 * (e.kw || 1) + (e.pw || 0)));
+      const end = part ? Math.min(1, Math.min(y + 0.5 - y0, y1 - y - 0.5) / (e.er || 3)) : 1, ek = part ? Math.sqrt(1 - (1 - end) ** 2) : 1;
+      const lift = (e.z || 0) + (e.wz ? e.wz * Math.cos(y * w2 * (e.k || 1) + (e.ph || 0)) : 0);
+      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+        const u = (x + 0.5 - cx) / hw;
+        if (u <= -1 || u >= 1) continue;
+        let q = Math.sqrt(1 - u * u), v = 0;
+        if (e.flat) q = Math.min(1, q * (1 + e.flat));
+        let h = e.h * q;
+        if (e.rings) { const yy = ((y + 0.5 + (e.bow || 0) * u * u) * e.rings) / this.hh; v = yy - Math.floor(yy); h *= 1 - (e.cut ?? 0.3) * (0.5 + 0.5 * Math.cos(v * Math.PI * 2)); }
+        this.put(x, y, h * ek + lift, e.id, v);
+      }
+    }
+  }
+  // a column of long scutes lapping each other: lens (pixels, adding up to the painting's height), the lower edge bowed
+  scutes(e) {
+    const w2 = Math.PI * 2 / this.hh, n = e.lens.length;
+    for (let y = 0; y < this.hh; y++) {
+      const cx = e.x + (e.sway || 0) * Math.sin(y * w2 + (e.ph || 0)), hw = e.w / 2;
+      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+        const u = (x + 0.5 - cx) / hw;
+        if (u <= -1 || u >= 1) continue;
+        let v = (((y + 0.5 - e.bow * (1 - u * u)) % this.hh) + this.hh) % this.hh, i = 0;
+        while (i < n - 1 && v >= e.lens[i]) { v -= e.lens[i]; i++; }
+        const L = e.lens[i], s = v / L, tip = (L - v) / 2.6;
+        const h = e.h * (0.52 + 0.48 * smooth(s * 1.2)) * Math.min(1, Math.sqrt(1 - u * u) * 1.25) * (tip < 1 ? 0.55 + 0.45 * smooth(tip) : 1)
+          + (Math.abs(u) < 0.1 ? 0.7 * smooth(s * 2) : 0) - 0.22 * (0.5 + 0.5 * Math.cos(((v - 3 * u * u) / 3.7) * Math.PI * 2)) * smooth(s * 3);
+        this.put(x, y, h, e.id, s);
+      }
+    }
+  }
+  // a cable slung from (x0, y0) to (x1, y1), sagging: r thick, lying at height z
+  sling(x0, y0, x1, y1, sag, r, z, id) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2 + sag * 3);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t), zz = z * smooth(Math.min(t, 1 - t) * 6 + 0.25);
+      for (let b = Math.floor(y - r); b <= Math.ceil(y + r); b++) for (let a = Math.floor(x - r); a <= Math.ceil(x + r); a++) {
+        const d2 = (a + 0.5 - x) ** 2 + (b + 0.5 - y) ** 2;
+        if (d2 < r * r) this.put(a, b, zz + Math.sqrt(r * r - d2), id, t * n / 6 % 1);
+      }
+    }
+  }
+  // a plate: a rounded box with a bevel, curved across like a shield (cv), ribbed across its height (ribs: how many)
+  plate(x0, y0, x1, y1, e) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, R = e.r ?? 5, B = e.b ?? 2.4;
+    for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) {
+      const ax = Math.abs(x + 0.5 - cx), ay = Math.abs(y + 0.5 - cy), qx = ax - hx + R, qy = ay - hy + R;
+      const d = -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R);        // inside: how far from its edge
+      if (d <= 0) continue;
+      const u = ax / hx, s = (y + 0.5 - y0) / (y1 - y0);
+      let h = (e.z || 0) + e.h * (1 - (e.cv ?? 0.4) * u * u) * smooth(Math.min(1, d / B) * 0.8 + 0.2);
+      let v = 0;
+      if (e.ribs && d > B) { const q = (s + 0.05 * (1 - u * u) * (e.bow ?? 1)) * e.ribs; v = q - Math.floor(q); h += (e.rh ?? 1) * (Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)) - 0.55) * smooth((d - B) / 2.5); }
+      if (e.keel && u < 0.09) h += e.keel;
+      this.put(x, y, h, e.id, v);
+    }
+  }
+  // a flat-headed bolt
+  stud(x, y, r, z, id = 6) {
+    for (let b = Math.floor(y - r); b <= Math.ceil(y + r); b++) for (let a = Math.floor(x - r); a <= Math.ceil(x + r); a++) {
+      const d = Math.hypot(a + 0.5 - x, b + 0.5 - y);
+      if (d < r) this.put(a, b, z + 1.3 * Math.min(1, (r - d) / 0.9), id, 0);
+    }
+  }
+}
+const _big = new Map();
+// a great painting's cut k: its layers painted once, handed out one by one
+function bigCut(t, name, k, make) {
+  let P0 = _big.get(name);
+  if (!P0) _big.set(name, P0 = make());
+  const [w, h, n] = HIVE_BIG[name.split('/')[0]], q = ((k % (w * h * n)) + w * h * n) % (w * h * n), pic = P0[Math.floor(q / (w * h))], c = q % w, r = Math.floor((q % (w * h)) / w), Wp = w * S;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x, yy = y + Math.sin((x / S) * Math.PI * 2 + ph) * 1.2 + Math.sin((x / S) * Math.PI * 4 + ph * 1.7) * 0.5 + 0.5;
-    const band = Math.floor(yy / 8) & 3, v = (((yy / 8) % 1) + 1) % 1;
-    if (v > 0.885) { t.px(x, y, seamCol(seam[k])); continue; }
-    if (x === splits[band] && v > 0.25) { t.px(x, y, HDARK); continue; }
-    const dome = Math.sin(Math.PI * (0.08 + 0.92 * v)), spec = Math.exp(-(((v - 0.16) / 0.1) ** 2)) * (0.35 + gl[k] * 0.75);
-    const rib = Math.sin(((x + band * 1.5) / 4) * Math.PI * 2);
-    t.px(x, y, gloss(CHITIN, 0.13 + dome * 0.2 + spec * 0.55 + rib * 0.045 * (1 - v) + (f[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.04));
-  }
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { // the lip over each seam takes a little of its green
-    const k = y * S + x, kd = ((y + 1) & W) * S + x;
-    if (t.d[k * 4] > 3 && lum(t.get(x, y + 1)) < 30 && lum(t.get(x, y)) > 18) t.over(x, y, HGREEN, clamp((seam[kd] - 0.56) * 2.4) * 0.16);
+    const i = ((r * S + y) * Wp + c * S + x) * 3, j = (y * S + x) * 4;
+    t.d[j] = pic[i]; t.d[j + 1] = pic[i + 1]; t.d[j + 2] = pic[i + 2]; t.d[j + 3] = 255;
   }
   return t;
-};
-P.hollow_carapace_top = (t) => { // the same chitin from above: domed plates of every shape, glossy, ringed with growth ribs
-  const r = t.r, L = cellsLayout(r, 3, 1.15, 0.8), d = edgeDist(L.id, 5), f = fbm(r, 3, 3), seam = fbm(r, 2, 3);
-  const h = new Float32Array(N);
-  for (let k = 0; k < N; k++) h[k] = L.id[k] < 0 ? 0 : smooth(Math.min(1, d[k] / 4));
-  const lit = relief(h, { light: 1.7, shadow: 0.45, cavity: 0.5, len: 2 });
-  const tone = L.pieces.map(() => (r() - 0.5) * 0.1);
-  for (let k = 0; k < N; k++) {
-    const x = k & W, y = k >> 5, p = L.id[k];
-    if (p < 0) { t.px(x, y, seamCol(seam[k])); continue; }
-    const pc = L.pieces[p];
-    let dx = x + 0.5 - pc.cx, dy = y + 0.5 - pc.cy;
-    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
-    const spec = Math.max(0, lit[k] - 0.04) ** 1.3 * 1.5;
-    t.px(x, y, gloss(CHITIN, 0.17 + tone[p] + h[k] * 0.12 + lit[k] * 0.3 + spec + Math.sin(Math.hypot(dx, dy) * 1.5) * 0.03 + (f[k] - 0.5) * 0.08));
+}
+// one great relief lit: rgb bytes
+function bigLit(B, alb, o) {
+  const out = new Uint8ClampedArray(B.w * B.hh * 3);
+  shadeField(B.h, B.w, B.hh, alb, o, (k, r, g, b) => { out[k * 3] = r; out[k * 3 + 1] = g; out[k * 3 + 2] = b; });
+  return out;
+}
+// what every bay of the wall shares along its edges, so any two stand side by side whichever way they are turned or slid: a
+// groove with one straight cable in it
+const bayEdge = (B) => B.tube({ x: 0, w: 3.6, h: 1.7, id: 2 });
+// the wall's two bays. The first, the service bay: a great ringed duct gripped by collars, a twisted pair, a column of
+// scutes, a hose, a stack of fins, cables slung across them
+function wallBay0(r) {
+  const B = new Big(2, 4, r), f = B.noise(4, 8, 3);
+  for (let j = 0; j < f.length; j++) B.h[j] = 0.2 + (f[j] - 0.5) * 0.9;
+  bayEdge(B);
+  B.tube({ x: 12, w: 17, h: 6, rings: 21, cut: 0.24, bow: 2.6, sway: 1.1, ph: 0.4, id: 1 });
+  B.tube({ x: 24.2, w: 4, h: 2.4, sway: 1.7, k: 3, wz: 0.8, id: 2 });
+  B.tube({ x: 24.2, w: 3.6, h: 2.4, sway: 1.7, k: 3, ph: Math.PI, wz: 0.8, id: 2 });
+  B.scutes({ x: 38.5, w: 20, h: 5.2, bow: 4.6, lens: [25, 16, 31, 19, 22, 15], sway: 0.9, ph: 2, id: 3 });
+  B.tube({ x: 52, w: 5.4, h: 3.2, rings: 34, cut: 0.2, bow: 1, sway: 0.8, ph: 2.6, id: 4 });
+  for (let i = 0; i < 9; i++) B.plate(55.6, 18 + i * 5, 62.4, 21.2 + i * 5, { h: 2.6, r: 1.2, b: 1, cv: 0.2, id: 5 });
+  B.tube({ x: 59, w: 5, h: 2, y0: 70, y1: 112, er: 4, rings: 9, cut: 0.35, id: 4 });
+  for (const y of [34, 101]) {                                                       // the collars, bolted
+    B.tube({ x: 12, w: 20.5, h: 7.4, y0: y, y1: y + 8, er: 2, flat: 0.35, id: 6 });
+    B.stud(5.6, y + 4, 1.7, 5.6); B.stud(18.4, y + 4, 1.7, 5.6);
   }
-  return t;
-};
-P.hollow_bone = (t) => { // pale ribs fused in rows, like a ribcage turned to stone: each rounded and finely ridged, dark crevices between
-  const r = t.r, warp = fbm(r, 2, 2), f = fbm(r, 2, 3), streak = vnoise(r, 16, 0.25, 2), phase = r() * 6.3;
+  B.plate(47.5, 60, 62, 67, { h: 4.4, r: 2, b: 1.6, cv: 0.3, id: 6 }); B.stud(51, 63.5, 1.4, 4.2); B.stud(58.5, 63.5, 1.4, 4.2);
+  B.sling(20, 39, 51, 27, 17, 1.7, 5.4, 2); B.sling(21, 40, 52, 61, 13, 1.3, 5.2, 2); B.sling(21, 106, 58, 113, 10, 1.6, 5, 2);
+  return { B, f };
+}
+// the second, the plated bay: two smooth tendons with shields between them, ribbed across like a breastplate, each lapped
+// over the next, a pair of cables slung in the gaps
+function wallBay1(r) {
+  const B = new Big(2, 4, r), f = B.noise(4, 8, 3), fib = B.noise(32, 6);
+  for (let j = 0; j < f.length; j++) B.h[j] = 0.2 + (f[j] - 0.5) * 0.8;
+  bayEdge(B);
+  B.tube({ x: 8.5, w: 11, h: 4.6, swell: 0.12, kw: 2, sway: 0.7, id: 7 });
+  B.tube({ x: 55.5, w: 11, h: 4.6, swell: 0.12, kw: 3, pw: 1.4, sway: 0.7, ph: 2, id: 7 });
+  for (let j = 0; j < f.length; j++) if (B.id[j] === 7) B.h[j] += (fib[j] - 0.5) * 1.1;
+  B.tube({ x: 17, w: 4, h: 2.2, rings: 40, cut: 0.3, id: 4 }); B.tube({ x: 47, w: 4, h: 2.2, id: 2 });
+  for (let y = 0; y < 128; y += 4) B.plate(20, y, 44, y + 3, { h: 1.5, r: 1, b: 1, cv: 0.3, id: 2 });       // the ribs behind them, seen in the gaps
+  B.plate(16.5, 3, 47.5, 49, { h: 5.4, z: 0.4, r: 7, b: 3, cv: 0.45, ribs: 8, rh: 1.1, keel: 0.7, id: 3 });
+  B.plate(18.5, 61, 45.5, 88, { h: 4.8, z: 0.4, r: 6, b: 2.6, cv: 0.45, ribs: 5, rh: 1.1, id: 3 });
+  B.plate(17.5, 97, 46.5, 125, { h: 5.2, z: 0.4, r: 7, b: 3, cv: 0.45, ribs: 5, rh: 1.1, keel: 0.7, id: 3 });
+  for (const [x, y] of [[21, 7.5], [43, 7.5], [21.5, 44], [42.5, 44], [22.5, 65], [41.5, 65], [22, 101.5], [42, 101.5]]) B.stud(x, y, 1.6, 4.2);
+  B.sling(9, 50, 55, 48, 8, 1.9, 4.4, 2); B.sling(9, 53, 55, 53, 6, 1.3, 4, 2); B.sling(9, 92, 55, 86, 9, 1.7, 4.2, 2);
+  for (const [x, y] of [[8.5, 50], [55.5, 49], [8.5, 91], [55.5, 86]]) B.tube({ x, w: 12.4, h: 5.6, y0: y - 3, y1: y + 4, er: 1.6, flat: 0.3, id: 6 });
+  return { B, f };
+}
+let _bays = null;
+const wallBays = () => _bays || (_bays = [wallBay0(rng('hive:bay0')), wallBay1(rng('hive:bay1'))]);
+const RUBBER = R('#050403', '#0d0b09', '#171310', '#231c17', '#33291f', '#4a3b2c', '#6a563f', '#8f7859');
+// chitin: black-green where it is plate, browner where it is hose and cable, worn paler along what stands proudest
+function chitinBays() {
+  return wallBays().map(({ B, f }) => {
+    const fine = B.noise(64, 128), big = B.noise(2, 4, 2);
+    return bigLit(B, (j) => {
+      const id = B.id[j], v = 0.33 + (f[j] - 0.5) * 0.26 + (big[j] - 0.5) * 0.14 + (fine[j] - 0.5) * 0.06 + clamp((B.h[j] - 4.6) / 5) * 0.12;
+      if (id === 2 || id === 4) return gloss(RUBBER, v + 0.06);
+      if (id === 6) return mixc(gloss(CHITIN, v + 0.06), gloss(RUBBER, v + 0.1), 0.45);
+      if (id === 0) return mul(gloss(RUBBER, v - 0.06), 0.9);
+      return gloss(CHITIN, v + (id === 3 ? (B.v[j] - 0.5) * 0.07 : 0));
+    }, { gl: 0.34, k: 0.62, amb: 0.3, dif: 0.74 });
+  });
+}
+// the same bays alive: hoses arteries, plates bellies of dark muscle with their fibres lengthwise, a skin taut over it all
+function fleshBays() {
+  const RD = C('#4c161c'), DK = C('#15070a'), PL = C('#7a4a4c'), VN = C('#291022');
+  return wallBays().map(({ B, f }) => {
+    const F = new Big(2, 4, B.r), fib = F.noise(32, 5), fine = F.noise(64, 128), b1 = blurBig(B.h, B.w, B.hh, 1), b2 = blurBig(B.h, B.w, B.hh, 3);
+    for (let j = 0; j < F.h.length; j++) F.h[j] = b1[j] * 0.3 + b2[j] * 0.75 + (fib[j] - 0.5) * 0.9;
+    return bigLit(F, (j) => {
+      let c = mixc(DK, RD, smooth(clamp(F.h[j] / 5) * 1.35));
+      c = mixc(c, PL, clamp((fib[j] - 0.62) * 1.6) * 0.45);
+      if (B.id[j] === 2) c = mixc(c, VN, 0.6);
+      return mul(c, 0.94 + (f[j] - 0.5) * 0.55 + (fine[j] - 0.5) * 0.1);
+    }, { gl: 0.2, p: 22, sc: [255, 206, 200], k: 0.66, amb: 0.3, dif: 0.74 });
+  });
+}
+// the floor and the vaults: the segmented back of something vast, four blocks across - down its middle broad bands lapping
+// each other like a lobster's tail, from each band a pair of ribs swept out and back over the flanks to a bolted keel, a
+// hose in the furrow on either side; satin black, low, so nothing on it trips the eye
+function deckBig() {
+  const r = rng('hive:deck'), B = new Big(4, 4, r), w = B.w, H = B.hh, f = B.noise(8, 8, 3), big = B.noise(3, 3, 2), fine = B.noise(128, 128), wob = B.noise(6, 6, 2), wx = B.noise(4, 4, 2);
+  const lens = [23, 14, 27, 17, 12, 21, 14], tone = lens.map(() => r()), n = lens.length, seg = new Uint8Array(w * H), mid = 45, half = 38;
+  // one long back of lapping plates, no two of a length, and beside it a hollow where hoses and a chain of small joints run
+  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+    const j = y * w + x, sx = x + 0.5 - mid - (wx[j] - 0.5) * 5, u = Math.abs(sx);
+    B.h[j] = 0.1 + (f[j] - 0.5) * 0.7;
+    if (u >= half) continue;
+    // each plate's edge bows back over the next, a little askew, and dips where the keel runs
+    const t = u / half, back = 9 * (1 - t * t) - sx * 0.05 - 1.6 * Math.exp(-((u / 3.2) ** 2)) + (wob[j] - 0.5) * 3.4;
+    let v = (((y + 0.5 - back) % H) + H) % H, i = 0;
+    while (i < n - 1 && v >= lens[i]) { v -= lens[i]; i++; }
+    const L = lens[i], s = v / L, edge = (L - v) / 1.8, dome = Math.sqrt(1 - t ** 4);
+    seg[j] = i;
+    let h = 0.9 + 1.9 * dome + 1.35 * s;
+    if (edge < 1) h -= 1.5 * (1 - edge);
+    if (L > 16) h -= 0.34 * Math.exp(-(((v - L * 0.42) / 0.9) ** 2)) + 0.34 * Math.exp(-(((v - L * 0.42 - 3.4) / 0.9) ** 2));       // two growth lines on the long ones
+    h += 0.75 * Math.exp(-((u / 1.9) ** 2)) * smooth(s * 2) - 0.4 * Math.exp(-(((u - half * 0.62) / 1.2) ** 2)) * smooth(s * 3) * smooth(edge);        // the keel, and a seam down each side
+    B.put(x, y, h * smooth(0.2 + (half - u) / 2.6), 3, s);
+  }
+  B.tube({ x: 90, w: 8.5, h: 2.5, rings: 34, cut: 0.26, bow: 1.6, sway: 1.2, k: 1, id: 4 });                              // the ribbed hose
+  B.tube({ x: 99.5, w: 5, h: 1.9, sway: 1.2, k: 1, ph: 0.3, id: 2 });
+  B.tube({ x: 105.5, w: 4, h: 1.7, sway: 1.4, k: 2, ph: 1.2, id: 2 });
+  for (let k = 0; k < 11; k++) {                                                                                        // the chain of joints: small plates, each a little turned
+    const y0 = (k * H) / 11, l = H / 11, e = 0.85 + r() * 0.3;
+    for (let y = Math.floor(y0); y < y0 + l; y++) for (let x = 109; x < 127; x++) {
+      const a = (y + 0.5 - y0 - l / 2) / (l / 2 - 0.4), c = (x + 0.5 - 118) / (8.2 * e), q = Math.max(Math.abs(c) ** 2.6 + Math.abs(a) ** 2.6, 0);
+      if (q < 1) B.put(x, y, 0.4 + 2.2 * Math.min(1, (1 - q) * 2.2) - 0.55 * Math.exp(-((c / 0.16) ** 2)) + 0.4 * a, 5, a);
+    }
+  }
+  for (const [x0, y0, x1, y1] of [[84, 14, 126, 22], [82, 71, 112, 78], [97, 101, 127, 95]]) B.sling(x0, y0, x1, y1, 3, 1.5, 2.2, 2);        // ties across the hollow
+  return [bigLit(B, (j) => {
+    const id = B.id[j], v = 0.24 + (f[j] - 0.5) * 0.2 + (big[j] - 0.5) * 0.16 + (tone[seg[j]] - 0.5) * 0.08 + (fine[j] - 0.5) * 0.04;
+    if (id === 2 || id === 4) return gloss(RUBBER, v + 0.05);
+    if (id === 0) return mul(gloss(RUBBER, v), 0.6);
+    return mixc(gloss(CHITIN, v), gloss(RUBBER, v), id === 5 ? 0.45 : 0.2);
+  }, { gl: 0.55, p: 34, k: 0.85, amb: 0.34, dif: 0.62, ao: 0.85, floor: 0.06 })];       // (polished: dark, and bright only where an edge catches the light)
+}
+// a spine four blocks tall: eight vertebrae, no two alike - one cracked with a rib snapped short, two grown together under a
+// callus - their ribs sinking into the wall on both sides
+function boneBig() {
+  const r = rng('hive:bone'), B = new Big(1, 4, r), w = B.w, H = B.hh, f = B.noise(2, 8, 3), fib = B.noise(16, 16), fine = B.noise(32, 128), ta = B.noise(4, 32, 2);
+  const L = [17, 15, 18, 14, 16, 19, 14, 15], n = L.length, crack = 2, fused = 5;
+  let top = 0;
+  const vs = L.map((l, i) => { const c = top + l / 2; top += l; return { c, l, k: 0.92 + r() * 0.2, ln: 0.86 + r() * 0.3, rn: 0.86 + r() * 0.3, i }; });
+  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+    const j = y * w + x, side = x + 0.5 < 16 ? 0 : 1, u = Math.abs(x + 0.5 - 16);
+    let h = 0.4 + (f[j] - 0.5) * 0.9 + (fib[j] - 0.5) * 0.6, m = 0;
+    const put = (q, i) => { if (q > h) { h = q; m = i; } };
+    for (const q of vs) {
+      let V = y + 0.5 - q.c;
+      if (V > H / 2) V -= H; if (V < -H / 2) V += H;
+      if (V < -q.l || V > q.l * 1.6) continue;
+      const hl = q.l / 2, len = side ? q.rn : q.ln, sink = 1 - smooth((u - 11.5 * len) / 3.6);
+      const back = (V - hl + 0.4 - 0.042 * u * u) / 2.3;                                       // an older pair of ribs behind, half a joint lower
+      if (back > -1 && back < 1) put(1.5 * Math.sqrt(1 - back * back) * sink, 1);
+      const snapped = q.i === crack && side === 0;
+      const ry = -hl + 1.6 + 0.03 * Math.max(0, u - 4) ** 2.25, rw = (3.5 - u * 0.03) * (q.l / 16), qq = (V - ry) / rw;
+      if (u > 4 && qq > -1 && qq < 1 && !(snapped && u > 7.6 + ta[j] * 3)) put(((3.3 - u * 0.035) * Math.min(1, 1.25 * Math.sqrt(1 - qq * qq)) - 0.3 * Math.exp(-(((qq - 0.1) / 0.22) ** 2))) * sink + (snapped && u > 6 ? 0.5 : 0), 2);
+      const e = Math.abs(V), half = (6.2 + 2.3 * smooth((e - hl * 0.3) / (hl * 0.33))) * q.k, uu = u / half;
+      if (e < hl - 1.4 && uu < 1) put((3.2 + 1.1 * smooth((e - hl * 0.33) / 2)) * Math.min(1, 1.12 * Math.sqrt(1 - uu * uu)) * (1 - 0.35 * smooth((e - hl + 2.4) / 1)), 3);
+      if (V >= hl - 1.4 && V < hl + 1.4 && u < 6.6) put((q.i === fused ? 3.7 : 2.2) * Math.sqrt(1 - (u / 6.6) ** 2), q.i === fused ? 3 : 4);          // the disc, or the callus
+      if (q.i === fused && Math.abs(V - hl) < 5 && Math.hypot((u - 6.5) / 3.4, (V - hl) / 5) < 1) put(3.4 * Math.sqrt(1 - Math.hypot((u - 6.5) / 3.4, (V - hl) / 5) ** 2) + 0.6, 3);
+      if (e < hl - 2 && u < 1.3) put(4.6 - u * 0.5 - 0.35 * smooth((3 - e) / 3), 3);                          // a low keel down it
+    }
+    B.h[j] = h; B.id[j] = m;
+  }
+  // the crack: one line that wanders down through the broken vertebra
+  { const q = vs[crack]; let x = 12 + r() * 2; for (let y = Math.ceil(q.c - q.l / 2 + 1); y < q.c + q.l / 2 - 1; y++) { const x0 = Math.floor(x); x += (r() - 0.32) * 2.6; const x1 = Math.floor(clamp(x, 9, 22)); for (let a = Math.min(x0, x1); a <= Math.max(x0, x1); a++) { const j = y * w + a; if (B.id[j] === 3) { B.h[j] *= 0.55; B.id[j] = 5; } } } }
+  const IV = C('#d8cfba'), TB = C('#877b66'), DP = C('#2e2720'), DS = C('#272321'), tone = vs.map(() => r());
+  const lit = bigLit(B, (j) => {
+    const id = B.id[j];
+    if (id === 5) return mul(DP, 0.8);
+    if (id === 0) return mul(DS, 0.8 + f[j] * 0.5);
+    let k = 0, acc = 0; const y = Math.floor(j / w);
+    while (k < n - 1 && y >= acc + L[k]) { acc += L[k]; k++; }
+    const v = clamp(B.h[j] / 4.6 + (fib[j] - 0.5) * 0.3 + (f[j] - 0.5) * 0.5 - (id === 4 ? 0.3 : 0) - (id === 1 ? 0.08 : 0) + (tone[k] - 0.5) * 0.36);
+    return mul(mixc(mixc(DP, TB, clamp(v * 2)), IV, smooth((v - 0.3) / 0.6)), 0.94 + (fine[j] - 0.5) * 0.14);
+  }, { gl: 0.12, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.27, dif: 0.68, floor: 0.07 });
+  for (let i = 0; i < 34; i++) { const x = Math.floor(r() * w), y = Math.floor(r() * H), j = y * w + x; if (B.id[j] >= 1 && B.id[j] < 5) { const q = 0.5 + r() * 0.2; lit[j * 3] *= q; lit[j * 3 + 1] *= q; lit[j * 3 + 2] *= q; } }     // pores
+  return [lit];
+}
+P.hollow_carapace_top = (t) => { // the same chitin from above and below: broad ribs side by side, each lapped by the next, a cord sunk between
+  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), wob = vnoise(r, 2), h = new Float32Array(N), id = new Uint8Array(N);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x;
-    const yy = y + Math.sin((x / S) * Math.PI * 2 + phase) * 0.8 + (warp[k] - 0.5) * 1.7;
-    const ph = (((yy / 8) % 1) + 1) % 1, prof = Math.sin(ph * Math.PI);
-    if (prof < 0.33) { t.px(x, y, mixc(C('#352c21'), C('#5a4d3c'), prof / 0.33)); continue; }
-    const v = 0.24 + prof * 0.62 - Math.max(0, ph - 0.5) * 0.9 + (f[k] - 0.5) * 0.2 + (streak[k] - 0.5) * 0.16;
-    t.px(x, y, HBONE[Math.max(0, Math.min(HBONE.length - 1, Math.round(clamp(v) * (HBONE.length - 1) + dith(x, y) * 0.45)))]);
+    const k = y * S + x, v = (((y + 0.5 + (wob[k] - 0.5) * 3 + 0.9 * Math.sin((x / S) * Math.PI * 2)) % S) + S) % S;
+    const n = v < 13 ? 0 : 1, l = n ? 19 : 13, q = (n ? v - 13 : v) / l, u = q * 2 - 1;
+    id[k] = n;
+    h[k] = 0.3 + 2.6 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) + 0.7 * q - 0.35 * Math.exp(-(((q - 0.62) / 0.05) ** 2)) + (f[k] - 0.5) * 0.7;
+    if (Math.abs(u) > 0.94) { h[k] = 0.9 - 0.4 * Math.cos((x / 4) * Math.PI * 2); id[k] = 2; }
   }
-  for (const [x, y] of scatter(r, 6)) { if (lum(t.get(x, y)) < 110) continue; t.pw(x, y, C('#5c5140')); t.over(x + 1, y + 1, HBONE[7], 0.5); }
+  return hiveShade(t, h, (k) => (id[k] === 2 ? gloss(RUBBER, 0.42) : mixc(gloss(CHITIN, 0.32 + (f[k] - 0.5) * 0.24 + (fine[k] - 0.5) * 0.06), gloss(RUBBER, 0.34), 0.25)), { gl: 0.28, k: 0.7, amb: 0.32, dif: 0.66 });
+};
+P.hollow_bone = (t, cut) => {
+  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_bone', +cut, boneBig);
+  // bone as a spine grows it: broad low vertebrae one on the other up the middle, waisted between their end
+  // plates; from each joint a pair of ribs sweeping out and down to knit with the next spine's, a second, older layer of
+  // them sunk in the sinew behind; ivory where it is worn, tobacco where it sinks
+  const r = t.r, f = fbm(r, 2, 3), fib = vnoise(r, 16, 1, 0.25), fine = vnoise(r, 16), h = new Float32Array(N), id = new Uint8Array(N);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const j = y * S + x, u = Math.abs(x + 0.5 - 16);
+    let H = 0.4 + (f[j] - 0.5) * 0.8 + (fib[j] - 0.5) * 0.5, m = 0;
+    const put = (q, i) => { if (q > H) { H = q; m = i; } };
+    for (let n = -1; n <= 2; n++) {
+      const V = y + 0.5 - n * 16 - 8;                                      // from this vertebra's middle, down
+      const back = (V - 7.6 - 0.042 * u ** 2) / 2.4;                        // the older ribs behind, half a joint lower
+      if (back > -1 && back < 1) put(1.35 * Math.sqrt(1 - back * back), 1);
+      const ry = -6.4 + 0.03 * Math.max(0, u - 4) ** 2.25, rw = 3.5 - u * 0.03, q = (V - ry) / rw;     // the ribs, thick and flat-backed
+      if (u > 4 && q > -1 && q < 1) put((3.0 - u * 0.035) * Math.min(1, 1.25 * Math.sqrt(1 - q * q)) - 0.3 * Math.exp(-(((q - 0.1) / 0.22) ** 2)), 2);
+      const e = Math.abs(V), half = 6.2 + 2.3 * smooth((e - 2.4) / 2.6), q2 = u / half;                 // the body: twice as broad as it is tall
+      if (e < 6.6 && q2 < 1) put((3.2 + 1.1 * smooth((e - 2.6) / 2)) * Math.min(1, 1.12 * Math.sqrt(1 - q2 * q2)) * (1 - 0.35 * smooth((e - 5.6) / 1)), 3);
+      if (e >= 6.6 && e < 9.4 && u < 6.6) put(2.2 * Math.sqrt(1 - (u / 6.6) ** 2), 4);                     // the disc between two
+      if (e < 6 && u < 1.3) put(4.6 - u * 0.5 - 0.35 * smooth((3 - e) / 3), 3);                             // a low keel down it
+    }
+    h[j] = H; id[j] = m;
+  }
+  const IV = C('#d8cfba'), TB = C('#877b66'), DP = C('#2e2720'), DS = C('#272321');
+  hiveShade(t, h, (j) => {
+    if (id[j] === 0) return mul(DS, 0.8 + f[j] * 0.5);
+    const w = clamp(h[j] / 4.6 + (fib[j] - 0.5) * 0.3 + (f[j] - 0.5) * 0.5 - (id[j] === 4 ? 0.3 : 0) - (id[j] === 1 ? 0.08 : 0));
+    return mul(mixc(mixc(DP, TB, clamp(w * 2)), IV, smooth((w - 0.3) / 0.6)), 0.94 + (fine[j] - 0.5) * 0.14);
+  }, { gl: 0.12, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.27, dif: 0.68, floor: 0.07 });
+  for (const [x, y, z] of scatter(r, 9)) { const X = Math.floor(x), Y = Math.floor(y); if (id[Y * S + X] < 1) continue; t.mul(X, Y, 0.5 + z * 0.2); }      // pores
   return t;
 };
-P.hollow_bone_top = (t) => { // the ribs cut across: rings of compact bone round spongy marrow, a dark marrow hole in each, a pale matrix between
-  const r = t.r, pts = [];
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) pts.push([(i + 0.5 + (j % 2) * 0.5) * 16 + (r() - 0.5) * 2, (j + 0.5) * 16 + (r() - 0.5) * 2, r()]);
-  const w = worleyPts(pts), pore = worley(r, 10, 0.9), f = fbm(r, 3, 2);
-  for (let k = 0; k < N; k++) {
-    const x = k & W, y = k >> 5, p = w.pts[w.id[k]];
-    let dx = x + 0.5 - p[0], dy = y + 0.5 - p[1];
-    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
-    const d = Math.hypot(dx, dy), R0 = 6 + p[2] * 1.3, hole = 1.5 + p[2] * 0.8, lit = (-dx - dy) / (R0 * 2.8);
-    let c;
-    if (w.f2[k] - w.f1[k] < 1) c = C('#4a4032');
-    else if (d < hole) c = mixc(C('#241a14'), C('#5a4634'), clamp(d / hole));                                        // the marrow
-    else if (d < R0 - 1.4) c = pore.f1[k] < 1.15 ? C('#6a5e48') : HBONE[Math.max(1, Math.min(5, Math.round(3 + lit * 3 + (f[k] - 0.5) * 2 + dith(x, y) * 0.5)))];
-    else if (d < R0) c = HBONE[Math.max(3, Math.min(7, Math.round(5.5 + lit * 4 + dith(x, y) * 0.4)))];             // the compact rim
-    else c = HBONE[Math.max(0, Math.min(5, Math.round(2.2 + (f[k] - 0.5) * 3 - (d - R0) * 0.15 + dith(x, y) * 0.5)))];
-    t.px(x, y, c);
+P.hollow_bone_top = (t) => { // the bone from above and below: ribs lying side by side in their sinew, bowed, worn and pitted
+  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 3, 1, 5), pore = worley(r, 6, 0.95), wob = vnoise(r, 2), h = new Float32Array(N), nr = new Float32Array(N), tone = [r(), r(), r(), r()], ed = [0, 9, 17, 24, 32];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, v = (((y + 0.5 + (wob[k] - 0.5) * 2 + 2.2 * Math.cos((x / S) * Math.PI * 2)) % S) + S) % S, i = v < 9 ? 0 : v < 17 ? 1 : v < 24 ? 2 : 3, q = (v - ed[i]) / (ed[i + 1] - ed[i]), u = Math.min(1, Math.abs(q * 2 - 1) * 1.16);
+    h[k] = 0.3 + 3 * Math.sqrt(Math.max(0, 1 - u * u)) + (fib[k] - 0.5) * 0.35;
+    nr[k] = (tone[i] - 0.5) * 0.2;
   }
-  return t;
+  const IV = C('#c4b492'), TB = C('#7c6747'), DP = C('#33271b');
+  return hiveShade(t, h, (k) => { const v = clamp(h[k] / 4.4 + nr[k] + (f[k] - 0.5) * 0.34 - (pore.f1[k] < 0.8 ? 0.22 : 0)); return mixc(mixc(DP, TB, clamp(v * 2)), IV, smooth((v - 0.45) / 0.55)); },
+    { gl: 0.1, p: 16, sc: [255, 246, 224], k: 0.6, amb: 0.3, dif: 0.6, floor: 0.1 });
 };
-P.hollow_flesh = (t) => { // a living wall: dark red-purple tissue in soft swollen lobes, veined, glistening where the lobes catch the light
+const fleshLobes = (t) => { // a living wall: dark red-purple tissue in soft swollen lobes, veined, glistening where the lobes catch the light
   const r = t.r, w = worley(r, 5, 0.9), f = fbm(r, 3, 4), fine = vnoise(r, 16);
   const h = new Float32Array(N), v = new Float32Array(N);
   for (let k = 0; k < N; k++) h[k] = (1 - smooth(w.f1[k] / 5.5)) * 0.7 + f[k] * 0.4;
@@ -4003,6 +4357,22 @@ P.hollow_flesh = (t) => { // a living wall: dark red-purple tissue in soft swoll
     if (!vein.m[((y + 1) & W) * S + x]) t.over(x, y + 1, FLESH[7], 0.35);
   }
   for (let k = 0; k < N; k++) if (lit[k] > 0.3 && h[k] > 0.5 && fine[k] > 0.5 && !vein.m[k]) t.over(k & W, k >> 5, C('#ffd2de'), 0.7);   // wet glints
+  return t;
+};
+P.hollow_flesh = (t, cut) => {
+  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_flesh', +cut, fleshBays);
+  // the same wall where it is still alive: its ducts arteries, its scutes bundles of dark red muscle, fibred along
+  // their length, a vein or two over them, taut and half wet
+  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16), F = hiveWall(f, 1);
+  const vein = branches(r, { n: 2, len: 26, wiggle: 0.35, fork: 0.12, a: Math.PI / 2 });
+  for (let j = 0; j < N; j++) { F.h[j] += (fib[j] - 0.5) * 1.0; if (vein.m[j]) F.h[j] += 0.6; }
+  const RD = C('#641a24'), DK = C('#1c080d'), PL = C('#94595e'), VN = C('#30122a');
+  hiveShade(t, F.h, (j) => {
+    let c = mixc(DK, RD, smooth(clamp(F.h[j] / 4.2) * 1.4));
+    c = mixc(c, PL, clamp((fib[j] - 0.66) * 1.5) * 0.45);
+    if (vein.m[j]) c = mixc(c, VN, 0.65);
+    return mul(c, 0.92 + (f[j] - 0.5) * 0.5 + (fine[j] - 0.5) * 0.1);
+  }, { gl: 0.22, p: 24, sc: [255, 206, 200], k: 0.7, amb: 0.28, dif: 0.76 });
   return t;
 };
 P.hollow_resin = (t) => { // amber resin, half clear: a slow swirl of honey and rust, bubbles caught in it, dark threads of root
@@ -4025,7 +4395,26 @@ P.hollow_resin = (t) => { // amber resin, half clear: a slow swirl of honey and 
   }
   return t;
 };
-P.hollow_deck = (t) => { hiveDeck(t); return t; };
+P.hollow_deck = (t, cut) => {
+  if (cut !== undefined && cut !== null) return bigCut(t, 'hollow_deck', +cut, deckBig);
+  // the deck where it is a step, a slab or a thing's plinth: everything runs along it - a broad polished lip, two cables
+  // lying in the hollow under it, two laminae lapping over the next lip. No joint crosses them: it is drawn out, not laid
+  const r = t.r, f = fbm(r, 2, 3), fine = vnoise(r, 16), h = new Float32Array(N), z = new Uint8Array(N), ph = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28], turn = Math.PI * 2 / S;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, sw = (n, a) => a * Math.sin((x + 0.5) * turn + ph[n]), at = y + 0.5;          // (each layer sways by itself, so no crest stands over another)
+    const e0 = sw(0, 0.45), e1 = 12.5 + sw(1, 0.5), e2 = 21 + sw(2, 0.45), v = at < e0 ? at + S : at;
+    if (v < e1) { const u = (v - e0) / (e1 - e0); z[k] = 0; h[k] = 0.6 + 2.0 * Math.sin(Math.PI * Math.pow(clamp(u), 0.8)) ** 0.75; }
+    else if (v < e2) {
+      const q = (v - e1) / (e2 - e1) * 2, n = q < 1 ? 0 : 1, u = (q - n) * 2 - 1;
+      z[k] = 1; h[k] = 0.1 + 1.6 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.1 * Math.cos((x + 0.5 + n * 3) * turn * 4));
+    } else { const q = (v - e2) / (S + e0 - e2) * 2 + sw(3, 0.05), n = q < 1 ? 0 : 1, u = clamp(q - n); z[k] = 2; h[k] = 0.6 + 1.3 * Math.sin(u * 1.75) - 1.0 * (1 - clamp((1 - u) * 5.5 / 1.3)); }
+    h[k] += (f[k] - 0.5) * 0.5;
+  }
+  return hiveShade(t, h, (k) => {
+    const v = (z[k] === 1 ? 0.18 : 0.215) + (f[k] - 0.5) * 0.17 + (fine[k] - 0.5) * 0.03;
+    return z[k] === 1 ? mixc(gloss(CHITIN, v), gloss(RUBBER, v + 0.05), 0.55) : mixc(gloss(CHITIN, v), gloss(RUBBER, v), 0.2);
+  }, { gl: 0.4, p: 26, k: 0.72, amb: 0.44, dif: 0.46, ao: 0.7, floor: 0.08 });
+};
 P.hollow_grate = (t) => { // a catwalk grate: chitin-black bars in hexagons, open between them
   t.clearAll();
   const w = hexCells(4, t.r), fine = vnoise(t.r, 16), m = new Uint8Array(N);
@@ -4043,43 +4432,41 @@ P.hollow_glass = (t) => { // dark green glass in a thin chitin frame, smoky, a f
   }
   return t;
 };
-P.hollow_lamp = (t) => { // a lumen node: a bulb of green light gripped by four black chitin claws, brightest at its heart
-  hiveDeck(t, { v: 0.22 });
-  const vein = branches(t.r, { n: 3, len: 10, wiggle: 0.8, fork: 0.2, x: 16, y: 16 });
+P.hollow_lamp = (t) => { // a lumen lamp: a tube of light sunk in a socket of ribbed chitin, behind a cage of five hoops
+  const r = t.r, f = fbm(r, 3, 3), h = new Float32Array(N), glow = new Float32Array(N), cage = new Uint8Array(N);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16);
-    if (d < 10.5) {
-      let c = mixc(mixc(C('#f4fff6'), HGREEN, clamp((d - 1.5) / 5)), C('#1c7a40'), clamp((d - 6.5) / 4));
-      if (vein.m[y * S + x] && d > 3) c = mul(c, 0.78);
-      t.px(x, y, c);
-    } else if (d < 15) t.over(x, y, HGREEN, (15 - d) / 4.5 * 0.42);
+    const k = y * S + x, dx = x + 0.5 - 16, dy = Math.max(0, Math.abs(y + 0.5 - 16) - 7), d = Math.hypot(dx, dy);          // from the tube's axis
+    const collar = clamp(1 - Math.abs(d - 7.6) / 2.6), rib = 0.5 + 0.5 * Math.cos(((dy > 0 ? Math.atan2(dy, Math.abs(dx)) * 7.6 : y + 0.5) / 3) * Math.PI * 2);
+    h[k] = 0.6 + (f[k] - 0.5) * 0.8 + 3.4 * Math.sqrt(1 - (1 - collar) ** 2) * (0.82 + 0.18 * rib) + 1.3 * Math.exp(-(((d - 13) / 1.2) ** 2));
+    if (d < 5) { h[k] = 0.5; glow[k] = d < 3 ? 1 - 0.18 * (d / 3) ** 2 : 0.82 * (1 - (d - 3) / 2) + 0.12; }
+    else glow[k] = 0.3 * Math.exp(-(d - 5) / 2.4);
+    if (d < 5.6 && (y === 5 || y === 10 || y === 15 || y === 16 || y === 21 || y === 26)) { cage[k] = 1; h[k] = 3.2 * Math.sqrt(1 - (d / 6) ** 2) + 0.8; }
   }
-  const claws = shape();
-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    for (let s = 0; s <= 12; s++) { const k = s / 12, a = 0.7 * k; claws.disc(16 + sx * (14.5 - k * 8.5 + Math.sin(a) * 2), 16 + sy * (14.5 - k * 8.5 - Math.sin(a) * 2), 2.2 - k * 1.4, 1); }
+  hiveShade(t, h, (k) => gloss(CHITIN, 0.3 + (f[k] - 0.5) * 0.2), { gl: 0.3, k: 0.6, amb: 0.3, dif: 0.7 });
+  for (let k = 0; k < N; k++) {
+    if (glow[k] <= 0) continue;
+    const x = k & W, y = k >> 5, g = glow[k] * (cage[k] ? 0.22 : 1);
+    if (glow[k] > 0.35 && !cage[k]) t.px(x, y, mixc(mixc(C('#0f4a26'), HGREEN, smooth(clamp(g * 1.35))), C('#f2fff5'), smooth(clamp((g - 0.72) / 0.26))));
+    else t.over(x, y, HGREEN, g);
   }
-  t.fillShape(claws, (x, y) => gloss(CHITIN, 0.3 + ((32 - x - y) / 32) * 0.25));
-  rimW(t, claws.m, 1.6, 0.6);
-  t.shadowShape(claws, 0.55);
   return t;
 };
-P.hollow_vein = (t) => { // a lumen vein on the wall: a glowing trunk branching as it climbs, a dark green sheath round its light
+P.hollow_vein = (t) => { // a lumen vein on the wall: a short spine whose marrow is light, between two flat collars, a cable from vein to vein
   t.clearAll();
-  const r = t.r, sh = shape(), ph = r() * 6.3;
-  const trunk = (y) => 15.5 + Math.sin((y / S) * Math.PI * 2 + ph) * 4 + Math.sin((y / S) * Math.PI * 4 + ph * 2) * 1.5;   // (wraps: it meets the vein above and below)
-  for (let y = 0; y < S; y++) sh.discw(trunk(y + 0.5), y + 0.5, 1.5, 1);
-  for (let i = 0; i < 4; i++) {
-    let y = 3 + i * 8 + r() * 3, x = trunk(y), a = (i % 2 ? 0 : Math.PI) + (r() - 0.5) * 0.6 - 0.5 * (i % 2 ? 1 : -1);
-    for (let s = 0; s < 12 + r() * 8; s++) { sh.pw(x, y, 1); x += Math.cos(a); y += Math.sin(a) * 0.8; a += (r() - 0.5) * 0.5; if (r() < 0.12) { const b = a + (r() < 0.5 ? 0.8 : -0.8); for (let q = 0; q < 4; q++) sh.pw(x + Math.cos(b) * q, y + Math.sin(b) * q, 1); } }
+  const r = t.r, f = fbm(r, 4, 2);
+  const chit = (x, y, v) => t.px(x, y, gloss(CHITIN, clamp(v + (f[(y & W) * S + (x & W)] - 0.5) * 0.2)));
+  for (let y = 0; y < S; y++) { const x = 15 + Math.round(Math.sin((y / S) * Math.PI * 2) * 0.8); chit(x, y, 0.42); chit(x + 1, y, 0.14); }             // the cable (it meets the next vein's)
+  for (let y = 4; y < 28; y++) for (let x = 11; x < 21; x++) {
+    const d = Math.abs(x + 0.5 - 16), j = (y - 4) % 6, c = Math.abs(j - 2) / 2;                     // four joints of six rows, waisted in the middle
+    if (d > (j === 5 ? 4 : 2.2 + 1.8 * c * c)) continue;
+    const l = j === 5 ? (d > 2 ? 0.1 : 0.22) : clamp(1.12 - 0.16 * c - d * 0.24);
+    t.px(x, y, l > 0.85 ? mixc(HGREEN, C('#f4fff6'), clamp((l - 0.8) * 4)) : mixc(C('#0c2a17'), HGREEN, l));
   }
-  const sheath = new Uint8Array(N);
-  for (let k = 0; k < N; k++) {
-    if (sh.m[k]) continue;
-    const x = k & W, y = k >> 5;
-    if (hasW(sh.m, x - 1, y) || hasW(sh.m, x + 1, y) || hasW(sh.m, x, y - 1) || hasW(sh.m, x, y + 1)) sheath[k] = 1;
+  for (let q = 1; q <= 4; q++) for (const e of [-1, 1]) for (let i = 0; i < 6; i++) {                // the ribs at each joint, swept down and drawn to a point
+    const y = 3 + q * 6 + Math.round((i / 5) ** 1.7 * 3) - 1, x = e < 0 ? 12 - i : 19 + i;
+    chit(x, y, 0.7 - i * 0.05); if (i < 4) chit(x, y + 1, 0.12);
   }
-  for (let k = 0; k < N; k++) if (sheath[k]) t.px(k & W, k >> 5, C('#0f3a1f'));
-  hiveGlow(t, sh, { halo: 0, hot: true });
+  for (const y0 of [1, 28]) for (let y = y0; y < y0 + 3; y++) for (let x = 11; x < 21; x++) chit(x, y, (y === y0 ? 0.66 : y === y0 + 2 ? 0.08 : 0.34) - Math.abs(x - 15.5) * 0.02);   // the collars
   return t;
 };
 P.hollow_conduit = (t) => { // a lumen conduit (the pipe's box shows columns 10-21): ribbed black chitin round a channel of green light
@@ -4093,22 +4480,14 @@ P.hollow_conduit = (t) => { // a lumen conduit (the pipe's box shows columns 10-
   }
   return t;
 };
-P.hollow_bars = (t) => { // cage bars: ribbed black spines like vertebrae, a knuckle every few inches, open between them
+P.hollow_bars = (t) => { // a rail or a cage, open enough to look through: two slender rods a block, jointed like a spine, one cord along the top
   t.clearAll();
-  const m = new Uint8Array(N);
-  for (const cx of [6, 14, 22, 30]) for (let y = 0; y < S; y++) {
-    const knuckle = (y & 3) === 1 || (y & 3) === 2;
-    for (let x = cx - (knuckle ? 1 : 0); x <= cx + (knuckle ? 2 : 1); x++) {
-      const u = (x - cx + 1) / 3;
-      t.pw(x, y, gloss(CHITIN, 0.16 + Math.max(0, Math.cos((u - 0.25) * Math.PI * 0.9)) * 0.32 + (knuckle ? 0.08 : 0) - ((y & 3) === 0 ? 0.06 : 0)));
-      m[(y & W) * S + (x & W)] = 1;
-    }
+  const DP = C('#17140f'), TB = C('#4e4334'), IV = C('#97896d');
+  for (const cx of [8, 24]) for (let y = 0; y < S; y++) {
+    const j = (y + (cx === 8 ? 0 : 8)) & 15, k = j === 7 || j === 8 ? 1 : 0;
+    for (let x = cx - 1 - k; x <= cx + k; x++) t.pw(x, y, x === cx - 1 - k ? (k ? IV : TB) : k && x < cx ? TB : DP);
   }
-  for (const y0 of [3, 27]) for (let x = 0; x < S; x++) {     // two rails across, a green seam along each
-    t.pw(x, y0 - 1, gloss(CHITIN, 0.5)); t.pw(x, y0, mixc(C('#0d2a18'), HGREEN, 0.5)); t.pw(x, y0 + 1, gloss(CHITIN, 0.12));
-    m[(y0 - 1) * S + x] = 1; m[y0 * S + x] = 1; m[(y0 + 1) * S + x] = 1;
-  }
-  rimW(t, m, 1.25, 0.75);
+  for (let x = 0; x < S; x++) { const tw = ((x >> 1) + 0) % 3; t.pw(x, 1, tw === 0 ? TB : C('#6b5d48')); t.pw(x, 2, tw === 2 ? DP : C('#2c251c')); }
   return t;
 };
 // the Seal-Door: black ribs fused edge to edge in a chitin frame, red-black membrane between them (its halves are
@@ -5062,7 +5441,7 @@ export function bioLayers(o = {}) {
   put('bio_glyph3', glyphCarving(tex('bio_glyph3'), g));
   for (let k = 0; k < 4; k++) put('bio_face' + k, bioFace(tex('bio_face' + k), k));
   const vein = P.hollow_vein(tex('bio_vein')), ground = tex('bio_vein_ground');
-  P.hollow_flesh(ground);
+  fleshLobes(ground);
   for (let k = 0; k < N; k++) { const i = k * 4, a = vein.d[i + 3] / 255; for (let c = 0; c < 3; c++) vein.d[i + c] = ground.d[i + c] * (1 - a) + vein.d[i + c] * a; }
   put('bio_vein', bioDetail(vein, 0.6, 0.7));
   put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5, 0.8));
@@ -5090,6 +5469,8 @@ export function buildBlockTextures(blocks, stations) {
   for (const b of blocks) for (const k in b.tex) add(b.tex[k], b.color);
   // extra textures used by entities/particles
   add('cracks_1'); add('cracks_2'); add('cracks_3'); add('cracks_4'); add('snow_cover');
+  // the hive's great paintings, cut into layers (HIVE_BIG; the mesher picks among them)
+  for (const n of hiveBigNames()) { const b = n.slice(0, n.indexOf(':')); if (index.has(b)) add(n, colorOf.get(b)); }
   const count = names.length;
   const data = new Uint8Array(N * 4 * count);
   const avg = [];
@@ -5101,7 +5482,10 @@ export function buildBlockTextures(blocks, stations) {
     for (let k = 0; k < N; k++) { if (tex.d[k * 4 + 3] > 40) { r += tex.d[k * 4]; g += tex.d[k * 4 + 1]; bb += tex.d[k * 4 + 2]; n++; } }
     avg.push(n ? [r / n, g / n, bb / n] : [128, 128, 128]);
   }
-  return { names, index, data, count, avg, size: S };
+  // where the hive's great paintings lie among the layers: name -> [first layer, blocks wide, blocks high, paintings]
+  const big = {};
+  for (const n in HIVE_BIG) if (index.has(n + ':0')) big[n] = [index.get(n + ':0'), ...HIVE_BIG[n]];
+  return { names, index, data, count, avg, size: S, big };
 }
 
 export function paint(name, color) {
