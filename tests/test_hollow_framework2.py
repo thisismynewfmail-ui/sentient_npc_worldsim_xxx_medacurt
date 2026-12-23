@@ -317,7 +317,7 @@ def _rot_vec(v, r):
 def geometry():
     from sentient.hollow import hive_gen2 as G2
     from sentient.hollow import stamp as ST
-    t0 = time.time()
+    clock = HS.SuiteClock()
     plan = G2.build_hive2(7, "harvest", "small", blocks=False)
     made = _standins(plan)
     try:
@@ -442,7 +442,7 @@ def geometry():
                             for d in multi), "ax for a row kind with no hub: the centroid of its slots")
         one = [d for d in recs.values() if d[0]["kind"] == "frame"]
         check(one and all("ax" not in d[0]["g"] for d in one), "ax omitted for a one-slot kind without a hub")
-        check(time.time() - t0 < 20.0, "geometry ran in %.1f s" % (time.time() - t0))
+        clock.judge(check, 20.0, "geometry")
     finally:
         for k in made:
             HS.forget_kind(k)
