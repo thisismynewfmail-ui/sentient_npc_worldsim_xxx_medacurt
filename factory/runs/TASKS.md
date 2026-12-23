@@ -15,4 +15,4 @@ Then, in this order
 3. The gate WP-32; #442 to #447: waves 1 to 6, and wave 7, in order with plan/wave_close.js, each pushed to the main hive branch.
 4. #23: Z1 to Z5, Z7 (balance, long runs, performance, tour, docs).
 5. #16 Final tour, cleanup, push, summary: push and STOP for the owner's own check by hand.
-- (Dec 23, 15:35) The preview factory-next = 97f41321 contains main and is mergeable (pull request #87, the owner merges it): RESUME_NOW.md section 0. #449 is done with it once the owner has merged.
+- (Dec 23, 15:35) The preview factory-next = 97f41321 contains main; the owner merged it into main at 15:24:19 UTC (pull request #87, main 4a89bbe2): RESUME_NOW.md section 0. #449: done for main; the hive branch follows by a fast-forward at "continue...".

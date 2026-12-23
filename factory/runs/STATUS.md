@@ -448,4 +448,4 @@ new plan/tools/named.py (save: beside each package as named/<path>; restore: bac
 A second rehearsal of the main machine brought everything back; the helpers saved once more with the wider tool.
 
 ## PAUSED still (Dec 23, 15:35 UTC): only the merge was done after the stop
-factory-next = 97f41321 = a4d081d5 + main (873a2393), pull request #87 mergeable; runs/RESUME_NOW.md section 0 has everything. Nothing else moved: the helpers' table (PAUSED 4) stands.
+factory-next = 97f41321 = a4d081d5 + main (873a2393), pull request #87, merged by the owner at 15:24:19 UTC (main 4a89bbe2, the same tree); runs/RESUME_NOW.md section 0 has everything. Nothing else moved: the helpers' table (PAUSED 4) stands.
