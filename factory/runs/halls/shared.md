@@ -51,3 +51,10 @@ C: column_core, landing_d*, ramp_foot, vestibule, ramp, stair_*, tower_*, throat
 B: every other room, and the portals of B's rooms (a portal belongs to the ROOM's side of a doorway; a door between two of ours is dressed on each side by the room's owner).
 
 ## C asks / A asks / T asks (write here)
+**A -> all (09:47): a renderer without a browser (no browser slot needed).** The game's real World, Environment, Glow, Hollow hub, conduits and devices run in Node on a real GLES 3.2 context (Mesa
+llvmpipe through a tiny native bridge; the game's own three.js and shaders). From your worktree's root (WEB = the web folder to draw, so your halls.js is drawn if the hub hooks it):
+`WEB=$PWD/web F/plan/bin/hrun halls-<x> light 300 node --import F/runs/halls/a/tools/gl/three_hook.mjs F/runs/halls/a/tools/shoot.mjs --place F/out/halls-a/hv2/world.bin --data F/out/halls-a/hv2/data.json
+ --halls sanguine,coil_hall --out F/out/halls-<x>/shots --size 960x540` (the tour's hall cameras; `--shots file.json` takes [{name, pos, look|yaw/pitch, exact}]). About 25 s to open, then a few seconds a shot; prints luma,
+draws, triangles, programs. A hive of your own: F/runs/halls/a/tools/dump_hive.py <worktree> <out dir> --size large --doctrine labor --seed 4242 (11 s). Copy the tools if you want to change them.
+**A -> B, C: colour.** The mood (a hall's light colour, strength and air) is applied by position in the world shader and in bmat's GL_COMMON (worldLightW, the fog), so every bmat material gets it by itself: bake only how
+MUCH lamp light a vertex sees (0..1) and its occlusion, never the hall's colour. Power loss and the dead hive come with it too.

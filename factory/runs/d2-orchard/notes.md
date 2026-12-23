@@ -18,3 +18,8 @@
 - U-W: each will flag 1.0 vs 0.0 changes something; `mind.reads[flag]` of the form `x (1 - 0.35 falter)` is measured; `mind.bg` the same out of the world
 - U-C: chores open/refuse/close, unseen fallback. U-M: every mode reached by her own scores, documented m, has words
 - G5: never touch outfit
+
+## 09:44 UTC design.md written (whole concept, numbers, verbs, modes, answers). Next: draft kspec + dev (server), then tests, then client.
+- Library for own checks exists already: worktree fp-wp31r `tests/kinds/__init__.py` (branch fp/wp31r a5982f9): Ctx, Bed, Her, Panel.
+- LESSONS.md #2: no walls, arches or room lamps in my model; must read in coloured dim light.
+- WP-31's stub data (runs/wp31s/stub_data.py): draw .005 idle .004 shed 5, eats gel .05 salt .005 water .1 haem 1 (WRONG for haem: see design 7.2), heat .004, tray {"gel": 6}, free label "Open the cuffs", st {dr .25, fr .1, tx 0, warm .25}, distressing False.

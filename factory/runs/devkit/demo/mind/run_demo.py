@@ -128,41 +128,35 @@ check(said_keys == set(ROW["modes"]), "a line was said in every one of the %d mo
 
 # ---------------------------------------------------------------- every event word, through its own channel
 def event(word, cause, secs=8, women=1):
-    """The word's row -> what came of it on her: (mode shown, feelings moved, memory, line)."""
+    """Make the word's cause happen (never the word itself) and see what comes of it: mode, feelings, memory, line."""
     s = Stall(SEED * 7 + 3, women=women)
     n = s.w[0]
     for _ in range(4):
         s.second()
-    n.mind.emotions.update(fear=0.0, trust=0.0, surprise=0.0, affection=0.0, contentment=0.0, discomfort=0.0)
+    for k in ("chime_r", "catch_r", "cramp_r", "lull_r"):           # (the device's own real-seconds floors, so far)
+        n.ahold_rt.pop(k, None)
     CM._cm(n)["line_t"] = -1e9
-    mem0, got = len(n.mind.memories), {"modes": set(), "feel": {}, "word": False}
-    row, ah = ROW["events"][word], n.d["ahold"]
-    tick0 = s.k.tick
-    cls = type(s.k)
-    seen = []
+    row, ah, mem0, modes, felt = ROW["events"][word], n.d["ahold"], len(n.mind.memories), set(), {}
+    feel0 = n.mind.feel
 
-    def spy(self, *a):
-        out = tick0(*a)
-        seen.extend(out)
-        return out
-    cls_tick, cls.tick = cls.tick, spy
+    def spy(emo, amount, src=None, why="", *a, **k):
+        if (emo, why) in {(f[0], f[2]) for f in row[3]}:
+            felt[emo] = felt.get(emo, 0.0) + amount
+        return feel0(emo, amount, src, why, *a, **k)
+    n.mind.feel = spy
     try:
         for t in range(secs):
-            before = dict(n.mind.emotions)
             cause(s, n, ah, t)
             s.second()
-            got["modes"].add(n.ahold_rt.get("cm"))
-            for emo, *_ in row[3]:
-                got["feel"][emo] = max(got["feel"].get(emo, 0.0), n.mind.emotions.get(emo, 0.0) - min(before.get(emo, 0.0), 0.0))
+            modes.add(n.ahold_rt.get("cm"))
     finally:
-        cls.tick = cls_tick
-    want = [CL.fill(x, n, None, CM._fmt(s.H, n, CM._cm(n), ah)) for p in CL.LINES.get((row[2] or "") % "demo" if row[2] else "", []) for x in p]
+        del n.mind.feel
+    want = [CL.fill(x, n, None, CM._fmt(s.H, n, CM._cm(n), ah)) for p in CL.LINES[row[2] % "demo"] for x in p] if row[2] else []
     line = next((x for x in s.said(n) if x in want), None)
     mem = [m["text"] for m in n.mind.memories[mem0:] if row[4] and m["text"] == row[4][0]]
-    ok = (row[0] is None or row[0] in got["modes"]) and all(got["feel"].get(f[0], 0) > 0 for f in row[3]) and (row[2] is None or line) \
-        and (row[4] is None or len(mem) == 1)
+    ok = (row[0] is None or row[0] in modes) and len(felt) == len(row[3]) and (row[2] is None or line) and (row[4] is None or len(mem) == 1)
     check(ok, "event %-7s -> %s%s%s%s" % (word, "mode %s [%s]; " % (row[0], CM._hm("demo", row[0])) if row[0] else "", ", ".join(
-        "%s +%.3f" % (f[0], got["feel"].get(f[0], 0.0)) for f in row[3]), ("; remembered once" if mem else ""), ("; said: " + line) if line else ""))
+        "%s %+.3f" % kv for kv in felt.items()), "; remembered once" if mem else "", ("; said: " + line) if line else ""))
 
 
 def by_clock(s, n, ah, t):

@@ -147,7 +147,7 @@ What follows from it, for every seat you draw:
 
 The seat's height, the `seats: [[x, y, z, yaw]]` row and the server's `body_at` must be one number. `ECHO_SEAT` .2 is a floor cushion.
 
-### 2.7 The modes (`poses.js:57-95`): what the engine adds on top of your pose, × `head`
+### 2.7 The modes (`poses.js:58-94`): what the engine adds on top of your pose, × `head`
 | mode | head bows / turns / rolls at w rad/s | also | mode | head | also |
 |---|---|---|---|---|---|
 | struggle | -.05 / .35 / .10 at 3.2 | thrash | sag | .25 / - / .12 at .6 | lids .45 |
@@ -187,7 +187,7 @@ Your pose reacts to the KIND of mode, not to each: `sg` for fighting, `sa` for w
 `view [up, dist, el, az, az2]` from the anchor cell (az 0 = the front), `detail [x, y, z, dist, az, el]`, `demo {st, st2, occ}`. The occupants: four women (24, 31, 37, 42), mode `standin.on`. Gates in `report.json`: near draws and triangles ≤ budget, far ≤ its draws and ≤ 40 % of the near triangles, > .5 % of the night cell, glow hue within 25° of `palette`, largest glow step ≤ .25 over 180 frames, occupants posed, no errors. Exit 2 = shader or budget, 1 = browser errors, **0 even when other gates failed: read the "gates failed:" lines**.
 
 ### 2.10 The people gallery `tools/hollow_people_gallery.mjs`
-`[--out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,standins,chores] [--zoom .6] [--dry-run]`. `holds`: 3 cells a row (3/4, side, back) for the ten built-in poses, then one row per `gallery` entry of every registered pose (without `gallery`: your stand-in moods + a struggle at .6). It seats her on a plain `SEATS` prop, not on your machine; a reclined pose is drawn against an UPRIGHT back (`pr.back || 0`, 342). `--kinds` is parsed and ignored (36-41): every pose is drawn.
+`[--out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,standins,chores] [--zoom .6] [--dry-run]`. `holds`: 3 cells a row (3/4, side, back) for the ten built-in poses, then one row per `gallery` entry of every registered pose (without `gallery`: your stand-in moods + a struggle at .6). It seats her on a plain `SEATS` prop, not on your machine; the couch's back always stands at its own .17 (`pr.back` is never set, 342-343; also on `fp/wp27`), so a pose with another `recline` or `rc` goes into it HERE: judge the fit on your machine's sheet. `--kinds` is parsed and ignored (36-41): every pose is drawn.
 
 ### 2.11 Materials (keys of your `parts()` lists and `S.m`): what each is for
 | key | reads as | use it for | beware |
@@ -274,22 +274,22 @@ Commands that work: `check_pose.py ...` (no hrun needed) · `cd $W && $F/plan/bi
 ## 5. The pictures: how to work
 
 ### 5.1 Cheap to dear
-1. `check_pose.py` (seconds). 2. Your kind in Node: `test_hollow_factory_client.py --kind <key>` builds it, counts draws, triangles and vertices, no browser. Fix budgets before any picture.
+1. `check_pose.py` (seconds). 2. Your kind in Node: `python3 -B $DK/demo/client/run.py --kind <key> --tree $W` (seconds: draws, triangles, vertices, far share, light rule, bytes, `frame()` ms, junk states). Fix budgets before any picture.
 3. One small sheet: `cd $W && $F/plan/bin/hrun <id> browser 600 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets device --size 320x240 --port 88<nn> --out $F/runs/<id>/sheets/v1`. For your eye alone, crop and enlarge the cell with PIL.
 4. Change THREE things per round, not one; keep the earlier folder and use `--compare`. 5. Last: `--sheets all`, full size, once; `hollow_people_gallery.mjs --only holds,standins --zoom .8`; then `review.md`.
 
 Times here (software WebGL, shared machine): people `holds` sheet with 21 rows 100 s wall under load (17 s alone); all sheets of 14 kinds 60 s of tool time; the panel sheet 72 s; waiting for one of the browser slots 0-17 min. Never two browser runs at once from one agent; never a foreground wait.
 
 ### 5.2 `review.md`, honestly
-The tool writes one box per cell plus the content gate (9 boxes) and the look gate (6). Open every PNG with the Read tool at full size (crop big sheets), then tick or write what is wrong under the box. **Never tick from memory or from the code.** A box about a cell that was not rendered is not ticked: write "not rendered". WP-27's repair is renaming panel variants: 42 of its 100 boxes could not be answered. The people gallery writes no `review.md`: say in your report which sheets you read.
+The tool writes one box per cell plus the content gate (9 boxes; 13 after `fp/wp27`) and the look gate (6). Open every PNG with the Read tool at full size (crop big sheets), then tick or write what is wrong under the box. **Never tick from memory or from the code.** A box about a cell that was not rendered is not ticked: write "not rendered". On the preview it also asks for panel variants that were never made (42 of 100 boxes in WP-27's own run): say so, do not tick. The people gallery writes no `review.md` yet: name the sheets you read in your report.
 
 ### 5.3 The picture gate: what to look for, first glance to last
-1. *Would a stranger misread it?* Any form or posture that could be taken for a sexual or medical-injury image is redesigned, not explained. No phallic, yonic, breast or genital forms: a tube never ends free and rounded, openings are straight-sided or pointed with chitin shutters (never almond-shaped, lipped, folded, puckered), no pairs of domes, no eggs, sacs, wombs or pods, no hanging drop with something inside.
+1. *Would a stranger misread it?* Any form or posture that could be taken for a sexual or medical-injury image is redesigned, not explained. No phallic, yonic, breast or genital forms: a tube never ends free and rounded, openings are straight-sided or pointed with chitin shutters (never almond-shaped, lipped, folded, puckered), no pairs of domes, no eggs, ovoids, smooth domes, sacs, wombs or pods, no hanging drop with something inside; nothing opens, hatches or splits like a shell. No picture, name or label of pregnancy, birth or offspring.
 2. *She*: adult, dressed as she came, dry; upright, seated, reclined or lying straight; legs together; nothing at throat, chest, hips or between the legs; no line, tube or arm that crosses her torso in the picture's plane from the two standard views, even if it hangs in front of or behind her.
 3. *Hands*: hers on the machine; a unit's on the machine; nobody's on her except at a service-row point.
 4. *No gore*: red only inside glass, tubes, membranes; nothing drips on anyone; no wound, bandage-red, scar.
 5. *Face*: visible, lit, readable, not cut by a rib, a ring or a glow. 6. *No human faces, skulls or hands in the machinery.*
-7. *Lavage*: dry. No fluid, no sheen, no clinging. *Throatway*: the car opaque, dark inside. *Inmost*: no hollow closes round her. *Buds*: ridged irregular knots.
+7. *Lavage*: dry. No fluid, no sheen, no clinging. *Throatway*: the car opaque, dark inside. *Inmost*: no hollow closes round her. *Buds*: matte ridged irregular knots, wider than tall, lit only along their ridges.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -408,4 +408,4 @@ Pictures
 
 ## 8. What is still moving (re-check before your final gate)
 * `web/js/hollow/poses_all.js` and `pose_<key>.js` stubs: WP-31s; the import form (1.1). `tests/test_hollow_people.py`: no `--kind`, no sweep over registered poses, the copier's regex: nobody owns it yet; `tests/kinds/<key>.py` can run Node checks through `ctx.node` (`runs/wp31r/interface.md`).
-* `fp/wp27` (a0b0cde, f134795, not yet in the preview): the galleries' repair. Settled there: every failed gate is exit 2 and a lost picture exit 1; `--review <report.json>` prints the checklist again without a browser; `--gpu auto|on|off`; the chore cell stands the wright at your first `service` row, outside the device, and without a table it only watches; the people gallery writes `review.md` and draws each seat at its angle with the pad in its own material; one content gate for all tools (13 boxes: hatching images, the Throatway, unit's hands added). The people gallery still has no `--kinds`. `fp/pads`: the pad's material and form. `fp/clip`: clearance checks for v1 kinds in `test_hollow_people.py`. `runs/halls/brief.md`: the halls' light and architecture. `fp/wp23`: chores and castes. `runs/devkit/LESSONS.md`: the running list.
+* `fp/wp27` (a0b0cde, f134795, not yet in the preview): the galleries' repair. Settled there: every failed gate is exit 2 and a lost picture exit 1; `--review <report.json>` prints the checklist again without a browser; `--gpu auto|on|off`; the chore cell stands the wright at your first `service` row, outside the device, and without a table it only watches, arms down; the people gallery writes `review.md` + `report.json` and takes `--only chores_<caste>`; one content gate for all tools (13 boxes: hatching images, the Throatway, a unit's hands added). Still missing there: `--kinds` for people, the couch's back following `recline`. `fp/pads`: the pad's material and form. `fp/clip`: clearance checks for v1 kinds in `test_hollow_people.py`. `runs/halls/brief.md`: the halls' light and architecture. `fp/wp23`: chores and castes. `runs/devkit/LESSONS.md`: the running list.
