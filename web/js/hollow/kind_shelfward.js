@@ -136,7 +136,7 @@ const KIND = {
     v.spring = D._inst(S.g.shwSpring, S.m.bone, dev.u, SPRING, near);
     v.glyph = D._inst(S.g.quad, S.m.glyph, v.glyphDv = { uColor: dev.u.uGlowC, uI: 0.001, uCells: 1, uTw: 0 }, NG, near, true);
     v.beads = D._inst(S.g.shwBead, S.m.glow, v.beadDv = { uColor: dev.u.uGlowC, uI: 0.001 }, ND, near, true);
-    v.feedDv = Object.assign(Object.create(dev.u), { uBT: 0.001, uBT2: -1.001, uBA: 0.05, uBW: 0.012 });
+    v.feedDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.35, uBT: 0.001, uBT2: -1.001, uBA: 0.05, uBW: 0.012 };
     D._mesh(S.g.shwFeed, S.m.mv('flesh', 'PERI'), v.feedDv, near);
     const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)), P = new THREE.Vector3(), Z = new THREE.Vector3(0.19, 0.19, 0.19);
     for (let i = 0; i < NG; i++) { const T = tip(i); v.glyph.setMatrixAt(i, Mx.compose(P.set(T[0], T[1] - 0.05, T[2] - 0.104), Q, Z)); }
@@ -307,7 +307,7 @@ function feed(dev, v, f) {
   const s = v.s, dt = Math.min(f.dt, 0.05), run = dev.pwK, bled = dev.st.bled ? 1 : 0;
   // 7. the feed: every twenty seconds a bulge goes the length of the tier (it stands still while the spouts are dry)
   s.ev = (s.ev + dt / 20 * run * s.sp) % 1.1;
-  v.feedDv.uBT = s.ev - 0.04;
+  v.feedDv.uBT = s.ev - 0.04; v.feedDv.uGlowI += glowStep(dev.u.uGlowI - v.feedDv.uGlowI);
   // the ratchet clicks as fast as the tier walks (its voice, below)
   s.tick = s.turn + 0;
 }
