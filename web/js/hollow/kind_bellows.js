@@ -347,7 +347,7 @@ function pump(dev, v, f, ho) {
 // the crown: five flasks one after another; a holed one runs dry in 20 s, and mended it fills with the rest; a burst crown is
 // dark.  The beads in the threads fade in and out with the pump - their pace never changes, so none of them ever jumps
 function crown(dev, v) {
-  const st = v.is, s = v.s, dt = s.dt, F = v.fluid, V = v.vein, u = dev.u, whole = 1 - st.back, g = dev.glowK * s.lit;
+  const st = v.is, s = v.s, dt = s.dt, F = v.fluid, V = v.vein, whole = 1 - st.back, g = dev.glowK * s.lit;
   s.fl += (st.fl - s.fl) * (1 - Math.exp(-dt * 0.8));
   s.crack += Math.max(-dt * 0.1, Math.min(dt * 0.05, st.punct - s.crack));
   s.spill = Math.max(0, s.spill - dt * 0.14); s.kick = Math.max(0, s.kick - dt * 0.8);
@@ -359,7 +359,6 @@ function crown(dev, v) {
   V.uI += glowStep((0.05 + 0.5 * Math.max(run, 0.5 * st.punct)) * g - V.uI);
   V.uAmp = s.bead * run;
   v.skin.uInner += glowStep(0.05 * s.on * dev.glowK - v.skin.uInner);
-  u.uGlowI += glowStep(0.4 * st.far * g - u.uGlowI);
 }
 
 // the holed flask's own level: its aT is written so that it reads full, falling, empty, whatever the crown's level is
