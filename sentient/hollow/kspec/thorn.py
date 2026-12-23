@@ -8,7 +8,7 @@ ROW = dict(
     alien=("Iraeth-Nai", "the kindling tree"), gen=(2,), tier="A", module="dev_thorn",
     hooks=("restart", "refill", "elute", "press_rate"),
     deck=(2,), hall=("warm_gallery",),
-    block={"id": 499, "label": "Fever Thorn", "shape": "chair", "rgb": (40, 34, 30), "light": 5},
+    block={"id": 577, "label": "Fever Thorn", "shape": "chair", "rgb": (40, 34, 30), "light": 5},
     slots=1, holds=True, capacity=True, pose="thorn", crowned=False, recovery=None, care=False, passage=False,
     free_label="Unbind her", free_s=2.5, med_drift=False,
 

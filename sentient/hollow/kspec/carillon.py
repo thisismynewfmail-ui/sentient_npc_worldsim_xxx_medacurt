@@ -7,7 +7,7 @@ ROW = dict(
              "Cradles; those who learned it too well get up and walk where it calls.",
     alien=("Vesirn-Ohm", "the bells that move them"), gen=(2,), tier="B", module="dev_carillon", hooks=(),
     deck=(1,), hall=("bell_well",),
-    block={"id": 489, "label": "Calling Carillon", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
+    block={"id": 567, "label": "Calling Carillon", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     # it makes no goods: what it makes is walks without a Keeper; a grille it opens costs the sap line 0.002 (drawn a
     # walk by dev_carillon; the row's rate is the same figure, a grille a game hour, for the settle's plan)

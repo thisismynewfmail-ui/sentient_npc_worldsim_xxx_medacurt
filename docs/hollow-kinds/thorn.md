@@ -131,7 +131,7 @@ the chair, a soft tendon that lies over each wrist, the two thorns and the line.
 
 | | |
 |---|---|
-| block | 499 `hdev_thorn` "Fever Thorn", chair, light 5 |
+| block | 577 `hdev_thorn` "Fever Thorn", chair, light 5 |
 | decks, halls | 2: `warm_gallery` |
 | tier | A |
 | places | 1, pose `thorn` |
