@@ -29,6 +29,6 @@ walk (carters, pilgrims, soldiers: counting laps), sit (the strike), talk (the o
 Scenes to find: the third woman deciding; a whole ring stalled by daylight; the slowest one apologising and the others slowing for her on purpose; snow through the grate.
 
 ## Open questions, answered
-- Track radius: LAYOUT's `path` r 3.5-4.5, CLIENT and `w` (0.55 rad/s x 2.0 m = 1.1 m/s) say 2.0. The binding `st` row decides: 2.0.
+- Track radius: CLIENT 6.7 says r 2.0 under a hub at y 4; LAYOUT builds r 3.5-4.5 under a hub at y 7 and N-5b lets LAYOUT win. R = 4.0, w tops out at 0.275 rad/s, the hub hangs at y 7, the ledge at r 3.0, the ring centre is the mean of the path (30.0, 50.0), not the hub cell middle.
 - `on` is not in the row's st: `stop`/lock write st.on themselves (generic).
 - The bar above 0.7: it lifts away by itself.

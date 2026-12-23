@@ -1,6 +1,7 @@
 # WP-D3.6 drover - builder's checklist and findings (scratch)
 
-State at 09:40 UTC, Dec 23: nothing committed on fp/d3-drover (f43b66c, clean), nothing written in the repository, no suite run.
+HANDED OVER at 09:48 UTC, Dec 23: helper machine 8 builds this package (resume_note.md, plan/cloud/machines.json). The first builder stopped here.
+State: nothing committed on fp/d3-drover (f43b66c, clean), nothing written in the repository, no suite run.
 Everything marked [checked] was read in the code or computed at f43b66c; [design] is my decision, open to change.
 
 ## Checklist
@@ -9,7 +10,8 @@ Everything marked [checked] was read in the code or computed at f43b66c; [design
 - [x] client read: kinds_common, kinds_fold, devices.js (KIND v2 manager, v1 dynamo), biomech.js (all generators), bmat.js to the membrane program
 - [ ] client left: rest of bmat.js (makeMaterials: the material names), standins.js, poses.js, chores.js, fx.js, decks.js, the two galleries' options
 - [ ] server left: alloc wants for tone, ambient (sight), alarm; CONTROLS 2-3; ECONOMY 7
-- [ ] design.md, draft/ (seven files; the directories exist, empty)
+- [x] design.md (09:46)
+- [ ] draft/: only sentient/hollow/kspec/drover.py, from the design files, no `mind` yet. kindspec._K at f43b66c says: live=False accepted; live=True refused: kindspec drover: a live row must declare mind
 - [ ] everything after that
 
 ## Geometry [checked: hive2/deck1.py hub_and_paddock; tests/data/plan_meta_small.json devices[9]; devices.js _place]
@@ -39,3 +41,14 @@ Everything marked [checked] was read in the code or computed at f43b66c; [design
 ## Numbers in one place
 tone +0.08 a gh (+0.1 up to 0.7 at the bar), hope +0.02 a gh by day, exertion 0.35, r_forearm pressure 0.1; session 4 gh or tone 0.9; entry tone < 0.55, energy >= 0.4;
 torque >= 0.3, power 0.002; three sitting stop the round; pace <= 1.1 m/s; clutch slips over 15 kg; unjam wright w 1.6 dur 5 unseen 2 gh; restart wright + keeper w 1.25 dur 4 unseen 3 gh.
+
+## Anchors (file:line at f43b66c)
+- Generator record: sentient/hollow/hive2/deck1.py:227 (rail and track just above it). Registry model row: tests/data/registry47_model.json /kinds/drover.
+- Framework: devices.py lower_end 674, stepped 513, yaw_of 713, hive_hand 734, body_parts 826, ache 832, geometry 1780 (g.sc, g.ax).
+- dev_cradle.py: fx 256, shown 266, tell 285, every 294 (rate limit). economy.py: running 587, rate 1160, level 2858, sabotage 3613, resume 3799.
+- kindspec.py: waive 434..441, context 506..541, med row 1074, will 1481. alloc.py: LIGHT 169, the entry gate's waiver 2427.
+- Panel maths: panel_math.py inputs 432, load 534, projection 711; panel_math.js 286, 367, 433. Monitor: panel.py MONOTONE 125, 3827.
+- Client: devices.js _place 2765..2773, carriedFrame 2992; index.js carriedFrame 265; standins.js _carried 996; bmat.js uBones[24] 166; fx.js hollow_jam 562, 612.
+- Tests that name drover today: test_hollow_economy.py:963, test_hollow_decks.py:237 (seen through the light well), test_hollow_factory_client.py:133 (cube, fold, hero, 6), test_hollow_panel_math.py:71,77; the fuzz's device without a layout record: test_hollow_controls_fuzz.py:193.
+- Vault over the ring: 10 m high out to r 2.6, 9 m at r 4 (grid.py dome, line 157: h_wall 6, h_dome 4). The hub hangs 7 m up, so 3 m of struts.
+- Lap = 2 pi x 4.0 = 25.13 m; at 0.9 m/s one lap takes 28 s, w = 0.225 rad/s.
