@@ -284,7 +284,7 @@ function dull(g, tilt, up = 0.45, lip = Infinity) {
 
 const KIND = {
   tier: 'fixture',
-  lod: { any: 110 },
+  lod: { any: 84 },
   at: [0, 4.2, CZ],
   low: 0, span: 'well',
   far: true, batch: false,
@@ -293,7 +293,7 @@ const KIND = {
     st2: { wedge: 1, muf: 0b0100000100000111, scr: 1 + 2 * 0b101100011010010101, call: 4, still: 0, clue: { drum: [[1, 1, 1, 1, 0, 0], [1, 1, 1, 0, 1, 0], [0, 0, 1, 1, 0, 1]] } }, occ: 0 },
   reads: ['on', 'wedge', 'muf', 'scr', 'call', 'still', 'clue'],
   budget: { draws: 10, drawsFar: 4, tris: 14000 },
-  view: [3.75, 9.8, 0.02, 2.75, 0.5], detail: [0.2, 3.5, 0, 6.2, 0.55, 0.12], cam: [7.5, 2.2, -0.5],
+  view: [3.75, 9.8, 0.02, 2.75, 0.5], detail: [0.1, 3.4, 0, 6.4, 2.6, 0.1], cam: [7.5, 2.2, -0.5],
   beacons: [[0, 4.4, CZ, 1.8, 'glow', (d) => 0.5 * d.glowK], [0, 6.1, CZ, 2.4, 'glow', (d) => 0.35 * d.glowK], [0.2, 2.2, -0.9, 0.9, 'glow', (d) => 0.5 * d.glowK]],
   pick: [[-0.9, 0, -1.2, 0.9, 1.85, 0.9], [-1.85, 1.9, -2.0, 1.85, 7.0, 1.0]],
   service: { restart: ['lever', [0.62, 1.3, 0.3]], unjam: ['lever', [0.42, 1.5, 0.42]], tune: ['tap', [-0.3, 1.42, 0.3]], call: ['tap', [0, 1.5, 0.3]], score: ['read', [0, 1.4, 0.32]], _: ['probe', [-0.5, 1.2, 0.36], 'wand'] },
@@ -528,7 +528,7 @@ const KIND = {
       if (off && f.full) { Q[0] = RAD[i] * 1.3; Q[1] = 0.5 + L * 0.17; Q[2] = bx; Q[3] = TOP - L * 0.56; Q[4] = bz; band(v.wraps.instanceMatrix.array, nw++, e); }
     }
     // (the spine's lumens: they breathe with the drum's creep, and rise a little while a peal is on)
-    const vein = dev.glowK * (0.34 + 0.07 * live * (1 + Math.sin(dev.ph)) + 0.12 * s.hold);
+    const vein = dev.glowK * ((f.full ? 0.46 : 0.8) + 0.07 * live * (1 + Math.sin(dev.ph)) + 0.12 * s.hold);
     s.dim += glowStep(vein - s.dim);
     for (let i = N; i < N + 7; i++) bc[i * 3 + 1] = s.dim;
     s.glow += glowStep((stirs ? 1 : 0.3) - s.glow); v.bandDv.uI = s.glow;
